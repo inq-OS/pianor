@@ -72,3 +72,30 @@ export function rgbPng(width: number, height: number, raw: Uint8Array): Uint8Arr
   }
   return out;
 }
+
+/** A PNG file (8-bit RGBA, with transparency) of `rgba`, `width` by `height`, each pixel `zoom` by `zoom` large: a picture to use outside the game. */
+export function rgbaPng(width: number, height: number, rgba: Uint8Array | Uint8ClampedArray, zoom = 1): Uint8Array {
+  const w = width * zoom, h = height * zoom;
+  const raw = new Uint8Array(h * (1 + w * 4));
+  for (let y = 0; y < h; y++) {
+    const row = y * (1 + w * 4);
+    for (let x = 0; x < w; x++) {
+      const from = (Math.floor(y / zoom) * width + Math.floor(x / zoom)) * 4;
+      raw.set(rgba.subarray(from, from + 4), row + 1 + x * 4);
+    }
+  }
+  const head = new Uint8Array(13);
+  const view = new DataView(head.buffer);
+  view.setUint32(0, w);
+  view.setUint32(4, h);
+  head[8] = 8;
+  head[9] = 6; // colour type: RGBA
+  const parts = [new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', head), chunk('IDAT', deflateSync(raw)), chunk('IEND', new Uint8Array())];
+  const out = new Uint8Array(parts.reduce((sum, part) => sum + part.length, 0));
+  let at = 0;
+  for (const part of parts) {
+    out.set(part, at);
+    at += part.length;
+  }
+  return out;
+}

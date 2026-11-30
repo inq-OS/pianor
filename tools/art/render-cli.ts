@@ -7,6 +7,10 @@ import { kitSheet } from './kitSheet.ts';
 import { figureSheet } from './figureSheet.ts';
 import { PICTURES } from './pictures.ts';
 import { UI_SHEETS, uiSheet, type UiSheet } from './stripSheet.ts';
+import { errandExports, errandMock } from './errandSheet.ts';
+import { rgbaPng } from './png.ts';
+import { VISITOR_IDS, type VisitorId } from '../../src/game/ui/pixel/actors/visitors.ts';
+import { join } from 'node:path';
 
 /**
  * `npm run art:render -- <picture> [hour] [file] [zoom]`: paints one of Keri's pictures and writes it as a PNG, so it
@@ -23,10 +27,38 @@ import { UI_SHEETS, uiSheet, type UiSheet } from './stripSheet.ts';
  *
  * `npm run art:render -- figures [hour] [file] [zoom]` paints the template character's sheet: the sample people in every
  * state and a row of generated islanders (`figureSheet.ts`, d144); its zoom defaults to 3.
+ *
+ * `npm run art:render -- errands <room|desk|kit> [hour] [visitor] [file] [zoom]` paints errands from home (ft_Y_17) on a mock
+ * screen (`errandSheet.ts`): the room with a visitor in the doorway and the list open, or every picture of the feature;
+ * its zoom defaults to 3. `npm run art:render -- errands png [folder] [zoom]` writes the parent's phone page's pictures
+ * (the errand pictures, the coin, the tokens) as PNG files with a clear background, zoom 4 by default.
  */
 
 const args = process.argv.slice(2);
 const name = args.shift() ?? '';
+if (name === 'errands') {
+  const [what = '', ...rest] = args;
+  if (what === 'png') {
+    const [folder = 'test-logs/art/errands-png', zoom = '4'] = rest;
+    mkdirSync(folder, { recursive: true });
+    for (const [file, bytes] of Object.entries(errandExports(Number(zoom)))) writeFileSync(join(folder, file), bytes);
+    console.log(`${folder}: the phone page's pictures at ${zoom}x`);
+    process.exit(0);
+  }
+  const hour = SKY_PHASES.includes(rest[0] as SkyPhase) ? (rest.shift() as SkyPhase) : 'day';
+  const visitor = VISITOR_IDS.includes(rest[0] as VisitorId) ? (rest.shift() as VisitorId) : 'ice-cream-seller';
+  if (what !== 'room' && what !== 'desk' && what !== 'kit') {
+    console.error(`usage: npm run art:render -- errands <room|desk|kit> [${SKY_PHASES.join('|')}] [${VISITOR_IDS.join('|')}] [file.png] [zoom]`);
+    console.error('       npm run art:render -- errands png [folder] [zoom]');
+    process.exit(2);
+  }
+  const [file = `test-logs/art/errands-${what}-${hour}${what !== 'kit' ? `-${visitor}` : ''}.png`, zoom = '3'] = rest;
+  const mock = errandMock(what, hour, visitor);
+  mkdirSync(dirname(file), { recursive: true });
+  writeFileSync(file, rgbaPng(mock.width, mock.height, mock.rgba, Number(zoom)));
+  console.log(`${file}: ${mock.width} x ${mock.height} fine pixels at ${zoom}x`);
+  process.exit(0);
+}
 if (name === 'ui') {
   const [sheetName = '', file, zoom = '3'] = args;
   if (!(sheetName in UI_SHEETS)) {

@@ -8,6 +8,7 @@
  * key in `content/items/items.json` names one here; an item without one shows its name. Palette indices only.
  */
 import { createBitmap, type Bitmap } from './bitmap';
+import { coinPicture, type CoinKind } from './errandArt';
 import { ITEM_SIZE } from './itemArt';
 import { C } from './palette';
 
@@ -202,11 +203,53 @@ export const PRIZE_PICTURES: Readonly<Record<string, () => Bitmap>> = {
   'golden-leaf': goldenLeaf,
   'singing-branch': singingBranch,
   'seed-of-life': seedOfLife,
+  // a wanderer's keepsakes (ft_1_37); coins pile up in stacks with the count (`prizePicture`'s count, errandArt.ts)
+  'copper-coin': () => coinPicture('copper'),
+  'silver-coin': () => coinPicture('silver'),
+  'glass-bead': glassBead,
+  'brass-button': brassButton,
 };
 
-/** The picture of a prize by its key, or null when the painter has not drawn it (the band then shows its name). */
-export function prizePicture(key: string | undefined): Bitmap | null {
+/** The pictures whose look grows with how many the student holds: the coins, by their metal. */
+const COUNTED: Readonly<Record<string, CoinKind>> = { 'copper-coin': 'copper', 'silver-coin': 'silver', 'errand-coin': 'errand' };
+
+/** A wanderer's glass bead (`glass-bead`): a round bead of blue glass on its side, its hole showing, one white speck. */
+function glassBead(): Bitmap {
+  const out = createBitmap(ITEM_SIZE.width, ITEM_SIZE.height);
+  blob(out, { x: 28, y: 22 }, { x: 11, y: 10 }, C.blueDark, (u, v) => (u + v < -0.8 ? C.blueLight : u + v > 0.7 ? C.blueDark : C.blue));
+  blob(out, { x: 29, y: 23 }, { x: 3.5, y: 3 }, C.blueDark, () => C.night);
+  for (const [x, y] of [[22, 16], [23, 16], [22, 17]] as const) out.pixels[y * out.width + x] = C.white;
+  return out;
+}
+
+/** A wanderer's brass button (`brass-button`): a round coat button of brass with a raised rim and four holes. */
+function brassButton(): Bitmap {
+  const out = createBitmap(ITEM_SIZE.width, ITEM_SIZE.height);
+  blob(out, { x: 28, y: 21 }, { x: 11, y: 11 }, C.orangeDark, (u, v) => (Math.hypot(u, v) > 0.72 ? (u + v < -0.3 ? C.goldLight : C.gold) : u + v > 0.5 ? C.goldDark : C.gold));
+  for (const [x, y] of [[25, 18], [31, 18], [25, 24], [31, 24]] as const) blob(out, { x, y }, { x: 1.6, y: 1.6 }, C.umberDeep, () => C.umberDeep);
+  out.pixels[13 * out.width + 22] = C.white;
+  return out;
+}
+
+/**
+ * A thing the backpack holds with no picture of its own yet: a small bundle tied with string, so the bag shows a thing
+ * and its tooltip names it. Never a stand-in for a prize the painter owes; those are listed in the feature files.
+ */
+export function bundlePicture(): Bitmap {
+  const out = createBitmap(ITEM_SIZE.width, ITEM_SIZE.height);
+  blob(out, { x: 28, y: 24 }, { x: 15, y: 11 }, C.umberDark, (u, v) => (u + v < -0.6 ? C.buffLight : u + v > 0.6 ? C.buffDark : C.buff));
+  for (let y = 13; y <= 35; y++) out.pixels[y * out.width + 28] = C.redDark;
+  for (let x = 13; x <= 43; x++) out.pixels[24 * out.width + x] = C.redDark;
+  blob(out, { x: 28, y: 11 }, { x: 4, y: 3 }, C.umberDark, () => C.buff);
+  return out;
+}
+
+/** The picture of a prize by its key, or null when the painter has not drawn it; `count` of a coin piles that many. */
+export function prizePicture(key: string | undefined, count = 1): Bitmap | null {
   if (key === undefined) return null;
+  // coins pile up as the student gets more of them (as MI's inventory piles its coins)
+  const metal = COUNTED[key];
+  if (metal && count > 1) return coinPicture(metal, count);
   const drawn = DRAWN.get(key);
   if (drawn) return drawn;
   const draw = PRIZE_PICTURES[key];

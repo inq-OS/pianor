@@ -1,4 +1,4 @@
-import { ROOM, ROOM_OBJECTS, lookThrough, pieceCorners, projectBounds, projectPoint, type RoomCamera, type RoomObject } from '../../../../core/layout/room';
+import { ROOM, ROOM_OBJECTS, lookThrough, wallFrame, pieceCorners, projectBounds, projectPoint, type RoomCamera, type RoomObject } from '../../../../core/layout/room';
 import type { Rect } from '../../../../core/layout/rect';
 import type { SkyPhase } from '../../../../core/sky/skyPhase';
 import { createBitmap, type Bitmap } from '../bitmap';
@@ -11,7 +11,7 @@ import { cropTogether, type Overlay } from '../pack';
 import type { Dab } from '../paint/trace';
 import { paletteFor } from '../sky/skyLooks';
 import { paintView, VIEW, type RoomPanes } from './roomView';
-import { ALL_AWAKE, FOREGROUND, PAPERS, PRESSABLE_GROUPS, roomSet, setFlamePhase, type RoomAwake, type RoomSet } from './roomSet';
+import { ALL_AWAKE, FOREGROUND, PAPERS, PRESSABLE_GROUPS, DESK_WORK, roomSet, setFlamePhase, type RoomAwake, type RoomSet } from './roomSet';
 
 /**
  * The picture of the warden's room (ft_1_18.AC3): the set of `roomSet.ts` painted for a camera and an hour, then brought
@@ -179,6 +179,15 @@ export interface RoomPicture {
    * strength of the fire (`FIRE_LOOKS`), to lie on the look of the same strength.
    */
   awake: Record<RoomObject, Overlay>;
+  /**
+   * The desk at work while an errand list is open (ft_Y_17; the desk is the student's board): what changes from the tidy
+   * desk (paper over its dark top, the long list hanging over its front edge, the chair pushed aside, the big mug moved from the bed's table),
+   * a frame for each strength of the fire, to lie on the look of the same strength; and the big mug's steam there.
+   */
+  busy: Overlay;
+  steamBusy: Overlay;
+  /** Where the hallway shows through the open door: a mask (1 where it shows) a carrier waiting there is cut to (ft_Y_17). */
+  hall: Overlay;
 }
 
 /**
@@ -228,9 +237,9 @@ class RoomPainter {
   private readonly soft: Float32Array;
   private readonly softGlow: Float32Array;
 
-  constructor(private readonly fine: { w: number; h: number }, private readonly camera: RoomCamera, private readonly phase: SkyPhase, awake: RoomAwake = {}) {
+  constructor(private readonly fine: { w: number; h: number }, private readonly camera: RoomCamera, private readonly phase: SkyPhase, awake: RoomAwake = {}, busy = false) {
     this.palette = roomPalette(phase);
-    this.set = roomSet({ phase, lamps: phase !== 'day' }, awake);
+    this.set = roomSet({ phase, lamps: phase !== 'day' }, awake, busy);
     this.stage = {
       scene: this.set.scene, lamps: this.set.lamps, ambient: this.set.ambient, outdoors: NO_OUTDOORS, sky: noSky,
       eye: camera, lens: camera.f, look: (px, py) => lookThrough(camera, px, py),
@@ -471,6 +480,22 @@ class RoomPainter {
   }
 
   /**
+   * Where the hallway shows through the open door (ft_Y_17: a carrier waits there, `hallSpot`): 1 on each pixel of the
+   * door's groups whose point lies past the right wall's outer face. Asked of the room painted with the door awake.
+   */
+  hall(): Overlay {
+    const { w, h, at, group } = this.layers;
+    const f = wallFrame('right'), groups: readonly number[] = PRESSABLE_GROUPS.door;
+    const mask = createBitmap(w, h);
+    for (let i = 0; i < w * h; i++) {
+      if (!groups.includes(group[i]!)) continue;
+      const off = (at[i * 3]! - f.x) * f.nx + (at[i * 3 + 2]! - f.z) * f.nz;
+      if (off < -ROOM.wall + 0.01) mask.pixels[i] = 1;
+    }
+    return cropTogether([mask]);
+  }
+
+  /**
    * Where `thing` may change the picture when it wakes: its outline at rest (this painting) and awake (`woken`) together,
    * `AWAKE_REACH` pixels more, and never a pixel of another object: two objects that stand side by side (the piano and
    * the note board) keep to their own.
@@ -545,6 +570,33 @@ function awakeLayers(rest: RoomPainter, restLooks: readonly Bitmap[], woken: Roo
   })) as Record<RoomObject, Overlay>;
 }
 
+/** The groups the desk at work changes: the desk and what lies on it, its chair, the bed's table and its mug, the sill's mug. */
+const BUSY_GROUPS: readonly number[] = [5, 6, 11, 111, ...Array.from({ length: 16 }, (_, i) => DESK_WORK + i)];
+/** How far round those the desk's change may reach: the chair's shadow on the floor. */
+const BUSY_REACH = 10;
+
+/** The desk at work as overlays on the tidy room: its own painting, the list baked into it, kept where it differs. */
+function busyLayers(rest: RoomPainter, restLooks: readonly Bitmap[], fine: { w: number; h: number }, camera: RoomCamera, phase: SkyPhase, portrait: Overlay, art: RoomArt): { busy: Overlay; steamBusy: Overlay } {
+  const busy = new RoomPainter(fine, camera, phase, {}, true);
+  const looks = FIRE_LOOKS.map((gain) => {
+    const look = busy.look(gain);
+    busy.bake(look, portrait, 5);
+    return look;
+  });
+  const own = rest.shapeOf(BUSY_GROUPS);
+  busy.shapeOf(BUSY_GROUPS).forEach((v, i) => { if (v) own[i] = 1; });
+  // after dark the desk lamp is lit only at work, and its light reaches the walls round it: keep every change then,
+  // which makes the night's busy frames larger than the day's (most of the room's left half)
+  const mask = busy.set.lamps.length > rest.set.lamps.length ? own.fill(1) : grown(own, fine.w, fine.h, BUSY_REACH);
+  const frames = looks.map((look, n) => {
+    const out = createBitmap(look.width, look.height);
+    const before = restLooks[n]!.pixels;
+    look.pixels.forEach((p, i) => { if (mask[i] && p !== before[i]) out.pixels[i] = p; });
+    return out;
+  });
+  return { busy: cropTogether(frames), steamBusy: busy.standing(art.steam, { ...busy.set.spots.deskMug, y: busy.set.spots.deskMug.y + 0.02 }) };
+}
+
 /**
  * Paints the room for a camera and an hour. `places` says where the portrait and the shield hang (fine pixels, from
  * `roomView`); `art` gives the sprites.
@@ -576,7 +628,9 @@ export function paintRoom(fine: { w: number; h: number }, camera: RoomCamera, ph
     metronome: p.standing(art.metronome, spots.metronome),
     shield,
     plant: p.standing(art.plant, spots.plant),
+    ...busyLayers(p, looks, fine, camera, phase, portrait, art),
     hover: p.hover(shield),
     awake: awakeLayers(p, looks, woken, wokenLooks),
+    hall: woken.hall(),
   };
 }
