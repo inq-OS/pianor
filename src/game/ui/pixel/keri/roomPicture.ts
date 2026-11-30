@@ -151,6 +151,8 @@ export interface RoomArt {
   metronome: readonly Bitmap[];
   /** The note plant at each size it grows through as the level's XP fills (`PLANT_STAGES`). */
   plant: readonly Bitmap[];
+  /** The open errand list on the desk (ft_Y_17): the desk is the student's board, and this lies on it while a list is open. */
+  errandList: Bitmap;
 }
 
 export interface RoomPicture {
@@ -179,6 +181,8 @@ export interface RoomPicture {
    * strength of the fire (`FIRE_LOOKS`), to lie on the look of the same strength.
    */
   awake: Record<RoomObject, Overlay>;
+  /** The open errand list on the desk, lit by its place: shown while a list is open (ft_Y_17). */
+  errandList: Overlay;
   /** Where the hallway shows through the open door: a mask (1 where it shows) a carrier waiting there is cut to (ft_Y_17). */
   hall: Overlay;
 }
@@ -403,6 +407,16 @@ class RoomPainter {
     }) };
   }
 
+  /** As `standing`, cut where something of the room stands nearer the viewer than the spot (a chair's back in front of the desk). */
+  standingBehind(frames: readonly Bitmap[], at: { x: number; y: number; z: number }): Overlay {
+    const overlay = this.standing(frames, at), depth = this.depthOf(at), { w, h } = this.fine;
+    for (const f of overlay.frames) for (let y = 0; y < f.height; y++) for (let x = 0; x < f.width; x++) {
+      const px = overlay.x + x, py = overlay.y + y;
+      if (px >= 0 && py >= 0 && px < w && py < h && this.layers.depth[py * w + px]! < depth) f.pixels[y * f.width + x] = 0;
+    }
+    return overlay;
+  }
+
   /** Sprite frames hung flat on the back wall at `rect`, in the wall's light there. */
   hung(frames: readonly Bitmap[], rect: Rect): Overlay {
     // where the painted wall shows the rect's middle: the picture hangs there, moved as a whole
@@ -594,6 +608,7 @@ export function paintRoom(fine: { w: number; h: number }, camera: RoomCamera, ph
     metronome: p.standing(art.metronome, spots.metronome),
     shield,
     plant: p.standing(art.plant, spots.plant),
+    errandList: p.standingBehind([art.errandList], spots.errands),
     hover: p.hover(shield),
     awake: awakeLayers(p, looks, woken, wokenLooks),
     hall: woken.hall(),

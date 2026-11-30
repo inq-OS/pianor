@@ -17,12 +17,13 @@ import { rgbaPng } from './png.ts';
 /**
  * The pictures of errands from home (ft_Y_17) on mock screens of 640 x 360 fine pixels, so a zoom of 3 is 1920 x 1080:
  * `room` the room at an hour, its door open and a visitor waiting in the hallway, the list open over it (every box state in its rows);
+ * `desk` the same room with the list shut, so the open list on the desk (the student's board) shows;
  * `kit` every picture of the feature at the size the game draws it, the visitors at the hallway's size.
  * And `errandExports`: the errand pictures, the coin and the tokens as PNG files for the parent's phone page.
  * The look only: where the list opens and what a press does is the builder's.
  */
 
-export type ErrandMock = 'room' | 'kit';
+export type ErrandMock = 'room' | 'desk' | 'kit';
 const W = 640, H = 360;
 
 /** An RGBA canvas of fine pixels, which takes palette bitmaps, cell bitmaps and figure frames. */
@@ -80,13 +81,15 @@ function drawList(c: Canvas, x: number, y: number, rows: readonly (readonly [Err
   });
 }
 
-function roomMock(hour: SkyPhase, visitor: VisitorId): Canvas {
+function roomMock(hour: SkyPhase, visitor: VisitorId, sheet = true): Canvas {
   const c = new Canvas();
   const art = roomArt(privatePortrait(null));
   const plan = roomPlan({ w: art.portrait.width, h: art.portrait.height });
   const room = paintRoom(plan.fine, plan.camera, hour, plan, art);
   const layer = (o: Overlay, frame = 0) => c.bitmap(o.frames[frame]!, o.x, o.y, 1, room.palette);
   c.bitmap(room.looks[1]!, 0, 0, 1, room.palette);
+  // the open list on the desk, the student's board (plan step 6)
+  layer(room.errandList);
   // the door open while the carrier waits, and the carrier in the hallway, seen only where the hallway shows
   layer(room.awake.door, 1);
   const spot = hallSpot(plan.camera), feet = lensPlace(spot.x, spot.y), hall = room.hall;
@@ -95,6 +98,7 @@ function roomMock(hour: SkyPhase, visitor: VisitorId): Canvas {
     return i >= 0 && j >= 0 && i < hall.frames[0]!.width && j < hall.frames[0]!.height && hall.frames[0]!.pixels[j * hall.frames[0]!.width + i] !== 0;
   };
   c.figure(hallwayFrames(visitor, hour)[0]!, Math.round(feet.x), Math.round(feet.y), inside);
+  if (!sheet) return c;
   const layout = errandSheetLayout(ROWS.length);
   drawList(c, ((W - layout.width * 2) >> 1) - 40, 12, ROWS);
   return c;
@@ -144,7 +148,7 @@ function kitMock(hour: SkyPhase): Canvas {
 
 /** A mock as RGBA, ready for `rgbaPng`. */
 export function errandMock(name: ErrandMock, hour: SkyPhase = 'day', visitor: VisitorId = 'ice-cream-seller'): { width: number; height: number; rgba: Uint8Array } {
-  const c = name === 'room' ? roomMock(hour, visitor) : kitMock(hour);
+  const c = name === 'kit' ? kitMock(hour) : roomMock(hour, visitor, name === 'room');
   return { width: W, height: H, rgba: c.rgba };
 }
 

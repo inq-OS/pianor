@@ -1234,7 +1234,7 @@ export interface RoomSet {
   lamps: Lamp[];
   ambient: Colour;
   /** Where the small living things stand (their feet): Kiur on the bed, the mug on the table, the metronome on the piano, the plant on the right sill. */
-  spots: Record<'kiur' | 'mug' | 'metronome' | 'plant', { x: number; y: number; z: number }>;
+  spots: Record<'kiur' | 'mug' | 'metronome' | 'plant' | 'errands', { x: number; y: number; z: number }>;
   /** The stove's glass, whose flames move, and the back wall, where the portrait and the shield hang. */
   glass: Shape;
   backWall: Shape;
@@ -1311,6 +1311,8 @@ export function roomSet(hour: RoomHour, awake: RoomAwake = {}): RoomSet {
       metronome: leantPoint(LEANS.piano, { x: ROOM.piano.x + 0.5, y: ROOM.piano.y1 + 0.035, z: 0.3 }),
       // the note plant grows with the level's XP (ft_1_20.AC13): on the piano's top, left of the metronome, where nothing stands in front of it
       plant: leantPoint(LEANS.piano, { x: ROOM.piano.x - 0.45, y: ROOM.piano.y1 + 0.035, z: 0.3 }),
+      // the open errand list on the student's desk (ft_Y_17): propped against the lamp's left, clear of the chair's back
+      errands: leantPoint(LEANS.desk, { x: -2.13, y: 0.75, z: 0.5 }),
     },
     glass: b.outer(fire.glass),
     backWall: back,
