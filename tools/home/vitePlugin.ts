@@ -4,14 +4,29 @@
  * plus 1000 for the dev and test servers, clear of the ports Vite falls back to) opens while the helper is on. The state file is `PIANOR_HOME_FILE` (`start:local` names the one in Pianor's own folder), else a
  * development copy under `node_modules/.cache`, so the dev server and the end-to-end tests never touch a family's file.
  * The release zip does the same in `tools/release/windows/pianor.ps1`.
+ * The parent's page (`src/home/`) is built on its own into the build's `home/` folder, one script and one stylesheet, so the
+ * home port can serve that folder and nothing of the game; the dev server builds it into the cache once as it starts.
  */
 import { join, resolve } from 'node:path';
 import type { Server } from 'node:http';
-import type { Plugin } from 'vite';
+import { build, type Plugin } from 'vite';
 import { HomeServer } from './server.ts';
+
+/** Builds the parent's page into `outDir`: `index.html`, `page.js`, `page.css`. */
+export async function buildHomePage(outDir: string): Promise<void> {
+  await build({
+    configFile: false, root: resolve('src/home'), base: './', logLevel: 'warn',
+    build: {
+      outDir, emptyOutDir: true, assetsDir: '', modulePreload: false, copyPublicDir: false,
+      rolldownOptions: { output: { entryFileNames: 'page.js', assetFileNames: 'page[extname]', codeSplitting: false } },
+    },
+  });
+}
 
 export function homePlugin(): Plugin {
   let outDir = 'dist';
+  let command: 'build' | 'serve' = 'serve';
+  let dev = false;
   let home: HomeServer | null = null;
   const dataFile = process.env['PIANOR_HOME_FILE'] ?? resolve('node_modules/.cache/pianor-home/home.json');
   /** Once the game's server listens: its real port names the home port. */
@@ -19,7 +34,16 @@ export function homePlugin(): Plugin {
     const port = (http.address() as { port: number }).port;
     const homePort = port === 4173 ? 4174 : port + 1000;
     http.once('close', () => void home?.close());
-    home = new HomeServer({ dataFile, pageDir: join(resolve(outDir), 'home'), localPort: port, homePort });
+    let pageDir = join(resolve(outDir), 'home');
+    if (dev) {
+      pageDir = resolve('node_modules/.cache/pianor-home/page');
+      try {
+        await buildHomePage(pageDir);
+      } catch (e) {
+        console.warn(`errands from home: the parent's page did not build (${(e as Error).message})`);
+      }
+    }
+    home = new HomeServer({ dataFile, pageDir, localPort: port, homePort });
     try {
       await home.start();
     } catch (e) {
@@ -34,10 +58,16 @@ export function homePlugin(): Plugin {
     name: 'pianor-home',
     configResolved(config) {
       outDir = config.build.outDir;
+      command = config.command;
     },
-    configureServer(dev) {
-      dev.middlewares.use(handler);
-      const http = dev.httpServer as Server | null;
+    async closeBundle() {
+      // the game's production build (not the dev server, not the tests): the parent's page beside it
+      if (command === 'build' && !process.env['VITEST']) await buildHomePage(join(resolve(outDir), 'home'));
+    },
+    configureServer(server) {
+      dev = true;
+      server.middlewares.use(handler);
+      const http = server.httpServer as Server | null;
       http?.once('listening', () => void begin(http));
     },
     configurePreviewServer(preview) {

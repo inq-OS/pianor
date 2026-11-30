@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { MemoryStore } from '../storage/MemoryStore';
 import { TEACHER_RECORD_KEY } from '../../core/admin/teacherRecord';
 import { createAdminAccess } from '../admin/adminAccess';
-import { createTeacherDesk, dayString } from './teacherDesk';
+import { createTeacherDesk, dayString, HOME_KEY_KEY } from './teacherDesk';
 
 describe("the teacher's own password (d140)", () => {
   it('ft_1_26.AC1 accepts the default pianor on a fresh device', async () => {
@@ -41,5 +41,24 @@ describe("the teacher's own password (d140)", () => {
 describe('the local day', () => {
   it('writes a date as YYYY-MM-DD in local time', () => {
     expect(dayString(new Date(1998, 0, 5, 23, 30))).toBe('1998-01-05');
+  });
+});
+
+describe('the teacher desk and errands from home (ft_Y_17)', () => {
+  // Covers ft_Y_17.AC9.
+  it('ft_Y_17.AC9 the helper may be turned on only once the teacher password is not the default', async () => {
+    const desk = createTeacherDesk(new MemoryStore(), undefined, () => Promise.reject(new Error('no server')));
+    expect(await desk.helperMayTurnOn()).toBe(false);
+    expect(await desk.lock.changePassword('pianor', 'noot', 'noot')).toBe('ok');
+    expect(await desk.helperMayTurnOn()).toBe(true);
+  });
+
+  it('keeps the last pairing key on this device, outside the players\' saves', async () => {
+    const store = new MemoryStore();
+    const desk = createTeacherDesk(store);
+    expect(await desk.homeKey()).toBeNull();
+    await desk.setHomeKey('a'.repeat(32));
+    expect(await desk.homeKey()).toBe('a'.repeat(32));
+    expect(HOME_KEY_KEY.startsWith('pianor/')).toBe(false);
   });
 });
