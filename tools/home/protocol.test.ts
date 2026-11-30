@@ -21,10 +21,13 @@ const hasPwsh = spawnSync('pwsh', ['-NoProfile', '-Command', 'exit 0']).status =
 
 interface Reply { status: number; body: string }
 
-/** A plain HTTP call (fetch may not set Host); a refused or dropped connection is status 0. */
+/**
+ * A plain HTTP call (fetch may not set Host) on a connection of its own (no keep-alive: a refused call never shares a
+ * socket with the next one); a refused or dropped connection is status 0.
+ */
 function call(port: number, method: string, path: string, headers: Record<string, string> = {}, body?: string, host = '127.0.0.1'): Promise<Reply> {
   return new Promise((resolve) => {
-    const req = request({ host, port, method, path, headers: { Host: `${host}:${port}`, ...headers } }, (res) => {
+    const req = request({ agent: false, host, port, method, path, headers: { Host: `${host}:${port}`, ...headers } }, (res) => {
       let text = '';
       res.setEncoding('utf8');
       res.on('data', (c: string) => (text += c));

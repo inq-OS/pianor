@@ -2,7 +2,7 @@ import { firstPrintedBar } from '../core/chart';
 import { ART_DETAIL } from '../core/layout/frame';
 import { FOCUS_LAYOUT, type FocusLayout } from '../core/layout/focus';
 import { strings, t, type StringKey as TextKey } from '../core/text/strings';
-import { ROOM_OBJECTS, STRIP_ROWS, roomPlan, roomView, type RoomObject } from '../core/layout/room';
+import { ROOM_OBJECTS, STRIP_ROWS, doorwayFigure, roomPlan, roomView, type RoomObject } from '../core/layout/room';
 import { rectCentre, type Rect } from '../core/layout/rect';
 import { PixelBar, PixelButton, PixelImage } from './ui/pixel/PixelObjects';
 import { TOOL_ICONS } from './ui/pixel/toolArt';
@@ -18,7 +18,7 @@ import { backpackOf } from './adventure/backpack';
 import { PAINTED } from './ui/pixel/keri/keriPictures';
 import { type Overlay } from './ui/pixel/pack';
 import { stripArt } from './ui/pixel/keri/stripArt';
-import { createBitmap } from './ui/pixel/bitmap';
+import { blit, createBitmap } from './ui/pixel/bitmap';
 import { currentLook } from './ui/pixel/sky/skyLooks';
 import { flameAt, glowAt } from './ui/pixel/flicker';
 import { dustAt } from './ui/pixel/motes';
@@ -29,6 +29,14 @@ import { contextOf } from './context';
 import { startScene } from './scenes';
 import { WORDED_GAP, standPanel } from '../core/layout/standPanel';
 import { pieceLearned } from '../core/learn/route';
+import { deliverList, lineSaid, prizeGiven, tickErrand, untickErrand, type Carrier, type ErrandBook, type Step } from '../core/errands/errands';
+import { carrierCall, errandPiece, errandsInBackpack, errandVerdict, type CarrierCall } from '../core/errands/visit';
+import { wandererPlay } from '../core/island/castToday';
+import { lineSpot } from '../core/layout/talk';
+import { readingMs } from '../core/scene/scriptRunner';
+import { spokenLine, spokenPages, talkColour } from './ui/pixel/talkArt';
+import { ICONS } from './ui/pixel/iconArt';
+import { SHEET, carrierBox, carrierLabel, pictureCell, prizeLabel, tickBox } from './room/errandsArt';
 import { phoneCall, type PhoneCall } from '../core/curriculum/phoneCall';
 import { phoneAtRest, phoneRinging } from './ui/pixel/phoneArt';
 import { learnBook, tugRope } from './ui/pixel/standArt';
@@ -74,10 +82,18 @@ export interface RoomData {
   kiurTug?: string;
   /** The first-run intro goes on at this stage (ft_1_31): back from one of its plays, or from the map; `skip`: Esc there skipped it. */
   intro?: RoomStage | 'skip';
+  /** Back from the play the carrier of errands from home asked for (ft_Y_17.AC3): the list, the piece and when the play began. */
+  errand?: { list: string; piece: string; since: string };
 }
 
+/** How often the room reads the errand book while it is open (ft_Y_17; AX-3 provisional, TODO(architect) in ft_Y_17). */
+const ERRANDS_POLL_MS = 5000;
+/** Rows under the pictures of the carrier's board for their words. */
+const CARRIER_WORD_ROWS = 11;
+/** A second press this soon after the carrier's ask showed is a double tap, never an answer (d293). */
+const DOUBLE_TAP_MS = 600;
+
 /** The teacher's place while she is in the room (ft_1_27.AC2): in the doorway she came through, a placeholder box until her look is painted. */
-const TEACHER_BOX = { w: 14, h: 34 } as const;
 
 /** What each object in the room opens, and its name (ft_1_08.AC6): a scene, or the stand's panel of trainers (ft_1_08.AC11). */
 const OBJECTS: Record<RoomObject, { target: 'menu' | 'keriMap' | 'stand'; label: () => string }> = {
@@ -195,6 +211,24 @@ export class ProfileDashboardScene extends PixelScene {
   private introStage: RoomStage | null = null;
   /** What the intro's spotlight can show, as drawn now: in art pixels of the main area. */
   private spots: Partial<Record<RoomSpot, Rect>> = {};
+  /** Errands from home (ft_Y_17): the book as last read (null before, or with no helper on this server) and its rev. */
+  private errandBook: ErrandBook | null = null;
+  private errandRev = -1;
+  /** Back from the carrier's play (`RoomData.errand`), heard once the book is read; and the last one heard, so it is heard once. */
+  private errandBack: RoomData['errand'] | null = null;
+  private errandHeardSince: string | null = null;
+  /** The line the carrier says now in the doorway, whether it is its ask (a board answers it), and its timer. */
+  private carrierLine: { carrier: Carrier; text: string; ask: boolean } | null = null;
+  /** The piece the carrier asks for while its ask shows. */
+  private carrierPiece: string | null = null;
+  private carrierTimer: Phaser.Time.TimerEvent | null = null;
+  private carrierAskedAt = 0;
+  private sheetOpenedAt = 0;
+  /** The list sheet is open over the room (from the backpack), and its buttons. */
+  private sheetOpen = false;
+  private sheetButtons: PixelButton[] = [];
+  /** The carrier's ask board's two buttons while it shows. */
+  private carrierButtons: PixelButton[] = [];
 
   constructor() {
     super('profile');
@@ -206,11 +240,16 @@ export class ProfileDashboardScene extends PixelScene {
     this.heard = checkup !== null && checkup.since !== this.heardSince ? checkup : null;
     this.kiurPiece = data?.kiurTug ?? null;
     this.introNext = data?.intro ?? null;
+    const errand = data?.errand ?? null;
+    this.errandBack = errand !== null && errand.since !== this.errandHeardSince ? errand : null;
   }
 
   protected override back(): void {
     if (this.tug) return this.tug.leave();
     if (this.talk) return this.talk.leave();
+    // Esc closes the list sheet, and is Not now to the carrier's ask
+    if (this.sheetOpen) return this.showSheet(false);
+    if (this.carrierLine?.ask) return this.closeCarrier();
     // between the intro's steps Esc does nothing: its spotlight and talks take it
     if (this.introStage) return;
     // Esc and Back close the player's card first
@@ -247,6 +286,8 @@ export class ProfileDashboardScene extends PixelScene {
   protected override focusables(): PixelButton[] {
     if (this.tug || this.talk) return [];
     if (this.leaveOpen) return this.leaveButtons;
+    if (this.sheetOpen) return this.sheetButtons;
+    if (this.carrierLine?.ask) return this.carrierButtons;
     if (this.cardOpen) return this.cardButtons;
     if (this.kiurOpen) return this.kiurButtons;
     return this.standOpen ? this.standButtons : super.focusables();
@@ -276,7 +317,7 @@ export class ProfileDashboardScene extends PixelScene {
 
   /** The student's items, in the backpack in the top right corner (ft_1_21.AC15, ft_1_20, d282). */
   protected override backpackItems(): ToolbarItem[] {
-    return backpackOf(this.world);
+    return [...backpackOf(this.world), ...this.errandItems()];
   }
 
   /** A scene object is reused on every visit: each visit to the room decides its sky again (ft_1_14 AC8). */
@@ -307,6 +348,11 @@ export class ProfileDashboardScene extends PixelScene {
     this.introStage = null;
     this.introSkipped = false;
     this.spots = {};
+    this.errandBook = null;
+    this.errandRev = -1;
+    this.carrierLine = null;
+    this.carrierTimer = null;
+    this.sheetOpen = false;
     this.worldVisit += 1;
     const context = contextOf(this);
     this.opened = { at: context.flags.sky.now ?? Date.now(), real: Date.now() };
@@ -314,6 +360,10 @@ export class ProfileDashboardScene extends PixelScene {
     this.teacherTimer = null;
     this.moment = roomVisit(context.profiles.profile.id, this.day);
     void this.readWorld(this.worldVisit);
+    // errands from home: read now and every few seconds while the room is open (ft_Y_17)
+    const errandVisit = this.worldVisit;
+    void this.readErrands(errandVisit);
+    this.time.addEvent({ delay: ERRANDS_POLL_MS, loop: true, callback: () => void this.readErrands(errandVisit) });
     // while the practice tug plays, or Kiur or the teacher speaks, the keys are theirs, ahead of the room's keyboard navigation
     this.onWindowKey((e) => {
       if (!this.tug?.key(e) && !this.talk?.key(e)) return;
@@ -479,6 +529,8 @@ export class ProfileDashboardScene extends PixelScene {
     this.phone(at, plan.phone);
     const teacher = this.teacherHere ? this.teacher(at, plan.objects.door) : null;
     this.teacherHead = teacher;
+    // the carrier of errands from home waits in the doorway after the teacher (ft_Y_17.AC3)
+    this.carrierButtons = !teacher && !this.introStage ? this.carrier(at, plan.objects.door) : [];
     const kiurFrame = picture.kiur.frames[0]!;
     this.spots = {
       piano: box(plan.objects.piano), door: box(plan.objects.door), stand: box(plan.objects.easel), shield,
@@ -497,6 +549,7 @@ export class ProfileDashboardScene extends PixelScene {
     this.kiurButtons = this.kiurOpen ? this.kiurAsks(at) : [];
     this.cardButtons = this.cardOpen ? this.card() : [];
     this.leaveButtons = this.leaveOpen ? this.leaveQuestion() : [];
+    this.sheetButtons = this.sheetOpen ? this.errandSheet() : [];
     if (this.tug) {
       this.tugLayer = this.overlayLayer();
       this.tug.redrawIn(this.tugLayer);
@@ -704,18 +757,18 @@ export class ProfileDashboardScene extends PixelScene {
    * (`TODO(painter)` in ft_1_27). Returns her head, where her lines are said.
    */
   private teacher(at: Rect, door: Rect): { x: number; y: number } {
-    const x = at.x + door.x + Math.floor((door.w - TEACHER_BOX.w) / 2);
-    const y = at.y + door.y + door.h - TEACHER_BOX.h;
-    const box = createBitmap(TEACHER_BOX.w, TEACHER_BOX.h);
-    for (let i = 0; i < TEACHER_BOX.w; i++) { box.pixels[i] = C.teal; box.pixels[(TEACHER_BOX.h - 1) * TEACHER_BOX.w + i] = C.teal; }
-    for (let i = 0; i < TEACHER_BOX.h; i++) { box.pixels[i * TEACHER_BOX.w] = C.teal; box.pixels[i * TEACHER_BOX.w + TEACHER_BOX.w - 1] = C.teal; }
+    const figure = doorwayFigure(door);
+    const x = at.x + figure.x, y = at.y + figure.y, w = figure.w, h = figure.h;
+    const box = createBitmap(w, h);
+    for (let i = 0; i < w; i++) { box.pixels[i] = C.teal; box.pixels[(h - 1) * w + i] = C.teal; }
+    for (let i = 0; i < h; i++) { box.pixels[i * w] = C.teal; box.pixels[i * w + w - 1] = C.teal; }
     this.root.add(new PixelImage(this, x, y, box).setName('teacher'));
     // while her check-up waits, pressing her starts it (after Esc on a line, or back from the map)
     if (this.checkupPiece !== null && !this.introStage) {
-      const r = { x, y, w: TEACHER_BOX.w, h: TEACHER_BOX.h };
+      const r = { x, y, w, h };
       this.button({ ...rectCentre(r), label: t('room.teacher'), picture: createBitmap(r.w, r.h), onClick: () => { this.talk?.leave(); this.startCheckup(); } });
     }
-    return { x: x + Math.round(TEACHER_BOX.w / 2), y };
+    return { x: x + Math.round(w / 2), y };
   }
 
   /**
@@ -769,6 +822,270 @@ export class ProfileDashboardScene extends PixelScene {
       };
       return this.button({ ...rectCentre(cell), label: t(choice.name), picture: createBitmap(cell.w, cell.h), onHover: light, onClick: () => startScene(this, 'menu', { forKiur: choice.id }) });
     });
+  }
+
+  // ---- errands from home in the room (ft_Y_17 step 4) ----
+
+  /** Why the carrier waits for this player now; null too while no book is read (nothing of the feature shows, AC7). */
+  private errandCall(): CarrierCall | null {
+    return this.errandBook ? carrierCall(this.errandBook, contextOf(this).profiles.profile.id) : null;
+  }
+
+  /** What the room shows of the errands, so a read redraws only when it changed (an open backpack then stays open). */
+  private errandShown(): string {
+    const book = this.errandBook;
+    if (!book) return '';
+    const player = contextOf(this).profiles.profile.id;
+    return JSON.stringify([carrierCall(book, player), errandsInBackpack(book, player)]);
+  }
+
+  /** Reads the errand book (a server without the helper answers nothing, and nothing shows); a play the carrier asked for is heard then. */
+  private async readErrands(visit: number): Promise<void> {
+    const read = await contextOf(this).teacher.home.readBook();
+    if (visit !== this.worldVisit || !this.sys.isActive() || !read.ok || read.rev === this.errandRev) return;
+    const before = this.errandShown();
+    this.errandBook = read.book;
+    this.errandRev = read.rev;
+    const back = this.errandBack;
+    if (back) {
+      this.errandBack = null;
+      this.errandHeardSince = back.since;
+      await this.hearErrandPlay(back, visit);
+      return;
+    }
+    if (this.errandShown() !== before && !this.tug) this.redraw();
+  }
+
+  /** Applies a rule of `core/errands` to the book, then reads it again. True when it was written. */
+  private async changeErrands(rule: (book: ErrandBook) => Step, visit = this.worldVisit): Promise<boolean> {
+    const done = await contextOf(this).teacher.home.change(rule);
+    if (done.ok) await this.readErrands(visit);
+    return done.ok;
+  }
+
+  /**
+   * The play the carrier asked for, heard in the doorway (ft_Y_17.AC3): at the wanderer's share the list goes into the
+   * backpack; below it, the carrier asks for another try and the list waits (never lost, AX-1.1).
+   */
+  private async hearErrandPlay(back: NonNullable<RoomData['errand']>, visit: number): Promise<void> {
+    const { profiles, pieces } = contextOf(this);
+    const bars = pieces.find(back.piece)?.chart.bars.length;
+    const log = await profiles.practiceLogOf(profiles.profile.id).catch(() => null);
+    if (visit !== this.worldVisit || !this.sys.isActive()) return;
+    const play = log && bars !== undefined ? wandererPlay(log, back.piece, bars, back.since) : null;
+    const list = this.errandBook?.lists.find((l) => l.id === back.list);
+    if (play && list) {
+      if (errandVerdict(play.share)) {
+        if (await this.changeErrands((b) => deliverList(b, back.list), visit)) this.sayCarrier(list.carrier, t('errands.carrier.handed', { right: play.right, notes: play.notes }), false);
+      } else this.sayCarrier(list.carrier, t('errands.carrier.notYet', { right: play.right, notes: play.notes }), false);
+    }
+    if (this.sys.isActive() && visit === this.worldVisit) this.redraw();
+  }
+
+  /**
+   * A press on the carrier (ft_Y_17.AC3 to AC5): with a list to deliver it asks for a piece the student learned (a board
+   * answers it); with a sent-back errand it says the parent's line once; with every errand confirmed it gives the prize.
+   */
+  private async pressCarrier(): Promise<void> {
+    const call = this.errandCall();
+    if (!call || this.talk || this.tug || this.carrierLine?.ask) return;
+    const visit = this.worldVisit;
+    const { profiles, pieces } = contextOf(this);
+    if (call.kind === 'deliver') {
+      const learned = pieces.list().map((p) => p.chart).filter((chart) => pieceLearned(chart, profiles.learnProgressOf(chart.id), profiles.learnSettings)).map((c) => c.id);
+      const piece = errandPiece(call.list, learned);
+      if (piece === undefined) {
+        // AX-3 provisional (TODO(architect) in ft_Y_17): with no piece learned yet the list comes with no play
+        if (await this.changeErrands((b) => deliverList(b, call.list), visit)) this.sayCarrier(call.carrier, t('errands.carrier.given'), false);
+      } else {
+        const chart = pieces.find(piece)?.chart;
+        this.carrierPiece = piece;
+        this.sayCarrier(call.carrier, t('errands.carrier.ask', { piece: chart ? pieceTitle(chart) : piece }), true);
+      }
+    } else if (call.kind === 'line') {
+      if (await this.changeErrands((b) => lineSaid(b, call.list, call.errand), visit)) this.sayCarrier(call.carrier, call.line ?? t('errands.carrier.defaultLine'), false);
+    } else {
+      const list = this.errandBook?.lists.find((l) => l.id === call.list);
+      // game coins need a world that keeps them: else the carrier waits with the prize, and nothing is marked given
+      if (!list || (list.prize.kind === 'game-coins' && (!this.world || !this.worldSaves))) return;
+      if (!(await this.changeErrands((b) => prizeGiven(b, call.list), visit))) return;
+      if (list.prize.kind === 'game-coins') await this.giveGameCoins(list.prize.count);
+      this.sayCarrier(call.carrier, list.prize.kind === 'none' ? t('errands.carrier.done') : t('errands.carrier.prize', { prize: prizeLabel(list.prize) }), false);
+    }
+    if (this.sys.isActive() && visit === this.worldVisit) this.redraw();
+  }
+
+  /** Game coins of a prize: copper coins into the backpack, kept with the world (they only pile up for now). */
+  private async giveGameCoins(count: number): Promise<void> {
+    if (!this.world) return;
+    const { profiles } = contextOf(this);
+    this.world = { ...this.world, items: [...this.world.items, ...Array.from({ length: count }, () => 'copper-coin')] };
+    if (this.worldSaves) await profiles.saveWorld(profiles.profile.id, this.world);
+  }
+
+  /** The carrier says `text` over its head: an ask until it is answered, any other line for its reading time. */
+  private sayCarrier(carrier: Carrier, text: string, ask: boolean): void {
+    this.carrierTimer?.remove();
+    this.carrierTimer = null;
+    this.carrierLine = { carrier, text, ask };
+    if (ask) {
+      this.carrierAskedAt = this.time.now;
+      return;
+    }
+    this.carrierTimer = this.time.delayedCall(readingMs(text), () => {
+      this.carrierTimer = null;
+      this.carrierLine = null;
+      if (this.sys.isActive()) this.redraw();
+    });
+  }
+
+  /** Not now: the ask closes, and the carrier waits for another press. */
+  private closeCarrier(): void {
+    this.carrierTimer?.remove();
+    this.carrierTimer = null;
+    this.carrierLine = null;
+    if (this.sys.isActive()) this.redraw();
+  }
+
+  /** Play it: the piano on the carrier's piece, one pass in Wait mode with the staff, heard back in the room. */
+  private playForCarrier(list: string): void {
+    const piece = this.carrierPiece;
+    if (piece === null) return;
+    this.carrierLine = null;
+    startScene(this, 'practice', { chartId: piece, checkup: { since: new Date().toISOString(), errand: list } });
+  }
+
+  /**
+   * The carrier in the doorway (ft_Y_17.AC3): a placeholder box on the door's foot, as the teacher's is, until its look is
+   * painted (TODO(painter, R3) in ft_Y_17); it stays while it says its last line. Returns the ask board's buttons.
+   */
+  private carrier(at: Rect, door: Rect): PixelButton[] {
+    const call = this.errandCall();
+    const who = call?.carrier ?? this.carrierLine?.carrier;
+    if (!who) return [];
+    const figure = doorwayFigure(door);
+    const r = { ...figure, x: at.x + figure.x, y: at.y + figure.y };
+    this.root.add(new PixelImage(this, r.x, r.y, carrierBox(who, r.w, r.h)).setName('carrier'));
+    if (call) this.button({ ...rectCentre(r), label: carrierLabel(who), tooltip: carrierLabel(who), picture: createBitmap(r.w, r.h), onClick: () => void this.pressCarrier() });
+    const line = this.carrierLine;
+    if (!line || this.sheetOpen) return [];
+    const words = spokenLine(spokenPages(line.text)[0] ?? [], talkColour('character', who.kind === 'kiur' ? 'kiur' : who.id));
+    const placed = lineSpot({ head: { x: r.x + Math.round(r.w / 2) - at.x, y: r.y - at.y }, size: { w: words.width, h: words.height }, area: { w: at.w, h: at.h } });
+    this.root.add(new PixelImage(this, at.x + placed.x, at.y + placed.y, words).setName('carrierLine'));
+    return line.ask && call?.kind === 'deliver' ? this.carrierBoard(at, call.list, at.y + placed.y + words.height) : [];
+  }
+
+  /** The carrier's ask as a choice (d286): the open music book, Play it, and the door, Not now, each with its word under it. */
+  private carrierBoard(at: Rect, list: string, lineFoot: number): PixelButton[] {
+    // the board stands below the carrier's line, so the line is read whole
+    const placed = standPanel(at, 2, WORDED_GAP);
+    const down = Math.max(0, lineFoot + 3 - placed.panel.y);
+    const panel = { ...placed.panel, y: placed.panel.y + down };
+    const cells = placed.cells.map((c) => ({ ...c, y: c.y + down }));
+    const answered = () => this.time.now - this.carrierAskedAt >= DOUBLE_TAP_MS;
+    const outside = this.add.rectangle(0, 0, this.px.width, this.px.height, 0x000000, 0).setOrigin(0, 0).setInteractive();
+    // a press beside the board does nothing: Not now and Esc close the ask, so a stray touch never sends the carrier off
+    this.root.add(outside);
+    this.root.add(new PixelImage(this, panel.x, panel.y, panelBitmap(panel.w, panel.h + CARRIER_WORD_ROWS, 'panel')).setInteractive().setName('carrierPanel'));
+    const choices = [
+      { cell: cells[0]!, word: t('wanderer.play'), name: 'carrier:play', fine: learnBook(), coarse: null, pick: () => this.playForCarrier(list) },
+      { cell: cells[1]!, word: t('wanderer.notNow'), name: 'carrier:notNow', fine: null, coarse: ICONS.quit, pick: () => this.closeCarrier() },
+    ];
+    return choices.map((choice) => {
+      const { cell } = choice;
+      const [rest, lit] = (['card', 'cardHover'] as const).map((kind) => {
+        const frame = new PixelImage(this, cell.x, cell.y, panelBitmap(cell.w, cell.h, kind));
+        this.root.add(frame);
+        return frame;
+      }) as [PixelImage, PixelImage];
+      lit.setVisible(false);
+      if (choice.fine) this.fineImage(cell.x * ART_DETAIL + Math.floor((cell.w * ART_DETAIL - choice.fine.width) / 2), cell.y * ART_DETAIL + Math.floor((cell.h * ART_DETAIL - choice.fine.height) / 2), choice.fine).setName(choice.name);
+      if (choice.coarse) this.root.add(new PixelImage(this, cell.x + Math.floor((cell.w - choice.coarse.width) / 2), cell.y + Math.floor((cell.h - choice.coarse.height) / 2), choice.coarse).setName(choice.name));
+      this.label(0, cell.y + cell.h + 2, choice.word, C.white).setName(`${choice.name}:word`).centerAt(cell.x + cell.w / 2);
+      const light = (over: boolean) => { rest.setVisible(!over); lit.setVisible(over); };
+      return this.button({ ...rectCentre({ ...cell, h: cell.h + CARRIER_WORD_ROWS }), label: choice.word, picture: createBitmap(cell.w, cell.h + CARRIER_WORD_ROWS), onHover: light, onClick: () => { if (answered()) choice.pick(); } });
+    });
+  }
+
+  /** The errands kept in the backpack: the list being done (it opens the sheet), the errand coins, the tokens (ft_Y_17.AC5). */
+  private errandItems(): ToolbarItem[] {
+    const book = this.errandBook;
+    if (!book) return [];
+    const kept = errandsInBackpack(book, contextOf(this).profiles.profile.id);
+    const items: ToolbarItem[] = [];
+    if (kept.list) items.push({ label: t('errands.backpack.list'), tooltip: t('errands.backpack.list'), onClick: () => this.showSheet(true) });
+    if (kept.errandCoins > 0) {
+      const coins = t('errands.backpack.coins', { n: kept.errandCoins });
+      items.push({ label: coins, tooltip: coins, onClick: () => undefined });
+    }
+    for (const token of kept.tokens) {
+      const name = t(`errands.token.${token.token}` as TextKey);
+      items.push({ label: name, tooltip: name, onClick: () => undefined });
+    }
+    return items;
+  }
+
+  private showSheet(open: boolean): void {
+    if (open) this.closeMenu();
+    if (open && !this.sheetOpen) this.sheetOpenedAt = this.time.now;
+    this.sheetOpen = open;
+    this.redraw();
+  }
+
+  /**
+   * The list sheet over the room (ft_Y_17.AC4): per errand its picture, the parent's words and a big tick box the student
+   * ticks and unticks; a confirmed box is sealed, a sent-back one red and empty. The prize is not shown: the student sees it only when the carrier hands it over. A press beside it closes it.
+   */
+  private errandSheet(): PixelButton[] {
+    const book = this.errandBook;
+    const list = book ? errandsInBackpack(book, contextOf(this).profiles.profile.id).list : null;
+    if (!list) {
+      this.sheetOpen = false;
+      return [];
+    }
+    const w = SHEET.w, h = SHEET.pad * 2 + list.errands.length * SHEET.row;
+    const x = Math.floor((this.px.width - w) / 2), y = Math.max(this.cornerStrip.rows + 2, Math.floor((this.mainRows - h) / 2));
+    const outside = this.add.rectangle(0, 0, this.px.width, this.px.height, 0x000000, 0).setOrigin(0, 0).setInteractive();
+    // the press that opened it, or a bounce of it, does not close it again
+    outside.on('pointerup', () => { if (this.time.now - this.sheetOpenedAt >= DOUBLE_TAP_MS) this.showSheet(false); });
+    this.root.add(outside);
+    this.root.add(new PixelImage(this, x, y, panelBitmap(w, h, 'bubble')).setInteractive().setName('errandSheet'));
+    const words = w - SHEET.pad * 2 - SHEET.picture - SHEET.box - 10;
+    const buttons = list.errands.map((e, i) => {
+      const top = y + SHEET.pad + i * SHEET.row;
+      this.root.add(new PixelImage(this, x + SHEET.pad, top, pictureCell()).setName(`errandPicture:${e.picture}`));
+      this.label(x + SHEET.pad + SHEET.picture + 4, top + 3, e.words, C.ink, { maxWidth: words, shadow: false });
+      const toggle = e.state === 'ticked' ? untickErrand : e.state === 'confirmed' ? null : tickErrand;
+      // the whole row is the press (picture, words and box), so a small hand cannot miss the box at the row's far end
+      const row = createBitmap(w - SHEET.pad * 2, SHEET.box);
+      blit(row, tickBox(e.state), row.width - SHEET.box, 0);
+      return this.button({
+        x: x + SHEET.pad + row.width / 2, y: top + SHEET.box / 2, width: row.width, height: SHEET.box, label: e.words, picture: row, disabled: toggle === null,
+        onClick: () => { if (toggle) void this.changeErrands((b) => toggle(b, list.id, e.id)); },
+      });
+    });
+    return buttons;
+  }
+
+  /** The errands as the room shows them now, for the tests and the demo. */
+  get errandsShown(): { call: CarrierCall['kind'] | null; saying: string | null; asking: boolean; sheet: boolean } {
+    return { call: this.errandCall()?.kind ?? null, saying: this.carrierLine?.text ?? null, asking: this.carrierLine?.ask ?? false, sheet: this.sheetOpen };
+  }
+
+  /** Test and demo handle: the carrier pressed, as a press on it does. */
+  pressCarrierNow(): Promise<void> {
+    return this.pressCarrier();
+  }
+
+  /** Test and demo handle: the list sheet opened, as the list in the backpack opens it. */
+  openErrandSheet(): void {
+    this.showSheet(true);
+  }
+
+  /** Test and demo handle: Play it on the carrier's ask. */
+  playCarrierNow(): void {
+    const call = this.errandCall();
+    if (call?.kind === 'deliver' && this.carrierLine?.ask) this.playForCarrier(call.list);
   }
 
   /** The telephone's call now (ft_1_34): the teacher's piece it is about and whether it rings; null when it is quiet. */

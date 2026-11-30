@@ -368,6 +368,8 @@ function Serve-Context($context) {
     $response.StatusCode = $answer.Code
     $response.ContentType = $answer.Type
     foreach ($k in $answer.Headers.Keys) { $response.AddHeader($k, $answer.Headers[$k]) }
+    # one call a connection, as on the TCP port: no answer can ever be read as the answer to the next call
+    $response.KeepAlive = $false
     $response.ContentLength64 = $answer.Body.Length
     if ($request.HttpMethod -ne 'HEAD' -and $answer.Body.Length -gt 0) { $response.OutputStream.Write($answer.Body, 0, $answer.Body.Length) }
   } catch {
