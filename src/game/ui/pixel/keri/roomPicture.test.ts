@@ -1,5 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { roomPlan } from '../../../../core/layout/room';
+import { hallSpot, roomPlan } from '../../../../core/layout/room';
+import { lensPlace } from '../paint/painter';
 import { SKY_PHASES } from '../../../../core/sky/skyPhase';
 import type { Bitmap } from '../bitmap';
 import { C, PALETTE } from '../palette';
@@ -37,6 +38,19 @@ describe('the painted warden\'s room (ft_1_18.AC3)', () => {
   beforeAll(() => {
     for (const phase of ['day', 'night'] as const) rooms[phase] = paintRoom(plan.fine, plan.camera, phase, plan, art);
   }, 480_000);
+
+  it('ft_Y_17 the hallway shows through the open door, inside the doorway, where the carrier stands', () => {
+    const hall = rooms.day.hall, mask = hall.frames[0]!, door = plan.objects.door;
+    const shown = mask.pixels.reduce((n, p) => n + (p ? 1 : 0), 0);
+    expect(shown).toBeGreaterThan(400);
+    // the mask lies within the door's button (layout cells, two fine pixels each, a ring's width of slack)
+    expect(hall.x).toBeGreaterThanOrEqual(door.x * 2);
+    expect(hall.x + mask.width).toBeLessThanOrEqual((door.x + door.w) * 2 + 12);
+    // the carrier's feet stand over a shown pixel of the hallway's floor, a little above them
+    const spot = hallSpot(plan.camera), feet = lensPlace(spot.x, spot.y);
+    const at = (x: number, y: number) => mask.pixels[(y - hall.y) * mask.width + (x - hall.x)] ?? 0;
+    expect(at(Math.round(feet.x), Math.round(feet.y) - 3)).not.toBe(0);
+  });
 
   it('ft_1_20.AC2 the lower left near the viewer is drawn: by night the near things take the moon\'s low light and are not one near-black mass', () => {
     const { w, h } = plan.fine;

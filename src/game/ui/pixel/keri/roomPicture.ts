@@ -473,11 +473,6 @@ class RoomPainter {
   }
 
   /**
-   * Where `thing` may change the picture when it wakes: its outline at rest (this painting) and awake (`woken`) together,
-   * `AWAKE_REACH` pixels more, and never a pixel of another object: two objects that stand side by side (the piano and
-   * the note board) keep to their own.
-   */
-  /**
    * Where the hallway shows through the open door (ft_Y_17: a carrier waits there, `hallSpot`): 1 on each pixel of the
    * door's groups whose point lies past the right wall's outer face. Asked of the room painted with the door awake.
    */
@@ -493,6 +488,11 @@ class RoomPainter {
     return cropTogether([mask]);
   }
 
+  /**
+   * Where `thing` may change the picture when it wakes: its outline at rest (this painting) and awake (`woken`) together,
+   * `AWAKE_REACH` pixels more, and never a pixel of another object: two objects that stand side by side (the piano and
+   * the note board) keep to their own.
+   */
   awakeMask(thing: RoomObject, woken: RoomPainter): Uint8Array {
     const { w, h } = this.fine;
     const own = this.shapeOf(PRESSABLE_GROUPS[thing]);
