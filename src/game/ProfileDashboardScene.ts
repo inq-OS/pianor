@@ -30,7 +30,12 @@ import { startScene } from './scenes';
 import { WORDED_GAP, standPanel } from '../core/layout/standPanel';
 import { pieceLearned } from '../core/learn/route';
 import { deliverList, lineSaid, prizeGiven, tickErrand, untickErrand, type Carrier, type ErrandBook, type Step } from '../core/errands/errands';
-import { askToCashIn, carrierCall, errandPiece, errandsInBackpack, errandVerdict, type CarrierCall } from '../core/errands/visit';
+import { askToCashIn, carrierCall, errandPiece, errandsInBackpack, errandVerdict, everSent, type CarrierCall } from '../core/errands/visit';
+import { studentBoard, type StudentBoard } from '../core/errands/board';
+import { deskBoardLayout } from '../core/layout/deskBoard';
+import { practiceMinutesOn, weekOf } from '../core/progression/practiceTime';
+import { ERRAND_PICTURES, coinPicture, errandListPicture, tickBox as paintedTickBox, type ErrandId, type TickState } from './ui/pixel/errandArt';
+import { rankBadge } from './ui/pixel/rankArt';
 import { wandererPlay } from '../core/island/castToday';
 import { lineSpot } from '../core/layout/talk';
 import { readingMs } from '../core/scene/scriptRunner';
@@ -232,6 +237,10 @@ export class ProfileDashboardScene extends PixelScene {
   /** The cash-in ask from the backpack (ft_Y_17 step 5): what is asked, its picture and the question; null when closed. */
   private cashIn: { what: { kind: 'errand-coins' } | { kind: 'token'; list: string }; picture: Bitmap; question: string; at: number } | null = null;
   private cashInButtons: PixelButton[] = [];
+  /** The desk's close-up, the student's board (ft_Y_17 step 6): what it shows while open, else null. */
+  private deskBoard: StudentBoard | null = null;
+  private deskButtons: PixelButton[] = [];
+  private deskOpenedAt = 0;
 
   constructor() {
     super('profile');
@@ -254,6 +263,7 @@ export class ProfileDashboardScene extends PixelScene {
     if (this.sheetOpen) return this.showSheet(false);
     if (this.carrierLine?.ask) return this.closeCarrier();
     if (this.cashIn) return this.closeCashIn();
+    if (this.deskBoard) return this.closeDesk();
     // between the intro's steps Esc does nothing: its spotlight and talks take it
     if (this.introStage) return;
     // Esc and Back close the player's card first
@@ -293,6 +303,7 @@ export class ProfileDashboardScene extends PixelScene {
     if (this.sheetOpen) return this.sheetButtons;
     if (this.carrierLine?.ask) return this.carrierButtons;
     if (this.cashIn) return this.cashInButtons;
+    if (this.deskBoard) return this.deskButtons;
     if (this.cardOpen) return this.cardButtons;
     if (this.kiurOpen) return this.kiurButtons;
     return this.standOpen ? this.standButtons : super.focusables();
@@ -359,6 +370,7 @@ export class ProfileDashboardScene extends PixelScene {
     this.carrierTimer = null;
     this.sheetOpen = false;
     this.cashIn = null;
+    this.deskBoard = null;
     this.worldVisit += 1;
     const context = contextOf(this);
     this.opened = { at: context.flags.sky.now ?? Date.now(), real: Date.now() };
@@ -454,6 +466,8 @@ export class ProfileDashboardScene extends PixelScene {
     const seed = daySky(sky.now ?? Date.now(), this.look.wind).seed % 1000;
     const glow = (time: number): number => glowAt(time, picture.looks.length, seed);
     this.blend(picture.looks.map((look) => this.fineImage(at.x * ART_DETAIL, at.y * ART_DETAIL, look, palette)), glow);
+    // the desk at work while a list from home lies on it (ft_Y_17 step 6): under the objects' second looks, in the fire's light
+    const mug = this.busyDesk(picture, at, palette, glow);
     // each object's second look, laid on the room while the pointer is on it (ft_1_20.AC15; the piano
     // lid is normally closed and opens on hover): its frames breathe with the fire as the room's do, and all are clear
     // until the object wakes
@@ -492,9 +506,9 @@ export class ProfileDashboardScene extends PixelScene {
     // dust drifts in the window's light while the sun is up (`motes.ts`)
     if (this.look.phase === 'day' || this.look.phase === 'dawn') this.motes((time) => dustIn(time, ROOM_BEAM, 9, seed), fine, 9);
     // the steam is drawn afresh as the room runs (`wisps.ts`): wisps leave the mug in their own time, in the box over it
-    const steam = picture.steam.frames[0]!, mouth = (steam.height - 1) * steam.width + Math.floor(steam.width / 2) - 1;
+    const steam = mug.frames[0]!, mouth = (steam.height - 1) * steam.width + Math.floor(steam.width / 2) - 1;
     const steamTones = { light: steam.pixels[mouth]!, mid: steam.pixels[mouth - 3 * steam.width]! };
-    this.liveLayer({ x: picture.steam.x, y: picture.steam.y, w: steam.width, h: steam.height, draw: (time, out) => steamAt(time, { w: steam.width, h: steam.height }, steamTones, seed, (x, y, tone) => { out[y * steam.width + x] = tone; }) }, fine, palette);
+    this.liveLayer({ x: mug.x, y: mug.y, w: steam.width, h: steam.height, draw: (time, out) => steamAt(time, { w: steam.width, h: steam.height }, steamTones, seed, (x, y, tone) => { out[y * steam.width + x] = tone; }) }, fine, palette);
     // Kiur breathes in breaths of uneven length, and a letter of his sleep floats up with each breath out
     const asleep = this.laid(picture.kiur, at, palette);
     const breathe = (time: number): void => {
@@ -533,6 +547,8 @@ export class ProfileDashboardScene extends PixelScene {
       letters.setAlpha(over ? 0 : 1);
     });
     this.phone(at, plan.phone);
+    // the desk is the student's board from the first list on (ft_Y_17 step 6); before that it is only a desk (AC7)
+    this.deskButton(at, plan.desk);
     const teacher = this.teacherHere ? this.teacher(at, plan.objects.door) : null;
     this.teacherHead = teacher;
     // the carrier of errands from home waits in the doorway after the teacher (ft_Y_17.AC3)
@@ -557,6 +573,7 @@ export class ProfileDashboardScene extends PixelScene {
     this.leaveButtons = this.leaveOpen ? this.leaveQuestion() : [];
     this.sheetButtons = this.sheetOpen ? this.errandSheet() : [];
     this.cashInButtons = this.cashIn ? this.cashInBoard(at) : [];
+    this.deskButtons = this.deskCloseUp();
     if (this.tug) {
       this.tugLayer = this.overlayLayer();
       this.tug.redrawIn(this.tugLayer);
@@ -1055,6 +1072,119 @@ export class ProfileDashboardScene extends PixelScene {
     if (this.sys.isActive()) this.redraw();
   }
 
+  /**
+   * The desk at work while a list from home lies on it (ft_Y_17 step 6), in the fire's light; at work the big mug stands on
+   * the sill over the desk, so the steam to draw is returned.
+   */
+  private busyDesk(picture: { busy: Overlay; steam: Overlay; steamBusy: Overlay }, at: Rect, palette: readonly number[], glow: (time: number) => number): Overlay {
+    if (!this.deskBusy()) return picture.steam;
+    this.blend(this.laid(picture.busy, at, palette).map((frame, i) => frame.setName(`busy:${i}`)), glow);
+    return picture.steamBusy;
+  }
+
+  /** The desk to press, the student's board, from the first list on and never during the intro (ft_Y_17.AC7). */
+  private deskButton(at: Rect, place: Rect): void {
+    if (!this.boardHere() || this.introStage) return;
+    const desk = { ...place, x: at.x + place.x, y: at.y + place.y };
+    this.button({ ...rectCentre(desk), label: t('errands.desk'), tooltip: t('errands.desk'), picture: createBitmap(desk.w, desk.h), onClick: () => void this.openDesk() });
+  }
+
+  /** Whether a list from home lies on the desk: delivered and not yet done to the end (ft_Y_17 step 6). */
+  private deskBusy(): boolean {
+    const book = this.errandBook;
+    return book !== null && errandsInBackpack(book, contextOf(this).profiles.profile.id).list !== null;
+  }
+
+  /** Whether the desk is the student's board: from the first list on (ft_Y_17.AC7). */
+  private boardHere(): boolean {
+    const book = this.errandBook;
+    return book !== null && everSent(book, contextOf(this).profiles.profile.id);
+  }
+
+  /** A press on the desk: its close-up, with the week's minutes read from the practice log. */
+  private async openDesk(): Promise<void> {
+    const book = this.errandBook;
+    if (!book) return;
+    const { profiles, flags } = contextOf(this);
+    const player = profiles.profile.id, visit = this.worldVisit;
+    const log = await profiles.practiceLogOf(player).catch(() => null);
+    if (visit !== this.worldVisit || !this.sys.isActive()) return;
+    const today = dayString(new Date(flags.sky.now ?? Date.now()));
+    const week = weekOf(today);
+    const level = profiles.progress.level;
+    this.closeMenu();
+    this.deskBoard = studentBoard(book, player, {
+      gameCoins: (this.world?.items ?? []).filter((i) => i === 'copper-coin').length,
+      level: Math.floor(level.level), progress: level.progress,
+      minutes: practiceMinutesOn(log ?? EMPTY_PRACTICE_LOG, week, (iso) => dayString(new Date(iso))), today: week.indexOf(today),
+    });
+    this.deskOpenedAt = this.time.now;
+    this.redraw();
+  }
+
+  private closeDesk(): void {
+    this.deskBoard = null;
+    if (this.sys.isActive()) this.redraw();
+  }
+
+  /**
+   * The desk's close-up (ft_Y_17 step 6): pictures and numbers only, no praise. The open list's boxes as they stand, the
+   * finished lists, the errand coins, the copper coins, the level with its XP bar, and a bar of minutes for each day of this
+   * week from Monday with today's lit. A press anywhere (after a double tap) or Esc closes it. AX-3 provisional: a plain
+   * sheet until the painter draws the close-up (TODO(painter) in ft_Y_17).
+   */
+  private deskCloseUp(): PixelButton[] {
+    const board = this.deskBoard;
+    if (!board) return [];
+    const l = deskBoardLayout({ w: this.px.width, h: this.mainRows }, this.cornerStrip.rows + 2);
+    const close = this.add.rectangle(0, 0, this.px.width, this.px.height, 0x000000, 0).setOrigin(0, 0).setInteractive();
+    close.on('pointerup', () => { if (this.time.now - this.deskOpenedAt >= DOUBLE_TAP_MS) this.closeDesk(); });
+    this.root.add(close);
+    this.root.add(new PixelImage(this, l.panel.x, l.panel.y, panelBitmap(l.panel.w, l.panel.h, 'bubble')).setName('deskBoard'));
+    const centred = (r: Rect, b: Bitmap, name: string) => this.fineImage(r.x * ART_DETAIL + Math.floor((r.w * ART_DETAIL - b.width) / 2), r.y * ART_DETAIL + Math.floor((r.h * ART_DETAIL - b.height) / 2), b).setName(name);
+    const state: Record<string, TickState> = { open: 'open', ticked: 'ticked', confirmed: 'confirmed', 'sent-back': 'sentBack' };
+    (board.open ?? []).forEach((e, i) => {
+      const cell = l.errands[i];
+      if (!cell) return;
+      centred(cell.picture, (ERRAND_PICTURES[e.picture as ErrandId] ?? ERRAND_PICTURES.other)(), `desk:errand:${i}`);
+      centred(cell.box, paintedTickBox(state[e.state] ?? 'open'), `desk:box:${i}:${e.state}`);
+    });
+    const counts: [Bitmap, number, string][] = [
+      [errandListPicture(1, 1), board.finished, 'finished'], [coinPicture('errand', 1), board.errandCoins, 'errandCoins'],
+      [coinPicture('copper', 1), board.gameCoins, 'gameCoins'], [rankBadge(board.level), board.level, 'level'],
+    ];
+    counts.forEach(([picture, n, name], i) => {
+      const cell = l.counts[i]!;
+      centred(cell.picture, picture, `desk:${name}`);
+      this.label(cell.number.x, cell.number.y, String(n), C.ink, { shadow: false }).setName(`desk:${name}:${n}`);
+    });
+    const bar = (r: Rect, share: number, fill: number, name: string) => {
+      const b = createBitmap(r.w, r.h);
+      const full = Math.round(Math.max(0, Math.min(1, share)) * r.w);
+      // an outlined frame, so an empty bar still shows where it fills
+      for (let y = 0; y < r.h; y++) for (let x = 0; x < r.w; x++) b.pixels[y * r.w + x] = x < full ? fill : x === 0 || y === 0 || x === r.w - 1 || y === r.h - 1 ? C.umberDark : C.clear;
+      this.root.add(new PixelImage(this, r.x, r.y, b).setName(name));
+    };
+    bar(l.xp, board.progress, C.gold, 'desk:xp');
+    // each day's bar grows to its minutes against the week's most (at least 30), its whole minutes over it
+    const most = Math.max(30, ...board.minutes);
+    board.minutes.forEach((m, i) => {
+      const day = l.days[i]!;
+      const tall = Math.round((m / most) * day.bar.h);
+      const b = createBitmap(day.bar.w, day.bar.h);
+      for (let y = 0; y < day.bar.h; y++) {
+        for (let x = 0; x < day.bar.w; x++) {
+          const edge = x === 0 || x === day.bar.w - 1 || y === day.bar.h - 1;
+          b.pixels[y * day.bar.w + x] = y >= day.bar.h - tall ? (i === board.today ? C.gold : C.leaf) : edge ? (i === board.today ? C.goldDark : C.umberDark) : C.clear;
+        }
+      }
+      this.root.add(new PixelImage(this, day.bar.x, day.bar.y, b).setName(`desk:day:${i}`));
+      this.label(0, day.number.y, String(Math.round(m)), i === board.today ? C.goldDark : C.ink, { shadow: false }).setName(`desk:minutes:${i}`).centerAt(day.number.x + day.number.w / 2);
+    });
+    // the door in the sheet's corner closes it too, seen and in the keyboard's order (Enter)
+    return [this.button({ ...rectCentre(l.close), label: t('ui.back'), picture: ICONS.quit, tooltip: t('ui.back'), onClick: () => this.closeDesk() })];
+  }
+
   /** The errands kept in the backpack: the list being done (it opens the sheet), the errand coins, the tokens (ft_Y_17.AC5). */
   private errandItems(): ToolbarItem[] {
     const book = this.errandBook;
@@ -1137,6 +1267,11 @@ export class ProfileDashboardScene extends PixelScene {
   /** Test and demo handle: the list sheet opened, as the list in the backpack opens it. */
   openErrandSheet(): void {
     this.showSheet(true);
+  }
+
+  /** Test and demo handle: the desk as it shows now: busy with a list, a board to press, and its close-up when open. */
+  get deskShown(): { busy: boolean; board: boolean; closeUp: StudentBoard | null } {
+    return { busy: this.deskBusy(), board: this.boardHere(), closeUp: this.deskBoard };
   }
 
   /** Test and demo handle: the cash-in ask as it shows now (its question), or null. */

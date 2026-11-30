@@ -1321,6 +1321,7 @@ export const stringsEt: Record<StringKey, string> = {
   'errands.cashIn.askToken': 'Vahetada kodus ära: {token}?',
   'errands.cashIn.ask': 'Küsi kodus',
   'errands.backpack.waiting': '{item}: ootab kodus',
+  'errands.desk': 'Sinu laud',
   'home.title': 'Kodused ülesanded',
   'home.offline': 'Pianor ei vasta. Kas see töötab sülearvutis ja kas telefon on kodu WiFis?',
   'home.notPaired': 'See telefon pole seotud. Skanni õpetaja kodulehel olev kood uuesti.',

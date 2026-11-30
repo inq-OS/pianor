@@ -199,3 +199,15 @@ describe('a figure in the doorway (ft_1_37, ft_Y_17)', () => {
     expect(figure.w).toBeLessThan(figure.h / 2);
   });
 });
+
+describe('the desk, the student\'s board (ft_Y_17 step 6)', () => {
+  it('ft_Y_17.AC12 the desk\'s button lies left of the piano, clear of it, inside the picture', () => {
+    const { desk, objects } = roomPlan();
+    expect(rectRight(desk)).toBeLessThanOrEqual(objects.piano.x + 1);
+    expect(rectsOverlap(desk, objects.piano)).toBe(false);
+    expect(desk.x).toBeGreaterThanOrEqual(0);
+    expect(rectBottom(desk)).toBeLessThanOrEqual(ROOM_PICTURE.h);
+    expect(desk.w).toBeGreaterThanOrEqual(16);
+  });
+});
+
