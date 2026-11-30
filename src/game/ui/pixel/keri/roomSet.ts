@@ -1329,7 +1329,9 @@ export function roomSet(hour: RoomHour, awake: RoomAwake = {}, busy = false): Ro
   b.leant(LEANS.piano, () => piano(b, awake.piano === true, h.lamps > 0));
   const fire = b.leant(LEANS.stove, () => stove(b, h.fire));
   const kiur = bed(b);
-  const lamp = b.leant(LEANS.desk, () => desk(b, hour.lamps, busy));
+  // the desk lamp burns after dark only while a list is open: the idle desk stays dark (ft_Y_17)
+  const deskLit = hour.lamps && busy;
+  const lamp = b.leant(LEANS.desk, () => desk(b, deskLit, busy));
   if (busy) bigMug(b);
   door(b, awake.door === true);
   b.leant(LEANS.easel, () => easel(b, awake.easel === true));
@@ -1377,8 +1379,8 @@ export function roomSet(hour: RoomHour, awake: RoomAwake = {}, busy = false): Ro
     const k = hour.lamps ? [1.1 * h.lamps, 0.75 * h.lamps, 0.38 * h.lamps] : [day[0] * 1.1, day[1] * 1.15, day[2] * 1.3];
     lamps.push({ x: at[0], y: at[1], z: at[2], far: false, r: k[0]!, g: k[1]!, b: k[2]!, reach: 2.2, size: 0.2, flickers: false });
   }
+  if (deskLit) lamps.push({ x: lamp.x, y: lamp.y - 0.06, z: lamp.z, far: false, r: 1.5 * h.lamps, g: 1.08 * h.lamps, b: 0.62 * h.lamps, reach: 1.9, size: 0.05, flickers: false });
   if (hour.lamps) {
-    lamps.push({ x: lamp.x, y: lamp.y - 0.06, z: lamp.z, far: false, r: 1.5 * h.lamps, g: 1.08 * h.lamps, b: 0.62 * h.lamps, reach: 1.9, size: 0.05, flickers: false });
     lamps.push({ x: hung.x - 0.1, y: hung.y, z: hung.z, far: false, r: 0.62 * h.lamps, g: 0.44 * h.lamps, b: 0.25 * h.lamps, reach: 1.05, size: 0.04, flickers: false });
   }
   return {

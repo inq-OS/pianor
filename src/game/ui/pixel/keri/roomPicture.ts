@@ -585,7 +585,8 @@ function busyLayers(rest: RoomPainter, restLooks: readonly Bitmap[], fine: { w: 
   });
   const own = rest.shapeOf(BUSY_GROUPS);
   busy.shapeOf(BUSY_GROUPS).forEach((v, i) => { if (v) own[i] = 1; });
-  const mask = grown(own, fine.w, fine.h, BUSY_REACH);
+  // after dark the desk lamp is lit only at work, and its light reaches the walls round it: keep every change then
+  const mask = busy.set.lamps.length > rest.set.lamps.length ? own.fill(1) : grown(own, fine.w, fine.h, BUSY_REACH);
   const frames = looks.map((look, n) => {
     const out = createBitmap(look.width, look.height);
     const before = restLooks[n]!.pixels;
