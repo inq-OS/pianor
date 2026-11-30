@@ -109,17 +109,17 @@ describe('the bubble, the strip and the backpack (ft_1_20, d282): their look fit
     expect(BACKPACK.height).toBeLessThanOrEqual(ICONS.settings.height + 1);
     expect(inkCount(BACKPACK)).toBeGreaterThan(100);
     expect(NEW_ITEM_DOT.pixels.some((p) => p === C.red)).toBe(true);
-    // opened, at the size of its grid of items: dark lining where the items lie, the leather round them
+    // opened, at the size of its grid of items: the dark blue lining where the items lie, the stitched leather round them, a brass buckle
     for (const [cols, rows] of [[2, 1], [4, 2], [4, 5]] as const) {
       const w = cols * 30 + (cols - 1) * 2 + 2 * BAG_PAD, h = rows * 24 + (rows - 1) * 2 + 2 * BAG_PAD;
       const bag = bagPaper(w, h);
       expect([bag.width, bag.height]).toEqual([w * 2, h * 2]);
       for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
         const x = (BAG_PAD + c * 32 + 15) * 2, y = (BAG_PAD + r * 26 + 12) * 2;
-        expect([C.panelDark, C.night, C.ink]).toContain(bag.pixels[y * bag.width + x]);
+        expect([C.duskDeep, C.duskDark, C.dusk]).toContain(bag.pixels[y * bag.width + x]);
       }
       const colours = new Set(bag.pixels);
-      for (const leather of [C.brown, C.brownLight, C.brownDark, C.gold]) expect(colours.has(leather)).toBe(true);
+      for (const leather of [C.brown, C.brownLight, C.brownDark, C.umberDeep, C.honey, C.gold]) expect(colours.has(leather)).toBe(true);
     }
     // an item lies on the lining with nothing under it, until the pointer comes
     expect(inkCount(bagPatch(60, 48, 'plain'))).toBe(0);

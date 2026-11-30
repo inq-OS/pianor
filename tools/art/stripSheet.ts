@@ -1,6 +1,6 @@
 import { bubbleLayout, cellSpan, pinFlow, PIN_ROWS } from '../../src/core/layout/bubble.ts';
 import { blit, createBitmap, type Bitmap } from '../../src/game/ui/pixel/bitmap.ts';
-import { BACKPACK, bagPaper, bagPatch, BAG_PAD, BUBBLE_ALPHA, choicesSausage, ERRAND_CORNER, OPTION_PLATE, closePlate, NEW_ITEM_DOT, optionFocus, optionPlate, pinCell, pressRing, stripBitmap, wornChip, type PlateLook } from '../../src/game/ui/pixel/bubbleArt.ts';
+import { BACKPACK, bagPaper, bagPatch, bagSide, BAG_PAD, BUBBLE_ALPHA, choicesSausage, ERRAND_CORNER, OPTION_PLATE, closePlate, NEW_ITEM_DOT, optionFocus, optionPlate, pinCell, pressRing, stripBitmap, wornChip, type PlateLook } from '../../src/game/ui/pixel/bubbleArt.ts';
 import { tinted } from '../../src/game/ui/pixel/frames.ts';
 import { measure, renderText } from '../../src/game/ui/pixel/font.ts';
 import { ICONS } from '../../src/game/ui/pixel/iconArt.ts';
@@ -174,15 +174,16 @@ export function sceneMock(): Mock {
   blit(b, BACKPACK, bag.x, bag.y);
   // the errand list's shortcut, left of the bag while errands are open (ft_Y_17)
   blit(b, ERRAND_CORNER, bag.x - 2 - ERRAND_CORNER.width, bag.y);
-  // the open bag: the menu's grid of 30 x 24 cells, 4 to a row, under the bag, its right edge on the screen's
-  const cell = { w: 30, h: 24 }, gap = 2, columns = 4, rows = 3;
-  const w = columns * cell.w + (columns - 1) * gap + 2 * BAG_PAD, h = rows * cell.h + (rows - 1) * gap + 2 * BAG_PAD;
-  const x0 = W - w, y0 = bag.y + BACKPACK.height + 2;
+  // the open bag: the menu's grid of 30 x 24 cells, as many a side as `bagSide` gives, under the bag, its right edge on the screen's
+  const cell = { w: 30, h: 24 }, gap = 2;
   const kept = [
     oakLeaf(), acorn(), goldenLeaf(), seedOfLife(),
     prizePicture('copper-coin', 5)!, prizePicture('silver-coin')!, prizePicture('glass-bead')!, prizePicture('brass-button')!,
     errandListPicture(2, 5), coinPicture('errand', 9), tokenPicture('ticket', 3), tokenPicture('ice-cream', 2),
   ];
+  const columns = bagSide(kept.length), rows = columns;
+  const w = columns * cell.w + (columns - 1) * gap + 2 * BAG_PAD, h = rows * cell.h + (rows - 1) * gap + 2 * BAG_PAD;
+  const x0 = W - w, y0 = bag.y + BACKPACK.height + 2;
   const fine: FineOverlay[] = [{ pic: bagPaper(w, h), x: x0 * 2, y: y0 * 2 }];
   kept.forEach((pic, i) => {
     const cx = x0 + BAG_PAD + (i % columns) * (cell.w + gap), cy = y0 + BAG_PAD + Math.floor(i / columns) * (cell.h + gap);
