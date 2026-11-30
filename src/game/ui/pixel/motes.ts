@@ -157,6 +157,15 @@ const DUST = 0xfff2d2;
  * own, sinking a little, and shows only while it turns to the light, swelling up softly and fading again.
  */
 export function dustAt(t: number, box: { x: number; y: number; w: number; h: number }, n: number, seed = 0): Mote[] {
+  return dustIn(t, (u, _v, w) => ({ x: box.x + box.w * u, y: box.y + box.h * w }), n, seed);
+}
+
+/**
+ * Dust in a beam of light at `t` ms (`dustAt`), the beam given as `at(u, v, w)`: the point `u` across the light's opening,
+ * `v` up it and `w` along the beam, each 0 to 1 (`sunBeam`). Each speck keeps its own height in the opening, drifts across
+ * it and sinks slowly down the beam.
+ */
+export function dustIn(t: number, at: (u: number, v: number, w: number) => { x: number; y: number }, n: number, seed = 0): Mote[] {
   const out: Mote[] = [];
   const spread = (v: number) => Math.max(0, Math.min(1, (v - 0.2) / 0.6));
   for (let k = 0; k < n; k++) {
@@ -165,8 +174,9 @@ export function dustAt(t: number, box: { x: number; y: number; w: number; h: num
     const c = Math.floor(u), f = u - c;
     if (hash2(k, c + seed, 1063) < 0.35 || f > 0.7) continue;
     const glow = 0.75 * Math.sin((Math.PI * f) / 0.7) ** 2;
-    const x = box.x + box.w * spread(noise2(t / 16_000 + k * 6.1, k, 1064 + seed));
-    const y = box.y + box.h * ((spread(noise2(t / 21_000 + k * 2.3, k + 60, 1065 + seed)) + t / 90_000) % 1);
+    const across = spread(noise2(t / 16_000 + k * 6.1, k, 1064 + seed));
+    const along = (spread(noise2(t / 21_000 + k * 2.3, k + 60, 1065 + seed)) + t / 90_000) % 1;
+    const { x, y } = at(across, hash2(k, seed, 1066), along);
     out.push({ x, y, glow, colour: DUST, size: 3 });
   }
   return out;

@@ -36,7 +36,11 @@ export interface CardGrid {
   perPage: number;
   /** The box of the `index`th card on the page, left to right, then down. */
   cell(index: number): Rect;
-  /** The box of the `index`th card on a page of `capacity` cards (`perPage`, or `singlePageMax` unpaged) read as a book: down the left column, then down the right. */
+  /**
+   * The box of the `index`th card on a page of `capacity` cards (`perPage`, or `singlePageMax` unpaged) read as a book: down the
+   * left column, then down the right. The page's rows share out the whole height between them (taller than `rowHeight`
+   * when a row's worth does not fit), so a taller screen spaces the cards out instead of leaving the page's foot empty.
+   */
   pageCell(index: number, capacity: number): Rect;
 }
 
@@ -49,8 +53,9 @@ export function cardGrid(options: CardGridOptions): CardGrid {
   const gap = options.columnGap ?? CARD_COLUMN_GAP;
   const columns = width >= TWO_COLUMNS_MIN_WIDTH ? 2 : 1;
   const cardWidth = Math.floor((width - 2 * margin - (columns - 1) * gap) / columns);
-  const rowsFor = (reserved: number) => Math.max(1, Math.floor((height - top - LIST_BOTTOM_MARGIN - reserved + rowGap) / (rowHeight + rowGap)));
-  const at = (column: number, row: number): Rect => ({ x: margin + column * (cardWidth + gap), y: top + row * (rowHeight + rowGap), w: cardWidth, h: rowHeight });
+  const room = (reserved: number) => height - top - LIST_BOTTOM_MARGIN - reserved + rowGap;
+  const rowsFor = (reserved: number) => Math.max(1, Math.floor(room(reserved) / (rowHeight + rowGap)));
+  const at = (column: number, row: number, h = rowHeight): Rect => ({ x: margin + column * (cardWidth + gap), y: top + row * (h + rowGap), w: cardWidth, h });
   return {
     columns,
     cardWidth,
@@ -59,7 +64,10 @@ export function cardGrid(options: CardGridOptions): CardGrid {
     cell: (index) => at(index % columns, Math.floor(index / columns)),
     pageCell: (index, capacity) => {
       const rows = Math.max(1, Math.ceil(capacity / columns));
-      return at(Math.floor(index / rows), index % rows);
+      // as many rows as a paged page holds leave the pager its room; more can only be an unpaged page, which has it all
+      const space = room(rows > rowsFor(PAGER_RESERVE) ? 0 : PAGER_RESERVE);
+      const h = Math.max(rowHeight, Math.floor(space / rows) - rowGap);
+      return at(Math.floor(index / rows), index % rows, h);
     },
   };
 }

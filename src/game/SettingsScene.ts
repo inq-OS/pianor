@@ -12,6 +12,7 @@ import type { Bitmap } from './ui/pixel/bitmap';
 import { C } from './ui/pixel/palette';
 import { Mascot } from './ui/pixel/PixelObjects';
 import { PixelScene, type ToolbarItem } from './ui/pixel/PixelScene';
+import { shareRows } from '../core/layout/shareRows';
 import { BOOK_PAGE, bookPages } from '../core/layout/bookPages';
 import type { Rect } from '../core/layout/rect';
 import { SYMBOL_HEIGHT, SYMBOL_WIDTH, barNumbersSymbol, barsSymbol, beatLaneSymbol, chordLabelsSymbol, durationSymbol, fingersSymbol, learnHandsSymbol, learnStepSymbol, linesSymbol, liveTempoSymbol, markersFromSymbol, markersSymbol, namingSymbol, paceClickSymbol, scoreSymbol, staffGapSymbol } from './ui/pixel/settingArt';
@@ -43,9 +44,12 @@ const ROW_STEP = 26;
 
 /** The line under the rows: the hint (or, once Space between staves is tapped, what it changes), or that saving failed. */
 const HINT_Y = 132;
-/** With the band: the buttons two rows shorter and edge to edge, so the four rows end inside the book above the band. */
-const BAND_SETTING_HEIGHT = SYMBOL_HEIGHT + 2;
-const BAND_ROW_STEP = BAND_SETTING_HEIGHT;
+/**
+ * With the band both pages share one grid, made for the page with the most rows (how a piece is learned holds five), so no
+ * row moves when the page turns; ROW_GAP rows are kept free between two buttons, so a press near an edge hits only one.
+ */
+const MOST_PAGE_ROWS = 5;
+const ROW_GAP = 3;
 /** With the band: the title's and the hint's line in the strip of the door and the gear. */
 const STRIP_TEXT_Y = 6;
 
@@ -76,7 +80,7 @@ export class SettingsScene extends PixelScene {
   private firstRowY = FIRST_ROW_Y;
   /** The book's two pages as last drawn (`bookPages`): each column of settings is written on its own page. */
   private pages: readonly [Rect, Rect] = [{ x: 0, y: 0, w: 0, h: 0 }, { x: 0, y: 0, w: 0, h: 0 }];
-  /** The rows' step and the buttons' height: a little tighter under the band, whose main area has 124 rows (ft_1_20). */
+  /** The rows' step and the buttons' height: with the band the page's rows share out its whole height (`shareRows`). */
   private rowStep = ROW_STEP;
   private settingHeight = SETTING_HEIGHT;
   /** Space between staves was tapped: the hint line says it only changes two-staff pieces. */
@@ -186,9 +190,11 @@ export class SettingsScene extends PixelScene {
     const { left, right } = bookPages(book);
     this.pages = [left, right];
     this.inkWriting = true;
-    this.settingHeight = strip ? BAND_SETTING_HEIGHT : SETTING_HEIGHT;
-    this.rowStep = strip ? BAND_ROW_STEP : ROW_STEP;
-    this.firstRowY = strip ? left.y + this.settingHeight / 2 : Math.max(FIRST_ROW_Y, left.y + TITLE_ROOM + this.settingHeight / 2);
+    // with the band the rows share out the page from its top down to the band, however tall the main area is
+    const shared = shareRows(left.y, Math.min(left.y + left.h, this.mainRows) - left.y, MOST_PAGE_ROWS);
+    this.settingHeight = strip ? Math.min(SETTING_HEIGHT, shared.step - ROW_GAP) : SETTING_HEIGHT;
+    this.rowStep = strip ? shared.step : ROW_STEP;
+    this.firstRowY = strip ? shared.at(0) + shared.step / 2 : Math.max(FIRST_ROW_Y, left.y + TITLE_ROOM + this.settingHeight / 2);
     // on the desk in the strip the title and the hint are in the frame's gold, not ink
     this.inkWriting = !strip;
     const title = this.label(strip ? this.titleX(MARGIN) : left.x, strip ? STRIP_TEXT_Y : Math.max(TITLE_Y, left.y), t('settings.title'), C.gold);

@@ -63,8 +63,8 @@ export interface FrameView {
 /**
  * The one flag of the frame's layout for the top toolbar under the band (d115, ft_1_20.AC12; the
  * toolbar is set aside for now, kept in the code so it can come back). Off: the band holds Back, Settings and the
- * player, and the main area has every row above it (124 on the target screen). On: the toolbar and the vine are drawn
- * above the band and hold them, and the main area has 101 rows. No scene changes when it flips.
+ * player, and the main area has every row above the strip. On: the toolbar and the vine are drawn
+ * above the band and hold them, and the main area has the rows between them and the strip. No scene changes when it flips.
  */
 export const BAND_KEEPS_TOOLBAR = false;
 
