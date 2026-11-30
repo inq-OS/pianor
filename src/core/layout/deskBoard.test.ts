@@ -16,8 +16,16 @@ describe('the desk\'s close-up (ft_Y_17 step 6)', () => {
       for (const p of parts) expect(inside(p, l.panel), JSON.stringify(p)).toBe(true);
       for (let i = 0; i < parts.length; i++) for (let j = i + 1; j < parts.length; j++) expect(overlap(parts[i]!, parts[j]!), `${i} ${j}`).toBe(false);
       // the list's rows lie on its sheet, the week on its card, each number on its slip, all on the desk below the corners
-      for (const e of l.errands) expect(inside(e.picture, l.sheet) && inside(e.box, l.sheet)).toBe(true);
-      for (const day of l.days) expect(inside(day.number, l.card) && inside(day.bar, l.card) && inside(day.mark, l.card)).toBe(true);
+      // at the desk's slant a part further back than its paper's middle moves toward the middle, as the paper's sides do:
+      // it stays on its paper as the paper narrows (each row's paper is its rect scaled about the vanishing point)
+      const onPaper = (r: Rect, paper: Rect) => {
+        const scale = (y: number) => (y - l.vanish.y) / (l.near - l.vanish.y), k = scale(r.y + r.h / 2) / scale(paper.y + paper.h / 2);
+        const left = l.vanish.x + (paper.x - l.vanish.x) * k, right = l.vanish.x + (rectRight(paper) - l.vanish.x) * k;
+        return r.x >= left - 1 && rectRight(r) <= right + 1 && r.y >= paper.y && rectBottom(r) <= rectBottom(paper);
+      };
+      for (const e of l.errands) expect(onPaper(e.picture, l.sheet) && onPaper(e.box, l.sheet)).toBe(true);
+      for (const day of l.days) expect(onPaper(day.number, l.card) && onPaper(day.bar, l.card) && onPaper(day.mark, l.card)).toBe(true);
+      expect(l.vanish.y).toBeLessThan(l.far);
       l.counts.forEach((c, i) => expect(inside(c.number, l.slips[i]!)).toBe(true));
       for (const paper of [l.sheet, l.card, ...l.slips]) {
         expect(paper.y).toBeGreaterThan(top);

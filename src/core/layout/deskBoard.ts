@@ -15,6 +15,8 @@ export const DESK_BOARD = {
   dayW: 12, dayGap: 3, dayH: 56, mark: 6, cardPad: 6,
   doorW: 11, doorH: 10, lip: 6, margin: 8,
 } as const;
+/** How far above the desk's far edge its lines meet, in desk depths: 4 makes the far edge four fifths as wide as the near. */
+const SLANT = 4;
 /** At most this many errands on a list (`MAX_ERRANDS`). */
 const ROWS = 8;
 
@@ -24,6 +26,8 @@ export interface DeskBoardLayout {
   /** The row where the desk's far edge meets the wall, and the row where its near edge drops to its front lip. */
   readonly far: number;
   readonly near: number;
+  /** The point the desk's lines run back to (cells): a thing on the desk at row `y` is `deskScale(l, y)` of its near width. */
+  readonly vanish: { readonly x: number; readonly y: number };
   /** The list's sheet, the week's card, and the paper slip each count's number is written on. */
   readonly sheet: Rect;
   readonly card: Rect;
@@ -45,6 +49,10 @@ export function deskBoardLayout(area: { w: number; h: number }, top: number): De
   const d = DESK_BOARD;
   const panel = { x: 0, y: 0, w: area.w, h: area.h };
   const near = area.h - d.lip, far = top + 3;
+  const vanish = { x: area.w / 2, y: far - SLANT * (near - far) };
+  const scale = (y: number) => (y - vanish.y) / (near - vanish.y);
+  // a part on a paper keeps its place on it at the slant: moved toward the middle as it lies further back than the paper's middle
+  const slant = (r: Rect, ref: number): Rect => ({ ...r, x: Math.round(vanish.x + ((r.x + r.w / 2 - vanish.x) * scale(r.y + r.h / 2)) / scale(ref) - r.w / 2) });
   const room = near - (top + 2);
   const middle = (height: number) => top + 2 + Math.max(0, Math.floor((room - height) / 2));
 
@@ -52,7 +60,8 @@ export function deskBoardLayout(area: { w: number; h: number }, top: number): De
   const sheet = { x: d.margin + 4, y: middle(sheetH), w: d.sheetW, h: sheetH };
   const errands = Array.from({ length: ROWS }, (_, i) => {
     const y = sheet.y + d.sheetPad + i * d.row;
-    return { picture: { x: sheet.x + 8, y: y + 1, w: d.errand, h: d.errand }, box: { x: rectRight(sheet) - 8 - d.box, y, w: d.box, h: d.box } };
+    const mid = sheet.y + sheet.h / 2;
+    return { picture: slant({ x: sheet.x + 8, y: y + 1, w: d.errand, h: d.errand }, mid), box: slant({ x: rectRight(sheet) - 8 - d.box, y, w: d.box, h: d.box }, mid) };
   });
 
   const countsH = 4 * d.countStep;
@@ -70,8 +79,9 @@ export function deskBoardLayout(area: { w: number; h: number }, top: number): De
   const card = { x: rectRight(slips[0]!) + 20, y: middle(cardH) + 4, w: weekW + 2 * d.cardPad, h: cardH };
   const days = Array.from({ length: 7 }, (_, i) => {
     const x = card.x + d.cardPad + i * (d.dayW + d.dayGap), y = card.y + d.cardPad;
-    return { number: { x, y, w: d.dayW, h: d.label }, bar: { x, y: y + d.label + 2, w: d.dayW, h: d.dayH }, mark: { x, y: y + d.label + 2 + d.dayH + 2, w: d.dayW, h: d.mark } };
+    const mid = card.y + card.h / 2;
+    return { number: slant({ x, y, w: d.dayW, h: d.label }, mid), bar: slant({ x, y: y + d.label + 2, w: d.dayW, h: d.dayH }, mid), mark: slant({ x, y: y + d.label + 2 + d.dayH + 2, w: d.dayW, h: d.mark }, mid) };
   });
   const close = { x: area.w - d.margin - d.doorW, y: top, w: d.doorW, h: d.doorH };
-  return { panel, far, near, sheet, card, slips, errands, counts, xp, close, days };
+  return { panel, far, near, vanish, sheet, card, slips, errands, counts, xp, close, days };
 }

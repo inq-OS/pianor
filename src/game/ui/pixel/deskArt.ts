@@ -56,21 +56,33 @@ function wings(b: Brush, x: number, y: number): number {
   return (side < 0.16 ? (0.16 - side) * 1.6 : 0) + (low > 0.78 ? (low - 0.78) * 0.9 : 0);
 }
 
+/**
+ * The slant the desk is seen at: its lines run back to a point high over the window, so its far edge is four fifths as wide as
+ * its near one (`deskBoardLayout`). `scale(y)` is how wide a thing on the desk is at row `y` against the same thing at the near edge.
+ */
+interface View { readonly vx: number; readonly vy: number; scale(y: number): number; }
+
+function view(l: DeskBoardLayout): View {
+  const vx = l.vanish.x * F, vy = l.vanish.y * F, near = l.near * F;
+  return { vx, vy, scale: (y) => (y - vy) / (near - vy) };
+}
+
 /** The close-up's picture, the size of the layout's panel in fine pixels. */
 export function deskCloseUpPicture(l: DeskBoardLayout): Bitmap {
   const out = createBitmap(l.panel.w * F, l.panel.h * F);
   const b = brush(out);
   const far = l.far * F, near = l.near * F;
+  const eye = view(l);
   wall(b, far);
-  deskTop(b, far, near);
+  deskTop(b, far, near, eye);
   frontLip(b, near);
   inkwell(b, b.w - 22, near - 8);
   pencil(b, (l.sheet.x + l.sheet.w) * F + 14, near - 5, l.card.x * F + 20, near - 13);
-  paper(b, l.sheet, -0.012, 11, { lines: l.errands.map((e) => (e.box.y + e.box.h) * F + 1), curl: true });
-  l.slips.forEach((s, i) => paper(b, s, [0.03, -0.04, 0.02, -0.025][i]!, 20 + i, { lines: [], curl: false }));
-  paper(b, l.card, 0.01, 31, { lines: [], curl: false, card: true });
+  paper(b, eye, l.sheet, -0.012, 11, { lines: l.errands.map((e) => (e.box.y + e.box.h) * F + 1), curl: true });
+  l.slips.forEach((s, i) => paper(b, eye, s, [0.03, -0.04, 0.02, -0.025][i]!, 20 + i, { lines: [], curl: false }));
+  paper(b, eye, l.card, 0.01, 31, { lines: [], curl: false, card: true });
   // the level's XP bar lies on a strip of paper of its own, so its frame is seen on the dark wood
-  paper(b, { x: l.xp.x - 2, y: l.xp.y - 2, w: l.xp.w + 4, h: l.xp.h + 4 }, -0.01, 41, { lines: [], curl: false, card: true });
+  paper(b, eye, { x: l.xp.x - 2, y: l.xp.y - 2, w: l.xp.w + 4, h: l.xp.h + 4 }, -0.01, 41, { lines: [], curl: false, card: true });
   // a day's mark under its bar, in ink: one dot for Monday, up to seven for Sunday (the scene lights today's)
   l.days.forEach((d, i) => paintMark(b, d.mark, i, C.brownDark));
   return out;
@@ -106,10 +118,12 @@ function wall(b: Brush, far: number): void {
     }
   }
   // the window: the sea in its panes, a fat dark frame and a cross bar, as the room's windows have
-  for (let y = 0; y < sill; y++) {
-    for (let x = w0; x < w1; x++) {
-      const frame = x < w0 + 8 || x >= w1 - 8 || Math.abs(x - (w0 + w1) / 2) < 4;
-      if (frame) { b.put(x, y, x === w0 || x === w1 - 1 ? C.groove : shade(WALNUT, 0.38 + 0.15 * noise2(x / 3, y / 9, 503), x, y)); continue; }
+  for (let y = 0; y < sill + 2; y++) {
+    // the frame leans a little, its left post more than its right, and the bar between the panes bends with it
+    const a = w0 + Math.round((sill - y) * 0.12), z = w1 - Math.round((sill - y) * 0.05), mid = (a + z) / 2 + Math.round(Math.sin(y / 9));
+    for (let x = a; x < z; x++) {
+      const frame = x < a + 8 || x >= z - 8 || Math.abs(x - mid) < 4;
+      if (frame) { b.put(x, y, x === a || x === z - 1 ? C.groove : shade(WALNUT, 0.38 + 0.15 * noise2(x / 3, y / 9, 503), x, y)); continue; }
       const dash = hash2(Math.floor(x / (4 + (y >> 3))), y, 504) > 0.82;
       b.put(x, y, y < 3 ? C.blue : dash ? (y % 3 === 0 ? C.blueLight : C.blue) : C.blueDark);
     }
@@ -117,9 +131,12 @@ function wall(b: Brush, far: number): void {
   // a white glint stroke on each pane
   for (let k = 0; k < 6; k++) { b.put(w0 + 20 + k, 4 + k, C.white); b.put((w0 + w1) / 2 + 16 + k, 6 + k, C.white); }
   // the sill: a thick board standing out of the wall, lit along its top, dark under its lip
-  for (let y = sill; y < far; y++) {
+  for (let y = sill - 3; y < far; y++) {
     for (let x = w0 - 18; x < w1 + 18; x++) {
-      const t = y - sill;
+      // the board sags in the middle and is worn round at its ends
+      const top = sill + Math.round(2.2 * Math.sin((Math.PI * (x - w0 + 18)) / (w1 - w0 + 36))) + (x - w0 < -12 || w1 - x < -12 ? 2 : 0);
+      if (y < top) continue;
+      const t = y - top;
       const c = t < 2 ? shade(WALNUT, 0.62, x, y) : t < 4 ? shade(WALNUT, 0.45, x, y) : t > 11 ? C.groove : shade(WALNUT, 0.24 + 0.14 * fbm(x / 18, y / 2, 2, 505), x, y);
       b.put(x, y, x === w0 - 18 || x === w1 + 17 ? C.groove : c);
     }
@@ -127,57 +144,62 @@ function wall(b: Brush, far: number): void {
 }
 
 /**
- * The desk's top from its far edge to its near one, widening toward the viewer: walnut boards running across, each its own
- * tone with grain streaks and knots, dark seams with a lit lip, and the window's light lying on its far half as a hard-edged
- * patch crossed by the shadow of the window's bar.
+ * The desk's top from its far edge to its near one, seen at the slant of `eye`: walnut boards running away from the viewer,
+ * their seams meeting toward a point over the window, each board a little bowed, its own tone with long wavy grain, knots,
+ * a butt joint and nails; a lit lip along each board's left edge and a dark seam on its right. The window's light lies on
+ * the far half as one warm ragged pool, the frame's cross bar laying a violet-brown shade across it.
  */
-function deskTop(b: Brush, far: number, near: number): void {
-  const inset = 30;
-  for (let y = far; y < near; y++) {
-    const t = (y - far) / (near - far);
-    const left = Math.round(inset * (1 - t)), right = b.w - left;
-    // boards 1/9 of the depth, a little wider toward the viewer
-    const depth = Math.pow(t, 0.9) * 9, board = Math.floor(depth), f = depth - board;
+function deskTop(b: Brush, far: number, near: number, eye: View): void {
+  const half = b.w * 0.53, BOARD = 66;
+  for (let y = far - 3; y < near; y++) {
+    const s = eye.scale(y), t = (y - far) / (near - far);
     for (let x = 0; x < b.w; x++) {
-      if (x < left || x >= right) { b.put(x, y, x < left - 1 || x > right ? C.groove : C.night); continue; }
-      // a board's grain: long streaks that bow and pinch, each board its own tone
-      const run = x / 70 + board * 7.3, across = f * 6 + 0.6 * Math.sin(x / 47 + board * 2);
-      let v = 0.4 + 0.18 * (hash2(board, 7, 511) - 0.5);
-      const grain = fbm(run, across, 3, 512);
-      v += 0.34 * (grain - 0.5);
-      if (Math.abs(grain - 0.5) < 0.025) v -= 0.18;
-      // a butt joint where one board ends and the next begins, with a nail each side
-      const joint = (x + hash2(board, 3, 514) * 400) % 410;
-      if (joint < 2) v = 0.02;
-      else if (joint < 4) v += 0.14;
-      if ((Math.abs(joint - 8) < 1.2 || Math.abs(joint - 402) < 1.2) && Math.abs(f - 0.5) < 0.09) v = 0.05;
-      // a knot now and then: dark rings round a dark heart
-      const kx = x / 52 + board * 3.1, cell = Math.floor(kx);
-      if (hash2(cell, board, 513) > 0.78) {
-        const dx = ((kx - cell - 0.5) * 52) / 8, dy = (f - 0.5) * 2.6;
-        const r = dx * dx + dy * dy;
-        if (r < 0.2) v -= 0.3; else if (r < 0.45) v += 0.08; else if (r < 0.8) v -= 0.12;
+      // the far edge bows and wanders a little; past the desk's sides lies the dark under the window
+      const edge = far + Math.round(1.6 * Math.sin(x / 83) + (noise2(x / 11, 0, 551) - 0.5) * 1.5);
+      const U = (x - eye.vx) / s;
+      const rim = half + (noise2(y / 13, 1, 552) - 0.5) * 6;
+      if (y < edge) continue;
+      if (Math.abs(U) > rim) { b.put(x, y, Math.abs(U) > rim + 3 / s ? C.groove : C.featherStreak); continue; }
+      if (y < edge + 2) { b.put(x, y, shade(WALNUT_LIT, 0.55, x, y)); continue; }
+      const bow = 4 * Math.sin(y / 70 + Math.floor(U / BOARD) * 1.7);
+      const across = (U + half + bow) / BOARD, board = Math.floor(across), f = across - board;
+      // a board is a near-flat run of its own tone (mi2-bg-2-032): a few long, broken, wavy 1 px grain lines over it
+      let v = 0.56 + 0.3 * (hash2(board, 7, 511) - 0.5) + 0.08 * (noise2(f * 4, y / 60, 512) - 0.5);
+      const width = BOARD * s;
+      for (let k = 0; k < 4; k++) {
+        const at = 0.15 + 0.2 * k + 0.05 * hash2(board, k, 515) + (3 * Math.sin(y / (19 + 7 * k) + board + k)) / width;
+        const broken = noise2(y / 14, board * 4 + k, 516) < 0.38;
+        if (!broken && Math.abs(f - at) * width < 0.6) v -= 0.42;
       }
-      // each board's edge is rounded: a pale lit lip along its far side, a dark seam where it meets the next
-      const seam = f < 0.06 ? 0.2 : f > 0.94 ? -0.5 : 0;
-      const dark = wings(b, x, y);
-      // the window's light: one warm pool on the far half, ragged at its edge, falling off toward the viewer; the frame's
-      // cross bar lays a violet-brown shade across it
-      const px = (x - b.w * 0.5) / (b.w * 0.27), py = (y - far) / ((near - far) * 0.55);
-      const pool = 1 - (px * px + py * py) + (noise2(x / 14, y / 8, 541) - 0.5) * 0.22;
-      const bar = Math.abs(x - b.w * 0.5 - (y - far) * 0.4) < 6 + 2 * noise2(y / 5, 0, 542);
-      if (pool > 0 && bar) b.put(x, y, shade(FRAME_SHADE, 0.5 + v - 0.4, x, y));
-      else if (pool > 0.05) b.put(x, y, shade(WALNUT_LIT, v + seam - 0.2 + Math.min(0.18, pool * 0.4), x, y));
-      else b.put(x, y, shade(WALNUT, v + seam + 0.12 - dark, x, y));
+      // a butt joint across the board where one length ends, a nail each side of it
+      const joint = Math.abs(y - (far + (near - far) * (0.2 + 0.6 * hash2(board, 3, 514))));
+      if (joint < 1) v = 0.05;
+      else if (joint < 2) v += 0.16;
+      if (Math.abs(joint - 5) < 1.1 && (Math.abs(f - 0.2) < 0.04 || Math.abs(f - 0.8) < 0.04)) v = 0.08;
+      // a knot now and then: dark rings round a dark heart, stretched along the grain
+      const ky = y / 34 + board * 2.3, cell = Math.floor(ky);
+      if (hash2(cell, board, 513) > 0.85) {
+        const dy = ((ky - cell - 0.5) * 34) / 9, dx = (f - 0.5) * 3;
+        const r = dx * dx + dy * dy;
+        if (r < 0.15) v -= 0.32; else if (Math.abs(r - 0.6) < 0.12) v -= 0.22;
+      }
+      // light from the top left: each board's left edge a pale lip, its right edge a near-black seam
+      const seam = f * width < 1.2 ? 0.28 : (1 - f) * width < 2.2 ? -0.8 : 0;
+      // the window's light lies on the top in flat steps (mi2-bg-1-057): a lit strip along the far edge, one step down,
+      // then the even top; dark wings at the sides
+      const step = t < 0.06 ? 0.17 : t < 0.14 ? 0.08 : 0;
+      b.put(x, y, shade(step > 0.15 ? WALNUT_LIT : WALNUT, v + seam + step - wings(b, x, y), x, y));
     }
   }
 }
 
 /** The desk's front edge near the viewer: a lit rounded lip, the dark front face, and under it the dark of the knees' room. */
 function frontLip(b: Brush, near: number): void {
-  for (let y = near; y < b.h; y++) {
+  for (let y = near - 3; y < b.h; y++) {
     for (let x = 0; x < b.w; x++) {
-      const t = y - near;
+      // the lip bows down a little in the middle and wanders, as an old board does
+      const t = y - (near + Math.round(1.8 * Math.sin((Math.PI * x) / b.w) + (noise2(x / 23, 2, 522) - 0.5) * 1.6));
+      if (t < 0) continue;
       const c = t < 2 ? shade(WALNUT, 0.7, x, y) : t < 4 ? shade(WALNUT, 0.5, x, y) : t < 9 ? shade(WALNUT, 0.22 + 0.1 * noise2(x / 14, y, 521), x, y) : C.groove;
       b.put(x, y, c);
     }
@@ -188,24 +210,32 @@ function frontLip(b: Brush, near: number): void {
  * A sheet of old paper over `r` (cells), turned by `turn` radians: mottled, paler in the middle, a dark edge on its shadow
  * side and a ragged one at the top, its shadow on the wood; ruled lines at `lines` (fine rows) and a curled corner.
  */
-function paper(b: Brush, r: Rect, turn: number, seed: number, o: { lines: readonly number[]; curl: boolean; card?: boolean }): void {
+function paper(b: Brush, eye: View, r: Rect, turn: number, seed: number, o: { lines: readonly number[]; curl: boolean; card?: boolean }): void {
   const cx = (r.x + r.w / 2) * F, cy = (r.y + r.h / 2) * F, hw = (r.w * F) / 2, hh = (r.h * F) / 2;
-  const cos = Math.cos(turn), sin = Math.sin(turn);
-  const local = (x: number, y: number) => ({ u: (x - cx) * cos + (y - cy) * sin, v: -(x - cx) * sin + (y - cy) * cos });
-  const ragged = (u: number, v: number) => (v < -hh + 3 ? (noise2(u / 3, 0, seed) - 0.5) * 3 : 0) + (noise2(u / 9, v / 9, seed + 1) - 0.5) * 1.2;
+  const cos = Math.cos(turn), sin = Math.sin(turn), sc = eye.scale(cy);
+  // the sheet lies on the desk at its slant: its sides run toward the desk's far point, so it narrows away from the viewer
+  const local = (x: number, y: number) => {
+    const px = eye.vx + ((x - eye.vx) * sc) / eye.scale(y) - cx, py = y - cy;
+    return { u: px * cos + py * sin, v: -px * sin + py * cos };
+  };
+  // a torn edge: notches 2 to 6 px deep here and there (mi2-bg-1-080); a card's edges are cut, only nicked
+  const notch = (along: number, side: number) => {
+    const n = noise2(along / 5, side, seed), deep = o.card ? 1.2 : Math.min(5, hh / 4);
+    return n > 0.62 ? (n - 0.62) * deep * 2.6 : (noise2(along / 2, side + 9, seed + 1) - 0.5) * (o.card ? 0.6 : 1.4);
+  };
   const inside = (x: number, y: number, grow = 0) => {
     const { u, v } = local(x, y);
-    const rough = o.card ? 0 : ragged(u, v);
-    if (Math.abs(u) > hw + grow + rough * 0.4 || Math.abs(v) > hh + grow + rough) return false;
-    // the curled corner: the bottom right lifts, cut off along a diagonal
+    if (Math.abs(u) > hw + grow - notch(v, u > 0 ? 1 : 2) || Math.abs(v) > hh + grow - notch(u, v > 0 ? 3 : 4)) return false;
+    // the corners cut off by a short diagonal, and the list's bottom right curled up along a longer one
+    if (Math.abs(u) + Math.abs(v) > hw + hh - 3 - grow) return false;
     return !(o.curl && u + v > hw + hh - 12 - grow);
   };
   const reach = Math.ceil(Math.hypot(hw, hh)) + 6;
-  // its shadow on the desk: the paper's shape moved down and right, in the wood's darkest shades
-  for (let y = Math.floor(cy - reach); y < cy + reach; y++) for (let x = Math.floor(cx - reach); x < cx + reach; x++) {
+  // its shade on the desk, down and right, hard-edged: a warm near-black core with a rim of the wood's dark brown
+  for (let y = Math.floor(cy - reach); y < cy + reach + 4; y++) for (let x = Math.floor(cx - reach); x < cx + reach + 4; x++) {
     if (!inside(x - 3, y - 3) || inside(x, y)) continue;
-    const under = b.at(x, y);
-    b.put(x, y, under === C.panelLight || under === C.panelLit ? C.panelDark : C.groove);
+    const rim = !inside(x - 4, y - 4) || !inside(x - 2, y - 2);
+    b.put(x, y, rim ? C.featherStreak : C.groove);
   }
   for (let y = Math.floor(cy - reach); y < cy + reach; y++) {
     for (let x = Math.floor(cx - reach); x < cx + reach; x++) {
@@ -214,11 +244,13 @@ function paper(b: Brush, r: Rect, turn: number, seed: number, o: { lines: readon
       const edge = !inside(x + 1, y) || !inside(x, y + 1) ? 'shadow' : !inside(x - 1, y) || !inside(x, y - 1) ? 'lit' : null;
       if (edge === 'shadow') { b.put(x, y, C.brownDark); continue; }
       const toEdge = Math.min(hw - Math.abs(u), hh - Math.abs(v));
-      let p = 0.74 + 0.22 * (fbm(u / 34, v / 26, 2, seed + 2) - 0.5) - (toEdge < 5 ? 0.16 : 0) + (edge === 'lit' ? 0.2 : 0);
+      // cream in the light, ochre toward the edges, the corners darker still; a 1 px pale rim along the lit top and left
+      const corner = Math.min(hw - Math.abs(u), 30) + Math.min(hh - Math.abs(v), 30);
+      let p = 0.74 + 0.22 * (fbm(u / 34, v / 26, 2, seed + 2) - 0.5) - (toEdge < 5 ? 0.14 : 0) - (corner < 22 ? 0.12 : 0) + (edge === 'lit' ? 0.35 : 0);
       // foxing: a few pale brown spots, and the stain of a mug's foot on the list
       if (hash2(Math.floor(u / 3), Math.floor(v / 3), seed + 3) > 0.985) p -= 0.25;
       if (o.curl && Math.abs(Math.hypot(u + hw * 0.4, v - hh * 0.72) - 13) < 1.2 && noise2(u / 4, v / 4, seed + 4) > 0.35) p -= 0.3;
-      if (o.lines.some((row) => Math.abs(cy + v - row) < 0.6)) p = 0.36;
+      if (o.lines.some((row) => Math.abs(cy + v - row - 1.1 * Math.sin(u / 17 + row)) < 0.6 && noise2(u / 6, row, seed + 5) > 0.2)) p = 0.3;
       if (o.card && Math.abs(toEdge - 4) < 0.6) p = 0.3;
       b.put(x, y, shade(PAPER, p, x, y));
     }
@@ -228,7 +260,7 @@ function paper(b: Brush, r: Rect, turn: number, seed: number, o: { lines: readon
   for (let k = 0; k < 12; k++) {
     for (let j = 0; j <= k; j++) {
       const u = hw - 12 + k - j * 0.5, v = hh - j;
-      const x = Math.round(cx + u * cos - v * sin), y = Math.round(cy + u * sin + v * cos);
+      const y = Math.round(cy + u * sin + v * cos), x = Math.round(eye.vx + ((cx + u * cos - v * sin - eye.vx) * eye.scale(y)) / sc);
       b.put(x, y, j === k ? C.brownDark : j === 0 ? C.buffLight : shade(PAPER, 0.5 - j * 0.02, x, y));
     }
   }
@@ -260,7 +292,7 @@ function inkwell(b: Brush, cx: number, foot: number): void {
 function pencil(b: Brush, x0: number, y0: number, x1: number, y1: number): void {
   const n = Math.ceil(Math.hypot(x1 - x0, y1 - y0));
   for (let k = 0; k <= n; k++) {
-    const x = Math.round(x0 + ((x1 - x0) * k) / n), y = Math.round(y0 + ((y1 - y0) * k) / n);
+    const x = Math.round(x0 + ((x1 - x0) * k) / n), y = Math.round(y0 + ((y1 - y0) * k) / n + 2 * Math.sin((Math.PI * k) / n));
     const tip = n - k;
     b.put(x + 1, y + 3, C.groove);
     if (tip < 3) { b.put(x, y + 1, C.ink); continue; }
