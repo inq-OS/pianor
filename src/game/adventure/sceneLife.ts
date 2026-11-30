@@ -130,6 +130,8 @@ export interface PictureFigure {
 
 const knoll = knollPlan();
 /** Where the fireflies of the knoll fly: over the long grass before the fire (fine pixels of the picture). */
+/** The bed of glowing coals inside the knoll's fire ring, round its middle (fine pixels): where sparks leave from. */
+const KNOLL_COALS = { rx: 26, ry: 5 } as const;
 const KNOLL_FIREFLIES = { x: 170, y: 165, w: 420, h: 150 } as const;
 
 /**
@@ -176,8 +178,8 @@ const KNOLL_LIFE: SceneLife<NonNullable<ReturnType<typeof PAINTED.knoll.ready>>>
   // the smoke shows by day and in the half light, not at night (no smoke at night)
   live: (picture, look, air) => (look.phase === 'night' ? [] : [smokeLayer(air, knoll.fire, picture.smoke)]),
   motes: (picture, look, air, seed) => [
-    // sparks off the embers, more when they flare
-    { source: (time) => sparksAt(time, knoll.fire, air, (t) => glowAt(t, picture.embers.frames.length, 3) / (picture.embers.frames.length - 1), seed), most: 72 },
+    // sparks off the whole bed of embers, more when they flare, swirling up; now and then the coals are stirred
+    { source: (time) => sparksAt(time, knoll.fire, air, (t) => glowAt(t, picture.embers.frames.length, 3) / (picture.embers.frames.length - 1), seed, 36, KNOLL_COALS), most: 120 },
     // fireflies over the grass from dusk to dawn
     ...(look.phase === 'day' ? [] : [{ source: (time: number) => firefliesAt(time, KNOLL_FIREFLIES, 7, seed), most: 7 }]),
   ],

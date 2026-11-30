@@ -48,14 +48,52 @@ describe('ft_1_19.AC12 motes that glow (motes.ts: modern-looking sparks and fire
     expect(now).toBeGreaterThan(4);
   });
 
-  it('sparks are sharp dots that rise nearly straight, even in a storm, never thrown sideways', () => {
-    for (let t = 0; t < 120_000; t += 100) {
-      for (const s of sparksAt(t, FIRE, airOf(3, 1), () => 1)) {
+  it('sparks are sharp dots that leave the whole bed of coals and swirl and dance up, turning back and forth, never straight up', () => {
+    const bed = { rx: 24, ry: 5 };
+    let left = Infinity, right = -Infinity;
+    const paths = new Map<number, number[]>();
+    for (let t = 0; t < 120_000; t += 50) {
+      for (const s of sparksAt(t, FIRE, STILL_AIR, () => 1, 0, 36, bed)) {
         expect(s.size).toBe(0);
-        // far more up than across
-        expect(Math.abs(s.x - FIRE.x)).toBeLessThan(Math.max(4, (FIRE.y - s.y) * 0.6));
+        if (s.trail) continue;
+        const up = FIRE.y - s.y;
+        if (up < 6) { left = Math.min(left, s.x); right = Math.max(right, s.x); }
+        // inside a plume that widens as it climbs
+        expect(Math.abs(s.x - FIRE.x)).toBeLessThan(bed.rx + 10 + 0.8 * Math.max(0, up));
+        const key = s.id! * 1000 + Math.floor(t / 7000);
+        paths.set(key, [...(paths.get(key) ?? []), s.x]);
       }
     }
+    // born all over the bed, not from one point
+    expect(right - left).toBeGreaterThan(30);
+    // a spark's sideways way turns again and again as it rises: it dances, it does not go straight
+    let turns = 0, long = 0;
+    for (const xs of paths.values()) {
+      if (xs.length < 40) continue;
+      long++;
+      let last = 0;
+      for (let i = 1; i < xs.length; i++) {
+        const d = Math.sign(xs[i]! - xs[i - 1]!);
+        if (d !== 0 && last !== 0 && d !== last) turns++;
+        if (d !== 0) last = d;
+      }
+    }
+    expect(turns / long).toBeGreaterThan(3);
+  });
+
+  it('now and then the coals are stirred and a crowd of sparks bursts up at once; a torch has no bed to stir', () => {
+    const bed = { rx: 24, ry: 5 };
+    const jumps = (b?: { rx: number; ry: number }) => {
+      let n = 0, before = sparksAt(0, FIRE, STILL_AIR, () => 0, 0, 36, b).length;
+      for (let t = 500; t < 240_000; t += 500) {
+        const now = sparksAt(t, FIRE, STILL_AIR, () => 0, 0, 36, b).length;
+        if (now - before >= 12) n++;
+        before = now;
+      }
+      return n;
+    };
+    expect(jumps(bed)).toBeGreaterThan(2);
+    expect(jumps()).toBe(0);
   });
 
   it('a young hot spark draws a short streak of dimmer, redder dots under it, and an old one none', () => {

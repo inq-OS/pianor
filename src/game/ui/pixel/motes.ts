@@ -44,49 +44,89 @@ function slot(k: number, t: number, every: number, life: [number, number], seed:
   return { c, age, life: span, born: t - age };
 }
 
+/** The bed of coals sparks leave: its half width and half depth in fine pixels round the fire's middle (0 for a torch). */
+export interface Bed {
+  rx: number;
+  ry: number;
+}
+
+/** How often, on average, the coals are stirred and a crowd of sparks goes up at once, in ms. */
+const STIR_MS = 26_000;
+
 /**
- * The sparks over a fire at `t` ms: they leave the embers now and then, more when the fire flares (`heat`, 0 to 1, as
- * `flicker.ts` gives it), rise and slow down, wavering a little, some carried on up into the sky, leaning only gently downwind, and cool from white
- * to red until they go out. Sharp dots with no glow (the bonfire sparks are sharp dots, not glowing,
- * and move up in general, not thrown sideways). `n` at most at once.
+ * The sparks over a fire at `t` ms: they leave the coals all over their bed (`bed`), more when the fire flares (`heat`,
+ * 0 to 1, as `flicker.ts` gives it), and swirl and dance up as the clouds do, never straight up from one point: the hot
+ * air over the fire turns in slow eddies that every spark at that height shares, so they wheel and sway together like a
+ * plume, and each spark spins round its own small eddy that widens as it climbs. They slow as they rise, some carried on
+ * up into the sky, lean gently downwind, and cool from white to red until they go out. Now and then the coals are
+ * stirred, as by a stick, and a crowd of sparks bursts up at once from one place in the bed. Sharp dots with no glow;
+ * a young spark draws a short, dimmer streak under it (d314). `n` at most at once, besides a stir's crowd.
  */
-export function sparksAt(t: number, fire: { x: number; y: number }, air: Air, heat: (t: number) => number, seed = 0, n = 36): Mote[] {
+export function sparksAt(t: number, fire: { x: number; y: number }, air: Air, heat: (t: number) => number, seed = 0, n = 36, bed: Bed = { rx: 0, ry: 0 }): Mote[] {
   const out: Mote[] = [];
+  const colourAt = (v: number) => {
+    const cool = Math.min(1, v) * (SPARK.length - 1), low = Math.min(SPARK.length - 2, Math.floor(cool));
+    return mix(SPARK[low]!, SPARK[low + 1]!, cool - low);
+  };
+  // the eddies of the hot air, shared by every spark: how far the plume is carried sideways at height `up` at time `now`
+  const plume = (up: number, now: number) =>
+    (2 + 0.28 * up) * (noise2(up / 34 - now / 2600, now / 7000, 940 + seed) - 0.5) * 2 + (1 + 0.12 * up) * (noise2(up / 13 - now / 1100, now / 3000, 941 + seed) - 0.5);
+  /** One spark's flight: `k` its number (and `c` its cycle), born at `born` at (`x0`, `y0`), with a push up of `rise`. */
+  const fly = (k: number, c: number, born: number, age: number, life: number, x0: number, y0: number, rise: number, climb: number, spin: number) => {
+    const push = air.way * (1 + 1.5 * air.wind) * (0.3 + 0.7 * air.gust(born, fire.x));
+    const at = (ageAt: number): { x: number; y: number } => {
+      const a = Math.max(0, ageAt) / 1000;
+      const up = (rise * (1 - Math.exp(-0.8 * a))) / 0.8 + climb * a;
+      // its own small eddy, an ellipse seen edge on: it spins round it, faster when young, wider as it climbs
+      const turn = hash2(k, c + seed, 962) * 6.283 + spin * (a + 0.6 * (1 - Math.exp(-a)));
+      const r = (0.8 + 0.1 * up) * (0.6 + 0.8 * hash2(k, c + seed, 963));
+      return { x: x0 + push * a + plume(up, born + ageAt) + r * Math.cos(turn), y: y0 - 3 - up + 0.45 * r * Math.sin(turn) };
+    };
+    const p = at(age), u = age / life;
+    const flick = 0.75 + 0.25 * Math.sin(age / 37 + k * 2.1);
+    const glow = (1 - u) ** 0.8 * flick;
+    out.push({ x: p.x, y: p.y, glow, colour: colourAt(u), size: 0, id: k });
+    // while young and quick, a spark draws a short streak under it as the eye keeps it, dimmer and cooler (d314)
+    if (age < 700) {
+      const tail = at(age - 55);
+      if (Math.hypot(p.x - tail.x, p.y - tail.y) > 1) out.push({ x: tail.x, y: tail.y, glow: glow * 0.45 * (1 - age / 700), colour: colourAt(u + 0.35), size: 0, id: k, trail: true });
+    }
+  };
+  // a place in the bed, from two dice: more of the sparks from its hot middle than from its rim
+  const inBed = (d1: number, d2: number) => {
+    const r = Math.sqrt(d1) * 0.85, th = d2 * 6.283;
+    return { x: fire.x + bed.rx * r * Math.cos(th), y: fire.y + bed.ry * r * Math.sin(th) };
+  };
   for (let k = 0; k < n; k++) {
     const s = slot(k, t, 7000, [3800, 5600], seed, 951);
     if (!s) continue;
     // a spark is born only as often as the fire is hot
     if (hash2(k, s.c + seed, 955) > 0.35 + 0.65 * heat(s.born)) continue;
-    // most die after a couple of seconds; about one in three is carried on up into the sky (sparks live
-    // longer, and some reach the sky)
+    // most die after a couple of seconds; about one in three is carried on up into the sky
     const high = hash2(k, s.c + seed, 959) < 0.3;
     const life = high ? s.life : 1500 + 1500 * hash2(k, s.c + seed, 960);
     if (s.age > life) continue;
-    // slower than a thrown thing: a first push up that dies away, and the high ones keep a steady climb on the warm air
-    const rise = 20 + 18 * hash2(k, s.c + seed, 956);
-    const climb = high ? 7 + 6 * hash2(k, s.c + seed, 961) : 0;
-    // a gentle lean downwind, growing slowly as the spark slows: never a throw sideways
-    const push = air.way * (1 + 1.5 * air.wind) * (0.3 + 0.7 * air.gust(s.born, fire.x));
-    const x0 = fire.x + (hash2(k, s.c + seed, 957) - 0.5) * 4;
-    const at = (age: number): { x: number; y: number } => {
-      const a = Math.max(0, age) / 1000;
-      const up = (rise * (1 - Math.exp(-0.8 * a))) / 0.8 + climb * a;
-      // the hot air above a fire is never still: a spark wavers on eddies that grow as it climbs (d314)
-      const eddy = (0.6 + 0.09 * up) * (noise2(a * 1.6 + k * 3.7, s.c + k, 958 + seed) - 0.5) * 2;
-      return { x: x0 + push * a + eddy, y: fire.y - 3 - up };
-    };
-    const p = at(s.age), u = s.age / life;
-    const flick = 0.75 + 0.25 * Math.sin(s.age / 37 + k * 2.1);
-    const colourAt = (v: number) => {
-      const cool = Math.min(1, v) * (SPARK.length - 1), low = Math.min(SPARK.length - 2, Math.floor(cool));
-      return mix(SPARK[low]!, SPARK[low + 1]!, cool - low);
-    };
-    const glow = (1 - u) ** 0.8 * flick;
-    out.push({ x: p.x, y: p.y, glow, colour: colourAt(u), size: 0, id: k });
-    // while young and quick, a spark draws a short streak under it as the eye keeps it, dimmer and cooler (d314)
-    if (s.age < 700) {
-      const tail = at(s.age - 55);
-      if (p.y - tail.y < -1) out.push({ x: tail.x, y: tail.y, glow: glow * 0.45 * (1 - s.age / 700), colour: colourAt(u + 0.35), size: 0, id: k, trail: true });
+    const from = inBed(hash2(k, s.c + seed, 957), hash2(k, s.c + seed, 964));
+    const spin = (hash2(k, s.c + seed, 965) < 0.5 ? -1 : 1) * (2.5 + 4 * hash2(k, s.c + seed, 966));
+    fly(k, s.c, s.born, s.age, life, from.x, from.y, 20 + 18 * hash2(k, s.c + seed, 956), high ? 7 + 6 * hash2(k, s.c + seed, 961) : 0, spin);
+  }
+  // the coals stirred: once in a while (a seeded moment in each stretch of time) a crowd bursts up from one place
+  if (bed.rx > 0) {
+    const crowd = 22;
+    for (const w of [Math.floor(t / STIR_MS), Math.floor(t / STIR_MS) - 1]) {
+      if (hash2(w, seed, 970) < 0.3) continue;
+      const at = w * STIR_MS + hash2(w, seed, 971) * (STIR_MS - 6000);
+      const where = inBed(hash2(w, seed, 972), hash2(w, seed, 973));
+      for (let j = 0; j < crowd; j++) {
+        const born = at + 500 * hash2(j, w + seed, 974) ** 2, age = t - born;
+        const high = hash2(j, w + seed, 975) < 0.35;
+        const life = high ? 4000 + 2000 * hash2(j, w + seed, 976) : 1400 + 1600 * hash2(j, w + seed, 977);
+        if (age < 0 || age > life) continue;
+        const spin = (hash2(j, w + seed, 978) < 0.5 ? -1 : 1) * (3 + 5 * hash2(j, w + seed, 979));
+        // a stirred spark is thrown up harder, and out a little from where the stick went in
+        const x0 = where.x + (hash2(j, w + seed, 980) - 0.5) * 10;
+        fly(n + j + crowd * (w & 1), w, born, age, life, x0, where.y, 30 + 24 * hash2(j, w + seed, 981), high ? 8 + 6 * hash2(j, w + seed, 982) : 0, spin);
+      }
     }
   }
   return out;
