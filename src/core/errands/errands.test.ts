@@ -35,7 +35,7 @@ describe('errands from home: the list (ft_Y_17)', () => {
   });
 
   it('holds at most 8 errands and at least one', () => {
-    const many = Array.from({ length: MAX_ERRANDS + 1 }, () => ({ picture: 'tidy', words: 'x' }));
+    const many = Array.from({ length: MAX_ERRANDS + 1 }, () => ({ picture: 'tidy-room', words: 'x' }));
     expect(MAX_ERRANDS).toBe(8);
     expect(sendList(base, draft({ errands: many }))).toEqual({ ok: false, why: 'bad-list' });
     expect(sendList(base, draft({ errands: many.slice(0, 8) })).ok).toBe(true);
@@ -59,12 +59,14 @@ describe('errands from home: the list (ft_Y_17)', () => {
     expect(sendList(base, draft({ errands: [{ picture: 'bed', words: 'ok', line: 'y'.repeat(121) }] }))).toEqual({ ok: false, why: 'bad-list' });
     expect(sendList(base, draft({ errands: [{ picture: 'Bed Room', words: 'ok' }] }))).toEqual({ ok: false, why: 'bad-list' });
     expect(sendList(base, draft({ carrier: { kind: 'wanderer', id: 'Not An Id' } }))).toEqual({ ok: false, why: 'bad-list' });
+    expect(sendList(base, draft({ errands: [{ picture: 'castle', words: 'ok' }] }))).toEqual({ ok: false, why: 'bad-list' });
+    expect(sendList(base, draft({ carrier: { kind: 'visitor', id: 'clown' } as unknown as ListDraft['carrier'] }))).toEqual({ ok: false, why: 'bad-list' });
   });
 
   it('carries Kiur, a wanderer or a custom visitor, and one of three kinds of prize', () => {
     expect(sendList(base, draft({ carrier: { kind: 'wanderer', id: 'fisher' } })).ok).toBe(true);
     expect(sendList(base, draft({ carrier: { kind: 'visitor', id: 'ice-cream-seller' }, prize: { kind: 'game-coins', count: 5 } })).ok).toBe(true);
-    expect(sendList(base, draft({ prize: { kind: 'token', token: 'movie', words: 'Friday film' } })).ok).toBe(true);
+    expect(sendList(base, draft({ prize: { kind: 'token', token: 'movie-cassette', words: 'Friday film' } })).ok).toBe(true);
     expect(sendList(base, draft({ prize: { kind: 'errand-coins', count: 0 } }))).toEqual({ ok: false, why: 'bad-list' });
   });
 });
@@ -169,6 +171,11 @@ describe('errands from home: cash-in', () => {
     expect(cashInMismatch(book, book.cashIns[0]!)).toBe(true);
     book = ok(askCashIn(book, { id: 'c2', player: 'p2', item: { kind: 'errand-coins', count: 1 } }));
     expect(cashInMismatch(book, book.cashIns[1]!)).toBe(true);
+    expect(markPaid(book, 'c1')).toEqual({ ok: false, why: 'mismatch' });
+  });
+
+  it('a cash-in is asked only by a player the game told about', () => {
+    expect(askCashIn(earned(), { id: 'c1', player: 'nobody', item: { kind: 'errand-coins', count: 1 } })).toEqual({ ok: false, why: 'no-player' });
   });
 
   // Covers ft_Y_17.AC10.

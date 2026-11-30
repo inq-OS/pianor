@@ -9,7 +9,7 @@ PowerShell (`pianor.ps1`, part of every Windows PC) and two start files (Estonia
 player; the repository README's pictures (`public/readme`) are left out. A start that fails (no local server could start)
 keeps its message in the window until Enter. The launcher opens the game the way `npm run start:local` does (ft_0_14, d105): Edge or Chrome in app mode,
 full screen, with its own browser profile in `%LOCALAPPDATA%\Pianor\browser`, where the saves live. It serves on
-`http://localhost:4173/`, a secure context, so Web MIDI works without a certificate.
+`http://localhost:4173/`, a secure context, so Web MIDI works without a certificate. While the teacher turns the errands helper on (ft_Y_17), it also listens on port 4174 for the parent's phone on the home network; Windows asks once whether to allow that (needs human, AC8).
 
 ## Make one
 

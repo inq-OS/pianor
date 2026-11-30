@@ -1,0 +1,239 @@
+import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { createServer, request, type Server } from 'node:http';
+import { createServer as createNetServer } from 'node:net';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { emptyBook, sendList, setPlayers } from '../../src/core/errands/errands';
+import { parseHomeFile } from '../../src/core/errands/homeFile';
+import { HomeServer } from './server';
+
+/**
+ * One protocol, two servers (ft_Y_17 step 2): the Node helper of `npm run start:local` (`server.ts`) and the Windows launcher
+ * (`tools/release/windows/pianor.ps1`, run by `pwsh` where it is installed: on the CI runner, not on every machine). Both get
+ * the same calls and must give the same answers. A public address cannot be sent over a real socket, so the address rules
+ * are unit tests (`rules.test.ts`, and the PowerShell functions below).
+ */
+
+const PS1 = 'tools/release/windows/pianor.ps1';
+const hasPwsh = spawnSync('pwsh', ['-NoProfile', '-Command', 'exit 0']).status === 0;
+
+interface Reply { status: number; body: string }
+
+/** A plain HTTP call (fetch may not set Host); a refused or dropped connection is status 0. */
+function call(port: number, method: string, path: string, headers: Record<string, string> = {}, body?: string, host = '127.0.0.1'): Promise<Reply> {
+  return new Promise((resolve) => {
+    const req = request({ host, port, method, path, headers: { Host: `${host}:${port}`, ...headers } }, (res) => {
+      let text = '';
+      res.setEncoding('utf8');
+      res.on('data', (c: string) => (text += c));
+      res.on('end', () => resolve({ status: res.statusCode ?? 0, body: text }));
+    });
+    req.on('error', () => resolve({ status: 0, body: '' }));
+    req.end(body);
+  });
+}
+
+async function freePort(): Promise<number> {
+  const server = createNetServer();
+  await new Promise<void>((r) => server.listen(0, '127.0.0.1', () => r()));
+  const port = (server.address() as { port: number }).port;
+  await new Promise<void>((r) => server.close(() => r()));
+  return port;
+}
+
+/** `gameHost`: the name the game's port answers to (the release's HttpListener listens on `localhost` only). */
+interface Running { gamePort: number; gameHost: string; homePort: number; dataFile: string; stop: () => Promise<void>; said?: () => string }
+
+/** A call on the game's port, by the name it answers to. */
+const onGame = (s: Running, method: string, path: string, headers: Record<string, string> = {}, body?: string) => call(s.gamePort, method, path, headers, body, s.gameHost);
+
+/** A game folder with the parent's page in `home/` and one game file the home port must never serve. */
+function gameFolder(): { root: string; data: string } {
+  const dir = mkdtempSync(join(tmpdir(), 'pianor-home-'));
+  const root = join(dir, 'game');
+  mkdirSync(join(root, 'home'), { recursive: true });
+  mkdirSync(join(root, 'assets'));
+  writeFileSync(join(root, 'index.html'), '<title>Pianor</title>game');
+  writeFileSync(join(root, 'assets', 'game.js'), 'game code');
+  writeFileSync(join(root, 'home', 'index.html'), '<title>Home</title>parent page');
+  return { root, data: join(dir, 'data') };
+}
+
+async function startNode(): Promise<Running> {
+  const { root, data } = gameFolder();
+  const [gamePort, homePort] = [await freePort(), await freePort()];
+  const dataFile = join(data, 'home.json');
+  const home = new HomeServer({ dataFile, pageDir: join(root, 'home'), localPort: gamePort, homePort, listenHost: '127.0.0.1' });
+  const game: Server = createServer((req, res) => void home.local(req, res, () => {
+    res.statusCode = 404;
+    res.end();
+  }));
+  await new Promise<void>((r) => game.listen(gamePort, '127.0.0.1', () => r()));
+  await home.start();
+  return {
+    gamePort, gameHost: '127.0.0.1', homePort, dataFile,
+    stop: async () => {
+      await home.close();
+      game.closeAllConnections();
+      await new Promise<void>((r) => game.close(() => r()));
+    },
+  };
+}
+
+async function startPowerShell(): Promise<Running> {
+  const { root, data } = gameFolder();
+  const [gamePort, homePort] = [await freePort(), await freePort()];
+  const child: ChildProcess = spawn('pwsh', ['-NoProfile', '-NonInteractive', '-File', PS1, '-Root', root, '-DataDir', data, '-Port', String(gamePort), '-HomePort', String(homePort), '-NoBrowser'], { stdio: ['ignore', 'pipe', 'pipe'] });
+  let said = '';
+  child.stdout?.on('data', (c: Buffer) => (said += c.toString()));
+  child.stderr?.on('data', (c: Buffer) => (said += c.toString()));
+  let up = false;
+  for (let i = 0; i < 100 && !up; i++) {
+    up = (await call(gamePort, 'GET', '/index.html', {}, undefined, 'localhost')).status === 200;
+    if (!up) await new Promise((r) => setTimeout(r, 200));
+  }
+  // a launcher that never answered says why
+  if (!up) throw new Error(`pianor.ps1 did not start: ${said}`);
+  return {
+    gamePort, gameHost: 'localhost', homePort, dataFile: join(data, 'home.json'), said: () => said,
+    stop: async () => {
+      child.kill();
+      await new Promise((r) => setTimeout(r, 200));
+    },
+  };
+}
+
+const LOCAL = { 'X-Pianor-Home': '1' };
+const json = (r: Reply) => JSON.parse(r.body) as Record<string, unknown>;
+
+function protocol(name: string, start: () => Promise<Running>, skip: boolean) {
+  describe.skipIf(skip)(`the home protocol: ${name}`, () => {
+    let s: Running;
+    let key = '';
+    beforeAll(async () => {
+      s = await start();
+    }, 30_000);
+    afterAll(async () => {
+      await s?.stop();
+    });
+
+    // Covers ft_Y_17.AC2.
+    it('ft_Y_17.AC2 the home port is closed while the helper is off, and starts unpaired', async () => {
+      expect((await call(s.homePort, 'GET', '/')).status).toBe(0);
+      expect(json(await onGame(s, 'GET', '/home-api/status', LOCAL))).toMatchObject({ on: false, paired: false, homePort: s.homePort });
+    });
+
+    // Covers ft_Y_17.AC9.
+    it('ft_Y_17.AC9 the game\'s calls want the X-Pianor-Home header and the game\'s own Host', async () => {
+      expect((await onGame(s, 'GET', '/home-api/status')).status).toBe(403);
+      // refused with no data: by the server's own Host check, or before it by HttpListener's (no prefix names that host)
+      const evil = await onGame(s, 'GET', '/home-api/status', { ...LOCAL, Host: `evil.example:${s.gamePort}` });
+      expect([400, 403, 404]).toContain(evil.status);
+      expect(evil.body).not.toContain('homePort');
+      expect((await onGame(s, 'POST', '/home-api/helper', LOCAL, '{"on":"yes"}')).status).toBe(400);
+    });
+
+    // Covers ft_Y_17.AC9.
+    it('ft_Y_17.AC9 a page of another origin gets nothing from the game\'s calls, even with the header', async () => {
+      for (const extra of [{ Origin: 'http://localhost:9' }, { 'Sec-Fetch-Site': 'cross-site' }]) {
+        const r = await onGame(s, 'POST', '/home-api/pair', { ...LOCAL, ...extra });
+        expect(r.status).toBe(403);
+        expect(r.body).not.toContain('key');
+      }
+      expect((await onGame(s, 'GET', '/home-api/status', { ...LOCAL, Origin: `http://${s.gameHost}:${s.gamePort}` })).status).toBe(200);
+    });
+
+    // Covers ft_Y_17.AC1.
+    it('ft_Y_17.AC1 a pairing code gives a 128-bit key; the helper turned on opens the home port with the parent\'s page', async () => {
+      key = String(json(await onGame(s, 'POST', '/home-api/pair', LOCAL)).key);
+      expect(key).toMatch(/^[0-9a-f]{32}$/);
+      expect(json(await onGame(s, 'POST', '/home-api/helper', LOCAL, '{"on":true}'))).toMatchObject({ on: true, paired: true });
+      const page = await call(s.homePort, 'GET', '/');
+      // a launcher that does not answer says why
+      expect(page.status, s.said?.()).toBe(200);
+      expect(page.body).toContain('parent page');
+    });
+
+    // Covers ft_Y_17.AC2.
+    it('ft_Y_17.AC2 the home port serves nothing of the game, and the book only with the key', async () => {
+      expect((await call(s.homePort, 'GET', '/assets/game.js')).status).toBe(404);
+      expect((await call(s.homePort, 'GET', '/INDEX.HTML')).status).toBe(404);
+      expect((await call(s.homePort, 'GET', '/../index.html')).status).toBe(404);
+      expect((await call(s.homePort, 'GET', '/%2e%2e/index.html')).status).toBe(404);
+      expect((await call(s.homePort, 'GET', '/home-api/status', LOCAL)).status).toBe(404);
+      expect((await call(s.homePort, 'GET', '/api/book')).status).toBe(401);
+      const book = await call(s.homePort, 'GET', '/api/book', { 'X-Pianor-Key': key });
+      expect(book.status).toBe(200);
+      expect(json(book)).toMatchObject({ rev: 0, errands: { coinCents: 50, lists: [] } });
+    });
+
+    // Covers ft_Y_17.AC9.
+    it('ft_Y_17.AC9 the home port refuses a Host that is not this machine, and a body over 16 KB', async () => {
+      expect((await call(s.homePort, 'GET', '/api/book', { 'X-Pianor-Key': key, Host: `rebind.example:${s.homePort}` })).status).toBe(403);
+      expect((await call(s.homePort, 'GET', '/api/book', { 'X-Pianor-Key': key, Origin: 'http://evil.example' })).status).toBe(403);
+      const big = JSON.stringify({ rev: 0, errands: { pad: 'x'.repeat(17_000) } });
+      expect((await call(s.homePort, 'PUT', '/api/book', { 'X-Pianor-Key': key, 'Content-Type': 'application/json' }, big)).status).toBe(413);
+    });
+
+    it('a write names the rev it read: the server raises it, and a stale write gets 409 with the current one', async () => {
+      const book = setPlayers(emptyBook(), [{ id: 'p1', name: 'Ä' }]);
+      if (!book.ok) throw new Error('setPlayers');
+      const sent = sendList(book.book, { id: 'l1', player: 'p1', carrier: { kind: 'kiur' }, prize: { kind: 'token', token: 'ticket', words: 'üks' }, errands: [{ picture: 'bed', words: 'voodi' }] });
+      if (!sent.ok) throw new Error('sendList');
+      const write = (rev: number) => call(s.homePort, 'PUT', '/api/book', { 'X-Pianor-Key': key, 'Content-Type': 'application/json' }, JSON.stringify({ rev, errands: sent.book }));
+      expect(json(await write(0))).toEqual({ rev: 1 });
+      const stale = await write(0);
+      expect(stale.status).toBe(409);
+      expect(json(stale)).toEqual({ rev: 1 });
+      expect((await call(s.homePort, 'PUT', '/api/book', { 'X-Pianor-Key': key }, 'not json')).status).toBe(400);
+      if (name.startsWith('Node')) {
+        // Node also holds a written book to the rules' schema (the PowerShell server does not yet: TODO in ft_Y_17)
+        const bad = { ...sent.book, lists: [{ ...sent.book.lists[0]!, errands: [{ ...sent.book.lists[0]!.errands[0]!, words: 'x'.repeat(61) }] }] };
+        expect((await call(s.homePort, 'PUT', '/api/book', { 'X-Pianor-Key': key }, JSON.stringify({ rev: 1, errands: bad }))).status).toBe(400);
+      }
+      expect(json(await onGame(s, 'GET', '/home-api/book', LOCAL))).toEqual({ rev: 1, errands: sent.book });
+      const file = parseHomeFile(JSON.parse(readFileSync(s.dataFile, 'utf8')));
+      expect(file.ok && file.file.errands).toEqual(sent.book);
+    });
+
+    // Covers ft_Y_17.AC1.
+    it('ft_Y_17.AC1 a new pairing code unpairs the old key', async () => {
+      const next = String(json(await onGame(s, 'POST', '/home-api/pair', LOCAL)).key);
+      expect((await call(s.homePort, 'GET', '/api/book', { 'X-Pianor-Key': key })).status).toBe(401);
+      key = next;
+      expect((await call(s.homePort, 'GET', '/api/book', { 'X-Pianor-Key': key })).status).toBe(200);
+    });
+
+    // Covers ft_Y_17.AC9.
+    it('ft_Y_17.AC9 five wrong keys in a row pause the port: even the right key gets nothing', async () => {
+      for (let i = 0; i < 5; i++) expect((await call(s.homePort, 'GET', '/api/book', { 'X-Pianor-Key': 'f'.repeat(32) })).status).toBe(401);
+      expect((await call(s.homePort, 'GET', '/api/book', { 'X-Pianor-Key': key })).status).toBe(429);
+    });
+
+    // Covers ft_Y_17.AC2.
+    it('ft_Y_17.AC2 the helper turned off closes the home port', async () => {
+      expect(json(await onGame(s, 'POST', '/home-api/helper', LOCAL, '{"on":false}'))).toMatchObject({ on: false });
+      await new Promise((r) => setTimeout(r, 700));
+      expect((await call(s.homePort, 'GET', '/')).status).toBe(0);
+    });
+  });
+}
+
+protocol('Node (npm run start:local)', startNode, false);
+protocol('PowerShell (the Windows release)', startPowerShell, !hasPwsh);
+
+describe.skipIf(!hasPwsh)('the address and key rules in PowerShell', () => {
+  it('match tools/home/rules.ts', () => {
+    const script = [
+      `. ./${PS1} -LoadOnly -DataDir .`,
+      "@('127.0.0.1','10.1.2.3','172.16.0.1','192.168.1.20','::ffff:192.168.1.20','169.254.1.1','::1','fd12::1','fe80::1','8.8.8.8','172.32.0.1','::ffff:8.8.8.8','2001:db8::1','300.1.1.1') | ForEach-Object { [int](Test-PrivateAddress $_) }",
+      "[int](Test-HostAllowed '192.168.1.20:4174' @('192.168.1.20') 4174); [int](Test-HostAllowed 'evil.example:4174' @() 4174); [int](Test-HostAllowed 'localhost:80' @() 4174)",
+      "$k = '0123456789abcdef0123456789abcdef'; [int](Test-Key $k (Get-KeyHash $k)); [int](Test-Key ('f' * 32) (Get-KeyHash $k)); [int](Test-Key $null (Get-KeyHash $k))",
+    ].join('; ');
+    const out = spawnSync('pwsh', ['-NoProfile', '-Command', script], { encoding: 'utf8' });
+    expect(out.stderr).toBe('');
+    expect(out.stdout.trim().split(/\r?\n/)).toEqual('1 1 1 1 1 1 1 1 1 0 0 0 0 0 1 0 0 1 0 0'.split(' '));
+  });
+});

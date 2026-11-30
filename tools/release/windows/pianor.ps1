@@ -3,16 +3,32 @@
 # window: Edge (or Chrome) in app mode, full screen, with a browser profile of its own, as npm run start:local does
 # (tools/start-local/browser.ts). Web MIDI needs a secure context and localhost is one, so no certificate is needed.
 # Windows' own HTTP server (HttpListener) may listen on localhost without administrator rights; where it cannot, a plain
-# TCP listener on the loopback address serves instead. Neither needs a firewall rule: nothing listens beyond this PC.
+# TCP listener on the loopback address serves instead. Neither needs a firewall rule: the game's port listens on this PC only.
 # Keep this file ASCII only: Windows PowerShell 5.1 reads a file without a byte order mark as the local code page.
-param([string]$Lang = '')
+# Errands from home (ft_Y_17): the game's own calls under /home-api/ on the game's port, and while the helper is on a second
+# port (4174) for the parent's phone on the home network: only the parent's page (game\home) and the book, only to
+# private-network addresses with the paired key, with the same rules as tools/home/server.ts (tools/home/protocol.test.ts
+# runs one test against both). That port listens beyond this PC, so Windows asks once whether to allow it.
+# -Root, -DataDir, -Port, -HomePort, -NoBrowser: for that test. -LoadOnly: define the functions and stop (also for the test).
+param(
+  [string]$Lang = '', [string]$Root = '', [string]$DataDir = '', [int]$Port = 4173, [int]$HomePort = 4174,
+  [switch]$NoBrowser, [switch]$LoadOnly
+)
 
 $ErrorActionPreference = 'Stop'
-$Port = 4173
-$Root = [System.IO.Path]::GetFullPath((Join-Path $PSScriptRoot 'game'))
+if ($Root -eq '') { $Root = Join-Path $PSScriptRoot 'game' }
+$Root = [System.IO.Path]::GetFullPath($Root)
+$Sep = [System.IO.Path]::DirectorySeparatorChar
+$PageDir = Join-Path $Root 'home'
+if ($DataDir -eq '') { $DataDir = Join-Path ([string]$env:LOCALAPPDATA) 'Pianor' }
+$HomeFile = Join-Path $DataDir 'home.json'
+$MaxBody = 16384
 $Url = "http://localhost:$Port/"
 if ($Lang -ne '') { $Url = $Url + '?lang=' + $Lang }
-$BrowserProfile = Join-Path $env:LOCALAPPDATA 'Pianor\browser'
+$BrowserProfile = ''
+if ($env:LOCALAPPDATA) { $BrowserProfile = Join-Path $env:LOCALAPPDATA 'Pianor\browser' }
+# Windows PowerShell 5.1 writes arrays as {"value":[...],"Count":n} unless this type data is gone.
+if ($PSVersionTable.PSVersion.Major -lt 6) { Remove-TypeData System.Array -ErrorAction SilentlyContinue }
 
 $Types = @{
   '.html' = 'text/html; charset=utf-8'; '.js' = 'text/javascript; charset=utf-8'; '.mjs' = 'text/javascript; charset=utf-8'; '.css' = 'text/css; charset=utf-8'
@@ -21,6 +37,7 @@ $Types = @{
 }
 
 function Open-Game {
+  if ($NoBrowser) { return }
   $candidates = @()
   foreach ($app in @('Microsoft\Edge\Application\msedge.exe', 'Google\Chrome\Application\chrome.exe')) {
     foreach ($base in @(${env:ProgramFiles(x86)}, $env:ProgramFiles, $env:LOCALAPPDATA)) {
@@ -37,12 +54,12 @@ function Open-Game {
   Write-Host "Edge or Chrome was not found. Open $Url in one of them and press F11."
 }
 
-# The file a request path names inside the game folder, or $null (missing, or outside the folder).
-function Resolve-GameFile([string]$rawPath) {
+# The file a request path names inside a folder, or $null (missing, or outside the folder).
+function Resolve-FileIn([string]$dir, [string]$rawPath) {
   $path = [System.Uri]::UnescapeDataString(($rawPath -split '\?')[0])
   if ($path.EndsWith('/')) { $path = $path + 'index.html' }
-  $file = [System.IO.Path]::GetFullPath((Join-Path $Root ($path.TrimStart('/') -replace '/', '\')))
-  if (-not $file.StartsWith($Root + '\') -or -not (Test-Path -LiteralPath $file -PathType Leaf)) { return $null }
+  $file = [System.IO.Path]::GetFullPath((Join-Path $dir ($path.TrimStart('/').Replace('/', $Sep))))
+  if (-not $file.StartsWith($dir + $Sep) -or -not (Test-Path -LiteralPath $file -PathType Leaf)) { return $null }
   return $file
 }
 
@@ -52,68 +69,312 @@ function Get-Type([string]$file) {
   return 'application/octet-stream'
 }
 
-function Serve-WithHttpListener {
-  $listener = [System.Net.HttpListener]::new()
-  $listener.Prefixes.Add("http://localhost:$Port/")
-  $listener.Start()
-  Start-Message
-  while ($listener.IsListening) {
-    $context = $listener.GetContext()
-    $response = $context.Response
-    try {
-      $file = Resolve-GameFile $context.Request.RawUrl
-      if ($null -eq $file) {
-        $response.StatusCode = 404
-      } else {
-        $bytes = [System.IO.File]::ReadAllBytes($file)
-        $response.ContentType = Get-Type $file
-        $response.AddHeader('Cache-Control', 'no-cache')
-        $response.ContentLength64 = $bytes.Length
-        if ($context.Request.HttpMethod -ne 'HEAD') { $response.OutputStream.Write($bytes, 0, $bytes.Length) }
-      }
-    } catch {
-      # a file that could not be read, or a browser that closed the connection early; the next request goes on
-      try { $response.StatusCode = 500 } catch { }
-    } finally {
-      try { $response.Close() } catch { }
+# ---- Errands from home: the rules (tools/home/rules.ts) ----
+
+function Get-Ipv4Parts([string]$address) {
+  $m = [regex]::Match($address, '^(?:::ffff:)?(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$', 'IgnoreCase')
+  if (-not $m.Success) { return $null }
+  $parts = @(1..4 | ForEach-Object { [int]$m.Groups[$_].Value })
+  foreach ($p in $parts) { if ($p -gt 255) { return $null } }
+  return ,$parts
+}
+
+# Loopback, the private IPv4 ranges, link-local, and IPv6 loopback, unique-local and link-local.
+function Test-PrivateAddress([string]$address) {
+  $v4 = Get-Ipv4Parts $address
+  if ($null -ne $v4) {
+    $a = $v4[0]; $b = $v4[1]
+    return ($a -eq 127 -or $a -eq 10 -or ($a -eq 172 -and $b -ge 16 -and $b -le 31) -or ($a -eq 192 -and $b -eq 168) -or ($a -eq 169 -and $b -eq 254))
+  }
+  $v6 = $address.ToLowerInvariant()
+  return ($v6 -eq '::1' -or $v6 -match '^f[cd][0-9a-f]{0,2}:' -or $v6 -match '^fe[89ab][0-9a-f]?:')
+}
+
+# This machine's own private IPv4 addresses (what the Home page shows, and what a Host header may name).
+function Get-OwnAddresses {
+  $found = @()
+  foreach ($nic in [System.Net.NetworkInformation.NetworkInterface]::GetAllNetworkInterfaces()) {
+    if ($nic.OperationalStatus -ne 'Up') { continue }
+    foreach ($u in $nic.GetIPProperties().UnicastAddresses) {
+      $ip = $u.Address
+      if ($ip.AddressFamily -eq 'InterNetwork' -and -not [System.Net.IPAddress]::IsLoopback($ip) -and (Test-PrivateAddress $ip.ToString())) { $found += $ip.ToString() }
     }
+  }
+  return ,$found
+}
+
+# Whether a Host header names this machine with the port (against DNS rebinding).
+function Test-HostAllowed([string]$hostHeader, $own, [int]$port) {
+  if (-not $hostHeader) { return $false }
+  $m = [regex]::Match($hostHeader.Trim(), '^(\[[0-9a-f:.]+\]|[^:\[\]]+):(\d+)$', 'IgnoreCase')
+  if (-not $m.Success -or [int]$m.Groups[2].Value -ne $port) { return $false }
+  $name = $m.Groups[1].Value.Trim('[', ']').ToLowerInvariant()
+  return ($name -eq 'localhost' -or $name -eq '127.0.0.1' -or $name -eq '::1' -or $own -contains $name)
+}
+
+# A page of this same origin, or no page at all: an Origin must be http:// and the request's own Host, and a
+# Sec-Fetch-Site must be same-origin or none.
+function Test-SameOrigin($headers) {
+  $origin = $headers['origin']
+  if ($null -ne $origin -and $origin -ne ('http://' + $headers['host'])) { return $false }
+  $site = $headers['sec-fetch-site']
+  return ($null -eq $site -or $site -eq 'same-origin' -or $site -eq 'none')
+}
+
+function Get-KeyHash([string]$key) {
+  $sha = [System.Security.Cryptography.SHA256]::Create()
+  try { $bytes = $sha.ComputeHash([System.Text.Encoding]::UTF8.GetBytes($key)) } finally { $sha.Dispose() }
+  return (($bytes | ForEach-Object { $_.ToString('x2') }) -join '')
+}
+
+# A sent key against the stored hash, in constant time (every character is compared).
+function Test-Key($sent, $stored) {
+  if (-not ($sent -is [string]) -or -not ($stored -is [string]) -or $sent -cnotmatch '^[0-9a-f]{32}$' -or $stored.Length -ne 64) { return $false }
+  $hash = Get-KeyHash $sent
+  $diff = 0
+  for ($i = 0; $i -lt 64; $i++) { $diff = $diff -bor ([int][char]$hash[$i] -bxor [int][char]$stored[$i]) }
+  return ($diff -eq 0)
+}
+
+function New-Key {
+  $bytes = New-Object byte[] 16
+  $rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
+  try { $rng.GetBytes($bytes) } finally { $rng.Dispose() }
+  return (($bytes | ForEach-Object { $_.ToString('x2') }) -join '')
+}
+
+# Five wrong keys in a row pause the home port for a minute.
+$script:WrongKeys = 0
+$script:PausedUntil = [DateTime]::MinValue
+function Test-Paused { return ([DateTime]::UtcNow -lt $script:PausedUntil) }
+function Add-WrongKey {
+  $script:WrongKeys++
+  if ($script:WrongKeys -ge 5) { $script:WrongKeys = 0; $script:PausedUntil = [DateTime]::UtcNow.AddSeconds(60) }
+}
+
+# ---- The home state file (src/core/errands/homeFile.ts) ----
+
+function Read-Home {
+  if (-not (Test-Path -LiteralPath $HomeFile -PathType Leaf)) {
+    return [pscustomobject]@{ schemaVersion = 1; rev = 0; helper = [pscustomobject]@{ on = $false }
+      errands = [pscustomobject]@{ players = @(); coinCents = 50; lists = @(); cashIns = @(); history = @() } }
+  }
+  # a broken file throws, and is never overwritten (it holds the coin history). The book's shape is checked by the game and
+  # the page when they read it, not here (TODO in ft_Y_17); Windows PowerShell 5.1 keeps date-like text as text.
+  return ([System.IO.File]::ReadAllText($HomeFile, [System.Text.Encoding]::UTF8) | ConvertFrom-Json)
+}
+
+function Write-Home($state) {
+  if (-not (Test-Path -LiteralPath $DataDir)) { New-Item -ItemType Directory -Path $DataDir | Out-Null }
+  $temp = $HomeFile + '.tmp'
+  [System.IO.File]::WriteAllText($temp, ($state | ConvertTo-Json -Depth 32 -Compress), (New-Object System.Text.UTF8Encoding $false))
+  Move-Item -LiteralPath $temp -Destination $HomeFile -Force
+}
+
+function Get-Status($state) {
+  $paired = $null -ne $state.PSObject.Properties['keyHash']
+  return [pscustomobject]@{ on = [bool]$state.helper.on; paired = $paired; homePort = $HomePort; addresses = (Get-OwnAddresses) }
+}
+
+# ---- Answers: @{ Code; Type; Body (bytes); Headers }; $null drops the connection ----
+
+function New-Answer([int]$code, $value) {
+  $text = ''
+  if ($null -ne $value) { $text = $value | ConvertTo-Json -Depth 32 -Compress }
+  return @{ Code = $code; Type = 'application/json'; Body = [System.Text.Encoding]::UTF8.GetBytes($text); Headers = @{ 'Cache-Control' = 'no-store' } }
+}
+
+# Reads or writes the book: { rev, errands }; a write names the rev it read, else 409 with the current one.
+function Invoke-Book($req) {
+  $state = Read-Home
+  if ($req.Method -eq 'GET') { return (New-Answer 200 ([pscustomobject]@{ rev = $state.rev; errands = $state.errands })) }
+  if ($req.Method -ne 'PUT') { return (New-Answer 405 $null) }
+  if ($null -eq $req.Body) { return (New-Answer 413 $null) }
+  $change = $null
+  try { $change = [System.Text.Encoding]::UTF8.GetString($req.Body) | ConvertFrom-Json } catch { }
+  if (-not ($change -is [System.Management.Automation.PSCustomObject])) { return (New-Answer 400 $null) }
+  $rev = $change.rev
+  $errands = $change.errands
+  if (-not ($rev -is [int] -or $rev -is [long]) -or $rev -lt 0 -or -not ($errands -is [System.Management.Automation.PSCustomObject])) { return (New-Answer 400 $null) }
+  if ($rev -ne $state.rev) { return (New-Answer 409 ([pscustomobject]@{ rev = $state.rev })) }
+  $state.rev = [int]$state.rev + 1
+  $state.errands = $errands
+  Write-Home $state
+  return (New-Answer 200 ([pscustomobject]@{ rev = $state.rev }))
+}
+
+# The game's calls on the game's port: loopback, the game's own Host, and the X-Pianor-Home header.
+function Invoke-Local($req) {
+  $loopback = @('127.0.0.1', '::1', '::ffff:127.0.0.1') -contains $req.Remote
+  if (-not $loopback -or -not (Test-HostAllowed $req.Headers['host'] @() $Port) -or $req.Headers['x-pianor-home'] -ne '1' -or -not (Test-SameOrigin $req.Headers)) { return (New-Answer 403 $null) }
+  if ($req.Path -eq '/home-api/book') { return (Invoke-Book $req) }
+  if ($req.Method -ne 'POST' -and $req.Path -ne '/home-api/status') { return (New-Answer 405 $null) }
+  $state = Read-Home
+  if ($req.Path -eq '/home-api/status' -and $req.Method -eq 'GET') { return (New-Answer 200 (Get-Status $state)) }
+  if ($req.Path -eq '/home-api/helper') {
+    $on = $null
+    if ($null -ne $req.Body) { try { $on = ([System.Text.Encoding]::UTF8.GetString($req.Body) | ConvertFrom-Json).on } catch { } }
+    if (-not ($on -is [bool])) { return (New-Answer 400 $null) }
+    # the port opens (or closes) before the answer, and the file says on only once it is open
+    if (-not (Set-HomePort $on)) { return (New-Answer 500 $null) }
+    $state.helper.on = $on
+    Write-Home $state
+    return (New-Answer 200 (Get-Status $state))
+  }
+  if ($req.Path -eq '/home-api/pair') {
+    $key = New-Key
+    $state | Add-Member -NotePropertyName keyHash -NotePropertyValue (Get-KeyHash $key) -Force
+    Write-Home $state
+    return (New-Answer 200 ([pscustomobject]@{ key = $key }))
+  }
+  return (New-Answer 404 $null)
+}
+
+# The home port: the parent's page and the book, for private addresses with the paired key.
+function Invoke-Home($req) {
+  if (-not (Test-PrivateAddress $req.Remote)) { return $null }
+  if (-not (Test-HostAllowed $req.Headers['host'] (Get-OwnAddresses) $HomePort) -or -not (Test-SameOrigin $req.Headers)) { return (New-Answer 403 $null) }
+  if (Test-Paused) { return (New-Answer 429 $null) }
+  if ($req.Path -eq '/api/book') {
+    $state = Read-Home
+    $stored = $null
+    if ($null -ne $state.PSObject.Properties['keyHash']) { $stored = $state.keyHash }
+    if (-not (Test-Key $req.Headers['x-pianor-key'] $stored)) { Add-WrongKey; return (New-Answer 401 $null) }
+    $script:WrongKeys = 0
+    return (Invoke-Book $req)
+  }
+  if ($req.Method -ne 'GET' -and $req.Method -ne 'HEAD') { return (New-Answer 405 $null) }
+  $name = $req.Path.TrimStart('/')
+  if ($name -eq '') { $name = 'index.html' }
+  if ($name -cnotmatch '^[A-Za-z0-9_-][A-Za-z0-9_.-]*$' -or -not $Types.ContainsKey([System.IO.Path]::GetExtension($name).ToLowerInvariant())) { return (New-Answer 404 $null) }
+  # only a name the folder lists, letter for letter (as the Node server; Windows paths ignore case)
+  $listed = @(Get-ChildItem -LiteralPath $PageDir -File -ErrorAction SilentlyContinue | Where-Object { $_.Name -ceq $name })
+  if ($listed.Count -eq 0) { return (New-Answer 404 $null) }
+  $file = $listed[0].FullName
+  $type = Get-Type $file
+  $headers = @{ 'Cache-Control' = 'no-cache'; 'X-Content-Type-Options' = 'nosniff'; 'Referrer-Policy' = 'no-referrer' }
+  if ($type.StartsWith('text/html')) { $headers['Content-Security-Policy'] = "default-src 'self'; img-src 'self' data:; frame-ancestors 'self'" }
+  return @{ Code = 200; Type = $type; Body = [System.IO.File]::ReadAllBytes($file); Headers = $headers }
+}
+
+# The game's port: the game's files, and the game's home calls.
+function Invoke-Game($req) {
+  if ($req.Path.StartsWith('/home-api/')) { return (Invoke-Local $req) }
+  $file = Resolve-FileIn $Root $req.Path
+  if ($null -eq $file) { return @{ Code = 404; Type = 'text/plain'; Body = [System.Text.Encoding]::ASCII.GetBytes('Not found'); Headers = @{} } }
+  return @{ Code = 200; Type = (Get-Type $file); Body = [System.IO.File]::ReadAllBytes($file); Headers = @{ 'Cache-Control' = 'no-cache' } }
+}
+
+# Every answer goes through here, so an unexpected error is a 500 and the server goes on.
+function Get-Answer($handler, $req) {
+  try { return (& $handler $req) } catch { return (New-Answer 500 $null) }
+}
+
+if ($LoadOnly) { return }
+
+# ---- Transports ----
+
+$Reasons = @{ 200 = 'OK'; 400 = 'Bad Request'; 401 = 'Unauthorized'; 403 = 'Forbidden'; 404 = 'Not Found'; 405 = 'Method Not Allowed'; 409 = 'Conflict'; 413 = 'Payload Too Large'; 429 = 'Too Many Requests'; 500 = 'Internal Server Error' }
+
+function Send-Raw($stream, $answer, [bool]$head) {
+  $reason = $Reasons[$answer.Code]
+  $lines = "HTTP/1.1 $($answer.Code) $reason`r`nContent-Type: $($answer.Type)`r`nContent-Length: $($answer.Body.Length)`r`nConnection: close`r`n"
+  foreach ($k in $answer.Headers.Keys) { $lines += "${k}: $($answer.Headers[$k])`r`n" }
+  $bytes = [System.Text.Encoding]::ASCII.GetBytes($lines + "`r`n")
+  $stream.Write($bytes, 0, $bytes.Length)
+  if (-not $head -and $answer.Body.Length -gt 0) { $stream.Write($answer.Body, 0, $answer.Body.Length) }
+}
+
+# One request from a TCP connection: request line, headers (lower-case names), and a body of at most $MaxBody bytes
+# ($null when it is larger). The whole request must come within 2 seconds: one loop serves both ports, so a slow sender on
+# the home network must not hold the game's own server.
+function Read-TcpRequest($client) {
+  $clock = [System.Diagnostics.Stopwatch]::StartNew()
+  $stream = $client.GetStream()
+  $head = New-Object System.Collections.Generic.List[byte]
+  while ($head.Count -lt 8192) {
+    $left = 2000 - $clock.ElapsedMilliseconds
+    if ($left -le 0) { return $null }
+    $client.ReceiveTimeout = [int]$left
+    $b = $stream.ReadByte()
+    if ($b -lt 0) { return $null }
+    $head.Add([byte]$b)
+    $n = $head.Count
+    if ($n -ge 4 -and $head[$n - 4] -eq 13 -and $head[$n - 3] -eq 10 -and $head[$n - 2] -eq 13 -and $head[$n - 1] -eq 10) { break }
+  }
+  $n = $head.Count
+  if (-not ($n -ge 4 -and $head[$n - 4] -eq 13 -and $head[$n - 3] -eq 10 -and $head[$n - 2] -eq 13 -and $head[$n - 1] -eq 10)) { return $null }
+  $lines = [System.Text.Encoding]::ASCII.GetString($head.ToArray()) -split "`r`n"
+  $parts = $lines[0].Split(' ')
+  if ($parts.Length -lt 3) { return $null }
+  $headers = @{}
+  foreach ($line in $lines[1..($lines.Length - 1)]) {
+    $at = $line.IndexOf(':')
+    if ($at -gt 0) { $headers[$line.Substring(0, $at).Trim().ToLowerInvariant()] = $line.Substring($at + 1).Trim() }
+  }
+  $length = 0
+  if ($headers.ContainsKey('content-length')) { $length = [int]$headers['content-length'] }
+  $body = New-Object byte[] 0
+  if ($length -gt $MaxBody) { $body = $null }
+  elseif ($length -gt 0) {
+    $body = New-Object byte[] $length
+    $read = 0
+    while ($read -lt $length) {
+      $left = 2000 - $clock.ElapsedMilliseconds
+      if ($left -le 0) { return $null }
+      $client.ReceiveTimeout = [int]$left
+      $got = $stream.Read($body, $read, $length - $read)
+      if ($got -le 0) { return $null }
+      $read += $got
+    }
+  }
+  $remote = $client.Client.RemoteEndPoint.Address
+  if ($remote.IsIPv4MappedToIPv6) { $remote = $remote.MapToIPv4() }
+  return @{ Method = $parts[0]; Path = ($parts[1] -split '\?')[0]; Headers = $headers; Body = $body; Remote = $remote.ToString(); Stream = $stream }
+}
+
+function Serve-Tcp($client, $handler) {
+  try {
+    # a reader that takes nothing must not hold the loop either
+    $client.SendTimeout = 2000
+    $req = Read-TcpRequest $client
+    if ($null -ne $req) {
+      $answer = Get-Answer $handler $req
+      if ($null -ne $answer) { Send-Raw $req.Stream $answer ($req.Method -eq 'HEAD') }
+    }
+  } catch {
+    # an idle or closed connection; the next request goes on
+  } finally {
+    $client.Close()
   }
 }
 
-function Send-Raw($stream, [int]$code, [string]$reason, [string]$type, [byte[]]$body, [bool]$head) {
-  $header = "HTTP/1.1 $code $reason`r`nContent-Type: $type`r`nContent-Length: $($body.Length)`r`nCache-Control: no-cache`r`nConnection: close`r`n`r`n"
-  $bytes = [System.Text.Encoding]::ASCII.GetBytes($header)
-  $stream.Write($bytes, 0, $bytes.Length)
-  if (-not $head -and $body.Length -gt 0) { $stream.Write($body, 0, $body.Length) }
-}
-
-function Serve-WithTcp {
-  $listener = [System.Net.Sockets.TcpListener]::new([System.Net.IPAddress]::Loopback, $Port)
-  $listener.Start()
-  Start-Message
-  while ($true) {
-    $client = $listener.AcceptTcpClient()
-    try {
-      $client.ReceiveTimeout = 1000
-      $stream = $client.GetStream()
-      $reader = [System.IO.StreamReader]::new($stream, [System.Text.Encoding]::ASCII, $false, 4096, $true)
-      $requestLine = $reader.ReadLine()
-      while ($true) { $line = $reader.ReadLine(); if ($null -eq $line -or $line -eq '') { break } }
-      if ($requestLine) {
-        $parts = $requestLine.Split(' ')
-        $head = $parts[0] -eq 'HEAD'
-        $file = Resolve-GameFile $parts[1]
-        if ($null -eq $file) {
-          Send-Raw $stream 404 'Not Found' 'text/plain' ([System.Text.Encoding]::ASCII.GetBytes('Not found')) $head
-        } else {
-          Send-Raw $stream 200 'OK' (Get-Type $file) ([System.IO.File]::ReadAllBytes($file)) $head
-        }
-      }
-    } catch {
-      # an idle or closed connection; the next request goes on
-    } finally {
-      $client.Close()
+function Serve-Context($context) {
+  $request = $context.Request
+  $response = $context.Response
+  try {
+    $headers = @{}
+    foreach ($k in $request.Headers.AllKeys) { $headers[$k.ToLowerInvariant()] = $request.Headers[$k] }
+    $body = New-Object byte[] 0
+    # loopback only (the game's own calls): no time limit beyond HttpListener's own; the home port is the TCP one above
+    if ($request.HasEntityBody) {
+      $buffer = New-Object System.IO.MemoryStream
+      $chunk = New-Object byte[] 4096
+      while (($got = $request.InputStream.Read($chunk, 0, $chunk.Length)) -gt 0 -and $buffer.Length -le $MaxBody) { $buffer.Write($chunk, 0, $got) }
+      if ($buffer.Length -gt $MaxBody) { $body = $null } else { $body = $buffer.ToArray() }
     }
+    $req = @{ Method = $request.HttpMethod; Path = ($request.RawUrl -split '\?')[0]; Headers = $headers; Body = $body; Remote = $request.RemoteEndPoint.Address.ToString() }
+    $answer = Get-Answer ${function:Invoke-Game} $req
+    $response.StatusCode = $answer.Code
+    $response.ContentType = $answer.Type
+    foreach ($k in $answer.Headers.Keys) { $response.AddHeader($k, $answer.Headers[$k]) }
+    $response.ContentLength64 = $answer.Body.Length
+    if ($request.HttpMethod -ne 'HEAD' -and $answer.Body.Length -gt 0) { $response.OutputStream.Write($answer.Body, 0, $answer.Body.Length) }
+  } catch {
+    # a browser that closed the connection early; the next request goes on
+    try { $response.StatusCode = 500 } catch { }
+  } finally {
+    try { $response.Close() } catch { }
   }
 }
 
@@ -122,6 +383,65 @@ function Start-Message {
   Write-Host 'Pianor is running. Keep this window open while you play; close it to stop Pianor.'
   Write-Host "Address: $Url"
   Open-Game
+}
+
+# The home port (TCP on every interface) opened or closed; false when it cannot open (another program has the port).
+$script:HomeListener = $null
+$script:HomeTask = $null
+function Set-HomePort([bool]$on) {
+  if ($on -and $null -eq $script:HomeListener) {
+    try {
+      $listener = [System.Net.Sockets.TcpListener]::new([System.Net.IPAddress]::Any, $HomePort)
+      $listener.Start()
+      $script:HomeListener = $listener
+      $script:HomeTask = $listener.AcceptTcpClientAsync()
+    } catch {
+      Write-Host "The home helper could not open port ${HomePort}: $($_.Exception.Message)"
+      return $false
+    }
+  } elseif (-not $on -and $null -ne $script:HomeListener) {
+    $script:HomeListener.Stop(); $script:HomeListener = $null; $script:HomeTask = $null
+  }
+  return $true
+}
+
+# The game's port (HttpListener, else TCP on loopback) and, while the helper is on, the home port (TCP on every
+# interface), served by one loop that waits on both.
+function Serve-All {
+  $http = $null; $tcp = $null
+  try {
+    $http = [System.Net.HttpListener]::new()
+    $http.Prefixes.Add("http://localhost:$Port/")
+    $http.Start()
+  } catch {
+    $http = $null
+    $tcp = [System.Net.Sockets.TcpListener]::new([System.Net.IPAddress]::Loopback, $Port)
+    $tcp.Start()
+  }
+  Start-Message
+  $on = $false
+  try { $on = [bool](Read-Home).helper.on } catch { }
+  if ($on -and -not (Set-HomePort $true)) {
+    # the file says off again, so the teacher's Home page shows the helper as it is
+    try { $state = Read-Home; $state.helper.on = $false; Write-Home $state } catch { }
+  }
+  if ($null -ne $http) { $gameTask = $http.GetContextAsync() } else { $gameTask = $tcp.AcceptTcpClientAsync() }
+  while ($true) {
+    $tasks = @($gameTask)
+    if ($null -ne $script:HomeTask) { $tasks += $script:HomeTask }
+    $done = [System.Threading.Tasks.Task]::WaitAny([System.Threading.Tasks.Task[]]$tasks, 500)
+    if ($done -lt 0) { continue }
+    if ($done -eq 0) {
+      $result = $gameTask.Result
+      if ($null -ne $http) { $gameTask = $http.GetContextAsync(); Serve-Context $result }
+      else { $gameTask = $tcp.AcceptTcpClientAsync(); Serve-Tcp $result ${function:Invoke-Game} }
+    } else {
+      $client = $null
+      try { $client = $script:HomeTask.Result } catch { }
+      $script:HomeTask = $script:HomeListener.AcceptTcpClientAsync()
+      if ($null -ne $client) { Serve-Tcp $client ${function:Invoke-Home} }
+    }
+  }
 }
 
 if (-not (Test-Path -LiteralPath (Join-Path $Root 'index.html'))) {
@@ -146,9 +466,9 @@ if ($busy) {
 
 $script:Started = $false
 try {
-  try { Serve-WithHttpListener } catch { if ($script:Started) { throw }; Serve-WithTcp }
+  Serve-All
 } catch {
-  # neither local server could start (or one stopped): say why and keep the window open until the player has read it
+  # the local server could not start (or stopped): say why and keep the window open until the player has read it
   Write-Host "Pianor could not start: $($_.Exception.Message)"
   Read-Host 'Press Enter to close'
   exit 1

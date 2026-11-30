@@ -7,5 +7,6 @@
     "tools/vite-keri-worker.ts",
     "tools/docs/privacy-ci.ts"
   ],
-  "ignoreExportsUsedInFile": true
+  "ignoreExportsUsedInFile": true,
+  "ignoreBinaries": ["pwsh"]
 }
