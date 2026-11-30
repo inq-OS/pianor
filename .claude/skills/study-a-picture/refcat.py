@@ -693,14 +693,21 @@ def dropped_ids():
 def cmd_drop(args):
     """Take pictures out of the library on this machine (catalogue entry and file) and list them in
     atlas-tags.json, so no machine gathers or imports them again. `--listed` applies the list here."""
+    if not args.listed and not args.ids:
+        sys.exit("refcat: drop needs ids, or --listed to apply atlas-tags.json's list here")
     book = read_book()
     ids = set(book["dropped"]) if args.listed else set(args.ids)
     cat = load()
+    unknown = ids - {e["id"] for e in cat["entries"]}
+    if unknown and not args.listed:
+        sys.exit(f"refcat: no such picture in the catalogue: {', '.join(sorted(unknown))}")
+    root = os.path.abspath(CATALOG)
     keep, gone = [], 0
     for e in cat["entries"]:
         if e["id"] in ids:
-            if os.path.isfile(e["path"]) and os.path.abspath(e["path"]).startswith(os.path.abspath(CATALOG)):
-                os.remove(e["path"])
+            path = os.path.abspath(e["path"])
+            if os.path.isfile(path) and os.path.commonpath([path, root]) == root:
+                os.remove(path)
             gone += 1
         else:
             keep.append(e)
