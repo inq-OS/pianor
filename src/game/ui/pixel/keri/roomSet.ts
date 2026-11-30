@@ -762,8 +762,9 @@ function bed(b: Builder): { x: number; y: number; z: number; turn: number } {
 }
 
 /** The desk under the left sea window with the blue lamp of the real room, books, and a chair with a green seat. */
-function desk(b: Builder, lit: boolean): { x: number; y: number; z: number } {
-  const top = wood(HONEY, 70, 'u'), leg = wood(colour(0x9a5e30), 71);
+function desk(b: Builder, lit: boolean, busy: boolean): { x: number; y: number; z: number } {
+  // a dark top, so white paper on it is seen across the room (ft_Y_17: the desk is the student's board)
+  const top = wood(DESK_TOP, 70, 'u'), leg = wood(colour(0x6a3d22), 71);
   b.box(-1.62, 0.4, 1.16, 0.62, 0.69, 0.75, 0, top, G.desk);
   b.box(-1.62, 0.4, 1.0, 0.5, 0.57, 0.69, 0, leg, G.desk);
   // legs that taper to the floor and stand a little apart at the foot
@@ -780,36 +781,70 @@ function desk(b: Builder, lit: boolean): { x: number; y: number; z: number } {
     d.emit = lit ? 0.95 : 0;
   }, G.desk + 101);
   shade.shadow = false;
-  // two small books lying crooked on each other, and a sheet of music that hangs over the desk's front edge
-  book(b, { x: -1.36, z: 0.36, y: 0.75, w: 0.25, d: 0.18, h: 0.05, turn: 14, back: 1, cover: COVERS[0]!, seed: 102 }, G.desk + 102);
-  book(b, { x: -1.38, z: 0.35, y: 0.8, w: 0.22, d: 0.16, h: 0.042, turn: -22, back: -1, cover: COVERS[1]!, seed: 103 }, G.desk + 103);
-  const droop: Hang = { side: 'near', out: 0.1, curl: 0.02, corner: [-1, -1] };
-  b.bent(-1.68, 0.62, 0.26, 0.34, 0.75 + SHEET, 8, sheetLift(0.26, 0.34, droop), looseSheet(0.26, 0.34, 21), G.desk + 105);
-  b.rod([-1.6, 0.75, 0.25], [-1.6, 0.84, 0.25], 0.035, 0.04, plain(colour(0xe6effa), 0.1), G.desk + 104);
-  chair(b);
+  if (busy) deskAtWork(b);
+  chair(b, busy);
   return leantPoint(LEANS.desk, { x: lx, y: 1.02, z: lz });
+}
+
+/** The desk's top: dark walnut. */
+const DESK_TOP = colour(0x2c180e);
+
+/** Where the big mug stands on the desk while a list is open, its foot on the top. */
+export const DESK_MUG = { x: -1.42, y: 0.75, z: 0.6 } as const;
+
+/**
+ * The desk at work, while an errand list is open (ft_Y_17): white paper all over its dark top, some written on, one
+ * hanging over the front edge, books open and shut, a pencil, and the big mug of tea moved here from the bed's table.
+ */
+function deskAtWork(b: Builder): void {
+  const sheets: readonly (readonly [number, number, number, number])[] = [
+    [-1.62, 0.42, 14, 1], [-1.4, 0.36, -18, 2], [-1.78, 0.52, -6, 3], [-1.5, 0.55, 30, 4], [-1.25, 0.45, 9, 5], [-2.0, 0.6, 22, 6],
+  ];
+  sheets.forEach(([x, z, turn, n], k) => b.box(x, z, 0.21, 0.29, 0.75 + k * 0.002, 0.752 + k * 0.002, turn, writtenSheet(n), G.desk + 106 + k));
+  const droop: Hang = { side: 'near', out: 0.1, curl: 0.02, corner: [-1, -1] };
+  b.bent(-1.68, 0.62, 0.26, 0.34, 0.765 + SHEET, 8, sheetLift(0.26, 0.34, droop), writtenSheet(7), G.desk + 105);
+  book(b, { x: -1.24, z: 0.3, y: 0.75, w: 0.25, d: 0.18, h: 0.05, turn: 14, back: 1, cover: COVERS[0]!, seed: 102 }, G.desk + 102);
+  book(b, { x: -1.26, z: 0.29, y: 0.8, w: 0.22, d: 0.16, h: 0.042, turn: -22, back: -1, cover: COVERS[1]!, seed: 103 }, G.desk + 103);
+  b.rod([-1.55, 0.757, 0.5], [-1.4, 0.757, 0.6], 0.007, 0.007, plain(colour(0xe0b030), 0.2, 76), G.desk + 104);
+  bigMug(b, DESK_MUG);
+}
+
+/** A sheet of white writing paper: rows of grey script, a few lines short, a tick here and there. */
+function writtenSheet(seed: number): Material {
+  return (d: Dab) => {
+    const row = Math.floor(d.v / 0.022), inRow = d.v % 0.022, end = 0.04 + 0.13 * hash2(row, seed, 77);
+    const writing = row > 1 && row < 11 && inRow < 0.007 && d.u > 0.02 && d.u < end && noise2(d.u * 90, row, seed) > 0.35;
+    tint(d, writing ? colour(0x6a6a78) : colour(0xf4f1e6), writing ? 1 : 0.97 + 0.05 * noise2(d.u * 20, d.v * 20, seed));
+  };
+}
+
+/** How much bigger the mug is on the desk than on the bed's table. */
+const BIG_MUG = 2;
+
+/** The mug of tea made big where it stands on the desk, so it is seen from across the room with its steam. */
+function bigMug(b: Builder, at: { x: number; y: number; z: number }): void {
+  mug(b, at, BIG_MUG, G.desk + 104);
 }
 
 /**
  * The desk's chair, a spindle-back as the 1991 rooms have them (the map maker's): a thick seat with a green cushion on
  * four splayed legs, and a back of thin spindles under a bowed rail, the two outer posts leaning apart.
  */
-function chair(b: Builder): void {
-  const ch = { x: -1.5, z: 1.02, turn: 28 };
+function chair(b: Builder, busy: boolean): void {
+  // tucked under the desk when it is tidy; pushed back and aside while a list is worked on
+  const ch = busy ? { x: -0.98, z: 1.22, turn: 52 } : { x: -1.62, z: 0.82, turn: 4 };
   const wd = wood(colour(0xa86a36), 73);
   const cp = (lx: number, y: number, lz: number): V3 => { const q = inBlock(ch, lx, lz); return [q.x, y, q.z]; };
   b.box(ch.x, ch.z, 0.44, 0.42, 0.41, 0.46, ch.turn, wd, G.chair);
   b.blob([ch.x, 0.47, ch.z], [0.19, 0.045, 0.18], ch.turn, plain(GREEN, 0.2, 74), G.chair);
   for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]] as const) b.rod(cp(sx * 0.24, 0, sz * 0.22), cp(sx * 0.16, 0.42, sz * 0.15), 0.02, 0.03, wd, G.chair);
-  // the bowed rail: highest in the middle, on two posts and four spindles
-  const rail = (lx: number): number => 0.97 - 1.1 * lx * lx;
+  // the back: two stout posts and one broad solid board between them, its top bowed up in the middle (the 1991 rooms'
+  // chairs are a few big shapes, not spindles)
   const backZ = 0.19;
-  const xs = [-0.23, -0.14, -0.05, 0.05, 0.14, 0.23];
-  for (let i = 0; i + 1 < xs.length; i++) b.rod(cp(xs[i]!, rail(xs[i]!), backZ + 0.02), cp(xs[i + 1]!, rail(xs[i + 1]!), backZ + 0.02), 0.028, 0.028, wd, G.chair);
-  xs.forEach((lx, i) => {
-    const post = i === 0 || i === xs.length - 1;
-    b.rod(cp(lx * (post ? 0.8 : 0.85), 0.46, backZ), cp(lx, rail(lx), backZ + 0.02), post ? 0.022 : 0.011, post ? 0.022 : 0.011, wd, G.chair);
-  });
+  for (const sx of [-1, 1]) b.rod(cp(sx * 0.19, 0.46, backZ), cp(sx * 0.21, 0.98, backZ + 0.03), 0.03, 0.03, wd, G.chair);
+  const mid = cp(0, 0, backZ + 0.02);
+  b.box(mid[0], mid[2], 0.4, 0.045, 0.6, 0.88, ch.turn, wd, G.chair);
+  b.blob([mid[0], 0.89, mid[2]], [0.2, 0.045, 0.026], ch.turn, wd, G.chair);
 }
 
 /** The hallway behind the door: how far it runs straight on from the doorway, and how much wider than the door it is on each side, in metres. */
@@ -993,13 +1028,14 @@ function photos(b: Builder): void {
 }
 
 /** The mug's radius and height: fatter than a real one, as the tankards on the tables of the 1991 game (mi2-bg-2-039). */
-const MUG_R = 0.06, MUG_H = 0.105;
+const BASE_MUG = { r: 0.06, h: 0.105 } as const;
 
 /**
  * The warden's mug of tea, painted in the room's light like everything round it (it was a flat sprite with a black
  * line): a fat cream body with a blue lip, a blue stripe and a blue handle, so its shape reads in the table's shade; dark tea inside.
  */
-function mug(b: Builder, at: { x: number; y: number; z: number }): void {
+function mug(b: Builder, at: { x: number; y: number; z: number }, size = 1, group: number = G.table + 100): void {
+  const MUG_R = BASE_MUG.r * size, MUG_H = BASE_MUG.h * size;
   const cream = colour(0xf4e2bc), stripe = colour(0x5c80b8), tea = colour(0x5a2e14);
   // pot-bellied and a little askew: a lower half that swells, an upper half that draws in to the lip
   const belly = at.y + MUG_H * 0.5, lean = 0.008;
@@ -1007,20 +1043,20 @@ function mug(b: Builder, at: { x: number; y: number; z: number }): void {
     const t = (from + d.v) / MUG_H;
     tint(d, t > 0.86 || (t > 0.48 && t < 0.62) ? stripe : cream, 1.25);
   };
-  b.rod([at.x, at.y, at.z], [at.x + lean / 2, belly, at.z], MUG_R * 0.94, MUG_R * 1.1, side(0), G.table + 100);
+  b.rod([at.x, at.y, at.z], [at.x + lean / 2, belly, at.z], MUG_R * 0.94, MUG_R * 1.1, side(0), group);
   b.rod([at.x + lean / 2, belly, at.z], [at.x + lean, at.y + MUG_H, at.z], MUG_R * 1.1, MUG_R, (d) => {
     // the top: a broad pale ring of the lip all round, the dark tea well inside it
     if (d.face === 2) return Math.hypot(d.u, d.v) > MUG_R * 0.64 ? tint(d, cream, 1.3) : tint(d, tea);
     side(MUG_H * 0.5)(d);
-  }, G.table + 100);
+  }, group);
   // the handle: a thick C on the mug's right, from under the rim to near its foot
-  const handle = plain(stripe, 0.15, 105), hx = at.x + MUG_R * 0.95, out = 0.048;
-  const ring: V3[] = [[hx, at.y + 0.085, at.z], [hx + out, at.y + 0.08, at.z], [hx + out + 0.008, at.y + 0.05, at.z], [hx + out, at.y + 0.022, at.z], [hx, at.y + 0.02, at.z]];
-  for (let i = 0; i + 1 < ring.length; i++) b.rod(ring[i]!, ring[i + 1]!, 0.019, 0.019, handle, G.table + 100);
+  const handle = plain(stripe, 0.15, 105), hx = at.x + MUG_R * 0.95, out = 0.048 * size;
+  const ring: V3[] = [[hx, at.y + 0.085 * size, at.z], [hx + out, at.y + 0.08 * size, at.z], [hx + out + 0.008, at.y + 0.05 * size, at.z], [hx + out, at.y + 0.022 * size, at.z], [hx, at.y + 0.02 * size, at.z]];
+  for (let i = 0; i + 1 < ring.length; i++) b.rod(ring[i]!, ring[i + 1]!, 0.019 * size, 0.019 * size, handle, group);
 }
 
 /** A small round table by the bed with a book on it and the warden's mug of tea. */
-function teaTable(b: Builder): { x: number; y: number; z: number } {
+function teaTable(b: Builder, busy: boolean): { x: number; y: number; z: number } {
   const x = -1.02, z = 2.78;
   const wd = wood(colour(0xa06838), 110);
   b.rod([x, 0.475, z], [x, 0.535, z], 0.27, 0.29, wd, G.table);
@@ -1034,7 +1070,8 @@ function teaTable(b: Builder): { x: number; y: number; z: number } {
   }
   book(b, { x: x + 0.08, z: z - 0.06, y: 0.535, w: 0.23, d: 0.16, h: 0.04, turn: 20, back: 1, cover: COVERS[3]!, seed: 100 }, G.table + 100);
   const spot = { x: x - 0.08, y: 0.535, z: z + 0.07 };
-  mug(b, spot);
+  // while a list is worked on the mug has gone to the desk
+  if (!busy) mug(b, spot);
   return spot;
 }
 
@@ -1234,13 +1271,13 @@ export interface RoomSet {
   lamps: Lamp[];
   ambient: Colour;
   /** Where the small living things stand (their feet): Kiur on the bed, the mug on the table, the metronome on the piano, the plant on the right sill. */
-  spots: Record<'kiur' | 'mug' | 'metronome' | 'plant' | 'errands', { x: number; y: number; z: number }>;
+  spots: Record<'kiur' | 'mug' | 'metronome' | 'plant' | 'errands' | 'deskMug', { x: number; y: number; z: number }>;
   /** The stove's glass, whose flames move, and the back wall, where the portrait and the shield hang. */
   glass: Shape;
   backWall: Shape;
 }
 
-export function roomSet(hour: RoomHour, awake: RoomAwake = {}): RoomSet {
+export function roomSet(hour: RoomHour, awake: RoomAwake = {}, busy = false): RoomSet {
   const b = new Builder();
   const h = HOURS[hour.phase];
   const back = shell(b, awake.door === true);
@@ -1251,12 +1288,12 @@ export function roomSet(hour: RoomHour, awake: RoomAwake = {}): RoomSet {
   b.leant(LEANS.piano, () => piano(b, awake.piano === true, h.lamps > 0));
   const fire = b.leant(LEANS.stove, () => stove(b, h.fire));
   const kiur = bed(b);
-  const lamp = b.leant(LEANS.desk, () => desk(b, hour.lamps));
+  const lamp = b.leant(LEANS.desk, () => desk(b, hour.lamps, busy));
   door(b, awake.door === true);
   b.leant(LEANS.easel, () => easel(b, awake.easel === true));
   b.leant(LEANS.chest, () => chest(b));
   photos(b);
-  const mug = b.leant(LEANS.table, () => teaTable(b));
+  const mug = b.leant(LEANS.table, () => teaTable(b, busy));
   const hung = lantern(b, hour.lamps);
   foreground(b, h.pages);
   for (const [x, z, turn] of [[-1.18, 1.86, 20], [-1.05, 1.95, 34]] as const) b.blob([x, 0.035, z], [0.05, 0.035, 0.1], turn, plain(colour(0xc98848), 0.2, 130), 400 + Math.round(z * 100));
@@ -1313,6 +1350,8 @@ export function roomSet(hour: RoomHour, awake: RoomAwake = {}): RoomSet {
       plant: leantPoint(LEANS.piano, { x: ROOM.piano.x - 0.45, y: ROOM.piano.y1 + 0.035, z: 0.3 }),
       // the open errand list on the student's desk (ft_Y_17): propped against the lamp's left, clear of the chair's back
       errands: leantPoint(LEANS.desk, { x: -2.13, y: 0.75, z: 0.5 }),
+      // the big mug's mouth on the desk while a list is open, where its steam rises
+      deskMug: leantPoint(LEANS.desk, { x: DESK_MUG.x, y: DESK_MUG.y + BASE_MUG.h * BIG_MUG, z: DESK_MUG.z }),
     },
     glass: b.outer(fire.glass),
     backWall: back,

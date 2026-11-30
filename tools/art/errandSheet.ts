@@ -88,8 +88,8 @@ function roomMock(hour: SkyPhase, visitor: VisitorId, sheet = true): Canvas {
   const room = paintRoom(plan.fine, plan.camera, hour, plan, art);
   const layer = (o: Overlay, frame = 0) => c.bitmap(o.frames[frame]!, o.x, o.y, 1, room.palette);
   c.bitmap(room.looks[1]!, 0, 0, 1, room.palette);
-  // the open list on the desk, the student's board (plan step 6)
-  layer(room.errandList);
+  // the desk at work while the list is open, the student's board (plan step 6); the game raises the mug's steam
+  layer(room.busy, 1);
   // the door open while the carrier waits, and the carrier in the hallway, seen only where the hallway shows
   layer(room.awake.door, 1);
   const spot = hallSpot(plan.camera), feet = lensPlace(spot.x, spot.y), hall = room.hall;

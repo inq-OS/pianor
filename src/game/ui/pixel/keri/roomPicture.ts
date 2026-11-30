@@ -181,8 +181,13 @@ export interface RoomPicture {
    * strength of the fire (`FIRE_LOOKS`), to lie on the look of the same strength.
    */
   awake: Record<RoomObject, Overlay>;
-  /** The open errand list on the desk, lit by its place: shown while a list is open (ft_Y_17). */
-  errandList: Overlay;
+  /**
+   * The desk at work while an errand list is open (ft_Y_17; the desk is the student's board): what changes from the tidy
+   * desk (paper over its dark top, the list propped up, the chair pushed aside, the big mug moved from the bed's table),
+   * a frame for each strength of the fire, to lie on the look of the same strength; and the big mug's steam there.
+   */
+  busy: Overlay;
+  steamBusy: Overlay;
   /** Where the hallway shows through the open door: a mask (1 where it shows) a carrier waiting there is cut to (ft_Y_17). */
   hall: Overlay;
 }
@@ -234,9 +239,9 @@ class RoomPainter {
   private readonly soft: Float32Array;
   private readonly softGlow: Float32Array;
 
-  constructor(private readonly fine: { w: number; h: number }, private readonly camera: RoomCamera, private readonly phase: SkyPhase, awake: RoomAwake = {}) {
+  constructor(private readonly fine: { w: number; h: number }, private readonly camera: RoomCamera, private readonly phase: SkyPhase, awake: RoomAwake = {}, busy = false) {
     this.palette = roomPalette(phase);
-    this.set = roomSet({ phase, lamps: phase !== 'day' }, awake);
+    this.set = roomSet({ phase, lamps: phase !== 'day' }, awake, busy);
     this.stage = {
       scene: this.set.scene, lamps: this.set.lamps, ambient: this.set.ambient, outdoors: NO_OUTDOORS, sky: noSky,
       eye: camera, lens: camera.f, look: (px, py) => lookThrough(camera, px, py),
@@ -577,6 +582,33 @@ function awakeLayers(rest: RoomPainter, restLooks: readonly Bitmap[], woken: Roo
   })) as Record<RoomObject, Overlay>;
 }
 
+/** The groups the desk at work changes: the desk and what lies on it, its chair, the bed's table and its mug. */
+const BUSY_GROUPS: readonly number[] = [5, 6, 11, 111, ...Array.from({ length: 16 }, (_, i) => 105 + i)];
+/** How far round those the desk's change may reach: the chair's shadow on the floor. */
+const BUSY_REACH = 10;
+
+/** The desk at work as overlays on the tidy room: its own painting, the list baked into it, kept where it differs. */
+function busyLayers(rest: RoomPainter, restLooks: readonly Bitmap[], fine: { w: number; h: number }, camera: RoomCamera, phase: SkyPhase, portrait: Overlay, art: RoomArt): { busy: Overlay; steamBusy: Overlay } {
+  const busy = new RoomPainter(fine, camera, phase, {}, true);
+  const list = busy.standing([art.errandList], busy.set.spots.errands);
+  const looks = FIRE_LOOKS.map((gain) => {
+    const look = busy.look(gain);
+    busy.bake(look, portrait, 5);
+    busy.bake(look, list, busy.depthOf(busy.set.spots.errands));
+    return look;
+  });
+  const own = rest.shapeOf(BUSY_GROUPS);
+  busy.shapeOf(BUSY_GROUPS).forEach((v, i) => { if (v) own[i] = 1; });
+  const mask = grown(own, fine.w, fine.h, BUSY_REACH);
+  const frames = looks.map((look, n) => {
+    const out = createBitmap(look.width, look.height);
+    const before = restLooks[n]!.pixels;
+    look.pixels.forEach((p, i) => { if (mask[i] && p !== before[i]) out.pixels[i] = p; });
+    return out;
+  });
+  return { busy: cropTogether(frames), steamBusy: busy.standing(art.steam, { ...busy.set.spots.deskMug, y: busy.set.spots.deskMug.y + 0.02 }) };
+}
+
 /**
  * Paints the room for a camera and an hour. `places` says where the portrait and the shield hang (fine pixels, from
  * `roomView`); `art` gives the sprites.
@@ -608,7 +640,7 @@ export function paintRoom(fine: { w: number; h: number }, camera: RoomCamera, ph
     metronome: p.standing(art.metronome, spots.metronome),
     shield,
     plant: p.standing(art.plant, spots.plant),
-    errandList: p.standingBehind([art.errandList], spots.errands),
+    ...busyLayers(p, looks, fine, camera, phase, portrait, art),
     hover: p.hover(shield),
     awake: awakeLayers(p, looks, woken, wokenLooks),
     hall: woken.hall(),
