@@ -34,8 +34,8 @@ Every feature file carries `completeness: N` (an integer, 0 to 100) in its front
 | MVP, iteration 0 | 15 of 19 | 88 | `##################..` |
 | Iteration 1 | 4 of 38 | 63 | `#############.......` |
 | Core behaviour | 0 of 13 | 69 | `##############......` |
-| Iteration not defined yet | 0 of 9 | 32 | `######..............` |
-| Overall | 19 of 79 | 63 | `#############.......` |
+| Iteration not defined yet | 0 of 10 | 27 | `#####...............` |
+| Overall | 19 of 80 | 62 | `############........` |
 <!-- /docs:completeness -->
 
 ## MVP, iteration 0 (ft_0_00 to ft_0_17)
@@ -148,6 +148,7 @@ Every feature file carries `completeness: N` (an integer, 0 to 100) in its front
 | [ft_Y_14](ft_Y_14-seasonal-and-holiday-looks.md) | Seasonal and holiday looks | Keri's scenes change with the season (winter snow, autumn leaves, summer), on holidays (Christmas, Halloween, jaanipäev and others) and, when the laptop is online, with the weather on Keri (rain, cloud, snow, blizzard, frost), by layers on top of the day phase of ft_1_14; nothing saved | medium | 0 |  | idea, Later pool; hook designed in d097 |
 | [ft_Y_15](ft_Y_15-debug-log.md) | Built-in debug log | `?debug=1` keeps the last few hundred events (screens, keys, presses, notes, piece-maker edits, errors) in memory and offers them as a text file from a small download button; off, it costs one test per call | simple | 90 | 1 | built: the log, its capture and the download button; trying it in `npm run start:local` open (Human) |
 | [ft_Y_16](ft_Y_16-sea-chart-beyond-keri.md) | The sea chart: islets beyond Keri | Keri is the home port of a painted sea chart of the student's whole curriculum: a route between two islands is a piece, each buoy on it a bar lit by learning bar by bar; crossings are played (rowing on the beat, sailing on held notes, riding with the fisherman as a tug); each islet is a region of one musical skill, opened by real progress | large | 0 |  | idea, Later pool; vision written |
+| [ft_Y_17](ft_Y_17-errands-from-home.md) | Errands from home | A parent writes a short list of real-life errands on a phone page served by the laptop over the home network, and a character the parent picks brings it into the room as a backpack item after one short play; the student ticks errands, the parent confirms or sends one back with a prepared line the character says, and a finished list pays game coins, errand coins the parent trades for real money, or a real-life token | large | 0 | 1 | planned; design written, nothing built |
 <!-- /docs:index -->
 
 ## Roadmap (coarse phases)
