@@ -636,3 +636,11 @@ Check: `tests/e2e/room.spec.ts` "ft_1_19.AC2 a press on a shut place on the map 
 A count is a number pair (3/5), a judgement is a mark on or beside the note it judges (wrong octave, neighbour key, wrong letter, early, late), a turn or a start is shown by motion or an icon, not a line to read. Words stay for a character's talk before and after a round, for tooltips, menus and the teacher's pages. Reading a sentence takes the eyes off the staff, and the staff is what the student must read (AX-0, d189).
 
 Check: `src/core/text/inPlay.test.ts` "d312 no in-play string is a sentence, in English or in Estonian"
+
+## d313
+
+**A parent sends real-life errands from a phone page on the home network; a carrier the parent picks brings the list into the room after one short play, and a finished list pays game coins, errand coins traded for real money, or a real-life token.** Features: ft_Y_17.
+
+The carrier is Kiur, a wanderer or a custom visitor drawn for a kind of treat. Game coins pile up for now, and whatever they buy later never locks or opens anything; each errand coin is worth an amount in euros the parent sets, shown only on the parent's page. The page is served by the local server on its own port only to private-network addresses holding the paired secret, never beyond the home network (d068). The feature is named plainly and kept out of the README and every public picture; a student sees nothing of it before a parent's first list. A short play before each list keeps errands bringing the student to the keyboard (AX-0).
+
+Check: untestable: the feature is not built; ft_Y_17's acceptance criteria get their tests with each step.
