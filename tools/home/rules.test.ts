@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { PAUSE_MS, WrongKeyGate, hostAllowed, isPrivateAddress, keyHash, keyMatches, parseBookWrite, sameOrigin } from './rules';
+import { emptyBook, setPlayers, type ErrandBook } from '../../src/core/errands/errands';
+import { MAX_BODY, PAUSE_MS, WrongKeyGate, hostAllowed, isPrivateAddress, keyHash, keyMatches, parseBookWrite, sameOrigin } from './rules';
 
 describe('the home port rules (ft_Y_17 Security)', () => {
   // Covers ft_Y_17.AC2.
@@ -68,3 +69,30 @@ describe('the home port rules (ft_Y_17 Security)', () => {
     expect(sameOrigin({ host, 'sec-fetch-site': 'cross-site' })).toBe(false);
   });
 });
+
+describe('the book a write carries (ft_Y_17)', () => {
+  it('ft_Y_17.AC2 a year of daily lists, with their coins and cash-ins, still fits one write', () => {
+    let book: ErrandBook = { ...emptyBook(), players: setPlayersOk() };
+    const words = 'x'.repeat(30), line = 'y'.repeat(60);
+    for (let day = 0; day < 365; day++) {
+      const id = `l${day}`;
+      book = {
+        ...book,
+        lists: [...book.lists, {
+          id, player: 'p1', carrier: { kind: 'kiur' }, prize: { kind: 'errand-coins', count: 2 }, state: 'prized',
+          errands: Array.from({ length: 4 }, (_, i) => ({ id: `e${i + 1}`, picture: 'bed' as const, words, line, state: 'confirmed' as const, lineOwed: false })),
+        }],
+        cashIns: [...book.cashIns, { id: `c${day}`, player: 'p1', item: { kind: 'errand-coins', count: 2 }, state: 'paid' }],
+        history: [...book.history, { kind: 'granted', player: 'p1', ref: id, coins: 2, balance: 2 }, { kind: 'paid', player: 'p1', ref: `c${day}`, coins: 2, balance: 0 }],
+      };
+    }
+    expect(JSON.stringify({ rev: 999_999, errands: book }).length).toBeLessThan(MAX_BODY);
+  });
+});
+
+function setPlayersOk(): ErrandBook['players'] {
+  const step = setPlayers(emptyBook(), [{ id: 'p1', name: 'A' }]);
+  if (!step.ok) throw new Error(step.why);
+  return step.book.players;
+}
+

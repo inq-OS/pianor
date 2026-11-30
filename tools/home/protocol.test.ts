@@ -21,10 +21,13 @@ const hasPwsh = spawnSync('pwsh', ['-NoProfile', '-Command', 'exit 0']).status =
 
 interface Reply { status: number; body: string }
 
-/** A plain HTTP call (fetch may not set Host); a refused or dropped connection is status 0. */
+/**
+ * A plain HTTP call (fetch may not set Host) on a connection of its own (no keep-alive: a refused call never shares a
+ * socket with the next one); a refused or dropped connection is status 0.
+ */
 function call(port: number, method: string, path: string, headers: Record<string, string> = {}, body?: string, host = '127.0.0.1'): Promise<Reply> {
   return new Promise((resolve) => {
-    const req = request({ host, port, method, path, headers: { Host: `${host}:${port}`, ...headers } }, (res) => {
+    const req = request({ agent: false, host, port, method, path, headers: { Host: `${host}:${port}`, ...headers } }, (res) => {
       let text = '';
       res.setEncoding('utf8');
       res.on('data', (c: string) => (text += c));
@@ -173,7 +176,7 @@ function protocol(name: string, start: () => Promise<Running>, skip: boolean) {
     it('ft_Y_17.AC9 the home port refuses a Host that is not this machine, and a body over 16 KB', async () => {
       expect((await call(s.homePort, 'GET', '/api/book', { 'X-Pianor-Key': key, Host: `rebind.example:${s.homePort}` })).status).toBe(403);
       expect((await call(s.homePort, 'GET', '/api/book', { 'X-Pianor-Key': key, Origin: 'http://evil.example' })).status).toBe(403);
-      const big = JSON.stringify({ rev: 0, errands: { pad: 'x'.repeat(17_000) } });
+      const big = JSON.stringify({ rev: 0, errands: { pad: 'x'.repeat(1024 * 1024 + 1000) } });
       expect((await call(s.homePort, 'PUT', '/api/book', { 'X-Pianor-Key': key, 'Content-Type': 'application/json' }, big)).status).toBe(413);
     });
 

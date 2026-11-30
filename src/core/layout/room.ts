@@ -347,3 +347,14 @@ export function pictureView(size: { w: number; h: number }): (screen: { w: numbe
     };
   };
 }
+
+/**
+ * A figure standing in the doorway (the teacher, a wanderer, an errand's carrier): on the door's foot, about as tall as a
+ * person in that door, and inside it. Sized from the door, so the figure follows the room when the room is painted again.
+ * AX-3 provisional: the shares are a placeholder's until the painter draws the figures (TODO(painter, R3) in ft_Y_17).
+ */
+export function doorwayFigure(door: Rect): Rect {
+  const h = Math.round(door.h * 0.85);
+  const w = Math.min(door.w - 2, Math.round(h * 0.35));
+  return { x: door.x + Math.floor((door.w - w) / 2), y: door.y + door.h - h, w, h };
+}

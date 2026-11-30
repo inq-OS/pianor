@@ -5,7 +5,7 @@ import { rectBottom, rectRight, type Rect } from './rect';
 const rectsOverlap = (a: Rect, b: Rect): boolean => a.x < rectRight(b) && b.x < rectRight(a) && a.y < rectBottom(b) && b.y < rectBottom(a);
 import {
   BEND, PORTRAIT_MAX, ROOM, ROOM_OBJECTS, ROOM_PICTURE, ROOM_PRESSABLES, STRIP_ROWS, blockCorners, leantPoint, lookThrough, onWall, pieceCorners, projectBounds,
-  projectPoint, roomCamera, roomPlan, roomView, wallFrame,
+  projectPoint, doorwayFigure, roomCamera, roomPlan, roomView, wallFrame,
 } from './room';
 
 /** The main areas the room is checked on (d105, d110): the target screen's first, then larger ones. */
@@ -152,5 +152,17 @@ describe('the warden\'s room: the plan and its camera (ft_1_18.AC3)', () => {
     expect(corners).toHaveLength(8);
     const [a, , b] = corners;
     expect(Math.hypot(a![0] - b![0], a![2] - b![2])).toBeCloseTo(ROOM.chest.d, 6);
+  });
+});
+
+describe('a figure in the doorway (ft_1_37, ft_Y_17)', () => {
+  it('ft_Y_17.AC3 stands on the door\'s foot, as tall as a person in that door, and inside it', () => {
+    const { door } = roomPlan().objects;
+    const figure = doorwayFigure(door);
+    expect(rectBottom(figure)).toBe(rectBottom(door));
+    expect(figure.h).toBeGreaterThanOrEqual(Math.round(door.h * 0.8));
+    expect(figure.x).toBeGreaterThanOrEqual(door.x);
+    expect(rectRight(figure)).toBeLessThanOrEqual(rectRight(door));
+    expect(figure.w).toBeLessThan(figure.h / 2);
   });
 });

@@ -6,8 +6,11 @@ import { createHash, timingSafeEqual } from 'node:crypto';
  * Node only, no I/O.
  */
 
-/** Largest request body the home port and the game's home calls take (Security: 16 KB). */
-export const MAX_BODY = 16 * 1024;
+/**
+ * Largest request body the home port and the game's home calls take (Security: 1 MB). A write carries the whole book, which
+ * keeps every list, cash-in and coin line: about 380 KB after a year of daily lists. AX-3 provisional (TODO(architect) in ft_Y_17).
+ */
+export const MAX_BODY = 1024 * 1024;
 /** Wrong keys in a row that pause the port, and for how long. */
 export const WRONG_KEYS = 5;
 export const PAUSE_MS = 60_000;
