@@ -50,6 +50,7 @@ export interface SceneData {
   'teacherTests': TeacherTestsData;
   'teacherCast': TeacherCastData;
   'teacherPassword': undefined;
+  'teacherHome': undefined;
   'name': NameData;
   'song': SongData;
   'songs': undefined;

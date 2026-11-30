@@ -1,0 +1,188 @@
+import { setPlayers } from '../core/errands/errands';
+import { REGISTER } from '../core/layout/register';
+import { language } from '../core/text/language';
+import { t } from '../core/text/strings';
+import type { HomeStatus } from '../io/home/homeClient';
+import { guardTeacher } from './adminGuard';
+import { contextOf } from './context';
+import { startScene } from './scenes';
+import { homeAddress, qrBitmap } from './teacher/homeQr';
+import { drawnText, measure } from './ui/pixel/font';
+import { C } from './ui/pixel/palette';
+import { PixelImage } from './ui/pixel/PixelObjects';
+import { PixelScene, type ToolbarItem } from './ui/pixel/PixelScene';
+
+/** An ink button on a ruled line: as wide as its label and a margin, as high as the line. */
+const BUTTON = { margin: 12, h: REGISTER.row - 2 } as const;
+const buttonWidth = (label: string) => measure(drawnText(label)) + BUTTON.margin;
+
+/**
+ * Errands from home on the teacher's screen (ft_Y_17 step 3, AC1): the helper's switch, a pairing code drawn as a QR code
+ * for the parent's phone, and the parent's page opened here too. The helper opens a port on the home network, so it is
+ * turned on only once the teacher's password is not the public default (AC9); a new code unpairs every phone, so it is
+ * asked first. Written in her register (d145). The players are told to the book as the page opens, so the parent can pick one.
+ */
+export class TeacherHomeScene extends PixelScene {
+  protected override keepsToolbar = true;
+  protected override toolbarPlayer = false;
+  protected override keyboardNavigation = true;
+  private status: HomeStatus | null = null;
+  private trouble = '';
+  private mayTurnOn = false;
+  private key: string | null = null;
+  /** The new code waits for the teacher's yes (it unpairs every phone). */
+  private askingCode = false;
+  private fetched = false;
+  /** The first ruled line under the title, which the right page's writing keeps to as well. */
+  private firstRow = 0;
+  /** Whether the pairing code is drawn now (for the tests). */
+  private codeDrawn = false;
+
+  constructor() {
+    super('teacherHome');
+  }
+
+  init(): void {
+    this.status = null;
+    this.trouble = '';
+    this.askingCode = false;
+    this.fetched = false;
+  }
+
+  override create(): void {
+    super.create();
+    guardTeacher(this);
+    void this.fetchHome();
+  }
+
+  private async fetchHome(): Promise<void> {
+    const ctx = contextOf(this);
+    const desk = ctx.teacher;
+    const [status, may, key] = await Promise.all([desk.home.status(), desk.helperMayTurnOn(), desk.homeKey()]);
+    if (!this.scene.isActive()) return;
+    this.mayTurnOn = may;
+    this.key = key;
+    this.status = status.ok ? status.value : null;
+    this.trouble = status.ok ? '' : t('teacherHome.unavailable');
+    this.fetched = true;
+    if (status.ok) void desk.home.change((book) => setPlayers(book, ctx.profiles.profiles.map((p) => ({ id: p.id, name: p.name.slice(0, 40) }))));
+    this.redraw();
+  }
+
+  protected override back(): void {
+    startScene(this, 'teacher');
+  }
+
+  /** What the scene shows, for the tests. */
+  get shown(): { status: HomeStatus | null; mayTurnOn: boolean; key: string | null; askingCode: boolean; code: boolean } {
+    return { status: this.status, mayTurnOn: this.mayTurnOn, key: this.key, askingCode: this.askingCode, code: this.codeDrawn };
+  }
+
+  private async setHelper(on: boolean): Promise<void> {
+    const got = await contextOf(this).teacher.home.setHelper(on);
+    if (!this.scene.isActive()) return;
+    if (got.ok) this.status = got.value;
+    else this.trouble = t('admin.failed');
+    this.redraw();
+  }
+
+  private async newCode(): Promise<void> {
+    const desk = contextOf(this).teacher;
+    const got = await desk.home.pair();
+    if (!this.scene.isActive()) return;
+    this.askingCode = false;
+    if (got.ok) {
+      this.key = got.value;
+      await desk.setHomeKey(got.value);
+      const status = await desk.home.status();
+      if (status.ok) this.status = status.value;
+    } else this.trouble = t('admin.failed');
+    this.redraw();
+  }
+
+  /** The parent's page on this laptop: the home port on the loopback address, with the key. */
+  private openHere(): void {
+    if (!this.status || !this.key) return;
+    window.open(homeAddress('127.0.0.1', this.status.homePort, this.key, language()), '_blank', 'noopener');
+  }
+
+  protected draw(): void {
+    this.codeDrawn = false;
+    this.sky();
+    const book = this.register();
+    const { left, right } = book;
+    let y = this.registerTitle(left, book.top, t('teacherHome.title')) + 4;
+    this.firstRow = y;
+    const lines = (text: string, color: number = C.ink) => {
+      y += this.ruledText(left, y, text, color) * REGISTER.row;
+    };
+    /** Ink buttons side by side on one ruled line. */
+    const presses = (...buttons: { label: string; onClick: () => void }[]) => {
+      let x = left.x;
+      for (const { label, onClick } of buttons) {
+        const width = buttonWidth(label);
+        this.button({ x: x + width / 2, y: y + 3, width, height: BUTTON.h, look: 'ink', inkBox: true, label, onClick, labelWidth: width });
+        x += width + 16;
+      }
+      y += REGISTER.row;
+    };
+    this.ruleToFoot(book, y);
+    if (!this.fetched) return;
+    if (this.trouble) lines(this.trouble, C.redDark);
+    const status = this.status;
+    if (!status) return;
+    if (!this.mayTurnOn) {
+      lines(t('teacherHome.needPassword'));
+      presses({ label: t('teacherHome.setPassword'), onClick: () => startScene(this, 'teacherPassword') });
+      return;
+    }
+    lines(status.on ? t('teacherHome.on') : t('teacherHome.off'), status.on ? C.ink : C.redDark);
+    presses({ label: status.on ? t('teacherHome.turnOff') : t('teacherHome.turnOn'), onClick: () => void this.setHelper(!status.on) });
+    if (this.askingCode) {
+      lines(t('teacherHome.newCode.ask'), C.redDark);
+      presses({ label: t('home.yes'), onClick: () => void this.newCode() }, { label: t('home.cancel'), onClick: () => { this.askingCode = false; this.redraw(); } });
+    } else {
+      // a first code unpairs nobody: no question
+      presses({ label: t('teacherHome.newCode'), onClick: () => {
+        if (status.paired) {
+          this.askingCode = true;
+          this.redraw();
+        } else void this.newCode();
+      } });
+    }
+    // the question takes the note's lines (a long language would run off the page)
+    if (!this.askingCode) lines(t('teacherHome.plainHttp'), C.umberDark);
+    this.drawCode(right, status);
+  }
+
+  /** The right page: the pairing code for the phone, its address under it, and the page opened here. */
+  private drawCode(page: { x: number; w: number }, status: HomeStatus): void {
+    let y = this.firstRow;
+    const key = this.key;
+    if (!status.on) return;
+    if (!key || !status.paired) {
+      this.ruledText(page, y, status.paired ? t('teacherHome.codeHidden') : t('teacherHome.noCode'), C.umberDark);
+      return;
+    }
+    const host = status.addresses[0];
+    if (host) {
+      y += this.ruledText(page, y, t('teacherHome.scan'), C.ink) * REGISTER.row;
+      const url = homeAddress(host, status.homePort, key, language());
+      const code = qrBitmap(url);
+      this.root.add(new PixelImage(this, Math.round(page.x + (page.w - code.width) / 2), y, code));
+      this.codeDrawn = true;
+      y += Math.ceil((code.height + 2) / REGISTER.row) * REGISTER.row;
+      this.label(page.x, y, `${host}:${status.homePort}`, C.ink, { maxWidth: page.w });
+      y += REGISTER.row;
+    } else {
+      y += this.ruledText(page, y, t('teacherHome.noNetwork'), C.redDark) * REGISTER.row;
+    }
+    const label = t('teacherHome.openHere');
+    const width = buttonWidth(label);
+    this.button({ x: page.x + width / 2, y: y + 3, width, height: BUTTON.h, look: 'ink', inkBox: true, label, labelWidth: width, onClick: () => this.openHere() });
+  }
+
+  protected override toolbarItems(): ToolbarItem[] {
+    return [];
+  }
+}

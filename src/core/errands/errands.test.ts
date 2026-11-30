@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  MAX_ERRANDS, askCashIn, cashInCents, cashInMismatch, coinBalance, confirmErrand, deliverList, emptyBook, historyIntact,
+  COIN_PRESETS, MAX_ERRANDS, MAX_SAVED, askCashIn, errandBookSchema, forgetErrand, saveErrand, cashInCents, cashInMismatch, coinBalance, confirmErrand, deliverList, emptyBook, historyIntact,
   lineSaid, markPaid, openListOf, prizeGiven, sendBack, sendList, setCoinCents, setPlayers, tickErrand, untickErrand,
   type ErrandBook, type ListDraft, type Step,
 } from './errands';
@@ -199,15 +199,43 @@ describe('errands from home: cash-in', () => {
 });
 
 describe('errands from home: settings', () => {
-  it('an errand coin is worth 50 cents unless the parent sets another whole number of cents', () => {
+  it('an errand coin is worth 50 cents unless the parent picks another value of the scale', () => {
     expect(emptyBook().coinCents).toBe(50);
-    expect(ok(setCoinCents(emptyBook(), 120)).coinCents).toBe(120);
+    expect(COIN_PRESETS).toEqual([50, 100, 150, 200]);
+    for (const cents of COIN_PRESETS) expect(ok(setCoinCents(emptyBook(), cents)).coinCents).toBe(cents);
+    expect(setCoinCents(emptyBook(), 120)).toEqual({ ok: false, why: 'bad-value' });
     expect(setCoinCents(emptyBook(), 0)).toEqual({ ok: false, why: 'bad-value' });
-    expect(setCoinCents(emptyBook(), 1.5)).toEqual({ ok: false, why: 'bad-value' });
   });
 
   it('the game tells the players by id and name; names are length-limited', () => {
     expect(setPlayers(emptyBook(), [{ id: 'p1', name: 'x'.repeat(41) }])).toEqual({ ok: false, why: 'bad-value' });
     expect(ok(setPlayers(emptyBook(), players)).players).toEqual(players);
+  });
+});
+
+describe('errands from home: saved errands', () => {
+  it('the parent saves an errand (picture, words, line) to pick again for a later list', () => {
+    const saved = ok(saveErrand(base, { picture: 'clothes', words: 'clean clothes in the wardrobe', line: 'the socks too' }));
+    expect(saved.saved).toEqual([{ id: 's1', picture: 'clothes', words: 'clean clothes in the wardrobe', line: 'the socks too' }]);
+    const two = ok(saveErrand(saved, { picture: 'bed', words: 'make the bed' }));
+    expect(two.saved.map((s) => s.id)).toEqual(['s1', 's2']);
+    // the same picture and words again: kept once
+    expect(ok(saveErrand(two, { picture: 'bed', words: 'make the bed' })).saved).toHaveLength(2);
+    expect(ok(forgetErrand(two, 's1')).saved.map((s) => s.id)).toEqual(['s2']);
+    expect(forgetErrand(two, 's9')).toEqual({ ok: false, why: 'no-errand' });
+  });
+
+  it('a saved errand is length-limited, and there are at most a few', () => {
+    expect(saveErrand(base, { picture: 'bed', words: 'x'.repeat(61) })).toEqual({ ok: false, why: 'bad-value' });
+    expect(saveErrand(base, { picture: 'bed', words: '  ' })).toEqual({ ok: false, why: 'bad-value' });
+    let book = base;
+    for (let i = 0; i < MAX_SAVED; i++) book = ok(saveErrand(book, { picture: 'other', words: `errand ${i}` }));
+    expect(saveErrand(book, { picture: 'other', words: 'one more' })).toEqual({ ok: false, why: 'full' });
+  });
+
+  it('a book written before saved errands reads with none', () => {
+    const old: Record<string, unknown> = { ...emptyBook() };
+    delete old['saved'];
+    expect(errandBookSchema.parse(old).saved).toEqual([]);
   });
 });
