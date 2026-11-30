@@ -94,3 +94,15 @@ export function parseBookWrite(text: string): { rev: number; errands: Record<str
   if (typeof errands !== 'object' || errands === null || Array.isArray(errands)) return null;
   return { rev, errands: errands as Record<string, unknown> };
 }
+
+/**
+ * Whether a request comes from a page of this same origin, or from no page at all: an `Origin` header must be `http://` and
+ * the request's own Host, and a `Sec-Fetch-Site` must be `same-origin` or `none`. A page of another site or another local
+ * port gets nothing, even where a preflight was answered.
+ */
+export function sameOrigin(headers: Record<string, string | string[] | undefined>): boolean {
+  const origin = headers['origin'];
+  if (origin !== undefined && origin !== `http://${String(headers['host'])}`) return false;
+  const site = headers['sec-fetch-site'];
+  return site === undefined || site === 'same-origin' || site === 'none';
+}

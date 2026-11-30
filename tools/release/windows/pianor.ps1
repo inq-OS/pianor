@@ -112,6 +112,15 @@ function Test-HostAllowed([string]$hostHeader, $own, [int]$port) {
   return ($name -eq 'localhost' -or $name -eq '127.0.0.1' -or $name -eq '::1' -or $own -contains $name)
 }
 
+# A page of this same origin, or no page at all: an Origin must be http:// and the request's own Host, and a
+# Sec-Fetch-Site must be same-origin or none.
+function Test-SameOrigin($headers) {
+  $origin = $headers['origin']
+  if ($null -ne $origin -and $origin -ne ('http://' + $headers['host'])) { return $false }
+  $site = $headers['sec-fetch-site']
+  return ($null -eq $site -or $site -eq 'same-origin' -or $site -eq 'none')
+}
+
 function Get-KeyHash([string]$key) {
   $sha = [System.Security.Cryptography.SHA256]::Create()
   try { $bytes = $sha.ComputeHash([System.Text.Encoding]::UTF8.GetBytes($key)) } finally { $sha.Dispose() }
@@ -150,7 +159,8 @@ function Read-Home {
     return [pscustomobject]@{ schemaVersion = 1; rev = 0; helper = [pscustomobject]@{ on = $false }
       errands = [pscustomobject]@{ players = @(); coinCents = 50; lists = @(); cashIns = @(); history = @() } }
   }
-  # a broken file throws, and is never overwritten (it holds the coin history)
+  # a broken file throws, and is never overwritten (it holds the coin history). The book's shape is checked by the game and
+  # the page when they read it, not here (TODO in ft_Y_17); Windows PowerShell 5.1 keeps date-like text as text.
   return ([System.IO.File]::ReadAllText($HomeFile, [System.Text.Encoding]::UTF8) | ConvertFrom-Json)
 }
 
@@ -196,7 +206,7 @@ function Invoke-Book($req) {
 # The game's calls on the game's port: loopback, the game's own Host, and the X-Pianor-Home header.
 function Invoke-Local($req) {
   $loopback = @('127.0.0.1', '::1', '::ffff:127.0.0.1') -contains $req.Remote
-  if (-not $loopback -or -not (Test-HostAllowed $req.Headers['host'] @() $Port) -or $req.Headers['x-pianor-home'] -ne '1') { return (New-Answer 403 $null) }
+  if (-not $loopback -or -not (Test-HostAllowed $req.Headers['host'] @() $Port) -or $req.Headers['x-pianor-home'] -ne '1' -or -not (Test-SameOrigin $req.Headers)) { return (New-Answer 403 $null) }
   if ($req.Path -eq '/home-api/book') { return (Invoke-Book $req) }
   if ($req.Method -ne 'POST' -and $req.Path -ne '/home-api/status') { return (New-Answer 405 $null) }
   $state = Read-Home
@@ -222,7 +232,7 @@ function Invoke-Local($req) {
 # The home port: the parent's page and the book, for private addresses with the paired key.
 function Invoke-Home($req) {
   if (-not (Test-PrivateAddress $req.Remote)) { return $null }
-  if (-not (Test-HostAllowed $req.Headers['host'] (Get-OwnAddresses) $HomePort)) { return (New-Answer 403 $null) }
+  if (-not (Test-HostAllowed $req.Headers['host'] (Get-OwnAddresses) $HomePort) -or -not (Test-SameOrigin $req.Headers)) { return (New-Answer 403 $null) }
   if (Test-Paused) { return (New-Answer 429 $null) }
   if ($req.Path -eq '/api/book') {
     $state = Read-Home
@@ -273,12 +283,16 @@ function Send-Raw($stream, $answer, [bool]$head) {
 }
 
 # One request from a TCP connection: request line, headers (lower-case names), and a body of at most $MaxBody bytes
-# ($null when it is larger).
+# ($null when it is larger). The whole request must come within 2 seconds: one loop serves both ports, so a slow sender on
+# the home network must not hold the game's own server.
 function Read-TcpRequest($client) {
-  $client.ReceiveTimeout = 2000
+  $clock = [System.Diagnostics.Stopwatch]::StartNew()
   $stream = $client.GetStream()
   $head = New-Object System.Collections.Generic.List[byte]
   while ($head.Count -lt 8192) {
+    $left = 2000 - $clock.ElapsedMilliseconds
+    if ($left -le 0) { return $null }
+    $client.ReceiveTimeout = [int]$left
     $b = $stream.ReadByte()
     if ($b -lt 0) { return $null }
     $head.Add([byte]$b)
@@ -301,6 +315,9 @@ function Read-TcpRequest($client) {
     $body = New-Object byte[] $length
     $read = 0
     while ($read -lt $length) {
+      $left = 2000 - $clock.ElapsedMilliseconds
+      if ($left -le 0) { return $null }
+      $client.ReceiveTimeout = [int]$left
       $got = $stream.Read($body, $read, $length - $read)
       if ($got -le 0) { return $null }
       $read += $got

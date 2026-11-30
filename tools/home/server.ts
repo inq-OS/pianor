@@ -1,10 +1,11 @@
 import { randomBytes } from 'node:crypto';
-import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, readdirSync, renameSync, writeFileSync } from 'node:fs';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { networkInterfaces } from 'node:os';
 import { dirname, extname, join } from 'node:path';
+import { errandBookSchema } from '../../src/core/errands/errands.ts';
 import { emptyHomeFile, type HomeFile } from '../../src/core/errands/homeFile.ts';
-import { MAX_BODY, WrongKeyGate, hostAllowed, isPrivateAddress, keyHash, keyMatches, parseBookWrite } from './rules.ts';
+import { MAX_BODY, WrongKeyGate, hostAllowed, isPrivateAddress, keyHash, keyMatches, parseBookWrite, sameOrigin } from './rules.ts';
 
 /**
  * The home helper of `npm run start:local` and the dev server (ft_Y_17 step 2): the game's own calls under `/home-api/` on the
@@ -118,13 +119,18 @@ export class HomeServer {
 
   /** Reads or writes the book: `{ rev, errands }`; a write names the `rev` it read, else 409 with the current one. */
   private async book(req: IncomingMessage, res: ServerResponse): Promise<void> {
-    const file = this.read();
-    if (req.method === 'GET') return send(res, 200, { rev: file.rev, errands: file.errands });
+    if (req.method === 'GET') {
+      const file = this.read();
+      return send(res, 200, { rev: file.rev, errands: file.errands });
+    }
     if (req.method !== 'PUT') return send(res, 405);
     const body = await readBody(req);
     if (body === null) return send(res, 413);
     const change = parseBookWrite(body);
-    if (!change) return send(res, 400);
+    // the rules' own check (lengths, states, the coin history's shape); the PowerShell server checks less (TODO in ft_Y_17)
+    if (!change || !errandBookSchema.safeParse(change.errands).success) return send(res, 400);
+    // read after the body has come, with no await until the write: two writes can never both pass the rev
+    const file = this.read();
     if (change.rev !== file.rev) return send(res, 409, { rev: file.rev });
     const next = { ...file, rev: file.rev + 1, errands: change.errands as HomeFile['errands'] };
     this.write(next);
@@ -132,21 +138,23 @@ export class HomeServer {
   }
 
   /**
-   * The game's calls, mounted on the game's server (`vitePlugin.ts`): loopback only, the game's own Host, and the
-   * `X-Pianor-Home` header, which a page of another site cannot send without a preflight this server never answers.
+   * The game's calls, mounted on the game's server (`vitePlugin.ts`): loopback only, the game's own Host, the `X-Pianor-Home`
+   * header, and no `Origin` or `Sec-Fetch-Site` of another page (Vite answers preflights from any localhost port, so the
+   * header alone does not keep out a page on another local port).
    */
   readonly local = async (req: IncomingMessage, res: ServerResponse, next: () => void): Promise<void> => {
     const path = (req.url ?? '').split('?')[0]!;
     if (!path.startsWith('/home-api/')) return next();
     try {
       const loopback = ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.socket.remoteAddress ?? '');
-      if (!loopback || !hostAllowed(req.headers.host, [], this.options.localPort) || req.headers['x-pianor-home'] !== '1') return send(res, 403);
+      if (!loopback || !hostAllowed(req.headers.host, [], this.options.localPort) || req.headers['x-pianor-home'] !== '1' || !sameOrigin(req.headers)) return send(res, 403);
       if (path === '/home-api/book') return await this.book(req, res);
       if (req.method !== 'POST' && path !== '/home-api/status') return send(res, 405);
+      // the body first, then the file, with no await until the write (a call in between would be overwritten)
+      const body = req.method === 'POST' ? await readBody(req) : '';
       const file = this.read();
       if (path === '/home-api/status' && req.method === 'GET') return send(res, 200, this.status(file));
       if (path === '/home-api/helper') {
-        const body = await readBody(req);
         let on: unknown;
         try {
           on = (JSON.parse(body ?? '') as { on?: unknown }).on;
@@ -154,10 +162,10 @@ export class HomeServer {
           on = undefined;
         }
         if (typeof on !== 'boolean') return send(res, 400);
-        if (on) await this.open();
-        else await this.shut();
         const next = { ...file, helper: { on } };
         this.write(next);
+        if (on) await this.open();
+        else await this.shut();
         return send(res, 200, this.status(next));
       }
       if (path === '/home-api/pair') {
@@ -178,7 +186,7 @@ export class HomeServer {
         req.socket.destroy();
         return;
       }
-      if (!hostAllowed(req.headers.host, ownAddresses(), this.options.homePort)) return send(res, 403);
+      if (!hostAllowed(req.headers.host, ownAddresses(), this.options.homePort) || !sameOrigin(req.headers)) return send(res, 403);
       if (this.gate.paused()) return send(res, 429);
       const path = (req.url ?? '').split('?')[0]!;
       if (path === '/api/book') {
@@ -202,12 +210,15 @@ export class HomeServer {
     const name = path === '/' ? 'index.html' : path.slice(1);
     const type = TYPES[extname(name)];
     if (!/^[A-Za-z0-9_-][A-Za-z0-9_.-]*$/u.test(name) || type === undefined) return send(res, 404);
-    let bytes: Buffer;
+    // only a name the folder lists: the request's text never becomes a path
+    let listed: string | undefined;
     try {
-      bytes = readFileSync(join(this.options.pageDir, name));
+      listed = readdirSync(this.options.pageDir).find((file) => file === name);
     } catch {
-      return send(res, 404);
+      listed = undefined;
     }
+    if (listed === undefined) return send(res, 404);
+    const bytes = readFileSync(join(this.options.pageDir, listed));
     const headers: Record<string, string | number> = {
       'Content-Type': type, 'Content-Length': bytes.length, 'Cache-Control': 'no-cache', 'X-Content-Type-Options': 'nosniff',
       'Referrer-Policy': 'no-referrer',

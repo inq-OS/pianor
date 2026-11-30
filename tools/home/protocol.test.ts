@@ -122,6 +122,16 @@ function protocol(name: string, start: () => Promise<Running>, skip: boolean) {
       expect((await call(s.gamePort, 'POST', '/home-api/helper', LOCAL, '{"on":"yes"}')).status).toBe(400);
     });
 
+    // Covers ft_Y_17.AC9.
+    it('ft_Y_17.AC9 a page of another origin gets nothing from the game\'s calls, even with the header', async () => {
+      for (const extra of [{ Origin: 'http://localhost:9' }, { 'Sec-Fetch-Site': 'cross-site' }]) {
+        const r = await call(s.gamePort, 'POST', '/home-api/pair', { ...LOCAL, ...extra });
+        expect(r.status).toBe(403);
+        expect(r.body).not.toContain('key');
+      }
+      expect((await call(s.gamePort, 'GET', '/home-api/status', { ...LOCAL, Origin: `http://127.0.0.1:${s.gamePort}` })).status).toBe(200);
+    });
+
     // Covers ft_Y_17.AC1.
     it('ft_Y_17.AC1 a pairing code gives a 128-bit key; the helper turned on opens the home port with the parent\'s page', async () => {
       key = String(json(await call(s.gamePort, 'POST', '/home-api/pair', LOCAL)).key);
@@ -147,6 +157,7 @@ function protocol(name: string, start: () => Promise<Running>, skip: boolean) {
     // Covers ft_Y_17.AC9.
     it('ft_Y_17.AC9 the home port refuses a Host that is not this machine, and a body over 16 KB', async () => {
       expect((await call(s.homePort, 'GET', '/api/book', { 'X-Pianor-Key': key, Host: `rebind.example:${s.homePort}` })).status).toBe(403);
+      expect((await call(s.homePort, 'GET', '/api/book', { 'X-Pianor-Key': key, Origin: 'http://evil.example' })).status).toBe(403);
       const big = JSON.stringify({ rev: 0, errands: { pad: 'x'.repeat(17_000) } });
       expect((await call(s.homePort, 'PUT', '/api/book', { 'X-Pianor-Key': key, 'Content-Type': 'application/json' }, big)).status).toBe(413);
     });

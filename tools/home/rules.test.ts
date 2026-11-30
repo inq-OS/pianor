@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PAUSE_MS, WrongKeyGate, hostAllowed, isPrivateAddress, keyHash, keyMatches, parseBookWrite } from './rules';
+import { PAUSE_MS, WrongKeyGate, hostAllowed, isPrivateAddress, keyHash, keyMatches, parseBookWrite, sameOrigin } from './rules';
 
 describe('the home port rules (ft_Y_17 Security)', () => {
   // Covers ft_Y_17.AC2.
@@ -55,5 +55,16 @@ describe('the home port rules (ft_Y_17 Security)', () => {
     for (const bad of ['nope', 'null', '[]', '{"rev":1.5,"errands":{}}', '{"rev":-1,"errands":{}}', '{"rev":1,"errands":[]}', '{"rev":1}']) {
       expect(parseBookWrite(bad), bad).toBeNull();
     }
+  });
+
+  // Covers ft_Y_17.AC9.
+  it('ft_Y_17.AC9 a call from a page of another origin (another site, another local port) is refused', () => {
+    const host = 'localhost:4173';
+    expect(sameOrigin({ host })).toBe(true);
+    expect(sameOrigin({ host, origin: 'http://localhost:4173', 'sec-fetch-site': 'same-origin' })).toBe(true);
+    expect(sameOrigin({ host, origin: 'http://localhost:9' })).toBe(false);
+    expect(sameOrigin({ host, origin: 'https://evil.example' })).toBe(false);
+    expect(sameOrigin({ host, 'sec-fetch-site': 'same-site' })).toBe(false);
+    expect(sameOrigin({ host, 'sec-fetch-site': 'cross-site' })).toBe(false);
   });
 });
