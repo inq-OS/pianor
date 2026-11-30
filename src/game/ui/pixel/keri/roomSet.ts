@@ -483,7 +483,9 @@ function windowParts(b: Builder, w: WallTool, p: WallPiece, group: number, cross
   b.add(new Flat(w.p(p.a0, p.y0), deep, [0, height, 0], reveal), G.shell);
   b.add(new Flat(w.p(p.a1, p.y0), deep, [0, height, 0], reveal), G.shell);
   b.add(new Flat(w.p(p.a0, p.y1), times(w.along, width), deep, reveal), G.shell);
-  b.add(new Flat(w.p(p.a0, p.y0), times(w.along, width), deep, reveal), G.shell);
+  // the niche's floor over the desk is the sill's dark wood, not pale plaster in the sun (ft_Y_17: the idle desk reads dark)
+  const floor = group === LEFT_WINDOW ? faceUpDark(wood(WINDOW_WOOD, 33, 'u')) : reveal;
+  b.add(new Flat(w.p(p.a0, p.y0), times(w.along, width), deep, floor), G.shell);
   // a fat dark frame with one thick cross, as the 1991 rooms' windows have (mi2-bg-1-056, 1-055): not thin white bars
   // the lighthouse window, seen from the side, keeps a slim frame of plain wood: a fat one's side would hide the tower
   const timber = cross ? wood(WINDOW_WOOD, 31) : plain(WINDOW_WOOD, 0.1, 31);
@@ -499,7 +501,9 @@ function windowParts(b: Builder, w: WallTool, p: WallPiece, group: number, cross
     b.onWall(w, p.a0, p.a1, bar - X / 2, bar + X / 2, f0 + 0.01, f1 - 0.01, timber, group);
   }
   // a deep sill: a thick board that stands out into the room, lit along its top, its shadow under it
-  b.onWall(w, p.a0 - 0.1, p.a1 + 0.1, p.y0 - 0.075, p.y0, -ROOM.wall + 0.04, 0.16, wood(colour(0xa8703c), 32, 'u'), group);
+  // over the desk it is dark as the frame, so no pale band of sunlit sill lies round the idle desk's dark top (ft_Y_17)
+  const board = group === LEFT_WINDOW ? faceUpDark(wood(WINDOW_WOOD, 32, 'u')) : wood(colour(0xa8703c), 32, 'u');
+  b.onWall(w, p.a0 - 0.1, p.a1 + 0.1, p.y0 - 0.075, p.y0, -ROOM.wall + 0.04, 0.16, board, group);
   // the casing round it on the room's side, dark as the frame
   b.onWall(w, p.a0 - C, p.a0, p.y0, p.y1 + C, 0, 0.035, timber, group);
   b.onWall(w, p.a1, p.a1 + C, p.y0, p.y1 + C, 0, 0.035, timber, group);
@@ -764,7 +768,8 @@ function bed(b: Builder): { x: number; y: number; z: number; turn: number } {
 /** The desk under the left sea window with the blue lamp of the real room, books, and a chair with a green seat. */
 function desk(b: Builder, lit: boolean, busy: boolean): { x: number; y: number; z: number } {
   // a dark top, so white paper on it is seen across the room (ft_Y_17: the desk is the student's board)
-  const top = wood(DESK_TOP, 70, 'u'), leg = wood(colour(0x6a3d22), 71);
+  // its face up is darker still: the window's light lies on it, and an idle desk must read dark, not honey
+  const top = faceUpDark(wood(DESK_TOP, 70, 'u')), leg = wood(colour(0x6a3d22), 71);
   b.box(-1.62, 0.4, 1.16, 0.62, 0.69, 0.75, 0, top, G.desk);
   b.box(-1.62, 0.4, 1.0, 0.5, 0.57, 0.69, 0, leg, G.desk);
   // legs that taper to the floor and stand a little apart at the foot
@@ -788,9 +793,19 @@ function desk(b: Builder, lit: boolean, busy: boolean): { x: number; y: number; 
 
 /** The desk's top: dark walnut. */
 const DESK_TOP = colour(0x2c180e);
+/** How much darker a face up is than its edges, where the window's sun lies on it: the desk's top and the sill over it. */
+const FACE_UP = 0.45;
+
+/** `m`, its face up darkened by `FACE_UP`, so the window's sun does not turn it honey. */
+function faceUpDark(m: Material): Material {
+  return (d) => {
+    m(d);
+    if (d.ny > 0.5) { d.r *= FACE_UP; d.g *= FACE_UP; d.b *= FACE_UP; }
+  };
+}
 
 /** Where the big mug stands on the desk while a list is open, its foot on the top. */
-export const DESK_MUG = { x: -1.42, y: 0.75, z: 0.6 } as const;
+export const DESK_MUG = { x: -1.82, y: 0.75, z: 0.58 } as const;
 
 /**
  * The desk at work, while an errand list is open (ft_Y_17): white paper all over its dark top, some written on, one
@@ -801,8 +816,9 @@ function deskAtWork(b: Builder): void {
     [-1.62, 0.42, 14, 1], [-1.4, 0.36, -18, 2], [-1.78, 0.52, -6, 3], [-1.5, 0.55, 30, 4], [-1.25, 0.45, 9, 5], [-2.0, 0.6, 22, 6],
   ];
   sheets.forEach(([x, z, turn, n], k) => b.box(x, z, 0.21, 0.29, 0.75 + k * 0.002, 0.752 + k * 0.002, turn, writtenSheet(n), G.desk + 106 + k));
-  const droop: Hang = { side: 'near', out: 0.1, curl: 0.02, corner: [-1, -1] };
-  b.bent(-1.68, 0.62, 0.26, 0.34, 0.765 + SHEET, 8, sheetLift(0.26, 0.34, droop), writtenSheet(7), G.desk + 105);
+  // the list itself: a long sheet that runs off the desk's front edge and hangs down nearly to the floor, its rows of boxes
+  const long: Hang = { side: 'near', out: 0.4, curl: 0, corner: [-1, -1] };
+  b.bent(-1.5, 0.655, 0.24, 0.9, 0.766 + SHEET, -4, sheetLift(0.24, 0.9, long), listSheet(), G.desk + 105);
   book(b, { x: -1.24, z: 0.3, y: 0.75, w: 0.25, d: 0.18, h: 0.05, turn: 14, back: 1, cover: COVERS[0]!, seed: 102 }, G.desk + 102);
   book(b, { x: -1.26, z: 0.29, y: 0.8, w: 0.22, d: 0.16, h: 0.042, turn: -22, back: -1, cover: COVERS[1]!, seed: 103 }, G.desk + 103);
   b.rod([-1.55, 0.757, 0.5], [-1.4, 0.757, 0.6], 0.007, 0.007, plain(colour(0xe0b030), 0.2, 76), G.desk + 104);
@@ -821,6 +837,20 @@ function writtenSheet(seed: number): Material {
 /** How much bigger the mug is on the desk than on the bed's table. */
 const BIG_MUG = 2;
 
+/** The long errand list: cream paper, a row of written words and a box on each line, the first boxes ticked. */
+function listSheet(): Material {
+  return (d: Dab) => {
+    const v = d.v + 0.45, u = d.u + 0.11, row = Math.floor(v / 0.07), inRow = v % 0.07;
+    const box = u > 0.15 && u < 0.195 && inRow > 0.015 && inRow < 0.06;
+    const boxEdge = box && (u < 0.157 || u > 0.188 || inRow < 0.022 || inRow > 0.053);
+    const tick = box && row % 3 === 0 && Math.abs((u - 0.155) * 1.1 - (0.058 - inRow)) < 0.008;
+    const words = u > 0.02 && u < 0.07 + 0.06 * hash2(row, 3, 78) && inRow > 0.03 && inRow < 0.042;
+    if (boxEdge || tick) return tint(d, colour(0x2a2430));
+    if (words) return tint(d, colour(0x6a6a78));
+    tint(d, colour(0xf2e6c4), 0.97 + 0.05 * noise2(d.u * 20, d.v * 20, 79));
+  };
+}
+
 /** The mug of tea made big where it stands on the desk, so it is seen from across the room with its steam. */
 function bigMug(b: Builder, at: { x: number; y: number; z: number }): void {
   mug(b, at, BIG_MUG, G.desk + 104);
@@ -832,7 +862,7 @@ function bigMug(b: Builder, at: { x: number; y: number; z: number }): void {
  */
 function chair(b: Builder, busy: boolean): void {
   // tucked under the desk when it is tidy; pushed back and aside while a list is worked on
-  const ch = busy ? { x: -0.98, z: 1.22, turn: 52 } : { x: -1.62, z: 0.82, turn: 4 };
+  const ch = busy ? { x: -2.3, z: 1.05, turn: -38 } : { x: -1.62, z: 0.82, turn: 4 };
   const wd = wood(colour(0xa86a36), 73);
   const cp = (lx: number, y: number, lz: number): V3 => { const q = inBlock(ch, lx, lz); return [q.x, y, q.z]; };
   b.box(ch.x, ch.z, 0.44, 0.42, 0.41, 0.46, ch.turn, wd, G.chair);
@@ -1271,7 +1301,7 @@ export interface RoomSet {
   lamps: Lamp[];
   ambient: Colour;
   /** Where the small living things stand (their feet): Kiur on the bed, the mug on the table, the metronome on the piano, the plant on the right sill. */
-  spots: Record<'kiur' | 'mug' | 'metronome' | 'plant' | 'errands' | 'deskMug', { x: number; y: number; z: number }>;
+  spots: Record<'kiur' | 'mug' | 'metronome' | 'plant' | 'deskMug', { x: number; y: number; z: number }>;
   /** The stove's glass, whose flames move, and the back wall, where the portrait and the shield hang. */
   glass: Shape;
   backWall: Shape;
@@ -1348,8 +1378,6 @@ export function roomSet(hour: RoomHour, awake: RoomAwake = {}, busy = false): Ro
       metronome: leantPoint(LEANS.piano, { x: ROOM.piano.x + 0.5, y: ROOM.piano.y1 + 0.035, z: 0.3 }),
       // the note plant grows with the level's XP (ft_1_20.AC13): on the piano's top, left of the metronome, where nothing stands in front of it
       plant: leantPoint(LEANS.piano, { x: ROOM.piano.x - 0.45, y: ROOM.piano.y1 + 0.035, z: 0.3 }),
-      // the open errand list on the student's desk (ft_Y_17): propped against the lamp's left, clear of the chair's back
-      errands: leantPoint(LEANS.desk, { x: -2.13, y: 0.75, z: 0.5 }),
       // the big mug's mouth on the desk while a list is open, where its steam rises
       deskMug: leantPoint(LEANS.desk, { x: DESK_MUG.x, y: DESK_MUG.y + BASE_MUG.h * BIG_MUG, z: DESK_MUG.z }),
     },

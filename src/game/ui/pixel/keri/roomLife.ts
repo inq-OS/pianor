@@ -3,7 +3,6 @@ import { kiurAsleep, kiurWoken } from '../kiur/kiurFrames';
 import { C } from '../palette';
 import { RANK_COUNT, rankBadge } from '../rankArt';
 import type { RoomArt } from './roomPicture';
-import { deskListPicture } from '../errandArt';
 
 /**
  * The sprites laid into the painted warden's room (ft_1_18.AC3, `roomPicture.ts`): the portrait over the piano, Kiur asleep
@@ -248,6 +247,5 @@ export function roomArt(privatePortrait: Bitmap | null): RoomArt {
     steam: [scale2x(steamTones())],
     metronome: Array.from({ length: METRONOME_FRAMES }, (_, f) => metronomeFrame(f)),
     plant: PLANT_STAGES.map(scale2x),
-    errandList: scale2x(deskListPicture()),
   };
 }

@@ -151,8 +151,6 @@ export interface RoomArt {
   metronome: readonly Bitmap[];
   /** The note plant at each size it grows through as the level's XP fills (`PLANT_STAGES`). */
   plant: readonly Bitmap[];
-  /** The open errand list on the desk (ft_Y_17): the desk is the student's board, and this lies on it while a list is open. */
-  errandList: Bitmap;
 }
 
 export interface RoomPicture {
@@ -183,7 +181,7 @@ export interface RoomPicture {
   awake: Record<RoomObject, Overlay>;
   /**
    * The desk at work while an errand list is open (ft_Y_17; the desk is the student's board): what changes from the tidy
-   * desk (paper over its dark top, the list propped up, the chair pushed aside, the big mug moved from the bed's table),
+   * desk (paper over its dark top, the long list hanging over its front edge, the chair pushed aside, the big mug moved from the bed's table),
    * a frame for each strength of the fire, to lie on the look of the same strength; and the big mug's steam there.
    */
   busy: Overlay;
@@ -412,16 +410,6 @@ class RoomPainter {
     }) };
   }
 
-  /** As `standing`, cut where something of the room stands nearer the viewer than the spot (a chair's back in front of the desk). */
-  standingBehind(frames: readonly Bitmap[], at: { x: number; y: number; z: number }): Overlay {
-    const overlay = this.standing(frames, at), depth = this.depthOf(at), { w, h } = this.fine;
-    for (const f of overlay.frames) for (let y = 0; y < f.height; y++) for (let x = 0; x < f.width; x++) {
-      const px = overlay.x + x, py = overlay.y + y;
-      if (px >= 0 && py >= 0 && px < w && py < h && this.layers.depth[py * w + px]! < depth) f.pixels[y * f.width + x] = 0;
-    }
-    return overlay;
-  }
-
   /** Sprite frames hung flat on the back wall at `rect`, in the wall's light there. */
   hung(frames: readonly Bitmap[], rect: Rect): Overlay {
     // where the painted wall shows the rect's middle: the picture hangs there, moved as a whole
@@ -590,11 +578,9 @@ const BUSY_REACH = 10;
 /** The desk at work as overlays on the tidy room: its own painting, the list baked into it, kept where it differs. */
 function busyLayers(rest: RoomPainter, restLooks: readonly Bitmap[], fine: { w: number; h: number }, camera: RoomCamera, phase: SkyPhase, portrait: Overlay, art: RoomArt): { busy: Overlay; steamBusy: Overlay } {
   const busy = new RoomPainter(fine, camera, phase, {}, true);
-  const list = busy.standing([art.errandList], busy.set.spots.errands);
   const looks = FIRE_LOOKS.map((gain) => {
     const look = busy.look(gain);
     busy.bake(look, portrait, 5);
-    busy.bake(look, list, busy.depthOf(busy.set.spots.errands));
     return look;
   });
   const own = rest.shapeOf(BUSY_GROUPS);

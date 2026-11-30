@@ -518,27 +518,3 @@ export const ERRAND_ITEM_PICTURES: Readonly<Record<string, () => Bitmap>> = {
   'errand-coin': () => coinPicture('errand'),
   ...TOKEN_PICTURES,
 };
-
-/**
- * The open list as it lies on the student's desk in the room (ft_Y_17 plan step 6, the desk as the student's board):
- * propped up against the lamp so its face is seen, its top curled over, ruled rows with their tick boxes, the first
- * ticked, and a red ribbon down it to a big red seal whose tails hang below: the red is the mark seen across the room.
- * Painted at the room's size there (about 70 fine pixels a metre); the room lights it by its place.
- */
-export function deskListPicture(): Bitmap {
-  const out = createBitmap(18, 25);
-  const sheet = poly([[3, 2], [15, 1], [16, 21], [2, 22]]);
-  paint(out, sheet, C.umberDark, (u, _v, x) => (x === 3 ? C.buffLight : u > 0.6 ? C.buffDark : C.buff));
-  // the curl over its top
-  paint(out, poly([[3, 0], [15, 0], [15, 3], [3, 3]]), C.umberDark, (_u, v) => (v < 0 ? C.buffLight : C.buffDark));
-  for (const y of [7, 11, 15]) {
-    paint(out, rect(4, y, 10, y + 1), undefined, C.umberLight);
-    paint(out, rect(11, y - 2, 14, y + 1), C.ink, C.buffLight);
-  }
-  paint(out, union(seg(11.5, 5, 12.5, 6.5, 0.5), seg(12.5, 6.5, 14.5, 3.5, 0.5)), undefined, C.ink);
-  // the ribbon down its middle, the seal and its tails
-  paint(out, rect(8, 0, 9, 18), undefined, C.red);
-  paint(out, union(seg(8, 20, 6, 24.5, 0.8), seg(10, 20, 12, 24.5, 0.8)), undefined, C.redDark);
-  paint(out, ell(9, 19, 3.2, 3), C.redDark, (u, v) => (u + v < -0.6 ? C.redLight : C.red));
-  return out;
-}
