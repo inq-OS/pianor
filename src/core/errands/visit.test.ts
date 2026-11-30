@@ -3,6 +3,8 @@ import {
   confirmErrand, deliverList, emptyBook, lineSaid, prizeGiven, sendBack, sendList, setPlayers, tickErrand, type ErrandBook, type ListDraft, type Step,
 } from './errands';
 import { carrierCall, errandPiece, errandsInBackpack, errandVerdict, everSent } from './visit';
+import { DEFAULT_NEEDINESS, neededShare } from '../island/cast';
+import { DEFAULT_WANDERER_RULES } from '../island/wanderer';
 
 function ok(step: Step): ErrandBook {
   if (!step.ok) throw new Error(step.why);
@@ -71,7 +73,8 @@ describe('errands from home in the game: the short play (ft_Y_17)', () => {
   });
 
   it('ft_Y_17.AC3 a play that reaches the wanderer\'s share hands the list over; below it, another try, nothing lost', () => {
-    expect(errandVerdict(0.8)).toBe(true);
-    expect(errandVerdict(0.79)).toBe(false);
+    const share = neededShare(DEFAULT_WANDERER_RULES.share, DEFAULT_NEEDINESS);
+    expect(errandVerdict(share)).toBe(true);
+    expect(errandVerdict(share - 0.01)).toBe(false);
   });
 });

@@ -907,7 +907,9 @@ export class ProfileDashboardScene extends PixelScene {
       if (await this.changeErrands((b) => lineSaid(b, call.list, call.errand), visit)) this.sayCarrier(call.carrier, call.line ?? t('errands.carrier.defaultLine'), false);
     } else {
       const list = this.errandBook?.lists.find((l) => l.id === call.list);
-      if (!list || !(await this.changeErrands((b) => prizeGiven(b, call.list), visit))) return;
+      // game coins need a world that keeps them: else the carrier waits with the prize, and nothing is marked given
+      if (!list || (list.prize.kind === 'game-coins' && (!this.world || !this.worldSaves))) return;
+      if (!(await this.changeErrands((b) => prizeGiven(b, call.list), visit))) return;
       if (list.prize.kind === 'game-coins') await this.giveGameCoins(list.prize.count);
       this.sayCarrier(call.carrier, list.prize.kind === 'none' ? t('errands.carrier.done') : t('errands.carrier.prize', { prize: prizeLabel(list.prize) }), false);
     }
