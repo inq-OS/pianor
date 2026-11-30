@@ -311,8 +311,8 @@ export function bagSide(count: number): number {
  * and used. The leather is thick and weathered: lit from the upper left, rubbed pale on its edges and corners, dark with
  * grime in its folds, scratched, creased where it sags at its foot. Its seams are welted and sewn with thick pale thread;
  * the back rim and the front lip are fat rolls; heavy brass holds it: a big buckle on the strap, rivets along the rim,
- * caps on its foot's corners, a small buckle on the pocket. Inside, the side walls' inner faces and a twill lining of
- * dark blue. The items lie on the lining (the scene draws them as `bagItem` buttons); no words on it. As in MI's
+ * caps on its foot's corners, a small buckle on the pocket. Inside, leather too, in the bag's own shade: the side walls'
+ * inner faces and the bottom sagging in folds. The items lie on the bottom (the scene draws them as `bagItem` buttons); no words on it. As in MI's
  * inventories a thing is read by its picture, its name in its tooltip.
  */
 export function bagPaper(width: number, height: number): Bitmap {
@@ -346,8 +346,8 @@ const bagLipAt = (g: BagGeometry, x: number) => g.lipY - Math.round(13 * bagEnd(
 const LEATHER = [C.groove, C.umberDeep, C.brownDark, C.brown, C.brownLight] as const;
 /** The thick waxed thread, lit and in its shade, and the hole it goes through. */
 const THREAD = C.honey, THREAD_SHADE = C.honeyDark, HOLE = C.groove;
-/** The lining's tones, darkest first. */
-const LINING = [C.duskDeep, C.duskDark, C.dusk] as const;
+/** The inside's leather, darkest first: the same hide in the bag's own shade, so the things in it stand out. */
+const LINING = [C.groove, C.umberDeep, C.umberDark, C.brownDark] as const;
 /** Brass, darkest first. */
 const BRASS = [C.ink, C.goldDark, C.gold, C.goldLight] as const;
 
@@ -442,7 +442,7 @@ function bagFlapBack({ cx, flapFoot, put }: BagGeometry): void {
   }
 }
 
-/** The mouth: the back rim a fat roll over the lining, sewn; inside, the side walls' inner faces, then the lining. */
+/** The mouth: the back rim a fat roll, sewn; inside, the side walls' inner faces, then the bottom. */
 function bagMouth(g: BagGeometry): void {
   const { W, put } = g;
   const roll = [C.ink, C.brownLight, C.brown, C.brown, C.brownDark, C.umberDeep, C.ink];
@@ -458,7 +458,7 @@ function bagMouth(g: BagGeometry): void {
 /**
  * One pixel inside the mouth. The opening is round-cornered (a squarish oval, its edge wavering), so no straight line
  * runs inside: past its edge the walls' inner faces, lit on the left, in shade on the right and under the back rim,
- * creased where the leather folds in; inside it the lining, which sags toward the bottom's middle in soft folds that
+ * creased where the leather folds in; inside it the bottom, which sags toward the bottom's middle in soft folds that
  * run down to it, darker toward the walls.
  */
 function bagInside(g: BagGeometry, x: number, y: number, top: number): number {
@@ -474,13 +474,12 @@ function bagInside(g: BagGeometry, x: number, y: number, top: number): number {
     const side = dx < 0 ? 0.42 : 0.16, back = dy < -0.6 ? -0.14 : dy > 0.6 ? 0.08 : 0;
     return hide(side + back + (crease > 0.86 ? -0.25 : crease > 0.6 ? 0.12 : 0) - (under < 8 ? 0.15 : 0), x, y);
   }
-  if (e > 0.88) return e > 0.95 ? C.groove : C.duskDeep;
-  // the drape: folds running down to where the bottom sags, lit on their left
+  if (e > 0.9) return C.groove;
+  // the bottom: the hide sags toward its middle in soft folds that run down to it, lit on their left, grained and worn
   const sag = { x: cx, y: H * 0.95 }, ang = Math.atan2(x - sag.x, sag.y - y);
   const fold = Math.sin(ang * 7 + noise2(x / 20, y / 20, 473) * 2.2);
-  const twill = (x + y) % 4 === 0 ? 0.1 : 0;
-  const v = 0.5 + 0.13 * fold - 0.25 * e - (under < 12 ? (12 - under) * 0.03 : 0) + twill;
-  return tone(LINING, v, x, y, 0);
+  const v = 0.5 + 0.18 * fold - 0.3 * e - (under < 12 ? (12 - under) * 0.035 : 0) + weather(x, y) * 0.2;
+  return tone(LINING, v, x, y, 0.05);
 }
 
 /** The front lip: a fat roll, sewn along, over the front wall, which is weathered and creased. */
@@ -577,14 +576,14 @@ function bagStrap({ cx, flapFoot, put, rect }: BagGeometry): void {
 }
 
 /**
- * Under an item in the open bag: nothing while it lies there, a patch of lighter lining under the pointer or the
+ * Under an item in the open bag: nothing while it lies there, a patch of lighter leather under the pointer or the
  * keyboard, a darker one while pressed; the picture itself is never tinted.
  */
 export function bagPatch(width: number, height: number, look: PlateLook): Bitmap {
   const b = createBitmap(width, height);
   if (look === 'plain') return b;
-  const fill = look === 'down' ? C.duskDeep : C.dusk;
-  const rim = look === 'down' ? C.ink : C.duskLight;
+  const fill = look === 'down' ? C.groove : C.brownDark;
+  const rim = look === 'down' ? C.ink : C.brown;
   for (let y = 1; y < height - 1; y++) for (let x = 1; x < width - 1; x++) {
     const corner = (x === 1 || x === width - 2) && (y === 1 || y === height - 2);
     const edge = x === 1 || y === 1 || x === width - 2 || y === height - 2;
