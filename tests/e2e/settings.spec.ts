@@ -512,3 +512,32 @@ test('a setting button reached with the arrow keys shows its choice name at once
   expect(shown?.tip).toBeTruthy();
   expectNoErrors(errors);
 });
+
+test.describe('the settings\' rows on a taller main area (ft_1_20)', () => {
+  test('both pages share one grid of rows down the page, with a gap between two buttons, ending above the band', async ({ page }) => {
+    const errors = await openGame(page);
+    const grid = async (n: 0 | 1) => {
+      await page.evaluate((p) => window.__game.scene.start('settings', { page: p }), n);
+      await waitForScene(page, 'settings');
+      return page.evaluate(() => {
+        const scene = window.__game.scene.getScene('settings') as unknown as { buttons: { options: { y: number; height: number; inkBox?: boolean } }[]; bookShown: { pages: { y: number; h: number }[] }; px: { height: number } };
+        const rows = [...new Set(scene.buttons.filter((b) => b.options.inkBox).map((b) => b.options.y))].sort((a, b) => a - b);
+        const height = scene.buttons.find((b) => b.options.inkBox)!.options.height;
+        return { rows, height, pageTop: scene.bookShown.pages[0]!.y, mainRows: scene.px.height };
+      });
+    };
+    const staffPage = await grid(0), learnPage = await grid(1);
+    expect(staffPage.rows.length).toBe(4);
+    expect(learnPage.rows.length).toBe(5);
+    // the same rows on both pages: nothing moves when the page turns
+    expect(learnPage.rows.slice(0, 4)).toEqual(staffPage.rows);
+    const step = learnPage.rows[1]! - learnPage.rows[0]!;
+    expect(step - learnPage.height).toBeGreaterThanOrEqual(3);
+    expect(learnPage.rows[0]! - learnPage.height / 2).toBeGreaterThanOrEqual(learnPage.pageTop);
+    // the five rows take the page down to the band: less than a row is left under the last
+    const end = learnPage.rows[4]! + step / 2;
+    expect(end).toBeLessThanOrEqual(learnPage.mainRows);
+    expect(learnPage.mainRows - end).toBeLessThan(5);
+    expectNoErrors(errors);
+  });
+});

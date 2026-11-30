@@ -1,4 +1,4 @@
-import { ROOM, leanMatrix, leantPoint, onWall, wallFrame, type Block, type Lean, type LeanMatrix, type RoomObject, type WallName, type WallPiece } from '../../../../core/layout/room';
+import { ROOM, SUN_BY_DAY, leanMatrix, leantPoint, onWall, wallFrame, type Block, type Lean, type LeanMatrix, type RoomObject, type WallName, type WallPiece } from '../../../../core/layout/room';
 import type { SkyPhase } from '../../../../core/sky/skyPhase';
 import { bricks, colour, mix, plain, planks, plaster, stripes, tint, wood, type Colour } from '../paint/materials';
 import { fbm, hash2, noise2 } from '../paint/noise';
@@ -1302,7 +1302,7 @@ const NEAR_FILL = 0.35;
 const NEAR_MOON = [0.75, 0.9, 1.6] as const;
 
 const HOURS: Record<SkyPhase, Hour> = {
-  day: { ambient: [0.34, 0.3, 0.38], toSun: towards(-0.22, 0.72, -1), sun: [1.2, 1.1, 0.9], windows: 0.9, tint: [1.12, 1.02, 0.84], lamps: 0, fire: false, pages: 0.22 },
+  day: { ambient: [0.34, 0.3, 0.38], toSun: SUN_BY_DAY, sun: [1.2, 1.1, 0.9], windows: 0.9, tint: [1.12, 1.02, 0.84], lamps: 0, fire: false, pages: 0.22 },
   dawn: { ambient: [0.27, 0.25, 0.4], toSun: towards(-1, 0.24, -0.42), sun: [1.2, 0.78, 0.72], windows: 0.42, tint: [0.92, 0.84, 1.2], lamps: 0.55, fire: false, pages: 0.2 },
   dusk: { ambient: [0.27, 0.22, 0.32], toSun: towards(0.34, 0.2, -1), sun: [1.2, 0.74, 0.5], windows: 0.34, tint: [1.2, 0.98, 0.74], lamps: 0.9, fire: true, pages: 0.2 },
   night: { ambient: [0.095, 0.105, 0.2], toSun: towards(0.34, 0.42, -1), sun: [0.3, 0.42, 0.7], windows: 0.3, tint: [0.92, 1.06, 1.34], lamps: 1, fire: true, pages: 0 },

@@ -5,7 +5,7 @@ import { rectBottom, rectRight, type Rect } from './rect';
 const rectsOverlap = (a: Rect, b: Rect): boolean => a.x < rectRight(b) && b.x < rectRight(a) && a.y < rectBottom(b) && b.y < rectBottom(a);
 import {
   BEND, PORTRAIT_MAX, ROOM, ROOM_OBJECTS, ROOM_PICTURE, ROOM_PRESSABLES, STRIP_ROWS, blockCorners, leantPoint, lookThrough, onWall, pieceCorners, projectBounds,
-  projectPoint, doorwayFigure, roomCamera, roomPlan, roomView, wallFrame,
+  projectPoint, doorwayFigure, roomCamera, roomPlan, roomView, sunBeam, wallFrame,
 } from './room';
 
 /** The main areas the room is checked on (d105, d110): the target screen's first, then larger ones. */
@@ -152,6 +152,39 @@ describe('the warden\'s room: the plan and its camera (ft_1_18.AC3)', () => {
     expect(corners).toHaveLength(8);
     const [a, , b] = corners;
     expect(Math.hypot(a![0] - b![0], a![2] - b![2])).toBeCloseTo(ROOM.chest.d, 6);
+  });
+});
+
+describe('sunBeam (ft_1_08.AC9)', () => {
+  const camera = roomCamera();
+  const beam = sunBeam(camera);
+  const corners = [0, 1].flatMap((u) => [0, 1].map((v) => [u, v] as const));
+
+  it('starts on the left sea window as the room\'s picture shows it', () => {
+    const pane = projectBounds(camera, pieceCorners('back', ROOM.windowLeft));
+    for (const [u, v] of corners) {
+      const p = beam(u, v, 0);
+      expect(p.x).toBeGreaterThanOrEqual(pane.x - 1);
+      expect(p.x).toBeLessThanOrEqual(pane.x + pane.w + 1);
+      expect(p.y).toBeGreaterThanOrEqual(pane.y - 1);
+      expect(p.y).toBeLessThanOrEqual(pane.y + pane.h + 1);
+    }
+  });
+
+  it('ends on the floor below the horizon, inside the picture', () => {
+    const plan = roomPlan();
+    for (const [u, v] of corners) {
+      const p = beam(u, v, 1);
+      expect(p.y).toBeGreaterThan(camera.cy);
+      expect(p.x).toBeGreaterThanOrEqual(0);
+      expect(p.x).toBeLessThan(plan.fine.w);
+      expect(p.y).toBeLessThan(plan.fine.h);
+    }
+  });
+
+  it('runs down and toward the room, away from the sun', () => {
+    const top = beam(0.5, 1, 0), bottom = beam(0.5, 1, 1);
+    expect(bottom.y).toBeGreaterThan(top.y);
   });
 });
 
