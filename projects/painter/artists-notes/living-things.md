@@ -11,7 +11,8 @@ A painted place is not done when its picture is. **For every place the painter a
 | fire | flames behind glass (the stove) | one smooth loop of drawings, tongues rising in turn, each blended into the next, at a pace that wanders (`flameAt`) | picked (the flame licks, never bites) |
 | fire | embers, a lamp's, a lantern's light | looks blended at a strength that wanders with flares (`glowAt`, `PixelScene.blend`) | picked (approved) |
 | fire | sparks | sharp dots, no glow; they leave the whole bed of coals (`Bed`) and swirl and dance up as the clouds move: shared eddies of the hot air carry the plume, and each spark spins round its own small eddy that widens as it climbs; they cool white to red; about one in three climbs on into the sky (`sparksAt`) | picked: sharp dots, not glow; some reach the sky; never straight up from one point (live fire moves akin to the clouds) |
-| fire | a stirred bed, streaks | now and then the coals are stirred as by a stick and a crowd of about twenty sparks bursts up from one place; a young spark draws a short streak of one dimmer, cooler dot under it (`sparksAt`, d314) | candidate |
+| fire | a spark's streak | a young spark draws a short streak of one dimmer, cooler dot under it (`sparksAt`, d314) | candidate |
+| fire | a stirred bed | a crowd of sparks bursting up at once | turned down: the scene stays steady, no sudden agitation of the coals |
 | fire | smoke | one thin thread the gusts bend (`paint/smoke.ts`); by day and in the half light only | picked (a thin thread, not puffs of balls; no smoke during the night, none from boats) |
 | water | the sea's strokes, glints, rings, surf | recorded by the painter, lit by the game (`paint/live.ts`, `liveWater.ts`) | picked (approved) |
 | water | spray off rocks | drops thrown in a gust, falling back (`sprayAt`) | built, not yet judged alone |
@@ -50,7 +51,7 @@ A candidate becomes picked when the maintainer has seen it and said yes; write t
 The highest-grade pass (d314), in this order; each shown on the target machine at 1920 x 1080 before the next:
 
 - TODO(painter, R2): the room's dust in its beam (built: `dustIn` over `sunBeam`); then a faint shaft of light laid on with light in the same beam, if it reads as light and not as a veil (no shadow or vignette over a picture).
-- TODO(painter, R2): the knoll's and the terrace's flying embers: built, the swirl, the stirred bed and the short streak of a young spark; next, the light a hot spark throws on the grass and the smoke near the fire. The sharp-dot verdict holds.
+- TODO(painter, R2): the knoll's and the terrace's flying embers: built, the swirl and the short streak of a young spark; next, the light a hot spark throws on the grass and the smoke near the fire. The sharp-dot verdict holds.
 - TODO(painter, R2): fireflies at the knoll and the crossroads at depths, each lighting the blades under it as it passes.
 - TODO(painter, R3): moths round the docks', port's and terrace's lamps catching the lamp's light on their wings; steam over the room's mug as soft light; the sea's glints with a short bloom at the sun's path.
 

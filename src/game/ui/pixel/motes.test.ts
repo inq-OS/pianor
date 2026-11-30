@@ -81,19 +81,13 @@ describe('ft_1_19.AC12 motes that glow (motes.ts: modern-looking sparks and fire
     expect(turns / long).toBeGreaterThan(3);
   });
 
-  it('now and then the coals are stirred and a crowd of sparks bursts up at once; a torch has no bed to stir', () => {
-    const bed = { rx: 24, ry: 5 };
-    const jumps = (b?: { rx: number; ry: number }) => {
-      let n = 0, before = sparksAt(0, FIRE, STILL_AIR, () => 0, 0, 36, b).length;
-      for (let t = 500; t < 240_000; t += 500) {
-        const now = sparksAt(t, FIRE, STILL_AIR, () => 0, 0, 36, b).length;
-        if (now - before >= 12) n++;
-        before = now;
-      }
-      return n;
-    };
-    expect(jumps(bed)).toBeGreaterThan(2);
-    expect(jumps()).toBe(0);
+  it('the fire is steady: the number of sparks in the air never jumps', () => {
+    let before = sparksAt(0, FIRE, STILL_AIR, () => 0.5, 0, 48, { rx: 26, ry: 5 }).filter((s) => !s.trail).length;
+    for (let t = 500; t < 240_000; t += 500) {
+      const now = sparksAt(t, FIRE, STILL_AIR, () => 0.5, 0, 48, { rx: 26, ry: 5 }).filter((s) => !s.trail).length;
+      expect(now - before).toBeLessThan(10);
+      before = now;
+    }
   });
 
   it('a young hot spark draws a short streak of dimmer, redder dots under it, and an old one none', () => {

@@ -50,17 +50,14 @@ export interface Bed {
   ry: number;
 }
 
-/** How often, on average, the coals are stirred and a crowd of sparks goes up at once, in ms. */
-const STIR_MS = 26_000;
-
 /**
  * The sparks over a fire at `t` ms: they leave the coals all over their bed (`bed`), more when the fire flares (`heat`,
  * 0 to 1, as `flicker.ts` gives it), and swirl and dance up as the clouds do, never straight up from one point: the hot
  * air over the fire turns in slow eddies that every spark at that height shares, so they wheel and sway together like a
  * plume, and each spark spins round its own small eddy that widens as it climbs. They slow as they rise, some carried on
- * up into the sky, lean gently downwind, and cool from white to red until they go out. Now and then the coals are
- * stirred, as by a stick, and a crowd of sparks bursts up at once from one place in the bed. Sharp dots with no glow;
- * a young spark draws a short, dimmer streak under it (d314). `n` at most at once, besides a stir's crowd.
+ * up into the sky, lean gently downwind, and cool from white to red until they go out. The fire is steady: no burst,
+ * no stir, only the slow rise and fall of its heat. Sharp dots with no glow; a young spark draws a short, dimmer streak
+ * under it (d314). `n` at most at once.
  */
 export function sparksAt(t: number, fire: { x: number; y: number }, air: Air, heat: (t: number) => number, seed = 0, n = 36, bed: Bed = { rx: 0, ry: 0 }): Mote[] {
   const out: Mote[] = [];
@@ -109,25 +106,6 @@ export function sparksAt(t: number, fire: { x: number; y: number }, air: Air, he
     const from = inBed(hash2(k, s.c + seed, 957), hash2(k, s.c + seed, 964));
     const spin = (hash2(k, s.c + seed, 965) < 0.5 ? -1 : 1) * (2.5 + 4 * hash2(k, s.c + seed, 966));
     fly(k, s.c, s.born, s.age, life, from.x, from.y, 20 + 18 * hash2(k, s.c + seed, 956), high ? 7 + 6 * hash2(k, s.c + seed, 961) : 0, spin);
-  }
-  // the coals stirred: once in a while (a seeded moment in each stretch of time) a crowd bursts up from one place
-  if (bed.rx > 0) {
-    const crowd = 22;
-    for (const w of [Math.floor(t / STIR_MS), Math.floor(t / STIR_MS) - 1]) {
-      if (hash2(w, seed, 970) < 0.3) continue;
-      const at = w * STIR_MS + hash2(w, seed, 971) * (STIR_MS - 6000);
-      const where = inBed(hash2(w, seed, 972), hash2(w, seed, 973));
-      for (let j = 0; j < crowd; j++) {
-        const born = at + 500 * hash2(j, w + seed, 974) ** 2, age = t - born;
-        const high = hash2(j, w + seed, 975) < 0.35;
-        const life = high ? 4000 + 2000 * hash2(j, w + seed, 976) : 1400 + 1600 * hash2(j, w + seed, 977);
-        if (age < 0 || age > life) continue;
-        const spin = (hash2(j, w + seed, 978) < 0.5 ? -1 : 1) * (3 + 5 * hash2(j, w + seed, 979));
-        // a stirred spark is thrown up harder, and out a little from where the stick went in
-        const x0 = where.x + (hash2(j, w + seed, 980) - 0.5) * 10;
-        fly(n + j + crowd * (w & 1), w, born, age, life, x0, where.y, 30 + 24 * hash2(j, w + seed, 981), high ? 8 + 6 * hash2(j, w + seed, 982) : 0, spin);
-      }
-    }
   }
   return out;
 }

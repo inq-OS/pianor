@@ -178,8 +178,8 @@ const KNOLL_LIFE: SceneLife<NonNullable<ReturnType<typeof PAINTED.knoll.ready>>>
   // the smoke shows by day and in the half light, not at night (no smoke at night)
   live: (picture, look, air) => (look.phase === 'night' ? [] : [smokeLayer(air, knoll.fire, picture.smoke)]),
   motes: (picture, look, air, seed) => [
-    // sparks off the whole bed of embers, more when they flare, swirling up; now and then the coals are stirred
-    { source: (time) => sparksAt(time, knoll.fire, air, (t) => glowAt(t, picture.embers.frames.length, 3) / (picture.embers.frames.length - 1), seed, 36, KNOLL_COALS), most: 120 },
+    // sparks off the whole bed of embers, more when they flare, swirling up; steady, never a burst
+    { source: (time) => sparksAt(time, knoll.fire, air, (t) => glowAt(t, picture.embers.frames.length, 3) / (picture.embers.frames.length - 1), seed, 48, KNOLL_COALS), most: 96 },
     // fireflies over the grass from dusk to dawn
     ...(look.phase === 'day' ? [] : [{ source: (time: number) => firefliesAt(time, KNOLL_FIREFLIES, 7, seed), most: 7 }]),
   ],
