@@ -38,7 +38,7 @@ Measured on every room of the right height (MI2 72 backgrounds, MI1 EGA 54, and 
 
 ## 2. Buildings and made things
 
-- **The owner sets the lean.** Grand and official places stand plumb, every upright within 2 degrees (measured: mi2-bg-1-055, mi2-bg-1-056, the jail mi2-bg-2-029; the town cottages of mi2-bg-1-046 within 1 pixel over 40 rows). Poor, pirate and makeshift places carry MI2's leaning sixth: most of their uprights at 1 to 4 degrees, the odd one at 5 to 8, and the poorest things more (the shack's wall traced at about 14 degrees, mi2-bg-1-051). Choose the owner first, then apply the rules below at that strength.
+- **Who lives there sets the lean.** Grand and official places stand plumb, every upright within 2 degrees (measured: mi2-bg-1-055, mi2-bg-1-056, the jail mi2-bg-2-029; the town cottages of mi2-bg-1-046 within 1 pixel over 40 rows). Poor, pirate and makeshift places carry MI2's leaning sixth: most of their uprights at 1 to 4 degrees, the odd one at 5 to 8, and the poorest things more (the shack's wall traced at about 14 degrees, mi2-bg-1-051). Choose who lives there first, then apply the rules below at that strength.
 - **A lone house shears as one block.** It tilts to one side as a whole, its far corner a little more, so the eave is 4% to 15% wider than the foot, nearly all of it on one side (traced: the shack mi2-bg-1-051, foot 52 px, eave 60; the cottage mi2-bg-2-038, only 4% wider; mi2-screen-2-003).
 - **A near wall bends over as it rises.** Straight below, tipping out above: the tower's edge in mi2-bg-2-027 moves 14 px over 55 rows, 6 of them in the top 20 (traced); its arched window tilts with it. Hang the bend-over on the top of the wall: a row of joist ends under the eave falling toward the outer edge, a lamp on an arm, a balcony (mi2-bg-2-027, mi2-bg-4-089).
 - **Walls at a street's edge lean back over the street,** against the splay of the houses beside them: the alley's right-edge windows tilt about 10 degrees toward the alley while the house beside leans out (mi2-bg-4-089); in MI1's low street both rows lean in by about 7 degrees (by eye, mi1-bg-0-low-stree).
@@ -97,8 +97,8 @@ Measured on every room of the right height (MI2 72 backgrounds, MI1 EGA 54, and 
 
 ## 6. For us
 
-- **Before painting a scene:** pick the eye by the kind of place (section 1), the owner's lean (section 2), the day or night value plan (section 3), then the shapes (section 4).
+- **Before painting a scene:** pick the eye by the kind of place (section 1), how much it leans for who lives there (section 2), the day or night value plan (section 3), then the shapes (section 4).
 - Ours: the docks use the room-wide fan (`splay` in `src/core/layout/docks.ts`) and leaning legs: that fits the wharf-at-night choice in section 1.
-- TODO(painter, R2): before the village square is painted, ask the maintainer whether its eye stands over the roofs (MI1's and Fate of Atlantis's town view, which its roughs took) or at head height like MI2's streets; then give each house its owner's lean, a hat roof if wooden, one wall in shade and stones only in patches.
-- IDEA(painter): a per-thing lean in the painter's kit (a seeded 1 to 4 degree tilt, the odd one to 8, scaled by the owner), separate from the room-wide `splay`.
+- TODO(painter, R2): before the village square is painted, ask the maintainer whether its eye stands over the roofs (MI1's and Fate of Atlantis's town view, which its roughs took) or at head height like MI2's streets; then give each house the lean of who lives there, a hat roof if wooden, one wall in shade and stones only in patches.
+- IDEA(painter): a per-thing lean in the painter's kit (a seeded 1 to 4 degree tilt, the odd one to 8, scaled by who lives there), separate from the room-wide `splay`.
 - IDEA(painter): a barrel fold (walls in at the top) for a cramped wooden room, the mirror of `splay`.
