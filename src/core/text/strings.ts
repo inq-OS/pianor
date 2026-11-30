@@ -1338,7 +1338,6 @@ export const strings = {
   'errands.token.ticket': 'Ticket',
   'errands.backpack.list': 'List from home',
   'errands.backpack.coins': '{n} errand {n|coin|coins}',
-  'errands.sheet.prize': 'Prize: {prize}',
   'home.title': 'Errands from home',
   'home.offline': 'No answer from Pianor. Is it running on the laptop, and is this phone on the home Wi-Fi?',
   'home.notPaired': 'This phone is not paired. Scan the code on the teacher\'s Home page again.',

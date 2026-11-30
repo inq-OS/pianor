@@ -2,7 +2,7 @@ import { firstPrintedBar } from '../core/chart';
 import { ART_DETAIL } from '../core/layout/frame';
 import { FOCUS_LAYOUT, type FocusLayout } from '../core/layout/focus';
 import { strings, t, type StringKey as TextKey } from '../core/text/strings';
-import { ROOM_OBJECTS, STRIP_ROWS, roomPlan, roomView, type RoomObject } from '../core/layout/room';
+import { ROOM_OBJECTS, STRIP_ROWS, doorwayFigure, roomPlan, roomView, type RoomObject } from '../core/layout/room';
 import { rectCentre, type Rect } from '../core/layout/rect';
 import { PixelBar, PixelButton, PixelImage } from './ui/pixel/PixelObjects';
 import { TOOL_ICONS } from './ui/pixel/toolArt';
@@ -36,7 +36,7 @@ import { lineSpot } from '../core/layout/talk';
 import { readingMs } from '../core/scene/scriptRunner';
 import { spokenLine, spokenPages, talkColour } from './ui/pixel/talkArt';
 import { ICONS } from './ui/pixel/iconArt';
-import { CARRIER_BOX, SHEET, carrierBox, carrierLabel, pictureCell, prizeLabel, tickBox } from './room/errandsArt';
+import { SHEET, carrierBox, carrierLabel, pictureCell, prizeLabel, tickBox } from './room/errandsArt';
 import { phoneCall, type PhoneCall } from '../core/curriculum/phoneCall';
 import { phoneAtRest, phoneRinging } from './ui/pixel/phoneArt';
 import { learnBook, tugRope } from './ui/pixel/standArt';
@@ -94,7 +94,6 @@ const CARRIER_WORD_ROWS = 11;
 const DOUBLE_TAP_MS = 600;
 
 /** The teacher's place while she is in the room (ft_1_27.AC2): in the doorway she came through, a placeholder box until her look is painted. */
-const TEACHER_BOX = { w: 14, h: 34 } as const;
 
 /** What each object in the room opens, and its name (ft_1_08.AC6): a scene, or the stand's panel of trainers (ft_1_08.AC11). */
 const OBJECTS: Record<RoomObject, { target: 'menu' | 'keriMap' | 'stand'; label: () => string }> = {
@@ -758,18 +757,18 @@ export class ProfileDashboardScene extends PixelScene {
    * (`TODO(painter)` in ft_1_27). Returns her head, where her lines are said.
    */
   private teacher(at: Rect, door: Rect): { x: number; y: number } {
-    const x = at.x + door.x + Math.floor((door.w - TEACHER_BOX.w) / 2);
-    const y = at.y + door.y + door.h - TEACHER_BOX.h;
-    const box = createBitmap(TEACHER_BOX.w, TEACHER_BOX.h);
-    for (let i = 0; i < TEACHER_BOX.w; i++) { box.pixels[i] = C.teal; box.pixels[(TEACHER_BOX.h - 1) * TEACHER_BOX.w + i] = C.teal; }
-    for (let i = 0; i < TEACHER_BOX.h; i++) { box.pixels[i * TEACHER_BOX.w] = C.teal; box.pixels[i * TEACHER_BOX.w + TEACHER_BOX.w - 1] = C.teal; }
+    const figure = doorwayFigure(door);
+    const x = at.x + figure.x, y = at.y + figure.y, w = figure.w, h = figure.h;
+    const box = createBitmap(w, h);
+    for (let i = 0; i < w; i++) { box.pixels[i] = C.teal; box.pixels[(h - 1) * w + i] = C.teal; }
+    for (let i = 0; i < h; i++) { box.pixels[i * w] = C.teal; box.pixels[i * w + w - 1] = C.teal; }
     this.root.add(new PixelImage(this, x, y, box).setName('teacher'));
     // while her check-up waits, pressing her starts it (after Esc on a line, or back from the map)
     if (this.checkupPiece !== null && !this.introStage) {
-      const r = { x, y, w: TEACHER_BOX.w, h: TEACHER_BOX.h };
+      const r = { x, y, w, h };
       this.button({ ...rectCentre(r), label: t('room.teacher'), picture: createBitmap(r.w, r.h), onClick: () => { this.talk?.leave(); this.startCheckup(); } });
     }
-    return { x: x + Math.round(TEACHER_BOX.w / 2), y };
+    return { x: x + Math.round(w / 2), y };
   }
 
   /**
@@ -964,8 +963,9 @@ export class ProfileDashboardScene extends PixelScene {
     const call = this.errandCall();
     const who = call?.carrier ?? this.carrierLine?.carrier;
     if (!who) return [];
-    const r = { x: at.x + door.x + Math.floor((door.w - CARRIER_BOX.w) / 2), y: at.y + door.y + door.h - CARRIER_BOX.h, w: CARRIER_BOX.w, h: CARRIER_BOX.h };
-    this.root.add(new PixelImage(this, r.x, r.y, carrierBox(who)).setName('carrier'));
+    const figure = doorwayFigure(door);
+    const r = { ...figure, x: at.x + figure.x, y: at.y + figure.y };
+    this.root.add(new PixelImage(this, r.x, r.y, carrierBox(who, r.w, r.h)).setName('carrier'));
     if (call) this.button({ ...rectCentre(r), label: carrierLabel(who), tooltip: carrierLabel(who), picture: createBitmap(r.w, r.h), onClick: () => void this.pressCarrier() });
     const line = this.carrierLine;
     if (!line || this.sheetOpen) return [];
@@ -1034,7 +1034,7 @@ export class ProfileDashboardScene extends PixelScene {
 
   /**
    * The list sheet over the room (ft_Y_17.AC4): per errand its picture, the parent's words and a big tick box the student
-   * ticks and unticks; a confirmed box is sealed, a sent-back one red and empty. The prize under it. A press beside it closes it.
+   * ticks and unticks; a confirmed box is sealed, a sent-back one red and empty. The prize is not shown: the student sees it only when the carrier hands it over. A press beside it closes it.
    */
   private errandSheet(): PixelButton[] {
     const book = this.errandBook;
@@ -1043,7 +1043,7 @@ export class ProfileDashboardScene extends PixelScene {
       this.sheetOpen = false;
       return [];
     }
-    const w = SHEET.w, h = SHEET.pad * 2 + (list.errands.length + 1) * SHEET.row;
+    const w = SHEET.w, h = SHEET.pad * 2 + list.errands.length * SHEET.row;
     const x = Math.floor((this.px.width - w) / 2), y = Math.max(this.cornerStrip.rows + 2, Math.floor((this.mainRows - h) / 2));
     const outside = this.add.rectangle(0, 0, this.px.width, this.px.height, 0x000000, 0).setOrigin(0, 0).setInteractive();
     // the press that opened it, or a bounce of it, does not close it again
@@ -1064,7 +1064,6 @@ export class ProfileDashboardScene extends PixelScene {
         onClick: () => { if (toggle) void this.changeErrands((b) => toggle(b, list.id, e.id)); },
       });
     });
-    if (list.prize.kind !== 'none') this.label(x + SHEET.pad, y + SHEET.pad + list.errands.length * SHEET.row + 3, t('errands.sheet.prize', { prize: prizeLabel(list.prize) }), C.umberDark, { maxWidth: w - SHEET.pad * 2, shadow: false });
     return buttons;
   }
 

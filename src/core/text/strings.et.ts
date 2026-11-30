@@ -1317,7 +1317,6 @@ export const stringsEt: Record<StringKey, string> = {
   'errands.token.ticket': 'Pilet',
   'errands.backpack.list': 'Nimekiri kodust',
   'errands.backpack.coins': '{n} {n|ülesandemünt|ülesandemünti}',
-  'errands.sheet.prize': 'Auhind: {prize}',
   'home.title': 'Kodused ülesanded',
   'home.offline': 'Pianor ei vasta. Kas see töötab sülearvutis ja kas telefon on kodu WiFis?',
   'home.notPaired': 'See telefon pole seotud. Skanni õpetaja kodulehel olev kood uuesti.',

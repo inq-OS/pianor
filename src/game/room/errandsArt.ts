@@ -8,8 +8,6 @@ import { t, type StringKey } from '../../core/text/strings';
 import { createBitmap, type Bitmap } from '../ui/pixel/bitmap';
 import { C } from '../ui/pixel/palette';
 
-/** The carrier standing in the doorway, as the teacher's box is: a framed box on the door's foot. */
-export const CARRIER_BOX = { w: 14, h: 34 } as const;
 /** One row of the list sheet: the picture cell, the words, the tick box. */
 export const SHEET = { row: 16, box: 13, picture: 13, pad: 6, w: 220 } as const;
 
@@ -21,10 +19,10 @@ function framed(w: number, h: number, edge: number, fill: number = C.clear): { w
   return b;
 }
 
-/** The carrier's placeholder: a framed box in the carrier's own colour. */
-export function carrierBox(carrier: Carrier): Bitmap {
+/** The carrier's placeholder: a framed box in the carrier's own colour, the size of a figure in the doorway (`doorwayFigure`). */
+export function carrierBox(carrier: Carrier, w: number, h: number): Bitmap {
   const edge = carrier.kind === 'kiur' ? C.gold : carrier.kind === 'wanderer' ? C.orange : C.pink;
-  return framed(CARRIER_BOX.w, CARRIER_BOX.h, edge);
+  return framed(w, h, edge);
 }
 
 /** A tick box in its state: empty, ticked (an ink tick), confirmed (sealed green with a white tick), sent back (red, empty). */
