@@ -197,7 +197,8 @@ function Test-Text($value, [int]$max, [bool]$optional) {
 function Get-Field($object, [string]$name) {
   $property = $object.PSObject.Properties[$name]
   if ($null -eq $property) { return $null }
-  return $property.Value
+  # the comma keeps an array whole: a function's output is unrolled, so an empty or one-item array would come back as nothing or as the item
+  return ,$property.Value
 }
 
 function Test-Words($errand) {
