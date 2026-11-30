@@ -293,4 +293,5 @@ An entry says only what holds now (d151): a later decision that changes one rewr
 | [d311](game.md#d311) | A closed place on the map is pressable and its name bubble says it is not open yet | ft_1_19, ft_1_18 |
 | [d312](game.md#d312) | While the student plays (practice, learning, a tug, a teaching), the game speaks in symbols and numbers, never in sentences | ft_1_21, ft_1_22, ft_1_32, ft_0_08 |
 | [d313](game.md#d313) | A parent sends real-life errands from a phone page on the home network; a carrier the parent picks brings the list into the room after one short play, and a finished list pays game coins, errand coins traded for real money, or a real-life token | ft_Y_17 |
+| [d314](art.md#d314) | Two grades in one picture: the place is nostalgic 1991 pixel art, and its small living details are made to the highest grade the stack allows | ft_1_19, ft_1_18 |
 <!-- /docs:index -->

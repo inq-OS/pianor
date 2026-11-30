@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { dustAt, firefliesAt, mothsAt, sparksAt, sprayAt } from './motes';
+import { beamAcross, dustAt, firefliesAt, mothsAt, sparksAt, sprayAt } from './motes';
+import type { Beam } from './motes';
 import { STILL_AIR, airOf } from './windField';
 
 const FIRE = { x: 200, y: 150 };
@@ -58,6 +59,41 @@ describe('ft_1_19.AC12 motes that glow (motes.ts: modern-looking sparks and fire
     }
   });
 
+  it('a young hot spark draws a short streak of dimmer, redder dots under it, and an old one none', () => {
+    let streaks = 0;
+    for (let t = 0; t < 60_000; t += 70) {
+      const sparks = sparksAt(t, FIRE, STILL_AIR, () => 1);
+      const heads = sparks.filter((s) => !s.trail);
+      for (const tail of sparks.filter((s) => s.trail)) {
+        streaks++;
+        const head = heads.find((h) => h.id === tail.id)!;
+        expect(head).toBeDefined();
+        expect(tail.y).toBeGreaterThan(head.y);
+        expect(tail.y - head.y).toBeLessThan(6);
+        expect(tail.glow).toBeLessThan(head.glow);
+        expect(tail.size).toBe(0);
+      }
+      // only one dot in three or so is a streak: the spark is the dot, the streak a hint
+      expect(sparks.filter((s) => s.trail).length).toBeLessThanOrEqual(heads.length);
+    }
+    expect(streaks).toBeGreaterThan(50);
+  });
+
+  it('a spark wavers more on the hot air the higher it has climbed', () => {
+    const sway = (low: boolean) => {
+      let sum = 0, n = 0;
+      for (let t = 0; t < 120_000; t += 50) {
+        for (const s of sparksAt(t, FIRE, STILL_AIR, () => 1)) {
+          if (s.trail) continue;
+          const up = FIRE.y - s.y;
+          if (low ? up > 6 && up < 18 : up > 30) { sum += Math.abs(s.x - FIRE.x); n++; }
+        }
+      }
+      return sum / n;
+    };
+    expect(sway(false)).toBeGreaterThan(1.3 * sway(true));
+  });
+
   it('fireflies stay over their patch of grass and are dark some of the time', () => {
     const box = { x: 40, y: 200, w: 300, h: 60 };
     let lit = 0, dark = 0;
@@ -97,23 +133,40 @@ describe('ft_1_19.AC12 motes that glow (motes.ts: modern-looking sparks and fire
     expect(mothsAt(4321, lamp, 4, 2)).toEqual(mothsAt(4321, lamp, 4, 2));
   });
 
-  it('dust stays in its shaft of light, drifts slowly, and swells up and fades softly', () => {
-    const box = { x: 196, y: 96, w: 124, h: 130 };
-    let most = 0, least = 9;
+  it('dust lights only inside its slanted beam, fades at the soft sides of the beam, and the near specks are bigger and quicker', () => {
+    const beam: Beam = { from: [{ x: 190, y: 100 }, { x: 232, y: 122 }], to: [{ x: 248, y: 266 }, { x: 318, y: 252 }] };
+    const corners = [beam.from[0], beam.from[1], beam.to[1], beam.to[0]];
+    const side = (a: { x: number; y: number }, b: { x: number; y: number }, p: { x: number; y: number }) => (b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x);
+    let most = 0, least = 99;
+    let edge = 0, edgeN = 0, middle = 0, middleN = 0;
     for (let t = 0; t < 120_000; t += 100) {
-      const dust = dustAt(t, box, 9);
+      const dust = dustAt(t, beam, 24);
       most = Math.max(most, dust.length);
       least = Math.min(least, dust.length);
       for (const d of dust) {
-        expect(d.x).toBeGreaterThanOrEqual(box.x);
-        expect(d.x).toBeLessThanOrEqual(box.x + box.w);
-        expect(d.y).toBeGreaterThanOrEqual(box.y);
-        expect(d.y).toBeLessThanOrEqual(box.y + box.h);
-        expect(d.glow).toBeLessThanOrEqual(0.75);
+        // inside the quad: on the same side of all four edges
+        const sides = corners.map((a, i) => Math.sign(side(a, corners[(i + 1) % 4]!, d)));
+        expect(new Set(sides.filter((v) => v !== 0)).size).toBe(1);
+        expect(d.glow).toBeLessThanOrEqual(0.8);
+        expect(d.size).toBeGreaterThan(0);
+        const across = beamAcross(beam, d);
+        if (across < 0.12 || across > 0.88) { edge += d.glow; edgeN++; } else if (across > 0.35 && across < 0.65) { middle += d.glow; middleN++; }
       }
     }
-    expect(most).toBeGreaterThan(2);
+    expect(most).toBeGreaterThan(8);
     expect(least).toBeLessThan(most);
+    expect(edge / Math.max(1, edgeN)).toBeLessThan(0.7 * (middle / middleN));
+    // a near speck (big) travels farther in a second than a far one (small)
+    const travel = (big: boolean) => {
+      let sum = 0, n = 0;
+      for (let t = 0; t < 60_000; t += 1000) {
+        const a = dustAt(t, beam, 24, 3, true), b = dustAt(t + 1000, beam, 24, 3, true);
+        a.forEach((d, k) => { const e = b[k]!; if ((d.size > 3.5) === big) { sum += Math.hypot(e.x - d.x, e.y - d.y); n++; } });
+      }
+      return sum / n;
+    };
+    expect(travel(true)).toBeGreaterThan(1.3 * travel(false));
+    expect(dustAt(4321, beam, 24, 2)).toEqual(dustAt(4321, beam, 24, 2));
   });
 
   it('spray flies only in a wind, more in a storm, and falls back to the rock it left', () => {

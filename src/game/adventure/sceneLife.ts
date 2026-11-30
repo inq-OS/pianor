@@ -177,7 +177,7 @@ const KNOLL_LIFE: SceneLife<NonNullable<ReturnType<typeof PAINTED.knoll.ready>>>
   live: (picture, look, air) => (look.phase === 'night' ? [] : [smokeLayer(air, knoll.fire, picture.smoke)]),
   motes: (picture, look, air, seed) => [
     // sparks off the embers, more when they flare
-    { source: (time) => sparksAt(time, knoll.fire, air, (t) => glowAt(t, picture.embers.frames.length, 3) / (picture.embers.frames.length - 1), seed), most: 36 },
+    { source: (time) => sparksAt(time, knoll.fire, air, (t) => glowAt(t, picture.embers.frames.length, 3) / (picture.embers.frames.length - 1), seed), most: 72 },
     // fireflies over the grass from dusk to dawn
     ...(look.phase === 'day' ? [] : [{ source: (time: number) => firefliesAt(time, KNOLL_FIREFLIES, 7, seed), most: 7 }]),
   ],
@@ -289,9 +289,9 @@ const TERRACE_LIFE: SceneLife<NonNullable<ReturnType<typeof PAINTED.terrace.read
   motes: (_picture, look, air, seed) => (lampLitAt(look.phase) ? [
     // moths round the lantern while it is lit, and a spark off the coals now and then
     { source: (time: number) => mothsAt(time, terrace.lamp, 4, seed), most: 4 },
-    { source: (time: number) => sparksAt(time, terrace.fire, air, (t) => 0.25 + 0.2 * glowAt(t, 3, 11) / 2, seed, 6), most: 6 },
+    { source: (time: number) => sparksAt(time, terrace.fire, air, (t) => 0.25 + 0.2 * glowAt(t, 3, 11) / 2, seed, 6), most: 12 },
     // and off the two torches nearest the eye, on the left by the barrel and left of the walk's mouth
-    ...TORCH_SPARKS.map((k) => ({ source: (time: number) => sparksAt(time, { x: terrace.torches[k]!.x, y: terrace.torches[k]!.y - 4 }, air, (t) => 0.2 + 0.25 * glowAt(t, 3, 21 + k) / 2, seed + k, 5), most: 5 })),
+    ...TORCH_SPARKS.map((k) => ({ source: (time: number) => sparksAt(time, { x: terrace.torches[k]!.x, y: terrace.torches[k]!.y - 4 }, air, (t) => 0.2 + 0.25 * glowAt(t, 3, 21 + k) / 2, seed + k, 5), most: 10 })),
   ] : []),
   gulls: { n: 3, span: 3, box: { x: 260, y: 14, w: 360, h: 50 } },
 };

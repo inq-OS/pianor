@@ -18,6 +18,10 @@ export interface Mote {
   colour: number;
   /** How wide its glow is, in fine pixels; 0 for a sharp dot with no glow. */
   size: number;
+  /** Which spark of a stream it is, when a mote has a streak (`trail`) that belongs to it. */
+  id?: number;
+  /** A dot of a hot spark's short streak, behind the spark itself. */
+  trail?: boolean;
 }
 
 /** A colour between `a` and `b` (0xRRGGBB) at `u`, 0 to 1. */
@@ -58,17 +62,32 @@ export function sparksAt(t: number, fire: { x: number; y: number }, air: Air, he
     const high = hash2(k, s.c + seed, 959) < 0.3;
     const life = high ? s.life : 1500 + 1500 * hash2(k, s.c + seed, 960);
     if (s.age > life) continue;
-    const a = s.age / 1000, u = s.age / life;
     // slower than a thrown thing: a first push up that dies away, and the high ones keep a steady climb on the warm air
     const rise = 20 + 18 * hash2(k, s.c + seed, 956);
     const climb = high ? 7 + 6 * hash2(k, s.c + seed, 961) : 0;
     // a gentle lean downwind, growing slowly as the spark slows: never a throw sideways
     const push = air.way * (1 + 1.5 * air.wind) * (0.3 + 0.7 * air.gust(s.born, fire.x));
-    const x = fire.x + (hash2(k, s.c + seed, 957) - 0.5) * 4 + push * a + 0.8 * Math.sin(a * (3 + 3 * hash2(k, s.c + seed, 958)) + k);
-    const y = fire.y - 3 - (rise * (1 - Math.exp(-0.8 * a))) / 0.8 - climb * a;
+    const x0 = fire.x + (hash2(k, s.c + seed, 957) - 0.5) * 4;
+    const at = (age: number): { x: number; y: number } => {
+      const a = Math.max(0, age) / 1000;
+      const up = (rise * (1 - Math.exp(-0.8 * a))) / 0.8 + climb * a;
+      // the hot air above a fire is never still: a spark wavers on eddies that grow as it climbs (d314)
+      const eddy = (0.6 + 0.09 * up) * (noise2(a * 1.6 + k * 3.7, s.c + k, 958 + seed) - 0.5) * 2;
+      return { x: x0 + push * a + eddy, y: fire.y - 3 - up };
+    };
+    const p = at(s.age), u = s.age / life;
     const flick = 0.75 + 0.25 * Math.sin(s.age / 37 + k * 2.1);
-    const cool = u * (SPARK.length - 1), low = Math.min(SPARK.length - 2, Math.floor(cool));
-    out.push({ x, y, glow: (1 - u) ** 0.8 * flick, colour: mix(SPARK[low]!, SPARK[low + 1]!, cool - low), size: 0 });
+    const colourAt = (v: number) => {
+      const cool = Math.min(1, v) * (SPARK.length - 1), low = Math.min(SPARK.length - 2, Math.floor(cool));
+      return mix(SPARK[low]!, SPARK[low + 1]!, cool - low);
+    };
+    const glow = (1 - u) ** 0.8 * flick;
+    out.push({ x: p.x, y: p.y, glow, colour: colourAt(u), size: 0, id: k });
+    // while young and quick, a spark draws a short streak under it as the eye keeps it, dimmer and cooler (d314)
+    if (s.age < 700) {
+      const tail = at(s.age - 55);
+      if (p.y - tail.y < -1) out.push({ x: tail.x, y: tail.y, glow: glow * 0.45 * (1 - s.age / 700), colour: colourAt(u + 0.35), size: 0, id: k, trail: true });
+    }
   }
   return out;
 }
@@ -149,25 +168,71 @@ export function mothsAt(t: number, lamp: { x: number; y: number }, n: number, se
   return out;
 }
 
-/** Dust in a shaft of daylight: warm and pale. */
+/** Dust in a shaft of daylight: warm and pale; the near specks, out of focus, a touch warmer. */
 const DUST = 0xfff2d2;
+const DUST_NEAR = 0xffe2b0;
+
+interface Point {
+  x: number;
+  y: number;
+}
 
 /**
- * Dust in a room's window light at `t` ms, `n` specks in `box` (the shaft of light): each drifts on a slow path of its
- * own, sinking a little, and shows only while it turns to the light, swelling up softly and fading again.
+ * A shaft of light through a room, in fine pixels of its picture: `from` is the window's edge it enters by and `to` the
+ * edge of its patch on the floor, end to end (`from[0]` falls to `to[0]`). Its two sides run between the ends.
  */
-export function dustAt(t: number, box: { x: number; y: number; w: number; h: number }, n: number, seed = 0): Mote[] {
+export interface Beam {
+  from: readonly [Point, Point];
+  to: readonly [Point, Point];
+}
+
+function lerp(a: Point, b: Point, u: number): Point {
+  return { x: a.x + (b.x - a.x) * u, y: a.y + (b.y - a.y) * u };
+}
+
+/** How far across `beam` the point `p` is, 0 on its first side, 1 on its second. */
+export function beamAcross(beam: Beam, p: Point): number {
+  const off = (a: Point, b: Point) => Math.abs((b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x)) / Math.hypot(b.x - a.x, b.y - a.y);
+  const one = off(beam.from[0], beam.to[0]), two = off(beam.from[1], beam.to[1]);
+  return one / (one + two);
+}
+
+/** A soft step from 0 at `a` to 1 at `b`. */
+function smooth(a: number, b: number, v: number): number {
+  const u = Math.max(0, Math.min(1, (v - a) / (b - a)));
+  return u * u * (3 - 2 * u);
+}
+
+/**
+ * Dust in a room's beam of daylight at `t` ms, `n` specks: each floats on slow eddies of its own, sinking a little, and
+ * lights only where it is inside the beam, brightest in its heart and fading over its soft sides, so a speck kindles as
+ * it drifts in and goes out as it drifts away. Specks lie at depths: a near one is bigger, softer and quicker across
+ * the eye, a far one a small bright point. A flat flake catches the sun as it turns, and flashes now and then.
+ * `every` keeps a place for each speck, lit or not, in its own order (for tests that follow one speck).
+ */
+export function dustAt(t: number, beam: Beam, n: number, seed = 0, every = false): Mote[] {
   const out: Mote[] = [];
-  const spread = (v: number) => Math.max(0, Math.min(1, (v - 0.2) / 0.6));
   for (let k = 0; k < n; k++) {
-    const beat = 4200 + 3800 * hash2(k, seed, 1061);
-    const u = t / beat + hash2(k, seed, 1062);
-    const c = Math.floor(u), f = u - c;
-    if (hash2(k, c + seed, 1063) < 0.35 || f > 0.7) continue;
-    const glow = 0.75 * Math.sin((Math.PI * f) / 0.7) ** 2;
-    const x = box.x + box.w * spread(noise2(t / 16_000 + k * 6.1, k, 1064 + seed));
-    const y = box.y + box.h * ((spread(noise2(t / 21_000 + k * 2.3, k + 60, 1065 + seed)) + t / 90_000) % 1);
-    out.push({ x, y, glow, colour: DUST, size: 3 });
+    const depth = hash2(k, seed, 1066);
+    // a near speck moves more across the eye in the same air
+    const pace = 0.55 + 0.9 * depth;
+    // across the beam: a slow wander that also carries it out over the sides now and then
+    const across = -0.2 + 1.4 * noise2((t * pace) / 14_000 + k * 6.1, k, 1064 + seed);
+    // along it, from the window down to the floor: a slow sink, with an eddy that lifts it again
+    const sink = (t * pace) / 160_000 + hash2(k, seed, 1062);
+    const along = (sink + 0.35 * (noise2((t * pace) / 11_000 + k * 2.3, k + 60, 1065 + seed) - 0.5) + 2) % 1;
+    const p = lerp(lerp(beam.from[0], beam.from[1], Math.max(0, Math.min(1, across))), lerp(beam.to[0], beam.to[1], Math.max(0, Math.min(1, across))), along);
+    // a tiny tremble of its own, as dust is never still
+    p.x += 0.8 * (noise2(t / 1700 + k, k + 90, 1067 + seed) - 0.5);
+    p.y += 0.8 * (noise2(t / 1900 + k, k + 120, 1068 + seed) - 0.5);
+    // lit only inside the beam: soft at its sides, at the window and on the floor, a little brighter near the window
+    const lit = smooth(0, 0.22, across) * smooth(1, 0.78, across) * smooth(0, 0.08, along) * smooth(1, 0.9, along) * (1 - 0.35 * along);
+    // a flat flake turning: mostly a steady small light, a short flash when it faces the sun
+    const turn = Math.sin(t / (900 + 1400 * hash2(k, seed, 1069)) + 6.3 * hash2(k, seed, 1070));
+    const flash = hash2(k, seed, 1071) < 0.4 ? Math.max(0, turn) ** 12 : 0;
+    const glow = Math.min(0.8, (0.45 + 0.25 * (1 - depth) + 0.35 * flash) * lit);
+    if (!every && glow < 0.03) continue;
+    out.push({ x: p.x, y: p.y, glow, colour: depth > 0.7 ? DUST_NEAR : DUST, size: 1.5 + 4 * depth });
   }
   return out;
 }
