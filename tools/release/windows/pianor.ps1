@@ -215,9 +215,10 @@ function Invoke-Local($req) {
     $on = $null
     if ($null -ne $req.Body) { try { $on = ([System.Text.Encoding]::UTF8.GetString($req.Body) | ConvertFrom-Json).on } catch { } }
     if (-not ($on -is [bool])) { return (New-Answer 400 $null) }
+    # the port opens (or closes) before the answer, and the file says on only once it is open
+    if (-not (Set-HomePort $on)) { return (New-Answer 500 $null) }
     $state.helper.on = $on
     Write-Home $state
-    $script:HomeOn = $on
     return (New-Answer 200 (Get-Status $state))
   }
   if ($req.Path -eq '/home-api/pair') {
@@ -384,6 +385,26 @@ function Start-Message {
   Open-Game
 }
 
+# The home port (TCP on every interface) opened or closed; false when it cannot open (another program has the port).
+$script:HomeListener = $null
+$script:HomeTask = $null
+function Set-HomePort([bool]$on) {
+  if ($on -and $null -eq $script:HomeListener) {
+    try {
+      $listener = [System.Net.Sockets.TcpListener]::new([System.Net.IPAddress]::Any, $HomePort)
+      $listener.Start()
+      $script:HomeListener = $listener
+      $script:HomeTask = $listener.AcceptTcpClientAsync()
+    } catch {
+      Write-Host "The home helper could not open port ${HomePort}: $($_.Exception.Message)"
+      return $false
+    }
+  } elseif (-not $on -and $null -ne $script:HomeListener) {
+    $script:HomeListener.Stop(); $script:HomeListener = $null; $script:HomeTask = $null
+  }
+  return $true
+}
+
 # The game's port (HttpListener, else TCP on loopback) and, while the helper is on, the home port (TCP on every
 # interface), served by one loop that waits on both.
 function Serve-All {
@@ -398,27 +419,16 @@ function Serve-All {
     $tcp.Start()
   }
   Start-Message
-  $script:HomeOn = $false
-  try { $script:HomeOn = [bool](Read-Home).helper.on } catch { }
-  $homeListener = $null; $homeTask = $null
+  $on = $false
+  try { $on = [bool](Read-Home).helper.on } catch { }
+  if ($on -and -not (Set-HomePort $true)) {
+    # the file says off again, so the teacher's Home page shows the helper as it is
+    try { $state = Read-Home; $state.helper.on = $false; Write-Home $state } catch { }
+  }
   if ($null -ne $http) { $gameTask = $http.GetContextAsync() } else { $gameTask = $tcp.AcceptTcpClientAsync() }
   while ($true) {
-    if ($script:HomeOn -and $null -eq $homeListener) {
-      try {
-        $homeListener = [System.Net.Sockets.TcpListener]::new([System.Net.IPAddress]::Any, $HomePort)
-        $homeListener.Start()
-        $homeTask = $homeListener.AcceptTcpClientAsync()
-      } catch {
-        Write-Host "The home helper could not open port ${HomePort}: $($_.Exception.Message)"
-        $homeListener = $null; $script:HomeOn = $false
-        # the file says off again, so the teacher's Home page shows the helper as it is
-        try { $state = Read-Home; $state.helper.on = $false; Write-Home $state } catch { }
-      }
-    } elseif (-not $script:HomeOn -and $null -ne $homeListener) {
-      $homeListener.Stop(); $homeListener = $null; $homeTask = $null
-    }
     $tasks = @($gameTask)
-    if ($null -ne $homeTask) { $tasks += $homeTask }
+    if ($null -ne $script:HomeTask) { $tasks += $script:HomeTask }
     $done = [System.Threading.Tasks.Task]::WaitAny([System.Threading.Tasks.Task[]]$tasks, 500)
     if ($done -lt 0) { continue }
     if ($done -eq 0) {
@@ -427,8 +437,8 @@ function Serve-All {
       else { $gameTask = $tcp.AcceptTcpClientAsync(); Serve-Tcp $result ${function:Invoke-Game} }
     } else {
       $client = $null
-      try { $client = $homeTask.Result } catch { }
-      $homeTask = $homeListener.AcceptTcpClientAsync()
+      try { $client = $script:HomeTask.Result } catch { }
+      $script:HomeTask = $script:HomeListener.AcceptTcpClientAsync()
       if ($null -ne $client) { Serve-Tcp $client ${function:Invoke-Home} }
     }
   }
