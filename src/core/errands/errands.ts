@@ -11,10 +11,12 @@ import { idSchema } from '../contracts';
 
 export const MAX_ERRANDS = 8;
 /** The pictures a parent picks an errand by, the treats a token stands for, and the custom visitors (ids of the painter's pictures). */
-export const ERRAND_PICTURES = ['bed', 'dishes', 'teeth', 'tidy-room', 'trash', 'homework', 'pet', 'shoes', 'laundry', 'table', 'plants', 'other'] as const;
+export const ERRAND_PICTURES = ['bed', 'dishes', 'teeth', 'tidy-room', 'trash', 'homework', 'pet', 'shoes', 'laundry', 'clothes', 'table', 'plants', 'other'] as const;
 export const TOKENS = ['movie-cassette', 'ice-cream', 'ticket'] as const;
 export const VISITORS = ['cinema-operator', 'ice-cream-seller'] as const;
 export const DEFAULT_COIN_CENTS = 50;
+/** The values the parent picks an errand coin's worth from, in cents (the parent's page offers only these). */
+export const COIN_PRESETS = [50, 100, 150, 200] as const;
 
 /** Text the parent typed: shown as text only, never as markup (Security in the feature file); no control characters. */
 function parentText(max: number) {
@@ -52,6 +54,8 @@ export const prizeSchema = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('game-coins'), count: z.int().min(1).max(99) }),
   z.strictObject({ kind: z.literal('errand-coins'), count: z.int().min(1).max(99) }),
   z.strictObject({ kind: z.literal('token'), token: z.enum(TOKENS), words: z.exactOptional(parentText(60)) }),
+  /** No prize: a list of the student's own duties (the parent's choice). */
+  z.strictObject({ kind: z.literal('none') }),
 ]);
 export type Prize = z.infer<typeof prizeSchema>;
 
@@ -93,6 +97,19 @@ export type HistoryEntry = z.infer<typeof historyEntrySchema>;
 export const playerSchema = z.strictObject({ id: z.string().min(1).max(64), name: z.string().min(1).max(40) });
 export type Player = z.infer<typeof playerSchema>;
 
+/** At most this many errands kept for later lists. AX-3 provisional (TODO(architect) in ft_Y_17). */
+export const MAX_SAVED = 16;
+
+/** An errand the parent saved to pick again for a later list: shown on the page as one more tile. */
+export const savedErrandSchema = z.strictObject({
+  /** `s1`, `s2`, ... */
+  id: idSchema,
+  picture: z.enum(ERRAND_PICTURES),
+  words: parentText(60),
+  line: z.exactOptional(parentText(120)),
+});
+export type SavedErrand = z.infer<typeof savedErrandSchema>;
+
 export const errandBookSchema = z.strictObject({
   /** The players the game told about (`setPlayers`), so the parent can pick one. */
   players: z.array(playerSchema).max(16),
@@ -101,19 +118,37 @@ export const errandBookSchema = z.strictObject({
   lists: z.array(errandListSchema),
   cashIns: z.array(cashInSchema),
   history: z.array(historyEntrySchema),
+  /** Errands saved for later lists (none in a book written before they existed). */
+  saved: z.array(savedErrandSchema).max(MAX_SAVED).default([]),
 });
 export type ErrandBook = z.infer<typeof errandBookSchema>;
 
 export type Refusal =
   | 'bad-list' | 'bad-value' | 'list-open' | 'no-player' | 'same-id' | 'no-list' | 'no-errand' | 'wrong-state' | 'no-token'
-  | 'no-cash-in' | 'mismatch';
+  | 'no-cash-in' | 'mismatch' | 'full';
 export type Step = { readonly ok: true; readonly book: ErrandBook } | { readonly ok: false; readonly why: Refusal };
 
 const refuse = (why: Refusal): Step => ({ ok: false, why });
 const done = (book: ErrandBook): Step => ({ ok: true, book });
 
 export function emptyBook(): ErrandBook {
-  return { players: [], coinCents: DEFAULT_COIN_CENTS, lists: [], cashIns: [], history: [] };
+  return { players: [], coinCents: DEFAULT_COIN_CENTS, lists: [], cashIns: [], history: [], saved: [] };
+}
+
+/** The parent saves an errand for later lists; the same picture and words are kept once. */
+export function saveErrand(book: ErrandBook, errand: Omit<SavedErrand, 'id'>): Step {
+  const words = errand.words.trim();
+  if (book.saved.some((s) => s.picture === errand.picture && s.words === words)) return done(book);
+  if (book.saved.length >= MAX_SAVED) return refuse('full');
+  const next = Math.max(0, ...book.saved.map((s) => Number(s.id.slice(1)) || 0)) + 1;
+  const line = errand.line?.trim();
+  const parsed = savedErrandSchema.safeParse({ id: `s${next}`, picture: errand.picture, words, ...(line ? { line } : {}) });
+  return parsed.success ? done({ ...book, saved: [...book.saved, parsed.data] }) : refuse('bad-value');
+}
+
+/** The parent forgets a saved errand. */
+export function forgetErrand(book: ErrandBook, id: string): Step {
+  return book.saved.some((s) => s.id === id) ? done({ ...book, saved: book.saved.filter((s) => s.id !== id) }) : refuse('no-errand');
 }
 
 /** The game names its players (id and name) for the parent's page. */
@@ -123,8 +158,7 @@ export function setPlayers(book: ErrandBook, players: readonly Player[]): Step {
 }
 
 export function setCoinCents(book: ErrandBook, cents: number): Step {
-  const parsed = errandBookSchema.shape.coinCents.safeParse(cents);
-  return parsed.success ? done({ ...book, coinCents: parsed.data }) : refuse('bad-value');
+  return (COIN_PRESETS as readonly number[]).includes(cents) ? done({ ...book, coinCents: cents }) : refuse('bad-value');
 }
 
 /** The player's list that is not closed yet (one at most). */
