@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { blit, createBitmap, recolor, toRgba, type Bitmap } from './bitmap';
 import { FOCUS_RING, barBitmap, focusRingBitmap, inkBarBitmap, inkStar, labelOverflow, panelBitmap, tinted, trayBitmap, type BarColors, type PanelKind, type TrayKind } from './frames';
-import { BUBBLE_ALPHA, choicePatch, closePlate, goldChip, OPTION_PLATE, OPTION_SIZE, optionFocus, optionPlate, stripCell, wornInk, type PlateLook } from './bubbleArt';
+import { bagPatch, BUBBLE_ALPHA, choicePatch, closePlate, goldChip, OPTION_PLATE, OPTION_SIZE, optionFocus, optionPlate, stripCell, wornInk, type PlateLook } from './bubbleArt';
 import { C } from './palette';
 import { drawnText, letterBoxOf, LINE_GAP, LINE_HEIGHT, renderText, TAIL, type TextOptions } from './font';
 import { MASCOT, STAR_EMPTY, STAR_FULL, type MascotFrame } from './sprites';
@@ -209,7 +209,7 @@ export interface PixelButtonOptions {
    * parchment (the main menu, ft_1_07): no panel at all, letters in dark ink that turn red under the pointer, with a red
    * line drawn under them; its icon is drawn in the same ink.
    */
-  look?: 'button' | 'card' | 'tab' | 'bandCell' | 'bandSlot' | 'ink' | 'bubble' | 'bubbleClose' | 'bubbleChoice';
+  look?: 'button' | 'card' | 'tab' | 'bandCell' | 'bandSlot' | 'ink' | 'bubble' | 'bubbleClose' | 'bubbleChoice' | 'bagItem';
   /** A cell of the strip that is the screen's main action (Play again, Done): a lighter wood with a honey edge (ft_1_20). */
   main?: boolean;
   /** A worn option that is on, beside More on the strip: a gold chip with its picture in dark ink (ft_1_20). */
@@ -556,6 +556,8 @@ export class PixelButton {
       const look = this.plateLook();
       return look === 'plain' ? createBitmap(width, height) : choicePatch(look);
     }
+    // a thing in the open backpack lies on the lining: a patch under it only under the pointer or while pressed
+    if (!picture && this.look === 'bagItem') return bagPatch(width, height, this.plateLook());
     if (!picture && this.look === 'bandCell' && this.options.worn) return goldChip(width, height);
     if (!picture && this.look === 'bandCell') return stripCell(width, height, this.options.main && this.plateLook() === 'plain' ? 'main' : this.plateLook());
     if (!picture && this.look === 'bandSlot') return trayBitmap(width, height, this.trayKind());

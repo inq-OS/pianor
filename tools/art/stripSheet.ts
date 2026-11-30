@@ -1,10 +1,11 @@
 import { bubbleLayout, cellSpan, pinFlow, PIN_ROWS } from '../../src/core/layout/bubble.ts';
 import { blit, createBitmap, type Bitmap } from '../../src/game/ui/pixel/bitmap.ts';
-import { BACKPACK, BUBBLE_ALPHA, choicesSausage, openBackpack, openBagPlaces, OPEN_BAG, OPTION_PLATE, closePlate, NEW_ITEM_DOT, optionFocus, optionPlate, pinCell, pressRing, stripBitmap, wornChip, type PlateLook } from '../../src/game/ui/pixel/bubbleArt.ts';
+import { BACKPACK, bagPaper, bagPatch, BAG_PAD, BUBBLE_ALPHA, choicesSausage, ERRAND_CORNER, OPTION_PLATE, closePlate, NEW_ITEM_DOT, optionFocus, optionPlate, pinCell, pressRing, stripBitmap, wornChip, type PlateLook } from '../../src/game/ui/pixel/bubbleArt.ts';
 import { tinted } from '../../src/game/ui/pixel/frames.ts';
 import { measure, renderText } from '../../src/game/ui/pixel/font.ts';
 import { ICONS } from '../../src/game/ui/pixel/iconArt.ts';
-import { acorn, goldenLeaf, oakLeaf, seedOfLife, singingBranch } from '../../src/game/ui/pixel/prizeArt.ts';
+import { acorn, goldenLeaf, oakLeaf, prizePicture, seedOfLife } from '../../src/game/ui/pixel/prizeArt.ts';
+import { coinPicture, errandListPicture, tokenPicture } from '../../src/game/ui/pixel/errandArt.ts';
 import { C, PALETTE } from '../../src/game/ui/pixel/palette.ts';
 import { TOOL_ICONS } from '../../src/game/ui/pixel/toolArt.ts';
 import { itemPicture, signOnly, type ItemSign } from '../../src/game/ui/pixel/itemArt.ts';
@@ -163,26 +164,34 @@ export function noteMock(): Mock {
   return { cells: b, glass: [{ pic: glass, x: 0, y: 0 }], fine };
 }
 
-/** A scene with the backpack in the top right corner and its page open. */
+/** A scene with the backpack in the top right corner opened as the game opens it, the errand list's shortcut beside it. */
 export function sceneMock(): Mock {
   const b = createBitmap(W, H);
   // a plain dusk ground standing in for a painted picture (180 rows: nothing pinned)
   for (let y = 0; y < H; y++) fill(b, 0, y, W, 1, y < 90 ? C.duskLight : y < 120 ? C.dusk : C.duskDark);
   corners(b, false);
-  // the corner's backpack itself grows and opens (it is not drawn twice): the open bag keeps the small one's top right
-  // corner, beside the gear, and holds nine of its items, more below
-  const bag = { x: W - 3 - ICONS.settings.width - 4 - BACKPACK.width, y: 3 };
-  const bx = bag.x + BACKPACK.width - OPEN_BAG.w, by = bag.y;
-  blit(b, openBackpack({ down: true }), bx, by);
-  const kept = [oakLeaf(), acorn(), goldenLeaf(), singingBranch(), seedOfLife(), acorn(), oakLeaf(), goldenLeaf(), seedOfLife()];
-  const fine: FineOverlay[] = [];
-  openBagPlaces().forEach((place, i) => {
-    const pic = kept[i]!;
-    fine.push({ pic, x: (bx + place.x) * 2 + ((place.w * 2 - pic.width) >> 1), y: (by + place.y) * 2 + ((place.h * 2 - pic.height) >> 1) });
+  const bag = { x: W - 3 - ICONS.settings.width - 2 - BACKPACK.width, y: 3 };
+  blit(b, BACKPACK, bag.x, bag.y);
+  // the errand list's shortcut, left of the bag while errands are open (ft_Y_17)
+  blit(b, ERRAND_CORNER, bag.x - 2 - ERRAND_CORNER.width, bag.y);
+  // the open bag: the menu's grid of 30 x 24 cells, 4 to a row, under the bag, its right edge on the screen's
+  const cell = { w: 30, h: 24 }, gap = 2, columns = 4, rows = 3;
+  const w = columns * cell.w + (columns - 1) * gap + 2 * BAG_PAD, h = rows * cell.h + (rows - 1) * gap + 2 * BAG_PAD;
+  const x0 = W - w, y0 = bag.y + BACKPACK.height + 2;
+  const kept = [
+    oakLeaf(), acorn(), goldenLeaf(), seedOfLife(),
+    prizePicture('copper-coin', 5)!, prizePicture('silver-coin')!, prizePicture('glass-bead')!, prizePicture('brass-button')!,
+    errandListPicture(2, 5), coinPicture('errand', 9), tokenPicture('ticket', 3), tokenPicture('ice-cream', 2),
+  ];
+  const fine: FineOverlay[] = [{ pic: bagPaper(w, h), x: x0 * 2, y: y0 * 2 }];
+  kept.forEach((pic, i) => {
+    const cx = x0 + BAG_PAD + (i % columns) * (cell.w + gap), cy = y0 + BAG_PAD + Math.floor(i / columns) * (cell.h + gap);
+    // the second item lies under the pointer: its patch shows
+    if (i === 1) fine.push({ pic: bagPatch(cell.w * 2, cell.h * 2, 'hover'), x: cx * 2, y: cy * 2 });
+    fine.push({ pic, x: cx * 2 + ((cell.w * 2 - pic.width) >> 1), y: cy * 2 + ((cell.h * 2 - pic.height) >> 1) });
   });
   return { cells: b, fine };
 }
-
 
 /** Every plate in every look, and every picture the strip may hold. */
 export function kitMock(): Mock {

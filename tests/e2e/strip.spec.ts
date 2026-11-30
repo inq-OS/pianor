@@ -143,14 +143,14 @@ test.describe('the strip and the corners (ft_1_20, d282)', () => {
     expectNoErrors(errors);
   });
 
-  test('ft_1_20.AC13 in the room the backpack opened over the player\'s card closes the card, and its empty line fits inside its panel', async ({ page }) => {
+  test('ft_1_20.AC13 in the room the backpack opened over the player\'s card closes the card, and the empty bag says so in its tooltip with no words on it', async ({ page }) => {
     const errors = await openGame(page, '?device=virtual');
     await startScene(page, 'profile');
     await waitForScene(page, 'profile');
     const labelled = (label: string) => page.evaluate((l) => (window.__game.scene.getScene('profile') as unknown as { buttons: { labelFit(): { label: string } }[] }).buttons.findIndex((b) => b.labelFit().label === l), label);
     const state = () => page.evaluate(() => {
-      const s = window.__game.scene.getScene('profile') as unknown as { cardOpen: boolean; menuOpen: boolean; menu: { buttons: { labelFit(): { label: string; overflow: number } }[] } | null };
-      return { card: s.cardOpen, menu: s.menuOpen, fits: (s.menu?.buttons ?? []).map((b) => b.labelFit()) };
+      const s = window.__game.scene.getScene('profile') as unknown as { cardOpen: boolean; menuOpen: boolean; menu: { buttons: { options: { tooltip?: string; iconOnly?: boolean } }[] } | null };
+      return { card: s.cardOpen, menu: s.menuOpen, inside: (s.menu?.buttons ?? []).map((b) => ({ tooltip: b.options.tooltip, iconOnly: b.options.iconOnly })) };
     });
     await clickButton(page, 'profile', await labelled('Your card'));
     await expect.poll(async () => (await state()).card).toBe(true);
@@ -158,8 +158,7 @@ test.describe('the strip and the corners (ft_1_20, d282)', () => {
     await expect.poll(async () => (await state()).menu).toBe(true);
     const open = await state();
     expect(open.card).toBe(false);
-    expect(open.fits).toEqual([{ label: 'Nothing in the backpack yet', overflow: expect.any(Number) }]);
-    expect(open.fits[0]!.overflow).toBeLessThanOrEqual(0);
+    expect(open.inside).toEqual([{ tooltip: 'Nothing in the backpack yet', iconOnly: true }]);
     expectNoErrors(errors);
   });
 

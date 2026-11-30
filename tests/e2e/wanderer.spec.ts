@@ -159,7 +159,7 @@ test.describe('a wanderer in any scene', () => {
     expectNoErrors(errors);
   });
 
-  test('keepsakes with no picture yet are listed in the backpack by their whole names, each inside its line', async ({ page }) => {
+  test('keepsakes lie in the open backpack as their pictures, each named in its tooltip, with no words written in the bag', async ({ page }) => {
     const errors = await openGame(page);
     await page.evaluate(async () => {
       const { profiles } = window.__game.registry.get('context');

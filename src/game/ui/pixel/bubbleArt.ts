@@ -277,125 +277,166 @@ export const BACKPACK: Bitmap = fromAscii([
 /** The dot a new item puts on the backpack's top right corner until the backpack is opened. */
 export const NEW_ITEM_DOT: Bitmap = fromAscii(['.kk.', 'kyrk', 'krrk', '.kk.'], { k: C.ink, r: C.red, y: C.redLight });
 
-/** The open bag: its size in cells, and the 3 x 3 places its items lie in (each holds a 56 x 40 fine picture). */
-export const OPEN_BAG = { w: 112, h: 106 } as const;
-const BAG_CELL = { w: 30, h: 22 } as const;
-const BAG_INSIDE = { x: 11, y: 30, cols: 3, rows: 3 } as const;
+// --- the bag opened as a menu: its inside, at any size --------------------------------------------------------------
 
-/** Where the open bag's items lie, row by row, in cells from the bag's top left: 3 x 3, the first of the rows shown. */
-export function openBagPlaces(): { x: number; y: number; w: number; h: number }[] {
-  const places: { x: number; y: number; w: number; h: number }[] = [];
-  for (let r = 0; r < BAG_INSIDE.rows; r++) for (let c = 0; c < BAG_INSIDE.cols; c++) places.push({ x: BAG_INSIDE.x + c * BAG_CELL.w, y: BAG_INSIDE.y + r * BAG_CELL.h, ...BAG_CELL });
-  return places;
-}
-
-/**
- * The backpack opened (a press on it), `OPEN_BAG` large: the corner's own backpack grown, drawn in its place with its top right
- * corner where the small one's was, never beside it; the flap thrown back over the top with its buckle hanging, the
- * dark inside where the items lie in 3 x 3 places with no box round them (`openBagPlaces`), the front wall's lip and
- * pocket across the foot, straps down both sides. `more` adds the side strap's arrows: up when rows lie above the ones
- * shown, down when rows lie below (the wheel, a drag or the arrows scroll them).
- */
-export function openBackpack(more: { up?: boolean; down?: boolean } = {}): Bitmap {
-  const b = createBitmap(OPEN_BAG.w, OPEN_BAG.h);
-  const bag = bagBrush(b);
-  const inBottom = BAG_INSIDE.y + BAG_INSIDE.rows * BAG_CELL.h + 2;
-  bagBody(bag);
-  bagInside(bag, inBottom);
-  bagLip(bag, inBottom);
-  bagFlap(bag);
-  // the side strap's arrows when rows lie above or below the ones shown
-  if (more.up) bagArrow(bag, OPEN_BAG.w - 10, BAG_TOP + 6, true);
-  if (more.down) bagArrow(bag, OPEN_BAG.w - 10, inBottom - 8, false);
-  return b;
-}
-
-const BAG_TOP = 22;
-
-interface BagBrush {
-  put: (x: number, y: number, c: number) => void;
-  rect: (x0: number, y0: number, w: number, h: number, c: number) => void;
-}
-
-function bagBrush(b: { width: number; height: number; pixels: Uint8Array }): BagBrush {
+/** Pixels put on a bitmap, cut at its edges. */
+function bagBrush(b: { width: number; height: number; pixels: Uint8Array }): { put: (x: number, y: number, c: number) => void; rect: (x0: number, y0: number, w: number, h: number, c: number) => void } {
   const put = (x: number, y: number, c: number) => {
     if (x >= 0 && y >= 0 && x < b.width && y < b.height) b.pixels[y * b.width + x] = c;
   };
   return { put, rect: (x0, y0, w, h, c) => { for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++) put(x, y, c); } };
 }
 
-/** Half the body's width at row `y`: a leather sack, its sides bulging a cell, rounded at the foot. */
-function bagHalf(y: number): number {
-  const t = (y - BAG_TOP) / (OPEN_BAG.h - 1 - BAG_TOP);
-  const bulge = Math.round(2 * Math.sin(Math.PI * Math.min(1, t * 1.2)));
-  const foot = t > 0.94 ? Math.round(((t - 0.94) / 0.06) ** 2 * 4) : 0;
-  return 52 + bulge - foot;
+/**
+ * How far the opened bag reaches round its items, in layout cells: the flap thrown back above them, the leather walls at
+ * their sides, the front lip below. The scene opens the backpack's menu with this as its pad.
+ */
+export const BAG_PAD = 11;
+
+/**
+ * The backpack opened (ft_1_20, d282): what the student looks into, `width` by `height` layout cells, painted on the fine
+ * grid. A leather sack seen from above and in front: its sides bulge, its foot is round; the flap is thrown back behind
+ * the mouth, its darker underside showing and its strap and buckle hanging over the back rim; inside, the dark lining,
+ * darkest under the rim and at the sides; the front wall's thick rolled lip curves up at both ends round what
+ * the bag holds, stitched, with a small pocket and its stud. The items lie on the lining (the scene draws them as
+ * `bagItem` buttons); no words on it. As in MI's inventories a thing is read by its picture, its name in its tooltip.
+ */
+export function bagPaper(width: number, height: number): Bitmap {
+  const W = width * 2, H = height * 2;
+  const b = createBitmap(W, H);
+  const g: BagGeometry = { b, W, H, cx: W / 2, flapFoot: 20, rimY: 18, lipY: H - 24, ...bagBrush(b) };
+  bagSack(g);
+  bagFlapBack(g);
+  bagMouth(g);
+  bagStrap(g);
+  bagFrontLip(g);
+  bagPocket(g);
+  return b;
 }
 
-function bagBody({ put }: BagBrush): void {
-  const bottom = OPEN_BAG.h - 1;
-  for (let y = BAG_TOP; y <= bottom; y++) {
-    const h = bagHalf(y), l = 56 - h, r = 55 + h;
-    for (let x = l; x <= r; x++) put(x, y, x === l || x === r || y === bottom ? C.ink : x <= l + 2 ? C.brownLight : x >= r - 3 ? C.brownDark : C.brown);
-    // the straps down both sides, darker, stitched
-    for (const sx of [l + 4, r - 7]) for (let k = 0; k < 4; k++) put(sx + k, y, k === 0 || k === 3 || y % 4 !== 0 ? C.brownDark : C.brown);
+interface BagGeometry {
+  b: Bitmap; W: number; H: number; cx: number; flapFoot: number; rimY: number; lipY: number;
+  put: (x: number, y: number, c: number) => void;
+  rect: (x0: number, y0: number, w: number, h: number, c: number) => void;
+}
+/** How far the mouth's curves bend at x: 0 at the middle, 1 at the ends. */
+const bagEnd = ({ cx }: BagGeometry, x: number) => ((x - cx) / (cx - 6)) ** 2;
+/** The back rim's row at x: it sags toward the ends. */
+const bagRim = (g: BagGeometry, x: number) => g.rimY + Math.round(5 * bagEnd(g, x));
+/** The front lip's row at x: it rises toward the ends. */
+const bagLipAt = (g: BagGeometry, x: number) => g.lipY - Math.round(9 * bagEnd(g, x));
+
+/** The body: sides bulging, foot round, lit on the left, dark on the right, an ink line round it. */
+function bagSack({ W, H, rimY, put }: BagGeometry): void {
+  for (let y = rimY - 2; y < H; y++) {
+    const t = (y - rimY) / (H - rimY);
+    const bulge = 3 * Math.sin(Math.PI * Math.min(1, Math.max(0, t)));
+    const foot = t > 0.82 ? ((t - 0.82) / 0.18) ** 2 * 14 : 0;
+    const l = Math.round(3 - bulge + foot), r = Math.round(W - 4 + bulge - foot);
+    for (let x = Math.max(0, l); x <= Math.min(W - 1, r); x++) put(x, y, x <= l || x >= r || y === H - 1 ? C.ink : x <= l + 3 ? C.brownLight : x >= r - 4 ? C.brownDark : C.brown);
   }
 }
 
-/** The opening: the back wall's rim, then the dark inside, deepest at the back. */
-function bagInside({ put }: BagBrush, inBottom: number): void {
-  const inTop = BAG_TOP + 4;
-  for (let y = BAG_TOP; y < inTop; y++) for (let x = 14; x < OPEN_BAG.w - 14; x++) put(x, y, y === BAG_TOP ? C.ink : y === BAG_TOP + 1 ? C.brownLight : C.brown);
-  for (let y = inTop; y < inBottom; y++) {
-    const l = 56 - bagHalf(y) + 9, r = 55 + bagHalf(y) - 9;
-    for (let x = l; x <= r; x++) put(x, y, x === l || x === r ? C.ink : y < inTop + 6 ? C.night : C.panelDark);
-  }
-}
-
-/** The front wall's lip, curving up at its ends as soft leather does round a full bag, with a stitched pocket. */
-function bagLip({ put, rect }: BagBrush, inBottom: number): void {
-  const W = OPEN_BAG.w;
-  for (let x = 6; x < W - 6; x++) {
-    const top = inBottom - 3 - Math.round(3 * (1 - Math.sin((Math.PI * (x - 6)) / (W - 12))));
-    put(x, top, C.ink);
-    put(x, top + 1, C.brownLight);
-    for (let y = top + 2; y < inBottom + 2; y++) put(x, y, C.brown);
-  }
-  rect(34, inBottom + 3, 44, 1, C.ink);
-  rect(34, inBottom + 4, 44, 9, C.brown);
-  for (let x = 35; x < 77; x += 2) put(x, inBottom + 5, C.brownLight);
-  rect(34, inBottom + 3, 1, 10, C.ink);
-  rect(77, inBottom + 3, 1, 10, C.ink);
-}
-
-/** The flap thrown back over the top, a lighter half round with its seam, and the strap and buckle hanging over the rim. */
-function bagFlap({ put, rect }: BagBrush): void {
-  for (let y = 0; y < BAG_TOP + 2; y++) {
-    const t = 1 - y / (BAG_TOP + 2);
-    const halfW = Math.round(46 * Math.sqrt(Math.max(0, 1 - t * t * 0.55)));
-    const l = 56 - halfW, r = 55 + halfW;
-    if (y === 0) rect(l + 6, y, r - l - 11, 1, C.ink);
-    else if (y < 3) {
-      put(l + 4 - y, y, C.ink);
-      put(r - 4 + y, y, C.ink);
-      rect(l + 5 - y, y, r - l - 9 + 2 * y, 1, C.brownLight);
-    } else {
-      for (let x = l; x <= r; x++) put(x, y, x === l || x === r ? C.ink : y === 3 ? C.honey : C.brownLight);
-      if (y > 4 && y < BAG_TOP - 1) {
-        put(l + 3, y, y % 3 ? C.brown : C.brownLight);
-        put(r - 3, y, y % 3 ? C.brown : C.brownLight);
-      }
+/** The flap thrown back behind the mouth: a round tongue, its darker underside showing, lit along its edge, stitched. */
+function bagFlapBack({ cx, flapFoot, put }: BagGeometry): void {
+  for (let y = 0; y < flapFoot; y++) {
+    const t = 1 - y / flapFoot;
+    const half = Math.round((cx - 26) * Math.sqrt(Math.max(0, 1 - t * t * 0.85)));
+    const l = Math.round(cx - half), r = Math.round(cx + half) - 1;
+    for (let x = l; x <= r; x++) {
+      const edge = x === l || x === r || y === 0;
+      const stitch = (y === 3 && x > l + 3 && x < r - 3 && x % 3 === 0) || ((x === l + 3 || x === r - 3) && y > 3 && y % 3 === 0);
+      put(x, y, edge ? C.ink : y < 2 || x === l + 1 ? C.brownLight : stitch ? C.brown : C.brownDark);
     }
   }
-  rect(52, BAG_TOP - 2, 8, 10, C.brownDark);
-  rect(51, BAG_TOP - 2, 1, 10, C.ink);
-  rect(60, BAG_TOP - 2, 1, 10, C.ink);
-  rect(51, BAG_TOP + 8, 10, 1, C.ink);
-  rect(53, BAG_TOP + 3, 6, 4, C.gold);
-  rect(54, BAG_TOP + 4, 4, 2, C.brownDark);
-  put(53, BAG_TOP + 3, C.goldLight);
 }
 
-function bagArrow({ put }: BagBrush, x: number, y: number, up: boolean): void {
-  for (let k = 0; k < 4; k++) for (let i = -k; i <= k; i++) put(x + i, up ? y + k : y + 3 - k, k === 3 ? C.honeyDark : C.honey);
+/** The mouth: the back rim over the lining, the lining darkest under the rim and at the sides, its seams stitched. */
+function bagMouth(g: BagGeometry): void {
+  const { W, cx, rimY, lipY, put } = g;
+  for (let x = 6; x < W - 6; x++) {
+    const top = bagRim(g, x), bottom = bagLipAt(g, x);
+    put(x, top - 2, C.ink); put(x, top - 1, C.brownLight); put(x, top, C.brownDark);
+    const near = Math.abs(x - cx) / (cx - 6);
+    for (let y = top + 1; y < bottom; y++) put(x, y, y < top + 4 ? C.ink : y < top + 10 || near > 0.93 ? C.night : C.panelDark);
+  }
+  for (let y = rimY + 8; y < lipY - 6; y += 3) { put(9, y + Math.round(5 * bagEnd(g, 9)) - 4, C.brownDark); put(W - 10, y + Math.round(5 * bagEnd(g, W - 10)) - 4, C.brownDark); }
 }
+
+/** The strap and buckle hanging over the back rim, in the middle. */
+function bagStrap({ cx, flapFoot, put, rect }: BagGeometry): void {
+  const sx = Math.round(cx) - 5;
+  rect(sx, flapFoot - 6, 10, 16, C.brownDark);
+  rect(sx - 1, flapFoot - 6, 1, 16, C.ink);
+  rect(sx + 10, flapFoot - 6, 1, 16, C.ink);
+  rect(sx - 1, flapFoot + 10, 12, 1, C.ink);
+  rect(sx + 1, flapFoot + 3, 8, 5, C.gold);
+  rect(sx + 3, flapFoot + 4, 4, 3, C.brownDark);
+  put(sx + 1, flapFoot + 3, C.goldLight);
+}
+
+/** The front lip: a thick rolled edge, stitched, over the front wall. */
+function bagFrontLip(g: BagGeometry): void {
+  const { b, W, H, put } = g;
+  const at = (x: number, y: number) => b.pixels[y * W + x]!;
+  const roll = [C.ink, C.honey, C.brownLight, -1, C.brown, C.brownDark];
+  for (let x = 4; x < W - 4; x++) {
+    const top = bagLipAt(g, x);
+    roll.forEach((c, i) => put(x, top + i, c === -1 ? (x % 3 === 0 ? C.honey : C.brownLight) : c));
+    for (let y = Math.max(0, top + 6); y < H - 1; y++) {
+      const was = at(x, y);
+      if (was === C.ink || was === 0) continue;
+      put(x, y, y > H - 6 ? C.brownDark : was === C.brownLight || was === C.brownDark ? was : C.brown);
+    }
+  }
+}
+
+/** The pocket on the front wall: its own flap and a brass stud. */
+function bagPocket({ W, cx, lipY, put, rect }: BagGeometry): void {
+  const pw = Math.min(64, W >> 1), px = Math.round(cx - pw / 2), py = lipY + 8;
+  rect(px, py, pw, 1, C.ink);
+  rect(px, py + 1, pw, 8, C.brownDark);
+  rect(px, py + 9, pw, 1, C.ink);
+  rect(px, py, 1, 10, C.ink);
+  rect(px + pw - 1, py, 1, 10, C.ink);
+  for (let x = px + 2; x < px + pw - 2; x += 3) put(x, py + 2, C.brown);
+  rect(Math.round(cx) - 2, py + 5, 4, 3, C.gold);
+  put(Math.round(cx) - 2, py + 5, C.goldLight);
+}
+
+/**
+ * Under an item in the open bag: nothing while it lies there, a patch of lighter lining under the pointer or the
+ * keyboard, a darker one while pressed; the picture itself is never tinted.
+ */
+export function bagPatch(width: number, height: number, look: PlateLook): Bitmap {
+  const b = createBitmap(width, height);
+  if (look === 'plain') return b;
+  const fill = look === 'down' ? C.ink : C.panel;
+  for (let y = 1; y < height - 1; y++) for (let x = 1; x < width - 1; x++) {
+    const corner = (x === 1 || x === width - 2) && (y === 1 || y === height - 2);
+    if (!corner) b.pixels[y * width + x] = fill;
+  }
+  return b;
+}
+
+/**
+ * The errand list's shortcut beside the backpack (ft_Y_17): the folded list with its red string, the size of the backpack's
+ * corner picture, shown only while the list has errands still open.
+ */
+export const ERRAND_CORNER: Bitmap = fromAscii([
+  '..............',
+  '..kkkkkkkkkk..',
+  '..kwwwwwwrwk..',
+  '.kwwkkwwwrwk..',
+  '.kwwkgwwwrwwk.',
+  '.kwwwkwwrrrwk.',
+  '.kwwwwwwrrrwk.',
+  '.kwkkwwwwrwwk.',
+  '.kwkkwwwwrwwk.',
+  '.kbbbbbbbrbbk.',
+  'kbbbbbbbbrbbk.',
+  'kbbbbbbbbrbbbk',
+  'kddddddddrdddk',
+  '.kkkkkkkkkkkkk',
+  '..............',
+], { k: C.ink, w: C.cream, b: C.buffLight, d: C.buffDark, r: C.red, g: C.leafDark });

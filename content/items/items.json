@@ -13,8 +13,8 @@
     { "id": "holed-stone", "kind": "kept", "name": "item.holedStone" },
     { "id": "ships-bell", "kind": "kept", "name": "item.shipsBell" },
     { "id": "copper-coin", "kind": "kept", "name": "item.copperCoin", "picture": "copper-coin" },
-    { "id": "silver-coin", "kind": "kept", "name": "item.silverCoin" },
-    { "id": "glass-bead", "kind": "kept", "name": "item.glassBead" },
-    { "id": "brass-button", "kind": "kept", "name": "item.brassButton" }
+    { "id": "silver-coin", "kind": "kept", "name": "item.silverCoin", "picture": "silver-coin" },
+    { "id": "glass-bead", "kind": "kept", "name": "item.glassBead", "picture": "glass-bead" },
+    { "id": "brass-button", "kind": "kept", "name": "item.brassButton", "picture": "brass-button" }
   ]
 }

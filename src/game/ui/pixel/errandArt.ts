@@ -8,7 +8,7 @@
  * On the fine grid (d110), palette indices only. The ids are the ones the builder's code names (AX-3 provisional).
  * Low profile (d313): these pictures stay out of the README and every public picture.
  */
-import { createBitmap, type Bitmap } from './bitmap';
+import { createBitmap, inkBounds, type Bitmap } from './bitmap';
 import { ITEM_SIZE } from './itemArt';
 import { parchment } from './menuArt';
 import { C } from './palette';
@@ -271,16 +271,23 @@ export function tickBox(state: TickState): Bitmap {
 
 /**
  * The folded list (`errand-list`), as it lies in the backpack: a sheet folded up from the foot, three rows of boxes
- * with a line of writing each, the first ticked, a red string tied round it in a bow.
+ * with a line of writing each, a red string tied round it in a bow. As a thing in MI's inventory changes with its state
+ * (a jar empty, full, lit), its boxes show how far the list has got: `done` of `total` errands confirmed ticks that
+ * share of its three boxes (none at the start, all three only when every errand is confirmed).
  */
-function errandList(): Bitmap {
+export function errandListPicture(done = 0, total = 1): Bitmap {
+  const ticked = total <= 0 ? 0 : done >= total ? 3 : Math.min(2, Math.floor((3 * Math.max(0, done)) / total));
+  return errandList(ticked);
+}
+
+function errandList(ticked = 1): Bitmap {
   const out = createBitmap(ITEM_SIZE.width, ITEM_SIZE.height);
   paint(out, poly([[7, 5], [47, 2], [49, 28], [9, 31]]), C.buffDeep, (u, v) => (u + v < -0.9 ? C.white : C.cream));
   paint(out, poly([[9, 27], [49, 24], [50, 37], [10, 39]]), C.buffDeep, lit(C.buffDark, C.buff, C.buffLight, 0.7));
   [[13, 8], [13.4, 14], [13.8, 20]].forEach(([x, y], i) => {
     paint(out, rect(x!, y!, x! + 4, y! + 4), C.duskDeep, C.white);
     for (let k = 0; k < 18; k++) dot(out, Math.round(x! + 7 + k), Math.round(y! + 2 - k * 0.07), k % 5 === 4 ? C.cream : C.lock);
-    if (i === 0) paint(out, path([[x! + 0.5, y! + 2], [x! + 1.8, y! + 3.6], [x! + 4.6, y! - 0.6]], 0.6), undefined, C.leafDark);
+    if (i < ticked) paint(out, path([[x! + 0.5, y! + 2], [x! + 1.8, y! + 3.6], [x! + 4.6, y! - 0.6]], 0.6), undefined, C.leafDark);
   });
   paint(out, poly([[36, 1], [39, 1], [41, 39], [38, 39]]), C.redDark, C.red);
   paint(out, union(ell(34.5, 17, 4, 2.3, 0.4), ell(43.5, 17, 4, 2.3, -0.4)), C.redDark, lit(C.redDark, C.red, C.redLight, 0.4));
@@ -319,10 +326,11 @@ export function errandSheet(count: number): Bitmap {
 const METAL = {
   errand: { edge: C.goldDark, line: C.orangeDark, dark: C.goldDark, mid: C.gold, light: C.goldLight },
   copper: { edge: C.orangeDark, line: C.redDark, dark: C.orangeDark, mid: C.orange, light: C.orangeLight },
+  silver: { edge: C.silverDark, line: C.duskDark, dark: C.silverDark, mid: C.silver, light: C.white },
 } as const;
 export type CoinKind = keyof typeof METAL;
 /** A coin's size lying in a stack, and standing face on alone: the errand coin is about twice the copper one. */
-const COIN = { errand: { rx: 9, ry: 3.6, thick: 3, face: 16.5 }, copper: { rx: 6.5, ry: 2.6, thick: 2, face: 9.5 } } as const;
+const COIN = { errand: { rx: 9, ry: 3.6, thick: 3, face: 16.5 }, copper: { rx: 6.5, ry: 2.6, thick: 2, face: 9.5 }, silver: { rx: 6.5, ry: 2.6, thick: 2, face: 9.5 } } as const;
 
 /** One coin standing face on, its milled edge showing below, a raised rim; the errand coin has a tick struck in it. */
 function faceCoin(out: Bitmap, kind: CoinKind, cx: number, cy: number): void {
@@ -354,8 +362,8 @@ function lyingCoin(out: Bitmap, kind: CoinKind, cx: number, top: number): void {
 
 /**
  * How the coins a student holds are piled (as the painted adventure games pile a purse's coins): one coin stands face
- * on; more lie in a stack that grows by a coin each, then a second stack and a third beside it, to a heap of three full
- * stacks. Each stack's height in coins, back to front.
+ * on; more lie in a stack that grows by a coin each, then a second stack and a third beside it; past three full stacks
+ * `coinPicture` lays them in a heap. Each stack's height in coins, back to front.
  */
 export function coinStacks(kind: CoinKind, count: number): number[] {
   const n = Math.max(1, Math.floor(count));
@@ -380,6 +388,19 @@ export function coinPicture(kind: CoinKind, count = 1): Bitmap {
     return out;
   }
   const { ry, thick } = COIN[kind];
+  // past three full stacks the coins lie in a heap, as a treasure does
+  if (count > stacks.reduce((sum, h) => sum + h, 0)) {
+    const heap: [number, number][] = [];
+    const big = kind === 'errand', rows = big ? 4 : 5, wide = big ? 5 : 7;
+    for (let row = 0; row < rows; row++) for (let i = 0; i < wide - row; i++) {
+      const x = 28 + (i - (wide - 1 - row) / 2) * (COIN[kind].rx * (big ? 1.45 : 1.15)) + ((row * 5 + i * 3) % 3) - 1;
+      const rise = Math.max(0, 1 - ((x - 28) / 27) ** 2);
+      heap.push([x, 37 - 2 * ry - thick - row * (big ? 3 : 2.2) - rise * (3 + row * 2.4) + ((row + i * 2) % 3 === 0 ? 1 : 0)]);
+    }
+    // the bottom row first, each row up resting on the one below
+    for (const [x, top] of heap) lyingCoin(out, kind, Math.round(x), Math.round(top));
+    return out;
+  }
   // where each stack stands: back to front, the back one higher in the slot
   const spots: Record<number, readonly (readonly [number, number])[]> = {
     1: [[28, 37]],
@@ -449,6 +470,30 @@ export function ticketPicture(width: number = ITEM_SIZE.width, height: number = 
   return { picture: out, words };
 }
 
+/**
+ * `count` tokens of one kind as the backpack shows them (as MI's inventory shows five certificates fanned like cards):
+ * one alone, more as that many copies laid one over another, each a little up and to the right, at most four shown.
+ */
+export function tokenPicture(id: TokenId, count = 1): Bitmap {
+  const one = TOKEN_PICTURES[id]();
+  const n = Math.max(1, Math.min(4, Math.floor(count)));
+  if (n === 1) return one;
+  // the copies are drawn smaller than the slot so the fan fits: a shrink by whole pixels kept, a step of 4 to the side
+  const out = createBitmap(ITEM_SIZE.width, ITEM_SIZE.height);
+  const box = inkBounds(one)!;
+  const w = box.right - box.left + 1, h = box.bottom - box.top + 1;
+  const step = { x: Math.min(5, Math.floor((ITEM_SIZE.width - w) / (n - 1)) || 2), y: -2 };
+  const x0 = Math.round((ITEM_SIZE.width - w - step.x * (n - 1)) / 2), y0 = Math.min(ITEM_SIZE.height - h, Math.round((ITEM_SIZE.height - h) / 2) - step.y * (n - 1) / 2);
+  for (let k = 0; k < n; k++) {
+    const ox = x0 + k * step.x - box.left, oy = Math.round(y0 + k * step.y) - box.top;
+    for (let y = box.top; y <= box.bottom; y++) for (let x = box.left; x <= box.right; x++) {
+      const p = one.pixels[y * one.width + x]!;
+      if (p !== 0) dot(out, x + ox, y + oy, p);
+    }
+  }
+  return out;
+}
+
 export const TOKEN_PICTURES: Readonly<Record<TokenId, () => Bitmap>> = {
   'movie-cassette': movieCassette,
   'ice-cream': iceCream,
@@ -457,7 +502,7 @@ export const TOKEN_PICTURES: Readonly<Record<TokenId, () => Bitmap>> = {
 
 /** Every picture of the feature that lies in a backpack slot, by the id the code names it with. */
 export const ERRAND_ITEM_PICTURES: Readonly<Record<string, () => Bitmap>> = {
-  'errand-list': errandList,
+  'errand-list': () => errandListPicture(),
   'errand-coin': () => coinPicture('errand'),
   ...TOKEN_PICTURES,
 };
