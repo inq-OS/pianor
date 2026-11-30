@@ -1,57 +1,77 @@
 /**
- * The close-up of the student's board, the desk (ft_Y_17 step 6): in layout cells, pure. Three rows on one sheet: the open
- * list (each errand's picture over its tick box), the counts (finished lists, errand coins, copper coins, the level with its
- * XP bar under it), and the week (with the door that closes it in the corner) (a bar of minutes for each day from Monday, its number over it). The view only draws it.
- * AX-3 provisional: a placeholder sheet until the painter draws the close-up (TODO(painter) in ft_Y_17).
+ * The close-up of the student's board, the desk (ft_Y_17 step 6): in layout cells, pure. The desk top fills the main area,
+ * seen from the chair at a slight slant: the open list lies on the left as its tall sheet (each errand's picture beside its
+ * tick box), the counts stand in the middle each with its number on a paper slip (finished lists, errand coins, copper coins,
+ * the level with its XP bar under it), and the week's card lies on the right (a bar of minutes for each day from Monday, its
+ * number over it and the day's mark under it). The door that closes it is in the top right corner. The view only draws it;
+ * the picture under it is `deskCloseUpPicture` (`deskArt.ts`).
  */
 import { rectRight, type Rect } from './rect';
 
 /** The parts' sizes in cells: an errand's picture (24 fine pixels) and its tick box (28), a count's picture (56 by 40), a day's bar. */
-export const DESK_BOARD = { pad: 8, gap: 6, errand: 12, box: 14, column: 18, countW: 28, countH: 20, countStep: 50, dayW: 14, dayGap: 6, dayH: 36, label: 9, doorW: 11, doorH: 10 } as const;
+export const DESK_BOARD = {
+  errand: 12, box: 14, row: 14, sheetW: 76, sheetPad: 5,
+  countW: 28, countH: 20, countStep: 30, slipW: 22, label: 9, xpW: 54,
+  dayW: 12, dayGap: 3, dayH: 56, mark: 6, cardPad: 6,
+  doorW: 11, doorH: 10, lip: 6, margin: 8,
+} as const;
 /** At most this many errands on a list (`MAX_ERRANDS`). */
-const COLUMNS = 8;
+const ROWS = 8;
 
 export interface DeskBoardLayout {
+  /** The whole picture: the main area. */
   readonly panel: Rect;
-  /** Per errand of the open list: its picture and its tick box below it. */
+  /** The row where the desk's far edge meets the wall, and the row where its near edge drops to its front lip. */
+  readonly far: number;
+  readonly near: number;
+  /** The list's sheet, the week's card, and the paper slip each count's number is written on. */
+  readonly sheet: Rect;
+  readonly card: Rect;
+  readonly slips: readonly Rect[];
+  /** Per errand of the open list: its picture and its tick box beside it. */
   readonly errands: readonly { readonly picture: Rect; readonly box: Rect }[];
-  /** Finished lists, errand coins, copper coins, the level: each its picture, its number right of it. */
+  /** Finished lists, errand coins, copper coins, the level: each its picture, its number right of it on its slip. */
   readonly counts: readonly { readonly picture: Rect; readonly number: Rect }[];
   /** The level's XP bar, under the level. */
   readonly xp: Rect;
-  /** The door that closes the sheet, in its top right corner (the quit icon's size). */
+  /** The door that closes the close-up, in its top right corner (the quit icon's size). */
   readonly close: Rect;
-  /** Per day from Monday: the bar's full height and the number over it. */
-  readonly days: readonly { readonly bar: Rect; readonly number: Rect }[];
+  /** Per day from Monday: the bar's full height, the number over it and the day's mark under it. */
+  readonly days: readonly { readonly bar: Rect; readonly number: Rect; readonly mark: Rect }[];
 }
 
-/** The close-up centred in `area` (the main area), below `top` rows. */
+/** The close-up over the whole of `area` (the main area); its parts below `top` rows, where the corners' buttons end. */
 export function deskBoardLayout(area: { w: number; h: number }, top: number): DeskBoardLayout {
   const d = DESK_BOARD;
-  const width = d.pad * 2 + Math.max(COLUMNS * d.column, 4 * d.countStep, 7 * d.dayW + 6 * d.dayGap);
-  const rows = [d.errand + 2 + d.box, d.countH + 6, d.label + d.dayH];
-  const height = d.pad * 2 + rows.reduce((a, b) => a + b, 0) + 2 * d.gap;
-  const panel = { x: Math.floor((area.w - width) / 2), y: Math.max(top, top + Math.floor((area.h - top - height) / 2)), w: width, h: height };
-  const inner = { x: panel.x + d.pad, w: width - 2 * d.pad };
-  let y = panel.y + d.pad;
-  const listLeft = inner.x + Math.floor((inner.w - COLUMNS * d.column) / 2);
-  const errands = Array.from({ length: COLUMNS }, (_, i) => {
-    const x = listLeft + i * d.column;
-    return { picture: { x: x + Math.floor((d.column - d.errand) / 2), y, w: d.errand, h: d.errand }, box: { x: x + Math.floor((d.column - d.box) / 2), y: y + d.errand + 2, w: d.box, h: d.box } };
+  const panel = { x: 0, y: 0, w: area.w, h: area.h };
+  const near = area.h - d.lip, far = top + 3;
+  const room = near - (top + 2);
+  const middle = (height: number) => top + 2 + Math.max(0, Math.floor((room - height) / 2));
+
+  const sheetH = ROWS * d.row + 2 * d.sheetPad;
+  const sheet = { x: d.margin + 4, y: middle(sheetH), w: d.sheetW, h: sheetH };
+  const errands = Array.from({ length: ROWS }, (_, i) => {
+    const y = sheet.y + d.sheetPad + i * d.row;
+    return { picture: { x: sheet.x + 8, y: y + 1, w: d.errand, h: d.errand }, box: { x: rectRight(sheet) - 8 - d.box, y, w: d.box, h: d.box } };
   });
-  y += rows[0]! + d.gap;
+
+  const countsH = 4 * d.countStep;
+  const countX = rectRight(sheet) + 24, countY = middle(countsH);
   const counts = Array.from({ length: 4 }, (_, i) => {
-    const x = inner.x + i * d.countStep;
-    return { picture: { x, y, w: d.countW, h: d.countH }, number: { x: x + d.countW + 2, y: y + Math.floor((d.countH - d.label) / 2), w: d.countStep - d.countW - 4, h: d.label } };
+    const y = countY + i * d.countStep + (i === 3 ? 0 : 3);
+    return { picture: { x: countX, y, w: d.countW, h: d.countH }, number: { x: countX + d.countW + 4, y: y + Math.floor((d.countH - d.label) / 2), w: d.slipW - 4, h: d.label } };
   });
+  const slips = counts.map((c) => ({ x: c.number.x - 2, y: c.number.y - 2, w: d.slipW, h: d.label + 4 }));
   const level = counts[3]!;
-  const xp = { x: level.picture.x, y: y + d.countH + 2, w: d.countStep - 4, h: 3 };
-  y += rows[1]! + d.gap;
-  const weekLeft = inner.x + Math.floor((inner.w - (7 * d.dayW + 6 * d.dayGap)) / 2);
+  const xp = { x: level.picture.x, y: level.picture.y + d.countH + 3, w: d.xpW, h: 3 };
+
+  const weekW = 7 * d.dayW + 6 * d.dayGap;
+  const cardH = 2 * d.cardPad + d.label + 2 + d.dayH + 2 + d.mark;
+  const card = { x: rectRight(slips[0]!) + 20, y: middle(cardH) + 4, w: weekW + 2 * d.cardPad, h: cardH };
   const days = Array.from({ length: 7 }, (_, i) => {
-    const x = weekLeft + i * (d.dayW + d.dayGap);
-    return { number: { x, y, w: d.dayW, h: d.label }, bar: { x, y: y + d.label, w: d.dayW, h: d.dayH } };
+    const x = card.x + d.cardPad + i * (d.dayW + d.dayGap), y = card.y + d.cardPad;
+    return { number: { x, y, w: d.dayW, h: d.label }, bar: { x, y: y + d.label + 2, w: d.dayW, h: d.dayH }, mark: { x, y: y + d.label + 2 + d.dayH + 2, w: d.dayW, h: d.mark } };
   });
-  const close = { x: rectRight(panel) - d.pad - d.doorW, y: panel.y + d.pad, w: d.doorW, h: d.doorH };
-  return { panel, errands, counts, xp, close, days };
+  const close = { x: area.w - d.margin - d.doorW, y: top, w: d.doorW, h: d.doorH };
+  return { panel, far, near, sheet, card, slips, errands, counts, xp, close, days };
 }

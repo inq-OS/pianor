@@ -1,0 +1,257 @@
+/**
+ * The desk's close-up (ft_Y_17 step 6), painted: the student's desk top seen from the chair at a slight slant, in the manner
+ * of the 1991 game's close-ups. Dark walnut planks under the window's light, the bottom of the window and its sill at the
+ * top, the list's tall sheet on the left, a paper slip for each count's number, the week's card on the right, and an inkwell
+ * and a pencil near the viewer. Only the places: the scene lays the errand pictures, the tick boxes, the counts, the numbers
+ * and the bars on them (`deskBoardLayout`). Pictures and numbers only; no word is painted.
+ */
+import type { DeskBoardLayout } from '../../../core/layout/deskBoard';
+import type { Rect } from '../../../core/layout/rect';
+import { createBitmap, type Bitmap } from './bitmap';
+import { fbm, hash2, noise2 } from './paint/noise';
+import { C } from './palette';
+
+/** Fine pixels per layout cell. */
+const F = 2;
+
+/** The walnut of the desk top, dark to light: it is a dark wood, so white paper on it is seen. */
+const WALNUT = [C.groove, C.night, C.panelDark, C.panel, C.panelLit, C.panelLight] as const;
+/** The same walnut where the window's sun lies on it: warmer and lighter, the dark streaks still dark. */
+const WALNUT_LIT = [C.night, C.panelDark, C.panel, C.panelLight, C.honeyDark, C.umber] as const;
+/** Old paper, dark to light. */
+const PAPER = [C.buffDeep, C.buffDark, C.buff, C.buffLight] as const;
+/** The plaster of the wall in the window's shade, dark to light. */
+const WALL = [C.umberDeep, C.umberDark, C.honeyDark, C.umber] as const;
+
+interface Brush {
+  readonly w: number;
+  readonly h: number;
+  put(x: number, y: number, c: number): void;
+  at(x: number, y: number): number;
+}
+
+function brush(b: { width: number; height: number; pixels: Uint8Array }): Brush {
+  return {
+    w: b.width, h: b.height,
+    put: (x, y, c) => { if (x >= 0 && y >= 0 && x < b.width && y < b.height) b.pixels[y * b.width + x] = c; },
+    at: (x, y) => (x >= 0 && y >= 0 && x < b.width && y < b.height ? b.pixels[y * b.width + x]! : 0),
+  };
+}
+
+/** A shade of `ramp` for a light `v` from 0 to 1, dithered on the step between two shades, as the room's wood is. */
+function shade(ramp: readonly number[], v: number, x: number, y: number): number {
+  const n = Math.max(0, Math.min(0.999, v)) * ramp.length;
+  const i = Math.floor(n), f = n - i;
+  const up = f > 0.7 || (f > 0.45 && (x + y) % 2 === 0);
+  return ramp[Math.min(ramp.length - 1, up ? i + 1 : i)]!;
+}
+
+/** The close-up's picture, the size of the layout's panel in fine pixels. */
+export function deskCloseUpPicture(l: DeskBoardLayout): Bitmap {
+  const out = createBitmap(l.panel.w * F, l.panel.h * F);
+  const b = brush(out);
+  const far = l.far * F, near = l.near * F;
+  wall(b, far);
+  deskTop(b, far, near);
+  frontLip(b, near);
+  inkwell(b, b.w - 22, near - 8);
+  pencil(b, (l.sheet.x + l.sheet.w) * F + 14, near - 5, l.card.x * F + 20, near - 13);
+  paper(b, l.sheet, -0.012, 11, { lines: l.errands.map((e) => (e.box.y + e.box.h) * F + 1), curl: true });
+  l.slips.forEach((s, i) => paper(b, s, [0.03, -0.04, 0.02, -0.025][i]!, 20 + i, { lines: [], curl: false }));
+  paper(b, l.card, 0.01, 31, { lines: [], curl: false, card: true });
+  // the level's XP bar lies on a strip of paper of its own, so its frame is seen on the dark wood
+  paper(b, { x: l.xp.x - 2, y: l.xp.y - 2, w: l.xp.w + 4, h: l.xp.h + 4 }, -0.01, 41, { lines: [], curl: false, card: true });
+  // a day's mark under its bar, in ink: one dot for Monday, up to seven for Sunday (the scene lights today's)
+  l.days.forEach((d, i) => paintMark(b, d.mark, i, C.brownDark));
+  return out;
+}
+
+/** The mark of day `i` (Monday 0): `i + 1` dots in two rows, in `colour`, centred in `r` (cells). */
+export function dayMark(i: number, colour: number): Bitmap {
+  const m = createBitmap(12, 6);
+  const dots = markDots(i);
+  for (const [x, y] of dots) { m.pixels[y * 12 + x] = colour; m.pixels[y * 12 + x + 1] = colour; m.pixels[(y + 1) * 12 + x] = colour; m.pixels[(y + 1) * 12 + x + 1] = colour; }
+  return m;
+}
+
+/** The dots of day `i`'s mark in a 12 by 6 box: up to four on the upper row, the rest under them, each row centred. */
+function markDots(i: number): [number, number][] {
+  const n = i + 1, top = Math.min(4, n), low = n - top;
+  const row = (k: number, y: number): [number, number][] => Array.from({ length: k }, (_, j) => [Math.floor((12 - (k * 3 - 1)) / 2) + j * 3, y]);
+  return low ? [...row(top, 0), ...row(low, 3)] : row(top, 2);
+}
+
+function paintMark(b: Brush, r: Rect, i: number, colour: number): void {
+  const m = dayMark(i, colour), x0 = r.x * F + Math.floor((r.w * F - m.width) / 2), y0 = r.y * F + Math.floor((r.h * F - m.height) / 2);
+  for (let y = 0; y < m.height; y++) for (let x = 0; x < m.width; x++) if (m.pixels[y * m.width + x]) b.put(x0 + x, y0 + y, m.pixels[y * m.width + x]!);
+}
+
+/** The wall above the desk: plaster in shade, the window's foot with the sea in it, and its thick dark sill. */
+function wall(b: Brush, far: number): void {
+  const w0 = Math.round(b.w * 0.22), w1 = Math.round(b.w * 0.74), sill = far - 14;
+  for (let y = 0; y < far; y++) {
+    for (let x = 0; x < b.w; x++) {
+      const v = 0.55 + 0.16 * (fbm(x / 30, y / 12, 2, 501) - 0.5) - 0.2 * (y / far) + (hash2(x >> 2, y >> 1, 502) > 0.985 ? -0.2 : 0);
+      b.put(x, y, shade(WALL, v, x, y));
+    }
+  }
+  // the window: the sea in its panes, a fat dark frame and a cross bar, as the room's windows have
+  for (let y = 0; y < sill; y++) {
+    for (let x = w0; x < w1; x++) {
+      const frame = x < w0 + 8 || x >= w1 - 8 || Math.abs(x - (w0 + w1) / 2) < 4;
+      if (frame) { b.put(x, y, x === w0 || x === w1 - 1 ? C.groove : shade(WALNUT, 0.38 + 0.15 * noise2(x / 3, y / 9, 503), x, y)); continue; }
+      const dash = hash2(Math.floor(x / (4 + (y >> 3))), y, 504) > 0.82;
+      b.put(x, y, y < 3 ? C.blue : dash ? (y % 3 === 0 ? C.blueLight : C.blue) : C.blueDark);
+    }
+  }
+  // a white glint stroke on each pane
+  for (let k = 0; k < 6; k++) { b.put(w0 + 20 + k, 4 + k, C.white); b.put((w0 + w1) / 2 + 16 + k, 6 + k, C.white); }
+  // the sill: a thick board standing out of the wall, lit along its top, dark under its lip
+  for (let y = sill; y < far; y++) {
+    for (let x = w0 - 18; x < w1 + 18; x++) {
+      const t = y - sill;
+      const c = t < 2 ? shade(WALNUT, 0.62, x, y) : t < 4 ? shade(WALNUT, 0.45, x, y) : t > 11 ? C.groove : shade(WALNUT, 0.24 + 0.14 * fbm(x / 18, y / 2, 2, 505), x, y);
+      b.put(x, y, x === w0 - 18 || x === w1 + 17 ? C.groove : c);
+    }
+  }
+}
+
+/**
+ * The desk's top from its far edge to its near one, widening toward the viewer: walnut boards running across, each its own
+ * tone with grain streaks and knots, dark seams with a lit lip, and the window's light lying on its far half as a hard-edged
+ * patch crossed by the shadow of the window's bar.
+ */
+function deskTop(b: Brush, far: number, near: number): void {
+  const inset = 30;
+  for (let y = far; y < near; y++) {
+    const t = (y - far) / (near - far);
+    const left = Math.round(inset * (1 - t)), right = b.w - left;
+    // boards 1/9 of the depth, a little wider toward the viewer
+    const depth = Math.pow(t, 0.9) * 9, board = Math.floor(depth), f = depth - board;
+    for (let x = 0; x < b.w; x++) {
+      if (x < left || x >= right) { b.put(x, y, x < left - 1 || x > right ? C.groove : C.night); continue; }
+      // a board's grain: long streaks that bow and pinch, each board its own tone
+      const run = x / 70 + board * 7.3, across = f * 6 + 0.6 * Math.sin(x / 47 + board * 2);
+      let v = 0.4 + 0.18 * (hash2(board, 7, 511) - 0.5);
+      const grain = fbm(run, across, 3, 512);
+      v += 0.34 * (grain - 0.5);
+      if (Math.abs(grain - 0.5) < 0.025) v -= 0.18;
+      // a butt joint where one board ends and the next begins, with a nail each side
+      const joint = (x + hash2(board, 3, 514) * 400) % 410;
+      if (joint < 2) v = 0.02;
+      else if (joint < 4) v += 0.14;
+      if ((Math.abs(joint - 8) < 1.2 || Math.abs(joint - 402) < 1.2) && Math.abs(f - 0.5) < 0.09) v = 0.05;
+      // a knot now and then: dark rings round a dark heart
+      const kx = x / 52 + board * 3.1, cell = Math.floor(kx);
+      if (hash2(cell, board, 513) > 0.78) {
+        const dx = ((kx - cell - 0.5) * 52) / 8, dy = (f - 0.5) * 2.6;
+        const r = dx * dx + dy * dy;
+        if (r < 0.2) v -= 0.3; else if (r < 0.45) v += 0.08; else if (r < 0.8) v -= 0.12;
+      }
+      // the seam between boards: a dark groove and a lit lip under it
+      const seam = f < 0.05 ? -0.45 : f < 0.1 ? 0.16 : 0;
+      // the window's light: two hard-edged panes on the far half, the bar's shadow between them
+      const lx = x - b.w * 0.2 - (y - far) * 0.5;
+      const lit = t < 0.56 && lx > 0 && lx < b.w * 0.52 && Math.abs(lx - b.w * 0.26) > 7;
+      b.put(x, y, lit ? shade(WALNUT_LIT, v + seam + 0.05, x, y) : shade(WALNUT, v + seam, x, y));
+    }
+  }
+}
+
+/** The desk's front edge near the viewer: a lit rounded lip, the dark front face, and under it the dark of the knees' room. */
+function frontLip(b: Brush, near: number): void {
+  for (let y = near; y < b.h; y++) {
+    for (let x = 0; x < b.w; x++) {
+      const t = y - near;
+      const c = t < 2 ? shade(WALNUT, 0.7, x, y) : t < 4 ? shade(WALNUT, 0.5, x, y) : t < 9 ? shade(WALNUT, 0.22 + 0.1 * noise2(x / 14, y, 521), x, y) : C.groove;
+      b.put(x, y, c);
+    }
+  }
+}
+
+/**
+ * A sheet of old paper over `r` (cells), turned by `turn` radians: mottled, paler in the middle, a dark edge on its shadow
+ * side and a ragged one at the top, its shadow on the wood; ruled lines at `lines` (fine rows) and a curled corner.
+ */
+function paper(b: Brush, r: Rect, turn: number, seed: number, o: { lines: readonly number[]; curl: boolean; card?: boolean }): void {
+  const cx = (r.x + r.w / 2) * F, cy = (r.y + r.h / 2) * F, hw = (r.w * F) / 2, hh = (r.h * F) / 2;
+  const cos = Math.cos(turn), sin = Math.sin(turn);
+  const local = (x: number, y: number) => ({ u: (x - cx) * cos + (y - cy) * sin, v: -(x - cx) * sin + (y - cy) * cos });
+  const ragged = (u: number, v: number) => (v < -hh + 3 ? (noise2(u / 3, 0, seed) - 0.5) * 3 : 0) + (noise2(u / 9, v / 9, seed + 1) - 0.5) * 1.2;
+  const inside = (x: number, y: number, grow = 0) => {
+    const { u, v } = local(x, y);
+    const rough = o.card ? 0 : ragged(u, v);
+    if (Math.abs(u) > hw + grow + rough * 0.4 || Math.abs(v) > hh + grow + rough) return false;
+    // the curled corner: the bottom right lifts, cut off along a diagonal
+    return !(o.curl && u + v > hw + hh - 12 - grow);
+  };
+  const reach = Math.ceil(Math.hypot(hw, hh)) + 6;
+  // its shadow on the desk: the paper's shape moved down and right, in the wood's darkest shades
+  for (let y = Math.floor(cy - reach); y < cy + reach; y++) for (let x = Math.floor(cx - reach); x < cx + reach; x++) {
+    if (!inside(x - 3, y - 3) || inside(x, y)) continue;
+    const under = b.at(x, y);
+    b.put(x, y, under === C.panelLight || under === C.panelLit ? C.panelDark : C.groove);
+  }
+  for (let y = Math.floor(cy - reach); y < cy + reach; y++) {
+    for (let x = Math.floor(cx - reach); x < cx + reach; x++) {
+      if (!inside(x, y)) continue;
+      const { u, v } = local(x, y);
+      const edge = !inside(x + 1, y) || !inside(x, y + 1) ? 'shadow' : !inside(x - 1, y) || !inside(x, y - 1) ? 'lit' : null;
+      if (edge === 'shadow') { b.put(x, y, C.brownDark); continue; }
+      const toEdge = Math.min(hw - Math.abs(u), hh - Math.abs(v));
+      let p = 0.66 + 0.18 * (fbm(u / 26, v / 20, 2, seed + 2) - 0.5) - (toEdge < 5 ? 0.16 : 0) + (edge === 'lit' ? 0.2 : 0);
+      // foxing: a few pale brown spots, and the stain of a mug's foot on the list
+      if (hash2(Math.floor(u / 3), Math.floor(v / 3), seed + 3) > 0.985) p -= 0.25;
+      if (o.curl && Math.abs(Math.hypot(u + hw * 0.4, v - hh * 0.72) - 13) < 1.2 && noise2(u / 4, v / 4, seed + 4) > 0.35) p -= 0.3;
+      if (o.lines.some((row) => Math.abs(cy + v - row) < 0.6)) p = 0.36;
+      if (o.card && Math.abs(toEdge - 4) < 0.6) p = 0.3;
+      b.put(x, y, shade(PAPER, p, x, y));
+    }
+  }
+  if (!o.curl) return;
+  // the curled corner: the paper's back rolled up, lit along the roll, its shadow under it
+  for (let k = 0; k < 12; k++) {
+    for (let j = 0; j <= k; j++) {
+      const u = hw - 12 + k - j * 0.5, v = hh - j;
+      const x = Math.round(cx + u * cos - v * sin), y = Math.round(cy + u * sin + v * cos);
+      b.put(x, y, j === k ? C.brownDark : j === 0 ? C.buffLight : shade(PAPER, 0.5 - j * 0.02, x, y));
+    }
+  }
+}
+
+/** A squat glass inkwell with a brass collar, near the viewer at the right, the quill standing in it. */
+function inkwell(b: Brush, cx: number, foot: number): void {
+  for (let y = foot - 26; y <= foot; y++) {
+    const t = (y - (foot - 26)) / 26;
+    const half = t < 0.3 ? 7 : 7 + Math.sin(((t - 0.3) / 0.7) * Math.PI * 0.6) * 9;
+    for (let x = Math.round(cx - half); x <= cx + half; x++) {
+      const s = (x - cx) / half;
+      const c = Math.abs(s) > 0.92 ? C.ink : t < 0.3 ? (t < 0.08 || s < -0.5 ? C.goldDark : s > 0.4 ? C.goldDark : C.gold) : s < -0.45 && s > -0.7 && t > 0.4 ? C.silver : s > 0.3 ? C.duskDeep : C.dusk;
+      b.put(x, y, c);
+    }
+  }
+  // the quill: a long pale feather leaning back to the left from the mouth
+  for (let k = 0; k < 60; k++) {
+    const x = Math.round(cx + k * 0.35), y = foot - 26 - k;
+    b.put(x, y, C.brownDark);
+    const vane = k > 18 ? Math.min(5, (k - 18) / 4 + 1) * (k > 54 ? (60 - k) / 6 : 1) : 0;
+    for (let j = 1; j <= vane; j++) { b.put(x - j, y + Math.floor(j / 2), j === Math.ceil(vane) ? C.dim : C.down); b.put(x + j, y + Math.floor(j / 2), C.downShade); }
+  }
+  // its shadow on the desk
+  for (let x = cx - 10; x < cx + 20; x++) for (let y = foot + 1; y < foot + 4; y++) if (b.at(x, y) !== C.ink) b.put(x, y, C.groove);
+}
+
+/** A yellow pencil lying aslant on the desk between two points, its sharpened end at the second. */
+function pencil(b: Brush, x0: number, y0: number, x1: number, y1: number): void {
+  const n = Math.ceil(Math.hypot(x1 - x0, y1 - y0));
+  for (let k = 0; k <= n; k++) {
+    const x = Math.round(x0 + ((x1 - x0) * k) / n), y = Math.round(y0 + ((y1 - y0) * k) / n);
+    const tip = n - k;
+    b.put(x + 1, y + 3, C.groove);
+    if (tip < 3) { b.put(x, y + 1, C.ink); continue; }
+    if (tip < 9) { b.put(x, y, C.skin); b.put(x, y + 1, C.skin); b.put(x, y + 2, C.skinShade); continue; }
+    if (k < 5) { b.put(x, y, C.pinkLight); b.put(x, y + 1, C.pink); b.put(x, y + 2, C.pinkDark); continue; }
+    if (k < 8) { b.put(x, y, C.silver); b.put(x, y + 1, C.silver); b.put(x, y + 2, C.silverDark); continue; }
+    b.put(x, y, C.goldLight); b.put(x, y + 1, C.gold); b.put(x, y + 2, C.goldDark);
+  }
+}

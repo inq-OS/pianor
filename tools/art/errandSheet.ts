@@ -4,7 +4,10 @@ import { hallSpot, roomPlan } from '../../src/core/layout/room.ts';
 import type { FigureFrame } from '../../src/game/ui/pixel/actors/figure.ts';
 import { hallwayFrames, hallwayScale, VISITOR_IDS, type VisitorId } from '../../src/game/ui/pixel/actors/visitors.ts';
 import { createBitmap, toRgba, type Bitmap } from '../../src/game/ui/pixel/bitmap.ts';
-import { coinPicture, ERRAND_IDS, ERRAND_ITEM_PICTURES, ERRAND_PICTURES, errandSheet, ticketPicture, TICK_STATES, tickBox, TOKEN_IDS, type ErrandId, type TickState } from '../../src/game/ui/pixel/errandArt.ts';
+import { deskBoardLayout } from '../../src/core/layout/deskBoard.ts';
+import { dayMark, deskCloseUpPicture } from '../../src/game/ui/pixel/deskArt.ts';
+import { rankBadge } from '../../src/game/ui/pixel/rankArt.ts';
+import { coinPicture, errandListPicture, ERRAND_IDS, ERRAND_ITEM_PICTURES, ERRAND_PICTURES, errandSheet, ticketPicture, TICK_STATES, tickBox, TOKEN_IDS, type ErrandId, type TickState } from '../../src/game/ui/pixel/errandArt.ts';
 import { renderText } from '../../src/game/ui/pixel/font.ts';
 import { C, PALETTE } from '../../src/game/ui/pixel/palette.ts';
 import { lensPlace } from '../../src/game/ui/pixel/paint/painter.ts';
@@ -24,7 +27,7 @@ import { steamAt } from '../../src/game/ui/pixel/wisps.ts';
  * The look only: where the list opens and what a press does is the builder's.
  */
 
-export type ErrandMock = 'room' | 'desk' | 'kit';
+export type ErrandMock = 'room' | 'desk' | 'kit' | 'board';
 const W = 640, H = 360;
 
 /** An RGBA canvas of fine pixels, which takes palette bitmaps, cell bitmaps and figure frames. */
@@ -158,9 +161,44 @@ function kitMock(hour: SkyPhase): Canvas {
   return c;
 }
 
+/**
+ * The desk's close-up (ft_Y_17 step 6) as the room lays it out: the painted desk, and on it a list of eight errands in
+ * every state, the counts, the level and a week of minutes, today Thursday. The main area with the strip, under the corners.
+ */
+function boardMock(): Canvas {
+  const c = new Canvas();
+  c.fill(PALETTE[C.night]!);
+  const l = deskBoardLayout({ w: W / 2, h: 163 }, 20);
+  c.bitmap(deskCloseUpPicture(l), 0, 0);
+  const centred = (r: { x: number; y: number; w: number; h: number }, b: Bitmap) => c.bitmap(b, r.x * 2 + Math.floor((r.w * 2 - b.width) / 2), r.y * 2 + Math.floor((r.h * 2 - b.height) / 2));
+  ROWS.forEach((row, i) => {
+    const cell = l.errands[i]!;
+    centred(cell.picture, ERRAND_PICTURES[row[0]]());
+    centred(cell.box, tickBox(row[2]));
+  });
+  const counts: [Bitmap, number][] = [[errandListPicture(1, 1), 12], [coinPicture('errand', 1), 5], [coinPicture('copper', 1), 23], [rankBadge(4), 4]];
+  counts.forEach(([picture, n], i) => {
+    const cell = l.counts[i]!;
+    centred(cell.picture, picture);
+    c.text(String(n), cell.number.x * 2, cell.number.y * 2, PALETTE[C.ink]!);
+  });
+  c.fill(PALETTE[C.umberDark]!, l.xp.x * 2, l.xp.y * 2, l.xp.w * 2, l.xp.h * 2);
+  c.fill(PALETTE[C.gold]!, l.xp.x * 2 + 2, l.xp.y * 2 + 2, Math.round((l.xp.w * 2 - 4) * 0.6), l.xp.h * 2 - 4);
+  const minutes = [20, 35, 0, 50, 15, 8, 0], today = 3;
+  l.days.forEach((d, i) => {
+    const tall = Math.round((minutes[i]! / 50) * d.bar.h * 2);
+    c.fill(PALETTE[C.umberDark]!, d.bar.x * 2, d.bar.y * 2, d.bar.w * 2, d.bar.h * 2);
+    c.fill(PALETTE[C.buff]!, d.bar.x * 2 + 2, d.bar.y * 2, d.bar.w * 2 - 4, d.bar.h * 2 - 2);
+    c.fill(PALETTE[i === today ? C.gold : C.leaf]!, d.bar.x * 2, d.bar.y * 2 + d.bar.h * 2 - tall, d.bar.w * 2, tall);
+    c.text(String(minutes[i]), d.number.x * 2 + 4, d.number.y * 2, PALETTE[i === today ? C.goldDark : C.ink]!);
+    if (i === today) centred(d.mark, dayMark(i, C.goldDark));
+  });
+  return c;
+}
+
 /** A mock as RGBA, ready for `rgbaPng`. */
 export function errandMock(name: ErrandMock, hour: SkyPhase = 'day', visitor: VisitorId = 'ice-cream-seller'): { width: number; height: number; rgba: Uint8Array } {
-  const c = name === 'kit' ? kitMock(hour) : roomMock(hour, visitor, name === 'room');
+  const c = name === 'kit' ? kitMock(hour) : name === 'board' ? boardMock() : roomMock(hour, visitor, name === 'room');
   return { width: W, height: H, rgba: c.rgba };
 }
 
