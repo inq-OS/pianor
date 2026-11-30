@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { errandSheetLayout } from '../../../core/layout/errandSheet';
 import { inkBounds, inkCount } from './bitmap';
+import { ERRAND_PICTURES as CORE_ERRAND_PICTURES } from '../../../core/errands/errands';
 import { coinPicture, coinStacks, ERRAND_IDS, ERRAND_ITEM_PICTURES, ERRAND_PICTURES, ERRAND_SIZE, errandSheet, ticketPicture, TICK_BOX_SIZE, TICK_STATES, tickBox, TOKEN_IDS } from './errandArt';
 import { ITEM_SIZE } from './itemArt';
 import { C } from './palette';
@@ -20,6 +21,8 @@ describe('the pictures of errands from home (ft_Y_17)', () => {
       seen.add(key(picture.pixels));
     }
     expect(seen.size).toBe(ERRAND_IDS.length);
+    // one picture for every errand picture the rules know, by the same ids
+    expect([...ERRAND_IDS]).toEqual([...CORE_ERRAND_PICTURES]);
   });
 
   it('draws the folded list, the errand coin and every token at the size of a backpack slot, each different', () => {

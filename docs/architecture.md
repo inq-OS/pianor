@@ -51,6 +51,8 @@ src/
     progression/         XP, levels, profile (versioned save; the version history is the comment on PROFILE_SCHEMA_VERSION in profile.ts), migrations, repository
     editor/              Piece editor model: edits, history, ABC and chart output, hit testing (ft_1_02a)
     properties/          What a piece asks of the player (note values, range, hands), for the piece card and difficulty
+    errands/             Errands from home (ft_Y_17): the list, errand states, carrier, prize, cash-in and coin history
+                         (errands.ts), and the home state file the local servers keep (homeFile.ts)
     random.ts, issues.ts Seeded random numbers; schema problems as readable lines
     upgrade.ts, median.ts The schemaVersion loop every saved format shares (charts, profiles); the median
     text/                String keys, wrong-note feedback wording, the Free play rundown lines
@@ -58,6 +60,7 @@ src/
     midi/                Raw Web MIDI in, hot-plug, key-light output (a null one until ft_0_01 verifies it)
     audio/               Web Audio: sampled piano, metronome, the song clock
     storage/             localStorage and in-memory stores
+    home/                Errands from home over HTTP (ft_Y_17): the game's calls to its own server, the parent page's to the home port
     files/               Download and pick text files (piece files of the editor)
     mock/                Virtual EZ-220 (fake MIDIAccess), on-screen and QWERTY keyboards, scripted/virtual player (no-hardware dev and tests)
   game/                  Phaser scenes (draw only): Boot, Menu, Pieces, Practice, Results, Rundown, Settings,
@@ -77,6 +80,8 @@ src/
                          the staff for the player's settings, the PracticeController (Wait or Tempo, hints, the per-frame
                          advance and playhead), Kiur's bubble with its timers and the wrong-note flash, and one destroy()
   dev/                   dev-only pages (?demo=keys, audio, profile, preview; staff and art are scenes) and the autoplay director (?autoplay=1, dev/autoplay/)
+  home/                  the parent's phone page of errands from home (ft_Y_17), plain DOM, built on its own into the build's home/
+                         folder by tools/home/vitePlugin.ts, served by the home port (tools/home/, pianor.ps1)
   spike/                 the hardware spike page (spike.html)
 content/                 JSON/ABC data: pieces, curriculum, the tug's rules, characters, conversations, the world model of Keri (world/)
 tools/                   CLI and build: piece compile/lint/build, generators, the Vite pieces plugin; vite-keri.ts paints

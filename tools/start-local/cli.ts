@@ -1,6 +1,7 @@
 import { spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { homedir } from 'node:os';
+import { dirname, join } from 'node:path';
 import { preview } from 'vite';
 import { appWindowArgs, browserCandidates, isPath, profileDir } from './browser.ts';
 
@@ -10,10 +11,12 @@ const HOST = '127.0.0.1';
 const PORT = 4173;
 const url = `http://${HOST}:${PORT}/`;
 
+const profile = profileDir(process.platform, process.env, homedir());
+// errands from home (ft_Y_17): the home state file in Pianor's own folder, beside the browser profile; the home port is 4174
+process.env['PIANOR_HOME_FILE'] ??= join(dirname(profile), 'home.json');
+
 const server = await preview({ preview: { host: HOST, port: PORT, strictPort: true, open: false } });
 server.printUrls();
-
-const profile = profileDir(process.platform, process.env, homedir());
 
 /** Start the first candidate that runs. */
 function openBrowser(candidates: string[]): void {

@@ -21,7 +21,7 @@ export const TICK_BOX_SIZE = 28;
 /** Where the box itself lies in its picture. */
 export const TICK_BOX = { x: 0, y: 4, w: 24, h: 24 } as const;
 
-export const ERRAND_IDS = ['bed', 'dishes', 'teeth', 'tidy-room', 'trash', 'homework', 'pet', 'shoes', 'laundry', 'table', 'plants', 'other'] as const;
+export const ERRAND_IDS = ['bed', 'dishes', 'teeth', 'tidy-room', 'trash', 'homework', 'pet', 'shoes', 'laundry', 'clothes', 'table', 'plants', 'other'] as const;
 export type ErrandId = (typeof ERRAND_IDS)[number];
 export const TOKEN_IDS = ['movie-cassette', 'ice-cream', 'ticket'] as const;
 export type TokenId = (typeof TOKEN_IDS)[number];
@@ -196,6 +196,18 @@ function laundry(): Bitmap {
   return out;
 }
 
+/** Clean clothes put away: a red jumper on a wooden hanger, its hook at the top, a clean glint on it. */
+function clothes(): Bitmap {
+  const out = square();
+  paint(out, union(seg(12, 1, 12, 4, 0.6), seg(12, 1, 14, 1, 0.6)), undefined, C.silverDark);
+  paint(out, poly([[12, 4], [22, 9], [21, 10], [12, 6], [3, 10], [2, 9]]), C.umberDeep, C.brown);
+  const jumper = poly([[4, 9], [9, 7], [12, 9], [15, 7], [20, 9], [23, 17], [20, 18], [18, 13], [18, 23], [6, 23], [6, 13], [4, 18], [1, 17]]);
+  paint(out, jumper, C.redDark, (u, _v, _x, y) => (y >= 21 ? C.redDark : u < -0.5 ? C.redLight : C.red));
+  paint(out, poly([[9, 7], [12, 10], [15, 7], [12, 9]]), undefined, C.redDark);
+  for (const [x, y] of [[20, 4], [3, 3]] as const) paint(out, union(seg(x - 1.5, y, x + 1.5, y, 0.5), seg(x, y - 1.5, x, y + 1.5, 0.5)), undefined, C.white);
+  return out;
+}
+
 /** Lay the table: a plate seen from above with a fork and a knife beside it. */
 function table(): Bitmap {
   const out = square();
@@ -231,7 +243,7 @@ function other(): Bitmap {
 }
 
 export const ERRAND_PICTURES: Readonly<Record<ErrandId, () => Bitmap>> = {
-  bed, dishes, teeth, 'tidy-room': tidyRoom, trash, homework, pet, shoes, laundry, table, plants, other,
+  bed, dishes, teeth, 'tidy-room': tidyRoom, trash, homework, pet, shoes, laundry, clothes, table, plants, other,
 };
 
 // --- the tick box ---------------------------------------------------------------------------------------------------

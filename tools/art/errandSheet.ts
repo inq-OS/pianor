@@ -105,7 +105,7 @@ function kitMock(hour: SkyPhase): Canvas {
   c.fill(PALETTE[C.night]!);
   // the errand pictures at the game's size, each over its id's place on a row strip of parchment colour
   ERRAND_IDS.forEach((id, i) => {
-    const x = 8 + (i % 6) * 34, y = 8 + Math.floor(i / 6) * 34;
+    const x = 8 + (i % 7) * 29, y = 8 + Math.floor(i / 7) * 34;
     c.fill(PALETTE[C.buffLight]!, x - 2, y - 2, 28, 28);
     c.bitmap(ERRAND_PICTURES[id](), x, y);
   });

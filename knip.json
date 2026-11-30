@@ -5,7 +5,9 @@
     "tools/**/cli.ts",
     "tools/**/*-cli.ts",
     "tools/vite-keri-worker.ts",
-    "tools/docs/privacy-ci.ts"
+    "tools/docs/privacy-ci.ts",
+    "src/home/main.ts"
   ],
-  "ignoreExportsUsedInFile": true
+  "ignoreExportsUsedInFile": true,
+  "ignoreBinaries": ["pwsh"]
 }

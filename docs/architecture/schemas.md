@@ -13,6 +13,7 @@ A new format gets a row in `PERSISTED_FORMATS` in `tools/docs/schemaVersions.ts`
 | Chart | `build/charts/*.chart.json`, `content/dev/charts/` | 2 | `CHART_SCHEMA_VERSION` in `src/core/chart/schema.ts` | `src/core/chart/migrate.ts` | `src/core/chart/migrate.test.ts` |
 | Piece meta | `content/pieces/*/piece.meta.json` | 1 | `pieceMetaSchema` in `src/core/chart/schema.ts` | none yet | none yet |
 | Piece file (editor export) | `*.pianor-piece.json` files a person saves | 3 | `PIECE_FILE_VERSION` in `src/core/editor/pieceFile.ts` | `src/core/editor/migrate.ts` | `src/core/editor/pieceFile.test.ts` |
+| Home state file (errands from home) | `home.json` in Pianor's own folder | 1 | `HOME_FILE_VERSION` in `src/core/errands/homeFile.ts` | `src/core/errands/homeFile.ts` | `src/core/errands/homeFile.test.ts` |
 | Own piece record (editor) | browser storage | 2 | `OWN_PIECE_FORMAT` in `src/game/editor/OwnPieces.ts` | `src/core/editor/migrate.ts` | `tests/editor/ownPieceFormat.test.ts` |
 | Level table | `content/curriculum/levels.json` | 1 | `levelsFileSchema` in `src/core/chart/schema.ts` | none yet | none yet |
 | Progression | `content/curriculum/progression.json` | 1 | `progressionConfigSchema` in `src/core/progression/config.ts` | none yet | none yet |
