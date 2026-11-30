@@ -162,10 +162,11 @@ export class HomeServer {
           on = undefined;
         }
         if (typeof on !== 'boolean') return send(res, 400);
-        const next = { ...file, helper: { on } };
-        this.write(next);
+        // the port first: a port that cannot open leaves the file off (an error, 500)
         if (on) await this.open();
         else await this.shut();
+        const next = { ...this.read(), helper: { on } };
+        this.write(next);
         return send(res, 200, this.status(next));
       }
       if (path === '/home-api/pair') {
@@ -208,7 +209,7 @@ export class HomeServer {
   private page(req: IncomingMessage, res: ServerResponse, path: string): void {
     if (req.method !== 'GET' && req.method !== 'HEAD') return send(res, 405);
     const name = path === '/' ? 'index.html' : path.slice(1);
-    const type = TYPES[extname(name)];
+    const type = TYPES[extname(name).toLowerCase()];
     if (!/^[A-Za-z0-9_-][A-Za-z0-9_.-]*$/u.test(name) || type === undefined) return send(res, 404);
     // only a name the folder lists: the request's text never becomes a path
     let listed: string | undefined;

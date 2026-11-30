@@ -246,8 +246,10 @@ function Invoke-Home($req) {
   $name = $req.Path.TrimStart('/')
   if ($name -eq '') { $name = 'index.html' }
   if ($name -cnotmatch '^[A-Za-z0-9_-][A-Za-z0-9_.-]*$' -or -not $Types.ContainsKey([System.IO.Path]::GetExtension($name).ToLowerInvariant())) { return (New-Answer 404 $null) }
-  $file = Join-Path $PageDir $name
-  if (-not (Test-Path -LiteralPath $file -PathType Leaf)) { return (New-Answer 404 $null) }
+  # only a name the folder lists, letter for letter (as the Node server; Windows paths ignore case)
+  $listed = @(Get-ChildItem -LiteralPath $PageDir -File -ErrorAction SilentlyContinue | Where-Object { $_.Name -ceq $name })
+  if ($listed.Count -eq 0) { return (New-Answer 404 $null) }
+  $file = $listed[0].FullName
   $type = Get-Type $file
   $headers = @{ 'Cache-Control' = 'no-cache'; 'X-Content-Type-Options' = 'nosniff'; 'Referrer-Policy' = 'no-referrer' }
   if ($type.StartsWith('text/html')) { $headers['Content-Security-Policy'] = "default-src 'self'; img-src 'self' data:; frame-ancestors 'self'" }
@@ -299,6 +301,8 @@ function Read-TcpRequest($client) {
     $n = $head.Count
     if ($n -ge 4 -and $head[$n - 4] -eq 13 -and $head[$n - 3] -eq 10 -and $head[$n - 2] -eq 13 -and $head[$n - 1] -eq 10) { break }
   }
+  $n = $head.Count
+  if (-not ($n -ge 4 -and $head[$n - 4] -eq 13 -and $head[$n - 3] -eq 10 -and $head[$n - 2] -eq 13 -and $head[$n - 1] -eq 10)) { return $null }
   $lines = [System.Text.Encoding]::ASCII.GetString($head.ToArray()) -split "`r`n"
   $parts = $lines[0].Split(' ')
   if ($parts.Length -lt 3) { return $null }
@@ -330,6 +334,8 @@ function Read-TcpRequest($client) {
 
 function Serve-Tcp($client, $handler) {
   try {
+    # a reader that takes nothing must not hold the loop either
+    $client.SendTimeout = 2000
     $req = Read-TcpRequest $client
     if ($null -ne $req) {
       $answer = Get-Answer $handler $req
@@ -349,6 +355,7 @@ function Serve-Context($context) {
     $headers = @{}
     foreach ($k in $request.Headers.AllKeys) { $headers[$k.ToLowerInvariant()] = $request.Headers[$k] }
     $body = New-Object byte[] 0
+    # loopback only (the game's own calls): no time limit beyond HttpListener's own; the home port is the TCP one above
     if ($request.HasEntityBody) {
       $buffer = New-Object System.IO.MemoryStream
       $chunk = New-Object byte[] 4096

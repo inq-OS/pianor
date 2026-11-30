@@ -145,6 +145,7 @@ function protocol(name: string, start: () => Promise<Running>, skip: boolean) {
     // Covers ft_Y_17.AC2.
     it('ft_Y_17.AC2 the home port serves nothing of the game, and the book only with the key', async () => {
       expect((await call(s.homePort, 'GET', '/assets/game.js')).status).toBe(404);
+      expect((await call(s.homePort, 'GET', '/INDEX.HTML')).status).toBe(404);
       expect((await call(s.homePort, 'GET', '/../index.html')).status).toBe(404);
       expect((await call(s.homePort, 'GET', '/%2e%2e/index.html')).status).toBe(404);
       expect((await call(s.homePort, 'GET', '/home-api/status', LOCAL)).status).toBe(404);
@@ -173,6 +174,11 @@ function protocol(name: string, start: () => Promise<Running>, skip: boolean) {
       expect(stale.status).toBe(409);
       expect(json(stale)).toEqual({ rev: 1 });
       expect((await call(s.homePort, 'PUT', '/api/book', { 'X-Pianor-Key': key }, 'not json')).status).toBe(400);
+      if (name.startsWith('Node')) {
+        // Node also holds a written book to the rules' schema (the PowerShell server does not yet: TODO in ft_Y_17)
+        const bad = { ...sent.book, lists: [{ ...sent.book.lists[0]!, errands: [{ ...sent.book.lists[0]!.errands[0]!, words: 'x'.repeat(61) }] }] };
+        expect((await call(s.homePort, 'PUT', '/api/book', { 'X-Pianor-Key': key }, JSON.stringify({ rev: 1, errands: bad }))).status).toBe(400);
+      }
       expect(json(await call(s.gamePort, 'GET', '/home-api/book', LOCAL))).toEqual({ rev: 1, errands: sent.book });
       const file = parseHomeFile(JSON.parse(readFileSync(s.dataFile, 'utf8')));
       expect(file.ok && file.file.errands).toEqual(sent.book);
