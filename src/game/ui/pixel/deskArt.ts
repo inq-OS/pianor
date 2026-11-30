@@ -66,13 +66,17 @@ function view(l: DeskBoardLayout): View {
 }
 
 /** The close-up's picture, the size of the layout's panel in fine pixels. */
-export function deskCloseUpPicture(l: DeskBoardLayout): Bitmap {
+export function deskCloseUpPicture(l: DeskBoardLayout, atWork = true): Bitmap {
   const out = createBitmap(l.panel.w * F, l.panel.h * F);
   const b = brush(out);
   const far = l.far * F, near = l.near * F;
   const eye = view(l);
   wall(b, far);
+  // while a list is open the big mug of tea stands in the middle of the sill, as in the room (its steam the scene draws)
+  if (atWork) mug(b, deskMugSpot(l));
   deskTop(b, far, near, eye);
+  // the blue lamp at the desk's far left corner, its shade cut by the top of the picture
+  lamp(b, 46, far + 12);
   frontLip(b, near);
   inkwell(b, b.w - 22, near - 8);
   pencil(b, (l.sheet.x + l.sheet.w) * F + 14, near - 5, l.card.x * F + 20, near - 13);
@@ -84,6 +88,11 @@ export function deskCloseUpPicture(l: DeskBoardLayout): Bitmap {
   // a day's mark under its bar, in ink: one dot for Monday, up to seven for Sunday (the scene lights today's)
   l.days.forEach((d, i) => paintMark(b, d.mark, i, C.brownDark));
   return out;
+}
+
+/** Where the big mug's mouth is on the sill, in fine pixels: the middle of its top. The scene's steam rises from it. */
+export function deskMugSpot(l: DeskBoardLayout): { x: number; y: number } {
+  return { x: Math.round(l.panel.w * F * 0.545), y: l.far * F - 14 - 26 };
 }
 
 /** The mark of day `i` (Monday 0): `i + 1` dots in two rows, in `colour`, centred in `r` (cells). */
@@ -299,4 +308,51 @@ function pencil(b: Brush, x0: number, y0: number, x1: number, y1: number): void 
     if (k < 8) { b.put(x, y, C.silver); b.put(x, y + 1, C.silver); b.put(x, y + 2, C.silverDark); continue; }
     b.put(x, y, C.goldLight); b.put(x, y + 1, C.gold); b.put(x, y + 2, C.goldDark);
   }
+}
+
+/** The big mug of tea on the sill, its mouth at `at`: cream with blue bands, a thick cream handle on its right, a dark contact line. */
+function mug(b: Brush, at: { x: number; y: number }): void {
+  const H = 26, R = 11;
+  for (let y = at.y; y < at.y + H; y++) {
+    const t = (y - at.y) / H, r = R + Math.round(2 * Math.sin(t * Math.PI * 0.9));
+    for (let x = at.x - r; x <= at.x + r; x++) {
+      const s = (x - at.x) / r;
+      const band = (t > 0.12 && t < 0.24) || (t > 0.55 && t < 0.66);
+      const ramp = band ? [C.blueDark, C.blue, C.blueLight] : [C.buffDark, C.buff, C.cream];
+      const k = s < -0.55 ? 2 : s > 0.45 ? 0 : 1;
+      b.put(x, y, Math.abs(s) > 0.93 ? C.brownDark : s > -0.75 && s < -0.62 && !band ? C.white : ramp[k]!);
+    }
+  }
+  // its mouth: a pale lip round the dark tea
+  for (let x = at.x - R; x <= at.x + R; x++) { b.put(x, at.y, C.cream); b.put(x, at.y + 1, Math.abs(x - at.x) < R - 2 ? C.featherStreak : C.cream); }
+  // the handle: a thick C on its right
+  for (let k = 0; k < 14; k++) {
+    const a = (k / 13) * Math.PI, x = at.x + R + 1 + Math.round(Math.sin(a) * 7), y = at.y + 5 + Math.round((1 - Math.cos(a)) * 7);
+    b.put(x, y, C.buff); b.put(x + 1, y, C.brownDark); b.put(x - 1, y, C.cream);
+  }
+  for (let x = at.x - R - 1; x <= at.x + R + 4; x++) b.put(x, at.y + H, C.groove);
+}
+
+/** The blue lamp: a round glazed pot with one bright stroke, a brass collar and stem, and the foot of its pale shade above. */
+function lamp(b: Brush, cx: number, foot: number): void {
+  const H = 30, collar = foot - H, stem = collar - 4, rim = stem - 7;
+  for (let y = collar; y <= foot; y++) {
+    const t = (foot - y) / H, r = Math.round(7 + 13 * Math.sin(Math.min(1, t * 1.1) * Math.PI));
+    for (let x = cx - r; x <= cx + r; x++) {
+      const s = (x - cx) / Math.max(1, r);
+      const c = Math.abs(s) > 0.9 ? C.blueDark : s < -0.35 && s > -0.55 && t > 0.3 && t < 0.7 ? C.white : s < -0.2 ? C.blueLight : s > 0.4 ? C.blueDark : C.blue;
+      b.put(x, y, c);
+    }
+  }
+  for (let y = stem; y < collar; y++) for (let x = cx - 6; x <= cx + 6; x++) b.put(x, y, x < cx - 2 ? C.goldLight : x > cx + 2 ? C.goldDark : C.gold);
+  for (let y = rim; y < stem; y++) for (let x = cx - 1; x <= cx + 1; x++) b.put(x, y, x === cx - 1 ? C.gold : C.goldDark);
+  // the shade, its top beyond the picture: a pale cone widening down to a rolled rim, lit on its left
+  for (let y = 0; y < rim; y++) {
+    const half = 26 + Math.round((y / rim) * 10);
+    for (let x = cx - half; x <= cx + half; x++) {
+      const s = (x - cx) / half;
+      b.put(x, y, y > rim - 3 ? (y === rim - 1 ? C.buffDeep : C.buffLight) : s > 0.7 ? C.buffDark : s < -0.6 ? C.cream : s > 0.2 ? C.honey : C.buff);
+    }
+  }
+  for (let x = cx - 16; x <= cx + 22; x++) b.put(x, foot + 1, C.groove);
 }

@@ -48,13 +48,14 @@ export interface DeskBoardLayout {
 export function deskBoardLayout(area: { w: number; h: number }, top: number): DeskBoardLayout {
   const d = DESK_BOARD;
   const panel = { x: 0, y: 0, w: area.w, h: area.h };
-  const near = area.h - d.lip, far = top + 3;
+  const near = area.h - d.lip, far = top + 8;
   const vanish = { x: area.w / 2, y: far - SLANT * (near - far) };
   const scale = (y: number) => (y - vanish.y) / (near - vanish.y);
   // a part on a paper keeps its place on it at the slant: moved toward the middle as it lies further back than the paper's middle
   const slant = (r: Rect, ref: number): Rect => ({ ...r, x: Math.round(vanish.x + ((r.x + r.w / 2 - vanish.x) * scale(r.y + r.h / 2)) / scale(ref) - r.w / 2) });
-  const room = near - (top + 2);
-  const middle = (height: number) => top + 2 + Math.max(0, Math.floor((room - height) / 2));
+  // the papers lie on the desk, below its far edge, where the wall and the sill leave room for the mug's steam
+  const room = near - (far + 2);
+  const middle = (height: number) => far + 2 + Math.max(0, Math.floor((room - height) / 2));
 
   const sheetH = ROWS * d.row + 2 * d.sheetPad;
   const sheet = { x: d.margin + 4, y: middle(sheetH), w: d.sheetW, h: sheetH };

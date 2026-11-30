@@ -28,7 +28,7 @@ describe('the desk\'s close-up (ft_Y_17 step 6)', () => {
       expect(l.vanish.y).toBeLessThan(l.far);
       l.counts.forEach((c, i) => expect(inside(c.number, l.slips[i]!)).toBe(true));
       for (const paper of [l.sheet, l.card, ...l.slips]) {
-        expect(paper.y).toBeGreaterThan(top);
+        expect(paper.y).toBeGreaterThan(l.far);
         expect(rectBottom(paper)).toBeLessThanOrEqual(l.near);
         expect(inside(paper, l.panel)).toBe(true);
       }
