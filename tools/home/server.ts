@@ -1,0 +1,219 @@
+import { randomBytes } from 'node:crypto';
+import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
+import { networkInterfaces } from 'node:os';
+import { dirname, extname, join } from 'node:path';
+import { emptyHomeFile, type HomeFile } from '../../src/core/errands/homeFile.ts';
+import { MAX_BODY, WrongKeyGate, hostAllowed, isPrivateAddress, keyHash, keyMatches, parseBookWrite } from './rules.ts';
+
+/**
+ * The home helper of `npm run start:local` and the dev server (ft_Y_17 step 2): the game's own calls under `/home-api/` on the
+ * game's port (loopback only), and the home port the parent's phone opens while the helper is on. The home port serves only
+ * the parent's page (the files of `pageDir`) and the book; it answers only private-network addresses, checks the Host header,
+ * wants the paired key in the `X-Pianor-Key` header for the book, and pauses after repeated wrong keys. The state is one JSON
+ * file (`src/core/errands/homeFile.ts`). `tools/release/windows/pianor.ps1` does the same in PowerShell; `protocol.test.ts`
+ * holds both to one protocol.
+ */
+
+export interface HomeOptions {
+  /** The home state file (`home.json` in Pianor's own folder). */
+  readonly dataFile: string;
+  /** The parent's page: its files only, never the game's. */
+  readonly pageDir: string;
+  /** The game's port: the game's home calls must name it in their Host header. */
+  readonly localPort: number;
+  readonly homePort: number;
+  /** Where the home port listens: every interface in use, loopback in tests. */
+  readonly listenHost?: string;
+  readonly now?: () => number;
+}
+
+const TYPES: Record<string, string> = {
+  '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
+  '.png': 'image/png', '.svg': 'image/svg+xml', '.json': 'application/json',
+};
+
+/** The machine's own private IPv4 addresses: what the Home page shows and what a Host header may name. */
+export function ownAddresses(): string[] {
+  return Object.values(networkInterfaces()).flatMap((list) => list ?? [])
+    .filter((n) => n.family === 'IPv4' && !n.internal && isPrivateAddress(n.address)).map((n) => n.address);
+}
+
+function send(res: ServerResponse, code: number, body?: unknown): void {
+  const text = body === undefined ? '' : JSON.stringify(body);
+  res.writeHead(code, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Content-Length': Buffer.byteLength(text) });
+  res.end(text);
+}
+
+/** The request body as text, or null when it is over the limit (the request is then answered 413). */
+async function readBody(req: IncomingMessage): Promise<string | null> {
+  const declared = Number(req.headers['content-length'] ?? 0);
+  if (declared > MAX_BODY) return null;
+  const chunks: Buffer[] = [];
+  let size = 0;
+  for await (const chunk of req) {
+    size += (chunk as Buffer).length;
+    if (size > MAX_BODY) return null;
+    chunks.push(chunk as Buffer);
+  }
+  return Buffer.concat(chunks).toString('utf8');
+}
+
+export class HomeServer {
+  private port: Server | null = null;
+  private readonly gate: WrongKeyGate;
+
+  constructor(private readonly options: HomeOptions) {
+    this.gate = new WrongKeyGate(options.now ?? Date.now);
+  }
+
+  /** Opens the home port if the file says the helper is on. */
+  async start(): Promise<void> {
+    if (this.read().helper.on) await this.open();
+  }
+
+  async close(): Promise<void> {
+    await this.shut();
+  }
+
+  /** The file, or a fresh one when there is none. A broken file throws: it is never overwritten (it holds coin history). */
+  private read(): HomeFile {
+    let text: string;
+    try {
+      text = readFileSync(this.options.dataFile, 'utf8');
+    } catch {
+      return emptyHomeFile();
+    }
+    return JSON.parse(text) as HomeFile;
+  }
+
+  private write(file: HomeFile): void {
+    mkdirSync(dirname(this.options.dataFile), { recursive: true });
+    const temp = `${this.options.dataFile}.tmp`;
+    writeFileSync(temp, JSON.stringify(file, null, 1));
+    renameSync(temp, this.options.dataFile);
+  }
+
+  private status(file: HomeFile) {
+    return { on: file.helper.on, paired: file.keyHash !== undefined, homePort: this.options.homePort, addresses: ownAddresses() };
+  }
+
+  private async open(): Promise<void> {
+    if (this.port) return;
+    const server = createServer((req, res) => void this.onHome(req, res));
+    await new Promise<void>((resolve, reject) => {
+      server.once('error', reject);
+      server.listen(this.options.homePort, this.options.listenHost ?? '0.0.0.0', () => resolve());
+    });
+    this.port = server;
+  }
+
+  private async shut(): Promise<void> {
+    const server = this.port;
+    if (!server) return;
+    this.port = null;
+    server.closeAllConnections();
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+  }
+
+  /** Reads or writes the book: `{ rev, errands }`; a write names the `rev` it read, else 409 with the current one. */
+  private async book(req: IncomingMessage, res: ServerResponse): Promise<void> {
+    const file = this.read();
+    if (req.method === 'GET') return send(res, 200, { rev: file.rev, errands: file.errands });
+    if (req.method !== 'PUT') return send(res, 405);
+    const body = await readBody(req);
+    if (body === null) return send(res, 413);
+    const change = parseBookWrite(body);
+    if (!change) return send(res, 400);
+    if (change.rev !== file.rev) return send(res, 409, { rev: file.rev });
+    const next = { ...file, rev: file.rev + 1, errands: change.errands as HomeFile['errands'] };
+    this.write(next);
+    return send(res, 200, { rev: next.rev });
+  }
+
+  /**
+   * The game's calls, mounted on the game's server (`vitePlugin.ts`): loopback only, the game's own Host, and the
+   * `X-Pianor-Home` header, which a page of another site cannot send without a preflight this server never answers.
+   */
+  readonly local = async (req: IncomingMessage, res: ServerResponse, next: () => void): Promise<void> => {
+    const path = (req.url ?? '').split('?')[0]!;
+    if (!path.startsWith('/home-api/')) return next();
+    try {
+      const loopback = ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.socket.remoteAddress ?? '');
+      if (!loopback || !hostAllowed(req.headers.host, [], this.options.localPort) || req.headers['x-pianor-home'] !== '1') return send(res, 403);
+      if (path === '/home-api/book') return await this.book(req, res);
+      if (req.method !== 'POST' && path !== '/home-api/status') return send(res, 405);
+      const file = this.read();
+      if (path === '/home-api/status' && req.method === 'GET') return send(res, 200, this.status(file));
+      if (path === '/home-api/helper') {
+        const body = await readBody(req);
+        let on: unknown;
+        try {
+          on = (JSON.parse(body ?? '') as { on?: unknown }).on;
+        } catch {
+          on = undefined;
+        }
+        if (typeof on !== 'boolean') return send(res, 400);
+        if (on) await this.open();
+        else await this.shut();
+        const next = { ...file, helper: { on } };
+        this.write(next);
+        return send(res, 200, this.status(next));
+      }
+      if (path === '/home-api/pair') {
+        const key = randomBytes(16).toString('hex');
+        this.write({ ...file, keyHash: keyHash(key) });
+        return send(res, 200, { key });
+      }
+      return send(res, 404);
+    } catch {
+      return send(res, 500);
+    }
+  };
+
+  /** The home port: the parent's page and the book, for private addresses with the paired key. */
+  private async onHome(req: IncomingMessage, res: ServerResponse): Promise<void> {
+    try {
+      if (!isPrivateAddress(req.socket.remoteAddress ?? '')) {
+        req.socket.destroy();
+        return;
+      }
+      if (!hostAllowed(req.headers.host, ownAddresses(), this.options.homePort)) return send(res, 403);
+      if (this.gate.paused()) return send(res, 429);
+      const path = (req.url ?? '').split('?')[0]!;
+      if (path === '/api/book') {
+        const key = req.headers['x-pianor-key'];
+        if (!keyMatches(typeof key === 'string' ? key : undefined, this.read().keyHash)) {
+          this.gate.miss();
+          return send(res, 401);
+        }
+        this.gate.hit();
+        return await this.book(req, res);
+      }
+      return this.page(req, res, path);
+    } catch {
+      return send(res, 500);
+    }
+  }
+
+  /** A file of the parent's page by its plain name (no folders); `/` is its index.html. */
+  private page(req: IncomingMessage, res: ServerResponse, path: string): void {
+    if (req.method !== 'GET' && req.method !== 'HEAD') return send(res, 405);
+    const name = path === '/' ? 'index.html' : path.slice(1);
+    const type = TYPES[extname(name)];
+    if (!/^[A-Za-z0-9_-][A-Za-z0-9_.-]*$/u.test(name) || type === undefined) return send(res, 404);
+    let bytes: Buffer;
+    try {
+      bytes = readFileSync(join(this.options.pageDir, name));
+    } catch {
+      return send(res, 404);
+    }
+    const headers: Record<string, string | number> = {
+      'Content-Type': type, 'Content-Length': bytes.length, 'Cache-Control': 'no-cache', 'X-Content-Type-Options': 'nosniff',
+      'Referrer-Policy': 'no-referrer',
+    };
+    if (type.startsWith('text/html')) headers['Content-Security-Policy'] = "default-src 'self'; img-src 'self' data:; frame-ancestors 'self'";
+    res.writeHead(200, headers);
+    res.end(req.method === 'HEAD' ? undefined : bytes);
+  }
+}

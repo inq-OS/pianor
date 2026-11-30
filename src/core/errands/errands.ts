@@ -10,6 +10,10 @@ import { z } from 'zod';
 import { idSchema } from '../contracts';
 
 export const MAX_ERRANDS = 8;
+/** The pictures a parent picks an errand by, the treats a token stands for, and the custom visitors (ids of the painter's pictures). */
+export const ERRAND_PICTURES = ['bed', 'dishes', 'teeth', 'tidy-room', 'trash', 'homework', 'pet', 'shoes', 'laundry', 'table', 'plants', 'other'] as const;
+export const TOKENS = ['movie-cassette', 'ice-cream', 'ticket'] as const;
+export const VISITORS = ['cinema-operator', 'ice-cream-seller'] as const;
 export const DEFAULT_COIN_CENTS = 50;
 
 /** Text the parent typed: shown as text only, never as markup (Security in the feature file); no control characters. */
@@ -25,7 +29,7 @@ export const errandSchema = z.strictObject({
   /** `e1`, `e2`, ... in the list's order. */
   id: idSchema,
   /** The errand's picture (the painter draws them; TODO(painter) in ft_Y_17). */
-  picture: idSchema,
+  picture: z.enum(ERRAND_PICTURES),
   words: parentText(60),
   /** The follow-up line the carrier says once after a send-back; a plain default when the parent wrote none. */
   line: z.exactOptional(parentText(120)),
@@ -39,7 +43,7 @@ export type Errand = z.infer<typeof errandSchema>;
 export const carrierSchema = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('kiur') }),
   z.strictObject({ kind: z.literal('wanderer'), id: idSchema }),
-  z.strictObject({ kind: z.literal('visitor'), id: idSchema }),
+  z.strictObject({ kind: z.literal('visitor'), id: z.enum(VISITORS) }),
 ]);
 export type Carrier = z.infer<typeof carrierSchema>;
 
@@ -47,7 +51,7 @@ export type Carrier = z.infer<typeof carrierSchema>;
 export const prizeSchema = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('game-coins'), count: z.int().min(1).max(99) }),
   z.strictObject({ kind: z.literal('errand-coins'), count: z.int().min(1).max(99) }),
-  z.strictObject({ kind: z.literal('token'), token: idSchema, words: z.exactOptional(parentText(60)) }),
+  z.strictObject({ kind: z.literal('token'), token: z.enum(TOKENS), words: z.exactOptional(parentText(60)) }),
 ]);
 export type Prize = z.infer<typeof prizeSchema>;
 
@@ -102,7 +106,7 @@ export type ErrandBook = z.infer<typeof errandBookSchema>;
 
 export type Refusal =
   | 'bad-list' | 'bad-value' | 'list-open' | 'no-player' | 'same-id' | 'no-list' | 'no-errand' | 'wrong-state' | 'no-token'
-  | 'no-cash-in';
+  | 'no-cash-in' | 'mismatch';
 export type Step = { readonly ok: true; readonly book: ErrandBook } | { readonly ok: false; readonly why: Refusal };
 
 const refuse = (why: Refusal): Step => ({ ok: false, why });
@@ -226,6 +230,7 @@ export function prizeGiven(book: ErrandBook, listId: string): Step {
 export function askCashIn(book: ErrandBook, ask: Omit<CashIn, 'state'>): Step {
   const parsed = cashInSchema.safeParse({ ...ask, state: 'asked' });
   if (!parsed.success) return refuse('bad-value');
+  if (!book.players.some((p) => p.id === ask.player)) return refuse('no-player');
   if (book.cashIns.some((c) => c.id === ask.id)) return refuse('same-id');
   const item = parsed.data.item;
   if (item.kind === 'token') {
@@ -236,11 +241,15 @@ export function askCashIn(book: ErrandBook, ask: Omit<CashIn, 'state'>): Step {
   return done({ ...book, cashIns: [...book.cashIns, parsed.data] });
 }
 
-/** The parent paid or gave the treat: the items leave the backpack, and paid coins go into the history. */
+/**
+ * The parent paid or gave the treat: the items leave the backpack, and paid coins go into the history. A mismatch is never
+ * marked paid (ft_Y_17.AC10): the history, not the request, says what the student holds.
+ */
 export function markPaid(book: ErrandBook, cashInId: string): Step {
   const ask = book.cashIns.find((c) => c.id === cashInId);
   if (!ask) return refuse('no-cash-in');
   if (ask.state !== 'asked') return refuse('wrong-state');
+  if (cashInMismatch(book, ask)) return refuse('mismatch');
   const next = { ...book, cashIns: book.cashIns.map((c) => (c === ask ? { ...c, state: 'paid' as const } : c)) };
   return done(ask.item.kind === 'errand-coins' ? addHistory(next, 'paid', ask.player, ask.id, ask.item.count) : next);
 }

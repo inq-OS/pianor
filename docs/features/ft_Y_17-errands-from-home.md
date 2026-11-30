@@ -3,8 +3,8 @@ id: "ft_Y_17"
 title: "Errands from home"
 scope: "A parent writes a short list of real-life errands on a phone page served by the laptop over the home network, and a character the parent picks brings it into the room as a backpack item after one short play; the student ticks errands, the parent confirms or sends one back with a prepared line the character says, and a finished list pays game coins, errand coins the parent trades for real money, or a real-life token"
 effort: "large"
-status: "in progress; step 1 built (the rules in src/core/errands/)"
-completeness: 15
+status: "in progress; steps 1 and 2 built (the rules in src/core/errands/, the home port in tools/home/ and pianor.ps1); the Windows firewall prompt and a real phone not verified"
+completeness: 30
 depends_on: ["ft_1_26", "ft_1_37", "ft_1_20", "ft_1_27", "ft_0_14"]
 ---
 # ft_Y_17: Errands from home
@@ -51,7 +51,7 @@ All AX-3 provisional until built and tried.
 ## Plan
 
 1. Built: the rules in `src/core/errands/` (list, states, prize, coins, the saved format), tests first.
-2. The home port in both local servers, one shared protocol test.
+2. Built: the home port in both local servers (`tools/home/` for `start:local` and the dev server, `pianor.ps1` for the release), one shared protocol test (`tools/home/protocol.test.ts`; the PowerShell half runs where `pwsh` is installed, as on the CI runner). The game's calls are under `/home-api/` on the game's port (loopback, the game's Host and an `X-Pianor-Home` header); the parent's calls are `/api/book` on the home port (the game's port plus one) with the key in `X-Pianor-Key`. A write names the `rev` it read; a stale one gets 409.
 3. The parent's page and the teacher's screen page with the QR code; ergonomics review rounds at phone size (d293).
 4. In the game: the carrier in the doorway, the short play, the list sheet, follow-ups, the prize; a demo scenario plays the loop with a pretend phone. Pictures from free packs first (d084).
 5. Cash-in of errand coins and tokens.
@@ -60,4 +60,4 @@ All AX-3 provisional until built and tried.
 
 - IDEA: game coins buy upgrades in the game (things for the room, looks for the figures); decided once the rest is built.
 - TODO(architect, R3): AX-3 provisional: one errand coin is worth 0.50 euro by default, at most 8 errands a list, one open list per player, the game checks the mailbox every 5 seconds while the room is open.
-- TODO(painter, R3): the folded list, the list sheet, the errand pictures, the errand coin, the tokens, the cinema operator and the ice cream seller.
+- TODO(painter, R3): the folded list (`errand-list`), the list sheet (8 rows; a tick box in four states: empty, ticked, confirmed, sent back), the errand pictures (`bed`, `dishes`, `teeth`, `tidy-room`, `trash`, `homework`, `pet`, `shoes`, `laundry`, `table`, `plants`, `other`), the errand coin (`errand-coin`), the tokens (`movie-cassette`, `ice-cream`, `ticket`) and the custom visitors (`cinema-operator`, `ice-cream-seller`) with a doorway pose. The ids are in `src/core/errands/errands.ts` (AX-3 provisional); the pictures of errands and tokens are also exported as PNG files for the parent's page.
