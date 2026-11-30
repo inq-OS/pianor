@@ -25,7 +25,7 @@ The MI2 atlas (study-a-picture section 9):
     python3 -I refcat.py gather [--shelf SHELF]      download a shelf's pictures from the fan
                                gallery it is filled from (GATHER) into its folder; skips files
                                already there, so it can be run again after a dropped connection
-    python3 -I refcat.py import DIR --shelf mi2-bg|mi2-screen|mi3-bg|mi3-inv|mi1-bg|mi1-screen
+    python3 -I refcat.py import DIR --shelf mi2-bg|mi2-screen|mi3-bg|mi3-inv|mi1-bg|mi1-screen|indy4-screen
                                [--source TEXT]
                                catalogue every picture in DIR in one go; a room the gauge
                                knows (mi2-gauge.json, atlas-tags.json) gets its tags back
@@ -237,7 +237,7 @@ def cmd_add(args):
     look_ = look(args.file)
     tags = check_tags(split_tags(args.tags), args.new)
     if len(GAMES & set(tags)) > 1:
-        sys.exit("refcat: a picture is of one game, mi1, mi2 or mi3 (the gauge measures MI2 alone)")
+        sys.exit("refcat: a picture is of one game, mi1, mi2, mi3 or indy4 (the gauge measures MI2 alone)")
     if "mi2" in tags or (args.kind == "game-1990s" and "1991" in (args.source or "")):
         # The 1991 game is indexed VGA: at most 256 colours. The 2010 remake has
         # thousands, so it can never be filed as MI2 by mistake.
@@ -642,7 +642,7 @@ def cmd_tag(args):
     for eid in args.ids:
         e = entry_by_id(cat, eid)
         if not args.remove and len(GAMES & (set(tags) | set(e.get("tags", [])))) > 1:
-            sys.exit(f"refcat: {eid} would carry two of mi1, mi2, mi3 (the gauge measures MI2 alone)")
+            sys.exit(f"refcat: {eid} would carry two of mi1, mi2, mi3, indy4 (the gauge measures MI2 alone)")
         if "mi2" in tags and not args.remove and e.get("colours", 0) > 256:
             sys.exit(f"refcat: {eid} has {e['colours']} colours: not the 1991 original, "
                      "so it cannot be tagged mi2")
@@ -707,7 +707,11 @@ def cmd_drop(args):
     for e in cat["entries"]:
         if e["id"] in ids:
             path = os.path.abspath(e["path"])
-            if os.path.isfile(path) and os.path.commonpath([path, root]) == root:
+            try:
+                inside = os.path.commonpath([path, root]) == root
+            except ValueError:  # another drive: outside the library, never deleted
+                inside = False
+            if inside and os.path.isfile(path):
                 os.remove(path)
             gone += 1
         else:
