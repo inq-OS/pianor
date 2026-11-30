@@ -194,8 +194,17 @@ function boardMock(): Canvas {
     c.fill(PALETTE[C.umberDark]!, d.bar.x * 2, d.bar.y * 2, d.bar.w * 2, d.bar.h * 2);
     c.fill(PALETTE[C.buff]!, d.bar.x * 2 + 2, d.bar.y * 2, d.bar.w * 2 - 4, d.bar.h * 2 - 2);
     c.fill(PALETTE[i === today ? C.gold : C.leaf]!, d.bar.x * 2, d.bar.y * 2 + d.bar.h * 2 - tall, d.bar.w * 2, tall);
-    c.text(String(minutes[i]), d.number.x * 2 + 4, d.number.y * 2, PALETTE[i === today ? C.goldDark : C.ink]!);
+    c.text(String(minutes[i]), d.number.x * 2 + (minutes[i]! < 10 ? 6 : 0), d.number.y * 2, PALETTE[i === today ? C.goldDark : C.ink]!);
     if (i === today) centred(d.mark, dayMark(i, C.goldDark));
+  });
+  // the teacher's pieces, most urgent first: the level against the expected one (a tick), and the days to the deadline
+  const pieces: [string, number, number, number][] = [['Ode to Joy', 0.4, 0.7, 3], ['Lullaby', 0.8, 0.6, 9], ['Old Waltz', 0.15, 0.3, 16]];
+  l.notices.forEach((n, i) => {
+    const [title, level, expected, days] = pieces[i]!;
+    c.text(title, n.title.x * 2, n.title.y * 2, PALETTE[C.ink]!);
+    c.fill(PALETTE[level >= expected ? C.leaf : C.gold]!, n.level.x * 2, n.level.y * 2, Math.round(n.level.w * 2 * level), n.level.h * 2);
+    c.fill(PALETTE[C.ink]!, n.level.x * 2 + Math.round(n.level.w * 2 * expected), n.level.y * 2 - 2, 1, n.level.h * 2 + 4);
+    c.text(String(days), n.days.x * 2, n.days.y * 2, PALETTE[days < 5 ? C.red : C.ink]!);
   });
   return c;
 }

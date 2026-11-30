@@ -6,7 +6,7 @@
  * and the bars on them (`deskBoardLayout`). Pictures and numbers only; no word is painted.
  */
 import type { DeskBoardLayout } from '../../../core/layout/deskBoard';
-import type { Rect } from '../../../core/layout/rect';
+import { rectRight, type Rect } from '../../../core/layout/rect';
 import { createBitmap, type Bitmap } from './bitmap';
 import { fbm, hash2, noise2 } from './paint/noise';
 import { C } from './palette';
@@ -85,6 +85,13 @@ export function deskCloseUpPicture(l: DeskBoardLayout, atWork = true): Bitmap {
   paper(b, eye, l.card, 0.01, 31, { lines: [], curl: false, card: true });
   // the level's XP bar lies on a strip of paper of its own, so its frame is seen on the dark wood
   paper(b, eye, { x: l.xp.x - 2, y: l.xp.y - 2, w: l.xp.w + 4, h: l.xp.h + 4 }, -0.01, 41, { lines: [], curl: false, card: true });
+  // the teacher's pieces: a notice each, pinned with a dab of red wax, its level bar in a groove, a calendar leaf by the days
+  l.notices.forEach((n, i) => {
+    paper(b, eye, n.paper, [0.018, -0.012, 0.022][i]!, 51 + i, { lines: [], curl: false, card: true });
+    groove(b, n.level);
+    calendarLeaf(b, n.calendar);
+    wax(b, rectRight(n.paper) * F - 5 - i, n.paper.y * F + 3);
+  });
   // a day's mark under its bar, in ink: one dot for Monday, up to seven for Sunday (the scene lights today's)
   l.days.forEach((d, i) => paintMark(b, d.mark, i, C.brownDark));
   return out;
@@ -113,6 +120,38 @@ function markDots(i: number): [number, number][] {
 function paintMark(b: Brush, r: Rect, i: number, colour: number): void {
   const m = dayMark(i, colour), x0 = r.x * F + Math.floor((r.w * F - m.width) / 2), y0 = r.y * F + Math.floor((r.h * F - m.height) / 2);
   for (let y = 0; y < m.height; y++) for (let x = 0; x < m.width; x++) if (m.pixels[y * m.width + x]) b.put(x0 + x, y0 + y, m.pixels[y * m.width + x]!);
+}
+
+/** A bar's sunken groove on paper (cells): a dark rim, its top and left side in shade, the trough the scene fills. */
+function groove(b: Brush, r: Rect): void {
+  const x0 = r.x * F - 1, y0 = r.y * F - 1, x1 = rectRight(r) * F, y1 = (r.y + r.h) * F;
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+    const rim = y === y0 || x === x0 || y === y1 || x === x1;
+    b.put(x, y, rim ? (y === y1 || x === x1 ? C.buffLight : C.brownDark) : C.umberDark);
+  }
+}
+
+/** A torn-off calendar leaf (cells): a red head with two rings, a cream page with a few ruled marks, its foot nicked. */
+function calendarLeaf(b: Brush, r: Rect): void {
+  const x0 = r.x * F, y0 = r.y * F, w = r.w * F, h = r.h * F;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const edge = x === 0 || y === 0 || x === w - 1 || y === h - 1;
+    if (y === h - 1 && (x * 7) % 5 === 1) continue;
+    const head = y < 5;
+    b.put(x0 + x, y0 + y, edge ? C.brownDark : head ? (y === 1 ? C.redLight : C.red) : (y - 7) % 3 === 0 && x > 2 && x < w - 3 ? C.buffDark : C.cream);
+  }
+  for (const x of [3, w - 4]) { b.put(x0 + x, y0 - 1, C.ink); b.put(x0 + x, y0, C.silver); b.put(x0 + x, y0 + 1, C.ink); }
+}
+
+/** A dab of red sealing wax (fine pixels, its middle at `x`, `y`): round, lit at its top left, a thumb's dent in it. */
+function wax(b: Brush, cx: number, cy: number): void {
+  for (let y = -4; y <= 4; y++) for (let x = -4; x <= 4; x++) {
+    const d = Math.hypot(x, y) + (noise2(x, y, 77) - 0.5) * 1.2;
+    if (d > 4.2) continue;
+    const c = d > 3.4 ? C.redDark : x + y < -3 ? C.redLight : Math.hypot(x - 0.5, y - 0.5) < 1.6 ? C.redDark : C.red;
+    b.put(cx + x, cy + y, c);
+  }
+  for (let x = -3; x <= 4; x++) b.put(cx + x + 1, cy + 5, C.groove);
 }
 
 /** The wall above the desk: plaster in shade, the window's foot with the sea in it, and its thick dark sill. */
