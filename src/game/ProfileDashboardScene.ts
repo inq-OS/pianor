@@ -2,7 +2,7 @@ import { firstPrintedBar } from '../core/chart';
 import { ART_DETAIL } from '../core/layout/frame';
 import { FOCUS_LAYOUT, type FocusLayout } from '../core/layout/focus';
 import { strings, t, type StringKey as TextKey } from '../core/text/strings';
-import { ROOM_OBJECTS, STRIP_ROWS, roomPlan, roomView, type RoomObject } from '../core/layout/room';
+import { ROOM_OBJECTS, STRIP_ROWS, roomPlan, roomView, sunBeam, type RoomObject } from '../core/layout/room';
 import { rectCentre, type Rect } from '../core/layout/rect';
 import { PixelBar, PixelButton, PixelImage } from './ui/pixel/PixelObjects';
 import { TOOL_ICONS } from './ui/pixel/toolArt';
@@ -21,7 +21,7 @@ import { stripArt } from './ui/pixel/keri/stripArt';
 import { createBitmap } from './ui/pixel/bitmap';
 import { currentLook } from './ui/pixel/sky/skyLooks';
 import { flameAt, glowAt } from './ui/pixel/flicker';
-import { dustAt } from './ui/pixel/motes';
+import { dustIn } from './ui/pixel/motes';
 import { BREATH_OUT, ZZZ_BOX, breathAt, steamAt, zzzAt } from './ui/pixel/wisps';
 import { daySky } from './ui/pixel/windMotion';
 import type { SceneLook } from '../core/sky/sceneLook';
@@ -87,8 +87,8 @@ const OBJECTS: Record<RoomObject, { target: 'menu' | 'keriMap' | 'stand'; label:
   easel: { target: 'stand', label: () => t('room.stand') },
 };
 
-/** The shaft of daylight from the left sea window down to its patch on the rug, in fine pixels of the room's picture: where dust shows. */
-const ROOM_SHAFT = { x: 196, y: 96, w: 124, h: 130 } as const;
+/** The sun's beam from the left sea window down to the floor, in fine pixels of the room's picture: where dust shows (`sunBeam`). */
+const ROOM_BEAM = sunBeam();
 /** How long each look of a moving thing shows, in milliseconds. The metronome ticks at 60 beats per minute. */
 const TICK_MS = 500;
 /**
@@ -434,7 +434,7 @@ export class ProfileDashboardScene extends PixelScene {
     this.cycle(this.laid(picture.metronome, at, palette), TICK_MS);
     const fine = { x: at.x * ART_DETAIL, y: at.y * ART_DETAIL };
     // dust drifts in the window's light while the sun is up (`motes.ts`)
-    if (this.look.phase === 'day' || this.look.phase === 'dawn') this.motes((time) => dustAt(time, ROOM_SHAFT, 9, seed), fine, 9);
+    if (this.look.phase === 'day' || this.look.phase === 'dawn') this.motes((time) => dustIn(time, ROOM_BEAM, 9, seed), fine, 9);
     // the steam is drawn afresh as the room runs (`wisps.ts`): wisps leave the mug in their own time, in the box over it
     const steam = picture.steam.frames[0]!, mouth = (steam.height - 1) * steam.width + Math.floor(steam.width / 2) - 1;
     const steamTones = { light: steam.pixels[mouth]!, mid: steam.pixels[mouth - 3 * steam.width]! };

@@ -254,6 +254,31 @@ function toCells(fine: Rect, area: Rect): Rect {
   return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
 }
 
+/** The way to the sun by day (ft_1_14): up, ahead beyond the back wall and a little left. The painter lights the room by it (`roomSet.ts`). */
+export const SUN_BY_DAY = toward(-0.22, 0.72, -1);
+
+function toward(x: number, y: number, z: number): readonly [number, number, number] {
+  const l = Math.hypot(x, y, z);
+  return [x / l, y / l, z / l];
+}
+
+/**
+ * The sun's beam through the left sea window down to the floor (ft_1_08.AC9: where the dust drifts by day), as the room's
+ * picture shows it: `at(u, v, w)` is the fine pixel `u` across the window (0 its left, 1 its right), `v` up it and `w` along
+ * the ray from the window (0) to the floor (1). Taken from the room's plan and camera, so it moves with the picture.
+ */
+export function sunBeam(camera: RoomCamera = roomCamera(), toSun: readonly [number, number, number] = SUN_BY_DAY): (u: number, v: number, w: number) => { x: number; y: number } {
+  const pane = ROOM.windowLeft;
+  return (u, v, w) => {
+    const start = onWall('back', pane.a0 + u * (pane.a1 - pane.a0));
+    const y = pane.y0 + v * (pane.y1 - pane.y0);
+    // down the ray until it meets the floor
+    const run = (w * y) / toSun[1];
+    const p = projectPoint(camera, start.x - run * toSun[0], y - run * toSun[1], start.z - run * toSun[2]);
+    return { x: p.x, y: p.y };
+  };
+}
+
 /** The largest portrait the wall holds over the piano (the private one, ft_1_08.AC10, d110), and the shield's size, in fine pixels. */
 export const PORTRAIT_MAX = { w: 66, h: 80 } as const;
 export const SHIELD_FINE = 48;
