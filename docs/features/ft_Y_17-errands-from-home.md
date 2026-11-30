@@ -22,6 +22,17 @@ AX-0: errands teach no piano, so the feature only brings the student to the keyb
 - **Parent's page:** a phone-sized page in the teacher's register (d145), in Estonian and English through string keys: the player's errands and their states; a new list; checks (confirm, send back); cash-in requests. The same page opens on the laptop inside the teacher's screen.
 - **Home network:** the local server (both `pianor.ps1` and `tools/start-local/`) opens a second port, 4174, only while the helper is on. It serves only the parent's page and its few calls, never the game, saves or practice data; it answers only private-network addresses that send the paired secret (a random 128-bit key from a QR code on the teacher's screen; a new code unpairs every phone), and pauses a minute after repeated wrong keys. The state is one JSON file in Pianor's own folder with a `schemaVersion` and a tested migration; the game reads it from localhost while the room is open. Nothing leaves the home network (d068). The page works only while Pianor runs on the laptop.
 
+## Security
+
+The design is public, so nothing relies on being hidden; the threats are a curious student on the same laptop or Wi-Fi, another device on the home network, and a web page open in the laptop's browser.
+
+- **Turning it on** needs a teacher password other than the public default `pianor`; the switch asks for a new one first.
+- **The secret** rides in the page address's `#` part (never sent in a request line, never logged) and then in a header on every call; a new QR code makes a new secret and unpairs every phone. Comparison is constant-time.
+- **The port** checks the Host header against the laptop's own addresses (against DNS rebinding), answers only private-network addresses, takes only small JSON bodies (16 KB), and pauses a minute after 5 wrong secrets in a row. No cross-origin access.
+- **Parent text** (errand words, lines) is length-limited and shown as text only: drawn in the game's canvas, never put into HTML on the page.
+- **Errand coins are money:** the parent's page keeps a history of every coin granted and every payout, so a cash-in is checked against what the parent gave, not against the state file alone; a state file changed by hand shows as a mismatch on the page.
+- **Plain HTTP on the home network** can be read by another device on the same Wi-Fi; the Home page says so, and nothing private goes into errands.
+
 ## Acceptance criteria
 
 All AX-3 provisional until built and tried.
@@ -33,6 +44,8 @@ All AX-3 provisional until built and tried.
 - **ft_Y_17.AC5** With every errand confirmed, the carrier gives the list's prize; game coins, errand coins and tokens stack in the backpack with counts.
 - **ft_Y_17.AC6** A cash-in asked from the backpack shows on the page with its sum in euros; marked paid or given, the items leave the backpack; nothing earned is otherwise ever taken away.
 - **ft_Y_17.AC7** Errands give no XP and change nothing in play, and a player who never got a list sees nothing of the feature.
+- **ft_Y_17.AC9** The helper cannot be turned on while the teacher password is the default; a call with a wrong Host header, a public address, a missing or old secret, or a body over the limit gets no data; repeated wrong secrets pause the port.
+- **ft_Y_17.AC10** A cash-in that is more than the history of coins granted shows as a mismatch on the parent's page.
 - **ft_Y_17.AC8** [human] On the real laptop and an Android phone on the home Wi-Fi: one list sent, ticked, sent back, confirmed and cashed in.
 
 ## Plan
