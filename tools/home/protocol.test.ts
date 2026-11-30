@@ -44,7 +44,7 @@ async function freePort(): Promise<number> {
 }
 
 /** `gameHost`: the name the game's port answers to (the release's HttpListener listens on `localhost` only). */
-interface Running { gamePort: number; gameHost: string; homePort: number; dataFile: string; stop: () => Promise<void> }
+interface Running { gamePort: number; gameHost: string; homePort: number; dataFile: string; stop: () => Promise<void>; said?: () => string }
 
 /** A call on the game's port, by the name it answers to. */
 const onGame = (s: Running, method: string, path: string, headers: Record<string, string> = {}, body?: string) => call(s.gamePort, method, path, headers, body, s.gameHost);
@@ -97,7 +97,7 @@ async function startPowerShell(): Promise<Running> {
   // a launcher that never answered says why
   if (!up) throw new Error(`pianor.ps1 did not start: ${said}`);
   return {
-    gamePort, gameHost: 'localhost', homePort, dataFile: join(data, 'home.json'),
+    gamePort, gameHost: 'localhost', homePort, dataFile: join(data, 'home.json'), said: () => said,
     stop: async () => {
       child.kill();
       await new Promise((r) => setTimeout(r, 200));
@@ -128,7 +128,10 @@ function protocol(name: string, start: () => Promise<Running>, skip: boolean) {
     // Covers ft_Y_17.AC9.
     it('ft_Y_17.AC9 the game\'s calls want the X-Pianor-Home header and the game\'s own Host', async () => {
       expect((await onGame(s, 'GET', '/home-api/status')).status).toBe(403);
-      expect((await onGame(s, 'GET', '/home-api/status', { ...LOCAL, Host: `evil.example:${s.gamePort}` })).status).toBe(403);
+      // refused with no data: by the server's own Host check, or before it by HttpListener's (no prefix names that host)
+      const evil = await onGame(s, 'GET', '/home-api/status', { ...LOCAL, Host: `evil.example:${s.gamePort}` });
+      expect([400, 403, 404]).toContain(evil.status);
+      expect(evil.body).not.toContain('homePort');
       expect((await onGame(s, 'POST', '/home-api/helper', LOCAL, '{"on":"yes"}')).status).toBe(400);
     });
 
@@ -148,7 +151,8 @@ function protocol(name: string, start: () => Promise<Running>, skip: boolean) {
       expect(key).toMatch(/^[0-9a-f]{32}$/);
       expect(json(await onGame(s, 'POST', '/home-api/helper', LOCAL, '{"on":true}'))).toMatchObject({ on: true, paired: true });
       const page = await call(s.homePort, 'GET', '/');
-      expect(page.status).toBe(200);
+      // a launcher that does not answer says why
+      expect(page.status, s.said?.()).toBe(200);
       expect(page.body).toContain('parent page');
     });
 
