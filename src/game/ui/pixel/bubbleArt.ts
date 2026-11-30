@@ -307,12 +307,13 @@ export function bagSide(count: number): number {
 
 /**
  * The backpack opened (ft_1_20, d282): what the student looks into, `width` by `height` layout cells, painted on the fine
- * grid: a leather satchel seen from above and in front, its flap thrown back. The leather is lit from the upper left,
- * grained, creased where the sack sags at its foot and stitched along its seams in pale thread; the flap shows its
- * rough flesh side, a strap and a brass buckle hanging over the back rim; inside, a twill lining of dark blue, in shadow
- * under the rim and where the side walls fold in; the front wall's thick rolled lip curves up round what the bag holds,
- * a pocket with its own flap and stud on it, the leather scuffed. The items lie on the lining (the scene draws them as
- * `bagItem` buttons); no words on it. As in MI's inventories a thing is read by its picture, its name in its tooltip.
+ * grid: an old leather satchel seen from above and in front, its flap thrown back, as the 1991 game's things are heavy
+ * and used. The leather is thick and weathered: lit from the upper left, rubbed pale on its edges and corners, dark with
+ * grime in its folds, scratched, creased where it sags at its foot. Its seams are welted and sewn with thick pale thread;
+ * the back rim and the front lip are fat rolls; heavy brass holds it: a big buckle on the strap, rivets along the rim,
+ * caps on its foot's corners, a small buckle on the pocket. Inside, the side walls' inner faces and a twill lining of
+ * dark blue. The items lie on the lining (the scene draws them as `bagItem` buttons); no words on it. As in MI's
+ * inventories a thing is read by its picture, its name in its tooltip.
  */
 export function bagPaper(width: number, height: number): Bitmap {
   const W = width * 2, H = height * 2;
@@ -321,9 +322,11 @@ export function bagPaper(width: number, height: number): Bitmap {
   bagSack(g);
   bagFlapBack(g);
   bagMouth(g);
-  bagStrap(g);
   bagFrontLip(g);
   bagPocket(g);
+  bagCorners(g);
+  bagRivets(g);
+  bagStrap(g);
   return b;
 }
 
@@ -335,19 +338,22 @@ interface BagGeometry {
 /** How far the mouth's curves bend at x: 0 at the middle, 1 at the ends. */
 const bagEnd = ({ cx }: BagGeometry, x: number) => ((x - cx) / (cx - 6)) ** 2;
 /** The back rim's row at x: it sags toward the ends. */
-const bagRim = (g: BagGeometry, x: number) => g.rimY + Math.round(7 * bagEnd(g, x));
+const bagRim = (g: BagGeometry, x: number) => g.rimY + Math.round(7 * bagEnd(g, x) + (noise2(x / 17, 3, 475) - 0.5) * 3);
 /** The front lip's row at x: it rises toward the ends. */
-const bagLipAt = (g: BagGeometry, x: number) => g.lipY - Math.round(13 * bagEnd(g, x));
+const bagLipAt = (g: BagGeometry, x: number) => g.lipY - Math.round(13 * bagEnd(g, x) + (noise2(x / 19, 4, 476) - 0.5) * 3);
 
-/** The leather's tones, darkest first, and the pale thread it is sewn with. */
-const LEATHER = [C.umberDeep, C.brownDark, C.brown, C.brownLight] as const;
-const THREAD = C.honey;
+/** The leather's tones, darkest first: old, dark, oiled. */
+const LEATHER = [C.groove, C.umberDeep, C.brownDark, C.brown, C.brownLight] as const;
+/** The thick waxed thread, lit and in its shade, and the hole it goes through. */
+const THREAD = C.honey, THREAD_SHADE = C.honeyDark, HOLE = C.groove;
 /** The lining's tones, darkest first. */
 const LINING = [C.duskDeep, C.duskDark, C.dusk] as const;
+/** Brass, darkest first. */
+const BRASS = [C.ink, C.goldDark, C.gold, C.goldLight] as const;
 
 /**
- * A light `v` (0 dark, 1 lit) as a tone of `ramp`: broad flat tones as the 1991 game paints leather, the leather's
- * grain a soft mottle (`grain`), and only a narrow band where two tones meet broken by a checker.
+ * A light `v` (0 dark, 1 lit) as a tone of `ramp`: broad flat tones, the steps between two tones broken by a checker
+ * only where they meet, and a soft mottle (`grain`).
  */
 function tone(ramp: readonly number[], v: number, x: number, y: number, grain = 0.08): number {
   const n = Math.max(0, Math.min(0.999, v + (noise2(x / 7, y / 4, 461) - 0.5) * grain)) * ramp.length;
@@ -356,45 +362,70 @@ function tone(ramp: readonly number[], v: number, x: number, y: number, grain = 
   return ramp[Math.min(ramp.length - 1, up ? i + 1 : i)]!;
 }
 
-/** The sack's left and right edge at row y: its sides bulge and its foot is round. */
+/** How the old leather has weathered at a pixel: rubbed pale in broad patches, darkened by grime in others, scratched. */
+function weather(x: number, y: number): number {
+  const rub = noise2(x / 13, y / 9, 464), grime = noise2(x / 6, y / 15, 465);
+  const scratch = hash2((x >> 1) - y, y >> 2, 466) > 0.993 || hash2((x >> 1) + y, y >> 2, 467) > 0.995;
+  return (rub > 0.68 ? 0.16 : 0) - (grime < 0.3 ? 0.14 : 0) + (scratch ? 0.3 : 0);
+}
+
+/** Old leather at a pixel: its light `v`, weathered. */
+const hide = (v: number, x: number, y: number) => tone(LEATHER, v + weather(x, y), x, y);
+
+/** A thick stitch along a run: two pixels of thread, lit above and shaded below, a hole between each stitch. */
+function stitch(put: BagGeometry['put'], x: number, y: number, along: number, across: 'h' | 'v'): void {
+  const k = along % 6;
+  if (k === 5) { put(x, y, HOLE); return; }
+  if (k === 4) return;
+  if (across === 'h') { put(x, y, THREAD); put(x, y + 1, THREAD_SHADE); } else { put(x, y, THREAD); put(x + 1, y, THREAD_SHADE); }
+}
+
+/** The sack's left and right edge at row y: its sides bulge, its shoulders and foot are round. */
 function sackEdges({ W, H, rimY }: BagGeometry, y: number): [number, number] {
   const t = (y - rimY) / (H - rimY);
   const bulge = 4 * Math.sin(Math.PI * Math.min(1, Math.max(0, t)));
   const foot = t > 0.82 ? ((t - 0.82) / 0.18) ** 2 * 14 : 0;
-  // round shoulders where the walls meet the back rim
   const shoulder = y < rimY + 6 ? Math.round(5 * ((rimY + 6 - y) / 8) ** 2) : 0;
-  return [Math.round(3 - bulge + foot) + shoulder, Math.round(W - 4 + bulge - foot) - shoulder];
+  const sway = (seed: number) => Math.round((noise2(y / 13, seed, 474) - 0.5) * 3);
+  return [Math.round(3 - bulge + foot) + shoulder + sway(1), Math.round(W - 4 + bulge - foot) - shoulder + sway(2)];
 }
 
-/** The body: round, lit from the upper left, grained; creases where it sags at its foot; a seam stitched inside its edge. */
+/** The body: round, lit from the upper left, weathered; creases where it sags; welted side seams sewn thick; a heavy dark edge. */
 function bagSack(g: BagGeometry): void {
   const { H, rimY, put } = g;
   for (let y = rimY - 2; y < H; y++) {
     const [l, r] = sackEdges(g, y);
     for (let x = Math.max(0, l); x <= Math.min(g.W - 1, r); x++) {
       if (x <= l || x >= r || y === H - 1) { put(x, y, C.ink); continue; }
+      if (x >= r - 1 || y === H - 2) { put(x, y, C.groove); continue; }
       const u = (x - l) / Math.max(1, r - l), across = 2 * u - 1;
-      const v = 0.78 - 0.42 * u - 0.3 * across ** 6 - 0.18 * Math.max(0, (y - H + 30) / 30);
-      const seam = (x === l + 3 || x === r - 3) && y % 4 < 2;
-      put(x, y, seam ? THREAD : tone(LEATHER, v + bagCrease(g, x, y), x, y));
+      // the edge itself is rubbed pale where it bends round
+      const rubbed = x === l + 1 && hash2(x, y >> 1, 468) > 0.4 ? 0.3 : 0;
+      const v = 0.66 - 0.42 * u - 0.28 * across ** 6 - 0.2 * Math.max(0, (y - H + 30) / 30) + rubbed;
+      put(x, y, hide(v + bagCrease(g, x, y), x, y));
+    }
+    // the welted side seams: a ridge lit on its left, a groove, and the thick stitches beside it
+    if (y > rimY + 4 && y < H - 8) {
+      put(l + 4, y, C.groove); put(l + 5, y, C.brownLight); stitch(put, l + 7, y, y, 'v');
+      put(r - 5, y, C.groove); put(r - 6, y, C.brown); stitch(put, r - 9, y, y, 'v');
     }
   }
 }
 
-/** Where the sack sags at its foot: a few creases fanning from each bottom corner, dark in the fold and lit on its upper side. */
+/** Where the sack sags at its foot: creases fanning from each bottom corner, dark in the fold and lit on its upper side. */
 function bagCrease({ W, H }: BagGeometry, x: number, y: number): number {
   let lift = 0;
-  for (const k of [0, 1, 2]) for (const side of [-1, 1]) {
-    const x0 = side < 0 ? 8 + k * 9 : W - 9 - k * 9;
-    const run = (side < 0 ? x - x0 : x0 - x), want = H - 6 - k * 3 - run * (0.55 + k * 0.2);
-    if (run < 0 || run > 22 + k * 6) continue;
-    if (Math.round(want) === y) lift -= 0.4;
+  for (const k of [0, 1, 2, 3]) for (const side of [-1, 1]) {
+    const x0 = side < 0 ? 10 + k * 10 : W - 11 - k * 10;
+    const run = (side < 0 ? x - x0 : x0 - x), want = H - 6 - k * 3 - run * (0.5 + k * 0.18);
+    if (run < 0 || run > 22 + k * 7) continue;
+    if (Math.round(want) === y) lift -= 0.42;
     else if (Math.round(want) === y + 1) lift += 0.3;
   }
   return lift;
 }
 
-/** The flap thrown back behind the mouth: its rough flesh side up, a lit edge, a stitched border. */
+/** The flap thrown back behind the mouth: its rough flesh side up, a worn lit edge, a thick-stitched border. */
 function bagFlapBack({ cx, flapFoot, put }: BagGeometry): void {
   for (let y = 0; y < flapFoot; y++) {
     const t = 1 - y / flapFoot;
@@ -402,94 +433,147 @@ function bagFlapBack({ cx, flapFoot, put }: BagGeometry): void {
     const l = Math.round(cx - half), r = Math.round(cx + half) - 1;
     for (let x = l; x <= r; x++) {
       if (x === l || x === r || y === 0) { put(x, y, C.ink); continue; }
-      const stitch = (y === 3 && x > l + 3 && x < r - 3 && x % 4 < 2) || ((x === l + 3 || x === r - 3) && y > 3 && y % 4 < 2);
-      const v = (y < 2 || x === l + 1 ? 0.7 : 0.38) - 0.25 * ((x - l) / Math.max(1, r - l)) + (hash2(x, y, 462) > 0.86 ? 0.12 : 0);
-      put(x, y, stitch ? THREAD : tone(LEATHER, v, x, y, 0.16));
+      const lit = y < 3 || x < l + 3 ? 0.62 : 0.32;
+      const nap = hash2(x, y, 462) > 0.82 ? 0.14 : 0;
+      put(x, y, tone(LEATHER, lit - 0.22 * ((x - l) / Math.max(1, r - l)) + nap + weather(x, y) * 0.6, x, y, 0.16));
     }
+    if (y === 5) for (let x = l + 6; x < r - 6; x++) stitch(put, x, y, x, 'h');
+    if (y > 6) { stitch(put, l + 5, y, y, 'v'); stitch(put, r - 6, y, y, 'v'); }
   }
 }
 
-/** The mouth: the back rim rolled over the lining; inside, the side walls' inner faces, then the lining's twill in shadow under the rim. */
+/** The mouth: the back rim a fat roll over the lining, sewn; inside, the side walls' inner faces, then the lining. */
 function bagMouth(g: BagGeometry): void {
   const { W, put } = g;
+  const roll = [C.ink, C.brownLight, C.brown, C.brown, C.brownDark, C.umberDeep, C.ink];
   for (let x = 6; x < W - 6; x++) {
-    const top = bagRim(g, x), bottom = bagLipAt(g, x);
-    put(x, top - 2, C.ink); put(x, top - 1, C.brownLight); put(x, top, x % 4 < 2 ? THREAD : C.brownDark); put(x, top + 1, C.brownDark);
-    for (let y = top + 2; y < bottom; y++) put(x, y, bagInside(g, x, y, top, bottom));
+    const top = bagRim(g, x) - 4;
+    roll.forEach((c, i) => put(x, top + i, i === 1 && hash2(x >> 1, 0, 469) > 0.7 ? C.honey : c));
+    stitch(put, x, top + 3, x, 'h');
+    const bottom = bagLipAt(g, x);
+    for (let y = top + 7; y < bottom; y++) put(x, y, bagInside(g, x, y, top + 6));
   }
 }
 
-/** One pixel inside the mouth: a side wall's inner face near the ends (wider toward the foot, as it leans in), else the lining. */
-function bagInside(g: BagGeometry, x: number, y: number, top: number, bottom: number): number {
-  const { W } = g, under = y - top, depth = (y - top) / Math.max(1, bottom - top);
-  const wall = Math.round(8 + 13 * depth), fromL = x - 6, fromR = W - 7 - x;
+/**
+ * One pixel inside the mouth. The opening is round-cornered (a squarish oval, its edge wavering), so no straight line
+ * runs inside: past its edge the walls' inner faces, lit on the left, in shade on the right and under the back rim,
+ * creased where the leather folds in; inside it the lining, which sags toward the bottom's middle in soft folds that
+ * run down to it, darker toward the walls.
+ */
+function bagInside(g: BagGeometry, x: number, y: number, top: number): number {
+  const { H, cx } = g, under = y - top;
   if (under < 2) return C.ink;
-  if (fromL < wall || fromR < wall) {
-    const left = fromL < wall, k = left ? fromL / wall : fromR / wall;
-    // the seam where the wall meets the lining: a dark line; the wall's face lit on the left wall, in shade on the right
-    if (k > 0.86) return C.ink;
-    return tone(LEATHER, (left ? 0.42 : 0.16) + 0.12 * k - (under < 8 ? 0.15 : 0), x, y);
+  const cy = (g.rimY + g.lipY) / 2, ay = (g.lipY - g.rimY) / 2 + 6;
+  const dy = (y - cy) / ay;
+  // the walls lean in toward the foot, so their faces show wider low down
+  const dx = (x - cx) / (cx - 12 - 12 * Math.max(0, dy));
+  const e = dx ** 4 + dy ** 4 + (noise2(x / 9, y / 9, 471) - 0.5) * 0.12;
+  if (e > 1) {
+    const a = Math.atan2(dy, dx), crease = Math.sin(a * 11 + noise2(x / 12, y / 12, 472) * 3);
+    const side = dx < 0 ? 0.42 : 0.16, back = dy < -0.6 ? -0.14 : dy > 0.6 ? 0.08 : 0;
+    return hide(side + back + (crease > 0.86 ? -0.25 : crease > 0.6 ? 0.12 : 0) - (under < 8 ? 0.15 : 0), x, y);
   }
-  const twill = (x + y) % 4 === 0 ? 0.12 : 0;
-  const v = (under < 3 ? 0 : under < 12 ? 0.2 + under * 0.02 : 0.5) + twill;
+  if (e > 0.88) return e > 0.95 ? C.groove : C.duskDeep;
+  // the drape: folds running down to where the bottom sags, lit on their left
+  const sag = { x: cx, y: H * 0.95 }, ang = Math.atan2(x - sag.x, sag.y - y);
+  const fold = Math.sin(ang * 7 + noise2(x / 20, y / 20, 473) * 2.2);
+  const twill = (x + y) % 4 === 0 ? 0.1 : 0;
+  const v = 0.5 + 0.13 * fold - 0.25 * e - (under < 12 ? (12 - under) * 0.03 : 0) + twill;
   return tone(LINING, v, x, y, 0);
 }
 
-/** The strap hanging over the back rim from the flap, its holes punched, through a brass buckle with its tongue. */
-function bagStrap({ cx, flapFoot, put, rect }: BagGeometry): void {
-  const sw = 14, sx = Math.round(cx) - sw / 2, top = flapFoot - 18, len = 22;
-  for (let y = top; y < top + len; y++) for (let x = sx; x < sx + sw; x++) put(x, y, tone(LEATHER, x < sx + 4 ? 0.66 : 0.44, x, y));
-  rect(sx - 1, top, 1, len, C.ink);
-  rect(sx + sw, top, 1, len, C.ink);
-  rect(sx - 1, top + len, sw + 2, 1, C.ink);
-  for (let y = top + 1; y < top + len - 1; y++) if (y % 4 < 2) { put(sx + 2, y, THREAD); put(sx + sw - 3, y, THREAD); }
-  for (const y of [top + 3, top + 7]) rect(sx + 6, y, 2, 2, C.ink);
-  // the buckle: a brass frame, lit on its upper left, the strap seen through it and its tongue across
-  const by = top + 10, bw = sw + 6, bx = sx - 3;
-  rect(bx, by, bw, 11, C.ink);
-  rect(bx + 1, by + 1, bw - 2, 9, C.goldDark);
-  rect(bx + 1, by + 1, bw - 2, 1, C.goldLight);
-  rect(bx + 1, by + 2, 1, 8, C.gold);
-  rect(bx + 3, by + 3, bw - 6, 5, C.brownDark);
-  rect(bx + 3, by + 3, bw - 6, 1, C.umberDeep);
-  rect(bx + 1 + (bw >> 1) - 2, by + 3, 2, 5, C.gold);
-  put(bx + (bw >> 1) - 1, by + 3, C.goldLight);
-}
-
-/** The front lip: a thick rolled edge, stitched along it, over the front wall, which is scuffed here and there. */
+/** The front lip: a fat roll, sewn along, over the front wall, which is weathered and creased. */
 function bagFrontLip(g: BagGeometry): void {
   const { b, W, H, put } = g;
   const at = (x: number, y: number) => b.pixels[y * W + x]!;
   for (let x = 4; x < W - 4; x++) {
     const top = bagLipAt(g, x), u = x / W;
-    const roll = [C.ink, C.honey, C.brownLight, x % 4 < 2 ? THREAD : C.brownLight, C.brown, C.brownDark, C.umberDeep];
-    roll.forEach((c, i) => { if (at(x, top + i) !== 0 || i < 4) put(x, top + i, c); });
-    for (let y = Math.max(0, top + 7); y < H - 1; y++) {
+    const worn = hash2(x >> 1, 1, 470) > 0.65;
+    const roll = [C.ink, worn ? C.honey : C.brownLight, C.brownLight, C.brown, C.brown, C.brownDark, C.umberDeep, C.groove, C.ink];
+    roll.forEach((c, i) => { if (at(x, top + i) !== 0 || i < 5) put(x, top + i, c); });
+    if (at(x, top + 3) !== 0) stitch(put, x, top + 3, x, 'h');
+    for (let y = Math.max(0, top + 9); y < H - 2; y++) {
       const was = at(x, y);
-      if (was === C.ink || was === 0 || was === THREAD) continue;
-      const v = 0.62 - 0.4 * u - (y > H - 8 ? 0.25 : 0) + bagCrease(g, x, y);
-      const scuff = hash2(x >> 2, y >> 1, 463) > 0.993 && (x & 3) < 2;
-      put(x, y, scuff ? C.brownLight : tone(LEATHER, v, x, y));
+      if (was === C.ink || was === C.groove || was === 0) continue;
+      put(x, y, hide(0.56 - 0.38 * u - (y > H - 9 ? 0.2 : 0) + bagCrease(g, x, y), x, y));
     }
   }
 }
 
-/** The pocket on the front wall: stitched on, its own flap with a lit edge, and a brass stud. */
+/** The pocket on the front wall: sewn on thick, its own flap with a worn edge, shut by a small brass buckle. */
 function bagPocket({ W, cx, lipY, put, rect }: BagGeometry): void {
-  const pw = Math.min(72, W >> 1), px = Math.round(cx - pw / 2), py = lipY + 9;
-  for (let y = py; y < py + 13; y++) for (let x = px; x < px + pw; x++) {
-    const flap = y < py + 7, u = (x - px) / pw;
-    put(x, y, tone(LEATHER, (flap ? 0.55 : 0.42) - 0.3 * u + (flap && y === py + 1 ? 0.25 : 0), x, y));
+  const pw = Math.min(76, W >> 1), px = Math.round(cx - pw / 2), py = lipY + 11, ph = 16;
+  for (let y = py; y < py + ph; y++) for (let x = px; x < px + pw; x++) {
+    const flap = y < py + 8, u = (x - px) / pw;
+    put(x, y, hide((flap ? 0.56 : 0.4) - 0.3 * u + (flap && y === py + 1 ? 0.25 : 0) - (y === py + 8 ? 0.4 : 0), x, y));
   }
   rect(px, py, pw, 1, C.ink);
-  rect(px, py + 7, pw, 1, C.ink);
-  rect(px, py, 1, 13, C.ink);
-  rect(px + pw - 1, py, 1, 13, C.ink);
-  for (let x = px + 2; x < px + pw - 2; x++) if (x % 4 < 2) { put(x, py + 2, THREAD); put(x, py + 11, THREAD); }
-  const sx = Math.round(cx) - 2;
-  rect(sx, py + 4, 4, 4, C.goldDark);
-  rect(sx, py + 4, 3, 3, C.gold);
-  put(sx, py + 4, C.goldLight);
+  rect(px, py + 8, pw, 1, C.ink);
+  rect(px, py, 1, ph, C.ink);
+  rect(px + pw - 1, py, 1, ph, C.ink);
+  for (let x = px + 3; x < px + pw - 3; x++) { stitch(put, x, py + 3, x, 'h'); stitch(put, x, py + ph - 3, x, 'h'); }
+  buckle(rect, put, Math.round(cx) - 6, py + 4, 12, 9);
+}
+
+/** A brass buckle: a heavy frame lit on its upper left, the strap dark through it, its tongue across, a shadow under it. */
+function buckle(rect: BagGeometry['rect'], put: BagGeometry['put'], x: number, y: number, w: number, h: number): void {
+  rect(x + 1, y + 1, w, h, C.groove);
+  rect(x, y, w, h, C.ink);
+  rect(x + 1, y + 1, w - 2, h - 2, C.goldDark);
+  rect(x + 1, y + 1, w - 2, 1, C.goldLight);
+  rect(x + 1, y + 2, 1, h - 3, C.gold);
+  rect(x + 2, y + 2, w - 4, 1, C.gold);
+  rect(x + 3, y + 3, w - 6, h - 6, C.umberDeep);
+  rect(x + (w >> 1) - 1, y + 2, 2, h - 3, C.gold);
+  put(x + (w >> 1) - 1, y + 2, C.goldLight);
+  put(x + 1, y + 1, C.goldLight); put(x + 2, y + 1, C.white);
+}
+
+/** A round brass rivet, four across, lit on its upper left, with its shadow. */
+function rivet(put: BagGeometry['put'], x: number, y: number): void {
+  const dome = ['.kk.', 'kgyk', 'kddk', '.kk.'];
+  const tones: Record<string, number> = { k: BRASS[0], d: BRASS[1], g: BRASS[2], y: BRASS[3] };
+  dome.forEach((row, j) => [...row].forEach((c, i) => { if (c !== '.') put(x + i, y + j, tones[c]!); }));
+  put(x + 4, y + 2, C.groove); put(x + 3, y + 4, C.groove); put(x + 4, y + 3, C.groove);
+}
+
+/** Rivets along the back rim and the front lip, where the walls are fixed to them. */
+function bagRivets(g: BagGeometry): void {
+  const { W, put } = g;
+  for (const x of [14, W - 18]) { rivet(put, x, bagRim(g, x) - 3); rivet(put, x, bagLipAt(g, x) + 2); }
+  for (let x = 34; x < W - 34; x += 36) if (Math.abs(x - g.cx) > 22) rivet(put, x, bagRim(g, x) - 3);
+}
+
+/** Brass caps on the foot's two corners, worn bright on their edge, each held by two rivets. */
+function bagCorners(g: BagGeometry): void {
+  const { W, H, put } = g, size = 22;
+  for (const side of [-1, 1]) {
+    const corner = side < 0 ? 14 : W - 15;
+    for (let y = H - size - 2; y < H; y++) {
+      const [l, r] = sackEdges(g, y);
+      for (let x = l; x <= r; x++) {
+        const dx = Math.abs(x - corner), dy = H - 1 - y, d = dx + dy * 1.1;
+        if (d > size || g.b.pixels[y * W + x] === 0) continue;
+        const edge = d > size - 1.5 || x <= l || x >= r || y === H - 1;
+        put(x, y, edge ? C.ink : d > size - 2.5 ? C.goldLight : tone(BRASS.slice(1), 0.5 - (x - l) / (r - l) * 0.35 + (hash2(x, y, 477) > 0.9 ? 0.2 : 0), x, y, 0.1));
+      }
+    }
+    rivet(put, side < 0 ? 16 : W - 21, H - 11);
+  }
+}
+
+/** The strap hanging over the back rim from the flap: thick, its edges sewn, its holes punched, through a heavy brass buckle. */
+function bagStrap({ cx, flapFoot, put, rect }: BagGeometry): void {
+  const sw = 16, sx = Math.round(cx) - sw / 2, top = flapFoot - 22, len = 26;
+  for (let y = top; y < top + len; y++) for (let x = sx; x < sx + sw; x++) put(x, y, hide(x < sx + 2 ? 0.7 : x > sx + sw - 3 ? 0.25 : 0.45, x, y));
+  rect(sx - 1, top, 1, len, C.ink);
+  rect(sx + sw, top, 1, len, C.ink);
+  rect(sx - 1, top + len, sw + 2, 1, C.ink);
+  rect(sx, top + len, sw + 1, 1, C.groove);
+  for (let y = top + 1; y < top + len - 1; y++) { stitch(put, sx + 2, y, y, 'v'); stitch(put, sx + sw - 4, y, y, 'v'); }
+  for (const y of [top + 3, top + 8]) { rect(sx + 7, y, 2, 2, C.ink); put(sx + 7, y + 2, C.brownLight); }
+  buckle(rect, put, sx - 5, top + 13, sw + 10, 15);
 }
 
 /**
