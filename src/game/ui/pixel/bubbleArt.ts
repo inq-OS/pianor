@@ -292,6 +292,17 @@ function bagBrush(b: { width: number; height: number; pixels: Uint8Array }): { p
  * their sides, the front lip below. The scene opens the backpack's menu with this as its pad.
  */
 export const BAG_PAD = 11;
+/** A place for one thing in the open bag, in layout cells: room for a 56 x 40 fine picture and its patch. */
+export const BAG_CELL = { w: 30, h: 24 } as const;
+
+/**
+ * How many places a side the open bag has for `count` things: 3 x 3 at least, then 4 x 4 and 5 x 5 as more are kept
+ * (the largest still fits under the corner on the smallest screen). AX-3 provisional: past 25 the rows scroll
+ * (TODO(builder) in ft_1_20).
+ */
+export function bagSide(count: number): number {
+  return Math.max(3, Math.min(5, Math.ceil(Math.sqrt(Math.max(1, count)))));
+}
 
 /**
  * The backpack opened (ft_1_20, d282): what the student looks into, `width` by `height` layout cells, painted on the fine

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { bubbleLayout, cellSpan, PIN_ROWS } from '../../../core/layout/bubble';
 import { inkCount, type Bitmap } from './bitmap';
-import { BACKPACK, BUBBLE_ALPHA, choicesSausage, closePlate, NEW_ITEM_DOT, bagPaper, bagPatch, BAG_PAD, ERRAND_CORNER, OPTION_PLATE, OPTION_SIZE, optionFocus, optionPlate, PIN_CELL_SIZE, pinCell, pressRing, STRIP_ROWS, stripBitmap, wornChip, wornInk, type PlateLook } from './bubbleArt';
+import { BACKPACK, BUBBLE_ALPHA, choicesSausage, closePlate, NEW_ITEM_DOT, bagPaper, bagPatch, bagSide, BAG_CELL, BAG_PAD, ERRAND_CORNER, OPTION_PLATE, OPTION_SIZE, optionFocus, optionPlate, PIN_CELL_SIZE, pinCell, pressRing, STRIP_ROWS, stripBitmap, wornChip, wornInk, type PlateLook } from './bubbleArt';
 import { ICONS } from './iconArt';
 import { C } from './palette';
 import { TOOL_ICONS } from './toolArt';
@@ -124,6 +124,9 @@ describe('the bubble, the strip and the backpack (ft_1_20, d282): their look fit
     // an item lies on the lining with nothing under it, until the pointer comes
     expect(inkCount(bagPatch(60, 48, 'plain'))).toBe(0);
     expect(inkCount(bagPatch(60, 48, 'hover'))).toBeGreaterThan(0);
+    // square, growing with what it holds, and the largest fits under the corner on the smallest screen (180 rows)
+    expect([0, 1, 9, 10, 16, 17, 25, 40].map(bagSide)).toEqual([3, 3, 3, 4, 4, 5, 5, 5]);
+    expect(5 * BAG_CELL.h + 4 * 2 + 2 * BAG_PAD + 20).toBeLessThanOrEqual(180);
     // the errand list's shortcut is the backpack's size
     expect([ERRAND_CORNER.width, ERRAND_CORNER.height]).toEqual([BACKPACK.width, BACKPACK.height]);
     expect(optionFocus().width).toBe(OPTION_PLATE + 4);

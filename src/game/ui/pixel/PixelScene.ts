@@ -16,7 +16,7 @@ import { signOnly } from './itemArt';
 import { PALETTE, C } from './palette';
 import { createBitmap, flipX, fromAscii, recolor, type Bitmap } from './bitmap';
 import { LiveImage, PixelBar, PixelButton, PixelImage, PixelText, type PixelButtonOptions, type RgbaArt } from './PixelObjects';
-import { BACKPACK, bagPaper, BAG_PAD, BUBBLE_ALPHA, choicePatch, choicesSausage, CHOICE_SIZE, stripBitmap, wornChip } from './bubbleArt';
+import { BACKPACK, bagPaper, bagSide, BAG_CELL, BAG_PAD, BUBBLE_ALPHA, choicePatch, choicesSausage, CHOICE_SIZE, stripBitmap, wornChip } from './bubbleArt';
 import { LiveWaterPlayer } from './liveWater';
 import type { LiveWater } from './paint/live';
 import { TITLE_X, TOP_BAR } from './playBars';
@@ -1326,8 +1326,10 @@ export abstract class PixelScene extends Phaser.Scene {
           const choices: MenuItem[] = items.length
             ? items.map((item) => ({ label: item.label, icon: item.icon ?? createBitmap(1, 1), ...(item.fineIcon ? { fineIcon: true } : {}), tooltip: item.tooltip ?? item.label, onPick: item.onClick }))
             : [{ label: t('band.backpackEmpty'), icon: createBitmap(1, 1), tooltip: t('band.backpackEmpty'), disabled: true, onPick: () => undefined }];
-          const columns = Math.min(4, Math.max(2, items.length));
-          this.openMenu(this.backpackButton ?? bag, items.length ? choices : [choices[0]!, null], { cell: { w: 30, h: 24 }, columns, open: 'below', paper: bagPaper, pad: BAG_PAD, itemLook: 'bagItem' });
+          // the bag is square and grows with what it holds: 3 x 3 at least, then 4 x 4 and 5 x 5; its empty places stay empty
+          const side = bagSide(choices.length);
+          const places = [...choices, ...Array.from({ length: Math.max(0, side * side - choices.length) }, () => null)];
+          this.openMenu(this.backpackButton ?? bag, places, { cell: BAG_CELL, columns: side, open: 'below', paper: bagPaper, pad: BAG_PAD, itemLook: 'bagItem' });
         },
       });
       this.backpackButton = bag;
