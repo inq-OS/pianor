@@ -65,7 +65,7 @@ function h<K extends keyof HTMLElementTagNameMap>(tag: K, props: Record<string, 
   for (const [name, value] of Object.entries(props)) {
     if (name.startsWith('on') && typeof value === 'function') node.addEventListener(name.slice(2), value as EventListener);
     else if (name === 'class') node.className = String(value);
-    else if (value !== undefined && value !== false) node.setAttribute(name, value === true ? '' : String(value));
+    else if (value !== undefined && value !== false) node.setAttribute(name, value === true ? '' : String(value as string | number));
   }
   for (const child of children) if (child !== null && child !== false) node.append(child);
   return node;

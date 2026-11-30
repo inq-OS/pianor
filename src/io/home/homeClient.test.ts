@@ -12,7 +12,7 @@ function fakeServer(start = 0) {
     const answer = (status: number, body?: unknown) => Promise.resolve(new Response(body === undefined ? null : JSON.stringify(body), { status }));
     if (url.endsWith('/book') && method === 'GET') return answer(200, { rev: state.rev, errands: state.errands });
     if (url.endsWith('/book') && method === 'PUT') {
-      const sent = JSON.parse(String(init.body)) as { rev: number; errands: typeof state.errands };
+      const sent = JSON.parse(init.body as string) as { rev: number; errands: typeof state.errands };
       if (sent.rev !== state.rev) return answer(409, { rev: state.rev });
       state.rev++;
       state.errands = sent.errands;
