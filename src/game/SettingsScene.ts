@@ -44,8 +44,12 @@ const ROW_STEP = 26;
 
 /** The line under the rows: the hint (or, once Space between staves is tapped, what it changes), or that saving failed. */
 const HINT_Y = 132;
-/** How many rows of settings each page holds: how the staff looks, how a piece is learned. */
-const PAGE_ROWS = [4, 5] as const;
+/**
+ * With the band both pages share one grid, made for the page with the most rows (how a piece is learned holds five), so no
+ * row moves when the page turns; ROW_GAP rows are kept free between two buttons, so a press near an edge hits only one.
+ */
+const MOST_PAGE_ROWS = 5;
+const ROW_GAP = 3;
 /** With the band: the title's and the hint's line in the strip of the door and the gear. */
 const STRIP_TEXT_Y = 6;
 
@@ -186,9 +190,9 @@ export class SettingsScene extends PixelScene {
     const { left, right } = bookPages(book);
     this.pages = [left, right];
     this.inkWriting = true;
-    // with the band the page's rows share out the page from its top down to the band, however tall the main area is
-    const shared = shareRows(left.y, Math.min(left.y + left.h, this.mainRows) - left.y, PAGE_ROWS[this.page]);
-    this.settingHeight = strip ? Math.min(SETTING_HEIGHT, shared.step) : SETTING_HEIGHT;
+    // with the band the rows share out the page from its top down to the band, however tall the main area is
+    const shared = shareRows(left.y, Math.min(left.y + left.h, this.mainRows) - left.y, MOST_PAGE_ROWS);
+    this.settingHeight = strip ? Math.min(SETTING_HEIGHT, shared.step - ROW_GAP) : SETTING_HEIGHT;
     this.rowStep = strip ? shared.step : ROW_STEP;
     this.firstRowY = strip ? shared.at(0) + shared.step / 2 : Math.max(FIRST_ROW_Y, left.y + TITLE_ROOM + this.settingHeight / 2);
     // on the desk in the strip the title and the hint are in the frame's gold, not ink
