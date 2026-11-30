@@ -81,11 +81,17 @@ async function startNode(): Promise<Running> {
 async function startPowerShell(): Promise<Running> {
   const { root, data } = gameFolder();
   const [gamePort, homePort] = [await freePort(), await freePort()];
-  const child: ChildProcess = spawn('pwsh', ['-NoProfile', '-File', PS1, '-Root', root, '-DataDir', data, '-Port', String(gamePort), '-HomePort', String(homePort), '-NoBrowser'], { stdio: 'ignore' });
-  for (let i = 0; i < 100; i++) {
-    if ((await call(gamePort, 'GET', '/index.html')).status === 200) break;
-    await new Promise((r) => setTimeout(r, 200));
+  const child: ChildProcess = spawn('pwsh', ['-NoProfile', '-NonInteractive', '-File', PS1, '-Root', root, '-DataDir', data, '-Port', String(gamePort), '-HomePort', String(homePort), '-NoBrowser'], { stdio: ['ignore', 'pipe', 'pipe'] });
+  let said = '';
+  child.stdout?.on('data', (c: Buffer) => (said += c.toString()));
+  child.stderr?.on('data', (c: Buffer) => (said += c.toString()));
+  let up = false;
+  for (let i = 0; i < 100 && !up; i++) {
+    up = (await call(gamePort, 'GET', '/index.html')).status === 200;
+    if (!up) await new Promise((r) => setTimeout(r, 200));
   }
+  // a launcher that never answered says why
+  if (!up) throw new Error(`pianor.ps1 did not start: ${said}`);
   return {
     gamePort, homePort, dataFile: join(data, 'home.json'),
     stop: async () => {
