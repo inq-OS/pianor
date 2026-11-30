@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "rev": 7,
+  "helper": { "on": true },
+  "keyHash": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+  "errands": {
+    "players": [{ "id": "p1", "name": "A" }],
+    "coinCents": 50,
+    "lists": [
+      {
+        "id": "l1",
+        "player": "p1",
+        "carrier": { "kind": "visitor", "id": "ice-cream-seller" },
+        "prize": { "kind": "errand-coins", "count": 2 },
+        "errands": [
+          { "id": "e1", "picture": "bed", "words": "make the bed", "line": "the pillow too", "state": "confirmed", "lineOwed": false },
+          { "id": "e2", "picture": "dishes", "words": "dishes", "state": "confirmed", "lineOwed": false }
+        ],
+        "state": "prized"
+      }
+    ],
+    "cashIns": [{ "id": "c1", "player": "p1", "item": { "kind": "errand-coins", "count": 1 }, "state": "asked" }],
+    "history": [{ "kind": "granted", "player": "p1", "ref": "l1", "coins": 2, "balance": 2 }]
+  }
+}

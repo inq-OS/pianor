@@ -51,6 +51,8 @@ src/
     progression/         XP, levels, profile (versioned save; the version history is the comment on PROFILE_SCHEMA_VERSION in profile.ts), migrations, repository
     editor/              Piece editor model: edits, history, ABC and chart output, hit testing (ft_1_02a)
     properties/          What a piece asks of the player (note values, range, hands), for the piece card and difficulty
+    errands/             Errands from home (ft_Y_17): the list, errand states, carrier, prize, cash-in and coin history
+                         (errands.ts), and the home state file the local servers keep (homeFile.ts)
     random.ts, issues.ts Seeded random numbers; schema problems as readable lines
     upgrade.ts, median.ts The schemaVersion loop every saved format shares (charts, profiles); the median
     text/                String keys, wrong-note feedback wording, the Free play rundown lines

@@ -3,8 +3,8 @@ id: "ft_Y_17"
 title: "Errands from home"
 scope: "A parent writes a short list of real-life errands on a phone page served by the laptop over the home network, and a character the parent picks brings it into the room as a backpack item after one short play; the student ticks errands, the parent confirms or sends one back with a prepared line the character says, and a finished list pays game coins, errand coins the parent trades for real money, or a real-life token"
 effort: "large"
-status: "planned; design written, nothing built"
-completeness: 0
+status: "in progress; step 1 built (the rules in src/core/errands/)"
+completeness: 15
 depends_on: ["ft_1_26", "ft_1_37", "ft_1_20", "ft_1_27", "ft_0_14"]
 ---
 # ft_Y_17: Errands from home
@@ -50,7 +50,7 @@ All AX-3 provisional until built and tried.
 
 ## Plan
 
-1. The rules in `src/core/` (list, states, prize, coins, the saved format), tests first.
+1. Built: the rules in `src/core/errands/` (list, states, prize, coins, the saved format), tests first.
 2. The home port in both local servers, one shared protocol test.
 3. The parent's page and the teacher's screen page with the QR code; ergonomics review rounds at phone size (d293).
 4. In the game: the carrier in the doorway, the short play, the list sheet, follow-ups, the prize; a demo scenario plays the loop with a pretend phone. Pictures from free packs first (d084).
