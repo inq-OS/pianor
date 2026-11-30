@@ -3,7 +3,7 @@ import { errandSheetLayout } from '../../src/core/layout/errandSheet.ts';
 import { hallSpot, roomPlan } from '../../src/core/layout/room.ts';
 import type { FigureFrame } from '../../src/game/ui/pixel/actors/figure.ts';
 import { hallwayFrames, hallwayScale, VISITOR_IDS, type VisitorId } from '../../src/game/ui/pixel/actors/visitors.ts';
-import { toRgba, type Bitmap } from '../../src/game/ui/pixel/bitmap.ts';
+import { createBitmap, toRgba, type Bitmap } from '../../src/game/ui/pixel/bitmap.ts';
 import { coinPicture, ERRAND_IDS, ERRAND_ITEM_PICTURES, ERRAND_PICTURES, errandSheet, ticketPicture, TICK_STATES, tickBox, TOKEN_IDS, type ErrandId, type TickState } from '../../src/game/ui/pixel/errandArt.ts';
 import { renderText } from '../../src/game/ui/pixel/font.ts';
 import { C, PALETTE } from '../../src/game/ui/pixel/palette.ts';
@@ -13,6 +13,7 @@ import { paintRoom } from '../../src/game/ui/pixel/keri/roomPicture.ts';
 import { privatePortrait } from '../../src/game/room/privatePortrait.ts';
 import type { Overlay } from '../../src/game/ui/pixel/pack.ts';
 import { rgbaPng } from './png.ts';
+import { steamAt } from '../../src/game/ui/pixel/wisps.ts';
 
 /**
  * The pictures of errands from home (ft_Y_17) on mock screens of 640 x 360 fine pixels, so a zoom of 3 is 1920 x 1080:
@@ -88,8 +89,9 @@ function roomMock(hour: SkyPhase, visitor: VisitorId, sheet = true): Canvas {
   const room = paintRoom(plan.fine, plan.camera, hour, plan, art);
   const layer = (o: Overlay, frame = 0) => c.bitmap(o.frames[frame]!, o.x, o.y, 1, room.palette);
   c.bitmap(room.looks[1]!, 0, 0, 1, room.palette);
-  // the desk at work while the list is open, the student's board (plan step 6); the game raises the mug's steam
+  // the desk at work while the list is open, the student's board (plan step 6), and the big mug's steam on the sill
   layer(room.busy, 1);
+  c.bitmap(steamFrame(room.steamBusy, 1800), room.steamBusy.x, room.steamBusy.y, 1, room.palette);
   // the door open while the carrier waits, and the carrier in the hallway, seen only where the hallway shows
   layer(room.awake.door, 1);
   const spot = hallSpot(plan.camera), feet = lensPlace(spot.x, spot.y), hall = room.hall;
@@ -102,6 +104,14 @@ function roomMock(hour: SkyPhase, visitor: VisitorId, sheet = true): Canvas {
   const layout = errandSheetLayout(ROWS.length);
   drawList(c, ((W - layout.width * 2) >> 1) - 40, 12, ROWS);
   return c;
+}
+
+/** The steam over a mug at `t` ms, as the game draws it (`wisps.ts`), in the colours its overlay holds. */
+function steamFrame(steam: Overlay, t: number): Bitmap {
+  const tones = steam.frames[0]!, w = tones.width, h = tones.height, mouth = (h - 1) * w + Math.floor(w / 2) - 1;
+  const out = createBitmap(w, h);
+  steamAt(t, { w, h }, { light: tones.pixels[mouth]!, mid: tones.pixels[mouth - 3 * w]! }, 7, (x, y, tone) => { out.pixels[y * w + x] = tone; });
+  return out;
 }
 
 function kitMock(hour: SkyPhase): Canvas {

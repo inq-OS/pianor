@@ -804,12 +804,22 @@ function faceUpDark(m: Material): Material {
   };
 }
 
-/** Where the big mug stands on the desk while a list is open, its foot on the top. */
-export const DESK_MUG = { x: -1.82, y: 0.75, z: 0.58 } as const;
+/** The lean of the window over the desk, as `windowUnit` gives it: the big mug on its sill leans with it. */
+function sillLean(): Lean {
+  const w = wallTool('back'), p = ROOM.windowLeft, lean = ROOM.lean.windowLeft;
+  const at = w.p((p.a0 + p.a1) / 2, p.y0);
+  return { at: [at[0], at[1], at[2]], x: lean * w.along[0], z: lean * w.along[2] };
+}
+
+/** Where the big mug stands while a list is open: in the middle of the sill over the desk, its foot on the board. */
+function sillMug(): { x: number; y: number; z: number } {
+  const p = ROOM.windowLeft, at = wallTool('back').p((p.a0 + p.a1) / 2, p.y0, 0.03);
+  return { x: at[0], y: at[1], z: at[2] };
+}
 
 /**
  * The desk at work, while an errand list is open (ft_Y_17): white paper all over its dark top, some written on, one
- * hanging over the front edge, books open and shut, a pencil, and the big mug of tea moved here from the bed's table.
+ * hanging over the front edge, books open and shut, a pencil, and the big mug of tea moved from the bed's table to the sill over the desk.
  */
 function deskAtWork(b: Builder): void {
   const sheets: readonly (readonly [number, number, number, number])[] = [
@@ -823,7 +833,6 @@ function deskAtWork(b: Builder): void {
   book(b, { x: -1.24, z: 0.3, y: 0.75, w: 0.25, d: 0.18, h: 0.05, turn: 14, back: 1, cover: COVERS[0]!, seed: 102 }, G.desk + 102);
   book(b, { x: -1.26, z: 0.29, y: 0.8, w: 0.22, d: 0.16, h: 0.042, turn: -22, back: -1, cover: COVERS[1]!, seed: 103 }, G.desk + 103);
   b.rod([-1.55, 0.757, 0.5], [-1.4, 0.757, 0.6], 0.007, 0.007, plain(colour(0xe0b030), 0.2, 76), G.desk + 104);
-  bigMug(b, DESK_MUG);
 }
 
 /** A sheet of white writing paper: rows of grey script, a few lines short, a tick here and there. */
@@ -853,8 +862,9 @@ function listSheet(): Material {
 }
 
 /** The mug of tea made big where it stands on the desk, so it is seen from across the room with its steam. */
-function bigMug(b: Builder, at: { x: number; y: number; z: number }): void {
-  mug(b, at, BIG_MUG, G.desk + 104);
+/** The big mug of tea on the sill over the desk, moved there from the bed's table while a list is open. */
+function bigMug(b: Builder): void {
+  b.leant(sillLean(), () => mug(b, sillMug(), BIG_MUG, G.desk + 104));
 }
 
 /**
@@ -1320,6 +1330,7 @@ export function roomSet(hour: RoomHour, awake: RoomAwake = {}, busy = false): Ro
   const fire = b.leant(LEANS.stove, () => stove(b, h.fire));
   const kiur = bed(b);
   const lamp = b.leant(LEANS.desk, () => desk(b, hour.lamps, busy));
+  if (busy) bigMug(b);
   door(b, awake.door === true);
   b.leant(LEANS.easel, () => easel(b, awake.easel === true));
   b.leant(LEANS.chest, () => chest(b));
@@ -1379,8 +1390,8 @@ export function roomSet(hour: RoomHour, awake: RoomAwake = {}, busy = false): Ro
       metronome: leantPoint(LEANS.piano, { x: ROOM.piano.x + 0.5, y: ROOM.piano.y1 + 0.035, z: 0.3 }),
       // the note plant grows with the level's XP (ft_1_20.AC13): on the piano's top, left of the metronome, where nothing stands in front of it
       plant: leantPoint(LEANS.piano, { x: ROOM.piano.x - 0.45, y: ROOM.piano.y1 + 0.035, z: 0.3 }),
-      // the big mug's mouth on the desk while a list is open, where its steam rises
-      deskMug: leantPoint(LEANS.desk, { x: DESK_MUG.x, y: DESK_MUG.y + BASE_MUG.h * BIG_MUG, z: DESK_MUG.z }),
+      // the big mug's mouth on the sill over the desk while a list is open, where its steam rises
+      deskMug: leantPoint(sillLean(), { ...sillMug(), y: sillMug().y + BASE_MUG.h * BIG_MUG }),
     },
     glass: b.outer(fire.glass),
     backWall: back,
