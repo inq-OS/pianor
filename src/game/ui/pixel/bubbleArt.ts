@@ -348,8 +348,6 @@ const LEATHER = [C.groove, C.umberDeep, C.brownDark, C.brown, C.brownLight] as c
 const THREAD = C.honey, THREAD_SHADE = C.honeyDark, HOLE = C.groove;
 /** The inside's leather, darkest first: the same hide in the bag's own shade, so the things in it stand out. */
 const LINING = [C.groove, C.umberDeep, C.umberDark, C.brownDark] as const;
-/** Brass, darkest first. */
-const BRASS = [C.ink, C.goldDark, C.gold, C.goldLight] as const;
 
 /**
  * A light `v` (0 dark, 1 lit) as a tone of `ramp`: broad flat tones, the steps between two tones broken by a checker
@@ -502,7 +500,7 @@ function bagFrontLip(g: BagGeometry): void {
 
 /** The pocket on the front wall: sewn on thick, its own flap with a worn edge, shut by a small brass buckle. */
 function bagPocket({ W, cx, lipY, put, rect }: BagGeometry): void {
-  const pw = Math.min(76, W >> 1), px = Math.round(cx - pw / 2), py = lipY + 11, ph = 16;
+  const pw = Math.min(76, W >> 1), px = Math.round(cx - pw / 2), py = lipY + 11, ph = 17;
   for (let y = py; y < py + ph; y++) for (let x = px; x < px + pw; x++) {
     const flap = y < py + 8, u = (x - px) / pw;
     put(x, y, hide((flap ? 0.56 : 0.4) - 0.3 * u + (flap && y === py + 1 ? 0.25 : 0) - (y === py + 8 ? 0.4 : 0), x, y));
@@ -512,41 +510,73 @@ function bagPocket({ W, cx, lipY, put, rect }: BagGeometry): void {
   rect(px, py, 1, ph, C.ink);
   rect(px + pw - 1, py, 1, ph, C.ink);
   for (let x = px + 3; x < px + pw - 3; x++) { stitch(put, x, py + 3, x, 'h'); stitch(put, x, py + ph - 3, x, 'h'); }
-  buckle(rect, put, Math.round(cx) - 6, py + 4, 12, 9);
+  buckle(rect, put, Math.round(cx) - 12, py, 24, 17, 4);
 }
 
-/** A brass buckle: a heavy frame lit on its upper left, the strap dark through it, its tongue across, a shadow under it. */
-function buckle(rect: BagGeometry['rect'], put: BagGeometry['put'], x: number, y: number, w: number, h: number): void {
-  rect(x + 1, y + 1, w, h, C.groove);
-  rect(x, y, w, h, C.ink);
-  rect(x + 1, y + 1, w - 2, h - 2, C.goldDark);
-  rect(x + 1, y + 1, w - 2, 1, C.goldLight);
-  rect(x + 1, y + 2, 1, h - 3, C.gold);
-  rect(x + 2, y + 2, w - 4, 1, C.gold);
-  rect(x + 3, y + 3, w - 6, h - 6, C.umberDeep);
-  rect(x + (w >> 1) - 1, y + 2, 2, h - 3, C.gold);
-  put(x + (w >> 1) - 1, y + 2, C.goldLight);
-  put(x + 1, y + 1, C.goldLight); put(x + 2, y + 1, C.white);
+/**
+ * A heavy cast brass buckle `w` by `h`: a thick frame with round corners (`t` thick), bevelled, lit on its upper left
+ * with a bright glint and dark on its lower right, the strap dark through its hole, its fat tongue across, and the
+ * shadow it casts on the leather.
+ */
+function buckle(rect: BagGeometry['rect'], put: BagGeometry['put'], x: number, y: number, w: number, h: number, t = 4): void {
+  const r = t + 1;
+  const inside = (i: number, j: number, ww: number, hh: number, rr: number) => {
+    const cx = Math.min(Math.max(i, rr), ww - 1 - rr), cy = Math.min(Math.max(j, rr), hh - 1 - rr);
+    return Math.hypot(i - cx, j - cy) <= rr;
+  };
+  castShadow(put, x, y, w, h, (i, j) => inside(i, j, w, h, r));
+  // the frame's shadow on the strap seen through its hole, along the hole's top and left
+  rect(x + t, y + t, w - 2 * t, 2, C.groove);
+  rect(x + t, y + t, 2, h - 2 * t, C.groove);
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+    if (!inside(i, j, w, h, r)) continue;
+    const hole = i >= t && i < w - t && j >= t && j < h - t;
+    if (hole) continue;
+    const edge = !inside(i - 1, j, w, h, r) || !inside(i + 1, j, w, h, r) || !inside(i, j - 1, w, h, r) || !inside(i, j + 1, w, h, r);
+    const rimIn = i === t - 1 || i === w - t || j === t - 1 || j === h - t;
+    if (edge || (rimIn && i >= t - 1 && i <= w - t && j >= t - 1 && j <= h - t)) { put(x + i, y + j, C.ink); continue; }
+    // the bevel: the frame's outer half faces up-left or down-right, its inner half the other way
+    const lit = (i < w / 2 ? 1 : -1) * 0.5 + (j < h / 2 ? 1 : -1) * 0.5, outer = Math.min(i, j, w - 1 - i, h - 1 - j) < t / 2;
+    const v = 0.55 + (outer ? lit : -lit) * 0.3;
+    put(x + i, y + j, v > 0.8 ? C.goldLight : v > 0.5 ? C.gold : v > 0.3 ? C.goldDark : C.orangeDark);
+  }
+  put(x + 2, y + 1, C.white); put(x + 3, y + 1, C.white); put(x + 1, y + 2, C.white);
+  // the tongue: a fat round bar across the hole to the far side of the frame
+  const tx = x + (w >> 1) - 1;
+  rect(tx - 1, y + t - 1, 4, h - 2 * t + 2, C.ink);
+  rect(tx, y + t - 1, 2, h - 2 * t + 2, C.gold);
+  rect(tx, y + t - 1, 1, h - 2 * t + 2, C.goldLight);
+  put(tx + 2, y + h - t + 1, C.groove);
 }
 
-/** A round brass rivet, four across, lit on its upper left, with its shadow. */
-function rivet(put: BagGeometry['put'], x: number, y: number): void {
-  const dome = ['.kk.', 'kgyk', 'kddk', '.kk.'];
-  const tones: Record<string, number> = { k: BRASS[0], d: BRASS[1], g: BRASS[2], y: BRASS[3] };
-  dome.forEach((row, j) => [...row].forEach((c, i) => { if (c !== '.') put(x + i, y + j, tones[c]!); }));
-  put(x + 4, y + 2, C.groove); put(x + 3, y + 4, C.groove); put(x + 4, y + 3, C.groove);
+/** The shadow a thing of shape `inside` (w by h at x, y) casts two pixels down and right, where nothing of it is. */
+function castShadow(put: BagGeometry['put'], x: number, y: number, w: number, h: number, inside: (i: number, j: number) => boolean): void {
+  for (let j = 0; j < h + 2; j++) for (let i = 0; i < w + 2; i++) if (inside(i - 2, j - 2) && !inside(i, j)) put(x + i, y + j, C.groove);
+}
+
+/** A round brass rivet's dome, `d` across, lit on its upper left with a glint, its rim dark, its shadow on the leather. */
+function rivet(put: BagGeometry['put'], x: number, y: number, d = 7): void {
+  const r = d / 2, c = r - 0.5;
+  for (let j = 0; j < d + 1; j++) for (let i = 0; i < d + 1; i++) if (Math.hypot(i - c - 1, j - c - 1) <= r) put(x + i, y + j, C.groove);
+  for (let j = 0; j < d; j++) for (let i = 0; i < d; i++) {
+    const dist = Math.hypot(i - c, j - c);
+    if (dist > r) continue;
+    const v = 0.6 - ((i - c) + (j - c)) / d * 0.7;
+    put(x + i, y + j, dist > r - 0.9 ? C.ink : v > 0.8 ? C.goldLight : v > 0.5 ? C.gold : C.goldDark);
+  }
+  put(x + Math.floor(c) - 1, y + Math.floor(c) - 1, C.white);
 }
 
 /** Rivets along the back rim and the front lip, where the walls are fixed to them. */
 function bagRivets(g: BagGeometry): void {
   const { W, put } = g;
-  for (const x of [14, W - 18]) { rivet(put, x, bagRim(g, x) - 3); rivet(put, x, bagLipAt(g, x) + 2); }
-  for (let x = 34; x < W - 34; x += 36) if (Math.abs(x - g.cx) > 22) rivet(put, x, bagRim(g, x) - 3);
+  for (const x of [13, W - 20]) { rivet(put, x, bagRim(g, x) - 4); rivet(put, x, bagLipAt(g, x) + 1); }
+  for (let x = 36; x < W - 36; x += 36) if (Math.abs(x - g.cx) > 26) rivet(put, x, bagRim(g, x) - 4);
 }
 
-/** Brass caps on the foot's two corners, worn bright on their edge, each held by two rivets. */
+/** Heavy brass caps on the foot's two corners: a raised bevelled rim, worn bright on its edge, each held by two rivets. */
 function bagCorners(g: BagGeometry): void {
-  const { W, H, put } = g, size = 22;
+  const { W, H, put } = g, size = 28;
   for (const side of [-1, 1]) {
     const corner = side < 0 ? 14 : W - 15;
     for (let y = H - size - 2; y < H; y++) {
@@ -554,25 +584,26 @@ function bagCorners(g: BagGeometry): void {
       for (let x = l; x <= r; x++) {
         const dx = Math.abs(x - corner), dy = H - 1 - y, d = dx + dy * 1.1;
         if (d > size || g.b.pixels[y * W + x] === 0) continue;
-        const edge = d > size - 1.5 || x <= l || x >= r || y === H - 1;
-        put(x, y, edge ? C.ink : d > size - 2.5 ? C.goldLight : tone(BRASS.slice(1), 0.5 - (x - l) / (r - l) * 0.35 + (hash2(x, y, 477) > 0.9 ? 0.2 : 0), x, y, 0.1));
+        const edge = d > size - 1.2 || x <= l || x >= r || y === H - 1;
+        const v = d > size - 3.5 ? 0.85 : d > size - 5 ? 0.25 : 0.5 - ((x - l) / (r - l)) * 0.3 + (hash2(x, y, 477) > 0.9 ? 0.15 : 0);
+        put(x, y, edge ? C.ink : v > 0.8 ? C.goldLight : v > 0.45 ? C.gold : v > 0.3 ? C.goldDark : C.orangeDark);
       }
     }
-    rivet(put, side < 0 ? 16 : W - 21, H - 11);
+    for (const [ox, oy] of [[10, 9], [3, 16]] as const) rivet(put, side < 0 ? corner + ox - 6 : corner - ox, H - oy - 6, 5);
   }
 }
 
 /** The strap hanging over the back rim from the flap: thick, its edges sewn, its holes punched, through a heavy brass buckle. */
 function bagStrap({ cx, flapFoot, put, rect }: BagGeometry): void {
-  const sw = 16, sx = Math.round(cx) - sw / 2, top = flapFoot - 22, len = 26;
-  for (let y = top; y < top + len; y++) for (let x = sx; x < sx + sw; x++) put(x, y, hide(x < sx + 2 ? 0.7 : x > sx + sw - 3 ? 0.25 : 0.45, x, y));
+  const sw = 22, sx = Math.round(cx) - sw / 2, top = 0, len = flapFoot + 4;
+  for (let y = top; y < top + len; y++) for (let x = sx; x < sx + sw; x++) put(x, y, hide(x < sx + 3 ? 0.7 : x > sx + sw - 4 ? 0.25 : 0.45, x, y));
   rect(sx - 1, top, 1, len, C.ink);
   rect(sx + sw, top, 1, len, C.ink);
   rect(sx - 1, top + len, sw + 2, 1, C.ink);
-  rect(sx, top + len, sw + 1, 1, C.groove);
-  for (let y = top + 1; y < top + len - 1; y++) { stitch(put, sx + 2, y, y, 'v'); stitch(put, sx + sw - 4, y, y, 'v'); }
-  for (const y of [top + 3, top + 8]) { rect(sx + 7, y, 2, 2, C.ink); put(sx + 7, y + 2, C.brownLight); }
-  buckle(rect, put, sx - 5, top + 13, sw + 10, 15);
+  rect(sx, top + len + 1, sw + 1, 1, C.groove);
+  for (let y = top + 1; y < top + len - 1; y++) { stitch(put, sx + 3, y, y, 'v'); stitch(put, sx + sw - 5, y, y, 'v'); }
+  // a heavy buckle on the thrown-back flap, the strap through it
+  buckle(rect, put, Math.round(cx) - 21, 1, 42, 26, 7);
 }
 
 /**
