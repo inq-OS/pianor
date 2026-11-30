@@ -72,7 +72,7 @@ export interface ClefFlight {
 }
 
 const CARD_HEIGHT = 32;
-/** Under the band (ft_1_20) a card's row is 28 high, so three rows still fit a page of the book in the 124 rows: six pieces a page. */
+/** Under the band (ft_1_20) a card's row is at least 28 high; a page's rows share out its whole height (`cardGrid`'s `pageCell`). */
 const BAND_CARD_ROW = 28;
 const CARD_GAP = 2;
 /** The New piece staff's room at each end of its card, so it starts where a piece's title does. */

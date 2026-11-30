@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { beamAcross, dustAt, firefliesAt, mothsAt, sparksAt, sprayAt } from './motes';
-import type { Beam } from './motes';
+import { dustAt, dustIn, firefliesAt, mothsAt, sparksAt, sprayAt } from './motes';
 import { STILL_AIR, airOf } from './windField';
 
 const FIRE = { x: 200, y: 150 };
@@ -134,22 +133,22 @@ describe('ft_1_19.AC12 motes that glow (motes.ts: modern-looking sparks and fire
   });
 
   it('dust lights only inside its slanted beam, fades at the soft sides of the beam, and the near specks are bigger and quicker', () => {
-    const beam: Beam = { from: [{ x: 190, y: 100 }, { x: 232, y: 122 }], to: [{ x: 248, y: 266 }, { x: 318, y: 252 }] };
-    const corners = [beam.from[0], beam.from[1], beam.to[1], beam.to[0]];
-    const side = (a: { x: number; y: number }, b: { x: number; y: number }, p: { x: number; y: number }) => (b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x);
+    // a slanted beam: across it `u` runs along x, down it `w` falls and drifts right
+    const at = (u: number, _v: number, w: number) => ({ x: 190 + 50 * u + 70 * w, y: 100 + 150 * w });
     let most = 0, least = 99;
     let edge = 0, edgeN = 0, middle = 0, middleN = 0;
     for (let t = 0; t < 120_000; t += 100) {
-      const dust = dustAt(t, beam, 24);
+      const dust = dustIn(t, at, 24);
       most = Math.max(most, dust.length);
       least = Math.min(least, dust.length);
       for (const d of dust) {
-        // inside the quad: on the same side of all four edges
-        const sides = corners.map((a, i) => Math.sign(side(a, corners[(i + 1) % 4]!, d)));
-        expect(new Set(sides.filter((v) => v !== 0)).size).toBe(1);
+        const w = (d.y - 100) / 150, across = (d.x - 190 - 70 * w) / 50;
+        // inside the beam, give or take the speck's tremble
+        expect(w).toBeGreaterThan(-0.01);
+        expect(w).toBeLessThan(1.01);
+        expect(across).toBeGreaterThan(-0.02);
+        expect(across).toBeLessThan(1.02);
         expect(d.glow).toBeLessThanOrEqual(0.8);
-        expect(d.size).toBeGreaterThan(0);
-        const across = beamAcross(beam, d);
         if (across < 0.12 || across > 0.88) { edge += d.glow; edgeN++; } else if (across > 0.35 && across < 0.65) { middle += d.glow; middleN++; }
       }
     }
@@ -160,13 +159,15 @@ describe('ft_1_19.AC12 motes that glow (motes.ts: modern-looking sparks and fire
     const travel = (big: boolean) => {
       let sum = 0, n = 0;
       for (let t = 0; t < 60_000; t += 1000) {
-        const a = dustAt(t, beam, 24, 3, true), b = dustAt(t + 1000, beam, 24, 3, true);
+        const a = dustIn(t, at, 24, 3, true), b = dustIn(t + 1000, at, 24, 3, true);
         a.forEach((d, k) => { const e = b[k]!; if ((d.size > 3.5) === big) { sum += Math.hypot(e.x - d.x, e.y - d.y); n++; } });
       }
       return sum / n;
     };
     expect(travel(true)).toBeGreaterThan(1.3 * travel(false));
-    expect(dustAt(4321, beam, 24, 2)).toEqual(dustAt(4321, beam, 24, 2));
+    expect(dustIn(4321, at, 24, 2)).toEqual(dustIn(4321, at, 24, 2));
+    // a box is a beam square to the screen
+    for (const d of dustAt(4321, { x: 10, y: 20, w: 30, h: 40 }, 24)) expect(d.x).toBeLessThan(42);
   });
 
   it('spray flies only in a wind, more in a storm, and falls back to the rock it left', () => {

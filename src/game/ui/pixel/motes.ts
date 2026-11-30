@@ -172,31 +172,6 @@ export function mothsAt(t: number, lamp: { x: number; y: number }, n: number, se
 const DUST = 0xfff2d2;
 const DUST_NEAR = 0xffe2b0;
 
-interface Point {
-  x: number;
-  y: number;
-}
-
-/**
- * A shaft of light through a room, in fine pixels of its picture: `from` is the window's edge it enters by and `to` the
- * edge of its patch on the floor, end to end (`from[0]` falls to `to[0]`). Its two sides run between the ends.
- */
-export interface Beam {
-  from: readonly [Point, Point];
-  to: readonly [Point, Point];
-}
-
-function lerp(a: Point, b: Point, u: number): Point {
-  return { x: a.x + (b.x - a.x) * u, y: a.y + (b.y - a.y) * u };
-}
-
-/** How far across `beam` the point `p` is, 0 on its first side, 1 on its second. */
-export function beamAcross(beam: Beam, p: Point): number {
-  const off = (a: Point, b: Point) => Math.abs((b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x)) / Math.hypot(b.x - a.x, b.y - a.y);
-  const one = off(beam.from[0], beam.to[0]), two = off(beam.from[1], beam.to[1]);
-  return one / (one + two);
-}
-
 /** A soft step from 0 at `a` to 1 at `b`. */
 function smooth(a: number, b: number, v: number): number {
   const u = Math.max(0, Math.min(1, (v - a) / (b - a)));
@@ -204,13 +179,23 @@ function smooth(a: number, b: number, v: number): number {
 }
 
 /**
- * Dust in a room's beam of daylight at `t` ms, `n` specks: each floats on slow eddies of its own, sinking a little, and
- * lights only where it is inside the beam, brightest in its heart and fading over its soft sides, so a speck kindles as
- * it drifts in and goes out as it drifts away. Specks lie at depths: a near one is bigger, softer and quicker across
- * the eye, a far one a small bright point. A flat flake catches the sun as it turns, and flashes now and then.
- * `every` keeps a place for each speck, lit or not, in its own order (for tests that follow one speck).
+ * Dust in a room's window light at `t` ms, `n` specks in `box` (the shaft of light, square to the screen): `dustIn` over a
+ * box.
  */
-export function dustAt(t: number, beam: Beam, n: number, seed = 0, every = false): Mote[] {
+export function dustAt(t: number, box: { x: number; y: number; w: number; h: number }, n: number, seed = 0): Mote[] {
+  return dustIn(t, (u, _v, w) => ({ x: box.x + box.w * u, y: box.y + box.h * w }), n, seed);
+}
+
+/**
+ * Dust in a beam of light at `t` ms, the beam given as `at(u, v, w)`: the point `u` across the light's opening, `v` up it
+ * and `w` along the beam, each 0 to 1 (`sunBeam`). Each speck keeps its own height in the opening, floats on slow eddies
+ * of its own and sinks a little down the beam, and lights only inside it, brightest in its heart and fading over its
+ * soft sides, so a speck kindles as it drifts in and goes out as it drifts away. Specks lie at depths: a near one is
+ * bigger, softer and quicker across the eye, a far one a small bright point. A flat flake catches the sun as it turns,
+ * and flashes now and then (d314). `every` keeps a place for each speck, lit or not, in its own order (for tests that
+ * follow one speck).
+ */
+export function dustIn(t: number, at: (u: number, v: number, w: number) => { x: number; y: number }, n: number, seed = 0, every = false): Mote[] {
   const out: Mote[] = [];
   for (let k = 0; k < n; k++) {
     const depth = hash2(k, seed, 1066);
@@ -221,10 +206,10 @@ export function dustAt(t: number, beam: Beam, n: number, seed = 0, every = false
     // along it, from the window down to the floor: a slow sink, with an eddy that lifts it again
     const sink = (t * pace) / 160_000 + hash2(k, seed, 1062);
     const along = (sink + 0.35 * (noise2((t * pace) / 11_000 + k * 2.3, k + 60, 1065 + seed) - 0.5) + 2) % 1;
-    const p = lerp(lerp(beam.from[0], beam.from[1], Math.max(0, Math.min(1, across))), lerp(beam.to[0], beam.to[1], Math.max(0, Math.min(1, across))), along);
+    const p = at(Math.max(0, Math.min(1, across)), hash2(k, seed, 1072), along);
     // a tiny tremble of its own, as dust is never still
-    p.x += 0.8 * (noise2(t / 1700 + k, k + 90, 1067 + seed) - 0.5);
-    p.y += 0.8 * (noise2(t / 1900 + k, k + 120, 1068 + seed) - 0.5);
+    const x = p.x + 0.8 * (noise2(t / 1700 + k, k + 90, 1067 + seed) - 0.5);
+    const y = p.y + 0.8 * (noise2(t / 1900 + k, k + 120, 1068 + seed) - 0.5);
     // lit only inside the beam: soft at its sides, at the window and on the floor, a little brighter near the window
     const lit = smooth(0, 0.22, across) * smooth(1, 0.78, across) * smooth(0, 0.08, along) * smooth(1, 0.9, along) * (1 - 0.35 * along);
     // a flat flake turning: mostly a steady small light, a short flash when it faces the sun
@@ -232,7 +217,7 @@ export function dustAt(t: number, beam: Beam, n: number, seed = 0, every = false
     const flash = hash2(k, seed, 1071) < 0.4 ? Math.max(0, turn) ** 12 : 0;
     const glow = Math.min(0.8, (0.45 + 0.25 * (1 - depth) + 0.35 * flash) * lit);
     if (!every && glow < 0.03) continue;
-    out.push({ x: p.x, y: p.y, glow, colour: depth > 0.7 ? DUST_NEAR : DUST, size: 1.5 + 4 * depth });
+    out.push({ x, y, glow, colour: depth > 0.7 ? DUST_NEAR : DUST, size: 1.5 + 4 * depth });
   }
   return out;
 }

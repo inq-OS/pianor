@@ -31,16 +31,34 @@ describe('cardGrid in a book', () => {
     const grid = cardGrid({ width: 320, height: 157, top: 30, margin: 14, rowHeight: 28, rowGap: 2, columnGap: 18 });
     const rows = grid.perPage / grid.columns;
     // the first `rows` cards go down the left page, the next start the right page at the top
-    for (let i = 0; i < rows; i++) expect(grid.pageCell(i, grid.perPage)).toEqual({ ...grid.cell(2 * i), h: 28 });
-    expect(grid.pageCell(rows, grid.perPage)).toEqual(grid.cell(1));
+    for (let i = 0; i < rows; i++) expect(grid.pageCell(i, grid.perPage).x).toBe(grid.cell(0).x);
+    for (let i = 1; i < rows; i++) expect(grid.pageCell(i, grid.perPage).y).toBeGreaterThan(grid.pageCell(i - 1, grid.perPage).y);
+    expect(grid.pageCell(rows, grid.perPage)).toMatchObject({ x: grid.cell(1).x, y: grid.cell(1).y });
     // on an unpaged list the page holds `singlePageMax`
     const full = grid.singlePageMax / grid.columns;
-    expect(grid.pageCell(full, grid.singlePageMax)).toEqual(grid.cell(1));
+    expect(grid.pageCell(full, grid.singlePageMax)).toMatchObject({ x: grid.cell(1).x, y: grid.cell(1).y });
+  });
+
+  it('shares a page\'s whole height out between its rows, so a taller screen spaces the cards out and leaves no empty foot', () => {
+    // the piece book's page on the target screen under the strip (168 rows of main area), and the 124 rows it was made for
+    for (const height of [150, 106]) {
+      const grid = cardGrid({ width: 320, height, top: 23, margin: 14, rowHeight: 28, rowGap: 2, columnGap: 18 });
+      for (const [capacity, reserved] of [[grid.perPage, 22], [grid.singlePageMax, 0]] as const) {
+        const rows = capacity / grid.columns;
+        const last = grid.pageCell(rows - 1, capacity);
+        const free = height - 6 - reserved - (last.y + last.h);
+        // what is left under the last row is only the rounding of the share: less than a cell per row
+        expect(free).toBeGreaterThanOrEqual(0);
+        expect(free).toBeLessThan(rows);
+        expect(last.h).toBeGreaterThanOrEqual(28);
+      }
+    }
   });
 
   it('keeps one column down on a narrow screen', () => {
     const grid = cardGrid({ width: 200, height: 157, top: 30, margin: 14, rowHeight: 28, rowGap: 2 });
-    expect(grid.pageCell(2, grid.perPage)).toEqual(grid.cell(2));
+    expect(grid.pageCell(2, grid.perPage).x).toBe(grid.cell(2).x);
+    expect(grid.pageCell(2, grid.perPage).y).toBeGreaterThan(grid.pageCell(1, grid.perPage).y);
   });
 });
 

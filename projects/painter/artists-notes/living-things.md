@@ -25,7 +25,7 @@ A painted place is not done when its picture is. **For every place the painter a
 | birds | gulls | a flock (boids), each bird a three-look sprite, gliding mostly (`flock.ts`); over ground as pale as the bird (the map) a dark line under it (`gullLooks` with `edge`) | picked (approved); the line is a candidate |
 | small | fireflies | soft glowing motes over grass, dusk to dawn (`firefliesAt`) | picked (the combination of modern sparks and fireflies with 1990s pixel art) |
 | small | moths | sharp dots circling a lit lamp, warm as the lamp so they are not taken for stars (`mothsAt`) | candidate |
-| small | dust in window light | soft specks in a slanted beam from the window to its patch on the floor, dawn and day, at depths, lit only inside the beam with soft sides, a flat flake flashing now and then as it turns (`dustAt`, `Beam`) | candidate |
+| small | dust in window light | soft specks in a slanted beam from the window to its patch on the floor, dawn and day, at depths, lit only inside the beam with soft sides, a flat flake flashing now and then as it turns (`dustIn` over `sunBeam`) | candidate |
 | small | steam over a mug | short wisps leaving in their own time, in blocks of two by two as the room's sprites, bright at the mouth, gone half way up their box (`steamAt`) | candidate (mugs may steam; art review 2: a line one pixel thin "reads as a scratch") |
 | small | a sleeper's letters | a z with each breath out, breaths of uneven length (`zzzAt`, `breathAt`) | candidate (Kiur may sleep with Zs) |
 
@@ -49,7 +49,7 @@ A candidate becomes picked when the maintainer has seen it and said yes; write t
 
 The highest-grade pass (d314), in this order; each shown on the target machine at 1920 x 1080 before the next:
 
-- TODO(painter, R2): the room's dust in its beam (built: `dustAt` with `Beam`); then a faint shaft of light laid on with light in the same beam, if it reads as light and not as a veil (no shadow or vignette over a picture).
+- TODO(painter, R2): the room's dust in its beam (built: `dustIn` over `sunBeam`); then a faint shaft of light laid on with light in the same beam, if it reads as light and not as a veil (no shadow or vignette over a picture).
 - TODO(painter, R2): the knoll's and the terrace's flying embers: built, the eddies that grow as a spark climbs and the short streak of a young spark; next, the light a hot spark throws on the grass and the smoke near the fire. The sharp-dot verdict holds.
 - TODO(painter, R2): fireflies at the knoll and the crossroads at depths, each lighting the blades under it as it passes.
 - TODO(painter, R3): moths round the docks', port's and terrace's lamps catching the lamp's light on their wings; steam over the room's mug as soft light; the sea's glints with a short bloom at the sun's path.
