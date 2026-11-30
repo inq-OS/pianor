@@ -172,14 +172,11 @@ test.describe('a wanderer in any scene', () => {
     await expect.poll(() => sceneButton(page, 'knoll', 'Backpack')).toBeGreaterThanOrEqual(0);
     await clickButton(page, 'knoll', await sceneButton(page, 'knoll', 'Backpack'));
     const lines = await page.evaluate(() => {
-      const scene = window.__game.scene.getScene('knoll') as unknown as { menu: { buttons: { options: { label: string }; labelFit(): { label: string; overflow: number } }[] } | null };
-      return (scene.menu?.buttons ?? []).map((b) => ({ name: b.options.label, ...b.labelFit() }));
+      const scene = window.__game.scene.getScene('knoll') as unknown as { menu: { buttons: { options: { tooltip?: string; iconOnly?: boolean; icon?: unknown } }[] } | null };
+      return (scene.menu?.buttons ?? []).map((b) => ({ tooltip: b.options.tooltip, iconOnly: b.options.iconOnly, picture: b.options.icon !== undefined }));
     });
-    expect(lines.map((l) => l.label)).toEqual(['Oak leaf', 'Old copper coin x2', 'Old silver coin', 'Brass button']);
-    for (const line of lines) {
-      expect(line.label, 'the whole name is written').toBe(line.name);
-      expect(line.overflow, line.name).toBeLessThanOrEqual(0);
-    }
+    expect(lines.map((l) => l.tooltip)).toEqual(['Oak leaf (1/5)', 'Old copper coin x2', 'Old silver coin', 'Brass button']);
+    for (const line of lines) expect(line, line.tooltip).toMatchObject({ iconOnly: true, picture: true });
     expectNoErrors(errors);
   });
 });
