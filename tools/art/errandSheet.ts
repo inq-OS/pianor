@@ -1,0 +1,151 @@
+import type { SkyPhase } from '../../src/core/sky/skyPhase.ts';
+import { errandSheetLayout } from '../../src/core/layout/errandSheet.ts';
+import { roomPlan } from '../../src/core/layout/room.ts';
+import { figureFrames, type FigureFrame } from '../../src/game/ui/pixel/actors/figure.ts';
+import { doorwayFrames, VISITOR_IDS, VISITORS, type VisitorId } from '../../src/game/ui/pixel/actors/visitors.ts';
+import { toRgba, type Bitmap } from '../../src/game/ui/pixel/bitmap.ts';
+import { coinPicture, ERRAND_IDS, ERRAND_ITEM_PICTURES, ERRAND_PICTURES, errandSheet, ticketPicture, TICK_STATES, tickBox, TOKEN_IDS, type ErrandId, type TickState } from '../../src/game/ui/pixel/errandArt.ts';
+import { renderText } from '../../src/game/ui/pixel/font.ts';
+import { C, PALETTE } from '../../src/game/ui/pixel/palette.ts';
+import { PICTURES } from './pictures.ts';
+import { rgbaPng } from './png.ts';
+
+/**
+ * The pictures of errands from home (ft_Y_17) on mock screens of 640 x 360 fine pixels, so a zoom of 3 is 1920 x 1080:
+ * `room` the room at an hour with a visitor in the doorway and the list open over it (every box state in its rows);
+ * `kit` every picture of the feature at the size the game draws it, the visitors at the doorway's size and full size.
+ * And `errandExports`: the errand pictures, the coin and the tokens as PNG files for the parent's phone page.
+ * The look only: where the list opens and what a press does is the builder's.
+ */
+
+export type ErrandMock = 'room' | 'kit';
+const W = 640, H = 360;
+
+/** An RGBA canvas of fine pixels, which takes palette bitmaps, cell bitmaps and figure frames. */
+class Canvas {
+  readonly rgba = new Uint8Array(W * H * 4);
+  fill(colour: number, x0 = 0, y0 = 0, w = W, h = H): void {
+    for (let y = Math.max(0, y0); y < Math.min(H, y0 + h); y++) for (let x = Math.max(0, x0); x < Math.min(W, x0 + w); x++) this.put(x, y, colour);
+  }
+  put(x: number, y: number, colour: number): void {
+    if (x < 0 || y < 0 || x >= W || y >= H) return;
+    const o = (y * W + x) * 4;
+    this.rgba[o] = (colour >> 16) & 255; this.rgba[o + 1] = (colour >> 8) & 255; this.rgba[o + 2] = colour & 255; this.rgba[o + 3] = 255;
+  }
+  /** A bitmap of the game's palette (index 0 clear), each pixel `scale` fine pixels (2 for a picture in layout cells). */
+  bitmap(b: Bitmap, x: number, y: number, scale = 1, palette: readonly number[] = PALETTE): void {
+    for (let j = 0; j < b.height * scale; j++) for (let i = 0; i < b.width * scale; i++) {
+      const p = b.pixels[Math.floor(j / scale) * b.width + Math.floor(i / scale)]!;
+      if (p !== 0) this.put(x + i, y + j, palette[p]!);
+    }
+  }
+  /** A figure with its feet at (x, y). */
+  figure(f: FigureFrame, x: number, y: number): void {
+    for (let j = 0; j < f.h; j++) for (let i = 0; i < f.w; i++) {
+      const o = (j * f.w + i) * 4;
+      if (f.rgba[o + 3]) this.put(x - f.anchor.x + i, y - f.anchor.y + j, (f.rgba[o]! << 16) | (f.rgba[o + 1]! << 8) | f.rgba[o + 2]!);
+    }
+  }
+  text(s: string, x: number, y: number, colour: number, maxWidth?: number): void {
+    this.bitmap(renderText(s, { color: colour, ...(maxWidth === undefined ? {} : { maxWidth }) }), x, y, 2);
+  }
+}
+
+/** The mock list: eight errands in every state, as a parent might write them. */
+const ROWS: readonly (readonly [ErrandId, string, TickState])[] = [
+  ['bed', 'Make your bed', 'confirmed'],
+  ['teeth', 'Brush teeth morning and evening', 'confirmed'],
+  ['dishes', 'Dry the dishes after supper', 'ticked'],
+  ['tidy-room', 'Toys back in the box', 'sentBack'],
+  ['pet', 'Feed the cat', 'open'],
+  ['homework', 'Maths homework', 'ticked'],
+  ['plants', 'Water the plants on Sunday', 'open'],
+  ['trash', 'Take the bin out', 'open'],
+];
+
+/** The opened list with its rows, its top left at (x, y) in fine pixels. */
+function drawList(c: Canvas, x: number, y: number, rows: readonly (readonly [ErrandId, string, TickState])[]): void {
+  const layout = errandSheetLayout(rows.length);
+  c.bitmap(errandSheet(rows.length), x, y);
+  layout.rows.forEach((row, i) => {
+    const [id, words, state] = rows[i]!;
+    c.bitmap(ERRAND_PICTURES[id](), x + row.picture.x * 2, y + row.picture.y * 2);
+    const lines = renderText(words, { color: C.duskDeep, maxWidth: row.words.w });
+    c.bitmap(lines, x + row.words.x * 2, y + (row.words.y + ((row.words.h - lines.height) >> 1)) * 2, 2);
+    c.bitmap(tickBox(state), x + row.box.x * 2, y + row.box.y * 2);
+  });
+}
+
+function roomMock(hour: SkyPhase, visitor: VisitorId): Canvas {
+  const c = new Canvas();
+  const room = PICTURES.room!(hour);
+  c.bitmap(room.bitmap, 0, 0, 1, room.palette);
+  const door = roomPlan().objects.door;
+  const figure = doorwayFrames(visitor, hour)[0]!;
+  c.figure(figure, (door.x * 2) + Math.round(door.w), (door.y + door.h) * 2);
+  const layout = errandSheetLayout(ROWS.length);
+  drawList(c, (W - layout.width * 2) >> 1, 12, ROWS);
+  return c;
+}
+
+function kitMock(hour: SkyPhase): Canvas {
+  const c = new Canvas();
+  c.fill(PALETTE[C.night]!);
+  // the errand pictures at the game's size, each over its id's place on a row strip of parchment colour
+  ERRAND_IDS.forEach((id, i) => {
+    const x = 8 + (i % 6) * 34, y = 8 + Math.floor(i / 6) * 34;
+    c.fill(PALETTE[C.buffLight]!, x - 2, y - 2, 28, 28);
+    c.bitmap(ERRAND_PICTURES[id](), x, y);
+  });
+  // the box in its four states, on the sheet's colour
+  TICK_STATES.forEach((state, i) => {
+    const x = 216 + i * 38, y = 8;
+    c.fill(PALETTE[C.buff]!, x - 3, y - 3, 34, 34);
+    c.bitmap(tickBox(state), x, y);
+  });
+  // the backpack's things in slots (56 x 40)
+  ['errand-list', 'errand-coin', ...TOKEN_IDS].forEach((id, i) => {
+    const x = 216 + (i % 3) * 64, y = 50 + Math.floor(i / 3) * 48;
+    c.fill(PALETTE[C.panelDark]!, x - 2, y - 2, 60, 44);
+    c.bitmap(ERRAND_ITEM_PICTURES[id]!(), x, y);
+  });
+  // coins pile up with the count: errand coins, then the copper keepsake beside them
+  ([['errand', 5], ['errand', 14], ['copper', 1], ['copper', 14]] as const).forEach(([kind, n], i) => {
+    const x = 216 + i * 58, y = 146;
+    c.fill(PALETTE[C.panelDark]!, x - 2, y - 2, 60, 44);
+    c.bitmap(coinPicture(kind, n), x, y);
+  });
+  // a ticket at the size it is given at, with the parent's words on it
+  const big = ticketPicture(200, 96);
+  c.bitmap(big.picture, 8, 80);
+  c.text('Cinema on Saturday', 8 + big.words.x, 80 + big.words.y + 4, C.duskDeep, big.words.w / 2);
+  // the visitors: at the doorway's size and full size, idle and talking
+  VISITOR_IDS.forEach((id, i) => {
+    const x0 = 420 + i * 110;
+    c.figure(doorwayFrames(id, hour)[0]!, x0, 120);
+    c.figure(figureFrames(VISITORS[id], 'talk', { hour, scale: 0.65 })[0]!, x0 + 40, 120);
+    c.figure(figureFrames(VISITORS[id], 'idle', { hour })[0]!, x0 + 30, 300);
+    c.figure(figureFrames(VISITORS[id], 'talk', { hour })[0]!, x0 + 75, 300);
+  });
+  // the open list with three rows: how a short list looks
+  drawList(c, 8, 200, ROWS.slice(3, 6));
+  return c;
+}
+
+/** A mock as RGBA, ready for `rgbaPng`. */
+export function errandMock(name: ErrandMock, hour: SkyPhase = 'day', visitor: VisitorId = 'ice-cream-seller'): { width: number; height: number; rgba: Uint8Array } {
+  const c = name === 'room' ? roomMock(hour, visitor) : kitMock(hour);
+  return { width: W, height: H, rgba: c.rgba };
+}
+
+/**
+ * The parent's phone page's pictures (ft_Y_17 plan step 3): every errand picture, the errand coin and the three tokens,
+ * as PNG files with a clear background, each fine pixel `zoom` screen pixels (nearest neighbour), by their ids.
+ */
+export function errandExports(zoom = 4): Record<string, Uint8Array> {
+  const out: Record<string, Uint8Array> = {};
+  const add = (id: string, b: Bitmap) => { out[`${id}.png`] = rgbaPng(b.width, b.height, toRgba(b), zoom); };
+  for (const id of ERRAND_IDS) add(id, ERRAND_PICTURES[id]());
+  for (const id of ['errand-coin', ...TOKEN_IDS]) add(id, ERRAND_ITEM_PICTURES[id]!());
+  return out;
+}

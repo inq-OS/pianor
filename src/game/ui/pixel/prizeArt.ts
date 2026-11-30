@@ -8,6 +8,7 @@
  * key in `content/items/items.json` names one here; an item without one shows its name. Palette indices only.
  */
 import { createBitmap, type Bitmap } from './bitmap';
+import { coinPicture } from './errandArt';
 import { ITEM_SIZE } from './itemArt';
 import { C } from './palette';
 
@@ -202,6 +203,8 @@ export const PRIZE_PICTURES: Readonly<Record<string, () => Bitmap>> = {
   'golden-leaf': goldenLeaf,
   'singing-branch': singingBranch,
   'seed-of-life': seedOfLife,
+  // a wanderer's keepsake (ft_1_37); several pile up in stacks (`coinPicture` with the count, errandArt.ts)
+  'copper-coin': () => coinPicture('copper'),
 };
 
 /** The picture of a prize by its key, or null when the painter has not drawn it (the band then shows its name). */

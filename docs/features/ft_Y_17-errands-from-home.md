@@ -60,4 +60,4 @@ All AX-3 provisional until built and tried.
 
 - IDEA: game coins buy upgrades in the game (things for the room, looks for the figures); decided once the rest is built.
 - TODO(architect, R3): AX-3 provisional: one errand coin is worth 0.50 euro by default, at most 8 errands a list, one open list per player, the game checks the mailbox every 5 seconds while the room is open.
-- TODO(painter, R3): the folded list, the list sheet, the errand pictures, the errand coin, the tokens, the cinema operator and the ice cream seller.
+- TODO(painter, R3): AX-3 provisional: the first pass of the pictures is drawn (`errandArt.ts`, `actors/visitors.ts`; look at them with `npm run art:render -- errands <room|kit>`, and `errands png` writes the phone page's PNG files); coins in the backpack are drawn by their count (`coinPicture(kind, count)`: one alone, then stacks that grow); the maintainer has not judged them yet. The ids are the ones the code names: `errand-list`, the twelve errand ids, `errand-coin`, `movie-cassette`, `ice-cream`, `ticket`, `cinema-operator`, `ice-cream-seller`.
