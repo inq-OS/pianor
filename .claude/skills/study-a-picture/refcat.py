@@ -529,7 +529,8 @@ TAGS = {
               "melee-island", "sea-monkey"),
     # mi3: The Curse of Monkey Island (1997, 640 x 480, 256 colours); mi1: The Secret of Monkey Island
     # as first released (1990 EGA backgrounds, 1991 VGA screens). Never in the gauge: that is MI2's alone.
-    "source": ("mi1", "mi2", "mi3", "keri", "ours"),
+    # indy4: Indiana Jones and the Fate of Atlantis (1992, VGA), screens only; never in the gauge either.
+    "source": ("mi1", "mi2", "mi3", "indy4", "keri", "ours"),
     "flag": ("blurry", "wide", "tall", "dark-frame", "screenshot"),
 }
 # What a place tag means, for `refcat.py tags`.
@@ -597,7 +598,7 @@ ALIASES = {
     "papers": "paper", "books": "book", "sea-items": "nautical", "curse": "mi3",
 }
 ALL_TAGS = {t for group in TAGS.values() for t in group}
-GAMES = {"mi1", "mi2", "mi3"}  # a picture is of at most one of them
+GAMES = {"mi1", "mi2", "mi3", "indy4"}  # a picture is of at most one of them
 GAUGE = os.environ.get(
     "PAINTER_GAUGE",
     os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..",
@@ -1584,6 +1585,8 @@ SHELVES = {
                "The Secret of Monkey Island (1990), EGA background"),
     "mi1-screen": ("game-1990s/mi1-1990/screens", "mi1-screen", ["mi1", "screenshot"],
                    "The Secret of Monkey Island (1991 VGA floppy), PC VGA screenshot"),
+    "indy4-screen": ("game-1990s/indy4-1992/screens", "indy4-screen", ["indy4", "screenshot"],
+                     "Indiana Jones and the Fate of Atlantis (1992), VGA screenshot"),
 }
 # Where `gather` fills a shelf from: a fan gallery's pages, one per part of the game.
 # Never the 2010 or 2009 Special Editions. Pictures land as `<part>-<number or name>`
@@ -1597,6 +1600,9 @@ GATHER = {
     "mi3-inv": ("the-curse-of-monkey-island/inventory", [None], "{name}"),
     "mi1-bg": ("the-secret-of-monkey-island/screenshots/2/", range(3), "{part}-{name}"),
     "mi1-screen": ("the-secret-of-monkey-island/screenshots/4/", range(5), "{part}-{name}"),
+    # a full address: Fate of Atlantis is on MojoDB's gallery, its pictures on db.scummbar.com
+    "indy4-screen": ("https://preview.mojodb.com/screenshots/indiana-jones-and-the-fate-of-atlantis-vga",
+                     [None], "{name}"),
 }
 PICTURE_EXT = (".png", ".gif", ".bmp", ".pcx", ".jpg", ".jpeg", ".webp")
 
@@ -1610,6 +1616,7 @@ for its approach and never copied, traced or named in the game.
 - `game-1990s/mi2-1991/screens/`: PC VGA screenshots with characters and the verb band.
 - `game-1990s/mi3-1997/backgrounds/part0..4/`, `inventory/`, `sheets/`: the second shelf.
 - `game-1990s/mi1-1990/backgrounds/` (EGA, 1990) and `screens/` (PC VGA, 1991): the third shelf.
+- `game-1990s/indy4-1992/screens/`: Indiana Jones and the Fate of Atlantis, VGA screens: the fourth.
 - `questions/`: marked sheets for asking the maintainer (`refcat.py mark`).
 - Keri's photographs and the photo map: `private/keri/` (`photos.json`).
 
@@ -1760,6 +1767,11 @@ def gallery_name(url):
     import urllib.parse
     name = urllib.parse.unquote(url.rsplit("/", 1)[1]).lower()
     stem, ext = os.path.splitext(name)
+    months = "jan feb mar apr may jun jul aug sep oct nov dec".split()
+    shot = re.search(r"(\d{1,2}) ([a-z]{3}) (\d{4}) (\d\d)_(\d\d)_(\d\d)$", stem)  # a ScummVM shot's time
+    if shot and shot.group(2) in months:
+        d, mon, y, hh, mm, ss = shot.groups()
+        return f"{y}{months.index(mon) + 1:02d}{int(d):02d}-{hh}{mm}{ss}{ext}"
     while re.match(r"full[-_ ]?", stem):
         stem = re.sub(r"^full[-_ ]?", "", stem)
     num = re.fullmatch(r"(?:room ?|scummvm-[a-z0-9]+(?:-[a-z]+)?-)?(\d+)", stem)
@@ -1790,11 +1802,12 @@ def fetch(url, tries=8):
 
 
 def gallery_links(html):
-    """The full-size pictures a gallery page links (not its small `mini` previews), and the
-    inventory page's items."""
+    """The full-size pictures a gallery page links (not its small `mini` previews), the inventory
+    page's items, and the pictures a MojoDB gallery links on db.scummbar.com."""
     import re
     return sorted(set(re.findall(r'/MojoDB/[^"]*/full[^"/]*\.(?:png|gif|jpg)', html, re.I))
-                  | set(re.findall(r'href="(/games/screenshots/cmi/inventory/+[^"/]+\.gif)"', html, re.I)))
+                  | set(re.findall(r'href="(/games/screenshots/cmi/inventory/+[^"/]+\.gif)"', html, re.I))
+                  | set(re.findall(r'href="(https://db\.scummbar\.com/[^"]+\.(?:png|gif|jpg))"', html, re.I)))
 
 
 def cmd_gather(args):
@@ -1807,7 +1820,8 @@ def cmd_gather(args):
         seen = set()
         for part in parts:
             try:
-                html = fetch(GALLERY + page + ("" if part is None else str(part))).decode("utf-8", "replace")
+                address = page if page.startswith("https://") else GALLERY + page
+                html = fetch(address + ("" if part is None else str(part))).decode("utf-8", "replace")
             except OSError as err:
                 print(f"  page not read ({err}): {page}{part}; run gather again", file=sys.stderr)
                 failed += 1
@@ -1826,7 +1840,7 @@ def cmd_gather(args):
                 if os.path.exists(dest):
                     had += 1
                     continue
-                url = GALLERY.split("/game/")[0] + link
+                url = link if link.startswith("https://") else GALLERY.split("/game/")[0] + link
                 try:
                     data = fetch(url)
                 except OSError as err:

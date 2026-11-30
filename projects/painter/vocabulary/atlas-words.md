@@ -93,11 +93,11 @@ Not on an island: the sea chart held in two hands (0-082), an island seen from t
 
 **subject:** sky (112), clouds (57), moon (3), stars (32), sea (133), water (33), shore (63), waterfall (6), rock (94), shingle (9), cliff (24), sand (17), stone-wall (61), grave (25), grass (58), foliage (81), tree (55), bush (7), flowers (17), moss (1), jungle (70), swamp (14), path (72), wood (166), plaster (40), roof (10), building (222), hut (60), lighthouse (69), tower (7), town (41), jetty (33), bridge (9), fence (10), mast (28), window (52), door (69), stairs (34), sign (51), ship (56), boat (8), wreck (9), fire (39), lamp (78), furniture (142), props (145), figure (12), bird (17), animal (2), interface (168), text (16), mug (9), bottle (16), tool (18), weapon (4), treasure (8), food (28), paper (24), book (4), rope (2), nautical (19)
 
-**source:** mi1 (221), mi2 (359), mi3 (225), keri (183), ours (3)
+**source:** mi1 (185), mi2 (251), mi3 (225), indy4 (25), keri (183), ours (3)
 
-**flag:** blurry (1), wide (132), tall (17), dark-frame (4), screenshot (269)
+**flag:** blurry (1), wide (132), tall (17), dark-frame (4), screenshot (294)
 
-- **setting** says what kind of picture it is; **hour** the light; **subject** what is in it; **source** whose it is (`mi2` the 1991 game, `mi3` The Curse of Monkey Island of 1997 and `mi1` The Secret of Monkey Island as first released, never in the gauge, `keri` a photograph of the real island, `ours` a screen of Pianor); **flag** how to read it (`screenshot` a game screen with characters, `wide` a scrolling room, `blurry` an enlarged close-up).
+- **setting** says what kind of picture it is; **hour** the light; **subject** what is in it; **source** whose it is (`mi2` the 1991 game, `mi3` The Curse of Monkey Island of 1997 and `mi1` The Secret of Monkey Island as first released and `indy4` Indiana Jones and the Fate of Atlantis, never in the gauge, `keri` a photograph of the real island, `ours` a screen of Pianor); **flag** how to read it (`screenshot` a game screen with characters, `wide` a scrolling room, `blurry` an enlarged close-up).
 - Counts move as pictures come in; `refcat.py tags --md` prints these tables again.
 
 ## 4. How pictures get their tags
