@@ -99,7 +99,7 @@ export function deskCloseUpPicture(l: DeskBoardLayout, atWork = true): Bitmap {
 
 /** Where the big mug's mouth is on the sill, in fine pixels: the middle of its top. The scene's steam rises from it. */
 export function deskMugSpot(l: DeskBoardLayout): { x: number; y: number } {
-  return { x: Math.round(l.panel.w * F * 0.545), y: l.far * F - 14 - 26 };
+  return { x: Math.round(l.panel.w * F * 0.545), y: l.far * F - 14 - 40 };
 }
 
 /** The mark of day `i` (Monday 0): `i + 1` dots in two rows, in `colour`, centred in `r` (cells). */
@@ -163,28 +163,50 @@ function wall(b: Brush, far: number): void {
       b.put(x, y, shade(WALL, v, x, y));
     }
   }
-  // the window: the sea in its panes, a fat dark frame and a cross bar, as the room's windows have
+  // the window: the wall's thick reveal round it, a fat bevelled frame, the sea in its panes and a stout cross bar
   for (let y = 0; y < sill + 2; y++) {
     // the frame leans a little, its left post more than its right, and the bar between the panes bends with it
     const a = w0 + Math.round((sill - y) * 0.12), z = w1 - Math.round((sill - y) * 0.05), mid = (a + z) / 2 + Math.round(Math.sin(y / 9));
+    // the reveal: the wall's depth, lit on the right (the light comes from the top left) and in shade on the left
+    for (let x = a - 10; x < a; x++) b.put(x, y, x === a - 10 ? C.umberDeep : shade(WALL, 0.22 + (x - a + 10) * 0.01, x, y));
+    for (let x = z; x < z + 10; x++) b.put(x, y, x === z + 9 ? C.umberDeep : shade(WALL, 0.86 - (x - z) * 0.03, x, y));
     for (let x = a; x < z; x++) {
-      const frame = x < a + 8 || x >= z - 8 || Math.abs(x - mid) < 4;
-      if (frame) { b.put(x, y, x === a || x === z - 1 ? C.groove : shade(WALNUT, 0.38 + 0.15 * noise2(x / 3, y / 9, 503), x, y)); continue; }
+      const post = x < a + 14 ? x - a : x >= z - 14 ? z - 1 - x : -1, bar = Math.abs(x - mid);
+      // the frame's bottom rail stands on the sill, as deep as the posts are wide
+      const rail = sill + 1 - y;
+      if (rail >= 0 && rail < 12 && post < 0) {
+        b.put(x, y, rail === 11 ? C.groove : rail > 8 ? shade(WALNUT, 0.72, x, y) : rail < 2 ? C.groove : shade(WALNUT, 0.36 + 0.14 * noise2(x / 11, y / 2, 506), x, y));
+        continue;
+      }
+      if (post >= 0 || bar < 7) {
+        // each member bevelled: a lit face on its top left, a dark one on its bottom right, worn grain between
+        const d = post >= 0 ? post : 6 - bar, lit = post >= 0 ? x < (a + z) / 2 : x < mid;
+        const edge = d === 0 || (post < 0 && bar >= 6.5);
+        const v = edge ? 0.04 : d < 3 ? (lit ? 0.7 : 0.18) : 0.4 + 0.16 * noise2(x / 3, y / 11, 503);
+        b.put(x, y, edge ? C.groove : shade(WALNUT, v, x, y));
+        continue;
+      }
+      // the putty line round the glass, then the sea: darker under the frame, glinting dashes further out
+      const glass = Math.min(x - (a + 14), z - 14 - 1 - x, bar - 7);
+      if (glass < 1) { b.put(x, y, C.featherStreak); continue; }
       const dash = hash2(Math.floor(x / (4 + (y >> 3))), y, 504) > 0.82;
-      b.put(x, y, y < 3 ? C.blue : dash ? (y % 3 === 0 ? C.blueLight : C.blue) : C.blueDark);
+      b.put(x, y, y < 3 ? C.blue : glass < 4 && x < mid ? C.blueDark : dash ? (y % 3 === 0 ? C.blueLight : C.blue) : C.blueDark);
     }
   }
-  // a white glint stroke on each pane
-  for (let k = 0; k < 6; k++) { b.put(w0 + 20 + k, 4 + k, C.white); b.put((w0 + w1) / 2 + 16 + k, 6 + k, C.white); }
+  // two white glint strokes on each pane
+  for (let k = 0; k < 7; k++) {
+    b.put(w0 + 26 + k, 4 + k, C.white); b.put(w0 + 30 + k, 4 + k, C.blueLight);
+    b.put((w0 + w1) / 2 + 20 + k, 6 + k, C.white); b.put((w0 + w1) / 2 + 24 + k, 6 + k, C.blueLight);
+  }
   // the sill: a thick board standing out of the wall, lit along its top, dark under its lip
   for (let y = sill - 3; y < far; y++) {
-    for (let x = w0 - 18; x < w1 + 18; x++) {
+    for (let x = w0 - 24; x < w1 + 24; x++) {
       // the board sags in the middle and is worn round at its ends
-      const top = sill + Math.round(2.2 * Math.sin((Math.PI * (x - w0 + 18)) / (w1 - w0 + 36))) + (x - w0 < -12 || w1 - x < -12 ? 2 : 0);
+      const top = sill + Math.round(2.2 * Math.sin((Math.PI * (x - w0 + 24)) / (w1 - w0 + 48))) + (x - w0 < -18 || w1 - x < -18 ? 2 : 0);
       if (y < top) continue;
       const t = y - top;
       const c = t < 2 ? shade(WALNUT, 0.62, x, y) : t < 4 ? shade(WALNUT, 0.45, x, y) : t > 11 ? C.groove : shade(WALNUT, 0.24 + 0.14 * fbm(x / 18, y / 2, 2, 505), x, y);
-      b.put(x, y, x === w0 - 18 || x === w1 + 17 ? C.groove : c);
+      b.put(x, y, x === w0 - 24 || x === w1 + 23 ? C.groove : c);
     }
   }
 }
@@ -351,9 +373,9 @@ function pencil(b: Brush, x0: number, y0: number, x1: number, y1: number): void 
 
 /** The big mug of tea on the sill, its mouth at `at`: cream with blue bands, a thick cream handle on its right, a dark contact line. */
 function mug(b: Brush, at: { x: number; y: number }): void {
-  const H = 26, R = 11;
+  const H = 40, R = 18;
   for (let y = at.y; y < at.y + H; y++) {
-    const t = (y - at.y) / H, r = R + Math.round(2 * Math.sin(t * Math.PI * 0.9));
+    const t = (y - at.y) / H, r = R + Math.round(3 * Math.sin(t * Math.PI * 0.9));
     for (let x = at.x - r; x <= at.x + r; x++) {
       const s = (x - at.x) / r;
       const band = (t > 0.12 && t < 0.24) || (t > 0.55 && t < 0.66);
@@ -365,11 +387,11 @@ function mug(b: Brush, at: { x: number; y: number }): void {
   // its mouth: a pale lip round the dark tea
   for (let x = at.x - R; x <= at.x + R; x++) { b.put(x, at.y, C.cream); b.put(x, at.y + 1, Math.abs(x - at.x) < R - 2 ? C.featherStreak : C.cream); }
   // the handle: a thick C on its right
-  for (let k = 0; k < 14; k++) {
-    const a = (k / 13) * Math.PI, x = at.x + R + 1 + Math.round(Math.sin(a) * 7), y = at.y + 5 + Math.round((1 - Math.cos(a)) * 7);
-    b.put(x, y, C.buff); b.put(x + 1, y, C.brownDark); b.put(x - 1, y, C.cream);
+  for (let k = 0; k < 22; k++) {
+    const a = (k / 21) * Math.PI, x = at.x + R + 2 + Math.round(Math.sin(a) * 11), y = at.y + 7 + Math.round((1 - Math.cos(a)) * 11);
+    b.put(x - 1, y, C.cream); b.put(x, y, C.buff); b.put(x + 1, y, C.buff); b.put(x + 2, y, C.brownDark);
   }
-  for (let x = at.x - R - 1; x <= at.x + R + 4; x++) b.put(x, at.y + H, C.groove);
+  for (let x = at.x - R - 2; x <= at.x + R + 6; x++) b.put(x, at.y + H, C.groove);
 }
 
 /**
