@@ -116,3 +116,43 @@ TODO(painter, R2): at dawn the picture has too few dark pixels for a low sun (th
 - On the map the lighthouse is red and white. On the photograph and here it is a pale stone cone with a dark iron top. One of the two may want to match the other.
 - A thread of smoke from the knoll's bonfire place on the evenings the fire burns (the shared kit's `smokeFrames`).
 - The well house's bucket or pump, once the maintainer says what is on it.
+
+## From the MI subject studies
+
+What the subject studies of the 1991 game (projects/painter/vocabulary/) find in this picture. Sizes are at MI2's 320-wide pixels (double them for ours). Left alone as decided: the smooth sky, the curled clouds, the violet dusk, the moon behind the cloud, Keri's slabs and joints.
+
+**Bushes**
+- TODO(painter, R2): the dark leaf masses at the lower corners are crisp (one pixel from L* 39 to 5), teal-green, with lit edges on more than their tops; MI2 paints its frame leaves out of focus, one flat near-black (L* 4 to 10) with a soft 2 to 4 px edge and the least detail in the room (vocabulary/plants.md; mi2-bg-1-051, mi2-bg-2-035, mi2-bg-1-061).
+- TODO(painter, R2): the rose heaps are dotted with about 380 pink specks of 1 px; MI2 puts no flowers in leaf masses, or 4 to 6 large ones in one clump. Keep the drifts, fewer and larger, on the heaps' lit tops (vocabulary/plants.md; mi2-bg-2-041, mi2-bg-4-096).
+- TODO(painter, R2): each rose heap is an even camouflage of three or four tones with no lighter top; MI2's humps each have a lit cap of 2 to 5 rows (L* 55 to 73) over a body of L* 30 to 45 and a dark seam where the next tucks behind (vocabulary/plants.md; mi2-bg-1-060, mi2-bg-2-035, mi2-bg-1-054).
+- IDEA(painter): the heaps' round leaf blotches as short strokes about three times as long as wide, scattered with grain (ours 5% to 13% lone; MI2's middle plane 47% to 59%) (vocabulary/plants.md; mi2-bg-4-096, mi2-bg-4-097).
+- IDEA(painter): by night, drop the pink from the rose specks and put two or three blues on the heaps' upper edges, as MI2's moonlit crowns do (vocabulary/plants.md; mi2-bg-0-004, mi2-bg-0-016).
+
+**Ground**
+- TODO(painter, R2): the slab path is neutral grey inside its slabs (C 2 to 5) with 9% lone grain; the cottage path it follows is lilac-grey (C 9, h 256 to 277) with 32% lone grain. It fits the open note in paths.md that our slabs are greyer (vocabulary/ground.md; mi2-bg-2-038).
+- TODO(painter, R2): at night the field's lit tones stay green (h 120 to 145); MI2's night ground runs violet in the dark to cyan-blue at the lit end. Part of the shared hour grade (the knoll carries the question) (vocabulary/plants.md; mi2-bg-0-017, mi2-bg-0-016).
+- IDEA(painter): the joints between slabs in a mid or pale tone rather than the run's darkest grey: MI2's cottage path has no dark joints, and where it shows joints they are paler than the stones; Keri's joints and cracks stay, only their tone changes (vocabulary/ground.md; mi2-bg-2-038, mi2-bg-2-041).
+- IDEA(painter): let the sauna, the well house and the rose heaps cast violet shade (h 300 to 326, C 20 to 45) across the slabs and the trail by day; the slabs carry no cast shade now (vocabulary/ground.md; mi2-bg-1-046, mi2-bg-1-054, mi2-bg-2-027).
+- IDEA(painter): keep the field level or lighter toward the bottom edge (it falls from L* 57 to 27 now) and let only the corner leaves make the near dark (vocabulary/ground.md; mi2-bg-1-047, mi2-bg-2-038).
+
+**Sky**
+- TODO(painter, R2): the lighthouse lantern's halo over the sky (two flat steps of `ember`) reads as a deep orange ring (L* about 57, C about 82) on navy; MI2's halo over sky is pale cream (L* 68 to 71, C 37 to 51). The island's great light could take the near-lantern disc of mi2-bg-0-014, about 3 lamp widths, cream (vocabulary/sky.md; mi2-bg-0-014, mi2-bg-0-007).
+- TODO(painter, R2): the land's darks at night lean teal-grey (h about 257), while the knoll and the docks sit at h 285 to 286; night land takes the sky's own blue, darks at h 290 to 300, C 18 to 34 (vocabulary/sky.md; mi2-bg-0-017, mi2-bg-0-109).
+- TODO(painter, R2): the stars are about 8 times too dense and mostly single fine pixels; MI2 has one per 300 to 370 px, half of them 3 x 3 crosses (vocabulary/sky.md; mi2-bg-0-017, mi2-bg-0-109).
+- TODO(painter, R2): at night only 0.8% of the land is lighter than L* 70; the slab path, the drum and the sauna's roof could be the moonlit planes, 2% to 12% in MI2 (vocabulary/sky.md; mi2-bg-0-017, mi2-bg-0-016).
+
+**Rocks**
+- TODO(painter, R2): the grey rock left of the path is 9 colours with 4% lone grain and steps of 18 L*, one hue (h 302 to 310) at every lightness; MI2's middle-distance rock turns from red-violet in its shade to pale yellow-green or cream in its light, 33% to 59% lone, steps of 7.5 to 10 (vocabulary/rocks.md; mi2-bg-1-058, mi2-bg-2-038, mi2-bg-4-085).
+- TODO(painter, R2): under the rock only a 1-row dark line, then the grass at full light; MI2 darkens the grass for 6 to 8 rows under a stone (vocabulary/rocks.md; mi2-bg-2-038, mi2-bg-0-004).
+- TODO(painter, R2): at night the rock's darks are navy at C 40; MI2's night rock goes nearly grey toward the ink (C 9 to 10) (vocabulary/rocks.md; mi2-bg-0-004, mi2-bg-0-023).
+- IDEA(painter): drop the rock's dark line on its lit top edge, keep it on the shade side and the foot, with a 1 px pale rim where the top meets the light (vocabulary/rocks.md; mi2-bg-2-038, mi2-bg-0-004).
+
+**Water**
+- TODO(painter, R2): the sea sliver at the far left is painted in the sky's own pale colour (L* 89) with a few blue dashes, so it reads as sky; a strip of sea seen past land is navy, 30 to 45 L* under the sky, after one mid row (vocabulary/water.md; mi2-bg-1-046, mi2-bg-2-027, mi2-bg-2-038).
+
+**Props**
+- TODO(painter, R2): the provisional bucket on the well house is a flat block (14 colours, 3% lone) with a black line on its left and foot and a level top; a bucket has no outline, a rim as an ellipse 2 to 3 px tall with a pale edge, a bail as a 1 px arc, and the room's grain (vocabulary/props.md; mi2-bg-0-014, mi2-bg-1-046).
+- TODO(painter, R2): at night the bucket stays a violet-brown block with red hoops and no rim; a prop out of a lamp's reach is navy with a 1 px pale cyan rim on its top and moon-side edges (vocabulary/props.md; mi2-bg-0-014, mi2-bg-0-007).
+- IDEA(painter): the white sign on the sauna: a 1 px darker edge, 1 to 2 px of shade along its underside, its marks as 2 or 3 rows of short dashes; it may stay nearly level (2 to 5 degrees), as a village sign does (vocabulary/props.md; mi2-bg-2-041, mi2-bg-1-046, mi2-bg-0-014).
+
+Trees and furniture do not appear here; the lighthouse's lit lantern already has the near-white core props.md asks for.
