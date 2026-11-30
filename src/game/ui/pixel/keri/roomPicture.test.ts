@@ -52,6 +52,21 @@ describe('the painted warden\'s room (ft_1_18.AC3)', () => {
     expect(at(Math.round(feet.x), Math.round(feet.y) - 3)).not.toBe(0);
   });
 
+  it('ft_Y_17 the desk at work is an overlay on the left of the room by day, its steam over it; after dark, with the desk lamp lit, it reaches further', () => {
+    const count = (o: Overlay) => o.frames[0]!.pixels.reduce((n, p) => n + (p ? 1 : 0), 0);
+    const day = rooms.day.busy, night = rooms.night.busy;
+    expect(day.frames).toHaveLength(FIRE_LOOKS.length);
+    expect(count(day)).toBeGreaterThan(2000);
+    // by day it changes only the desk, its chair and the bed's table: nothing right of the piano's middle
+    expect(day.x + day.frames[0]!.width).toBeLessThan(W / 2);
+    // the steam rises inside the busy look's box, over the sill
+    const steam = rooms.day.steamBusy;
+    expect(steam.x).toBeGreaterThanOrEqual(day.x);
+    expect(steam.x + steam.frames[0]!.width).toBeLessThanOrEqual(day.x + day.frames[0]!.width);
+    // at night the lamp's light on the walls round the desk is part of the change
+    expect(count(night)).toBeGreaterThan(count(day));
+  });
+
   it('ft_1_20.AC2 the lower left near the viewer is drawn: by night the near things take the moon\'s low light and are not one near-black mass', () => {
     const { w, h } = plan.fine;
     const look = rooms.night.looks[1]!, palette = rooms.night.palette;

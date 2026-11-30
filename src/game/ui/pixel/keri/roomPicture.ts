@@ -11,7 +11,7 @@ import { cropTogether, type Overlay } from '../pack';
 import type { Dab } from '../paint/trace';
 import { paletteFor } from '../sky/skyLooks';
 import { paintView, VIEW, type RoomPanes } from './roomView';
-import { ALL_AWAKE, FOREGROUND, PAPERS, PRESSABLE_GROUPS, roomSet, setFlamePhase, type RoomAwake, type RoomSet } from './roomSet';
+import { ALL_AWAKE, FOREGROUND, PAPERS, PRESSABLE_GROUPS, DESK_WORK, roomSet, setFlamePhase, type RoomAwake, type RoomSet } from './roomSet';
 
 /**
  * The picture of the warden's room (ft_1_18.AC3): the set of `roomSet.ts` painted for a camera and an hour, then brought
@@ -570,8 +570,8 @@ function awakeLayers(rest: RoomPainter, restLooks: readonly Bitmap[], woken: Roo
   })) as Record<RoomObject, Overlay>;
 }
 
-/** The groups the desk at work changes: the desk and what lies on it, its chair, the bed's table and its mug. */
-const BUSY_GROUPS: readonly number[] = [5, 6, 11, 111, ...Array.from({ length: 16 }, (_, i) => 105 + i)];
+/** The groups the desk at work changes: the desk and what lies on it, its chair, the bed's table and its mug, the sill's mug. */
+const BUSY_GROUPS: readonly number[] = [5, 6, 11, 111, ...Array.from({ length: 16 }, (_, i) => DESK_WORK + i)];
 /** How far round those the desk's change may reach: the chair's shadow on the floor. */
 const BUSY_REACH = 10;
 
@@ -585,7 +585,8 @@ function busyLayers(rest: RoomPainter, restLooks: readonly Bitmap[], fine: { w: 
   });
   const own = rest.shapeOf(BUSY_GROUPS);
   busy.shapeOf(BUSY_GROUPS).forEach((v, i) => { if (v) own[i] = 1; });
-  // after dark the desk lamp is lit only at work, and its light reaches the walls round it: keep every change then
+  // after dark the desk lamp is lit only at work, and its light reaches the walls round it: keep every change then,
+  // which makes the night's busy frames larger than the day's (most of the room's left half)
   const mask = busy.set.lamps.length > rest.set.lamps.length ? own.fill(1) : grown(own, fine.w, fine.h, BUSY_REACH);
   const frames = looks.map((look, n) => {
     const out = createBitmap(look.width, look.height);

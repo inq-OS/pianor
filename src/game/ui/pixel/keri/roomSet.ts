@@ -791,6 +791,12 @@ function desk(b: Builder, lit: boolean, busy: boolean): { x: number; y: number; 
   return leantPoint(LEANS.desk, { x: lx, y: 1.02, z: lz });
 }
 
+/**
+ * The groups of what lies on the desk at work and the big mug on the sill: a range of their own, `DESK_WORK` to
+ * `DESK_WORK + 15`, that no other piece of the set uses (the room picture's `BUSY_GROUPS`).
+ */
+export const DESK_WORK = 700;
+
 /** The desk's top: dark walnut. */
 const DESK_TOP = colour(0x2c180e);
 /** How much darker a face up is than its edges, where the window's sun lies on it: the desk's top and the sill over it. */
@@ -825,14 +831,14 @@ function deskAtWork(b: Builder): void {
   const sheets: readonly (readonly [number, number, number, number])[] = [
     [-1.62, 0.42, 14, 1], [-1.4, 0.36, -18, 2], [-1.78, 0.52, -6, 3], [-1.5, 0.55, 30, 4], [-1.25, 0.45, 9, 5], [-2.0, 0.6, 22, 6],
   ];
-  sheets.forEach(([x, z, turn, n], k) => b.box(x, z, 0.21, 0.29, 0.75 + k * 0.002, 0.752 + k * 0.002, turn, writtenSheet(n), G.desk + 106 + k));
+  sheets.forEach(([x, z, turn, n], k) => b.box(x, z, 0.21, 0.29, 0.75 + k * 0.002, 0.752 + k * 0.002, turn, writtenSheet(n), DESK_WORK + 6 + k));
   // the list itself: a long sheet that runs off the desk's front edge and hangs about half way to the floor, over the
   // front right leg, its rows of boxes
   const long: Hang = { side: 'near', out: 0.28, curl: 0, corner: [-1, -1] };
-  b.bent(-1.2, 0.71, 0.24, 0.6, 0.766 + SHEET, -4, sheetLift(0.24, 0.6, long), listSheet(), G.desk + 105);
-  book(b, { x: -1.24, z: 0.3, y: 0.75, w: 0.25, d: 0.18, h: 0.05, turn: 14, back: 1, cover: COVERS[0]!, seed: 102 }, G.desk + 102);
-  book(b, { x: -1.26, z: 0.29, y: 0.8, w: 0.22, d: 0.16, h: 0.042, turn: -22, back: -1, cover: COVERS[1]!, seed: 103 }, G.desk + 103);
-  b.rod([-1.55, 0.757, 0.5], [-1.4, 0.757, 0.6], 0.007, 0.007, plain(colour(0xe0b030), 0.2, 76), G.desk + 104);
+  b.bent(-1.2, 0.71, 0.24, 0.6, 0.766 + SHEET, -4, sheetLift(0.24, 0.6, long), listSheet(), DESK_WORK + 5);
+  book(b, { x: -1.24, z: 0.3, y: 0.75, w: 0.25, d: 0.18, h: 0.05, turn: 14, back: 1, cover: COVERS[0]!, seed: 102 }, DESK_WORK + 2);
+  book(b, { x: -1.26, z: 0.29, y: 0.8, w: 0.22, d: 0.16, h: 0.042, turn: -22, back: -1, cover: COVERS[1]!, seed: 103 }, DESK_WORK + 3);
+  b.rod([-1.55, 0.757, 0.5], [-1.4, 0.757, 0.6], 0.007, 0.007, plain(colour(0xe0b030), 0.2, 76), DESK_WORK + 4);
 }
 
 /** A sheet of white writing paper: rows of grey script, a few lines short, a tick here and there. */
@@ -861,10 +867,9 @@ function listSheet(): Material {
   };
 }
 
-/** The mug of tea made big where it stands on the desk, so it is seen from across the room with its steam. */
 /** The big mug of tea on the sill over the desk, moved there from the bed's table while a list is open. */
 function bigMug(b: Builder): void {
-  b.leant(sillLean(), () => mug(b, sillMug(), BIG_MUG, G.desk + 104));
+  b.leant(sillLean(), () => mug(b, sillMug(), BIG_MUG, DESK_WORK + 1));
 }
 
 /**

@@ -109,8 +109,10 @@ function roomMock(hour: SkyPhase, visitor: VisitorId, sheet = true): Canvas {
 /** The steam over a mug at `t` ms, as the game draws it (`wisps.ts`), in the colours its overlay holds. */
 function steamFrame(steam: Overlay, t: number): Bitmap {
   const tones = steam.frames[0]!, w = tones.width, h = tones.height, mouth = (h - 1) * w + Math.floor(w / 2) - 1;
+  const light = tones.pixels[mouth]!, mid = tones.pixels[mouth - 3 * w]!;
+  if (light === 0 || mid === 0) throw new Error('the steam overlay has no colour at the mug\'s mouth');
   const out = createBitmap(w, h);
-  steamAt(t, { w, h }, { light: tones.pixels[mouth]!, mid: tones.pixels[mouth - 3 * w]! }, 7, (x, y, tone) => { out.pixels[y * w + x] = tone; });
+  steamAt(t, { w, h }, { light, mid }, 7, (x, y, tone) => { out.pixels[y * w + x] = tone; });
   return out;
 }
 
