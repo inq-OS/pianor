@@ -1,0 +1,77 @@
+import { describe, expect, it } from 'vitest';
+import {
+  confirmErrand, deliverList, emptyBook, lineSaid, prizeGiven, sendBack, sendList, setPlayers, tickErrand, type ErrandBook, type ListDraft, type Step,
+} from './errands';
+import { carrierCall, errandPiece, errandsInBackpack, errandVerdict, everSent } from './visit';
+
+function ok(step: Step): ErrandBook {
+  if (!step.ok) throw new Error(step.why);
+  return step.book;
+}
+
+const base = ok(setPlayers(emptyBook(), [{ id: 'p1', name: 'A' }, { id: 'p2', name: 'B' }]));
+const draft = (over: Partial<ListDraft> = {}): ListDraft => ({
+  id: 'l1', player: 'p1', carrier: { kind: 'visitor', id: 'ice-cream-seller' }, prize: { kind: 'game-coins', count: 3 },
+  errands: [{ picture: 'bed', words: 'make the bed', line: 'the pillow too' }, { picture: 'dishes', words: 'dishes' }], ...over,
+});
+
+describe('errands from home in the game: who waits in the doorway (ft_Y_17)', () => {
+  it('ft_Y_17.AC7 a player who never got a list sees nothing: no call, nothing in the backpack', () => {
+    expect(everSent(base, 'p1')).toBe(false);
+    expect(carrierCall(base, 'p1')).toBeNull();
+    expect(errandsInBackpack(base, 'p1')).toEqual({ list: null, errandCoins: 0, tokens: [] });
+  });
+
+  it('ft_Y_17.AC3 a sent list brings its carrier to deliver it, for that player only', () => {
+    const book = ok(sendList(base, draft()));
+    expect(everSent(book, 'p1')).toBe(true);
+    expect(carrierCall(book, 'p1')).toEqual({ kind: 'deliver', list: 'l1', carrier: { kind: 'visitor', id: 'ice-cream-seller' } });
+    expect(carrierCall(book, 'p2')).toBeNull();
+    // delivered, the list is in the backpack and the carrier has nothing more to bring
+    const delivered = ok(deliverList(book, 'l1'));
+    expect(carrierCall(delivered, 'p1')).toBeNull();
+    expect(errandsInBackpack(delivered, 'p1').list?.id).toBe('l1');
+  });
+
+  it('ft_Y_17.AC4 a sent-back errand brings the carrier once with its line, the parent\'s or none (the plain default)', () => {
+    let book = ok(deliverList(ok(sendList(base, draft())), 'l1'));
+    book = ok(sendBack(ok(tickErrand(book, 'l1', 'e1')), 'l1', 'e1'));
+    expect(carrierCall(book, 'p1')).toEqual({ kind: 'line', list: 'l1', carrier: { kind: 'visitor', id: 'ice-cream-seller' }, errand: 'e1', line: 'the pillow too' });
+    book = ok(lineSaid(book, 'l1', 'e1'));
+    expect(carrierCall(book, 'p1')).toBeNull();
+    book = ok(sendBack(ok(tickErrand(book, 'l1', 'e2')), 'l1', 'e2'));
+    expect(carrierCall(book, 'p1')).toMatchObject({ kind: 'line', errand: 'e2', line: null });
+  });
+
+  it('ft_Y_17.AC5 every errand confirmed brings the carrier with the prize; given, coins and tokens stack in the backpack', () => {
+    const done = (list: string, b: ErrandBook) => {
+      let book = ok(deliverList(b, list));
+      for (const e of ['e1', 'e2']) book = ok(confirmErrand(ok(tickErrand(book, list, e)), list, e));
+      return book;
+    };
+    let book = done('l1', ok(sendList(base, draft({ prize: { kind: 'errand-coins', count: 2 } }))));
+    expect(carrierCall(book, 'p1')).toMatchObject({ kind: 'prize', list: 'l1' });
+    book = ok(prizeGiven(book, 'l1'));
+    expect(carrierCall(book, 'p1')).toBeNull();
+    book = done('l2', ok(sendList(book, draft({ id: 'l2', prize: { kind: 'token', token: 'ice-cream' } }))));
+    book = ok(prizeGiven(book, 'l2'));
+    book = done('l3', ok(sendList(book, draft({ id: 'l3', prize: { kind: 'errand-coins', count: 3 } }))));
+    book = ok(prizeGiven(book, 'l3'));
+    expect(errandsInBackpack(book, 'p1')).toEqual({ list: null, errandCoins: 5, tokens: [{ list: 'l2', token: 'ice-cream' }] });
+  });
+});
+
+describe('errands from home in the game: the short play (ft_Y_17)', () => {
+  it('ft_Y_17.AC3 the carrier asks for a piece the student learned, the same one for the same list', () => {
+    expect(errandPiece('l1', [])).toBeUndefined();
+    const learned = ['b', 'a', 'c'];
+    const piece = errandPiece('l1', learned);
+    expect(learned).toContain(piece);
+    expect(errandPiece('l1', ['c', 'b', 'a'])).toBe(piece);
+  });
+
+  it('ft_Y_17.AC3 a play that reaches the wanderer\'s share hands the list over; below it, another try, nothing lost', () => {
+    expect(errandVerdict(0.8)).toBe(true);
+    expect(errandVerdict(0.79)).toBe(false);
+  });
+});
