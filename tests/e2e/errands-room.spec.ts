@@ -24,7 +24,9 @@ async function parent(page: Page, change: string, list: string): Promise<void> {
         return { ...l, state: 'complete', errands: l.errands.map((e) => ({ ...e, state: 'confirmed' })) };
       });
       if (change !== 'send') return { ok: true, book: { ...book, lists } };
-      const players = [...book.players.filter((p) => p.id !== player), { id: player, name: 'A' }];
+      // the book is the local server's file, kept between runs and shared by tests running side by side: the last few
+      // players stay, so its 16 never fill up
+      const players = [...book.players.filter((p) => p.id !== player).slice(-8), { id: player, name: 'A' }];
       const sent = {
         id: list, player, carrier: { kind: 'visitor', id: 'ice-cream-seller' }, prize: { kind: 'game-coins', count: 3 }, state: 'sent',
         errands: [
@@ -44,6 +46,8 @@ const errandState = (page: Page, list: string) => page.evaluate(async (list) => 
 }, list);
 
 test.describe('errands from home in the room (ft_Y_17)', () => {
+  // both tests write the one book of the local server: one at a time, or a write meets the other's and is answered 409
+  test.describe.configure({ mode: 'serial' });
   test('ft_Y_17.AC3 ft_Y_17.AC4 ft_Y_17.AC5 a list brings its carrier to the doorway; a play hands it over; ticks, a send-back\'s line and the prize', async ({ page }) => {
     const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
     await clickButton(page, 'profiles', 0);
@@ -94,4 +98,88 @@ test.describe('errands from home in the room (ft_Y_17)', () => {
     expect(items.filter((i) => i === 'copper-coin')).toHaveLength(3);
     expectNoErrors(errors);
   });
+
+  test('ft_Y_17.AC6 errand coins and a token are cashed in from the backpack, wait dim, and leave it when the parent pays', async ({ page }) => {
+    const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
+    await clickButton(page, 'profiles', 0);
+    await waitForScene(page, 'profile');
+    // two finished lists, as the parent's page leaves them: four errand coins granted, and an ice cream given; the book is
+    // the local server's file, kept between runs, so the ids are new each run
+    const stamp = Date.now().toString(16);
+    await page.evaluate(async (stamp) => {
+      const { teacher, profiles } = window.__game.registry.get('context');
+      const player = profiles.profile.id as string;
+      const done = await teacher.home.change((book: Book & { history: { player: string }[]; cashIns: { player: string }[] }) => {
+        const finished = (id: string, prize: unknown) => ({
+          id, player, carrier: { kind: 'kiur' }, prize, state: 'prized',
+          errands: [{ id: 'e1', picture: 'bed', words: 'Make the bed', state: 'confirmed', lineOwed: false }],
+        });
+        return { ok: true, book: {
+          ...book, players: [...book.players.filter((p) => p.id !== player).slice(-8), { id: player, name: 'A' }],
+          // this player's earlier runs are cleared, so the coins and asks are this run's only
+          cashIns: book.cashIns.filter((c) => c.player !== player),
+          lists: [...book.lists.filter((l) => l.player !== player), finished(`c-${stamp}`, { kind: 'errand-coins', count: 4 }), finished(`t-${stamp}`, { kind: 'token', token: 'ice-cream' })],
+          history: [...book.history.filter((h) => h.player !== player), { kind: 'granted', player, ref: `c-${stamp}`, coins: 4, balance: 4 }],
+        } };
+      });
+      if (!done.ok) throw new Error(`the book was not written: ${done.why}`);
+    }, stamp);
+    const cashIns = () => page.evaluate(async () => {
+      const { teacher, profiles } = window.__game.registry.get('context');
+      const read = await teacher.home.readBook();
+      const mine = (read.ok ? (read.book as { cashIns: { player: string; item: unknown; state: string }[] }).cashIns : []).filter((c) => c.player === profiles.profile.id);
+      return mine.map((c) => ({ item: c.item, state: c.state }));
+    });
+    const scene = 'profile';
+    const openItem = async (name: string) => {
+      await clickButton(page, scene, await sceneButton(page, scene, 'Backpack'));
+      await expect.poll(() => sceneButton(page, scene, name), { timeout: 15_000 }).toBeGreaterThanOrEqual(0);
+      await clickButton(page, scene, await sceneButton(page, scene, name));
+    };
+    const shown = () => page.evaluate(() => (window.__game.scene.getScene('profile') as unknown as { cashInShown: string | null }).cashInShown);
+    const kept = () => page.evaluate(() => (window.__game.scene.getScene('profile') as unknown as { backpackItems(): { label: string; disabled?: boolean }[] }).backpackItems()
+      .filter((i) => /errand coin|Ice cream/.test(i.label)).map((i) => ({ label: i.label, waiting: i.disabled === true })));
+    // the room reads the book every few seconds
+    await expect.poll(kept, { timeout: 15_000 }).toEqual([{ label: '4 errand coins', waiting: false }, { label: 'Ice cream', waiting: false }]);
+    await openItem('4 errand coins');
+    expect(await shown()).toBe('Cash in 4 errand coins at home?');
+    await letGameRun(page, 5, 200);
+    await page.screenshot({ path: 'test-results/errands-cash-in.png' });
+    // Not now asks nothing
+    await letGameRun(page, 4, 800);
+    await clickButton(page, scene, await sceneButton(page, scene, 'Not now'));
+    expect(await shown()).toBeNull();
+    expect(await cashIns()).toEqual([]);
+    await openItem('4 errand coins');
+    // a press within a double tap of the opening press is not taken
+    await letGameRun(page, 4, 800);
+    await clickButton(page, scene, await sceneButton(page, scene, 'Ask at home'));
+    await expect.poll(cashIns).toEqual([{ item: { kind: 'errand-coins', count: 4 }, state: 'asked' }]);
+    // the room has read the ask back (and drawn itself again) before the next press
+    await expect.poll(kept).toEqual([{ label: '4 errand coins: waiting at home', waiting: true }, { label: 'Ice cream', waiting: false }]);
+    await openItem('Ice cream');
+    expect(await shown()).toBe('Cash in at home: Ice cream?');
+    // a press within a double tap of the opening press is not taken
+    await letGameRun(page, 4, 800);
+    await clickButton(page, scene, await sceneButton(page, scene, 'Ask at home'));
+    await expect.poll(async () => (await cashIns())?.length).toBe(2);
+    // asked, both stay in the backpack, dim, waiting at home
+    await expect.poll(kept).toEqual([{ label: '4 errand coins: waiting at home', waiting: true }, { label: 'Ice cream: waiting at home', waiting: true }]);
+    // the parent pays and gives the treat on the page: both leave the backpack
+    await page.evaluate(async () => {
+      const { teacher, profiles } = window.__game.registry.get('context');
+      const player = profiles.profile.id as string;
+      await teacher.home.change((book: { cashIns: { id: string; player: string; item: { kind: string; count?: number }; state: string }[]; history: { player: string; balance: number }[] } & Record<string, unknown>) => {
+        const coins = book.cashIns.find((c) => c.player === player && c.state === 'asked' && c.item.kind === 'errand-coins')!;
+        const balance = book.history.filter((h) => h.player === player).at(-1)!.balance;
+        return { ok: true, book: {
+          ...book, cashIns: book.cashIns.map((c) => (c.player === player ? { ...c, state: 'paid' } : c)),
+          history: [...book.history, { kind: 'paid', player: coins.player, ref: coins.id, coins: coins.item.count, balance: balance - coins.item.count! }],
+        } };
+      });
+    });
+    await expect.poll(kept, { timeout: 15_000 }).toEqual([]);
+    expectNoErrors(errors);
+  });
 });
+

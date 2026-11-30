@@ -18,7 +18,7 @@ import { backpackOf } from './adventure/backpack';
 import { PAINTED } from './ui/pixel/keri/keriPictures';
 import { type Overlay } from './ui/pixel/pack';
 import { stripArt } from './ui/pixel/keri/stripArt';
-import { blit, createBitmap } from './ui/pixel/bitmap';
+import { blit, createBitmap, type Bitmap } from './ui/pixel/bitmap';
 import { currentLook } from './ui/pixel/sky/skyLooks';
 import { flameAt, glowAt } from './ui/pixel/flicker';
 import { dustAt } from './ui/pixel/motes';
@@ -30,13 +30,13 @@ import { startScene } from './scenes';
 import { WORDED_GAP, standPanel } from '../core/layout/standPanel';
 import { pieceLearned } from '../core/learn/route';
 import { deliverList, lineSaid, prizeGiven, tickErrand, untickErrand, type Carrier, type ErrandBook, type Step } from '../core/errands/errands';
-import { carrierCall, errandPiece, errandsInBackpack, errandVerdict, type CarrierCall } from '../core/errands/visit';
+import { askToCashIn, carrierCall, errandPiece, errandsInBackpack, errandVerdict, type CarrierCall } from '../core/errands/visit';
 import { wandererPlay } from '../core/island/castToday';
 import { lineSpot } from '../core/layout/talk';
 import { readingMs } from '../core/scene/scriptRunner';
 import { spokenLine, spokenPages, talkColour } from './ui/pixel/talkArt';
 import { ICONS } from './ui/pixel/iconArt';
-import { SHEET, carrierBox, carrierLabel, pictureCell, prizeLabel, tickBox } from './room/errandsArt';
+import { SHEET, carrierBox, carrierLabel, errandCoinPicture, pictureCell, prizeLabel, tickBox, tokenPicture, withHome } from './room/errandsArt';
 import { phoneCall, type PhoneCall } from '../core/curriculum/phoneCall';
 import { phoneAtRest, phoneRinging } from './ui/pixel/phoneArt';
 import { learnBook, tugRope } from './ui/pixel/standArt';
@@ -229,6 +229,9 @@ export class ProfileDashboardScene extends PixelScene {
   private sheetButtons: PixelButton[] = [];
   /** The carrier's ask board's two buttons while it shows. */
   private carrierButtons: PixelButton[] = [];
+  /** The cash-in ask from the backpack (ft_Y_17 step 5): what is asked, its picture and the question; null when closed. */
+  private cashIn: { what: { kind: 'errand-coins' } | { kind: 'token'; list: string }; picture: Bitmap; question: string; at: number } | null = null;
+  private cashInButtons: PixelButton[] = [];
 
   constructor() {
     super('profile');
@@ -250,6 +253,7 @@ export class ProfileDashboardScene extends PixelScene {
     // Esc closes the list sheet, and is Not now to the carrier's ask
     if (this.sheetOpen) return this.showSheet(false);
     if (this.carrierLine?.ask) return this.closeCarrier();
+    if (this.cashIn) return this.closeCashIn();
     // between the intro's steps Esc does nothing: its spotlight and talks take it
     if (this.introStage) return;
     // Esc and Back close the player's card first
@@ -288,6 +292,7 @@ export class ProfileDashboardScene extends PixelScene {
     if (this.leaveOpen) return this.leaveButtons;
     if (this.sheetOpen) return this.sheetButtons;
     if (this.carrierLine?.ask) return this.carrierButtons;
+    if (this.cashIn) return this.cashInButtons;
     if (this.cardOpen) return this.cardButtons;
     if (this.kiurOpen) return this.kiurButtons;
     return this.standOpen ? this.standButtons : super.focusables();
@@ -353,6 +358,7 @@ export class ProfileDashboardScene extends PixelScene {
     this.carrierLine = null;
     this.carrierTimer = null;
     this.sheetOpen = false;
+    this.cashIn = null;
     this.worldVisit += 1;
     const context = contextOf(this);
     this.opened = { at: context.flags.sky.now ?? Date.now(), real: Date.now() };
@@ -550,6 +556,7 @@ export class ProfileDashboardScene extends PixelScene {
     this.cardButtons = this.cardOpen ? this.card() : [];
     this.leaveButtons = this.leaveOpen ? this.leaveQuestion() : [];
     this.sheetButtons = this.sheetOpen ? this.errandSheet() : [];
+    this.cashInButtons = this.cashIn ? this.cashInBoard(at) : [];
     if (this.tug) {
       this.tugLayer = this.overlayLayer();
       this.tug.redrawIn(this.tugLayer);
@@ -977,34 +984,75 @@ export class ProfileDashboardScene extends PixelScene {
 
   /** The carrier's ask as a choice (d286): the open music book, Play it, and the door, Not now, each with its word under it. */
   private carrierBoard(at: Rect, list: string, lineFoot: number): PixelButton[] {
-    // the board stands below the carrier's line, so the line is read whole
-    const placed = standPanel(at, 2, WORDED_GAP);
+    return this.askBoard(at, lineFoot, this.carrierAskedAt, 'carrier', [
+      { word: t('wanderer.play'), fine: learnBook(), coarse: null, pick: () => this.playForCarrier(list) },
+      { word: t('wanderer.notNow'), fine: null, coarse: ICONS.quit, pick: () => this.closeCarrier() },
+    ]);
+  }
+
+  /**
+   * A two-way ask as pictures, each with its word under it, standing below a line whose foot is `lineFoot`. A press beside
+   * the board does nothing (the door and Esc close it), and a press within a double tap of `askedAt` is not taken.
+   */
+  private askBoard(at: Rect, lineFoot: number, askedAt: number, name: string, choices: readonly { word: string; fine: Bitmap | null; coarse: Bitmap | null; pick: () => void }[]): PixelButton[] {
+    const placed = standPanel(at, choices.length, WORDED_GAP);
     const down = Math.max(0, lineFoot + 3 - placed.panel.y);
     const panel = { ...placed.panel, y: placed.panel.y + down };
     const cells = placed.cells.map((c) => ({ ...c, y: c.y + down }));
-    const answered = () => this.time.now - this.carrierAskedAt >= DOUBLE_TAP_MS;
+    const answered = () => this.time.now - askedAt >= DOUBLE_TAP_MS;
     const outside = this.add.rectangle(0, 0, this.px.width, this.px.height, 0x000000, 0).setOrigin(0, 0).setInteractive();
-    // a press beside the board does nothing: Not now and Esc close the ask, so a stray touch never sends the carrier off
+    // a press beside the board does nothing, so a stray touch never answers it
     this.root.add(outside);
-    this.root.add(new PixelImage(this, panel.x, panel.y, panelBitmap(panel.w, panel.h + CARRIER_WORD_ROWS, 'panel')).setInteractive().setName('carrierPanel'));
-    const choices = [
-      { cell: cells[0]!, word: t('wanderer.play'), name: 'carrier:play', fine: learnBook(), coarse: null, pick: () => this.playForCarrier(list) },
-      { cell: cells[1]!, word: t('wanderer.notNow'), name: 'carrier:notNow', fine: null, coarse: ICONS.quit, pick: () => this.closeCarrier() },
-    ];
-    return choices.map((choice) => {
-      const { cell } = choice;
+    this.root.add(new PixelImage(this, panel.x, panel.y, panelBitmap(panel.w, panel.h + CARRIER_WORD_ROWS, 'panel')).setInteractive().setName(`${name}Panel`));
+    return choices.map((choice, i) => {
+      const cell = cells[i]!;
+      const id = `${name}:${i === 0 ? 'yes' : 'notNow'}`;
       const [rest, lit] = (['card', 'cardHover'] as const).map((kind) => {
         const frame = new PixelImage(this, cell.x, cell.y, panelBitmap(cell.w, cell.h, kind));
         this.root.add(frame);
         return frame;
       }) as [PixelImage, PixelImage];
       lit.setVisible(false);
-      if (choice.fine) this.fineImage(cell.x * ART_DETAIL + Math.floor((cell.w * ART_DETAIL - choice.fine.width) / 2), cell.y * ART_DETAIL + Math.floor((cell.h * ART_DETAIL - choice.fine.height) / 2), choice.fine).setName(choice.name);
-      if (choice.coarse) this.root.add(new PixelImage(this, cell.x + Math.floor((cell.w - choice.coarse.width) / 2), cell.y + Math.floor((cell.h - choice.coarse.height) / 2), choice.coarse).setName(choice.name));
-      this.label(0, cell.y + cell.h + 2, choice.word, C.white).setName(`${choice.name}:word`).centerAt(cell.x + cell.w / 2);
+      if (choice.fine) this.fineImage(cell.x * ART_DETAIL + Math.floor((cell.w * ART_DETAIL - choice.fine.width) / 2), cell.y * ART_DETAIL + Math.floor((cell.h * ART_DETAIL - choice.fine.height) / 2), choice.fine).setName(id);
+      if (choice.coarse) this.root.add(new PixelImage(this, cell.x + Math.floor((cell.w - choice.coarse.width) / 2), cell.y + Math.floor((cell.h - choice.coarse.height) / 2), choice.coarse).setName(id));
+      this.label(0, cell.y + cell.h + 2, choice.word, C.white).setName(`${id}:word`).centerAt(cell.x + cell.w / 2);
       const light = (over: boolean) => { rest.setVisible(!over); lit.setVisible(over); };
       return this.button({ ...rectCentre({ ...cell, h: cell.h + CARRIER_WORD_ROWS }), label: choice.word, picture: createBitmap(cell.w, cell.h + CARRIER_WORD_ROWS), onHover: light, onClick: () => { if (answered()) choice.pick(); } });
     });
+  }
+
+  /** The cash-in ask (ft_Y_17 step 5): the question over the room, then the item's picture, Cash in, and the door, Not now. */
+  private cashInBoard(at: Rect): PixelButton[] {
+    const ask = this.cashIn;
+    if (!ask) return [];
+    const words = spokenLine(spokenPages(ask.question)[0] ?? [], C.white);
+    const x = at.x + Math.floor((at.w - words.width) / 2), y = at.y + Math.max(this.cornerStrip.rows + 4, Math.floor(at.h / 4));
+    this.root.add(new PixelImage(this, x, y, words).setName('cashInQuestion'));
+    return this.askBoard(at, y + words.height, ask.at, 'cashIn', [
+      { word: t('errands.cashIn.ask'), fine: null, coarse: ask.picture, pick: () => void this.askCashIn() },
+      { word: t('wanderer.notNow'), fine: null, coarse: ICONS.quit, pick: () => this.closeCashIn() },
+    ]);
+  }
+
+  private openCashIn(what: NonNullable<ProfileDashboardScene['cashIn']>['what'], picture: Bitmap, question: string): void {
+    this.closeMenu();
+    this.cashIn = { what, picture, question, at: this.time.now };
+    this.redraw();
+  }
+
+  private closeCashIn(): void {
+    this.cashIn = null;
+    if (this.sys.isActive()) this.redraw();
+  }
+
+  /** Cash in: the ask goes into the book for the parent's page; the item stays in the backpack, waiting, until paid. */
+  private async askCashIn(): Promise<void> {
+    const ask = this.cashIn;
+    if (!ask) return;
+    this.cashIn = null;
+    const player = contextOf(this).profiles.profile.id;
+    await this.changeErrands((b) => askToCashIn(b, player, ask.what, `cash-${Date.now().toString(36)}`));
+    if (this.sys.isActive()) this.redraw();
   }
 
   /** The errands kept in the backpack: the list being done (it opens the sheet), the errand coins, the tokens (ft_Y_17.AC5). */
@@ -1014,13 +1062,22 @@ export class ProfileDashboardScene extends PixelScene {
     const kept = errandsInBackpack(book, contextOf(this).profiles.profile.id);
     const items: ToolbarItem[] = [];
     if (kept.list) items.push({ label: t('errands.backpack.list'), tooltip: t('errands.backpack.list'), onClick: () => this.showSheet(true) });
-    if (kept.errandCoins > 0) {
-      const coins = t('errands.backpack.coins', { n: kept.errandCoins });
-      items.push({ label: coins, tooltip: coins, onClick: () => undefined });
+    // coins and tokens asked to be cashed in stay, dim, until the parent pays or gives them (ft_Y_17.AC6)
+    // the coins free to ask and the coins waiting at home are two stacks, each with its count
+    const free = kept.errandCoins - kept.coinsAsked;
+    if (free > 0) {
+      const coins = t('errands.backpack.coins', { n: free });
+      items.push({ label: coins, tooltip: coins, icon: errandCoinPicture(), onClick: () => this.openCashIn({ kind: 'errand-coins' }, withHome(errandCoinPicture()), t('errands.cashIn.askCoins', { n: free })) });
+    }
+    if (kept.coinsAsked > 0) {
+      const coins = t('errands.backpack.coins', { n: kept.coinsAsked });
+      items.push({ label: t('errands.backpack.waiting', { item: coins }), tooltip: t('errands.backpack.waiting', { item: coins }), icon: withHome(errandCoinPicture()), disabled: true, onClick: () => undefined });
     }
     for (const token of kept.tokens) {
       const name = t(`errands.token.${token.token}` as TextKey);
-      items.push({ label: name, tooltip: name, onClick: () => undefined });
+      items.push(token.asked
+        ? { label: t('errands.backpack.waiting', { item: name }), tooltip: t('errands.backpack.waiting', { item: name }), icon: withHome(tokenPicture(token.token)), disabled: true, onClick: () => undefined }
+        : { label: name, tooltip: name, icon: tokenPicture(token.token), onClick: () => this.openCashIn({ kind: 'token', list: token.list }, withHome(tokenPicture(token.token)), t('errands.cashIn.askToken', { token: name })) });
     }
     return items;
   }
@@ -1080,6 +1137,11 @@ export class ProfileDashboardScene extends PixelScene {
   /** Test and demo handle: the list sheet opened, as the list in the backpack opens it. */
   openErrandSheet(): void {
     this.showSheet(true);
+  }
+
+  /** Test and demo handle: the cash-in ask as it shows now (its question), or null. */
+  get cashInShown(): string | null {
+    return this.cashIn?.question ?? null;
   }
 
   /** Test and demo handle: Play it on the carrier's ask. */

@@ -22,7 +22,7 @@ $Sep = [System.IO.Path]::DirectorySeparatorChar
 $PageDir = Join-Path $Root 'home'
 if ($DataDir -eq '') { $DataDir = Join-Path ([string]$env:LOCALAPPDATA) 'Pianor' }
 $HomeFile = Join-Path $DataDir 'home.json'
-$MaxBody = 16384
+$MaxBody = 1048576
 $Url = "http://localhost:$Port/"
 if ($Lang -ne '') { $Url = $Url + '?lang=' + $Lang }
 $BrowserProfile = ''

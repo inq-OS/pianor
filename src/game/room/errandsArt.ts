@@ -3,7 +3,7 @@
  * picture cells, and the names the room says. Placeholders until the painter's pictures come (TODO(painter, R3) in ft_Y_17).
  */
 import wanderers from '../../../content/world/wanderers.json';
-import type { Carrier, ErrandState, Prize } from '../../core/errands/errands';
+import type { Carrier, ErrandState, Prize, TOKENS } from '../../core/errands/errands';
 import { t, type StringKey } from '../../core/text/strings';
 import { createBitmap, type Bitmap } from '../ui/pixel/bitmap';
 import { C } from '../ui/pixel/palette';
@@ -62,4 +62,37 @@ export function prizeLabel(prize: Prize): string {
   if (prize.kind === 'none') return '';
   if (prize.kind === 'token') return t(`errands.token.${prize.token}` as StringKey);
   return t(prize.kind === 'game-coins' ? 'errands.prize.gameCoins' : 'errands.prize.errandCoins', { n: prize.count });
+}
+
+/** An errand coin in the backpack and on the cash-in board: a gold disc bigger than the copper coin, until it is painted. */
+export function errandCoinPicture(): Bitmap {
+  const n = 16, b = createBitmap(n, n), r = n / 2 - 0.5;
+  for (let y = 0; y < n; y++) {
+    for (let x = 0; x < n; x++) {
+      const d = Math.hypot(x - r, y - r);
+      if (d <= r) b.pixels[y * n + x] = d > r - 1.2 ? C.goldDark : d > r - 3 ? C.gold : C.goldLight;
+    }
+  }
+  return b;
+}
+
+/** A real-life token in the backpack and on the cash-in board: a framed card in the token's colour, until it is painted. */
+export function tokenPicture(token: (typeof TOKENS)[number]): Bitmap {
+  const fill = token === 'ice-cream' ? C.pink : token === 'movie-cassette' ? C.ink : C.cream;
+  return framed(16, 16, C.umberDark, fill);
+}
+
+/** A small house, eight by eight: "at home", put on a picture's corner (the cash-in ask, an item waiting at home). */
+const HOUSE = ['...kk...', '..kook..', '.kooook.', 'kooooook', '.kwwwwk.', '.kwwkwk.', '.kwwkwk.', '.kkkkkk.'] as const;
+
+/** `picture` with the small house on its lower right corner, the picture grown so the house never covers much of it. */
+export function withHome(picture: Bitmap): Bitmap {
+  const w = picture.width + 4, h = picture.height + 4;
+  const out = createBitmap(w, h);
+  for (let y = 0; y < picture.height; y++) for (let x = 0; x < picture.width; x++) out.pixels[y * w + x] = picture.pixels[y * picture.width + x]!;
+  const colour = { k: C.ink, o: C.orange, w: C.cream } as const;
+  HOUSE.forEach((row, y) => [...row].forEach((c, x) => {
+    if (c !== '.') out.pixels[(h - HOUSE.length + y) * w + (w - row.length + x)] = colour[c as keyof typeof colour];
+  }));
+  return out;
 }

@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
-  confirmErrand, deliverList, emptyBook, lineSaid, prizeGiven, sendBack, sendList, setPlayers, tickErrand, type ErrandBook, type ListDraft, type Step,
+  confirmErrand, deliverList, emptyBook, lineSaid, markPaid, prizeGiven, sendBack, sendList, setPlayers, tickErrand, type ErrandBook, type ListDraft, type Step,
 } from './errands';
-import { carrierCall, errandPiece, errandsInBackpack, errandVerdict, everSent } from './visit';
+import { askToCashIn, carrierCall, errandPiece, errandsInBackpack, errandVerdict, everSent } from './visit';
 import { DEFAULT_NEEDINESS, neededShare } from '../island/cast';
 import { DEFAULT_WANDERER_RULES } from '../island/wanderer';
 
@@ -21,7 +21,7 @@ describe('errands from home in the game: who waits in the doorway (ft_Y_17)', ()
   it('ft_Y_17.AC7 a player who never got a list sees nothing: no call, nothing in the backpack', () => {
     expect(everSent(base, 'p1')).toBe(false);
     expect(carrierCall(base, 'p1')).toBeNull();
-    expect(errandsInBackpack(base, 'p1')).toEqual({ list: null, errandCoins: 0, tokens: [] });
+    expect(errandsInBackpack(base, 'p1')).toEqual({ list: null, errandCoins: 0, coinsAsked: 0, tokens: [] });
   });
 
   it('ft_Y_17.AC3 a sent list brings its carrier to deliver it, for that player only', () => {
@@ -59,7 +59,7 @@ describe('errands from home in the game: who waits in the doorway (ft_Y_17)', ()
     book = ok(prizeGiven(book, 'l2'));
     book = done('l3', ok(sendList(book, draft({ id: 'l3', prize: { kind: 'errand-coins', count: 3 } }))));
     book = ok(prizeGiven(book, 'l3'));
-    expect(errandsInBackpack(book, 'p1')).toEqual({ list: null, errandCoins: 5, tokens: [{ list: 'l2', token: 'ice-cream' }] });
+    expect(errandsInBackpack(book, 'p1')).toEqual({ list: null, errandCoins: 5, coinsAsked: 0, tokens: [{ list: 'l2', token: 'ice-cream', asked: false }] });
   });
 });
 
@@ -76,5 +76,35 @@ describe('errands from home in the game: the short play (ft_Y_17)', () => {
     const share = neededShare(DEFAULT_WANDERER_RULES.share, DEFAULT_NEEDINESS);
     expect(errandVerdict(share)).toBe(true);
     expect(errandVerdict(share - 0.01)).toBe(false);
+  });
+});
+
+describe('errands from home in the game: cashing in from the backpack (ft_Y_17 step 5)', () => {
+  const prized = (prize: ListDraft['prize'], id = 'l1'): ErrandBook => {
+    let book = ok(deliverList(ok(sendList(base, draft({ id, prize }))), id));
+    for (const e of ['e1', 'e2']) book = ok(confirmErrand(ok(tickErrand(book, id, e)), id, e));
+    return ok(prizeGiven(book, id));
+  };
+
+  it('ft_Y_17.AC6 the student asks for every errand coin held and not yet asked; paid, they leave the backpack', () => {
+    let book = prized({ kind: 'errand-coins', count: 4 });
+    expect(errandsInBackpack(book, 'p1')).toMatchObject({ errandCoins: 4, coinsAsked: 0 });
+    book = ok(askToCashIn(book, 'p1', { kind: 'errand-coins' }, 'c1'));
+    expect(book.cashIns).toEqual([{ id: 'c1', player: 'p1', item: { kind: 'errand-coins', count: 4 }, state: 'asked' }]);
+    expect(errandsInBackpack(book, 'p1')).toMatchObject({ errandCoins: 4, coinsAsked: 4 });
+    // nothing more to ask while the coins wait at home
+    expect(askToCashIn(book, 'p1', { kind: 'errand-coins' }, 'c2')).toEqual({ ok: false, why: 'bad-value' });
+    book = ok(markPaid(book, 'c1'));
+    expect(errandsInBackpack(book, 'p1')).toMatchObject({ errandCoins: 0, coinsAsked: 0 });
+  });
+
+  it('ft_Y_17.AC6 a token is asked once, shows as asked, and leaves the backpack when given', () => {
+    let book = prized({ kind: 'token', token: 'ice-cream' });
+    expect(errandsInBackpack(book, 'p1').tokens).toEqual([{ list: 'l1', token: 'ice-cream', asked: false }]);
+    book = ok(askToCashIn(book, 'p1', { kind: 'token', list: 'l1' }, 'c1'));
+    expect(errandsInBackpack(book, 'p1').tokens).toEqual([{ list: 'l1', token: 'ice-cream', asked: true }]);
+    expect(askToCashIn(book, 'p1', { kind: 'token', list: 'l1' }, 'c2').ok).toBe(false);
+    book = ok(markPaid(book, 'c1'));
+    expect(errandsInBackpack(book, 'p1').tokens).toEqual([]);
   });
 });
