@@ -411,6 +411,8 @@ function Serve-All {
       } catch {
         Write-Host "The home helper could not open port ${HomePort}: $($_.Exception.Message)"
         $homeListener = $null; $script:HomeOn = $false
+        # the file says off again, so the teacher's Home page shows the helper as it is
+        try { $state = Read-Home; $state.helper.on = $false; Write-Home $state } catch { }
       }
     } elseif (-not $script:HomeOn -and $null -ne $homeListener) {
       $homeListener.Stop(); $homeListener = $null; $homeTask = $null
