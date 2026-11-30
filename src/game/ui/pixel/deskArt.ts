@@ -15,11 +15,13 @@ import { C } from './palette';
 const F = 2;
 
 /** The walnut of the desk top, dark to light: it is a dark wood, so white paper on it is seen. */
-const WALNUT = [C.groove, C.night, C.panelDark, C.panel, C.panelLit, C.panelLight] as const;
+const WALNUT = [C.groove, C.night, C.featherStreak, C.umberDeep, C.brownDark, C.brown, C.orangeDark] as const;
 /** The same walnut where the window's sun lies on it: warmer and lighter, the dark streaks still dark. */
-const WALNUT_LIT = [C.night, C.panelDark, C.panel, C.panelLight, C.honeyDark, C.umber] as const;
+const WALNUT_LIT = [C.umberDeep, C.brownDark, C.brown, C.orangeDark, C.brownLight, C.orange, C.orangeLight] as const;
+/** The window frame's shade on the lit wood: violet brown, not grey. */
+const FRAME_SHADE = [C.featherInk, C.umberDeep, C.featherStreak] as const;
 /** Old paper, dark to light. */
-const PAPER = [C.buffDeep, C.buffDark, C.buff, C.buffLight] as const;
+const PAPER = [C.orangeDark, C.buffDeep, C.buffDark, C.orangeLight, C.buff, C.buffLight, C.cream] as const;
 /** The plaster of the wall in the window's shade, dark to light. */
 const WALL = [C.umberDeep, C.umberDark, C.honeyDark, C.umber] as const;
 
@@ -38,12 +40,20 @@ function brush(b: { width: number; height: number; pixels: Uint8Array }): Brush 
   };
 }
 
-/** A shade of `ramp` for a light `v` from 0 to 1, dithered on the step between two shades, as the room's wood is. */
+/**
+ * A shade of `ramp` for a light `v` from 0 to 1, laid as the 1991 game's scanned paint is: a scatter of the neighbouring
+ * tones picked by seeded noise, in short horizontal dashes, never an ordered dither (mi2-manner.md section 1).
+ */
 function shade(ramp: readonly number[], v: number, x: number, y: number): number {
-  const n = Math.max(0, Math.min(0.999, v)) * ramp.length;
-  const i = Math.floor(n), f = n - i;
-  const up = f > 0.7 || (f > 0.45 && (x + y) % 2 === 0);
-  return ramp[Math.min(ramp.length - 1, up ? i + 1 : i)]!;
+  const jitter = (hash2(x >> 1, y, 531) - 0.5) * 0.9 + (noise2(x / 3, y, 532) - 0.5) * 0.6;
+  const n = Math.max(0, Math.min(0.999, v)) * ramp.length + jitter;
+  return ramp[Math.max(0, Math.min(ramp.length - 1, Math.floor(n)))]!;
+}
+
+/** How dark the picture's wings and near band are at (x, y): the lit middle framed by dark, as MI2's rooms are (light.md). */
+function wings(b: Brush, x: number, y: number): number {
+  const side = Math.min(x, b.w - 1 - x) / b.w, low = y / b.h;
+  return (side < 0.16 ? (0.16 - side) * 1.6 : 0) + (low > 0.78 ? (low - 0.78) * 0.9 : 0);
 }
 
 /** The close-up's picture, the size of the layout's panel in fine pixels. */
@@ -148,12 +158,17 @@ function deskTop(b: Brush, far: number, near: number): void {
         const r = dx * dx + dy * dy;
         if (r < 0.2) v -= 0.3; else if (r < 0.45) v += 0.08; else if (r < 0.8) v -= 0.12;
       }
-      // the seam between boards: a dark groove and a lit lip under it
-      const seam = f < 0.05 ? -0.45 : f < 0.1 ? 0.16 : 0;
-      // the window's light: two hard-edged panes on the far half, the bar's shadow between them
-      const lx = x - b.w * 0.2 - (y - far) * 0.5;
-      const lit = t < 0.56 && lx > 0 && lx < b.w * 0.52 && Math.abs(lx - b.w * 0.26) > 7;
-      b.put(x, y, lit ? shade(WALNUT_LIT, v + seam + 0.05, x, y) : shade(WALNUT, v + seam, x, y));
+      // each board's edge is rounded: a pale lit lip along its far side, a dark seam where it meets the next
+      const seam = f < 0.06 ? 0.2 : f > 0.94 ? -0.5 : 0;
+      const dark = wings(b, x, y);
+      // the window's light: one warm pool on the far half, ragged at its edge, falling off toward the viewer; the frame's
+      // cross bar lays a violet-brown shade across it
+      const px = (x - b.w * 0.5) / (b.w * 0.27), py = (y - far) / ((near - far) * 0.55);
+      const pool = 1 - (px * px + py * py) + (noise2(x / 14, y / 8, 541) - 0.5) * 0.22;
+      const bar = Math.abs(x - b.w * 0.5 - (y - far) * 0.4) < 6 + 2 * noise2(y / 5, 0, 542);
+      if (pool > 0 && bar) b.put(x, y, shade(FRAME_SHADE, 0.5 + v - 0.4, x, y));
+      else if (pool > 0.05) b.put(x, y, shade(WALNUT_LIT, v + seam - 0.2 + Math.min(0.18, pool * 0.4), x, y));
+      else b.put(x, y, shade(WALNUT, v + seam + 0.12 - dark, x, y));
     }
   }
 }
@@ -199,7 +214,7 @@ function paper(b: Brush, r: Rect, turn: number, seed: number, o: { lines: readon
       const edge = !inside(x + 1, y) || !inside(x, y + 1) ? 'shadow' : !inside(x - 1, y) || !inside(x, y - 1) ? 'lit' : null;
       if (edge === 'shadow') { b.put(x, y, C.brownDark); continue; }
       const toEdge = Math.min(hw - Math.abs(u), hh - Math.abs(v));
-      let p = 0.66 + 0.18 * (fbm(u / 26, v / 20, 2, seed + 2) - 0.5) - (toEdge < 5 ? 0.16 : 0) + (edge === 'lit' ? 0.2 : 0);
+      let p = 0.74 + 0.22 * (fbm(u / 34, v / 26, 2, seed + 2) - 0.5) - (toEdge < 5 ? 0.16 : 0) + (edge === 'lit' ? 0.2 : 0);
       // foxing: a few pale brown spots, and the stain of a mug's foot on the list
       if (hash2(Math.floor(u / 3), Math.floor(v / 3), seed + 3) > 0.985) p -= 0.25;
       if (o.curl && Math.abs(Math.hypot(u + hw * 0.4, v - hh * 0.72) - 13) < 1.2 && noise2(u / 4, v / 4, seed + 4) > 0.35) p -= 0.3;
