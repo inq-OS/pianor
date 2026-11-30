@@ -185,6 +185,46 @@ function New-Answer([int]$code, $value) {
 }
 
 # Reads or writes the book: { rev, errands }; a write names the rev it read, else 409 with the current one.
+# A written book's shape, a structural subset of the rules' schema (src/core/errands/errands.ts) that tools/home/server.ts holds
+# a book to in full: the limits that keep the file small and the words the parent's page shows.
+function Test-Text($value, [int]$max, [bool]$optional) {
+  if ($null -eq $value) { return $optional }
+  if (-not ($value -is [string]) -or $value.Length -lt 1 -or $value.Length -gt $max) { return $false }
+  foreach ($c in $value.ToCharArray()) { if ([int]$c -lt 0x20 -or [int]$c -eq 0x7f) { return $false } }
+  return $true
+}
+
+function Get-Field($object, [string]$name) {
+  $property = $object.PSObject.Properties[$name]
+  if ($null -eq $property) { return $null }
+  return $property.Value
+}
+
+function Test-Words($errand) {
+  if (-not ($errand -is [System.Management.Automation.PSCustomObject])) { return $false }
+  return (Test-Text (Get-Field $errand 'words') 60 $false) -and (Test-Text (Get-Field $errand 'line') 120 $true)
+}
+
+function Test-Book($book) {
+  $players = Get-Field $book 'players'
+  $cents = Get-Field $book 'coinCents'
+  if (-not ($players -is [array]) -or $players.Count -gt 16) { return $false }
+  if (-not ($cents -is [int] -or $cents -is [long]) -or $cents -lt 1 -or $cents -gt 100000) { return $false }
+  foreach ($name in @('lists', 'cashIns', 'history')) { if (-not ((Get-Field $book $name) -is [array])) { return $false } }
+  $saved = Get-Field $book 'saved'
+  if ($null -ne $saved) {
+    if (-not ($saved -is [array]) -or $saved.Count -gt 16) { return $false }
+    foreach ($errand in $saved) { if (-not (Test-Words $errand)) { return $false } }
+  }
+  foreach ($list in (Get-Field $book 'lists')) {
+    if (-not ($list -is [System.Management.Automation.PSCustomObject])) { return $false }
+    $errands = Get-Field $list 'errands'
+    if (-not ($errands -is [array]) -or $errands.Count -lt 1 -or $errands.Count -gt 8) { return $false }
+    foreach ($errand in $errands) { if (-not (Test-Words $errand)) { return $false } }
+  }
+  return $true
+}
+
 function Invoke-Book($req) {
   $state = Read-Home
   if ($req.Method -eq 'GET') { return (New-Answer 200 ([pscustomobject]@{ rev = $state.rev; errands = $state.errands })) }
@@ -196,6 +236,7 @@ function Invoke-Book($req) {
   $rev = $change.rev
   $errands = $change.errands
   if (-not ($rev -is [int] -or $rev -is [long]) -or $rev -lt 0 -or -not ($errands -is [System.Management.Automation.PSCustomObject])) { return (New-Answer 400 $null) }
+  if (-not (Test-Book $errands)) { return (New-Answer 400 $null) }
   if ($rev -ne $state.rev) { return (New-Answer 409 ([pscustomobject]@{ rev = $state.rev })) }
   $state.rev = [int]$state.rev + 1
   $state.errands = $errands
