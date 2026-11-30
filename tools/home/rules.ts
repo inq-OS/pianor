@@ -6,8 +6,6 @@ import { createHash, timingSafeEqual } from 'node:crypto';
  * Node only, no I/O.
  */
 
-/** The home port of the release and `npm run start:local`: the game's port plus one. */
-export const HOME_PORT = 4174;
 /** Largest request body the home port and the game's home calls take (Security: 16 KB). */
 export const MAX_BODY = 16 * 1024;
 /** Wrong keys in a row that pause the port, and for how long. */
