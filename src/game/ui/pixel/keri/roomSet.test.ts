@@ -152,7 +152,7 @@ describe('the windows of the warden\'s room (ft_1_18.AC3)', () => {
 });
 
 describe('the lamps of the warden\'s room (ft_1_18.AC3)', () => {
-  it('ft_1_18.AC3 by day only the daylight lights the room; at night the stove, the desk lamp, the lantern and the piano\'s two candles burn, each a warm light', () => {
+  it('ft_1_18.AC3 by day only the daylight lights the room; at night the stove, the lantern and the piano\'s two candles burn, each a warm light, and the desk lamp too while a list is open (ft_Y_17)', () => {
     const day = roomSet({ phase: 'day', lamps: false }).lamps, night = roomSet({ phase: 'night', lamps: true }).lamps;
     const warm = (lamps: typeof day) => lamps.filter((l) => !l.far && l.r > l.b * 2 && l.r > 0.5);
     // the stove burns only at dusk and by night
@@ -165,7 +165,9 @@ describe('the lamps of the warden\'s room (ft_1_18.AC3)', () => {
       expect(fire[0]!.reach).toBeLessThan(1);
       expect(fire[0]!.r).toBeGreaterThan(3 * fire[0]!.g);
     }
-    expect(warm(night).length).toBeGreaterThanOrEqual(5);
+    expect(warm(night).length).toBeGreaterThanOrEqual(4);
+    // the idle desk stays dark: its lamp burns after dark only at work
+    expect(warm(roomSet({ phase: 'night', lamps: true }, {}, true).lamps)).toHaveLength(warm(night).length + 1);
     // the candles stand on the piano, either side of its music desk, and do not flicker with the fire
     const candles = warm(night).filter((l) => Math.abs(l.x) < 0.8 && l.z < 1 && l.y > 0.9 && l.y < 1.3);
     expect(candles).toHaveLength(2);
