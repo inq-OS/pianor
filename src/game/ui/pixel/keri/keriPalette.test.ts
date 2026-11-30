@@ -103,7 +103,8 @@ describe('Keri\'s shared palette (ft_1_19, d111)', () => {
       expect(boat.at(phase).slice(0, shared.count)).toEqual(shared.at(phase));
     }
     expect(boat.run.boat.map((i) => boat.at('day')[i])).toEqual([0x5a1010, 0xa02020, 0xe04030]);
-    for (const i of boat.run.boat) expect(bright(boat.at('night')[i]!)).toBeLessThan(bright(boat.at('day')[i]!) * 0.6);
+    // darker by lightness (L*): the night's blue tint lifts a red's blue channel, so a sum of channels would not say it
+    for (const i of boat.run.boat) expect(lchOf(boat.at('night')[i]!).l).toBeLessThan(lchOf(boat.at('day')[i]!).l * 0.6);
   });
 
   it('ft_1_19.AC5 a whole run has colours between its named tones, so no step of lightness is over MAX_STEP at any hour (d111)', () => {

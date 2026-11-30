@@ -334,7 +334,8 @@ describe('the painted knoll with the bonfire place (ft_1_19.AC9)', () => {
       for (let i = 0; i < W * H; i += 7) { const [r, g, b] = rgb(p.palette[p.frames[0]!.pixels[i]!]!); sum += r + g + b; }
       return sum;
     };
-    expect(bright(pictures.day)).toBeGreaterThan(bright(pictures.night) * 2);
+    // MI2's nights are a royal blue with a glow band, not a black: a night room's median is L* 27 against a day's 38
+    expect(bright(pictures.day)).toBeGreaterThan(bright(pictures.night) * 1.4);
     expect(share(pictures.night, { x: 200, y: 230, w: 240, h: 50 }, ([r, g, b]) => r + g + b < 260)).toBeGreaterThan(0.85);
     // the moon and stars: pale pixels in the night's sky, none by day
     const pale = ([r, g, b]: Rgb) => r > 200 && g > 200 && b > 170;

@@ -8,6 +8,7 @@ import { paintLooks, SkyMask, swing, type WindWay } from '../paint/motion';
 import { LiveRecorder, type LiveWater } from '../paint/live';
 import { grain } from '../paint/grain';
 import { fbm, hash2, noise2 } from '../paint/noise';
+import { STAR_SKY, starField } from '../paint/stars';
 import { tintedCloud, type CurlSpec } from './curlCloud';
 import { KERI_HOURS, scenePalette, tone, type Hour } from './keriPalette';
 import { bushAt, roseFlower, roseRun } from './kit/bushes';
@@ -509,13 +510,7 @@ class LanternPainter {
 
   private stars(): void {
     const { w, hz } = this;
-    for (let gy = 0; gy < hz - 8; gy += 8) for (let gx = 0; gx < w; gx += 9) {
-      const pick = hash2(gx, gy, 321);
-      if (pick > 0.42) continue;
-      const x = gx + Math.floor(hash2(gx, gy, 322) * 9), y = gy + Math.floor(hash2(gx, gy, 323) * 8);
-      this.put(x, y, pick < 0.14 ? R.star[0]! : R.star[1]!);
-      if (pick < 0.035) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) this.put(x + dx, y + dy, R.star[1]!);
-    }
+    starField({ x0: 0, x1: w, top: 0, bottom: Math.round(hz * STAR_SKY), seed: 321 }, R.star, (x, y, c) => this.put(x, y, c));
     for (let dy = -MOON.r - 9; dy <= MOON.r + 9; dy++) for (let dx = -MOON.r - 9; dx <= MOON.r + 9; dx++) {
       const far = Math.hypot(dx, dy), x = MOON.x + dx, y = MOON.y + dy;
       if (far <= MOON.r) this.put(x, y, Math.hypot(dx - 3, dy + 3) < MOON.r * 0.55 || hash2(x >> 1, y >> 1, 324) > 0.86 ? R.moon[1]! : R.moon[0]!);

@@ -85,9 +85,11 @@ export const KERI_HOURS: Record<SkyPhase, Hour> = {
     value: { floor: 2, top: 90, curve: 1.15 }, keep: 0.85, shade: [14, -20], sun: [12, 20], glow: 0.5, night: false,
   },
   night: {
-    sky: [0x060a1c, 0x0a1430, 0x101e44, 0x182c58, 0x24406c], cloud: [0x5c7eb0, 0x34507e, 0x1c3058, 0x101e40],
-    sea: [0x040818, 0x0a1430, 0x12244c, 0x1c3868, 0x3a6090], foam: 0x9cc0e0, lights: [0xfff8d0, 0xcfd8b0, 0xe0ecff, 0x7088b8],
-    value: { floor: 2, top: 86, curve: 1.8 }, keep: 0.6, shade: [14, -40], sun: [-6, -18], glow: 0.62, night: true,
+    // MI2's night (vocabulary/sky.md, water.md): a royal blue top (L* 18), never black, lightening to a glow band low in
+    // the sky (L* 62); the sea under it starts with one dark line, then lies lighter than the sky's top
+    sky: [0x0c2865, 0x15377d, 0x204d9a, 0x3c6fbc, 0x6199dc], cloud: [0x8ca8d8, 0x5a78b0, 0x34507e, 0x1c3058],
+    sea: [0x1c2e5a, 0x274580, 0x305493, 0x3d69a7, 0x5584b8], foam: 0xb4d0ec, lights: [0xfff8d0, 0xcfd8b0, 0xe8f2ff, 0x8aa4d4],
+    value: { floor: 2, top: 86, curve: 1.8 }, keep: 0.45, shade: [14, -40], sun: [-12, -30], glow: 0.62, night: true,
   },
 };
 
