@@ -6,7 +6,7 @@ import type { PieceId } from '../contracts';
 import { DEFAULT_NEEDINESS, neededShare } from '../island/cast';
 import { DEFAULT_WANDERER_RULES } from '../island/wanderer';
 import { Random } from '../random';
-import { coinBalance, openListOf, type Carrier, type ErrandBook, type ErrandList } from './errands';
+import { askCashIn, coinBalance, openListOf, type Carrier, type ErrandBook, type ErrandList, type Step } from './errands';
 import type { TOKENS } from './errands';
 
 /** Why the carrier waits in the doorway: to deliver the list, to say a sent-back errand's line, or to give the prize. */
@@ -47,15 +47,30 @@ export interface ErrandsInBackpack {
   /** The list being done (delivered, or every errand confirmed and the prize still to come). */
   readonly list: ErrandList | null;
   readonly errandCoins: number;
-  /** Tokens given and not yet cashed in. */
-  readonly tokens: readonly { readonly list: string; readonly token: (typeof TOKENS)[number] }[];
+  /** Of those, the coins already asked to be cashed in and waiting at home. */
+  readonly coinsAsked: number;
+  /** Tokens given and not yet cashed in; `asked` once the student asked to cash one in. */
+  readonly tokens: readonly { readonly list: string; readonly token: (typeof TOKENS)[number]; readonly asked: boolean }[];
 }
 
 /** What of the errands `player` keeps in the backpack. Game coins are the world's keepsakes, not here. */
 export function errandsInBackpack(book: ErrandBook, player: string): ErrandsInBackpack {
   const open = openListOf(book, player);
   const list = open && open.state !== 'sent' ? open : null;
-  const paid = new Set(book.cashIns.flatMap((c) => (c.item.kind === 'token' && c.state === 'paid' ? [c.item.list] : [])));
-  const tokens = book.lists.flatMap((l) => (l.player === player && l.state === 'prized' && l.prize.kind === 'token' && !paid.has(l.id) ? [{ list: l.id, token: l.prize.token }] : []));
-  return { list, errandCoins: coinBalance(book, player), tokens };
+  const token = (list: string) => book.cashIns.find((c) => c.item.kind === 'token' && c.item.list === list);
+  const tokens = book.lists.flatMap((l) => (l.player === player && l.state === 'prized' && l.prize.kind === 'token' && token(l.id)?.state !== 'paid' ? [{ list: l.id, token: l.prize.token, asked: token(l.id) !== undefined }] : []));
+  return { list, errandCoins: coinBalance(book, player), coinsAsked: coinsAsked(book, player), tokens };
+}
+
+function coinsAsked(book: ErrandBook, player: string): number {
+  return book.cashIns.reduce((sum, c) => sum + (c.player === player && c.state === 'asked' && c.item.kind === 'errand-coins' ? c.item.count : 0), 0);
+}
+
+/**
+ * The student asks from the backpack to cash in (ft_Y_17 step 5): every errand coin held and not yet asked, or one token.
+ * The parent pays or gives the treat on the page (`markPaid`), and only then does it leave the backpack.
+ */
+export function askToCashIn(book: ErrandBook, player: string, what: { readonly kind: 'errand-coins' } | { readonly kind: 'token'; readonly list: string }, id: string): Step {
+  if (what.kind === 'token') return askCashIn(book, { id, player, item: { kind: 'token', list: what.list } });
+  return askCashIn(book, { id, player, item: { kind: 'errand-coins', count: coinBalance(book, player) - coinsAsked(book, player) } });
 }
