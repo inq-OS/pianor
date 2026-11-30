@@ -75,8 +75,8 @@ export function deskCloseUpPicture(l: DeskBoardLayout, atWork = true): Bitmap {
   // while a list is open the big mug of tea stands in the middle of the sill, as in the room (its steam the scene draws)
   if (atWork) mug(b, deskMugSpot(l));
   deskTop(b, far, near, eye);
-  // the blue lamp at the desk's far left corner, its shade cut by the top of the picture
-  lamp(b, 46, far + 12);
+  // the blue lamp at the desk's far left corner, large and near, only its foot seen
+  lamp(b, 58, far + 6);
   frontLip(b, near);
   inkwell(b, b.w - 22, near - 8);
   pencil(b, (l.sheet.x + l.sheet.w) * F + 14, near - 5, l.card.x * F + 20, near - 13);
@@ -333,26 +333,63 @@ function mug(b: Brush, at: { x: number; y: number }): void {
   for (let x = at.x - R - 1; x <= at.x + R + 4; x++) b.put(x, at.y + H, C.groove);
 }
 
-/** The blue lamp: a round glazed pot with one bright stroke, a brass collar and stem, and the foot of its pale shade above. */
+/**
+ * The blue lamp, near and large at the desk's far left corner, only its foot seen: the glazed pot's belly runs out of the
+ * top of the picture. Blue glaze lit from the top left with one long bright stroke, a cream band of dots and a garland of
+ * folk flowers (cream petals, red hearts, green leaves) round the belly, the warm desk mirrored low in the glaze, crackle in
+ * the glaze, and a turned brass foot ring standing on a dark contact line.
+ */
 function lamp(b: Brush, cx: number, foot: number): void {
-  const H = 30, collar = foot - H, stem = collar - 4, rim = stem - 7;
-  for (let y = collar; y <= foot; y++) {
-    const t = (foot - y) / H, r = Math.round(7 + 13 * Math.sin(Math.min(1, t * 1.1) * Math.PI));
-    for (let x = cx - r; x <= cx + r; x++) {
-      const s = (x - cx) / Math.max(1, r);
-      const c = Math.abs(s) > 0.9 ? C.blueDark : s < -0.35 && s > -0.55 && t > 0.3 && t < 0.7 ? C.white : s < -0.2 ? C.blueLight : s > 0.4 ? C.blueDark : C.blue;
-      b.put(x, y, c);
+  const ring = foot - 8;
+  const radius = (y: number) => {
+    const t = (ring - y) / ring; // 0 at the ring, 1 at the top of the picture
+    return 40 + 38 * Math.sin(Math.min(1, t * 1.4) * Math.PI * 0.6);
+  };
+  for (let y = 0; y < ring; y++) {
+    const r = radius(y), t = (ring - y) / ring;
+    for (let x = Math.round(cx - r); x <= cx + r; x++) b.put(x, y, glaze((x - cx) / r, t, x, y));
+  }
+  garland(b, cx, Math.round(ring - ring * 0.55), radius);
+  footRing(b, cx, ring, foot);
+}
+
+/**
+ * The lamp's glaze at `s` across (-1 to 1) and `t` up (0 at the ring): four steps lit from the top left, a bright
+ * stroke, the desk mirrored low, crackle and a band of dots.
+ */
+function glaze(s: number, t: number, x: number, y: number): number {
+  if (Math.abs(s) > 0.95) return C.blueDark;
+  if (Math.abs(t - 0.22) < 0.03 && Math.abs(s) < 0.9) return Math.round(Math.asin(s) * 9) % 2 === 0 ? C.cream : C.buffDark;
+  if (s > -0.62 && s < -0.52 && t > 0.2 && t < 0.9 && noise2(y / 4, 0, 561) > 0.25) return C.white;
+  if (t < 0.12 && s > -0.3 && s < 0.6 && (x + y) % 3 !== 0) return C.brownDark;
+  if (hash2(x >> 1, y >> 1, 562) > 0.985 && s > -0.4) return C.blueDark;
+  return s < -0.45 ? C.blueLight : s < 0.25 ? C.blue : s < 0.7 ? C.blueDark : C.duskDeep;
+}
+
+/** The flowers wrapped round the lamp's belly at row `belly`, squeezed toward its sides. */
+function garland(b: Brush, cx: number, belly: number, radius: (y: number) => number): void {
+  for (const [a, kind] of [[-1.05, 0], [-0.45, 1], [0.15, 0], [0.75, 1]] as const) {
+    const r = radius(belly), fx = Math.round(cx + Math.sin(a) * r * 0.9), squeeze = Math.max(0.35, Math.cos(a));
+    const petal = kind === 0 ? C.cream : C.goldLight;
+    for (let k = 0; k < 5; k++) {
+      const ang = (k / 5) * Math.PI * 2;
+      const px = Math.round(fx + Math.cos(ang) * 7 * squeeze), py = Math.round(belly + Math.sin(ang) * 7);
+      for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) if (Math.abs(dx) + Math.abs(dy) < 3) b.put(px + dx, py + dy, a > 0.4 && dx > 0 ? C.buffDark : petal);
+    }
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) b.put(fx + dx, belly + dy, dx + dy > 0 ? C.redDark : C.red);
+    // two leaves under each flower
+    for (let k = 2; k < 11; k++) for (const j of [0, 1]) { b.put(Math.round(fx - k * squeeze), belly + 9 + (k >> 2) + j, C.leaf); b.put(Math.round(fx + k * squeeze), belly + 9 + (k >> 2) + j, C.leafDark); }
+  }
+}
+
+/** The lamp's brass foot ring: turned, lit on its left, a dark groove round it, on a dark contact line. */
+function footRing(b: Brush, cx: number, ring: number, foot: number): void {
+  for (let y = ring; y <= foot; y++) {
+    const r = 40 - (y - ring) * 0.5;
+    for (let x = Math.round(cx - r); x <= cx + r; x++) {
+      const s = (x - cx) / r;
+      b.put(x, y, y === ring + 3 || Math.abs(s) > 0.96 ? C.goldDark : y === foot ? C.brownDark : s < -0.5 ? C.goldLight : s < 0.4 ? C.gold : C.goldDark);
     }
   }
-  for (let y = stem; y < collar; y++) for (let x = cx - 6; x <= cx + 6; x++) b.put(x, y, x < cx - 2 ? C.goldLight : x > cx + 2 ? C.goldDark : C.gold);
-  for (let y = rim; y < stem; y++) for (let x = cx - 1; x <= cx + 1; x++) b.put(x, y, x === cx - 1 ? C.gold : C.goldDark);
-  // the shade, its top beyond the picture: a pale cone widening down to a rolled rim, lit on its left
-  for (let y = 0; y < rim; y++) {
-    const half = 26 + Math.round((y / rim) * 10);
-    for (let x = cx - half; x <= cx + half; x++) {
-      const s = (x - cx) / half;
-      b.put(x, y, y > rim - 3 ? (y === rim - 1 ? C.buffDeep : C.buffLight) : s > 0.7 ? C.buffDark : s < -0.6 ? C.cream : s > 0.2 ? C.honey : C.buff);
-    }
-  }
-  for (let x = cx - 16; x <= cx + 22; x++) b.put(x, foot + 1, C.groove);
+  for (let x = cx - 42; x <= cx + 46; x++) { b.put(x, foot + 1, C.groove); if (x > cx - 30) b.put(x + 3, foot + 2, C.featherStreak); }
 }
