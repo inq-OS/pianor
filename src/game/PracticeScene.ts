@@ -147,8 +147,9 @@ export interface PracticeData {
    * tempo buttons; at the end of the first pass (saved as any pass) back to the room, which hears the play from the log
    * after `since` (an ISO time, when she asked for it). Back returns to the room with nothing heard. With `wanderer` it is
    * a wanderer's ask (ft_1_37.AC7): the same one pass, heard back in the wanderer's scene instead of the room.
+   * With `errand` (a list id) it is the carrier of errands from home asking (ft_Y_17.AC3), heard back in the room.
    */
-  checkup?: { since: string; wanderer?: { id: string; scene: KeriScreen } };
+  checkup?: { since: string; wanderer?: { id: string; scene: KeriScreen }; errand?: string };
   /** Learning bar by bar (ft_1_32): this start is the next run after one that ended; Kiur says nothing between runs. */
   learnNext?: true;
   /** The wrong key that stopped the last learning run (ft_1_32.AC6): it stays on the staff until the first key of this run. */
@@ -292,7 +293,7 @@ export class PracticeScene extends PixelScene {
   private preview = false;
   private returnTo: 'preview' | 'editor' = 'preview';
   /** `PracticeData.checkup` of this start; null for any other play. */
-  private checkup: { since: string; wanderer?: { id: string; scene: KeriScreen } } | null = null;
+  private checkup: { since: string; wanderer?: { id: string; scene: KeriScreen }; errand?: string } | null = null;
   /**
    * Learning the piece bar by bar (ft_1_32 slice 2): a new piece is learned before it is practised. The staff shows only the
    * run's bars in Wait mode, the first wrong key ends the run and the same step starts again; null for any other play.
@@ -872,8 +873,10 @@ export class PracticeScene extends PixelScene {
   }
 
   /** The check-up's pass is kept: the teacher hears it in the room, a wanderer in its scene (ft_1_27.AC2, ft_1_37.AC7). */
-  private heardBack(checkup: { since: string; wanderer?: { id: string; scene: KeriScreen } }): void {
+  private heardBack(checkup: { since: string; wanderer?: { id: string; scene: KeriScreen }; errand?: string }): void {
     if (checkup.wanderer) startScene(this, checkup.wanderer.scene, { wanderer: { id: checkup.wanderer.id, piece: this.fullChart.id, since: checkup.since } });
+    // a carrier of errands from home hears it in the room's doorway (ft_Y_17.AC3)
+    else if (checkup.errand !== undefined) startScene(this, 'profile', { errand: { list: checkup.errand, piece: this.fullChart.id, since: checkup.since } });
     else startScene(this, 'profile', { checkup: { piece: this.fullChart.id, since: checkup.since } });
   }
 
