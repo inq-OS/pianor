@@ -4,6 +4,7 @@
 - **Day outdoors (15 rooms, wide ones left out):** median lightness L* 38. Very dark pixels (under L* 25): left edge 42%, right edge 43%, middle 34%, bottom fifth 40%, top fifth 28%. In 80% of rooms a side edge is darker than the middle, and in 80% the bottom is too.
 - **Night outdoors (7 rooms):** median L* 27, top fifth 63% very dark (the night sky), every room has a darker side edge.
 - So the lit thing sits in the middle, framed by dark wings and a dark foreground, even at noon.
+- Measured by the mean lightness of the outer ring instead (15% at each side and the bottom), only 4 of 23 day exteriors have a darker wing or bottom; indoors 30 and 24 of 36 do. The day's darks gather toward the edges as scattered shapes, not as a darker band ([mi-quirks.md](mi-quirks.md) section 3).
 - Ours: docks day median L* 64, crossroads day 60, garden day 71; their edges are as light as their middles (very dark: 0 to 16%). Docks night: median L* 20, 77% very dark in the middle and no lit planes.
 - IDEA(painter): set a day scene's values before its colours: dark wings, a dark near band, the light in the middle third.
 
