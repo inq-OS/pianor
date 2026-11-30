@@ -18,8 +18,6 @@ const F = 2;
 const WALNUT = [C.groove, C.night, C.featherStreak, C.umberDeep, C.brownDark, C.brown, C.orangeDark] as const;
 /** The same walnut where the window's sun lies on it: warmer and lighter, the dark streaks still dark. */
 const WALNUT_LIT = [C.umberDeep, C.brownDark, C.brown, C.orangeDark, C.brownLight, C.orange, C.orangeLight] as const;
-/** The window frame's shade on the lit wood: violet brown, not grey. */
-const FRAME_SHADE = [C.featherInk, C.umberDeep, C.featherStreak] as const;
 /** Old paper, dark to light. */
 const PAPER = [C.orangeDark, C.buffDeep, C.buffDark, C.orangeLight, C.buff, C.buffLight, C.cream] as const;
 /** The plaster of the wall in the window's shade, dark to light. */
