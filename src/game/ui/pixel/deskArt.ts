@@ -99,7 +99,7 @@ export function deskCloseUpPicture(l: DeskBoardLayout, atWork = true): Bitmap {
 
 /** Where the big mug's mouth is on the sill, in fine pixels: the middle of its top. The scene's steam rises from it. */
 export function deskMugSpot(l: DeskBoardLayout): { x: number; y: number } {
-  return { x: Math.round(l.panel.w * F * 0.545), y: l.far * F - 14 - 40 };
+  return { x: Math.round(l.panel.w * F * 0.545), y: l.far * F - 14 - 70 };
 }
 
 /** The mark of day `i` (Monday 0): `i + 1` dots in two rows, in `colour`, centred in `r` (cells). */
@@ -373,9 +373,9 @@ function pencil(b: Brush, x0: number, y0: number, x1: number, y1: number): void 
 
 /** The big mug of tea on the sill, its mouth at `at`: cream with blue bands, a thick cream handle on its right, a dark contact line. */
 function mug(b: Brush, at: { x: number; y: number }): void {
-  const H = 40, R = 18;
+  const H = 70, R = 32;
   for (let y = at.y; y < at.y + H; y++) {
-    const t = (y - at.y) / H, r = R + Math.round(3 * Math.sin(t * Math.PI * 0.9));
+    const t = (y - at.y) / H, r = R + Math.round(5 * Math.sin(t * Math.PI * 0.9));
     for (let x = at.x - r; x <= at.x + r; x++) {
       const s = (x - at.x) / r;
       const band = (t > 0.12 && t < 0.24) || (t > 0.55 && t < 0.66);
@@ -387,11 +387,11 @@ function mug(b: Brush, at: { x: number; y: number }): void {
   // its mouth: a pale lip round the dark tea
   for (let x = at.x - R; x <= at.x + R; x++) { b.put(x, at.y, C.cream); b.put(x, at.y + 1, Math.abs(x - at.x) < R - 2 ? C.featherStreak : C.cream); }
   // the handle: a thick C on its right
-  for (let k = 0; k < 22; k++) {
-    const a = (k / 21) * Math.PI, x = at.x + R + 2 + Math.round(Math.sin(a) * 11), y = at.y + 7 + Math.round((1 - Math.cos(a)) * 11);
-    b.put(x - 1, y, C.cream); b.put(x, y, C.buff); b.put(x + 1, y, C.buff); b.put(x + 2, y, C.brownDark);
+  for (let k = 0; k < 40; k++) {
+    const a = (k / 39) * Math.PI, x = at.x + R + 3 + Math.round(Math.sin(a) * 18), y = at.y + 14 + Math.round((1 - Math.cos(a)) * 18);
+    b.put(x - 2, y, C.cream); b.put(x - 1, y, C.buff); b.put(x, y, C.buff); b.put(x + 1, y, C.buffDark); b.put(x + 2, y, C.buffDark); b.put(x + 3, y, C.brownDark);
   }
-  for (let x = at.x - R - 2; x <= at.x + R + 6; x++) b.put(x, at.y + H, C.groove);
+  for (let x = at.x - R - 4; x <= at.x + R + 10; x++) b.put(x, at.y + H, C.groove);
 }
 
 /**
