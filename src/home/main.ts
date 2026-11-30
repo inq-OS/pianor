@@ -107,6 +107,7 @@ function tabs(book: ErrandBook): HTMLElement | null {
 }
 
 function prizeText(book: ErrandBook, prize: Prize): string {
+  if (prize.kind === 'none') return t('home.prize.none');
   if (prize.kind === 'token') return `${t(`home.token.${prize.token}` as StringKey)}${prize.words ? `: ${prize.words}` : ''}`;
   const named = t('home.prize.count', { count: prize.count, name: t(`home.prize.${prize.kind}` as StringKey) });
   return prize.kind === 'errand-coins' ? `${named} ${t('home.prize.sum', { euros: euros(prize.count * book.coinCents) })}` : named;
@@ -213,8 +214,9 @@ function draftForm(book: ErrandBook, draft: Draft): HTMLElement {
     h('div', { class: 'grid' },
       choice('game-coins', t('home.prize.game-coins'), prize.kind === 'game-coins', () => { draft.prize = { kind: 'game-coins', count: 3 }; render(); }),
       choice('errand-coins', t('home.prize.errand-coins'), prize.kind === 'errand-coins', () => { draft.prize = { kind: 'errand-coins', count: 2 }; render(); }),
-      ...TOKENS.map((id) => choice(id, t(`home.token.${id}` as StringKey), prize.kind === 'token' && prize.token === id, () => { draft.prize = { kind: 'token', token: id }; render(); }))),
-    prize.kind !== 'token' && h('div', { class: 'row' }, stepper(prize.count, (n) => { draft.prize = { ...prize, count: n }; render(); }),
+      ...TOKENS.map((id) => choice(id, t(`home.token.${id}` as StringKey), prize.kind === 'token' && prize.token === id, () => { draft.prize = { kind: 'token', token: id }; render(); })),
+      choice('none', t('home.prize.none'), prize.kind === 'none', () => { draft.prize = { kind: 'none' }; render(); })),
+    (prize.kind === 'game-coins' || prize.kind === 'errand-coins') && h('div', { class: 'row' }, stepper(prize.count, (n) => { draft.prize = { ...prize, count: n }; render(); }),
       prize.kind === 'errand-coins' && h('span', {}, t('home.prize.sum', { euros: euros(prize.count * book.coinCents) }))),
     prize.kind === 'token' && h('label', {}, t('home.new.tokenWords'), h('input', { type: 'text', maxlength: 60, value: prize.words ?? '', oninput: (ev: Event) => {
       const words = (ev.target as HTMLInputElement).value.trim();

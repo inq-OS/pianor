@@ -54,6 +54,8 @@ export const prizeSchema = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('game-coins'), count: z.int().min(1).max(99) }),
   z.strictObject({ kind: z.literal('errand-coins'), count: z.int().min(1).max(99) }),
   z.strictObject({ kind: z.literal('token'), token: z.enum(TOKENS), words: z.exactOptional(parentText(60)) }),
+  /** The child's own jobs: done for nothing (the parent's choice). */
+  z.strictObject({ kind: z.literal('none') }),
 ]);
 export type Prize = z.infer<typeof prizeSchema>;
 

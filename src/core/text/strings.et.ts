@@ -1356,6 +1356,7 @@ export const stringsEt: Record<StringKey, string> = {
   'home.picture.homework': 'Kodutöö',
   'home.picture.pet': 'Lemmikloom',
   'home.picture.shoes': 'Kingad',
+  'home.prize.none': 'Tasuta: oma kohustus',
   'home.picture.laundry': 'Pesu',
   'home.saved.title': 'Salvestatud ülesanded',
   'home.saved.save': 'Salvesta järgmiseks korraks',

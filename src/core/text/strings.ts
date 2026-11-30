@@ -1377,6 +1377,7 @@ export const strings = {
   'home.picture.homework': 'Homework',
   'home.picture.pet': 'Pet',
   'home.picture.shoes': 'Shoes',
+  'home.prize.none': 'No prize: their own job',
   'home.picture.laundry': 'Laundry',
   'home.saved.title': 'Saved errands',
   'home.saved.save': 'Save for next time',

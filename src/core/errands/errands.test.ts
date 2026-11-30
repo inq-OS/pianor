@@ -239,3 +239,15 @@ describe('errands from home: saved errands', () => {
     expect(errandBookSchema.parse(old).saved).toEqual([]);
   });
 });
+
+describe('errands from home: a list of the child\'s own jobs', () => {
+  it('a list with no prize closes with nothing granted and no token to cash in', () => {
+    let book = delivered({ prize: { kind: 'none' } });
+    for (const e of ['e1', 'e2']) book = ok(confirmErrand(ok(tickErrand(book, 'l1', e)), 'l1', e));
+    book = ok(prizeGiven(book, 'l1'));
+    expect(book.lists[0]?.state).toBe('prized');
+    expect(book.history).toEqual([]);
+    expect(coinBalance(book, 'p1')).toBe(0);
+    expect(askCashIn(book, { id: 'c1', player: 'p1', item: { kind: 'token', list: 'l1' } })).toEqual({ ok: false, why: 'no-token' });
+  });
+});
