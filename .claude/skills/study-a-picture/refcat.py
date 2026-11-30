@@ -25,10 +25,14 @@ The MI2 atlas (study-a-picture section 9):
     python3 -I refcat.py gather [--shelf SHELF]      download a shelf's pictures from the fan
                                gallery it is filled from (GATHER) into its folder; skips files
                                already there, so it can be run again after a dropped connection
-    python3 -I refcat.py import DIR --shelf mi2-bg|mi2-screen|mi3-bg|mi3-inv|mi1-bg|mi1-screen
+    python3 -I refcat.py import DIR --shelf mi2-bg|mi2-screen|mi3-bg|mi3-inv|mi1-bg|mi1-screen|indy4-screen
                                [--source TEXT]
                                catalogue every picture in DIR in one go; a room the gauge
                                knows (mi2-gauge.json, atlas-tags.json) gets its tags back
+    python3 -I refcat.py dupes [--shelf SHELF] [--min 0.8] [--drop]   game screens that repeat one view;
+                               --drop keeps one of each group and drops the rest
+    python3 -I refcat.py drop  ID... | --listed     take pictures out of the library (entry and file) and
+                               list them in atlas-tags.json; --listed applies that list on this machine
     python3 -I refcat.py tag   ID... --tags outdoor,night,sea [--remove] [--new]
     python3 -I refcat.py find  --tags outdoor,night [--without blurry] [--kind KIND] [--long]
                                a tag, a family (stones, plants, water, buildings, furniture, sky,
@@ -233,7 +237,7 @@ def cmd_add(args):
     look_ = look(args.file)
     tags = check_tags(split_tags(args.tags), args.new)
     if len(GAMES & set(tags)) > 1:
-        sys.exit("refcat: a picture is of one game, mi1, mi2 or mi3 (the gauge measures MI2 alone)")
+        sys.exit("refcat: a picture is of one game, mi1, mi2, mi3 or indy4 (the gauge measures MI2 alone)")
     if "mi2" in tags or (args.kind == "game-1990s" and "1991" in (args.source or "")):
         # The 1991 game is indexed VGA: at most 256 colours. The 2010 remake has
         # thousands, so it can never be filed as MI2 by mistake.
@@ -525,7 +529,8 @@ TAGS = {
               "melee-island", "sea-monkey"),
     # mi3: The Curse of Monkey Island (1997, 640 x 480, 256 colours); mi1: The Secret of Monkey Island
     # as first released (1990 EGA backgrounds, 1991 VGA screens). Never in the gauge: that is MI2's alone.
-    "source": ("mi1", "mi2", "mi3", "keri", "ours"),
+    # indy4: Indiana Jones and the Fate of Atlantis (1992, VGA), screens only; never in the gauge either.
+    "source": ("mi1", "mi2", "mi3", "indy4", "keri", "ours"),
     "flag": ("blurry", "wide", "tall", "dark-frame", "screenshot"),
 }
 # What a place tag means, for `refcat.py tags`.
@@ -593,7 +598,7 @@ ALIASES = {
     "papers": "paper", "books": "book", "sea-items": "nautical", "curse": "mi3",
 }
 ALL_TAGS = {t for group in TAGS.values() for t in group}
-GAMES = {"mi1", "mi2", "mi3"}  # a picture is of at most one of them
+GAMES = {"mi1", "mi2", "mi3", "indy4"}  # a picture is of at most one of them
 GAUGE = os.environ.get(
     "PAINTER_GAUGE",
     os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..",
@@ -637,7 +642,7 @@ def cmd_tag(args):
     for eid in args.ids:
         e = entry_by_id(cat, eid)
         if not args.remove and len(GAMES & (set(tags) | set(e.get("tags", [])))) > 1:
-            sys.exit(f"refcat: {eid} would carry two of mi1, mi2, mi3 (the gauge measures MI2 alone)")
+            sys.exit(f"refcat: {eid} would carry two of mi1, mi2, mi3, indy4 (the gauge measures MI2 alone)")
         if "mi2" in tags and not args.remove and e.get("colours", 0) > 256:
             sys.exit(f"refcat: {eid} has {e['colours']} colours: not the 1991 original, "
                      "so it cannot be tagged mi2")
@@ -653,23 +658,122 @@ def cmd_tag(args):
     save(cat)
 
 
-def remember_tags(eid, tags):
-    """Write a library picture's tags into atlas-tags.json (git), so `import` restores them."""
+def read_book():
     try:
         with open(ATLAS_TAGS, encoding="utf-8") as f:
             book = json.load(f)
     except FileNotFoundError:
         book = {"schemaVersion": 1, "about": ATLAS_TAGS_ABOUT, "pictures": {}}
-    book["pictures"][eid] = list(tags)
+    book.setdefault("dropped", [])
+    return book
+
+
+def write_book(book):
     book["pictures"] = dict(sorted(book["pictures"].items()))
+    book["dropped"] = sorted(set(book.get("dropped", [])))
     pictures = ",\n".join(f"  {json.dumps(k)}: {json.dumps(v)}" for k, v in book["pictures"].items())
-    head = json.dumps({k: v for k, v in book.items() if k != "pictures"}, indent=1, ensure_ascii=False)
+    dropped = ",\n".join(f"  {json.dumps(d)}" for d in book["dropped"])
+    head = json.dumps({k: v for k, v in book.items() if k not in ("pictures", "dropped")}, indent=1,
+                      ensure_ascii=False)
     with open(ATLAS_TAGS, "w", encoding="utf-8") as f:  # one picture per line, so a diff reads
-        f.write(head[:-2] + ',\n "pictures": {\n' + pictures + "\n }\n}\n")
+        f.write(head[:-2] + ',\n "pictures": {\n' + pictures + '\n },\n "dropped": [\n' + dropped + "\n ]\n}\n")
+
+
+def remember_tags(eid, tags):
+    """Write a library picture's tags into atlas-tags.json (git), so `import` restores them."""
+    book = read_book()
+    book["pictures"][eid] = list(tags)
+    write_book(book)
+
+
+def dropped_ids():
+    """Library pictures left out on purpose (a repeat of the same view): gather and import skip them."""
+    return set(read_book()["dropped"])
+
+
+def cmd_drop(args):
+    """Take pictures out of the library on this machine (catalogue entry and file) and list them in
+    atlas-tags.json, so no machine gathers or imports them again. `--listed` applies the list here."""
+    if not args.listed and not args.ids:
+        sys.exit("refcat: drop needs ids, or --listed to apply atlas-tags.json's list here")
+    book = read_book()
+    ids = set(book["dropped"]) if args.listed else set(args.ids)
+    cat = load()
+    unknown = ids - {e["id"] for e in cat["entries"]}
+    if unknown and not args.listed:
+        sys.exit(f"refcat: no such picture in the catalogue: {', '.join(sorted(unknown))}")
+    root = os.path.abspath(CATALOG)
+    keep, gone = [], 0
+    for e in cat["entries"]:
+        if e["id"] in ids:
+            path = os.path.abspath(e["path"])
+            try:
+                inside = os.path.commonpath([path, root]) == root
+            except ValueError:  # another drive: outside the library, never deleted
+                inside = False
+            if inside and os.path.isfile(path):
+                os.remove(path)
+            gone += 1
+        else:
+            keep.append(e)
+    cat["entries"] = keep
+    save(cat)
+    if not args.listed:
+        book["dropped"] += sorted(ids)
+        for i in ids:
+            book["pictures"].pop(i, None)
+        write_book(book)
+    print(f"refcat: {gone} pictures dropped here; {len(set(book['dropped']))} on the list in atlas-tags.json")
+
+
+def cmd_dupes(args):
+    """Groups of game screens that show the same view (the same room, the characters elsewhere, other
+    words): at least --min of the art above the verb band is the very same pixels. With --drop, each group
+    keeps one picture (one with the verb band if any, else the first) and the rest are dropped."""
+    import numpy as np
+    cat = load()
+    screens = [e for e in cat["entries"] if "screenshot" in e.get("tags", [])
+               and (not args.shelf or e["id"].startswith(args.shelf + "-"))]
+
+    def art(e):
+        im = open_rgba(e["path"]).convert("RGB").resize((320, 200), Image.NEAREST)
+        a = np.asarray(im).astype(np.int32)
+        return ((a[..., 0] << 16) | (a[..., 1] << 8) | a[..., 2])[:140]  # above the verb band
+
+    arts = {e["id"]: art(e) for e in screens}
+    parent = {e["id"]: e["id"] for e in screens}
+
+    def root(x):
+        while parent[x] != x:
+            parent[x] = parent[parent[x]]
+            x = parent[x]
+        return x
+
+    for i, a in enumerate(screens):
+        for b in screens[i + 1:]:
+            if a["id"].split("-")[0] != b["id"].split("-")[0]:
+                continue  # never across games
+            if bin(int(a["dhash"], 16) ^ int(b["dhash"], 16)).count("1") > 14:
+                continue
+            if float((arts[a["id"]] == arts[b["id"]]).mean()) >= args.min:
+                parent[root(a["id"])] = root(b["id"])
+    groups = {}
+    for e in screens:
+        groups.setdefault(root(e["id"]), []).append(e)
+    drop = []
+    for g in sorted((g for g in groups.values() if len(g) > 1), key=lambda g: g[0]["id"]):
+        g.sort(key=lambda e: ("interface" not in e.get("tags", []), e["id"]))
+        print(f'keep {g[0]["id"]:<20} drop {" ".join(e["id"] for e in g[1:])}')
+        drop += [e["id"] for e in g[1:]]
+    print(f"refcat: {len(drop)} repeats in {sum(1 for g in groups.values() if len(g) > 1)} groups"
+          + ("" if args.drop else " (add --drop to drop them)"))
+    if args.drop and drop:
+        cmd_drop(argparse.Namespace(ids=drop, listed=False))
 
 
 ATLAS_TAGS_ABOUT = ("Tags of the painter's library pictures by id, kept by refcat.py tag and read back by "
-                    "refcat.py import; words only, the pictures are studied locally and never committed.")
+                    "refcat.py import, and the repeats left out (`dropped`); words only, the pictures are studied "
+                    "locally and never committed.")
 
 
 def split_tags(text):
@@ -1485,6 +1589,8 @@ SHELVES = {
                "The Secret of Monkey Island (1990), EGA background"),
     "mi1-screen": ("game-1990s/mi1-1990/screens", "mi1-screen", ["mi1", "screenshot"],
                    "The Secret of Monkey Island (1991 VGA floppy), PC VGA screenshot"),
+    "indy4-screen": ("game-1990s/indy4-1992/screens", "indy4-screen", ["indy4", "screenshot"],
+                     "Indiana Jones and the Fate of Atlantis (1992), VGA screenshot"),
 }
 # Where `gather` fills a shelf from: a fan gallery's pages, one per part of the game.
 # Never the 2010 or 2009 Special Editions. Pictures land as `<part>-<number or name>`
@@ -1498,6 +1604,9 @@ GATHER = {
     "mi3-inv": ("the-curse-of-monkey-island/inventory", [None], "{name}"),
     "mi1-bg": ("the-secret-of-monkey-island/screenshots/2/", range(3), "{part}-{name}"),
     "mi1-screen": ("the-secret-of-monkey-island/screenshots/4/", range(5), "{part}-{name}"),
+    # a full address: Fate of Atlantis is on MojoDB's gallery, its pictures on db.scummbar.com
+    "indy4-screen": ("https://preview.mojodb.com/screenshots/indiana-jones-and-the-fate-of-atlantis-vga",
+                     [None], "{name}"),
 }
 PICTURE_EXT = (".png", ".gif", ".bmp", ".pcx", ".jpg", ".jpeg", ".webp")
 
@@ -1511,6 +1620,7 @@ for its approach and never copied, traced or named in the game.
 - `game-1990s/mi2-1991/screens/`: PC VGA screenshots with characters and the verb band.
 - `game-1990s/mi3-1997/backgrounds/part0..4/`, `inventory/`, `sheets/`: the second shelf.
 - `game-1990s/mi1-1990/backgrounds/` (EGA, 1990) and `screens/` (PC VGA, 1991): the third shelf.
+- `game-1990s/indy4-1992/screens/`: Indiana Jones and the Fate of Atlantis, VGA screens: the fourth.
 - `questions/`: marked sheets for asking the maintainer (`refcat.py mark`).
 - Keri's photographs and the photo map: `private/keri/` (`photos.json`).
 
@@ -1597,6 +1707,7 @@ def shelf_id(prefix, path, root):
 def cmd_import(args):
     folder, prefix, base_tags, title = SHELVES[args.shelf]
     known = gauge_rooms()
+    left_out = dropped_ids()
     cat = load()
     ids = {e["id"] for e in cat["entries"]}
     pixels = {e["pixel"]: e["id"] for e in cat["entries"]}
@@ -1605,6 +1716,9 @@ def cmd_import(args):
     added = skipped = restored = 0
     for path in files:
         eid = shelf_id(prefix, path, args.dir)
+        if eid in left_out:
+            print(f"skip {path}: {eid} is dropped (atlas-tags.json)", file=sys.stderr)
+            skipped += 1; continue
         try:
             fp = fingerprint(path)
             colours = look(path)["colours"]
@@ -1657,6 +1771,11 @@ def gallery_name(url):
     import urllib.parse
     name = urllib.parse.unquote(url.rsplit("/", 1)[1]).lower()
     stem, ext = os.path.splitext(name)
+    months = "jan feb mar apr may jun jul aug sep oct nov dec".split()
+    shot = re.search(r"(\d{1,2}) ([a-z]{3}) (\d{4}) (\d\d)_(\d\d)_(\d\d)$", stem)  # a ScummVM shot's time
+    if shot and shot.group(2) in months:
+        d, mon, y, hh, mm, ss = shot.groups()
+        return f"{y}{months.index(mon) + 1:02d}{int(d):02d}-{hh}{mm}{ss}{ext}"
     while re.match(r"full[-_ ]?", stem):
         stem = re.sub(r"^full[-_ ]?", "", stem)
     num = re.fullmatch(r"(?:room ?|scummvm-[a-z0-9]+(?:-[a-z]+)?-)?(\d+)", stem)
@@ -1687,23 +1806,26 @@ def fetch(url, tries=8):
 
 
 def gallery_links(html):
-    """The full-size pictures a gallery page links (not its small `mini` previews), and the
-    inventory page's items."""
+    """The full-size pictures a gallery page links (not its small `mini` previews), the inventory
+    page's items, and the pictures a MojoDB gallery links on db.scummbar.com."""
     import re
     return sorted(set(re.findall(r'/MojoDB/[^"]*/full[^"/]*\.(?:png|gif|jpg)', html, re.I))
-                  | set(re.findall(r'href="(/games/screenshots/cmi/inventory/+[^"/]+\.gif)"', html, re.I)))
+                  | set(re.findall(r'href="(/games/screenshots/cmi/inventory/+[^"/]+\.gif)"', html, re.I))
+                  | set(re.findall(r'href="(https://db\.scummbar\.com/[^"]+\.(?:png|gif|jpg))"', html, re.I)))
 
 
 def cmd_gather(args):
     shelves = [args.shelf] if args.shelf else list(GATHER)
     for shelf in shelves:
         page, parts, pattern = GATHER[shelf]
-        folder = os.path.join(CATALOG, SHELVES[shelf][0])
-        got = had = failed = same = 0
+        folder, prefix = os.path.join(CATALOG, SHELVES[shelf][0]), SHELVES[shelf][1]
+        left_out = dropped_ids()
+        got = had = failed = same = left = 0
         seen = set()
         for part in parts:
             try:
-                html = fetch(GALLERY + page + ("" if part is None else str(part))).decode("utf-8", "replace")
+                address = page if page.startswith("https://") else GALLERY + page
+                html = fetch(address + ("" if part is None else str(part))).decode("utf-8", "replace")
             except OSError as err:
                 print(f"  page not read ({err}): {page}{part}; run gather again", file=sys.stderr)
                 failed += 1
@@ -1716,10 +1838,13 @@ def cmd_gather(args):
                     continue
                 seen.add(rel)
                 dest = os.path.join(folder, *rel.split("/"))
+                if shelf_id(prefix, dest, folder) in left_out:
+                    left += 1
+                    continue
                 if os.path.exists(dest):
                     had += 1
                     continue
-                url = GALLERY.split("/game/")[0] + link
+                url = link if link.startswith("https://") else GALLERY.split("/game/")[0] + link
                 try:
                     data = fetch(url)
                 except OSError as err:
@@ -1735,6 +1860,7 @@ def cmd_gather(args):
                 got += 1
         print(f"{shelf}: {got} downloaded, {had} already there"
               + (f", {same} links named a file twice" if same else "")
+              + (f", {left} left out as dropped" if left else "")
               + (f", {failed} failed (run gather again)" if failed else "") + f", in {folder}")
     print("refcat: next, refcat.py import <folder> --shelf <shelf> --source \"scummbar.com MojoDB\"")
 
@@ -1830,6 +1956,13 @@ def main():
     s.set_defaults(f=cmd_baseline)
     s = sub.add_parser("init", help="make the empty library on a new machine; never overwrites")
     s.set_defaults(f=cmd_init)
+    s = sub.add_parser("drop", help="take pictures out of the library and list them as dropped")
+    s.add_argument("ids", nargs="*"); s.add_argument("--listed", action="store_true",
+                                                       help="apply atlas-tags.json's dropped list here")
+    s.set_defaults(f=cmd_drop)
+    s = sub.add_parser("dupes", help="groups of game screens that repeat one view")
+    s.add_argument("--shelf", choices=tuple(SHELVES)); s.add_argument("--min", type=float, default=0.8)
+    s.add_argument("--drop", action="store_true"); s.set_defaults(f=cmd_dupes)
     s = sub.add_parser("gather", help="download a shelf (or every shelf) from its fan gallery")
     s.add_argument("--shelf", choices=tuple(GATHER)); s.set_defaults(f=cmd_gather)
     s = sub.add_parser("import", help="catalogue a folder of pictures on one shelf in one go")
