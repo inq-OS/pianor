@@ -303,7 +303,7 @@ function errandList(ticked = 1): Bitmap {
  */
 export function errandSheet(count: number): Bitmap {
   const layout = errandSheetLayout(count);
-  const out = parchment(layout.width, layout.height);
+  const out = parchment(layout.width, layout.height, true);
   const W = out.width;
   const onSheet = (x: number, y: number) => out.pixels[y * W + x] === C.buff || out.pixels[y * W + x] === C.buffLight || out.pixels[y * W + x] === C.buffDark;
   // the crease of the fold it came in, down its middle: a dark line and a light one beside it

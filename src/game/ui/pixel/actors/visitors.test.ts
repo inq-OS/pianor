@@ -2,7 +2,8 @@
 import { describe, expect, it } from 'vitest';
 import { figureFrames } from './figure';
 import { unknownFeatures } from './features';
-import { DOORWAY_SCALE, doorwayFrames, VISITOR_IDS, VISITORS } from './visitors';
+import { hallSpot, roomCamera, VISITOR_HEIGHT } from '../../../../core/layout/room';
+import { hallwayFrames, hallwayScale, VISITOR_IDS, VISITORS } from './visitors';
 
 describe('the errand visitors (ft_Y_17)', () => {
   it('are made of the template\'s own features, each holding the thing of its trade', () => {
@@ -11,11 +12,14 @@ describe('the errand visitors (ft_Y_17)', () => {
     expect(VISITORS['ice-cream-seller'].held).toBe('cone');
   });
 
-  it('stand in the doorway at the teacher\'s place\'s height, and the thing in the hand changes the picture', () => {
+  it('wait in the hallway behind the open door at the room\'s size there, and the thing in the hand changes the picture', () => {
+    const spot = hallSpot(roomCamera());
+    // a grown-up as tall as the room makes one there
+    expect(Math.abs(104 * hallwayScale() - VISITOR_HEIGHT * spot.scale)).toBeLessThan(0.5);
     for (const id of VISITOR_IDS) {
-      const frame = doorwayFrames(id)[0]!;
-      expect(frame.h).toBeLessThanOrEqual(Math.ceil(104 * DOORWAY_SCALE) + 8);
-      const empty = figureFrames({ ...VISITORS[id], held: 'none' }, 'idle', { scale: DOORWAY_SCALE })[0]!;
+      const frame = hallwayFrames(id)[0]!;
+      expect(frame.h).toBeGreaterThan(100);
+      const empty = figureFrames({ ...VISITORS[id], held: 'none' }, 'idle', { scale: hallwayScale() })[0]!;
       expect(Buffer.from(frame.rgba).equals(Buffer.from(empty.rgba))).toBe(false);
     }
   });

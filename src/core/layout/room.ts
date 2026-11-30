@@ -128,6 +128,23 @@ export const ROOM = {
 
 const RAD = Math.PI / 180;
 
+/**
+ * Where a carrier who brings a list waits (ft_Y_17): in the hallway behind the open door, `s` metres past the wall's
+ * outer face and `a` metres along the right wall, toward the stove's jamb, so the open doorway frames it.
+ */
+export const HALL_SPOT = { a: 1.85, s: 0.9 } as const;
+/** How tall a grown visitor stands, in metres: the room's size for a figure in it. */
+export const VISITOR_HEIGHT = 1.72;
+
+/**
+ * Where the carrier stands in the hallway (`HALL_SPOT`) on the picture: its feet in fine pixels, and the picture's
+ * scale there in fine pixels per metre, which sizes the figure as the room around it is sized.
+ */
+export function hallSpot(camera: RoomCamera): { x: number; y: number; scale: number } {
+  const at = onWall('right', HALL_SPOT.a, -ROOM.wall - HALL_SPOT.s);
+  return projectPoint(camera, at.x, 0, at.z);
+}
+
 /** Where a wall starts (at the back corner; the back wall at its middle), the way it runs, and the way into the room from it. */
 export function wallFrame(name: WallName): { x: number; z: number; ax: number; az: number; nx: number; nz: number } {
   const sin = Math.sin(ROOM.splay * RAD), cos = Math.cos(ROOM.splay * RAD);

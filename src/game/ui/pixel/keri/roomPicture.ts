@@ -1,4 +1,4 @@
-import { ROOM, ROOM_OBJECTS, lookThrough, pieceCorners, projectBounds, projectPoint, type RoomCamera, type RoomObject } from '../../../../core/layout/room';
+import { ROOM, ROOM_OBJECTS, lookThrough, wallFrame, pieceCorners, projectBounds, projectPoint, type RoomCamera, type RoomObject } from '../../../../core/layout/room';
 import type { Rect } from '../../../../core/layout/rect';
 import type { SkyPhase } from '../../../../core/sky/skyPhase';
 import { createBitmap, type Bitmap } from '../bitmap';
@@ -179,6 +179,8 @@ export interface RoomPicture {
    * strength of the fire (`FIRE_LOOKS`), to lie on the look of the same strength.
    */
   awake: Record<RoomObject, Overlay>;
+  /** Where the hallway shows through the open door: a mask (1 where it shows) a carrier waiting there is cut to (ft_Y_17). */
+  hall: Overlay;
 }
 
 /**
@@ -475,6 +477,22 @@ class RoomPainter {
    * `AWAKE_REACH` pixels more, and never a pixel of another object: two objects that stand side by side (the piano and
    * the note board) keep to their own.
    */
+  /**
+   * Where the hallway shows through the open door (ft_Y_17: a carrier waits there, `hallSpot`): 1 on each pixel of the
+   * door's groups whose point lies past the right wall's outer face. Asked of the room painted with the door awake.
+   */
+  hall(): Overlay {
+    const { w, h, at, group } = this.layers;
+    const f = wallFrame('right'), groups: readonly number[] = PRESSABLE_GROUPS.door;
+    const mask = createBitmap(w, h);
+    for (let i = 0; i < w * h; i++) {
+      if (!groups.includes(group[i]!)) continue;
+      const off = (at[i * 3]! - f.x) * f.nx + (at[i * 3 + 2]! - f.z) * f.nz;
+      if (off < -ROOM.wall + 0.01) mask.pixels[i] = 1;
+    }
+    return cropTogether([mask]);
+  }
+
   awakeMask(thing: RoomObject, woken: RoomPainter): Uint8Array {
     const { w, h } = this.fine;
     const own = this.shapeOf(PRESSABLE_GROUPS[thing]);
@@ -578,5 +596,6 @@ export function paintRoom(fine: { w: number; h: number }, camera: RoomCamera, ph
     plant: p.standing(art.plant, spots.plant),
     hover: p.hover(shield),
     awake: awakeLayers(p, looks, woken, wokenLooks),
+    hall: woken.hall(),
   };
 }
