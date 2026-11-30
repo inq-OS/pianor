@@ -240,7 +240,7 @@ describe('errands from home: saved errands', () => {
   });
 });
 
-describe('errands from home: a list of the child\'s own jobs', () => {
+describe('errands from home: a list of duties with no prize', () => {
   it('a list with no prize closes with nothing granted and no token to cash in', () => {
     let book = delivered({ prize: { kind: 'none' } });
     for (const e of ['e1', 'e2']) book = ok(confirmErrand(ok(tickErrand(book, 'l1', e)), 'l1', e));
