@@ -116,3 +116,11 @@ Check: `src/core/progression/modifiers.test.ts` "loads and validates the shipped
 `bash tools/release/pack.sh <version>` refuses where `private/` exists; the zip carries nothing from `private/` and no saves, a new install makes no player, the launcher is started once on Windows by a person, and the GitHub release is made as a draft (`docs/release.md`).
 
 Check: `tools/release/pack.test.ts` "refuses a checkout with a private folder and builds without private pieces"; `tools/release/pack.test.ts` "leaves out the hardware check page and its script, and packs with zip or PowerShell"
+
+## d315
+
+**The phone pages of the home port (errands, the teacher's phone) are for the household on the home network only, the teacher's phone is the parent's for now, and their security model is a must: every control in `docs/home-network-security.md` has a test or a human check before the feature counts as done.** Features: ft_Y_17, ft_Y_18, ft_Y_19.
+
+The key never travels over the Wi-Fi (signed calls, then encrypted bodies), the home file is checked on every read and write, refused calls are logged, and the coin history is checked against the phone's own copy. Importing pieces for the student is the manager's job on the laptop, in a plain page with no game around it, aiming for 80 percent of bars right from the reading and the rest fixed by hand.
+
+Check: `tools/home/protocol.test.ts` "ft_Y_17.AC2 the home port serves nothing of the game, and the book only with the key"

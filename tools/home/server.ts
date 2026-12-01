@@ -4,7 +4,8 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 import { networkInterfaces } from 'node:os';
 import { dirname, extname, join } from 'node:path';
 import { errandBookSchema } from '../../src/core/errands/errands.ts';
-import { emptyHomeFile, type HomeFile } from '../../src/core/errands/homeFile.ts';
+import { emptyHomeFile, homeFileSchema, parseHomeFile, type HomeFile } from '../../src/core/errands/homeFile.ts';
+import { SecurityLog, logPath } from './securityLog.ts';
 import { MAX_BODY, WrongKeyGate, hostAllowed, isPrivateAddress, keyHash, keyMatches, parseBookWrite, sameOrigin } from './rules.ts';
 
 /**
@@ -12,8 +13,9 @@ import { MAX_BODY, WrongKeyGate, hostAllowed, isPrivateAddress, keyHash, keyMatc
  * game's port (loopback only), and the home port the parent's phone opens while the helper is on. The home port serves only
  * the parent's page (the files of `pageDir`) and the book; it answers only private-network addresses, checks the Host header,
  * wants the paired key in the `X-Pianor-Key` header for the book, and pauses after repeated wrong keys. The state is one JSON
- * file (`src/core/errands/homeFile.ts`). `tools/release/windows/pianor.ps1` does the same in PowerShell; `protocol.test.ts`
- * holds both to one protocol.
+ * file (`src/core/errands/homeFile.ts`), checked on every read and write (SEC-10); refused calls go into the security log
+ * (SEC-15). `tools/release/windows/pianor.ps1` does the same in PowerShell; `protocol.test.ts` holds both to one protocol.
+ * The security model: `docs/home-network-security.md`.
  */
 
 export interface HomeOptions {
@@ -63,9 +65,13 @@ async function readBody(req: IncomingMessage): Promise<string | null> {
 export class HomeServer {
   private port: Server | null = null;
   private readonly gate: WrongKeyGate;
+  private readonly log: SecurityLog;
+  /** A broken file is logged once, not on every call that reads it. */
+  private brokenLogged = false;
 
   constructor(private readonly options: HomeOptions) {
     this.gate = new WrongKeyGate(options.now ?? Date.now);
+    this.log = new SecurityLog(logPath(options.dataFile), options.now ?? Date.now);
   }
 
   /** Opens the home port if the file says the helper is on. */
@@ -77,7 +83,10 @@ export class HomeServer {
     await this.shut();
   }
 
-  /** The file, or a fresh one when there is none. A broken file throws: it is never overwritten (it holds coin history). */
+  /**
+   * The file, migrated and checked (SEC-10), or a fresh one when there is none. A broken or newer file throws (the call gets
+   * 500) and is never overwritten: it holds the coin history.
+   */
   private read(): HomeFile {
     let text: string;
     try {
@@ -85,10 +94,23 @@ export class HomeServer {
     } catch {
       return emptyHomeFile();
     }
-    return JSON.parse(text) as HomeFile;
+    let parsed: ReturnType<typeof parseHomeFile>;
+    try {
+      parsed = parseHomeFile(JSON.parse(text));
+    } catch {
+      parsed = { ok: false, error: 'the home file is not JSON' };
+    }
+    if (!parsed.ok) {
+      if (!this.brokenLogged) this.log.write('broken-file', {});
+      this.brokenLogged = true;
+      throw new Error(parsed.error);
+    }
+    return parsed.file;
   }
 
+  /** Writes the whole file, checked against its schema first (SEC-10), through a temporary file. */
   private write(file: HomeFile): void {
+    if (!homeFileSchema.safeParse(file).success) throw new Error('refusing to write a home file that breaks its schema');
     mkdirSync(dirname(this.options.dataFile), { recursive: true });
     const temp = `${this.options.dataFile}.tmp`;
     writeFileSync(temp, JSON.stringify(file, null, 1));
@@ -125,7 +147,10 @@ export class HomeServer {
     }
     if (req.method !== 'PUT') return send(res, 405);
     const body = await readBody(req);
-    if (body === null) return send(res, 413);
+    if (body === null) {
+      this.log.write('too-big', { address: req.socket.remoteAddress ?? '', path: (req.url ?? '').split('?')[0]! });
+      return send(res, 413);
+    }
     const change = parseBookWrite(body);
     // the rules' own check (lengths, states, the coin history's shape); the PowerShell server checks less (TODO in ft_Y_17)
     if (!change || !errandBookSchema.safeParse(change.errands).success) return send(res, 400);
@@ -147,13 +172,14 @@ export class HomeServer {
     if (!path.startsWith('/home-api/')) return next();
     try {
       const loopback = ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.socket.remoteAddress ?? '');
-      if (!loopback || !hostAllowed(req.headers.host, [], this.options.localPort) || req.headers['x-pianor-home'] !== '1' || !sameOrigin(req.headers)) return send(res, 403);
+      if (!loopback || !hostAllowed(req.headers.host, [], this.options.localPort) || req.headers['x-pianor-home'] !== '1' || !sameOrigin(req.headers)) {
+        this.log.write('refused-local', { address: req.socket.remoteAddress ?? '', path });
+        return send(res, 403);
+      }
       if (path === '/home-api/book') return await this.book(req, res);
       if (req.method !== 'POST' && path !== '/home-api/status') return send(res, 405);
       // the body first, then the file, with no await until the write (a call in between would be overwritten)
       const body = req.method === 'POST' ? await readBody(req) : '';
-      const file = this.read();
-      if (path === '/home-api/status' && req.method === 'GET') return send(res, 200, this.status(file));
       if (path === '/home-api/helper') {
         let on: unknown;
         try {
@@ -162,16 +188,23 @@ export class HomeServer {
           on = undefined;
         }
         if (typeof on !== 'boolean') return send(res, 400);
-        // the port first: a port that cannot open leaves the file off (an error, 500)
-        if (on) await this.open();
-        else await this.shut();
+        // on: the file is checked first (a broken file opens nothing), then the port (one that cannot open leaves the file
+        // off, an error, 500); off: the port closes first, so it closes even while the file is broken (SEC-10)
+        if (on) {
+          this.read();
+          await this.open();
+        } else await this.shut();
         const next = { ...this.read(), helper: { on } };
         this.write(next);
+        this.log.write(on ? 'helper-on' : 'helper-off', {});
         return send(res, 200, this.status(next));
       }
+      const file = this.read();
+      if (path === '/home-api/status' && req.method === 'GET') return send(res, 200, this.status(file));
       if (path === '/home-api/pair') {
         const key = randomBytes(16).toString('hex');
         this.write({ ...file, keyHash: keyHash(key) });
+        this.log.write('paired', {});
         return send(res, 200, { key });
       }
       return send(res, 404);
@@ -182,17 +215,30 @@ export class HomeServer {
 
   /** The home port: the parent's page and the book, for private addresses with the paired key. */
   private async onHome(req: IncomingMessage, res: ServerResponse): Promise<void> {
+    const address = req.socket.remoteAddress ?? '';
+    const path = (req.url ?? '').split('?')[0]!;
     try {
-      if (!isPrivateAddress(req.socket.remoteAddress ?? '')) {
+      if (!isPrivateAddress(address)) {
+        this.log.write('not-private', { address, path });
         req.socket.destroy();
         return;
       }
-      if (!hostAllowed(req.headers.host, ownAddresses(), this.options.homePort) || !sameOrigin(req.headers)) return send(res, 403);
-      if (this.gate.paused()) return send(res, 429);
-      const path = (req.url ?? '').split('?')[0]!;
+      if (!hostAllowed(req.headers.host, ownAddresses(), this.options.homePort)) {
+        this.log.write('bad-host', { address, path });
+        return send(res, 403);
+      }
+      if (!sameOrigin(req.headers)) {
+        this.log.write('cross-origin', { address, path });
+        return send(res, 403);
+      }
+      if (this.gate.paused()) {
+        this.log.write('paused', { address, path });
+        return send(res, 429);
+      }
       if (path === '/api/book') {
         const key = req.headers['x-pianor-key'];
         if (!keyMatches(typeof key === 'string' ? key : undefined, this.read().keyHash)) {
+          this.log.write('wrong-key', { address, path });
           this.gate.miss();
           return send(res, 401);
         }
