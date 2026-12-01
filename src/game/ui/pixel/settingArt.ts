@@ -85,13 +85,17 @@ export function staffGapSymbol(gap: 'short' | 'wide'): Bitmap {
 export function linesSymbol(lines: StaffSettings['lines']): Bitmap {
   const b = paper();
   const thin = { x0: 2, x1: SYMBOL_WIDTH - 3, gap: 2 };
-  if (lines === 1) staff(b, 7, thin);
-  else if (lines === 2) [1, 12].forEach((top) => staff(b, top, thin));
-  else if (lines === 3) [1, 9, 17].forEach((top) => staff(b, top, { ...thin, lines: 3 }));
-  else if (lines === 4) [1, 7, 13, 19].forEach((top) => staff(b, top, { ...thin, lines: 2 }));
+  // each scrap starts with its line's bar line, so stacked scraps read as separate lines, not one block of lines
+  const scrap = (top: number, count: number, x1 = thin.x1) => {
+    staff(b, top, { ...thin, x1, lines: count });
+    vline(b, thin.x0, top, top + thin.gap * (count - 1));
+  };
+  if (lines === 1) scrap(7, 5);
+  else if (lines === 2) [1, 12].forEach((top) => scrap(top, 5));
+  else if (lines === 3) [1, 9, 17].forEach((top) => scrap(top, 3));
+  else if (lines === 4) [1, 7, 13, 19].forEach((top) => scrap(top, 2));
   else {
-    const right = SYMBOL_WIDTH - 9;
-    [0, 7, 14].forEach((top) => staff(b, top, { ...thin, x1: right, lines: 4 }));
+    [0, 7, 14].forEach((top) => scrap(top, 4, SYMBOL_WIDTH - 9));
     const x = SYMBOL_WIDTH - 4, top = 1, bottom = SYMBOL_HEIGHT - 2;
     vline(b, x, top, bottom, C.blue);
     for (const d of [1, 2]) {
