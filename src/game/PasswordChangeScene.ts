@@ -154,7 +154,10 @@ export abstract class PasswordChangeScene extends PixelScene {
     }
     const status = t(result === null ? 'admin.failed' : `adminPassword.${result}`);
     // all three boxes start again, with the old password first
-    if (result === 'wrong') return this.refused(status);
+    if (result === 'wrong') {
+      this.fields = ['', '', ''];
+      return this.refused(status);
+    }
     this.status = status;
     this.redraw();
   }
