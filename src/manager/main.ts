@@ -30,9 +30,11 @@ function h<K extends keyof HTMLElementTagNameMap>(tag: K, props: Record<string, 
   return node;
 }
 
-const state: { rows: ManagerRow[]; audiveris: boolean; order: 'added' | 'ready'; asking: string | null; notices: string[]; failed: boolean } = {
-  rows: [], audiveris: true, order: 'added', asking: null, notices: [], failed: false,
+const state: { rows: ManagerRow[]; audiveris: boolean; order: 'added' | 'ready'; asking: string | null; notices: string[]; sending: string | null; failed: boolean } = {
+  rows: [], audiveris: true, order: 'added', asking: null, notices: [], sending: null, failed: false,
 };
+/** What the last answer looked like: the page is drawn again only when it changed (a click is never lost to the poll). */
+let lastSeen = '';
 
 async function refresh(): Promise<void> {
   try {
@@ -44,19 +46,31 @@ async function refresh(): Promise<void> {
   } catch {
     state.failed = true;
   }
+  const seen = JSON.stringify([state.rows, state.audiveris, state.failed]);
+  if (seen === lastSeen) return;
+  lastSeen = seen;
   render();
 }
 
-/** Sends the files one after another, each with its own name as the title. */
+type Refusal = 'kind' | 'empty' | 'large' | 'full' | 'offline';
+
+/** Sends the files one after another, each with its own name as the title; the last drop's refusals replace the earlier ones. */
 async function bring(files: readonly File[]): Promise<void> {
+  state.notices = [];
   for (const file of files) {
+    state.sending = file.name;
+    render();
+    let refused: Refusal | null = null;
     try {
       const res = await fetch(`${API}?name=${encodeURIComponent(file.name)}`, { method: 'POST', body: file });
-      const got = (await res.json()) as { ok: boolean; reason?: string };
-      if (!got.ok) state.notices.push(t('manager.refused', { name: file.name, reason: got.reason ?? '' }));
+      const got = (await res.json()) as { ok: boolean; code?: Refusal };
+      if (!got.ok) refused = got.code ?? 'kind';
     } catch {
-      state.notices.push(t('manager.refused', { name: file.name, reason: t('manager.offline') }));
+      refused = 'offline';
     }
+    if (refused) state.notices.push(t(`manager.refused.${refused}`, { name: file.name }));
+    state.sending = null;
+    lastSeen = '';
     await refresh();
   }
 }
@@ -69,7 +83,7 @@ async function act(id: string, what: 'retry' | 'remove'): Promise<void> {
 
 function picture(row: ManagerRow): HTMLElement {
   if (/\.(jpe?g|png)$/iu.test(row.name)) return h('img', { class: 'thumb', src: `${API}/${row.id}/picture`, alt: '' });
-  return h('span', { class: 'thumb', 'aria-hidden': 'true' }, /\.pdf$/iu.test(row.name) ? '📄' : '🎼');
+  return h('span', { class: 'thumb', 'aria-hidden': 'true' }, t(/\.pdf$/iu.test(row.name) ? 'manager.pdf' : 'manager.xml'));
 }
 
 function facts(row: ManagerRow): HTMLElement | null {
@@ -90,14 +104,18 @@ function rowItem(row: ManagerRow): HTMLElement {
     picture(row),
     h('div', {},
       h('div', { class: 'title' }, row.title),
-      h('div', { class: `state-${row.state}` }, t(`manager.state.${row.state}`), row.state === 'failed' && row.reason ? `: ${row.reason}` : ''),
+      h('div', { class: `state state-${row.state}` }, t(`manager.state.${row.state}`)),
+      // the reading's own words (Audiveris, the import), in English; TODO(builder, R3) in ft_Y_19
+      row.state === 'failed' && row.reason ? h('div', { class: 'note' }, row.reason) : null,
       facts(row)),
     h('div', { class: 'actions' },
       !asking && row.state === 'failed' && h('button', { onclick: () => void act(row.id, 'retry') }, t('manager.retry')),
-      !asking && row.state !== 'reading' && h('button', { onclick: () => { state.asking = row.id; render(); } }, t('manager.remove')),
+      !asking && h('button', {
+        onclick: () => { state.asking = row.id; render(); }, disabled: row.state === 'reading', title: row.state === 'reading' ? t('manager.reading.busy') : undefined,
+      }, t('manager.remove')),
       asking && h('span', {}, t('manager.remove.ask')),
       asking && h('button', { onclick: () => { state.asking = null; render(); } }, t('manager.cancel')),
-      asking && h('button', { onclick: () => void act(row.id, 'remove') }, t('manager.yes'))));
+      asking && h('button', { class: 'danger', onclick: () => void act(row.id, 'remove') }, t('manager.remove.yes'))));
 }
 
 function dropZone(): HTMLElement {
@@ -137,7 +155,9 @@ function render(): void {
     state.failed && h('p', { class: 'trouble', role: 'alert' }, t('manager.offline')),
     !state.audiveris && h('p', { class: 'note' }, t('manager.noAudiveris')),
     dropZone(),
-    ...state.notices.map((n) => h('p', { class: 'trouble', role: 'alert' }, n)),
+    state.sending !== null && h('p', { class: 'note', role: 'status' }, t('manager.sending', { name: state.sending })),
+    ...state.notices.map((n, i) => h('p', { class: 'trouble', role: 'alert' }, n, ' ',
+      h('button', { onclick: () => { state.notices.splice(i, 1); render(); } }, t('manager.dismiss')))),
     h('div', { class: 'bar' }, h('label', {}, `${t('manager.sort')} `, select)),
     rows.length === 0 ? h('p', { class: 'note' }, t('manager.empty')) : h('ul', { class: 'rows' }, ...rows.map(rowItem)),
   ].filter((c): c is HTMLElement => c !== false && c !== null));

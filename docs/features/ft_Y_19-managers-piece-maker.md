@@ -38,5 +38,6 @@ All AX-3 provisional until built and tried.
 
 1. Built: the manager's page (`manager.html`, `src/manager/`) and its queue for files from the laptop (`tools/import/queue.ts`, `managerApi.ts`, served by `tools/vite-photo.ts`); readiness in `src/core/import/readiness.ts` (AC1 to AC3, AC6).
 2. TODO(builder, R3): the fix flow: the piece maker opened straight on a piece at a bar from the manager's page, the next-problem-bar key, back to the page; out to an own piece or a curriculum (AC4, AC5). Ergonomics review (d293). Medium, one PR.
+   TODO(builder, R3): a row that was not read says why in the page's language; it shows the reading's own English words now.
 3. TODO(builder, R3): the teacher's phone photos as rows (with ft_Y_18 step 3). Small.
 4. NEEDS-HUMAN: AC7, the readiness of ten real sheets, once steps 1 and 2 are built; if it is far under 80 percent, the reading (cleaning, Audiveris settings) is the next work, not more tool.

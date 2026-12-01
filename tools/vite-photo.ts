@@ -247,6 +247,8 @@ export function nodeManager(server: PhotoServer, book: BookServer, lock: Audiver
   const queue = new SheetQueue({
     load: () => (existsSync(file) ? readFileSync(file, 'utf8') : null),
     save: (text) => server.writeFile(file, new TextEncoder().encode(text)),
+    setAside: (text) => server.writeFile(`${file}.broken-${Date.now()}`, new TextEncoder().encode(text)),
+    exists: (path) => existsSync(path),
     writeFile: (path, bytes) => server.writeFile(path, bytes),
     read: async (path, title, out) => {
       lock.held = true;
@@ -260,7 +262,9 @@ export function nodeManager(server: PhotoServer, book: BookServer, lock: Audiver
     inDir: join(server.inDir, 'queue'),
     outDir: join(server.outDir, 'queue'),
   });
-  return { queue, available: () => server.available(), readFile: (path) => server.readFile(path), pump: () => void queue.pump() };
+  return { queue, available: () => server.available(), readFile: (path) => server.readFile(path),
+    // a disk that cannot be written must not take the dev server down: the rows wait for the next try
+    pump: () => void queue.pump().catch(() => undefined) };
 }
 
 /** The photo import and the manager's queue on the dev server and the preview server (`start:local`). */

@@ -129,7 +129,7 @@ test.describe('the errand manager of a power user (ft_Y_17, ft_Y_20)', () => {
     await expect(row.locator('meter')).toHaveCount(1);
     // thrown away after a question
     await row.getByRole('button', { name: 'Throw away' }).click();
-    await row.getByRole('button', { name: 'Yes' }).click();
+    await row.getByRole('button', { name: 'Yes, throw away' }).click();
     await expect(row).toHaveCount(0);
     await sheets.close();
     expectNoErrors(errors);

@@ -33,7 +33,7 @@ function laptop() {
   const files = new Map<string, Uint8Array>();
   let pumped = 0;
   const queue = new SheetQueue({
-    load: () => null, save: () => undefined, writeFile: (p, b) => void files.set(p, b),
+    load: () => null, save: () => undefined, setAside: () => undefined, exists: () => false, writeFile: (p, b) => void files.set(p, b),
     read: () => Promise.resolve({ ok: false, reason: 'not here' }), free: () => false, inDir: 'in', outDir: 'out',
   });
   const server: ManagerServer = {
@@ -51,7 +51,11 @@ describe('the manager\'s calls (ft_Y_19)', () => {
     expect(await call(server, 'POST', `${rows}?name=a.jpg`, { address: '::ffff:192.168.1.20', body: new Uint8Array([1]) })).toMatchObject({ status: 403 });
     expect(await call(server, 'POST', `${rows}?name=a.jpg`, { headers: { origin: 'http://evil.example' }, body: new Uint8Array([1]) })).toMatchObject({ status: 403 });
     expect(await call(server, 'POST', `${rows}?name=a.jpg`, { headers: { 'sec-fetch-site': 'cross-site' }, body: new Uint8Array([1]) })).toMatchObject({ status: 403 });
+    // a page of another site that renamed itself to the laptop (DNS rebinding) is from the laptop, but not by its own name
+    expect(await call(server, 'POST', `${rows}?name=a.jpg`, { headers: { host: 'evil.example:5173', origin: 'http://evil.example:5173' }, body: new Uint8Array([1]) })).toMatchObject({ status: 403 });
+    expect(await call(server, 'POST', `${rows}?name=a.jpg`, { headers: { 'content-length': String(61 * 1024 * 1024) } })).toMatchObject({ status: 413 });
     expect(server.queue.rows()).toHaveLength(0);
+    expect(await call(server, 'GET', `${rows}`, { headers: { host: 'localhost:5180' } })).toMatchObject({ status: 200 });
     expect(await call(server, 'GET', '/index.html', { address: '192.168.1.20' })).toBe('next');
   });
 

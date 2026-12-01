@@ -57,6 +57,10 @@ export interface QueueIo {
   /** The queue file's text, or null when there is none. */
   load(): string | null;
   save(text: string): void;
+  /** Keeps a queue file that could not be read beside it, so the rows in it are not lost to the next save. */
+  setAside(text: string): void;
+  /** Whether a file or folder is there already: a new row never takes a folder an earlier queue left. */
+  exists(path: string): boolean;
   writeFile(path: string, bytes: Uint8Array): void;
   /** Reads one sheet into an own piece in `outDir` (`readSheet` with the real Audiveris). */
   read(path: string, title: string, outDir: string): Promise<SheetResult>;
@@ -67,12 +71,22 @@ export interface QueueIo {
   outDir: string;
 }
 
-export type Added = { ok: true; row: QueueRow } | { ok: false; reason: string };
+/** Why a file was refused, as a code the page words in its own language. */
+export type Refusal = 'kind' | 'empty' | 'large' | 'full';
+export type Added = { ok: true; row: QueueRow } | { ok: false; code: Refusal; reason: string };
 
 /** A file name that stays inside its folder: letters (õ, ä, ö, ü too), digits, dot, dash and underscore. */
 function safe(name: string): string {
   const base = (name.replace(/\\/gu, '/').split('/').pop() ?? '').replace(/[^\p{L}\p{N}._-]+/gu, '-').replace(/^\.+/u, '');
   return base.slice(0, 200) || 'sheet';
+}
+
+function tryJson(text: string): unknown {
+  try {
+    return JSON.parse(text) as unknown;
+  } catch {
+    return null;
+  }
 }
 
 function fresh(): QueueFile {
@@ -84,7 +98,9 @@ export class SheetQueue {
   private running = false;
 
   constructor(private readonly io: QueueIo) {
-    this.file = SheetQueue.parse(io.load());
+    const text = io.load();
+    this.file = SheetQueue.parse(text);
+    if (text !== null && !queueFileSchema.safeParse(tryJson(text)).success) io.setAside(text);
     // a row being read when Pianor closed is read again
     let reopened = false;
     for (const row of this.file.rows) {
@@ -96,15 +112,16 @@ export class SheetQueue {
     if (reopened) this.store();
   }
 
-  /** A queue file read; a missing or broken one is an empty queue (the broken one is kept until the first change). */
+  /** A queue file read; a missing or broken one is an empty queue (the queue sets the broken one aside). */
   static parse(text: string | null): QueueFile {
     if (text === null) return fresh();
-    try {
-      const parsed = queueFileSchema.safeParse(JSON.parse(text));
-      return parsed.success ? parsed.data : fresh();
-    } catch {
-      return fresh();
-    }
+    const parsed = queueFileSchema.safeParse(tryJson(text));
+    return parsed.success ? parsed.data : fresh();
+  }
+
+  /** Where a row's own file is kept: always under its own folder, whatever the queue file says. */
+  fileOf(row: QueueRow): string {
+    return join(this.io.inDir, row.id, safe(row.name));
   }
 
   rows(): readonly QueueRow[] {
@@ -115,15 +132,17 @@ export class SheetQueue {
   add(name: string, title: string, bytes: Uint8Array): Added {
     const clean = safe(name);
     const kind = sheetKind(clean);
-    if (!kind) return { ok: false, reason: `${clean} is not a photo, a PDF or a MusicXML file` };
-    if (bytes.length === 0) return { ok: false, reason: `${clean} is empty` };
-    if (bytes.length > MAX_FILE) return { ok: false, reason: `${clean} is larger than 60 MB` };
-    if (this.file.rows.length >= MAX_ROWS) return { ok: false, reason: 'the queue is full: save or throw away read rows first' };
-    const id = `q-${this.file.next}`;
+    if (!kind) return { ok: false, code: 'kind', reason: `${clean} is not a photo, a PDF or a MusicXML file` };
+    if (bytes.length === 0) return { ok: false, code: 'empty', reason: `${clean} is empty` };
+    if (bytes.length > MAX_FILE) return { ok: false, code: 'large', reason: `${clean} is larger than 60 MB` };
+    if (this.file.rows.length >= MAX_ROWS) return { ok: false, code: 'full', reason: 'the queue is full: save or throw away read rows first' };
+    let next = this.file.next;
+    while (this.io.exists(join(this.io.inDir, `q-${next}`)) || this.io.exists(join(this.io.outDir, `q-${next}`))) next++;
+    const id = `q-${next}`;
     const path = join(this.io.inDir, id, clean);
     this.io.writeFile(path, bytes);
     const row: QueueRow = { id, name: clean, path, title: title.trim().slice(0, 200) || titleOf(clean), kind, state: 'waiting' };
-    this.file = { ...this.file, next: this.file.next + 1, rows: [...this.file.rows, row] };
+    this.file = { ...this.file, next: next + 1, rows: [...this.file.rows, row] };
     this.store();
     return { ok: true, row };
   }
@@ -160,7 +179,7 @@ export class SheetQueue {
         this.store();
         let result: SheetResult;
         try {
-          result = await this.io.read(row.path, row.title, join(this.io.outDir, row.id));
+          result = await this.io.read(this.fileOf(row), row.title, join(this.io.outDir, row.id));
         } catch (e) {
           result = { ok: false, reason: e instanceof Error ? e.message : String(e) };
         }

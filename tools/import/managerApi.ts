@@ -30,12 +30,20 @@ function send(res: ServerResponse, status: number, body: unknown, type = 'applic
   res.end(type === 'application/json' ? JSON.stringify(body) : (body as Buffer));
 }
 
-/** Calls from the laptop itself only: another device on the network gets nothing. */
+/**
+ * Calls from the laptop itself only: another device on the network gets nothing, and the address asked for is the laptop's
+ * own name, so a page of another site that renames itself to the laptop (DNS rebinding) is refused too.
+ */
 export function fromLaptop(req: IncomingMessage): boolean {
-  return ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.socket.remoteAddress ?? '');
+  const peer = ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.socket.remoteAddress ?? '');
+  const host = (req.headers.host ?? '').replace(/:\d+$/u, '').toLowerCase();
+  return peer && ['localhost', '127.0.0.1', '[::1]'].includes(host);
 }
 
-/** A change may come only from the game's own pages: a page of another site carries its own `Origin`. */
+/**
+ * A change may come only from the game's own pages: a page of another site carries its own `Origin` and a cross-site
+ * `Sec-Fetch-Site`. A call with neither is a program on the laptop itself (curl), which may.
+ */
 export function sameOrigin(req: IncomingMessage): boolean {
   const origin = req.headers.origin;
   if (!origin) return req.headers['sec-fetch-site'] === undefined || req.headers['sec-fetch-site'] === 'same-origin';
@@ -47,6 +55,7 @@ export function sameOrigin(req: IncomingMessage): boolean {
 }
 
 function bodyOf(req: IncomingMessage): Promise<Buffer | null> {
+  if (Number(req.headers['content-length'] ?? 0) > MAX_FILE) return Promise.resolve(null);
   return new Promise((resolve) => {
     const chunks: Buffer[] = [];
     let size = 0;
@@ -70,14 +79,14 @@ export function managerHandler(server: ManagerServer): (req: IncomingMessage, re
       if (req.method === 'GET' && what === 'picture') {
         const row = server.queue.rows().find((r) => r.id === id);
         const type = row ? PICTURE_TYPES[extname(row.name).toLowerCase()] : undefined;
-        const bytes = row && type ? server.readFile(row.path) : null;
+        const bytes = row && type ? server.readFile(server.queue.fileOf(row)) : null;
         return bytes && type ? send(res, 200, bytes, type) : send(res, 404, { ok: false });
       }
       if (req.method !== 'POST') return send(res, 404, { ok: false, reason: 'no such request' });
       if (!sameOrigin(req)) return send(res, 403, { ok: false, reason: 'only the game itself may change the queue' });
       if (id === '') {
         const bytes = await bodyOf(req);
-        if (bytes === null) return send(res, 413, { ok: false, reason: 'larger than 60 MB' });
+        if (bytes === null) return send(res, 413, { ok: false, code: 'large', reason: 'larger than 60 MB' });
         const added = server.queue.add(url.searchParams.get('name') ?? '', url.searchParams.get('title') ?? '', bytes);
         if (added.ok) server.pump();
         return send(res, 200, added);
