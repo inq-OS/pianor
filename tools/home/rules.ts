@@ -146,6 +146,15 @@ export function parseBookWrite(text: string): { rev: number; errands: Record<str
  * the request's own Host, and a `Sec-Fetch-Site` must be `same-origin` or `none`. A page of another site or another local
  * port gets nothing, even where a preflight was answered.
  */
+/**
+ * A top-level open of one of the page's own files (not a call): another site may open the page, as the errand manager on the
+ * game's port does (SEC-11), since the page holds nothing a site can read and cannot be framed (`frame-ancestors 'self'`).
+ */
+export function pageOpened(headers: Record<string, string | string[] | undefined>, method: string | undefined, path: string): boolean {
+  return (method === 'GET' || method === 'HEAD') && !path.startsWith('/api/')
+    && headers['sec-fetch-mode'] === 'navigate' && headers['sec-fetch-dest'] === 'document' && headers['origin'] === undefined;
+}
+
 export function sameOrigin(headers: Record<string, string | string[] | undefined>): boolean {
   const origin = headers['origin'];
   if (origin !== undefined && origin !== `http://${String(headers['host'])}`) return false;

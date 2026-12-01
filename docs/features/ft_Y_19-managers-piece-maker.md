@@ -15,7 +15,7 @@ AX-0: the sheets from lessons are what the student most needs on the staff, and 
 
 ## Rules (AX-3 provisional until the maintainer has tried it)
 
-- **No game around it:** a plain page in the browser's own look, like the photo tool (no pixel art, characters, XP, bubble or tour). It opens from the teacher's screen and by its own address on the laptop (`/manager/`), only from the laptop itself (never on the home port), behind the teacher password (the session token of SEC-11 in [home-network-security.md](../home-network-security.md)).
+- **No game around it:** a plain page in the browser's own look, like the photo tool (no pixel art, characters, XP, bubble or tour). It opens from the teacher's screen and by its own address on the laptop (`/manager/`), only from the laptop itself (never on the home port), behind the power user's own password, as the errand manager (d317); it is not on the home port, so the controls of [home-network-security.md](../home-network-security.md) do not apply to it.
 - **One queue:** the manager drops or chooses many files at once (JPG, PNG, PDF, MusicXML; MIDI when ft_Y_04 reads it), and the teacher's phone adds its photos. Each is a row: its name, a small picture, its state (waiting, reading, read, not read with the reason), and once read its bars, key, meter and hands. The laptop reads one at a time in the background; the queue is kept in `private/photo/` and survives a restart.
 - **Readiness:** each read row shows the share of bars that came in whole (no bar to fill, no note dropped, no hand missing) as a number and a bar, worked out in `src/core/import/` from the reading's report. The rows can be sorted by it, so the quick ones come first.
 - **Check, then fix:** a row opens in the existing check step (turn and mark a photo again, key and clefs; for a PDF, the parts). Fix opens the game's piece maker straight on that piece, at its first problem bar, with the photo behind the staff; a key goes to the next problem bar; leaving the piece maker returns to the manager's page, never to the game's menus. AX-3 provisional: the fixing editor is the piece maker as it is, with no game menus or characters on the way, because a second note editor would cost far more than it saves.
@@ -36,7 +36,7 @@ All AX-3 provisional until built and tried.
 
 ## Plan
 
-1. TODO(builder, R3): the manager's page and its queue for files from the laptop, reusing the photo and book calls of `tools/vite-photo.ts`; readiness in `src/core/import/`, tests first (AC1 to AC3, AC6). Needs the session token (security step S3). Medium, one PR.
+1. TODO(builder, R3): the manager's page and its queue for files from the laptop, reusing the photo and book calls of `tools/vite-photo.ts`; readiness in `src/core/import/`, tests first (AC1 to AC3, AC6). Medium, one PR.
 2. TODO(builder, R3): the fix flow: the piece maker opened straight on a piece at a bar from the manager's page, the next-problem-bar key, back to the page; out to an own piece or a curriculum (AC4, AC5). Ergonomics review (d293). Medium, one PR.
 3. TODO(builder, R3): the teacher's phone photos as rows (with ft_Y_18 step 3). Small.
 4. NEEDS-HUMAN: AC7, the readiness of ten real sheets, once steps 1 and 2 are built; if it is far under 80 percent, the reading (cleaning, Audiveris settings) is the next work, not more tool.

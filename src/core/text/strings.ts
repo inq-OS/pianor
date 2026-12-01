@@ -1362,7 +1362,7 @@ export const strings = {
   'home.paused': 'Too many wrong keys. Wait a minute and try again.',
   'home.broken': 'The errands file cannot be read.',
   'home.noPlayers': 'No players yet. Open the teacher\'s Home page in Pianor once.',
-  'home.plainHttp': 'This page uses a plain connection: others on the same Wi-Fi could read it. Write nothing private.',
+  'home.plainHttp': 'Errands travel encrypted on the home Wi-Fi. A paired phone acts as the parent: keep it locked.',
   'home.list': 'Current list',
   'home.list.sent': 'Waiting at the door',
   'home.list.delivered': 'In the backpack',
@@ -1424,6 +1424,9 @@ export const strings = {
   'home.cashIns.none': 'None.',
   'home.cashIn.coins': '{count} errand {count|coin|coins} = {euros} €',
   'home.cashIn.mismatch': 'Does not match the coins given: {held} held by the history.',
+  'home.record.mismatch': 'The coin history on the laptop does not match the parents\' own record. A cash-in can only be declined until it is checked.',
+  'home.record.restart': 'Start the record again',
+  'home.record.restart.ask': 'Start the record again from the history as it is now? Only once you have checked the coins.',
   'home.cashIn.paid': 'Mark paid',
   'home.cashIn.given': 'Mark given',
   'home.cashIn.ask': 'Mark this as paid or given? The items leave the backpack.',
@@ -1454,7 +1457,7 @@ export const strings = {
   'teacherHome.openHere': 'Open the page here',
   'teacherHome.noNetwork': 'No home network found on this laptop.',
   'teacherHome.unavailable': 'This Pianor has no home helper (start it with the Pianor start file or npm run start:local).',
-  'teacherHome.plainHttp': 'Plain connection: others on the Wi-Fi could read the errands. Write nothing private.',
+  'teacherHome.plainHttp': 'Encrypted on the home Wi-Fi. A paired phone acts as the parent.',
 } as const;
 
 export type StringKey = keyof typeof strings;

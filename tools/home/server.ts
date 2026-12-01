@@ -8,7 +8,7 @@ import { emptyHomeFile, homeFileSchema, parseHomeFile, type HomeFile } from '../
 import { SecurityLog, logPath } from './securityLog.ts';
 import { encKey, open, seal } from '../../src/io/home/seal.ts';
 import { ANSWER_SIG_HEADER, TIME_HEADER, answerBase, sign } from '../../src/io/home/sign.ts';
-import { MAX_BODY, NonceBook, WrongKeyGate, callShaped, hostAllowed, isPrivateAddress, keyHash, parseBookWrite, sameOrigin, verifyCall } from './rules.ts';
+import { MAX_BODY, NonceBook, WrongKeyGate, callShaped, hostAllowed, isPrivateAddress, keyHash, pageOpened, parseBookWrite, sameOrigin, verifyCall } from './rules.ts';
 
 /**
  * The home helper of `npm run start:local` and the dev server (ft_Y_17 step 2): the game's own calls under `/home-api/` on the
@@ -227,7 +227,10 @@ export class HomeServer {
       if (path === '/home-api/status' && req.method === 'GET') return send(res, 200, this.status(file));
       if (path === '/home-api/pair') {
         const key = randomBytes(16).toString('hex');
-        this.write({ ...file, keyHash: keyHash(key) });
+        // the phones' coin record was signed under the old key: the new key's phones start one (SEC-12)
+        const errands = { ...file.errands };
+        delete errands.ledger;
+        this.write({ ...file, keyHash: keyHash(key), errands });
         this.log.write('paired', {});
         return send(res, 200, { key });
       }
@@ -251,7 +254,7 @@ export class HomeServer {
         this.log.write('bad-host', { address, path });
         return send(res, 403);
       }
-      if (!sameOrigin(req.headers)) {
+      if (!sameOrigin(req.headers) && !pageOpened(req.headers, req.method, path)) {
         this.log.write('cross-origin', { address, path });
         return send(res, 403);
       }

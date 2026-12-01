@@ -87,9 +87,15 @@ test.describe('the errand manager of a power user (ft_Y_17, ft_Y_20)', () => {
     await parent.goto(`http://127.0.0.1:${shown.status!.homePort}/?lang=en#k=${shown.key!}`);
     await expect(parent.getByRole('heading', { name: 'Errands from home' })).toBeVisible();
     await expect(parent.getByRole('button', { name: '+ New list' })).toBeVisible();
-    // the key left the address once kept
+    // the key left the address, and the laptop's own browser keeps nothing (SEC-11)
     expect(new URL(parent.url()).hash).toBe('');
+    expect(await parent.evaluate(() => localStorage.getItem('pianor-home-key'))).toBeNull();
     await parent.close();
+    // SEC-11: the page opened here gets the key handed over by a message, never in its address
+    const [here] = await Promise.all([context.waitForEvent('page'), clickButton(page, 'teacherHome', await sceneButton(page, 'teacherHome', 'Open the page here'))]);
+    await expect(here.getByRole('button', { name: '+ New list' })).toBeVisible();
+    expect(here.url()).not.toContain(shown.key!);
+    await here.close();
     await clickButton(page, 'teacherHome', await sceneButton(page, 'teacherHome', 'Turn off'));
     await expect.poll(() => words(page)).toContain('Helper off');
     // Back shuts it: the next visit asks for the password again (ft_Y_20.AC6)
@@ -100,7 +106,7 @@ test.describe('the errand manager of a power user (ft_Y_17, ft_Y_20)', () => {
     expectNoErrors(errors);
   });
 
-  test('ft_Y_17.AC13 ft_Y_17.AC14 ft_Y_17.AC15 on the parent\'s page: remind an errand with a ready line, decline a cash-in, change and take back a list', async ({ page, context }) => {
+  test('ft_Y_17.AC13 ft_Y_17.AC14 ft_Y_17.AC15 on the parent\'s page: remind an errand with a ready line, decline a cash-in, change and take back a list; coins written on the laptop show (SEC-12)', async ({ page, context }) => {
     const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
     await openErrands(page);
     await expect.poll(() => words(page)).toContain('Turn');
@@ -173,6 +179,21 @@ test.describe('the errand manager of a power user (ft_Y_17, ft_Y_20)', () => {
     await parent.getByRole('button', { name: 'Yes' }).click();
     await expect.poll(async () => (await book())?.list?.state).toBe('withdrawn');
     await expect(parent.getByRole('button', { name: '+ New list' })).toBeVisible();
+    // SEC-12: coins written on the laptop that no parent's phone gave show on the page, until the parent starts the record again
+    const record = parent.getByRole('alert').filter({ hasText: 'own record' });
+    await expect(record).toHaveCount(0);
+    await page.evaluate(async () => {
+      type Book = { history: { player: string; balance: number }[] };
+      await window.__game.registry.get('context').teacher.home.change((book: Book) => {
+        const balance = book.history.filter((h) => h.player === 'e2e-parent').at(-1)?.balance ?? 0;
+        return { ok: true, book: { ...book, history: [...book.history, { kind: 'granted', player: 'e2e-parent', ref: 'l-forged', coins: 50, balance: balance + 50 }] } };
+      });
+    });
+    await expect(record).toBeVisible({ timeout: 15_000 });
+    await parent.screenshot({ path: 'test-results/errands-phone-record.png' });
+    await parent.getByRole('button', { name: 'Start the record again' }).click();
+    await parent.getByRole('button', { name: 'Yes' }).click();
+    await expect(record).toHaveCount(0);
     await parent.close();
     await clickButton(page, 'teacherHome', await sceneButton(page, 'teacherHome', 'Turn off'));
     await expect.poll(() => words(page)).toContain('Helper off');

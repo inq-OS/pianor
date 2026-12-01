@@ -1,8 +1,9 @@
 /**
  * The parent's page of errands from home (ft_Y_17): served by the laptop's home port to a paired phone (and opened on the
- * laptop from the teacher's Home page). The key comes in the address's `#` part once, is kept on this phone and dropped
- * from the address. Every change goes through a rule of `core/errands` and previews its result before it is sent (d286).
- * Parent text is only ever set as text, never as markup (Security).
+ * laptop from the teacher's Home page). On a phone the key comes in the address's `#` part once, is kept on the phone and
+ * dropped from the address; on the laptop itself it is handed over by the errand manager and kept nowhere (SEC-11), so the
+ * laptop never holds the key the phones sign their coin record with (SEC-12). Every change goes through a rule of
+ * `core/errands` and previews its result before it is sent (d286). Parent text is only ever set as text, never as markup.
  */
 import './page.css';
 import { z } from 'zod';
@@ -12,12 +13,19 @@ import {
   COIN_PRESETS, MAX_SAVED, forgetErrand, markPaid, remindErrand, saveErrand, openListOf, sendBack, sendList, setCoinCents, takeBack,
   type Carrier, type Errand, type ErrandBook, type ErrandList, type ErrandState, type Prize, type ReadyLine, type SavedErrand, type Step,
 } from '../core/errands/errands';
+import { ledgerMismatches, restartLedger, withLedger, type LedgerCheck } from '../core/errands/ledger';
 import { setLanguage } from '../core/text/language';
 import { t, type StringKey } from '../core/text/strings';
-import { createHomeClient, type BookRead } from '../io/home/homeClient';
+import { createHomeClient, type BookRead, type HomeClient } from '../io/home/homeClient';
+import { HOME_READY, isLoopback } from '../io/home/handover';
+import { checkLedger, ledgerKey, signLedger } from '../io/home/ledgerSeal';
+import { macKey } from '../io/home/sign';
+import { bytesToHex } from '@noble/hashes/utils.js';
 import { carrierName, euros, newListId, placeholderPicture } from './view';
 
 const KEY_STORE = 'pianor-home-key';
+/** The last record number this phone saw (SEC-12): an older record put back on the laptop then shows. */
+const SEEN_STORE = 'pianor-home-ledger-seen';
 // the page's CSP allows no eval: zod checks without its compiled fast path
 z.config({ jitless: true });
 
@@ -28,24 +36,79 @@ setLanguage(params.get('lang') === 'en' ? 'en' : 'et');
 document.documentElement.lang = params.get('lang') === 'en' ? 'en' : 'et';
 document.title = t('home.title');
 
-function takeKey(): string {
-  const fromHash = /(?:^#|&)k=([0-9a-f]{32})(?:&|$)/u.exec(location.hash)?.[1];
+/** Whether this page may keep things: on a phone yes (if the browser lets it), on the laptop itself never (SEC-11). */
+const keeps = !isLoopback(location.hostname);
+
+function stored(name: string): string | null {
   try {
-    if (fromHash) localStorage.setItem(KEY_STORE, fromHash);
+    return keeps ? localStorage.getItem(name) : null;
   } catch {
-    // a phone that keeps nothing: the key lives only in this page's memory
+    return null;
   }
-  if (fromHash) history.replaceState(null, '', location.pathname + location.search);
-  let kept: string | null;
-  try {
-    kept = localStorage.getItem(KEY_STORE);
-  } catch {
-    kept = null;
-  }
-  return fromHash ?? kept ?? '';
 }
 
-const client = createHomeClient({ kind: 'parent', key: takeKey() });
+function store(name: string, value: string): void {
+  try {
+    if (keeps) localStorage.setItem(name, value);
+  } catch {
+    // a phone that keeps nothing: it lives only in this page's memory
+  }
+}
+
+/** The key handed over by the errand manager that opened this page on the laptop (never in the address: it would stay in the browser's history). */
+function handedKey(): Promise<string> {
+  const opener = window.opener as Window | null;
+  if (keeps || !opener) return Promise.resolve('');
+  return new Promise((resolve) => {
+    const done = (key: string) => {
+      window.removeEventListener('message', onMessage);
+      resolve(key);
+    };
+    const onMessage = (e: MessageEvent) => {
+      const key = (e.data as { k?: unknown } | null)?.k;
+      if (e.source === opener && typeof key === 'string' && /^[0-9a-f]{32}$/u.test(key)) done(key);
+    };
+    window.addEventListener('message', onMessage);
+    opener.postMessage(HOME_READY, '*');
+    setTimeout(() => done(''), 3000);
+  });
+}
+
+async function takeKey(): Promise<string> {
+  const fromHash = /(?:^#|&)k=([0-9a-f]{32})(?:&|$)/u.exec(location.hash)?.[1];
+  if (fromHash) {
+    store(KEY_STORE, fromHash);
+    history.replaceState(null, '', location.pathname + location.search);
+  }
+  if (!keeps) {
+    // a key an older Pianor kept on the laptop goes
+    try {
+      localStorage.removeItem(KEY_STORE);
+    } catch {
+      // nothing kept
+    }
+  }
+  return fromHash ?? stored(KEY_STORE) ?? (await handedKey());
+}
+
+let client: HomeClient = createHomeClient({ kind: 'parent', key: '' });
+/** The key the phones sign their coin record with (SEC-12); null without a key. */
+let recordKey: Uint8Array | null = null;
+/** The last record number seen under this key: kept as `<key's fingerprint>:<number>`, so a new code starts at 0. */
+let seen = 0;
+let fingerprint = '';
+
+/** The book's coin record as this phone sees it. */
+function ledgerCheck(book: ErrandBook): LedgerCheck {
+  return recordKey ? checkLedger(recordKey, book.ledger, seen) : { ok: false, why: 'none' };
+}
+
+/** The players whose coin history the record does not back; every player with a history when the record was changed. */
+function ledgerTrouble(book: ErrandBook): ReadonlySet<string> {
+  const check = ledgerCheck(book);
+  if (check.ok) return ledgerMismatches(book, check.entries);
+  return check.why === 'changed' ? new Set(book.history.map((h) => h.player)) : new Set();
+}
 
 // ---- state ----
 
@@ -55,7 +118,7 @@ interface DraftErrand { picture: string | null; words: string; line: string; kee
 interface Draft { errands: DraftErrand[]; carrier: Carrier; prize: Prize; previewing: boolean; missing: boolean; editing?: string }
 /** A change waiting for the parent's yes, shown with its result; `ready` is the line picked for a send-back or a reminder (null: the written one). */
 interface Pending {
-  kind: 'confirm' | 'send-back' | 'remind' | 'take-back' | 'paid' | 'decline' | 'coin-value' | 'forget';
+  kind: 'confirm' | 'send-back' | 'remind' | 'take-back' | 'paid' | 'decline' | 'coin-value' | 'forget' | 'restart-record';
   list?: string; errand?: string; cashIn?: string; cents?: number; saved?: string; ready?: ReadyLine | null;
 }
 
@@ -83,7 +146,13 @@ const pic = (id: string) => h('span', { class: 'pic', 'aria-hidden': 'true' }, p
 
 /** Applies a rule and reads the book again; true when it was written. */
 async function apply(rule: (book: ErrandBook) => Step): Promise<boolean> {
-  const result = await client.change(rule);
+  // the phone's own coin record goes with every change (SEC-12)
+  const result = await client.change((book) => {
+    const step = rule(book);
+    if (!step.ok || !recordKey) return step;
+    const key = recordKey;
+    return { ok: true, book: withLedger(book, step.book, ledgerCheck(book), (seq, entries) => signLedger(key, seq, entries)) };
+  });
   state.pending = null;
   state.notice = result.ok ? t('home.saved') : t('home.refused', { why: result.why });
   await refresh();
@@ -93,6 +162,11 @@ async function apply(rule: (book: ErrandBook) => Step): Promise<boolean> {
 async function refresh(): Promise<void> {
   state.read = await client.readBook();
   if (state.read.ok) {
+    const check = ledgerCheck(state.read.book);
+    if (check.ok && check.seq > seen) {
+      seen = check.seq;
+      store(SEEN_STORE, `${fingerprint}:${seen}`);
+    }
     const players = state.read.book.players;
     if (!players.some((p) => p.id === state.player)) state.player = players[0]?.id ?? null;
   }
@@ -323,7 +397,7 @@ function cashIns(book: ErrandBook, player: string): HTMLElement {
     h('h2', {}, t('home.cashIns')),
     asks.length === 0 && h('p', { class: 'note' }, t('home.cashIns.none')),
     ...asks.map((c) => {
-      const mismatch = cashInMismatch(book, c);
+      const mismatch = cashInMismatch(book, c) || ledgerTrouble(book).has(player);
       const pending = (state.pending?.kind === 'paid' || state.pending?.kind === 'decline') && state.pending.cashIn === c.id ? state.pending : null;
       const token = c.item.kind === 'token' ? book.lists.find((l) => c.item.kind === 'token' && l.id === c.item.list)?.prize : undefined;
       const label = c.item.kind === 'errand-coins'
@@ -341,6 +415,20 @@ function cashIns(book: ErrandBook, player: string): HTMLElement {
           h('button', { class: 'primary', onclick: () => void apply((b) => (pending.kind === 'paid' ? markPaid : declineCashIn)(b, c.id)) }, t('home.yes')),
           h('button', { onclick: () => { state.pending = null; render(); } }, t('home.cancel')))));
     }));
+}
+
+/** The parents' own coin record does not back this player's history (SEC-12): said once, with the way to start it again. */
+function recordWarning(book: ErrandBook, player: string): HTMLElement | null {
+  if (!ledgerTrouble(book).has(player) || !recordKey) return null;
+  const key = recordKey;
+  const asking = state.pending?.kind === 'restart-record';
+  const seq = Math.max(seen, book.ledger?.seq ?? 0) + 1;
+  return h('section', {},
+    h('p', { class: 'mismatch', role: 'alert' }, t('home.record.mismatch')),
+    !asking && h('div', { class: 'bar' }, h('button', { onclick: () => { state.pending = { kind: 'restart-record' }; render(); } }, t('home.record.restart'))),
+    asking && h('div', { class: 'ask' }, h('p', {}, t('home.record.restart.ask')), h('div', { class: 'bar' },
+      h('button', { class: 'primary', onclick: () => void apply((b) => ({ ok: true, book: restartLedger(b, seq, (n, entries) => signLedger(key, n, entries)) })) }, t('home.yes')),
+      h('button', { onclick: () => { state.pending = null; render(); } }, t('home.cancel')))));
 }
 
 function coinValue(book: ErrandBook): HTMLElement {
@@ -376,7 +464,7 @@ function render(): void {
       else if (list) parts.push(openList(book, list));
       else if (state.draft && !state.draft.editing) parts.push(state.draft.previewing ? draftPreview(book, state.draft) : draftForm(book, state.draft));
       else parts.push(h('div', { class: 'bar' }, h('button', { class: 'primary', onclick: () => { state.draft = newDraft(); render(); } }, `+ ${t('home.new')}`)));
-      parts.push(cashIns(book, player), coinValue(book));
+      parts.push(recordWarning(book, player), cashIns(book, player), coinValue(book));
     }
   }
   if (state.notice) parts.push(h('p', { class: 'note', role: 'status' }, state.notice));
@@ -384,7 +472,14 @@ function render(): void {
   page.replaceChildren(...parts.filter((p): p is Node | string => p !== null && p !== false));
 }
 
-void refresh();
+void takeKey().then((key) => {
+  client = createHomeClient({ kind: 'parent', key });
+  recordKey = key ? ledgerKey(key) : null;
+  fingerprint = key ? bytesToHex(macKey(key)).slice(0, 16) : '';
+  const [was, number] = (stored(SEEN_STORE) ?? '').split(':');
+  seen = key && was === fingerprint ? Number(number) || 0 : 0;
+  return refresh();
+});
 // the student's ticks show up while the page is open; not while the parent is in the middle of something
 setInterval(() => {
   if (!state.draft && !state.pending && !document.hidden) void refresh();

@@ -4,7 +4,7 @@ import { DEFAULT_TEACHER_RECORD, TEACHER_RECORD_KEY } from '../../core/admin/tea
 import { createPasswordLock, type PasswordLock } from '../admin/passwordLock';
 import { createHomeClient, type Fetch, type HomeClient } from '../home/homeClient';
 
-/** Where the last pairing key is kept on this device, so the teacher's screen can open the parent's page here too (ft_Y_17). */
+/** Where an older Pianor kept the last pairing key; it is removed, as the laptop keeps no key (SEC-11). */
 export const HOME_KEY_KEY = 'pianor-teacher/home-key';
 
 /**
@@ -15,18 +15,14 @@ export interface TeacherDesk {
   readonly lock: PasswordLock;
   /** Errands from home (ft_Y_17): the game's calls to its own server. */
   readonly home: HomeClient;
-  /** The last pairing key made on this device, or null. */
-  homeKey(): Promise<string | null>;
-  setHomeKey(key: string): Promise<void>;
 }
 
 /** The teacher's desk on the device's store, where her password record is kept (d140). `now` is the clock, for tests. */
 export function createTeacherDesk(store: KeyValueStore, now?: () => number, fetch?: Fetch): TeacherDesk {
+  void store.remove(HOME_KEY_KEY).catch(() => undefined);
   return {
     lock: createPasswordLock(store, TEACHER_RECORD_KEY, DEFAULT_TEACHER_RECORD, now),
     home: createHomeClient({ kind: 'game' }, fetch),
-    homeKey: () => store.get(HOME_KEY_KEY).catch(() => null),
-    setHomeKey: (key) => store.set(HOME_KEY_KEY, key),
   };
 }
 

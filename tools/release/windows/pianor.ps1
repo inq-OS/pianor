@@ -124,6 +124,13 @@ function Test-SameOrigin($headers) {
   return ($null -eq $site -or $site -eq 'same-origin' -or $site -eq 'none')
 }
 
+# A top-level open of one of the page's own files (not a call), which another site may make: the same rule as tools/home/rules.ts
+function Test-PageOpened($headers, [string]$method, [string]$path) {
+  if ($method -ne 'GET' -and $method -ne 'HEAD') { return $false }
+  if ($path.StartsWith('/api/')) { return $false }
+  return ($headers['sec-fetch-mode'] -eq 'navigate' -and $headers['sec-fetch-dest'] -eq 'document' -and $null -eq $headers['origin'])
+}
+
 function Get-KeyHash([string]$key) {
   $sha = [System.Security.Cryptography.SHA256]::Create()
   try { $bytes = $sha.ComputeHash([System.Text.Encoding]::UTF8.GetBytes($key)) } finally { $sha.Dispose() }
@@ -374,6 +381,16 @@ function Test-Book($book) {
   if (-not ($players -is [array]) -or $players.Count -gt 16) { return $false }
   if (-not ($cents -is [int] -or $cents -is [long]) -or $cents -lt 1 -or $cents -gt 100000) { return $false }
   foreach ($name in @('lists', 'cashIns', 'history')) { if (-not ((Get-Field $book $name) -is [array])) { return $false } }
+  # the phones' signed coin record (SEC-12): its shape only; the phones check its signature
+  $ledger = Get-Field $book 'ledger'
+  if ($null -ne $ledger) {
+    if (-not ($ledger -is [System.Management.Automation.PSCustomObject])) { return $false }
+    $seq = Get-Field $ledger 'seq'
+    $mac = Get-Field $ledger 'mac'
+    if (-not ($seq -is [int] -or $seq -is [long]) -or $seq -lt 1) { return $false }
+    if (-not ($mac -is [string]) -or $mac -cnotmatch '^[0-9a-f]{64}$') { return $false }
+    if (-not ((Get-Field $ledger 'entries') -is [array])) { return $false }
+  }
   $saved = Get-Field $book 'saved'
   if ($null -ne $saved) {
     if (-not ($saved -is [array]) -or $saved.Count -gt 16) { return $false }
@@ -436,6 +453,8 @@ function Invoke-Local($req) {
   if ($req.Path -eq '/home-api/pair') {
     $key = New-Key
     $state | Add-Member -NotePropertyName keyHash -NotePropertyValue (Get-KeyHash $key) -Force
+    # the phones' coin record was signed under the old key: the new key's phones start one (SEC-12)
+    if ($null -ne $state.errands.PSObject.Properties['ledger']) { $state.errands.PSObject.Properties.Remove('ledger') }
     Write-Home $state
     Write-SecurityLog 'paired'
     return (New-Answer 200 ([pscustomobject]@{ key = $key }))
@@ -447,7 +466,7 @@ function Invoke-Local($req) {
 function Invoke-Home($req) {
   if (-not (Test-PrivateAddress $req.Remote)) { Write-SecurityLog 'not-private' $req.Remote $req.Path; return $null }
   if (-not (Test-HostAllowed $req.Headers['host'] (Get-OwnAddresses) $HomePort)) { Write-SecurityLog 'bad-host' $req.Remote $req.Path; return (New-Answer 403 $null) }
-  if (-not (Test-SameOrigin $req.Headers)) { Write-SecurityLog 'cross-origin' $req.Remote $req.Path; return (New-Answer 403 $null) }
+  if (-not (Test-SameOrigin $req.Headers) -and -not (Test-PageOpened $req.Headers $req.Method $req.Path)) { Write-SecurityLog 'cross-origin' $req.Remote $req.Path; return (New-Answer 403 $null) }
   if (Test-Paused) { Write-SecurityLog 'paused' $req.Remote $req.Path; return (New-Answer 429 $null) }
   if ($req.Path -eq '/api/book') {
     # a call with no signature of the right shape is refused before its size is: the same order as the Node server
