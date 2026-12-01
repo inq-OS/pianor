@@ -31,6 +31,17 @@ export class ProfilePasswordScene extends PasswordChangeScene {
     super.init();
   }
 
+  /** The settings' key may be pressed before it knew whether a password is set: the record itself decides the old box. */
+  override create(): void {
+    super.create();
+    const context = contextOf(this);
+    void context.profileLocks.hasActivePassword(context.profiles.profile.id).catch(() => null).then((locked) => {
+      if (locked === null || locked === this.askOld || !this.scene.isActive()) return;
+      this.init({ locked, settings: this.settings });
+      this.redraw();
+    });
+  }
+
   protected lock() {
     return contextOf(this).profileLocks.forProfile(contextOf(this).profiles.profile.id);
   }
