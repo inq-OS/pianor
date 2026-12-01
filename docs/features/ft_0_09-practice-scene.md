@@ -12,9 +12,15 @@ Index: [FEATURES.md](FEATURES.md).
 
 Pick a piece, play it in Wait mode with the staff on a mock or real keyboard, gentle feedback, a results screen with stars (combines ft_0_05 to ft_0_08). Built in two slices, ft_0_09a (thin slice: one chart, staff, Wait mode, no audio; d013) and ft_0_09b (audio, results, full flow; d017). The real-keyboard playtest is open.
 
+## Rules
+
+1. **Focus: the staff alone.** The Focus cell in the strip (four corners round three staff lines, last before More; not in the intro's lesson) or K shows the staff alone on the whole screen: the strip, the door, the gear, the piano's and backpack's pictures, Kiur and his bubble, the song map, the stats pane and the ramp panel are gone, and the staff is laid out again for every row at the player's own lines setting, so the notes grow. The play goes on as it was: the piano keys, the judging, the cursor, the hints that are on, the marks and the beat lanes. A click or a tap anywhere brings the rest back and does nothing else (no bar, button or bubble under it is pressed); K and Esc bring it back too, Esc before any other meaning; a piano key never does. The focus lasts through the restarts of this visit (a lap, a tempo change, a learning run) and ends with the visit (the score screen, the door); it is never saved. AX-3 provisional: the cell's place, the K key and no mark that the focus is on. TODO(architect, R2): confirm them with the maintainer after the ergonomics review.
+
 ## Acceptance criteria
 
 - **ft_0_09.AC1** A Playwright test plays a whole piece with the mock keyboard and checks the results screen.
 - **ft_0_09.AC2** A screenshot test covers the staff at two sizes.
 - **ft_0_09.AC3** Hints (note names, finger numbers) toggle and are recorded in results.
 - **ft_0_09.AC4** A real-keyboard session with the student, written up as a session file in `docs/playtests/`. [human]
+- **ft_0_09.AC5** The Focus cell gives the staff every row of the screen with nothing drawn round it, and a click anywhere (on a bar, where the door stood) brings the rest back without pressing what is under it.
+- **ft_0_09.AC6** In the focus the piano keys are played and judged and the focus stays (also over a start again); Esc brings the rest back before it goes to the door.
