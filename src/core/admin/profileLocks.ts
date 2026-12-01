@@ -1,5 +1,5 @@
 /**
- * Each player's own password or PIN (ft_1_07 rule "Player password", d315): one per-device record outside every profile, as the
+ * Each player's own password or PIN (ft_1_07 rule "Player password", d316): one per-device record outside every profile, as the
  * admin record is (d082), holding a salt and a SHA-256 hash of `salt:password` per player id, never the password itself. No
  * entry means no password, the default. A child lock against siblings, not security. Pure: the hashing itself is in `io/admin`.
  */

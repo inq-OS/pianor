@@ -89,7 +89,7 @@ export interface GameContext {
   ownSongs: OwnSongs;
   /** Checks the admin password; scenes never read the stored record. */
   admin: AdminAccess;
-  /** Each player's own password or PIN (ft_1_07, d316); the admin resets one, the power user role (d315) counts only with one. */
+  /** Each player's own password or PIN (ft_1_07, d316); the admin resets one, the power user role counts only with one. */
   profileLocks: ProfileLockAccess;
   /** The teacher's desk behind the academic hat (ft_1_26, d140): her own password, the curricula and their statuses. */
   teacher: TeacherDesk;

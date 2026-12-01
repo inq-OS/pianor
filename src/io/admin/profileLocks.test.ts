@@ -30,7 +30,7 @@ describe('players\' passwords on a store (ft_1_07, d316)', () => {
     expect(await locks.hasActivePassword('anna')).toBe(false);
   });
 
-  it('ft_1_07.AC14 the admin\'s reset clears a password without knowing it', async () => {
+  it('ft_1_07.AC14 a reset by the admin clears a password without knowing it', async () => {
     const locks = createProfileLocks(new MemoryStore());
     await locks.setPassword('anna', '', '1234', '1234');
     await locks.setPassword('mari', '', '9', '9');

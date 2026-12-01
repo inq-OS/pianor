@@ -9,7 +9,7 @@ import { sha256Hex } from './sha256';
 
 /**
  * Each player's own password or PIN (ft_1_07, d316). Scenes get only this, never the stored record. The power user role
- * (d315) counts only for a player with `hasActivePassword`; the admin's user table resets one with `reset`.
+ * counts only for a player with `hasActivePassword`; the admin's user table resets one with `reset`.
  */
 export interface ProfileLockAccess {
   /** True when player `id` has a password set. */

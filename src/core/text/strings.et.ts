@@ -313,7 +313,7 @@ export const stringsEt: Record<StringKey, string> = {
   'profileGate.hint': 'Sellel mängijal on parool või PIN. Sisesta see ja vajuta Enter.',
   'profilePassword.title': 'Minu parool',
   'profilePassword.hintNew': 'Kirjuta parool või PIN kaks korda; siis küsitakse seda iga kord, kui sinu mängija avatakse. Tab vahetab kasti, Enter salvestab, Esc tühistab.',
-  'profilePassword.hintLocked': 'Kirjuta oma parool, siis uus kaks korda, või vajuta „Parool maha“. Tab vahetab kasti, Enter salvestab, Esc tühistab.',
+  'profilePassword.hintLocked': 'Kirjuta oma parool, siis uus kaks korda, või vajuta Parool maha. Tab vahetab kasti, Enter salvestab, Esc tühistab.',
   'profilePassword.remove': 'Parool maha',
   'profile.defaultName': 'Mängija {n}',
   'profile.blankName': 'Mängija',
