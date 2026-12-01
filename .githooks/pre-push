@@ -1,10 +1,15 @@
 #!/bin/sh
-# The branch name rule of d042 on every branch pushed, before anything leaves this machine.
-# For the full check before every push too, copy pre-push.example to `.githooks/pre-push.local` (untracked).
+# The branch name rule of d042 on every new branch pushed, before anything leaves this machine. A delete and a push to a
+# branch already on the remote are not judged, so older branches can still be updated and cleaned up.
+# For the full check before every push too, copy pre-push.example to `.githooks/pre-push.local` (untracked); it gets the
+# same arguments and ref list.
 cd "$(git rev-parse --show-toplevel)" || exit 1
-while read -r _local_ref _local_sha remote_ref _remote_sha; do
-  case "$remote_ref" in
-    refs/heads/*) node --experimental-strip-types --no-warnings tools/ci/branch-name-cli.ts "${remote_ref#refs/heads/}" || exit 1 ;;
-  esac
-done
-if [ -x .githooks/pre-push.local ]; then exec .githooks/pre-push.local "$@"; fi
+refs=$(cat)
+zero='^0+$'
+printf '%s\n' "$refs" | while read -r _local_ref local_sha remote_ref remote_sha; do
+  case "$remote_ref" in refs/heads/*) ;; *) continue ;; esac
+  if printf '%s' "$local_sha" | grep -Eq "$zero"; then continue; fi
+  if ! printf '%s' "$remote_sha" | grep -Eq "$zero"; then continue; fi
+  node --experimental-strip-types --no-warnings tools/ci/branch-name-cli.ts "${remote_ref#refs/heads/}" || exit 1
+done || exit 1
+if [ -x .githooks/pre-push.local ]; then printf '%s\n' "$refs" | exec .githooks/pre-push.local "$@"; fi
