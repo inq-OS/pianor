@@ -13,7 +13,7 @@ import {
   COIN_PRESETS, MAX_SAVED, forgetErrand, markPaid, remindErrand, saveErrand, openListOf, sendBack, sendList, setCoinCents, takeBack,
   type Carrier, type Errand, type ErrandBook, type ErrandList, type ErrandState, type Prize, type ReadyLine, type SavedErrand, type Step,
 } from '../core/errands/errands';
-import { ledgerMismatches, restartLedger, withLedger, type LedgerCheck } from '../core/errands/ledger';
+import { ledgerTroubles, restartLedger, withLedger, type LedgerCheck } from '../core/errands/ledger';
 import { setLanguage } from '../core/text/language';
 import { t, type StringKey } from '../core/text/strings';
 import { createHomeClient, type BookRead, type HomeClient } from '../io/home/homeClient';
@@ -55,6 +55,14 @@ function store(name: string, value: string): void {
   }
 }
 
+function hostOf(origin: string): string {
+  try {
+    return new URL(origin).hostname;
+  } catch {
+    return '';
+  }
+}
+
 /** The key handed over by the errand manager that opened this page on the laptop (never in the address: it would stay in the browser's history). */
 function handedKey(): Promise<string> {
   const opener = window.opener as Window | null;
@@ -66,7 +74,8 @@ function handedKey(): Promise<string> {
     };
     const onMessage = (e: MessageEvent) => {
       const key = (e.data as { k?: unknown } | null)?.k;
-      if (e.source === opener && typeof key === 'string' && /^[0-9a-f]{32}$/u.test(key)) done(key);
+      // only the game on this laptop hands a key over: a site that opened this page could hand a wrong one (and pause the port)
+      if (e.source === opener && isLoopback(hostOf(e.origin)) && typeof key === 'string' && /^[0-9a-f]{32}$/u.test(key)) done(key);
     };
     window.addEventListener('message', onMessage);
     opener.postMessage(HOME_READY, '*');
@@ -103,11 +112,9 @@ function ledgerCheck(book: ErrandBook): LedgerCheck {
   return recordKey ? checkLedger(recordKey, book.ledger, seen) : { ok: false, why: 'none' };
 }
 
-/** The players whose coin history the record does not back; every player with a history when the record was changed. */
+/** The players whose coin history the parents' record does not back (SEC-12); none on a page without a key. */
 function ledgerTrouble(book: ErrandBook): ReadonlySet<string> {
-  const check = ledgerCheck(book);
-  if (check.ok) return ledgerMismatches(book, check.entries);
-  return check.why === 'changed' ? new Set(book.history.map((h) => h.player)) : new Set();
+  return recordKey ? ledgerTroubles(book, ledgerCheck(book)) : new Set();
 }
 
 // ---- state ----
@@ -397,7 +404,9 @@ function cashIns(book: ErrandBook, player: string): HTMLElement {
     h('h2', {}, t('home.cashIns')),
     asks.length === 0 && h('p', { class: 'note' }, t('home.cashIns.none')),
     ...asks.map((c) => {
-      const mismatch = cashInMismatch(book, c) || ledgerTrouble(book).has(player);
+      // the parents' record not backing the history (said once above, SEC-12) leaves Not now only, as a mismatch does
+      const own = cashInMismatch(book, c);
+      const mismatch = own || ledgerTrouble(book).has(player);
       const pending = (state.pending?.kind === 'paid' || state.pending?.kind === 'decline') && state.pending.cashIn === c.id ? state.pending : null;
       const token = c.item.kind === 'token' ? book.lists.find((l) => c.item.kind === 'token' && l.id === c.item.list)?.prize : undefined;
       const label = c.item.kind === 'errand-coins'
@@ -405,7 +414,7 @@ function cashIns(book: ErrandBook, player: string): HTMLElement {
         : token && token.kind === 'token' ? prizeText(book, token) : '';
       return h('div', { class: 'card' },
         h('div', { class: 'row' }, pic(c.item.kind === 'errand-coins' ? 'errand-coins' : token?.kind === 'token' ? token.token : 'other'), h('span', { class: 'grow' }, label)),
-        mismatch && h('p', { class: 'mismatch' }, t('home.cashIn.mismatch', { held: coinBalance(book, player) })),
+        own && h('p', { class: 'mismatch' }, t('home.cashIn.mismatch', { held: coinBalance(book, player) })),
         // a mismatch is never marked paid, but it can always be declined (ft_Y_17.AC15)
         !pending && h('div', { class: 'bar' },
           !mismatch && h('button', { class: 'primary', onclick: () => { state.pending = { kind: 'paid', cashIn: c.id }; render(); } }, t(c.item.kind === 'token' ? 'home.cashIn.given' : 'home.cashIn.paid')),
@@ -424,11 +433,12 @@ function recordWarning(book: ErrandBook, player: string): HTMLElement | null {
   const asking = state.pending?.kind === 'restart-record';
   const seq = Math.max(seen, book.ledger?.seq ?? 0) + 1;
   return h('section', {},
-    h('p', { class: 'mismatch', role: 'alert' }, t('home.record.mismatch')),
+    h('p', { class: 'mismatch', role: 'alert' }, t(ledgerCheck(book).ok ? 'home.record.mismatch' : 'home.record.none', { name: book.players.find((p) => p.id === player)?.name ?? '' })),
     !asking && h('div', { class: 'bar' }, h('button', { onclick: () => { state.pending = { kind: 'restart-record' }; render(); } }, t('home.record.restart'))),
     asking && h('div', { class: 'ask' }, h('p', {}, t('home.record.restart.ask')), h('div', { class: 'bar' },
-      h('button', { class: 'primary', onclick: () => void apply((b) => ({ ok: true, book: restartLedger(b, seq, (n, entries) => signLedger(key, n, entries)) })) }, t('home.yes')),
-      h('button', { onclick: () => { state.pending = null; render(); } }, t('home.cancel')))));
+      // the safe way first and as the main button: accepting approves whatever was changed
+      h('button', { class: 'primary', onclick: () => { state.pending = null; render(); } }, t('home.cancel')),
+      h('button', { onclick: () => void apply((b) => ({ ok: true, book: restartLedger(b, seq, (n, entries) => signLedger(key, n, entries)) })) }, t('home.record.restart.yes')))));
 }
 
 function coinValue(book: ErrandBook): HTMLElement {
@@ -457,6 +467,7 @@ function render(): void {
     const player = state.player;
     if (!player) parts.push(h('p', { class: 'note' }, t('home.noPlayers')));
     else {
+      parts.push(recordWarning(book, player));
       const list = openListOf(book, player);
       // the list being changed was closed meanwhile (taken back elsewhere, or its last errand confirmed and its prize given)
       if (state.draft?.editing && state.draft.editing !== list?.id) state.draft = null;
@@ -464,7 +475,7 @@ function render(): void {
       else if (list) parts.push(openList(book, list));
       else if (state.draft && !state.draft.editing) parts.push(state.draft.previewing ? draftPreview(book, state.draft) : draftForm(book, state.draft));
       else parts.push(h('div', { class: 'bar' }, h('button', { class: 'primary', onclick: () => { state.draft = newDraft(); render(); } }, `+ ${t('home.new')}`)));
-      parts.push(recordWarning(book, player), cashIns(book, player), coinValue(book));
+      parts.push(cashIns(book, player), coinValue(book));
     }
   }
   if (state.notice) parts.push(h('p', { class: 'note', role: 'status' }, state.notice));

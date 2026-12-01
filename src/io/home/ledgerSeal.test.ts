@@ -13,7 +13,7 @@ describe('the signature of the phones\' coin record (SEC-12)', () => {
     // the laptop holds the key's SHA-256 (the key of the signed calls): a record signed with that is not a phone's
     expect(Buffer.from(macKey(KEY)).toString('hex')).toBe(createHash('sha256').update(KEY).digest('hex'));
     const ledger = signLedger(key, 1, entries);
-    expect(ledger.mac).toBe(createHmac('sha256', key).update(JSON.stringify([1, [['granted', 'p1', 'l1', 3]]])).digest('hex'));
+    expect(ledger.mac).toBe(createHmac('sha256', key).update(JSON.stringify([1, [['granted', 'p1', 'l1', 3, 0]]])).digest('hex'));
     expect(checkLedger(key, signLedger(macKey(KEY), 1, entries), 0)).toEqual({ ok: false, why: 'changed' });
   });
 

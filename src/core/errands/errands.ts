@@ -117,6 +117,8 @@ export const ledgerEntrySchema = z.strictObject({
   player: z.string().min(1).max(64),
   ref: idSchema,
   coins: z.int().min(1),
+  /** A grant: what one coin of it is worth, as the history line will say (the coin value set by a phone). */
+  cents: z.exactOptional(z.int().min(1).max(100_000)),
 });
 export type LedgerEntry = z.infer<typeof ledgerEntrySchema>;
 export const ledgerSchema = z.strictObject({

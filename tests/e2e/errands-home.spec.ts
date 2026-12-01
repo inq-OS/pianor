@@ -180,7 +180,7 @@ test.describe('the errand manager of a power user (ft_Y_17, ft_Y_20)', () => {
     await expect.poll(async () => (await book())?.list?.state).toBe('withdrawn');
     await expect(parent.getByRole('button', { name: '+ New list' })).toBeVisible();
     // SEC-12: coins written on the laptop that no parent's phone gave show on the page, until the parent starts the record again
-    const record = parent.getByRole('alert').filter({ hasText: 'own record' });
+    const record = parent.getByRole('alert').filter({ hasText: 'do not add up' });
     await expect(record).toHaveCount(0);
     await page.evaluate(async () => {
       type Book = { history: { player: string; balance: number }[] };
@@ -191,8 +191,8 @@ test.describe('the errand manager of a power user (ft_Y_17, ft_Y_20)', () => {
     });
     await expect(record).toBeVisible({ timeout: 15_000 });
     await parent.screenshot({ path: 'test-results/errands-phone-record.png' });
-    await parent.getByRole('button', { name: 'Start the record again' }).click();
-    await parent.getByRole('button', { name: 'Yes' }).click();
+    await parent.getByRole('button', { name: 'Accept the coins as they are' }).click();
+    await parent.getByRole('button', { name: 'Yes, accept' }).click();
     await expect(record).toHaveCount(0);
     await parent.close();
     await clickButton(page, 'teacherHome', await sceneButton(page, 'teacherHome', 'Turn off'));

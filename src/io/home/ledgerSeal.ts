@@ -17,7 +17,7 @@ export function ledgerKey(pairingKey: string): Uint8Array {
 
 /** The signed text: the entries as arrays, so the order of an object's fields never changes it. */
 function signedText(seq: number, entries: readonly LedgerEntry[]): string {
-  return JSON.stringify([seq, entries.map((e) => [e.kind, e.player, e.ref, e.coins])]);
+  return JSON.stringify([seq, entries.map((e) => [e.kind, e.player, e.ref, e.coins, e.cents ?? 0])]);
 }
 
 export function signLedger(key: Uint8Array, seq: number, entries: readonly LedgerEntry[]): Ledger {
