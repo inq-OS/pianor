@@ -506,7 +506,7 @@ export class ProfileDashboardScene extends PixelScene {
     this.cycle(this.laid(picture.metronome, at, palette), TICK_MS);
     const fine = { x: at.x * ART_DETAIL, y: at.y * ART_DETAIL };
     // dust drifts in the window's light while the sun is up (`motes.ts`)
-    if (this.look.phase === 'day' || this.look.phase === 'dawn') this.motes((time) => dustIn(time, ROOM_BEAM, 9, seed), fine, 9);
+    if (this.look.phase === 'day' || this.look.phase === 'dawn') this.motes((time) => dustIn(time, ROOM_BEAM, 24, seed), fine, 24);
     // the steam is drawn afresh as the room runs (`wisps.ts`): wisps leave the mug in their own time, in the box over it
     const steam = mug.frames[0]!, mouth = (steam.height - 1) * steam.width + Math.floor(steam.width / 2) - 1;
     const steamTones = { light: steam.pixels[mouth]!, mid: steam.pixels[mouth - 3 * steam.width]! };
