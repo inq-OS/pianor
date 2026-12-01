@@ -17,8 +17,8 @@ The game is a barrel: it holds only as much as its shortest stave (d283). Each a
 | Theory and ear | ft_0_17, ft_1_10, ft_1_28, ft_1_29, ft_1_39 | 77 | the lesson book's slice 2 (the preview tool, the medals); the scale trainer's staff-note step |
 | The piece maker | ft_1_02a, ft_1_02b, ft_1_02d, ft_1_02e, ft_1_30, ft_1_33 | 80 | per-player helper-mark strength and touch; the dev-server save; held items from ft_1_20 |
 | Screens and controls | ft_1_08, ft_1_20, ft_1_31, ft_Y_13 | 84 | held items on the pointer (ft_1_20.AC4) |
-| Reading and playing | ft_0_05 to ft_0_16, core_01, core_03, core_10, core_13, ft_1_11, ft_1_12, ft_1_35 | 85 | rhythm practice (the v18 save round); the autotrainer and the beat helpers designed, held for the maintainer's word |
-| Progress and rewards | ft_0_10, ft_1_09, ft_1_13 | 90 | earned trophies (Later) |
+| Reading and playing | ft_0_05 to ft_0_09, ft_0_11 to ft_0_13, ft_0_15, ft_0_16, core_01, core_03, core_10, core_13, ft_1_11, ft_1_12, ft_1_35 | 86 | rhythm practice (the v18 save round); the autotrainer and the beat helpers designed, held for the maintainer's word |
+| Progress and rewards | ft_0_10, ft_1_09, ft_1_13 | 97 | earned trophies (Later) |
 
 The architect's working tool (roadmap questions are the architect's to decide). Each release is a GitHub milestone (R1 to R5, `Later pool`); when a grouping changes, change this file and the milestone together. Tracking rules: [labels.md](labels.md).
 
