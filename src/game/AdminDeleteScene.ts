@@ -93,8 +93,11 @@ export class AdminDeleteScene extends PixelScene {
       return;
     }
     this.deleting = true;
-    void contextOf(this).profiles.deletePlayer(id)
-      .then((ok) => {
+    const context = contextOf(this);
+    void context.profiles.deletePlayer(id)
+      // a deleted player's password goes with them (d316)
+      .then(async (ok) => {
+        if (ok) await context.profileLocks.reset(id).catch(() => undefined);
         this.status = ok ? '' : t('admin.keepOne');
         this.refusedAt = null;
       })

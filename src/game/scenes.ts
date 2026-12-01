@@ -24,6 +24,9 @@ import type { IntroData } from './IntroScene';
 import type { MapData } from './KeriMapScene';
 import type { LessonBookData } from './LessonBookScene';
 import type { LessonData } from './LessonScene';
+import type { ProfilesData } from './ProfilesScene';
+import type { ProfileGateData } from './ProfileGateScene';
+import type { ProfilePasswordData } from './ProfilePasswordScene';
 
 /**
  * Every scene key and the data its `init` takes (`undefined`: none). `startScene` checks both, so a renamed key or a
@@ -31,7 +34,9 @@ import type { LessonData } from './LessonScene';
  */
 export interface SceneData {
   'boot': undefined;
-  'profiles': undefined;
+  'profiles': ProfilesData | undefined;
+  'profileGate': ProfileGateData;
+  'profilePassword': ProfilePasswordData;
   'profile': RoomData | undefined;
   'noteTrainer': undefined;
   'earTrainer': undefined;
