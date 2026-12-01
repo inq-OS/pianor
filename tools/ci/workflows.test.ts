@@ -33,6 +33,12 @@ describe('the CI workflows (d042, d090)', () => {
     expect(job('browser-tests.yml', 'e2e')).toContain('npm run test:e2e');
   });
 
+  it('checks the branch name of every pull request opened, and git checks it before every push', () => {
+    expect(job('ci.yml', 'check')).toContain('tools/ci/branch-name-cli.ts');
+    expect(job('ci.yml', 'check')).toContain('BRANCH: ${{ github.head_ref }}');
+    expect(readFileSync('.githooks/pre-push', 'utf8')).toMatch(/branch-name-cli\.ts "\$\{remote_ref#refs\/heads\/\}" \|\| exit 1/);
+  });
+
   it('runs the browser tests only on a label, by hand or on the schedule', () => {
     expect(file('ci.yml')).toContain("e2e: ${{ github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'ci:e2e') }}");
     expect(file('ci.yml')).toContain("visual: ${{ github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'ci:visual') }}");

@@ -58,6 +58,7 @@ MIDI 60 is middle C (C4); the EZ-220 spans MIDI 36 (C2) to 96 (C7); pieces stay 
 
 ## Working agreements for agents
 
+- **Branches** are `claude/<domain>/<role>/<feature code>-<topic>`, readable, three levels below `claude/` (d042; the pre-push hook and CI check it); rename an auto-named branch before its first push.
 - Touching more than 2 files: write a short plan first and check it against the feature's file. One feature at a time; small, focused commits.
 - A new feature, decision or piece guide follows its index (`FEATURES.md`, `DECISIONS.md`, `AUTHORING.md`), then `npm run docs:index`.
 - The Stop hook lets you stop on its second failure; say plainly when a failure is not yours.

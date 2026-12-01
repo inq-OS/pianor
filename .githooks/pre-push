@@ -1,0 +1,10 @@
+#!/bin/sh
+# The branch name rule of d042 on every branch pushed, before anything leaves this machine.
+# For the full check before every push too, copy pre-push.example to `.githooks/pre-push.local` (untracked).
+cd "$(git rev-parse --show-toplevel)" || exit 1
+while read -r _local_ref _local_sha remote_ref _remote_sha; do
+  case "$remote_ref" in
+    refs/heads/*) node --experimental-strip-types --no-warnings tools/ci/branch-name-cli.ts "${remote_ref#refs/heads/}" || exit 1 ;;
+  esac
+done
+if [ -x .githooks/pre-push.local ]; then exec .githooks/pre-push.local "$@"; fi
