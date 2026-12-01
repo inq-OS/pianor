@@ -1,7 +1,7 @@
 // Covers ft_Y_17.AC1, ft_Y_17.AC9, ft_Y_17.AC13, ft_Y_17.AC14, ft_Y_17.AC15, ft_Y_20.AC6.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { clickButton, expectNoErrors, openGame, pickUnderGear, profileButton, sceneButton, sceneTexts, waitForScene } from './helpers';
+import { clickButton, clickToolbar, expectNoErrors, openGame, pickUnderGear, profileButton, sceneButton, sceneTexts, waitForScene } from './helpers';
 
 /** Makes the active player a power user (d317): their own password `kodu`, and the admin's mark. */
 async function makePowerUser(page: Page): Promise<void> {
@@ -92,6 +92,11 @@ test.describe('the errand manager of a power user (ft_Y_17, ft_Y_20)', () => {
     await parent.close();
     await clickButton(page, 'teacherHome', await sceneButton(page, 'teacherHome', 'Turn off'));
     await expect.poll(() => words(page)).toContain('Helper off');
+    // Back shuts it: the next visit asks for the password again (ft_Y_20.AC6)
+    await clickToolbar(page, 'back');
+    await waitForScene(page, 'profiles');
+    await pickUnderGear(page, 'Errands');
+    await waitForScene(page, 'powerUserGate');
     expectNoErrors(errors);
   });
 

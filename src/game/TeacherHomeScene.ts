@@ -68,7 +68,9 @@ export class TeacherHomeScene extends PixelScene {
     this.redraw();
   }
 
+  /** Back shuts the power user's tools too, so the main menu a child may see next never opens them without the password. */
   protected override back(): void {
+    contextOf(this).powerLock.lock();
     startScene(this, 'profiles');
   }
 

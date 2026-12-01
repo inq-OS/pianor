@@ -389,7 +389,7 @@ export const stringsEt: Record<StringKey, string> = {
   'rundown.neighbour': 'Täpselt naabriklahv: {n}',
   'rundown.letter': 'Teine noot: {n}',
   'menu.creditsButton': 'Autorid',
-  'menu.errands': 'Kodused ülesanded',
+  'menu.errands': 'Ülesanded',
   'menu.pieceMaker': 'Lugude tegija',
   'menu.settingsButton': 'Seaded',
   'menu.creditsAdmin': 'Autorid ja haldus',

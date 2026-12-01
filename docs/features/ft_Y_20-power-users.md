@@ -35,7 +35,7 @@ AX-0: a power user is an adult or a tester; nothing here reaches the student's p
 1. Built: the rule and the marks record (`src/core/admin/powerUsers.ts`), the marks on the device's store with the rule's cache (`src/io/admin/powerUsers.ts`, `ctx.powerUsers`), worked out on every adopted player (`ProfileService.onActivePlayer`), and full access to closed scenes, every character and draft teaching in place of the tester name.
 2. The players' own passwords (d316) plug in as `hasActivePassword` in `src/main.ts`, and their changes call `refresh` through `profileLocks.onChange` (built).
 3. The admin's player table gets the tick (`ctx.powerUsers.isMarked`, `setMarked`) and drops a deleted player's mark.
-4. Built: the errand manager (`TeacherHomeScene`) is gone from the teacher's screen and sits under the main menu's gear, shown only while the active player is a power user; it opens through `PowerUserGateScene` with that player's own password for 30 minutes (`src/io/admin/powerUserLock.ts`, `ctx.powerLock`), shuts when another player becomes active or the mark or password goes, and has the lock on its toolbar.
+4. Built: the errand manager (`TeacherHomeScene`) is gone from the teacher's screen and sits under the main menu's gear, shown only while the active player is a power user; it opens through `PowerUserGateScene` with that player's own password for 30 minutes (`src/io/admin/powerUserLock.ts`, `ctx.powerLock`), shuts when another player becomes active or the mark or password goes, and shuts on its Back and on the lock on its toolbar, so a child at the main menu never finds it open.
 
 ## TODO
 
