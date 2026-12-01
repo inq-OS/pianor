@@ -927,7 +927,7 @@ export class ProfileDashboardScene extends PixelScene {
         this.sayCarrier(call.carrier, t('errands.carrier.ask', { piece: chart ? pieceTitle(chart) : piece }), true);
       }
     } else if (call.kind === 'line') {
-      if (await this.changeErrands((b) => lineSaid(b, call.list, call.errand), visit)) this.sayCarrier(call.carrier, call.line ?? t('errands.carrier.defaultLine'), false);
+      if (await this.changeErrands((b) => lineSaid(b, call.list, call.errand), visit)) this.sayCarrier(call.carrier, call.ready ? t(`errands.ready.${call.ready}`) : call.line ?? t('errands.carrier.defaultLine'), false);
     } else {
       const list = this.errandBook?.lists.find((l) => l.id === call.list);
       // game coins need a world that keeps them: else the carrier waits with the prize, and nothing is marked given

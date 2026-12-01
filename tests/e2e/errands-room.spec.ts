@@ -20,6 +20,8 @@ async function parent(page: Page, change: string, list: string): Promise<void> {
       const lists = book.lists.map((l) => {
         if (l.id !== list) return l;
         if (change === 'send-back-e1') return { ...l, errands: l.errands.map((e) => (e.id === 'e1' ? { ...e, state: 'sent-back', lineOwed: true } : e)) };
+        // a reminder on an errand not ticked, with a ready line the parent picked (ft_Y_17.AC13)
+        if (change === 'remind-e2') return { ...l, errands: l.errands.map((e) => (e.id === 'e2' ? { ...e, lineOwed: true, ready: 'today' } : e)) };
         // every errand confirmed: the list is complete
         return { ...l, state: 'complete', errands: l.errands.map((e) => ({ ...e, state: 'confirmed' })) };
       });
@@ -48,7 +50,7 @@ const errandState = (page: Page, list: string) => page.evaluate(async (list) => 
 test.describe('errands from home in the room (ft_Y_17)', () => {
   // both tests write the one book of the local server: one at a time, or a write meets the other's and is answered 409
   test.describe.configure({ mode: 'serial' });
-  test('ft_Y_17.AC3 ft_Y_17.AC4 ft_Y_17.AC5 a list brings its carrier to the doorway; a play hands it over; ticks, a send-back\'s line and the prize', async ({ page }) => {
+  test('ft_Y_17.AC3 ft_Y_17.AC4 ft_Y_17.AC5 ft_Y_17.AC13 a list brings its carrier to the doorway; a play hands it over; ticks, a send-back\'s line and the prize', async ({ page }) => {
     const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
     await clickButton(page, 'profiles', 0);
     await waitForScene(page, 'profile');
@@ -85,6 +87,12 @@ test.describe('errands from home in the room (ft_Y_17)', () => {
     await expect.poll(async () => (await room(page)).call, { timeout: 15_000 }).toBe('line');
     await press(page);
     expect((await room(page)).saying).toBe('The pillow too, please.');
+    await expect.poll(async () => (await room(page)).call).toBeNull();
+    // ft_Y_17.AC13: reminded of an errand not ticked yet, the carrier comes once with the ready line the parent picked
+    await parent(page, 'remind-e2', list);
+    await expect.poll(async () => (await room(page)).call, { timeout: 15_000 }).toBe('line');
+    await press(page);
+    expect((await room(page)).saying).toBe('Please do this one today.');
     await expect.poll(async () => (await room(page)).call).toBeNull();
     // every errand confirmed: the carrier brings the prize, three game coins into the backpack
     await parent(page, 'confirm-all', list);
