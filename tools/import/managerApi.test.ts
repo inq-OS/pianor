@@ -37,7 +37,9 @@ function laptop() {
     read: () => Promise.resolve({ ok: false, reason: 'not here' }), free: () => false, inDir: 'in', outDir: 'out',
   });
   const server: ManagerServer = {
-    queue, available: () => ({ ok: true }), readFile: (p) => (files.has(p) ? Buffer.from(files.get(p)!) : null), pump: () => void pumped++,
+    queue, available: () => ({ ok: true }), readFile: (p) => (files.has(p) ? Buffer.from(files.get(p)!) : null), pump: () => {
+      pumped++;
+    },
   };
   return { server, pumped: () => pumped };
 }
