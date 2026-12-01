@@ -130,6 +130,8 @@ export interface PictureFigure {
 
 const knoll = knollPlan();
 /** Where the fireflies of the knoll fly: over the long grass before the fire (fine pixels of the picture). */
+/** The bed of glowing coals inside the knoll's fire ring, round its middle (fine pixels): where sparks leave from. */
+const KNOLL_COALS = { rx: 26, ry: 5 } as const;
 const KNOLL_FIREFLIES = { x: 170, y: 165, w: 420, h: 150 } as const;
 
 /**
@@ -176,8 +178,8 @@ const KNOLL_LIFE: SceneLife<NonNullable<ReturnType<typeof PAINTED.knoll.ready>>>
   // the smoke shows by day and in the half light, not at night (no smoke at night)
   live: (picture, look, air) => (look.phase === 'night' ? [] : [smokeLayer(air, knoll.fire, picture.smoke)]),
   motes: (picture, look, air, seed) => [
-    // sparks off the embers, more when they flare
-    { source: (time) => sparksAt(time, knoll.fire, air, (t) => glowAt(t, picture.embers.frames.length, 3) / (picture.embers.frames.length - 1), seed), most: 36 },
+    // sparks off the whole bed of embers, more when they flare, swirling up; steady, never a burst
+    { source: (time) => sparksAt(time, knoll.fire, air, (t) => glowAt(t, picture.embers.frames.length, 3) / (picture.embers.frames.length - 1), seed, 48, KNOLL_COALS), most: 96 },
     // fireflies over the grass from dusk to dawn
     ...(look.phase === 'day' ? [] : [{ source: (time: number) => firefliesAt(time, KNOLL_FIREFLIES, 7, seed), most: 7 }]),
   ],
@@ -289,9 +291,9 @@ const TERRACE_LIFE: SceneLife<NonNullable<ReturnType<typeof PAINTED.terrace.read
   motes: (_picture, look, air, seed) => (lampLitAt(look.phase) ? [
     // moths round the lantern while it is lit, and a spark off the coals now and then
     { source: (time: number) => mothsAt(time, terrace.lamp, 4, seed), most: 4 },
-    { source: (time: number) => sparksAt(time, terrace.fire, air, (t) => 0.25 + 0.2 * glowAt(t, 3, 11) / 2, seed, 6), most: 6 },
+    { source: (time: number) => sparksAt(time, terrace.fire, air, (t) => 0.25 + 0.2 * glowAt(t, 3, 11) / 2, seed, 6), most: 12 },
     // and off the two torches nearest the eye, on the left by the barrel and left of the walk's mouth
-    ...TORCH_SPARKS.map((k) => ({ source: (time: number) => sparksAt(time, { x: terrace.torches[k]!.x, y: terrace.torches[k]!.y - 4 }, air, (t) => 0.2 + 0.25 * glowAt(t, 3, 21 + k) / 2, seed + k, 5), most: 5 })),
+    ...TORCH_SPARKS.map((k) => ({ source: (time: number) => sparksAt(time, { x: terrace.torches[k]!.x, y: terrace.torches[k]!.y - 4 }, air, (t) => 0.2 + 0.25 * glowAt(t, 3, 21 + k) / 2, seed + k, 5), most: 10 })),
   ] : []),
   gulls: { n: 3, span: 3, box: { x: 260, y: 14, w: 360, h: 50 } },
 };

@@ -28,7 +28,7 @@ export const NO_LIFE = 'none:';
 /** The places' lists, by scene id (`content/scenes/<id>.json`). */
 export const SCENE_LIVING: Readonly<Record<string, Living>> = {
   knoll: {
-    fire: 'the embers glow up and down in no set rhythm; sharp sparks rise nearly straight, some into the sky; a thread of smoke by day and in the half light, none at night',
+    fire: 'the embers glow up and down in no set rhythm; sharp sparks leave the whole bed and swirl and dance up on the fire\'s eddies, some into the sky, steady with no burst; a thread of smoke by day and in the half light, none at night',
     water: 'the far sea is lit live: strokes and glints come and go on their own',
     wind: 'the smoke leans in a gust and the sparks a little downwind; clouds surge with the gusts; the grass and the stems stand still',
     birds: 'three gulls fly as a flock over the sea by day and in the half light',
