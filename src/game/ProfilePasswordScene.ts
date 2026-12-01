@@ -4,7 +4,6 @@ import { PasswordChangeScene } from './PasswordChangeScene';
 import { startScene } from './scenes';
 import type { SettingsData } from './SettingsScene';
 import type { ToolbarItem } from './ui/pixel/PixelScene';
-import { ICONS } from './ui/pixel/iconArt';
 
 /** Whether the active player has a password now, and the settings page to go back to. */
 export interface ProfilePasswordData {
@@ -19,8 +18,6 @@ export interface ProfilePasswordData {
  */
 export class ProfilePasswordScene extends PasswordChangeScene {
   protected readonly titleKey = 'profilePassword.title';
-  /** The player's own screen: their name in the toolbar. */
-  protected override toolbarPlayer = true;
   private settings: SettingsData = {};
 
   constructor() {
@@ -44,7 +41,7 @@ export class ProfilePasswordScene extends PasswordChangeScene {
   /** With a password set: remove it, only with the old one typed in its box. */
   protected override extra(): ToolbarItem | null {
     if (!this.askOld) return null;
-    return { label: t('profilePassword.remove'), icon: ICONS.admin, onClick: () => void this.remove() };
+    return { label: t('profilePassword.remove'), onClick: () => void this.remove() };
   }
 
   private async remove(): Promise<void> {
