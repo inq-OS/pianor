@@ -81,10 +81,16 @@ input[type='number'] { width: 110px; }
 .mismatch { color: var(--red); font-weight: bold; }
 /* the player's week (ft_Y_18.AC6): a bar of minutes a day, today ringed */
 .days { display: flex; gap: 4px; align-items: flex-end; margin: 6px 0; }
-.day { flex: 1; display: flex; flex-direction: column; align-items: center; font-size: 14px; }
+.day { flex: 1; display: flex; flex-direction: column; align-items: center; font-size: 16px; }
 .day .col { display: flex; align-items: flex-end; width: 100%; max-width: 40px; height: 90px; border-bottom: 2px solid var(--ink); }
 .day .fill { display: block; width: 100%; background: var(--green-ink); border-radius: 3px 3px 0 0; }
 .day.today .dname { color: var(--red); font-weight: bold; border-bottom: 2px solid var(--red); }
 .level progress { flex: 1; min-width: 120px; height: 18px; accent-color: var(--green-ink); }
-.piece { display: flex; gap: 8px; flex-wrap: wrap; justify-content: space-between; padding: 6px 0; border-bottom: 1px dashed var(--rule); }
-.piece .words { min-width: 0; overflow-wrap: anywhere; }
+.week h2 { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; margin-top: 0; }
+.week .total { font-size: 18px; font-weight: bold; }
+.piece { display: flex; flex-direction: column; gap: 4px; padding: 8px 0; border-bottom: 1px dashed var(--rule); }
+.piece .words { font-size: 17px; font-weight: bold; overflow-wrap: anywhere; }
+.piece .what { color: var(--ink); font-size: 15px; }
+.meter { position: relative; display: block; height: 12px; border: 1px solid var(--ink-soft); border-radius: 3px; background: #fff; }
+.meter .fill { display: block; height: 100%; background: var(--green-ink); }
+.meter .tick { position: absolute; top: -4px; bottom: -4px; width: 3px; margin-left: -1px; background: var(--red); }

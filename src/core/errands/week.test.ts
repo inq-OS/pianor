@@ -3,7 +3,7 @@ import { emptyBook, errandBookSchema } from './errands';
 import { MAX_WEEK_PIECES, withWeek, type Week } from './week';
 
 const week = (player: string, minutes = [10, 0, 25, 0, 0, 0, 0]): Week => ({
-  player, written: '2026-03-04T17:00:00.000Z', minutes, today: 2, level: 3, progress: 0.4,
+  player, written: 4_000_000_000_000, minutes, today: 2, level: 3, progress: 0.4,
   pieces: [{ title: 'Polka', deadline: '2026-03-14', level: 62, expected: 85 }],
 });
 

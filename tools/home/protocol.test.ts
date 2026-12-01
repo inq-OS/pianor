@@ -268,6 +268,22 @@ function protocol(name: string, start: () => Promise<Running>, skip: boolean) {
       expect((JSON.parse((await phone(s.homePort, key, 'GET')).body) as { errands: Record<string, unknown> }).errands).not.toHaveProperty('ledger');
     });
 
+    it('ft_Y_18.AC6 both servers keep each player\'s week as the game writes it, and refuse one of the wrong shape', async () => {
+      const read = JSON.parse((await phone(s.homePort, key, 'GET')).body) as { rev: number; errands: Record<string, unknown> };
+      const piece = { title: 'A piece', deadline: '2099-01-01', level: 40, expected: 88 };
+      const week = { player: 'p1', written: 4_000_000_000_000, minutes: [1, 2, 3, 0, 0, 0, 0], today: 2, level: 3, progress: 0.5, pieces: [piece] };
+      const wrote = await phone(s.homePort, key, 'PUT', JSON.stringify({ rev: read.rev, errands: { ...read.errands, weeks: [week] } }));
+      expect(wrote.status).toBe(200);
+      expect((JSON.parse((await phone(s.homePort, key, 'GET')).body) as { errands: { weeks: unknown } }).errands.weeks).toEqual([week]);
+      const rev = (JSON.parse(wrote.body) as { rev: number }).rev;
+      const broken = [
+        Array.from({ length: 17 }, (_, i) => ({ ...week, player: `p${i}` })),
+        [{ ...week, minutes: [1, 2, 3, 0, 0, 0] }],
+        [{ ...week, pieces: Array.from({ length: 13 }, () => piece) }],
+      ];
+      for (const weeks of broken) expect((await phone(s.homePort, key, 'PUT', JSON.stringify({ rev, errands: { ...read.errands, weeks } }))).status).toBe(400);
+    });
+
     it('SEC-15 the errand manager reads the security log since its last look: refused calls and new codes', async () => {
       await onGame(s, 'POST', '/home-api/look', LOCAL);
       expect((await call(s.homePort, 'GET', '/api/book', signed('f'.repeat(32), 'GET', '/api/book'))).status).toBe(401);

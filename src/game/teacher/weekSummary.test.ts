@@ -20,7 +20,7 @@ describe("the player's week for the phone page (ft_Y_18.AC6)", () => {
     const curriculum: Curriculum = { base: 85, calendar: [], pieces: [{ piece: 'a', deadline: '1998-12-01', priority: 3 }, { piece: 'gone', deadline: '1998-12-05', priority: 3 }] };
     const week = weekSummary({ ...base, log, curriculum, titleOf: (p) => (p === 'a' ? 'Song A' : undefined) });
     expect(weekSchema.safeParse(week).success).toBe(true);
-    expect(week).toMatchObject({ player: 'p1', written: '1998-11-18T12:00:00.000Z', minutes: [1, 1, 1, 0, 0, 0, 0], today: 2, level: 3, progress: 0.25 });
+    expect(week).toMatchObject({ player: 'p1', written: Date.parse('1998-11-18T12:00:00.000Z'), minutes: [1, 1, 1, 0, 0, 0, 0], today: 2, level: 3, progress: 0.25 });
     expect(week.pieces).toContainEqual({ title: 'Song A', deadline: '1998-12-01', level: 100, expected: 88 });
     expect(week.pieces).toContainEqual(expect.objectContaining({ title: 'gone', deadline: '1998-12-05', level: null }));
   });

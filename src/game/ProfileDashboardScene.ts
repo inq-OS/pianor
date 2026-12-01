@@ -891,7 +891,8 @@ export class ProfileDashboardScene extends PixelScene {
 
   /**
    * Writes the player's week into the home book once a visit, for the parent's phone page (ft_Y_18.AC6): the same minutes,
-   * level and curriculum numbers the desk and the teacher's list show. A failed write is tried again on the next visit.
+   * level and curriculum numbers the desk and the teacher's list show. The client already writes again over a phone's write
+   * made meanwhile; a write that still fails is tried again at the book's next change or the next visit.
    */
   private async writeWeek(visit: number): Promise<void> {
     const { profiles, pieces, flags, teacher } = contextOf(this);
@@ -909,7 +910,8 @@ export class ProfileDashboardScene extends PixelScene {
       barsOf: (id) => pieces.find(id)?.chart.bars.length,
       dayOf: (iso) => dayString(new Date(iso)),
     });
-    await teacher.home.change((book) => ({ ok: true, book: withWeek(book, week) })).catch(() => null);
+    const done = await teacher.home.change((book) => ({ ok: true, book: withWeek(book, week) })).catch(() => null);
+    if (!done?.ok && visit === this.worldVisit) this.weekWritten = false;
   }
 
   /** Applies a rule of `core/errands` to the book, then reads it again. True when it was written. */

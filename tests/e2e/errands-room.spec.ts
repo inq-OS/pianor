@@ -190,7 +190,7 @@ test.describe('errands from home in the room (ft_Y_17)', () => {
     expectNoErrors(errors);
   });
 
-  test('ft_Y_17.AC12 ft_Y_17.AC7 the desk is the student\'s board from the first list on: at work while a list is open, a close-up in pictures and numbers', async ({ page }) => {
+  test('ft_Y_17.AC12 ft_Y_17.AC7 ft_Y_18.AC6 the room writes its week; the desk is the student\'s board from the first list on: at work while a list is open, a close-up in pictures and numbers', async ({ page }) => {
     const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
     await clickButton(page, 'profiles', 0);
     await waitForScene(page, 'profile');
@@ -217,6 +217,16 @@ test.describe('errands from home in the room (ft_Y_17)', () => {
       });
       if (!done.ok) throw new Error(`the book was not written: ${done.why}`);
     }, stamp);
+    // ft_Y_18.AC6: the room writes its player's week into the book once a visit, for the parent's phone page
+    const written = () => page.evaluate(async () => {
+      const { teacher, profiles } = window.__game.registry.get('context');
+      const read = await teacher.home.readBook();
+      const weeks = read.ok ? (read.book as { weeks?: { player: string; written: number; minutes: number[] }[] }).weeks : undefined;
+      return weeks?.find((w) => w.player === profiles.profile.id)?.written ?? null;
+    });
+    const opened = await page.evaluate(() => (window.__game.registry.get('context').flags.sky.now as number | null) ?? Date.now());
+    await expect.poll(written, { timeout: 15_000 }).toBeGreaterThanOrEqual(opened - 60_000);
+    const first = await written();
     // ft_Y_17.AC7: before the first list the desk is only a desk
     await write(null);
     await expect.poll(desk, { timeout: 15_000 }).toMatchObject({ busy: false, board: false });
@@ -224,6 +234,8 @@ test.describe('errands from home in the room (ft_Y_17)', () => {
     // a finished list and an open one: the desk is at work, and a board to press
     await write(Date.now().toString(16));
     await expect.poll(desk, { timeout: 15_000 }).toMatchObject({ busy: true, board: true, closeUp: null });
+    // the book read again on the same visit writes no second week
+    expect(await written()).toBe(first);
     await letGameRun(page, 5, 200);
     await page.screenshot({ path: 'test-results/errands-desk-busy.png' });
     await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Your desk'));

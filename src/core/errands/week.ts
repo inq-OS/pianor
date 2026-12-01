@@ -10,8 +10,8 @@ export const MAX_WEEK_PIECES = 12;
 
 export const weekSchema = z.strictObject({
   player: z.string().min(1).max(64),
-  /** When the game wrote it (ISO time). */
-  written: z.string().regex(/^\d{4}-\d{2}-\d{2}T[\d:.]+Z$/u),
+  /** When the game wrote it, in milliseconds since 1970 (a number: the Windows server would turn a time string into its own date). */
+  written: z.int().min(0),
   /** Minutes played on each day of this week, Monday first. */
   minutes: z.array(z.int().min(0).max(24 * 60)).length(7),
   /** Today's place in `minutes`. */

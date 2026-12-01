@@ -32,7 +32,7 @@ export function weekSummary(input: WeekInput): Week {
   const deadlines = new Map((input.curriculum?.pieces ?? []).map((p) => [p.piece, p.deadline]));
   return {
     player: input.player,
-    written: input.now.toISOString(),
+    written: input.now.getTime(),
     minutes: practiceMinutesOn(input.log, days, input.dayOf).map((m) => Math.min(24 * 60, Math.round(m))),
     today: Math.max(0, days.indexOf(input.today)),
     level: Math.max(1, Math.floor(input.level)),

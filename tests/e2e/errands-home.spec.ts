@@ -192,7 +192,7 @@ test.describe('the errand manager of a power user (ft_Y_17, ft_Y_20)', () => {
       type Book = { players: { id: string }[]; lists: { player: string }[]; cashIns: { player: string }[]; weeks?: { player: string }[] };
       const player = 'e2e-parent';
       const week = {
-        player, written: new Date().toISOString(), minutes: [12, 0, 25, 0, 0, 0, 0], today: 2, level: 4, progress: 0.5,
+        player, written: Date.now(), minutes: [12, 0, 25, 0, 0, 0, 0], today: 2, level: 4, progress: 0.5,
         pieces: [{ title: 'Ode e2e', deadline: '2099-01-01', level: 62, expected: 88 }],
       };
       const done = await window.__game.registry.get('context').teacher.home.change((book: Book) => ({
@@ -229,7 +229,7 @@ test.describe('the errand manager of a power user (ft_Y_17, ft_Y_20)', () => {
     await expect(parent.getByText('37 min this week')).toBeVisible();
     await expect(parent.getByText('Level 4')).toBeVisible();
     await expect(parent.getByText('Ode e2e')).toBeVisible();
-    await expect(parent.getByText(/: at 62, 88 wanted$/)).toBeVisible();
+    await expect(parent.getByText(/^62 of 88 wanted by /)).toBeVisible();
     await parent.getByRole('heading', { name: 'This week' }).scrollIntoViewIfNeeded();
     await parent.screenshot({ path: 'test-results/errands-phone-week.png' });
     // ft_Y_17.AC13: Remind on the errand not ticked; the written line is picked first, a ready one can be picked instead

@@ -479,18 +479,26 @@ function weekBlock(book: ErrandBook, player: string): HTMLElement {
   const xp = h('progress', { max: '100', value: String(Math.round(week.progress * 100)) });
   const when = new Date(week.written).toLocaleString(lang, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
   const date = (day: string) => new Date(`${day}T00:00:00`).toLocaleDateString(lang, { day: 'numeric', month: 'short' });
-  return h('section', { class: 'week' },
-    h('h2', {}, t('home.week')),
-    h('p', { class: 'note' }, t('home.week.written', { when })),
+  const meter = (level: number | null, expected: number) => {
+    const fill = h('span', { class: 'fill' });
+    const tick = h('span', { class: 'tick' });
+    fill.style.width = `${level ?? 0}%`;
+    tick.style.left = `${Math.min(100, expected)}%`;
+    return h('span', { class: 'meter', 'aria-hidden': 'true' }, fill, tick);
+  };
+  return h('section', { class: 'week card' },
+    h('h2', {}, t('home.week'), ' ', h('span', { class: 'total' }, t('home.week.total', { minutes: week.minutes.reduce((a, b) => a + b, 0) }))),
     h('div', { class: 'days', role: 'img', 'aria-label': t('home.week.minutes', { minutes: week.minutes.join(', ') }) }, ...days),
-    h('p', { class: 'note' }, t('home.week.total', { minutes: week.minutes.reduce((a, b) => a + b, 0) })),
     h('div', { class: 'row level' }, h('span', {}, t('home.week.level', { level: week.level })), xp),
     week.pieces.length === 0 && h('p', { class: 'note' }, t('home.week.noPieces')),
+    week.pieces.length > 0 && h('p', { class: 'note' }, t('home.week.scale')),
     ...week.pieces.map((p) => h('div', { class: 'piece' },
       h('span', { class: 'words' }, p.title),
+      meter(p.level, p.expected),
       h('span', { class: 'what' }, p.level === null
         ? t('home.week.piece.new', { deadline: date(p.deadline), expected: p.expected })
-        : t('home.week.piece', { deadline: date(p.deadline), level: p.level, expected: p.expected })))));
+        : t('home.week.piece', { deadline: date(p.deadline), level: p.level, expected: p.expected })))),
+    h('p', { class: 'note' }, t('home.week.written', { when })));
 }
 
 // ---- the page ----
