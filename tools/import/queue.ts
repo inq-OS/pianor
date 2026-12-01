@@ -31,7 +31,6 @@ const readSchema = z.strictObject({
   readiness: z.number().min(0).max(1),
   stavesUneven: z.boolean(),
 });
-export type ReadSheet = z.infer<typeof readSchema>;
 
 export const rowSchema = z.strictObject({
   id: z.string().regex(/^q-\d+$/u),
