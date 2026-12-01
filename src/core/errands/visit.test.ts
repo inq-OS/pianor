@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  confirmErrand, deliverList, emptyBook, lineSaid, markPaid, prizeGiven, sendBack, sendList, setPlayers, tickErrand, type ErrandBook, type ListDraft, type Step,
+  confirmErrand, declineCashIn, deliverList, emptyBook, lineSaid, markPaid, prizeGiven, remindErrand, sendBack, takeBack, sendList, setPlayers, tickErrand, type ErrandBook, type ListDraft, type Step,
 } from './errands';
 import { askToCashIn, carrierCall, errandPiece, errandsInBackpack, errandVerdict, everSent } from './visit';
 import { DEFAULT_NEEDINESS, neededShare } from '../island/cast';
@@ -38,7 +38,7 @@ describe('errands from home in the game: who waits in the doorway (ft_Y_17)', ()
   it('ft_Y_17.AC4 a sent-back errand brings the carrier once with its line, the parent\'s or none (the plain default)', () => {
     let book = ok(deliverList(ok(sendList(base, draft())), 'l1'));
     book = ok(sendBack(ok(tickErrand(book, 'l1', 'e1')), 'l1', 'e1'));
-    expect(carrierCall(book, 'p1')).toEqual({ kind: 'line', list: 'l1', carrier: { kind: 'visitor', id: 'ice-cream-seller' }, errand: 'e1', line: 'the pillow too' });
+    expect(carrierCall(book, 'p1')).toEqual({ kind: 'line', list: 'l1', carrier: { kind: 'visitor', id: 'ice-cream-seller' }, errand: 'e1', line: 'the pillow too', ready: null });
     book = ok(lineSaid(book, 'l1', 'e1'));
     expect(carrierCall(book, 'p1')).toBeNull();
     book = ok(sendBack(ok(tickErrand(book, 'l1', 'e2')), 'l1', 'e2'));
@@ -106,5 +106,35 @@ describe('errands from home in the game: cashing in from the backpack (ft_Y_17 s
     expect(askToCashIn(book, 'p1', { kind: 'token', list: 'l1' }, 'c2').ok).toBe(false);
     book = ok(markPaid(book, 'c1'));
     expect(errandsInBackpack(book, 'p1').tokens).toEqual([]);
+  });
+});
+
+describe('errands from home in the game: the parent\'s follow-ups (ft_Y_17.AC13 to AC15)', () => {
+  // Covers ft_Y_17.AC13.
+  it('ft_Y_17.AC13 a reminder on an open errand brings the carrier once, with the ready line picked if any', () => {
+    let book = ok(remindErrand(ok(deliverList(ok(sendList(base, draft())), 'l1')), 'l1', 'e2', 'today'));
+    expect(carrierCall(book, 'p1')).toMatchObject({ kind: 'line', errand: 'e2', line: null, ready: 'today' });
+    book = ok(lineSaid(book, 'l1', 'e2'));
+    expect(carrierCall(book, 'p1')).toBeNull();
+  });
+
+  // Covers ft_Y_17.AC14.
+  it('ft_Y_17.AC14 a list taken back leaves the doorway and the backpack, but the desk stays the student\'s board', () => {
+    const waiting = ok(takeBack(ok(sendList(base, draft())), 'l1'));
+    expect(carrierCall(waiting, 'p1')).toBeNull();
+    const kept = ok(takeBack(ok(deliverList(ok(sendList(base, draft())), 'l1')), 'l1'));
+    expect(errandsInBackpack(kept, 'p1').list).toBeNull();
+    expect(everSent(kept, 'p1')).toBe(true);
+  });
+
+  // Covers ft_Y_17.AC15.
+  it('ft_Y_17.AC15 a declined cash-in puts the coins back in the student\'s hands, no longer waiting at home', () => {
+    let book = ok(sendList(base, draft({ prize: { kind: 'errand-coins', count: 2 } })));
+    book = ok(deliverList(book, 'l1'));
+    for (const e of ['e1', 'e2']) book = ok(confirmErrand(ok(tickErrand(book, 'l1', e)), 'l1', e));
+    book = ok(askToCashIn(ok(prizeGiven(book, 'l1')), 'p1', { kind: 'errand-coins' }, 'c1'));
+    expect(errandsInBackpack(book, 'p1')).toMatchObject({ errandCoins: 2, coinsAsked: 2 });
+    book = ok(declineCashIn(book, 'c1'));
+    expect(errandsInBackpack(book, 'p1')).toMatchObject({ errandCoins: 2, coinsAsked: 0 });
   });
 });

@@ -294,5 +294,6 @@ An entry says only what holds now (d151): a later decision that changes one rewr
 | [d313](game.md#d313) | A parent sends real-life errands from a phone page on the home network; a carrier the parent picks brings the list into the room after one short play, and a finished list pays game coins, errand coins traded for real money, or a real-life token | ft_Y_17 |
 | [d314](art.md#d314) | Two grades in one picture: the place is nostalgic 1991 pixel art, and its small living details are made to the highest grade the stack allows | ft_1_19, ft_1_18 |
 | [d315](stack.md#d315) | The phone pages of the home port (errands, the teacher's phone) are for the household on the home network only, the teacher's phone is the parent's for now, and their security model is a must: every control in `docs/home-network-security.md` has a test or a human check before the feature counts as done | ft_Y_17, ft_Y_18, ft_Y_19 |
+| [d316](game.md#d316) | Every player may set their own password or PIN, kept in one per-device record outside every profile; the admin resets it | ft_1_07 |
 | [d317](game.md#d317) | A power user is a player the admin marked who has their own password on; only then do they see every closed and in-development part of the game and run the errand manager | ft_Y_20, ft_1_19, ft_Y_17 |
 <!-- /docs:index -->

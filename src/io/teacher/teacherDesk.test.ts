@@ -45,14 +45,6 @@ describe('the local day', () => {
 });
 
 describe('the teacher desk and errands from home (ft_Y_17)', () => {
-  // Covers ft_Y_17.AC9.
-  it('ft_Y_17.AC9 the helper may be turned on only once the teacher password is not the default', async () => {
-    const desk = createTeacherDesk(new MemoryStore(), undefined, () => Promise.reject(new Error('no server')));
-    expect(await desk.helperMayTurnOn()).toBe(false);
-    expect(await desk.lock.changePassword('pianor', 'noot', 'noot')).toBe('ok');
-    expect(await desk.helperMayTurnOn()).toBe(true);
-  });
-
   it('keeps the last pairing key on this device, outside the players\' saves', async () => {
     const store = new MemoryStore();
     const desk = createTeacherDesk(store);

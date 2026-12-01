@@ -3,7 +3,10 @@ import { OwnSongs } from '../game/OwnSongs';
 import { browserTextFiles } from '../io/files/textFiles';
 import { MemoryStore } from '../io/storage/MemoryStore';
 import { createAdminAccess } from '../io/admin/adminAccess';
+import { createProfileLocks } from '../io/admin/profileLocks';
 import { createPowerUsers } from '../io/admin/powerUsers';
+import { createPasswordLock } from '../io/admin/passwordLock';
+import { DEFAULT_ADMIN_RECORD } from '../core/admin/adminRecord';
 import { createTeacherDesk } from '../io/teacher/teacherDesk';
 import { DEFAULT_ADMIN_SETTINGS } from '../core/admin/adminSettings';
 import Phaser from 'phaser';
@@ -86,7 +89,7 @@ export async function startPreview(): Promise<void> {
   const { actors, editor, learn, demo, staffDemo, sky } = appConfig.flags;
   const context: GameContext = {
     keyboard: inputs.keyboard, lights: inputs.lights, midi: null, audio, profiles, flags: { actors, editor, learn, demo, staffDemo, sky, devTools: true, autoplay: false, draftsShown: true, pageBase: window.location.href, intro: 'off' as const }, pieces, songs, ownPieces, ownSongs: await OwnSongs.load(new MemoryStore()),
-    files: browserTextFiles, savesPersist: false, admin: createAdminAccess(new MemoryStore()), powerUsers: createPowerUsers(new MemoryStore(), { hasActivePassword: () => Promise.resolve(false) }), teacher: createTeacherDesk(new MemoryStore()), adminSettings: { ...DEFAULT_ADMIN_SETTINGS },
+    files: browserTextFiles, savesPersist: false, admin: createAdminAccess(new MemoryStore()), profileLocks: createProfileLocks(new MemoryStore()), powerUsers: createPowerUsers(new MemoryStore(), { hasActivePassword: () => Promise.resolve(false) }), powerLock: createPasswordLock(new MemoryStore(), 'k', DEFAULT_ADMIN_RECORD), teacher: createTeacherDesk(new MemoryStore()), adminSettings: { ...DEFAULT_ADMIN_SETTINGS },
     // the preview page shows no toolbar: a switch that does nothing
     keyboardSwitch: { shown: () => true, toggle: () => {}, enabled: () => true, onChange: () => () => {} },
   };
