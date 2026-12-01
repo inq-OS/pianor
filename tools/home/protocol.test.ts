@@ -262,6 +262,7 @@ function protocol(name: string, start: () => Promise<Running>, skip: boolean) {
       expect((JSON.parse((await phone(s.homePort, key, 'GET')).body) as { errands: { ledger: unknown } }).errands.ledger).toEqual(ledger);
       const rev = (JSON.parse(wrote.body) as { rev: number }).rev;
       expect((await phone(s.homePort, key, 'PUT', JSON.stringify({ rev, errands: { ...read.errands, ledger: { ...ledger, mac: 'not hex' } } }))).status).toBe(400);
+      expect((await phone(s.homePort, key, 'PUT', JSON.stringify({ rev, errands: { ...read.errands, ledger: { ...ledger, entries: [{ ...ledger.entries[0], coins: 0 }] } } }))).status).toBe(400);
       // a new code starts a new record: the old one was signed under the old key
       key = String(json(await onGame(s, 'POST', '/home-api/pair', LOCAL)).key);
       expect((JSON.parse((await phone(s.homePort, key, 'GET')).body) as { errands: Record<string, unknown> }).errands).not.toHaveProperty('ledger');

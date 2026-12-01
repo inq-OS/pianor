@@ -420,7 +420,17 @@ function Test-Book($book) {
     $mac = Get-Field $ledger 'mac'
     if (-not ($seq -is [int] -or $seq -is [long]) -or $seq -lt 1) { return $false }
     if (-not ($mac -is [string]) -or $mac -cnotmatch '^[0-9a-f]{64}$') { return $false }
-    if (-not ((Get-Field $ledger 'entries') -is [array])) { return $false }
+    $entries = Get-Field $ledger 'entries'
+    if (-not ($entries -is [array]) -or $entries.Count -gt 100000) { return $false }
+    foreach ($entry in $entries) {
+      if (-not ($entry -is [System.Management.Automation.PSCustomObject])) { return $false }
+      if (@('granted', 'paid') -cnotcontains (Get-Field $entry 'kind')) { return $false }
+      if (-not (Test-Text (Get-Field $entry 'player') 64 $false) -or -not (Test-Text (Get-Field $entry 'ref') 64 $false)) { return $false }
+      $coins = Get-Field $entry 'coins'
+      if (-not ($coins -is [int] -or $coins -is [long]) -or $coins -lt 1) { return $false }
+      $cents = Get-Field $entry 'cents'
+      if ($null -ne $cents -and (-not ($cents -is [int] -or $cents -is [long]) -or $cents -lt 1 -or $cents -gt 100000)) { return $false }
+    }
   }
   $saved = Get-Field $book 'saved'
   if ($null -ne $saved) {
@@ -714,7 +724,10 @@ function Serve-All {
   Start-Message
   $on = $false
   try { $on = [bool](Read-Home).helper.on } catch { }
-  if ($on -and -not (Set-HomePort $true)) {
+  # SEC-19 at start too: a laptop that moved to a Public network does not reopen the port
+  $public = $on -and (Test-PublicNetwork (Get-NetworkCategories))
+  if ($public) { Write-SecurityLog 'public-network' }
+  if ($on -and ($public -or -not (Set-HomePort $true))) {
     # the file says off again, so the teacher's Home page shows the helper as it is
     try { $state = Read-Home; $state.helper.on = $false; Write-Home $state } catch { }
   }
