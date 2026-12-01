@@ -124,6 +124,10 @@ describe('the photo import server (ft_Y_04.AC17)', () => {
     expect(safeName('../..')).toBe('photo.jpg');
     expect(photoDirOf('out', '../x', () => true)).toBeNull();
     expect(photoDirOf('out', 'own-a-3', (p) => p === join('out', 'own-a', 'photo.json'))).toBe(join('out', 'own-a'));
+    // ft_Y_19: a second sheet of the same title in the manager's queue keeps its own photo
+    const both = (p: string) => [join('q-1', 'own-x', 'photo.json'), join('q-2', 'own-x-2', 'photo.json')].includes(p);
+    expect(photoDirOf(['out', 'q-1', 'q-2'], 'own-x-2', both)).toBe(join('q-2', 'own-x-2'));
+    expect(photoDirOf(['out', 'q-1', 'q-2'], 'own-x-3', both)).toBe(join('q-1', 'own-x'));
   });
 
   it('ft_Y_04.AC17 answers on the dev server and the preview server', () => {

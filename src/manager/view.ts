@@ -18,6 +18,8 @@ export interface ManagerRow {
     readiness: number;
     stavesUneven: boolean;
   };
+  /** Where its piece went (ft_Y_19.AC5). */
+  out?: { kind: 'own'; id: string };
 }
 
 /** The rows as added, or the most ready first (rows not read yet after them, as added). */

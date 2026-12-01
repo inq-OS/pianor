@@ -2,7 +2,8 @@
  * The calls of the manager's page (ft_Y_19 step 1) on the game's own server (the dev server and `start:local`):
  * `GET /__pianor/manager/rows` lists the queue (and whether Audiveris is there), `POST /__pianor/manager/rows?name=&title=`
  * brings a file in, `POST .../rows/<id>/retry` puts a row that was not read back in line, `POST .../rows/<id>/remove`
- * throws one away, and `GET .../rows/<id>/picture` gives a photo's own picture for the row. A change comes only from the
+ * throws one away, `GET .../rows/<id>/picture` gives a photo's own picture for the row, `GET .../rows/<id>/piece` the read
+ * piece's file for the piece maker, and `POST .../rows/<id>/out?own=<piece id>` records the own piece it became (ft_Y_19 step 2). A change comes only from the
  * game's own pages (no `Origin` of another site), and every call only from the laptop itself (ft_Y_19.AC1): the dev server
  * may be open to the home network for a tablet, but the queue is not. Nothing is served beyond the rows and their pictures.
  */
@@ -82,6 +83,12 @@ export function managerHandler(server: ManagerServer): (req: IncomingMessage, re
         const bytes = row && type ? server.readFile(server.queue.fileOf(row)) : null;
         return bytes && type ? send(res, 200, bytes, type) : send(res, 404, { ok: false });
       }
+      if (req.method === 'GET' && what === 'piece') {
+        const row = server.queue.rows().find((r) => r.id === id);
+        const path = row ? server.queue.pieceFileOf(row) : null;
+        const bytes = path ? server.readFile(path) : null;
+        return bytes ? send(res, 200, bytes, 'application/json; charset=utf-8') : send(res, 404, { ok: false });
+      }
       if (req.method !== 'POST') return send(res, 404, { ok: false, reason: 'no such request' });
       if (!sameOrigin(req)) return send(res, 403, { ok: false, reason: 'only the game itself may change the queue' });
       if (id === '') {
@@ -95,6 +102,10 @@ export function managerHandler(server: ManagerServer): (req: IncomingMessage, re
         const ok = server.queue.retry(id);
         if (ok) server.pump();
         return send(res, 200, { ok });
+      }
+      if (what === 'out') {
+        const own = url.searchParams.get('own') ?? '';
+        return send(res, 200, { ok: /^own-[a-z0-9-]+$/u.test(own) && server.queue.setOut(id, { kind: 'own', id: own }) });
       }
       if (what === 'remove') return send(res, 200, { ok: server.queue.remove(id) });
       return send(res, 404, { ok: false, reason: 'no such request' });

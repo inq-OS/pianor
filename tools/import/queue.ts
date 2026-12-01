@@ -6,6 +6,7 @@
  */
 import { join } from 'node:path';
 import { z } from 'zod';
+import { pieceFileName } from '../../src/core/editor/pieceFile.ts';
 import { problemBars, readiness } from '../../src/core/import/readiness.ts';
 import { sheetKind, titleOf, type SheetResult } from './photo.ts';
 
@@ -42,6 +43,8 @@ export const rowSchema = z.strictObject({
   state: z.enum(['waiting', 'reading', 'read', 'failed']),
   reason: z.string().max(2000).optional(),
   read: readSchema.optional(),
+  /** Where its piece went (ft_Y_19.AC5): the own piece it was opened as in the piece maker. */
+  out: z.strictObject({ kind: z.literal('own'), id: z.string().regex(/^own-[a-z0-9-]+$/u) }).optional(),
 });
 export type QueueRow = z.infer<typeof rowSchema>;
 
@@ -125,6 +128,20 @@ export class SheetQueue {
 
   rows(): readonly QueueRow[] {
     return this.file.rows;
+  }
+
+  /** The read piece's file: always the row's own output folder, whatever the queue file says. */
+  pieceFileOf(row: QueueRow): string | null {
+    return row.read ? join(this.io.outDir, row.id, pieceFileName(row.read.id)) : null;
+  }
+
+  /** Records where a read row's piece went; false for a row that is not read. */
+  setOut(id: string, out: NonNullable<QueueRow['out']>): boolean {
+    const row = this.file.rows.find((r) => r.id === id);
+    if (!row || row.state !== 'read') return false;
+    row.out = out;
+    this.store();
+    return true;
   }
 
   /** A file brought in: a new waiting row, or why not. */
