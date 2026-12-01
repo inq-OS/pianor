@@ -65,8 +65,8 @@ function view(l: DeskBoardLayout): View {
   return { vx, vy, scale: (y) => (y - vy) / (near - vy) };
 }
 
-/** The close-up's picture, the size of the layout's panel in fine pixels. */
-export function deskCloseUpPicture(l: DeskBoardLayout, atWork = true): Bitmap {
+/** The close-up's picture, the size of the layout's panel in fine pixels: the mug on the sill while `atWork`, and the first `notices` notices. */
+export function deskCloseUpPicture(l: DeskBoardLayout, atWork = true, notices = l.notices.length): Bitmap {
   const out = createBitmap(l.panel.w * F, l.panel.h * F);
   const b = brush(out);
   const far = l.far * F, near = l.near * F;
@@ -86,7 +86,7 @@ export function deskCloseUpPicture(l: DeskBoardLayout, atWork = true): Bitmap {
   // the level's XP bar lies on a strip of paper of its own, so its frame is seen on the dark wood
   paper(b, eye, { x: l.xp.x - 2, y: l.xp.y - 2, w: l.xp.w + 4, h: l.xp.h + 4 }, -0.01, 41, { lines: [], curl: false, card: true });
   // the teacher's pieces: a notice each, pinned with a dab of red wax, its level bar in a groove, a calendar leaf by the days
-  l.notices.forEach((n, i) => {
+  l.notices.slice(0, notices).forEach((n, i) => {
     paper(b, eye, n.paper, [0.018, -0.012, 0.022][i]!, 51 + i, { lines: [], curl: false, card: true });
     groove(b, n.level);
     calendarLeaf(b, n.calendar);
@@ -97,8 +97,8 @@ export function deskCloseUpPicture(l: DeskBoardLayout, atWork = true): Bitmap {
   return out;
 }
 
-/** Where the big mug's mouth is on the sill, in fine pixels: the middle of its top. The scene's steam rises from it. */
-export function deskMugSpot(l: DeskBoardLayout): { x: number; y: number } {
+/** Where the big mug's mouth is over the sill, in fine pixels: the middle of its top, out of the picture. */
+function deskMugSpot(l: DeskBoardLayout): { x: number; y: number } {
   return { x: Math.round(l.panel.w * F * 0.545), y: l.far * F - 14 - 70 };
 }
 
@@ -343,16 +343,24 @@ function paper(b: Brush, eye: View, r: Rect, turn: number, seed: number, o: { li
   // a raised part is seen higher up the picture than where it would lie: up to 4 px at the most
   const RISE = 4;
   const at = (x: number, y: number) => { const q = local(x, y); return local(x, y + RISE * lift(q.u, q.v)); };
-  const inside = (x: number, y: number) => { const q = at(x, y); return flat(q.u, q.v); };
-  const reach = Math.ceil(Math.hypot(hw, hh)) + 8;
+  // where the sheet is seen raised and where it would lie flat, worked out once over a box round it
+  // (wide enough for the slant: the near end of a tall sheet spreads further out than its middle)
+  const spread = Math.max(eye.scale(cy + hh + 12) / sc, sc / eye.scale(cy - hh - 12));
+  const bx = Math.ceil((hw + Math.abs(sin) * hh) * spread + Math.abs(cx - eye.vx) * (spread - 1)) + 10, by = Math.ceil(hh + Math.abs(sin) * hw) + 10 + RISE;
+  const x0 = Math.floor(cx - bx), y0 = Math.floor(cy - by), bw = 2 * bx + 1, bh = 2 * by + 1;
+  const raised = new Uint8Array(bw * bh), lying = new Uint8Array(bw * bh);
+  for (let j = 0; j < bh; j++) for (let i = 0; i < bw; i++) {
+    const q = at(x0 + i, y0 + j), f = local(x0 + i, y0 + j);
+    raised[j * bw + i] = flat(q.u, q.v) ? 1 : 0;
+    lying[j * bw + i] = flat(f.u, f.v) ? 1 : 0;
+  }
+  const look = (m: Uint8Array, x: number, y: number) => x >= x0 && y >= y0 && x < x0 + bw && y < y0 + bh && m[(y - y0) * bw + x - x0] === 1;
+  const inside = (x: number, y: number) => look(raised, x, y);
   // its shade on the wood, where it would lie flat shifted down and right: hard-edged, wider under what is lifted (the
   // paper itself has risen off it); a warm near-black core with a 1 px rim of the wood's dark brown
   const shadeAt = (x: number, y: number) => {
-    if (inside(x, y)) return;
-    const q = local(x - 2, y - 2);
-    if (!flat(q.u, q.v)) return;
-    const o2 = local(x - 1, y - 1), o3 = local(x - 3, y - 3);
-    b.put(x, y, flat(o2.u, o2.v) && flat(o3.u, o3.v) ? C.groove : C.featherStreak);
+    if (inside(x, y) || !look(lying, x - 2, y - 2)) return;
+    b.put(x, y, look(lying, x - 1, y - 1) && look(lying, x - 3, y - 3) ? C.groove : C.featherStreak);
   };
   const face = (x: number, y: number) => {
     if (!inside(x, y)) return;
@@ -370,8 +378,8 @@ function paper(b: Brush, eye: View, r: Rect, turn: number, seed: number, o: { li
     if (o.card && Math.abs(toEdge - 4) < 0.6) p = 0.3;
     b.put(x, y, shade(PAPER, p, x, y));
   };
-  for (let y = Math.floor(cy - reach); y < cy + reach + 4; y++) for (let x = Math.floor(cx - reach); x < cx + reach + 4; x++) shadeAt(x, y);
-  for (let y = Math.floor(cy - reach - RISE); y < cy + reach; y++) for (let x = Math.floor(cx - reach); x < cx + reach; x++) face(x, y);
+  for (let y = y0; y < y0 + bh; y++) for (let x = x0; x < x0 + bw; x++) shadeAt(x, y);
+  for (let y = y0; y < y0 + bh; y++) for (let x = x0; x < x0 + bw; x++) face(x, y);
   if (!o.curl) return;
   // the curled corner: the paper's back rolled up, lit along the roll, its shadow under it
   for (let k = 0; k < 12; k++) {

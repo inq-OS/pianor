@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { confirmErrand, deliverList, emptyBook, prizeGiven, sendList, setPlayers, tickErrand, type ErrandBook, type ListDraft, type Step } from './errands';
-import { studentBoard } from './board';
+import { boardNotices, studentBoard } from './board';
 
 function ok(step: Step): ErrandBook {
   if (!step.ok) throw new Error(step.why);
@@ -16,7 +16,7 @@ const finish = (book: ErrandBook, id: string): ErrandBook => {
   for (const e of ['e1', 'e2']) b = ok(confirmErrand(ok(tickErrand(b, id, e)), id, e));
   return ok(prizeGiven(b, id));
 };
-const play = { gameCoins: 3, level: 2, progress: 0.25, minutes: [3, 0, 1.5, 0, 0, 0, 0], today: 2 };
+const play = { gameCoins: 3, level: 2, progress: 0.25, minutes: [3, 0, 1.5, 0, 0, 0, 0], today: 2, notices: [] };
 
 describe('the student\'s board on the desk (ft_Y_17 step 6)', () => {
   it('ft_Y_17.AC7 ft_Y_17.AC12 there is no board before the first list', () => {
@@ -28,7 +28,7 @@ describe('the student\'s board on the desk (ft_Y_17 step 6)', () => {
     book = ok(tickErrand(ok(deliverList(ok(sendList(book, draft('l2', { kind: 'none' }))), 'l2')), 'l2', 'e2'));
     expect(studentBoard(book, 'p1', play)).toEqual({
       open: [{ picture: 'bed', state: 'open' }, { picture: 'dishes', state: 'ticked' }],
-      finished: 1, errandCoins: 4, gameCoins: 3, level: 2, progress: 0.25, minutes: [3, 0, 1.5, 0, 0, 0, 0], today: 2,
+      finished: 1, errandCoins: 4, gameCoins: 3, level: 2, progress: 0.25, minutes: [3, 0, 1.5, 0, 0, 0, 0], today: 2, notices: [],
     });
     // another player's lists are not on this board
     expect(studentBoard(book, 'p2', play)).toBeNull();
@@ -38,5 +38,24 @@ describe('the student\'s board on the desk (ft_Y_17 step 6)', () => {
     const sent = ok(sendList(base, draft('l1', { kind: 'none' })));
     expect(studentBoard(sent, 'p1', play)?.open).toBeNull();
     expect(studentBoard(finish(sent, 'l1'), 'p1', play)).toMatchObject({ open: null, finished: 1 });
+  });
+});
+
+describe('the teacher\'s pieces on the desk (ft_Y_17 step 6)', () => {
+  const status = (piece: string, level: number | null, expected: number) => ({ piece, level, expected }) as Parameters<typeof boardNotices>[0][number];
+  const curriculum = { pieces: [{ piece: 'a', deadline: '2026-03-10', priority: 5 }, { piece: 'b', deadline: '2026-03-01', priority: 5 }, { piece: 'c', deadline: '2026-04-01', priority: 1 }, { piece: 'd', deadline: '2026-05-01', priority: 1 }] };
+
+  it('ft_Y_17.AC12 a notice for each of the three most urgent pieces: its level against the expected one and the days left', () => {
+    const statuses = [status('b', 40, 85), status('a', null, 85), status('c', 90, 80), status('d', 10, 80)];
+    expect(boardNotices(statuses, curriculum, '2026-03-03')).toEqual([
+      // a deadline already past counts no days left, never fewer
+      { piece: 'b', level: 40, expected: 85, daysLeft: 0 },
+      { piece: 'a', level: null, expected: 85, daysLeft: 7 },
+      { piece: 'c', level: 90, expected: 80, daysLeft: 29 },
+    ]);
+  });
+
+  it('ft_Y_17.AC12 no pieces set, no notices', () => {
+    expect(boardNotices([], { pieces: [] }, '2026-03-03')).toEqual([]);
   });
 });

@@ -5,7 +5,7 @@ import type { FigureFrame } from '../../src/game/ui/pixel/actors/figure.ts';
 import { hallwayFrames, hallwayScale, VISITOR_IDS, type VisitorId } from '../../src/game/ui/pixel/actors/visitors.ts';
 import { createBitmap, toRgba, type Bitmap } from '../../src/game/ui/pixel/bitmap.ts';
 import { deskBoardLayout } from '../../src/core/layout/deskBoard.ts';
-import { dayMark, deskCloseUpPicture, deskMugSpot } from '../../src/game/ui/pixel/deskArt.ts';
+import { dayMark, deskCloseUpPicture } from '../../src/game/ui/pixel/deskArt.ts';
 import { rankBadge } from '../../src/game/ui/pixel/rankArt.ts';
 import { coinPicture, errandListPicture, ERRAND_IDS, ERRAND_ITEM_PICTURES, ERRAND_PICTURES, errandSheet, ticketPicture, TICK_STATES, tickBox, TOKEN_IDS, type ErrandId, type TickState } from '../../src/game/ui/pixel/errandArt.ts';
 import { renderText } from '../../src/game/ui/pixel/font.ts';
@@ -184,10 +184,6 @@ function boardMock(): Canvas {
   });
   c.fill(PALETTE[C.umberDark]!, l.xp.x * 2, l.xp.y * 2, l.xp.w * 2, l.xp.h * 2);
   c.fill(PALETTE[C.gold]!, l.xp.x * 2 + 2, l.xp.y * 2 + 2, Math.round((l.xp.w * 2 - 4) * 0.6), l.xp.h * 2 - 4);
-  // the mug's steam on the sill, as the game draws it
-  const mouth = deskMugSpot(l), steam = createBitmap(24, 40);
-  steamAt(1800, { w: 24, h: 40 }, { light: C.white, mid: C.downShade }, 7, (x, y, tone) => { steam.pixels[y * 24 + x] = tone; });
-  c.bitmap(steam, mouth.x - 12, mouth.y - 40);
   const minutes = [20, 35, 0, 50, 15, 8, 0], today = 3;
   l.days.forEach((d, i) => {
     const tall = Math.round((minutes[i]! / 50) * d.bar.h * 2);

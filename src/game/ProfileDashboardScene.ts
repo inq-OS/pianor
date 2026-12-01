@@ -31,8 +31,10 @@ import { WORDED_GAP, standPanel } from '../core/layout/standPanel';
 import { pieceLearned } from '../core/learn/route';
 import { deliverList, lineSaid, prizeGiven, tickErrand, untickErrand, type Carrier, type ErrandBook, type Step } from '../core/errands/errands';
 import { askToCashIn, carrierCall, errandPiece, errandsInBackpack, errandVerdict, everSent, type CarrierCall } from '../core/errands/visit';
-import { studentBoard, type StudentBoard } from '../core/errands/board';
-import { deskBoardLayout } from '../core/layout/deskBoard';
+import { boardNotices, studentBoard, type StudentBoard } from '../core/errands/board';
+import { clipToWidth } from '../core/text/clip';
+import { dayMark, deskCloseUpPicture } from './ui/pixel/deskArt';
+import { deskBoardLayout, NOTICES, type DeskBoardLayout } from '../core/layout/deskBoard';
 import { practiceMinutesOn, weekOf } from '../core/progression/practiceTime';
 import { ERRAND_PICTURES, coinPicture, errandListPicture, tickBox as paintedTickBox, type ErrandId, type TickState } from './ui/pixel/errandArt';
 import { rankBadge } from './ui/pixel/rankArt';
@@ -1112,8 +1114,12 @@ export class ProfileDashboardScene extends PixelScene {
     const today = dayString(new Date(flags.sky.now ?? Date.now()));
     const week = weekOf(today);
     const level = profiles.progress.level;
+    // the teacher's pieces, most urgent first, as she measures them (her screen's statuses)
+    const curriculum = this.curriculum, { pieces } = contextOf(this);
+    const statuses = curriculum ? teacherStatuses(curriculum, log ?? EMPTY_PRACTICE_LOG, (id) => pieces.find(id)?.chart.bars.length, today, (iso) => dayString(new Date(iso))) : [];
     this.closeMenu();
     this.deskBoard = studentBoard(book, player, {
+      notices: curriculum ? boardNotices(statuses, curriculum, today, NOTICES) : [],
       gameCoins: (this.world?.items ?? []).filter((i) => i === 'copper-coin').length,
       level: Math.floor(level.level), progress: level.progress,
       minutes: practiceMinutesOn(log ?? EMPTY_PRACTICE_LOG, week, (iso) => dayString(new Date(iso))), today: week.indexOf(today),
@@ -1130,8 +1136,9 @@ export class ProfileDashboardScene extends PixelScene {
   /**
    * The desk's close-up (ft_Y_17 step 6): pictures and numbers only, no praise. The open list's boxes as they stand, the
    * finished lists, the errand coins, the copper coins, the level with its XP bar, and a bar of minutes for each day of this
-   * week from Monday with today's lit. A press anywhere (after a double tap) or Esc closes it. AX-3 provisional: a plain
-   * sheet until the painter draws the close-up (TODO(painter) in ft_Y_17).
+   * week from Monday with today's lit, and a notice for each of the teacher's most urgent pieces (its level against the
+   * expected one, the days to its deadline). All of it lies on the painted desk (`deskCloseUpPicture`). A press anywhere
+   * (after a double tap) or Esc closes it.
    */
   private deskCloseUp(): PixelButton[] {
     const board = this.deskBoard;
@@ -1140,7 +1147,7 @@ export class ProfileDashboardScene extends PixelScene {
     const close = this.add.rectangle(0, 0, this.px.width, this.px.height, 0x000000, 0).setOrigin(0, 0).setInteractive();
     close.on('pointerup', () => { if (this.time.now - this.deskOpenedAt >= DOUBLE_TAP_MS) this.closeDesk(); });
     this.root.add(close);
-    this.root.add(new PixelImage(this, l.panel.x, l.panel.y, panelBitmap(l.panel.w, l.panel.h, 'bubble')).setName('deskBoard'));
+    this.fineImage(l.panel.x * ART_DETAIL, l.panel.y * ART_DETAIL, deskPicture(l, board.open !== null, board.notices.length)).setName('deskBoard');
     const centred = (r: Rect, b: Bitmap, name: string) => this.fineImage(r.x * ART_DETAIL + Math.floor((r.w * ART_DETAIL - b.width) / 2), r.y * ART_DETAIL + Math.floor((r.h * ART_DETAIL - b.height) / 2), b).setName(name);
     const state: Record<string, TickState> = { open: 'open', ticked: 'ticked', confirmed: 'confirmed', 'sent-back': 'sentBack' };
     (board.open ?? []).forEach((e, i) => {
@@ -1180,9 +1187,37 @@ export class ProfileDashboardScene extends PixelScene {
       }
       this.root.add(new PixelImage(this, day.bar.x, day.bar.y, b).setName(`desk:day:${i}`));
       this.label(0, day.number.y, String(Math.round(m)), i === board.today ? C.goldDark : C.ink, { shadow: false }).setName(`desk:minutes:${i}`).centerAt(day.number.x + day.number.w / 2);
+      // the desk paints each day's mark in ink; today's is gold over it
+      if (i === board.today) centred(day.mark, dayMark(i, C.goldDark), `desk:today:${i}`);
     });
+    this.deskNotices(board, l);
     // the door in the sheet's corner closes it too, seen and in the keyboard's order (Enter)
     return [this.button({ ...rectCentre(l.close), label: t('ui.back'), picture: ICONS.quit, tooltip: t('ui.back'), onClick: () => this.closeDesk() })];
+  }
+
+  /**
+   * The teacher's pieces on the desk's notices (ft_Y_17.AC12): each piece's name, its level as a bar against the expected
+   * one (a tick; green when it reaches it, gold below; empty before enough plays) and the days left to its deadline, red in
+   * the last three. Numbers and marks only.
+   */
+  private deskNotices(board: StudentBoard, l: DeskBoardLayout): void {
+    const { pieces } = contextOf(this);
+    board.notices.forEach((n, i) => {
+      const at = l.notices[i];
+      if (!at) return;
+      const chart = pieces.find(n.piece)?.chart;
+      // AX-3 provisional: a name too long for its notice is cut with the cut mark, as a player's name is (TODO(architect) in ft_Y_17)
+      const title = clipToWidth(chart ? pieceTitle(chart) : n.piece, at.title.w, (s) => measure(drawnText(s)));
+      this.label(at.title.x, at.title.y, title, C.ink, { shadow: false }).setName(`desk:notice:${i}:${n.piece}`);
+      const bar = createBitmap(at.level.w * ART_DETAIL, at.level.h * ART_DETAIL);
+      const full = n.level === null ? 0 : Math.round(Math.min(1, n.level / 100) * bar.width);
+      const tick = Math.min(bar.width - 1, Math.round((Math.min(100, n.expected) / 100) * bar.width));
+      for (let y = 0; y < bar.height; y++) {
+        for (let x = 0; x < bar.width; x++) bar.pixels[y * bar.width + x] = x === tick || x === tick + 1 ? C.ink : x < full ? ((n.level ?? 0) >= n.expected ? C.leaf : C.gold) : C.clear;
+      }
+      this.fineImage(at.level.x * ART_DETAIL, at.level.y * ART_DETAIL, bar).setName(`desk:notice:${i}:level`);
+      this.label(at.days.x, at.days.y, String(n.daysLeft), n.daysLeft <= 3 ? C.redDark : C.ink, { shadow: false }).setName(`desk:notice:${i}:days:${n.daysLeft}`);
+    });
   }
 
   /** The errands kept in the backpack: the list being done (it opens the sheet), the errand coins, the tokens (ft_Y_17.AC5). */
@@ -1642,4 +1677,13 @@ export class ProfileDashboardScene extends PixelScene {
     const yes = answer(LEAVE.answer / 2 + 4, 'room.leave.yes', true, () => startScene(this, 'profiles'));
     return [no, yes];
   }
+}
+
+/** The desk's painted close-up, painted once for each size and look (it takes a while to paint). */
+const DESK_PICTURES = new Map<string, Bitmap>();
+function deskPicture(l: DeskBoardLayout, atWork: boolean, notices: number): Bitmap {
+  const key = `${l.panel.w}x${l.panel.h}:${l.far}:${atWork}:${notices}`;
+  let picture = DESK_PICTURES.get(key);
+  if (!picture) DESK_PICTURES.set(key, (picture = deskCloseUpPicture(l, atWork, notices)));
+  return picture;
 }

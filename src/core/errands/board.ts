@@ -3,6 +3,10 @@
  * and numbers only, the open list's boxes, the finished lists, the coins, the level and the minutes played on each day of
  * this week. Pure; the scene draws it.
  */
+import type { DayString, PieceId } from '../contracts';
+import type { CurriculumPiece } from '../curriculum/curriculum';
+import { dayNumber } from '../curriculum/evaluate';
+import type { PieceStatus } from '../curriculum/play';
 import { coinBalance, openListOf, type ErrandBook, type ErrandState } from './errands';
 import { everSent } from './visit';
 
@@ -16,6 +20,34 @@ export interface BoardPlay {
   readonly minutes: readonly number[];
   /** Today's place in `minutes`. */
   readonly today: number;
+  /** The teacher's pieces, most urgent first, a notice each (`boardNotices`). */
+  readonly notices: readonly BoardNotice[];
+}
+
+/** A notice of one of the teacher's pieces on the desk: its level (null before enough plays) and the expected one, 0 to 100. */
+export interface BoardNotice {
+  readonly piece: PieceId;
+  readonly level: number | null;
+  readonly expected: number;
+  /** Whole days to the piece's deadline; 0 on it and after it. */
+  readonly daysLeft: number;
+}
+
+/**
+ * The notices of the `count` most urgent of the teacher's pieces (`statuses` as `curriculumStatuses` orders them), each its
+ * level against the expected one and the days left to its deadline: numbers only, no words of praise or blame.
+ */
+export function boardNotices(
+  statuses: readonly Pick<PieceStatus, 'piece' | 'level' | 'expected'>[],
+  curriculum: { readonly pieces: readonly Pick<CurriculumPiece, 'piece' | 'deadline'>[] },
+  today: DayString,
+  count = 3,
+): BoardNotice[] {
+  const deadlines = new Map(curriculum.pieces.map((cp) => [cp.piece, cp.deadline]));
+  return statuses.slice(0, count).flatMap((s) => {
+    const deadline = deadlines.get(s.piece);
+    return deadline === undefined ? [] : [{ piece: s.piece, level: s.level, expected: s.expected, daysLeft: Math.max(0, dayNumber(deadline) - dayNumber(today)) }];
+  });
 }
 
 export interface StudentBoard extends BoardPlay {
