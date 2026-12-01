@@ -7,6 +7,7 @@ import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { emptyBook, sendList, setPlayers } from '../../src/core/errands/errands';
 import { parseHomeFile } from '../../src/core/errands/homeFile';
+import { ANSWER_SIG_HEADER, answerBase, macKey, newNonce, requestBase, sign } from '../../src/io/home/sign';
 import { logPath } from './securityLog';
 import { HomeServer } from './server';
 
@@ -20,7 +21,12 @@ import { HomeServer } from './server';
 const PS1 = 'tools/release/windows/pianor.ps1';
 const hasPwsh = spawnSync('pwsh', ['-NoProfile', '-Command', 'exit 0']).status === 0;
 
-interface Reply { status: number; body: string }
+interface Reply { status: number; body: string; headers?: Record<string, string | string[] | undefined> }
+
+/** The headers of a call signed with the pairing key (SEC-07); the key itself is never sent. */
+function signed(key: string, method: string, path: string, body = '', time = Date.now(), nonce = newNonce()): Record<string, string> {
+  return { 'X-Pianor-Time': String(time), 'X-Pianor-Nonce': nonce, 'X-Pianor-Sig': sign(macKey(key), requestBase(method, path, time, nonce, body)) };
+}
 
 /**
  * A plain HTTP call (fetch may not set Host) on a connection of its own (no keep-alive: a refused call never shares a
@@ -32,7 +38,7 @@ function call(port: number, method: string, path: string, headers: Record<string
       let text = '';
       res.setEncoding('utf8');
       res.on('data', (c: string) => (text += c));
-      res.on('end', () => resolve({ status: res.statusCode ?? 0, body: text }));
+      res.on('end', () => resolve({ status: res.statusCode ?? 0, body: text, headers: res.headers }));
     });
     req.on('error', () => resolve({ status: 0, body: '' }));
     req.end(body);
@@ -168,17 +174,17 @@ function protocol(name: string, start: () => Promise<Running>, skip: boolean) {
       expect((await call(s.homePort, 'GET', '/%2e%2e/index.html')).status).toBe(404);
       expect((await call(s.homePort, 'GET', '/home-api/status', LOCAL)).status).toBe(404);
       expect((await call(s.homePort, 'GET', '/api/book')).status).toBe(401);
-      const book = await call(s.homePort, 'GET', '/api/book', { 'X-Pianor-Key': key });
+      const book = await call(s.homePort, 'GET', '/api/book', signed(key, 'GET', '/api/book'));
       expect(book.status).toBe(200);
       expect(json(book)).toMatchObject({ rev: 0, errands: { coinCents: 50, lists: [] } });
     });
 
     // Covers ft_Y_17.AC9.
     it('ft_Y_17.AC9 the home port refuses a Host that is not this machine, and a body over 16 KB', async () => {
-      expect((await call(s.homePort, 'GET', '/api/book', { 'X-Pianor-Key': key, Host: `rebind.example:${s.homePort}` })).status).toBe(403);
-      expect((await call(s.homePort, 'GET', '/api/book', { 'X-Pianor-Key': key, Origin: 'http://evil.example' })).status).toBe(403);
+      expect((await call(s.homePort, 'GET', '/api/book', { ...signed(key, 'GET', '/api/book'), Host: `rebind.example:${s.homePort}` })).status).toBe(403);
+      expect((await call(s.homePort, 'GET', '/api/book', { ...signed(key, 'GET', '/api/book'), Origin: 'http://evil.example' })).status).toBe(403);
       const big = JSON.stringify({ rev: 0, errands: { pad: 'x'.repeat(1024 * 1024 + 1000) } });
-      expect((await call(s.homePort, 'PUT', '/api/book', { 'X-Pianor-Key': key, 'Content-Type': 'application/json' }, big)).status).toBe(413);
+      expect((await call(s.homePort, 'PUT', '/api/book', { ...signed(key, 'PUT', '/api/book', big), 'Content-Type': 'application/json' }, big)).status).toBe(413);
     });
 
     it('a write names the rev it read: the server raises it, and a stale write gets 409 with the current one', async () => {
@@ -186,15 +192,15 @@ function protocol(name: string, start: () => Promise<Running>, skip: boolean) {
       if (!book.ok) throw new Error('setPlayers');
       const sent = sendList(book.book, { id: 'l1', player: 'p1', carrier: { kind: 'kiur' }, prize: { kind: 'token', token: 'ticket', words: 'üks' }, errands: [{ picture: 'bed', words: 'voodi' }] });
       if (!sent.ok) throw new Error('sendList');
-      const write = (rev: number) => call(s.homePort, 'PUT', '/api/book', { 'X-Pianor-Key': key, 'Content-Type': 'application/json' }, JSON.stringify({ rev, errands: sent.book }));
+      const write = (rev: number) => call(s.homePort, 'PUT', '/api/book', { ...signed(key, 'PUT', '/api/book', JSON.stringify({ rev, errands: sent.book })), 'Content-Type': 'application/json' }, JSON.stringify({ rev, errands: sent.book }));
       expect(json(await write(0))).toEqual({ rev: 1 });
       const stale = await write(0);
       expect(stale.status).toBe(409);
       expect(json(stale)).toEqual({ rev: 1 });
-      expect((await call(s.homePort, 'PUT', '/api/book', { 'X-Pianor-Key': key }, 'not json')).status).toBe(400);
+      expect((await call(s.homePort, 'PUT', '/api/book', signed(key, 'PUT', '/api/book', 'not json'), 'not json')).status).toBe(400);
       // both servers hold a written book to the rules' limits: words longer than the page allows are refused
       const bad = { ...sent.book, lists: [{ ...sent.book.lists[0]!, errands: [{ ...sent.book.lists[0]!.errands[0]!, words: 'x'.repeat(61) }] }] };
-      expect((await call(s.homePort, 'PUT', '/api/book', { 'X-Pianor-Key': key }, JSON.stringify({ rev: 1, errands: bad }))).status).toBe(400);
+      expect((await call(s.homePort, 'PUT', '/api/book', signed(key, 'PUT', '/api/book', JSON.stringify({ rev: 1, errands: bad })), JSON.stringify({ rev: 1, errands: bad }))).status).toBe(400);
       expect(json(await onGame(s, 'GET', '/home-api/book', LOCAL))).toEqual({ rev: 1, errands: sent.book });
       const file = parseHomeFile(JSON.parse(readFileSync(s.dataFile, 'utf8')));
       expect(file.ok && file.file.errands).toEqual(sent.book);
@@ -203,15 +209,72 @@ function protocol(name: string, start: () => Promise<Running>, skip: boolean) {
     // Covers ft_Y_17.AC1.
     it('ft_Y_17.AC1 a new pairing code unpairs the old key', async () => {
       const next = String(json(await onGame(s, 'POST', '/home-api/pair', LOCAL)).key);
-      expect((await call(s.homePort, 'GET', '/api/book', { 'X-Pianor-Key': key })).status).toBe(401);
+      expect((await call(s.homePort, 'GET', '/api/book', signed(key, 'GET', '/api/book'))).status).toBe(401);
       key = next;
-      expect((await call(s.homePort, 'GET', '/api/book', { 'X-Pianor-Key': key })).status).toBe(200);
+      expect((await call(s.homePort, 'GET', '/api/book', signed(key, 'GET', '/api/book'))).status).toBe(200);
     });
+
+    it('SEC-07 the key itself gets nothing; a replayed, stale or changed call gets 401; the answer is signed by the laptop', async () => {
+      const path = '/api/book';
+      expect((await call(s.homePort, 'GET', path, { 'X-Pianor-Key': key })).status).toBe(401);
+      // a call with no signature is refused before its body is read or its size counted
+      expect((await call(s.homePort, 'PUT', path, {}, 'x'.repeat(1024 * 1024 + 10))).status).toBe(401);
+      expect((await call(s.homePort, 'GET', path, signed(key, 'GET', path))).status).toBe(200);
+      const nonce = newNonce();
+      const first = await call(s.homePort, 'GET', path, signed(key, 'GET', path, '', Date.now(), nonce));
+      expect(first.status).toBe(200);
+      expect(first.headers?.[ANSWER_SIG_HEADER.toLowerCase()]).toBe(sign(macKey(key), answerBase(200, nonce, first.body)));
+      expect((await call(s.homePort, 'GET', path, signed(key, 'GET', path, '', Date.now(), nonce))).status).toBe(401);
+      const stale = await call(s.homePort, 'GET', path, signed(key, 'GET', path, '', Date.now() - 120_000));
+      expect(stale.status).toBe(401);
+      expect(Number(stale.headers?.['x-pianor-time'])).toBeGreaterThan(Date.now() - 10_000);
+      expect((await call(s.homePort, 'GET', path, signed(key, 'GET', path))).status).toBe(200);
+      const body = JSON.stringify({ rev: 0, errands: emptyBook() });
+      expect((await call(s.homePort, 'PUT', path, signed(key, 'PUT', path, body), body.replace('50', '100'))).status).toBe(401);
+      expect((await call(s.homePort, 'GET', path, signed(key, 'GET', path))).status).toBe(200);
+    });
+
+    it('SEC-18 random calls never get the book or change it without a valid signature', async () => {
+      let seed = 7;
+      const rnd = (n: number) => {
+        seed = (seed * 1103515245 + 12345) % 2147483648;
+        return seed % n;
+      };
+      const pick = <T,>(list: readonly T[]) => list[rnd(list.length)]!;
+      const before = readFileSync(s.dataFile, 'utf8');
+      const rounds = name.startsWith('Node') ? 120 : 30;
+      for (let i = 0; i < rounds; i++) {
+        // a good call every third one starts the wrong-key count over, so the port never pauses
+        if (i % 3 === 2) {
+          expect((await call(s.homePort, 'GET', '/api/book', signed(key, 'GET', '/api/book'))).status).toBe(200);
+          continue;
+        }
+        const method = pick(['GET', 'PUT', 'POST', 'DELETE', 'HEAD']);
+        const path = pick(['/api/book', '/api/book/', '/API/BOOK', '/api/book?x=1', '/api//book', '/home-api/book', '/home-api/pair']);
+        const body = pick(['', '{}', JSON.stringify({ rev: 0, errands: emptyBook() }), 'x'.repeat(rnd(300))]);
+        const headers: Record<string, string> = pick([
+          {},
+          { 'X-Pianor-Key': key },
+          signed('f'.repeat(32), method, '/api/book', body),
+          signed(key, method, '/api/other', body),
+          signed(key, 'GET', '/api/book', 'other body'),
+          { ...signed(key, method, '/api/book', body), 'X-Pianor-Sig': '0'.repeat(64) },
+          { ...signed(key, method, '/api/book', body), 'X-Pianor-Time': String(rnd(1e9)) },
+          { ...signed(key, method, '/api/book', body), 'X-Pianor-Nonce': 'zz' },
+          { 'X-Pianor-Time': 'NaN', 'X-Pianor-Nonce': 'a'.repeat(32), 'X-Pianor-Sig': 'b'.repeat(64) },
+          { 'X-Pianor-Home': '1' },
+        ]);
+        const r = await call(s.homePort, method, path, headers, method === 'GET' || method === 'HEAD' ? undefined : body);
+        expect(r.status === 200 && r.body.includes('errands'), `${method} ${path} ${JSON.stringify(headers)}`).toBe(false);
+        expect(r.status >= 200 && r.status < 300 && method !== 'GET' && method !== 'HEAD', `${method} ${path}`).toBe(false);
+      }
+      expect(readFileSync(s.dataFile, 'utf8')).toBe(before);
+    }, 60_000);
 
     // Covers ft_Y_17.AC9.
     it('ft_Y_17.AC9 five wrong keys in a row pause the port: even the right key gets nothing', async () => {
-      for (let i = 0; i < 5; i++) expect((await call(s.homePort, 'GET', '/api/book', { 'X-Pianor-Key': 'f'.repeat(32) })).status).toBe(401);
-      expect((await call(s.homePort, 'GET', '/api/book', { 'X-Pianor-Key': key })).status).toBe(429);
+      for (let i = 0; i < 5; i++) expect((await call(s.homePort, 'GET', '/api/book', signed('f'.repeat(32), 'GET', '/api/book'))).status).toBe(401);
+      expect((await call(s.homePort, 'GET', '/api/book', signed(key, 'GET', '/api/book'))).status).toBe(429);
     });
 
     it('SEC-15 refused calls, pairings and the switch go into the security log, never a key', async () => {
@@ -281,15 +344,19 @@ protocol('Node (npm run start:local)', startNode, false);
 protocol('PowerShell (the Windows release)', startPowerShell, !hasPwsh);
 
 describe.skipIf(!hasPwsh)('the address and key rules in PowerShell', () => {
-  it('match tools/home/rules.ts', () => {
+  it('match tools/home/rules.ts and src/io/home/sign.ts', () => {
     const script = [
       `. ./${PS1} -LoadOnly -DataDir .`,
       "@('127.0.0.1','10.1.2.3','172.16.0.1','192.168.1.20','::ffff:192.168.1.20','169.254.1.1','::1','fd12::1','fe80::1','8.8.8.8','172.32.0.1','::ffff:8.8.8.8','2001:db8::1','300.1.1.1') | ForEach-Object { [int](Test-PrivateAddress $_) }",
       "[int](Test-HostAllowed '192.168.1.20:4174' @('192.168.1.20') 4174); [int](Test-HostAllowed 'evil.example:4174' @() 4174); [int](Test-HostAllowed 'localhost:80' @() 4174)",
-      "$k = '0123456789abcdef0123456789abcdef'; [int](Test-Key $k (Get-KeyHash $k)); [int](Test-Key ('f' * 32) (Get-KeyHash $k)); [int](Test-Key $null (Get-KeyHash $k))",
+      "$k = '0123456789abcdef0123456789abcdef'; Get-Hmac (Get-KeyHash $k) 'pianor'; Get-AnswerBase 200 'n' ([System.Text.Encoding]::UTF8.GetBytes('{}'))",
     ].join('; ');
     const out = spawnSync('pwsh', ['-NoProfile', '-Command', script], { encoding: 'utf8' });
     expect(out.stderr).toBe('');
-    expect(out.stdout.trim().split(/\r?\n/)).toEqual('1 1 1 1 1 1 1 1 1 0 0 0 0 0 1 0 0 1 0 0'.split(' '));
+    const lines = out.stdout.trim().split(/\r?\n/);
+    expect(lines.slice(0, 17)).toEqual('1 1 1 1 1 1 1 1 1 0 0 0 0 0 1 0 0'.split(' '));
+    // the signing of SEC-07 is the same as src/io/home/sign.ts
+    expect(lines[17]).toBe(sign(macKey('0123456789abcdef0123456789abcdef'), 'pianor'));
+    expect(lines.slice(18).join('\n')).toBe(answerBase(200, 'n', '{}'));
   });
 });
