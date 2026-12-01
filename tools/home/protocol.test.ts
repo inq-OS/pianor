@@ -7,6 +7,7 @@ import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { emptyBook, sendList, setPlayers } from '../../src/core/errands/errands';
 import { parseHomeFile } from '../../src/core/errands/homeFile';
+import { encKey, open, seal } from '../../src/io/home/seal';
 import { ANSWER_SIG_HEADER, answerBase, macKey, newNonce, requestBase, sign } from '../../src/io/home/sign';
 import { logPath } from './securityLog';
 import { HomeServer } from './server';
@@ -26,6 +27,17 @@ interface Reply { status: number; body: string; headers?: Record<string, string 
 /** The headers of a call signed with the pairing key (SEC-07); the key itself is never sent. */
 function signed(key: string, method: string, path: string, body = '', time = Date.now(), nonce = newNonce()): Record<string, string> {
   return { 'X-Pianor-Time': String(time), 'X-Pianor-Nonce': nonce, 'X-Pianor-Sig': sign(macKey(key), requestBase(method, path, time, nonce, body)) };
+}
+
+/**
+ * A call from the paired phone: the body sealed under the key (SEC-08) and signed (SEC-07); `body` of the answer is the
+ * opened text, `sealed` what travelled.
+ */
+async function phone(port: number, key: string, method: string, value?: string, path = '/api/book'): Promise<Reply & { sealed: string }> {
+  const sealKey = encKey(macKey(key));
+  const body = value === undefined ? '' : seal(sealKey, value);
+  const got = await call(port, method, path, signed(key, method, path, body), body);
+  return { ...got, sealed: got.body, body: got.body === '' ? '' : (open(sealKey, got.body) ?? '<not sealed>') };
 }
 
 /**
@@ -174,7 +186,7 @@ function protocol(name: string, start: () => Promise<Running>, skip: boolean) {
       expect((await call(s.homePort, 'GET', '/%2e%2e/index.html')).status).toBe(404);
       expect((await call(s.homePort, 'GET', '/home-api/status', LOCAL)).status).toBe(404);
       expect((await call(s.homePort, 'GET', '/api/book')).status).toBe(401);
-      const book = await call(s.homePort, 'GET', '/api/book', signed(key, 'GET', '/api/book'));
+      const book = await phone(s.homePort, key, 'GET');
       expect(book.status).toBe(200);
       expect(json(book)).toMatchObject({ rev: 0, errands: { coinCents: 50, lists: [] } });
     });
@@ -183,7 +195,7 @@ function protocol(name: string, start: () => Promise<Running>, skip: boolean) {
     it('ft_Y_17.AC9 the home port refuses a Host that is not this machine, and a body over 16 KB', async () => {
       expect((await call(s.homePort, 'GET', '/api/book', { ...signed(key, 'GET', '/api/book'), Host: `rebind.example:${s.homePort}` })).status).toBe(403);
       expect((await call(s.homePort, 'GET', '/api/book', { ...signed(key, 'GET', '/api/book'), Origin: 'http://evil.example' })).status).toBe(403);
-      const big = JSON.stringify({ rev: 0, errands: { pad: 'x'.repeat(1024 * 1024 + 1000) } });
+      const big = JSON.stringify({ rev: 0, errands: { pad: 'x'.repeat(1600 * 1024) } });
       expect((await call(s.homePort, 'PUT', '/api/book', { ...signed(key, 'PUT', '/api/book', big), 'Content-Type': 'application/json' }, big)).status).toBe(413);
     });
 
@@ -192,15 +204,15 @@ function protocol(name: string, start: () => Promise<Running>, skip: boolean) {
       if (!book.ok) throw new Error('setPlayers');
       const sent = sendList(book.book, { id: 'l1', player: 'p1', carrier: { kind: 'kiur' }, prize: { kind: 'token', token: 'ticket', words: 'üks' }, errands: [{ picture: 'bed', words: 'voodi' }] });
       if (!sent.ok) throw new Error('sendList');
-      const write = (rev: number) => call(s.homePort, 'PUT', '/api/book', { ...signed(key, 'PUT', '/api/book', JSON.stringify({ rev, errands: sent.book })), 'Content-Type': 'application/json' }, JSON.stringify({ rev, errands: sent.book }));
+      const write = (rev: number) => phone(s.homePort, key, 'PUT', JSON.stringify({ rev, errands: sent.book }));
       expect(json(await write(0))).toEqual({ rev: 1 });
       const stale = await write(0);
       expect(stale.status).toBe(409);
       expect(json(stale)).toEqual({ rev: 1 });
-      expect((await call(s.homePort, 'PUT', '/api/book', signed(key, 'PUT', '/api/book', 'not json'), 'not json')).status).toBe(400);
+      expect((await phone(s.homePort, key, 'PUT', 'not json')).status).toBe(400);
       // both servers hold a written book to the rules' limits: words longer than the page allows are refused
       const bad = { ...sent.book, lists: [{ ...sent.book.lists[0]!, errands: [{ ...sent.book.lists[0]!.errands[0]!, words: 'x'.repeat(61) }] }] };
-      expect((await call(s.homePort, 'PUT', '/api/book', signed(key, 'PUT', '/api/book', JSON.stringify({ rev: 1, errands: bad })), JSON.stringify({ rev: 1, errands: bad }))).status).toBe(400);
+      expect((await phone(s.homePort, key, 'PUT', JSON.stringify({ rev: 1, errands: bad }))).status).toBe(400);
       expect(json(await onGame(s, 'GET', '/home-api/book', LOCAL))).toEqual({ rev: 1, errands: sent.book });
       const file = parseHomeFile(JSON.parse(readFileSync(s.dataFile, 'utf8')));
       expect(file.ok && file.file.errands).toEqual(sent.book);
@@ -232,6 +244,29 @@ function protocol(name: string, start: () => Promise<Running>, skip: boolean) {
       const body = JSON.stringify({ rev: 0, errands: emptyBook() });
       expect((await call(s.homePort, 'PUT', path, signed(key, 'PUT', path, body), body.replace('50', '100'))).status).toBe(401);
       expect((await call(s.homePort, 'GET', path, signed(key, 'GET', path))).status).toBe(200);
+    });
+
+    it('SEC-08 every body between phone and laptop is sealed: nothing of the book can be read on the Wi-Fi, and a body that does not open is refused', async () => {
+      const path = '/api/book';
+      const read = await phone(s.homePort, key, 'GET');
+      expect(read.status).toBe(200);
+      expect(read.headers?.['content-type']).toBe('text/plain');
+      expect(read.sealed).toMatch(/^[A-Za-z0-9+/]+=*$/u);
+      expect(read.sealed).not.toContain('coinCents');
+      expect(JSON.parse(read.body)).toMatchObject({ errands: { coinCents: 50 } });
+      // the same answer twice is sealed differently (a fresh IV), so a listener cannot tell that nothing changed
+      expect((await phone(s.homePort, key, 'GET')).sealed).not.toBe(read.sealed);
+      const rev = Number((JSON.parse(read.body) as { rev: number }).rev);
+      const plain = JSON.stringify({ rev, errands: emptyBook() });
+      // a plain body, or one sealed under another key, is refused even though its signature is right
+      expect((await call(s.homePort, 'PUT', path, signed(key, 'PUT', path, plain), plain)).status).toBe(400);
+      const other = seal(encKey(macKey('f'.repeat(32))), plain);
+      expect((await call(s.homePort, 'PUT', path, signed(key, 'PUT', path, other), other)).status).toBe(400);
+      // one changed byte of a sealed body breaks the signature
+      const sealed = seal(encKey(macKey(key)), plain);
+      const changed = (sealed[20] === 'A' ? 'B' : 'A');
+      expect((await call(s.homePort, 'PUT', path, signed(key, 'PUT', path, sealed), sealed.slice(0, 20) + changed + sealed.slice(21))).status).toBe(401);
+      expect(JSON.parse((await phone(s.homePort, key, 'GET')).body)).toMatchObject({ rev });
     });
 
     it('SEC-18 random calls never get the book or change it without a valid signature', async () => {
@@ -358,5 +393,26 @@ describe.skipIf(!hasPwsh)('the address and key rules in PowerShell', () => {
     // the signing of SEC-07 is the same as src/io/home/sign.ts
     expect(lines[17]).toBe(sign(macKey('0123456789abcdef0123456789abcdef'), 'pianor'));
     expect(lines.slice(18).join('\n')).toBe(answerBase(200, 'n', '{}'));
+  });
+
+  it('SEC-08 seal and open the same way as src/io/home/seal.ts', () => {
+    const k = '0123456789abcdef0123456789abcdef';
+    const sealKey = encKey(macKey(k));
+    const fromNode = seal(sealKey, '{"words":"Kõik"}');
+    const script = [
+      `. ./${PS1} -LoadOnly -DataDir .`,
+      `$h = Get-KeyHash '${k}'; $s = Get-SealKey $h`,
+      "($s | ForEach-Object { $_.ToString('x2') }) -join ''",
+      `[System.Text.Encoding]::UTF8.GetString((Unprotect-Body $s ([System.Text.Encoding]::ASCII.GetBytes('${fromNode}'))))`,
+      "[System.Text.Encoding]::ASCII.GetString((Protect-Body $s ([System.Text.Encoding]::UTF8.GetBytes('{\"rev\":1}'))))",
+      "[int]($null -eq (Unprotect-Body $s ([System.Text.Encoding]::ASCII.GetBytes('not sealed'))))",
+    ].join('; ');
+    const out = spawnSync('pwsh', ['-NoProfile', '-Command', script], { encoding: 'utf8' });
+    expect(out.stderr).toBe('');
+    const lines = out.stdout.trim().split(/\r?\n/);
+    expect(lines[0]).toBe(Buffer.from(sealKey).toString('hex'));
+    expect(lines[1]).toBe('{"words":"Kõik"}');
+    expect(open(sealKey, lines[2] ?? '')).toBe('{"rev":1}');
+    expect(lines[3]).toBe('1');
   });
 });

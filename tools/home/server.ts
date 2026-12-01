@@ -6,6 +6,7 @@ import { dirname, extname, join } from 'node:path';
 import { errandBookSchema } from '../../src/core/errands/errands.ts';
 import { emptyHomeFile, homeFileSchema, parseHomeFile, type HomeFile } from '../../src/core/errands/homeFile.ts';
 import { SecurityLog, logPath } from './securityLog.ts';
+import { encKey, open, seal } from '../../src/io/home/seal.ts';
 import { ANSWER_SIG_HEADER, TIME_HEADER, answerBase, sign } from '../../src/io/home/sign.ts';
 import { MAX_BODY, NonceBook, WrongKeyGate, callShaped, hostAllowed, isPrivateAddress, keyHash, parseBookWrite, sameOrigin, verifyCall } from './rules.ts';
 
@@ -43,12 +44,16 @@ export function ownAddresses(): string[] {
     .filter((n) => n.family === 'IPv4' && !n.internal && isPrivateAddress(n.address)).map((n) => n.address);
 }
 
-/** A signed call's answer is signed too (SEC-07): under the call's key, over the status, the call's nonce and the body. */
-interface Signer { readonly key: Uint8Array; readonly nonce: string }
+/**
+ * A signed call's answer is signed too (SEC-07): under the call's key, over the status, the call's nonce and the body;
+ * its body is sealed first (SEC-08), so the signature is over the sealed text.
+ */
+interface Signer { readonly key: Uint8Array; readonly nonce: string; readonly seal: Uint8Array }
 
 function send(res: ServerResponse, code: number, body?: unknown, signer?: Signer, extra: Record<string, string> = {}): void {
-  const text = body === undefined ? '' : JSON.stringify(body);
-  const headers: Record<string, string | number> = { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Content-Length': Buffer.byteLength(text), ...extra };
+  let text = body === undefined ? '' : JSON.stringify(body);
+  if (signer && text !== '') text = seal(signer.seal, text);
+  const headers: Record<string, string | number> = { 'Content-Type': signer ? 'text/plain' : 'application/json', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Content-Length': Buffer.byteLength(text), ...extra };
   if (signer) headers[ANSWER_SIG_HEADER] = sign(signer.key, answerBase(code, signer.nonce, text));
   res.writeHead(code, headers);
   res.end(text);
@@ -268,8 +273,12 @@ export class HomeServer {
           return send(res, 401, undefined, undefined, { [TIME_HEADER]: String(now) });
         }
         this.gate.hit();
-        const signer = { key: Buffer.from(stored!, 'hex'), nonce: String(req.headers['x-pianor-nonce']) };
-        return this.book(req.method, body, (code, value) => send(res, code, value, signer));
+        const mac = Buffer.from(stored!, 'hex');
+        const signer = { key: mac, nonce: String(req.headers['x-pianor-nonce']), seal: encKey(mac) };
+        // the body is sealed under the key (SEC-08); one that does not open is refused, though its signature was right
+        const plain = body.length === 0 ? '' : open(signer.seal, body.toString('latin1'));
+        if (plain === null) return send(res, 400, undefined, signer);
+        return this.book(req.method, Buffer.from(plain, 'utf8'), (code, value) => send(res, code, value, signer));
       }
       return this.page(req, res, path);
     } catch {
