@@ -240,6 +240,7 @@ export const stringsEt: Record<StringKey, string> = {
   'teacher.remove': 'Eemalda',
   'teacher.more': 'Veel',
   'teacher.less': 'Vähem',
+  'teacher.learning': 'Õppimine',
   'teacher.field.deadline': 'Tähtaeg',
   'teacher.field.priority': 'Prioriteet (1 kuni 10)',
   'teacher.field.base': 'Baasootus',
