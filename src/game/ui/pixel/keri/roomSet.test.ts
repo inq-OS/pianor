@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { blockCorners, lookThrough, pieceCorners, projectBounds, projectPoint, roomPlan, ROOM, type WallPiece } from '../../../../core/layout/room';
 import { MUSIC_STACKS, musicStacks, SHEET } from './roomPapers';
-import { BASKET, CHART_ROLLS, FOREGROUND, roomSet } from './roomSet';
+import { BASKET, CHART_ROLLS, DESK_WORK, FOREGROUND, roomSet } from './roomSet';
 
 const plan = roomPlan();
 const { scene } = roomSet({ phase: 'day', lamps: false });
@@ -152,7 +152,7 @@ describe('the windows of the warden\'s room (ft_1_18.AC3)', () => {
 });
 
 describe('the lamps of the warden\'s room (ft_1_18.AC3)', () => {
-  it('ft_1_18.AC3 by day only the daylight lights the room; at night the stove, the desk lamp, the lantern and the piano\'s two candles burn, each a warm light', () => {
+  it('ft_1_18.AC3 by day only the daylight lights the room; at night the stove, the lantern and the piano\'s two candles burn, each a warm light, and the desk lamp too while a list is open (ft_Y_17)', () => {
     const day = roomSet({ phase: 'day', lamps: false }).lamps, night = roomSet({ phase: 'night', lamps: true }).lamps;
     const warm = (lamps: typeof day) => lamps.filter((l) => !l.far && l.r > l.b * 2 && l.r > 0.5);
     // the stove burns only at dusk and by night
@@ -165,12 +165,33 @@ describe('the lamps of the warden\'s room (ft_1_18.AC3)', () => {
       expect(fire[0]!.reach).toBeLessThan(1);
       expect(fire[0]!.r).toBeGreaterThan(3 * fire[0]!.g);
     }
-    expect(warm(night).length).toBeGreaterThanOrEqual(5);
+    expect(warm(night).length).toBeGreaterThanOrEqual(4);
+    // the idle desk stays dark: its lamp burns after dark only at work
+    expect(warm(roomSet({ phase: 'night', lamps: true }, {}, true).lamps)).toHaveLength(warm(night).length + 1);
     // the candles stand on the piano, either side of its music desk, and do not flicker with the fire
     const candles = warm(night).filter((l) => Math.abs(l.x) < 0.8 && l.z < 1 && l.y > 0.9 && l.y < 1.3);
     expect(candles).toHaveLength(2);
     expect(candles.every((l) => !l.flickers)).toBe(true);
     expect(candles[0]!.x * candles[1]!.x).toBeLessThan(0);
+  });
+});
+
+describe('the student\'s board (ft_Y_17)', () => {
+  it('ft_Y_17 at work the desk holds paper, books and the long list, and the big mug moves from the bed\'s table to the sill over the desk', () => {
+    const shapes = (busy: boolean) => roomSet({ phase: 'day', lamps: false }, {}, busy).scene.shapes.map((s) => s.group);
+    const idle = new Set(shapes(false)), work = new Set(shapes(true));
+    const atWork = (g: Set<number>) => [...g].filter((n) => n >= DESK_WORK && n < DESK_WORK + 16).length;
+    expect(atWork(idle)).toBe(0);
+    expect(atWork(work)).toBeGreaterThanOrEqual(8);
+    // the bedside table's things (its group plus 100) lose the mug while the desk is at work; the book stays
+    const onTable = (busy: boolean) => shapes(busy).filter((g) => g === 111).length;
+    expect(onTable(true)).toBeGreaterThan(0);
+    expect(onTable(true)).toBeLessThan(onTable(false));
+    // the big mug's mouth is over the sill of the window behind the desk, inside its width
+    const mouth = roomSet({ phase: 'day', lamps: false }, {}, true).spots.deskMug;
+    expect(mouth.x).toBeGreaterThan(ROOM.windowLeft.a0);
+    expect(mouth.x).toBeLessThan(ROOM.windowLeft.a1);
+    expect(mouth.y).toBeGreaterThan(ROOM.windowLeft.y0);
   });
 });
 

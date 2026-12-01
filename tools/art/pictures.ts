@@ -86,7 +86,7 @@ export const PICTURES: Record<string, (phase: SkyPhase) => ToolPicture> = {
     const plan = roomPlan({ w: art.portrait.width, h: art.portrait.height });
     const picture = paintRoom(plan.fine, plan.camera, phase, plan, art);
     // each object's second look is counted too (ft_1_20.AC15)
-    const moving = [...picture.looks.slice(1), ...[picture.flames, picture.shimmer, picture.kiur, picture.kiurAwake, picture.zzz, picture.steam, picture.metronome, picture.shield, ...Object.values(picture.awake)].flatMap((o) => o.frames)];
+    const moving = [...picture.looks.slice(1), ...[picture.flames, picture.shimmer, picture.kiur, picture.kiurAwake, picture.zzz, picture.steam, picture.metronome, picture.shield, picture.busy, picture.steamBusy, ...Object.values(picture.awake)].flatMap((o) => o.frames)];
     // the island in its windows is painted from the shared runs, which lie after the room's own in its palette (d128)
     return { bitmap: picture.looks[0]!, palette: picture.palette, day: roomPalette('day'), runs: { ...roomRuns(), ...roomViewRuns() }, kinds: { ...SHARED_KINDS, fire: 'light' }, banded: true, moving };
   },

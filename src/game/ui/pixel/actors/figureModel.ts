@@ -63,14 +63,14 @@ export interface Look {
   name: string;
   ramps: Record<'skin' | 'hair' | 'top' | 'bottom' | 'feet' | 'accent' | 'held' | 'trim', Ramp>;
   hair: 'none' | 'short' | 'bun' | 'long' | 'bald' | 'curly';
-  headwear: 'none' | 'cap' | 'brimhat' | 'beanie' | 'stocking';
+  headwear: 'none' | 'cap' | 'brimhat' | 'beanie' | 'stocking' | 'papercap';
   beard: 'none' | 'full' | 'moustache';
   nose: 'button' | 'long' | 'hook' | 'bulb';
   top: 'shirt' | 'coat' | 'longcoat' | 'jacket' | 'sweater' | 'vest' | 'striped';
   bottom: 'trousers' | 'skirt' | 'longskirt';
   feet: 'boots' | 'shoes';
   neckwear: 'none' | 'scarf';
-  held: 'none' | 'folder' | 'sax' | 'lantern';
+  held: 'none' | 'folder' | 'sax' | 'lantern' | 'reel' | 'cone';
   /** girth: 0.85 thin to 1.3 stout */
   build?: number;
   /** height: 0.9 short to 1.08 tall (legs and torso) */
@@ -407,6 +407,11 @@ function wearShapes(r: Rig): void {
     add({ kind: 'cap', z: 6.95, mat: 'accent', a: [head[0] - hw * 0.55, head[1] + hr * 0.7], b: [head[0] - hw * 1.55, head[1] - hr * 0.45], r1: hw * 0.42, r2: 1.2 });
     add({ kind: 'ell', z: 7.06, mat: 'accent', band: 1, c: [head[0] - hw * 1.6, head[1] - hr * 0.55], rx: 1.4, ry: 1.6 });
   }
+  if (k.headwear === 'papercap') {
+    // a folded paper cap of the coat's cloth, worn low and long front to back, a crease along it (an ice cream seller's, ft_Y_17)
+    add({ kind: 'poly', z: 7, mat: 'top', gloss: true, pts: [[head[0] - hw * 1.05, head[1] + hr * 0.3], [head[0] + hw * 0.95, head[1] + hr * 0.3], [head[0] + hw * 0.62, head[1] + hr * 1.02], [head[0] - hw * 0.78, head[1] + hr * 1.02]] });
+    add({ kind: 'cap', z: 7.1, mat: 'top', band: 1, a: [head[0] - hw * 0.95, head[1] + hr * 0.52], b: [head[0] + hw * 0.85, head[1] + hr * 0.52], r1: 0.6, r2: 0.6 });
+  }
   if (k.headwear === 'brimhat') {
     add({ kind: 'ell', z: 7, mat: 'accent', c: [head[0] - hw * 0.1, head[1] + hr * 0.75], rx: hw * 0.95, ry: hr * 0.5 });
     add({ kind: 'ell', z: 7.1, mat: 'accent', gloss: true, c: [head[0] + hw * 0.05, head[1] + hr * 0.42], rx: hw * 1.9, ry: 1.4 });
@@ -443,6 +448,9 @@ function armShapes(r: Rig): P {
     farHandZ = 8.5;
   } else if (k.held === 'lantern' && !pose.near?.at) {
     near = ik(shN, [sh + 5, hipY + 3], ua, fa, -1);
+  } else if ((k.held === 'reel' || k.held === 'cone') && !pose.near?.at) {
+    // shown in front of the chest, as a visitor at a door shows what it brings (ft_Y_17)
+    near = ik(shN, k.held === 'reel' ? [sh + 5, shY - 14] : [sh + 6, shY - 10], ua, fa, -1);
   }
   const arm = (S: P, a: { e: P; w: P }, z: number, zf: number, shift: number) => {
     add({ kind: 'cap', z, mat: topMat === 'accent' ? 'accent' : 'top', shift, a: S, b: a.e, r1: B.arm * b, r2: B.arm * 0.88 });
@@ -486,6 +494,20 @@ function heldShapes(r: Rig, handN: P): void {
     add({ kind: 'poly', z: 9.6, mat: 'held', band: 4, pts: [[top[0] - 2.4, top[1] - 1], [top[0] + 2.4, top[1] - 1], [top[0] + 2.4, top[1] - 8], [top[0] - 2.4, top[1] - 8]] });
     add({ kind: 'cap', z: 9.65, mat: 'feet', a: [top[0], top[1] - 1], b: [top[0], top[1] - 8], r1: 0.4, r2: 0.4 });
     add({ kind: 'poly', z: 9.7, mat: 'feet', pts: [[top[0] - 3, top[1] - 8], [top[0] + 3, top[1] - 8], [top[0] + 3, top[1] - 9.6], [top[0] - 3, top[1] - 9.6]] });
+  }
+  if (k.held === 'reel') {
+    // a film reel held by its rim: a metal disc with six windows round the hub, film hanging from it
+    const c: P = [handN[0] + 5, handN[1] + 1];
+    add({ kind: 'cap', z: 8.9, mat: 'feet', band: 0, a: [c[0] + 6, c[1] - 2], b: [c[0] + 7, c[1] - 12], r1: 0.8, r2: 0.8 });
+    add({ kind: 'ell', z: 9.0, mat: 'held', gloss: true, c, rx: 8, ry: 8 });
+    for (let i = 0; i < 6; i++) add({ kind: 'ell', z: 9.1, mat: 'feet', band: 0, c: [c[0] + Math.cos(i * Math.PI / 3) * 4.6, c[1] + Math.sin(i * Math.PI / 3) * 4.6], rx: 1.4, ry: 1.4 });
+    add({ kind: 'ell', z: 9.1, mat: 'feet', band: 0, c, rx: 1.2, ry: 1.2 });
+  }
+  if (k.held === 'cone') {
+    // an ice cream held up in the hand: a waffle cone, a scoop on it in the trim's colour
+    const top: P = [handN[0] + 0.6, handN[1] + 5];
+    add({ kind: 'poly', z: 9.3, mat: 'held', gloss: true, pts: [[top[0] - 3.4, top[1]], [top[0] + 3.4, top[1]], [top[0] + 0.2, top[1] - 11]] });
+    add({ kind: 'ell', z: 9.6, mat: 'trim', gloss: true, c: [top[0], top[1] + 3], rx: 4.4, ry: 3.8 });
   }
   if (k.held === 'sax') {
     if (playing) {

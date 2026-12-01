@@ -191,11 +191,9 @@ function protocol(name: string, start: () => Promise<Running>, skip: boolean) {
       expect(stale.status).toBe(409);
       expect(json(stale)).toEqual({ rev: 1 });
       expect((await call(s.homePort, 'PUT', '/api/book', { 'X-Pianor-Key': key }, 'not json')).status).toBe(400);
-      if (name.startsWith('Node')) {
-        // Node also holds a written book to the rules' schema (the PowerShell server does not yet: TODO in ft_Y_17)
-        const bad = { ...sent.book, lists: [{ ...sent.book.lists[0]!, errands: [{ ...sent.book.lists[0]!.errands[0]!, words: 'x'.repeat(61) }] }] };
-        expect((await call(s.homePort, 'PUT', '/api/book', { 'X-Pianor-Key': key }, JSON.stringify({ rev: 1, errands: bad }))).status).toBe(400);
-      }
+      // both servers hold a written book to the rules' limits: words longer than the page allows are refused
+      const bad = { ...sent.book, lists: [{ ...sent.book.lists[0]!, errands: [{ ...sent.book.lists[0]!.errands[0]!, words: 'x'.repeat(61) }] }] };
+      expect((await call(s.homePort, 'PUT', '/api/book', { 'X-Pianor-Key': key }, JSON.stringify({ rev: 1, errands: bad }))).status).toBe(400);
       expect(json(await onGame(s, 'GET', '/home-api/book', LOCAL))).toEqual({ rev: 1, errands: sent.book });
       const file = parseHomeFile(JSON.parse(readFileSync(s.dataFile, 'utf8')));
       expect(file.ok && file.file.errands).toEqual(sent.book);

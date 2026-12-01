@@ -16,7 +16,7 @@ import { signOnly } from './itemArt';
 import { PALETTE, C } from './palette';
 import { createBitmap, flipX, fromAscii, recolor, type Bitmap } from './bitmap';
 import { LiveImage, PixelBar, PixelButton, PixelImage, PixelText, type PixelButtonOptions, type RgbaArt } from './PixelObjects';
-import { BACKPACK, BUBBLE_ALPHA, choicePatch, choicesSausage, CHOICE_SIZE, stripBitmap, wornChip } from './bubbleArt';
+import { BACKPACK, bagPaper, bagSide, BAG_CELL, BAG_PAD, BUBBLE_ALPHA, choicePatch, choicesSausage, CHOICE_SIZE, stripBitmap, wornChip } from './bubbleArt';
 import { LiveWaterPlayer } from './liveWater';
 import type { LiveWater } from './paint/live';
 import { TITLE_X, TOP_BAR } from './playBars';
@@ -167,8 +167,6 @@ const MENU_DEPTH = 1000;
 const STRIP_CELL_WIDTH = 30;
 /** Room between the backpack and the gear, so the two are not taken for each other. */
 const BACKPACK_GAP = 2;
-/** The backpack as a list of names: the narrowest line (the empty backpack's own), the room round a name, and the most lines in one column. */
-const BAG_LINE = { min: 60, emptyMin: 120, pad: 14, rows: 7 } as const;
 /** A long press opens the bubble after this long (ft_1_20, d282); moving the finger farther than `LONG_PRESS_SLIP` screen pixels cancels it. */
 /** The largest music sign (fine pixels) in a round option of the bubble and in a cell of the strip. */
 const BUBBLE_SIGN = 24;
@@ -822,14 +820,15 @@ export abstract class PixelScene extends Phaser.Scene {
    * item leaving its cell empty so the columns line up. Picking a choice closes the menu and then does it; a press anywhere
    * else (the button it opened from too) or Esc only closes it. One menu at a time; drawing the screen again closes it.
    * With `paper` the menu is no panel of keys: `paper` paints its sheet (so many layout cells, drawn on the fine grid) and
-   * the choices are lines written on it (the main menu, ft_1_07).
+   * the choices are lines written on it (the main menu, ft_1_07), or with `itemLook: 'bagItem'` pictures lying on it (the
+   * open backpack); `pad` is the room round the choices, when the paper needs more than a panel's.
    */
-  protected openMenu(anchor: { rect: { x: number; y: number; width: number; height: number } }, items: readonly (MenuItem | null)[], options: { cell: { w: number; h: number }; columns: number; open?: 'below' | 'above'; paper?: (width: number, height: number) => Bitmap }): void {
+  protected openMenu(anchor: { rect: { x: number; y: number; width: number; height: number } }, items: readonly (MenuItem | null)[], options: { cell: { w: number; h: number }; columns: number; open?: 'below' | 'above'; paper?: (width: number, height: number) => Bitmap; pad?: number; itemLook?: 'bagItem' }): void {
     this.closeMenu();
     const above = this.screenFrame.top;
     const bounds = { x: 0, y: -above, w: this.px.width, h: above + this.mainRows + (this.screenFrame.band?.rows ?? 0) };
     const a = anchor.rect;
-    const layout = dropMenuLayout({ anchor: { x: a.x, y: a.y, w: a.width, h: a.height }, cell: options.cell, count: items.length, columns: options.columns, gap: MENU_GAP, pad: MENU_PAD, bounds, ...(options.open ? { open: options.open } : {}) });
+    const layout = dropMenuLayout({ anchor: { x: a.x, y: a.y, w: a.width, h: a.height }, cell: options.cell, count: items.length, columns: options.columns, gap: MENU_GAP, pad: options.pad ?? MENU_PAD, bounds, ...(options.open ? { open: options.open } : {}) });
     const container = this.add.container(this.root.x, this.root.y).setScale(this.px.scale).setDepth(MENU_DEPTH);
     // the catcher under the panel takes every press outside the choices; it closes on release, like a button, so the press
     // that closes a menu never reaches the screen under it (the editor would write a note there)
@@ -845,7 +844,7 @@ export abstract class PixelScene extends Phaser.Scene {
       const button = new PixelButton(this, container, {
         ...rectCentre(layout.cells[i]!), label: item.label, iconOnly: item.icon !== undefined,
         ...(item.icon ? { icon: item.icon } : {}), ...(item.fineIcon ? { fineIcon: true } : {}), ...(item.tooltip ? { tooltip: item.tooltip } : {}), ...(item.keepCase ? { keepCase: true } : {}),
-        ...(item.disabled ? { disabled: true } : {}), ...(options.paper ? { look: 'ink' as const } : {}),
+        ...(item.disabled ? { disabled: true } : {}), ...(options.paper ? { look: options.itemLook ?? ('ink' as const) } : {}),
         ...(item.preview ? { onHover: item.preview } : {}),
         onClick: () => {
           this.closeMenu();
@@ -1322,16 +1321,15 @@ export abstract class PixelScene extends Phaser.Scene {
           // what the screen has open over its picture closes first; that redraws the corners, so the menu hangs from the new bag
           this.beforeBackpack();
           const items = this.backpackItems() ?? [];
-          // while every item has its picture the bag is a grid of pictures, each named in its tooltip; once one has none
-          // yet, its name must be read, so the bag is a list of names, each line as wide as the longest one (the empty
-          // backpack's line on one line too: wrapped, it ran into the panel's frame)
-          const named = items.some((item) => !item.icon);
+          // the bag opens and the student looks into it: every thing lies there as its picture (as MI's inventory), its
+          // name in its tooltip; an empty bag shows its empty lining, its tooltip saying so (no words written on it)
           const choices: MenuItem[] = items.length
-            ? items.map((item) => ({ label: item.label, ...(item.icon && !named ? { icon: item.icon } : {}), ...(item.fineIcon && !named ? { fineIcon: true } : {}), ...(item.tooltip ? { tooltip: item.tooltip } : {}), onPick: item.onClick }))
-            : [{ label: t('band.backpackEmpty'), disabled: true, onPick: () => undefined }];
-          const lineWidth = Math.max(items.length ? BAG_LINE.min : BAG_LINE.emptyMin, ...choices.map((c) => measure(drawnText(c.label)) + BAG_LINE.pad));
-          const columns = !items.length ? 1 : named ? (items.length > BAG_LINE.rows ? 2 : 1) : Math.min(4, items.length);
-          this.openMenu(this.backpackButton ?? bag, choices, { cell: items.length && !named ? { w: 30, h: 30 } : { w: lineWidth, h: 15 }, columns, open: 'below' });
+            ? items.map((item) => ({ label: item.label, icon: item.icon ?? createBitmap(1, 1), ...(item.fineIcon ? { fineIcon: true } : {}), tooltip: item.tooltip ?? item.label, onPick: item.onClick }))
+            : [{ label: t('band.backpackEmpty'), icon: createBitmap(1, 1), tooltip: t('band.backpackEmpty'), disabled: true, onPick: () => undefined }];
+          // the bag is square and grows with what it holds: 3 x 3 at least, then 4 x 4 and 5 x 5; its empty places stay empty
+          const side = bagSide(choices.length);
+          const places = [...choices, ...Array.from({ length: Math.max(0, side * side - choices.length) }, () => null)];
+          this.openMenu(this.backpackButton ?? bag, places, { cell: BAG_CELL, columns: side, open: 'below', paper: bagPaper, pad: BAG_PAD, itemLook: 'bagItem' });
         },
       });
       this.backpackButton = bag;

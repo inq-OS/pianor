@@ -181,5 +181,55 @@ test.describe('errands from home in the room (ft_Y_17)', () => {
     await expect.poll(kept, { timeout: 15_000 }).toEqual([]);
     expectNoErrors(errors);
   });
-});
 
+  test('ft_Y_17.AC12 ft_Y_17.AC7 the desk is the student\'s board from the first list on: at work while a list is open, a close-up in pictures and numbers', async ({ page }) => {
+    const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
+    await clickButton(page, 'profiles', 0);
+    await waitForScene(page, 'profile');
+    type Desk = { busy: boolean; board: boolean; closeUp: { open: { state: string }[] | null; finished: number; errandCoins: number } | null };
+    const desk = () => page.evaluate(() => (window.__game.scene.getScene('profile') as unknown as { deskShown: Desk }).deskShown);
+    const deskButton = () => page.evaluate(() => (window.__game.scene.getScene('profile').buttons as { options: { label: string } }[]).some((b) => b.options.label === 'Your desk'));
+    // the book is the local server's file, kept between runs: this player's lists, asks and coins are cleared first
+    const write = (stamp: string | null) => page.evaluate(async (stamp) => {
+      const { teacher, profiles } = window.__game.registry.get('context');
+      const player = profiles.profile.id as string;
+      const done = await teacher.home.change((book: Book & { history: { player: string }[]; cashIns: { player: string }[] }) => {
+        const list = (id: string, state: string, prize: unknown, errands: unknown[]) => ({ id, player, carrier: { kind: 'kiur' }, prize, state, errands });
+        const bed = (state: string) => ({ id: 'e1', picture: 'bed', words: 'Make the bed', state, lineOwed: false });
+        const mine = stamp === null ? [] : [
+          list(`f-${stamp}`, 'prized', { kind: 'errand-coins', count: 2 }, [bed('confirmed')]),
+          list(`o-${stamp}`, 'delivered', { kind: 'none' }, [bed('ticked'), { id: 'e2', picture: 'dishes', words: 'Dishes', state: 'open', lineOwed: false }]),
+        ];
+        return { ok: true, book: {
+          ...book, players: [...book.players.filter((p) => p.id !== player).slice(-8), { id: player, name: 'A' }],
+          cashIns: book.cashIns.filter((c) => c.player !== player),
+          lists: [...book.lists.filter((l) => l.player !== player), ...mine],
+          history: [...book.history.filter((h) => h.player !== player), ...(stamp === null ? [] : [{ kind: 'granted', player, ref: `f-${stamp}`, coins: 2, balance: 2 }])],
+        } };
+      });
+      if (!done.ok) throw new Error(`the book was not written: ${done.why}`);
+    }, stamp);
+    // ft_Y_17.AC7: before the first list the desk is only a desk
+    await write(null);
+    await expect.poll(desk, { timeout: 15_000 }).toMatchObject({ busy: false, board: false });
+    expect(await deskButton()).toBe(false);
+    // a finished list and an open one: the desk is at work, and a board to press
+    await write(Date.now().toString(16));
+    await expect.poll(desk, { timeout: 15_000 }).toMatchObject({ busy: true, board: true, closeUp: null });
+    await letGameRun(page, 5, 200);
+    await page.screenshot({ path: 'test-results/errands-desk-busy.png' });
+    await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Your desk'));
+    await expect.poll(async () => (await desk()).closeUp).toMatchObject({ open: [{ state: 'ticked' }, { state: 'open' }], finished: 1, errandCoins: 2 });
+    await letGameRun(page, 5, 200);
+    await page.screenshot({ path: 'test-results/errands-desk-close-up.png' });
+    await page.keyboard.press('Escape');
+    await expect.poll(async () => (await desk()).closeUp).toBeNull();
+    // the door in the sheet's corner closes it too
+    await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Your desk'));
+    await expect.poll(async () => (await desk()).closeUp).not.toBeNull();
+    await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Back'));
+    await expect.poll(async () => (await desk()).closeUp).toBeNull();
+    await write(null);
+    expectNoErrors(errors);
+  });
+});

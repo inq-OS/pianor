@@ -74,6 +74,8 @@ export function leantPoint(l: Lean, p: { x: number; y: number; z: number }): { x
 const PIANO: Block = { x: 0, z: 0.36, w: 1.4, d: 0.62, y0: 0, y1: 1.12, turn: 0 };
 const EASEL: Block = { x: 1.27, z: 0.62, w: 0.74, d: 0.5, y0: 0, y1: 1.5, turn: -12 };
 const CHEST: Block = { x: -2.72, z: 1.12, w: 0.5, d: 0.86, y0: 0, y1: 0.7, turn: -18 };
+/** The desk under the left sea window (`roomSet.ts`), the student's board of errands from home (ft_Y_17 step 6). */
+const DESK: Block = { x: -1.62, z: 0.4, w: 1.16, d: 0.62, y0: 0, y1: 0.75, turn: 0 };
 
 /**
  * The plan (from the reference photographs and marks, docs/keri.md section 5): the piano between the two sea windows of the
@@ -107,6 +109,7 @@ export const ROOM = {
    * and the ear trainer opens from the stand (ft_1_08.AC11).
    */
   chest: CHEST,
+  desk: DESK,
   /**
    * How the openings lean, as nothing in a drawn room is plumb: metres along the wall for each metre a window or the
    * door rises. The set and the holes in its walls are built from these.
@@ -127,6 +130,23 @@ export const ROOM = {
 } as const;
 
 const RAD = Math.PI / 180;
+
+/**
+ * Where a carrier who brings a list waits (ft_Y_17): in the hallway behind the open door, `s` metres past the wall's
+ * outer face and `a` metres along the right wall, toward the stove's jamb, so the open doorway frames it.
+ */
+export const HALL_SPOT = { a: 1.85, s: 0.9 } as const;
+/** How tall a grown visitor stands, in metres: the room's size for a figure in it. */
+export const VISITOR_HEIGHT = 1.72;
+
+/**
+ * Where the carrier stands in the hallway (`HALL_SPOT`) on the picture: its feet in fine pixels, and the picture's
+ * scale there in fine pixels per metre, which sizes the figure as the room around it is sized.
+ */
+export function hallSpot(camera: RoomCamera): { x: number; y: number; scale: number } {
+  const at = onWall('right', HALL_SPOT.a, -ROOM.wall - HALL_SPOT.s);
+  return projectPoint(camera, at.x, 0, at.z);
+}
 
 /** Where a wall starts (at the back corner; the back wall at its middle), the way it runs, and the way into the room from it. */
 export function wallFrame(name: WallName): { x: number; z: number; ax: number; az: number; nx: number; nz: number } {
@@ -304,6 +324,8 @@ export interface RoomPlan {
   shield: Rect;
   /** The telephone on the right wall (ft_1_34): its button in layout cells, as the objects'. */
   phone: Rect;
+  /** The desk, the student's board once a list came from home (ft_Y_17 step 6): its button in layout cells. */
+  desk: Rect;
 }
 
 /**
@@ -332,6 +354,7 @@ export function roomPlan(portrait: { w: number; h: number } = PORTRAIT_MAX): Roo
     portrait: picture,
     shield,
     phone: button(pieceCorners('right', ROOM.phone)),
+    desk: button(blockCorners(ROOM.desk)),
   };
 }
 

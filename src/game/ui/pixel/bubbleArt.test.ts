@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { bubbleLayout, cellSpan, PIN_ROWS } from '../../../core/layout/bubble';
 import { inkCount, type Bitmap } from './bitmap';
-import { BACKPACK, BUBBLE_ALPHA, choicesSausage, closePlate, NEW_ITEM_DOT, openBackpack, openBagPlaces, OPEN_BAG, OPTION_PLATE, OPTION_SIZE, optionFocus, optionPlate, PIN_CELL_SIZE, pinCell, pressRing, STRIP_ROWS, stripBitmap, wornChip, wornInk, type PlateLook } from './bubbleArt';
+import { BACKPACK, BUBBLE_ALPHA, choicesSausage, closePlate, NEW_ITEM_DOT, bagPaper, bagPatch, bagSide, BAG_CELL, BAG_PAD, ERRAND_CORNER, OPTION_PLATE, OPTION_SIZE, optionFocus, optionPlate, PIN_CELL_SIZE, pinCell, pressRing, STRIP_ROWS, stripBitmap, wornChip, wornInk, type PlateLook } from './bubbleArt';
 import { ICONS } from './iconArt';
 import { C } from './palette';
 import { TOOL_ICONS } from './toolArt';
@@ -104,26 +104,31 @@ describe('the bubble, the strip and the backpack (ft_1_20, d282): their look fit
     expect(digitRow.some((p) => p === C.groove)).toBe(true);
   });
 
-  it('ft_1_20.AC23 the backpack is no larger than the gear beside it, wears a dot when an item is new, and opens into a bag of 3 x 3 items', () => {
+  it('ft_1_20.AC23 the backpack is no larger than the gear beside it, wears a dot when an item is new, and opens into a bag seen into, with no words on it', () => {
     expect(BACKPACK.width).toBeLessThanOrEqual(ICONS.settings.width);
     expect(BACKPACK.height).toBeLessThanOrEqual(ICONS.settings.height + 1);
     expect(inkCount(BACKPACK)).toBeGreaterThan(100);
     expect(NEW_ITEM_DOT.pixels.some((p) => p === C.red)).toBe(true);
-    // opened, the bag holds 3 x 3 items, each place inside the bag and large enough for a 56 x 40 fine picture
-    const bag = openBackpack();
-    expect(bag.width).toBe(OPEN_BAG.w);
-    const places = openBagPlaces();
-    expect(places).toHaveLength(9);
-    for (const p of places) {
-      expect(p.w * 2).toBeGreaterThanOrEqual(56);
-      expect(p.h * 2).toBeGreaterThanOrEqual(40);
-      expect(p.x + p.w).toBeLessThanOrEqual(OPEN_BAG.w);
-      expect(p.y + p.h).toBeLessThanOrEqual(OPEN_BAG.h);
-      // the inside is dark where an item lies, no box round it
-      expect([C.panelDark, C.night]).toContain(at(bag, p.x + (p.w >> 1), p.y + (p.h >> 1)));
+    // opened, at the size of its grid of items: the bag's dark inside where the items lie, the stitched leather round them, a brass buckle
+    for (const [cols, rows] of [[2, 1], [4, 2], [4, 5]] as const) {
+      const w = cols * 30 + (cols - 1) * 2 + 2 * BAG_PAD, h = rows * 24 + (rows - 1) * 2 + 2 * BAG_PAD;
+      const bag = bagPaper(w, h);
+      expect([bag.width, bag.height]).toEqual([w * 2, h * 2]);
+      for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+        const x = (BAG_PAD + c * 32 + 15) * 2, y = (BAG_PAD + r * 26 + 12) * 2;
+        expect([C.groove, C.umberDeep, C.umberDark, C.brownDark]).toContain(bag.pixels[y * bag.width + x]);
+      }
+      const colours = new Set(bag.pixels);
+      for (const leather of [C.brown, C.brownLight, C.brownDark, C.umberDeep, C.honey, C.gold]) expect(colours.has(leather)).toBe(true);
     }
-    // the arrows show only when rows lie above or below
-    expect(same(openBackpack({ down: true }), bag)).toBe(false);
+    // an item lies on the lining with nothing under it, until the pointer comes
+    expect(inkCount(bagPatch(60, 48, 'plain'))).toBe(0);
+    expect(inkCount(bagPatch(60, 48, 'hover'))).toBeGreaterThan(0);
+    // square, growing with what it holds, and the largest fits under the corner on the smallest screen (180 rows)
+    expect([0, 1, 9, 10, 16, 17, 25, 40].map(bagSide)).toEqual([3, 3, 3, 4, 4, 5, 5, 5]);
+    expect(5 * BAG_CELL.h + 4 * 2 + 2 * BAG_PAD + 20).toBeLessThanOrEqual(180);
+    // the errand list's shortcut is the backpack's size
+    expect([ERRAND_CORNER.width, ERRAND_CORNER.height]).toEqual([BACKPACK.width, BACKPACK.height]);
     expect(optionFocus().width).toBe(OPTION_PLATE + 4);
   });
 });

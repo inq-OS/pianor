@@ -1342,6 +1342,7 @@ export const strings = {
   'errands.cashIn.askToken': 'Cash in at home: {token}?',
   'errands.cashIn.ask': 'Ask at home',
   'errands.backpack.waiting': '{item}: waiting at home',
+  'errands.desk': 'Your desk',
   'home.title': 'Errands from home',
   'home.offline': 'No answer from Pianor. Is it running on the laptop, and is this phone on the home Wi-Fi?',
   'home.notPaired': 'This phone is not paired. Scan the code on the teacher\'s Home page again.',

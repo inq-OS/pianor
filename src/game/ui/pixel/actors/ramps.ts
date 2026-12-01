@@ -74,6 +74,8 @@ export const COLOURS = {
   red: 0xc8302a,
   scarlet: 0xb82a20,
   plum: 0x7a2a4a,
+  /** a strawberry scoop's pink (the ice cream seller's cone, ft_Y_17) */
+  rose: 0xe07a8c,
   cream: 0xecd896,
   /** a sailor shirt's off-white ground */
   sail: 0xdcdcd0,

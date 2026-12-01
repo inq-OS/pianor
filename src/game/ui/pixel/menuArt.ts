@@ -124,9 +124,10 @@ function scrollEdge(out: Bitmap): void {
 
 /**
  * A scrap of the same parchment, `width` by `height` layout cells on the fine grid, torn at its top and its foot, one
- * corner turned up: the gear's choices are written on it.
+ * corner turned up: the gear's choices are written on it. A `calm` sheet (a big page with many lines on it, the errand
+ * list) keeps its stains to the edges and few pale patches, so the lines read on it.
  */
-export function parchment(width: number, height: number): Bitmap {
+export function parchment(width: number, height: number, calm = false): Bitmap {
   const W = Math.max(8, width * 2), H = Math.max(8, height * 2);
   const sheet = createBitmap(W, H);
   const page: Page = {
@@ -139,6 +140,7 @@ export function parchment(width: number, height: number): Bitmap {
     head: (x) => 1 + Math.round(noise2(x / 8, 7, 452) * 4),
     // the corner turned up at the foot on the right: what lies under the fold line is gone
     fold: (x, y) => x + y - (W + H - 22),
+    calm,
   };
   pageBody(page);
   pageCorner(page);
@@ -154,10 +156,11 @@ interface Page {
   foot: (x: number) => number;
   head: (x: number) => number;
   fold: (x: number, y: number) => number;
+  calm?: boolean;
 }
 
 /** The parchment itself: broad flat patches, pale where the sheet bulges, a stain here and there, darker toward the edges, a line of brown round it. */
-function pageBody({ H, put, left, right, foot, head, fold }: Page): void {
+function pageBody({ H, put, left, right, foot, head, fold, calm = false }: Page): void {
   for (let y = 0; y < H; y++) for (let x = left(y); x <= right(y); x++) {
     if (y > foot(x) || y < head(x) || fold(x, y) > 0) continue;
     const torn = y - 1 < Math.max(head(x), head(x + 1), head(x - 1));
@@ -165,9 +168,10 @@ function pageBody({ H, put, left, right, foot, head, fold }: Page): void {
     const near = Math.min(x - left(y), right(y) - x, foot(x) - y);
     // pale where the sheet bulges; stained along its edges and in a spot or two, not all over
     const bulge = fbm(x / 38, y / 30, 2, 445) + (noise2(x / 5, y / 7, 446) - 0.5) * 0.06;
-    const stain = fbm(x / 22, y / 18, 2, 453) + (near < 9 ? (9 - near) * 0.035 : 0);
-    const speck = hash2(x, y, 447) > 0.99;
-    const paper = speck || stain > 0.72 ? C.buffDark : bulge > 0.5 ? C.buffLight : C.buff;
+    const rim = near < 9 ? (9 - near) * 0.035 : 0;
+    const stain = calm ? 0.42 + fbm(x / 22, y / 18, 2, 453) * 0.25 + rim : fbm(x / 22, y / 18, 2, 453) + rim;
+    const speck = hash2(x, y, 447) > (calm ? 0.997 : 0.99);
+    const paper = speck || stain > 0.72 ? C.buffDark : bulge > (calm ? 0.74 : 0.5) ? C.buffLight : C.buff;
     put(x, y, !edge ? paper : hash2(x >> 1, y >> 1, 448) > 0.25 ? C.umber : C.buffDeep);
   }
 }

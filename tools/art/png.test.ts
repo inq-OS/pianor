@@ -1,6 +1,6 @@
 import { inflateSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
-import { pngBytes, type IndexedPicture } from './png';
+import { pngBytes, rgbaPng, type IndexedPicture } from './png';
 
 /** A 2 x 2 picture: clear, red / green, an index the palette lacks. */
 const PICTURE: IndexedPicture = { width: 2, height: 2, pixels: new Uint8Array([0, 1, 2, 9]), palette: [0x123456, 0xff0000, 0x00ff00] };
@@ -62,5 +62,18 @@ describe('a painted picture as a PNG file, to look at outside the game (docs/art
   it('takes 16-bit indexes, for a sheet of more than 256 colours', () => {
     const wide: IndexedPicture = { width: 2, height: 1, pixels: new Uint16Array([300, 1]), palette: Array.from({ length: 301 }, (_, i) => (i === 300 ? 0x0000ff : 0xff0000)) };
     expect(colours(pngBytes(wide))).toEqual([[0x0000ff, 0xff0000]]);
+  });
+});
+
+describe('a PNG with transparency (rgbaPng)', () => {
+  it('keeps each pixel\'s colour and alpha, each pixel zoom by zoom large', () => {
+    const rgba = new Uint8Array([255, 0, 0, 255, 0, 0, 0, 0]);
+    const parts = chunks(rgbaPng(2, 1, rgba, 2));
+    const head = new DataView(parts[0]!.data.buffer, parts[0]!.data.byteOffset);
+    expect([head.getUint32(0), head.getUint32(4), parts[0]!.data[9]]).toEqual([4, 2, 6]);
+    const raw = inflateSync(parts.find((p) => p.type === 'IDAT')!.data);
+    expect(raw.length).toBe(2 * (1 + 4 * 4));
+    expect([...raw.subarray(1, 9)]).toEqual([255, 0, 0, 255, 255, 0, 0, 255]);
+    expect([...raw.subarray(9, 17)]).toEqual([0, 0, 0, 0, 0, 0, 0, 0]);
   });
 });
