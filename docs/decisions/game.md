@@ -637,10 +637,10 @@ The carrier is Kiur, a wanderer or a custom visitor drawn for a kind of treat. G
 
 Check: untestable: the feature is not built; ft_Y_17's acceptance criteria get their tests with each step.
 
-## d315
+## d317
 
-**A power user is a player the admin marked who has their own password on; only then do they see every closed and in-development part of the game and run the errand manager.** Features: ft_Y_18, ft_1_19, ft_Y_17.
+**A power user is a player the admin marked who has their own password on; only then do they see every closed and in-development part of the game and run the errand manager.** Features: ft_Y_20, ft_1_19, ft_Y_17.
 
 Parents and testers need the whole game and the parent's tools on the student's laptop without a child reaching them, so the mark alone gives nothing and a password turned off ends the access. The marks are a per-device record outside every profile (`pianor-admin/power-users`); a damaged record marks nobody. A power user replaces the player named tester, which any child could type.
 
-Check: `src/core/admin/powerUsers.test.ts` "ft_Y_18.AC1 a marked player with no password protection is no power user"
+Check: `src/core/admin/powerUsers.test.ts` "ft_Y_20.AC1 a marked player with no password protection is no power user"

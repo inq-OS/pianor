@@ -1,5 +1,5 @@
 ---
-id: "ft_Y_18"
+id: "ft_Y_20"
 title: "Power users"
 scope: "A parent or tester whose player the admin marked, and who protects that player with their own password, sees everything the game has, closed and in-development parts included, and runs the errand manager; a mark without a password gives nothing"
 effort: "medium"
@@ -7,9 +7,9 @@ status: "in progress; the rule, the per-device marks and full access to closed s
 completeness: 40
 depends_on: ["ft_1_07", "ft_1_19", "ft_Y_17"]
 ---
-# ft_Y_18: Power users
+# ft_Y_20: Power users
 
-Decision: [d315](../decisions/game.md#d315). Index: [FEATURES.md](FEATURES.md). Builds on the admin page ([ft_1_07](ft_1_07-profile-selection-and-room.md)), the closed scenes of Keri ([ft_1_19](ft_1_19-scenes-on-keri.md), [d113](../decisions/game.md#d113)) and errands from home ([ft_Y_17](ft_Y_17-errands-from-home.md)).
+Decision: [d317](../decisions/game.md#d317). Index: [FEATURES.md](FEATURES.md). Builds on the admin page ([ft_1_07](ft_1_07-profile-selection-and-room.md)), the closed scenes of Keri ([ft_1_19](ft_1_19-scenes-on-keri.md), [d113](../decisions/game.md#d113)) and errands from home ([ft_Y_17](ft_Y_17-errands-from-home.md)).
 
 AX-0: a power user is an adult or a tester; nothing here reaches the student's play, and the student never gets a power user's access by accident. AX-2: nothing about it is shown to a player who is not one.
 
@@ -23,12 +23,12 @@ AX-0: a power user is an adult or a tester; nothing here reaches the student's p
 
 ## Acceptance criteria
 
-- **ft_Y_18.AC1** A marked player with no password is no power user; with a password on, a power user; with the password turned off again, no power user.
-- **ft_Y_18.AC2** A missing, damaged or unknown marks record marks nobody.
-- **ft_Y_18.AC3** A player not yet worked out has no full access, and unmarking takes full access away at once.
-- **ft_Y_18.AC4** A power user has every scene open, a closed one included; any other player only the scenes not closed.
-- **ft_Y_18.AC5** The admin's player table ticks a player as power user after a confirmation, and the tick shows the mark.
-- **ft_Y_18.AC6** The errand manager opens for a power user after their own password and is gone from the teacher's screen.
+- **ft_Y_20.AC1** A marked player with no password is no power user; with a password on, a power user; with the password turned off again, no power user.
+- **ft_Y_20.AC2** A missing, damaged or unknown marks record marks nobody.
+- **ft_Y_20.AC3** A player not yet worked out has no full access, and unmarking takes full access away at once.
+- **ft_Y_20.AC4** A power user has every scene open, a closed one included; any other player only the scenes not closed.
+- **ft_Y_20.AC5** The admin's player table ticks a player as power user after a confirmation, and the tick shows the mark.
+- **ft_Y_20.AC6** The errand manager opens for a power user after their own password and is gone from the teacher's screen.
 
 ## Plan
 

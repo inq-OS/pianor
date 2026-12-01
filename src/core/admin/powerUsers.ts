@@ -1,5 +1,5 @@
 /**
- * Power users (ft_Y_18, d315): a parent or tester whose player the admin marked. The mark alone gives nothing: a player is a
+ * Power users (ft_Y_20, d317): a parent or tester whose player the admin marked. The mark alone gives nothing: a player is a
  * power user only while marked AND protected by their own password, so a child who reaches an unlocked marked player
  * cannot keep its access by turning the password off. The marks are a per-device record outside every profile, like the
  * admin record, so an exported player never carries one. Pure.

@@ -89,7 +89,7 @@ export interface GameContext {
   ownSongs: OwnSongs;
   /** Checks the admin password; scenes never read the stored record. */
   admin: AdminAccess;
-  /** The admin's power-user marks and the rule on them (ft_Y_18, d315): marked and protected by the player's own password. */
+  /** The admin's power-user marks and the rule on them (ft_Y_20, d317): marked and protected by the player's own password. */
   powerUsers: PowerUsers;
   /** The teacher's desk behind the academic hat (ft_1_26, d140): her own password, the curricula and their statuses. */
   teacher: TeacherDesk;

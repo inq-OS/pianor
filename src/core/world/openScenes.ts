@@ -1,6 +1,6 @@
 /**
  * Which scenes of Keri are open (ft_1_19, d113): every scene the maintainer confirmed ready (no `closed` mark), and every scene for a
- * power user (ft_Y_18, d315). No level opens or locks a scene. Pure: the scenes come from the world model.
+ * power user (ft_Y_20, d317). No level opens or locks a scene. Pure: the scenes come from the world model.
  */
 
 /** A scene of the world model, as far as this rule needs it. */

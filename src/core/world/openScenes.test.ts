@@ -16,7 +16,7 @@ describe('a closed scene', () => {
     expect(openScenes(scenes)).toEqual(['knoll', 'harbour', 'spit']);
   });
 
-  it('ft_Y_18.AC4 is open to a power user, as every scene there is', () => {
+  it('ft_Y_20.AC4 is open to a power user, as every scene there is', () => {
     const scenes = [...SCENES, { id: 'terrace', closed: true }];
     expect(openScenes(scenes, true)).toEqual(scenes.map((s) => s.id));
   });

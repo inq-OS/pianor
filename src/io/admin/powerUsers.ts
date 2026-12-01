@@ -1,12 +1,12 @@
 import type { KeyValueStore } from '../../core/progression';
 import { POWER_USERS_KEY, isMarked, isPowerUser, parsePowerUsers, serializePowerUsers, withMarked } from '../../core/admin/powerUsers';
 
-/** What the power-user rule needs of the players' own passwords (ft_Y_18): whether one is on now. */
+/** What the power-user rule needs of the players' own passwords (ft_Y_20): whether one is on now. */
 export interface PasswordState {
   hasActivePassword: (profileId: string) => Promise<boolean>;
 }
 
-/** The admin's power-user marks and the rule on them (ft_Y_18, d315). Scenes get only this, never the stored record. */
+/** The admin's power-user marks and the rule on them (ft_Y_20, d317). Scenes get only this, never the stored record. */
 export interface PowerUsers {
   /** Whether the admin marked this player (the tick in the admin's player table). */
   isMarked: (profileId: string) => Promise<boolean>;

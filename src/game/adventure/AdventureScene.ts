@@ -679,7 +679,7 @@ export class AdventureScene extends PixelScene {
     this.animators.push(show);
   }
 
-  /** Who stands here: a power user (ft_Y_18) and the dev switches see every character, every other player who presence puts here today, and the wanderers sent (ft_1_37). */
+  /** Who stands here: a power user (ft_Y_20) and the dev switches see every character, every other player who presence puts here today, and the wanderers sent (ft_1_37). */
   private standing(origin: { x: number; y: number }, at: Rect): void {
     const { flags } = contextOf(this);
     const everyone = flags.actors || flags.autoplay || fullAccess(this);

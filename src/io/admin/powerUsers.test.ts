@@ -1,4 +1,4 @@
-// Covers ft_Y_18.AC1, ft_Y_18.AC3.
+// Covers ft_Y_20.AC1, ft_Y_20.AC3.
 import { describe, expect, it } from 'vitest';
 import { MemoryStore } from '../storage/MemoryStore';
 import { POWER_USERS_KEY } from '../../core/admin/powerUsers';
@@ -10,7 +10,7 @@ function passwords(on: string[] = []) {
   return { set, hasActivePassword: (id: string) => Promise.resolve(set.has(id)) };
 }
 
-describe('the power-user marks on a store (ft_Y_18)', () => {
+describe('the power-user marks on a store (ft_Y_20)', () => {
   it('stores the admin\'s mark per device and reads it back after a reload', async () => {
     const store = new MemoryStore();
     const first = createPowerUsers(store, passwords());
@@ -21,7 +21,7 @@ describe('the power-user marks on a store (ft_Y_18)', () => {
     expect(await createPowerUsers(store, passwords()).isMarked('p1')).toBe(false);
   });
 
-  it('ft_Y_18.AC1 grants full access only to a marked player with a password, and takes it back when the password goes', async () => {
+  it('ft_Y_20.AC1 grants full access only to a marked player with a password, and takes it back when the password goes', async () => {
     const pw = passwords();
     const users = createPowerUsers(new MemoryStore(), pw);
     await users.setMarked('p1', true);
@@ -35,7 +35,7 @@ describe('the power-user marks on a store (ft_Y_18)', () => {
     expect(users.fullAccess('p1')).toBe(false);
   });
 
-  it('ft_Y_18.AC3 a player never refreshed has no full access, and unmarking takes it back at once', async () => {
+  it('ft_Y_20.AC3 a player never refreshed has no full access, and unmarking takes it back at once', async () => {
     const users = createPowerUsers(new MemoryStore(), passwords(['p1']));
     expect(users.fullAccess('p1')).toBe(false);
     await users.setMarked('p1', true);
@@ -45,7 +45,7 @@ describe('the power-user marks on a store (ft_Y_18)', () => {
     expect(users.fullAccess('p1')).toBe(false);
   });
 
-  it('ft_Y_18.AC3 a store that cannot be read marks nobody, and a failed password lookup gives no access', async () => {
+  it('ft_Y_20.AC3 a store that cannot be read marks nobody, and a failed password lookup gives no access', async () => {
     const store = new MemoryStore();
     await store.set(POWER_USERS_KEY, '{broken');
     const users = createPowerUsers(store, { hasActivePassword: () => Promise.reject(new Error('no')) });

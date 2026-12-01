@@ -96,7 +96,7 @@ async function startGame(): Promise<void> {
     ? { service: await createMemoryProfileService(), persistent: false }
     : await createProfileService(pieces, appConfig.flags.testPlayers, () => songs?.pieceIds() ?? new Set());
   songs = new SongCatalogue({ files: bundledSongFiles(), showDrafts, piece: (id) => pieces.find(id), partsOff: (id) => profiles.songPartsOff(id), own: () => ownSongs.list() });
-  // power users (ft_Y_18, d315): marked by the admin and protected by their own password. The players' own passwords are not
+  // power users (ft_Y_20, d317): marked by the admin and protected by their own password. The players' own passwords are not
   // built yet, so no player has one and nobody is a power user; they plug in here as `hasActivePassword`.
   const powerUsers = createPowerUsers(store, { hasActivePassword: () => Promise.resolve(false) });
   profiles.onActivePlayer((id) => void powerUsers.refresh(id));

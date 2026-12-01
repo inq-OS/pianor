@@ -304,7 +304,7 @@ export class ProfileService {
     this.keyboardListeners.push(listener);
   }
 
-  /** Call `listener` with the active player's id whenever a player is adopted: a switch, a rename, an import, a delete (the power-user rule, ft_Y_18). */
+  /** Call `listener` with the active player's id whenever a player is adopted: a switch, a rename, an import, a delete (the power-user rule, ft_Y_20). */
   onActivePlayer(listener: (id: string) => void): void {
     this.activeListeners.push(listener);
   }
