@@ -652,3 +652,11 @@ Check: `src/core/admin/profileLocks.test.ts` "opens every player when the stored
 Parents and testers need the whole game and the parent's tools on the student's laptop without a child reaching them, so the mark alone gives nothing and a password turned off ends the access. The marks are a per-device record outside every profile (`pianor-admin/power-users`); a damaged record marks nobody. A power user replaces the player named tester, which any child could type.
 
 Check: `src/core/admin/powerUsers.test.ts` "ft_Y_20.AC1 a marked player with no password protection is no power user"
+
+## d318
+
+**How loud the game's sounds are is a player's own preference, set on the settings book's Sound page, not with how a piece is learned.** Features: ft_1_40.
+
+The place sounds' setting stands on a third page, turned to by a loudspeaker action in the strip beside the Learning one; both page actions are pictures, their names in the tooltip, so the strip keeps room for the password key and the keyboard switch.
+
+Check: `tests/e2e/place-sounds.spec.ts` "ft_1_40.AC4 the settings book steps the place sounds and keeps the step for the player"

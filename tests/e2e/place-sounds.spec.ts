@@ -23,7 +23,7 @@ test.describe('place sounds (ft_1_40)', () => {
     const knoll = await playing(page);
     expect(knoll.fire).toBe('embers');
     expect(knoll.surf).toBeGreaterThan(0);
-    await open(page, 'settings', { page: 1 });
+    await open(page, 'settings', { page: 2 });
     await waitForScene(page, 'settings');
     await expect.poll(() => playing(page)).toMatchObject({ fire: null, surf: 0, wind: 0 });
     expectNoErrors(errors);
@@ -34,7 +34,7 @@ test.describe('place sounds (ft_1_40)', () => {
     const errors = await openGame(page, undefined, 'en', 'profiles');
     const volume = () => page.evaluate(() => window.__game.registry.get('context').profiles.ambienceVolume as number);
     expect(await volume()).toBe(2);
-    await open(page, 'settings', { page: 1 });
+    await open(page, 'settings', { page: 2 });
     await waitForScene(page, 'settings');
     // a press goes quieter first, and from off round to the loudest
     await clickButton(page, 'settings', await sceneButton(page, 'settings', 'Place sounds medium'));

@@ -88,7 +88,7 @@ AX-0: the student reads every bar they play and never rehearses a mistake. AX-1:
 - Progress (with the measured paces, `bpm`, and the measured runs, `tests`) and settings are optional save fields (`learning`, `settings.learn`; d069.3, no version bump).
 - While a learned piece's clef drops in the book and the screen waits to go on, a press on a card goes on at once to where the piece goes back (the character or the room) and opens no piece (`AX-3 provisional:` going on rather than ignoring the press, so an impatient press is never lost).
 - A piece keeps the step size its learning began with (`LearnProgress.stepBars`, `learnStepBars`): a changed setting applies to the next piece, so the saved step index and medals never point at other steps. The moment a piece is learned is kept (`learnedAt`), and only plays after it raise a bar to gold (`goldenBars`); the learning runs themselves never do. Both are optional save fields (d069.3).
-- The learning settings are the second page of the settings screen (the Learning action in the strip, lit while the page shows): the bars a step adds (1 or 2), the rings over missed notes on or off, the miss they come at (1 to 5), and two-hand pieces with both hands together or hands apart (rule 13). `AX-3 provisional:` a second page, since the first page's rows are full.
+- The learning settings are the second page of the settings screen (the Learning action in the strip, a picture of the learning book with its name in the tooltip, lit while the page shows): the bars a step adds (1 or 2), the rings over missed notes on or off, the miss they come at (1 to 5), and two-hand pieces with both hands together or hands apart (rule 13). `AX-3 provisional:` a second page, since the first page's rows are full.
 
 ## Numbers kept by the architect
 
@@ -105,7 +105,6 @@ Weighed against the axioms; they stay as built until real runs of the student sa
 
 - TODO(painter, R2): paint Kiur's two choices, the music book of Learn and the rope of Tug (`learnBook`, `tugRope` in `standArt.ts`, the builder's sketches).
 - TODO(painter, R2): the learning settings' pictures (`learnStepSymbol`, `markersSymbol`, `markersFromSymbol`, `learnHandsSymbol` in `settingArt.ts`) are first drawings by the builder; redraw them in the house manner, and make Kiur's Learn and Tug board pictures, the go-on and start-over pictures (`resumeSymbol`) and the letter naming pictures (`namingSymbol`) (d285).
-- TODO(painter, R2): an icon for the settings screen's Learning action (a strip cell with a word now, `SettingsScene.ts`).
 - TODO(architect, R2): with learning on, the three tries of ft_1_22.AC3 are left only for `?learn=0` and the self-playing demo; retire them once the demo can learn a piece (AX-3 provisional).
 - TODO(builder, R2): a song taught in levels (rule 2): a character's song is a song of pieces of 4 to 16 bars ([ft_1_36](ft_1_36-songs.md) rule 15), one per level, each learned by this plan; the final boss is every bar in one sitting in the tug (slice 4, with ft_1_22); then add the rule that a character's final level is its whole song to `src/core/character/rules.ts` (checked over every character by `tests/content/characters.test.ts`).
 - TODO(builder, R3): still open: show the student where they hesitated in a run.
