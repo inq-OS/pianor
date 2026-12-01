@@ -8,7 +8,7 @@ const playing = (page: Page) => page.evaluate(() => window.__game.registry.get('
 
 const open = (page: Page, key: string, data: object = {}) => page.evaluate(([k, d]) => {
   for (const s of window.__game.scene.getScenes(true)) window.__game.scene.stop(s.scene.key);
-  window.__game.scene.start(k as string, d as object);
+  window.__game.scene.start(k, d);
 }, [key, data] as const);
 
 test.describe('place sounds (ft_1_40)', () => {
