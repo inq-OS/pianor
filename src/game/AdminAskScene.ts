@@ -26,7 +26,7 @@ export interface FlowCell {
 
 /**
  * An admin screen (ft_1_07): its title, what last happened at the top right, and the question card every critical action
- * asks on first (ft_1_07.AC12). While the card is up only Yes and No are drawn; Escape and Back answer No, and so does Enter
+ * asks on first (ft_1_07.AC15). While the card is up only Yes and No are drawn; Escape and Back answer No, and so does Enter
  * on a fresh card. Kept behind the admin password (ft_1_07.AC8).
  */
 export abstract class AdminAskScene extends PixelScene {

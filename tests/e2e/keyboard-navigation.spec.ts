@@ -113,7 +113,7 @@ test.describe('keyboard navigation', () => {
     expectNoErrors(errors);
   });
 
-  test('ft_Y_13.AC2 ft_1_07.AC12 Enter or Escape on a fresh admin question answers No and stays on the player\'s page', async ({ page }) => {
+  test('ft_Y_13.AC2 ft_1_07.AC15 Enter or Escape on a fresh admin question answers No and stays on the player\'s page', async ({ page }) => {
     const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
     await openAdminPage(page);
     await openAdminPlayer(page);

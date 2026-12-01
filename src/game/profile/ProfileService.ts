@@ -584,7 +584,7 @@ export class ProfileService {
     return this.options.repository.exportProfile(this.active.id);
   }
 
-  /** Any player's save as a file's text (the admin's user table, ft_1_07.AC12). */
+  /** Any player's save as a file's text (the admin's user table, ft_1_07.AC15). */
   exportPlayer(id: string): Promise<string> {
     return this.options.repository.exportProfile(id);
   }

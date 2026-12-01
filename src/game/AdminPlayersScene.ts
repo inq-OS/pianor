@@ -25,7 +25,7 @@ const ROWS_PER_COLUMN = 5;
 const IMPORT_Y = FIRST_Y + ROWS_PER_COLUMN * (ROW_HEIGHT + ROW_GAP) + 4;
 
 /**
- * The admin's player list (ft_1_07.AC12): one button per player, a star beside a power user's and a lock beside one with a
+ * The admin's player list (ft_1_07.AC15): one button per player, a star beside a power user's and a lock beside one with a
  * password; a press opens that player's
  * own page (`AdminPlayerScene`), where every action on them is, so no action sits next to another player's name. Import
  * (it adds a player) is under the list, locked while the device is full, and asks first.
@@ -49,7 +49,7 @@ export class AdminPlayersScene extends AdminAskScene {
     const ids = profiles.profiles.map((p) => p.id);
     void Promise.all([
       Promise.all(ids.map((id) => powerUsers.isMarked(id).catch(() => false))),
-      profileLocks ? Promise.all(ids.map((id) => profileLocks.hasActivePassword(id).catch(() => false))) : [],
+      Promise.all(ids.map((id) => profileLocks.hasActivePassword(id).catch(() => false))),
     ]).then(([marked, locked]) => {
       this.marks = new Set(ids.filter((_, i) => marked[i]));
       this.locks = new Set(ids.filter((_, i) => locked[i]));

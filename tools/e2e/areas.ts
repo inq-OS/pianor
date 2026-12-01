@@ -31,10 +31,11 @@ export const E2E_AREAS: E2eArea[] = [
   },
   {
     name: 'menu',
-    specs: ['progress', 'player-screens', 'entry', 'icon-buttons', 'room', 'pieces', 'pieceInfo', 'piece-stats', 'songs', 'keyboard-navigation', 'adventure-script', 'teacher-arrival', 'errands-home', 'errands-room', 'intro', 'hotspots', 'talk', 'fisherman', 'tug', 'teach', 'wanderer', 'estonian', 'note-trainer', 'ear-trainer', 'shape-trainer', 'chord-trainer', 'lessons'],
+    specs: ['progress', 'player-screens', 'entry', 'icon-buttons', 'room', 'pieces', 'pieceInfo', 'piece-stats', 'songs', 'keyboard-navigation', 'adventure-script', 'teacher-arrival', 'errands-home', 'errands-room', 'intro', 'hotspots', 'talk', 'fisherman', 'tug', 'teach', 'wanderer', 'estonian', 'note-trainer', 'ear-trainer', 'shape-trainer', 'chord-trainer', 'lessons', 'profile-password'],
     sources: [
       'src/game/MenuScene.ts', 'src/game/KeriMapScene.ts', 'src/game/adventure/', 'content/scenes/', 'content/actors/', 'content/scripts/', 'content/characters/', 'content/conversations/', 'content/challenge/', 'content/items/', 'src/core/item/', 'src/core/dialogue/', 'src/core/exchange/', 'src/core/scene/', 'src/game/visit/', 'src/core/visit/', 'src/game/room/', 'src/core/world/', 'content/world/', 'src/game/PiecesScene.ts', 'src/game/SongsScene.ts', 'src/game/SongScene.ts', 'src/game/songCatalogue.ts', 'src/core/song/', 'content/songs/', 'src/game/CreditsScene.ts', 'src/game/menu/', 'src/game/profile/',
       'src/game/ProfilesScene.ts', 'src/game/ProfileDashboardScene.ts', 'src/game/IntroScene.ts', 'src/game/intro/', 'src/core/intro/', 'content/intro/', 'src/game/NoteTrainerScene.ts', 'src/game/ShapeTrainerScene.ts', 'src/game/ChordTrainerScene.ts', 'src/game/LessonBookScene.ts', 'src/game/LessonScene.ts', 'src/game/lessonContent.ts', 'src/core/lessons/', 'content/lessons/', 'src/core/trainer/', 'content/trainer/', 'src/game/AdminScene.ts', 'src/game/NameScene.ts', 'src/game/TeacherHomeScene.ts', 'src/home/', 'src/io/home/', 'tools/home/', 'src/core/errands/',
+      'src/game/ProfileGateScene.ts', 'src/game/ProfilePasswordScene.ts', 'src/core/admin/profileLocks.ts', 'src/io/admin/profileLocks.ts',
       'src/game/pieceList.ts', 'src/profileSetup.ts', 'src/core/progression/', 'src/core/properties/', 'content/curriculum/',
     ],
   },

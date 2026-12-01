@@ -61,7 +61,7 @@ test.describe('the name box and the names', () => {
     expectNoErrors(errors);
   });
 
-  test('ft_1_07.AC9 ft_1_07.AC12 a player is deleted from their own page only after Yes on the question; No keeps them; the last player cannot be deleted', async ({ page }) => {
+  test('ft_1_07.AC9 ft_1_07.AC15 a player is deleted from their own page only after Yes on the question; No keeps them; the last player cannot be deleted', async ({ page }) => {
     const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
     await waitForScene(page, 'profiles');
     await openAdminPage(page);

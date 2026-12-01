@@ -34,7 +34,7 @@ const DEV_PAGES = [
 ] as const;
 
 /**
- * The admin's main menu (ft_1_07, ft_1_07.AC12): Players first (the list, then each player's own page with every action on
+ * The admin's main menu (ft_1_07, ft_1_07.AC15): Players first (the list, then each player's own page with every action on
  * them), then this device (hardware test, admin password, note length, piano) and, in a dev server, the dev pages and the
  * draft switch, all on this one screen. It stays open 30 minutes after the password, or until the lock (ft_1_07.AC8).
  */

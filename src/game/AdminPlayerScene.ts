@@ -33,7 +33,7 @@ const SYMBOLS: Record<UserAction, Bitmap> = {
 const SYMBOL_GAP = 3;
 
 /**
- * One player's own admin page (ft_1_07.AC12): every action on that player, one under another (export, rename, delete,
+ * One player's own admin page (ft_1_07.AC15): every action on that player, one under another (export, rename, delete,
  * the power user tick, clearing the password), and nothing about any other player, so a click cannot land on a neighbour's
  * action. Every action but export asks on the card first. Rules in `core/admin/adminUsers`.
  */
@@ -60,7 +60,7 @@ export class AdminPlayerScene extends AdminAskScene {
     const { powerUsers, profileLocks } = contextOf(this);
     void Promise.all([
       powerUsers.isMarked(this.id).catch(() => false),
-      profileLocks ? profileLocks.hasActivePassword(this.id).catch(() => false) : null,
+      profileLocks.hasActivePassword(this.id).catch(() => false),
     ]).then(([marked, locked]) => {
       this.marked = marked;
       this.locked = locked;
@@ -135,13 +135,15 @@ export class AdminPlayerScene extends AdminAskScene {
         const ok = await profiles.deletePlayer(row.id);
         // a deleted player's mark must not stay for a later player of the same id
         if (ok) await powerUsers.setMarked(row.id, false).catch(() => undefined);
+        // and their password goes with them (d316)
+        if (ok) await profileLocks.reset(row.id).catch(() => undefined);
         if (ok) startScene(this, 'adminPlayers', { status: t('admin.deleted') });
         else this.scene.restart({ id: row.id, status: t('admin.keepOne') });
       } else if (action === 'powerUser') {
         const on = !row.powerUser;
         await powerUsers.setMarked(row.id, on);
         this.scene.restart({ id: row.id, status: t(on ? 'admin.powerOn' : 'admin.powerOff') });
-      } else if (action === 'resetPassword' && profileLocks) {
+      } else if (action === 'resetPassword') {
         await profileLocks.reset(row.id);
         this.scene.restart({ id: row.id, status: t('admin.passwordCleared') });
       }

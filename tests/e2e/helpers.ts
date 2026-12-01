@@ -468,7 +468,7 @@ export async function openAdminPage(page: Page, password = 'pianor'): Promise<vo
   await waitForScene(page, 'admin');
 }
 
-/** On an admin screen (`sceneKey`): presses the button labelled `label` and Yes on the question it asks (ft_1_07.AC12). */
+/** On an admin screen (`sceneKey`): presses the button labelled `label` and Yes on the question it asks (ft_1_07.AC15). */
 export async function adminConfirmed(page: Page, sceneKey: 'adminPlayers' | 'adminPlayer', label: string): Promise<void> {
   await clickButton(page, sceneKey, await sceneButton(page, sceneKey, label));
   await expect.poll(() => sceneButton(page, sceneKey, 'Yes')).toBeGreaterThanOrEqual(0);

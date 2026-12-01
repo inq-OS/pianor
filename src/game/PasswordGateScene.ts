@@ -41,6 +41,11 @@ export abstract class PasswordGateScene extends PixelScene {
   /** Goes into the area once the password is right. */
   protected abstract open(): void;
 
+  /** The heading: the title key's text, unless a gate names more (whose password it asks). */
+  protected title(): string {
+    return t(this.titleKey);
+  }
+
   init(): void {
     this.typed = '';
     this.wrong = false;
@@ -59,7 +64,7 @@ export abstract class PasswordGateScene extends PixelScene {
       this.drawInRegister();
       return;
     }
-    this.label(this.titleX(MARGIN), TITLE_Y, t(this.titleKey), C.gold, { big: true });
+    this.label(this.titleX(MARGIN), TITLE_Y, this.title(), C.gold, { big: true });
     this.label(MARGIN, HINT_Y, t(this.hintKey), C.dim, { maxWidth: width - 2 * MARGIN });
     // the box the password is written in, as the teacher's gate has it: a slip of parchment with the inked field on it
     this.parchmentCard({ x: MARGIN - 3 - FIELD_CARD_PAD, y: FIELD_Y - 1 - FIELD_CARD_PAD, w: FIELD_WIDTH + 2 * FIELD_CARD_PAD, h: REGISTER.row - 2 + 2 * FIELD_CARD_PAD });
@@ -78,7 +83,7 @@ export abstract class PasswordGateScene extends PixelScene {
     const { left, right, top } = book;
     const line = (k: number) => top + k * REGISTER.row;
     this.ruleToFoot(book, line(1));
-    const title = this.ruledText(left, top, t(this.titleKey), C.gold);
+    const title = this.ruledText(left, top, this.title(), C.gold);
     this.ruledText(right, top, t(this.hintKey), C.dim);
     const field = line(title + 1);
     this.ruledField(left.x, field, Math.min(left.w, FIELD_WIDTH), '*'.repeat(this.typed.length), true).setName(PASSWORD_FIELD);

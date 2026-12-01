@@ -1,7 +1,7 @@
 import type { StringKey } from '../text/strings';
 
 /**
- * The admin's user table (ft_1_07.AC12): which actions a picked player offers, which of them ask first, and the question
+ * The admin's user table (ft_1_07.AC15): which actions a picked player offers, which of them ask first, and the question
  * each asks. Pure rules; `AdminScene` only draws them and calls the services.
  */
 
@@ -19,7 +19,7 @@ export interface PlayerRow {
   locked: boolean | null;
 }
 
-/** Every action that changes, adds or removes a player, or who may do what, asks first (ft_1_07.AC12). */
+/** Every action that changes, adds or removes a player, or who may do what, asks first (ft_1_07.AC15). */
 const CRITICAL: ReadonlySet<UserAction> = new Set<UserAction>(['import', 'rename', 'delete', 'powerUser', 'resetPassword']);
 
 export function isCritical(action: UserAction): boolean {

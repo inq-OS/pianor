@@ -220,7 +220,7 @@ test.describe('the room (ft_1_07.AC3, ft_1_07.AC4)', () => {
   });
 });
 
-test.describe('admin page (ft_1_07.AC6, AC12)', () => {
+test.describe('admin page (ft_1_07.AC6, AC15)', () => {
   test('export saves the active player as a file named for them', async ({ page }) => {
     const errors = await openGame(page);
     await openAdmin(page);
@@ -378,7 +378,7 @@ test.describe('admin page (ft_1_07.AC6, AC12)', () => {
     expectNoErrors(errors);
   });
 
-  test('ft_1_07.AC12 the admin menu\'s buttons write their words on one baseline', async ({ page }) => {
+  test('ft_1_07.AC15 the admin menu\'s buttons write their words on one baseline', async ({ page }) => {
     const errors = await openGame(page);
     await openAdmin(page);
     const baselines = await page.evaluate(() => {
@@ -476,7 +476,7 @@ test.describe('admin gate, pages and password', () => {
     expectNoErrors(errors);
   });
 
-  test('ft_1_07.AC12 the admin screen offers the hardware test and the password, with no Pages button and no draft switch in a dev server', async ({ page }) => {
+  test('ft_1_07.AC15 the admin screen offers the hardware test and the password, with no Pages button and no draft switch in a dev server', async ({ page }) => {
     const errors = await openGame(page);
     await openProfiles(page);
     await openAdminPage(page);

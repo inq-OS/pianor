@@ -112,7 +112,7 @@ test.describe('saves', () => {
     expectNoErrors(errors);
   });
 
-  test('ft_1_07.AC6 ft_1_07.AC12: the admin menu opens Players, which offers import, and each player\'s page offers export', async ({ page }) => {
+  test('ft_1_07.AC6 ft_1_07.AC15: the admin menu opens Players, which offers import, and each player\'s page offers export', async ({ page }) => {
     const errors = await openGame(page);
     await goToMainMenu(page);
     await waitForScene(page, 'profiles');
