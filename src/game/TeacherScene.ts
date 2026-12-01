@@ -10,6 +10,7 @@ import { dayString } from '../io/teacher/teacherDesk';
 import { teacherStatuses } from './teacher/teacherStatuses';
 import { guardTeacher } from './adminGuard';
 import { contextOf } from './context';
+import { giving } from './teacher/giving';
 import { startScene } from './scenes';
 import { drawnText, measure } from './ui/pixel/font';
 import { C } from './ui/pixel/palette';
@@ -104,6 +105,8 @@ export class TeacherScene extends PixelScene {
   }
 
   protected override back(): void {
+    // leaving the teacher's screen lets a given piece go: it never waits for the next one who opens it
+    giving.piece = null;
     startScene(this, 'profiles');
   }
 
@@ -112,7 +115,8 @@ export class TeacherScene extends PixelScene {
     this.sky();
     const book = this.register();
     const { left } = book;
-    const below = this.drawPlayers(this.registerTitle(left, book.top, t('teacher.title')), left);
+    let below = this.drawPlayers(this.registerTitle(left, book.top, t('teacher.title')), left);
+    below = this.drawGiving(below, left);
     if (this.failed) this.label(left.x, below, t('admin.failed'), C.dim, { maxWidth: left.w });
     const { statuses, curriculum } = this;
     if (statuses === null || curriculum === null) return;
@@ -150,6 +154,43 @@ export class TeacherScene extends PixelScene {
       for (const key of MARKS) this.label(at[key], y, cells[key], key === 'delta' && cells.delta.startsWith('-') && cells.delta !== '-' ? C.redDark : C.ink);
     });
     if (slice.paged) this.pager(slice, (page) => startScene(this, 'teacher', { player: this.player, page }));
+  }
+
+  /** The piece given from the manager's page, when one waits: add it to this player's curriculum, or not now. */
+  private drawGiving(top: number, page: { x: number; w: number }): number {
+    const given = giving.piece;
+    const chart = given ? contextOf(this).pieces.find(given)?.chart : undefined;
+    if (!given || !chart || this.curriculum === null) return top;
+    const name = contextOf(this).profiles.profiles.find((p) => p.id === this.player)?.name ?? '';
+    const clip = (v: string) => clipToWidth(v, page.w, (x) => measure(drawnText(x)));
+    // the piece's name on a line of its own, then what to do with it: the name is never cut to make room for the buttons
+    this.label(page.x, top + 2, clip(t('teacher.give.piece', { title: pieceTitle(chart) })), C.ink, { maxWidth: page.w });
+    const y = top + REGISTER.row + 2;
+    const on = this.curriculum.pieces.some((p) => p.piece === given);
+    // already on the ringed player's curriculum: said, and its own line below opens it
+    if (on) this.label(page.x, y + 2, clip(t('teacher.give.already', { name })), C.umberDark, { maxWidth: page.w });
+    let x = page.x;
+    let row = y;
+    // the offer stays until the piece is saved on a curriculum (the form clears it) or let go
+    const buttons: [string, () => void][] = [
+      ...(on ? [] : [[t('teacher.give', { name }), () => startScene(this, 'teacherPiece', { player: this.player, piece: given })] as [string, () => void]]),
+      [t('teacher.give.cancel'), () => {
+        giving.piece = null;
+        this.redraw();
+      }],
+    ];
+    if (on) x = page.x + Math.min(page.w - 60, measure(drawnText(t('teacher.give.already', { name }))) + 16);
+    for (const [label, onClick] of buttons) {
+      const width = Math.min(page.w, measure(drawnText(label)) + 12);
+      // a button that would run off the page goes on the next line
+      if (x > page.x && x + width > page.x + page.w) {
+        x = page.x;
+        row += REGISTER.row;
+      }
+      this.button({ x: x + width / 2, y: row + 4, width, height: REGISTER.row - 2, look: 'ink', inkBox: true, label: clipToWidth(label, width - 6, (v) => measure(drawnText(v))), labelWidth: width - 6, onClick });
+      x += width + 12;
+    }
+    return row + REGISTER.row + 2;
   }
 
   /** The players along the head of the left page, as many lines as they take, the chosen one ringed: the row under them. */
@@ -198,7 +239,7 @@ export class TeacherScene extends PixelScene {
       // the characters for this player: on, days, how often, piece, neediness; the wanderers sent (ft_1_37)
       { label: t('teacher.cast'), disabled: this.curriculum === null, onClick: () => startScene(this, 'teacherCast', { player: this.player }) },
       { label: t('teacher.password'), onClick: () => startScene(this, 'teacherPassword') },
-      { label: t('admin.lock'), icon: LOCK, iconOnly: true, tooltip: t('admin.lock'), onClick: () => { teacher.lock.lock(); startScene(this, 'profiles'); } },
+      { label: t('admin.lock'), icon: LOCK, iconOnly: true, tooltip: t('admin.lock'), onClick: () => { teacher.lock.lock(); giving.piece = null; startScene(this, 'profiles'); } },
     ];
   }
 }

@@ -1,7 +1,7 @@
-// Covers ft_1_32.AC4, ft_1_32.AC5, ft_1_32.AC6, ft_1_32.AC11, ft_1_32.AC12, ft_1_32.AC13, ft_1_32.AC14, ft_1_32.AC16, ft_1_32.AC17, ft_1_32.AC18, ft_1_32.AC23.
+// Covers ft_1_32.AC4, ft_1_32.AC5, ft_1_32.AC6, ft_1_32.AC11, ft_1_32.AC12, ft_1_32.AC13, ft_1_32.AC14, ft_1_32.AC16, ft_1_32.AC17, ft_1_32.AC18, ft_1_32.AC22, ft_1_32.AC23.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { activeScenes, clickButton, clickToolbar, expectNoErrors, sceneTexts, isPieceLabel, menuLabels, letGameRun, openGame, openPiece, pieceXp, playWithKeys, sceneButton, showMenuPageWith, waitForScene } from './helpers';
+import { activeScenes, clickButton, clickToolbar, expectNoErrors, sceneTexts, isPieceLabel, menuLabels, letGameRun, menuButton, openGame, openPiece, pieceXp, playWithKeys, sceneButton, showMenuPageWith, waitForScene } from './helpers';
 
 /** The bars the practice screen shows now (0-based, of the whole piece), and the notes to play in them in order. */
 async function shown(page: Page): Promise<{ bars: number; first: number; midis: number[] }> {
@@ -312,6 +312,41 @@ test('ft_1_32.AC15 ft_1_32.AC22 a piece learned keeps its reward until a key, it
   expect((await clefs()).filter((n) => /^clefPrize:(gold|silver|bronze)$/.test(n))).toHaveLength(1);
   // a piece Kiur was asked to teach then goes back to the room, where Kiur waits with the tug
   await waitForScene(page, 'profile');
+  expectNoErrors(errors);
+});
+
+test('ft_1_32.AC22 while the learned clef drops and the book waits to go on, a press on a card goes on to the room at once and opens no piece', async ({ page }) => {
+  const errors = await openGame(page, '?device=virtual&learn=1');
+  await page.evaluate(() => {
+    const flight = { chartId: 'little-steps', before: null, after: 'gold', from: { x: 600, y: 200, w: 40, h: 80 }, then: 'profile' };
+    const game = window.__game;
+    for (const scene of game.scene.getScenes(true)) game.scene.stop(scene.scene.key);
+    game.scene.start('menu', { clefFlight: flight });
+  });
+  await waitForScene(page, 'menu');
+  await clickButton(page, 'menu', await menuButton(page, 'Little Steps'));
+  await waitForScene(page, 'profile');
+  expect(await activeScenes(page)).not.toContain('practice');
+  expectNoErrors(errors);
+});
+
+test('ft_1_32.AC22 while the learned clef drops, a press on a card\'s i goes on to the room at once and opens no info card', async ({ page }) => {
+  const errors = await openGame(page, '?device=virtual&learn=1');
+  await page.evaluate(() => {
+    const flight = { chartId: 'little-steps', before: null, after: 'gold', from: { x: 600, y: 200, w: 40, h: 80 }, then: 'profile' };
+    const game = window.__game;
+    for (const scene of game.scene.getScenes(true)) game.scene.stop(scene.scene.key);
+    game.scene.start('menu', { clefFlight: flight });
+  });
+  await waitForScene(page, 'menu');
+  const opened = await page.evaluate(() => {
+    const menu = window.__game.scene.getScene('menu') as unknown as { infoButtons: Map<string, { press(): void }>; infoId: string | null };
+    menu.infoButtons.get('little-steps')!.press();
+    return menu.infoId;
+  });
+  expect(opened).toBeNull();
+  await waitForScene(page, 'profile');
+  expect(await activeScenes(page)).not.toContain('menu');
   expectNoErrors(errors);
 });
 

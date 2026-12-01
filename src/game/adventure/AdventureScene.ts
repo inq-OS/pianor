@@ -58,7 +58,7 @@ import { tugAfter, tugRecord } from '../../core/exchange/tugPlay';
 import { characterTug, characterTugGate } from './characterTug';
 import type { Chart } from '../../core/chart';
 import type { TugState } from '../../core/exchange/tug';
-import { characterKnown, prizeFor, type CharacterDef } from '../../core/character/character';
+import { characterKnown, prizeFor, winPrize, type CharacterDef } from '../../core/character/character';
 import { applyTalkEffects, talkFactsOf } from '../../core/dialogue/talkWorld';
 import { meetCharacter } from '../../core/island/presenceRules';
 import type { WorldState } from '../../core/island/worldState';
@@ -1041,7 +1041,7 @@ export class AdventureScene extends PixelScene {
     const learned = !context.flags.learn || pieceLearned(chart, profiles.learnProgressOf(chart.id), profiles.learnSettings);
     const gate = characterTugGate(def, chart, level, this.world, profiles.profile.practice, learned);
     // the rung of its prize ladder this level gives (AC18), named in its closing line
-    const prize = ITEMS.get(prizeFor(def, level) ?? '');
+    const prize = winPrize(def, level, ITEMS);
     // the place falls silent while the student plays (ft_1_40.AC3)
     context.placeSounds?.setPlaying(true);
     this.tug = TugView.open(this, this.talkLayer, {

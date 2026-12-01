@@ -145,6 +145,27 @@ test.describe('the errand manager of a power user (ft_Y_17, ft_Y_20)', () => {
     expect(await page.evaluate(() => (window.__game.scene.getScene('editor') as unknown as { id: string | null }).id)).toBe(own);
     await clickToolbar(page, 'back');
     await waitForScene(page, 'teacherHome');
+    // ft_Y_19.AC5: Give opens the teacher's screen (behind her own password) with the piece waiting; Add puts it on the player's curriculum
+    await row.getByRole('button', { name: 'Give to a player' }).click();
+    await waitForScene(page, 'teacherGate');
+    await page.keyboard.type('pianor');
+    await page.keyboard.press('Enter');
+    await waitForScene(page, 'teacher');
+    await expect.poll(async () => (await sceneTexts(page, 'teacher')).some((text) => text.startsWith('New piece: e2e'))).toBe(true);
+    await clickButton(page, 'teacher', await page.evaluate(() => (window.__game.scene.getScene('teacher').buttons as { options: { label: string } }[]).findIndex((b) => /^Add to .*'s curriculum$/.test(b.options.label))));
+    await waitForScene(page, 'teacherPiece');
+    await clickButton(page, 'teacherPiece', await sceneButton(page, 'teacherPiece', 'Save'));
+    await waitForScene(page, 'teacher');
+    const onCurriculum = await page.evaluate(async (own) => {
+      const context = window.__game.registry.get('context');
+      const id: string = context.profiles.profile.id;
+      const curriculum = await context.profiles.curriculumOf(id);
+      const there = curriculum.pieces.some((p: { piece: string }) => p.piece === own);
+      // the offer ended with the save; the test's piece is taken off again, so the player's curriculum stays as it was
+      await context.profiles.saveCurriculum(id, { ...curriculum, pieces: curriculum.pieces.filter((p: { piece: string }) => p.piece !== own) });
+      return there;
+    }, own);
+    expect(onCurriculum).toBe(true);
     // thrown away after a question
     await row.getByRole('button', { name: 'Throw away' }).click();
     await row.getByRole('button', { name: 'Yes, throw away' }).click();
