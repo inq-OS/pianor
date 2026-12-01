@@ -3,8 +3,8 @@ id: "ft_Y_19"
 title: "The manager's piece maker"
 scope: "A plain page on the laptop, with no game around it, where the parent or teacher brings sheets in as pieces: many photos, PDFs and MusicXML files (and the photos from the teacher's phone) queue and are read one at a time, each shows how much of it came in right, the problem bars are fixed in the piece maker with the photo behind the staff, and a finished piece is saved or put in a player's curriculum"
 effort: "large"
-status: "planned; design written, nothing built"
-completeness: 0
+status: "partly built: the page and its queue (step 1)"
+completeness: 30
 depends_on: ["ft_Y_04", "ft_1_02b", "ft_1_26", "ft_1_34"]
 ---
 # ft_Y_19: The manager's piece maker
@@ -15,8 +15,8 @@ AX-0: the sheets from lessons are what the student most needs on the staff, and 
 
 ## Rules (AX-3 provisional until the maintainer has tried it)
 
-- **No game around it:** a plain page in the browser's own look, like the photo tool (no pixel art, characters, XP, bubble or tour). It opens from the teacher's screen and by its own address on the laptop (`/manager/`), only from the laptop itself (never on the home port), behind the power user's own password, as the errand manager (d317); it is not on the home port, so the controls of [home-network-security.md](../home-network-security.md) do not apply to it.
-- **One queue:** the manager drops or chooses many files at once (JPG, PNG, PDF, MusicXML; MIDI when ft_Y_04 reads it), and the teacher's phone adds its photos. Each is a row: its name, a small picture, its state (waiting, reading, read, not read with the reason), and once read its bars, key, meter and hands. The laptop reads one at a time in the background; the queue is kept in `private/photo/` and survives a restart.
+- **No game around it:** a plain page in the browser's own look, like the photo tool (no pixel art, characters, XP, bubble or tour). It opens from the errand manager (`manager.html`, behind the power user's own password, d317) in a new tab the game marks; opened by its address alone it says only where to open it from. AX-3 provisional: the mark keeps a student from stumbling on it; its calls (`tools/import/managerApi.ts`) answer only the laptop itself and take changes only from the game's own pages, so another device on the network gets nothing even when the dev server is open to it. It is not on the home port, so the controls of [home-network-security.md](../home-network-security.md) do not apply to it. TODO(architect, Later): a code of the manager's own when roles come (SEC-09).
+- **One queue:** the manager drops or chooses many files at once (JPG, PNG, PDF, MusicXML; MIDI when ft_Y_04 reads it), and the teacher's phone adds its photos. Each is a row: its name, a small picture, its state (waiting, reading, read, not read with the reason), and once read its bars, key, meter and hands. The laptop reads one at a time in the background (`tools/import/queue.ts`), never while the photo tool or a book is being read, and a MusicXML file needs no Audiveris; the queue is kept in `private/photo/queue.json` and survives a restart, and a row being read when Pianor closed is read again. A PDF is read whole, as the photo tool reads one; its parts are chosen in the check step.
 - **Readiness:** each read row shows the share of bars that came in whole (no bar to fill, no note dropped, no hand missing) as a number and a bar, worked out in `src/core/import/` from the reading's report. The rows can be sorted by it, so the quick ones come first.
 - **Check, then fix:** a row opens in the existing check step (turn and mark a photo again, key and clefs; for a PDF, the parts). Fix opens the game's piece maker straight on that piece, at its first problem bar, with the photo behind the staff; a key goes to the next problem bar; leaving the piece maker returns to the manager's page, never to the game's menus. AX-3 provisional: the fixing editor is the piece maker as it is, with no game menus or characters on the way, because a second note editor would cost far more than it saves.
 - **Out:** a finished piece is saved as an own piece (licence `NaN`, private, never committed), or put in a player's curriculum with a deadline, and the telephone in the room rings for it (ft_1_34); a row can also be thrown away. A row shows where its piece went.
@@ -26,7 +26,7 @@ AX-0: the sheets from lessons are what the student most needs on the staff, and 
 
 All AX-3 provisional until built and tried.
 
-- **ft_Y_19.AC1** The manager's page opens from the teacher's screen and by its address on the laptop, only after the teacher password, never from another device; it shows no game picture or character.
+- **ft_Y_19.AC1** The manager's page opens from the errand manager, only after the power user's own password, never from another device; opened by its address alone it says where to open it from; it shows no game picture or character.
 - **ft_Y_19.AC2** Several files chosen at once each become a row; they are read one at a time, and each row shows its state and, once read, its bars, key, meter, hands and readiness.
 - **ft_Y_19.AC3** Readiness is the share of bars that came in whole, from the reading's report, and the rows sort by it.
 - **ft_Y_19.AC4** Fix opens the piece maker on the piece at its first problem bar with the photo behind the staff; a key goes to the next problem bar; leaving returns to the manager's page.
@@ -36,7 +36,7 @@ All AX-3 provisional until built and tried.
 
 ## Plan
 
-1. TODO(builder, R3): the manager's page and its queue for files from the laptop, reusing the photo and book calls of `tools/vite-photo.ts`; readiness in `src/core/import/`, tests first (AC1 to AC3, AC6). Medium, one PR.
+1. Built: the manager's page (`manager.html`, `src/manager/`) and its queue for files from the laptop (`tools/import/queue.ts`, `managerApi.ts`, served by `tools/vite-photo.ts`); readiness in `src/core/import/readiness.ts` (AC1 to AC3, AC6).
 2. TODO(builder, R3): the fix flow: the piece maker opened straight on a piece at a bar from the manager's page, the next-problem-bar key, back to the page; out to an own piece or a curriculum (AC4, AC5). Ergonomics review (d293). Medium, one PR.
 3. TODO(builder, R3): the teacher's phone photos as rows (with ft_Y_18 step 3). Small.
 4. NEEDS-HUMAN: AC7, the readiness of ten real sheets, once steps 1 and 2 are built; if it is far under 80 percent, the reading (cleaning, Audiveris settings) is the next work, not more tool.

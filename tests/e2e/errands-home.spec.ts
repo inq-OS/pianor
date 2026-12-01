@@ -1,4 +1,5 @@
-// Covers ft_Y_17.AC1, ft_Y_17.AC9, ft_Y_17.AC13, ft_Y_17.AC14, ft_Y_17.AC15, ft_Y_20.AC6.
+// Covers ft_Y_17.AC1, ft_Y_17.AC9, ft_Y_17.AC13, ft_Y_17.AC14, ft_Y_17.AC15, ft_Y_19.AC1, ft_Y_19.AC2, ft_Y_19.AC3, ft_Y_20.AC6.
+import { readFileSync } from 'node:fs';
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { clickButton, clickToolbar, expectNoErrors, openGame, pickUnderGear, profileButton, sceneButton, sceneTexts, waitForScene } from './helpers';
@@ -103,6 +104,34 @@ test.describe('the errand manager of a power user (ft_Y_17, ft_Y_20)', () => {
     await waitForScene(page, 'profiles');
     await pickUnderGear(page, 'Errands');
     await waitForScene(page, 'powerUserGate');
+    expectNoErrors(errors);
+  });
+
+  test('ft_Y_19.AC1 ft_Y_19.AC2 ft_Y_19.AC3 the errand manager opens the sheets page; a MusicXML file brought in is read with its readiness', async ({ page, context }) => {
+    // a page opened by its address alone shows only where to open it from
+    const direct = await context.newPage();
+    await direct.goto('/manager.html?lang=en');
+    await expect(direct.getByText('Open this page from the errand manager in Pianor.')).toBeVisible();
+    await expect(direct.getByRole('button', { name: 'Choose files' })).toHaveCount(0);
+    await direct.close();
+    const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
+    await openErrands(page);
+    await expect.poll(() => words(page)).toContain('Sheets into pieces');
+    const [sheets] = await Promise.all([context.waitForEvent('page'), clickButton(page, 'teacherHome', await sceneButton(page, 'teacherHome', 'Sheets into pieces'))]);
+    await expect(sheets.getByRole('heading', { name: 'Sheets into pieces' })).toBeVisible();
+    const stamp = Date.now().toString(16);
+    const name = `e2e-${stamp}.musicxml`;
+    await sheets.locator('input[type=file]').setInputFiles({ name, mimeType: 'application/xml', buffer: readFileSync('tests/fixtures/musicxml/hands-together.musicxml') });
+    const row = sheets.locator('li.row', { hasText: stamp });
+    await expect(row).toContainText('Read', { timeout: 20_000 });
+    await expect(row).toContainText('4 bars · 4/4 · C major · both hands');
+    await expect(row).toContainText('100% of bars ready');
+    await expect(row.locator('meter')).toHaveCount(1);
+    // thrown away after a question
+    await row.getByRole('button', { name: 'Throw away' }).click();
+    await row.getByRole('button', { name: 'Yes' }).click();
+    await expect(row).toHaveCount(0);
+    await sheets.close();
     expectNoErrors(errors);
   });
 

@@ -1,0 +1,78 @@
+import { EventEmitter } from 'node:events';
+import type { IncomingMessage, ServerResponse } from 'node:http';
+import { describe, expect, it } from 'vitest';
+import { MANAGER_API, managerHandler, type ManagerServer } from './managerApi';
+import { SheetQueue } from './queue';
+
+interface Answer { status: number; body: unknown; type: string }
+
+/** One call to the handler with a pretend request: from `address`, with these headers and body. */
+function call(server: ManagerServer, method: string, path: string, opts: { address?: string; headers?: Record<string, string>; body?: Uint8Array } = {}): Promise<Answer | 'next'> {
+  return new Promise((resolve) => {
+    const req = Object.assign(new EventEmitter(), {
+      method, url: path, headers: { host: '127.0.0.1:5173', ...opts.headers }, socket: { remoteAddress: opts.address ?? '127.0.0.1' },
+    }) as unknown as IncomingMessage;
+    const headers: Record<string, string> = {};
+    const res = {
+      statusCode: 0,
+      setHeader: (k: string, v: string) => void (headers[k.toLowerCase()] = v),
+      end(this: { statusCode: number }, data: string | Buffer) {
+        const type = headers['content-type'] ?? '';
+        resolve({ status: this.statusCode, type, body: type === 'application/json' ? JSON.parse(String(data)) : data });
+      },
+    } as unknown as ServerResponse;
+    managerHandler(server)(req, res, () => resolve('next'));
+    setImmediate(() => {
+      if (opts.body) req.emit('data', Buffer.from(opts.body));
+      req.emit('end');
+    });
+  });
+}
+
+function laptop() {
+  const files = new Map<string, Uint8Array>();
+  let pumped = 0;
+  const queue = new SheetQueue({
+    load: () => null, save: () => undefined, writeFile: (p, b) => void files.set(p, b),
+    read: () => Promise.resolve({ ok: false, reason: 'not here' }), free: () => false, inDir: 'in', outDir: 'out',
+  });
+  const server: ManagerServer = {
+    queue, available: () => ({ ok: true }), readFile: (p) => (files.has(p) ? Buffer.from(files.get(p)!) : null), pump: () => void pumped++,
+  };
+  return { server, pumped: () => pumped };
+}
+
+const rows = `${MANAGER_API}/rows`;
+
+describe('the manager\'s calls (ft_Y_19)', () => {
+  it('ft_Y_19.AC1 answers only the laptop itself; a change only from the game\'s own pages', async () => {
+    const { server } = laptop();
+    expect(await call(server, 'GET', rows, { address: '192.168.1.20' })).toMatchObject({ status: 403 });
+    expect(await call(server, 'POST', `${rows}?name=a.jpg`, { address: '::ffff:192.168.1.20', body: new Uint8Array([1]) })).toMatchObject({ status: 403 });
+    expect(await call(server, 'POST', `${rows}?name=a.jpg`, { headers: { origin: 'http://evil.example' }, body: new Uint8Array([1]) })).toMatchObject({ status: 403 });
+    expect(await call(server, 'POST', `${rows}?name=a.jpg`, { headers: { 'sec-fetch-site': 'cross-site' }, body: new Uint8Array([1]) })).toMatchObject({ status: 403 });
+    expect(server.queue.rows()).toHaveLength(0);
+    expect(await call(server, 'GET', '/index.html', { address: '192.168.1.20' })).toBe('next');
+  });
+
+  it('ft_Y_19.AC2 a file brought in becomes a row and starts the reading; it can be thrown away', async () => {
+    const { server, pumped } = laptop();
+    const added = await call(server, 'POST', `${rows}?name=page%201.jpg&title=Polka`, { headers: { origin: 'http://127.0.0.1:5173' }, body: new Uint8Array([1, 2]) });
+    expect(added).toMatchObject({ status: 200, body: { ok: true, row: { id: 'q-1', name: 'page-1.jpg', title: 'Polka', state: 'waiting' } } });
+    expect(pumped()).toBe(1);
+    expect(await call(server, 'GET', rows)).toMatchObject({ status: 200, body: { rows: [{ id: 'q-1' }], audiveris: { ok: true } } });
+    expect(await call(server, 'GET', `${rows}/q-1/picture`)).toMatchObject({ status: 200, type: 'image/jpeg' });
+    expect(await call(server, 'GET', `${rows}/q-9/picture`)).toMatchObject({ status: 404 });
+    expect(await call(server, 'POST', `${rows}/q-1/retry`)).toMatchObject({ body: { ok: false } });
+    expect(await call(server, 'POST', `${rows}/q-1/remove`)).toMatchObject({ body: { ok: true } });
+    expect(server.queue.rows()).toHaveLength(0);
+  });
+
+  it('refuses a file that is not a sheet and a request it does not know', async () => {
+    const { server, pumped } = laptop();
+    expect(await call(server, 'POST', `${rows}?name=notes.txt`, { body: new Uint8Array([1]) })).toMatchObject({ body: { ok: false } });
+    expect(pumped()).toBe(0);
+    expect(await call(server, 'DELETE', `${rows}/q-1`)).toMatchObject({ status: 404 });
+    expect(await call(server, 'POST', `${rows}/q-1/burn`)).toMatchObject({ status: 404 });
+  });
+});

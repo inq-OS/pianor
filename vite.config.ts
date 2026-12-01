@@ -15,7 +15,7 @@ export default defineConfig({
   // Two pages: the game, and the hardware spike page (ft_0_01) so it can be hosted and opened on the target device too.
   build: {
     rolldownOptions: {
-      input: { main: 'index.html', spike: 'spike.html' },
+      input: { main: 'index.html', spike: 'spike.html', manager: 'manager.html' },
       // Phaser (about 1.3 MB, four fifths of the game's code) changes only with a dependency update: in its own chunk it stays
       // in the browser cache when only the game's code changes (docs/architecture/performance.md).
       output: { codeSplitting: { groups: [{ name: 'phaser', test: /node_modules[\\/]phaser[\\/]/ }] } },

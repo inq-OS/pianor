@@ -7,6 +7,7 @@ import { guardPowerUser } from './adminGuard';
 import { contextOf } from './context';
 import { startScene } from './scenes';
 import { handKeyOver } from '../io/home/handover';
+import { markManagerOpen } from '../manager/gate';
 import { homeAddress, qrBitmap } from './teacher/homeQr';
 import { drawnText, measure } from './ui/pixel/font';
 import { C } from './ui/pixel/palette';
@@ -112,6 +113,12 @@ export class TeacherHomeScene extends PixelScene {
     if (child) handKeyOver(child, origin, this.key);
   }
 
+  /** The manager's page in a new tab of this browser, marked as opened from here (ft_Y_19.AC1; the new tab copies the mark). */
+  private openSheets(): void {
+    markManagerOpen(sessionStorage, Date.now());
+    window.open(`${new URL('manager.html', contextOf(this).flags.pageBase).href}?lang=${language()}`, '_blank');
+  }
+
   protected draw(): void {
     this.codeDrawn = false;
     this.sky();
@@ -136,7 +143,14 @@ export class TeacherHomeScene extends PixelScene {
     if (!this.fetched) return;
     if (this.trouble) lines(this.trouble, C.redDark);
     const status = this.status;
-    if (!status) return;
+    if (status) this.drawHelper(status, lines, presses);
+    // the manager's piece maker (ft_Y_19) needs no helper: it reads sheets on this laptop
+    if (!this.askingCode) presses({ label: t('teacherHome.sheets'), onClick: () => this.openSheets() });
+    if (status) this.drawCode(right, status);
+  }
+
+  /** The helper's switch, the pairing code's button and the security log. */
+  private drawHelper(status: HomeStatus, lines: (text: string, color?: number) => void, presses: (...buttons: { label: string; onClick: () => void }[]) => void): void {
     lines(status.on ? t('teacherHome.on') : t('teacherHome.off'), status.on ? C.ink : C.redDark);
     presses({ label: status.on ? t('teacherHome.turnOff') : t('teacherHome.turnOn'), onClick: () => void this.setHelper(!status.on) });
     if (this.askingCode) {
@@ -156,7 +170,6 @@ export class TeacherHomeScene extends PixelScene {
     // the security log since the last look (SEC-15): many refused calls mean a device on the network is trying keys
     const look = this.look;
     if (look && !this.askingCode) lines(t('teacherHome.log', { refused: look.refused, paired: look.paired }), look.refused > 0 ? C.redDark : C.umberDark);
-    this.drawCode(right, status);
   }
 
   /** The right page: the pairing code for the phone, its address under it, and the page opened here. */
