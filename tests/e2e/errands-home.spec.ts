@@ -1,38 +1,72 @@
+// Covers ft_Y_17.AC1, ft_Y_17.AC9, ft_Y_17.AC13, ft_Y_17.AC14, ft_Y_17.AC15, ft_Y_20.AC6.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { clickButton, expectNoErrors, goToMainMenu, openGame, profileButton, sceneButton, sceneTexts, waitForScene } from './helpers';
+import { clickButton, clickToolbar, expectNoErrors, openGame, pickUnderGear, profileButton, sceneButton, sceneTexts, waitForScene } from './helpers';
 
-/** The teacher's screen, opened with the default password. */
-async function openTeacher(page: Page): Promise<void> {
-  await goToMainMenu(page);
-  await clickButton(page, 'profiles', await profileButton(page, 'Teacher'));
-  await waitForScene(page, 'teacherGate');
-  await page.keyboard.type('pianor');
+/** Makes the active player a power user (d317): their own password `kodu`, and the admin's mark. */
+async function makePowerUser(page: Page): Promise<void> {
+  await page.evaluate(async () => {
+    const ctx = window.__game.registry.get('context') as {
+      profiles: { profile: { id: string } };
+      profileLocks: { setPassword: (id: string, old: string, next: string, repeat: string) => Promise<string> };
+      powerUsers: { setMarked: (id: string, on: boolean) => Promise<void>; refresh: (id: string) => Promise<boolean> };
+    };
+    const id = ctx.profiles.profile.id;
+    await ctx.profileLocks.setPassword(id, '', 'kodu', 'kodu');
+    await ctx.powerUsers.setMarked(id, true);
+    await ctx.powerUsers.refresh(id);
+  });
+}
+
+/** The errand manager, from the gear on the main menu, opened with the power user's own password. */
+async function openErrands(page: Page): Promise<void> {
+  await makePowerUser(page);
+  await pickUnderGear(page, 'Errands');
+  await waitForScene(page, 'powerUserGate');
+  await page.keyboard.type('kodu');
   await page.keyboard.press('Enter');
-  await waitForScene(page, 'teacher');
+  await waitForScene(page, 'teacherHome');
 }
 
 const words = async (page: Page) => (await sceneTexts(page, 'teacherHome')).join(' ');
 
-test.describe('errands from home on the teacher\'s screen (ft_Y_17)', () => {
-  // opening the Home page names the game's players in the one book of the local server: one test at a time
+test.describe('the errand manager of a power user (ft_Y_17, ft_Y_20)', () => {
+  // one home file on the test server for every page: a test that turns the helper on must not run beside one in a room
   test.describe.configure({ mode: 'serial' });
-  test('ft_Y_17.AC9 the helper asks for the teacher\'s own password first, while it is the default', async ({ page }) => {
-    const errors = await openGame(page);
-    await openTeacher(page);
-    await clickButton(page, 'teacher', await sceneButton(page, 'teacher', 'Home'));
-    await waitForScene(page, 'teacherHome');
-    await expect.poll(() => words(page)).toContain('own teacher password');
-    expect(await words(page)).not.toContain('Turn on');
+
+  test('ft_Y_20.AC6 the teacher\'s screen has no errands any more', async ({ page }) => {
+    const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
+    await clickButton(page, 'profiles', await profileButton(page, 'Teacher'));
+    await waitForScene(page, 'teacherGate');
+    await page.keyboard.type('pianor');
+    await page.keyboard.press('Enter');
+    await waitForScene(page, 'teacher');
+    expect(await sceneButton(page, 'teacher', 'Home')).toBe(-1);
+    expectNoErrors(errors);
+  });
+
+  test('ft_Y_20.AC6 a player who is not a power user finds no errands under the gear', async ({ page }) => {
+    const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
+    await clickButton(page, 'profiles', await profileButton(page, 'Credits and admin'));
+    await expect.poll(() => profileButton(page, 'Admin')).toBeGreaterThanOrEqual(0);
+    expect(await profileButton(page, 'Errands')).toBe(-1);
+    expectNoErrors(errors);
+  });
+
+  test('ft_Y_20.AC6 a wrong password keeps the errand manager shut', async ({ page }) => {
+    const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
+    await makePowerUser(page);
+    await pickUnderGear(page, 'Errands');
+    await waitForScene(page, 'powerUserGate');
+    await page.keyboard.type('vale');
+    await page.keyboard.press('Enter');
+    await expect.poll(() => sceneTexts(page, 'powerUserGate')).toContain('Wrong password. Try again.');
     expectNoErrors(errors);
   });
 
   test('ft_Y_17.AC1 the helper turns on, a pairing code opens the parent\'s page with the players, and it turns off', async ({ page, context }) => {
-    const errors = await openGame(page);
-    await openTeacher(page);
-    await page.evaluate(() => window.__game.registry.get('context').teacher.lock.changePassword('pianor', 'kodu', 'kodu'));
-    await clickButton(page, 'teacher', await sceneButton(page, 'teacher', 'Home'));
-    await waitForScene(page, 'teacherHome');
+    const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
+    await openErrands(page);
     await expect.poll(() => words(page)).toContain('Turn');
     if ((await words(page)).includes('Turn off')) {
       await clickButton(page, 'teacherHome', await sceneButton(page, 'teacherHome', 'Turn off'));
@@ -58,15 +92,17 @@ test.describe('errands from home on the teacher\'s screen (ft_Y_17)', () => {
     await parent.close();
     await clickButton(page, 'teacherHome', await sceneButton(page, 'teacherHome', 'Turn off'));
     await expect.poll(() => words(page)).toContain('Helper off');
+    // Back shuts it: the next visit asks for the password again (ft_Y_20.AC6)
+    await clickToolbar(page, 'back');
+    await waitForScene(page, 'profiles');
+    await pickUnderGear(page, 'Errands');
+    await waitForScene(page, 'powerUserGate');
     expectNoErrors(errors);
   });
 
   test('ft_Y_17.AC13 ft_Y_17.AC14 ft_Y_17.AC15 on the parent\'s page: remind an errand with a ready line, decline a cash-in, change and take back a list', async ({ page, context }) => {
-    const errors = await openGame(page);
-    await openTeacher(page);
-    await page.evaluate(() => window.__game.registry.get('context').teacher.lock.changePassword('pianor', 'kodu', 'kodu'));
-    await clickButton(page, 'teacher', await sceneButton(page, 'teacher', 'Home'));
-    await waitForScene(page, 'teacherHome');
+    const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
+    await openErrands(page);
     await expect.poll(() => words(page)).toContain('Turn');
     if ((await words(page)).includes('Turn on')) await clickButton(page, 'teacherHome', await sceneButton(page, 'teacherHome', 'Turn on'));
     await expect.poll(() => words(page)).toContain('Helper on');

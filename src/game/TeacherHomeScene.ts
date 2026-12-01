@@ -3,7 +3,7 @@ import { REGISTER } from '../core/layout/register';
 import { language } from '../core/text/language';
 import { t } from '../core/text/strings';
 import type { HomeStatus } from '../io/home/homeClient';
-import { guardTeacher } from './adminGuard';
+import { guardPowerUser } from './adminGuard';
 import { contextOf } from './context';
 import { startScene } from './scenes';
 import { homeAddress, qrBitmap } from './teacher/homeQr';
@@ -11,16 +11,17 @@ import { drawnText, measure } from './ui/pixel/font';
 import { C } from './ui/pixel/palette';
 import { PixelImage } from './ui/pixel/PixelObjects';
 import { PixelScene, type ToolbarItem } from './ui/pixel/PixelScene';
+import { LOCK } from './ui/pixel/sprites';
 
 /** An ink button on a ruled line: as wide as its label and a margin, as high as the line. */
 const BUTTON = { margin: 12, h: REGISTER.row - 2 } as const;
 const buttonWidth = (label: string) => measure(drawnText(label)) + BUTTON.margin;
 
 /**
- * Errands from home on the teacher's screen (ft_Y_17 step 3, AC1): the helper's switch, a pairing code drawn as a QR code
- * for the parent's phone, and the parent's page opened here too. The helper opens a port on the home network, so it is
- * turned on only once the teacher's password is not the public default (AC9); a new code unpairs every phone, so it is
- * asked first. Written in her register (d145). The players are told to the book as the page opens, so the parent can pick one.
+ * The errand manager (ft_Y_17 step 3, AC1): the helper's switch, a pairing code drawn as a QR code for the parent's phone,
+ * and the parent's page opened here too. It belongs to a power user and opens only after their own password (ft_Y_20.AC6,
+ * d317), so the port on the home network is never turned on by a player without one (AC9); a new code unpairs every phone,
+ * so it is asked first. Written in her register (d145). The players are told to the book as the page opens, so the parent can pick one.
  */
 export class TeacherHomeScene extends PixelScene {
   protected override keepsToolbar = true;
@@ -28,7 +29,6 @@ export class TeacherHomeScene extends PixelScene {
   protected override keyboardNavigation = true;
   private status: HomeStatus | null = null;
   private trouble = '';
-  private mayTurnOn = false;
   private key: string | null = null;
   /** The new code waits for the teacher's yes (it unpairs every phone). */
   private askingCode = false;
@@ -51,16 +51,15 @@ export class TeacherHomeScene extends PixelScene {
 
   override create(): void {
     super.create();
-    guardTeacher(this);
+    guardPowerUser(this);
     void this.fetchHome();
   }
 
   private async fetchHome(): Promise<void> {
     const ctx = contextOf(this);
     const desk = ctx.teacher;
-    const [status, may, key] = await Promise.all([desk.home.status(), desk.helperMayTurnOn(), desk.homeKey()]);
+    const [status, key] = await Promise.all([desk.home.status(), desk.homeKey()]);
     if (!this.scene.isActive()) return;
-    this.mayTurnOn = may;
     this.key = key;
     this.status = status.ok ? status.value : null;
     this.trouble = status.ok ? '' : t('teacherHome.unavailable');
@@ -69,13 +68,15 @@ export class TeacherHomeScene extends PixelScene {
     this.redraw();
   }
 
+  /** Back shuts the power user's tools too, so the main menu a child may see next never opens them without the password. */
   protected override back(): void {
-    startScene(this, 'teacher');
+    contextOf(this).powerLock.lock();
+    startScene(this, 'profiles');
   }
 
   /** What the scene shows, for the tests. */
-  get shown(): { status: HomeStatus | null; mayTurnOn: boolean; key: string | null; askingCode: boolean; code: boolean } {
-    return { status: this.status, mayTurnOn: this.mayTurnOn, key: this.key, askingCode: this.askingCode, code: this.codeDrawn };
+  get shown(): { status: HomeStatus | null; key: string | null; askingCode: boolean; code: boolean } {
+    return { status: this.status, key: this.key, askingCode: this.askingCode, code: this.codeDrawn };
   }
 
   private async setHelper(on: boolean): Promise<void> {
@@ -131,11 +132,6 @@ export class TeacherHomeScene extends PixelScene {
     if (this.trouble) lines(this.trouble, C.redDark);
     const status = this.status;
     if (!status) return;
-    if (!this.mayTurnOn) {
-      lines(t('teacherHome.needPassword'));
-      presses({ label: t('teacherHome.setPassword'), onClick: () => startScene(this, 'teacherPassword') });
-      return;
-    }
     lines(status.on ? t('teacherHome.on') : t('teacherHome.off'), status.on ? C.ink : C.redDark);
     presses({ label: status.on ? t('teacherHome.turnOff') : t('teacherHome.turnOn'), onClick: () => void this.setHelper(!status.on) });
     if (this.askingCode) {
@@ -182,7 +178,9 @@ export class TeacherHomeScene extends PixelScene {
     this.button({ x: page.x + width / 2, y: y + 3, width, height: BUTTON.h, look: 'ink', inkBox: true, label, labelWidth: width, onClick: () => this.openHere() });
   }
 
+  /** The lock: shuts the power user's tools before their 30 minutes are up and returns to the main menu. */
   protected override toolbarItems(): ToolbarItem[] {
-    return [];
+    const { powerLock } = contextOf(this);
+    return [{ label: t('admin.lock'), icon: LOCK, iconOnly: true, tooltip: t('admin.lock'), onClick: () => { powerLock.lock(); startScene(this, 'profiles'); } }];
   }
 }
