@@ -107,6 +107,28 @@ export const historyEntrySchema = z.strictObject({
 });
 export type HistoryEntry = z.infer<typeof historyEntrySchema>;
 
+/**
+ * The phones' own record of errand coins (SEC-12 in docs/home-network-security.md): what a parent's phone made owed (a list it
+ * completed whose prize is errand coins) and paid (a cash-in it marked paid). It is signed with a key only the phones hold
+ * (`src/io/home/ledgerSeal.ts`), so the laptop can keep it but not change it; `ledger.ts` compares the history with it.
+ */
+export const ledgerEntrySchema = z.strictObject({
+  kind: z.enum(['granted', 'paid']),
+  player: z.string().min(1).max(64),
+  ref: idSchema,
+  coins: z.int().min(1),
+  /** A grant: what one coin of it is worth, as the history line will say (the coin value set by a phone). */
+  cents: z.exactOptional(z.int().min(1).max(100_000)),
+});
+export type LedgerEntry = z.infer<typeof ledgerEntrySchema>;
+export const ledgerSchema = z.strictObject({
+  /** Raised on every change, so a phone that saw a later record notices an older one put back. */
+  seq: z.int().min(1),
+  entries: z.array(ledgerEntrySchema).max(100_000),
+  mac: z.string().regex(/^[0-9a-f]{64}$/u, 'mac is 64 lowercase hex digits'),
+});
+export type Ledger = z.infer<typeof ledgerSchema>;
+
 export const playerSchema = z.strictObject({ id: z.string().min(1).max(64), name: z.string().min(1).max(40) });
 export type Player = z.infer<typeof playerSchema>;
 
@@ -133,6 +155,8 @@ export const errandBookSchema = z.strictObject({
   history: z.array(historyEntrySchema),
   /** Errands saved for later lists (none in a book written before they existed). */
   saved: z.array(savedErrandSchema).max(MAX_SAVED).default([]),
+  /** The phones' signed record (SEC-12); none until a phone first changes the book. */
+  ledger: z.exactOptional(ledgerSchema),
 });
 export type ErrandBook = z.infer<typeof errandBookSchema>;
 

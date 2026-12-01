@@ -218,6 +218,14 @@ function protocol(name: string, start: () => Promise<Running>, skip: boolean) {
       expect(file.ok && file.file.errands).toEqual(sent.book);
     });
 
+    it('SEC-04 another site may open the page itself (as the errand manager does), never call the book or fetch a file', async () => {
+      const opened = { 'Sec-Fetch-Site': 'cross-site', 'Sec-Fetch-Mode': 'navigate', 'Sec-Fetch-Dest': 'document' };
+      expect((await call(s.homePort, 'GET', '/', opened)).status).toBe(200);
+      expect((await call(s.homePort, 'GET', '/api/book', { ...signed(key, 'GET', '/api/book'), ...opened })).status).toBe(403);
+      expect((await call(s.homePort, 'GET', '/', { 'Sec-Fetch-Site': 'cross-site', 'Sec-Fetch-Mode': 'no-cors', 'Sec-Fetch-Dest': 'script' })).status).toBe(403);
+      expect((await call(s.homePort, 'GET', '/', { ...opened, Origin: 'http://evil.example' })).status).toBe(403);
+    });
+
     // Covers ft_Y_17.AC1.
     it('ft_Y_17.AC1 a new pairing code unpairs the old key', async () => {
       const next = String(json(await onGame(s, 'POST', '/home-api/pair', LOCAL)).key);
@@ -244,6 +252,28 @@ function protocol(name: string, start: () => Promise<Running>, skip: boolean) {
       const body = JSON.stringify({ rev: 0, errands: emptyBook() });
       expect((await call(s.homePort, 'PUT', path, signed(key, 'PUT', path, body), body.replace('50', '100'))).status).toBe(401);
       expect((await call(s.homePort, 'GET', path, signed(key, 'GET', path))).status).toBe(200);
+    });
+
+    it('SEC-12 both servers keep the phones\' coin record as it is written, and refuse one of the wrong shape', async () => {
+      const read = JSON.parse((await phone(s.homePort, key, 'GET')).body) as { rev: number; errands: Record<string, unknown> };
+      const ledger = { seq: 2, entries: [{ kind: 'granted', player: 'p1', ref: 'l1', coins: 3 }], mac: 'a'.repeat(64) };
+      const wrote = await phone(s.homePort, key, 'PUT', JSON.stringify({ rev: read.rev, errands: { ...read.errands, ledger } }));
+      expect(wrote.status).toBe(200);
+      expect((JSON.parse((await phone(s.homePort, key, 'GET')).body) as { errands: { ledger: unknown } }).errands.ledger).toEqual(ledger);
+      const rev = (JSON.parse(wrote.body) as { rev: number }).rev;
+      expect((await phone(s.homePort, key, 'PUT', JSON.stringify({ rev, errands: { ...read.errands, ledger: { ...ledger, mac: 'not hex' } } }))).status).toBe(400);
+      expect((await phone(s.homePort, key, 'PUT', JSON.stringify({ rev, errands: { ...read.errands, ledger: { ...ledger, entries: [{ ...ledger.entries[0], coins: 0 }] } } }))).status).toBe(400);
+      // a new code starts a new record: the old one was signed under the old key
+      key = String(json(await onGame(s, 'POST', '/home-api/pair', LOCAL)).key);
+      expect((JSON.parse((await phone(s.homePort, key, 'GET')).body) as { errands: Record<string, unknown> }).errands).not.toHaveProperty('ledger');
+    });
+
+    it('SEC-15 the errand manager reads the security log since its last look: refused calls and new codes', async () => {
+      await onGame(s, 'POST', '/home-api/look', LOCAL);
+      expect((await call(s.homePort, 'GET', '/api/book', signed('f'.repeat(32), 'GET', '/api/book'))).status).toBe(401);
+      expect(json(await onGame(s, 'POST', '/home-api/look', LOCAL))).toEqual({ refused: 1, paired: 0 });
+      expect(json(await onGame(s, 'POST', '/home-api/look', LOCAL))).toEqual({ refused: 0, paired: 0 });
+      expect((await onGame(s, 'POST', '/home-api/look', {})).status).toBe(403);
     });
 
     it('SEC-08 every body between phone and laptop is sealed: nothing of the book can be read on the Wi-Fi, and a body that does not open is refused', async () => {
@@ -393,6 +423,16 @@ describe.skipIf(!hasPwsh)('the address and key rules in PowerShell', () => {
     // the signing of SEC-07 is the same as src/io/home/sign.ts
     expect(lines[17]).toBe(sign(macKey('0123456789abcdef0123456789abcdef'), 'pianor'));
     expect(lines.slice(18).join('\n')).toBe(answerBase(200, 'n', '{}'));
+  });
+
+  it('SEC-19 the helper stays off on a network Windows calls Public', () => {
+    const script = [
+      `. ./${PS1} -LoadOnly -DataDir .`,
+      "[int](Test-PublicNetwork @('Private', 'Public')); [int](Test-PublicNetwork @('Private', 'DomainAuthenticated')); [int](Test-PublicNetwork @())",
+    ].join('; ');
+    const out = spawnSync('pwsh', ['-NoProfile', '-Command', script], { encoding: 'utf8' });
+    expect(out.stderr).toBe('');
+    expect(out.stdout.trim().split(/\r?\n/)).toEqual(['1', '0', '0']);
   });
 
   it('SEC-08 seal and open the same way as src/io/home/seal.ts', () => {

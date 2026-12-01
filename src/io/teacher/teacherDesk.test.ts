@@ -45,12 +45,12 @@ describe('the local day', () => {
 });
 
 describe('the teacher desk and errands from home (ft_Y_17)', () => {
-  it('keeps the last pairing key on this device, outside the players\' saves', async () => {
+  it('SEC-11 keeps no pairing key on the laptop: one an older Pianor kept is removed', async () => {
     const store = new MemoryStore();
+    await store.set(HOME_KEY_KEY, 'a'.repeat(32));
     const desk = createTeacherDesk(store);
-    expect(await desk.homeKey()).toBeNull();
-    await desk.setHomeKey('a'.repeat(32));
-    expect(await desk.homeKey()).toBe('a'.repeat(32));
-    expect(HOME_KEY_KEY.startsWith('pianor/')).toBe(false);
+    await Promise.resolve();
+    expect(await store.get(HOME_KEY_KEY)).toBeNull();
+    expect('homeKey' in desk).toBe(false);
   });
 });

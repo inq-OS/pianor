@@ -17,7 +17,7 @@ export type Fetch = (url: string, init?: RequestInit) => Promise<Response>;
 export type Who = { readonly kind: 'game' } | { readonly kind: 'parent'; readonly key: string };
 
 /** Why a call gave nothing: Pianor not running or the network gone, a phone not (or no longer) paired, the port paused, a server without the helper. */
-export type Trouble = 'offline' | 'not-paired' | 'paused' | 'unavailable' | 'busy';
+export type Trouble = 'offline' | 'not-paired' | 'paused' | 'unavailable' | 'busy' | 'public-network';
 export type Got<T> = { readonly ok: true; readonly value: T } | { readonly ok: false; readonly why: Trouble };
 export type BookRead = { readonly ok: true; readonly rev: number; readonly book: ErrandBook } | { readonly ok: false; readonly why: Trouble | 'broken' };
 export type Changed = { readonly ok: true } | { readonly ok: false; readonly why: Trouble | Refusal | 'broken' };
@@ -39,12 +39,16 @@ export interface HomeClient {
   setHelper(on: boolean): Promise<Got<HomeStatus>>;
   /** A new pairing key: every phone paired before is unpaired. */
   pair(): Promise<Got<string>>;
+  /** The security log since the errand manager last looked: refused calls and new codes (SEC-15); this is a look. */
+  look(): Promise<Got<{ refused: number; paired: number }>>;
 }
 
 function trouble(status: number): Trouble {
   if (status === 401) return 'not-paired';
   if (status === 429) return 'paused';
   if (status === 409) return 'busy';
+  // the Windows release will not open the home port on a network Windows calls Public (SEC-19)
+  if (status === 412) return 'public-network';
   return 'unavailable';
 }
 
@@ -128,6 +132,7 @@ export function createHomeClient(who: Who, fetch: Fetch = globalThis.fetch.bind(
     },
     status: () => call<HomeStatus>('/home-api/status'),
     setHelper: (on) => call<HomeStatus>('/home-api/helper', json({ on })),
+    look: () => call<{ refused: number; paired: number }>('/home-api/look', json({})),
     async pair() {
       const got = await call<{ key: string }>('/home-api/pair', json({}));
       return got.ok ? { ok: true, value: got.value.key } : got;

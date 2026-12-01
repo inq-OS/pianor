@@ -6,6 +6,7 @@ import type { HomeStatus } from '../io/home/homeClient';
 import { guardPowerUser } from './adminGuard';
 import { contextOf } from './context';
 import { startScene } from './scenes';
+import { handKeyOver } from '../io/home/handover';
 import { homeAddress, qrBitmap } from './teacher/homeQr';
 import { drawnText, measure } from './ui/pixel/font';
 import { C } from './ui/pixel/palette';
@@ -29,6 +30,8 @@ export class TeacherHomeScene extends PixelScene {
   protected override keyboardNavigation = true;
   private status: HomeStatus | null = null;
   private trouble = '';
+  /** The security log since the last look, read once as the screen opens (SEC-15). */
+  private look: { refused: number; paired: number } | null = null;
   private key: string | null = null;
   /** The new code waits for the teacher's yes (it unpairs every phone). */
   private askingCode = false;
@@ -58,9 +61,9 @@ export class TeacherHomeScene extends PixelScene {
   private async fetchHome(): Promise<void> {
     const ctx = contextOf(this);
     const desk = ctx.teacher;
-    const [status, key] = await Promise.all([desk.home.status(), desk.homeKey()]);
+    const [status, look] = await Promise.all([desk.home.status(), desk.home.look()]);
     if (!this.scene.isActive()) return;
-    this.key = key;
+    this.look = look.ok ? look.value : null;
     this.status = status.ok ? status.value : null;
     this.trouble = status.ok ? '' : t('teacherHome.unavailable');
     this.fetched = true;
@@ -83,7 +86,7 @@ export class TeacherHomeScene extends PixelScene {
     const got = await contextOf(this).teacher.home.setHelper(on);
     if (!this.scene.isActive()) return;
     if (got.ok) this.status = got.value;
-    else this.trouble = t('admin.failed');
+    else this.trouble = t(got.why === 'public-network' ? 'teacherHome.publicNetwork' : 'admin.failed');
     this.redraw();
   }
 
@@ -93,18 +96,20 @@ export class TeacherHomeScene extends PixelScene {
     if (!this.scene.isActive()) return;
     this.askingCode = false;
     if (got.ok) {
+      // kept in this screen's memory only, while it is open (SEC-11): the laptop never keeps the key
       this.key = got.value;
-      await desk.setHomeKey(got.value);
       const status = await desk.home.status();
       if (status.ok) this.status = status.value;
     } else this.trouble = t('admin.failed');
     this.redraw();
   }
 
-  /** The parent's page on this laptop: the home port on the loopback address, with the key. */
+  /** The parent's page on this laptop: the home port on the loopback address; the key is handed over, never put in the address (SEC-11). */
   private openHere(): void {
     if (!this.status || !this.key) return;
-    window.open(homeAddress('127.0.0.1', this.status.homePort, this.key, language()), '_blank', 'noopener');
+    const origin = `http://127.0.0.1:${this.status.homePort}`;
+    const child = window.open(`${origin}/?lang=${language()}`, '_blank');
+    if (child) handKeyOver(child, origin, this.key);
   }
 
   protected draw(): void {
@@ -148,6 +153,9 @@ export class TeacherHomeScene extends PixelScene {
     }
     // the question takes the note's lines (a long language would run off the page)
     if (!this.askingCode) lines(t('teacherHome.plainHttp'), C.umberDark);
+    // the security log since the last look (SEC-15): many refused calls mean a device on the network is trying keys
+    const look = this.look;
+    if (look && !this.askingCode) lines(t('teacherHome.log', { refused: look.refused, paired: look.paired }), look.refused > 0 ? C.redDark : C.umberDark);
     this.drawCode(right, status);
   }
 

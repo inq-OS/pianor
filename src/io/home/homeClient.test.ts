@@ -129,6 +129,8 @@ describe('the home client (ft_Y_17)', () => {
     expect(await createHomeClient({ kind: 'parent', key: 'x' }, answer(401)).readBook()).toEqual({ ok: false, why: 'not-paired' });
     expect(await createHomeClient({ kind: 'parent', key: 'x' }, answer(429)).readBook()).toEqual({ ok: false, why: 'paused' });
     expect(await createHomeClient({ kind: 'game' }, answer(404)).status()).toEqual({ ok: false, why: 'unavailable' });
+    // SEC-19: the Windows release keeps the port shut on a network Windows calls Public
+    expect(await createHomeClient({ kind: 'game' }, answer(412)).setHelper(true)).toEqual({ ok: false, why: 'public-network' });
   });
 
   it('the game reads the status, turns the helper on and makes a pairing key', async () => {

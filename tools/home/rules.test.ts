@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { emptyBook, setPlayers, type ErrandBook } from '../../src/core/errands/errands';
 import { macKey, requestBase, sign } from '../../src/io/home/sign';
-import { MAX_BODY, NonceBook, PAUSE_MS, WrongKeyGate, hostAllowed, isPrivateAddress, keyHash, parseBookWrite, sameOrigin, verifyCall } from './rules';
+import { MAX_BODY, NonceBook, PAUSE_MS, WrongKeyGate, hostAllowed, isPrivateAddress, keyHash, pageOpened, parseBookWrite, sameOrigin, verifyCall } from './rules';
 
 describe('the home port rules (ft_Y_17 Security)', () => {
   // Covers ft_Y_17.AC2.
@@ -62,6 +62,11 @@ describe('the home port rules (ft_Y_17 Security)', () => {
     expect(sameOrigin({ host, origin: 'https://evil.example' })).toBe(false);
     expect(sameOrigin({ host, 'sec-fetch-site': 'same-site' })).toBe(false);
     expect(sameOrigin({ host, 'sec-fetch-site': 'cross-site' })).toBe(false);
+    const opened = { 'sec-fetch-site': 'cross-site', 'sec-fetch-mode': 'navigate', 'sec-fetch-dest': 'document' };
+    expect(pageOpened(opened, 'GET', '/')).toBe(true);
+    expect(pageOpened(opened, 'GET', '/api/book')).toBe(false);
+    expect(pageOpened(opened, 'POST', '/')).toBe(false);
+    expect(pageOpened({ ...opened, 'sec-fetch-dest': 'iframe' }, 'GET', '/')).toBe(false);
   });
 });
 
