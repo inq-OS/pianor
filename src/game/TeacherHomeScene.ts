@@ -3,11 +3,12 @@ import { REGISTER } from '../core/layout/register';
 import { language } from '../core/text/language';
 import { t } from '../core/text/strings';
 import type { HomeStatus } from '../io/home/homeClient';
-import { guardPowerUser } from './adminGuard';
+import { guardPowerUser, teacherEntry } from './adminGuard';
 import { contextOf } from './context';
 import { startScene } from './scenes';
 import { handKeyOver } from '../io/home/handover';
-import { fixAskOf, type FixAnswer, type FixState } from '../manager/fix';
+import { fixAskOf, type FixAnswer, type FixAsk, type FixState } from '../manager/fix';
+import { TeacherScene } from './TeacherScene';
 import { markManagerOpen } from '../manager/gate';
 import { fixRow } from './teacher/sheetFix';
 import { homeAddress, qrBitmap } from './teacher/homeQr';
@@ -85,15 +86,16 @@ export class TeacherHomeScene extends PixelScene {
       const here = game.scene.isActive('teacherHome') ? (game.scene.getScene('teacherHome') as TeacherHomeScene) : null;
       if (!here) return answer('busy');
       answer('opening');
-      here.fixAsked(ask.row, answer);
+      here.fixAsked(ask.row, ask.what, answer);
     });
   }
 
   /**
-   * Fix on the manager's page (ft_Y_19.AC4): its row's piece opens in the piece maker, which returns here. Taken only from
-   * a page this game opened, on its own origin, while the errand manager is open (the power user's password is in).
+   * Fix on the manager's page (ft_Y_19.AC4): its row's piece opens in the piece maker, which returns here. Give (AC5): the
+   * piece it became waits on the teacher's screen (behind her own password) for the player whose curriculum it goes on.
+   * Taken only from a page this game opened, on its own origin, while the errand manager is open (the power user's password is in).
    */
-  private fixAsked(row: string, answer: (state: FixState) => void): void {
+  private fixAsked(row: string, what: FixAsk['what'], answer: (state: FixState) => void): void {
     const ctx = contextOf(this);
     void fixRow(row, {
       has: (id) => ctx.ownPieces.has(id),
@@ -105,6 +107,10 @@ export class TeacherHomeScene extends PixelScene {
     }).then((fixed) => {
       if (!fixed.ok || !this.scene.isActive()) return answer('failed');
       answer('opened');
+      if (what === 'give') {
+        TeacherScene.giving = fixed.id;
+        return startScene(this, teacherEntry(this));
+      }
       startScene(this, 'editor', { id: fixed.id, fix: { bars: fixed.bars, back: 'teacherHome' } });
     });
   }

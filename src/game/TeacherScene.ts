@@ -63,6 +63,11 @@ const width = (value: string): number => measure(drawnText(value));
 export class TeacherScene extends PixelScene {
   /** An administrative screen, no gameplay: the toolbar, no band. */
   protected override keepsToolbar = true;
+  /**
+   * An own piece given from the manager's page (ft_Y_19.AC5), waiting for the player whose curriculum it goes on: a line
+   * on the page adds it to the chosen player's, or lets it go. AX-3 provisional: one piece waits at a time.
+   */
+  static giving: string | null = null;
   /** No player here (d088): the toolbar shows no name, rank, XP or settings. */
   protected override toolbarPlayer = false;
   protected override keyboardNavigation = true;
@@ -112,7 +117,8 @@ export class TeacherScene extends PixelScene {
     this.sky();
     const book = this.register();
     const { left } = book;
-    const below = this.drawPlayers(this.registerTitle(left, book.top, t('teacher.title')), left);
+    let below = this.drawPlayers(this.registerTitle(left, book.top, t('teacher.title')), left);
+    below = this.drawGiving(below, left);
     if (this.failed) this.label(left.x, below, t('admin.failed'), C.dim, { maxWidth: left.w });
     const { statuses, curriculum } = this;
     if (statuses === null || curriculum === null) return;
@@ -153,6 +159,31 @@ export class TeacherScene extends PixelScene {
   }
 
   /** The players along the head of the left page, as many lines as they take, the chosen one ringed: the row under them. */
+  /** The piece given from the manager's page, when one waits: add it to this player's curriculum, or not now. */
+  private drawGiving(top: number, page: { x: number; w: number }): number {
+    const giving = TeacherScene.giving;
+    const chart = giving ? contextOf(this).pieces.find(giving)?.chart : undefined;
+    if (!giving || !chart || this.curriculum === null) return top;
+    // already on this player's curriculum: its own line below opens it
+    if (this.curriculum.pieces.some((p) => p.piece === giving)) return top;
+    // the piece's name on a line of its own, then what to do with it: the name is never cut to make room for the buttons
+    this.label(page.x, top + 2, clipToWidth(pieceTitle(chart), page.w, (v) => measure(drawnText(v))), C.ink, { maxWidth: page.w });
+    const y = top + REGISTER.row + 2;
+    let x = page.x;
+    for (const [label, onClick] of [
+      [t('teacher.give'), () => startScene(this, 'teacherPiece', { player: this.player, piece: giving })],
+      [t('teacher.give.cancel'), () => this.redraw()],
+    ] as const) {
+      const width = measure(drawnText(label)) + 12;
+      this.button({ x: x + width / 2, y: y + 4, width, height: REGISTER.row - 2, look: 'ink', inkBox: true, label, labelWidth: width, onClick: () => {
+        TeacherScene.giving = null;
+        onClick();
+      } });
+      x += width + 12;
+    }
+    return top + 2 * REGISTER.row + 4;
+  }
+
   private drawPlayers(top: number, page: { x: number; w: number }): number {
     const { profiles } = contextOf(this);
     const players = profiles.profiles;
