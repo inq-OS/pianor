@@ -94,7 +94,7 @@ test.describe('the errand manager of a power user (ft_Y_17, ft_Y_20)', () => {
     // SEC-11: the page opened here gets the key handed over by a message, never in its address
     const [here] = await Promise.all([context.waitForEvent('page'), clickButton(page, 'teacherHome', await sceneButton(page, 'teacherHome', 'Open the page here'))]);
     await expect(here.getByRole('button', { name: '+ New list' })).toBeVisible();
-    expect(here.url()).not.toContain(shown.key!);
+    expect(here.url()).not.toContain(shown.key);
     await here.close();
     await clickButton(page, 'teacherHome', await sceneButton(page, 'teacherHome', 'Turn off'));
     await expect.poll(() => words(page)).toContain('Helper off');
