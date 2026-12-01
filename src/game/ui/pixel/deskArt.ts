@@ -273,8 +273,10 @@ function frontLip(b: Brush, near: number): void {
 }
 
 /**
- * A sheet of old paper over `r` (cells), turned by `turn` radians: mottled, paler in the middle, a dark edge on its shadow
- * side and a ragged one at the top, its shadow on the wood; ruled lines at `lines` (fine rows) and a curled corner.
+ * A sheet of old paper over `r` (cells), turned by `turn` radians, lying at the desk's slant: clean, gently wavy edges and
+ * softly rounded corners, warm and mottled, its corners and an edge or two lifted off the wood as old paper never lies
+ * flat: a lifted part catches the light along its top and left edges and dims along its right and low ones, and its shade
+ * on the wood grows wider under it. Ruled lines at `lines` (fine rows); the list's corner curled right over.
  */
 function paper(b: Brush, eye: View, r: Rect, turn: number, seed: number, o: { lines: readonly number[]; curl: boolean; card?: boolean }): void {
   const cx = (r.x + r.w / 2) * F, cy = (r.y + r.h / 2) * F, hw = (r.w * F) / 2, hh = (r.h * F) / 2;
@@ -284,43 +286,57 @@ function paper(b: Brush, eye: View, r: Rect, turn: number, seed: number, o: { li
     const px = eye.vx + ((x - eye.vx) * sc) / eye.scale(y) - cx, py = y - cy;
     return { u: px * cos + py * sin, v: -px * sin + py * cos };
   };
-  // a torn edge: notches 2 to 6 px deep here and there (mi2-bg-1-080); a card's edges are cut, only nicked
-  const notch = (along: number, side: number) => {
-    const n = noise2(along / 5, side, seed), deep = o.card ? 1.2 : Math.min(5, hh / 4);
-    return n > 0.62 ? (n - 0.62) * deep * 2.6 : (noise2(along / 2, side + 9, seed + 1) - 0.5) * (o.card ? 0.6 : 1.4);
+  // the edges wave a little, as paper that has been damp and dried does; nothing torn
+  const wave = (along: number, side: number) => (noise2(along / 16, side, seed) - 0.5) * 1.1;
+  const flat = (u: number, v: number) => {
+    const eu = hw - wave(v, u > 0 ? 1 : 2), ev = hh - wave(u, v > 0 ? 3 : 4);
+    if (Math.abs(u) > eu || Math.abs(v) > ev) return false;
+    // the corners worn round; the list's bottom right curled up along a diagonal
+    const ru = Math.abs(u) - (eu - 3), rv = Math.abs(v) - (ev - 3);
+    if (ru > 0 && rv > 0 && Math.hypot(ru, rv) > 3) return false;
+    return !(o.curl && u + v > hw + hh - 12);
   };
-  const inside = (x: number, y: number, grow = 0) => {
-    const { u, v } = local(x, y);
-    if (Math.abs(u) > hw + grow - notch(v, u > 0 ? 1 : 2) || Math.abs(v) > hh + grow - notch(u, v > 0 ? 3 : 4)) return false;
-    // the corners cut off by a short diagonal, and the list's bottom right curled up along a longer one
-    if (Math.abs(u) + Math.abs(v) > hw + hh - 3 - grow) return false;
-    return !(o.curl && u + v > hw + hh - 12 - grow);
+  // how far the paper stands off the wood (0 flat, 1 most): two corners lifted, and one long edge raised a little
+  const corners = [0, 1, 2, 3].map((k) => (noise2(k * 3.1, 0.5, seed + 7) > 0.5 ? 0.6 + 0.4 * noise2(k, 4.2, seed + 9) : 0));
+  const lowEdge = noise2(1.7, 2.3, seed + 8) > 0.5;
+  const reachLift = Math.min(hw, hh) * 0.8;
+  const lift = (u: number, v: number) => {
+    let t = 0;
+    [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([su, sv], k) => { t = Math.max(t, corners[k]! * Math.max(0, 1 - Math.hypot(u - su! * hw, v - sv! * hh) / reachLift) ** 1.6); });
+    return Math.min(1, t + 0.45 * Math.max(0, 1 - (lowEdge ? hh - v : hw - u) / 8));
   };
-  const reach = Math.ceil(Math.hypot(hw, hh)) + 6;
-  // its shade on the desk, down and right, hard-edged: a warm near-black core with a rim of the wood's dark brown
-  for (let y = Math.floor(cy - reach); y < cy + reach + 4; y++) for (let x = Math.floor(cx - reach); x < cx + reach + 4; x++) {
-    if (!inside(x - 3, y - 3) || inside(x, y)) continue;
-    const rim = !inside(x - 4, y - 4) || !inside(x - 2, y - 2);
-    b.put(x, y, rim ? C.featherStreak : C.groove);
-  }
-  for (let y = Math.floor(cy - reach); y < cy + reach; y++) {
-    for (let x = Math.floor(cx - reach); x < cx + reach; x++) {
-      if (!inside(x, y)) continue;
-      const { u, v } = local(x, y);
-      const edge = !inside(x + 1, y) || !inside(x, y + 1) ? 'shadow' : !inside(x - 1, y) || !inside(x, y - 1) ? 'lit' : null;
-      if (edge === 'shadow') { b.put(x, y, C.brownDark); continue; }
-      const toEdge = Math.min(hw - Math.abs(u), hh - Math.abs(v));
-      // cream in the light, ochre toward the edges, the corners darker still; a 1 px pale rim along the lit top and left
-      const corner = Math.min(hw - Math.abs(u), 30) + Math.min(hh - Math.abs(v), 30);
-      let p = 0.74 + 0.22 * (fbm(u / 34, v / 26, 2, seed + 2) - 0.5) - (toEdge < 5 ? 0.14 : 0) - (corner < 22 ? 0.12 : 0) + (edge === 'lit' ? 0.35 : 0);
-      // foxing: a few pale brown spots, and the stain of a mug's foot on the list
-      if (hash2(Math.floor(u / 3), Math.floor(v / 3), seed + 3) > 0.985) p -= 0.25;
-      if (o.curl && Math.abs(Math.hypot(u + hw * 0.4, v - hh * 0.72) - 13) < 1.2 && noise2(u / 4, v / 4, seed + 4) > 0.35) p -= 0.3;
-      if (o.lines.some((row) => Math.abs(cy + v - row - 1.1 * Math.sin(u / 17 + row)) < 0.6 && noise2(u / 6, row, seed + 5) > 0.2)) p = 0.3;
-      if (o.card && Math.abs(toEdge - 4) < 0.6) p = 0.3;
-      b.put(x, y, shade(PAPER, p, x, y));
-    }
-  }
+  // a raised part is seen higher up the picture than where it would lie: up to 4 px at the most
+  const RISE = 4;
+  const at = (x: number, y: number) => { const q = local(x, y); return local(x, y + RISE * lift(q.u, q.v)); };
+  const inside = (x: number, y: number) => { const q = at(x, y); return flat(q.u, q.v); };
+  const reach = Math.ceil(Math.hypot(hw, hh)) + 8;
+  // its shade on the wood, where it would lie flat shifted down and right: hard-edged, wider under what is lifted (the
+  // paper itself has risen off it); a warm near-black core with a 1 px rim of the wood's dark brown
+  const shadeAt = (x: number, y: number) => {
+    if (inside(x, y)) return;
+    const q = local(x - 2, y - 2);
+    if (!flat(q.u, q.v)) return;
+    const o2 = local(x - 1, y - 1), o3 = local(x - 3, y - 3);
+    b.put(x, y, flat(o2.u, o2.v) && flat(o3.u, o3.v) ? C.groove : C.featherStreak);
+  };
+  const face = (x: number, y: number) => {
+    if (!inside(x, y)) return;
+    const { u, v } = at(x, y);
+    const rim = !inside(x + 1, y) || !inside(x, y + 1) ? 'shadow' : !inside(x - 1, y) || !inside(x, y - 1) ? 'lit' : null;
+    if (rim === 'shadow') { b.put(x, y, C.brownDark); return; }
+    const toU = hw - Math.abs(u), toV = hh - Math.abs(v), toEdge = Math.min(toU, toV);
+    // warm and mottled, a shade more ochre in the last few pixels; a 1 px pale rim along the lit top and left
+    let p = 0.74 + 0.2 * (fbm(u / 34, v / 26, 2, seed + 2) - 0.5) - (toEdge < 3 ? 0.06 : 0) + (rim === 'lit' ? 0.3 : 0);
+    // a lifted part bends up: it faces the light from the top left more, so it is brighter, and dimmer on the far side
+    const up = lift(u, v), facing = toU < toV ? (u < 0 ? 1 : -1) : v < 0 ? 1 : -1;
+    p += up * (facing > 0 ? 0.18 : -0.2) * Math.max(0, 1 - toEdge / 12);
+    if (hash2(Math.floor(u / 3), Math.floor(v / 3), seed + 3) > 0.993) p -= 0.15;
+    if (o.lines.some((row) => Math.abs(cy + v - row - 1.1 * Math.sin(u / 17 + row)) < 0.6 && noise2(u / 6, row, seed + 5) > 0.2)) p = 0.3;
+    if (o.card && Math.abs(toEdge - 4) < 0.6) p = 0.3;
+    b.put(x, y, shade(PAPER, p, x, y));
+  };
+  for (let y = Math.floor(cy - reach); y < cy + reach + 4; y++) for (let x = Math.floor(cx - reach); x < cx + reach + 4; x++) shadeAt(x, y);
+  for (let y = Math.floor(cy - reach - RISE); y < cy + reach; y++) for (let x = Math.floor(cx - reach); x < cx + reach; x++) face(x, y);
   if (!o.curl) return;
   // the curled corner: the paper's back rolled up, lit along the roll, its shadow under it
   for (let k = 0; k < 12; k++) {
