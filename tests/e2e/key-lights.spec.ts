@@ -31,10 +31,10 @@ test.describe('key-light hints (ft_Y_06)', () => {
     await expect.poll(() => keyLights(page)).toEqual({ enabled: true, afterWrong: 3 });
     await clickAndRedraw(page, 'settings', AFTER_MISSES); // after 3 comes 0, at once
     await expect.poll(() => keyLights(page)).toEqual({ enabled: true, afterWrong: 0 });
-    const pictures = await page.evaluate(([a, b]) => {
+    const pictures = await page.evaluate(({ a, b }) => {
       const buttons = window.__game.scene.getScene('settings').buttons as { options: { iconOnly?: boolean } }[];
-      return [buttons[a]!.options.iconOnly === true, buttons[b]!.options.iconOnly === true];
-    }, [KEY_LIGHTS, AFTER_MISSES]);
+      return [a, b].map((i) => buttons[i]!.options.iconOnly === true);
+    }, { a: KEY_LIGHTS, b: AFTER_MISSES });
     expect(pictures).toEqual([true, true]);
 
     const errors = await openGame(page);
