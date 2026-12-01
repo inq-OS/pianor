@@ -48,6 +48,8 @@ jobs:
         run: node --experimental-strip-types --no-warnings tools/ci/code-changed-cli.ts
       # No package's install script runs in the job that holds the private list secret.
       - run: npm ci --ignore-scripts
+      - name: Known vulnerabilities in the shipped dependencies (SEC-17, docs/home-network-security.md)
+        run: npm audit --omit=dev --audit-level=high
       - run: npm run typecheck
         if: env.CODE == 'true'
       - run: npm run lint
