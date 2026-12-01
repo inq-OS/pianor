@@ -1,3 +1,4 @@
+import type { KeyLightUse } from '../judge/keyLightHint';
 import type { PieceResult } from '../judge/types';
 import { bothHandsMultiplier } from '../scoring/handsBonus';
 import { starsFor, type Stars } from '../scoring/stars';
@@ -63,15 +64,25 @@ export function computeXp(result: PieceResult, previous: PieceHistory, config: P
 
 /**
  * XP of a play after the helps in force (core_07, WP-G2). Pure.
- * - A play where a key light appeared after the wrong presses (ft_Y_06) earns 0 new XP: it takes none away.
- * - Otherwise the base is multiplied by factorFor(table, helps) and floored, so a help reduces XP and never zeroes it:
+ * - The base is multiplied by factorFor(table, helps) and floored, so a help reduces XP and never zeroes it:
  *   a play that earned XP keeps at least 1. A base of 0 stays 0. No helps leaves the base unchanged.
+ * - A key lit only after wrong presses (`litKeyLate`, ft_Y_06 rule 4) costs half of `litKey`'s cost: its factor is
+ *   1 - (1 - f) / 2, since the student tried first.
  * The small epsilon keeps a product that is exact in maths (e.g. 19.9999999999 for 19) from flooring one lower.
  */
-export function applyHelpFactors(baseXp: number, helps: Iterable<HelpId>, table: ModifierTable, keyLightLit: boolean): number {
-  if (keyLightLit || baseXp <= 0) return 0;
-  const reduced = Math.floor(baseXp * factorFor(table, helps) + 1e-9);
+export function applyHelpFactors(baseXp: number, helps: Iterable<HelpId>, table: ModifierTable, litKeyLate: boolean): number {
+  if (baseXp <= 0) return 0;
+  const ids = new Set(helps);
+  const halved = litKeyLate && ids.has('litKey');
+  if (halved) ids.delete('litKey');
+  const factor = factorFor(table, ids) * (halved ? 1 - (1 - table.helps.litKey.factor) / 2 : 1);
+  const reduced = Math.floor(baseXp * factor + 1e-9);
   return Math.max(1, reduced);
+}
+
+/** The help ids and the late mark a play's key light gives its attempt (ft_Y_06): none, or `litKey`, late or not. */
+export function keyLightHelps(use: KeyLightUse): { helps: HelpId[]; litKeyLate: boolean } {
+  return use === 'none' ? { helps: [], litKeyLate: false } : { helps: ['litKey'], litKeyLate: use === 'late' };
 }
 
 export interface LevelInfo {

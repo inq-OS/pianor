@@ -1,6 +1,8 @@
 import { bookPieces } from './core/progression/pieceSwitch';
 import progressionJson from '../content/curriculum/progression.json';
-import { ProfileRepository, TEST_PLAYER_NAMES, parseProgressionConfig } from './core/progression';
+import modifiersJson from '../content/curriculum/modifiers.json';
+import { loadModifierTable } from './core/progression/modifiers';
+import { ProfileRepository, TEST_PLAYER_NAMES, parseProgressionConfig, type ProgressionConfig } from './core/progression';
 import type { PieceCatalogue } from './game/pieceCatalogue';
 import { ProfileService } from './game/profile/ProfileService';
 import { chooseSaveStore, type ChosenStore } from './io/storage/chooseSaveStore';
@@ -9,7 +11,8 @@ import { LocalStorageStore } from './io/storage/LocalStorageStore';
 import { MemoryStore } from './io/storage/MemoryStore';
 import { webPlayerLock } from './io/storage/playerLock';
 
-export const progressionConfig = parseProgressionConfig(progressionJson);
+/** The XP rules, with the help factor table (core_07): so far only the key light (ft_Y_06) is a recorded help. */
+export const progressionConfig: ProgressionConfig = { ...parseProgressionConfig(progressionJson), modifiers: loadModifierTable(modifiersJson) };
 
 let chosen: Promise<ChosenStore> | null = null;
 

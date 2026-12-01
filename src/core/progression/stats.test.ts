@@ -1,4 +1,4 @@
-// Covers core_04.AC2.
+// Covers core_04.AC2, ft_Y_06.AC5.
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import progressionJson from '../../../content/curriculum/progression.json';
@@ -36,6 +36,12 @@ describe('playedWell', () => {
   it('needs enough notes right the first time', () => {
     expect(playedWell(attempt({ accuracy: 0.9 }), config)).toBe(true);
     expect(playedWell(attempt({ accuracy: 0.8 }), config)).toBe(false);
+  });
+
+  it('ft_Y_06.AC5 is spoiled by a lit key as by any hint, unless hints are allowed', () => {
+    const lit = { ...attempt(), helps: ['litKey' as const] };
+    expect(playedWell(lit, config)).toBe(false);
+    expect(playedWell(lit, { ...config, allowHints: true })).toBe(true);
   });
 
   it('is spoiled by a hint, unless hints are allowed', () => {
