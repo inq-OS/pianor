@@ -61,6 +61,12 @@ describe('the home client (ft_Y_17)', () => {
     expect(server.state.calls).toHaveLength(2);
   });
 
+  it('a wrong key with the clock right is asked once, not twice: one miss on the laptop\'s count (SEC-07)', async () => {
+    const server = fakeServer(0, 1000);
+    expect(await createHomeClient({ kind: 'parent', key: 'f'.repeat(32) }, server.fetch, '', () => 1000).readBook()).toEqual({ ok: false, why: 'not-paired' });
+    expect(server.state.calls).toHaveLength(1);
+  });
+
   it('an answer not signed with the key is not used: it is not the laptop (SEC-07)', async () => {
     const forged: Fetch = () => Promise.resolve(new Response(JSON.stringify({ rev: 0, errands: emptyBook() }), { status: 200 }));
     expect(await createHomeClient({ kind: 'parent', key: KEY }, forged).readBook()).toEqual({ ok: false, why: 'unavailable' });

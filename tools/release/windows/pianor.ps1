@@ -158,7 +158,7 @@ function Get-AnswerBase([int]$code, [string]$nonce, [byte[]]$body) {
 # Nonces seen within the window: each is taken once; a full book refuses (fails closed).
 $script:Nonces = @{}
 function Test-FreshNonce([string]$nonce, [long]$nowMs) {
-  foreach ($n in @($script:Nonces.Keys)) { if ($script:Nonces[$n] -le $nowMs) { $script:Nonces.Remove($n) } }
+  foreach ($n in @($script:Nonces.Keys)) { if ($script:Nonces[$n] -lt $nowMs) { $script:Nonces.Remove($n) } }
   if ($script:Nonces.ContainsKey($nonce) -or $script:Nonces.Count -ge 10000) { return $false }
   $script:Nonces[$nonce] = $nowMs + 120000
   return $true
@@ -166,6 +166,12 @@ function Test-FreshNonce([string]$nonce, [long]$nowMs) {
 
 # A call against the stored key hash: the signature first (every character compared), then the time window, then the
 # nonce, so unsigned calls never fill the nonce book. 'ok', 'bad-sig', 'stale' or 'replay'.
+# Whether a call carries a time, a nonce and a signature of the right shape.
+function Test-CallShaped($headers) {
+  $time = $headers['x-pianor-time']; $nonce = $headers['x-pianor-nonce']; $sig = $headers['x-pianor-sig']
+  return (($time -is [string]) -and $time -cmatch '^[0-9]{1,15}$' -and ($nonce -is [string]) -and $nonce -cmatch '^[0-9a-f]{32}$' -and ($sig -is [string]) -and $sig -cmatch '^[0-9a-f]{64}$')
+}
+
 function Test-Signature($req, $stored, [long]$nowMs) {
   $time = $req.Headers['x-pianor-time']; $nonce = $req.Headers['x-pianor-nonce']; $sig = $req.Headers['x-pianor-sig']
   if (-not ($stored -is [string]) -or $stored -cnotmatch '^[0-9a-f]{64}$') { return 'bad-sig' }
@@ -389,7 +395,8 @@ function Invoke-Home($req) {
   if (-not (Test-SameOrigin $req.Headers)) { Write-SecurityLog 'cross-origin' $req.Remote $req.Path; return (New-Answer 403 $null) }
   if (Test-Paused) { Write-SecurityLog 'paused' $req.Remote $req.Path; return (New-Answer 429 $null) }
   if ($req.Path -eq '/api/book') {
-    if ($null -eq $req.Body) { Write-SecurityLog 'too-big' $req.Remote $req.Path; return (New-Answer 413 $null) }
+    # a call with no signature of the right shape is refused before its size is: the same order as the Node server
+    if ((Test-CallShaped $req.Headers) -and $null -eq $req.Body) { Write-SecurityLog 'too-big' $req.Remote $req.Path; return (New-Answer 413 $null) }
     $state = Read-Home
     $stored = $null
     if ($null -ne $state.PSObject.Properties['keyHash']) { $stored = $state.keyHash }

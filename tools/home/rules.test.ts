@@ -122,6 +122,8 @@ describe('signed calls on the home port (SEC-07)', () => {
     expect(book.fresh('1'.repeat(32), T)).toBe(true);
     expect(book.fresh('2'.repeat(32), T)).toBe(true);
     expect(book.fresh('3'.repeat(32), T)).toBe(false);
+    // kept up to and including the last moment the window still takes it
+    expect(book.fresh('1'.repeat(32), T + 2 * 60_000)).toBe(false);
     expect(book.fresh('3'.repeat(32), T + 2 * 60_001)).toBe(true);
     expect(book.fresh('1'.repeat(32), T + 2 * 60_001)).toBe(true);
   });

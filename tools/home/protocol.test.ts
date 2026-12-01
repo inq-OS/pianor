@@ -217,6 +217,9 @@ function protocol(name: string, start: () => Promise<Running>, skip: boolean) {
     it('SEC-07 the key itself gets nothing; a replayed, stale or changed call gets 401; the answer is signed by the laptop', async () => {
       const path = '/api/book';
       expect((await call(s.homePort, 'GET', path, { 'X-Pianor-Key': key })).status).toBe(401);
+      // a call with no signature is refused before its body is read or its size counted
+      expect((await call(s.homePort, 'PUT', path, {}, 'x'.repeat(1024 * 1024 + 10))).status).toBe(401);
+      expect((await call(s.homePort, 'GET', path, signed(key, 'GET', path))).status).toBe(200);
       const nonce = newNonce();
       const first = await call(s.homePort, 'GET', path, signed(key, 'GET', path, '', Date.now(), nonce));
       expect(first.status).toBe(200);

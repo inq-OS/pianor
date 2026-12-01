@@ -66,7 +66,7 @@ export class NonceBook {
 
   /** Takes the nonce if it was not seen in the window. */
   fresh(nonce: string, now: number): boolean {
-    for (const [n, until] of this.seen) if (until <= now) this.seen.delete(n);
+    for (const [n, until] of this.seen) if (until < now) this.seen.delete(n);
     if (this.seen.has(nonce) || this.seen.size >= this.max) return false;
     this.seen.set(nonce, now + 2 * SIGN_WINDOW_MS);
     return true;
@@ -78,16 +78,22 @@ const header = (headers: Record<string, string | string[] | undefined>, name: st
   return typeof v === 'string' ? v : undefined;
 };
 
+/** Whether a call carries a time, a nonce and a signature of the right shape: checked before its body is read. */
+export function callShaped(headers: Record<string, string | string[] | undefined>): boolean {
+  const time = header(headers, 'x-pianor-time');
+  const sig = header(headers, 'x-pianor-sig');
+  return time !== undefined && /^\d{1,15}$/u.test(time) && isNonce(header(headers, 'x-pianor-nonce')) && sig !== undefined && /^[0-9a-f]{64}$/u.test(sig);
+}
+
 /**
  * A call to the home port against the stored key hash (SEC-07): the signature first (in constant time), then the time
  * window, then the nonce, so unsigned calls never fill the nonce book.
  */
 export function verifyCall(headers: Record<string, string | string[] | undefined>, method: string, path: string, body: Uint8Array, stored: string | undefined, now: number, nonces: NonceBook): CallCheck {
-  const timeText = header(headers, 'x-pianor-time');
-  const nonce = header(headers, 'x-pianor-nonce');
-  const sig = header(headers, 'x-pianor-sig');
-  if (stored === undefined || !/^[0-9a-f]{64}$/u.test(stored) || timeText === undefined || !/^\d{1,16}$/u.test(timeText) || !isNonce(nonce) || sig === undefined || !/^[0-9a-f]{64}$/u.test(sig)) return 'bad-sig';
-  const time = Number(timeText);
+  if (stored === undefined || !/^[0-9a-f]{64}$/u.test(stored) || !callShaped(headers)) return 'bad-sig';
+  const nonce = header(headers, 'x-pianor-nonce')!;
+  const sig = header(headers, 'x-pianor-sig')!;
+  const time = Number(header(headers, 'x-pianor-time'));
   const expected = sign(Buffer.from(stored, 'hex'), requestBase(method, path, time, nonce, body));
   if (!timingSafeEqual(Buffer.from(expected, 'hex'), Buffer.from(sig, 'hex'))) return 'bad-sig';
   if (Math.abs(now - time) > SIGN_WINDOW_MS) return 'stale';

@@ -1,6 +1,6 @@
 import type { ErrandBook, Refusal, Step } from '../../core/errands/errands';
 import { errandBookSchema } from '../../core/errands/errands';
-import { ANSWER_SIG_HEADER, NONCE_HEADER, SIG_HEADER, TIME_HEADER, answerBase, macKey, newNonce, requestBase, sign } from './sign';
+import { ANSWER_SIG_HEADER, NONCE_HEADER, SIGN_WINDOW_MS, SIG_HEADER, TIME_HEADER, answerBase, macKey, newNonce, requestBase, sign } from './sign';
 
 /**
  * Errands from home over HTTP (ft_Y_17): the game talks to its own server under `/home-api/` (with the `X-Pianor-Home`
@@ -76,8 +76,8 @@ export function createHomeClient(who: Who, fetch: Fetch = globalThis.fetch.bind(
     let got = await once(url, path, init);
     if (!got) return { ok: false, why: 'offline' };
     const laptopTime = Number(got.res.headers.get(TIME_HEADER));
-    if (key && got.res.status === 401 && Number.isFinite(laptopTime) && laptopTime > 0) {
-      // refused: maybe this phone's clock is off; sign once more with the laptop's time
+    if (key && got.res.status === 401 && Number.isFinite(laptopTime) && laptopTime > 0 && Math.abs(laptopTime - (now() + offset)) > SIGN_WINDOW_MS) {
+      // refused and this phone's clock is off by more than the window: sign once more with the laptop's time
       offset = laptopTime - now();
       got = await once(url, path, init);
       if (!got) return { ok: false, why: 'offline' };

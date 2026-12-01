@@ -7,7 +7,7 @@ import { errandBookSchema } from '../../src/core/errands/errands.ts';
 import { emptyHomeFile, homeFileSchema, parseHomeFile, type HomeFile } from '../../src/core/errands/homeFile.ts';
 import { SecurityLog, logPath } from './securityLog.ts';
 import { ANSWER_SIG_HEADER, TIME_HEADER, answerBase, sign } from '../../src/io/home/sign.ts';
-import { MAX_BODY, NonceBook, WrongKeyGate, hostAllowed, isPrivateAddress, keyHash, parseBookWrite, sameOrigin, verifyCall } from './rules.ts';
+import { MAX_BODY, NonceBook, WrongKeyGate, callShaped, hostAllowed, isPrivateAddress, keyHash, parseBookWrite, sameOrigin, verifyCall } from './rules.ts';
 
 /**
  * The home helper of `npm run start:local` and the dev server (ft_Y_17 step 2): the game's own calls under `/home-api/` on the
@@ -255,10 +255,11 @@ export class HomeServer {
         return send(res, 429);
       }
       if (path === '/api/book') {
-        const body = await this.body(req, res, { address, path });
+        const now = (this.options.now ?? Date.now)();
+        // a call with no signature of the right shape is refused before its body is read
+        const body = callShaped(req.headers) ? await this.body(req, res, { address, path }) : Buffer.alloc(0);
         if (body === null) return;
         const stored = this.read().keyHash;
-        const now = (this.options.now ?? Date.now)();
         const check = verifyCall(req.headers, req.method ?? '', path, body, stored, now, this.nonces);
         if (check !== 'ok') {
           this.log.write(check === 'bad-sig' ? 'wrong-key' : check === 'stale' ? 'stale-call' : 'replayed-call', { address, path });
