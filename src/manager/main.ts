@@ -8,7 +8,7 @@
 import './page.css';
 import { setLanguage } from '../core/text/language';
 import { t } from '../core/text/strings';
-import { fixAnswerOf, type FixAsk } from './fix';
+import { fixAnswerOf, type FixAsk, type FixState } from './fix';
 import { managerOpen } from './gate';
 import { keyName, sortRows, type ManagerRow } from './view';
 
@@ -86,8 +86,9 @@ async function act(id: string, what: 'retry' | 'remove'): Promise<void> {
 }
 
 /**
- * Fix (ft_Y_19.AC4): asks the game's tab that opened this page to open the row's piece in the piece maker, and waits a
- * moment for its answer; a tab that does not answer is not on the errand manager (or was closed).
+ * Fix (ft_Y_19.AC4): asks the game's tab that opened this page to open the row's piece in the piece maker. The game says
+ * at once that it is opening it (or that it is on another screen), then that the piece is open; a tab that says nothing
+ * in a few seconds was closed or reloaded.
  */
 async function fix(row: ManagerRow): Promise<void> {
   const game = window.opener as Window | null;
@@ -99,27 +100,31 @@ async function fix(row: ManagerRow): Promise<void> {
   }
   state.fixing = row.id;
   render();
-  const answer = new Promise<boolean | null>((resolve) => {
-    const done = (ok: boolean | null) => {
+  const final = await new Promise<FixState | null>((resolve) => {
+    let timer = setTimeout(() => done(null), 3000);
+    function done(said: FixState | null): void {
       window.removeEventListener('message', on);
       clearTimeout(timer);
-      resolve(ok);
-    };
-    const on = (e: MessageEvent) => {
+      resolve(said);
+    }
+    function on(e: MessageEvent): void {
       const got = e.origin === location.origin && e.source === game ? fixAnswerOf(e.data) : null;
-      if (got?.row === row.id) done(got.ok);
-    };
-    const timer = setTimeout(() => done(null), 3000);
+      if (got?.row !== row.id) return;
+      if (got.state !== 'opening') return done(got.state);
+      // the game has it: reading the piece in may take longer in a tab in the background
+      state.told = t('manager.fix.opening');
+      render();
+      clearTimeout(timer);
+      timer = setTimeout(() => done('failed'), 20000);
+    }
     window.addEventListener('message', on);
+    const ask: FixAsk = { kind: 'pianor-fix', row: row.id };
+    game.postMessage(ask, location.origin);
   });
-  const ask: FixAsk = { kind: 'pianor-fix', row: row.id };
-  game.postMessage(ask, location.origin);
-  const ok = await answer;
   state.fixing = null;
-  if (ok === true) {
-    state.told = t('manager.fix.opened');
-    game.focus();
-  } else state.notices.push(t(ok === null ? 'manager.fix.noGame' : 'manager.fix.failed'));
+  state.told = null;
+  if (final === 'opened') state.told = t('manager.fix.opened');
+  else state.notices.push(t(final === 'busy' ? 'manager.fix.busy' : final === 'failed' ? 'manager.fix.failed' : 'manager.fix.noGame'));
   lastSeen = '';
   await refresh();
 }

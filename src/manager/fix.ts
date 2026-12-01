@@ -7,10 +7,14 @@ export interface FixAsk {
   row: string;
 }
 
+/** What the game says: at once `opening` (or `busy` on another screen), then `opened` or `failed` once the piece is in. */
+export type FixState = 'opening' | 'busy' | 'opened' | 'failed';
+const STATES: readonly FixState[] = ['opening', 'busy', 'opened', 'failed'];
+
 export interface FixAnswer {
   kind: 'pianor-fixing';
   row: string;
-  ok: boolean;
+  state: FixState;
 }
 
 /** A message the game takes as a Fix: a row id and nothing else. */
@@ -23,8 +27,8 @@ export function fixAskOf(data: unknown): FixAsk | null {
 /** The game's answer, read on the manager's page. */
 export function fixAnswerOf(data: unknown): FixAnswer | null {
   if (typeof data !== 'object' || data === null) return null;
-  const { kind, row, ok } = data as Record<string, unknown>;
-  return kind === 'pianor-fixing' && typeof row === 'string' && typeof ok === 'boolean' ? { kind, row, ok } : null;
+  const { kind, row, state } = data as Record<string, unknown>;
+  return kind === 'pianor-fixing' && typeof row === 'string' && STATES.includes(state as FixState) ? { kind, row, state: state as FixState } : null;
 }
 
 /** The next bar to fix after `bar`, round to the first; null when none is left. */

@@ -130,8 +130,11 @@ test.describe('the errand manager of a power user (ft_Y_17, ft_Y_20)', () => {
     // ft_Y_19.AC4, AC5: Fix opens the piece in the piece maker in the game's tab, as an own piece; Back returns to the errand manager
     await row.getByRole('button', { name: 'Fix' }).click();
     await waitForScene(page, 'editor');
-    await expect(sheets.getByText('Opened in the piece maker in Pianor\'s tab.')).toBeVisible();
-    await expect(row).toContainText('Saved among the pieces you made');
+    await expect(sheets.getByText('Opened. Switch to the Pianor tab')).toBeVisible();
+    await expect(row).toContainText('Opened in the piece maker');
+    // a Fix while the piece maker is open says the game is busy, and opens nothing
+    await row.getByRole('button', { name: 'Fix' }).click();
+    await expect(sheets.getByText('Pianor\'s tab is on another screen')).toBeVisible();
     const own = await page.evaluate(() => (window.__game.scene.getScene('editor') as unknown as { id: string | null }).id);
     expect(own).toMatch(/^own-e2e-/);
     await clickToolbar(page, 'back');

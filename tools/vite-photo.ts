@@ -44,12 +44,18 @@ export function safeName(name: string): string {
   return base || 'photo.jpg';
 }
 
-/** The folder of an own piece's photo: its id, or for an id the piece maker numbered on import (`own-x-2`), the id it came as. */
-export function photoDirOf(outDir: string, id: string, exists: (path: string) => boolean): string | null {
+/**
+ * The folder of an own piece's photo: its id, or for an id the piece maker numbered on import (`own-x-2`), the id it came
+ * as. With several folders the id itself is looked for in all of them before the id it came as, so a second sheet of the
+ * same title (`own-x-2` read as such) never takes the first one's photo.
+ */
+export function photoDirOf(outDirs: string | readonly string[], id: string, exists: (path: string) => boolean): string | null {
   if (!/^own-[a-z0-9-]+$/.test(id)) return null;
   for (const candidate of [id, id.replace(/-\d+$/, '')]) {
-    const dir = join(outDir, candidate);
-    if (exists(join(dir, PHOTO_MAP))) return dir;
+    for (const outDir of typeof outDirs === 'string' ? [outDirs] : outDirs) {
+      const dir = join(outDir, candidate);
+      if (exists(join(dir, PHOTO_MAP))) return dir;
+    }
   }
   return null;
 }
@@ -177,7 +183,7 @@ export function photoHandler(
       // GET /__pianor/photo/<id>/map and /__pianor/photo/<id>/image
       const [, id = '', what = ''] = url.pathname.slice(PHOTO_API.length).split('/');
       const found = (p: string) => server.readFile(p) !== null;
-      const dir = [server.outDir, ...moreDirs()].reduce<string | null>((hit, out) => hit ?? photoDirOf(out, id, found), null);
+      const dir = photoDirOf([server.outDir, ...moreDirs()], id, found);
       const map = dir ? mapIn(server.readFile(join(dir, PHOTO_MAP))) : null;
       if (req.method !== 'GET') return send(res, 404, { ok: false, reason: 'no such request' });
       // most pieces have no photo: the map says so plainly, so the browser logs no failed request for every piece opened
