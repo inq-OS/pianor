@@ -13,12 +13,19 @@ import { readMusicXmlFile } from './analysis/scoreFile.ts';
 import { audiverisFound, readBook, recognise } from './import/audiveris.ts';
 import { BOOK_PATH, BookServer, type Answer, type BookIo, type PartAsk } from './import/bookServer.ts';
 import { decodeJpegGray, decodePngGray, encodePngGray } from './import/clean.ts';
+import { managerHandler, type ManagerServer } from './import/managerApi.ts';
 import { PHOTO_IN, PHOTO_MAP, PHOTO_OUT, readSheet, sheetKind, titleOf, type PhotoMap, type SheetResult } from './import/photo.ts';
+import { SheetQueue } from './import/queue.ts';
+
+/** Audiveris reads one thing at a time: a photo of the piece maker, or a row of the manager's queue (ft_Y_19). */
+export interface AudiverisLock { held: boolean }
 
 /** Where the piece maker asks. */
 export const PHOTO_API = '/__pianor/photo';
 /** A phone photo is a few megabytes; anything far bigger is not a photo of a sheet. */
 const MAX_BYTES = 60 * 1024 * 1024;
+/** The manager's queue file (ft_Y_19), beside the photos. */
+export const QUEUE_FILE = join('private', 'photo', 'queue.json');
 
 export interface PhotoServer {
   inDir: string;
@@ -128,14 +135,13 @@ async function bookRequest(book: BookServer, req: IncomingMessage, url: URL, res
 }
 
 /** The server's answers: whether it can read photos, a photo read into a piece, a piece's cleaned picture and bar map, and books. */
-export function photoHandler(server: PhotoServer, book: BookServer = new BookServer(nodeBookIo(server))): (req: IncomingMessage, res: ServerResponse, next: () => void) => void {
-  let busy = false;
+export function photoHandler(server: PhotoServer, book: BookServer = new BookServer(nodeBookIo(server)), lock: AudiverisLock = { held: false }): (req: IncomingMessage, res: ServerResponse, next: () => void) => void {
   return (req, res, next) => {
     const url = new URL(req.url ?? '/', 'http://localhost');
     if (url.pathname !== PHOTO_API && !url.pathname.startsWith(`${PHOTO_API}/`)) return next();
     const bookAt = `${PHOTO_API}${BOOK_PATH}`;
     if (url.pathname === bookAt || url.pathname.startsWith(`${bookAt}/`)) {
-      void bookRequest(book, req, url, url.pathname.slice(bookAt.length), busy).then((answer) => send(res, answer.status, answer.body));
+      void bookRequest(book, req, url, url.pathname.slice(bookAt.length), lock.held).then((answer) => send(res, answer.status, answer.body));
       return;
     }
     void (async () => {
@@ -144,11 +150,11 @@ export function photoHandler(server: PhotoServer, book: BookServer = new BookSer
         const name = safeName(url.searchParams.get('name') ?? '');
         if (sheetKind(name) !== 'image') return send(res, 200, { ok: false, reason: `${name} is not a photo or scan` });
         if (!sameOrigin(req)) return send(res, 403, { ok: false, reason: 'only the game itself may send a photo' });
-        if (busy || book.busy()) return send(res, 200, { ok: false, reason: 'another photo is being read: wait for it' });
+        if (lock.held || book.busy()) return send(res, 200, { ok: false, reason: 'another photo is being read: wait for it' });
         const ready = server.available();
         if (!ready.ok) return send(res, 200, ready);
         // taken before the upload is read, so two photos sent at once never run two Audiveris in one folder
-        busy = true;
+        lock.held = true;
         try {
           const bytes = await bodyOf(req);
           if (!bytes || bytes.length === 0) return send(res, 200, { ok: false, reason: 'the photo did not arrive' });
@@ -161,7 +167,7 @@ export function photoHandler(server: PhotoServer, book: BookServer = new BookSer
         } catch (e) {
           return send(res, 200, { ok: false, reason: e instanceof Error ? e.message : String(e) });
         } finally {
-          busy = false;
+          lock.held = false;
         }
       }
       // GET /__pianor/photo/<id>/map and /__pianor/photo/<id>/image
@@ -236,16 +242,54 @@ export function nodeBookIo(server: PhotoServer): BookIo {
   };
 }
 
-/** The photo import on the dev server and the preview server (`start:local`). */
+/** The manager's queue (ft_Y_19) on the real files, reading while neither the piece maker's photo nor a book is read. */
+export function nodeManager(server: PhotoServer, book: BookServer, lock: AudiverisLock, file = QUEUE_FILE): ManagerServer {
+  const queue = new SheetQueue({
+    load: () => (existsSync(file) ? readFileSync(file, 'utf8') : null),
+    save: (text) => server.writeFile(file, new TextEncoder().encode(text)),
+    setAside: (text) => server.writeFile(`${file}.broken-${Date.now()}`, new TextEncoder().encode(text)),
+    exists: (path) => existsSync(path),
+    writeFile: (path, bytes) => server.writeFile(path, bytes),
+    read: async (path, title, out) => {
+      lock.held = true;
+      try {
+        return await server.read(path, title, out);
+      } finally {
+        lock.held = false;
+      }
+    },
+    free: (kind) => !lock.held && !book.busy() && (kind === 'score' || server.available().ok),
+    inDir: join(server.inDir, 'queue'),
+    outDir: join(server.outDir, 'queue'),
+  });
+  return { queue, available: () => server.available(), readFile: (path) => server.readFile(path),
+    // a disk that cannot be written must not take the dev server down: the rows wait for the next try
+    pump: () => void queue.pump().catch(() => undefined) };
+}
+
+/** The photo import and the manager's queue on the dev server and the preview server (`start:local`). */
 export function photoPlugin(server: PhotoServer = nodePhotoServer()): Plugin {
-  const handler = photoHandler(server);
+  const book = new BookServer(nodeBookIo(server));
+  const lock: AudiverisLock = { held: false };
+  const handler = photoHandler(server, book, lock);
+  let manager: ManagerServer | null = null;
+  // made when a server starts (not when the config is read), so a build never touches the queue file
+  const start = (use: (h: (req: IncomingMessage, res: ServerResponse, next: () => void) => void) => void) => {
+    manager ??= nodeManager(server, book, lock);
+    const ready = manager;
+    use(handler);
+    use(managerHandler(ready));
+    // rows waiting since Pianor closed, or since Audiveris was busy with the piece maker, are read when it is free
+    setInterval(() => ready.pump(), 3000).unref();
+    ready.pump();
+  };
   return {
     name: 'pianor-photo',
     configureServer(dev) {
-      dev.middlewares.use(handler);
+      start((h) => dev.middlewares.use(h));
     },
     configurePreviewServer(preview) {
-      preview.middlewares.use(handler);
+      start((h) => preview.middlewares.use(h));
     },
   };
 }

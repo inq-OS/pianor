@@ -132,7 +132,8 @@ describe('the photo import server (ft_Y_04.AC17)', () => {
     const server = { middlewares: { use: (h: unknown) => used.push(h) } };
     (plugin.configureServer as (s: unknown) => void)(server);
     (plugin.configurePreviewServer as (s: unknown) => void)(server);
-    expect(used).toHaveLength(2);
+    // the photo tool's calls and the manager's queue (ft_Y_19), on each server
+    expect(used).toHaveLength(4);
   });
 });
 
