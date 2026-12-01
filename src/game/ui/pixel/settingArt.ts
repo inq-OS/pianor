@@ -79,8 +79,8 @@ export function staffGapSymbol(gap: 'short' | 'wide'): Bitmap {
 }
 
 /**
- * Lines of music on the screen: one staff, two, three or four (each scrap thinner, so they stay apart), or all: a page of
- * them with a two-headed arrow its height in blue, as auto bars has one the line's width.
+ * Lines of music on the screen: one staff, two, three or four (each scrap thinner, so they stay apart) with their count
+ * written at the right end, or all: a page of them with a two-headed arrow its height in blue at that end, as auto bars has one the line's width.
  */
 export function linesSymbol(lines: StaffSettings['lines']): Bitmap {
   const b = paper();
@@ -90,10 +90,15 @@ export function linesSymbol(lines: StaffSettings['lines']): Bitmap {
     staff(b, top, { ...thin, x1, lines: count });
     vline(b, thin.x0, top, top + thin.gap * (count - 1));
   };
-  if (lines === 1) scrap(7, 5);
-  else if (lines === 2) [1, 12].forEach((top) => scrap(top, 5));
-  else if (lines === 3) [1, 9, 17].forEach((top) => scrap(top, 3));
-  else if (lines === 4) [1, 7, 13, 19].forEach((top) => scrap(top, 2));
+  // a count is also written at the right end, where All has its arrow: three and four thin scraps alone look alike
+  const counted = (tops: number[], count: number) => {
+    tops.forEach((top) => scrap(top, count, SYMBOL_WIDTH - 9));
+    digits(b, SYMBOL_WIDTH - 6, Math.floor((SYMBOL_HEIGHT - 5) / 2), String(tops.length));
+  };
+  if (lines === 1) counted([7], 5);
+  else if (lines === 2) counted([1, 12], 5);
+  else if (lines === 3) counted([1, 9, 17], 3);
+  else if (lines === 4) counted([1, 7, 13, 19], 2);
   else {
     [0, 7, 14].forEach((top) => scrap(top, 4, SYMBOL_WIDTH - 9));
     const x = SYMBOL_WIDTH - 4, top = 1, bottom = SYMBOL_HEIGHT - 2;
