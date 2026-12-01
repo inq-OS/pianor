@@ -4,7 +4,7 @@ import { MAX_WEEK_PIECES, withWeek, type Week } from './week';
 
 const week = (player: string, minutes = [10, 0, 25, 0, 0, 0, 0]): Week => ({
   player, written: 4_000_000_000_000, minutes, today: 2, level: 3, progress: 0.4,
-  pieces: [{ title: 'Polka', deadline: '2026-03-14', level: 62, expected: 85 }],
+  pieces: [{ title: 'Polka', deadline: '2000-03-14', level: 62, expected: 85 }],
 });
 
 describe('each player\'s week for the phone page (ft_Y_18)', () => {
@@ -21,7 +21,7 @@ describe('each player\'s week for the phone page (ft_Y_18)', () => {
     const book = emptyBook();
     expect(withWeek(book, { ...week('mia'), minutes: [1, 2] })).toBe(book);
     expect(withWeek(book, { ...week('mia'), progress: 2 })).toBe(book);
-    const many = Array.from({ length: MAX_WEEK_PIECES + 1 }, (_, i) => ({ title: `P${i}`, deadline: '2026-03-14', level: null, expected: 80 }));
+    const many = Array.from({ length: MAX_WEEK_PIECES + 1 }, (_, i) => ({ title: `P${i}`, deadline: '2000-03-14', level: null, expected: 80 }));
     expect(withWeek(book, { ...week('mia'), pieces: many })).toBe(book);
   });
 });

@@ -270,7 +270,7 @@ function protocol(name: string, start: () => Promise<Running>, skip: boolean) {
 
     it('ft_Y_18.AC6 both servers keep each player\'s week as the game writes it, and refuse one of the wrong shape', async () => {
       const read = JSON.parse((await phone(s.homePort, key, 'GET')).body) as { rev: number; errands: Record<string, unknown> };
-      const piece = { title: 'A piece', deadline: '2099-01-01', level: 40, expected: 88 };
+      const piece = { title: 'A piece', deadline: '2000-01-01', level: 40, expected: 88 };
       const week = { player: 'p1', written: 4_000_000_000_000, minutes: [1, 2, 3, 0, 0, 0, 0], today: 2, level: 3, progress: 0.5, pieces: [piece] };
       const wrote = await phone(s.homePort, key, 'PUT', JSON.stringify({ rev: read.rev, errands: { ...read.errands, weeks: [week] } }));
       expect(wrote.status).toBe(200);
