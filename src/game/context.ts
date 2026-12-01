@@ -43,13 +43,13 @@ export interface GameFlags {
   staffDemo: StaffDemoView;
   /** Dev-only sky switches (ft_1_14 AC6): a forced phase and an instant; both null in a production build. */
   sky: { phase: SkyPhase | null; now: number | null; wind: Wind | null };
-  /** True in a dev server: the admin Pages list the dev pages and the draft switch. False in a production build. */
+  /** True in a dev server: the admin screen lists the dev pages and the draft switch. False in a production build. */
   devTools: boolean;
   /** Dev-only autoplay (`?autoplay=1`): the game starts on the piece list, where the director expects it. False in a production build. */
   autoplay: boolean;
   /** Draft pieces show here without the admin switch (a plain dev server). False in `npm run start`, where the switch decides. */
   draftsShown: boolean;
-  /** The address of this page (`index.html`), so a page link can be made from it (the admin Pages). */
+  /** The address of this page (`index.html`), so a page link can be made from it (the admin screen). */
   pageBase: string;
   /** The first-run intro (`?intro=`, ft_1_31): `auto` for a new player, `force` always, `off` never. */
   intro: 'auto' | 'force' | 'off';

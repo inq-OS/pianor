@@ -29,6 +29,8 @@ import { ChordTrainerScene } from './game/ChordTrainerScene';
 import { LessonBookScene } from './game/LessonBookScene';
 import { LessonScene } from './game/LessonScene';
 import { AdminScene } from './game/AdminScene';
+import { AdminPlayersScene } from './game/AdminPlayersScene';
+import { AdminPlayerScene } from './game/AdminPlayerScene';
 import { NameScene } from './game/NameScene';
 import { SongScene } from './game/SongScene';
 import { SongsScene } from './game/SongsScene';
@@ -47,8 +49,6 @@ import { SongCatalogue } from './game/songCatalogue';
 import { browserTextFiles } from './io/files/textFiles';
 import { EditorScene } from './game/EditorScene';
 import { AdminGateScene } from './game/AdminGateScene';
-import { AdminPagesScene } from './game/AdminPagesScene';
-import { AdminDeleteScene } from './game/AdminDeleteScene';
 import { ProfileGateScene } from './game/ProfileGateScene';
 import { ProfilePasswordScene } from './game/ProfilePasswordScene';
 import { AdminPasswordScene } from './game/AdminPasswordScene';
@@ -140,7 +140,7 @@ async function startGame(): Promise<void> {
     fps: gameLoopConfig(appConfig.flags.timerLoop),
     // sized by `fitGame` below in physical pixels, not by Phaser's RESIZE mode (which uses CSS pixels)
     scale: { mode: Phaser.Scale.NONE },
-    scene: [BootScene, MenuScene, ProfilesScene, ProfileDashboardScene, NoteTrainerScene, EarTrainerScene, ShapeTrainerScene, ChordTrainerScene, LessonBookScene, LessonScene, AdminScene, AdminGateScene, AdminPagesScene, AdminPasswordScene, AdminDeleteScene, ProfileGateScene, ProfilePasswordScene, TeacherScene, TeacherPieceScene, TeacherTestsScene, TeacherCastScene, TeacherHomeScene, TeacherGateScene, PowerUserGateScene, TeacherPasswordScene, NameScene, SongScene, SongsScene, CreditsScene, SettingsScene, BeatLanesScene, PiecesScene, AnalyzeScene, LearnStatsScene, PracticeScene, ResultsScene, EditorScene, StaffDemoScene, ArtDemoScene, KiurDoorScene, LearnResumeScene, EditorLeaveScene, IntroScene, CircleOfFifthsScene, KeriMapScene, ...adventureScenes()],
+    scene: [BootScene, MenuScene, ProfilesScene, ProfileDashboardScene, NoteTrainerScene, EarTrainerScene, ShapeTrainerScene, ChordTrainerScene, LessonBookScene, LessonScene, AdminScene, AdminPlayersScene, AdminPlayerScene, AdminGateScene, AdminPasswordScene, ProfileGateScene, ProfilePasswordScene, TeacherScene, TeacherPieceScene, TeacherTestsScene, TeacherCastScene, TeacherHomeScene, TeacherGateScene, PowerUserGateScene, TeacherPasswordScene, NameScene, SongScene, SongsScene, CreditsScene, SettingsScene, BeatLanesScene, PiecesScene, AnalyzeScene, LearnStatsScene, PracticeScene, ResultsScene, EditorScene, StaffDemoScene, ArtDemoScene, KiurDoorScene, LearnResumeScene, EditorLeaveScene, IntroScene, CircleOfFifthsScene, KeriMapScene, ...adventureScenes()],
   });
   game.registry.set(CONTEXT_KEY, context);
   debug?.watch(game, inputs.keyboard);

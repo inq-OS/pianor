@@ -584,6 +584,11 @@ export class ProfileService {
     return this.options.repository.exportProfile(this.active.id);
   }
 
+  /** Any player's save as a file's text (the admin's user table, ft_1_07.AC15). */
+  exportPlayer(id: string): Promise<string> {
+    return this.options.repository.exportProfile(id);
+  }
+
   /** Import a backup. It becomes the active player. Returns readable errors when it cannot be read, and `full` when there is no room. */
   async importPlayer(text: string, mode: 'new' | 'replace'): Promise<{ ok: true } | { ok: false; errors: string[]; full?: true }> {
     // a new player needs room on the device (ft_1_07.AC10); replacing one does not

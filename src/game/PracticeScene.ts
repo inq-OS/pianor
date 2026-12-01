@@ -558,7 +558,7 @@ export class PracticeScene extends PixelScene {
   /** Tempo mode's options for the session: the percent, the score view, a section's loop and wrap, the hold grading and the start. */
   private tempoOptions(play: PlaySettings): NonNullable<PlaySessionOptions['tempo']> {
     return {
-      percent: this.percent, scoreView: play.scoreView, loop: this.startData.section !== undefined, gradeHold: contextOf(this).adminSettings.gradeNoteLength,
+      percent: this.percent, scoreView: play.scoreView, loop: this.startData.section !== undefined,
       start: play.tempoStart ?? 'anyKey', ...(this.wrap ? { startAtMs: this.wrap.atMs } : {}), ...(followsPlayer(play) ? { follow: true } : {}),
     };
   }

@@ -18,6 +18,6 @@ Out of scope until tablets are supported: a public or LAN host with HTTPS, the P
 
 ## Acceptance criteria
 
-- **ft_0_14.AC1** One documented `npm run` command builds the game and serves it on `localhost`. (`npm run start` opens the game in Vite mode `start`, where draft pieces are hidden; the admin Pages list the dev pages only in a dev server.)
+- **ft_0_14.AC1** One documented `npm run` command builds the game and serves it on `localhost`. (`npm run start` opens the game in Vite mode `start`, where draft pieces are hidden; the admin screen lists the dev pages only in a dev server.)
 - **ft_0_14.AC2** The served game loads and plays with the network switched off (no request leaves the machine). [human]
 - **ft_0_14.AC3** [human] On a modest laptop with the EZ-220, MIDI permission works and a piece can be played from the menu.

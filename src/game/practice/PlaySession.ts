@@ -105,12 +105,12 @@ export interface PlaySessionOptions {
   /** Every head of a chord shows its finger, not only the top one (the player's setting). */
   chordFingers?: boolean;
   /**
-   * Tempo mode at this percent of the piece's tempo, with the player's score view; Wait mode when left out. `gradeHold`:
-   * grade how long each note is held (d093); on unless false (the admin switch, core_01.AC9). `start`: any key starts a
+   * Tempo mode at this percent of the piece's tempo, with the player's score view; Wait mode when left out; how long each note is
+   * held is always graded (d093, core_01.AC9). `start`: any key starts a
    * count-in (default), or the first note itself starts the piece with no count-in (core_01.AC10). `follow`: the clock
    * follows the player instead of running on (core_01.AC12).
    */
-  tempo?: { percent: number; scoreView: PlaySettings['scoreView']; startAtMs?: number; loop?: boolean; gradeHold?: boolean; start?: TempoStart; follow?: boolean };
+  tempo?: { percent: number; scoreView: PlaySettings['scoreView']; startAtMs?: number; loop?: boolean; start?: TempoStart; follow?: boolean };
   /** Wait mode only: a wrong key moves on instead of waiting (level 1 of the tug of ft_1_21.AC6, `WaitMode` `moveOnWrong`; no caller until it is built). */
   moveOnWrong?: boolean;
   /**
@@ -249,7 +249,7 @@ export class PlaySession {
     const waitMode = () => new WaitMode(this.chart, { hints: this.hints, ...(this.options.moveOnWrong ? { moveOnWrong: true } : {}) });
     let mode = this.transport
       ? new TempoMode(this.chart, this.transport, {
-        hints: this.hints, loop: this.options.tempo?.loop === true, gradeHold: this.options.tempo?.gradeHold !== false, start: this.options.tempo?.start ?? 'anyKey',
+        hints: this.hints, loop: this.options.tempo?.loop === true, start: this.options.tempo?.start ?? 'anyKey',
         ...(this.options.tempo?.follow ? { follow: DEFAULT_FOLLOW_RULES } : {}),
       })
       : waitMode();
