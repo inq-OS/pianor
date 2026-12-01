@@ -11,7 +11,7 @@ const TITLE_Y = 6;
 const STATUS_X = 150;
 const CARD = { w: 200, h: 58 };
 const ANSWER_WIDTH = 40;
-/** A button is its label and this much on each side, no wider (the maintainer: no button longer than it needs). */
+/** A button is its label and this much on each side, no wider. */
 const SIDE_ROOM = 8;
 /** An icon's room at a label's left: the button's own pad beside it (`PixelObjects`). */
 const ICON_PAD = 3;
