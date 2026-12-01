@@ -102,6 +102,8 @@ export const historyEntrySchema = z.strictObject({
   ref: idSchema,
   coins: z.int().min(1),
   balance: z.int(),
+  /** A grant: what one coin was worth the day it was earned, in cents (a coin is cashed at it). None in a grant written before. */
+  cents: z.exactOptional(z.int().min(1).max(100_000)),
 });
 export type HistoryEntry = z.infer<typeof historyEntrySchema>;
 
@@ -311,7 +313,8 @@ export function coinBalance(book: ErrandBook, player: string): number {
 
 function addHistory(book: ErrandBook, kind: HistoryEntry['kind'], player: string, ref: string, coins: number): ErrandBook {
   const balance = coinBalance(book, player) + (kind === 'granted' ? coins : -coins);
-  return { ...book, history: [...book.history, { kind, player, ref, coins, balance }] };
+  const line: HistoryEntry = { kind, player, ref, coins, balance, ...(kind === 'granted' ? { cents: book.coinCents } : {}) };
+  return { ...book, history: [...book.history, line] };
 }
 
 /** The carrier gave the prize of a complete list: it closes, and errand coins go into the history. */
@@ -361,9 +364,29 @@ export function declineCashIn(book: ErrandBook, cashInId: string): Step {
   return done({ ...book, cashIns: book.cashIns.filter((c) => c !== ask) });
 }
 
-/** The sum of a cash-in in euro cents (a token has none). */
+/**
+ * The sum of a cash-in in euro cents (a token has none). Each coin is worth what it was worth the day it was earned (the
+ * maintainer's rule, ft_Y_17): the oldest coins go first, after those paid out and those of the player's earlier open asks;
+ * a grant written before coins kept their value, or a coin past the history (a mismatch), counts at the value set now.
+ */
 export function cashInCents(book: ErrandBook, ask: CashIn): number {
-  return ask.item.kind === 'errand-coins' ? ask.item.count * book.coinCents : 0;
+  if (ask.item.kind !== 'errand-coins') return 0;
+  const values: number[] = [];
+  let spent = 0;
+  for (const h of book.history) {
+    if (h.player !== ask.player) continue;
+    if (h.kind === 'granted') for (let i = 0; i < h.coins; i++) values.push(h.cents ?? book.coinCents);
+    else spent += h.coins;
+  }
+  if (ask.state === 'asked') {
+    for (const c of book.cashIns) {
+      if (c === ask) break;
+      if (c.player === ask.player && c.state === 'asked' && c.item.kind === 'errand-coins') spent += c.item.count;
+    }
+  }
+  let sum = 0;
+  for (let i = spent; i < spent + ask.item.count; i++) sum += values[i] ?? book.coinCents;
+  return sum;
 }
 
 /** Whether each history line of the player follows from the one before (a line changed by hand breaks the chain). */

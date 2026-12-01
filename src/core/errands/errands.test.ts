@@ -115,7 +115,7 @@ describe('errands from home: the errand states', () => {
     book = ok(prizeGiven(book, 'l1'));
     expect(openListOf(book, 'p1')).toBeUndefined();
     expect(coinBalance(book, 'p1')).toBe(3);
-    expect(book.history).toEqual([{ kind: 'granted', player: 'p1', ref: 'l1', coins: 3, balance: 3 }]);
+    expect(book.history).toEqual([{ kind: 'granted', player: 'p1', ref: 'l1', coins: 3, balance: 3, cents: 50 }]);
     expect(sendList(book, draft({ id: 'l2' })).ok).toBe(true);
   });
 
@@ -160,7 +160,7 @@ describe('errands from home: cash-in', () => {
     expect(askCashIn(book, { id: 'c2', player: 'p1', item: { kind: 'token', list: 'l2' } })).toEqual({ ok: false, why: 'no-token' });
     expect(cashInCents(book, book.cashIns[0]!)).toBe(0);
     book = ok(markPaid(book, 'c1'));
-    expect(book.history.at(-1)).toEqual({ kind: 'granted', player: 'p1', ref: 'l1', coins: 3, balance: 3 });
+    expect(book.history.at(-1)).toEqual({ kind: 'granted', player: 'p1', ref: 'l1', coins: 3, balance: 3, cents: 50 });
     expect(askCashIn(book, { id: 'c1', player: 'p1', item: { kind: 'errand-coins', count: 1 } })).toEqual({ ok: false, why: 'same-id' });
   });
 
@@ -354,5 +354,34 @@ describe('errands from home: declining a cash-in (ft_Y_17.AC15)', () => {
     const book = ok(askCashIn(earned(), { id: 'c1', player: 'p1', item: { kind: 'errand-coins', count: 9 } }));
     expect(cashInMismatch(book, book.cashIns[0]!)).toBe(true);
     expect(ok(declineCashIn(book, 'c1')).cashIns).toEqual([]);
+  });
+});
+
+describe('errands from home: a coin is worth what it was worth the day it was earned (ft_Y_17.AC17)', () => {
+  // Covers ft_Y_17.AC17.
+  it('ft_Y_17.AC17 each grant keeps the coin value of its day; a cash-in pays the oldest coins first at their own value', () => {
+    let book = ok(setCoinCents(base, 100));
+    const finish = (b: ErrandBook, id: string, count: number) => {
+      let next = ok(deliverList(ok(sendList(b, draft({ id, prize: { kind: 'errand-coins', count }, errands: [{ picture: 'bed', words: 'bed' }] }))), id));
+      next = ok(confirmErrand(ok(tickErrand(next, id, 'e1')), id, 'e1'));
+      return ok(prizeGiven(next, id));
+    };
+    book = finish(book, 'l1', 2);
+    expect(book.history.at(-1)).toMatchObject({ kind: 'granted', coins: 2, cents: 100 });
+    book = finish(ok(setCoinCents(book, 200)), 'l2', 2);
+    expect(book.history.at(-1)).toMatchObject({ kind: 'granted', coins: 2, cents: 200 });
+    // a later change of value changes no coin already earned
+    book = ok(setCoinCents(book, 50));
+    book = ok(askCashIn(book, { id: 'c1', player: 'p1', item: { kind: 'errand-coins', count: 3 } }));
+    expect(cashInCents(book, book.cashIns[0]!)).toBe(100 + 100 + 200);
+    book = ok(markPaid(book, 'c1'));
+    book = ok(askCashIn(book, { id: 'c2', player: 'p1', item: { kind: 'errand-coins', count: 1 } }));
+    expect(cashInCents(book, book.cashIns.at(-1)!)).toBe(200);
+  });
+
+  it('a grant written before coins kept their value counts at the value set now', () => {
+    let book = ok(askCashIn(earned(), { id: 'c1', player: 'p1', item: { kind: 'errand-coins', count: 2 } }));
+    book = { ...book, history: book.history.map((h) => { const old = { ...h }; delete old.cents; return old; }) };
+    expect(cashInCents(ok(setCoinCents(book, 150)), book.cashIns[0]!)).toBe(300);
   });
 });
