@@ -90,7 +90,7 @@ async function act(id: string, what: 'retry' | 'remove'): Promise<void> {
  * at once that it is opening it (or that it is on another screen), then that the piece is open; a tab that says nothing
  * in a few seconds was closed or reloaded.
  */
-async function fix(row: ManagerRow): Promise<void> {
+async function fix(row: ManagerRow, what: FixAsk['what'] = 'fix'): Promise<void> {
   const game = window.opener as Window | null;
   state.notices = [];
   state.told = null;
@@ -118,12 +118,12 @@ async function fix(row: ManagerRow): Promise<void> {
       timer = setTimeout(() => done('failed'), 20000);
     }
     window.addEventListener('message', on);
-    const ask: FixAsk = { kind: 'pianor-fix', row: row.id };
+    const ask: FixAsk = { kind: 'pianor-fix', row: row.id, what };
     game.postMessage(ask, location.origin);
   });
   state.fixing = null;
   state.told = null;
-  if (final === 'opened') state.told = t('manager.fix.opened');
+  if (final === 'opened') state.told = t(what === 'give' ? 'manager.give.opened' : 'manager.fix.opened');
   else state.notices.push(t(final === 'busy' ? 'manager.fix.busy' : final === 'failed' ? 'manager.fix.failed' : 'manager.fix.noGame'));
   lastSeen = '';
   await refresh();
@@ -159,6 +159,8 @@ function rowItem(row: ManagerRow): HTMLElement {
       facts(row)),
     h('div', { class: 'actions' },
       !asking && row.state === 'read' && h('button', { class: 'primary', onclick: () => void fix(row), disabled: state.fixing !== null }, t('manager.fix')),
+      // once the piece is in the game: onto a player's curriculum, on the teacher's screen (ft_Y_19.AC5)
+      !asking && row.out !== undefined && h('button', { onclick: () => void fix(row, 'give'), disabled: state.fixing !== null }, t('manager.give')),
       !asking && row.state === 'failed' && h('button', { onclick: () => void act(row.id, 'retry') }, t('manager.retry')),
       !asking && h('button', {
         onclick: () => { state.asking = row.id; render(); }, disabled: row.state === 'reading', title: row.state === 'reading' ? t('manager.reading.busy') : undefined,

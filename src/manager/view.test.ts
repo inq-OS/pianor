@@ -47,8 +47,9 @@ describe('the manager\'s page (ft_Y_19)', () => {
 
 describe('Fix from the manager\'s page (ft_Y_19)', () => {
   it('ft_Y_19.AC4 the game takes only a row id; the next bar to fix goes round', () => {
-    expect(fixAskOf({ kind: 'pianor-fix', row: 'q-3' })).toEqual({ kind: 'pianor-fix', row: 'q-3' });
-    for (const bad of [null, 'q-3', { kind: 'pianor-fix', row: '../x' }, { kind: 'other', row: 'q-3' }, { kind: 'pianor-fix', row: 3 }]) expect(fixAskOf(bad)).toBeNull();
+    expect(fixAskOf({ kind: 'pianor-fix', row: 'q-3', what: 'fix' })).toEqual({ kind: 'pianor-fix', row: 'q-3', what: 'fix' });
+    expect(fixAskOf({ kind: 'pianor-fix', row: 'q-3', what: 'give' })).toMatchObject({ what: 'give' });
+    for (const bad of [null, 'q-3', { kind: 'pianor-fix', row: '../x', what: 'fix' }, { kind: 'other', row: 'q-3', what: 'fix' }, { kind: 'pianor-fix', row: 3, what: 'fix' }, { kind: 'pianor-fix', row: 'q-3' }, { kind: 'pianor-fix', row: 'q-3', what: 'burn' }]) expect(fixAskOf(bad)).toBeNull();
     expect(fixAnswerOf({ kind: 'pianor-fixing', row: 'q-3', state: 'busy' })).toMatchObject({ state: 'busy' });
     expect(fixAnswerOf({ kind: 'pianor-fixing', row: 'q-3', state: 'done' })).toBeNull();
     expect(fixAnswerOf({ kind: 'pianor-fixing', row: 'q-3' })).toBeNull();

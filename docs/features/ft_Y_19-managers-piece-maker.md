@@ -3,8 +3,8 @@ id: "ft_Y_19"
 title: "The manager's piece maker"
 scope: "A plain page on the laptop, with no game around it, where the parent or teacher brings sheets in as pieces: many photos, PDFs and MusicXML files (and the photos from the teacher's phone) queue and are read one at a time, each shows how much of it came in right, the problem bars are fixed in the piece maker with the photo behind the staff, and a finished piece is saved or put in a player's curriculum"
 effort: "large"
-status: "partly built: the page, its queue and Fix into an own piece (steps 1 and 2a)"
-completeness: 50
+status: "partly built: the page, its queue, Fix into an own piece and Give to a curriculum (steps 1 and 2)"
+completeness: 65
 depends_on: ["ft_Y_04", "ft_1_02b", "ft_1_26", "ft_1_34"]
 ---
 # ft_Y_19: The manager's piece maker
@@ -39,7 +39,7 @@ All AX-3 provisional until built and tried.
 1. Built: the manager's page (`manager.html`, `src/manager/`) and its queue for files from the laptop (`tools/import/queue.ts`, `managerApi.ts`, served by `tools/vite-photo.ts`); readiness in `src/core/import/readiness.ts` (AC1 to AC3, AC6).
 2. Built (2a): Fix on a read row asks the game's tab that opened the page (`src/manager/fix.ts`, `src/game/teacher/sheetFix.ts`); the read piece becomes an own piece once (a second Fix opens it again) and the row says so; the piece maker opens at the first bar to fix with the photo behind the staff, B goes to the next one, and Back returns to the errand manager (AC4, AC5 own piece). AX-3 provisional: the piece maker opens in the game's tab, not the manager's page, because the game holds the own pieces and the power user's password; the page stays open in its own tab.
    TODO(builder, R3): the bars to fix follow the piece when bars are added or taken away in the piece maker; they stay the reading's numbers now.
-   TODO(builder, R3): out to a player's curriculum with a deadline, the telephone ringing for it (AC5, ft_1_34).
+   Built (2b): once a row's piece is in the game, Give to a player opens the teacher's screen (behind her own password) with the piece waiting under the players: Add to the curriculum opens her form for the chosen player (deadline, priority), and the telephone rings for it as for any curriculum piece (ft_1_34); Not now lets it go (AC5). AX-3 provisional: the row says the piece was opened, not whose curriculum it is on.
    TODO(builder, R3): a row that was not read says why in the page's language; it shows the reading's own English words now.
 3. TODO(builder, R3): the teacher's phone photos as rows (with ft_Y_18 step 3). Small.
 4. NEEDS-HUMAN: AC7, the readiness of ten real sheets, once steps 1 and 2 are built; if it is far under 80 percent, the reading (cleaning, Audiveris settings) is the next work, not more tool.
