@@ -15,7 +15,7 @@ import { PixelScene, type ToolbarItem } from './ui/pixel/PixelScene';
 import { shareRows } from '../core/layout/shareRows';
 import { BOOK_PAGE, bookPages } from '../core/layout/bookPages';
 import type { Rect } from '../core/layout/rect';
-import { SYMBOL_HEIGHT, SYMBOL_WIDTH, barNumbersSymbol, barsSymbol, beatLaneSymbol, chordLabelsSymbol, durationSymbol, fingersSymbol, learnHandsSymbol, learnStepSymbol, linesSymbol, liveTempoSymbol, markersFromSymbol, markersSymbol, namingSymbol, paceClickSymbol, scoreSymbol, staffGapSymbol } from './ui/pixel/settingArt';
+import { SYMBOL_HEIGHT, SYMBOL_WIDTH, barNumbersSymbol, barsSymbol, beatLaneSymbol, chordLabelsSymbol, durationSymbol, fingersSymbol, keyLightsAfterSymbol, keyLightsSymbol, learnHandsSymbol, learnStepSymbol, linesSymbol, liveTempoSymbol, markersFromSymbol, markersSymbol, namingSymbol, paceClickSymbol, scoreSymbol, staffGapSymbol } from './ui/pixel/settingArt';
 import { freshData, startScene } from './scenes';
 import { TOOL_ICONS } from './ui/pixel/toolArt';
 import { ICONS } from './ui/pixel/iconArt';
@@ -286,6 +286,16 @@ export class SettingsScene extends PixelScene {
       const choices = marks.map(([value, label]): Choice<DurationMark> => ({ value, label, symbol: durationSymbol(value, hand) }));
       this.setting(column, 3, name, choices, help[hand], (value) => profiles.updateDurationHelp({ [hand]: value }));
     }
+    // the next key lit on the keyboard as a hint (ft_Y_06.AC3): on or off, and after how many misses on the note; a light
+    // costs the piece some XP, half when it waits for the misses (rule 4)
+    const lights = profiles.keyLights;
+    const onOff = ([[false, t('settings.keyLightsOff')], [true, t('settings.keyLightsOn')]] as const)
+      .map(([value, label]): Choice<boolean> => ({ value, label, symbol: keyLightsSymbol(value) }));
+    this.setting(0, 4, t('settings.keyLights'), onOff, lights.enabled, (value) => profiles.updateKeyLights({ enabled: value }));
+    const after = [0, 1, 2, 3].map((n): Choice<number> => ({
+      value: n, label: n === 0 ? t('settings.keyLightsAfterNone') : n === 1 ? t('settings.keyLightsAfterOne') : t('settings.keyLightsAfterN', { n }), symbol: keyLightsAfterSymbol(n),
+    }));
+    this.setting(1, 4, t('settings.keyLightsAfter'), after, lights.afterWrong, (value) => profiles.updateKeyLights({ afterWrong: value }));
   }
 
   /**

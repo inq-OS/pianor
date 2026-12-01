@@ -563,6 +563,18 @@ export class PracticeScene extends PixelScene {
     };
   }
 
+  /**
+   * The key-light hints (ft_Y_06) on a plain practice pass, when the player turned them on: the awaited key lights on the
+   * on-screen keyboard while it is shown. AX-3 provisional: not in a learning run, the intro or a draft preview, where the
+   * student learns to read the note (AX-0). TODO(architect, R2) in ft_Y_06.
+   */
+  private keyLightOption(): { keyLights?: NonNullable<PlaySessionOptions['keyLights']> } {
+    const context = contextOf(this);
+    const settings = context.profiles.keyLights;
+    if (!settings.enabled || this.learn || this.intro || this.preview) return {};
+    return { keyLights: { settings, output: context.lights, seen: () => context.keyboardSwitch.shown() } };
+  }
+
   /** What every restart passes on: the click, and the session with its passes. */
   private carry(): Pick<PracticeData, 'click' | 'clickOffset' | 'session' | 'passes' | 'lastResult' | 'intro' | 'learnPaceBpm'> {
     // the intro's lesson keeps where its learning is from one run to the next (ft_1_31.AC8)
@@ -592,6 +604,7 @@ export class PracticeScene extends PixelScene {
       ...this.learnViewOptions(),
       ...(play.mode === 'tempo' ? { tempo: this.tempoOptions(play) } : {}),
       ...this.resumeOption(play),
+      ...this.keyLightOption(),
       callbacks: {
         onJudged: (event, state) => this.onJudged(event, state),
         onCompleted: (result) => this.onCompleted(result),
@@ -1300,7 +1313,7 @@ export class PracticeScene extends PixelScene {
     this.session = recordFreePlayRound(this.session, result);
     this.lastResult = result;
     // A failed save still reports `saved: false`; a rejection is a bug, and the loop goes on.
-    const saved = contextOf(this).profiles.completePiece(result, { mode: this.transport ? 'tempo' : 'wait', tempoPercent: this.percent })
+    const saved = contextOf(this).profiles.completePiece(result, { mode: this.transport ? 'tempo' : 'wait', tempoPercent: this.percent }, this.playSession.keyLightUse)
       .catch((error: unknown) => { console.error('completePiece failed', error); return undefined; });
     this.pendingPass = saved;
     // the grade and its numbers past the last bar: no sentence (d312)

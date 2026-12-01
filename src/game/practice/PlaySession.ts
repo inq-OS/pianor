@@ -3,7 +3,7 @@ import { levelsFileSchema } from '../../core/chart';
 import { handShiftMap } from '../../core/fingering/shifts';
 import type Phaser from 'phaser';
 import { firstPrintedBar, fullBarTicks, unrollRepeats, writtenTick, writtenView, type Chart, type PlayChart } from '../../core/chart';
-import { DEFAULT_FOLLOW_RULES, TempoMode, WaitMode, replayKeys, type WrongReason, type Hints, type NoteEvent, type TempoStart, type JudgeEvent, type NoteJudged, type PieceResult, type PlaySettings, type PlayState } from '../../core/judge';
+import { DEFAULT_FOLLOW_RULES, TempoMode, WaitMode, keyLightAfterEvent, keyLightUse, keyLitNow, markKeyLit, replayKeys, startKeyLightPlay, type KeyLightPlay, type KeyLightSettings, type KeyLightUse, type WrongReason, type Hints, type NoteEvent, type TempoStart, type JudgeEvent, type NoteJudged, type PieceResult, type PlaySettings, type PlayState } from '../../core/judge';
 import { barNumbersToShow, type BarNumberSettings } from '../../core/layout/barNumbers';
 import type { PaceMark } from '../../core/layout/beat';
 import { clickWaveTick, laneDots, waveTick, type LaneLook } from '../../core/layout/beatLane';
@@ -21,7 +21,7 @@ import { playedMark } from '../../core/layout/playedMark';
 import { STAFF_INK } from '../../core/layout/scoreColour';
 import { noteLabel, type NoteNaming } from '../../core/text/noteName';
 import { Transport } from '../../core/transport';
-import type { KeyboardInput } from '../../io/keyboard';
+import type { KeyboardInput, KeyLightOutput } from '../../io/keyboard';
 import type { Mascot } from '../ui/pixel/PixelObjects';
 import { SpeechBubble, type BubbleSpot } from '../ui/pixel/SpeechBubble';
 import { StaffView, type PartMarks } from '../ui/staff/StaffView';
@@ -118,6 +118,11 @@ export interface PlaySessionOptions {
    * the note it stood on; `nowMs` is the clock now. Keys that would finish the piece are not picked up (`resumed` false).
    */
   resume?: { keys: readonly NoteEvent[]; nowMs: number };
+  /**
+   * Key-light hints (ft_Y_06): the player's settings, where the awaited key is lit, and whether it can be seen now (the
+   * on-screen keyboard shown); a light nobody could see is not lit and costs nothing. Left out: no key is lit.
+   */
+  keyLights?: { settings: KeyLightSettings; output: KeyLightOutput; seen: () => boolean };
 }
 
 /**
@@ -173,6 +178,8 @@ export class PlaySession {
   /** Until when (scene time) a message said with `hold` stays, even when right notes are played. */
   private holdUntil = 0;
   private lastWrong: WrongKey | null = null;
+  /** This pass's key lights (ft_Y_06): the wrong presses on the awaited note, and whether a key was lit. */
+  private keyLightPlay: KeyLightPlay = startKeyLightPlay();
   private wrongTimer: Phaser.Time.TimerEvent | null = null;
   private messageTimer: Phaser.Time.TimerEvent | null = null;
   /** Wait mode: every key the judge heard in this pass, in order (`passKeys`). */
@@ -246,6 +253,7 @@ export class PlaySession {
   private startJudge(resume?: PlaySessionOptions['resume']): void {
     const { callbacks } = this.options;
     this.keysOfPass = [];
+    this.keyLightPlay = startKeyLightPlay();
     const waitMode = () => new WaitMode(this.chart, { hints: this.hints, ...(this.options.moveOnWrong ? { moveOnWrong: true } : {}) });
     let mode = this.transport
       ? new TempoMode(this.chart, this.transport, {
@@ -274,9 +282,11 @@ export class PlaySession {
     this.controllerNow = new PracticeController(this.chart, keyboard, {
       onChange: (state) => {
         this.applyState(state);
+        this.lightAwaited(state);
         callbacks.onChange?.(state);
       },
       onJudged: (event, state) => {
+        this.keyLightPlay = keyLightAfterEvent(this.keyLightPlay, event);
         this.followKey(event);
         this.followCursor(state);
         callbacks.onJudged(event, state);
@@ -284,6 +294,24 @@ export class PlaySession {
       onCompleted: (result) => callbacks.onCompleted(result),
       ...(callbacks.onEvents ? { onEvents: (events: readonly JudgeEvent[], state: PlayState) => callbacks.onEvents!(events, state) } : {}),
     }, this.hints, mode);
+    this.lightAwaited(this.controllerNow.getState());
+  }
+
+  /**
+   * Light the awaited key (every key of an awaited chord) when the key-light rule says so (ft_Y_06.AC1, AC2), else none.
+   * The rule is the core's (`keyLitNow`); a key lit where it can be seen makes the light a help of this pass.
+   */
+  private lightAwaited(state: PlayState): void {
+    const lights = this.options.keyLights;
+    if (!lights) return;
+    const lit = !state.done && state.awaiting.length > 0 && lights.seen() && keyLitNow(this.keyLightPlay, lights.settings, state.stepIndex);
+    if (lit) this.keyLightPlay = markKeyLit(this.keyLightPlay);
+    lights.output.setLitKeys(lit ? state.awaiting.map((i) => this.chart.notes[i]!.midi) : []);
+  }
+
+  /** How this pass used the key light (ft_Y_06 rule 4), for its XP: none, from the start, or after wrong presses. */
+  get keyLightUse(): KeyLightUse {
+    return this.options.keyLights ? keyLightUse(this.keyLightPlay, this.options.keyLights.settings) : 'none';
   }
 
   /** Tempo mode, every frame: let the judge's clock reach `nowMs`. Wait mode does nothing. */
@@ -353,6 +381,7 @@ export class PlaySession {
   /** Stop listening to the keyboard (the piece or the tug is over); what is on screen stays. */
   stop(): void {
     this.controllerNow.dispose();
+    this.options.keyLights?.output.setLitKeys([]);
   }
 
   /**
@@ -633,6 +662,7 @@ export class PlaySession {
   /** On shutdown: the judge stops listening, the timers stop and the staff goes. */
   destroy(): void {
     this.controllerNow.dispose();
+    this.options.keyLights?.output.setLitKeys([]);
     this.wrongTimer?.remove();
     this.messageTimer?.remove();
     this.wrongTimer = null;

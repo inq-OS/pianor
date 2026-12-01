@@ -3,12 +3,12 @@ id: "core_07"
 title: "Difficulty modifiers"
 scope: "Turn helps off for an XP and damage bonus"
 effort: "simple"
-status: "factor table, XP function and save field built; nothing wired (no switches, no XP change yet)"
+status: "factor table, XP function and save field built; only the key light (ft_Y_06) wired; no switches yet"
 completeness: 25
 ---
 # core_07: Difficulty modifiers
 
-Release: after the MVP. Built, not wired: the factor table as validated content (`content/curriculum/modifiers.json`, loader and lookup in `src/core/progression/modifiers.ts`; values are proposals for the maintainer to tune, from the difficulty review: noteNames 0.6, fingerNumbers 0.8, litKey 0.6, onScreenKeyboard and metronome 0.95); the XP function `applyHelpFactors` in `src/core/progression/xp.ts` (XP times the factors, floored, at least 1 when it earned XP; 0 new XP when a key light appeared after wrong presses); save v13 records the helps in force with every attempt (`helps`, ids not factors, d060; `recordAttempt` takes them, the game passes none yet).
+Release: after the MVP. Built, not wired: the factor table as validated content (`content/curriculum/modifiers.json`, loader and lookup in `src/core/progression/modifiers.ts`; values are proposals for the maintainer to tune, from the difficulty review: noteNames 0.6, fingerNumbers 0.8, litKey 0.6, onScreenKeyboard and metronome 0.95); the XP function `applyHelpFactors` in `src/core/progression/xp.ts` (XP times the factors, floored, at least 1 when it earned XP; a key lit only after wrong presses costs half of litKey's cost, ft_Y_06); save v13 records the helps in force with every attempt (`helps`, ids not factors, d060). Wired: the game loads the table into the progression config (`modifiers`), and a piece's XP applies the helps of each attempt; the only help the game records so far is `litKey` (ft_Y_06), so a play with none earns what it did before.
 
 The player can turn helps off (or on) and gets a reward modifier for it.
 

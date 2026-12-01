@@ -25,7 +25,8 @@ export interface PieceStats {
 /** A play is played well with enough notes right first time, no hint (unless allowed) and, in Tempo mode, good enough timing. */
 export function playedWell(attempt: Attempt, config: StatsConfig): boolean {
   if (attempt.result.accuracy < config.goodAccuracy) return false;
-  if (!config.allowHints && attempt.result.hints.noteNames + attempt.result.hints.fingers > 0) return false;
+  // a lit key (ft_Y_06) is a hint like the note names and fingers
+  if (!config.allowHints && (attempt.result.hints.noteNames + attempt.result.hints.fingers > 0 || attempt.helps.includes('litKey'))) return false;
   if (attempt.play.mode === 'tempo' && (attempt.result.timing?.score ?? 0) < config.goodTimingScore) return false;
   return true;
 }
