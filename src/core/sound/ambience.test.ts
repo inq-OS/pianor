@@ -1,0 +1,50 @@
+import { describe, expect, it } from 'vitest';
+import { DEFAULT_AMBIENCE_VOLUME, NOTE_HUSH_LEVEL, SILENCE, ambienceGain, ambienceOf, ambientPlace, nextAmbienceVolume } from './ambience';
+
+describe('place sounds (ft_1_40)', () => {
+  it('ft_1_40.AC1 only the knoll and the room have sounds; every play screen is silent', () => {
+    expect(ambientPlace('knoll')).toBe('knoll');
+    expect(ambientPlace('profile')).toBe('room');
+    for (const key of ['practice', 'results', 'editor', 'menu', 'keriMap', 'crossroads', 'noteTrainer', 'settings']) expect(ambientPlace(key)).toBeNull();
+  });
+
+  it('ft_1_40.AC2 the knoll has wind, far waves, embers, and gulls only while they fly in the picture (not at night)', () => {
+    const day = ambienceOf('knoll', 1, 'day');
+    expect(day.wind).toBeGreaterThan(0);
+    expect(day.surf).toBeGreaterThan(0);
+    expect(day.fire).toBe('embers');
+    expect(day.gullsPerMinute).toBeGreaterThan(0);
+    expect(ambienceOf('knoll', 1, 'dusk').gullsPerMinute).toBeGreaterThan(0);
+    expect(ambienceOf('knoll', 1, 'night').gullsPerMinute).toBe(0);
+  });
+
+  it('ft_1_40.AC2 the knoll reads the day\'s wind: a stormier day blows and breaks louder', () => {
+    expect(ambienceOf('knoll', 3, 'day').wind).toBeGreaterThan(ambienceOf('knoll', 0, 'day').wind);
+    expect(ambienceOf('knoll', 3, 'day').surf).toBeGreaterThan(ambienceOf('knoll', 0, 'day').surf);
+  });
+
+  it('ft_1_40.AC2 the room has its stove, and the wind outside only once it blows', () => {
+    expect(ambienceOf('room', 0, 'day')).toEqual({ ...SILENCE, fire: 'stove' });
+    expect(ambienceOf('room', 3, 'night').windIndoors).toBeGreaterThan(0);
+    expect(ambienceOf('room', 3, 'day').gullsPerMinute).toBe(0);
+  });
+
+  it('ft_1_40.AC3 a tug or a teaching over the scene silences the place', () => {
+    expect(ambienceGain({ volume: 3, playing: true, sinceNoteMs: null })).toBe(0);
+  });
+
+  it('ft_1_40.AC3 a note on the piano brings the sounds down, and they come back once the playing has stopped a while', () => {
+    const full = ambienceGain({ volume: 2, playing: false, sinceNoteMs: null });
+    expect(ambienceGain({ volume: 2, playing: false, sinceNoteMs: 100 })).toBeCloseTo(full * NOTE_HUSH_LEVEL);
+    expect(ambienceGain({ volume: 2, playing: false, sinceNoteMs: 60_000 })).toBe(full);
+  });
+
+  it('ft_1_40.AC4 a press goes one step quieter, and from off round to the loudest; off is silent', () => {
+    expect([0, 1, 2, 3].map((v) => nextAmbienceVolume(v as 0 | 1 | 2 | 3))).toEqual([3, 0, 1, 2]);
+    expect(ambienceGain({ volume: 0, playing: false, sinceNoteMs: null })).toBe(0);
+    const levels = ([1, 2, 3] as const).map((volume) => ambienceGain({ volume, playing: false, sinceNoteMs: null }));
+    expect(levels[0]).toBeLessThan(levels[1]!);
+    expect(levels[1]).toBeLessThan(levels[2]!);
+    expect(DEFAULT_AMBIENCE_VOLUME).toBeGreaterThan(0);
+  });
+});

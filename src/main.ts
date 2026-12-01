@@ -8,6 +8,9 @@ import { IntroScene } from './game/IntroScene';
 import { CircleOfFifthsScene } from './game/CircleOfFifthsScene';
 import { BootScene } from './game/BootScene';
 import { CONTEXT_KEY, MIDI_CHANGED, type GameContext } from './game/context';
+import { PlaceSounds } from './game/placeSounds';
+import { isOpenOverlay } from './game/scenes';
+import { currentLook } from './game/ui/pixel/sky/skyLooks';
 import { createPowerUsers } from './io/admin/powerUsers';
 import { createPowerUserLock } from './io/admin/powerUserLock';
 import { setSceneryStill } from './game/motion';
@@ -143,6 +146,24 @@ async function startGame(): Promise<void> {
     scene: [BootScene, MenuScene, ProfilesScene, ProfileDashboardScene, NoteTrainerScene, EarTrainerScene, ShapeTrainerScene, ChordTrainerScene, LessonBookScene, LessonScene, AdminScene, AdminPlayersScene, AdminPlayerScene, AdminGateScene, AdminPasswordScene, ProfileGateScene, ProfilePasswordScene, TeacherScene, TeacherPieceScene, TeacherTestsScene, TeacherCastScene, TeacherHomeScene, TeacherGateScene, PowerUserGateScene, TeacherPasswordScene, NameScene, SongScene, SongsScene, CreditsScene, SettingsScene, BeatLanesScene, PiecesScene, AnalyzeScene, LearnStatsScene, PracticeScene, ResultsScene, EditorScene, StaffDemoScene, ArtDemoScene, KiurDoorScene, LearnResumeScene, EditorLeaveScene, IntroScene, CircleOfFifthsScene, KeriMapScene, ...adventureScenes()],
   });
   game.registry.set(CONTEXT_KEY, context);
+  // the place sounds (ft_1_40) follow the screen shown: each screen's start, and the screen under an overlay when it closes
+  const placeSounds = new PlaceSounds(audio.ambience, {
+    volume: () => profiles.ambienceVolume,
+    look: () => currentLook(sky.now ?? Date.now(), sky.phase, sky.wind),
+  });
+  context.placeSounds = placeSounds;
+  game.events.once(Phaser.Core.Events.READY, () => {
+    for (const scene of game.scene.scenes) {
+      const key = scene.scene.key;
+      scene.events.on(Phaser.Scenes.Events.START, () => {
+        if (!isOpenOverlay(key)) placeSounds.enter(key);
+      });
+      scene.events.on(Phaser.Scenes.Events.RESUME, () => placeSounds.enter(key));
+    }
+  });
+  inputs.keyboard.onNote((event) => {
+    if (event.kind === 'on') placeSounds.noteHeard();
+  });
   debug?.watch(game, inputs.keyboard);
   // Dev only: lets browser checks and e2e tests look at the running game and drive the virtual EZ-220.
   if (import.meta.env.DEV) Object.assign(window, { __game: game, __virtualDevice: inputs.virtualDevice });

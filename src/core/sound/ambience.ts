@@ -1,0 +1,95 @@
+/**
+ * Quiet sounds of a place (ft_1_40): what each screen sounds like, and how loud, as data and pure rules. The sounds
+ * themselves are made live by `src/io/audio/ambience/`; nothing here is a recording.
+ */
+import type { SkyPhase } from '../sky/skyPhase';
+import type { Wind } from '../sky/wind';
+
+/** How a fire sounds: the room's stove behind its glass door, or the knoll's bed of embers in the open. */
+export type FireKind = 'stove' | 'embers';
+
+/** What one place sounds like now. Each level is 0 (silent) to 1. */
+export interface AmbienceSet {
+  /** The wind's gusts in the open. */
+  wind: number;
+  /** The wind heard through a wall and a window (the room): muffled, low. */
+  windIndoors: number;
+  /** Waves on the shore, far or near. */
+  surf: number;
+  /** Gull calls per minute, on average; 0 for none. */
+  gullsPerMinute: number;
+  /** A fire, or null. */
+  fire: FireKind | null;
+}
+
+export const SILENCE: AmbienceSet = { wind: 0, windIndoors: 0, surf: 0, gullsPerMinute: 0, fire: null };
+
+/** The screens that have sounds of their own, by scene key; every other screen is silent. */
+export type AmbientPlace = 'knoll' | 'room';
+
+/** The place a scene key sounds as: the room is the `profile` screen; null for a screen with no sounds (all play screens). */
+export function ambientPlace(sceneKey: string): AmbientPlace | null {
+  if (sceneKey === 'knoll') return 'knoll';
+  if (sceneKey === 'profile') return 'room';
+  return null;
+}
+
+// AX-3 provisional: the levels below are the agent's and wait for the maintainer's ear (ft_1_40 AC6). TODO(architect, R2) in ft_1_40
+/** The wind's loudness out in the open at each wind of the day (calm, breeze, wind, storm). */
+const OPEN_WIND: readonly number[] = [0.15, 0.4, 0.7, 1];
+/** The far sea from the knoll at each wind: barely there on a calm day. */
+const FAR_SURF: readonly number[] = [0.2, 0.35, 0.55, 0.8];
+/** Gulls call by day and in the half light, as they fly in the picture (ft_1_19), fewer in a storm. */
+const GULLS_PER_MINUTE: readonly number[] = [4, 5, 4, 2];
+
+/** What place `place` sounds like at this wind and hour. */
+export function ambienceOf(place: AmbientPlace, wind: Wind, phase: SkyPhase): AmbienceSet {
+  if (place === 'room') {
+    // the stove always; the weather outside only once it blows
+    return { ...SILENCE, fire: 'stove', windIndoors: wind < 2 ? 0 : wind === 2 ? 0.35 : 0.7 };
+  }
+  return {
+    ...SILENCE,
+    wind: OPEN_WIND[wind]!,
+    surf: FAR_SURF[wind]!,
+    gullsPerMinute: phase === 'night' ? 0 : GULLS_PER_MINUTE[wind]!,
+    fire: 'embers',
+  };
+}
+
+/** The player's choice of how loud the place sounds are: 0 off, then three steps. */
+export type AmbienceVolume = 0 | 1 | 2 | 3;
+/** The steps in the order a press on the setting goes through them: quieter first, from off round to the loudest (an ergonomics review: a parent pressing it wants it quieter). */
+export const AMBIENCE_VOLUMES: readonly AmbienceVolume[] = [3, 2, 1, 0];
+/** AX-3 provisional: the middle step, quiet under the piano. */
+export const DEFAULT_AMBIENCE_VOLUME: AmbienceVolume = 2;
+const VOLUME_GAIN: readonly number[] = [0, 0.4, 0.7, 1];
+
+/** The next step a press on the setting moves to: one quieter, and from off round to the loudest. */
+export function nextAmbienceVolume(volume: AmbienceVolume): AmbienceVolume {
+  return AMBIENCE_VOLUMES[(AMBIENCE_VOLUMES.indexOf(volume) + 1) % AMBIENCE_VOLUMES.length]!;
+}
+
+/**
+ * How long the place sounds stay down after a note on the piano, in ms: they never cover what the student plays (AX-0),
+ * and come back slowly once the playing stops.
+ */
+export const NOTE_HUSH_MS = 4000;
+/** How far a note brings the sounds down: to this share of their level. */
+export const NOTE_HUSH_LEVEL = 0.25;
+
+export interface AmbienceMoment {
+  volume: AmbienceVolume;
+  /** True while something is played over the place (a tug, a character teaching a phrase): then the place is silent. */
+  playing: boolean;
+  /** Ms since the last note on the piano, or null if none was played on this screen. */
+  sinceNoteMs: number | null;
+}
+
+/** The overall loudness of the place sounds now, 0 to 1: the player's step, silent while playing, down after a note. */
+export function ambienceGain(moment: AmbienceMoment): number {
+  if (moment.playing) return 0;
+  const step = VOLUME_GAIN[moment.volume]!;
+  const hushed = moment.sinceNoteMs !== null && moment.sinceNoteMs < NOTE_HUSH_MS;
+  return hushed ? step * NOTE_HUSH_LEVEL : step;
+}

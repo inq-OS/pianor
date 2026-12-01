@@ -168,6 +168,8 @@ export const profileSettingsSchema = z.object({
   showFingers: z.boolean().optional(),
   /** Learning a piece bar by bar (ft_1_32): the step size and the mistake markers. Optional, no version bump (d069.3): absent reads as the defaults. */
   learn: learnSettingsSchema.optional(),
+  /** How loud the place sounds are (ft_1_40): 0 off, then three steps. Optional, no version bump (d069.3): absent reads as the default. */
+  ambience: z.int().min(0).max(3).optional(),
 });
 
 export const profileSchema = z

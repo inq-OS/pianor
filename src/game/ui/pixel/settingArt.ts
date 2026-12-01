@@ -466,3 +466,26 @@ export function keyLightsAfterSymbol(misses: number): Bitmap {
   }
   return b;
 }
+
+/**
+ * How loud the place sounds are (ft_1_40): a gull over a wave, and beside them one to three sound arcs of one size, more
+ * as it is louder; off, no arcs and struck out. AX-3 provisional: the picture.
+ */
+export function ambienceSymbol(volume: 0 | 1 | 2 | 3): Bitmap {
+  const b = paper();
+  // the gull: two bent wings meeting at its body, two pixels thick
+  const gull = ['.##.......##.', '#..##...##..#', '....##.##....', '......#......'];
+  gull.forEach((row, y) => [...row].forEach((bit, x) => { if (bit === '#') put(b, 2 + x, 4 + y, INK); }));
+  // the wave along the foot, two rows thick
+  for (let x = 1; x <= 17; x++) {
+    const y = 15 + Math.round(Math.sin(((x - 1) / 16) * 2 * Math.PI) * 2);
+    put(b, x, y, C.blue);
+    put(b, x, y + 1, C.blue);
+  }
+  // the sound: arcs of one size side by side, one for each step
+  for (let i = 0; i < volume; i++) {
+    for (let y = -5; y <= 5; y++) put(b, 20 + i * 4 + 2 - Math.round((y * y) / 12), 11 + y, C.blue);
+  }
+  if (volume === 0) struck(b, 6, 3, 17);
+  return b;
+}
