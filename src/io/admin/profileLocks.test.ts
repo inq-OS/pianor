@@ -5,7 +5,7 @@ import { PROFILE_LOCKS_KEY } from '../../core/admin/profileLocks';
 import { createProfileLocks } from './profileLocks';
 
 describe('players\' passwords on a store (ft_1_07, d316)', () => {
-  it('ft_1_07.AC12 a player has no password until the owner sets one, and then only that player is locked', async () => {
+  it('ft_1_07.AC12 a player has no password until they set one, and then only that player is locked', async () => {
     const locks = createProfileLocks(new MemoryStore());
     expect(await locks.hasActivePassword('anna')).toBe(false);
     expect(await locks.setPassword('anna', '', '1234', '1234')).toBe('ok');
@@ -21,7 +21,7 @@ describe('players\' passwords on a store (ft_1_07, d316)', () => {
     expect(await locks.check('mari', '')).toBe(true);
   });
 
-  it('ft_1_07.AC12 the owner removes the password only with it', async () => {
+  it('ft_1_07.AC12 a player removes their password only with it', async () => {
     const locks = createProfileLocks(new MemoryStore());
     await locks.setPassword('anna', '', '1234', '1234');
     expect(await locks.disable('anna', '0000')).toBe(false);

@@ -40,7 +40,7 @@ export function withLock(locks: ProfileLocks, id: string, lock: ProfileLock): Pr
   return { schemaVersion: PROFILE_LOCKS_VERSION, locks: { ...locks.locks, [id]: { salt: lock.salt, hash: lock.hash } } };
 }
 
-/** The record with player `id` unlocked: the owner removing it, the admin's reset, or the player deleted. */
+/** The record with player `id` unlocked: the player removing it, the admin's reset, or the player deleted. */
 export function withoutLock(locks: ProfileLocks, id: string): ProfileLocks {
   if (!hasActivePassword(locks, id)) return locks;
   const rest = Object.fromEntries(Object.entries(locks.locks).filter(([key]) => key !== id));

@@ -51,7 +51,7 @@ test.describe('a player\'s own password', () => {
     expectNoErrors(errors);
   });
 
-  test('ft_1_07.AC12 the owner removes the password only with it, and the player then opens with no question', async ({ page }) => {
+  test('ft_1_07.AC12 a player removes their password only with it, and then opens with no question', async ({ page }) => {
     const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
     await pick(page, 'TUVI');
     await waitForScene(page, 'profile');
