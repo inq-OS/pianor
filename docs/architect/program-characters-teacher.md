@@ -23,7 +23,7 @@ The plan for characters, the teacher and the curriculum (d129, d132, d135, d139)
 | [ft_1_26](../features/ft_1_26-teachers-screen.md) | The teacher's screen behind the academic hat | 2 |
 | [ft_1_27](../features/ft_1_27-the-teacher-and-reminders.md) | The teacher as a character, Kiur's reminders | 2 |
 | [ft_1_23](../features/ft_1_23-age-and-text-levels.md) | Age from a birth month, text levels | 3 |
-| [ft_1_20](../features/ft_1_20-action-and-inventory-strip.md) | The band: its first items (a tug's prize) | 2 |
+| [ft_1_20](../features/ft_1_20-action-and-inventory-strip.md) | The backpack: its first items (a tug's prize) | 2 |
 
 ## 2. Contracts
 
@@ -260,7 +260,6 @@ interface MetRecord {
 ```
 
 - Proposed (the builder; a scaffold with the architect's review on its pull request): `taughtOn`, optional, so saves from before it load unchanged and the `world` document stays version 1 (d069.3); a phrase without a day counts from the character's `lastDay` (AX-1: no clean play from before its teaching counts).
-- Changed (the architect, answering a question in ft_1_25): the cool-down is counted in clean plays of the tug's piece, as ft_1_21.AC13 and ft_1_25.AC3 say, not in practice minutes (`lastTugPracticeMinutes` and `cooldownPracticeMinutes` are gone). AX-1: a correct repetition, not time at the piano, earns the next try. No saved document can hold the old field yet (no tug is played in a scene before WP-13), so whether this needs a version step is the dev team's call (save-format-bump skill).
 
 ### A.9 `Presence` (ft_1_25, ft_1_24, ft_1_27)
 

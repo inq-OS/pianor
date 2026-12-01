@@ -110,7 +110,7 @@ An entry says only what holds now (d151): a later decision that changes one rewr
 | [d115](game.md#d115) | Actions and items share one model, and a painted place is used in its picture | ft_1_20, ft_0_13, ft_1_18, core_09 |
 | [d116](workflow.md#d116) | GitHub issues are for people; agents track their own work as tags in the docs | all |
 | [d117](game.md#d117) | After two idle minutes in the room a screensaver visits the open scenes | ft_1_17, ft_1_18, ft_1_19, ft_1_14 |
-| [d118](art.md#d118) | The band and every screen are warm wood; the cold tones stay in the palette as paints | ft_1_20 |
+| [d118](art.md#d118) | Every screen is warm wood; the cold tones stay in the palette as paints | ft_1_20 |
 | [d119](notation.md#d119) | Every staff lies on a sheet of parchment painted in the game for the staff's size | ft_0_05, ft_1_02a |
 | [d120](notation.md#d120) | Pick-up bars are a short first bar and slurs are drawn and graded as legato | core_09, core_01, core_02, core_10 |
 | [d121](notation.md#d121) | Grace notes (pre-notes) are drawn, heard and played, but never scored or required | core_09, ft_1_02, core_01, core_02 |
@@ -137,7 +137,7 @@ An entry says only what holds now (d151): a later decision that changes one rewr
 | [d147](workflow.md#d147) | Unfinished work merges early behind a flag that is off by default instead of waiting on a long branch |  |
 | [d151](workflow.md#d151) | Docs say only what is relevant: the current state, what is planned or partly built, and future or shelved ideas still wanted; anything else is deleted with no trace |  |
 | [d152](workflow.md#d152) | Decisions are kept as one short entry each in seven ledgers by area, not one file each |  |
-| [d153](workflow.md#d153) | Lean: a builder and a painter, an architect that sets one playable goal a week; no work packages, mailboxes, board, scan or triage |  |
+| [d153](workflow.md#d153) | Lean: a builder and a painter, an architect that keeps the barrel level (d283); no work packages, mailboxes, board, scan or triage |  |
 | [d154](art.md#d154) | The student is drawn as a child of about three heads on the template: pick A | ft_1_24, ft_1_22 |
 | [d155](notation.md#d155) | Beams and sixteenths are drawn by our own staff renderer, by the common engraving rules | core_09, ft_Y_04 |
 | [d156](art.md#d156) | What is organic in a painted place moves live, seeded by the day, on one wind: water, fire, beam, fish, gulls, sparks, fireflies and spray | ft_1_19, ft_1_18, ft_1_07 |
@@ -160,7 +160,7 @@ An entry says only what holds now (d151): a later decision that changes one rewr
 | [d174](art.md#d174) | Sky and background are butter smooth; grain and pixel-art crispness lie only on things | ft_1_19 |
 | [d175](art.md#d175) | The southern harbour is a big heavy stone quay seen from west to east, with only the pier, water and visitors' boats, and a world under the water | ft_1_19 |
 | [d176](art.md#d176) | The terrace is the village plaza: a deck on piles over the beach with wooden rails and a small watchtower, no boat, and torches lit at night | ft_1_19 |
-| [d177](art.md#d177) | Meeting a character: the line floats over the speaker's head in their own colour, the tug is a rope board in the band, and Puuvaim is a burl face only there when available | ft_1_21, ft_1_22 |
+| [d177](art.md#d177) | Meeting a character: the line floats over the speaker's head in their own colour, the tug is a rope board along the screen's foot, and Puuvaim is a burl face only there when available | ft_1_21, ft_1_22 |
 | [d178](art.md#d178) | The circle of fifths is a ship's helm whose rim is the ring of counts | ft_1_28 |
 | [d179](game.md#d179) | Keri's place words: the north jetty is for the warden and special characters, most visitors land at the southern docks; the terrace is before the main door, the garden at the house's south-east end | ft_1_19, ft_1_27 |
 | [d180](game.md#d180) | Every place where a painting swaps a real Keri feature for an MI one is logged as a decision; lore and a tour-guide layer are documented only | ft_1_18, ft_1_19 |
@@ -228,7 +228,7 @@ An entry says only what holds now (d151): a later decision that changes one rewr
 | [d245](art.md#d245) | When grain is asked for, the painter first asks which is meant before changing a picture |  |
 | [d246](art.md#d246) | The house on Keri is painted as several scenes, in order: first the right wing looking east toward the lighthouse, then the facade | ft_1_19 |
 | [d247](game.md#d247) | Characters on Keri carry names from folklore; the teacher alone keeps the generic name Õpetaja | ft_1_21, ft_1_22 |
-| [d248](game.md#d248) | The teacher's screens are administrative: no gameplay and no band, only the plain toolbar | ft_1_26 |
+| [d248](game.md#d248) | The teacher's screens are administrative: no gameplay, no strip or bubble, only the plain toolbar | ft_1_26 |
 | [d249](game.md#d249) | Asking a character who they are is a short lesson of its own, in folklore, science or philosophy | ft_1_21, ft_1_22 |
 | [d250](game.md#d250) | A pass on the map of Keri changes only the places it was asked to change, and never moves a place to make it easier to paint | ft_1_18 |
 | [d251](art.md#d251) | Scenery motion is smooth, never stepped: sky and sea move without extra painted frames, the ground stays still and plants sway only a little | ft_1_19 |
