@@ -7,6 +7,7 @@ import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { emptyBook, sendList, setPlayers } from '../../src/core/errands/errands';
 import { parseHomeFile } from '../../src/core/errands/homeFile';
+import { logPath } from './securityLog';
 import { HomeServer } from './server';
 
 /**
@@ -211,6 +212,43 @@ function protocol(name: string, start: () => Promise<Running>, skip: boolean) {
     it('ft_Y_17.AC9 five wrong keys in a row pause the port: even the right key gets nothing', async () => {
       for (let i = 0; i < 5; i++) expect((await call(s.homePort, 'GET', '/api/book', { 'X-Pianor-Key': 'f'.repeat(32) })).status).toBe(401);
       expect((await call(s.homePort, 'GET', '/api/book', { 'X-Pianor-Key': key })).status).toBe(429);
+    });
+
+    it('SEC-15 refused calls, pairings and the switch go into the security log, never a key', async () => {
+      const log = readFileSync(logPath(s.dataFile), 'utf8');
+      const events = log.trim().split(/\r?\n/).map((l) => (JSON.parse(l) as { event: string }).event);
+      for (const event of ['paired', 'helper-on', 'wrong-key', 'paused', 'bad-host', 'cross-origin', 'too-big', 'refused-local']) expect(events).toContain(event);
+      expect(log).not.toContain(key);
+      expect(log).not.toContain('f'.repeat(32));
+    });
+
+    it('SEC-10 a home file of a newer version, not JSON, with a key too many or a bad key hash is refused and kept as it is', async () => {
+      const kept = readFileSync(s.dataFile, 'utf8');
+      const good = JSON.parse(kept) as Record<string, unknown>;
+      const broken = [
+        JSON.stringify({ ...good, schemaVersion: 99 }),
+        JSON.stringify({ ...good, schemaVersion: '1' }),
+        '{"schemaVersion":1,',
+        JSON.stringify({ ...good, extra: true }),
+        JSON.stringify({ ...good, keyHash: 'not-a-hash' }),
+        JSON.stringify({ ...good, helper: { on: 'yes' } }),
+      ];
+      try {
+        for (const text of broken) {
+          writeFileSync(s.dataFile, text);
+          expect((await onGame(s, 'GET', '/home-api/book', LOCAL)).status, text).toBe(500);
+          expect((await onGame(s, 'PUT', '/home-api/book', LOCAL, JSON.stringify({ rev: 1, errands: emptyBook() }))).status, text).toBe(500);
+          expect((await onGame(s, 'POST', '/home-api/pair', LOCAL)).status, text).toBe(500);
+          expect(readFileSync(s.dataFile, 'utf8'), text).toBe(text);
+        }
+        // turned off while the file is broken: the port closes all the same, and the file is kept
+        expect((await onGame(s, 'POST', '/home-api/helper', LOCAL, '{"on":false}')).status).toBe(500);
+        await new Promise((r) => setTimeout(r, 700));
+        expect((await call(s.homePort, 'GET', '/')).status).toBe(0);
+        expect(readFileSync(s.dataFile, 'utf8')).toBe(broken.at(-1));
+      } finally {
+        writeFileSync(s.dataFile, kept);
+      }
     });
 
     // Covers ft_Y_17.AC2.
