@@ -38,8 +38,8 @@ The game opens on a main menu of players; choosing one opens that player's room.
 - **ft_1_07.AC8** The right admin password opens admin features for 30 minutes (memory only, a reload locks); a lock button locks at once and returns to the main menu; when time runs out an open admin screen goes to the gate.
 - **ft_1_07.AC9** Deleting a player: Admin, the password if locked, Players, the player, Delete, Yes on the question ("Delete ANNA?"); the last player cannot be deleted.
 - **ft_1_07.AC10** New player asks for a name; a blank name or one another player has (any case, `core/progression/playerNames`) is refused with the reason, and Back adds nobody. Renaming follows the same rule. At most 10 players per device.
-- **ft_1_07.AC12** The admin menu opens Players and holds what was under Pages; Players lists every player, and each player's own page holds every action on them and none on another player; import, rename, delete, the power user tick and the password reset each ask Yes or No first, and No changes nothing.
 - **ft_1_07.AC11** The bare piano: the keyboard on the main menu opens a plain piano screen with no player, piece, judge, XP or save. It plays the sampled piano and writes every key played on a grand staff as it sounds (the played mark of ft_1_12.AC7; scrolling, or cleared at each new bar), so free play still trains reading (AX-0). Shown always, not only behind the editor flag. `AX-3 provisional:` the rule is the architect's; until built the keyboard keeps the provisional route to the own pieces. (Not built.)
+- **ft_1_07.AC12** The admin menu opens Players and holds what was under Pages; Players lists every player, and each player's own page holds every action on them and none on another player; import, rename, delete, the power user tick and the password reset each ask Yes or No first, and No changes nothing.
 
 ## TODO
 

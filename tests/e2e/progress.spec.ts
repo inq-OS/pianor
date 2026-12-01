@@ -1,7 +1,7 @@
 // Covers ft_0_10.AC2, ft_0_10.AC4, ft_0_15.AC5.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { LITTLE_STEPS, addPlayer, clickButton, expectNoErrors, goToMainMenu, leaveRoom, openAdminPage, openGame, openPiece, pickProfile, playWithKeys, profileButton, nameDone, sceneButton, sceneTexts, showMenuPageWith, toPieceList, toScoreScreen, waitForScene, bandAction } from './helpers';
+import { LITTLE_STEPS, addPlayer, adminConfirmed, clickButton, clickToolbar, openAdminPlayer, expectNoErrors, goToMainMenu, leaveRoom, openAdminPage, openGame, openPiece, pickProfile, playWithKeys, profileButton, nameDone, sceneButton, sceneTexts, showMenuPageWith, toPieceList, toScoreScreen, waitForScene, bandAction } from './helpers';
 
 const progress = (page: Page) =>
   page.evaluate(() => {
@@ -112,16 +112,21 @@ test.describe('saves', () => {
     expectNoErrors(errors);
   });
 
-  test('ft_1_07.AC6: the admin page offers export and import of a player', async ({ page }) => {
+  test('ft_1_07.AC6 ft_1_07.AC12: the admin menu opens Players, which offers import, and each player\'s page offers export', async ({ page }) => {
     const errors = await openGame(page);
     await goToMainMenu(page);
     await waitForScene(page, 'profiles');
     await openAdminPage(page);
-    expect(await sceneTexts(page, 'admin')).toEqual(expect.arrayContaining(['Admin', 'Export player', 'Import player']));
+    expect(await sceneTexts(page, 'admin')).toEqual(expect.arrayContaining(['Admin', 'Players']));
+    await openAdminPlayer(page);
+    expect(await sceneTexts(page, 'adminPlayer')).toEqual(expect.arrayContaining(['Export', 'Rename', 'Delete']));
+    await clickToolbar(page, 'back');
+    await waitForScene(page, 'adminPlayers');
+    expect(await sceneTexts(page, 'adminPlayers')).toContain('Import');
     expectNoErrors(errors);
   });
 
-  test('ft_1_07.AC6: a file that is not a player says so on the admin page', async ({ page }) => {
+  test('ft_1_07.AC6: a file that is not a player says so on the player list', async ({ page }) => {
     const errors = await openGame(page);
     await goToMainMenu(page);
     await waitForScene(page, 'profiles');
@@ -130,33 +135,33 @@ test.describe('saves', () => {
     await page.evaluate(() => {
       window.__game.registry.get('context').files.pick = async () => 'not a player';
     });
-    await clickButton(page, 'admin', 1); // Import player
-    await expect.poll(() => sceneTexts(page, 'admin')).toContain('That file is not a player.');
+    await clickButton(page, 'admin', await sceneButton(page, 'admin', 'Players'));
+    await waitForScene(page, 'adminPlayers');
+    await adminConfirmed(page, 'adminPlayers', 'Import');
+    await expect.poll(() => sceneTexts(page, 'adminPlayers')).toContain('That file is not a player.');
     expectNoErrors(errors);
   });
 
-  test('ft_1_07.AC6 ft_1_07.AC9: rename the active player, then delete it from the delete list after a second tap', async ({ page }) => {
+  test('ft_1_07.AC6 ft_1_07.AC9: rename the active player on their page, then delete them after Yes on the question', async ({ page }) => {
     const errors = await openGame(page);
     await goToMainMenu(page);
     await waitForScene(page, 'profiles');
     await openAdminPage(page);
-    await clickButton(page, 'admin', 2); // Rename player: the name picker, not the browser's box
+    await openAdminPlayer(page);
+    await adminConfirmed(page, 'adminPlayer', 'Rename'); // the name picker, not the browser's box
     await waitForScene(page, 'name');
     // the name is typed on the computer keyboard (ft_1_07.AC6)
     await page.keyboard.type('ZZZ');
     await clickButton(page, 'name', await nameDone(page)); // Done
-    await waitForScene(page, 'admin');
-    await expect.poll(() => sceneTexts(page, 'admin')).toContain('Renamed.');
-    await clickButton(page, 'admin', 3); // Delete player: the list of players
-    await waitForScene(page, 'adminDelete');
-    expect(await sceneTexts(page, 'adminDelete')).toEqual(expect.arrayContaining(['ZZZ', 'VINT', 'KIUR', 'PÄÄSU']));
-    await clickButton(page, 'adminDelete', 0); // the first tap asks
-    await expect.poll(() => sceneTexts(page, 'adminDelete')).toContain('Delete ZZZ?');
+    await waitForScene(page, 'adminPlayer');
+    await expect.poll(() => sceneTexts(page, 'adminPlayer')).toContain('Renamed.');
+    await clickButton(page, 'adminPlayer', await sceneButton(page, 'adminPlayer', 'Delete'));
+    await expect.poll(() => sceneTexts(page, 'adminPlayer')).toContain('Delete ZZZ and all their progress?');
     expect(await page.evaluate(() => window.__game.registry.get('context').profiles.profiles.length as number)).toBe(4);
-    await clickButton(page, 'adminDelete', 0); // the second deletes
-    await expect.poll(() => sceneTexts(page, 'adminDelete')).not.toContain('Delete ZZZ?');
-    expect(await sceneTexts(page, 'adminDelete')).not.toContain('ZZZ');
-    expect(await sceneTexts(page, 'adminDelete')).toEqual(expect.arrayContaining(['VINT', 'KIUR', 'PÄÄSU']));
+    await clickButton(page, 'adminPlayer', await sceneButton(page, 'adminPlayer', 'Yes'));
+    await waitForScene(page, 'adminPlayers');
+    expect(await sceneTexts(page, 'adminPlayers')).not.toContain('ZZZ');
+    expect(await sceneTexts(page, 'adminPlayers')).toEqual(expect.arrayContaining(['VINT', 'KIUR', 'PÄÄSU', 'Deleted.']));
     expectNoErrors(errors);
   });
 
