@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { setLanguage } from '../../core/text/language';
-import { hotkeyLabel } from './hotkeys';
+import { actionForCode, hotkeyLabel } from './hotkeys';
 
 afterEach(() => setLanguage('en'));
 
@@ -14,5 +14,12 @@ describe('hotkeyLabel: the key in brackets after a name', () => {
   it('keeps a letter key as its letter', () => {
     setLanguage('et');
     expect(hotkeyLabel('Lõik', 'section')).toBe('Lõik [Shift+R]');
+  });
+});
+
+describe('the focus key (ft_0_09 rule 1)', () => {
+  it('ft_0_09.AC5 K shows the staff alone, plain (K is no key of the computer-keyboard piano)', () => {
+    expect(actionForCode('KeyK')).toBe('focus');
+    expect(actionForCode('KeyK', true)).toBeNull();
   });
 });

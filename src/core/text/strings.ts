@@ -366,6 +366,9 @@ export const strings = {
   'practice.clickFollow': 'No click while the tempo follows you.',
   'practice.autoReset': 'Start over after 2 bars not played',
   'practice.restart': 'Start again',
+  // the staff alone on the screen (ft_0_09 rule 1); the tooltip says how to come back
+  'practice.focus': 'Focus',
+  'practice.focusTip': 'The staff alone; a click anywhere or Esc brings the rest back',
   'practice.slower': 'Slower',
   'practice.faster': 'Faster',
   'practice.ramp': 'Tempo ramp',

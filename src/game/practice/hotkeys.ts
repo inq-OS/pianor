@@ -4,7 +4,7 @@
  * scene only forwards keys and acts on the result.
  *
  * Keys are physical (`KeyboardEvent.code`). The computer-keyboard piano (`QWERTY_OFFSETS`) is always listening and uses most
- * letters, R among them (F4 one octave down), so R as a plain key must stay a note: the section key is Shift+R. A and F are
+ * letters, R among them (F4 one octave down), so R as a plain key must stay a note: the section key is Shift+R. A, F and K are
  * not piano keys and work plain. The click is Shift+M for the same reason (M is a piano key). Its speed is Shift+= (the "+" key) and
  * Shift+-: the plain +/- keys are no piano keys, but they would read as the tempo percent buttons, which are marked + and - too.
  * The space bar starts the play over from the first bar (`reset`); it has no button (the clean-screen rule).
@@ -12,7 +12,7 @@
 
 import { t, type StringKey } from '../../core/text/strings';
 
-export type HotkeyAction = 'section' | 'noteNames' | 'fingers' | 'click' | 'clickFaster' | 'clickSlower' | 'reset';
+export type HotkeyAction = 'section' | 'noteNames' | 'fingers' | 'click' | 'clickFaster' | 'clickSlower' | 'reset' | 'focus';
 
 /** Key code and the letter shown in brackets, by action. */
 export const HOTKEYS: Readonly<Record<HotkeyAction, { code: string; letter: string; shift?: boolean; name?: StringKey }>> = {
@@ -24,6 +24,8 @@ export const HOTKEYS: Readonly<Record<HotkeyAction, { code: string; letter: stri
   clickSlower: { code: 'Minus', letter: 'Shift+-', shift: true },
   /** The space bar starts the piece (or section) over from its first bar; no piano key uses it. */
   reset: { code: 'Space', letter: 'Space', name: 'key.space' },
+  /** The staff alone on the screen, and back (ft_0_09 rule 1); K is no piano key. */
+  focus: { code: 'KeyK', letter: 'K' },
 };
 
 /** Whether a key starts the play over from the first bar (practice): the space bar, plain. */
