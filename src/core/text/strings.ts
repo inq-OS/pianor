@@ -1455,6 +1455,8 @@ export const strings = {
   'home.picture.table': 'Table',
   'home.picture.plants': 'Plants',
   'home.picture.other': 'Other',
+  'home.snippet.goal': 'Bars {from}–{to}: ♩{start} → ♩{goal}, +{step} a step, ✓×{laps} in a row',
+  'home.snippet.now': 'Now ♩{bpm}, ✓{streak}/{laps}',
   'home.cashIns': 'Cash-in requests',
   'home.cashIns.none': 'None.',
   'home.cashIn.coins': '{count} errand {count|coin|coins} = {euros} €',

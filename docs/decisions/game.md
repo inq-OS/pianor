@@ -652,3 +652,11 @@ Check: `src/core/admin/profileLocks.test.ts` "opens every player when the stored
 Parents and testers need the whole game and the parent's tools on the student's laptop without a child reaching them, so the mark alone gives nothing and a password turned off ends the access. The marks are a per-device record outside every profile (`pianor-admin/power-users`); a damaged record marks nobody. A power user replaces the player named tester, which any child could type.
 
 Check: `src/core/admin/powerUsers.test.ts` "ft_Y_20.AC1 a marked player with no password protection is no power user"
+
+## d318
+
+**A snippet mission is written and sent on the laptop, from the teacher's screen, as an errand list of its own carrier and prize; the parent's page only shows its goal and progress, and confirms it or sends it back.** Features: ft_Y_21, ft_Y_17, ft_1_26.
+
+The bars are picked on the piece's own staff and previewed before Send (d286), so the home port serves no piece titles or bar counts (d315). A snippet is an errand under the `snippet` picture with its goal and progress; only its laps tick it, and the phone can keep or drop it but not make or change one.
+
+Check: `src/core/errands/snippetErrand.test.ts` "ft_Y_21.AC2 a change from the phone keeps a kept snippet as it is, and cannot make a new one"

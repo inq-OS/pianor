@@ -9,7 +9,7 @@ import './page.css';
 import { z } from 'zod';
 import wanderers from '../../content/world/wanderers.json';
 import {
-  ERRAND_PICTURES, MAX_ERRANDS, READY_LINES, TOKENS, VISITORS, cashInCents, cashInMismatch, changeList, coinBalance, confirmErrand, declineCashIn,
+  ERRAND_PICTURES, MAX_ERRANDS, SNIPPET_PICTURE, READY_LINES, TOKENS, VISITORS, cashInCents, cashInMismatch, changeList, coinBalance, confirmErrand, declineCashIn,
   COIN_PRESETS, MAX_SAVED, forgetErrand, markPaid, remindErrand, saveErrand, openListOf, sendBack, sendList, setCoinCents, takeBack,
   type Carrier, type Errand, type ErrandBook, type ErrandList, type ErrandState, type Prize, type ReadyLine, type SavedErrand, type Step,
 } from '../core/errands/errands';
@@ -271,6 +271,7 @@ function openList(book: ErrandBook, list: ErrandList): HTMLElement {
         box(shown, pending !== null),
         pic(e.picture),
         h('span', { class: 'words' }, e.words),
+        snippetText(e),
         !pending && h('span', { class: 'state' }, t(`home.state.${e.state}` as StringKey)),
         !pending && e.lineOwed && h('span', { class: 'note' }, t('home.lineOwed')),
         !pending && e.state === 'ticked' && h('span', { class: 'row' },
@@ -285,6 +286,17 @@ function openList(book: ErrandBook, list: ErrandList): HTMLElement {
             h('button', { onclick: () => { state.pending = null; render(); } }, t('home.cancel')))));
     }),
     listActions(list));
+}
+
+/** A snippet mission's goal and where the student is (ft_Y_21): written on the laptop, only shown here. */
+function snippetText(e: Errand): HTMLElement | false {
+  const s = e.snippet;
+  const p = e.progress;
+  if (!s || !p) return false;
+  return h('span', { class: 'note' },
+    t('home.snippet.goal', { from: s.from, to: s.to, start: s.startBpm, goal: s.goalBpm, step: s.stepBpm, laps: s.goalLaps }),
+    ' · ',
+    t('home.snippet.now', { bpm: p.bpm, streak: p.streak, laps: s.goalLaps }));
 }
 
 function newDraft(): Draft {
@@ -340,7 +352,10 @@ function draftForm(book: ErrandBook, draft: Draft): HTMLElement {
   return h('section', {},
     h('h2', {}, t(draft.editing ? 'home.list.change' : 'home.new')),
     h('h3', {}, t('home.new.errands')),
-    ...draft.errands.map((e, i) => h('div', { class: 'card' },
+    ...draft.errands.map((e, i) => e.picture === SNIPPET_PICTURE ? h('div', { class: 'card' },
+      // a snippet is written on the laptop (ft_Y_21): a change keeps it as it is, or drops it
+      h('div', { class: 'row' }, box(e.state ?? 'open'), pic(SNIPPET_PICTURE), h('span', { class: 'words' }, e.words)),
+      draft.errands.length > 1 && h('div', { class: 'bar' }, h('button', { class: 'danger', onclick: () => { draft.errands.splice(i, 1); render(); } }, t('home.new.remove')))) : h('div', { class: 'card' },
       // an errand of the list being changed keeps its state: shown, so the parent sees what a change keeps
       e.state !== undefined && h('div', { class: 'row' }, box(e.state), h('span', { class: 'state' }, t(`home.state.${e.state}` as StringKey))),
       ...savedErrands(book, e),
