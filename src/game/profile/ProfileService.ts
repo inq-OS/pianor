@@ -466,6 +466,16 @@ export class ProfileService {
     return (await this.loadOk(id))?.practice ?? null;
   }
 
+  /**
+   * Any player's learning records of a piece, read only (the teacher's screen, ft_1_32): the active player's from memory,
+   * another's from its save; a piece never started is at its start; null when that save cannot be read.
+   */
+  async learnProgressFor(id: string, pieceId: string): Promise<LearnProgress | null> {
+    if (id === this.active.id) return this.learnProgressOf(pieceId);
+    const profile = await this.loadOk(id);
+    return profile ? (profile.learning?.[pieceId] ?? START_PROGRESS) : null;
+  }
+
   /** A player's curriculum (the teacher's screen, ft_1_26; the `curriculum` save document, d136); null when it cannot be read. */
   async curriculumOf(id: string): Promise<Curriculum | null> {
     const loaded = await this.options.repository.loadDocument(id, 'curriculum').catch(() => null);

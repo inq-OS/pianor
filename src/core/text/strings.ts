@@ -255,6 +255,7 @@ export const strings = {
   'teacher.remove': 'Remove',
   'teacher.more': 'More',
   'teacher.less': 'Less',
+  'teacher.learning': 'Learning',
   'teacher.field.deadline': 'Deadline',
   'teacher.field.priority': 'Priority (1 to 10)',
   'teacher.field.base': 'Base expectation',
