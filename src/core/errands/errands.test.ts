@@ -377,6 +377,8 @@ describe('errands from home: a coin is worth what it was worth the day it was ea
     book = ok(markPaid(book, 'c1'));
     book = ok(askCashIn(book, { id: 'c2', player: 'p1', item: { kind: 'errand-coins', count: 1 } }));
     expect(cashInCents(book, book.cashIns.at(-1)!)).toBe(200);
+    // a paid cash-in keeps the sum it was paid at
+    expect(cashInCents(book, book.cashIns[0]!)).toBe(400);
   });
 
   it('a grant written before coins kept their value counts at the value set now', () => {

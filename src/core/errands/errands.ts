@@ -375,6 +375,8 @@ export function cashInCents(book: ErrandBook, ask: CashIn): number {
   let spent = 0;
   for (const h of book.history) {
     if (h.player !== ask.player) continue;
+    // a paid cash-in: the coins paid out before its own line
+    if (h.kind === 'paid' && h.ref === ask.id) break;
     if (h.kind === 'granted') for (let i = 0; i < h.coins; i++) values.push(h.cents ?? book.coinCents);
     else spent += h.coins;
   }
