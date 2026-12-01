@@ -21,14 +21,19 @@ export interface PowerUsers {
 /** The marks on the device's own store (outside every profile). A read that fails marks nobody, a lookup that fails gives no access. */
 export function createPowerUsers(store: KeyValueStore, passwords: PasswordState): PowerUsers {
   const known = new Map<string, boolean>();
+  /** The latest lookup per player: an older one that finishes later never overwrites a newer answer. */
+  const latest = new Map<string, number>();
+  let lookups = 0;
   const read = () => store.get(POWER_USERS_KEY).catch(() => null).then(parsePowerUsers);
   const refresh = async (profileId: string): Promise<boolean> => {
+    const lookup = ++lookups;
+    latest.set(profileId, lookup);
     const [marked, password] = await Promise.all([
       read().then((record) => isMarked(record, profileId)),
       passwords.hasActivePassword(profileId).catch(() => false),
     ]);
     const full = isPowerUser({ marked, password });
-    known.set(profileId, full);
+    if (latest.get(profileId) === lookup) known.set(profileId, full);
     return full;
   };
   return {

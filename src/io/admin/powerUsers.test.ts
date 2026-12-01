@@ -53,4 +53,20 @@ describe('the power-user marks on a store (ft_Y_20)', () => {
     await users.setMarked('p1', true);
     expect(await users.refresh('p1')).toBe(false);
   });
+
+  it('keeps the newest answer when two lookups for one player finish out of order', async () => {
+    const answers: ((on: boolean) => void)[] = [];
+    const store = new MemoryStore();
+    await store.set(POWER_USERS_KEY, JSON.stringify({ schemaVersion: 1, marked: ['p1'] }));
+    const users = createPowerUsers(store, { hasActivePassword: () => new Promise((resolve) => answers.push(resolve)) });
+    const older = users.refresh('p1');
+    const newer = users.refresh('p1');
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(answers).toHaveLength(2);
+    answers.at(-1)!(false);
+    await newer;
+    answers.at(-2)!(true);
+    await older;
+    expect(users.fullAccess('p1')).toBe(false);
+  });
 });
