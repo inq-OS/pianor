@@ -1,15 +1,33 @@
 import { describe, expect, it } from 'vitest';
 import { emptyBook, setCoinCents } from '../../core/errands/errands';
 import { createHomeClient, type Fetch } from './homeClient';
+import { ANSWER_SIG_HEADER, NONCE_HEADER, SIG_HEADER, TIME_HEADER, answerBase, macKey, requestBase, sign } from './sign';
 
-/** A pretend server: the book at a rev, answering as tools/home/server.ts does. */
-function fakeServer(start = 0) {
+const KEY = 'k'.repeat(32);
+
+/**
+ * A pretend server: the book at a rev, answering as tools/home/server.ts does; a call signed with KEY (at the server's
+ * clock, `clock`) gets a signed answer, any other parent call 401 with the server's time.
+ */
+function fakeServer(start = 0, clock = 1000) {
   const state = { rev: start, errands: emptyBook(), calls: [] as { url: string; method: string; headers: Record<string, string> }[] };
   const fetch: Fetch = (url, init = {}) => {
     const method = init.method ?? 'GET';
     const headers = (init.headers ?? {}) as Record<string, string>;
     state.calls.push({ url, method, headers });
-    const answer = (status: number, body?: unknown) => Promise.resolve(new Response(body === undefined ? null : JSON.stringify(body), { status }));
+    const signed = headers[SIG_HEADER] !== undefined;
+    const nonce = headers[NONCE_HEADER] ?? '';
+    const answer = (status: number, body?: unknown) => {
+      const text = body === undefined ? '' : JSON.stringify(body);
+      const out: Record<string, string> = signed ? { [ANSWER_SIG_HEADER]: sign(macKey(KEY), answerBase(status, nonce, text)) } : {};
+      return Promise.resolve(new Response(text === '' ? null : text, { status, headers: out }));
+    };
+    if (signed) {
+      const path = url.replace(/^https?:\/\/[^/]+/u, '');
+      const time = Number(headers[TIME_HEADER]);
+      const good = headers[SIG_HEADER] === sign(macKey(KEY), requestBase(method, path, time, nonce, typeof init.body === 'string' ? init.body : ''));
+      if (!good || Math.abs(time - clock) > 60_000) return Promise.resolve(new Response(null, { status: 401, headers: { [TIME_HEADER]: String(clock) } }));
+    }
     if (url.endsWith('/book') && method === 'GET') return answer(200, { rev: state.rev, errands: state.errands });
     if (url.endsWith('/book') && method === 'PUT') {
       const sent = JSON.parse(init.body as string) as { rev: number; errands: typeof state.errands };
@@ -26,14 +44,26 @@ function fakeServer(start = 0) {
 }
 
 describe('the home client (ft_Y_17)', () => {
-  it('the game calls /home-api/ with its header; the parent page calls /api/book with the key', async () => {
+  it('the game calls /home-api/ with its header; the parent page signs its /api/book calls and never sends the key (SEC-07)', async () => {
     const server = fakeServer();
     await createHomeClient({ kind: 'game' }, server.fetch).readBook();
-    await createHomeClient({ kind: 'parent', key: 'k'.repeat(32) }, server.fetch).readBook();
-    expect(server.state.calls.map((c) => [c.url, c.headers])).toEqual([
-      ['/home-api/book', { 'X-Pianor-Home': '1' }],
-      ['/api/book', { 'X-Pianor-Key': 'k'.repeat(32) }],
+    expect(await createHomeClient({ kind: 'parent', key: KEY }, server.fetch, '', () => 1000).readBook()).toMatchObject({ ok: true, rev: 0 });
+    expect(server.state.calls.map((c) => [c.url, Object.keys(c.headers).sort()])).toEqual([
+      ['/home-api/book', ['X-Pianor-Home']],
+      ['/api/book', [NONCE_HEADER, SIG_HEADER, TIME_HEADER]],
     ]);
+    expect(JSON.stringify(server.state.calls)).not.toContain(KEY);
+  });
+
+  it('a phone whose clock is off signs once more with the laptop\'s time (SEC-07)', async () => {
+    const server = fakeServer(0, 10_000_000);
+    expect(await createHomeClient({ kind: 'parent', key: KEY }, server.fetch, '', () => 1000).readBook()).toMatchObject({ ok: true });
+    expect(server.state.calls).toHaveLength(2);
+  });
+
+  it('an answer not signed with the key is not used: it is not the laptop (SEC-07)', async () => {
+    const forged: Fetch = () => Promise.resolve(new Response(JSON.stringify({ rev: 0, errands: emptyBook() }), { status: 200 }));
+    expect(await createHomeClient({ kind: 'parent', key: KEY }, forged).readBook()).toEqual({ ok: false, why: 'unavailable' });
   });
 
   it('a change reads, applies a rule and writes; a stale write reads again and applies it again', async () => {
