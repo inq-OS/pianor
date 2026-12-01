@@ -103,6 +103,7 @@ export const strings = {
   // the chord trainer's steps (content/trainer/chords.json names them by these keys)
   'chords.step.c1': 'White triads',
   'chords.step.c2': 'All triads',
+  'chords.step.c4': 'Triads with a note',
   'chords.step.c3': 'Sevenths',
   // the result of a round in the shape and chord trainers (core/trainer/trainerResult.ts)
   'trainerResult.withXp': '{result}  +{xp} XP',

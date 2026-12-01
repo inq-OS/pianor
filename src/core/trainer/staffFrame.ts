@@ -4,7 +4,7 @@
  * note the screen can show, in the clef it would be drawn in. Pure: no DOM, no engine.
  */
 import type { Chart } from '../chart/schema.ts';
-import { midiToSpelling, staffPosition, type Clef } from '../chart/pitch.ts';
+import { midiToSpelling, staffPosition, type Clef, type Spelling } from '../chart/pitch.ts';
 import { PPQ } from '../chart/time.ts';
 import { layoutForSettings, type StaffSettings } from '../layout/staffSettings.ts';
 import type { StaffLayout, StaffLayoutOptions, StaffReserve } from '../layout/staffTypes.ts';
@@ -38,9 +38,9 @@ function rangeReserve(range: TrainerRange): StaffReserve {
  * leaves the staff where it is; a step that needs a smaller staff (the whole keyboard) gets its own.
  * AX-3 provisional: steps of the same size share a staff.
  */
-export function noteTrainerLayout(target: number, ranges: readonly TrainerRange[], index: number, options: StaffLayoutOptions, settings: StaffSettings): StaffLayout {
+export function noteTrainerLayout(target: number, ranges: readonly TrainerRange[], index: number, options: StaffLayoutOptions, settings: StaffSettings, spelling?: Spelling): StaffLayout {
   const own = ranges[index]!;
-  const chart = trainerChart(target, own);
+  const chart = trainerChart(target, own, spelling);
   const sizeOf = (range: TrainerRange) => layoutForSettings(chart, { ...options, reserve: rangeReserve(range) }, settings).staffSpace;
   const size = sizeOf(own);
   let frame = own;

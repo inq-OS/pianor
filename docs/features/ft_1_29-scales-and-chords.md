@@ -3,8 +3,8 @@ id: "ft_1_29"
 title: "Scales and chords trainer"
 scope: "The rest of the theory trainer under Practice theory: play a scale or chord of a chosen key from the staff, play a chord from its name, a scale switcher, and a chord namer for the keys pressed"
 effort: "large"
-status: "slices A to D built: a scale or triad of a chosen key and hand, a chord from its name in three steps, the scale switcher, and the chord namer; slice B's staff-note step open; verified on the virtual device only"
-completeness: 85
+status: "slices A to D built: a scale or triad of a chosen key and hand, a chord from its name in four steps (one with a note on the staff), the scale switcher, and the chord namer; verified on the virtual device only"
+completeness: 90
 depends_on: ["ft_0_17", "ft_1_28"]
 ---
 # ft_1_29: Scales and chords trainer
@@ -35,6 +35,7 @@ Key names in Estonian follow the way Estonian music teaching writes them (C-duur
 - A fourth picture on the stand's panel, three notes on one stem (`chordBoard`, a first sketch), opens `ChordTrainerScene`; the rules are `src/core/trainer/chordTrainer.ts` (`loadChordContent`, `parseChord`, `chordLabel`, `ChordRound`), the chords `content/trainer/chords.json` (`schemaVersion` 2; a version 1 file, with small letters for minor and step names as text, is migrated on load by `migrateChordContent`).
 - A chord name is a capital root letter, an optional `b` or `#` and a suffix the dictionary knows (`m` for minor, `7`, `m7`, `maj7`, `6`, `m6`, `dim`, `m7b5`): Am, F#m, Dm7, never a small letter, which a child reads as a note name. A step with a name the dictionary does not know fails to load. Steps, each named by a string key the step button shows after its stairs, as every trainer's step reads: triads on white keys, all twelve major and minor triads, seventh chords.
 - The chord counts once every one of its pitch classes is among the keys pressed for it and still down, in any octave or inversion; a key still down from the last chord counts when it is in the new one (keeping a common tone), and one that is not counts for nothing and costs nothing. A key outside the chord costs a life and is named, spelled on the side of the chord's key (`wrongKeySpelling`: the key signature of its root as a major or minor key, flats for F, Bb, Cm or Dm, sharps otherwise). XP is 10 per note of a right chord, kept on a loss. After the last life one line says how many chords were played and the XP; a level the XP reached shows as "Level N" until the next round.
+- The third step, Triads with a note (`staffNote` on the step in the content, an optional field), draws one of each chord's notes as a whole note on the treble staff under its name (`ChordRound.staffNote`); the chord counts only once that key itself is held, the others in any octave, so the note is read from the staff (AX-0.1). `AX-3 provisional:` the note is in octave 4 (middle C to the B above), spelled on the side of the chord's key as a wrong key is; the step asks the white-key majors and minors and Bb.
 - `AX-3 provisional:` any key of the keyboard counts, not only the level's range; the pixel font has no sharp sign, so a sharp is written #. TODO(architect, R2): decide whether a chord must be played inside the player's level range, as AC2 says.
 
 ## Slice C as built
@@ -55,11 +56,11 @@ Key names in Estonian follow the way Estonian music teaching writes them (C-duur
 - **ft_1_29.AC2** Slice B: every chord of a step is accepted in any inversion and octave inside the range, and only with all its notes held; a wrong note names itself.
 - **ft_1_29.AC3** Slice C: after each bar the scale name changes and the next awaited note belongs to the new scale.
 - **ft_1_29.AC4** Slice D: `nameChord` names every triad and seventh chord of the dictionary in every inversion (property test), and says nothing for a set it does not know.
+- **ft_1_29.AC6** Slice B's staff-note step: each chord shows one of its notes on the staff, and the chord counts only once that key, in that octave, is held with the others.
 - **ft_1_29.AC5** Steps and the dictionary are validated content; adding a step needs no code change; no save change beyond the trainer XP of ft_0_17.
 
 ## TODO
 
-- TODO(builder, R2): slice B's last step, one note on the staff that must be in the chord, test first in `src/core/trainer/`.
 - TODO(painter, R2): the stand panel's pictures for the new trainers (scale, chord, switcher), from the free packs first; slice A's three steps (`scaleSteps`) are a first sketch to repaint.
 - NEEDS-HUMAN: play a scale and a triad on the EZ-220 in the trainer, both hands, a few chords from their names, the scale switcher, and the chord names for held keys.
 - TODO(builder, Later): light the scale's or chord's keys on the EZ-220 once ft_Y_06's real output works (needs the silent-light test there).
