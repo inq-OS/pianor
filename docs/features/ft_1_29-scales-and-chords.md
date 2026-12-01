@@ -56,8 +56,8 @@ Key names in Estonian follow the way Estonian music teaching writes them (C-duur
 - **ft_1_29.AC2** Slice B: every chord of a step is accepted in any inversion and octave inside the range, and only with all its notes held; a wrong note names itself.
 - **ft_1_29.AC3** Slice C: after each bar the scale name changes and the next awaited note belongs to the new scale.
 - **ft_1_29.AC4** Slice D: `nameChord` names every triad and seventh chord of the dictionary in every inversion (property test), and says nothing for a set it does not know.
-- **ft_1_29.AC6** Slice B's staff-note step: each chord shows one of its notes on the staff, and the chord counts only once that key, in that octave, is held with the others.
 - **ft_1_29.AC5** Steps and the dictionary are validated content; adding a step needs no code change; no save change beyond the trainer XP of ft_0_17.
+- **ft_1_29.AC6** Slice B's staff-note step: each chord shows one of its notes on the staff, and the chord counts only once that key, in that octave, is held with the others.
 
 ## TODO
 

@@ -211,12 +211,13 @@ describe('a chord with one of its notes on the staff (ft_1_29.AC6)', () => {
     expect(round.state().solved).toBe(1);
   });
 
-  it('ft_1_29.AC6 each new chord shows a new key of its own, from the same seed the same keys', () => {
+  it('ft_1_29.AC6 each chord shows a key of its own chord, and the same seed shows the same keys', () => {
     const keys = (seed: string) => {
       const round = staffRound(['C', 'F', 'G'], seed);
       const shown: number[] = [];
       for (let i = 0; i < 8; i++) {
         const note = round.staffNote()!;
+        expect(round.target().pitchClasses).toContain(note.midi % 12);
         shown.push(note.midi);
         const chord = round.target().pitchClasses.map((pc) => 48 + pc);
         press(round, [...chord, note.midi]);

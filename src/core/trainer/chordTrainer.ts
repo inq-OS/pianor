@@ -157,7 +157,6 @@ export interface ChordRoundState {
   over: boolean;
 }
 
-/** One round on step `stepIndex` of `content`: chords drawn from the step by `seed`, never the same one twice in a row. */
 /**
  * The note of the chord the staff shows (ft_1_29.AC6): its key and how it is written. AX-3 provisional: in octave 4, on the
  * treble staff from middle C up, spelled on the side of the chord's key (`wrongKeySpelling`).
@@ -170,6 +169,7 @@ export interface StaffNote {
 /** The staff note's octave starts at middle C. */
 const STAFF_NOTE_LOW = 60;
 
+/** One round on step `stepIndex` of `content`: chords drawn from the step by `seed`, never the same one twice in a row. */
 export class ChordRound {
   private readonly chords: Chord[];
   private current: Chord;
