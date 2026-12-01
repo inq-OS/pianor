@@ -12,28 +12,26 @@ export const ADMIN_SETTINGS_SCHEMA_VERSION = 1;
 export const ADMIN_SETTINGS_KEY = 'pianor-admin/settings';
 
 export interface AdminSettings {
-  /** On: Tempo mode grades how long each note is held (d093). Off: it judges onsets only, as before slice f. */
-  gradeNoteLength: boolean;
   /** The piano this computer plays: the full recordings, or the light ones that take about a fifth of the memory (ft_0_07.AC3). */
   pianoSound: PianoSoundKind;
 }
 
 /** The settings a fresh device uses. */
-export const DEFAULT_ADMIN_SETTINGS: AdminSettings = { gradeNoteLength: true, pianoSound: 'full' };
+export const DEFAULT_ADMIN_SETTINGS: AdminSettings = { pianoSound: 'full' };
 
 /**
  * The stored JSON. A missing field takes its default, so a record written before a field existed reads as before and needs
- * no new schema version (`pianoSound`, then its `keyboard` value).
+ * no new schema version (`pianoSound`, then its `keyboard` value). A field no longer kept (the note-length switch, d093) is
+ * dropped when read.
  */
 const storedSettings = z.object({
   schemaVersion: z.literal(ADMIN_SETTINGS_SCHEMA_VERSION),
-  gradeNoteLength: z.boolean().optional(),
   pianoSound: z.enum(['full', 'light', 'keyboard']).optional(),
 });
 
 /** The settings as stored (JSON). */
 export function serializeAdminSettings(settings: AdminSettings): string {
-  return JSON.stringify({ schemaVersion: ADMIN_SETTINGS_SCHEMA_VERSION, gradeNoteLength: settings.gradeNoteLength, pianoSound: settings.pianoSound });
+  return JSON.stringify({ schemaVersion: ADMIN_SETTINGS_SCHEMA_VERSION, pianoSound: settings.pianoSound });
 }
 
 /**
@@ -51,7 +49,6 @@ export function parseAdminSettings(raw: string | null): AdminSettings {
   const parsed = storedSettings.safeParse(value);
   if (!parsed.success) return { ...DEFAULT_ADMIN_SETTINGS };
   return {
-    gradeNoteLength: parsed.data.gradeNoteLength ?? DEFAULT_ADMIN_SETTINGS.gradeNoteLength,
     pianoSound: parsed.data.pianoSound ?? DEFAULT_ADMIN_SETTINGS.pianoSound,
   };
 }

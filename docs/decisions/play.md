@@ -89,7 +89,7 @@ Check: `src/core/progression/stats.test.ts` "has the provisional numbers: the la
 
 **Tempo mode grades how long each note is held.** Features: core_01.
 
-A note's score is its press score times a hold factor: 1 when held at least `max(85% of the value, value - 80 ms)` (a tie chain is one value), falling linearly to 0.5 for a tap; the numbers live in one config object (provisional). Legato overlap, a lost note-off and a release under the sustain pedal never lower it, holding into a rest is not graded, and a note is never missed for its length. It is always on for players; the admin hub has a per-device "Grade note length" switch (default on, off restores the onset-only judge) in `pianor-admin/settings` (`schemaVersion` 1). Bar, phrase and piece results complete once every note starting in them has a hold result, so judge event version goes up (old read); the hold is an optional field beside `noteTimings` (no save bump). Wait mode is unchanged. Real EZ-220 pedal and feel need a human.
+A note's score is its press score times a hold factor: 1 when held at least `max(85% of the value, value - 80 ms)` (a tie chain is one value), falling linearly to 0.5 for a tap; the numbers live in one config object (provisional). Legato overlap, a lost note-off and a release under the sustain pedal never lower it, holding into a rest is not graded, and a note is never missed for its length. It is always on, with no switch; the practice modes (Wait mode first) are the way round it. Bar, phrase and piece results complete once every note starting in them has a hold result, so judge event version goes up (old read); the hold is an optional field beside `noteTimings` (no save bump). Wait mode is unchanged. Real EZ-220 pedal and feel need a human.
 
 Check: `src/core/judge/tempo.hold.test.ts` "core_01.AC6: the press score is multiplied by the hold factor"; `src/core/judge/tempo.hold.test.ts` "core_01.AC6: a tie chain is one value"; `src/core/judge/tempo.hold.test.ts` "core_01.AC6: legato overlap is right playing"; `src/core/judge/tempo.hold.test.ts` "core_01.AC6: a lost note-off counts as held in full once the hold is due"
 
@@ -115,7 +115,7 @@ Check: `src/core/learn/plan.test.ts` "grows bar by bar inside chunks of four, co
 
 Light is 5-second mono samples (about 20 MB, the full set about 110 MB). EZ-220 sends the game's own notes as MIDI on channel 2 with the Grand Piano program and loads no samples, because channel 1 lights the keys and would give answers away (AX-0); that channel 2 stays dark is unverified until a person tries it on the real keyboard (`docs/hardware-notes.md`).
 
-Check: `src/io/admin/adminAccess.test.ts` "ft_0_07.AC3 is the full piano on a fresh device, light once chosen, and leaves the note-length switch alone"; `src/io/audio/SamplerPiano.test.ts` "starts light when asked: every sample one channel, cut short"; `src/io/audio/lightSample.test.ts` "is one channel, the average of the"
+Check: `src/io/admin/adminAccess.test.ts` "ft_0_07.AC3 is the full piano on a fresh device, and light once chosen"; `src/io/audio/SamplerPiano.test.ts` "starts light when asked: every sample one channel, cut short"; `src/io/audio/lightSample.test.ts` "is one channel, the average of the"
 
 ## d236
 

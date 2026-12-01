@@ -12,7 +12,6 @@ export interface AdminAccess extends PasswordLock {
   drafts: () => Promise<boolean>;
   setDrafts: (on: boolean) => Promise<void>;
   settings: () => Promise<AdminSettings>;
-  setGradeNoteLength: (on: boolean) => Promise<void>;
   setPianoSound: (sound: PianoSoundKind) => Promise<void>;
 }
 
@@ -30,9 +29,6 @@ export function createAdminAccess(store: KeyValueStore, now: () => number = Date
       else await store.remove(ADMIN_DRAFTS_KEY);
     },
     settings: readSettings,
-    setGradeNoteLength: async (on) => {
-      await store.set(ADMIN_SETTINGS_KEY, serializeAdminSettings({ ...(await readSettings()), gradeNoteLength: on }));
-    },
     setPianoSound: async (sound) => {
       await store.set(ADMIN_SETTINGS_KEY, serializeAdminSettings({ ...(await readSettings()), pianoSound: sound }));
     },

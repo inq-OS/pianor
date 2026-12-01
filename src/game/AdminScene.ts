@@ -75,20 +75,10 @@ export class AdminScene extends AdminAskScene {
     };
     let top = this.flow([{ label: t('admin.players'), icon: TOOL_ICONS.head, onClick: () => startScene(this, 'adminPlayers') }], area(FIRST_Y), ROW_HEIGHT, GAP);
 
-    const gradeLength = contextOf(this).adminSettings.gradeNoteLength;
     const sound = contextOf(this).adminSettings.pianoSound;
     const device: FlowCell[] = [
       { label: t('adminPages.spike'), icon: ICONS.freePlay, onClick: () => this.open('spike.html') },
       { label: t('admin.password'), icon: ICONS.admin, onClick: () => startScene(this, 'adminPassword') },
-      {
-        label: t(gradeLength ? 'adminPages.gradeLength' : 'adminPages.gradeLengthOff'), icon: TOOL_ICONS.noteNames,
-        onClick: () => void admin.setGradeNoteLength(!gradeLength)
-          .then(() => {
-            contextOf(this).adminSettings = { ...contextOf(this).adminSettings, gradeNoteLength: !gradeLength };
-            this.scene.restart({ status: t('adminPages.gradeLengthNote') });
-          })
-          .catch(() => this.scene.restart({ status: t('admin.failed') })),
-      },
       // the piano (ft_0_07.AC3, AC4): full samples, light ones (short and mono), or the attached EZ-220; switched while the game runs
       {
         label: t(PIANO_LABELS[sound]), icon: ICONS.ear,
