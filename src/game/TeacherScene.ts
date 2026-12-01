@@ -236,6 +236,8 @@ export class TeacherScene extends PixelScene {
       { label: t('teacher.add'), disabled: this.curriculum === null, onClick: () => startScene(this, 'teacherPiece', { player: this.player }) },
       // when she comes to test: the weekly days, the time, a test ordered for later (ft_1_26.AC9)
       { label: t('teacher.tests'), disabled: this.curriculum === null, onClick: () => startScene(this, 'teacherTests', { player: this.player }) },
+      // a snippet mission for this player, sent as a list of its own (ft_Y_21, d318)
+      { label: t('teacher.snippet'), onClick: () => startScene(this, 'teacherSnippet', { player: this.player }) },
       // the characters for this player: on, days, how often, piece, neediness; the wanderers sent (ft_1_37)
       { label: t('teacher.cast'), disabled: this.curriculum === null, onClick: () => startScene(this, 'teacherCast', { player: this.player }) },
       { label: t('teacher.password'), onClick: () => startScene(this, 'teacherPassword') },

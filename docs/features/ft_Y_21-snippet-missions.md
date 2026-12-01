@@ -3,8 +3,8 @@ id: "ft_Y_21"
 title: "Snippet missions"
 scope: "The teacher sends a player a short snippet of a piece with a clear goal (these bars, from this tempo, up by at most this many BPM a step, done at so many clean laps in a row at the goal tempo); it comes as one more kind of errand on the player's list, opens the snippet as a looped section with the tempo ramp set, counts the clean laps by itself and ticks the errand when the goal is reached"
 effort: "medium"
-status: "in progress; the pure rules of a snippet and its laps, the snippet as an errand of the book and its row on the parent's page built; the teacher's side and the game's side to come"
-completeness: 35
+status: "in progress; the pure rules, the snippet as an errand of the book with its row on the parent's page, and the teacher's Snippet page built; the game's side (the list sheet, the practice screen, the laps written back) to come"
+completeness: 60
 depends_on: ["ft_Y_17", "ft_1_26", "core_03", "core_01"]
 ---
 # ft_Y_21: Snippet missions
@@ -42,7 +42,7 @@ All AX-3 provisional until built and tried.
 
 1. Built: the pure rules in `src/core/errands/snippet.ts` (`snippetSchema`, `snippetAfterLap`, `goalReached`; the lap's clean comes from core_03's `cleanLap`), tests first (AC1, AC3, AC4).
 2. Built: the errand kind in `errands.ts` (`SNIPPET_PICTURE`, the errand's `snippet` and `progress`, `snippetLap`; `tickErrand` and `untickErrand` refuse a snippet; `sendBack` starts it over), tests first (`snippetErrand.test.ts`); an old book reads as it is (d069.3, the home file stays at version 1); `pianor.ps1` checks the words only and takes the new fields as they are; the parent's page shows a snippet's goal and progress (`home.snippet.*`) and in a change keeps or drops it.
-3. The teacher's side: a Snippet page from the list's toolbar of the teacher's screen (a new scene, so the piece page stays as it is), with a preview of the snippet on the staff before Send (d286).
+3. Built: the teacher's Snippet page (`TeacherSnippetScene`, the rules of the form in `game/teacher/snippetForm.ts`), from Snippet on the teacher's list toolbar: the pieces to pick from; the piece's own staff, where a tap marks the first bar and a second the last (tinted, A with the goal over the first, B over the last); the numbers on the register (start ±1 ±10, step 1 to 5, goal ±1 ±10, laps 1 to 20, hands, carrier, prize); Preview shows the staff with what will be sent written over it (d286), and Send writes it as a list through the game's home calls (`tests/e2e/snippet-missions.spec.ts`). A player with a list still open gets none until it is done or taken back. AX-3 provisional: a new snippet starts at four fifths of the piece's tempo and aims at the piece's own.
 4. The game's side: the row on the list sheet and the desk close-up, the press into the practice screen, the goal marks on the A mark, the write back of tempo and count.
 5. End-to-end: a pretend phone sends a list with one snippet, the virtual EZ-220 plays clean laps until it ticks.
 
