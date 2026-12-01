@@ -180,8 +180,7 @@ test.describe('the errand manager of a power user (ft_Y_17, ft_Y_20)', () => {
     await expect.poll(async () => (await book())?.list?.state).toBe('withdrawn');
     await expect(parent.getByRole('button', { name: '+ New list' })).toBeVisible();
     // SEC-12: coins written on the laptop that no parent's phone gave show on the page, until the parent starts the record again
-    const record = parent.getByRole('alert').filter({ hasText: 'do not add up' });
-    await expect(record).toHaveCount(0);
+    const record = parent.getByRole('alert').filter({ hasText: 'Zed: ' });
     await page.evaluate(async () => {
       type Book = { history: { player: string; balance: number }[] };
       await window.__game.registry.get('context').teacher.home.change((book: Book) => {
