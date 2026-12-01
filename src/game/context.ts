@@ -40,13 +40,13 @@ export interface GameFlags {
   staffDemo: StaffDemoView;
   /** Dev-only sky switches (ft_1_14 AC6): a forced phase and an instant; both null in a production build. */
   sky: { phase: SkyPhase | null; now: number | null; wind: Wind | null };
-  /** True in a dev server: the admin Pages list the dev pages and the draft switch. False in a production build. */
+  /** True in a dev server: the admin screen lists the dev pages and the draft switch. False in a production build. */
   devTools: boolean;
   /** Dev-only autoplay (`?autoplay=1`): the game starts on the piece list, where the director expects it. False in a production build. */
   autoplay: boolean;
   /** Draft pieces show here without the admin switch (a plain dev server). False in `npm run start`, where the switch decides. */
   draftsShown: boolean;
-  /** The address of this page (`index.html`), so a page link can be made from it (the admin Pages). */
+  /** The address of this page (`index.html`), so a page link can be made from it (the admin screen). */
   pageBase: string;
   /** The first-run intro (`?intro=`, ft_1_31): `auto` for a new player, `force` always, `off` never. */
   intro: 'auto' | 'force' | 'off';
@@ -90,6 +90,20 @@ export interface GameContext {
   admin: AdminAccess;
   /** The teacher's desk behind the academic hat (ft_1_26, d140): her own password, the curricula and their statuses. */
   teacher: TeacherDesk;
+  /**
+   * The admin's power user tick per player (d315), stored on the device outside every profile. Optional seam: absent, the
+   * admin's user table hides its tick column (ft_1_07.AC12). `refresh`, where present, updates the active player's access.
+   */
+  powerUsers?: {
+    isMarked(profileId: string): Promise<boolean>;
+    setMarked(profileId: string, on: boolean): Promise<void>;
+    refresh?(profileId: string): unknown;
+  };
+  /** Each player's own password or PIN. Optional seam: absent, the user table shows no password column or reset (ft_1_07.AC12). */
+  profileLocks?: {
+    hasActivePassword(profileId: string): Promise<boolean>;
+    reset(profileId: string): Promise<void>;
+  };
   /** The device's admin settings, read once at start; the admin hub updates it when it saves a change. */
   adminSettings: AdminSettings;
   /** Text files to and from the player's device (piece files in the editor). */

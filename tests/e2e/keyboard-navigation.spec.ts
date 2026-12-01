@@ -1,7 +1,7 @@
 // Covers ft_Y_13.AC2, ft_Y_13.AC3, ft_Y_13.AC5.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { activeScenes, clickButton, expectNoErrors, openAdminPage, openGame, profileButton, sceneButton, sceneTexts, showMenuPageWith, waitForScene } from './helpers';
+import { activeScenes, clickButton, expectNoErrors, openAdminPage, openAdminPlayer, openGame, profileButton, sceneButton, sceneTexts, showMenuPageWith, waitForScene } from './helpers';
 
 /** The index of the button of a scene that shows the focus ring, or -1. */
 const focused = (page: Page, scene: string) =>
@@ -113,13 +113,22 @@ test.describe('keyboard navigation', () => {
     expectNoErrors(errors);
   });
 
-  test('ft_Y_13.AC2 Escape goes back from the admin pages to the admin hub', async ({ page }) => {
+  test('ft_Y_13.AC2 ft_1_07.AC12 Enter or Escape on a fresh admin question answers No and stays on the player\'s page', async ({ page }) => {
     const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
     await openAdminPage(page);
-    await clickButton(page, 'admin', await sceneButton(page, 'admin', 'Pages'));
-    await waitForScene(page, 'adminPages');
-    await page.keyboard.press('Escape');
-    await waitForScene(page, 'admin');
+    await openAdminPlayer(page);
+    const before = await page.evaluate(() => window.__game.registry.get('context').profiles.profile.name as string);
+    for (const key of ['Enter', 'Escape']) {
+      await clickButton(page, 'adminPlayer', await sceneButton(page, 'adminPlayer', 'Rename'));
+      await expect.poll(() => sceneButton(page, 'adminPlayer', 'Yes')).toBeGreaterThanOrEqual(0);
+      // a frame for the card's focus to settle on No
+      const frame = await page.evaluate(() => window.__game.loop.frame);
+      await page.waitForFunction((f) => window.__game.loop.frame >= f + 3, frame);
+      await page.keyboard.press(key);
+      await expect.poll(() => sceneButton(page, 'adminPlayer', 'Yes')).toBe(-1);
+      expect(await activeScenes(page)).toContain('adminPlayer');
+    }
+    expect(await page.evaluate(() => window.__game.registry.get('context').profiles.profile.name as string)).toBe(before);
     expectNoErrors(errors);
   });
 

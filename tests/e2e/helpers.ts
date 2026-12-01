@@ -468,6 +468,22 @@ export async function openAdminPage(page: Page, password = 'pianor'): Promise<vo
   await waitForScene(page, 'admin');
 }
 
+/** On an admin screen (`sceneKey`): presses the button labelled `label` and Yes on the question it asks (ft_1_07.AC12). */
+export async function adminConfirmed(page: Page, sceneKey: 'adminPlayers' | 'adminPlayer', label: string): Promise<void> {
+  await clickButton(page, sceneKey, await sceneButton(page, sceneKey, label));
+  await expect.poll(() => sceneButton(page, sceneKey, 'Yes')).toBeGreaterThanOrEqual(0);
+  await clickButton(page, sceneKey, await sceneButton(page, sceneKey, 'Yes'));
+}
+
+/** From the admin menu: Players, then the page of the player named `name` (the active player by default). */
+export async function openAdminPlayer(page: Page, name?: string): Promise<void> {
+  await clickButton(page, 'admin', await sceneButton(page, 'admin', 'Players'));
+  await waitForScene(page, 'adminPlayers');
+  const who = name ?? await page.evaluate(() => window.__game.registry.get('context').profiles.profile.name as string);
+  await clickButton(page, 'adminPlayers', await sceneButton(page, 'adminPlayers', who));
+  await waitForScene(page, 'adminPlayer');
+}
+
 /** The name box's Done: a band action since ft_1_20. */
 export const nameDone = (page: Page): Promise<number> => sceneButton(page, 'name', 'DONE');
 
