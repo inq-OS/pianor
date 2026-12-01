@@ -111,8 +111,8 @@ test.describe('errands from home on the teacher\'s screen (ft_Y_17)', () => {
     await parent.getByRole('button', { name: 'Zed' }).click();
     // ft_Y_17.AC13: Remind on the errand not ticked; the written line is picked first, a ready one can be picked instead
     await parent.getByRole('button', { name: 'Remind' }).click();
-    await expect(parent.getByRole('radio', { name: 'The pillow too, please.' })).toHaveAttribute('aria-checked', 'true');
-    await parent.getByRole('radio', { name: 'Please do this one today.' }).click();
+    await expect(parent.getByRole('radio', { name: '✓ The pillow too, please.' })).toHaveAttribute('aria-checked', 'true');
+    await parent.getByRole('radio', { name: /Please do this one today\./ }).click();
     await parent.screenshot({ path: 'test-results/errands-phone-remind.png' });
     await parent.getByRole('button', { name: 'Yes' }).click();
     await expect.poll(async () => (await book())?.list?.errands[0]).toMatchObject({ state: 'open', lineOwed: true, ready: 'today' });

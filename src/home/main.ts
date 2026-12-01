@@ -147,7 +147,7 @@ function lineAsk(list: ErrandList, e: Errand, pending: Pending & { kind: 'send-b
     h('div', { class: 'lines', role: 'radiogroup' }, ...lineChoices(e, pending.kind).map((c) => h('button', {
       class: 'line', role: 'radio', 'aria-checked': String(c.ready === picked), 'aria-pressed': String(c.ready === picked),
       onclick: () => { pending.ready = c.ready; render(); },
-    }, c.text))),
+    }, `${c.ready === picked ? '✓' : '○'} ${c.text}`))),
   ];
 }
 
@@ -260,6 +260,8 @@ function draftForm(book: ErrandBook, draft: Draft): HTMLElement {
     h('h2', {}, t(draft.editing ? 'home.list.change' : 'home.new')),
     h('h3', {}, t('home.new.errands')),
     ...draft.errands.map((e, i) => h('div', { class: 'card' },
+      // an errand of the list being changed keeps its state: shown, so the parent sees what a change keeps
+      e.state !== undefined && h('div', { class: 'row' }, box(e.state), h('span', { class: 'state' }, t(`home.state.${e.state}` as StringKey))),
       ...savedErrands(book, e),
       h('div', { class: 'grid' }, ...ERRAND_PICTURES.map((id) => choice(id, t(`home.picture.${id}` as StringKey), e.picture === id, () => { e.picture = id; render(); }))),
       h('label', {}, t('home.new.words'), h('input', { type: 'text', maxlength: 60, value: e.words, oninput: (ev: Event) => { e.words = (ev.target as HTMLInputElement).value; } })),
@@ -333,7 +335,8 @@ function cashIns(book: ErrandBook, player: string): HTMLElement {
         // a mismatch is never marked paid, but it can always be declined (ft_Y_17.AC15)
         !pending && h('div', { class: 'bar' },
           !mismatch && h('button', { class: 'primary', onclick: () => { state.pending = { kind: 'paid', cashIn: c.id }; render(); } }, t(c.item.kind === 'token' ? 'home.cashIn.given' : 'home.cashIn.paid')),
-          h('button', { onclick: () => { state.pending = { kind: 'decline', cashIn: c.id }; render(); } }, t('home.cashIn.decline'))),
+          // on a mismatch Not now is the only way on: shown as the main button
+          h('button', { ...(mismatch ? { class: 'primary' } : {}), onclick: () => { state.pending = { kind: 'decline', cashIn: c.id }; render(); } }, t('home.cashIn.decline'))),
         pending && h('div', { class: 'ask' }, h('p', {}, t(pending.kind === 'paid' ? 'home.cashIn.ask' : 'home.cashIn.decline.ask')), h('div', { class: 'bar' },
           h('button', { class: 'primary', onclick: () => void apply((b) => (pending.kind === 'paid' ? markPaid : declineCashIn)(b, c.id)) }, t('home.yes')),
           h('button', { onclick: () => { state.pending = null; render(); } }, t('home.cancel')))));
