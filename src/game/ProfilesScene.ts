@@ -6,7 +6,8 @@ import { MAX_PLAYERS } from '../core/progression/playerNames';
 import type { SceneLook } from '../core/sky/sceneLook';
 import { clipToWidth } from '../core/text/clip';
 import { t } from '../core/text/strings';
-import { adminEntry, teacherEntry } from './adminGuard';
+import { adminEntry, powerUserEntry, teacherEntry } from './adminGuard';
+import { fullAccess } from './fullAccess';
 import { contextOf } from './context';
 import { MAKER_KEY } from './MenuScene';
 import type { NameData } from './NameScene';
@@ -137,6 +138,8 @@ export class ProfilesScene extends PixelScene {
         { label: t('menu.creditsButton'), onPick: () => startScene(this, 'credits') },
         // straight in while the admin features are open (30 minutes after the password, ft_1_07.AC8)
         { label: t('admin.open'), onPick: () => startScene(this, adminEntry(this)) },
+        // the errand manager, only for the active player while a power user, behind their own password (ft_Y_20.AC6)
+        ...(fullAccess(this) ? [{ label: t('menu.errands'), onPick: () => startScene(this, powerUserEntry(this)) }] : []),
       ], { cell: GEAR_ITEM, columns: 1, paper: (w, h) => parchment(w, h) }),
     });
   }

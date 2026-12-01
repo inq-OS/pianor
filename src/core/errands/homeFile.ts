@@ -5,8 +5,6 @@
  * only through the rules in `errands.ts`. Pure.
  */
 import { z } from 'zod';
-import { passwordMatches, type AdminRecord } from '../admin/adminRecord';
-import { DEFAULT_TEACHER_PASSWORD } from '../admin/teacherRecord';
 import { formatIssues } from '../issues';
 import { upgradeToCurrent } from '../upgrade';
 import { emptyBook, errandBookSchema } from './errands';
@@ -56,9 +54,4 @@ export function parseHomeFile(raw: unknown): HomeFileRead {
 
 export function serializeHomeFile(file: HomeFile): string {
   return JSON.stringify(file);
-}
-
-/** The helper opens a port on the home network, so it needs a teacher password other than the public default (Security). */
-export async function helperMayTurnOn(record: AdminRecord, digest: (text: string) => Promise<string>): Promise<boolean> {
-  return !(await passwordMatches(record, DEFAULT_TEACHER_PASSWORD, digest));
 }

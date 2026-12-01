@@ -2,6 +2,7 @@ import type { AdminSettings } from '../core/admin/adminSettings';
 import type { GameAudio } from '../io/audio';
 import type { AdminAccess } from '../io/admin/adminAccess';
 import type { PowerUsers } from '../io/admin/powerUsers';
+import type { PasswordLock } from '../io/admin/passwordLock';
 import type { TeacherDesk } from '../io/teacher/teacherDesk';
 import type { ProfileLockAccess } from '../io/admin/profileLocks';
 import type { TextFiles } from '../io/files';
@@ -94,6 +95,8 @@ export interface GameContext {
   profileLocks: ProfileLockAccess;
   /** The admin's power-user marks and the rule on them (ft_Y_20, d317): marked and protected by the player's own password. */
   powerUsers: PowerUsers;
+  /** The lock in front of a power user's tools (the errand manager): the active power user's own password, 30 minutes (ft_Y_20). */
+  powerLock: PasswordLock;
   /** The teacher's desk behind the academic hat (ft_1_26, d140): her own password, the curricula and their statuses. */
   teacher: TeacherDesk;
   /** The device's admin settings, read once at start; the admin hub updates it when it saves a change. */
