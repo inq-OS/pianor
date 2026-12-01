@@ -644,3 +644,11 @@ Check: `src/core/text/inPlay.test.ts` "d312 no in-play string is a sentence, in 
 The carrier is Kiur, a wanderer or a custom visitor drawn for a kind of treat. Game coins pile up for now, and whatever they buy later never locks or opens anything; each errand coin is worth an amount in euros the parent sets, shown only on the parent's page. The page is served by the local server on its own port only to private-network addresses holding the paired secret, never beyond the home network (d068). The feature is named plainly and kept out of the README and every public picture; a student sees nothing of it before a parent's first list. A short play before each list keeps errands bringing the student to the keyboard (AX-0).
 
 Check: untestable: the feature is not built; ft_Y_17's acceptance criteria get their tests with each step.
+
+## d316
+
+**Every player may set their own password or PIN, kept in one per-device record outside every profile; the admin resets it.** Features: ft_1_07.
+
+The record `pianor-admin/profile-locks` (own `schemaVersion: 1`, outside the `pianor/` prefix as d082's, so saves, store moves and player export never carry it) maps a player id to a salt and `SHA-256(salt + ":" + password)`; no entry means no password, the default. Setting needs a non-blank new one and a matching repeat, plus the old one when one is set; removing needs it typed; the admin's reset and a player's delete clear it without it. A missing or broken record reads as no passwords, so nobody is locked out; it is a child lock between siblings, not security. The power user role (d315) counts only for a player with one.
+
+Check: `src/core/admin/profileLocks.test.ts` "opens every player when the stored text is broken, of another version or incomplete, so nobody is locked out"; `src/io/admin/profileLocks.test.ts` "ft_1_07.AC14 the admin's reset clears a password without knowing it"

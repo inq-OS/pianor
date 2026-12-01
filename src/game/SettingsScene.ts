@@ -18,6 +18,7 @@ import type { Rect } from '../core/layout/rect';
 import { SYMBOL_HEIGHT, SYMBOL_WIDTH, barNumbersSymbol, barsSymbol, beatLaneSymbol, chordLabelsSymbol, durationSymbol, fingersSymbol, learnHandsSymbol, learnStepSymbol, linesSymbol, liveTempoSymbol, markersFromSymbol, markersSymbol, namingSymbol, paceClickSymbol, scoreSymbol, staffGapSymbol } from './ui/pixel/settingArt';
 import { freshData, startScene } from './scenes';
 import { TOOL_ICONS } from './ui/pixel/toolArt';
+import { ICONS } from './ui/pixel/iconArt';
 
 const MARGIN = 12;
 /** Under the top left corner vine's arm, as on the main menu. */
@@ -91,6 +92,8 @@ export class SettingsScene extends PixelScene {
    * since the first one's four rows are full with the band; a toolbar item (a band action) turns to it and back, lit while it shows.
    */
   private page: 0 | 1 = 0;
+  /** The player has their own password or PIN (ft_1_07.AC12): the key on the toolbar is lit. Read on every visit. */
+  private locked = false;
 
   protected override keyboardNavigation = true;
   /** The on-screen keyboard switch lives on this screen's toolbar only (d099). */
@@ -105,6 +108,17 @@ export class SettingsScene extends PixelScene {
     this.gapTapped = false;
     this.page = data?.page ?? 0;
     this.returnTo = data?.returnTo ?? { key: 'menu' };
+    this.locked = false;
+  }
+
+  override create(): void {
+    super.create();
+    const context = contextOf(this);
+    void context.profileLocks.hasActivePassword(context.profiles.profile.id).catch(() => false).then((locked) => {
+      if (locked === this.locked || !this.scene.isActive()) return;
+      this.locked = locked;
+      this.redraw();
+    });
   }
 
   protected override back(): void {
@@ -123,6 +137,8 @@ export class SettingsScene extends PixelScene {
       ...(import.meta.env.VITE_PIANOR_RELEASE === '1' ? [] : [{ label: t('settings.reportBug'), onClick: () => this.reportBug() }]),
       { label: t('settings.pieces'), icon: TOOL_ICONS.pieces, onClick: () => startScene(this, 'pieces', { settings: { returnTo: this.returnTo, page: this.page } }) },
       { label: t('settings.pageLearn'), active: this.page === 1, onClick: () => this.turnPage() },
+      // the player's own password or PIN (ft_1_07.AC12): a key, lit while one is set
+      { label: t(this.locked ? 'settings.passwordOn' : 'settings.passwordOff'), icon: ICONS.admin, iconOnly: true, active: this.locked, onClick: () => startScene(this, 'profilePassword', { locked: this.locked, settings: { returnTo: this.returnTo, page: this.page } }) },
     ];
   }
 
