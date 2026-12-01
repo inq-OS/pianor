@@ -78,13 +78,29 @@ export function staffGapSymbol(gap: 'short' | 'wide'): Bitmap {
   return b;
 }
 
-/** Lines of music on the screen: one staff, two, or a page of them (all). */
+/**
+ * Lines of music on the screen: one staff, two, three or four (each scrap thinner, so they stay apart), or all: a page of
+ * them with a two-headed arrow its height in blue, as auto bars has one the line's width.
+ */
 export function linesSymbol(lines: StaffSettings['lines']): Bitmap {
   const b = paper();
   const thin = { x0: 2, x1: SYMBOL_WIDTH - 3, gap: 2 };
   if (lines === 1) staff(b, 7, thin);
   else if (lines === 2) [1, 12].forEach((top) => staff(b, top, thin));
-  else [0, 7, 14].forEach((top) => staff(b, top, { ...thin, lines: 4 }));
+  else if (lines === 3) [1, 9, 17].forEach((top) => staff(b, top, { ...thin, lines: 3 }));
+  else if (lines === 4) [1, 7, 13, 19].forEach((top) => staff(b, top, { ...thin, lines: 2 }));
+  else {
+    const right = SYMBOL_WIDTH - 9;
+    [0, 7, 14].forEach((top) => staff(b, top, { ...thin, x1: right, lines: 4 }));
+    const x = SYMBOL_WIDTH - 4, top = 1, bottom = SYMBOL_HEIGHT - 2;
+    vline(b, x, top, bottom, C.blue);
+    for (const d of [1, 2]) {
+      for (const y of [top + d, bottom - d]) {
+        put(b, x - d, y, C.blue);
+        put(b, x + d, y, C.blue);
+      }
+    }
+  }
   return b;
 }
 

@@ -253,7 +253,7 @@ export class SettingsScene extends PixelScene {
   private staffPage(profiles: ProfileService): void {
     const staff = profiles.staffSettings;
     const play = profiles.playSettings;
-    const lines = ([[1, '1'], [2, '2'], ['all', t('settings.all')]] as const).map(([value, label]): Choice<StaffSettings['lines']> => ({ value, label, symbol: linesSymbol(value) }));
+    const lines = ([[1, '1'], [2, '2'], [3, '3'], [4, '4'], ['all', t('settings.all')]] as const).map(([value, label]): Choice<StaffSettings['lines']> => ({ value, label, symbol: linesSymbol(value) }));
     this.setting(0, 0, t('settings.lines'), lines, staff.lines, (value) => profiles.updateStaffSettings({ lines: value }));
     // It only changes two-staff pieces, so a tap says so on the hint line.
     const gaps = ([['short', t('settings.staffGapShort')], ['wide', t('settings.staffGapWide')]] as const).map(([value, label]): Choice<'short' | 'wide'> => ({ value, label, symbol: staffGapSymbol(value) }));
