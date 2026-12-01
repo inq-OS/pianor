@@ -28,13 +28,13 @@ const stripLabels = (page: Page, key: string) =>
   page.evaluate((k) => (window.__game.scene.getScene(k) as unknown as { toolbarButtons: { items: { options: { label: string } }[] } }).toolbarButtons.items.map((b) => b.options.label), key);
 
 test.describe('the bubble and the strip (ft_1_20, d282)', () => {
-  test('ft_1_20.AC22 practice draws no band: the strip holds Listen to faster and More, the staff every row above it, and the bubble the rest', async ({ page }) => {
+  test('ft_1_20.AC22 practice draws no band: the strip holds Listen to faster, Focus and More, the staff every row above it, and the bubble the rest', async ({ page }) => {
     const errors = await openGame(page, '?device=virtual');
     await startScene(page, 'practice', { chartId: 'little-steps' });
     await waitForScene(page, 'practice');
     // the strip is 17 rows: 163 of the 180 rows are the screen's
     expect((await practice(page)).rows).toBe(163);
-    expect(await stripLabels(page, 'practice')).toEqual(['Listen', 'Start again', 'Wait', '-', '100%', '+']);
+    expect(await stripLabels(page, 'practice')).toEqual(['Listen', 'Start again', 'Wait', '-', '100%', '+', 'Focus']);
     expect(await lastButton(page, 'practice', 'Note names')).toBe(-1);
     // a right click on the staff opens the bubble round the pointer
     const staff = await artPoint(page, 'practice', 160, 80);
@@ -51,7 +51,7 @@ test.describe('the bubble and the strip (ft_1_20, d282)', () => {
     await expect.poll(() => bubbleOpen(page, 'practice')).toBe(false);
     expect(await activeScene(page)).toBe('practice');
     // the strip keeps its cells; the two that are on stand as small lit pictures beside More
-    expect(await stripLabels(page, 'practice')).toEqual(['Listen', 'Start again', 'Wait', '-', '100%', '+']);
+    expect(await stripLabels(page, 'practice')).toEqual(['Listen', 'Start again', 'Wait', '-', '100%', '+', 'Focus']);
     expect(await lastButton(page, 'practice', 'Fingers')).toBeGreaterThanOrEqual(0);
     // a press on a lit one beside More turns it off
     await clickButton(page, 'practice', await lastButton(page, 'practice', 'Note names'));
