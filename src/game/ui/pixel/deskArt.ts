@@ -170,28 +170,7 @@ function wall(b: Brush, far: number): void {
     // the reveal: the wall's depth, lit on the right (the light comes from the top left) and in shade on the left
     for (let x = a - 10; x < a; x++) b.put(x, y, x === a - 10 ? C.umberDeep : shade(WALL, 0.22 + (x - a + 10) * 0.01, x, y));
     for (let x = z; x < z + 10; x++) b.put(x, y, x === z + 9 ? C.umberDeep : shade(WALL, 0.86 - (x - z) * 0.03, x, y));
-    for (let x = a; x < z; x++) {
-      const post = x < a + 14 ? x - a : x >= z - 14 ? z - 1 - x : -1, bar = Math.abs(x - mid);
-      // the frame's bottom rail stands on the sill, as deep as the posts are wide
-      const rail = sill + 1 - y;
-      if (rail >= 0 && rail < 12 && post < 0) {
-        b.put(x, y, rail === 11 ? C.groove : rail > 8 ? shade(WALNUT, 0.72, x, y) : rail < 2 ? C.groove : shade(WALNUT, 0.36 + 0.14 * noise2(x / 11, y / 2, 506), x, y));
-        continue;
-      }
-      if (post >= 0 || bar < 7) {
-        // each member bevelled: a lit face on its top left, a dark one on its bottom right, worn grain between
-        const d = post >= 0 ? post : 6 - bar, lit = post >= 0 ? x < (a + z) / 2 : x < mid;
-        const edge = d === 0 || (post < 0 && bar >= 6.5);
-        const v = edge ? 0.04 : d < 3 ? (lit ? 0.7 : 0.18) : 0.4 + 0.16 * noise2(x / 3, y / 11, 503);
-        b.put(x, y, edge ? C.groove : shade(WALNUT, v, x, y));
-        continue;
-      }
-      // the putty line round the glass, then the sea: darker under the frame, glinting dashes further out
-      const glass = Math.min(x - (a + 14), z - 14 - 1 - x, bar - 7);
-      if (glass < 1) { b.put(x, y, C.featherStreak); continue; }
-      const dash = hash2(Math.floor(x / (4 + (y >> 3))), y, 504) > 0.82;
-      b.put(x, y, y < 3 ? C.blue : glass < 4 && x < mid ? C.blueDark : dash ? (y % 3 === 0 ? C.blueLight : C.blue) : C.blueDark);
-    }
+    for (let x = a; x < z; x++) b.put(x, y, windowPixel(x, y, a, z, mid, sill));
   }
   // two white glint strokes on each pane
   for (let k = 0; k < 7; k++) {
@@ -211,6 +190,25 @@ function wall(b: Brush, far: number): void {
   }
 }
 
+
+/** One pixel of the window at (`x`, `y`): posts from `a` to `z`, the cross bar at `mid`, the bottom rail on the sill. */
+function windowPixel(x: number, y: number, a: number, z: number, mid: number, sill: number): number {
+  const post = x < a + 14 ? x - a : x >= z - 14 ? z - 1 - x : -1, bar = Math.abs(x - mid);
+  // the frame's bottom rail stands on the sill, as deep as the posts are wide
+  const rail = sill + 1 - y;
+  if (rail >= 0 && rail < 12 && post < 0) return rail === 11 || rail < 2 ? C.groove : rail > 8 ? shade(WALNUT, 0.72, x, y) : shade(WALNUT, 0.36 + 0.14 * noise2(x / 11, y / 2, 506), x, y);
+  if (post >= 0 || bar < 7) {
+    // each member bevelled: a lit face on its top left, a dark one on its bottom right, worn grain between
+    const d = post >= 0 ? post : 6 - bar, lit = post >= 0 ? x < (a + z) / 2 : x < mid;
+    if (d === 0 || (post < 0 && bar >= 6.5)) return C.groove;
+    return shade(WALNUT, d < 3 ? (lit ? 0.7 : 0.18) : 0.4 + 0.16 * noise2(x / 3, y / 11, 503), x, y);
+  }
+  // the putty line round the glass, then the sea: darker under the frame, glinting dashes further out
+  const glass = Math.min(x - (a + 14), z - 14 - 1 - x, bar - 7);
+  if (glass < 1) return C.featherStreak;
+  const dash = hash2(Math.floor(x / (4 + (y >> 3))), y, 504) > 0.82;
+  return y < 3 ? C.blue : glass < 4 && x < mid ? C.blueDark : dash ? (y % 3 === 0 ? C.blueLight : C.blue) : C.blueDark;
+}
 /**
  * The desk's top from its far edge to its near one, seen at the slant of `eye`: walnut boards running away from the viewer,
  * their seams meeting toward a point over the window, each board a little bowed, its own tone with long wavy grain, knots,
@@ -371,27 +369,62 @@ function pencil(b: Brush, x0: number, y0: number, x1: number, y1: number): void 
   }
 }
 
-/** The big mug of tea on the sill, its mouth at `at`: cream with blue bands, a thick cream handle on its right, a dark contact line. */
+/**
+ * The student's favourite mug, big on the sill, its top half out of the picture: cream stoneware with two blue bands worn
+ * thin where the hand holds it, a hand-painted quaver on its side, a hairline crack, tea run down its side, a thick round
+ * ear rubbed bare where the thumb goes, and a tea ring on the sill beside it from yesterday. `at` is its mouth's middle.
+ */
 function mug(b: Brush, at: { x: number; y: number }): void {
-  const H = 70, R = 32;
+  const H = 70, R = 32, seen = at.y + 28;
+  mugEar(b, at.x + R + 2, at.y + 50);
   for (let y = at.y; y < at.y + H; y++) {
     const t = (y - at.y) / H, r = R + Math.round(5 * Math.sin(t * Math.PI * 0.9));
-    for (let x = at.x - r; x <= at.x + r; x++) {
-      const s = (x - at.x) / r;
-      const band = (t > 0.12 && t < 0.24) || (t > 0.55 && t < 0.66);
-      const ramp = band ? [C.blueDark, C.blue, C.blueLight] : [C.buffDark, C.buff, C.cream];
-      const k = s < -0.55 ? 2 : s > 0.45 ? 0 : 1;
-      b.put(x, y, Math.abs(s) > 0.93 ? C.brownDark : s > -0.75 && s < -0.62 && !band ? C.white : ramp[k]!);
-    }
+    for (let x = at.x - r; x <= at.x + r; x++) b.put(x, y, mugGlaze((x - at.x) / r, t, x, y));
   }
-  // its mouth: a pale lip round the dark tea
-  for (let x = at.x - R; x <= at.x + R; x++) { b.put(x, at.y, C.cream); b.put(x, at.y + 1, Math.abs(x - at.x) < R - 2 ? C.featherStreak : C.cream); }
-  // the handle: a thick C on its right
-  for (let k = 0; k < 40; k++) {
-    const a = (k / 39) * Math.PI, x = at.x + R + 3 + Math.round(Math.sin(a) * 18), y = at.y + 14 + Math.round((1 - Math.cos(a)) * 18);
-    b.put(x - 2, y, C.cream); b.put(x - 1, y, C.buff); b.put(x, y, C.buff); b.put(x + 1, y, C.buffDark); b.put(x + 2, y, C.buffDark); b.put(x + 3, y, C.brownDark);
+  // tea run down its side in two drips, the longer one dried to a dark bead
+  for (const [dx, len] of [[-12, 20], [-3, 11]] as const) {
+    for (let k = 0; k < len; k++) b.put(at.x + dx + Math.round(Math.sin(k / 6)), seen + k, k > len - 3 ? C.umberDeep : C.orangeDark);
   }
-  for (let x = at.x - R - 4; x <= at.x + R + 10; x++) b.put(x, at.y + H, C.groove);
+  quaver(b, at.x + 2, at.y + 56);
+  // a hairline crack running down from out of sight, never mended
+  let cx = at.x - 22;
+  for (let y = seen; y < seen + 18; y++) { cx += noise2(y / 3, 0, 614) > 0.5 ? 1 : 0; b.put(cx, y, C.buffDark); if (y % 5 === 0) b.put(cx + 1, y, C.brownDark); }
+  // its foot's dark contact line on the sill, and yesterday's ring beside it, left of the foot
+  for (let x = at.x - R - 4; x <= at.x + R + 6; x++) b.put(x, at.y + H, C.groove);
+  for (let k = 0; k < 44; k++) {
+    const a = (k / 44) * Math.PI * 2, x = Math.round(at.x - R - 26 + Math.cos(a) * 12), y = Math.round(at.y + H + 3 + Math.sin(a) * 2.2);
+    if (noise2(k / 3, 0, 611) > 0.3) b.put(x, y, C.brownDark);
+  }
+}
+
+/** The mug's glaze at `s` across (-1 left edge, 1 right) and `t` down: bands worn patchy toward the ear, speckles, a glint. */
+function mugGlaze(s: number, t: number, x: number, y: number): number {
+  if (Math.abs(s) > 0.94) return C.brownDark;
+  const wear = s > 0.35 && noise2(x / 3, y / 2, 612) > 0.45 - s * 0.2;
+  const band = !wear && ((t > 0.42 && t < 0.5) || (t > 0.88 && t < 0.93));
+  if (s > -0.78 && s < -0.66 && !band) return C.white;
+  const k = s < -0.5 ? 2 : s > 0.45 ? 0 : 1;
+  if (!band && hash2(x, y, 613) > 0.975) return C.buffDark;
+  return (band ? [C.blueDark, C.blue, C.blueLight] : [C.buffDark, C.buff, C.cream])[k]!;
+}
+
+/** The mug's thick round ear at (`ex`, `ey`), lit on its top, its glaze rubbed to the bare clay where the thumb rests. */
+function mugEar(b: Brush, ex: number, ey: number): void {
+  const eo = 21, ei = 8;
+  for (let y = ey - eo; y <= ey + eo; y++) for (let x = ex - 4; x <= ex + eo + 1; x++) {
+    const d = Math.hypot((x - ex) * 1.05, y - ey);
+    if (d > eo || d < ei) continue;
+    const up = (ey - y) / eo, out = (x - ex) / eo;
+    b.put(x, y, d > eo - 1.2 || d < ei + 1 ? C.brownDark : up > 0.35 && d < eo - 4 ? C.cream : out > 0.6 || up < -0.4 ? C.buffDark : C.buff);
+  }
+  for (let k = 0; k < 5; k++) for (let j = 0; j < 3; j++) b.put(ex + 3 + k, ey - eo + 2 + j, j === 0 ? C.buffLight : C.orangeLight);
+}
+
+/** A hand-painted quaver, its head's middle at (`qx`, `qy`), a little crooked, in the bands' blue. */
+function quaver(b: Brush, qx: number, qy: number): void {
+  for (let y = -3; y <= 3; y++) for (let x = -4; x <= 4; x++) if (Math.hypot(x, (y + x * 0.3) * 1.5) < 4.2) b.put(qx + x, qy + y, C.blueDark);
+  for (let k = 0; k < 16; k++) { b.put(qx + 4, qy - k, C.blueDark); b.put(qx + 3, qy - k, k < 2 ? C.blueDark : C.blue); }
+  for (let k = 0; k < 8; k++) { b.put(qx + 5 + Math.round(k * 0.6), qy - 15 + k, C.blueDark); b.put(qx + 5 + Math.round(k * 0.6), qy - 14 + k, C.blue); }
 }
 
 /**
