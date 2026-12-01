@@ -47,6 +47,8 @@ export const EDITOR_KEYS = {
   photo: key('KeyG', 'G'),
   photoBack: key('Comma', ','),
   photoOn: key('Period', '.'),
+  // after Fix on the manager's page (ft_Y_19.AC4): the next bar the reading left to fix
+  nextFix: key('KeyB', 'B'),
   // the vim keys on or off (ft_1_02e), kept on this device
   vimKeys: key('KeyV', '^⇧V', true, true),
 } as const satisfies Record<string, EditorKey>;
@@ -75,7 +77,7 @@ export function digitOf(code: string): number | null {
  */
 export const VIM_WORDS: Readonly<Record<string, EditorKeyName>> = {
   play: 'listen', pl: 'listen', try: 'tryIt', time: 'piece', re: 'rests', acc: 'accidentals', dyn: 'dynamics',
-  rep: 'repeats', tap: 'shortTap', ph: 'photo', pb: 'photoBack', pn: 'photoOn', help: 'help', h: 'help',
+  rep: 'repeats', tap: 'shortTap', ph: 'photo', pb: 'photoBack', pn: 'photoOn', fix: 'nextFix', help: 'help', h: 'help',
   e: 'exportFile', o: 'importFile', vim: 'vimKeys',
 };
 
@@ -91,7 +93,7 @@ export function vimWordOf(word: string): EditorKeyName | null {
  * the N list's digit (in normal mode a digit is a count); the others keep their own key.
  */
 const VIM_LABELS: Readonly<Record<string, string>> = {
-  P: ':pl', Y: ':try', I: ':time', R: ':re', A: '~', D: ':dyn', K: ':rep', U: ':tap', G: ':ph', ',': ':pb', '.': ':pn', V: 'p',
+  P: ':pl', Y: ':try', I: ':time', R: ':re', A: '~', D: ':dyn', K: ':rep', U: ':tap', G: ':ph', ',': ':pb', '.': ':pn', B: ':fix', V: 'p',
 };
 
 export function vimLabelOf(label: string): string {
