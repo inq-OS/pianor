@@ -25,7 +25,7 @@ $HomeFile = Join-Path $DataDir 'home.json'
 $SecurityLogFile = Join-Path $DataDir 'home-security.log'
 $SecurityLogMax = 1048576
 $script:BrokenLogged = $false
-$MaxBody = 1048576
+$MaxBody = 1572864
 $Url = "http://localhost:$Port/"
 if ($Lang -ne '') { $Url = $Url + '?lang=' + $Lang }
 $BrowserProfile = ''
@@ -153,6 +153,61 @@ function Get-Hmac([string]$keyHex, [string]$text) {
 
 function Get-AnswerBase([int]$code, [string]$nonce, [byte[]]$body) {
   return (@('pianor-answer-1', [string]$code, $nonce, (Get-Sha256Hex $body)) -join "`n")
+}
+
+# ---- Sealed bodies (src/io/home/seal.ts, SEC-08): base64 of a random IV and AES-256-CBC, signed by SEC-07 over the sealed text ----
+
+# The sealing key: HKDF-SHA256 (RFC 5869) of the stored key hash, salt 'pianor-home', info 'seal-1', one block of 32 bytes.
+function Get-SealKey([string]$keyHex) {
+  $extract = New-Object System.Security.Cryptography.HMACSHA256 -ArgumentList (,[System.Text.Encoding]::ASCII.GetBytes('pianor-home'))
+  try { $prk = $extract.ComputeHash((ConvertFrom-Hex $keyHex)) } finally { $extract.Dispose() }
+  $expand = New-Object System.Security.Cryptography.HMACSHA256 -ArgumentList (,$prk)
+  $info = [byte[]]([System.Text.Encoding]::ASCII.GetBytes('seal-1') + [byte]1)
+  try { $okm = $expand.ComputeHash($info) } finally { $expand.Dispose() }
+  return ,$okm
+}
+
+function New-Aes([byte[]]$key) {
+  $aes = [System.Security.Cryptography.Aes]::Create()
+  $aes.Mode = [System.Security.Cryptography.CipherMode]::CBC
+  $aes.Padding = [System.Security.Cryptography.PaddingMode]::PKCS7
+  $aes.Key = $key
+  return $aes
+}
+
+# A body sealed under the key: the base64 text as ASCII bytes.
+function Protect-Body([byte[]]$key, [byte[]]$plain) {
+  $aes = New-Aes $key
+  try {
+    $aes.GenerateIV()
+    $enc = $aes.CreateEncryptor()
+    try { $ct = $enc.TransformFinalBlock($plain, 0, $plain.Length) } finally { $enc.Dispose() }
+    $all = New-Object byte[] (16 + $ct.Length)
+    [Array]::Copy($aes.IV, 0, $all, 0, 16)
+    [Array]::Copy($ct, 0, $all, 16, $ct.Length)
+  } finally { $aes.Dispose() }
+  return ,[System.Text.Encoding]::ASCII.GetBytes([Convert]::ToBase64String($all))
+}
+
+# The bytes of a sealed body, or $null when it is not one under this key (or not UTF-8 text once opened).
+function Unprotect-Body([byte[]]$key, [byte[]]$sealed) {
+  $text = [System.Text.Encoding]::ASCII.GetString($sealed).Trim()
+  if ($text -cnotmatch '^[A-Za-z0-9+/]+=*$') { return $null }
+  $all = $null
+  try { $all = [Convert]::FromBase64String($text) } catch { return $null }
+  if ($all.Length -lt 32 -or $all.Length % 16 -ne 0) { return $null }
+  $plain = $null
+  $aes = New-Aes $key
+  try {
+    $iv = New-Object byte[] 16
+    [Array]::Copy($all, 0, $iv, 0, 16)
+    $aes.IV = $iv
+    $dec = $aes.CreateDecryptor()
+    try { $plain = $dec.TransformFinalBlock($all, 16, $all.Length - 16) } catch { $plain = $null } finally { $dec.Dispose() }
+  } finally { $aes.Dispose() }
+  if ($null -eq $plain) { return $null }
+  try { $null = (New-Object System.Text.UTF8Encoding -ArgumentList $false, $true).GetString($plain) } catch { return $null }
+  return ,$plain
 }
 
 # Nonces seen within the window: each is taken once; a full book refuses (fails closed).
@@ -412,7 +467,16 @@ function Invoke-Home($req) {
       return $refused
     }
     $script:WrongKeys = 0
-    $answer = Invoke-Book $req
+    # the body is sealed under the key (SEC-08); one that does not open is refused, though its signature was right
+    $sealKey = Get-SealKey $stored
+    $answer = $null
+    if ($req.Body.Length -gt 0) {
+      $plain = Unprotect-Body $sealKey $req.Body
+      if ($null -eq $plain) { $answer = New-Answer 400 $null } else { $req.Body = $plain }
+    }
+    if ($null -eq $answer) { $answer = Invoke-Book $req }
+    if ($answer.Body.Length -gt 0) { $answer.Body = Protect-Body $sealKey $answer.Body }
+    $answer.Type = 'text/plain'
     $answer.Headers['X-Pianor-Answer-Sig'] = Get-Hmac $stored (Get-AnswerBase $answer.Code $req.Headers['x-pianor-nonce'] $answer.Body)
     return $answer
   }

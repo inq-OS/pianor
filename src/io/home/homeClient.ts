@@ -1,11 +1,13 @@
 import type { ErrandBook, Refusal, Step } from '../../core/errands/errands';
 import { errandBookSchema } from '../../core/errands/errands';
+import { encKey, open, seal } from './seal';
 import { ANSWER_SIG_HEADER, NONCE_HEADER, SIGN_WINDOW_MS, SIG_HEADER, TIME_HEADER, answerBase, macKey, newNonce, requestBase, sign } from './sign';
 
 /**
  * Errands from home over HTTP (ft_Y_17): the game talks to its own server under `/home-api/` (with the `X-Pianor-Home`
  * header), the parent's page to the home port's `/api/book`, each call signed with the paired key and each answer checked
- * against the laptop's signature (SEC-07; the key itself never travels). Both change the book only through a rule
+ * against the laptop's signature (SEC-07; the key itself never travels), and every body both ways sealed under the key
+ * (SEC-08), so another device on the Wi-Fi reads nothing of the book. Both change the book only through a rule
  * of `core/errands`: read, apply, write with the `rev` read; a stale write reads again and applies the rule again.
  * The protocol: `tools/home/server.ts`.
  */
@@ -50,21 +52,26 @@ function trouble(status: number): Trouble {
 export function createHomeClient(who: Who, fetch: Fetch = globalThis.fetch.bind(globalThis), base = '', now: () => number = Date.now): HomeClient {
   const bookPath = who.kind === 'game' ? '/home-api/book' : '/api/book';
   const key = who.kind === 'parent' ? macKey(who.key) : null;
+  const sealKey = key ? encKey(key) : null;
   /** The laptop's clock minus this phone's, learnt from a refused call, so a phone with its clock off can still sign. */
   let offset = 0;
 
   async function once(url: string, path: string, init: RequestInit): Promise<{ res: Response; text: string; nonce: string } | null> {
-    const body = typeof init.body === 'string' ? init.body : '';
+    let body = typeof init.body === 'string' ? init.body : '';
     const headers: Record<string, string> = { ...(init.headers as Record<string, string> | undefined) };
     const nonce = newNonce();
-    if (key) {
+    if (key && sealKey) {
+      if (body !== '') {
+        body = seal(sealKey, body);
+        headers['Content-Type'] = 'text/plain';
+      }
       const time = now() + offset;
       headers[TIME_HEADER] = String(time);
       headers[NONCE_HEADER] = nonce;
       headers[SIG_HEADER] = sign(key, requestBase(init.method ?? 'GET', path, time, nonce, body));
     } else headers['X-Pianor-Home'] = '1';
     try {
-      const res = await fetch(url, { ...init, headers });
+      const res = await fetch(url, { ...init, headers, ...(init.body === undefined ? {} : { body }) });
       return { res, text: await res.text(), nonce };
     } catch {
       return null;
@@ -86,8 +93,11 @@ export function createHomeClient(who: Who, fetch: Fetch = globalThis.fetch.bind(
     // an answer not signed with the key is not from the laptop (SEC-07): nothing in it is used
     if (key && res.status !== 401 && res.status !== 429 && res.headers.get(ANSWER_SIG_HEADER) !== sign(key, answerBase(res.status, nonce, text))) return { ok: false, why: 'unavailable' };
     if (!res.ok) return { ok: false, why: trouble(res.status) };
+    // a signed answer's body is sealed (SEC-08): one that does not open is not used
+    const plain = sealKey ? open(sealKey, text) : text;
+    if (plain === null) return { ok: false, why: 'unavailable' };
     try {
-      return { ok: true, value: JSON.parse(text) as T };
+      return { ok: true, value: JSON.parse(plain) as T };
     } catch {
       return { ok: false, why: 'unavailable' };
     }
