@@ -628,7 +628,7 @@ export class MenuScene extends PixelScene {
 
   /**
    * A press on the book while a learned piece's clef drops and the screen waits to go on (ft_1_32.AC22) goes on at once,
-   * whatever it pressed (a card, its i, S, parts or hide, a bookmark): the screen never changes under it to something the
+   * whatever it pressed (a card, its i, S, parts, pencil or hide, a bookmark): the screen never changes under it to something the
    * student did not mean, nor opens a page the waiting go-on would close again. Otherwise the press does `act`.
    */
   private orGoOn(act: () => void): () => void {
@@ -839,7 +839,7 @@ export class MenuScene extends PixelScene {
     if (piece.own === true && editable) {
       const pencil = this.own(new PixelButton(this, this.root, {
         x: flip(cursor + INFO_SIZE / 2), y: top + line / 2, width: INFO_SIZE, height: INFO_SIZE, label: t('menu.edit'), look: 'ink', icon: PENCIL, iconOnly: true,
-        onClick: () => startScene(this, 'editor', { id: piece.chart.id }),
+        onClick: this.orGoOn(() => startScene(this, 'editor', { id: piece.chart.id })),
       }));
       this.editButtons.set(piece.chart.id, pencil);
       cursor += INFO_SIZE + SIGN_GAP;

@@ -339,7 +339,12 @@ test('ft_1_32.AC22 while the learned clef drops, a press on a card\'s i goes on 
     game.scene.start('menu', { clefFlight: flight });
   });
   await waitForScene(page, 'menu');
-  await page.evaluate(() => (window.__game.scene.getScene('menu') as unknown as { infoButtons: Map<string, { press(): void }> }).infoButtons.get('little-steps')!.press());
+  const opened = await page.evaluate(() => {
+    const menu = window.__game.scene.getScene('menu') as unknown as { infoButtons: Map<string, { press(): void }>; infoId: string | null };
+    menu.infoButtons.get('little-steps')!.press();
+    return menu.infoId;
+  });
+  expect(opened).toBeNull();
   await waitForScene(page, 'profile');
   expect(await activeScenes(page)).not.toContain('menu');
   expectNoErrors(errors);
