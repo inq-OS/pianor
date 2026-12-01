@@ -1,5 +1,6 @@
 import type { AdminSettings } from '../core/admin/adminSettings';
 import type { GameAudio } from '../io/audio';
+import type { PlaceSounds } from './placeSounds';
 import type { AdminAccess } from '../io/admin/adminAccess';
 import type { PowerUsers } from '../io/admin/powerUsers';
 import type { PasswordLock } from '../io/admin/passwordLock';
@@ -77,6 +78,8 @@ export interface GameContext {
   midi: KeyboardInput | null;
   /** Sound and the song clock. */
   audio: GameAudio;
+  /** The place sounds (ft_1_40): set by the composition root once the game exists; absent on a dev page without them. */
+  placeSounds?: PlaceSounds;
   /** Players, XP and levels. */
   profiles: ProfileService;
   /** The page settings scenes act on. */

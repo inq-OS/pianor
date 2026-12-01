@@ -1,4 +1,5 @@
 import type { GameAudio } from '../audio';
+import { AmbiencePlayer } from './ambience/AmbiencePlayer';
 import { Metronome } from './Metronome';
 import { SamplerPiano } from './SamplerPiano';
 import { AudioSongClock } from './SongClock';
@@ -16,6 +17,7 @@ export interface AudioInfo {
 export interface AudioSystem extends GameAudio {
   piano: SamplerPiano;
   metronome: Metronome;
+  ambience: AmbiencePlayer;
   context: AudioContext;
   /** Browsers keep audio suspended until a user gesture: resume on the first click, tap or key press. */
   unlock(target: Window): void;
@@ -27,9 +29,11 @@ export interface CreateAudioOptions {
   baseUrl: string;
   /** Fetch no samples until `piano.load()` (ft_0_07.AC4). */
   deferLoad?: boolean;
+  /** The fire's recorded loop for the place sounds (ft_1_40); without it the places play without their fire. */
+  fireUrl?: string;
 }
 
-/** Composition root for sound: one `AudioContext`, one song clock, a sampled piano and a metronome on a shared bus. */
+/** Composition root for sound: one `AudioContext`, one song clock, a sampled piano and a metronome on a shared bus, and the place sounds. */
 export function createAudio(options: CreateAudioOptions): AudioSystem {
   const context = new AudioContext({ latencyHint: 'interactive' });
   const bus = context.createDynamicsCompressor(); // keeps loud chords from clipping
@@ -38,6 +42,9 @@ export function createAudio(options: CreateAudioOptions): AudioSystem {
   const clock = new AudioSongClock(context);
   const piano = new SamplerPiano(context, { baseUrl: options.baseUrl, output: bus, deferLoad: options.deferLoad ?? false });
   const metronome = new Metronome(context, { output: bus });
+  // the place sounds go straight to the speakers, past the piano's compressor, so they never press its notes down
+  const fireUrl = options.fireUrl;
+  const ambience = new AmbiencePlayer(context, fireUrl ? { fireRecording: () => fetch(fireUrl).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(`${r.status} ${fireUrl}`)))) } : {});
 
   const unlock = (target: Window): void => {
     const events = ['pointerdown', 'keydown', 'touchend'] as const;
@@ -58,5 +65,5 @@ export function createAudio(options: CreateAudioOptions): AudioSystem {
     outputLatencyMs: Math.round(((context as AudioContext & { outputLatency?: number }).outputLatency ?? 0) * MS_PER_SECOND * 10) / 10,
   });
 
-  return { clock, piano, metronome, context, unlock, info };
+  return { clock, piano, metronome, ambience, context, unlock, info };
 }

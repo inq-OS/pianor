@@ -1,3 +1,4 @@
+import { DEFAULT_AMBIENCE_VOLUME, type AmbienceVolume } from '../../core/sound/ambience';
 import { earTrainerSettingsSchema, type EarTrainerSettings } from '../../core/trainer/earSettings';
 import { DEFAULT_LEARN_SETTINGS, START_PROGRESS, learnProgressSchema, learnSettingsSchema, type LearnProgress, type LearnSettings } from '../../core/learn/progress';
 import { t } from '../../core/text/strings';
@@ -235,6 +236,18 @@ export class ProfileService {
   /** The active player's key-light hints (ft_Y_06): on or off, and after how many wrong presses. */
   get keyLights(): KeyLightSettings {
     return this.active.settings.keyLights;
+  }
+
+  /** How loud the place sounds are for the active player (ft_1_40). */
+  get ambienceVolume(): AmbienceVolume {
+    return (this.active.settings.ambience ?? DEFAULT_AMBIENCE_VOLUME) as AmbienceVolume;
+  }
+
+  /** Change how loud the place sounds are and save; like `updateNoteNaming`. */
+  async updateAmbienceVolume(volume: AmbienceVolume): Promise<boolean> {
+    const value = profileSettingsSchema.shape.ambience.parse(volume);
+    this.active = { ...this.active, settings: { ...this.active.settings, ambience: value } };
+    return this.persist();
   }
 
   /** Change the key-light hints and save; like `updateStaffSettings` (ft_Y_06.AC3). */

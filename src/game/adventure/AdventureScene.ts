@@ -1042,6 +1042,8 @@ export class AdventureScene extends PixelScene {
     const gate = characterTugGate(def, chart, level, this.world, profiles.profile.practice, learned);
     // the rung of its prize ladder this level gives (AC18), named in its closing line
     const prize = ITEMS.get(prizeFor(def, level) ?? '');
+    // the place falls silent while the student plays (ft_1_40.AC3)
+    context.placeSounds?.setPlaying(true);
     this.tug = TugView.open(this, this.talkLayer, {
       ...(gate.open ? {} : { notYet: t(`tug.wait.${gate.wait.kind}`, { ...gate.wait }) }),
       ...(prize ? { prize: t(prize.name as StringKey) } : {}),
@@ -1057,6 +1059,7 @@ export class AdventureScene extends PixelScene {
       playing: (on) => this.figures.get(def.id)?.(on ? 'talk' : 'idle'),
       ended: (state) => {
         this.tug = null;
+        context.placeSounds?.setPlaying(false);
         this.talkLayer?.destroy();
         this.talkLayer = null;
         void this.keepTug(def, state, player);
@@ -1088,6 +1091,7 @@ export class AdventureScene extends PixelScene {
       return true;
     }
     const player = context.profiles.profile.id;
+    context.placeSounds?.setPlaying(true);
     this.teach = TeachView.open(this, this.talkLayer, {
       chart,
       character: def,
@@ -1101,6 +1105,7 @@ export class AdventureScene extends PixelScene {
       playing: (on) => this.figures.get(def.id)?.(on ? 'talk' : 'idle'),
       ended: (state) => {
         this.teach = null;
+        context.placeSounds?.setPlaying(false);
         this.talkLayer?.destroy();
         this.talkLayer = null;
         if (state.outcome === undefined || !this.world || !this.worldSaves || context.profiles.profile.id !== player) return;

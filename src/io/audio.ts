@@ -5,6 +5,7 @@
  */
 import type { Unsubscribe } from './keyboard';
 import type { PianoSoundKind } from '../core/sound/pianoSound';
+import type { AmbienceSet } from '../core/sound/ambience';
 
 /**
  * How far ahead (ms) sounds are handed to Web Audio: the metronome places its clicks this far ahead, and a scheduled note
@@ -64,8 +65,17 @@ export interface MetronomeSound {
   onBeat(listener: (beat: BeatInfo) => void): Unsubscribe;
 }
 
+/** The quiet sounds of a place (ft_1_40): one set plays at a time, made live, under the piano. */
+export interface AmbienceSound {
+  /** Fades over to `set` (`SILENCE` for none); the same set again changes nothing. */
+  play(set: AmbienceSet): void;
+  /** The overall loudness, 0 to 1, reached over `seconds` (a short ramp by default). */
+  setLevel(level: number, seconds?: number): void;
+}
+
 export interface GameAudio {
   clock: SongClock;
   piano: PianoSound;
   metronome: MetronomeSound;
+  ambience: AmbienceSound;
 }

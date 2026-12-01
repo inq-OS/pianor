@@ -5,8 +5,9 @@ import type { DurationMark } from '../core/layout/durationHelp';
 import type { StaffSettings } from '../core/layout/staffSettings';
 import { bugReportUrl, screenFacts } from '../core/report/bugReportLink';
 import { language } from '../core/text/language';
-import { t } from '../core/text/strings';
+import { t, type StringKey } from '../core/text/strings';
 import { contextOf } from './context';
+import { AMBIENCE_VOLUMES, type AmbienceVolume } from '../core/sound/ambience';
 import type { ChordLabels, ProfileService } from './profile/ProfileService';
 import type { Bitmap } from './ui/pixel/bitmap';
 import { C } from './ui/pixel/palette';
@@ -15,12 +16,14 @@ import { PixelScene, type ToolbarItem } from './ui/pixel/PixelScene';
 import { shareRows } from '../core/layout/shareRows';
 import { BOOK_PAGE, bookPages } from '../core/layout/bookPages';
 import type { Rect } from '../core/layout/rect';
-import { SYMBOL_HEIGHT, SYMBOL_WIDTH, barNumbersSymbol, barsSymbol, beatLaneSymbol, chordLabelsSymbol, durationSymbol, fingersSymbol, keyLightsAfterSymbol, keyLightsSymbol, learnHandsSymbol, learnStepSymbol, linesSymbol, liveTempoSymbol, markersFromSymbol, markersSymbol, namingSymbol, paceClickSymbol, scoreSymbol, staffGapSymbol } from './ui/pixel/settingArt';
+import { SYMBOL_HEIGHT, SYMBOL_WIDTH, ambienceSymbol, barNumbersSymbol, barsSymbol, beatLaneSymbol, chordLabelsSymbol, durationSymbol, fingersSymbol, keyLightsAfterSymbol, keyLightsSymbol, learnHandsSymbol, learnStepSymbol, linesSymbol, liveTempoSymbol, markersFromSymbol, markersSymbol, namingSymbol, paceClickSymbol, scoreSymbol, staffGapSymbol } from './ui/pixel/settingArt';
 import { freshData, startScene } from './scenes';
 import { TOOL_ICONS } from './ui/pixel/toolArt';
 import { ICONS } from './ui/pixel/iconArt';
 
 const MARGIN = 12;
+/** The tooltip of each step of the place sounds. */
+const AMBIENCE_LABELS: Readonly<Record<AmbienceVolume, StringKey>> = { 0: 'settings.ambienceOff', 1: 'settings.ambienceQuiet', 2: 'settings.ambienceMiddle', 3: 'settings.ambienceLoud' };
 /** Under the top left corner vine's arm, as on the main menu. */
 const TITLE_Y = 14;
 /** Kiur in the top right corner (24 art pixels wide), under and left of the corner vine. */
@@ -335,6 +338,9 @@ export class SettingsScene extends PixelScene {
     const chordLabels = ([['notes', t('settings.chordLabelsNotes')], ['name', t('settings.chordLabelsName')], ['both', t('settings.chordLabelsBoth')]] as const)
       .map(([value, label]): Choice<ChordLabels> => ({ value, label, symbol: chordLabelsSymbol(value) }));
     this.setting(0, 4, t('settings.chordLabels'), chordLabels, profiles.chordLabels, (value) => profiles.updateChordLabels(value));
+    // how loud the place sounds are (ft_1_40): the room's stove, the knoll's wind and gulls; never heard while playing
+    const ambience = AMBIENCE_VOLUMES.map((value): Choice<AmbienceVolume> => ({ value, label: t(AMBIENCE_LABELS[value]), symbol: ambienceSymbol(value) }));
+    this.setting(1, 4, t('settings.ambience'), ambience, profiles.ambienceVolume, (value) => profiles.updateAmbienceVolume(value));
   }
 
 }

@@ -16,7 +16,7 @@ export interface SoundAndInputOptions {
  * on the attached keyboard when this computer's sound is `keyboard` (ft_0_07.AC4), else on the browser's samples.
  */
 export function createSoundAndInput(keyboardHost: HTMLElement, options: SoundAndInputOptions = {}) {
-  const system = createAudio({ baseUrl: `${import.meta.env.BASE_URL}audio/salamander/`, deferLoad: true });
+  const system = createAudio({ baseUrl: `${import.meta.env.BASE_URL}audio/salamander/`, deferLoad: true, fireUrl: `${import.meta.env.BASE_URL}audio/ambience/fireplace.mp3` });
   system.unlock(window);
   const { clock } = system;
   const inputs = createKeyboardInputs({

@@ -146,6 +146,11 @@ export type OverlayOutcome<K extends OverlayKey> = SceneResult[K] | typeof CANCE
 /** The overlays open now: who opened each, and how to hand the result back. */
 const openOverlays = new Map<OverlayKey, { caller: string; resolve: (result: never) => void }>();
 
+/** Whether screen `key` is open as an overlay over another screen now (the place sounds keep the screen's under it). */
+export function isOpenOverlay(key: string): boolean {
+  return openOverlays.has(key as OverlayKey);
+}
+
 /**
  * Pushes overlay `key` on top of `from` (d070): launches it with its data, pauses `from` and resolves with what the
  * overlay returns (`closeOverlay`), or `cancelled` when it closes any other way. `from` is resumed before the promise resolves.
