@@ -172,6 +172,8 @@ function wall(b: Brush, far: number): void {
     for (let x = z; x < z + 10; x++) b.put(x, y, x === z + 9 ? C.umberDeep : shade(WALL, 0.86 - (x - z) * 0.03, x, y));
     for (let x = a; x < z; x++) b.put(x, y, windowPixel(x, y, a, z, mid, sill));
   }
+  curtain(b, w0, sill, false);
+  curtain(b, w1, sill, true);
   // two white glint strokes on each pane
   for (let k = 0; k < 7; k++) {
     b.put(w0 + 26 + k, 4 + k, C.white); b.put(w0 + 30 + k, 4 + k, C.blueLight);
@@ -191,6 +193,39 @@ function wall(b: Brush, far: number): void {
 }
 
 
+
+/**
+ * The room's flowered curtain at the window's post `post`: the lower part below its tie, seen in the close-up. White cloth
+ * just off pure white with a lilac cast, small red flowers and green leaves, hanging in four big folds laid flat as lit,
+ * mid and lilac-grey stripes, fanning out from the tie to the hem that brushes the sill. `mirror` hangs it on the right.
+ */
+function curtain(b: Brush, post: number, sill: number, mirror: boolean): void {
+  for (let y = 0; y < sill; y++) {
+    const t = y / sill, inner = 18 + Math.round(10 * t * t), outer = 26 + Math.round(6 * t);
+    const hem = sill - 1 - Math.round(1.5 * Math.abs(Math.sin(y)));
+    for (let k = -outer; k < inner; k++) {
+      if (y > hem) continue;
+      const x = mirror ? post - k - 1 : post + k;
+      const across = (k + outer) / (inner + outer);
+      // the folds fan out downward: a stripe's place across bends with the height
+      const f = ((across * 4 + 0.35 * (1 - t) * (across - 0.5) + 0.06 * Math.sin(y / 7)) % 1 + 1) % 1;
+      const fold = f < 0.48 ? 2 : f < 0.68 ? 1 : 0;
+      const edge = k === inner - 1 || k === -outer;
+      b.put(x, y, edge ? C.duskLight : fold === 0 && (f > 0.95 || f < 0.7) ? C.silverDark : clothDot(x, y, fold));
+    }
+  }
+}
+
+/** One pixel of the flowered cloth at fold `fold` (0 trough, 1 mid, 2 lit): a small red flower or its leaf here and there. */
+function clothDot(x: number, y: number, fold: number): number {
+  const cu = Math.floor(x / 7), cv = Math.floor(y / 7), fx = x - cu * 7 - 3, fy = y - cv * 7 - 3;
+  const ox = Math.round((hash2(cu, cv, 78) - 0.5) * 2), oy = Math.round((hash2(cu, cv, 79) - 0.5) * 2);
+  if (fold > 0 && hash2(cu, cv, 77) > 0.5) {
+    if (Math.abs(fx - ox) + Math.abs(fy - oy) <= 1) return fold === 2 ? C.legDark : C.redDark;
+    if (fx - ox === 2 && fy - oy === -1) return C.leafDark;
+  }
+  return fold === 2 ? C.down : fold === 1 ? C.downShade : C.silver;
+}
 /** One pixel of the window at (`x`, `y`): posts from `a` to `z`, the cross bar at `mid`, the bottom rail on the sill. */
 function windowPixel(x: number, y: number, a: number, z: number, mid: number, sill: number): number {
   const post = x < a + 14 ? x - a : x >= z - 14 ? z - 1 - x : -1, bar = Math.abs(x - mid);
