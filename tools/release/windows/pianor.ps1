@@ -24,6 +24,7 @@ if ($DataDir -eq '') { $DataDir = Join-Path ([string]$env:LOCALAPPDATA) 'Pianor'
 $HomeFile = Join-Path $DataDir 'home.json'
 $SecurityLogFile = Join-Path $DataDir 'home-security.log'
 $SecurityLogMax = 1048576
+$script:BrokenLogged = $false
 $MaxBody = 1048576
 $Url = "http://localhost:$Port/"
 if ($Lang -ne '') { $Url = $Url + '?lang=' + $Lang }
@@ -192,21 +193,38 @@ function Read-Home {
   # date-like text as text.
   $state = $null
   try { $state = [System.IO.File]::ReadAllText($HomeFile, [System.Text.Encoding]::UTF8) | ConvertFrom-Json } catch { }
-  $version = $null
-  $revOk = $false
-  if ($state -is [System.Management.Automation.PSCustomObject]) {
-    $version = Get-Field $state 'schemaVersion'
-    $rev = Get-Field $state 'rev'
-    $revOk = ($rev -is [int] -or $rev -is [long]) -and $rev -ge 0
-  }
-  if ($version -ne 1 -or -not $revOk -or -not ((Get-Field $state 'errands') -is [System.Management.Automation.PSCustomObject]) -or -not (Test-Book $state.errands)) {
-    Write-SecurityLog 'broken-file'
+  if (-not (Test-HomeState $state)) {
+    if (-not $script:BrokenLogged) { Write-SecurityLog 'broken-file' }
+    $script:BrokenLogged = $true
     throw 'the home file is broken or of another version'
   }
   return $state
 }
 
+# The home file's shape (src/core/errands/homeFile.ts, SEC-10): version 1 as a number, a whole rev, only the known keys,
+# helper.on a bool, a key hash of 64 lowercase hex digits if any, and a book that passes Test-Book.
+function Test-HomeState($state) {
+  if (-not ($state -is [System.Management.Automation.PSCustomObject])) { return $false }
+  $names = @($state.PSObject.Properties | ForEach-Object { $_.Name })
+  foreach ($name in $names) { if (@('schemaVersion', 'rev', 'helper', 'keyHash', 'errands') -cnotcontains $name) { return $false } }
+  $version = Get-Field $state 'schemaVersion'
+  if (-not (($version -is [int] -or $version -is [long]) -and $version -eq 1)) { return $false }
+  $rev = Get-Field $state 'rev'
+  if (-not (($rev -is [int] -or $rev -is [long]) -and $rev -ge 0)) { return $false }
+  $helper = Get-Field $state 'helper'
+  if (-not ($helper -is [System.Management.Automation.PSCustomObject])) { return $false }
+  $helperNames = @($helper.PSObject.Properties | ForEach-Object { $_.Name })
+  if ($helperNames.Count -ne 1 -or $helperNames[0] -cne 'on' -or -not ($helper.on -is [bool])) { return $false }
+  if ($names -ccontains 'keyHash') {
+    $hash = Get-Field $state 'keyHash'
+    if (-not ($hash -is [string]) -or $hash -cnotmatch '^[0-9a-f]{64}$') { return $false }
+  }
+  $errands = Get-Field $state 'errands'
+  return (($errands -is [System.Management.Automation.PSCustomObject]) -and (Test-Book $errands))
+}
+
 function Write-Home($state) {
+  if (-not (Test-HomeState $state)) { throw 'refusing to write a home file that breaks its shape' }
   if (-not (Test-Path -LiteralPath $DataDir)) { New-Item -ItemType Directory -Path $DataDir | Out-Null }
   $temp = $HomeFile + '.tmp'
   [System.IO.File]::WriteAllText($temp, ($state | ConvertTo-Json -Depth 32 -Compress), (New-Object System.Text.UTF8Encoding $false))
@@ -296,19 +314,23 @@ function Invoke-Local($req) {
   }
   if ($req.Path -eq '/home-api/book') { return (Invoke-Book $req) }
   if ($req.Method -ne 'POST' -and $req.Path -ne '/home-api/status') { return (New-Answer 405 $null) }
-  $state = Read-Home
-  if ($req.Path -eq '/home-api/status' -and $req.Method -eq 'GET') { return (New-Answer 200 (Get-Status $state)) }
   if ($req.Path -eq '/home-api/helper') {
     $on = $null
     if ($null -ne $req.Body) { try { $on = ([System.Text.Encoding]::UTF8.GetString($req.Body) | ConvertFrom-Json).on } catch { } }
     if (-not ($on -is [bool])) { return (New-Answer 400 $null) }
-    # the port opens (or closes) before the answer, and the file says on only once it is open
+    # on: the file is checked first (a broken file opens nothing), then the port opens, and the file says on only once it
+    # is open; off: the port closes first, so it closes even while the file is broken (SEC-10)
+    $state = $null
+    if ($on) { $state = Read-Home }
     if (-not (Set-HomePort $on)) { return (New-Answer 500 $null) }
+    if (-not $on) { $state = Read-Home }
     $state.helper.on = $on
     Write-Home $state
     if ($on) { Write-SecurityLog 'helper-on' } else { Write-SecurityLog 'helper-off' }
     return (New-Answer 200 (Get-Status $state))
   }
+  $state = Read-Home
+  if ($req.Path -eq '/home-api/status' -and $req.Method -eq 'GET') { return (New-Answer 200 (Get-Status $state)) }
   if ($req.Path -eq '/home-api/pair') {
     $key = New-Key
     $state | Add-Member -NotePropertyName keyHash -NotePropertyValue (Get-KeyHash $key) -Force

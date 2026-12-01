@@ -222,15 +222,30 @@ function protocol(name: string, start: () => Promise<Running>, skip: boolean) {
       expect(log).not.toContain('f'.repeat(32));
     });
 
-    it('SEC-10 a home file of a newer version is refused and kept as it is', async () => {
+    it('SEC-10 a home file of a newer version, not JSON, with a key too many or a bad key hash is refused and kept as it is', async () => {
       const kept = readFileSync(s.dataFile, 'utf8');
-      const newer = JSON.stringify({ ...(JSON.parse(kept) as object), schemaVersion: 99 });
-      writeFileSync(s.dataFile, newer);
+      const good = JSON.parse(kept) as Record<string, unknown>;
+      const broken = [
+        JSON.stringify({ ...good, schemaVersion: 99 }),
+        JSON.stringify({ ...good, schemaVersion: '1' }),
+        '{"schemaVersion":1,',
+        JSON.stringify({ ...good, extra: true }),
+        JSON.stringify({ ...good, keyHash: 'not-a-hash' }),
+        JSON.stringify({ ...good, helper: { on: 'yes' } }),
+      ];
       try {
-        expect((await onGame(s, 'GET', '/home-api/book', LOCAL)).status).toBe(500);
-        expect((await onGame(s, 'PUT', '/home-api/book', LOCAL, JSON.stringify({ rev: 1, errands: emptyBook() }))).status).toBe(500);
-        expect((await onGame(s, 'POST', '/home-api/pair', LOCAL)).status).toBe(500);
-        expect(readFileSync(s.dataFile, 'utf8')).toBe(newer);
+        for (const text of broken) {
+          writeFileSync(s.dataFile, text);
+          expect((await onGame(s, 'GET', '/home-api/book', LOCAL)).status, text).toBe(500);
+          expect((await onGame(s, 'PUT', '/home-api/book', LOCAL, JSON.stringify({ rev: 1, errands: emptyBook() }))).status, text).toBe(500);
+          expect((await onGame(s, 'POST', '/home-api/pair', LOCAL)).status, text).toBe(500);
+          expect(readFileSync(s.dataFile, 'utf8'), text).toBe(text);
+        }
+        // turned off while the file is broken: the port closes all the same, and the file is kept
+        expect((await onGame(s, 'POST', '/home-api/helper', LOCAL, '{"on":false}')).status).toBe(500);
+        await new Promise((r) => setTimeout(r, 700));
+        expect((await call(s.homePort, 'GET', '/')).status).toBe(0);
+        expect(readFileSync(s.dataFile, 'utf8')).toBe(broken.at(-1));
       } finally {
         writeFileSync(s.dataFile, kept);
       }

@@ -66,6 +66,8 @@ export class HomeServer {
   private port: Server | null = null;
   private readonly gate: WrongKeyGate;
   private readonly log: SecurityLog;
+  /** A broken file is logged once, not on every call that reads it. */
+  private brokenLogged = false;
 
   constructor(private readonly options: HomeOptions) {
     this.gate = new WrongKeyGate(options.now ?? Date.now);
@@ -99,7 +101,8 @@ export class HomeServer {
       parsed = { ok: false, error: 'the home file is not JSON' };
     }
     if (!parsed.ok) {
-      this.log.write('broken-file', {});
+      if (!this.brokenLogged) this.log.write('broken-file', {});
+      this.brokenLogged = true;
       throw new Error(parsed.error);
     }
     return parsed.file;
@@ -177,8 +180,6 @@ export class HomeServer {
       if (req.method !== 'POST' && path !== '/home-api/status') return send(res, 405);
       // the body first, then the file, with no await until the write (a call in between would be overwritten)
       const body = req.method === 'POST' ? await readBody(req) : '';
-      const file = this.read();
-      if (path === '/home-api/status' && req.method === 'GET') return send(res, 200, this.status(file));
       if (path === '/home-api/helper') {
         let on: unknown;
         try {
@@ -187,14 +188,19 @@ export class HomeServer {
           on = undefined;
         }
         if (typeof on !== 'boolean') return send(res, 400);
-        // the port first: a port that cannot open leaves the file off (an error, 500)
-        if (on) await this.open();
-        else await this.shut();
+        // on: the file is checked first (a broken file opens nothing), then the port (one that cannot open leaves the file
+        // off, an error, 500); off: the port closes first, so it closes even while the file is broken (SEC-10)
+        if (on) {
+          this.read();
+          await this.open();
+        } else await this.shut();
         const next = { ...this.read(), helper: { on } };
         this.write(next);
         this.log.write(on ? 'helper-on' : 'helper-off', {});
         return send(res, 200, this.status(next));
       }
+      const file = this.read();
+      if (path === '/home-api/status' && req.method === 'GET') return send(res, 200, this.status(file));
       if (path === '/home-api/pair') {
         const key = randomBytes(16).toString('hex');
         this.write({ ...file, keyHash: keyHash(key) });
