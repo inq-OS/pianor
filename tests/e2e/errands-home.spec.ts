@@ -1,4 +1,5 @@
-// Covers ft_Y_17.AC1, ft_Y_17.AC9, ft_Y_17.AC13, ft_Y_17.AC14, ft_Y_17.AC15, ft_Y_20.AC6.
+// Covers ft_Y_17.AC1, ft_Y_17.AC9, ft_Y_17.AC13, ft_Y_17.AC14, ft_Y_17.AC15, ft_Y_19.AC1, ft_Y_19.AC2, ft_Y_19.AC3, ft_Y_19.AC4, ft_Y_19.AC5, ft_Y_20.AC6.
+import { readFileSync } from 'node:fs';
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { clickButton, clickToolbar, expectNoErrors, openGame, pickUnderGear, profileButton, sceneButton, sceneTexts, waitForScene } from './helpers';
@@ -103,6 +104,52 @@ test.describe('the errand manager of a power user (ft_Y_17, ft_Y_20)', () => {
     await waitForScene(page, 'profiles');
     await pickUnderGear(page, 'Errands');
     await waitForScene(page, 'powerUserGate');
+    expectNoErrors(errors);
+  });
+
+  test('ft_Y_19.AC1 ft_Y_19.AC2 ft_Y_19.AC3 ft_Y_19.AC4 ft_Y_19.AC5 the errand manager opens the sheets page; a MusicXML file brought in is read with its readiness and fixed in the piece maker', async ({ page, context }) => {
+    // a page opened by its address alone shows only where to open it from
+    const direct = await context.newPage();
+    await direct.goto('/manager.html?lang=en');
+    await expect(direct.getByText('Open this page from the errand manager in Pianor.')).toBeVisible();
+    await expect(direct.getByRole('button', { name: 'Choose files' })).toHaveCount(0);
+    await direct.close();
+    const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
+    await openErrands(page);
+    await expect.poll(() => words(page)).toContain('Sheets into pieces');
+    const [sheets] = await Promise.all([context.waitForEvent('page'), clickButton(page, 'teacherHome', await sceneButton(page, 'teacherHome', 'Sheets into pieces'))]);
+    await expect(sheets.getByRole('heading', { name: 'Sheets into pieces' })).toBeVisible();
+    const stamp = Date.now().toString(16);
+    const name = `e2e-${stamp}.musicxml`;
+    await sheets.locator('input[type=file]').setInputFiles({ name, mimeType: 'application/xml', buffer: readFileSync('tests/fixtures/musicxml/hands-together.musicxml') });
+    const row = sheets.locator('li.row', { hasText: stamp });
+    await expect(row).toContainText('Read', { timeout: 20_000 });
+    await expect(row).toContainText('4 bars · 4/4 · C major · both hands');
+    await expect(row).toContainText('100% of bars ready');
+    await expect(row.locator('meter')).toHaveCount(1);
+    // ft_Y_19.AC4, AC5: Fix opens the piece in the piece maker in the game's tab, as an own piece; Back returns to the errand manager
+    await row.getByRole('button', { name: 'Fix' }).click();
+    await waitForScene(page, 'editor');
+    await expect(sheets.getByText('Opened. Switch to the Pianor tab')).toBeVisible();
+    await expect(row).toContainText('Opened in the piece maker');
+    // a Fix while the piece maker is open says the game is busy, and opens nothing
+    await row.getByRole('button', { name: 'Fix' }).click();
+    await expect(sheets.getByText('Pianor\'s tab is on another screen')).toBeVisible();
+    const own = await page.evaluate(() => (window.__game.scene.getScene('editor') as unknown as { id: string | null }).id);
+    expect(own).toMatch(/^own-e2e-/);
+    await clickToolbar(page, 'back');
+    await waitForScene(page, 'teacherHome');
+    // a second Fix opens the same piece, not a copy
+    await row.getByRole('button', { name: 'Fix' }).click();
+    await waitForScene(page, 'editor');
+    expect(await page.evaluate(() => (window.__game.scene.getScene('editor') as unknown as { id: string | null }).id)).toBe(own);
+    await clickToolbar(page, 'back');
+    await waitForScene(page, 'teacherHome');
+    // thrown away after a question
+    await row.getByRole('button', { name: 'Throw away' }).click();
+    await row.getByRole('button', { name: 'Yes, throw away' }).click();
+    await expect(row).toHaveCount(0);
+    await sheets.close();
     expectNoErrors(errors);
   });
 

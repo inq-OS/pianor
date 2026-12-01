@@ -7,12 +7,19 @@ import { guardPowerUser } from './adminGuard';
 import { contextOf } from './context';
 import { startScene } from './scenes';
 import { handKeyOver } from '../io/home/handover';
+import { fixAskOf, type FixAnswer, type FixState } from '../manager/fix';
+import { markManagerOpen } from '../manager/gate';
+import { fixRow } from './teacher/sheetFix';
 import { homeAddress, qrBitmap } from './teacher/homeQr';
 import { drawnText, measure } from './ui/pixel/font';
 import { C } from './ui/pixel/palette';
 import { PixelImage } from './ui/pixel/PixelObjects';
 import { PixelScene, type ToolbarItem } from './ui/pixel/PixelScene';
 import { LOCK } from './ui/pixel/sprites';
+
+/** The manager's pages this game opened (ft_Y_19): only their messages are taken. */
+const sheetsTabs = new Set<Window>();
+let listening = false;
 
 /** An ink button on a ruled line: as wide as its label and a margin, as high as the line. */
 const BUTTON = { margin: 12, h: REGISTER.row - 2 } as const;
@@ -56,6 +63,50 @@ export class TeacherHomeScene extends PixelScene {
     super.create();
     guardPowerUser(this);
     void this.fetchHome();
+  }
+
+  /**
+   * Listens, once for the whole game, to the manager's pages it opened: a Fix is taken on the errand manager; on any other
+   * screen (the piece maker with the last piece, a locked game) the page is told the game is busy.
+   */
+  private listenToSheets(): void {
+    if (listening) return;
+    listening = true;
+    const game = this.game;
+    const origin = new URL(contextOf(this).flags.pageBase).origin;
+    window.addEventListener('message', (e: MessageEvent) => {
+      const ask = fixAskOf(e.data);
+      const tab = e.source as Window | null;
+      if (!ask || e.origin !== origin || !tab || !sheetsTabs.has(tab)) return;
+      const answer = (state: FixState) => {
+        const said: FixAnswer = { kind: 'pianor-fixing', row: ask.row, state };
+        tab.postMessage(said, origin);
+      };
+      const here = game.scene.isActive('teacherHome') ? (game.scene.getScene('teacherHome') as TeacherHomeScene) : null;
+      if (!here) return answer('busy');
+      answer('opening');
+      here.fixAsked(ask.row, answer);
+    });
+  }
+
+  /**
+   * Fix on the manager's page (ft_Y_19.AC4): its row's piece opens in the piece maker, which returns here. Taken only from
+   * a page this game opened, on its own origin, while the errand manager is open (the power user's password is in).
+   */
+  private fixAsked(row: string, answer: (state: FixState) => void): void {
+    const ctx = contextOf(this);
+    void fixRow(row, {
+      has: (id) => ctx.ownPieces.has(id),
+      importFile: (text) => ctx.ownPieces.importFile(text, {
+        reservedIds: ctx.pieces.bundledIds(),
+        takenTitles: ctx.pieces.list().flatMap((p) => [p.chart.title, ...(p.chart.titles?.et ? [p.chart.titles.et] : [])]),
+        blankTitle: t('editor.importedTitle'),
+      }),
+    }).then((fixed) => {
+      if (!fixed.ok || !this.scene.isActive()) return answer('failed');
+      answer('opened');
+      startScene(this, 'editor', { id: fixed.id, fix: { bars: fixed.bars, back: 'teacherHome' } });
+    });
   }
 
   private async fetchHome(): Promise<void> {
@@ -112,6 +163,14 @@ export class TeacherHomeScene extends PixelScene {
     if (child) handKeyOver(child, origin, this.key);
   }
 
+  /** The manager's page in a new tab of this browser, marked as opened from here (ft_Y_19.AC1; the new tab copies the mark). */
+  private openSheets(): void {
+    markManagerOpen(sessionStorage, Date.now());
+    this.listenToSheets();
+    const tab = window.open(`${new URL('manager.html', contextOf(this).flags.pageBase).href}?lang=${language()}`, '_blank');
+    if (tab) sheetsTabs.add(tab);
+  }
+
   protected draw(): void {
     this.codeDrawn = false;
     this.sky();
@@ -136,7 +195,14 @@ export class TeacherHomeScene extends PixelScene {
     if (!this.fetched) return;
     if (this.trouble) lines(this.trouble, C.redDark);
     const status = this.status;
-    if (!status) return;
+    if (status) this.drawHelper(status, lines, presses);
+    // the manager's piece maker (ft_Y_19) needs no helper: it reads sheets on this laptop
+    if (!this.askingCode) presses({ label: t('teacherHome.sheets'), onClick: () => this.openSheets() });
+    if (status) this.drawCode(right, status);
+  }
+
+  /** The helper's switch, the pairing code's button and the security log. */
+  private drawHelper(status: HomeStatus, lines: (text: string, color?: number) => void, presses: (...buttons: { label: string; onClick: () => void }[]) => void): void {
     lines(status.on ? t('teacherHome.on') : t('teacherHome.off'), status.on ? C.ink : C.redDark);
     presses({ label: status.on ? t('teacherHome.turnOff') : t('teacherHome.turnOn'), onClick: () => void this.setHelper(!status.on) });
     if (this.askingCode) {
@@ -156,7 +222,6 @@ export class TeacherHomeScene extends PixelScene {
     // the security log since the last look (SEC-15): many refused calls mean a device on the network is trying keys
     const look = this.look;
     if (look && !this.askingCode) lines(t('teacherHome.log', { refused: look.refused, paired: look.paired }), look.refused > 0 ? C.redDark : C.umberDark);
-    this.drawCode(right, status);
   }
 
   /** The right page: the pairing code for the phone, its address under it, and the page opened here. */
