@@ -1,7 +1,7 @@
 // Covers ft_Y_17.AC1, ft_Y_17.AC9, ft_Y_17.AC13, ft_Y_17.AC14, ft_Y_17.AC15, ft_Y_20.AC6.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { clickButton, expectNoErrors, goToMainMenu, openGame, pickUnderGear, profileButton, sceneButton, sceneTexts, waitForScene } from './helpers';
+import { clickButton, expectNoErrors, openGame, pickUnderGear, profileButton, sceneButton, sceneTexts, waitForScene } from './helpers';
 
 /** Makes the active player a power user (d317): their own password `kodu`, and the admin's mark. */
 async function makePowerUser(page: Page): Promise<void> {
@@ -21,7 +21,6 @@ async function makePowerUser(page: Page): Promise<void> {
 /** The errand manager, from the gear on the main menu, opened with the power user's own password. */
 async function openErrands(page: Page): Promise<void> {
   await makePowerUser(page);
-  await goToMainMenu(page);
   await pickUnderGear(page, 'Errands');
   await waitForScene(page, 'powerUserGate');
   await page.keyboard.type('kodu');
@@ -36,8 +35,7 @@ test.describe('the errand manager of a power user (ft_Y_17, ft_Y_20)', () => {
   test.describe.configure({ mode: 'serial' });
 
   test('ft_Y_20.AC6 the teacher\'s screen has no errands any more', async ({ page }) => {
-    const errors = await openGame(page);
-    await goToMainMenu(page);
+    const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
     await clickButton(page, 'profiles', await profileButton(page, 'Teacher'));
     await waitForScene(page, 'teacherGate');
     await page.keyboard.type('pianor');
@@ -48,8 +46,7 @@ test.describe('the errand manager of a power user (ft_Y_17, ft_Y_20)', () => {
   });
 
   test('ft_Y_20.AC6 a player who is not a power user finds no errands under the gear', async ({ page }) => {
-    const errors = await openGame(page);
-    await goToMainMenu(page);
+    const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
     await clickButton(page, 'profiles', await profileButton(page, 'Credits and admin'));
     await expect.poll(() => profileButton(page, 'Admin')).toBeGreaterThanOrEqual(0);
     expect(await profileButton(page, 'Errands')).toBe(-1);
@@ -57,9 +54,8 @@ test.describe('the errand manager of a power user (ft_Y_17, ft_Y_20)', () => {
   });
 
   test('ft_Y_20.AC6 a wrong password keeps the errand manager shut', async ({ page }) => {
-    const errors = await openGame(page);
+    const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
     await makePowerUser(page);
-    await goToMainMenu(page);
     await pickUnderGear(page, 'Errands');
     await waitForScene(page, 'powerUserGate');
     await page.keyboard.type('vale');
@@ -69,7 +65,7 @@ test.describe('the errand manager of a power user (ft_Y_17, ft_Y_20)', () => {
   });
 
   test('ft_Y_17.AC1 the helper turns on, a pairing code opens the parent\'s page with the players, and it turns off', async ({ page, context }) => {
-    const errors = await openGame(page);
+    const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
     await openErrands(page);
     await expect.poll(() => words(page)).toContain('Turn');
     if ((await words(page)).includes('Turn off')) {
@@ -100,7 +96,7 @@ test.describe('the errand manager of a power user (ft_Y_17, ft_Y_20)', () => {
   });
 
   test('ft_Y_17.AC13 ft_Y_17.AC14 ft_Y_17.AC15 on the parent\'s page: remind an errand with a ready line, decline a cash-in, change and take back a list', async ({ page, context }) => {
-    const errors = await openGame(page);
+    const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
     await openErrands(page);
     await expect.poll(() => words(page)).toContain('Turn');
     if ((await words(page)).includes('Turn on')) await clickButton(page, 'teacherHome', await sceneButton(page, 'teacherHome', 'Turn on'));
