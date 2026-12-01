@@ -370,25 +370,19 @@ function pencil(b: Brush, x0: number, y0: number, x1: number, y1: number): void 
 }
 
 /**
- * The student's favourite mug, big on the sill, its top half out of the picture: cream stoneware with two blue bands worn
- * thin where the hand holds it, a hand-painted quaver on its side, a hairline crack, tea run down its side, a thick round
- * ear rubbed bare where the thumb goes, and a tea ring on the sill beside it from yesterday. `at` is its mouth's middle.
+ * The student's favourite mug, big on the sill, its top half out of the picture: glossy cream stoneware with two
+ * blue bands, a hand-painted quaver and a little red heart on its side, a thick round ear, and a faint tea ring on the sill
+ * beside it. `at` is its mouth's middle.
  */
 function mug(b: Brush, at: { x: number; y: number }): void {
-  const H = 70, R = 32, seen = at.y + 28;
+  const H = 70, R = 32;
   mugEar(b, at.x + R + 2, at.y + 50);
   for (let y = at.y; y < at.y + H; y++) {
     const t = (y - at.y) / H, r = R + Math.round(5 * Math.sin(t * Math.PI * 0.9));
-    for (let x = at.x - r; x <= at.x + r; x++) b.put(x, y, mugGlaze((x - at.x) / r, t, x, y));
-  }
-  // tea run down its side in two drips, the longer one dried to a dark bead
-  for (const [dx, len] of [[-12, 20], [-3, 11]] as const) {
-    for (let k = 0; k < len; k++) b.put(at.x + dx + Math.round(Math.sin(k / 6)), seen + k, k > len - 3 ? C.umberDeep : C.orangeDark);
+    for (let x = at.x - r; x <= at.x + r; x++) b.put(x, y, mugGlaze((x - at.x) / r, t));
   }
   quaver(b, at.x + 2, at.y + 56);
-  // a hairline crack running down from out of sight, never mended
-  let cx = at.x - 22;
-  for (let y = seen; y < seen + 18; y++) { cx += noise2(y / 3, 0, 614) > 0.5 ? 1 : 0; b.put(cx, y, C.buffDark); if (y % 5 === 0) b.put(cx + 1, y, C.brownDark); }
+  heart(b, at.x - 14, at.y + 47);
   // its foot's dark contact line on the sill, and yesterday's ring beside it, left of the foot
   for (let x = at.x - R - 4; x <= at.x + R + 6; x++) b.put(x, at.y + H, C.groove);
   for (let k = 0; k < 44; k++) {
@@ -397,18 +391,16 @@ function mug(b: Brush, at: { x: number; y: number }): void {
   }
 }
 
-/** The mug's glaze at `s` across (-1 left edge, 1 right) and `t` down: bands worn patchy toward the ear, speckles, a glint. */
-function mugGlaze(s: number, t: number, x: number, y: number): number {
+/** The mug's glaze at `s` across (-1 left edge, 1 right) and `t` down: two blue bands and a glint, clean and glossy. */
+function mugGlaze(s: number, t: number): number {
   if (Math.abs(s) > 0.94) return C.brownDark;
-  const wear = s > 0.35 && noise2(x / 3, y / 2, 612) > 0.45 - s * 0.2;
-  const band = !wear && ((t > 0.42 && t < 0.5) || (t > 0.88 && t < 0.93));
+  const band = (t > 0.42 && t < 0.5) || (t > 0.88 && t < 0.93);
   if (s > -0.78 && s < -0.66 && !band) return C.white;
   const k = s < -0.5 ? 2 : s > 0.45 ? 0 : 1;
-  if (!band && hash2(x, y, 613) > 0.975) return C.buffDark;
   return (band ? [C.blueDark, C.blue, C.blueLight] : [C.buffDark, C.buff, C.cream])[k]!;
 }
 
-/** The mug's thick round ear at (`ex`, `ey`), lit on its top, its glaze rubbed to the bare clay where the thumb rests. */
+/** The mug's thick round ear at (`ex`, `ey`), lit on its top. */
 function mugEar(b: Brush, ex: number, ey: number): void {
   const eo = 21, ei = 8;
   for (let y = ey - eo; y <= ey + eo; y++) for (let x = ex - 4; x <= ex + eo + 1; x++) {
@@ -417,7 +409,14 @@ function mugEar(b: Brush, ex: number, ey: number): void {
     const up = (ey - y) / eo, out = (x - ex) / eo;
     b.put(x, y, d > eo - 1.2 || d < ei + 1 ? C.brownDark : up > 0.35 && d < eo - 4 ? C.cream : out > 0.6 || up < -0.4 ? C.buffDark : C.buff);
   }
-  for (let k = 0; k < 5; k++) for (let j = 0; j < 3; j++) b.put(ex + 3 + k, ey - eo + 2 + j, j === 0 ? C.buffLight : C.orangeLight);
+}
+
+/** A small hand-painted red heart, its middle at (`hx`, `hy`), beside the quaver. */
+function heart(b: Brush, hx: number, hy: number): void {
+  for (let y = -3; y <= 4; y++) for (let x = -4; x <= 4; x++) {
+    const lobe = Math.hypot(Math.abs(x) - 2, y + 1) < 2.3, point = y >= 0 && Math.abs(x) <= 4 - y;
+    if (lobe || point) b.put(hx + x, hy + y, x === -2 && y === -2 ? C.redLight : C.red);
+  }
 }
 
 /** A hand-painted quaver, its head's middle at (`qx`, `qy`), a little crooked, in the bands' blue. */
