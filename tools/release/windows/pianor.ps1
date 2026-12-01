@@ -432,6 +432,18 @@ function Test-Book($book) {
       if ($null -ne $cents -and (-not ($cents -is [int] -or $cents -is [long]) -or $cents -lt 1 -or $cents -gt 100000)) { return $false }
     }
   }
+  # each player's week for the phone page (ft_Y_18.AC6): its shape only; the phone checks the rest
+  $weeks = Get-Field $book 'weeks'
+  if ($null -ne $weeks) {
+    if (-not ($weeks -is [array]) -or $weeks.Count -gt 16) { return $false }
+    foreach ($week in $weeks) {
+      if (-not ($week -is [System.Management.Automation.PSCustomObject])) { return $false }
+      if (-not (Test-Text (Get-Field $week 'player') 64 $false)) { return $false }
+      $minutes = Get-Field $week 'minutes'
+      $pieces = Get-Field $week 'pieces'
+      if (-not ($minutes -is [array]) -or $minutes.Count -ne 7 -or -not ($pieces -is [array]) -or $pieces.Count -gt 12) { return $false }
+    }
+  }
   $saved = Get-Field $book 'saved'
   if ($null -ne $saved) {
     if (-not ($saved -is [array]) -or $saved.Count -gt 16) { return $false }

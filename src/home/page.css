@@ -79,3 +79,12 @@ input[type='number'] { width: 110px; }
 .bar button { flex: 1; }
 .bar.sticky { position: sticky; bottom: 0; padding: 8px 0; background: var(--paper); border-top: 2px solid var(--ink); }
 .mismatch { color: var(--red); font-weight: bold; }
+/* the player's week (ft_Y_18.AC6): a bar of minutes a day, today ringed */
+.days { display: flex; gap: 4px; align-items: flex-end; margin: 6px 0; }
+.day { flex: 1; display: flex; flex-direction: column; align-items: center; font-size: 14px; }
+.day .col { display: flex; align-items: flex-end; width: 100%; max-width: 40px; height: 90px; border-bottom: 2px solid var(--ink); }
+.day .fill { display: block; width: 100%; background: var(--green-ink); border-radius: 3px 3px 0 0; }
+.day.today .dname { color: var(--red); font-weight: bold; border-bottom: 2px solid var(--red); }
+.level progress { flex: 1; min-width: 120px; height: 18px; accent-color: var(--green-ink); }
+.piece { display: flex; gap: 8px; flex-wrap: wrap; justify-content: space-between; padding: 6px 0; border-bottom: 1px dashed var(--rule); }
+.piece .words { min-width: 0; overflow-wrap: anywhere; }

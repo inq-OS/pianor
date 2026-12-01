@@ -1,4 +1,4 @@
-// Covers ft_Y_17.AC1, ft_Y_17.AC9, ft_Y_17.AC13, ft_Y_17.AC14, ft_Y_17.AC15, ft_Y_19.AC1, ft_Y_19.AC2, ft_Y_19.AC3, ft_Y_19.AC4, ft_Y_19.AC5, ft_Y_20.AC6.
+// Covers ft_Y_17.AC1, ft_Y_17.AC9, ft_Y_17.AC13, ft_Y_17.AC14, ft_Y_17.AC15, ft_Y_18.AC6, ft_Y_19.AC1, ft_Y_19.AC2, ft_Y_19.AC3, ft_Y_19.AC4, ft_Y_19.AC5, ft_Y_20.AC6.
 import { readFileSync } from 'node:fs';
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
@@ -174,7 +174,7 @@ test.describe('the errand manager of a power user (ft_Y_17, ft_Y_20)', () => {
     expectNoErrors(errors);
   });
 
-  test('ft_Y_17.AC13 ft_Y_17.AC14 ft_Y_17.AC15 on the parent\'s page: remind an errand with a ready line, decline a cash-in, change and take back a list; coins written on the laptop show (SEC-12)', async ({ page, context }) => {
+  test('ft_Y_17.AC13 ft_Y_17.AC14 ft_Y_17.AC15 ft_Y_18.AC6 on the parent\'s page: the week shows; remind an errand with a ready line, decline a cash-in, change and take back a list; coins written on the laptop show (SEC-12)', async ({ page, context }) => {
     const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
     await openErrands(page);
     await expect.poll(() => words(page)).toContain('Turn');
@@ -189,8 +189,12 @@ test.describe('the errand manager of a power user (ft_Y_17, ft_Y_20)', () => {
     // a player of its own with a delivered list (one errand to do, one ticked) and a cash-in of more coins than were given
     const list = `l-${Date.now().toString(16)}`;
     await page.evaluate(async (list) => {
-      type Book = { players: { id: string }[]; lists: { player: string }[]; cashIns: { player: string }[] };
+      type Book = { players: { id: string }[]; lists: { player: string }[]; cashIns: { player: string }[]; weeks?: { player: string }[] };
       const player = 'e2e-parent';
+      const week = {
+        player, written: new Date().toISOString(), minutes: [12, 0, 25, 0, 0, 0, 0], today: 2, level: 4, progress: 0.5,
+        pieces: [{ title: 'Ode e2e', deadline: '2099-01-01', level: 62, expected: 88 }],
+      };
       const done = await window.__game.registry.get('context').teacher.home.change((book: Book) => ({
         ok: true,
         book: {
@@ -204,6 +208,7 @@ test.describe('the errand manager of a power user (ft_Y_17, ft_Y_20)', () => {
             ],
           }],
           cashIns: [...book.cashIns.filter((c) => c.player !== player), { id: 'c-e2e', player, item: { kind: 'errand-coins', count: 9 }, state: 'asked' }],
+          weeks: [...(book.weeks ?? []).filter((w) => w.player !== player).slice(-8), week],
         },
       }));
       if (!done.ok) throw new Error(`the book was not written: ${done.why}`);
@@ -219,6 +224,14 @@ test.describe('the errand manager of a power user (ft_Y_17, ft_Y_20)', () => {
     await parent.setViewportSize({ width: 390, height: 844 });
     await parent.goto(`http://127.0.0.1:${shown.status!.homePort}/?lang=en#k=${shown.key!}`);
     await parent.getByRole('button', { name: 'Zed' }).click();
+    // ft_Y_18.AC6: the week the game wrote, in numbers: minutes a day, the level, each piece's deadline and level
+    await expect(parent.getByRole('heading', { name: 'This week' })).toBeVisible();
+    await expect(parent.getByText('37 min this week')).toBeVisible();
+    await expect(parent.getByText('Level 4')).toBeVisible();
+    await expect(parent.getByText('Ode e2e')).toBeVisible();
+    await expect(parent.getByText(/: at 62, 88 wanted$/)).toBeVisible();
+    await parent.getByRole('heading', { name: 'This week' }).scrollIntoViewIfNeeded();
+    await parent.screenshot({ path: 'test-results/errands-phone-week.png' });
     // ft_Y_17.AC13: Remind on the errand not ticked; the written line is picked first, a ready one can be picked instead
     await parent.getByRole('button', { name: 'Remind' }).click();
     await expect(parent.getByRole('radio', { name: '✓ The pillow too, please.' })).toHaveAttribute('aria-checked', 'true');

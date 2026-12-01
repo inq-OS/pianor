@@ -7,6 +7,7 @@
  * (TODO(architect, R3) in ft_Y_17).
  */
 import { z } from 'zod';
+import { MAX_WEEKS, weekSchema } from './week';
 import { idSchema } from '../contracts';
 
 export const MAX_ERRANDS = 8;
@@ -157,6 +158,8 @@ export const errandBookSchema = z.strictObject({
   saved: z.array(savedErrandSchema).max(MAX_SAVED).default([]),
   /** The phones' signed record (SEC-12); none until a phone first changes the book. */
   ledger: z.exactOptional(ledgerSchema),
+  /** Each player's week for the phone page (ft_Y_18.AC6), written by the game; none until the first. */
+  weeks: z.exactOptional(z.array(weekSchema).max(MAX_WEEKS)),
 });
 export type ErrandBook = z.infer<typeof errandBookSchema>;
 

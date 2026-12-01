@@ -3,8 +3,8 @@ id: "ft_Y_18"
 title: "The teacher's phone"
 scope: "The teacher (the parent, for now) opens a phone page served by the laptop over the home network, paired like the errands page: a camera button photographs a sheet of music, the teacher turns it and marks the piece on the phone, the laptop reads it with the photo import, and the manager's piece maker on the laptop checks and finishes it into an own piece or a player's curriculum; the page also shows each player's week"
 effort: "large"
-status: "planned; design written, nothing built"
-completeness: 0
+status: "partly built: each player's week on the errands page (step 5)"
+completeness: 15
 depends_on: ["ft_Y_17", "ft_Y_04", "ft_Y_19", "ft_1_26", "ft_1_34"]
 ---
 # ft_Y_18: The teacher's phone
@@ -47,7 +47,7 @@ All AX-3 provisional until built and tried.
 2. TODO(builder, R3): the camera button, turn and mark at phone size (reusing `photoCrop.ts`), the photo call and the inbox in `tools/home/`, the photo's states on the page (AC2, AC3). Ergonomics review at phone size (d293). Medium, one PR.
 3. TODO(builder, R3): the laptop reads the inbox one at a time with `readSheet`; phone photos become rows of the manager's piece maker (AC4, with ft_Y_19 step 3). Small, one PR.
 4. TODO(builder, R3): into a player's curriculum from the manager's piece maker, and the telephone (AC5, with ft_Y_19 step 2). Small, one PR.
-5. TODO(builder, R3): the week's summary written by the game and shown on the page (AC6). Medium, one PR.
+5. Built: the room writes its player's week into the home book once a visit (`src/game/teacher/weekSummary.ts`, `src/core/errands/week.ts`) and the phone page shows it in that player's section (AC6). AX-3 provisional: it sits on the errands page, with no Lessons tab, until roles (step 1) give the teacher's part its own tab. TODO(architect, Later): move it to the Lessons tab once step 1 is built.
 6. TODO(builder, Later): photo import in the Windows release: Audiveris found on Windows, the photo and inbox calls in `pianor.ps1`, the protocol test extended. Large, one or two PRs.
 7. IDEA: several photos as the pages of one piece, through the PDF import's book path (ft_Y_04 slice 6) with images in place of PDF pages.
 8. IDEA: the teacher changes the curriculum (pieces, deadlines, characters) from the phone, as requests the game applies with a preview when it next opens.
