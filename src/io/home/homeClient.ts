@@ -1,9 +1,11 @@
 import type { ErrandBook, Refusal, Step } from '../../core/errands/errands';
 import { errandBookSchema } from '../../core/errands/errands';
+import { ANSWER_SIG_HEADER, NONCE_HEADER, SIGN_WINDOW_MS, SIG_HEADER, TIME_HEADER, answerBase, macKey, newNonce, requestBase, sign } from './sign';
 
 /**
  * Errands from home over HTTP (ft_Y_17): the game talks to its own server under `/home-api/` (with the `X-Pianor-Home`
- * header), the parent's page to the home port's `/api/book` (with the paired key). Both change the book only through a rule
+ * header), the parent's page to the home port's `/api/book`, each call signed with the paired key and each answer checked
+ * against the laptop's signature (SEC-07; the key itself never travels). Both change the book only through a rule
  * of `core/errands`: read, apply, write with the `rev` read; a stale write reads again and applies the rule again.
  * The protocol: `tools/home/server.ts`.
  */
@@ -45,27 +47,54 @@ function trouble(status: number): Trouble {
 }
 
 /** `base` is the server's address ('' for the page's own origin). */
-export function createHomeClient(who: Who, fetch: Fetch = globalThis.fetch.bind(globalThis), base = ''): HomeClient {
-  const headers: Record<string, string> = who.kind === 'game' ? { 'X-Pianor-Home': '1' } : { 'X-Pianor-Key': who.key };
-  const bookUrl = `${base}${who.kind === 'game' ? '/home-api/book' : '/api/book'}`;
+export function createHomeClient(who: Who, fetch: Fetch = globalThis.fetch.bind(globalThis), base = '', now: () => number = Date.now): HomeClient {
+  const bookPath = who.kind === 'game' ? '/home-api/book' : '/api/book';
+  const key = who.kind === 'parent' ? macKey(who.key) : null;
+  /** The laptop's clock minus this phone's, learnt from a refused call, so a phone with its clock off can still sign. */
+  let offset = 0;
 
-  async function call<T>(url: string, init: RequestInit = {}): Promise<Got<T>> {
-    let res: Response;
+  async function once(url: string, path: string, init: RequestInit): Promise<{ res: Response; text: string; nonce: string } | null> {
+    const body = typeof init.body === 'string' ? init.body : '';
+    const headers: Record<string, string> = { ...(init.headers as Record<string, string> | undefined) };
+    const nonce = newNonce();
+    if (key) {
+      const time = now() + offset;
+      headers[TIME_HEADER] = String(time);
+      headers[NONCE_HEADER] = nonce;
+      headers[SIG_HEADER] = sign(key, requestBase(init.method ?? 'GET', path, time, nonce, body));
+    } else headers['X-Pianor-Home'] = '1';
     try {
-      res = await fetch(url, { ...init, headers: { ...headers, ...(init.headers as Record<string, string> | undefined) } });
+      const res = await fetch(url, { ...init, headers });
+      return { res, text: await res.text(), nonce };
     } catch {
-      return { ok: false, why: 'offline' };
+      return null;
     }
+  }
+
+  async function call<T>(path: string, init: RequestInit = {}): Promise<Got<T>> {
+    const url = `${base}${path}`;
+    let got = await once(url, path, init);
+    if (!got) return { ok: false, why: 'offline' };
+    const laptopTime = Number(got.res.headers.get(TIME_HEADER));
+    if (key && got.res.status === 401 && Number.isFinite(laptopTime) && laptopTime > 0 && Math.abs(laptopTime - (now() + offset)) > SIGN_WINDOW_MS) {
+      // refused and this phone's clock is off by more than the window: sign once more with the laptop's time
+      offset = laptopTime - now();
+      got = await once(url, path, init);
+      if (!got) return { ok: false, why: 'offline' };
+    }
+    const { res, text, nonce } = got;
+    // an answer not signed with the key is not from the laptop (SEC-07): nothing in it is used
+    if (key && res.status !== 401 && res.status !== 429 && res.headers.get(ANSWER_SIG_HEADER) !== sign(key, answerBase(res.status, nonce, text))) return { ok: false, why: 'unavailable' };
     if (!res.ok) return { ok: false, why: trouble(res.status) };
     try {
-      return { ok: true, value: (await res.json()) as T };
+      return { ok: true, value: JSON.parse(text) as T };
     } catch {
       return { ok: false, why: 'unavailable' };
     }
   }
 
   async function readBook(): Promise<BookRead> {
-    const got = await call<{ rev: number; errands: unknown }>(bookUrl);
+    const got = await call<{ rev: number; errands: unknown }>(bookPath);
     if (!got.ok) return got;
     const parsed = errandBookSchema.safeParse(got.value.errands);
     return parsed.success ? { ok: true, rev: got.value.rev, book: parsed.data } : { ok: false, why: 'broken' };
@@ -81,16 +110,16 @@ export function createHomeClient(who: Who, fetch: Fetch = globalThis.fetch.bind(
         if (!read.ok) return read;
         const step = rule(read.book);
         if (!step.ok) return step;
-        const wrote = await call<{ rev: number }>(bookUrl, { ...json({ rev: read.rev, errands: step.book }), method: 'PUT' });
+        const wrote = await call<{ rev: number }>(bookPath, { ...json({ rev: read.rev, errands: step.book }), method: 'PUT' });
         if (wrote.ok) return { ok: true };
         if (wrote.why !== 'busy') return wrote;
       }
       return { ok: false, why: 'busy' };
     },
-    status: () => call<HomeStatus>(`${base}/home-api/status`),
-    setHelper: (on) => call<HomeStatus>(`${base}/home-api/helper`, json({ on })),
+    status: () => call<HomeStatus>('/home-api/status'),
+    setHelper: (on) => call<HomeStatus>('/home-api/helper', json({ on })),
     async pair() {
-      const got = await call<{ key: string }>(`${base}/home-api/pair`, json({}));
+      const got = await call<{ key: string }>('/home-api/pair', json({}));
       return got.ok ? { ok: true, value: got.value.key } : got;
     },
   };

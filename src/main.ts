@@ -9,6 +9,7 @@ import { CircleOfFifthsScene } from './game/CircleOfFifthsScene';
 import { BootScene } from './game/BootScene';
 import { CONTEXT_KEY, MIDI_CHANGED, type GameContext } from './game/context';
 import { createPowerUsers } from './io/admin/powerUsers';
+import { createPowerUserLock } from './io/admin/powerUserLock';
 import { setSceneryStill } from './game/motion';
 import { MenuScene } from './game/MenuScene';
 import { PracticeScene } from './game/PracticeScene';
@@ -52,6 +53,7 @@ import { ProfileGateScene } from './game/ProfileGateScene';
 import { ProfilePasswordScene } from './game/ProfilePasswordScene';
 import { AdminPasswordScene } from './game/AdminPasswordScene';
 import { TeacherGateScene } from './game/TeacherGateScene';
+import { PowerUserGateScene } from './game/PowerUserGateScene';
 import { TeacherPasswordScene } from './game/TeacherPasswordScene';
 import { TeacherScene } from './game/TeacherScene';
 import { TeacherPieceScene } from './game/TeacherPieceScene';
@@ -105,12 +107,17 @@ async function startGame(): Promise<void> {
   profiles.onActivePlayer((id) => void powerUsers.refresh(id));
   profileLocks.onChange((id) => void powerUsers.refresh(id));
   await powerUsers.refresh(profiles.profile.id);
+  // the errand manager and later power-user tools: the active power user's own password, 30 minutes (ft_Y_20.AC6)
+  const powerLock = createPowerUserLock({
+    activeId: () => profiles.profile.id, fullAccess: (id) => powerUsers.fullAccess(id),
+    check: (id, typed) => profileLocks.check(id, typed), setPassword: (id, old, next, repeat) => profileLocks.setPassword(id, old, next, repeat),
+  });
   const { actors, editor, learn, demo, staffDemo, sky } = appConfig.flags;
   // the keyboard switch's state, made before the context that hands it to the scenes (the switch rule is further down)
   let keysShown = params.get('keys') === '1';
   const switchListeners = new Set<() => void>();
   const context: GameContext = {
-    keyboard: inputs.keyboard, lights: inputs.lights, midi: null, audio, profiles, flags: { actors, editor, learn, demo, staffDemo, sky, devTools: import.meta.env.DEV, autoplay: autoplay !== null, draftsShown: appConfig.flags.showDraftContent, pageBase: window.location.href, intro: appConfig.flags.intro }, pieces, songs, ownPieces, ownSongs, files: browserTextFiles, savesPersist: persistent, admin, profileLocks, powerUsers, teacher: createTeacherDesk(store), adminSettings,
+    keyboard: inputs.keyboard, lights: inputs.lights, midi: null, audio, profiles, flags: { actors, editor, learn, demo, staffDemo, sky, devTools: import.meta.env.DEV, autoplay: autoplay !== null, draftsShown: appConfig.flags.showDraftContent, pageBase: window.location.href, intro: appConfig.flags.intro }, pieces, songs, ownPieces, ownSongs, files: browserTextFiles, savesPersist: persistent, admin, profileLocks, powerUsers, powerLock, teacher: createTeacherDesk(store), adminSettings,
     keyboardSwitch: {
       shown: () => keyboardHost.style.display !== 'none',
       toggle: () => toggleKeyboard(),
@@ -133,7 +140,7 @@ async function startGame(): Promise<void> {
     fps: gameLoopConfig(appConfig.flags.timerLoop),
     // sized by `fitGame` below in physical pixels, not by Phaser's RESIZE mode (which uses CSS pixels)
     scale: { mode: Phaser.Scale.NONE },
-    scene: [BootScene, MenuScene, ProfilesScene, ProfileDashboardScene, NoteTrainerScene, EarTrainerScene, ShapeTrainerScene, ChordTrainerScene, LessonBookScene, LessonScene, AdminScene, AdminPlayersScene, AdminPlayerScene, AdminGateScene, AdminPasswordScene, ProfileGateScene, ProfilePasswordScene, TeacherScene, TeacherPieceScene, TeacherTestsScene, TeacherCastScene, TeacherHomeScene, TeacherGateScene, TeacherPasswordScene, NameScene, SongScene, SongsScene, CreditsScene, SettingsScene, BeatLanesScene, PiecesScene, AnalyzeScene, LearnStatsScene, PracticeScene, ResultsScene, EditorScene, StaffDemoScene, ArtDemoScene, KiurDoorScene, LearnResumeScene, EditorLeaveScene, IntroScene, CircleOfFifthsScene, KeriMapScene, ...adventureScenes()],
+    scene: [BootScene, MenuScene, ProfilesScene, ProfileDashboardScene, NoteTrainerScene, EarTrainerScene, ShapeTrainerScene, ChordTrainerScene, LessonBookScene, LessonScene, AdminScene, AdminPlayersScene, AdminPlayerScene, AdminGateScene, AdminPasswordScene, ProfileGateScene, ProfilePasswordScene, TeacherScene, TeacherPieceScene, TeacherTestsScene, TeacherCastScene, TeacherHomeScene, TeacherGateScene, PowerUserGateScene, TeacherPasswordScene, NameScene, SongScene, SongsScene, CreditsScene, SettingsScene, BeatLanesScene, PiecesScene, AnalyzeScene, LearnStatsScene, PracticeScene, ResultsScene, EditorScene, StaffDemoScene, ArtDemoScene, KiurDoorScene, LearnResumeScene, EditorLeaveScene, IntroScene, CircleOfFifthsScene, KeriMapScene, ...adventureScenes()],
   });
   game.registry.set(CONTEXT_KEY, context);
   debug?.watch(game, inputs.keyboard);

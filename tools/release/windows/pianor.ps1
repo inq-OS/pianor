@@ -130,13 +130,60 @@ function Get-KeyHash([string]$key) {
   return (($bytes | ForEach-Object { $_.ToString('x2') }) -join '')
 }
 
-# A sent key against the stored hash, in constant time (every character is compared).
-function Test-Key($sent, $stored) {
-  if (-not ($sent -is [string]) -or -not ($stored -is [string]) -or $sent -cnotmatch '^[0-9a-f]{32}$' -or $stored.Length -ne 64) { return $false }
-  $hash = Get-KeyHash $sent
+# ---- Signed calls (src/io/home/sign.ts, SEC-07 in docs/home-network-security.md): the key never travels ----
+
+function Get-Sha256Hex([byte[]]$bytes) {
+  $sha = [System.Security.Cryptography.SHA256]::Create()
+  try { $hash = $sha.ComputeHash($bytes) } finally { $sha.Dispose() }
+  return (($hash | ForEach-Object { $_.ToString('x2') }) -join '')
+}
+
+function ConvertFrom-Hex([string]$hex) {
+  $bytes = New-Object byte[] ($hex.Length / 2)
+  for ($i = 0; $i -lt $bytes.Length; $i++) { $bytes[$i] = [Convert]::ToByte($hex.Substring($i * 2, 2), 16) }
+  return ,$bytes
+}
+
+# HMAC-SHA256 of a text under a key given as hex (the stored key hash), as hex.
+function Get-Hmac([string]$keyHex, [string]$text) {
+  $mac = New-Object System.Security.Cryptography.HMACSHA256 -ArgumentList (,(ConvertFrom-Hex $keyHex))
+  try { $hash = $mac.ComputeHash([System.Text.Encoding]::UTF8.GetBytes($text)) } finally { $mac.Dispose() }
+  return (($hash | ForEach-Object { $_.ToString('x2') }) -join '')
+}
+
+function Get-AnswerBase([int]$code, [string]$nonce, [byte[]]$body) {
+  return (@('pianor-answer-1', [string]$code, $nonce, (Get-Sha256Hex $body)) -join "`n")
+}
+
+# Nonces seen within the window: each is taken once; a full book refuses (fails closed).
+$script:Nonces = @{}
+function Test-FreshNonce([string]$nonce, [long]$nowMs) {
+  foreach ($n in @($script:Nonces.Keys)) { if ($script:Nonces[$n] -lt $nowMs) { $script:Nonces.Remove($n) } }
+  if ($script:Nonces.ContainsKey($nonce) -or $script:Nonces.Count -ge 10000) { return $false }
+  $script:Nonces[$nonce] = $nowMs + 120000
+  return $true
+}
+
+# A call against the stored key hash: the signature first (every character compared), then the time window, then the
+# nonce, so unsigned calls never fill the nonce book. 'ok', 'bad-sig', 'stale' or 'replay'.
+# Whether a call carries a time, a nonce and a signature of the right shape.
+function Test-CallShaped($headers) {
+  $time = $headers['x-pianor-time']; $nonce = $headers['x-pianor-nonce']; $sig = $headers['x-pianor-sig']
+  return (($time -is [string]) -and $time -cmatch '^[0-9]{1,15}$' -and ($nonce -is [string]) -and $nonce -cmatch '^[0-9a-f]{32}$' -and ($sig -is [string]) -and $sig -cmatch '^[0-9a-f]{64}$')
+}
+
+function Test-Signature($req, $stored, [long]$nowMs) {
+  $time = $req.Headers['x-pianor-time']; $nonce = $req.Headers['x-pianor-nonce']; $sig = $req.Headers['x-pianor-sig']
+  if (-not ($stored -is [string]) -or $stored -cnotmatch '^[0-9a-f]{64}$') { return 'bad-sig' }
+  if (-not ($time -is [string]) -or $time -cnotmatch '^[0-9]{1,15}$' -or -not ($nonce -is [string]) -or $nonce -cnotmatch '^[0-9a-f]{32}$' -or -not ($sig -is [string]) -or $sig -cnotmatch '^[0-9a-f]{64}$') { return 'bad-sig' }
+  $base = @('pianor-call-1', $req.Method.ToUpperInvariant(), $req.Path, [string][long]$time, $nonce, (Get-Sha256Hex $req.Body)) -join "`n"
+  $expected = Get-Hmac $stored $base
   $diff = 0
-  for ($i = 0; $i -lt 64; $i++) { $diff = $diff -bor ([int][char]$hash[$i] -bxor [int][char]$stored[$i]) }
-  return ($diff -eq 0)
+  for ($i = 0; $i -lt 64; $i++) { $diff = $diff -bor ([int][char]$expected[$i] -bxor [int][char]$sig[$i]) }
+  if ($diff -ne 0) { return 'bad-sig' }
+  if ([Math]::Abs($nowMs - [long]$time) -gt 60000) { return 'stale' }
+  if (-not (Test-FreshNonce $nonce $nowMs)) { return 'replay' }
+  return 'ok'
 }
 
 function New-Key {
@@ -348,12 +395,26 @@ function Invoke-Home($req) {
   if (-not (Test-SameOrigin $req.Headers)) { Write-SecurityLog 'cross-origin' $req.Remote $req.Path; return (New-Answer 403 $null) }
   if (Test-Paused) { Write-SecurityLog 'paused' $req.Remote $req.Path; return (New-Answer 429 $null) }
   if ($req.Path -eq '/api/book') {
+    # a call with no signature of the right shape is refused before its size is: the same order as the Node server
+    if ((Test-CallShaped $req.Headers) -and $null -eq $req.Body) { Write-SecurityLog 'too-big' $req.Remote $req.Path; return (New-Answer 413 $null) }
     $state = Read-Home
     $stored = $null
     if ($null -ne $state.PSObject.Properties['keyHash']) { $stored = $state.keyHash }
-    if (-not (Test-Key $req.Headers['x-pianor-key'] $stored)) { Write-SecurityLog 'wrong-key' $req.Remote $req.Path; Add-WrongKey; return (New-Answer 401 $null) }
+    $nowMs = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()
+    $check = Test-Signature $req $stored $nowMs
+    if ($check -ne 'ok') {
+      $kinds = @{ 'bad-sig' = 'wrong-key'; 'stale' = 'stale-call'; 'replay' = 'replayed-call' }
+      Write-SecurityLog $kinds[$check] $req.Remote $req.Path
+      Add-WrongKey
+      # the laptop's time, so a phone whose clock is off can sign again with it
+      $refused = New-Answer 401 $null
+      $refused.Headers['X-Pianor-Time'] = [string]$nowMs
+      return $refused
+    }
     $script:WrongKeys = 0
-    return (Invoke-Book $req)
+    $answer = Invoke-Book $req
+    $answer.Headers['X-Pianor-Answer-Sig'] = Get-Hmac $stored (Get-AnswerBase $answer.Code $req.Headers['x-pianor-nonce'] $answer.Body)
+    return $answer
   }
   if ($req.Method -ne 'GET' -and $req.Method -ne 'HEAD') { return (New-Answer 405 $null) }
   $name = $req.Path.TrimStart('/')

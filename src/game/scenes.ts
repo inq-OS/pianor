@@ -53,6 +53,7 @@ export interface SceneData {
   'adminPassword': undefined;
   'teacher': TeacherData | undefined;
   'teacherGate': undefined;
+  'powerUserGate': undefined;
   'teacherPiece': TeacherPieceData;
   'teacherTests': TeacherTestsData;
   'teacherCast': TeacherCastData;

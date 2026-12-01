@@ -6,13 +6,14 @@ import { dirname, extname, join } from 'node:path';
 import { errandBookSchema } from '../../src/core/errands/errands.ts';
 import { emptyHomeFile, homeFileSchema, parseHomeFile, type HomeFile } from '../../src/core/errands/homeFile.ts';
 import { SecurityLog, logPath } from './securityLog.ts';
-import { MAX_BODY, WrongKeyGate, hostAllowed, isPrivateAddress, keyHash, keyMatches, parseBookWrite, sameOrigin } from './rules.ts';
+import { ANSWER_SIG_HEADER, TIME_HEADER, answerBase, sign } from '../../src/io/home/sign.ts';
+import { MAX_BODY, NonceBook, WrongKeyGate, callShaped, hostAllowed, isPrivateAddress, keyHash, parseBookWrite, sameOrigin, verifyCall } from './rules.ts';
 
 /**
  * The home helper of `npm run start:local` and the dev server (ft_Y_17 step 2): the game's own calls under `/home-api/` on the
  * game's port (loopback only), and the home port the parent's phone opens while the helper is on. The home port serves only
  * the parent's page (the files of `pageDir`) and the book; it answers only private-network addresses, checks the Host header,
- * wants the paired key in the `X-Pianor-Key` header for the book, and pauses after repeated wrong keys. The state is one JSON
+ * wants each book call signed with the paired key (SEC-07: the key never travels, `src/io/home/sign.ts`), and pauses after repeated wrong keys. The state is one JSON
  * file (`src/core/errands/homeFile.ts`), checked on every read and write (SEC-10); refused calls go into the security log
  * (SEC-15). `tools/release/windows/pianor.ps1` does the same in PowerShell; `protocol.test.ts` holds both to one protocol.
  * The security model: `docs/home-network-security.md`.
@@ -42,14 +43,21 @@ export function ownAddresses(): string[] {
     .filter((n) => n.family === 'IPv4' && !n.internal && isPrivateAddress(n.address)).map((n) => n.address);
 }
 
-function send(res: ServerResponse, code: number, body?: unknown): void {
+/** A signed call's answer is signed too (SEC-07): under the call's key, over the status, the call's nonce and the body. */
+interface Signer { readonly key: Uint8Array; readonly nonce: string }
+
+function send(res: ServerResponse, code: number, body?: unknown, signer?: Signer, extra: Record<string, string> = {}): void {
   const text = body === undefined ? '' : JSON.stringify(body);
-  res.writeHead(code, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Content-Length': Buffer.byteLength(text) });
+  const headers: Record<string, string | number> = { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Content-Length': Buffer.byteLength(text), ...extra };
+  if (signer) headers[ANSWER_SIG_HEADER] = sign(signer.key, answerBase(code, signer.nonce, text));
+  res.writeHead(code, headers);
   res.end(text);
 }
 
-/** The request body as text, or null when it is over the limit (the request is then answered 413). */
-async function readBody(req: IncomingMessage): Promise<string | null> {
+type Answer = (code: number, body?: unknown) => void;
+
+/** The request body as bytes, or null when it is over the limit (the request is then answered 413). */
+async function readBody(req: IncomingMessage): Promise<Buffer | null> {
   const declared = Number(req.headers['content-length'] ?? 0);
   if (declared > MAX_BODY) return null;
   const chunks: Buffer[] = [];
@@ -59,12 +67,13 @@ async function readBody(req: IncomingMessage): Promise<string | null> {
     if (size > MAX_BODY) return null;
     chunks.push(chunk as Buffer);
   }
-  return Buffer.concat(chunks).toString('utf8');
+  return Buffer.concat(chunks);
 }
 
 export class HomeServer {
   private port: Server | null = null;
   private readonly gate: WrongKeyGate;
+  private readonly nonces = new NonceBook();
   private readonly log: SecurityLog;
   /** A broken file is logged once, not on every call that reads it. */
   private brokenLogged = false;
@@ -140,26 +149,31 @@ export class HomeServer {
   }
 
   /** Reads or writes the book: `{ rev, errands }`; a write names the `rev` it read, else 409 with the current one. */
-  private async book(req: IncomingMessage, res: ServerResponse): Promise<void> {
-    if (req.method === 'GET') {
+  private book(method: string | undefined, body: Buffer, answer: Answer): void {
+    if (method === 'GET') {
       const file = this.read();
-      return send(res, 200, { rev: file.rev, errands: file.errands });
+      return answer(200, { rev: file.rev, errands: file.errands });
     }
-    if (req.method !== 'PUT') return send(res, 405);
-    const body = await readBody(req);
-    if (body === null) {
-      this.log.write('too-big', { address: req.socket.remoteAddress ?? '', path: (req.url ?? '').split('?')[0]! });
-      return send(res, 413);
-    }
-    const change = parseBookWrite(body);
+    if (method !== 'PUT') return answer(405);
+    const change = parseBookWrite(body.toString('utf8'));
     // the rules' own check (lengths, states, the coin history's shape); the PowerShell server checks less (TODO in ft_Y_17)
-    if (!change || !errandBookSchema.safeParse(change.errands).success) return send(res, 400);
+    if (!change || !errandBookSchema.safeParse(change.errands).success) return answer(400);
     // read after the body has come, with no await until the write: two writes can never both pass the rev
     const file = this.read();
-    if (change.rev !== file.rev) return send(res, 409, { rev: file.rev });
+    if (change.rev !== file.rev) return answer(409, { rev: file.rev });
     const next = { ...file, rev: file.rev + 1, errands: change.errands as HomeFile['errands'] };
     this.write(next);
-    return send(res, 200, { rev: next.rev });
+    return answer(200, { rev: next.rev });
+  }
+
+  /** The body of a call, or null after answering 413 and logging it. */
+  private async body(req: IncomingMessage, res: ServerResponse, at: { address: string; path: string }): Promise<Buffer | null> {
+    const body = await readBody(req);
+    if (body === null) {
+      this.log.write('too-big', at);
+      send(res, 413);
+    }
+    return body;
   }
 
   /**
@@ -176,10 +190,15 @@ export class HomeServer {
         this.log.write('refused-local', { address: req.socket.remoteAddress ?? '', path });
         return send(res, 403);
       }
-      if (path === '/home-api/book') return await this.book(req, res);
+      if (path === '/home-api/book') {
+        const body = await this.body(req, res, { address: req.socket.remoteAddress ?? '', path });
+        if (body === null) return;
+        return this.book(req.method, body, (code, value) => send(res, code, value));
+      }
       if (req.method !== 'POST' && path !== '/home-api/status') return send(res, 405);
       // the body first, then the file, with no await until the write (a call in between would be overwritten)
-      const body = req.method === 'POST' ? await readBody(req) : '';
+      const bytes = req.method === 'POST' ? await readBody(req) : Buffer.alloc(0);
+      const body = bytes?.toString('utf8') ?? null;
       if (path === '/home-api/helper') {
         let on: unknown;
         try {
@@ -236,14 +255,21 @@ export class HomeServer {
         return send(res, 429);
       }
       if (path === '/api/book') {
-        const key = req.headers['x-pianor-key'];
-        if (!keyMatches(typeof key === 'string' ? key : undefined, this.read().keyHash)) {
-          this.log.write('wrong-key', { address, path });
+        const now = (this.options.now ?? Date.now)();
+        // a call with no signature of the right shape is refused before its body is read
+        const body = callShaped(req.headers) ? await this.body(req, res, { address, path }) : Buffer.alloc(0);
+        if (body === null) return;
+        const stored = this.read().keyHash;
+        const check = verifyCall(req.headers, req.method ?? '', path, body, stored, now, this.nonces);
+        if (check !== 'ok') {
+          this.log.write(check === 'bad-sig' ? 'wrong-key' : check === 'stale' ? 'stale-call' : 'replayed-call', { address, path });
           this.gate.miss();
-          return send(res, 401);
+          // the laptop's time, so a phone whose clock is off can sign again with it
+          return send(res, 401, undefined, undefined, { [TIME_HEADER]: String(now) });
         }
         this.gate.hit();
-        return await this.book(req, res);
+        const signer = { key: Buffer.from(stored!, 'hex'), nonce: String(req.headers['x-pianor-nonce']) };
+        return this.book(req.method, body, (code, value) => send(res, code, value, signer));
       }
       return this.page(req, res, path);
     } catch {
