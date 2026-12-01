@@ -8,6 +8,7 @@ import { IntroScene } from './game/IntroScene';
 import { CircleOfFifthsScene } from './game/CircleOfFifthsScene';
 import { BootScene } from './game/BootScene';
 import { CONTEXT_KEY, MIDI_CHANGED, type GameContext } from './game/context';
+import { createPowerUsers } from './io/admin/powerUsers';
 import { setSceneryStill } from './game/motion';
 import { MenuScene } from './game/MenuScene';
 import { PracticeScene } from './game/PracticeScene';
@@ -95,12 +96,17 @@ async function startGame(): Promise<void> {
     ? { service: await createMemoryProfileService(), persistent: false }
     : await createProfileService(pieces, appConfig.flags.testPlayers, () => songs?.pieceIds() ?? new Set());
   songs = new SongCatalogue({ files: bundledSongFiles(), showDrafts, piece: (id) => pieces.find(id), partsOff: (id) => profiles.songPartsOff(id), own: () => ownSongs.list() });
+  // power users (ft_Y_18, d315): marked by the admin and protected by their own password. The players' own passwords are not
+  // built yet, so no player has one and nobody is a power user; they plug in here as `hasActivePassword`.
+  const powerUsers = createPowerUsers(store, { hasActivePassword: () => Promise.resolve(false) });
+  profiles.onActivePlayer((id) => void powerUsers.refresh(id));
+  await powerUsers.refresh(profiles.profile.id);
   const { actors, editor, learn, demo, staffDemo, sky } = appConfig.flags;
   // the keyboard switch's state, made before the context that hands it to the scenes (the switch rule is further down)
   let keysShown = params.get('keys') === '1';
   const switchListeners = new Set<() => void>();
   const context: GameContext = {
-    keyboard: inputs.keyboard, lights: inputs.lights, midi: null, audio, profiles, flags: { actors, editor, learn, demo, staffDemo, sky, devTools: import.meta.env.DEV, autoplay: autoplay !== null, draftsShown: appConfig.flags.showDraftContent, pageBase: window.location.href, intro: appConfig.flags.intro }, pieces, songs, ownPieces, ownSongs, files: browserTextFiles, savesPersist: persistent, admin, teacher: createTeacherDesk(store), adminSettings,
+    keyboard: inputs.keyboard, lights: inputs.lights, midi: null, audio, profiles, flags: { actors, editor, learn, demo, staffDemo, sky, devTools: import.meta.env.DEV, autoplay: autoplay !== null, draftsShown: appConfig.flags.showDraftContent, pageBase: window.location.href, intro: appConfig.flags.intro }, pieces, songs, ownPieces, ownSongs, files: browserTextFiles, savesPersist: persistent, admin, powerUsers, teacher: createTeacherDesk(store), adminSettings,
     keyboardSwitch: {
       shown: () => keyboardHost.style.display !== 'none',
       toggle: () => toggleKeyboard(),

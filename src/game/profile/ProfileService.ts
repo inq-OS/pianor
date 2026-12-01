@@ -78,6 +78,7 @@ export class ProfileService {
   private readonly damagedSummaries: readonly { id: string; name: string }[];
   private derived: ProgressSummary;
   private readonly keyboardListeners: (() => void)[] = [];
+  private readonly activeListeners: ((id: string) => void)[] = [];
   /** True while the active player is the unsaved stand-in of a new install (ft_1_07.AC1): nothing of it is ever written. */
   private standIn = false;
 
@@ -301,6 +302,11 @@ export class ProfileService {
    */
   onKeyboardSettings(listener: () => void): void {
     this.keyboardListeners.push(listener);
+  }
+
+  /** Call `listener` with the active player's id whenever a player is adopted: a switch, a rename, an import, a delete (the power-user rule, ft_Y_18). */
+  onActivePlayer(listener: (id: string) => void): void {
+    this.activeListeners.push(listener);
   }
 
   /** Change the active player's keyboard settings and save; like `updateStaffSettings`. */
@@ -596,5 +602,6 @@ export class ProfileService {
     this.derived = deriveProgress(profile, this.options.config);
     this.summaries = await this.options.repository.listProfiles();
     this.keyboardListeners.forEach((listener) => listener());
+    this.activeListeners.forEach((listener) => listener(profile.id));
   }
 }

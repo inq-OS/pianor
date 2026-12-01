@@ -1,5 +1,5 @@
-import { isTester } from '../../core/world/openScenes';
 import { ART_DETAIL } from '../../core/layout/frame';
+import { fullAccess } from '../fullAccess';
 import { rectCentre, type Rect } from '../../core/layout/rect';
 import { STRIP_ROWS } from '../../core/layout/room';
 import type { ActorDef, ActorState } from '../../core/scene/actor';
@@ -679,10 +679,10 @@ export class AdventureScene extends PixelScene {
     this.animators.push(show);
   }
 
-  /** Who stands here: the tester and the dev switches see every character, every other player who presence puts here today, and the wanderers sent (ft_1_37). */
+  /** Who stands here: a power user (ft_Y_18) and the dev switches see every character, every other player who presence puts here today, and the wanderers sent (ft_1_37). */
   private standing(origin: { x: number; y: number }, at: Rect): void {
-    const { flags, profiles } = contextOf(this);
-    const everyone = flags.actors || flags.autoplay || isTester(profiles.profile.name);
+    const { flags } = contextOf(this);
+    const everyone = flags.actors || flags.autoplay || fullAccess(this);
     const here = Object.entries(this.today?.characters ?? {}).filter(([, scene]) => scene === this.sceneData.id).map(([id]) => id);
     if (everyone || here.length > 0) this.characters(origin, everyone ? null : new Set(here));
     this.wanderers(origin, at);
@@ -792,7 +792,7 @@ export class AdventureScene extends PixelScene {
    */
   private teachable(def: CharacterDef): string[] {
     const context = contextOf(this);
-    const drafts = context.flags.draftsShown || isTester(context.profiles.profile.name);
+    const drafts = context.flags.draftsShown || fullAccess(this);
     const offer = (piece: string): 'approved' | 'draft' | undefined => {
       const found = context.pieces.find(piece);
       if (!found) return undefined;
