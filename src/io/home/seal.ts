@@ -23,7 +23,8 @@ function toBase64(bytes: Uint8Array): string {
 }
 
 function fromBase64(text: string): Uint8Array | null {
-  if (!/^[A-Za-z0-9+/]+=*$/u.test(text)) return null;
+  // padded, as .NET's FromBase64String in pianor.ps1 requires, so both servers refuse the same text
+  if (text.length % 4 !== 0 || !/^[A-Za-z0-9+/]+=*$/u.test(text)) return null;
   try {
     return Uint8Array.from(atob(text), (c) => c.charCodeAt(0));
   } catch {

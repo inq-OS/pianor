@@ -1,4 +1,4 @@
-import { createDecipheriv, createHash, hkdfSync } from 'node:crypto';
+import { createDecipheriv, hkdfSync } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { macKey } from './sign';
 import { encKey, open, seal } from './seal';
@@ -29,6 +29,5 @@ describe('sealed bodies of the home port (SEC-08)', () => {
     expect(open(k, '{"rev":1}')).toBeNull();
     expect(open(k, 'AAAA')).toBeNull();
     expect(open(encKey(macKey('f'.repeat(32))), seal(k, 'x'.repeat(40)))).toBeNull();
-    expect(createHash('sha256').update('').digest('hex')).toHaveLength(64);
   });
 });
