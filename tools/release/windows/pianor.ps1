@@ -22,6 +22,9 @@ $Sep = [System.IO.Path]::DirectorySeparatorChar
 $PageDir = Join-Path $Root 'home'
 if ($DataDir -eq '') { $DataDir = Join-Path ([string]$env:LOCALAPPDATA) 'Pianor' }
 $HomeFile = Join-Path $DataDir 'home.json'
+$SecurityLogFile = Join-Path $DataDir 'home-security.log'
+$SecurityLogMax = 1048576
+$script:BrokenLogged = $false
 $MaxBody = 1048576
 $Url = "http://localhost:$Port/"
 if ($Lang -ne '') { $Url = $Url + '?lang=' + $Lang }
@@ -152,6 +155,32 @@ function Add-WrongKey {
   if ($script:WrongKeys -ge 5) { $script:WrongKeys = 0; $script:PausedUntil = [DateTime]::UtcNow.AddSeconds(60) }
 }
 
+# ---- The security log (tools/home/securityLog.ts, SEC-15 in docs/home-network-security.md) ----
+
+# One JSON line an event: the time, the event, and the address and path cut to 200 printable characters; never a key, a
+# header or a body. Past its limit the older half is dropped. A log that cannot be written never stops the port.
+function Get-Printable([string]$text) {
+  $clean = [regex]::Replace($text, '[^\x20-\x7e]', '?')
+  if ($clean.Length -gt 200) { $clean = $clean.Substring(0, 200) }
+  return $clean
+}
+
+function Write-SecurityLog([string]$kind, [string]$address = '', [string]$path = '') {
+  try {
+    $entry = [ordered]@{ t = [DateTime]::UtcNow.ToString("yyyy-MM-dd'T'HH:mm:ss.fff'Z'", [System.Globalization.CultureInfo]::InvariantCulture); event = $kind }
+    if ($address) { $entry['address'] = Get-Printable $address }
+    if ($path) { $entry['path'] = Get-Printable $path }
+    if (-not (Test-Path -LiteralPath $DataDir)) { New-Item -ItemType Directory -Path $DataDir | Out-Null }
+    $line = ([pscustomobject]$entry | ConvertTo-Json -Compress) + "`n"
+    [System.IO.File]::AppendAllText($SecurityLogFile, $line, (New-Object System.Text.UTF8Encoding $false))
+    if ((Get-Item -LiteralPath $SecurityLogFile).Length -gt $SecurityLogMax) {
+      $lines = @([System.IO.File]::ReadAllLines($SecurityLogFile) | Where-Object { $_ -ne '' })
+      $keep = $lines[([int][Math]::Ceiling($lines.Count / 2))..($lines.Count - 1)]
+      [System.IO.File]::WriteAllText($SecurityLogFile, (($keep -join "`n") + "`n"), (New-Object System.Text.UTF8Encoding $false))
+    }
+  } catch { }
+}
+
 # ---- The home state file (src/core/errands/homeFile.ts) ----
 
 function Read-Home {
@@ -159,12 +188,43 @@ function Read-Home {
     return [pscustomobject]@{ schemaVersion = 1; rev = 0; helper = [pscustomobject]@{ on = $false }
       errands = [pscustomobject]@{ players = @(); coinCents = 50; lists = @(); cashIns = @(); history = @() } }
   }
-  # a broken file throws, and is never overwritten (it holds the coin history). The book's shape is checked by the game and
-  # the page when they read it, not here (TODO in ft_Y_17); Windows PowerShell 5.1 keeps date-like text as text.
-  return ([System.IO.File]::ReadAllText($HomeFile, [System.Text.Encoding]::UTF8) | ConvertFrom-Json)
+  # a broken file, or one of another version (SEC-10), throws and is never overwritten (it holds the coin history); the
+  # book's shape is held to Test-Book here and to the rules' schema by the game and the page. Windows PowerShell 5.1 keeps
+  # date-like text as text.
+  $state = $null
+  try { $state = [System.IO.File]::ReadAllText($HomeFile, [System.Text.Encoding]::UTF8) | ConvertFrom-Json } catch { }
+  if (-not (Test-HomeState $state)) {
+    if (-not $script:BrokenLogged) { Write-SecurityLog 'broken-file' }
+    $script:BrokenLogged = $true
+    throw 'the home file is broken or of another version'
+  }
+  return $state
+}
+
+# The home file's shape (src/core/errands/homeFile.ts, SEC-10): version 1 as a number, a whole rev, only the known keys,
+# helper.on a bool, a key hash of 64 lowercase hex digits if any, and a book that passes Test-Book.
+function Test-HomeState($state) {
+  if (-not ($state -is [System.Management.Automation.PSCustomObject])) { return $false }
+  $names = @($state.PSObject.Properties | ForEach-Object { $_.Name })
+  foreach ($name in $names) { if (@('schemaVersion', 'rev', 'helper', 'keyHash', 'errands') -cnotcontains $name) { return $false } }
+  $version = Get-Field $state 'schemaVersion'
+  if (-not (($version -is [int] -or $version -is [long]) -and $version -eq 1)) { return $false }
+  $rev = Get-Field $state 'rev'
+  if (-not (($rev -is [int] -or $rev -is [long]) -and $rev -ge 0)) { return $false }
+  $helper = Get-Field $state 'helper'
+  if (-not ($helper -is [System.Management.Automation.PSCustomObject])) { return $false }
+  $helperNames = @($helper.PSObject.Properties | ForEach-Object { $_.Name })
+  if ($helperNames.Count -ne 1 -or $helperNames[0] -cne 'on' -or -not ($helper.on -is [bool])) { return $false }
+  if ($names -ccontains 'keyHash') {
+    $hash = Get-Field $state 'keyHash'
+    if (-not ($hash -is [string]) -or $hash -cnotmatch '^[0-9a-f]{64}$') { return $false }
+  }
+  $errands = Get-Field $state 'errands'
+  return (($errands -is [System.Management.Automation.PSCustomObject]) -and (Test-Book $errands))
 }
 
 function Write-Home($state) {
+  if (-not (Test-HomeState $state)) { throw 'refusing to write a home file that breaks its shape' }
   if (-not (Test-Path -LiteralPath $DataDir)) { New-Item -ItemType Directory -Path $DataDir | Out-Null }
   $temp = $HomeFile + '.tmp'
   [System.IO.File]::WriteAllText($temp, ($state | ConvertTo-Json -Depth 32 -Compress), (New-Object System.Text.UTF8Encoding $false))
@@ -230,7 +290,7 @@ function Invoke-Book($req) {
   $state = Read-Home
   if ($req.Method -eq 'GET') { return (New-Answer 200 ([pscustomobject]@{ rev = $state.rev; errands = $state.errands })) }
   if ($req.Method -ne 'PUT') { return (New-Answer 405 $null) }
-  if ($null -eq $req.Body) { return (New-Answer 413 $null) }
+  if ($null -eq $req.Body) { Write-SecurityLog 'too-big' $req.Remote $req.Path; return (New-Answer 413 $null) }
   $change = $null
   try { $change = [System.Text.Encoding]::UTF8.GetString($req.Body) | ConvertFrom-Json } catch { }
   if (-not ($change -is [System.Management.Automation.PSCustomObject])) { return (New-Answer 400 $null) }
@@ -248,25 +308,34 @@ function Invoke-Book($req) {
 # The game's calls on the game's port: loopback, the game's own Host, and the X-Pianor-Home header.
 function Invoke-Local($req) {
   $loopback = @('127.0.0.1', '::1', '::ffff:127.0.0.1') -contains $req.Remote
-  if (-not $loopback -or -not (Test-HostAllowed $req.Headers['host'] @() $Port) -or $req.Headers['x-pianor-home'] -ne '1' -or -not (Test-SameOrigin $req.Headers)) { return (New-Answer 403 $null) }
+  if (-not $loopback -or -not (Test-HostAllowed $req.Headers['host'] @() $Port) -or $req.Headers['x-pianor-home'] -ne '1' -or -not (Test-SameOrigin $req.Headers)) {
+    Write-SecurityLog 'refused-local' $req.Remote $req.Path
+    return (New-Answer 403 $null)
+  }
   if ($req.Path -eq '/home-api/book') { return (Invoke-Book $req) }
   if ($req.Method -ne 'POST' -and $req.Path -ne '/home-api/status') { return (New-Answer 405 $null) }
-  $state = Read-Home
-  if ($req.Path -eq '/home-api/status' -and $req.Method -eq 'GET') { return (New-Answer 200 (Get-Status $state)) }
   if ($req.Path -eq '/home-api/helper') {
     $on = $null
     if ($null -ne $req.Body) { try { $on = ([System.Text.Encoding]::UTF8.GetString($req.Body) | ConvertFrom-Json).on } catch { } }
     if (-not ($on -is [bool])) { return (New-Answer 400 $null) }
-    # the port opens (or closes) before the answer, and the file says on only once it is open
+    # on: the file is checked first (a broken file opens nothing), then the port opens, and the file says on only once it
+    # is open; off: the port closes first, so it closes even while the file is broken (SEC-10)
+    $state = $null
+    if ($on) { $state = Read-Home }
     if (-not (Set-HomePort $on)) { return (New-Answer 500 $null) }
+    if (-not $on) { $state = Read-Home }
     $state.helper.on = $on
     Write-Home $state
+    if ($on) { Write-SecurityLog 'helper-on' } else { Write-SecurityLog 'helper-off' }
     return (New-Answer 200 (Get-Status $state))
   }
+  $state = Read-Home
+  if ($req.Path -eq '/home-api/status' -and $req.Method -eq 'GET') { return (New-Answer 200 (Get-Status $state)) }
   if ($req.Path -eq '/home-api/pair') {
     $key = New-Key
     $state | Add-Member -NotePropertyName keyHash -NotePropertyValue (Get-KeyHash $key) -Force
     Write-Home $state
+    Write-SecurityLog 'paired'
     return (New-Answer 200 ([pscustomobject]@{ key = $key }))
   }
   return (New-Answer 404 $null)
@@ -274,14 +343,15 @@ function Invoke-Local($req) {
 
 # The home port: the parent's page and the book, for private addresses with the paired key.
 function Invoke-Home($req) {
-  if (-not (Test-PrivateAddress $req.Remote)) { return $null }
-  if (-not (Test-HostAllowed $req.Headers['host'] (Get-OwnAddresses) $HomePort) -or -not (Test-SameOrigin $req.Headers)) { return (New-Answer 403 $null) }
-  if (Test-Paused) { return (New-Answer 429 $null) }
+  if (-not (Test-PrivateAddress $req.Remote)) { Write-SecurityLog 'not-private' $req.Remote $req.Path; return $null }
+  if (-not (Test-HostAllowed $req.Headers['host'] (Get-OwnAddresses) $HomePort)) { Write-SecurityLog 'bad-host' $req.Remote $req.Path; return (New-Answer 403 $null) }
+  if (-not (Test-SameOrigin $req.Headers)) { Write-SecurityLog 'cross-origin' $req.Remote $req.Path; return (New-Answer 403 $null) }
+  if (Test-Paused) { Write-SecurityLog 'paused' $req.Remote $req.Path; return (New-Answer 429 $null) }
   if ($req.Path -eq '/api/book') {
     $state = Read-Home
     $stored = $null
     if ($null -ne $state.PSObject.Properties['keyHash']) { $stored = $state.keyHash }
-    if (-not (Test-Key $req.Headers['x-pianor-key'] $stored)) { Add-WrongKey; return (New-Answer 401 $null) }
+    if (-not (Test-Key $req.Headers['x-pianor-key'] $stored)) { Write-SecurityLog 'wrong-key' $req.Remote $req.Path; Add-WrongKey; return (New-Answer 401 $null) }
     $script:WrongKeys = 0
     return (Invoke-Book $req)
   }

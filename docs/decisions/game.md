@@ -137,7 +137,7 @@ Check: `src/core/layout/keriMap.test.ts` "ft_1_19.AC2 every scene of the world m
 
 **A scene opens only once the maintainer confirms it; levels open and lock nothing.** Features: ft_1_19, ft_1_18.
 
-Every scene in `content/world/keri.json` is built `closed`, which keeps it to the tester; the `closed` mark comes off only once the maintainer confirms the scene ready, and only then can characters stand in it (`openScenes`, `src/core/world/openScenes.ts`); no player level opens or locks a scene, a piece or anything else. A closed scene is painted on the map but is no button. The knoll lies at x -50, y -2 m from the lighthouse (good to about 15 m). For each reference picture, the agent notes what it sees in `docs/keri/` (map, room, knoll) with improvement tips that are not built until picked.
+Every scene in `content/world/keri.json` is built `closed`, which keeps it to a power user (ft_Y_20, d317); the `closed` mark comes off only once the maintainer confirms the scene ready, and only then can characters stand in it (`openScenes`, `src/core/world/openScenes.ts`); no player level opens or locks a scene, a piece or anything else. A closed scene is painted on the map but is no button. The knoll lies at x -50, y -2 m from the lighthouse (good to about 15 m). For each reference picture, the agent notes what it sees in `docs/keri/` (map, room, knoll) with improvement tips that are not built until picked.
 
 Check: `src/core/world/openScenes.test.ts` "ft_1_19.AC2 a scene not marked closed is open to every player"
 
@@ -292,14 +292,6 @@ Check: `src/core/progression/playerNames.test.ts` "ft_1_07.AC10 allows at most 1
 The book has nothing of its own to offer.
 
 Check: untestable: product rule on what stays hidden, judged by the maintainer
-
-## d192
-
-**A player named "tester" (letter case and spaces aside) has every scene open as soon as it is built, a closed one included.** Features: ft_1_19.
-
-So a new scene can be tried before the maintainer opens it to every player (d113). Nothing is saved for it.
-
-Check: `src/core/world/openScenes.test.ts` "opens every scene there is to the player called tester, a closed one included, whatever the letter case"
 
 ## d193
 
@@ -649,6 +641,14 @@ Check: untestable: the feature is not built; ft_Y_17's acceptance criteria get t
 
 **Every player may set their own password or PIN, kept in one per-device record outside every profile; the admin resets it.** Features: ft_1_07.
 
-The record `pianor-admin/profile-locks` (own `schemaVersion: 1`, outside the `pianor/` prefix as d082's, so saves, store moves and player export never carry it) maps a player id to a salt and `SHA-256(salt + ":" + password)`; no entry means no password, the default. Setting needs a non-blank new one and a matching repeat, plus the old one when one is set; removing needs it typed; the admin's reset and a player's delete clear it without it. A missing or broken record reads as no passwords, so nobody is locked out; it is a child lock between siblings, not security. A change on a store that cannot be read is refused; the admin's delete may open another player without their password, since a parent does it. The power user role counts only for a player with one.
+The record `pianor-admin/profile-locks` (own `schemaVersion: 1`, outside the `pianor/` prefix as d082's, so saves, store moves and player export never carry it) maps a player id to a salt and `SHA-256(salt + ":" + password)`; no entry means no password, the default. Setting needs a non-blank new one and a matching repeat, plus the old one when one is set; removing needs it typed; the admin's reset and a player's delete clear it without it. A missing or broken record reads as no passwords, so nobody is locked out; it is a child lock between siblings, not security. A change on a store that cannot be read is refused; the admin's delete may open another player without their password, since a parent does it. The power user role (d317) counts only for a player with one.
 
 Check: `src/core/admin/profileLocks.test.ts` "opens every player when the stored text is broken, of another version or incomplete, so nobody is locked out"; `src/io/admin/profileLocks.test.ts` "ft_1_07.AC14 a reset by the admin clears a password without knowing it"
+
+## d317
+
+**A power user is a player the admin marked who has their own password on; only then do they see every closed and in-development part of the game and run the errand manager.** Features: ft_Y_20, ft_1_19, ft_Y_17.
+
+Parents and testers need the whole game and the parent's tools on the student's laptop without a child reaching them, so the mark alone gives nothing and a password turned off ends the access. The marks are a per-device record outside every profile (`pianor-admin/power-users`); a damaged record marks nobody. A power user replaces the player named tester, which any child could type.
+
+Check: `src/core/admin/powerUsers.test.ts` "ft_Y_20.AC1 a marked player with no password protection is no power user"
