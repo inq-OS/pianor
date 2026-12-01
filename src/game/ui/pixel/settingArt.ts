@@ -421,3 +421,48 @@ export function barsSymbol(bars: StaffSettings['barsPerLine']): Bitmap {
   }
   return b;
 }
+
+/**
+ * A scrap of the piano keyboard (ft_Y_06): seven white keys with their black keys, the awaited white key lit gold when `lit`.
+ * `left` is where it starts, so a picture can put the misses before it.
+ */
+const keys = (b: Canvas, left: number, lit: boolean) => {
+  const top = 3, bottom = SYMBOL_HEIGHT - 3, key = 4, count = Math.floor((SYMBOL_WIDTH - 1 - left) / key);
+  const litKey = Math.floor(count / 2);
+  for (let k = 0; k < count; k++) {
+    const x0 = left + k * key;
+    for (let y = top; y <= bottom; y++) for (let x = x0 + 1; x < x0 + key; x++) put(b, x, y, lit && k === litKey ? C.gold : C.white);
+    vline(b, x0, top, bottom);
+  }
+  vline(b, left + count * key, top, bottom);
+  hline(b, left, left + count * key, top);
+  hline(b, left, left + count * key, bottom);
+  // the black keys, two then three, as on the piano
+  for (let k = 1; k < count; k++) {
+    if (k % 7 === 3 || k % 7 === 0) continue;
+    const x = left + k * key;
+    for (let y = top; y <= top + 9; y++) for (let dx = -1; dx <= 1; dx++) put(b, x + dx, y, INK);
+  }
+};
+
+/** Key lights (ft_Y_06): a scrap of the keyboard, the next key lit gold when on, every key plain when off. */
+export function keyLightsSymbol(on: boolean): Bitmap {
+  const b = paper();
+  keys(b, 1, on);
+  return b;
+}
+
+/** The miss a key lights at (0 to 3): that many red crosses, the misses, then the keyboard with the key lit; none at once. */
+export function keyLightsAfterSymbol(misses: number): Bitmap {
+  const b = paper();
+  const left = misses === 0 ? 1 : 13;
+  keys(b, left, true);
+  for (let i = 0; i < misses; i++) {
+    const x = 2 + (i % 2) * 5, y = 3 + Math.floor(i / 2) * 7;
+    for (let d = 0; d < 4; d++) {
+      put(b, x + d, y + d, C.red);
+      put(b, x + 3 - d, y + d, C.red);
+    }
+  }
+  return b;
+}

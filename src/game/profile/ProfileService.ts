@@ -2,7 +2,8 @@ import { earTrainerSettingsSchema, type EarTrainerSettings } from '../../core/tr
 import { DEFAULT_LEARN_SETTINGS, START_PROGRESS, learnProgressSchema, learnSettingsSchema, type LearnProgress, type LearnSettings } from '../../core/learn/progress';
 import { t } from '../../core/text/strings';
 import type { PlayerLock } from '../../core/progression/repository';
-import type { PieceResult } from '../../core/judge';
+import type { KeyLightSettings, KeyLightUse, PieceResult } from '../../core/judge';
+import { keyLightHelps } from '../../core/progression/xp';
 import { playSettingsSchema, type PlaySettings } from '../../core/judge/playSettings';
 import { barNumberSettingsSchema, type BarNumberSettings } from '../../core/layout/barNumbers';
 import { keyboardSettingsSchema, type KeyboardSettings } from '../../core/layout/keyboardSettings';
@@ -12,7 +13,7 @@ import type { WorldState } from '../../core/island/worldState';
 import { staffSettingsSchema, type StaffSettings } from '../../core/layout/staffSettings';
 import { DEFAULT_DURATION_HELP, durationHelpSchema, type DurationHelp } from '../../core/layout/durationHelp';
 import {
-  DEFAULT_PLAY_INFO, addEarPoints, addTrainerXp, canTurnOff, deriveProgress, profileSettingsSchema, isPieceOn, pieceHistory, pieceStats, recordAttempt, addTugRecord, setPieceOn, songPartsOff, startPercent, withSongPartsOff,
+  DEFAULT_PLAY_INFO, addEarPoints, keyLightSettingsSchema, addTrainerXp, canTurnOff, deriveProgress, profileSettingsSchema, isPieceOn, pieceHistory, pieceStats, recordAttempt, addTugRecord, setPieceOn, songPartsOff, startPercent, withSongPartsOff,
   type BarPlay, type PracticeLog, type TugInput, type HistoryPoint, type PieceStats, type PlayInfo, appendBarPlays, piecePlays,
   type PieceRecord, type ProfileData, type ProfileRepository, type ProfileSummary, type ProgressEvent, type ProgressionConfig,
   type ProgressSummary,
@@ -20,7 +21,7 @@ import {
 import { MAX_PLAYERS, playerNameProblem, type PlayerNameProblem } from '../../core/progression/playerNames';
 
 /** The blocks of a player's settings that the settings screen changes as a whole object. */
-type SettingsBlock = 'staff' | 'play' | 'barNumbers' | 'keyboard' | 'earTrainer';
+type SettingsBlock = 'staff' | 'play' | 'barNumbers' | 'keyboard' | 'earTrainer' | 'keyLights';
 
 export interface CompletionOutcome {
   events: ProgressEvent[];
@@ -231,6 +232,16 @@ export class ProfileService {
     return this.updateSetting('earTrainer', earTrainerSettingsSchema, change);
   }
 
+  /** The active player's key-light hints (ft_Y_06): on or off, and after how many wrong presses. */
+  get keyLights(): KeyLightSettings {
+    return this.active.settings.keyLights;
+  }
+
+  /** Change the key-light hints and save; like `updateStaffSettings` (ft_Y_06.AC3). */
+  async updateKeyLights(change: Partial<KeyLightSettings>): Promise<boolean> {
+    return this.updateSetting('keyLights', keyLightSettingsSchema, change);
+  }
+
   /** Change the active player's letter naming (B or H, ft_0_17.AC4) and save; like `updateStaffGap`. */
   async updateNoteNaming(noteNaming: NoteNaming): Promise<boolean> {
     const value = profileSettingsSchema.shape.noteNaming.parse(noteNaming);
@@ -405,10 +416,14 @@ export class ProfileService {
     return { events: outcome.events, before: outcome.before, after: outcome.after, saved };
   }
 
-  /** Save a finished piece: it earns the piece XP, not the player (ft_1_13). The attempt is kept in memory even if the save fails. */
-  async completePiece(result: PieceResult, play: PlayInfo = DEFAULT_PLAY_INFO): Promise<CompletionOutcome> {
+  /**
+   * Save a finished piece: it earns the piece XP, not the player (ft_1_13). The attempt is kept in memory even if the save fails.
+   * `keyLight`: how the play used the key light (ft_Y_06), which costs the piece some of its XP.
+   */
+  async completePiece(result: PieceResult, play: PlayInfo = DEFAULT_PLAY_INFO, keyLight: KeyLightUse = 'none'): Promise<CompletionOutcome> {
     const now = this.options.now?.() ?? new Date();
-    const outcome = recordAttempt(this.active, result, this.options.config, now, play);
+    const { helps, litKeyLate } = keyLightHelps(keyLight);
+    const outcome = recordAttempt(this.active, result, this.options.config, now, play, [], helps, litKeyLate);
     return { ...(await this.commit(outcome)), stats: this.statsFor(result.chartId) };
   }
 

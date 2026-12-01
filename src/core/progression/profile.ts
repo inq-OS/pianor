@@ -13,7 +13,7 @@ import { passStarsFor, starsFor, type PassStars, type Stars } from '../scoring/s
 import type { ProgressionConfig } from './config';
 import { DEFAULT_PIECES_SETTINGS, piecesSettingsSchema } from './pieceSwitch';
 import { learnProgressSchema, learnSettingsSchema } from '../learn/progress';
-import { computeXp, levelForXp, type LevelInfo, type XpBreakdown } from './xp';
+import { applyHelpFactors, computeXp, levelForXp, type LevelInfo, type XpBreakdown } from './xp';
 
 /**
  * The save format version. 5 (core_04) records how each piece was played; 6 (ft_1_02c) added `settings.pieces`; 7
@@ -89,6 +89,9 @@ export type SavedNoteTiming = z.infer<typeof noteTimingSchema>;
 /** The helps in force in one play (version 13 on): ids from the modifier table, each at most once; none means full difficulty. */
 export const helpsSchema = z.array(z.enum(HELP_IDS)).refine((ids) => new Set(ids).size === ids.length, { message: 'a help can be in force only once' });
 
+/** Key-light hints (ft_Y_06): on or off, and after how many wrong presses on a note (0 = at once, up to 3). */
+export const keyLightSettingsSchema = z.object({ enabled: z.boolean(), afterWrong: z.int().min(0).max(3) });
+
 /** One finished piece. The log of attempts is the record; totals and records are derived from it. */
 export const attemptSchema = z.object({
   /** 1, 2, 3 ... in order. */
@@ -104,6 +107,11 @@ export const attemptSchema = z.object({
   noteTimings: z.array(noteTimingSchema),
   /** The helps that were in force then (version 13 on; empty for older attempts and for full difficulty). The factor is not stored: it is looked up in the table. */
   helps: helpsSchema,
+  /**
+   * The key light of `helps` came only after wrong presses (ft_Y_06 rule 4), so it costs half. Absent otherwise: an optional
+   * field an older save reads as absent, so no version bump (d069).
+   */
+  litKeyLate: z.literal(true).exactOptional(),
   /** The XP that was awarded then, so changing the rules later never rewrites history. */
   xp: xpBreakdownSchema,
 });
@@ -141,7 +149,7 @@ export const profileSettingsSchema = z.object({
   /** The space between the lines of the staff (ft_0_16). */
   staffGap: z.enum(['wide', 'short']),
   /** Key-light hints (ft_Y_06): whether they are on, and after how many wrong presses (0 to 3). */
-  keyLights: z.object({ enabled: z.boolean(), afterWrong: z.int().min(0).max(3) }),
+  keyLights: keyLightSettingsSchema,
   /** The pitch trainer by ear's length and repeat (version 17 on, ft_1_10 AC6). */
   earTrainer: earTrainerSettingsSchema,
   /**
@@ -235,6 +243,17 @@ export function emptyProfile(id: string, name: string, createdAt: string): Profi
   return { schemaVersion: PROFILE_SCHEMA_VERSION, id, name, createdAt, settings: structuredClone(DEFAULT_PROFILE_SETTINGS), attempts: [], tugs: [], trainerXp: 0, practice: structuredClone(EMPTY_PRACTICE_LOG), earPoints: 0 };
 }
 
+/**
+ * The XP a play earns its piece: the rules of `computeXp` on the history so far, then the helps in force (core_07), when the
+ * config carries the modifier table (`modifiers`). Only the key light (ft_Y_06) is recorded as a help so far, so a play with
+ * none earns what it always did.
+ */
+function pieceXp(result: PieceResult, helps: readonly HelpId[], litKeyLate: boolean, previous: { completions: number; bestStars: Stars } | undefined, config: ProgressionConfig): XpBreakdown {
+  const xp = computeXp(result, { completions: previous?.completions ?? 0, bestStars: previous?.bestStars ?? 0 }, config);
+  if (!config.modifiers || helps.length === 0) return xp;
+  return { ...xp, total: applyHelpFactors(xp.total, helps, config.modifiers, litKeyLate) };
+}
+
 /** Totals, level and per-piece records, folded from the attempt log. */
 export function deriveProgress(profile: ProfileData, config: ProgressionConfig): ProgressSummary {
   let totalXp = 0;
@@ -242,7 +261,7 @@ export function deriveProgress(profile: ProfileData, config: ProgressionConfig):
   for (const a of profile.attempts) {
     totalXp += a.xp.total; // what the player was given then: the ft_0_10 XP before ft_1_13, 0 since (practice gives no player XP)
     const previous = pieces[a.pieceId];
-    const xp = (previous?.xp ?? 0) + computeXp(a.result, { completions: previous?.completions ?? 0, bestStars: previous?.bestStars ?? 0 }, config).total;
+    const xp = (previous?.xp ?? 0) + pieceXp(a.result, a.helps, a.litKeyLate === true, previous, config).total;
     const level = levelForXp(xp, config.pieceLevels);
     pieces[a.pieceId] = previous
       ? {
@@ -338,11 +357,13 @@ export function recordAttempt(
   play: PlayInfo = DEFAULT_PLAY_INFO,
   noteTimings: readonly SavedNoteTiming[] = [],
   helps: readonly HelpId[] = [],
+  litKeyLate = false,
 ): AttemptOutcome {
   const before = deriveProgress(profile, config);
   const previous = before.pieces[result.chartId];
   const stars = starsFor(result.accuracy);
-  const xp = computeXp(result, { completions: previous?.completions ?? 0, bestStars: previous?.bestStars ?? 0 }, config);
+  const late = litKeyLate && helps.includes('litKey');
+  const xp = pieceXp(result, helps, late, previous, config);
   const playerXp: XpBreakdown = { ...xp, completion: 0, accuracy: 0, bonus: 0, total: 0 }; // practice gives the player nothing (ft_1_13.AC2)
   const attempt: Attempt = {
     n: profile.attempts.length + 1,
@@ -354,6 +375,7 @@ export function recordAttempt(
     play: { ...play },
     noteTimings: noteTimings.map((t) => ({ ...t })),
     helps: [...helps],
+    ...(late ? { litKeyLate: true as const } : {}),
     xp: playerXp,
   };
   const next: ProfileData = { ...profile, attempts: [...profile.attempts, attempt] };
