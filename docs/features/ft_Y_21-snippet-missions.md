@@ -3,13 +3,13 @@ id: "ft_Y_21"
 title: "Snippet missions"
 scope: "The teacher sends a player a short snippet of a piece with a clear goal (these bars, from this tempo, up by at most this many BPM a step, done at so many clean laps in a row at the goal tempo); it comes as one more kind of errand on the player's list, opens the snippet as a looped section with the tempo ramp set, counts the clean laps by itself and ticks the errand when the goal is reached"
 effort: "medium"
-status: "in progress; the pure rules of a snippet and its laps built (src/core/errands/snippet.ts); the errand kind, the teacher's side and the game's side to come"
-completeness: 15
+status: "in progress; the pure rules of a snippet and its laps, the snippet as an errand of the book and its row on the parent's page built; the teacher's side and the game's side to come"
+completeness: 35
 depends_on: ["ft_Y_17", "ft_1_26", "core_03", "core_01"]
 ---
 # ft_Y_21: Snippet missions
 
-Index: [FEATURES.md](FEATURES.md). Builds on errands from home ([ft_Y_17](ft_Y_17-errands-from-home.md), [d313](../decisions/game.md#d313)): the list, its carrier, the list sheet and the student's board; on the section, the tempo ramp and the clean lap of [core_03](core_03-section-repeat-and-tempo-percent.md) (`sliceChart`, `rampAfterLap`, `cleanLap`); on Tempo mode (core_01); and on the teacher's screen ([ft_1_26](ft_1_26-teachers-screen.md)).
+Decision: [d318](../decisions/game.md#d318). Index: [FEATURES.md](FEATURES.md). Builds on errands from home ([ft_Y_17](ft_Y_17-errands-from-home.md), [d313](../decisions/game.md#d313)): the list, its carrier, the list sheet and the student's board; on the section, the tempo ramp and the clean lap of [core_03](core_03-section-repeat-and-tempo-percent.md) (`sliceChart`, `rampAfterLap`, `cleanLap`); on Tempo mode (core_01); and on the teacher's screen ([ft_1_26](ft_1_26-teachers-screen.md)).
 
 AX-0: a snippet mission is nothing but reading and playing a few bars, many times, faster each time. AX-1: the goal is clean laps in a row at the goal tempo, and the tempo rises only on clean laps. AX-1.1: a lap that is not clean takes nothing away; it only starts the run of clean laps at the goal tempo again. AX-2: what the student sees is the lap count, the tempo and the goal, as symbols on the staff (d312), never praise. Snippets earn no XP, as a section earns none (core_03 rule 4, d267); a finished snippet is a confirmed errand, and the list's prize pays as every list does.
 
@@ -22,7 +22,7 @@ AX-0: a snippet mission is nothing but reading and playing a few bars, many time
 5. **The laps.** A lap is clean by `cleanLap` (core_03: every note right at the first try, timing score 95 or more). Below the goal tempo each clean lap steps the tempo up by the step, never past the goal; a lap that is not clean keeps the tempo. At the goal tempo each clean lap counts towards the goal, and a lap that is not clean starts the count again from 0, the tempo staying at the goal. AX-3 provisional: one clean lap per step (the ramp's `every` 1); the count in a row (AX-1), not a total.
 6. **What the student sees.** On the A mark, as now, `♩` with the lap's tempo and `↻` the lap; beside it the goal as `♩144` and `✓3/8` while at the goal tempo. Reached, the count turns gold and the section goes on looping as any section until the student leaves (nothing stops the playing, AX-0). No sentences while playing (d312); the carrier's line comes only in the room.
 7. **Stop and come back.** Leaving keeps the snippet's tempo and its count in the book's errand (the game writes them through `/home-api/`), so the student goes on where they left, on this or another day. AX-3 provisional: the count in a row survives leaving, as a pause is not a mistake.
-8. **Where the teacher writes it.** See the open question below; until it is answered the plan follows the recommended place.
+8. **Where the teacher writes it** ([d318](../decisions/game.md#d318)): on the laptop, from the teacher's screen. The teacher picks the player, the piece and its bars on the piece's own staff, sets the numbers, the carrier and the prize, sees the snippet previewed (d286) and sends it as a list (`sendList` with a `snippet` errand). The parent's page never makes or changes a snippet: in a change it keeps one as it is or drops it.
 9. **What the parent's page shows.** A snippet's row: the piece's title as text, the bars, the goal, and the progress (the tempo reached, the clean laps in a row at the goal); confirm and send back as any errand.
 
 ## Acceptance criteria
@@ -41,13 +41,12 @@ All AX-3 provisional until built and tried.
 ## Plan
 
 1. Built: the pure rules in `src/core/errands/snippet.ts` (`snippetSchema`, `snippetAfterLap`, `goalReached`; the lap's clean comes from core_03's `cleanLap`), tests first (AC1, AC3, AC4).
-2. Core (tests first): the errand kind in `errands.ts` (and `pianor.ps1`'s limits), the book's read of an old file, the parent's page row.
-3. The teacher's side (where the open question lands) with a preview of the snippet on the staff before Send (d286).
+2. Built: the errand kind in `errands.ts` (`SNIPPET_PICTURE`, the errand's `snippet` and `progress`, `snippetLap`; `tickErrand` and `untickErrand` refuse a snippet; `sendBack` starts it over), tests first (`snippetErrand.test.ts`); an old book reads as it is (d069.3, the home file stays at version 1); `pianor.ps1` checks the words only and takes the new fields as they are; the parent's page shows a snippet's goal and progress (`home.snippet.*`) and in a change keeps or drops it.
+3. The teacher's side: a Snippet page from the list's toolbar of the teacher's screen (a new scene, so the piece page stays as it is), with a preview of the snippet on the staff before Send (d286).
 4. The game's side: the row on the list sheet and the desk close-up, the press into the practice screen, the goal marks on the A mark, the write back of tempo and count.
 5. End-to-end: a pretend phone sends a list with one snippet, the virtual EZ-220 plays clean laps until it ticks.
 
 ## TODO
 
-- NEEDS-HUMAN: where the teacher writes a snippet (rule 8): on the laptop's teacher's screen, where the bars can be picked on the staff and previewed, or on the parent's phone page, which would then need each player's piece titles and bar counts (a change to what the home port may serve, d315).
 - TODO(architect, R3): AX-3 provisional: clean laps in a row at the goal tempo (not a total); one clean lap per tempo step; the count kept across leaving; a game-ticked snippet still confirmed by the parent.
 - TODO(painter, R3): the snippet's row on the list sheet and the desk close-up (a small staff excerpt with the goal symbols) and its picture among the errand pictures.
