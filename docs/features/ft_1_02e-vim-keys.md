@@ -13,7 +13,7 @@ Part of ft_1_02. For an author who knows vim, the piece maker reads keys the vim
 
 ## Rules
 
-1. **One set of actions.** The parser is pure (`src/core/editor/vim.ts`, `vimKey`) and gives commands; the scene carries them out with the moves of `keyCursor.ts`, the edits of `keyEdits.ts` and `bars.ts`, and the tools by their `EDITOR_KEYS` name through `shortcutActs`, the same names the band and the bubble read. There is no second set of editor actions.
+1. **One set of actions.** The parser is pure (`src/core/editor/vim.ts`, `vimKey`) and gives commands; the scene carries them out with the moves of `keyCursor.ts`, the edits of `keyEdits.ts` and `bars.ts`, and the tools by their `EDITOR_KEYS` name through `shortcutActs`, the same names the strip and the bubble read. There is no second set of editor actions.
 2. **Switch.** Ctrl + Shift + V (`vimKeys` in `src/game/editor/shortcuts.ts`) or `:set novim` and `:set vim`; kept per device in the entry preferences (`vimKeys`, optional, absent is off, no version bump). On, the cursor shows at once.
 3. **Mode line.** At the top left of the staff: `vim`, `-- insert --` or `-- visual --` and the keys typed so far, or the `:` line while it is typed.
 4. **A place is a character, a bar is a line.** The cursor is the piece maker's keyboard cursor (ft_1_02d.AC15). A move in time lands on the note of its place nearest the cursor's pitch (`snapToNote`), so `l` then `x` takes the next note; `j` and `k` go one staff step.
