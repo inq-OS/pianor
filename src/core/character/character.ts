@@ -73,6 +73,12 @@ export function prizeFor(def: Pick<CharacterDef, 'prizes'>, level: number): Item
   return Number.isInteger(level) && level >= 1 ? def.prizes?.[level - 1] : undefined;
 }
 
+/** The item the tug's win line names (ft_1_21.AC18): the rung of the level won, from the item catalog; none past the ladder. */
+export function winPrize<T extends { id: ItemId }>(def: Pick<CharacterDef, 'prizes'>, level: number, catalog: ReadonlyMap<ItemId, T>): T | undefined {
+  const id = prizeFor(def, level);
+  return id === undefined ? undefined : catalog.get(id);
+}
+
 /**
  * Which character teaches each phrase piece (the piece book's character group): every piece any
  * character lists under `phrases`, at any tug level, by its id; the first character listed wins a piece two share.

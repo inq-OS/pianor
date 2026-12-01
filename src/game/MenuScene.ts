@@ -804,6 +804,13 @@ export class MenuScene extends PixelScene {
       x: flip(left + buttonWidth / 2), y: top + CARD_HEIGHT / 4, width: buttonWidth, height: CARD_HEIGHT / 2, label: title, look: 'ink', align: mirrored ? 'right' : 'left', labelWidth: room,
       ...wholeIfCut(title, pieceTitle(piece.chart)),
       onClick: () => {
+        // a learned piece's clef is dropping and the screen waits to go on (ft_1_32.AC22): a press goes on at once, so the
+        // screen never changes under it to a piece the student did not mean
+        if (this.goOnTo) {
+          this.landFlight();
+          this.goOn();
+          return;
+        }
         if (this.maker) startScene(this, 'editor', { id: piece.chart.id });
         else if (this.forKiur === 'tug') startScene(this, 'profile', { kiurTug: piece.chart.id });
         else if (this.forKiur === 'learn') startScene(this, 'practice', { chartId: piece.chart.id, learn: true });

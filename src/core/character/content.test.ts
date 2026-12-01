@@ -4,7 +4,9 @@ import { conversationSchema } from '../dialogue/conversation';
 import { continueTalk, lintConversation, startTalk, type TalkFacts } from '../dialogue/talk';
 import { headsUpKey } from '../island/presenceRules';
 import { strings } from '../text/strings';
-import { characterDefSchema, knownFlag, prizeFor } from './character';
+import itemsJson from '../../../content/items/items.json';
+import { bandInventory, parseItems } from '../item/item';
+import { characterDefSchema, knownFlag, prizeFor, winPrize } from './character';
 
 const characters = import.meta.glob<unknown>('../../../content/characters/*.json', { eager: true, import: 'default' });
 const conversations = import.meta.glob<unknown>('../../../content/conversations/*.json', { eager: true, import: 'default' });
@@ -95,6 +97,22 @@ describe('every conversation in content/conversations (ft_1_22.AC2)', () => {
 });
 
 describe('the prize ladder (ft_1_21.AC18)', () => {
+  const items = parseItems(itemsJson);
+  const puuvaim = characterDefSchema.parse(Object.entries(characters).find(([path]) => fileId(path) === 'puuvaim')![1]);
+
+  it('ft_1_21.AC18 the win line names the rung of the level won: Puuvaim gives the oak leaf, the acorn and the golden leaf for levels 1 to 3', () => {
+    expect([1, 2, 3].map((level) => winPrize(puuvaim, level, items)?.id)).toEqual(['oak-leaf', 'acorn', 'golden-leaf']);
+    for (const level of [1, 2, 3]) expect(winPrize(puuvaim, level, items)?.name).toBe(items.get(puuvaim.prizes![level - 1]!)!.name);
+    // past the ladder, or a rung that is no item: no prize in the line
+    expect(winPrize(puuvaim, 6, items)).toBeUndefined();
+    expect(winPrize({ prizes: ['no-such-item'] }, 1, items)).toBeUndefined();
+  });
+
+  it('ft_1_21.AC18 an old save holding the golden leaf (the top rung when the ladder had three) reads as rung 3 of 5 with no migration: the rung it was won for', () => {
+    const band = bandInventory(['oak-leaf', 'acorn', 'golden-leaf'], items, [puuvaim.prizes!]);
+    expect(band).toEqual([{ item: items.get('golden-leaf'), rung: { at: 3, of: 5 } }]);
+  });
+
   it('ft_1_21.AC18 a won tug at level N gives rung N, the first for level 1; past the top or with no ladder, nothing', () => {
     const def = { prizes: ['leaf', 'acorn', 'gold'] };
     expect([1, 2, 3].map((level) => prizeFor(def, level))).toEqual(['leaf', 'acorn', 'gold']);
