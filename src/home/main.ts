@@ -456,6 +456,51 @@ function coinValue(book: ErrandBook): HTMLElement {
       h('button', { onclick: () => { state.pending = null; render(); } }, t('home.cancel')))));
 }
 
+/** A Monday (day 19723 of the Unix epoch), for the names of the weekdays in the page's language. */
+const A_MONDAY = 19_723 * 86_400_000;
+
+/**
+ * The player's week (ft_Y_18.AC6), as the game last wrote it: a bar of minutes for each day from Monday with today's
+ * ringed, the level with its XP filled, and each curriculum piece's deadline, level and expected level. Numbers only.
+ */
+function weekBlock(book: ErrandBook, player: string): HTMLElement {
+  const week = book.weeks?.find((w) => w.player === player);
+  const name = book.players.find((p) => p.id === player)?.name ?? '';
+  const lang = document.documentElement.lang;
+  if (!week) return h('section', {}, h('h2', {}, t('home.week')), h('p', { class: 'note' }, t('home.week.none', { name })));
+  const most = Math.max(30, ...week.minutes);
+  const days = week.minutes.map((m, i) => {
+    const fill = h('span', { class: 'fill' });
+    // set through the style object: the page's CSP refuses style attributes
+    fill.style.height = `${Math.round((m / most) * 100)}%`;
+    const day = new Date(A_MONDAY + i * 86_400_000).toLocaleDateString(lang, { weekday: 'short', timeZone: 'UTC' });
+    return h('div', { class: i === week.today ? 'day today' : 'day' }, h('span', { class: 'col' }, fill), h('span', { class: 'mins' }, String(m)), h('span', { class: 'dname' }, day));
+  });
+  const xp = h('progress', { max: '100', value: String(Math.round(week.progress * 100)) });
+  const when = new Date(week.written).toLocaleString(lang, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  const date = (day: string) => new Date(`${day}T00:00:00`).toLocaleDateString(lang, { day: 'numeric', month: 'short' });
+  const meter = (level: number | null, expected: number) => {
+    const fill = h('span', { class: 'fill' });
+    const tick = h('span', { class: 'tick' });
+    fill.style.width = `${level ?? 0}%`;
+    tick.style.left = `${Math.min(100, expected)}%`;
+    return h('span', { class: 'meter', 'aria-hidden': 'true' }, fill, tick);
+  };
+  return h('section', { class: 'week card' },
+    h('h2', {}, t('home.week'), ' ', h('span', { class: 'total' }, t('home.week.total', { minutes: week.minutes.reduce((a, b) => a + b, 0) }))),
+    h('div', { class: 'days', role: 'img', 'aria-label': t('home.week.minutes', { minutes: week.minutes.join(', ') }) }, ...days),
+    h('div', { class: 'row level' }, h('span', {}, t('home.week.level', { level: week.level })), xp),
+    week.pieces.length === 0 && h('p', { class: 'note' }, t('home.week.noPieces')),
+    week.pieces.length > 0 && h('p', { class: 'note' }, t('home.week.scale')),
+    ...week.pieces.map((p) => h('div', { class: 'piece' },
+      h('span', { class: 'words' }, p.title),
+      meter(p.level, p.expected),
+      h('span', { class: 'what' }, p.level === null
+        ? t('home.week.piece.new', { deadline: date(p.deadline), expected: p.expected })
+        : t('home.week.piece', { deadline: date(p.deadline), level: p.level, expected: p.expected })))),
+    h('p', { class: 'note' }, t('home.week.written', { when })));
+}
+
 // ---- the page ----
 
 function render(): void {
@@ -475,7 +520,7 @@ function render(): void {
       else if (list) parts.push(openList(book, list));
       else if (state.draft && !state.draft.editing) parts.push(state.draft.previewing ? draftPreview(book, state.draft) : draftForm(book, state.draft));
       else parts.push(h('div', { class: 'bar' }, h('button', { class: 'primary', onclick: () => { state.draft = newDraft(); render(); } }, `+ ${t('home.new')}`)));
-      parts.push(cashIns(book, player), coinValue(book));
+      parts.push(cashIns(book, player), weekBlock(book, player), coinValue(book));
     }
   }
   if (state.notice) parts.push(h('p', { class: 'note', role: 'status' }, state.notice));

@@ -32,6 +32,7 @@ import { pieceLearned } from '../core/learn/route';
 import { deliverList, lineSaid, prizeGiven, tickErrand, untickErrand, type Carrier, type ErrandBook, type Step } from '../core/errands/errands';
 import { askToCashIn, carrierCall, errandPiece, errandsInBackpack, errandVerdict, everSent, type CarrierCall } from '../core/errands/visit';
 import { studentBoard, type StudentBoard } from '../core/errands/board';
+import { withWeek } from '../core/errands/week';
 import { deskBoardLayout } from '../core/layout/deskBoard';
 import { practiceMinutesOn, weekOf } from '../core/progression/practiceTime';
 import { ERRAND_PICTURES, coinPicture, errandListPicture, tickBox as paintedTickBox, type ErrandId, type TickState } from './ui/pixel/errandArt';
@@ -68,6 +69,7 @@ import type { DayString } from '../core/contracts';
 import { pieceTitle } from '../core/text/pieceTitle';
 import { dayString } from '../io/teacher/teacherDesk';
 import { teacherStatuses } from './teacher/teacherStatuses';
+import { weekSummary } from './teacher/weekSummary';
 import { remindedOn, roomVisit } from './room/kiurDay';
 import { RoomTalkView, type RoomLine } from './room/roomTalkView';
 import kiurRulesJson from '../../content/world/kiur.json';
@@ -181,6 +183,8 @@ export class ProfileDashboardScene extends PixelScene {
   private worldSaves = false;
   /** Counts the visits, so a world read that finishes after the room was opened again is dropped. */
   private worldVisit = 0;
+  /** True once this visit wrote the player's week into the home book (ft_Y_18.AC6). */
+  private weekWritten = false;
   /** Kiur's practice tug over the room (ft_1_21.AC14), and the layer it draws on. */
   private tug: TugView | null = null;
   private tugLayer: Phaser.GameObjects.Container | null = null;
@@ -371,6 +375,7 @@ export class ProfileDashboardScene extends PixelScene {
     this.sheetOpen = false;
     this.cashIn = null;
     this.deskBoard = null;
+    this.weekWritten = false;
     this.worldVisit += 1;
     const context = contextOf(this);
     this.opened = { at: context.flags.sky.now ?? Date.now(), real: Date.now() };
@@ -870,6 +875,10 @@ export class ProfileDashboardScene extends PixelScene {
     const before = this.errandShown();
     this.errandBook = read.book;
     this.errandRev = read.rev;
+    if (!this.weekWritten) {
+      this.weekWritten = true;
+      void this.writeWeek(visit);
+    }
     const back = this.errandBack;
     if (back) {
       this.errandBack = null;
@@ -878,6 +887,31 @@ export class ProfileDashboardScene extends PixelScene {
       return;
     }
     if (this.errandShown() !== before && !this.tug) this.redraw();
+  }
+
+  /**
+   * Writes the player's week into the home book once a visit, for the parent's phone page (ft_Y_18.AC6): the same minutes,
+   * level and curriculum numbers the desk and the teacher's list show. The client already writes again over a phone's write
+   * made meanwhile; a write that still fails is tried again at the book's next change or the next visit.
+   */
+  private async writeWeek(visit: number): Promise<void> {
+    const { profiles, pieces, flags, teacher } = contextOf(this);
+    const player = profiles.profile.id;
+    const [log, curriculum] = await Promise.all([profiles.practiceLogOf(player).catch(() => null), profiles.curriculumOf(player).catch(() => null)]);
+    if (visit !== this.worldVisit || !this.sys.isActive()) return;
+    const now = new Date(flags.sky.now ?? Date.now());
+    const level = profiles.progress.level;
+    const week = weekSummary({
+      player, now, today: dayString(now), log: log ?? EMPTY_PRACTICE_LOG, curriculum, level: level.level, progress: level.progress,
+      titleOf: (id) => {
+        const chart = pieces.find(id)?.chart;
+        return chart ? pieceTitle(chart) : undefined;
+      },
+      barsOf: (id) => pieces.find(id)?.chart.bars.length,
+      dayOf: (iso) => dayString(new Date(iso)),
+    });
+    const done = await teacher.home.change((book) => ({ ok: true, book: withWeek(book, week) })).catch(() => null);
+    if (!done?.ok && visit === this.worldVisit) this.weekWritten = false;
   }
 
   /** Applies a rule of `core/errands` to the book, then reads it again. True when it was written. */
