@@ -131,10 +131,19 @@ function graded(r: number, g: number, b: number, near: boolean, tint: readonly [
   return [Math.max(0, grey + (r - grey) * strong), Math.max(0, grey + (g - grey) * strong), Math.max(0, grey + (b - grey) * strong)];
 }
 
-/** Bright light rolls off softly instead of burning out to white. */
-function soften(v: number): number {
-  return v < 0.7 ? v : 0.7 + 0.3 * (1 - Math.exp(-(v - 0.7) * 2.4));
+/** Bright light rolls off softly instead of burning out to white; `top` is the brightest it may reach. */
+function soften(v: number, top = 1): number {
+  const room = top - 0.7;
+  return v < 0.7 ? v : 0.7 + room * (1 - Math.exp(-((v - 0.7) * 0.72) / room));
 }
+
+/**
+ * How bright a lit thing may get that does not burn, per channel: MI2's white linen and plaster top out near L* 88 and
+ * keep a lilac cast (vocabulary/furniture.md, "Shade white linen in lilac-blue"); only a flame or a lamp reaches white,
+ * and old paper its cream.
+ */
+const CLOTH_TOP = [0.86, 0.85, 0.91] as const;
+const PAPER_TOP = [0.95, 0.93, 0.86] as const;
 
 /** The old sprites and the pictures on the wall, as the game's palette indexes on the fine grid. */
 export interface RoomArt {
@@ -305,8 +314,9 @@ class RoomPainter {
     const paper = group >= PAPERS, dark = paper ? LINE.paper : LINE.dark;
     const line = this.ink[i]! >= 1 ? (paper ? LINE.sheet : this.sizes.get(group)! < LINE.small ? LINE.faint : LINE.full) : this.ink[i]! > 0 ? LINE.fold : 0;
     // an edge that looks up at the light gets a pale stroke in place of the dark line: a table's top, a lid, a sill
-    if (this.ink[i]! >= 1 && this.layers.facing[i * 3 + 1]! > 0.6 && group < FOREGROUND) return this.indoors.shifted(soften(r * LINE.rim), soften(g * LINE.rim), soften(b * LINE.rim * 0.94), 0);
-    const part = (v: number, k: number): number => soften(v) * (1 - line) + (soften(v) * dark[k]! + (paper ? 0 : LINE.lift[k]!)) * line;
+    const top = hot ? [1, 1, 1] : paper ? PAPER_TOP : CLOTH_TOP;
+    if (this.ink[i]! >= 1 && this.layers.facing[i * 3 + 1]! > 0.6 && group < FOREGROUND) return this.indoors.shifted(soften(r * LINE.rim, top[0]), soften(g * LINE.rim, top[1]), soften(b * LINE.rim * 0.94, top[2]), 0);
+    const part = (v: number, k: number): number => soften(v, top[k]) * (1 - line) + (soften(v, top[k]) * dark[k]! + (paper ? 0 : LINE.lift[k]!)) * line;
     const d = (this.streak(i) - 0.5) * STREAK + (bayer(x, y) - 0.5) * GRIT;
     return this.indoors.shifted(part(r, 0), part(g, 1), part(b, 2), d);
   }
