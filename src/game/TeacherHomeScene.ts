@@ -30,6 +30,8 @@ export class TeacherHomeScene extends PixelScene {
   protected override keyboardNavigation = true;
   private status: HomeStatus | null = null;
   private trouble = '';
+  /** The security log since the last look, read once as the screen opens (SEC-15). */
+  private look: { refused: number; paired: number } | null = null;
   private key: string | null = null;
   /** The new code waits for the teacher's yes (it unpairs every phone). */
   private askingCode = false;
@@ -59,8 +61,9 @@ export class TeacherHomeScene extends PixelScene {
   private async fetchHome(): Promise<void> {
     const ctx = contextOf(this);
     const desk = ctx.teacher;
-    const status = await desk.home.status();
+    const [status, look] = await Promise.all([desk.home.status(), desk.home.look()]);
     if (!this.scene.isActive()) return;
+    this.look = look.ok ? look.value : null;
     this.status = status.ok ? status.value : null;
     this.trouble = status.ok ? '' : t('teacherHome.unavailable');
     this.fetched = true;
@@ -83,7 +86,7 @@ export class TeacherHomeScene extends PixelScene {
     const got = await contextOf(this).teacher.home.setHelper(on);
     if (!this.scene.isActive()) return;
     if (got.ok) this.status = got.value;
-    else this.trouble = t('admin.failed');
+    else this.trouble = t(got.why === 'public-network' ? 'teacherHome.publicNetwork' : 'admin.failed');
     this.redraw();
   }
 
@@ -150,6 +153,9 @@ export class TeacherHomeScene extends PixelScene {
     }
     // the question takes the note's lines (a long language would run off the page)
     if (!this.askingCode) lines(t('teacherHome.plainHttp'), C.umberDark);
+    // the security log since the last look (SEC-15): many refused calls mean a device on the network is trying keys
+    const look = this.look;
+    if (look && !this.askingCode) lines(t('teacherHome.log', { refused: look.refused, paired: look.paired }), look.refused > 0 ? C.redDark : C.umberDark);
     this.drawCode(right, status);
   }
 

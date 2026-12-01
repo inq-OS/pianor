@@ -267,6 +267,14 @@ function protocol(name: string, start: () => Promise<Running>, skip: boolean) {
       expect((JSON.parse((await phone(s.homePort, key, 'GET')).body) as { errands: Record<string, unknown> }).errands).not.toHaveProperty('ledger');
     });
 
+    it('SEC-15 the errand manager reads the security log since its last look: refused calls and new codes', async () => {
+      await onGame(s, 'POST', '/home-api/look', LOCAL);
+      expect((await call(s.homePort, 'GET', '/api/book', signed('f'.repeat(32), 'GET', '/api/book'))).status).toBe(401);
+      expect(json(await onGame(s, 'POST', '/home-api/look', LOCAL))).toEqual({ refused: 1, paired: 0 });
+      expect(json(await onGame(s, 'POST', '/home-api/look', LOCAL))).toEqual({ refused: 0, paired: 0 });
+      expect((await onGame(s, 'POST', '/home-api/look', {})).status).toBe(403);
+    });
+
     it('SEC-08 every body between phone and laptop is sealed: nothing of the book can be read on the Wi-Fi, and a body that does not open is refused', async () => {
       const path = '/api/book';
       const read = await phone(s.homePort, key, 'GET');
@@ -414,6 +422,16 @@ describe.skipIf(!hasPwsh)('the address and key rules in PowerShell', () => {
     // the signing of SEC-07 is the same as src/io/home/sign.ts
     expect(lines[17]).toBe(sign(macKey('0123456789abcdef0123456789abcdef'), 'pianor'));
     expect(lines.slice(18).join('\n')).toBe(answerBase(200, 'n', '{}'));
+  });
+
+  it('SEC-19 the helper stays off on a network Windows calls Public', () => {
+    const script = [
+      `. ./${PS1} -LoadOnly -DataDir .`,
+      "[int](Test-PublicNetwork @('Private', 'Public')); [int](Test-PublicNetwork @('Private', 'DomainAuthenticated')); [int](Test-PublicNetwork @())",
+    ].join('; ');
+    const out = spawnSync('pwsh', ['-NoProfile', '-Command', script], { encoding: 'utf8' });
+    expect(out.stderr).toBe('');
+    expect(out.stdout.trim().split(/\r?\n/)).toEqual(['1', '0', '0']);
   });
 
   it('SEC-08 seal and open the same way as src/io/home/seal.ts', () => {

@@ -11,7 +11,26 @@ export const LOG_MAX = 1024 * 1024;
 
 export type SecurityEvent =
   | 'not-private' | 'bad-host' | 'cross-origin' | 'refused-local' | 'wrong-key' | 'stale-call' | 'replayed-call' | 'paused' | 'too-big'
-  | 'paired' | 'helper-on' | 'helper-off' | 'broken-file';
+  | 'paired' | 'helper-on' | 'helper-off' | 'broken-file' | 'public-network' | 'looked';
+
+/** The refused calls: what a device trying keys, or a page of another site, leaves in the log. */
+export const REFUSED: readonly SecurityEvent[] = ['not-private', 'bad-host', 'cross-origin', 'refused-local', 'wrong-key', 'stale-call', 'replayed-call', 'paused', 'too-big'];
+
+/** What the log holds since the errand manager last looked (SEC-15): refused calls, and new codes made. */
+export interface LogCounts { readonly refused: number; readonly paired: number }
+
+/** The counts after the last `looked` line of the log's text (all of it with none). */
+export function countSinceLook(text: string): LogCounts {
+  const events = text.split('\n').flatMap((line) => {
+    try {
+      return [String((JSON.parse(line) as { event?: unknown }).event)];
+    } catch {
+      return [];
+    }
+  });
+  const after = events.slice(events.lastIndexOf('looked') + 1);
+  return { refused: after.filter((e) => (REFUSED as readonly string[]).includes(e)).length, paired: after.filter((e) => e === 'paired').length };
+}
 
 /** The log's file: `home-security.log` beside the home file. */
 export function logPath(homeFile: string): string {
@@ -24,6 +43,19 @@ function printable(text: string): string {
 
 export class SecurityLog {
   constructor(private readonly file: string, private readonly now: () => number = Date.now) {}
+
+  /** The counts since the last look, and a look written after them (SEC-15). */
+  look(): LogCounts {
+    let text: string;
+    try {
+      text = readFileSync(this.file, 'utf8');
+    } catch {
+      text = '';
+    }
+    const counts = countSinceLook(text);
+    this.write('looked', {});
+    return counts;
+  }
 
   write(event: SecurityEvent, at: { readonly address?: string; readonly path?: string }): void {
     const entry: Record<string, string> = { t: new Date(this.now()).toISOString(), event };

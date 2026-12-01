@@ -290,6 +290,37 @@ function Write-SecurityLog([string]$kind, [string]$address = '', [string]$path =
   } catch { }
 }
 
+# The counts since the last 'looked' line (tools/home/securityLog.ts countSinceLook), then a look written after them.
+$RefusedEvents = @('not-private', 'bad-host', 'cross-origin', 'refused-local', 'wrong-key', 'stale-call', 'replayed-call', 'paused', 'too-big')
+function Get-LogLook {
+  $events = @()
+  if (Test-Path -LiteralPath $SecurityLogFile -PathType Leaf) {
+    foreach ($line in [System.IO.File]::ReadAllLines($SecurityLogFile)) {
+      if ($line -eq '') { continue }
+      try { $events += [string]($line | ConvertFrom-Json).event } catch { }
+    }
+  }
+  $last = [Array]::LastIndexOf([string[]]$events, 'looked')
+  $refused = 0; $paired = 0
+  for ($i = $last + 1; $i -lt $events.Count; $i++) {
+    if ($RefusedEvents -contains $events[$i]) { $refused++ }
+    if ($events[$i] -eq 'paired') { $paired++ }
+  }
+  Write-SecurityLog 'looked'
+  return [pscustomobject]@{ refused = $refused; paired = $paired }
+}
+
+# SEC-19: the categories Windows gives the connected networks (Public, Private, DomainAuthenticated); none where it has no
+# such cmdlet (not Windows), so the helper is never refused there.
+function Get-NetworkCategories {
+  if ($null -eq (Get-Command Get-NetConnectionProfile -ErrorAction SilentlyContinue)) { return @() }
+  try { return @(Get-NetConnectionProfile -ErrorAction Stop | ForEach-Object { [string]$_.NetworkCategory }) } catch { return @() }
+}
+
+function Test-PublicNetwork($categories) {
+  return (@($categories) -contains 'Public')
+}
+
 # ---- The home state file (src/core/errands/homeFile.ts) ----
 
 function Read-Home {
@@ -437,6 +468,8 @@ function Invoke-Local($req) {
     $on = $null
     if ($null -ne $req.Body) { try { $on = ([System.Text.Encoding]::UTF8.GetString($req.Body) | ConvertFrom-Json).on } catch { } }
     if (-not ($on -is [bool])) { return (New-Answer 400 $null) }
+    # SEC-19: never on a network Windows calls Public (a cafe, a hotel); the parent sets the home Wi-Fi to Private
+    if ($on -and (Test-PublicNetwork (Get-NetworkCategories))) { Write-SecurityLog 'public-network'; return (New-Answer 412 $null) }
     # on: the file is checked first (a broken file opens nothing), then the port opens, and the file says on only once it
     # is open; off: the port closes first, so it closes even while the file is broken (SEC-10)
     $state = $null
@@ -448,6 +481,8 @@ function Invoke-Local($req) {
     if ($on) { Write-SecurityLog 'helper-on' } else { Write-SecurityLog 'helper-off' }
     return (New-Answer 200 (Get-Status $state))
   }
+  # the security log's counts since the manager last looked (SEC-15): the log only, not the home file
+  if ($req.Path -eq '/home-api/look') { return (New-Answer 200 (Get-LogLook)) }
   $state = Read-Home
   if ($req.Path -eq '/home-api/status' -and $req.Method -eq 'GET') { return (New-Answer 200 (Get-Status $state)) }
   if ($req.Path -eq '/home-api/pair') {
@@ -530,7 +565,7 @@ if ($LoadOnly) { return }
 
 # ---- Transports ----
 
-$Reasons = @{ 200 = 'OK'; 400 = 'Bad Request'; 401 = 'Unauthorized'; 403 = 'Forbidden'; 404 = 'Not Found'; 405 = 'Method Not Allowed'; 409 = 'Conflict'; 413 = 'Payload Too Large'; 429 = 'Too Many Requests'; 500 = 'Internal Server Error' }
+$Reasons = @{ 200 = 'OK'; 400 = 'Bad Request'; 401 = 'Unauthorized'; 403 = 'Forbidden'; 404 = 'Not Found'; 405 = 'Method Not Allowed'; 409 = 'Conflict'; 412 = 'Precondition Failed'; 413 = 'Payload Too Large'; 429 = 'Too Many Requests'; 500 = 'Internal Server Error' }
 
 function Send-Raw($stream, $answer, [bool]$head) {
   $reason = $Reasons[$answer.Code]

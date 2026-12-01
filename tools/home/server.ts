@@ -223,6 +223,8 @@ export class HomeServer {
         this.log.write(on ? 'helper-on' : 'helper-off', {});
         return send(res, 200, this.status(next));
       }
+      // the security log's counts since the manager last looked (SEC-15): the log only, not the home file
+      if (path === '/home-api/look') return send(res, 200, this.log.look());
       const file = this.read();
       if (path === '/home-api/status' && req.method === 'GET') return send(res, 200, this.status(file));
       if (path === '/home-api/pair') {

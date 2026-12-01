@@ -1435,6 +1435,8 @@ export const stringsEt: Record<StringKey, string> = {
   'teacherHome.scan': 'Skanni koduse WiFiga telefoniga:',
   'teacherHome.noCode': 'Koodi veel pole: tee sidumiskood.',
   'teacherHome.codeHidden': 'Seotud. Kood on näha ainult tegemise ajal.',
+  'teacherHome.log': 'Eelmisest vaatamisest: {refused} tõrjutud {refused|päring|päringut}, {paired} {paired|uus kood|uut koodi}.',
+  'teacherHome.publicNetwork': 'Windows peab seda võrku avalikuks. Määra kodu WiFi privaatseks ja lülita siis sisse.',
   'teacherHome.openHere': 'Ava leht siin',
   'teacherHome.noNetwork': 'Sülearvutil pole koduvõrku.',
   'teacherHome.unavailable': 'Sellel Pianoril pole kodust abilist (käivita Pianori käivitusfailiga või npm run start:local).',

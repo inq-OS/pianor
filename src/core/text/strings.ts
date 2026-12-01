@@ -1456,6 +1456,8 @@ export const strings = {
   'teacherHome.scan': 'Scan with the phone on the home Wi-Fi:',
   'teacherHome.noCode': 'No code yet: make a pairing code.',
   'teacherHome.codeHidden': 'Paired. The code is shown only when it is made.',
+  'teacherHome.log': 'Since you last looked: {refused} refused {refused|call|calls}, {paired} new {paired|code|codes}.',
+  'teacherHome.publicNetwork': 'Windows calls this network Public. Set your home Wi-Fi to Private, then turn it on.',
   'teacherHome.openHere': 'Open the page here',
   'teacherHome.noNetwork': 'No home network found on this laptop.',
   'teacherHome.unavailable': 'This Pianor has no home helper (start it with the Pianor start file or npm run start:local).',
