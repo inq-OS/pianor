@@ -43,11 +43,11 @@ describe('the student\'s board on the desk (ft_Y_17 step 6)', () => {
 
 describe('the teacher\'s pieces on the desk (ft_Y_17 step 6)', () => {
   const status = (piece: string, level: number | null, expected: number) => ({ piece, level, expected }) as Parameters<typeof boardNotices>[0][number];
-  const curriculum = { pieces: [{ piece: 'a', deadline: '2026-03-10', priority: 5 }, { piece: 'b', deadline: '2026-03-01', priority: 5 }, { piece: 'c', deadline: '2026-04-01', priority: 1 }, { piece: 'd', deadline: '2026-05-01', priority: 1 }] };
+  const curriculum = { pieces: [{ piece: 'a', deadline: '2000-03-10', priority: 5 }, { piece: 'b', deadline: '2000-03-01', priority: 5 }, { piece: 'c', deadline: '2000-04-01', priority: 1 }, { piece: 'd', deadline: '2000-05-01', priority: 1 }] };
 
   it('ft_Y_17.AC12 a notice for each of the three most urgent pieces: its level against the expected one and the days left', () => {
     const statuses = [status('b', 40, 85), status('a', null, 85), status('c', 90, 80), status('d', 10, 80)];
-    expect(boardNotices(statuses, curriculum, '2026-03-03')).toEqual([
+    expect(boardNotices(statuses, curriculum, '2000-03-03')).toEqual([
       // a deadline already past counts no days left, never fewer
       { piece: 'b', level: 40, expected: 85, daysLeft: 0 },
       { piece: 'a', level: null, expected: 85, daysLeft: 7 },
@@ -56,6 +56,6 @@ describe('the teacher\'s pieces on the desk (ft_Y_17 step 6)', () => {
   });
 
   it('ft_Y_17.AC12 no pieces set, no notices', () => {
-    expect(boardNotices([], { pieces: [] }, '2026-03-03')).toEqual([]);
+    expect(boardNotices([], { pieces: [] }, '2000-03-03')).toEqual([]);
   });
 });

@@ -1119,7 +1119,8 @@ export class ProfileDashboardScene extends PixelScene {
     const statuses = curriculum ? teacherStatuses(curriculum, log ?? EMPTY_PRACTICE_LOG, (id) => pieces.find(id)?.chart.bars.length, today, (iso) => dayString(new Date(iso))) : [];
     this.closeMenu();
     this.deskBoard = studentBoard(book, player, {
-      notices: curriculum ? boardNotices(statuses, curriculum, today, NOTICES) : [],
+      // a piece this build does not have gets no notice (it has no name or plays here)
+      notices: curriculum ? boardNotices(statuses.filter((s) => pieces.find(s.piece)), curriculum, today, NOTICES) : [],
       gameCoins: (this.world?.items ?? []).filter((i) => i === 'copper-coin').length,
       level: Math.floor(level.level), progress: level.progress,
       minutes: practiceMinutesOn(log ?? EMPTY_PRACTICE_LOG, week, (iso) => dayString(new Date(iso))), today: week.indexOf(today),
