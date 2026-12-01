@@ -28,7 +28,7 @@ function fakeIo(answer: (path: string, title: string) => SheetResult | Promise<S
 function read(title: string, problemBars: number[]): SheetResult {
   const piece = { ...emptyPiece({ title, hands: 'both', beats: 3, bars: 8 }), fifths: 1 };
   const problems = problemBars.map((bar) => ({ bar, beat: 1, hand: 'RH' as const, what: 'a note not taken' }));
-  return { ok: true, imported: { id: 'own-x', piece, file: '', fileName: 'own-x.piece.json', problems, warnings: [] }, lines: [], saved: 'out/own-x.piece.json' };
+  return { ok: true, imported: { id: 'own-x', piece, file: '', fileName: 'own-x.pianor-piece.json', problems, warnings: [] }, lines: [], saved: 'out/own-x.pianor-piece.json' };
 }
 
 const bytes = new Uint8Array([1, 2, 3]);
@@ -97,6 +97,19 @@ describe('the manager\'s queue (ft_Y_19)', () => {
     expect(queue.add('more.jpg', '', bytes)).toMatchObject({ ok: false, code: 'full' });
     expect(queue.remove('q-1')).toBe(true);
     expect(queue.rows()).toHaveLength(MAX_ROWS - 1);
+  });
+
+  it('ft_Y_19.AC5 a read row knows its piece\'s file and records where the piece went', async () => {
+    const { io, state } = fakeIo();
+    const queue = new SheetQueue(io);
+    queue.add('one.jpg', '', bytes);
+    expect(queue.pieceFileOf(queue.rows()[0]!)).toBeNull();
+    expect(queue.setOut('q-1', { kind: 'own', id: 'own-x' })).toBe(false);
+    await queue.pump();
+    expect(queue.pieceFileOf(queue.rows()[0]!)).toBe('out/q-1/own-x.pianor-piece.json');
+    expect(queue.setOut('q-1', { kind: 'own', id: 'own-x' })).toBe(true);
+    expect(new SheetQueue(io).rows()[0]?.out).toEqual({ kind: 'own', id: 'own-x' });
+    expect(state.saved).toContain('"out"');
   });
 
   it('a MusicXML file is read while photos wait for Audiveris to be installed', async () => {

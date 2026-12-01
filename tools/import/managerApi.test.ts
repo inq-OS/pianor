@@ -74,6 +74,29 @@ describe('the manager\'s calls (ft_Y_19)', () => {
     expect(server.queue.rows()).toHaveLength(0);
   });
 
+  it('ft_Y_19.AC4 ft_Y_19.AC5 gives a read row\'s piece and records the own piece it became', async () => {
+    const files = new Map<string, Uint8Array>();
+    const queue = new SheetQueue({
+      load: () => null, save: () => undefined, setAside: () => undefined, exists: () => false, writeFile: (p, b) => void files.set(p, b),
+      read: async (_p, title) => {
+        files.set('out/q-1/own-polka.pianor-piece.json', new TextEncoder().encode('{"piece":"polka"}'));
+        const piece = { title, bars: 4, beats: 4, fifths: 0, mode: 'major', hands: 'both' };
+        return { ok: true, imported: { id: 'own-polka', piece, problems: [] }, saved: 'out/q-1/own-polka.pianor-piece.json', lines: [] } as never;
+      },
+      free: () => true, inDir: 'in', outDir: 'out',
+    });
+    const server: ManagerServer = { queue, available: () => ({ ok: true }), readFile: (p) => (files.has(p) ? Buffer.from(files.get(p)!) : null), pump: () => undefined };
+    expect(await call(server, 'GET', `${rows}/q-1/piece`)).toMatchObject({ status: 404 });
+    queue.add('polka.mxl', 'Polka', new Uint8Array([1]));
+    await queue.pump();
+    const piece = await call(server, 'GET', `${rows}/q-1/piece`);
+    expect(piece).toMatchObject({ status: 200 });
+    expect(String((piece as Answer).body)).toBe('{"piece":"polka"}');
+    expect(await call(server, 'POST', `${rows}/q-1/out?own=../x`)).toMatchObject({ body: { ok: false } });
+    expect(await call(server, 'POST', `${rows}/q-1/out?own=own-polka`)).toMatchObject({ body: { ok: true } });
+    expect(queue.rows()[0]?.out).toEqual({ kind: 'own', id: 'own-polka' });
+  });
+
   it('refuses a file that is not a sheet and a request it does not know', async () => {
     const { server, pumped } = laptop();
     expect(await call(server, 'POST', `${rows}?name=notes.txt`, { body: new Uint8Array([1]) })).toMatchObject({ body: { ok: false } });

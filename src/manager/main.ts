@@ -8,6 +8,7 @@
 import './page.css';
 import { setLanguage } from '../core/text/language';
 import { t } from '../core/text/strings';
+import { fixAnswerOf, type FixAsk } from './fix';
 import { managerOpen } from './gate';
 import { keyName, sortRows, type ManagerRow } from './view';
 
@@ -30,8 +31,11 @@ function h<K extends keyof HTMLElementTagNameMap>(tag: K, props: Record<string, 
   return node;
 }
 
-const state: { rows: ManagerRow[]; audiveris: boolean; order: 'added' | 'ready'; asking: string | null; notices: string[]; sending: string | null; failed: boolean } = {
-  rows: [], audiveris: true, order: 'added', asking: null, notices: [], sending: null, failed: false,
+const state: { rows: ManagerRow[]; audiveris: boolean; order: 'added' | 'ready'; asking: string | null; notices: string[]; sending: string | null; failed: boolean;
+  /** The row whose Fix waits for the game's answer, and what the last Fix did. */
+  fixing: string | null; told: string | null;
+} = {
+  rows: [], audiveris: true, order: 'added', asking: null, notices: [], sending: null, failed: false, fixing: null, told: null,
 };
 /** What the last answer looked like: the page is drawn again only when it changed (a click is never lost to the poll). */
 let lastSeen = '';
@@ -81,6 +85,45 @@ async function act(id: string, what: 'retry' | 'remove'): Promise<void> {
   await refresh();
 }
 
+/**
+ * Fix (ft_Y_19.AC4): asks the game's tab that opened this page to open the row's piece in the piece maker, and waits a
+ * moment for its answer; a tab that does not answer is not on the errand manager (or was closed).
+ */
+async function fix(row: ManagerRow): Promise<void> {
+  const game = window.opener as Window | null;
+  state.notices = [];
+  state.told = null;
+  if (!game || game.closed) {
+    state.notices.push(t('manager.fix.noGame'));
+    return render();
+  }
+  state.fixing = row.id;
+  render();
+  const answer = new Promise<boolean | null>((resolve) => {
+    const done = (ok: boolean | null) => {
+      window.removeEventListener('message', on);
+      clearTimeout(timer);
+      resolve(ok);
+    };
+    const on = (e: MessageEvent) => {
+      const got = e.origin === location.origin && e.source === game ? fixAnswerOf(e.data) : null;
+      if (got?.row === row.id) done(got.ok);
+    };
+    const timer = setTimeout(() => done(null), 3000);
+    window.addEventListener('message', on);
+  });
+  const ask: FixAsk = { kind: 'pianor-fix', row: row.id };
+  game.postMessage(ask, location.origin);
+  const ok = await answer;
+  state.fixing = null;
+  if (ok === true) {
+    state.told = t('manager.fix.opened');
+    game.focus();
+  } else state.notices.push(t(ok === null ? 'manager.fix.noGame' : 'manager.fix.failed'));
+  lastSeen = '';
+  await refresh();
+}
+
 function picture(row: ManagerRow): HTMLElement {
   if (/\.(jpe?g|png)$/iu.test(row.name)) return h('img', { class: 'thumb', src: `${API}/${row.id}/picture`, alt: '' });
   return h('span', { class: 'thumb', 'aria-hidden': 'true' }, t(/\.pdf$/iu.test(row.name) ? 'manager.pdf' : 'manager.xml'));
@@ -95,7 +138,8 @@ function facts(row: ManagerRow): HTMLElement | null {
     h('div', {}, t('manager.row.facts', { bars: read.bars, meter: `${read.beats}/4`, key: keyName(read.fifths, read.mode, lang), hands })),
     h('div', {}, h('meter', { min: '0', max: '1', value: String(read.readiness), 'aria-label': t('manager.row.ready', { percent }) }), ' ',
       t('manager.row.ready', { percent }), read.problemBars.length > 0 ? ` · ${t('manager.row.toFix', { count: read.problemBars.length })}` : ''),
-    read.stavesUneven && h('div', { class: 'state-failed' }, t('manager.row.uneven')));
+    read.stavesUneven && h('div', { class: 'state-failed' }, t('manager.row.uneven')),
+    row.out ? h('div', { class: 'note' }, t('manager.row.out')) : null);
 }
 
 function rowItem(row: ManagerRow): HTMLElement {
@@ -109,6 +153,7 @@ function rowItem(row: ManagerRow): HTMLElement {
       row.state === 'failed' && row.reason ? h('div', { class: 'note' }, row.reason) : null,
       facts(row)),
     h('div', { class: 'actions' },
+      !asking && row.state === 'read' && h('button', { class: 'primary', onclick: () => void fix(row), disabled: state.fixing !== null }, t('manager.fix')),
       !asking && row.state === 'failed' && h('button', { onclick: () => void act(row.id, 'retry') }, t('manager.retry')),
       !asking && h('button', {
         onclick: () => { state.asking = row.id; render(); }, disabled: row.state === 'reading', title: row.state === 'reading' ? t('manager.reading.busy') : undefined,
@@ -156,6 +201,7 @@ function render(): void {
     !state.audiveris && h('p', { class: 'note' }, t('manager.noAudiveris')),
     dropZone(),
     state.sending !== null && h('p', { class: 'note', role: 'status' }, t('manager.sending', { name: state.sending })),
+    state.told !== null && h('p', { class: 'told', role: 'status' }, state.told),
     ...state.notices.map((n, i) => h('p', { class: 'trouble', role: 'alert' }, n, ' ',
       h('button', { onclick: () => { state.notices.splice(i, 1); render(); } }, t('manager.dismiss')))),
     h('div', { class: 'bar' }, h('label', {}, `${t('manager.sort')} `, select)),

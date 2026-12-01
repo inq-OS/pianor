@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { fixAnswerOf, fixAskOf, nextFixBar } from './fix';
 import { MANAGER_HOURS, managerOpen, markManagerOpen } from './gate';
 import { keyName, sortRows, type ManagerRow } from './view';
 
@@ -41,5 +42,18 @@ describe('the manager\'s page (ft_Y_19)', () => {
     expect(keyName(-3, 'major', 'et')).toBe('Es-duur');
     expect(keyName(3, 'minor', 'et')).toBe('fis-moll');
     expect(keyName(0, 'major', 'et')).toBe('C-duur');
+  });
+});
+
+describe('Fix from the manager\'s page (ft_Y_19)', () => {
+  it('ft_Y_19.AC4 the game takes only a row id; the next bar to fix goes round', () => {
+    expect(fixAskOf({ kind: 'pianor-fix', row: 'q-3' })).toEqual({ kind: 'pianor-fix', row: 'q-3' });
+    for (const bad of [null, 'q-3', { kind: 'pianor-fix', row: '../x' }, { kind: 'other', row: 'q-3' }, { kind: 'pianor-fix', row: 3 }]) expect(fixAskOf(bad)).toBeNull();
+    expect(fixAnswerOf({ kind: 'pianor-fixing', row: 'q-3', ok: true })).toMatchObject({ ok: true });
+    expect(fixAnswerOf({ kind: 'pianor-fixing', row: 'q-3' })).toBeNull();
+    expect(nextFixBar([2, 5, 9], 0)).toBe(2);
+    expect(nextFixBar([2, 5, 9], 5)).toBe(9);
+    expect(nextFixBar([2, 5, 9], 9)).toBe(2);
+    expect(nextFixBar([], 3)).toBeNull();
   });
 });

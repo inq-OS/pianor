@@ -1,4 +1,4 @@
-// Covers ft_Y_17.AC1, ft_Y_17.AC9, ft_Y_17.AC13, ft_Y_17.AC14, ft_Y_17.AC15, ft_Y_19.AC1, ft_Y_19.AC2, ft_Y_19.AC3, ft_Y_20.AC6.
+// Covers ft_Y_17.AC1, ft_Y_17.AC9, ft_Y_17.AC13, ft_Y_17.AC14, ft_Y_17.AC15, ft_Y_19.AC1, ft_Y_19.AC2, ft_Y_19.AC3, ft_Y_19.AC4, ft_Y_19.AC5, ft_Y_20.AC6.
 import { readFileSync } from 'node:fs';
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
@@ -107,7 +107,7 @@ test.describe('the errand manager of a power user (ft_Y_17, ft_Y_20)', () => {
     expectNoErrors(errors);
   });
 
-  test('ft_Y_19.AC1 ft_Y_19.AC2 ft_Y_19.AC3 the errand manager opens the sheets page; a MusicXML file brought in is read with its readiness', async ({ page, context }) => {
+  test('ft_Y_19.AC1 ft_Y_19.AC2 ft_Y_19.AC3 ft_Y_19.AC4 ft_Y_19.AC5 the errand manager opens the sheets page; a MusicXML file brought in is read with its readiness and fixed in the piece maker', async ({ page, context }) => {
     // a page opened by its address alone shows only where to open it from
     const direct = await context.newPage();
     await direct.goto('/manager.html?lang=en');
@@ -127,6 +127,21 @@ test.describe('the errand manager of a power user (ft_Y_17, ft_Y_20)', () => {
     await expect(row).toContainText('4 bars · 4/4 · C major · both hands');
     await expect(row).toContainText('100% of bars ready');
     await expect(row.locator('meter')).toHaveCount(1);
+    // ft_Y_19.AC4, AC5: Fix opens the piece in the piece maker in the game's tab, as an own piece; Back returns to the errand manager
+    await row.getByRole('button', { name: 'Fix' }).click();
+    await waitForScene(page, 'editor');
+    await expect(sheets.getByText('Opened in the piece maker in Pianor\'s tab.')).toBeVisible();
+    await expect(row).toContainText('Saved among the pieces you made');
+    const own = await page.evaluate(() => (window.__game.scene.getScene('editor') as unknown as { id: string | null }).id);
+    expect(own).toMatch(/^own-e2e-/);
+    await clickToolbar(page, 'back');
+    await waitForScene(page, 'teacherHome');
+    // a second Fix opens the same piece, not a copy
+    await row.getByRole('button', { name: 'Fix' }).click();
+    await waitForScene(page, 'editor');
+    expect(await page.evaluate(() => (window.__game.scene.getScene('editor') as unknown as { id: string | null }).id)).toBe(own);
+    await clickToolbar(page, 'back');
+    await waitForScene(page, 'teacherHome');
     // thrown away after a question
     await row.getByRole('button', { name: 'Throw away' }).click();
     await row.getByRole('button', { name: 'Yes, throw away' }).click();

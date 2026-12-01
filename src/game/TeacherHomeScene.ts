@@ -7,13 +7,18 @@ import { guardPowerUser } from './adminGuard';
 import { contextOf } from './context';
 import { startScene } from './scenes';
 import { handKeyOver } from '../io/home/handover';
+import { fixAskOf, type FixAnswer } from '../manager/fix';
 import { markManagerOpen } from '../manager/gate';
+import { fixRow } from './teacher/sheetFix';
 import { homeAddress, qrBitmap } from './teacher/homeQr';
 import { drawnText, measure } from './ui/pixel/font';
 import { C } from './ui/pixel/palette';
 import { PixelImage } from './ui/pixel/PixelObjects';
 import { PixelScene, type ToolbarItem } from './ui/pixel/PixelScene';
 import { LOCK } from './ui/pixel/sprites';
+
+/** The manager's page this game opened (ft_Y_19): only its messages are taken. */
+let sheetsTab: Window | null = null;
 
 /** An ink button on a ruled line: as wide as its label and a margin, as high as the line. */
 const BUTTON = { margin: 12, h: REGISTER.row - 2 } as const;
@@ -57,6 +62,37 @@ export class TeacherHomeScene extends PixelScene {
     super.create();
     guardPowerUser(this);
     void this.fetchHome();
+    const take = (e: MessageEvent) => this.fixAsked(e);
+    window.addEventListener('message', take);
+    this.events.once('shutdown', () => window.removeEventListener('message', take));
+  }
+
+  /**
+   * Fix on the manager's page (ft_Y_19.AC4): its row's piece opens in the piece maker, which returns here. Taken only from
+   * the page this game opened, on its own origin, while the errand manager is open (the power user's password is in).
+   */
+  private fixAsked(e: MessageEvent): void {
+    const ask = fixAskOf(e.data);
+    const origin = new URL(contextOf(this).flags.pageBase).origin;
+    if (!ask || e.origin !== origin || e.source !== sheetsTab || !sheetsTab || !this.scene.isActive()) return;
+    const tab = sheetsTab;
+    const ctx = contextOf(this);
+    const answer = (ok: boolean) => {
+      const said: FixAnswer = { kind: 'pianor-fixing', row: ask.row, ok };
+      tab.postMessage(said, origin);
+    };
+    void fixRow(ask.row, {
+      has: (id) => ctx.ownPieces.has(id),
+      importFile: (text) => ctx.ownPieces.importFile(text, {
+        reservedIds: ctx.pieces.bundledIds(),
+        takenTitles: ctx.pieces.list().flatMap((p) => [p.chart.title, ...(p.chart.titles?.et ? [p.chart.titles.et] : [])]),
+        blankTitle: t('editor.importedTitle'),
+      }),
+    }).then((fixed) => {
+      if (!fixed.ok || !this.scene.isActive()) return answer(false);
+      answer(true);
+      startScene(this, 'editor', { id: fixed.id, fix: { bars: fixed.bars, back: 'teacherHome' } });
+    });
   }
 
   private async fetchHome(): Promise<void> {
@@ -116,7 +152,7 @@ export class TeacherHomeScene extends PixelScene {
   /** The manager's page in a new tab of this browser, marked as opened from here (ft_Y_19.AC1; the new tab copies the mark). */
   private openSheets(): void {
     markManagerOpen(sessionStorage, Date.now());
-    window.open(`${new URL('manager.html', contextOf(this).flags.pageBase).href}?lang=${language()}`, '_blank');
+    sheetsTab = window.open(`${new URL('manager.html', contextOf(this).flags.pageBase).href}?lang=${language()}`, '_blank');
   }
 
   protected draw(): void {

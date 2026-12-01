@@ -135,7 +135,11 @@ async function bookRequest(book: BookServer, req: IncomingMessage, url: URL, res
 }
 
 /** The server's answers: whether it can read photos, a photo read into a piece, a piece's cleaned picture and bar map, and books. */
-export function photoHandler(server: PhotoServer, book: BookServer = new BookServer(nodeBookIo(server)), lock: AudiverisLock = { held: false }): (req: IncomingMessage, res: ServerResponse, next: () => void) => void {
+export function photoHandler(
+  server: PhotoServer, book: BookServer = new BookServer(nodeBookIo(server)), lock: AudiverisLock = { held: false },
+  /** More folders a piece's photo may be in: the manager's queue keeps each row's reading in a folder of its own (ft_Y_19). */
+  moreDirs: () => readonly string[] = () => [],
+): (req: IncomingMessage, res: ServerResponse, next: () => void) => void {
   return (req, res, next) => {
     const url = new URL(req.url ?? '/', 'http://localhost');
     if (url.pathname !== PHOTO_API && !url.pathname.startsWith(`${PHOTO_API}/`)) return next();
@@ -172,7 +176,8 @@ export function photoHandler(server: PhotoServer, book: BookServer = new BookSer
       }
       // GET /__pianor/photo/<id>/map and /__pianor/photo/<id>/image
       const [, id = '', what = ''] = url.pathname.slice(PHOTO_API.length).split('/');
-      const dir = photoDirOf(server.outDir, id, (p) => server.readFile(p) !== null);
+      const found = (p: string) => server.readFile(p) !== null;
+      const dir = [server.outDir, ...moreDirs()].reduce<string | null>((hit, out) => hit ?? photoDirOf(out, id, found), null);
       const map = dir ? mapIn(server.readFile(join(dir, PHOTO_MAP))) : null;
       if (req.method !== 'GET') return send(res, 404, { ok: false, reason: 'no such request' });
       // most pieces have no photo: the map says so plainly, so the browser logs no failed request for every piece opened
@@ -271,8 +276,9 @@ export function nodeManager(server: PhotoServer, book: BookServer, lock: Audiver
 export function photoPlugin(server: PhotoServer = nodePhotoServer()): Plugin {
   const book = new BookServer(nodeBookIo(server));
   const lock: AudiverisLock = { held: false };
-  const handler = photoHandler(server, book, lock);
   let manager: ManagerServer | null = null;
+  const queueOut = join(server.outDir, 'queue');
+  const handler = photoHandler(server, book, lock, () => (manager?.queue.rows() ?? []).filter((r) => r.read).map((r) => join(queueOut, r.id)));
   // made when a server starts (not when the config is read), so a build never touches the queue file
   const start = (use: (h: (req: IncomingMessage, res: ServerResponse, next: () => void) => void) => void) => {
     manager ??= nodeManager(server, book, lock);

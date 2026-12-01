@@ -25,3 +25,5 @@ button, select { min-height: 44px; padding: 4px 12px; font: inherit; }
 .thumb { font-size: 18px; font-weight: 700; }
 meter { width: 160px; height: 14px; vertical-align: middle; }
 .actions { display: flex; gap: 8px; }
+.primary { font-weight: 700; }
+.told { padding: 8px 12px; border: 2px solid #1b6e3a; border-radius: 6px; }
