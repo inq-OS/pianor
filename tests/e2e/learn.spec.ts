@@ -330,6 +330,21 @@ test('ft_1_32.AC22 while the learned clef drops and the book waits to go on, a p
   expectNoErrors(errors);
 });
 
+test('ft_1_32.AC22 while the learned clef drops, a press on a card\'s i goes on to the room at once and opens no info card', async ({ page }) => {
+  const errors = await openGame(page, '?device=virtual&learn=1');
+  await page.evaluate(() => {
+    const flight = { chartId: 'little-steps', before: null, after: 'gold', from: { x: 600, y: 200, w: 40, h: 80 }, then: 'profile' };
+    const game = window.__game;
+    for (const scene of game.scene.getScenes(true)) game.scene.stop(scene.scene.key);
+    game.scene.start('menu', { clefFlight: flight });
+  });
+  await waitForScene(page, 'menu');
+  await page.evaluate(() => (window.__game.scene.getScene('menu') as unknown as { infoButtons: Map<string, { press(): void }> }).infoButtons.get('little-steps')!.press());
+  await waitForScene(page, 'profile');
+  expect(await activeScenes(page)).not.toContain('menu');
+  expectNoErrors(errors);
+});
+
 test('ft_1_32.AC2 the whole piece three times: the first plays go on past a wrong key and count, the third starts again on a mistake and stays the third', async ({ page }) => {
   const errors = await openGame(page, '?device=virtual&learn=1');
   await learnPiece(page, 'Little Steps');

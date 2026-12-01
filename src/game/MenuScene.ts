@@ -452,13 +452,13 @@ export class MenuScene extends PixelScene {
       const button = this.own(new PixelButton(this, this.root, {
         x: x + w / 2, y: y + TAB.h / 2, width: w, height: TAB.h, label: t(`menu.group.${mark}`), tooltip: t(`menu.group.${mark}`), iconOnly: true,
         picture: bookmarkPicture(mark, w, TAB.h),
-        onClick: () => {
+        onClick: this.orGoOn(() => {
           if (this.bookmark === mark) return;
           this.bookmark = mark;
           this.page = 0;
           this.armedHide = null;
           this.redraw();
-        },
+        }),
       }));
       button.setActive(open);
       button.attach(silk);
@@ -626,6 +626,22 @@ export class MenuScene extends PixelScene {
     if (this.goOnTo) this.time.delayedCall(CLEF_FLIGHT.afterMs, () => this.goOn());
   }
 
+  /**
+   * A press on the book while a learned piece's clef drops and the screen waits to go on (ft_1_32.AC22) goes on at once,
+   * whatever it pressed (a card, its i, S, parts or hide, a bookmark): the screen never changes under it to something the
+   * student did not mean, nor opens a page the waiting go-on would close again. Otherwise the press does `act`.
+   */
+  private orGoOn(act: () => void): () => void {
+    return () => {
+      if (this.goOnTo) {
+        this.landFlight();
+        this.goOn();
+        return;
+      }
+      act();
+    };
+  }
+
   /** On to the character or the room the learned piece goes back to (ft_1_32 rule 5), once. */
   private goOn(): void {
     const to = this.goOnTo;
@@ -660,7 +676,7 @@ export class MenuScene extends PixelScene {
     const hide = this.own(new PixelButton(this, this.root, {
       ...at, width: INFO_SIZE, height: INFO_SIZE, label: t(armed ? 'menu.hideAgain' : 'menu.hide'), look: 'ink', inkBox: true, icon: TOOL_ICONS.hide, iconOnly: true,
       ...(armed ? {} : { onHover: (over: boolean) => strokes.forEach((s) => s.setVisible(over)) }),
-      onClick: () => this.pressHide(id),
+      onClick: this.orGoOn(() => this.pressHide(id)),
     }));
     hide.setActive(armed);
     if (armed) {
@@ -742,7 +758,7 @@ export class MenuScene extends PixelScene {
    */
   private cardButtons(piece: Piece, button: PixelButton, at: (place: number) => { x: number; y: number }, mirrored: boolean): { info: PixelButton; stats: PixelButton } {
     const small = (place: { x: number; y: number }, label: string, onClick: () => void): PixelButton =>
-      this.own(new PixelButton(this, this.root, { ...place, width: INFO_SIZE, height: INFO_SIZE, label, look: 'ink', inkBox: true, onClick }));
+      this.own(new PixelButton(this, this.root, { ...place, width: INFO_SIZE, height: INFO_SIZE, label, look: 'ink', inkBox: true, onClick: this.orGoOn(onClick) }));
     // places count outward from the stars; the left page is mirrored, so its three run the other way out to read the same
     const place = (n: number) => at(mirrored ? 2 - n : n);
     const info = small(place(2), t('info.button'), () => this.showInfo(piece.chart.id));
@@ -803,19 +819,12 @@ export class MenuScene extends PixelScene {
     const button = this.button({
       x: flip(left + buttonWidth / 2), y: top + CARD_HEIGHT / 4, width: buttonWidth, height: CARD_HEIGHT / 2, label: title, look: 'ink', align: mirrored ? 'right' : 'left', labelWidth: room,
       ...wholeIfCut(title, pieceTitle(piece.chart)),
-      onClick: () => {
-        // a learned piece's clef is dropping and the screen waits to go on (ft_1_32.AC22): a press goes on at once, so the
-        // screen never changes under it to a piece the student did not mean
-        if (this.goOnTo) {
-          this.landFlight();
-          this.goOn();
-          return;
-        }
+      onClick: this.orGoOn(() => {
         if (this.maker) startScene(this, 'editor', { id: piece.chart.id });
         else if (this.forKiur === 'tug') startScene(this, 'profile', { kiurTug: piece.chart.id });
         else if (this.forKiur === 'learn') startScene(this, 'practice', { chartId: piece.chart.id, learn: true });
         else startScene(this, 'practice', { chartId: piece.chart.id });
-      },
+      }),
     });
     // the signs, outward: the pencil, the bubble, the days and bar with the hat, the prizes at the line's end
     let cursor = signsStart;
