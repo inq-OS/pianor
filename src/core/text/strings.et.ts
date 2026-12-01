@@ -1435,6 +1435,8 @@ export const stringsEt: Record<StringKey, string> = {
   'home.picture.table': 'Laud',
   'home.picture.plants': 'Taimed',
   'home.picture.other': 'Muu',
+  'home.snippet.goal': 'Taktid {from}–{to}: ♩{start} → ♩{goal}, sammuga +{step}, ✓×{laps} järjest',
+  'home.snippet.now': 'Praegu ♩{bpm}, ✓{streak}/{laps}',
   'home.cashIns': 'Rahaks vahetamise soovid',
   'home.cashIns.none': 'Pole.',
   'home.cashIn.coins': '{count} {count|ülesandemünt|ülesandemünti} = {euros} €',
