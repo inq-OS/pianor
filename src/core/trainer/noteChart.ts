@@ -3,7 +3,7 @@
  * same way it draws a piece. Pure: no DOM, no engine. Built from the target and the step's range; never saved.
  */
 import type { Chart } from '../chart/schema.ts';
-import { midiToSpelling, type Clef } from '../chart/pitch.ts';
+import { midiToSpelling, type Clef, type Spelling } from '../chart/pitch.ts';
 import { PPQ } from '../chart/time.ts';
 import type { TrainerRange } from './noteTrainer.ts';
 
@@ -20,8 +20,8 @@ export function clefOfRange(range: TrainerRange, target: number): Clef {
   return target < MIDDLE_C ? 'bass' : 'treble';
 }
 
-/** A chart with one whole note at `target`, in 4/4, C major, with the range of the step. */
-export function trainerChart(target: number, range: TrainerRange): Chart {
+/** A chart with one whole note at `target`, in 4/4, C major, with the range of the step; `spelling` when it is not the plain one. */
+export function trainerChart(target: number, range: TrainerRange, spelling: Spelling = midiToSpelling(target)): Chart {
   const clef = clefOfRange(range, target);
   return {
     schemaVersion: 2,
@@ -34,7 +34,7 @@ export function trainerChart(target: number, range: TrainerRange): Chart {
     meterMap: [{ tick: 0, num: 4, den: 4 }],
     keyMap: [{ tick: 0, fifths: 0, mode: 'major' }],
     tracks: [{ id: 'play', role: 'play', hand: null, clef }],
-    notes: [{ tick: 0, dur: 4 * PPQ, midi: target, spelling: midiToSpelling(target), track: 'play', voice: 1, bar: 0 }],
+    notes: [{ tick: 0, dur: 4 * PPQ, midi: target, spelling, track: 'play', voice: 1, bar: 0 }],
     rests: [],
     bars: [{ index: 0, startTick: 0, endTick: 4 * PPQ }],
     phrases: [{ name: 'note', startBar: 0, endBar: 0 }],

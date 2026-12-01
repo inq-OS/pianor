@@ -89,6 +89,7 @@ export const stringsEt: Record<StringKey, string> = {
   'shapes.handTip': 'Kumb käsi mängib: parem või vasak',
   'chords.step.c1': 'Valged kolmkõlad',
   'chords.step.c2': 'Kõik kolmkõlad',
+  'chords.step.c4': 'Kolmkõlad noodiga',
   'chords.step.c3': 'Septakordid',
   'trainerResult.withXp': '{result}  +{xp} XP',
   'chords.stepTip': 'Samm: millised akordid tulevad',

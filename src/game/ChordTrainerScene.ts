@@ -15,6 +15,9 @@ import { markChipBitmap } from './ui/pixel/markChip';
 import { PixelImage } from './ui/pixel/PixelObjects';
 import { startScene } from './scenes';
 import { watchKeyBash } from './practice/bashDoor';
+import { StaffView } from './ui/staff/StaffView';
+import { noteTrainerLayout } from '../core/trainer/staffFrame';
+import { staffSpaceLimits } from '../core/layout/canvasSize';
 
 /** The chord's name: big, in the middle of the main area (art pixels: its top, and how many times the font size). */
 const NAME_Y = 40;
@@ -26,6 +29,11 @@ const RESULT_Y = NAME_Y + 7 * NAME_ZOOM + 8;
 const LEVEL_Y = RESULT_Y + 12;
 /** After the last life a key starts a new round, but not the key that lost it (ms of wall time). */
 const AGAIN_PAUSE_MS = 1000;
+
+/** The staff note's range (ft_1_29.AC6): middle C up to the B above, on the treble staff. */
+const STAFF_RANGE = { low: 60, high: 71 };
+/** The staff under the chord's name, to the main area's foot less this (art pixels). */
+const STAFF_FOOT = 4;
 
 const content = loadChordContent(chordsJson);
 
@@ -49,6 +57,7 @@ export class ChordTrainerScene extends PixelScene {
   /** The level this round's XP took the player up to, shown until the next round; null when it stayed. */
   private level: number | null = null;
   private unsubscribe: (() => void) | null = null;
+  private staff: StaffView | null = null;
 
   constructor() {
     super('chordTrainer');
@@ -68,6 +77,11 @@ export class ChordTrainerScene extends PixelScene {
 
   protected override back(): void {
     this.leave();
+  }
+
+  protected override clear(): void {
+    this.staff?.destroy();
+    this.staff = null;
   }
 
   protected draw(): void {
@@ -90,9 +104,27 @@ export class ChordTrainerScene extends PixelScene {
       const chip = markChipBitmap(this.notInShown);
       this.root.add(new PixelImage(this, Math.min(width - chip.width - 2, name.x + name.displayWidth + 6), Math.round(NAME_Y + (7 * NAME_ZOOM - chip.height) / 2), chip));
     }
+    if (!state.over) this.drawStaffNote();
     if (state.over) this.markLine(width / 2, RESULT_Y, [TOOL_ICONS.triad, roundResultLine({ unit: 'chords', right: state.solved, xp: state.xp })]);
     // a new level: its rank shield and number (d312)
     if (this.level !== null) this.markLine(width / 2, state.over ? LEVEL_Y : RESULT_Y, [{ fine: rankBadge(this.level) }, String(this.level)], C.gold);
+  }
+
+  /**
+   * The chord's note on the staff (ft_1_29.AC6), under its name: a whole note on the treble staff, read as the note trainer's
+   * is, whose key must be among the chord's. None on a step without one, and none once the round is over (its result stands there).
+   */
+  private drawStaffNote(): void {
+    const note = this.round.staffNote();
+    if (!note) return;
+    const { profiles } = contextOf(this);
+    const { scale } = this.px;
+    const topRow = RESULT_Y - 4;
+    const top = this.mainTop + topRow * scale;
+    const height = Math.max(1, (this.mainRows - topRow - STAFF_FOOT) * scale);
+    const options = { viewport: { width: this.scale.width, height }, ...staffSpaceLimits(this.scale.zoom), staffGap: profiles.staffGap, noteNaming: profiles.noteNaming };
+    const layout = noteTrainerLayout(note.midi, [STAFF_RANGE], 0, options, { ...profiles.staffSettings, lines: 1 }, note.spelling);
+    this.staff = new StaffView(this, layout, undefined, { noteNames: false, fingers: false }, { x: 0, y: top }, []);
   }
 
   /** A new round on step `index`: three lives, no XP and a fresh seed. */

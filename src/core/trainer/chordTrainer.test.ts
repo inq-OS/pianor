@@ -1,4 +1,4 @@
-// Covers ft_1_29.AC2, ft_1_29.AC5.
+// Covers ft_1_29.AC2, ft_1_29.AC5, ft_1_29.AC6.
 import { describe, expect, it } from 'vitest';
 import chordsJson from '../../../content/trainer/chords.json';
 import chordsV1 from '../../../tests/fixtures/content/chords.v1.json';
@@ -22,7 +22,7 @@ const press = (round: ChordRound, keys: number[]) => keys.map((k) => round.press
 describe('chord content (ft_1_29.AC5)', () => {
   it('loads and checks the dictionary and the steps; every chord of every step is a name the dictionary knows', () => {
     for (const step of content.steps) for (const name of step.chords) expect(() => parseChord(content, name)).not.toThrow();
-    expect(content.steps.map((s) => s.id)).toEqual(['c1', 'c2', 'c3']);
+    expect(content.steps.map((s) => s.id)).toEqual(['c1', 'c2', 'c4', 'c3']);
   });
 
   it('refuses a step with a chord the dictionary does not know, a step name that is no string key, and a file of another version', () => {
@@ -32,7 +32,7 @@ describe('chord content (ft_1_29.AC5)', () => {
   });
 
   it('every step is named by a string key, so its name is in the player language', () => {
-    expect(content.steps.map((s) => s.nameKey)).toEqual(['chords.step.c1', 'chords.step.c2', 'chords.step.c3']);
+    expect(content.steps.map((s) => s.nameKey)).toEqual(['chords.step.c1', 'chords.step.c2', 'chords.step.c4', 'chords.step.c3']);
   });
 
   it('reads a version 1 file (small letters for minor, step names as text): minor chords become root and m, step names keys', () => {
@@ -42,9 +42,9 @@ describe('chord content (ft_1_29.AC5)', () => {
     expect(migrated.steps[0]).toEqual({ id: 'c1', nameKey: 'chords.step.c1', chords: ['C', 'F', 'G', 'Am', 'Dm', 'Em'] });
     expect(migrated.steps[1]!.chords.slice(12)).toEqual(['Cm', 'C#m', 'Dm', 'Ebm', 'Em', 'Fm', 'F#m', 'Gm', 'G#m', 'Am', 'Bbm', 'Bm']);
     expect(migrated.steps[2]!.chords).toContain('Am7');
-    // the file as shipped is the version 1 file migrated, but for its note
+    // the file as shipped is the version 1 file migrated, but for its note and the step added since (the staff note, AC6)
     const loaded = loadChordContent(chordsV1);
-    expect({ qualities: loaded.qualities, steps: loaded.steps }).toEqual({ qualities: content.qualities, steps: content.steps });
+    expect({ qualities: loaded.qualities, steps: loaded.steps }).toEqual({ qualities: content.qualities, steps: content.steps.filter((s) => s.staffNote !== true) });
   });
 });
 
@@ -181,5 +181,56 @@ describe('wrongKeySpelling (ft_1_29.AC2)', () => {
 
   it('ft_1_29.AC2 a white key keeps its letter', () => {
     expect(spelled('Eb', 62)).toBe('D');
+  });
+});
+
+describe('a chord with one of its notes on the staff (ft_1_29.AC6)', () => {
+  /** A round of `names` in a step that shows a note on the staff. */
+  const staffRound = (names: string[], seed = 's') => new ChordRound({ ...content, steps: [{ id: 't', nameKey: 'chords.step.c4', chords: names, staffNote: true }] }, 0, seed);
+
+  it('ft_1_29.AC6 shows one key of the chord in octave 4, spelled on the side of the chord\'s key; a step without it shows none', () => {
+    for (let i = 0; i < 40; i++) {
+      const round = staffRound(['C', 'Bb', 'F#m', 'Db', 'G7'], `s${i}`);
+      const note = round.staffNote()!;
+      expect(note.midi).toBeGreaterThanOrEqual(60);
+      expect(note.midi).toBeLessThanOrEqual(71);
+      expect(round.target().pitchClasses).toContain(note.midi % 12);
+      expect(note.spelling).toEqual(wrongKeySpelling(round.target(), note.midi));
+    }
+    expect(roundOf(['C']).staffNote()).toBeNull();
+  });
+
+  it('ft_1_29.AC6 the chord counts only once the key on the staff itself is held; its other notes may be in any octave', () => {
+    const round = staffRound(['C']);
+    const key = round.staffNote()!.midi;
+    const others = round.target().pitchClasses.filter((pc) => pc !== key % 12).map((pc) => 36 + pc);
+    // every note of the chord, but the staff's one an octave up: held, not yet right, and no life lost
+    expect(press(round, [...others, key + 12]).map((r) => r.verdict)).toEqual(['held', 'held', 'held']);
+    expect(round.state()).toMatchObject({ solved: 0, lives: CHORD_LIVES });
+    expect(round.press(on(key)).verdict).toBe('correct');
+    expect(round.state().solved).toBe(1);
+  });
+
+  it('ft_1_29.AC6 each chord shows a key of its own chord, and the same seed shows the same keys', () => {
+    const keys = (seed: string) => {
+      const round = staffRound(['C', 'F', 'G'], seed);
+      const shown: number[] = [];
+      for (let i = 0; i < 8; i++) {
+        const note = round.staffNote()!;
+        expect(round.target().pitchClasses).toContain(note.midi % 12);
+        shown.push(note.midi);
+        const chord = round.target().pitchClasses.map((pc) => 48 + pc);
+        press(round, [...chord, note.midi]);
+        for (const k of [...chord, note.midi]) round.press(off(k));
+      }
+      return shown;
+    };
+    expect(keys('seed')).toEqual(keys('seed'));
+  });
+
+  it('ft_1_29.AC5 the shipped steps include one with the staff note, after the triads it uses', () => {
+    const step = content.steps.find((s) => s.staffNote === true);
+    expect(step).toBeDefined();
+    expect(content.steps.indexOf(step!)).toBeGreaterThan(content.steps.findIndex((s) => s.id === 'c2'));
   });
 });
