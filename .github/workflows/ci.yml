@@ -46,6 +46,12 @@ jobs:
         env:
           PR_BASE: ${{ github.base_ref }}
         run: node --experimental-strip-types --no-warnings tools/ci/code-changed-cli.ts
+      # A pull request opened from now on is held to the branch name rule; ones already open keep their name (d042).
+      - name: Branch name (claude/<domain>/<role>/<feature code>-<topic>, d042)
+        if: github.event_name == 'pull_request' && (github.event.action == 'opened' || github.event.action == 'reopened')
+        env:
+          BRANCH: ${{ github.head_ref }}
+        run: node --experimental-strip-types --no-warnings tools/ci/branch-name-cli.ts
       # No package's install script runs in the job that holds the private list secret.
       - run: npm ci --ignore-scripts
       - name: Known vulnerabilities in the shipped dependencies (SEC-17, docs/home-network-security.md)

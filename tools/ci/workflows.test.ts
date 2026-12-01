@@ -1,3 +1,4 @@
+import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
@@ -31,6 +32,21 @@ describe('the CI workflows (d042, d090)', () => {
     for (const step of ['npm run typecheck', 'npm run lint', 'npm run test:coverage', 'npm run piece:build', 'npm run piece:lint', 'npx vite build']) expect(check).toContain(step);
     expect(job('ci.yml', 'art')).toContain('npm run test:art');
     expect(job('browser-tests.yml', 'e2e')).toContain('npm run test:e2e');
+  });
+
+  it('checks the branch name of every pull request opened, and git checks it before every push', () => {
+    expect(job('ci.yml', 'check')).toContain('tools/ci/branch-name-cli.ts');
+    expect(job('ci.yml', 'check')).toContain('BRANCH: ${{ github.head_ref }}');
+    expect(readFileSync('.githooks/pre-push', 'utf8')).toMatch(/branch-name-cli\.ts "\$\{remote_ref#refs\/heads\/\}" \|\| exit 1/);
+  });
+
+  it('judges only a new branch before a push, never a delete or a branch already on the remote', () => {
+    const run = (line: string): number => spawnSync('sh', ['.githooks/pre-push'], { input: `${line}\n`, encoding: 'utf8' }).status ?? -1;
+    const [zero, sha] = ['0'.repeat(40), '1'.repeat(40)];
+    expect(run(`refs/heads/x ${sha} refs/heads/claude/old-name ${zero}`)).toBe(1);
+    expect(run(`refs/heads/x ${sha} refs/heads/claude/ci/architect/a-topic ${zero}`)).toBe(0);
+    expect(run(`(delete) ${zero} refs/heads/claude/old-name ${sha}`)).toBe(0);
+    expect(run(`refs/heads/x ${sha} refs/heads/claude/old-name ${sha}`)).toBe(0);
   });
 
   it('runs the browser tests only on a label, by hand or on the schedule', () => {
