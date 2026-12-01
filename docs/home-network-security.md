@@ -1,0 +1,76 @@
+# Security of the home port
+
+The home port is the only part of Pianor that another device can reach. It serves two pages to phones on the home network: the parent's errands page ([ft_Y_17](features/ft_Y_17-errands-from-home.md)) and the teacher's phone page ([ft_Y_18](features/ft_Y_18-teachers-phone.md)). This doc is the security model of both: what is protected, from whom, by which control, and how each control is tested. Decision: [d315](decisions/stack.md#d315). A change to the home port, its calls, the pages or the home file updates this doc in the same PR, and every control has a test or a `[human]` check.
+
+The design is public (the repository is), so nothing relies on being hidden.
+
+## What is protected
+
+| Asset | Why it matters |
+|---|---|
+| The errands book: lists, errand coins, cash-ins, coin history | Errand coins are real money the parent pays out |
+| The pairing keys (one per role) | Whoever holds one acts as the parent or the teacher |
+| The teacher password | It guards the teacher's screen, which turns the port on and makes keys |
+| The children's numbers on the teacher's page: names, minutes a day, level, curriculum progress | Child data (CLAUDE.md: never in an issue or a doc) |
+| Photos of sheets sent from the phone | Mostly copyrighted: they stay private (`private/photo/`), never committed |
+| The laptop itself | A port open on the Wi-Fi is a way in; a hostile file is a way in |
+
+## Who might attack
+
+- **T1, the student at the laptop:** same OS account, same browser profile, can read files and run a terminal. Wants coins, a confirmed errand, or to see the parent's side.
+- **T2, the student's own device on the Wi-Fi:** a phone or tablet that can call the port.
+- **T3, another device on the home network:** a guest's phone, a smart TV or other gadget that may be compromised; it can listen to Wi-Fi traffic (passive) or put itself between the phone and the laptop (active).
+- **T4, a web page open in the laptop's browser:** cross-site requests, DNS rebinding, a page on another local port.
+- **T5, the internet:** must reach nothing at all.
+- **T6, a hostile file:** an uploaded photo made to break a decoder or Audiveris, or to fill the disk.
+- **T7, the supply chain:** a dependency that turns bad.
+
+## Controls
+
+Status: **built** (in main, with its test), **planned** (step named in the plan below), **human** (checked by the maintainer on the real laptop and phone).
+
+| Id | Control | Threats | Status | Check |
+|---|---|---|---|---|
+| SEC-01 | The port is closed unless the helper is on; turning it on needs a teacher password other than the public default | T2, T3, T5 | built | `tools/home/protocol.test.ts` (ft_Y_17.AC9), `TeacherHomeScene` gate |
+| SEC-02 | Only private-network addresses are answered; anything else is cut without an answer | T5 | built | `tools/home/rules.test.ts` `isPrivateAddress`, protocol test |
+| SEC-03 | The Host header must name the laptop and the port (against DNS rebinding) | T4 | built | `rules.test.ts` `hostAllowed`, protocol test |
+| SEC-04 | No cross-origin access: `Origin` must be the page's own and `Sec-Fetch-Site` same-origin or none; no CORS headers are ever sent | T4 | built | `rules.test.ts` `sameOrigin`, protocol test |
+| SEC-05 | Bodies are JSON of at most 1 MB (photos: SEC-14); the whole request must arrive within 2 seconds | T3, T6 | built | protocol test |
+| SEC-06 | Five wrong keys in a row pause the port a minute | T2, T3 | built | `rules.test.ts` `WrongKeyGate` |
+| SEC-07 | **Signed calls:** the key never travels. Each call carries a time, a random nonce and an HMAC-SHA256 under the key over the role, method, path, time, nonce and the body's SHA-256; the server refuses a call more than 60 seconds off or a nonce it has seen, and signs its answer the same way so the phone knows it is the laptop answering | T2, T3 (passive), T4 | planned, step S1 | protocol test: a right call passes, a changed byte, an old time, a reused nonce and a missing signature each get 401 |
+| SEC-08 | **Encrypted bodies:** request and answer bodies are sealed with AES-256-CBC and an HMAC-SHA256 over the sealed bytes (encrypt, then sign), under two keys derived from the pairing key (HKDF-SHA256), so another device on the Wi-Fi reads nothing of the book, the children's numbers or the photos | T3 (passive) | planned, step S2 | protocol test: a sniffed body holds no plain text; a changed byte fails |
+| SEC-09 | **Keys carry roles:** each key in the home file lists its roles (`parent`, `teacher`); a call reaches only the calls of its key's roles. The teacher is the parent for now (d315), so the Home page's one code holds both; a code with one role is a later option, with no change to the protocol | T2, T3 | planned, ft_Y_18 step 1 | protocol test (ft_Y_18.AC1): a key without the role gets 403 |
+| SEC-10 | **The home file is checked on every read and write** (`parseHomeFile`: version, migration, schema); a broken or newer file is refused and never overwritten | T1, T6 | built in part: both servers refuse a newer or no version, the Node server the schema too; `pianor.ps1`'s schema check planned, step S1 | protocol test (ft_Y_17.AC16): a version 99 file and one with no version get no data and no write |
+| SEC-11 | **The game's own calls** (`/home-api/`, loopback): turning the helper on, making a code and reading the status need a session token the teacher's screen gets by the teacher password, held in memory only; the pairing key is shown once as a QR code and never kept in the game's store | T1, T4 | planned, step S3 | protocol test: no token, no change; `teacherDesk` test: no key in the store |
+| SEC-12 | **Coin history the student cannot rewrite:** each phone keeps its own copy of what it granted and paid, sealed with its key; the page compares the laptop's history with it and shows any difference as a mismatch; a cash-in that is a mismatch can only be declined | T1 | decline built (`declineCashIn`, ft_Y_17.AC15); the phone's copy planned, step S3 | `core/errands` tests (ft_Y_17.AC10) and a page test with a hand-edited file |
+| SEC-13 | **Text is only text:** parent and teacher words are length-limited, set with `textContent` (never `innerHTML`) and drawn in the game's canvas; the pages run under a strict Content Security Policy (`default-src 'self'`, no inline script, no eval) | T2, T3 | built (CSP), planned (the test) step S1 | a test fails on `innerHTML`, `outerHTML`, `insertAdjacentHTML` or `document.write` in `src/home/` |
+| SEC-14 | **Photo uploads:** JPEG or PNG only, by their first bytes; at most 15 MB and 40 million pixels (checked from the header before decoding); decoded by the pure decoders already used (jpeg-js, fast-png); file names made by the server; at most 20 waiting; one reading at a time with a 3-minute limit; Audiveris started with an argument list, never through a shell | T6 | planned, ft_Y_18 step 2 | `tools/home` tests with a PNG claiming 100 000 x 100 000 pixels, a text file named .jpg, a 16 MB body |
+| SEC-15 | **Security log:** each refused call (address, path, why), pause, pairing, role code made, helper on or off and refused upload goes as one line into `home-security.log` beside the home file (never a key, a signature or a body; at most 1 MB, then the older half is dropped); the Home page shows the counts since the last look | T2, T3, T4 | planned, step S1 | protocol test: a wrong key writes one line with no key in it |
+| SEC-16 | **Answer headers:** `nosniff`, `no-store`, `Referrer-Policy: no-referrer`, `frame-ancestors 'self'` | T4 | built | protocol test |
+| SEC-17 | **Dependencies:** a new one is MIT, BSD or Apache, widely used and recorded in `docs/dependencies.md`; CI runs `npm audit --omit=dev --audit-level=high` and CodeQL; Dependabot alerts are read in the weekly sweep | T7 | CodeQL built; audit planned, step S1 | CI job |
+| SEC-18 | **Both servers, one protocol:** the Node server and `pianor.ps1` pass the same protocol test, including a fuzz pass of random headers, paths and bodies that must never get a 2xx without a valid signature | all | protocol test built; fuzz planned, step S1 | `tools/home/protocol.test.ts` |
+| SEC-19 | **Windows firewall:** the rule `pianor.ps1` adds for the home port is limited to the Private network profile and the local subnet, and removed when the helper is turned off; on a Public network the helper refuses to turn on | T5, T3 | planned, step S3; the prompt itself human | `pianor.ps1` test where `pwsh` runs; ft_Y_17.AC8 [human] |
+| SEC-20 | **Nothing beyond the home network** (d068): no hosting, no port forwarding, no UPnP, no outside call from either page | T5 | built | protocol test: a public address gets nothing |
+
+## Steps
+
+Each step is one PR with its tests, in both servers where it touches the port.
+
+- TODO(builder, R3): **S1** (first): signed calls (SEC-07), `pianor.ps1`'s schema check of the home file (SEC-10), the security log (SEC-15), the no-HTML test (SEC-13), the audit job (SEC-17), the fuzz pass (SEC-18). HMAC and SHA-256 on the phone come from `@noble/hashes` (MIT, audited), because a page on plain HTTP has no `crypto.subtle`; PowerShell uses .NET's own HMACSHA256.
+- TODO(builder, R3): **S2:** encrypted bodies (SEC-08), with `@noble/ciphers` (MIT, audited) on the page and .NET's own AES and HMAC in `pianor.ps1`; AES-CBC with a separate HMAC is chosen over AES-GCM or ChaCha20 because Windows PowerShell 5.1 (.NET Framework) has neither.
+- TODO(builder, R3): **S3:** the game's session token and no stored key (SEC-11), the phone's own coin copy (SEC-12), the firewall rule (SEC-19).
+- Then ft_Y_18: role keys (SEC-09) and photo uploads (SEC-14) with its steps 1 and 2.
+
+## Operations
+
+- **Weekly**, in the architect's sweep: Dependabot and CodeQL alerts on the repository; `npm audit` on main.
+- **On the Home page** the parent sees: whether the helper is on, the paired phones by role, and the security log's counts since the last look (refused calls, pauses). Many refused calls mean a device on the network is trying keys.
+- **If a phone is lost or something looks wrong:** make a new code for that role (every phone of the role is unpaired at once), change the teacher password, and turn the helper off until it is clear. The coin history on the phone (SEC-12) shows whether the book was changed.
+- **Keys** are 128 random bits from the operating system's generator; nothing derives them from a password.
+- **The helper is off by default** and stays off after an update.
+
+## What this does not stop
+
+- **T1 with full control of the laptop's OS account** can read and change any file of Pianor, including the home file and its keys. The phone's own coin copy (SEC-12) makes such a change show; a separate OS account for the student stops it.
+- **An active attacker on the Wi-Fi (T3)** can change the page itself on its way to the phone, since it is served over plain HTTP, and so steal the key from it. A page over HTTPS would need a certificate installed on the phone; IDEA: a local certificate the Home page helps install, if this threat ever becomes real.
+- **A phone someone else unlocks** is a paired phone until a new code is made.
