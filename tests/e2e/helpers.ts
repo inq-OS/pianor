@@ -119,7 +119,14 @@ export async function toPieceList(page: Page): Promise<void> {
   await waitForScene(page, 'profiles');
   await clickButton(page, 'profiles', 0); // the first player
   await waitForScene(page, 'profile');
-  await clickButton(page, 'profile', 0); // the piano
+  // the piano; a press can be lost while the page is still fitting the game to its size (the canvas moves under the
+  // pointer as the keyboard connects), so a press the room did not take is made again; a second press the room took
+  // anyway does nothing, since a screen on its way out ignores it (`startScene`)
+  for (let tries = 0; tries < 3; tries++) {
+    await clickButton(page, 'profile', 0);
+    const left = await page.waitForFunction(() => window.__game.scene.getScenes(true).some((s) => s.scene.key === 'menu'), null, { timeout: 5_000 }).then(() => true, () => false);
+    if (left) break;
+  }
   await waitForScene(page, 'menu');
 }
 
@@ -520,7 +527,14 @@ export async function pickProfile(page: Page, name: string): Promise<void> {
   await waitForScene(page, 'profiles');
   await clickButton(page, 'profiles', await profileButton(page, name));
   await waitForScene(page, 'profile');
-  await clickButton(page, 'profile', 0); // the piano
+  // the piano; a press can be lost while the page is still fitting the game to its size (the canvas moves under the
+  // pointer as the keyboard connects), so a press the room did not take is made again; a second press the room took
+  // anyway does nothing, since a screen on its way out ignores it (`startScene`)
+  for (let tries = 0; tries < 3; tries++) {
+    await clickButton(page, 'profile', 0);
+    const left = await page.waitForFunction(() => window.__game.scene.getScenes(true).some((s) => s.scene.key === 'menu'), null, { timeout: 5_000 }).then(() => true, () => false);
+    if (left) break;
+  }
   await waitForScene(page, 'menu');
 }
 
