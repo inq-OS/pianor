@@ -33,7 +33,8 @@ Pianor is built on one rule: every part of the game has to make the student read
 - **A growing library** of original and public-domain pieces (folk songs, classics such as Ode to Joy, and short exercises), ordered in levels from the right hand in C position upwards.
 - **One or two hands.** Two-hand pieces are drawn on a grand staff, and playing both hands together earns a bonus.
 - **Practice tools:** a metronome with count-in, looping a section from bar A to bar B, starting slower (a tempo percentage) and speeding up step by step, optional note names and finger numbers, and an on-screen keyboard you can hide so the student reads only from the staff.
-- **Trainers** for the skills around reading: a note-name trainer (find the note shown on the staff), an ear trainer (hear one or two notes and find them on the keys) and an interactive circle of fifths.
+- **Learn a new piece bar by bar:** the game adds a bar or two at a time, follows the student's own pace, and lets a two-hand piece be learned with the hands apart. Longer music is kept as a **song** made of short pieces.
+- **Trainers** for the skills around reading: a note-name trainer (find the note shown on the staff), an ear trainer (hear one or two notes and find them on the keys), scales and chords (play a scale or triad, build a chord from its name, name a chord), an interactive circle of fifths, and a lesson book of short theory lessons.
 
 ### See where practice goes: statistics and analysis
 
@@ -95,7 +96,7 @@ Imported pieces of music you do not own the rights to stay private on your compu
 
 ### Several players, two languages
 
-Each player has their own room, progress and settings, saved in the browser on your computer. The game speaks Estonian by default and also has English. It works offline, needs no account and keeps everything on your computer.
+Each player has their own room, progress and settings, saved in the browser on your computer, and can lock them with their own password or PIN. The game speaks Estonian by default and also has English. It works offline, needs no account and keeps everything on your computer.
 
 ## What you need
 
@@ -123,7 +124,7 @@ A ready-to-run Windows download (unzip and double-click, no installation) is bei
 
 **In English:** the window opens in Estonian. To play in English, open `http://127.0.0.1:4173/?lang=en` in Chrome or Edge while `npm run start:local` is running (players saved there are kept apart from the full-screen window's).
 
-**All the pieces:** the normal game shows the pieces that have been reviewed and approved, and many are still waiting for that review. `npm run dev` starts a version that shows every piece, drafts included (open the address it prints, for example `http://localhost:5173/?lang=en`).
+**All the pieces:** the normal game shows the pieces that have been reviewed and approved. `npm run dev` starts a version that shows every piece, drafts included (open the address it prints, for example `http://localhost:5173/?lang=en`).
 
 **No keyboard at hand?** Add `device=virtual` to the address (`?device=virtual&lang=en`) to use a simulated keyboard, or press the keys button to show the on-screen piano. `npm run demo` lets the game play itself so you can watch how it works.
 
@@ -131,7 +132,7 @@ The teacher's screen and the admin page are locked with the password `pianor` un
 
 ## Project status
 
-Pianor is in active development. Playing and practising pieces, the trainers, statistics, the teacher's screen, the piece maker and the import tools work today. The adventure on Keri is growing: the first place, its first character and the musical tug are playable, with more places and characters to come. Many pieces still wait for review, and the game has not yet been tested widely on real keyboards.
+Pianor is in active development. Playing, practising and learning pieces, the trainers, statistics, the teacher's screen, the piece maker and the import tools work today. The adventure on Keri is growing: the first places, their first characters and the musical tug are playable, with more places and characters to come. The library of beginner pieces is still small, and the game has not yet been tested widely on real keyboards.
 
 ## For developers
 

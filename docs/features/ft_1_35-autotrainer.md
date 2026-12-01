@@ -26,7 +26,7 @@ AX-0: every lap is read from the staff and played; a mistake is fixed at once, s
 9. **Trained.** The piece is trained when every bar is held at 100%. The last pass is then saved as a pass of the piece (XP and stats as any whole play, core_04, ft_1_13); fix and walk laps are sections and earn nothing, as in core_03.
 10. **What the student sees.** A strip of the piece's bars under the staff, each bar tinted by the tempo it holds (grey not held, then lighter to darker up to 100%), the pass tempo in BPM, and one line from Kiur per change of state ("Bar 5 again, twice clean.", "Bar 9 with the click, from 60 BPM.", "Every bar holds 80 BPM. Next pass 84 BPM."). Measured facts only (AX-2.1). The strings go through `write-ui-text` with Estonian.
 11. **Stop and come back.** The student can leave at any time; nothing is lost. The bar holds are read back from the practice log; the pass tempo is one optional save field per player and piece (d069.3, no save bump). `AX-3 provisional:` a new day starts one tempo step below the last pass tempo (warm-up), never below the start.
-12. **Where it opens.** A button on the practice screen (a picture with its tooltip "Autotrainer", in the band's item model of ft_1_20) switches the piece into the autotrainer; the same button leaves it. Not in a draft preview, the teacher's check-up, a character's tug or under autoplay; with `?learn=0` the learn state is skipped. `AX-3 provisional:` the practice screen, not a new room object.
+12. **Where it opens.** A button on the practice screen (a picture with its tooltip "Autotrainer", in the strip or the bubble of ft_1_20) switches the piece into the autotrainer; the same button leaves it. Not in a draft preview, the teacher's check-up, a character's tug or under autoplay; with `?learn=0` the learn state is skipped. `AX-3 provisional:` the practice screen, not a new room object.
 13. `AX-3 provisional:` every number above lives in one `AUTOTRAIN_RULES` in a new src/core/autotrain/rules.ts: `barPace` 0.15, `barSpread` 0.15, `fixLaps` 2, `struggleBars` 2, `holdPasses` 2, `tempoStep` 5.
 
 ## Slices
@@ -56,6 +56,6 @@ AX-0: every lap is read from the staff and played; a mistake is fixed at once, s
 Building waits for the maintainer's word, given once the core features are polished; no slice starts before it.
 
 - TODO(builder, Later): slice 1, the pure core (a new src/core/autotrain), test first.
-- TODO(builder, Later): slices 2 to 5 in order, after slice 1; the button takes its place in the band with the band's item model (ft_1_20).
+- TODO(builder, Later): slices 2 to 5 in order, after slice 1; the button takes its place in the practice screen's strip or bubble (ft_1_20).
 - TODO(architect, Later): set `AUTOTRAIN_RULES` from the student's first runs, with the learning numbers of ft_1_32.
 - NEEDS-HUMAN: try the autotrainer on one learned piece on the real keyboard: does the fix feel short enough, and does the walk come in when it should?

@@ -335,9 +335,9 @@ Check: untestable: naming of characters, judged by the maintainer
 
 ## d248
 
-**The teacher's screens are administrative: no gameplay and no band, only the plain toolbar.** Features: ft_1_26.
+**The teacher's screens are administrative: no gameplay, no strip or bubble, only the plain toolbar.** Features: ft_1_26.
 
-They set the curriculum, so the band's actions, the inventory and the XP plant stay off them.
+They set the curriculum, so the strip, the bubble, the backpack and the XP plant stay off them.
 
 Check: untestable: what the teacher screens show, judged on the screen
 

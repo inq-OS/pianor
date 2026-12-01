@@ -46,5 +46,5 @@ The room's piano is training only: it plays pieces and improves each piece; play
 Work tags ([todo-tags.md](../automation/todo-tags.md)); the closed issue in brackets keeps the earlier discussion.
 
 - NEEDS-HUMAN: the try-out with the student of the one piece list, looping play, the score screen and the stats pane.
-- TODO(builder, R2): under the band (ft_1_20) the score screen's main area is 124 rows, not 157, and after a session with its XP lines the development graph has less than `GRAPH_MIN_HEIGHT` rows left, so it is left out (AC4); the graph still shows on a piece's stats page. Give it room again (the play-again and pieces buttons are band cells now, so the left column's foot is free), with the painter's results look.
+- TODO(builder, R2): after a session with its XP lines the score screen's development graph can have less than `GRAPH_MIN_HEIGHT` rows left, so it is left out (AC4); the graph still shows on a piece's stats page. Give it room (the play-again and pieces buttons are in the strip, so the left column's foot is free), with the painter's results look.
 - TODO(architect, R3): AX-3 provisional (ft_1_12.AC10, AC11): the book's bookmark and order are kept for this visit of the game only (not saved). Confirm with the maintainer.

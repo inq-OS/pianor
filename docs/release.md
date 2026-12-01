@@ -28,7 +28,7 @@ player (it asks for the first name, ft_1_07.AC1), and the default passwords are 
 the teacher, each its own record), written in the zip's `README.txt`.
 
 - TODO(builder, R2): a release build hides the settings' bug-report button.
-- TODO(architect, R2): once the week's learning goal is on `main`, run `bash tools/release/pack.sh 0.1b` from a clean clone and hand the zip to the maintainer.
+- TODO(architect, R2): run `bash tools/release/pack.sh 0.1b` from a clean clone and hand the zip to the maintainer.
 - NEEDS-HUMAN: run that zip once on a Windows PC with a keyboard attached (step 2 above).
 - TODO(architect, R2): after that run, make the 0.1b draft release with the zip attached.
 - TODO(builder, R2): a device with only damaged players saves a default Player 1; it should offer the first-name box instead.

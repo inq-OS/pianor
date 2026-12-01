@@ -71,9 +71,9 @@ Check: `src/game/ui/pixel/kiur/kiurModel.test.ts` "never frowns"; `src/game/ui/p
 
 ## d118
 
-**The band and every screen are warm wood; the cold tones stay in the palette as paints.** Features: ft_1_20.
+**Every screen is warm wood; the cold tones stay in the palette as paints.** Features: ft_1_20.
 
-The palette names `night`, `panel`, `panelLight`, `panelDark`, `dim` and `lock` become warm browns (new names `groove`, `panelLit`, `honey`, `honeyDark`), so every screen turns warm in one place; the cold tones stay as `dusk` (four shades: room portrait, room palette) and `silver` (two shades). The band is one board with plates and slots cut into it (`trayBitmap` in `src/game/ui/pixel/frames.ts`): a dark line all round and a lighter line inside the top-left of a plate or the bottom-right of a slot or pressed plate; hover and held items a tone lighter, a switched-on slot has gold corner marks; a cell shows its picture tinted (`tinted`: pale honey, cream on hover, gold when on), or its word if it has no picture. The palette has 79 colours; no sprite or painted picture changes, and the staff keeps its paper, ink and blue pointer (AX-0).
+The palette names `night`, `panel`, `panelLight`, `panelDark`, `dim` and `lock` become warm browns (new names `groove`, `panelLit`, `honey`, `honeyDark`), so every screen turns warm in one place; the cold tones stay as `dusk` (four shades: room portrait, room palette) and `silver` (two shades). The strip is one board with plates and slots cut into it (`trayBitmap` in `src/game/ui/pixel/frames.ts`): a dark line all round and a lighter line inside the top-left of a plate or the bottom-right of a slot or pressed plate; hover and held items a tone lighter, a switched-on slot has gold corner marks; a cell shows its picture tinted (`tinted`: pale honey, cream on hover, gold when on), or its word if it has no picture. The palette has 79 colours; no sprite or painted picture changes, and the staff keeps its paper, ink and blue pointer (AX-0).
 
 Check: `src/game/ui/pixel/frames.test.ts` "cuts a plate into the board"; `src/game/ui/pixel/frames.test.ts` "marks a switched-on slot with gold in its four corners"; `src/game/ui/pixel/art.test.ts` "has 79 colours"
 
@@ -207,9 +207,9 @@ Check: `src/game/ui/pixel/keri/terracePicture.test.ts` "a watchtower stands on t
 
 ## d177
 
-**Meeting a character: the line floats over the speaker's head in their own colour, the tug is a rope board in the band, and Puuvaim is a burl face only there when available.** Features: ft_1_21, ft_1_22.
+**Meeting a character: the line floats over the speaker's head in their own colour, the tug is a rope board along the screen's foot, and Puuvaim is a burl face only there when available.** Features: ft_1_21, ft_1_22.
 
-Picks from sketches: the conversation take A2 (MI2's manner in the band's warm colours, outlined lines in each speaker's colour with no box, the student's choices listed in the band); the tug board take B (a dark board with a hemp rope between the student's token and the character's face, a red rag pulled toward who won the exchange); Puuvaim take B (an old burl with a lichen beard on the knoll's tree), who shows only when he is available and otherwise the tree is just a tree. The rules in ft_1_22 (Look) and ft_1_21 (In the scene).
+Picks from sketches: the conversation take A2 (MI2's manner in the screens' warm colours, outlined lines in each speaker's colour with no box, the student's choices listed on a board along the screen's foot); the tug board take B (a dark board with a hemp rope between the student's token and the character's face, a red rag pulled toward who won the exchange); Puuvaim take B (an old burl with a lichen beard on the knoll's tree), who shows only when he is available and otherwise the tree is just a tree. The rules in ft_1_22 (Look) and ft_1_21 (In the scene).
 
 Check: `src/game/ui/pixel/talkArt.test.ts` "a spoken line is its colour inside a one-pixel ink outline, and nothing else (no box)"; `src/game/ui/pixel/tugArt.test.ts` "the board fills the band and carries the rope from token to token"
 

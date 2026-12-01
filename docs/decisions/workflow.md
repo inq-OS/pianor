@@ -151,9 +151,9 @@ Check: `tools/docs/ledger.test.ts` "reads one item per entry with its id, title 
 
 ## d153
 
-**Lean: a builder and a painter, an architect that sets one playable goal a week; no work packages, mailboxes, board, scan or triage.** Features: none. The weekly goal changed by d283.
+**Lean: a builder and a painter, an architect that keeps the barrel level (d283); no work packages, mailboxes, board, scan or triage.** Features: none.
 
-One builder builds a feature top to bottom, the painter owns how screens look, and the architect keeps one weekly thread ([work-model.md](../automation/work-model.md)). There are no work packages, mailboxes, daily scan, board, triage or dispatch labels, friction or decision logs, or dated reviews; the axioms, CLAUDE.md, feature files, tests and CI, the decision ledgers and flags over long branches (d147) are the process. New process only after the same thing broke twice. Every code pull request gets a fresh `reviewer` agent as a second reader before it merges (d166, [labels.md](../architect/labels.md)).
+One builder builds a feature top to bottom, the painter owns how screens look, and the architect keeps the roadmap's barrel ([work-model.md](../automation/work-model.md)). There are no work packages, mailboxes, daily scan, board, triage or dispatch labels, friction or decision logs, or dated reviews; the axioms, CLAUDE.md, feature files, tests and CI, the decision ledgers and flags over long branches (d147) are the process. New process only after the same thing broke twice. Every code pull request gets a fresh `reviewer` agent as a second reader before it merges (d166, [labels.md](../architect/labels.md)).
 
 Check: untestable: work model and process rule for agents and the maintainer
 
