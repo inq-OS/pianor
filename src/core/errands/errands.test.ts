@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  COIN_PRESETS, MAX_ERRANDS, MAX_SAVED, askCashIn, errandBookSchema, forgetErrand, saveErrand, cashInCents, cashInMismatch, coinBalance, confirmErrand, deliverList, emptyBook, historyIntact,
+  COIN_PRESETS, MAX_ERRANDS, MAX_SAVED, READY_LINES, askCashIn, changeList, declineCashIn, remindErrand, takeBack, errandBookSchema, forgetErrand, saveErrand, cashInCents, cashInMismatch, coinBalance, confirmErrand, deliverList, emptyBook, historyIntact,
   lineSaid, markPaid, openListOf, prizeGiven, sendBack, sendList, setCoinCents, setPlayers, tickErrand, untickErrand,
   type ErrandBook, type ListDraft, type Step,
 } from './errands';
@@ -249,5 +249,110 @@ describe('errands from home: a list of duties with no prize', () => {
     expect(book.history).toEqual([]);
     expect(coinBalance(book, 'p1')).toBe(0);
     expect(askCashIn(book, { id: 'c1', player: 'p1', item: { kind: 'token', list: 'l1' } })).toEqual({ ok: false, why: 'no-token' });
+  });
+});
+
+describe('errands from home: following up on any errand (ft_Y_17.AC13)', () => {
+  // Covers ft_Y_17.AC13.
+  it('ft_Y_17.AC13 the parent reminds an errand not ticked yet: it stays open and the carrier owes a line once', () => {
+    let book = ok(remindErrand(delivered(), 'l1', 'e2'));
+    expect(openListOf(book, 'p1')!.errands[1]).toMatchObject({ state: 'open', lineOwed: true });
+    expect(openListOf(book, 'p1')!.errands[1]!.ready).toBeUndefined();
+    book = ok(lineSaid(book, 'l1', 'e2'));
+    expect(openListOf(book, 'p1')!.errands[1]).toMatchObject({ state: 'open', lineOwed: false });
+    // a sent-back errand can be reminded again; a ticked one is sent back instead, a confirmed one is sealed
+    book = ok(sendBack(ok(tickErrand(book, 'l1', 'e1')), 'l1', 'e1'));
+    book = ok(lineSaid(book, 'l1', 'e1'));
+    expect(openListOf(ok(remindErrand(book, 'l1', 'e1')), 'p1')!.errands[0]).toMatchObject({ state: 'sent-back', lineOwed: true });
+    book = ok(tickErrand(book, 'l1', 'e1'));
+    expect(remindErrand(book, 'l1', 'e1')).toEqual({ ok: false, why: 'wrong-state' });
+    expect(remindErrand(ok(confirmErrand(book, 'l1', 'e1')), 'l1', 'e1')).toEqual({ ok: false, why: 'wrong-state' });
+    expect(remindErrand(ok(sendList(base, draft())), 'l1', 'e1')).toEqual({ ok: false, why: 'wrong-state' });
+  });
+
+  // Covers ft_Y_17.AC13.
+  it('ft_Y_17.AC13 a reminder or a send-back carries a ready line the parent picks at that moment; said, it is cleared', () => {
+    expect(READY_LINES.length).toBeGreaterThanOrEqual(3);
+    let book = ok(remindErrand(delivered(), 'l1', 'e1', 'not-yet'));
+    expect(openListOf(book, 'p1')!.errands[0]).toMatchObject({ lineOwed: true, ready: 'not-yet', line: 'the pillow too' });
+    book = ok(lineSaid(book, 'l1', 'e1'));
+    expect(openListOf(book, 'p1')!.errands[0]!.ready).toBeUndefined();
+    book = ok(sendBack(ok(tickErrand(book, 'l1', 'e1')), 'l1', 'e1', 'help'));
+    expect(openListOf(book, 'p1')!.errands[0]).toMatchObject({ state: 'sent-back', ready: 'help' });
+    // the written line again: the ready one picked before is dropped
+    book = ok(remindErrand(book, 'l1', 'e1'));
+    expect(openListOf(book, 'p1')!.errands[0]!.ready).toBeUndefined();
+    expect(errandBookSchema.safeParse({ ...book, lists: [{ ...book.lists[0]!, errands: [{ ...book.lists[0]!.errands[0]!, ready: 'shout' }] }] }).success).toBe(false);
+  });
+});
+
+describe('errands from home: taking back or changing a sent list (ft_Y_17.AC14)', () => {
+  // Covers ft_Y_17.AC14.
+  it('ft_Y_17.AC14 taken back, a waiting or delivered list closes with nothing granted, and a new one can be sent', () => {
+    for (const start of [ok(sendList(base, draft())), ok(tickErrand(delivered(), 'l1', 'e1'))]) {
+      const book = ok(takeBack(start, 'l1'));
+      expect(book.lists[0]!.state).toBe('withdrawn');
+      expect(openListOf(book, 'p1')).toBeUndefined();
+      expect(book.history).toEqual([]);
+      expect(sendList(book, draft({ id: 'l2' })).ok).toBe(true);
+      expect(takeBack(book, 'l1')).toEqual({ ok: false, why: 'wrong-state' });
+      expect(tickErrand(book, 'l1', 'e2')).toEqual({ ok: false, why: 'wrong-state' });
+    }
+    // a complete list owes its prize: it is not taken back (nothing earned is taken away)
+    let done = delivered();
+    for (const e of ['e1', 'e2']) done = ok(confirmErrand(ok(tickErrand(done, 'l1', e)), 'l1', e));
+    expect(takeBack(done, 'l1')).toEqual({ ok: false, why: 'wrong-state' });
+    expect(takeBack(base, 'nope')).toEqual({ ok: false, why: 'no-list' });
+  });
+
+  // Covers ft_Y_17.AC14.
+  it('ft_Y_17.AC14 a changed list keeps the errands it keeps (state and all), adds new ones open, and drops the rest', () => {
+    let book = ok(confirmErrand(ok(tickErrand(delivered(), 'l1', 'e1')), 'l1', 'e1'));
+    book = ok(tickErrand(book, 'l1', 'e2'));
+    book = ok(changeList(book, 'l1', {
+      carrier: { kind: 'visitor', id: 'cinema-operator' }, prize: { kind: 'game-coins', count: 5 },
+      errands: [{ keep: 'e2', picture: 'dishes', words: 'all the dishes' }, { picture: 'trash', words: 'trash', line: 'the bin too' }],
+    }));
+    const list = openListOf(book, 'p1')!;
+    expect(list).toMatchObject({ id: 'l1', state: 'delivered', carrier: { kind: 'visitor', id: 'cinema-operator' }, prize: { kind: 'game-coins', count: 5 } });
+    expect(list.errands.map((e) => [e.id, e.state, e.words])).toEqual([['e2', 'ticked', 'all the dishes'], ['e3', 'open', 'trash']]);
+    // only confirmed errands left: the list is complete and the carrier brings the prize
+    book = ok(confirmErrand(book, 'l1', 'e2'));
+    book = ok(changeList(book, 'l1', { carrier: list.carrier, prize: list.prize, errands: [{ keep: 'e2', picture: 'dishes', words: 'all the dishes' }] }));
+    expect(openListOf(book, 'p1')!.state).toBe('complete');
+    expect(changeList(book, 'l1', { carrier: list.carrier, prize: list.prize, errands: [{ picture: 'bed', words: 'bed' }] })).toEqual({ ok: false, why: 'wrong-state' });
+  });
+
+  it('a change refuses an errand kept twice or one the list does not hold, and the limits of a new list', () => {
+    const book = delivered();
+    const change = (errands: Parameters<typeof changeList>[2]['errands']) => changeList(book, 'l1', { carrier: { kind: 'kiur' }, prize: { kind: 'none' }, errands });
+    expect(change([{ keep: 'e1', picture: 'bed', words: 'a' }, { keep: 'e1', picture: 'bed', words: 'b' }])).toEqual({ ok: false, why: 'bad-list' });
+    expect(change([{ keep: 'e9', picture: 'bed', words: 'a' }])).toEqual({ ok: false, why: 'bad-list' });
+    expect(change([])).toEqual({ ok: false, why: 'bad-list' });
+    expect(change([{ picture: 'bed', words: 'x'.repeat(61) }])).toEqual({ ok: false, why: 'bad-list' });
+    // a waiting list stays waiting for its carrier
+    expect(openListOf(ok(changeList(ok(sendList(base, draft())), 'l1', { carrier: { kind: 'kiur' }, prize: { kind: 'none' }, errands: [{ picture: 'bed', words: 'a' }] })), 'p1')!.state).toBe('sent');
+  });
+});
+
+describe('errands from home: declining a cash-in (ft_Y_17.AC15)', () => {
+  // Covers ft_Y_17.AC15.
+  it('ft_Y_17.AC15 declined, the ask closes and the coins or the token are the student\'s to ask again; nothing is paid', () => {
+    let book = ok(askCashIn(earned(), { id: 'c1', player: 'p1', item: { kind: 'errand-coins', count: 3 } }));
+    book = ok(askCashIn(book, { id: 'c2', player: 'p1', item: { kind: 'token', list: 'l2' } }));
+    book = ok(declineCashIn(ok(declineCashIn(book, 'c1')), 'c2'));
+    expect(book.cashIns).toEqual([]);
+    expect(coinBalance(book, 'p1')).toBe(3);
+    expect(askCashIn(book, { id: 'c3', player: 'p1', item: { kind: 'token', list: 'l2' } }).ok).toBe(true);
+    expect(declineCashIn(book, 'c1')).toEqual({ ok: false, why: 'no-cash-in' });
+    const paid = ok(markPaid(ok(askCashIn(book, { id: 'c4', player: 'p1', item: { kind: 'errand-coins', count: 1 } })), 'c4'));
+    expect(declineCashIn(paid, 'c4')).toEqual({ ok: false, why: 'wrong-state' });
+  });
+
+  // Covers ft_Y_17.AC15.
+  it('ft_Y_17.AC15 a cash-in shown as a mismatch can be declined', () => {
+    const book = ok(askCashIn(earned(), { id: 'c1', player: 'p1', item: { kind: 'errand-coins', count: 9 } }));
+    expect(cashInMismatch(book, book.cashIns[0]!)).toBe(true);
+    expect(ok(declineCashIn(book, 'c1')).cashIns).toEqual([]);
   });
 });

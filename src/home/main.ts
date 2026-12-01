@@ -8,8 +8,9 @@ import './page.css';
 import { z } from 'zod';
 import wanderers from '../../content/world/wanderers.json';
 import {
-  ERRAND_PICTURES, MAX_ERRANDS, TOKENS, VISITORS, cashInCents, cashInMismatch, coinBalance, confirmErrand,
-  COIN_PRESETS, MAX_SAVED, forgetErrand, markPaid, saveErrand, openListOf, sendBack, sendList, setCoinCents, type Carrier, type ErrandBook, type ErrandList, type Prize, type SavedErrand, type Step,
+  ERRAND_PICTURES, MAX_ERRANDS, READY_LINES, TOKENS, VISITORS, cashInCents, cashInMismatch, changeList, coinBalance, confirmErrand, declineCashIn,
+  COIN_PRESETS, MAX_SAVED, forgetErrand, markPaid, remindErrand, saveErrand, openListOf, sendBack, sendList, setCoinCents, takeBack,
+  type Carrier, type Errand, type ErrandBook, type ErrandList, type ErrandState, type Prize, type ReadyLine, type SavedErrand, type Step,
 } from '../core/errands/errands';
 import { setLanguage } from '../core/text/language';
 import { t, type StringKey } from '../core/text/strings';
@@ -48,10 +49,15 @@ const client = createHomeClient({ kind: 'parent', key: takeKey() });
 
 // ---- state ----
 
-interface DraftErrand { picture: string | null; words: string; line: string }
-interface Draft { errands: DraftErrand[]; carrier: Carrier; prize: Prize; previewing: boolean; missing: boolean }
-/** A change waiting for the parent's yes, shown with its result. */
-interface Pending { kind: 'confirm' | 'send-back' | 'paid' | 'coin-value' | 'forget'; list?: string; errand?: string; cashIn?: string; cents?: number; saved?: string }
+/** `keep`: the errand of the list being changed that this one is (it keeps its state, shown as `state`). */
+interface DraftErrand { picture: string | null; words: string; line: string; keep?: string; state?: ErrandState }
+/** `editing`: the id of the sent list this draft changes; none for a new list. */
+interface Draft { errands: DraftErrand[]; carrier: Carrier; prize: Prize; previewing: boolean; missing: boolean; editing?: string }
+/** A change waiting for the parent's yes, shown with its result; `ready` is the line picked for a send-back or a reminder (null: the written one). */
+interface Pending {
+  kind: 'confirm' | 'send-back' | 'remind' | 'take-back' | 'paid' | 'decline' | 'coin-value' | 'forget';
+  list?: string; errand?: string; cashIn?: string; cents?: number; saved?: string; ready?: ReadyLine | null;
+}
 
 const state: { read: BookRead | null; player: string | null; draft: Draft | null; pending: Pending | null; notice: string } = {
   read: null, player: null, draft: null, pending: null, notice: '',
@@ -75,11 +81,13 @@ const pic = (id: string) => h('span', { class: 'pic', 'aria-hidden': 'true' }, p
 
 // ---- changes ----
 
-async function apply(rule: (book: ErrandBook) => Step): Promise<void> {
+/** Applies a rule and reads the book again; true when it was written. */
+async function apply(rule: (book: ErrandBook) => Step): Promise<boolean> {
   const result = await client.change(rule);
   state.pending = null;
   state.notice = result.ok ? t('home.saved') : t('home.refused', { why: result.why });
   await refresh();
+  return result.ok;
 }
 
 async function refresh(): Promise<void> {
@@ -122,6 +130,47 @@ function box(errandState: string, preview = false): HTMLElement {
   return h('span', { class: `box ${errandState}${preview ? ' preview' : ''}`, 'aria-label': t(`home.state.${errandState}` as StringKey) }, mark[errandState] ?? '');
 }
 
+/**
+ * The lines the parent picks from for a send-back or a reminder, as the carrier will say them: the written line (or, sent
+ * back with none written, the game's plain default), then the ready lines. A reminder with no written line starts on the first ready one.
+ */
+function lineChoices(e: Errand, kind: 'send-back' | 'remind'): { ready: ReadyLine | null; text: string }[] {
+  const written = e.line ?? (kind === 'send-back' ? t('errands.carrier.defaultLine') : null);
+  return [...(written === null ? [] : [{ ready: null, text: written }]), ...READY_LINES.map((ready) => ({ ready, text: t(`errands.ready.${ready}`) }))];
+}
+
+function lineAsk(list: ErrandList, e: Errand, pending: Pending & { kind: 'send-back' | 'remind' }): HTMLElement[] {
+  const ask = pending.kind === 'send-back' ? t('home.sendBack.ask', { carrier: carrierName(list.carrier) }) : t('home.remind.ask', { carrier: carrierName(list.carrier) });
+  const picked = pending.ready ?? null;
+  return [
+    h('p', {}, ask),
+    h('div', { class: 'lines', role: 'radiogroup' }, ...lineChoices(e, pending.kind).map((c) => h('button', {
+      class: 'line', role: 'radio', 'aria-checked': String(c.ready === picked), 'aria-pressed': String(c.ready === picked),
+      onclick: () => { pending.ready = c.ready; render(); },
+    }, c.text))),
+  ];
+}
+
+/** The list's own changes: take it back, or change it (a draft filled with it). */
+function listActions(list: ErrandList): HTMLElement | false {
+  if (list.state !== 'sent' && list.state !== 'delivered') return false;
+  if (state.pending?.kind === 'take-back' && state.pending.list === list.id) {
+    return h('div', { class: 'ask' }, h('p', {}, t('home.list.takeBack.ask', { carrier: carrierName(list.carrier) })), h('div', { class: 'bar' },
+      h('button', { class: 'danger', onclick: () => void apply((b) => takeBack(b, list.id)) }, t('home.yes')),
+      h('button', { onclick: () => { state.pending = null; render(); } }, t('home.cancel'))));
+  }
+  return h('div', { class: 'bar' },
+    h('button', { onclick: () => { state.draft = draftOf(list); state.pending = null; render(); } }, t('home.list.change')),
+    h('button', { class: 'danger', onclick: () => { state.pending = { kind: 'take-back', list: list.id }; render(); } }, t('home.list.takeBack')));
+}
+
+function draftOf(list: ErrandList): Draft {
+  return {
+    errands: list.errands.map((e) => ({ picture: e.picture, words: e.words, line: e.line ?? '', keep: e.id, state: e.state })),
+    carrier: list.carrier, prize: list.prize, previewing: false, missing: false, editing: list.id,
+  };
+}
+
 function openList(book: ErrandBook, list: ErrandList): HTMLElement {
   const stateKey: Record<string, StringKey> = { sent: 'home.list.sent', delivered: 'home.list.delivered', complete: 'home.list.complete' };
   return h('section', {},
@@ -130,22 +179,31 @@ function openList(book: ErrandBook, list: ErrandList): HTMLElement {
     h('div', { class: 'row' }, pic(prizePicture(list.prize)), h('span', { class: 'grow' }, h('span', { class: 'what' }, `${t('home.new.prize')}: `), prizeText(book, list.prize))),
     ...list.errands.map((e) => {
       const pending = state.pending?.list === list.id && state.pending.errand === e.id ? state.pending : null;
-      const shown = pending ? (pending.kind === 'confirm' ? 'confirmed' : 'sent-back') : e.state;
+      const shown = pending ? ({ confirm: 'confirmed', 'send-back': 'sent-back' } as Record<string, ErrandState>)[pending.kind] ?? e.state : e.state;
+      const followUp = (kind: 'send-back' | 'remind') => () => { state.pending = { kind, list: list.id, errand: e.id, ready: kind === 'remind' && !e.line ? READY_LINES[0] : null }; render(); };
+      const yes = (p: Pending) => () => void apply((b) => {
+        if (p.kind === 'confirm') return confirmErrand(b, list.id, e.id);
+        const ready = p.ready ?? undefined;
+        return p.kind === 'send-back' ? sendBack(b, list.id, e.id, ready) : remindErrand(b, list.id, e.id, ready);
+      });
       return h('div', { class: 'errand' },
         box(shown, pending !== null),
         pic(e.picture),
         h('span', { class: 'words' }, e.words),
         !pending && h('span', { class: 'state' }, t(`home.state.${e.state}` as StringKey)),
+        !pending && e.lineOwed && h('span', { class: 'note' }, t('home.lineOwed')),
         !pending && e.state === 'ticked' && h('span', { class: 'row' },
           h('button', { class: 'primary', onclick: () => { state.pending = { kind: 'confirm', list: list.id, errand: e.id }; render(); } }, t('home.confirm')),
-          h('button', { class: 'danger', onclick: () => { state.pending = { kind: 'send-back', list: list.id, errand: e.id }; render(); } }, t('home.sendBack'))),
+          h('button', { class: 'danger', onclick: followUp('send-back') }, t('home.sendBack'))),
+        !pending && list.state === 'delivered' && (e.state === 'open' || e.state === 'sent-back') && h('span', { class: 'row' },
+          h('button', { onclick: followUp('remind') }, t('home.remind'))),
         pending && h('div', { class: 'ask' },
-          h('p', {}, pending.kind === 'confirm' ? t('home.confirm.ask') : t('home.sendBack.ask', { carrier: carrierName(list.carrier) })),
-          pending.kind === 'send-back' && h('p', { class: 'line' }, e.line ?? t('home.defaultLine')),
+          ...(pending.kind === 'send-back' || pending.kind === 'remind' ? lineAsk(list, e, pending as Pending & { kind: 'send-back' | 'remind' }) : [h('p', {}, t('home.confirm.ask'))]),
           h('div', { class: 'bar' },
-            h('button', { class: 'primary', onclick: () => void apply((b) => (pending.kind === 'confirm' ? confirmErrand : sendBack)(b, list.id, e.id)) }, t('home.yes')),
+            h('button', { class: 'primary', onclick: yes(pending) }, t('home.yes')),
             h('button', { onclick: () => { state.pending = null; render(); } }, t('home.cancel')))));
-    }));
+    }),
+    listActions(list));
 }
 
 function newDraft(): Draft {
@@ -199,7 +257,7 @@ function draftForm(book: ErrandBook, draft: Draft): HTMLElement {
   const sameCarrier = (c: Carrier) => c.kind === draft.carrier.kind && (c.kind === 'kiur' || (draft.carrier.kind !== 'kiur' && c.id === draft.carrier.id));
   const prize = draft.prize;
   return h('section', {},
-    h('h2', {}, t('home.new')),
+    h('h2', {}, t(draft.editing ? 'home.list.change' : 'home.new')),
     h('h3', {}, t('home.new.errands')),
     ...draft.errands.map((e, i) => h('div', { class: 'card' },
       ...savedErrands(book, e),
@@ -237,23 +295,24 @@ function draftPreview(book: ErrandBook, draft: Draft): HTMLElement {
   const send = () => {
     const player = state.player;
     if (!player) return;
-    void apply((b) => sendList(b, {
-      id: newListId(), player, carrier: draft.carrier, prize: draft.prize,
-      errands: draft.errands.map((e) => ({ picture: e.picture!, words: e.words.trim(), ...(e.line.trim() ? { line: e.line.trim() } : {}) })),
-    })).then(() => {
-      if (state.read?.ok && state.player && openListOf(state.read.book, state.player)) state.draft = null;
+    const errands = draft.errands.map((e) => ({ picture: e.picture!, words: e.words.trim(), ...(e.line.trim() ? { line: e.line.trim() } : {}) }));
+    const editing = draft.editing;
+    void apply((b) => (editing
+      ? changeList(b, editing, { carrier: draft.carrier, prize: draft.prize, errands: errands.map((e, i) => ({ ...e, ...(draft.errands[i]!.keep ? { keep: draft.errands[i]!.keep } : {}) })) })
+      : sendList(b, { id: newListId(), player, carrier: draft.carrier, prize: draft.prize, errands }))).then((ok) => {
+      if (ok) state.draft = null;
       render();
     });
   };
   return h('section', {},
-    h('h2', {}, t('home.new.previewTitle')),
+    h('h2', {}, t(draft.editing ? 'home.change.previewTitle' : 'home.new.previewTitle')),
     h('div', { class: 'card' },
       h('div', { class: 'row' }, pic(draft.carrier.kind === 'kiur' ? 'kiur' : draft.carrier.id), h('span', { class: 'grow' }, carrierName(draft.carrier))),
-      ...draft.errands.map((e) => h('div', { class: 'errand' }, box('open'), pic(e.picture!), h('span', { class: 'words' }, e.words.trim()))),
+      ...draft.errands.map((e) => h('div', { class: 'errand' }, box(e.state ?? 'open'), pic(e.picture!), h('span', { class: 'words' }, e.words.trim()))),
       h('div', { class: 'row' }, pic(prizePicture(draft.prize)), h('span', { class: 'grow' }, prizeText(book, draft.prize)))),
     h('div', { class: 'bar' },
       h('button', { onclick: () => { draft.previewing = false; render(); } }, t('home.new.edit')),
-      h('button', { class: 'primary', onclick: send }, t('home.new.send'))));
+      h('button', { class: 'primary', onclick: send }, t(draft.editing ? 'home.change.send' : 'home.new.send'))));
 }
 
 function cashIns(book: ErrandBook, player: string): HTMLElement {
@@ -263,7 +322,7 @@ function cashIns(book: ErrandBook, player: string): HTMLElement {
     asks.length === 0 && h('p', { class: 'note' }, t('home.cashIns.none')),
     ...asks.map((c) => {
       const mismatch = cashInMismatch(book, c);
-      const pending = state.pending?.kind === 'paid' && state.pending.cashIn === c.id;
+      const pending = (state.pending?.kind === 'paid' || state.pending?.kind === 'decline') && state.pending.cashIn === c.id ? state.pending : null;
       const token = c.item.kind === 'token' ? book.lists.find((l) => c.item.kind === 'token' && l.id === c.item.list)?.prize : undefined;
       const label = c.item.kind === 'errand-coins'
         ? t('home.cashIn.coins', { count: c.item.count, euros: euros(cashInCents(book, c)) })
@@ -271,9 +330,12 @@ function cashIns(book: ErrandBook, player: string): HTMLElement {
       return h('div', { class: 'card' },
         h('div', { class: 'row' }, pic(c.item.kind === 'errand-coins' ? 'errand-coins' : token?.kind === 'token' ? token.token : 'other'), h('span', { class: 'grow' }, label)),
         mismatch && h('p', { class: 'mismatch' }, t('home.cashIn.mismatch', { held: coinBalance(book, player) })),
-        !pending && !mismatch && h('div', { class: 'bar' }, h('button', { class: 'primary', onclick: () => { state.pending = { kind: 'paid', cashIn: c.id }; render(); } }, t(c.item.kind === 'token' ? 'home.cashIn.given' : 'home.cashIn.paid'))),
-        pending && h('div', { class: 'ask' }, h('p', {}, t('home.cashIn.ask')), h('div', { class: 'bar' },
-          h('button', { class: 'primary', onclick: () => void apply((b) => markPaid(b, c.id)) }, t('home.yes')),
+        // a mismatch is never marked paid, but it can always be declined (ft_Y_17.AC15)
+        !pending && h('div', { class: 'bar' },
+          !mismatch && h('button', { class: 'primary', onclick: () => { state.pending = { kind: 'paid', cashIn: c.id }; render(); } }, t(c.item.kind === 'token' ? 'home.cashIn.given' : 'home.cashIn.paid')),
+          h('button', { onclick: () => { state.pending = { kind: 'decline', cashIn: c.id }; render(); } }, t('home.cashIn.decline'))),
+        pending && h('div', { class: 'ask' }, h('p', {}, t(pending.kind === 'paid' ? 'home.cashIn.ask' : 'home.cashIn.decline.ask')), h('div', { class: 'bar' },
+          h('button', { class: 'primary', onclick: () => void apply((b) => (pending.kind === 'paid' ? markPaid : declineCashIn)(b, c.id)) }, t('home.yes')),
           h('button', { onclick: () => { state.pending = null; render(); } }, t('home.cancel')))));
     }));
 }
@@ -305,8 +367,11 @@ function render(): void {
     if (!player) parts.push(h('p', { class: 'note' }, t('home.noPlayers')));
     else {
       const list = openListOf(book, player);
-      if (list) parts.push(openList(book, list));
-      else if (state.draft) parts.push(state.draft.previewing ? draftPreview(book, state.draft) : draftForm(book, state.draft));
+      // the list being changed was closed meanwhile (taken back elsewhere, or its last errand confirmed and its prize given)
+      if (state.draft?.editing && state.draft.editing !== list?.id) state.draft = null;
+      if (list && state.draft?.editing === list.id) parts.push(state.draft.previewing ? draftPreview(book, state.draft) : draftForm(book, state.draft));
+      else if (list) parts.push(openList(book, list));
+      else if (state.draft && !state.draft.editing) parts.push(state.draft.previewing ? draftPreview(book, state.draft) : draftForm(book, state.draft));
       else parts.push(h('div', { class: 'bar' }, h('button', { class: 'primary', onclick: () => { state.draft = newDraft(); render(); } }, `+ ${t('home.new')}`)));
       parts.push(cashIns(book, player), coinValue(book));
     }

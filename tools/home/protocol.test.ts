@@ -219,6 +219,23 @@ function protocol(name: string, start: () => Promise<Running>, skip: boolean) {
       await new Promise((r) => setTimeout(r, 700));
       expect((await call(s.homePort, 'GET', '/')).status).toBe(0);
     });
+
+    // Covers ft_Y_17.AC16.
+    it('ft_Y_17.AC16 a home file of a newer or no version is neither served nor overwritten', async () => {
+      const current = JSON.parse(readFileSync(s.dataFile, 'utf8')) as Record<string, unknown>;
+      for (const file of [{ ...current, schemaVersion: 99 }, { ...current, schemaVersion: undefined }]) {
+        const text = JSON.stringify(file);
+        writeFileSync(s.dataFile, text);
+        const read = await onGame(s, 'GET', '/home-api/book', LOCAL);
+        expect(read.status).toBe(500);
+        expect(read.body).not.toContain('coinCents');
+        const rev = Number(current['rev']);
+        expect((await onGame(s, 'PUT', '/home-api/book', { ...LOCAL, 'Content-Type': 'application/json' }, JSON.stringify({ rev, errands: emptyBook() }))).status).toBe(500);
+        expect(readFileSync(s.dataFile, 'utf8')).toBe(text);
+      }
+      writeFileSync(s.dataFile, JSON.stringify(current));
+      expect((await onGame(s, 'GET', '/home-api/book', LOCAL)).status).toBe(200);
+    });
   });
 }
 

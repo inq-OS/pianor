@@ -15,6 +15,8 @@ async function openTeacher(page: Page): Promise<void> {
 const words = async (page: Page) => (await sceneTexts(page, 'teacherHome')).join(' ');
 
 test.describe('errands from home on the teacher\'s screen (ft_Y_17)', () => {
+  // opening the Home page names the game's players in the one book of the local server: one test at a time
+  test.describe.configure({ mode: 'serial' });
   test('ft_Y_17.AC9 the helper asks for the teacher\'s own password first, while it is the default', async ({ page }) => {
     const errors = await openGame(page);
     await openTeacher(page);
@@ -53,6 +55,88 @@ test.describe('errands from home on the teacher\'s screen (ft_Y_17)', () => {
     await expect(parent.getByRole('button', { name: '+ New list' })).toBeVisible();
     // the key left the address once kept
     expect(new URL(parent.url()).hash).toBe('');
+    await parent.close();
+    await clickButton(page, 'teacherHome', await sceneButton(page, 'teacherHome', 'Turn off'));
+    await expect.poll(() => words(page)).toContain('Helper off');
+    expectNoErrors(errors);
+  });
+
+  test('ft_Y_17.AC13 ft_Y_17.AC14 ft_Y_17.AC15 on the parent\'s page: remind an errand with a ready line, decline a cash-in, change and take back a list', async ({ page, context }) => {
+    const errors = await openGame(page);
+    await openTeacher(page);
+    await page.evaluate(() => window.__game.registry.get('context').teacher.lock.changePassword('pianor', 'kodu', 'kodu'));
+    await clickButton(page, 'teacher', await sceneButton(page, 'teacher', 'Home'));
+    await waitForScene(page, 'teacherHome');
+    await expect.poll(() => words(page)).toContain('Turn');
+    if ((await words(page)).includes('Turn on')) await clickButton(page, 'teacherHome', await sceneButton(page, 'teacherHome', 'Turn on'));
+    await expect.poll(() => words(page)).toContain('Helper on');
+    await clickButton(page, 'teacherHome', await sceneButton(page, 'teacherHome', 'New pairing code'));
+    if (await page.evaluate(() => window.__game.scene.getScene('teacherHome').shown.askingCode)) {
+      await clickButton(page, 'teacherHome', await sceneButton(page, 'teacherHome', 'Yes'));
+    }
+    await expect.poll(() => page.evaluate(() => window.__game.scene.getScene('teacherHome').shown.key)).toMatch(/^[0-9a-f]{32}$/);
+    const shown = await page.evaluate(() => window.__game.scene.getScene('teacherHome').shown);
+    // a player of its own with a delivered list (one errand to do, one ticked) and a cash-in of more coins than were given
+    const list = `l-${Date.now().toString(16)}`;
+    await page.evaluate(async (list) => {
+      type Book = { players: { id: string }[]; lists: { player: string }[]; cashIns: { player: string }[] };
+      const player = 'e2e-parent';
+      const done = await window.__game.registry.get('context').teacher.home.change((book: Book) => ({
+        ok: true,
+        book: {
+          ...book,
+          players: [...book.players.filter((p) => p.id !== player).slice(-8), { id: player, name: 'Zed' }],
+          lists: [...book.lists.filter((l) => l.player !== player), {
+            id: list, player, carrier: { kind: 'kiur' }, prize: { kind: 'errand-coins', count: 2 }, state: 'delivered',
+            errands: [
+              { id: 'e1', picture: 'bed', words: 'Make the bed', line: 'The pillow too, please.', state: 'open', lineOwed: false },
+              { id: 'e2', picture: 'dishes', words: 'Dishes', state: 'ticked', lineOwed: false },
+            ],
+          }],
+          cashIns: [...book.cashIns.filter((c) => c.player !== player), { id: 'c-e2e', player, item: { kind: 'errand-coins', count: 9 }, state: 'asked' }],
+        },
+      }));
+      if (!done.ok) throw new Error(`the book was not written: ${done.why}`);
+    }, list);
+    const book = () => page.evaluate(async (list) => {
+      const read = await window.__game.registry.get('context').teacher.home.readBook();
+      if (!read.ok) return null;
+      const b = read.book as { lists: { id: string; state: string; errands: { id: string; state: string; lineOwed: boolean; ready?: string }[] }[]; cashIns: { id: string }[] };
+      return { list: b.lists.find((l) => l.id === list), cashIn: b.cashIns.some((c) => c.id === 'c-e2e') };
+    }, list);
+
+    const parent = await context.newPage();
+    await parent.setViewportSize({ width: 390, height: 844 });
+    await parent.goto(`http://127.0.0.1:${shown.status!.homePort}/?lang=en#k=${shown.key!}`);
+    await parent.getByRole('button', { name: 'Zed' }).click();
+    // ft_Y_17.AC13: Remind on the errand not ticked; the written line is picked first, a ready one can be picked instead
+    await parent.getByRole('button', { name: 'Remind' }).click();
+    await expect(parent.getByRole('radio', { name: 'The pillow too, please.' })).toHaveAttribute('aria-checked', 'true');
+    await parent.getByRole('radio', { name: 'Please do this one today.' }).click();
+    await parent.screenshot({ path: 'test-results/errands-phone-remind.png' });
+    await parent.getByRole('button', { name: 'Yes' }).click();
+    await expect.poll(async () => (await book())?.list?.errands[0]).toMatchObject({ state: 'open', lineOwed: true, ready: 'today' });
+    await expect(parent.getByText('The line is on its way.')).toBeVisible();
+    // ft_Y_17.AC15: a cash-in shown as a mismatch has no Mark paid, but Not now closes it
+    await expect(parent.getByRole('button', { name: 'Mark paid' })).toHaveCount(0);
+    await parent.getByRole('button', { name: 'Not now' }).click();
+    await parent.screenshot({ path: 'test-results/errands-phone-decline.png' });
+    await parent.getByRole('button', { name: 'Yes' }).click();
+    await expect.poll(async () => (await book())?.cashIn).toBe(false);
+    // ft_Y_17.AC14: Change list fills the form with the list; saved, the errands keep their states
+    await parent.getByRole('button', { name: 'Change list' }).click();
+    await expect(parent.getByRole('heading', { name: 'Change list' })).toBeVisible();
+    await parent.getByRole('button', { name: 'Preview' }).click();
+    await expect(parent.getByRole('heading', { name: 'Preview: the changed list as your child will see it' })).toBeVisible();
+    await parent.getByRole('button', { name: 'Save changes' }).click();
+    await expect(parent.getByRole('button', { name: 'Take back' })).toBeVisible();
+    expect((await book())?.list?.errands.map((e) => e.state)).toEqual(['open', 'ticked']);
+    // ft_Y_17.AC14: Take back closes the list; a new one can be written
+    await parent.getByRole('button', { name: 'Take back' }).click();
+    await parent.screenshot({ path: 'test-results/errands-phone-take-back.png' });
+    await parent.getByRole('button', { name: 'Yes' }).click();
+    await expect.poll(async () => (await book())?.list?.state).toBe('withdrawn');
+    await expect(parent.getByRole('button', { name: '+ New list' })).toBeVisible();
     await parent.close();
     await clickButton(page, 'teacherHome', await sceneButton(page, 'teacherHome', 'Turn off'));
     await expect.poll(() => words(page)).toContain('Helper off');

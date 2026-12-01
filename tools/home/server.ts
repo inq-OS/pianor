@@ -4,7 +4,7 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 import { networkInterfaces } from 'node:os';
 import { dirname, extname, join } from 'node:path';
 import { errandBookSchema } from '../../src/core/errands/errands.ts';
-import { emptyHomeFile, type HomeFile } from '../../src/core/errands/homeFile.ts';
+import { emptyHomeFile, parseHomeFile, type HomeFile } from '../../src/core/errands/homeFile.ts';
 import { MAX_BODY, WrongKeyGate, hostAllowed, isPrivateAddress, keyHash, keyMatches, parseBookWrite, sameOrigin } from './rules.ts';
 
 /**
@@ -77,7 +77,10 @@ export class HomeServer {
     await this.shut();
   }
 
-  /** The file, or a fresh one when there is none. A broken file throws: it is never overwritten (it holds coin history). */
+  /**
+   * The file migrated to this version (`parseHomeFile`), or a fresh one when there is none. A broken file, or one of a newer
+   * or no version, throws (answered 500): it is never overwritten (it holds coin history).
+   */
   private read(): HomeFile {
     let text: string;
     try {
@@ -85,7 +88,9 @@ export class HomeServer {
     } catch {
       return emptyHomeFile();
     }
-    return JSON.parse(text) as HomeFile;
+    const read = parseHomeFile(JSON.parse(text));
+    if (!read.ok) throw new Error(read.error);
+    return read.file;
   }
 
   private write(file: HomeFile): void {

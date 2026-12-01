@@ -159,9 +159,14 @@ function Read-Home {
     return [pscustomobject]@{ schemaVersion = 1; rev = 0; helper = [pscustomobject]@{ on = $false }
       errands = [pscustomobject]@{ players = @(); coinCents = 50; lists = @(); cashIns = @(); history = @() } }
   }
-  # a broken file throws, and is never overwritten (it holds the coin history). The book's shape is checked by the game and
-  # the page when they read it, not here (TODO in ft_Y_17); Windows PowerShell 5.1 keeps date-like text as text.
-  return ([System.IO.File]::ReadAllText($HomeFile, [System.Text.Encoding]::UTF8) | ConvertFrom-Json)
+  # a broken file, or one of a newer or no version, throws, and is never overwritten (it holds the coin history). Version 1
+  # is the only one (HOME_FILE_VERSION in src/core/errands/homeFile.ts; a new one needs its migration here too). The book's
+  # shape is checked by the game and the page when they read it; Windows PowerShell 5.1 keeps date-like text as text.
+  $state = [System.IO.File]::ReadAllText($HomeFile, [System.Text.Encoding]::UTF8) | ConvertFrom-Json
+  $version = $null
+  if ($state -is [System.Management.Automation.PSCustomObject]) { $version = $state.schemaVersion }
+  if (-not ($version -is [int] -or $version -is [long]) -or $version -ne 1) { throw "the home file is not version 1" }
+  return $state
 }
 
 function Write-Home($state) {

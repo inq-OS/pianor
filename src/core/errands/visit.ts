@@ -6,13 +6,16 @@ import type { PieceId } from '../contracts';
 import { DEFAULT_NEEDINESS, neededShare } from '../island/cast';
 import { DEFAULT_WANDERER_RULES } from '../island/wanderer';
 import { Random } from '../random';
-import { askCashIn, coinBalance, openListOf, type Carrier, type ErrandBook, type ErrandList, type Step } from './errands';
+import { askCashIn, coinBalance, openListOf, type Carrier, type ErrandBook, type ErrandList, type ReadyLine, type Step } from './errands';
 import type { TOKENS } from './errands';
 
-/** Why the carrier waits in the doorway: to deliver the list, to say a sent-back errand's line, or to give the prize. */
+/**
+ * Why the carrier waits in the doorway: to deliver the list, to say the line of an errand sent back or reminded (the ready
+ * line the parent picked, else the written one, else none: the plain default), or to give the prize.
+ */
 export type CarrierCall =
   | { readonly kind: 'deliver'; readonly list: string; readonly carrier: Carrier }
-  | { readonly kind: 'line'; readonly list: string; readonly carrier: Carrier; readonly errand: string; readonly line: string | null }
+  | { readonly kind: 'line'; readonly list: string; readonly carrier: Carrier; readonly errand: string; readonly line: string | null; readonly ready: ReadyLine | null }
   | { readonly kind: 'prize'; readonly list: string; readonly carrier: Carrier };
 
 /** Whether `player` ever got a list (ft_Y_17.AC7: before that nothing of the feature shows). */
@@ -27,7 +30,7 @@ export function carrierCall(book: ErrandBook, player: string): CarrierCall | nul
   const { id, carrier } = list;
   if (list.state === 'sent') return { kind: 'deliver', list: id, carrier };
   const owed = list.errands.find((e) => e.lineOwed);
-  if (owed) return { kind: 'line', list: id, carrier, errand: owed.id, line: owed.line ?? null };
+  if (owed) return { kind: 'line', list: id, carrier, errand: owed.id, line: owed.ready ? null : owed.line ?? null, ready: owed.ready ?? null };
   if (list.state === 'complete') return { kind: 'prize', list: id, carrier };
   return null;
 }

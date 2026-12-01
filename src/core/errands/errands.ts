@@ -17,6 +17,12 @@ export const VISITORS = ['cinema-operator', 'ice-cream-seller'] as const;
 export const DEFAULT_COIN_CENTS = 50;
 /** The values the parent picks an errand coin's worth from, in cents (the parent's page offers only these). */
 export const COIN_PRESETS = [50, 100, 150, 200] as const;
+/**
+ * Ready lines the parent picks at the moment of a reminder or a send-back, beside the line written with the list (string
+ * keys `errands.ready.<id>`, said by the carrier in the game's language). AX-3 provisional (TODO(architect) in ft_Y_17).
+ */
+export const READY_LINES = ['not-yet', 'today', 'help'] as const;
+export type ReadyLine = (typeof READY_LINES)[number];
 
 /** Text the parent typed: shown as text only, never as markup (Security in the feature file); no control characters. */
 function parentText(max: number) {
@@ -36,8 +42,10 @@ export const errandSchema = z.strictObject({
   /** The follow-up line the carrier says once after a send-back; a plain default when the parent wrote none. */
   line: z.exactOptional(parentText(120)),
   state: errandStateSchema,
-  /** Sent back, and the carrier has not yet come with the line. */
+  /** Sent back or reminded, and the carrier has not yet come with the line. */
   lineOwed: z.boolean(),
+  /** The ready line the parent picked for the owed line, said instead of the written one; none means the written one. */
+  ready: z.exactOptional(z.enum(READY_LINES)),
 });
 export type Errand = z.infer<typeof errandSchema>;
 
@@ -59,8 +67,11 @@ export const prizeSchema = z.discriminatedUnion('kind', [
 ]);
 export type Prize = z.infer<typeof prizeSchema>;
 
-/** sent: the carrier waits in the doorway; delivered: in the backpack; complete: all confirmed, the prize owed; prized: closed. */
-export const listStateSchema = z.enum(['sent', 'delivered', 'complete', 'prized']);
+/**
+ * sent: the carrier waits in the doorway; delivered: in the backpack; complete: all confirmed, the prize owed; prized: closed;
+ * withdrawn: taken back by the parent before it was complete (closed, nothing granted).
+ */
+export const listStateSchema = z.enum(['sent', 'delivered', 'complete', 'prized', 'withdrawn']);
 
 export const errandListSchema = z.strictObject({
   id: idSchema,
@@ -163,7 +174,7 @@ export function setCoinCents(book: ErrandBook, cents: number): Step {
 
 /** The player's list that is not closed yet (one at most). */
 export function openListOf(book: ErrandBook, player: string): ErrandList | undefined {
-  return book.lists.find((l) => l.player === player && l.state !== 'prized');
+  return book.lists.find((l) => l.player === player && l.state !== 'prized' && l.state !== 'withdrawn');
 }
 
 /** What the parent's page sends: the errands without ids or states. */
@@ -227,9 +238,58 @@ export function confirmErrand(book: ErrandBook, listId: string, errandId: string
   return errandStep(book, listId, errandId, ['ticked'], (e) => ({ ...e, state: 'confirmed' }));
 }
 
-/** The parent sends a ticked errand back: open again, and the carrier owes the follow-up line once. */
-export function sendBack(book: ErrandBook, listId: string, errandId: string): Step {
-  return errandStep(book, listId, errandId, ['ticked'], (e) => ({ ...e, state: 'sent-back', lineOwed: true }));
+/** The owed line: the ready one picked, or (none picked) the written one. */
+function owe(errand: Errand, ready: ReadyLine | undefined): Errand {
+  const next: Errand = { ...errand, lineOwed: true };
+  if (ready) next.ready = ready;
+  else delete next.ready;
+  return next;
+}
+
+/** The parent sends a ticked errand back: open again, and the carrier owes the follow-up line once (or the ready one picked). */
+export function sendBack(book: ErrandBook, listId: string, errandId: string, ready?: ReadyLine): Step {
+  return errandStep(book, listId, errandId, ['ticked'], (e) => ({ ...owe(e, ready), state: 'sent-back' }));
+}
+
+/** The parent reminds an errand not ticked (open or sent back): it stays as it is, and the carrier owes a line once. */
+export function remindErrand(book: ErrandBook, listId: string, errandId: string, ready?: ReadyLine): Step {
+  return errandStep(book, listId, errandId, ['open', 'sent-back'], (e) => owe(e, ready));
+}
+
+/** The parent takes back a list not yet complete: it closes with nothing granted (the carrier leaves, it leaves the backpack). */
+export function takeBack(book: ErrandBook, listId: string): Step {
+  return withList(book, listId, (list) => (list.state === 'sent' || list.state === 'delivered' ? { ...list, state: 'withdrawn' } : 'wrong-state'));
+}
+
+/** What the parent's page sends to change a list: an errand that names `keep` is that errand of the list, state and all. */
+export interface ListChange {
+  readonly carrier: Carrier;
+  readonly prize: Prize;
+  readonly errands: readonly { readonly keep?: string; readonly picture: string; readonly words: string; readonly line?: string }[];
+}
+
+/**
+ * The parent changes a list not yet complete: kept errands keep their id and state and take the new picture and words, new
+ * ones come open with the next ids, the rest are dropped. A delivered list whose errands are all confirmed is then complete.
+ */
+export function changeList(book: ErrandBook, listId: string, change: ListChange): Step {
+  return withList(book, listId, (list) => {
+    if (list.state !== 'sent' && list.state !== 'delivered') return 'wrong-state';
+    const kept = change.errands.flatMap((e) => (e.keep === undefined ? [] : [e.keep]));
+    if (new Set(kept).size !== kept.length || kept.some((id) => !list.errands.some((e) => e.id === id))) return 'bad-list';
+    let next = Math.max(0, ...list.errands.map((e) => Number(e.id.slice(1)) || 0));
+    const errands = change.errands.map(({ keep, ...e }) => {
+      const old = list.errands.find((o) => o.id === keep);
+      if (!old) return { ...e, id: `e${++next}`, state: 'open', lineOwed: false };
+      const kept: Errand = { ...old, picture: e.picture as Errand['picture'], words: e.words };
+      if (e.line === undefined) delete kept.line;
+      else kept.line = e.line;
+      return kept;
+    });
+    const state = list.state === 'delivered' && errands.length > 0 && errands.every((e) => e.state === 'confirmed') ? 'complete' : list.state;
+    const parsed = errandListSchema.safeParse({ ...list, carrier: change.carrier, prize: change.prize, errands, state });
+    return parsed.success ? parsed.data : 'bad-list';
+  });
 }
 
 /** The carrier came and said the follow-up line. */
@@ -238,7 +298,9 @@ export function lineSaid(book: ErrandBook, listId: string, errandId: string): St
     const errand = list.errands.find((e) => e.id === errandId);
     if (!errand) return 'no-errand';
     if (!errand.lineOwed) return 'wrong-state';
-    return { ...list, errands: list.errands.map((e) => (e === errand ? { ...e, lineOwed: false } : e)) };
+    const said: Errand = { ...errand, lineOwed: false };
+    delete said.ready;
+    return { ...list, errands: list.errands.map((e) => (e === errand ? said : e)) };
   });
 }
 
@@ -286,6 +348,17 @@ export function markPaid(book: ErrandBook, cashInId: string): Step {
   if (cashInMismatch(book, ask)) return refuse('mismatch');
   const next = { ...book, cashIns: book.cashIns.map((c) => (c === ask ? { ...c, state: 'paid' as const } : c)) };
   return done(ask.item.kind === 'errand-coins' ? addHistory(next, 'paid', ask.player, ask.id, ask.item.count) : next);
+}
+
+/**
+ * The parent says not now to a cash-in still asked (a mismatch too): the ask closes and the coins or the token are the
+ * student's again, to ask once more. Nothing is paid and no history line is written.
+ */
+export function declineCashIn(book: ErrandBook, cashInId: string): Step {
+  const ask = book.cashIns.find((c) => c.id === cashInId);
+  if (!ask) return refuse('no-cash-in');
+  if (ask.state !== 'asked') return refuse('wrong-state');
+  return done({ ...book, cashIns: book.cashIns.filter((c) => c !== ask) });
 }
 
 /** The sum of a cash-in in euro cents (a token has none). */

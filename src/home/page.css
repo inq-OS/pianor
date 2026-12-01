@@ -58,6 +58,9 @@ button:disabled { opacity: 0.45; cursor: default; }
 .what { color: var(--ink-soft); font-size: 15px; }
 .ask { width: 100%; margin-top: 6px; padding: 10px; border: 2px solid var(--red); border-radius: 6px; background: #fbf1e8; }
 .ask .line { font-style: italic; margin: 4px 0 8px; }
+.lines { display: flex; flex-direction: column; gap: 6px; margin: 4px 0 8px; }
+.lines .line { margin: 0; text-align: left; }
+.lines button[aria-pressed='true'] { border-color: var(--red); box-shadow: 0 0 0 2px var(--red); background: #fff; }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(66px, 1fr)); gap: 6px; margin: 6px 0; }
 .grid button { display: flex; flex-direction: column; align-items: center; padding: 4px 2px; min-height: 64px; font-size: 13px; line-height: 1.1; }
 .grid button .pic { width: 32px; height: 32px; font-size: 24px; }
