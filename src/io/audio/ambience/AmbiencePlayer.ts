@@ -269,7 +269,11 @@ export class AmbiencePlayer implements AmbienceSound {
   /** The fire's loop, fetched and decoded once; null when it cannot be had (the place then plays without its fire). */
   private fireRecording(): Promise<AudioBuffer | null> {
     const fetchIt = this.options.fireRecording;
-    this.fire ??= fetchIt ? fetchIt().then((bytes) => this.context.decodeAudioData(bytes)).catch(() => null) : Promise.resolve(null);
+    // a failed fetch is tried again on the next visit to a place with a fire
+    this.fire ??= fetchIt ? fetchIt().then((bytes) => this.context.decodeAudioData(bytes)).catch(() => {
+      this.fire = null;
+      return null;
+    }) : Promise.resolve(null);
     return this.fire;
   }
 

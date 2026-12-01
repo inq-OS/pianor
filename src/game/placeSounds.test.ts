@@ -34,6 +34,17 @@ describe('which place sounds play (ft_1_40)', () => {
     expect(levels.at(-1)).toBe(before);
   });
 
+  it('ft_1_40.AC3 an overlay over a tug closing again keeps the place silent', () => {
+    const { sounds, levels } = setup();
+    sounds.enter('knoll');
+    sounds.setPlaying(true);
+    sounds.enter('knoll');
+    expect(levels.at(-1)).toBe(0);
+    sounds.enter('practice');
+    sounds.enter('knoll');
+    expect(levels.at(-1)).toBeGreaterThan(0);
+  });
+
   it('ft_1_40.AC3 notes keep the sounds down until the playing has stopped a while', () => {
     const { sounds, levels } = setup();
     sounds.enter('profile');
