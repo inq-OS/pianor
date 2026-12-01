@@ -32,6 +32,9 @@ async function openErrands(page: Page): Promise<void> {
 const words = async (page: Page) => (await sceneTexts(page, 'teacherHome')).join(' ');
 
 test.describe('the errand manager of a power user (ft_Y_17, ft_Y_20)', () => {
+  // one home file on the test server for every page: a test that turns the helper on must not run beside one in a room
+  test.describe.configure({ mode: 'serial' });
+
   test('ft_Y_20.AC6 the teacher\'s screen has no errands any more', async ({ page }) => {
     const errors = await openGame(page);
     await goToMainMenu(page);
