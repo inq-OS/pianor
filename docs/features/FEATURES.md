@@ -34,8 +34,8 @@ Every feature file carries `completeness: N` (an integer, 0 to 100) in its front
 | MVP, iteration 0 | 15 of 19 | 88 | `##################..` |
 | Iteration 1 | 4 of 38 | 63 | `#############.......` |
 | Core behaviour | 0 of 13 | 69 | `##############......` |
-| Iteration not defined yet | 0 of 10 | 39 | `########............` |
-| Overall | 19 of 80 | 63 | `#############.......` |
+| Iteration not defined yet | 0 of 11 | 34 | `#######.............` |
+| Overall | 19 of 81 | 62 | `############........` |
 <!-- /docs:completeness -->
 
 ## MVP, iteration 0 (ft_0_00 to ft_0_17)
@@ -149,6 +149,7 @@ Every feature file carries `completeness: N` (an integer, 0 to 100) in its front
 | [ft_Y_15](ft_Y_15-debug-log.md) | Built-in debug log | `?debug=1` keeps the last few hundred events (screens, keys, presses, notes, piece-maker edits, errors) in memory and offers them as a text file from a small download button; off, it costs one test per call | simple | 90 | 1 | built: the log, its capture and the download button; trying it in `npm run start:local` open (Human) |
 | [ft_Y_16](ft_Y_16-sea-chart-beyond-keri.md) | The sea chart: islets beyond Keri | Keri is the home port of a painted sea chart of the student's whole curriculum: a route between two islands is a piece, each buoy on it a bar lit by learning bar by bar; crossings are played (rowing on the beat, sailing on held notes, riding with the fisherman as a tug); each islet is a region of one musical skill, opened by real progress | large | 0 |  | idea, Later pool; vision written |
 | [ft_Y_17](ft_Y_17-errands-from-home.md) | Errands from home | A parent writes a short list of real-life errands on a phone page served by the laptop over the home network, and a character the parent picks brings it into the room as a backpack item after one short play; the student ticks errands, the parent confirms or sends one back with a prepared line the character says, and a finished list pays game coins, errand coins the parent trades for real money, or a real-life token | large | 80 | 1 | in progress; steps 1 to 6 built (the rules in src/core/errands/, the home port in tools/home/ and pianor.ps1, the parent's page in src/home/, the Home page of the teacher's screen, and the carrier, the short play, the list sheet, the follow-up line, the prize and the cash-in from the backpack in the room, and the student's board on the desk); the Windows firewall prompt and a real phone not verified |
+| [ft_Y_18](ft_Y_18-teachers-phone.md) | The teacher's phone | The teacher opens a phone page served by the laptop over the home network, paired like the parent's page of errands from home: a camera button photographs a sheet of music, the teacher turns it and marks the piece on the phone, the laptop reads it with the photo import, and once checked on the laptop it becomes an own piece the teacher can put in a player's curriculum; the page also shows each player's week | large | 0 | 1 | planned; design written, nothing built |
 <!-- /docs:index -->
 
 ## Roadmap (coarse phases)
