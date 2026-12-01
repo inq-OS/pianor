@@ -7,6 +7,7 @@ import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { emptyBook, sendList, setPlayers } from '../../src/core/errands/errands';
 import { parseHomeFile } from '../../src/core/errands/homeFile';
+import { logPath } from './securityLog';
 import { HomeServer } from './server';
 
 /**
@@ -211,6 +212,28 @@ function protocol(name: string, start: () => Promise<Running>, skip: boolean) {
     it('ft_Y_17.AC9 five wrong keys in a row pause the port: even the right key gets nothing', async () => {
       for (let i = 0; i < 5; i++) expect((await call(s.homePort, 'GET', '/api/book', { 'X-Pianor-Key': 'f'.repeat(32) })).status).toBe(401);
       expect((await call(s.homePort, 'GET', '/api/book', { 'X-Pianor-Key': key })).status).toBe(429);
+    });
+
+    it('SEC-15 refused calls, pairings and the switch go into the security log, never a key', async () => {
+      const log = readFileSync(logPath(s.dataFile), 'utf8');
+      const events = log.trim().split(/\r?\n/).map((l) => (JSON.parse(l) as { event: string }).event);
+      for (const event of ['paired', 'helper-on', 'wrong-key', 'paused', 'bad-host', 'cross-origin', 'too-big', 'refused-local']) expect(events).toContain(event);
+      expect(log).not.toContain(key);
+      expect(log).not.toContain('f'.repeat(32));
+    });
+
+    it('SEC-10 a home file of a newer version is refused and kept as it is', async () => {
+      const kept = readFileSync(s.dataFile, 'utf8');
+      const newer = JSON.stringify({ ...(JSON.parse(kept) as object), schemaVersion: 99 });
+      writeFileSync(s.dataFile, newer);
+      try {
+        expect((await onGame(s, 'GET', '/home-api/book', LOCAL)).status).toBe(500);
+        expect((await onGame(s, 'PUT', '/home-api/book', LOCAL, JSON.stringify({ rev: 1, errands: emptyBook() }))).status).toBe(500);
+        expect((await onGame(s, 'POST', '/home-api/pair', LOCAL)).status).toBe(500);
+        expect(readFileSync(s.dataFile, 'utf8')).toBe(newer);
+      } finally {
+        writeFileSync(s.dataFile, kept);
+      }
     });
 
     // Covers ft_Y_17.AC2.
