@@ -690,7 +690,7 @@ export class AdventureScene extends PixelScene {
 
   /**
    * The characters of this scene (ft_1_22.AC1), each on its place and pressable: pressing one opens its conversation. Until
-   * presence decides who is here today (WP-11 on WP-08's `presence`) they stand for the tester profile and with `?actors=1`.
+   * presence decides who is here today (WP-11 on WP-08's `presence`) they stand for a power user (ft_Y_20) and with `?actors=1`.
    * AX-3 provisional: a character stands on the scene's last place (the knoll's is in the tree, Puuvaim's), see the TODO
    * in ft_1_22.
    */
@@ -788,7 +788,7 @@ export class AdventureScene extends PixelScene {
 
   /**
    * The pieces `def`'s talk may offer to teach: approved ones, the player's own, and the teacher's pick; a draft only on
-   * the plain dev server or for a tester (the drafts switch alone does not make a character teach one).
+   * the plain dev server or for a power user (the drafts switch alone does not make a character teach one).
    */
   private teachable(def: CharacterDef): string[] {
     const context = contextOf(this);

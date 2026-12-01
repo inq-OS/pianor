@@ -21,3 +21,12 @@ describe('a closed scene', () => {
     expect(openScenes(scenes, true)).toEqual(scenes.map((s) => s.id));
   });
 });
+
+describe('Keri as shipped', () => {
+  it('opens to players only the scenes the maintainer confirmed: the knoll and the crossroads', async () => {
+    const { loadWorld } = await import('./world');
+    const keri = loadWorld((await import('../../../content/world/keri.json')).default);
+    expect(openScenes(keri.scenes ?? [])).toEqual(['knoll', 'crossroads']);
+    expect(openScenes(keri.scenes ?? [], true)).toContain('terrace');
+  });
+});

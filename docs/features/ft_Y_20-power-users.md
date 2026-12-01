@@ -3,7 +3,7 @@ id: "ft_Y_20"
 title: "Power users"
 scope: "A parent or tester whose player the admin marked, and who protects that player with their own password, sees everything the game has, closed and in-development parts included, and runs the errand manager; a mark without a password gives nothing"
 effort: "medium"
-status: "in progress; the rule, the per-device marks and full access to closed scenes, every character and draft teaching built; the players' own passwords, the admin's tick and the errand manager's move wait on their slices"
+status: "in progress; the rule, the per-device marks and full access to closed scenes, every character and draft teaching built (the scenes' wiring has no test of its own yet); the players' own passwords, the admin's tick and the errand manager's move wait on their slices"
 completeness: 40
 depends_on: ["ft_1_07", "ft_1_19", "ft_Y_17"]
 ---
