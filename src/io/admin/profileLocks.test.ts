@@ -68,6 +68,19 @@ describe('players\' passwords on a store (ft_1_07, d316)', () => {
     expect(await locks.check('anna', '')).toBe(true);
   });
 
+  it('a change while the store cannot be read is refused and keeps every other player\'s lock', async () => {
+    const store = new MemoryStore();
+    const locks = createProfileLocks(store);
+    await locks.setPassword('mari', '', '9', '9');
+    const realGet = store.get.bind(store);
+    store.get = () => Promise.reject(new Error('read failed'));
+    await expect(locks.setPassword('anna', '', '1', '1')).rejects.toThrow();
+    await expect(locks.reset('anna')).rejects.toThrow();
+    await expect(locks.disable('anna', '')).rejects.toThrow();
+    store.get = realGet;
+    expect(await locks.hasActivePassword('mari')).toBe(true);
+  });
+
   it('gives one player\'s lock the shape of the gate\'s lock', async () => {
     const locks = createProfileLocks(new MemoryStore());
     const anna = locks.forProfile('anna');

@@ -43,8 +43,8 @@ export abstract class PasswordChangeScene extends PixelScene {
   protected askOld = true;
 
   /** One more action under the boxes (a band action with the band), such as removing the password; none by default. */
-  protected extra(): ToolbarItem | null {
-    return null;
+  protected extra(): ToolbarItem[] {
+    return [];
   }
 
   /** What is typed in the old password's box. */
@@ -52,11 +52,11 @@ export abstract class PasswordChangeScene extends PixelScene {
     return this.fields[0];
   }
 
-  /** Says why an action was refused on the status line, and starts the boxes again, the old password's first. */
+  /** Says the old password was wrong on the status line, and empties only its box, where typing goes next. */
   protected refused(status: string): void {
     this.status = status;
-    this.fields = ['', '', ''];
-    this.active = this.first();
+    this.fields[0] = '';
+    this.active = 0;
     this.redraw();
   }
 
@@ -66,8 +66,7 @@ export abstract class PasswordChangeScene extends PixelScene {
   }
 
   protected override bandActions(): ToolbarItem[] {
-    const extra = this.extra();
-    return extra ? [extra] : [];
+    return this.extra();
   }
 
   init(): void {
@@ -98,8 +97,7 @@ export abstract class PasswordChangeScene extends PixelScene {
       this.label(MARGIN, FIELD_Y[i - this.first()]!, `${t(key)} ${'*'.repeat(this.fields[i]!.length)}`, i === this.active ? C.white : C.dim, { maxWidth: w });
     });
     if (this.status) this.label(MARGIN, STATUS_Y, this.status, C.dim, { maxWidth: w });
-    const extra = this.extra();
-    if (extra && !this.bandShown) this.button({ x: MARGIN + BUTTON_WIDTH / 2, y: BUTTON_Y, width: BUTTON_WIDTH, height: BUTTON_HEIGHT, ...extra });
+    if (!this.bandShown) this.extra().forEach((item, i) => this.button({ x: MARGIN + BUTTON_WIDTH / 2 + i * (BUTTON_WIDTH + MARGIN), y: BUTTON_Y, width: BUTTON_WIDTH, height: BUTTON_HEIGHT, ...item }));
   }
 
   /**
@@ -144,7 +142,7 @@ export abstract class PasswordChangeScene extends PixelScene {
     this.redraw();
   }
 
-  private async save(): Promise<void> {
+  protected async save(): Promise<void> {
     if (this.saving) return;
     this.saving = true;
     const [oldPassword, next, repeat] = this.fields;

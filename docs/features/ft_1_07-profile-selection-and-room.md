@@ -42,7 +42,7 @@ The game opens on a main menu of players; choosing one opens that player's room.
 - **ft_1_07.AC11** The bare piano: the keyboard on the main menu opens a plain piano screen with no player, piece, judge, XP or save. It plays the sampled piano and writes every key played on a grand staff as it sounds (the played mark of ft_1_12.AC7; scrolling, or cleared at each new bar), so free play still trains reading (AX-0). Shown always, not only behind the editor flag. `AX-3 provisional:` the rule is the architect's; until built the keyboard keeps the provisional route to the own pieces. (Not built.)
 - **ft_1_07.AC12** A player has no password by default; in their settings they can set a password or PIN (typed twice), change it (the old one first) and remove it (only with it). One player's password locks no other player.
 - **ft_1_07.AC13** A player with a password opens from the main menu only after it is typed right; a wrong one stays at the gate with no lockout, and Back returns to the main menu.
-- **ft_1_07.AC14** The admin can reset a player's password to none without knowing it; deleting a player removes theirs.
+- **ft_1_07.AC14** A player's password can be reset to none without knowing it (`profileLocks.reset`, for the admin's button in the TODO below), and deleting a player removes theirs.
 
 ## TODO
 

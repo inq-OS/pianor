@@ -38,10 +38,10 @@ export class ProfilePasswordScene extends PasswordChangeScene {
   /** A player's own screen: no admin lock in front of it. */
   protected guard(): void {}
 
-  /** With a password set: remove it, only with the old one typed in its box. */
-  protected override extra(): ToolbarItem | null {
-    if (!this.askOld) return null;
-    return { label: t('profilePassword.remove'), onClick: () => void this.remove() };
+  /** Save in words beside the Enter key, and with a password set, removing it, only with the old one typed in its box. */
+  protected override extra(): ToolbarItem[] {
+    const save = { label: t('profilePassword.save'), onClick: () => void this.save() };
+    return this.askOld ? [save, { label: t('profilePassword.remove'), onClick: () => void this.remove() }] : [save];
   }
 
   private async remove(): Promise<void> {
