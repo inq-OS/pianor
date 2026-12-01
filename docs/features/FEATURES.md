@@ -34,8 +34,8 @@ Every feature file carries `completeness: N` (an integer, 0 to 100) in its front
 | MVP, iteration 0 | 15 of 19 | 88 | `##################..` |
 | Iteration 1 | 4 of 38 | 63 | `#############.......` |
 | Core behaviour | 0 of 13 | 69 | `##############......` |
-| Iteration not defined yet | 0 of 12 | 30 | `######..............` |
-| Overall | 19 of 82 | 61 | `############........` |
+| Iteration not defined yet | 0 of 13 | 31 | `######..............` |
+| Overall | 19 of 83 | 61 | `############........` |
 <!-- /docs:completeness -->
 
 ## MVP, iteration 0 (ft_0_00 to ft_0_17)
@@ -151,6 +151,7 @@ Every feature file carries `completeness: N` (an integer, 0 to 100) in its front
 | [ft_Y_17](ft_Y_17-errands-from-home.md) | Errands from home | A parent writes a short list of real-life errands on a phone page served by the laptop over the home network, and a character the parent picks brings it into the room as a backpack item after one short play; the student ticks errands, the parent confirms or sends one back with a prepared line the character says, and a finished list pays game coins, errand coins the parent trades for real money, or a real-life token | large | 80 | 1 | in progress; steps 1 to 6 built (the rules in src/core/errands/, the home port in tools/home/ and pianor.ps1, the parent's page in src/home/, the Home page of the teacher's screen, and the carrier, the short play, the list sheet, the follow-up line, the prize and the cash-in from the backpack in the room, and the student's board on the desk); the Windows firewall prompt and a real phone not verified |
 | [ft_Y_18](ft_Y_18-teachers-phone.md) | The teacher's phone | The teacher (the parent, for now) opens a phone page served by the laptop over the home network, paired like the errands page: a camera button photographs a sheet of music, the teacher turns it and marks the piece on the phone, the laptop reads it with the photo import, and the manager's piece maker on the laptop checks and finishes it into an own piece or a player's curriculum; the page also shows each player's week | large | 0 | 1 | planned; design written, nothing built |
 | [ft_Y_19](ft_Y_19-managers-piece-maker.md) | The manager's piece maker | A plain page on the laptop, with no game around it, where the parent or teacher brings sheets in as pieces: many photos, PDFs and MusicXML files (and the photos from the teacher's phone) queue and are read one at a time, each shows how much of it came in right, the problem bars are fixed in the piece maker with the photo behind the staff, and a finished piece is saved or put in a player's curriculum | large | 0 | 1 | planned; design written, nothing built |
+| [ft_Y_20](ft_Y_20-power-users.md) | Power users | A parent or tester whose player the admin marked, and who protects that player with their own password, sees everything the game has, closed and in-development parts included, and runs the errand manager; a mark without a password gives nothing | medium | 40 |  | in progress; the rule, the per-device marks and full access to closed scenes, every character and draft teaching built (the scenes' wiring has no test of its own yet); the players' own passwords, the admin's tick and the errand manager's move wait on their slices |
 <!-- /docs:index -->
 
 ## Roadmap (coarse phases)

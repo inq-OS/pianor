@@ -1,6 +1,7 @@
 import type { AdminSettings } from '../core/admin/adminSettings';
 import type { GameAudio } from '../io/audio';
 import type { AdminAccess } from '../io/admin/adminAccess';
+import type { PowerUsers } from '../io/admin/powerUsers';
 import type { TeacherDesk } from '../io/teacher/teacherDesk';
 import type { TextFiles } from '../io/files';
 import type { KeyboardInput, KeyLightOutput } from '../io/keyboard';
@@ -88,6 +89,8 @@ export interface GameContext {
   ownSongs: OwnSongs;
   /** Checks the admin password; scenes never read the stored record. */
   admin: AdminAccess;
+  /** The admin's power-user marks and the rule on them (ft_Y_20, d317): marked and protected by the player's own password. */
+  powerUsers: PowerUsers;
   /** The teacher's desk behind the academic hat (ft_1_26, d140): her own password, the curricula and their statuses. */
   teacher: TeacherDesk;
   /** The device's admin settings, read once at start; the admin hub updates it when it saves a change. */
