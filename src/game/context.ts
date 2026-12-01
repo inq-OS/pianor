@@ -93,15 +93,6 @@ export interface GameContext {
   powerUsers: PowerUsers;
   /** The teacher's desk behind the academic hat (ft_1_26, d140): her own password, the curricula and their statuses. */
   teacher: TeacherDesk;
-  /**
-   * The admin's power user tick per player (d315), stored on the device outside every profile. Optional seam: absent, the
-   * admin's user table hides its tick column (ft_1_07.AC12). `refresh`, where present, updates the active player's access.
-   */
-  powerUsers?: {
-    isMarked(profileId: string): Promise<boolean>;
-    setMarked(profileId: string, on: boolean): Promise<void>;
-    refresh?(profileId: string): unknown;
-  };
   /** Each player's own password or PIN. Optional seam: absent, the user table shows no password column or reset (ft_1_07.AC12). */
   profileLocks?: {
     hasActivePassword(profileId: string): Promise<boolean>;

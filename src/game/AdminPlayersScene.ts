@@ -48,7 +48,7 @@ export class AdminPlayersScene extends AdminAskScene {
     const { profiles, powerUsers, profileLocks } = contextOf(this);
     const ids = profiles.profiles.map((p) => p.id);
     void Promise.all([
-      powerUsers ? Promise.all(ids.map((id) => powerUsers.isMarked(id).catch(() => false))) : [],
+      Promise.all(ids.map((id) => powerUsers.isMarked(id).catch(() => false))),
       profileLocks ? Promise.all(ids.map((id) => profileLocks.hasActivePassword(id).catch(() => false))) : [],
     ]).then(([marked, locked]) => {
       this.marks = new Set(ids.filter((_, i) => marked[i]));

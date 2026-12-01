@@ -59,7 +59,7 @@ export class AdminPlayerScene extends AdminAskScene {
     super.create();
     const { powerUsers, profileLocks } = contextOf(this);
     void Promise.all([
-      powerUsers ? powerUsers.isMarked(this.id).catch(() => false) : null,
+      powerUsers.isMarked(this.id).catch(() => false),
       profileLocks ? profileLocks.hasActivePassword(this.id).catch(() => false) : null,
     ]).then(([marked, locked]) => {
       this.marked = marked;
@@ -134,13 +134,12 @@ export class AdminPlayerScene extends AdminAskScene {
       } else if (action === 'delete') {
         const ok = await profiles.deletePlayer(row.id);
         // a deleted player's mark must not stay for a later player of the same id
-        if (ok) await powerUsers?.setMarked(row.id, false).catch(() => undefined);
+        if (ok) await powerUsers.setMarked(row.id, false).catch(() => undefined);
         if (ok) startScene(this, 'adminPlayers', { status: t('admin.deleted') });
         else this.scene.restart({ id: row.id, status: t('admin.keepOne') });
-      } else if (action === 'powerUser' && powerUsers) {
+      } else if (action === 'powerUser') {
         const on = !row.powerUser;
         await powerUsers.setMarked(row.id, on);
-        powerUsers.refresh?.(profiles.profile.id);
         this.scene.restart({ id: row.id, status: t(on ? 'admin.powerOn' : 'admin.powerOff') });
       } else if (action === 'resetPassword' && profileLocks) {
         await profileLocks.reset(row.id);
