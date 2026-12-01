@@ -48,6 +48,7 @@ import { row } from '../core/layout/row';
 import { SHEET } from '../core/layout/sheet';
 import type { StaffLayout } from '../core/layout/staff';
 import { fitsLabel, problemLabel } from '../core/text/labels';
+import { nextFixBar } from '../manager/fix';
 import { strings, t, type StringKey } from '../core/text/strings';
 import { contextOf } from './context';
 import { titleProblem } from '../core/editor/title';
@@ -198,6 +199,7 @@ interface Session {
   saved: EditorPiece | null;
   length: EditorLength;
   meterAuto: boolean;
+  fix: EditorFix | null;
 }
 
 /**
@@ -213,6 +215,16 @@ export interface EditorData {
    * song (in the values it takes there); Back returns to the song page.
    */
   song?: SongPlace;
+  /**
+   * Opened by Fix on the manager's page (ft_Y_19.AC4): the bars the reading left to fix (B goes to the next one), and the
+   * screen Back returns to, so the manager never passes through the game's menus.
+   */
+  fix?: EditorFix;
+}
+
+export interface EditorFix {
+  bars: readonly number[];
+  back: 'teacherHome';
 }
 
 /**
@@ -237,6 +249,10 @@ export class EditorScene extends PixelScene {
   private id: string | null = null;
   /** The song row this piece is written for, or null for a piece of its own. */
   private song: SongPlace | null = null;
+  /** Opened by Fix on the manager's page: the bars to fix and where Back goes (ft_Y_19.AC4). */
+  private fix: EditorFix | null = null;
+  /** Whether this create opens the piece Fix just opened (its note is said once). */
+  private fixFresh = false;
   /** The save in progress, if any: saves run in order (see `save`). */
   private saving: Promise<void> = Promise.resolve();
   private history!: History<EditorPiece>;
@@ -442,13 +458,19 @@ export class EditorScene extends PixelScene {
     this.vim = this.loadVimPref() ? VIM_START : null;
     this.vimLast = null;
     if (back) {
-      ({ id: this.id, song: this.song, history: this.history, saved: this.saved, length: this.length, meterAuto: this.meterAuto } = back);
+      ({ id: this.id, song: this.song, history: this.history, saved: this.saved, length: this.length, meterAuto: this.meterAuto, fix: this.fix } = back);
+      this.fixFresh = false;
       this.message = '';
       return;
     }
     const record = data.id ? context.ownPieces.get(data.id) : null;
     this.id = record?.id ?? null;
     this.song = data.song ?? null;
+    this.fix = data.fix && record ? data.fix : null;
+    this.fixFresh = this.fix !== null;
+    // the first bar to fix is on the page shown (the bars are numbered from 1, the piece maker's from 0)
+    const first = this.fix?.bars[0];
+    if (first !== undefined) this.follow = first - 1;
     // always both staves; an own piece saved for one hand opens with its notes on that hand's staff
     const opened = record ? onBothStaves(record.piece) : null;
     this.saved = opened;
@@ -540,6 +562,10 @@ export class EditorScene extends PixelScene {
     const note = EditorScene.photoNote;
     EditorScene.photoNote = null;
     if (note) this.say(note, MESSAGE_MS * 4);
+    if (this.fixFresh && this.fix) {
+      this.fixFresh = false;
+      this.say(this.fix.bars.length === 0 ? t('editor.photo.done') : t('editor.fix.note', { bars: this.fix.bars.join(', ') }), MESSAGE_MS * 4);
+    }
     void photoServer().then((answer) => (this.photoReady = answer.ok));
     // every create starts its own listeners and takes them away on shutdown: the scene's emitter outlives a restart
     const redraw = () => this.drawPhoto();
@@ -578,6 +604,17 @@ export class EditorScene extends PixelScene {
   protected override openMenu(...args: Parameters<PixelScene['openMenu']>): void {
     super.openMenu(...args);
     this.photo?.setVisible(false);
+  }
+
+  /** B after a Fix (ft_Y_19.AC4): the cursor to the next bar the reading left to fix, round to the first. */
+  private nextFix(): void {
+    const bars = this.fix?.bars ?? [];
+    // the bar the cursor is on (numbered from 1), or before the first bar of the page shown
+    const at = this.keyCursor ? this.keyCursor.bar + 1 : this.layout ? firstBarOfPage(this.layout, this.page) : 0;
+    const next = nextFixBar(bars.filter((b) => b <= this.piece.bars), at);
+    if (next === null) return this.say(t('editor.fix.none'), MESSAGE_MS);
+    this.setKeyCursor({ ...(this.keyCursor ?? startKeyCursor(this.piece)), bar: next - 1, start: 0 }, true);
+    this.say(t('editor.fix.next', { bar: next }), MESSAGE_MS);
   }
 
   /** G shows or hides the photo; comma and full stop move it a bar back or on against the piece's bars. */
@@ -1453,6 +1490,7 @@ export class EditorScene extends PixelScene {
       photo: () => this.photoKey('toggle'),
       photoBack: () => this.photoKey(-1),
       photoOn: () => this.photoKey(1),
+      nextFix: () => this.nextFix(),
       piece: () => this.openPanel('time'),
       notes: () => this.lengthKey('note'),
       rests: () => this.lengthKey('rest'),
@@ -1818,7 +1856,7 @@ export class EditorScene extends PixelScene {
   private stash(): void {
     this.player?.stop();
     this.flushEntry();
-    EditorScene.returning = { id: this.id, song: this.song, history: this.history, saved: this.saved, length: this.length, meterAuto: this.meterAuto };
+    EditorScene.returning = { id: this.id, song: this.song, history: this.history, saved: this.saved, length: this.length, meterAuto: this.meterAuto, fix: this.fix };
   }
 
   protected override beforeSettings(): void {
@@ -2785,9 +2823,10 @@ export class EditorScene extends PixelScene {
     });
   }
 
-  /** Back to the song page a song's row was written from, else to the piece book. */
+  /** Back to the manager's errand screen after a Fix, to the song page a song's row was written from, else to the piece book. */
   private goBack(): void {
-    if (this.song) startScene(this, 'song', { songId: this.song.songId });
+    if (this.fix) startScene(this, this.fix.back);
+    else if (this.song) startScene(this, 'song', { songId: this.song.songId });
     else startScene(this, 'menu');
   }
 

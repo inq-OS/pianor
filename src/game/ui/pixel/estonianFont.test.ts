@@ -25,9 +25,9 @@ describe('the pixel font for Estonian letters (ft_0_18, d086)', () => {
   it('ft_0_18.AC2 every Estonian string, as drawn, has no missing-glyph block', () => {
     setLanguage('et');
     const missing = new Set<string>();
-    // `home.*` is the parent's phone page (ft_Y_17), drawn by the browser in its own font
+    // `home.*` is the parent's phone page (ft_Y_17) and `manager.*` the manager's page (ft_Y_19), drawn by the browser in its own font
     for (const [key, text] of Object.entries(stringsEt)) {
-      if (key.startsWith('home.')) continue;
+      if (key.startsWith('home.') || key.startsWith('manager.')) continue;
       for (const ch of drawnText(text.replace(/\{\w+\|([^|{}]*)\|([^|{}]*)\}/g, '$1 $2').replace(/\{\w+\}/g, '0'))) if (!hasGlyph(ch)) missing.add(ch);
     }
     expect([...missing]).toEqual([]);

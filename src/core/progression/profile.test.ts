@@ -1,4 +1,4 @@
-// Covers ft_0_10.AC1, ft_0_16.AC4.
+// Covers ft_0_10.AC1, ft_0_16.AC4, ft_Y_06.AC5.
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import progressionJson from '../../../content/curriculum/progression.json';
@@ -12,6 +12,8 @@ import { DEFAULT_STAFF_SETTINGS } from '../layout/staffSettings';
 import { DEFAULT_PIECES_SETTINGS } from './pieceSwitch';
 import { PROFILE_SCHEMA_VERSION, deriveProgress, emptyProfile, profileSchema, recordAttempt, addTugRecord, type ProfileData } from './profile';
 import { computeXp, type PieceHistory } from './xp';
+import modifiersJson from '../../../content/curriculum/modifiers.json';
+import { loadModifierTable } from './modifiers';
 
 const config = parseProgressionConfig(progressionJson);
 /** A saved record as the game holds it today. */
@@ -166,6 +168,22 @@ describe('recordAttempt', () => {
     const worse = recordAttempt(perfect.profile, result('a', 0.8), config, NOW);
     expect(worse.events[0]).toMatchObject({ newBest: false });
     expect(worse.after.pieces['a']).toMatchObject({ bestGrade: 5 });
+  });
+
+  it('ft_Y_06.AC5 a lit key costs the piece its share of XP, half of it when the key came only after wrong presses', () => {
+    const withTable = { ...config, modifiers: loadModifierTable(modifiersJson) };
+    const plain = recordAttempt(fresh(), result('a'), withTable, NOW);
+    const atOnce = recordAttempt(fresh(), result('a'), withTable, NOW, undefined, [], ['litKey']);
+    const late = recordAttempt(fresh(), result('a'), withTable, NOW, undefined, [], ['litKey'], true);
+    expect(plain.after.pieces['a']!.xp).toBe(70);
+    expect(atOnce.after.pieces['a']!.xp).toBe(42); // 70 x 0.6
+    expect(late.after.pieces['a']!.xp).toBe(56); // 70 x 0.8
+    expect(late.attempt).toMatchObject({ helps: ['litKey'], litKeyLate: true });
+    expect(atOnce.attempt).not.toHaveProperty('litKeyLate');
+    expect(late.events[0]).toMatchObject({ type: 'XpAwarded', xp: expect.objectContaining({ total: 56 }) });
+    // the saved attempt reads back as it was written, and the fold gives the same XP again
+    expect(profileSchema.parse(late.profile).attempts[0]).toEqual(late.attempt);
+    expect(deriveProgress(late.profile, withTable).pieces['a']!.xp).toBe(56);
   });
 
   it('a later change of the rules does not rewrite the player XP awarded before', () => {

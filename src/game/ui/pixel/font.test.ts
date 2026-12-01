@@ -161,8 +161,8 @@ describe('every text the game shows can be drawn without a stand-in block', () =
 
   it('in the string table (placeholders filled in)', () => {
     for (const [key, value] of Object.entries(strings)) {
-      // the parent's phone page (ft_Y_17), drawn by the browser in its own font
-      if (key.startsWith('home.')) continue;
+      // the parent's phone page (ft_Y_17) and the manager's page (ft_Y_19), drawn by the browser in its own font
+      if (key.startsWith('home.') || key.startsWith('manager.')) continue;
       const filled = value.replace(/\{\w+\|([^|{}]*)\|([^|{}]*)\}/g, '$1 $2').replace(/\{[a-zA-Z]+\}/g, '7');
       expect(missing(filled), `${key}: ${value}`).toEqual([]);
     }

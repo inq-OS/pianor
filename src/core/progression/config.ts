@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { ModifierTable } from './modifiers';
 
 /**
  * How XP and levels work, as data (content/curriculum/progression.json). Tuning the game's pace means editing that file.
@@ -54,7 +55,11 @@ export const progressionConfigSchema = z
   })
   .transform((config) => ({ ...config, pieceLevels: config.pieceLevels ?? config.levels }));
 
-export type ProgressionConfig = z.infer<typeof progressionConfigSchema>;
+/**
+ * The rules as the game uses them: the file's, and the help factor table (content/curriculum/modifiers.json, core_07) when
+ * the caller loaded it. Without the table no help changes XP.
+ */
+export type ProgressionConfig = z.infer<typeof progressionConfigSchema> & { modifiers?: ModifierTable };
 export type StatsConfig = ProgressionConfig['stats'];
 
 export function parseProgressionConfig(raw: unknown): ProgressionConfig {
