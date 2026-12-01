@@ -5,10 +5,10 @@ import { t } from '../core/text/strings';
 import type { HomeStatus } from '../io/home/homeClient';
 import { guardPowerUser, teacherEntry } from './adminGuard';
 import { contextOf } from './context';
+import { giving } from './teacher/giving';
 import { startScene } from './scenes';
 import { handKeyOver } from '../io/home/handover';
 import { fixAskOf, type FixAnswer, type FixAsk, type FixState } from '../manager/fix';
-import { TeacherScene } from './TeacherScene';
 import { markManagerOpen } from '../manager/gate';
 import { fixRow } from './teacher/sheetFix';
 import { homeAddress, qrBitmap } from './teacher/homeQr';
@@ -108,7 +108,7 @@ export class TeacherHomeScene extends PixelScene {
       if (!fixed.ok || !this.scene.isActive()) return answer('failed');
       answer('opened');
       if (what === 'give') {
-        TeacherScene.giving = fixed.id;
+        giving.piece = fixed.id;
         return startScene(this, teacherEntry(this));
       }
       startScene(this, 'editor', { id: fixed.id, fix: { bars: fixed.bars, back: 'teacherHome' } });

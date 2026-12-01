@@ -1,4 +1,5 @@
 import { contextOf } from './context';
+import { giving } from './teacher/giving';
 import { PasswordGateScene } from './PasswordGateScene';
 import { startScene } from './scenes';
 
@@ -27,6 +28,8 @@ export class TeacherGateScene extends PasswordGateScene {
   }
 
   protected override back(): void {
+    // a piece given from the manager's page does not wait behind a gate nobody opened (ft_Y_19.AC5)
+    giving.piece = null;
     startScene(this, 'profiles');
   }
 }

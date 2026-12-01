@@ -7,6 +7,7 @@ import { t } from '../core/text/strings';
 import { dayString } from '../io/teacher/teacherDesk';
 import { guardTeacher } from './adminGuard';
 import { contextOf } from './context';
+import { giving } from './teacher/giving';
 import { startScene } from './scenes';
 import { FIELDS, MAIN_FIELDS, STEPS, fieldValues, newCurriculumPiece, stepField, withPiece, withoutPiece, type Field } from './teacher/curriculumForm';
 import { drawnText, measure } from './ui/pixel/font';
@@ -169,6 +170,8 @@ export class TeacherPieceScene extends PixelScene {
     const ok = await contextOf(this).profiles.saveCurriculum(this.start.player, next);
     this.saving = false;
     if (ok) {
+      // a piece given from the manager's page is on a curriculum now: the offer on the teacher's screen ends (ft_Y_19.AC5)
+      if (giving.piece !== null && next.pieces.some((p) => p.piece === giving.piece)) giving.piece = null;
       this.back();
       return;
     }

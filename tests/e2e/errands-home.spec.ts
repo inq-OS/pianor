@@ -151,8 +151,8 @@ test.describe('the errand manager of a power user (ft_Y_17, ft_Y_20)', () => {
     await page.keyboard.type('pianor');
     await page.keyboard.press('Enter');
     await waitForScene(page, 'teacher');
-    await expect.poll(() => sceneTexts(page, 'teacher')).toContain(`e2e ${stamp}`);
-    await clickButton(page, 'teacher', await sceneButton(page, 'teacher', 'Add to the curriculum'));
+    await expect.poll(async () => (await sceneTexts(page, 'teacher')).some((text) => text.startsWith('New piece: e2e'))).toBe(true);
+    await clickButton(page, 'teacher', await page.evaluate(() => (window.__game.scene.getScene('teacher').buttons as { options: { label: string } }[]).findIndex((b) => /^Add to .*'s curriculum$/.test(b.options.label))));
     await waitForScene(page, 'teacherPiece');
     await clickButton(page, 'teacherPiece', await sceneButton(page, 'teacherPiece', 'Save'));
     await waitForScene(page, 'teacher');
@@ -161,7 +161,7 @@ test.describe('the errand manager of a power user (ft_Y_17, ft_Y_20)', () => {
       const id: string = context.profiles.profile.id;
       const curriculum = await context.profiles.curriculumOf(id);
       const there = curriculum.pieces.some((p: { piece: string }) => p.piece === own);
-      // the test's piece is taken off again, so the player's curriculum stays as it was
+      // the offer ended with the save; the test's piece is taken off again, so the player's curriculum stays as it was
       await context.profiles.saveCurriculum(id, { ...curriculum, pieces: curriculum.pieces.filter((p: { piece: string }) => p.piece !== own) });
       return there;
     }, own);
