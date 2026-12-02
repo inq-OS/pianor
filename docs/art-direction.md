@@ -186,12 +186,12 @@ Every staff is written on a sheet of parchment ([d119](decisions/notation.md#d11
 - **Painted in the game** for the staff's size (`paintParchment`, `src/game/ui/pixel/paint/parchment.ts`), kept as a shared texture (`src/game/ui/staff/sheetGround.ts`). Look at it without the game: paint a plan in a test or a scratch script and write it with `tools/art/png.ts`.
 - Its rules are tested: the floor under the notes and the edges' reach in `parchment.test.ts`, the colour rules in `tools/art/parchmentRules.test.ts`.
 
-## 11. Paper and parchment everywhere else
+## 11. The song book's paper
 
-The menu's scroll (`scroll` in `src/game/ui/pixel/menuArt.ts`) and the open book (`paintBook` in `src/game/ui/pixel/paint/book.ts`) follow the same skin rules as the staff's sheet, and the old maps of the 1991 game:
+The open book (`paintBook` in `src/game/ui/pixel/paint/book.ts`) follows the same skin rules as the staff's sheet:
 
 - **Soft, never patched.** Paper is one long run (`fineRun`, steps of about 3 L*), each tone mixed into the next by a threshold half ordered and half loose. A flat patch of one tone with a hard edge round it is not paper. Clouds of age are slow and broad; the edge burns darker in a soft band.
-- **Thick, not weak.** Paper shows its thickness: fat rolls with a lit side and a spiral at the end, a lit lip where an edge curls up and a soft shade under it, folds as a soft ridge beside a soft shade. The menu has room for big rolls and folds; the book keeps them small.
+- **Thick, not weak.** Paper shows its thickness: a lit lip where an edge curls up and a soft shade under it, folds as a soft ridge beside a soft shade, kept small.
 - **Loved, not abused.** The book's top page is whole, its edges smooth, its outer corners rounded and darkened where thumbs hold it. The leaves under it are never straight, even lines: each wavers, some stand proud, and a darker gap marks each sewn gathering.
 - **The book is massive.** It has no foot on the screen: under the pages the block of leaves goes on down, between the cover's two sides, past the screen's bottom edge.
 

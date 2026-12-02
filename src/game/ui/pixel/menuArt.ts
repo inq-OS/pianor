@@ -1,6 +1,5 @@
 import { createBitmap, type Bitmap } from './bitmap';
-import { fineRun } from './paint/lab';
-import { bayer, fbm, hash2, noise2 } from './paint/noise';
+import { fbm, hash2, noise2 } from './paint/noise';
 import { C } from './palette';
 
 /**
@@ -9,48 +8,20 @@ import { C } from './palette';
  * with the game's name. Not plain box buttons but the way the 1991 game would do it, on parchment.
  */
 
-/** How far the scroll's picture reaches past its sheet, in fine pixels: its fat rolled ends stick out, it is turned a little, and its shadow lies under it to the lower left. */
-export const SCROLL_BLEED = { left: 18, top: 8, right: 22, bottom: 28 } as const;
-/**
- * The scroll's two rolls, in fine pixels, seen from a little to the left and below as the island scrolls of the 1991
- * game's concept art are: each roll fattest at the end nearer the eye. The top roll is `top` thick at its left end and
- * `topFar` at its right and rises `above` over the sheet's top; the foot is rolled up from `footFrom` (a share of the
- * half width, from the middle) to the right, `footNear` thick at its right end; `turn` is how far the sheet is turned.
- */
-const CURL = { top: 16, topFar: 11, above: 3, foot: 7, footNear: 26, footFrom: -0.12, turn: 0.025, keystone: 0.05 } as const;
+/** How far the scroll's picture reaches past its sheet, in fine pixels: its curled ends stick out, it is turned a little, and its dark shape lies under it to the lower left. */
+export const SCROLL_BLEED = { left: 12, top: 8, right: 12, bottom: 12 } as const;
+/** The scroll's two curled ends, in fine pixels, and how far it is turned (a rise of this share along its width). */
+const CURL = { top: 10, foot: 9, turn: 0.032 } as const;
 
 /**
- * The scroll's skin, dark to light: burnt umber, ochre, honey, and cream where the light falls, as the concept art's
- * scrolls are painted: a pale sheet shaded by its form, not mottled. One long run of small steps, each tone mixed into
- * the next, so it shades softly.
- */
-const SCROLL_TONES = [0x3c200e, 0x64381a, 0x8c5426, 0xae7034, 0xc88c44, 0xdaa85a, 0xe6c076, 0xeed294, 0xf4e2b2, 0xf9eed0, 0xfdf7e6] as const;
-const SCROLL_SKIN = fineRun(SCROLL_TONES, 3.2);
-const SCROLL_INK = 0x4a2410, SCROLL_SHADOW = 0x1c2456, SCROLL_RED = 0x9a2418, SCROLL_RED_DEEP = 0x641208;
-/** The scroll's colours: place 0 is never painted, then the skin's run, its line, its shadow and the red ink of its flourish. */
-export const SCROLL_PALETTE: readonly number[] = [0x000000, ...SCROLL_SKIN, SCROLL_INK, SCROLL_SHADOW, SCROLL_RED, SCROLL_RED_DEEP];
-const SKIN_FIRST = 1, INK_PLACE = 1 + SCROLL_SKIN.length, SHADOW_PLACE = INK_PLACE + 1, RED_PLACE = INK_PLACE + 2, RED_DEEP_PLACE = INK_PLACE + 3;
-/** Where the names are written the skin is never darker than this (0 burnt, 1 cream): the ink must read on it (AX-0). */
-const SCROLL_FLOOR = 0.68;
-
-/** A place of the skin's run for a value 0 to 1, mixed between its two nearest tones, half ordered and half loose, so no mesh shows. */
-function skin(value: number, x: number, y: number): number {
-  const at = Math.max(0, Math.min(1, value)) * (SCROLL_SKIN.length - 1);
-  const low = Math.floor(at);
-  return SKIN_FIRST + Math.min(SCROLL_SKIN.length - 1, at - low > 0.5 * bayer(x, y) + 0.5 * hash2(x, y, 461) ? low + 1 : low);
-}
-
-const smooth = (a: number, b: number, t: number): number => { const k = Math.max(0, Math.min(1, (t - a) / (b - a))); return k * k * (3 - 2 * k); };
-
-/**
- * The scroll the players are written on, after the island scrolls of the 1991 game's concept art: a pale sheet with a
- * fat roll across its top, its spiral showing big at the left end, the foot torn at the left and rolled up fat at the
- * right, seen a little from the left so each roll is fullest at its near end. The sheet is shaded by its form: lit at
- * the upper left, turning away into shade at the right, shaded under the top roll and above the foot's roll, its edges
- * browned; a brown line round it and its shadow in deep blue on what lies under it, to the lower left. `width` by
- * `height` are the sheet in layout cells; the picture is on the fine grid and larger by `SCROLL_BLEED` on each side,
- * drawn with `SCROLL_PALETTE`. `rule` is the row (in cells from the sheet's top) of a flourish in red ink across it,
- * under the pictures at its head. The same at every hour: the names on it must read at night as by day.
+ * The scroll the players are written on, after the island maps' name scrolls of the 1991 game (with
+ * two of them as reference: the menu's parchment looks like the map parchment): a sheet thrown down a
+ * little askew, its top rolled up with the roll's spiral showing at the left end, its foot torn at the left and curled
+ * over at the right, its sides wavering with a nick here and there, pale where it bulges and darker along its right
+ * and under the roll, a dark line round it, and under it its own shape in ink, to the lower left. `width` by `height`
+ * are the sheet in layout cells; the picture is on the fine grid and larger by `SCROLL_BLEED` on each side. `rule` is
+ * the row (in cells from the sheet's top) of a flourish drawn in red ink across it, under the pictures at its head.
+ * Its colours are the buffs of the interface, the same at every hour: the names on it must read at night as by day.
  */
 export function scroll(width: number, height: number, rule?: number): Bitmap {
   const W = Math.max(40, width * 2), H = Math.max(40, height * 2), B = SCROLL_BLEED;
@@ -60,18 +31,14 @@ export function scroll(width: number, height: number, rule?: number): Bitmap {
     hw, hh,
     put: (x, y, colour) => { if (x >= 0 && y >= 0 && x < out.width && y < out.height) out.pixels[y * out.width + x] = colour; },
     // the sheet's own across and down, from its middle: it is turned so that its top rises to the right
-    // and seen a little from the left: its far (right) end a little shorter
-    at: (x, y) => {
-      const u = x - cx - (y - cy) * CURL.turn;
-      return { u, v: (y - cy + (x - cx) * CURL.turn) * (1 + CURL.keystone * (u / hw)) };
-    },
-    // each side wavers a little; the left bows out where the sheet hangs from the roll
-    side: (v, right) => 1 + noise2(v / 19, right ? 2 : 1, 441) * 2.5 - (right ? 0 : Math.sin(Math.max(0, Math.min(1, (v + hh) / (2 * hh))) * Math.PI) * 2),
+    at: (x, y) => ({ u: x - cx - (y - cy) * CURL.turn, v: y - cy + (x - cx) * CURL.turn }),
+    // each side wavers and has a nick or two
+    side: (v, right) => 1.5 + noise2(v / 15, right ? 2 : 1, 441) * 4 + (hash2(Math.round(v / 6), right ? 4 : 3, 442) > 0.9 ? 3 - Math.abs(((v % 6) + 6) % 6 - 3) : 0),
     // the foot's left is torn: ragged, a deeper bite here and there
-    torn: (u) => hh - 3 - noise2(u / 7, 5, 443) * 5 - (hash2(Math.round(u / 4), 6, 444) > 0.8 ? 2 : 0),
+    torn: (u) => hh - CURL.foot + 2 - noise2(u / 7, 5, 443) * 5 - (hash2(Math.round(u / 4), 6, 444) > 0.8 ? 2 : 0),
   };
   scrollBody(out, sheet);
-  scrollRolls(out, sheet);
+  scrollCurls(out, sheet);
   if (rule !== undefined) flourish(sheet, cx, B.top + rule * 2, hw - 16);
   scrollEdge(out);
   return out;
@@ -86,106 +53,48 @@ interface Scroll {
   torn: (u: number) => number;
 }
 
-/** The top roll at `u` across the sheet: its middle row and its half thickness, fattest at the left end. */
-function topRoll(u: number, hw: number, hh: number): { mid: number; r: number } {
-  const t = Math.max(0, Math.min(1, (u + hw) / (2 * hw)));
-  const r = (CURL.top + (CURL.topFar - CURL.top) * t) / 2;
-  return { mid: -hh - CURL.above + r, r };
-}
+/** Where the foot's curl begins, across the sheet from its middle: left of it the foot is torn. */
+const curlFrom = (hw: number) => -hw + 30;
 
-/** The foot's roll at `u`: its middle row and half thickness (0 left of where it begins), fattest at the right end. */
-function footRoll(u: number, hw: number, hh: number): { mid: number; r: number } {
-  const from = CURL.footFrom * hw;
-  const t = (u - from) / (hw - from);
-  const r = t <= 0 ? 0 : (CURL.foot + (CURL.footNear - CURL.foot) * Math.min(1, t)) / 2 * smooth(0, 0.12, t);
-  return { mid: hh - 6 + r, r };
-}
-
-/**
- * The sheet between its rolls, shaded by its form: pale cream lit at the upper left, turning away into a warm shade at
- * the right, shaded under the top roll and where it bends up into the foot's roll, browned softly at its edges, with only
- * a faint slow cloud of age. Where the names go it stays pale.
- */
+/** The sheet between its two curls: flat patches, pale where it bulges, a step darker along its right side and under the roll, a crease or two, a few specks. */
 function scrollBody(out: Bitmap, { hw, hh, put, at, side, torn }: Scroll): void {
   for (let y = 0; y < out.height; y++) for (let x = 0; x < out.width; x++) {
     const { u, v } = at(x, y);
-    const left = u + hw - side(v, false), right = hw - side(v, true) - u;
-    const roll = topRoll(u, hw, hh), foot = footRoll(u, hw, hh);
-    const below = v - (roll.mid + roll.r);
-    const end = foot.r > 0 ? foot.mid - v : torn(u) - v;
-    if (v < roll.mid || left < 0 || right < 0 || end < 0) continue;
-    const d = Math.min(left, right, end);
-    const across = u / hw;
-    let value = 0.9 + 0.05 * Math.exp(-(((across + 0.35) / 0.5) ** 2)) - 0.3 * smooth(0.1, 1.05, across)
-      + (fbm(u / 60 + 3, v / 48, 3, 445) - 0.5) * 0.07 + (fbm(u / 18, v / 14, 2, 446) - 0.5) * 0.025;
-    // the roll's shade on the sheet under it, and the sheet bending up into the foot's roll
-    value -= 0.26 * Math.exp(-Math.max(0, below) / 4.5) + (foot.r > 0 ? 0.16 * Math.exp(-(foot.mid - foot.r * 0.6 - v) / 7) : 0);
-    // the edges browned softly, a little foxing near them
-    const foxing = Math.max(0, fbm(u / 12, v / 10, 3, 452) - 0.55) * 2;
-    value -= 0.2 * Math.exp(-d / 4) + 0.08 * Math.exp(-d / 12) + foxing * 0.14 * Math.exp(-d / 14);
-    // where the names are written it stays pale: a value nearing the floor is bent towards it, not cut
-    const floor = SCROLL_FLOOR * smooth(6, 14, Math.min(d, below));
-    if (value < floor + 0.05) value = floor + 0.05 * Math.exp((value - floor - 0.05) / 0.05);
-    put(x, y, skin(value, x, y));
+    if (v < -hh + CURL.top - 1 || u < -hw + side(v, false) || u > hw - side(v, true)) continue;
+    if (v > (u < curlFrom(hw) ? torn(u) : hh - CURL.foot + 1)) continue;
+    const bulge = fbm(u / 44 + 3, v / 36, 2, 445) + (noise2(u / 5, v / 7, 446) - 0.5) * 0.05;
+    const shade = hw - u < 7 + noise2(v / 11, 7, 447) * 6 || v < -hh + CURL.top + 2 + noise2(u / 9, 8, 448) * 2 || v > hh - CURL.foot - 3 - noise2(u / 8, 9, 449) * 3;
+    const crease = Math.abs(v - (hh * 0.2 + u * 0.12 + noise2(u / 13, 10, 450) * 3)) < 0.6 && hash2(Math.round(u / 3), 11, 451) > 0.3;
+    const speck = hash2(x, y, 452) > 0.992;
+    put(x, y, shade || crease || speck ? C.buffDark : bulge > 0.47 ? C.buffLight : C.buff);
   }
 }
 
 /**
- * A roll's end seen into it, a little from the side: an upright oval, loosely rolled and hollow, as the concept art's
- * scrolls are: a broad lit band of paper round it (its outer turn, standing loose), a dark hollow inside, and one or two
- * loose inner turns as thin lit curves winding in. `du`, `dv` from the oval's middle, `r` its half height. Returns a
- * place of the palette, or 0 outside.
+ * The scroll's two ends. The top is rolled up toward the viewer: a round bar lit from above, a dark line under it,
+ * its spiral showing where it sticks out on the left. The foot curls over on the right, showing the sheet's darker
+ * back, its spiral at the right end.
  */
-function rollEnd(du: number, dv: number, r: number, x: number, y: number, back: boolean): number {
-  const far = Math.hypot(du / 0.66, dv) / r;
-  if (far > 1) return 0;
-  if (far > 0.9) return INK_PLACE;
-  const angle = Math.atan2(dv, du);
-  // each paper surface lit along its upper left
-  const lit = 0.5 + 0.5 * Math.cos(angle + 2.3);
-  if (far > 0.62) return far < 0.67 ? INK_PLACE : skin((back ? 0.5 : 0.6) + lit * 0.3, x, y);
-  // the loose inner turns: a spiral of thin paper winding in, the hollow dark between
-  const winding = (far * 1.9 + (angle + Math.PI) / (Math.PI * 2)) % 1;
-  if (far > 0.14 && winding > 0.72 && winding < 0.9) return skin(0.46 + lit * 0.3, x, y);
-  return skin(0.08 + far * 0.18, x, y);
-}
-
-/**
- * The two rolls. The top one lies across the sheet's head, a fat cylinder lit along its upper side, a bright edge where
- * the light rolls over it, dark where it turns under onto the sheet, its spiral big at the left end. The foot's roll is
- * the sheet rolled up and toward the eye from the middle to the right: its back shows, a little darker, its spiral at
- * the right end.
- */
-function scrollRolls(out: Bitmap, { hw, hh, put, at }: Scroll): void {
-  const cylinder = (t: number, back: boolean, u: number): number => {
-    const lit = Math.sin(Math.PI * Math.min(1, t * 1.12)) ** 0.7;
-    let value = (back ? 0.36 : 0.42) + lit * (back ? 0.44 : 0.54) - Math.max(0, t - 0.74) * 1.2 - (u / hw) * 0.1;
-    if (Math.abs(t - 0.24) < 0.07) value += 0.1; // the light rolling over its top
-    return value;
+function scrollCurls(out: Bitmap, { hw, hh, put, at }: Scroll): void {
+  const bar = (t: number, back: boolean) => (back
+    ? (t < 0.14 ? C.umberDark : t < 0.36 ? C.buffDeep : t < 0.7 ? C.buffDark : t < 0.9 ? C.buffDeep : C.umberDark)
+    : (t < 0.12 ? C.umber : t < 0.4 ? C.buffLight : t < 0.7 ? C.buff : t < 0.9 ? C.buffDark : C.umberDark));
+  // a roll's end, seen into it: a ring, the turns inside as a darker hook
+  const spiral = (du: number, dv: number, r: number): number => {
+    const far = Math.hypot(du / 0.62, dv) / r;
+    if (far > 1) return 0;
+    if (far > 0.78) return C.umberDark;
+    const turn = Math.atan2(dv, du);
+    return Math.abs(far - (0.28 + ((turn + Math.PI) / (Math.PI * 2)) * 0.34)) < 0.11 ? C.umber : far < 0.2 ? C.umberDark : C.buffDark;
   };
   for (let y = 0; y < out.height; y++) for (let x = 0; x < out.width; x++) {
     const { u, v } = at(x, y);
-    const top = topRoll(u, hw, hh), foot = footRoll(u, hw, hh);
-    const tt = (v - (top.mid - top.r)) / (2 * top.r);
-    if (tt >= 0 && tt < 1 && u > -hw - 2 && u < hw + 3 - Math.abs(tt - 0.5) * 3) {
-      put(x, y, tt > 0.93 ? INK_PLACE : skin(cylinder(tt, false, u) + (fbm(u / 26, tt * 3, 2, 455) - 0.5) * 0.06, x, y));
-    }
-    // the roll's loose outer turn: the sheet's top edge hangs down a little over its front, the paper's back showing,
-    // its edge wavering, lying loose from the left end to past the middle
-    const lip = 2.2 + noise2(u / 13, 3, 457) * 2.6 - smooth(-0.1, 0.55, u / hw) * 4;
-    const tl = v - (top.mid + top.r * 0.55);
-    if (lip > 0.5 && tl >= 0 && tl < lip + 1 && u > -hw - 1) put(x, y, tl >= lip ? INK_PLACE : skin(0.5 - tl * 0.04 + (fbm(u / 20, 1, 2, 458) - 0.5) * 0.08, x, y));
-    if (foot.r > 1) {
-      const tf = (v - (foot.mid - foot.r)) / (2 * foot.r);
-      if (tf >= 0 && tf < 1 && u < hw + 4 - Math.abs(tf - 0.5) * 3) {
-        put(x, y, tf < 0.06 || tf > 0.94 ? INK_PLACE : skin(cylinder(tf, true, u) + (fbm(u / 26, tf * 3, 2, 456) - 0.5) * 0.06, x, y));
-      }
-    }
-    const head = topRoll(-hw, hw, hh), tail = footRoll(hw, hw, hh);
-    const lead = rollEnd(u + hw + 1, v - head.mid + 1, head.r * 1.35, x, y, false);
-    const trail = rollEnd(u - hw - 4, v - tail.mid, tail.r * 1.25, x, y, true);
-    if (lead) put(x, y, lead);
-    if (trail) put(x, y, trail);
+    const top = (v + hh) / CURL.top, foot = (v - (hh - CURL.foot)) / CURL.foot;
+    if (top >= 0 && top < 1 && u > -hw - 5 && u < hw + 1 - Math.abs(top - 0.5) * 3) put(x, y, bar(top, false));
+    if (foot >= 0 && foot < 1 && u > curlFrom(hw) + Math.abs(foot - 0.5) * 4 && u < hw + 6) put(x, y, bar(foot, true));
+    const head = spiral(u + hw + 5, v + hh - CURL.top / 2, CURL.top / 2 + 1), tail = spiral(u - hw - 6, v - hh + CURL.foot / 2, CURL.foot / 2 + 1);
+    if (head) put(x, y, head);
+    if (tail) put(x, y, tail);
   }
 }
 
@@ -193,12 +102,12 @@ function scrollRolls(out: Bitmap, { hw, hh, put, at }: Scroll): void {
 function flourish({ put }: Scroll, cx: number, y: number, half: number): void {
   for (let k = -half; k <= half; k++) {
     const t = k / half, wave = Math.round(Math.sin(t * Math.PI * 1.5) * 1.6 - t * cx * CURL.turn * 0.5);
-    put(cx + k, y + wave, RED_PLACE);
-    if (Math.abs(t) < 0.55) put(cx + k, y + wave + 1, RED_DEEP_PLACE);
+    put(cx + k, y + wave, C.redDark);
+    if (Math.abs(t) < 0.55) put(cx + k, y + wave + 1, C.redDark);
   }
   for (const side of [-1, 1]) for (let a = 0; a < 5.2; a += 0.2) {
     const r = 3.4 - a * 0.5;
-    put(Math.round(cx + side * (half + 1 - r * Math.sin(a) * 0.9)), Math.round(y + (side < 0 ? -1.6 : 1.6) * 1 - side * (r * Math.cos(a) - 3.4) - side * half * CURL.turn), RED_PLACE);
+    put(Math.round(cx + side * (half + 1 - r * Math.sin(a) * 0.9)), Math.round(y + (side < 0 ? -1.6 : 1.6) * 1 - side * (r * Math.cos(a) - 3.4) - side * half * CURL.turn), C.redDark);
   }
 }
 
@@ -208,8 +117,8 @@ function scrollEdge(out: Bitmap): void {
   const filled = pixels.map((p) => (p !== 0 ? 1 : 0));
   const on = (x: number, y: number) => x >= 0 && y >= 0 && x < w && y < h && filled[y * w + x] === 1;
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-    if (on(x, y)) { if (!on(x - 1, y) || !on(x + 1, y) || !on(x, y - 1) || !on(x, y + 1)) pixels[y * w + x] = INK_PLACE; }
-    else if (on(x + 5, y - 5) || on(x + 4, y - 5) || on(x + 5, y - 4)) pixels[y * w + x] = SHADOW_PLACE;
+    if (on(x, y)) { if (!on(x - 1, y) || !on(x + 1, y) || !on(x, y - 1) || !on(x, y + 1)) pixels[y * w + x] = C.umberDark; }
+    else if (on(x + 5, y - 5) || on(x + 4, y - 5) || on(x + 5, y - 4)) pixels[y * w + x] = C.ink;
   }
 }
 
