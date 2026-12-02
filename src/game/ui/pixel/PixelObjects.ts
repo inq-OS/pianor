@@ -274,6 +274,18 @@ export interface PixelButtonOptions {
 /** Space between a button's frame and its icon, and between the icon and the label, in art pixels. */
 const ICON_PAD = 3;
 
+/** `bitmap` leaned with a slanted line (`PixelButtonOptions.rise`): each column raised by the rise up to it across `width`
+ * from the box's left side (`FOCUS_RING` in), sides upright, the picture taller by `rise`. */
+function leaning(bitmap: Bitmap, rise: number, width: number): Bitmap {
+  if (rise === 0) return bitmap;
+  const out = createBitmap(bitmap.width, bitmap.height + rise);
+  for (let x = 0; x < bitmap.width; x++) {
+    const lift = Math.max(0, Math.min(rise, Math.round(((x - FOCUS_RING) * rise) / width)));
+    for (let y = 0; y < bitmap.height; y++) out.pixels[(y + rise - lift) * out.width + x] = bitmap.pixels[y * bitmap.width + x]!;
+  }
+  return out;
+}
+
 /** A tappable panel with a label. Fires on release, so the tap that started a new scene cannot press a button there. */
 export class PixelButton {
   readonly objects: Phaser.GameObjects.GameObject[];
@@ -418,7 +430,10 @@ export class PixelButton {
     }
     const { x, y, width, height } = this.box;
     const over = this.overhang();
-    this.ring = this.isBubble() ? new PixelImage(this.panel.scene, x - over - 2, y - over - 2, optionFocus(width + 2 * over)) : new PixelImage(this.panel.scene, x - FOCUS_RING, y - FOCUS_RING, focusRingBitmap(width, height));
+    const rise = Math.round(this.options.rise ?? 0);
+    this.ring = this.isBubble()
+      ? new PixelImage(this.panel.scene, x - over - 2, y - over - 2, optionFocus(width + 2 * over))
+      : new PixelImage(this.panel.scene, x - FOCUS_RING, y - FOCUS_RING - rise, leaning(focusRingBitmap(width, height), rise, width));
     this.panel.parentContainer?.add(this.ring);
     // a picture (or a button of only its icon, as the settings' choices) has no label on it: the keyboard shows its name at once
     if (this.unlabelled()) {
