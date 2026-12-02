@@ -405,7 +405,11 @@ export class ProfileDashboardScene extends PixelScene {
       e.stopImmediatePropagation();
     });
     // a practice tug still playing when the room closes is silenced and not kept
-    this.events.once('shutdown', () => { this.tug?.stop(); this.tug = null; });
+    this.events.once('shutdown', () => {
+      if (this.tug) contextOf(this).placeSounds?.setPlaying(false);
+      this.tug?.stop();
+      this.tug = null;
+    });
     super.create();
   }
 
@@ -1550,6 +1554,8 @@ export class ProfileDashboardScene extends PixelScene {
   /** The intro's tug: the teacher against the student on the lesson, at level 1, keeping nothing (as Kiur's practice tug). */
   private introTug(player: string, lesson: Chart, visit: number): void {
     const context = contextOf(this);
+    // the place and its effects fall silent while the student plays (ft_1_40.AC3, ft_1_42.AC3)
+    context.placeSounds?.setPlaying(true);
     this.tug = TugView.open(this, this.overlayLayer(), {
       chart: lesson,
       character: { id: 'teacher' },
@@ -1562,6 +1568,7 @@ export class ProfileDashboardScene extends PixelScene {
       playing: () => undefined,
       ended: () => {
         this.tug = null;
+        context.placeSounds?.setPlaying(false);
         if (visit !== this.worldVisit || !this.sys.isActive()) return;
         if (this.introSkipped) this.endIntro(player);
         else void this.runIntro(player, 'end', visit);
@@ -1596,6 +1603,7 @@ export class ProfileDashboardScene extends PixelScene {
     if (!chart) return;
     const plays = playResultsFromLog(context.profiles.profile.practice, chart.id, chart.bars.length, (iso) => dayString(new Date(iso)), DEFAULT_EVALUATION_RULES);
     const level = trainerLevel((l) => tugGate({ plays, piece: chart.id, level: l, rules: TUG_RULES, lastPlays: DEFAULT_EVALUATION_RULES.lastPlays, cleanPlaysSinceLost: 0, cooldownCleanPlays: 0 }).open);
+    context.placeSounds?.setPlaying(true);
     this.tug = TugView.open(this, this.overlayLayer(), {
       chart,
       character: { id: 'kiur' },
@@ -1609,6 +1617,7 @@ export class ProfileDashboardScene extends PixelScene {
       playing: () => undefined,
       ended: () => {
         this.tug = null;
+        context.placeSounds?.setPlaying(false);
         if (this.sys.isActive()) this.redraw();
       },
     });

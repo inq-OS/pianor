@@ -365,7 +365,12 @@ export class SettingsScene extends PixelScene {
     this.setting(0, 1, t('settings.music'), music, profiles.musicVolume, (value) => profiles.updateMusicVolume(value));
     // how loud the sound effects are (ft_1_42): the knock at the door, the telephone, the prize; the same steps again
     const effects = AMBIENCE_VOLUMES.map((value): Choice<AmbienceVolume> => ({ value, label: t(EFFECTS_LABELS[value]), symbol: effectsSymbol(value) }));
-    this.setting(0, 2, t('settings.effects'), effects, profiles.effectsVolume, (value) => profiles.updateEffectsVolume(value));
+    // a press plays the prize's sparkle at the new step, so the step is heard (ergonomics review)
+    this.setting(0, 2, t('settings.effects'), effects, profiles.effectsVolume, async (value) => {
+      const saved = await profiles.updateEffectsVolume(value);
+      if (saved) contextOf(this).soundEffects?.play('prize');
+      return saved;
+    });
   }
 
 }

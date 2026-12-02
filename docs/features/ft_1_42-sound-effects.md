@@ -19,8 +19,8 @@ The notes, their weights and the setting's picture are AX-3 provisional.
 
 - **ft_1_42.AC1** Each effect is a short figure of a few piano notes, under two seconds, on keys the EZ-220 has: a knock (two taps, then a note), a sparkle up an arpeggio, a bell telephone's two short trills, a step up that comes to rest (paid), a soft fall (declined, no harsher: AX-2).
 - **ft_1_42.AC2** In the room: the knock when a carrier comes to the door while the room is open (not on entering, when the carrier is already there); the sparkle when the carrier gives the prize; the ring once a visit, as the telephone starts ringing (ft_1_34); paid or declined when a cash-in the student asked for is answered on the phone.
-- **ft_1_42.AC3** Nothing plays while the student plays, or while a tug or a teaching is on: an effect then is let go, not kept for later.
-- **ft_1_42.AC4** One setting on the settings book's Sound page, under the music: a bell with one to three sound arcs (struck out when off), starting at the middle step, stepping as the place sounds and the music do; kept per player with no version bump (d069.3).
+- **ft_1_42.AC3** Nothing plays while the student plays, or while a tug or a teaching is on (in a place, or Kiur's and the intro's in the room): an effect then is let go, not kept for later.
+- **ft_1_42.AC4** One setting on the settings book's Sound page, under the music: a bell with one to three sound arcs (struck out when off), starting at the middle step, stepping as the place sounds and the music do, a press playing the prize's sparkle at the new step so the step is heard; kept per player with no version bump (d069.3).
 - **ft_1_42.AC5** [human] The maintainer hears the effects in the game on the laptop, and on the EZ-220 when the computer plays through the keyboard.
 
 ## TODO
