@@ -708,6 +708,7 @@ export class PracticeScene extends PixelScene {
       if (!drag || !pointer.isDown || this.severalFingers) return;
       if (!drag.moved && Math.abs(pointer.y - drag.y) <= TAP_SLIP) return;
       drag.moved = true;
+      this.disarmBar(); // as the wheel does: a bar pressed once goes when the sheet moves by hand (core_03 rule 8)
       fingerDown = null;
       this.playSession.staffView?.scrollBy(drag.y - pointer.y);
       drag.y = pointer.y;
