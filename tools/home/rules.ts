@@ -35,6 +35,20 @@ export function isPrivateAddress(address: string): boolean {
   return v6 === '::1' || /^f[cd][0-9a-f]{0,2}:/u.test(v6) || /^fe[89ab][0-9a-f]?:/u.test(v6);
 }
 
+/** Adapter names of virtual networks a phone cannot reach (WSL, Hyper-V, VirtualBox, VMware, Docker, VPNs). */
+const VIRTUAL_ADAPTER = /vethernet|wsl|hyper-v|virtualbox|vmware|vmnet|docker|^br-|virbr|^veth|tailscale|zerotier|wireguard|^utun|^tun|^tap/iu;
+
+/**
+ * The machine's private addresses, the one a phone most likely reaches first (the pairing code points at the first):
+ * an adapter with a default gateway (where the system tells), then one whose name is not a virtual network's, then
+ * 192.168.x.x (home routers) before 10.x.x.x before 172.16-31.x.x (the range WSL and Docker take).
+ */
+export function rankAddresses(found: readonly { name: string; address: string; gateway?: boolean }[]): string[] {
+  const prefix = (a: string) => (a.startsWith('192.168.') ? 0 : a.startsWith('10.') ? 1 : a.startsWith('172.') ? 2 : 3);
+  const score = (n: { name: string; address: string; gateway?: boolean }) => (n.gateway === false ? 20 : 0) + (VIRTUAL_ADAPTER.test(n.name) ? 10 : 0) + prefix(n.address);
+  return [...found].sort((a, b) => score(a) - score(b)).map((n) => n.address).filter((a, i, all) => all.indexOf(a) === i);
+}
+
 /**
  * Whether a Host header names this machine on the port (against DNS rebinding): `localhost`, a loopback address or one of
  * the machine's own addresses, with the port.
