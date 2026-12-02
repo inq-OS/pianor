@@ -1,12 +1,24 @@
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { activeScenes, expectNoErrors, openGame, pressPracticeButton, waitForScene } from './helpers';
+import { activeScenes, buttonPoint, expectNoErrors, openGame, sceneButton, waitForScene } from './helpers';
 
 /**
  * The staff alone on the screen (ft_0_09 rule 1): the Focus cell or K lays the staff out again over the whole screen with
- * nothing around it; a click anywhere brings the rest back and does nothing else, Esc does so before its usual meaning,
- * and the piano keys go on playing.
+ * nothing around it but a faint sign of the way back; a click anywhere brings the rest back and does nothing else (not the
+ * second click of a double click that entered it), Esc does so before its usual meaning, and the piano keys go on playing.
  */
+
+/** Presses this soon after entering are ignored (`FOCUS_DEAF_MS`): a test waits a little longer before its click. */
+const PAST_DEAF_MS = 400;
+
+/** The focus's corner sign: whether it is drawn, how faint, and whether it takes presses (it must not). */
+const focusSign = (page: Page) =>
+  page.evaluate(() => {
+    type Node = { name: string; alpha: number; input?: unknown; list?: Node[] };
+    const find = (nodes: Node[]): Node | undefined => nodes.reduce<Node | undefined>((hit, o) => hit ?? (o.name === 'focusSign' ? o : find(o.list ?? [])), undefined);
+    const sign = find((window.__game.scene.getScene('practice') as unknown as { children: { list: Node[] } }).children.list);
+    return sign ? { alpha: sign.alpha, pressable: sign.input !== undefined && sign.input !== null } : null;
+  });
 const startScene = (page: Page, key: string, data: object = {}) =>
   page.evaluate(({ k, d }) => (window.__game.scene.getScenes(true)[0] as unknown as { scene: { start(key: string, data: unknown): void } }).scene.start(k, d), { k: key, d: data });
 
@@ -47,9 +59,19 @@ test.describe('the staff alone on the screen (ft_0_09 rule 1)', () => {
     await waitForScene(page, 'practice');
     const before = await practice(page);
     expect(before.focus).toBe(false);
-    await pressPracticeButton(page, 'Focus');
+    expect(await focusSign(page)).toBeNull();
+    // the cell names its key; a double click on it enters the focus and stays there (its second press is ignored)
+    const cell = await sceneButton(page, 'practice', 'Focus');
+    const tooltip = await page.evaluate((i) => (window.__game.scene.getScene('practice').buttons as { options: { tooltip?: string } }[])[i]!.options.tooltip ?? '', cell);
+    expect(tooltip).toMatch(/\[K\]$/);
+    const at = await buttonPoint(page, 'practice', cell);
+    await page.mouse.dblclick(at.x, at.y);
     await expect.poll(async () => (await practice(page)).focus).toBe(true);
+    await page.waitForTimeout(PAST_DEAF_MS);
     const focused = await practice(page);
+    expect(focused.focus).toBe(true);
+    // a faint sign of the way back that is no button
+    expect(await focusSign(page)).toEqual({ alpha: 0.4, pressable: false });
     // nothing but the staff: no strip, no corners, no buttons; it starts at the top and has more rows, its lines no smaller
     expect(focused.buttons).toBe(0);
     expect(focused.top).toBe(0);
@@ -66,6 +88,7 @@ test.describe('the staff alone on the screen (ft_0_09 rule 1)', () => {
     // a click where the door stands (top left) only brings the rest back: the screen is not left
     await page.keyboard.press('k');
     await expect.poll(async () => (await practice(page)).focus).toBe(true);
+    await page.waitForTimeout(PAST_DEAF_MS);
     const door = await pagePoint(page, 8, 8);
     await page.mouse.click(door.x, door.y);
     await expect.poll(async () => (await practice(page)).focus).toBe(false);
@@ -73,6 +96,7 @@ test.describe('the staff alone on the screen (ft_0_09 rule 1)', () => {
     expect(after.atDoor).toBe(false);
     expect(await activeScenes(page)).toEqual(['practice']);
     expect(after.rows).toBe(before.rows);
+    expect(await focusSign(page)).toBeNull();
     expectNoErrors(errors);
   });
 

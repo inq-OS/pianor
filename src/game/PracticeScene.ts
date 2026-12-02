@@ -60,6 +60,11 @@ import { LearnSession, markersFor } from './practice/LearnSession';
 import { passHeldFor } from '../core/judge/keyBash';
 
 const RESULTS_DELAY_MS = 1000;
+/** Presses this soon after entering the focus are ignored, so a double click on its cell stays in it (ft_0_09 rule 1). AX-3 provisional. */
+const FOCUS_DEAF_MS = 300;
+/** The focus's corner sign: art pixels from the paper's top and right edges, and how faint it is (ft_0_09 rule 1). AX-3 provisional. */
+const FOCUS_SIGN_EDGE = 7;
+const FOCUS_SIGN_ALPHA = 0.4;
 /** The loop (ft_1_12): how long the score of a pass stays past the last bar before the piece starts again at bar 1. */
 const PASS_SCORE_MS = 2000;
 /**
@@ -375,6 +380,8 @@ export class PracticeScene extends PixelScene {
   private staffFocus = false;
   /** A press that began in focus: its lift brings the screen back and does nothing else (ft_0_09 rule 1). */
   private focusPress = false;
+  /** When the focus was entered (page time): presses in the first `FOCUS_DEAF_MS` are ignored, so a double click on the cell stays in it. */
+  private focusFrom = Number.NEGATIVE_INFINITY;
 
   constructor() {
     super('practice');
@@ -502,6 +509,7 @@ export class PracticeScene extends PixelScene {
     // the focus lasts through the restarts of this visit (a lap, a tempo change, a learning run): the screen is drawn whole
     this.staffFocus = data.focus === true;
     this.focusPress = false;
+    this.focusFrom = Number.NEGATIVE_INFINITY;
     this.wholeScreen = this.staffFocus;
     this.takeLearnCarry(data);
     delete this.startData.sectionChips;
@@ -676,7 +684,8 @@ export class PracticeScene extends PixelScene {
       // in the focus a press of any button, a finger too, is the focus's: its lift brings the screen back (ft_0_09 rule 1)
       if (this.staffFocus) {
         fingerDown = null;
-        this.focusPress = true;
+        // the second press of a double click on the Focus cell, just after it entered, is ignored: the focus stays
+        this.focusPress = performance.now() - this.focusFrom >= FOCUS_DEAF_MS;
         return;
       }
       if (pointer.wasTouch) {
@@ -1617,7 +1626,7 @@ export class PracticeScene extends PixelScene {
   /**
    * The staff alone on the whole screen (ft_0_09 rule 1): laid out again for every row, at the player's own lines, so the
    * notes grow; the marks, the hints, the beat lanes and a learning run's prizes stay on it, and nothing else is drawn (no
-   * strip, door, gear, Kiur, song map, stats pane or ramp panel). AX-3 provisional: no mark that the focus is on.
+   * strip, door, gear, Kiur, song map, stats pane or ramp panel) but a faint sign of the way back in the paper's corner.
    */
   private drawFocus(): void {
     this.sky();
@@ -1635,6 +1644,9 @@ export class PracticeScene extends PixelScene {
     }
     this.markSection();
     this.playSession.setMascot(null);
+    // a faint sign in the paper's top right corner that there is a way back; no button: any press brings the rest back
+    const sign = recolor(TOOL_ICONS.focusOut, { [C.white]: C.ink });
+    this.overStaff().add(new PixelImage(this, this.px.width - sign.width - FOCUS_SIGN_EDGE, FOCUS_SIGN_EDGE, sign).setAlpha(FOCUS_SIGN_ALPHA).setName('focusSign'));
   }
 
   /**
@@ -1646,6 +1658,7 @@ export class PracticeScene extends PixelScene {
     if (this.staffFocus === on) return;
     this.staffFocus = on;
     this.focusPress = false;
+    this.focusFrom = on ? performance.now() : Number.NEGATIVE_INFINITY;
     this.wholeScreen = on;
     this.startData = { ...this.startData, focus: on };
     this.redraw();
