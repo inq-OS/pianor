@@ -79,3 +79,60 @@ test.describe('snippet missions: the teacher writes and sends one (ft_Y_21, d318
     expectNoErrors(errors);
   });
 });
+test.describe('snippet missions: the student practises one (ft_Y_21)', () => {
+  test('ft_Y_21.AC5 ft_Y_21.AC6 a snippet on the list opens its bars in Tempo mode at its tempo with the goal on A; a clean lap steps it up in the book; Back is the room', async ({ page }) => {
+    const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
+    await clickButton(page, 'profiles', 0);
+    await waitForScene(page, 'profile');
+    const list = `l-snip-${Date.now().toString(36)}`;
+    // the teacher's snippet, delivered: what the Snippet page sends once the carrier has handed it over
+    await page.evaluate(async (list) => {
+      const { teacher, profiles } = window.__game.registry.get('context');
+      const player = profiles.profile.id as string;
+      const done = await teacher.home.change((book: { players: { id: string; name: string }[]; lists: List[] }) => {
+        const players = [...book.players.filter((p) => p.id !== player).slice(-8), { id: player, name: 'A' }];
+        const lists = book.lists.map((l) => (l.player === player && ['sent', 'delivered', 'complete'].includes(l.state) ? { ...l, state: 'withdrawn' } : l));
+        const snippet = { piece: 'au-clair-de-la-lune', from: 3, to: 4, startBpm: 53, stepBpm: 5, goalBpm: 66, goalLaps: 2 };
+        const sent = {
+          id: list, player, carrier: { kind: 'kiur' }, prize: { kind: 'none' }, state: 'delivered',
+          errands: [{ id: 'e1', picture: 'snippet', words: 'Au Clair de la Lune', state: 'open', lineOwed: false, snippet, progress: { bpm: 53, streak: 0 } }],
+        };
+        return { ok: true, book: { ...book, players, lists: [...lists, sent] } };
+      });
+      if (!done.ok) throw new Error(`the book was not written: ${done.why}`);
+    }, list);
+    // the room reads the book while it is open; then the list in the backpack opens its sheet
+    await expect.poll(() => page.evaluate(() => {
+      const room = window.__game.scene.getScene('profile') as unknown as { errandBook: { lists: List[] } | null; openErrandSheet(): void; errandsShown: { sheet: boolean } };
+      if (room.errandBook?.lists.some((l) => l.errands.some((e) => e.picture === 'snippet') && l.state === 'delivered')) room.openErrandSheet();
+      return room.errandsShown.sheet;
+    }), { timeout: 15_000 }).toBe(true);
+    const row = await page.evaluate(() => (window.__game.scene.getScene('profile').buttons as { options: { label: string } }[]).findIndex((b) => b.options.label.startsWith('Au Clair de la Lune 3-4')));
+    expect(row).toBeGreaterThan(-1);
+    await clickButton(page, 'profile', row);
+    await waitForScene(page, 'practice');
+    const shown = () => page.evaluate(() => {
+      const scene = window.__game.scene.getScene('practice') as unknown as { chart: { id: string }; percent: number; transport: unknown; playSession: { staffView: { sectionMarksShown: string[] } } };
+      return { chart: scene.chart.id, percent: Math.round(scene.percent), tempo: scene.transport !== null, marks: scene.playSession.staffView.sectionMarksShown };
+    });
+    await expect.poll(async () => (await shown()).chart).toBe('au-clair-de-la-lune#bars-3-4');
+    const first = await shown();
+    expect(first.percent).toBe(80); // 53 of 66 BPM
+    expect(first.tempo).toBe(true);
+    expect(first.marks[0]).toMatch(/^A ♩53 ↻1 →♩66 ✓2$/u);
+    // a clean lap, as the judge reports one at its end: the tempo steps up by 5 and the book's errand follows
+    await page.evaluate(() => (window.__game.scene.getScene('practice') as unknown as { onCompleted(r: unknown): void }).onCompleted({ accuracy: 1, mistakes: 0, timing: { score: 100 } }));
+    await expect.poll(async () => (await shown()).marks[0] ?? '').toMatch(/^A ♩58▲ ↻2 →♩66 ✓2$/u);
+    await expect.poll(() => page.evaluate(async (list) => {
+      const read = await window.__game.registry.get('context').teacher.home.readBook();
+      return read.ok ? (read.book as { lists: List[] }).lists.find((l) => l.id === list)?.errands[0]?.progress : null;
+    }, list)).toEqual({ bpm: 58, streak: 0 });
+    await page.keyboard.press('Escape');
+    await waitForScene(page, 'profile');
+    // tidy: the list is taken back, so the shared book holds no open list for later tests
+    await page.evaluate(async (list) => {
+      await window.__game.registry.get('context').teacher.home.change((book: { lists: List[] }) => ({ ok: true, book: { ...book, lists: book.lists.map((l) => (l.id === list ? { ...l, state: 'withdrawn' } : l)) } }));
+    }, list);
+    expectNoErrors(errors);
+  });
+});

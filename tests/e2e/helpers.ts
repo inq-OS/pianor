@@ -290,9 +290,16 @@ export async function openSettings(page: Page): Promise<void> {
 /** Chrome says this on machines whose audio device is busy or missing; it is not a fault of the game (see CLAUDE.md). */
 const KNOWN_NOISE = /AudioContext encountered an error from the audio device/;
 
-/** The errors of a page that are faults of the game: `list` without Chrome's known noise. */
+/**
+ * A write of the errands book that met another write answers 409, and the home client reads the book again and retries
+ * (`homeClient.change`): by design, not a fault. Chrome still logs the refused request. The book is the one file of the
+ * local server that tests running side by side share (each room writes its player's week into it).
+ */
+const BOOK_RETRY = /the server responded with a status of 409 \(Conflict\)/;
+
+/** The errors of a page that are faults of the game: `list` without Chrome's known noise and the book's retried writes. */
 export function realPageErrors(list: readonly string[]): string[] {
-  return list.filter((message) => !KNOWN_NOISE.test(message));
+  return list.filter((message) => !KNOWN_NOISE.test(message) && !BOOK_RETRY.test(message));
 }
 
 export function expectNoErrors(errors: PageErrors): void {

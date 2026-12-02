@@ -63,3 +63,17 @@ export function snippetAfterLap(snippet: Snippet, progress: SnippetProgress, cle
   if (progress.bpm < snippet.goalBpm) return clean ? { bpm: Math.min(snippet.goalBpm, progress.bpm + snippet.stepBpm), streak: 0 } : progress;
   return { bpm: progress.bpm, streak: clean ? progress.streak + 1 : 0 };
 }
+
+/** Where the practice screen opens a snippet: its bars as a section (0-based, as the staff counts) and the tempo as a percent of the piece's own. */
+export function snippetPractice(snippet: Snippet, progress: SnippetProgress, pieceBpm: number): { section: { first: number; last: number }; percent: number } {
+  return { section: { first: snippet.from - 1, last: snippet.to - 1 }, percent: (progress.bpm / pieceBpm) * 100 };
+}
+
+/**
+ * The goal beside the A mark while it is played, in symbols only (d312): below the goal tempo the goal still ahead
+ * ("→♩144 ✓8"), at it the clean laps in a row of the goal ("✓3/8").
+ */
+export function snippetGoalMark(snippet: Snippet, progress: SnippetProgress): string {
+  if (progress.bpm < snippet.goalBpm) return `→♩${snippet.goalBpm} ✓${snippet.goalLaps}`;
+  return `✓${Math.min(progress.streak, snippet.goalLaps)}/${snippet.goalLaps}`;
+}
