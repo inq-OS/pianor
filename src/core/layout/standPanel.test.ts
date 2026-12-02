@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { STAND_PICTURE, WORDED_GAP, standPanel } from './standPanel';
+import { STAND_GAP, STAND_ROW, STAND_PICTURE, WORDED_GAP, standPanel } from './standPanel';
 import type { Rect } from './rect';
 
 const inside = (inner: Rect, outer: Rect) => inner.x >= outer.x && inner.y >= outer.y && inner.x + inner.w <= outer.x + outer.w && inner.y + inner.h <= outer.y + outer.h;
@@ -45,5 +45,18 @@ describe("the stand's panel of pictures (ft_1_08.AC11)", () => {
     const [a, b] = standPanel(room, 2, WORDED_GAP).cells;
     expect(b!.x - (a!.x + a!.w)).toBe(WORDED_GAP);
     expect(WORDED_GAP).toBeGreaterThanOrEqual(20);
+  });
+
+  it("the stand's five lie as three over two, the two between the three, spaced out", () => {
+    const room = { x: 0, y: 12, w: 320, h: 163 };
+    const { panel, cells } = standPanel(room, 5, STAND_GAP, STAND_ROW);
+    const rows = [...new Set(cells.map((c) => c.y))];
+    expect(rows).toHaveLength(2);
+    expect(cells.filter((c) => c.y === rows[0]).length).toBe(3);
+    // each of the lower two sits under the gap between two of the upper three, as rings are hung
+    for (const [low, a, b] of [[3, 0, 1], [4, 1, 2]] as const) expect(Math.abs(cells[low]!.x + cells[low]!.w / 2 - (cells[a]!.x + cells[a]!.w + cells[b]!.x) / 2)).toBeLessThanOrEqual(1);
+    expect(cells[1]!.x - (cells[0]!.x + cells[0]!.w)).toBe(STAND_GAP);
+    expect(STAND_GAP).toBeGreaterThan(6);
+    expect(inside(panel, room)).toBe(true);
   });
 });

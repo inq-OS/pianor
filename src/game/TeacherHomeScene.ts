@@ -7,6 +7,7 @@ import { guardPowerUser, teacherEntry } from './adminGuard';
 import { contextOf } from './context';
 import { giving } from './teacher/giving';
 import { startScene } from './scenes';
+import type { PowerUserData } from './PowerUserGateScene';
 import { handKeyOver } from '../io/home/handover';
 import { fixAskOf, type FixAnswer, type FixAsk, type FixState } from '../manager/fix';
 import { markManagerOpen } from '../manager/gate';
@@ -48,12 +49,16 @@ export class TeacherHomeScene extends PixelScene {
   private firstRow = 0;
   /** Whether the pairing code is drawn now (for the tests). */
   private codeDrawn = false;
+  /** Where Back leads, and whether the password is asked: the main menu (its gear, behind the password) or the room (the power user's desk, ft_Y_20.AC7). */
+  private from: NonNullable<PowerUserData['back']> = 'profiles';
 
   constructor() {
     super('teacherHome');
   }
 
-  init(): void {
+  init(data?: PowerUserData): void {
+    // a return from the piece maker (Fix) brings no data: it keeps where Back leads
+    if (data?.back) this.from = data.back;
     this.status = null;
     this.trouble = '';
     this.askingCode = false;
@@ -62,7 +67,8 @@ export class TeacherHomeScene extends PixelScene {
 
   override create(): void {
     super.create();
-    guardPowerUser(this);
+    // from the desk in the room a power user is in already: they gave their password to play as themselves (ft_Y_20.AC7)
+    guardPowerUser(this, { room: this.from === 'profile' });
     void this.fetchHome();
   }
 
@@ -128,10 +134,10 @@ export class TeacherHomeScene extends PixelScene {
     this.redraw();
   }
 
-  /** Back shuts the power user's tools too, so the main menu a child may see next never opens them without the password. */
+  /** Back shuts the power user's tools too, so the main menu or room a child may see next never opens them without the password. */
   protected override back(): void {
     contextOf(this).powerLock.lock();
-    startScene(this, 'profiles');
+    startScene(this, this.from);
   }
 
   /** What the scene shows, for the tests. */

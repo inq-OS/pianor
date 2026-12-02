@@ -37,12 +37,17 @@ export function teacherEntry(scene: Phaser.Scene): 'teacher' | 'teacherGate' {
   return contextOf(scene).teacher.lock.unlockedFor() > 0 ? 'teacher' : 'teacherGate';
 }
 
-/** Keeps a power user's screen (the errand manager) behind their own password; a player who is no power user goes to the main menu (ft_Y_20.AC6). */
-export function guardPowerUser(scene: Phaser.Scene): void {
+/**
+ * Keeps a power user's screen (the errand manager) behind their own password; a player who is no power user goes to the main
+ * menu (ft_Y_20.AC6). Opened from the desk in the room (`room`) it asks no password: the power user gave it to play as
+ * themselves (ft_Y_20.AC7).
+ */
+export function guardPowerUser(scene: Phaser.Scene, from: { room?: boolean } = {}): void {
   if (!fullAccess(scene)) {
     startScene(scene, 'profiles');
     return;
   }
+  if (from.room) return;
   guardLocked(scene, contextOf(scene).powerLock, 'powerUserGate');
 }
 

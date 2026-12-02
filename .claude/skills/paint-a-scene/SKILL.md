@@ -7,7 +7,7 @@ description: Use in pianor before painting or repainting any place picture (a Ke
 
 The handbook is [docs/art-direction.md](../../../docs/art-direction.md): read its rules (section 2) first. This skill is the order of work and the checks that can be measured. Where they disagree, the handbook is right.
 
-"Monkey Island 2" means the game as first released in 1991, pixel art, never its later remake; its skies come from The Curse of Monkey Island (1997). Reference pictures are studied, never copied, traced or committed (d084).
+"Monkey Island 2" means the game as first released in 1991, pixel art, never its later remake; its skies come from The Curse of Monkey Island (1997). Reference pictures are matched as closely as the picture needs, never traced, downscaled or committed (d320).
 
 ## 0. Size the job first
 
@@ -78,6 +78,6 @@ npm run art:diff -- <picture | kit [family] | figures | ui <sheet>> [hour] [--ba
 
 **Beside MI2 before every showing.** `python3 -I .claude/skills/study-a-picture/refcat.py beside <picture.png> --tags <setting>,<hour>` puts the picture over the three closest 1991 rooms of the same kind with the gauge per trait. Send that sheet with every pass the maintainer sees, and say the gauge's number and how it moved since the last pass. A drop is explained or fixed before the maintainer sees it; the maintainer's eye still outranks the number.
 
-**An art review before every showing**, and on every painter pull request: the `art-review` skill has a fresh reviewer gauge the pass, check it is no copy of an MI2 room, and critique it against the art direction. Its verdict is advice, sent beside the pictures; only the copy guard stops a merge.
+**An art review before every showing**, and on every painter pull request: the `art-review` skill has a fresh reviewer gauge the pass, run the trace check, and critique it against the art direction. Its verdict is advice, sent beside the pictures; nothing stops a merge.
 
 **Pictures made for the maintainer are sent, not opened** (the laptop-size screenshots, the beside sheets): you judged the picture from the 1x look, the `art:diff` sheet and the gauge's numbers, and opening a 1920 x 1080 copy again only adds tokens. A small change still makes and sends everything d228 asks for (the laptop-size view at every hour beside the picture it replaces, the art review, the beside-MI2 sheet) and adds its `art:diff` sheet; only the opening is saved. Follow art-direction section 5: all four hours, the picture in the game, side by side with the reference at the same zoom. Pictures for the maintainer stay in a local folder (`private/painter/`), never in git. Write the verdict as a plain rule with no date (art-direction section 5, step 6; d165).
