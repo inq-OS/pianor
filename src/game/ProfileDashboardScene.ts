@@ -72,7 +72,6 @@ import type { DayString } from '../core/contracts';
 import { pieceTitle } from '../core/text/pieceTitle';
 import { dayString } from '../io/teacher/teacherDesk';
 import { fullAccess } from './fullAccess';
-import { powerUserEntry } from './adminGuard';
 import { teacherStatuses } from './teacher/teacherStatuses';
 import { weekSummary } from './teacher/weekSummary';
 import { remindedOn, roomVisit } from './room/kiurDay';
@@ -1123,13 +1122,13 @@ export class ProfileDashboardScene extends PixelScene {
 
   /**
    * The desk to press, never during the intro. For a power user it is always the parent's desk: it opens the errand manager
-   * behind their own password, to send lists (ft_Y_20.AC7). For anyone else it is the student's board from the first list on (ft_Y_17.AC7).
+   * straight away, to send lists (ft_Y_20.AC7; they gave their own password to play as themselves). For anyone else it is the student's board from the first list on (ft_Y_17.AC7).
    */
   private deskButton(at: Rect, place: Rect): void {
     if (this.introStage) return;
     const desk = { ...place, x: at.x + place.x, y: at.y + place.y };
     if (fullAccess(this)) {
-      this.button({ ...rectCentre(desk), label: t('menu.errands'), tooltip: t('menu.errands'), picture: createBitmap(desk.w, desk.h), onClick: () => startScene(this, powerUserEntry(this), { back: 'profile' }) });
+      this.button({ ...rectCentre(desk), label: t('menu.errands'), tooltip: t('menu.errands'), picture: createBitmap(desk.w, desk.h), onClick: () => startScene(this, 'teacherHome', { back: 'profile' }) });
       return;
     }
     if (!this.boardHere()) return;

@@ -49,7 +49,7 @@ export class TeacherHomeScene extends PixelScene {
   private firstRow = 0;
   /** Whether the pairing code is drawn now (for the tests). */
   private codeDrawn = false;
-  /** Where Back leads: the main menu (its gear) or the room (the power user's desk, ft_Y_20.AC7). */
+  /** Where Back leads, and whether the password is asked: the main menu (its gear, behind the password) or the room (the power user's desk, ft_Y_20.AC7). */
   private from: NonNullable<PowerUserData['back']> = 'profiles';
 
   constructor() {
@@ -57,7 +57,8 @@ export class TeacherHomeScene extends PixelScene {
   }
 
   init(data?: PowerUserData): void {
-    this.from = data?.back ?? 'profiles';
+    // a return from the piece maker (Fix) brings no data: it keeps where Back leads
+    if (data?.back) this.from = data.back;
     this.status = null;
     this.trouble = '';
     this.askingCode = false;
@@ -66,7 +67,8 @@ export class TeacherHomeScene extends PixelScene {
 
   override create(): void {
     super.create();
-    guardPowerUser(this);
+    // from the desk in the room a power user is in already: they gave their password to play as themselves (ft_Y_20.AC7)
+    guardPowerUser(this, { room: this.from === 'profile' });
     void this.fetchHome();
   }
 

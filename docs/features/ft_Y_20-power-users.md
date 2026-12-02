@@ -19,7 +19,7 @@ AX-0: a power user is an adult or a tester; nothing here reaches the student's p
 2. **The mark** is a per-device record outside every player's profile (`pianor-admin/power-users`, schema version 1: the marked player ids), like the admin's password record, so an exported player never carries one. A missing, damaged or unknown record marks nobody. The admin sets it with a tick in the admin's player table, asked for confirmation first.
 3. **Worked out when a player is adopted** (a switch, a rename, an import, a delete), when a mark changes and when a password changes (`refresh` in `src/io/admin/powerUsers.ts`); scenes read the last answer (`fullAccess`, `src/game/fullAccess.ts`). A player never worked out has no access, so a slow or failed lookup fails closed.
 4. **Full access** (now): every scene of Keri, a closed one included (`openScenes`); every character in every scene; a character's offer to teach a draft piece. This replaces the player named `tester`.
-5. **The errand manager** (ft_Y_17) belongs to a power user, behind that player's own password, and no longer to the teacher's screen. A power user's desk in the room is always the parent's desk: pressed, it opens the errand manager the same way (behind their own password, Back returns to the room); any other player's desk is the student's board (ft_Y_17).
+5. **The errand manager** (ft_Y_17) belongs to a power user, behind that player's own password, and no longer to the teacher's screen. A power user's desk in the room is always the parent's desk: pressed, it opens the errand manager with no second password (they gave it to play as themselves; Back returns to the room); any other player's desk is the student's board (ft_Y_17).
 
 ## Acceptance criteria
 
@@ -28,8 +28,8 @@ AX-0: a power user is an adult or a tester; nothing here reaches the student's p
 - **ft_Y_20.AC3** A player not yet worked out has no full access, and unmarking takes full access away at once.
 - **ft_Y_20.AC4** A power user has every scene open, a closed one included; any other player only the scenes not closed.
 - **ft_Y_20.AC5** The admin's player table ticks a player as power user after a confirmation, and the tick shows the mark.
-- **ft_Y_20.AC6** The errand manager opens for a power user after their own password and is gone from the teacher's screen.
-- **ft_Y_20.AC7** A power user's desk in the room always opens the errand manager after their own password, with or without a list from home, and Back returns to the room; any other player's desk is the student's board from their first list on.
+- **ft_Y_20.AC6** The errand manager opens for a power user from the main menu's gear after their own password (from the desk see AC7) and is gone from the teacher's screen.
+- **ft_Y_20.AC7** A power user's desk in the room always opens the errand manager, with or without a list from home and with no second password, and Back returns to the room; any other player's desk is the student's board from their first list on.
 
 ## Plan
 

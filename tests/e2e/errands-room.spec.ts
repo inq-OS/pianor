@@ -253,7 +253,7 @@ test.describe('errands from home in the room (ft_Y_17)', () => {
     expectNoErrors(errors);
   });
 
-  test('ft_Y_20.AC7 a power user\'s desk always opens the errand manager behind their own password, and Back returns to the room', async ({ page }) => {
+  test('ft_Y_20.AC7 a power user\'s desk always opens the errand manager with no second password, and Back returns to the room', async ({ page }) => {
     const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
     await clickButton(page, 'profiles', 0);
     await waitForScene(page, 'profile');
@@ -281,12 +281,12 @@ test.describe('errands from home in the room (ft_Y_17)', () => {
     expect(await labels()).not.toContain('Your desk');
     await letGameRun(page, 5, 200);
     await page.screenshot({ path: 'test-results/errands-desk-power-user.png' });
+    // they gave their password to play as themselves: the desk asks none again
     await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Errands'));
-    await waitForScene(page, 'powerUserGate');
-    await page.keyboard.type('kodu');
-    await page.keyboard.press('Enter');
     await waitForScene(page, 'teacherHome');
-    // Back shuts the manager (the password is asked again next time) and leads back to the room
+    await letGameRun(page, 5, 200);
+    expect(await page.evaluate(() => window.__game.scene.getScenes(true).map((s) => s.sys.settings.key))).not.toContain('powerUserGate');
+    // Back leads back to the room, and the main menu's gear still asks the password (ft_Y_20.AC6)
     await clickToolbar(page, 'back');
     await waitForScene(page, 'profile');
     expect(await page.evaluate(() => window.__game.registry.get('context').powerLock.unlockedFor())).toBe(0);
