@@ -23,11 +23,17 @@ export const NAME_CAPS = 8.5;
 /** What a line takes past its advance, in units: the capitals' lean and the shadow beside them. */
 const LEAN_ROOM = 5;
 
+/** The names written at the screen's present zoom; a new zoom (the window resized) starts it afresh. */
 const cache = new Map<string, WrittenLabel>();
+let cachedScale = 0;
 
 /** `name` written for a line `room` art pixels long at `scale` screen pixels an art pixel: smaller only if it would not fit, never cut. */
 export function writtenName(name: string, room: number, scale: number): WrittenLabel {
-  const key = `${name}\u0000${room}\u0000${scale}`;
+  if (scale !== cachedScale) {
+    cache.clear();
+    cachedScale = scale;
+  }
+  const key = `${name}\u0000${room}`;
   const known = cache.get(key);
   if (known) return known;
   // a unit of the lettering in screen pixels: the capitals NAME_CAPS art pixels tall, or less where the name is long
