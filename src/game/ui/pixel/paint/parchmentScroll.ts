@@ -10,7 +10,7 @@ import { SCROLL_COLOURS, SCROLL_PICTURE, SCROLL_PIXELS } from './parchmentScroll
  * masses of light and colour matched closely (d320), with no lettering on it. A fat roll lies slanted across the head, its left end
  * open toward the eye with the paper's turns showing; the sheet hangs from it, bellied at both sides, a nick in the right
  * side; at its foot the paper curls toward the eye into a lip that rises to a point at the right, torn in teeth where it
- * starts; the whole thrown as a deep indigo shadow to the lower left. Soft watercolour masses are laid in ordered dither.
+ * starts; the whole throwing a near-black see-through shadow to the lower left. Soft watercolour masses are laid in ordered dither.
  *
  * The picture is held on the reference's own grid (`parchmentScrollPicture.ts`, about 1:1 with the fine grid): the screen
  * asks for the box its words and pictures need, the picture is scaled to it and, where the box is longer or wider than the
