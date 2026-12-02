@@ -1,5 +1,5 @@
 import type { Pt, Stroke } from './glyphs';
-import { coverageAt, hash, morph, strokeCoverage, type LetteringPicture, type Pen } from './lettering';
+import { coverageAt, grain, layered, mixRgb as mix, morph, rgb, strokeCoverage, type LetteringPicture, type Pen } from './lettering';
 
 /**
  * The game's name, drawn by hand rather than set in the lettering (d321), in the manner of the 1991 game's own title:
@@ -159,8 +159,6 @@ const COLOURS = {
   goldEdge: 0x8a5a10,
 };
 
-const rgb = (v: number): [number, number, number] => [(v >> 16) & 255, (v >> 8) & 255, v & 255];
-const mix = (p: readonly number[], q: readonly number[], u: number) => p.map((v, j) => v + (q[j]! - v) * u);
 
 /** The game's name, drawn and painted, at a cap height of `capHeight` screen pixels. */
 export function renderGameTitle(capHeight: number): LetteringPicture {
@@ -200,54 +198,36 @@ export function renderGameTitle(capHeight: number): LetteringPicture {
   const inset = morph(c, width, height, unit * 0.42, false);
   const inset2 = morph(inset, width, height, Math.max(0.8, unit * 0.09), false);
 
-  const rgba = new Uint8ClampedArray(width * height * 4);
   const k = unit * 0.45,
     l = unit * 0.35;
-  for (let y = 0; y < height; y++)
-    for (let x = 0; x < width; x++) {
-      const i = y * width + x;
-      let r = 0,
-        g = 0,
-        b = 0,
-        a = 0;
-      const over = (col: readonly number[], t: number) => {
-        if (t <= 0) return;
-        r = r * (1 - t) + col[0]! * t;
-        g = g * (1 - t) + col[1]! * t;
-        b = b * (1 - t) + col[2]! * t;
-        a = a * (1 - t) + t;
-      };
-      over(rgb(COLOURS.shadow), coverageAt(outer, width, height, x + cast - slab, y - (cast - slab)) * 0.55);
-      over(rgb(COLOURS.outline), outer[i]!);
-      const grain = (hash(x * 73856093 + y * 19349663) - 0.5) * 0.14 + (hash((x >> 2) * 83492791 + (y >> 2) * 297121507) - 0.5) * 0.1;
-      if (side[i]! > 0) {
-        // the side darkens with depth, in hand-laid bands
-        const band = Math.floor(sideStep[i]! * 4) / 4;
-        over(mix(rgb(COLOURS.sideNear), rgb(COLOURS.sideFar), band * 0.85 + sideStep[i]! * 0.15).map((v) => v * (1 + grain)), side[i]!);
-      }
-      const t = c[i]!;
-      if (t > 0) {
-        const sh = 1 - coverageAt(c, width, height, x - k, y + k);
-        const li = (1 - coverageAt(c, width, height, x + l, y - l)) * (1 - sh);
-        // the face warms toward its top, as a painted title does
-        const up = Math.max(0, Math.min(1, (origin.y - y) / (10 * unit)));
-        let col = mix(mix(rgb(COLOURS.face), rgb(COLOURS.faceShade), 0.35 * (1 - up)), rgb(COLOURS.faceLight), 0.25 * up);
-        col = mix(col, rgb(COLOURS.faceShade), Math.min(1, sh * 0.9));
-        col = mix(col, rgb(COLOURS.faceLight), Math.min(1, li * 0.75));
-        over(col.map((v) => v * (1 + grain)), t);
-        const inl = inset[i]! - inset2[i]!;
-        if (inl > 0) over(rgb(COLOURS.inline), inl * 0.8);
-      }
-      // the sparkles' picture has its own frame: line the two up by where each line starts
-      const s = coverageAt(sparkle.coverage, sparkle.width, sparkle.height, x - origin.x + sparkle.origin.x, y - origin.y + sparkle.origin.y);
-      if (s > 0) {
-        over(rgb(COLOURS.goldEdge), Math.min(1, s * 1.6));
-        over(rgb(COLOURS.gold), s);
-      }
-      rgba[i * 4] = a > 0 ? r / a : 0;
-      rgba[i * 4 + 1] = a > 0 ? g / a : 0;
-      rgba[i * 4 + 2] = a > 0 ? b / a : 0;
-      rgba[i * 4 + 3] = a * 255;
+  const rgba = layered(width, height, (x, y, i, over) => {
+    over(rgb(COLOURS.shadow), coverageAt(outer, width, height, x + cast - slab, y - (cast - slab)) * 0.55);
+    over(rgb(COLOURS.outline), outer[i]!);
+    const n = grain(x, y) * 0.85;
+    if (side[i]! > 0) {
+      // the side darkens with depth, in hand-laid bands
+      const band = Math.floor(sideStep[i]! * 4) / 4;
+      over(mix(rgb(COLOURS.sideNear), rgb(COLOURS.sideFar), band * 0.85 + sideStep[i]! * 0.15).map((v) => v * (1 + n)), side[i]!);
     }
+    const t = c[i]!;
+    if (t > 0) {
+      const sh = 1 - coverageAt(c, width, height, x - k, y + k);
+      const li = (1 - coverageAt(c, width, height, x + l, y - l)) * (1 - sh);
+      // the face warms toward its top, as a painted title does
+      const up = Math.max(0, Math.min(1, (origin.y - y) / (10 * unit)));
+      let col = mix(mix(rgb(COLOURS.face), rgb(COLOURS.faceShade), 0.35 * (1 - up)), rgb(COLOURS.faceLight), 0.25 * up);
+      col = mix(col, rgb(COLOURS.faceShade), Math.min(1, sh * 0.9));
+      col = mix(col, rgb(COLOURS.faceLight), Math.min(1, li * 0.75));
+      over(col.map((v) => v * (1 + n)), t);
+      const inl = inset[i]! - inset2[i]!;
+      if (inl > 0) over(rgb(COLOURS.inline), inl * 0.8);
+    }
+    // the sparkles' picture has its own frame: line the two up by where each line starts
+    const s = coverageAt(sparkle.coverage, sparkle.width, sparkle.height, x - origin.x + sparkle.origin.x, y - origin.y + sparkle.origin.y);
+    if (s > 0) {
+      over(rgb(COLOURS.goldEdge), Math.min(1, s * 1.6));
+      over(rgb(COLOURS.gold), s);
+    }
+  });
   return { width, height, rgba, origin, end };
 }

@@ -212,12 +212,40 @@ export function paintStrokes(strokes: readonly Stroke[], layout: StrokeLayout & 
   const edge = edgeR > 0 ? morph(c, width, height, edgeR, true) : c;
   const k = unit * 0.38 * depth,
     l = unit * 0.3 * depth;
-  const rgba = new Uint8ClampedArray(width * height * 4);
-  const rgb = (v: number): [number, number, number] => [(v >> 16) & 255, (v >> 8) & 255, v & 255];
   const body = rgb(ink.body),
     shade = rgb(ink.shade),
     light = rgb(ink.light);
-  const mixc = (p: readonly number[], q: readonly number[], u: number) => p.map((v, j) => v + (q[j]! - v) * u);
+  const rgba = layered(width, height, (x, y, i, over) => {
+    if (ink.shadow !== null) over(rgb(ink.shadow), coverageAt(edge, width, height, x + cast, y - cast));
+    if (ink.edge !== null) over(rgb(ink.edge), edge[i]!);
+    const t = c[i]!;
+    if (t <= 0) return;
+    // the shaded side: where the letter ends a little down and to the left
+    const sh = 1 - coverageAt(c, width, height, x - k, y + k);
+    // the lit side: where it ends a little up and to the right
+    const li = (1 - coverageAt(c, width, height, x + l, y - l)) * (1 - sh);
+    let col = mixRgb(body, shade, Math.min(1, sh * 0.9));
+    col = mixRgb(col, light, Math.min(1, li * 0.7));
+    over(col.map((v) => v * (1 + grain(x, y))), t);
+  });
+  return { width, height, rgba, origin, end };
+}
+
+/** A colour 0xRRGGBB as its three channels. */
+export const rgb = (v: number): [number, number, number] => [(v >> 16) & 255, (v >> 8) & 255, v & 255];
+/** A colour `u` of the way from `p` to `q`. */
+export const mixRgb = (p: readonly number[], q: readonly number[], u: number): number[] => p.map((v, j) => v + (q[j]! - v) * u);
+/** A crayon's grain: a small steady change of lightness for a place, fine and coarse. */
+export const grain = (x: number, y: number): number =>
+  (hash(x * 73856093 + y * 19349663) - 0.5) * 0.16 + (hash((x >> 2) * 83492791 + (y >> 2) * 297121507) - 0.5) * 0.1;
+
+/** An RGBA picture painted layer over layer: `paint` lays colours over each pixel, bottom first. */
+export function layered(
+  width: number,
+  height: number,
+  paint: (x: number, y: number, i: number, over: (col: readonly number[], t: number) => void) => void,
+): Uint8ClampedArray {
+  const rgba = new Uint8ClampedArray(width * height * 4);
   for (let y = 0; y < height; y++)
     for (let x = 0; x < width; x++) {
       const i = y * width + x;
@@ -225,36 +253,20 @@ export function paintStrokes(strokes: readonly Stroke[], layout: StrokeLayout & 
         g = 0,
         b = 0,
         a = 0;
-      const over = (col: readonly number[], t: number) => {
+      paint(x, y, i, (col, t) => {
         if (t <= 0) return;
         r = r * (1 - t) + col[0]! * t;
         g = g * (1 - t) + col[1]! * t;
         b = b * (1 - t) + col[2]! * t;
         a = a * (1 - t) + t;
-      };
-      if (ink.shadow !== null) over(rgb(ink.shadow), coverageAt(edge, width, height, x + cast, y - cast));
-      if (ink.edge !== null) over(rgb(ink.edge), edge[i]!);
-      const t = c[i]!;
-      if (t > 0) {
-        // the shaded side: where the letter ends a little down and to the left
-        const sh = 1 - coverageAt(c, width, height, x - k, y + k);
-        // the lit side: where it ends a little up and to the right
-        const li = (1 - coverageAt(c, width, height, x + l, y - l)) * (1 - sh);
-        // a crayon's grain, steady for a place
-        const n = (hash(x * 73856093 + y * 19349663) - 0.5) * 0.16 + (hash((x >> 2) * 83492791 + (y >> 2) * 297121507) - 0.5) * 0.1;
-        let col = mixc(body, shade, Math.min(1, sh * 0.9));
-        col = mixc(col, light, Math.min(1, li * 0.7));
-        over(
-          col.map((v) => v * (1 + n)),
-          t,
-        );
-      }
+      });
+      // r, g, b are premultiplied by a here
       rgba[i * 4] = a > 0 ? r / a : 0;
       rgba[i * 4 + 1] = a > 0 ? g / a : 0;
       rgba[i * 4 + 2] = a > 0 ? b / a : 0;
       rgba[i * 4 + 3] = a * 255;
     }
-  return { width, height, rgba, origin, end };
+  return rgba;
 }
 
 /** The pen's prints along every stroke: one convex shape per step, in screen units after the turn. A stroke's free
