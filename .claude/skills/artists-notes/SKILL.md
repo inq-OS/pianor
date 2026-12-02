@@ -32,7 +32,7 @@ python3 -I .claude/skills/study-a-picture/refcat.py tags                        
 - **Whose picture:** `mi2` (the 1991 game), `keri` (the real island), `ours`. `--without screenshot` keeps the clean backgrounds.
 - The whole list, with what each place is: [projects/painter/vocabulary/atlas-words.md](../../../projects/painter/vocabulary/atlas-words.md). When the maintainer names a place or a thing (a named room, a named lamp), that word is the search.
 
-Open the pictures and look; the list of ids is not the study. Keri's photographs say what the thing is on the island; the 1991 game says how to paint it. Studied, never copied (`study-a-picture`).
+Open the pictures and look; the list of ids is not the study. Keri's photographs say what the thing is on the island; the 1991 game says how to paint it. Matched as closely as the thing needs, never traced (`study-a-picture`, d320).
 
 **The real island, by scene and by place.** The photographs of Keri are tied to places on the island, the places to our painted scenes, the scenes to their code (the Keri photo map: `private/keri/`, studied locally, never in git). The same tool reads that chain, so the thing you are about to paint can be looked at where it really stands:
 

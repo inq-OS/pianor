@@ -2,7 +2,7 @@
 
 ## Sheets, rolls and books in the rooms of the 1991 game (mi2-bg-0-008, mi2-bg-2-030)
 
-With the map maker's office of Woodtick: notice how MI does papers, quite fat and not thin strips, and that our books look bland where MI draws them differently. Studied, never copied.
+With the map maker's office of Woodtick: notice how MI does papers, quite fat and not thin strips, and that our books look bland where MI draws them differently. Matched, never traced.
 
 - **"Fat" is the pile, not the sheet (the map maker's office, mi2-bg-0-008):** a pile of paper is as high as it is deep and is known by its side: thin lines of cream, tan and brown, leaf on leaf, none straight. The sheets on top are thin, lie askew so that corners stick out, lift at a corner and hang over the pile's edge; each has a dark brown line under it. Paper is golden cream in the light and orange-brown in the shade, never grey, and each sheet is shaded in two or three tones in soft shapes. What is written on a sheet is a few dark strokes and one or two marks of red, never fine print. Slabs with ruled edges (pass 4 of the room) still read as blocks of stone.
 - **A roll is a fat tube (the same room):** as thick as a forearm, with the coil of its paper drawn at the open end and a dark middle.
