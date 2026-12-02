@@ -2,7 +2,7 @@ import { BOARD_ROWS } from './frame';
 import type { Point } from './talk';
 
 /**
- * The tug's board (ft_1_21.AC7, WP-10, the painter's part CT-P6; take B of sketch 1): while a tug plays, the
+ * The tug's board (ft_1_21.AC7, the painter's part CT-P6; take B of sketch 1): while a tug plays, the
  * band's cells give way to a dark board, as they do for a talk's choices, and across it runs a rope between two round
  * tokens, the student's on the left and the character's on the right. A red rag tied on the rope marks the standing. It
  * moves as in a real tug of war: a won exchange pulls it one place toward the student's end, a lost one toward the

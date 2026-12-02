@@ -1,6 +1,6 @@
 /**
- * The presence simulator (ft_1_25.AC6, WP-08): 30 days of a made-up student's practice through the presence rules, one
- * line per day, to tune the numbers in content/world/presence.json; with WP-15, what Kiur says on opening the game each day
+ * The presence simulator (ft_1_25.AC6): 30 days of a made-up student's practice through the presence rules, one
+ * line per day, to tune the numbers in content/world/presence.json; what Kiur says on opening the game each day
  * and the teacher's check-up on the deadline day (ft_1_27). Synthetic: the student is invented, seeded.
  */
 import type { CharacterDef } from '../../src/core/character/character';

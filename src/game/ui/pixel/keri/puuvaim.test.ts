@@ -9,7 +9,7 @@ import { burlRound, PUUVAIM_RUNS, PUUVAIM_SIDE, PUUVAIM_SPRITE, PUUVAIM_STATES, 
 const FACES: readonly PuuvaimFace[] = ['asleep', 'awake', 'blink', 'talk', 'listen', 'play', 'hum'];
 const HOURS = ['day', 'dawn', 'dusk', 'night'] as const;
 
-describe('Puuvaim in the knoll\'s tree (ft_1_22, WP-11 painter part)', () => {
+describe('Puuvaim in the knoll\'s tree (ft_1_22)', () => {
   // one hour a test, so each paints the knoll once: all four in one test ran past two minutes on a CI runner
   it.each(HOURS)('laid over the bare tree at %s, he covers only the sky and the trunk, his beard the roses too: never a stem or the crown, and nothing under him moves', (hour) => {
     const fine = scenePalette().fine;

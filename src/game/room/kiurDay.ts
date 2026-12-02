@@ -1,5 +1,5 @@
 /**
- * What Kiur remembers of today, per player, while the game is open (ft_1_27.AC3, WP-15): whether the room was visited yet
+ * What Kiur remembers of today, per player, while the game is open (ft_1_27.AC3): whether the room was visited yet
  * since the game opened, the visits today and whether Kiur reminded today. AX-3 provisional: kept in memory only, not
  * saved, so a game opened again the same day reminds once more (the harder option, AX-1).
  */

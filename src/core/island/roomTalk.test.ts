@@ -18,7 +18,7 @@ const input = (over: Partial<RoomTalkInput> = {}): RoomTalkInput => ({
   kiurRules: DEFAULT_KIUR_RULES, presenceRules: DEFAULT_PRESENCE_RULES, minPlays: DEFAULT_EVALUATION_RULES.minPlays, ...over,
 });
 
-describe("what Kiur and the teacher say in the room (ft_1_27, WP-15)", () => {
+describe("what Kiur and the teacher say in the room (ft_1_27)", () => {
   it('ft_1_27.AC3 after the deadline has passed Kiur says how many days ago it was, after the reminder', () => {
     const late = (day: string) => roomTalk(input({ occasion: 'open', day })).kiur;
     expect(late('1998-12-15')).toEqual([{ line: 'kiur.remind.trend', piece: 'a', params: { gap: 3 } }, { line: 'kiur.remind.overdue', params: { days: 20 } }]);

@@ -1079,9 +1079,9 @@ export const stringsEt: Record<StringKey, string> = {
   'tug.wait.clean': 'Mängi mu viisi toas veel {more} {more|kord|korda} puhtalt, siis proovime uuesti.',
   'talk.kiur.tugWon': '{right} rida {total}-st läks paika.',
   'talk.kiur.tugLost': '{right} rida {total}-st läks paika.',
-  // Kiur's heads-ups and reminders (ft_1_25.AC5, ft_1_27.AC3, AC4; WP-15). {piece} is the piece's title.
+  // Kiur's heads-ups and reminders (ft_1_25.AC5, ft_1_27.AC3, AC4). {piece} is the piece's title.
   'kiur.headsUp.puuvaim.knoll': "Vana puu juures sahiseb keegi. Lähme vaatama?",
-  // the Prangli fisherman (WP-17)
+  // the Prangli fisherman
   'character.fisherman.name': 'Kalamees',
   'character.fisherman.music': 'Kui võrke veetakse, siis lauldakse. Mina alustan, sina vastad!',
   'talk.fisherman.hello': 'Tere hommikust! Sõudsin Pranglilt üle oma võrke vaatama.',
@@ -1127,7 +1127,7 @@ export const stringsEt: Record<StringKey, string> = {
   'kiur.remind.overdue': 'Tähtaeg oli {days} päeva tagasi.',
   'kiur.remind.overdueOne': 'Tähtaeg oli eile.',
   'kiur.shoulder': "{piece}: jääb tähtajaks eesmärgist {gap} punkti võrra alla. Lähme klaveri juurde?",
-  // The teacher's check-up (ft_1_27.AC2; WP-15). {piece} is the piece's title.
+  // The teacher's check-up (ft_1_27.AC2). {piece} is the piece's title.
   'teacherSays.arrive': "Tähtajani on {days} päeva. Mängi mulle see lugu: {piece}.",
   'teacherSays.arrive.oneDay': "Tähtajani on üks päev. Mängi mulle see lugu: {piece}.",
   'teacherSays.arrive.today': "Tähtaeg on täna. Mängi mulle see lugu: {piece}.",

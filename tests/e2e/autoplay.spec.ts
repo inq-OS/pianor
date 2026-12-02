@@ -117,7 +117,7 @@ test.describe('autoplay (ft_Y_09, dev only)', () => {
     expectNoErrors(errors);
   });
 
-  test('ft_1_21.AC10 the challenge scenario practises Puuvaim\'s phrase, meets him on the knoll and wins his tug with the virtual player (WP-13)', async ({ page }) => {
+  test('ft_1_21.AC10 the challenge scenario practises Puuvaim\'s phrase, meets him on the knoll and wins his tug with the virtual player', async ({ page }) => {
     test.slow(); // three runs in the room, then six phrases of the tug, his at his own tempo
     const errors = await openGame(page, '?autoplay=1&scenario=challenge&speed=4');
     await page.waitForFunction(() => '__autoplay' in window);
@@ -133,7 +133,7 @@ test.describe('autoplay (ft_Y_09, dev only)', () => {
     expectNoErrors(errors);
   });
 
-  test('ft_1_27.AC2 the week scenario practises the piece, then the teacher comes into the room on its deadline, hears it once and gives her verdict (WP-15)', async ({ page }) => {
+  test('ft_1_27.AC2 the week scenario practises the piece, then the teacher comes into the room on its deadline, hears it once and gives her verdict', async ({ page }) => {
     test.slow(); // two runs, then the room's talk and the check-up's play
     const errors = await openGame(page, '?autoplay=1&scenario=week&speed=4');
     await page.waitForFunction(() => '__autoplay' in window);
@@ -152,7 +152,7 @@ test.describe('autoplay (ft_Y_09, dev only)', () => {
     expectNoErrors(errors);
   });
 
-  test('ft_1_24.AC6 the boat-arrives scenario runs the boat\'s script in the docks to its end (WP-07)', async ({ page }) => {
+  test('ft_1_24.AC6 the boat-arrives scenario runs the boat\'s script in the docks to its end', async ({ page }) => {
     test.slow(); // the boat sails in, Kiur speaks, the tune plays to its end
     const errors = await openGame(page, '?autoplay=1&scenario=boat-arrives');
     await page.waitForFunction(() => '__autoplay' in window);

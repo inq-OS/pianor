@@ -1,4 +1,4 @@
-// Covers ft_1_21.AC2, AC4, AC5, AC7, AC8, AC15 and AC16 (WP-13): the tug opened from Puuvaim's conversation, over the knoll.
+// Covers ft_1_21.AC2, AC4, AC5, AC7, AC8, AC15 and AC16: the tug opened from Puuvaim's conversation, over the knoll.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { activeScenes, buttonPoint, clickButton, expectNoErrors, letGameRun, openGame, playWithVirtualPiano, sceneButton, showMenuPageWith, waitForScene, type PageErrors } from './helpers';
@@ -125,7 +125,7 @@ async function round(page: Page, play: Play): Promise<TugView> {
   return (await tug(page))!;
 }
 
-test.describe('the tug in the knoll (ft_1_21, WP-13)', () => {
+test.describe('the tug in the knoll (ft_1_21)', () => {
   test('ft_1_21.AC16 the tug opens from the conversation; ft_1_21.AC5 three won phrases win it; ft_1_21.AC15 the plain oak leaf, the first rung of its ladder (ft_1_21.AC18), is given and stands in the band', async ({ page }) => {
     const errors = await openTug(page);
     expect(await tug(page)).toMatchObject({ who: 'character', standing: 0 });

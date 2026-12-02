@@ -532,3 +532,11 @@ Check: `tools/ci/workflows.test.ts` "runs every screenshot job on Linux, the bas
 A fresh reviewer agent, bounded in words, weighs how often each action is used against how far the hand travels, consistency with the keys and places already there, and discoverability for the student and the author; its findings are folded in or written as tags, and the pull request says what changed because of it.
 
 Check: untestable: a review step of the work
+
+## d322
+
+**The architect sweeps once a day, small and rotating.** Features: none.
+
+Each day's sweep takes one focus from the rotation: code and doc smells and dead content (what nobody used is deleted, d151), token and speed cost (the size of `CLAUDE.md` and the read-first lists, hooks, CI time, model and effort fit of agents), and a targeted ergonomics review of the screens built since the last sweep (cheap, word-bounded reviewer agents, one per feature, d293). Clear small engineering fixes go in a pull request that merges on green CI; game, look and control questions go to the maintainer, briefly, with a picture. A sweep that finds nothing says so in one line. The sweep's own cost stays small: no sweep reads a whole area, and what a daily sweep keeps finding twice becomes a test or a check.
+
+Check: untestable: a routine of the architect

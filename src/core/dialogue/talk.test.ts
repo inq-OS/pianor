@@ -112,7 +112,7 @@ describe('startTalk and continueTalk (ft_1_22.AC1)', () => {
   });
 });
 
-describe('lintConversation (ft_1_22.AC1, the AX-0 test of WP-09)', () => {
+describe('lintConversation (ft_1_22.AC1, the AX-0 test)', () => {
   it('passes the contract fixture', () => {
     const fixture = conversationSchema.parse(placeholderConversation);
     expect(lintConversation(fixture)).toEqual([]);

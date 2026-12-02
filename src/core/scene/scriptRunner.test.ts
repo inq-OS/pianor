@@ -32,7 +32,7 @@ function step(run: ScriptRun, ms: number): { run: ScriptRun; events: ScriptEvent
 
 const actor = (run: ScriptRun, id: string) => scriptView(run).actors.find((a) => a.id === id);
 
-describe('the script interpreter (ft_1_24.AC6, WP-07)', () => {
+describe('the script interpreter (ft_1_24.AC6)', () => {
   it('ft_1_24.AC6 enters an actor on its place, facing the place\'s way, idle and at the place\'s scale', () => {
     const { run } = start([{ enter: 'boat', place: 'sea-far' }]);
     expect(run.done).toBe(true);

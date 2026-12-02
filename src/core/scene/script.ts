@@ -1,6 +1,6 @@
 /**
- * `Script` (ft_1_24, ft_1_27, WP-07; contract A.7): a short scripted moment. File: `content/scripts/<id>.json`; run by the
- * scene, stepped by a pure interpreter (WP-07). Waits and fades are screen time in milliseconds (A.1).
+ * `Script` (ft_1_24, ft_1_27; contract A.7): a short scripted moment. File: `content/scripts/<id>.json`; run by the
+ * scene, stepped by a pure interpreter. Waits and fades are screen time in milliseconds (A.1).
  */
 import { z } from 'zod';
 import {

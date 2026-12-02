@@ -8,7 +8,7 @@ import { scenePalette } from './keriPalette';
 import { scatter } from './kit/shape';
 
 /**
- * Puuvaim, the spirit of the knoll's tree (ft_1_22, WP-11, the painter's part CT-P5; take B of sketch 1): an old burl
+ * Puuvaim, the spirit of the knoll's tree (ft_1_22, the painter's part CT-P5; take B of sketch 1): an old burl
  * where the trunk bends, with a brow of bark, a big broken branch for a nose and a beard of grey-green hanging lichen
  * (habenasamblik). He is only there when he is there (he should be there only when available,
  * otherwise just a tree): the knoll's picture is the bare tree, and his actor lays the whole face over the trunk,

@@ -27,7 +27,7 @@ export function lineText(key: string): string {
 }
 
 /**
- * A script running in an `AdventureScene` (ft_1_24.AC6, WP-07): steps the pure interpreter by the frames' time and carries
+ * A script running in an `AdventureScene` (ft_1_24.AC6): steps the pure interpreter by the frames' time and carries
  * out its events, a phrase through the audio output (not judged) and an item given. Holds no rules of its own.
  */
 export class SceneScript {
@@ -37,7 +37,7 @@ export class SceneScript {
   /** The items the script gave, in order. */
   readonly given: ItemId[] = [];
 
-  /** `onGive` hands each item to the scene as it is given, which keeps it in the player's world (WP-08). */
+  /** `onGive` hands each item to the scene as it is given, which keeps it in the player's world. */
   constructor(readonly script: Script, scene: SceneData, private readonly pieces: PieceCatalogue, audio: GameAudio, private readonly onGive: (item: ItemId) => void = () => undefined) {
     this.player = new ChartPlayer(audio.piano, audio.clock);
     const timing: ScriptTiming = {

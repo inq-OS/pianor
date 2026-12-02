@@ -1,5 +1,5 @@
 /**
- * Practice time from the practice log (ft_1_25, WP-08): the minutes a player has played, counted from the bars of the log
+ * Practice time from the practice log (ft_1_25): the minutes a player has played, counted from the bars of the log
  * (core_10, d092), never from the time the game was open. AX-3 provisional.
  */
 import type { DayString } from '../contracts';

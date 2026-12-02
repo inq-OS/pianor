@@ -47,7 +47,7 @@ describe('the actors drawn in the scenes (ft_1_24.AC3)', () => {
     expect(actorFrames(placeholder, 'idle', 'day')).toBeNull();
   });
 
-  it('draws Puuvaim (WP-11) from the knoll\'s own strokes, lit by the hour, one frame per state frame, over his face in the tree', () => {
+  it('draws Puuvaim from the knoll\'s own strokes, lit by the hour, one frame per state frame, over his face in the tree', () => {
     const puuvaim = actors.find((a) => a.id === 'puuvaim')!;
     for (const state of ['idle', 'talk', 'listen', 'play'] as const) {
       const frames = actorFrames(puuvaim, state, 'dusk')!;

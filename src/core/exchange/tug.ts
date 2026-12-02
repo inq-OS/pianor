@@ -1,7 +1,7 @@
 /**
- * The tug of reputation (ft_1_21, WP-10; contract A.10): the student and a character trade the two-bar phrases of the
+ * The tug of reputation (ft_1_21; contract A.10): the student and a character trade the two-bar phrases of the
  * student's piece; each student phrase is an exchange won or lost, and the standing decides at three steps. The practice
- * tug with Kiur (ft_1_21.AC14) runs the same rules with nothing won or lost. Pure: the scene (WP-13, 10x dev) plays the
+ * tug with Kiur (ft_1_21.AC14) runs the same rules with nothing won or lost. Pure: the scene (10x dev) plays the
  * character's phrases, judges the student's, and passes each result in. Numbers in content/challenge/rules.json.
  * AX-3 provisional until the students have played it (d129).
  */

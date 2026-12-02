@@ -602,7 +602,7 @@ const sceneButtonsLabelled = (page: Page, key: string, label: string) => page.ev
   { k: key, text: label },
 );
 
-test.describe("the teacher's screen behind the academic hat (ft_1_26, WP-14)", () => {
+test.describe("the teacher's screen behind the academic hat (ft_1_26)", () => {
   test("ft_1_26.AC1 her own password opens it, pianor by default, and the gate says it is a child lock", async ({ page }) => {
     const errors = await openGame(page);
     await openProfiles(page);

@@ -2,7 +2,7 @@ import { BOARD_ROWS } from './frame';
 import type { Rect } from './rect';
 
 /**
- * The conversation's layout (ft_1_22.AC1, WP-09, the painter's part CT-P4), in the manner of MI2: the speaker's line floats
+ * The conversation's layout (ft_1_22.AC1, the painter's part CT-P4), in the manner of MI2: the speaker's line floats
  * over their head in their own colour, with no box, a page of at most two rows at a time; while the student chooses, the
  * band's cells give way to a board with their lines written on it, each after a small note. Pure: the view only draws it.
  * Coordinates are layout cells: the line's in the main area, the choices' from the band's top-left corner.

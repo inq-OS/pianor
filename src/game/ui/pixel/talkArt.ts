@@ -6,7 +6,7 @@ import { drawnText, renderText, wrap } from './font';
 import { C } from './palette';
 
 /**
- * The conversation's look (ft_1_22.AC1, WP-09, the painter's part CT-P4; take A2 of sketch 1 picked): MI2's
+ * The conversation's look (ft_1_22.AC1, the painter's part CT-P4; take A2 of sketch 1 picked): MI2's
  * manner in the band's warm colours. The speaker's line floats over their head in their own colour, outlined in ink, with
  * no box; while the student chooses, the band's cells give way to a dark board with their lines on it, each after a small
  * note, honey at rest and lit cream under the pointer or the focus. Where everything goes is `core/layout/talk.ts`; the
@@ -37,7 +37,7 @@ export function talkColour(speaker: Speaker, character?: string): number {
 }
 
 /**
- * The colour a scene script's speaker says its line in (ft_1_24, WP-07): Kiur's gold, a character's own colour found by
+ * The colour a scene script's speaker says its line in (ft_1_24): Kiur's gold, a character's own colour found by
  * its actor, the fallback for anyone else (the teacher, a boat).
  */
 export function scriptInk(actor: string, characters: Iterable<{ readonly id: string; readonly actor: string }>): number {

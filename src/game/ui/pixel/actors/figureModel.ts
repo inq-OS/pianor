@@ -1,5 +1,5 @@
 /**
- * The template character (WP-05, d142, d144): one body, every person in the game. A person is the body with chosen
+ * The template character (d142, d144): one body, every person in the game. A person is the body with chosen
  * layers (hair, headwear, beard, nose, top, bottom, feet, neckwear, a held thing, a pocket) and colour ramps, in a pose.
  * The body is a puppet: a few joints (arms and legs by two-bone IK), each layer a few simple shapes (capsules, ellipses,
  * polygons) in fine pixels. It is cast to pixels the way the 1991 game's people are drawn: sampled on MI2's own grid

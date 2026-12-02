@@ -1,4 +1,4 @@
-// Covers ft_1_24.AC6's give: a script's item goes to the player (the scene keeps it in the world, WP-08).
+// Covers ft_1_24.AC6's give: a script's item goes to the player (the scene keeps it in the world).
 import { describe, expect, it } from 'vitest';
 import type { PieceCatalogue } from '../pieceCatalogue';
 import type { GameAudio } from '../../io/audio';

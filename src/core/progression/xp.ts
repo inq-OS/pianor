@@ -63,7 +63,7 @@ export function computeXp(result: PieceResult, previous: PieceHistory, config: P
 }
 
 /**
- * XP of a play after the helps in force (core_07, WP-G2). Pure.
+ * XP of a play after the helps in force (core_07). Pure.
  * - The base is multiplied by factorFor(table, helps) and floored, so a help reduces XP and never zeroes it:
  *   a play that earned XP keeps at least 1. A base of 0 stays 0. No helps leaves the base unchanged.
  * - A key lit only after wrong presses (`litKeyLate`, ft_Y_06 rule 4) costs half of `litKey`'s cost: its factor is

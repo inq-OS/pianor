@@ -51,13 +51,13 @@ const shown = (value: number | null): string => (value === null ? '-' : String(M
 const width = (value: string): number => measure(drawnText(value));
 
 /**
- * The teacher's screen behind the academic hat (ft_1_26, WP-14): the players down the left, and the chosen player's
+ * The teacher's screen behind the academic hat (ft_1_26): the players down the left, and the chosen player's
  * curriculum pieces, most urgent first, each with its colour, deadline, priority, level, expected level, predicted level at
- * the deadline and delta (ft_1_26.AC2), measured from the player's practice log by WP-04's queries (`teacherStatuses`). A
+ * the deadline and delta (ft_1_26.AC2), measured from the player's practice log by the queries (`teacherStatuses`). A
  * piece's name opens it for setting; Add puts a new one on (ft_1_26.AC3). An adult's page, so a list with words (as the
  * admin page). Stays open 30 minutes after her password, or until the lock.
  *
- * Written in her register (WP-14, d145): the players along the head of the left page,
+ * Written in her register (d145): the players along the head of the left page,
  * the chosen one ringed in red ink; then a ruled line a piece, its status's dot, its name and its date on the left page and
  * its marks on the right, as a class register is kept.
  */

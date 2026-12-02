@@ -1,5 +1,5 @@
 /**
- * The phrase book (ft_1_22.AC5, WP-12): every phrase a character taught the student, by character, *heard* until it is
+ * The phrase book (ft_1_22.AC5): every phrase a character taught the student, by character, *heard* until it is
  * played clean on a later day than it was taught, then *mine*. Derived, not stored (d092): the taught phrases and their
  * days are in the world (`MetRecord.taught`, `taughtOn`), the clean plays in the practice log (the caller reads them, e.g.
  * `cleanPlayDays`). Pure.

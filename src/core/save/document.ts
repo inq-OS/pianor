@@ -1,6 +1,6 @@
 /**
- * `SaveDocument` (core_11, WP-03; d136; contract A.2): one saved block of a player, versioned and migrated on its own, read
- * and written only through `KeyValueStore` (`src/core/progression/repository.ts`). WP-01 delivers the type only; WP-03 the
+ * `SaveDocument` (core_11; d136; contract A.2): one saved block of a player, versioned and migrated on its own, read
+ * and written only through `KeyValueStore` (`src/core/progression/repository.ts`). Only the types are here the
  * documents, the one-time move and the golden tests.
  */
 

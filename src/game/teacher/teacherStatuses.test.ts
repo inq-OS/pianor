@@ -13,7 +13,7 @@ const curriculum: Curriculum = {
   pieces: [{ piece: 'played', deadline: '1998-12-01', priority: 3 }, { piece: 'new', deadline: '1998-12-01', priority: 3 }, { piece: 'gone', deadline: '1998-12-01', priority: 3 }],
 };
 
-describe("the teacher's statuses from a practice log (ft_1_26.AC2, WP-04's queries)", () => {
+describe("the teacher's statuses from a practice log (ft_1_26.AC2 queries)", () => {
   it('ft_1_26.AC2 measures the played piece and leaves the unplayed and the missing one purple', () => {
     const log: PracticeLog = { bars: [...play('played', '1998-11-15T10:00:00Z', 4), ...play('played', '1998-11-16T10:00:00Z', 4), ...play('played', '1998-11-17T10:00:00Z', 4)] };
     const statuses = teacherStatuses(curriculum, log, (p) => (p === 'gone' ? undefined : 2), '1998-11-17', (iso) => iso.slice(0, 10));

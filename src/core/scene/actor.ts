@@ -1,5 +1,5 @@
 /**
- * `ActorDef` (ft_1_24, WP-05; contract A.4): how a figure is drawn and animated. File: `content/actors/<id>.json`; the sprite
+ * `ActorDef` (ft_1_24; contract A.4): how a figure is drawn and animated. File: `content/actors/<id>.json`; the sprite
  * sheet is the painter's (`src/game/ui/pixel/`), named by `sheet`, or the figure is the template character (d142) with its
  * chosen `features`: exactly one of the two. `idle` is required; any other missing state falls back to `idle`. Facing left
  * is the right-facing frames mirrored unless the sheet has its own.
@@ -27,7 +27,7 @@ export interface ActorDef {
   /** The feet, inside the frame. */
   readonly anchor: { readonly x: number; readonly y: number };
   readonly states: Readonly<Partial<Record<ActorState, ActorAnimation>>>;
-  /** The small figure that walks the map (WP-06), a sheet id. */
+  /** The small figure that walks the map, a sheet id. */
   readonly mapFigure?: string;
 }
 

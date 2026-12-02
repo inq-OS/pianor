@@ -23,7 +23,7 @@ export interface TalkHandlers {
   effects(effects: readonly Effect[]): void;
   /** The character speaks (true) or listens (false): its figure shows its state. */
   speaking(on: boolean): void;
-  /** The talk is over; the outcome of its last node, if it had one (`teach`, `tug`, `checkup` start playing, WP-12, WP-13). */
+  /** The talk is over; the outcome of its last node, if it had one (`teach`, `tug`, `checkup` start playing). */
   ended(outcome: Outcome | undefined): void;
 }
 
@@ -31,7 +31,7 @@ export interface TalkHandlers {
 const pagesOf = (key: StringKey): number => spokenPages(lineText(key)).length;
 
 /**
- * A conversation drawn over a scene (ft_1_22.AC1, WP-09; the painter's look `talkArt.ts`, its places `core/layout/talk.ts`):
+ * A conversation drawn over a scene (ft_1_22.AC1; the painter's look `talkArt.ts`, its places `core/layout/talk.ts`):
  * the speaker's line over their head, a page at a time; the student's choices on the board over the band, each lit under
  * the pointer or the keys. A press anywhere, Space or Enter turns the page; the arrows and Enter, a number key or a click
  * pick a choice; Esc leaves. What is said and what follows is `core/dialogue/talkFlow.ts`: this only draws it.

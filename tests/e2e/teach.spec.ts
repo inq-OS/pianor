@@ -55,7 +55,7 @@ async function tryIt(page: Page, notes: number[]): Promise<Teach> {
   return (await teach(page))!;
 }
 
-test.describe('Puuvaim teaches his phrase in the knoll (ft_1_22.AC3, WP-12)', () => {
+test.describe('Puuvaim teaches his phrase in the knoll (ft_1_22.AC3)', () => {
   test('ft_1_22.AC3 he plays it with the staff shown; a missed try, then one that passes: the phrase is heard and kept with him', async ({ page }) => {
     const errors = await openTeach(page);
     expect(await teach(page)).toMatchObject({ who: 'character', piece: 'both-hands', level: 1, tries: [], staff: true });

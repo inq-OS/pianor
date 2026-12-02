@@ -1,5 +1,5 @@
 /**
- * Whether a tug may open now (ft_1_21.AC19, ft_1_21.AC13; WP-13): practise, then show. The piece's level as core_12
+ * Whether a tug may open now (ft_1_21.AC19, ft_1_21.AC13): practise, then show. The piece's level as core_12
  * measures it (the median score of its last plays in the room, d139), counted in the mode the level's show uses, must
  * reach the level's share, with at least three plays; and after a lost tug of that piece the student first plays it clean
  * three more times. When it stays shut, `wait` says what practice it waits for, from the plays (AX-2.1), so the character

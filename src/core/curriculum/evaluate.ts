@@ -1,7 +1,7 @@
 /**
- * The curriculum model of d139 as pure functions (core_12, WP-04): the play score, the level and spread of a piece, the
+ * The curriculum model of d139 as pure functions (core_12): the play score, the level and spread of a piece, the
  * consistency rule, statistics for the teacher, the Theil-Sen trend to a deadline, expected level, urgency, colour and
- * medal, and the statuses the teacher's screen reads (WP-14). Every number is a default from
+ * medal, and the statuses the teacher's screen reads. Every number is a default from
  * content/curriculum/evaluation.json that the curriculum overrides per piece. AX-3 provisional until the students have
  * played a month (d139).
  */
@@ -276,7 +276,7 @@ export function medalFor(level: number | null, expected: number, rules: Pick<Eva
 }
 
 /**
- * The status of one curriculum piece on `today` (core_12.AC3 to AC8; the query of the teacher's screen, WP-14). `plays`
+ * The status of one curriculum piece on `today` (core_12.AC3 to AC8; the query of the teacher's screen). `plays`
  * may hold every play of the player; the window filters them. The piece's overrides win over the curriculum's base and
  * the rules' numbers.
  */

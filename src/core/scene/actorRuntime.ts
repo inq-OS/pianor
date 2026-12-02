@@ -1,5 +1,5 @@
 /**
- * The actors runtime's rules (ft_1_24.AC3, WP-05; d137): which state an actor shows, which frame of it at a time, and where
+ * The actors runtime's rules (ft_1_24.AC3; d137): which state an actor shows, which frame of it at a time, and where
  * its frame stands so its feet are on a standing place. Pure: the scene (`src/game/adventure/`) draws what these say.
  */
 import type { ActorDef, ActorState } from './actor';

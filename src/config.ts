@@ -19,7 +19,7 @@ export interface AppConfig {
     readonly virtualDevice: boolean;
     /** Make real MIDI keys sound through the browser too (the EZ-220 normally sounds itself). Always on with the virtual device. */
     readonly monitorMidi: boolean;
-    /** Dev only (ft_1_24, WP-05): the demo cast (Kiur, a template villager and a placeholder box) stands in the adventure scenes, `?actors=1`. */
+    /** Dev only (ft_1_24): the demo cast (Kiur, a template villager and a placeholder box) stands in the adventure scenes, `?actors=1`. */
     readonly actors: boolean;
     /** Show the piece editor (preliminary): a Make mode in the menu. On; `?editor=0` hides it. */
     readonly editor: boolean;

@@ -55,7 +55,7 @@ export interface TugHandlers {
 const knownKey = (key: string): StringKey | null => (key in strings ? (key as StringKey) : null);
 
 /**
- * The tug drawn over a scene (ft_1_21.AC2, AC4 to AC7, WP-13 on WP-10's `tug.ts`): the character plays its phrase of the
+ * The tug drawn over a scene (ft_1_21.AC2, AC4 to AC7 on `tug.ts`): the character plays its phrase of the
  * piece (its sound, at the piece's tempo, the figure playing), then the student plays the next from memory with no staff
  * (level 1: Wait mode where a wrong key moves on, d100), each student phrase judged by the core, and the fact said over
  * the character's head. The standing stays on screen as one marker. A press during the closing line, or Esc at any time,

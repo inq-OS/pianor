@@ -1,6 +1,6 @@
 /**
- * `Curriculum` (core_12, ft_1_26, ft_1_25; WP-04; the `curriculum` save document; contract A.12): the pieces a teacher or a
- * parent set, with deadlines and priorities, and the calendar. WP-01 delivers the types only.
+ * `Curriculum` (core_12, ft_1_26, ft_1_25; the `curriculum` save document; contract A.12): the pieces a teacher or a
+ * parent set, with deadlines and priorities, and the calendar. Only the types are here.
  */
 import type { DayString, PieceId } from '../contracts';
 import type { Cast } from '../island/cast';

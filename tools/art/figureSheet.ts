@@ -7,7 +7,7 @@ import type { IndexedPicture } from './png.ts';
 /**
  * The template character's sheet (`npm run art:render -- figures [hour]`): the six sample people in every state
  * (idle and its blink, talk, listen, play, the six walk frames), a row of the sample children (d154: idle, talk, listen,
- * a walk frame each), then a row of generated islanders, all lit by the hour as the scenes are. What the maintainer judges the template by (WP-05, d142, d144), and what a painter looks at after
+ * a walk frame each), then a row of generated islanders, all lit by the hour as the scenes are. What the maintainer judges the template by (d142, d144), and what a painter looks at after
  * changing a number in `figureModel.ts`.
  */
 

@@ -3,7 +3,7 @@ import { C } from '../palette';
 import { hash2 } from './noise';
 
 /**
- * What is ruled and inked in the teacher's register (WP-14, d145): the faint blue-grey lines of an old register's
+ * What is ruled and inked in the teacher's register (d145): the faint blue-grey lines of an old register's
  * ruling, its red margin, the red ring round the chosen player's name and the coloured dot of a piece's status, all
  * drawn by hand on the fine grid. Pure: imports neither Phaser nor the DOM.
  */

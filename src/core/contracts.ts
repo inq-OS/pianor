@@ -1,5 +1,5 @@
 /**
- * The shared names of the characters and teacher programme's contracts (WP-01; docs/architect/program-characters-teacher.md,
+ * The shared names of the characters and teacher programme's contracts (docs/architect/program-characters-teacher.md,
  * appendix A.1). The appendix is the source: a change here goes through the architect. Pure: no Phaser, DOM, MIDI or audio.
  */
 import { z } from 'zod';

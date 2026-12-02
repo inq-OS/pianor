@@ -1,6 +1,6 @@
 /**
- * `WorldState` (ft_1_25, WP-08; the `world` save document; contract A.8): what happened in a player's world. Anything that
- * can be derived from the practice log is derived, not stored (d092). WP-01 delivers the type only.
+ * `WorldState` (ft_1_25; the `world` save document; contract A.8): what happened in a player's world. Anything that
+ * can be derived from the practice log is derived, not stored (d092). Only the types are here.
  */
 import type { CharacterId, DayString, ItemId, PieceId } from '../contracts';
 
