@@ -232,14 +232,14 @@ export function paintStrokes(strokes: readonly Stroke[], layout: StrokeLayout & 
         b = b * (1 - t) + col[2]! * t;
         a = a * (1 - t) + t;
       };
-      if (ink.shadow !== null) over(rgb(ink.shadow), at(edge, width, height, x + cast, y - cast));
+      if (ink.shadow !== null) over(rgb(ink.shadow), coverageAt(edge, width, height, x + cast, y - cast));
       if (ink.edge !== null) over(rgb(ink.edge), edge[i]!);
       const t = c[i]!;
       if (t > 0) {
         // the shaded side: where the letter ends a little down and to the left
-        const sh = 1 - at(c, width, height, x - k, y + k);
+        const sh = 1 - coverageAt(c, width, height, x - k, y + k);
         // the lit side: where it ends a little up and to the right
-        const li = (1 - at(c, width, height, x + l, y - l)) * (1 - sh);
+        const li = (1 - coverageAt(c, width, height, x + l, y - l)) * (1 - sh);
         // a crayon's grain, steady for a place
         const n = (hash(x * 73856093 + y * 19349663) - 0.5) * 0.16 + (hash((x >> 2) * 83492791 + (y >> 2) * 297121507) - 0.5) * 0.1;
         let col = mixc(body, shade, Math.min(1, sh * 0.9));
@@ -305,7 +305,7 @@ function penShapes(strokes: readonly Stroke[], pen: Pen, turn: (p: Pt) => Pt, st
 }
 
 /** A steady pseudo-random number in [0, 1) for `n`, so the same text is always written the same way. */
-function hash(n: number): number {
+export function hash(n: number): number {
   let x = Math.imul(n ^ 0x9e3779b9, 0x85ebca6b);
   x = Math.imul(x ^ (x >>> 13), 0xc2b2ae35);
   return ((x ^ (x >>> 16)) >>> 0) / 4294967296;
@@ -410,7 +410,7 @@ function disc(r: number): [number, number, number][] {
 }
 
 /** The largest (dilate) or smallest (erode) coverage over a disc round each pixel. */
-function morph(c: Float32Array, w: number, h: number, r: number, grow: boolean): Float32Array {
+export function morph(c: Float32Array, w: number, h: number, r: number, grow: boolean): Float32Array {
   const out = new Float32Array(c.length);
   const offsets = disc(r);
   for (let y = 0; y < h; y++)
@@ -428,7 +428,7 @@ function morph(c: Float32Array, w: number, h: number, r: number, grow: boolean):
 }
 
 /** Coverage at a fractional place, 0 outside the picture (bilinear). */
-function at(c: Float32Array, w: number, h: number, x: number, y: number): number {
+export function coverageAt(c: Float32Array, w: number, h: number, x: number, y: number): number {
   const x0 = Math.floor(x),
     y0 = Math.floor(y),
     fx = x - x0,

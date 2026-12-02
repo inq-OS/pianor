@@ -63,7 +63,7 @@ export function letteringSheet(): Sheet {
 
   // the sky, top left: the game's name, drawn by hand, as it will stand over the room
   rect(sheet, 24, 24, 860, 330, (_x, y) => mix(SKY_TOP, SKY_LOW, y / 330));
-  stamp(sheet, renderGameTitle(150), 70, 225);
+  stamp(sheet, renderGameTitle(118), 96, 225);
 
   // the front set (uncial) on paper, in a label's black ink: titles, menus, page numbers
   rect(sheet, 908, 24, 988, 330, () => PAPER);
