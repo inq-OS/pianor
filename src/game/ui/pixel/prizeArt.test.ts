@@ -60,13 +60,15 @@ describe('a thing in the open bag lies on a backing only where it needs one (ft_
       const tile = new Set(Object.values(BACKING_INK[kind]));
       // the thing is drawn whole over its tile
       bare.pixels.forEach((p, i) => { if (p) expect(backed.pixels[i]).toBe(p); });
-      // the tile shows beside the thing, but never as tall as the thing: it is no slot round it
+      // the tile peeks out beside the thing, but is smaller than it on both axes: it is no slot round it
       const shown = backed.pixels.filter((p, i) => !bare.pixels[i] && tile.has(p)).length;
-      expect(shown).toBeGreaterThan(40);
-      const t = inkBounds(backed)!, b = inkBounds(bare)!;
-      expect([t.top, t.bottom]).toEqual([b.top, b.bottom]);
+      expect(shown).toBeGreaterThan(10);
+      const tileOnly = { ...backed, pixels: backed.pixels.map((p) => (tile.has(p) ? p : 0)) };
+      const t = inkBounds(tileOnly)!, b = inkBounds(bare)!;
+      expect(t.right - t.left).toBeLessThan(b.right - b.left);
+      expect(t.bottom - t.top).toBeLessThan(b.bottom - b.top);
     }
     // a thing that reads on the lining lies there bare
-    for (const key of ['golden-leaf', 'oak-leaf', 'seed-of-life', 'glass-bead']) expect(bagPicture(key)).toBe(prizePicture(key));
+    for (const key of ['acorn', 'golden-leaf', 'oak-leaf', 'seed-of-life', 'glass-bead']) expect(bagPicture(key)).toBe(prizePicture(key));
   });
 });
