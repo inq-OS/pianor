@@ -128,7 +128,7 @@ export const TOOL_ICONS: Readonly<Record<ToolIconId, Bitmap>> = {
   timePanel: art(['w..w', 'w..w', 'wwww', '...w', '....', 'w..w', 'w..w', 'wwww', '...w']),
   close: art(['w.....w', '.w...w.', '..w.w..', '...w...', '..w.w..', '.w...w.', 'w.....w']),
   // an hourglass: the game waits for the player
-  wait: art(['wwwwwww', '.w...w.', '..w.w..', '...w...', '..w.w..', '.w.w.w.', 'wwwwwww']),
+  wait: art(['wwwwwww', '.w.w.w.', '..w.w..', '...w...', '..w.w..', '.w.w.w.', 'wwwwwww']),
   // a note running forward
   tempo: art(TEMPO),
   // the running note under a fermata: the tempo runs, and waits for the player (core_01.AC12)
