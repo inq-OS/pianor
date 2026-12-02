@@ -286,9 +286,9 @@ describe('the painted warden\'s room (ft_1_18.AC3)', () => {
 
   it('ft_1_18.AC3 the packed room the build hands the game unpacks to the same pictures', () => {
     const packed = packRoom(rooms.night);
-    // three looks and every overlay in less than two thirds of the text the three looks have pixels (the pools' ragged
-    // borders and the leaning set pack a sixth worse than the straight room did, d128)
-    expect(JSON.stringify(packed).length).toBeLessThan(2 * W * H);
+    // three looks and every overlay in about two thirds of the text the three looks have pixels (the pools' ragged
+    // borders and the leaning set pack a sixth worse than the straight room did, d128; the pools' mixed borders a fiftieth more)
+    expect(JSON.stringify(packed).length).toBeLessThan(2.05 * W * H);
     expect(packed.looks[0]!.length).toBeLessThan(packed.looks[1]!.length);
     const back = unpackRoom(JSON.parse(JSON.stringify(packed)) as typeof packed);
     expect(back.palette).toEqual(rooms.night.palette);

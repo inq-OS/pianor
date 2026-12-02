@@ -17,7 +17,7 @@ import { drawnText, measure } from './ui/pixel/font';
 import { ICONS } from './ui/pixel/iconArt';
 import { LANTERN_WAY } from './ui/pixel/keri/lanternPicture';
 import { tinted } from './ui/pixel/frames';
-import { activeMark, addPlate, hatPicture, inked, keyboardPicture, nameBoard, parchment, scroll, SCROLL_BLEED } from './ui/pixel/menuArt';
+import { activeMark, addPlate, hatPicture, inked, keyboardPicture, nameBoard, parchment, scroll, SCROLL_BLEED, SCROLL_PALETTE } from './ui/pixel/menuArt';
 import { C } from './ui/pixel/palette';
 import { PixelImage, type PixelButton } from './ui/pixel/PixelObjects';
 import { PixelScene } from './ui/pixel/PixelScene';
@@ -103,7 +103,7 @@ export class ProfilesScene extends PixelScene {
     }
     // the scroll, with a flourish of red ink between the two pictures at its head and the names under them
     const rule = layout.gear.y + layout.gear.h + MAIN_MENU.tools.gap / 2 - layout.sheet.y;
-    this.fineImage(layout.sheet.x * ART_DETAIL - SCROLL_BLEED.left, layout.sheet.y * ART_DETAIL - SCROLL_BLEED.top, scroll(layout.sheet.w, layout.sheet.h, rule));
+    this.fineImage(layout.sheet.x * ART_DETAIL - SCROLL_BLEED.left, layout.sheet.y * ART_DETAIL - SCROLL_BLEED.top, scroll(layout.sheet.w, layout.sheet.h, rule), SCROLL_PALETTE);
 
     players.forEach((summary, i) => {
       const line = layout.players[i]!, active = summary.id === profiles.profile.id;

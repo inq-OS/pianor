@@ -47,7 +47,7 @@ import { spokenLine, spokenPages, talkColour } from './ui/pixel/talkArt';
 import { ICONS } from './ui/pixel/iconArt';
 import { SHEET, carrierBox, carrierLabel, errandCoinPicture, pictureCell, playBox, prizeLabel, tickBox, tokenPicture, withHome } from './room/errandsArt';
 import { phoneCall, type PhoneCall } from '../core/curriculum/phoneCall';
-import { phoneAtRest, phoneRinging } from './ui/pixel/phoneArt';
+import { phoneRinging, RING_DROP } from './ui/pixel/phoneArt';
 import { learnBook, tugRope } from './ui/pixel/standArt';
 import { STAND_CHOICES } from './room/standChoices';
 import { motionAllowed } from './motion';
@@ -1387,18 +1387,19 @@ export class ProfileDashboardScene extends PixelScene {
   }
 
   /**
-   * The old wall telephone (ft_1_34): it rings (its bells shaken in turn) while the teacher's curriculum holds a piece
+   * The old telephone on the round table (ft_1_34), painted into the room's picture: it rings (arcs of sound beside it, near
+   * then far, in turn) while the teacher's curriculum holds a piece
    * whose learning has not begun; pressed, it opens the piece of its call to be learned bar by bar. Pressed while there is
    * no piece to learn, Kiur says it is quiet. `place` is its box in the plan, in layout cells of the picture.
    */
   private phone(at: Rect, place: Rect): void {
     const call = this.call();
-    const rest = phoneAtRest();
-    const x = (at.x + place.x) * ART_DETAIL + Math.floor((place.w * ART_DETAIL - rest.width) / 2);
-    const y = (at.y + place.y) * ART_DETAIL + Math.floor((place.h * ART_DETAIL - rest.height) / 2);
-    const looks = call?.ringing ? phoneRinging() : [rest];
-    const images = looks.map((look, i) => this.fineImage(x, y, look).setName(call?.ringing ? `phone:ringing:${i}` : 'phone'));
-    this.cycle(images, RING_MS);
+    if (call?.ringing) {
+      const looks = phoneRinging();
+      const x = (at.x + place.x) * ART_DETAIL + Math.floor((place.w * ART_DETAIL - looks[0].width) / 2);
+      const y = (at.y + place.y) * ART_DETAIL + RING_DROP;
+      this.cycle(looks.map((look, i) => this.fineImage(x, y, look).setName(`phone:ringing:${i}`)), RING_MS);
+    }
     const r = { x: at.x + place.x, y: at.y + place.y, w: place.w, h: place.h };
     this.phoneTop = { x: r.x + Math.round(r.w / 2), y: r.y };
     this.button({

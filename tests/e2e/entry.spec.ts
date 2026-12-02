@@ -95,7 +95,7 @@ test.describe('the name box and the names', () => {
     expectNoErrors(errors);
   });
 
-  test('ft_Y_13.AC1 in the room Right goes through the things in their order across the screen, and Left back reaches the telephone from the door', async ({ page }) => {
+  test('ft_Y_13.AC1 in the room Right goes through the things in their order across the screen, and Left goes back from the door to the telephone on the round table', async ({ page }) => {
     const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
     await waitForScene(page, 'profiles');
     await clickButton(page, 'profiles', await profileButton(page, 'TUVI'));
@@ -116,8 +116,8 @@ test.describe('the name box and the names', () => {
     // walk Right until Kiur, then on: the things in the room, left to right
     for (let i = 0; i < 12 && (await focusedLabel()) !== 'Kiur'; i++) await page.keyboard.press('ArrowRight');
     expect(await focusedLabel()).toBe('Kiur');
-    expect(await walk('ArrowRight', 5)).toEqual(['Piano', 'Your card', 'Exercises', 'Telephone', 'Door']);
-    expect(await walk('ArrowLeft', 4)).toEqual(['Telephone', 'Exercises', 'Your card', 'Piano']);
+    expect(await walk('ArrowRight', 5)).toEqual(['Telephone', 'Piano', 'Your card', 'Exercises', 'Door']);
+    expect(await walk('ArrowLeft', 4)).toEqual(['Exercises', 'Your card', 'Piano', 'Telephone']);
     expectNoErrors(errors);
   });
 

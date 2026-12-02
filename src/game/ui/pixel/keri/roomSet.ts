@@ -1,4 +1,4 @@
-import { ROOM, SUN_BY_DAY, leanMatrix, leantPoint, onWall, wallFrame, type Block, type Lean, type LeanMatrix, type RoomObject, type WallName, type WallPiece } from '../../../../core/layout/room';
+import { ROOM, SUN_BY_DAY, TEA_TABLE, leanMatrix, leantPoint, onWall, wallFrame, type Block, type Lean, type LeanMatrix, type RoomObject, type WallName, type WallPiece } from '../../../../core/layout/room';
 import type { SkyPhase } from '../../../../core/sky/skyPhase';
 import { bricks, colour, mix, plain, planks, plaster, stripes, tint, wood, type Colour } from '../paint/materials';
 import { fbm, hash2, noise2 } from '../paint/noise';
@@ -1101,9 +1101,9 @@ function mug(b: Builder, at: { x: number; y: number; z: number }, size = 1, grou
   for (let i = 0; i + 1 < ring.length; i++) b.rod(ring[i]!, ring[i + 1]!, 0.019 * size, 0.019 * size, handle, group);
 }
 
-/** A small round table by the bed with a book on it and the warden's mug of tea. */
+/** A small round table by the bed with the old telephone on it (ft_1_34) and the warden's mug of tea. */
 function teaTable(b: Builder, busy: boolean): { x: number; y: number; z: number } {
-  const x = -1.02, z = 2.78;
+  const { x, z } = TEA_TABLE;
   const wd = wood(colour(0xa06838), 110);
   b.rod([x, 0.475, z], [x, 0.535, z], 0.27, 0.29, wd, G.table);
   // a fat turned post: a bulb low down, a waist, a collar under the top
@@ -1114,11 +1114,43 @@ function teaTable(b: Builder, busy: boolean): { x: number; y: number; z: number 
     const a = i * 2.094 + 1.1;
     b.rod([x, 0.14, z], [x + Math.cos(a) * 0.24, 0.02, z + Math.sin(a) * 0.24], 0.04, 0.028, wd, G.table);
   }
-  book(b, { x: x + 0.08, z: z - 0.06, y: 0.535, w: 0.23, d: 0.16, h: 0.04, turn: 20, back: 1, cover: COVERS[3]!, seed: 100 }, G.table + 100);
-  const spot = { x: x - 0.08, y: 0.535, z: z + 0.07 };
+  telephone(b, { x: ROOM.phone.x, y: TEA_TABLE.top, z: ROOM.phone.z });
+  const spot = { x: x - 0.1, y: TEA_TABLE.top, z: z + 0.08 };
   // while a list is worked on the mug has gone to the desk
   if (!busy) mug(b, spot);
   return spot;
+}
+
+/**
+ * The old telephone on the round table (ft_1_34), a candlestick telephone as the 1920s had them, fatter than a real one
+ * as the 1991 game draws things: a round black foot with a pale dial on its front, a brass stem, the black mouthpiece on
+ * top turned to the viewer, and the black receiver hanging on its brass hook at the right, its cord falling to the
+ * foot. Brass and black, so its shape reads against the table's wood in every light. Painted in the room's light; its
+ * ringing look is laid over it in the game (`phoneArt.ts`).
+ */
+function telephone(b: Builder, at: { x: number; y: number; z: number }): void {
+  const group = G.table + 100;
+  const black = plain(colour(0x2a2226), 0.1, 160), brass = plain(BRASS, 0.12, 161), dial = plain(colour(0xeee2c4), 0.06, 162);
+  // a cup of brass whose open face is black: the mouthpiece's and the ear cup's mouths
+  const cup: Material = (d) => (d.face === 2 ? tint(d, colour(0x1a1418)) : brass(d));
+  const { x, y, z } = at;
+  // the foot: a squat black drum with a brass rim on top, the dial on its front
+  b.rod([x, y, z], [x, y + 0.035, z], 0.1, 0.088, black, group);
+  b.rod([x, y + 0.035, z], [x, y + 0.045, z], 0.088, 0.07, brass, group);
+  b.rod([x, y + 0.045, z], [x, y + 0.055, z], 0.07, 0.035, black, group);
+  b.rod([x, y + 0.02, z + 0.088], [x, y + 0.026, z + 0.098], 0.026, 0.026, dial, group);
+  // the stem, leaning a hair
+  b.rod([x, y + 0.055, z], [x + 0.006, y + 0.245, z], 0.02, 0.016, brass, group);
+  // the mouthpiece: a brass cup on a short black neck, turned up and to the viewer
+  b.rod([x + 0.006, y + 0.245, z], [x + 0.008, y + 0.27, z + 0.03], 0.02, 0.024, black, group);
+  b.rod([x + 0.008, y + 0.27, z + 0.03], [x + 0.01, y + 0.29, z + 0.07], 0.024, 0.048, cup, group);
+  // the hook at the right, and the receiver hanging from it: a black handle, its brass ear cup at the foot
+  b.rod([x + 0.018, y + 0.215, z], [x + 0.07, y + 0.235, z], 0.01, 0.01, brass, group);
+  b.rod([x + 0.075, y + 0.25, z + 0.01], [x + 0.08, y + 0.14, z + 0.01], 0.02, 0.018, black, group);
+  b.rod([x + 0.08, y + 0.14, z + 0.01], [x + 0.082, y + 0.105, z + 0.01], 0.022, 0.042, cup, group);
+  // the cord, from under the receiver down to the foot in a loose loop
+  const cord: V3[] = [[x + 0.082, y + 0.105, z + 0.01], [x + 0.12, y + 0.05, z + 0.04], [x + 0.11, y + 0.012, z + 0.09], [x + 0.06, y + 0.01, z + 0.09]];
+  for (let i = 0; i + 1 < cord.length; i++) b.rod(cord[i]!, cord[i + 1]!, 0.008, 0.008, black, group);
 }
 
 /**
@@ -1252,7 +1284,6 @@ const LEANS = {
   ...ROOM.leans,
   stove: { at: [onWall('right', 0.98, 0.62).x, 0, onWall('right', 0.98, 0.62).z], x: -0.07, z: 0.03, fat: 1.1, tall: 1.08 },
   desk: { at: [-1.62, 0, 0.4], x: 0.075, tilt: 0.05 },
-  table: { at: [-1.02, 0, 2.78], x: 0.07, tilt: -0.04 },
 } as const satisfies Record<string, Lean>;
 
 

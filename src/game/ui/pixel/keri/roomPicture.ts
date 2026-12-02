@@ -105,9 +105,11 @@ const LINE = { dark: [0.3, 0.22, 0.4], lift: [0.03, 0.02, 0.07], full: 0.85, fol
 /**
  * The light's steps: the darkest step, how many times lighter each next one is, and how far (in steps) a brush moves a
  * border: on a floor or a table's top (`rag`) and, far less, on a wall (`ragWall`), where a border moved far from where
- * the light puts it is a lobe that nothing casts and reads as a stain (art review 2 of the repaint).
+ * the light puts it is a lobe that nothing casts and reads as a stain (art review 2 of the repaint), and how wide (in
+ * steps) the band is where two steps are mixed: no flat patch of light has a hard edge round it (the maintainer: patches
+ * with hard edges between shades scrape the eye).
  */
-const POOL = { floor: 0.085, step: 1.55, rag: 0.36, ragWall: 0.12, even: 4 } as const;
+const POOL = { floor: 0.085, step: 1.55, rag: 0.22, ragWall: 0.03, even: 4, blend: 0.15 } as const;
 
 /** How much red light of its own makes a pixel a burning thing (a flame, a lamp's shade, the lantern): it keeps its colour. */
 const HOT = 0.3;
@@ -328,7 +330,9 @@ class RoomPainter {
   private pooled(i: number, lum: number): number {
     if (lum <= 0) return 0;
     const level = Math.abs(this.layers.facing[i * 3 + 1]!) > 0.7;
-    const n = Math.log(lum / POOL.floor) / Math.log(POOL.step) + (this.rag(i) - 0.5) * (level ? POOL.rag : POOL.ragWall);
+    // the border between two steps is laid as a narrow band of the two mixed, not a hard edge round a flat patch
+    const x = i % this.fine.w, y = Math.floor(i / this.fine.w);
+    const n = Math.log(lum / POOL.floor) / Math.log(POOL.step) + (this.rag(i) - 0.5) * (level ? POOL.rag : POOL.ragWall) + (bayer(x, y) - 0.5) * POOL.blend;
     return POOL.floor * POOL.step ** Math.max(0, Math.round(n));
   }
 
