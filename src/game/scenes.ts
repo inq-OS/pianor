@@ -30,6 +30,7 @@ import type { LessonData } from './LessonScene';
 import type { ProfilesData } from './ProfilesScene';
 import type { ProfileGateData } from './ProfileGateScene';
 import type { ProfilePasswordData } from './ProfilePasswordScene';
+import type { PowerUserData } from './PowerUserGateScene';
 
 /**
  * Every scene key and the data its `init` takes (`undefined`: none). `startScene` checks both, so a renamed key or a
@@ -54,13 +55,13 @@ export interface SceneData {
   'adminPassword': undefined;
   'teacher': TeacherData | undefined;
   'teacherGate': undefined;
-  'powerUserGate': undefined;
+  'powerUserGate': PowerUserData | undefined;
   'teacherPiece': TeacherPieceData;
   'teacherTests': TeacherTestsData;
   'teacherSnippet': TeacherSnippetData;
   'teacherCast': TeacherCastData;
   'teacherPassword': undefined;
-  'teacherHome': undefined;
+  'teacherHome': PowerUserData | undefined;
   'name': NameData;
   'song': SongData;
   'songs': undefined;

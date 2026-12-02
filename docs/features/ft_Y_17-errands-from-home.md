@@ -37,7 +37,7 @@ All AX-3 provisional until built and tried.
 - **ft_Y_17.AC4** A tick in the game shows on the page; a confirm seals it; a send-back empties it and the carrier says the prepared line once.
 - **ft_Y_17.AC5** With every errand confirmed, the carrier gives the list's prize; game coins, errand coins and tokens stack in the backpack with counts.
 - **ft_Y_17.AC6** A cash-in asked from the backpack shows on the page with its sum in euros; marked paid or given, the items leave the backpack; nothing earned is otherwise ever taken away.
-- **ft_Y_17.AC7** Errands give no XP and change nothing in play, and a player who never got a list sees nothing of the feature.
+- **ft_Y_17.AC7** Errands give no XP and change nothing in play, and a player who never got a list sees nothing of the feature (a power user's desk is the parent's desk instead, ft_Y_20.AC7).
 - **ft_Y_17.AC9** The helper can be turned on only from the errand manager, which opens only for a power user after their own password (ft_Y_20.AC6); a call with a wrong Host header, a public address, a missing or old secret, or a body over the limit gets no data; repeated wrong secrets pause the port.
 - **ft_Y_17.AC10** A cash-in that is more than the history of coins granted shows as a mismatch on the parent's page.
 - **ft_Y_17.AC11** While the list holds an errand not yet confirmed, its shortcut stands beside the backpack and opens the list; once every errand is confirmed, or with no list, it is gone.
