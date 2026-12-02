@@ -133,6 +133,17 @@ function graded(r: number, g: number, b: number, near: boolean, tint: readonly [
   return [Math.max(0, grey + (r - grey) * strong), Math.max(0, grey + (g - grey) * strong), Math.max(0, grey + (b - grey) * strong)];
 }
 
+/**
+ * The step of pooled light a pixel at (`x`, `y`) takes for the light `lum`: flat steps, each `POOL.step` times the one
+ * under it, the border ragged by `rag` (0 to 1; strongly on a floor or table, `level`, faintly on a wall), and laid as a
+ * narrow band of the two steps mixed in an ordered pattern, not a hard edge round a flat patch.
+ */
+export function poolStep(lum: number, rag: number, level: boolean, x: number, y: number): number {
+  if (lum <= 0) return 0;
+  const n = Math.log(lum / POOL.floor) / Math.log(POOL.step) + (rag - 0.5) * (level ? POOL.rag : POOL.ragWall) + (bayer(x, y) - 0.5) * POOL.blend;
+  return POOL.floor * POOL.step ** Math.max(0, Math.round(n));
+}
+
 /** Bright light rolls off softly instead of burning out to white; `top` is the brightest it may reach. */
 function soften(v: number, top = 1): number {
   const room = top - 0.7;
@@ -340,10 +351,7 @@ class RoomPainter {
   private pooled(i: number, lum: number): number {
     if (lum <= 0) return 0;
     const level = Math.abs(this.layers.facing[i * 3 + 1]!) > 0.7;
-    // the border between two steps is laid as a narrow band of the two mixed, not a hard edge round a flat patch
-    const x = i % this.fine.w, y = Math.floor(i / this.fine.w);
-    const n = Math.log(lum / POOL.floor) / Math.log(POOL.step) + (this.rag(i) - 0.5) * (level ? POOL.rag : POOL.ragWall) + (bayer(x, y) - 0.5) * POOL.blend;
-    return POOL.floor * POOL.step ** Math.max(0, Math.round(n));
+    return poolStep(lum, this.rag(i), level, i % this.fine.w, Math.floor(i / this.fine.w));
   }
 
   /** The ragged edge of a pool of light at pixel `i`, 0 to 1: blotches a brush leaves, longer along the boards of a floor. */
