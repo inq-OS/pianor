@@ -511,7 +511,7 @@ Check: untestable: how work is chosen
 
 ## d288
 
-**No game text uses a font of the computer: the staff's text is JetBrains Mono Bold shipped with the game and every other text the pixel font, so one screenshot baseline per screen serves every machine.** Features: none.
+**No game text uses a font of the computer: the staff's text is JetBrains Mono Bold shipped with the game, a few names and titles the game's own display lettering (d321) and every other text the pixel font, so one screenshot baseline per screen serves every machine.** Features: none.
 
 The staff's letters (note names, fingers, dynamics in the italic, section letters, the played key, the piece maker's ghost letter) use `STAFF_FONT` (`src/game/ui/staff/staffFont.ts`; SIL OFL, `public/assets/jetbrains-mono/`, upright and italic, Latin and Latin Extended for š and ž), loaded before the game starts. Baselines are named without the platform (`<name>-chromium.png`) and compared with the 2 percent tolerance; every run starts Chrome with `--font-render-hinting=none` and `--disable-lcd-text`.
 

@@ -10,7 +10,7 @@ import { dirname, join } from 'node:path';
 export const LOG_MAX = 1024 * 1024;
 
 export type SecurityEvent =
-  | 'not-private' | 'bad-host' | 'cross-origin' | 'refused-local' | 'wrong-key' | 'stale-call' | 'replayed-call' | 'paused' | 'too-big'
+  | 'not-private' | 'bad-host' | 'cross-origin' | 'refused-local' | 'wrong-key' | 'stale-call' | 'replayed-call' | 'paused' | 'too-big' | 'refused-upload'
   | 'paired' | 'helper-on' | 'helper-off' | 'broken-file' | 'public-network' | 'looked';
 
 /** The refused calls: what a device trying keys, or a page of another site, leaves in the log. */

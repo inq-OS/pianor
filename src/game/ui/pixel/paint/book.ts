@@ -1,7 +1,7 @@
 import { createBitmap, type Bitmap } from '../bitmap';
 import { clamp01 } from './ease';
 import { fineRun } from './lab';
-import { fbm, hash2, noise2 } from './noise';
+import { bayer, fbm, hash2, noise2 } from './noise';
 
 /**
  * The open book the song list is written in (it should resemble a book, as the open book in the second or third game of the series), after the big open book of the 1997 game: a blue cloth cover with brass corners
@@ -66,22 +66,32 @@ function tone(run: readonly number[], first: number, value: number, x: number, y
   return first + Math.max(0, Math.min(run.length - 1, at + speck));
 }
 
+/**
+ * The place in `run` for `value` dithered between its two nearest tones, half ordered and half loose: the paper's light
+ * shades softly, with no patches whose edges show (the maintainer: the paper must not look blotched). The page's run has
+ * small steps, so the dither reads as grain, not as a mesh.
+ */
+function soft(run: readonly number[], first: number, value: number, x: number, y: number): number {
+  const at = clamp01(value) * (run.length - 1);
+  const low = Math.floor(at);
+  return first + Math.min(run.length - 1, at - low > 0.5 * bayer(x, y) + 0.5 * hash2(x, y, 97) ? low + 1 : low);
+}
+
 /** The share of pixels that are a speck a tone darker; half as many are a tone lighter. */
 const GRAIN = 0.1;
 
 /** The page's light in flat bands, as paint lays it: the fold dark, a shaded band beside it, the page, a band at its edge. */
 function pageLight(x: number, y: number, down: number, fromGutter: number, fromSide: number, up = 99): number {
-  let value = 0.84 + (fbm(x / 70, y / 55, 3, 51) - 0.5) * 0.24;
-  // the paper browns towards its edges, as old paper does (the 1991 and 1997 papers burn darker and warmer at the rim): two bands
-  const rim = Math.min(fromSide, down, up) + Math.round(noise2(x / 16, y / 16, 53) * 4);
-  if (rim < 7) value -= 0.12;
-  else if (rim < 16) value -= 0.06;
-  if (fromGutter < 2) value = 0.2;
-  else if (fromGutter < 5) value = 0.48;
-  else if (fromGutter < 12 + Math.round(noise2(0, y / 14, 52) * 3)) value = 0.66;
-  else if (fromGutter < 24 + Math.round(noise2(1, y / 14, 52) * 4)) value = Math.min(value, 0.76);
-  if (fromSide < 6) value = Math.min(value, 0.6);
-  if (down < 2) value -= 0.12;
+  let value = 0.84 + (fbm(x / 80, y / 62, 3, 51) - 0.5) * 0.2 + (fbm(x / 22, y / 18, 2, 54) - 0.5) * 0.04;
+  // the paper browns towards its edges, as old paper does (the 1991 and 1997 papers burn darker and warmer at the rim): softly,
+  // and most where hands hold the page, at its outer corners
+  const rim = Math.min(fromSide, down, up) + noise2(x / 16, y / 16, 53) * 4;
+  value -= 0.13 * Math.exp(-rim / 6) + 0.06 * Math.exp(-rim / 18);
+  const thumb = Math.hypot(fromSide, Math.min(down, up));
+  value -= 0.08 * Math.exp(-thumb / 30);
+  // the page falls softly into the fold, no bands
+  const fold = 26 + noise2(1, y / 14, 52) * 4;
+  if (fromGutter < fold) value = Math.min(value, 0.2 + 0.62 * Math.sin((Math.max(0, fromGutter - 1) / fold) * Math.PI / 2) ** 0.8);
   return value;
 }
 
@@ -99,6 +109,13 @@ function pageFoot(x: number, width: number, height: number): number {
   return height - 1 - BOOK_COVER - BOOK_STACK - Math.round(t < 0.1 ? (0.1 - t) * 30 : 0) + Math.round((1 - bowAt(x, width)) * 2);
 }
 
+/** `pageFoot` before it is rounded to a row. */
+function pageFootLine(x: number, width: number, height: number): number {
+  const mid = width / 2;
+  const t = Math.abs(x - mid) / (mid - BOOK_COVER);
+  return height - 1 - BOOK_COVER - BOOK_STACK - (t < 0.1 ? (0.1 - t) * 30 : 0) + (1 - bowAt(x, width)) * 2;
+}
+
 /**
  * Where a page's bottom outer corner is in a book `width` by `height` (fine pixels from the book's top left): the right
  * page's, and the left page's mirrored. The page's turned-up corner (`paintPageTurn`) is laid with its corner there.
@@ -106,15 +123,6 @@ function pageFoot(x: number, width: number, height: number): number {
 export function pageCorners(width: number, height: number): { left: { x: number; y: number }; right: { x: number; y: number } } {
   const right = width - 1 - BOOK_COVER - BOOK_FORE_EDGE;
   return { left: { x: BOOK_COVER + BOOK_FORE_EDGE, y: pageFoot(BOOK_COVER, width, height) }, right: { x: right, y: pageFoot(right, width, height) } };
-}
-
-/**
- * How far a torn parchment edge is torn in at `s` along it (fine pixels, 0 to about 6): an uneven tear with now and then
- * a deeper nick, as the old maps' edges are. `seed` gives each edge its own.
- */
-function rag(seed: number, s: number): number {
-  const nick = hash2(Math.floor(s / 4), 0, seed) > 0.93 ? 2 + Math.round(hash2(Math.floor(s / 4), 1, seed) * 2) : 0;
-  return Math.max(0, Math.round(1.5 + (noise2(s / 7, 0, seed) - 0.5) * 4 + (noise2(s / 2, 1, seed) - 0.5) * 1.5)) + nick;
 }
 
 /** The age of the paper: a few soft brown specks (foxing), more of them towards the page's edges. */
@@ -138,26 +146,34 @@ function paintPageColumn(put: Put, x: number, width: number, height: number, top
   const out = Math.max(0, BOOK_FORE_EDGE - fromCover); // how far out past the top page's side this column is
   const fromSide = fromCover - BOOK_FORE_EDGE;
   const foot = pageFoot(x, width, height);
-  const outerSeed = x < mid ? 113 : 114;
-  const chip = Math.max(0, 7 - fromSide);
-  const pageTop = top + rag(111, x) + chip, pageEnd = foot - rag(112, x);
+  // the foot's line before it is laid on whole pixels: the leaves under it follow it without a step
+  const footLine = pageFootLine(x, width, height);
+  // the top page is whole, its edges smooth, its outer corners rounded by many thumbs
+  const round = Math.max(0, 6 - fromSide);
+  const pageTop = top + Math.round(round * round / 6), pageEnd = foot - Math.round(round * round / 8);
   for (let y = top; y <= bottom; y++) {
     const below = Math.max(0, y - foot);
     // the block of leaves: lines round the top page's foot and side, a curved fan of edges in tans and browns
     if (out > 0 || below > 0) {
       if (out > 0 && y < top + 3 + Math.round(out * 0.6)) continue; // the leaves stand a little lower than the top page
-      const depth = Math.hypot(out, below) + (noise2(x / 18, y / 18, 125) - 0.5) * 2.4;
-      const k = Math.floor(depth / 2.2);
-      const line = depth - k * 2.2 < 0.8;
-      let value = line ? 0.36 : 0.64 + (noise2(k * 3.1, (out > 0 ? y : x) / 40, 126) - 0.5) * 0.14;
-      value -= Math.min(0.2, Math.hypot(out, below) / 90); // the block browns outwards
+      // no two leaves alike: each wavers along its length, some lie further out, and every few a sewn gathering
+      // leaves a darker gap, so the edges never run as straight, even lines
+      const along = out > 0 ? y : x;
+      const sunk = out > 0 ? below : Math.max(0, y - footLine);
+      const depth = Math.hypot(out, sunk) + (noise2(x / 40, y / 40, 125) - 0.5) * 1.2 + (noise2(along / 45, Math.hypot(out, sunk) / 30, 127) - 0.5) * 3;
+      const leaf = depth / 2.4;
+      const k = Math.floor(leaf), part = leaf - k;
+      const gathering = k % 6 === 0 && hash2(k, 3, 129) > 0.3;
+      const proud = hash2(k, 4, 131) > 0.86;
+      const line = part < (gathering ? 0.5 : 0.24 + hash2(k, 1, 130) * 0.14);
+      let value = line ? (gathering ? 0.3 : 0.42) : (proud ? 0.74 : 0.62) + (hash2(k, 2, 126) - 0.5) * 0.1 + (noise2(k * 3.1, along / 60, 126) - 0.5) * 0.08;
+      value -= Math.min(0.18, Math.hypot(out, below) / 110); // the block browns outwards
       if (depth < 2.5) value = Math.min(value, 0.42); // the top page's shade on the leaves under it
       if (out > 0 && out >= BOOK_FORE_EDGE - 1) value = 0.3;
-      put(x, y, tone(PAGE, FIRST.page, value, x, y));
+      put(x, y, soft(PAGE, FIRST.page, value, x, y));
       continue;
     }
-    const side = fromGutter < 20 ? 0 : rag(outerSeed, y);
-    const edge = Math.min(y - pageTop, pageEnd - y, fromGutter < 20 ? 99 : fromSide - side);
+    const edge = Math.min(y - pageTop, pageEnd - y, fromGutter < 20 ? 99 : fromSide);
     if (edge < 0) {
       // past the tear: the leaf under it, its own edge a line, browned
       put(x, y, tone(PAGE, FIRST.page, (x + y) % 3 === 0 ? 0.4 : 0.58, x, y));
@@ -167,54 +183,58 @@ function paintPageColumn(put: Put, x: number, width: number, height: number, top
     let value = pageLight(x, y, y - top, fromGutter, fromSide, foot - y) - (fromGutter > 14 && foxed(x, y, fromEdge) ? 0.1 : 0);
     // the paper darkens softly towards its outer edges and the foot, warm and deep, as an old page does
     value -= Math.max(0, 1 - Math.min(fromSide, foot - y, (y - top) * 1.5) / 70) * 0.18;
-    // the edge curls up: a dark rim, a lit lip, then the shade under the lip
-    if (edge < 1) value = 0.22;
-    else if (edge < 3) value = 0.9;
-    else if (edge < 5 + Math.round(noise2(x / 11, y / 11, 123) * 3)) value = Math.min(value, 0.5);
-    else if (edge < 10 + Math.round(noise2(x / 13, y / 13, 124) * 6)) value -= 0.08;
-    put(x, y, Math.abs(x - mid) < 0.6 ? FIRST.page : tone(PAGE, FIRST.page, value, x, y));
+    // the thick paper curls up at its edge: a dark rim, a lit lip that rounds over, then a soft shade under it
+    const lip = 4 + noise2(x / 23, y / 23, 123) * 2;
+    if (edge < 1) value = 0.3;
+    else if (edge < lip) value = Math.max(value, 0.94 - (edge - 1) / lip * 0.12);
+    else value -= 0.2 * Math.exp(-(edge - lip) / 4);
+    put(x, y, Math.abs(x - mid) < 0.6 ? FIRST.page : soft(PAGE, FIRST.page, value, x, y));
   }
 }
 
-/** The open book's brass corners: the closed book's heavy scalloped plates, one on each corner. */
+/** The open book's brass corners: the closed book's heavy scalloped plates, one on each top corner (its foot is off the screen). */
 function brassCorners(put: Put, width: number, height: number): void {
   const size = Math.max(22, Math.round(Math.min(width, height) * 0.1));
-  for (const [cx, cy, sx, sy] of [[0, 0, 1, 1], [width - 1, 0, -1, 1], [0, height - 1, 1, -1], [width - 1, height - 1, -1, -1]] as const) heavyCorner(put, cx, cy, sx, sy, size);
+  for (const [cx, cy, sx, sy] of [[0, 0, 1, 1], [width - 1, 0, -1, 1]] as const) heavyCorner(put, cx, cy, sx, sy, size);
 }
 
-/** The open book, `width` by `height` fine pixels, the cover's outer edge on the picture's edge. Every pixel inside the cover is painted. */
-export function paintBook(width: number, height: number): Bitmap {
-  const out = createBitmap(width, height);
-  const put = (x: number, y: number, place: number) => { if (x >= 0 && y >= 0 && x < width && y < height) out.pixels[y * width + x] = place; };
+/**
+ * The open book, `width` by `height` fine pixels, the cover's outer edge on the picture's edge. Every pixel inside the
+ * cover is painted. The book is massive: it has no foot on the screen. Under the pages' foot the block of leaves goes on
+ * down, between the cover's two sides, past the picture's bottom edge (and `below` fine pixels further, to the screen's
+ * foot, for what lies over it there).
+ */
+export function paintBook(width: number, height: number, below = 0): Bitmap {
+  const tall = height + below;
+  const out = createBitmap(width, tall);
+  const put = (x: number, y: number, place: number) => { if (x >= 0 && y >= 0 && x < width && y < tall) out.pixels[y * width + x] = place; };
   const mid = width / 2;
   // the cover: heavy worn leather, its edge bevelled, a gilt fillet and a vine of small leaves tooled round the rim
-  tomeLeather(put, { x: 0, y: 0, w: width, h: height });
+  tomeLeather(put, { x: 0, y: 0, w: width, h: tall });
   const gilt = new Gilt();
   for (const inset of [3, BOOK_COVER - 3]) {
     gilt.line(inset, inset, width - 1 - inset, inset);
-    gilt.line(inset, inset, inset, height - 1 - inset);
-    gilt.line(width - 1 - inset, inset, width - 1 - inset, height - 1 - inset);
-    gilt.line(inset, height - 1 - inset, width - 1 - inset, height - 1 - inset);
+    gilt.line(inset, inset, inset, tall - 1);
+    gilt.line(width - 1 - inset, inset, width - 1 - inset, tall - 1);
   }
   const vineAt = BOOK_COVER / 2;
-  gilt.vine((t) => ({ x: vineAt, y: 24 + t * (height - 48) }), height - 48, 20, 31, 0.6);
-  gilt.vine((t) => ({ x: width - 1 - vineAt, y: 24 + t * (height - 48) }), height - 48, 20, 32, 0.6);
-  gilt.vine((t) => ({ x: 24 + t * (width - 48), y: height - 1 - vineAt }), width - 48, 20, 33, 0.6);
+  gilt.vine((t) => ({ x: vineAt, y: 24 + t * (tall - 24) }), tall - 24, 20, 31, 0.6);
+  gilt.vine((t) => ({ x: width - 1 - vineAt, y: 24 + t * (tall - 24) }), tall - 24, 20, 32, 0.6);
   gilt.lay(put);
   brassCorners(put, width, height);
   // the pages: from the cover's inner edge, dipping to the gutter, curling up a little at their outer edges
-  const left = BOOK_COVER, right = width - 1 - BOOK_COVER, bottom = height - 1 - BOOK_COVER;
+  const left = BOOK_COVER, right = width - 1 - BOOK_COVER, bottom = tall - 1;
   const topOf = (x: number) => BOOK_COVER + 4 - Math.round(bowAt(x, width) * 10);
   for (let x = left; x <= right; x++) paintPageColumn(put, x, width, height, topOf(x), bottom);
   // the headbands at the spine's top and foot: a little roll of red and gold silk where the leaves are sewn
-  for (const [y0, dir] of [[topOf(mid) - 3, 1], [pageFoot(mid, width, height) + 1, -1]] as const) {
+  for (const [y0, dir] of [[topOf(mid) - 3, 1]] as const) {
     for (let k = 0; k < 3; k++) for (let x = Math.round(mid) - 5; x <= Math.round(mid) + 5; x++) {
       const y = y0 + (dir > 0 ? k : k + 1);
       const stripe = (x + k) % 3 === 0;
       put(x, y, stripe ? tone(BRASS, FIRST.brass, 0.7 - k * 0.15, x, y) : tone(RIBBON, FIRST.ribbon, 0.6 - k * 0.2, x, y));
     }
   }
-  paintBookRibbon(put, width, height);
+  paintBookRibbon(put, width, height, tall);
   return out;
 }
 
@@ -222,12 +242,12 @@ export function paintBook(width: number, height: number): Bitmap {
  * The red ribbon: it comes out of the gutter low on the right page, lies across the page's foot with a twist in it, and
  * hangs over the book's foot, its end cut in a V.
  */
-function paintBookRibbon(put: (x: number, y: number, place: number) => void, width: number, height: number): void {
+function paintBookRibbon(put: (x: number, y: number, place: number) => void, width: number, height: number, tall = height): void {
   const mid = width / 2, rw = 7;
   // from under the headband it lies down the gutter, and only near the foot leaves it
   const head = BOOK_COVER + 4;
   const from = pageFoot(Math.round(mid) + 3, width, height) - 26;
-  const end = height + 2;
+  const end = Math.max(height + 2, tall + 2);
   const twist = from + Math.round((end - from) * 0.45);
   for (let y = head; y < end; y++) {
     const t = Math.max(0, (y - from) / (end - from));
@@ -266,14 +286,14 @@ export function paintPageTurn(size: number, lifted: boolean, rest = PAGE_TURN.re
   // the rolled flap: the cut-off corner turned over the fold. Rolling, not creased, it reaches less far over the page than
   // the corner it was (`roll`), and its tip is rounded off
   const roll = lifted ? 0.62 : 0.85;
-  // the fold is a soft crease, not a ruled line, and the flap's edges are the page's torn parchment edge turned over
+  // the fold is a soft crease, not a ruled line, and the flap's edges are the page's whole edge turned over
   const crease = (u: number, v: number) => Math.round((noise2((u - v) / 9, 0, 115) - 0.5) * 3);
   const onFlap = (u: number, v: number) => {
     const d = u + v - fold + crease(u, v);
     if (d < 0) return false;
     const back = ((1 + 1 / roll) * d) / 2;
     const gu = u - back, gv = v - back;
-    return gu >= rag(116, gv) * 0.6 && gv >= rag(117, gu) * 0.6 && !(lifted && gu + gv < 1.5 && d > 4);
+    return gu >= 0 && gv >= 0 && !(lifted && gu + gv < 1.5 && d > 4);
   };
   const flapEdge = (u: number, v: number) => Math.min(...[1, 2, 3].map((k) => (onFlap(u + k, v) && onFlap(u, v + k) && onFlap(u - k, v) && onFlap(u, v - k) ? 99 : k)));
   // the soft shade the flap lays on the page beside its edges
@@ -285,9 +305,9 @@ export function paintPageTurn(size: number, lifted: boolean, rest = PAGE_TURN.re
   // where the corner was: the next leaf, in the shade of the one lifting off it, with the leaves' edges at its side and foot
   for (let v = 0; v < size; v++) for (let u = 0; u + v + crease(u, v) < fold; u++) {
     const p = at(u, v);
-    // the next leaf: its own torn edge at the page's side and foot, browned, and the shade under the lifted corner
-    const torn = u < rag(118, v) || v < rag(119, u);
-    const value = u + v + crease(u, v) >= fold - 2 ? 0.5 : torn ? ((u + v) % 3 === 0 ? 0.4 : 0.55) : 0.64;
+    // the next leaf: its own edge at the page's side and foot, browned, and the shade under the lifted corner
+    const edge = u < 1 || v < 1;
+    const value = u + v + crease(u, v) >= fold - 2 ? 0.5 : edge ? 0.42 : 0.64;
     put(p.x, p.y, tone(PAGE, FIRST.page, value, p.x, p.y));
   }
   for (let v = 0; v < size; v++) for (let u = 0; u < size; u++) {
@@ -296,7 +316,7 @@ export function paintPageTurn(size: number, lifted: boolean, rest = PAGE_TURN.re
     const fromFold = u + v - fold + crease(u, v);
     const rim = fromFold < 2 ? 99 : flapEdge(u, v);
     // the roll: a shade where the paper turns, a lit band on the roll, then the back of the page, fading to the tip, its
-    // torn rim browned and burnt dark at the very edge as the front's is
+    // rim browned and dark at the very edge as the front's is
     let value = fromFold < 2 ? 0.6 : fromFold < (lifted ? 6 : 4) ? 1 : 0.93 - (fromFold / fold) * 0.3;
     if (rim <= 1) value = 0.22;
     else if (rim <= 3) value = Math.min(value, 0.58);

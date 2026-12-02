@@ -16,6 +16,13 @@ import { decodeJpegGray, decodePngGray, encodePngGray } from './import/clean.ts'
 import { managerHandler, type ManagerServer } from './import/managerApi.ts';
 import { PHOTO_IN, PHOTO_MAP, PHOTO_OUT, readSheet, sheetKind, titleOf, type PhotoMap, type SheetResult } from './import/photo.ts';
 import { SheetQueue } from './import/queue.ts';
+import type { PhotoInbox } from './home/server.ts';
+
+/** Where the home port hands a phone's sheet photo (ft_Y_18 step 2): the manager's queue, once the server has made it. */
+export interface PhoneInbox { target: PhotoInbox | null }
+
+/** The file name the home port gives a phone's photo: the queue counts these as the phone's. */
+export const PHONE_PHOTO = 'phone-photo';
 
 /** Audiveris reads one thing at a time: a photo of the piece maker, or a row of the manager's queue (ft_Y_19). */
 export interface AudiverisLock { held: boolean }
@@ -279,7 +286,7 @@ export function nodeManager(server: PhotoServer, book: BookServer, lock: Audiver
 }
 
 /** The photo import and the manager's queue on the dev server and the preview server (`start:local`). */
-export function photoPlugin(server: PhotoServer = nodePhotoServer()): Plugin {
+export function photoPlugin(server: PhotoServer = nodePhotoServer(), inbox: PhoneInbox = { target: null }): Plugin {
   const book = new BookServer(nodeBookIo(server));
   const lock: AudiverisLock = { held: false };
   let manager: ManagerServer | null = null;
@@ -289,6 +296,14 @@ export function photoPlugin(server: PhotoServer = nodePhotoServer()): Plugin {
   const start = (use: (h: (req: IncomingMessage, res: ServerResponse, next: () => void) => void) => void) => {
     manager ??= nodeManager(server, book, lock);
     const ready = manager;
+    inbox.target = {
+      add: (name, title, bytes) => {
+        const added = ready.queue.add(name, title || 'Phone photo', bytes);
+        if (added.ok) ready.pump();
+        return added.ok;
+      },
+      waiting: () => ready.queue.rows().filter((r) => (r.state === 'waiting' || r.state === 'reading') && r.name.startsWith(PHONE_PHOTO)).length,
+    };
     use(handler);
     use(managerHandler(ready));
     // rows waiting since Pianor closed, or since Audiveris was busy with the piece maker, are read when it is free

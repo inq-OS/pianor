@@ -41,5 +41,5 @@ All AX-3 provisional until built and tried.
    TODO(builder, R3): the bars to fix follow the piece when bars are added or taken away in the piece maker; they stay the reading's numbers now.
    Built (2b): once a row's piece is in the game, Give to a player opens the teacher's screen (behind her own password) with the piece waiting under the players: Add to the curriculum opens her form for the chosen player (deadline, priority), and the telephone rings for it as for any curriculum piece (ft_1_34); Not now lets it go (AC5). AX-3 provisional: the row says the piece was opened, not whose curriculum it is on.
    TODO(builder, R3): a row that was not read says why in the page's language; it shows the reading's own English words now.
-3. TODO(builder, R3): the teacher's phone photos as rows (with ft_Y_18 step 3). Small.
+3. Built: the teacher's phone photos are rows of the queue (ft_Y_18 step 3).
 4. NEEDS-HUMAN: AC7, the readiness of ten real sheets, once steps 1 and 2 are built; if it is far under 80 percent, the reading (cleaning, Audiveris settings) is the next work, not more tool.

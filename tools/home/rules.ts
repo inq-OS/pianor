@@ -35,6 +35,20 @@ export function isPrivateAddress(address: string): boolean {
   return v6 === '::1' || /^f[cd][0-9a-f]{0,2}:/u.test(v6) || /^fe[89ab][0-9a-f]?:/u.test(v6);
 }
 
+/** Adapter names of virtual networks a phone cannot reach (WSL, Hyper-V, VirtualBox, VMware, Docker, VPNs). */
+const VIRTUAL_ADAPTER = /vethernet|wsl|hyper-v|virtualbox|vmware|vmnet|docker|^br-|virbr|^veth|tailscale|zerotier|wireguard|^utun|^tun|^tap/iu;
+
+/**
+ * The machine's private addresses, the one a phone most likely reaches first (the pairing code points at the first):
+ * an adapter with a default gateway (where the system tells), then one whose name is not a virtual network's, then
+ * 192.168.x.x (home routers) before 10.x.x.x before 172.16-31.x.x (the range WSL and Docker take).
+ */
+export function rankAddresses(found: readonly { name: string; address: string; gateway?: boolean }[]): string[] {
+  const prefix = (a: string) => (a.startsWith('192.168.') ? 0 : a.startsWith('10.') ? 1 : a.startsWith('172.') ? 2 : 3);
+  const score = (n: { name: string; address: string; gateway?: boolean }) => (n.gateway === false ? 20 : 0) + (VIRTUAL_ADAPTER.test(n.name) ? 10 : 0) + prefix(n.address);
+  return [...found].sort((a, b) => score(a) - score(b)).map((n) => n.address).filter((a, i, all) => all.indexOf(a) === i);
+}
+
 /**
  * Whether a Host header names this machine on the port (against DNS rebinding): `localhost`, a loopback address or one of
  * the machine's own addresses, with the port.
@@ -98,6 +112,19 @@ export function verifyCall(headers: Record<string, string | string[] | undefined
   if (!timingSafeEqual(Buffer.from(expected, 'hex'), Buffer.from(sig, 'hex'))) return 'bad-sig';
   if (Math.abs(now - time) > SIGN_WINDOW_MS) return 'stale';
   return nonces.fresh(nonce, now) ? 'ok' : 'replay';
+}
+
+/**
+ * Before a large body is read (a photo, SEC-14): the `X-Pianor-Pre` signature over an empty body, under the stored key and
+ * in the time window. A device without the key never gets the laptop to hold more than `MAX_BODY`; `verifyCall` still
+ * checks the whole call and its nonce once the body is in.
+ */
+export function preSigned(headers: Record<string, string | string[] | undefined>, method: string, path: string, stored: string | undefined, now: number): boolean {
+  const pre = header(headers, 'x-pianor-pre');
+  if (stored === undefined || !/^[0-9a-f]{64}$/u.test(stored) || !callShaped(headers) || pre === undefined || !/^[0-9a-f]{64}$/u.test(pre)) return false;
+  const time = Number(header(headers, 'x-pianor-time'));
+  const expected = sign(Buffer.from(stored, 'hex'), requestBase(method, path, time, header(headers, 'x-pianor-nonce')!, ''));
+  return timingSafeEqual(Buffer.from(expected, 'hex'), Buffer.from(pre, 'hex')) && Math.abs(now - time) <= SIGN_WINDOW_MS;
 }
 
 /** Counts wrong keys in a row; after `WRONG_KEYS` the port answers nothing for `PAUSE_MS`. The clock is injected. */

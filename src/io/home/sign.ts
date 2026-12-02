@@ -16,6 +16,8 @@ export const TIME_HEADER = 'X-Pianor-Time';
 export const NONCE_HEADER = 'X-Pianor-Nonce';
 export const SIG_HEADER = 'X-Pianor-Sig';
 export const ANSWER_SIG_HEADER = 'X-Pianor-Answer-Sig';
+/** The same signature over an empty body: lets the laptop check the key before it takes a large body (a photo, SEC-14). */
+export const PRE_SIG_HEADER = 'X-Pianor-Pre';
 
 const hex = (bytes: Uint8Array) => bytesToHex(bytes);
 const bodyHash = (body: string | Uint8Array) => hex(sha256(typeof body === 'string' ? utf8ToBytes(body) : body));
