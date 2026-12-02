@@ -1,6 +1,7 @@
 import wanderers from '../../../content/world/wanderers.json';
 import { SNIPPET_PICTURE, TOKENS, VISITORS, type Carrier, type ListDraft, type Prize } from '../../core/errands/errands';
 import { SNIPPET_RULES, parseSnippet, type Snippet } from '../../core/errands/snippet';
+import { RAMP_MAX_PERCENT, TEMPO_PERCENT } from '../../core/transport';
 
 /**
  * Writing a snippet mission on the teacher's screen (ft_Y_21 rule 8, d318): a new snippet's defaults, the bars marked on the
@@ -32,6 +33,8 @@ export interface SnippetDraft {
   readonly stepBpm: number;
   readonly goalBpm: number;
   readonly goalLaps: number;
+  /** The tempos practice can play this piece's section at (`TEMPO_PERCENT.min` to `RAMP_MAX_PERCENT` of its own), in BPM. */
+  readonly range: { readonly min: number; readonly max: number };
   readonly hand: Hand;
   /** Indexes into `CARRIERS` and `PRIZES`. */
   readonly carrier: number;
@@ -46,13 +49,21 @@ export const SNIPPET_STEPS: Readonly<Record<SnippetField, readonly [number, numb
 };
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
-const bpm = (v: number) => clamp(Math.round(v), SNIPPET_RULES.minBpm, SNIPPET_RULES.maxBpm);
+const bpm = (v: number, range: { min: number; max: number } = { min: SNIPPET_RULES.minBpm, max: SNIPPET_RULES.maxBpm }) =>
+  clamp(Math.round(v), range.min, range.max);
 const turn = (i: number, by: number, n: number) => (((i + by) % n) + n) % n;
 
 /** A new snippet of a piece whose own tempo is `pieceBpm` (a quarter a beat). */
 export function newSnippetDraft(piece: string, pieceBpm: number): SnippetDraft {
-  const goal = bpm(pieceBpm);
-  return { piece, bars: null, startBpm: Math.min(goal, bpm(pieceBpm * 0.8)), stepBpm: SNIPPET_RULES.maxStepBpm, goalBpm: goal, goalLaps: 8, hand: 'both', carrier: 0, prize: 0 };
+  const range = {
+    min: Math.max(SNIPPET_RULES.minBpm, Math.ceil((pieceBpm * TEMPO_PERCENT.min) / 100)),
+    max: Math.min(SNIPPET_RULES.maxBpm, Math.floor((pieceBpm * RAMP_MAX_PERCENT) / 100)),
+  };
+  const goal = bpm(pieceBpm, range);
+  return {
+    piece, bars: null, startBpm: Math.min(goal, bpm(pieceBpm * 0.8, range)), stepBpm: SNIPPET_RULES.maxStepBpm, goalBpm: goal, goalLaps: 8, range,
+    hand: 'both', carrier: 0, prize: 0,
+  };
 }
 
 /** A tap on bar `bar`: the first tap marks the first bar, the second the last (put in order), a third starts again. */
@@ -66,11 +77,11 @@ export function pickBar(draft: SnippetDraft, bar: number): SnippetDraft {
 export function stepSnippet(draft: SnippetDraft, field: SnippetField, by: number): SnippetDraft {
   switch (field) {
     case 'startBpm': {
-      const start = bpm(draft.startBpm + by);
+      const start = bpm(draft.startBpm + by, draft.range);
       return { ...draft, startBpm: start, goalBpm: Math.max(draft.goalBpm, start) };
     }
     case 'goalBpm': {
-      const goal = bpm(draft.goalBpm + by);
+      const goal = bpm(draft.goalBpm + by, draft.range);
       return { ...draft, goalBpm: goal, startBpm: Math.min(draft.startBpm, goal) };
     }
     case 'stepBpm': return { ...draft, stepBpm: clamp(draft.stepBpm + by, 1, SNIPPET_RULES.maxStepBpm) };

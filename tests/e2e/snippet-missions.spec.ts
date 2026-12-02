@@ -80,7 +80,7 @@ test.describe('snippet missions: the teacher writes and sends one (ft_Y_21, d318
   });
 });
 test.describe('snippet missions: the student practises one (ft_Y_21)', () => {
-  test('ft_Y_21.AC5 ft_Y_21.AC6 a snippet on the list opens its bars in Tempo mode at its tempo with the goal on A; a clean lap steps it up in the book; Back is the room', async ({ page }) => {
+  test('ft_Y_21.AC5 ft_Y_21.AC6 a snippet on the list opens its bars in Tempo mode at its tempo with the goal on A; a clean lap steps it up in the book; Back is the room, and it opens again where it was left', async ({ page }) => {
     const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
     await clickButton(page, 'profiles', 0);
     await waitForScene(page, 'profile');
@@ -127,6 +127,19 @@ test.describe('snippet missions: the student practises one (ft_Y_21)', () => {
       const read = await window.__game.registry.get('context').teacher.home.readBook();
       return read.ok ? (read.book as { lists: List[] }).lists.find((l) => l.id === list)?.errands[0]?.progress : null;
     }, list)).toEqual({ bpm: 58, streak: 0 });
+    await page.keyboard.press('Escape');
+    await waitForScene(page, 'profile');
+    // AC6: opened again, the snippet goes on at the tempo the book kept, its count with it
+    await expect.poll(() => page.evaluate(() => {
+      const room = window.__game.scene.getScene('profile') as unknown as { openErrandSheet(): void; errandsShown: { sheet: boolean } };
+      if (!room.errandsShown.sheet) room.openErrandSheet();
+      return room.errandsShown.sheet;
+    }), { timeout: 15_000 }).toBe(true);
+    const again = await page.evaluate(() => (window.__game.scene.getScene('profile').buttons as { options: { label: string } }[]).findIndex((b) => b.options.label.startsWith('Au Clair de la Lune 3-4 →♩66')));
+    expect(again).toBeGreaterThan(-1);
+    await clickButton(page, 'profile', again);
+    await waitForScene(page, 'practice');
+    await expect.poll(async () => (await shown()).marks[0] ?? '').toMatch(/^A ♩58 ↻1 →♩66 ✓2$/u);
     await page.keyboard.press('Escape');
     await waitForScene(page, 'profile');
     // tidy: the list is taken back, so the shared book holds no open list for later tests

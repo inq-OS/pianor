@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Curriculum } from '../../core/curriculum/curriculum';
 import { MAX_WEEK_PIECES, weekSchema } from '../../core/errands/week';
 import type { BarPlay, PracticeLog } from '../../core/progression';
-import { weekSummary } from './weekSummary';
+import { weekSummary, weekWanted } from './weekSummary';
 
 /** One whole play of a two-bar piece in Wait mode, a minute apart per bar. */
 function play(piece: string, day: string): BarPlay[] {
@@ -32,5 +32,16 @@ describe("the player's week for the phone page (ft_Y_18.AC6)", () => {
     expect(week.pieces).toHaveLength(MAX_WEEK_PIECES);
     expect(week.pieces[0]!.title).toHaveLength(80);
     expect(weekSchema.safeParse(week).success).toBe(true);
+  });
+});
+
+describe('when the room writes the week (ft_Y_18 step 5)', () => {
+  it('ft_Y_18.AC6 only while the helper is on and a phone is paired; with none, or no answer, the book is left alone', () => {
+    const status = { on: true, paired: true, homePort: 4174, addresses: [] };
+    expect(weekWanted({ ok: true, value: status })).toBe(true);
+    expect(weekWanted({ ok: true, value: { ...status, paired: false } })).toBe(false);
+    expect(weekWanted({ ok: true, value: { ...status, on: false } })).toBe(false);
+    expect(weekWanted({ ok: false, why: 'offline' })).toBe(false);
+    expect(weekWanted(null)).toBe(false);
   });
 });

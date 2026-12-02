@@ -317,6 +317,8 @@ export class PracticeScene extends PixelScene {
   private introSkipped = false;
   /** The last save of bar plays to the practice log, so the check-up leaves only once its bars are kept. */
   private barsSaved: Promise<unknown> = Promise.resolve();
+  /** A snippet's last lap being written to the book (ft_Y_21); kept across a section's restarts, waited for on Back. */
+  private snippetSaved: Promise<unknown> = Promise.resolve();
   /** The looping play (ft_1_12): the session so far, the passes saved, and the pause while a pass's score shows (Back may still leave then). */
   private passes: CompletionOutcome[] = [];
   /** The save of the pass whose score is showing; leaving waits for it. */
@@ -1067,8 +1069,8 @@ export class PracticeScene extends PixelScene {
       return;
     }
     if (this.startData.snippet) {
-      // a snippet mission: its laps are in the book already; back to the room it was opened from (ft_Y_21)
-      startScene(this, 'profile');
+      // a snippet mission: back to the room it was opened from once the last lap is in the book (ft_Y_21)
+      void this.snippetSaved.then(() => startScene(this, 'profile'));
       return;
     }
     if (!this.preview) {
@@ -1298,7 +1300,11 @@ export class PracticeScene extends PixelScene {
       const clean = cleanLap(result);
       const mission = this.startData.snippet;
       const progress = mission ? snippetAfterLap(mission.snippet, mission.progress, clean) : null;
-      if (mission) void contextOf(this).teacher.home.change((b) => snippetLap(b, mission.list, mission.errand, clean)).catch(() => undefined);
+      if (mission) {
+        // the lap is written to the book; Back waits for it, so the room shows the lap just played (ft_Y_21.AC6)
+        this.snippetSaved = contextOf(this).teacher.home.change((b) => snippetLap(b, mission.list, mission.errand, clean))
+          .catch((error: unknown) => console.error('snippetLap failed', error));
+      }
       const ramp = mission && progress
         ? { percent: snippetPractice(mission.snippet, progress, base).percent, laps: 0 }
         : rampAfterLap(this.startData.ramp ?? DEFAULT_RAMP, base, this.percent, this.startData.rampLaps ?? 0, clean);

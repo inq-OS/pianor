@@ -43,7 +43,7 @@ import { lineSpot } from '../core/layout/talk';
 import { readingMs } from '../core/scene/scriptRunner';
 import { spokenLine, spokenPages, talkColour } from './ui/pixel/talkArt';
 import { ICONS } from './ui/pixel/iconArt';
-import { SHEET, carrierBox, carrierLabel, errandCoinPicture, pictureCell, prizeLabel, tickBox, tokenPicture, withHome } from './room/errandsArt';
+import { SHEET, carrierBox, carrierLabel, errandCoinPicture, pictureCell, playBox, prizeLabel, tickBox, tokenPicture, withHome } from './room/errandsArt';
 import { phoneCall, type PhoneCall } from '../core/curriculum/phoneCall';
 import { phoneAtRest, phoneRinging } from './ui/pixel/phoneArt';
 import { learnBook, tugRope } from './ui/pixel/standArt';
@@ -70,7 +70,7 @@ import type { DayString } from '../core/contracts';
 import { pieceTitle } from '../core/text/pieceTitle';
 import { dayString } from '../io/teacher/teacherDesk';
 import { teacherStatuses } from './teacher/teacherStatuses';
-import { weekSummary } from './teacher/weekSummary';
+import { weekSummary, weekWanted } from './teacher/weekSummary';
 import { remindedOn, roomVisit } from './room/kiurDay';
 import { RoomTalkView, type RoomLine } from './room/roomTalkView';
 import kiurRulesJson from '../../content/world/kiur.json';
@@ -901,7 +901,7 @@ export class ProfileDashboardScene extends PixelScene {
     const player = profiles.profile.id;
     // only a paired phone reads the week, and only while the helper is on: with none, the book is left alone
     const status = await teacher.home.status().catch(() => null);
-    if (!status?.ok || !status.value.on || !status.value.paired) return;
+    if (!weekWanted(status)) return;
     const [log, curriculum] = await Promise.all([profiles.practiceLogOf(player).catch(() => null), profiles.curriculumOf(player).catch(() => null)]);
     if (visit !== this.worldVisit || !this.sys.isActive()) return;
     const now = new Date(flags.sky.now ?? Date.now());
@@ -1286,7 +1286,7 @@ export class ProfileDashboardScene extends PixelScene {
       this.label(x + SHEET.pad + SHEET.picture + 4, top + 3, shown, C.ink, { maxWidth: words, shadow: false });
       if (mission) {
         const row = createBitmap(w - SHEET.pad * 2, SHEET.box);
-        blit(row, tickBox(e.state), row.width - SHEET.box, 0);
+        blit(row, playBox(e.state), row.width - SHEET.box, 0);
         const chart = contextOf(this).pieces.find(mission.snippet.piece)?.chart;
         return this.button({
           x: x + SHEET.pad + row.width / 2, y: top + SHEET.box / 2, width: row.width, height: SHEET.box, label: shown, picture: row,
