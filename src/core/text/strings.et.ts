@@ -1509,7 +1509,7 @@ export const stringsEt: Record<StringKey, string> = {
   'teacherHome.turnOff': 'Lülita välja',
   'teacherHome.newCode': 'Uus sidumiskood',
   'teacherHome.newCode.ask': 'Uus kood vabastab kõik telefonid. Kas teha?',
-  'teacherHome.scan': 'Skanni koduse WiFiga telefoniga:',
+  'teacherHome.scan': 'Skanni telefoniga, mis on koduses WiFis, mitte külalisvõrgus:',
   'teacherHome.noCode': 'Koodi veel pole: tee sidumiskood.',
   'teacherHome.codeHidden': 'Seotud. Kood on näha ainult tegemise ajal.',
   'teacherHome.log': 'Eelmisest vaatamisest: {refused} tõrjutud {refused|päring|päringut}, {paired} {paired|uus kood|uut koodi}.',

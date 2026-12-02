@@ -1531,7 +1531,7 @@ export const strings = {
   'teacherHome.turnOff': 'Turn off',
   'teacherHome.newCode': 'New pairing code',
   'teacherHome.newCode.ask': 'A new code unpairs every phone. Make one?',
-  'teacherHome.scan': 'Scan with the phone on the home Wi-Fi:',
+  'teacherHome.scan': 'Scan with the phone on the home Wi-Fi, not a guest Wi-Fi:',
   'teacherHome.noCode': 'No code yet: make a pairing code.',
   'teacherHome.codeHidden': 'Paired. The code is shown only when it is made.',
   'teacherHome.log': 'Since you last looked: {refused} refused {refused|call|calls}, {paired} new {paired|code|codes}.',
