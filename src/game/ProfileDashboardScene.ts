@@ -1349,7 +1349,7 @@ export class ProfileDashboardScene extends PixelScene {
     const buttons = list.errands.map((e, i) => {
       const top = y + SHEET.pad + i * SHEET.row;
       // its painted picture in the picture's cell (24 fine pixels in 26)
-      const picture = e.picture === 'snippet' ? snippetPicture() : (ERRAND_PICTURES[e.picture as ErrandId] ?? ERRAND_PICTURES.other)();
+      const picture = e.picture === 'snippet' ? snippetPicture() : (ERRAND_PICTURES[e.picture] ?? ERRAND_PICTURES.other)();
       this.fineImage((x + SHEET.pad) * ART_DETAIL + 1, top * ART_DETAIL + 1, picture).setName(`errandPicture:${e.picture}`);
       // a snippet mission (ft_Y_21): its bars after the piece's name and its goal in a cell of its own, the count in gold
       // once the goal is reached; the row opens it to practise
