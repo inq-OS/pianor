@@ -255,7 +255,6 @@ export function paintParchmentScroll(width: number, height: number, rule?: numbe
     return gx < 0 || gy < 0 || gx >= F.w || gy >= F.h ? -1 : gy * F.w + gx;
   };
   const [ax, ay] = ROLL.a, [bx, by] = ROLL.b, rl = Math.hypot(bx - ax, by - ay), ux = (bx - ax) / rl, uy = (by - ay) / rl;
-  const tilt = Math.atan2(uy, ux);
 
   // what is where, in the reference's measure: the roll, its two ends, the curl and the sheet
   const what = (rx: number, ry: number): { part: number; v: number; t: number } => {
