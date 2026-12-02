@@ -607,12 +607,13 @@ function bagStrap({ cx, flapFoot, put, rect }: BagGeometry): void {
 }
 
 /**
- * Under an item in the open bag: nothing while it lies there, a patch of lighter leather under the pointer or the
- * keyboard, a darker one while pressed; the picture itself is never tinted.
+ * Under an item in the open bag: nothing while it lies there (nor under the empty bag's greyed entry: the lining shows
+ * bare, no box), a patch of lighter leather under the pointer or the keyboard, a darker one while pressed; the picture
+ * itself is never tinted. A thing that needs a ground of its own brings it (`onBacking`, prizeArt.ts).
  */
 export function bagPatch(width: number, height: number, look: PlateLook): Bitmap {
   const b = createBitmap(width, height);
-  if (look === 'plain') return b;
+  if (look === 'plain' || look === 'off') return b;
   const fill = look === 'down' ? C.groove : C.brownDark;
   const rim = look === 'down' ? C.ink : C.brown;
   for (let y = 1; y < height - 1; y++) for (let x = 1; x < width - 1; x++) {

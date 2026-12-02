@@ -4,7 +4,7 @@ import { BACKPACK, bagPaper, bagPatch, bagSide, BAG_PAD, BUBBLE_ALPHA, choicesSa
 import { tinted } from '../../src/game/ui/pixel/frames.ts';
 import { measure, renderText } from '../../src/game/ui/pixel/font.ts';
 import { ICONS } from '../../src/game/ui/pixel/iconArt.ts';
-import { acorn, goldenLeaf, oakLeaf, prizePicture, seedOfLife } from '../../src/game/ui/pixel/prizeArt.ts';
+import { bagPicture, goldenLeaf, oakLeaf, prizePicture, seedOfLife } from '../../src/game/ui/pixel/prizeArt.ts';
 import { coinPicture, errandListPicture, tokenPicture } from '../../src/game/ui/pixel/errandArt.ts';
 import { C, PALETTE } from '../../src/game/ui/pixel/palette.ts';
 import { TOOL_ICONS } from '../../src/game/ui/pixel/toolArt.ts';
@@ -177,7 +177,7 @@ export function sceneMock(): Mock {
   // the open bag: the menu's grid of 30 x 24 cells, as many a side as `bagSide` gives, under the bag, its right edge on the screen's
   const cell = { w: 30, h: 24 }, gap = 2;
   const kept = [
-    oakLeaf(), acorn(), goldenLeaf(), seedOfLife(),
+    oakLeaf(), bagPicture('acorn')!, goldenLeaf(), bagPicture('singing-branch')!, seedOfLife(),
     prizePicture('copper-coin', 5)!, prizePicture('silver-coin')!, prizePicture('glass-bead')!, prizePicture('brass-button')!,
     errandListPicture(2, 5), coinPicture('errand', 9), tokenPicture('ticket', 3), tokenPicture('ice-cream', 2),
   ];
@@ -187,8 +187,8 @@ export function sceneMock(): Mock {
   const fine: FineOverlay[] = [{ pic: bagPaper(w, h), x: x0 * 2, y: y0 * 2 }];
   kept.forEach((pic, i) => {
     const cx = x0 + BAG_PAD + (i % columns) * (cell.w + gap), cy = y0 + BAG_PAD + Math.floor(i / columns) * (cell.h + gap);
-    // the second item lies under the pointer: its patch shows
-    if (i === 1) fine.push({ pic: bagPatch(cell.w * 2, cell.h * 2, 'hover'), x: cx * 2, y: cy * 2 });
+    // the silver coin lies under the pointer: its patch shows
+    if (i === 6) fine.push({ pic: bagPatch(cell.w * 2, cell.h * 2, 'hover'), x: cx * 2, y: cy * 2 });
     fine.push({ pic, x: cx * 2 + ((cell.w * 2 - pic.width) >> 1), y: cy * 2 + ((cell.h * 2 - pic.height) >> 1) });
   });
   return { cells: b, fine };
