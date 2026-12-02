@@ -322,12 +322,14 @@ export async function waitForScene(page: Page, key: string): Promise<void> {
  */
 export async function sceneTexts(page: Page, key: string): Promise<string[]> {
   return page.evaluate((k) => {
-    type Node = { type: string; text?: string; pixelText?: boolean; visible: boolean; list?: Node[] };
+    type Node = { type: string; text?: string; pixelText?: boolean; writtenText?: string; visible: boolean; list?: Node[] };
     const found: string[] = [];
     const visit = (nodes: Node[]) => {
       for (const o of nodes) {
         if (!o.visible) continue;
         if ((o.type === 'Text' || o.pixelText === true) && typeof o.text === 'string') found.push(o.text);
+        // a label written in the display lettering (`PixelButton`'s `lettering`) says its words too
+        if (typeof o.writtenText === 'string') found.push(o.writtenText);
         if (o.type === 'Container' && o.list) visit(o.list);
       }
     };

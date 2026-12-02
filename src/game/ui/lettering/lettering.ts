@@ -62,6 +62,8 @@ export interface LetteringOptions {
   readonly caps?: boolean;
   /** How many degrees the line rises, where it is written on a sheet turned otherwise than the set's own (`SETS`). */
   readonly turn?: number;
+  /** Room added after each letter, in units (`X_HEIGHT` is 5): letters spread out on a line with room to spare. */
+  readonly tracking?: number;
 }
 
 export interface LetteringPicture {
@@ -101,14 +103,14 @@ function sized(text: string, caps: boolean): { ch: string; size: number }[] {
 }
 
 /** How far the pen moves for `text` in `set`, in units (multiply by `xHeight / X_HEIGHT` for pixels on the line). */
-export function letteringAdvance(text: string, set: LetteringSet = 'angled', caps = false): number {
+export function letteringAdvance(text: string, set: LetteringSet = 'angled', caps = false, tracking = 0): number {
   let x = 0;
-  for (const { ch, size } of sized(text, caps)) x += size * (ch === ' ' ? SPACE : (letteringGlyph(ch, SETS[set].hand)?.advance ?? SPACE));
+  for (const { ch, size } of sized(text, caps)) x += size * (ch === ' ' ? SPACE : (letteringGlyph(ch, SETS[set].hand)?.advance ?? SPACE)) + tracking;
   return x;
 }
 
 /** The strokes of `text` in `set`, placed along the line. */
-function placed(text: string, set: LetteringSet, caps = false): Stroke[] {
+function placed(text: string, set: LetteringSet, caps = false, tracking = 0): Stroke[] {
   const { hand, wander } = SETS[set];
   const out: Stroke[] = [];
   let x = 0,
@@ -120,7 +122,7 @@ function placed(text: string, set: LetteringSet, caps = false): Stroke[] {
       k = size * (1 + (hash(i * 131 + 17) - 0.5) * wander * 0.17);
     i++;
     if (glyph) for (const s of glyph.strokes) out.push({ ...s, pts: s.pts.map(([px, py]) => [px * k + x, py * k + dy] as Pt) });
-    x += size * (ch === ' ' ? SPACE : (glyph?.advance ?? SPACE));
+    x += size * (ch === ' ' ? SPACE : (glyph?.advance ?? SPACE)) + tracking;
   }
   return out;
 }
@@ -137,13 +139,13 @@ function setTransform(lean: number, turn: number): (p: Pt) => Pt {
 }
 
 /** The coverage of `text` (0 to 1 per pixel), with where its line starts and ends, before it is painted. */
-export function letteringCoverage(text: string, opts: Pick<LetteringOptions, 'set' | 'xHeight' | 'caps' | 'turn'>, margin = 0): Coverage {
+export function letteringCoverage(text: string, opts: Pick<LetteringOptions, 'set' | 'xHeight' | 'caps' | 'turn' | 'tracking'>, margin = 0): Coverage {
   const set = SETS[opts.set];
-  return strokeCoverage(placed(text, opts.set, opts.caps), {
+  return strokeCoverage(placed(text, opts.set, opts.caps, opts.tracking), {
     unit: opts.xHeight / X_HEIGHT,
     pen: set.pen,
     turn: setTransform(set.lean, opts.turn ?? set.turn),
-    endUnits: [letteringAdvance(text, opts.set, opts.caps), 0],
+    endUnits: [letteringAdvance(text, opts.set, opts.caps, opts.tracking), 0],
     margin,
   });
 }
@@ -151,11 +153,11 @@ export function letteringCoverage(text: string, opts: Pick<LetteringOptions, 'se
 /** `text` in the display lettering, painted, as an RGBA picture with a clear background. */
 export function renderLettering(text: string, opts: LetteringOptions): LetteringPicture {
   const set = SETS[opts.set];
-  return paintStrokes(placed(text, opts.set, opts.caps), {
+  return paintStrokes(placed(text, opts.set, opts.caps, opts.tracking), {
     unit: opts.xHeight / X_HEIGHT,
     pen: set.pen,
     turn: setTransform(set.lean, opts.turn ?? set.turn),
-    endUnits: [letteringAdvance(text, opts.set, opts.caps), 0],
+    endUnits: [letteringAdvance(text, opts.set, opts.caps, opts.tracking), 0],
     ink: opts.ink,
   });
 }

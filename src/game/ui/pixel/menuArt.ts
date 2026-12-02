@@ -76,10 +76,13 @@ function pageCorner({ W, H, put, right, foot, fold }: Page): void {
  * The next free line (the next empty slot is the outline of a button with a plus): a place not
  * yet written, only marked out in a broken line of ink, with a plus in its middle. Its last row is left clear.
  */
-export function addPlate(width: number, height: number): Bitmap {
-  const plate = createBitmap(width, height);
+export function addPlate(width: number, height: number, rise = 0): Bitmap {
+  // drawn on a sheet whose lines rise `rise` rows from its left end to its right, the box leans with them: its top and
+  // foot rise, its sides stay upright, and the picture is taller by the rise, its foot's left corner at the bottom left
+  const plate = createBitmap(width, height + rise);
   const w = width, h = height - 1;
-  const put = (x: number, y: number, colour: number) => { plate.pixels[y * width + x] = colour; };
+  const lift = (x: number) => rise - Math.round((x * rise) / Math.max(1, w - 1));
+  const put = (x: number, y: number, colour: number) => { plate.pixels[(y + lift(x)) * width + x] = colour; };
   const dash = (i: number) => i % 5 < 3;
   for (let x = 1; x < w - 1; x++) if (dash(x)) { put(x, 0, C.umberDark); put(x, h - 1, C.umberDark); }
   for (let y = 1; y < h - 1; y++) if (dash(y + 1)) { put(0, y, C.umberDark); put(w - 1, y, C.umberDark); }

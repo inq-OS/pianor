@@ -23,6 +23,16 @@ describe("players' names written on the main menu's scroll (d321, ft_1_07)", () 
     const long = writtenName('Maximilian Kaspar', room, scale);
     // the long name is written smaller than the short one's capitals would make it, and the ink stays on its line
     expect(inked(long.pictures.rest)).toBeLessThanOrEqual(room * scale);
-    expect(long.pictures.rest.height).toBeLessThan(short.pictures.rest.height);
+    expect(inked(writtenName('Maximilian Kaspar', 4 * room, scale).pictures.rest)).toBeGreaterThan(room * scale);
+  });
+
+  it('rises with the scroll, and under the pointer draws its own line of ink rising with it', () => {
+    const name = writtenName('Pääsu', 72, 6);
+    const rest = name.pictures.rest,
+      hover = name.pictures.hover;
+    // the line rises to the right: its end stands higher in the picture than its start
+    expect(rest.origin.y - rest.end.y).toBeGreaterThan(0);
+    // the hover's picture holds a line of ink under the name
+    expect(hover.height).toBeGreaterThan(rest.height);
   });
 });

@@ -18,6 +18,12 @@ import { SCROLL_COLOURS, SCROLL_PICTURE, SCROLL_PIXELS } from './parchmentScroll
  * tilted pixel font no longer reads), so the box is the largest upright box the slanted sheet holds.
  */
 
+/** How many degrees the sheet's lines rise to the right, as the roll and the curled foot do (measured on the painted
+ * sheet): a name written on it in the display lettering rises with them. */
+export const PARCHMENT_SCROLL_TURN = 8;
+/** The rows the sheet's lines rise for each pixel to the right. */
+export const SCROLL_SLOPE = Math.tan((PARCHMENT_SCROLL_TURN * Math.PI) / 180);
+
 const RED = 0xa02818;
 /** The scroll's colours: place 0 is never painted, then the picture's colours dark to light, then the red ink. */
 export const PARCHMENT_SCROLL_PALETTE: readonly number[] = [0x000000, ...SCROLL_COLOURS, RED];
@@ -161,7 +167,7 @@ function nearestTone(r: number, g: number, b: number, rgb: Float32Array): number
 
 /**
  * The scroll round a box of `width` by `height` fine pixels (what the screen writes on it). `rule`, if given, is the row
- * in the box (fine pixels from its top) of a red flourish drawn across it, under the pictures at its head. `room`, if
+ * in the box (fine pixels from its top) where a red flourish starts at its left, rising across it with the sheet, under the pictures at its head. `room`, if
  * given, is the most fine rows the picture may reach over the box and under it: the roll and the curl shrink (never under
  * `SCALE.least`) so the scroll keeps to it.
  */
@@ -193,11 +199,12 @@ export function paintParchmentScroll(width: number, height: number, rule?: numbe
   }
   if (rule !== undefined) {
     const put = (x: number, y: number) => { if (x >= 0 && y >= 0 && x < out.width && y < out.height && out.pixels[y * out.width + x]) out.pixels[y * out.width + x] = RED_AT; };
+    // the flourish rises with the sheet's lines from its left end (`PARCHMENT_SCROLL_TURN`), as the names under it do
     const y = box.y + rule, half = Math.floor(box.w / 2) - 4, cx = box.x + Math.floor(box.w / 2);
     for (let k = -half; k <= half; k++) {
-      const t = k / half, wave = Math.round(Math.sin(t * Math.PI * 1.5) * 1.6);
-      put(cx + k, y + wave);
-      if (Math.abs(t) < 0.55) put(cx + k, y + wave + 1);
+      const t = k / half, wave = Math.round(Math.sin(t * Math.PI * 1.5) * 1.6), rise = Math.round((k + half) * SCROLL_SLOPE);
+      put(cx + k, y + wave - rise);
+      if (Math.abs(t) < 0.55) put(cx + k, y + wave - rise + 1);
     }
   }
   return { picture: out, shadow, palette: PARCHMENT_SCROLL_PALETTE, box };

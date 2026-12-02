@@ -27,6 +27,8 @@ import { GUST_MS, cloudCourses, daySky, lookMs } from './ui/pixel/windMotion';
 import { airOf } from './ui/pixel/windField';
 import { glowAt } from './ui/pixel/flicker';
 import { writtenName } from './ui/lettering/names';
+import { SCROLL_SLOPE } from './ui/pixel/paint/parchmentScroll';
+import { createBitmap } from './ui/pixel/bitmap';
 
 /** Room round the line that says progress cannot be saved, in the sky right of the scroll. */
 const NO_SAVE_GAP = 4;
@@ -104,7 +106,8 @@ export class ProfilesScene extends PixelScene {
     // the scroll, with a flourish of red ink between the two pictures at its head and the names under them
     // the scroll holds the pictures at its head and every line a device may fill, whoever is written on it
     const written: Rect = { x: layout.gear.x + layout.gear.w - MAIN_MENU.line.w, y: layout.gear.y, w: MAIN_MENU.line.w, h: rectBottom(layout.sheet) - MAIN_MENU.foot - layout.gear.y };
-    this.parchmentScroll(written, layout.gear.h + MAIN_MENU.tools.gap / 2);
+    // a cell lower than halfway, so it passes under the pictures above it as it rises past them
+    this.parchmentScroll(written, layout.gear.h + MAIN_MENU.tools.gap / 2 + 1);
 
     players.forEach((summary, i) => {
       const line = layout.players[i]!, active = summary.id === profiles.profile.id;
@@ -113,7 +116,7 @@ export class ProfilesScene extends PixelScene {
       const width = (text: string) => measure(drawnText(text));
       const label = width(summary.name) > room ? clipToWidth(summary.name, room, width) : summary.name;
       // written in the angled lettering on the scroll (d321); the label stays as text for tests and screen readers
-      this.button({ ...rectCentre(line), label, look: 'ink', align: 'left', lettering: writtenName(summary.name, room, this.px.scale), onClick: () => void this.open(summary.id) })
+      this.button({ ...rectCentre(line), label, look: 'ink', align: 'left', lettering: writtenName(summary.name, room, this.px.scale), rise: line.w * SCROLL_SLOPE, onClick: () => void this.open(summary.id) })
         .setActive(active);
       // the active player's line carries the lantern's star, in red ink in the sheet's margin
       if (active) {
@@ -126,16 +129,25 @@ export class ProfilesScene extends PixelScene {
       const name = summary.name === '' ? t('menu.damagedName') : summary.name;
       const width = (text: string) => measure(drawnText(text));
       const label = width(name) > line.w - NAME_MARGIN ? clipToWidth(name, line.w - NAME_MARGIN, width) : name;
-      this.button({ ...rectCentre(line), label, look: 'ink', align: 'left', disabled: true, lettering: writtenName(name, line.w - NAME_MARGIN, this.px.scale), tooltip: t('menu.damagedSave'), onClick: () => undefined });
+      this.button({ ...rectCentre(line), label, look: 'ink', align: 'left', disabled: true, lettering: writtenName(name, line.w - NAME_MARGIN, this.px.scale), rise: line.w * SCROLL_SLOPE, tooltip: t('menu.damagedSave'), onClick: () => undefined });
     });
     // the next free line asks for a free name; it is gone once the device has eight players (ft_1_07.AC10)
-    if (layout.add) this.button({ ...rectCentre(layout.add), label: t('menu.newPlayer'), picture: addPlate(layout.add.w, layout.add.h), onClick: () => startScene(this, 'name', newPlayerBox()) });
+    // its broken line leans with the sheet, its foot's left corner on the line's (`addPlate`), pressed on that slanted box
+    if (layout.add) {
+      const add = layout.add, rise = Math.round(add.w * SCROLL_SLOPE);
+      const plus = this.button({ ...rectCentre(add), label: t('menu.newPlayer'), picture: createBitmap(add.w, add.h), rise: add.w * SCROLL_SLOPE, onClick: () => startScene(this, 'name', newPlayerBox()) });
+      const plate = new PixelImage(this, add.x, add.y - rise, addPlate(add.w, add.h, rise));
+      this.root.add(plate);
+      plus.attach(plate);
+    }
+    // the pictures at the sheet's head stand on its slanted line: each raised by the rise from the line's left end to its middle
+    const raised = (r: Rect): Rect => ({ ...r, y: r.y - Math.round((r.x + r.w / 2 - layout.gear.x - layout.gear.w + MAIN_MENU.line.w) * SCROLL_SLOPE) });
     // the bare piano: the list of own pieces straight from here, with no player's room in between; saves no progress
-    if (layout.piano) this.button({ ...rectCentre(layout.piano), label: t('menu.pieceMaker'), icon: keyboardPicture(5), iconOnly: true, look: 'ink', onClick: () => { this.registry.set(MAKER_KEY, true); startScene(this, 'menu'); } });
+    if (layout.piano) this.button({ ...rectCentre(raised(layout.piano)), label: t('menu.pieceMaker'), icon: keyboardPicture(5), iconOnly: true, look: 'ink', onClick: () => { this.registry.set(MAKER_KEY, true); startScene(this, 'menu'); } });
     // the academic hat: the teacher's screen, behind her own password (ft_1_26.AC1, d140, d145)
-    this.button({ ...rectCentre(layout.hat), label: t('teacher.open'), picture: hatPicture(), onClick: () => startScene(this, teacherEntry(this)) });
+    this.button({ ...rectCentre(raised(layout.hat)), label: t('teacher.open'), picture: hatPicture(), onClick: () => startScene(this, teacherEntry(this)) });
     const gear: PixelButton = this.button({
-      ...rectCentre(layout.gear), label: t('menu.creditsAdmin'), icon: inked(ICONS.settings), iconOnly: true, look: 'ink',
+      ...rectCentre(raised(layout.gear)), label: t('menu.creditsAdmin'), icon: inked(ICONS.settings), iconOnly: true, look: 'ink',
       onClick: () => this.openMenu(gear, [
         { label: t('menu.creditsButton'), onPick: () => startScene(this, 'credits') },
         // straight in while the admin features are open (30 minutes after the password, ft_1_07.AC8)
