@@ -1,6 +1,6 @@
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { activeScenes, buttonPoint, expectNoErrors, openGame, sceneButton, waitForScene } from './helpers';
+import { activeScenes, bubbleOpen, buttonPoint, expectNoErrors, openBubble, openGame, sceneButton, waitForScene } from './helpers';
 
 /**
  * The staff alone on the screen (ft_0_09 rule 1): the Focus cell or K lays the staff out again over the whole screen with
@@ -126,6 +126,17 @@ test.describe('the staff alone on the screen (ft_0_09 rule 1)', () => {
     expect(after.atDoor).toBe(false);
     expect(after.buttons).toBeGreaterThan(0);
     expect(await activeScenes(page)).toEqual(['practice']);
+    expectNoErrors(errors);
+  });
+
+  test('ft_0_09.AC5 K with the bubble open closes it and enters the focus with no menu over the staff', async ({ page }) => {
+    const errors = await openGame(page, '?device=virtual');
+    await startScene(page, 'practice', { chartId: 'little-steps' });
+    await waitForScene(page, 'practice');
+    await openBubble(page, 'practice');
+    await page.keyboard.press('k');
+    await expect.poll(async () => (await practice(page)).focus).toBe(true);
+    expect(await bubbleOpen(page, 'practice')).toBe(false);
     expectNoErrors(errors);
   });
 });

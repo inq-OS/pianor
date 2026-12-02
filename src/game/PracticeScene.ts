@@ -1654,6 +1654,13 @@ export class PracticeScene extends PixelScene {
    * click anywhere, K or Esc leaves it. The play goes on as it was: only the screen is drawn again. Kept for the restarts of
    * this visit, never saved.
    */
+  /** K: in or out of focus; an open bubble or menu closes first, and the intro lesson, which has no Focus cell, has no focus either. */
+  private focusKey(): void {
+    if (this.intro && !this.staffFocus) return;
+    if (this.menuOpen) this.closeMenu();
+    this.setFocus(!this.staffFocus);
+  }
+
   private setFocus(on: boolean): void {
     if (this.staffFocus === on) return;
     this.staffFocus = on;
@@ -2352,7 +2359,7 @@ export class PracticeScene extends PixelScene {
     else if (action === 'clickSlower') this.stepClick(-1);
     else if (action === 'noteNames') this.toggle('noteNames');
     else if (action === 'fingers') this.toggle('fingers');
-    else if (action === 'focus') this.setFocus(!this.staffFocus);
+    else if (action === 'focus') this.focusKey();
     else this.stepChord({ kind: 'key', code: e.code });
   }
 
