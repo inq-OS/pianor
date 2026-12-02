@@ -9,10 +9,13 @@
 import { z } from 'zod';
 import { MAX_WEEKS, weekSchema } from './week';
 import { idSchema } from '../contracts';
+import { goalReached, snippetAfterLap, snippetProgressSchema, snippetSchema, startProgress, type Snippet } from './snippet';
 
 export const MAX_ERRANDS = 8;
 /** The pictures a parent picks an errand by, the treats a token stands for, and the custom visitors (ids of the painter's pictures). */
 export const ERRAND_PICTURES = ['bed', 'dishes', 'teeth', 'tidy-room', 'trash', 'homework', 'pet', 'shoes', 'laundry', 'clothes', 'table', 'plants', 'other'] as const;
+/** The picture of a snippet mission (ft_Y_21): sent from the teacher's screen on the laptop, never picked on the parent's page. */
+export const SNIPPET_PICTURE = 'snippet';
 export const TOKENS = ['movie-cassette', 'ice-cream', 'ticket'] as const;
 export const VISITORS = ['cinema-operator', 'ice-cream-seller'] as const;
 export const DEFAULT_COIN_CENTS = 50;
@@ -37,8 +40,8 @@ export type ErrandState = z.infer<typeof errandStateSchema>;
 export const errandSchema = z.strictObject({
   /** `e1`, `e2`, ... in the list's order. */
   id: idSchema,
-  /** The errand's picture (the painter draws them; TODO(painter) in ft_Y_17). */
-  picture: z.enum(ERRAND_PICTURES),
+  /** The errand's picture (the painter draws them; TODO(painter) in ft_Y_17); `snippet` for a snippet mission. */
+  picture: z.enum([...ERRAND_PICTURES, SNIPPET_PICTURE]),
   words: parentText(60),
   /** The follow-up line the carrier says once after a send-back; a plain default when the parent wrote none. */
   line: z.exactOptional(parentText(120)),
@@ -47,7 +50,10 @@ export const errandSchema = z.strictObject({
   lineOwed: z.boolean(),
   /** The ready line the parent picked for the owed line, said instead of the written one; none means the written one. */
   ready: z.exactOptional(z.enum(READY_LINES)),
-});
+  /** A snippet mission (ft_Y_21): the bars and the goal, and where the student is; only under the snippet picture. */
+  snippet: z.exactOptional(snippetSchema),
+  progress: z.exactOptional(snippetProgressSchema),
+}).refine((e) => (e.picture === SNIPPET_PICTURE) === (e.snippet !== undefined) && (e.snippet !== undefined) === (e.progress !== undefined), 'a snippet has its picture and its progress');
 export type Errand = z.infer<typeof errandSchema>;
 
 /** Who brings the list, its follow-ups and its prize: Kiur, a wanderer (ft_1_37), or a custom visitor drawn for a treat. */
@@ -212,13 +218,16 @@ export interface ListDraft {
   readonly player: string;
   readonly carrier: Carrier;
   readonly prize: Prize;
-  readonly errands: readonly { readonly picture: string; readonly words: string; readonly line?: string }[];
+  /** A snippet mission comes only from the teacher's screen on the laptop (ft_Y_21), never from the parent's page. */
+  readonly errands: readonly { readonly picture: string; readonly words: string; readonly line?: string; readonly snippet?: Snippet }[];
 }
 
 export function sendList(book: ErrandBook, draft: ListDraft): Step {
   const parsed = errandListSchema.safeParse({
     id: draft.id, player: draft.player, carrier: draft.carrier, prize: draft.prize, state: 'sent',
-    errands: draft.errands.map((e, i) => ({ ...e, id: `e${i + 1}`, state: 'open', lineOwed: false })),
+    errands: draft.errands.map((e, i) => ({
+      ...e, id: `e${i + 1}`, state: 'open', lineOwed: false, ...(e.snippet ? { progress: startProgress(e.snippet) } : {}),
+    })),
   });
   if (!parsed.success) return refuse('bad-list');
   if (!book.players.some((p) => p.id === draft.player)) return refuse('no-player');
@@ -252,14 +261,33 @@ function errandStep(book: ErrandBook, listId: string, errandId: string, from: re
   });
 }
 
-/** The student ticks an open or sent-back errand. */
+/** The errand's list and the errand, when it is a snippet; a chore is refused. */
+function isSnippet(book: ErrandBook, listId: string, errandId: string): boolean {
+  return book.lists.find((l) => l.id === listId)?.errands.find((e) => e.id === errandId)?.snippet !== undefined;
+}
+
+/** The student ticks an open or sent-back errand; a snippet only ticks itself, by its laps (ft_Y_21.AC7). */
 export function tickErrand(book: ErrandBook, listId: string, errandId: string): Step {
+  if (isSnippet(book, listId, errandId)) return refuse('wrong-state');
   return errandStep(book, listId, errandId, ['open', 'sent-back'], (e) => ({ ...e, state: 'ticked' }));
 }
 
-/** The student unticks: it is open again. */
+/** The student unticks: it is open again. A snippet cannot be unticked. */
 export function untickErrand(book: ErrandBook, listId: string, errandId: string): Step {
+  if (isSnippet(book, listId, errandId)) return refuse('wrong-state');
   return errandStep(book, listId, errandId, ['ticked'], (e) => ({ ...e, state: 'open' }));
+}
+
+/**
+ * A lap of a snippet played (ft_Y_21): its tempo and count move by `snippetAfterLap`, and the goal reached ticks it. Only an
+ * open or sent-back snippet of a delivered list takes laps.
+ */
+export function snippetLap(book: ErrandBook, listId: string, errandId: string, clean: boolean): Step {
+  if (!isSnippet(book, listId, errandId)) return refuse('wrong-state');
+  return errandStep(book, listId, errandId, ['open', 'sent-back'], (e) => {
+    const progress = snippetAfterLap(e.snippet!, e.progress!, clean);
+    return { ...e, progress, ...(goalReached(e.snippet!, progress) ? { state: 'ticked' as const } : {}) };
+  });
 }
 
 /** The parent confirms a ticked errand: sealed. The last one confirmed makes the list complete. */
@@ -275,9 +303,14 @@ function owe(errand: Errand, ready: ReadyLine | undefined): Errand {
   return next;
 }
 
-/** The parent sends a ticked errand back: open again, and the carrier owes the follow-up line once (or the ready one picked). */
+/**
+ * The parent sends a ticked errand back: open again, and the carrier owes the follow-up line once (or the ready one picked).
+ * A snippet starts again from its start tempo (ft_Y_21.AC6).
+ */
 export function sendBack(book: ErrandBook, listId: string, errandId: string, ready?: ReadyLine): Step {
-  return errandStep(book, listId, errandId, ['ticked'], (e) => ({ ...owe(e, ready), state: 'sent-back' }));
+  return errandStep(book, listId, errandId, ['ticked'], (e) => ({
+    ...owe(e, ready), state: 'sent-back', ...(e.snippet ? { progress: startProgress(e.snippet) } : {}),
+  }));
 }
 
 /** The parent reminds an errand not ticked (open or sent back): it stays as it is, and the carrier owes a line once. */

@@ -16,7 +16,7 @@ import { PixelScene, type ToolbarItem } from './ui/pixel/PixelScene';
 import { shareRows } from '../core/layout/shareRows';
 import { BOOK_PAGE, bookPages } from '../core/layout/bookPages';
 import type { Rect } from '../core/layout/rect';
-import { SYMBOL_HEIGHT, SYMBOL_WIDTH, ambienceSymbol, barNumbersSymbol, barsSymbol, beatLaneSymbol, chordLabelsSymbol, durationSymbol, fingersSymbol, keyLightsAfterSymbol, keyLightsSymbol, learnHandsSymbol, learnStepSymbol, linesSymbol, liveTempoSymbol, markersFromSymbol, markersSymbol, namingSymbol, paceClickSymbol, scoreSymbol, staffGapSymbol } from './ui/pixel/settingArt';
+import { SYMBOL_HEIGHT, SYMBOL_WIDTH, ambienceSymbol, musicSymbol, barNumbersSymbol, barsSymbol, beatLaneSymbol, chordLabelsSymbol, durationSymbol, fingersSymbol, keyLightsAfterSymbol, keyLightsSymbol, learnHandsSymbol, learnStepSymbol, linesSymbol, liveTempoSymbol, markersFromSymbol, markersSymbol, namingSymbol, paceClickSymbol, scoreSymbol, staffGapSymbol } from './ui/pixel/settingArt';
 import { freshData, startScene } from './scenes';
 import { TOOL_ICONS } from './ui/pixel/toolArt';
 import { ICONS } from './ui/pixel/iconArt';
@@ -24,6 +24,7 @@ import { ICONS } from './ui/pixel/iconArt';
 const MARGIN = 12;
 /** The tooltip of each step of the place sounds. */
 const AMBIENCE_LABELS: Readonly<Record<AmbienceVolume, StringKey>> = { 0: 'settings.ambienceOff', 1: 'settings.ambienceQuiet', 2: 'settings.ambienceMiddle', 3: 'settings.ambienceLoud' };
+const MUSIC_LABELS: Readonly<Record<AmbienceVolume, StringKey>> = { 0: 'settings.musicOff', 1: 'settings.musicQuiet', 2: 'settings.musicMiddle', 3: 'settings.musicLoud' };
 /** Under the top left corner vine's arm, as on the main menu. */
 const TITLE_Y = 14;
 /** Kiur in the top right corner (24 art pixels wide), under and left of the corner vine. */
@@ -72,10 +73,13 @@ interface Choice<T> {
  * `core/layout/staffSettings.ts`.
  */
 /** Where Back goes: the screen the toolbar's settings button was pressed on (d088), with its data; the piece list by default. */
+/** The settings book's pages: 0 how the staff looks, 1 how a piece is learned, 2 the sound. */
+export type SettingsPage = 0 | 1 | 2;
+
 export interface SettingsData {
   returnTo?: { key: string; data?: object };
-  /** The page to open at: 0 how the staff looks (the default), 1 how a piece is learned. */
-  page?: 0 | 1;
+  /** The page to open at: 0 how the staff looks (the default), 1 how a piece is learned, 2 the sound. */
+  page?: SettingsPage;
 }
 
 export class SettingsScene extends PixelScene {
@@ -91,10 +95,11 @@ export class SettingsScene extends PixelScene {
   private gapTapped = false;
   private returnTo: { key: string; data?: object } = { key: 'menu' };
   /**
-   * The page of settings shown: 0 how the staff looks, 1 how a piece is learned (ft_1_32). AX-3 provisional: a second page,
-   * since the first one's four rows are full with the band; a toolbar item (a band action) turns to it and back, lit while it shows.
+   * The page of settings shown: 0 how the staff looks, 1 how a piece is learned (ft_1_32), 2 the sound, a player's own
+   * preference (ft_1_40). AX-3 provisional: more pages, since the first one's rows are full with the band; a toolbar item (a
+   * band action) for each of the other pages turns to it and back to the first, lit while it shows.
    */
-  private page: 0 | 1 = 0;
+  private page: SettingsPage = 0;
   /** The player has their own password or PIN (ft_1_07.AC12): the key on the toolbar is lit. Read on every visit. */
   private locked = false;
 
@@ -139,15 +144,16 @@ export class SettingsScene extends PixelScene {
       // out here, not in a helper, so the bundler drops the report's code and the repository's address with it.
       ...(import.meta.env.VITE_PIANOR_RELEASE === '1' ? [] : [{ label: t('settings.reportBug'), onClick: () => this.reportBug() }]),
       { label: t('settings.pieces'), icon: TOOL_ICONS.pieces, onClick: () => startScene(this, 'pieces', { settings: { returnTo: this.returnTo, page: this.page } }) },
-      { label: t('settings.pageLearn'), active: this.page === 1, onClick: () => this.turnPage() },
+      { label: t('settings.pageLearn'), icon: TOOL_ICONS.learn, active: this.page === 1, onClick: () => this.turnPage(1) },
+      { label: t('settings.pageSound'), icon: TOOL_ICONS.sound, active: this.page === 2, onClick: () => this.turnPage(2) },
       // the player's own password or PIN (ft_1_07.AC12): a key, lit while one is set
       { label: t(this.locked ? 'settings.passwordOn' : 'settings.passwordOff'), icon: ICONS.admin, iconOnly: true, active: this.locked, onClick: () => startScene(this, 'profilePassword', { locked: this.locked, settings: { returnTo: this.returnTo, page: this.page } }) },
     ];
   }
 
-  /** Between the staff's settings and the learning settings; a hint of the other page goes with it. */
-  private turnPage(): void {
-    this.page = this.page === 0 ? 1 : 0;
+  /** To page `to`, or back to the staff's settings if it is open already; a hint of the other page goes with it. */
+  private turnPage(to: 1 | 2): void {
+    this.page = this.page === to ? 0 : to;
     this.gapTapped = false;
     this.redraw();
   }
@@ -222,7 +228,8 @@ export class SettingsScene extends PixelScene {
     this.own(new Mascot(this, this.root, mascotX, strip ? 1 : MASCOT_Y));
 
     if (this.page === 0) this.staffPage(profiles);
-    else this.learnPage(profiles);
+    else if (this.page === 1) this.learnPage(profiles);
+    else this.soundPage(profiles);
     // Wait and Tempo moved to the practice screen, and their hint with them; the line is empty until something needs saying
     const hint = this.saveFailed ? t('settings.saveFailed') : this.gapTapped ? t('settings.staffGapHint') : '';
     const hintX = strip ? title.x + title.width + NAME_GAP * 2 : MARGIN;
@@ -338,9 +345,16 @@ export class SettingsScene extends PixelScene {
     const chordLabels = ([['notes', t('settings.chordLabelsNotes')], ['name', t('settings.chordLabelsName')], ['both', t('settings.chordLabelsBoth')]] as const)
       .map(([value, label]): Choice<ChordLabels> => ({ value, label, symbol: chordLabelsSymbol(value) }));
     this.setting(0, 4, t('settings.chordLabels'), chordLabels, profiles.chordLabels, (value) => profiles.updateChordLabels(value));
-    // how loud the place sounds are (ft_1_40): the room's stove, the knoll's wind and gulls; never heard while playing
+  }
+
+  /** The third page: the sound, the player's own preference rather than how a piece is learned (ft_1_40). */
+  private soundPage(profiles: ProfileService): void {
+    // how loud the place sounds are: the room's stove, the knoll's wind and gulls; never heard while playing
     const ambience = AMBIENCE_VOLUMES.map((value): Choice<AmbienceVolume> => ({ value, label: t(AMBIENCE_LABELS[value]), symbol: ambienceSymbol(value) }));
-    this.setting(1, 4, t('settings.ambience'), ambience, profiles.ambienceVolume, (value) => profiles.updateAmbienceVolume(value));
+    this.setting(0, 0, t('settings.ambience'), ambience, profiles.ambienceVolume, (value) => profiles.updateAmbienceVolume(value));
+    // how loud the quiet music is (ft_1_41): the same steps in the same order, never heard while playing
+    const music = AMBIENCE_VOLUMES.map((value): Choice<AmbienceVolume> => ({ value, label: t(MUSIC_LABELS[value]), symbol: musicSymbol(value) }));
+    this.setting(0, 1, t('settings.music'), music, profiles.musicVolume, (value) => profiles.updateMusicVolume(value));
   }
 
 }

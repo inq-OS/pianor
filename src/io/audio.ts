@@ -6,6 +6,7 @@
 import type { Unsubscribe } from './keyboard';
 import type { PianoSoundKind } from '../core/sound/pianoSound';
 import type { AmbienceSet } from '../core/sound/ambience';
+import type { SkyPhase } from '../core/sky/skyPhase';
 
 /**
  * How far ahead (ms) sounds are handed to Web Audio: the metronome places its clicks this far ahead, and a scheduled note
@@ -73,9 +74,18 @@ export interface AmbienceSound {
   setLevel(level: number, seconds?: number): void;
 }
 
+/** The quiet music (ft_1_41): the tunes of a time of day, one after another, under the piano. */
+export interface MusicSound {
+  /** Music of the time of day `hour` reads when each tune begins, or none (null): left for a screen without music, it fades out. */
+  play(hour: (() => SkyPhase) | null): void;
+  /** The overall loudness, 0 to 1, reached over `seconds` (a short ramp by default). */
+  setLevel(level: number, seconds?: number): void;
+}
+
 export interface GameAudio {
   clock: SongClock;
   piano: PianoSound;
   metronome: MetronomeSound;
   ambience: AmbienceSound;
+  music: MusicSound;
 }

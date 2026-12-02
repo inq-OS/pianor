@@ -44,6 +44,22 @@ export function tickBox(state: ErrandState): Bitmap {
   return b;
 }
 
+/**
+ * A snippet's box while it is still to play (ft_Y_21): a play arrow in ink, so the row reads as "press to play", not "press
+ * to tick"; once the goal ticks it, the tick box as any errand.
+ */
+export function playBox(state: ErrandState): Bitmap {
+  if (state === 'ticked' || state === 'confirmed') return tickBox(state);
+  const n = SHEET.box;
+  const b = framed(n, n, state === 'sent-back' ? C.red : C.ink, C.white);
+  // a right-pointing triangle, 5 wide and 9 high, centred
+  for (let y = 0; y < 9; y++) {
+    const reach = y <= 4 ? y : 8 - y;
+    for (let x = 0; x <= reach; x++) b.pixels[(2 + y) * n + 4 + x] = C.ink;
+  }
+  return b;
+}
+
 /** The errand's picture cell: an empty card until the painter's pictures come. */
 export function pictureCell(): Bitmap {
   return framed(SHEET.picture, SHEET.picture, C.umberDark, C.cream);

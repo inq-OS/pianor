@@ -83,7 +83,7 @@ src/
   home/                  the parent's phone page of errands from home (ft_Y_17), plain DOM, built on its own into the build's home/
                          folder by tools/home/vitePlugin.ts, served by the home port (tools/home/, pianor.ps1)
   spike/                 the hardware spike page (spike.html)
-content/                 JSON/ABC data: pieces, curriculum, the tug's rules, characters, conversations, the world model of Keri (world/)
+content/                 JSON/ABC data: pieces, curriculum, the tug's rules, characters, conversations, the world model of Keri (world/), the quiet music's tunes (music/)
 tools/                   CLI and build: piece compile/lint/build, generators, the Vite pieces plugin; vite-keri.ts paints
                          Keri's pictures when the game is built (module virtual:keri-pictures, one file per picture
                          and hour, loaded per scene, d143); art/ paints one to a PNG file
