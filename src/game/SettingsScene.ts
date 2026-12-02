@@ -16,7 +16,7 @@ import { PixelScene, type ToolbarItem } from './ui/pixel/PixelScene';
 import { shareRows } from '../core/layout/shareRows';
 import { BOOK_PAGE, bookPages } from '../core/layout/bookPages';
 import type { Rect } from '../core/layout/rect';
-import { SYMBOL_HEIGHT, SYMBOL_WIDTH, ambienceSymbol, barNumbersSymbol, barsSymbol, beatLaneSymbol, chordLabelsSymbol, durationSymbol, fingersSymbol, keyLightsAfterSymbol, keyLightsSymbol, learnHandsSymbol, learnStepSymbol, linesSymbol, liveTempoSymbol, markersFromSymbol, markersSymbol, namingSymbol, paceClickSymbol, scoreSymbol, staffGapSymbol } from './ui/pixel/settingArt';
+import { SYMBOL_HEIGHT, SYMBOL_WIDTH, ambienceSymbol, musicSymbol, barNumbersSymbol, barsSymbol, beatLaneSymbol, chordLabelsSymbol, durationSymbol, fingersSymbol, keyLightsAfterSymbol, keyLightsSymbol, learnHandsSymbol, learnStepSymbol, linesSymbol, liveTempoSymbol, markersFromSymbol, markersSymbol, namingSymbol, paceClickSymbol, scoreSymbol, staffGapSymbol } from './ui/pixel/settingArt';
 import { freshData, startScene } from './scenes';
 import { TOOL_ICONS } from './ui/pixel/toolArt';
 import { ICONS } from './ui/pixel/iconArt';
@@ -24,6 +24,7 @@ import { ICONS } from './ui/pixel/iconArt';
 const MARGIN = 12;
 /** The tooltip of each step of the place sounds. */
 const AMBIENCE_LABELS: Readonly<Record<AmbienceVolume, StringKey>> = { 0: 'settings.ambienceOff', 1: 'settings.ambienceQuiet', 2: 'settings.ambienceMiddle', 3: 'settings.ambienceLoud' };
+const MUSIC_LABELS: Readonly<Record<AmbienceVolume, StringKey>> = { 0: 'settings.musicOff', 1: 'settings.musicQuiet', 2: 'settings.musicMiddle', 3: 'settings.musicLoud' };
 /** Under the top left corner vine's arm, as on the main menu. */
 const TITLE_Y = 14;
 /** Kiur in the top right corner (24 art pixels wide), under and left of the corner vine. */
@@ -351,6 +352,9 @@ export class SettingsScene extends PixelScene {
     // how loud the place sounds are: the room's stove, the knoll's wind and gulls; never heard while playing
     const ambience = AMBIENCE_VOLUMES.map((value): Choice<AmbienceVolume> => ({ value, label: t(AMBIENCE_LABELS[value]), symbol: ambienceSymbol(value) }));
     this.setting(0, 0, t('settings.ambience'), ambience, profiles.ambienceVolume, (value) => profiles.updateAmbienceVolume(value));
+    // how loud the quiet music is (ft_1_41): the same steps in the same order, never heard while playing
+    const music = AMBIENCE_VOLUMES.map((value): Choice<AmbienceVolume> => ({ value, label: t(MUSIC_LABELS[value]), symbol: musicSymbol(value) }));
+    this.setting(0, 1, t('settings.music'), music, profiles.musicVolume, (value) => profiles.updateMusicVolume(value));
   }
 
 }

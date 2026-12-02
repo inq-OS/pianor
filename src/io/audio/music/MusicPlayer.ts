@@ -1,0 +1,272 @@
+/**
+ * Plays the quiet music (ft_1_41) on Web Audio: the tunes of `content/music/tunes.json`, note by note on the game's own
+ * piano samples through a soft hall, over a humming sine bass. The tunes of the time of day come shuffled, with a while of
+ * quiet between two (`src/core/sound/music.ts`); nothing is recorded, so nothing is downloaded but the piano's samples.
+ */
+import { LOWEST_NOTE, REST_S, nextTune, planTune, startTune, tuneDone, type MusicEvent, type Rng, type Tune, type TuneState } from '../../../core/sound/music';
+import type { SkyPhase } from '../../../core/sky/skyPhase';
+import type { MusicSound } from '../../audio';
+import { SAMPLE_MIDIS, nearestSample, playbackRate } from '../mapping';
+
+/** The music at full level, under the piano and the place sounds. AX-3 provisional: tuned by ear on the previews. */
+const MASTER = 0.8;
+/** Seconds the music takes to fade out when its screen is left, and a change of loudness. */
+const FADE_S = 2;
+const LEVEL_S = 0.4;
+/** Seconds after a screen with music opens before its first tune begins. */
+const FIRST_WAIT_S = 3;
+/** Seconds a tune's last notes ring on in the hall before it counts as over. */
+const RING_S = 8;
+/** How far ahead of the audio clock notes are placed, and how often the plan is topped up (live play). */
+const AHEAD_S = 2;
+const TOP_UP_MS = 500;
+/** A note this many seconds late is let go. */
+const LATE_S = 1;
+
+/** One tune playing: its hall, its tone and where its plan has got to. */
+class TuneVoice {
+  readonly state: TuneState;
+  private readonly fader: GainNode;
+  private readonly tone: BiquadFilterNode;
+  private readonly sources = new Set<AudioScheduledSourceNode>();
+  /** When its last chord ends. */
+  end: number;
+
+  constructor(private readonly context: BaseAudioContext, readonly tune: Tune, private readonly samples: Map<number, AudioBuffer>, output: AudioNode, at: number, private readonly rng: Rng) {
+    this.state = startTune(at);
+    this.end = at;
+    this.fader = context.createGain();
+    this.fader.connect(output);
+    // the piano through a soft hall: a lowpass for the time of day, then dry and wet side by side
+    this.tone = context.createBiquadFilter();
+    this.tone.type = 'lowpass';
+    this.tone.frequency.value = tune.toneHz;
+    const dry = context.createGain();
+    dry.gain.value = 1 - tune.wet;
+    const wet = context.createGain();
+    wet.gain.value = tune.wet;
+    const hall = context.createConvolver();
+    hall.buffer = this.hall(tune.decay);
+    this.tone.connect(dry).connect(this.fader);
+    this.tone.connect(hall).connect(wet).connect(this.fader);
+  }
+
+  /** A long soft hall made from decaying, slightly dulled noise, a little different on each side. */
+  private hall(decay: number): AudioBuffer {
+    const rate = this.context.sampleRate;
+    const buffer = this.context.createBuffer(2, Math.ceil(rate * Math.min(6, decay * 3.5)), rate);
+    for (let ch = 0; ch < 2; ch++) {
+      const data = buffer.getChannelData(ch);
+      let low = 0;
+      for (let i = 0; i < data.length; i++) {
+        low = 0.7 * low + 0.3 * (this.rng() * 2 - 1);
+        data[i] = low * Math.exp(-i / (rate * decay)) * Math.min(1, i / (rate * 0.02));
+      }
+    }
+    return buffer;
+  }
+
+  /** Places the tune's chords that start before `until`. */
+  schedule(until: number): void {
+    for (const event of planTune(this.tune, this.state, until, this.rng)) this.play(event);
+    this.end = this.state.chord;
+  }
+
+  get done(): boolean {
+    return tuneDone(this.tune, this.state);
+  }
+
+  private play(event: MusicEvent): void {
+    // after the timer was held back a long while (a hidden tab), the missed notes are let go rather than played at once
+    if (event.at + (event.kind === 'hum' ? event.length : 0) < this.context.currentTime - LATE_S) return;
+    const at = Math.max(event.at, this.context.currentTime);
+    if (event.kind === 'note') {
+      const sample = nearestSample(event.midi);
+      const buffer = this.samples.get(sample);
+      if (!buffer) return;
+      const source = this.context.createBufferSource();
+      source.buffer = buffer;
+      source.playbackRate.value = playbackRate(event.midi, sample);
+      const gain = this.context.createGain();
+      gain.gain.value = event.velocity;
+      const pan = this.context.createStereoPanner();
+      // low notes a little left, high ones a little right, as at the piano
+      pan.pan.value = Math.max(-0.6, Math.min(0.6, (event.midi - 66) / 30));
+      source.connect(gain).connect(pan).connect(this.tone);
+      // each note fades on its own, as with the pedal down
+      const fade = at + 3 + this.rng() * 2;
+      gain.gain.setTargetAtTime(0, fade, 1.2);
+      this.start(source, at, fade + 7, pan);
+      return;
+    }
+    // the hum: a sine on the bass, a second a breath off it so the two beat slowly, and a soft octave; a slow swell in and out
+    const hz = 440 * 2 ** ((event.midi - 69) / 12);
+    for (const [mult, level, detune] of [[1, 0.05, 0], [1, 0.03, 0.4], [2, 0.015, -0.3]] as const) {
+      const osc = this.context.createOscillator();
+      osc.frequency.value = hz * mult + detune;
+      const gain = this.context.createGain();
+      const top = level * this.tune.hum;
+      gain.gain.setValueAtTime(0, at);
+      gain.gain.linearRampToValueAtTime(top, at + 5);
+      gain.gain.setValueAtTime(top, at + event.length - 3);
+      gain.gain.linearRampToValueAtTime(0, at + event.length + 3);
+      const low = this.context.createBiquadFilter();
+      low.type = 'lowpass';
+      low.frequency.value = 300;
+      osc.connect(gain).connect(low).connect(this.fader);
+      this.start(osc, at, at + event.length + 3.2, low);
+    }
+  }
+
+  private start(source: AudioScheduledSourceNode, at: number, stop: number, last: AudioNode): void {
+    this.sources.add(source);
+    source.onended = () => {
+      this.sources.delete(source);
+      last.disconnect();
+    };
+    source.start(at);
+    source.stop(stop);
+  }
+
+  /** Fades out over `seconds`, stops every sound and lets the tune's nodes go. */
+  fadeOut(seconds: number): void {
+    const now = this.context.currentTime;
+    this.fader.gain.cancelScheduledValues(now);
+    this.fader.gain.setValueAtTime(this.fader.gain.value, now);
+    this.fader.gain.linearRampToValueAtTime(0, now + seconds);
+    for (const source of this.sources) source.stop(now + seconds + 0.05);
+    setTimeout(() => this.dispose(), (seconds + 0.2) * 1000);
+  }
+
+  /** Lets the tune's hall, tone and fader go, once nothing of it sounds any more. */
+  dispose(): void {
+    this.fader.disconnect();
+  }
+}
+
+export interface MusicPlayerOptions {
+  /** Every tune there is. */
+  tunes: readonly Tune[];
+  /** The piano's samples, fetched the first time a tune is to play: one encoded file for each sampled key. */
+  sample: (midi: number) => Promise<ArrayBuffer>;
+  /** Where the music goes; the context's speakers by default. */
+  output?: AudioNode;
+  rng?: Rng;
+  /** Top the plan up on a timer (live play). Off for an offline render, which calls `tick` itself. */
+  live?: boolean;
+}
+
+/** The music of the whole game: the time of day's tunes one after another with quiet between, while a screen with music shows. */
+export class MusicPlayer implements MusicSound {
+  private readonly master: GainNode;
+  private readonly rng: Rng;
+  /** Reads the time of day now, while a screen with music shows; null on one without. */
+  private hour: (() => SkyPhase) | null = null;
+  private level = 0;
+  private current: TuneVoice | null = null;
+  /** The ids of the tunes played so far, oldest first, so each time of day goes through all its tunes before one again. */
+  private readonly heard: string[] = [];
+  /** No tune starts before this time on the audio clock (a rest between two, or the wait when a screen opens). */
+  private waitUntil = 0;
+  private samples: Map<number, AudioBuffer> | null = null;
+  private loading: Promise<void> | null = null;
+  private timer: ReturnType<typeof setInterval> | null = null;
+
+  constructor(private readonly context: BaseAudioContext, private readonly options: MusicPlayerOptions) {
+    this.rng = options.rng ?? Math.random;
+    this.master = context.createGain();
+    this.master.gain.value = 0;
+    this.master.connect(options.output ?? context.destination);
+  }
+
+  /** The time of day whose music plays now, or null where a screen has none (for tests and the debug page). */
+  get phaseShown(): SkyPhase | null {
+    return this.hour?.() ?? null;
+  }
+
+  /** The tune playing now, if any (for tests and the debug page). */
+  get tune(): string | null {
+    return this.current?.tune.id ?? null;
+  }
+
+  /**
+   * Music from now on, of the time of day `hour` reads when each tune begins, or none (null): left for a screen without
+   * music, the tune playing fades out; back on one, a tune begins a moment later. The tune playing is never cut by a new
+   * hour: it ends, and the next is of the new hour.
+   */
+  play(hour: (() => SkyPhase) | null): void {
+    const was = this.hour;
+    this.hour = hour;
+    if (hour === null) {
+      this.current?.fadeOut(FADE_S);
+      this.current = null;
+    } else if (was === null) this.waitUntil = this.context.currentTime + FIRST_WAIT_S;
+    this.follow();
+  }
+
+  /** The overall loudness, 0 to 1, reached smoothly over `seconds`. */
+  setLevel(level: number, seconds: number = LEVEL_S): void {
+    this.level = Math.max(0, Math.min(1, level));
+    const now = this.context.currentTime;
+    this.master.gain.cancelScheduledValues(now);
+    this.master.gain.setValueAtTime(this.master.gain.value, now);
+    this.master.gain.linearRampToValueAtTime(this.level * MASTER, now + seconds);
+    this.follow();
+  }
+
+  /** Loads the piano's samples once; resolves when they are in (a file that fails is left out). */
+  ready(): Promise<void> {
+    this.loading ??= (async () => {
+      const samples = new Map<number, AudioBuffer>();
+      await Promise.all(SAMPLE_MIDIS.filter((m) => m >= LOWEST_NOTE - 2).map(async (midi) => {
+        try {
+          samples.set(midi, await this.context.decodeAudioData(await this.options.sample(midi)));
+        } catch {
+          // a missing key: its neighbours play it, a little further off pitch, or the note is left out
+        }
+      }));
+      this.samples = samples;
+    })();
+    return this.loading;
+  }
+
+  /**
+   * One step at time `now` (s): the tune playing gets its chords up to `now + AHEAD_S`; once it has rung out, a rest; after
+   * the rest, the next tune. An offline render calls this itself through the render's length.
+   */
+  tick(now: number = this.context.currentTime): void {
+    if (this.hour === null) return;
+    if (this.current) {
+      this.current.schedule(now + AHEAD_S);
+      if (this.current.done && now >= this.current.end + RING_S) {
+        this.current.dispose();
+        this.current = null;
+        this.waitUntil = now + REST_S.least + this.rng() * (REST_S.most - REST_S.least);
+      }
+      return;
+    }
+    // a muted player starts nothing, and nothing is fetched for it
+    if (this.level === 0 || now < this.waitUntil) return;
+    if (!this.samples) {
+      void this.ready();
+      return;
+    }
+    const tune = nextTune(this.options.tunes, this.hour(), this.heard, this.rng);
+    if (!tune) return;
+    this.heard.push(tune.id);
+    if (this.heard.length > 64) this.heard.splice(0, this.heard.length - 64);
+    this.current = new TuneVoice(this.context, tune, this.samples, this.master, now, this.rng);
+    this.current.schedule(now + AHEAD_S);
+  }
+
+  private follow(): void {
+    if (this.options.live === false) return;
+    const wanted = this.hour !== null;
+    if (wanted && this.timer === null) {
+      this.timer = setInterval(() => this.tick(), TOP_UP_MS);
+    } else if (!wanted && this.timer !== null) {
+      clearInterval(this.timer);
+      this.timer = null;
+    }
+  }
+}

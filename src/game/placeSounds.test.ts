@@ -65,3 +65,54 @@ describe('which place sounds play (ft_1_40)', () => {
     expect(levels.at(-1)).toBe(0);
   });
 });
+
+describe('where the quiet music plays (ft_1_41)', () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  function withMusic(step: 0 | 1 | 2 | 3 = 2) {
+    const phases: (string | null)[] = [];
+    let look = LOOK;
+    const readers: ((() => string) | null)[] = [];
+    const levels: number[] = [];
+    const sounds = new PlaceSounds({ play: () => undefined, setLevel: () => undefined }, {
+      volume: () => 2, look: () => look, musicVolume: () => step,
+      music: { play: (hour) => { readers.push(hour); phases.push(hour?.() ?? null); }, setLevel: (l) => levels.push(l) },
+    });
+    return { sounds, phases, levels, readers, setLook: (l: SceneLook) => { look = l; } };
+  }
+
+  it('ft_1_41.AC2 the knoll and the room play the hour\'s music; a play screen stops it', () => {
+    const { sounds, phases } = withMusic();
+    sounds.enter('knoll');
+    sounds.enter('profile');
+    sounds.enter('practice');
+    expect(phases).toEqual(['day', 'day', null]);
+  });
+
+  it('ft_1_41.AC2 a long stay on one screen hears the next hour: the music reads the hour as each tune begins', () => {
+    const { sounds, readers, setLook } = withMusic();
+    sounds.enter('knoll');
+    setLook({ ...LOOK, phase: 'dusk' });
+    expect(readers.at(-1)!()).toBe('dusk');
+  });
+
+  it('ft_1_41.AC3 a note silences the music, and it creeps back once the playing has stopped', () => {
+    const { sounds, levels } = withMusic();
+    sounds.enter('profile');
+    const full = levels.at(-1)!;
+    expect(full).toBeGreaterThan(0);
+    sounds.noteHeard();
+    expect(levels.at(-1)).toBe(0);
+    vi.advanceTimersByTime(4000);
+    expect(levels.at(-1)).toBe(full);
+    sounds.setPlaying(true);
+    expect(levels.at(-1)).toBe(0);
+  });
+
+  it('ft_1_41.AC4 the player\'s step off keeps the music silent', () => {
+    const { sounds, levels } = withMusic(0);
+    sounds.enter('knoll');
+    expect(levels.at(-1)).toBe(0);
+  });
+});

@@ -1,0 +1,90 @@
+// Covers ft_1_41.AC2, ft_1_41.AC4 (the player: a tune of the hour, quiet between, nothing fetched while off).
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import tunesJson from '../../../../content/music/tunes.json';
+import { tunesFileSchema, tuneSeconds } from '../../../core/sound/music';
+import { mulberry32 } from '../../../core/random';
+import { FakeContext, FakeNode, FakeParam } from '../../../../tests/helpers/fakeAudio';
+import { MusicPlayer } from './MusicPlayer';
+
+const TUNES = tunesFileSchema.parse(tunesJson).tunes;
+
+/** The fake context with the few nodes the music needs besides gains and sources. */
+class MusicContext extends FakeContext {
+  readonly sampleRate = 100;
+  createBiquadFilter() { return Object.assign(new FakeNode(), { type: 'lowpass', frequency: new FakeParam(), Q: new FakeParam() }); }
+  createConvolver() { return Object.assign(new FakeNode(), { buffer: null }); }
+  createStereoPanner() { return Object.assign(new FakeNode(), { pan: new FakeParam() }); }
+}
+
+function setup() {
+  const context = new MusicContext();
+  const fetched: number[] = [];
+  const player = new MusicPlayer(context as unknown as BaseAudioContext, {
+    tunes: TUNES, live: false, rng: mulberry32(5),
+    sample: (midi) => { fetched.push(midi); return Promise.resolve(new ArrayBuffer(8)); },
+  });
+  /** Moves the audio clock on to `t`, ticking every half second as the live player does. */
+  const runTo = async (t: number) => {
+    for (; context.currentTime < t; context.currentTime += 0.5) {
+      player.tick();
+      await Promise.resolve();
+    }
+  };
+  return { context, player, fetched, runTo };
+}
+
+describe('the music player (ft_1_41)', () => {
+  it('ft_1_41.AC4 fetches nothing and starts no tune while the music is off', async () => {
+    const { player, fetched, runTo } = setup();
+    player.play(() => 'day');
+    player.setLevel(0);
+    await runTo(30);
+    expect(fetched).toEqual([]);
+    expect(player.tune).toBeNull();
+  });
+
+  it('ft_1_41.AC2 plays a tune of the hour a moment after its screen opens, then rests before the next', async () => {
+    const { player, runTo } = setup();
+    player.play(() => 'night');
+    player.setLevel(1);
+    await player.ready();
+    await runTo(5);
+    const first = player.tune;
+    expect(TUNES.find((t) => t.id === first)?.phase).toBe('night');
+    const length = tuneSeconds(TUNES.find((t) => t.id === first)!);
+    // the tune has ended and rung out: quiet, then another night tune
+    await runTo(length + 15);
+    expect(player.tune).toBeNull();
+    await runTo(length + 15 + 70);
+    expect(player.tune).not.toBeNull();
+    expect(player.tune).not.toBe(first);
+  });
+
+  it('ft_1_41.AC2 a screen without music fades the tune out; a new hour lets it play on', async () => {
+    const { player, runTo } = setup();
+    let hour: 'dawn' | 'day' = 'dawn';
+    player.play(() => hour);
+    player.setLevel(1);
+    await player.ready();
+    await runTo(5);
+    const tune = player.tune;
+    hour = 'day';
+    player.play(() => hour);
+    await runTo(10);
+    expect(player.tune).toBe(tune);
+    player.play(null);
+    expect(player.tune).toBeNull();
+  });
+
+  it('stops its timer when its screen is left, so nothing ticks on in the background', () => {
+    vi.useFakeTimers();
+    const context = new MusicContext();
+    const player = new MusicPlayer(context as unknown as BaseAudioContext, { tunes: TUNES, sample: () => Promise.resolve(new ArrayBuffer(8)) });
+    player.play(() => 'day');
+    expect(vi.getTimerCount()).toBe(1);
+    player.play(null);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  afterEach(() => vi.useRealTimers());
+});

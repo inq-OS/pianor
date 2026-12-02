@@ -9,7 +9,7 @@ depends_on: ["ft_0_07", "ft_1_14", "ft_1_19"]
 ---
 # ft_1_40: Place sounds
 
-Release R2. Index: [FEATURES.md](FEATURES.md). Like the quiet sounds of an old adventure game's places: just enough to make the island feel alive (AX-2), never over a note the student plays (AX-0). Non-music sounds only; background music is not planned.
+Release R2. Index: [FEATURES.md](FEATURES.md). Like the quiet sounds of an old adventure game's places: just enough to make the island feel alive (AX-2), never over a note the student plays (AX-0). Music is its own feature ([ft_1_41](ft_1_41-quiet-music.md)).
 
 The wind, the waves and the gulls are made by the game's code at start (`src/io/audio/ambience/sounds.ts`) and timed live (`plan.ts`), so nothing is downloaded for them and nothing loops audibly. The fire is one recorded loop (`public/audio/ambience/fireplace.mp3`, CC0, [assets.md](../assets.md)). The rules are in `src/core/sound/ambience.ts`, the player in `src/io/audio/ambience/AmbiencePlayer.ts`, which screen plays what in `src/game/placeSounds.ts`.
 
