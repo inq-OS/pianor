@@ -96,9 +96,12 @@ export class StaffStrip {
   destroy(): void {
     this.stopGlide();
     this.scene.events.off(Phaser.Scenes.Events.PRE_RENDER, this.sort);
+    // a scene shutting down has dropped its cameras already: nothing is left to set right
+    const main = this.scene.cameras?.main as Phaser.Cameras.Scene2D.Camera | undefined;
+    if (!main) return;
     // what stays on the scene is seen by the main camera alone again
-    const ids = this.staffCam.id | this.overCam.id | this.scene.cameras.main.id;
-    for (const child of this.scene.children.list) child.cameraFilter &= ~ids;
+    const ids = this.staffCam.id | this.overCam.id | main.id;
+    for (const child of this.scene.children?.list ?? []) child.cameraFilter &= ~ids;
     this.scene.cameras.remove(this.staffCam);
     this.scene.cameras.remove(this.overCam);
   }
@@ -121,7 +124,9 @@ export class StaffStrip {
 
   /** Before each frame: the staff's things to the window, things over the staff to the top camera, the rest to the main one. */
   private assign(): void {
-    const main = this.scene.cameras.main.id;
+    const camera = this.scene.cameras?.main as Phaser.Cameras.Scene2D.Camera | undefined;
+    if (!camera) return;
+    const main = camera.id;
     const staff = this.staffCam.id;
     const over = this.overCam.id;
     for (const child of this.scene.children.list) {
