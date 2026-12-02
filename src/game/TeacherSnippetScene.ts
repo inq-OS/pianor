@@ -73,6 +73,8 @@ export class TeacherSnippetScene extends PixelScene {
   /** What went wrong on the last send, or what was sent. */
   private status = '';
   private sending = false;
+  /** The player has a list still open: a snippet can only go once it is done or taken back (said on the first page). */
+  private listOpen = false;
 
   constructor() {
     super('teacherSnippet');
@@ -86,12 +88,19 @@ export class TeacherSnippetScene extends PixelScene {
     this.staff = null;
     this.status = '';
     this.sending = false;
+    this.listOpen = false;
   }
 
   override create(): void {
     super.create();
     guardTeacher(this);
     this.input.on('pointerdown', (pointer: Phaser.Input.Pointer) => this.onTap(pointer));
+    const player = this.start.player;
+    void contextOf(this).teacher.home.readBook().then((read) => {
+      if (!this.scene.isActive() || !read.ok) return;
+      this.listOpen = openListOf(read.book, player) !== undefined;
+      if (this.listOpen) this.redraw();
+    });
   }
 
   protected override back(): void {
@@ -129,7 +138,9 @@ export class TeacherSnippetScene extends PixelScene {
   private drawPicker(): void {
     const { pieces } = contextOf(this);
     const book = this.register();
-    const first = this.registerTitle(book.left, book.top, t('teacher.snippet.pick')) + 2;
+    let first = this.registerTitle(book.left, book.top, t('teacher.snippet.pick')) + 2;
+    // said before any work is done: the snippet could not be sent now
+    if (this.listOpen) first += this.ruledText(book.left, first, t('teacher.snippet.listOpen', { name: this.playerName }), C.redDark) * REGISTER.row;
     const all = pieces.list();
     const fit = registerRows(first, book.bottom, REGISTER.row);
     const slice = pageOf(all.length, this.start.page ?? 0, { singlePageMax: 2 * fit.single, perPage: 2 * fit.paged });
@@ -277,10 +288,8 @@ export class TeacherSnippetScene extends PixelScene {
     const whole = snippetOf(draft) !== null;
     if (this.stage === 'bars') return [{ label: t('teacher.snippet.next'), disabled: !whole, onClick: () => this.go('form') }];
     if (this.stage === 'form') {
-      return [
-        { label: t('teacher.snippet.preview'), disabled: !whole, onClick: () => this.go('preview') },
-        { label: t('teacher.snippet.bars'), onClick: () => this.go('bars') },
-      ];
+      // the bars are changed from their own line (no second Bars button here)
+      return [{ label: t('teacher.snippet.preview'), disabled: !whole, onClick: () => this.go('preview') }];
     }
     return [
       { label: t('teacher.snippet.send'), disabled: this.sending, onClick: () => void this.send(draft) },
