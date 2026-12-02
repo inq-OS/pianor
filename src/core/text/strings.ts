@@ -49,7 +49,7 @@ export const strings = {
   'scene.dive': 'Dive in',
   'scene.rise': 'Back up',
   'room.piano': 'Piano',
-  // the old wall telephone in the room (ft_1_34): its name in its bubble, while it rings, and Kiur's line when it is quiet
+  // the old telephone on the room's round table (ft_1_34): its name in its bubble, while it rings, and Kiur's line when it is quiet
   'room.phone': 'Telephone',
   'room.phone.ringing': 'The telephone rings: the teacher has a new piece',
   'room.phone.quiet': 'The telephone is quiet: no new piece from the teacher.',

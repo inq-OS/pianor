@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { blockCorners, lookThrough, pieceCorners, projectBounds, projectPoint, roomPlan, ROOM, type WallPiece } from '../../../../core/layout/room';
 import { MUSIC_STACKS, musicStacks, SHEET } from './roomPapers';
-import { BASKET, CHART_ROLLS, DESK_WORK, FOREGROUND, roomSet } from './roomSet';
+import { BASKET, CHART_ROLLS, DESK_WORK, FOREGROUND, PIANO_MUG_GROUP, roomSet } from './roomSet';
 
 const plan = roomPlan();
 const { scene } = roomSet({ phase: 'day', lamps: false });
@@ -177,16 +177,17 @@ describe('the lamps of the warden\'s room (ft_1_18.AC3)', () => {
 });
 
 describe('the student\'s board (ft_Y_17)', () => {
-  it('ft_Y_17 at work the desk holds paper, books and the long list, and the big mug moves from the bed\'s table to the sill over the desk', () => {
+  it('ft_Y_17 at work the desk holds paper, books and the long list, and the big mug moves from the piano to the sill over the desk', () => {
     const shapes = (busy: boolean) => roomSet({ phase: 'day', lamps: false }, {}, busy).scene.shapes.map((s) => s.group);
     const idle = new Set(shapes(false)), work = new Set(shapes(true));
     const atWork = (g: Set<number>) => [...g].filter((n) => n >= DESK_WORK && n < DESK_WORK + 16).length;
     expect(atWork(idle)).toBe(0);
     expect(atWork(work)).toBeGreaterThanOrEqual(8);
-    // the bedside table's things (its group plus 100) lose the mug while the desk is at work; the book stays
-    const onTable = (busy: boolean) => shapes(busy).filter((g) => g === 111).length;
-    expect(onTable(true)).toBeGreaterThan(0);
-    expect(onTable(true)).toBeLessThan(onTable(false));
+    // the mug on the piano (its own group) is gone while the desk is at work; the telephone stays on its table
+    const onPiano = (busy: boolean) => shapes(busy).filter((g) => g === PIANO_MUG_GROUP).length;
+    expect(onPiano(false)).toBeGreaterThan(0);
+    expect(onPiano(true)).toBe(0);
+    expect(shapes(true).filter((g) => g === 111).length).toBe(shapes(false).filter((g) => g === 111).length);
     // the big mug's mouth is over the sill of the window behind the desk, inside its width
     const mouth = roomSet({ phase: 'day', lamps: false }, {}, true).spots.deskMug;
     expect(mouth.x).toBeGreaterThan(ROOM.windowLeft.a0);
@@ -195,13 +196,13 @@ describe('the student\'s board (ft_Y_17)', () => {
   });
 });
 
-describe('the mug of tea on the table (ft_1_08.AC9)', () => {
+describe('the mug of tea on the piano (ft_1_08.AC9)', () => {
   it('ft_1_08.AC9 the mug is painted into the set in the room\'s light, right where its steam rises', () => {
     const set = roomSet({ phase: 'day', lamps: false });
     const m = set.spots.mug;
     const at = projectPoint(plan.camera, m.x, m.y + 0.05, m.z);
     const ray = lookThrough(plan.camera, at.x, at.y);
     const shape = set.scene.first(plan.camera.x, plan.camera.y, plan.camera.z, ray.x, ray.y, ray.z, 0.05, 400);
-    expect(shape?.group).toBe(111); // the things on the tea table (its group, 11, plus 100)
+    expect(shape?.group).toBe(PIANO_MUG_GROUP); // the mug's own group on the piano
   });
 });

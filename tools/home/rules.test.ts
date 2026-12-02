@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { emptyBook, setPlayers, type ErrandBook } from '../../src/core/errands/errands';
 import { macKey, requestBase, sign } from '../../src/io/home/sign';
-import { MAX_BODY, NonceBook, PAUSE_MS, WrongKeyGate, hostAllowed, isPrivateAddress, keyHash, pageOpened, parseBookWrite, sameOrigin, verifyCall } from './rules';
+import { MAX_BODY, NonceBook, PAUSE_MS, WrongKeyGate, hostAllowed, isPrivateAddress, keyHash, rankAddresses, pageOpened, parseBookWrite, sameOrigin, verifyCall } from './rules';
 
 describe('the home port rules (ft_Y_17 Security)', () => {
   // Covers ft_Y_17.AC2.
@@ -131,5 +131,18 @@ describe('signed calls on the home port (SEC-07)', () => {
     expect(book.fresh('1'.repeat(32), T + 2 * 60_000)).toBe(false);
     expect(book.fresh('3'.repeat(32), T + 2 * 60_001)).toBe(true);
     expect(book.fresh('1'.repeat(32), T + 2 * 60_001)).toBe(true);
+  });
+});
+
+describe('the address the pairing code points at', () => {
+  it('puts the home Wi-Fi first, before the virtual network of WSL or Hyper-V', () => {
+    expect(rankAddresses([
+      { name: 'vEthernet (WSL (Hyper-V firewall))', address: '172.29.176.1' },
+      { name: 'Wi-Fi', address: '192.168.1.23' },
+    ])).toEqual(['192.168.1.23', '172.29.176.1']);
+    // an adapter the system says has no gateway goes last, whatever its name
+    expect(rankAddresses([{ name: 'Ethernet 2', address: '192.168.56.1', gateway: false }, { name: 'Ethernet', address: '10.0.0.5', gateway: true }])).toEqual(['10.0.0.5', '192.168.56.1']);
+    expect(rankAddresses([{ name: 'docker0', address: '172.17.0.1' }, { name: 'eth0', address: '10.1.2.3' }, { name: 'wlan0', address: '192.168.0.9' }])).toEqual(['192.168.0.9', '10.1.2.3', '172.17.0.1']);
+    expect(rankAddresses([{ name: 'a', address: '10.0.0.1' }, { name: 'b', address: '10.0.0.1' }])).toEqual(['10.0.0.1']);
   });
 });

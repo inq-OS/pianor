@@ -93,17 +93,28 @@ function Test-PrivateAddress([string]$address) {
   return ($v6 -eq '::1' -or $v6 -match '^f[cd][0-9a-f]{0,2}:' -or $v6 -match '^fe[89ab][0-9a-f]?:')
 }
 
-# This machine's own private IPv4 addresses (what the Home page shows, and what a Host header may name).
+# This machine's own private IPv4 addresses (what the Home page shows, and what a Host header may name), the one a
+# phone most likely reaches first, as rankAddresses in tools/home/rules.ts: an adapter with a default gateway, then one
+# whose name is not a virtual network's (WSL, Hyper-V, VirtualBox, VMware, Docker, VPNs), then 192.168, 10, 172.
 function Get-OwnAddresses {
   $found = @()
   foreach ($nic in [System.Net.NetworkInformation.NetworkInterface]::GetAllNetworkInterfaces()) {
     if ($nic.OperationalStatus -ne 'Up') { continue }
-    foreach ($u in $nic.GetIPProperties().UnicastAddresses) {
+    $props = $nic.GetIPProperties()
+    $gateway = @($props.GatewayAddresses | Where-Object { $_.Address.AddressFamily -eq 'InterNetwork' -and $_.Address.ToString() -ne '0.0.0.0' }).Count -gt 0
+    $virtual = "$($nic.Name) $($nic.Description)" -match 'vEthernet|WSL|Hyper-V|VirtualBox|VMware|Docker|Tailscale|ZeroTier|WireGuard|TAP-'
+    foreach ($u in $props.UnicastAddresses) {
       $ip = $u.Address
-      if ($ip.AddressFamily -eq 'InterNetwork' -and -not [System.Net.IPAddress]::IsLoopback($ip) -and (Test-PrivateAddress $ip.ToString())) { $found += $ip.ToString() }
+      if ($ip.AddressFamily -eq 'InterNetwork' -and -not [System.Net.IPAddress]::IsLoopback($ip) -and (Test-PrivateAddress $ip.ToString())) {
+        $text = $ip.ToString()
+        $prefix = if ($text.StartsWith('192.168.')) { 0 } elseif ($text.StartsWith('10.')) { 1 } elseif ($text.StartsWith('172.')) { 2 } else { 3 }
+        $score = $(if ($gateway) { 0 } else { 20 }) + $(if ($virtual) { 10 } else { 0 }) + $prefix
+        $found += [pscustomobject]@{ address = $text; score = $score }
+      }
     }
   }
-  return ,$found
+  $ranked = @($found | Sort-Object -Property score | ForEach-Object { $_.address } | Select-Object -Unique)
+  return ,$ranked
 }
 
 # Whether a Host header names this machine with the port (against DNS rebinding).

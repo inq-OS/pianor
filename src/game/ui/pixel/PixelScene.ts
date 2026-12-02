@@ -398,8 +398,13 @@ export abstract class PixelScene extends Phaser.Scene {
   protected openBook(rect: Rect): PixelImage {
     const pages = bookPages(rect);
     this.bookShown = { book: rect, pages: [pages.left, pages.right] };
-    const w = rect.w * ART_DETAIL, h = rect.h * ART_DETAIL;
-    return this.fineImage(rect.x * ART_DETAIL, rect.y * ART_DETAIL, paintedOnce(`book:${w}x${h}`, () => paintBook(w, h)), BOOK_PALETTE);
+    const w = rect.w * ART_DETAIL, h = rect.h * ART_DETAIL, below = this.bookBelow(rect);
+    return this.fineImage(rect.x * ART_DETAIL, rect.y * ART_DETAIL, paintedOnce(`book:${w}x${h}+${below}`, () => paintBook(w, h, below)), BOOK_PALETTE);
+  }
+
+  /** How far the open book's leaves go on under `rect`, in fine pixels: to the screen's foot, so the massive book runs off the screen. */
+  private bookBelow(rect: Rect): number {
+    return Math.max(0, this.px.height - (rect.y + rect.h)) * ART_DETAIL;
   }
 
   /**
@@ -462,8 +467,8 @@ export abstract class PixelScene extends Phaser.Scene {
     const { book } = layout;
     const pages = bookPages(book);
     this.bookShown = { book, pages: [pages.left, pages.right] };
-    const w = book.w * ART_DETAIL, h = book.h * ART_DETAIL;
-    this.fineImage(book.x * ART_DETAIL, book.y * ART_DETAIL, paintedOnce(`book:${w}x${h}`, () => paintBook(w, h)), REGISTER_PALETTE);
+    const w = book.w * ART_DETAIL, h = book.h * ART_DETAIL, below = this.bookBelow(book);
+    this.fineImage(book.x * ART_DETAIL, book.y * ART_DETAIL, paintedOnce(`book:${w}x${h}+${below}`, () => paintBook(w, h, below)), REGISTER_PALETTE);
     this.inkWriting = true;
     return layout;
   }

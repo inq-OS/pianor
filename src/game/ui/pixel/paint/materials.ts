@@ -29,7 +29,7 @@ export function plain(c: Colour, rough = 0.08, seed = 0): Material {
 /** A plastered, painted wall: a little uneven in broad patches, grubby near the floor, with a hairline crack here and there. */
 export function plaster(c: Colour, seed: number): Material {
   return (d) => {
-    let k = 0.93 + 0.12 * fbm(d.u * 0.9, d.v * 0.9, 2, seed);
+    let k = 0.96 + 0.06 * fbm(d.u * 0.9, d.v * 0.9, 2, seed);
     k *= 0.8 + 0.2 * step(0, 0.55, d.y);
     const crack = Math.abs(fbm(d.u * 0.7 + 3, d.v * 0.7, 2, seed + 7) - 0.5);
     if (crack < d.fine * 0.35 && noise2(d.u * 0.35, d.v * 0.35, seed + 9) > 0.62) k *= 0.7;
@@ -49,18 +49,19 @@ export function planks(c: Colour, width: number, seed: number, along: 'u' | 'v' 
     const f = across / width - n;
     let k = 0.8 + 0.4 * hash2(n, 7, seed);
     k *= 0.86 + 0.28 * fbm(run * 1.6 + n * 13.7, across * 26, 2, seed + 4);
-    k *= 0.9 + 0.2 * fbm(d.x * 0.6, d.z * 0.6, 2, seed + 11);
+    k *= 0.95 + 0.1 * fbm(d.x * 0.6, d.z * 0.6, 2, seed + 11);
     const seam = Math.max(0.05, (d.fine * 0.8) / width);
     const joint = (((run + hash2(n, 3, seed) * 2.6) % 2.6) + 2.6) % 2.6;
     if (f < seam || joint < Math.max(0.01, d.fine * 0.7)) k *= 0.4;
     else if (f < seam * 2.3) k *= 1.14;
     const kx = run * 1.3 + n * 5.3;
     const cell = Math.floor(kx);
-    if (hash2(cell, n, seed + 8) > 0.84) {
+    // a knot now and then: small, and darker only a little, so it reads as grain and not as a stain
+    if (hash2(cell, n, seed + 8) > 0.9) {
       const dx = kx - cell - 0.5, dy = f - 0.5;
-      const r = dx * dx * 30 + dy * dy * 9;
-      if (r < 0.22) k *= 0.55;
-      else if (r < 0.5) k *= 0.82;
+      const r = dx * dx * 40 + dy * dy * 14;
+      if (r < 0.15) k *= 0.78;
+      else if (r < 0.35) k *= 0.9;
     }
     tint(d, c, k);
   };

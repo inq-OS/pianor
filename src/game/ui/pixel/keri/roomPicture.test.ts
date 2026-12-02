@@ -8,7 +8,7 @@ import { paletteFor } from '../sky/skyLooks';
 import { roomArt } from './roomLife';
 import { packRoom, unpackRoom } from './roomPack';
 import type { Overlay } from '../pack';
-import { FIRE_LOOKS, FLAME_FRAMES, HOVER_COLOURS, ROOM_RUNS, paintRoom, roomPalette, type RoomPicture } from './roomPicture';
+import { FIRE_LOOKS, FLAME_FRAMES, HOVER_COLOURS, ROOM_RUNS, paintRoom, poolStep, roomPalette, type RoomPicture } from './roomPicture';
 import { VIEW } from './roomView';
 import { ART_DETAIL } from '../../../../core/layout/frame';
 import { ROOM, ROOM_OBJECTS, ROOM_PRESSABLES, pieceCorners, projectBounds } from '../../../../core/layout/room';
@@ -286,9 +286,9 @@ describe('the painted warden\'s room (ft_1_18.AC3)', () => {
 
   it('ft_1_18.AC3 the packed room the build hands the game unpacks to the same pictures', () => {
     const packed = packRoom(rooms.night);
-    // three looks and every overlay in less than two thirds of the text the three looks have pixels (the pools' ragged
-    // borders and the leaning set pack a sixth worse than the straight room did, d128)
-    expect(JSON.stringify(packed).length).toBeLessThan(2 * W * H);
+    // three looks and every overlay in about two thirds of the text the three looks have pixels (the pools' ragged
+    // borders and the leaning set pack a sixth worse than the straight room did, d128; the pools' mixed borders a fiftieth more)
+    expect(JSON.stringify(packed).length).toBeLessThan(2.05 * W * H);
     expect(packed.looks[0]!.length).toBeLessThan(packed.looks[1]!.length);
     const back = unpackRoom(JSON.parse(JSON.stringify(packed)) as typeof packed);
     expect(back.palette).toEqual(rooms.night.palette);
@@ -307,5 +307,15 @@ describe('the painted warden\'s room (ft_1_18.AC3)', () => {
     expect(strip.pixels.subarray(0, 640).every((p) => p === C.ink)).toBe(true);
     expect(strip.pixels.every((p) => p === C.ink || p === C.panel || p === C.panelDark || p === C.night)).toBe(true);
     expect(strip.pixels.filter((p) => p === C.panelDark).length).toBeGreaterThan(640 * 66 * 0.8);
+  });
+});
+
+describe('the pools of light in the room', () => {
+  const block = (lum: number) => new Set(Array.from({ length: 64 }, (_, i) => poolStep(lum, 0.5, false, i % 8, Math.floor(i / 8))));
+  it('where two steps of light meet they are mixed in a narrow band, never a hard edge round a flat patch; inside a step the light is flat', () => {
+    const floor = poolStep(1e-9 + 0.085, 0.5, false, 0, 0), step = 1.55;
+    expect(block(floor * step ** 3.5).size).toBe(2);
+    expect(block(floor * step ** 3).size).toBe(1);
+    expect(poolStep(0, 0.5, false, 0, 0)).toBe(0);
   });
 });
