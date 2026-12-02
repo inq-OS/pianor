@@ -442,6 +442,8 @@ interface Request {
   barsPerLine: number | undefined;
   keepBarWidth: boolean;
   linesPerPage: number | undefined;
+  /** One strip of lines under each other instead of pages (`StaffLayoutOptions.scroll`). */
+  scroll: boolean;
   /** From one line's room to the next line's, in staff spaces (`lineGap`). */
   lineGap: number;
 }
@@ -591,6 +593,8 @@ interface Systems {
   clefs: StaffLayout['clefs'];
   keySignature: KeyAccidentalGlyph[];
   staffLeft: number;
+  /** With `scroll`: where the lines' rooms stand on the strip and how tall the strip is. */
+  strip?: { firstTop: number; pitch: number; slot: number; height: number };
 }
 
 /** The keys the staff draws (core_09.AC57): the first, and each change of signature with the bar it starts. */
@@ -732,6 +736,7 @@ function planFrame(chart: Chart, staves: readonly StaffSpec[], keys: KeyPlan, op
     barsPerLine: options.barsPerLine === undefined ? undefined : Math.max(1, Math.floor(options.barsPerLine)),
     keepBarWidth: options.keepBarWidth === true,
     linesPerPage: options.linesPerPage === undefined ? undefined : Math.max(1, Math.floor(options.linesPerPage)),
+    scroll: options.scroll === true,
     // a reserve stands for notes not written yet (the editor), which may carry a dynamic: the size must not change when one is
     lineGap: lineGap(grand, reserve !== undefined || staves[last]!.notes.some((e) => e.note.dynamic !== undefined)),
   };
@@ -791,6 +796,7 @@ function layoutSystems(staves: readonly StaffSpec[], frame: Frame, vp: StaffLayo
   // A page is centred like a whole piece; every page uses the places of a full page, so lines never move between pages.
   const totalHeight = blockUnits(plan.perPage, systemUnits, request.lineGap) * S;
   const offsetY = Math.max(0, (vp.height - totalHeight) / 2) + MARGIN_Y * S;
+  const pitch = systemHeight + request.lineGap * S;
   const staffLeft = MARGIN_X * S;
   const staffRight = vp.width - MARGIN_X * S;
   // A bar's share of a line: 1 for a whole bar, less for a pick-up and the short last bar after it (d120, core_09.AC24).
@@ -805,8 +811,9 @@ function layoutSystems(staves: readonly StaffSpec[], frame: Frame, vp: StaffLayo
   for (let s = 0; s < plan.systemCount; s++) {
     const firstBar = plan.spaced ? plan.spaced.lineStarts[s]! : s * plan.barsPerSystem;
     const count = plan.spaced ? (plan.spaced.lineStarts[s + 1] ?? barCount) - firstBar : Math.min(plan.barsPerSystem, barCount - firstBar);
-    const page = Math.floor(s / plan.perPage);
-    const top = offsetY + (s % plan.perPage) * (systemHeight + request.lineGap * S);
+    // on a strip every line goes on downwards from the first page's places (ft_0_16 rule 10)
+    const page = request.scroll ? 0 : Math.floor(s / plan.perPage);
+    const top = offsetY + (request.scroll ? s : s % plan.perPage) * pitch;
     // A line shows the key it starts in, and its bars start after that key's own room (core_09.AC57): the plan kept room
     // for the widest key of the piece, so a line in a smaller key gives its bars what it leaves.
     const lineKey = frame.keys.atBar(firstBar);
@@ -847,6 +854,11 @@ function layoutSystems(staves: readonly StaffSpec[], frame: Frame, vp: StaffLayo
       // a double bar line closes the bar before a key change (docs/notation.md section 5)
       out.barlines.push({ system: s, x, y1: topLineY, y2: bottomLineY, kind: isLast ? 'final' : frame.keys.changes.has(index + 1) ? 'double' : 'single' });
     }
+  }
+  if (request.scroll) {
+    // as much room under the last line as over the first, and never shorter than the window
+    const lastBottom = offsetY + (plan.systemCount - 1) * pitch + systemHeight;
+    out.strip = { firstTop: offsetY, pitch, slot: systemHeight, height: Math.max(vp.height, lastBottom + offsetY) };
   }
   return out;
 }
@@ -1590,7 +1602,8 @@ export function layoutStaff(chart: Chart, options: StaffLayoutOptions): StaffLay
     ...(repeatSigns.length > 0 ? { repeatSigns } : {}),
     ...(endings.length > 0 ? { endings } : {}),
     ...(ornaments.length > 0 ? { ornaments } : {}),
-    staffSpace: S, fits: plan.fits, linesPerPage: plan.perPage, pageCount: Math.ceil(plan.systemCount / plan.perPage), clef: staves[0]!.track.clef, width: vp.width, height: vp.height,
+    ...(placed.strip ? { scroll: { view: vp.height, firstTop: placed.strip.firstTop, pitch: placed.strip.pitch, slot: placed.strip.slot } } : {}),
+    staffSpace: S, fits: plan.fits, linesPerPage: plan.perPage, pageCount: placed.strip ? 1 : Math.ceil(plan.systemCount / plan.perPage), clef: staves[0]!.track.clef, width: vp.width, height: placed.strip?.height ?? vp.height,
     systems, bars, staffLines, barlines, braces, clefs, keySignature, timeSignature: timeSignatures[0]!, timeSignatures, notes: noteGlyphs, graces: graceGlyphs, rests: restGlyphs, beams, ties, slurs, tuplets,
   };
 }

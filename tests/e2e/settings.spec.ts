@@ -1,4 +1,4 @@
-// Covers ft_1_32.AC2 (the learning settings), ft_0_16.AC3, ft_0_16.AC4, ft_1_11.AC1, ft_1_11.AC6, ft_1_16.AC1.
+// Covers ft_1_32.AC2 (the learning settings), ft_0_16.AC14, ft_0_16.AC3, ft_0_16.AC4, ft_1_11.AC1, ft_1_11.AC6, ft_1_16.AC1.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { addPlayer, clickAndRedraw, clickButton, clickToolbar, expectNoErrors, goToMainMenu, misplacedWriting, menuButton, openGame, openPiece, openSettings, pickProfile, playerName, results, sceneButton, sceneTexts, toScoreScreen, useOneLine, waitForScene, leaveRoom } from './helpers';
@@ -19,38 +19,40 @@ const staff = (page: Page) =>
     const l = view.layout;
     return {
       fits: l.fits as boolean, staffSpace: l.staffSpace as number, linesPerPage: l.linesPerPage as number, pageCount: l.pageCount as number,
-      barsOnLine: l.systems[0].barCount as number, page: view.currentPage as number,
+      barsOnLine: l.systems[0].barCount as number, page: view.currentPage as number, lines: l.systems.length as number, scrolls: view.scrolls as boolean,
     };
   });
 
 test.describe('one line of music at a time', () => {
-  test('a piece longer than one line turns the page as it is played, to the end', async ({ page }) => {
+  test('ft_0_16.AC3 ft_0_16.AC14 a piece longer than one line scrolls along as it is played, to the end, never back', async ({ page }) => {
     const errors = await openGame(page);
     await useOneLine(page);
     await openPiece(page, 'Twinkle Twinkle Little Star');
     const start = await staff(page);
-    expect(start).toMatchObject({ fits: true, linesPerPage: 1, barsOnLine: 2, page: 0 });
-    expect(start.pageCount).toBe(4);
+    expect(start).toMatchObject({ fits: true, linesPerPage: 1, barsOnLine: 2, page: 0, pageCount: 1, lines: 4, scrolls: true });
     expect(start.staffSpace).toBeGreaterThanOrEqual(28); // one line of 2 bars of a one-hand piece on the laptop
 
-    // Play every note through the virtual piano and note, after each one, the page on screen and the page of the next note.
+    // Play every note through the virtual piano and note, after each one, where the window goes and whether the line of the next note is in it.
     const seen = await page.evaluate(async () => {
       const scene = window.__game.scene.getScene('practice');
-      const layout = scene.playSession.staffView.layout;
-      const pageOf = (index: number) => layout.systems[layout.notes.find((n: { index: number }) => n.index === index).system].page as number;
-      const out: { shown: number; expected: number | null }[] = [];
+      const view = scene.playSession.staffView;
+      const lineOf = (index: number) => view.layout.notes.find((n: { index: number }) => n.index === index).system as number;
+      const out: { goal: number; line: number | null; inSight: boolean }[] = [];
       for (const note of scene.chart.notes as { midi: number }[]) {
         window.__virtualDevice!.press(note.midi, 80);
         window.__virtualDevice!.release(note.midi);
         await new Promise((r) => setTimeout(r, 20));
         const awaiting = scene.playSession.controller.getState().awaiting as number[];
-        out.push({ shown: scene.playSession.staffView.currentPage, expected: awaiting.length > 0 ? pageOf(awaiting[0]!) : null });
+        const line = awaiting.length > 0 ? lineOf(awaiting[0]!) : null;
+        out.push({ goal: view.scrollGoal as number, line, inSight: line === null || (view.lineShown(line) as boolean) });
       }
-      return out;
+      return { out, max: view.scrollMax as number };
     });
-    for (const [i, s] of seen.entries()) if (s.expected !== null) expect(s.shown, `after note ${i + 1}`).toBe(s.expected);
-    expect(seen.map((s) => s.shown)).toEqual([...seen.map((s) => s.shown)].sort((a, b) => a - b)); // never back
-    expect(new Set(seen.map((s) => s.shown))).toEqual(new Set([0, 1, 2, 3])); // every page was shown
+    for (const [i, s] of seen.out.entries()) expect(s.inSight, `after note ${i + 1}`).toBe(true);
+    const goals = seen.out.map((s) => s.goal);
+    expect(goals).toEqual([...goals].sort((a, b) => a - b)); // never back
+    expect(new Set(seen.out.map((s) => s.line).filter((l) => l !== null))).toEqual(new Set([0, 1, 2, 3])); // every line came up
+    expect(goals.at(-1)).toBe(seen.max); // down to the foot of the strip
 
     await toScoreScreen(page);
     expect(await results(page)).toMatchObject({ accuracy: 1, mistakes: 0, notes: 28 });
@@ -100,6 +102,27 @@ test.describe('settings', () => {
     // the same button turns back to the first page: its rows are where they were
     await clickAndRedraw(page, 'settings', await sceneButton(page, 'settings', 'Learning'));
     expect(await shows(page, LINES)).toBe('2');
+    expectNoErrors(errors);
+  });
+
+  test('ft_0_16.AC15 the learning page sets when the sheet moves on: a picture of each choice, kept for the player', async ({ page }) => {
+    const errors = await openGame(page);
+    await openSettings(page);
+    await clickAndRedraw(page, 'settings', await sceneButton(page, 'settings', 'Learning'));
+    expect(await sceneTexts(page, 'settings')).toContain('When the music moves on');
+    const follow = await page.evaluate(() =>
+      (window.__game.scene.getScene('settings').buttons as { options: { tooltip?: string } }[]).findIndex((b) => b.options.tooltip === '1 line ahead always in sight'));
+    expect(follow).toBeGreaterThanOrEqual(0); // one line ahead by default
+    expect(await isPicture(page, follow)).toBe(true);
+    const kept = () => page.evaluate(() => window.__game.registry.get('context').profiles.staffSettings.follow as unknown);
+    const seen: unknown[] = [];
+    for (let press = 0; press < 4; press++) {
+      await clickAndRedraw(page, 'settings', follow);
+      seen.push(await shows(page, follow));
+    }
+    expect(seen).toEqual(['2 lines ahead always in sight', '3 lines ahead always in sight', 'When the line played goes out of sight', '1 line ahead always in sight']);
+    await clickAndRedraw(page, 'settings', follow);
+    await expect.poll(kept).toBe(2);
     expectNoErrors(errors);
   });
 

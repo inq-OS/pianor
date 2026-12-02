@@ -5,7 +5,7 @@ import littleSteps from '../../../tests/golden/little-steps.chart.json';
 import { chartWith } from '../../../tests/helpers/charts';
 import { chartSchema, sliceChart } from '../chart';
 import { layoutStaff } from './staff';
-import { DEFAULT_STAFF_SETTINGS, READABLE_STAFF_SPACE, layoutForSettings, layoutSection, staffSettingsSchema, type StaffSettings } from './staffSettings';
+import { DEFAULT_STAFF_SETTINGS, READABLE_STAFF_SPACE, followOf, layoutForSettings, layoutSection, staffSettingsSchema, type StaffSettings } from './staffSettings';
 
 /** The practice screen's staff area at 1366x768 (the window minus 52 art pixels of bars at 4x). */
 const LAPTOP = { width: 1366, height: 768 - 52 * 4 };
@@ -122,5 +122,19 @@ describe('a section keeps the size of the whole piece', () => {
     const settings: StaffSettings = { lines: 'all', barsPerLine: 'auto' };
     const whole = layoutForSettings(long, { viewport: LAPTOP }, settings);
     expect(layoutForSettings(sliceChart(long, 2, 3), { viewport: LAPTOP }, settings).staffSpace).toBeGreaterThan(whole.staffSpace);
+  });
+});
+
+describe('ft_0_16.AC15 when the sheet follows the play', () => {
+  it('reads a save from before the setting, keeping one line ahead in sight', () => {
+    const old = staffSettingsSchema.parse({ lines: 2, barsPerLine: 'auto' });
+    expect(old.follow).toBeUndefined();
+    expect(followOf(old)).toEqual({ mode: 'ahead', lines: 1 });
+  });
+
+  it('turns each choice into a follow, and refuses one it does not know', () => {
+    expect(followOf({ ...DEFAULT_STAFF_SETTINGS, follow: 'hidden' })).toEqual({ mode: 'hidden' });
+    for (const lines of [1, 2, 3] as const) expect(followOf({ ...DEFAULT_STAFF_SETTINGS, follow: lines })).toEqual({ mode: 'ahead', lines });
+    expect(staffSettingsSchema.safeParse({ lines: 2, barsPerLine: 'auto', follow: 4 }).success).toBe(false);
   });
 });

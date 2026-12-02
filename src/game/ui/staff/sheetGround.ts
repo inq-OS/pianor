@@ -1,6 +1,6 @@
 import type Phaser from 'phaser';
 import { frameView } from '../../../core/layout/frame';
-import { sheetForStaff, type SheetPlan } from '../../../core/layout/sheet';
+import { edgeReach, sheetForStaff, type SheetPlan } from '../../../core/layout/sheet';
 import type { StaffLayout } from '../../../core/layout/staff';
 import { toRgba } from '../pixel/bitmap';
 import { paintParchment, PARCHMENT_PALETTE } from '../pixel/paint/parchment';
@@ -30,7 +30,7 @@ function tidy(textures: Phaser.Textures.TextureManager): void {
  * The picture of the sheet for `layout`, whose top-left corner is at `origin` (screen pixels). The sheet covers the
  * layout's area, or from `ground.x` over `ground.width` for a staff moved in from the sides. `release` it with its staff.
  */
-export function addSheet(scene: Phaser.Scene, layout: StaffLayout, origin: { x: number; y: number }, ground: { x: number; width: number } = { x: origin.x, width: layout.width }): { image: Phaser.GameObjects.Image; release: () => void } {
+export function addSheet(scene: Phaser.Scene, layout: StaffLayout, origin: { x: number; y: number }, ground: { x: number; width: number } = { x: origin.x, width: layout.width }): { image: Phaser.GameObjects.Image; release: () => void; edges: { top: number; bottom: number } } {
   const fine = frameView(scene.scale.width, scene.scale.height).fine;
   const plan = sheetForStaff(layout, fine, { before: origin.x - ground.x, width: ground.width });
   const key = keyOf(plan);
@@ -46,6 +46,8 @@ export function addSheet(scene: Phaser.Scene, layout: StaffLayout, origin: { x: 
   let released = false;
   return {
     image,
+    // how far the torn edges reach in from the top and the bottom, in screen pixels: what lies there is the desk's
+    edges: { top: Math.ceil(edgeReach(plan.desk.top) * fine), bottom: Math.ceil(edgeReach(plan.desk.bottom) * fine) },
     release: () => {
       if (released) return;
       released = true;

@@ -43,6 +43,11 @@ export interface StaffLayoutOptions {
    */
   linesPerPage?: number;
   /**
+   * One strip of lines (ft_0_16 rule 10): the staff is sized as for `linesPerPage`, but every line goes on downwards under
+   * the one before, all on one page, and the layout is as tall as all of them; the screen shows a window of it that scrolls.
+   */
+  scroll?: boolean;
+  /**
    * The space between the two staves of a grand staff. "short": two staff spaces, so middle C sits on one ledger line
    * halfway between them, the same place from either staff (treble E, D, C, B, bass A). "wide" (the default): room for the
    * stems, ledger lines and hints of both staves. A single staff ignores it.
@@ -401,6 +406,11 @@ export interface StaffLayout {
   /** Lines on a full page. Every line of a page has its own place on the screen; page 2 reuses the places of page 1. */
   linesPerPage: number;
   pageCount: number;
+  /**
+   * With `StaffLayoutOptions.scroll`: the window's height (`view`), and where line `i`'s room stands on the strip: from
+   * `firstTop + i * pitch`, `slot` tall. `height` is then the whole strip's height.
+   */
+  scroll?: { view: number; firstTop: number; pitch: number; slot: number };
   /** Clef of the first (top) staff. */
   clef: Clef;
   width: number;

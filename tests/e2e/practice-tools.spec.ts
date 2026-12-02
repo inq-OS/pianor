@@ -6,27 +6,34 @@ import { buttonPoint, clickButton, clickToolbar, expectNoErrors, openSettings, l
 
 /** Tap bar `bar` (0-based) of the staff with the real mouse, turning the staff's pages with the > and < buttons, or the arrow keys, first. */
 async function tapBar(page: Page, bar: number, turn: 'buttons' | 'keys' = 'buttons', presses = 1): Promise<void> {
-  const pageOf = () => page.evaluate((index) => {
+  // the sheet is one strip of lines (ft_0_16 rule 10): scroll it until the bar's line is in the window, then wait for it to stand
+  const where = () => page.evaluate((index) => {
     const scene = window.__game.scene.getScene('practice');
-    return { want: scene.playSession.layout.systems[scene.playSession.layout.bars[index].system].page as number, shown: scene.playSession.staffView.currentPage as number };
+    const layout = scene.playSession.layout;
+    const view = scene.playSession.staffView;
+    const system = layout.bars[index].system as number;
+    const top = layout.scroll.firstTop + system * layout.scroll.pitch;
+    return { shown: view.lineShown(system) as boolean, down: top > (view.scrollGoal as number), goal: view.scrollGoal as number };
   }, bar);
   for (let turns = 0; turns < 20; turns++) {
-    const { want, shown } = await pageOf();
-    if (want === shown) break;
-    if (turn === 'keys') await page.keyboard.press(want > shown ? 'ArrowRight' : 'ArrowLeft');
-    else await press(page, want > shown ? 'Next page' : 'Previous page');
-    await expect.poll(async () => (await pageOf()).shown).not.toBe(shown);
+    const { shown, down, goal } = await where();
+    if (shown) break;
+    if (turn === 'keys') await page.keyboard.press(down ? 'ArrowRight' : 'ArrowLeft');
+    else await press(page, down ? 'Next page' : 'Previous page');
+    await expect.poll(async () => (await where()).goal).not.toBe(goal);
   }
+  await expect.poll(() => page.evaluate(() => window.__game.scene.getScene('practice').playSession.staffView.gliding as boolean)).toBe(false);
   const point = await page.evaluate((index) => {
     const scene = window.__game.scene.getScene('practice');
     const layout = scene.playSession.layout;
     const b = layout.bars[index];
     const system = layout.systems[b.system];
-    const top = scene.playSession.staffView.origin.y as number; // the top bar and the tools strip, in screen pixels
+    const view = scene.playSession.staffView;
+    const top = view.origin.y as number; // the top bar and the tools strip, in screen pixels
     const canvas = document.querySelector('canvas')!;
     const rect = canvas.getBoundingClientRect();
     const x = b.x + b.width / 2;
-    const y = top + (system.topLineY + system.bottomLineY) / 2;
+    const y = top + (system.topLineY + system.bottomLineY) / 2 - (view.scrollY as number);
     return { x: rect.left + (x / canvas.width) * rect.width, y: rect.top + (y / canvas.height) * rect.height };
   }, bar);
   for (let i = 0; i < presses; i++) await page.mouse.click(point.x, point.y);
@@ -241,19 +248,19 @@ test.describe('practice tools (core_02 and core_03)', () => {
       const scene = window.__game.scene.getScene('practice');
       return {
         staffSpace: scene.playSession.layout.staffSpace as number,
-        pages: scene.playSession.layout.pageCount as number,
+        scrolls: (scene.playSession.staffView.scrollMax as number) > 0,
         marks: scene.playSession.staffView.sectionMarksShown as string[],
         tint: [...((scene.playSession.staffView.section?.tint ?? []) as number[])],
       };
     });
     const before = await view();
-    expect(before.pages).toBeGreaterThan(1); // one line at a time: bar 3 is on another page
+    expect(before.scrolls).toBe(true); // one line at a time: bar 3 is on another line, out of the window
     await press(page, 'Section');
     await expect.poll(() => sceneTexts(page, 'practice')).toContain('Tap the first bar of the part to practice.');
     expect(await view()).toEqual({ ...before, marks: [], tint: [] }); // the same view, page by page, not the whole piece shrunk
     await tapBar(page, 1);
     await expect.poll(() => view()).toEqual({ ...before, marks: ['A'], tint: [1] });
-    await tapBar(page, 2); // on the next page: turned with the > button
+    await tapBar(page, 2); // on the next line: scrolled to with the arrow-down button
     await expect.poll(() => chartId(page)).toBe('little-steps#bars-2-3');
     const section = await view();
     // the ramp strip under the tools (core_03.AC5) takes one row while a section plays, so the staff is a little smaller (32 to 27 px here), never the whole piece shrunk
@@ -657,81 +664,107 @@ test.describe('the space bar starts the play over', () => {
 });
 
 test.describe('turning the staff\'s pages by hand', () => {
-  test('ft_0_16.AC8 the arrow keys and the wheel turn the pages both ways, and the next key played turns back to the lit notes', async ({ page }) => {
+  test('ft_0_16.AC8 the arrow keys and the wheel scroll the sheet both ways, and the next key played brings the line played back', async ({ page }) => {
     const errors = await openGame(page);
     await useOneLine(page);
     await openPiece(page, 'Little Steps');
     const shown = () => page.evaluate(() => {
-      const scene = window.__game.scene.getScene('practice');
-      return { page: scene.playSession.staffView.currentPage as number, pages: scene.playSession.layout.pageCount as number };
+      const view = window.__game.scene.getScene('practice').playSession.staffView;
+      return { goal: view.scrollGoal as number, max: view.scrollMax as number, first: view.lineShown(0) as boolean };
     });
-    const { pages } = await shown();
-    expect(pages).toBeGreaterThan(1);
+    const { max } = await shown();
+    expect(max).toBeGreaterThan(0);
     await page.keyboard.press('ArrowRight');
-    await expect.poll(async () => (await shown()).page).toBe(1);
+    await expect.poll(async () => (await shown()).goal).toBeGreaterThan(0);
     await page.keyboard.press('ArrowLeft');
-    await page.keyboard.press('ArrowLeft'); // the first page stays
-    await expect.poll(async () => (await shown()).page).toBe(0);
+    await page.keyboard.press('ArrowLeft'); // the top stays
+    await expect.poll(async () => (await shown()).goal).toBe(0);
     const middle = await page.evaluate(() => {
       const r = document.querySelector('canvas')!.getBoundingClientRect();
       return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
     });
     await page.mouse.move(middle.x, middle.y);
-    // one notch at a time, with the short quiet gap that ends a swipe between them (ft_0_16.AC11)
-    for (let i = 0; i < pages + 1; i++) {
-      await page.mouse.wheel(0, 100); // the last page stays
-      await page.waitForTimeout(300);
-    }
-    await expect.poll(async () => (await shown()).page).toBe(pages - 1);
+    for (let i = 0; i < 20; i++) await page.mouse.wheel(0, 100); // the foot stays
+    await expect.poll(async () => (await shown()).goal).toBe(max);
     await page.mouse.wheel(0, -100);
-    await expect.poll(async () => (await shown()).page).toBe(pages - 2);
-    // a look only: the play waits at its first note, and playing it turns back to its page
-    await page.keyboard.press('ArrowRight');
-    await expect.poll(async () => (await shown()).page).toBe(1);
+    await expect.poll(async () => (await shown()).goal).toBe(max - 100);
+    // a look only: the play waits at its first note, and playing it brings its line back into the window
+    expect((await shown()).first).toBe(false);
     await playWithVirtualPiano(page, [60]);
-    await expect.poll(async () => (await shown()).page).toBe(0);
+    await expect.poll(async () => (await shown()).first).toBe(true);
     expect(await page.evaluate(() => window.__game.scene.getScene('practice').playSession.controller.getState().stepIndex)).toBe(1);
     expectNoErrors(errors);
   });
 
-  test('ft_0_16.AC12 a touchpad swipe turns one page, and the page buttons turn the pages, dim at the first and the last', async ({ page }) => {
+  test('ft_0_16.AC12 a touchpad swipe scrolls the sheet as far as it goes, and the page buttons move a window of lines, dim at the top and the foot', async ({ page }) => {
     const errors = await openGame(page);
     await useOneLine(page);
     await openPiece(page, 'Little Steps');
     const shown = () => page.evaluate(() => {
-      const scene = window.__game.scene.getScene('practice');
-      return { page: scene.playSession.staffView.currentPage as number, pages: scene.playSession.layout.pageCount as number };
+      const view = window.__game.scene.getScene('practice').playSession.staffView;
+      return { goal: view.scrollGoal as number, max: view.scrollMax as number };
     });
-    const { pages } = await shown();
-    expect(pages).toBeGreaterThan(1);
+    const { max } = await shown();
+    expect(max).toBeGreaterThan(0);
     const middle = await page.evaluate(() => {
       const r = document.querySelector('canvas')!.getBoundingClientRect();
       return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
     });
     await page.mouse.move(middle.x, middle.y);
-    // a swipe: many small steps, close together (sent at once in the page, as a touchpad does, so a busy test machine
-    // cannot spread them over seconds)
+    // a swipe: many small steps, close together (sent at once in the page, as a touchpad does)
     await page.evaluate(({ x, y }) => {
       const canvas = document.querySelector('canvas')!;
-      for (let i = 0; i < 30; i++) canvas.dispatchEvent(new WheelEvent('wheel', { deltaY: 10, clientX: x, clientY: y, bubbles: true, cancelable: true }));
+      for (let i = 0; i < 6; i++) canvas.dispatchEvent(new WheelEvent('wheel', { deltaY: 10, clientX: x, clientY: y, bubbles: true, cancelable: true }));
     }, middle);
-    await expect.poll(async () => (await shown()).page).toBe(1);
-    await page.waitForTimeout(300);
-    expect((await shown()).page).toBe(1);
+    await expect.poll(async () => (await shown()).goal).toBe(60);
 
     const disabled = (label: string) => page.evaluate((label) => {
       const scene = window.__game.scene.getScene('practice') as unknown as { buttons: { options: { label: string }; disabled: boolean }[] };
       return scene.buttons.find((b) => b.options.label === label)?.disabled ?? null;
     }, label);
     await press(page, 'Previous page');
-    await expect.poll(async () => (await shown()).page).toBe(0);
+    await expect.poll(async () => (await shown()).goal).toBe(0);
     await expect.poll(() => disabled('Previous page')).toBe(true);
-    for (let i = 1; i < pages; i++) {
-      await press(page, 'Next page');
-      await expect.poll(async () => (await shown()).page).toBe(i);
-    }
+    await press(page, 'Next page');
+    await expect.poll(async () => (await shown()).goal).toBe(max); // Little Steps has two lines: one window down is the foot
     await expect.poll(() => disabled('Next page')).toBe(true);
     expect(await disabled('Previous page')).toBe(false);
+    expectNoErrors(errors);
+  });
+
+  test('ft_0_16.AC16 a drag on the sheet scrolls it and starts nothing; the bar and line numbers show while it is scrolled by hand and go after it stops, never while the play scrolls it', async ({ page }) => {
+    const errors = await openGame(page);
+    await useOneLine(page);
+    await openPiece(page, 'Little Steps');
+    const shown = () => page.evaluate(() => {
+      const scene = window.__game.scene.getScene('practice');
+      const view = scene.playSession.staffView;
+      return { goal: view.scrollGoal as number, numbers: view.scrollNumbersShown as boolean, marks: view.sectionMarksShown as string[], chart: scene.chart.id as string };
+    });
+    expect((await shown()).numbers).toBe(false);
+    const r = await page.evaluate(() => {
+      const b = document.querySelector('canvas')!.getBoundingClientRect();
+      return { x: b.left + b.width / 2, y: b.top + b.height / 2, h: b.height };
+    });
+    await page.mouse.move(r.x, r.y);
+    await page.mouse.down();
+    for (let i = 1; i <= 10; i++) await page.mouse.move(r.x, r.y - i * 10);
+    await page.mouse.up();
+    const dragged = await shown();
+    expect(dragged.goal).toBeGreaterThan(50);
+    expect(dragged.numbers).toBe(true);
+    expect(dragged.marks).toEqual([]); // no bar was pressed
+    expect(dragged.chart).toBe('little-steps');
+    // the numbers go a while after the sheet stops
+    await expect.poll(async () => (await shown()).numbers, { timeout: 10_000 }).toBe(false);
+    // the play glides the sheet by itself: no numbers then
+    await page.keyboard.press('ArrowLeft');
+    await expect.poll(async () => (await shown()).goal).toBe(0);
+    await expect.poll(async () => (await shown()).numbers, { timeout: 10_000 }).toBe(false);
+    const notes = await page.evaluate(() => (window.__game.scene.getScene('practice').chart.notes as { midi: number }[]).map((n) => n.midi));
+    await playWithVirtualPiano(page, notes.slice(0, 5));
+    await expect.poll(async () => (await shown()).goal).toBeGreaterThan(0);
+    expect((await shown()).numbers).toBe(false);
     expectNoErrors(errors);
   });
 });

@@ -22,11 +22,11 @@ const staffWords = (page: Page) => page.evaluate(() => {
   return (window.__game.scene.getScene('practice') as unknown as { playSession: { view: { partMarksShown: string[] } } }).playSession.view.partMarksShown;
 });
 
-/** The song map over the practice staff (ft_1_36 rule 8): its blocks, the lit one, whether a page frame is drawn, and the staff's page. */
+/** The song map over the practice staff (ft_1_36 rule 8): its blocks, the lit one, whether a page frame is drawn, and where the staff's window is (its page, or how far down its strip). */
 const songMap = (page: Page) => page.evaluate(() => {
   const scene = window.__game.scene.getScene('practice') as unknown as {
     mapDrawn: { blocks: { id: string; name: string; w: number }[]; buttons: Map<string, { active: boolean }>; frame: unknown } | null;
-    playSession: { view: { currentPage: number } };
+    playSession: { view: { currentPage: number; scrolls: boolean; scrollGoal: number } };
   };
   const drawn = scene.mapDrawn;
   return {
@@ -34,7 +34,7 @@ const songMap = (page: Page) => page.evaluate(() => {
     widths: drawn?.blocks.map((b) => b.w) ?? [],
     lit: drawn?.blocks.filter((b) => drawn.buttons.get(b.id)?.active).map((b) => b.name) ?? [],
     framed: Boolean(drawn?.frame),
-    page: scene.playSession.view.currentPage,
+    page: scene.playSession.view.scrolls ? scene.playSession.view.scrollGoal : scene.playSession.view.currentPage,
   };
 });
 
@@ -181,7 +181,7 @@ test.describe('songs made of pieces', () => {
     expectNoErrors(errors);
   });
 
-  test('ft_1_36.AC10 the song map shows the parts by their bars, frames the page and lights the part being played; a press turns the page without starting play', async ({ page }) => {
+  test('ft_1_36.AC10 the song map shows the parts by their bars, frames the bars in sight and lights the part being played; a press moves the staff without starting play', async ({ page }) => {
     const errors = await openGame(page);
     await openSongPage(page);
     await clickButton(page, 'song', await sceneButton(page, 'song', 'Play Morning Song'));
@@ -194,7 +194,7 @@ test.describe('songs made of pieces', () => {
     expect(map.lit).toEqual(['Intro']);
     expect(map.framed).toBe(true);
     expect(map.page).toBe(0);
-    // the outro's block turns the staff to the outro; the intro is still the part to play
+    // the outro's block moves the staff to the outro; the intro is still the part to play
     await clickButton(page, 'practice', await sceneButton(page, 'practice', 'Outro'));
     const turned = await songMap(page);
     expect(turned.page).toBeGreaterThan(0);

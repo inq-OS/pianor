@@ -27,6 +27,8 @@ import { CAP_HEIGHT, drawnText, renderMarks } from '../pixel/font';
 import { C } from '../pixel/palette';
 import { PixelImage } from '../pixel/PixelObjects';
 import { motionAllowed } from '../../motion';
+import { followScroll, lineInSight, lineTop, pageScroll, scrollRange, type ScrollFollow } from '../../../core/layout/sheetScroll';
+import { StaffStrip } from './strip';
 
 /** A mark over the bars: a text in the staff's font, or a picture in the pixel font (d312). */
 type MarkObject = Phaser.GameObjects.Text | Phaser.GameObjects.Image;
@@ -147,8 +149,16 @@ const PLAYED_NAME_GAP = 1.7;
 /** A mark over the bars (A, B, a part's name; text 1.1 spaces high) stands this far over the beat dots, and not above this much from the sheet's top (staff spaces). */
 const MARK_CLEAR = 1.1;
 const MARK_TOP = 0.6;
+/** The bar and line numbers shown while the sheet is scrolled by hand (ft_0_16 rule 12) go this long after it stops, then fade. */
+export const SCROLL_NUMBERS_MS = 5000;
+const SCROLL_NUMBERS_FADE_MS = 400;
+/** The line numbers' plate: the play's blue, so they are not read as bar numbers. */
+const LINE_NUMBER_PLATE = 0x2b6cff;
+const LINE_NUMBER_INK = 0xffffff;
+
 /** How much of the sheet's copy covers bars drawn very faint (ft_1_32.AC20): a little ink shows through. */
 const VEIL_ALPHA = 0.86;
+const VEIL_PAPER = PARCHMENT_PAPER;
 
 /**
  * Draws a `StaffLayout`: one staff, or a grand staff with a brace. It reads play state (note states, which notes are
@@ -157,9 +167,9 @@ const VEIL_ALPHA = 0.86;
  */
 export class StaffView {
   /** The sheet of parchment the staff is written on (d119), under everything; it stays while a page turns. */
-  private readonly sheet: { image: Phaser.GameObjects.Image; release: () => void };
+  private readonly sheet: { image: Phaser.GameObjects.Image; release: () => void; edges: { top: number; bottom: number } };
   /** Copies of the sheet laid over the bars drawn very faint (`veil`), one per line, with the line they cover. */
-  private veils: { image: Phaser.GameObjects.Image; system: number }[] = [];
+  private veils: { image: Phaser.GameObjects.Image | Phaser.GameObjects.Graphics; system: number }[] = [];
   /** The coloured bars on the sheet (a section being chosen), under the highlight boxes and the staff lines. */
   private readonly paperBg: Phaser.GameObjects.Graphics;
   private readonly paper: Phaser.GameObjects.Graphics;
@@ -238,6 +248,16 @@ export class StaffView {
   private chipObjects: Phaser.GameObjects.GameObject[] = [];
   /** Hears every page turn (the song map's frame follows the page, ft_1_36 rule 8). */
   onPageShown: ((page: number) => void) | null = null;
+  /** The window onto a staff laid out as one strip (`layout.scroll`, ft_0_16 rule 10); null for a staff of pages. */
+  private readonly strip: StaffStrip | null;
+  /** When the strip follows the play (ft_0_16 rule 11). */
+  private follow: ScrollFollow = { mode: 'hidden' };
+  /** The bar and line numbers shown while the strip is scrolled by hand (ft_0_16 rule 12), their fade and its timer. */
+  private numbersGfx: Phaser.GameObjects.Graphics | null = null;
+  private numbersFade: Phaser.Tweens.Tween | null = null;
+  private numbersTimer: Phaser.Time.TimerEvent | null = null;
+  /** Hears every move of the strip's window (the page buttons dim at its ends). */
+  onScrolled: ((y: number) => void) | null = null;
 
   constructor(
     private readonly scene: Phaser.Scene,
@@ -255,9 +275,13 @@ export class StaffView {
     this.scoreColours = layout.notes.map(() => null);
     this.hints = hints;
     // Creation order is draw order: the sheet, its coloured bars, then the highlight boxes, then the staff lines, notes and playhead on top.
-    this.sheet = addSheet(scene, layout, origin, ground);
+    // A strip's sheet is the window's: as tall as the window, under the lines of its first window, and it stays put.
+    this.sheet = addSheet(scene, layout.scroll ? firstWindow(layout) : layout, origin, ground);
+    // the window ends where the torn edges begin, so no line scrolls out over the desk
+    const { top: edgeTop, bottom: edgeBottom } = this.sheet.edges;
+    this.strip = layout.scroll ? new StaffStrip(scene, origin, { x: origin.x, y: origin.y + edgeTop, width: layout.width, height: Math.max(1, layout.scroll.view - edgeTop - edgeBottom) }, scrollRange(layout).max, (y) => this.onScrolled?.(y)) : null;
     const layers = {} as Record<StaffLayer, Phaser.GameObjects.Graphics>;
-    for (const layer of STAFF_LAYERS) layers[layer] = scene.add.graphics();
+    for (const layer of STAFF_LAYERS) layers[layer] = this.own(scene.add.graphics());
     this.paperBg = layers.paper;
     this.cursorGfx = layers.highlight;
     this.durationGfx = layers.duration;
@@ -277,25 +301,25 @@ export class StaffView {
       const style = { fontFamily: STAFF_FONT, fontStyle: 'bold', fontSize, color: theme.hint };
       // a chord's name stands on a second line under its notes (core_09.AC59), one text per line so each sits on its own line
       const [notes, name] = n.label.split('\n');
-      this.labels.push(scene.add.text(origin.x + n.column, origin.y + n.labelY, notes ?? '', style).setOrigin(0.5));
-      this.nameLabels.push(name === undefined ? null : scene.add.text(origin.x + n.column, origin.y + n.labelY + LABEL_LINE * layout.staffSpace, name, { ...style, color: theme.chordName }).setOrigin(0.5));
+      this.labels.push(this.own(scene.add.text(origin.x + n.column, origin.y + n.labelY, notes ?? '', style).setOrigin(0.5)));
+      this.nameLabels.push(name === undefined ? null : this.own(scene.add.text(origin.x + n.column, origin.y + n.labelY + LABEL_LINE * layout.staffSpace, name, { ...style, color: theme.chordName }).setOrigin(0.5)));
       // a finger sits beside its head, level with it; the text is set by setHints
-      this.fingerTexts.push(scene.add.text(origin.x + n.fingerX, origin.y + n.y, '', style).setOrigin(0.5));
-      this.scoreTexts.push(scene.add.text(origin.x + n.column, origin.y + n.scoreY, '', { ...style, color: '#1b1b2f' }).setOrigin(0.5).setVisible(false));
+      this.fingerTexts.push(this.own(scene.add.text(origin.x + n.fingerX, origin.y + n.y, '', style).setOrigin(0.5)));
+      this.scoreTexts.push(this.own(scene.add.text(origin.x + n.column, origin.y + n.scoreY, '', { ...style, color: '#1b1b2f' }).setOrigin(0.5).setVisible(false)));
       if (n.dynamic) {
-        const mark = scene.add.text(origin.x + n.dynamic.x, origin.y + n.dynamic.y, n.dynamic.text, { ...style, fontStyle: 'bold italic' }).setOrigin(0.5);
-        const word = scene.add.text(origin.x + n.dynamic.x + 1.2 * layout.staffSpace, origin.y + n.dynamic.y, t(DYNAMIC_WORD_KEY[n.dynamic.text]), { ...style, fontSize: `${Math.round(layout.staffSpace * 0.9)}px` }).setOrigin(0, 0.5);
+        const mark = this.own(scene.add.text(origin.x + n.dynamic.x, origin.y + n.dynamic.y, n.dynamic.text, { ...style, fontStyle: 'bold italic' }).setOrigin(0.5));
+        const word = this.own(scene.add.text(origin.x + n.dynamic.x + 1.2 * layout.staffSpace, origin.y + n.dynamic.y, t(DYNAMIC_WORD_KEY[n.dynamic.text]), { ...style, fontSize: `${Math.round(layout.staffSpace * 0.9)}px` }).setOrigin(0, 0.5));
         this.dynamicTexts.push({ mark, word, system: n.system, fits: fits[markIndex++]! });
       }
     }
     for (const g of layout.graces) {
       const style = { fontFamily: STAFF_FONT, fontStyle: 'bold', fontSize: `${Math.max(8, Math.round(layout.staffSpace * 1.1 * g.scale))}px`, color: theme.hint };
-      this.graceLabels.push(scene.add.text(origin.x + g.x, origin.y + g.labelY, g.label, style).setOrigin(0.5));
+      this.graceLabels.push(this.own(scene.add.text(origin.x + g.x, origin.y + g.labelY, g.label, style).setOrigin(0.5)));
     }
     // one word per slur, above the half that starts it (a slur across a line break has its word on the first line)
     for (const slur of layout.slurs) {
       if (slur.from === null) continue;
-      const word = scene.add.text(origin.x + slur.label.x, origin.y + slur.label.y, t('staff.legato'), { fontFamily: STAFF_FONT, fontStyle: 'bold', fontSize: `${Math.round(layout.staffSpace * 0.9)}px`, color: theme.hint }).setOrigin(0.5, 1);
+      const word = this.own(scene.add.text(origin.x + slur.label.x, origin.y + slur.label.y, t('staff.legato'), { fontFamily: STAFF_FONT, fontStyle: 'bold', fontSize: `${Math.round(layout.staffSpace * 0.9)}px`, color: theme.hint }).setOrigin(0.5, 1));
       this.slurTexts.push({ text: word, system: slur.system });
     }
     this.setHints(hints);
@@ -373,6 +397,13 @@ export class StaffView {
     const top = before && before.page === here.page ? (before.bottomLineY + here.topLineY) / 2 : 0;
     const bottom = after && after.page === here.page ? (here.bottomLineY + after.topLineY) / 2 : layout.height;
     const x0 = this.origin.x + left;
+    if (this.strip) {
+      // the sheet under a strip is only the window's: the strip's lines are veiled by the paper's own colour
+      const box = this.own(this.scene.add.graphics());
+      box.fillStyle(VEIL_PAPER, VEIL_ALPHA).fillRect(x0, this.origin.y + top, right - left, bottom - top);
+      this.veils.push({ image: box, system });
+      return;
+    }
     const crop = { x: Math.floor((x0 - sheet.x) / fine), y: Math.floor((this.origin.y + top - sheet.y) / fine) };
     const image = this.scene.add.image(sheet.x, sheet.y, sheet.texture.key).setOrigin(0, 0).setScale(fine).setAlpha(VEIL_ALPHA)
       .setCrop(crop.x, crop.y, Math.ceil((right - left) / fine) + 1, Math.ceil((bottom - top) / fine) + 1);
@@ -440,7 +471,7 @@ export class StaffView {
       const number = this.barNumbers.find((n) => n.index === index);
       const numberWidth = number === undefined ? 0 : String(number.number).length * 4 * cell - cell + 0.4 * S;
       const x = this.origin.x + bar.x + 0.25 * S + numberWidth;
-      this.partTexts.push({ text: this.scene.add.text(x, this.markY(bar.system), text, name).setOrigin(0, 0.5), system: bar.system, value: text, bar: index });
+      this.partTexts.push({ text: this.own(this.scene.add.text(x, this.markY(bar.system), text, name).setOrigin(0, 0.5)), system: bar.system, value: text, bar: index });
     }
     for (const at of this.foldsAt()) {
       const y = this.origin.y + this.layout.systems[at.system]!.bottomLineY + 2.2 * S;
@@ -457,7 +488,7 @@ export class StaffView {
    */
   private markImage(x: number, y: number, text: string, colour: number, size = 1, accents: Readonly<Record<string, number>> = {}): Phaser.GameObjects.Image {
     const zoom = Math.max(1, Math.round((MARK_CAP * this.layout.staffSpace * size) / CAP_HEIGHT));
-    return new PixelImage(this.scene, x, y, renderMarks(drawnText(text), colour, accents)).setOrigin(0, 0.5).setScale(zoom);
+    return this.own(new PixelImage(this.scene, x, y, renderMarks(drawnText(text), colour, accents)).setOrigin(0, 0.5).setScale(zoom));
   }
 
   /** The marks over the bars as they read, for tests: "A ♩70 ↻1", "B". */
@@ -488,7 +519,9 @@ export class StaffView {
   private drawChips(): void {
     for (const o of this.chipObjects) o.destroy();
     this.chipObjects = [];
-    const onPage = this.layout.systems.map((_, i) => i).filter((i) => this.onPage(i));
+    // on a strip, under the last line in its window
+    const strip = this.strip;
+    const onPage = this.layout.systems.map((_, i) => i).filter((i) => (strip ? lineInSight(this.layout, strip.goal, i) : this.onPage(i)));
     if (this.chipValues.length === 0 || onPage.length === 0) return;
     const S = this.layout.staffSpace;
     const pad = 0.3 * S;
@@ -499,7 +532,7 @@ export class StaffView {
     // in the row under the page's last line, ending at its last bar line, clear of its notes (as a pass's score is)
     const place = rowUnderSystem(this.layout, onPage[onPage.length - 1]!, { w: Math.ceil(w), h: Math.ceil(h) });
     const y = this.origin.y + place.y + h / 2;
-    const plates = this.scene.add.graphics().setDepth(2);
+    const plates = this.own(this.scene.add.graphics().setDepth(2));
     let x = this.origin.x + place.x;
     for (const image of images) {
       const plate = { x, y: y - h / 2, w: image.displayWidth + 2 * pad, h };
@@ -535,6 +568,22 @@ export class StaffView {
   pageOfBar(index: number): number | null {
     const bar = this.layout.bars[index];
     return bar ? this.layout.systems[bar.system]!.page : null;
+  }
+
+  /** The bars (0-based, first and last) in sight: on a strip those of the lines wholly in its window (or going to be), else the page's. */
+  barsShown(): { first: number; last: number } | null {
+    if (!this.strip) return this.barsOnPage(this.page);
+    const goal = this.strip.goal;
+    const on = this.layout.bars.flatMap((b, i) => (lineInSight(this.layout, goal, b.system) ? [i] : []));
+    return on.length === 0 ? null : { first: on[0]!, last: on[on.length - 1]! };
+  }
+
+  /** Bring bar `index` into sight: a strip glides its line to the top of the window, a staff of pages turns to its page. */
+  showBar(index: number): void {
+    const bar = this.layout.bars[index];
+    if (!bar) return;
+    if (this.strip) this.strip.glideTo(lineTop(this.layout, bar.system));
+    else this.showPage(this.layout.systems[bar.system]!.page);
   }
 
   /** The bars (0-based, first and last) on page `page`. */
@@ -579,7 +628,7 @@ export class StaffView {
       const top = this.layout.systems[n.system]!.staves[n.staff]!.topLineY;
       this.shifts.push({ x: n.column, y: Math.min(top, n.y - S) - 1.2 * S, direction, system: n.system, staff: n.staff });
     }
-    if (!this.shiftGfx) this.shiftGfx = this.scene.add.graphics().setPosition(this.origin.x, this.origin.y);
+    if (!this.shiftGfx) this.shiftGfx = this.own(this.scene.add.graphics().setPosition(this.origin.x, this.origin.y));
     this.drawShifts();
   }
 
@@ -598,7 +647,7 @@ export class StaffView {
       const top = this.layout.systems[n.system]!.staves[n.staff]!.topLineY;
       this.markers.push({ x: n.column, y: markerRingY(top, n.y, S), shade: Math.min(1, shade), system: n.system });
     }
-    if (!this.markerGfx) this.markerGfx = this.scene.add.graphics().setPosition(this.origin.x, this.origin.y);
+    if (!this.markerGfx) this.markerGfx = this.own(this.scene.add.graphics().setPosition(this.origin.x, this.origin.y));
     this.drawMarkers();
   }
 
@@ -852,7 +901,10 @@ export class StaffView {
   /** Tempo mode: where the piece is now (null shows no grey). The page turns to it, so the grey always meets the notes being played. */
   setPlayhead(playhead: Playhead | null): void {
     this.playhead = playhead;
-    if (playhead !== null && this.followsPlayhead) this.showPage(playhead.page, this.synced);
+    if (playhead !== null && this.followsPlayhead) {
+      if (this.strip) this.followLine(playhead.system);
+      else this.showPage(playhead.page, this.synced);
+    }
     if (playhead !== null) this.synced = true;
     this.drawPlayhead();
   }
@@ -904,6 +956,12 @@ export class StaffView {
   /** Turn to the page of the awaited notes; with nothing awaited (the piece is over) the page stays. */
   private followCursor(): void {
     if (this.followsPlayhead) return;
+    if (this.strip) {
+      const glyph = this.layout.notes.find((n) => this.cursors.has(n.index));
+      if (glyph) this.followLine(glyph.system);
+      this.synced = true;
+      return;
+    }
     const page = pageOfNotes(this.layout, [...this.cursors]);
     if (page !== null) this.showPage(page, this.synced);
     this.synced = true;
@@ -921,7 +979,137 @@ export class StaffView {
     for (const o of this.chipObjects) o.destroy();
     this.breath?.remove();
     for (const v of this.veils) v.image.destroy();
+    this.numbersTimer?.remove();
+    this.numbersFade?.remove();
+    this.numbersGfx?.destroy();
+    this.strip?.destroy();
     this.sheet.release();
+  }
+
+  /** Marks a thing drawn on the staff as the strip's, so it scrolls with the lines (a no-op on a staff of pages). */
+  own<T extends Phaser.GameObjects.GameObject>(thing: T): T {
+    this.strip?.own(thing);
+    return thing;
+  }
+
+  /** Whether the staff is one strip of lines that scrolls (ft_0_16 rule 10). */
+  get scrolls(): boolean {
+    return this.strip !== null;
+  }
+
+  /** How far down the strip the window is (0 for a staff of pages), and the most it can be. */
+  get scrollY(): number {
+    return this.strip?.scrollY ?? 0;
+  }
+
+  get scrollMax(): number {
+    return this.strip?.max ?? 0;
+  }
+
+  /** Where the window stands or glides to (0 for a staff of pages). */
+  get scrollGoal(): number {
+    return this.strip?.goal ?? 0;
+  }
+
+  /** When the strip follows the play (ft_0_16 rule 11). */
+  setFollow(follow: ScrollFollow): void {
+    this.follow = follow;
+  }
+
+  /** The window glides to keep line `line` (the one played) in sight the way the player chose; a new view jumps there. */
+  private followLine(line: number): void {
+    const strip = this.strip;
+    if (!strip) return;
+    const to = followScroll(this.layout, strip.goal, line, this.follow);
+    if (this.synced) strip.glideTo(to);
+    else strip.jumpTo(to);
+  }
+
+  /** Whether line `line` is wholly in the window where it stands or glides to (on a staff of pages: on the page shown). */
+  lineShown(line: number): boolean {
+    return this.strip ? lineInSight(this.layout, this.strip.goal, line) : this.onPage(line);
+  }
+
+  /** Whether the strip's window is gliding (tests wait for it to stand). */
+  get gliding(): boolean {
+    return this.strip?.gliding ?? false;
+  }
+
+  /**
+   * Scroll the strip by hand (ft_0_16 rule 12): the wheel, a finger or the mouse dragging the sheet (`by` screen pixels, down
+   * positive), at once; or a window of lines with the page buttons and keys (`page`), gliding. The bar and line numbers show
+   * while it moves and go a while after it stops.
+   */
+  scrollBy(by: number): void {
+    if (!this.strip || this.strip.max === 0) return;
+    this.strip.jumpTo(this.strip.goal + by);
+    this.showNumbers();
+  }
+
+  scrollPage(direction: 1 | -1): void {
+    if (!this.strip || this.strip.max === 0) return;
+    this.strip.glideTo(pageScroll(this.layout, this.strip.goal, direction));
+    this.showNumbers();
+  }
+
+  /** Put the window at `y` at once, with no numbers (a view drawn again keeps the place of the one before). */
+  scrollTo(y: number): void {
+    this.strip?.jumpTo(y);
+  }
+
+  /** Whether the bar and line numbers of a scroll by hand show now, for tests. */
+  get scrollNumbersShown(): boolean {
+    return this.numbersGfx !== null && this.numbersGfx.visible && this.numbersGfx.alpha > 0;
+  }
+
+  /** The bar and line numbers over every line, drawn once, shown at once and faded out `SCROLL_NUMBERS_MS` after the last move. */
+  private showNumbers(): void {
+    if (!this.numbersGfx) this.numbersGfx = this.own(this.drawScrollNumbers(this.scene.add.graphics().setPosition(this.origin.x, this.origin.y)));
+    const g = this.numbersGfx;
+    this.numbersFade?.remove();
+    this.numbersFade = null;
+    g.setVisible(true).setAlpha(1);
+    this.numbersTimer?.remove();
+    this.numbersTimer = this.scene.time.delayedCall(SCROLL_NUMBERS_MS, () => {
+      this.numbersTimer = null;
+      if (!motionAllowed()) {
+        g.setVisible(false);
+        return;
+      }
+      this.numbersFade = this.scene.tweens.add({ targets: g, alpha: 0, duration: SCROLL_NUMBERS_FADE_MS, onComplete: () => {
+        this.numbersFade = null;
+        g.setVisible(false);
+      } });
+    });
+  }
+
+  /**
+   * Every bar's number where the bar numbers stand (above the top line, right of the bar line), and each line's number on
+   * a blue plate over its clef: numbers only, no words (d312).
+   */
+  private drawScrollNumbers(g: Phaser.GameObjects.Graphics): Phaser.GameObjects.Graphics {
+    const S = this.layout.staffSpace;
+    const height = 0.8 * S;
+    const cell = height / 5;
+    this.layout.bars.forEach((bar, index) => {
+      const number = this.barNumbers.find((n) => n.index === index)?.number ?? index + 1;
+      const digits = String(number).length;
+      const total = digits * 3 * cell + (digits - 1) * cell;
+      const cx = bar.x + 0.25 * S + total / 2;
+      const cy = this.layout.systems[bar.system]!.topLineY - 1.95 * S;
+      g.fillStyle(CHIP_PAPER, 1).fillRoundedRect(cx - total / 2 - cell * 2, cy - height / 2 - cell * 2, total + cell * 4, height + cell * 4, cell * 2);
+      this.drawNumber(g, number, cx, cy, height);
+    });
+    // in the bar numbers' row, over the clef
+    for (const system of this.layout.systems) {
+      const digits = String(system.index + 1).length;
+      const w = digits * 3 * cell + (digits - 1) * cell;
+      const cx = system.left + 0.4 * S + w / 2;
+      const cy = system.topLineY - 1.95 * S;
+      g.fillStyle(LINE_NUMBER_PLATE, 1).fillRoundedRect(cx - w / 2 - cell * 2, cy - height / 2 - cell * 2, w + cell * 4, height + cell * 4, cell * 2);
+      this.drawNumber(g, system.index + 1, cx, cy, height, LINE_NUMBER_INK);
+    }
+    return g.setVisible(false);
   }
 
   private lineWidth(): number {
@@ -1044,13 +1232,13 @@ export class StaffView {
     g.strokePath();
   }
 
-  private drawNumber(g: Phaser.GameObjects.Graphics, value: number, cx: number, cy: number, height: number): void {
+  private drawNumber(g: Phaser.GameObjects.Graphics, value: number, cx: number, cy: number, height: number, colour = this.theme.ink): void {
     const text = String(value);
     const cell = height / 5;
     const digitW = 3 * cell;
     const gap = cell;
     const total = text.length * digitW + (text.length - 1) * gap;
-    g.fillStyle(this.theme.ink, 1);
+    g.fillStyle(colour, 1);
     [...text].forEach((ch, d) => {
       const rows = DIGITS[ch];
       if (!rows) return;
@@ -1153,9 +1341,9 @@ export class StaffView {
     if (mark && this.onPage(mark.system)) {
       const S = this.layout.staffSpace;
       const style = { fontFamily: STAFF_FONT, fontStyle: 'bold', fontSize: `${Math.round(S * 1.1)}px`, color: PLAYED_INK };
-      this.playedName = this.scene.add.text(this.origin.x + mark.x, this.origin.y + mark.y + PLAYED_NAME_GAP * S, name, style).setOrigin(0.5).setAlpha(PLAYED_NAME_ALPHA);
+      this.playedName = this.own(this.scene.add.text(this.origin.x + mark.x, this.origin.y + mark.y + PLAYED_NAME_GAP * S, name, style).setOrigin(0.5).setAlpha(PLAYED_NAME_ALPHA));
       // an octave off names its reason as a mark (d312): an 8 right of the played head, which stands an octave from the awaited one
-      if (octave) this.playedOctave = this.scene.add.text(this.origin.x + mark.x + mark.rx + 0.5 * S, this.origin.y + mark.y, MARK.octave, style).setOrigin(0, 0.5).setAlpha(PLAYED_NAME_ALPHA);
+      if (octave) this.playedOctave = this.own(this.scene.add.text(this.origin.x + mark.x + mark.rx + 0.5 * S, this.origin.y + mark.y, MARK.octave, style).setOrigin(0, 0.5).setAlpha(PLAYED_NAME_ALPHA));
     }
     this.drawNotes();
   }
@@ -1191,7 +1379,7 @@ export class StaffView {
     const top = this.layout.systems[glyph.system]!.staves[glyph.staff]!.topLineY;
     // between the beat lane and the staff's top line (or the note, when it stands higher), clear of both
     const style = { fontFamily: STAFF_FONT, fontStyle: 'bold', fontSize: `${Math.round(S * 1.2)}px`, color: this.theme.sectionInk };
-    this.countText = this.scene.add.text(this.origin.x + glyph.column, this.origin.y + Math.min(top, glyph.y - S) + 0.15 * S, String(beat), style).setOrigin(0.5, 1);
+    this.countText = this.own(this.scene.add.text(this.origin.x + glyph.column, this.origin.y + Math.min(top, glyph.y - S) + 0.15 * S, String(beat), style).setOrigin(0.5, 1));
   }
 
   /** The count-in's beat shown over the staff, for tests; null when none is. */
@@ -1376,4 +1564,13 @@ export class StaffView {
     if (staff.arrow.direction === 'up') a.fillTriangle(n.column, tipY - S * 0.9, n.column - S * 0.6, tipY, n.column + S * 0.6, tipY);
     else a.fillTriangle(n.column, tipY + S * 0.9, n.column - S * 0.6, tipY, n.column + S * 0.6, tipY);
   }
+}
+
+/** The layout of a strip's first window (`layout.scroll`): the lines of a page and the window's height, for the sheet under it. */
+function firstWindow(layout: StaffLayout): StaffLayout {
+  const lines = (system: number) => system < layout.linesPerPage;
+  return {
+    ...layout, height: layout.scroll?.view ?? layout.height, systems: layout.systems.filter((s) => lines(s.index)),
+    staffLines: layout.staffLines.filter((l) => lines(l.system)), clefs: layout.clefs.filter((c) => lines(c.system)), braces: layout.braces.filter((b) => lines(b.system)),
+  };
 }
