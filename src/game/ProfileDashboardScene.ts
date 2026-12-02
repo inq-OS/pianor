@@ -4,7 +4,7 @@ import { FOCUS_LAYOUT, type FocusLayout } from '../core/layout/focus';
 import { strings, t, type StringKey as TextKey } from '../core/text/strings';
 import { ROOM_OBJECTS, STRIP_ROWS, doorwayFigure, roomPlan, roomView, sunBeam, type RoomObject } from '../core/layout/room';
 import { rectCentre, type Rect } from '../core/layout/rect';
-import { PixelBar, PixelButton, PixelImage } from './ui/pixel/PixelObjects';
+import { PixelBar, PixelButton, PixelImage, PixelText } from './ui/pixel/PixelObjects';
 import { TOOL_ICONS } from './ui/pixel/toolArt';
 import { KIUR_ZZZ_FROM, plantStage } from './ui/pixel/keri/roomLife';
 import { panelBitmap } from './ui/pixel/frames';
@@ -27,7 +27,7 @@ import { daySky } from './ui/pixel/windMotion';
 import type { SceneLook } from '../core/sky/sceneLook';
 import { contextOf } from './context';
 import { startScene } from './scenes';
-import { WORDED_GAP, standPanel } from '../core/layout/standPanel';
+import { STAND_GAP, STAND_ROW, WORDED_GAP, standPanel } from '../core/layout/standPanel';
 import { pieceLearned } from '../core/learn/route';
 import { deliverList, lineSaid, prizeGiven, tickErrand, untickErrand, type Carrier, type ErrandBook, type Step } from '../core/errands/errands';
 import { snippetGoalMark, snippetPractice } from '../core/errands/snippet';
@@ -50,6 +50,9 @@ import { phoneCall, type PhoneCall } from '../core/curriculum/phoneCall';
 import { phoneRinging, RING_DROP } from './ui/pixel/phoneArt';
 import { learnBook, tugRope } from './ui/pixel/standArt';
 import { STAND_CHOICES } from './room/standChoices';
+import { BRASS_PALETTE, PLATE_MARGIN, brassCorners, brassPlate } from './ui/pixel/paint/brass';
+import { SCROLL_BLEED, scroll } from './ui/pixel/menuArt';
+import { paintedOnce } from './ui/pixel/paintedOnce';
 import { motionAllowed } from './motion';
 import { idleLongEnough } from '../core/visit/islandVisit';
 import { visitNext } from './visit/islandVisit';
@@ -71,6 +74,7 @@ import type { KiurLine } from '../core/island/kiur';
 import type { DayString } from '../core/contracts';
 import { pieceTitle } from '../core/text/pieceTitle';
 import { dayString } from '../io/teacher/teacherDesk';
+import { fullAccess } from './fullAccess';
 import { teacherStatuses } from './teacher/teacherStatuses';
 import { weekSummary } from './teacher/weekSummary';
 import { remindedOn, roomVisit } from './room/kiurDay';
@@ -132,7 +136,11 @@ const CARD_BAR_ROWS = 8;
 const CARD_STATS_GAP = 4;
 const CLOSE = { width: 22, height: 16 } as const;
 /** The rows Kiur's board grows by for the words under its two pictures. */
-const KIUR_WORD_ROWS = 10;
+const KIUR_WORD_ROWS = 13;
+/** The room a board's scroll keeps round its choices for its rolls, in cells: over the top, under the foot, at each side. */
+const SCROLL_ROOM = { top: 2, foot: 3, side: 2 } as const;
+/** How far the brass corners of the choice under the pointer stand out round its picture, in fine pixels. */
+const MARK_OUT = 4;
 /** The question behind the corner Back: its least width and its height, and an answer's width (art pixels). */
 const LEAVE = { width: 120, height: 44, answer: 40 } as const;
 /** The intro's skip button: room round its word, and its distance from the screen's corner. */
@@ -834,23 +842,20 @@ export class ProfileDashboardScene extends PixelScene {
     const outside = this.add.rectangle(0, 0, this.px.width, this.px.height, 0x000000, 0).setOrigin(0, 0).setInteractive();
     outside.on('pointerup', () => this.showKiur(false));
     this.root.add(outside);
-    // the board grows by a row for the words under the pictures
-    this.root.add(new PixelImage(this, panel.x, panel.y, panelBitmap(panel.w, panel.h + KIUR_WORD_ROWS, 'panel')).setInteractive().setName('kiurPanel'));
+    // the board is a scroll of parchment, grown by a row for the words under the pictures; it takes its own presses
+    // a word's plate may be wider than its picture (Köievedu): the scroll widens on both sides to hold it
+    const reach = Math.max(0, ...choices.map((choice, i) => Math.ceil((measure(drawnText(t(choice.name))) + PLATE_MARGIN.x) / 2 - cells[i]!.w / 2)));
+    this.choiceScroll(panel, reach, panel.h + KIUR_WORD_ROWS, 'kiurPanel');
     return choices.map((choice, i) => {
       const cell = cells[i]!;
-      const [rest, lit] = (['card', 'cardHover'] as const).map((kind) => {
-        const frame = new PixelImage(this, cell.x, cell.y, panelBitmap(cell.w, cell.h, kind));
-        this.root.add(frame);
-        return frame;
-      }) as [PixelImage, PixelImage];
-      lit.setVisible(false);
-      // a picture, its word written under it
-      this.label(0, cell.y + cell.h + 2, t(choice.name), C.cream).centerAt(cell.x + cell.w / 2).setName(`kiurWord:${choice.id}`);
+      // a picture, its word engraved on a brass plate under it; under the pointer brass corners mark it and the plate brightens
+      const frame = this.brassMark(cell);
+      const plate = this.brassWord(cell.x + cell.w / 2, cell.y + cell.h + 4, t(choice.name), `kiurWord:${choice.id}`);
       const art = choice.picture();
       this.fineImage(cell.x * ART_DETAIL + Math.floor((cell.w * ART_DETAIL - art.width) / 2), cell.y * ART_DETAIL + Math.floor((cell.h * ART_DETAIL - art.height) / 2), art).setName(`kiur:${choice.id}`);
       const light = (over: boolean) => {
-        rest.setVisible(!over);
-        lit.setVisible(over);
+        frame(over);
+        plate(over);
       };
       return this.button({ ...rectCentre(cell), label: t(choice.name), picture: createBitmap(cell.w, cell.h), onHover: light, onClick: () => startScene(this, 'menu', { forKiur: choice.id }) });
     });
@@ -1119,10 +1124,18 @@ export class ProfileDashboardScene extends PixelScene {
     return picture.steamBusy;
   }
 
-  /** The desk to press, the student's board, from the first list on and never during the intro (ft_Y_17.AC7). */
+  /**
+   * The desk to press, never during the intro. For a power user it is always the parent's desk: it opens the errand manager
+   * straight away, to send lists (ft_Y_20.AC7; they gave their own password to play as themselves). For anyone else it is the student's board from the first list on (ft_Y_17.AC7).
+   */
   private deskButton(at: Rect, place: Rect): void {
-    if (!this.boardHere() || this.introStage) return;
+    if (this.introStage) return;
     const desk = { ...place, x: at.x + place.x, y: at.y + place.y };
+    if (fullAccess(this)) {
+      this.button({ ...rectCentre(desk), label: t('menu.errands'), tooltip: t('menu.errands'), picture: createBitmap(desk.w, desk.h), onClick: () => startScene(this, 'teacherHome', { back: 'profile' }) });
+      return;
+    }
+    if (!this.boardHere()) return;
     this.button({ ...rectCentre(desk), label: t('errands.desk'), tooltip: t('errands.desk'), picture: createBitmap(desk.w, desk.h), onClick: () => void this.openDesk() });
   }
 
@@ -1614,29 +1627,51 @@ export class ProfileDashboardScene extends PixelScene {
    * beside the board closes it. Returns its buttons. Placement is `core/layout/standPanel.ts`.
    */
   private stand(at: Rect): PixelButton[] {
-    const { panel, cells } = standPanel(at, STAND_CHOICES.length);
+    const { panel, cells } = standPanel(at, STAND_CHOICES.length, STAND_GAP, STAND_ROW);
     const outside = this.add.rectangle(0, 0, this.px.width, this.px.height, 0x000000, 0).setOrigin(0, 0).setInteractive();
     outside.on('pointerup', () => this.showStand(false));
     this.root.add(outside);
-    // the board itself takes its presses, so only a press beside it closes it
-    this.root.add(new PixelImage(this, panel.x, panel.y, panelBitmap(panel.w, panel.h, 'panel')).setInteractive().setName('standPanel'));
+    // the stand's choices lie on a scroll of parchment, which takes its own presses
+    this.choiceScroll(panel, 0, panel.h, 'standPanel');
     return STAND_CHOICES.map((choice, i) => {
       const cell = cells[i]!;
-      // each picture in its own frame, which lights under the pointer
-      const [rest, lit] = (['card', 'cardHover'] as const).map((kind) => {
-        const frame = new PixelImage(this, cell.x, cell.y, panelBitmap(cell.w, cell.h, kind));
-        this.root.add(frame);
-        return frame;
-      }) as [PixelImage, PixelImage];
-      lit.setVisible(false);
+      // brass corners round the picture under the pointer
+      const light = this.brassMark(cell);
       const art = choice.picture();
       this.fineImage(cell.x * ART_DETAIL + Math.floor((cell.w * ART_DETAIL - art.width) / 2), cell.y * ART_DETAIL + Math.floor((cell.h * ART_DETAIL - art.height) / 2), art).setName(`stand:${choice.id}`);
-      const light = (over: boolean) => {
-        rest.setVisible(!over);
-        lit.setVisible(over);
-      };
       return this.button({ ...rectCentre(cell), label: t(choice.name), picture: createBitmap(cell.w, cell.h), onHover: light, onClick: () => startScene(this, choice.scene) });
     });
+  }
+
+  /**
+   * The scroll of parchment a board of choices lies on (`scroll`, menuArt.ts, the main menu's): over `panel` widened by
+   * `reach` cells on each side and `height` cells tall, with room round it for the scroll's rolls at its top and foot.
+   */
+  private choiceScroll(panel: Rect, reach: number, height: number, name: string): void {
+    const w = panel.w + 2 * (reach + SCROLL_ROOM.side), h = height + SCROLL_ROOM.top + SCROLL_ROOM.foot;
+    const sheet = paintedOnce(`choiceScroll:${w}x${h}`, () => scroll(w, h));
+    this.fineImage((panel.x - reach - SCROLL_ROOM.side) * ART_DETAIL - SCROLL_BLEED.left, (panel.y - SCROLL_ROOM.top) * ART_DETAIL - SCROLL_BLEED.top, sheet).setInteractive().setName(name);
+  }
+
+  /** Brass corners round `cell` (`paint/brass.ts`), shown while the choice is under the pointer; returns the call that shows them. */
+  private brassMark(cell: Rect): (over: boolean) => void {
+    const w = cell.w * ART_DETAIL + 2 * MARK_OUT, h = cell.h * ART_DETAIL + 2 * MARK_OUT;
+    const mark = this.fineImage(cell.x * ART_DETAIL - MARK_OUT, cell.y * ART_DETAIL - MARK_OUT, paintedOnce(`brassCorners:${w}x${h}`, () => brassCorners(w, h)), BRASS_PALETTE).setVisible(false);
+    return (over) => { mark.setVisible(over); };
+  }
+
+  /** A choice's word engraved in dark letters on a small brass plate, centred on `cx`, its letters' top at `y`; and the call that brightens the plate. */
+  private brassWord(cx: number, y: number, word: string, name: string): (over: boolean) => void {
+    const letters = new PixelText(this, 0, y, word, { color: C.umberDeep });
+    // the plate fits the letters' own box (capitals to baseline), with room for a screw at each end
+    const box = letters.letterBox;
+    const w = (box.right - box.left) * ART_DETAIL + 2 * PLATE_MARGIN.x, h = (box.bottom - box.top + 2) * ART_DETAIL + 2 * PLATE_MARGIN.y;
+    const x = Math.round(cx * ART_DETAIL - w / 2), top = (y + box.top - 1) * ART_DETAIL - PLATE_MARGIN.y;
+    const [rest, lit] = [false, true].map((on) => this.fineImage(x, top, paintedOnce(`brassPlate:${w}x${h}:${on}`, () => brassPlate(w, h, on)), BRASS_PALETTE)) as [PixelImage, PixelImage];
+    lit.setVisible(false);
+    letters.setName(name).centerAt(cx);
+    this.root.add(letters);
+    return (over) => { rest.setVisible(!over); lit.setVisible(over); };
   }
 
   /**

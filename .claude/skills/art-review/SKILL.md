@@ -5,7 +5,7 @@ description: Use in pianor before showing the maintainer a painted pass and when
 
 # Art review
 
-Code gets a review from someone who did not write it; so do pictures. Art reviews are held like code reviews and use the atlas. The format is **advisory**, a fresh reviewer, one review comment on the pull request; only the copy guard can stop a merge.
+Code gets a review from someone who did not write it; so do pictures. Art reviews are held like code reviews and use the atlas. The format is **advisory**, a fresh reviewer, one review comment on the pull request; nothing stops a merge, and the trace check is reported (d320).
 
 The reviewer is the `art-reviewer` agent (`.claude/agents/art-reviewer.md`). It did not paint the pictures and is not told what the painter thinks of them. The measuring is study-a-picture's atlas (`refcat.py`, section 9 of that skill); the taste is the art direction, written in `docs/art-direction.md` and the painter's memory (about 70 percent MI2, never realistic, quirk is good, Keri's real layout kept).
 
@@ -37,7 +37,7 @@ For a small change (`paint-a-scene` section 0: one thing in a picture already sh
 
 - The folder holds the `art:diff` sheet (`test-logs/art/<picture>-diff.png`, copied in) and `request.md` with the pull request or pass, the picture, the thing changed and its artist's note, what `art:diff` printed, and the decided rules about that thing. No renders of the whole picture, no screenshots.
 - Start the reviewer with `model: "sonnet"`, `effort: "medium"` and the prompt "light review: read request.md". It reads the note and the rules it names, opens only the diff sheet, and writes a `review.md` of at most 20 lines.
-- **The gauge and the copy guard still run** (`review.py`, section 3, by the thread before starting the reviewer): the script is cheap and keeps d122 whole, also for a drift of many small changes. The reviewer reads `gauge.md`'s numbers and opens no `beside-*.png`; those sheets go to the maintainer (d228).
+- **The gauge and the trace check still run** (`review.py`, section 3, by the thread before starting the reviewer): the script is cheap and keeps d122 whole, also for a drift of many small changes. The reviewer reads `gauge.md`'s numbers and opens no `beside-*.png`; those sheets go to the maintainer (d228).
 - The review still gives one of the three verdicts and the five headings (d122), a heading with nothing to note saying so in one line.
 
 A light review costs about a tenth of a full one: a Sonnet run that opens one sheet of a few hundred tokens and reads two pages and the gauge's table, against an Opus run that reads the art direction, the atlas notes and the photographs and opens every hour at full size.
@@ -46,9 +46,9 @@ A light review costs about a tenth of a full one: a Sonnet run that opens one sh
 
 Agent tool, `subagent_type: "art-reviewer"`, in the background. The prompt is the review folder's path and "read request.md".
 
-It runs the gauge and the copy guard itself (section 3), looks at every picture, and writes `review.md` in the folder.
+It runs the gauge and the trace check itself (section 3), looks at every picture, and writes `review.md` in the folder.
 
-## 3. The gauge and the copy guard
+## 3. The gauge and the trace check
 
 ```
 python3 .claude/skills/art-review/review.py <review folder> <picture>[=tag,tag] ...
@@ -56,7 +56,7 @@ python3 .claude/skills/art-review/review.py <review folder> <picture>[=tag,tag] 
 
 For each picture: the atlas gauge against the MI2 rooms of its setting and hour (tags from the file name when none are given: `outdoor` plus the hour), the traits outside the MI2 range, the 3 nearest rooms, and `beside-<name>.png` (ours over those rooms, with the gauge). Writes `gauge.md` (the table for the comment) and `gauge.json`.
 
-**Copy guard:** `refcat.py check` dHash distance from each picture to every MI2 picture in the library and every other game picture in the catalogue (catalogue kind `game-1990s`). `near` (10 or less) or `exact` **blocks the merge**, and the script exits 2. `loose` (11 to 18) is noted for the reviewer to look at side by side; a loose hit on a different subject is chance.
+**Trace check:** `refcat.py check` dHash distance from each picture to every MI2 picture in the library and every other game picture in the catalogue (catalogue kind `game-1990s`). `near` (10 or less) or `exact` is shown to the maintainer first, beside the reference, with how ours was painted; a close match painted by us is allowed, a picture whose pixels came from the reference is not (d320). It never blocks. `loose` (11 to 18) is noted for the reviewer to look at side by side; a loose hit on a different subject is chance.
 
 Until the maintainer answers the calibration sheet, the score is uncalibrated: MI2 rooms read about 100, our passes 48 to 80. Read the traits more than the score.
 
@@ -64,7 +64,7 @@ Until the maintainer answers the calibration sheet, the score is uncalibrated: M
 
 1. **On the pull request:** one comment-type review on the head SHA with the body of `review.md` and the footer below. GitHub MCP `pull_request_review_write` (method `create`, event `COMMENT`, `commitID` the head SHA, the body). Never approve or request changes: the verdict is advice.
 2. **In the thread:** the verdict line, the main thing to change, and the `beside-*.png` sheets attached, with the pictures of the pass.
-3. **Copy guard blocks:** say so first in both places; the pull request does not merge until a repaint clears it.
+3. **A trace-check hit:** name it first in both places, with the reference id and how ours was painted; it does not block (d320).
 
 Footer, at the end of every review body:
 

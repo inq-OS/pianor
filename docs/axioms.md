@@ -4,7 +4,7 @@ The base principles ([d000](decisions/workflow.md#d000)). They rank above every 
 
 ## AX-0 is the source of truth
 
-**If anything feels like a conflict, AX-0 decides.** That holds between the axioms, between an axiom and a corollary, and between an axiom and any decision, feature or habit in the repository. AX-1, AX-2 and AX-3 exist only to serve AX-0; none of them can override it. Constraints outside game design stay as they are: licences and copyright, privacy of the players' data, and the maintainer's explicit approvals (for example only a human approves a piece).
+**If anything feels like a conflict, AX-0 decides.** That holds between the axioms, between an axiom and a corollary, and between an axiom and any decision, feature or habit in the repository. AX-1, AX-2 and AX-3 exist only to serve AX-0; none of them can override it. Constraints outside game design stay as they are: the licences and copyright of what the project ships (code, pieces, sounds, art packs), privacy of the players' data, and the maintainer's explicit approvals (for example only a human approves a piece). How close a picture comes to its reference is game design, never held back for fear of a takedown: a notice is dealt with case by case if one arrives (d320).
 
 The **student** is whoever plays: the design target is a young beginner, and adults play too.
 

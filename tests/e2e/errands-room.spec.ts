@@ -1,6 +1,6 @@
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { LITTLE_STEPS, clickButton, expectNoErrors, letGameRun, openGame, playWithVirtualPiano, sceneButton, waitForScene } from './helpers';
+import { LITTLE_STEPS, clickButton, clickToolbar, expectNoErrors, letGameRun, openGame, playWithVirtualPiano, sceneButton, waitForScene } from './helpers';
 
 type Shown = { call: string | null; saying: string | null; asking: boolean; sheet: boolean };
 type Errand = { id: string; picture: string; words: string; line?: string; state: string; lineOwed: boolean };
@@ -250,6 +250,46 @@ test.describe('errands from home in the room (ft_Y_17)', () => {
     await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Back'));
     await expect.poll(async () => (await desk()).closeUp).toBeNull();
     await write(null);
+    expectNoErrors(errors);
+  });
+
+  test('ft_Y_20.AC7 a power user\'s desk always opens the errand manager with no second password, and Back returns to the room', async ({ page }) => {
+    const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
+    await clickButton(page, 'profiles', 0);
+    await waitForScene(page, 'profile');
+    const labels = () => page.evaluate(() => (window.__game.scene.getScene('profile').buttons as { options: { label: string } }[]).map((b) => b.options.label));
+    // this player's lists from earlier runs are cleared: they never got a list, so a student's desk is only a desk
+    await page.evaluate(async () => {
+      const { teacher, profiles } = window.__game.registry.get('context');
+      const player = profiles.profile.id as string;
+      const done = await teacher.home.change((book: Book) => ({ ok: true, book: { ...book, lists: book.lists.filter((l) => l.player !== player) } }));
+      if (!done.ok) throw new Error(`the book was not written: ${done.why}`);
+    });
+    await expect.poll(async () => (await page.evaluate(() => (window.__game.scene.getScene('profile') as unknown as { deskShown: { board: boolean } }).deskShown)).board, { timeout: 15_000 }).toBe(false);
+    expect(await labels()).not.toContain('Your desk');
+    expect(await labels()).not.toContain('Errands');
+    // their own password and the admin's mark make them a power user (d317); the room started again
+    await page.evaluate(async () => {
+      const ctx = window.__game.registry.get('context');
+      const id = ctx.profiles.profile.id as string;
+      await ctx.profileLocks.setPassword(id, '', 'kodu', 'kodu');
+      await ctx.powerUsers.setMarked(id, true);
+      window.__game.scene.start('profile');
+    });
+    // the restart comes on the next frame: wait for the desk's button drawn in the new room
+    await expect.poll(labels, { timeout: 15_000 }).toContain('Errands');
+    expect(await labels()).not.toContain('Your desk');
+    await letGameRun(page, 5, 200);
+    await page.screenshot({ path: 'test-results/errands-desk-power-user.png' });
+    // they gave their password to play as themselves: the desk asks none again
+    await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Errands'));
+    await waitForScene(page, 'teacherHome');
+    await letGameRun(page, 5, 200);
+    expect(await page.evaluate(() => window.__game.scene.getScenes(true).map((s) => s.sys.settings.key))).not.toContain('powerUserGate');
+    // Back leads back to the room, and the main menu's gear still asks the password (ft_Y_20.AC6)
+    await clickToolbar(page, 'back');
+    await waitForScene(page, 'profile');
+    expect(await page.evaluate(() => window.__game.registry.get('context').powerLock.unlockedFor())).toBe(0);
     expectNoErrors(errors);
   });
 });

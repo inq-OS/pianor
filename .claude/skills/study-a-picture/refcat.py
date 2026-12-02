@@ -1641,8 +1641,8 @@ PICTURE_EXT = (".png", ".gif", ".bmp", ".pcx", ".jpg", ".jpeg", ".webp")
 
 README_ROOT = """# The painter's reference library (local only, never committed: d223)
 
-`refcat.py` keeps its catalogue here (`catalog.json`). Every picture is studied
-for its approach and never copied, traced or named in the game.
+`refcat.py` keeps its catalogue here (`catalog.json`). Every picture may be
+matched as closely as needed; none is traced, downscaled or cropped into the game (d320).
 
 - `game-1990s/mi2-1991/backgrounds/`: Monkey Island 2 as released in 1991, the VGA
   backgrounds without characters (at most 256 colours; the 2010 remake is refused).
