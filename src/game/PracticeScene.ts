@@ -1854,7 +1854,7 @@ export class PracticeScene extends PixelScene {
   /** Kuula in the band: listen to the piece (or the bars shown), or stop the game playing it. */
   private listenAction(): ToolbarItem {
     return {
-      label: t(this.listening ? 'practice.listenStop' : 'practice.listen'), icon: this.listening ? TOOL_ICONS.stop : ICONS.ear, active: this.listening,
+      label: t(this.listening ? 'practice.listenStop' : 'practice.listen'), icon: this.listening ? TOOL_ICONS.stop : TOOL_ICONS.sound, active: this.listening,
       onClick: () => this.listen(!this.listening),
     };
   }
@@ -2042,7 +2042,7 @@ export class PracticeScene extends PixelScene {
     return [
       // Kuula: an ear, a square while the game plays the piece
       {
-        label: t(this.listening ? 'practice.listenStop' : 'practice.listen'), icon: this.listening ? TOOL_ICONS.stop : ICONS.ear, iconOnly: true, active: this.listening,
+        label: t(this.listening ? 'practice.listenStop' : 'practice.listen'), icon: this.listening ? TOOL_ICONS.stop : TOOL_ICONS.sound, iconOnly: true, active: this.listening,
         onClick: () => this.listen(!this.listening),
       },
       ...(this.preview ? [] : [{
