@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { LETTERING_CHARS, hasLetteringGlyph, letteringGlyph, X_HEIGHT } from './glyphs';
-import { canLetter, INKS, letteringCoverage, renderLettering } from './lettering';
+import { canLetter, INKS, letteringCoverage, renderLettering, type LetteringSet } from './lettering';
+
+const SETS: readonly LetteringSet[] = ['front', 'angled'];
 
 /** The top row with ink, and the ink's count, in a coverage picture. */
 function ink(c: { width: number; height: number; coverage: Float32Array }) {
@@ -15,48 +17,44 @@ function ink(c: { width: number; height: number; coverage: Float32Array }) {
   return { top, n };
 }
 
+/** The left edge of the ink in each row that has ink, top to bottom. */
+function leftEdges(c: { width: number; height: number; coverage: Float32Array }): number[] {
+  const rows: number[] = [];
+  for (let y = 0; y < c.height; y++) {
+    let x = 0;
+    while (x < c.width && c.coverage[y * c.width + x]! < 0.5) x++;
+    if (x < c.width) rows.push(x);
+  }
+  return rows;
+}
+
 describe('the display lettering (d321)', () => {
-  it('draws every letter of both languages, Estonian ones with their mark above', () => {
+  it('draws every letter of both languages in both sets, Estonian ones with their mark above', () => {
     const letters = 'abcdefghijklmnopqrstuvwxyzõäöüšžABCDEFGHIJKLMNOPQRSTUVWXYZÕÄÖÜŠŽ0123456789';
     for (const ch of letters) expect(hasLetteringGlyph(ch), ch).toBe(true);
     expect(canLetter('Õie-Liis, lk 12/48!')).toBe(true);
-    for (const [marked, base] of [
-      ['õ', 'o'],
-      ['ä', 'a'],
-      ['ö', 'o'],
-      ['ü', 'u'],
-      ['š', 's'],
-      ['ž', 'z'],
-      ['Ä', 'A'],
-      ['Ž', 'Z'],
-    ] as const) {
-      const opts = { set: 'front', xHeight: 30 } as const;
-      const a = ink(letteringCoverage(marked, opts)),
-        b = ink(letteringCoverage(base, opts));
-      expect(a.n, marked).toBeGreaterThan(b.n);
-      // the mark stands above the letter: the marked letter's ink starts higher above its line
-      const la = letteringCoverage(marked, opts),
-        lb = letteringCoverage(base, opts);
-      expect(la.origin.y - a.top, marked).toBeGreaterThan(lb.origin.y - b.top);
-    }
+    const pairs = [['õ', 'o'], ['ä', 'a'], ['ö', 'o'], ['ü', 'u'], ['š', 's'], ['ž', 'z'], ['Ä', 'A'], ['Ž', 'Z']] as const;
+    for (const set of SETS)
+      for (const [marked, base] of pairs) {
+        const opts = { set, xHeight: 30 } as const;
+        const la = letteringCoverage(marked, opts),
+          lb = letteringCoverage(base, opts);
+        const a = ink(la),
+          b = ink(lb);
+        expect(a.n, `${set} ${marked}`).toBeGreaterThan(b.n);
+        // the mark stands above the letter: the marked letter's ink starts higher above its line
+        expect(la.origin.y - a.top, `${set} ${marked}`).toBeGreaterThan(lb.origin.y - b.top);
+      }
     // the dots over ö and the tilde over õ differ, so the two read apart
-    const o1 = renderLettering('ö', {
-      set: 'front',
-      xHeight: 30,
-      ink: INKS.book,
-    }).rgba;
-    const o2 = renderLettering('õ', {
-      set: 'front',
-      xHeight: 30,
-      ink: INKS.book,
-    }).rgba;
+    const o1 = renderLettering('ö', { set: 'front', xHeight: 30, ink: INKS.book }).rgba;
+    const o2 = renderLettering('õ', { set: 'front', xHeight: 30, ink: INKS.book }).rgba;
     expect(o1).not.toEqual(o2);
   });
 
-  it('every glyph has ink and moves the pen on', () => {
+  it('every glyph has ink in both sets and moves the pen on', () => {
     for (const ch of LETTERING_CHARS) {
-      expect(letteringGlyph(ch)!.advance, ch).toBeGreaterThan(0);
-      expect(ink(letteringCoverage(ch, { set: 'front', xHeight: 20 })).n, ch).toBeGreaterThan(0);
+      for (const hand of ['italic', 'uncial'] as const) expect(letteringGlyph(ch, hand)!.advance, `${hand} ${ch}`).toBeGreaterThan(0);
+      for (const set of SETS) expect(ink(letteringCoverage(ch, { set, xHeight: 20 })).n, `${set} ${ch}`).toBeGreaterThan(0);
     }
   });
 
@@ -68,23 +66,33 @@ describe('the display lettering (d321)', () => {
     expect(rise).toBeCloseTo(13, 5);
   });
 
-  it("is sized by the small letters' height in screen pixels", () => {
-    const small = ink(letteringCoverage('x', { set: 'front', xHeight: 20 }));
-    const pic = letteringCoverage('x', { set: 'front', xHeight: 20 });
-    // the pen's half width rises a little over the line's top and drops a little under the baseline
-    expect(pic.origin.y - small.top).toBeGreaterThan(20 - 2);
-    expect(pic.origin.y - small.top).toBeLessThan(20 + (20 / X_HEIGHT) * 0.8);
+  it("the angled set's stems lean right on the screen, the front set's stand upright", () => {
+    const front = leftEdges(letteringCoverage('l', { set: 'front', xHeight: 40 })).slice(6, -6);
+    expect(Math.max(...front) - Math.min(...front)).toBeLessThan(8);
+    const angled = leftEdges(letteringCoverage('l', { set: 'angled', xHeight: 40 })).slice(6, -6);
+    // even after the line's 13-degree turn the stem's top stands right of its foot
+    expect(angled[0]!).toBeGreaterThan(angled[angled.length - 1]! + 10);
   });
 
-  it('inks a word with a clear background and an edge darker than its body', () => {
-    const pic = renderLettering('Mari', {
-      set: 'angled',
-      xHeight: 24,
-      ink: INKS.scroll,
-    });
+  it("is sized by the small letters' height in screen pixels", () => {
+    const pic = letteringCoverage('x', { set: 'front', xHeight: 20 });
+    const small = ink(pic);
+    // the pen's half width rises a little over the line's top
+    expect(pic.origin.y - small.top).toBeGreaterThan(20 - 2);
+    expect(pic.origin.y - small.top).toBeLessThan(20 + (20 / X_HEIGHT) * 1.0);
+  });
+
+  it('paints a word on a clear background, standing on a darker shadow', () => {
+    const pic = renderLettering('Mari', { set: 'angled', xHeight: 24, ink: INKS.scroll });
     expect(pic.rgba[3]).toBe(0);
-    let opaque = 0;
-    for (let i = 3; i < pic.rgba.length; i += 4) if (pic.rgba[i] === 255) opaque++;
+    let opaque = 0,
+      dark = 0;
+    for (let i = 0; i < pic.rgba.length; i += 4) {
+      if (pic.rgba[i + 3]! < 200) continue;
+      opaque++;
+      if (pic.rgba[i]! < 70) dark++;
+    }
     expect(opaque).toBeGreaterThan(100);
+    expect(dark).toBeGreaterThan(20);
   });
 });

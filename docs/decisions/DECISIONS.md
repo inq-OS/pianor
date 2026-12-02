@@ -299,5 +299,5 @@ An entry says only what holds now (d151): a later decision that changes one rewr
 | [d318](game.md#d318) | A snippet mission is written and sent on the laptop, from the teacher's screen, as an errand list of its own carrier and prize; the parent's page only shows its goal and progress, and confirms it or sends it back | ft_Y_21, ft_Y_17, ft_1_26 |
 | [d319](game.md#d319) | How loud the game's sounds are is a player's own preference, set on the settings book's Sound page, not with how a piece is learned | ft_1_40 |
 | [d320](art.md#d320) | A picture may match its reference as closely as it needs, a single element up to about 95 of 100; only the reference files and their pixels stay out | ft_1_18, ft_1_19, ft_1_24 |
-| [d321](art.md#d321) | A few names and titles are set in a display lettering of our own, smooth rather than pixel, in two sets of one face: upright (`front`) and turned with the scroll (`angled`) | ft_1_07, ft_1_08, ft_1_20 |
+| [d321](art.md#d321) | A few names and titles are set in a display lettering of our own, smooth rather than pixel and painted with depth, in two sets of one broad-pen lettering; the game's name is drawn by hand | ft_1_07, ft_1_08, ft_1_20 |
 <!-- /docs:index -->

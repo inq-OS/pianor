@@ -1,38 +1,54 @@
-import { hasLetteringGlyph, letteringGlyph, SPACE, X_HEIGHT, type Pt, type Stroke } from './glyphs';
+import { hasLetteringGlyph, letteringGlyph, SPACE, X_HEIGHT, type Hand, type Pt, type Stroke } from './glyphs';
 
 /**
- * The display lettering (d321): our own letters, written by a broad pen at the screen's full resolution, smooth rather
- * than pixel, for the few places that carry a name or a title (the main menu's player names on the scroll, the game's
- * name in the sky, titles and page numbers on books and parchment). Pure TypeScript: no Phaser, no DOM, no font of the
- * computer (d288), so the same letters come out on every machine.
+ * The display lettering (d321): our own letters, written by a broad pen at the screen's full resolution and painted
+ * with depth, smooth rather than pixel, for the few places that carry a name or a title (the main menu's player names
+ * on the scroll, titles and page numbers on books, menus and parchment). Pure TypeScript: no Phaser, no DOM, no font
+ * of the computer (d288), so the same letters come out on every machine.
  *
- * Two sets of the one face: `front`, upright on a level line, for books, menus and page numbers; and `angled`, the
- * same letters as written on the shared scroll, which rolls about 13 degrees: the line rises by `ANGLED.turn` and the
- * letters lean by `ANGLED.lean` on it, so on the screen their stems lean a little to the right, as on the 1991 game's
- * island scrolls.
+ * Two sets of one lettering, both broad-pen hands in the manner of the 1991 game's hand lettering:
+ * - `front`, the page seen face on: a round upright uncial, as on its drawer labels, for books, menus and page numbers;
+ * - `angled`, names written on the shared scroll, which rolls about 13 degrees: a spiky italic, as on its island
+ *   scrolls, the line rising `SETS.angled.turn` degrees and the letters leaning `SETS.angled.lean` on it.
  */
 
 export type LetteringSet = 'front' | 'angled';
 
-/** The pen: a flat nib `width` units wide and `thickness` thick, held at `angle` degrees from the line. */
-export const PEN = { width: 1.1, thickness: 0.1, angle: 20 } as const;
-/** The angled set: how far the line turns up (degrees, counter-clockwise) and how far the letters lean on it. */
-export const ANGLED = { turn: 13, lean: 28 } as const;
+/** A flat pen: a nib `width` units wide and `thickness` thick, held at `angle` degrees from the line. */
+export interface Pen {
+  readonly width: number;
+  readonly thickness: number;
+  readonly angle: number;
+  /** How far, in units, a free end of a stroke takes to swell from a point to the pen's full width. */
+  readonly taper: number;
+}
 
-/** The colours a word is inked in: a dark edge round it, the ink, and a lighter core in its thick strokes. */
+/** Each set's hand and pen, its lean, and how much the hand lets each letter wander off the line. */
+export const SETS: Readonly<Record<LetteringSet, { hand: Hand; pen: Pen; lean: number; turn: number; wander: number }>> = {
+  front: { hand: 'uncial', pen: { width: 1.45, thickness: 0.16, angle: 22, taper: 0.7 }, lean: 0, turn: 0, wander: 0.25 },
+  angled: { hand: 'italic', pen: { width: 1.55, thickness: 0.16, angle: 32, taper: 1.1 }, lean: 28, turn: 13, wander: 0.6 },
+};
+
+/**
+ * The colours a word is painted in, as the 1991 game's lettering is: a dark cast shadow beside each stroke (down and
+ * to the left), a thin dark edge, the body with a crayon's grain, its shaded side (the shadow's side) and a light
+ * streak on the side the light comes from.
+ */
 export interface Ink {
+  readonly shadow: number | null;
   readonly edge: number | null;
   readonly body: number;
-  readonly core: number | null;
+  readonly shade: number;
+  readonly light: number;
 }
 
 export const INKS = {
-  /** The scroll's red letters with a dark edge, as on the 1991 island scrolls. */
-  scroll: { edge: 0x3d0f0b, body: 0xa8261c, core: 0xd2473a },
-  /** A book's brown ink, no edge: titles and page numbers on paper. */
-  book: { edge: null, body: 0x3b2414, core: 0x5a3a20 },
-  /** Pale letters with a deep edge, for the game's name in the sky. */
-  sky: { edge: 0x2a1408, body: 0xe9c46a, core: 0xfbe7a4 },
+  /** The scroll's orange-red letters standing off the parchment on a black shadow. */
+  scroll: { shadow: 0x1e0a08, edge: 0x3a0d08, body: 0xd8401c, shade: 0x8c1c10, light: 0xff8a4e },
+  /** A label's or a book's black ink, soaked into the paper: no shadow. */
+  book: { shadow: null, edge: null, body: 0x24160e, shade: 0x0e0806, light: 0x4a3324 },
+  /** The game's title: red capitals on a black shadow, bevelled light and dark. */
+  title: { shadow: 0x0c0404, edge: 0x1c0606, body: 0xd42a18, shade: 0x7c0e0a, light: 0xff7a52 },
 } as const satisfies Record<string, Ink>;
 
 export interface LetteringOptions {
@@ -40,8 +56,6 @@ export interface LetteringOptions {
   /** The small letters' height in screen pixels. */
   readonly xHeight: number;
   readonly ink: Ink;
-  /** A long swash under the word, curling into a spiral, from its last letter (a title's flourish). */
-  readonly swash?: boolean;
 }
 
 export interface LetteringPicture {
@@ -63,48 +77,238 @@ export function canLetter(text: string): boolean {
   return [...text].every(hasLetteringGlyph);
 }
 
-/** How far the pen moves for `text`, in units (multiply by `xHeight / X_HEIGHT` for pixels on the line). */
-export function letteringAdvance(text: string): number {
+/** How far the pen moves for `text` in `set`, in units (multiply by `xHeight / X_HEIGHT` for pixels on the line). */
+export function letteringAdvance(text: string, set: LetteringSet = 'angled'): number {
   let x = 0;
-  for (const ch of text) x += ch === ' ' ? SPACE : (letteringGlyph(ch)?.advance ?? SPACE);
+  for (const ch of text) x += ch === ' ' ? SPACE : (letteringGlyph(ch, SETS[set].hand)?.advance ?? SPACE);
   return x;
 }
 
-/** The strokes of `text`, placed along the line, with the swash after it when asked. */
-function placed(text: string, swash: boolean): Stroke[] {
+/** The strokes of `text` in `set`, placed along the line. */
+function placed(text: string, set: LetteringSet): Stroke[] {
+  const { hand, wander } = SETS[set];
   const out: Stroke[] = [];
-  let x = 0;
+  let x = 0,
+    i = 0;
   for (const ch of text) {
-    const glyph = letteringGlyph(ch);
-    if (glyph)
-      for (const s of glyph.strokes)
-        out.push({
-          smooth: s.smooth,
-          pts: s.pts.map(([px, py]) => [px + x, py] as Pt),
-        });
+    const glyph = letteringGlyph(ch, hand);
+    // a hand never writes two letters alike: each letter rides a little up or down and grows or shrinks a little
+    const dy = (hash(i * 7919 + ch.charCodeAt(0)) - 0.5) * wander,
+      k = 1 + (hash(i * 131 + 17) - 0.5) * wander * 0.17;
+    i++;
+    if (glyph) for (const s of glyph.strokes) out.push({ ...s, pts: s.pts.map(([px, py]) => [px * k + x, py * k + dy] as Pt) });
     x += ch === ' ' ? SPACE : (glyph?.advance ?? SPACE);
   }
-  if (swash && x > 0) {
-    const e = x - 1.3,
-      w = x;
-    out.push({
-      smooth: true,
-      pts: [
-        [e, 0.5],
-        [e + 0.7, -0.6],
-        [e - 0.4, -2.3],
-        [w * 0.55, -3.1],
-        [w * 0.25, -3.3],
-        [2.0, -3.6],
-        [0.7, -4.6],
-        [1.0, -5.7],
-        [2.1, -5.6],
-        [2.3, -4.7],
-        [1.6, -4.4],
-      ],
-    });
-  }
   return out;
+}
+
+/** The set's turn from the letters' own frame (units, y up) to the line on the screen. */
+function setTransform(lean: number, turn: number): (p: Pt) => Pt {
+  const t = Math.tan((lean * Math.PI) / 180);
+  const c = Math.cos((turn * Math.PI) / 180),
+    s = Math.sin((turn * Math.PI) / 180);
+  return ([x, y]) => {
+    const sx = x + t * y;
+    return [sx * c - y * s, sx * s + y * c];
+  };
+}
+
+/** The coverage of `text` (0 to 1 per pixel), with where its line starts and ends, before it is painted. */
+export function letteringCoverage(text: string, opts: Pick<LetteringOptions, 'set' | 'xHeight'>, margin = 0): Coverage {
+  const set = SETS[opts.set];
+  return strokeCoverage(placed(text, opts.set), {
+    unit: opts.xHeight / X_HEIGHT,
+    pen: set.pen,
+    turn: setTransform(set.lean, set.turn),
+    endUnits: [letteringAdvance(text, opts.set), 0],
+    margin,
+  });
+}
+
+/** `text` in the display lettering, painted, as an RGBA picture with a clear background. */
+export function renderLettering(text: string, opts: LetteringOptions): LetteringPicture {
+  const set = SETS[opts.set];
+  return paintStrokes(placed(text, opts.set), {
+    unit: opts.xHeight / X_HEIGHT,
+    pen: set.pen,
+    turn: setTransform(set.lean, set.turn),
+    endUnits: [letteringAdvance(text, opts.set), 0],
+    ink: opts.ink,
+  });
+}
+
+export interface Coverage {
+  readonly width: number;
+  readonly height: number;
+  readonly coverage: Float32Array;
+  readonly origin: { readonly x: number; readonly y: number };
+  readonly end: { readonly x: number; readonly y: number };
+}
+
+export interface StrokeLayout {
+  /** Screen pixels per unit. */
+  readonly unit: number;
+  readonly pen: Pen;
+  /** From the strokes' frame (units, y up) to the screen's frame (units, y up). */
+  readonly turn: (p: Pt) => Pt;
+  /** Where the line ends, in the strokes' frame. */
+  readonly endUnits: Pt;
+  readonly margin?: number;
+}
+
+/** The pen's coverage of any strokes (a word, or a title drawn by hand), as pixels. */
+export function strokeCoverage(strokes: readonly Stroke[], layout: StrokeLayout): Coverage {
+  const { unit, turn } = layout;
+  const shapes = penShapes(strokes, layout.pen, turn, 0.5 / (unit * SS));
+  const endUnits = turn(layout.endUnits);
+  let minX = 0,
+    maxX = endUnits[0],
+    minY = Math.min(0, endUnits[1]),
+    maxY = Math.max(0, endUnits[1]);
+  for (const s of shapes)
+    for (const [x, y] of s) {
+      minX = Math.min(minX, x);
+      maxX = Math.max(maxX, x);
+      minY = Math.min(minY, y);
+      maxY = Math.max(maxY, y);
+    }
+  const pad = (layout.margin ?? 0) + 1;
+  const width = Math.max(1, Math.ceil((maxX - minX) * unit) + 2 * pad),
+    height = Math.max(1, Math.ceil((maxY - minY) * unit) + 2 * pad);
+  const toPx = ([x, y]: Pt): Pt => [(x - minX) * unit + pad, (maxY - y) * unit + pad];
+  const hw = width * SS,
+    hh = height * SS;
+  const mask = new Uint8Array(hw * hh);
+  for (const s of shapes)
+    fillConvex(
+      mask,
+      hw,
+      hh,
+      s.map((p) => {
+        const [x, y] = toPx(p);
+        return [x * SS, y * SS] as Pt;
+      }),
+    );
+  const coverage = new Float32Array(width * height);
+  for (let y = 0; y < height; y++)
+    for (let x = 0; x < width; x++) {
+      let n = 0;
+      for (let sy = 0; sy < SS; sy++) for (let sx = 0; sx < SS; sx++) n += mask[(y * SS + sy) * hw + x * SS + sx]!;
+      coverage[y * width + x] = n / (SS * SS);
+    }
+  const [ox, oy] = toPx([0, 0]);
+  const [ex, ey] = toPx(endUnits);
+  return { width, height, coverage, origin: { x: ox, y: oy }, end: { x: ex, y: ey } };
+}
+
+/** Any strokes, written by the pen and painted in `ink`. */
+export function paintStrokes(strokes: readonly Stroke[], layout: StrokeLayout & { readonly ink: Ink; readonly depth?: number }): LetteringPicture {
+  const { unit, ink } = layout;
+  const depth = layout.depth ?? 1;
+  // the light comes from the upper right: the cast shadow falls down and to the left
+  const cast = ink.shadow === null ? 0 : unit * 0.32 * depth;
+  const edgeR = ink.edge === null ? 0 : Math.max(0.6, unit * 0.07);
+  const { width, height, coverage: c, origin, end } = strokeCoverage(strokes, { ...layout, margin: Math.ceil(cast + edgeR) + 1 });
+  const edge = edgeR > 0 ? morph(c, width, height, edgeR, true) : c;
+  const k = unit * 0.38 * depth,
+    l = unit * 0.3 * depth;
+  const rgba = new Uint8ClampedArray(width * height * 4);
+  const rgb = (v: number): [number, number, number] => [(v >> 16) & 255, (v >> 8) & 255, v & 255];
+  const body = rgb(ink.body),
+    shade = rgb(ink.shade),
+    light = rgb(ink.light);
+  const mixc = (p: readonly number[], q: readonly number[], u: number) => p.map((v, j) => v + (q[j]! - v) * u);
+  for (let y = 0; y < height; y++)
+    for (let x = 0; x < width; x++) {
+      const i = y * width + x;
+      let r = 0,
+        g = 0,
+        b = 0,
+        a = 0;
+      const over = (col: readonly number[], t: number) => {
+        if (t <= 0) return;
+        r = r * (1 - t) + col[0]! * t;
+        g = g * (1 - t) + col[1]! * t;
+        b = b * (1 - t) + col[2]! * t;
+        a = a * (1 - t) + t;
+      };
+      if (ink.shadow !== null) over(rgb(ink.shadow), at(edge, width, height, x + cast, y - cast));
+      if (ink.edge !== null) over(rgb(ink.edge), edge[i]!);
+      const t = c[i]!;
+      if (t > 0) {
+        // the shaded side: where the letter ends a little down and to the left
+        const sh = 1 - at(c, width, height, x - k, y + k);
+        // the lit side: where it ends a little up and to the right
+        const li = (1 - at(c, width, height, x + l, y - l)) * (1 - sh);
+        // a crayon's grain, steady for a place
+        const n = (hash(x * 73856093 + y * 19349663) - 0.5) * 0.16 + (hash((x >> 2) * 83492791 + (y >> 2) * 297121507) - 0.5) * 0.1;
+        let col = mixc(body, shade, Math.min(1, sh * 0.9));
+        col = mixc(col, light, Math.min(1, li * 0.7));
+        over(
+          col.map((v) => v * (1 + n)),
+          t,
+        );
+      }
+      rgba[i * 4] = a > 0 ? r / a : 0;
+      rgba[i * 4 + 1] = a > 0 ? g / a : 0;
+      rgba[i * 4 + 2] = a > 0 ? b / a : 0;
+      rgba[i * 4 + 3] = a * 255;
+    }
+  return { width, height, rgba, origin, end };
+}
+
+/** The pen's prints along every stroke: one convex shape per step, in screen units after the turn. A stroke's free
+ * end swells from a point (the pen put down or lifted off); an end that meets another stroke's end is joined at full width. */
+function penShapes(strokes: readonly Stroke[], pen: Pen, turn: (p: Pt) => Pt, step: number): Pt[][] {
+  const a = (pen.angle * Math.PI) / 180;
+  const nib = (p: Pt, f: number): Pt[] => {
+    const hx = (Math.cos(a) * pen.width * f) / 2,
+      hy = (Math.sin(a) * pen.width * f) / 2;
+    const tx = (-Math.sin(a) * pen.thickness) / 2,
+      ty = (Math.cos(a) * pen.thickness) / 2;
+    return [
+      [p[0] + hx + tx, p[1] + hy + ty],
+      [p[0] + hx - tx, p[1] + hy - ty],
+      [p[0] - hx + tx, p[1] - hy + ty],
+      [p[0] - hx - tx, p[1] - hy - ty],
+    ];
+  };
+  const ends = strokes.flatMap((st) => (st.pts.length > 1 ? [st.pts[0]!, st.pts[st.pts.length - 1]!] : []));
+  const near = (p: Pt) => ends.filter((e) => Math.hypot(e[0] - p[0], e[1] - p[1]) < 0.2).length;
+  const swell = (d: number) => {
+    const t = Math.min(1, d / pen.taper);
+    return 0.12 + 0.88 * t * t * (3 - 2 * t);
+  };
+  const shapes: Pt[][] = [];
+  for (const stroke of strokes) {
+    const pts = sample(stroke, step);
+    if (pts.length === 1) {
+      shapes.push(hull(nib(pts[0]!, 1).map(turn)));
+      continue;
+    }
+    const mode = stroke.taper ?? 'both';
+    const first = stroke.pts[0]!,
+      last = stroke.pts[stroke.pts.length - 1]!;
+    const closed = Math.hypot(last[0] - first[0], last[1] - first[1]) < 0.2;
+    const own = closed ? 2 : 1;
+    const short = stroke.pts.length === 2 && Math.hypot(last[0] - first[0], last[1] - first[1]) < 0.8; // a dot
+    const tin = !short && (mode === 'both' || mode === 'in') && near(first) <= own;
+    const tout = !short && (mode === 'both' || mode === 'out') && near(last) <= own;
+    const run = [0];
+    for (let i = 1; i < pts.length; i++) run.push(run[i - 1]! + Math.hypot(pts[i]![0] - pts[i - 1]![0], pts[i]![1] - pts[i - 1]![1]));
+    const total = run[run.length - 1]!;
+    const w = stroke.weight ?? 1;
+    const f = (i: number) => w * Math.min(tin ? swell(run[i]!) : 1, tout ? swell(total - run[i]!) : 1);
+    for (let i = 0; i < pts.length - 1; i++) shapes.push(hull([...nib(pts[i]!, f(i)), ...nib(pts[i + 1]!, f(i + 1))].map(turn)));
+  }
+  return shapes;
+}
+
+/** A steady pseudo-random number in [0, 1) for `n`, so the same text is always written the same way. */
+function hash(n: number): number {
+  let x = Math.imul(n ^ 0x9e3779b9, 0x85ebca6b);
+  x = Math.imul(x ^ (x >>> 13), 0xc2b2ae35);
+  return ((x ^ (x >>> 16)) >>> 0) / 4294967296;
 }
 
 /** Points along a stroke, close enough that the pen leaves no gap: a centripetal Catmull-Rom curve when smooth. */
@@ -162,41 +366,6 @@ function hull(points: Pt[]): Pt[] {
     upper.push(p);
   }
   return [...lower.slice(0, -1), ...upper.slice(0, -1)];
-}
-
-/** The set's turn from the letters' own frame (units, y up) to the line on the screen. */
-function setTransform(set: LetteringSet): (p: Pt) => Pt {
-  if (set === 'front') return (p) => p;
-  const lean = Math.tan((ANGLED.lean * Math.PI) / 180);
-  const c = Math.cos((ANGLED.turn * Math.PI) / 180),
-    s = Math.sin((ANGLED.turn * Math.PI) / 180);
-  return ([x, y]) => {
-    const sx = x + lean * y;
-    return [sx * c - y * s, sx * s + y * c];
-  };
-}
-
-/** The pen's prints along every stroke: one convex shape per step, in screen units after the set's turn. */
-function penShapes(strokes: readonly Stroke[], set: LetteringSet, step: number): Pt[][] {
-  const a = (PEN.angle * Math.PI) / 180;
-  const hx = (Math.cos(a) * PEN.width) / 2,
-    hy = (Math.sin(a) * PEN.width) / 2;
-  const tx = (-Math.sin(a) * PEN.thickness) / 2,
-    ty = (Math.cos(a) * PEN.thickness) / 2;
-  const nib = (p: Pt): Pt[] => [
-    [p[0] + hx + tx, p[1] + hy + ty],
-    [p[0] + hx - tx, p[1] + hy - ty],
-    [p[0] - hx + tx, p[1] - hy + ty],
-    [p[0] - hx - tx, p[1] - hy - ty],
-  ];
-  const turn = setTransform(set);
-  const shapes: Pt[][] = [];
-  for (const stroke of strokes) {
-    const pts = sample(stroke, step);
-    if (pts.length === 1) shapes.push(hull(nib(pts[0]!).map(turn)));
-    for (let i = 0; i < pts.length - 1; i++) shapes.push(hull([...nib(pts[i]!), ...nib(pts[i + 1]!)].map(turn)));
-  }
-  return shapes;
 }
 
 /** Fills a convex polygon (pixel coordinates) into a 0/1 mask. */
@@ -258,92 +427,12 @@ function morph(c: Float32Array, w: number, h: number, r: number, grow: boolean):
   return out;
 }
 
-/** The coverage of `text` (0 to 1 per pixel), with where its line starts and ends, before it is inked. */
-export function letteringCoverage(text: string, opts: Pick<LetteringOptions, 'set' | 'xHeight' | 'swash'>, margin = 0) {
-  const unit = opts.xHeight / X_HEIGHT;
-  const strokes = placed(text, opts.swash ?? false);
-  const shapes = penShapes(strokes, opts.set, 0.5 / (unit * SS));
-  const turn = setTransform(opts.set);
-  const endUnits = turn([letteringAdvance(text), 0]);
-  let minX = 0,
-    maxX = endUnits[0],
-    minY = Math.min(0, endUnits[1]),
-    maxY = Math.max(0, endUnits[1]);
-  for (const s of shapes)
-    for (const [x, y] of s) {
-      minX = Math.min(minX, x);
-      maxX = Math.max(maxX, x);
-      minY = Math.min(minY, y);
-      maxY = Math.max(maxY, y);
-    }
-  const pad = margin + 1;
-  const width = Math.max(1, Math.ceil((maxX - minX) * unit) + 2 * pad),
-    height = Math.max(1, Math.ceil((maxY - minY) * unit) + 2 * pad);
-  const toPx = ([x, y]: Pt): Pt => [(x - minX) * unit + pad, (maxY - y) * unit + pad];
-  const hw = width * SS,
-    hh = height * SS;
-  const mask = new Uint8Array(hw * hh);
-  for (const s of shapes)
-    fillConvex(
-      mask,
-      hw,
-      hh,
-      s.map((p) => {
-        const [x, y] = toPx(p);
-        return [x * SS, y * SS] as Pt;
-      }),
-    );
-  const coverage = new Float32Array(width * height);
-  for (let y = 0; y < height; y++)
-    for (let x = 0; x < width; x++) {
-      let n = 0;
-      for (let sy = 0; sy < SS; sy++) for (let sx = 0; sx < SS; sx++) n += mask[(y * SS + sy) * hw + x * SS + sx]!;
-      coverage[y * width + x] = n / (SS * SS);
-    }
-  const [ox, oy] = toPx([0, 0]);
-  const [ex, ey] = toPx(endUnits);
-  return {
-    width,
-    height,
-    coverage,
-    origin: { x: ox, y: oy },
-    end: { x: ex, y: ey },
-  };
-}
-
-/** `text` in the display lettering, inked, as an RGBA picture with a clear background. */
-export function renderLettering(text: string, opts: LetteringOptions): LetteringPicture {
-  const unit = opts.xHeight / X_HEIGHT;
-  const edgeR = opts.ink.edge === null ? 0 : Math.max(1, unit * 0.16);
-  const { width, height, coverage, origin, end } = letteringCoverage(text, opts, Math.ceil(edgeR) + 1);
-  const layers: [Float32Array, number][] = [];
-  if (opts.ink.edge !== null) layers.push([morph(coverage, width, height, edgeR, true), opts.ink.edge]);
-  layers.push([coverage, opts.ink.body]);
-  const coreR = unit * 0.22;
-  if (opts.ink.core !== null && coreR >= 0.8) {
-    const core = morph(coverage, width, height, coreR, false);
-    for (let i = 0; i < core.length; i++) core[i] = core[i]! * 0.75;
-    layers.push([core, opts.ink.core]);
-  }
-  const rgba = new Uint8ClampedArray(width * height * 4);
-  for (let i = 0; i < width * height; i++) {
-    let r = 0,
-      g = 0,
-      b = 0,
-      a = 0;
-    for (const [alpha, colour] of layers) {
-      const t = alpha[i]!;
-      if (t <= 0) continue;
-      r = r * (1 - t) + ((colour >> 16) & 255) * t;
-      g = g * (1 - t) + ((colour >> 8) & 255) * t;
-      b = b * (1 - t) + (colour & 255) * t;
-      a = a * (1 - t) + t;
-    }
-    // r, g, b are premultiplied by a here
-    rgba[i * 4] = a > 0 ? r / a : 0;
-    rgba[i * 4 + 1] = a > 0 ? g / a : 0;
-    rgba[i * 4 + 2] = a > 0 ? b / a : 0;
-    rgba[i * 4 + 3] = a * 255;
-  }
-  return { width, height, rgba, origin, end };
+/** Coverage at a fractional place, 0 outside the picture (bilinear). */
+function at(c: Float32Array, w: number, h: number, x: number, y: number): number {
+  const x0 = Math.floor(x),
+    y0 = Math.floor(y),
+    fx = x - x0,
+    fy = y - y0;
+  const v = (xx: number, yy: number) => (xx < 0 || yy < 0 || xx >= w || yy >= h ? 0 : c[yy * w + xx]!);
+  return (v(x0, y0) * (1 - fx) + v(x0 + 1, y0) * fx) * (1 - fy) + (v(x0, y0 + 1) * (1 - fx) + v(x0 + 1, y0 + 1) * fx) * fy;
 }

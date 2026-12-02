@@ -1,8 +1,9 @@
 import { INKS, renderLettering, type Ink, type LetteringPicture, type LetteringSet } from '../../src/game/ui/lettering/lettering.ts';
+import { renderGameTitle } from '../../src/game/ui/lettering/title.ts';
 
 /**
- * The display lettering's sample sheet (d321), 1920 x 1080 screen pixels: the game's name in the sky, every letter of
- * the front set in the book's ink and the scroll's, the sizes it is used at, and the angled set's player names on a
+ * The display lettering's sample sheet (d321), 1920 x 1080 screen pixels: the game's name drawn by hand in the sky,
+ * the front set (uncial) in a label's black ink, every letter of both sets, the sizes it is used at, and the angled set's player names on a
  * sheet turned like the scroll. `npm run art:render -- lettering [file]`.
  */
 
@@ -54,34 +55,35 @@ const mix = (a: number, b: number, t: number) => {
   return (ch(16) << 16) | (ch(8) << 8) | ch(0);
 };
 
-const write = (sheet: Sheet, text: string, set: LetteringSet, xHeight: number, ink: Ink, x: number, y: number, swash = false) =>
-  stamp(sheet, renderLettering(text, { set, xHeight, ink, swash }), x, y);
+const write = (sheet: Sheet, text: string, set: LetteringSet, xHeight: number, ink: Ink, x: number, y: number) =>
+  stamp(sheet, renderLettering(text, { set, xHeight, ink }), x, y);
 
 export function letteringSheet(): Sheet {
   const sheet = blank(SHEET.width, SHEET.height, 0x1c1a24);
 
-  // the sky, top left: the game's name, as it will stand over the room
-  rect(sheet, 24, 24, 760, 300, (_x, y) => mix(SKY_TOP, SKY_LOW, y / 300));
-  write(sheet, 'Pianor', 'front', 64, INKS.sky, 90, 200, true);
+  // the sky, top left: the game's name, drawn by hand, as it will stand over the room
+  rect(sheet, 24, 24, 860, 330, (_x, y) => mix(SKY_TOP, SKY_LOW, y / 330));
+  stamp(sheet, renderGameTitle(150), 70, 225);
 
-  // the front set on paper: the book's brown ink at three sizes, then the scroll's red
-  rect(sheet, 808, 24, 1088, 300, () => PAPER);
-  write(sheet, 'Laulik', 'front', 30, INKS.book, 840, 96);
-  write(sheet, 'Õpetaja tund 12', 'front', 20, INKS.book, 1080, 96);
-  write(sheet, 'Päike, öö, õun, šokolaad, žürii', 'front', 20, INKS.book, 840, 160);
-  write(sheet, 'lk 3   lk 17   1/48   Settings   Sound', 'front', 13, INKS.book, 840, 210);
-  write(sheet, 'Twinkle, twinkle   Ode to Joy   Jõuluöö', 'front', 13, INKS.scroll, 840, 255);
-  write(sheet, '12', 'front', 9, INKS.book, 840, 300);
-  write(sheet, '34', 'front', 9, INKS.book, 900, 300);
+  // the front set (uncial) on paper, in a label's black ink: titles, menus, page numbers
+  rect(sheet, 908, 24, 988, 330, () => PAPER);
+  write(sheet, 'Laulik', 'front', 40, INKS.book, 940, 100);
+  write(sheet, 'Õpetaja tund 12', 'front', 26, INKS.book, 1180, 100);
+  write(sheet, 'Päike, öö, õun, šokolaad, žürii', 'front', 26, INKS.book, 940, 180);
+  write(sheet, 'Seaded   Heli   Settings   Sound', 'front', 18, INKS.book, 940, 245);
+  write(sheet, 'lk 3   lk 17   1/48   AB  CD  EF', 'front', 14, INKS.book, 940, 300);
+  write(sheet, '12', 'front', 10, INKS.book, 1600, 300);
 
-  // every glyph of the front set
-  rect(sheet, 24, 348, 1872, 400, () => PAPER);
-  const rows = ['abcdefghijklmnopqrstuvwxyz õäöüšž', 'ABCDEFGHIJKLMNOPQRSTUVWXYZ ÕÄÖÜŠŽ', "0123456789 . , : ; ! ? - ' ( ) / +"];
-  rows.forEach((row, i) => write(sheet, row, 'front', 34, INKS.scroll, 60, 440 + i * 116));
+  // every glyph of both sets
+  rect(sheet, 24, 378, 1872, 380, () => PAPER);
+  const front = ['abcdefghijklmnopqrstuvwxyz õäöüšž', 'ABCDEFGHIJKLMNOPQRSTUVWXYZ ÕÄÖÜŠŽ 0123456789'];
+  front.forEach((row, i) => write(sheet, row, 'front', 26, INKS.book, 60, 440 + i * 78));
+  const angled = ['abcdefghijklm', 'nopqrstuvwxyz', 'õäöüšž ÕÄÖÜŠŽ', 'ABCDEFGHIJKLM', 'NOPQRSTUVWXYZ', '0123456789 .,:;!?-()'];
+  angled.forEach((row, i) => write(sheet, row, 'angled', 22, INKS.scroll, 60 + i * 300, 740));
 
   // the angled set: player names on a sheet turned like the scroll
-  rect(sheet, 24, 772, 1872, 284, () => PAPER);
+  rect(sheet, 24, 782, 1872, 274, () => PAPER);
   const names = ['Mari', 'Jüri', 'Õie-Liis', 'Kaspar', 'Žanna'];
-  names.forEach((name, i) => write(sheet, name, 'angled', 36, INKS.scroll, 70 + i * 370, 1010));
+  names.forEach((name, i) => write(sheet, name, 'angled', 40, INKS.scroll, 70 + i * 370, 1010));
   return sheet;
 }

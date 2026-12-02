@@ -12,6 +12,10 @@ export type Pt = readonly [number, number];
 export interface Stroke {
   readonly pts: readonly Pt[];
   readonly smooth: boolean;
+  /** Which ends the pen lifts off to a point: a free end tapers, an end joined to the next stroke does not. */
+  readonly taper?: 'both' | 'in' | 'out' | 'none';
+  /** The pen's width for this stroke as a share of its full width: a hairline ornament is thinner. */
+  readonly weight?: number;
 }
 export interface Glyph {
   readonly strokes: readonly Stroke[];
@@ -23,8 +27,6 @@ export const X_HEIGHT = 5;
 export const CAP_HEIGHT = 8;
 export const ASCENDER = 8.5;
 export const DESCENDER = -3.2;
-/** The highest a mark reaches: the dots over a capital. */
-export const MARK_TOP = 10.4;
 /** Space after a letter's last point, in units; a space is `SPACE` wide. */
 const SIDE = 1.35;
 export const SPACE = 2.2;
@@ -33,11 +35,14 @@ const L = (...pts: Pt[]): Stroke => ({ pts, smooth: false });
 const S = (...pts: Pt[]): Stroke => ({ pts, smooth: true });
 
 /** A stem from `top` down to `bottom` at `x`, entered by a short tick from the lower left. */
-const ticked = (x: number, top: number, bottom: number): Stroke => L([x - 0.75, top - 0.5], [x, top], [x, bottom]);
+const ticked = (x: number, top: number, bottom: number, foot = true): Stroke => ({
+  ...L([x - 0.9, top - 0.75], [x, top], [x, bottom]),
+  taper: foot ? 'both' : 'in',
+});
 /** The flicked foot a stem ends with: a short curve out to the right. */
-const flick = (x: number, from = 0.9): Stroke => S([x, from + 0.6], [x, from], [x + 0.2, 0.08], [x + 0.6, 0], [x + 0.95, 0.4]);
+const flick = (x: number, from = 0.9): Stroke => ({ ...S([x, from + 0.6], [x, from], [x + 0.2, 0.08], [x + 0.6, 0], [x + 1.1, 0.55]), taper: 'out' });
 /** A dot: a very short pen stroke, which the broad pen makes a small lozenge. */
-const dot = (x: number, y: number): Stroke => L([x - 0.2, y - 0.26], [x + 0.2, y + 0.26]);
+const dot = (x: number, y: number): Stroke => L([x + 0.17, y - 0.27], [x - 0.17, y + 0.27]);
 
 /** The bowl of a, d, g and q: round on the left, open where the stem closes it. */
 const bowlA: Stroke = S([2.7, 4.1], [2.0, 5], [0.9, 4.8], [0.15, 3.3], [0.05, 1.4], [0.65, 0.1], [1.6, 0.15], [2.7, 1.8]);
@@ -228,28 +233,91 @@ function build(strokes: readonly Stroke[]): Glyph {
       : strokes.map((s) => ({
           smooth: s.smooth,
           pts: s.pts.map(([x, y]) => [x + shift, y] as Pt),
+          ...(s.taper ? { taper: s.taper } : {}),
         }));
   return { strokes: moved, advance: maxX + shift + SIDE };
 }
 
-const GLYPHS: ReadonlyMap<string, Glyph> = new Map([
-  ...Object.entries(BASE).map(([ch, strokes]) => [ch, build(strokes)] as const),
-  ...Object.entries(MARKED).map(([ch, [base, kind]]) => {
-    const strokes = BASE[base]!;
-    const { minX, maxX } = bounds(strokes.filter((s) => s.pts.length > 2 || base === base.toLowerCase()));
-    const h = base === base.toUpperCase() ? CAP_HEIGHT : X_HEIGHT;
-    return [ch, build([...strokes, ...mark(kind, (Math.max(0, minX) + maxX) / 2 - 0.2, h)])] as const;
-  }),
-]);
+/**
+ * The uncial hand, for the front set: round, upright, one case, as on the 1991 game's hand-lettered drawer labels
+ * (∂-shaped d, round e and m), kept plain enough for a young reader: a and g as taught at school. Capitals are the
+ * italic hand's set upright, except the round E and M, which are the small letters a third larger.
+ * Figures and marks of punctuation are the italic hand's, set upright.
+ */
+const UNCIAL: Readonly<Record<string, readonly Stroke[]>> = {
+  a: [
+    S([0.3, 4.3], [1.3, 5], [2.4, 4.7], [2.8, 3.6], [2.8, 0.6], [3.3, 0]),
+    S([2.8, 3.0], [1.2, 2.7], [0.1, 1.6], [0.5, 0.2], [1.6, 0.1], [2.8, 1.0]),
+  ],
+  b: [ticked(0, 7.4, 0.3), bowlB],
+  c: [S([2.8, 4.1], [1.9, 5], [0.7, 4.5], [0, 2.6], [0.5, 0.6], [1.7, 0], [2.9, 0.7])],
+  d: [oval(0, 3.0, 4.6), S([2.9, 2.5], [2.9, 4.6], [2.0, 6.6], [0.6, 7.2])],
+  e: [S([2.8, 4.1], [1.9, 5], [0.7, 4.5], [0, 2.6], [0.5, 0.6], [1.7, 0], [2.9, 0.7]), L([0.1, 2.7], [2.2, 2.9])],
+  f: [L([0.9, 5.2], [0.9, -2.4]), S([0.9, 5], [1.8, 5.5], [2.8, 4.8]), L([-0.1, 2.6], [2.1, 2.6])],
+  g: [oval(0, 2.9, 5), S([2.9, 4.6], [2.9, -1.4], [2.2, -2.6], [0.9, -2.7], [0.1, -2.0])],
+  h: [ticked(0, 7.4, 0), S([0, 3.4], [1.0, 4.9], [2.3, 4.7], [2.9, 3.1], [2.8, 1.0], [2.2, -0.1])],
+  i: [ticked(0.3, 5, 0), dot(0.4, 6.6)],
+  j: [L([0.2, 4.6], [0.9, 5]), S([0.9, 5], [0.9, -1.6], [0.4, -2.6], [-0.5, -2.4])],
+  k: [ticked(0, 7.4, 0), L([2.7, 5], [0.1, 2.4]), S([0.9, 3.1], [2.0, 1.2], [2.6, 0.1], [3.2, 0.2])],
+  l: [ticked(0.3, 7.4, 0.6), S([0.3, 0.6], [0.6, 0], [1.6, 0], [2.2, 0.4])],
+  m: [S([0.2, 0], [0, 3.2], [0.7, 4.8], [1.7, 4.6], [2.0, 3.0], [2.0, 0]), S([2.0, 3.2], [2.6, 4.8], [3.6, 4.7], [4.1, 3.1], [3.8, 0.8], [3.1, 0])],
+  n: [ticked(0, 5, 0), L([0, 5], [3.0, 0]), L([3.0, 5.2], [3.0, 0])],
+  o: [oval(0, 3.3, 5)],
+  p: [ticked(0, 5, -2.6), L([-0.5, -2.6], [0.7, -2.6]), bowlB],
+  q: [oval(0, 3.0, 5), L([3.0, 4.6], [3.0, -2.6], [3.6, -2.3])],
+  r: [ticked(0, 5, 0), S([0, 5], [1.8, 5], [2.6, 4.2], [2.2, 3.0], [0.4, 2.7]), S([1.0, 2.8], [2.0, 1.4], [2.6, 0.3], [3.2, 0])],
+  s: [S([2.5, 4.4], [1.8, 5], [0.7, 4.8], [0.2, 4.0], [0.6, 3.0], [2.0, 2.1], [2.6, 1.1], [2.0, 0.1], [0.9, 0], [0.1, 0.6])],
+  t: [L([-0.1, 4.9], [2.6, 5.0]), S([1.0, 6.6], [0.9, 2.6], [1.1, 0.6], [1.9, 0], [2.8, 0.5])],
+  u: [S([0, 5], [0, 1.7], [0.5, 0.3], [1.4, 0], [2.4, 0.5], [2.9, 1.8]), L([2.9, 5], [2.9, 0], [3.3, -0.2])],
+  v: [L([-0.2, 5], [1.5, 0], [3.1, 5.1])],
+  w: [L([-0.2, 5], [1.0, 0], [2.0, 3.8], [3.0, 0], [4.2, 5.1])],
+  x: [L([0, 5], [2.9, 0]), L([2.9, 5], [0, 0])],
+  y: [L([-0.1, 5], [1.5, 1.4]), L([3.0, 5], [0.5, -2.6])],
+  z: [L([0, 4.6], [0.2, 5], [2.9, 5], [0, 0], [2.9, 0], [3.1, 0.4])],
+};
 
-/** Every character the display lettering draws, besides the space. */
-export const LETTERING_CHARS: readonly string[] = [...GLYPHS.keys()];
+export type Hand = 'italic' | 'uncial';
+const UNCIAL_CAPITAL = 1.3;
 
-export function hasLetteringGlyph(ch: string): boolean {
-  return ch === ' ' || GLYPHS.has(ch);
+function letterSet(base: Readonly<Record<string, readonly Stroke[]>>, capitals: (ch: string) => readonly Stroke[] | undefined): Map<string, Glyph> {
+  const strokesOf = (ch: string) => base[ch] ?? capitals(ch);
+  const map = new Map<string, Glyph>();
+  for (const ch of [...Object.keys(BASE), ...Object.keys(base)]) {
+    const strokes = strokesOf(ch);
+    if (strokes) map.set(ch, build(strokes));
+  }
+  for (const [ch, [b, kind]] of Object.entries(MARKED)) {
+    const strokes = strokesOf(b)!;
+    const { minX, maxX } = bounds(strokes.filter((st) => st.pts.length > 2 || b === b.toLowerCase()));
+    let top = -Infinity;
+    for (const st of strokes) for (const [, y] of st.pts) top = Math.max(top, y);
+    const h = Math.min(top, b === b.toUpperCase() ? CAP_HEIGHT * 1.05 : X_HEIGHT + 0.2);
+    map.set(ch, build([...strokes, ...mark(kind, (Math.max(0, minX) + maxX) / 2 - 0.2, h)]));
+  }
+  return map;
 }
 
-/** The glyph of `ch`, or undefined for a character the lettering lacks (the space has none). */
-export function letteringGlyph(ch: string): Glyph | undefined {
-  return GLYPHS.get(ch);
+const scaled = (strokes: readonly Stroke[], k: number): Stroke[] =>
+  strokes.map((st) => ({ ...st, pts: st.pts.map(([x, y]) => [x * k, y * k] as Pt) }));
+
+const HANDS: Readonly<Record<Hand, ReadonlyMap<string, Glyph>>> = {
+  italic: letterSet(BASE, () => undefined),
+  uncial: letterSet(UNCIAL, (ch) => {
+    // capitals are the italic hand's, set upright, except the round uncial E and M, as on the drawer labels
+    const lower = UNCIAL[ch.toLowerCase()];
+    if ((ch === 'E' || ch === 'M') && lower) return scaled(lower, UNCIAL_CAPITAL);
+    return BASE[ch];
+  }),
+};
+
+/** Every character the display lettering draws, besides the space; both hands draw the same characters. */
+export const LETTERING_CHARS: readonly string[] = [...HANDS.italic.keys()];
+
+export function hasLetteringGlyph(ch: string): boolean {
+  return ch === ' ' || (HANDS.italic.has(ch) && HANDS.uncial.has(ch));
+}
+
+/** The glyph of `ch` in `hand`, or undefined for a character the lettering lacks (the space has none). */
+export function letteringGlyph(ch: string, hand: Hand = 'italic'): Glyph | undefined {
+  return HANDS[hand].get(ch);
 }
