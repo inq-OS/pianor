@@ -5,7 +5,7 @@ import { buttonPoint, clickButton, clickToolbar, expectNoErrors, openSettings, l
 /** The practice screen's tools strip: the metronome click, the tempo percent, and a section to practise. */
 
 /** Tap bar `bar` (0-based) of the staff with the real mouse, turning the staff's pages with the > and < buttons, or the arrow keys, first. */
-async function tapBar(page: Page, bar: number, turn: 'buttons' | 'keys' = 'buttons'): Promise<void> {
+async function tapBar(page: Page, bar: number, turn: 'buttons' | 'keys' = 'buttons', presses = 1): Promise<void> {
   const pageOf = () => page.evaluate((index) => {
     const scene = window.__game.scene.getScene('practice');
     return { want: scene.playSession.layout.systems[scene.playSession.layout.bars[index].system].page as number, shown: scene.playSession.staffView.currentPage as number };
@@ -14,7 +14,7 @@ async function tapBar(page: Page, bar: number, turn: 'buttons' | 'keys' = 'butto
     const { want, shown } = await pageOf();
     if (want === shown) break;
     if (turn === 'keys') await page.keyboard.press(want > shown ? 'ArrowRight' : 'ArrowLeft');
-    else await press(page, want > shown ? '>' : '<');
+    else await press(page, want > shown ? 'Next page' : 'Previous page');
     await expect.poll(async () => (await pageOf()).shown).not.toBe(shown);
   }
   const point = await page.evaluate((index) => {
@@ -29,7 +29,7 @@ async function tapBar(page: Page, bar: number, turn: 'buttons' | 'keys' = 'butto
     const y = top + (system.topLineY + system.bottomLineY) / 2;
     return { x: rect.left + (x / canvas.width) * rect.width, y: rect.top + (y / canvas.height) * rect.height };
   }, bar);
-  await page.mouse.click(point.x, point.y);
+  for (let i = 0; i < presses; i++) await page.mouse.click(point.x, point.y);
 }
 
 /** What the practice screen's buttons say they do: a picture button's tooltip (its name and key), else its label. */
@@ -677,7 +677,11 @@ test.describe('turning the staff\'s pages by hand', () => {
       return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
     });
     await page.mouse.move(middle.x, middle.y);
-    for (let i = 0; i < pages + 1; i++) await page.mouse.wheel(0, 100); // the last page stays
+    // one notch at a time, with the short quiet gap that ends a swipe between them (ft_0_16.AC11)
+    for (let i = 0; i < pages + 1; i++) {
+      await page.mouse.wheel(0, 100); // the last page stays
+      await page.waitForTimeout(300);
+    }
     await expect.poll(async () => (await shown()).page).toBe(pages - 1);
     await page.mouse.wheel(0, -100);
     await expect.poll(async () => (await shown()).page).toBe(pages - 2);
@@ -689,10 +693,47 @@ test.describe('turning the staff\'s pages by hand', () => {
     expect(await page.evaluate(() => window.__game.scene.getScene('practice').playSession.controller.getState().stepIndex)).toBe(1);
     expectNoErrors(errors);
   });
+
+  test('ft_0_16.AC12 a touchpad swipe turns one page, and the page buttons turn the pages, dim at the first and the last', async ({ page }) => {
+    const errors = await openGame(page);
+    await useOneLine(page);
+    await openPiece(page, 'Little Steps');
+    const shown = () => page.evaluate(() => {
+      const scene = window.__game.scene.getScene('practice');
+      return { page: scene.playSession.staffView.currentPage as number, pages: scene.playSession.layout.pageCount as number };
+    });
+    const { pages } = await shown();
+    expect(pages).toBeGreaterThan(1);
+    const middle = await page.evaluate(() => {
+      const r = document.querySelector('canvas')!.getBoundingClientRect();
+      return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+    });
+    await page.mouse.move(middle.x, middle.y);
+    // a swipe: many small steps, close together
+    for (let i = 0; i < 30; i++) await page.mouse.wheel(0, 10);
+    await expect.poll(async () => (await shown()).page).toBe(1);
+    await page.waitForTimeout(300);
+    expect((await shown()).page).toBe(1);
+
+    const disabled = (label: string) => page.evaluate((label) => {
+      const scene = window.__game.scene.getScene('practice') as unknown as { buttons: { options: { label: string }; disabled: boolean }[] };
+      return scene.buttons.find((b) => b.options.label === label)?.disabled ?? null;
+    }, label);
+    await press(page, 'Previous page');
+    await expect.poll(async () => (await shown()).page).toBe(0);
+    await expect.poll(() => disabled('Previous page')).toBe(true);
+    for (let i = 1; i < pages; i++) {
+      await press(page, 'Next page');
+      await expect.poll(async () => (await shown()).page).toBe(i);
+    }
+    await expect.poll(() => disabled('Next page')).toBe(true);
+    expect(await disabled('Previous page')).toBe(false);
+    expectNoErrors(errors);
+  });
 });
 
 test.describe('start from a tapped bar', () => {
-  test('core_03.AC6 a tap on a bar starts the play there under a start mark, loops back to it with no XP, and a tap on the mark takes it away', async ({ page }) => {
+  test('core_03.AC6 a first tap on a bar only shows the start mark, a second starts the play there, it loops back to it with no XP, and two taps on the mark take it away', async ({ page }) => {
     test.slow();
     const errors = await openGame(page);
     await useOneLine(page);
@@ -701,6 +742,14 @@ test.describe('start from a tapped bar', () => {
     const marks = () => page.evaluate(() => window.__game.scene.getScene('practice').playSession.staffView.sectionMarksShown as string[]);
     const xp = await pieceXp(page, 'little-steps');
     await tapBar(page, 2, 'keys'); // on the second page: turned with the arrow key first
+    // one tap is a look only: the bar is tinted under ▶ and the play stays where it was (no silent jump, d286)
+    await expect.poll(marks).toEqual(['▶']);
+    expect(await chartId(page)).toBe('little-steps');
+    // a key played takes the look away
+    await playWithVirtualPiano(page, [60]);
+    await expect.poll(marks).toEqual([]);
+    expect(await chartId(page)).toBe('little-steps');
+    await tapBar(page, 2, 'keys', 2);
     await expect.poll(() => chartId(page)).toBe(`little-steps#bars-3-${bars}`);
     expect(await marks()).toEqual(['▶']);
     expect(await page.evaluate(() => window.__game.scene.getScene('practice').picking)).toBeNull();
@@ -714,7 +763,7 @@ test.describe('start from a tapped bar', () => {
     expect(await pieceXp(page, 'little-steps')).toBe(xp);
 
     // a tap on the marked bar: the whole piece again, with no mark
-    await tapBar(page, 0, 'keys');
+    await tapBar(page, 0, 'keys', 2);
     await expect.poll(() => chartId(page)).toBe('little-steps');
     expect(await marks()).toEqual([]);
     expectNoErrors(errors);
