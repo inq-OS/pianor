@@ -752,6 +752,7 @@ export const strings = {
   'editor.nothingToUndo': 'Nothing to undo.',
   'editor.nothingToRedo': 'Nothing to redo.',
   'settings.pageLearn': 'Learning',
+  'settings.pageSound': 'Sound',
   'settings.passwordOff': 'My password: none',
   'settings.passwordOn': 'My password: on',
   'settings.learnStep': 'New bars in learning',
