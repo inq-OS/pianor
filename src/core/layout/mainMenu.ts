@@ -14,7 +14,7 @@ import type { Rect } from './rect';
  */
 export const MAIN_MENU = {
   /** Lines on the sheet: one for each of the most players a device holds. */
-  lines: 10,
+  lines: 8,
   /** The sheet: its width, and how far from the picture's left edge and top it hangs (the roll's open end and its shadow reach past its left). */
   sheet: { w: 88, left: 30, top: 0 },
   /** The room over the sheet's head the scroll's roll takes, and the bare parchment under the roll before the two pictures. */
@@ -48,7 +48,7 @@ export interface MainMenuInput {
 export interface MainMenuLayout {
   /** The picture: the whole screen on the target screen, in the middle of a larger one. */
   picture: Rect;
-  /** The sheet of parchment, only as long as what is written on it. */
+  /** The sheet of parchment, as long as the most players a device keeps (`lines`), whoever is written on it. */
   sheet: Rect;
   /** A line for each player, in the order given, from the top down. */
   players: Rect[];
@@ -71,7 +71,8 @@ export function mainMenuLayout(input: MainMenuInput): MainMenuLayout {
   const top = picture.y + sheet.top, toolsY = top + roll + head;
   // the two pictures lie at the sheet's head, so no line written or wiped under them moves them
   const first = toolsY + tools.h + tools.gap;
-  const paper: Rect = { x: picture.x + sheet.left, y: top, w: sheet.w, h: first + written * line.h + foot - top };
+  // the sheet is always as long as the most players a device keeps, so it never grows or shrinks as players come and go
+  const paper: Rect = { x: picture.x + sheet.left, y: top, w: sheet.w, h: first + lines * line.h + foot - top };
   const left = paper.x + Math.floor((sheet.w - line.w) / 2);
   const place = (i: number): Rect => ({ x: left, y: first + i * line.h, w: line.w, h: line.h });
   return {

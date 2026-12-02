@@ -3,8 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { MAX_PLAYERS, playerNameProblem } from './playerNames';
 
 describe('player names and the player limit (ft_1_07.AC10)', () => {
-  it('ft_1_07.AC10 allows at most 10 players on a device', () => {
-    expect(MAX_PLAYERS).toBe(10);
+  it('ft_1_07.AC10 allows at most 8 players on a device', () => {
+    expect(MAX_PLAYERS).toBe(8);
   });
 
   it('ft_1_07.AC10 refuses a blank name', () => {

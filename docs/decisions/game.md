@@ -279,11 +279,11 @@ Check: untestable: taste in screen design, judged by the maintainer
 
 ## d190
 
-**At most ten players, each with a unique name; the admin unlocks with the password for 30 minutes and can lock again by hand.** Features: none.
+**At most eight players, each with a unique name; the admin unlocks with the password for 30 minutes and can lock again by hand.** Features: none.
 
 A new player is asked for a name no other player has. The password is kept as d082 says.
 
-Check: `src/core/progression/playerNames.test.ts` "ft_1_07.AC10 allows at most 10 players on a device"; `src/core/progression/playerNames.test.ts` "ft_1_07.AC10 refuses a name another player has, whatever its case or spaces"; `src/core/admin/adminLock.test.ts` "ft_1_07.AC8 the right password opens the admin features for 30 minutes"
+Check: `src/core/progression/playerNames.test.ts` "ft_1_07.AC10 allows at most 8 players on a device"; `src/core/progression/playerNames.test.ts` "ft_1_07.AC10 refuses a name another player has, whatever its case or spaces"; `src/core/admin/adminLock.test.ts` "ft_1_07.AC8 the right password opens the admin features for 30 minutes"
 
 ## d191
 

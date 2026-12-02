@@ -1,7 +1,7 @@
 import { ART_DETAIL } from '../core/layout/frame';
 import { lanternPlan } from '../core/layout/lantern';
 import { MAIN_MENU, mainMenuLayout } from '../core/layout/mainMenu';
-import { rectCentre, rectRight, type Rect } from '../core/layout/rect';
+import { rectBottom, rectCentre, rectRight, type Rect } from '../core/layout/rect';
 import { MAX_PLAYERS } from '../core/progression/playerNames';
 import type { SceneLook } from '../core/sky/sceneLook';
 import { clipToWidth } from '../core/text/clip';
@@ -101,8 +101,8 @@ export class ProfilesScene extends PixelScene {
       this.label(x, layout.picture.y + NO_SAVE_GAP, notice, C.gold, { maxWidth: this.px.width - x - NO_SAVE_GAP });
     }
     // the scroll, with a flourish of red ink between the two pictures at its head and the names under them
-    const last = layout.add ?? layout.players[layout.players.length - 1] ?? layout.gear;
-    const written: Rect = { x: layout.gear.x + layout.gear.w - MAIN_MENU.line.w, y: layout.gear.y, w: MAIN_MENU.line.w, h: last.y + last.h - layout.gear.y };
+    // the scroll holds the pictures at its head and every line a device may fill, whoever is written on it
+    const written: Rect = { x: layout.gear.x + layout.gear.w - MAIN_MENU.line.w, y: layout.gear.y, w: MAIN_MENU.line.w, h: rectBottom(layout.sheet) - MAIN_MENU.foot - layout.gear.y };
     this.parchmentScroll(written, layout.gear.h + MAIN_MENU.tools.gap / 2);
 
     players.forEach((summary, i) => {

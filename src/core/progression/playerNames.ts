@@ -1,7 +1,7 @@
 /** The rules for player names and how many players a device keeps (ft_1_07.AC10). Pure. */
 
 /** The most players one device keeps; New player is not offered beyond it, and an import as a new player is refused. */
-export const MAX_PLAYERS = 10;
+export const MAX_PLAYERS = 8;
 
 /** Why a name cannot be used: empty, or another player already has it. */
 export type PlayerNameProblem = 'blank' | 'taken';

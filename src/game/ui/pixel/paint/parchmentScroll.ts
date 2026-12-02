@@ -22,6 +22,13 @@ const RED = 0xa02818;
 /** The scroll's colours: place 0 is never painted, then the picture's colours dark to light, then the red ink. */
 export const PARCHMENT_SCROLL_PALETTE: readonly number[] = [0x000000, ...SCROLL_COLOURS, RED];
 const RED_AT = PARCHMENT_SCROLL_PALETTE.length - 1;
+/**
+ * The shadow the scroll throws: not painted into the picture but laid over whatever scenery lies under it, a near-black
+ * that lets a little of the scenery through, so it darkens the sky, the sea or the room as it falls on them.
+ */
+export const PARCHMENT_SHADOW = { palette: [0x000000, 0x0a0818] as readonly number[], alpha: 0.72 } as const;
+/** The picture's shadow colours: dark and bluer than red (the painting lays its shadow in indigo). */
+const isShadow = (c: number): boolean => ((c >> 16) & 255) * 0.3 + ((c >> 8) & 255) * 0.59 + (c & 255) * 0.11 < 90 && (c & 255) > ((c >> 16) & 255) + 20;
 
 /** The reference's measure: the box the words go in, the bands that stretch, and the picture's frame. */
 const REF = {
@@ -46,6 +53,8 @@ function axis(s: number, band: readonly [number, number], extra: number) {
 /** A painted scroll: its picture, its colours, and where in the picture the box asked for lies (fine pixels). */
 export interface ParchmentScroll {
   picture: Bitmap;
+  /** The scroll's shadow alone (index 1 where it falls), laid over the scenery under it as `PARCHMENT_SHADOW` says. */
+  shadow: Bitmap;
   palette: readonly number[];
   box: { x: number; y: number; w: number; h: number };
 }
@@ -79,6 +88,26 @@ export function parchmentScrollFrame(width: number, height: number, room?: Scrol
 
 let picture: Bitmap | null = null;
 const pictureOf = (): Bitmap => (picture ??= unpackBitmap(SCROLL_PIXELS, SCROLL_PICTURE.width, SCROLL_PICTURE.height));
+
+/**
+ * Where the picture is soft paper, far from any edge, line or shadow: there a stretched scroll may take a place up to two
+ * away from where it falls, so its ordered dither keeps the screen's own four-by-four beat instead of doubling into streaks.
+ */
+let soft: Uint8Array | null = null;
+function softPlaces(src: Bitmap): Uint8Array {
+  if (soft) return soft;
+  const firm = (i: number) => i === 0 || isShadow(PARCHMENT_SCROLL_PALETTE[i]!) || lchOf(PARCHMENT_SCROLL_PALETTE[i]!).l < 45;
+  const hard = PARCHMENT_SCROLL_PALETTE.map((_, i) => firm(i));
+  soft = new Uint8Array(src.width * src.height);
+  for (let y = 2; y < src.height - 2; y++) for (let x = 2; x < src.width - 2; x++) {
+    let ok = 1;
+    for (let dy = -2; dy <= 2 && ok; dy++) for (let dx = -2; dx <= 2; dx++) if (hard[src.pixels[(y + dy) * src.width + x + dx]!]) { ok = 0; break; }
+    soft[y * src.width + x] = ok;
+  }
+  return soft;
+}
+/** The place up to two away from `at` whose place in the four-by-four beat is the screen pixel's own. */
+const onBeat = (at: number, screen: number): number => at + ((((screen - at) % 4) + 5) % 4) - 1;
 
 /** Where the words are written no colour is darker than this lightness, so the ink reads on it (AX-0). */
 const WORD_FLOOR = 72;
@@ -138,8 +167,8 @@ function nearestTone(r: number, g: number, b: number, rgb: Float32Array): number
  */
 export function paintParchmentScroll(width: number, height: number, rule?: number, room?: ScrollRoom): ParchmentScroll {
   const { X, Y, ox, oy, size, box } = frameOf(width, height, room);
-  const out = createBitmap(size.w, size.h);
-  const src = pictureOf(), rgb = toneColours(), lift = liftedColours();
+  const out = createBitmap(size.w, size.h), shadow = createBitmap(size.w, size.h);
+  const src = pictureOf(), rgb = toneColours(), lift = liftedColours(), smooth = softPlaces(src);
   // each screen pixel takes the picture's place under it; where the scroll is shrunk it takes the colour nearest the
   // average of every place under it, so a thin line or the roll's open end is not dropped but blended
   const xs = Array.from({ length: out.width + 1 }, (_, x) => X.from(x + ox) - REF.frame.x0);
@@ -151,8 +180,13 @@ export function paintParchmentScroll(width: number, height: number, rule?: numbe
     for (let x = 0; x < out.width; x++) {
       const [x0, x1] = span(xs[x]!, xs[x + 1]!, src.width);
       if (x0 >= x1) continue;
-      const tone = toneUnder(src, rgb, x0, x1, y0, y1);
+      let tone = toneUnder(src, rgb, x0, x1, y0, y1);
       if (tone === 0) continue;
+      if (x1 - x0 === 1 && y1 - y0 === 1) {
+        const bx = onBeat(x0, x), by = onBeat(y0, y);
+        if (bx >= 0 && by >= 0 && bx < src.width && by < src.height && smooth[by * src.width + bx] && smooth[y0 * src.width + x0]) tone = src.pixels[by * src.width + bx]!;
+      }
+      if (isShadow(PARCHMENT_SCROLL_PALETTE[tone]!)) { shadow.pixels[y * out.width + x] = 1; continue; }
       const words = x >= box.x - 3 && x < box.x + box.w + 3 && y >= box.y - 3 && y < box.y + box.h + 3;
       out.pixels[y * out.width + x] = words ? lift[tone]! : tone;
     }
@@ -166,5 +200,5 @@ export function paintParchmentScroll(width: number, height: number, rule?: numbe
       if (Math.abs(t) < 0.55) put(cx + k, y + wave + 1);
     }
   }
-  return { picture: out, palette: PARCHMENT_SCROLL_PALETTE, box };
+  return { picture: out, shadow, palette: PARCHMENT_SCROLL_PALETTE, box };
 }

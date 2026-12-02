@@ -116,17 +116,17 @@ test.describe('main menu (ft_1_07.AC2)', () => {
     expectNoErrors(errors);
   });
 
-  test('ft_1_07.AC10 New player is gone once there are ten players', async ({ page }) => {
+  test('ft_1_07.AC10 New player is gone once there are eight players', async ({ page }) => {
     const errors = await openGame(page);
     await openProfiles(page);
     await page.evaluate(async () => {
       const profiles = window.__game.registry.get('context').profiles;
-      for (let i = profiles.profiles.length; i < 10; i += 1) await profiles.createPlayer(`P${i}`);
+      for (let i = profiles.profiles.length; i < 8; i += 1) await profiles.createPlayer(`P${i}`);
     });
     await clickButton(page, 'profiles', await profileButton(page, 'TUVI')); // redraw the menu by leaving and coming back
     await waitForScene(page, 'profile');
     await leaveRoom(page);
-    expect(await profileCount(page)).toBe(10);
+    expect(await profileCount(page)).toBe(8);
     expect(await profileButton(page, 'New player')).toBe(-1);
     expectNoErrors(errors);
   });

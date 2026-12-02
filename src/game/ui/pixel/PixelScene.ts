@@ -23,7 +23,7 @@ import { TITLE_X, TOP_BAR } from './playBars';
 import { DESK_PALETTE, paintBeam, paintDesk } from './paint/desk';
 import { paintedOnce } from './paintedOnce';
 import { CARD_PALETTE, RIBBON_TAIL, paintCard, paintRibbon } from './paint/card';
-import { PARCHMENT_SCROLL_PALETTE, paintParchmentScroll, parchmentScrollFrame } from './paint/parchmentScroll';
+import { PARCHMENT_SCROLL_PALETTE, PARCHMENT_SHADOW, paintParchmentScroll, parchmentScrollFrame } from './paint/parchmentScroll';
 import { BOOK_PALETTE, PAGE_TURN, REGISTER_PALETTE, pageCorners, paintBook, paintFolio, paintPageTurn } from './paint/book';
 import { RULING_PALETTE, inkField, paintRuling } from './paint/register';
 import { REGISTER, registerLayout, type RegisterLayout } from '../../../core/layout/register';
@@ -402,8 +402,17 @@ export abstract class PixelScene extends Phaser.Scene {
     const w = box.w * ART_DETAIL, h = box.h * ART_DETAIL, r = rule === undefined ? undefined : rule * ART_DETAIL;
     const fit = { above: box.y * ART_DETAIL, below: (this.px.height - box.y - box.h) * ART_DETAIL };
     const at = parchmentScrollFrame(w, h, fit).box;
-    const picture = paintedOnce(`parchmentScroll:${w}x${h}:${r}:${fit.above}:${fit.below}`, () => paintParchmentScroll(w, h, r, fit).picture);
-    return this.fineImage(box.x * ART_DETAIL - at.x, box.y * ART_DETAIL - at.y, picture, PARCHMENT_SCROLL_PALETTE);
+    const key = `parchmentScroll:${w}x${h}:${r}:${fit.above}:${fit.below}`;
+    let shadow: Bitmap | null = null;
+    const picture = paintedOnce(key, () => {
+      const scroll = paintParchmentScroll(w, h, r, fit);
+      shadow = scroll.shadow;
+      return scroll.picture;
+    });
+    const x = box.x * ART_DETAIL - at.x, y = box.y * ART_DETAIL - at.y;
+    // the shadow first, over the scenery, so the scenery shows dimly through it; then the scroll itself
+    this.fineImage(x, y, paintedOnce(`${key}:shadow`, () => shadow ?? paintParchmentScroll(w, h, r, fit).shadow), PARCHMENT_SHADOW.palette).setAlpha(PARCHMENT_SHADOW.alpha);
+    return this.fineImage(x, y, picture, PARCHMENT_SCROLL_PALETTE);
   }
 
   /** An open book (`paint/book.ts`) laid on the desk over `rect` (layout cells): call it before what is written in it. */

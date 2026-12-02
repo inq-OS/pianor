@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { lchOf } from './lab';
-import { PARCHMENT_SCROLL_PALETTE, paintParchmentScroll, parchmentScrollFrame } from './parchmentScroll';
+import { PARCHMENT_SHADOW, paintParchmentScroll, parchmentScrollFrame } from './parchmentScroll';
 
 describe('the parchment scroll every menu is written on', () => {
   const sizes = [[146, 150], [160, 154], [320, 154], [120, 90], [176, 260]] as const;
@@ -38,15 +38,26 @@ describe('the parchment scroll every menu is written on', () => {
   });
 
   it('throws its shadow to the lower left, never to the right', () => {
-    const { picture } = paintParchmentScroll(146, 150);
-    // the shadow is the deep indigo of the scroll's colours: dark, and bluer than it is red
-    const shadow = (c: number) => lchOf(c).l < 35 && (c & 0xff) > (c >> 16) + 20;
+    const { shadow: picture } = paintParchmentScroll(146, 150);
     let left = 0, right = 0;
     picture.pixels.forEach((p, i) => {
-      if (p === 0 || !shadow(PARCHMENT_SCROLL_PALETTE[p]!)) return;
+      if (p === 0) return;
       if (i % picture.width < picture.width / 2) left++;
       else right++;
     });
     expect(left).toBeGreaterThan(right * 2);
+  });
+
+  it('lays its shadow apart from the scroll, never under the paper, so the scenery shows dimly through it', () => {
+    const { picture, shadow } = paintParchmentScroll(160, 154);
+    let shade = 0;
+    shadow.pixels.forEach((p, i) => {
+      if (!p) return;
+      shade++;
+      expect(picture.pixels[i]).toBe(0);
+    });
+    expect(shade).toBeGreaterThan(1000);
+    expect(PARCHMENT_SHADOW.alpha).toBeGreaterThan(0.5);
+    expect(PARCHMENT_SHADOW.alpha).toBeLessThan(1);
   });
 });
