@@ -67,3 +67,41 @@ Props, not known on Keri (the maintainer may take any out): the lantern on the t
 TODO(painter, R2): places for characters to stand on the shingle or the jetty, once a character lives at the docks (ft_1_22).
 
 TODO(painter, R2): the north docks' open list: navy boards at night, a softer lantern halo, the landing's stub behind the rock, a fish board, and the lamp's warmth matched to the Woodtick model.
+
+## From the MI subject studies
+
+What the subject studies of the 1991 game (projects/painter/vocabulary/) find in this picture. Sizes are at MI2's 320-wide pixels (double them for ours).
+
+**Rocks**
+- TODO(painter, R2): the big boulder under the hut and the sea rocks stand on a level band of green weed about 3 rows deep at the waterline; the lowest row should be the darkest of the rock's own run, ragged, with no green weed above the water (vocabulary/rocks.md; mi2-bg-0-004, mi2-bg-2-035, mi2-bg-3-068).
+- TODO(painter, R2): at night the big boulder is too light and its darks too saturated: 23% of its pixels under L* 15 with the darks at C 37, against 54% to 71% and C 9 to 10 in MI2's night rock; the near corner heap's darks are C 39 against C 0 to 10 (vocabulary/rocks.md; mi2-bg-0-004, mi2-bg-0-023, mi2-bg-3-068).
+- TODO(painter, R2): at night every lump of the lower-left corner heap is traced by a pale line all round; the rim belongs only on the edges facing the light, 1 to 2 px (vocabulary/rocks.md; mi2-bg-0-023, mi2-bg-0-018, mi2-bg-0-004).
+- TODO(painter, R2): the sea rocks left and right of the jetty are lone round domes; rocks in water are leaning wedges in groups of three to six, a big one with small ones before it (vocabulary/rocks.md; mi2-bg-0-004, mi2-bg-0-023).
+- TODO(painter, R2): the big boulder by day is flat for the picture's subject rock: 37 colours and 20% lone grain over 40 x 15 px; MI2's middle-distance rock has 75 to 140 colours and 33% to 59% lone grain (vocabulary/rocks.md; mi2-bg-1-058, mi2-bg-2-035, mi2-bg-2-037).
+- IDEA(painter): keep Keri's pale shingle, but break its even scatter of same-built ovals: pebbles unlike in size and spacing, the biggest along the waterline, thinning toward the near dark band (vocabulary/rocks.md; mi2-bg-1-051, mi2-bg-1-052).
+
+**Water**
+- TODO(painter, R2): the far band of the sea is 6 flat colours with no grain; MI2's far band is about 8 main tones of short dashes with some grain, about 7% lone (vocabulary/water.md; mi2-bg-2-028, mi2-bg-1-081).
+- TODO(painter, R2): the bay's body reads as one-pixel noise, not level dashes: checkerboards 10%, lone grain 28% to 46%; MI2's sea is 1 px dashes that grow toward the viewer, checkerboards 0.5% to 2.9%, lone 7% to 29% (vocabulary/water.md; mi2-bg-2-028, mi2-bg-1-081, mi2-bg-3-069).
+- TODO(painter, R2): the reflections under the legs are thin dashes of black and teal-black about 10 rows long; MI2's are blobs 2 to 3 rows tall stepping 20 to 25 rows down, in the wood's own dark browns at L* 5 to 20 (vocabulary/water.md; mi2-bg-2-028).
+- TODO(painter, R2): at night the sea's first rows (L* 5 to 8) are darker than the sky above them (L* 26 to 27); a night sea starts lighter than the sky at the horizon. The cause is the shared `KERI_HOURS.night.sea[0]` in `keriPalette.ts`; the knoll carries the question to the architect (vocabulary/water.md; mi2-bg-0-023, mi2-bg-0-004).
+- TODO(painter, R2): the moon on the water is a cloud of single cream dots right of the hut; MI2 lays a glitter band of pale level dashes along the horizon (vocabulary/water.md; mi2-bg-0-004, mi1-screen-4-061).
+- IDEA(painter): drop the white bar at each leg's waterline: foam stands only where surf breaks or a hull moves; still legs get swirls and dark reflections (vocabulary/water.md; mi2-bg-2-028, mi2-bg-1-081, mi2-bg-0-024).
+
+**Sky**
+- TODO(painter, R2): this gives numbers to the softer lantern halo in the open list: over the sky the halo is a deep orange ring (L* about 57, C about 82) on navy; MI2's halo over sky is pale cream (L* 68 to 71, C 37 to 51), and far off the sky round a lamp lightens to a cyan ring 2 to 4 px (vocabulary/sky.md; mi2-bg-0-007, mi2-bg-0-014).
+- TODO(painter, R2): the stars are about 7 times too dense and mostly single fine pixels; MI2 has one star per 300 to 370 px, half of them 3 x 3 crosses, in loose clusters (vocabulary/sky.md; mi2-bg-0-017, mi2-bg-0-109).
+- IDEA(painter): the moon's halo is a solid ring 3 to 4 fine pixels wide; MI1 draws its small moon bare with a 1 px greyer rim, MI2 draws none and shows the moon by its light. Try a bare disc (vocabulary/sky.md; mi1-screen-1-002, mi2-bg-0-016).
+- IDEA(painter): a 1-row pale line on the far sea on the moon's side at night (L* about 85) in place of the near-black far band (vocabulary/sky.md; mi2-bg-0-016).
+
+**Props**
+- TODO(painter, R2): the leaning mooring post at the right edge is lit mid-brown with the jetty's detail; a near-frame post outdoors is a dark shape (median L* 3 to 15) with one pale rim on the sky side and soft steps (vocabulary/props.md; mi2-bg-2-027, mi2-bg-0-023).
+- TODO(painter, R2): the barrel on the near planks is straight-sided with pale grey hoops; a barrel bellies 1 to 2 px each side at mid height, its hoops near-black and bowed with the curve, one vertical sheen stripe a quarter in from the lit edge (vocabulary/props.md; mi2-bg-1-047, mi2-bg-0-015, mi2-bg-1-057).
+- TODO(painter, R2): the lantern's lower panes are orange-yellow at night (C 69); lit glass is near-white cream (L* 86 to 100, C under 40) with the bars across it, the orange only a 1 to 2 px ring (vocabulary/props.md; mi2-bg-0-007, mi2-bg-0-014).
+- IDEA(painter): the hanging board's arm on the mooring post is a straight bar with a square corner: end it in a curl 4 to 8 px across and tilt the board 8 to 15 degrees, as signs hang in the wharf town (vocabulary/props.md; mi2-bg-0-007, mi2-bg-0-014).
+- IDEA(painter): the rope lashed round the mooring post as diagonal bands about 3 px wide, light and dark in turn, in place of level ochre bands (vocabulary/props.md; mi2-bg-0-023).
+
+**Ground**
+- IDEA(painter): violet cast shade (h 300 to 326, C 20 to 45, in horizontal blotches) under and beside the near jetty's legs and the mooring post on the lit shingle by day; the shingle's shade is C about 6 now (vocabulary/ground.md; mi2-bg-1-046, mi2-bg-1-054, mi2-bg-2-027).
+
+Trees, bushes and furniture hardly appear here; nothing from those studies.

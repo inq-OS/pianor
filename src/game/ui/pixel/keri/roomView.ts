@@ -3,6 +3,7 @@ import type { SkyPhase } from '../../../../core/sky/skyPhase';
 import { blit, createBitmap, type Bitmap } from '../bitmap';
 import { clamp01 } from '../paint/ease';
 import { fbm, hash2, noise2 } from '../paint/noise';
+import { STAR_SKY, starField } from '../paint/stars';
 import { tintedCloud, type CurlSpec } from './curlCloud';
 import { KERI_HOURS, scenePalette, tone } from './keriPalette';
 
@@ -85,11 +86,7 @@ class View {
 
   private stars(): void {
     const { w } = this.size;
-    for (let gy = 0; gy < this.hz - 6; gy += 6) for (let gx = 0; gx < w; gx += 7) {
-      const pick = hash2(gx, gy, 21);
-      if (pick > 0.4) continue;
-      this.put(gx + Math.floor(hash2(gx, gy, 22) * 7), gy + Math.floor(hash2(gx, gy, 23) * 6), pick < 0.14 ? R.star[0]! : R.star[1]!);
-    }
+    starField({ x0: 0, x1: w, top: 0, bottom: Math.round(this.hz * STAR_SKY), seed: 21 }, R.star, (x, y, c) => this.put(x, y, c));
   }
 
   /** The moon high in the right sea window, or the setting sun on its horizon; a ragged ring of the sky's palest tone round it. */

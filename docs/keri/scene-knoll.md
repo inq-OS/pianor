@@ -86,3 +86,52 @@ One thing the two sources disagree on: on the orthophoto the grass ends 10 to 20
 - Characters of Keri peeking from the tall grass rather than standing in the open (`KERI-TODO`: who they are).
 - The room in the same manner, if one manner is chosen for all pictures (it is a lit set today).
 - The fire's light (the pick in the consistency review: light and heat after the docks' lantern, checked against Woodtick): it lands only on what is lit already and falls off fast; a pixel warms by how high it sits in its own run and how near it is to the fire's middle, so the ring glows from its middle; a ring stone takes the light only on the side that faces the fire (orange splashed over every stone of the ring reads as lava), in steps of the ember run with no dither. At night it takes stone, shingle, dry grass, earth and ash; by day, dawn and dusk only earth and ash.
+
+## From the MI subject studies
+
+What the subject studies of the 1991 game (projects/painter/vocabulary/) find in this picture. Sizes are at MI2's 320-wide pixels (double them for ours).
+
+**Sky and the shared hours**
+- TODO(painter, R2): the night sky is a steady ramp from L* 5 at the top to 27 at the horizon, C 15 to 30, with no glow band; MI2's night top is L* 14 to 26 and lightens to a band of L* 35 to 69 low in the sky (behind the hill in mi2-bg-0-017), C 34 to 56. The cause is `KERI_HOURS` in `keriPalette.ts`, so every scene changes with it: ask the architect whether to move `night.sky` to MI2's night, lift `night.sea[0]` so the night sea starts lighter than the sky at the horizon (it is darker in every scene), lower the day's `cloud[0]` (pure white) to L* 90 to 95 with a touch of blue, and give the day horizon (L* 88, C 15) more blue (MI2 L* 60 to 81, C 25 to 38) (vocabulary/sky.md, water.md; mi2-bg-0-017, mi2-bg-0-109, mi2-bg-0-023, mi2-bg-2-028).
+- TODO(painter, R2): the stars are about 7 times too dense (one per about 45 px) and 84% are a single fine pixel; MI2 has one per 300 to 370 px, half of them 3 x 3 crosses with a near-white centre, in loose clusters of 2 to 4 (vocabulary/sky.md; mi2-bg-0-017, mi2-bg-0-109).
+- TODO(painter, R2): at night only 0.9% of the knoll below the horizon is lighter than L* 70; in MI2 the moon lights 2% to 12% of the land as broad pale-blue tops (the hill's crest, the stone tops), not rims (vocabulary/sky.md; mi2-bg-0-017, mi2-bg-0-016, mi2-bg-0-109).
+- IDEA(painter): a pale glow band low in the night sky over the sea, right of the tree, where the stars thin out and stop at about L* 35, as behind MI2's knoll (vocabulary/sky.md; mi2-bg-0-017, mi2-bg-0-023).
+
+**The tree**
+- TODO(painter, R2): the crown is too smooth to read as paint: each tier is level bands of 6 greens, 9 colours cover 90% of it, 12% lone grain, drips evenly spaced along each underside; MI2's near crowns have 23 to 32 colours for 90%, 32% to 63% lone grain, hooked tufts of 2 to 4 px at uneven gaps (vocabulary/plants.md; mi2-bg-1-061, mi2-bg-1-047, mi2-bg-0-004).
+- TODO(painter, R2): the trunk goes straight into the bottom tier, with no fork and no limbs between the tiers; MI2's trunk forks at 30% to 45% of the height into 3 or 4 limbs seen in the gaps between the plates, a long limb under the crown, sky between (vocabulary/plants.md; mi2-bg-1-047, mi2-bg-0-004, mi2-bg-0-020).
+- TODO(painter, R2): the tiers' top edges are rows of upright 1 px blades that read as grass on a shelf, and no sky shows through the crown; MI2's leaf lumps touch the sky with 1 to 2 px notches and 4 to 10 ragged sky holes of 2 to 8 px near the edge and under the limbs (vocabulary/plants.md; mi2-bg-1-061, mi2-bg-1-046, mi2-bg-1-047).
+- TODO(painter, R2): by night the crown's lights are teal (h 189 to 202, C 20) on about 5% of it and its near-blacks strongly blue (C 36 to 46); MI2's night leaf has near-blacks at C 4 to 18 and lit tops in royal blue (h 285 to 295, C 43 to 62) rising to pale cyan, as dabs over 10% to 15% of the crown on the top and the moon's side (vocabulary/plants.md; mi2-bg-0-004, mi2-bg-0-017, mi2-bg-0-016).
+- IDEA(painter): turn the leaf hue as it lightens: ours stays at h 140 to 151 with a single top at 132; MI2 runs from plum-black (h 324 to 348) through green to yellow-green (h 115 to 126) at L* 55 to 70, the very top greying a little (vocabulary/plants.md; mi2-bg-1-061, mi2-bg-1-047).
+- IDEA(painter): a grey trunk in place of the warm brown one: MI2's broadleaf trunks are mauve-grey, teal or blue-grey, half lit by day; brown is for palms. The house recipe asks for green-brown, so the maintainer chooses (vocabulary/plants.md; mi2-bg-1-060, mi2-bg-1-061, mi2-bg-4-097).
+
+**Bushes**
+- TODO(painter, R2): the rose thicket carries about 170 pink and red specks of 1 to 3 px spread down into its darkest lower half; MI2 leaves a leaf mass without flowers, or sets 4 to 6 large ones (8 to 12 px) in one clump. Keep Keri's roses in bloom, as a few larger flowers grouped on the lit upper edge (vocabulary/plants.md; mi2-bg-2-041, mi2-bg-4-096, mi2-bg-4-097).
+- TODO(painter, R2): the thicket's darkest tone is a teal green (L* 11, C 13, h 162), and neutral near-black is 2.6% of the frame; MI2's darkest inside of foliage is a neutral near-black (L* 2 to 10, C under 6) (vocabulary/plants.md; mi2-bg-4-096, mi2-bg-4-098, mi2-bg-2-035).
+- TODO(painter, R2): by night the thicket is a blank (82% under L* 15) while its pink specks stay pink; night foliage keeps dabs of two or three blues on the upper edges of each heap, rims where it meets the sky, and no colour but the goal's warm accent (vocabulary/plants.md; mi2-bg-0-004, mi2-bg-0-016, mi2-bg-0-109).
+- IDEA(painter): a longer green run for the kit's bush (ours five tones; MI2 8 to 12 main steps and 34 to 110 greens a room), and a run warmer by 10 to 15 degrees in the light; both change the recipe's five tones, so check Keri's photographs first (vocabulary/plants.md; mi2-bg-4-096, mi2-bg-1-060).
+- IDEA(painter): soften the edge of the thicket's lower half, where it frames the picture, into a 2 to 4 px ramp held at one flat dark tone, as MI2 paints its nearest leaves out of focus (vocabulary/plants.md; mi2-bg-1-051, mi2-bg-2-035, mi2-bg-1-061).
+
+**Grass and ground**
+- TODO(painter, R2): at night the plateau's lit grass stays green (h 134 at L* 35 to 50); MI2's night ground runs from violet in the dark (h 292 to 311) to cyan-blue at the lit end (259 to 269). Part of the shared hour grade (vocabulary/plants.md; mi2-bg-0-017, mi2-bg-0-016).
+- TODO(painter, R2): the trodden earth round the fire ring is grey-brown at C 9 to 25 in 16 colours; MI2's bare earth sits at C 30 to 40 by day and up to 69 with 106 colours by a fire (vocabulary/ground.md; mi2-bg-4-086, mi2-bg-0-005).
+- IDEA(painter): a longer grass run: 17 greens in a 390 x 100 box against MI2's 34 to 86 in an 80 x 30 piece; the hue turn already matches (vocabulary/plants.md; mi2-bg-1-058, mi2-bg-2-038).
+- IDEA(painter): violet shade (h 300 to 326, C 20 to 45) where the logs, the ring stones and the tree cast it by day on earth and turf (vocabulary/ground.md; mi2-bg-1-046, mi2-bg-1-054, mi2-bg-1-047).
+- IDEA(painter): let the plateau stay level or lighten toward the bottom edge (it now falls from L* 56 to 33), the near dark coming from the dark corner grass only, as MI2's walkable ground does (vocabulary/ground.md; mi2-bg-1-047, mi2-bg-2-038).
+
+**Rocks**
+- TODO(painter, R2): the flat stones in the turf have no dark foot and no darker grass under them; MI2 lays blades 2 to 5 px over a stone's foot and darkens the grass for 6 to 8 rows under it (vocabulary/rocks.md; mi2-bg-2-038, mi2-bg-0-004).
+- TODO(painter, R2): at night the turf stones stay mid-light (median L* 41, none under 15) and read as pale patches; MI2's night rock is mostly dark with a 1 to 2 px pale rim on its lit edges (vocabulary/rocks.md; mi2-bg-0-004, mi2-bg-0-023).
+- TODO(painter, R2): the fire ring's stones are all one size and one round build; no two alike, about 3 to 1 between the biggest and the smallest (vocabulary/rocks.md; mi2-bg-0-004, mi2-bg-2-035).
+- TODO(painter, R2): the rocky shore right-back is a fine grey scatter of one build of lump (16 colours, 11% lone) with a black notch under the stone on the horizon; MI2's far rock in the sea is dark teeth with a 1 px rim, its middle-distance rock 33% to 59% lone grain (vocabulary/rocks.md; mi2-bg-0-020, mi2-bg-3-068, mi2-bg-1-051).
+- IDEA(painter): a few yellow-green lichen patches (a pixel to about 7 px) on the lit tops of the larger turf stones only, as on the grey cliff's ledges (vocabulary/rocks.md; mi2-bg-1-058).
+
+**Water**
+- TODO(painter, R2): the sea strip holds 10 colours in a 160 x 40 patch, 2 per row; MI2's water areas hold 30 to 75 (vocabulary/water.md; mi2-bg-2-028, mi2-bg-1-081, mi2-bg-2-038).
+- TODO(painter, R2): the dark band under the horizon is 1 row deep, with the sea lightening below it; MI2's dark far band is 10 to 34 rows deep. Widen it, or take the other order, palest far and darkening toward the viewer, which fits a far sea seen from a height (vocabulary/water.md; mi2-bg-1-081, mi2-bg-2-028, mi2-bg-2-038).
+- TODO(painter, R2): the sun's glints by day and the moon's by night are scattered single dots in a column; MI2 lays light on water as pale level dashes 1 px thick, and the moon as a glitter band along the horizon (vocabulary/water.md; mi2-bg-1-081, mi2-bg-2-038, mi2-bg-0-004).
+- IDEA(painter): under the 1 px foam line of the shingle shore on the right, a strip of wet stones 2 to 5 px tall, 15 to 25 L* darker than the dry shingle, kept grey (vocabulary/water.md; mi2-bg-2-037, mi2-bg-1-059).
+
+**Furniture and props**
+- IDEA(painter): the logs used as seats have grey lit tops (L* 76, C 8); MI2's wood for sitting lightens toward cream-yellow (h 50 to 96, C 30 to 45). KERI-TODO: are the real logs weathered grey? (vocabulary/furniture.md; mi2-bg-0-011, mi2-bg-0-015).
+- IDEA(painter): if the improvement tip's weathered post is picked, paint it as a stake: a pale cut top, red-brown below, leaning 5 to 15 degrees its own way, blades over its foot (vocabulary/props.md; mi2-bg-1-047).
