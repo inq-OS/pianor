@@ -153,7 +153,9 @@ export class TeacherSnippetScene extends PixelScene {
         x: page.x + page.w / 2, y: y + 4, width: page.w, height: REGISTER.row - 2, look: 'ink', align: 'left',
         label: clipToWidth(pieceTitle(piece.chart), page.w - 6, width), labelWidth: page.w - 6,
         onClick: () => {
-          this.draft = newSnippetDraft(piece.chart.id, piece.chart.tempoMap[0]!.bpm);
+          // one hand or the other is a choice only in a piece for both hands (ft_Y_21 rule 1)
+          const hands = new Set(piece.chart.tracks.filter((t) => t.role === 'play').map((t) => t.hand));
+          this.draft = newSnippetDraft(piece.chart.id, piece.chart.tempoMap[0]!.bpm, hands.has('RH') && hands.has('LH'));
           this.staffPage = 0;
           this.go('bars');
         },
@@ -245,6 +247,8 @@ export class TeacherSnippetScene extends PixelScene {
       }
       const field = SNIPPET_FIELDS[i - 1]!;
       const [small, big] = SNIPPET_STEPS[field];
+      // a piece for one hand shows its hand with no arrows: there is nothing to turn to
+      if (field === 'hand' && draft.hands.length < 2) return;
       const choice = field === 'hand' || field === 'carrier' || field === 'prize';
       const steps = choice || small === big ? [-small, small] : [-big, -small, small, big];
       steps.forEach((by, j) => {

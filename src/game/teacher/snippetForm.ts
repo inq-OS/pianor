@@ -36,6 +36,8 @@ export interface SnippetDraft {
   /** The tempos practice can play this piece's section at (`TEMPO_PERCENT.min` to `RAMP_MAX_PERCENT` of its own), in BPM. */
   readonly range: { readonly min: number; readonly max: number };
   readonly hand: Hand;
+  /** The hands to choose from: one hand or the other only in a piece for both hands. */
+  readonly hands: readonly Hand[];
   /** Indexes into `CARRIERS` and `PRIZES`. */
   readonly carrier: number;
   readonly prize: number;
@@ -53,8 +55,8 @@ const bpm = (v: number, range: { min: number; max: number } = { min: SNIPPET_RUL
   clamp(Math.round(v), range.min, range.max);
 const turn = (i: number, by: number, n: number) => (((i + by) % n) + n) % n;
 
-/** A new snippet of a piece whose own tempo is `pieceBpm` (a quarter a beat). */
-export function newSnippetDraft(piece: string, pieceBpm: number): SnippetDraft {
+/** A new snippet of a piece whose own tempo is `pieceBpm` (a quarter a beat), played by both hands or (`twoHands` false) by one. */
+export function newSnippetDraft(piece: string, pieceBpm: number, twoHands: boolean): SnippetDraft {
   const range = {
     min: Math.max(SNIPPET_RULES.minBpm, Math.ceil((pieceBpm * TEMPO_PERCENT.min) / 100)),
     max: Math.min(SNIPPET_RULES.maxBpm, Math.floor((pieceBpm * RAMP_MAX_PERCENT) / 100)),
@@ -62,7 +64,7 @@ export function newSnippetDraft(piece: string, pieceBpm: number): SnippetDraft {
   const goal = bpm(pieceBpm, range);
   return {
     piece, bars: null, startBpm: Math.min(goal, bpm(pieceBpm * 0.8, range)), stepBpm: SNIPPET_RULES.maxStepBpm, goalBpm: goal, goalLaps: 8, range,
-    hand: 'both', carrier: 0, prize: 0,
+    hand: 'both', hands: twoHands ? HANDS : ['both'], carrier: 0, prize: 0,
   };
 }
 
@@ -86,7 +88,7 @@ export function stepSnippet(draft: SnippetDraft, field: SnippetField, by: number
     }
     case 'stepBpm': return { ...draft, stepBpm: clamp(draft.stepBpm + by, 1, SNIPPET_RULES.maxStepBpm) };
     case 'goalLaps': return { ...draft, goalLaps: clamp(draft.goalLaps + by, 1, SNIPPET_RULES.maxGoalLaps) };
-    case 'hand': return { ...draft, hand: HANDS[turn(HANDS.indexOf(draft.hand), by, HANDS.length)]! };
+    case 'hand': return { ...draft, hand: draft.hands[turn(draft.hands.indexOf(draft.hand), by, draft.hands.length)]! };
     case 'carrier': return { ...draft, carrier: turn(draft.carrier, by, CARRIERS.length) };
     case 'prize': return { ...draft, prize: turn(draft.prize, by, PRIZES.length) };
   }
