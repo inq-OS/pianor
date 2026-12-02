@@ -70,7 +70,7 @@ import type { DayString } from '../core/contracts';
 import { pieceTitle } from '../core/text/pieceTitle';
 import { dayString } from '../io/teacher/teacherDesk';
 import { teacherStatuses } from './teacher/teacherStatuses';
-import { weekSummary, weekWanted } from './teacher/weekSummary';
+import { weekSummary } from './teacher/weekSummary';
 import { remindedOn, roomVisit } from './room/kiurDay';
 import { RoomTalkView, type RoomLine } from './room/roomTalkView';
 import kiurRulesJson from '../../content/world/kiur.json';
@@ -891,17 +891,13 @@ export class ProfileDashboardScene extends PixelScene {
   }
 
   /**
-   * Writes the player's week into the home book once a visit while the helper is on and a phone is paired, for the parent's
-   * phone page (ft_Y_18.AC6): the same minutes,
+   * Writes the player's week into the home book once a visit, for the parent's phone page (ft_Y_18.AC6): the same minutes,
    * level and curriculum numbers the desk and the teacher's list show. The client already writes again over a phone's write
    * made meanwhile; a write that still fails is tried again at the book's next change or the next visit.
    */
   private async writeWeek(visit: number): Promise<void> {
     const { profiles, pieces, flags, teacher } = contextOf(this);
     const player = profiles.profile.id;
-    // only a paired phone reads the week, and only while the helper is on: with none, the book is left alone
-    const status = await teacher.home.status().catch(() => null);
-    if (!weekWanted(status)) return;
     const [log, curriculum] = await Promise.all([profiles.practiceLogOf(player).catch(() => null), profiles.curriculumOf(player).catch(() => null)]);
     if (visit !== this.worldVisit || !this.sys.isActive()) return;
     const now = new Date(flags.sky.now ?? Date.now());

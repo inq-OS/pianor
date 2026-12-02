@@ -293,7 +293,7 @@ const KNOWN_NOISE = /AudioContext encountered an error from the audio device/;
 /**
  * A write of the errands book that met another write answers 409, and the home client reads the book again and retries
  * (`homeClient.change`): by design, not a fault. Chrome still logs the refused request. The book is the one file of the
- * local server that tests running side by side share (the errand and snippet specs write it at once).
+ * local server that tests running side by side share (each room writes its player's week into it).
  */
 const BOOK_RETRY = /the server responded with a status of 409 \(Conflict\)/;
 

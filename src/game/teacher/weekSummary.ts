@@ -3,7 +3,6 @@ import type { Curriculum } from '../../core/curriculum/curriculum';
 import { MAX_WEEK_PIECES, type Week } from '../../core/errands/week';
 import { practiceMinutesOn, weekOf } from '../../core/progression/practiceTime';
 import type { PracticeLog } from '../../core/progression';
-import type { Got, HomeStatus } from '../../io/home/homeClient';
 import { teacherStatuses } from './teacherStatuses';
 
 /** What the room knows of its player when it writes the week (ft_Y_18.AC6). */
@@ -45,9 +44,4 @@ export function weekSummary(input: WeekInput): Week {
       expected: Math.min(200, Math.max(0, Math.round(s.expected))),
     })),
   };
-}
-
-/** Whether the room writes its player's week: only a paired phone reads it, and only while the helper is on (ft_Y_18 step 5). */
-export function weekWanted(status: Got<HomeStatus> | null): boolean {
-  return status !== null && status.ok && status.value.on && status.value.paired;
 }
