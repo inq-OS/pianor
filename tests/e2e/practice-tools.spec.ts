@@ -709,8 +709,12 @@ test.describe('turning the staff\'s pages by hand', () => {
       return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
     });
     await page.mouse.move(middle.x, middle.y);
-    // a swipe: many small steps, close together
-    for (let i = 0; i < 30; i++) await page.mouse.wheel(0, 10);
+    // a swipe: many small steps, close together (sent at once in the page, as a touchpad does, so a busy test machine
+    // cannot spread them over seconds)
+    await page.evaluate(({ x, y }) => {
+      const canvas = document.querySelector('canvas')!;
+      for (let i = 0; i < 30; i++) canvas.dispatchEvent(new WheelEvent('wheel', { deltaY: 10, clientX: x, clientY: y, bubbles: true, cancelable: true }));
+    }, middle);
     await expect.poll(async () => (await shown()).page).toBe(1);
     await page.waitForTimeout(300);
     expect((await shown()).page).toBe(1);
@@ -745,7 +749,11 @@ test.describe('start from a tapped bar', () => {
     // one tap is a look only: the bar is tinted under ▶ and the play stays where it was (no silent jump, d286)
     await expect.poll(marks).toEqual(['▶']);
     expect(await chartId(page)).toBe('little-steps');
-    // a key played takes the look away
+    // a page turn takes the look away, and so does a key played
+    await page.keyboard.press('ArrowLeft');
+    await expect.poll(marks).toEqual([]);
+    await tapBar(page, 2, 'keys');
+    await expect.poll(marks).toEqual(['▶']);
     await playWithVirtualPiano(page, [60]);
     await expect.poll(marks).toEqual([]);
     expect(await chartId(page)).toBe('little-steps');

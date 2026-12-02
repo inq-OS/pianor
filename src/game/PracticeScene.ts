@@ -692,10 +692,7 @@ export class PracticeScene extends PixelScene {
     const offBubbleKey = context.keyboard.onNote((e) => {
       if (e.kind !== 'on' || e.velocity === 0) return;
       // the hands went back to the piano: a bar pressed once is no longer a look at a start (core_03 rule 8)
-      if (this.armedBar !== null) {
-        this.armedBar = null;
-        this.markSection();
-      }
+      this.disarmBar();
       if (this.learnedGoOn) this.learnedGoOn();
       else if (this.bubbleIsOpen) this.closeMenu();
     });
@@ -1035,7 +1032,7 @@ export class PracticeScene extends PixelScene {
       }
     }
     this.mapDrawn = { top, blocks, buttons, frame: null };
-    staffView.onPageShown = (page) => { if (this.playSession.staffView === staffView) this.frameMapPage(staffView, page); };
+    this.hearPages(staffView);
     this.frameMapPage(staffView, staffView.currentPage);
     this.lightMapPart(this.mapBar);
   }
@@ -1617,13 +1614,17 @@ export class PracticeScene extends PixelScene {
     const next = make({ ...at(nextRight), label: t('practice.pageNext'), icon: TOOL_ICONS.pageDown, onClick: () => this.turnPage(1) });
     const previous = make({ ...at(previousRight), label: t('practice.pagePrevious'), icon: TOOL_ICONS.pageUp, onClick: () => this.turnPage(-1) });
     this.pageButtons = { previous, next };
-    // the play turns the page too (and the song map follows it): the buttons are dimmed again at either end
-    const heard = staffView.onPageShown;
-    staffView.onPageShown = (page) => {
-      heard?.(page);
-      if (this.playSession.staffView === staffView) this.dimPageButtons();
-    };
+    this.hearPages(staffView);
     this.dimPageButtons();
+  }
+
+  /** Every page turn of the staff shown, by hand or by the play: the song map's frame follows it (ft_1_36 rule 8) and the page buttons dim at either end. */
+  private hearPages(staffView: StaffView): void {
+    staffView.onPageShown = (page) => {
+      if (this.playSession.staffView !== staffView) return;
+      this.frameMapPage(staffView, page);
+      this.dimPageButtons();
+    };
   }
 
   private dimPageButtons(): void {
@@ -2271,6 +2272,8 @@ export class PracticeScene extends PixelScene {
       return;
     }
     const { layout, staffView } = this.playSession;
+    // a bar pressed once is not carried to another page, where its ▶ would not be seen
+    this.disarmBar();
     if (layout && staffView) staffView.showPage(staffView.currentPage + step);
   }
 
@@ -2316,7 +2319,11 @@ export class PracticeScene extends PixelScene {
     if (this.pointerOnButton(pointer)) return;
     const top = this.bandShown && this.staffOrigin !== null ? this.staffOrigin : this.mainTop + (TOP_BAR + this.toolRows) * this.px.scale;
     const bar = barAtPoint(layout, pointer.x, pointer.y - top, staffView.currentPage);
-    if (bar === null) return;
+    // a press on the paper beside the bars takes back a bar pressed once
+    if (bar === null) {
+      this.disarmBar();
+      return;
+    }
     if (this.picking === null) {
       // the first press on a bar only shows where the play would start (no silent jump, d286); a second press on it starts
       if (!this.canStartFrom(bar)) return;
@@ -2329,6 +2336,7 @@ export class PracticeScene extends PixelScene {
       this.markSection();
       return;
     }
+    this.armedBar = null;
     if (this.picking === 'first') {
       this.firstPicked = bar;
       this.picking = 'last';
@@ -2364,6 +2372,13 @@ export class PracticeScene extends PixelScene {
     }
     this.stopMetronome();
     this.scene.restart({ ...this.startData, section: { first: bar, last, from: true }, lap: 0, sectionLog: undefined, rampLaps: 0, ...this.carry() });
+  }
+
+  /** Take back a bar pressed once (core_03 rule 8), if there is one. */
+  private disarmBar(): void {
+    if (this.armedBar === null) return;
+    this.armedBar = null;
+    this.markSection();
   }
 
   /** Whether a tap on this bar (counted on the staff shown) can start the play there (`startFrom`). */
