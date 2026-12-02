@@ -39,10 +39,11 @@ describe('the parchment scroll every menu is written on', () => {
 
   it('throws its shadow to the lower left, never to the right', () => {
     const { picture } = paintParchmentScroll(146, 150);
-    const shadow = PARCHMENT_SCROLL_PALETTE.indexOf(0x1c1850);
+    // the shadow is the deep indigo of the scroll's colours: dark, and bluer than it is red
+    const shadow = (c: number) => lchOf(c).l < 35 && (c & 0xff) > (c >> 16) + 20;
     let left = 0, right = 0;
     picture.pixels.forEach((p, i) => {
-      if (p !== shadow) return;
+      if (p === 0 || !shadow(PARCHMENT_SCROLL_PALETTE[p]!)) return;
       if (i % picture.width < picture.width / 2) left++;
       else right++;
     });
