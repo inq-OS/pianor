@@ -28,7 +28,7 @@ import { join } from 'node:path';
  * `npm run art:render -- figures [hour] [file] [zoom]` paints the template character's sheet: the sample people in every
  * state and a row of generated islanders (`figureSheet.ts`, d144); its zoom defaults to 3.
  *
- * `npm run art:render -- errands <room|desk|kit> [hour] [visitor] [file] [zoom]` paints errands from home (ft_Y_17) on a mock
+ * `npm run art:render -- errands <room|desk|kit|board> [hour] [visitor] [file] [zoom]` paints errands from home (ft_Y_17) on a mock
  * screen (`errandSheet.ts`): the room with a visitor in the doorway and the list open, or every picture of the feature;
  * its zoom defaults to 3. `npm run art:render -- errands png [folder] [zoom]` writes the parent's phone page's pictures
  * (the errand pictures, the coin, the tokens) as PNG files with a clear background, zoom 4 by default.
@@ -47,8 +47,8 @@ if (name === 'errands') {
   }
   const hour = SKY_PHASES.includes(rest[0] as SkyPhase) ? (rest.shift() as SkyPhase) : 'day';
   const visitor = VISITOR_IDS.includes(rest[0] as VisitorId) ? (rest.shift() as VisitorId) : 'ice-cream-seller';
-  if (what !== 'room' && what !== 'desk' && what !== 'kit') {
-    console.error(`usage: npm run art:render -- errands <room|desk|kit> [${SKY_PHASES.join('|')}] [${VISITOR_IDS.join('|')}] [file.png] [zoom]`);
+  if (what !== 'room' && what !== 'desk' && what !== 'kit' && what !== 'board') {
+    console.error(`usage: npm run art:render -- errands <room|desk|kit|board> [${SKY_PHASES.join('|')}] [${VISITOR_IDS.join('|')}] [file.png] [zoom]`);
     console.error('       npm run art:render -- errands png [folder] [zoom]');
     process.exit(2);
   }

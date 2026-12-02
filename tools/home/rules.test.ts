@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { emptyBook, setPlayers, type ErrandBook } from '../../src/core/errands/errands';
-import { MAX_BODY, PAUSE_MS, WrongKeyGate, hostAllowed, isPrivateAddress, keyHash, keyMatches, parseBookWrite, sameOrigin } from './rules';
+import { macKey, requestBase, sign } from '../../src/io/home/sign';
+import { MAX_BODY, NonceBook, PAUSE_MS, WrongKeyGate, hostAllowed, isPrivateAddress, keyHash, pageOpened, parseBookWrite, sameOrigin, verifyCall } from './rules';
 
 describe('the home port rules (ft_Y_17 Security)', () => {
   // Covers ft_Y_17.AC2.
@@ -25,14 +26,8 @@ describe('the home port rules (ft_Y_17 Security)', () => {
     expect(hostAllowed(undefined, own, 4174)).toBe(false);
   });
 
-  it('keys are 32 hex digits, kept only as their SHA-256 and compared in constant time', () => {
-    const key = '0123456789abcdef0123456789abcdef';
-    expect(keyHash(key)).toMatch(/^[0-9a-f]{64}$/);
-    expect(keyMatches(key, keyHash(key))).toBe(true);
-    expect(keyMatches('f'.repeat(32), keyHash(key))).toBe(false);
-    expect(keyMatches(key.toUpperCase(), keyHash(key.toUpperCase()))).toBe(false);
-    expect(keyMatches(undefined, keyHash(key))).toBe(false);
-    expect(keyMatches(key, undefined)).toBe(false);
+  it('keys are 32 hex digits, kept only as their SHA-256', () => {
+    expect(keyHash('0123456789abcdef0123456789abcdef')).toMatch(/^[0-9a-f]{64}$/);
   });
 
   // Covers ft_Y_17.AC9.
@@ -67,6 +62,11 @@ describe('the home port rules (ft_Y_17 Security)', () => {
     expect(sameOrigin({ host, origin: 'https://evil.example' })).toBe(false);
     expect(sameOrigin({ host, 'sec-fetch-site': 'same-site' })).toBe(false);
     expect(sameOrigin({ host, 'sec-fetch-site': 'cross-site' })).toBe(false);
+    const opened = { 'sec-fetch-site': 'cross-site', 'sec-fetch-mode': 'navigate', 'sec-fetch-dest': 'document' };
+    expect(pageOpened(opened, 'GET', '/')).toBe(true);
+    expect(pageOpened(opened, 'GET', '/api/book')).toBe(false);
+    expect(pageOpened(opened, 'POST', '/')).toBe(false);
+    expect(pageOpened({ ...opened, 'sec-fetch-dest': 'iframe' }, 'GET', '/')).toBe(false);
   });
 });
 
@@ -96,3 +96,40 @@ function setPlayersOk(): ErrandBook['players'] {
   return step.book.players;
 }
 
+
+describe('signed calls on the home port (SEC-07)', () => {
+  const key = '0123456789abcdef0123456789abcdef';
+  const stored = keyHash(key);
+  const T = 946684800000;
+  const headers = (over: Record<string, string> = {}, body = '', time = T, nonce = 'a'.repeat(32), method = 'PUT', path = '/api/book') => ({
+    'x-pianor-time': String(time), 'x-pianor-nonce': nonce, 'x-pianor-sig': sign(macKey(key), requestBase(method, path, time, nonce, body)), ...over,
+  });
+
+  it('a call signed with the key passes once; the same nonce again does not', () => {
+    const nonces = new NonceBook();
+    expect(verifyCall(headers({}, '{"a":1}'), 'PUT', '/api/book', Buffer.from('{"a":1}'), stored, T, nonces)).toBe('ok');
+    expect(verifyCall(headers({}, '{"a":1}'), 'PUT', '/api/book', Buffer.from('{"a":1}'), stored, T, nonces)).toBe('replay');
+  });
+
+  it('a changed body, method or path, another key, a missing header or a time out of the window fails', () => {
+    const v = (h: Record<string, string>, body = '{"a":1}', method = 'PUT', path = '/api/book', now = T) => verifyCall(h, method, path, Buffer.from(body), stored, now, new NonceBook());
+    expect(v(headers({}, '{"a":1}'), '{"a":2}')).toBe('bad-sig');
+    expect(v(headers({}, '{"a":1}'), '{"a":1}', 'GET')).toBe('bad-sig');
+    expect(v(headers({}, '{"a":1}'), '{"a":1}', 'PUT', '/api/other')).toBe('bad-sig');
+    expect(v(headers({ 'x-pianor-sig': sign(macKey('f'.repeat(32)), requestBase('PUT', '/api/book', T, 'a'.repeat(32), '{"a":1}')) }))).toBe('bad-sig');
+    expect(v({ 'x-pianor-time': String(T), 'x-pianor-nonce': 'a'.repeat(32) })).toBe('bad-sig');
+    expect(v(headers({}, '{"a":1}'), '{"a":1}', 'PUT', '/api/book', T + 60_001)).toBe('stale');
+    expect(verifyCall(headers({}, '{"a":1}'), 'PUT', '/api/book', Buffer.from('{"a":1}'), undefined, T, new NonceBook())).toBe('bad-sig');
+  });
+
+  it('the nonce book forgets nonces older than the window and refuses when full', () => {
+    const book = new NonceBook(2);
+    expect(book.fresh('1'.repeat(32), T)).toBe(true);
+    expect(book.fresh('2'.repeat(32), T)).toBe(true);
+    expect(book.fresh('3'.repeat(32), T)).toBe(false);
+    // kept up to and including the last moment the window still takes it
+    expect(book.fresh('1'.repeat(32), T + 2 * 60_000)).toBe(false);
+    expect(book.fresh('3'.repeat(32), T + 2 * 60_001)).toBe(true);
+    expect(book.fresh('1'.repeat(32), T + 2 * 60_001)).toBe(true);
+  });
+});

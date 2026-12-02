@@ -22,8 +22,11 @@ const qualitySchema = z.object({
   intervals: z.array(z.number().int().min(0).max(11)).min(3),
 });
 
-/** A step's name is a string key, so the step button names it in the player's language. */
-const stepSchema = z.object({ id: z.string().min(1), nameKey: z.string().min(1), chords: z.array(z.string().min(1)).min(1) });
+/**
+ * A step's name is a string key, so the step button names it in the player's language. `staffNote`: each chord also shows one
+ * of its notes on the staff, and that key itself must be held (ft_1_29.AC6); optional, so the file keeps its version.
+ */
+const stepSchema = z.object({ id: z.string().min(1), nameKey: z.string().min(1), chords: z.array(z.string().min(1)).min(1), staffNote: z.boolean().optional() });
 
 export const CHORD_CONTENT_VERSION = 2;
 
@@ -48,7 +51,7 @@ const v1Schema = z.object({
   steps: z.array(z.object({ id: z.string(), name: z.string(), chords: z.array(z.string()) })),
 });
 
-export type ChordContent = Omit<z.infer<typeof contentSchema>, 'steps'> & { steps: { id: string; nameKey: StringKey; chords: string[] }[] };
+export type ChordContent = Omit<z.infer<typeof contentSchema>, 'steps'> & { steps: { id: string; nameKey: StringKey; chords: string[]; staffNote?: boolean | undefined }[] };
 
 /**
  * A version 1 file as version 2 (frozen: never change a step once released). A minor quality's suffix gets an `m` in front
@@ -154,10 +157,24 @@ export interface ChordRoundState {
   over: boolean;
 }
 
+/**
+ * The note of the chord the staff shows (ft_1_29.AC6): its key and how it is written. AX-3 provisional: in octave 4, on the
+ * treble staff from middle C up, spelled on the side of the chord's key (`wrongKeySpelling`).
+ */
+export interface StaffNote {
+  midi: number;
+  spelling: Spelling;
+}
+
+/** The staff note's octave starts at middle C. */
+const STAFF_NOTE_LOW = 60;
+
 /** One round on step `stepIndex` of `content`: chords drawn from the step by `seed`, never the same one twice in a row. */
 export class ChordRound {
   private readonly chords: Chord[];
   private current: Chord;
+  private readonly withStaffNote: boolean;
+  private note: StaffNote | null = null;
   /** Keys pressed for the current chord, or kept down from the last one and in this one, and still down. */
   private readonly fresh = new Set<number>();
   private lives = CHORD_LIVES;
@@ -168,7 +185,13 @@ export class ChordRound {
     const step = content.steps[stepIndex];
     if (!step) throw new RangeError(`no chord step ${stepIndex}`);
     this.chords = step.chords.map((name) => parseChord(content, name));
+    this.withStaffNote = step.staffNote === true;
     this.current = this.pick(null);
+  }
+
+  /** The note of the current chord shown on the staff, whose key must be held; null on a step without one. */
+  staffNote(): StaffNote | null {
+    return this.note;
   }
 
   target(): Chord {
@@ -193,6 +216,8 @@ export class ChordRound {
     this.fresh.add(event.midi);
     const held = new Set([...this.fresh].map((k) => k % 12));
     if (!chord.pitchClasses.every((pc) => held.has(pc))) return { verdict: 'held' };
+    // the note on the staff is read, so its own key counts, not the same letter in another octave (AX-0.1)
+    if (this.note && !this.fresh.has(this.note.midi)) return { verdict: 'held' };
     this.xp += chord.pitchClasses.length * CHORD_XP_PER_NOTE;
     this.solved += 1;
     this.current = this.pick(chord);
@@ -205,6 +230,12 @@ export class ChordRound {
   private pick(previous: Chord | null): Chord {
     const random = Random.derive(this.seed, this.solved);
     const others = this.chords.filter((c) => c !== previous);
-    return random.pick(others.length > 0 ? others : this.chords);
+    const chord = random.pick(others.length > 0 ? others : this.chords);
+    if (this.withStaffNote) {
+      const pc = random.pick(chord.pitchClasses);
+      const midi = STAFF_NOTE_LOW + pc;
+      this.note = { midi, spelling: wrongKeySpelling(chord, midi) };
+    }
+    return chord;
   }
 }

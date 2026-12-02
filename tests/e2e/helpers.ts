@@ -114,13 +114,28 @@ export async function toScoreScreen(page: Page): Promise<void> {
   await waitForScene(page, 'results');
 }
 
+/**
+ * In the room, press the piano and wait for the piece list. A press can be lost while the page is still fitting the game
+ * to its size (the canvas moves under the pointer as the keyboard connects), so a press the room did not take is made
+ * again; a second press the room took anyway does nothing, since a screen on its way out ignores it (`startScene`).
+ */
+async function openRoomPiano(page: Page): Promise<void> {
+  for (let tries = 0; tries < 3; tries++) {
+    await clickButton(page, 'profile', 0);
+    const left = await page.waitForFunction(() => window.__game.scene.getScenes(true).some((s) => s.scene.key === 'menu'), null, { timeout: 5_000 })
+      .then(() => true)
+      .catch(() => false);
+    if (left) break;
+  }
+  await waitForScene(page, 'menu');
+}
+
 /** From the main menu, through the first player's room, to the piano: the piece list. */
 export async function toPieceList(page: Page): Promise<void> {
   await waitForScene(page, 'profiles');
   await clickButton(page, 'profiles', 0); // the first player
   await waitForScene(page, 'profile');
-  await clickButton(page, 'profile', 0); // the piano
-  await waitForScene(page, 'menu');
+  await openRoomPiano(page);
 }
 
 /**
@@ -275,9 +290,16 @@ export async function openSettings(page: Page): Promise<void> {
 /** Chrome says this on machines whose audio device is busy or missing; it is not a fault of the game (see CLAUDE.md). */
 const KNOWN_NOISE = /AudioContext encountered an error from the audio device/;
 
-/** The errors of a page that are faults of the game: `list` without Chrome's known noise. */
+/**
+ * A write of the errands book that met another write answers 409, and the home client reads the book again and retries
+ * (`homeClient.change`): by design, not a fault. Chrome still logs the refused request. The book is the one file of the
+ * local server that tests running side by side share (each room writes its player's week into it).
+ */
+const BOOK_RETRY = /the server responded with a status of 409 \(Conflict\)/;
+
+/** The errors of a page that are faults of the game: `list` without Chrome's known noise and the book's retried writes. */
 export function realPageErrors(list: readonly string[]): string[] {
-  return list.filter((message) => !KNOWN_NOISE.test(message));
+  return list.filter((message) => !KNOWN_NOISE.test(message) && !BOOK_RETRY.test(message));
 }
 
 export function expectNoErrors(errors: PageErrors): void {
@@ -468,6 +490,22 @@ export async function openAdminPage(page: Page, password = 'pianor'): Promise<vo
   await waitForScene(page, 'admin');
 }
 
+/** On an admin screen (`sceneKey`): presses the button labelled `label` and Yes on the question it asks (ft_1_07.AC15). */
+export async function adminConfirmed(page: Page, sceneKey: 'adminPlayers' | 'adminPlayer', label: string): Promise<void> {
+  await clickButton(page, sceneKey, await sceneButton(page, sceneKey, label));
+  await expect.poll(() => sceneButton(page, sceneKey, 'Yes')).toBeGreaterThanOrEqual(0);
+  await clickButton(page, sceneKey, await sceneButton(page, sceneKey, 'Yes'));
+}
+
+/** From the admin menu: Players, then the page of the player named `name` (the active player by default). */
+export async function openAdminPlayer(page: Page, name?: string): Promise<void> {
+  await clickButton(page, 'admin', await sceneButton(page, 'admin', 'Players'));
+  await waitForScene(page, 'adminPlayers');
+  const who = name ?? await page.evaluate(() => window.__game.registry.get('context').profiles.profile.name as string);
+  await clickButton(page, 'adminPlayers', await sceneButton(page, 'adminPlayers', who));
+  await waitForScene(page, 'adminPlayer');
+}
+
 /** The name box's Done: a band action since ft_1_20. */
 export const nameDone = (page: Page): Promise<number> => sceneButton(page, 'name', 'DONE');
 
@@ -504,8 +542,7 @@ export async function pickProfile(page: Page, name: string): Promise<void> {
   await waitForScene(page, 'profiles');
   await clickButton(page, 'profiles', await profileButton(page, name));
   await waitForScene(page, 'profile');
-  await clickButton(page, 'profile', 0); // the piano
-  await waitForScene(page, 'menu');
+  await openRoomPiano(page);
 }
 
 /** The index of the menu button with this label on the page shown now, or -1. */

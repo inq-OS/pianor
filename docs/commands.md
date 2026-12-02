@@ -7,7 +7,7 @@ Every `npm run` script, what it does and when to use it. `npm run docs:check` fa
 
 ## Scripts
 
-- `npm install` runs `prepare`, which points git at `.githooks/`: the privacy rules (d165) on every commit's staged files and message, for any tool or person; and sets the `docs-index` merge driver, so two branches that both change generated docs tables (`FEATURES.md`, `DECISIONS.md`) merge without a conflict and the post-merge hook writes the tables again (commit them)
+- `npm install` runs `prepare`, which points git at `.githooks/`: the privacy rules (d165) on every commit's staged files and message, for any tool or person; the branch name rule (d042) on every push, with `.githooks/pre-push.local` (a copy of `pre-push.example`) run after it when present; and sets the `docs-index` merge driver, so two branches that both change generated docs tables (`FEATURES.md`, `DECISIONS.md`) merge without a conflict and the post-merge hook writes the tables again (commit them)
 - `npm run dev`: dev server (shows draft pieces; progress saved in the browser per player). URL switches such as `?device=virtual`, `?lang=en`: `docs/url-switches.md`
 - `npm run start`: dev server that opens the game on `127.0.0.1` (Vite's dev port, 5173 unless taken) in Vite mode `start`: draft pieces are hidden
 - `npm run build`: typecheck and production build

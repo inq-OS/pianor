@@ -1,4 +1,8 @@
 import type { GameAudio } from '../audio';
+import { AmbiencePlayer } from './ambience/AmbiencePlayer';
+import { MusicPlayer } from './music/MusicPlayer';
+import { sampleName } from './mapping';
+import type { Tune } from '../../core/sound/music';
 import { Metronome } from './Metronome';
 import { SamplerPiano } from './SamplerPiano';
 import { AudioSongClock } from './SongClock';
@@ -16,6 +20,8 @@ export interface AudioInfo {
 export interface AudioSystem extends GameAudio {
   piano: SamplerPiano;
   metronome: Metronome;
+  ambience: AmbiencePlayer;
+  music: MusicPlayer;
   context: AudioContext;
   /** Browsers keep audio suspended until a user gesture: resume on the first click, tap or key press. */
   unlock(target: Window): void;
@@ -27,9 +33,13 @@ export interface CreateAudioOptions {
   baseUrl: string;
   /** Fetch no samples until `piano.load()` (ft_0_07.AC4). */
   deferLoad?: boolean;
+  /** The fire's recorded loop for the place sounds (ft_1_40); without it the places play without their fire. */
+  fireUrl?: string;
+  /** The quiet music's tunes (ft_1_41), played on the piano's samples; none, no music. */
+  tunes?: readonly Tune[];
 }
 
-/** Composition root for sound: one `AudioContext`, one song clock, a sampled piano and a metronome on a shared bus. */
+/** Composition root for sound: one `AudioContext`, one song clock, a sampled piano and a metronome on a shared bus, and the place sounds. */
 export function createAudio(options: CreateAudioOptions): AudioSystem {
   const context = new AudioContext({ latencyHint: 'interactive' });
   const bus = context.createDynamicsCompressor(); // keeps loud chords from clipping
@@ -38,6 +48,13 @@ export function createAudio(options: CreateAudioOptions): AudioSystem {
   const clock = new AudioSongClock(context);
   const piano = new SamplerPiano(context, { baseUrl: options.baseUrl, output: bus, deferLoad: options.deferLoad ?? false });
   const metronome = new Metronome(context, { output: bus });
+  // the place sounds go straight to the speakers, past the piano's compressor, so they never press its notes down
+  const fireUrl = options.fireUrl;
+  const ambience = new AmbiencePlayer(context, fireUrl ? { fireRecording: () => fetch(fireUrl).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(`${r.status} ${fireUrl}`)))) } : {});
+
+  // the music fetches the piano's samples itself, the first time a tune is to play, so it plays whatever sound the piano has
+  const fetchBytes = (url: string) => fetch(url).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(`${r.status} ${url}`))));
+  const music = new MusicPlayer(context, { tunes: options.tunes ?? [], sample: (midi) => fetchBytes(`${options.baseUrl}${sampleName(midi)}.mp3`) });
 
   const unlock = (target: Window): void => {
     const events = ['pointerdown', 'keydown', 'touchend'] as const;
@@ -58,5 +75,5 @@ export function createAudio(options: CreateAudioOptions): AudioSystem {
     outputLatencyMs: Math.round(((context as AudioContext & { outputLatency?: number }).outputLatency ?? 0) * MS_PER_SECOND * 10) / 10,
   });
 
-  return { clock, piano, metronome, context, unlock, info };
+  return { clock, piano, metronome, ambience, music, context, unlock, info };
 }

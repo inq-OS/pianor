@@ -28,7 +28,7 @@ export function newListId(): string {
 const PLACEHOLDERS: Record<string, string> = {
   bed: '🛏️', dishes: '🍽️', teeth: '🪥', 'tidy-room': '🧸', trash: '🗑️', homework: '📚', pet: '🐾', shoes: '👟', laundry: '🧺', clothes: '👕',
   table: '🍴', plants: '🪴', other: '⭐', 'movie-cassette': '📼', 'ice-cream': '🍦', ticket: '🎟️', kiur: '🐦', traveller: '🎒',
-  'cinema-operator': '🎞️', 'ice-cream-seller': '🍨', 'game-coins': '🪙', 'errand-coins': '💰', none: '🏠',
+  'cinema-operator': '🎞️', 'ice-cream-seller': '🍨', snippet: '🎹', 'game-coins': '🪙', 'errand-coins': '💰', none: '🏠',
 };
 
 export function placeholderPicture(id: string): string {

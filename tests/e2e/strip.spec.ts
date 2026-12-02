@@ -405,6 +405,7 @@ const WRITTEN: readonly [string, (page: Page) => Promise<object>][] = [
   ['menu', async () => ({})],
   ['settings', async () => ({ page: 0 })],
   ['settings', async () => ({ page: 1 })],
+  ['settings', async () => ({ page: 2 })],
   ['beat-lanes', async () => ({})],
   ['songs', async () => ({})],
   ['song', async () => ({ chartId: 'pebble-hop' })],
@@ -418,7 +419,7 @@ const WRITTEN: readonly [string, (page: Page) => Promise<object>][] = [
 test.describe('writing in its place (ft_1_20 rule 3)', () => {
   for (const lang of ['en', 'et'] as const) {
     for (const [key, data] of WRITTEN) {
-      test(`ft_1_20.AC2 no text lies under the corner boxes or off the open book's pages: ${key} ${data.toString().includes('page: 1') ? '(learning) ' : ''}in ${lang}`, async ({ page }) => {
+      test(`ft_1_20.AC2 no text lies under the corner boxes or off the open book's pages: ${key} ${data.toString().includes('page: 1') ? '(learning) ' : data.toString().includes('page: 2') ? '(sound) ' : ''}in ${lang}`, async ({ page }) => {
         const errors = await openGame(page, '?device=virtual', lang);
         // the teacher's screens are behind her password, pianor by default: the gate opens them
         if (key.startsWith('teacher') && key !== 'teacherGate') {

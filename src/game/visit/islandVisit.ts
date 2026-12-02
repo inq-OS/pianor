@@ -1,6 +1,7 @@
 import type Phaser from 'phaser';
 import keriJson from '../../../content/world/keri.json';
-import { isTester, openScenes } from '../../core/world/openScenes';
+import { openScenes } from '../../core/world/openScenes';
+import { fullAccess } from '../fullAccess';
 import { t } from '../../core/text/strings';
 import { VISIT, nextVisit } from '../../core/visit/islandVisit';
 import { loadWorld, type World } from '../../core/world/world';
@@ -34,7 +35,7 @@ export interface VisitData {
 
 /** The open scenes (every one built and not closed, d113) that have a screen, in the world model's order. */
 export function visitable(from: Phaser.Scene): string[] {
-  const open = openScenes(KERI.scenes ?? [], isTester(contextOf(from).profiles.profile.name));
+  const open = openScenes(KERI.scenes ?? [], fullAccess(from));
   return open.filter((id) => SCENE_SCREENS[id] !== undefined);
 }
 

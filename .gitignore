@@ -19,5 +19,5 @@ test-logs/
 /release/
 __pycache__/
 
-# a personal copy of .githooks/pre-push.example
-.githooks/pre-push
+# a personal copy of .githooks/pre-push.example (pre-push calls it)
+.githooks/pre-push.local

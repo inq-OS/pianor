@@ -1,0 +1,101 @@
+// Covers ft_Y_06.AC1, ft_Y_06.AC2, ft_Y_06.AC3, ft_Y_06.AC5: the key-light hint, its two settings and its cost.
+import { type Page } from '@playwright/test';
+import { expect, test } from './fixtures';
+import { LITTLE_STEPS, addPlayer, clickAndRedraw, clickButton, clickToolbar, expectNoErrors, goToMainMenu, leaveRoom, openGame, openPiece, openSettings, pickProfile, playWithVirtualPiano, playerName, sceneButton, toScoreScreen, waitForScene } from './helpers';
+
+/** The settings screen's buttons in the order it makes them: the key lights are the fifth row of the first page. */
+const KEY_LIGHTS = 8;
+const AFTER_MISSES = 9;
+
+const keyLights = (page: Page) => page.evaluate(() => window.__game.registry.get('context').profiles.keyLights as { enabled: boolean; afterWrong: number });
+/** The keys lit on the on-screen piano now, by MIDI number. */
+const litKeys = (page: Page) => page.evaluate(() => [...document.querySelectorAll('[data-lit="true"]')].map((el) => Number(el.getAttribute('data-midi'))));
+const press = (page: Page, midi: number) => playWithVirtualPiano(page, [midi]);
+
+/** Turn the key lights on with `afterWrong` for the active player, show the on-screen piano, and open Little Steps. */
+async function practiseWithLights(page: Page, afterWrong: number): Promise<void> {
+  await page.evaluate((n) => window.__game.registry.get('context').profiles.updateKeyLights({ enabled: true, afterWrong: n }), afterWrong);
+  await page.evaluate(() => window.__game.registry.get('context').keyboardSwitch.toggle());
+  await openPiece(page, 'Little Steps');
+}
+
+test.describe('key-light hints (ft_Y_06)', () => {
+  test('ft_Y_06.AC3 the two settings are pictures, step through their choices, survive a reload and belong to each player', async ({ page }) => {
+    test.slow(); // the game loads twice
+    await openGame(page);
+    expect(await keyLights(page)).toEqual({ enabled: false, afterWrong: 2 });
+    await openSettings(page);
+    await clickAndRedraw(page, 'settings', KEY_LIGHTS);
+    await expect.poll(() => keyLights(page)).toEqual({ enabled: true, afterWrong: 2 });
+    await clickAndRedraw(page, 'settings', AFTER_MISSES);
+    await expect.poll(() => keyLights(page)).toEqual({ enabled: true, afterWrong: 3 });
+    await clickAndRedraw(page, 'settings', AFTER_MISSES); // after 3 comes 0, at once
+    await expect.poll(() => keyLights(page)).toEqual({ enabled: true, afterWrong: 0 });
+    const pictures = await page.evaluate(({ a, b }) => {
+      const buttons = window.__game.scene.getScene('settings').buttons as { options: { iconOnly?: boolean } }[];
+      return [a, b].map((i) => buttons[i]!.options.iconOnly === true);
+    }, { a: KEY_LIGHTS, b: AFTER_MISSES });
+    expect(pictures).toEqual([true, true]);
+
+    const errors = await openGame(page);
+    expect(await keyLights(page)).toEqual({ enabled: true, afterWrong: 0 });
+    await goToMainMenu(page);
+    await addPlayer(page, 'KAI');
+    await expect.poll(() => playerName(page)).toBe('KAI');
+    expect(await keyLights(page)).toEqual({ enabled: false, afterWrong: 2 });
+    // through the room's settings and back, as a player does, then out of the room
+    await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Settings'));
+    await waitForScene(page, 'settings');
+    await clickToolbar(page, 'back');
+    await waitForScene(page, 'profile');
+    await leaveRoom(page);
+    await pickProfile(page, 'TUVI');
+    await expect.poll(() => playerName(page)).toBe('TUVI');
+    expect(await keyLights(page)).toEqual({ enabled: true, afterWrong: 0 });
+    expectNoErrors(errors);
+  });
+
+  test('ft_Y_06.AC1 with the option off no key is lit, even at N = 0 and after misses', async ({ page }) => {
+    const errors = await openGame(page);
+    await page.evaluate(() => window.__game.registry.get('context').profiles.updateKeyLights({ enabled: false, afterWrong: 0 }));
+    await page.evaluate(() => window.__game.registry.get('context').keyboardSwitch.toggle());
+    await openPiece(page, 'Little Steps');
+    await press(page, 61);
+    await press(page, 61);
+    expect(await litKeys(page)).toEqual([]);
+    expectNoErrors(errors);
+  });
+
+  test('ft_Y_06.AC1 with it on and N = 0 the awaited key is lit at once and moves on with the piece', async ({ page }) => {
+    const errors = await openGame(page);
+    await practiseWithLights(page, 0);
+    await expect.poll(() => litKeys(page)).toEqual([LITTLE_STEPS[0]]);
+    await press(page, LITTLE_STEPS[0]!);
+    await expect.poll(() => litKeys(page)).toEqual([LITTLE_STEPS[1]]);
+    expectNoErrors(errors);
+  });
+
+  test('ft_Y_06.AC2 ft_Y_06.AC5 with N = 2 the key lights after the second miss on the note, the count starts again on the next, and the pass costs half', async ({ page }) => {
+    const errors = await openGame(page);
+    await practiseWithLights(page, 2);
+    expect(await litKeys(page)).toEqual([]);
+    await press(page, 61);
+    expect(await litKeys(page)).toEqual([]);
+    await press(page, 61);
+    await expect.poll(() => litKeys(page)).toEqual([LITTLE_STEPS[0]]);
+    await press(page, LITTLE_STEPS[0]!);
+    await expect.poll(() => litKeys(page)).toEqual([]);
+    await press(page, 61); // one miss on the next note is not enough
+    expect(await litKeys(page)).toEqual([]);
+
+    await playWithVirtualPiano(page, LITTLE_STEPS.slice(1));
+    await toScoreScreen(page);
+    const last = await page.evaluate(() => {
+      const attempts = window.__game.registry.get('context').profiles.profile.attempts as { helps: string[]; litKeyLate?: boolean }[];
+      return attempts.at(-1)!;
+    });
+    expect(last).toMatchObject({ helps: ['litKey'], litKeyLate: true });
+    await expect.poll(() => litKeys(page)).toEqual([]);
+    expectNoErrors(errors);
+  });
+});

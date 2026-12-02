@@ -110,7 +110,7 @@ An entry says only what holds now (d151): a later decision that changes one rewr
 | [d115](game.md#d115) | Actions and items share one model, and a painted place is used in its picture | ft_1_20, ft_0_13, ft_1_18, core_09 |
 | [d116](workflow.md#d116) | GitHub issues are for people; agents track their own work as tags in the docs | all |
 | [d117](game.md#d117) | After two idle minutes in the room a screensaver visits the open scenes | ft_1_17, ft_1_18, ft_1_19, ft_1_14 |
-| [d118](art.md#d118) | The band and every screen are warm wood; the cold tones stay in the palette as paints | ft_1_20 |
+| [d118](art.md#d118) | Every screen is warm wood; the cold tones stay in the palette as paints | ft_1_20 |
 | [d119](notation.md#d119) | Every staff lies on a sheet of parchment painted in the game for the staff's size | ft_0_05, ft_1_02a |
 | [d120](notation.md#d120) | Pick-up bars are a short first bar and slurs are drawn and graded as legato | core_09, core_01, core_02, core_10 |
 | [d121](notation.md#d121) | Grace notes (pre-notes) are drawn, heard and played, but never scored or required | core_09, ft_1_02, core_01, core_02 |
@@ -137,7 +137,7 @@ An entry says only what holds now (d151): a later decision that changes one rewr
 | [d147](workflow.md#d147) | Unfinished work merges early behind a flag that is off by default instead of waiting on a long branch |  |
 | [d151](workflow.md#d151) | Docs say only what is relevant: the current state, what is planned or partly built, and future or shelved ideas still wanted; anything else is deleted with no trace |  |
 | [d152](workflow.md#d152) | Decisions are kept as one short entry each in seven ledgers by area, not one file each |  |
-| [d153](workflow.md#d153) | Lean: a builder and a painter, an architect that sets one playable goal a week; no work packages, mailboxes, board, scan or triage |  |
+| [d153](workflow.md#d153) | Lean: a builder and a painter, an architect that keeps the barrel level (d283); no work packages, mailboxes, board, scan or triage |  |
 | [d154](art.md#d154) | The student is drawn as a child of about three heads on the template: pick A | ft_1_24, ft_1_22 |
 | [d155](notation.md#d155) | Beams and sixteenths are drawn by our own staff renderer, by the common engraving rules | core_09, ft_Y_04 |
 | [d156](art.md#d156) | What is organic in a painted place moves live, seeded by the day, on one wind: water, fire, beam, fish, gulls, sparks, fireflies and spray | ft_1_19, ft_1_18, ft_1_07 |
@@ -160,7 +160,7 @@ An entry says only what holds now (d151): a later decision that changes one rewr
 | [d174](art.md#d174) | Sky and background are butter smooth; grain and pixel-art crispness lie only on things | ft_1_19 |
 | [d175](art.md#d175) | The southern harbour is a big heavy stone quay seen from west to east, with only the pier, water and visitors' boats, and a world under the water | ft_1_19 |
 | [d176](art.md#d176) | The terrace is the village plaza: a deck on piles over the beach with wooden rails and a small watchtower, no boat, and torches lit at night | ft_1_19 |
-| [d177](art.md#d177) | Meeting a character: the line floats over the speaker's head in their own colour, the tug is a rope board in the band, and Puuvaim is a burl face only there when available | ft_1_21, ft_1_22 |
+| [d177](art.md#d177) | Meeting a character: the line floats over the speaker's head in their own colour, the tug is a rope board along the screen's foot, and Puuvaim is a burl face only there when available | ft_1_21, ft_1_22 |
 | [d178](art.md#d178) | The circle of fifths is a ship's helm whose rim is the ring of counts | ft_1_28 |
 | [d179](game.md#d179) | Keri's place words: the north jetty is for the warden and special characters, most visitors land at the southern docks; the terrace is before the main door, the garden at the house's south-east end | ft_1_19, ft_1_27 |
 | [d180](game.md#d180) | Every place where a painting swaps a real Keri feature for an MI one is logged as a decision; lore and a tour-guide layer are documented only | ft_1_18, ft_1_19 |
@@ -175,7 +175,6 @@ An entry says only what holds now (d151): a later decision that changes one rewr
 | [d189](game.md#d189) | Screens say each thing once: no text that repeats a picture, no hint lines, symbol buttons, and a set of options is one cycling button; every grade is five stars |  |
 | [d190](game.md#d190) | At most ten players, each with a unique name; the admin unlocks with the password for 30 minutes and can lock again by hand |  |
 | [d191](game.md#d191) | The book in the player's room stays hidden; everything goes through the piano |  |
-| [d192](game.md#d192) | A player named "tester" (letter case and spaces aside) has every scene open as soon as it is built, a closed one included | ft_1_19 |
 | [d193](game.md#d193) | A student's curriculum level is not tracked; a piece's `level` is only the rule set it is linted against |  |
 | [d194](game.md#d194) | The teacher lands at the southern port; walkers show on the map only while they move, each with its own visiting days, along the paths or the coast | ft_1_24, ft_1_25, ft_1_27 |
 | [d195](notation.md#d195) | The piece maker's entry: few items that each cycle, a guessed next length, an Auto time and quick keys | ft_1_02a, ft_1_02d |
@@ -229,7 +228,7 @@ An entry says only what holds now (d151): a later decision that changes one rewr
 | [d245](art.md#d245) | When grain is asked for, the painter first asks which is meant before changing a picture |  |
 | [d246](art.md#d246) | The house on Keri is painted as several scenes, in order: first the right wing looking east toward the lighthouse, then the facade | ft_1_19 |
 | [d247](game.md#d247) | Characters on Keri carry names from folklore; the teacher alone keeps the generic name Õpetaja | ft_1_21, ft_1_22 |
-| [d248](game.md#d248) | The teacher's screens are administrative: no gameplay and no band, only the plain toolbar | ft_1_26 |
+| [d248](game.md#d248) | The teacher's screens are administrative: no gameplay, no strip or bubble, only the plain toolbar | ft_1_26 |
 | [d249](game.md#d249) | Asking a character who they are is a short lesson of its own, in folklore, science or philosophy | ft_1_21, ft_1_22 |
 | [d250](game.md#d250) | A pass on the map of Keri changes only the places it was asked to change, and never moves a place to make it easier to paint | ft_1_18 |
 | [d251](art.md#d251) | Scenery motion is smooth, never stepped: sky and sea move without extra painted frames, the ground stays still and plants sway only a little | ft_1_19 |
@@ -293,4 +292,10 @@ An entry says only what holds now (d151): a later decision that changes one rewr
 | [d311](game.md#d311) | A closed place on the map is pressable and its name bubble says it is not open yet | ft_1_19, ft_1_18 |
 | [d312](game.md#d312) | While the student plays (practice, learning, a tug, a teaching), the game speaks in symbols and numbers, never in sentences | ft_1_21, ft_1_22, ft_1_32, ft_0_08 |
 | [d313](game.md#d313) | A parent sends real-life errands from a phone page on the home network; a carrier the parent picks brings the list into the room after one short play, and a finished list pays game coins, errand coins traded for real money, or a real-life token | ft_Y_17 |
+| [d314](art.md#d314) | Two grades in one picture: the place is nostalgic 1991 pixel art, and its small living details are made to the highest grade the stack allows | ft_1_19, ft_1_18 |
+| [d315](stack.md#d315) | The phone pages of the home port (errands, the teacher's phone) are for the household on the home network only, the teacher's phone is the parent's for now, and their security model is a must: every control in `docs/home-network-security.md` has a test or a human check before the feature counts as done | ft_Y_17, ft_Y_18, ft_Y_19 |
+| [d316](game.md#d316) | Every player may set their own password or PIN, kept in one per-device record outside every profile; the admin resets it | ft_1_07 |
+| [d317](game.md#d317) | A power user is a player the admin marked who has their own password on; only then do they see every closed and in-development part of the game and run the errand manager | ft_Y_20, ft_1_19, ft_Y_17 |
+| [d318](game.md#d318) | A snippet mission is written and sent on the laptop, from the teacher's screen, as an errand list of its own carrier and prize; the parent's page only shows its goal and progress, and confirms it or sends it back | ft_Y_21, ft_Y_17, ft_1_26 |
+| [d319](game.md#d319) | How loud the game's sounds are is a player's own preference, set on the settings book's Sound page, not with how a piece is learned | ft_1_40 |
 <!-- /docs:index -->

@@ -7,16 +7,26 @@
  * (TODO(architect, R3) in ft_Y_17).
  */
 import { z } from 'zod';
+import { MAX_WEEKS, weekSchema } from './week';
 import { idSchema } from '../contracts';
+import { goalReached, snippetAfterLap, snippetProgressSchema, snippetSchema, startProgress, type Snippet } from './snippet';
 
 export const MAX_ERRANDS = 8;
 /** The pictures a parent picks an errand by, the treats a token stands for, and the custom visitors (ids of the painter's pictures). */
 export const ERRAND_PICTURES = ['bed', 'dishes', 'teeth', 'tidy-room', 'trash', 'homework', 'pet', 'shoes', 'laundry', 'clothes', 'table', 'plants', 'other'] as const;
+/** The picture of a snippet mission (ft_Y_21): sent from the teacher's screen on the laptop, never picked on the parent's page. */
+export const SNIPPET_PICTURE = 'snippet';
 export const TOKENS = ['movie-cassette', 'ice-cream', 'ticket'] as const;
 export const VISITORS = ['cinema-operator', 'ice-cream-seller'] as const;
 export const DEFAULT_COIN_CENTS = 50;
 /** The values the parent picks an errand coin's worth from, in cents (the parent's page offers only these). */
 export const COIN_PRESETS = [50, 100, 150, 200] as const;
+/**
+ * Ready lines the parent picks at the moment of a reminder or a send-back, beside the line written with the list (string
+ * keys `errands.ready.<id>`, said by the carrier in the game's language). AX-3 provisional (TODO(architect) in ft_Y_17).
+ */
+export const READY_LINES = ['not-yet', 'today', 'help'] as const;
+export type ReadyLine = (typeof READY_LINES)[number];
 
 /** Text the parent typed: shown as text only, never as markup (Security in the feature file); no control characters. */
 function parentText(max: number) {
@@ -30,15 +40,20 @@ export type ErrandState = z.infer<typeof errandStateSchema>;
 export const errandSchema = z.strictObject({
   /** `e1`, `e2`, ... in the list's order. */
   id: idSchema,
-  /** The errand's picture (the painter draws them; TODO(painter) in ft_Y_17). */
-  picture: z.enum(ERRAND_PICTURES),
+  /** The errand's picture (the painter draws them; TODO(painter) in ft_Y_17); `snippet` for a snippet mission. */
+  picture: z.enum([...ERRAND_PICTURES, SNIPPET_PICTURE]),
   words: parentText(60),
   /** The follow-up line the carrier says once after a send-back; a plain default when the parent wrote none. */
   line: z.exactOptional(parentText(120)),
   state: errandStateSchema,
-  /** Sent back, and the carrier has not yet come with the line. */
+  /** Sent back or reminded, and the carrier has not yet come with the line. */
   lineOwed: z.boolean(),
-});
+  /** The ready line the parent picked for the owed line, said instead of the written one; none means the written one. */
+  ready: z.exactOptional(z.enum(READY_LINES)),
+  /** A snippet mission (ft_Y_21): the bars and the goal, and where the student is; only under the snippet picture. */
+  snippet: z.exactOptional(snippetSchema),
+  progress: z.exactOptional(snippetProgressSchema),
+}).refine((e) => (e.picture === SNIPPET_PICTURE) === (e.snippet !== undefined) && (e.snippet !== undefined) === (e.progress !== undefined), 'a snippet has its picture and its progress');
 export type Errand = z.infer<typeof errandSchema>;
 
 /** Who brings the list, its follow-ups and its prize: Kiur, a wanderer (ft_1_37), or a custom visitor drawn for a treat. */
@@ -59,8 +74,11 @@ export const prizeSchema = z.discriminatedUnion('kind', [
 ]);
 export type Prize = z.infer<typeof prizeSchema>;
 
-/** sent: the carrier waits in the doorway; delivered: in the backpack; complete: all confirmed, the prize owed; prized: closed. */
-export const listStateSchema = z.enum(['sent', 'delivered', 'complete', 'prized']);
+/**
+ * sent: the carrier waits in the doorway; delivered: in the backpack; complete: all confirmed, the prize owed; prized: closed;
+ * withdrawn: taken back by the parent before it was complete (closed, nothing granted).
+ */
+export const listStateSchema = z.enum(['sent', 'delivered', 'complete', 'prized', 'withdrawn']);
 
 export const errandListSchema = z.strictObject({
   id: idSchema,
@@ -91,8 +109,32 @@ export const historyEntrySchema = z.strictObject({
   ref: idSchema,
   coins: z.int().min(1),
   balance: z.int(),
+  /** A grant: what one coin was worth the day it was earned, in cents (a coin is cashed at it). None in a grant written before. */
+  cents: z.exactOptional(z.int().min(1).max(100_000)),
 });
 export type HistoryEntry = z.infer<typeof historyEntrySchema>;
+
+/**
+ * The phones' own record of errand coins (SEC-12 in docs/home-network-security.md): what a parent's phone made owed (a list it
+ * completed whose prize is errand coins) and paid (a cash-in it marked paid). It is signed with a key only the phones hold
+ * (`src/io/home/ledgerSeal.ts`), so the laptop can keep it but not change it; `ledger.ts` compares the history with it.
+ */
+export const ledgerEntrySchema = z.strictObject({
+  kind: z.enum(['granted', 'paid']),
+  player: z.string().min(1).max(64),
+  ref: idSchema,
+  coins: z.int().min(1),
+  /** A grant: what one coin of it is worth, as the history line will say (the coin value set by a phone). */
+  cents: z.exactOptional(z.int().min(1).max(100_000)),
+});
+export type LedgerEntry = z.infer<typeof ledgerEntrySchema>;
+export const ledgerSchema = z.strictObject({
+  /** Raised on every change, so a phone that saw a later record notices an older one put back. */
+  seq: z.int().min(1),
+  entries: z.array(ledgerEntrySchema).max(100_000),
+  mac: z.string().regex(/^[0-9a-f]{64}$/u, 'mac is 64 lowercase hex digits'),
+});
+export type Ledger = z.infer<typeof ledgerSchema>;
 
 export const playerSchema = z.strictObject({ id: z.string().min(1).max(64), name: z.string().min(1).max(40) });
 export type Player = z.infer<typeof playerSchema>;
@@ -120,6 +162,10 @@ export const errandBookSchema = z.strictObject({
   history: z.array(historyEntrySchema),
   /** Errands saved for later lists (none in a book written before they existed). */
   saved: z.array(savedErrandSchema).max(MAX_SAVED).default([]),
+  /** The phones' signed record (SEC-12); none until a phone first changes the book. */
+  ledger: z.exactOptional(ledgerSchema),
+  /** Each player's week for the phone page (ft_Y_18.AC6), written by the game; none until the first. */
+  weeks: z.exactOptional(z.array(weekSchema).max(MAX_WEEKS)),
 });
 export type ErrandBook = z.infer<typeof errandBookSchema>;
 
@@ -163,7 +209,7 @@ export function setCoinCents(book: ErrandBook, cents: number): Step {
 
 /** The player's list that is not closed yet (one at most). */
 export function openListOf(book: ErrandBook, player: string): ErrandList | undefined {
-  return book.lists.find((l) => l.player === player && l.state !== 'prized');
+  return book.lists.find((l) => l.player === player && l.state !== 'prized' && l.state !== 'withdrawn');
 }
 
 /** What the parent's page sends: the errands without ids or states. */
@@ -172,13 +218,16 @@ export interface ListDraft {
   readonly player: string;
   readonly carrier: Carrier;
   readonly prize: Prize;
-  readonly errands: readonly { readonly picture: string; readonly words: string; readonly line?: string }[];
+  /** A snippet mission comes only from the teacher's screen on the laptop (ft_Y_21), never from the parent's page. */
+  readonly errands: readonly { readonly picture: string; readonly words: string; readonly line?: string; readonly snippet?: Snippet }[];
 }
 
 export function sendList(book: ErrandBook, draft: ListDraft): Step {
   const parsed = errandListSchema.safeParse({
     id: draft.id, player: draft.player, carrier: draft.carrier, prize: draft.prize, state: 'sent',
-    errands: draft.errands.map((e, i) => ({ ...e, id: `e${i + 1}`, state: 'open', lineOwed: false })),
+    errands: draft.errands.map((e, i) => ({
+      ...e, id: `e${i + 1}`, state: 'open', lineOwed: false, ...(e.snippet ? { progress: startProgress(e.snippet) } : {}),
+    })),
   });
   if (!parsed.success) return refuse('bad-list');
   if (!book.players.some((p) => p.id === draft.player)) return refuse('no-player');
@@ -212,14 +261,33 @@ function errandStep(book: ErrandBook, listId: string, errandId: string, from: re
   });
 }
 
-/** The student ticks an open or sent-back errand. */
+/** The errand's list and the errand, when it is a snippet; a chore is refused. */
+function isSnippet(book: ErrandBook, listId: string, errandId: string): boolean {
+  return book.lists.find((l) => l.id === listId)?.errands.find((e) => e.id === errandId)?.snippet !== undefined;
+}
+
+/** The student ticks an open or sent-back errand; a snippet only ticks itself, by its laps (ft_Y_21.AC7). */
 export function tickErrand(book: ErrandBook, listId: string, errandId: string): Step {
+  if (isSnippet(book, listId, errandId)) return refuse('wrong-state');
   return errandStep(book, listId, errandId, ['open', 'sent-back'], (e) => ({ ...e, state: 'ticked' }));
 }
 
-/** The student unticks: it is open again. */
+/** The student unticks: it is open again. A snippet cannot be unticked. */
 export function untickErrand(book: ErrandBook, listId: string, errandId: string): Step {
+  if (isSnippet(book, listId, errandId)) return refuse('wrong-state');
   return errandStep(book, listId, errandId, ['ticked'], (e) => ({ ...e, state: 'open' }));
+}
+
+/**
+ * A lap of a snippet played (ft_Y_21): its tempo and count move by `snippetAfterLap`, and the goal reached ticks it. Only an
+ * open or sent-back snippet of a delivered list takes laps.
+ */
+export function snippetLap(book: ErrandBook, listId: string, errandId: string, clean: boolean): Step {
+  if (!isSnippet(book, listId, errandId)) return refuse('wrong-state');
+  return errandStep(book, listId, errandId, ['open', 'sent-back'], (e) => {
+    const progress = snippetAfterLap(e.snippet!, e.progress!, clean);
+    return { ...e, progress, ...(goalReached(e.snippet!, progress) ? { state: 'ticked' as const } : {}) };
+  });
 }
 
 /** The parent confirms a ticked errand: sealed. The last one confirmed makes the list complete. */
@@ -227,9 +295,63 @@ export function confirmErrand(book: ErrandBook, listId: string, errandId: string
   return errandStep(book, listId, errandId, ['ticked'], (e) => ({ ...e, state: 'confirmed' }));
 }
 
-/** The parent sends a ticked errand back: open again, and the carrier owes the follow-up line once. */
-export function sendBack(book: ErrandBook, listId: string, errandId: string): Step {
-  return errandStep(book, listId, errandId, ['ticked'], (e) => ({ ...e, state: 'sent-back', lineOwed: true }));
+/** The owed line: the ready one picked, or (none picked) the written one. */
+function owe(errand: Errand, ready: ReadyLine | undefined): Errand {
+  const next: Errand = { ...errand, lineOwed: true };
+  if (ready) next.ready = ready;
+  else delete next.ready;
+  return next;
+}
+
+/**
+ * The parent sends a ticked errand back: open again, and the carrier owes the follow-up line once (or the ready one picked).
+ * A snippet starts again from its start tempo (ft_Y_21.AC6).
+ */
+export function sendBack(book: ErrandBook, listId: string, errandId: string, ready?: ReadyLine): Step {
+  return errandStep(book, listId, errandId, ['ticked'], (e) => ({
+    ...owe(e, ready), state: 'sent-back', ...(e.snippet ? { progress: startProgress(e.snippet) } : {}),
+  }));
+}
+
+/** The parent reminds an errand not ticked (open or sent back): it stays as it is, and the carrier owes a line once. */
+export function remindErrand(book: ErrandBook, listId: string, errandId: string, ready?: ReadyLine): Step {
+  return errandStep(book, listId, errandId, ['open', 'sent-back'], (e) => owe(e, ready));
+}
+
+/** The parent takes back a list not yet complete: it closes with nothing granted (the carrier leaves, it leaves the backpack). */
+export function takeBack(book: ErrandBook, listId: string): Step {
+  return withList(book, listId, (list) => (list.state === 'sent' || list.state === 'delivered' ? { ...list, state: 'withdrawn' } : 'wrong-state'));
+}
+
+/** What the parent's page sends to change a list: an errand that names `keep` is that errand of the list, state and all. */
+export interface ListChange {
+  readonly carrier: Carrier;
+  readonly prize: Prize;
+  readonly errands: readonly { readonly keep?: string; readonly picture: string; readonly words: string; readonly line?: string }[];
+}
+
+/**
+ * The parent changes a list not yet complete: kept errands keep their id and state and take the new picture and words, new
+ * ones come open with the next ids, the rest are dropped. A delivered list whose errands are all confirmed is then complete.
+ */
+export function changeList(book: ErrandBook, listId: string, change: ListChange): Step {
+  return withList(book, listId, (list) => {
+    if (list.state !== 'sent' && list.state !== 'delivered') return 'wrong-state';
+    const kept = change.errands.flatMap((e) => (e.keep === undefined ? [] : [e.keep]));
+    if (new Set(kept).size !== kept.length || kept.some((id) => !list.errands.some((e) => e.id === id))) return 'bad-list';
+    let next = Math.max(0, ...list.errands.map((e) => Number(e.id.slice(1)) || 0));
+    const errands = change.errands.map(({ keep, ...e }) => {
+      const old = list.errands.find((o) => o.id === keep);
+      if (!old) return { ...e, id: `e${++next}`, state: 'open', lineOwed: false };
+      const kept: Errand = { ...old, picture: e.picture as Errand['picture'], words: e.words };
+      if (e.line === undefined) delete kept.line;
+      else kept.line = e.line;
+      return kept;
+    });
+    const state = list.state === 'delivered' && errands.length > 0 && errands.every((e) => e.state === 'confirmed') ? 'complete' : list.state;
+    const parsed = errandListSchema.safeParse({ ...list, carrier: change.carrier, prize: change.prize, errands, state });
+    return parsed.success ? parsed.data : 'bad-list';
+  });
 }
 
 /** The carrier came and said the follow-up line. */
@@ -238,7 +360,9 @@ export function lineSaid(book: ErrandBook, listId: string, errandId: string): St
     const errand = list.errands.find((e) => e.id === errandId);
     if (!errand) return 'no-errand';
     if (!errand.lineOwed) return 'wrong-state';
-    return { ...list, errands: list.errands.map((e) => (e === errand ? { ...e, lineOwed: false } : e)) };
+    const said: Errand = { ...errand, lineOwed: false };
+    delete said.ready;
+    return { ...list, errands: list.errands.map((e) => (e === errand ? said : e)) };
   });
 }
 
@@ -249,7 +373,8 @@ export function coinBalance(book: ErrandBook, player: string): number {
 
 function addHistory(book: ErrandBook, kind: HistoryEntry['kind'], player: string, ref: string, coins: number): ErrandBook {
   const balance = coinBalance(book, player) + (kind === 'granted' ? coins : -coins);
-  return { ...book, history: [...book.history, { kind, player, ref, coins, balance }] };
+  const line: HistoryEntry = { kind, player, ref, coins, balance, ...(kind === 'granted' ? { cents: book.coinCents } : {}) };
+  return { ...book, history: [...book.history, line] };
 }
 
 /** The carrier gave the prize of a complete list: it closes, and errand coins go into the history. */
@@ -288,9 +413,42 @@ export function markPaid(book: ErrandBook, cashInId: string): Step {
   return done(ask.item.kind === 'errand-coins' ? addHistory(next, 'paid', ask.player, ask.id, ask.item.count) : next);
 }
 
-/** The sum of a cash-in in euro cents (a token has none). */
+/**
+ * The parent says not now to a cash-in still asked (a mismatch too): the ask closes and the coins or the token are the
+ * student's again, to ask once more. Nothing is paid and no history line is written.
+ */
+export function declineCashIn(book: ErrandBook, cashInId: string): Step {
+  const ask = book.cashIns.find((c) => c.id === cashInId);
+  if (!ask) return refuse('no-cash-in');
+  if (ask.state !== 'asked') return refuse('wrong-state');
+  return done({ ...book, cashIns: book.cashIns.filter((c) => c !== ask) });
+}
+
+/**
+ * The sum of a cash-in in euro cents (a token has none). Each coin is worth what it was worth the day it was earned (the
+ * maintainer's rule, ft_Y_17): the oldest coins go first, after those paid out and those of the player's earlier open asks;
+ * a grant written before coins kept their value, or a coin past the history (a mismatch), counts at the value set now.
+ */
 export function cashInCents(book: ErrandBook, ask: CashIn): number {
-  return ask.item.kind === 'errand-coins' ? ask.item.count * book.coinCents : 0;
+  if (ask.item.kind !== 'errand-coins') return 0;
+  const values: number[] = [];
+  let spent = 0;
+  for (const h of book.history) {
+    if (h.player !== ask.player) continue;
+    // a paid cash-in: the coins paid out before its own line
+    if (h.kind === 'paid' && h.ref === ask.id) break;
+    if (h.kind === 'granted') for (let i = 0; i < h.coins; i++) values.push(h.cents ?? book.coinCents);
+    else spent += h.coins;
+  }
+  if (ask.state === 'asked') {
+    for (const c of book.cashIns) {
+      if (c === ask) break;
+      if (c.player === ask.player && c.state === 'asked' && c.item.kind === 'errand-coins') spent += c.item.count;
+    }
+  }
+  let sum = 0;
+  for (let i = spent; i < spent + ask.item.count; i++) sum += values[i] ?? book.coinCents;
+  return sum;
 }
 
 /** Whether each history line of the player follows from the one before (a line changed by hand breaks the chain). */

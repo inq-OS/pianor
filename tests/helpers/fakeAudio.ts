@@ -7,6 +7,7 @@ export class FakeParam {
   setTargetAtTime(v: number, t: number, c: number) { this.calls.push({ type: 'target', args: [v, t, c] }); return this; }
   linearRampToValueAtTime(v: number, t: number) { this.calls.push({ type: 'linear', args: [v, t] }); return this; }
   exponentialRampToValueAtTime(v: number, t: number) { this.calls.push({ type: 'exp', args: [v, t] }); return this; }
+  cancelScheduledValues(t: number) { this.calls.push({ type: 'cancel', args: [t] }); return this; }
 }
 
 export class FakeNode {

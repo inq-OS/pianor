@@ -124,7 +124,12 @@ test.describe('settings', () => {
     await waitForScene(page, 'menu');
 
     await openSettings(page);
-    await clickAndRedraw(page, 'settings', LINES); // after the last choice comes the first again
+    await clickAndRedraw(page, 'settings', LINES); // two, then three and four lines (ft_0_16.AC9), all, and the first again
+    await expect.poll(() => settings(page)).toEqual({ lines: 3, barsPerLine: 4 });
+    expect(await shows(page, LINES)).toBe('3');
+    await clickAndRedraw(page, 'settings', LINES);
+    await expect.poll(() => settings(page)).toEqual({ lines: 4, barsPerLine: 4 });
+    await clickAndRedraw(page, 'settings', LINES);
     await expect.poll(() => settings(page)).toEqual({ lines: 'all', barsPerLine: 4 });
     await clickAndRedraw(page, 'settings', LINES);
     await expect.poll(() => settings(page)).toEqual({ lines: 1, barsPerLine: 4 });
@@ -140,9 +145,9 @@ test.describe('settings', () => {
     await openGame(page);
     await openSettings(page);
     await clickAndRedraw(page, 'settings', LINES);
-    await expect.poll(() => settings(page)).toEqual({ lines: 'all', barsPerLine: 'auto' });
+    await expect.poll(() => settings(page)).toEqual({ lines: 3, barsPerLine: 'auto' });
     const errors = await openGame(page);
-    expect(await settings(page)).toEqual({ lines: 'all', barsPerLine: 'auto' });
+    expect(await settings(page)).toEqual({ lines: 3, barsPerLine: 'auto' });
     expectNoErrors(errors);
   });
 
@@ -527,10 +532,11 @@ test.describe('the settings\' rows on a taller main area (ft_1_20)', () => {
       });
     };
     const staffPage = await grid(0), learnPage = await grid(1);
-    expect(staffPage.rows.length).toBe(4);
+    // both pages hold five rows now: the staff page's fifth is the key lights (ft_Y_06)
+    expect(staffPage.rows.length).toBe(5);
     expect(learnPage.rows.length).toBe(5);
     // the same rows on both pages: nothing moves when the page turns
-    expect(learnPage.rows.slice(0, 4)).toEqual(staffPage.rows);
+    expect(learnPage.rows).toEqual(staffPage.rows);
     const step = learnPage.rows[1]! - learnPage.rows[0]!;
     expect(step - learnPage.height).toBeGreaterThanOrEqual(3);
     expect(learnPage.rows[0]! - learnPage.height / 2).toBeGreaterThanOrEqual(learnPage.pageTop);

@@ -1,7 +1,8 @@
 import { printedBar } from '../core/chart';
 import { barStrip, learnStatsLayout, statsGraph, type LearnStatsLayout, type StatsGraph, type StripCell } from '../core/layout/learnStatsLayout';
 import { rectCentre, rectRight, type Rect } from '../core/layout/rect';
-import type { LearnTest } from '../core/learn/progress';
+import type { CurriculumPiece } from '../core/curriculum/curriculum';
+import type { LearnProgress, LearnTest } from '../core/learn/progress';
 import {
   barProfile, DAY_FILTERS, DEFAULT_STATS_FILTER, filterTests, focusHints, KIND_FILTERS, MEASURES, measureSeries, seriesTrend, type Focus, type Measure, type StatsFilter,
 } from '../core/learn/stats';
@@ -10,6 +11,7 @@ import { focusLine, MEANING_PAGES, meaningLine, measureValue } from '../core/tex
 import { pieceTitle } from '../core/text/pieceTitle';
 import { t, type StringKey } from '../core/text/strings';
 import { dayString } from '../io/teacher/teacherDesk';
+import { guardTeacher } from './adminGuard';
 import { contextOf } from './context';
 import { startScene } from './scenes';
 import { createBitmap } from './ui/pixel/bitmap';
@@ -24,6 +26,8 @@ export interface LearnStatsData {
   chartId: string;
   /** A song's play (ft_1_36): handed back to the score screen, so its Back still leads to the song. */
   fromSong?: SongReturn | undefined;
+  /** Opened from the teacher's piece page (ft_1_32.AC25): this player's records, behind her lock, and Back goes to that page. */
+  forTeacher?: { player: string; draft: CurriculumPiece } | undefined;
 }
 
 const MONTHS: readonly StringKey[] = ['month.1', 'month.2', 'month.3', 'month.4', 'month.5', 'month.6', 'month.7', 'month.8', 'month.9', 'month.10', 'month.11', 'month.12'];
@@ -67,17 +71,50 @@ export class LearnStatsScene extends PixelScene {
 
   private fromSong: SongReturn | undefined = undefined;
 
+  /** The player whose records the teacher reads, or null for the active player's own. */
+  private teacherFor: string | null = null;
+  /** Her unsaved piece, handed back to her piece page as it was. */
+  private teacherDraft: CurriculumPiece | null = null;
+  /** The teacher's player's records as read from the save; null while they are read, or when they cannot be. */
+  private records: LearnProgress | null = null;
+  /** The teacher's player's save could not be read. */
+  private failed = false;
+
   init(data: LearnStatsData): void {
     this.chartId = data.chartId;
     this.fromSong = data.fromSong;
     this.filter = DEFAULT_STATS_FILTER;
     this.help = null;
+    this.teacherFor = data.forTeacher?.player ?? null;
+    this.teacherDraft = data.forTeacher?.draft ?? null;
+    this.records = null;
+    this.failed = false;
+    // for the teacher an administrative screen (ft_1_26): the toolbar without the player's name, XP or settings
+    this.keepsToolbar = this.teacherFor !== null;
+    this.toolbarPlayer = this.teacherFor === null;
+  }
+
+  override create(): void {
+    super.create();
+    const player = this.teacherFor;
+    if (player === null) return;
+    guardTeacher(this);
+    void contextOf(this).profiles.learnProgressFor(player, this.chartId).then((records) => {
+      if (!this.scene.isActive()) return;
+      this.records = records;
+      this.failed = records === null;
+      this.redraw();
+    });
   }
 
   protected override back(): void {
     if (this.help !== null) {
       this.help = null;
       this.redraw();
+      return;
+    }
+    if (this.teacherFor !== null) {
+      startScene(this, 'teacherPiece', { player: this.teacherFor, piece: this.chartId, ...(this.teacherDraft ? { draft: this.teacherDraft } : {}) });
       return;
     }
     startScene(this, 'results', { chartId: this.chartId, ...(this.fromSong ? { fromSong: this.fromSong } : {}) });
@@ -90,7 +127,12 @@ export class LearnStatsScene extends PixelScene {
     if (!chart) return;
     const layout = learnStatsLayout(width, height, MEASURES.length, this.bandShown ? { rightInset: width - this.cornerStrip.right } : {});
     this.sky();
-    const progress = profiles.learnProgressOf(this.chartId);
+    if (this.failed) {
+      this.label(layout.title.x, layout.title.y, t('admin.failed'), C.red, { maxWidth: layout.title.w });
+      return;
+    }
+    const progress = this.teacherFor === null ? profiles.learnProgressOf(this.chartId) : this.records;
+    if (progress === null) return;
     const all = progress.tests ?? [];
     const baseline = baselineBpm(progress.bpm ?? []);
     const titleX = this.titleX(layout.title.x);

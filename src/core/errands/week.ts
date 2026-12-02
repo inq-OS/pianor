@@ -1,0 +1,41 @@
+/**
+ * Each player's week on the phone page (ft_Y_18.AC6): the minutes of each day this week, the level with its XP filled and
+ * the curriculum pieces with deadline and how far each is learned, in numbers only. The game writes the open room's player's
+ * week into the home book; the page only shows it and when it was written. No practice details beyond these numbers. Pure.
+ */
+import { z } from 'zod';
+
+/** Curriculum pieces kept per player: the most urgent first. */
+export const MAX_WEEK_PIECES = 12;
+
+export const weekSchema = z.strictObject({
+  player: z.string().min(1).max(64),
+  /** When the game wrote it, in milliseconds since 1970 (a number: the Windows server would turn a time string into its own date). */
+  written: z.int().min(0),
+  /** Minutes played on each day of this week, Monday first. */
+  minutes: z.array(z.int().min(0).max(24 * 60)).length(7),
+  /** Today's place in `minutes`. */
+  today: z.int().min(0).max(6),
+  level: z.int().min(1).max(1000),
+  /** The share of the level's XP filled, 0 to 1. */
+  progress: z.number().min(0).max(1),
+  pieces: z.array(z.strictObject({
+    title: z.string().min(1).max(80),
+    deadline: z.string().regex(/^\d{4}-\d{2}-\d{2}$/u),
+    /** The level of the last plays (0 to 100), none under three plays; and what the teacher expects at the deadline. */
+    level: z.int().min(0).max(100).nullable(),
+    expected: z.int().min(0).max(200),
+  })).max(MAX_WEEK_PIECES),
+});
+export type Week = z.infer<typeof weekSchema>;
+
+/** At most one week a player, for at most this many players. */
+export const MAX_WEEKS = 16;
+
+/** The weeks with this player's put in (in place of an older one); a week that does not pass its shape is left out. */
+export function withWeek<T extends { weeks?: Week[] }>(book: T, week: Week): T {
+  const parsed = weekSchema.safeParse(week);
+  if (!parsed.success) return book;
+  const others = (book.weeks ?? []).filter((w) => w.player !== week.player);
+  return { ...book, weeks: [...others, parsed.data].slice(-MAX_WEEKS) };
+}

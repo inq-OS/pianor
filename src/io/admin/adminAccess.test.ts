@@ -51,28 +51,27 @@ describe('the admin settings on a store', () => {
   });
 });
 
-describe('the grade-note-length switch on a store (core_01.AC9)', () => {
-  it('core_01.AC9: is on on a fresh device, and off once turned off', async () => {
-    const access = createAdminAccess(new MemoryStore());
-    expect(await access.settings()).toEqual({ gradeNoteLength: true, pianoSound: 'full' });
-    await access.setGradeNoteLength(false);
-    expect(await access.settings()).toEqual({ gradeNoteLength: false, pianoSound: 'full' });
-    await access.setGradeNoteLength(true);
-    expect(await access.settings()).toEqual({ gradeNoteLength: true, pianoSound: 'full' });
+describe('no note-length switch on a store (core_01.AC9)', () => {
+  it('core_01.AC9: offers no switch, and a record that turned it off reads without it', async () => {
+    const store = new MemoryStore();
+    const access = createAdminAccess(store);
+    expect('setGradeNoteLength' in access).toBe(false);
+    await store.set(ADMIN_SETTINGS_KEY, JSON.stringify({ schemaVersion: 1, gradeNoteLength: false, pianoSound: 'full' }));
+    expect(await access.settings()).toEqual({ pianoSound: 'full' });
   });
 
-  it('core_01.AC9: keeps its own record and leaves the password record alone', async () => {
+  it('core_01.AC9: the settings keep their own record and leave the password record alone', async () => {
     const store = new MemoryStore();
     await store.set(ADMIN_RECORD_KEY, 'the record');
-    await createAdminAccess(store).setGradeNoteLength(false);
+    await createAdminAccess(store).setPianoSound('light');
     expect(await store.get(ADMIN_RECORD_KEY)).toBe('the record');
-    expect(JSON.parse((await store.get(ADMIN_SETTINGS_KEY))!)).toEqual({ schemaVersion: 1, gradeNoteLength: false, pianoSound: 'full' });
+    expect(JSON.parse((await store.get(ADMIN_SETTINGS_KEY))!)).toEqual({ schemaVersion: 1, pianoSound: 'light' });
   });
 
-  it('core_01.AC9: a store that cannot be read means on', async () => {
+  it('a store that cannot be read means the defaults', async () => {
     const store = new MemoryStore();
     store.get = () => Promise.reject(new Error('blocked'));
-    expect(await createAdminAccess(store).settings()).toEqual({ gradeNoteLength: true, pianoSound: 'full' });
+    expect(await createAdminAccess(store).settings()).toEqual({ pianoSound: 'full' });
   });
 });
 
@@ -100,11 +99,11 @@ describe('the admin unlock window (ft_1_07.AC8)', () => {
 });
 
 describe('the piano sound switch on a store (ft_0_07.AC3)', () => {
-  it('ft_0_07.AC3 is the full piano on a fresh device, light once chosen, and leaves the note-length switch alone', async () => {
+  it('ft_0_07.AC3 is the full piano on a fresh device, and light once chosen', async () => {
     const access = createAdminAccess(new MemoryStore());
-    await access.setGradeNoteLength(false);
+    expect((await access.settings()).pianoSound).toBe('full');
     await access.setPianoSound('light');
-    expect(await access.settings()).toEqual({ gradeNoteLength: false, pianoSound: 'light' });
+    expect(await access.settings()).toEqual({ pianoSound: 'light' });
     await access.setPianoSound('full');
     expect((await access.settings()).pianoSound).toBe('full');
   });

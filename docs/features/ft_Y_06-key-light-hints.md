@@ -3,8 +3,8 @@ id: "ft_Y_06"
 title: "Key-light hints"
 scope: "Light the next key on the EZ-220 as a hint with a cost; an option to switch it on and to light a key after N wrong presses"
 effort: "simple"
-status: "rule and save fields built (settings.keyLights, save v11); settings screen and scene wiring open; real lighting needs ft_0_01"
-completeness: 50
+status: "built on the on-screen keyboard: settings rows, practice wiring, half-cost XP; real lighting needs ft_0_01"
+completeness: 80
 ---
 # ft_Y_06: Key-light hints
 
@@ -14,7 +14,7 @@ An optional "show me the next note" help that lights the next key on the EZ-220,
 
 - **Verified** (`docs/hardware-notes.md`): notes sent on MIDI channel 1 light the matching keys, **and the keyboard also sounds them**, so a hint would give the answer by ear (AX-0). Before building, check that a note at channel volume 0 (CC 7) or on a silent voice still lights the key. Other channels, velocity and the Light Guide button are untested.
 - **Ready today:** the `KeyLightOutput` interface (ft_0_06); the real output is `nullKeyLights`, which does nothing, and the on-screen keyboard shows lit keys.
-- **Rule ready:** the "light after N wrong presses" rule is pure and lives in `src/core/judge/keyLightHint.ts` (tested for ft_Y_06.AC2). The scene wiring and the settings are not done yet.
+- **Built:** the rule is pure in `src/core/judge/keyLightHint.ts` (`keyLitNow`, `keyLightUse`); the practice screen lights the awaited key (every key of an awaited chord) through `PlaySession`'s `keyLights` option while the on-screen keyboard is shown; the two settings are the fifth row of the settings screen's first page, each a picture (a scrap of keyboard with the next key lit, and the misses as red crosses before it). `AX-3 provisional:` no light in a learning run, the intro or a draft preview (the student learns to read the note there); TODO(architect, R2): ask the maintainer whether learning runs want it too.
 
 ## Rules
 
@@ -25,16 +25,17 @@ Key lighting is an **option**, off by default, with two settings per player (set
 
 A lit key is a hint and costs reward like the other hints (ft_0_10, core_07); a light that comes after the N-th wrong press costs **half** the cost of lighting from the start, because the student tried first; the share is adjustable in the admin settings.
 
+3. **The cost.** A pass where a key was lit where it could be seen saves `litKey` in its `helps` (core_07, d060), and `litKeyLate: true` when N was 1 or more (an optional attempt field, so no save bump, d069). The piece's XP is `applyHelpFactors` on it: litKey's factor (0.6), or half its cost when late (1 - (1 - 0.6) / 2 = 0.8). A pass with a lit key is not "played well" in the piece stats, like one with note names (core_04). A light the student could not see (the on-screen keyboard hidden) is not lit and costs nothing.
+
 ## Acceptance criteria
 
 - **ft_Y_06.AC1** With the option off no key is lit; with it on and N = 0 the awaited key is lit on the on-screen keyboard.
 - **ft_Y_06.AC2** With N = 2 the awaited key is lit only after the second wrong press on that note, and the count starts again on the next note.
 - **ft_Y_06.AC3** The two settings survive a reload and are separate per player.
 - **ft_Y_06.AC4** The real EZ-220 lights the key. [human]
+- **ft_Y_06.AC5** A pass with a key lit from the start earns its piece XP times litKey's factor (70 to 42); one lit only after wrong presses costs half of that (70 to 56), never 0; the attempt saves `litKey` and, when late, `litKeyLate`.
 
 ## TODO
 
-- TODO(builder, R2): the settings rows: key lights on or off, and "light after N wrong presses" (0 to 3), on the settings screen per player. The fields are already saved (`settings.keyLights`, v11), so no save bump. Text through string keys with Estonian (`write-ui-text`). AC3.
-- TODO(builder, R2): wire the practice screen to the rule above: feed the judge's wrong presses into `keyLightHint.ts` and light the awaited key through `KeyLightOutput`; the on-screen keyboard shows it, the EZ-220 output stays `nullKeyLights` until the NEEDS-HUMAN test below. Record `litKey` in the attempt's helps (core_07). AC1, AC2. With the EZ-220 attached the on-screen keyboard hides (ft_Y_12), so until then the hint shows only where the on-screen keyboard does.
-- TODO(builder, R2): make the XP rule follow rule 4: a light that came after the N-th wrong press costs **half** of `litKey`'s cost (factor 1 - (1 - 0.6) / 2 = 0.8 with today's table), not 0 new XP as `applyHelpFactors` in `src/core/progression/xp.ts` does now. Test first. If the half cost needs a new help id in the saved attempt, that is a save change (`save-format-bump` skill; the maintainer merges).
+- TODO(builder, R2): the share a late light costs is fixed at half; rule 4 wants it adjustable in the admin settings (a power-user setting, ft_1_07).
 - NEEDS-HUMAN: with channel 1 at volume 0, does a lit key on the EZ-220 still light, and does it stay silent? The result goes into `docs/hardware-notes.md` and shapes this feature (a lit key that also sounds gives the answer by ear, AX-0).

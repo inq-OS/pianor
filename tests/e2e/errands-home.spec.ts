@@ -1,36 +1,73 @@
+// Covers ft_Y_17.AC1, ft_Y_17.AC9, ft_Y_17.AC13, ft_Y_17.AC14, ft_Y_17.AC15, ft_Y_18.AC6, ft_Y_19.AC1, ft_Y_19.AC2, ft_Y_19.AC3, ft_Y_19.AC4, ft_Y_19.AC5, ft_Y_20.AC6.
+import { readFileSync } from 'node:fs';
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { clickButton, expectNoErrors, goToMainMenu, openGame, profileButton, sceneButton, sceneTexts, waitForScene } from './helpers';
+import { clickButton, clickToolbar, expectNoErrors, openGame, pickUnderGear, profileButton, sceneButton, sceneTexts, waitForScene } from './helpers';
 
-/** The teacher's screen, opened with the default password. */
-async function openTeacher(page: Page): Promise<void> {
-  await goToMainMenu(page);
-  await clickButton(page, 'profiles', await profileButton(page, 'Teacher'));
-  await waitForScene(page, 'teacherGate');
-  await page.keyboard.type('pianor');
+/** Makes the active player a power user (d317): their own password `kodu`, and the admin's mark. */
+async function makePowerUser(page: Page): Promise<void> {
+  await page.evaluate(async () => {
+    const ctx = window.__game.registry.get('context') as {
+      profiles: { profile: { id: string } };
+      profileLocks: { setPassword: (id: string, old: string, next: string, repeat: string) => Promise<string> };
+      powerUsers: { setMarked: (id: string, on: boolean) => Promise<void>; refresh: (id: string) => Promise<boolean> };
+    };
+    const id = ctx.profiles.profile.id;
+    await ctx.profileLocks.setPassword(id, '', 'kodu', 'kodu');
+    await ctx.powerUsers.setMarked(id, true);
+    await ctx.powerUsers.refresh(id);
+  });
+}
+
+/** The errand manager, from the gear on the main menu, opened with the power user's own password. */
+async function openErrands(page: Page): Promise<void> {
+  await makePowerUser(page);
+  await pickUnderGear(page, 'Errands');
+  await waitForScene(page, 'powerUserGate');
+  await page.keyboard.type('kodu');
   await page.keyboard.press('Enter');
-  await waitForScene(page, 'teacher');
+  await waitForScene(page, 'teacherHome');
 }
 
 const words = async (page: Page) => (await sceneTexts(page, 'teacherHome')).join(' ');
 
-test.describe('errands from home on the teacher\'s screen (ft_Y_17)', () => {
-  test('ft_Y_17.AC9 the helper asks for the teacher\'s own password first, while it is the default', async ({ page }) => {
-    const errors = await openGame(page);
-    await openTeacher(page);
-    await clickButton(page, 'teacher', await sceneButton(page, 'teacher', 'Home'));
-    await waitForScene(page, 'teacherHome');
-    await expect.poll(() => words(page)).toContain('own teacher password');
-    expect(await words(page)).not.toContain('Turn on');
+test.describe('the errand manager of a power user (ft_Y_17, ft_Y_20)', () => {
+  // one home file on the test server for every page: a test that turns the helper on must not run beside one in a room
+  test.describe.configure({ mode: 'serial' });
+
+  test('ft_Y_20.AC6 the teacher\'s screen has no errands any more', async ({ page }) => {
+    const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
+    await clickButton(page, 'profiles', await profileButton(page, 'Teacher'));
+    await waitForScene(page, 'teacherGate');
+    await page.keyboard.type('pianor');
+    await page.keyboard.press('Enter');
+    await waitForScene(page, 'teacher');
+    expect(await sceneButton(page, 'teacher', 'Home')).toBe(-1);
+    expectNoErrors(errors);
+  });
+
+  test('ft_Y_20.AC6 a player who is not a power user finds no errands under the gear', async ({ page }) => {
+    const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
+    await clickButton(page, 'profiles', await profileButton(page, 'Credits and admin'));
+    await expect.poll(() => profileButton(page, 'Admin')).toBeGreaterThanOrEqual(0);
+    expect(await profileButton(page, 'Errands')).toBe(-1);
+    expectNoErrors(errors);
+  });
+
+  test('ft_Y_20.AC6 a wrong password keeps the errand manager shut', async ({ page }) => {
+    const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
+    await makePowerUser(page);
+    await pickUnderGear(page, 'Errands');
+    await waitForScene(page, 'powerUserGate');
+    await page.keyboard.type('vale');
+    await page.keyboard.press('Enter');
+    await expect.poll(() => sceneTexts(page, 'powerUserGate')).toContain('Wrong password. Try again.');
     expectNoErrors(errors);
   });
 
   test('ft_Y_17.AC1 the helper turns on, a pairing code opens the parent\'s page with the players, and it turns off', async ({ page, context }) => {
-    const errors = await openGame(page);
-    await openTeacher(page);
-    await page.evaluate(() => window.__game.registry.get('context').teacher.lock.changePassword('pianor', 'kodu', 'kodu'));
-    await clickButton(page, 'teacher', await sceneButton(page, 'teacher', 'Home'));
-    await waitForScene(page, 'teacherHome');
+    const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
+    await openErrands(page);
     await expect.poll(() => words(page)).toContain('Turn');
     if ((await words(page)).includes('Turn off')) {
       await clickButton(page, 'teacherHome', await sceneButton(page, 'teacherHome', 'Turn off'));
@@ -51,8 +88,192 @@ test.describe('errands from home on the teacher\'s screen (ft_Y_17)', () => {
     await parent.goto(`http://127.0.0.1:${shown.status!.homePort}/?lang=en#k=${shown.key!}`);
     await expect(parent.getByRole('heading', { name: 'Errands from home' })).toBeVisible();
     await expect(parent.getByRole('button', { name: '+ New list' })).toBeVisible();
-    // the key left the address once kept
+    // the key left the address, and the laptop's own browser keeps nothing (SEC-11)
     expect(new URL(parent.url()).hash).toBe('');
+    expect(await parent.evaluate(() => localStorage.getItem('pianor-home-key'))).toBeNull();
+    await parent.close();
+    // SEC-11: the page opened here gets the key handed over by a message, never in its address
+    const [here] = await Promise.all([context.waitForEvent('page'), clickButton(page, 'teacherHome', await sceneButton(page, 'teacherHome', 'Open the page here'))]);
+    await expect(here.getByRole('button', { name: '+ New list' })).toBeVisible();
+    expect(here.url()).not.toContain(shown.key);
+    await here.close();
+    await clickButton(page, 'teacherHome', await sceneButton(page, 'teacherHome', 'Turn off'));
+    await expect.poll(() => words(page)).toContain('Helper off');
+    // Back shuts it: the next visit asks for the password again (ft_Y_20.AC6)
+    await clickToolbar(page, 'back');
+    await waitForScene(page, 'profiles');
+    await pickUnderGear(page, 'Errands');
+    await waitForScene(page, 'powerUserGate');
+    expectNoErrors(errors);
+  });
+
+  test('ft_Y_19.AC1 ft_Y_19.AC2 ft_Y_19.AC3 ft_Y_19.AC4 ft_Y_19.AC5 the errand manager opens the sheets page; a MusicXML file brought in is read with its readiness and fixed in the piece maker', async ({ page, context }) => {
+    // a page opened by its address alone shows only where to open it from
+    const direct = await context.newPage();
+    await direct.goto('/manager.html?lang=en');
+    await expect(direct.getByText('Open this page from the errand manager in Pianor.')).toBeVisible();
+    await expect(direct.getByRole('button', { name: 'Choose files' })).toHaveCount(0);
+    await direct.close();
+    const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
+    await openErrands(page);
+    await expect.poll(() => words(page)).toContain('Sheets into pieces');
+    const [sheets] = await Promise.all([context.waitForEvent('page'), clickButton(page, 'teacherHome', await sceneButton(page, 'teacherHome', 'Sheets into pieces'))]);
+    await expect(sheets.getByRole('heading', { name: 'Sheets into pieces' })).toBeVisible();
+    const stamp = Date.now().toString(16);
+    const name = `e2e-${stamp}.musicxml`;
+    await sheets.locator('input[type=file]').setInputFiles({ name, mimeType: 'application/xml', buffer: readFileSync('tests/fixtures/musicxml/hands-together.musicxml') });
+    const row = sheets.locator('li.row', { hasText: stamp });
+    await expect(row).toContainText('Read', { timeout: 20_000 });
+    await expect(row).toContainText('4 bars · 4/4 · C major · both hands');
+    await expect(row).toContainText('100% of bars ready');
+    await expect(row.locator('meter')).toHaveCount(1);
+    // ft_Y_19.AC4, AC5: Fix opens the piece in the piece maker in the game's tab, as an own piece; Back returns to the errand manager
+    await row.getByRole('button', { name: 'Fix' }).click();
+    await waitForScene(page, 'editor');
+    await expect(sheets.getByText('Opened. Switch to the Pianor tab')).toBeVisible();
+    await expect(row).toContainText('Opened in the piece maker');
+    // a Fix while the piece maker is open says the game is busy, and opens nothing
+    await row.getByRole('button', { name: 'Fix' }).click();
+    await expect(sheets.getByText('Pianor\'s tab is on another screen')).toBeVisible();
+    const own = await page.evaluate(() => (window.__game.scene.getScene('editor') as unknown as { id: string | null }).id);
+    expect(own).toMatch(/^own-e2e-/);
+    await clickToolbar(page, 'back');
+    await waitForScene(page, 'teacherHome');
+    // a second Fix opens the same piece, not a copy
+    await row.getByRole('button', { name: 'Fix' }).click();
+    await waitForScene(page, 'editor');
+    expect(await page.evaluate(() => (window.__game.scene.getScene('editor') as unknown as { id: string | null }).id)).toBe(own);
+    await clickToolbar(page, 'back');
+    await waitForScene(page, 'teacherHome');
+    // ft_Y_19.AC5: Give opens the teacher's screen (behind her own password) with the piece waiting; Add puts it on the player's curriculum
+    await row.getByRole('button', { name: 'Give to a player' }).click();
+    await waitForScene(page, 'teacherGate');
+    await page.keyboard.type('pianor');
+    await page.keyboard.press('Enter');
+    await waitForScene(page, 'teacher');
+    await expect.poll(async () => (await sceneTexts(page, 'teacher')).some((text) => text.startsWith('New piece: e2e'))).toBe(true);
+    await clickButton(page, 'teacher', await page.evaluate(() => (window.__game.scene.getScene('teacher').buttons as { options: { label: string } }[]).findIndex((b) => /^Add to .*'s curriculum$/.test(b.options.label))));
+    await waitForScene(page, 'teacherPiece');
+    await clickButton(page, 'teacherPiece', await sceneButton(page, 'teacherPiece', 'Save'));
+    await waitForScene(page, 'teacher');
+    const onCurriculum = await page.evaluate(async (own) => {
+      const context = window.__game.registry.get('context');
+      const id: string = context.profiles.profile.id;
+      const curriculum = await context.profiles.curriculumOf(id);
+      const there = curriculum.pieces.some((p: { piece: string }) => p.piece === own);
+      // the offer ended with the save; the test's piece is taken off again, so the player's curriculum stays as it was
+      await context.profiles.saveCurriculum(id, { ...curriculum, pieces: curriculum.pieces.filter((p: { piece: string }) => p.piece !== own) });
+      return there;
+    }, own);
+    expect(onCurriculum).toBe(true);
+    // thrown away after a question
+    await row.getByRole('button', { name: 'Throw away' }).click();
+    await row.getByRole('button', { name: 'Yes, throw away' }).click();
+    await expect(row).toHaveCount(0);
+    await sheets.close();
+    expectNoErrors(errors);
+  });
+
+  test('ft_Y_17.AC13 ft_Y_17.AC14 ft_Y_17.AC15 ft_Y_18.AC6 on the parent\'s page: the week shows; remind an errand with a ready line, decline a cash-in, change and take back a list; coins written on the laptop show (SEC-12)', async ({ page, context }) => {
+    const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
+    await openErrands(page);
+    await expect.poll(() => words(page)).toContain('Turn');
+    if ((await words(page)).includes('Turn on')) await clickButton(page, 'teacherHome', await sceneButton(page, 'teacherHome', 'Turn on'));
+    await expect.poll(() => words(page)).toContain('Helper on');
+    await clickButton(page, 'teacherHome', await sceneButton(page, 'teacherHome', 'New pairing code'));
+    if (await page.evaluate(() => window.__game.scene.getScene('teacherHome').shown.askingCode)) {
+      await clickButton(page, 'teacherHome', await sceneButton(page, 'teacherHome', 'Yes'));
+    }
+    await expect.poll(() => page.evaluate(() => window.__game.scene.getScene('teacherHome').shown.key)).toMatch(/^[0-9a-f]{32}$/);
+    const shown = await page.evaluate(() => window.__game.scene.getScene('teacherHome').shown);
+    // a player of its own with a delivered list (one errand to do, one ticked) and a cash-in of more coins than were given
+    const list = `l-${Date.now().toString(16)}`;
+    await page.evaluate(async (list) => {
+      type Book = { players: { id: string }[]; lists: { player: string }[]; cashIns: { player: string }[]; weeks?: { player: string }[] };
+      const player = 'e2e-parent';
+      const week = {
+        player, written: Date.now(), minutes: [12, 0, 25, 0, 0, 0, 0], today: 2, level: 4, progress: 0.5,
+        pieces: [{ title: 'Ode e2e', deadline: '2000-01-01', level: 62, expected: 88 }],
+      };
+      const done = await window.__game.registry.get('context').teacher.home.change((book: Book) => ({
+        ok: true,
+        book: {
+          ...book,
+          players: [...book.players.filter((p) => p.id !== player).slice(-8), { id: player, name: 'Zed' }],
+          lists: [...book.lists.filter((l) => l.player !== player), {
+            id: list, player, carrier: { kind: 'kiur' }, prize: { kind: 'errand-coins', count: 2 }, state: 'delivered',
+            errands: [
+              { id: 'e1', picture: 'bed', words: 'Make the bed', line: 'The pillow too, please.', state: 'open', lineOwed: false },
+              { id: 'e2', picture: 'dishes', words: 'Dishes', state: 'ticked', lineOwed: false },
+            ],
+          }],
+          cashIns: [...book.cashIns.filter((c) => c.player !== player), { id: 'c-e2e', player, item: { kind: 'errand-coins', count: 9 }, state: 'asked' }],
+          weeks: [...(book.weeks ?? []).filter((w) => w.player !== player).slice(-8), week],
+        },
+      }));
+      if (!done.ok) throw new Error(`the book was not written: ${done.why}`);
+    }, list);
+    const book = () => page.evaluate(async (list) => {
+      const read = await window.__game.registry.get('context').teacher.home.readBook();
+      if (!read.ok) return null;
+      const b = read.book as { lists: { id: string; state: string; errands: { id: string; state: string; lineOwed: boolean; ready?: string }[] }[]; cashIns: { id: string }[] };
+      return { list: b.lists.find((l) => l.id === list), cashIn: b.cashIns.some((c) => c.id === 'c-e2e') };
+    }, list);
+
+    const parent = await context.newPage();
+    await parent.setViewportSize({ width: 390, height: 844 });
+    await parent.goto(`http://127.0.0.1:${shown.status!.homePort}/?lang=en#k=${shown.key!}`);
+    await parent.getByRole('button', { name: 'Zed' }).click();
+    // ft_Y_18.AC6: the week the game wrote, in numbers: minutes a day, the level, each piece's deadline and level
+    await expect(parent.getByRole('heading', { name: 'This week' })).toBeVisible();
+    await expect(parent.getByText('37 min this week')).toBeVisible();
+    await expect(parent.getByText('Level 4')).toBeVisible();
+    await expect(parent.getByText('Ode e2e')).toBeVisible();
+    await expect(parent.getByText(/^62 of 88 wanted by /)).toBeVisible();
+    await parent.getByRole('heading', { name: 'This week' }).scrollIntoViewIfNeeded();
+    await parent.screenshot({ path: 'test-results/errands-phone-week.png' });
+    // ft_Y_17.AC13: Remind on the errand not ticked; the written line is picked first, a ready one can be picked instead
+    await parent.getByRole('button', { name: 'Remind' }).click();
+    await expect(parent.getByRole('radio', { name: '✓ The pillow too, please.' })).toHaveAttribute('aria-checked', 'true');
+    await parent.getByRole('radio', { name: /Please do this one today\./ }).click();
+    await parent.screenshot({ path: 'test-results/errands-phone-remind.png' });
+    await parent.getByRole('button', { name: 'Yes' }).click();
+    await expect.poll(async () => (await book())?.list?.errands[0]).toMatchObject({ state: 'open', lineOwed: true, ready: 'today' });
+    await expect(parent.getByText('The line is on its way.')).toBeVisible();
+    // ft_Y_17.AC15: a cash-in shown as a mismatch has no Mark paid, but Not now closes it
+    await expect(parent.getByRole('button', { name: 'Mark paid' })).toHaveCount(0);
+    await parent.getByRole('button', { name: 'Not now' }).click();
+    await parent.screenshot({ path: 'test-results/errands-phone-decline.png' });
+    await parent.getByRole('button', { name: 'Yes' }).click();
+    await expect.poll(async () => (await book())?.cashIn).toBe(false);
+    // ft_Y_17.AC14: Change list fills the form with the list; saved, the errands keep their states
+    await parent.getByRole('button', { name: 'Change list' }).click();
+    await expect(parent.getByRole('heading', { name: 'Change list' })).toBeVisible();
+    await parent.getByRole('button', { name: 'Preview' }).click();
+    await expect(parent.getByRole('heading', { name: 'Preview: the changed list as your child will see it' })).toBeVisible();
+    await parent.getByRole('button', { name: 'Save changes' }).click();
+    await expect(parent.getByRole('button', { name: 'Take back' })).toBeVisible();
+    expect((await book())?.list?.errands.map((e) => e.state)).toEqual(['open', 'ticked']);
+    // ft_Y_17.AC14: Take back closes the list; a new one can be written
+    await parent.getByRole('button', { name: 'Take back' }).click();
+    await parent.screenshot({ path: 'test-results/errands-phone-take-back.png' });
+    await parent.getByRole('button', { name: 'Yes' }).click();
+    await expect.poll(async () => (await book())?.list?.state).toBe('withdrawn');
+    await expect(parent.getByRole('button', { name: '+ New list' })).toBeVisible();
+    // SEC-12: coins written on the laptop that no parent's phone gave show on the page, until the parent starts the record again
+    const record = parent.getByRole('alert').filter({ hasText: 'Zed: ' });
+    await page.evaluate(async () => {
+      type Book = { history: { player: string; balance: number }[] };
+      await window.__game.registry.get('context').teacher.home.change((book: Book) => {
+        const balance = book.history.filter((h) => h.player === 'e2e-parent').at(-1)?.balance ?? 0;
+        return { ok: true, book: { ...book, history: [...book.history, { kind: 'granted', player: 'e2e-parent', ref: 'l-forged', coins: 50, balance: balance + 50 }] } };
+      });
+    });
+    await expect(record).toBeVisible({ timeout: 15_000 });
+    await parent.screenshot({ path: 'test-results/errands-phone-record.png' });
+    await parent.getByRole('button', { name: 'Accept the coins as they are' }).click();
+    await parent.getByRole('button', { name: 'Yes, accept' }).click();
+    await expect(record).toHaveCount(0);
     await parent.close();
     await clickButton(page, 'teacherHome', await sceneButton(page, 'teacherHome', 'Turn off'));
     await expect.poll(() => words(page)).toContain('Helper off');

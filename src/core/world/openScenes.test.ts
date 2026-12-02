@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isTester, openScenes } from './openScenes';
+import { openScenes } from './openScenes';
 
 const SCENES = [{ id: 'knoll' }, { id: 'harbour' }, { id: 'spit' }];
 
@@ -10,21 +10,15 @@ describe('which scenes are open (ft_1_19)', () => {
   });
 });
 
-describe('a tester', () => {
-  it('opens every scene there is to the player called tester, a closed one included, whatever the letter case', () => {
-    expect(isTester('tester')).toBe(true);
-    expect(isTester(' Tester ')).toBe(true);
-    expect(isTester('testers')).toBe(false);
-    const scenes = [...SCENES, { id: 'terrace', closed: true }];
-    expect(openScenes(scenes, true)).toEqual(scenes.map((s) => s.id));
-  });
-});
-
 describe('a closed scene', () => {
-  it('stays closed to every player but a tester', () => {
+  it('stays closed to every player but a power user', () => {
     const scenes = [...SCENES, { id: 'terrace', closed: true }];
     expect(openScenes(scenes)).toEqual(['knoll', 'harbour', 'spit']);
-    expect(openScenes(scenes, true)).toContain('terrace');
+  });
+
+  it('ft_Y_20.AC4 is open to a power user, as every scene there is', () => {
+    const scenes = [...SCENES, { id: 'terrace', closed: true }];
+    expect(openScenes(scenes, true)).toEqual(scenes.map((s) => s.id));
   });
 });
 

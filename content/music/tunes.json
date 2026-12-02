@@ -1,0 +1,259 @@
+{
+  "schemaVersion": 1,
+  "source": "Pianor original: slow tunes made for the game, played live by its piano and a humming bass",
+  "license": "CC0-1.0",
+  "tunes": [
+    {
+      "id": "first-light",
+      "phase": "dawn",
+      "chords": [
+        { "bass": 41, "notes": [65, 69, 72, 76, 79] },
+        { "bass": 43, "notes": [67, 71, 74, 79, 81] },
+        { "bass": 45, "notes": [69, 72, 76, 79, 81] },
+        { "bass": 43, "notes": [67, 71, 74, 78, 79] }
+      ],
+      "chordSeconds": 16,
+      "gap": 2.2,
+      "gapRange": 2.5,
+      "velocity": 0.2,
+      "pair": 0.15,
+      "figure": 0.15,
+      "figureGap": 0.45,
+      "toneHz": 2800,
+      "wet": 0.6,
+      "decay": 1.8,
+      "hum": 0.9
+    },
+    {
+      "id": "mist-lifting",
+      "phase": "dawn",
+      "chords": [
+        { "bass": 38, "notes": [62, 66, 69, 73, 76] },
+        { "bass": 40, "notes": [64, 67, 71, 74, 78] },
+        { "bass": 43, "notes": [67, 71, 74, 78, 81] },
+        { "bass": 38, "notes": [62, 66, 69, 71, 76] }
+      ],
+      "chordSeconds": 18,
+      "gap": 2.6,
+      "gapRange": 2.8,
+      "velocity": 0.18,
+      "pair": 0.2,
+      "figure": 0.1,
+      "figureGap": 0.5,
+      "toneHz": 2500,
+      "wet": 0.65,
+      "decay": 2,
+      "hum": 0.8
+    },
+    {
+      "id": "birds-waking",
+      "phase": "dawn",
+      "chords": [
+        { "bass": 36, "notes": [67, 72, 74, 76, 79, 84] },
+        { "bass": 41, "notes": [69, 72, 74, 77, 81, 84] },
+        { "bass": 43, "notes": [71, 74, 76, 79, 83] },
+        { "bass": 36, "notes": [67, 72, 76, 79, 84] }
+      ],
+      "chordSeconds": 14,
+      "gap": 1.6,
+      "gapRange": 2.2,
+      "velocity": 0.17,
+      "pair": 0.1,
+      "figure": 0.3,
+      "figureGap": 0.3,
+      "toneHz": 3400,
+      "wet": 0.55,
+      "decay": 1.6,
+      "hum": 0.7
+    },
+    {
+      "id": "warm-meadow",
+      "phase": "day",
+      "chords": [
+        { "bass": 36, "notes": [60, 64, 67, 69, 72, 76] },
+        { "bass": 41, "notes": [60, 65, 69, 72, 74, 77] },
+        { "bass": 43, "notes": [62, 67, 71, 74, 79] },
+        { "bass": 36, "notes": [64, 67, 69, 72, 76] }
+      ],
+      "chordSeconds": 12,
+      "gap": 1.2,
+      "gapRange": 1.8,
+      "velocity": 0.22,
+      "pair": 0.25,
+      "figure": 0.3,
+      "figureGap": 0.35,
+      "toneHz": 3500,
+      "wet": 0.45,
+      "decay": 1.4,
+      "hum": 0.9
+    },
+    {
+      "id": "sea-breeze",
+      "phase": "day",
+      "chords": [
+        { "bass": 43, "notes": [67, 71, 74, 76, 79] },
+        { "bass": 48, "notes": [67, 72, 76, 79, 81] },
+        { "bass": 45, "notes": [69, 72, 76, 79, 81] },
+        { "bass": 41, "notes": [65, 69, 72, 74, 77] }
+      ],
+      "chordSeconds": 12,
+      "gap": 1.4,
+      "gapRange": 2,
+      "velocity": 0.2,
+      "pair": 0.2,
+      "figure": 0.25,
+      "figureGap": 0.3,
+      "toneHz": 3800,
+      "wet": 0.45,
+      "decay": 1.4,
+      "hum": 0.8
+    },
+    {
+      "id": "easy-afternoon",
+      "phase": "day",
+      "chords": [
+        { "bass": 38, "notes": [62, 66, 69, 71, 74, 78] },
+        { "bass": 43, "notes": [62, 67, 71, 74, 76] },
+        { "bass": 36, "notes": [60, 64, 67, 71, 74] },
+        { "bass": 43, "notes": [62, 67, 69, 71, 74] }
+      ],
+      "chordSeconds": 14,
+      "gap": 1.5,
+      "gapRange": 2.4,
+      "velocity": 0.2,
+      "pair": 0.3,
+      "figure": 0.2,
+      "figureGap": 0.4,
+      "toneHz": 3000,
+      "wet": 0.5,
+      "decay": 1.5,
+      "hum": 1
+    },
+    {
+      "id": "long-shadows",
+      "phase": "dusk",
+      "chords": [
+        { "bass": 38, "notes": [62, 65, 69, 72, 74] },
+        { "bass": 43, "notes": [62, 67, 70, 74, 77] },
+        { "bass": 34, "notes": [62, 65, 70, 74, 77] },
+        { "bass": 45, "notes": [64, 67, 69, 72, 76] }
+      ],
+      "chordSeconds": 16,
+      "gap": 2.2,
+      "gapRange": 3,
+      "velocity": 0.18,
+      "pair": 0.25,
+      "figure": 0.15,
+      "figureGap": 0.5,
+      "toneHz": 2300,
+      "wet": 0.6,
+      "decay": 1.9,
+      "hum": 1
+    },
+    {
+      "id": "ember-glow",
+      "phase": "dusk",
+      "chords": [
+        { "bass": 38, "notes": [62, 65, 69, 72, 76] },
+        { "bass": 34, "notes": [62, 65, 70, 74, 77] },
+        { "bass": 41, "notes": [65, 69, 72, 76, 77] },
+        { "bass": 36, "notes": [64, 67, 72, 74, 79] }
+      ],
+      "chordSeconds": 16,
+      "gap": 2,
+      "gapRange": 3,
+      "velocity": 0.18,
+      "pair": 0.2,
+      "figure": 0.15,
+      "figureGap": 0.45,
+      "toneHz": 2400,
+      "wet": 0.6,
+      "decay": 1.8,
+      "hum": 1
+    },
+    {
+      "id": "last-gulls",
+      "phase": "dusk",
+      "chords": [
+        { "bass": 45, "notes": [64, 67, 69, 72, 76] },
+        { "bass": 41, "notes": [64, 65, 69, 72, 77] },
+        { "bass": 43, "notes": [62, 67, 71, 74, 79] },
+        { "bass": 40, "notes": [64, 67, 71, 74, 76] }
+      ],
+      "chordSeconds": 16,
+      "gap": 2.4,
+      "gapRange": 2.8,
+      "velocity": 0.17,
+      "pair": 0.15,
+      "figure": 0.2,
+      "figureGap": 0.55,
+      "toneHz": 2200,
+      "wet": 0.62,
+      "decay": 2,
+      "hum": 0.9
+    },
+    {
+      "id": "starlight",
+      "phase": "night",
+      "chords": [
+        { "bass": 33, "notes": [57, 60, 64, 67, 71] },
+        { "bass": 29, "notes": [57, 60, 65, 69, 72] },
+        { "bass": 36, "notes": [55, 60, 64, 67, 71] },
+        { "bass": 31, "notes": [55, 59, 62, 66, 69] }
+      ],
+      "chordSeconds": 20,
+      "gap": 3.2,
+      "gapRange": 3.5,
+      "velocity": 0.15,
+      "pair": 0.2,
+      "figure": 0.05,
+      "figureGap": 0.6,
+      "toneHz": 1800,
+      "wet": 0.7,
+      "decay": 2.4,
+      "hum": 1.2
+    },
+    {
+      "id": "still-water",
+      "phase": "night",
+      "chords": [
+        { "bass": 38, "notes": [57, 60, 62, 65, 69] },
+        { "bass": 34, "notes": [58, 62, 65, 69, 72] },
+        { "bass": 36, "notes": [55, 60, 64, 67, 72] },
+        { "bass": 33, "notes": [57, 60, 64, 67, 69] }
+      ],
+      "chordSeconds": 20,
+      "gap": 3.6,
+      "gapRange": 4,
+      "velocity": 0.14,
+      "pair": 0.15,
+      "figure": 0.05,
+      "figureGap": 0.7,
+      "toneHz": 1600,
+      "wet": 0.72,
+      "decay": 2.6,
+      "hum": 1.3
+    },
+    {
+      "id": "lighthouse",
+      "phase": "night",
+      "chords": [
+        { "bass": 40, "notes": [59, 64, 67, 71, 74] },
+        { "bass": 36, "notes": [60, 64, 67, 71, 76] },
+        { "bass": 33, "notes": [57, 60, 64, 69, 72] },
+        { "bass": 35, "notes": [59, 62, 66, 69, 74] }
+      ],
+      "chordSeconds": 18,
+      "gap": 3,
+      "gapRange": 3.2,
+      "velocity": 0.15,
+      "pair": 0.1,
+      "figure": 0.1,
+      "figureGap": 0.8,
+      "toneHz": 1900,
+      "wet": 0.7,
+      "decay": 2.4,
+      "hum": 1.1
+    }
+  ]
+}

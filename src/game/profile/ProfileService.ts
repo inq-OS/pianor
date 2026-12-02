@@ -1,8 +1,11 @@
+import { DEFAULT_AMBIENCE_VOLUME, type AmbienceVolume } from '../../core/sound/ambience';
+import { DEFAULT_MUSIC_VOLUME, type MusicVolume } from '../../core/sound/music';
 import { earTrainerSettingsSchema, type EarTrainerSettings } from '../../core/trainer/earSettings';
 import { DEFAULT_LEARN_SETTINGS, START_PROGRESS, learnProgressSchema, learnSettingsSchema, type LearnProgress, type LearnSettings } from '../../core/learn/progress';
 import { t } from '../../core/text/strings';
 import type { PlayerLock } from '../../core/progression/repository';
-import type { PieceResult } from '../../core/judge';
+import type { KeyLightSettings, KeyLightUse, PieceResult } from '../../core/judge';
+import { keyLightHelps } from '../../core/progression/xp';
 import { playSettingsSchema, type PlaySettings } from '../../core/judge/playSettings';
 import { barNumberSettingsSchema, type BarNumberSettings } from '../../core/layout/barNumbers';
 import { keyboardSettingsSchema, type KeyboardSettings } from '../../core/layout/keyboardSettings';
@@ -12,7 +15,7 @@ import type { WorldState } from '../../core/island/worldState';
 import { staffSettingsSchema, type StaffSettings } from '../../core/layout/staffSettings';
 import { DEFAULT_DURATION_HELP, durationHelpSchema, type DurationHelp } from '../../core/layout/durationHelp';
 import {
-  DEFAULT_PLAY_INFO, addEarPoints, addTrainerXp, canTurnOff, deriveProgress, profileSettingsSchema, isPieceOn, pieceHistory, pieceStats, recordAttempt, addTugRecord, setPieceOn, songPartsOff, startPercent, withSongPartsOff,
+  DEFAULT_PLAY_INFO, addEarPoints, keyLightSettingsSchema, addTrainerXp, canTurnOff, deriveProgress, profileSettingsSchema, isPieceOn, pieceHistory, pieceStats, recordAttempt, addTugRecord, setPieceOn, songPartsOff, startPercent, withSongPartsOff,
   type BarPlay, type PracticeLog, type TugInput, type HistoryPoint, type PieceStats, type PlayInfo, appendBarPlays, piecePlays,
   type PieceRecord, type ProfileData, type ProfileRepository, type ProfileSummary, type ProgressEvent, type ProgressionConfig,
   type ProgressSummary,
@@ -20,7 +23,7 @@ import {
 import { MAX_PLAYERS, playerNameProblem, type PlayerNameProblem } from '../../core/progression/playerNames';
 
 /** The blocks of a player's settings that the settings screen changes as a whole object. */
-type SettingsBlock = 'staff' | 'play' | 'barNumbers' | 'keyboard' | 'earTrainer';
+type SettingsBlock = 'staff' | 'play' | 'barNumbers' | 'keyboard' | 'earTrainer' | 'keyLights';
 
 export interface CompletionOutcome {
   events: ProgressEvent[];
@@ -78,6 +81,7 @@ export class ProfileService {
   private readonly damagedSummaries: readonly { id: string; name: string }[];
   private derived: ProgressSummary;
   private readonly keyboardListeners: (() => void)[] = [];
+  private readonly activeListeners: ((id: string) => void)[] = [];
   /** True while the active player is the unsaved stand-in of a new install (ft_1_07.AC1): nothing of it is ever written. */
   private standIn = false;
 
@@ -230,6 +234,40 @@ export class ProfileService {
     return this.updateSetting('earTrainer', earTrainerSettingsSchema, change);
   }
 
+  /** The active player's key-light hints (ft_Y_06): on or off, and after how many wrong presses. */
+  get keyLights(): KeyLightSettings {
+    return this.active.settings.keyLights;
+  }
+
+  /** How loud the place sounds are for the active player (ft_1_40). */
+  get ambienceVolume(): AmbienceVolume {
+    return (this.active.settings.ambience ?? DEFAULT_AMBIENCE_VOLUME) as AmbienceVolume;
+  }
+
+  /** Change how loud the place sounds are and save; like `updateNoteNaming`. */
+  async updateAmbienceVolume(volume: AmbienceVolume): Promise<boolean> {
+    const value = profileSettingsSchema.shape.ambience.parse(volume);
+    this.active = { ...this.active, settings: { ...this.active.settings, ambience: value } };
+    return this.persist();
+  }
+
+  /** How loud the quiet music is for the active player (ft_1_41). */
+  get musicVolume(): MusicVolume {
+    return (this.active.settings.music ?? DEFAULT_MUSIC_VOLUME) as MusicVolume;
+  }
+
+  /** Change how loud the music is and save; like `updateAmbienceVolume`. */
+  async updateMusicVolume(volume: MusicVolume): Promise<boolean> {
+    const value = profileSettingsSchema.shape.music.parse(volume);
+    this.active = { ...this.active, settings: { ...this.active.settings, music: value } };
+    return this.persist();
+  }
+
+  /** Change the key-light hints and save; like `updateStaffSettings` (ft_Y_06.AC3). */
+  async updateKeyLights(change: Partial<KeyLightSettings>): Promise<boolean> {
+    return this.updateSetting('keyLights', keyLightSettingsSchema, change);
+  }
+
   /** Change the active player's letter naming (B or H, ft_0_17.AC4) and save; like `updateStaffGap`. */
   async updateNoteNaming(noteNaming: NoteNaming): Promise<boolean> {
     const value = profileSettingsSchema.shape.noteNaming.parse(noteNaming);
@@ -301,6 +339,11 @@ export class ProfileService {
    */
   onKeyboardSettings(listener: () => void): void {
     this.keyboardListeners.push(listener);
+  }
+
+  /** Call `listener` with the active player's id whenever a player is adopted: a switch, a rename, an import, a delete (the power-user rule, ft_Y_20). */
+  onActivePlayer(listener: (id: string) => void): void {
+    this.activeListeners.push(listener);
   }
 
   /** Change the active player's keyboard settings and save; like `updateStaffSettings`. */
@@ -399,10 +442,14 @@ export class ProfileService {
     return { events: outcome.events, before: outcome.before, after: outcome.after, saved };
   }
 
-  /** Save a finished piece: it earns the piece XP, not the player (ft_1_13). The attempt is kept in memory even if the save fails. */
-  async completePiece(result: PieceResult, play: PlayInfo = DEFAULT_PLAY_INFO): Promise<CompletionOutcome> {
+  /**
+   * Save a finished piece: it earns the piece XP, not the player (ft_1_13). The attempt is kept in memory even if the save fails.
+   * `keyLight`: how the play used the key light (ft_Y_06), which costs the piece some of its XP.
+   */
+  async completePiece(result: PieceResult, play: PlayInfo = DEFAULT_PLAY_INFO, keyLight: KeyLightUse = 'none'): Promise<CompletionOutcome> {
     const now = this.options.now?.() ?? new Date();
-    const outcome = recordAttempt(this.active, result, this.options.config, now, play);
+    const { helps, litKeyLate } = keyLightHelps(keyLight);
+    const outcome = recordAttempt(this.active, result, this.options.config, now, play, [], helps, litKeyLate);
     return { ...(await this.commit(outcome)), stats: this.statsFor(result.chartId) };
   }
 
@@ -443,6 +490,16 @@ export class ProfileService {
   async practiceLogOf(id: string): Promise<PracticeLog | null> {
     if (id === this.active.id) return this.active.practice;
     return (await this.loadOk(id))?.practice ?? null;
+  }
+
+  /**
+   * Any player's learning records of a piece, read only (the teacher's screen, ft_1_32): the active player's from memory,
+   * another's from its save; a piece never started is at its start; null when that save cannot be read.
+   */
+  async learnProgressFor(id: string, pieceId: string): Promise<LearnProgress | null> {
+    if (id === this.active.id) return this.learnProgressOf(pieceId);
+    const profile = await this.loadOk(id);
+    return profile ? (profile.learning?.[pieceId] ?? START_PROGRESS) : null;
   }
 
   /** A player's curriculum (the teacher's screen, ft_1_26; the `curriculum` save document, d136); null when it cannot be read. */
@@ -578,6 +635,11 @@ export class ProfileService {
     return this.options.repository.exportProfile(this.active.id);
   }
 
+  /** Any player's save as a file's text (the admin's user table, ft_1_07.AC15). */
+  exportPlayer(id: string): Promise<string> {
+    return this.options.repository.exportProfile(id);
+  }
+
   /** Import a backup. It becomes the active player. Returns readable errors when it cannot be read, and `full` when there is no room. */
   async importPlayer(text: string, mode: 'new' | 'replace'): Promise<{ ok: true } | { ok: false; errors: string[]; full?: true }> {
     // a new player needs room on the device (ft_1_07.AC10); replacing one does not
@@ -596,5 +658,6 @@ export class ProfileService {
     this.derived = deriveProgress(profile, this.options.config);
     this.summaries = await this.options.repository.listProfiles();
     this.keyboardListeners.forEach((listener) => listener());
+    this.activeListeners.forEach((listener) => listener(profile.id));
   }
 }
