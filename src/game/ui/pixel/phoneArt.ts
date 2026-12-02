@@ -1,64 +1,42 @@
 /**
- * The old wall telephone in the room (ft_1_34): a wooden crank telephone with two brass bells on top, the receiver
- * hanging on its left hook, the mouthpiece on its arm, the crank at its right and the battery box under it. Drawn here
- * by the builder as a first sketch on the fine grid (d110), laid over the room's picture at its place in the plan
- * (`roomPlan().phone`); no free pack has a crank telephone at this size (use-free-art-packs). Palette indices only.
- * TODO(painter, R2) in ft_1_34.
+ * The telephone's ringing look (ft_1_34). The telephone itself is painted into the room's picture, standing on the round
+ * table by the bed (`telephone` in `keri/roomSet.ts`); while it rings these marks are laid over it in the game, two looks
+ * shown in turn: short arcs of sound on each side of its mouthpiece, near, then further out, as a comic draws a ring.
+ * Symbols, no words (d312). Palette indices only.
  */
 import { fromAscii, type Bitmap } from './bitmap';
 import { C } from './palette';
 
-const LEGEND = { k: C.ink, b: C.night, w: C.brown, l: C.brownLight, d: C.brownDark, g: C.gold, G: C.goldLight, r: C.goldLight } as const;
+const LEGEND = { g: C.goldLight, k: C.ink } as const;
 
-const BELLS = [
-  '...kk......kk...',
-  '..kGgk....kGgk..',
-  '..kggk....kggk..',
-  '...kk......kk...',
+/** The near ring: one arc on each side, close to the mouthpiece. */
+const NEAR = [
+  '.......................',
+  '.......................',
+  '.....g...........g.....',
+  '....gk...........kg....',
+  '....gk...........kg....',
+  '....gk...........kg....',
+  '.....g...........g.....',
+  '.......................',
 ];
 
-const BODY = [
-  '..kkkkkkkkkkkk..',
-  '..kllllllllllk..',
-  'kkklwwwwwwwwdk..',
-  'kbklwwwwwwwwdk..',
-  'kbklwwwkkwwwdkkk',
-  'kbklwwkGgkwwdk.k',
-  'kbklwwkggkwwdk.k',
-  'kbklwwwkkwwwdk.g',
-  'kbklwwwwwwwwdk..',
-  'kkklwwwwwwwwdk..',
-  '.kklwwwwwwwwdk..',
-  '.kklwwwwwwwwdk..',
-  '..kddddddddddk..',
-  '..kkkkkkkkkkkk..',
-  '.....kdddk......',
-  '....kdddddk.....',
-  '....kkkkkkk.....',
-  '..kkkkkkkkkkkk..',
-  '..kllllllllllk..',
-  '..klwwwwwwwwdk..',
-  '..klwwwwwwwwdk..',
-  '..klwwwwwwwwdk..',
-  '..kddddddddddk..',
-  '..kkkkkkkkkkkk..',
+/** The far ring: the near arcs again and a bigger one beyond each, the sound going out. */
+const FAR = [
+  '..g.................g..',
+  '.gk..g...........g..kg.',
+  '.gk.gk...........kg.kg.',
+  'gk..gk...........kg..kg',
+  'gk..gk...........kg..kg',
+  '.gk.gk...........kg.kg.',
+  '.gk..g...........g..kg.',
+  '..g.................g..',
 ];
 
-/** The bells shaken one pixel to a side, with the ring's marks beside them. */
-const shaken = (side: -1 | 1): string[] =>
-  BELLS.map((row, y) => {
-    const moved = side < 0 ? `${row.slice(1)}.` : `.${row.slice(0, -1)}`;
-    if (y !== 1 && y !== 2) return moved;
-    // the ring's marks: a short stroke beside the bell on the side it swings to
-    return side < 0 ? `r${moved.slice(1)}` : `${moved.slice(0, -1)}r`;
-  });
+/** How the marks sit on the telephone's box: their middle over the box's middle, their top this many fine pixels under the box's top. */
+export const RING_DROP = 2;
 
-/** The telephone at rest. */
-export function phoneAtRest(): Bitmap {
-  return fromAscii([...BELLS, ...BODY], LEGEND);
-}
-
-/** The two looks of the ringing telephone, shown in turn: its bells shaken to the left, then to the right. */
+/** The two looks of the ringing telephone, shown in turn: the near arcs, then the far ones. */
 export function phoneRinging(): [Bitmap, Bitmap] {
-  return [fromAscii([...shaken(-1), ...BODY], LEGEND), fromAscii([...shaken(1), ...BODY], LEGEND)];
+  return [fromAscii(NEAR, LEGEND), fromAscii(FAR, LEGEND)];
 }

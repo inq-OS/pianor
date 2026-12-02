@@ -11,7 +11,7 @@ import { cropTogether, type Overlay } from '../pack';
 import type { Dab } from '../paint/trace';
 import { paletteFor } from '../sky/skyLooks';
 import { paintView, VIEW, type RoomPanes } from './roomView';
-import { ALL_AWAKE, FOREGROUND, PAPERS, PRESSABLE_GROUPS, DESK_WORK, roomSet, setFlamePhase, type RoomAwake, type RoomSet } from './roomSet';
+import { ALL_AWAKE, FOREGROUND, PAPERS, PRESSABLE_GROUPS, DESK_WORK, PIANO_MUG_GROUP, roomSet, setFlamePhase, type RoomAwake, type RoomSet } from './roomSet';
 
 /**
  * The picture of the warden's room (ft_1_18.AC3): the set of `roomSet.ts` painted for a camera and an hour, then brought
@@ -105,9 +105,11 @@ const LINE = { dark: [0.3, 0.22, 0.4], lift: [0.03, 0.02, 0.07], full: 0.85, fol
 /**
  * The light's steps: the darkest step, how many times lighter each next one is, and how far (in steps) a brush moves a
  * border: on a floor or a table's top (`rag`) and, far less, on a wall (`ragWall`), where a border moved far from where
- * the light puts it is a lobe that nothing casts and reads as a stain (art review 2 of the repaint).
+ * the light puts it is a lobe that nothing casts and reads as a stain (art review 2 of the repaint), and how wide (in
+ * steps) the band is where two steps are mixed: no flat patch of light has a hard edge round it (the maintainer: patches
+ * with hard edges between shades scrape the eye).
  */
-const POOL = { floor: 0.085, step: 1.55, rag: 0.36, ragWall: 0.12, even: 4 } as const;
+const POOL = { floor: 0.085, step: 1.55, rag: 0.22, ragWall: 0.03, even: 4, blend: 0.15 } as const;
 
 /** How much red light of its own makes a pixel a burning thing (a flame, a lamp's shade, the lantern): it keeps its colour. */
 const HOT = 0.3;
@@ -129,6 +131,17 @@ function graded(r: number, g: number, b: number, near: boolean, tint: readonly [
     if (pure > GRADE.knee) strong *= (GRADE.knee + (pure - GRADE.knee) * GRADE.over) / pure;
   }
   return [Math.max(0, grey + (r - grey) * strong), Math.max(0, grey + (g - grey) * strong), Math.max(0, grey + (b - grey) * strong)];
+}
+
+/**
+ * The step of pooled light a pixel at (`x`, `y`) takes for the light `lum`: flat steps, each `POOL.step` times the one
+ * under it, the border ragged by `rag` (0 to 1; strongly on a floor or table, `level`, faintly on a wall), and laid as a
+ * narrow band of the two steps mixed in an ordered pattern, not a hard edge round a flat patch.
+ */
+export function poolStep(lum: number, rag: number, level: boolean, x: number, y: number): number {
+  if (lum <= 0) return 0;
+  const n = Math.log(lum / POOL.floor) / Math.log(POOL.step) + (rag - 0.5) * (level ? POOL.rag : POOL.ragWall) + (bayer(x, y) - 0.5) * POOL.blend;
+  return POOL.floor * POOL.step ** Math.max(0, Math.round(n));
 }
 
 /** Bright light rolls off softly instead of burning out to white; `top` is the brightest it may reach. */
@@ -338,8 +351,7 @@ class RoomPainter {
   private pooled(i: number, lum: number): number {
     if (lum <= 0) return 0;
     const level = Math.abs(this.layers.facing[i * 3 + 1]!) > 0.7;
-    const n = Math.log(lum / POOL.floor) / Math.log(POOL.step) + (this.rag(i) - 0.5) * (level ? POOL.rag : POOL.ragWall);
-    return POOL.floor * POOL.step ** Math.max(0, Math.round(n));
+    return poolStep(lum, this.rag(i), level, i % this.fine.w, Math.floor(i / this.fine.w));
   }
 
   /** The ragged edge of a pool of light at pixel `i`, 0 to 1: blotches a brush leaves, longer along the boards of a floor. */
@@ -580,8 +592,8 @@ function awakeLayers(rest: RoomPainter, restLooks: readonly Bitmap[], woken: Roo
   })) as Record<RoomObject, Overlay>;
 }
 
-/** The groups the desk at work changes: the desk and what lies on it, its chair, the bed's table and its mug, the sill's mug. */
-const BUSY_GROUPS: readonly number[] = [5, 6, 11, 111, ...Array.from({ length: 16 }, (_, i) => DESK_WORK + i)];
+/** The groups the desk at work changes: the desk and what lies on it, its chair, the mug on the piano, the sill's mug. */
+const BUSY_GROUPS: readonly number[] = [5, 6, PIANO_MUG_GROUP, ...Array.from({ length: 16 }, (_, i) => DESK_WORK + i)];
 /** How far round those the desk's change may reach: the chair's shadow on the floor. */
 const BUSY_REACH = 10;
 

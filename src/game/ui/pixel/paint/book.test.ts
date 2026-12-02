@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ART_DETAIL } from '../../../../core/layout/frame';
 import { bookPages } from '../../../../core/layout/bookPages';
-import { BOOK_PALETTE, paintBook } from './book';
+import { BOOK_COVER, BOOK_FORE_EDGE, BOOK_PALETTE, paintBook } from './book';
 
 /** The open book's pages as laid out (`bookPages`) lie on its light paper, clear of the cover, the torn edge and the gutter. */
 describe('the open book\'s pages', () => {
@@ -23,4 +23,36 @@ describe('the open book\'s pages', () => {
       }
     });
   }
+});
+
+describe('the open book is massive and loved', () => {
+  const lightness = (colour: number) => ((colour >> 16) & 255) * 0.3 + ((colour >> 8) & 255) * 0.59 + (colour & 255) * 0.11;
+  const warm = (colour: number) => (colour >> 16 & 255) > (colour & 255);
+  const W = 628, H = 320;
+
+  it('has no foot on the screen: it is `below` fine pixels taller, and its block of leaves runs on to its bottom row between the cover\'s sides', () => {
+    const book = paintBook(W, H, 40);
+    expect([book.width, book.height]).toEqual([W, H + 40]);
+    const bottom = book.height - 1;
+    for (let x = BOOK_COVER + BOOK_FORE_EDGE + 4; x < W - BOOK_COVER - BOOK_FORE_EDGE - 4; x++) {
+      if (Math.abs(x - W / 2) < 3) continue; // the gutter
+      expect([x, warm(BOOK_PALETTE[book.pixels[bottom * W + x]!]!)]).toEqual([x, true]);
+    }
+  });
+
+  it('the top page\'s outer top corners are rounded: its paper starts lower at the very side than a little way in (under the gilt of the cover\'s rim)', () => {
+    const book = paintBook(W, H);
+    const firstPaper = (x: number) => { for (let y = BOOK_COVER - 2; y < H; y++) if (lightness(BOOK_PALETTE[book.pixels[y * W + x]!]!) >= 170) return y; return H; };
+    const side = BOOK_COVER + BOOK_FORE_EDGE;
+    expect(firstPaper(side + 1)).toBeGreaterThan(firstPaper(side + 12));
+    expect(firstPaper(W - 1 - side - 1)).toBeGreaterThan(firstPaper(W - 1 - side - 12));
+  });
+
+  it('the top page is whole, not torn: along its top its edge never jumps more than a pixel from one column to the next', () => {
+    const book = paintBook(W, H);
+    const firstPaper = (x: number) => { for (let y = BOOK_COVER - 2; y < H; y++) if (lightness(BOOK_PALETTE[book.pixels[y * W + x]!]!) >= 170) return y; return H; };
+    for (const [from, to] of [[BOOK_COVER + BOOK_FORE_EDGE + 12, W / 2 - 24], [W / 2 + 24, W - BOOK_COVER - BOOK_FORE_EDGE - 12]] as const) {
+      for (let x = from; x < to; x++) expect([x, Math.abs(firstPaper(x + 1) - firstPaper(x))]).toEqual([x, expect.toSatisfy((d: number) => d <= 1)]);
+    }
+  });
 });
