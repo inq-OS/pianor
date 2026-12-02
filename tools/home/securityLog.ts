@@ -14,7 +14,7 @@ export type SecurityEvent =
   | 'paired' | 'helper-on' | 'helper-off' | 'broken-file' | 'public-network' | 'looked';
 
 /** The refused calls: what a device trying keys, or a page of another site, leaves in the log. */
-export const REFUSED: readonly SecurityEvent[] = ['not-private', 'bad-host', 'cross-origin', 'refused-local', 'wrong-key', 'stale-call', 'replayed-call', 'paused', 'too-big', 'refused-upload'];
+export const REFUSED: readonly SecurityEvent[] = ['not-private', 'bad-host', 'cross-origin', 'refused-local', 'wrong-key', 'stale-call', 'replayed-call', 'paused', 'too-big'];
 
 /** What the log holds since the errand manager last looked (SEC-15): refused calls, and new codes made. */
 export interface LogCounts { readonly refused: number; readonly paired: number }

@@ -131,6 +131,8 @@ interface Pending {
 
 /** A sheet photo shrunk on the phone and shown before it is sent (d286): a JPEG data URL, and the piece's name typed. */
 interface PhotoDraft { url: string; title: string; sending: boolean }
+/** The photo section's own line: opening a photo, or what became of the last one sent (shown under its button). */
+let photoLine: { text: string; done: boolean } | null = null;
 
 const state: { read: BookRead | null; player: string | null; draft: Draft | null; pending: Pending | null; notice: string; photo: PhotoDraft | null } = {
   read: null, player: null, draft: null, pending: null, notice: '', photo: null,
@@ -546,13 +548,14 @@ async function sendPhoto(draft: PhotoDraft): Promise<void> {
   render();
   const got = await client.sendPhoto(draft.title.trim(), draft.url.slice(draft.url.indexOf(',') + 1));
   draft.sending = false;
-  if (!got.ok) state.notice = got.why === 'unavailable' ? t('home.photo.noReader') : t('home.refused', { why: got.why });
-  else if (!got.value.ok) state.notice = t(`home.photo.refused.${got.value.why}` as StringKey);
+  if (!got.ok) photoLine = { text: got.why === 'unavailable' ? t('home.photo.noReader') : t('home.refused', { why: got.why }), done: false };
+  else if (!got.value.ok) photoLine = { text: t(`home.photo.refused.${got.value.why}` as StringKey), done: false };
   else {
     state.photo = null;
-    state.notice = t('home.photo.sent', { waiting: got.value.waiting });
+    photoLine = { text: t('home.photo.sent', { waiting: got.value.waiting }), done: true };
   }
   render();
+  document.getElementById('photo')?.scrollIntoView({ block: 'nearest' });
 }
 
 /**
@@ -566,30 +569,37 @@ function photoSection(): HTMLElement {
   input.addEventListener('change', () => {
     const file = input.files?.[0];
     if (!file) return;
+    photoLine = { text: t('home.photo.opening'), done: false };
+    render();
     void shrinkPhoto(file).then((url) => {
-      if (url) state.photo = { url, title: '', sending: false };
-      else state.notice = t('home.photo.unread');
+      if (url) {
+        state.photo = { url, title: '', sending: false };
+        photoLine = null;
+      } else photoLine = { text: t('home.photo.unread'), done: false };
       render();
     });
   });
+  const line = photoLine && h('p', { class: photoLine.done ? 'note done' : 'note', role: 'status' }, `${photoLine.done ? '✓ ' : ''}${photoLine.text}`);
   if (!draft) {
-    return h('section', {},
+    return h('section', { id: 'photo' },
       h('h2', {}, t('home.photo')),
       h('p', { class: 'note' }, t('home.photo.note')),
       input,
-      h('div', { class: 'bar' }, h('button', { onclick: () => input.click() }, `📷 ${t('home.photo.take')}`)));
+      h('div', { class: 'bar' }, h('button', { onclick: () => input.click() }, `📷 ${t('home.photo.take')}`)),
+      line);
   }
   const title = h('input', { type: 'text', maxlength: '80', value: draft.title });
   title.addEventListener('input', () => {
     draft.title = title.value;
   });
-  return h('section', {},
+  return h('section', { id: 'photo' },
     h('h2', {}, t('home.photo')),
     h('img', { class: 'sheet', src: draft.url, alt: t('home.photo.preview') }),
     h('label', {}, t('home.photo.title'), title),
     h('div', { class: 'bar' },
       h('button', { onclick: () => { state.photo = null; render(); }, ...(draft.sending ? { disabled: true } : {}) }, t('home.cancel')),
-      h('button', { class: 'primary', onclick: () => void sendPhoto(draft), ...(draft.sending ? { disabled: true } : {}) }, t(draft.sending ? 'home.photo.sending' : 'home.photo.send'))));
+      h('button', { class: 'primary wide', onclick: () => void sendPhoto(draft), ...(draft.sending ? { disabled: true } : {}) }, t(draft.sending ? 'home.photo.sending' : 'home.photo.send'))),
+    line);
 }
 
 // ---- the page ----
@@ -611,9 +621,10 @@ function render(): void {
       else if (list) parts.push(openList(book, list));
       else if (state.draft && !state.draft.editing) parts.push(state.draft.previewing ? draftPreview(book, state.draft) : draftForm(book, state.draft));
       else parts.push(h('div', { class: 'bar' }, h('button', { class: 'primary', onclick: () => { state.draft = newDraft(); render(); } }, `+ ${t('home.new')}`)));
-      parts.push(cashIns(book, player), weekBlock(book, player), coinValue(book));
+      parts.push(cashIns(book, player), weekBlock(book, player));
     }
-    parts.push(photoSection());
+    // a sheet photo is for the whole family, not one player; the rarely changed coin value comes after it
+    parts.push(photoSection(), coinValue(book));
   }
   if (state.notice) parts.push(h('p', { class: 'note', role: 'status' }, state.notice));
   parts.push(h('p', { class: 'note' }, t('home.plainHttp')));

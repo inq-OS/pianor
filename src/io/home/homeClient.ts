@@ -1,7 +1,7 @@
 import type { ErrandBook, Refusal, Step } from '../../core/errands/errands';
 import { errandBookSchema } from '../../core/errands/errands';
 import { encKey, open, seal } from './seal';
-import { ANSWER_SIG_HEADER, NONCE_HEADER, SIGN_WINDOW_MS, SIG_HEADER, TIME_HEADER, answerBase, macKey, newNonce, requestBase, sign } from './sign';
+import { ANSWER_SIG_HEADER, NONCE_HEADER, PRE_SIG_HEADER, SIGN_WINDOW_MS, SIG_HEADER, TIME_HEADER, answerBase, macKey, newNonce, requestBase, sign } from './sign';
 
 /**
  * Errands from home over HTTP (ft_Y_17): the game talks to its own server under `/home-api/` (with the `X-Pianor-Home`
@@ -78,6 +78,8 @@ export function createHomeClient(who: Who, fetch: Fetch = globalThis.fetch.bind(
       headers[TIME_HEADER] = String(time);
       headers[NONCE_HEADER] = nonce;
       headers[SIG_HEADER] = sign(key, requestBase(init.method ?? 'GET', path, time, nonce, body));
+      // a photo is larger than the laptop takes unsigned: the key's signature over no body comes first (SEC-14)
+      if (path === '/api/photo') headers[PRE_SIG_HEADER] = sign(key, requestBase(init.method ?? 'GET', path, time, nonce, ''));
     } else headers['X-Pianor-Home'] = '1';
     try {
       const res = await fetch(url, { ...init, headers, ...(init.body === undefined ? {} : { body }) });

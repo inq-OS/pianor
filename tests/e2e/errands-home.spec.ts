@@ -241,7 +241,7 @@ test.describe('the errand manager of a power user (ft_Y_17, ft_Y_20)', () => {
     await parent.getByLabel('Name of the piece (may stay empty)').fill(photoTitle);
     await parent.screenshot({ path: 'test-results/errands-phone-photo.png' });
     await parent.getByRole('button', { name: 'Send to the laptop' }).click();
-    await expect(parent.getByText(/^Sent\. Photos waiting on the laptop: \d+\.$/)).toBeVisible();
+    await expect(parent.getByText(/Sent\. \d+ photos? waiting on the laptop\.$/)).toBeVisible();
     const queued = await page.evaluate(async (title) => {
       const rows = ((await (await fetch('/__pianor/manager/rows')).json()) as { rows: { id: string; title: string; name: string }[] }).rows;
       const row = rows.find((r) => r.title === title);

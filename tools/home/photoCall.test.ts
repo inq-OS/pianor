@@ -55,21 +55,33 @@ describe('a sheet photo sent from the phone (ft_Y_18.AC3, ft_Y_18.AC4, SEC-14)',
   let home: HomeServer;
   let game: Server;
   let homePort = 0;
+  let gamePort = 0;
   let key = '';
 
   /** A call from the paired phone: sealed and signed; the answer opened. */
-  async function phone(path: string, value: unknown): Promise<{ status: number; answer: unknown }> {
-    const sealKey = encKey(macKey(key));
-    const body = seal(sealKey, JSON.stringify(value));
+  function signed(path: string, value: unknown, preKey = key): { headers: Record<string, string>; body: string } {
+    const body = seal(encKey(macKey(key)), JSON.stringify(value));
     const time = Date.now();
     const nonce = newNonce();
-    const got = await call(homePort, 'POST', path, { 'X-Pianor-Time': String(time), 'X-Pianor-Nonce': nonce, 'X-Pianor-Sig': sign(macKey(key), requestBase('POST', path, time, nonce, body)) }, body);
+    const headers = {
+      'X-Pianor-Time': String(time),
+      'X-Pianor-Nonce': nonce,
+      'X-Pianor-Sig': sign(macKey(key), requestBase('POST', path, time, nonce, body)),
+      'X-Pianor-Pre': sign(macKey(preKey), requestBase('POST', path, time, nonce, '')),
+    };
+    return { headers, body };
+  }
+
+  async function phone(path: string, value: unknown, preKey = key): Promise<{ status: number; answer: unknown }> {
+    const sealKey = encKey(macKey(key));
+    const { headers, body } = signed(path, value, preKey);
+    const got = await call(homePort, 'POST', path, headers, body);
     const text = got.body === '' ? '' : open(sealKey, got.body);
     return { status: got.status, answer: text ? (JSON.parse(text) as unknown) : null };
   }
 
   beforeAll(async () => {
-    const gamePort = await freePort();
+    gamePort = await freePort();
     homePort = await freePort();
     const dir = mkdtempSync(join(tmpdir(), 'pianor-photo-'));
     home = new HomeServer({ dataFile: join(dir, 'home.json'), pageDir: dir, localPort: gamePort, homePort, listenHost: '127.0.0.1', photos: inbox });
@@ -101,6 +113,41 @@ describe('a sheet photo sent from the phone (ft_Y_18.AC3, ft_Y_18.AC4, SEC-14)',
     waiting = MAX_PHOTOS_WAITING;
     expect((await phone('/api/photo', { title: '', data: jpeg(4, 4).toString('base64') })).answer).toEqual({ ok: false, why: 'full' });
     expect(taken.length).toBe(before);
+  });
+
+  const refusedCount = async () => (JSON.parse((await call(gamePort, 'POST', '/home-api/look', { 'X-Pianor-Home': '1', Host: `127.0.0.1:${gamePort}` }, '')).body) as { refused: number }).refused;
+
+  it('SEC-14 a body past the book\'s limit is read only when the call is already signed with the key', async () => {
+    waiting = 0;
+    // 1.2 MB of photo, about 2.1 MB once in base64 and sealed: past the book's 1.5 MB
+    const big = { title: 'Big', data: Buffer.concat([jpeg(40, 30), Buffer.alloc(1_200_000)]).toString('base64') };
+    expect((await phone('/api/photo', big)).answer).toEqual({ ok: true, waiting: 1 });
+    const before = await refusedCount();
+    expect((await phone('/api/photo', big, 'a key this phone never had')).status).toBe(413);
+    expect(await refusedCount()).toBe(before + 1);
+  });
+
+  it('SEC-14 shaped but wrongly signed headers declaring 20 MB, and a signed call declaring more than a photo, get 413 unread', async () => {
+    const wrong = signed('/api/photo', { title: '', data: '' }, 'a key this phone never had');
+    expect((await call(homePort, 'POST', '/api/photo', { ...wrong.headers, 'Content-Length': String(20 * 1024 * 1024) }, 'x')).status).toBe(413);
+    const right = signed('/api/photo', { title: '', data: '' });
+    expect((await call(homePort, 'POST', '/api/photo', { ...right.headers, 'Content-Length': String(30 * 1024 * 1024) }, 'x')).status).toBe(413);
+  });
+
+  it('SEC-14 one photo arrives at a time: a second while the first is coming gets 409', async () => {
+    const first = signed('/api/photo', { title: 'Slow', data: jpeg(8, 8).toString('base64') });
+    const second = new Promise<number>((resolve) => {
+      const req = request({ agent: false, host: '127.0.0.1', port: homePort, method: 'POST', path: '/api/photo', headers: { Host: `127.0.0.1:${homePort}`, ...first.headers, 'Content-Length': String(first.body.length) } }, (res) => res.resume());
+      req.on('error', () => undefined);
+      req.write(first.body.slice(0, 10));
+      setTimeout(() => {
+        void phone('/api/photo', { title: 'Second', data: jpeg(8, 8).toString('base64') }).then((got) => {
+          req.end(first.body.slice(10));
+          resolve(got.status);
+        });
+      }, 100);
+    });
+    expect(await second).toBe(409);
   });
 
   it('SEC-07 a photo without the key\'s signature is refused before its body is read', async () => {

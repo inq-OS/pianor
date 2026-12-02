@@ -23,4 +23,16 @@ describe('a photo from the phone (ft_Y_18.AC3, SEC-14)', () => {
     // a JPEG cut before its frame says nothing of its size
     expect(checkPhoto(jpeg(30, 20).subarray(0, 4))).toEqual({ ok: false, why: 'kind' });
   });
+
+  it('reads the frame past an EXIF block that holds frame-like bytes, and a progressive JPEG', () => {
+    const plain = jpeg(30, 20);
+    // an APP1 (EXIF) block right after the start, holding FF C0 and a 65535 x 65535 size the walk must skip
+    const exif = new Uint8Array([0xff, 0xe1, 0x00, 0x13, 0x45, 0x78, 0x69, 0x66, 0, 0, 0xff, 0xc0, 0x00, 0x11, 0x08, 0xff, 0xff, 0xff, 0xff, 0x03, 0x01]);
+    const withExif = new Uint8Array([...plain.subarray(0, 2), ...exif, ...plain.subarray(2)]);
+    expect(checkPhoto(withExif)).toEqual({ ok: true, kind: 'jpeg', width: 30, height: 20 });
+    const progressive = plain.slice();
+    const at = progressive.findIndex((b, i) => b === 0xff && progressive[i + 1] === 0xc0);
+    progressive[at + 1] = 0xc2;
+    expect(checkPhoto(progressive)).toEqual({ ok: true, kind: 'jpeg', width: 30, height: 20 });
+  });
 });

@@ -114,6 +114,19 @@ export function verifyCall(headers: Record<string, string | string[] | undefined
   return nonces.fresh(nonce, now) ? 'ok' : 'replay';
 }
 
+/**
+ * Before a large body is read (a photo, SEC-14): the `X-Pianor-Pre` signature over an empty body, under the stored key and
+ * in the time window. A device without the key never gets the laptop to hold more than `MAX_BODY`; `verifyCall` still
+ * checks the whole call and its nonce once the body is in.
+ */
+export function preSigned(headers: Record<string, string | string[] | undefined>, method: string, path: string, stored: string | undefined, now: number): boolean {
+  const pre = header(headers, 'x-pianor-pre');
+  if (stored === undefined || !/^[0-9a-f]{64}$/u.test(stored) || !callShaped(headers) || pre === undefined || !/^[0-9a-f]{64}$/u.test(pre)) return false;
+  const time = Number(header(headers, 'x-pianor-time'));
+  const expected = sign(Buffer.from(stored, 'hex'), requestBase(method, path, time, header(headers, 'x-pianor-nonce')!, ''));
+  return timingSafeEqual(Buffer.from(expected, 'hex'), Buffer.from(pre, 'hex')) && Math.abs(now - time) <= SIGN_WINDOW_MS;
+}
+
 /** Counts wrong keys in a row; after `WRONG_KEYS` the port answers nothing for `PAUSE_MS`. The clock is injected. */
 export class WrongKeyGate {
   private wrong = 0;

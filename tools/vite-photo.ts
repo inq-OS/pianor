@@ -302,7 +302,7 @@ export function photoPlugin(server: PhotoServer = nodePhotoServer(), inbox: Phon
         if (added.ok) ready.pump();
         return added.ok;
       },
-      waiting: () => ready.queue.rows().filter((r) => r.state === 'waiting' && r.name.startsWith(PHONE_PHOTO)).length,
+      waiting: () => ready.queue.rows().filter((r) => (r.state === 'waiting' || r.state === 'reading') && r.name.startsWith(PHONE_PHOTO)).length,
     };
     use(handler);
     use(managerHandler(ready));

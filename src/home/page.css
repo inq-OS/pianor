@@ -98,3 +98,4 @@ input[type='number'] { width: 110px; }
 .hidden { display: none; }
 /* the sheet photo as it will be sent (ft_Y_18) */
 img.sheet { display: block; width: 100%; max-height: 60vh; object-fit: contain; border: 2px solid var(--ink); border-radius: 4px; background: #fff; }
+.bar button.wide { flex: 2; }

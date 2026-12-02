@@ -10,7 +10,7 @@ import { MAX_PHOTO_BYTES, MAX_PHOTOS_WAITING, checkPhoto } from './photoCheck.ts
 import { SecurityLog, logPath } from './securityLog.ts';
 import { encKey, open, seal } from '../../src/io/home/seal.ts';
 import { ANSWER_SIG_HEADER, TIME_HEADER, answerBase, sign } from '../../src/io/home/sign.ts';
-import { MAX_BODY, NonceBook, WrongKeyGate, callShaped, hostAllowed, isPrivateAddress, keyHash, rankAddresses, pageOpened, parseBookWrite, sameOrigin, verifyCall } from './rules.ts';
+import { MAX_BODY, NonceBook, WrongKeyGate, callShaped, hostAllowed, isPrivateAddress, keyHash, rankAddresses, pageOpened, parseBookWrite, preSigned, sameOrigin, verifyCall } from './rules.ts';
 
 /**
  * The home helper of `npm run start:local` and the dev server (ft_Y_17 step 2): the game's own calls under `/home-api/` on the
@@ -104,6 +104,8 @@ export class HomeServer {
   private port: Server | null = null;
   private readonly gate: WrongKeyGate;
   private readonly nonces = new NonceBook();
+  /** A photo's body is being read (SEC-14): one at a time. */
+  private photoArriving = false;
   private readonly log: SecurityLog;
   /** A broken file is logged once, not on every call that reads it. */
   private brokenLogged = false;
@@ -292,11 +294,23 @@ export class HomeServer {
       const photo = path === '/api/photo' && this.options.photos !== undefined && req.method === 'POST';
       if (path === '/api/book' || photo) {
         const now = (this.options.now ?? Date.now)();
-        if (photo) req.setTimeout(PHOTO_MS, () => req.socket.destroy());
-        // a call with no signature of the right shape is refused before its body is read
-        const body = callShaped(req.headers) ? await this.body(req, res, { address, path }, photo ? PHOTO_BODY : MAX_BODY) : Buffer.alloc(0);
-        if (body === null) return;
         const stored = this.read().keyHash;
+        // a photo's large body only for a call already signed with the key, and one photo at a time (SEC-14): a device
+        // without the key gets the book's limit, and the signature check below refuses it
+        const large = photo && preSigned(req.headers, req.method ?? '', path, stored, now);
+        if (large && this.photoArriving) return send(res, 409);
+        if (large) {
+          this.photoArriving = true;
+          req.setTimeout(PHOTO_MS, () => req.socket.destroy());
+        }
+        let body: Buffer | null;
+        try {
+          // a call with no signature of the right shape is refused before its body is read
+          body = callShaped(req.headers) ? await this.body(req, res, { address, path }, large ? PHOTO_BODY : MAX_BODY) : Buffer.alloc(0);
+        } finally {
+          if (large) this.photoArriving = false;
+        }
+        if (body === null) return;
         const check = verifyCall(req.headers, req.method ?? '', path, body, stored, now, this.nonces);
         if (check !== 'ok') {
           this.log.write(check === 'bad-sig' ? 'wrong-key' : check === 'stale' ? 'stale-call' : 'replayed-call', { address, path });
