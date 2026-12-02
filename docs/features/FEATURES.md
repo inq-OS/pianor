@@ -32,10 +32,10 @@ Every feature file carries `completeness: N` (an integer, 0 to 100) in its front
 | Scope | Features at 100 | Done % |  |
 |---|---|---|---|
 | MVP, iteration 0 | 15 of 19 | 88 | `##################..` |
-| Iteration 1 | 4 of 39 | 64 | `#############.......` |
+| Iteration 1 | 4 of 40 | 64 | `#############.......` |
 | Core behaviour | 0 of 13 | 69 | `##############......` |
 | Iteration not defined yet | 0 of 14 | 43 | `#########...........` |
-| Overall | 19 of 85 | 63 | `#############.......` |
+| Overall | 19 of 86 | 63 | `#############.......` |
 <!-- /docs:completeness -->
 
 ## MVP, iteration 0 (ft_0_00 to ft_0_17)
@@ -133,6 +133,7 @@ Every feature file carries `completeness: N` (an integer, 0 to 100) in its front
 | [ft_1_38](ft_1_38-close-ups-on-keri.md) | Close-ups on Keri: the island's places play music | A place on Keri opens a close-up whose painted lines are the staff; there a built trainer runs as a job with a story reason (the lantern turned by an A-to-B loop, the sauna wall by rhythm, the well by ear, the woodshed by scales); one pacing shape (start where the student is, rounds that rise, a struggle rule, a rescue, a best mark); hints that never leave the student stuck; weak bars routed to jobs; lasting changes on the island derived from what was played | large | 0 |  | planned: vision and slices written; nothing built |
 | [ft_1_39](ft_1_39-theory-lessons.md) | Theory lessons: a lesson book of everything there is to learn | A lesson book under Practice theory that lists every topic of the learning catalog, written lessons as lessons and the rest as ghosted placeholders; each lesson runs the same six steps (Kiur shows with lit keys, the student copies, a pitfall card, tries whose help fades, a play-along in real music, a check played on the keys); a medal per lesson, reviews on later days, nothing locked | large | 35 |  | slice 1 built: the catalog as data, the lesson format and runner, the first three lessons, the lesson book on the stand and the lesson screen; the picture layout's preview tool and the medals (slice 2) are next |
 | [ft_1_40](ft_1_40-place-sounds.md) | Place sounds: the quiet sounds of the knoll and the room | Light ambient sounds: wind, far waves and gulls made live in code, the fire one small free recording (CC0, about 200 KB); wind, far waves, gulls and embers on the knoll, the stove and the wind outside in the room; they follow the day's wind and the hour, fade between screens, step down under every note, fall silent in a tug or a teaching and on every play screen; one setting with four steps | medium | 80 | 1 | built: the knoll and the room; the maintainer's ear on the sounds and their loudness is open |
+| [ft_1_41](ft_1_41-quiet-music.md) | Quiet music: slow piano tunes for each time of day | Minimal background music in the places: faint piano notes in a soft hall over a humming bass, three tunes for each time of day (dawn, day, dusk, night) shuffled, with quiet between two; played live by the game's own piano, so nothing is downloaded for it; silent while the student plays; one setting on the Sound page | medium | 80 | 1 | built: the knoll and the room; the maintainer's ear on the tunes and their loudness is open |
 <!-- /docs:index -->
 
 ## Iteration not defined yet (ft_Y_XX; outlines, write a plan before starting)
