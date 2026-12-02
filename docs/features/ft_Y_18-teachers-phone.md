@@ -3,8 +3,8 @@ id: "ft_Y_18"
 title: "The teacher's phone"
 scope: "The teacher (the parent, for now) opens a phone page served by the laptop over the home network, paired like the errands page: a camera button photographs a sheet of music, the teacher turns it and marks the piece on the phone, the laptop reads it with the photo import, and the manager's piece maker on the laptop checks and finishes it into an own piece or a player's curriculum; the page also shows each player's week"
 effort: "large"
-status: "partly built: each player's week on the errands page (step 5)"
-completeness: 15
+status: "partly built: a sheet photo sent from the phone into the manager's queue (steps 2 and 3, plain) and each player's week (step 5), on the errands page"
+completeness: 40
 depends_on: ["ft_Y_17", "ft_Y_04", "ft_Y_19", "ft_1_26", "ft_1_34"]
 ---
 # ft_Y_18: The teacher's phone
@@ -42,10 +42,10 @@ All AX-3 provisional until built and tried.
 
 ## Plan
 
-0. NEEDS-HUMAN: before any build, one photo of a real printed beginner sheet taken with the phone and read through the piece maker's Import on the PC (photo import exists): how many bars came in right. Audiveris could not be run in the cloud, so its accuracy on phone photos is not measured. If most bars need fixing, step 2 onward waits.
+0. NEEDS-HUMAN: one photo of a real printed beginner sheet sent from the phone and read under Sheets into pieces: how many bars came in right. Audiveris could not be run in the cloud, so its accuracy on phone photos is not measured. If most bars need fixing, the reading (cleaning, Audiveris settings) is the next work, not the turn and mark of step 2.
 1. TODO(builder, R3): roles on the home port: each key's roles in the home file (a migration to version 2 of `homeFile.ts`), the Lessons tab on the phone page with the shared client, in both servers; protocol test for the role rules (AC1). After the security steps S1 and S2. Small to medium, one PR.
-2. TODO(builder, R3): the camera button, turn and mark at phone size (reusing `photoCrop.ts`), the photo call and the inbox in `tools/home/`, the photo's states on the page (AC2, AC3). Ergonomics review at phone size (d293). Medium, one PR.
-3. TODO(builder, R3): the laptop reads the inbox one at a time with `readSheet`; phone photos become rows of the manager's piece maker (AC4, with ft_Y_19 step 3). Small, one PR.
+2. Built (plain): the phone page's Sheet photo section takes or chooses a photo, shrinks it to 3000 pixels on its long side and draws it again as a JPEG (none of the file's own data goes), shows it with the piece's name typed, and sends it signed and sealed to the home port's `/api/photo` (`src/home/main.ts`); the Node server checks it by its own bytes (`tools/home/photoCheck.ts`, SEC-14) and answers how many from the phone wait (AC3). AX-3 provisional: the section sits on the errands page, below the player's part; no turn or mark on the phone (the laptop's reading turns and cleans it); the phone says only how many wait, not each photo's state. TODO(builder, R3): turn and mark at phone size (reusing `photoCrop.ts`) and each photo's state on the page (AC2, AC3), with an ergonomics review at phone size (d293).
+3. Built: a phone photo becomes a waiting row of the manager's queue (`phone-photo.jpg`, the title typed or Phone photo), read one at a time with the other rows (`tools/vite-photo.ts` hands the queue to the home port through `vite.config.ts`) (AC4).
 4. TODO(builder, R3): into a player's curriculum from the manager's piece maker, and the telephone (AC5, with ft_Y_19 step 2). Small, one PR.
 5. Built: the room writes its player's week into the home book once a visit (`src/game/teacher/weekSummary.ts`, `src/core/errands/week.ts`) and the phone page shows it in that player's section (AC6). AX-3 provisional: it sits on the errands page, with no Lessons tab, until roles (step 1) give the teacher's part its own tab. TODO(architect, Later): move it to the Lessons tab once step 1 is built.
 6. TODO(builder, Later): photo import in the Windows release: Audiveris found on Windows, the photo and inbox calls in `pianor.ps1`, the protocol test extended. Large, one or two PRs.

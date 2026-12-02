@@ -1,7 +1,7 @@
 import type { ErrandBook, Refusal, Step } from '../../core/errands/errands';
 import { errandBookSchema } from '../../core/errands/errands';
 import { encKey, open, seal } from './seal';
-import { ANSWER_SIG_HEADER, NONCE_HEADER, SIGN_WINDOW_MS, SIG_HEADER, TIME_HEADER, answerBase, macKey, newNonce, requestBase, sign } from './sign';
+import { ANSWER_SIG_HEADER, NONCE_HEADER, PRE_SIG_HEADER, SIGN_WINDOW_MS, SIG_HEADER, TIME_HEADER, answerBase, macKey, newNonce, requestBase, sign } from './sign';
 
 /**
  * Errands from home over HTTP (ft_Y_17): the game talks to its own server under `/home-api/` (with the `X-Pianor-Home`
@@ -30,6 +30,9 @@ export interface HomeStatus {
   readonly addresses: readonly string[];
 }
 
+/** What the laptop did with a sheet photo (ft_Y_18 step 2): queued, with how many from the phone wait, or why not. */
+export type PhotoAnswer = { readonly ok: true; readonly waiting: number } | { readonly ok: false; readonly why: 'kind' | 'large' | 'pixels' | 'full' | 'failed' };
+
 export interface HomeClient {
   readBook(): Promise<BookRead>;
   /** Applies `rule` to the current book and writes it; tries again (a few times) when someone wrote in between. */
@@ -39,6 +42,8 @@ export interface HomeClient {
   setHelper(on: boolean): Promise<Got<HomeStatus>>;
   /** A new pairing key: every phone paired before is unpaired. */
   pair(): Promise<Got<string>>;
+  /** The parent's page only: a sheet photo (base64 JPEG or PNG) for the manager's queue; a laptop that reads no photos answers `unavailable`. */
+  sendPhoto(title: string, data: string): Promise<Got<PhotoAnswer>>;
   /** The security log since the errand manager last looked: refused calls and new codes (SEC-15); this is a look. */
   look(): Promise<Got<{ refused: number; paired: number }>>;
 }
@@ -73,6 +78,8 @@ export function createHomeClient(who: Who, fetch: Fetch = globalThis.fetch.bind(
       headers[TIME_HEADER] = String(time);
       headers[NONCE_HEADER] = nonce;
       headers[SIG_HEADER] = sign(key, requestBase(init.method ?? 'GET', path, time, nonce, body));
+      // a photo is larger than the laptop takes unsigned: the key's signature over no body comes first (SEC-14)
+      if (path === '/api/photo') headers[PRE_SIG_HEADER] = sign(key, requestBase(init.method ?? 'GET', path, time, nonce, ''));
     } else headers['X-Pianor-Home'] = '1';
     try {
       const res = await fetch(url, { ...init, headers, ...(init.body === undefined ? {} : { body }) });
@@ -130,6 +137,7 @@ export function createHomeClient(who: Who, fetch: Fetch = globalThis.fetch.bind(
       }
       return { ok: false, why: 'busy' };
     },
+    sendPhoto: (title, data) => call<PhotoAnswer>('/api/photo', json({ title, data })),
     status: () => call<HomeStatus>('/home-api/status'),
     setHelper: (on) => call<HomeStatus>('/home-api/helper', json({ on })),
     look: () => call<{ refused: number; paired: number }>('/home-api/look', json({})),

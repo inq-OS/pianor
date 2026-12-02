@@ -5,10 +5,12 @@ import { networkInterfaces } from 'node:os';
 import { dirname, extname, join } from 'node:path';
 import { errandBookSchema } from '../../src/core/errands/errands.ts';
 import { emptyHomeFile, homeFileSchema, parseHomeFile, type HomeFile } from '../../src/core/errands/homeFile.ts';
+import { z } from 'zod';
+import { MAX_PHOTO_BYTES, MAX_PHOTOS_WAITING, checkPhoto } from './photoCheck.ts';
 import { SecurityLog, logPath } from './securityLog.ts';
 import { encKey, open, seal } from '../../src/io/home/seal.ts';
 import { ANSWER_SIG_HEADER, TIME_HEADER, answerBase, sign } from '../../src/io/home/sign.ts';
-import { MAX_BODY, NonceBook, WrongKeyGate, callShaped, hostAllowed, isPrivateAddress, keyHash, rankAddresses, pageOpened, parseBookWrite, sameOrigin, verifyCall } from './rules.ts';
+import { MAX_BODY, NonceBook, WrongKeyGate, callShaped, hostAllowed, isPrivateAddress, keyHash, rankAddresses, pageOpened, parseBookWrite, preSigned, sameOrigin, verifyCall } from './rules.ts';
 
 /**
  * The home helper of `npm run start:local` and the dev server (ft_Y_17 step 2): the game's own calls under `/home-api/` on the
@@ -31,7 +33,22 @@ export interface HomeOptions {
   /** Where the home port listens: every interface in use, loopback in tests. */
   readonly listenHost?: string;
   readonly now?: () => number;
+  /** Where a sheet photo from the phone goes (ft_Y_18 step 2): the manager's queue; none where photos cannot be read. */
+  readonly photos?: PhotoInbox;
 }
+
+/** The manager's queue as the home port sees it: a checked photo in, and how many from the phone wait to be read. */
+export interface PhotoInbox {
+  add(name: string, title: string, bytes: Uint8Array): boolean;
+  waiting(): number;
+}
+
+/** A photo call's body: the photo as base64 in JSON, sealed (base64 again), so about 1.8 times the photo's bytes. */
+const PHOTO_BODY = Math.ceil(MAX_PHOTO_BYTES * 1.8) + 4096;
+/** A photo takes longer to arrive than a book over a slow Wi-Fi. */
+const PHOTO_MS = 120_000;
+
+const photoCallSchema = z.strictObject({ title: z.string().max(80), data: z.string().min(1) });
 
 const TYPES: Record<string, string> = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
@@ -61,15 +78,23 @@ function send(res: ServerResponse, code: number, body?: unknown, signer?: Signer
 
 type Answer = (code: number, body?: unknown) => void;
 
+function tryJson(text: string): unknown {
+  try {
+    return JSON.parse(text) as unknown;
+  } catch {
+    return null;
+  }
+}
+
 /** The request body as bytes, or null when it is over the limit (the request is then answered 413). */
-async function readBody(req: IncomingMessage): Promise<Buffer | null> {
+async function readBody(req: IncomingMessage, max = MAX_BODY): Promise<Buffer | null> {
   const declared = Number(req.headers['content-length'] ?? 0);
-  if (declared > MAX_BODY) return null;
+  if (declared > max) return null;
   const chunks: Buffer[] = [];
   let size = 0;
   for await (const chunk of req) {
     size += (chunk as Buffer).length;
-    if (size > MAX_BODY) return null;
+    if (size > max) return null;
     chunks.push(chunk as Buffer);
   }
   return Buffer.concat(chunks);
@@ -79,6 +104,8 @@ export class HomeServer {
   private port: Server | null = null;
   private readonly gate: WrongKeyGate;
   private readonly nonces = new NonceBook();
+  /** A photo's body is being read (SEC-14): one at a time. */
+  private photoArriving = false;
   private readonly log: SecurityLog;
   /** A broken file is logged once, not on every call that reads it. */
   private brokenLogged = false;
@@ -172,8 +199,8 @@ export class HomeServer {
   }
 
   /** The body of a call, or null after answering 413 and logging it. */
-  private async body(req: IncomingMessage, res: ServerResponse, at: { address: string; path: string }): Promise<Buffer | null> {
-    const body = await readBody(req);
+  private async body(req: IncomingMessage, res: ServerResponse, at: { address: string; path: string }, max = MAX_BODY): Promise<Buffer | null> {
+    const body = await readBody(req, max);
     if (body === null) {
       this.log.write('too-big', at);
       send(res, 413);
@@ -264,12 +291,26 @@ export class HomeServer {
         this.log.write('paused', { address, path });
         return send(res, 429);
       }
-      if (path === '/api/book') {
+      const photo = path === '/api/photo' && this.options.photos !== undefined && req.method === 'POST';
+      if (path === '/api/book' || photo) {
         const now = (this.options.now ?? Date.now)();
-        // a call with no signature of the right shape is refused before its body is read
-        const body = callShaped(req.headers) ? await this.body(req, res, { address, path }) : Buffer.alloc(0);
-        if (body === null) return;
         const stored = this.read().keyHash;
+        // a photo's large body only for a call already signed with the key, and one photo at a time (SEC-14): a device
+        // without the key gets the book's limit, and the signature check below refuses it
+        const large = photo && preSigned(req.headers, req.method ?? '', path, stored, now);
+        if (large && this.photoArriving) return send(res, 409);
+        if (large) {
+          this.photoArriving = true;
+          req.setTimeout(PHOTO_MS, () => req.socket.destroy());
+        }
+        let body: Buffer | null;
+        try {
+          // a call with no signature of the right shape is refused before its body is read
+          body = callShaped(req.headers) ? await this.body(req, res, { address, path }, large ? PHOTO_BODY : MAX_BODY) : Buffer.alloc(0);
+        } finally {
+          if (large) this.photoArriving = false;
+        }
+        if (body === null) return;
         const check = verifyCall(req.headers, req.method ?? '', path, body, stored, now, this.nonces);
         if (check !== 'ok') {
           this.log.write(check === 'bad-sig' ? 'wrong-key' : check === 'stale' ? 'stale-call' : 'replayed-call', { address, path });
@@ -283,12 +324,32 @@ export class HomeServer {
         // the body is sealed under the key (SEC-08); one that does not open is refused, though its signature was right
         const plain = body.length === 0 ? '' : open(signer.seal, body.toString('latin1'));
         if (plain === null) return send(res, 400, undefined, signer);
+        if (photo) return this.photo(Buffer.from(plain, 'utf8'), { address, path }, (code, value) => send(res, code, value, signer));
         return this.book(req.method, Buffer.from(plain, 'utf8'), (code, value) => send(res, code, value, signer));
       }
       return this.page(req, res, path);
     } catch {
       return send(res, 500);
     }
+  }
+
+  /**
+   * A sheet photo from the phone (ft_Y_18 step 2, SEC-14): a JPEG or PNG by its own first bytes, its size read from the
+   * header, at most 20 waiting; the file name is the server's. Into the manager's queue, where it is read as any photo.
+   */
+  private photo(body: Buffer, at: { address: string; path: string }, answer: Answer): void {
+    const parsed = photoCallSchema.safeParse(tryJson(body.toString('utf8')));
+    const bytes = parsed.success ? Buffer.from(parsed.data.data, 'base64') : Buffer.alloc(0);
+    const check = checkPhoto(bytes);
+    const inbox = this.options.photos!;
+    const why = !parsed.success ? 'kind' : !check.ok ? check.why : inbox.waiting() >= MAX_PHOTOS_WAITING ? 'full' : null;
+    if (why !== null || !check.ok || !parsed.success) {
+      this.log.write('refused-upload', at);
+      return answer(200, { ok: false, why: why ?? 'kind' });
+    }
+    const title = [...parsed.data.title].map((c) => (c < ' ' || c === '\u007f' ? ' ' : c)).join('').trim();
+    if (!inbox.add(`phone-photo.${check.kind === 'png' ? 'png' : 'jpg'}`, title, bytes)) return answer(200, { ok: false, why: 'failed' });
+    return answer(200, { ok: true, waiting: inbox.waiting() });
   }
 
   /** A file of the parent's page by its plain name (no folders); `/` is its index.html. */

@@ -10,7 +10,7 @@
 import { join, resolve } from 'node:path';
 import type { Server } from 'node:http';
 import { build, type Plugin } from 'vite';
-import { HomeServer } from './server.ts';
+import { HomeServer, type PhotoInbox } from './server.ts';
 
 /** Builds the parent's page into `outDir`: `index.html`, `page.js`, `page.css`. */
 export async function buildHomePage(outDir: string): Promise<void> {
@@ -23,7 +23,8 @@ export async function buildHomePage(outDir: string): Promise<void> {
   });
 }
 
-export function homePlugin(): Plugin {
+/** `photos`: where a phone's sheet photo goes (the photo plugin's queue); without it the home port takes no photos. */
+export function homePlugin(photos?: { target: PhotoInbox | null }): Plugin {
   let outDir = 'dist';
   let command: 'build' | 'serve' = 'serve';
   let dev = false;
@@ -43,7 +44,10 @@ export function homePlugin(): Plugin {
         console.warn(`errands from home: the parent's page did not build (${(e as Error).message})`);
       }
     }
-    home = new HomeServer({ dataFile, pageDir, localPort: port, homePort });
+    home = new HomeServer({
+      dataFile, pageDir, localPort: port, homePort,
+      ...(photos ? { photos: { add: (name: string, title: string, bytes: Uint8Array) => photos.target?.add(name, title, bytes) ?? false, waiting: () => photos.target?.waiting() ?? 0 } } : {}),
+    });
     try {
       await home.start();
     } catch (e) {
