@@ -111,7 +111,7 @@ test.describe('settings', () => {
     await clickAndRedraw(page, 'settings', await sceneButton(page, 'settings', 'Learning'));
     expect(await sceneTexts(page, 'settings')).toContain('When the music moves on');
     const follow = await page.evaluate(() =>
-      (window.__game.scene.getScene('settings').buttons as { options: { tooltip?: string } }[]).findIndex((b) => b.options.tooltip === '1 line ahead always in sight'));
+      (window.__game.scene.getScene('settings').buttons as { options: { label: string; tooltip?: string } }[]).findIndex((b) => (b.options.tooltip ?? b.options.label) === '1 line ahead always in sight'));
     expect(follow).toBeGreaterThanOrEqual(0); // one line ahead by default
     expect(await isPicture(page, follow)).toBe(true);
     const kept = () => page.evaluate(() => window.__game.registry.get('context').profiles.staffSettings.follow as unknown);

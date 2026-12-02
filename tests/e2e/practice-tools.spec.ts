@@ -688,7 +688,9 @@ test.describe('turning the staff\'s pages by hand', () => {
     for (let i = 0; i < 20; i++) await page.mouse.wheel(0, 100); // the foot stays
     await expect.poll(async () => (await shown()).goal).toBe(max);
     await page.mouse.wheel(0, -100);
-    await expect.poll(async () => (await shown()).goal).toBe(max - 100);
+    // one notch up moves the sheet up by what the browser sends for it (about a notch's pixels), not to the top
+    await expect.poll(async () => (await shown()).goal).toBeLessThan(max);
+    expect((await shown()).goal).toBeGreaterThanOrEqual(max - 150);
     // a look only: the play waits at its first note, and playing it brings its line back into the window
     expect((await shown()).first).toBe(false);
     await playWithVirtualPiano(page, [60]);
