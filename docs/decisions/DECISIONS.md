@@ -302,4 +302,5 @@ An entry says only what holds now (d151): a later decision that changes one rewr
 | [d321](art.md#d321) | A few names and titles are set in a display lettering of our own, smooth rather than pixel and painted with depth, in two sets of one broad-pen lettering; the game's name is drawn by hand | ft_1_07, ft_1_08, ft_1_20 |
 | [d322](workflow.md#d322) | The architect sweeps once a day, small and rotating |  |
 | [d323](game.md#d323) | The choices a student feels in the middle of play are changed where the play is, not on the Settings screen | ft_1_20, ft_1_32, ft_0_16 |
+| [d324](game.md#d324) | The bubble is one ring of at most eight slots and has no second page | ft_1_20 |
 <!-- /docs:index -->
