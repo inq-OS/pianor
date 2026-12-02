@@ -1,4 +1,4 @@
-// Covers ft_0_10.AC1, ft_0_10.AC3, ft_0_15.AC5.
+// Covers ft_0_10.AC1, ft_0_10.AC3, ft_0_15.AC5, ft_Y_06.AC5.
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import modifiersJson from '../../../content/curriculum/modifiers.json';
@@ -186,12 +186,16 @@ describe('applyHelpFactors (core_07, WP-G2)', () => {
     expect(applyHelpFactors(0, [], modifiers, false)).toBe(0);
   });
 
-  it('a play where a key light appeared after the wrong presses earns 0 new XP and never a negative number', () => {
-    expect(applyHelpFactors(70, [], modifiers, true)).toBe(0);
-    expect(applyHelpFactors(70, ['litKey'], modifiers, true)).toBe(0);
-    expect(applyHelpFactors(1, [], modifiers, true)).toBe(0);
-    expect(applyHelpFactors(0, [], modifiers, true)).toBe(0);
-    expect(applyHelpFactors(-5, [], modifiers, true)).toBe(0);
+  it('ft_Y_06.AC5 a key lit only after wrong presses costs half of litKey\'s cost: 70 x 0.8 = 56, never 0', () => {
+    // litKey 0.6 from the start; after the wrong presses 1 - (1 - 0.6) / 2 = 0.8
+    expect(applyHelpFactors(70, ['litKey'], modifiers, false)).toBe(42);
+    expect(applyHelpFactors(70, ['litKey'], modifiers, true)).toBe(56);
+    // with another help on the halving is the light's alone: 0.6 x 0.8 = 0.48, 70 x 0.48 = 33.6, floored to 33
+    expect(applyHelpFactors(70, ['litKey', 'noteNames'], modifiers, true)).toBe(33);
+    // late without a lit key in the helps changes nothing
+    expect(applyHelpFactors(70, [], modifiers, true)).toBe(70);
+    expect(applyHelpFactors(1, ['litKey'], modifiers, true)).toBe(1);
+    expect(applyHelpFactors(0, ['litKey'], modifiers, true)).toBe(0);
   });
 
   it('never returns a negative number and never more than the base (property)', () => {
@@ -205,8 +209,9 @@ describe('applyHelpFactors (core_07, WP-G2)', () => {
           const out = applyHelpFactors(base, helps, modifiers, lit);
           expect(out).toBeGreaterThanOrEqual(0);
           expect(Number.isInteger(out)).toBe(true);
-          if (lit) expect(out).toBe(0);
-          else if (base > 0) expect(out).toBeGreaterThanOrEqual(1);
+          if (base > 0) expect(out).toBeGreaterThanOrEqual(1);
+          // a late light costs less than a light from the start, never more
+          expect(out).toBeGreaterThanOrEqual(applyHelpFactors(base, helps, modifiers, false));
           expect(out).toBeLessThanOrEqual(base);
         },
       ),

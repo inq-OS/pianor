@@ -11,7 +11,7 @@ const count = (b: Bitmap, colour: number) => b.pixels.filter((p) => p === colour
 const SETTINGS: Record<string, Bitmap[]> = {
   score: (['off', 'colour', 'number'] as const).map(scoreSymbol),
   staffGap: (['short', 'wide'] as const).map(staffGapSymbol),
-  lines: ([1, 2, 'all'] as const).map(linesSymbol),
+  lines: ([1, 2, 3, 4, 'all'] as const).map(linesSymbol),
   durationRH: (['off', 'ghost', 'band', 'both'] as const).map((m) => durationSymbol(m, 'RH')),
   durationLH: (['off', 'ghost', 'band', 'both'] as const).map((m) => durationSymbol(m, 'LH')),
   learnStep: ([1, 2] as const).map(learnStepSymbol),

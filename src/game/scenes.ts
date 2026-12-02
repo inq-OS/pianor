@@ -11,10 +11,13 @@ import type { PiecesData } from './PiecesScene';
 import type { AnalyzeData } from './AnalyzeScene';
 import type { LearnStatsData } from './LearnStatsScene';
 import type { AdminData } from './AdminScene';
+import type { AdminPlayersData } from './AdminPlayersScene';
+import type { AdminPlayerData } from './AdminPlayerScene';
 import type { CircleKey } from '../core/layout/circleOfFifths';
 import type { TeacherData } from './TeacherScene';
 import type { TeacherPieceData } from './TeacherPieceScene';
 import type { TeacherTestsData } from './TeacherTestsScene';
+import type { TeacherSnippetData } from './TeacherSnippetScene';
 import type { TeacherCastData } from './TeacherCastScene';
 import type { CircleData } from './CircleOfFifthsScene';
 import type { MenuData } from './MenuScene';
@@ -24,6 +27,9 @@ import type { IntroData } from './IntroScene';
 import type { MapData } from './KeriMapScene';
 import type { LessonBookData } from './LessonBookScene';
 import type { LessonData } from './LessonScene';
+import type { ProfilesData } from './ProfilesScene';
+import type { ProfileGateData } from './ProfileGateScene';
+import type { ProfilePasswordData } from './ProfilePasswordScene';
 
 /**
  * Every scene key and the data its `init` takes (`undefined`: none). `startScene` checks both, so a renamed key or a
@@ -31,7 +37,9 @@ import type { LessonData } from './LessonScene';
  */
 export interface SceneData {
   'boot': undefined;
-  'profiles': undefined;
+  'profiles': ProfilesData | undefined;
+  'profileGate': ProfileGateData;
+  'profilePassword': ProfilePasswordData;
   'profile': RoomData | undefined;
   'noteTrainer': undefined;
   'earTrainer': undefined;
@@ -40,14 +48,16 @@ export interface SceneData {
   'lessonBook': LessonBookData | undefined;
   'lesson': LessonData;
   'admin': AdminData | undefined;
-  'adminDelete': undefined;
   'adminGate': undefined;
-  'adminPages': undefined;
+  'adminPlayers': AdminPlayersData | undefined;
+  'adminPlayer': AdminPlayerData;
   'adminPassword': undefined;
   'teacher': TeacherData | undefined;
   'teacherGate': undefined;
+  'powerUserGate': undefined;
   'teacherPiece': TeacherPieceData;
   'teacherTests': TeacherTestsData;
+  'teacherSnippet': TeacherSnippetData;
   'teacherCast': TeacherCastData;
   'teacherPassword': undefined;
   'teacherHome': undefined;
@@ -137,6 +147,11 @@ export type OverlayOutcome<K extends OverlayKey> = SceneResult[K] | typeof CANCE
 
 /** The overlays open now: who opened each, and how to hand the result back. */
 const openOverlays = new Map<OverlayKey, { caller: string; resolve: (result: never) => void }>();
+
+/** Whether screen `key` is open as an overlay over another screen now (the place sounds keep the screen's under it). */
+export function isOpenOverlay(key: string): boolean {
+  return openOverlays.has(key as OverlayKey);
+}
 
 /**
  * Pushes overlay `key` on top of `from` (d070): launches it with its data, pauses `from` and resolves with what the

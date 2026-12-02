@@ -1,4 +1,4 @@
-// Covers ft_0_16.AC2.
+// Covers ft_0_16.AC2, ft_0_16.AC9, ft_0_16.AC10.
 import { describe, expect, it } from 'vitest';
 import handsTogether from '../../../tests/golden/hands-together.chart.json';
 import littleSteps from '../../../tests/golden/little-steps.chart.json';
@@ -77,7 +77,24 @@ describe('staff settings', () => {
   it('the save format accepts only the offered choices', () => {
     expect(staffSettingsSchema.parse({ lines: 2, barsPerLine: 4 })).toEqual({ lines: 2, barsPerLine: 4 });
     expect(staffSettingsSchema.parse({ lines: 'all', barsPerLine: 'auto' })).toEqual({ lines: 'all', barsPerLine: 'auto' });
-    for (const bad of [{ lines: 3, barsPerLine: 2 }, { lines: 1, barsPerLine: 3 }, { lines: 1 }, {}]) expect(staffSettingsSchema.safeParse(bad).success).toBe(false);
+    for (const bad of [{ lines: 5, barsPerLine: 2 }, { lines: 1, barsPerLine: 3 }, { lines: 1 }, {}]) expect(staffSettingsSchema.safeParse(bad).success).toBe(false);
+  });
+
+  it('ft_0_16.AC9 three or four lines on the screen are offered, saved and read back; a save from before still loads', () => {
+    for (const lines of [3, 4] as const) {
+      const saved = JSON.parse(JSON.stringify({ lines, barsPerLine: 'auto' })) as unknown;
+      expect(staffSettingsSchema.parse(saved)).toEqual({ lines, barsPerLine: 'auto' });
+    }
+    for (const old of [{ lines: 1, barsPerLine: 2 }, { lines: 2, barsPerLine: 'auto' }, { lines: 'all', barsPerLine: 4 }]) expect(staffSettingsSchema.parse(old)).toEqual(old);
+    const four = layoutForSettings(steps, { viewport: LAPTOP }, { lines: 4, barsPerLine: 2 });
+    expect(four.linesPerPage).toBe(Math.min(4, four.systems.length));
+  });
+
+  it('ft_0_16.AC10 a grand staff pair counts as one line: two lines on a two-hand piece show two pairs, four staves', () => {
+    const two = layoutForSettings(together, { viewport: LAPTOP }, { lines: 2, barsPerLine: 2 });
+    expect(two.systems.length).toBeGreaterThanOrEqual(2);
+    expect(two.linesPerPage).toBe(2);
+    expect(two.systems.filter((s) => s.page === 0).flatMap((s) => s.staves)).toHaveLength(4);
   });
 });
 

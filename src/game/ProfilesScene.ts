@@ -6,7 +6,8 @@ import { MAX_PLAYERS } from '../core/progression/playerNames';
 import type { SceneLook } from '../core/sky/sceneLook';
 import { clipToWidth } from '../core/text/clip';
 import { t } from '../core/text/strings';
-import { adminEntry, teacherEntry } from './adminGuard';
+import { adminEntry, powerUserEntry, teacherEntry } from './adminGuard';
+import { fullAccess } from './fullAccess';
 import { contextOf } from './context';
 import { MAKER_KEY } from './MenuScene';
 import type { NameData } from './NameScene';
@@ -36,6 +37,11 @@ const NAME_MARGIN = MAIN_MENU.line.margin;
 /** A choice under the gear, written on a scrap of the same parchment: as wide as a line of the sheet. */
 const GEAR_ITEM = { w: MAIN_MENU.line.w, h: 15 } as const;
 
+/** Data for the main menu: the player picked through their gate is open in another window (d159). */
+export interface ProfilesData {
+  busy?: boolean;
+}
+
 /**
  * The main menu (ft_1_07, the first screen): the lantern of Keri's lighthouse
  * over the island fills the whole screen, one painted picture (`virtual:keri-pictures`, made when the game is built)
@@ -62,10 +68,14 @@ export class ProfilesScene extends PixelScene {
     super('profiles');
   }
 
+  /** `busy`: the player picked through their password gate is open in another window. */
+  init(data?: ProfilesData): void {
+    this.busy = data?.busy ?? false;
+  }
+
   /** A scene object is reused on every visit: each visit decides its sky again. */
   override create(): void {
     this.look = null;
-    this.busy = false;
     super.create();
   }
 
@@ -128,12 +138,22 @@ export class ProfilesScene extends PixelScene {
         { label: t('menu.creditsButton'), onPick: () => startScene(this, 'credits') },
         // straight in while the admin features are open (30 minutes after the password, ft_1_07.AC8)
         { label: t('admin.open'), onPick: () => startScene(this, adminEntry(this)) },
+        // the errand manager, only for the active player while a power user, behind their own password (ft_Y_20.AC6)
+        ...(fullAccess(this) ? [{ label: t('menu.errands'), onPick: () => startScene(this, powerUserEntry(this)) }] : []),
       ], { cell: GEAR_ITEM, columns: 1, paper: (w, h) => parchment(w, h) }),
     });
   }
 
-  /** Opens a player's room, unless another window holds that player: then the sheet stays and says so. */
+  /**
+   * Opens a player's room, unless another window holds that player: then the sheet stays and says so. A player with their
+   * own password or PIN opens through its gate (ft_1_07.AC13).
+   */
   private async open(id: string): Promise<void> {
+    const locked = await contextOf(this).profileLocks.hasActivePassword(id).catch(() => false);
+    if (locked) {
+      startScene(this, 'profileGate', { id });
+      return;
+    }
     const result = await contextOf(this).profiles.switchTo(id).catch(() => 'unreadable' as const);
     if (result === 'busy') {
       this.busy = true;

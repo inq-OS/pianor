@@ -81,11 +81,11 @@ export const PERSISTED_FORMATS: readonly PersistedFormat[] = [
   { format: 'Ear levels', where: '`content/trainer/ear-levels.json`', file: 'content/trainer/ear-levels.json', ...fromSchema('earLevelsSchema', earLevelsSchema), source: 'src/core/trainer/earLevels.ts' },
   { format: 'Piece styles', where: '`content/pieces/styles.json`', file: 'content/pieces/styles.json', ...fromSchema('styleListSchema', styleListSchema), source: 'src/core/properties/styles.ts' },
   { format: 'World model of Keri', where: '`content/world/keri.json`', file: 'content/world/keri.json', ...fromSchema('worldSchema', worldSchema), source: 'src/core/world/world.ts' },
-  { format: 'Scene (WP-01)', where: '`content/scenes/*.json`', ...fromSchema('sceneDataSchema', sceneDataSchema), source: 'src/core/scene/scene.ts' },
-  { format: 'Actor (WP-01)', where: '`content/actors/*.json`', ...fromSchema('actorDefSchema', actorDefSchema), source: 'src/core/scene/actor.ts' },
-  { format: 'Script (WP-01)', where: '`content/scripts/*.json`', ...fromSchema('scriptSchema', scriptSchema), source: 'src/core/scene/script.ts' },
-  { format: 'Character (WP-01)', where: '`content/characters/*.json`', ...fromSchema('characterDefSchema', characterDefSchema), source: 'src/core/character/character.ts' },
-  { format: 'Conversation (WP-01)', where: '`content/conversations/*.json`', ...fromSchema('conversationSchema', conversationSchema), source: 'src/core/dialogue/conversation.ts' },
+  { format: 'Scene', where: '`content/scenes/*.json`', ...fromSchema('sceneDataSchema', sceneDataSchema), source: 'src/core/scene/scene.ts' },
+  { format: 'Actor', where: '`content/actors/*.json`', ...fromSchema('actorDefSchema', actorDefSchema), source: 'src/core/scene/actor.ts' },
+  { format: 'Script', where: '`content/scripts/*.json`', ...fromSchema('scriptSchema', scriptSchema), source: 'src/core/scene/script.ts' },
+  { format: 'Character', where: '`content/characters/*.json`', ...fromSchema('characterDefSchema', characterDefSchema), source: 'src/core/character/character.ts' },
+  { format: 'Conversation', where: '`content/conversations/*.json`', ...fromSchema('conversationSchema', conversationSchema), source: 'src/core/dialogue/conversation.ts' },
   { format: 'Autoplay scenarios (dev)', where: '`content/dev/scenarios.json`', file: 'content/dev/scenarios.json', ...fromSchema('scenarioFileSchema', scenarioFileSchema), source: 'src/dev/autoplay/scenario.ts' },
 ];
 

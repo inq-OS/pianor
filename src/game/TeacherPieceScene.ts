@@ -7,6 +7,7 @@ import { t } from '../core/text/strings';
 import { dayString } from '../io/teacher/teacherDesk';
 import { guardTeacher } from './adminGuard';
 import { contextOf } from './context';
+import { giving } from './teacher/giving';
 import { startScene } from './scenes';
 import { FIELDS, MAIN_FIELDS, STEPS, fieldValues, newCurriculumPiece, stepField, withPiece, withoutPiece, type Field } from './teacher/curriculumForm';
 import { drawnText, measure } from './ui/pixel/font';
@@ -18,6 +19,8 @@ export interface TeacherPieceData {
   player: string;
   piece?: string;
   page?: number;
+  /** The piece as she was setting it, unsaved, handed back by the learning stats (ft_1_32.AC25) so a look there loses no change. */
+  draft?: CurriculumPiece;
 }
 
 /** A step button's width and the room between two (an inked box each, d130). */
@@ -70,7 +73,8 @@ export class TeacherPieceScene extends PixelScene {
       if (curriculum === null) this.status = t('admin.failed');
       else {
         this.curriculum = curriculum;
-        if (piece !== undefined) this.draft = curriculum.pieces.find((p) => p.piece === piece) ?? newCurriculumPiece(piece, dayString(new Date()));
+        if (this.start.draft !== undefined) this.draft = this.start.draft;
+        else if (piece !== undefined) this.draft = curriculum.pieces.find((p) => p.piece === piece) ?? newCurriculumPiece(piece, dayString(new Date()));
       }
       this.redraw();
     });
@@ -150,7 +154,7 @@ export class TeacherPieceScene extends PixelScene {
     this.redraw();
   }
 
-  /** Save and More (or Less) while setting a piece, and Remove for one already on the curriculum. */
+  /** Save and More (or Less) while setting a piece, Remove for one already on the curriculum, and Learning: the player's learning stats of it. */
   protected override toolbarItems(): ToolbarItem[] {
     const { draft, curriculum } = this;
     if (draft === null || curriculum === null) return [];
@@ -159,6 +163,8 @@ export class TeacherPieceScene extends PixelScene {
       { label: t('teacher.save'), onClick: () => void this.save(withPiece(curriculum, draft)) },
       { label: t(this.more ? 'teacher.less' : 'teacher.more'), onClick: () => { this.more = !this.more; this.redraw(); } },
       ...(on ? [{ label: t('teacher.remove'), onClick: () => void this.save(withoutPiece(curriculum, draft.piece)) }] : []),
+      // the player's learning records of the piece, as the student's own learning stats show them (ft_1_32.AC25)
+      { label: t('teacher.learning'), onClick: () => startScene(this, 'learn-stats', { chartId: draft.piece, forTeacher: { player: this.start.player, draft } }) },
     ];
   }
 
@@ -169,6 +175,8 @@ export class TeacherPieceScene extends PixelScene {
     const ok = await contextOf(this).profiles.saveCurriculum(this.start.player, next);
     this.saving = false;
     if (ok) {
+      // a piece given from the manager's page is on a curriculum now: the offer on the teacher's screen ends (ft_Y_19.AC5)
+      if (giving.piece !== null && next.pieces.some((p) => p.piece === giving.piece)) giving.piece = null;
       this.back();
       return;
     }

@@ -1,4 +1,4 @@
-// Covers ft_1_29.AC2.
+// Covers ft_1_29.AC2, ft_1_29.AC6.
 // The stand's panel opens chord from its name (ft_1_29 slice B): the chord's name stands large, the student plays it in any
 // inversion and octave with all its notes held together, and a key outside the chord costs a heart and is named.
 import { type Page } from '@playwright/test';
@@ -71,6 +71,28 @@ test.describe('chord from its name (ft_1_29)', () => {
     const missing = second.pitchClasses.filter((pc) => !kept.some((k) => k % 12 === pc)).map((pc) => 72 + pc);
     await holdTogether(page, missing);
     await expect.poll(() => state(page)).toMatchObject({ solved: 2, lives: 3 });
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_29.AC6 the step with a note on the staff draws it under the chord\'s name, and the chord counts only once that key itself is held', async ({ page }) => {
+    const errors = await openTrainer(page);
+    // White triads, All triads, then Triads with a note
+    await clickButton(page, SCENE, await sceneButton(page, SCENE, 'Step: which chords come'));
+    await clickButton(page, SCENE, await sceneButton(page, SCENE, 'Step: which chords come'));
+    await expect.poll(() => stepLabel(page)).toBe('Triads with a note');
+    const shown = () => page.evaluate((key) => {
+      const scene = window.__game.scene.getScene(key) as unknown as { round: { staffNote(): { midi: number } | null }; staff: { layout: { notes: { midi?: number }[] } } | null };
+      return { note: scene.round.staffNote()?.midi ?? null, drawn: scene.staff !== null };
+    }, SCENE);
+    const { note, drawn } = await shown();
+    expect(drawn).toBe(true);
+    expect(note).not.toBeNull();
+    const chord = await target(page);
+    // every note of the chord, but the staff's own key an octave too low: not yet
+    await holdTogether(page, [...chord.pitchClasses.filter((pc) => pc !== note! % 12).map((pc) => 48 + pc), note! - 12]);
+    expect(await state(page)).toMatchObject({ solved: 0, lives: 3 });
+    await holdTogether(page, [...chord.pitchClasses.filter((pc) => pc !== note! % 12).map((pc) => 48 + pc), note!]);
+    await expect.poll(() => state(page)).toMatchObject({ solved: 1, lives: 3 });
     expectNoErrors(errors);
   });
 });

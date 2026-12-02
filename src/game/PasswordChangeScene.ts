@@ -3,7 +3,7 @@ import { t } from '../core/text/strings';
 import type { PasswordLock } from '../io/admin/passwordLock';
 import { REGISTER } from '../core/layout/register';
 import { C } from './ui/pixel/palette';
-import { PixelScene } from './ui/pixel/PixelScene';
+import { PixelScene, type ToolbarItem } from './ui/pixel/PixelScene';
 
 const MARGIN = 12;
 const TITLE_Y = 6;
@@ -11,6 +11,9 @@ const HINT_Y = 32;
 const FIELD_Y = [66, 96, 126];
 const LABEL_KEYS = ['adminPassword.old', 'adminPassword.new', 'adminPassword.repeat'] as const;
 const STATUS_Y = 150;
+const BUTTON_Y = 168;
+const BUTTON_HEIGHT = 14;
+const BUTTON_WIDTH = 120;
 const MAX_LENGTH = 32;
 /** A box to write a password in, in the register (layout cells). */
 const FIELD_WIDTH = 110;
@@ -34,10 +37,41 @@ export abstract class PasswordChangeScene extends PixelScene {
   protected abstract readonly titleKey: StringKey;
   /** Keeps the screen behind its lock (`guardLocked`), at the end of `create`. */
   protected abstract guard(): void;
+  /** The line under the heading. */
+  protected hintKey: StringKey = 'adminPassword.hint';
+  /** False when there is no password yet (a player's first, ft_1_07): the old password's box is left out. */
+  protected askOld = true;
+
+  /** One more action under the boxes (a band action with the band), such as removing the password; none by default. */
+  protected extra(): ToolbarItem[] {
+    return [];
+  }
+
+  /** What is typed in the old password's box. */
+  protected oldTyped(): string {
+    return this.fields[0];
+  }
+
+  /** Says the old password was wrong on the status line, and empties only its box, where typing goes next. */
+  protected refused(status: string): void {
+    this.status = status;
+    this.fields[0] = '';
+    this.active = 0;
+    this.redraw();
+  }
+
+  /** The first box shown: the old password's, or the new one's when it is not asked. */
+  private first(): number {
+    return this.askOld ? 0 : 1;
+  }
+
+  protected override bandActions(): ToolbarItem[] {
+    return this.extra();
+  }
 
   init(): void {
     this.fields = ['', '', ''];
-    this.active = 0;
+    this.active = this.first();
     this.status = '';
     this.saving = false;
   }
@@ -57,11 +91,13 @@ export abstract class PasswordChangeScene extends PixelScene {
     }
     const w = width - 2 * MARGIN;
     this.label(this.titleX(MARGIN), TITLE_Y, t(this.titleKey), C.gold, { big: true });
-    this.label(MARGIN, HINT_Y, t('adminPassword.hint'), C.dim, { maxWidth: w });
+    this.label(MARGIN, HINT_Y, t(this.hintKey), C.dim, { maxWidth: w });
     LABEL_KEYS.forEach((key, i) => {
-      this.label(MARGIN, FIELD_Y[i]!, `${t(key)} ${'*'.repeat(this.fields[i]!.length)}`, i === this.active ? C.white : C.dim, { maxWidth: w });
+      if (i < this.first()) return;
+      this.label(MARGIN, FIELD_Y[i - this.first()]!, `${t(key)} ${'*'.repeat(this.fields[i]!.length)}`, i === this.active ? C.white : C.dim, { maxWidth: w });
     });
     if (this.status) this.label(MARGIN, STATUS_Y, this.status, C.dim, { maxWidth: w });
+    if (!this.bandShown) this.extra().forEach((item, i) => this.button({ x: MARGIN + BUTTON_WIDTH / 2 + i * (BUTTON_WIDTH + MARGIN), y: BUTTON_Y, width: BUTTON_WIDTH, height: BUTTON_HEIGHT, ...item }));
   }
 
   /**
@@ -74,9 +110,10 @@ export abstract class PasswordChangeScene extends PixelScene {
     const line = (k: number) => top + k * REGISTER.row;
     this.ruleToFoot(book, line(1));
     const title = this.ruledText(left, top, t(this.titleKey), C.gold);
-    const hint = this.ruledText(right, top, t('adminPassword.hint'), C.dim);
+    const hint = this.ruledText(right, top, t(this.hintKey), C.dim);
     LABEL_KEYS.forEach((key, i) => {
-      const at = line(title + 2 * i);
+      if (i < this.first()) return;
+      const at = line(title + 2 * (i - this.first()));
       this.label(left.x, at, t(key), C.umberDark, { maxWidth: left.w });
       this.ruledField(left.x, at + REGISTER.row, Math.min(left.w, FIELD_WIDTH), '*'.repeat(this.fields[i]!.length), i === this.active);
     });
@@ -88,7 +125,7 @@ export abstract class PasswordChangeScene extends PixelScene {
     if (event.key === 'Escape') return this.back();
     if (event.key === 'Tab') {
       event.preventDefault();
-      this.active = (this.active + 1) % 3;
+      this.active = this.active === 2 ? this.first() : this.active + 1;
     } else if (event.key === 'Enter') {
       if (this.active < 2) this.active += 1;
       else void this.save();
@@ -105,7 +142,7 @@ export abstract class PasswordChangeScene extends PixelScene {
     this.redraw();
   }
 
-  private async save(): Promise<void> {
+  protected async save(): Promise<void> {
     if (this.saving) return;
     this.saving = true;
     const [oldPassword, next, repeat] = this.fields;
@@ -115,12 +152,13 @@ export abstract class PasswordChangeScene extends PixelScene {
       this.back();
       return;
     }
-    this.status = t(result === null ? 'admin.failed' : `adminPassword.${result}`);
+    const status = t(result === null ? 'admin.failed' : `adminPassword.${result}`);
+    // all three boxes start again, with the old password first
     if (result === 'wrong') {
-      // all three boxes start again, with the old password first
       this.fields = ['', '', ''];
-      this.active = 0;
+      return this.refused(status);
     }
+    this.status = status;
     this.redraw();
   }
 }

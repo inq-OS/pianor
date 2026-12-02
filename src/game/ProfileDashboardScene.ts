@@ -30,11 +30,13 @@ import { startScene } from './scenes';
 import { WORDED_GAP, standPanel } from '../core/layout/standPanel';
 import { pieceLearned } from '../core/learn/route';
 import { deliverList, lineSaid, prizeGiven, tickErrand, untickErrand, type Carrier, type ErrandBook, type Step } from '../core/errands/errands';
+import { snippetGoalMark, snippetPractice } from '../core/errands/snippet';
 import { askToCashIn, carrierCall, errandPiece, errandsInBackpack, errandVerdict, everSent, type CarrierCall } from '../core/errands/visit';
 import { boardNotices, studentBoard, type StudentBoard } from '../core/errands/board';
 import { clipToWidth } from '../core/text/clip';
 import { dayMark, deskCloseUpPicture } from './ui/pixel/deskArt';
 import { deskBoardLayout, NOTICES, type DeskBoardLayout } from '../core/layout/deskBoard';
+import { withWeek } from '../core/errands/week';
 import { practiceMinutesOn, weekOf } from '../core/progression/practiceTime';
 import { ERRAND_PICTURES, coinPicture, errandListPicture, tickBox as paintedTickBox, type ErrandId, type TickState } from './ui/pixel/errandArt';
 import { rankBadge } from './ui/pixel/rankArt';
@@ -43,7 +45,7 @@ import { lineSpot } from '../core/layout/talk';
 import { readingMs } from '../core/scene/scriptRunner';
 import { spokenLine, spokenPages, talkColour } from './ui/pixel/talkArt';
 import { ICONS } from './ui/pixel/iconArt';
-import { SHEET, carrierBox, carrierLabel, errandCoinPicture, pictureCell, prizeLabel, tickBox, tokenPicture, withHome } from './room/errandsArt';
+import { SHEET, carrierBox, carrierLabel, errandCoinPicture, pictureCell, playBox, prizeLabel, tickBox, tokenPicture, withHome } from './room/errandsArt';
 import { phoneCall, type PhoneCall } from '../core/curriculum/phoneCall';
 import { phoneAtRest, phoneRinging } from './ui/pixel/phoneArt';
 import { learnBook, tugRope } from './ui/pixel/standArt';
@@ -70,6 +72,7 @@ import type { DayString } from '../core/contracts';
 import { pieceTitle } from '../core/text/pieceTitle';
 import { dayString } from '../io/teacher/teacherDesk';
 import { teacherStatuses } from './teacher/teacherStatuses';
+import { weekSummary } from './teacher/weekSummary';
 import { remindedOn, roomVisit } from './room/kiurDay';
 import { RoomTalkView, type RoomLine } from './room/roomTalkView';
 import kiurRulesJson from '../../content/world/kiur.json';
@@ -183,6 +186,8 @@ export class ProfileDashboardScene extends PixelScene {
   private worldSaves = false;
   /** Counts the visits, so a world read that finishes after the room was opened again is dropped. */
   private worldVisit = 0;
+  /** True once this visit wrote the player's week into the home book (ft_Y_18.AC6). */
+  private weekWritten = false;
   /** Kiur's practice tug over the room (ft_1_21.AC14), and the layer it draws on. */
   private tug: TugView | null = null;
   private tugLayer: Phaser.GameObjects.Container | null = null;
@@ -373,6 +378,7 @@ export class ProfileDashboardScene extends PixelScene {
     this.sheetOpen = false;
     this.cashIn = null;
     this.deskBoard = null;
+    this.weekWritten = false;
     this.worldVisit += 1;
     const context = contextOf(this);
     this.opened = { at: context.flags.sky.now ?? Date.now(), real: Date.now() };
@@ -872,6 +878,10 @@ export class ProfileDashboardScene extends PixelScene {
     const before = this.errandShown();
     this.errandBook = read.book;
     this.errandRev = read.rev;
+    if (!this.weekWritten) {
+      this.weekWritten = true;
+      void this.writeWeek(visit);
+    }
     const back = this.errandBack;
     if (back) {
       this.errandBack = null;
@@ -880,6 +890,31 @@ export class ProfileDashboardScene extends PixelScene {
       return;
     }
     if (this.errandShown() !== before && !this.tug) this.redraw();
+  }
+
+  /**
+   * Writes the player's week into the home book once a visit, for the parent's phone page (ft_Y_18.AC6): the same minutes,
+   * level and curriculum numbers the desk and the teacher's list show. The client already writes again over a phone's write
+   * made meanwhile; a write that still fails is tried again at the book's next change or the next visit.
+   */
+  private async writeWeek(visit: number): Promise<void> {
+    const { profiles, pieces, flags, teacher } = contextOf(this);
+    const player = profiles.profile.id;
+    const [log, curriculum] = await Promise.all([profiles.practiceLogOf(player).catch(() => null), profiles.curriculumOf(player).catch(() => null)]);
+    if (visit !== this.worldVisit || !this.sys.isActive()) return;
+    const now = new Date(flags.sky.now ?? Date.now());
+    const level = profiles.progress.level;
+    const week = weekSummary({
+      player, now, today: dayString(now), log: log ?? EMPTY_PRACTICE_LOG, curriculum, level: level.level, progress: level.progress,
+      titleOf: (id) => {
+        const chart = pieces.find(id)?.chart;
+        return chart ? pieceTitle(chart) : undefined;
+      },
+      barsOf: (id) => pieces.find(id)?.chart.bars.length,
+      dayOf: (iso) => dayString(new Date(iso)),
+    });
+    const done = await teacher.home.change((book) => ({ ok: true, book: withWeek(book, week) })).catch(() => null);
+    if (!done?.ok && visit === this.worldVisit) this.weekWritten = false;
   }
 
   /** Applies a rule of `core/errands` to the book, then reads it again. True when it was written. */
@@ -929,7 +964,7 @@ export class ProfileDashboardScene extends PixelScene {
         this.sayCarrier(call.carrier, t('errands.carrier.ask', { piece: chart ? pieceTitle(chart) : piece }), true);
       }
     } else if (call.kind === 'line') {
-      if (await this.changeErrands((b) => lineSaid(b, call.list, call.errand), visit)) this.sayCarrier(call.carrier, call.line ?? t('errands.carrier.defaultLine'), false);
+      if (await this.changeErrands((b) => lineSaid(b, call.list, call.errand), visit)) this.sayCarrier(call.carrier, call.ready ? t(`errands.ready.${call.ready}`) : call.line ?? t('errands.carrier.defaultLine'), false);
     } else {
       const list = this.errandBook?.lists.find((l) => l.id === call.list);
       // game coins need a world that keeps them: else the carrier waits with the prize, and nothing is marked given
@@ -1277,7 +1312,25 @@ export class ProfileDashboardScene extends PixelScene {
     const buttons = list.errands.map((e, i) => {
       const top = y + SHEET.pad + i * SHEET.row;
       this.root.add(new PixelImage(this, x + SHEET.pad, top, pictureCell()).setName(`errandPicture:${e.picture}`));
-      this.label(x + SHEET.pad + SHEET.picture + 4, top + 3, e.words, C.ink, { maxWidth: words, shadow: false });
+      // a snippet mission (ft_Y_21): its bars and goal in symbols after the piece's name; the row opens it to practise
+      const mission = e.snippet && e.progress ? { snippet: e.snippet, progress: e.progress } : null;
+      const shown = mission ? `${e.words} ${mission.snippet.from}-${mission.snippet.to} ${snippetGoalMark(mission.snippet, mission.progress)}` : e.words;
+      this.label(x + SHEET.pad + SHEET.picture + 4, top + 3, shown, C.ink, { maxWidth: words, shadow: false });
+      if (mission) {
+        const row = createBitmap(w - SHEET.pad * 2, SHEET.box);
+        blit(row, playBox(e.state), row.width - SHEET.box, 0);
+        const chart = contextOf(this).pieces.find(mission.snippet.piece)?.chart;
+        return this.button({
+          x: x + SHEET.pad + row.width / 2, y: top + SHEET.box / 2, width: row.width, height: SHEET.box, label: shown, picture: row,
+          // a confirmed snippet is done; a piece no longer here cannot be opened
+          disabled: e.state === 'confirmed' || !chart,
+          onClick: () => {
+            if (!chart) return;
+            const at = snippetPractice(mission.snippet, mission.progress, chart.tempoMap[0]!.bpm);
+            startScene(this, 'practice', { chartId: chart.id, section: at.section, percent: at.percent, snippet: { list: list.id, errand: e.id, ...mission } });
+          },
+        });
+      }
       const toggle = e.state === 'ticked' ? untickErrand : e.state === 'confirmed' ? null : tickErrand;
       // the whole row is the press (picture, words and box), so a small hand cannot miss the box at the row's far end
       const row = createBitmap(w - SHEET.pad * 2, SHEET.box);

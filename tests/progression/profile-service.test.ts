@@ -228,7 +228,7 @@ describe('ProfileService', () => {
     expect(await service.updateStaffSettings({ lines: 2 })).toBe(false);
     expect(service.staffSettings.lines).toBe(2);
     store.set = set;
-    await expect(service.updateStaffSettings({ lines: 3 as never })).rejects.toThrow();
+    await expect(service.updateStaffSettings({ lines: 5 as never })).rejects.toThrow();
     expect(service.staffSettings.lines).toBe(2);
   });
 
@@ -557,6 +557,18 @@ describe("ProfileService and the teacher's screen (ft_1_26, WP-14)", () => {
     expect((await service.practiceLogOf(service.profile.id))?.bars).toEqual([]);
     const again = await ProfileService.create({ repository, config, catalogue: () => CATALOGUE });
     expect(await again.curriculumOf(first)).toEqual(curriculum);
+  });
+
+  it("ft_1_32.AC25 reads any player's learning records of a piece: the active one's from memory, another's from its save", async () => {
+    const { service } = await setup();
+    const first = service.profile.id;
+    const progress = { step: 2, wholeStreak: 0, recall: false, confirm: false, misses: 1, unsteady: 0, medals: [], lastDay: '1998-10-05', bpm: [90], stepBars: 1 as const };
+    expect(await service.saveLearnProgress('a', progress)).toBe(true);
+    expect(await service.learnProgressFor(first, 'a')).toMatchObject({ step: 2, bpm: [90] });
+    await service.createPlayer('Second');
+    expect(await service.learnProgressFor(first, 'a')).toMatchObject({ step: 2, bpm: [90] });
+    expect(await service.learnProgressFor(service.profile.id, 'a')).toMatchObject({ step: 0 });
+    expect(await service.learnProgressFor('nobody', 'a')).toBeNull();
   });
 
   it('says false when the curriculum cannot be saved, and null when it cannot be read', async () => {

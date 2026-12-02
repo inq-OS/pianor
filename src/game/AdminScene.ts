@@ -1,114 +1,125 @@
-import { t } from '../core/text/strings';
-import { MAX_PLAYERS } from '../core/progression/playerNames';
+import { nextPianoSound, type PianoSoundKind } from '../core/sound/pianoSound';
+import { t, type StringKey } from '../core/text/strings';
 import { contextOf } from './context';
 import { C } from './ui/pixel/palette';
-import { PixelScene, type ToolbarItem } from './ui/pixel/PixelScene';
+import { type ToolbarItem } from './ui/pixel/PixelScene';
 import { startScene } from './scenes';
-import { guardAdmin } from './adminGuard';
 import { LOCK } from './ui/pixel/sprites';
-import type { NameData } from './NameScene';
+import { ICONS } from './ui/pixel/iconArt';
+import { TOOL_ICONS } from './ui/pixel/toolArt';
+import { AdminAskScene, type FlowCell } from './AdminAskScene';
 
-/** What the admin page shows on arrival: the last thing that happened (renamed, why an import failed). */
+/** What the admin screen shows on arrival: what last happened (a device note, a failure). */
 export interface AdminData {
   status?: string;
 }
 
-const MARGIN = 12;
-const TITLE_Y = 6;
-const FIRST_Y = 30;
-const ROW_HEIGHT = 22;
-const ROW_GAP = 6;
-const ROW_WIDTH = 200;
-const STATUS_Y = 146;
+const MARGIN = 6;
+const FIRST_Y = 26;
+const ROW_HEIGHT = 14;
+const GAP = 4;
+const HEAD_HEIGHT = 11;
+const SECTION_GAP = 4;
+
+const PIANO_LABELS: Record<PianoSoundKind, StringKey> = { full: 'adminPages.pianoFull', light: 'adminPages.pianoLight', keyboard: 'adminPages.pianoKeyboard' };
+const PIANO_NOTES: Record<PianoSoundKind, StringKey> = { full: 'adminPages.pianoFullNote', light: 'adminPages.pianoLightNote', keyboard: 'adminPages.pianoKeyboardNote' };
+
+/** The dev pages (`?demo=…`, `?autoplay=1`) open only in a dev server, so they are left out of a production build. */
+const DEV_PAGES = [
+  { key: 'adminPages.demo', query: '?autoplay=1' },
+  { key: 'adminPages.preview', query: '?demo=preview' },
+  { key: 'adminPages.keys', query: '?demo=keys' },
+  { key: 'adminPages.audio', query: '?demo=audio' },
+  { key: 'adminPages.profile', query: '?demo=profile' },
+] as const;
 
 /**
- * The admin page (ft_1_07, slice 7): export the active player to a file, import a file as a new player, rename the active
- * player, and open the delete list (ft_1_07.AC9, `AdminDeleteScene`). The save format is unchanged. Files and the name box go
- * through `context.files`. It stays open 30 minutes after the password, or until the lock on the toolbar (ft_1_07.AC8).
+ * The admin's main menu (ft_1_07, ft_1_07.AC15): Players first (the list, then each player's own page with every action on
+ * them), then this device (hardware test, admin password, note length, piano) and, in a dev server, the dev pages and the
+ * draft switch, all on this one screen. It stays open 30 minutes after the password, or until the lock (ft_1_07.AC8).
  */
-export class AdminScene extends PixelScene {
-  /** No player here yet (d088): the toolbar shows no name, rank, XP or settings. */
-  protected override toolbarPlayer = false;
-  protected override keyboardNavigation = true;
-  /** The last thing that happened (exported, renamed, why an import failed); drawn under the buttons. */
-  private status = '';
+export class AdminScene extends AdminAskScene {
+  private drafts = false;
 
   constructor() {
     super('admin');
   }
 
-  /** The status comes in with the restart that makes it, so a redraw keeps it. */
   init(data?: AdminData): void {
-    this.status = data?.status ?? '';
+    this.reset(data?.status ?? '');
   }
 
   override create(): void {
     super.create();
-    guardAdmin(this);
+    void contextOf(this).admin.drafts().then((on) => {
+      this.drafts = on;
+      if (this.scene.isActive()) this.redraw();
+    });
   }
 
-  protected override back(): void {
+  protected title(): string {
+    return t('admin.title');
+  }
+
+  protected leave(): void {
     startScene(this, 'profiles');
   }
 
-  protected draw(): void {
+  protected drawPage(): void {
     const { width } = this.px;
-    const { profiles, files } = contextOf(this);
-    this.sky();
-    this.label(this.titleX(MARGIN), TITLE_Y, t('admin.title'), C.gold, { big: true });
-    // AX-3 provisional: the admin's tasks are a list (an adult's page, words too long for a cell) and stay in the main area under the band (ft_1_20 rule 1)
-    const row = (i: number) => FIRST_Y + i * (ROW_HEIGHT + ROW_GAP) + ROW_HEIGHT / 2;
-    this.button({
-      x: MARGIN + ROW_WIDTH / 2, y: row(0), width: ROW_WIDTH, height: ROW_HEIGHT, label: t('admin.export'),
-      onClick: () => void profiles.exportActive().then((text) => {
-        files.download(`pianor-${profiles.profile.name.replace(/[^\p{L}\p{N}]+/gu, '-')}.json`, text, 'application/json');
-        this.scene.restart({ status: t('admin.exported') });
-      }),
-    });
-    this.button({
-      x: MARGIN + ROW_WIDTH / 2, y: row(1), width: ROW_WIDTH, height: ROW_HEIGHT, label: t('admin.import'),
-      // the picker must open straight from this click, so nothing is awaited before it
-      onClick: () => void files.pick({ accept: '.json,application/json', id: 'admin-import-file' }).then(async (text) => {
-        if (text === null) return;
-        const result = await profiles.importPlayer(text, 'new');
-        if (result.ok) startScene(this, 'profile');
-        else this.scene.restart({ status: result.full ? t('admin.full', { n: MAX_PLAYERS }) : t('admin.importFailed') });
-      }),
-    });
-    this.button({
-      x: MARGIN + ROW_WIDTH / 2, y: row(2), width: ROW_WIDTH, height: ROW_HEIGHT, label: t('admin.rename'),
-      onClick: () => startScene(this, 'name', renameBox(profiles.profile.id, profiles.profile.name)),
-    });
-    if (profiles.profiles.length > 1) {
-      this.button({
-        x: MARGIN + ROW_WIDTH / 2, y: row(3), width: ROW_WIDTH, height: ROW_HEIGHT, look: 'tab', label: t('admin.delete'),
-        onClick: () => startScene(this, 'adminDelete'),
+    const { admin, flags } = contextOf(this);
+    const area = (top: number) => ({ left: MARGIN, right: width - MARGIN, top });
+    const heading = (top: number, key: StringKey) => {
+      this.label(MARGIN, top + SECTION_GAP + 2, t(key), C.gold);
+      return top + SECTION_GAP + HEAD_HEIGHT;
+    };
+    let top = this.flow([{ label: t('admin.players'), icon: TOOL_ICONS.head, onClick: () => startScene(this, 'adminPlayers') }], area(FIRST_Y), ROW_HEIGHT, GAP);
+
+    const sound = contextOf(this).adminSettings.pianoSound;
+    const device: FlowCell[] = [
+      { label: t('adminPages.spike'), icon: ICONS.freePlay, onClick: () => this.open('spike.html') },
+      { label: t('admin.password'), icon: ICONS.admin, onClick: () => startScene(this, 'adminPassword') },
+      // the piano (ft_0_07.AC3, AC4): full samples, light ones (short and mono), or the attached EZ-220; switched while the game runs
+      {
+        label: t(PIANO_LABELS[sound]), icon: ICONS.ear,
+        onClick: () => {
+          const to = nextPianoSound(sound);
+          void contextOf(this).audio.piano.setSound(to);
+          void admin.setPianoSound(to)
+            .then(() => {
+              contextOf(this).adminSettings = { ...contextOf(this).adminSettings, pianoSound: to };
+              this.scene.restart({ status: t(PIANO_NOTES[to]) });
+            })
+            .catch(() => this.scene.restart({ status: t('admin.failed') }));
+        },
+      },
+    ];
+    top = this.flow(device, area(heading(top, 'admin.device')), ROW_HEIGHT, GAP);
+
+    if (!flags.devTools) return;
+    const dev: FlowCell[] = DEV_PAGES.map((page) => ({ label: t(page.key), icon: TOOL_ICONS.link, onClick: () => this.open(page.query) }));
+    // the switch only matters in `npm run start`: a plain dev server always shows drafts
+    if (!flags.draftsShown) {
+      dev.push({
+        label: t(this.drafts ? 'adminPages.drafts' : 'adminPages.draftsOff'), icon: TOOL_ICONS.write,
+        onClick: () => void admin.setDrafts(!this.drafts)
+          .then(() => this.scene.restart({ status: t('adminPages.draftsNote') }))
+          .catch(() => this.scene.restart({ status: t('admin.failed') })),
       });
     }
-    if (this.status) this.label(MARGIN, STATUS_Y, this.status, C.dim, { maxWidth: width - 2 * MARGIN });
+    this.flow(dev, area(heading(top, 'admin.devPages')), ROW_HEIGHT, GAP);
   }
 
-  /**
-   * Pages (dev pages, the draft switch and the password) and the lock (ft_1_07.AC8: closes the admin features before
-   * their 30 minutes are up and returns to the main menu) are the admin screen's own toolbar items (d088).
-   */
+  /** Opens a page of the game in this tab (same origin, so the same saves). */
+  private open(target: string): void {
+    window.open(new URL(target, contextOf(this).flags.pageBase).href, '_self');
+  }
+
+  /** The lock (ft_1_07.AC8) closes the admin features before their 30 minutes are up and returns to the main menu (d088). */
   protected override toolbarItems(): ToolbarItem[] {
     const { admin } = contextOf(this);
     return [
-      { label: t('admin.pages'), onClick: () => startScene(this, 'adminPages') },
       { label: t('admin.lock'), icon: LOCK, iconOnly: true, tooltip: t('admin.lock'), onClick: () => { admin.lock(); startScene(this, 'profiles'); } },
     ];
   }
-}
-
-/** The name box for renaming a player, its ask naming them: a refused name keeps the box open with the reason; a saved one returns here. */
-function renameBox(id: string, name: string): NameData {
-  return {
-    title: t('admin.renameAsk', { name }),
-    save: (scene, name) => contextOf(scene).profiles.renamePlayer(id, name).then((result) => {
-      if (result === 'ok') startScene(scene, 'admin', { status: t('admin.renamed') });
-      return result === 'ok' ? null : t(result === 'taken' ? 'name.taken' : result === 'blank' ? 'admin.nameBlank' : 'admin.failed');
-    }),
-    back: (scene) => startScene(scene, 'admin'),
-  };
 }

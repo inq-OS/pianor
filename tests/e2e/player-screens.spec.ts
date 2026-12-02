@@ -1,10 +1,10 @@
-// Covers ft_1_07.AC1, ft_1_07.AC2, ft_1_07.AC3, ft_1_07.AC4, ft_1_07.AC6, ft_1_07.AC8, ft_1_07.AC10.
+// Covers ft_1_07.AC1, ft_1_07.AC2, ft_1_07.AC3, ft_1_07.AC4, ft_1_07.AC6, ft_1_07.AC8, ft_1_07.AC10, ft_1_32.AC25.
 // The main menu (who is playing, and free play), the player's room (the profile screen, with Settings and Quit), the book
 // (song list) and the admin page with its name picker. progress.spec.ts covers the first checks; these tests add the
 // buttons and the paths it did not reach.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { activeScene, addPlayer, allMenuTitles, showMenuPageWith, bandAction, buttonPoint, clickButton, clickToolbar, expectNoErrors, lastButton, goToMainMenu, menuButton, nameDone, openAdminPage, openGame, openPiece, pickUnderGear, playerName, profileButton, sceneButton, sceneTexts, typeName, waitForScene, leaveRoom } from './helpers';
+import { activeScene, addPlayer, adminConfirmed, openAdminPlayer, allMenuTitles, showMenuPageWith, bandAction, buttonPoint, clickButton, clickToolbar, expectNoErrors, lastButton, goToMainMenu, menuButton, nameDone, openAdminPage, openGame, openPiece, pickUnderGear, playerName, profileButton, sceneButton, sceneTexts, typeName, waitForScene, leaveRoom } from './helpers';
 
 /** The main menu: from the piece list, the room's Quit goes there (`goToMainMenu`). */
 const openProfiles = async (page: Page) => {
@@ -220,7 +220,7 @@ test.describe('the room (ft_1_07.AC3, ft_1_07.AC4)', () => {
   });
 });
 
-test.describe('admin page (ft_1_07.AC6)', () => {
+test.describe('admin page (ft_1_07.AC6, AC15)', () => {
   test('export saves the active player as a file named for them', async ({ page }) => {
     const errors = await openGame(page);
     await openAdmin(page);
@@ -228,8 +228,9 @@ test.describe('admin page (ft_1_07.AC6)', () => {
       const files = window.__game.registry.get('context').files;
       files.download = (name: string, text: string) => ((window as unknown as { __exported: unknown }).__exported = { name, text });
     });
-    await clickButton(page, 'admin', 0); // Export player
-    await expect.poll(() => sceneTexts(page, 'admin')).toContain('Saved to a file.');
+    await openAdminPlayer(page);
+    await clickButton(page, 'adminPlayer', await sceneButton(page, 'adminPlayer', 'Export')); // no question: export changes nothing
+    await expect.poll(() => sceneTexts(page, 'adminPlayer')).toContain('Saved to a file.');
     const exported = await page.evaluate(() => (window as unknown as { __exported: { name: string; text: string } }).__exported);
     expect(exported.name).toBe('pianor-TUVI.json');
     expect(JSON.parse(exported.text)).toMatchObject({ format: 'pianor-profile', exportVersion: 2, documents: { profile: { name: 'TUVI' } } });
@@ -244,7 +245,9 @@ test.describe('admin page (ft_1_07.AC6)', () => {
       window.__game.registry.get('context').files.pick = async () => text;
     }, exported);
     const before = await profileCount(page);
-    await clickButton(page, 'admin', 1); // Import player
+    await clickButton(page, 'admin', await sceneButton(page, 'admin', 'Players'));
+    await waitForScene(page, 'adminPlayers');
+    await adminConfirmed(page, 'adminPlayers', 'Import');
     await waitForScene(page, 'profile');
     expect(await profileCount(page)).toBe(before + 1);
     expectNoErrors(errors);
@@ -253,7 +256,8 @@ test.describe('admin page (ft_1_07.AC6)', () => {
   test('Back from the name picker returns to the admin page and renames nothing', async ({ page }) => {
     const errors = await openGame(page);
     await openAdmin(page);
-    await clickButton(page, 'admin', 2); // Rename player
+    await openAdminPlayer(page);
+    await adminConfirmed(page, 'adminPlayer', 'Rename');
     await waitForScene(page, 'name');
     // the ask, written over the plate, names the player renamed; it is the name field's accessible name too
     await expect(page.locator('#name-field')).toHaveAttribute('aria-label', 'New name for TUVI');
@@ -261,8 +265,8 @@ test.describe('admin page (ft_1_07.AC6)', () => {
     // no instructions on the name box
     expect(await sceneTexts(page, 'name')).not.toContain('Tap the letters');
     await clickToolbar(page, 'back'); // the door (ft_1_20)
-    await waitForScene(page, 'admin');
-    expect(await sceneTexts(page, 'admin')).not.toContain('Renamed.');
+    await waitForScene(page, 'adminPlayer');
+    expect(await sceneTexts(page, 'adminPlayer')).not.toContain('Renamed.');
     expect(await playerName(page)).toBe('TUVI');
     expectNoErrors(errors);
   });
@@ -270,7 +274,8 @@ test.describe('admin page (ft_1_07.AC6)', () => {
   test('ft_1_07.AC6 the name box has no letter buttons: the name is typed on the computer keyboard and shown in its box', async ({ page }) => {
     const errors = await openGame(page);
     await openAdmin(page);
-    await clickButton(page, 'admin', 2); // Rename player
+    await openAdminPlayer(page);
+    await adminConfirmed(page, 'adminPlayer', 'Rename');
     await waitForScene(page, 'name');
     const labels = () => page.evaluate(() => (window.__game.scene.getScene('name').buttons as { options: { label: string } }[]).map((b) => b.options.label));
     expect((await labels()).filter((l) => /^\p{Lu}$/u.test(l))).toEqual([]);
@@ -280,7 +285,7 @@ test.describe('admin page (ft_1_07.AC6)', () => {
     await page.keyboard.press('Backspace');
     await page.keyboard.type('ARI');
     await page.keyboard.press('Enter');
-    await waitForScene(page, 'admin');
+    await waitForScene(page, 'adminPlayer');
     expect(await playerName(page)).toBe('MARI');
     expectNoErrors(errors);
   });
@@ -288,7 +293,8 @@ test.describe('admin page (ft_1_07.AC6)', () => {
   test('ft_1_07.AC6 a tablet types into the see-through field over the name box: it is focused, keeps only name letters and its caret stays at the end', async ({ page }) => {
     const errors = await openGame(page);
     await openAdmin(page);
-    await clickButton(page, 'admin', 2); // Rename player
+    await openAdminPlayer(page);
+    await adminConfirmed(page, 'adminPlayer', 'Rename');
     await waitForScene(page, 'name');
     const field = page.locator('#name-field');
     await expect(field).toBeFocused();
@@ -306,7 +312,7 @@ test.describe('admin page (ft_1_07.AC6)', () => {
     await field.click({ position: { x: 2, y: box.height / 2 } });
     expect(await field.evaluate((f: HTMLInputElement) => [f.selectionStart, f.selectionEnd])).toEqual([4, 4]);
     await page.keyboard.press('Enter');
-    await waitForScene(page, 'admin');
+    await waitForScene(page, 'adminPlayer');
     expect(await playerName(page)).toBe('MÕRI');
     expectNoErrors(errors);
   });
@@ -337,7 +343,7 @@ test.describe('admin page (ft_1_07.AC6)', () => {
   test('the admin screens\' titles stand clear of the Back door in the top left corner', async ({ page }) => {
     const errors = await openGame(page);
     await openAdmin(page);
-    for (const key of ['admin', 'adminPages', 'adminDelete', 'adminPassword', 'adminGate']) {
+    for (const key of ['admin', 'adminPlayers', 'adminPassword', 'adminGate']) {
       await page.evaluate((k) => {
         for (const s of window.__game.scene.getScenes(true)) window.__game.scene.stop(s.scene.key);
         window.__game.scene.start(k);
@@ -372,18 +378,13 @@ test.describe('admin page (ft_1_07.AC6)', () => {
     expectNoErrors(errors);
   });
 
-  test('the admin pages\' buttons write their words on one baseline in both columns', async ({ page }) => {
+  test('ft_1_07.AC15 the admin menu\'s buttons write their words on one baseline', async ({ page }) => {
     const errors = await openGame(page);
     await openAdmin(page);
-    await page.evaluate(() => {
-      for (const s of window.__game.scene.getScenes(true)) window.__game.scene.stop(s.scene.key);
-      window.__game.scene.start('adminPages');
-    });
-    await waitForScene(page, 'adminPages');
     const baselines = await page.evaluate(() => {
-      const scene = window.__game.scene.getScene('adminPages') as unknown as { buttons: { box: { y: number; height: number }; label: { y: number; height: number; text: string } }[] };
+      const scene = window.__game.scene.getScene('admin') as unknown as { buttons: { box: { x: number; y: number; height: number }; label: { y: number; height: number; text: string } | null }[] };
       // where the capitals stand on their baseline, from the button's top
-      return scene.buttons.filter((b) => b.box.height === 18).map((b) => b.label.y + b.label.height - b.box.y);
+      return scene.buttons.filter((b) => b.box.height === 14 && b.label).map((b) => b.label!.y + b.label!.height - b.box.y);
     });
     expect(baselines.length).toBeGreaterThan(4);
     expect(new Set(baselines).size).toBe(1);
@@ -393,7 +394,8 @@ test.describe('admin page (ft_1_07.AC6)', () => {
   test('Enter on a blank name is refused on the picker as Done is', async ({ page }) => {
     const errors = await openGame(page);
     await openAdmin(page);
-    await clickButton(page, 'admin', 2); // Rename player
+    await openAdminPlayer(page);
+    await adminConfirmed(page, 'adminPlayer', 'Rename');
     await waitForScene(page, 'name');
     await page.keyboard.press('Enter');
     await expect.poll(() => sceneTexts(page, 'name')).toContain('The name cannot be empty.');
@@ -433,7 +435,8 @@ test.describe('admin page (ft_1_07.AC6)', () => {
   test('a blank name is refused on the picker and the player keeps the old name', async ({ page }) => {
     const errors = await openGame(page);
     await openAdmin(page);
-    await clickButton(page, 'admin', 2); // Rename player
+    await openAdminPlayer(page);
+    await adminConfirmed(page, 'adminPlayer', 'Rename');
     await waitForScene(page, 'name');
     await clickButton(page, 'name', await nameDone(page)); // Done, with nothing typed: the box stays open and says why
     await expect.poll(() => sceneTexts(page, 'name')).toContain('The name cannot be empty.');
@@ -473,28 +476,25 @@ test.describe('admin gate, pages and password', () => {
     expectNoErrors(errors);
   });
 
-  test('the Pages screen offers the hardware test, and no draft switch in a dev server', async ({ page }) => {
+  test('ft_1_07.AC15 the admin screen offers the hardware test and the password, with no Pages button and no draft switch in a dev server', async ({ page }) => {
     const errors = await openGame(page);
     await openProfiles(page);
     await openAdminPage(page);
-    await clickButton(page, 'admin', await buttonIndex(page, 'admin', 'Pages'));
-    await waitForScene(page, 'adminPages');
-    const texts = await sceneTexts(page, 'adminPages');
-    expect(texts).toEqual(expect.arrayContaining(['Pages', 'Hardware test', 'Change password']));
+    const texts = await sceneTexts(page, 'admin');
+    expect(texts).toEqual(expect.arrayContaining(['Hardware test', 'Change password']));
+    expect(texts).not.toContain('Pages');
     expect(texts.some((t) => t.startsWith('Drafts:'))).toBe(false);
     expectNoErrors(errors);
   });
 
-  test('ft_0_07.AC3 the piano switch on the Pages screen turns the light piano on and off while the game runs, and is kept on this device', async ({ page }) => {
+  test('ft_0_07.AC3 the piano switch on the admin screen turns the light piano on and off while the game runs, and is kept on this device', async ({ page }) => {
     const errors = await openGame(page);
     await openProfiles(page);
     await openAdminPage(page);
-    await clickButton(page, 'admin', await buttonIndex(page, 'admin', 'Pages'));
-    await waitForScene(page, 'adminPages');
     const sound = () => page.evaluate(() => (window.__game.registry.get('context') as { audio: { piano: { sound: string } } }).audio.piano.sound);
     expect(await sound()).toBe('full');
-    await clickButton(page, 'adminPages', await buttonIndex(page, 'adminPages', 'Piano: full'));
-    await expect.poll(() => sceneTexts(page, 'adminPages')).toContain('Piano: light');
+    await clickButton(page, 'admin', await buttonIndex(page, 'admin', 'Piano: full'));
+    await expect.poll(() => sceneTexts(page, 'admin')).toContain('Piano: light');
     expect(await sound()).toBe('light');
     // kept: a reload starts with the light piano
     await page.reload();
@@ -507,12 +507,10 @@ test.describe('admin gate, pages and password', () => {
     const errors = await openGame(page);
     await openProfiles(page);
     await openAdminPage(page);
-    await clickButton(page, 'admin', await buttonIndex(page, 'admin', 'Pages'));
-    await waitForScene(page, 'adminPages');
-    await clickButton(page, 'adminPages', await buttonIndex(page, 'adminPages', 'Piano: full'));
-    await expect.poll(() => sceneTexts(page, 'adminPages')).toContain('Piano: light');
-    await clickButton(page, 'adminPages', await buttonIndex(page, 'adminPages', 'Piano: light'));
-    await expect.poll(() => sceneTexts(page, 'adminPages')).toContain('Piano: keyboard');
+    await clickButton(page, 'admin', await buttonIndex(page, 'admin', 'Piano: full'));
+    await expect.poll(() => sceneTexts(page, 'admin')).toContain('Piano: light');
+    await clickButton(page, 'admin', await buttonIndex(page, 'admin', 'Piano: light'));
+    await expect.poll(() => sceneTexts(page, 'admin')).toContain('Piano: keyboard');
     // the virtual EZ-220 is attached: a note the game plays goes to it on channel 2 (0x91), and none on channel 1
     const sent = await page.evaluate(() => {
       const w = window as unknown as { __virtualDevice: { output: { sent: { data: number[] }[] } }; __game: { registry: { get(k: string): { audio: { piano: { noteOn(m: number, v: number): void; noteOff(m: number): void; playsOnKeyboard: boolean } } } } } };
@@ -523,8 +521,8 @@ test.describe('admin gate, pages and password', () => {
       return { onKeyboard: piano.playsOnKeyboard, data: w.__virtualDevice.output.sent.slice(before).map((m) => m.data) };
     });
     expect(sent).toEqual({ onKeyboard: true, data: [[0x91, 67, 80], [0x81, 67, 0]] });
-    await clickButton(page, 'adminPages', await buttonIndex(page, 'adminPages', 'Piano: keyboard'));
-    await expect.poll(() => sceneTexts(page, 'adminPages')).toContain('Piano: full');
+    await clickButton(page, 'admin', await buttonIndex(page, 'admin', 'Piano: keyboard'));
+    await expect.poll(() => sceneTexts(page, 'admin')).toContain('Piano: full');
     expectNoErrors(errors);
   });
 
@@ -532,9 +530,7 @@ test.describe('admin gate, pages and password', () => {
     const errors = await openGame(page);
     await openProfiles(page);
     await openAdminPage(page);
-    await clickButton(page, 'admin', await buttonIndex(page, 'admin', 'Pages'));
-    await waitForScene(page, 'adminPages');
-    await clickButton(page, 'adminPages', await buttonIndex(page, 'adminPages', 'Change password'));
+    await clickButton(page, 'admin', await buttonIndex(page, 'admin', 'Change password'));
     await waitForScene(page, 'adminPassword');
     // a wrong old password: refused, nothing changed
     await page.keyboard.type('vale');
@@ -551,13 +547,11 @@ test.describe('admin gate, pages and password', () => {
     await page.keyboard.press('Tab');
     await page.keyboard.type('uus');
     await page.keyboard.press('Enter');
-    await waitForScene(page, 'adminPages');
+    await waitForScene(page, 'admin');
     // a few frames for the screen just started (a click in its first frame was sometimes lost under load)
     const frame = await page.evaluate(() => window.__game.loop.frame);
     await page.waitForFunction((f) => window.__game.loop.frame >= f + 5, frame);
     // lock, then back to the gate: the old password is refused, the new one opens the admin page
-    await clickButton(page, 'adminPages', await buttonIndex(page, 'adminPages', 'Back'));
-    await waitForScene(page, 'admin');
     await clickButton(page, 'admin', await buttonIndex(page, 'admin', 'Lock'));
     await waitForScene(page, 'profiles');
     await pickUnderGear(page, 'Admin');
@@ -704,6 +698,37 @@ test.describe("the teacher's screen behind the academic hat (ft_1_26, WP-14)", (
     await clickButton(page, 'teacherPiece', await sceneButton(page, 'teacherPiece', 'Remove'));
     await waitForScene(page, 'teacher');
     expect(await curriculum()).toEqual([]);
+    expectNoErrors(errors);
+  });
+
+  test("ft_1_32.AC25 Learning on her piece page shows that player's learning stats of the piece, read from their save, and Back returns to the page", async ({ page }) => {
+    const errors = await openGame(page);
+    const first: string = await page.evaluate(async () => {
+      const context = window.__game.registry.get('context');
+      const id: string = context.profiles.profile.id;
+      await context.profiles.saveLearnProgress('au-clair-de-la-lune', {
+        step: 1, wholeStreak: 0, recall: false, confirm: false, misses: 0, unsteady: 0, medals: [], lastDay: '1998-10-05', bpm: [90], stepBars: 1,
+      });
+      // another player is active: the records come from the first one's save
+      await context.profiles.createPlayer('Second');
+      await context.teacher.lock.check('pianor');
+      for (const scene of window.__game.scene.getScenes(true)) window.__game.scene.stop(scene.scene.key);
+      window.__game.scene.start('teacherPiece', { player: id, piece: 'au-clair-de-la-lune' });
+      return id;
+    });
+    await waitForScene(page, 'teacherPiece');
+    await expect.poll(() => sceneTexts(page, 'teacherPiece')).toContain('Priority (1 to 10)');
+    // a change not saved yet survives the look at the stats
+    await clickButton(page, 'teacherPiece', (await sceneButtonsLabelled(page, 'teacherPiece', '+1'))[1]!);
+    const priority = () => page.evaluate(() => (window.__game.scene.getScene('teacherPiece') as unknown as { draft: { priority: number } | null }).draft?.priority);
+    await expect.poll(priority).toBe(6);
+    await clickButton(page, 'teacherPiece', await sceneButton(page, 'teacherPiece', 'Learning'));
+    await waitForScene(page, 'learn-stats');
+    await expect.poll(async () => (await sceneTexts(page, 'learn-stats')).some((text) => /^Au Clair.*: own tempo 90$/.test(text))).toBe(true);
+    expect(await page.evaluate(() => window.__game.registry.get('context').profiles.profile.id)).not.toBe(first);
+    await clickToolbar(page, 'back');
+    await waitForScene(page, 'teacherPiece');
+    await expect.poll(priority).toBe(6);
     expectNoErrors(errors);
   });
 

@@ -23,11 +23,11 @@ A new format gets a row in `PERSISTED_FORMATS` in `tools/docs/schemaVersions.ts`
 | Ear levels | `content/trainer/ear-levels.json` | 1 | `earLevelsSchema` in `src/core/trainer/earLevels.ts` | none yet | none yet |
 | Piece styles | `content/pieces/styles.json` | 1 | `styleListSchema` in `src/core/properties/styles.ts` | none yet | none yet |
 | World model of Keri | `content/world/keri.json` | 1 | `worldSchema` in `src/core/world/world.ts` | none yet | none yet |
-| Scene (WP-01) | `content/scenes/*.json` | 1 | `sceneDataSchema` in `src/core/scene/scene.ts` | none yet | none yet |
-| Actor (WP-01) | `content/actors/*.json` | 1 | `actorDefSchema` in `src/core/scene/actor.ts` | none yet | none yet |
-| Script (WP-01) | `content/scripts/*.json` | 1 | `scriptSchema` in `src/core/scene/script.ts` | none yet | none yet |
-| Character (WP-01) | `content/characters/*.json` | 1 | `characterDefSchema` in `src/core/character/character.ts` | none yet | none yet |
-| Conversation (WP-01) | `content/conversations/*.json` | 1 | `conversationSchema` in `src/core/dialogue/conversation.ts` | none yet | none yet |
+| Scene | `content/scenes/*.json` | 1 | `sceneDataSchema` in `src/core/scene/scene.ts` | none yet | none yet |
+| Actor | `content/actors/*.json` | 1 | `actorDefSchema` in `src/core/scene/actor.ts` | none yet | none yet |
+| Script | `content/scripts/*.json` | 1 | `scriptSchema` in `src/core/scene/script.ts` | none yet | none yet |
+| Character | `content/characters/*.json` | 1 | `characterDefSchema` in `src/core/character/character.ts` | none yet | none yet |
+| Conversation | `content/conversations/*.json` | 1 | `conversationSchema` in `src/core/dialogue/conversation.ts` | none yet | none yet |
 | Autoplay scenarios (dev) | `content/dev/scenarios.json` | 1 | `scenarioFileSchema` in `src/dev/autoplay/scenario.ts` | none yet | none yet |
 <!-- /docs:schema-versions -->
 

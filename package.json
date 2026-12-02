@@ -49,6 +49,8 @@
     "spike": "vite --open /spike.html"
   },
   "dependencies": {
+    "@noble/ciphers": "2.4.0",
+    "@noble/hashes": "2.4.0",
     "pdfjs-dist": "^6.5.438",
     "phaser": "^4.2.1",
     "uqr": "0.1.3",

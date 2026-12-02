@@ -4,16 +4,20 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 import { networkInterfaces } from 'node:os';
 import { dirname, extname, join } from 'node:path';
 import { errandBookSchema } from '../../src/core/errands/errands.ts';
-import { emptyHomeFile, type HomeFile } from '../../src/core/errands/homeFile.ts';
-import { MAX_BODY, WrongKeyGate, hostAllowed, isPrivateAddress, keyHash, keyMatches, parseBookWrite, sameOrigin } from './rules.ts';
+import { emptyHomeFile, homeFileSchema, parseHomeFile, type HomeFile } from '../../src/core/errands/homeFile.ts';
+import { SecurityLog, logPath } from './securityLog.ts';
+import { encKey, open, seal } from '../../src/io/home/seal.ts';
+import { ANSWER_SIG_HEADER, TIME_HEADER, answerBase, sign } from '../../src/io/home/sign.ts';
+import { MAX_BODY, NonceBook, WrongKeyGate, callShaped, hostAllowed, isPrivateAddress, keyHash, pageOpened, parseBookWrite, sameOrigin, verifyCall } from './rules.ts';
 
 /**
  * The home helper of `npm run start:local` and the dev server (ft_Y_17 step 2): the game's own calls under `/home-api/` on the
  * game's port (loopback only), and the home port the parent's phone opens while the helper is on. The home port serves only
  * the parent's page (the files of `pageDir`) and the book; it answers only private-network addresses, checks the Host header,
- * wants the paired key in the `X-Pianor-Key` header for the book, and pauses after repeated wrong keys. The state is one JSON
- * file (`src/core/errands/homeFile.ts`). `tools/release/windows/pianor.ps1` does the same in PowerShell; `protocol.test.ts`
- * holds both to one protocol.
+ * wants each book call signed with the paired key (SEC-07: the key never travels, `src/io/home/sign.ts`), and pauses after repeated wrong keys. The state is one JSON
+ * file (`src/core/errands/homeFile.ts`), checked on every read and write (SEC-10); refused calls go into the security log
+ * (SEC-15). `tools/release/windows/pianor.ps1` does the same in PowerShell; `protocol.test.ts` holds both to one protocol.
+ * The security model: `docs/home-network-security.md`.
  */
 
 export interface HomeOptions {
@@ -40,14 +44,25 @@ export function ownAddresses(): string[] {
     .filter((n) => n.family === 'IPv4' && !n.internal && isPrivateAddress(n.address)).map((n) => n.address);
 }
 
-function send(res: ServerResponse, code: number, body?: unknown): void {
-  const text = body === undefined ? '' : JSON.stringify(body);
-  res.writeHead(code, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Content-Length': Buffer.byteLength(text) });
+/**
+ * A signed call's answer is signed too (SEC-07): under the call's key, over the status, the call's nonce and the body;
+ * its body is sealed first (SEC-08), so the signature is over the sealed text.
+ */
+interface Signer { readonly key: Uint8Array; readonly nonce: string; readonly seal: Uint8Array }
+
+function send(res: ServerResponse, code: number, body?: unknown, signer?: Signer, extra: Record<string, string> = {}): void {
+  let text = body === undefined ? '' : JSON.stringify(body);
+  if (signer && text !== '') text = seal(signer.seal, text);
+  const headers: Record<string, string | number> = { 'Content-Type': signer ? 'text/plain' : 'application/json', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Content-Length': Buffer.byteLength(text), ...extra };
+  if (signer) headers[ANSWER_SIG_HEADER] = sign(signer.key, answerBase(code, signer.nonce, text));
+  res.writeHead(code, headers);
   res.end(text);
 }
 
-/** The request body as text, or null when it is over the limit (the request is then answered 413). */
-async function readBody(req: IncomingMessage): Promise<string | null> {
+type Answer = (code: number, body?: unknown) => void;
+
+/** The request body as bytes, or null when it is over the limit (the request is then answered 413). */
+async function readBody(req: IncomingMessage): Promise<Buffer | null> {
   const declared = Number(req.headers['content-length'] ?? 0);
   if (declared > MAX_BODY) return null;
   const chunks: Buffer[] = [];
@@ -57,15 +72,20 @@ async function readBody(req: IncomingMessage): Promise<string | null> {
     if (size > MAX_BODY) return null;
     chunks.push(chunk as Buffer);
   }
-  return Buffer.concat(chunks).toString('utf8');
+  return Buffer.concat(chunks);
 }
 
 export class HomeServer {
   private port: Server | null = null;
   private readonly gate: WrongKeyGate;
+  private readonly nonces = new NonceBook();
+  private readonly log: SecurityLog;
+  /** A broken file is logged once, not on every call that reads it. */
+  private brokenLogged = false;
 
   constructor(private readonly options: HomeOptions) {
     this.gate = new WrongKeyGate(options.now ?? Date.now);
+    this.log = new SecurityLog(logPath(options.dataFile), options.now ?? Date.now);
   }
 
   /** Opens the home port if the file says the helper is on. */
@@ -77,7 +97,10 @@ export class HomeServer {
     await this.shut();
   }
 
-  /** The file, or a fresh one when there is none. A broken file throws: it is never overwritten (it holds coin history). */
+  /**
+   * The file, migrated and checked (SEC-10), or a fresh one when there is none. A broken or newer file throws (the call gets
+   * 500) and is never overwritten: it holds the coin history.
+   */
   private read(): HomeFile {
     let text: string;
     try {
@@ -85,10 +108,23 @@ export class HomeServer {
     } catch {
       return emptyHomeFile();
     }
-    return JSON.parse(text) as HomeFile;
+    let parsed: ReturnType<typeof parseHomeFile>;
+    try {
+      parsed = parseHomeFile(JSON.parse(text));
+    } catch {
+      parsed = { ok: false, error: 'the home file is not JSON' };
+    }
+    if (!parsed.ok) {
+      if (!this.brokenLogged) this.log.write('broken-file', {});
+      this.brokenLogged = true;
+      throw new Error(parsed.error);
+    }
+    return parsed.file;
   }
 
+  /** Writes the whole file, checked against its schema first (SEC-10), through a temporary file. */
   private write(file: HomeFile): void {
+    if (!homeFileSchema.safeParse(file).success) throw new Error('refusing to write a home file that breaks its schema');
     mkdirSync(dirname(this.options.dataFile), { recursive: true });
     const temp = `${this.options.dataFile}.tmp`;
     writeFileSync(temp, JSON.stringify(file, null, 1));
@@ -118,23 +154,31 @@ export class HomeServer {
   }
 
   /** Reads or writes the book: `{ rev, errands }`; a write names the `rev` it read, else 409 with the current one. */
-  private async book(req: IncomingMessage, res: ServerResponse): Promise<void> {
-    if (req.method === 'GET') {
+  private book(method: string | undefined, body: Buffer, answer: Answer): void {
+    if (method === 'GET') {
       const file = this.read();
-      return send(res, 200, { rev: file.rev, errands: file.errands });
+      return answer(200, { rev: file.rev, errands: file.errands });
     }
-    if (req.method !== 'PUT') return send(res, 405);
-    const body = await readBody(req);
-    if (body === null) return send(res, 413);
-    const change = parseBookWrite(body);
+    if (method !== 'PUT') return answer(405);
+    const change = parseBookWrite(body.toString('utf8'));
     // the rules' own check (lengths, states, the coin history's shape); the PowerShell server checks less (TODO in ft_Y_17)
-    if (!change || !errandBookSchema.safeParse(change.errands).success) return send(res, 400);
+    if (!change || !errandBookSchema.safeParse(change.errands).success) return answer(400);
     // read after the body has come, with no await until the write: two writes can never both pass the rev
     const file = this.read();
-    if (change.rev !== file.rev) return send(res, 409, { rev: file.rev });
+    if (change.rev !== file.rev) return answer(409, { rev: file.rev });
     const next = { ...file, rev: file.rev + 1, errands: change.errands as HomeFile['errands'] };
     this.write(next);
-    return send(res, 200, { rev: next.rev });
+    return answer(200, { rev: next.rev });
+  }
+
+  /** The body of a call, or null after answering 413 and logging it. */
+  private async body(req: IncomingMessage, res: ServerResponse, at: { address: string; path: string }): Promise<Buffer | null> {
+    const body = await readBody(req);
+    if (body === null) {
+      this.log.write('too-big', at);
+      send(res, 413);
+    }
+    return body;
   }
 
   /**
@@ -147,13 +191,19 @@ export class HomeServer {
     if (!path.startsWith('/home-api/')) return next();
     try {
       const loopback = ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.socket.remoteAddress ?? '');
-      if (!loopback || !hostAllowed(req.headers.host, [], this.options.localPort) || req.headers['x-pianor-home'] !== '1' || !sameOrigin(req.headers)) return send(res, 403);
-      if (path === '/home-api/book') return await this.book(req, res);
+      if (!loopback || !hostAllowed(req.headers.host, [], this.options.localPort) || req.headers['x-pianor-home'] !== '1' || !sameOrigin(req.headers)) {
+        this.log.write('refused-local', { address: req.socket.remoteAddress ?? '', path });
+        return send(res, 403);
+      }
+      if (path === '/home-api/book') {
+        const body = await this.body(req, res, { address: req.socket.remoteAddress ?? '', path });
+        if (body === null) return;
+        return this.book(req.method, body, (code, value) => send(res, code, value));
+      }
       if (req.method !== 'POST' && path !== '/home-api/status') return send(res, 405);
       // the body first, then the file, with no await until the write (a call in between would be overwritten)
-      const body = req.method === 'POST' ? await readBody(req) : '';
-      const file = this.read();
-      if (path === '/home-api/status' && req.method === 'GET') return send(res, 200, this.status(file));
+      const bytes = req.method === 'POST' ? await readBody(req) : Buffer.alloc(0);
+      const body = bytes?.toString('utf8') ?? null;
       if (path === '/home-api/helper') {
         let on: unknown;
         try {
@@ -162,16 +212,28 @@ export class HomeServer {
           on = undefined;
         }
         if (typeof on !== 'boolean') return send(res, 400);
-        // the port first: a port that cannot open leaves the file off (an error, 500)
-        if (on) await this.open();
-        else await this.shut();
+        // on: the file is checked first (a broken file opens nothing), then the port (one that cannot open leaves the file
+        // off, an error, 500); off: the port closes first, so it closes even while the file is broken (SEC-10)
+        if (on) {
+          this.read();
+          await this.open();
+        } else await this.shut();
         const next = { ...this.read(), helper: { on } };
         this.write(next);
+        this.log.write(on ? 'helper-on' : 'helper-off', {});
         return send(res, 200, this.status(next));
       }
+      // the security log's counts since the manager last looked (SEC-15): the log only, not the home file
+      if (path === '/home-api/look') return send(res, 200, this.log.look());
+      const file = this.read();
+      if (path === '/home-api/status' && req.method === 'GET') return send(res, 200, this.status(file));
       if (path === '/home-api/pair') {
         const key = randomBytes(16).toString('hex');
-        this.write({ ...file, keyHash: keyHash(key) });
+        // the phones' coin record was signed under the old key: the new key's phones start one (SEC-12)
+        const errands = { ...file.errands };
+        delete errands.ledger;
+        this.write({ ...file, keyHash: keyHash(key), errands });
+        this.log.write('paired', {});
         return send(res, 200, { key });
       }
       return send(res, 404);
@@ -182,22 +244,46 @@ export class HomeServer {
 
   /** The home port: the parent's page and the book, for private addresses with the paired key. */
   private async onHome(req: IncomingMessage, res: ServerResponse): Promise<void> {
+    const address = req.socket.remoteAddress ?? '';
+    const path = (req.url ?? '').split('?')[0]!;
     try {
-      if (!isPrivateAddress(req.socket.remoteAddress ?? '')) {
+      if (!isPrivateAddress(address)) {
+        this.log.write('not-private', { address, path });
         req.socket.destroy();
         return;
       }
-      if (!hostAllowed(req.headers.host, ownAddresses(), this.options.homePort) || !sameOrigin(req.headers)) return send(res, 403);
-      if (this.gate.paused()) return send(res, 429);
-      const path = (req.url ?? '').split('?')[0]!;
+      if (!hostAllowed(req.headers.host, ownAddresses(), this.options.homePort)) {
+        this.log.write('bad-host', { address, path });
+        return send(res, 403);
+      }
+      if (!sameOrigin(req.headers) && !pageOpened(req.headers, req.method, path)) {
+        this.log.write('cross-origin', { address, path });
+        return send(res, 403);
+      }
+      if (this.gate.paused()) {
+        this.log.write('paused', { address, path });
+        return send(res, 429);
+      }
       if (path === '/api/book') {
-        const key = req.headers['x-pianor-key'];
-        if (!keyMatches(typeof key === 'string' ? key : undefined, this.read().keyHash)) {
+        const now = (this.options.now ?? Date.now)();
+        // a call with no signature of the right shape is refused before its body is read
+        const body = callShaped(req.headers) ? await this.body(req, res, { address, path }) : Buffer.alloc(0);
+        if (body === null) return;
+        const stored = this.read().keyHash;
+        const check = verifyCall(req.headers, req.method ?? '', path, body, stored, now, this.nonces);
+        if (check !== 'ok') {
+          this.log.write(check === 'bad-sig' ? 'wrong-key' : check === 'stale' ? 'stale-call' : 'replayed-call', { address, path });
           this.gate.miss();
-          return send(res, 401);
+          // the laptop's time, so a phone whose clock is off can sign again with it
+          return send(res, 401, undefined, undefined, { [TIME_HEADER]: String(now) });
         }
         this.gate.hit();
-        return await this.book(req, res);
+        const mac = Buffer.from(stored!, 'hex');
+        const signer = { key: mac, nonce: String(req.headers['x-pianor-nonce']), seal: encKey(mac) };
+        // the body is sealed under the key (SEC-08); one that does not open is refused, though its signature was right
+        const plain = body.length === 0 ? '' : open(signer.seal, body.toString('latin1'));
+        if (plain === null) return send(res, 400, undefined, signer);
+        return this.book(req.method, Buffer.from(plain, 'utf8'), (code, value) => send(res, code, value, signer));
       }
       return this.page(req, res, path);
     } catch {

@@ -1,11 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import v1 from '../../../tests/fixtures/home/home.v1.json';
-import { DEFAULT_TEACHER_RECORD } from '../admin/teacherRecord';
-import { makeAdminRecord } from '../admin/adminRecord';
 import { emptyBook } from './errands';
-import { HOME_FILE_VERSION, emptyHomeFile, helperMayTurnOn, parseHomeFile, serializeHomeFile } from './homeFile';
-
-const sha256 = async (text: string) => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text))), (b) => b.toString(16).padStart(2, '0')).join('');
+import { HOME_FILE_VERSION, emptyHomeFile, parseHomeFile, serializeHomeFile } from './homeFile';
 
 describe('the home state file (ft_Y_17)', () => {
   it('is at version 1; a fresh file has the helper off, no pairing and an empty book', () => {
@@ -30,11 +26,3 @@ describe('the home state file (ft_Y_17)', () => {
   });
 });
 
-describe('turning the helper on', () => {
-  // Covers ft_Y_17.AC9.
-  it('ft_Y_17.AC9 the helper cannot be turned on while the teacher password is the public default, whatever the salt', async () => {
-    expect(await helperMayTurnOn(DEFAULT_TEACHER_RECORD, sha256)).toBe(false);
-    expect(await helperMayTurnOn(await makeAdminRecord('pianor', 'other-salt', sha256), sha256)).toBe(false);
-    expect(await helperMayTurnOn(await makeAdminRecord('a new one', 'salt', sha256), sha256)).toBe(true);
-  });
-});

@@ -1,5 +1,6 @@
 import keriJson from '../../content/world/keri.json';
-import { isTester, openScenes } from '../core/world/openScenes';
+import { openScenes } from '../core/world/openScenes';
+import { fullAccess } from './fullAccess';
 import { FOCUS_LAYOUT, type FocusLayout } from '../core/layout/focus';
 import { ART_DETAIL } from '../core/layout/frame';
 import { keriMapPlan, keriMapView } from '../core/layout/keriMap';
@@ -203,7 +204,7 @@ export class KeriMapScene extends PixelScene {
     this.spots = { house };
     // the open scenes (ft_1_19.AC2, d113: every one built and not closed): a clear button over each one's painted place;
     // a shut one is a button too, whose name says it is not open yet, on hover and on a press (d311)
-    const open = openScenes(KERI.scenes ?? [], isTester(contextOf(this).profiles.profile.name));
+    const open = openScenes(KERI.scenes ?? [], fullAccess(this));
     for (const scene of PLAN.scenes) {
       const target = SCENE_SCREENS[scene.id];
       const place = KERI.scenes?.find((s) => s.id === scene.id);

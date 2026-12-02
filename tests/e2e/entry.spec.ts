@@ -1,7 +1,7 @@
 // Covers ft_1_07.AC6, ft_1_07.AC9, ft_1_07.AC10 (the name box, the main menu's names, deleting a player), ft_Y_13.AC1 (the room's arrows).
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { addPlayer, clickButton, expectNoErrors, leaveRoom, openAdminPage, openGame, profileButton, sceneTexts, waitForScene } from './helpers';
+import { activeScenes, addPlayer, adminConfirmed, clickButton, expectNoErrors, leaveRoom, openAdminPage, openAdminPlayer, openGame, profileButton, sceneButton, sceneTexts, waitForScene } from './helpers';
 
 const players = (page: Page) => page.evaluate(() => window.__game.registry.get('context').profiles.profiles.length as number);
 
@@ -61,31 +61,36 @@ test.describe('the name box and the names', () => {
     expectNoErrors(errors);
   });
 
-  test('ft_1_07.AC9 the last player is not deleted, and the delete list says so at the first tap instead of asking first', async ({ page }) => {
+  test('ft_1_07.AC9 ft_1_07.AC15 a player is deleted from their own page only after Yes on the question; No keeps them; the last player cannot be deleted', async ({ page }) => {
     const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
     await waitForScene(page, 'profiles');
     await openAdminPage(page);
-    await clickButton(page, 'admin', 3); // Delete player
-    await waitForScene(page, 'adminDelete');
-    // the others go, each with a tap that asks and one that deletes
+    const first = () => page.evaluate(() => window.__game.registry.get('context').profiles.profiles[0].name as string);
+    // No on the question deletes nobody
+    const before = await players(page);
+    await openAdminPlayer(page, await first());
+    await clickButton(page, 'adminPlayer', await sceneButton(page, 'adminPlayer', 'Delete'));
+    await expect.poll(() => sceneTexts(page, 'adminPlayer')).toContain(`Delete ${await first()} and all their progress?`);
+    await clickButton(page, 'adminPlayer', await sceneButton(page, 'adminPlayer', 'No'));
+    await expect.poll(() => sceneButton(page, 'adminPlayer', 'Delete')).toBeGreaterThanOrEqual(0);
+    expect(await players(page)).toBe(before);
+    // the others go, each from their own page, asked about and deleted with Yes; the list comes back saying so
     while ((await players(page)) > 1) {
-      await clickButton(page, 'adminDelete', 0);
-      await clickButton(page, 'adminDelete', 0);
-      await expect.poll(() => sceneTexts(page, 'adminDelete')).not.toContain(expect.stringMatching(/^Delete .+\?$/));
+      const count = await players(page);
+      if (!(await activeScenes(page)).includes('adminPlayer')) {
+        await clickButton(page, 'adminPlayers', await sceneButton(page, 'adminPlayers', await first()));
+        await waitForScene(page, 'adminPlayer');
+      }
+      await adminConfirmed(page, 'adminPlayer', 'Delete');
+      await waitForScene(page, 'adminPlayers');
+      expect(await players(page)).toBe(count - 1);
+      expect(await sceneTexts(page, 'adminPlayers')).toContain('Deleted.');
     }
-    await clickButton(page, 'adminDelete', 0);
-    await expect.poll(() => sceneTexts(page, 'adminDelete')).toContain('Keep at least one player.');
-    // it is written right under the name tapped, not at the list's foot
-    const gap = await page.evaluate(() => {
-      const scene = window.__game.scene.getScene('adminDelete') as unknown as { buttons: { rect: { y: number; height: number }; options: { label: string } }[]; root: { list: { text?: string; y: number }[] } };
-      const name = window.__game.registry.get('context').profiles.profiles[0].name as string;
-      const button = scene.buttons.find((b) => b.options.label === name)!.rect;
-      const text = scene.root.list.find((o) => o.text === 'Keep at least one player.')!;
-      return text.y - (button.y + button.height);
-    });
-    expect(gap).toBeGreaterThanOrEqual(0);
-    expect(gap).toBeLessThanOrEqual(6);
-    expect((await sceneTexts(page, 'adminDelete')).some((t) => /^Delete .+\?$/.test(t))).toBe(false);
+    // the last player's Delete is locked: it asks nothing and does nothing
+    await clickButton(page, 'adminPlayers', await sceneButton(page, 'adminPlayers', await first()));
+    await waitForScene(page, 'adminPlayer');
+    await clickButton(page, 'adminPlayer', await sceneButton(page, 'adminPlayer', 'Delete'));
+    expect((await sceneTexts(page, 'adminPlayer')).some((t) => /^Delete .+\?$/.test(t))).toBe(false);
     expect(await players(page)).toBe(1);
     expectNoErrors(errors);
   });

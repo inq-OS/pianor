@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "note": "Chord trainer and chord namer (ft_1_29 slices B and D). A chord name is a capital root letter, an optional sign (b or #) and a suffix (m for minor, 7, m7, maj7, 6, m6, dim, m7b5); the qualities give each suffix its intervals in semitones above the root. Steps list the chords the trainer asks for, in order of difficulty; a step's name is a string key. Provisional until playtests.",
+  "note": "Chord trainer and chord namer (ft_1_29 slices B and D). A chord name is a capital root letter, an optional sign (b or #) and a suffix (m for minor, 7, m7, maj7, 6, m6, dim, m7b5); the qualities give each suffix its intervals in semitones above the root. Steps list the chords the trainer asks for, in order of difficulty; a step's name is a string key; a step with staffNote also shows one of each chord's notes on the staff, and that key itself must be held. Provisional until playtests.",
   "qualities": [
     { "id": "major", "suffix": "", "intervals": [0, 4, 7] },
     { "id": "minor", "suffix": "m", "intervals": [0, 3, 7] },
@@ -17,6 +17,7 @@
   "steps": [
     { "id": "c1", "nameKey": "chords.step.c1", "chords": ["C", "F", "G", "Am", "Dm", "Em"] },
     { "id": "c2", "nameKey": "chords.step.c2", "chords": ["C", "Db", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B", "Cm", "C#m", "Dm", "Ebm", "Em", "Fm", "F#m", "Gm", "G#m", "Am", "Bbm", "Bm"] },
+    { "id": "c4", "nameKey": "chords.step.c4", "staffNote": true, "chords": ["C", "D", "E", "F", "G", "A", "Bb", "Cm", "Dm", "Em", "Fm", "Gm", "Am"] },
     { "id": "c3", "nameKey": "chords.step.c3", "chords": ["G7", "C7", "D7", "A7", "E7", "F7", "Am7", "Dm7", "Em7", "Cmaj7", "Fmaj7", "Gmaj7"] }
   ]
 }

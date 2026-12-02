@@ -76,14 +76,14 @@ The next work is to overhaul all existing screens to the agreed MI2-like style. 
 | Places still to paint | `kiurDoor` | flat pixel art on the game's 53 colours | which become scenes on Keri (the room's screensaver shows the painted scenes, ft_1_17) |
 | Screens with a staff | `practice`, `noteTrainer`, `earTrainer`, `analyze`, `results`, `editor`, `preview` | a plain staff, toolbars, panels | how much picture a staff screen may carry at all (rule 4 above) |
 | Lists and forms | `boot`, `profiles`, `name`, `menu`, `pieces`, `parts`, `settings`, `credits` | panels and buttons on a plain ground | one painted ground behind them, or each its own place (the menu as a place on Keri?) |
-| Admin | `admin`, `adminGate`, `adminPages`, `adminPassword`, `adminDelete` | plain | probably none: a parent's tool, not the student's world |
+| Admin | `admin`, `adminGate`, `adminPassword` | plain | probably none: a parent's tool, not the student's world |
 | Dev only | `staff-demo`, `art-demo` | plain | none |
 
 The groups are the architect's reading of the code, not a decision. **The painter's first step is its own inventory:** a screenshot of every screen as it is today, in one sheet, with a proposal per group, for the maintainer to mark.
 
 ### To ask the maintainer before painting
 
-Question 3 (the band) is answered: [ft_1_20](../features/ft_1_20-action-and-inventory-strip.md), [d115](../decisions/game.md#d115); the painter draws the band and its pictures, the builder its functions. Question 5 is being answered scene by scene (the docks, the crossroads, the garden). Since then the painter's time went to new scenes and their kit; the staff screens and the lists have only the warm wood (d118).
+Question 3 (the actions) is answered: [ft_1_20](../features/ft_1_20-action-and-inventory-strip.md), [d282](../decisions/game.md#d282); the painter draws the bubble, the strip, the backpack and their pictures, the builder their functions. Question 5 is being answered scene by scene (the docks, the crossroads, the garden). The painter's time goes to new scenes and their kit; the staff screens and the lists have only the warm wood (d118).
 
 - TODO(painter, R2): the inventory sheet (a screenshot of every screen as it is today, with a proposal per group), then the maintainer's answers to: (1) which groups get a painted picture and which only a painted frame, ground and buttons; (2) the manner of the next interior (one small trial of each side by side, art-direction.md section 3); (6) the order. The architect's proposal for the order: the kit every screen shares on one trial screen (the menu); then the screens the student sees most, by play order (profiles, menu, pieces, practice's frame, results); then places; then the rest.
 
@@ -95,7 +95,7 @@ Question 3 (the band) is answered: [ft_1_20](../features/ft_1_20-action-and-inve
 | `art:render`, `art:check` and the rules' test learn each new picture | Holds: `tools/art/pictureRules.test.ts` fails for a picture the build paints that is not in `tools/art/pictures.ts` |
 | A lint rule that keeps painting code free of Phaser and the DOM | TODO(builder, R2): a `no-restricted-imports` and `no-restricted-globals` block in `eslint.config.js` for `src/game/ui/pixel/paint/`, `src/game/ui/pixel/keri/` and `src/core/layout/` (no `phaser`, no DOM globals), as `src/core/` has. They hold today by convention (none imports either) and are 13,500 lines and growing; the build paints them in Node, where a slip only shows as a failed build |
 | Screenshot baselines for each repainted screen | The maintainer's look in the pull request: `projects/painter/notes/interface.md` |
-| A shared palette for interfaces | Done: one warm palette for the band and every screen (d118); outdoors `keriPalette.ts` (d123) |
+| A shared palette for interfaces | Done: one warm palette for every screen (d118); outdoors `keriPalette.ts` (d123) |
 
 A URL switch that opens a scene directly is not needed: `npm run art:render` shows any picture outside the game.
 

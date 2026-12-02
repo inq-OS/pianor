@@ -81,9 +81,9 @@ Check: `tools/docs/lint.test.ts` "passes its own docs check"; `tools/docs/frontm
 
 **Trunk-based git on short branches with a fast `check` gate and a browser `e2e` job in CI.** Features: none.
 
-`main` is always releasable; short branches (`feature/<id>-name`, `fix/`, `docs/`, `claude/`) return by squash-merged pull request after `npm run check`; agents work in their own worktree. CI (GitHub Actions, Ubuntu, Node 22): `check` (typecheck, lint, tests with 90% coverage on `src/core` and `tools`, `docs:check`, `piece:build`, `piece:lint`, build) and `e2e` (Playwright Chromium) in parallel; a new push cancels the run; Dependabot weekly npm (two groups), monthly Actions. Screenshot tests and baselines: d288, d289.
+`main` is always releasable; short branches return by squash-merged pull request after `npm run check`; agents work in their own worktree. An agent's branch is `claude/<domain>/<role>/<feature code>-<topic>` (e.g. `claude/piece-maker/painter/ft_1_32-staff-colors`): the area, the role or project doing the work, the feature id only when one applies, then readable kebab-case words, no random characters, always three levels below `claude/` so a branch is never also a folder; an auto-named branch is renamed before its first push (the pre-push hook judges a new branch, CI a pull request when it opens). CI (GitHub Actions, Ubuntu, Node 22): `check` (typecheck, lint, tests with 90% coverage on `src/core` and `tools`, `docs:check`, `piece:build`, `piece:lint`, build) and `e2e` (Playwright Chromium) in parallel; a new push cancels the run; Dependabot weekly npm (two groups), monthly Actions. Screenshot tests and baselines: d288, d289.
 
-Check: `tools/ci/workflows.test.ts` "runs check and art rules on Ubuntu with Node 22 on every pull request push, never on a push to main"
+Check: `tools/ci/workflows.test.ts` "runs check and art rules on Ubuntu with Node 22 on every pull request push, never on a push to main"; `tools/ci/branchName.test.ts` "takes claude/<domain>/<role>/<feature code>-<topic>, the feature code left out when none applies"; `tools/ci/workflows.test.ts` "checks the branch name of every pull request opened, and git checks it before every push"
 
 ## d048
 
@@ -151,9 +151,9 @@ Check: `tools/docs/ledger.test.ts` "reads one item per entry with its id, title 
 
 ## d153
 
-**Lean: a builder and a painter, an architect that sets one playable goal a week; no work packages, mailboxes, board, scan or triage.** Features: none. The weekly goal changed by d283.
+**Lean: a builder and a painter, an architect that keeps the barrel level (d283); no work packages, mailboxes, board, scan or triage.** Features: none.
 
-One builder builds a feature top to bottom, the painter owns how screens look, and the architect keeps one weekly thread ([work-model.md](../automation/work-model.md)). There are no work packages, mailboxes, daily scan, board, triage or dispatch labels, friction or decision logs, or dated reviews; the axioms, CLAUDE.md, feature files, tests and CI, the decision ledgers and flags over long branches (d147) are the process. New process only after the same thing broke twice. Every code pull request gets a fresh `reviewer` agent as a second reader before it merges (d166, [labels.md](../architect/labels.md)).
+One builder builds a feature top to bottom, the painter owns how screens look, and the architect keeps the roadmap's barrel ([work-model.md](../automation/work-model.md)). There are no work packages, mailboxes, daily scan, board, triage or dispatch labels, friction or decision logs, or dated reviews; the axioms, CLAUDE.md, feature files, tests and CI, the decision ledgers and flags over long branches (d147) are the process. New process only after the same thing broke twice. Every code pull request gets a fresh `reviewer` agent as a second reader before it merges (d166, [labels.md](../architect/labels.md)).
 
 Check: untestable: work model and process rule for agents and the maintainer
 

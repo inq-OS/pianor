@@ -15,8 +15,11 @@ import { layoutStaff, type StaffLayout, type StaffLayoutOptions } from './staff.
 export const READABLE_STAFF_SPACE = 20;
 
 export const staffSettingsSchema = z.object({
-  /** Lines shown at once; the staff turns a page when the cursor reaches a line that is not shown. "all" fits the whole piece. */
-  lines: z.union([z.literal(1), z.literal(2), z.literal('all')]),
+  /**
+   * Lines shown at once; the staff turns a page when the cursor reaches a line that is not shown. "all" fits the whole piece.
+   * A grand staff's pair of staves is one line. 3 and 4 widen the union, so an older save still reads (no bump, d069.3).
+   */
+  lines: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4), z.literal('all')]),
   /**
    * Bars on a line. "auto" takes 2 or 4, whichever draws the bigger notes (4 when they are equal); a piece with notes
    * shorter than an eighth may get 1 (core_09.AC44).

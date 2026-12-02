@@ -1,7 +1,11 @@
 import type { AdminSettings } from '../core/admin/adminSettings';
 import type { GameAudio } from '../io/audio';
+import type { PlaceSounds } from './placeSounds';
 import type { AdminAccess } from '../io/admin/adminAccess';
+import type { PowerUsers } from '../io/admin/powerUsers';
+import type { PasswordLock } from '../io/admin/passwordLock';
 import type { TeacherDesk } from '../io/teacher/teacherDesk';
+import type { ProfileLockAccess } from '../io/admin/profileLocks';
 import type { TextFiles } from '../io/files';
 import type { KeyboardInput, KeyLightOutput } from '../io/keyboard';
 import type { OwnPieces } from './editor/OwnPieces';
@@ -40,13 +44,13 @@ export interface GameFlags {
   staffDemo: StaffDemoView;
   /** Dev-only sky switches (ft_1_14 AC6): a forced phase and an instant; both null in a production build. */
   sky: { phase: SkyPhase | null; now: number | null; wind: Wind | null };
-  /** True in a dev server: the admin Pages list the dev pages and the draft switch. False in a production build. */
+  /** True in a dev server: the admin screen lists the dev pages and the draft switch. False in a production build. */
   devTools: boolean;
   /** Dev-only autoplay (`?autoplay=1`): the game starts on the piece list, where the director expects it. False in a production build. */
   autoplay: boolean;
   /** Draft pieces show here without the admin switch (a plain dev server). False in `npm run start`, where the switch decides. */
   draftsShown: boolean;
-  /** The address of this page (`index.html`), so a page link can be made from it (the admin Pages). */
+  /** The address of this page (`index.html`), so a page link can be made from it (the admin screen). */
   pageBase: string;
   /** The first-run intro (`?intro=`, ft_1_31): `auto` for a new player, `force` always, `off` never. */
   intro: 'auto' | 'force' | 'off';
@@ -74,6 +78,8 @@ export interface GameContext {
   midi: KeyboardInput | null;
   /** Sound and the song clock. */
   audio: GameAudio;
+  /** The place sounds (ft_1_40): set by the composition root once the game exists; absent on a dev page without them. */
+  placeSounds?: PlaceSounds;
   /** Players, XP and levels. */
   profiles: ProfileService;
   /** The page settings scenes act on. */
@@ -88,6 +94,12 @@ export interface GameContext {
   ownSongs: OwnSongs;
   /** Checks the admin password; scenes never read the stored record. */
   admin: AdminAccess;
+  /** Each player's own password or PIN (ft_1_07, d316); the admin resets one, the power user role counts only with one. */
+  profileLocks: ProfileLockAccess;
+  /** The admin's power-user marks and the rule on them (ft_Y_20, d317): marked and protected by the player's own password. */
+  powerUsers: PowerUsers;
+  /** The lock in front of a power user's tools (the errand manager): the active power user's own password, 30 minutes (ft_Y_20). */
+  powerLock: PasswordLock;
   /** The teacher's desk behind the academic hat (ft_1_26, d140): her own password, the curricula and their statuses. */
   teacher: TeacherDesk;
   /** The device's admin settings, read once at start; the admin hub updates it when it saves a change. */

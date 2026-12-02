@@ -1,4 +1,5 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
+import { SIGN_WINDOW_MS, isNonce, requestBase, sign } from '../../src/io/home/sign.ts';
 
 /**
  * The home port's rules (ft_Y_17, Security in its feature file), shared by the Node server (`server.ts`); the Windows
@@ -7,10 +8,10 @@ import { createHash, timingSafeEqual } from 'node:crypto';
  */
 
 /**
- * Largest request body the home port and the game's home calls take (Security: 1 MB). A write carries the whole book, which
- * keeps every list, cash-in and coin line: about 380 KB after a year of daily lists. AX-3 provisional (TODO(architect) in ft_Y_17).
+ * Largest request body the home port and the game's home calls take (SEC-05: 1.5 MB, so 1 MB of JSON fits once sealed).
+ * A write carries the whole book, which keeps every list, cash-in and coin line: about 380 KB after a year of daily lists. AX-3 provisional (TODO(architect) in ft_Y_17).
  */
-export const MAX_BODY = 1024 * 1024;
+export const MAX_BODY = 1536 * 1024;
 /** Wrong keys in a row that pause the port, and for how long. */
 export const WRONG_KEYS = 5;
 export const PAUSE_MS = 60_000;
@@ -51,10 +52,52 @@ export function keyHash(key: string): string {
   return createHash('sha256').update(key, 'utf8').digest('hex');
 }
 
-/** A sent key against the stored hash, in constant time. No stored hash (never paired) matches nothing. */
-export function keyMatches(sent: string | undefined, stored: string | undefined): boolean {
-  if (sent === undefined || stored === undefined || !/^[0-9a-f]{32}$/u.test(sent)) return false;
-  return timingSafeEqual(Buffer.from(keyHash(sent), 'hex'), Buffer.from(stored, 'hex'));
+/** Why a call's signature was refused, or `ok` (SEC-07). */
+export type CallCheck = 'ok' | 'bad-sig' | 'stale' | 'replay';
+
+/**
+ * Nonces seen within the signing window: a call's nonce is taken once. Old ones are forgotten; a full book refuses (it
+ * fails closed), which only a flood of correctly signed calls can cause.
+ */
+export class NonceBook {
+  private readonly seen = new Map<string, number>();
+
+  constructor(private readonly max = 10_000) {}
+
+  /** Takes the nonce if it was not seen in the window. */
+  fresh(nonce: string, now: number): boolean {
+    for (const [n, until] of this.seen) if (until < now) this.seen.delete(n);
+    if (this.seen.has(nonce) || this.seen.size >= this.max) return false;
+    this.seen.set(nonce, now + 2 * SIGN_WINDOW_MS);
+    return true;
+  }
+}
+
+const header = (headers: Record<string, string | string[] | undefined>, name: string) => {
+  const v = headers[name];
+  return typeof v === 'string' ? v : undefined;
+};
+
+/** Whether a call carries a time, a nonce and a signature of the right shape: checked before its body is read. */
+export function callShaped(headers: Record<string, string | string[] | undefined>): boolean {
+  const time = header(headers, 'x-pianor-time');
+  const sig = header(headers, 'x-pianor-sig');
+  return time !== undefined && /^\d{1,15}$/u.test(time) && isNonce(header(headers, 'x-pianor-nonce')) && sig !== undefined && /^[0-9a-f]{64}$/u.test(sig);
+}
+
+/**
+ * A call to the home port against the stored key hash (SEC-07): the signature first (in constant time), then the time
+ * window, then the nonce, so unsigned calls never fill the nonce book.
+ */
+export function verifyCall(headers: Record<string, string | string[] | undefined>, method: string, path: string, body: Uint8Array, stored: string | undefined, now: number, nonces: NonceBook): CallCheck {
+  if (stored === undefined || !/^[0-9a-f]{64}$/u.test(stored) || !callShaped(headers)) return 'bad-sig';
+  const nonce = header(headers, 'x-pianor-nonce')!;
+  const sig = header(headers, 'x-pianor-sig')!;
+  const time = Number(header(headers, 'x-pianor-time'));
+  const expected = sign(Buffer.from(stored, 'hex'), requestBase(method, path, time, nonce, body));
+  if (!timingSafeEqual(Buffer.from(expected, 'hex'), Buffer.from(sig, 'hex'))) return 'bad-sig';
+  if (Math.abs(now - time) > SIGN_WINDOW_MS) return 'stale';
+  return nonces.fresh(nonce, now) ? 'ok' : 'replay';
 }
 
 /** Counts wrong keys in a row; after `WRONG_KEYS` the port answers nothing for `PAUSE_MS`. The clock is injected. */
@@ -103,6 +146,15 @@ export function parseBookWrite(text: string): { rev: number; errands: Record<str
  * the request's own Host, and a `Sec-Fetch-Site` must be `same-origin` or `none`. A page of another site or another local
  * port gets nothing, even where a preflight was answered.
  */
+/**
+ * A top-level open of one of the page's own files (not a call): another site may open the page, as the errand manager on the
+ * game's port does (SEC-11), since the page holds nothing a site can read and cannot be framed (`frame-ancestors 'self'`).
+ */
+export function pageOpened(headers: Record<string, string | string[] | undefined>, method: string | undefined, path: string): boolean {
+  return (method === 'GET' || method === 'HEAD') && !path.startsWith('/api/')
+    && headers['sec-fetch-mode'] === 'navigate' && headers['sec-fetch-dest'] === 'document' && headers['origin'] === undefined;
+}
+
 export function sameOrigin(headers: Record<string, string | string[] | undefined>): boolean {
   const origin = headers['origin'];
   if (origin !== undefined && origin !== `http://${String(headers['host'])}`) return false;

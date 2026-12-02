@@ -78,13 +78,38 @@ export function staffGapSymbol(gap: 'short' | 'wide'): Bitmap {
   return b;
 }
 
-/** Lines of music on the screen: one staff, two, or a page of them (all). */
+/**
+ * Lines of music on the screen: one staff, two, three or four (each scrap thinner, so they stay apart) with their count
+ * written at the right end, or all: a page of them with a two-headed arrow its height in blue at that end, as auto bars has one the line's width.
+ */
 export function linesSymbol(lines: StaffSettings['lines']): Bitmap {
   const b = paper();
   const thin = { x0: 2, x1: SYMBOL_WIDTH - 3, gap: 2 };
-  if (lines === 1) staff(b, 7, thin);
-  else if (lines === 2) [1, 12].forEach((top) => staff(b, top, thin));
-  else [0, 7, 14].forEach((top) => staff(b, top, { ...thin, lines: 4 }));
+  // each scrap starts with its line's bar line, so stacked scraps read as separate lines, not one block of lines
+  const scrap = (top: number, count: number, x1 = thin.x1) => {
+    staff(b, top, { ...thin, x1, lines: count });
+    vline(b, thin.x0, top, top + thin.gap * (count - 1));
+  };
+  // a count is also written at the right end, where All has its arrow: three and four thin scraps alone look alike
+  const counted = (tops: number[], count: number) => {
+    tops.forEach((top) => scrap(top, count, SYMBOL_WIDTH - 9));
+    digits(b, SYMBOL_WIDTH - 6, Math.floor((SYMBOL_HEIGHT - 5) / 2), String(tops.length));
+  };
+  if (lines === 1) counted([7], 5);
+  else if (lines === 2) counted([1, 12], 5);
+  else if (lines === 3) counted([1, 9, 17], 3);
+  else if (lines === 4) counted([1, 7, 13, 19], 2);
+  else {
+    [0, 7, 14].forEach((top) => scrap(top, 4, SYMBOL_WIDTH - 9));
+    const x = SYMBOL_WIDTH - 4, top = 1, bottom = SYMBOL_HEIGHT - 2;
+    vline(b, x, top, bottom, C.blue);
+    for (const d of [1, 2]) {
+      for (const y of [top + d, bottom - d]) {
+        put(b, x - d, y, C.blue);
+        put(b, x + d, y, C.blue);
+      }
+    }
+  }
   return b;
 }
 
@@ -419,5 +444,89 @@ export function barsSymbol(bars: StaffSettings['barsPerLine']): Bitmap {
       put(b, x, y + d, C.blue);
     }
   }
+  return b;
+}
+
+/**
+ * A scrap of the piano keyboard (ft_Y_06): seven white keys with their black keys, the awaited white key lit gold when `lit`.
+ * `left` is where it starts, so a picture can put the misses before it.
+ */
+const keys = (b: Canvas, left: number, lit: boolean) => {
+  const top = 3, bottom = SYMBOL_HEIGHT - 3, key = 4, count = Math.floor((SYMBOL_WIDTH - 1 - left) / key);
+  const litKey = Math.floor(count / 2);
+  for (let k = 0; k < count; k++) {
+    const x0 = left + k * key;
+    for (let y = top; y <= bottom; y++) for (let x = x0 + 1; x < x0 + key; x++) put(b, x, y, lit && k === litKey ? C.gold : C.white);
+    vline(b, x0, top, bottom);
+  }
+  vline(b, left + count * key, top, bottom);
+  hline(b, left, left + count * key, top);
+  hline(b, left, left + count * key, bottom);
+  // the black keys, two then three, as on the piano
+  for (let k = 1; k < count; k++) {
+    if (k % 7 === 3 || k % 7 === 0) continue;
+    const x = left + k * key;
+    for (let y = top; y <= top + 9; y++) for (let dx = -1; dx <= 1; dx++) put(b, x + dx, y, INK);
+  }
+};
+
+/** Key lights (ft_Y_06): a scrap of the keyboard, the next key lit gold when on, every key plain when off. */
+export function keyLightsSymbol(on: boolean): Bitmap {
+  const b = paper();
+  keys(b, 1, on);
+  return b;
+}
+
+/** The miss a key lights at (0 to 3): that many red crosses, the misses, then the keyboard with the key lit; none at once. */
+export function keyLightsAfterSymbol(misses: number): Bitmap {
+  const b = paper();
+  const left = misses === 0 ? 1 : 13;
+  keys(b, left, true);
+  for (let i = 0; i < misses; i++) {
+    const x = 2 + (i % 2) * 5, y = 3 + Math.floor(i / 2) * 7;
+    for (let d = 0; d < 4; d++) {
+      put(b, x + d, y + d, C.red);
+      put(b, x + 3 - d, y + d, C.red);
+    }
+  }
+  return b;
+}
+
+/**
+ * How loud the place sounds are (ft_1_40): a gull over a wave, and beside them one to three sound arcs of one size, more
+ * as it is louder; off, no arcs and struck out. AX-3 provisional: the picture.
+ */
+/** How loud the music is (ft_1_41): a pair of beamed notes, and one to three sound arcs as the place sounds'; off, struck out. AX-3 provisional: the picture. */
+export function musicSymbol(volume: 0 | 1 | 2 | 3): Bitmap {
+  const b = paper();
+  // two note heads, their stems and the beam joining them
+  for (const [x, y] of [[4, 15], [13, 13]] as const) {
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -2; dx <= 1; dx++) if (!(Math.abs(dy) === 1 && (dx === -2 || dx === 1))) put(b, x + dx, y + dy, INK);
+    for (let sy = y - 10; sy <= y; sy++) put(b, x + 1, sy, INK);
+  }
+  for (let x = 5; x <= 14; x++) for (let t = 0; t < 2; t++) put(b, x, 5 - Math.round((x - 5) * 2 / 9) + t, INK);
+  for (let i = 0; i < volume; i++) {
+    for (let y = -5; y <= 5; y++) for (let w = 0; w < 2; w++) put(b, 20 + i * 4 + 2 - Math.round((y * y) / 12) + w, 11 + y, C.blue);
+  }
+  if (volume === 0) struck(b, 6, 3, 17);
+  return b;
+}
+
+export function ambienceSymbol(volume: 0 | 1 | 2 | 3): Bitmap {
+  const b = paper();
+  // the gull: two bent wings meeting at its body, two pixels thick
+  const gull = ['.##.......##.', '#..##...##..#', '....##.##....', '......#......'];
+  gull.forEach((row, y) => [...row].forEach((bit, x) => { if (bit === '#') put(b, 2 + x, 4 + y, INK); }));
+  // the wave along the foot, two rows thick
+  for (let x = 1; x <= 17; x++) {
+    const y = 15 + Math.round(Math.sin(((x - 1) / 16) * 2 * Math.PI) * 2);
+    put(b, x, y, C.blue);
+    put(b, x, y + 1, C.blue);
+  }
+  // the sound: arcs of one size side by side, two pixels thick so they count at a glance, one for each step
+  for (let i = 0; i < volume; i++) {
+    for (let y = -5; y <= 5; y++) for (let w = 0; w < 2; w++) put(b, 20 + i * 4 + 2 - Math.round((y * y) / 12) + w, 11 + y, C.blue);
+  }
+  if (volume === 0) struck(b, 6, 3, 17);
   return b;
 }

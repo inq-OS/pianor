@@ -22,7 +22,10 @@ $Sep = [System.IO.Path]::DirectorySeparatorChar
 $PageDir = Join-Path $Root 'home'
 if ($DataDir -eq '') { $DataDir = Join-Path ([string]$env:LOCALAPPDATA) 'Pianor' }
 $HomeFile = Join-Path $DataDir 'home.json'
-$MaxBody = 1048576
+$SecurityLogFile = Join-Path $DataDir 'home-security.log'
+$SecurityLogMax = 1048576
+$script:BrokenLogged = $false
+$MaxBody = 1572864
 $Url = "http://localhost:$Port/"
 if ($Lang -ne '') { $Url = $Url + '?lang=' + $Lang }
 $BrowserProfile = ''
@@ -121,19 +124,128 @@ function Test-SameOrigin($headers) {
   return ($null -eq $site -or $site -eq 'same-origin' -or $site -eq 'none')
 }
 
+# A top-level open of one of the page's own files (not a call), which another site may make: the same rule as tools/home/rules.ts
+function Test-PageOpened($headers, [string]$method, [string]$path) {
+  if ($method -ne 'GET' -and $method -ne 'HEAD') { return $false }
+  if ($path.StartsWith('/api/')) { return $false }
+  return ($headers['sec-fetch-mode'] -eq 'navigate' -and $headers['sec-fetch-dest'] -eq 'document' -and $null -eq $headers['origin'])
+}
+
 function Get-KeyHash([string]$key) {
   $sha = [System.Security.Cryptography.SHA256]::Create()
   try { $bytes = $sha.ComputeHash([System.Text.Encoding]::UTF8.GetBytes($key)) } finally { $sha.Dispose() }
   return (($bytes | ForEach-Object { $_.ToString('x2') }) -join '')
 }
 
-# A sent key against the stored hash, in constant time (every character is compared).
-function Test-Key($sent, $stored) {
-  if (-not ($sent -is [string]) -or -not ($stored -is [string]) -or $sent -cnotmatch '^[0-9a-f]{32}$' -or $stored.Length -ne 64) { return $false }
-  $hash = Get-KeyHash $sent
+# ---- Signed calls (src/io/home/sign.ts, SEC-07 in docs/home-network-security.md): the key never travels ----
+
+function Get-Sha256Hex([byte[]]$bytes) {
+  $sha = [System.Security.Cryptography.SHA256]::Create()
+  try { $hash = $sha.ComputeHash($bytes) } finally { $sha.Dispose() }
+  return (($hash | ForEach-Object { $_.ToString('x2') }) -join '')
+}
+
+function ConvertFrom-Hex([string]$hex) {
+  $bytes = New-Object byte[] ($hex.Length / 2)
+  for ($i = 0; $i -lt $bytes.Length; $i++) { $bytes[$i] = [Convert]::ToByte($hex.Substring($i * 2, 2), 16) }
+  return ,$bytes
+}
+
+# HMAC-SHA256 of a text under a key given as hex (the stored key hash), as hex.
+function Get-Hmac([string]$keyHex, [string]$text) {
+  $mac = New-Object System.Security.Cryptography.HMACSHA256 -ArgumentList (,(ConvertFrom-Hex $keyHex))
+  try { $hash = $mac.ComputeHash([System.Text.Encoding]::UTF8.GetBytes($text)) } finally { $mac.Dispose() }
+  return (($hash | ForEach-Object { $_.ToString('x2') }) -join '')
+}
+
+function Get-AnswerBase([int]$code, [string]$nonce, [byte[]]$body) {
+  return (@('pianor-answer-1', [string]$code, $nonce, (Get-Sha256Hex $body)) -join "`n")
+}
+
+# ---- Sealed bodies (src/io/home/seal.ts, SEC-08): base64 of a random IV and AES-256-CBC, signed by SEC-07 over the sealed text ----
+
+# The sealing key: HKDF-SHA256 (RFC 5869) of the stored key hash, salt 'pianor-home', info 'seal-1', one block of 32 bytes.
+function Get-SealKey([string]$keyHex) {
+  $extract = New-Object System.Security.Cryptography.HMACSHA256 -ArgumentList (,[System.Text.Encoding]::ASCII.GetBytes('pianor-home'))
+  try { $prk = $extract.ComputeHash((ConvertFrom-Hex $keyHex)) } finally { $extract.Dispose() }
+  $expand = New-Object System.Security.Cryptography.HMACSHA256 -ArgumentList (,$prk)
+  $info = [byte[]]([System.Text.Encoding]::ASCII.GetBytes('seal-1') + [byte]1)
+  try { $okm = $expand.ComputeHash($info) } finally { $expand.Dispose() }
+  return ,$okm
+}
+
+function New-Aes([byte[]]$key) {
+  $aes = [System.Security.Cryptography.Aes]::Create()
+  $aes.Mode = [System.Security.Cryptography.CipherMode]::CBC
+  $aes.Padding = [System.Security.Cryptography.PaddingMode]::PKCS7
+  $aes.Key = $key
+  return $aes
+}
+
+# A body sealed under the key: the base64 text as ASCII bytes.
+function Protect-Body([byte[]]$key, [byte[]]$plain) {
+  $aes = New-Aes $key
+  try {
+    $aes.GenerateIV()
+    $enc = $aes.CreateEncryptor()
+    try { $ct = $enc.TransformFinalBlock($plain, 0, $plain.Length) } finally { $enc.Dispose() }
+    $all = New-Object byte[] (16 + $ct.Length)
+    [Array]::Copy($aes.IV, 0, $all, 0, 16)
+    [Array]::Copy($ct, 0, $all, 16, $ct.Length)
+  } finally { $aes.Dispose() }
+  return ,[System.Text.Encoding]::ASCII.GetBytes([Convert]::ToBase64String($all))
+}
+
+# The bytes of a sealed body, or $null when it is not one under this key (or not UTF-8 text once opened).
+function Unprotect-Body([byte[]]$key, [byte[]]$sealed) {
+  $text = [System.Text.Encoding]::ASCII.GetString($sealed).Trim()
+  if ($text -cnotmatch '^[A-Za-z0-9+/]+=*$') { return $null }
+  $all = $null
+  try { $all = [Convert]::FromBase64String($text) } catch { return $null }
+  if ($all.Length -lt 32 -or $all.Length % 16 -ne 0) { return $null }
+  $plain = $null
+  $aes = New-Aes $key
+  try {
+    $iv = New-Object byte[] 16
+    [Array]::Copy($all, 0, $iv, 0, 16)
+    $aes.IV = $iv
+    $dec = $aes.CreateDecryptor()
+    try { $plain = $dec.TransformFinalBlock($all, 16, $all.Length - 16) } catch { $plain = $null } finally { $dec.Dispose() }
+  } finally { $aes.Dispose() }
+  if ($null -eq $plain) { return $null }
+  try { $null = (New-Object System.Text.UTF8Encoding -ArgumentList $false, $true).GetString($plain) } catch { return $null }
+  return ,$plain
+}
+
+# Nonces seen within the window: each is taken once; a full book refuses (fails closed).
+$script:Nonces = @{}
+function Test-FreshNonce([string]$nonce, [long]$nowMs) {
+  foreach ($n in @($script:Nonces.Keys)) { if ($script:Nonces[$n] -lt $nowMs) { $script:Nonces.Remove($n) } }
+  if ($script:Nonces.ContainsKey($nonce) -or $script:Nonces.Count -ge 10000) { return $false }
+  $script:Nonces[$nonce] = $nowMs + 120000
+  return $true
+}
+
+# A call against the stored key hash: the signature first (every character compared), then the time window, then the
+# nonce, so unsigned calls never fill the nonce book. 'ok', 'bad-sig', 'stale' or 'replay'.
+# Whether a call carries a time, a nonce and a signature of the right shape.
+function Test-CallShaped($headers) {
+  $time = $headers['x-pianor-time']; $nonce = $headers['x-pianor-nonce']; $sig = $headers['x-pianor-sig']
+  return (($time -is [string]) -and $time -cmatch '^[0-9]{1,15}$' -and ($nonce -is [string]) -and $nonce -cmatch '^[0-9a-f]{32}$' -and ($sig -is [string]) -and $sig -cmatch '^[0-9a-f]{64}$')
+}
+
+function Test-Signature($req, $stored, [long]$nowMs) {
+  $time = $req.Headers['x-pianor-time']; $nonce = $req.Headers['x-pianor-nonce']; $sig = $req.Headers['x-pianor-sig']
+  if (-not ($stored -is [string]) -or $stored -cnotmatch '^[0-9a-f]{64}$') { return 'bad-sig' }
+  if (-not ($time -is [string]) -or $time -cnotmatch '^[0-9]{1,15}$' -or -not ($nonce -is [string]) -or $nonce -cnotmatch '^[0-9a-f]{32}$' -or -not ($sig -is [string]) -or $sig -cnotmatch '^[0-9a-f]{64}$') { return 'bad-sig' }
+  $base = @('pianor-call-1', $req.Method.ToUpperInvariant(), $req.Path, [string][long]$time, $nonce, (Get-Sha256Hex $req.Body)) -join "`n"
+  $expected = Get-Hmac $stored $base
   $diff = 0
-  for ($i = 0; $i -lt 64; $i++) { $diff = $diff -bor ([int][char]$hash[$i] -bxor [int][char]$stored[$i]) }
-  return ($diff -eq 0)
+  for ($i = 0; $i -lt 64; $i++) { $diff = $diff -bor ([int][char]$expected[$i] -bxor [int][char]$sig[$i]) }
+  if ($diff -ne 0) { return 'bad-sig' }
+  if ([Math]::Abs($nowMs - [long]$time) -gt 60000) { return 'stale' }
+  if (-not (Test-FreshNonce $nonce $nowMs)) { return 'replay' }
+  return 'ok'
 }
 
 function New-Key {
@@ -152,6 +264,63 @@ function Add-WrongKey {
   if ($script:WrongKeys -ge 5) { $script:WrongKeys = 0; $script:PausedUntil = [DateTime]::UtcNow.AddSeconds(60) }
 }
 
+# ---- The security log (tools/home/securityLog.ts, SEC-15 in docs/home-network-security.md) ----
+
+# One JSON line an event: the time, the event, and the address and path cut to 200 printable characters; never a key, a
+# header or a body. Past its limit the older half is dropped. A log that cannot be written never stops the port.
+function Get-Printable([string]$text) {
+  $clean = [regex]::Replace($text, '[^\x20-\x7e]', '?')
+  if ($clean.Length -gt 200) { $clean = $clean.Substring(0, 200) }
+  return $clean
+}
+
+function Write-SecurityLog([string]$kind, [string]$address = '', [string]$path = '') {
+  try {
+    $entry = [ordered]@{ t = [DateTime]::UtcNow.ToString("yyyy-MM-dd'T'HH:mm:ss.fff'Z'", [System.Globalization.CultureInfo]::InvariantCulture); event = $kind }
+    if ($address) { $entry['address'] = Get-Printable $address }
+    if ($path) { $entry['path'] = Get-Printable $path }
+    if (-not (Test-Path -LiteralPath $DataDir)) { New-Item -ItemType Directory -Path $DataDir | Out-Null }
+    $line = ([pscustomobject]$entry | ConvertTo-Json -Compress) + "`n"
+    [System.IO.File]::AppendAllText($SecurityLogFile, $line, (New-Object System.Text.UTF8Encoding $false))
+    if ((Get-Item -LiteralPath $SecurityLogFile).Length -gt $SecurityLogMax) {
+      $lines = @([System.IO.File]::ReadAllLines($SecurityLogFile) | Where-Object { $_ -ne '' })
+      $keep = $lines[([int][Math]::Ceiling($lines.Count / 2))..($lines.Count - 1)]
+      [System.IO.File]::WriteAllText($SecurityLogFile, (($keep -join "`n") + "`n"), (New-Object System.Text.UTF8Encoding $false))
+    }
+  } catch { }
+}
+
+# The counts since the last 'looked' line (tools/home/securityLog.ts countSinceLook), then a look written after them.
+$RefusedEvents = @('not-private', 'bad-host', 'cross-origin', 'refused-local', 'wrong-key', 'stale-call', 'replayed-call', 'paused', 'too-big')
+function Get-LogLook {
+  $events = @()
+  if (Test-Path -LiteralPath $SecurityLogFile -PathType Leaf) {
+    foreach ($line in [System.IO.File]::ReadAllLines($SecurityLogFile)) {
+      if ($line -eq '') { continue }
+      try { $events += [string]($line | ConvertFrom-Json).event } catch { }
+    }
+  }
+  $last = [Array]::LastIndexOf([string[]]$events, 'looked')
+  $refused = 0; $paired = 0
+  for ($i = $last + 1; $i -lt $events.Count; $i++) {
+    if ($RefusedEvents -contains $events[$i]) { $refused++ }
+    if ($events[$i] -eq 'paired') { $paired++ }
+  }
+  Write-SecurityLog 'looked'
+  return [pscustomobject]@{ refused = $refused; paired = $paired }
+}
+
+# SEC-19: the categories Windows gives the connected networks (Public, Private, DomainAuthenticated); none where it has no
+# such cmdlet (not Windows), so the helper is never refused there.
+function Get-NetworkCategories {
+  if ($null -eq (Get-Command Get-NetConnectionProfile -ErrorAction SilentlyContinue)) { return @() }
+  try { return @(Get-NetConnectionProfile -ErrorAction Stop | ForEach-Object { [string]$_.NetworkCategory }) } catch { return @() }
+}
+
+function Test-PublicNetwork($categories) {
+  return (@($categories) -contains 'Public')
+}
+
 # ---- The home state file (src/core/errands/homeFile.ts) ----
 
 function Read-Home {
@@ -159,12 +328,43 @@ function Read-Home {
     return [pscustomobject]@{ schemaVersion = 1; rev = 0; helper = [pscustomobject]@{ on = $false }
       errands = [pscustomobject]@{ players = @(); coinCents = 50; lists = @(); cashIns = @(); history = @() } }
   }
-  # a broken file throws, and is never overwritten (it holds the coin history). The book's shape is checked by the game and
-  # the page when they read it, not here (TODO in ft_Y_17); Windows PowerShell 5.1 keeps date-like text as text.
-  return ([System.IO.File]::ReadAllText($HomeFile, [System.Text.Encoding]::UTF8) | ConvertFrom-Json)
+  # a broken file, or one of another version (SEC-10), throws and is never overwritten (it holds the coin history); the
+  # book's shape is held to Test-Book here and to the rules' schema by the game and the page. Windows PowerShell 5.1 keeps
+  # date-like text as text.
+  $state = $null
+  try { $state = [System.IO.File]::ReadAllText($HomeFile, [System.Text.Encoding]::UTF8) | ConvertFrom-Json } catch { }
+  if (-not (Test-HomeState $state)) {
+    if (-not $script:BrokenLogged) { Write-SecurityLog 'broken-file' }
+    $script:BrokenLogged = $true
+    throw 'the home file is broken or of another version'
+  }
+  return $state
+}
+
+# The home file's shape (src/core/errands/homeFile.ts, SEC-10): version 1 as a number, a whole rev, only the known keys,
+# helper.on a bool, a key hash of 64 lowercase hex digits if any, and a book that passes Test-Book.
+function Test-HomeState($state) {
+  if (-not ($state -is [System.Management.Automation.PSCustomObject])) { return $false }
+  $names = @($state.PSObject.Properties | ForEach-Object { $_.Name })
+  foreach ($name in $names) { if (@('schemaVersion', 'rev', 'helper', 'keyHash', 'errands') -cnotcontains $name) { return $false } }
+  $version = Get-Field $state 'schemaVersion'
+  if (-not (($version -is [int] -or $version -is [long]) -and $version -eq 1)) { return $false }
+  $rev = Get-Field $state 'rev'
+  if (-not (($rev -is [int] -or $rev -is [long]) -and $rev -ge 0)) { return $false }
+  $helper = Get-Field $state 'helper'
+  if (-not ($helper -is [System.Management.Automation.PSCustomObject])) { return $false }
+  $helperNames = @($helper.PSObject.Properties | ForEach-Object { $_.Name })
+  if ($helperNames.Count -ne 1 -or $helperNames[0] -cne 'on' -or -not ($helper.on -is [bool])) { return $false }
+  if ($names -ccontains 'keyHash') {
+    $hash = Get-Field $state 'keyHash'
+    if (-not ($hash -is [string]) -or $hash -cnotmatch '^[0-9a-f]{64}$') { return $false }
+  }
+  $errands = Get-Field $state 'errands'
+  return (($errands -is [System.Management.Automation.PSCustomObject]) -and (Test-Book $errands))
 }
 
 function Write-Home($state) {
+  if (-not (Test-HomeState $state)) { throw 'refusing to write a home file that breaks its shape' }
   if (-not (Test-Path -LiteralPath $DataDir)) { New-Item -ItemType Directory -Path $DataDir | Out-Null }
   $temp = $HomeFile + '.tmp'
   [System.IO.File]::WriteAllText($temp, ($state | ConvertTo-Json -Depth 32 -Compress), (New-Object System.Text.UTF8Encoding $false))
@@ -212,6 +412,38 @@ function Test-Book($book) {
   if (-not ($players -is [array]) -or $players.Count -gt 16) { return $false }
   if (-not ($cents -is [int] -or $cents -is [long]) -or $cents -lt 1 -or $cents -gt 100000) { return $false }
   foreach ($name in @('lists', 'cashIns', 'history')) { if (-not ((Get-Field $book $name) -is [array])) { return $false } }
+  # the phones' signed coin record (SEC-12): its shape only; the phones check its signature
+  $ledger = Get-Field $book 'ledger'
+  if ($null -ne $ledger) {
+    if (-not ($ledger -is [System.Management.Automation.PSCustomObject])) { return $false }
+    $seq = Get-Field $ledger 'seq'
+    $mac = Get-Field $ledger 'mac'
+    if (-not ($seq -is [int] -or $seq -is [long]) -or $seq -lt 1) { return $false }
+    if (-not ($mac -is [string]) -or $mac -cnotmatch '^[0-9a-f]{64}$') { return $false }
+    $entries = Get-Field $ledger 'entries'
+    if (-not ($entries -is [array]) -or $entries.Count -gt 100000) { return $false }
+    foreach ($entry in $entries) {
+      if (-not ($entry -is [System.Management.Automation.PSCustomObject])) { return $false }
+      if (@('granted', 'paid') -cnotcontains (Get-Field $entry 'kind')) { return $false }
+      if (-not (Test-Text (Get-Field $entry 'player') 64 $false) -or -not (Test-Text (Get-Field $entry 'ref') 64 $false)) { return $false }
+      $coins = Get-Field $entry 'coins'
+      if (-not ($coins -is [int] -or $coins -is [long]) -or $coins -lt 1) { return $false }
+      $cents = Get-Field $entry 'cents'
+      if ($null -ne $cents -and (-not ($cents -is [int] -or $cents -is [long]) -or $cents -lt 1 -or $cents -gt 100000)) { return $false }
+    }
+  }
+  # each player's week for the phone page (ft_Y_18.AC6): its shape only; the phone checks the rest
+  $weeks = Get-Field $book 'weeks'
+  if ($null -ne $weeks) {
+    if (-not ($weeks -is [array]) -or $weeks.Count -gt 16) { return $false }
+    foreach ($week in $weeks) {
+      if (-not ($week -is [System.Management.Automation.PSCustomObject])) { return $false }
+      if (-not (Test-Text (Get-Field $week 'player') 64 $false)) { return $false }
+      $minutes = Get-Field $week 'minutes'
+      $pieces = Get-Field $week 'pieces'
+      if (-not ($minutes -is [array]) -or $minutes.Count -ne 7 -or -not ($pieces -is [array]) -or $pieces.Count -gt 12) { return $false }
+    }
+  }
   $saved = Get-Field $book 'saved'
   if ($null -ne $saved) {
     if (-not ($saved -is [array]) -or $saved.Count -gt 16) { return $false }
@@ -230,7 +462,7 @@ function Invoke-Book($req) {
   $state = Read-Home
   if ($req.Method -eq 'GET') { return (New-Answer 200 ([pscustomobject]@{ rev = $state.rev; errands = $state.errands })) }
   if ($req.Method -ne 'PUT') { return (New-Answer 405 $null) }
-  if ($null -eq $req.Body) { return (New-Answer 413 $null) }
+  if ($null -eq $req.Body) { Write-SecurityLog 'too-big' $req.Remote $req.Path; return (New-Answer 413 $null) }
   $change = $null
   try { $change = [System.Text.Encoding]::UTF8.GetString($req.Body) | ConvertFrom-Json } catch { }
   if (-not ($change -is [System.Management.Automation.PSCustomObject])) { return (New-Answer 400 $null) }
@@ -248,25 +480,40 @@ function Invoke-Book($req) {
 # The game's calls on the game's port: loopback, the game's own Host, and the X-Pianor-Home header.
 function Invoke-Local($req) {
   $loopback = @('127.0.0.1', '::1', '::ffff:127.0.0.1') -contains $req.Remote
-  if (-not $loopback -or -not (Test-HostAllowed $req.Headers['host'] @() $Port) -or $req.Headers['x-pianor-home'] -ne '1' -or -not (Test-SameOrigin $req.Headers)) { return (New-Answer 403 $null) }
+  if (-not $loopback -or -not (Test-HostAllowed $req.Headers['host'] @() $Port) -or $req.Headers['x-pianor-home'] -ne '1' -or -not (Test-SameOrigin $req.Headers)) {
+    Write-SecurityLog 'refused-local' $req.Remote $req.Path
+    return (New-Answer 403 $null)
+  }
   if ($req.Path -eq '/home-api/book') { return (Invoke-Book $req) }
   if ($req.Method -ne 'POST' -and $req.Path -ne '/home-api/status') { return (New-Answer 405 $null) }
-  $state = Read-Home
-  if ($req.Path -eq '/home-api/status' -and $req.Method -eq 'GET') { return (New-Answer 200 (Get-Status $state)) }
   if ($req.Path -eq '/home-api/helper') {
     $on = $null
     if ($null -ne $req.Body) { try { $on = ([System.Text.Encoding]::UTF8.GetString($req.Body) | ConvertFrom-Json).on } catch { } }
     if (-not ($on -is [bool])) { return (New-Answer 400 $null) }
-    # the port opens (or closes) before the answer, and the file says on only once it is open
+    # SEC-19: never on a network Windows calls Public (a cafe, a hotel); the parent sets the home Wi-Fi to Private
+    if ($on -and (Test-PublicNetwork (Get-NetworkCategories))) { Write-SecurityLog 'public-network'; return (New-Answer 412 $null) }
+    # on: the file is checked first (a broken file opens nothing), then the port opens, and the file says on only once it
+    # is open; off: the port closes first, so it closes even while the file is broken (SEC-10)
+    $state = $null
+    if ($on) { $state = Read-Home }
     if (-not (Set-HomePort $on)) { return (New-Answer 500 $null) }
+    if (-not $on) { $state = Read-Home }
     $state.helper.on = $on
     Write-Home $state
+    if ($on) { Write-SecurityLog 'helper-on' } else { Write-SecurityLog 'helper-off' }
     return (New-Answer 200 (Get-Status $state))
   }
+  # the security log's counts since the manager last looked (SEC-15): the log only, not the home file
+  if ($req.Path -eq '/home-api/look') { return (New-Answer 200 (Get-LogLook)) }
+  $state = Read-Home
+  if ($req.Path -eq '/home-api/status' -and $req.Method -eq 'GET') { return (New-Answer 200 (Get-Status $state)) }
   if ($req.Path -eq '/home-api/pair') {
     $key = New-Key
     $state | Add-Member -NotePropertyName keyHash -NotePropertyValue (Get-KeyHash $key) -Force
+    # the phones' coin record was signed under the old key: the new key's phones start one (SEC-12)
+    if ($null -ne $state.errands.PSObject.Properties['ledger']) { $state.errands.PSObject.Properties.Remove('ledger') }
     Write-Home $state
+    Write-SecurityLog 'paired'
     return (New-Answer 200 ([pscustomobject]@{ key = $key }))
   }
   return (New-Answer 404 $null)
@@ -274,16 +521,40 @@ function Invoke-Local($req) {
 
 # The home port: the parent's page and the book, for private addresses with the paired key.
 function Invoke-Home($req) {
-  if (-not (Test-PrivateAddress $req.Remote)) { return $null }
-  if (-not (Test-HostAllowed $req.Headers['host'] (Get-OwnAddresses) $HomePort) -or -not (Test-SameOrigin $req.Headers)) { return (New-Answer 403 $null) }
-  if (Test-Paused) { return (New-Answer 429 $null) }
+  if (-not (Test-PrivateAddress $req.Remote)) { Write-SecurityLog 'not-private' $req.Remote $req.Path; return $null }
+  if (-not (Test-HostAllowed $req.Headers['host'] (Get-OwnAddresses) $HomePort)) { Write-SecurityLog 'bad-host' $req.Remote $req.Path; return (New-Answer 403 $null) }
+  if (-not (Test-SameOrigin $req.Headers) -and -not (Test-PageOpened $req.Headers $req.Method $req.Path)) { Write-SecurityLog 'cross-origin' $req.Remote $req.Path; return (New-Answer 403 $null) }
+  if (Test-Paused) { Write-SecurityLog 'paused' $req.Remote $req.Path; return (New-Answer 429 $null) }
   if ($req.Path -eq '/api/book') {
+    # a call with no signature of the right shape is refused before its size is: the same order as the Node server
+    if ((Test-CallShaped $req.Headers) -and $null -eq $req.Body) { Write-SecurityLog 'too-big' $req.Remote $req.Path; return (New-Answer 413 $null) }
     $state = Read-Home
     $stored = $null
     if ($null -ne $state.PSObject.Properties['keyHash']) { $stored = $state.keyHash }
-    if (-not (Test-Key $req.Headers['x-pianor-key'] $stored)) { Add-WrongKey; return (New-Answer 401 $null) }
+    $nowMs = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()
+    $check = Test-Signature $req $stored $nowMs
+    if ($check -ne 'ok') {
+      $kinds = @{ 'bad-sig' = 'wrong-key'; 'stale' = 'stale-call'; 'replay' = 'replayed-call' }
+      Write-SecurityLog $kinds[$check] $req.Remote $req.Path
+      Add-WrongKey
+      # the laptop's time, so a phone whose clock is off can sign again with it
+      $refused = New-Answer 401 $null
+      $refused.Headers['X-Pianor-Time'] = [string]$nowMs
+      return $refused
+    }
     $script:WrongKeys = 0
-    return (Invoke-Book $req)
+    # the body is sealed under the key (SEC-08); one that does not open is refused, though its signature was right
+    $sealKey = Get-SealKey $stored
+    $answer = $null
+    if ($req.Body.Length -gt 0) {
+      $plain = Unprotect-Body $sealKey $req.Body
+      if ($null -eq $plain) { $answer = New-Answer 400 $null } else { $req.Body = $plain }
+    }
+    if ($null -eq $answer) { $answer = Invoke-Book $req }
+    if ($answer.Body.Length -gt 0) { $answer.Body = Protect-Body $sealKey $answer.Body }
+    $answer.Type = 'text/plain'
+    $answer.Headers['X-Pianor-Answer-Sig'] = Get-Hmac $stored (Get-AnswerBase $answer.Code $req.Headers['x-pianor-nonce'] $answer.Body)
+    return $answer
   }
   if ($req.Method -ne 'GET' -and $req.Method -ne 'HEAD') { return (New-Answer 405 $null) }
   $name = $req.Path.TrimStart('/')
@@ -316,7 +587,7 @@ if ($LoadOnly) { return }
 
 # ---- Transports ----
 
-$Reasons = @{ 200 = 'OK'; 400 = 'Bad Request'; 401 = 'Unauthorized'; 403 = 'Forbidden'; 404 = 'Not Found'; 405 = 'Method Not Allowed'; 409 = 'Conflict'; 413 = 'Payload Too Large'; 429 = 'Too Many Requests'; 500 = 'Internal Server Error' }
+$Reasons = @{ 200 = 'OK'; 400 = 'Bad Request'; 401 = 'Unauthorized'; 403 = 'Forbidden'; 404 = 'Not Found'; 405 = 'Method Not Allowed'; 409 = 'Conflict'; 412 = 'Precondition Failed'; 413 = 'Payload Too Large'; 429 = 'Too Many Requests'; 500 = 'Internal Server Error' }
 
 function Send-Raw($stream, $answer, [bool]$head) {
   $reason = $Reasons[$answer.Code]
@@ -465,7 +736,10 @@ function Serve-All {
   Start-Message
   $on = $false
   try { $on = [bool](Read-Home).helper.on } catch { }
-  if ($on -and -not (Set-HomePort $true)) {
+  # SEC-19 at start too: a laptop that moved to a Public network does not reopen the port
+  $public = $on -and (Test-PublicNetwork (Get-NetworkCategories))
+  if ($public) { Write-SecurityLog 'public-network' }
+  if ($on -and ($public -or -not (Set-HomePort $true))) {
     # the file says off again, so the teacher's Home page shows the helper as it is
     try { $state = Read-Home; $state.helper.on = $false; Write-Home $state } catch { }
   }

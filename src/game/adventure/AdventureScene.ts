@@ -1,5 +1,5 @@
-import { isTester } from '../../core/world/openScenes';
 import { ART_DETAIL } from '../../core/layout/frame';
+import { fullAccess } from '../fullAccess';
 import { rectCentre, type Rect } from '../../core/layout/rect';
 import { STRIP_ROWS } from '../../core/layout/room';
 import type { ActorDef, ActorState } from '../../core/scene/actor';
@@ -58,7 +58,7 @@ import { tugAfter, tugRecord } from '../../core/exchange/tugPlay';
 import { characterTug, characterTugGate } from './characterTug';
 import type { Chart } from '../../core/chart';
 import type { TugState } from '../../core/exchange/tug';
-import { characterKnown, prizeFor, type CharacterDef } from '../../core/character/character';
+import { characterKnown, prizeFor, winPrize, type CharacterDef } from '../../core/character/character';
 import { applyTalkEffects, talkFactsOf } from '../../core/dialogue/talkWorld';
 import { meetCharacter } from '../../core/island/presenceRules';
 import type { WorldState } from '../../core/island/worldState';
@@ -679,10 +679,10 @@ export class AdventureScene extends PixelScene {
     this.animators.push(show);
   }
 
-  /** Who stands here: the tester and the dev switches see every character, every other player who presence puts here today, and the wanderers sent (ft_1_37). */
+  /** Who stands here: a power user (ft_Y_20) and the dev switches see every character, every other player who presence puts here today, and the wanderers sent (ft_1_37). */
   private standing(origin: { x: number; y: number }, at: Rect): void {
-    const { flags, profiles } = contextOf(this);
-    const everyone = flags.actors || flags.autoplay || isTester(profiles.profile.name);
+    const { flags } = contextOf(this);
+    const everyone = flags.actors || flags.autoplay || fullAccess(this);
     const here = Object.entries(this.today?.characters ?? {}).filter(([, scene]) => scene === this.sceneData.id).map(([id]) => id);
     if (everyone || here.length > 0) this.characters(origin, everyone ? null : new Set(here));
     this.wanderers(origin, at);
@@ -690,7 +690,7 @@ export class AdventureScene extends PixelScene {
 
   /**
    * The characters of this scene (ft_1_22.AC1), each on its place and pressable: pressing one opens its conversation. Until
-   * presence decides who is here today (WP-11 on WP-08's `presence`) they stand for the tester profile and with `?actors=1`.
+   * presence decides who is here today (WP-11 on WP-08's `presence`) they stand for a power user (ft_Y_20) and with `?actors=1`.
    * AX-3 provisional: a character stands on the scene's last place (the knoll's is in the tree, Puuvaim's), see the TODO
    * in ft_1_22.
    */
@@ -788,11 +788,11 @@ export class AdventureScene extends PixelScene {
 
   /**
    * The pieces `def`'s talk may offer to teach: approved ones, the player's own, and the teacher's pick; a draft only on
-   * the plain dev server or for a tester (the drafts switch alone does not make a character teach one).
+   * the plain dev server or for a power user (the drafts switch alone does not make a character teach one).
    */
   private teachable(def: CharacterDef): string[] {
     const context = contextOf(this);
-    const drafts = context.flags.draftsShown || isTester(context.profiles.profile.name);
+    const drafts = context.flags.draftsShown || fullAccess(this);
     const offer = (piece: string): 'approved' | 'draft' | undefined => {
       const found = context.pieces.find(piece);
       if (!found) return undefined;
@@ -1041,7 +1041,9 @@ export class AdventureScene extends PixelScene {
     const learned = !context.flags.learn || pieceLearned(chart, profiles.learnProgressOf(chart.id), profiles.learnSettings);
     const gate = characterTugGate(def, chart, level, this.world, profiles.profile.practice, learned);
     // the rung of its prize ladder this level gives (AC18), named in its closing line
-    const prize = ITEMS.get(prizeFor(def, level) ?? '');
+    const prize = winPrize(def, level, ITEMS);
+    // the place falls silent while the student plays (ft_1_40.AC3)
+    context.placeSounds?.setPlaying(true);
     this.tug = TugView.open(this, this.talkLayer, {
       ...(gate.open ? {} : { notYet: t(`tug.wait.${gate.wait.kind}`, { ...gate.wait }) }),
       ...(prize ? { prize: t(prize.name as StringKey) } : {}),
@@ -1057,6 +1059,7 @@ export class AdventureScene extends PixelScene {
       playing: (on) => this.figures.get(def.id)?.(on ? 'talk' : 'idle'),
       ended: (state) => {
         this.tug = null;
+        context.placeSounds?.setPlaying(false);
         this.talkLayer?.destroy();
         this.talkLayer = null;
         void this.keepTug(def, state, player);
@@ -1088,6 +1091,7 @@ export class AdventureScene extends PixelScene {
       return true;
     }
     const player = context.profiles.profile.id;
+    context.placeSounds?.setPlaying(true);
     this.teach = TeachView.open(this, this.talkLayer, {
       chart,
       character: def,
@@ -1101,6 +1105,7 @@ export class AdventureScene extends PixelScene {
       playing: (on) => this.figures.get(def.id)?.(on ? 'talk' : 'idle'),
       ended: (state) => {
         this.teach = null;
+        context.placeSounds?.setPlaying(false);
         this.talkLayer?.destroy();
         this.talkLayer = null;
         if (state.outcome === undefined || !this.world || !this.worldSaves || context.profiles.profile.id !== player) return;
