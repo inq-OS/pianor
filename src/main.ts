@@ -9,6 +9,7 @@ import { CircleOfFifthsScene } from './game/CircleOfFifthsScene';
 import { BootScene } from './game/BootScene';
 import { CONTEXT_KEY, MIDI_CHANGED, type GameContext } from './game/context';
 import { PlaceSounds } from './game/placeSounds';
+import { SoundEffects } from './game/soundEffects';
 import { isOpenOverlay } from './game/scenes';
 import { currentLook } from './game/ui/pixel/sky/skyLooks';
 import { createPowerUsers } from './io/admin/powerUsers';
@@ -155,6 +156,7 @@ async function startGame(): Promise<void> {
     look: () => currentLook(sky.now ?? Date.now(), sky.phase, sky.wind),
   });
   context.placeSounds = placeSounds;
+  context.soundEffects = new SoundEffects(audio.piano, audio.clock, { volume: () => profiles.effectsVolume, quiet: () => placeSounds.quiet });
   game.events.once(Phaser.Core.Events.READY, () => {
     for (const scene of game.scene.scenes) {
       const key = scene.scene.key;

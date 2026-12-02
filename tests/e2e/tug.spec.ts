@@ -329,6 +329,14 @@ async function roomRound(page: Page, play: Play): Promise<TugView> {
 }
 
 test.describe('Kiur the trainer in the room (ft_1_21.AC14)', () => {
+  test('ft_1_42.AC3 the room falls silent while Kiur\'s tug is on: no sound effect plays over it', async ({ page }) => {
+    const errors = await toRoomWithKiur(page);
+    await pressKiur(page);
+    const effectPlays = () => page.evaluate(() => (window.__game.registry.get('context') as { soundEffects: { play(id: string): boolean } }).soundEffects.play('carrierArrives'));
+    expect(await effectPlays()).toBe(false);
+    expectNoErrors(errors);
+  });
+
   test('ft_1_21.AC14 Kiur tugs any piece picked from the piece book: won and lost at 2, nothing kept, no cool-down', async ({ page }) => {
     const errors = await toRoomWithKiur(page);
     // the pointer on Kiur wakes him: his awake look shows (alpha 1), clear while he sleeps
