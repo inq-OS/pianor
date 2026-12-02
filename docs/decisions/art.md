@@ -161,7 +161,7 @@ Check: `src/game/adventure/sceneLiving.test.ts` "each list answers every kind: w
 
 **Painted places aim at least at 70% of the 1991 Monkey Island 2 manner and as close as a picture needs, never realistic; figures go as close to MI2's people as can be.** Features: ft_1_18, ft_1_19, ft_1_24.
 
-The quirk dial stands at least at 70 of 100 and as high as a picture needs, a thing up to a near match of an MI2 element (d320) (the pictures then stood at about 10 to 15): never realistic, quirky is good. So every scene and repaint keeps Keri's real layout (d108) but is pushed hard toward wonky, leaning, chunky shapes in flat bands, contours and slightly oversized things ([art-direction.md](../art-direction.md) section 1). Characters follow MI2's manner as closely as possible, past the scenes' dial (d144). Painted by us, never traced (d320).
+The quirk dial stands at least at 70 of 100 (the pictures then stood at about 10 to 15) and goes as high as a picture needs, by d320: never realistic, quirky is good. So every scene and repaint keeps Keri's real layout (d108) but is pushed hard toward wonky, leaning, chunky shapes in flat bands, contours and slightly oversized things ([art-direction.md](../art-direction.md) section 1). Characters follow MI2's manner as closely as possible, past the scenes' dial (d144). Painted by us, never traced (d320).
 
 Check: untestable: taste (the quirk dial), judged by the maintainer and the art review
 
@@ -384,8 +384,8 @@ Check: `src/game/ui/pixel/motes.test.ts` "dust lights only inside its slanted be
 
 ## d320
 
-**A picture may match its reference as closely as it needs, up to a near match of one element; only the reference files and their pixels stay out.** Features: ft_1_18, ft_1_19, ft_1_24.
+**A picture may match its reference as closely as it needs, a single element up to about 95 of 100; only the reference files and their pixels stay out.** Features: ft_1_18, ft_1_19, ft_1_24.
 
-The painter matches a reference's form, palette, perspective and proportions dead on (about 95 of 100 on an element when the picture asks for it) and never drifts from it for fear of a licence. Two lines hold: reference pictures stay in the gitignored `private/`, never in git (d223), and every pixel the game ships is painted by us, never traced, downscaled or cropped from a specific picture; another game's names and music stay out of the game. A takedown notice is dealt with case by case if one arrives, never ahead of time, and a painter who holds anything back tells the maintainer up front. Why: the core (AX-0) needs the look done, and a distance kept in advance worked against it.
+The painter matches a reference's form, palette, perspective and proportions dead on, as close as the title allows, and never drifts from it for fear of a licence. Two lines hold: reference pictures stay in the gitignored `private/`, never in git (d223), and every pixel the game ships is painted by us, never traced, downscaled or cropped from a specific picture; another game's names and music stay out of the game. A takedown notice is dealt with case by case if one arrives, never ahead of time, and a painter who holds anything back tells the maintainer up front. Why: the core (AX-0) needs the look done, and a distance kept in advance worked against it.
 
-Check: `tools/docs/privacy.test.ts` "fails a binary file outside the allowed kinds, and leaves allowed ones alone"
+Check: untestable: likeness and painting by hand, judged by the maintainer and the trace check; `tools/docs/privacy.test.ts` "fails a binary file outside the allowed kinds, and leaves allowed ones alone" keeps reference files out of git

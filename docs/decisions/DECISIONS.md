@@ -298,5 +298,5 @@ An entry says only what holds now (d151): a later decision that changes one rewr
 | [d317](game.md#d317) | A power user is a player the admin marked who has their own password on; only then do they see every closed and in-development part of the game and run the errand manager | ft_Y_20, ft_1_19, ft_Y_17 |
 | [d318](game.md#d318) | A snippet mission is written and sent on the laptop, from the teacher's screen, as an errand list of its own carrier and prize; the parent's page only shows its goal and progress, and confirms it or sends it back | ft_Y_21, ft_Y_17, ft_1_26 |
 | [d319](game.md#d319) | How loud the game's sounds are is a player's own preference, set on the settings book's Sound page, not with how a piece is learned | ft_1_40 |
-| [d320](art.md#d320) | A picture may match its reference as closely as it needs, up to a near match of one element; only the reference files and their pixels stay out | ft_1_18, ft_1_19, ft_1_24 |
+| [d320](art.md#d320) | A picture may match its reference as closely as it needs, a single element up to about 95 of 100; only the reference files and their pixels stay out | ft_1_18, ft_1_19, ft_1_24 |
 <!-- /docs:index -->
