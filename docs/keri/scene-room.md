@@ -89,7 +89,7 @@ What answers consistency review 2 (the room's):
 | smooth computed light | the light is laid in flat pools with ragged borders |
 | dawn and dusk alike away from the windows | the dawn is lilac and cool with the lamps low; only the dusk is orange |
 
-The things, each studied in the atlas (`find --tags furniture,indoor`, `kitchen`) and drawn in its manner, never copied:
+The things, each studied in the atlas (`find --tags furniture,indoor`, `kitchen`) and drawn in its manner by us, never traced:
 
 | Thing | Studied | Drawn |
 |---|---|---|
@@ -185,7 +185,7 @@ Art review 7 (on the first render) found the ear a bean with a hole, the sight a
 
 ## The reference rooms
 
-Seven rooms of the 1991 game, sent as various room designs from Monkey Island 2 for reference and inspiration, after the room was again too 3D and not in the Monkey Island 2 style. Studied locally (a voodoo shop and a tent, a ship's hold with a desk and stairs, a kitchen, a bar with a piano, a cartographer's loft, harbour shacks at night, a library). Study only: never copied, traced or committed.
+Seven rooms of the 1991 game, sent as various room designs from Monkey Island 2 for reference and inspiration, after the room was again too 3D and not in the Monkey Island 2 style. Studied locally (a voodoo shop and a tent, a ship's hold with a desk and stairs, a kitchen, a bar with a piano, a cartographer's loft, harbour shacks at night, a library). Matched, never traced or committed.
 
 | Noticed in all of them | Our room today |
 |---|---|

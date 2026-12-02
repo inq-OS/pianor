@@ -8,7 +8,7 @@ ft_1_24 (d142, d144). Code: `src/game/ui/pixel/actors/`. Sheet: `npm run art:ren
 - Pass 1 (fine grid): the figures were more detailed than MI2's (the finer grid) and sat at about 70% on the dial; go further toward MI2.
 - Pass 2 (MI2's grid): accepted and locked.
 
-## What the 1991 people taught (studied on the atlas, never copied)
+## What the 1991 people taught (studied on the atlas, matched, never traced)
 
 - No line round a figure; the shaded edge is simply the deepest tone of its material.
 - Strong, saturated bands: five tones per material, cool in the shade and warm in the light.

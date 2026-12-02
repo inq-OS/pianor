@@ -22,13 +22,13 @@ The art canvas is 640 x 360 fine pixels (d110); layouts, the font and most sprit
 | Map markers, tiny glyphs | Kenney `minimap-pack` (8 px), `micro-roguelike` (8 px) |
 | Kiur's reactions | Kenney `emotes-pack`, pixel style (16 px); objective only, no praise bubbles (AX-2) |
 | Prize and item icons | OGA "496 pixel art icons for RPG" (7Soul1, 32 px) |
-| Small tiles and props | Kenney `tiny-town`, `tiny-farm` (16 px); OGA "Zelda-like tilesets" (ArMM1998; keep it from looking like the franchise) |
+| Small tiles and props | Kenney `tiny-town`, `tiny-farm` (16 px); OGA "Zelda-like tilesets" (ArMM1998) |
 
 Kenney: `kenney.nl/assets/<name>`. OGA: opengameart.org, licence per file on the author's page.
 
 ## 3. Licence check
 
-CC0 first; CC BY and CC BY-SA with a credit; SIL OFL for fonts. **Never** NC, ND, "personal use", unstated licences, ripped or franchise art (no Pokémon, Zelda, Mario looks), AI-generated images.
+CC0 first; CC BY and CC BY-SA with a credit; SIL OFL for fonts. **Never** NC, ND, "personal use", unstated licences, ripped art (another game's own pixels), AI-generated images.
 
 ## 4. Bring it in
 

@@ -114,7 +114,7 @@ An entry says only what holds now (d151): a later decision that changes one rewr
 | [d119](notation.md#d119) | Every staff lies on a sheet of parchment painted in the game for the staff's size | ft_0_05, ft_1_02a |
 | [d120](notation.md#d120) | Pick-up bars are a short first bar and slurs are drawn and graded as legato | core_09, core_01, core_02, core_10 |
 | [d121](notation.md#d121) | Grace notes (pre-notes) are drawn, heard and played, but never scored or required | core_09, ft_1_02, core_01, core_02 |
-| [d122](art.md#d122) | Painted pictures get an advisory art review by a fresh reviewer against the MI2 atlas; only the copy guard blocks |  |
+| [d122](art.md#d122) | Painted pictures get an advisory art review by a fresh reviewer against the MI2 atlas; nothing blocks, and a near match to a reference is reported as a trace check |  |
 | [d123](art.md#d123) | Hours move a material's lightness along a curve and tint it instead of multiplying, so the night keeps MI2's light range | ft_1_19 |
 | [d124](art.md#d124) | Recurring things in Keri's pictures are painted by one shared kit of families, types and variants | ft_1_19 |
 | [d125](game.md#d125) | The map draws a caricature of Keri, 1.45 times as wide and turned 8 degrees, with places and rocks larger than to scale | ft_1_18, ft_1_19 |
@@ -154,7 +154,7 @@ An entry says only what holds now (d151): a later decision that changes one rewr
 | [d168](play.md#d168) | Learning a piece is perfect runs: bar by bar in 4-bar chunks, each chunk tested, then the joins, then the whole piece | ft_1_32 |
 | [d169](game.md#d169) | Every character in `content/characters/` keeps the character rules of d270 to d274, checked by one pure function | ft_1_21, ft_1_22 |
 | [d170](game.md#d170) | Game text is Estonian in capitals by default | ft_0_18 |
-| [d171](art.md#d171) | Painted places aim at about 70% of the 1991 Monkey Island 2 manner, never realistic; figures go as close to MI2's people as can be without copying | ft_1_18, ft_1_19, ft_1_24 |
+| [d171](art.md#d171) | Painted places aim at least at 70% of the 1991 Monkey Island 2 manner and as close as a picture needs, never realistic; figures go as close to MI2's people as can be | ft_1_18, ft_1_19, ft_1_24 |
 | [d172](art.md#d172) | Every picture that shows the lighthouse draws it big and grand | ft_1_18, ft_1_19, ft_1_07 |
 | [d173](art.md#d173) | Each material has one model scene or MI2 picture that every scene follows, checked against the atlas from time to time | ft_1_19 |
 | [d174](art.md#d174) | Sky and background are butter smooth; grain and pixel-art crispness lie only on things | ft_1_19 |
@@ -298,4 +298,5 @@ An entry says only what holds now (d151): a later decision that changes one rewr
 | [d317](game.md#d317) | A power user is a player the admin marked who has their own password on; only then do they see every closed and in-development part of the game and run the errand manager | ft_Y_20, ft_1_19, ft_Y_17 |
 | [d318](game.md#d318) | A snippet mission is written and sent on the laptop, from the teacher's screen, as an errand list of its own carrier and prize; the parent's page only shows its goal and progress, and confirms it or sends it back | ft_Y_21, ft_Y_17, ft_1_26 |
 | [d319](game.md#d319) | How loud the game's sounds are is a player's own preference, set on the settings book's Sound page, not with how a piece is learned | ft_1_40 |
+| [d320](art.md#d320) | A picture may match its reference as closely as it needs, up to a near match of one element; only the reference files and their pixels stay out | ft_1_18, ft_1_19, ft_1_24 |
 <!-- /docs:index -->

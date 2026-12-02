@@ -10,7 +10,7 @@ The painter learns from every picture the maintainer hands over. This skill take
 Two rules come first ([painter-project.md](../../../docs/architect/painter-project.md) rule 6, [art-direction.md](../../../docs/art-direction.md) section 6):
 
 - **Pictures never go into git.** They are studied locally, in the gitignored `private/painter/`. Git gets words only: what was learned, in the painter's vocabulary.
-- **Studied, never copied.** A game's picture teaches an approach (how many tones, where the light sits, how a rock is broken up); nothing of it is traced or named in the game.
+- **Matched, never traced.** A game's picture is matched as closely as the work needs (its forms, how many tones, where the light sits, how a rock is broken up); none of its pixels is traced, downscaled or cropped into the game, and none of its names (d320).
 
 ## 1. Find the picture
 
@@ -172,4 +172,4 @@ python3 -I .claude/skills/study-a-picture/refcat.py beside ours.png --tags outdo
 - **Calibration:** the maintainer dials a few pictures from 0 to 100 (a sheet of MI2 rooms and ours, unnamed); `refcat.py calibrate a.png=70:outdoor,night b.png=15 ...` fits the dial so the gauge agrees; add two or three MI2 rooms at 100 as anchors (`<room path>=100:outdoor,day`). Until then it prints "uncalibrated". Refit when the maintainer's sense and the number part.
 - **On a new machine:** `refcat.py init` makes the empty shelves, `refcat.py gather` downloads every shelf from the fan gallery it comes from (`GATHER` in `refcat.py`; run it again after a dropped connection, it skips what is there), and `refcat.py import <folder> --shelf <shelf> --source "..."` catalogues a shelf; each picture whose tags are in `mi2-gauge.json` or `atlas-tags.json` gets them back. Game screens that repeat one view (the same room, the characters elsewhere) are left out: `refcat.py dupes --drop` keeps one of each group and lists the rest as `dropped` in `atlas-tags.json`, which `gather` and `import` skip; `refcat.py drop --listed` removes them from a library gathered before the list grew (catalogued pictures only; a dropped file gathered but never imported is just skipped by `import`).
 - When the library grows (a new pick by the maintainer), `refcat.py baseline` measures the MI2 rooms again into `mi2-gauge.json`; it keeps the weights and the dial.
-- **Studied, never copied.** No swatch is pasted, traced or named in the game; the gauge measures traits, never shapes.
+- **Matched, never traced.** No swatch is pasted or traced into the game; the gauge measures traits, never shapes (d320).

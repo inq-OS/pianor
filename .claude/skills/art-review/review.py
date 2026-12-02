@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Gauge, copy guard and side-by-side sheets for one art review.
+"""Gauge, trace check and side-by-side sheets for one art review.
 
     python3 .claude/skills/art-review/review.py OUT_DIR PICTURE[=tag,tag]...
 
@@ -9,12 +9,12 @@ rooms it is measured against, for example `docks-day.png=outdoor,day`
 Writes into OUT_DIR (a local folder, never in git, because the
 sheets hold MI2 pictures):
 
-    gauge.json      every picture's gauge and copy-guard hits
+    gauge.json      every picture's gauge and trace-check hits
     gauge.md        the table for the review comment
     beside-<name>.png  ours over the 3 nearest MI2 rooms, with the gauge
 
-Exit code 2 when the copy guard blocks (a picture within the near distance of
-an MI2 picture), else 0. The tool behind it is study-a-picture's refcat.py.
+An exact or near hit (a picture within the near distance of an MI2 picture)
+is reported as TRACE CHECK for the maintainer and never blocks (d320). The tool behind it is study-a-picture's refcat.py.
 """
 import json
 import os
@@ -51,7 +51,7 @@ def parse(arg):
 
 
 def guard(path):
-    """MI2 pictures within the loose distance; `near` blocks."""
+    """MI2 pictures within the loose distance; `near` is reported."""
     hits = json.loads(refcat("check", path))[0]["seen"]
     # The atlas library (mi2-...) and any other game picture in the catalogue
     # (kind game-1990s, such as MI2 screenshots studied for one scene).
@@ -98,7 +98,7 @@ def main(argv):
         json.dump(results, f, indent=1)
 
     calibrated = all(r["gauge"].get("calibrated") for r in results)
-    lines = ["| Picture | Against | Score | Off range (ours vs MI2 low to high) | Nearest rooms | Copy guard |",
+    lines = ["| Picture | Against | Score | Off range (ours vs MI2 low to high) | Nearest rooms | Trace check |",
              "|---|---|---|---|---|---|"]
     for r in results:
         off = [f'{t["trait"]} {fmt(t["ours"])} vs {fmt(t["mi2Low"])}-{fmt(t["mi2High"])}'
@@ -111,11 +111,11 @@ def main(argv):
     lines.append("Gauge: " + ("calibrated to the maintainer's dial." if calibrated else
                  "not yet calibrated to the maintainer's dial (MI2 rooms read about 100%)."))
     if blocks:
-        lines.append("COPY GUARD: BLOCKS. A picture is within the near distance of an MI2 picture.")
+        lines.append("TRACE CHECK: a picture is within the near distance of an MI2 picture; show the two side by side to the maintainer.")
     with open(os.path.join(out_dir, "gauge.md"), "w") as f:
         f.write("\n".join(lines) + "\n")
     print("\n".join(lines))
-    return 2 if blocks else 0
+    return 0
 
 
 if __name__ == "__main__":
