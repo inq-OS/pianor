@@ -276,7 +276,7 @@ export class TeacherSnippetScene extends PixelScene {
     this.ruledText(book.left, first, this.status, C.ink);
   }
 
-/** The hand that will play: the teacher's pick, or both when the marked bars hold no note of that hand (`snippetHand`). */
+  /** The hand that will play: the teacher's pick, or both when the marked bars hold no note of that hand (`snippetHand`). */
   private handPlayed(draft: SnippetDraft): Hand {
     const snippet = snippetOf(draft);
     const chart = contextOf(this).pieces.find(draft.piece)?.chart;
@@ -284,7 +284,7 @@ export class TeacherSnippetScene extends PixelScene {
     return snippetHand(chart, snippet) ?? 'both';
   }
 
-    private fieldValue(draft: SnippetDraft, field: SnippetField): string {
+  private fieldValue(draft: SnippetDraft, field: SnippetField): string {
     switch (field) {
       case 'startBpm': return `♩${draft.startBpm}`;
       case 'goalBpm': return `♩${draft.goalBpm}`;
