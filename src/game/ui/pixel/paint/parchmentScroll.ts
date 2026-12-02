@@ -31,7 +31,7 @@ type P = readonly [number, number];
 
 /** The reference's measure: the box the words go in, the bands that stretch, and how far the shadow falls. */
 const REF = {
-  box: { x: 76, y: 112, w: 146, h: 150 },
+  box: { x: 76, y: 116, w: 146, h: 146 },
   stretchX: [110, 190] as const,
   stretchY: [150, 230] as const,
   frame: { x0: 2, y0: 24, x1: 276, y1: 378 },
@@ -39,7 +39,19 @@ const REF = {
 } as const;
 
 /** The roll: its axis from the open (left) end to the far end, its radius, the open end's face, the far end's face. */
-const ROLL = { a: [58, 86] as P, b: [226, 48] as P, r: 19, face: { c: [48, 89] as P, rx: 23, ry: 27 }, inner: { c: [37, 99] as P, rx: 9, ry: 12 }, cap: { rx: 5 } } as const;
+/**
+ * The roll: its axis from the open (left) end to the far end and its radius at each (it tapers to the right); the open
+ * end's mouth, a long ellipse slanted from its lower left to its upper right, the outer turn of paper flaring round it;
+ * the inner turn's edge inside the hollow; the far end's face.
+ */
+const ROLL = {
+  a: [62, 93] as P, b: [226, 45] as P, r: [27, 15] as const,
+  mouth: { c: [50, 92] as P, dir: [0.52, -0.854] as P, a: 34, b: 18 },
+  hollow: { c: [66, 86] as P, a: 22, b: 12 },
+  inner: { from: [50, 101] as P, to: [73, 84] as P, half: 3 },
+  cap: { rx: 5 },
+} as const;
+const rollRadius = (along: number): number => ROLL.r[0] + (ROLL.r[1] - ROLL.r[0]) * Math.max(0, Math.min(1, along));
 
 /** The sheet's outline (clockwise from under the roll's left end), its curl's two edges, and the strokes of ink. */
 const SHEET: readonly P[] = [
@@ -174,23 +186,23 @@ function partTone(part: number, across: number, along: number): Tone {
     // a fat paper tube: its lit rim, a band of near white, cream, peach, ochre, olive at its foot
     if (t < 0.06) return { v: 0.72 };
     if (t < 0.32) return { v: 1 - (t - 0.06) * 0.3 - 0.06 * Math.max(0, 0.2 - along) * 5 };
-    if (t < 0.52) return { v: 0.86 - 0.04 * Math.max(0, 0.2 - along) * 5 };
-    if (t < 0.76) return { peach: 0.3 + 0.7 * along };
+    if (t < 0.64) return { v: 0.86 - 0.04 * Math.max(0, 0.2 - along) * 5 };
+    if (t < 0.74) return { peach: 0.6 + 0.4 * along };
     if (t < 0.9) return { v: 0.48 };
     return { v: 0.28 };
   }
   if (part === CAP) return { v: 0.9 - Math.abs(across) * 0.25 };
   if (part === INNER) {
-    // the inner turns poking out of the open end: a duller tube end, dark in its middle
-    // its side, running into the hollow: lit along its top
-    if (across > 1) return { v: along < -0.5 ? 0.62 : along < 0.4 ? 0.42 : 0.24 };
-    const lit = Math.max(0, -Math.sin(along + 0.6));
-    return across > 0.5 ? { v: 0.36 + 0.34 * lit } : { v: 0.1 };
+    // the inner turn's edge, seen in the hollow: a pale curled rim on its outer side, duller paper inside it
+    // its lit top edge, then the paper turning down into the dark
+    if (across < -0.34) return { v: 0.76 };
+    return { v: across < 0.34 ? 0.46 : 0.3 };
   }
-  // the open end: the outer turn of paper flares round it, lit at the upper left; inside, the dark hollow
-  const lit = Math.max(0, -Math.sin(along + 0.7));
-  if (across > 0.74) return { v: 0.5 + 0.48 * lit };
-  return Math.sin(along) > 0.45 && across > 0.5 ? { v: 0.16 } : 'hollow';
+  // the open end: the dark hollow (across below 0, its distance from the hollow's middle), and round it the outer turn
+  // of paper, olive where it turns into the hollow, tan, a white rim at its edge
+  if (across <= 0) return -across > 0.75 && along > 0.3 ? { v: 0.14 } : 'hollow';
+  if (across > 0.9) return { v: 0.96 };
+  return { v: 0.2 + 0.34 * Math.max(0, (across - 0.3) / 0.6) };
 }
 
 /** A painted scroll: its picture, its colours, and where in the picture the box asked for lies (fine pixels). */
@@ -210,7 +222,7 @@ const SCALE = { least: 0.6, most: 1 } as const;
 
 /** The scroll's measure round a box: its two stretched axes, the picture's corner in fine pixels, its size, and where the box lies in it. */
 function frameOf(width: number, height: number, room?: ScrollRoom) {
-  const fits = room === undefined ? SCALE.most : Math.min(room.above / ABOVE, (room.below - 1) / BELOW);
+  const fits = room === undefined ? SCALE.most : Math.min((room.above - 1) / ABOVE, (room.below - 1) / BELOW);
   const s = Math.max(SCALE.least, Math.min(SCALE.most, fits, Math.min(width / REF.box.w, height / REF.box.h)));
   const bandX = REF.stretchX[1] - REF.stretchX[0], bandY = REF.stretchY[1] - REF.stretchY[0];
   const ex = Math.max(-0.9 * s * bandX, width - s * REF.box.w), ey = Math.max(-0.9 * s * bandY, height - s * REF.box.h);
@@ -247,20 +259,26 @@ export function paintParchmentScroll(width: number, height: number, rule?: numbe
 
   // what is where, in the reference's measure: the roll, its two ends, the curl and the sheet
   const what = (rx: number, ry: number): { part: number; v: number; t: number } => {
-    const fx = rx - ROLL.face.c[0], fy = ry - ROLL.face.c[1];
-    const fu = (fx * Math.cos(-tilt) - fy * Math.sin(-tilt)) / ROLL.face.rx, fv = (fx * Math.sin(-tilt) + fy * Math.cos(-tilt)) / ROLL.face.ry;
-    const far = Math.hypot(fu, fv);
-    // the inner turns poke out of the open end, down and to the left, past its rim
-    const ix = rx - ROLL.inner.c[0], iy = ry - ROLL.inner.c[1];
-    const iu = (ix * Math.cos(-tilt) - iy * Math.sin(-tilt)) / ROLL.inner.rx, iv = (ix * Math.sin(-tilt) + iy * Math.cos(-tilt)) / ROLL.inner.ry;
-    const inner = Math.hypot(iu, iv), tube = iu > 0 && Math.abs(iv) <= 1 && far <= 1;
-    if (inner <= 1 || tube) return { part: INNER, v: inner <= 1 ? inner : 2, t: inner <= 1 ? Math.atan2(iv, iu) : iv };
-    if (far <= 1) return { part: FACE, v: far, t: Math.atan2(fv, fu) };
+    // the open end: where a point lies on the mouth's long and short axes (the short one points into the roll)
+    const [mx, my] = ROLL.mouth.dir, dx = rx - ROLL.mouth.c[0], dy = ry - ROLL.mouth.c[1];
+    const long = (dx * mx + dy * my) / ROLL.mouth.a, short = (dx * -my + dy * mx) / ROLL.mouth.b;
+    const mouth = Math.hypot(long, short);
+    if (mouth <= 1) {
+      // the inner turn's edge: a ledge of paper across the hollow, from its lower left up to its right
+      const [[px, py], [qx, qy]] = [ROLL.inner.from, ROLL.inner.to], len = Math.hypot(qx - px, qy - py);
+      const il = ((rx - px) * (qx - px) + (ry - py) * (qy - py)) / (len * len), is = ((rx - px) * -(qy - py) + (ry - py) * (qx - px)) / len;
+      const ledge = il >= 0 && il <= 1 && Math.abs(is) <= ROLL.inner.half;
+      const hl = (rx - ROLL.hollow.c[0]) * mx + (ry - ROLL.hollow.c[1]) * my, hs = (rx - ROLL.hollow.c[0]) * -my + (ry - ROLL.hollow.c[1]) * mx;
+      const hollow = Math.hypot(hl / ROLL.hollow.a, hs / ROLL.hollow.b);
+      if (ledge && hollow <= 1) return { part: INNER, v: is / ROLL.inner.half, t: il };
+      // the flap: the outer turn round the hollow, thick on its far side; `v` is how far in from the end's edge
+      return { part: FACE, v: hollow <= 1 ? -hollow : mouth, t: short };
+    }
     const along = ((rx - ax) * ux + (ry - ay) * uy) / rl, across = (rx - ax) * -uy + (ry - ay) * ux;
-    const cu = (along - 1) * rl / ROLL.cap.rx;
-    if (Math.hypot(cu, across / ROLL.r) <= 1 && along > 1 - ROLL.cap.rx / rl) return { part: CAP, v: across / ROLL.r, t: cu };
-    const rr = ROLL.r * (1.14 - 0.18 * Math.max(0, Math.min(1, along)));
-    if (along >= 0 && along <= 1 && Math.abs(across) <= rr) return { part: ROLLED, v: (across + rr) / (2 * rr), t: along };
+    const r0 = rollRadius(1), cu = (along - 1) * rl / ROLL.cap.rx;
+    if (Math.hypot(cu, across / r0) <= 1 && along > 1 - ROLL.cap.rx / rl) return { part: CAP, v: across / r0, t: cu };
+    const rr = rollRadius(along);
+    if (along >= -0.06 && along <= 1 && Math.abs(across) <= rr) return { part: ROLLED, v: (across + rr) / (2 * rr), t: Math.max(0, along) };
     const c = cell(rx, ry);
     if (c < 0) return { part: NONE, v: 0, t: 0 };
     if (F.lip[c]) {
@@ -274,7 +292,7 @@ export function paintParchmentScroll(width: number, height: number, rule?: numbe
   // how light the sheet is at a point (0 umber, 1 cream): pale where it bellies, darker under the roll, at its sides and above the curl
   const sheetLight = (rx: number, ry: number): number => {
     const along = ((rx - ax) * ux + (ry - ay) * uy) / rl, across = (rx - ax) * -uy + (ry - ay) * ux;
-    const underRoll = Math.max(0, across - ROLL.r) * (along > -0.1 && along < 1.05 ? 1 : 3);
+    const underRoll = Math.max(0, across - rollRadius(along)) * (along > -0.1 && along < 1.05 ? 1 : 3);
     const c = Math.max(0, cell(rx, ry)), dLip = F.top[c]!, dEdge = F.edge[c]!;
     const leftSide = Math.max(0, 1 - (rx - 50) / 60), rightSide = Math.max(0, 1 - (250 - rx) / 40);
     let v = 0.76;
@@ -326,7 +344,9 @@ export function paintParchmentScroll(width: number, height: number, rule?: numbe
     for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
       const nx = x + dx, ny = y + dy;
       const q = nx < 0 || ny < 0 || nx >= out.width || ny >= out.height ? NONE : part[ny * out.width + nx]!;
-      if (q !== p && front(p) > front(q)) { lines.push(y * out.width + x); break; }
+      // the open end's outer turn and the roll are one sheet of paper: no line between them
+      const sameSheet = (p === FACE && q === ROLLED) || (p === ROLLED && q === FACE);
+      if (q !== p && !sameSheet && front(p) > front(q)) { lines.push(y * out.width + x); break; }
     }
   }
   for (const i of lines) out.pixels[i] = LINE_AT;
@@ -338,7 +358,7 @@ export function paintParchmentScroll(width: number, height: number, rule?: numbe
   };
   for (const [p, q] of STROKES) stroke(p, q);
   for (const [t0, t1, across] of ROLL_STROKES) {
-    const off = (across * 2 - 1) * ROLL.r;
+    const off = (across * 2 - 1) * rollRadius((t0 + t1) / 2);
     stroke([ax + ux * rl * t0 - uy * off, ay + uy * rl * t0 + ux * off], [ax + ux * rl * t1 - uy * off, ay + uy * rl * t1 + ux * off]);
   }
   if (rule !== undefined) {
