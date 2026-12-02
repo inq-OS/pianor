@@ -655,6 +655,14 @@ Check: `src/core/admin/powerUsers.test.ts` "ft_Y_20.AC1 a marked player with no 
 
 ## d318
 
+**A snippet mission is written and sent on the laptop, from the teacher's screen, as an errand list of its own carrier and prize; the parent's page only shows its goal and progress, and confirms it or sends it back.** Features: ft_Y_21, ft_Y_17, ft_1_26.
+
+The bars are picked on the piece's own staff and previewed before Send (d286), so the home port serves no piece titles or bar counts (d315). A snippet is an errand under the `snippet` picture with its goal and progress; only its laps tick it, and the phone can keep or drop it but not make or change one.
+
+Check: `src/core/errands/snippetErrand.test.ts` "ft_Y_21.AC2 a change from the phone keeps a kept snippet as it is, and cannot make a new one"
+
+## d319
+
 **How loud the game's sounds are is a player's own preference, set on the settings book's Sound page, not with how a piece is learned.** Features: ft_1_40.
 
 The place sounds' setting stands on a third page, turned to by a loudspeaker action in the strip beside the Learning one; both page actions are pictures, their names in the tooltip, so the strip keeps room for the password key and the keyboard switch.
