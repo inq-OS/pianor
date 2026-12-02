@@ -266,7 +266,7 @@ An entry says only what holds now (d151): a later decision that changes one rewr
 | [d285](art.md#d285) | Every choice the player picks from shows a picture, never a word; its words are in the tooltip | ft_1_32, ft_0_16 |
 | [d286](game.md#d286) | No silent tool action: every tool shows the result it would make before it commits, on the screen where it acts | ft_1_02d, ft_1_20 |
 | [d287](game.md#d287) | The prizes of learning a piece stand in one narrow column at the top right of the staff's sheet, and the staff shows the whole piece with every bar outside the run very faint | ft_1_32 |
-| [d288](workflow.md#d288) | No game text uses a font of the computer: the staff's text is JetBrains Mono Bold shipped with the game and every other text the pixel font, so one screenshot baseline per screen serves every machine |  |
+| [d288](workflow.md#d288) | No game text uses a font of the computer: the staff's text is JetBrains Mono Bold shipped with the game, a few names and titles the game's own display lettering (d321) and every other text the pixel font, so one screenshot baseline per screen serves every machine |  |
 | [d289](workflow.md#d289) | Screenshot tests and baselines make no difference between Windows and Linux: every job runs on Linux, a baseline is made by the baseline workflow or any local run, and the screenshot area always draws in software |  |
 | [d290](game.md#d290) | Code, content, tests and docs use only the words of `docs/glossary.md`; a dropped idea leaves no trace |  |
 | [d291](game.md#d291) | The live tempo of a learning run is off unless the player turns it on in the learning settings, and is drawn small in the slim strip at the foot | ft_1_32 |
@@ -299,4 +299,5 @@ An entry says only what holds now (d151): a later decision that changes one rewr
 | [d318](game.md#d318) | A snippet mission is written and sent on the laptop, from the teacher's screen, as an errand list of its own carrier and prize; the parent's page only shows its goal and progress, and confirms it or sends it back | ft_Y_21, ft_Y_17, ft_1_26 |
 | [d319](game.md#d319) | How loud the game's sounds are is a player's own preference, set on the settings book's Sound page, not with how a piece is learned | ft_1_40 |
 | [d320](art.md#d320) | A picture may match its reference as closely as it needs, a single element up to about 95 of 100; only the reference files and their pixels stay out | ft_1_18, ft_1_19, ft_1_24 |
+| [d321](art.md#d321) | A few names and titles are set in a display lettering of our own, smooth rather than pixel, in two sets of one face: upright (`front`) and turned with the scroll (`angled`) | ft_1_07, ft_1_08, ft_1_20 |
 <!-- /docs:index -->

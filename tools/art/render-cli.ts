@@ -4,6 +4,7 @@ import { SKY_PHASES, type SkyPhase } from '../../src/core/sky/skyPhase.ts';
 import { pngBytes } from './png.ts';
 import { KIT_FAMILIES, type KitFamily } from '../../src/game/ui/pixel/keri/kit/kit.ts';
 import { kitSheet } from './kitSheet.ts';
+import { letteringSheet } from './letteringSheet.ts';
 import { figureSheet } from './figureSheet.ts';
 import { PICTURES } from './pictures.ts';
 import { UI_SHEETS, uiSheet, type UiSheet } from './stripSheet.ts';
@@ -24,6 +25,8 @@ import { join } from 'node:path';
  *
  * `npm run art:render -- ui <practice|note|scene|kit> [file] [zoom]` paints the bubble's, the strip's and the backpack's sheet
  * on a mock screen (`stripSheet.ts`, ft_1_20); its zoom defaults to 3, which is 1920 x 1080.
+ *
+ * `npm run art:render -- lettering [file]` paints the display lettering's sample sheet at 1920 x 1080 (`letteringSheet.ts`, d321).
  *
  * `npm run art:render -- figures [hour] [file] [zoom]` paints the template character's sheet: the sample people in every
  * state and a row of generated islanders (`figureSheet.ts`, d144); its zoom defaults to 3.
@@ -57,6 +60,14 @@ if (name === 'errands') {
   mkdirSync(dirname(file), { recursive: true });
   writeFileSync(file, rgbaPng(mock.width, mock.height, mock.rgba, Number(zoom)));
   console.log(`${file}: ${mock.width} x ${mock.height} fine pixels at ${zoom}x`);
+  process.exit(0);
+}
+if (name === 'lettering') {
+  const [file = 'test-logs/art/lettering.png'] = args;
+  const sheet = letteringSheet();
+  mkdirSync(dirname(file), { recursive: true });
+  writeFileSync(file, rgbaPng(sheet.width, sheet.height, sheet.rgba));
+  console.log(`${file}: the display lettering's sample sheet, ${sheet.width} x ${sheet.height}`);
   process.exit(0);
 }
 if (name === 'ui') {

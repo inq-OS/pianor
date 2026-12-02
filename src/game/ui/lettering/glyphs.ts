@@ -1,0 +1,255 @@
+/**
+ * The display lettering's glyphs (d321): our own letters, drawn as the centre lines a broad pen follows, in the manner of
+ * the hand-lettered names on the 1991 game's island scrolls (tall, narrow, pointed entry ticks, flicked feet, thick
+ * stems and thin hairlines from one pen held at one angle). Nothing here is traced; every line is written as numbers.
+ *
+ * Units: y up, the baseline at 0, the small letters' height 5 (`X_HEIGHT`), capitals 8, ascenders 8.5, descenders
+ * down to -3.2. A stroke is a list of points; a `smooth` stroke is a curve through them, any other a straight polyline.
+ * Marks (two dots, the tilde, the caron) are added to a base letter, so õ ä ö ü š ž and their capitals reuse o a u s z.
+ */
+
+export type Pt = readonly [number, number];
+export interface Stroke {
+  readonly pts: readonly Pt[];
+  readonly smooth: boolean;
+}
+export interface Glyph {
+  readonly strokes: readonly Stroke[];
+  /** How far the pen moves on after this letter, in units. */
+  readonly advance: number;
+}
+
+export const X_HEIGHT = 5;
+export const CAP_HEIGHT = 8;
+export const ASCENDER = 8.5;
+export const DESCENDER = -3.2;
+/** The highest a mark reaches: the dots over a capital. */
+export const MARK_TOP = 10.4;
+/** Space after a letter's last point, in units; a space is `SPACE` wide. */
+const SIDE = 1.35;
+export const SPACE = 2.2;
+
+const L = (...pts: Pt[]): Stroke => ({ pts, smooth: false });
+const S = (...pts: Pt[]): Stroke => ({ pts, smooth: true });
+
+/** A stem from `top` down to `bottom` at `x`, entered by a short tick from the lower left. */
+const ticked = (x: number, top: number, bottom: number): Stroke => L([x - 0.75, top - 0.5], [x, top], [x, bottom]);
+/** The flicked foot a stem ends with: a short curve out to the right. */
+const flick = (x: number, from = 0.9): Stroke => S([x, from + 0.6], [x, from], [x + 0.2, 0.08], [x + 0.6, 0], [x + 0.95, 0.4]);
+/** A dot: a very short pen stroke, which the broad pen makes a small lozenge. */
+const dot = (x: number, y: number): Stroke => L([x - 0.2, y - 0.26], [x + 0.2, y + 0.26]);
+
+/** The bowl of a, d, g and q: round on the left, open where the stem closes it. */
+const bowlA: Stroke = S([2.7, 4.1], [2.0, 5], [0.9, 4.8], [0.15, 3.3], [0.05, 1.4], [0.65, 0.1], [1.6, 0.15], [2.7, 1.8]);
+/** The arch of n, h and m's last arch, from the stem at `x` over to `x + w`. */
+const arch = (x: number, w: number): Stroke => S([x, 3.4], [x + w * 0.29, 4.7], [x + w * 0.68, 5], [x + w * 0.96, 4.4], [x + w, 3.2], [x + w, 0.9]);
+/** The bowl of b and p, from the stem at 0. */
+const bowlB: Stroke = S([0, 3.4], [0.9, 4.8], [2.0, 4.95], [2.8, 3.6], [2.8, 1.4], [2.0, 0.1], [0.9, 0], [0, 0.5]);
+/** The tail under the line of g, j and y, ending in a hook to the left. */
+const tail = (x: number): Stroke => S([x, 5], [x, -1.6], [x - 0.6, -3.0], [x - 1.8, -3.2], [x - 2.7, -2.4]);
+/** The cup of u and y. */
+const cup: Stroke = S([-0.75, 4.5], [0, 5], [0, 1.7], [0.5, 0.3], [1.4, 0], [2.2, 0.5], [2.8, 1.8]);
+/** A closed oval `w` wide and `h` tall, its left at `x`. */
+const oval = (x: number, w: number, h: number): Stroke => {
+  const c = x + w / 2;
+  return S(
+    [c, h],
+    [x + w * 0.12, h * 0.86],
+    [x, h / 2],
+    [x + w * 0.12, h * 0.12],
+    [c, 0],
+    [x + w * 0.88, h * 0.12],
+    [x + w, h / 2],
+    [x + w * 0.88, h * 0.86],
+    [c, h],
+    [x + w * 0.12, h * 0.86],
+  );
+};
+
+const BASE: Readonly<Record<string, readonly Stroke[]>> = {
+  // small letters
+  a: [bowlA, L([2.8, 5], [2.78, 0.9]), flick(2.78)],
+  b: [ticked(0, ASCENDER, 0.3), bowlB],
+  c: [S([2.6, 4.2], [1.9, 5], [0.9, 4.8], [0.1, 3.4], [0, 1.6], [0.7, 0.1], [1.8, 0], [2.7, 0.8])],
+  d: [bowlA, L([2.15, 8.0], [2.8, ASCENDER], [2.78, 0.9]), flick(2.78)],
+  e: [S([0.2, 2.6], [2.6, 3.1], [2.6, 4.2], [1.8, 5], [0.8, 4.7], [0, 3.2], [0.1, 1.3], [0.8, 0.1], [1.9, 0], [2.7, 0.8])],
+  f: [S([2.7, 7.8], [2.1, ASCENDER], [1.3, 8.1], [0.95, 6.5], [0.95, 0], [0.85, -2.4], [0.25, -3.2], [-0.4, -2.7]), L([-0.1, 5], [2.3, 5])],
+  g: [bowlA, tail(2.8)],
+  h: [ticked(0, ASCENDER, 0), arch(0, 2.8), flick(2.8)],
+  i: [ticked(0, 5, 0.9), flick(0), dot(0.1, 6.8)],
+  j: [L([0.15, 4.5], [0.9, 5]), tail(0.9), dot(1.0, 6.8)],
+  k: [ticked(0, ASCENDER, 0), L([2.6, 5], [0.1, 2.2]), S([0.9, 3.0], [1.9, 1.2], [2.4, 0.15], [3.1, 0.35])],
+  l: [ticked(0, ASCENDER, 0.9), flick(0)],
+  m: [ticked(0, 5, 0), arch(0, 2.1), arch(2.1, 2.1), flick(4.2)],
+  n: [ticked(0, 5, 0), arch(0, 2.8), flick(2.8)],
+  o: [oval(0, 2.8, 5)],
+  p: [ticked(0, 5, DESCENDER), L([-0.6, DESCENDER], [0.7, DESCENDER]), bowlB],
+  q: [bowlA, L([2.8, 5], [2.8, DESCENDER], [3.5, DESCENDER + 0.4])],
+  r: [ticked(0, 5, 0), S([0, 3.4], [0.8, 4.7], [1.7, 5], [2.5, 4.6])],
+  s: [S([2.4, 4.4], [1.7, 5], [0.7, 4.8], [0.2, 4.0], [0.6, 3.0], [2.0, 2.1], [2.6, 1.1], [2.0, 0.1], [0.9, 0], [0.1, 0.6])],
+  t: [L([0.95, 7.0], [0.95, 0.9]), flick(0.95), L([-0.1, 5], [2.3, 5])],
+  u: [cup, L([2.8, 5], [2.8, 0.9]), flick(2.8)],
+  v: [L([-0.75, 4.5], [0, 5], [1.4, 0]), S([1.4, 0], [2.4, 2.8], [2.9, 4.5], [2.4, 5])],
+  w: [L([-0.75, 4.5], [0, 5], [1.1, 0], [2.1, 3.8], [3.1, 0]), S([3.1, 0], [3.9, 2.8], [4.3, 4.5], [3.8, 5])],
+  x: [L([-0.6, 4.6], [0.1, 5], [2.6, 0.2], [3.1, 0.4]), L([2.8, 5], [0, 0])],
+  y: [cup, tail(2.8)],
+  z: [L([-0.2, 4.6], [0.1, 5], [2.7, 5], [0, 0], [2.8, 0], [3.1, 0.6])],
+
+  // capitals
+  A: [L([-0.4, 0.4], [0.2, 0], [2.2, CAP_HEIGHT], [4.0, 0.9]), flick(4.0), L([1.0, 3.0], [3.4, 3.2])],
+  B: [
+    ticked(0.2, CAP_HEIGHT, 0),
+    S([0.2, 8], [2.2, 8], [3.1, 7], [2.9, 5.0], [1.8, 4.3], [0.2, 4.3]),
+    S([1.8, 4.3], [3.2, 3.8], [3.6, 2.2], [3.1, 0.6], [2.0, 0], [0.2, 0], [-0.6, 0.25]),
+  ],
+  C: [S([3.8, 6.9], [3.0, 8], [1.6, 7.8], [0.3, 6.2], [0, 3.8], [0.4, 1.3], [1.6, 0], [2.9, 0.1], [3.9, 1.2])],
+  D: [ticked(0.3, CAP_HEIGHT, 0), S([-0.4, 7.9], [1.5, 8], [3.1, 7.2], [3.9, 4.8], [3.7, 2.0], [2.6, 0.3], [1.0, 0], [-0.6, 0.25])],
+  E: [L([0.3, 8], [0.3, 0]), L([-0.4, 7.7], [0.3, 8], [3.3, 8], [3.6, 7.3]), L([0.3, 4.2], [2.6, 4.2]), L([-0.4, 0], [3.4, 0], [3.8, 0.9])],
+  F: [L([0.3, 8], [0.3, 0]), L([-0.4, 7.7], [0.3, 8], [3.3, 8], [3.6, 7.3]), L([0.3, 4.2], [2.6, 4.2]), L([-0.5, 0], [1.1, 0])],
+  G: [S([3.8, 6.9], [3.0, 8], [1.6, 7.8], [0.3, 6.2], [0, 3.8], [0.4, 1.3], [1.6, 0], [2.9, 0.1], [3.8, 1.2], [3.9, 3.4]), L([2.3, 3.5], [4.2, 3.5])],
+  H: [ticked(0, CAP_HEIGHT, 0), ticked(3.8, CAP_HEIGHT, 0.9), flick(3.8), L([0, 4.2], [3.8, 4.2])],
+  // the capital I of the scrolls: a bar over, a swash under, a short cross in the middle
+  I: [L([1.5, 8], [1.5, 0]), L([0.2, 8], [2.8, 8]), S([-0.3, 0.6], [0.4, 0], [2.8, 0], [3.4, 0.5]), L([0.85, 4.1], [2.15, 4.3])],
+  J: [L([1.0, 8], [3.3, 8]), S([2.6, 8], [2.6, 1.0], [2.0, -0.2], [0.8, -0.1], [0.1, 0.9])],
+  K: [ticked(0, CAP_HEIGHT, 0), L([3.6, 8], [0.1, 3.6]), S([1.2, 4.8], [2.6, 1.6], [3.2, 0.2], [4.0, 0.4])],
+  L: [ticked(0.3, CAP_HEIGHT, 0), S([-0.5, 0.3], [0.3, 0], [3.4, 0], [3.9, 0.8])],
+  M: [L([-0.4, 0.2], [0.4, 8], [2.3, 1.0], [4.2, 8], [4.4, 0.9]), flick(4.4)],
+  N: [L([-0.4, 0.2], [0.2, 0.6], [0.2, 8], [3.4, 0], [3.4, 8], [4.0, 8.4])],
+  O: [oval(0, 4, CAP_HEIGHT)],
+  P: [
+    S([0.3, 8], [0.3, 0.8], [-0.2, 0], [-0.8, 0.35]),
+    S([-0.5, 7.7], [0.3, 8], [2.0, 8], [3.2, 7.1], [3.4, 5.6], [2.6, 4.2], [1.2, 3.9], [0.3, 4.1]),
+  ],
+  Q: [oval(0, 4, CAP_HEIGHT), S([1.6, 1.6], [2.6, 0.2], [3.4, -0.5], [4.5, -0.5])],
+  R: [
+    ticked(0.3, CAP_HEIGHT, 0),
+    S([0.3, 8], [2.0, 8], [3.2, 7.1], [3.4, 5.6], [2.6, 4.2], [1.2, 3.9], [0.3, 4.1]),
+    S([1.6, 4.0], [2.6, 2.4], [3.0, 0.6], [3.5, 0], [4.1, 0.4]),
+  ],
+  S: [S([3.4, 7.2], [2.6, 8], [1.2, 7.8], [0.3, 6.6], [0.8, 5.0], [2.6, 3.9], [3.5, 2.4], [3.0, 0.6], [1.6, 0], [0.4, 0.3], [-0.1, 1.1])],
+  T: [L([-0.2, 7.4], [0.4, 8], [4.0, 8], [4.4, 8.4]), L([2.1, 8], [2.1, 0.9]), flick(2.1)],
+  U: [S([-0.75, 7.5], [0, 8], [0, 2.0], [0.6, 0.3], [1.8, 0], [3.0, 0.5], [3.7, 2]), L([3.7, 8], [3.7, 0.9]), flick(3.7)],
+  V: [L([-0.75, 7.5], [0, 8], [1.9, 0]), S([1.9, 0], [3.3, 4.4], [4.0, 7.4], [3.6, 8.1])],
+  W: [L([-0.75, 7.5], [0, 8], [1.3, 0], [2.6, 6.0], [3.9, 0]), S([3.9, 0], [4.8, 4.4], [5.3, 7.4], [4.9, 8.1])],
+  X: [L([-0.4, 7.6], [0.3, 8], [3.6, 0.2], [4.2, 0.4]), L([3.8, 8], [0, 0])],
+  Y: [L([-0.75, 7.5], [0, 8], [1.9, 4]), L([3.8, 8], [1.9, 4], [1.9, 0]), L([1.0, 0], [2.8, 0])],
+  Z: [L([0.2, 7.4], [0.5, 8], [3.8, 8], [0, 0], [3.6, 0], [4.0, 0.8])],
+
+  // figures, 7 tall
+  '0': [oval(0, 3.2, 7)],
+  '1': [L([0.2, 5.8], [1.6, 7], [1.6, 0]), L([0.4, 0], [2.8, 0])],
+  '2': [S([0.3, 5.6], [1.0, 6.8], [2.1, 7], [3.0, 6.2], [2.9, 4.6], [1.4, 2.4], [0.2, 0]), L([0.2, 0], [3.1, 0], [3.4, 0.6])],
+  '3': [
+    S([0.4, 6.2], [1.4, 7], [2.6, 6.8], [3.0, 5.6], [2.4, 4.2], [1.2, 3.9]),
+    S([1.2, 3.9], [2.7, 3.4], [3.2, 1.8], [2.5, 0.3], [1.3, 0], [0.2, 0.7]),
+  ],
+  '4': [L([2.5, 0], [2.5, 7], [0, 2], [3.4, 2])],
+  '5': [L([3.0, 7], [0.8, 7], [0.5, 4.2]), S([0.5, 4.2], [1.6, 4.6], [2.8, 4.1], [3.2, 2.2], [2.6, 0.4], [1.4, 0], [0.2, 0.7])],
+  '6': [S([2.8, 6.6], [2.0, 7], [0.9, 6.4], [0.2, 4.0], [0.3, 1.3], [1.4, 0], [2.6, 0.3], [3.1, 1.8], [2.6, 3.4], [1.4, 3.8], [0.3, 2.8])],
+  '7': [L([0.1, 6.4], [0.4, 7], [3.2, 7], [1.2, 0])],
+  '8': [
+    S(
+      [1.6, 4],
+      [0.6, 4.9],
+      [0.6, 6.4],
+      [1.6, 7],
+      [2.7, 6.4],
+      [2.7, 4.9],
+      [1.6, 4],
+      [0.3, 3.0],
+      [0.2, 1.0],
+      [1.6, 0],
+      [3.0, 1.0],
+      [2.9, 3.0],
+      [1.6, 4],
+    ),
+  ],
+  '9': [S([0.4, 0.4], [1.2, 0], [2.3, 0.6], [3.0, 3.0], [2.9, 5.7], [1.8, 7], [0.6, 6.7], [0.1, 5.2], [0.6, 3.6], [1.8, 3.2], [2.9, 4.2])],
+
+  // marks of punctuation
+  '.': [dot(0.2, 0.2)],
+  ',': [L([0.35, 0.4], [0.1, -1.3])],
+  ':': [dot(0.2, 0.2), dot(0.45, 3.6)],
+  ';': [L([0.35, 0.4], [0.1, -1.3]), dot(0.6, 3.6)],
+  '!': [L([0.5, 8], [0.25, 2.4]), dot(0.1, 0.2)],
+  '?': [S([0.1, 6.6], [0.8, 7.9], [2.1, 8], [2.8, 6.9], [2.4, 5.4], [1.3, 4.4], [1.2, 2.5]), dot(1.15, 0.2)],
+  '-': [L([0.2, 2.8], [2.0, 2.8])],
+  "'": [L([0.4, 8.2], [0.2, 6.4])],
+  '(': [S([1.6, 8.6], [0.5, 6.4], [0, 2.6], [0.5, -0.8], [1.5, -2.6])],
+  ')': [S([0, 8.6], [1.1, 6.4], [1.6, 2.6], [1.1, -0.8], [0.1, -2.6])],
+  '/': [L([0, -1], [2.6, 8.4])],
+  '+': [L([0, 3], [2.8, 3]), L([1.4, 1.6], [1.4, 4.4])],
+};
+
+/** Letters drawn as a base letter with a mark over it: the Estonian letters. */
+const MARKED: Readonly<Record<string, readonly [string, 'dots' | 'tilde' | 'caron']>> = {
+  õ: ['o', 'tilde'],
+  ä: ['a', 'dots'],
+  ö: ['o', 'dots'],
+  ü: ['u', 'dots'],
+  š: ['s', 'caron'],
+  ž: ['z', 'caron'],
+  Õ: ['O', 'tilde'],
+  Ä: ['A', 'dots'],
+  Ö: ['O', 'dots'],
+  Ü: ['U', 'dots'],
+  Š: ['S', 'caron'],
+  Ž: ['Z', 'caron'],
+};
+
+/** The mark's strokes over a letter whose ink is centred on `c` and stands `h` tall. */
+function mark(kind: 'dots' | 'tilde' | 'caron', c: number, h: number): Stroke[] {
+  const y = h + 1.3;
+  if (kind === 'dots') return [dot(c - 0.75, y + 0.15), dot(c + 0.75, y + 0.15)];
+  if (kind === 'tilde') return [S([c - 1.3, y - 0.1], [c - 0.65, y + 0.6], [c + 0.5, y - 0.1], [c + 1.2, y + 0.6])];
+  return [L([c - 1.0, y + 1.0], [c, y - 0.1], [c + 1.0, y + 1.0])];
+}
+
+function bounds(strokes: readonly Stroke[]): { minX: number; maxX: number } {
+  let minX = Infinity,
+    maxX = -Infinity;
+  for (const s of strokes)
+    for (const [x] of s.pts) {
+      minX = Math.min(minX, x);
+      maxX = Math.max(maxX, x);
+    }
+  return { minX, maxX };
+}
+
+/** A glyph whose entry tick reaches left of 0 is moved right by part of it, so it does not run into the letter before. */
+function build(strokes: readonly Stroke[]): Glyph {
+  const { maxX } = bounds(strokes);
+  // only what stands on the line counts: a tail under it may tuck under the letter before
+  const minX = Math.min(0, ...strokes.flatMap((s) => s.pts.filter(([, y]) => y >= 0).map(([x]) => x)));
+  const shift = Math.max(0, -minX - 0.6);
+  const moved =
+    shift === 0
+      ? strokes
+      : strokes.map((s) => ({
+          smooth: s.smooth,
+          pts: s.pts.map(([x, y]) => [x + shift, y] as Pt),
+        }));
+  return { strokes: moved, advance: maxX + shift + SIDE };
+}
+
+const GLYPHS: ReadonlyMap<string, Glyph> = new Map([
+  ...Object.entries(BASE).map(([ch, strokes]) => [ch, build(strokes)] as const),
+  ...Object.entries(MARKED).map(([ch, [base, kind]]) => {
+    const strokes = BASE[base]!;
+    const { minX, maxX } = bounds(strokes.filter((s) => s.pts.length > 2 || base === base.toLowerCase()));
+    const h = base === base.toUpperCase() ? CAP_HEIGHT : X_HEIGHT;
+    return [ch, build([...strokes, ...mark(kind, (Math.max(0, minX) + maxX) / 2 - 0.2, h)])] as const;
+  }),
+]);
+
+/** Every character the display lettering draws, besides the space. */
+export const LETTERING_CHARS: readonly string[] = [...GLYPHS.keys()];
+
+export function hasLetteringGlyph(ch: string): boolean {
+  return ch === ' ' || GLYPHS.has(ch);
+}
+
+/** The glyph of `ch`, or undefined for a character the lettering lacks (the space has none). */
+export function letteringGlyph(ch: string): Glyph | undefined {
+  return GLYPHS.get(ch);
+}

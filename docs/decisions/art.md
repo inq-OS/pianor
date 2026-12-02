@@ -389,3 +389,11 @@ Check: `src/game/ui/pixel/motes.test.ts` "dust lights only inside its slanted be
 The painter matches a reference's form, palette, perspective and proportions dead on, as close as the title allows, and never drifts from it for fear of a licence. Two lines hold: reference pictures stay in the gitignored `private/`, never in git (d223), and every pixel the game ships is painted by us, never traced, downscaled or cropped from a specific picture; another game's names and music stay out of the game. A takedown notice is dealt with case by case if one arrives, never ahead of time, and a painter who holds anything back tells the maintainer up front. Why: the core (AX-0) needs the look done, and a distance kept in advance worked against it.
 
 Check: untestable: likeness and painting by hand, judged by the maintainer and the trace check; `tools/docs/privacy.test.ts` "fails a binary file outside the allowed kinds, and leaves allowed ones alone" keeps reference files out of git
+
+## d321
+
+**A few names and titles are set in a display lettering of our own, smooth rather than pixel, in two sets of one face: upright (`front`) and turned with the scroll (`angled`).** Features: ft_1_07, ft_1_08, ft_1_20.
+
+The letters are our own broad-pen strokes in the manner of the 1991 game's hand-lettered island scrolls (d320), drawn by the game at the screen's full resolution (`src/game/ui/lettering/`): `front` for book and parchment titles, page numbers and the game's name in the sky; `angled` (the line rising 13 degrees, the letters leaning 28 on it) for the player names on the main menu's scroll. Every other text stays the pixel font (d028), and the lettering covers A to Z, a to z, the figures, õ ä ö ü š ž and their capitals, and the marks a name or title needs. Why: a name on the scroll should look written on it, which a seven-row pixel font cannot do.
+
+Check: `src/game/ui/lettering/lettering.test.ts` "draws every letter of both languages, Estonian ones with their mark above"; `src/game/ui/lettering/lettering.test.ts` "the angled set's line rises 13 degrees with the scroll"
