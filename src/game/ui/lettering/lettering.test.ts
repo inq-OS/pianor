@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { LETTERING_CHARS, hasLetteringGlyph, letteringGlyph, X_HEIGHT } from './glyphs';
-import { canLetter, INKS, letteringCoverage, renderLettering, type LetteringSet } from './lettering';
+import { canLetter, INKS, letteringAdvance, letteringCoverage, renderLettering, SMALL_CAPS, type LetteringSet } from './lettering';
 
 const SETS: readonly LetteringSet[] = ['front', 'angled'];
 
@@ -33,7 +33,16 @@ describe('the display lettering (d321)', () => {
     const letters = 'abcdefghijklmnopqrstuvwxyzõäöüšžABCDEFGHIJKLMNOPQRSTUVWXYZÕÄÖÜŠŽ0123456789';
     for (const ch of letters) expect(hasLetteringGlyph(ch), ch).toBe(true);
     expect(canLetter('Õie-Liis, lk 12/48!')).toBe(true);
-    const pairs = [['õ', 'o'], ['ä', 'a'], ['ö', 'o'], ['ü', 'u'], ['š', 's'], ['ž', 'z'], ['Ä', 'A'], ['Ž', 'Z']] as const;
+    const pairs = [
+      ['õ', 'o'],
+      ['ä', 'a'],
+      ['ö', 'o'],
+      ['ü', 'u'],
+      ['š', 's'],
+      ['ž', 'z'],
+      ['Ä', 'A'],
+      ['Ž', 'Z'],
+    ] as const;
     for (const set of SETS)
       for (const [marked, base] of pairs) {
         const opts = { set, xHeight: 30 } as const;
@@ -80,6 +89,22 @@ describe('the display lettering (d321)', () => {
     // the pen's half width rises a little over the line's top
     expect(pic.origin.y - small.top).toBeGreaterThan(20 - 2);
     expect(pic.origin.y - small.top).toBeLessThan(20 + (20 / X_HEIGHT) * 1.0);
+  });
+
+  it("in capitals each word's first letter stands full height and the rest smaller, in both sets", () => {
+    for (const set of SETS) {
+      const opts = { set, xHeight: 30, caps: true } as const;
+      const tall = ink(letteringCoverage('L', opts)),
+        word = letteringCoverage('lae', opts);
+      // the word is written in capitals: its first letter is the capital L, as tall as one written alone
+      expect(word.origin.y - ink(word).top, set).toBeCloseTo(letteringCoverage('L', opts).origin.y - tall.top, -1);
+      // the letters after it are smaller capitals: 'lae' is narrower than 'LAE' set full size, wider than 'Lae'
+      const small = letteringAdvance('lae', set, true);
+      expect(small, set).toBeLessThan(letteringAdvance('LAE', set));
+      expect(small, set).toBeCloseTo(letteringAdvance('L', set) + SMALL_CAPS * letteringAdvance('AE', set), 5);
+      // a new word starts full height again, after a space or a hyphen
+      expect(letteringAdvance('õie-liis', set, true)).toBeCloseTo(letteringAdvance('Õ-L', set) + SMALL_CAPS * letteringAdvance('IEIIS', set), 5);
+    }
   });
 
   it('paints a word on a clear background, standing on a darker shadow', () => {

@@ -51,8 +51,6 @@ export const INKS = {
   scroll: { shadow: 0x1e0a08, edge: 0x3a0d08, body: 0xd8401c, shade: 0x8c1c10, light: 0xff8a4e },
   /** A label's or a book's black ink, soaked into the paper: no shadow. */
   book: { shadow: null, edge: null, body: 0x24160e, shade: 0x0e0806, light: 0x4a3324 },
-  /** The game's title: red capitals on a black shadow, bevelled light and dark. */
-  title: { shadow: 0x0c0404, edge: 0x1c0606, body: 0xd42a18, shade: 0x7c0e0a, light: 0xff7a52 },
 } as const satisfies Record<string, Ink>;
 
 export interface LetteringOptions {
@@ -60,6 +58,8 @@ export interface LetteringOptions {
   /** The small letters' height in screen pixels. */
   readonly xHeight: number;
   readonly ink: Ink;
+  /** Capitals throughout, the first letter of each word full height and the rest smaller (`SMALL_CAPS`). */
+  readonly caps?: boolean;
 }
 
 export interface LetteringPicture {
@@ -81,27 +81,44 @@ export function canLetter(text: string): boolean {
   return [...text].every(hasLetteringGlyph);
 }
 
+/** In capitals, how tall the letters after a word's first stand, as a share of a capital: a little over the small letters. */
+export const SMALL_CAPS = 0.72;
+
+/** The characters `text` is written with and the size of each: every one full size, or in capitals (a word's first
+ * letter full height, the rest `SMALL_CAPS`). */
+function sized(text: string, caps: boolean): { ch: string; size: number }[] {
+  if (!caps) return [...text].map((ch) => ({ ch, size: 1 }));
+  let first = true;
+  return [...text.toUpperCase()].map((ch) => {
+    const letter = /\p{L}/u.test(ch);
+    const size = letter && !first ? SMALL_CAPS : 1;
+    if (letter) first = false;
+    else if (/[\s\-/]/u.test(ch)) first = true;
+    return { ch, size };
+  });
+}
+
 /** How far the pen moves for `text` in `set`, in units (multiply by `xHeight / X_HEIGHT` for pixels on the line). */
-export function letteringAdvance(text: string, set: LetteringSet = 'angled'): number {
+export function letteringAdvance(text: string, set: LetteringSet = 'angled', caps = false): number {
   let x = 0;
-  for (const ch of text) x += ch === ' ' ? SPACE : (letteringGlyph(ch, SETS[set].hand)?.advance ?? SPACE);
+  for (const { ch, size } of sized(text, caps)) x += size * (ch === ' ' ? SPACE : (letteringGlyph(ch, SETS[set].hand)?.advance ?? SPACE));
   return x;
 }
 
 /** The strokes of `text` in `set`, placed along the line. */
-function placed(text: string, set: LetteringSet): Stroke[] {
+function placed(text: string, set: LetteringSet, caps = false): Stroke[] {
   const { hand, wander } = SETS[set];
   const out: Stroke[] = [];
   let x = 0,
     i = 0;
-  for (const ch of text) {
+  for (const { ch, size } of sized(text, caps)) {
     const glyph = letteringGlyph(ch, hand);
     // a hand never writes two letters alike: each letter rides a little up or down and grows or shrinks a little
     const dy = (hash(i * 7919 + ch.charCodeAt(0)) - 0.5) * wander,
-      k = 1 + (hash(i * 131 + 17) - 0.5) * wander * 0.17;
+      k = size * (1 + (hash(i * 131 + 17) - 0.5) * wander * 0.17);
     i++;
     if (glyph) for (const s of glyph.strokes) out.push({ ...s, pts: s.pts.map(([px, py]) => [px * k + x, py * k + dy] as Pt) });
-    x += ch === ' ' ? SPACE : (glyph?.advance ?? SPACE);
+    x += size * (ch === ' ' ? SPACE : (glyph?.advance ?? SPACE));
   }
   return out;
 }
@@ -118,13 +135,13 @@ function setTransform(lean: number, turn: number): (p: Pt) => Pt {
 }
 
 /** The coverage of `text` (0 to 1 per pixel), with where its line starts and ends, before it is painted. */
-export function letteringCoverage(text: string, opts: Pick<LetteringOptions, 'set' | 'xHeight'>, margin = 0): Coverage {
+export function letteringCoverage(text: string, opts: Pick<LetteringOptions, 'set' | 'xHeight' | 'caps'>, margin = 0): Coverage {
   const set = SETS[opts.set];
-  return strokeCoverage(placed(text, opts.set), {
+  return strokeCoverage(placed(text, opts.set, opts.caps), {
     unit: opts.xHeight / X_HEIGHT,
     pen: set.pen,
     turn: setTransform(set.lean, set.turn),
-    endUnits: [letteringAdvance(text, opts.set), 0],
+    endUnits: [letteringAdvance(text, opts.set, opts.caps), 0],
     margin,
   });
 }
@@ -132,11 +149,11 @@ export function letteringCoverage(text: string, opts: Pick<LetteringOptions, 'se
 /** `text` in the display lettering, painted, as an RGBA picture with a clear background. */
 export function renderLettering(text: string, opts: LetteringOptions): LetteringPicture {
   const set = SETS[opts.set];
-  return paintStrokes(placed(text, opts.set), {
+  return paintStrokes(placed(text, opts.set, opts.caps), {
     unit: opts.xHeight / X_HEIGHT,
     pen: set.pen,
     turn: setTransform(set.lean, set.turn),
-    endUnits: [letteringAdvance(text, opts.set), 0],
+    endUnits: [letteringAdvance(text, opts.set, opts.caps), 0],
     ink: opts.ink,
   });
 }
