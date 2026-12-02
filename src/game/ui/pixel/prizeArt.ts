@@ -260,3 +260,56 @@ export function prizePicture(key: string | undefined, count = 1): Bitmap | null 
   return picture;
 }
 const DRAWN = new Map<string, Bitmap>();
+
+/**
+ * A backing (as Fate of Atlantis's inventory gives some things): a small tile under a thing whose own colours would sink
+ * into the bag's brown lining, a little smaller than the thing so the thing reaches over its edges and the two read as one
+ * object, not a slot. Its edge is crooked (art-direction rule 25), lit on the upper left, its shade on the lower right.
+ * Only the things in `BACKINGS` get one; the rest lie on the lining bare.
+ */
+export type BackingKind = 'moss' | 'linen';
+
+/** A backing's inks: its ground, its lit and shaded edge, and its rim. */
+export const BACKING_INK: Readonly<Record<BackingKind, { ground: number; lit: number; shade: number; rim: number }>> = {
+  moss: { ground: C.halo, lit: C.haloLight, shade: C.haloDark, rim: C.night },
+  linen: { ground: C.buff, lit: C.buffLight, shade: C.buffDark, rim: C.umberDeep },
+};
+
+/** The things that lie on a backing in the bag, by picture key, and on which: AX-3 provisional (which and which tile): TODO(painter, R2) in ft_1_20. */
+export const BACKINGS: Readonly<Record<string, BackingKind>> = { acorn: 'moss', 'singing-branch': 'linen' };
+
+/** How far the backing stands in from the thing's own edge on each side (fine pixels): the thing reaches over it. */
+export const BACKING_INSET = 3;
+
+/** `picture` laid on a backing of `kind`: the tile under the thing's bounds less `BACKING_INSET`, the thing drawn over it whole. */
+export function onBacking(picture: Bitmap, kind: BackingKind): Bitmap {
+  const { width, height } = picture;
+  let x0 = width, y0 = height, x1 = -1, y1 = -1;
+  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) if (picture.pixels[y * width + x]) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+  if (x1 < 0) return picture;
+  const ink = BACKING_INK[kind];
+  const out = createBitmap(width, height);
+  // as tall as the thing less the inset, and wide enough to show beside a thing taller than wide (an acorn): the thing
+  // reaches over the tile's top and foot, the tile out past a narrow thing's sides
+  const cx = (x0 + x1) / 2, half = Math.max((x1 - x0) / 2 - BACKING_INSET, Math.round((y1 - y0) * 0.7));
+  const l = Math.max(0, Math.round(cx - half)), r = Math.min(width - 1, Math.round(cx + half)), t = y0 + BACKING_INSET, b = y1 - BACKING_INSET;
+  // a crooked edge: each side bites in a pixel here and there, never at the same place on two sides
+  const bite = (i: number, seed: number) => ((i * 7 + seed * 13) % 11 === 0 ? 1 : 0);
+  for (let y = t; y <= b; y++) for (let x = l; x <= r; x++) {
+    const inL = x - l - bite(y, 1), inR = r - x - bite(y, 2), inT = y - t - bite(x, 3), inB = b - y - bite(x, 4);
+    const d = Math.min(inL, inR, inT, inB);
+    if (d < 0) continue;
+    // cut corners, two pixels round
+    if (Math.min(inL, inR) + Math.min(inT, inB) < 2) continue;
+    out.pixels[y * width + x] = d === 0 ? ink.rim : d === 1 ? (inR === 1 || inB === 1 ? ink.shade : inL === 1 || inT === 1 ? ink.lit : ink.ground) : ink.ground;
+  }
+  for (let i = 0; i < picture.pixels.length; i++) if (picture.pixels[i]) out.pixels[i] = picture.pixels[i]!;
+  return out;
+}
+
+/** The picture of a thing as it lies in the open bag: its prize picture, on its backing if it has one. */
+export function bagPicture(key: string | undefined, count = 1): Bitmap | null {
+  const picture = prizePicture(key, count);
+  const kind = key === undefined ? undefined : BACKINGS[key];
+  return picture && kind ? onBacking(picture, kind) : picture;
+}
