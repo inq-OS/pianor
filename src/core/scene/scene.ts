@@ -1,5 +1,5 @@
 /**
- * `SceneData` (ft_1_24, WP-05; d137; contract A.3): a scene as data, run by one `AdventureScene`. File:
+ * `SceneData` (ft_1_24; d137; contract A.3): a scene as data, run by one `AdventureScene`. File:
  * `content/scenes/<id>.json`, one per scene; its id is the world model's scene id (`content/world/keri.json`). Positions are
  * fine-grid pixels of the 640 x 360 canvas (d110). No walk area in the MVP; a later version adds `walkArea` as optional.
  */

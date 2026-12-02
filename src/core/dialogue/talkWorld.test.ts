@@ -6,7 +6,7 @@ import { applyTalkEffects, talkFactsOf } from './talkWorld';
 const empty: WorldState = { flags: [], items: [], met: {}, teacherVisits: [] };
 const met = (taught: string[]): WorldState['met'][string] => ({ firstDay: '1998-11-18', lastDay: '1998-11-19', taught, tugs: { won: 0, lost: 0, bestLevel: 0 } });
 
-describe('a conversation and the player\'s world (ft_1_22.AC1, WP-08)', () => {
+describe('a conversation and the player\'s world (ft_1_22.AC1)', () => {
   it('ft_1_22.AC1 the facts are the world\'s flags, items, the characters met and every phrase taught, with the level', () => {
     const world: WorldState = { ...empty, flags: ['a'], items: ['golden-leaf'], met: { puuvaim: met(['puuvaim-1']), other: met(['other-1']) } };
     expect(talkFactsOf(world, false)).toEqual({ flags: ['a'], items: ['golden-leaf'], met: ['puuvaim', 'other'], taught: ['puuvaim-1', 'other-1'], knowledge: false });

@@ -25,7 +25,7 @@ const FIELD_WIDTH = 110;
 export abstract class PasswordChangeScene extends PixelScene {
   /** No player here yet (d088): the toolbar shows no name, rank, XP or settings. */
   protected override toolbarPlayer = false;
-  /** Written in the teacher's register (WP-14, d145): the boxes on the left page, the hint and what went wrong on the right. */
+  /** Written in the teacher's register (d145): the boxes on the left page, the hint and what went wrong on the right. */
   protected inRegister = false;
   private fields: [string, string, string] = ['', '', ''];
   private active = 0;

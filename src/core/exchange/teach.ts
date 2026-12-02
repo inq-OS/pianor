@@ -1,5 +1,5 @@
 /**
- * A character teaching a phrase (ft_1_22.AC3, WP-12): it plays the phrase, and the student has three tries at it on the
+ * A character teaching a phrase (ft_1_22.AC3): it plays the phrase, and the student has three tries at it on the
  * staff, each judged as a tug's exchange (ft_1_21.AC5: the share of notes right first try at least the level's share).
  * One try that passes makes the phrase *heard*, kept with the character in the world (`MetRecord.taught`); three missed
  * are no loss: the character sends the student to practise and comes back later. Pure.

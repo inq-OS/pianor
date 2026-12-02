@@ -160,7 +160,7 @@ describe('levelForXp', () => {
   });
 });
 
-describe('applyHelpFactors (core_07, WP-G2)', () => {
+describe('applyHelpFactors (core_07)', () => {
   it('with no helps the XP is unchanged', () => {
     expect(applyHelpFactors(70, [], modifiers, false)).toBe(70);
     expect(applyHelpFactors(1, [], modifiers, false)).toBe(1);

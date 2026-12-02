@@ -1,4 +1,4 @@
-// Covers ft_1_27.AC2 (WP-15): the teacher's galleon comes in to the southern harbour and she goes ashore, a script on WP-07's interpreter.
+// Covers ft_1_27.AC2: the teacher's galleon comes in to the southern harbour and she goes ashore, a script on the script interpreter.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { activeScenes, expectNoErrors, openGame, waitForScene } from './helpers';
@@ -27,7 +27,7 @@ const actorAt = (page: Page, id: string) => page.evaluate(({ key, name }) => {
   return found ? found.getBounds() : null;
 }, { key: SCENE, name: `actor:${id}` });
 
-test.describe('the teacher arrives at the southern harbour (ft_1_27.AC2, WP-15)', () => {
+test.describe('the teacher arrives at the southern harbour (ft_1_27.AC2)', () => {
   test('ft_1_27.AC2 Kiur sees the galleon, it sails in to its berth, the teacher steps onto the quay and walks off toward the island, and the script ends', async ({ page }) => {
     test.slow(); // the galleon sails and she walks for some seconds
     const errors = await openGame(page);

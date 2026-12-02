@@ -1,5 +1,5 @@
 /**
- * WP-01: the contracts of the characters and teacher programme (docs/architect/program-characters-teacher.md, appendix A)
+ * The contracts of the characters and teacher programme (docs/architect/program-characters-teacher.md, appendix A)
  * as code. Every content kind's fixture parses; the schemas refuse what the contracts forbid; the other contracts can be
  * imported and built (a value per contract, checked by the type checker).
  */
@@ -26,7 +26,7 @@ function without(value: Record<string, unknown>, key: string): Record<string, un
   return Object.fromEntries(Object.entries(value).filter(([k]) => k !== key));
 }
 
-describe('WP-01 content contracts: every fixture parses', () => {
+describe('content contracts: every fixture parses', () => {
   it('parses the knoll SceneData (A.3)', () => {
     const scene = sceneDataSchema.parse(knoll);
     expect(scene.id).toBe('knoll');
@@ -60,7 +60,7 @@ describe('WP-01 content contracts: every fixture parses', () => {
   });
 });
 
-describe('WP-01 content contracts: what the schemas refuse or default', () => {
+describe('content contracts: what the schemas refuse or default', () => {
   it('refuses a content file without schemaVersion 1', () => {
     expect(sceneDataSchema.safeParse({ ...knoll, schemaVersion: 2 }).success).toBe(false);
     expect(actorDefSchema.safeParse(without(kiur, 'schemaVersion')).success).toBe(false);
@@ -121,7 +121,7 @@ describe('WP-01 content contracts: what the schemas refuse or default', () => {
   });
 });
 
-describe('WP-01 the other contracts can be imported and built', () => {
+describe('the other contracts can be imported and built', () => {
   it('builds one value of each (A.2, A.8 to A.12)', () => {
     const hands = { right: { notes: 8, firstTry: 7, onTime: 6, onsetMeanTicks: -12, onsetSpreadTicks: 30 } };
     const play: PlayResult = { piece: 'echo-giant', day: '1998-11-17', at: 0, mode: 'tempo', tempoPercent: 80, hands, score: 81 };

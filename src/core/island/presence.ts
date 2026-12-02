@@ -1,6 +1,6 @@
 /**
- * `Presence` (ft_1_25, ft_1_24, ft_1_27; WP-08; contract A.9): who is where today, from one pure function (WP-08) that gives
- * the same answer for the same day. WP-01 delivers the types only.
+ * `Presence` (ft_1_25, ft_1_24, ft_1_27; contract A.9): who is where today, from one pure function that gives
+ * the same answer for the same day. Only the types are here.
  */
 import type { CharacterDef } from '../character/character';
 import type { CharacterId, DayString, PlaceId, SceneId, StringKey } from '../contracts';

@@ -36,7 +36,7 @@ export interface TeachHandlers {
 const knownKey = (key: string): StringKey | null => (key in strings ? (key as StringKey) : null);
 
 /**
- * A character teaching a phrase over the scene (ft_1_22.AC3, WP-12, on `core/exchange/teach.ts`): the phrase is shown on
+ * A character teaching a phrase over the scene (ft_1_22.AC3, on `core/exchange/teach.ts`): the phrase is shown on
  * the staff; the character plays it (its sound, the figure playing), then the student plays it from the staff in Wait mode
  * (the cursor waits for the right key), each try judged by the core and its fact said over the character's head. Before
  * every try the character plays it again; one passed try ends it, heard, and three missed end it, not yet. Esc leaves with

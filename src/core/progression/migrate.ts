@@ -154,7 +154,7 @@ const v11ToV12: ProfileMigration = (raw) => {
 };
 
 /**
- * Version 13 (core_07, WP-G3; d060) records the helps in force with every attempt. An older attempt was played at full
+ * Version 13 (core_07; d060) records the helps in force with every attempt. An older attempt was played at full
  * difficulty (no helps existed), so it gets an empty list. Everything else is kept and the input is not changed.
  */
 export const HELPS_SINCE = 13;

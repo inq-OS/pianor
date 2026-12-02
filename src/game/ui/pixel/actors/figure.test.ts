@@ -6,7 +6,7 @@ import { BODY_A, BODY_CHILD } from './figureModel';
 import { ghostly, ramp } from './ramps';
 import { TEMPLATE_STATES } from './states';
 
-/** The template character (WP-05, d142, d144): one body, drawn on MI2's grid, every look from features. */
+/** The template character (d142, d144): one body, drawn on MI2's grid, every look from features. */
 
 const STATES = Object.keys(TEMPLATE_STATES) as ActorState[];
 const opaque = (f: FigureFrame, x: number, y: number): boolean => f.rgba[(y * f.w + x) * 4 + 3]! > 0;

@@ -1,5 +1,5 @@
 /**
- * The XP bank of a practice run (WP-X). A run starts with a bank equal to its base XP and the bank only goes down:
+ * The XP bank of a practice run. A run starts with a bank equal to its base XP and the bank only goes down:
  * - a miss bites N x the base bite, where N counts the misses on the same note (restarts on each new note);
  * - miss bites switch off once the bank is at or below a floor (a share of the base XP);
  * - an idle click (the player does not press a key for more than a bar) bites the base bite and ignores the floor;

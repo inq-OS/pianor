@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { bookPages } from './bookPages';
 import { flowLine, placeColumns, REGISTER, registerLayout, registerRows } from './register';
 
-/** The teacher's register (WP-14, d145): an open book across the screen, names on the left page and marks on the right. */
+/** The teacher's register (d145): an open book across the screen, names on the left page and marks on the right. */
 describe('registerLayout', () => {
   it('lays the book over the main area and writes only on its pages, clear of the cover, the torn edge and the gutter', () => {
     const r = registerLayout(320, 157);

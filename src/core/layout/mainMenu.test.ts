@@ -66,7 +66,7 @@ describe('the main menu: the lantern over Keri on the whole screen, the players 
     expect(bare.gear).toEqual(first.gear);
   });
 
-  it('ft_1_26.AC1 the academic hat lies between the piano and the gear, on their row, and stays put with or without the piano (WP-14, d145)', () => {
+  it('ft_1_26.AC1 the academic hat lies between the piano and the gear, on their row, and stays put with or without the piano (d145)', () => {
     const { piano, hat, gear, players } = mainMenuLayout({ ...SCREEN, players: 3, canAdd: true, piano: true });
     expect(hat.y).toBe(gear.y);
     expect(hat.x).toBeGreaterThanOrEqual(rectRight(piano!) + 2);

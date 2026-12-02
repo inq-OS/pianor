@@ -8,7 +8,7 @@ import { createHomeClient, type Fetch, type HomeClient } from '../home/homeClien
 export const HOME_KEY_KEY = 'pianor-teacher/home-key';
 
 /**
- * What the teacher's screen needs besides the players' saves (ft_1_26, WP-14): her own password (d140). The curricula are each
+ * What the teacher's screen needs besides the players' saves (ft_1_26): her own password (d140). The curricula are each
  * player's `curriculum` save document, through `ProfileService` (d136). Scenes get only this.
  */
 export interface TeacherDesk {

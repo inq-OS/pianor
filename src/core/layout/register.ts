@@ -2,7 +2,7 @@ import { bookPages } from './bookPages';
 import type { Rect } from './rect';
 
 /**
- * The teacher's register (WP-14, d145): her screens are written in an old school
+ * The teacher's register (d145): her screens are written in an old school
  * register lying open across the screen, the names and dates on the left page and the marks on the right, as a class
  * register is kept. Pure: the scenes measure their words and draw what this places. Layout cells.
  */

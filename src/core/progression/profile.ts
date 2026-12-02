@@ -20,7 +20,7 @@ import { applyHelpFactors, computeXp, levelForXp, type LevelInfo, type XpBreakdo
  * replaced a battle's hearts by the player's health; 8 added `settings.battle`: how many monsters a fight has;
  * 9 (ft_Y_12) added `settings.keyboard`: whether the on-screen piano is shown on the practice screen; 10 added
  * `settings.barNumbers`: which bars of the staff carry a number; 11 (ft_0_17, ft_Y_06, ft_0_16) added `settings.noteNaming`,
- * `settings.staffGap` and `settings.keyLights` (d058); 12 (core_01e) added `noteTimings` to every attempt (d059); 13 (core_07, WP-G3)
+ * `settings.staffGap` and `settings.keyLights` (d058); 12 (core_01e) added `noteTimings` to every attempt (d059); 13 (core_07)
  * added `helps` to every attempt: the help ids in force, not their factor (d060); 14 added `campaign`: the monster
  * campaign's state, per profile; 15 (ft_0_17, AC3) added `trainerXp`: the XP of right names in the note-name trainer (d083);
  * 16 (core_10, d092) added `practice`: one entry per bar of every play;

@@ -45,7 +45,7 @@ function onPlate(words: Bitmap, colour: number): Bitmap {
 }
 
 /**
- * The lines said in the room (ft_1_27.AC2, AC3; WP-15), drawn as the conversations are (`talkView`, the painter's
+ * The lines said in the room (ft_1_27.AC2, AC3), drawn as the conversations are (`talkView`, the painter's
  * `talkArt`): each line over its speaker's head in their colour, on a plate with a "next" mark, a page at a time. A press,
  * Space or Enter turns the page or goes to the next line; after the last `ended` is called. Esc leaves. A press the scene
  * takes (`through`: on one of its objects) ends the talk as left, and the scene does what was pressed. What is said is

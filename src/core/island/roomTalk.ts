@@ -1,5 +1,5 @@
 /**
- * What is said in the player's room (ft_1_27.AC2, AC3; ft_1_25.AC5; WP-15): Kiur's lines on opening the game and on each
+ * What is said in the player's room (ft_1_27.AC2, AC3; ft_1_25.AC5): Kiur's lines on opening the game and on each
  * visit, and the teacher's check-up when she has landed. Pure: the room scene reads the player's world, curriculum and
  * practice log, keeps whether Kiur reminded today, and draws what this gives. AX-3 provisional.
  */
@@ -46,7 +46,7 @@ export interface RoomTalk {
 
 /**
  * What is said in the room now. Kiur's heads-ups are the teacher's boat only (coming, or landed today): a character's
- * heads-up waits until presence decides who stands in the scenes (WP-11), so Kiur never sends the student to an empty
+ * heads-up waits until presence decides who stands in the scenes, so Kiur never sends the student to an empty
  * place (AX-2.1); the boat no longer comes for the deadline of a piece she passed. AX-3 provisional.
  */
 export function roomTalk(input: RoomTalkInput): RoomTalk {

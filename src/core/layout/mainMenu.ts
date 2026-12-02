@@ -27,7 +27,7 @@ export const MAIN_MENU = {
   line: { w: 80, h: 12, margin: 8 },
   /**
    * The row of pictures at the sheet's head: its height, the parchment between it and the first line (a flourish is drawn
-   * there), and the width of the piano (a keyboard of five keys), the academic hat (WP-14, d145) and the gear.
+   * there), and the width of the piano (a keyboard of five keys), the academic hat (d145) and the gear.
    */
   tools: { gap: 3, h: 14, piano: 32, hat: 16, gear: 20 },
   /** The curled foot of the scroll under the last line. */

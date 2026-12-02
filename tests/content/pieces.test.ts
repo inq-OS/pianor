@@ -100,7 +100,7 @@ describe('content/pieces', () => {
       for (const area of PRACTICE_AREAS) {
         const layout = layoutForSettings(chart!, { viewport: area }, DEFAULT_STAFF_SETTINGS);
         expect(layout.fits, `${area.width}x${area.height}`).toBe(true);
-        // A short phrase that fits on one line (a 4-bar minuet, WP-11) shows that one line.
+        // A short phrase that fits on one line (a 4-bar minuet) shows that one line.
         expect(layout.linesPerPage).toBe(Math.min(2, layout.systems.length));
         expect(layout.notes).toHaveLength(chart!.notes.length);
         expect(layout.staffSpace).toBeGreaterThanOrEqual(9);

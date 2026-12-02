@@ -543,7 +543,7 @@ describe('core_10: the practice log in the profile service', () => {
   });
 });
 
-describe("ProfileService and the teacher's screen (ft_1_26, WP-14)", () => {
+describe("ProfileService and the teacher's screen (ft_1_26)", () => {
   it("ft_1_26.AC3 saves a player's curriculum in its own document, kept over a reload, and reads another player's practice log", async () => {
     const { service, repository } = await setup();
     const first = service.profile.id;
@@ -582,7 +582,7 @@ describe("ProfileService and the teacher's screen (ft_1_26, WP-14)", () => {
   });
 });
 
-describe('ProfileService and the world on Keri (ft_1_22, WP-09 on WP-08)', () => {
+describe('ProfileService and the world on Keri (ft_1_22)', () => {
   it('ft_1_22.AC1 a player\'s world starts empty, is saved in its own document, kept over a reload and belongs to that player', async () => {
     const { service, repository } = await setup();
     const first = service.profile.id;

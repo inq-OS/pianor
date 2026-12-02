@@ -10,7 +10,7 @@ import { startScene } from './scenes';
 export class TeacherGateScene extends PasswordGateScene {
   /** An administrative screen, no gameplay: the toolbar, no band. */
   protected override keepsToolbar = true;
-  /** Written in her register, as her other screens are (WP-14, d145). */
+  /** Written in her register, as her other screens are (d145). */
   protected override inRegister = true;
   protected readonly titleKey = 'teacherGate.title';
   protected readonly hintKey = 'teacherGate.hint';

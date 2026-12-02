@@ -1,5 +1,5 @@
 /**
- * `CharacterDef` (ft_1_22, ft_1_25, ft_1_21; WP-11; contract A.5): who a character is. File: `content/characters/<id>.json`.
+ * `CharacterDef` (ft_1_22, ft_1_25, ft_1_21; contract A.5): who a character is. File: `content/characters/<id>.json`.
  * No real person and nothing from a copyrighted novel (ft_1_21); a name on screen is the character's own, never a label word.
  */
 import { z } from 'zod';

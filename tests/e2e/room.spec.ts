@@ -511,7 +511,7 @@ async function readTalk(page: Page): Promise<RoomTalk[]> {
   return said;
 }
 
-test.describe("Kiur and the teacher speak in the room (ft_1_27, WP-15)", () => {
+test.describe("Kiur and the teacher speak in the room (ft_1_27)", () => {
   test('ft_1_27.AC3 on opening the game Kiur reminds of the curriculum piece, naming it and its plays; once a day at that gap', async ({ page }) => {
     const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
     await onCurriculum(page, 30);

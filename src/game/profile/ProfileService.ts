@@ -508,7 +508,7 @@ export class ProfileService {
     return loaded?.ok ? loaded.value : null;
   }
 
-  /** A player's world (ft_1_25, WP-08; the `world` save document): what happened on Keri; null when it cannot be read. */
+  /** A player's world (ft_1_25; the `world` save document): what happened on Keri; null when it cannot be read. */
   async worldOf(id: string): Promise<WorldState | null> {
     const loaded = await this.options.repository.loadDocument(id, 'world').catch(() => null);
     return loaded?.ok ? loaded.value : null;

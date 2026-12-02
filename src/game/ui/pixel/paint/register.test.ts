@@ -4,7 +4,7 @@ import { C } from '../palette';
 import { BOOK_PALETTE, REGISTER_PALETTE, paintBook } from './book';
 import { RING_PAD, RULING_PALETTE, inkDot, inkField, inkRing, paintRuling } from './register';
 
-/** The teacher's register and the academic hat (WP-14, d145). */
+/** The teacher's register and the academic hat (d145). */
 describe('the teacher\'s register', () => {
   it('is the song book bound in green: the same places, another cover', () => {
     expect(REGISTER_PALETTE).toHaveLength(BOOK_PALETTE.length);

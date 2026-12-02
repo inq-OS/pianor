@@ -6,7 +6,7 @@ import { inkBounds, inkCount } from './bitmap';
 import { ITEM_SIZE } from './itemArt';
 import { acorn, ACORN_INK, BACKING_INK, BACKINGS, bagPicture, goldenLeaf, LEAF_INK, leafReach, OAK_LEAF_INK, oakLeaf, PRIZE_PICTURES, prizePicture, SEED_INK, seedOfLife } from './prizeArt';
 
-describe('the prizes\' pictures in the band (ft_1_21.AC15, WP-13)', () => {
+describe('the prizes\' pictures in the band (ft_1_21.AC15)', () => {
   it('ft_1_21.AC15 every picture key in the items file is drawn, at the size of a band item', () => {
     for (const item of parseItems(itemsJson).values()) {
       if (item.picture === undefined) continue;

@@ -7,7 +7,7 @@ const record = (extra: Partial<MetRecord>): MetRecord => ({
 });
 const world = (met: WorldState['met']): WorldState => ({ flags: [], items: [], met, teacherVisits: [] });
 
-describe('the phrase book (ft_1_22.AC5, WP-12)', () => {
+describe('the phrase book (ft_1_22.AC5)', () => {
   it('ft_1_22.AC5 lists every taught phrase by its character; heard until played clean on a later day than it was taught', () => {
     const w = world({
       puuvaim: record({ taught: ['puuvaim-1', 'puuvaim-2'], taughtOn: { 'puuvaim-1': '1998-11-19', 'puuvaim-2': '1998-11-20' } }),

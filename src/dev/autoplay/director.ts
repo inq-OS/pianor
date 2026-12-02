@@ -266,7 +266,7 @@ export function startAutoplay(options: AutoplayOptions): AutoplayHandle {
     if (passed !== true) passed.leave?.();
   }
 
-  /** A script (ft_1_24.AC6, WP-07): the scene opened with it, watched until it ends; the player plays nothing. */
+  /** A script (ft_1_24.AC6): the scene opened with it, watched until it ends; the player plays nothing. */
   async function playScript(): Promise<void> {
     say('playing', `The script ${scenario.script!} in ${scenario.scene!}`);
     game.scene.start(scenario.scene!, { script: scenario.script });

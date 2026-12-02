@@ -8,7 +8,7 @@ The measure of all work is what the student plays, not what the process produces
 |---|---|---|
 | **Builder** | Builds a feature top to bottom: core rules, content, screen, tests, in small pull requests on `main`. Takes the maintainer's issues directly. Owns the code, the tools and CI | Splits a feature with another project, writes plans for others |
 | **Painter** | How every screen looks: pictures, the kit, sprites, panels; its own taste loop with the maintainer | Changes what a screen does |
-| **Architect** | Keeps the barrel in the roadmap (every area's level), guards the axioms, answers design questions, deletes what nobody used | Writes work packages, process, routines or reviews nobody asked for |
+| **Architect** | Keeps the barrel in the roadmap (every area's level), guards the axioms, answers design questions, deletes what nobody used | Writes work packages or process nobody asked for (the daily sweep, d322, was asked for) |
 
 ## The barrel
 
@@ -23,4 +23,4 @@ The axioms, CLAUDE.md, a feature file with acceptance criteria for each feature,
 
 ## Process is added only when it hurts
 
-A process step, doc, routine or label is added only after the same thing broke twice, and then as a test or a script when it can be. Once a month the architect deletes what nobody read or used in that month; git keeps it.
+A process step, doc, routine or label is added only after the same thing broke twice, and then as a test or a script when it can be. Once a day the architect sweeps (d322): one rotating focus (smells and dead content, cost, ergonomics of what was built since), small fixes merged on green CI, game questions to the maintainer; what nobody read or used is deleted, git keeps it.
