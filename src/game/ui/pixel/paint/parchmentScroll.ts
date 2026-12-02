@@ -1,5 +1,5 @@
 import { createBitmap, type Bitmap } from '../bitmap';
-import { bayer, hash2, noise2 } from './noise';
+import { bayer, noise2 } from './noise';
 
 /**
  * The one parchment scroll every menu is written on (the main menu, Kiur's ask, the practice stand, later the player's
@@ -116,20 +116,40 @@ export interface ParchmentScroll {
   box: { x: number; y: number; w: number; h: number };
 }
 
-/**
- * The scroll round a box of `width` by `height` fine pixels (what the screen writes on it). `rule`, if given, is the row
- * in the box (fine pixels from its top) of a red flourish drawn across it, under the pictures at its head.
- */
-export function paintParchmentScroll(width: number, height: number, rule?: number): ParchmentScroll {
-  const s = Math.max(0.7, Math.min(1.3, Math.min(width / REF.box.w, height / REF.box.h)));
+/** The rows the scroll takes over and under its box at full size (its roll, its curl and its shadow), in reference pixels. */
+const OVERHEAD = REF.frame.y1 - REF.frame.y0 - REF.box.h;
+/** The least and most the scroll's roll and curl are scaled. */
+const SCALE = { least: 0.6, most: 1.3 } as const;
+
+/** The scroll's measure round a box: its two stretched axes, the picture's corner in fine pixels, its size, and where the box lies in it. */
+function frameOf(width: number, height: number, room?: number) {
+  const fits = room === undefined ? SCALE.most : (room - height - 1) / OVERHEAD;
+  const s = Math.max(SCALE.least, Math.min(SCALE.most, fits, Math.min(width / REF.box.w, height / REF.box.h)));
   const bandX = REF.stretchX[1] - REF.stretchX[0], bandY = REF.stretchY[1] - REF.stretchY[0];
   const ex = Math.max(-0.9 * s * bandX, width - s * REF.box.w), ey = Math.max(-0.9 * s * bandY, height - s * REF.box.h);
   const X = axis(s, REF.stretchX, ex), Y = axis(s, REF.stretchY, ey);
   const ox = Math.floor(X.to(REF.frame.x0)), oy = Math.floor(Y.to(REF.frame.y0));
-  const out = createBitmap(Math.ceil(X.to(REF.frame.x1)) - ox, Math.ceil(Y.to(REF.frame.y1)) - oy);
-  const part = new Uint8Array(out.width * out.height);
+  const size = { w: Math.ceil(X.to(REF.frame.x1)) - ox, h: Math.ceil(Y.to(REF.frame.y1)) - oy };
   const box = { x: Math.round(X.to(REF.box.x)) - ox, y: Math.round(Y.to(REF.box.y)) - oy, w: width, h: height };
+  return { X, Y, ox, oy, size, box };
+}
 
+/** Where a box of `width` by `height` fine pixels lies in its scroll's picture, and how large the picture is (as `paintParchmentScroll` paints it). */
+export function parchmentScrollFrame(width: number, height: number, room?: number): { box: ParchmentScroll['box']; size: { w: number; h: number } } {
+  const { box, size } = frameOf(width, height, room);
+  return { box, size };
+}
+
+/**
+ * The scroll round a box of `width` by `height` fine pixels (what the screen writes on it). `rule`, if given, is the row
+ * in the box (fine pixels from its top) of a red flourish drawn across it, under the pictures at its head. `room`, if
+ * given, is the most fine rows the whole picture may take: the roll and the curl shrink (never under `SCALE.least`) so
+ * the scroll keeps to it.
+ */
+export function paintParchmentScroll(width: number, height: number, rule?: number, room?: number): ParchmentScroll {
+  const { X, Y, ox, oy, size, box } = frameOf(width, height, room);
+  const out = createBitmap(size.w, size.h);
+  const part = new Uint8Array(out.width * out.height);
   const sheet = smooth(SHEET, true), lipTop = smooth(LIP_TOP, false), lipFoot = smooth(LIP_FOOT, false);
   const lip = [...lipTop, ...lipFoot.slice(1)];
   const [ax, ay] = ROLL.a, [bx, by] = ROLL.b, rl = Math.hypot(bx - ax, by - ay), ux = (bx - ax) / rl, uy = (by - ay) / rl;
@@ -250,6 +270,5 @@ export function paintParchmentScroll(width: number, height: number, rule?: numbe
       if (Math.abs(t) < 0.55) put(cx + k, y + wave + 1, RED_AT);
     }
   }
-  void hash2;
   return { picture: out, palette: PARCHMENT_SCROLL_PALETTE, box };
 }
