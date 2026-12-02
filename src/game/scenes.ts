@@ -17,6 +17,7 @@ import type { CircleKey } from '../core/layout/circleOfFifths';
 import type { TeacherData } from './TeacherScene';
 import type { TeacherPieceData } from './TeacherPieceScene';
 import type { TeacherTestsData } from './TeacherTestsScene';
+import type { TeacherSnippetData } from './TeacherSnippetScene';
 import type { TeacherCastData } from './TeacherCastScene';
 import type { CircleData } from './CircleOfFifthsScene';
 import type { MenuData } from './MenuScene';
@@ -56,6 +57,7 @@ export interface SceneData {
   'powerUserGate': undefined;
   'teacherPiece': TeacherPieceData;
   'teacherTests': TeacherTestsData;
+  'teacherSnippet': TeacherSnippetData;
   'teacherCast': TeacherCastData;
   'teacherPassword': undefined;
   'teacherHome': undefined;
