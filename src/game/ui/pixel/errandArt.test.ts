@@ -3,13 +3,21 @@ import { describe, expect, it } from 'vitest';
 import { errandSheetLayout } from '../../../core/layout/errandSheet';
 import { inkBounds, inkCount } from './bitmap';
 import { ERRAND_PICTURES as CORE_ERRAND_PICTURES } from '../../../core/errands/errands';
-import { coinPicture, coinStacks, ERRAND_IDS, ERRAND_ITEM_PICTURES, ERRAND_PICTURES, ERRAND_SIZE, errandSheet, ticketPicture, TICK_BOX_SIZE, TICK_STATES, tickBox, TOKEN_IDS } from './errandArt';
+import { coinPicture, coinStacks, ERRAND_IDS, ERRAND_ITEM_PICTURES, ERRAND_PICTURES, ERRAND_SIZE, errandSheet, snippetPicture, ticketPicture, TICK_BOX_SIZE, TICK_STATES, tickBox, TOKEN_IDS } from './errandArt';
 import { ITEM_SIZE } from './itemArt';
 import { C } from './palette';
 
 const key = (pixels: Uint8Array) => Buffer.from(pixels).toString('base64');
 
 describe('the pictures of errands from home (ft_Y_17)', () => {
+  it('ft_Y_21 draws the snippet mission its own picture, a staff with notes and the section bracket, unlike any chore', () => {
+    const picture = snippetPicture();
+    expect([picture.width, picture.height]).toEqual([ERRAND_SIZE, ERRAND_SIZE]);
+    expect(inkCount(picture)).toBeGreaterThan(300);
+    expect(picture.pixels.includes(C.orangeDark)).toBe(true);
+    for (const id of ERRAND_IDS) expect(key(ERRAND_PICTURES[id]().pixels), id).not.toBe(key(picture.pixels));
+  });
+
   it('draws every errand the parent can pick, each its own picture filling most of its 24-pixel square', () => {
     const seen = new Set<string>();
     for (const id of ERRAND_IDS) {

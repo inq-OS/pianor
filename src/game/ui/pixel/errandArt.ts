@@ -242,6 +242,27 @@ function other(): Bitmap {
   return out;
 }
 
+/**
+ * A snippet mission (ft_Y_21): a bar or two of a piece on a small sheet, three notes climbing a five-line staff, and under
+ * them the orange bracket of the section with a tick at each end (the A and B of the practice screen), so the row reads
+ * as "these bars, again and again". Not one of the parent's twelve pictures: the teacher's page sends it.
+ */
+export function snippetPicture(): Bitmap {
+  const out = square();
+  paint(out, rect(1, 1, 23, 19), C.buffDeep, (u, v) => (u + v < -1.2 ? C.buffLight : C.cream));
+  // the staff: five thin lines three pixels apart, a bar line at each end
+  for (let line = 0; line < 5; line++) for (let x = 3; x <= 20; x++) dot(out, x, 4 + line * 3, C.buffDark);
+  for (const x of [3, 20]) for (let y = 4; y <= 16; y++) dot(out, x, y, C.duskDeep);
+  // three heads climbing with their stems up on the right
+  for (const [x, y] of [[7, 14.5], [12, 11.5], [17, 8.5]] as const) {
+    paint(out, ell(x, y, 2.2, 1.7, -0.4), undefined, C.duskDeep);
+    for (let k = 1; k <= 7; k++) dot(out, Math.round(x + 2), Math.round(y) - k, C.duskDeep);
+  }
+  // the section's bracket under the sheet, its ends turned up
+  paint(out, path([[2, 20], [2, 22.5], [22, 22.5], [22, 20]], 0.6), C.orangeDark, C.orange);
+  return out;
+}
+
 export const ERRAND_PICTURES: Readonly<Record<ErrandId, () => Bitmap>> = {
   bed, dishes, teeth, 'tidy-room': tidyRoom, trash, homework, pet, shoes, laundry, clothes, table, plants, other,
 };

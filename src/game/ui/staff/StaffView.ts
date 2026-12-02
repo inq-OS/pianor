@@ -113,8 +113,8 @@ export interface SectionMarks {
   tint: readonly number[];
   /** Bars with a background colour of their own (the practice analysis' heat, core_10); the section's tint is used for the rest. */
   fills?: ReadonlyMap<number, number>;
-  /** Over a bar, in the pixel font (d312): A with its tempo and lap ("A ♩70 ↻2"), B, the ▶ of a play from a bar. */
-  letters: readonly { bar: number; text: string }[];
+  /** Over a bar, in the pixel font (d312): A with its tempo and lap ("A ♩70 ↻2"), B, the ▶ of a play from a bar; `goal` a snippet's reached count, written after it in gold. */
+  letters: readonly { bar: number; text: string; goal?: string }[];
 }
 
 export interface StaffHints {
@@ -443,7 +443,7 @@ export class StaffView {
     this.markTexts.length = 0;
     const S = this.layout.staffSpace;
     const used = new Map<number, number>();
-    for (const { bar: index, text } of marks?.letters ?? []) {
+    for (const { bar: index, text, goal } of marks?.letters ?? []) {
       const bar = this.layout.bars[index];
       if (!bar) continue;
       const number = this.barNumbers.find((n) => n.index === index);
@@ -453,8 +453,15 @@ export class StaffView {
       const x = used.get(index) ?? this.origin.x + bar.x + 0.25 * S + numberWidth;
       // dark brown, a little larger than a fold, its tempo's rise in gold (d312: read at a glance over the bar)
       const label = this.markImage(x, this.markY(bar.system), text, C.brownDark, SECTION_MARK_SIZE, { [MARK.up]: C.goldDark });
-      used.set(index, x + label.displayWidth + 0.6 * S);
-      this.markTexts.push({ text: label, system: bar.system, value: text });
+      this.markTexts.push({ text: label, system: bar.system, value: goal === undefined ? text : `${text} ${goal}` });
+      let end = x + label.displayWidth;
+      if (goal !== undefined) {
+        // a snippet's goal reached (ft_Y_21 rule 6): its count after the mark, in gold
+        const gold = this.markImage(end + 0.5 * S, this.markY(bar.system), goal, C.goldDark, SECTION_MARK_SIZE);
+        this.markTexts.push({ text: gold, system: bar.system, value: '' });
+        end = gold.x + gold.displayWidth;
+      }
+      used.set(index, end + 0.6 * S);
     }
     this.drawStaff();
     this.setHints(this.hints);
@@ -501,7 +508,7 @@ export class StaffView {
 
   /** The marks over the bars as they read, for tests: "A ♩70 ↻1", "B". */
   get sectionMarksShown(): string[] {
-    return this.markTexts.map((m) => m.value);
+    return this.markTexts.map((m) => m.value).filter((v) => v !== '');
   }
 
   /** The words and marks of a song's parts as they read, for tests. */
