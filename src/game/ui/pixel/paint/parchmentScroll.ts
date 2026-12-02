@@ -74,24 +74,64 @@ function smooth(points: readonly P[], closed: boolean): P[] {
   return out;
 }
 
-function inside(poly: readonly P[], x: number, y: number): boolean {
-  let hit = false;
-  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
-    const [xi, yi] = poly[i]!, [xj, yj] = poly[j]!;
-    if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) hit = !hit;
+/** The rows of a polygon filled on a grid `w` by `h` (cell centres), shifted by `dx(y)` across. */
+function fill(poly: readonly P[], w: number, h: number, x0: number, y0: number, dx: (y: number) => number = () => 0): Uint8Array {
+  const mask = new Uint8Array(w * h);
+  for (let gy = 0; gy < h; gy++) {
+    const y = gy + y0 + 0.5, cross: number[] = [];
+    for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+      const [xi, yi] = poly[i]!, [xj, yj] = poly[j]!;
+      if (yi > y !== yj > y) cross.push(((xj - xi) * (y - yi)) / (yj - yi) + xi - dx(y));
+    }
+    cross.sort((a, b) => a - b);
+    for (let k = 0; k + 1 < cross.length; k += 2) {
+      for (let gx = Math.max(0, Math.ceil(cross[k]! - x0 - 0.5)); gx < w && gx + x0 + 0.5 < cross[k + 1]!; gx++) mask[gy * w + gx] = 1;
+    }
   }
-  return hit;
+  return mask;
 }
 
-function distance(path: readonly P[], x: number, y: number): number {
-  let best = Infinity;
-  for (let i = 1; i < path.length; i++) {
-    const [ax, ay] = path[i - 1]!, [bx, by] = path[i]!;
-    const dx = bx - ax, dy = by - ay, len = dx * dx + dy * dy || 1;
-    const t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / len));
-    best = Math.min(best, Math.hypot(x - ax - t * dx, y - ay - t * dy));
+/** How far each cell of a `w` by `h` grid is from the nearest seed (a 3-4 chamfer, near enough to the true distance). */
+function chamfer(seed: Uint8Array, w: number, h: number): Float32Array {
+  const d = new Float32Array(w * h).map((_, i) => (seed[i] ? 0 : 1e9));
+  const pass = (y: number, x: number, steps: readonly (readonly [number, number, number])[]) => {
+    const i = y * w + x;
+    for (const [sx, sy, c] of steps) {
+      const nx = x + sx, ny = y + sy;
+      if (nx >= 0 && ny >= 0 && nx < w && ny < h) d[i] = Math.min(d[i]!, d[ny * w + nx]! + c);
+    }
+  };
+  const fwd = [[-1, 0, 1], [0, -1, 1], [-1, -1, 1.4], [1, -1, 1.4]] as const, back = [[1, 0, 1], [0, 1, 1], [1, 1, 1.4], [-1, 1, 1.4]] as const;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) pass(y, x, fwd);
+  for (let y = h - 1; y >= 0; y--) for (let x = w - 1; x >= 0; x--) pass(y, x, back);
+  return d;
+}
+
+/** The cells a path runs through, on the grid. */
+function trace(path: readonly P[], w: number, h: number, x0: number, y0: number): Uint8Array {
+  const seed = new Uint8Array(w * h);
+  for (let k = 1; k < path.length; k++) {
+    const [ax, ay] = path[k - 1]!, [bx, by] = path[k]!, n = Math.ceil(Math.hypot(bx - ax, by - ay) * 2) + 1;
+    for (let q = 0; q <= n; q++) {
+      const gx = Math.round(ax + ((bx - ax) * q) / n - x0 - 0.5), gy = Math.round(ay + ((by - ay) * q) / n - y0 - 0.5);
+      if (gx >= 0 && gy >= 0 && gx < w && gy < h) seed[gy * w + gx] = 1;
+    }
   }
-  return best;
+  return seed;
+}
+
+/** The sheet and the curl laid out once on the reference's own grid: which cells they cover and how far each is from their edges. */
+interface Fields { w: number; h: number; sheet: Uint8Array; lip: Uint8Array; edge: Float32Array; top: Float32Array; foot: Float32Array }
+let fields: Fields | null = null;
+function fieldsOf(): Fields {
+  if (fields) return fields;
+  const { x0, y0, x1, y1 } = REF.frame, w = x1 - x0 + 1, h = y1 - y0 + 1;
+  const outline = smooth(SHEET, true), lipTop = smooth(LIP_TOP, false), lipFoot = smooth(LIP_FOOT, false);
+  const sheet = fill(outline, w, h, x0, y0, (y) => (noise2(y / 9, 1, 911) - 0.5) * 1.6);
+  const lip = fill([...lipTop, ...lipFoot.slice(1)], w, h, x0, y0);
+  const rim = new Uint8Array(w * h).map((_, i) => (sheet[i] && (!sheet[i - 1] || !sheet[i + 1] || !sheet[i - w] || !sheet[i + w]) ? 1 : 0));
+  fields = { w, h, sheet, lip, edge: chamfer(rim, w, h), top: chamfer(trace(lipTop, w, h, x0, y0), w, h), foot: chamfer(trace(lipFoot, w, h, x0, y0), w, h) };
+  return fields;
 }
 
 /** One axis of the stretch: reference to fine pixels, scaled by `s`, with `extra` pixels laid evenly over the band. */
@@ -150,8 +190,11 @@ export function paintParchmentScroll(width: number, height: number, rule?: numbe
   const { X, Y, ox, oy, size, box } = frameOf(width, height, room);
   const out = createBitmap(size.w, size.h);
   const part = new Uint8Array(out.width * out.height);
-  const sheet = smooth(SHEET, true), lipTop = smooth(LIP_TOP, false), lipFoot = smooth(LIP_FOOT, false);
-  const lip = [...lipTop, ...lipFoot.slice(1)];
+  const F = fieldsOf();
+  const cell = (rx: number, ry: number) => {
+    const gx = Math.floor(rx - REF.frame.x0), gy = Math.floor(ry - REF.frame.y0);
+    return gx < 0 || gy < 0 || gx >= F.w || gy >= F.h ? -1 : gy * F.w + gx;
+  };
   const [ax, ay] = ROLL.a, [bx, by] = ROLL.b, rl = Math.hypot(bx - ax, by - ay), ux = (bx - ax) / rl, uy = (by - ay) / rl;
   const tilt = Math.atan2(uy, ux);
 
@@ -166,12 +209,13 @@ export function paintParchmentScroll(width: number, height: number, rule?: numbe
     if (Math.hypot(cu, across / ROLL.r) <= 1 && along > 1 - ROLL.cap.rx / rl) return { part: CAP, v: across / ROLL.r, t: cu };
     const rr = ROLL.r * (1.14 - 0.18 * Math.max(0, Math.min(1, along)));
     if (along >= 0 && along <= 1 && Math.abs(across) <= rr) return { part: ROLLED, v: (across + rr) / (2 * rr), t: along };
-    if (inside(lip, rx, ry)) {
-      const dt = distance(lipTop, rx, ry), df = distance(lipFoot, rx, ry);
+    const c = cell(rx, ry);
+    if (c < 0) return { part: NONE, v: 0, t: 0 };
+    if (F.lip[c]) {
+      const dt = F.top[c]!, df = F.foot[c]!;
       return { part: LIP, v: dt / (dt + df + 1e-6), t: (rx - 90) / 178 };
     }
-    const wob = (noise2(ry / 9, 1, 911) - 0.5) * 1.6;
-    if (inside(sheet, rx + wob, ry)) return { part: SHEET_PART, v: 0, t: 0 };
+    if (F.sheet[c]) return { part: SHEET_PART, v: 0, t: 0 };
     return { part: NONE, v: 0, t: 0 };
   };
 
@@ -179,7 +223,7 @@ export function paintParchmentScroll(width: number, height: number, rule?: numbe
   const sheetLight = (rx: number, ry: number): number => {
     const along = ((rx - ax) * ux + (ry - ay) * uy) / rl, across = (rx - ax) * -uy + (ry - ay) * ux;
     const underRoll = Math.max(0, across - ROLL.r) * (along > -0.1 && along < 1.05 ? 1 : 3);
-    const dLip = distance(lipTop, rx, ry), dEdge = distance(sheet, rx, ry);
+    const c = Math.max(0, cell(rx, ry)), dLip = F.top[c]!, dEdge = F.edge[c]!;
     const leftSide = Math.max(0, 1 - (rx - 50) / 60), rightSide = Math.max(0, 1 - (250 - rx) / 40);
     let v = 0.9;
     v -= 0.42 * Math.exp(-underRoll / 9);
