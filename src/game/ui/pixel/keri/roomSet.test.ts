@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { blockCorners, lookThrough, pieceCorners, projectBounds, projectPoint, roomPlan, ROOM, type WallPiece } from '../../../../core/layout/room';
 import { MUSIC_STACKS, musicStacks, SHEET } from './roomPapers';
-import { BASKET, CHART_ROLLS, DESK_WORK, FOREGROUND, roomSet } from './roomSet';
+import { BASKET, CHART_ROLLS, DESK_WORK, FOREGROUND, PIANO_MUG_GROUP, roomSet } from './roomSet';
 
 const plan = roomPlan();
 const { scene } = roomSet({ phase: 'day', lamps: false });
@@ -183,8 +183,8 @@ describe('the student\'s board (ft_Y_17)', () => {
     const atWork = (g: Set<number>) => [...g].filter((n) => n >= DESK_WORK && n < DESK_WORK + 16).length;
     expect(atWork(idle)).toBe(0);
     expect(atWork(work)).toBeGreaterThanOrEqual(8);
-    // the mug on the piano (the piano's group plus 100) is gone while the desk is at work; the telephone stays on its table
-    const onPiano = (busy: boolean) => shapes(busy).filter((g) => g === 102).length;
+    // the mug on the piano (its own group) is gone while the desk is at work; the telephone stays on its table
+    const onPiano = (busy: boolean) => shapes(busy).filter((g) => g === PIANO_MUG_GROUP).length;
     expect(onPiano(false)).toBeGreaterThan(0);
     expect(onPiano(true)).toBe(0);
     expect(shapes(true).filter((g) => g === 111).length).toBe(shapes(false).filter((g) => g === 111).length);
@@ -203,6 +203,6 @@ describe('the mug of tea on the piano (ft_1_08.AC9)', () => {
     const at = projectPoint(plan.camera, m.x, m.y + 0.05, m.z);
     const ray = lookThrough(plan.camera, at.x, at.y);
     const shape = set.scene.first(plan.camera.x, plan.camera.y, plan.camera.z, ray.x, ray.y, ray.z, 0.05, 400);
-    expect(shape?.group).toBe(102); // the things on the piano (its group, 2, plus 100)
+    expect(shape?.group).toBe(PIANO_MUG_GROUP); // the mug's own group on the piano
   });
 });

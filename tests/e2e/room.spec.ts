@@ -777,7 +777,7 @@ test.describe('the way out of the room, and what the room and the map say', () =
     expectNoErrors(errors);
   });
 
-  test("the telephone's message is said on a plate by the telephone", async ({ page }) => {
+  test("the telephone's message is said on a plate beside the telephone", async ({ page }) => {
     const errors = await toRoom(page);
     const phone = await sceneButton(page, 'profile', 'Telephone');
     await clickButton(page, 'profile', phone);

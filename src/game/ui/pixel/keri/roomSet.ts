@@ -798,6 +798,8 @@ function desk(b: Builder, lit: boolean, busy: boolean): { x: number; y: number; 
  * `DESK_WORK + 15`, that no other piece of the set uses (the room picture's `BUSY_GROUPS`).
  */
 export const DESK_WORK = 700;
+/** The mug on the piano's own group: it leaves the piano while the desk is at work (the room picture's `BUSY_GROUPS`), the piano's book and candle stay. */
+export const PIANO_MUG_GROUP = G.piano + 110;
 
 /** The desk's top: dark walnut. */
 const DESK_TOP = colour(0x2c180e);
@@ -1119,8 +1121,8 @@ function teaTable(b: Builder): void {
   telephone(b, { x: ROOM.phone.x, y: TEA_TABLE.top, z: ROOM.phone.z });
 }
 
-/** Where the warden's mug of tea stands on the piano's top while no list is open: right of the middle, clear of the metronome. */
-const PIANO_MUG = { x: ROOM.piano.x + 0.24, y: ROOM.piano.y1 + 0.085, z: 0.3 } as const;
+/** Where the warden's mug of tea stands on the piano's top while no list is open: left of the middle, clear of the book and the metronome. */
+const PIANO_MUG = { x: ROOM.piano.x - 0.3, y: ROOM.piano.y1 + 0.085, z: 0.3 } as const;
 
 /**
  * The old telephone on the round table (ft_1_34), a candlestick telephone as the 1920s had them, fatter than a real one
@@ -1355,7 +1357,7 @@ export interface RoomSet {
   scene: Scene;
   lamps: Lamp[];
   ambient: Colour;
-  /** Where the small living things stand (their feet): Kiur on the bed, the mug on the table, the metronome on the piano, the plant on the right sill. */
+  /** Where the small living things stand (their feet): Kiur on the bed, the mug on the piano, the metronome on the piano, the plant on the right sill. */
   spots: Record<'kiur' | 'mug' | 'metronome' | 'plant' | 'deskMug', { x: number; y: number; z: number }>;
   /** The stove's glass, whose flames move, and the back wall, where the portrait and the shield hang. */
   glass: Shape;
@@ -1383,7 +1385,7 @@ export function roomSet(hour: RoomHour, awake: RoomAwake = {}, busy = false): Ro
   photos(b);
   b.leant(LEANS.table, () => teaTable(b));
   // the warden's mug stands on the piano; while a list is open it has gone to the sill over the desk
-  if (!busy) b.leant(LEANS.piano, () => mug(b, PIANO_MUG, 1, G.piano + 100));
+  if (!busy) b.leant(LEANS.piano, () => mug(b, PIANO_MUG, 1, PIANO_MUG_GROUP));
   const hung = lantern(b, hour.lamps);
   foreground(b, h.pages);
   for (const [x, z, turn] of [[-1.18, 1.86, 20], [-1.05, 1.95, 34]] as const) b.blob([x, 0.035, z], [0.05, 0.035, 0.1], turn, plain(colour(0xc98848), 0.2, 130), 400 + Math.round(z * 100));

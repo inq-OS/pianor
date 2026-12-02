@@ -11,7 +11,7 @@ import { cropTogether, type Overlay } from '../pack';
 import type { Dab } from '../paint/trace';
 import { paletteFor } from '../sky/skyLooks';
 import { paintView, VIEW, type RoomPanes } from './roomView';
-import { ALL_AWAKE, FOREGROUND, PAPERS, PRESSABLE_GROUPS, DESK_WORK, roomSet, setFlamePhase, type RoomAwake, type RoomSet } from './roomSet';
+import { ALL_AWAKE, FOREGROUND, PAPERS, PRESSABLE_GROUPS, DESK_WORK, PIANO_MUG_GROUP, roomSet, setFlamePhase, type RoomAwake, type RoomSet } from './roomSet';
 
 /**
  * The picture of the warden's room (ft_1_18.AC3): the set of `roomSet.ts` painted for a camera and an hour, then brought
@@ -585,7 +585,7 @@ function awakeLayers(rest: RoomPainter, restLooks: readonly Bitmap[], woken: Roo
 }
 
 /** The groups the desk at work changes: the desk and what lies on it, its chair, the mug on the piano, the sill's mug. */
-const BUSY_GROUPS: readonly number[] = [5, 6, 102, ...Array.from({ length: 16 }, (_, i) => DESK_WORK + i)];
+const BUSY_GROUPS: readonly number[] = [5, 6, PIANO_MUG_GROUP, ...Array.from({ length: 16 }, (_, i) => DESK_WORK + i)];
 /** How far round those the desk's change may reach: the chair's shadow on the floor. */
 const BUSY_REACH = 10;
 
