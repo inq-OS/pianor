@@ -504,7 +504,9 @@ export class PixelButton {
     const m = this.panel.getWorldTransformMatrix();
     const width = this.box.width * Math.abs(m.scaleX);
     const height = this.box.height * Math.abs(m.scaleY);
-    return { x: m.tx + width / 2, y: m.ty + height / 2 };
+    // a line on a slanted sheet (`rise`) is pressed on its slanted box: the middle of that, half its rise over the upright one's
+    const rise = (this.options.rise ?? 0) * Math.abs(m.scaleY);
+    return { x: m.tx + width / 2, y: m.ty + (height - rise) / 2 };
   }
 
   /** The button's rectangle on the screen, in pixels. */
