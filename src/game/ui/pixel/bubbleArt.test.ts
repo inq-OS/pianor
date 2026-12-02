@@ -124,6 +124,8 @@ describe('the bubble, the strip and the backpack (ft_1_20, d282): their look fit
     // an item lies on the lining with nothing under it, until the pointer comes
     expect(inkCount(bagPatch(60, 48, 'plain'))).toBe(0);
     expect(inkCount(bagPatch(60, 48, 'hover'))).toBeGreaterThan(0);
+    // the empty bag's greyed entry leaves the lining bare: no box where nothing lies
+    expect(inkCount(bagPatch(60, 48, 'off'))).toBe(0);
     // square, growing with what it holds, and the largest fits under the corner on the smallest screen (180 rows)
     expect([0, 1, 9, 10, 16, 17, 25, 40].map(bagSide)).toEqual([3, 3, 3, 4, 4, 5, 5, 5]);
     expect(5 * BAG_CELL.h + 4 * 2 + 2 * BAG_PAD + 20).toBeLessThanOrEqual(180);

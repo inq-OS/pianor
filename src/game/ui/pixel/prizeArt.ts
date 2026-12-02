@@ -260,3 +260,39 @@ export function prizePicture(key: string | undefined, count = 1): Bitmap | null 
   return picture;
 }
 const DRAWN = new Map<string, Bitmap>();
+
+/**
+ * A backing (as Fate of Atlantis's inventory gives some things): a plain box of one flat colour under a thing whose own
+ * colours would sink into the bag's brown lining, a little smaller than the thing so the thing reaches over its edges and
+ * the two read as one object. No edge, shade or texture. Only the things in `BACKINGS` get one; the rest lie bare.
+ */
+export type BackingKind = 'tan';
+
+/** A backing's one colour. */
+export const BACKING_INK: Readonly<Record<BackingKind, number>> = { tan: C.buff };
+
+/** The things that lie on a backing in the bag, by picture key, and on which: AX-3 provisional (which and which colour): TODO(painter, R2) in ft_1_20. */
+export const BACKINGS: Readonly<Record<string, BackingKind>> = { 'singing-branch': 'tan' };
+
+/** The backing's share of the thing's bounds on each axis: smaller than the thing, so the thing reaches over it. */
+export const BACKING_SHARE = 0.8;
+
+/** `picture` laid on a backing of `kind`: a flat box `BACKING_SHARE` of the thing's bounds round their middle, the thing drawn over it whole. */
+export function onBacking(picture: Bitmap, kind: BackingKind): Bitmap {
+  const { width, height } = picture;
+  let x0 = width, y0 = height, x1 = -1, y1 = -1;
+  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) if (picture.pixels[y * width + x]) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+  if (x1 < 0) return picture;
+  const out = createBitmap(width, height);
+  const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, hw = ((x1 - x0) * BACKING_SHARE) / 2, hh = ((y1 - y0) * BACKING_SHARE) / 2;
+  for (let y = Math.round(cy - hh); y <= Math.round(cy + hh); y++) for (let x = Math.round(cx - hw); x <= Math.round(cx + hw); x++) out.pixels[y * width + x] = BACKING_INK[kind];
+  for (let i = 0; i < picture.pixels.length; i++) if (picture.pixels[i]) out.pixels[i] = picture.pixels[i]!;
+  return out;
+}
+
+/** The picture of a thing as it lies in the open bag: its prize picture, on its backing if it has one. */
+export function bagPicture(key: string | undefined, count = 1): Bitmap | null {
+  const picture = prizePicture(key, count);
+  const kind = key === undefined ? undefined : BACKINGS[key];
+  return picture && kind ? onBacking(picture, kind) : picture;
+}

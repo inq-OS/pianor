@@ -25,7 +25,8 @@ The MI2 atlas (study-a-picture section 9):
     python3 -I refcat.py gather [--shelf SHELF]      download a shelf's pictures from the fan
                                gallery it is filled from (GATHER) into its folder; skips files
                                already there, so it can be run again after a dropped connection
-    python3 -I refcat.py import DIR --shelf mi2-bg|mi2-screen|mi3-bg|mi3-inv|mi1-bg|mi1-screen|indy4-screen
+    python3 -I refcat.py import DIR --shelf SHELF (mi2-bg mi2-screen mi3-bg mi1-bg mi1-screen indy4-screen,
+                               items: mi1-inv mi2-inv mi3-inv indy4-inv, mi1-concept mi2-concept mi3-concept)
                                [--source TEXT]
                                catalogue every picture in DIR in one go; a room the gauge
                                knows (mi2-gauge.json, atlas-tags.json) gets its tags back
@@ -502,7 +503,8 @@ def cmd_mark(args):
 # people say ("stones", "plants", "buildings") are FAMILIES of them.
 TAGS = {
     "setting": ("outdoor", "indoor", "map", "closeup", "cutscene", "title", "underwater", "aerial",
-                "item"),  # item: one inventory object on its own (MI3's inventory)
+                "item",  # item: one inventory object on its own (each game's inventory, `items/<game>/`)
+                "concept-art"),  # concept-art: the artists' painting or line art before the pixels
     "hour": ("dawn", "day", "dusk", "night"),
     "subject": ("sky", "clouds", "moon", "stars",
                 "sea", "water", "shore", "waterfall",
@@ -1315,7 +1317,7 @@ def cmd_baseline(args):
     rows = []
     for e in cat["entries"]:
         if not matches(e, ["mi2"], ["blurry", "screenshot", "interface", "text", "title", "cutscene",
-                                    "map", "closeup"]):
+                                    "map", "closeup", "item", "concept-art"]):
             continue
         if not any(t in e.get("tags", []) for t in ("outdoor", "indoor")):
             continue
@@ -1583,15 +1585,32 @@ SHELVES = {
                    "Monkey Island 2 (1991), PC VGA screenshot"),
     "mi3-bg": ("game-1990s/mi3-1997/backgrounds", "mi3-bg", ["mi3"],
                "The Curse of Monkey Island (1997), background"),
-    "mi3-inv": ("game-1990s/mi3-1997/inventory", "mi3-inv", ["mi3", "item"],
+    "mi3-inv": ("items/mi3", "mi3-inv", ["mi3", "item"],
                 "The Curse of Monkey Island (1997), inventory item"),
     "mi1-bg": ("game-1990s/mi1-1990/backgrounds", "mi1-bg", ["mi1"],
                "The Secret of Monkey Island (1990), EGA background"),
-    "mi1-screen": ("game-1990s/mi1-1990/screens", "mi1-screen", ["mi1", "screenshot"],
-                   "The Secret of Monkey Island (1991 VGA floppy), PC VGA screenshot"),
+    # the VGA CD-ROM release (1992), whose inventory is pictures; the floppy release's text inventory is retired
+    "mi1-screen": ("game-1990s/mi1-1990/screens-cd", "mi1cd-screen", ["mi1", "screenshot"],
+                   "The Secret of Monkey Island (1992 VGA CD-ROM), PC screenshot"),
     "indy4-screen": ("game-1990s/indy4-1992/screens", "indy4-screen", ["indy4", "screenshot"],
                      "Indiana Jones and the Fate of Atlantis (1992), VGA screenshot"),
+    # each game's inventory items in a catalogue of their own (`items/<game>/`)
+    "mi1-inv": ("items/mi1", "mi1-inv", ["mi1", "item"],
+                "The Secret of Monkey Island (1992 VGA CD-ROM), inventory item"),
+    "mi2-inv": ("items/mi2", "mi2-inv", ["mi2", "item"],
+                "Monkey Island 2 (1991), inventory item"),
+    "indy4-inv": ("items/indy4", "indy4-inv", ["indy4", "item"],
+                  "Indiana Jones and the Fate of Atlantis (1992, DOS), inventory item"),
+    # the artists' concept art and line art, painted before the pixels (`concept-art/<game>/`); never in the gauge
+    "mi1-concept": ("concept-art/mi1", "mi1-concept", ["mi1", "concept-art"],
+                    "The Secret of Monkey Island, concept art"),
+    "mi2-concept": ("concept-art/mi2", "mi2-concept", ["mi2", "concept-art"],
+                    "Monkey Island 2, concept art"),
+    "mi3-concept": ("concept-art/mi3", "mi3-concept", ["mi3", "concept-art"],
+                    "The Curse of Monkey Island, concept art"),
 }
+# Concept art is painted, not pixels: no colour limit at import.
+PAINTED = {"mi1-concept", "mi2-concept", "mi3-concept"}
 # Where `gather` fills a shelf from: a fan gallery's pages, one per part of the game.
 # Never the 2010 or 2009 Special Editions. Pictures land as `<part>-<number or name>`
 # (`0-004.png`, the SCUMM room for MI2's backgrounds, the id the gauge knows); MI3's in `part<N>/`.
@@ -1603,11 +1622,21 @@ GATHER = {
     "mi3-bg": ("the-curse-of-monkey-island/screenshots/1/", range(5), "part{part}/{name}"),
     "mi3-inv": ("the-curse-of-monkey-island/inventory", [None], "{name}"),
     "mi1-bg": ("the-secret-of-monkey-island/screenshots/2/", range(3), "{part}-{name}"),
-    "mi1-screen": ("the-secret-of-monkey-island/screenshots/4/", range(5), "{part}-{name}"),
+    "mi1-screen": ("the-secret-of-monkey-island/screenshots/5/", range(5), "{part}-{name}"),
+    "mi1-inv": ("the-secret-of-monkey-island/inventory", [None], "{name}"),
+    "mi2-inv": ("monkey-island-2-lechucks-revenge/inventory", [None], "{name}"),
+    "mi1-concept": ("the-secret-of-monkey-island/concept-art", [None], "{name}"),
+    # a shelf filled from two pages: the parts are the pages (the concept art, then the line art)
+    "mi2-concept": ("monkey-island-2-lechucks-revenge/", ["concept-art", "line-art"], "{name}"),
+    "mi3-concept": ("the-curse-of-monkey-island/concept-art", [None], "{name}"),
     # a full address: Fate of Atlantis is on MojoDB's gallery, its pictures on db.scummbar.com
     "indy4-screen": ("https://preview.mojodb.com/screenshots/indiana-jones-and-the-fate-of-atlantis-vga",
                      [None], "{name}"),
 }
+# A gallery page also links pictures of other games (a sidebar): a shelf keeps only its game's.
+GATHER_ONLY = {"mi1-screen": "/MojoDB/mi1/", "mi1-inv": "/mi1/inventory/", "mi2-inv": "/mi2/inventory/",
+               "mi1-concept": "/MojoDB/mi1/", "mi2-concept": "/MojoDB/mi2/", "mi3-concept": "/MojoDB/cmi/"}
+# indy4-inv has no gallery: its items are cut from the inventory bar of the indy4-screen shelf (`cut-items`).
 PICTURE_EXT = (".png", ".gif", ".bmp", ".pcx", ".jpg", ".jpeg", ".webp")
 
 README_ROOT = """# The painter's reference library (local only, never committed: d223)
@@ -1618,8 +1647,11 @@ for its approach and never copied, traced or named in the game.
 - `game-1990s/mi2-1991/backgrounds/`: Monkey Island 2 as released in 1991, the VGA
   backgrounds without characters (at most 256 colours; the 2010 remake is refused).
 - `game-1990s/mi2-1991/screens/`: PC VGA screenshots with characters and the verb band.
-- `game-1990s/mi3-1997/backgrounds/part0..4/`, `inventory/`, `sheets/`: the second shelf.
-- `game-1990s/mi1-1990/backgrounds/` (EGA, 1990) and `screens/` (PC VGA, 1991): the third shelf.
+- `game-1990s/mi3-1997/backgrounds/part0..4/`, `sheets/`: the second shelf.
+- `game-1990s/mi1-1990/backgrounds/` (EGA, 1990) and `screens-cd/` (VGA CD-ROM, 1992): the third shelf.
+- `items/<game>/`: each game's inventory items, a catalogue of their own (Fate of Atlantis's cut from its
+  inventory bar by `refcat.py cut-items`).
+- `concept-art/<game>/`: the artists' concept art and line art, painted before the pixels.
 - `game-1990s/indy4-1992/screens/`: Indiana Jones and the Fate of Atlantis, VGA screens: the fourth.
 - `questions/`: marked sheets for asking the maintainer (`refcat.py mark`).
 - Keri's photographs and the photo map: `private/keri/` (`photos.json`).
@@ -1727,7 +1759,7 @@ def cmd_import(args):
         if eid in ids or fp["pixel"] in pixels:
             print(f"skip {path}: already {eid if eid in ids else pixels[fp['pixel']]}", file=sys.stderr)
             skipped += 1; continue
-        if "mi2" in base_tags and colours > 256:
+        if "mi2" in base_tags and colours > 256 and args.shelf not in PAINTED:
             print(f"skip {path}: {colours} colours, not the 1991 original", file=sys.stderr)
             skipped += 1; continue
         tags = list(base_tags)
@@ -1809,8 +1841,8 @@ def gallery_links(html):
     """The full-size pictures a gallery page links (not its small `mini` previews), the inventory
     page's items, and the pictures a MojoDB gallery links on db.scummbar.com."""
     import re
-    return sorted(set(re.findall(r'/MojoDB/[^"]*/full[^"/]*\.(?:png|gif|jpg)', html, re.I))
-                  | set(re.findall(r'href="(/games/screenshots/cmi/inventory/+[^"/]+\.gif)"', html, re.I))
+    return sorted(set(re.findall(r'/MojoDB/[^"]*/full[^"/]*\.(?:png|gif|jpe?g)', html, re.I))
+                  | set(re.findall(r'href="(/games/screenshots/[a-z0-9]+/inventory/+[^"/]+\.gif)"', html, re.I))
                   | set(re.findall(r'href="(https://db\.scummbar\.com/[^"]+\.(?:png|gif|jpg))"', html, re.I)))
 
 
@@ -1831,6 +1863,8 @@ def cmd_gather(args):
                 failed += 1
                 continue
             for link in gallery_links(html):
+                if shelf in GATHER_ONLY and GATHER_ONLY[shelf] not in link:
+                    continue
                 rel = pattern.format(part=part, name=gallery_name(link))
                 if rel in seen:  # two links of the gallery that name the same picture file
                     print(f"  {link} gives {rel} again: kept the first", file=sys.stderr)
@@ -1863,6 +1897,46 @@ def cmd_gather(args):
               + (f", {left} left out as dropped" if left else "")
               + (f", {failed} failed (run gather again)" if failed else "") + f", in {folder}")
     print("refcat: next, refcat.py import <folder> --shelf <shelf> --source \"scummbar.com MojoDB\"")
+
+
+# Fate of Atlantis's inventory bar (DOS VGA, 320 x 200): two rows of five cells right of the verbs, each a
+# 30 x 22 picture inside a one-pixel frame, on an olive ground.
+INDY4_BAR = {"x": (162, 194, 226, 258, 290), "y": (154, 178), "w": 30, "h": 22,
+             "frame": ((161, 153), (161, 177)), "frame_rgb": (93, 80, 61), "ground_rgb": (80, 68, 48)}
+
+
+def cmd_cut_items(args):
+    """Cut Fate of Atlantis's inventory items out of the bar of every indy4 screen that shows it, one picture
+    per item (a cell that is all ground is empty; one a little different from a kept one, such as the item in
+    use, is the same item), into its item shelf's folder, ready for `import --shelf indy4-inv`."""
+    from PIL import Image, ImageChops, ImageStat
+    src = os.path.join(CATALOG, SHELVES["indy4-screen"][0])
+    out = os.path.join(CATALOG, SHELVES["indy4-inv"][0])
+    os.makedirs(out, exist_ok=True)
+    b = INDY4_BAR
+    near = lambda a, c, t: all(abs(x - y) <= t for x, y in zip(a, c))
+    kept = []
+    for name in sorted(os.listdir(src)):
+        if not name.lower().endswith(PICTURE_EXT):
+            continue
+        im = Image.open(os.path.join(src, name)).convert("RGB")
+        if im.size != (320, 200):
+            im = im.resize((320, 200), Image.NEAREST)
+        if not all(near(im.getpixel(p), b["frame_rgb"], 14) for p in b["frame"]):
+            continue  # no bar: a cutscene, a title or a close-up
+        for y in b["y"]:
+            for x in b["x"]:
+                cell = im.crop((x, y, x + b["w"], y + b["h"]))
+                if sum(not near(p, b["ground_rgb"], 10) for p in cell.getdata()) < 25:
+                    continue
+                if any(sum(ImageStat.Stat(ImageChops.difference(cell, k)).mean[:2]) < 14 for k, _ in kept):
+                    continue
+                kept.append((cell, name))
+    with open(os.path.join(out, "sources.tsv"), "w", encoding="utf-8") as f:
+        for i, (cell, name) in enumerate(kept, 1):
+            cell.save(os.path.join(out, f"{i:03d}.png"))
+            f.write(f"{i:03d}.png\t{name}\n")
+    print(f"refcat: {len(kept)} items cut into {out}; next, refcat.py import {out} --shelf indy4-inv")
 
 
 def cmd_list(args):
@@ -1965,6 +2039,8 @@ def main():
     s.add_argument("--drop", action="store_true"); s.set_defaults(f=cmd_dupes)
     s = sub.add_parser("gather", help="download a shelf (or every shelf) from its fan gallery")
     s.add_argument("--shelf", choices=tuple(GATHER)); s.set_defaults(f=cmd_gather)
+    s = sub.add_parser("cut-items", help="cut Fate of Atlantis's inventory items out of its screens' bar")
+    s.set_defaults(f=cmd_cut_items)
     s = sub.add_parser("import", help="catalogue a folder of pictures on one shelf in one go")
     s.add_argument("dir"); s.add_argument("--shelf", required=True, choices=tuple(SHELVES))
     s.add_argument("--source", help="where the batch came from (also in the shelf's README)")

@@ -589,9 +589,11 @@ function piano(b: Builder, awake: boolean, lit: boolean): void {
   for (const c of PIANO_CANDLES) {
     b.rod([c.x, 0.9, 0.45], [c.x, 0.9, c.z], 0.012, 0.012, plain(BRASS), G.piano + 101);
     b.rod([c.x, 0.9, c.z], [c.x, 0.925, c.z], 0.035, 0.028, plain(BRASS), G.piano + 101);
-    b.rod([c.x, 0.925, c.z], [c.x, c.y - 0.035, c.z], 0.017, 0.015, plain(colour(0xf2e6cc), 0.05), G.piano + 101);
+    // a white wax candle, fat enough to read as one (vocabulary/props.md: a white body, a dark wick, a small yellow-orange flame)
+    b.rod([c.x, 0.925, c.z], [c.x, c.y - 0.045, c.z], 0.026, 0.024, plain(colour(0xfaf2e2), 0.05), G.piano + 101);
     if (!lit) continue;
-    const flame = b.blob([c.x, c.y, c.z], [0.016, 0.034, 0.016], 0, (d) => { tint(d, colour(0xffe27a)); d.emit = 1.4; }, G.piano + 102);
+    b.rod([c.x, c.y - 0.045, c.z], [c.x, c.y - 0.03, c.z], 0.004, 0.004, plain(colour(0x2a1a14)), G.piano + 102);
+    const flame = b.blob([c.x, c.y + 0.01, c.z], [0.03, 0.06, 0.03], 0, (d) => { tint(d, colour(0xffb43c)); d.emit = 2.2; }, G.piano + 102);
     flame.shadow = false;
   }
   // two brass pedals
@@ -1342,7 +1344,7 @@ const HOURS: Record<SkyPhase, Hour> = {
   day: { ambient: [0.34, 0.3, 0.38], toSun: SUN_BY_DAY, sun: [1.2, 1.1, 0.9], windows: 0.9, tint: [1.12, 1.02, 0.84], lamps: 0, fire: false, pages: 0.22 },
   dawn: { ambient: [0.27, 0.25, 0.4], toSun: towards(-1, 0.24, -0.42), sun: [1.2, 0.78, 0.72], windows: 0.42, tint: [0.92, 0.84, 1.2], lamps: 0.55, fire: false, pages: 0.2 },
   dusk: { ambient: [0.27, 0.22, 0.32], toSun: towards(0.34, 0.2, -1), sun: [1.2, 0.74, 0.5], windows: 0.34, tint: [1.2, 0.98, 0.74], lamps: 0.9, fire: true, pages: 0.2 },
-  night: { ambient: [0.095, 0.105, 0.2], toSun: towards(0.34, 0.42, -1), sun: [0.3, 0.42, 0.7], windows: 0.3, tint: [0.92, 1.06, 1.34], lamps: 1, fire: true, pages: 0 },
+  night: { ambient: [0.095, 0.105, 0.2], toSun: towards(0.34, 0.42, -1), sun: [0.3, 0.42, 0.7], windows: 0.13, tint: [0.92, 1.06, 1.34], lamps: 1, fire: true, pages: 0 },
 };
 
 /**
@@ -1407,7 +1409,7 @@ export function roomSet(hour: RoomHour, awake: RoomAwake = {}, busy = false): Ro
   // the piano's candles: a small warm pool on the keys' lid, the music desk and the wall behind
   if (h.lamps > 0) for (const c of PIANO_CANDLES) {
     const at = leantPoint(LEANS.piano, c);
-    lamps.push({ x: at.x, y: at.y + 0.02, z: at.z + 0.03, far: false, r: 1.15 * h.lamps, g: 0.8 * h.lamps, b: 0.42 * h.lamps, reach: 0.75, size: 0.03, flickers: false });
+    lamps.push({ x: at.x, y: at.y + 0.02, z: at.z + 0.03, far: false, r: 1.7 * h.lamps, g: 1.05 * h.lamps, b: 0.44 * h.lamps, reach: 1.2, size: 0.03, flickers: false });
   }
   // what the daylight throws back from the room's near end onto the things that face the viewer: without it the piano,
   // between two bright windows, is a dark shape, and a painted room keeps its main thing readable
@@ -1423,9 +1425,9 @@ export function roomSet(hour: RoomHour, awake: RoomAwake = {}, busy = false): Ro
     const k = hour.lamps ? [1.1 * h.lamps, 0.75 * h.lamps, 0.38 * h.lamps] : [day[0] * 1.1, day[1] * 1.15, day[2] * 1.3];
     lamps.push({ x: at[0], y: at[1], z: at[2], far: false, r: k[0]!, g: k[1]!, b: k[2]!, reach: 2.2, size: 0.2, flickers: false });
   }
-  if (deskLit) lamps.push({ x: lamp.x, y: lamp.y - 0.06, z: lamp.z, far: false, r: 1.5 * h.lamps, g: 1.08 * h.lamps, b: 0.62 * h.lamps, reach: 1.9, size: 0.05, flickers: false });
+  if (deskLit) lamps.push({ x: lamp.x, y: lamp.y - 0.06, z: lamp.z, far: false, r: 2.6 * h.lamps, g: 1.55 * h.lamps, b: 0.6 * h.lamps, reach: 2.0, size: 0.05, flickers: false });
   if (hour.lamps) {
-    lamps.push({ x: hung.x - 0.1, y: hung.y, z: hung.z, far: false, r: 0.62 * h.lamps, g: 0.44 * h.lamps, b: 0.25 * h.lamps, reach: 1.05, size: 0.04, flickers: false });
+    lamps.push({ x: hung.x - 0.1, y: hung.y, z: hung.z, far: false, r: 1.2 * h.lamps, g: 0.74 * h.lamps, b: 0.32 * h.lamps, reach: 1.5, size: 0.04, flickers: false });
   }
   return {
     scene: b.finish(),

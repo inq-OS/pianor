@@ -3,7 +3,7 @@
 ## Plank walks, shacks and posts on crooked legs
 - Nothing is straight or level: walks sag between legs, every leg and post leans its own way, roofs sag and their corners curl.
 - Planks are fat, each with a pale top edge and a dark gap behind it; far off they melt into one band.
-- The view itself is bent: posts and masts fan outward toward the edges, level lines bow.
+- The view itself is bent here: posts and masts fan outward toward the edges. Across MI2 that room-wide fan is a choice for about one room in ten; elsewhere each thing leans on its own, 1 to 4 degrees ([mi-quirks.md](mi-quirks.md) section 1).
 - Every thing has a dark line round it; inside it, few flat tones.
 - Light comes from a few warm points (a lantern, a lit window, a doorway) in an otherwise one-hue night.
 - A big dark thing near the viewer leans across a corner (Scabb: a post with a hanging board).

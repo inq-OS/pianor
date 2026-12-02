@@ -210,3 +210,26 @@ What it asks of our room, and how far it is built (d111, art-direction rule 26);
 | 7. Heaps and crooked stacks | built (pass 5): three ragged stacks of music by the door, one slumped toward the next, and small crooked books on the chest; a TODO above for more |
 
 - TODO(painter, R2): the basket's rolls are too thin.
+
+## From the MI subject studies
+
+What the subject studies of the 1991 game (projects/painter/vocabulary/) find in this picture. Sizes are at MI2's 320-wide pixels (double them for ours). Left alone as decided: the violet darks on the wood (d128), the room's blue-violet shade, the foreground paper in the room's light.
+
+**Furniture and light**
+- TODO(painter, R2): the room at night is 1.8% warm with the desk lamp, the piano's candles and the stove all lit; lamp-lit wooden rooms in MI2 are 14% to 28% warm. Let the three lights take whole planes facing them (the piano's front and keys, the desk top and the wall over it, the floor and bricks before the stove), staying under the vivid limit pass 3 set (vocabulary/furniture.md; mi2-bg-0-013, mi2-bg-0-009, mi2-bg-0-015, mi2-bg-0-008, mi2-bg-0-011).
+- TODO(painter, R2): by day the curtains and the bed cover reach pure white (8% to 9% of their pixels over L* 95); MI2's white linen tops out at about L* 88 and is shaded lilac-blue (h 259 to 285, C 9 to 17) (vocabulary/furniture.md; mi2-bg-1-056, mi2-bg-2-043, mi2-bg-2-044).
+- IDEA(painter): the portrait over the piano painted into the room's light: a gold frame of 2 to 4 px with an orange-brown inner line, the face as a few soft shapes, the frame tilting a little with its wall (vocabulary/furniture.md; mi2-bg-1-055, mi2-bg-2-042, mi2-bg-0-013).
+- IDEA(painter): when the shelf of jugs by the stove is painted, each board a lit 3 px slab over 2 to 4 rows of near-black, sticking out 2 to 4 px past its brackets, 4 to 6 jugs of unlike sizes, the brackets ending in a scroll (vocabulary/furniture.md; mi2-bg-1-057, mi2-bg-2-029, mi2-bg-1-056).
+- IDEA(painter): KERI-TODO first: does the real room have a ceiling lamp or anything hung from its beams? MI2's rooms hang 1 to 3 things from the ceiling and ours hangs none; paint one only if the real room has it (vocabulary/furniture.md; mi2-bg-0-009, mi2-bg-0-012, mi2-bg-1-056).
+
+**Props**
+- TODO(painter, R2): the piano's two candles read as grey sticks at night: bodies 1 to 2 px wide and a single near-white pixel for a flame; a candle is a white body about 1/25 to 1/35 of the table it stands on, a dark wick and a 1 to 2 px yellow-orange flame (vocabulary/props.md; mi2-bg-0-008, mi2-bg-0-011, mi2-bg-3-074).
+- IDEA(painter): the door's iron strap hinges are straight dark bars with square ends; end each in a curl or spear tip 4 to 8 px across, with a 1 px pale rim along its lit edge (vocabulary/props.md; mi2-bg-2-041, mi2-bg-0-016, mi2-bg-0-007).
+- IDEA(painter): the desk lamp's shade at night is one flat white; a 1 to 2 px orange ring where it meets the dark and one warm step inside its rim make it lit glass (vocabulary/props.md; mi2-bg-0-007, mi2-bg-0-014).
+- IDEA(painter): the mug and the book on the tea table already sit on a dark foot line; a hard tail 2 to 4 px long on the side away from the window would seat them as MI2's close-ups do, in the room's blue-violet shade (vocabulary/props.md; mi2-bg-2-031, mi2-bg-2-032).
+
+**Window**
+- TODO(painter, R2): the lighthouse lantern in the left window at night has a deep orange spatter (L* about 57, C about 82) on one side only; MI2's halo over open sky is pale cream (L* 68 to 71, C 37 to 51) all round, and far off a 1 to 2 px warm rim inside a pale cyan ring (vocabulary/sky.md; mi2-bg-0-007, mi2-bg-0-014).
+- TODO(painter, R2): at night the sea in the windows starts at L* 6 to 8, under panes of sky at L* 23; a night sea starts lighter than the sky at the horizon. The shared hours carry it (the knoll's question to the architect) (vocabulary/water.md; mi2-bg-0-023, mi2-bg-0-004).
+
+By day the window sea already matches MI2's dark far band (mi2-bg-2-028, mi2-bg-1-046). Rocks, trees, bushes and outdoor ground do not appear; grass.md's table row for this window (level green stripes) is out of date.
