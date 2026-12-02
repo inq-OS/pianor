@@ -56,9 +56,9 @@ test.describe('main menu (ft_1_07.AC2)', () => {
     const errors = await openGame(page);
     await openProfiles(page);
     const texts = await sceneTexts(page, 'profiles');
-    expect(texts).toEqual(expect.arrayContaining(['Pianor', 'TUVI', 'VINT', 'KIUR', 'PÄÄSU']));
-    // no "Who is playing?" (the choice is implied), and the "+", the piano and the gear are pictures
-    for (const gone of ['Who is playing?', 'New player', 'Credits', 'Admin', 'Piece maker', 'Credits and admin']) expect(texts).not.toContain(gone);
+    expect(texts).toEqual(expect.arrayContaining(['TUVI', 'VINT', 'KIUR', 'PÄÄSU']));
+    // no name board (the title goes to the sky later), no "Who is playing?" (the choice is implied), and the "+", the piano and the gear are pictures
+    for (const gone of ['Pianor', 'Who is playing?', 'New player', 'Credits', 'Admin', 'Piece maker', 'Credits and admin']) expect(texts).not.toContain(gone);
     // the four players come first, in order; TUVI is the active player of a new game and so the only marked line
     const active = await buttonActive(page, 'profiles');
     expect(active.slice(0, 4)).toEqual([true, false, false, false]);

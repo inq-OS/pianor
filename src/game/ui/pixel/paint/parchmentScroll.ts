@@ -16,12 +16,14 @@ import { bayer, noise2 } from './noise';
  * (a tilted pixel font no longer reads), so the box is the largest upright box the slanted sheet holds.
  */
 
-/** The scroll's skin, dark to light: burnt umber through ochre and honey to cream. */
-const SKIN = [0x4a2a12, 0x6a3e18, 0x8a5420, 0xa66c2a, 0xbe8634, 0xd09e42, 0xdcb458, 0xe6c672, 0xeed68e, 0xf3e2aa, 0xf7ecc6, 0xfbf5e0] as const;
-const LINE = 0x2e1a0c, SHADOW = 0x1c1850, HOLLOW = 0x24140a, RED = 0x9a2418;
+/** The scroll's skin, dark to light: olive in the deepest shade, then ochre and honey, cream, and a highlight near white. */
+const SKIN = [0x2c2a14, 0x48401e, 0x6a5826, 0x8e7030, 0xae883a, 0xc6a046, 0xd8b458, 0xe6c870, 0xefd78e, 0xf4e4ae, 0xf8eecb, 0xfcf7e6, 0xfffdf4] as const;
+/** The warm peach in the lower half of a rolled part, as the concept art lays it under the highlight. */
+const PEACH = [0xe0b47c, 0xecc898] as const;
+const LINE = 0x2a2210, SHADOW = 0x1c1850, HOLLOW = 0x22261a, RED = 0x9a2418;
 /** The scroll's colours: place 0 is never painted, then the skin, its line, the shadow, the roll's hollow and the red ink. */
-export const PARCHMENT_SCROLL_PALETTE: readonly number[] = [0x000000, ...SKIN, LINE, SHADOW, HOLLOW, RED];
-const SKIN0 = 1, LINE_AT = 1 + SKIN.length, SHADOW_AT = LINE_AT + 1, HOLLOW_AT = LINE_AT + 2, RED_AT = LINE_AT + 3;
+export const PARCHMENT_SCROLL_PALETTE: readonly number[] = [0x000000, ...SKIN, LINE, SHADOW, HOLLOW, RED, ...PEACH];
+const SKIN0 = 1, LINE_AT = 1 + SKIN.length, SHADOW_AT = LINE_AT + 1, HOLLOW_AT = LINE_AT + 2, RED_AT = LINE_AT + 3, PEACH_AT = LINE_AT + 4;
 /** Where the words are written the skin is never darker than this (0 umber, 1 cream): the ink must read on it (AX-0). */
 const WORD_FLOOR = 0.62;
 
@@ -37,25 +39,27 @@ const REF = {
 } as const;
 
 /** The roll: its axis from the open (left) end to the far end, its radius, the open end's face, the far end's face. */
-const ROLL = { a: [58, 86] as P, b: [226, 48] as P, r: 17, face: { c: [50, 87] as P, rx: 21, ry: 25 }, cap: { rx: 5 } } as const;
+const ROLL = { a: [58, 86] as P, b: [226, 48] as P, r: 19, face: { c: [48, 89] as P, rx: 23, ry: 27 }, inner: { c: [37, 99] as P, rx: 9, ry: 12 }, cap: { rx: 5 } } as const;
 
 /** The sheet's outline (clockwise from under the roll's left end), its curl's two edges, and the strokes of ink. */
 const SHEET: readonly P[] = [
   [66, 84], [222, 50], [224, 62], [232, 80], [240, 100], [246, 124], [249, 150], [249, 180], [246, 204], [240, 218],
-  [236, 223], [229, 228], [233, 233], [229, 246], [226, 262], [232, 272], [210, 302], [150, 329], [100, 348], [80, 356],
+  [236, 223], [229, 228], [233, 233], [229, 246], [226, 262], [240, 271], [254, 293], [200, 316], [150, 334], [110, 350], [80, 357],
   [66, 357], [56, 350], [51, 336], [50, 316], [54, 290], [60, 265], [64, 240], [63, 210], [60, 180], [58, 150], [62, 125], [66, 104],
 ];
 const LIP_TOP: readonly P[] = [
-  [90, 349], [100, 336], [108, 325], [112, 320], [117, 312], [121, 319], [126, 310], [131, 318], [137, 309], [142, 316],
-  [148, 312], [180, 294], [210, 277], [240, 263], [258, 255], [270, 249],
+  [90, 349], [100, 336], [108, 328], [112, 323], [117, 314], [121, 321], [126, 312], [131, 319], [137, 310], [142, 317],
+  [150, 311], [180, 297], [210, 284], [240, 271], [267, 258],
 ];
-const LIP_FOOT: readonly P[] = [[270, 249], [268, 262], [264, 274], [240, 288], [210, 302], [150, 329], [100, 349], [88, 354]];
+const LIP_FOOT: readonly P[] = [[267, 258], [262, 276], [254, 293], [230, 303], [200, 316], [150, 334], [110, 350], [90, 356]];
 const STROKES: readonly (readonly [P, P])[] = [
   [[50, 300], [61, 297]], [[50, 309], [59, 307]], [[247, 121], [237, 124]], [[247, 129], [240, 131]], [[238, 215], [231, 217]],
-  [[252, 263], [240, 268]], [[249, 270], [236, 276]], [[62, 128], [71, 126]],
+  [[258, 259], [246, 265]], [[257, 263], [247, 268]], [[62, 128], [71, 126]],
 ];
 /** Ink strokes along the roll: where along it (0 open end, 1 far end) and how far down across it (0 top, 1 foot). */
-const ROLL_STROKES: readonly (readonly [number, number, number])[] = [[0.55, 0.72, 0.22], [0.68, 0.86, 0.32], [0.18, 0.34, 0.74], [0.8, 0.92, 0.62]];
+const ROLL_STROKES: readonly (readonly [number, number, number])[] = [
+  [0.5, 0.74, 0.2], [0.66, 0.9, 0.3], [0.78, 0.97, 0.14], [0.12, 0.3, 0.66], [0.2, 0.46, 0.76], [0.6, 0.8, 0.6], [0.86, 0.98, 0.46],
+];
 
 /** A smooth path through `points` (Catmull-Rom), about one point per reference pixel. */
 function smooth(points: readonly P[], closed: boolean): P[] {
@@ -147,31 +151,46 @@ function axis(s: number, band: readonly [number, number], extra: number) {
 }
 
 /** What lies at a point of the scroll, back to front. */
-const NONE = 0, SHEET_PART = 1, LIP = 2, ROLLED = 3, CAP = 4, FACE = 5;
+const NONE = 0, SHEET_PART = 1, LIP = 2, ROLLED = 3, CAP = 4, FACE = 5, INNER = 6;
+
+/** How a point of a part is painted: a place on the skin's run (0 olive shade, 1 near white), the peach (0 to 1), or the hollow. */
+type Tone = { v: number } | { peach: number } | 'hollow';
 
 /**
- * How light the curl, the roll and its two ends are at a point (0 umber, 1 cream), from where the point lies across and
- * along the part; null where the roll's open end shows its dark hollow.
+ * How the curl, the roll and its ends are painted at a point, from where it lies across the part (0 its top edge, 1 its
+ * foot) and along it. Each is a rolled or bent sheet lit from the upper left: a near-white highlight, cream, the warm
+ * peach under it, ochre and olive at its foot.
  */
-function partLight(part: number, across: number, along: number): number | null {
+function partTone(part: number, across: number, along: number): Tone {
+  const t = across;
   if (part === LIP) {
-    // the curl turns toward the eye: ochre at the fold, a cream highlight along it, burnt umber underneath, paler to its point
-    const t = across;
-    const v = t < 0.2 ? 0.4 + t * 1.6 : t < 0.55 ? 0.72 + (0.5 - Math.abs(t - 0.38) * 2) * 0.22 : 0.78 - (t - 0.55) * 1.3;
-    return v + 0.12 * Math.max(0, along - 0.5) - 0.12 * Math.max(0, 0.3 - along);
+    // the foot's strip, bent toward the eye and seen nearly edge on: a white rim along its top, cream, peach, ochre under
+    if (t < 0.14) return { v: 1 };
+    if (t < 0.45) return { v: 0.88 + 0.06 * Math.max(0, along - 0.6) };
+    if (t < 0.8) return { peach: 0.5 + 0.5 * along };
+    return { v: 0.55 };
   }
   if (part === ROLLED) {
-    // a round bar lit from above: a pale rim, cream, honey, ochre, umber at its foot; paler toward its far end
-    const t = across;
-    const v = t < 0.08 ? 0.72 : t < 0.38 ? 0.96 - (t - 0.08) * 0.4 : 0.84 - (t - 0.38) * 1.15;
-    return v + 0.06 * along - 0.08 * Math.max(0, 0.15 - along) * 4;
+    // a fat paper tube: its lit rim, a band of near white, cream, peach, ochre, olive at its foot
+    if (t < 0.06) return { v: 0.72 };
+    if (t < 0.32) return { v: 1 - (t - 0.06) * 0.3 - 0.06 * Math.max(0, 0.2 - along) * 5 };
+    if (t < 0.52) return { v: 0.86 - 0.04 * Math.max(0, 0.2 - along) * 5 };
+    if (t < 0.76) return { peach: 0.3 + 0.7 * along };
+    if (t < 0.9) return { v: 0.48 };
+    return { v: 0.28 };
   }
-  if (part === CAP) return 0.86 - Math.abs(across) * 0.2 + (along > 0 ? 0.08 : 0);
-  // the open end: the outer turn's cut edge, then one turn of paper curling in from the rim, a hook into the dark hollow
-  const r = across, a = along, lit = Math.max(0, -Math.sin(a + 0.5));
-  if (r > 0.84) return 0.6 + 0.34 * lit;
-  const turn = ((((a - 2.2) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI)) / (2 * Math.PI);
-  return turn < 0.9 && Math.abs(r - (0.8 - turn * 0.5)) < 0.09 + 0.06 * (1 - turn) ? 0.48 + 0.4 * lit : null;
+  if (part === CAP) return { v: 0.9 - Math.abs(across) * 0.25 };
+  if (part === INNER) {
+    // the inner turns poking out of the open end: a duller tube end, dark in its middle
+    // its side, running into the hollow: lit along its top
+    if (across > 1) return { v: along < -0.5 ? 0.62 : along < 0.4 ? 0.42 : 0.24 };
+    const lit = Math.max(0, -Math.sin(along + 0.6));
+    return across > 0.5 ? { v: 0.36 + 0.34 * lit } : { v: 0.1 };
+  }
+  // the open end: the outer turn of paper flares round it, lit at the upper left; inside, the dark hollow
+  const lit = Math.max(0, -Math.sin(along + 0.7));
+  if (across > 0.74) return { v: 0.5 + 0.48 * lit };
+  return Math.sin(along) > 0.45 && across > 0.5 ? { v: 0.16 } : 'hollow';
 }
 
 /** A painted scroll: its picture, its colours, and where in the picture the box asked for lies (fine pixels). */
@@ -181,14 +200,17 @@ export interface ParchmentScroll {
   box: { x: number; y: number; w: number; h: number };
 }
 
-/** The rows the scroll takes over and under its box at full size (its roll, its curl and its shadow), in reference pixels. */
-const OVERHEAD = REF.frame.y1 - REF.frame.y0 - REF.box.h;
+/** The rows the scroll takes over its box (the roll) and under it (the curl and the shadow) at full size, in reference pixels. */
+const ABOVE = REF.box.y - REF.frame.y0, BELOW = REF.frame.y1 - REF.box.y - REF.box.h;
+
+/** The most fine rows a scroll may reach over its box and under it: its roll and curl shrink to keep to them. */
+export interface ScrollRoom { above: number; below: number }
 /** The least and most the scroll's roll and curl are scaled. */
-const SCALE = { least: 0.6, most: 1.3 } as const;
+const SCALE = { least: 0.6, most: 1 } as const;
 
 /** The scroll's measure round a box: its two stretched axes, the picture's corner in fine pixels, its size, and where the box lies in it. */
-function frameOf(width: number, height: number, room?: number) {
-  const fits = room === undefined ? SCALE.most : (room - height - 1) / OVERHEAD;
+function frameOf(width: number, height: number, room?: ScrollRoom) {
+  const fits = room === undefined ? SCALE.most : Math.min(room.above / ABOVE, (room.below - 1) / BELOW);
   const s = Math.max(SCALE.least, Math.min(SCALE.most, fits, Math.min(width / REF.box.w, height / REF.box.h)));
   const bandX = REF.stretchX[1] - REF.stretchX[0], bandY = REF.stretchY[1] - REF.stretchY[0];
   const ex = Math.max(-0.9 * s * bandX, width - s * REF.box.w), ey = Math.max(-0.9 * s * bandY, height - s * REF.box.h);
@@ -200,7 +222,7 @@ function frameOf(width: number, height: number, room?: number) {
 }
 
 /** Where a box of `width` by `height` fine pixels lies in its scroll's picture, and how large the picture is (as `paintParchmentScroll` paints it). */
-export function parchmentScrollFrame(width: number, height: number, room?: number): { box: ParchmentScroll['box']; size: { w: number; h: number } } {
+export function parchmentScrollFrame(width: number, height: number, room?: ScrollRoom): { box: ParchmentScroll['box']; size: { w: number; h: number } } {
   const { box, size } = frameOf(width, height, room);
   return { box, size };
 }
@@ -208,10 +230,10 @@ export function parchmentScrollFrame(width: number, height: number, room?: numbe
 /**
  * The scroll round a box of `width` by `height` fine pixels (what the screen writes on it). `rule`, if given, is the row
  * in the box (fine pixels from its top) of a red flourish drawn across it, under the pictures at its head. `room`, if
- * given, is the most fine rows the whole picture may take: the roll and the curl shrink (never under `SCALE.least`) so
- * the scroll keeps to it.
+ * given, is the most fine rows the picture may reach over the box and under it: the roll and the curl shrink (never under
+ * `SCALE.least`) so the scroll keeps to it.
  */
-export function paintParchmentScroll(width: number, height: number, rule?: number, room?: number): ParchmentScroll {
+export function paintParchmentScroll(width: number, height: number, rule?: number, room?: ScrollRoom): ParchmentScroll {
   const { X, Y, ox, oy, size, box } = frameOf(width, height, room);
   const out = createBitmap(size.w, size.h);
   const part = new Uint8Array(out.width * out.height);
@@ -228,6 +250,11 @@ export function paintParchmentScroll(width: number, height: number, rule?: numbe
     const fx = rx - ROLL.face.c[0], fy = ry - ROLL.face.c[1];
     const fu = (fx * Math.cos(-tilt) - fy * Math.sin(-tilt)) / ROLL.face.rx, fv = (fx * Math.sin(-tilt) + fy * Math.cos(-tilt)) / ROLL.face.ry;
     const far = Math.hypot(fu, fv);
+    // the inner turns poke out of the open end, down and to the left, past its rim
+    const ix = rx - ROLL.inner.c[0], iy = ry - ROLL.inner.c[1];
+    const iu = (ix * Math.cos(-tilt) - iy * Math.sin(-tilt)) / ROLL.inner.rx, iv = (ix * Math.sin(-tilt) + iy * Math.cos(-tilt)) / ROLL.inner.ry;
+    const inner = Math.hypot(iu, iv), tube = iu > 0 && Math.abs(iv) <= 1 && far <= 1;
+    if (inner <= 1 || tube) return { part: INNER, v: inner <= 1 ? inner : 2, t: inner <= 1 ? Math.atan2(iv, iu) : iv };
     if (far <= 1) return { part: FACE, v: far, t: Math.atan2(fv, fu) };
     const along = ((rx - ax) * ux + (ry - ay) * uy) / rl, across = (rx - ax) * -uy + (ry - ay) * ux;
     const cu = (along - 1) * rl / ROLL.cap.rx;
@@ -250,13 +277,16 @@ export function paintParchmentScroll(width: number, height: number, rule?: numbe
     const underRoll = Math.max(0, across - ROLL.r) * (along > -0.1 && along < 1.05 ? 1 : 3);
     const c = Math.max(0, cell(rx, ry)), dLip = F.top[c]!, dEdge = F.edge[c]!;
     const leftSide = Math.max(0, 1 - (rx - 50) / 60), rightSide = Math.max(0, 1 - (250 - rx) / 40);
-    let v = 0.9;
-    v -= 0.42 * Math.exp(-underRoll / 9);
-    v -= 0.45 * Math.exp(-dLip / 18) * (0.7 + 0.7 * Math.max(0, 1 - (rx - 90) / 120));
-    v -= 0.3 * Math.exp(-dEdge / 10);
-    v -= 0.3 * leftSide * leftSide + 0.16 * rightSide;
-    v -= 0.26 * Math.max(0, (ry - 270) / 80) * Math.max(0, 1 - (rx - 50) / 110);
-    v += 0.1 * Math.exp(-(((rx - 120) / 60) ** 2 + ((ry - 175) / 60) ** 2));
+    let v = 0.76;
+    // the roll's shadow on the sheet, the sheet bending into the curl, its edges, its left side turned from the light
+    v -= 0.5 * Math.exp(-underRoll / 8);
+    v -= 0.62 * Math.exp(-dLip / 16) * (0.6 + 0.6 * Math.max(0, 1 - (rx - 90) / 120));
+    v -= 0.26 * Math.exp(-dEdge / 5);
+    v -= 0.3 * leftSide * leftSide - 0.06 * rightSide;
+    v -= 0.16 * Math.max(0, (ry - 270) / 80) * Math.max(0, 1 - (rx - 50) / 110);
+    // the sheet waves across: a pale swell left of its middle, a shallow trough right of it, pale again at its right edge
+    v += 0.1 * Math.cos(((rx - 120) / 150) * 2 * Math.PI) * Math.min(1, (ry - 90) / 60);
+    v += 0.1 * Math.exp(-(((rx - 115) / 50) ** 2 + ((ry - 185) / 70) ** 2));
     v += (noise2(rx / 14, ry / 6, 912) - 0.5) * 0.08;
     return v;
   };
@@ -278,16 +308,17 @@ export function paintParchmentScroll(width: number, height: number, rule?: numbe
         continue;
       case SHEET_PART: v = sheetLight(rx, ry); if (inBox(x, y)) v = Math.max(v, WORD_FLOOR + (v - WORD_FLOOR) * 0.3); break;
       default: {
-        const light = partLight(w.part, w.v, w.t);
-        if (light === null) { out.pixels[i] = HOLLOW_AT; continue; }
-        v = light;
+        const tone = partTone(w.part, w.v, w.t);
+        if (tone === 'hollow') { out.pixels[i] = HOLLOW_AT; continue; }
+        if ('peach' in tone) { out.pixels[i] = PEACH_AT + (tone.peach > bayer(x, y) ? 1 : 0); continue; }
+        v = tone.v;
       }
     }
     out.pixels[i] = skin(v, x, y);
   }
 
   // a dark line round the scroll and between its parts (on the nearer part), the strokes of ink, the flourish
-  const front = (p: number) => (p === FACE ? 5 : p === CAP ? 4 : p === ROLLED ? 3 : p === LIP ? 2 : p === SHEET_PART ? 1 : 0);
+  const front = (p: number) => (p === INNER ? 6 : p === FACE ? 5 : p === CAP ? 4 : p === ROLLED ? 3 : p === LIP ? 2 : p === SHEET_PART ? 1 : 0);
   const lines: number[] = [];
   for (let y = 0; y < out.height; y++) for (let x = 0; x < out.width; x++) {
     const p = part[y * out.width + x]!;

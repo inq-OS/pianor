@@ -69,7 +69,7 @@ export const LANTERN_WAY: WindWay = 1;
 /** The light in the lens: how many looks its glow has. */
 export const LIGHT_LOOKS = 3;
 
-/** The moon's place in the night's sky: over the island's far end, clear of the game's name and the sheet of names, which cover the picture's left in the game. */
+/** The moon's place in the night's sky: over the island's far end, clear of the scroll of names, which covers the picture's left in the game. */
 const MOON = { x: 262, y: 84, r: 8 } as const;
 /** The plane of the water left of the island that catches the moon: full left of `from`, none right of `to` (fine pixels). */
 const MOON_WATER = { from: 200, to: 310 } as const;

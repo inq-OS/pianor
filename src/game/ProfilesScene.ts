@@ -17,7 +17,7 @@ import { drawnText, measure } from './ui/pixel/font';
 import { ICONS } from './ui/pixel/iconArt';
 import { LANTERN_WAY } from './ui/pixel/keri/lanternPicture';
 import { tinted } from './ui/pixel/frames';
-import { activeMark, addPlate, hatPicture, inked, keyboardPicture, nameBoard, parchment, scroll, SCROLL_BLEED } from './ui/pixel/menuArt';
+import { activeMark, addPlate, hatPicture, inked, keyboardPicture, parchment } from './ui/pixel/menuArt';
 import { C } from './ui/pixel/palette';
 import { PixelImage, type PixelButton } from './ui/pixel/PixelObjects';
 import { PixelScene } from './ui/pixel/PixelScene';
@@ -27,8 +27,10 @@ import { GUST_MS, cloudCourses, daySky, lookMs } from './ui/pixel/windMotion';
 import { airOf } from './ui/pixel/windField';
 import { glowAt } from './ui/pixel/flicker';
 
-/** Room between the game's name board and the line that says progress cannot be saved. */
+/** Room round the line that says progress cannot be saved, in the sky right of the scroll. */
 const NO_SAVE_GAP = 4;
+/** How far the scroll's curl reaches past the sheet's right, in cells. */
+const SCROLL_REACH = 30;
 
 /** However little of the sky the day's cover leaves, at least this many clouds show. */
 const LEAST_CLOUDS = 3;
@@ -45,8 +47,8 @@ export interface ProfilesData {
 /**
  * The main menu (ft_1_07, the first screen): the lantern of Keri's lighthouse
  * over the island fills the whole screen, one painted picture (`virtual:keri-pictures`, made when the game is built)
- * with what moves laid over it. In its upper left hangs the board with the game's name, and under that a sheet of
- * parchment (`mainMenuLayout`) on which the players are written one under the other, the active one marked with a
+ * with what moves laid over it. In its upper left lies the parchment scroll every menu shares (`mainMenuLayout`,
+ * `parchmentScroll`), on which the players are written one under the other, the active one marked with a
  * star; an outlined "+" on the next free line, which asks for a new player's name; and at its foot a keyboard, the
  * bare piano that saves nothing, the academic hat (the teacher's screen, d145), and the gear, which holds Credits and Admin on a scrap of parchment. No heading, no toolbar and no band: the
  * screen paints every row itself. Choosing a player makes them active and opens their room (`ProfileDashboardScene`).
@@ -89,21 +91,19 @@ export class ProfilesScene extends PixelScene {
     const damaged = profiles.damaged.slice(0, MAX_PLAYERS - players.length);
     const layout = mainMenuLayout({ width: this.px.width, height: this.px.height, players: players.length + damaged.length, canAdd: profiles.canAddPlayer && players.length + damaged.length < MAX_PLAYERS, piano: context.flags.editor });
     this.picture(layout.picture);
-    // the game's name on its hung board, and the sheet of names under it
-    this.root.add(new PixelImage(this, layout.name.x, layout.picture.y, nameBoard(layout.name.w, layout.name.h, layout.name.y - layout.picture.y)));
-    const name = t('app.title');
-    this.label(layout.name.x + Math.round((layout.name.w - measure(drawnText(name)) * 2) / 2), layout.name.y + 3, name, C.gold, { big: true });
     // when nothing can be kept (no IndexedDB and no localStorage) the players listed are not the ones saved before, and what
     // is played now is lost on closing: say so here, where a player is picked, not only on the piece list
     // a player already open in another window is not opened here too: the two would write over each other's progress (d159)
     const notice = this.busy ? t('menu.playerBusy') : context.savesPersist ? null : t('menu.noSave');
     if (notice) {
-      const x = rectRight(layout.name) + NO_SAVE_GAP;
-      this.label(x, layout.name.y + 3, notice, C.gold, { maxWidth: this.px.width - x - NO_SAVE_GAP });
+      // in the sky right of the scroll, past the reach of its curl
+      const x = rectRight(layout.sheet) + SCROLL_REACH + NO_SAVE_GAP;
+      this.label(x, layout.picture.y + NO_SAVE_GAP, notice, C.gold, { maxWidth: this.px.width - x - NO_SAVE_GAP });
     }
     // the scroll, with a flourish of red ink between the two pictures at its head and the names under them
-    const rule = layout.gear.y + layout.gear.h + MAIN_MENU.tools.gap / 2 - layout.sheet.y;
-    this.fineImage(layout.sheet.x * ART_DETAIL - SCROLL_BLEED.left, layout.sheet.y * ART_DETAIL - SCROLL_BLEED.top, scroll(layout.sheet.w, layout.sheet.h, rule));
+    const last = layout.add ?? layout.players[layout.players.length - 1] ?? layout.gear;
+    const written: Rect = { x: layout.gear.x + layout.gear.w - MAIN_MENU.line.w, y: layout.gear.y, w: MAIN_MENU.line.w, h: last.y + last.h - layout.gear.y };
+    this.parchmentScroll(written, layout.gear.h + MAIN_MENU.tools.gap / 2);
 
     players.forEach((summary, i) => {
       const line = layout.players[i]!, active = summary.id === profiles.profile.id;

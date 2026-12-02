@@ -395,13 +395,14 @@ export abstract class PixelScene extends Phaser.Scene {
   /**
    * The parchment scroll every menu is written on (`paint/parchmentScroll.ts`), laid so that `box` (layout cells: what is
    * written on it) lies on its sheet; its roll, curl and shadow reach round it. `rule` is the row (cells from the box's
-   * top) of a red flourish across it; `room` the most rows (cells) the whole picture may take. Call it before what is
+   * top) of a red flourish across it. The roll and curl shrink so the scroll stays on the screen. Call it before what is
    * written on it.
    */
-  protected parchmentScroll(box: Rect, rule?: number, room?: number): PixelImage {
-    const w = box.w * ART_DETAIL, h = box.h * ART_DETAIL, r = rule === undefined ? undefined : rule * ART_DETAIL, fit = room === undefined ? undefined : room * ART_DETAIL;
+  protected parchmentScroll(box: Rect, rule?: number): PixelImage {
+    const w = box.w * ART_DETAIL, h = box.h * ART_DETAIL, r = rule === undefined ? undefined : rule * ART_DETAIL;
+    const fit = { above: box.y * ART_DETAIL, below: (this.px.height - box.y - box.h) * ART_DETAIL };
     const at = parchmentScrollFrame(w, h, fit).box;
-    const picture = paintedOnce(`parchmentScroll:${w}x${h}:${r}:${fit}`, () => paintParchmentScroll(w, h, r, fit).picture);
+    const picture = paintedOnce(`parchmentScroll:${w}x${h}:${r}:${fit.above}:${fit.below}`, () => paintParchmentScroll(w, h, r, fit).picture);
     return this.fineImage(box.x * ART_DETAIL - at.x, box.y * ART_DETAIL - at.y, picture, PARCHMENT_SCROLL_PALETTE);
   }
 
