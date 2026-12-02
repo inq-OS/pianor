@@ -777,7 +777,7 @@ test.describe('the way out of the room, and what the room and the map say', () =
     expectNoErrors(errors);
   });
 
-  test("the telephone's message is said on a plate beside the telephone", async ({ page }) => {
+  test("the telephone's message is said on a plate by the telephone", async ({ page }) => {
     const errors = await toRoom(page);
     const phone = await sceneButton(page, 'profile', 'Telephone');
     await clickButton(page, 'profile', phone);
@@ -787,10 +787,11 @@ test.describe('the way out of the room, and what the room and the map say', () =
       const line = scene.children.list.flatMap((o) => o.list ?? []).find((o) => o.name === 'roomLine')!;
       return { line: { x: line.x, y: line.y, width: line.width, height: line.height }, phone: scene.buttons[i]!.rect };
     }, phone);
-    // beside it on the wall: level with it, and its plate ends just left of it
-    expect(Math.abs(at.line.y + at.line.height / 2 - (at.phone.y + at.phone.height / 2))).toBeLessThan(at.line.height + at.phone.height);
-    expect(at.phone.x - (at.line.x + at.line.width)).toBeLessThan(20);
-    expect(at.line.x + at.line.width).toBeLessThanOrEqual(at.phone.x + at.phone.width);
+    // by it on the round table: the plate stands over the telephone, its span across the telephone's middle and its foot near the telephone's top
+    const middle = at.phone.x + at.phone.width / 2;
+    expect(at.line.x).toBeLessThanOrEqual(middle);
+    expect(at.line.x + at.line.width).toBeGreaterThanOrEqual(middle);
+    expect(Math.abs(at.line.y + at.line.height - at.phone.y)).toBeLessThan(at.line.height + at.phone.height);
     expectNoErrors(errors);
   });
 

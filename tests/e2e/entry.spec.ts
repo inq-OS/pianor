@@ -117,7 +117,7 @@ test.describe('the name box and the names', () => {
     for (let i = 0; i < 12 && (await focusedLabel()) !== 'Kiur'; i++) await page.keyboard.press('ArrowRight');
     expect(await focusedLabel()).toBe('Kiur');
     expect(await walk('ArrowRight', 5)).toEqual(['Telephone', 'Piano', 'Your card', 'Exercises', 'Door']);
-    expect(await walk('ArrowLeft', 4)).toEqual(['Exercises', 'Your card', 'Piano', 'Telephone']);
+    expect(await walk('ArrowLeft', 5)).toEqual(['Backpack', 'Exercises', 'Your card', 'Piano', 'Telephone']);
     expectNoErrors(errors);
   });
 
