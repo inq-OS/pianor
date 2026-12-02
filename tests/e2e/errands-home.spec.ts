@@ -1,5 +1,6 @@
-// Covers ft_Y_17.AC1, ft_Y_17.AC9, ft_Y_17.AC13, ft_Y_17.AC14, ft_Y_17.AC15, ft_Y_18.AC6, ft_Y_19.AC1, ft_Y_19.AC2, ft_Y_19.AC3, ft_Y_19.AC4, ft_Y_19.AC5, ft_Y_20.AC6.
+// Covers ft_Y_17.AC1, ft_Y_17.AC9, ft_Y_17.AC13, ft_Y_17.AC14, ft_Y_17.AC15, ft_Y_18.AC3, ft_Y_18.AC4, ft_Y_18.AC6, ft_Y_19.AC1, ft_Y_19.AC2, ft_Y_19.AC3, ft_Y_19.AC4, ft_Y_19.AC5, ft_Y_20.AC6.
 import { readFileSync } from 'node:fs';
+import { encode as encodeJpeg } from 'jpeg-js';
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { clickButton, clickToolbar, expectNoErrors, openGame, pickUnderGear, profileButton, sceneButton, sceneTexts, waitForScene } from './helpers';
@@ -232,6 +233,22 @@ test.describe('the errand manager of a power user (ft_Y_17, ft_Y_20)', () => {
     await expect(parent.getByText(/^62 of 88 wanted by /)).toBeVisible();
     await parent.getByRole('heading', { name: 'This week' }).scrollIntoViewIfNeeded();
     await parent.screenshot({ path: 'test-results/errands-phone-week.png' });
+    // ft_Y_18.AC3, AC4: a sheet photo from the phone, shown before it is sent, becomes a row of the manager's queue
+    const photo = Buffer.from(encodeJpeg({ data: Buffer.alloc(64 * 48 * 4, 220), width: 64, height: 48 }, 80).data);
+    await parent.locator('input[type=file]').setInputFiles({ name: 'sheet.jpg', mimeType: 'image/jpeg', buffer: photo });
+    await expect(parent.getByRole('img', { name: 'The photo as it will be sent' })).toBeVisible();
+    const photoTitle = `e2e photo ${Date.now().toString(16)}`;
+    await parent.getByLabel('Name of the piece (may stay empty)').fill(photoTitle);
+    await parent.screenshot({ path: 'test-results/errands-phone-photo.png' });
+    await parent.getByRole('button', { name: 'Send to the laptop' }).click();
+    await expect(parent.getByText(/^Sent\. Photos waiting on the laptop: \d+\.$/)).toBeVisible();
+    const queued = await page.evaluate(async (title) => {
+      const rows = ((await (await fetch('/__pianor/manager/rows')).json()) as { rows: { id: string; title: string; name: string }[] }).rows;
+      const row = rows.find((r) => r.title === title);
+      if (row) await fetch(`/__pianor/manager/rows/${row.id}/remove`, { method: 'POST' });
+      return row?.name ?? null;
+    }, photoTitle);
+    expect(queued).toBe('phone-photo.jpg');
     // ft_Y_17.AC13: Remind on the errand not ticked; the written line is picked first, a ready one can be picked instead
     await parent.getByRole('button', { name: 'Remind' }).click();
     await expect(parent.getByRole('radio', { name: '✓ The pillow too, please.' })).toHaveAttribute('aria-checked', 'true');
