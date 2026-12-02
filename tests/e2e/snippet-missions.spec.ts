@@ -80,6 +80,8 @@ test.describe('snippet missions: the teacher writes and sends one (ft_Y_21, d318
   });
 });
 test.describe('snippet missions: the student practises one (ft_Y_21)', () => {
+  // both tests write this player's lists in the shared book: one at a time
+  test.describe.configure({ mode: 'serial' });
   test('ft_Y_21.AC5 ft_Y_21.AC6 a snippet on the list opens its bars in Tempo mode at its tempo with the goal on A; a clean lap steps it up in the book; Back is the room, and it opens again where it was left', async ({ page }) => {
     const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
     await clickButton(page, 'profiles', 0);
@@ -143,6 +145,52 @@ test.describe('snippet missions: the student practises one (ft_Y_21)', () => {
     await page.keyboard.press('Escape');
     await waitForScene(page, 'profile');
     // tidy: the list is taken back, so the shared book holds no open list for later tests
+    await page.evaluate(async (list) => {
+      await window.__game.registry.get('context').teacher.home.change((book: { lists: List[] }) => ({ ok: true, book: { ...book, lists: book.lists.map((l) => (l.id === list ? { ...l, state: 'withdrawn' } : l)) } }));
+    }, list);
+    expectNoErrors(errors);
+  });
+
+  test('ft_Y_21.AC5 a snippet for the right hand awaits the right hand only, the left hand resting grey on its staff', async ({ page }) => {
+    const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
+    await clickButton(page, 'profiles', 0);
+    await waitForScene(page, 'profile');
+    const list = `l-hand-${Date.now().toString(36)}`;
+    await page.evaluate(async (list) => {
+      const { teacher, profiles } = window.__game.registry.get('context');
+      const player = profiles.profile.id as string;
+      const done = await teacher.home.change((book: { players: { id: string; name: string }[]; lists: List[] }) => {
+        const players = [...book.players.filter((p) => p.id !== player).slice(-8), { id: player, name: 'A' }];
+        const lists = book.lists.map((l) => (l.player === player && ['sent', 'delivered', 'complete'].includes(l.state) ? { ...l, state: 'withdrawn' } : l));
+        const snippet = { piece: 'both-hands', from: 1, to: 2, startBpm: 48, stepBpm: 5, goalBpm: 60, goalLaps: 2, hand: 'right' };
+        const sent = {
+          id: list, player, carrier: { kind: 'kiur' }, prize: { kind: 'none' }, state: 'delivered',
+          errands: [{ id: 'e1', picture: 'snippet', words: 'Both Hands', state: 'open', lineOwed: false, snippet, progress: { bpm: 48, streak: 0 } }],
+        };
+        return { ok: true, book: { ...book, players, lists: [...lists, sent] } };
+      });
+      if (!done.ok) throw new Error(`the book was not written: ${done.why}`);
+    }, list);
+    await expect.poll(() => page.evaluate(() => {
+      const room = window.__game.scene.getScene('profile') as unknown as { errandBook: { lists: List[] } | null; openErrandSheet(): void; errandsShown: { sheet: boolean } };
+      if (room.errandBook?.lists.some((l) => l.errands.some((e) => e.words === 'Both Hands') && l.state === 'delivered')) room.openErrandSheet();
+      return room.errandsShown.sheet;
+    }), { timeout: 15_000 }).toBe(true);
+    const row = await page.evaluate(() => (window.__game.scene.getScene('profile').buttons as { options: { label: string } }[]).findIndex((b) => b.options.label.startsWith('Both Hands 1-2')));
+    expect(row).toBeGreaterThan(-1);
+    await clickButton(page, 'profile', row);
+    await waitForScene(page, 'practice');
+    const hands = () => page.evaluate(() => {
+      const scene = window.__game.scene.getScene('practice') as unknown as {
+        chart: { tracks: { id: string; role: string; hand?: string }[] }; playSession: { options: { restingTracks?: string[] } };
+      };
+      const played = scene.chart.tracks.filter((t) => t.role === 'play').map((t) => t.hand);
+      const resting = scene.chart.tracks.filter((t) => (scene.playSession.options.restingTracks ?? []).includes(t.id)).map((t) => t.hand);
+      return { played, resting };
+    });
+    await expect.poll(hands).toEqual({ played: ['RH'], resting: ['LH'] });
+    await page.keyboard.press('Escape');
+    await waitForScene(page, 'profile');
     await page.evaluate(async (list) => {
       await window.__game.registry.get('context').teacher.home.change((book: { lists: List[] }) => ({ ok: true, book: { ...book, lists: book.lists.map((l) => (l.id === list ? { ...l, state: 'withdrawn' } : l)) } }));
     }, list);

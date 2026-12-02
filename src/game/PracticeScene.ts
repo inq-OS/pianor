@@ -20,7 +20,7 @@ import { passStarsFor } from '../core/scoring/stars';
 import { passNumbers, type PassNumbers } from '../core/text/rundown';
 import { barsMark, lapMark, MARK, sectionLogChips, tempoMark } from '../core/text/marks';
 import { snippetLap } from '../core/errands/errands';
-import { snippetAfterLap, snippetGoalMark, snippetPractice, type Snippet, type SnippetProgress } from '../core/errands/snippet';
+import { snippetAfterLap, snippetChart, snippetGoalMark, snippetPractice, snippetResting, type Snippet, type SnippetProgress } from '../core/errands/snippet';
 import { LOCK } from './ui/pixel/sprites';
 import { MODE_LABEL, modeTooltip } from './practice/modeText';
 import { STATS_PANE_COUNT_HEIGHT, statsPane, type StatsPane } from '../core/layout/statsPane';
@@ -483,7 +483,10 @@ export class PracticeScene extends PixelScene {
       this.fullChart = piece.chart;
     }
     this.learn = carryPace(this.openLearning(data), data.learnPaceBpm);
-    this.chart = this.learn ? this.learn.chart : data.section ? sliceChart(this.fullChart, data.section.first, data.section.last) : this.fullChart;
+    // a snippet mission plays its bars, with only the teacher's hand when one was picked (ft_Y_21 rule 1)
+    this.chart = this.learn ? this.learn.chart
+      : data.snippet ? snippetChart(this.fullChart, data.snippet.snippet)
+      : data.section ? sliceChart(this.fullChart, data.section.first, data.section.last) : this.fullChart;
     // a new start is where this player last played the piece (100 when never, and for a piece that is not in the menu)
     const profiles = (contextOf(this)).profiles;
     // the following clock starts from the tempo the player's own learning runs measured, when there is one (core_01.AC13)
@@ -1919,7 +1922,9 @@ export class PracticeScene extends PixelScene {
 
   /** What a learning run adds to the play session: the resting hand's staff (AC18), the wrong key that ended the run before (AC6), the whole piece with the other bars faint and room for the prizes (AC19, AC20). */
   private learnViewOptions(): Pick<PlaySessionOptions, 'restingTracks' | 'shown' | 'roomRight' | 'wrongKey'> {
-    const resting = this.learn?.restingTracks ?? [];
+    // a one-hand snippet's other hand rests as a hand step's does: grey on its own staff, read but never awaited (ft_Y_21)
+    const mission = this.startData.snippet;
+    const resting = this.learn?.restingTracks ?? (mission ? snippetResting(this.fullChart, mission.snippet) : []);
     // only on the same bars: the indices of the awaited notes are of the run that ended
     const wrong = this.carriedWrong;
     const same = wrong && this.learn && this.learn.run.firstBar === wrong.firstBar && this.learn.run.lastBar === wrong.lastBar;
