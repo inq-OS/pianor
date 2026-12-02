@@ -170,6 +170,8 @@ export const profileSettingsSchema = z.object({
   learn: learnSettingsSchema.optional(),
   /** How loud the place sounds are (ft_1_40): 0 off, then three steps. Optional, no version bump (d069.3): absent reads as the default. */
   ambience: z.int().min(0).max(3).optional(),
+  /** How loud the quiet music is (ft_1_41): 0 off, then three steps. Optional, no version bump (d069.3): absent reads as the default. */
+  music: z.int().min(0).max(3).optional(),
 });
 
 export const profileSchema = z

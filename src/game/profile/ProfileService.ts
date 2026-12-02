@@ -1,4 +1,5 @@
 import { DEFAULT_AMBIENCE_VOLUME, type AmbienceVolume } from '../../core/sound/ambience';
+import { DEFAULT_MUSIC_VOLUME, type MusicVolume } from '../../core/sound/music';
 import { earTrainerSettingsSchema, type EarTrainerSettings } from '../../core/trainer/earSettings';
 import { DEFAULT_LEARN_SETTINGS, START_PROGRESS, learnProgressSchema, learnSettingsSchema, type LearnProgress, type LearnSettings } from '../../core/learn/progress';
 import { t } from '../../core/text/strings';
@@ -247,6 +248,18 @@ export class ProfileService {
   async updateAmbienceVolume(volume: AmbienceVolume): Promise<boolean> {
     const value = profileSettingsSchema.shape.ambience.parse(volume);
     this.active = { ...this.active, settings: { ...this.active.settings, ambience: value } };
+    return this.persist();
+  }
+
+  /** How loud the quiet music is for the active player (ft_1_41). */
+  get musicVolume(): MusicVolume {
+    return (this.active.settings.music ?? DEFAULT_MUSIC_VOLUME) as MusicVolume;
+  }
+
+  /** Change how loud the music is and save; like `updateAmbienceVolume`. */
+  async updateMusicVolume(volume: MusicVolume): Promise<boolean> {
+    const value = profileSettingsSchema.shape.music.parse(volume);
+    this.active = { ...this.active, settings: { ...this.active.settings, music: value } };
     return this.persist();
   }
 

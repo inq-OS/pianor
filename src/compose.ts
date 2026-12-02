@@ -1,4 +1,6 @@
 import { appConfig } from './appConfig';
+import tunesJson from '../content/music/tunes.json';
+import { tunesFileSchema } from './core/sound/music';
 import { createAudio } from './io/audio/createAudio';
 import { monitorKeyboard } from './io/audio/monitor';
 import { RoutedPiano } from './io/audio/RoutedPiano';
@@ -16,7 +18,7 @@ export interface SoundAndInputOptions {
  * on the attached keyboard when this computer's sound is `keyboard` (ft_0_07.AC4), else on the browser's samples.
  */
 export function createSoundAndInput(keyboardHost: HTMLElement, options: SoundAndInputOptions = {}) {
-  const system = createAudio({ baseUrl: `${import.meta.env.BASE_URL}audio/salamander/`, deferLoad: true, fireUrl: `${import.meta.env.BASE_URL}audio/ambience/fireplace.mp3` });
+  const system = createAudio({ baseUrl: `${import.meta.env.BASE_URL}audio/salamander/`, deferLoad: true, fireUrl: `${import.meta.env.BASE_URL}audio/ambience/fireplace.mp3`, tunes: tunesFileSchema.parse(tunesJson).tunes });
   system.unlock(window);
   const { clock } = system;
   const inputs = createKeyboardInputs({

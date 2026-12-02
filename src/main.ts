@@ -149,6 +149,8 @@ async function startGame(): Promise<void> {
   // the place sounds (ft_1_40) follow the screen shown: each screen's start, and the screen under an overlay when it closes
   const placeSounds = new PlaceSounds(audio.ambience, {
     volume: () => profiles.ambienceVolume,
+    music: audio.music,
+    musicVolume: () => profiles.musicVolume,
     look: () => currentLook(sky.now ?? Date.now(), sky.phase, sky.wind),
   });
   context.placeSounds = placeSounds;

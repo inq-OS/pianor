@@ -471,6 +471,22 @@ export function keyLightsAfterSymbol(misses: number): Bitmap {
  * How loud the place sounds are (ft_1_40): a gull over a wave, and beside them one to three sound arcs of one size, more
  * as it is louder; off, no arcs and struck out. AX-3 provisional: the picture.
  */
+/** How loud the music is (ft_1_41): a pair of beamed notes, and one to three sound arcs as the place sounds'; off, struck out. AX-3 provisional: the picture. */
+export function musicSymbol(volume: 0 | 1 | 2 | 3): Bitmap {
+  const b = paper();
+  // two note heads, their stems and the beam joining them
+  for (const [x, y] of [[4, 15], [13, 13]] as const) {
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -2; dx <= 1; dx++) if (!(Math.abs(dy) === 1 && (dx === -2 || dx === 1))) put(b, x + dx, y + dy, INK);
+    for (let sy = y - 10; sy <= y; sy++) put(b, x + 1, sy, INK);
+  }
+  for (let x = 5; x <= 14; x++) for (let t = 0; t < 2; t++) put(b, x, 5 - Math.round((x - 5) * 2 / 9) + t, INK);
+  for (let i = 0; i < volume; i++) {
+    for (let y = -5; y <= 5; y++) put(b, 20 + i * 4 + 2 - Math.round((y * y) / 12), 11 + y, C.blue);
+  }
+  if (volume === 0) struck(b, 6, 3, 17);
+  return b;
+}
+
 export function ambienceSymbol(volume: 0 | 1 | 2 | 3): Bitmap {
   const b = paper();
   // the gull: two bent wings meeting at its body, two pixels thick

@@ -4,8 +4,9 @@
  * the piano set how loud (`ambienceGain`). Holds no rule of its own.
  */
 import { NOTE_HUSH_MS, SILENCE, ambienceGain, ambienceOf, ambientPlace, type AmbienceVolume } from '../core/sound/ambience';
+import { musicGain, type MusicVolume } from '../core/sound/music';
 import type { SceneLook } from '../core/sky/sceneLook';
-import type { AmbienceSound } from '../io/audio';
+import type { AmbienceSound, MusicSound } from '../io/audio';
 
 /** Seconds the sounds take to come back after the playing stops: slowly, so they creep in rather than jump. */
 const RETURN_S = 3;
@@ -17,6 +18,9 @@ export interface PlaceSoundsOptions {
   volume: () => AmbienceVolume;
   /** The sky and the wind now, as the scenes see them. */
   look: () => SceneLook;
+  /** The quiet music (ft_1_41), played where the place sounds play, and the active player's step for it. */
+  music?: MusicSound;
+  musicVolume?: () => MusicVolume;
 }
 
 export class PlaceSounds {
@@ -35,6 +39,7 @@ export class PlaceSounds {
     this.place = place;
     const look = this.options.look();
     this.sound.play(this.place ? ambienceOf(this.place, look.wind, look.phase) : SILENCE);
+    this.options.music?.play(this.place ? look.phase : null);
     this.apply();
   }
 
@@ -60,7 +65,8 @@ export class PlaceSounds {
   }
 
   private apply(seconds?: number): void {
-    const level = ambienceGain({ volume: this.options.volume(), playing: this.playing, sinceNoteMs: this.hushed ? 0 : null });
-    this.sound.setLevel(level, seconds);
+    const moment = { playing: this.playing, sinceNoteMs: this.hushed ? 0 : null };
+    this.sound.setLevel(ambienceGain({ ...moment, volume: this.options.volume() }), seconds);
+    this.options.music?.setLevel(musicGain({ ...moment, volume: this.options.musicVolume?.() ?? 0 }), seconds);
   }
 }
