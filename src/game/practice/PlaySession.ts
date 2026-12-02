@@ -16,7 +16,7 @@ import { GRADE_STARS } from '../../core/scoring/stars';
 import { durationMarks, type DurationHelp } from '../../core/layout/durationHelp';
 import { playheadAt } from '../../core/layout/playhead';
 import type { StaffLayout, StaffLayoutOptions } from '../../core/layout/staff';
-import { layoutForSettings, layoutSection, type StaffSettings } from '../../core/layout/staffSettings';
+import { followOf, layoutForSettings, layoutSection, type StaffSettings } from '../../core/layout/staffSettings';
 import { playedMark } from '../../core/layout/playedMark';
 import { STAFF_INK } from '../../core/layout/scoreColour';
 import { noteLabel, type NoteNaming } from '../../core/text/noteName';
@@ -125,6 +125,9 @@ export interface PlaySessionOptions {
   keyLights?: { settings: KeyLightSettings; output: KeyLightOutput; seen: () => boolean };
 }
 
+/** Things that stand at the sheet's corner over a strip of lines go over the staff's window (`StaffStrip`). */
+const OVER_STRIP_DEPTH = 21;
+
 /**
  * The parts every screen where a piece is played puts together: the staff for the player's staff settings, the judge
  * (`PracticeController`, Wait or Tempo mode, with the hints), the Tempo-mode clock link, and Kiur's feedback bubble with
@@ -148,6 +151,8 @@ export class PlaySession {
   private naming: NoteNaming = 'B';
   private readonly scoreView: PlaySettings['scoreView'];
   private view: StaffView | null = null;
+  /** Where the strip's window stood when the staff was last cleared, for the next view (ft_0_16 rule 10). */
+  private scrollKept: number | null = null;
   private layoutNow: StaffLayout | null = null;
   /** The beat lanes as the player tuned them (core_13 rules 2 and 10), and the latest right key: its tick on the staff and its time. */
   private laneLooks: readonly LaneLook[] = [];
@@ -392,7 +397,7 @@ export class PlaySession {
     const settings = prefs.staffSettings;
     // in Tempo mode with the Scores view, room above chords for their stacked scores, so none goes off the page
     // the staff space range counts CSS pixels, so Windows display scaling keeps the notes as big as the player had them
-    const options = { viewport: { width: area.width, height: area.height }, ...staffSpaceLimits(this.scene.scale.zoom), scoreRoom: this.transport !== null && this.scoreView === 'number', staffGap: prefs.staffGap, noteNaming: prefs.noteNaming, ...chordNamesOption(prefs), ...(this.options.restingTracks ? { restingTracks: this.options.restingTracks } : {}) };
+    const options = { viewport: { width: area.width, height: area.height }, scroll: true, ...staffSpaceLimits(this.scene.scale.zoom), scoreRoom: this.transport !== null && this.scoreView === 'number', staffGap: prefs.staffGap, noteNaming: prefs.noteNaming, ...chordNamesOption(prefs), ...(this.options.restingTracks ? { restingTracks: this.options.restingTracks } : {}) };
     this.naming = prefs.noteNaming;
     const section = this.options.section;
     const drawn = this.drawn;
@@ -416,6 +421,9 @@ export class PlaySession {
     // where the hand moves, shown with the finger numbers (ft_1_30.AC10)
     this.view.setHandShifts(handShiftMap(drawn, LEVELS.find((l) => l.level === drawn.level)));
     this.view.veil(this.options.shown?.faint ?? []);
+    this.view.setFollow(followOf(settings));
+    // the sheet drawn again stands where it stood (ft_0_16 rule 10); the play's line then decides from there
+    if (this.scrollKept !== null) this.view.scrollTo(this.scrollKept);
     if (this.options.partMarks) this.view.setPartMarks(this.options.partMarks);
     if (this.transport) this.view.followPlayhead(true);
     this.applyState(this.controllerNow.getState());
@@ -590,6 +598,8 @@ export class PlaySession {
       g.lineStyle(Math.max(1, Math.round(S / 10)), STAFF_INK, 1).strokePoints(points, true);
     }
     g.setDepth(1);
+    view.own(g);
+    for (const text of texts) view.own(text);
     this.passScore = [g];
     let x = view.origin.x + place.x + starsW + gap;
     texts.forEach((text, i) => {
@@ -619,6 +629,8 @@ export class PlaySession {
     this.prizesShown = column.glyphs;
     this.columnShown = column;
     this.prizes = drawPrizes(this.scene, column, view.origin, layout.staffSpace, { withoutClef: this.clef !== null });
+    // over a strip the column stays at the sheet's corner while the lines scroll under it
+    if (view.scrolls) this.prizes.setDepth(OVER_STRIP_DEPTH);
   }
 
   /**
@@ -633,10 +645,11 @@ export class PlaySession {
     const S = layout.staffSpace;
     const box = { x: view.origin.x + glyph.x, y: view.origin.y + glyph.y, w: PRIZE.clefBox.w * PRIZE.clefScale * S, h: PRIZE.clefBox.h * PRIZE.clefScale * S };
     this.clef?.destroy();
-    this.clef = drawMedalClef(this.scene, glyph.medal, { x: box.x + box.w / 2, y: box.y + box.h / 2 }, S).setDepth(3);
+    this.clef = drawMedalClef(this.scene, glyph.medal, { x: box.x + box.w / 2, y: box.y + box.h / 2 }, S).setDepth(view.scrolls ? OVER_STRIP_DEPTH : 3);
     // the column again without its clef: the lifted one stands in its place
     this.prizes?.destroy();
     if (this.columnShown) this.prizes = drawPrizes(this.scene, this.columnShown, view.origin, S, { withoutClef: true });
+    if (view.scrolls) this.prizes?.setDepth(OVER_STRIP_DEPTH);
     if (motionAllowed()) this.scene.tweens.add({ targets: this.clef, scale: CLEF_FLIGHT.grow, duration: CLEF_FLIGHT.growMs, ease: 'Sine.easeInOut' });
     else this.clef.setScale(CLEF_FLIGHT.grow);
     return grownBox(box);
@@ -649,6 +662,7 @@ export class PlaySession {
 
   /** Before the scene draws again: the staff goes, and the bubble and Kiur with the scene's root. */
   clearView(): void {
+    if (this.view?.scrolls) this.scrollKept = this.view.scrollGoal;
     this.clearPassScore();
     this.prizes?.destroy();
     this.prizes = null;

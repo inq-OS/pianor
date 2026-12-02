@@ -6,6 +6,7 @@ import { z } from 'zod';
 import type { Chart } from '../chart/schema.ts';
 import { PPQ } from '../chart/time.ts';
 import { layoutStaff, type StaffLayout, type StaffLayoutOptions } from './staff.ts';
+import type { ScrollFollow } from './sheetScroll.ts';
 
 /**
  * The staff space, in pixels, below which "auto" gives a piece of sixteenths one bar on a line (core_09.AC44): the size
@@ -25,6 +26,11 @@ export const staffSettingsSchema = z.object({
    * shorter than an eighth may get 1 (core_09.AC44).
    */
   barsPerLine: z.union([z.literal('auto'), z.literal(2), z.literal(4)]),
+  /**
+   * When the practice sheet, one strip of lines, glides on (ft_0_16 rule 11): "hidden" as the line played leaves the window,
+   * or a number of lines under the line played always kept in sight. Absent in older saves: `FOLLOW_DEFAULT` (no bump, d069.3).
+   */
+  follow: z.union([z.literal('hidden'), z.literal(1), z.literal(2), z.literal(3)]).optional(),
 });
 
 export type StaffSettings = z.infer<typeof staffSettingsSchema>;
@@ -35,6 +41,18 @@ export type StaffSettings = z.infer<typeof staffSettingsSchema>;
  * choice, and the migration from version 1 still fills in one line.
  */
 export const DEFAULT_STAFF_SETTINGS: StaffSettings = { lines: 2, barsPerLine: 'auto' };
+
+/**
+ * The sheet keeps one line under the line played in sight: the eye reads ahead while the hands play (AX-0).
+ * AX-3 provisional: one line ahead by default. TODO(architect, R2) in ft_0_16: the default follow.
+ */
+export const FOLLOW_DEFAULT: NonNullable<StaffSettings['follow']> = 1;
+
+/** The follow the settings ask for, as the strip's scrolling takes it (`core/layout/sheetScroll`). */
+export function followOf(settings: StaffSettings): ScrollFollow {
+  const follow = settings.follow ?? FOLLOW_DEFAULT;
+  return follow === 'hidden' ? { mode: 'hidden' } : { mode: 'ahead', lines: follow };
+}
 
 /** Lay a chart out the way the settings ask. `options` gives the viewport and anything else `layoutStaff` takes. */
 export function layoutForSettings(chart: Chart, options: StaffLayoutOptions, settings: StaffSettings): StaffLayout {

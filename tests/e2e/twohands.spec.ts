@@ -39,7 +39,7 @@ const practice = (page: import('@playwright/test').Page) =>
       systems: layout.systems.length as number,
       fits: layout.fits as boolean,
       staffSpace: layout.staffSpace as number,
-      pageCount: layout.pageCount as number,
+      linesPerPage: layout.linesPerPage as number,
       lit: [...scene.playSession.staffView.cursors] as number[],
       wrong: [...scene.playSession.staffView.wrong] as number[],
     };
@@ -113,7 +113,7 @@ test.describe('two hands on a grand staff', () => {
     const turns = await practice(page);
     expect(turns).toMatchObject({ staves: 2, fits: true, awaitingMidi: [60] });
     expect(turns.braces).toBe(turns.systems); // six bars, one line at a time: a brace on every line
-    expect(turns.pageCount).toBe(turns.systems);
+    expect(turns.linesPerPage).toBe(1);
     await playStepsWithVirtualPiano(page, TAKE_TURNS);
     await toScoreScreen(page);
     expect(await results(page)).toMatchObject({ accuracy: 1, mistakes: 0, notes: 20 });

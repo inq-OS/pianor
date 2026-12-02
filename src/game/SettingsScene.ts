@@ -2,7 +2,7 @@ import type { PlaySettings } from '../core/judge/playSettings';
 import { learnBeatLanes, learnLiveTempo, learnPaceClick, type LearnSettings } from '../core/learn/progress';
 import { BAR_NUMBER_MODES, type BarNumberMode } from '../core/layout/barNumbers';
 import type { DurationMark } from '../core/layout/durationHelp';
-import type { StaffSettings } from '../core/layout/staffSettings';
+import { FOLLOW_DEFAULT, type StaffSettings } from '../core/layout/staffSettings';
 import { bugReportUrl, screenFacts } from '../core/report/bugReportLink';
 import { language } from '../core/text/language';
 import { t, type StringKey } from '../core/text/strings';
@@ -16,7 +16,7 @@ import { PixelScene, type ToolbarItem } from './ui/pixel/PixelScene';
 import { shareRows } from '../core/layout/shareRows';
 import { BOOK_PAGE, bookPages } from '../core/layout/bookPages';
 import type { Rect } from '../core/layout/rect';
-import { SYMBOL_HEIGHT, SYMBOL_WIDTH, ambienceSymbol, musicSymbol, barNumbersSymbol, barsSymbol, beatLaneSymbol, chordLabelsSymbol, durationSymbol, fingersSymbol, keyLightsAfterSymbol, keyLightsSymbol, learnHandsSymbol, learnStepSymbol, linesSymbol, liveTempoSymbol, markersFromSymbol, markersSymbol, namingSymbol, paceClickSymbol, scoreSymbol, staffGapSymbol } from './ui/pixel/settingArt';
+import { SYMBOL_HEIGHT, SYMBOL_WIDTH, ambienceSymbol, musicSymbol, barNumbersSymbol, barsSymbol, beatLaneSymbol, chordLabelsSymbol, durationSymbol, fingersSymbol, keyLightsAfterSymbol, keyLightsSymbol, learnHandsSymbol, learnStepSymbol, linesSymbol, liveTempoSymbol, markersFromSymbol, markersSymbol, namingSymbol, paceClickSymbol, scoreSymbol, staffGapSymbol, followSymbol } from './ui/pixel/settingArt';
 import { freshData, startScene } from './scenes';
 import { TOOL_ICONS } from './ui/pixel/toolArt';
 import { ICONS } from './ui/pixel/iconArt';
@@ -345,6 +345,13 @@ export class SettingsScene extends PixelScene {
     const chordLabels = ([['notes', t('settings.chordLabelsNotes')], ['name', t('settings.chordLabelsName')], ['both', t('settings.chordLabelsBoth')]] as const)
       .map(([value, label]): Choice<ChordLabels> => ({ value, label, symbol: chordLabelsSymbol(value) }));
     this.setting(0, 4, t('settings.chordLabels'), chordLabels, profiles.chordLabels, (value) => profiles.updateChordLabels(value));
+    // when the practice sheet glides on (ft_0_16 rule 11): as the line played leaves the window, or 1 to 3 lines under it
+    // kept in sight. AX-3 provisional: on this page, the first page is full. TODO(architect, R2) in ft_0_16: its place.
+    type Follow = NonNullable<StaffSettings['follow']>;
+    const follows = (['hidden', 1, 2, 3] as const).map((value): Choice<Follow> => ({
+      value, label: value === 'hidden' ? t('settings.followHidden') : t('settings.followAhead', { n: value }), symbol: followSymbol(value),
+    }));
+    this.setting(1, 4, t('settings.follow'), follows, profiles.staffSettings.follow ?? FOLLOW_DEFAULT, (value) => profiles.updateStaffSettings({ follow: value }));
   }
 
   /** The third page: the sound, the player's own preference rather than how a piece is learned (ft_1_40). */

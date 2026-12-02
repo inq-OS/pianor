@@ -692,10 +692,7 @@ export class PracticeScene extends PixelScene {
     const offBubbleKey = context.keyboard.onNote((e) => {
       if (e.kind !== 'on' || e.velocity === 0) return;
       // the hands went back to the piano: a bar pressed once is no longer a look at a start (core_03 rule 8)
-      if (this.armedBar !== null) {
-        this.armedBar = null;
-        this.markSection();
-      }
+      this.disarmBar();
       if (this.learnedGoOn) this.learnedGoOn();
       else if (this.bubbleIsOpen) this.closeMenu();
     });
@@ -705,7 +702,25 @@ export class PracticeScene extends PixelScene {
     // press) or a second finger (the two-finger tap) can open the bubble instead (ft_1_20, d282)
     // a slow tap is still a tap: a finger held long enough opened the bubble instead, and that lift is the bubble's
     let fingerDown: { x: number; y: number } | null = null;
+    // a press that moves on the sheet drags it (ft_0_16 rule 12): it is no tap, and the strip follows the finger or the mouse
+    let drag: { x: number; y: number; moved: boolean } | null = null;
+    this.input.on('pointermove', (pointer: Phaser.Input.Pointer) => {
+      if (!drag || !pointer.isDown || this.severalFingers) return;
+      if (!drag.moved) {
+        // a slip any way past the tap's reach is a drag, as it is no tap (no press that does nothing)
+        if (Math.hypot(pointer.x - drag.x, pointer.y - drag.y) <= TAP_SLIP) return;
+        drag.moved = true;
+        this.disarmBar(); // as the wheel does: a bar pressed once goes when the sheet moves by hand (core_03 rule 8)
+        fingerDown = null;
+        // the sheet follows the finger from here on, with no jump of the slip it took to tell a drag
+        drag.y = pointer.y;
+        return;
+      }
+      this.playSession.staffView?.scrollBy(drag.y - pointer.y);
+      drag.y = pointer.y;
+    });
     this.input.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
+      drag = this.onSheet(pointer) ? { x: pointer.x, y: pointer.y, moved: false } : null;
       // in the focus a press of any button, a finger too, is the focus's: its lift brings the screen back (ft_0_09 rule 1)
       if (this.staffFocus) {
         fingerDown = null;
@@ -713,8 +728,9 @@ export class PracticeScene extends PixelScene {
         this.focusPress = performance.now() - this.focusFrom >= FOCUS_DEAF_MS;
         return;
       }
-      if (pointer.wasTouch) {
-        // a finger down while a menu is open is the menu's: its lift closes it and starts nothing
+      if (pointer.wasTouch || this.playSession.staffView?.scrolls) {
+        // a finger down while a menu is open is the menu's: its lift closes it and starts nothing; on a strip the mouse's
+        // press too waits for its release, so that a press that drags the sheet is not a tap
         fingerDown = this.menuOpen ? null : { x: pointer.x, y: pointer.y };
       } else this.onTap(pointer);
     });
@@ -729,7 +745,10 @@ export class PracticeScene extends PixelScene {
         return;
       }
       if (this.staffFocus) return;
-      if (!down || !pointer.wasTouch || this.menuOpen || this.severalFingers) return;
+      const dragged = drag?.moved === true;
+      drag = null;
+      if (!down || dragged || this.menuOpen || this.severalFingers) return;
+      if (!pointer.wasTouch && !this.playSession.staffView?.scrolls) return;
       if (Math.hypot(pointer.x - down.x, pointer.y - down.y) > TAP_SLIP) return;
       this.onTap(pointer);
     });
@@ -744,7 +763,11 @@ export class PracticeScene extends PixelScene {
       if (dy === 0 || this.pointerOnInventory(pointer)) return;
       if (hit) hit.scroll(dy < 0 ? 1 : -1);
       // elsewhere the wheel turns the staff's pages, one page a swipe however many steps a touchpad sends: down is the next page
-      else {
+      else if (this.playSession.staffView?.scrolls) {
+        // a strip follows the wheel and the touchpad as they turn (ft_0_16 rule 12)
+        this.disarmBar();
+        this.playSession.staffView.scrollBy(dy);
+      } else {
         const step = wheelTurn(this.wheelGesture, dy, performance.now());
         this.wheelGesture = step.gesture;
         if (step.turn !== 0) this.turnPage(step.turn);
@@ -1035,7 +1058,7 @@ export class PracticeScene extends PixelScene {
       }
     }
     this.mapDrawn = { top, blocks, buttons, frame: null };
-    staffView.onPageShown = (page) => { if (this.playSession.staffView === staffView) this.frameMapPage(staffView, page); };
+    this.hearPages(staffView);
     this.frameMapPage(staffView, staffView.currentPage);
     this.lightMapPart(this.mapBar);
   }
@@ -1047,7 +1070,7 @@ export class PracticeScene extends PixelScene {
     if (!map || !drawn) return;
     drawn.frame?.destroy();
     drawn.frame = null;
-    const bars = staffView.barsOnPage(page);
+    const bars = staffView.scrolls ? staffView.barsShown() : staffView.barsOnPage(page);
     if (!bars) return;
     const first = map.songBars[bars.first + map.first];
     const last = map.songBars[bars.last + map.first];
@@ -1075,9 +1098,8 @@ export class PracticeScene extends PixelScene {
     if (!map || !staffView) return;
     const at = map.songBars.findIndex((songBar, i) => i >= map.first && songBar >= block.startBar);
     const bar = at < 0 ? map.songBars.length - 1 - map.first : at - map.first;
-    const page = staffView.pageOfBar(bar);
-    if (page === null) return;
-    staffView.showPage(page);
+    if (staffView.pageOfBar(bar) === null) return;
+    staffView.showBar(bar);
     staffView.flashPart(bar);
   }
 
@@ -1592,7 +1614,7 @@ export class PracticeScene extends PixelScene {
     const barY = rows - BOTTOM_BAR - paneRows;
     this.mascot = this.own(new Mascot(this, this.root, MASCOT_X, barY + MASCOT_DROP));
     this.playSession.setMascot(this.mascot);
-    const paging = layout.pageCount > 1;
+    const paging = layout.pageCount > 1 || staffView.scrollMax > 0;
     const nextRight = width - BOTTOM_EDGE;
     const previousRight = nextRight - PAGE_BUTTON_WIDTH - BAR_GAP;
     if (paging) this.drawPageButtons(staffView, barY + BUBBLE_DROP + (BAR_BUTTON_HEIGHT / 2), previousRight, nextRight, (o) => this.button(o));
@@ -1617,20 +1639,37 @@ export class PracticeScene extends PixelScene {
     const next = make({ ...at(nextRight), label: t('practice.pageNext'), icon: TOOL_ICONS.pageDown, onClick: () => this.turnPage(1) });
     const previous = make({ ...at(previousRight), label: t('practice.pagePrevious'), icon: TOOL_ICONS.pageUp, onClick: () => this.turnPage(-1) });
     this.pageButtons = { previous, next };
-    // the play turns the page too (and the song map follows it): the buttons are dimmed again at either end
-    const heard = staffView.onPageShown;
-    staffView.onPageShown = (page) => {
-      heard?.(page);
-      if (this.playSession.staffView === staffView) this.dimPageButtons();
-    };
+    this.hearPages(staffView);
     this.dimPageButtons();
+  }
+
+  /** Every page turn of the staff shown, by hand or by the play: the song map's frame follows it (ft_1_36 rule 8) and the page buttons dim at either end. */
+  private hearPages(staffView: StaffView): void {
+    // a strip's window: the buttons dim at its ends, and the song map's frame follows the bars in sight
+    let framed = '';
+    staffView.onScrolled = () => {
+      if (this.playSession.staffView !== staffView) return;
+      this.dimPageButtons();
+      const bars = staffView.barsShown();
+      const now = bars ? `${bars.first}-${bars.last}` : '';
+      if (now === framed) return;
+      framed = now;
+      this.frameMapPage(staffView, 0);
+    };
+    staffView.onPageShown = (page) => {
+      if (this.playSession.staffView !== staffView) return;
+      this.frameMapPage(staffView, page);
+      this.dimPageButtons();
+    };
   }
 
   private dimPageButtons(): void {
     const { layout, staffView } = this.playSession;
     if (!this.pageButtons || !layout || !staffView) return;
-    this.pageButtons.previous.setDisabled(staffView.currentPage <= 0);
-    this.pageButtons.next.setDisabled(staffView.currentPage >= layout.pageCount - 1);
+    const first = staffView.scrolls ? staffView.scrollGoal <= 0 : staffView.currentPage <= 0;
+    const last = staffView.scrolls ? staffView.scrollGoal >= staffView.scrollMax : staffView.currentPage >= layout.pageCount - 1;
+    if (this.pageButtons.previous.disabled !== first) this.pageButtons.previous.setDisabled(first);
+    if (this.pageButtons.next.disabled !== last) this.pageButtons.next.setDisabled(last);
   }
 
   /**
@@ -1676,7 +1715,7 @@ export class PracticeScene extends PixelScene {
     const mascotX = strip.left + 2;
     this.mascot = this.own(new Mascot(this, layer, mascotX, BAND_STRIP_DROP));
     this.playSession.setMascot(this.mascot);
-    const paging = layout.pageCount > 1;
+    const paging = layout.pageCount > 1 || staffView.scrollMax > 0;
     const nextRight = strip.right - 2;
     const previousRight = nextRight - PAGE_BUTTON_WIDTH - BAR_GAP;
     if (paging) this.drawPageButtons(staffView, strip.rows / 2, previousRight, nextRight, make);
@@ -2266,11 +2305,20 @@ export class PracticeScene extends PixelScene {
    * AX-3 provisional: a look only, the play goes on where it was; two presses on a bar of that page start the play there (`startFrom`).
    */
   private turnPage(step: number): void {
+    const strip = this.playSession.staffView;
+    if (strip?.scrolls) {
+      // a strip glides a window of lines (ft_0_16 rule 12), while a section is being marked too
+      this.disarmBar();
+      strip.scrollPage(step > 0 ? 1 : -1);
+      return;
+    }
     if (this.picking !== null) {
       this.turnPickPage(step);
       return;
     }
     const { layout, staffView } = this.playSession;
+    // a bar pressed once is not carried to another page, where its ▶ would not be seen
+    this.disarmBar();
     if (layout && staffView) staffView.showPage(staffView.currentPage + step);
   }
 
@@ -2315,8 +2363,15 @@ export class PracticeScene extends PixelScene {
     // a press on a button over the staff (the page buttons, with the band) is the button's
     if (this.pointerOnButton(pointer)) return;
     const top = this.bandShown && this.staffOrigin !== null ? this.staffOrigin : this.mainTop + (TOP_BAR + this.toolRows) * this.px.scale;
-    const bar = barAtPoint(layout, pointer.x, pointer.y - top, staffView.currentPage);
-    if (bar === null) return;
+    // on a strip only the window's lines can be pressed, at the strip's scroll
+    const view = layout.scroll?.view;
+    const outside = view !== undefined && (pointer.y < top || pointer.y >= top + view);
+    const bar = outside ? null : barAtPoint(layout, pointer.x, pointer.y - top + staffView.scrollY, staffView.currentPage);
+    // a press on the paper beside the bars takes back a bar pressed once
+    if (bar === null) {
+      this.disarmBar();
+      return;
+    }
     if (this.picking === null) {
       // the first press on a bar only shows where the play would start (no silent jump, d286); a second press on it starts
       if (!this.canStartFrom(bar)) return;
@@ -2329,6 +2384,7 @@ export class PracticeScene extends PixelScene {
       this.markSection();
       return;
     }
+    this.armedBar = null;
     if (this.picking === 'first') {
       this.firstPicked = bar;
       this.picking = 'last';
@@ -2364,6 +2420,20 @@ export class PracticeScene extends PixelScene {
     }
     this.stopMetronome();
     this.scene.restart({ ...this.startData, section: { first: bar, last, from: true }, lap: 0, sectionLog: undefined, rampLaps: 0, ...this.carry() });
+  }
+
+  /** Whether a press is on the strip's window (ft_0_16 rule 12), where a drag scrolls the sheet; not on a button or a menu. */
+  private onSheet(pointer: Phaser.Input.Pointer): boolean {
+    const { layout, staffView } = this.playSession;
+    if (!layout?.scroll || !staffView?.scrolls || this.staffOrigin === null || this.menuOpen || this.isBubblePress(pointer) || this.pointerOnButton(pointer)) return false;
+    return pointer.y >= this.staffOrigin && pointer.y < this.staffOrigin + layout.scroll.view;
+  }
+
+  /** Take back a bar pressed once (core_03 rule 8), if there is one. */
+  private disarmBar(): void {
+    if (this.armedBar === null) return;
+    this.armedBar = null;
+    this.markSection();
   }
 
   /** Whether a tap on this bar (counted on the staff shown) can start the play there (`startFrom`). */
@@ -2463,7 +2533,7 @@ export class PracticeScene extends PixelScene {
    * more pages; Page Up and Page Down always do. True when the key was taken.
    */
   private pageKey(e: KeyboardEvent): boolean {
-    const pages = (this.playSession.layout?.pageCount ?? 1) > 1;
+    const pages = (this.playSession.layout?.pageCount ?? 1) > 1 || (this.playSession.staffView?.scrollMax ?? 0) > 0;
     if (!['PageUp', 'PageDown'].includes(e.code) && !(pages && ['ArrowLeft', 'ArrowRight'].includes(e.code))) return false;
     e.preventDefault();
     e.stopImmediatePropagation();
@@ -2493,6 +2563,7 @@ export class PracticeScene extends PixelScene {
         if (bar && layout) this.pickPage = layout.systems[bar.system]!.page;
         this.say(t('practice.pickEnd'));
         this.redraw();
+        this.playSession.staffView?.showBar(this.firstPicked);
         break;
       }
       case 'cancel':

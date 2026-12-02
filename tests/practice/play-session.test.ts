@@ -37,6 +37,12 @@ class FakeStaff {
   waves: (number | null)[] = [];
   setLanes(lanes: { dots: unknown[] }[]) { this.lane = lanes.flatMap((l) => l.dots); }
   moveLane(wave: number | null) { this.waves.push(wave); }
+  follows: unknown[] = [];
+  setFollow(follow: unknown) { this.follows.push(follow); }
+  scrolls = false;
+  scrollGoal = 0;
+  scrollTo(y: number) { this.scrollGoal = y; }
+  own<T>(thing: T): T { return thing; }
   destroy() { this.destroyed = true; }
 }
 class FakeBubble {
@@ -103,7 +109,9 @@ describe('PlaySession', () => {
     const { session, keyboard, completed, changes } = setup();
     const view = session.drawStaff(area, prefs) as unknown as FakeStaff;
     expect(view.origin).toEqual({ x: 0, y: 50 });
-    expect(session.layout?.pageCount).toBeGreaterThan(1); // one line at a time
+    expect(session.layout?.scroll).toBeDefined(); // one strip of lines that scrolls (ft_0_16 rule 10)
+    expect(session.layout?.systems.length).toBeGreaterThan(session.layout?.linesPerPage ?? 0); // one line at a time in sight
+    expect(view.follows).toEqual([{ mode: 'ahead', lines: 1 }]);
     expect(view.numbers.length).toBeGreaterThan(0);
     expect(view.following).toBe(false); // Wait mode has no playhead
     keyboard.flush();

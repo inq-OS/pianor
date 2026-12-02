@@ -114,6 +114,35 @@ export function linesSymbol(lines: StaffSettings['lines']): Bitmap {
 }
 
 /**
+ * When the practice sheet glides on (ft_0_16 rule 11): a window of thin staff scraps with the line played in blue. "hidden"
+ * has it at the window's foot with a blue arrow down beside it (the sheet moves once it goes out of sight); a number has
+ * it at the top with that many lines under it and the number at the right.
+ */
+export function followSymbol(follow: 'hidden' | 1 | 2 | 3): Bitmap {
+  const b = paper();
+  const x1 = SYMBOL_WIDTH - 9;
+  const scrap = (top: number, c: number) => {
+    for (const dy of [0, 2]) hline(b, 2, x1, top + dy, c);
+    vline(b, 2, top, top + 2, c);
+  };
+  if (follow === 'hidden') {
+    [2, 7, 12].forEach((top) => scrap(top, INK));
+    scrap(17, C.blue);
+    const x = SYMBOL_WIDTH - 4;
+    vline(b, x, 4, 19, C.blue);
+    for (const d of [1, 2]) {
+      put(b, x - d, 19 - d, C.blue);
+      put(b, x + d, 19 - d, C.blue);
+    }
+    return b;
+  }
+  scrap(2, C.blue);
+  for (let k = 1; k <= follow; k++) scrap(2 + 5 * k, INK);
+  digits(b, SYMBOL_WIDTH - 6, Math.floor((SYMBOL_HEIGHT - 5) / 2), String(follow));
+  return b;
+}
+
+/**
  * The note duration helper of one hand (ft_1_11): two small staves, the right hand above and the left hand below, each with a
  * half note and a rest. The button's hand shows its choice as in play: A a ghost head on the second beat, B the light band to
  * where the note stops, A+B both. Off is the plain notes.
