@@ -54,10 +54,10 @@ describe('the prizes\' pictures in the band (ft_1_21.AC15, WP-13)', () => {
 });
 
 describe('a thing in the open bag lies on a backing only where it needs one (ft_1_20)', () => {
-  it('ft_1_20 a backed thing reaches over its tile, which is part of its picture; the rest lie bare', () => {
+  it('ft_1_20 a backed thing reaches over a plain box of one colour, smaller than itself; the rest lie bare', () => {
     for (const [key, kind] of Object.entries(BACKINGS)) {
       const bare = prizePicture(key)!, backed = bagPicture(key)!;
-      const tile = new Set(Object.values(BACKING_INK[kind]));
+      const tile = new Set([BACKING_INK[kind]]);
       // the thing is drawn whole over its tile
       bare.pixels.forEach((p, i) => { if (p) expect(backed.pixels[i]).toBe(p); });
       // the tile peeks out beside the thing, but is smaller than it on both axes: it is no slot round it
@@ -67,6 +67,8 @@ describe('a thing in the open bag lies on a backing only where it needs one (ft_
       const t = inkBounds(tileOnly)!, b = inkBounds(bare)!;
       expect(t.right - t.left).toBeLessThan(b.right - b.left);
       expect(t.bottom - t.top).toBeLessThan(b.bottom - b.top);
+      // one flat colour: no edge, shade or texture
+      expect(new Set(backed.pixels.filter((p, i) => !bare.pixels[i] && p))).toEqual(tile);
     }
     // a thing that reads on the lining lies there bare
     for (const key of ['acorn', 'golden-leaf', 'oak-leaf', 'seed-of-life', 'glass-bead']) expect(bagPicture(key)).toBe(prizePicture(key));
