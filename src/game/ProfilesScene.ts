@@ -26,6 +26,7 @@ import { currentLook } from './ui/pixel/sky/skyLooks';
 import { GUST_MS, cloudCourses, daySky, lookMs } from './ui/pixel/windMotion';
 import { airOf } from './ui/pixel/windField';
 import { glowAt } from './ui/pixel/flicker';
+import { writtenName } from './ui/lettering/names';
 
 /** Room round the line that says progress cannot be saved, in the sky right of the scroll. */
 const NO_SAVE_GAP = 4;
@@ -111,7 +112,8 @@ export class ProfilesScene extends PixelScene {
       const room = line.w - NAME_MARGIN;
       const width = (text: string) => measure(drawnText(text));
       const label = width(summary.name) > room ? clipToWidth(summary.name, room, width) : summary.name;
-      this.button({ ...rectCentre(line), label, look: 'ink', align: 'left', onClick: () => void this.open(summary.id) })
+      // written in the angled lettering on the scroll (d321); the label stays as text for tests and screen readers
+      this.button({ ...rectCentre(line), label, look: 'ink', align: 'left', lettering: writtenName(summary.name, room, this.px.scale), onClick: () => void this.open(summary.id) })
         .setActive(active);
       // the active player's line carries the lantern's star, in red ink in the sheet's margin
       if (active) {
@@ -124,7 +126,7 @@ export class ProfilesScene extends PixelScene {
       const name = summary.name === '' ? t('menu.damagedName') : summary.name;
       const width = (text: string) => measure(drawnText(text));
       const label = width(name) > line.w - NAME_MARGIN ? clipToWidth(name, line.w - NAME_MARGIN, width) : name;
-      this.button({ ...rectCentre(line), label, look: 'ink', align: 'left', disabled: true, tooltip: t('menu.damagedSave'), onClick: () => undefined });
+      this.button({ ...rectCentre(line), label, look: 'ink', align: 'left', disabled: true, lettering: writtenName(name, line.w - NAME_MARGIN, this.px.scale), tooltip: t('menu.damagedSave'), onClick: () => undefined });
     });
     // the next free line asks for a free name; it is gone once the device has eight players (ft_1_07.AC10)
     if (layout.add) this.button({ ...rectCentre(layout.add), label: t('menu.newPlayer'), picture: addPlate(layout.add.w, layout.add.h), onClick: () => startScene(this, 'name', newPlayerBox()) });

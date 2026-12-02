@@ -60,6 +60,8 @@ export interface LetteringOptions {
   readonly ink: Ink;
   /** Capitals throughout, the first letter of each word full height and the rest smaller (`SMALL_CAPS`). */
   readonly caps?: boolean;
+  /** How many degrees the line rises, where it is written on a sheet turned otherwise than the set's own (`SETS`). */
+  readonly turn?: number;
 }
 
 export interface LetteringPicture {
@@ -135,12 +137,12 @@ function setTransform(lean: number, turn: number): (p: Pt) => Pt {
 }
 
 /** The coverage of `text` (0 to 1 per pixel), with where its line starts and ends, before it is painted. */
-export function letteringCoverage(text: string, opts: Pick<LetteringOptions, 'set' | 'xHeight' | 'caps'>, margin = 0): Coverage {
+export function letteringCoverage(text: string, opts: Pick<LetteringOptions, 'set' | 'xHeight' | 'caps' | 'turn'>, margin = 0): Coverage {
   const set = SETS[opts.set];
   return strokeCoverage(placed(text, opts.set, opts.caps), {
     unit: opts.xHeight / X_HEIGHT,
     pen: set.pen,
-    turn: setTransform(set.lean, set.turn),
+    turn: setTransform(set.lean, opts.turn ?? set.turn),
     endUnits: [letteringAdvance(text, opts.set, opts.caps), 0],
     margin,
   });
@@ -152,7 +154,7 @@ export function renderLettering(text: string, opts: LetteringOptions): Lettering
   return paintStrokes(placed(text, opts.set, opts.caps), {
     unit: opts.xHeight / X_HEIGHT,
     pen: set.pen,
-    turn: setTransform(set.lean, set.turn),
+    turn: setTransform(set.lean, opts.turn ?? set.turn),
     endUnits: [letteringAdvance(text, opts.set, opts.caps), 0],
     ink: opts.ink,
   });

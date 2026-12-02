@@ -20,6 +20,15 @@ const DOUBLE_CLICK_MS = 600;
 
 let nextTexture = 0;
 
+/** The inks a written line takes: as it rests, under the pointer, the one switched on, and locked. */
+export type InkState = 'rest' | 'hover' | 'active' | 'disabled';
+
+/** A label written in the display lettering (`PixelButtonOptions.lettering`): a picture for each ink, with where its line starts. */
+export interface WrittenLabel {
+  readonly pictures: Readonly<Record<InkState, RgbaArt & { readonly origin: { readonly x: number; readonly y: number } }>>;
+  readonly scale: number;
+}
+
 /** Art already in colour, RGBA per pixel (the template character's frames, d142), where a `Bitmap` holds palette indexes. */
 export interface RgbaArt {
   readonly width: number;
@@ -243,6 +252,12 @@ export interface PixelButtonOptions {
    * Its label shows in a bubble above it after the pointer rests on it, and at once while it has the keyboard focus.
    */
   picture?: Bitmap;
+  /**
+   * With the `ink` look: the label written in the display lettering (d321) instead of the pixel font, one picture for each
+   * ink a line is written in, painted at the screen's resolution (`scale` screen pixels to an art pixel), standing on a
+   * baseline just over the hover's line of ink. The label stays as text (tests and screen readers read it) but is not drawn.
+   */
+  lettering?: WrittenLabel;
   /** The least row its name bubble starts at above it (`tooltipBox`'s `top`): under the corner buttons' strip (ft_1_20). */
   tooltipTop?: number;
   /** Called when the pointer comes onto the button (true) and leaves it (false): a drawer of the piece cabinet pulls out. */
@@ -274,6 +289,8 @@ export class PixelButton {
   /** The icon as it was given, before the band's tint. */
   private iconArt: Bitmap | null;
   private tip: PixelImage[] = [];
+  /** The label written in the display lettering, a picture for each ink (`options.lettering`), or null. */
+  private readonly written: Record<InkState, PixelImage> | null;
   private tipTimer: Phaser.Time.TimerEvent | null = null;
 
   constructor(scene: Phaser.Scene, parent: Phaser.GameObjects.Container, private readonly options: PixelButtonOptions) {
@@ -297,11 +314,16 @@ export class PixelButton {
     this.label = new PixelText(scene, 0, 0, options.label, this.labelStyle());
     if (big) this.label.setScale(2);
     // an icon-only or picture button keeps its label as text (tests and screen readers read it) but does not draw it
-    if (options.iconOnly || options.picture) this.label.setVisible(false);
+    if (options.iconOnly || options.picture || options.lettering) this.label.setVisible(false);
+    this.written = options.lettering
+      ? (Object.fromEntries(
+          Object.entries(options.lettering.pictures).map(([state, art]) => [state, new PixelImage(scene, 0, 0, art).setScale(1 / options.lettering!.scale).setVisible(false)]),
+        ) as Record<InkState, PixelImage>)
+      : null;
     this.iconArt = options.icon ?? null;
     this.icon = options.icon ? new PixelImage(scene, 0, 0, this.iconShown(options.icon)).setScale(iconScale) : null;
     this.sublabel = options.sublabel === undefined ? null : new PixelText(scene, 0, 0, options.sublabel, this.subStyle());
-    const drawn = [this.panel, ...(this.icon ? [this.icon] : []), this.label, ...(this.sublabel ? [this.sublabel] : [])];
+    const drawn = [this.panel, ...(this.icon ? [this.icon] : []), this.label, ...(this.sublabel ? [this.sublabel] : []), ...Object.values(this.written ?? {})];
     parent.add(drawn);
     this.objects = drawn;
     this.layout();
@@ -694,6 +716,19 @@ export class PixelButton {
     const placed = (w: number, inset: number): number => (align === 'left' ? x + 6 + inset : align === 'right' ? x + width - 6 - w : Math.floor(cx - w / 2));
     this.label.x = placed(this.label.width * big, iconWidth);
     this.label.y = top;
+    if (this.written && this.options.lettering) {
+      // the written line starts where the label would, standing just over the line of red ink drawn under it by hand
+      // (`inkFace`), on whole screen pixels
+      const { pictures, scale } = this.options.lettering;
+      const state: InkState = this.disabled ? 'disabled' : this.hover || this.down ? 'hover' : this.active ? 'active' : 'rest';
+      const baseline = y + height - 3.5 + sink;
+      for (const [key, image] of Object.entries(this.written) as [InkState, PixelImage][]) {
+        const art = pictures[key];
+        image.setVisible(key === state);
+        image.x = Math.round((this.label.x - art.origin.x / scale) * scale) / scale;
+        image.y = Math.round((baseline - art.origin.y / scale) * scale) / scale;
+      }
+    }
     if (this.sublabel) {
       this.sublabel.x = placed(this.sublabel.width, 0);
       this.sublabel.y = top + labelHeight + 2;
