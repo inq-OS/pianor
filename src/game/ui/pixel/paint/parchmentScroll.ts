@@ -121,7 +121,7 @@ function liftedColours(): Uint8Array {
     let best = i, bestD = Infinity;
     lch.forEach((c, j) => {
       if (j === 0 || j === RED_AT || c.l < WORD_FLOOR) return;
-      const d = (c.l - WORD_FLOOR) ** 2 + (c.chroma - lch[i]!.chroma) ** 2 * 0.5 + Math.min(Math.abs(c.hue - lch[i]!.hue), 360 - Math.abs(c.hue - lch[i]!.hue)) ** 2 * 0.05;
+      const d = (c.l - WORD_FLOOR) ** 2 + (c.chroma - lch[i]!.chroma) ** 2 + Math.min(Math.abs(c.hue - lch[i]!.hue), 360 - Math.abs(c.hue - lch[i]!.hue)) ** 2 * 2;
       if (d < bestD) { bestD = d; best = j; }
     });
     return best;
