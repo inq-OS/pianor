@@ -3,127 +3,14 @@ import { fbm, hash2, noise2 } from './paint/noise';
 import { C } from './palette';
 
 /**
- * The drawn parts of the main menu (ft_1_07) that are no painted picture: the scroll of parchment the players are
- * written on, the scrap the gear's choices are written on, the outlined free line, the keyboard of the bare piano, the mark of the active player and the hung board
- * with the game's name. Not plain box buttons but the way the 1991 game would do it, on parchment.
+ * The drawn parts of the main menu (ft_1_07) that are no painted picture: the scrap the gear's choices are written on,
+ * the outlined free line, the keyboard of the bare piano and the mark of the active player. The scroll the players are
+ * written on is the one every menu shares (`paint/parchmentScroll.ts`). Not plain box buttons but the way the 1991 game
+ * would do it, on parchment.
  */
 
-/** How far the scroll's picture reaches past its sheet, in fine pixels: its curled ends stick out, it is turned a little, and its dark shape lies under it to the lower left. */
-export const SCROLL_BLEED = { left: 12, top: 8, right: 12, bottom: 12 } as const;
-/** The scroll's two curled ends, in fine pixels, and how far it is turned (a rise of this share along its width). */
-const CURL = { top: 10, foot: 9, turn: 0.032 } as const;
-
 /**
- * The scroll the players are written on, after the island maps' name scrolls of the 1991 game (with
- * two of them as reference: the menu's parchment looks like the map parchment): a sheet thrown down a
- * little askew, its top rolled up with the roll's spiral showing at the left end, its foot torn at the left and curled
- * over at the right, its sides wavering with a nick here and there, pale where it bulges and darker along its right
- * and under the roll, a dark line round it, and under it its own shape in ink, to the lower left. `width` by `height`
- * are the sheet in layout cells; the picture is on the fine grid and larger by `SCROLL_BLEED` on each side. `rule` is
- * the row (in cells from the sheet's top) of a flourish drawn in red ink across it, under the pictures at its head.
- * Its colours are the buffs of the interface, the same at every hour: the names on it must read at night as by day.
- */
-export function scroll(width: number, height: number, rule?: number): Bitmap {
-  const W = Math.max(40, width * 2), H = Math.max(40, height * 2), B = SCROLL_BLEED;
-  const out = createBitmap(W + B.left + B.right, H + B.top + B.bottom);
-  const cx = B.left + W / 2, cy = B.top + H / 2, hw = W / 2, hh = H / 2;
-  const sheet: Scroll = {
-    hw, hh,
-    put: (x, y, colour) => { if (x >= 0 && y >= 0 && x < out.width && y < out.height) out.pixels[y * out.width + x] = colour; },
-    // the sheet's own across and down, from its middle: it is turned so that its top rises to the right
-    at: (x, y) => ({ u: x - cx - (y - cy) * CURL.turn, v: y - cy + (x - cx) * CURL.turn }),
-    // each side wavers and has a nick or two
-    side: (v, right) => 1.5 + noise2(v / 15, right ? 2 : 1, 441) * 4 + (hash2(Math.round(v / 6), right ? 4 : 3, 442) > 0.9 ? 3 - Math.abs(((v % 6) + 6) % 6 - 3) : 0),
-    // the foot's left is torn: ragged, a deeper bite here and there
-    torn: (u) => hh - CURL.foot + 2 - noise2(u / 7, 5, 443) * 5 - (hash2(Math.round(u / 4), 6, 444) > 0.8 ? 2 : 0),
-  };
-  scrollBody(out, sheet);
-  scrollCurls(out, sheet);
-  if (rule !== undefined) flourish(sheet, cx, B.top + rule * 2, hw - 16);
-  scrollEdge(out);
-  return out;
-}
-
-/** The scroll being drawn: its half width and half height, a pixel's place on the turned sheet, and its sides and torn foot. */
-interface Scroll {
-  hw: number; hh: number;
-  put: (x: number, y: number, colour: number) => void;
-  at: (x: number, y: number) => { u: number; v: number };
-  side: (v: number, right: boolean) => number;
-  torn: (u: number) => number;
-}
-
-/** Where the foot's curl begins, across the sheet from its middle: left of it the foot is torn. */
-const curlFrom = (hw: number) => -hw + 30;
-
-/** The sheet between its two curls: flat patches, pale where it bulges, a step darker along its right side and under the roll, a crease or two, a few specks. */
-function scrollBody(out: Bitmap, { hw, hh, put, at, side, torn }: Scroll): void {
-  for (let y = 0; y < out.height; y++) for (let x = 0; x < out.width; x++) {
-    const { u, v } = at(x, y);
-    if (v < -hh + CURL.top - 1 || u < -hw + side(v, false) || u > hw - side(v, true)) continue;
-    if (v > (u < curlFrom(hw) ? torn(u) : hh - CURL.foot + 1)) continue;
-    const bulge = fbm(u / 44 + 3, v / 36, 2, 445) + (noise2(u / 5, v / 7, 446) - 0.5) * 0.05;
-    const shade = hw - u < 7 + noise2(v / 11, 7, 447) * 6 || v < -hh + CURL.top + 2 + noise2(u / 9, 8, 448) * 2 || v > hh - CURL.foot - 3 - noise2(u / 8, 9, 449) * 3;
-    const crease = Math.abs(v - (hh * 0.2 + u * 0.12 + noise2(u / 13, 10, 450) * 3)) < 0.6 && hash2(Math.round(u / 3), 11, 451) > 0.3;
-    const speck = hash2(x, y, 452) > 0.992;
-    put(x, y, shade || crease || speck ? C.buffDark : bulge > 0.47 ? C.buffLight : C.buff);
-  }
-}
-
-/**
- * The scroll's two ends. The top is rolled up toward the viewer: a round bar lit from above, a dark line under it,
- * its spiral showing where it sticks out on the left. The foot curls over on the right, showing the sheet's darker
- * back, its spiral at the right end.
- */
-function scrollCurls(out: Bitmap, { hw, hh, put, at }: Scroll): void {
-  const bar = (t: number, back: boolean) => (back
-    ? (t < 0.14 ? C.umberDark : t < 0.36 ? C.buffDeep : t < 0.7 ? C.buffDark : t < 0.9 ? C.buffDeep : C.umberDark)
-    : (t < 0.12 ? C.umber : t < 0.4 ? C.buffLight : t < 0.7 ? C.buff : t < 0.9 ? C.buffDark : C.umberDark));
-  // a roll's end, seen into it: a ring, the turns inside as a darker hook
-  const spiral = (du: number, dv: number, r: number): number => {
-    const far = Math.hypot(du / 0.62, dv) / r;
-    if (far > 1) return 0;
-    if (far > 0.78) return C.umberDark;
-    const turn = Math.atan2(dv, du);
-    return Math.abs(far - (0.28 + ((turn + Math.PI) / (Math.PI * 2)) * 0.34)) < 0.11 ? C.umber : far < 0.2 ? C.umberDark : C.buffDark;
-  };
-  for (let y = 0; y < out.height; y++) for (let x = 0; x < out.width; x++) {
-    const { u, v } = at(x, y);
-    const top = (v + hh) / CURL.top, foot = (v - (hh - CURL.foot)) / CURL.foot;
-    if (top >= 0 && top < 1 && u > -hw - 5 && u < hw + 1 - Math.abs(top - 0.5) * 3) put(x, y, bar(top, false));
-    if (foot >= 0 && foot < 1 && u > curlFrom(hw) + Math.abs(foot - 0.5) * 4 && u < hw + 6) put(x, y, bar(foot, true));
-    const head = spiral(u + hw + 5, v + hh - CURL.top / 2, CURL.top / 2 + 1), tail = spiral(u - hw - 6, v - hh + CURL.foot / 2, CURL.foot / 2 + 1);
-    if (head) put(x, y, head);
-    if (tail) put(x, y, tail);
-  }
-}
-
-/** A flourish in red ink across the sheet, as under the names on the 1991 game's map scrolls: one stroke, fatter in its middle, a small curl at each end. */
-function flourish({ put }: Scroll, cx: number, y: number, half: number): void {
-  for (let k = -half; k <= half; k++) {
-    const t = k / half, wave = Math.round(Math.sin(t * Math.PI * 1.5) * 1.6 - t * cx * CURL.turn * 0.5);
-    put(cx + k, y + wave, C.redDark);
-    if (Math.abs(t) < 0.55) put(cx + k, y + wave + 1, C.redDark);
-  }
-  for (const side of [-1, 1]) for (let a = 0; a < 5.2; a += 0.2) {
-    const r = 3.4 - a * 0.5;
-    put(Math.round(cx + side * (half + 1 - r * Math.sin(a) * 0.9)), Math.round(y + (side < 0 ? -1.6 : 1.6) * 1 - side * (r * Math.cos(a) - 3.4) - side * half * CURL.turn), C.redDark);
-  }
-}
-
-/** The dark line round the scroll, and its own shape in ink under it, to the lower left: it lies on the picture as the maps' scrolls lie on their sea. */
-function scrollEdge(out: Bitmap): void {
-  const { width: w, height: h, pixels } = out;
-  const filled = pixels.map((p) => (p !== 0 ? 1 : 0));
-  const on = (x: number, y: number) => x >= 0 && y >= 0 && x < w && y < h && filled[y * w + x] === 1;
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-    if (on(x, y)) { if (!on(x - 1, y) || !on(x + 1, y) || !on(x, y - 1) || !on(x, y + 1)) pixels[y * w + x] = C.umberDark; }
-    else if (on(x + 5, y - 5) || on(x + 4, y - 5) || on(x + 5, y - 4)) pixels[y * w + x] = C.ink;
-  }
-}
-
-/**
- * A scrap of the same parchment, `width` by `height` layout cells on the fine grid, torn at its top and its foot, one
+ * A scrap of parchment, `width` by `height` layout cells on the fine grid, torn at its top and its foot, one
  * corner turned up: the gear's choices are written on it. A `calm` sheet (a big page with many lines on it, the errand
  * list) keeps its stains to the edges and few pale patches, so the lines read on it.
  */
@@ -224,26 +111,6 @@ export function inked(picture: Bitmap): Bitmap {
   const out = createBitmap(picture.width, picture.height);
   picture.pixels.forEach((index, i) => { if (index !== 0) out.pixels[i] = C.ink; });
   return out;
-}
-
-/**
- * The board the game's name is written on, hung on two ropes from the picture's top (`drop` rows of rope over a board
- * of `width` by `height`): a plank of the band's wood, a dark line round it, a nail under each rope.
- */
-export function nameBoard(width: number, height: number, drop: number): Bitmap {
-  const board = createBitmap(width, height + drop);
-  const put = (x: number, y: number, colour: number) => { board.pixels[y * width + x] = colour; };
-  for (const x of [7, width - 8]) {
-    for (let y = 0; y < drop + 3; y++) put(x + (y % 4 === 3 ? 1 : 0), y, y % 2 === 0 ? C.honeyDark : C.groove);
-  }
-  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
-    const edge = x === 0 || y === 0 || x === width - 1 || y === height - 1;
-    const corner = (x === 0 || x === width - 1) && (y === 0 || y === height - 1);
-    if (corner) continue;
-    put(x, drop + y, edge ? C.groove : y === 1 || x === 1 ? C.panelLight : C.panel);
-  }
-  for (const x of [7, width - 8]) { put(x, drop + 3, C.honey); put(x + 1, drop + 3, C.honeyDark); }
-  return board;
 }
 
 /**

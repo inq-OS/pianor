@@ -51,7 +51,6 @@ import { phoneRinging, RING_DROP } from './ui/pixel/phoneArt';
 import { learnBook, tugRope } from './ui/pixel/standArt';
 import { STAND_CHOICES } from './room/standChoices';
 import { BRASS_PALETTE, PLATE_MARGIN, brassCorners, brassPlate } from './ui/pixel/paint/brass';
-import { SCROLL_BLEED, scroll } from './ui/pixel/menuArt';
 import { paintedOnce } from './ui/pixel/paintedOnce';
 import { motionAllowed } from './motion';
 import { idleLongEnough } from '../core/visit/islandVisit';
@@ -1644,13 +1643,12 @@ export class ProfileDashboardScene extends PixelScene {
   }
 
   /**
-   * The scroll of parchment a board of choices lies on (`scroll`, menuArt.ts, the main menu's): over `panel` widened by
-   * `reach` cells on each side and `height` cells tall, with room round it for the scroll's rolls at its top and foot.
+   * The parchment scroll a board of choices lies on (`parchmentScroll`, the one every menu shares): its sheet over `panel`
+   * widened by `reach` cells on each side and `height` cells tall, its roll and curl reaching round it.
    */
   private choiceScroll(panel: Rect, reach: number, height: number, name: string): void {
     const w = panel.w + 2 * (reach + SCROLL_ROOM.side), h = height + SCROLL_ROOM.top + SCROLL_ROOM.foot;
-    const sheet = paintedOnce(`choiceScroll:${w}x${h}`, () => scroll(w, h));
-    this.fineImage((panel.x - reach - SCROLL_ROOM.side) * ART_DETAIL - SCROLL_BLEED.left, (panel.y - SCROLL_ROOM.top) * ART_DETAIL - SCROLL_BLEED.top, sheet).setInteractive().setName(name);
+    this.parchmentScroll({ x: panel.x - reach - SCROLL_ROOM.side, y: panel.y - SCROLL_ROOM.top, w, h }).setInteractive().setName(name);
   }
 
   /** Brass corners round `cell` (`paint/brass.ts`), shown while the choice is under the pointer; returns the call that shows them. */

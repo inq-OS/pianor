@@ -56,9 +56,9 @@ test.describe('main menu (ft_1_07.AC2)', () => {
     const errors = await openGame(page);
     await openProfiles(page);
     const texts = await sceneTexts(page, 'profiles');
-    expect(texts).toEqual(expect.arrayContaining(['Pianor', 'TUVI', 'VINT', 'KIUR', 'PÄÄSU']));
-    // no "Who is playing?" (the choice is implied), and the "+", the piano and the gear are pictures
-    for (const gone of ['Who is playing?', 'New player', 'Credits', 'Admin', 'Piece maker', 'Credits and admin']) expect(texts).not.toContain(gone);
+    expect(texts).toEqual(expect.arrayContaining(['TUVI', 'VINT', 'KIUR', 'PÄÄSU']));
+    // no name board (the title goes to the sky later), no "Who is playing?" (the choice is implied), and the "+", the piano and the gear are pictures
+    for (const gone of ['Pianor', 'Who is playing?', 'New player', 'Credits', 'Admin', 'Piece maker', 'Credits and admin']) expect(texts).not.toContain(gone);
     // the four players come first, in order; TUVI is the active player of a new game and so the only marked line
     const active = await buttonActive(page, 'profiles');
     expect(active.slice(0, 4)).toEqual([true, false, false, false]);
@@ -116,17 +116,17 @@ test.describe('main menu (ft_1_07.AC2)', () => {
     expectNoErrors(errors);
   });
 
-  test('ft_1_07.AC10 New player is gone once there are ten players', async ({ page }) => {
+  test('ft_1_07.AC10 New player is gone once there are eight players', async ({ page }) => {
     const errors = await openGame(page);
     await openProfiles(page);
     await page.evaluate(async () => {
       const profiles = window.__game.registry.get('context').profiles;
-      for (let i = profiles.profiles.length; i < 10; i += 1) await profiles.createPlayer(`P${i}`);
+      for (let i = profiles.profiles.length; i < 8; i += 1) await profiles.createPlayer(`P${i}`);
     });
     await clickButton(page, 'profiles', await profileButton(page, 'TUVI')); // redraw the menu by leaving and coming back
     await waitForScene(page, 'profile');
     await leaveRoom(page);
-    expect(await profileCount(page)).toBe(10);
+    expect(await profileCount(page)).toBe(8);
     expect(await profileButton(page, 'New player')).toBe(-1);
     expectNoErrors(errors);
   });

@@ -478,7 +478,7 @@ describe('ft_1_07.AC6: rename and delete a player (admin)', () => {
 
 });
 
-describe('ft_1_07.AC10: new players need a free name, at most 10 players', () => {
+describe('ft_1_07.AC10: new players need a free name, at most 8 players', () => {
   it('ft_1_07.AC10 adds a player with the given name, trimmed, and makes them active', async () => {
     const { service } = await setup();
     expect(await service.createPlayer('  KAI ')).toBe('ok');
@@ -495,17 +495,17 @@ describe('ft_1_07.AC10: new players need a free name, at most 10 players', () =>
     expect(service.profile.id).toBe(first);
   });
 
-  it('ft_1_07.AC10 adds nobody once there are 10 players, by New player or by import', async () => {
+  it('ft_1_07.AC10 adds nobody once there are 8 players, by New player or by import', async () => {
     const { service } = await setup();
-    for (let i = 2; i <= 10; i += 1) expect(await service.createPlayer(`P${i}`)).toBe('ok');
+    for (let i = 2; i <= 8; i += 1) expect(await service.createPlayer(`P${i}`)).toBe('ok');
     expect(service.canAddPlayer).toBe(false);
     const backup = await service.exportActive();
-    expect(await service.createPlayer('ELEVEN')).toBe('full');
+    expect(await service.createPlayer('NINE')).toBe('full');
     expect(await service.createPlayer()).toBe('full');
     const imported = await service.importPlayer(backup, 'new');
     expect(imported.ok).toBe(false);
     expect(imported.ok === false && imported.full).toBe(true);
-    expect(service.profiles).toHaveLength(10);
+    expect(service.profiles).toHaveLength(8);
   });
 });
 

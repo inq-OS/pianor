@@ -173,7 +173,7 @@ An entry says only what holds now (d151): a later decision that changes one rewr
 | [d187](workflow.md#d187) | A side question in the chat is answered in the chat without a new thread |  |
 | [d188](workflow.md#d188) | A thread whose branch is held by a pull request waiting on someone else puts its next item on `<branch>-<topic>` |  |
 | [d189](game.md#d189) | Screens say each thing once: no text that repeats a picture, no hint lines, symbol buttons, and a set of options is one cycling button; every grade is five stars |  |
-| [d190](game.md#d190) | At most ten players, each with a unique name; the admin unlocks with the password for 30 minutes and can lock again by hand |  |
+| [d190](game.md#d190) | At most eight players, each with a unique name; the admin unlocks with the password for 30 minutes and can lock again by hand |  |
 | [d191](game.md#d191) | The book in the player's room stays hidden; everything goes through the piano |  |
 | [d193](game.md#d193) | A student's curriculum level is not tracked; a piece's `level` is only the rule set it is linted against |  |
 | [d194](game.md#d194) | The teacher lands at the southern port; walkers show on the map only while they move, each with its own visiting days, along the paths or the coast | ft_1_24, ft_1_25, ft_1_27 |

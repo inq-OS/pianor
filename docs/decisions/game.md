@@ -169,7 +169,7 @@ Check: `src/core/layout/keriMapShape.test.ts` "ft_1_18.AC2 a fatter island is wi
 
 **The main menu is the lantern over Keri filling the screen, with the players down a parchment sheet, and paints every row itself.** Features: ft_1_07, ft_1_20.
 
-The picture is the lighthouse lantern seen from above with the island projected from the world model (`src/core/layout/lantern.ts`, `src/game/ui/pixel/keri/lanternPicture.ts`), painted per hour, filling the whole 640 x 360 fine pixels with the lantern on the right. Players are lines of ink on a parchment scroll hanging under the game's name at the upper left (`src/core/layout/mainMenu.ts`, `src/game/ui/pixel/menuArt.ts`): ten at most, the active one marked with a red star, a name turning red and underlined under the pointer (`look: 'ink'`), an outlined "+" on the next free line (gone at ten, ft_1_07.AC10), and at the sheet's head a keyboard (the bare piano) and the gear (Credits and Admin) that never move; the sheet's buffs are the same at every hour and it has no heading. A scene sets `wholeScreen` and `frameView` to take the whole screen (`whole` in `FrameOptions`: no toolbar, vine or band, even with `?band=1`); only the main menu does. The game's name is drawn from string key `app.title` on a board over the corner, never in the picture. AX-3 provisional: the keyboard opens the own-piece list (editor flag) until the bare piano exists. An exception to d088.
+The picture is the lighthouse lantern seen from above with the island projected from the world model (`src/core/layout/lantern.ts`, `src/game/ui/pixel/keri/lanternPicture.ts`), painted per hour, filling the whole 640 x 360 fine pixels with the lantern on the right. Players are lines of ink on the parchment scroll every menu shares, at the upper left (`src/core/layout/mainMenu.ts`, `src/game/ui/pixel/paint/parchmentScroll.ts`): eight at most, the active one marked with a red star, a name turning red and underlined under the pointer (`look: 'ink'`), an outlined "+" on the next free line (gone at eight, ft_1_07.AC10), and at the sheet's head a keyboard (the bare piano) and the gear (Credits and Admin) that never move; the sheet's buffs are the same at every hour and it has no heading. A scene sets `wholeScreen` and `frameView` to take the whole screen (`whole` in `FrameOptions`: no toolbar, vine or band, even with `?band=1`); only the main menu does. No board with the game's name hangs over the scroll; the title goes into the sky later, never painted into the picture. AX-3 provisional: the keyboard opens the own-piece list (editor flag) until the bare piano exists. An exception to d088.
 
 Check: `src/core/layout/mainMenu.test.ts` "the picture is the whole target screen"; `src/core/layout/mainMenu.test.ts` "the sheet holds the most players a device may have"
 
@@ -279,11 +279,11 @@ Check: untestable: taste in screen design, judged by the maintainer
 
 ## d190
 
-**At most ten players, each with a unique name; the admin unlocks with the password for 30 minutes and can lock again by hand.** Features: none.
+**At most eight players, each with a unique name; the admin unlocks with the password for 30 minutes and can lock again by hand.** Features: none.
 
 A new player is asked for a name no other player has. The password is kept as d082 says.
 
-Check: `src/core/progression/playerNames.test.ts` "ft_1_07.AC10 allows at most 10 players on a device"; `src/core/progression/playerNames.test.ts` "ft_1_07.AC10 refuses a name another player has, whatever its case or spaces"; `src/core/admin/adminLock.test.ts` "ft_1_07.AC8 the right password opens the admin features for 30 minutes"
+Check: `src/core/progression/playerNames.test.ts` "ft_1_07.AC10 allows at most 8 players on a device"; `src/core/progression/playerNames.test.ts` "ft_1_07.AC10 refuses a name another player has, whatever its case or spaces"; `src/core/admin/adminLock.test.ts` "ft_1_07.AC8 the right password opens the admin features for 30 minutes"
 
 ## d191
 

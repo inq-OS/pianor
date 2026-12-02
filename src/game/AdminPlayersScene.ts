@@ -20,8 +20,8 @@ const COLUMN_GAP = 8;
 const SYMBOL_GAP = 3;
 /** Room for a power user's star and a password's lock beside a name. */
 const SYMBOLS_ROOM = 2 * (SYMBOL_GAP + 9);
-/** Two columns of five: all ten players (MAX_PLAYERS) fit above Import. */
-const ROWS_PER_COLUMN = 5;
+/** Two columns of four: all eight players (MAX_PLAYERS) fit above Import. */
+const ROWS_PER_COLUMN = 4;
 const IMPORT_Y = FIRST_Y + ROWS_PER_COLUMN * (ROW_HEIGHT + ROW_GAP) + 4;
 
 /**

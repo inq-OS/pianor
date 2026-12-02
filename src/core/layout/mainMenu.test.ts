@@ -22,7 +22,7 @@ describe('the main menu: the lantern over Keri on the whole screen, the players 
     expect(full.players).toHaveLength(MAX_PLAYERS);
     expect(full.add).toBeNull();
     expect(rectBottom(full.sheet)).toBeLessThanOrEqual(180 - 3);
-    expect(() => mainMenuLayout({ ...SCREEN, players: MAX_PLAYERS, canAdd: true, piano: true })).toThrow(/10 lines/);
+    expect(() => mainMenuLayout({ ...SCREEN, players: MAX_PLAYERS, canAdd: true, piano: true })).toThrow(new RegExp(`${MAX_PLAYERS} lines`));
   });
 
   it('the names are listed one under the other ("names listed vertically not horizontally"), the outlined "+" on the next free line', () => {
@@ -38,16 +38,17 @@ describe('the main menu: the lantern over Keri on the whole screen, the players 
     expect(empty.add).toEqual(players[0]);
   });
 
-  it('the sheet is only as long as what is written on it', () => {
+  it('the sheet is as long as the most players a device keeps, however many are written on it', () => {
     const short = mainMenuLayout({ ...SCREEN, players: 1, canAdd: true, piano: true });
     const long = mainMenuLayout({ ...SCREEN, players: 6, canAdd: true, piano: true });
-    expect(long.sheet.h - short.sheet.h).toBe(5 * MAIN_MENU.line.h);
-    expect(long.sheet.y).toBe(short.sheet.y);
+    expect(long.sheet).toEqual(short.sheet);
+    const full = mainMenuLayout({ ...SCREEN, players: MAX_PLAYERS, canAdd: false, piano: true });
+    expect(rectBottom(full.players[MAX_PLAYERS - 1]!)).toBeLessThanOrEqual(rectBottom(short.sheet) - MAIN_MENU.foot);
   });
 
   it('the bare piano and the gear lie side by side at the sheet\'s head, over the first line, and stay put whatever the number of players (they must not move when profiles are added)', () => {
     const first = mainMenuLayout({ ...SCREEN, players: 0, canAdd: true, piano: true });
-    for (const n of [0, 1, 4, 9]) {
+    for (const n of [0, 1, 4, MAX_PLAYERS - 1]) {
       const { piano, gear, players, add } = mainMenuLayout({ ...SCREEN, players: n, canAdd: true, piano: true });
       expect(piano).toEqual(first.piano);
       expect(gear).toEqual(first.gear);
@@ -75,32 +76,30 @@ describe('the main menu: the lantern over Keri on the whole screen, the players 
   });
 
   it('everything written lies on the sheet, under its roll and over its curled foot, and no two overlap', () => {
-    const { players, add, piano, hat, gear, sheet } = mainMenuLayout({ ...SCREEN, players: 9, canAdd: true, piano: true });
+    const { players, add, piano, hat, gear, sheet } = mainMenuLayout({ ...SCREEN, players: MAX_PLAYERS - 1, canAdd: true, piano: true });
     const all = [...players, add!, piano!, hat, gear];
-    expect(all).toHaveLength(13);
+    expect(all).toHaveLength(MAX_PLAYERS + 3);
     const page: Rect = { x: sheet.x + 2, y: sheet.y + MAIN_MENU.roll, w: sheet.w - 4, h: sheet.h - MAIN_MENU.roll - MAIN_MENU.foot };
     for (const r of all) expect(inside(r, page)).toBe(true);
     for (let i = 0; i < all.length; i++) for (let k = i + 1; k < all.length; k++) expect(overlap(all[i]!, all[k]!)).toBe(false);
   });
 
-  it('the name hangs in the picture\'s upper left and the sheet under it ("the names are vertically on the left", "below the title"), both clear of the lantern on the right', () => {
-    const { name, sheet, picture } = mainMenuLayout({ ...SCREEN, players: MAX_PLAYERS, canAdd: false, piano: true });
+  it('the sheet hangs on the left, clear of the lantern, with no board over it: its roll takes the room over its head', () => {
+    const { sheet, gear, picture } = mainMenuLayout({ ...SCREEN, players: MAX_PLAYERS, canAdd: false, piano: true });
     const { lantern } = lanternPlan();
-    expect(name.y).toBeGreaterThan(0);
-    expect(sheet.y).toBeGreaterThanOrEqual(rectBottom(name));
-    expect(sheet.y - rectBottom(name)).toBeLessThanOrEqual(4);
-    expect(sheet.x).toBeGreaterThanOrEqual(picture.x + 4);
-    // the board hangs over the sheet's middle
-    expect(Math.abs(name.x + name.w / 2 - (sheet.x + sheet.w / 2))).toBeLessThanOrEqual(1);
-    for (const r of [name, sheet]) expect(rectRight(r)).toBeLessThan((lantern.x - lantern.ring) / ART_DETAIL / 2);
+    expect(sheet.y).toBe(picture.y + MAIN_MENU.sheet.top);
+    expect(gear.y - sheet.y).toBeGreaterThanOrEqual(MAIN_MENU.roll);
+    // the open end of the scroll's roll and its shadow reach past the sheet's left: room for them on the picture
+    expect(sheet.x).toBeGreaterThanOrEqual(picture.x + 24);
+    // the curl at the scroll's foot reaches about 30 cells past the sheet's right: it stays clear of the lantern's ring
+    expect(rectRight(sheet) + 30).toBeLessThan((lantern.x - lantern.ring) / ART_DETAIL);
   });
 
-  it('on a wider or higher screen the picture stays in the middle and the name and the sheet stay on it', () => {
+  it('on a wider or higher screen the picture stays in the middle and the sheet stays on it', () => {
     const wide = mainMenuLayout({ width: 400, height: 200, players: 2, canAdd: true, piano: true });
     expect(wide.picture).toEqual({ x: 40, y: 10, w: 320, h: 180 });
     expect(wide.sheet.x).toBe(40 + MAIN_MENU.sheet.left);
-    expect(wide.name).toEqual({ x: 40 + MAIN_MENU.name.x, y: 10 + MAIN_MENU.name.y, w: MAIN_MENU.name.w, h: MAIN_MENU.name.h });
-    expect(wide.sheet.y).toBe(rectBottom(wide.name) + MAIN_MENU.sheet.gap);
+    expect(wide.sheet.y).toBe(10 + MAIN_MENU.sheet.top);
   });
 
   it('a screen too small, such as one not yet sized, still lays out and never throws', () => {

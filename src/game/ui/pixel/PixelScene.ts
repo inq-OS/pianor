@@ -23,6 +23,7 @@ import { TITLE_X, TOP_BAR } from './playBars';
 import { DESK_PALETTE, paintBeam, paintDesk } from './paint/desk';
 import { paintedOnce } from './paintedOnce';
 import { CARD_PALETTE, RIBBON_TAIL, paintCard, paintRibbon } from './paint/card';
+import { PARCHMENT_SCROLL_PALETTE, PARCHMENT_SHADOW, paintParchmentScroll, parchmentScrollFrame } from './paint/parchmentScroll';
 import { BOOK_PALETTE, PAGE_TURN, REGISTER_PALETTE, pageCorners, paintBook, paintFolio, paintPageTurn } from './paint/book';
 import { RULING_PALETTE, inkField, paintRuling } from './paint/register';
 import { REGISTER, registerLayout, type RegisterLayout } from '../../../core/layout/register';
@@ -389,6 +390,29 @@ export abstract class PixelScene extends Phaser.Scene {
   protected parchmentCard(rect: Rect, seed = 1): PixelImage {
     const w = rect.w * ART_DETAIL, h = rect.h * ART_DETAIL;
     return this.fineImage(rect.x * ART_DETAIL, rect.y * ART_DETAIL, paintedOnce(`card:${w}x${h}:${seed}`, () => paintCard(w, h, seed)), CARD_PALETTE);
+  }
+
+  /**
+   * The parchment scroll every menu is written on (`paint/parchmentScroll.ts`), laid so that `box` (layout cells: what is
+   * written on it) lies on its sheet; its roll, curl and shadow reach round it. `rule` is the row (cells from the box's
+   * top) of a red flourish across it. The roll and curl shrink so the scroll stays on the screen. Call it before what is
+   * written on it.
+   */
+  protected parchmentScroll(box: Rect, rule?: number): PixelImage {
+    const w = box.w * ART_DETAIL, h = box.h * ART_DETAIL, r = rule === undefined ? undefined : rule * ART_DETAIL;
+    const fit = { above: box.y * ART_DETAIL, below: (this.px.height - box.y - box.h) * ART_DETAIL };
+    const at = parchmentScrollFrame(w, h, fit).box;
+    const key = `parchmentScroll:${w}x${h}:${r}:${fit.above}:${fit.below}`;
+    let shadow: Bitmap | null = null;
+    const picture = paintedOnce(key, () => {
+      const scroll = paintParchmentScroll(w, h, r, fit);
+      shadow = scroll.shadow;
+      return scroll.picture;
+    });
+    const x = box.x * ART_DETAIL - at.x, y = box.y * ART_DETAIL - at.y;
+    // the shadow first, over the scenery, so the scenery shows dimly through it; then the scroll itself
+    this.fineImage(x, y, paintedOnce(`${key}:shadow`, () => shadow ?? paintParchmentScroll(w, h, r, fit).shadow), PARCHMENT_SHADOW.palette).setAlpha(PARCHMENT_SHADOW.alpha);
+    return this.fineImage(x, y, picture, PARCHMENT_SCROLL_PALETTE);
   }
 
   /** An open book (`paint/book.ts`) laid on the desk over `rect` (layout cells): call it before what is written in it. */
