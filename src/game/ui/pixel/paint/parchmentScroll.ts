@@ -1,0 +1,255 @@
+import { createBitmap, type Bitmap } from '../bitmap';
+import { bayer, hash2, noise2 } from './noise';
+
+/**
+ * The one parchment scroll every menu is written on (the main menu, Kiur's ask, the practice stand, later the player's
+ * card and the asks): after the island-name scroll of the 1991 game's concept art, its form matched closely and its
+ * pixels painted here. A fat roll lies slanted across the head, rising to the right, its left end open toward the eye
+ * with the paper's turns showing; the sheet hangs from it, bellied at both sides, a nick in the right side; at its foot
+ * the paper curls toward the eye into a lip that rises to a point at the right, torn in teeth where it starts. Pale cream
+ * where the light falls, ochre and burnt umber toward the edges, under the roll and above the lip; a dark line round
+ * each part, a few strokes of ink, and the whole thrown as a deep indigo shadow to the lower left.
+ *
+ * The form is laid out in the reference's own measure (`REF`, about 1:1 with the fine grid): the screen asks for the
+ * box its words and pictures need, the form is scaled to it and, where the box is longer or wider than the reference's,
+ * only its straight middle stretches, so the roll, the spiral and the curl keep their shape. The words stay upright
+ * (a tilted pixel font no longer reads), so the box is the largest upright box the slanted sheet holds.
+ */
+
+/** The scroll's skin, dark to light: burnt umber through ochre and honey to cream. */
+const SKIN = [0x4a2a12, 0x6a3e18, 0x8a5420, 0xa66c2a, 0xbe8634, 0xd09e42, 0xdcb458, 0xe6c672, 0xeed68e, 0xf3e2aa, 0xf7ecc6, 0xfbf5e0] as const;
+const LINE = 0x2e1a0c, SHADOW = 0x1c1850, HOLLOW = 0x24140a, RED = 0x9a2418;
+/** The scroll's colours: place 0 is never painted, then the skin, its line, the shadow, the roll's hollow and the red ink. */
+export const PARCHMENT_SCROLL_PALETTE: readonly number[] = [0x000000, ...SKIN, LINE, SHADOW, HOLLOW, RED];
+const SKIN0 = 1, LINE_AT = 1 + SKIN.length, SHADOW_AT = LINE_AT + 1, HOLLOW_AT = LINE_AT + 2, RED_AT = LINE_AT + 3;
+/** Where the words are written the skin is never darker than this (0 umber, 1 cream): the ink must read on it (AX-0). */
+const WORD_FLOOR = 0.62;
+
+type P = readonly [number, number];
+
+/** The reference's measure: the box the words go in, the bands that stretch, and how far the shadow falls. */
+const REF = {
+  box: { x: 76, y: 112, w: 146, h: 150 },
+  stretchX: [110, 190] as const,
+  stretchY: [150, 230] as const,
+  frame: { x0: 2, y0: 24, x1: 276, y1: 378 },
+  shadow: [-24, 15] as const,
+} as const;
+
+/** The roll: its axis from the open (left) end to the far end, its radius, the open end's face, the far end's face. */
+const ROLL = { a: [58, 86] as P, b: [226, 48] as P, r: 17, face: { c: [50, 87] as P, rx: 21, ry: 25 }, cap: { rx: 5 } } as const;
+
+/** The sheet's outline (clockwise from under the roll's left end), its curl's two edges, and the strokes of ink. */
+const SHEET: readonly P[] = [
+  [66, 84], [222, 50], [224, 62], [232, 80], [240, 100], [246, 124], [249, 150], [249, 180], [246, 204], [240, 218],
+  [236, 223], [229, 228], [233, 233], [229, 246], [226, 262], [232, 272], [210, 302], [150, 329], [100, 348], [80, 356],
+  [66, 357], [56, 350], [51, 336], [50, 316], [54, 290], [60, 265], [64, 240], [63, 210], [60, 180], [58, 150], [62, 125], [66, 104],
+];
+const LIP_TOP: readonly P[] = [
+  [90, 349], [100, 336], [108, 325], [112, 320], [117, 312], [121, 319], [126, 310], [131, 318], [137, 309], [142, 316],
+  [148, 312], [180, 294], [210, 277], [240, 263], [258, 255], [270, 249],
+];
+const LIP_FOOT: readonly P[] = [[270, 249], [268, 262], [264, 274], [240, 288], [210, 302], [150, 329], [100, 349], [88, 354]];
+const STROKES: readonly (readonly [P, P])[] = [
+  [[50, 300], [61, 297]], [[50, 309], [59, 307]], [[247, 121], [237, 124]], [[247, 129], [240, 131]], [[238, 215], [231, 217]],
+  [[252, 263], [240, 268]], [[249, 270], [236, 276]], [[62, 128], [71, 126]],
+];
+/** Ink strokes along the roll: where along it (0 open end, 1 far end) and how far down across it (0 top, 1 foot). */
+const ROLL_STROKES: readonly (readonly [number, number, number])[] = [[0.55, 0.72, 0.22], [0.68, 0.86, 0.32], [0.18, 0.34, 0.74], [0.8, 0.92, 0.62]];
+
+/** A smooth path through `points` (Catmull-Rom), about one point per reference pixel. */
+function smooth(points: readonly P[], closed: boolean): P[] {
+  const n = points.length, out: P[] = [];
+  const at = (i: number): P => points[closed ? (i + n) % n : Math.max(0, Math.min(n - 1, i))]!;
+  for (let i = 0; i < (closed ? n : n - 1); i++) {
+    const p0 = at(i - 1), p1 = at(i), p2 = at(i + 1), p3 = at(i + 2);
+    const steps = Math.max(2, Math.ceil(Math.hypot(p2[0] - p1[0], p2[1] - p1[1])));
+    for (let k = 0; k < steps; k++) {
+      const t = k / steps, t2 = t * t, t3 = t2 * t;
+      const f = (a: number, b: number, c: number, d: number) => 0.5 * (2 * b + (-a + c) * t + (2 * a - 5 * b + 4 * c - d) * t2 + (-a + 3 * b - 3 * c + d) * t3);
+      out.push([f(p0[0], p1[0], p2[0], p3[0]), f(p0[1], p1[1], p2[1], p3[1])]);
+    }
+  }
+  if (!closed) out.push(points[n - 1]!);
+  return out;
+}
+
+function inside(poly: readonly P[], x: number, y: number): boolean {
+  let hit = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const [xi, yi] = poly[i]!, [xj, yj] = poly[j]!;
+    if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) hit = !hit;
+  }
+  return hit;
+}
+
+function distance(path: readonly P[], x: number, y: number): number {
+  let best = Infinity;
+  for (let i = 1; i < path.length; i++) {
+    const [ax, ay] = path[i - 1]!, [bx, by] = path[i]!;
+    const dx = bx - ax, dy = by - ay, len = dx * dx + dy * dy || 1;
+    const t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / len));
+    best = Math.min(best, Math.hypot(x - ax - t * dx, y - ay - t * dy));
+  }
+  return best;
+}
+
+/** One axis of the stretch: reference to fine pixels, scaled by `s`, with `extra` pixels laid evenly over the band. */
+function axis(s: number, band: readonly [number, number], extra: number) {
+  const [lo, hi] = band, span = hi - lo;
+  const to = (r: number) => s * r + extra * Math.max(0, Math.min(1, (r - lo) / span));
+  const from = (f: number) => {
+    if (f <= s * lo) return f / s;
+    if (f >= s * hi + extra) return (f - extra) / s;
+    return lo + (f - s * lo) / (s + extra / span);
+  };
+  return { to, from };
+}
+
+/** What lies at a point of the scroll, back to front. */
+const NONE = 0, SHEET_PART = 1, LIP = 2, ROLLED = 3, CAP = 4, FACE = 5;
+
+/** A painted scroll: its picture, its colours, and where in the picture the box asked for lies (fine pixels). */
+export interface ParchmentScroll {
+  picture: Bitmap;
+  palette: readonly number[];
+  box: { x: number; y: number; w: number; h: number };
+}
+
+/**
+ * The scroll round a box of `width` by `height` fine pixels (what the screen writes on it). `rule`, if given, is the row
+ * in the box (fine pixels from its top) of a red flourish drawn across it, under the pictures at its head.
+ */
+export function paintParchmentScroll(width: number, height: number, rule?: number): ParchmentScroll {
+  const s = Math.max(0.7, Math.min(1.3, Math.min(width / REF.box.w, height / REF.box.h)));
+  const bandX = REF.stretchX[1] - REF.stretchX[0], bandY = REF.stretchY[1] - REF.stretchY[0];
+  const ex = Math.max(-0.9 * s * bandX, width - s * REF.box.w), ey = Math.max(-0.9 * s * bandY, height - s * REF.box.h);
+  const X = axis(s, REF.stretchX, ex), Y = axis(s, REF.stretchY, ey);
+  const ox = Math.floor(X.to(REF.frame.x0)), oy = Math.floor(Y.to(REF.frame.y0));
+  const out = createBitmap(Math.ceil(X.to(REF.frame.x1)) - ox, Math.ceil(Y.to(REF.frame.y1)) - oy);
+  const part = new Uint8Array(out.width * out.height);
+  const box = { x: Math.round(X.to(REF.box.x)) - ox, y: Math.round(Y.to(REF.box.y)) - oy, w: width, h: height };
+
+  const sheet = smooth(SHEET, true), lipTop = smooth(LIP_TOP, false), lipFoot = smooth(LIP_FOOT, false);
+  const lip = [...lipTop, ...lipFoot.slice(1)];
+  const [ax, ay] = ROLL.a, [bx, by] = ROLL.b, rl = Math.hypot(bx - ax, by - ay), ux = (bx - ax) / rl, uy = (by - ay) / rl;
+  const tilt = Math.atan2(uy, ux);
+
+  // what is where, in the reference's measure: the roll, its two ends, the curl and the sheet
+  const what = (rx: number, ry: number): { part: number; v: number; t: number } => {
+    const fx = rx - ROLL.face.c[0], fy = ry - ROLL.face.c[1];
+    const fu = (fx * Math.cos(-tilt) - fy * Math.sin(-tilt)) / ROLL.face.rx, fv = (fx * Math.sin(-tilt) + fy * Math.cos(-tilt)) / ROLL.face.ry;
+    const far = Math.hypot(fu, fv);
+    if (far <= 1) return { part: FACE, v: far, t: Math.atan2(fv, fu) };
+    const along = ((rx - ax) * ux + (ry - ay) * uy) / rl, across = (rx - ax) * -uy + (ry - ay) * ux;
+    const cu = (along - 1) * rl / ROLL.cap.rx;
+    if (Math.hypot(cu, across / ROLL.r) <= 1 && along > 1 - ROLL.cap.rx / rl) return { part: CAP, v: across / ROLL.r, t: cu };
+    const rr = ROLL.r * (1.14 - 0.18 * Math.max(0, Math.min(1, along)));
+    if (along >= 0 && along <= 1 && Math.abs(across) <= rr) return { part: ROLLED, v: (across + rr) / (2 * rr), t: along };
+    if (inside(lip, rx, ry)) {
+      const dt = distance(lipTop, rx, ry), df = distance(lipFoot, rx, ry);
+      return { part: LIP, v: dt / (dt + df + 1e-6), t: (rx - 90) / 178 };
+    }
+    const wob = (noise2(ry / 9, 1, 911) - 0.5) * 1.6;
+    if (inside(sheet, rx + wob, ry)) return { part: SHEET_PART, v: 0, t: 0 };
+    return { part: NONE, v: 0, t: 0 };
+  };
+
+  // how light the sheet is at a point (0 umber, 1 cream): pale where it bellies, darker under the roll, at its sides and above the curl
+  const sheetLight = (rx: number, ry: number): number => {
+    const along = ((rx - ax) * ux + (ry - ay) * uy) / rl, across = (rx - ax) * -uy + (ry - ay) * ux;
+    const underRoll = Math.max(0, across - ROLL.r) * (along > -0.1 && along < 1.05 ? 1 : 3);
+    const dLip = distance(lipTop, rx, ry), dEdge = distance(sheet, rx, ry);
+    const leftSide = Math.max(0, 1 - (rx - 50) / 60), rightSide = Math.max(0, 1 - (250 - rx) / 40);
+    let v = 0.9;
+    v -= 0.42 * Math.exp(-underRoll / 9);
+    v -= 0.45 * Math.exp(-dLip / 18) * (0.7 + 0.7 * Math.max(0, 1 - (rx - 90) / 120));
+    v -= 0.3 * Math.exp(-dEdge / 10);
+    v -= 0.3 * leftSide * leftSide + 0.16 * rightSide;
+    v -= 0.26 * Math.max(0, (ry - 270) / 80) * Math.max(0, 1 - (rx - 50) / 110);
+    v += 0.1 * Math.exp(-(((rx - 120) / 60) ** 2 + ((ry - 175) / 60) ** 2));
+    v += (noise2(rx / 14, ry / 6, 912) - 0.5) * 0.08;
+    return v;
+  };
+
+  const skin = (v: number, x: number, y: number) => {
+    const at = Math.max(0, Math.min(1, v)) * (SKIN.length - 1), low = Math.floor(at);
+    return SKIN0 + Math.min(SKIN.length - 1, at - low > bayer(x, y) ? low + 1 : low);
+  };
+  const inBox = (x: number, y: number) => x >= box.x - 3 && x < box.x + box.w + 3 && y >= box.y - 3 && y < box.y + box.h + 3;
+
+  for (let y = 0; y < out.height; y++) for (let x = 0; x < out.width; x++) {
+    const rx = X.from(x + ox + 0.5), ry = Y.from(y + oy + 0.5), i = y * out.width + x;
+    const w = what(rx, ry);
+    part[i] = w.part;
+    let v: number;
+    switch (w.part) {
+      case NONE:
+        if (what(rx - REF.shadow[0], ry - REF.shadow[1]).part !== NONE) out.pixels[i] = SHADOW_AT;
+        continue;
+      case SHEET_PART: v = sheetLight(rx, ry); if (inBox(x, y)) v = Math.max(v, WORD_FLOOR + (v - WORD_FLOOR) * 0.3); break;
+      case LIP: {
+        // the curl turns toward the eye: ochre at the fold, a cream highlight along it, burnt umber underneath, paler to its point
+        const t = w.v;
+        v = t < 0.2 ? 0.4 + t * 1.6 : t < 0.55 ? 0.72 + (0.5 - Math.abs(t - 0.38) * 2) * 0.22 : 0.78 - (t - 0.55) * 1.3;
+        v += 0.12 * Math.max(0, w.t - 0.5) - 0.12 * Math.max(0, 0.3 - w.t);
+        break;
+      }
+      case ROLLED: {
+        // a round bar lit from above: a pale rim, cream, honey, ochre, umber at its foot; paler toward its far end
+        const t = w.v;
+        v = t < 0.08 ? 0.72 : t < 0.38 ? 0.96 - (t - 0.08) * 0.4 : 0.84 - (t - 0.38) * 1.15;
+        v += 0.06 * w.t - 0.08 * Math.max(0, 0.15 - w.t) * 4;
+        break;
+      }
+      case CAP: v = 0.86 - Math.abs(w.v) * 0.2 + (w.t > 0 ? 0.08 : 0); break;
+      default: {
+        // the open end: the outer turn's cut edge, then the hollow, with the paper's turns spiralling in
+        const r = w.v, a = w.t;
+        const lit = Math.max(0, -Math.sin(a + 0.5));
+        if (r > 0.84) { v = 0.6 + 0.34 * lit; break; }
+        // one turn of paper curls in from the rim, a hook into the dark hollow
+        const turn = (((a - 2.2) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI) / (2 * Math.PI);
+        if (turn < 0.9 && Math.abs(r - (0.8 - turn * 0.5)) < 0.09 + 0.06 * (1 - turn)) { v = 0.48 + 0.4 * lit; break; }
+        out.pixels[i] = HOLLOW_AT;
+        continue;
+      }
+    }
+    out.pixels[i] = skin(v, x, y);
+  }
+
+  // a dark line round the scroll and between its parts (on the nearer part), the strokes of ink, the flourish
+  const front = (p: number) => (p === FACE ? 5 : p === CAP ? 4 : p === ROLLED ? 3 : p === LIP ? 2 : p === SHEET_PART ? 1 : 0);
+  const lines: number[] = [];
+  for (let y = 0; y < out.height; y++) for (let x = 0; x < out.width; x++) {
+    const p = part[y * out.width + x]!;
+    if (p === NONE) continue;
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
+      const nx = x + dx, ny = y + dy;
+      const q = nx < 0 || ny < 0 || nx >= out.width || ny >= out.height ? NONE : part[ny * out.width + nx]!;
+      if (q !== p && front(p) > front(q)) { lines.push(y * out.width + x); break; }
+    }
+  }
+  for (const i of lines) out.pixels[i] = LINE_AT;
+  const put = (x: number, y: number, c: number) => { if (x >= 0 && y >= 0 && x < out.width && y < out.height && part[y * out.width + x] !== NONE) out.pixels[y * out.width + x] = c; };
+  const stroke = (p: P, q: P) => {
+    const x0 = X.to(p[0]) - ox, y0 = Y.to(p[1]) - oy, x1 = X.to(q[0]) - ox, y1 = Y.to(q[1]) - oy;
+    const n = Math.ceil(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)));
+    for (let k = 0; k <= n; k++) put(Math.round(x0 + ((x1 - x0) * k) / n), Math.round(y0 + ((y1 - y0) * k) / n), LINE_AT);
+  };
+  for (const [p, q] of STROKES) stroke(p, q);
+  for (const [t0, t1, across] of ROLL_STROKES) {
+    const off = (across * 2 - 1) * ROLL.r;
+    stroke([ax + ux * rl * t0 - uy * off, ay + uy * rl * t0 + ux * off], [ax + ux * rl * t1 - uy * off, ay + uy * rl * t1 + ux * off]);
+  }
+  if (rule !== undefined) {
+    const y = box.y + rule, half = Math.floor(box.w / 2) - 4, cx = box.x + Math.floor(box.w / 2);
+    for (let k = -half; k <= half; k++) {
+      const t = k / half, wave = Math.round(Math.sin(t * Math.PI * 1.5) * 1.6);
+      put(cx + k, y + wave, RED_AT);
+      if (Math.abs(t) < 0.55) put(cx + k, y + wave + 1, RED_AT);
+    }
+  }
+  void hash2;
+  return { picture: out, palette: PARCHMENT_SCROLL_PALETTE, box };
+}
