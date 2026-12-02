@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Pt, Stroke } from './glyphs';
-import { gameTitleStrokes, renderGameTitle, TITLE_PEN } from './title';
+import { gameTitleStrokes, renderGameTitle, TITLE_BAR } from './title';
 
 /** Points along each stroke's polyline, a tenth of a unit apart, with the rod's half width there. */
 function along(strokes: readonly Stroke[]): { p: Pt; r: number }[] {
@@ -10,13 +10,13 @@ function along(strokes: readonly Stroke[]): { p: Pt; r: number }[] {
       const [a, b] = [st.pts[i]!, st.pts[i + 1]!];
       const n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) * 10));
       for (let k = 0; k <= n; k++)
-        out.push({ p: [a[0] + ((b[0] - a[0]) * k) / n, a[1] + ((b[1] - a[1]) * k) / n], r: (TITLE_PEN.width * (st.weight ?? 1)) / 2 });
+        out.push({ p: [a[0] + ((b[0] - a[0]) * k) / n, a[1] + ((b[1] - a[1]) * k) / n], r: (TITLE_BAR.width * (st.weight ?? 1)) / 2 });
     }
   return out;
 }
 
 describe("the game's name, drawn (d321)", () => {
-  it("draws the game's name in forged rod with its clef, the underline clear of the letters", () => {
+  it("draws the game's name in forged bar with its clef, the underline clear of the letters", () => {
     const zoom = 3;
     const pic = renderGameTitle(120, zoom);
     // wider than tall, and the clef's tail reaches well under the line
@@ -38,6 +38,6 @@ describe("the game's name, drawn (d321)", () => {
     const rods = along(strokes);
     let gap = Infinity;
     for (const u of along(underline)) for (const l of rods) gap = Math.min(gap, Math.hypot(u.p[0] - l.p[0], u.p[1] - l.p[1]) - u.r - l.r);
-    expect(gap).toBeGreaterThan(TITLE_PEN.width / 2);
+    expect(gap).toBeGreaterThan(TITLE_BAR.width / 2);
   });
 });
