@@ -359,6 +359,28 @@ function barPoints(strokes: readonly Stroke[], unit: number, place: (p: Pt) => P
   return out;
 }
 
+/** Light from the upper left and the front (x right, y down, z toward the eye). */
+const LIGHT = (() => {
+  const l = [-0.55, -0.7, 0.45];
+  const n = Math.hypot(l[0]!, l[1]!, l[2]!);
+  return l.map((v) => v / n) as [number, number, number];
+})();
+
+/** The brass band (1 dark to 5 light) of a pixel `u` of the way from the bar's middle to its edge, on `side` of it. The
+ * bar's section is a flat top and a bevel either side, so each face is one flat colour; a hammer's mark across the top
+ * is a small dent, dark where it faces away from the light and catching it on its far wall. */
+function brassBand(p: BarPoint, side: number, u: number): number {
+  const tilt = u < 0.26 ? 0 : u < 0.72 ? 0.7 : 1.2;
+  const nx = -p.ty * side * Math.sin(tilt),
+    ny = p.tx * side * Math.sin(tilt),
+    nz = Math.cos(tilt);
+  const lit = Math.max(0, nx * LIGHT[0] + ny * LIGHT[1] + nz * LIGHT[2]);
+  const band = lit > 0.85 ? 5 : lit > 0.62 ? 4 : lit > 0.38 ? 3 : lit > 0.15 ? 2 : 1;
+  if (!p.peen || u >= 0.5 || Math.abs(p.fromMid) >= 1.5 || band === 1) return band;
+  const towardLight = p.tx * LIGHT[0] + p.ty * LIGHT[1] > 0 ? 1 : -1;
+  return Math.max(1, Math.min(5, band + (p.fromMid * towardLight < 0 ? -1 : 1)));
+}
+
 /** The game's name, forged, at a cap height of `capHeight` screen pixels, painted on a grid of `zoom` screen pixels. */
 export function renderGameTitle(capHeight: number, zoom = 3): LetteringPicture {
   const unit = capHeight / zoom / 10;
@@ -403,10 +425,6 @@ export function renderGameTitle(capHeight: number, zoom = 3): LetteringPicture {
         }
       }
   });
-  // light from the upper left and the front (x right, y down, z toward the eye)
-  const L = [-0.55, -0.7, 0.45];
-  const ll = Math.hypot(L[0]!, L[1]!, L[2]!);
-  const light = L.map((v) => v / ll);
   const fine = new Uint8Array(width * height); // 0 clear, 1 shadow, 2 + n the brass band n
   for (let y = 0; y < height; y++)
     for (let x = 0; x < width; x++) {
@@ -422,23 +440,8 @@ export function renderGameTitle(capHeight: number, zoom = 3): LetteringPicture {
         fine[i] = 2;
         continue;
       }
-      // the bar's section: a flat top a third of its width and a bevel either side, so each face is one flat colour
       const side = Math.sign((x + 0.5 - p.x - ox) * -p.ty + (y + 0.5 - p.y - oy) * p.tx) || 1;
-      const u = dist[i]!;
-      const tilt = u < 0.26 ? 0 : u < 0.72 ? 0.7 : 1.2;
-      const nx0 = -p.ty * side * Math.sin(tilt),
-        ny0 = p.tx * side * Math.sin(tilt),
-        nz0 = Math.cos(tilt);
-      // a hammer blow dents the face: it tips back at the blow's start and forward at its end
-      const lit = Math.max(0, nx0 * light[0]! + ny0 * light[1]! + nz0 * light[2]!);
-      let band = lit > 0.85 ? 5 : lit > 0.62 ? 4 : lit > 0.38 ? 3 : lit > 0.15 ? 2 : 1;
-      // a hammer's mark across the top and the lit side: a small dent, dark where it faces away from the light and
-      // catching it on its far wall
-      if (p.peen && u < 0.5 && Math.abs(p.fromMid) < 1.5 && band > 1) {
-        const towardLight = p.tx * light[0]! + p.ty * light[1]! > 0 ? 1 : -1;
-        band = Math.max(1, Math.min(5, band + (p.fromMid * towardLight < 0 ? -1 : 1)));
-      }
-      fine[i] = 2 + band;
+      fine[i] = 2 + brassBand(p, side, dist[i]!);
     }
   // a painter leaves no lone pixel of a band inside the bar: each takes the band most of its neighbours have
   const lone = fine.slice();
