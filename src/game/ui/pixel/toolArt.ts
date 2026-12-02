@@ -7,7 +7,7 @@ import { C } from './palette';
  * hints; for the editor's toolbar (d088) a floppy disk for Save and an arrow into or out of a tray for Import and
  * Export; a loop for start over and the trainers' new round, an ear with a loop for the ear trainer's repeat, stairs for the note trainer's step, and undo, redo, a bin, play, stop, backspace and a tick for the piece maker and the name box. Original, drawn for this project (the Kenney pack page refused the download, and these are a few pixels each). Each fits inside a 14 pixel bar button with its frame (10 rows at most).
  */
-export type ToolIconId = 'wait' | 'follow' | 'tempo' | 'tempoFirstNote' | 'autoReset' | 'click' | 'section' | 'noteNames' | 'noteNamesOn' | 'fingers' | 'save' | 'importFile' | 'exportFile' | 'repeat' | 'listenRepeat' | 'steps' | 'statsPane' | 'undo' | 'redo' | 'trash' | 'play' | 'stop' | 'backspace' | 'tick' | 'pieces' | 'copy' | 'paste' | 'tie' | 'tiePick' | 'tieAll' | 'slur' | 'slurPick' | 'grace' | 'circle' | 'more' | 'close' | 'analyse' | 'staff' | 'shortTap' | 'timePanel' | 'speed' | 'spread' | 'wobble' | 'scale' | 'triad' | 'handLeft' | 'handRight' | 'bug' | 'learn' | 'sectionShort' | 'hide' | 'pointerFollow' | 'pointerStill' | 'orderBook' | 'orderAchieved' | 'orderDeadline' | 'orderTitle' | 'orderRecent' | 'order' | 'teacherHat' | 'bookOpen' | 'head' | 'songs' | 'folded' | 'unfolded' | 'link' | 'blank' | 'add' | 'slower' | 'faster' | 'rename' | 'move' | 'meter' | 'write' | 'learnGraph' | 'sound' | 'focus' | 'focusOut' | 'pageUp' | 'pageDown';
+export type ToolIconId = 'wait' | 'follow' | 'tempo' | 'tempoFirstNote' | 'autoReset' | 'click' | 'section' | 'noteNames' | 'noteNamesOn' | 'fingers' | 'save' | 'importFile' | 'exportFile' | 'repeat' | 'listenRepeat' | 'steps' | 'statsPane' | 'undo' | 'redo' | 'trash' | 'play' | 'stop' | 'backspace' | 'tick' | 'pieces' | 'copy' | 'paste' | 'tie' | 'tiePick' | 'tieAll' | 'slur' | 'slurPick' | 'grace' | 'circle' | 'more' | 'close' | 'analyse' | 'staff' | 'shortTap' | 'timePanel' | 'speed' | 'spread' | 'wobble' | 'scale' | 'triad' | 'handLeft' | 'handRight' | 'bug' | 'learn' | 'sectionShort' | 'hide' | 'pointerFollow' | 'pointerStill' | 'orderBook' | 'orderAchieved' | 'orderDeadline' | 'orderTitle' | 'orderRecent' | 'order' | 'teacherHat' | 'bookOpen' | 'head' | 'songs' | 'folded' | 'unfolded' | 'link' | 'blank' | 'add' | 'slower' | 'faster' | 'rename' | 'move' | 'meter' | 'write' | 'learnGraph' | 'sound' | 'focus' | 'focusOut' | 'pageUp' | 'pageDown' | 'markers' | 'handsBoth' | 'gapShort' | 'gapWide' | 'barNumbers' | 'scoreColour' | 'scoreNumber';
 
 const LEGEND = { k: C.ink, w: C.white, g: C.gold, G: C.goldDark, s: C.skin } as const;
 
@@ -104,6 +104,14 @@ function recolorInk(b: Bitmap): Bitmap {
 const PAGE_DOWN = ['...www...', '...www...', '...www...', 'wwwwwwwww', '.wwwwwww.', '..wwwww..', '...www...', '....w....'];
 
 export const TOOL_ICONS: Readonly<Record<ToolIconId, Bitmap>> = {
+  /** The bubble's staff and learning choices (d323): a ring round a note (the mistake marker), both hands, two staves close and far apart, bar numbers, the timing view's colours and points. */
+  markers: art(['..wwww....', '.w....w...', 'w..ww..w..', 'w.wwww.w..', 'w..ww..w..', '.w....w...', '..wwww....']),
+  handsBoth: art(['.w.ww..ww.w.', '.wwww..wwww.', '.wwww..wwww.', '..ww....ww..']),
+  gapShort: art(['wwwwwwwwww', '..........', 'wwwwwwwwww', '..........', 'wwwwwwwwww', '..........', 'wwwwwwwwww']),
+  gapWide: art(['wwwwwwwwww', '..........', 'wwwwwwwwww', '..........', '..........', '..........', 'wwwwwwwwww', '..........', 'wwwwwwwwww']),
+  barNumbers: art(['.w..ww.', 'ww.w..w', '.w...w.', '.w..w..', 'www.www']),
+  scoreColour: art(['www.w.ggg', 'www.w.ggg', 'www.w.ggg']),
+  scoreNumber: art(['.www.', 'w...w', '.wwww', '....w', '.www.']),
   /** The settings book's Sound page (ft_1_40): a loudspeaker with two sound arcs going out. */
   sound: art(['....w.....', '...ww...w.', 'wwwww..w.w', 'wwwww.w..w', 'wwwww.w..w', 'wwwww.w..w', 'wwwww..w.w', '...ww...w.', '....w.....']),
   /** More (ft_1_20, d282): the bubble's own shape, a ring of eight dots round a centre, so the picture matches what opens. */
