@@ -12,6 +12,7 @@ import { dayString } from '../io/teacher/teacherDesk';
 import { PLAY_CHOICES, choiceSettings, followsPlayer, playChoiceOf, type PlayChoice, type PlaySettings } from '../core/judge/playSettings';
 import { barAtPoint } from '../core/layout/barPick';
 import { TAP_SLIP } from '../core/layout/bubble';
+import { WHEEL_IDLE, wheelTurn, type WheelGesture } from '../core/layout/wheelTurn';
 import { DEFAULT_RAMP, RAMP_CHOICES, RAMP_MAX_PERCENT, TEMPO_PERCENT, clampTempoPercent, cleanLap, nextChoice, nextTarget, rampAfterLap, scrollRamp, toggleUnit, type TempoRamp, type Transport, type MetronomePlan, clickBpm, clickPlan, stepClickOffset } from '../core/transport';
 import { emptyFreePlay, playedToTheEnd, recordFreePlayNote, recordFreePlayRound, summarizeFreePlay, type FreePlaySession } from '../core/scoring/freePlay';
 import { t, type StringKey } from '../core/text/strings';
@@ -48,7 +49,7 @@ import { msPerBeat } from '../core/chart/time';
 import { openOverlay, startScene, type OverlayOutcome } from './scenes';
 import { goBackFrom, type SongReturn } from './songReturn';
 import { songIdOfChart, songStaffMarks } from '../core/song/songChart';
-import type { PartMarks, StaffView } from './ui/staff/StaffView';
+import type { PartMarks, SectionMarks, StaffView } from './ui/staff/StaffView';
 import { songBarX, songMapLayout, songMapParts, type MapBlock, type MapPart } from '../core/song/songMap';
 import type { KeriScreen } from './visit/islandVisit';
 import type { ClefFlight } from './MenuScene';
@@ -275,6 +276,15 @@ export class PracticeScene extends PixelScene {
   private clickOffset = 0;
   /** Marking a section: waiting for the first bar, then the last, by a tap on the staff. */
   private picking: 'first' | 'last' | null = null;
+  /**
+   * A bar pressed once while the piece plays (core_03 rule 8): tinted under a ▶, a look at where a second press on it would
+   * start the play. A key played, or a press on another bar, takes it away. Not kept across a restart.
+   */
+  private armedBar: number | null = null;
+  /** The wheel or touchpad swipe going on, so that one swipe turns one page (ft_0_16 rule 9). */
+  private wheelGesture: WheelGesture = WHEEL_IDLE;
+  /** The page buttons drawn on this screen (ft_0_16 rule 9), or null on a staff of one page or in the focus. */
+  private pageButtons: { previous: PixelButton; next: PixelButton } | null = null;
   private firstPicked = 0;
   /** The page shown while a section is being marked: the staff keeps its size, and the player turns its pages. */
   private pickPage = 0;
@@ -681,6 +691,11 @@ export class PracticeScene extends PixelScene {
     // a key on the piano closes the bubble: the student's hands went back to playing (ft_1_20.AC22)
     const offBubbleKey = context.keyboard.onNote((e) => {
       if (e.kind !== 'on' || e.velocity === 0) return;
+      // the hands went back to the piano: a bar pressed once is no longer a look at a start (core_03 rule 8)
+      if (this.armedBar !== null) {
+        this.armedBar = null;
+        this.markSection();
+      }
       if (this.learnedGoOn) this.learnedGoOn();
       else if (this.bubbleIsOpen) this.closeMenu();
     });
@@ -728,11 +743,17 @@ export class PracticeScene extends PixelScene {
       // over the band's inventory the wheel is the band's (ft_1_20.AC16)
       if (dy === 0 || this.pointerOnInventory(pointer)) return;
       if (hit) hit.scroll(dy < 0 ? 1 : -1);
-      // elsewhere the wheel turns the staff's pages: down is the next page
-      else this.turnPage(dy > 0 ? 1 : -1);
+      // elsewhere the wheel turns the staff's pages, one page a swipe however many steps a touchpad sends: down is the next page
+      else {
+        const step = wheelTurn(this.wheelGesture, dy, performance.now());
+        this.wheelGesture = step.gesture;
+        if (step.turn !== 0) this.turnPage(step.turn);
+      }
     });
     this.onWindowKey((e) => this.onHotkey(e));
     this.paceMarks = new Map();
+    this.armedBar = null;
+    this.wheelGesture = WHEEL_IDLE;
     this.paceClickFrom = null;
     this.ownPace = null;
     this.heardBeat = null;
@@ -1525,6 +1546,7 @@ export class PracticeScene extends PixelScene {
   }
 
   protected draw(): void {
+    this.pageButtons = null;
     if (this.staffFocus) return this.drawFocus();
     if (this.bandShown) return this.drawOverBand();
     const { width, scale } = this.px;
@@ -1566,19 +1588,14 @@ export class PracticeScene extends PixelScene {
     this.drawTools();
     if (this.rampShown) this.drawRamp();
 
-    // bottom bar: Kiur, what it says, and the piano; while a section is being marked, the page buttons at its right end
+    // bottom bar: Kiur, what it says, and the piano; on a staff of several pages, the page buttons at its right end
     const barY = rows - BOTTOM_BAR - paneRows;
     this.mascot = this.own(new Mascot(this, this.root, MASCOT_X, barY + MASCOT_DROP));
     this.playSession.setMascot(this.mascot);
-    const paging = this.picking !== null && layout.pageCount > 1;
-    const pageButtonY = barY + BUBBLE_DROP + (BAR_BUTTON_HEIGHT / 2);
+    const paging = layout.pageCount > 1;
     const nextRight = width - BOTTOM_EDGE;
     const previousRight = nextRight - PAGE_BUTTON_WIDTH - BAR_GAP;
-    if (paging) {
-      const page = staffView.currentPage;
-      this.button({ x: nextRight - PAGE_BUTTON_WIDTH / 2, y: pageButtonY, width: PAGE_BUTTON_WIDTH, height: BAR_BUTTON_HEIGHT, label: t('practice.pageNext'), disabled: page >= layout.pageCount - 1, onClick: () => this.turnPickPage(1) });
-      this.button({ x: previousRight - PAGE_BUTTON_WIDTH / 2, y: pageButtonY, width: PAGE_BUTTON_WIDTH, height: BAR_BUTTON_HEIGHT, label: t('practice.pagePrevious'), disabled: page <= 0, onClick: () => this.turnPickPage(-1) });
-    }
+    if (paging) this.drawPageButtons(staffView, barY + BUBBLE_DROP + (BAR_BUTTON_HEIGHT / 2), previousRight, nextRight, (o) => this.button(o));
     // the bubble ends at the edge, or a gap of 4 short of the page buttons
     const bubbleRight = paging ? previousRight - PAGE_BUTTON_WIDTH - 4 : nextRight;
     const bubbleWidth = bubbleRight - BUBBLE_X;
@@ -1589,6 +1606,31 @@ export class PracticeScene extends PixelScene {
     this.playSession.drawBubble(this.root, { x: BUBBLE_X, y: barY + BUBBLE_DROP, width: bubbleWidth }, (lines) => statusText.setVisible(lines <= 1));
     this.root.add(statusText);
     if (paneRows > 0) this.drawStatsPane(rows - paneRows, paneRows);
+  }
+
+  /**
+   * The page buttons (ft_0_16 rule 9): an arrow up for the page before and an arrow down for the next one, each dim at the
+   * first or the last page; they turn the page to look at, or the page to mark a section on.
+   */
+  private drawPageButtons(staffView: StaffView, y: number, previousRight: number, nextRight: number, make: (options: PixelButtonOptions) => PixelButton): void {
+    const at = (right: number) => ({ x: right - PAGE_BUTTON_WIDTH / 2, y, width: PAGE_BUTTON_WIDTH, height: BAR_BUTTON_HEIGHT, iconOnly: true });
+    const next = make({ ...at(nextRight), label: t('practice.pageNext'), icon: TOOL_ICONS.pageDown, onClick: () => this.turnPage(1) });
+    const previous = make({ ...at(previousRight), label: t('practice.pagePrevious'), icon: TOOL_ICONS.pageUp, onClick: () => this.turnPage(-1) });
+    this.pageButtons = { previous, next };
+    // the play turns the page too (and the song map follows it): the buttons are dimmed again at either end
+    const heard = staffView.onPageShown;
+    staffView.onPageShown = (page) => {
+      heard?.(page);
+      if (this.playSession.staffView === staffView) this.dimPageButtons();
+    };
+    this.dimPageButtons();
+  }
+
+  private dimPageButtons(): void {
+    const { layout, staffView } = this.playSession;
+    if (!this.pageButtons || !layout || !staffView) return;
+    this.pageButtons.previous.setDisabled(staffView.currentPage <= 0);
+    this.pageButtons.next.setDisabled(staffView.currentPage >= layout.pageCount - 1);
   }
 
   /**
@@ -1634,15 +1676,10 @@ export class PracticeScene extends PixelScene {
     const mascotX = strip.left + 2;
     this.mascot = this.own(new Mascot(this, layer, mascotX, BAND_STRIP_DROP));
     this.playSession.setMascot(this.mascot);
-    const paging = this.picking !== null && layout.pageCount > 1;
-    const pageY = strip.rows / 2;
+    const paging = layout.pageCount > 1;
     const nextRight = strip.right - 2;
     const previousRight = nextRight - PAGE_BUTTON_WIDTH - BAR_GAP;
-    if (paging) {
-      const page = staffView.currentPage;
-      make({ x: nextRight - PAGE_BUTTON_WIDTH / 2, y: pageY, width: PAGE_BUTTON_WIDTH, height: BAR_BUTTON_HEIGHT, label: t('practice.pageNext'), disabled: page >= layout.pageCount - 1, onClick: () => this.turnPickPage(1) });
-      make({ x: previousRight - PAGE_BUTTON_WIDTH / 2, y: pageY, width: PAGE_BUTTON_WIDTH, height: BAR_BUTTON_HEIGHT, label: t('practice.pagePrevious'), disabled: page <= 0, onClick: () => this.turnPickPage(-1) });
-    }
+    if (paging) this.drawPageButtons(staffView, strip.rows / 2, previousRight, nextRight, make);
     const bubbleLeft = mascotX + MASCOT_SIZE.w + 2;
     const bubbleRight = paging ? previousRight - PAGE_BUTTON_WIDTH - 4 : nextRight;
     // the prizes are on the sheet (d287)
@@ -2192,29 +2229,41 @@ export class PracticeScene extends PixelScene {
   private markSection(): void {
     const staffView = this.playSession.staffView;
     if (!staffView) return;
+    const armed = this.picking === null ? this.armedBar : null;
+    if (armed !== null) {
+      // a bar pressed once: tinted under ▶ over the marks it has (core_03 rule 8), until the second press starts there
+      const shown = this.plainSectionMarks();
+      staffView.setSectionMarks({ tint: [...(shown?.tint ?? []), armed], letters: [...(shown?.letters ?? []).filter((l) => l.bar !== armed), { bar: armed, text: t('practice.markFrom') }] });
+      return;
+    }
+    staffView.setSectionMarks(this.plainSectionMarks());
+  }
+
+  /** The marks of the section, the start mark or the start over, with no bar pressed once. */
+  private plainSectionMarks(): SectionMarks | null {
     if (this.picking === 'last') {
-      staffView.setSectionMarks({ tint: [this.firstPicked], letters: [{ bar: this.firstPicked, text: t('practice.markStart') }] });
+      return { tint: [this.firstPicked], letters: [{ bar: this.firstPicked, text: t('practice.markStart') }] };
     } else if (this.picking === null && this.startData.section?.from) {
-      staffView.setSectionMarks({ tint: [], letters: [{ bar: 0, text: t('practice.markFrom') }] });
+      return { tint: [], letters: [{ bar: 0, text: t('practice.markFrom') }] };
     } else if (this.picking === null && this.startData.section) {
       const last = this.chart.bars.length - 1;
       // A carries the tempo and the lap, so a rising ramp is seen where the section begins: "A ♩77▲ ↻3" (d312)
       const mission = this.startData.snippet;
       const goal = mission ? ` ${snippetGoalMark(mission.snippet, mission.progress)}` : '';
       const start = `${t('practice.markStart')} ${tempoMark(this.bpmNow, this.rampedUp)} ${lapMark((this.startData.lap ?? 0) + 1)}${goal}`;
-      staffView.setSectionMarks({ tint: [], letters: [{ bar: 0, text: start }, { bar: last, text: t('practice.markEnd') }] });
+      return { tint: [], letters: [{ bar: 0, text: start }, { bar: last, text: t('practice.markEnd') }] };
     } else if (this.startedOver) {
       // the play starts again from bar 1: ↻ over it a while (d312)
-      staffView.setSectionMarks({ tint: [], letters: [{ bar: 0, text: MARK.lap }] });
+      return { tint: [], letters: [{ bar: 0, text: MARK.lap }] };
     } else {
-      staffView.setSectionMarks(null);
+      return null;
     }
   }
 
   /**
    * Turn the staff's page (the arrow keys, Page Up / Page Down, the wheel): while a section is being marked, the page to
    * mark on; otherwise a look at another page, and the next key judged turns back to the lit notes.
-   * AX-3 provisional: a look only, the play goes on where it was; a tap on a bar of that page starts the play there (`startFrom`).
+   * AX-3 provisional: a look only, the play goes on where it was; two presses on a bar of that page start the play there (`startFrom`).
    */
   private turnPage(step: number): void {
     if (this.picking !== null) {
@@ -2269,7 +2318,15 @@ export class PracticeScene extends PixelScene {
     const bar = barAtPoint(layout, pointer.x, pointer.y - top, staffView.currentPage);
     if (bar === null) return;
     if (this.picking === null) {
-      this.startFrom(bar);
+      // the first press on a bar only shows where the play would start (no silent jump, d286); a second press on it starts
+      if (!this.canStartFrom(bar)) return;
+      if (this.armedBar === bar) {
+        this.armedBar = null;
+        this.startFrom(bar);
+        return;
+      }
+      this.armedBar = bar;
+      this.markSection();
       return;
     }
     if (this.picking === 'first') {
@@ -2291,8 +2348,8 @@ export class PracticeScene extends PixelScene {
    * AX-3 provisional: the mark lasts while the piece is open, and the Section button or R take it away too.
    */
   private startFrom(tapped: number): void {
+    if (!this.canStartFrom(tapped)) return;
     const section = this.startData.section;
-    if (this.leaving || this.atDoor || this.listening || this.checkup || this.learn || (section && !section.from)) return;
     // a tap on the marked bar, or on the first bar of the piece, takes the mark away (the whole piece from bar 1)
     if (section && tapped === 0) {
       this.backToWhole();
@@ -2305,9 +2362,17 @@ export class PracticeScene extends PixelScene {
       this.resetPlay();
       return;
     }
-    if (!sectionHasNotes(this.fullChart, bar, last)) return;
     this.stopMetronome();
     this.scene.restart({ ...this.startData, section: { first: bar, last, from: true }, lap: 0, sectionLog: undefined, rampLaps: 0, ...this.carry() });
+  }
+
+  /** Whether a tap on this bar (counted on the staff shown) can start the play there (`startFrom`). */
+  private canStartFrom(tapped: number): boolean {
+    const section = this.startData.section;
+    if (this.leaving || this.atDoor || this.listening || this.checkup || this.learn || (section && !section.from)) return false;
+    if (section && tapped === 0) return true;
+    const bar = tapped + (section?.first ?? 0);
+    return bar === 0 || sectionHasNotes(this.fullChart, bar, this.fullChart.bars.length - 1);
   }
 
   private startSection(first: number, last: number): void {
