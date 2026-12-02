@@ -29,6 +29,15 @@ describe('the teacher writes a snippet (ft_Y_21 rule 8, d318)', () => {
     expect(stepSnippet(draft(), 'goalLaps', -30).goalLaps).toBe(1);
   });
 
+  it('ft_Y_21.AC5 the tempos stay where practice can play them: 30 to 200 percent of the piece tempo', () => {
+    expect(stepSnippet(draft(), 'goalBpm', 500)).toMatchObject({ goalBpm: 200 });
+    expect(stepSnippet(draft(), 'startBpm', -500)).toMatchObject({ startBpm: 30 });
+    expect(stepSnippet(draft(), 'startBpm', 500)).toMatchObject({ startBpm: 200, goalBpm: 200 });
+    // the snippet's own bounds still hold for a slow or fast piece
+    expect(stepSnippet(newSnippetDraft('slow', 40), 'startBpm', -500).startBpm).toBe(20);
+    expect(stepSnippet(newSnippetDraft('fast', 200), 'goalBpm', 500).goalBpm).toBe(300);
+  });
+
   it('hands, carrier and prize turn through their choices', () => {
     expect(stepSnippet(draft(), 'hand', 1).hand).toBe('left');
     expect(stepSnippet(draft(), 'hand', -1).hand).toBe('right');

@@ -30,6 +30,7 @@ import { startScene } from './scenes';
 import { WORDED_GAP, standPanel } from '../core/layout/standPanel';
 import { pieceLearned } from '../core/learn/route';
 import { deliverList, lineSaid, prizeGiven, tickErrand, untickErrand, type Carrier, type ErrandBook, type Step } from '../core/errands/errands';
+import { snippetGoalMark, snippetPractice } from '../core/errands/snippet';
 import { askToCashIn, carrierCall, errandPiece, errandsInBackpack, errandVerdict, everSent, type CarrierCall } from '../core/errands/visit';
 import { studentBoard, type StudentBoard } from '../core/errands/board';
 import { withWeek } from '../core/errands/week';
@@ -42,7 +43,7 @@ import { lineSpot } from '../core/layout/talk';
 import { readingMs } from '../core/scene/scriptRunner';
 import { spokenLine, spokenPages, talkColour } from './ui/pixel/talkArt';
 import { ICONS } from './ui/pixel/iconArt';
-import { SHEET, carrierBox, carrierLabel, errandCoinPicture, pictureCell, prizeLabel, tickBox, tokenPicture, withHome } from './room/errandsArt';
+import { SHEET, carrierBox, carrierLabel, errandCoinPicture, pictureCell, playBox, prizeLabel, tickBox, tokenPicture, withHome } from './room/errandsArt';
 import { phoneCall, type PhoneCall } from '../core/curriculum/phoneCall';
 import { phoneAtRest, phoneRinging } from './ui/pixel/phoneArt';
 import { learnBook, tugRope } from './ui/pixel/standArt';
@@ -1275,7 +1276,25 @@ export class ProfileDashboardScene extends PixelScene {
     const buttons = list.errands.map((e, i) => {
       const top = y + SHEET.pad + i * SHEET.row;
       this.root.add(new PixelImage(this, x + SHEET.pad, top, pictureCell()).setName(`errandPicture:${e.picture}`));
-      this.label(x + SHEET.pad + SHEET.picture + 4, top + 3, e.words, C.ink, { maxWidth: words, shadow: false });
+      // a snippet mission (ft_Y_21): its bars and goal in symbols after the piece's name; the row opens it to practise
+      const mission = e.snippet && e.progress ? { snippet: e.snippet, progress: e.progress } : null;
+      const shown = mission ? `${e.words} ${mission.snippet.from}-${mission.snippet.to} ${snippetGoalMark(mission.snippet, mission.progress)}` : e.words;
+      this.label(x + SHEET.pad + SHEET.picture + 4, top + 3, shown, C.ink, { maxWidth: words, shadow: false });
+      if (mission) {
+        const row = createBitmap(w - SHEET.pad * 2, SHEET.box);
+        blit(row, playBox(e.state), row.width - SHEET.box, 0);
+        const chart = contextOf(this).pieces.find(mission.snippet.piece)?.chart;
+        return this.button({
+          x: x + SHEET.pad + row.width / 2, y: top + SHEET.box / 2, width: row.width, height: SHEET.box, label: shown, picture: row,
+          // a confirmed snippet is done; a piece no longer here cannot be opened
+          disabled: e.state === 'confirmed' || !chart,
+          onClick: () => {
+            if (!chart) return;
+            const at = snippetPractice(mission.snippet, mission.progress, chart.tempoMap[0]!.bpm);
+            startScene(this, 'practice', { chartId: chart.id, section: at.section, percent: at.percent, snippet: { list: list.id, errand: e.id, ...mission } });
+          },
+        });
+      }
       const toggle = e.state === 'ticked' ? untickErrand : e.state === 'confirmed' ? null : tickErrand;
       // the whole row is the press (picture, words and box), so a small hand cannot miss the box at the row's far end
       const row = createBitmap(w - SHEET.pad * 2, SHEET.box);

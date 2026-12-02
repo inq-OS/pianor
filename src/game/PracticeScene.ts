@@ -18,6 +18,8 @@ import { t, type StringKey } from '../core/text/strings';
 import { passStarsFor } from '../core/scoring/stars';
 import { passNumbers, type PassNumbers } from '../core/text/rundown';
 import { barsMark, lapMark, MARK, sectionLogChips, tempoMark } from '../core/text/marks';
+import { snippetLap } from '../core/errands/errands';
+import { snippetAfterLap, snippetGoalMark, snippetPractice, type Snippet, type SnippetProgress } from '../core/errands/snippet';
 import { LOCK } from './ui/pixel/sprites';
 import { MODE_LABEL, modeTooltip } from './practice/modeText';
 import { STATS_PANE_COUNT_HEIGHT, statsPane, type StatsPane } from '../core/layout/statsPane';
@@ -211,6 +213,12 @@ export interface PracticeData {
   passScore?: { stars: number; numbers: PassNumbers };
   /** The ramp stepped up as this lap began (the A mark's tempo gets a ▲). */
   rampedUp?: boolean;
+  /**
+   * A snippet mission from errands (ft_Y_21): its bars are the section, played in strict Tempo mode; each clean lap steps the
+   * tempo by the snippet's rule (not the ramp's) and every lap is written back to the book's errand, which ticks itself at
+   * the goal. Back returns to the room.
+   */
+  snippet?: { list: string; errand: string; snippet: Snippet; progress: SnippetProgress };
   /** The play session so far (ft_1_12): every key judged and every pass to the end, passed on from pass to pass. */
   session?: FreePlaySession;
   /** What each finished pass of this session earned and saved, for the score screen. */
@@ -309,6 +317,8 @@ export class PracticeScene extends PixelScene {
   private introSkipped = false;
   /** The last save of bar plays to the practice log, so the check-up leaves only once its bars are kept. */
   private barsSaved: Promise<unknown> = Promise.resolve();
+  /** A snippet's last lap being written to the book (ft_Y_21); kept across a section's restarts, waited for on Back. */
+  private snippetSaved: Promise<unknown> = Promise.resolve();
   /** The looping play (ft_1_12): the session so far, the passes saved, and the pause while a pass's score shows (Back may still leave then). */
   private passes: CompletionOutcome[] = [];
   /** The save of the pass whose score is showing; leaving waits for it. */
@@ -745,7 +755,9 @@ export class PracticeScene extends PixelScene {
   /** The player's play settings, in Wait mode whatever their own for a play as written (`checkupPlan`, ft_1_31.AC3). */
   private playSettings(): PlaySettings {
     const own = contextOf(this).profiles.playSettings;
-    return this.locked ? { ...own, mode: 'wait' } : own;
+    if (this.locked) return { ...own, mode: 'wait' };
+    // a snippet's goal is in BPM: the clock keeps its tempo (ft_Y_21 rule 1)
+    return this.startData.snippet ? { ...own, mode: 'tempo', tempoClock: 'strict' } : own;
   }
 
   /**
@@ -1056,6 +1068,11 @@ export class PracticeScene extends PixelScene {
       void Promise.all([this.pendingPass, this.barsSaved]).then(() => goBackFrom(this, this.startData.fromSong));
       return;
     }
+    if (this.startData.snippet) {
+      // a snippet mission: back to the room it was opened from once the last lap is in the book (ft_Y_21)
+      void this.snippetSaved.then(() => startScene(this, 'profile'));
+      return;
+    }
     if (!this.preview) {
       // the score screen (ft_1_12.AC4) once a key was played; nothing played: straight back to the piece list
       const summary = summarizeFreePlay(this.session, contextOf(this).audio.clock.nowMs());
@@ -1281,7 +1298,16 @@ export class PracticeScene extends PixelScene {
       this.wrapping = this.metronomeOn;
       const base = this.chart.tempoMap[0]!.bpm;
       const clean = cleanLap(result);
-      const ramp = rampAfterLap(this.startData.ramp ?? DEFAULT_RAMP, base, this.percent, this.startData.rampLaps ?? 0, clean);
+      const mission = this.startData.snippet;
+      const progress = mission ? snippetAfterLap(mission.snippet, mission.progress, clean) : null;
+      if (mission) {
+        // the lap is written to the book; Back waits for it, so the room shows the lap just played (ft_Y_21.AC6)
+        this.snippetSaved = contextOf(this).teacher.home.change((b) => snippetLap(b, mission.list, mission.errand, clean))
+          .catch((error: unknown) => console.error('snippetLap failed', error));
+      }
+      const ramp = mission && progress
+        ? { percent: snippetPractice(mission.snippet, progress, base).percent, laps: 0 }
+        : rampAfterLap(this.startData.ramp ?? DEFAULT_RAMP, base, this.percent, this.startData.rampLaps ?? 0, clean);
       const log = this.startData.sectionLog ?? { laps: 0, clean: 0, fromBpm: this.bpmNow };
       const sectionLog = { ...log, laps: log.laps + 1, clean: log.clean + (clean ? 1 : 0) };
       // the intro's play is over after its laps: once its bars are kept, the room's next stage (ft_1_31.AC4)
@@ -1293,6 +1319,7 @@ export class PracticeScene extends PixelScene {
       }
       this.scene.restart({
         ...this.startData, ...this.carry(), lap, wrap, percent: ramp.percent, rampLaps: ramp.laps, rampedUp: ramp.percent > this.percent, sectionLog,
+        ...(mission && progress ? { snippet: { ...mission, progress } } : {}),
         ...(this.missedBars ? { missedBars: this.missedBars.missed } : {}),
       });
       return;
@@ -1885,7 +1912,8 @@ export class PracticeScene extends PixelScene {
 
   /** The ramp strip is there while a section is played (not while one is being marked). */
   private get rampShown(): boolean {
-    return this.startData.section !== undefined && this.picking === null;
+    // a snippet steps its tempo by its own rule: no ramp to set
+    return this.startData.section !== undefined && this.picking === null && this.startData.snippet === undefined;
   }
 
   /** Art rows of the tools strip, with the ramp strip under it while it is shown. */
@@ -2085,7 +2113,9 @@ export class PracticeScene extends PixelScene {
     } else if (this.picking === null && this.startData.section) {
       const last = this.chart.bars.length - 1;
       // A carries the tempo and the lap, so a rising ramp is seen where the section begins: "A ♩77▲ ↻3" (d312)
-      const start = `${t('practice.markStart')} ${tempoMark(this.bpmNow, this.rampedUp)} ${lapMark((this.startData.lap ?? 0) + 1)}`;
+      const mission = this.startData.snippet;
+      const goal = mission ? ` ${snippetGoalMark(mission.snippet, mission.progress)}` : '';
+      const start = `${t('practice.markStart')} ${tempoMark(this.bpmNow, this.rampedUp)} ${lapMark((this.startData.lap ?? 0) + 1)}${goal}`;
       staffView.setSectionMarks({ tint: [], letters: [{ bar: 0, text: start }, { bar: last, text: t('practice.markEnd') }] });
     } else if (this.startedOver) {
       // the play starts again from bar 1: ↻ over it a while (d312)

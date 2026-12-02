@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { SNIPPET_RULES, goalReached, parseSnippet, snippetAfterLap, snippetFits, startProgress, type Snippet, type SnippetProgress } from './snippet';
+import { SNIPPET_RULES, goalReached, parseSnippet, snippetAfterLap, snippetFits, snippetGoalMark, snippetPractice, startProgress, type Snippet, type SnippetProgress } from './snippet';
 
 const snippet: Snippet = { piece: 'au-clair', from: 3, to: 4, startBpm: 120, stepBpm: 5, goalBpm: 144, goalLaps: 8 };
 
@@ -79,5 +79,18 @@ describe('snippet missions: the laps (ft_Y_21)', () => {
       }
       expect(laps).toBe(steps + s.goalLaps);
     }
+  });
+});
+
+describe('snippet missions: the snippet in practice (ft_Y_21)', () => {
+  it('ft_Y_21.AC5 a snippet opens as its bars (0-based) at the tempo it stands at, as a percent of the piece', () => {
+    expect(snippetPractice(snippet, { bpm: 120, streak: 0 }, 96)).toEqual({ section: { first: 2, last: 3 }, percent: 125 });
+    expect(snippetPractice(snippet, { bpm: 144, streak: 3 }, 144)).toEqual({ section: { first: 2, last: 3 }, percent: 100 });
+  });
+
+  it('ft_Y_21.AC5 the goal is shown as symbols: the goal tempo, and at it the clean laps in a row of the goal', () => {
+    expect(snippetGoalMark(snippet, { bpm: 125, streak: 0 })).toBe('→♩144 ✓8');
+    expect(snippetGoalMark(snippet, { bpm: 144, streak: 3 })).toBe('✓3/8');
+    expect(snippetGoalMark(snippet, { bpm: 144, streak: 8 })).toBe('✓8/8');
   });
 });
