@@ -21,6 +21,10 @@ export interface Pen {
   readonly angle: number;
   /** How far, in units, a free end of a stroke takes to swell from a point to the pen's full width. */
   readonly taper: number;
+  /** A round rod instead of a flat nib: as wide every way (forged work), `angle` and `thickness` unused. */
+  readonly round?: boolean;
+  /** How thin a tapered end ends, as a share of the full width: a point by default, a blunt scroll end for forged rod. */
+  readonly tip?: number;
 }
 
 /** Each set's hand and pen, its lean, and how much the hand lets each letter wander off the line. */
@@ -226,7 +230,10 @@ export function paintStrokes(strokes: readonly Stroke[], layout: StrokeLayout & 
     const li = (1 - coverageAt(c, width, height, x + l, y - l)) * (1 - sh);
     let col = mixRgb(body, shade, Math.min(1, sh * 0.9));
     col = mixRgb(col, light, Math.min(1, li * 0.7));
-    over(col.map((v) => v * (1 + grain(x, y))), t);
+    over(
+      col.map((v) => v * (1 + grain(x, y))),
+      t,
+    );
   });
   return { width, height, rgba, origin, end };
 }
@@ -274,6 +281,10 @@ export function layered(
 function penShapes(strokes: readonly Stroke[], pen: Pen, turn: (p: Pt) => Pt, step: number): Pt[][] {
   const a = (pen.angle * Math.PI) / 180;
   const nib = (p: Pt, f: number): Pt[] => {
+    if (pen.round) {
+      const r = (pen.width * f) / 2;
+      return Array.from({ length: 10 }, (_, j) => [p[0] + r * Math.cos((j * Math.PI) / 5), p[1] + r * Math.sin((j * Math.PI) / 5)] as Pt);
+    }
     const hx = (Math.cos(a) * pen.width * f) / 2,
       hy = (Math.sin(a) * pen.width * f) / 2;
     const tx = (-Math.sin(a) * pen.thickness) / 2,
@@ -288,8 +299,9 @@ function penShapes(strokes: readonly Stroke[], pen: Pen, turn: (p: Pt) => Pt, st
   const ends = strokes.flatMap((st) => (st.pts.length > 1 ? [st.pts[0]!, st.pts[st.pts.length - 1]!] : []));
   const near = (p: Pt) => ends.filter((e) => Math.hypot(e[0] - p[0], e[1] - p[1]) < 0.2).length;
   const swell = (d: number) => {
-    const t = Math.min(1, d / pen.taper);
-    return 0.12 + 0.88 * t * t * (3 - 2 * t);
+    const t = Math.min(1, d / pen.taper),
+      tip = pen.tip ?? 0.12;
+    return tip + (1 - tip) * t * t * (3 - 2 * t);
   };
   const shapes: Pt[][] = [];
   for (const stroke of strokes) {
