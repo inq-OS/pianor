@@ -574,8 +574,8 @@ function awakeLayers(rest: RoomPainter, restLooks: readonly Bitmap[], woken: Roo
   })) as Record<RoomObject, Overlay>;
 }
 
-/** The groups the desk at work changes: the desk and what lies on it, its chair, the bed's table and its mug, the sill's mug. */
-const BUSY_GROUPS: readonly number[] = [5, 6, 11, 111, ...Array.from({ length: 16 }, (_, i) => DESK_WORK + i)];
+/** The groups the desk at work changes: the desk and what lies on it, its chair, the mug on the piano, the sill's mug. */
+const BUSY_GROUPS: readonly number[] = [5, 6, 102, ...Array.from({ length: 16 }, (_, i) => DESK_WORK + i)];
 /** How far round those the desk's change may reach: the chair's shadow on the floor. */
 const BUSY_REACH = 10;
 

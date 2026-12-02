@@ -101,8 +101,8 @@ export const ROOM = {
   /** In the right wall: the bricks behind the stove from the corner to `a1`, then the door. */
   bricks: { a0: 0, a1: 1.55, y0: 0, y1: 2.4 } as WallPiece,
   door: { a0: 1.82, a1: 2.66, y0: 0, y1: 1.98 } as WallPiece,
-  /** The old telephone (ft_1_34): a brass candlestick telephone standing on the small round table by the bed (`TEA_TABLE`). */
-  phone: { x: TEA_TABLE.x + 0.09, z: TEA_TABLE.z - 0.07, w: 0.26, d: 0.2, y0: TEA_TABLE.top, y1: TEA_TABLE.top + 0.34, turn: 0 } as Block,
+  /** The old telephone (ft_1_34): a brass candlestick telephone standing alone on the small round table by the bed (`TEA_TABLE`). */
+  phone: { x: TEA_TABLE.x + 0.02, z: TEA_TABLE.z - 0.02, w: 0.36, d: 0.3, y0: TEA_TABLE.top, y1: TEA_TABLE.top + 0.47, turn: 0 } as Block,
   piano: PIANO,
   /** The note-name board on its easel, beside the piano and turned a little toward the viewer. */
   easel: EASEL,

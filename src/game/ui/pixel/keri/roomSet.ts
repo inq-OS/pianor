@@ -825,7 +825,7 @@ function sillMug(): { x: number; y: number; z: number } {
 
 /**
  * The desk at work, while an errand list is open (ft_Y_17): white paper all over its dark top, some written on, one
- * hanging over the front edge, books open and shut, a pencil, and the big mug of tea moved from the bed's table to the sill over the desk.
+ * hanging over the front edge, books open and shut, a pencil, and the big mug of tea moved from the piano to the sill over the desk.
  */
 function deskAtWork(b: Builder): void {
   const sheets: readonly (readonly [number, number, number, number])[] = [
@@ -850,7 +850,7 @@ function writtenSheet(seed: number): Material {
   };
 }
 
-/** How much bigger the mug is on the desk than on the bed's table. */
+/** How much bigger the mug is on the desk than on the piano. */
 const BIG_MUG = 2;
 
 /** The long errand list: cream paper, a row of written words and a box on each line, the first boxes ticked. */
@@ -867,7 +867,7 @@ function listSheet(): Material {
   };
 }
 
-/** The big mug of tea on the sill over the desk, moved there from the bed's table while a list is open. */
+/** The big mug of tea on the sill over the desk, moved there from the piano while a list is open. */
 function bigMug(b: Builder): void {
   b.leant(sillLean(), () => mug(b, sillMug(), BIG_MUG, DESK_WORK + 1));
 }
@@ -1101,8 +1101,8 @@ function mug(b: Builder, at: { x: number; y: number; z: number }, size = 1, grou
   for (let i = 0; i + 1 < ring.length; i++) b.rod(ring[i]!, ring[i + 1]!, 0.019 * size, 0.019 * size, handle, group);
 }
 
-/** A small round table by the bed with the old telephone on it (ft_1_34) and the warden's mug of tea. */
-function teaTable(b: Builder, busy: boolean): { x: number; y: number; z: number } {
+/** A small round table by the bed with the old telephone on it (ft_1_34), and nothing else. */
+function teaTable(b: Builder): void {
   const { x, z } = TEA_TABLE;
   const wd = wood(colour(0xa06838), 110);
   b.rod([x, 0.475, z], [x, 0.535, z], 0.27, 0.29, wd, G.table);
@@ -1115,43 +1115,49 @@ function teaTable(b: Builder, busy: boolean): { x: number; y: number; z: number 
     b.rod([x, 0.14, z], [x + Math.cos(a) * 0.24, 0.02, z + Math.sin(a) * 0.24], 0.04, 0.028, wd, G.table);
   }
   telephone(b, { x: ROOM.phone.x, y: TEA_TABLE.top, z: ROOM.phone.z });
-  const spot = { x: x - 0.1, y: TEA_TABLE.top, z: z + 0.08 };
-  // while a list is worked on the mug has gone to the desk
-  if (!busy) mug(b, spot);
-  return spot;
 }
+
+/** Where the warden's mug of tea stands on the piano's top while no list is open: right of the middle, clear of the metronome. */
+const PIANO_MUG = { x: ROOM.piano.x + 0.24, y: ROOM.piano.y1 + 0.085, z: 0.3 } as const;
 
 /**
  * The old telephone on the round table (ft_1_34), a candlestick telephone as the 1920s had them, fatter than a real one
- * as the 1991 game draws things: a round black foot with a pale dial on its front, a brass stem, the black mouthpiece on
- * top turned to the viewer, and the black receiver hanging on its brass hook at the right, its cord falling to the
- * foot. Brass and black, so its shape reads against the table's wood in every light. Painted in the room's light; its
+ * as the 1991 game draws things: a round foot with a brass dial on its front, a stem, the mouthpiece on top turned to
+ * the viewer, and the receiver hanging on its brass hook at the right, its black cord falling to the foot. Ivory with
+ * brass fittings, so its shape stands out from the table's wood and the dark chair behind it in every light. Painted in the room's light; its
  * ringing look is laid over it in the game (`phoneArt.ts`).
  */
 function telephone(b: Builder, at: { x: number; y: number; z: number }): void {
   const group = G.table + 100;
-  const black = plain(colour(0x2a2226), 0.1, 160), brass = plain(BRASS, 0.12, 161), dial = plain(colour(0xeee2c4), 0.06, 162);
-  // a cup of brass whose open face is black: the mouthpiece's and the ear cup's mouths
-  const cup: Material = (d) => (d.face === 2 ? tint(d, colour(0x1a1418)) : brass(d));
-  const { x, y, z } = at;
-  // the foot: a squat black drum with a brass rim on top, the dial on its front
-  b.rod([x, y, z], [x, y + 0.035, z], 0.1, 0.088, black, group);
-  b.rod([x, y + 0.035, z], [x, y + 0.045, z], 0.088, 0.07, brass, group);
-  b.rod([x, y + 0.045, z], [x, y + 0.055, z], 0.07, 0.035, black, group);
-  b.rod([x, y + 0.02, z + 0.088], [x, y + 0.026, z + 0.098], 0.026, 0.026, dial, group);
-  // the stem, leaning a hair
-  b.rod([x, y + 0.055, z], [x + 0.006, y + 0.245, z], 0.02, 0.016, brass, group);
-  // the mouthpiece: a brass cup on a short black neck, turned up and to the viewer
-  b.rod([x + 0.006, y + 0.245, z], [x + 0.008, y + 0.27, z + 0.03], 0.02, 0.024, black, group);
-  b.rod([x + 0.008, y + 0.27, z + 0.03], [x + 0.01, y + 0.29, z + 0.07], 0.024, 0.048, cup, group);
-  // the hook at the right, and the receiver hanging from it: a black handle, its brass ear cup at the foot
-  b.rod([x + 0.018, y + 0.215, z], [x + 0.07, y + 0.235, z], 0.01, 0.01, brass, group);
-  b.rod([x + 0.075, y + 0.25, z + 0.01], [x + 0.08, y + 0.14, z + 0.01], 0.02, 0.018, black, group);
-  b.rod([x + 0.08, y + 0.14, z + 0.01], [x + 0.082, y + 0.105, z + 0.01], 0.022, 0.042, cup, group);
-  // the cord, from under the receiver down to the foot in a loose loop
-  const cord: V3[] = [[x + 0.082, y + 0.105, z + 0.01], [x + 0.12, y + 0.05, z + 0.04], [x + 0.11, y + 0.012, z + 0.09], [x + 0.06, y + 0.01, z + 0.09]];
-  for (let i = 0; i + 1 < cord.length; i++) b.rod(cord[i]!, cord[i + 1]!, 0.008, 0.008, black, group);
+  const ivory = plain(colour(0xf4ead2), 0.06, 160), brass = plain(colour(0xf0b440), 0.12, 161), black = plain(colour(0x221a1e), 0.1, 162);
+  // drawn larger than life, as the 1991 game draws the things a player is to notice
+  const k = PHONE_SIZE;
+  // a cup whose open face is a broad ivory rim round a small black mouth: the mouthpiece's and the ear cup's
+  const cup = (mouth: number): Material => (d) => (d.face === 2 && Math.hypot(d.u, d.v) < mouth * k ? tint(d, colour(0x1a1418)) : ivory(d));
+  const p = (dx: number, dy: number, dz: number): V3 => [at.x + dx * k, at.y + dy * k, at.z + dz * k];
+  const rod = (a: V3, c: V3, r0: number, r1: number, m: Material) => b.rod(a, c, r0 * k, r1 * k, m, group);
+  // the foot: a squat ivory drum with a brass band, the brass dial on its front
+  rod(p(0, 0, 0), p(0, 0.035, 0), 0.1, 0.088, ivory);
+  rod(p(0, 0.035, 0), p(0, 0.045, 0), 0.088, 0.07, brass);
+  rod(p(0, 0.045, 0), p(0, 0.055, 0), 0.07, 0.035, ivory);
+  rod(p(0, 0.018, 0.088), p(0, 0.024, 0.1), 0.024, 0.024, brass);
+  // the stem, leaning a hair, with a brass collar under the mouthpiece
+  rod(p(0, 0.055, 0), p(0.006, 0.23, 0), 0.022, 0.018, ivory);
+  rod(p(0.005, 0.23, 0), p(0.006, 0.245, 0), 0.024, 0.024, brass);
+  // the mouthpiece: an ivory cup, black inside, turned up and to the viewer
+  rod(p(0.006, 0.245, 0), p(0.008, 0.27, 0.03), 0.02, 0.024, ivory);
+  rod(p(0.008, 0.27, 0.03), p(0.01, 0.29, 0.07), 0.024, 0.042, cup(0.018));
+  // the brass hook at the right, and the receiver hanging from it: an ivory handle, its ear cup at the foot
+  rod(p(0.018, 0.215, 0), p(0.07, 0.235, 0), 0.011, 0.011, brass);
+  rod(p(0.075, 0.25, 0.01), p(0.08, 0.14, 0.01), 0.022, 0.02, ivory);
+  rod(p(0.08, 0.14, 0.01), p(0.082, 0.105, 0.01), 0.024, 0.042, cup(0.016));
+  // the black cord, from under the receiver down to the foot in a loose loop
+  const cord: V3[] = [p(0.082, 0.105, 0.01), p(0.12, 0.05, 0.04), p(0.11, 0.012, 0.09), p(0.06, 0.01, 0.09)];
+  for (let i = 0; i + 1 < cord.length; i++) rod(cord[i]!, cord[i + 1]!, 0.009, 0.009, black);
 }
+
+/** How much larger than life the telephone is drawn. */
+const PHONE_SIZE = 1.5;
 
 /**
  * What stands nearest the viewer and frames the picture, as the foreground of a painted adventure room does (d111):
@@ -1373,7 +1379,9 @@ export function roomSet(hour: RoomHour, awake: RoomAwake = {}, busy = false): Ro
   b.leant(LEANS.easel, () => easel(b, awake.easel === true));
   b.leant(LEANS.chest, () => chest(b));
   photos(b);
-  const mug = b.leant(LEANS.table, () => teaTable(b, busy));
+  b.leant(LEANS.table, () => teaTable(b));
+  // the warden's mug stands on the piano; while a list is open it has gone to the sill over the desk
+  if (!busy) b.leant(LEANS.piano, () => mug(b, PIANO_MUG, 1, G.piano + 100));
   const hung = lantern(b, hour.lamps);
   foreground(b, h.pages);
   for (const [x, z, turn] of [[-1.18, 1.86, 20], [-1.05, 1.95, 34]] as const) b.blob([x, 0.035, z], [0.05, 0.035, 0.1], turn, plain(colour(0xc98848), 0.2, 130), 400 + Math.round(z * 100));
@@ -1424,7 +1432,7 @@ export function roomSet(hour: RoomHour, awake: RoomAwake = {}, busy = false): Ro
     lamps,
     ambient: h.ambient,
     spots: {
-      kiur: { x: kiur.x, y: kiur.y, z: kiur.z }, mug: leantPoint(LEANS.table, mug),
+      kiur: { x: kiur.x, y: kiur.y, z: kiur.z }, mug: leantPoint(LEANS.piano, PIANO_MUG),
       metronome: leantPoint(LEANS.piano, { x: ROOM.piano.x + 0.5, y: ROOM.piano.y1 + 0.035, z: 0.3 }),
       // the note plant grows with the level's XP (ft_1_20.AC13): on the piano's top, left of the metronome, where nothing stands in front of it
       plant: leantPoint(LEANS.piano, { x: ROOM.piano.x - 0.45, y: ROOM.piano.y1 + 0.035, z: 0.3 }),
