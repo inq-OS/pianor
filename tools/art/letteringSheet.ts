@@ -1,8 +1,7 @@
 import { INKS, renderLettering, type Ink, type LetteringPicture, type LetteringSet } from '../../src/game/ui/lettering/lettering.ts';
-import { renderGameTitle } from '../../src/game/ui/lettering/title.ts';
 
 /**
- * The display lettering's sample sheet (d321), 1920 x 1080 screen pixels: the game's name drawn by hand in the sky,
+ * The display lettering's sample sheet (d321), 1920 x 1080 screen pixels: both sets in capitals,
  * the front set (uncial) in a label's black ink, every letter of both sets, the sizes it is used at, and the angled set's player names on a
  * sheet turned like the scroll. `npm run art:render -- lettering [file]`.
  */
@@ -10,8 +9,6 @@ import { renderGameTitle } from '../../src/game/ui/lettering/title.ts';
 export const SHEET = { width: 1920, height: 1080 } as const;
 
 const PAPER = 0xefdcaa;
-const SKY_TOP = 0x3c7cc4,
-  SKY_LOW = 0x9cc6e4;
 
 export interface Sheet {
   readonly width: number;
@@ -50,21 +47,20 @@ export function stamp(sheet: Sheet, pic: LetteringPicture, x: number, y: number)
     }
 }
 
-const mix = (a: number, b: number, t: number) => {
-  const ch = (s: number) => Math.round(((a >> s) & 255) * (1 - t) + ((b >> s) & 255) * t);
-  return (ch(16) << 16) | (ch(8) << 8) | ch(0);
-};
-
-const write = (sheet: Sheet, text: string, set: LetteringSet, xHeight: number, ink: Ink, x: number, y: number) =>
-  stamp(sheet, renderLettering(text, { set, xHeight, ink }), x, y);
+const write = (sheet: Sheet, text: string, set: LetteringSet, xHeight: number, ink: Ink, x: number, y: number, caps = false) =>
+  stamp(sheet, renderLettering(text, { set, xHeight, ink, caps }), x, y);
 
 export function letteringSheet(): Sheet {
   const sheet = blank(SHEET.width, SHEET.height, 0x1c1a24);
 
-  // the sky, top left: the game's name, drawn by hand, as it will stand over the room
-  rect(sheet, 24, 24, 860, 330, (_x, y) => mix(SKY_TOP, SKY_LOW, y / 330));
-  stamp(sheet, renderGameTitle(108), 80, 215);
-
+  // capitals, top left: each word's first letter full height, the rest smaller, in both sets
+  rect(sheet, 24, 24, 860, 330, () => PAPER);
+  write(sheet, 'Laulik', 'front', 40, INKS.book, 60, 110, true);
+  write(sheet, 'Seaded ja heli', 'front', 26, INKS.book, 360, 110, true);
+  write(sheet, 'Õpetaja tund, lk 12', 'front', 22, INKS.book, 60, 180, true);
+  write(sheet, 'Mari', 'angled', 32, INKS.scroll, 80, 320, true);
+  write(sheet, 'Õie-Liis', 'angled', 32, INKS.scroll, 330, 320, true);
+  write(sheet, 'Žanna', 'angled', 32, INKS.scroll, 640, 320, true);
   // the front set (uncial) on paper, in a label's black ink: titles, menus, page numbers
   rect(sheet, 908, 24, 988, 330, () => PAPER);
   write(sheet, 'Laulik', 'front', 40, INKS.book, 940, 100);

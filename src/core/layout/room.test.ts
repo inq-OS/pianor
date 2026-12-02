@@ -42,8 +42,8 @@ describe('the warden\'s room: the plan and its camera (ft_1_18.AC3)', () => {
     expect(ROOM_PRESSABLES).toEqual([...ROOM_OBJECTS, 'shield']);
   });
 
-  it('ft_1_08.AC7 every button and its focus ring is inside the picture, and no ring lies on another button', () => {
-    const buttons = [...ROOM_OBJECTS.map((o) => plan.objects[o])];
+  it('ft_1_08.AC7 every button, the telephone\'s too, and its focus ring is inside the picture, and no ring lies on another button', () => {
+    const buttons = [...ROOM_OBJECTS.map((o) => plan.objects[o]), plan.phone];
     for (const b of buttons) {
       expect(b.w).toBeGreaterThanOrEqual(12);
       expect(b.h).toBeGreaterThanOrEqual(12);

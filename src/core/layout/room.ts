@@ -76,6 +76,8 @@ const EASEL: Block = { x: 1.27, z: 0.62, w: 0.74, d: 0.5, y0: 0, y1: 1.5, turn: 
 const CHEST: Block = { x: -2.72, z: 1.12, w: 0.5, d: 0.86, y0: 0, y1: 0.7, turn: -18 };
 /** The desk under the left sea window (`roomSet.ts`), the student's board of errands from home (ft_Y_17 step 6). */
 const DESK: Block = { x: -1.62, z: 0.4, w: 1.16, d: 0.62, y0: 0, y1: 0.75, turn: 0 };
+/** The small round table by the bed (`roomSet.ts`): its middle on the floor and the height of its top. */
+export const TEA_TABLE = { x: -1.02, z: 2.78, top: 0.535 } as const;
 
 /**
  * The plan (from the reference photographs and marks, docs/keri.md section 5): the piano between the two sea windows of the
@@ -99,8 +101,8 @@ export const ROOM = {
   /** In the right wall: the bricks behind the stove from the corner to `a1`, then the door. */
   bricks: { a0: 0, a1: 1.55, y0: 0, y1: 2.4 } as WallPiece,
   door: { a0: 1.82, a1: 2.66, y0: 0, y1: 1.98 } as WallPiece,
-  /** The old wall telephone (ft_1_34): on the bricks of the right wall, beside the stove's pipe, at a child's reach. */
-  phone: { a0: 1.3, a1: 1.56, y0: 1.15, y1: 1.55 } as WallPiece,
+  /** The old telephone (ft_1_34): a brass candlestick telephone standing alone on the small round table by the bed (`TEA_TABLE`). */
+  phone: { x: TEA_TABLE.x + 0.02, z: TEA_TABLE.z - 0.02, w: 0.36, d: 0.3, y0: TEA_TABLE.top, y1: TEA_TABLE.top + 0.47, turn: 0 } as Block,
   piano: PIANO,
   /** The note-name board on its easel, beside the piano and turned a little toward the viewer. */
   easel: EASEL,
@@ -123,7 +125,8 @@ export const ROOM = {
     piano: { at: [PIANO.x, 0, PIANO.z], x: -0.065, tilt: 0.045, fat: 1.03 },
     easel: { at: [EASEL.x, 0, EASEL.z], x: 0.085, tilt: -0.03 },
     chest: { at: [CHEST.x, 0, CHEST.z], x: 0.06, tilt: 0.03, fat: 1.08 },
-  } as { readonly piano: Lean; readonly easel: Lean; readonly chest: Lean },
+    table: { at: [TEA_TABLE.x, 0, TEA_TABLE.z], x: 0.07, tilt: -0.04 },
+  } as { readonly piano: Lean; readonly easel: Lean; readonly chest: Lean; readonly table: Lean },
   /** What hangs over the piano: the portrait's and the shield's middle on the back wall. */
   portrait: { x: -0.3, y: 1.75 },
   shield: { x: 0.52, y: 1.86 },
@@ -322,7 +325,7 @@ export interface RoomPlan {
   /** Where the portrait and the rank shield hang on the back wall, in fine pixels of the picture. */
   portrait: Rect;
   shield: Rect;
-  /** The telephone on the right wall (ft_1_34): its button in layout cells, as the objects'. */
+  /** The telephone on the round table (ft_1_34): its button in layout cells, as the objects'. */
   phone: Rect;
   /** The desk, the student's board once a list came from home (ft_Y_17 step 6): its button in layout cells. */
   desk: Rect;
@@ -353,7 +356,7 @@ export function roomPlan(portrait: { w: number; h: number } = PORTRAIT_MAX): Roo
     },
     portrait: picture,
     shield,
-    phone: button(pieceCorners('right', ROOM.phone)),
+    phone: button(blockCorners(ROOM.phone, ROOM.leans.table)),
     desk: button(blockCorners(ROOM.desk)),
   };
 }
