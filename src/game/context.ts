@@ -1,6 +1,7 @@
 import type { AdminSettings } from '../core/admin/adminSettings';
 import type { GameAudio } from '../io/audio';
 import type { PlaceSounds } from './placeSounds';
+import type { SoundEffects } from './soundEffects';
 import type { AdminAccess } from '../io/admin/adminAccess';
 import type { PowerUsers } from '../io/admin/powerUsers';
 import type { PasswordLock } from '../io/admin/passwordLock';
@@ -80,6 +81,8 @@ export interface GameContext {
   audio: GameAudio;
   /** The place sounds (ft_1_40): set by the composition root once the game exists; absent on a dev page without them. */
   placeSounds?: PlaceSounds;
+  /** The sound effects of the room (ft_1_42); none in a test that builds no sound. */
+  soundEffects?: SoundEffects;
   /** Players, XP and levels. */
   profiles: ProfileService;
   /** The page settings scenes act on. */

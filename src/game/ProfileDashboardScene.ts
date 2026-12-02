@@ -32,6 +32,7 @@ import { pieceLearned } from '../core/learn/route';
 import { deliverList, lineSaid, prizeGiven, tickErrand, untickErrand, type Carrier, type ErrandBook, type Step } from '../core/errands/errands';
 import { snippetGoalMark, snippetPractice } from '../core/errands/snippet';
 import { askToCashIn, carrierCall, errandPiece, errandsInBackpack, errandVerdict, everSent, type CarrierCall } from '../core/errands/visit';
+import { errandCues } from '../core/sound/effects';
 import { boardNotices, studentBoard, type StudentBoard } from '../core/errands/board';
 import { clipToWidth } from '../core/text/clip';
 import { dayMark, deskCloseUpPicture } from './ui/pixel/deskArt';
@@ -653,6 +654,8 @@ export class ProfileDashboardScene extends PixelScene {
     const changed = rings(curriculum) !== rings(this.curriculum);
     this.curriculum = curriculum;
     if (curriculum !== null) this.speak(player, curriculum, log ?? EMPTY_PRACTICE_LOG, late);
+    // the telephone's ring, heard once as it starts ringing (ft_1_42, ft_1_34)
+    if (changed && rings(curriculum)) contextOf(this).soundEffects?.play('phoneRings');
     if (changed && !this.talk && this.sys.isActive()) this.redraw();
     // drawn again only when the read changed the room: someone speaks (a redraw under the pointer drops its hover)
     if (this.talk && this.sys.isActive()) this.redraw();
@@ -880,6 +883,8 @@ export class ProfileDashboardScene extends PixelScene {
     const read = await contextOf(this).teacher.home.readBook();
     if (visit !== this.worldVisit || !this.sys.isActive() || !read.ok || read.rev === this.errandRev) return;
     const before = this.errandShown();
+    // the knock of a carrier come to the door, a cash-in answered on the phone (ft_1_42)
+    for (const cue of errandCues(this.errandBook, read.book, contextOf(this).profiles.profile.id)) contextOf(this).soundEffects?.play(cue);
     this.errandBook = read.book;
     this.errandRev = read.rev;
     if (!this.weekWritten) {
@@ -974,6 +979,7 @@ export class ProfileDashboardScene extends PixelScene {
       // game coins need a world that keeps them: else the carrier waits with the prize, and nothing is marked given
       if (!list || (list.prize.kind === 'game-coins' && (!this.world || !this.worldSaves))) return;
       if (!(await this.changeErrands((b) => prizeGiven(b, call.list), visit))) return;
+      contextOf(this).soundEffects?.play('prize');
       if (list.prize.kind === 'game-coins') await this.giveGameCoins(list.prize.count);
       this.sayCarrier(call.carrier, list.prize.kind === 'none' ? t('errands.carrier.done') : t('errands.carrier.prize', { prize: prizeLabel(list.prize) }), false);
     }

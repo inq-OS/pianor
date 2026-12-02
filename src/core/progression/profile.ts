@@ -172,6 +172,8 @@ export const profileSettingsSchema = z.object({
   ambience: z.int().min(0).max(3).optional(),
   /** How loud the quiet music is (ft_1_41): 0 off, then three steps. Optional, no version bump (d069.3): absent reads as the default. */
   music: z.int().min(0).max(3).optional(),
+  /** How loud the sound effects are (ft_1_42): 0 off, then three steps. Optional, no version bump (d069.3): absent reads as the default. */
+  effects: z.int().min(0).max(3).optional(),
 });
 
 export const profileSchema = z
