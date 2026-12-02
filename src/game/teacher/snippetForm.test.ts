@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { emptyBook, openListOf, sendList, setPlayers } from '../../core/errands/errands';
 import { parseSnippet } from '../../core/errands/snippet';
-import { CARRIERS, PRIZES, newSnippetDraft, pickBar, snippetList, snippetOf, stepSnippet } from './snippetForm';
+import { CARRIERS, HANDS, PRIZES, handChoices, newSnippetDraft, pickBar, snippetList, snippetOf, stepSnippet } from './snippetForm';
 
-const draft = () => newSnippetDraft('au-clair', 100, true);
+const draft = () => newSnippetDraft('au-clair', 100, HANDS);
 
 describe('the teacher writes a snippet (ft_Y_21 rule 8, d318)', () => {
   it('a new snippet starts at four fifths of the piece tempo and aims at the piece tempo, +5 a step, 8 laps, both hands, by Kiur', () => {
@@ -34,16 +34,21 @@ describe('the teacher writes a snippet (ft_Y_21 rule 8, d318)', () => {
     expect(stepSnippet(draft(), 'startBpm', -500)).toMatchObject({ startBpm: 30 });
     expect(stepSnippet(draft(), 'startBpm', 500)).toMatchObject({ startBpm: 200, goalBpm: 200 });
     // the snippet's own bounds still hold for a slow or fast piece
-    expect(stepSnippet(newSnippetDraft('slow', 40, true), 'startBpm', -500).startBpm).toBe(20);
-    expect(stepSnippet(newSnippetDraft('fast', 200, true), 'goalBpm', 500).goalBpm).toBe(300);
+    expect(stepSnippet(newSnippetDraft('slow', 40, HANDS), 'startBpm', -500).startBpm).toBe(20);
+    expect(stepSnippet(newSnippetDraft('fast', 200, HANDS), 'goalBpm', 500).goalBpm).toBe(300);
   });
 
   it('hands, carrier and prize turn through their choices', () => {
     expect(stepSnippet(draft(), 'hand', 1).hand).toBe('left');
     expect(stepSnippet(draft(), 'hand', -1).hand).toBe('right');
-    // a piece for one hand: the hand is not a choice, its bars are played as written
-    expect(stepSnippet(newSnippetDraft('au-clair', 100, false), 'hand', 1).hand).toBe('both');
-    expect(stepSnippet(newSnippetDraft('au-clair', 100, false), 'hand', -1).hand).toBe('both');
+    // a piece for one hand: that hand, named, and not a choice
+    expect(handChoices(['RH', 'LH'])).toEqual(HANDS);
+    expect(handChoices(['RH'])).toEqual(['right']);
+    expect(handChoices(['LH'])).toEqual(['left']);
+    expect(handChoices([])).toEqual(['both']);
+    const oneHand = newSnippetDraft('au-clair', 100, handChoices(['RH']));
+    expect(oneHand.hand).toBe('right');
+    expect(stepSnippet(oneHand, 'hand', 1).hand).toBe('right');
     expect(stepSnippet(draft(), 'prize', -1).prize).toBe(PRIZES.length - 1);
     expect(stepSnippet(draft(), 'carrier', CARRIERS.length).carrier).toBe(0);
   });

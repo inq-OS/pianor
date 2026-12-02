@@ -83,6 +83,12 @@ function handIn(piece: Chart, snippet: Snippet): 'RH' | 'LH' | undefined {
   return bars.notes.some((n) => tracks.has(n.track)) ? hand : undefined;
 }
 
+/** The hand that plays the snippet's bars of `piece`: the teacher's pick when the bars hold its notes, else none (both, as written). */
+export function snippetHand(piece: Chart, snippet: Snippet): 'left' | 'right' | undefined {
+  const hand = handIn(piece, snippet);
+  return hand === undefined ? undefined : hand === 'RH' ? 'right' : 'left';
+}
+
 /** The snippet's bars of `piece`, only its hand's notes to play when the teacher picked one (as learning plays one hand, ft_1_32). */
 export function snippetChart(piece: Chart, snippet: Snippet): Chart {
   return handChart(sliceChart(piece, snippet.from - 1, snippet.to - 1), handIn(piece, snippet));

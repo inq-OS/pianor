@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { chartWith } from '../../../tests/helpers/charts';
-import { SNIPPET_RULES, goalReached, snippetChart, snippetResting, parseSnippet, snippetAfterLap, snippetFits, snippetGoalMark, snippetPractice, startProgress, type Snippet, type SnippetProgress } from './snippet';
+import { SNIPPET_RULES, goalReached, snippetChart, snippetHand, snippetResting, parseSnippet, snippetAfterLap, snippetFits, snippetGoalMark, snippetPractice, startProgress, type Snippet, type SnippetProgress } from './snippet';
 
 const snippet: Snippet = { piece: 'au-clair', from: 3, to: 4, startBpm: 120, stepBpm: 5, goalBpm: 144, goalLaps: 8 };
 
@@ -120,6 +120,10 @@ describe('snippet missions: one hand (ft_Y_21 rule 1)', () => {
     expect(snippetChart(rightOnly, left).notes.map((n) => n.midi)).toEqual([66, 67]);
     expect(snippetChart(rightOnly, left).tracks.find((t) => t.id === 'rh')?.role).toBe('play');
     expect(snippetResting(rightOnly, left)).toEqual([]);
+    // the hand that plays, as the teacher's page shows it
+    expect(snippetHand(rightOnly, left)).toBeUndefined();
+    expect(snippetHand(piece, left)).toBe('left');
+    expect(snippetHand(piece, snippet)).toBeUndefined();
   });
 
   it('ft_Y_21.AC5 the other hand rests on its own staff, drawn to be read; with both hands none rests', () => {

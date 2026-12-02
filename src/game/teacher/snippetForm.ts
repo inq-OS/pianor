@@ -55,8 +55,18 @@ const bpm = (v: number, range: { min: number; max: number } = { min: SNIPPET_RUL
   clamp(Math.round(v), range.min, range.max);
 const turn = (i: number, by: number, n: number) => (((i + by) % n) + n) % n;
 
-/** A new snippet of a piece whose own tempo is `pieceBpm` (a quarter a beat), played by both hands or (`twoHands` false) by one. */
-export function newSnippetDraft(piece: string, pieceBpm: number, twoHands: boolean): SnippetDraft {
+/**
+ * The hands a snippet of a piece can be played with, from the hands the piece is written for: both, or either alone, in a
+ * piece for two hands; only its own hand in a piece for one.
+ */
+export function handChoices(pieceHands: readonly string[]): readonly Hand[] {
+  const right = pieceHands.includes('RH'), left = pieceHands.includes('LH');
+  if (right && left) return HANDS;
+  return right ? ['right'] : left ? ['left'] : ['both'];
+}
+
+/** A new snippet of a piece whose own tempo is `pieceBpm` (a quarter a beat), with the hands `handChoices` gives. */
+export function newSnippetDraft(piece: string, pieceBpm: number, hands: readonly Hand[]): SnippetDraft {
   const range = {
     min: Math.max(SNIPPET_RULES.minBpm, Math.ceil((pieceBpm * TEMPO_PERCENT.min) / 100)),
     max: Math.min(SNIPPET_RULES.maxBpm, Math.floor((pieceBpm * RAMP_MAX_PERCENT) / 100)),
@@ -64,7 +74,7 @@ export function newSnippetDraft(piece: string, pieceBpm: number, twoHands: boole
   const goal = bpm(pieceBpm, range);
   return {
     piece, bars: null, startBpm: Math.min(goal, bpm(pieceBpm * 0.8, range)), stepBpm: SNIPPET_RULES.maxStepBpm, goalBpm: goal, goalLaps: 8, range,
-    hand: 'both', hands: twoHands ? HANDS : ['both'], carrier: 0, prize: 0,
+    hand: hands[0] ?? 'both', hands, carrier: 0, prize: 0,
   };
 }
 
