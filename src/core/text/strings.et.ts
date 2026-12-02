@@ -373,6 +373,8 @@ export const stringsEt: Record<StringKey, string> = {
   'practice.clickFollow': 'Klõpsu ei ole, kui tempo käib sinu järgi.',
   'practice.autoReset': 'Alusta uuesti, kui 2 takti jääb mängimata',
   'practice.restart': 'Uuesti algusest',
+  'practice.focus': 'Keskendu',
+  'practice.focusTip': 'Ainult noodijoonestik; klõps ükskõik kuhu või Esc toob ülejäänu tagasi',
   'practice.slower': 'Aeglasemalt',
   'practice.faster': 'Kiiremini',
   'practice.ramp': 'Tempo tõus',

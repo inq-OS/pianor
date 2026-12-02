@@ -62,6 +62,11 @@ import { LearnSession, markersFor } from './practice/LearnSession';
 import { passHeldFor } from '../core/judge/keyBash';
 
 const RESULTS_DELAY_MS = 1000;
+/** Presses this soon after entering the focus are ignored, so a double click on its cell stays in it (ft_0_09 rule 1). AX-3 provisional. */
+const FOCUS_DEAF_MS = 300;
+/** The focus's corner sign: art pixels from the paper's top and right edges, and how faint it is (ft_0_09 rule 1). AX-3 provisional. */
+const FOCUS_SIGN_EDGE = 7;
+const FOCUS_SIGN_ALPHA = 0.4;
 /** The loop (ft_1_12): how long the score of a pass stays past the last bar before the piece starts again at bar 1. */
 const PASS_SCORE_MS = 2000;
 /**
@@ -176,6 +181,8 @@ export interface PracticeData {
   intro?: { stage: PlayStage; passes: number; shown?: boolean; learning?: LearnProgress };
   /** Reopening a half-learned piece asked already whether to go on or start over (ft_1_32.AC16): not asked again on a restart. */
   resumeAsked?: boolean;
+  /** The staff alone on the screen (ft_0_09 rule 1): kept from one restart of this visit to the next, never saved. */
+  focus?: boolean;
   /**
    * Practise bars `first` to `last` (0-based, inclusive) of the piece as a loop that earns no XP. `from`: started by a tap on
    * bar `first`, so it runs to the piece's end and carries a start mark instead of A and B.
@@ -379,6 +386,12 @@ export class PracticeScene extends PixelScene {
   private staffOrigin: number | null = null;
   /** With the band (ft_1_20): the tempo ramp's panel is open over the staff's foot (an opening item, rule 2); not saved. */
   private rampOpen = false;
+  /** The staff alone on the whole screen (ft_0_09 rule 1): no strip, corners, Kiur, song map or panes; not saved. */
+  private staffFocus = false;
+  /** A press that began in focus: its lift brings the screen back and does nothing else (ft_0_09 rule 1). */
+  private focusPress = false;
+  /** When the focus was entered (page time): presses in the first `FOCUS_DEAF_MS` are ignored, so a double click on the cell stays in it. */
+  private focusFrom = Number.NEGATIVE_INFINITY;
 
   constructor() {
     super('practice');
@@ -503,6 +516,11 @@ export class PracticeScene extends PixelScene {
     this.wrap = data.wrap ?? null;
     // a restart between learning runs: the piece was open already, so it never asks to go on (ft_1_32.AC16)
     this.startData = { ...data, ...(data.learnNext ? { resumeAsked: true } : {}) };
+    // the focus lasts through the restarts of this visit (a lap, a tempo change, a learning run): the screen is drawn whole
+    this.staffFocus = data.focus === true;
+    this.focusPress = false;
+    this.focusFrom = Number.NEGATIVE_INFINITY;
+    this.wholeScreen = this.staffFocus;
     this.takeLearnCarry(data);
     delete this.startData.sectionChips;
     delete this.startData.passScore;
@@ -666,12 +684,20 @@ export class PracticeScene extends PixelScene {
       if (this.learnedGoOn) this.learnedGoOn();
       else if (this.bubbleIsOpen) this.closeMenu();
     });
-    this.input.keyboard?.on('keydown-ESC', () => (this.rampOpen && this.rampShown ? this.toggleRamp() : this.picking ? this.cancelPicking() : this.leave()));
+    // Esc first brings the screen back from the focus, before any of its usual meanings (ft_0_09 rule 1)
+    this.input.keyboard?.on('keydown-ESC', () => (this.staffFocus ? this.setFocus(false) : this.rampOpen && this.rampShown ? this.toggleRamp() : this.picking ? this.cancelPicking() : this.leave()));
     // a mouse press on a bar starts from it at once; a finger only once it lifts from a short tap, so that holding on (the long
     // press) or a second finger (the two-finger tap) can open the bubble instead (ft_1_20, d282)
     // a slow tap is still a tap: a finger held long enough opened the bubble instead, and that lift is the bubble's
     let fingerDown: { x: number; y: number } | null = null;
     this.input.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
+      // in the focus a press of any button, a finger too, is the focus's: its lift brings the screen back (ft_0_09 rule 1)
+      if (this.staffFocus) {
+        fingerDown = null;
+        // the second press of a double click on the Focus cell, just after it entered, is ignored: the focus stays
+        this.focusPress = performance.now() - this.focusFrom >= FOCUS_DEAF_MS;
+        return;
+      }
       if (pointer.wasTouch) {
         // a finger down while a menu is open is the menu's: its lift closes it and starts nothing
         fingerDown = this.menuOpen ? null : { x: pointer.x, y: pointer.y };
@@ -680,6 +706,14 @@ export class PracticeScene extends PixelScene {
     this.input.on('pointerup', (pointer: Phaser.Input.Pointer) => {
       const down = fingerDown;
       fingerDown = null;
+      // the lift of a press in the focus only brings the screen back: the bar or the button now under it is not pressed;
+      // the lift of the press that entered the focus does nothing either
+      if (this.focusPress) {
+        this.focusPress = false;
+        this.setFocus(false);
+        return;
+      }
+      if (this.staffFocus) return;
       if (!down || !pointer.wasTouch || this.menuOpen || this.severalFingers) return;
       if (Math.hypot(pointer.x - down.x, pointer.y - down.y) > TAP_SLIP) return;
       this.onTap(pointer);
@@ -1491,6 +1525,7 @@ export class PracticeScene extends PixelScene {
   }
 
   protected draw(): void {
+    if (this.staffFocus) return this.drawFocus();
     if (this.bandShown) return this.drawOverBand();
     const { width, scale } = this.px;
     const rows = this.mainRows; // whole art pixel rows that fit on the screen
@@ -1616,6 +1651,54 @@ export class PracticeScene extends PixelScene {
   }
 
   /**
+   * The staff alone on the whole screen (ft_0_09 rule 1): laid out again for every row, at the player's own lines, so the
+   * notes grow; the marks, the hints, the beat lanes and a learning run's prizes stay on it, and nothing else is drawn (no
+   * strip, door, gear, Kiur, song map, stats pane or ramp panel) but a faint sign of the way back in the paper's corner.
+   */
+  private drawFocus(): void {
+    this.sky();
+    this.paneData = null;
+    this.liveLabels = null;
+    this.staffOrigin = this.mainTop;
+    this.playSession.setLanes(this.laneLooks());
+    const staffView = this.playSession.drawStaff({ top: this.staffOrigin, width: this.scale.width, height: Math.max(1, this.mainRows * this.px.scale) }, contextOf(this).profiles);
+    staffView.setMarkers(this.markers);
+    this.drawPrizes();
+    if (this.picking !== null) staffView.showPage(this.pickPage, false);
+    if (this.listening) {
+      staffView.followPlayhead(false);
+      this.listenAlong?.relight();
+    }
+    this.markSection();
+    this.playSession.setMascot(null);
+    // a faint sign in the paper's top right corner that there is a way back; no button: any press brings the rest back
+    const sign = recolor(TOOL_ICONS.focusOut, { [C.white]: C.ink });
+    this.overStaff().add(new PixelImage(this, this.px.width - sign.width - FOCUS_SIGN_EDGE, FOCUS_SIGN_EDGE, sign).setAlpha(FOCUS_SIGN_ALPHA).setName('focusSign'));
+  }
+
+  /**
+   * Shows the staff alone on the whole screen, or brings the rest back (ft_0_09 rule 1): the Focus cell or K enters it; a
+   * click anywhere, K or Esc leaves it. The play goes on as it was: only the screen is drawn again. Kept for the restarts of
+   * this visit, never saved.
+   */
+  /** K: in or out of focus; an open bubble or menu closes first, and the intro lesson, which has no Focus cell, has no focus either. */
+  private focusKey(): void {
+    if (this.intro && !this.staffFocus) return;
+    if (this.menuOpen) this.closeMenu();
+    this.setFocus(!this.staffFocus);
+  }
+
+  private setFocus(on: boolean): void {
+    if (this.staffFocus === on) return;
+    this.staffFocus = on;
+    this.focusPress = false;
+    this.focusFrom = on ? performance.now() : Number.NEGATIVE_INFINITY;
+    this.wholeScreen = on;
+    this.startData = { ...this.startData, focus: on };
+    this.redraw();
+  }
+
+  /**
    * The strip along the foot (ft_1_20, d282): Listen or Stop, Start again, the mode (a menu of the four ways to play, and
    * the auto restart in Tempo mode), slower, the tempo, faster; More (drawn by the frame) opens the bubble. The tempo cell
    * shows the percent (its BPM in the tooltip) and a press puts it back to 100. Each cell's word is its label (read by tests).
@@ -1623,11 +1706,13 @@ export class PracticeScene extends PixelScene {
   protected override stripActions(): ToolbarItem[] {
     // the check-up is the piece as written: only starting over is left
     const restart: ToolbarItem = { label: t('practice.restart'), icon: TOOL_ICONS.repeat, tooltip: hotkeyLabel(t('practice.restart'), 'reset'), onClick: () => this.resetPlay() };
-    if (this.checkup) return [restart];
+    // the staff alone (ft_0_09 rule 1), last before More on every play but the intro's scripted lesson
+    const focus: ToolbarItem = { label: t('practice.focus'), icon: TOOL_ICONS.focus, tooltip: hotkeyLabel(t('practice.focusTip'), 'focus'), onClick: () => this.setFocus(true) };
+    if (this.checkup) return [restart, focus];
     // the intro's lesson and learning (ft_1_31.AC3, ft_1_32): Listen and Start over, nothing that changes the play;
     // the intro's lesson also has its skip button, last
     if (this.intro) return [this.listenAction(), restart, { label: t('intro.skipShort'), tooltip: t('intro.skip'), onClick: () => this.skipIntro() }];
-    if (this.learn) return [this.listenAction(), restart];
+    if (this.learn) return [this.listenAction(), restart, focus];
     const choice = playChoiceOf(contextOf(this).profiles.playSettings);
     const bpm = stripBpmLabel(this.chart.tempoMap[0]!.bpm, { tempoMode: this.transport !== null, percent: this.percent, clickOn: this.clickOn, offset: this.clickOffset });
     // the wheel over the tempo's cells steps it as - and + do: up is faster
@@ -1643,6 +1728,7 @@ export class PracticeScene extends PixelScene {
       { label: '-', icon: TOOL_ICONS.slower, tooltip: t('practice.slower'), disabled: this.percent <= TEMPO_PERCENT.min, onClick: () => this.setPercent(this.percent - TEMPO_PERCENT.step), wheel: tempoWheel },
       { label: t('practice.percent', { n: Math.round(this.percent) }), tooltip: bpm, keepCase: true, onClick: () => this.setPercent(100), wheel: tempoWheel },
       { label: '+', icon: TOOL_ICONS.faster, tooltip: t('practice.faster'), disabled: this.percent >= TEMPO_PERCENT.max, onClick: () => this.setPercent(this.percent + TEMPO_PERCENT.step), wheel: tempoWheel },
+      focus,
     ];
   }
 
@@ -2168,6 +2254,8 @@ export class PracticeScene extends PixelScene {
 
   /** A tap on the staff: while marking a section the first, then the last bar (then the scene starts over on that part); otherwise the play starts from the bar. */
   private onTap(pointer: Phaser.Input.Pointer): void {
+    // a press in the focus only brings the screen back (ft_0_09 rule 1)
+    if (this.staffFocus) return;
     if (this.learnedGoOn) {
       this.learnedGoOn();
       return;
@@ -2301,6 +2389,7 @@ export class PracticeScene extends PixelScene {
     else if (action === 'clickSlower') this.stepClick(-1);
     else if (action === 'noteNames') this.toggle('noteNames');
     else if (action === 'fingers') this.toggle('fingers');
+    else if (action === 'focus') this.focusKey();
     else this.stepChord({ kind: 'key', code: e.code });
   }
 
