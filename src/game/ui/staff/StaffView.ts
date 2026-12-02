@@ -151,6 +151,12 @@ const MARK_CLEAR = 1.1;
 const MARK_TOP = 0.6;
 /** The bar and line numbers shown while the sheet is scrolled by hand (ft_0_16 rule 12) go this long after it stops, then fade. */
 export const SCROLL_NUMBERS_MS = 5000;
+
+/**
+ * How long a scroll by hand holds the sheet against the Tempo mode playhead (ft_0_16 rule 12), so the clock does not pull it
+ * back under the finger. A key judged brings the awaited notes back at once. AX-3 provisional: 3 s; TODO(architect, R2) in ft_0_16.
+ */
+export const HAND_HOLD_MS = 3000;
 const SCROLL_NUMBERS_FADE_MS = 400;
 /** The line numbers' plate: the play's blue, so they are not read as bar numbers. */
 const LINE_NUMBER_PLATE = 0x2b6cff;
@@ -252,6 +258,8 @@ export class StaffView {
   private readonly strip: StaffStrip | null;
   /** When the strip follows the play (ft_0_16 rule 11). */
   private follow: ScrollFollow = { mode: 'hidden' };
+  /** Until when (scene time) a scroll by hand holds the sheet against the playhead. */
+  private handHeldUntil = 0;
   /** The bar and line numbers shown while the strip is scrolled by hand (ft_0_16 rule 12), their fade and its timer. */
   private numbersGfx: Phaser.GameObjects.Graphics | null = null;
   private numbersFade: Phaser.Tweens.Tween | null = null;
@@ -902,8 +910,9 @@ export class StaffView {
   setPlayhead(playhead: Playhead | null): void {
     this.playhead = playhead;
     if (playhead !== null && this.followsPlayhead) {
-      if (this.strip) this.followLine(playhead.system);
-      else this.showPage(playhead.page, this.synced);
+      if (this.strip) {
+        if (this.scene.time.now >= this.handHeldUntil) this.followLine(playhead.system);
+      } else this.showPage(playhead.page, this.synced);
     }
     if (playhead !== null) this.synced = true;
     this.drawPlayhead();
@@ -1043,12 +1052,14 @@ export class StaffView {
   scrollBy(by: number): void {
     if (!this.strip || this.strip.max === 0) return;
     this.strip.jumpTo(this.strip.goal + by);
+    this.handHeldUntil = this.scene.time.now + HAND_HOLD_MS;
     this.showNumbers();
   }
 
   scrollPage(direction: 1 | -1): void {
     if (!this.strip || this.strip.max === 0) return;
     this.strip.glideTo(pageScroll(this.layout, this.strip.goal, direction));
+    this.handHeldUntil = this.scene.time.now + HAND_HOLD_MS;
     this.showNumbers();
   }
 

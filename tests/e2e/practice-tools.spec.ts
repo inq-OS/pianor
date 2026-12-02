@@ -558,6 +558,7 @@ test.describe('practice tools (core_02 and core_03)', () => {
   test('ft_1_12.AC9 Kuula plays the piece with its notes lit, keys are not judged meanwhile, Space starts it over, and Stop gives the piece back to play', async ({ page }) => {
     const errors = await openGame(page);
     await openPiece(page, 'Little Steps');
+    await page.keyboard.press('Space'); // the clock counts in and runs
     const state = () => page.evaluate(() => {
       const scene = window.__game.scene.getScene('practice');
       const lit = [...(scene.playSession.staffView?.cursors ?? [])] as number[];
@@ -761,10 +762,45 @@ test.describe('turning the staff\'s pages by hand', () => {
     await page.keyboard.press('ArrowLeft');
     await expect.poll(async () => (await shown()).goal).toBe(0);
     await expect.poll(async () => (await shown()).numbers, { timeout: 10_000 }).toBe(false);
-    const notes = await page.evaluate(() => (window.__game.scene.getScene('practice').chart.notes as { midi: number }[]).map((n) => n.midi));
-    await playWithVirtualPiano(page, notes.slice(0, 5));
-    await expect.poll(async () => (await shown()).goal).toBeGreaterThan(0);
-    expect((await shown()).numbers).toBe(false);
+    // play on until the sheet has moved on by itself: no numbers at any step
+    const played = await page.evaluate(async () => {
+      const scene = window.__game.scene.getScene('practice');
+      const view = scene.playSession.staffView;
+      const out: { goal: number; numbers: boolean }[] = [];
+      for (const note of scene.chart.notes as { midi: number }[]) {
+        window.__virtualDevice!.press(note.midi, 80);
+        window.__virtualDevice!.release(note.midi);
+        await new Promise((r) => setTimeout(r, 30));
+        out.push({ goal: view.scrollGoal as number, numbers: view.scrollNumbersShown as boolean });
+        if ((view.scrollGoal as number) > 0) break;
+      }
+      return out;
+    });
+    expect(played.at(-1)!.goal).toBeGreaterThan(0);
+    expect(played.filter((p) => p.numbers)).toEqual([]);
+    expectNoErrors(errors);
+  });
+
+  test('ft_0_16.AC16 in Tempo mode a sheet scrolled by hand is left alone for a while, then the playhead brings it back', async ({ page }) => {
+    const errors = await openGame(page);
+    await useOneLine(page);
+    await page.evaluate(() => window.__game.registry.get('context').profiles.updatePlaySettings({ mode: 'tempo' }));
+    await openPiece(page, 'Little Steps');
+    await page.keyboard.press('Space'); // the clock counts in and runs
+    const state = () => page.evaluate(() => {
+      const view = window.__game.scene.getScene('practice').playSession.staffView;
+      const line = (view.playhead as { system: number } | null)?.system ?? null;
+      return { goal: view.scrollGoal as number, max: view.scrollMax as number, line, inSight: line !== null && (view.lineShown(line) as boolean) };
+    });
+    await expect.poll(async () => (await state()).line).not.toBeNull();
+    // scrolled by hand to the foot, away from the playhead's line
+    await page.evaluate(() => window.__game.scene.getScene('practice').playSession.staffView.scrollBy(100_000));
+    const held = await state();
+    expect(held.goal).toBe(held.max);
+    expect(held.inSight).toBe(false);
+    await page.waitForTimeout(1500); // within the hold the clock does not pull the sheet back
+    expect((await state()).goal).toBe(held.max);
+    await expect.poll(async () => (await state()).inSight, { timeout: 8_000 }).toBe(true);
     expectNoErrors(errors);
   });
 });

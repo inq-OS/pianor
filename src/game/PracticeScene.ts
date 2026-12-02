@@ -703,18 +703,24 @@ export class PracticeScene extends PixelScene {
     // a slow tap is still a tap: a finger held long enough opened the bubble instead, and that lift is the bubble's
     let fingerDown: { x: number; y: number } | null = null;
     // a press that moves on the sheet drags it (ft_0_16 rule 12): it is no tap, and the strip follows the finger or the mouse
-    let drag: { y: number; moved: boolean } | null = null;
+    let drag: { x: number; y: number; moved: boolean } | null = null;
     this.input.on('pointermove', (pointer: Phaser.Input.Pointer) => {
       if (!drag || !pointer.isDown || this.severalFingers) return;
-      if (!drag.moved && Math.abs(pointer.y - drag.y) <= TAP_SLIP) return;
-      drag.moved = true;
-      this.disarmBar(); // as the wheel does: a bar pressed once goes when the sheet moves by hand (core_03 rule 8)
-      fingerDown = null;
+      if (!drag.moved) {
+        // a slip any way past the tap's reach is a drag, as it is no tap (no press that does nothing)
+        if (Math.hypot(pointer.x - drag.x, pointer.y - drag.y) <= TAP_SLIP) return;
+        drag.moved = true;
+        this.disarmBar(); // as the wheel does: a bar pressed once goes when the sheet moves by hand (core_03 rule 8)
+        fingerDown = null;
+        // the sheet follows the finger from here on, with no jump of the slip it took to tell a drag
+        drag.y = pointer.y;
+        return;
+      }
       this.playSession.staffView?.scrollBy(drag.y - pointer.y);
       drag.y = pointer.y;
     });
     this.input.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
-      drag = this.onSheet(pointer) ? { y: pointer.y, moved: false } : null;
+      drag = this.onSheet(pointer) ? { x: pointer.x, y: pointer.y, moved: false } : null;
       // in the focus a press of any button, a finger too, is the focus's: its lift brings the screen back (ft_0_09 rule 1)
       if (this.staffFocus) {
         fingerDown = null;
