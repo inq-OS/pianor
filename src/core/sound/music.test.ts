@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import tunesJson from '../../../content/music/tunes.json';
 import { mulberry32 } from '../random';
 import { SKY_PHASES } from '../sky/skyPhase';
-import { musicGain, nextTune, planTune, startTune, tuneDone, tuneSeconds, tunesFileSchema, type Tune } from './music';
+import { LOWEST_NOTE, musicGain, nextTune, planTune, startTune, tuneDone, tuneSeconds, tunesFileSchema, type Tune } from './music';
 
 const file = tunesFileSchema.parse(tunesJson);
 
@@ -13,9 +13,9 @@ describe('the tunes (ft_1_41)', () => {
     expect(file.license).toBe('CC0-1.0');
   });
 
-  it('ft_1_41.AC1 every note stays on the piano and every tune lasts one to four minutes', () => {
+  it('ft_1_41.AC1 every note, its octave below too, has a sample near it, and every tune lasts one to four minutes', () => {
     for (const tune of file.tunes) {
-      for (const chord of tune.chords) for (const n of chord.notes) expect(n - 12).toBeGreaterThanOrEqual(21);
+      for (const chord of tune.chords) for (const n of chord.notes) expect(n - 12).toBeGreaterThanOrEqual(LOWEST_NOTE);
       expect(tuneSeconds(tune)).toBeGreaterThanOrEqual(60);
       expect(tuneSeconds(tune)).toBeLessThanOrEqual(240);
     }

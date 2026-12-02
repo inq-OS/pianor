@@ -481,7 +481,7 @@ export function musicSymbol(volume: 0 | 1 | 2 | 3): Bitmap {
   }
   for (let x = 5; x <= 14; x++) for (let t = 0; t < 2; t++) put(b, x, 5 - Math.round((x - 5) * 2 / 9) + t, INK);
   for (let i = 0; i < volume; i++) {
-    for (let y = -5; y <= 5; y++) put(b, 20 + i * 4 + 2 - Math.round((y * y) / 12), 11 + y, C.blue);
+    for (let y = -5; y <= 5; y++) for (let w = 0; w < 2; w++) put(b, 20 + i * 4 + 2 - Math.round((y * y) / 12) + w, 11 + y, C.blue);
   }
   if (volume === 0) struck(b, 6, 3, 17);
   return b;
@@ -498,9 +498,9 @@ export function ambienceSymbol(volume: 0 | 1 | 2 | 3): Bitmap {
     put(b, x, y, C.blue);
     put(b, x, y + 1, C.blue);
   }
-  // the sound: arcs of one size side by side, one for each step
+  // the sound: arcs of one size side by side, two pixels thick so they count at a glance, one for each step
   for (let i = 0; i < volume; i++) {
-    for (let y = -5; y <= 5; y++) put(b, 20 + i * 4 + 2 - Math.round((y * y) / 12), 11 + y, C.blue);
+    for (let y = -5; y <= 5; y++) for (let w = 0; w < 2; w++) put(b, 20 + i * 4 + 2 - Math.round((y * y) / 12) + w, 11 + y, C.blue);
   }
   if (volume === 0) struck(b, 6, 3, 17);
   return b;

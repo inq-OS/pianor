@@ -1,5 +1,5 @@
 // Covers ft_1_41.AC2, ft_1_41.AC4 (the player: a tune of the hour, quiet between, nothing fetched while off).
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import tunesJson from '../../../../content/music/tunes.json';
 import { tunesFileSchema, tuneSeconds } from '../../../core/sound/music';
 import { mulberry32 } from '../../../core/random';
@@ -36,7 +36,7 @@ function setup() {
 describe('the music player (ft_1_41)', () => {
   it('ft_1_41.AC4 fetches nothing and starts no tune while the music is off', async () => {
     const { player, fetched, runTo } = setup();
-    player.play('day');
+    player.play(() => 'day');
     player.setLevel(0);
     await runTo(30);
     expect(fetched).toEqual([]);
@@ -45,7 +45,7 @@ describe('the music player (ft_1_41)', () => {
 
   it('ft_1_41.AC2 plays a tune of the hour a moment after its screen opens, then rests before the next', async () => {
     const { player, runTo } = setup();
-    player.play('night');
+    player.play(() => 'night');
     player.setLevel(1);
     await player.ready();
     await runTo(5);
@@ -62,15 +62,29 @@ describe('the music player (ft_1_41)', () => {
 
   it('ft_1_41.AC2 a screen without music fades the tune out; a new hour lets it play on', async () => {
     const { player, runTo } = setup();
-    player.play('dawn');
+    let hour: 'dawn' | 'day' = 'dawn';
+    player.play(() => hour);
     player.setLevel(1);
     await player.ready();
     await runTo(5);
     const tune = player.tune;
-    player.play('day');
+    hour = 'day';
+    player.play(() => hour);
     await runTo(10);
     expect(player.tune).toBe(tune);
     player.play(null);
     expect(player.tune).toBeNull();
   });
+
+  it('stops its timer when its screen is left, so nothing ticks on in the background', () => {
+    vi.useFakeTimers();
+    const context = new MusicContext();
+    const player = new MusicPlayer(context as unknown as BaseAudioContext, { tunes: TUNES, sample: () => Promise.resolve(new ArrayBuffer(8)) });
+    player.play(() => 'day');
+    expect(vi.getTimerCount()).toBe(1);
+    player.play(null);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  afterEach(() => vi.useRealTimers());
 });

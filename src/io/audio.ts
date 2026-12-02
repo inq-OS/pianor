@@ -76,8 +76,8 @@ export interface AmbienceSound {
 
 /** The quiet music (ft_1_41): the tunes of a time of day, one after another, under the piano. */
 export interface MusicSound {
-  /** The music of time of day `phase` from now on, or none (null): left for a screen without music, it fades out. */
-  play(phase: SkyPhase | null): void;
+  /** Music of the time of day `hour` reads when each tune begins, or none (null): left for a screen without music, it fades out. */
+  play(hour: (() => SkyPhase) | null): void;
   /** The overall loudness, 0 to 1, reached over `seconds` (a short ramp by default). */
   setLevel(level: number, seconds?: number): void;
 }

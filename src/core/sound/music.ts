@@ -12,6 +12,9 @@ export type Rng = () => number;
 
 const midi = z.int().min(21).max(108);
 
+/** The lowest note a tune may play, its octave below included: the player fetches no piano sample under it. */
+export const LOWEST_NOTE = 40;
+
 export const tuneSchema = z.object({
   /** A short name, unique in the file. */
   id: z.string().min(1),
@@ -47,7 +50,6 @@ export const tunesFileSchema = z.object({
   license: z.string().min(1),
   tunes: z.array(tuneSchema).min(1),
 }).refine((file) => new Set(file.tunes.map((t) => t.id)).size === file.tunes.length, { message: 'tune ids must be unique' });
-export type TunesFile = z.infer<typeof tunesFileSchema>;
 
 /** Every tune twice round its chords: about two minutes. AX-3 provisional, like every length here. TODO(architect, R2) in ft_1_41 */
 export const TUNE_ROUNDS = 2;

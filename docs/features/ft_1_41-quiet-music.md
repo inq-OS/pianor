@@ -27,4 +27,5 @@ The tunes, their lengths, the rests and the loudness are AX-3 provisional and wa
 
 - TODO(architect, R2): AX-3 provisional: the tunes' lengths and rests (`src/core/sound/music.ts`), the mix (`MusicPlayer.ts`) and the setting's picture; settle them once the maintainer has heard them in the game (AC5).
 - NEEDS-HUMAN: listen to the music on the laptop (AC5); one-minute previews of the twelve tunes are in the project's files (`ambient-sounds/music-it2/`).
+- IDEA: a press on the music or place sounds setting plays a moment of it at the new step, so the change is heard (ergonomics review).
 - IDEA: music on the map and the other places as they open, a tune of its own for a place.

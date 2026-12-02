@@ -3,7 +3,7 @@
  * piano samples through a soft hall, over a humming sine bass. The tunes of the time of day come shuffled, with a while of
  * quiet between two (`src/core/sound/music.ts`); nothing is recorded, so nothing is downloaded but the piano's samples.
  */
-import { REST_S, nextTune, planTune, startTune, tuneDone, type MusicEvent, type Rng, type Tune, type TuneState } from '../../../core/sound/music';
+import { LOWEST_NOTE, REST_S, nextTune, planTune, startTune, tuneDone, type MusicEvent, type Rng, type Tune, type TuneState } from '../../../core/sound/music';
 import type { SkyPhase } from '../../../core/sky/skyPhase';
 import type { MusicSound } from '../../audio';
 import { SAMPLE_MIDIS, nearestSample, playbackRate } from '../mapping';
@@ -20,8 +20,8 @@ const RING_S = 8;
 /** How far ahead of the audio clock notes are placed, and how often the plan is topped up (live play). */
 const AHEAD_S = 2;
 const TOP_UP_MS = 500;
-/** The lowest note a tune plays (a note's octave below included): no sample under it is fetched. */
-const LOWEST = 40;
+/** A note this many seconds late is let go. */
+const LATE_S = 1;
 
 /** One tune playing: its hall, its tone and where its plan has got to. */
 class TuneVoice {
@@ -77,6 +77,8 @@ class TuneVoice {
   }
 
   private play(event: MusicEvent): void {
+    // after the timer was held back a long while (a hidden tab), the missed notes are let go rather than played at once
+    if (event.at + (event.kind === 'hum' ? event.length : 0) < this.context.currentTime - LATE_S) return;
     const at = Math.max(event.at, this.context.currentTime);
     if (event.kind === 'note') {
       const sample = nearestSample(event.midi);
@@ -126,14 +128,19 @@ class TuneVoice {
     source.stop(stop);
   }
 
-  /** Fades out over `seconds` and stops every sound. */
+  /** Fades out over `seconds`, stops every sound and lets the tune's nodes go. */
   fadeOut(seconds: number): void {
     const now = this.context.currentTime;
     this.fader.gain.cancelScheduledValues(now);
     this.fader.gain.setValueAtTime(this.fader.gain.value, now);
     this.fader.gain.linearRampToValueAtTime(0, now + seconds);
     for (const source of this.sources) source.stop(now + seconds + 0.05);
-    setTimeout(() => this.fader.disconnect(), (seconds + 0.2) * 1000);
+    setTimeout(() => this.dispose(), (seconds + 0.2) * 1000);
+  }
+
+  /** Lets the tune's hall, tone and fader go, once nothing of it sounds any more. */
+  dispose(): void {
+    this.fader.disconnect();
   }
 }
 
@@ -153,7 +160,8 @@ export interface MusicPlayerOptions {
 export class MusicPlayer implements MusicSound {
   private readonly master: GainNode;
   private readonly rng: Rng;
-  private phase: SkyPhase | null = null;
+  /** Reads the time of day now, while a screen with music shows; null on one without. */
+  private hour: (() => SkyPhase) | null = null;
   private level = 0;
   private current: TuneVoice | null = null;
   /** The ids of the tunes played so far, oldest first, so each time of day goes through all its tunes before one again. */
@@ -173,7 +181,7 @@ export class MusicPlayer implements MusicSound {
 
   /** The time of day whose music plays now, or null where a screen has none (for tests and the debug page). */
   get phaseShown(): SkyPhase | null {
-    return this.phase;
+    return this.hour?.() ?? null;
   }
 
   /** The tune playing now, if any (for tests and the debug page). */
@@ -182,14 +190,14 @@ export class MusicPlayer implements MusicSound {
   }
 
   /**
-   * The music of time of day `phase` from now on, or none (null): left for a screen without music, the tune playing fades
-   * out; back on one, a tune begins a moment later. A new hour lets the tune playing end, and the next is of the new hour.
+   * Music from now on, of the time of day `hour` reads when each tune begins, or none (null): left for a screen without
+   * music, the tune playing fades out; back on one, a tune begins a moment later. The tune playing is never cut by a new
+   * hour: it ends, and the next is of the new hour.
    */
-  play(phase: SkyPhase | null): void {
-    if (phase === this.phase) return;
-    const was = this.phase;
-    this.phase = phase;
-    if (phase === null) {
+  play(hour: (() => SkyPhase) | null): void {
+    const was = this.hour;
+    this.hour = hour;
+    if (hour === null) {
       this.current?.fadeOut(FADE_S);
       this.current = null;
     } else if (was === null) this.waitUntil = this.context.currentTime + FIRST_WAIT_S;
@@ -210,7 +218,7 @@ export class MusicPlayer implements MusicSound {
   ready(): Promise<void> {
     this.loading ??= (async () => {
       const samples = new Map<number, AudioBuffer>();
-      await Promise.all(SAMPLE_MIDIS.filter((m) => m >= LOWEST - 2).map(async (midi) => {
+      await Promise.all(SAMPLE_MIDIS.filter((m) => m >= LOWEST_NOTE - 2).map(async (midi) => {
         try {
           samples.set(midi, await this.context.decodeAudioData(await this.options.sample(midi)));
         } catch {
@@ -227,11 +235,11 @@ export class MusicPlayer implements MusicSound {
    * the rest, the next tune. An offline render calls this itself through the render's length.
    */
   tick(now: number = this.context.currentTime): void {
-    const phase = this.phase;
-    if (phase === null) return;
+    if (this.hour === null) return;
     if (this.current) {
       this.current.schedule(now + AHEAD_S);
       if (this.current.done && now >= this.current.end + RING_S) {
+        this.current.dispose();
         this.current = null;
         this.waitUntil = now + REST_S.least + this.rng() * (REST_S.most - REST_S.least);
       }
@@ -243,7 +251,7 @@ export class MusicPlayer implements MusicSound {
       void this.ready();
       return;
     }
-    const tune = nextTune(this.options.tunes, phase, this.heard, this.rng);
+    const tune = nextTune(this.options.tunes, this.hour(), this.heard, this.rng);
     if (!tune) return;
     this.heard.push(tune.id);
     if (this.heard.length > 64) this.heard.splice(0, this.heard.length - 64);
@@ -253,7 +261,7 @@ export class MusicPlayer implements MusicSound {
 
   private follow(): void {
     if (this.options.live === false) return;
-    const wanted = this.phase !== null;
+    const wanted = this.hour !== null;
     if (wanted && this.timer === null) {
       this.timer = setInterval(() => this.tick(), TOP_UP_MS);
     } else if (!wanted && this.timer !== null) {
