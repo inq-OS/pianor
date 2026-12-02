@@ -228,7 +228,7 @@ describe('ProfileService', () => {
     expect(await service.updateStaffSettings({ lines: 2 })).toBe(false);
     expect(service.staffSettings.lines).toBe(2);
     store.set = set;
-    await expect(service.updateStaffSettings({ lines: 3 as never })).rejects.toThrow();
+    await expect(service.updateStaffSettings({ lines: 5 as never })).rejects.toThrow();
     expect(service.staffSettings.lines).toBe(2);
   });
 

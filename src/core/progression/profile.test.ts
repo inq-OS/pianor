@@ -83,7 +83,7 @@ describe('profile schema', () => {
   });
 
   it('rejects staff settings that are not offered, or missing settings', () => {
-    expect(broken((p) => { (p.settings.staff as { lines: unknown }).lines = 3; }).success).toBe(false);
+    expect(broken((p) => { (p.settings.staff as { lines: unknown }).lines = 5; }).success).toBe(false);
     expect(broken((p) => { (p.settings.staff as { barsPerLine: unknown }).barsPerLine = 'many'; }).success).toBe(false);
     expect(broken((p) => { delete (p as Partial<ProfileData>).settings; }).success).toBe(false);
   });

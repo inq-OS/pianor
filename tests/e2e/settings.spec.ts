@@ -124,7 +124,12 @@ test.describe('settings', () => {
     await waitForScene(page, 'menu');
 
     await openSettings(page);
-    await clickAndRedraw(page, 'settings', LINES); // after the last choice comes the first again
+    await clickAndRedraw(page, 'settings', LINES); // two, then three and four lines (ft_0_16.AC9), all, and the first again
+    await expect.poll(() => settings(page)).toEqual({ lines: 3, barsPerLine: 4 });
+    expect(await shows(page, LINES)).toBe('3');
+    await clickAndRedraw(page, 'settings', LINES);
+    await expect.poll(() => settings(page)).toEqual({ lines: 4, barsPerLine: 4 });
+    await clickAndRedraw(page, 'settings', LINES);
     await expect.poll(() => settings(page)).toEqual({ lines: 'all', barsPerLine: 4 });
     await clickAndRedraw(page, 'settings', LINES);
     await expect.poll(() => settings(page)).toEqual({ lines: 1, barsPerLine: 4 });
@@ -140,9 +145,9 @@ test.describe('settings', () => {
     await openGame(page);
     await openSettings(page);
     await clickAndRedraw(page, 'settings', LINES);
-    await expect.poll(() => settings(page)).toEqual({ lines: 'all', barsPerLine: 'auto' });
+    await expect.poll(() => settings(page)).toEqual({ lines: 3, barsPerLine: 'auto' });
     const errors = await openGame(page);
-    expect(await settings(page)).toEqual({ lines: 'all', barsPerLine: 'auto' });
+    expect(await settings(page)).toEqual({ lines: 3, barsPerLine: 'auto' });
     expectNoErrors(errors);
   });
 
