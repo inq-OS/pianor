@@ -1,31 +1,18 @@
 import type { Pt, Stroke } from './glyphs';
-import { coverageAt, grain, layered, mixRgb as mix, morph, rgb, strokeCoverage, type LetteringPicture, type Pen } from './lettering';
+import { coverageAt, grain, hash, layered, mixRgb as mix, morph, rgb, strokeCoverage, type LetteringPicture, type Pen } from './lettering';
 
 /**
- * The game's name, drawn by hand rather than set in the lettering (d321), in the manner of the 1991 game's own title:
- * big red capitals cut as thick slabs (a lit face with an inline, a dark side running down and to the left, a black
- * outline and a cast shadow), stems that run out into spikes and curls, each capital its own size and tilt. The P is a
- * fat treble clef whose top loop is the P's bowl; the I is a note's stem with its head at the foot. Ornaments: two
- * swashes under the word, curls off the P, gold sparkles. Units: capitals 10 tall, the baseline at 0.
+ * The game's name, drawn by hand rather than set in the lettering (d321): big capitals in the manner of the 1991
+ * game's own title, cast in forged brass: each stroke a rounded rod, like wrought work, whose face mirrors a bright sky
+ * over a dark horizon, with a glint and light hammer dents, standing on a filed slab with a black outline and a cast
+ * shadow. Stems run out into spikes. The P is a fat treble clef whose top loop is the P's bowl, with curls; the other
+ * capitals stand plain with room between them. Ornaments: two swashes under the word, gold sparkles. Units: capitals
+ * 10 tall, the baseline at 0.
  */
 
 const L = (...pts: Pt[]): Stroke => ({ pts, smooth: false });
 const S = (...pts: Pt[]): Stroke => ({ pts, smooth: true });
 const thin = (s: Stroke, weight: number): Stroke => ({ ...s, weight });
-
-/** Moves, scales and tilts a letter about the middle of its foot, so every capital stands a little its own way. */
-function pose(strokes: readonly Stroke[], dx: number, k: number, tilt: number, dy: number, cx: number): Stroke[] {
-  const c = Math.cos((tilt * Math.PI) / 180),
-    s = Math.sin((tilt * Math.PI) / 180);
-  return strokes.map((st) => ({
-    ...st,
-    pts: st.pts.map(([x, y]) => {
-      const u = (x - cx) * k,
-        v = y * k;
-      return [u * c - v * s + cx + dx, u * s + v * c + dy] as Pt;
-    }),
-  }));
-}
 
 /** A small closed blob the pen fills: a note's head, a clef's ball, a diamond. */
 const blob = (x: number, y: number, rx: number, ry: number, tilt = 0, weight = 0.8): Stroke => {
@@ -43,8 +30,8 @@ const blob = (x: number, y: number, rx: number, ry: number, tilt = 0, weight = 0
 
 /** A stem from above the cap line down past the baseline into a spike. */
 const spikedStem = (x: number, top = 10.4, foot = -1.8): Stroke => L([x, top], [x, foot]);
-/** A thin bar of a serif across a stem's top, curling up at its left end. */
-const capSerif = (x: number, w = 1.2): Stroke => thin(S([x - w - 0.3, 11.0], [x - w, 10.3], [x, 10.35], [x + w, 10.6]), 0.55);
+/** A thin bar of a serif across a stem's top. */
+const capSerif = (x: number, w = 1.2): Stroke => thin(L([x - w, 10.2], [x + w, 10.5]), 0.55);
 
 /** The treble clef that is also a P, fat: the stem rises from the clef's hooked tail and ball under the line, the top
  * loop is the P's bowl, and a thinner spiral winds round the stem's lower half. */
@@ -58,58 +45,22 @@ const CLEF_P: Stroke[] = [
   thin(S([9.6, 9.8], [10.8, 11.4], [10.4, 12.6], [9.4, 12.4], [9.6, 11.6]), 0.4),
 ];
 
-const LETTERS: readonly { strokes: Stroke[]; advance: number; k: number; tilt: number; dy: number; cx: number }[] = [
-  // I: a note's stem, its head at the foot
-  { strokes: [spikedStem(1.6, 10.4, 0.4), capSerif(1.6), blob(0.7, -0.2, 1.25, 0.85, 0.45, 0.95)], advance: 4.4, k: 1.04, tilt: -4, dy: 0.3, cx: 1.5 },
-  // A: the right leg runs out into a curl
+/** The other capitals stand as plain as the scroll's: straight, upright, each its own room so the slabs never run
+ * together; only the P is fat and ornamented. */
+const LETTERS: readonly { strokes: Stroke[]; advance: number }[] = [
+  { strokes: [spikedStem(1.4), capSerif(1.4)], advance: 5.2 },
   {
-    strokes: [
-      thin(L([-0.3, -1.0], [0.5, 0], [3.4, 10.8]), 0.8),
-      S([3.4, 10.8], [5.2, 4.0], [6.2, 0], [6.8, -1.6], [7.8, -1.9], [8.0, -1.0], [7.3, -0.8]),
-      thin(S([1.6, 3.4], [3.2, 4.3], [5.2, 3.6]), 0.7),
-    ],
-    advance: 8.8,
-    k: 1.1,
-    tilt: 3,
-    dy: -0.2,
-    cx: 3.4,
+    strokes: [thin(L([-0.2, -1.2], [0.5, 0], [3.4, 10.8]), 0.8), L([3.4, 10.8], [6.2, 0], [6.6, -1.8]), thin(L([1.9, 3.8], [5.0, 3.8]), 0.7)],
+    advance: 9.4,
   },
-  // N: a flag curling off its top left
   {
-    strokes: [
-      thin(spikedStem(0.6, 10.0), 0.75),
-      L([0.6, 10.3], [5.6, 0], [5.6, -0.6]),
-      thin(spikedStem(5.6, 10.6, 0.4), 0.75),
-      capSerif(5.6, 1.0),
-      thin(S([0.6, 10.3], [-0.6, 11.4], [-1.4, 10.6], [-0.8, 9.8]), 0.5),
-    ],
-    advance: 8.4,
-    k: 0.95,
-    tilt: -3,
-    dy: 0.5,
-    cx: 3.0,
+    strokes: [thin(spikedStem(0.6, 10.0), 0.75), L([0.6, 10.3], [5.6, 0], [5.6, -0.6]), thin(spikedStem(5.6, 10.4, 0.4), 0.75), capSerif(5.6, 1.0)],
+    advance: 9.4,
   },
-  // O: squat and tipped like a whole note
+  { strokes: [S([3.4, 10], [0.9, 8.6], [0, 5], [0.9, 1.4], [3.4, 0], [5.9, 1.4], [6.8, 5], [5.9, 8.6], [3.4, 10], [0.9, 8.6])], advance: 10.2 },
   {
-    strokes: [S([3.5, 9.6], [0.9, 8.4], [0, 4.8], [0.9, 1.2], [3.5, 0], [6.1, 1.2], [7.0, 4.8], [6.1, 8.4], [3.5, 9.6], [0.9, 8.4])],
-    advance: 9.0,
-    k: 0.92,
-    tilt: -12,
-    dy: 0.9,
-    cx: 3.5,
-  },
-  // R: the leg kicks out and curls
-  {
-    strokes: [
-      spikedStem(0.6),
-      S([0.6, 10], [3.6, 10.1], [5.4, 9.0], [5.5, 7.0], [4.0, 5.5], [0.6, 5.4]),
-      S([2.8, 5.4], [4.2, 2.6], [5.4, 0.3], [6.4, -1.2], [7.6, -1.6], [8.0, -0.6], [7.2, -0.2]),
-    ],
+    strokes: [spikedStem(0.6), S([0.6, 10], [3.6, 10.1], [5.4, 9.0], [5.5, 7.0], [4.0, 5.5], [0.6, 5.4]), S([2.8, 5.4], [4.2, 2.6], [5.4, 0.3], [6.4, -1.6])],
     advance: 7.0,
-    k: 1.06,
-    tilt: 5,
-    dy: -0.3,
-    cx: 3.0,
   },
 ];
 
@@ -123,17 +74,17 @@ const swashes = (w: number): Stroke[] => [
 
 /** Where the gold sparkles stand, in units, and how big each is. */
 const SPARKLES: readonly [number, number, number][] = [
-  [12.2, 13.0, 1.1],
-  [30.5, 12.4, 0.8],
-  [45.5, 11.6, 1.3],
+  [13.6, 13.2, 1.1],
+  [33.6, 12.4, 0.8],
+  [49.4, 11.8, 1.3],
   [-1.6, 6.0, 0.7],
 ];
 
 export function gameTitleStrokes(): { strokes: Stroke[]; width: number } {
   const strokes: Stroke[] = [...CLEF_P];
-  let x = 11.0;
+  let x = 12.2;
   for (const l of LETTERS) {
-    strokes.push(...pose(l.strokes, x, l.k, l.tilt, l.dy, l.cx));
+    strokes.push(...l.strokes.map((st) => ({ ...st, pts: st.pts.map(([px, py]) => [px + x, py] as Pt) })));
     x += l.advance;
   }
   strokes.push(...swashes(x - 1.2));
@@ -145,29 +96,99 @@ const sparkleStrokes = (): Stroke[] =>
 
 export const TITLE_PEN: Pen = { width: 2.1, thickness: 0.3, angle: 18, taper: 1.6 };
 
-/** The title's colours: the face (lit and shaded), the inline, the slab's side from near to far, outline, shadow, gold. */
-const COLOURS = {
-  face: 0xe03a1e,
-  faceShade: 0xa81a10,
-  faceLight: 0xff8a5a,
-  inline: 0xffd0a0,
-  sideNear: 0x8a140c,
-  sideFar: 0x3a0604,
-  outline: 0x120404,
+/** Forged brass: the reflection's tones from the bright sky above to the dark ground below, the slab's side, the
+ * outline and the shadow. */
+const BRASS = {
+  sky: 0xfff0c0,
+  high: 0xe6bc58,
+  mid: 0xa8761c,
+  horizon: 0x2e1803,
+  ground: 0x8a5a16,
+  deep: 0x4a2e08,
+  glint: 0xfffcf0,
+  sideNear: 0x7a4c12,
+  sideFar: 0x2a1604,
+  outline: 0x140a02,
   shadow: 0x0a0418,
   gold: 0xffe27a,
   goldEdge: 0x8a5a10,
 };
 
+/** How far each pixel of the mask (coverage over half) lies from its edge, in pixels (a chamfer distance). */
+function edgeDistance(c: Float32Array, w: number, h: number): Float32Array {
+  const d = new Float32Array(w * h);
+  const big = 1e6;
+  for (let i = 0; i < d.length; i++) d[i] = c[i]! > 0.5 ? big : 0;
+  const get = (x: number, y: number) => (x < 0 || y < 0 || x >= w || y >= h ? 0 : d[y * w + x]!);
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) {
+      const i = y * w + x;
+      if (d[i] === 0) continue;
+      d[i] = Math.min(d[i]!, get(x - 1, y) + 1, get(x, y - 1) + 1, get(x - 1, y - 1) + 1.414, get(x + 1, y - 1) + 1.414);
+    }
+  for (let y = h - 1; y >= 0; y--)
+    for (let x = w - 1; x >= 0; x--) {
+      const i = y * w + x;
+      if (d[i] === 0) continue;
+      d[i] = Math.min(d[i]!, get(x + 1, y) + 1, get(x, y + 1) + 1, get(x + 1, y + 1) + 1.414, get(x - 1, y + 1) + 1.414);
+    }
+  // the edge itself sits between pixels: a pixel half covered is half a pixel in
+  for (let i = 0; i < d.length; i++) d[i] = d[i]! > 0 ? d[i]! - 0.5 + c[i]! * 0.5 : c[i]! * 0.5;
+  return d;
+}
 
-/** The game's name, drawn and painted, at a cap height of `capHeight` screen pixels. */
+/** A box blur of radius `r` pixels, across then down. */
+function blur(src: Float32Array, w: number, h: number, r: number): Float32Array {
+  const tmp = new Float32Array(src.length),
+    out = new Float32Array(src.length);
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) {
+      let sum = 0;
+      for (let k = -r; k <= r; k++) sum += src[y * w + Math.min(w - 1, Math.max(0, x + k))]!;
+      tmp[y * w + x] = sum / (2 * r + 1);
+    }
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) {
+      let sum = 0;
+      for (let k = -r; k <= r; k++) sum += tmp[Math.min(h - 1, Math.max(0, y + k)) * w + x]!;
+      out[y * w + x] = sum / (2 * r + 1);
+    }
+  return out;
+}
+
+/** Smooth value noise: dents a smith's hammer leaves, `cell` pixels apart. */
+function dents(x: number, y: number, cell: number): number {
+  const gx = x / cell,
+    gy = y / cell;
+  const x0 = Math.floor(gx),
+    y0 = Math.floor(gy);
+  const fx = gx - x0,
+    fy = gy - y0;
+  const sx = fx * fx * (3 - 2 * fx),
+    sy = fy * fy * (3 - 2 * fy);
+  const v = (i: number, j: number) => hash(i * 92837111 + j * 689287499);
+  const top = v(x0, y0) + (v(x0 + 1, y0) - v(x0, y0)) * sx;
+  const bottom = v(x0, y0 + 1) + (v(x0 + 1, y0 + 1) - v(x0, y0 + 1)) * sx;
+  return top + (bottom - top) * sy;
+}
+
+/** The brass's colour for a reflected ray going up by `e` (-1 down to 1 up): bright sky, a sharp dark horizon, warm ground. */
+function brassReflection(e: number): number[] {
+  const B = BRASS;
+  if (e > 0.55) return mix(rgb(B.high), rgb(B.sky), Math.min(1, (e - 0.55) / 0.35));
+  if (e > 0.08) return mix(rgb(B.mid), rgb(B.high), ((e - 0.08) / 0.47) ** 1.5);
+  if (e > -0.06) return mix(rgb(B.horizon), rgb(B.mid), Math.max(0, (e + 0.06) / 0.14) ** 3);
+  return mix(rgb(B.ground), rgb(B.deep), Math.min(1, (-0.06 - e) / 0.6));
+}
+
+/** The game's name, drawn and cast in forged brass, at a cap height of `capHeight` screen pixels. */
 export function renderGameTitle(capHeight: number): LetteringPicture {
   const unit = capHeight / 10;
   const { strokes, width: w } = gameTitleStrokes();
   const lean = Math.tan((6 * Math.PI) / 180);
   const turn = ([x, y]: Pt): Pt => [x + lean * y, y];
-  const slab = Math.max(3, Math.round(unit * 1.1)); // the slab's depth in pixels, down and to the left
-  const outline = Math.max(1, unit * 0.12);
+  const slab = Math.max(3, Math.round(unit * 0.9)); // the slab's depth in pixels, down and to the left
+  const outline = Math.max(1, unit * 0.1);
   const cast = slab + unit * 0.6;
   const margin = Math.ceil(cast + outline) + 2;
   const face = strokeCoverage(strokes, { unit, pen: TITLE_PEN, turn, endUnits: [w, 0], margin });
@@ -194,39 +215,50 @@ export function renderGameTitle(capHeight: number): LetteringPicture {
   const solid = new Float32Array(width * height);
   for (let i = 0; i < solid.length; i++) solid[i] = Math.max(c[i]!, side[i]!);
   const outer = morph(solid, width, height, outline, true);
-  // the inline: a thin light line inside each thick stroke
-  const inset = morph(c, width, height, unit * 0.42, false);
-  const inset2 = morph(inset, width, height, Math.max(0.8, unit * 0.09), false);
 
-  const k = unit * 0.45,
-    l = unit * 0.35;
+  // each stroke is a forged rod: its height rises from the edge to a ridge along its middle, a little dented by the
+  // hammer; the distance is smoothed so the rod's shine runs on without steps
+  const dist = blur(blur(edgeDistance(c, width, height), width, height, Math.max(1, Math.round(unit * 0.15))), width, height, Math.max(1, Math.round(unit * 0.15)));
+  const round = unit * 1.7;
+  const relief = new Float32Array(width * height);
+  for (let y = 0; y < height; y++)
+    for (let x = 0; x < width; x++) {
+      const i = y * width + x;
+      const t = Math.min(1, dist[i]! / round);
+      relief[i] = round * Math.sqrt(1 - (1 - t) * (1 - t)) + (dents(x, y, unit * 1.6) - 0.5) * unit * 0.045;
+    }
+  const view = [0, 0.22, 0.975]; // the eye a little below, so a flat face mirrors the bright sky
+  const sun = [0.45, -0.62, 0.64]; // light from the upper right (screen y runs down)
+
   const rgba = layered(width, height, (x, y, i, over) => {
-    over(rgb(COLOURS.shadow), coverageAt(outer, width, height, x + cast - slab, y - (cast - slab)) * 0.55);
-    over(rgb(COLOURS.outline), outer[i]!);
-    const n = grain(x, y) * 0.85;
+    over(rgb(BRASS.shadow), coverageAt(outer, width, height, x + cast - slab, y - (cast - slab)) * 0.55);
+    over(rgb(BRASS.outline), outer[i]!);
+    const n = grain(x, y) * 0.5;
     if (side[i]! > 0) {
-      // the side darkens with depth, in hand-laid bands
+      // the slab's side darkens with depth in filed bands, with a bright lip where it meets the face
       const band = Math.floor(sideStep[i]! * 4) / 4;
-      over(mix(rgb(COLOURS.sideNear), rgb(COLOURS.sideFar), band * 0.85 + sideStep[i]! * 0.15).map((v) => v * (1 + n)), side[i]!);
+      const lip = sideStep[i]! < 1.5 / slab ? 0.5 : 0;
+      const col = mix(mix(rgb(BRASS.sideNear), rgb(BRASS.sideFar), band * 0.8 + sideStep[i]! * 0.2), rgb(BRASS.high), lip);
+      over(col.map((v) => v * (1 + n)), side[i]!);
     }
     const t = c[i]!;
     if (t > 0) {
-      const sh = 1 - coverageAt(c, width, height, x - k, y + k);
-      const li = (1 - coverageAt(c, width, height, x + l, y - l)) * (1 - sh);
-      // the face warms toward its top, as a painted title does
-      const up = Math.max(0, Math.min(1, (origin.y - y) / (10 * unit)));
-      let col = mix(mix(rgb(COLOURS.face), rgb(COLOURS.faceShade), 0.35 * (1 - up)), rgb(COLOURS.faceLight), 0.25 * up);
-      col = mix(col, rgb(COLOURS.faceShade), Math.min(1, sh * 0.9));
-      col = mix(col, rgb(COLOURS.faceLight), Math.min(1, li * 0.75));
+      const hx = (coverageAt(relief, width, height, x + 1, y) - coverageAt(relief, width, height, x - 1, y)) / 2;
+      const hy = (coverageAt(relief, width, height, x, y + 1) - coverageAt(relief, width, height, x, y - 1)) / 2;
+      const len = Math.hypot(hx, hy, 1);
+      const N = [-hx / len, -hy / len, 1 / len];
+      const nv = N[0]! * view[0]! + N[1]! * view[1]! + N[2]! * view[2]!;
+      const R = N.map((v, j) => 2 * nv * v - view[j]!);
+      let col = brassReflection(-R[1]!);
+      const spec = Math.max(0, R[0]! * sun[0]! + R[1]! * sun[1]! + R[2]! * sun[2]!) ** 28;
+      col = mix(col, rgb(BRASS.glint), Math.min(1, spec * 2.2));
       over(col.map((v) => v * (1 + n)), t);
-      const inl = inset[i]! - inset2[i]!;
-      if (inl > 0) over(rgb(COLOURS.inline), inl * 0.8);
     }
     // the sparkles' picture has its own frame: line the two up by where each line starts
     const s = coverageAt(sparkle.coverage, sparkle.width, sparkle.height, x - origin.x + sparkle.origin.x, y - origin.y + sparkle.origin.y);
     if (s > 0) {
-      over(rgb(COLOURS.goldEdge), Math.min(1, s * 1.6));
-      over(rgb(COLOURS.gold), s);
+      over(rgb(BRASS.goldEdge), Math.min(1, s * 1.6));
+      over(rgb(BRASS.gold), s);
     }
   });
   return { width, height, rgba, origin, end };
