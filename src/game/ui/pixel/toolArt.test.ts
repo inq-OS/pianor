@@ -16,4 +16,10 @@ describe('practice screen button pictures', () => {
     for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) expect(same(all[i]!, all[j]!)).toBe(false);
     expect(inkCount(TOOL_ICONS.noteNamesOn)).toBeGreaterThan(inkCount(TOOL_ICONS.noteNames));
   });
+
+  it('Wait is an hourglass, turned the same upside down, and no arc like the tie and slur pictures', () => {
+    const turned = (b: Bitmap) => ({ ...b, pixels: Uint8Array.from(b.pixels).reverse() });
+    expect(same(TOOL_ICONS.wait, turned(TOOL_ICONS.wait))).toBe(true);
+    expect(same(TOOL_ICONS.slur, turned(TOOL_ICONS.slur))).toBe(false);
+  });
 });
