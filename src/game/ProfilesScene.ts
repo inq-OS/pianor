@@ -126,7 +126,7 @@ export class ProfilesScene extends PixelScene {
       const label = width(name) > line.w - NAME_MARGIN ? clipToWidth(name, line.w - NAME_MARGIN, width) : name;
       this.button({ ...rectCentre(line), label, look: 'ink', align: 'left', disabled: true, tooltip: t('menu.damagedSave'), onClick: () => undefined });
     });
-    // the next free line asks for a free name; it is gone once the device has ten players (ft_1_07.AC10)
+    // the next free line asks for a free name; it is gone once the device has eight players (ft_1_07.AC10)
     if (layout.add) this.button({ ...rectCentre(layout.add), label: t('menu.newPlayer'), picture: addPlate(layout.add.w, layout.add.h), onClick: () => startScene(this, 'name', newPlayerBox()) });
     // the bare piano: the list of own pieces straight from here, with no player's room in between; saves no progress
     if (layout.piano) this.button({ ...rectCentre(layout.piano), label: t('menu.pieceMaker'), icon: keyboardPicture(5), iconOnly: true, look: 'ink', onClick: () => { this.registry.set(MAKER_KEY, true); startScene(this, 'menu'); } });
