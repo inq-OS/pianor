@@ -8,7 +8,7 @@ import { emptyHomeFile, homeFileSchema, parseHomeFile, type HomeFile } from '../
 import { SecurityLog, logPath } from './securityLog.ts';
 import { encKey, open, seal } from '../../src/io/home/seal.ts';
 import { ANSWER_SIG_HEADER, TIME_HEADER, answerBase, sign } from '../../src/io/home/sign.ts';
-import { MAX_BODY, NonceBook, WrongKeyGate, callShaped, hostAllowed, isPrivateAddress, keyHash, pageOpened, parseBookWrite, sameOrigin, verifyCall } from './rules.ts';
+import { MAX_BODY, NonceBook, WrongKeyGate, callShaped, hostAllowed, isPrivateAddress, keyHash, rankAddresses, pageOpened, parseBookWrite, sameOrigin, verifyCall } from './rules.ts';
 
 /**
  * The home helper of `npm run start:local` and the dev server (ft_Y_17 step 2): the game's own calls under `/home-api/` on the
@@ -40,8 +40,8 @@ const TYPES: Record<string, string> = {
 
 /** The machine's own private IPv4 addresses: what the Home page shows and what a Host header may name. */
 export function ownAddresses(): string[] {
-  return Object.values(networkInterfaces()).flatMap((list) => list ?? [])
-    .filter((n) => n.family === 'IPv4' && !n.internal && isPrivateAddress(n.address)).map((n) => n.address);
+  return rankAddresses(Object.entries(networkInterfaces()).flatMap(([name, list]) => (list ?? []).map((n) => ({ ...n, name })))
+    .filter((n) => n.family === 'IPv4' && !n.internal && isPrivateAddress(n.address)));
 }
 
 /**
