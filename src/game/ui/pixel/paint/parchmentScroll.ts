@@ -149,6 +149,31 @@ function axis(s: number, band: readonly [number, number], extra: number) {
 /** What lies at a point of the scroll, back to front. */
 const NONE = 0, SHEET_PART = 1, LIP = 2, ROLLED = 3, CAP = 4, FACE = 5;
 
+/**
+ * How light the curl, the roll and its two ends are at a point (0 umber, 1 cream), from where the point lies across and
+ * along the part; null where the roll's open end shows its dark hollow.
+ */
+function partLight(part: number, across: number, along: number): number | null {
+  if (part === LIP) {
+    // the curl turns toward the eye: ochre at the fold, a cream highlight along it, burnt umber underneath, paler to its point
+    const t = across;
+    const v = t < 0.2 ? 0.4 + t * 1.6 : t < 0.55 ? 0.72 + (0.5 - Math.abs(t - 0.38) * 2) * 0.22 : 0.78 - (t - 0.55) * 1.3;
+    return v + 0.12 * Math.max(0, along - 0.5) - 0.12 * Math.max(0, 0.3 - along);
+  }
+  if (part === ROLLED) {
+    // a round bar lit from above: a pale rim, cream, honey, ochre, umber at its foot; paler toward its far end
+    const t = across;
+    const v = t < 0.08 ? 0.72 : t < 0.38 ? 0.96 - (t - 0.08) * 0.4 : 0.84 - (t - 0.38) * 1.15;
+    return v + 0.06 * along - 0.08 * Math.max(0, 0.15 - along) * 4;
+  }
+  if (part === CAP) return 0.86 - Math.abs(across) * 0.2 + (along > 0 ? 0.08 : 0);
+  // the open end: the outer turn's cut edge, then one turn of paper curling in from the rim, a hook into the dark hollow
+  const r = across, a = along, lit = Math.max(0, -Math.sin(a + 0.5));
+  if (r > 0.84) return 0.6 + 0.34 * lit;
+  const turn = ((((a - 2.2) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI)) / (2 * Math.PI);
+  return turn < 0.9 && Math.abs(r - (0.8 - turn * 0.5)) < 0.09 + 0.06 * (1 - turn) ? 0.48 + 0.4 * lit : null;
+}
+
 /** A painted scroll: its picture, its colours, and where in the picture the box asked for lies (fine pixels). */
 export interface ParchmentScroll {
   picture: Bitmap;
@@ -252,31 +277,10 @@ export function paintParchmentScroll(width: number, height: number, rule?: numbe
         if (what(rx - REF.shadow[0], ry - REF.shadow[1]).part !== NONE) out.pixels[i] = SHADOW_AT;
         continue;
       case SHEET_PART: v = sheetLight(rx, ry); if (inBox(x, y)) v = Math.max(v, WORD_FLOOR + (v - WORD_FLOOR) * 0.3); break;
-      case LIP: {
-        // the curl turns toward the eye: ochre at the fold, a cream highlight along it, burnt umber underneath, paler to its point
-        const t = w.v;
-        v = t < 0.2 ? 0.4 + t * 1.6 : t < 0.55 ? 0.72 + (0.5 - Math.abs(t - 0.38) * 2) * 0.22 : 0.78 - (t - 0.55) * 1.3;
-        v += 0.12 * Math.max(0, w.t - 0.5) - 0.12 * Math.max(0, 0.3 - w.t);
-        break;
-      }
-      case ROLLED: {
-        // a round bar lit from above: a pale rim, cream, honey, ochre, umber at its foot; paler toward its far end
-        const t = w.v;
-        v = t < 0.08 ? 0.72 : t < 0.38 ? 0.96 - (t - 0.08) * 0.4 : 0.84 - (t - 0.38) * 1.15;
-        v += 0.06 * w.t - 0.08 * Math.max(0, 0.15 - w.t) * 4;
-        break;
-      }
-      case CAP: v = 0.86 - Math.abs(w.v) * 0.2 + (w.t > 0 ? 0.08 : 0); break;
       default: {
-        // the open end: the outer turn's cut edge, then the hollow, with the paper's turns spiralling in
-        const r = w.v, a = w.t;
-        const lit = Math.max(0, -Math.sin(a + 0.5));
-        if (r > 0.84) { v = 0.6 + 0.34 * lit; break; }
-        // one turn of paper curls in from the rim, a hook into the dark hollow
-        const turn = (((a - 2.2) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI) / (2 * Math.PI);
-        if (turn < 0.9 && Math.abs(r - (0.8 - turn * 0.5)) < 0.09 + 0.06 * (1 - turn)) { v = 0.48 + 0.4 * lit; break; }
-        out.pixels[i] = HOLLOW_AT;
-        continue;
+        const light = partLight(w.part, w.v, w.t);
+        if (light === null) { out.pixels[i] = HOLLOW_AT; continue; }
+        v = light;
       }
     }
     out.pixels[i] = skin(v, x, y);

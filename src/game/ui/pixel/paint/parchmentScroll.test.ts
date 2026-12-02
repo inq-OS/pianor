@@ -39,7 +39,11 @@ describe('the parchment scroll every menu is written on', () => {
     const { picture } = paintParchmentScroll(146, 150);
     const shadow = PARCHMENT_SCROLL_PALETTE.indexOf(0x1c1850);
     let left = 0, right = 0;
-    picture.pixels.forEach((p, i) => { if (p === shadow) (i % picture.width < picture.width / 2 ? left++ : right++); });
+    picture.pixels.forEach((p, i) => {
+      if (p !== shadow) return;
+      if (i % picture.width < picture.width / 2) left++;
+      else right++;
+    });
     expect(left).toBeGreaterThan(right * 2);
   });
 });
