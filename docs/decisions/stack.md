@@ -127,7 +127,7 @@ Check: `tools/home/protocol.test.ts` "ft_Y_17.AC2 the home port serves nothing o
 
 ## d328
 
-**The teacher's lesson studio is a plain DOM and SVG page of the game, drawing the staff and keyboard from the core's own layouts, with perfect-freehand for strokes and dagre for laying out a plan; no framework.** Features: ft_1_43, ft_1_44.
+**The teacher's lesson studio is a plain DOM and SVG page of the game with ordinary controls in the colours of the teacher's register, drawing the staff and keyboard from the core's own layouts, with perfect-freehand for strokes and dagre for laying out a plan; no framework.** Features: ft_1_43, ft_1_44.
 
 An editor of boxes, links, text and strokes is far simpler on the page than in Phaser, and the core layouts keep it showing what the game shows. Both libraries are MIT and small; tldraw (not a free licence), JointJS (MPL) and elkjs (EPL) are left out by d006.
 

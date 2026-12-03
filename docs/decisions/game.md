@@ -695,9 +695,16 @@ Check: untestable: a programme; core_16.AC2 and core_16.AC3 test the open nodes 
 
 ## d326
 
-**Words the teacher writes in a lesson are said by the teacher character, never by Kiur; Kiur says only the shipped lessons' words.** Features: core_17, ft_1_43, ft_1_39.
+**Words the teacher writes in a lesson show on a plain card marked with the teacher's academic hat, spoken by no character; Kiur says only the shipped lessons' words.** Features: core_17, ft_1_43, ft_1_39.
 
-What Kiur says about music is always right (AX-4), and the game cannot check a teacher's words, so the teacher's own lines are said by the teacher character in the game too. Shipped lessons keep Kiur as their teacher (d304).
+What Kiur says about music is always right (AX-4), and the game cannot check a teacher's words, so the teacher's own lines stand apart from every character, on a card the student knows comes from their own teacher. Shipped lessons keep Kiur as their teacher (d304).
 
-Check: untestable: until core_17 slice 2 resolves a variant; its test then checks that a teacher's text is never given to Kiur.
+Check: untestable: until core_17 slice 2 resolves a variant; its test then checks that a teacher's text is shown on the card and never given to a character.
 
+## d329
+
+**The student's road hangs as a chart on the wall of the student's room, drawn small from the plan, and opens full screen with one press.** Features: ft_1_45, ft_1_18.
+
+Always in sight where the student starts, so the next step is seen without looking for it; the lesson book stays the map of every topic. The island and the sea chart may draw the same road later.
+
+Check: untestable: no road yet; ft_1_45.AC4 tests the wall chart when it is built.

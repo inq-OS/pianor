@@ -304,7 +304,8 @@ An entry says only what holds now (d151): a later decision that changes one rewr
 | [d323](game.md#d323) | The choices a student feels in the middle of play are changed where the play is, not on the Settings screen | ft_1_20, ft_1_32, ft_0_16 |
 | [d324](game.md#d324) | The bubble is one ring of at most eight slots and has no second page | ft_1_20 |
 | [d325](game.md#d325) | The curriculum is a core system of four pure models (knowledge and evidence per topic, spaced recall, plans of nodes and links, lessons as a master with variants) that structures and suggests but locks nothing | core_14, core_15, core_16, core_17, ft_1_43, ft_1_44, ft_1_45, ft_1_46, ft_1_47, ft_Y_22 |
-| [d326](game.md#d326) | Words the teacher writes in a lesson are said by the teacher character, never by Kiur; Kiur says only the shipped lessons' words | core_17, ft_1_43, ft_1_39 |
+| [d326](game.md#d326) | Words the teacher writes in a lesson show on a plain card marked with the teacher's academic hat, spoken by no character; Kiur says only the shipped lessons' words | core_17, ft_1_43, ft_1_39 |
 | [d327](play.md#d327) | Recall of what was learned is scheduled by FSRS per card, with the rating derived from the first try and the answer time; playing a piece stays on the evaluator of d139 and gives its topics review credit instead | core_15, core_14, ft_1_46, ft_1_39 |
-| [d328](stack.md#d328) | The teacher's lesson studio is a plain DOM and SVG page of the game, drawing the staff and keyboard from the core's own layouts, with perfect-freehand for strokes and dagre for laying out a plan; no framework | ft_1_43, ft_1_44 |
+| [d328](stack.md#d328) | The teacher's lesson studio is a plain DOM and SVG page of the game with ordinary controls in the colours of the teacher's register, drawing the staff and keyboard from the core's own layouts, with perfect-freehand for strokes and dagre for laying out a plan; no framework | ft_1_43, ft_1_44 |
+| [d329](game.md#d329) | The student's road hangs as a chart on the wall of the student's room, drawn small from the plan, and opens full screen with one press | ft_1_45, ft_1_18 |
 <!-- /docs:index -->
