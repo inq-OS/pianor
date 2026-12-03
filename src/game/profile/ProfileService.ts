@@ -7,6 +7,7 @@ import { t } from '../../core/text/strings';
 import type { PlayerLock } from '../../core/progression/repository';
 import type { KeyLightSettings, KeyLightUse, PieceResult } from '../../core/judge';
 import { keyLightHelps } from '../../core/progression/xp';
+import { skillChart, type SkillChart } from '../../core/progression/skillChart';
 import { playSettingsSchema, type PlaySettings } from '../../core/judge/playSettings';
 import { barNumberSettingsSchema, type BarNumberSettings } from '../../core/layout/barNumbers';
 import { keyboardSettingsSchema, type KeyboardSettings } from '../../core/layout/keyboardSettings';
@@ -513,6 +514,15 @@ export class ProfileService {
     if (id === this.active.id) return this.learnProgressOf(pieceId);
     const profile = await this.loadOk(id);
     return profile ? (profile.learning?.[pieceId] ?? START_PROGRESS) : null;
+  }
+
+  /**
+   * Any player's skill chart, estimated from their save (ft_1_47, the teacher's screen): the active player's from memory,
+   * another's from its save; null when that save cannot be read.
+   */
+  async skillChartOf(id: string): Promise<SkillChart | null> {
+    const profile = id === this.active.id ? this.active : await this.loadOk(id);
+    return profile ? skillChart(profile, deriveProgress(profile, this.options.config)) : null;
   }
 
   /** A player's curriculum (the teacher's screen, ft_1_26; the `curriculum` save document, d136); null when it cannot be read. */

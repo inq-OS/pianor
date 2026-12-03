@@ -13,6 +13,8 @@ import { drawnText, measure, renderText } from './ui/pixel/font';
 import { BAR_BUTTON_HEIGHT } from './ui/pixel/playBars';
 import { nameRibbon } from './ui/pixel/rankArt';
 import { playerStats } from '../core/progression/playerStats';
+import { skillChart } from '../core/progression/skillChart';
+import { skillChartView } from './ui/pixel/skillArt';
 import { PixelScene, type ToolbarItem } from './ui/pixel/PixelScene';
 import { backpackOf } from './adventure/backpack';
 import { PAINTED } from './ui/pixel/keri/keriPictures';
@@ -128,12 +130,15 @@ const TICK_MS = 500;
  */
 const SHIELD_NAME = { top: 5, width: 36, ribbonUp: 12 } as const;
 /** The player's card: its width, the height of a line, its margin. */
-const CARD_WIDTH = 220;
+const CARD_WIDTH = 264;
 const CARD_LINE = 10;
 const CARD_PAD = 6;
 /** The player's card's bar toward the next level, with the room under it, and the gap between that block and the stats. */
 const CARD_BAR_ROWS = 8;
 const CARD_STATS_GAP = 4;
+/** The skill chart's rim radius (ft_1_47), and the width the stats' lines keep on the card's left: the chart stands to their right. */
+const CARD_CHART_RADIUS = 22;
+const CARD_STATS_WIDTH = 150;
 const CLOSE = { width: 22, height: 16 } as const;
 /** The rows Kiur's board grows by for the words under its two pictures. */
 const KIUR_WORD_ROWS = 13;
@@ -1729,7 +1734,9 @@ export class ProfileDashboardScene extends PixelScene {
     ];
     // the bar's block: the bar, then its words on a line of their own
     const barBlock = toNext === null ? 0 : CARD_BAR_ROWS + CARD_LINE;
-    const h = 2 * CARD_PAD + CARD_LINE + barBlock + CARD_STATS_GAP + CARD_LINE * lines.length + 2;
+    // the skill chart (ft_1_47) stands to the right of the stats, estimated from what the save counts today
+    const view = skillChartView(skillChart(context.profiles.profile, context.profiles.progress), CARD_CHART_RADIUS);
+    const h = 2 * CARD_PAD + CARD_LINE + barBlock + CARD_STATS_GAP + Math.max(CARD_LINE * lines.length + 2, view.layout.h);
     const { width, height } = this.px;
     const x = Math.floor((width - CARD_WIDTH) / 2);
     const y = Math.max(0, Math.floor((this.mainRows - h) / 2));
@@ -1752,8 +1759,17 @@ export class ProfileDashboardScene extends PixelScene {
       const lineY = statsTop + CARD_LINE * i + 2;
       this.label(x + CARD_PAD, lineY, label, C.dim);
       const shown = this.label(0, lineY, value, C.white);
-      shown.x = x + CARD_WIDTH - CARD_PAD - shown.width;
+      shown.x = x + CARD_PAD + CARD_STATS_WIDTH - shown.width;
     });
+    // the chart and its numbers, no words (d312): the number by a symbol is the best value of the axis, "~" says they are estimates
+    const chartX = x + CARD_WIDTH - CARD_PAD - view.layout.w;
+    this.root.add(new PixelImage(this, chartX, statsTop, view.bitmap));
+    const estimated = this.label(0, statsTop, '~', C.dim);
+    estimated.x = chartX + view.layout.w - estimated.width;
+    for (const n of view.numbers) {
+      const text = this.label(0, statsTop + n.box.y + 2, n.text, n.best === null ? C.dim : C.white);
+      text.x = n.side === 'right' ? chartX + n.box.x + n.box.w + 2 : chartX + n.box.x - 2 - text.width;
+    }
     const close = this.button({ x: x + CARD_WIDTH - CARD_PAD - CLOSE.width / 2 + 2, y: y + CARD_PAD + 2, ...CLOSE, label: t('card.close'), icon: TOOL_ICONS.close, iconOnly: true, tooltip: t('card.close'), onClick: () => this.showCard(false) });
     return [close];
   }
