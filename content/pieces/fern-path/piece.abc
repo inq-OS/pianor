@@ -1,0 +1,9 @@
+X:100
+T:Fern Path
+M:4/4
+L:1/4
+Q:1/4=72
+K:G
+% G major in the right hand, five keys from D to G; the F is F sharp.
+V:RH clef=treble
+D E F G | F2 E2 | D E F E | D4 | E2 G2 | F E F D | E F G F | G4 |]

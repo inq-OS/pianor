@@ -1,0 +1,43 @@
+{
+  "id": "winter-lamp",
+  "title": "Winter Lamp",
+  "titles": {
+    "et": "Talvelamp"
+  },
+  "level": 5,
+  "status": "draft",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Dusk",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "Night",
+      "bars": [
+        5,
+        8
+      ]
+    }
+  ],
+  "styles": [
+    "original"
+  ],
+  "tags": [
+    "a-minor",
+    "two-hands",
+    "three-four",
+    "eighths"
+  ],
+  "source": "original",
+  "license": "CC0-1.0",
+  "generator": {
+    "kind": "manual"
+  }
+}

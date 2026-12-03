@@ -1,0 +1,13 @@
+X:103
+T:Warm Hearth
+M:3/4
+L:1/4
+Q:1/4=76
+K:F
+% F major with both hands in three beats: the B in the left hand is B flat.
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+F2 G | E2 C | D E F | F3 | G2 E | F2 D | E F G | F3 |]
+V:LH
+A,3 | G,3 | B,3 | A,3 | G,3 | B,3 | G,3 | F,3 |]

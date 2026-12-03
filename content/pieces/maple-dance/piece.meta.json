@@ -1,0 +1,43 @@
+{
+  "id": "maple-dance",
+  "title": "Maple Dance",
+  "titles": {
+    "et": "Vahtratants"
+  },
+  "level": 5,
+  "status": "draft",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Leaves",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "Fall",
+      "bars": [
+        5,
+        8
+      ]
+    }
+  ],
+  "styles": [
+    "original"
+  ],
+  "tags": [
+    "f-major",
+    "two-hands",
+    "eighths",
+    "two-four"
+  ],
+  "source": "original",
+  "license": "CC0-1.0",
+  "generator": {
+    "kind": "manual"
+  }
+}

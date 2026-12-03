@@ -1,0 +1,56 @@
+{
+  "id": "ode-to-joy",
+  "title": "Ode to Joy",
+  "titles": {
+    "et": "Ood rõõmule"
+  },
+  "level": 5,
+  "status": "draft",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Theme",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "Answer",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "Bridge",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "Return",
+      "bars": [
+        13,
+        16
+      ]
+    }
+  ],
+  "styles": [
+    "classical"
+  ],
+  "tags": [
+    "f-major",
+    "two-hands",
+    "eighths"
+  ],
+  "source": "Beethoven, Symphony No. 9 (1824), theme; public domain. The key, the range and the left hand are our arrangement.",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}
