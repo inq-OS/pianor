@@ -183,9 +183,10 @@ export function circleHit(layout: CircleLayout, x: number, y: number): CircleTar
 
 /**
  * How far round the hub a press still counts as on it: the boss is small for a child's hand, so its press reaches a little
- * into the minor ring's narrow inner end, where no name or numeral stands (ft_1_48; AX-3 provisional).
+ * into the ring round it, where no name stands; the circle and the chord wheel share it, so the press that turns the
+ * chords on turns them off (ft_1_48; AX-3 provisional).
  */
-const HUB_REACH = 1.6;
+export const HUB_REACH = 1.6;
 
 /** Whether a point is on the hub, the helm's brass boss in the middle: a press there turns the chord wheel on or off (ft_1_48). */
 export function onHub(layout: CircleLayout, x: number, y: number): boolean {

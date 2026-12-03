@@ -10,7 +10,7 @@ import { pitchClass, spellingToMidi, type Spelling } from '../chart/pitch';
 import { keyChords, seventhOf, stackOn, type KeyChord } from '../trainer/keyChords';
 import { scaleSpellings } from '../trainer/scaleChart';
 import { noteLabel, type NoteNaming } from '../text/noteName';
-import { spellingsOf, stepOfFifths, tonicStep, type CircleKey, type CirclePoint } from './circleOfFifths';
+import { HUB_REACH, spellingsOf, stepOfFifths, tonicStep, type CircleKey, type CirclePoint } from './circleOfFifths';
 
 export type ChordRing = 'major' | 'minor' | 'dim';
 
@@ -56,8 +56,6 @@ const HUB = 0.1;
 const DISC = 0.21;
 const MAJOR = 0.5;
 const MINOR = 0.76;
-/** How far round the hub a press still counts as on it: the boss is small for a child's hand (AX-3 provisional). */
-const HUB_REACH = 1.3;
 /** A framed cell's three lines as parts of its ring's depth from the ring's middle: the seventh outward, the name, the numeral inward. */
 const SEVENTH_AT = -0.32;
 const NAME_AT = 0;
@@ -210,14 +208,22 @@ export function chordOnWheel(cells: readonly ChordWheelCell[], keys: readonly nu
   return null;
 }
 
+/** E sharp, B sharp, C flat and F flat as the plain letter they sound (F, C, B, E); any other spelling as it is. */
+function plainer(root: Spelling): Spelling {
+  const plain: Record<string, Spelling['step']> = { 'E1': 'F', 'B1': 'C', 'C-1': 'B', 'F-1': 'E' };
+  const step = plain[`${root.step}${root.alter}`];
+  return step ? { step, alter: 0, octave: root.octave } : root;
+}
+
 /**
  * A cell's name as the circle writes keys: a capital for a major chord, a small letter for a minor one, a small letter and °
  * for a diminished one (G, e, f#°), in the player's B or H naming. A framed or marked cell's root is spelled from the key;
- * the others with fewer signs, the bottom one (six either way) on the key's side.
+ * the others with fewer signs (a plain letter for E sharp, B sharp, C flat or F flat: f°, not e#°), the bottom one (six
+ * either way) on the key's side.
  */
 export function chordCellName(cell: ChordWheelCell, naming: NoteNaming): string {
   const chord = cell.chord ?? (cell as ChordWheelCell & { unspelled: WheelChord }).unspelled;
-  const root = noteLabel(chord.notes[0]!, naming);
+  const root = noteLabel(cell.chord ? chord.notes[0]! : plainer(chord.notes[0]!), naming);
   if (cell.kind === 'major') return root;
   return root.toLowerCase() + (cell.kind === 'dim' ? '°' : '');
 }

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { circleLayout, HUB_REACH, onHub } from './circleOfFifths';
 import { chordCellName, chordOnWheel, chordWheelHit, chordWheelLayout, onSeventh, type ChordWheelCell } from './chordWheel';
 
 const AREA = { cx: 100, cy: 100, radius: 90 };
@@ -24,7 +25,7 @@ describe('chordWheelLayout (ft_1_48.AC1)', () => {
     expect(cells.filter((c) => c.kind === 'major')).toHaveLength(12);
     expect(cells.filter((c) => c.kind === 'minor')).toHaveLength(24);
     expect(cells.filter((c) => c.kind === 'dim')).toHaveLength(12);
-    // over G: its iii, b; between G and D: G's vi, e; over F sharp at the bottom: its vii°, e sharp spelled f
+    // over G: its iii, b; between G and D: G's vi, e
     expect(chordCellName(at(cells, 'minor', 2), 'B')).toBe('b');
     expect(chordCellName(at(cells, 'minor', 3), 'B')).toBe('e');
     expect(at(cells, 'major', 2).angle).toBeCloseTo(Math.PI / 6);
@@ -82,6 +83,24 @@ describe('the names outside the frame (ft_1_48.AC1)', () => {
     expect(names(-3)).toContain('Gb');
     expect(names(-3)).not.toContain('Cb');
     expect(names(1)).toContain('F#');
+  });
+
+  it('spell a root that has a plain letter with it: F sharp major\'s vii° is f°, not e#°', () => {
+    const dims = chordWheelLayout(AREA, { fifths: 1, mode: 'major' }).cells.filter((c) => c.kind === 'dim' && !c.role).map((c) => chordCellName(c, 'B'));
+    expect(dims).toContain('f°');
+    expect(dims.some((name) => /^(e#|b#|cb|fb)/.test(name))).toBe(false);
+  });
+});
+
+describe('the hub on both wheels (ft_1_48.AC1)', () => {
+  it('reaches a little past the boss on the circle and on the chord wheel alike, so a press that turns the chords on turns them off', () => {
+    const circle = circleLayout(AREA, 'B');
+    const chords = chordWheelLayout(AREA, { fifths: 0, mode: 'major' });
+    const r = circle.radii.hub * 1.5;
+    expect(HUB_REACH).toBeGreaterThan(1.5);
+    expect(onHub(circle, 100, 100 - r)).toBe(true);
+    expect(chordWheelHit(chords, 100, 100 - r)).toBe('hub');
+    expect(chords.radii.hub * HUB_REACH).toBeLessThan(chords.radii.disc);
   });
 });
 

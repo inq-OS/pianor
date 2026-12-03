@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { spellingToMidi } from '../chart/pitch';
 import { noteLabel } from '../text/noteName';
 import { keyChordChart, keyChords, stackOn } from './keyChords';
+import { scaleSpellings } from './scaleChart';
 
 const names = (fifths: number, mode: 'major' | 'minor') =>
   keyChords(fifths, mode).map((chord) => chord.notes.map((s) => noteLabel(s, 'B')).join(' '));
@@ -50,6 +51,19 @@ describe('the seventh of each chord of a key (ft_1_48.AC5)', () => {
   it('builds a chord on any root from its semitones, each note on the next letter but one', () => {
     expect(stackOn({ step: 'D', alter: 0, octave: 4 }, [0, 4, 7, 10]).map((s) => noteLabel(s, 'B'))).toEqual(['D', 'F#', 'A', 'C']);
     expect(stackOn({ step: 'E', alter: -1, octave: 4 }, [0, 3, 6]).map((s) => noteLabel(s, 'B'))).toEqual(['Eb', 'Gb', 'Bbb']);
+  });
+});
+
+describe('every chord of the thirty keys is spelled with the key signature (ft_1_48.AC2)', () => {
+  it('writes every note with the letter and sign of the key\'s scale', () => {
+    for (let fifths = -7; fifths <= 7; fifths++) {
+      for (const mode of ['major', 'minor'] as const) {
+        const scale = new Map(scaleSpellings(fifths, mode).map((s) => [s.step, s.alter]));
+        for (const chord of keyChords(fifths, mode)) {
+          for (const note of [...chord.notes, ...chord.seventh.notes]) expect(note.alter, `${fifths} ${mode} ${note.step}`).toBe(scale.get(note.step));
+        }
+      }
+    }
   });
 });
 
