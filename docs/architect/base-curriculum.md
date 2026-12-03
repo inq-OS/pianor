@@ -2,6 +2,21 @@
 
 The first shipped plan of [core_16](../features/core_16-curriculum-plans.md) ([d330](../decisions/game.md#d330)), the MVP goal of the curriculum programme ([program-curriculum.md](program-curriculum.md)). The order and kinds of skill follow a public music-school piano curriculum; the words, the pieces and the tests are ours. A syllabus is a list of topics and their order; we copy no text, no chart and no repertoire list. Pieces in every node are our own or public domain and pass `piece:lint`; only the maintainer approves one.
 
+**The frame of reference.** The course is how the whole curriculum feature is judged: it must run in the game end to end, from the teacher's editing to the student's recall, and each part is built for what the course needs of it. A part the course never uses is questioned (AX-0, d151).
+
+| Part | What the course asks of it |
+|---|---|
+| core_14 knowledge | every strand above is a topic, and every play and answer counts toward one |
+| core_15 recall | scales, chords and note reading come back by spaced cards |
+| core_16 plans | the course is the plan: years as groups, tests on links, a milestone per year, assignments |
+| core_17 lessons | the lessons of the strands, a master and a variant for a young child and for an adult |
+| ft_1_43 studio | the teacher can open the course, change it and assign it |
+| ft_1_44 marks | fingering and chord marks in the scale and chord lessons |
+| ft_1_45 road | the student sees the three years as a road on the wall |
+| ft_1_46 shoulder | Kiur asks the due cards |
+| ft_1_47 skill chart | the strands feed the six axes |
+| ft_Y_22 courses | a later course is a second plan of the same kind |
+
 AX-0: each year ends in playing and reading more. AX-1: a year's test asks for more correct repetitions, never punishes. Nothing is locked ([d305](../decisions/game.md#d305)).
 
 ## 1. Source
