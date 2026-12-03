@@ -15,7 +15,7 @@ A supplement to the circle of fifths (ft_1_28) on the same wheel, never a second
 
 ## Rules
 
-1. **Switch.** A press on the hub (the helm's brass boss) turns the chord wheel on, and a second press turns it off (the scale again). The boss is drawn pressed while it is on. AX-3 provisional: the circle opens with the chord wheel off every time.
+1. **Switch.** A press on the hub (the helm's brass boss) turns the chord wheel on, and a second press turns it off (the scale again). The boss is drawn pressed while it is on; a press a little past the boss still counts, short of any name or numeral (`onHub`). Turning it on plays the key's chords; turning it off is silent. AX-3 provisional: the circle opens with the chord wheel off every time, and the hub's reach.
 2. **The window.** The chosen key's seven chords are framed on the wheel in the wood's dark line and the cells outside the frame are a tone darker, their names in mid brown. A major key's I, IV and V are its own step and the steps either side on the major ring, its ii, vi and iii the same three steps on the minor ring, its vii° the minor ring one step further clockwise. A minor key uses the same cells, named from its own tonic: i, iv and v inside, III, VI and VII outside, ii° beyond (the natural minor, as the circle shows it; AX-3 provisional). `chordWindow` in `src/core/layout/chordWheel.ts`, built on `keyChords` in `src/core/trainer/keyChords.ts`.
 3. **Names and numerals.** A framed cell names its chord as the circle names keys (a capital for major, a small letter for minor, a small letter and ° for diminished), spelled from the key and in the player's B or H naming, with its Roman numeral in the bow's dark red: under the name on the major ring, nearer the hub on the minor ring (`chordCellPlaces`). The numerals have their own narrow letters so "vii°" fits a cell.
 4. **The staff.** Beside the wheel the key's chords stand in place of its scale: eight quarter-note triads in two bars (I to vii°, then I an octave up) with the key signature, each with its numeral under it (`keyChordChart`, `circleChordLayout`). Turning the wheel to another key never moves or resizes that staff.
@@ -32,4 +32,5 @@ A supplement to the circle of fifths (ft_1_28) on the same wheel, never a second
 ## TODO
 
 - TODO(architect, R2): AX-3 provisional: the chord wheel off at every opening; the natural minor's chords for a minor key (the harmonic minor's V and vii° later, with ft_1_29).
+- TODO(architect, R2): a key on the computer keyboard (or a played gesture) that turns the chord wheel on and off, so a student at the piano need not reach for the mouse; the letters and Tab are taken by the computer keyboard's piano and the focus keys.
 - IDEA(architect, Later): a hover look on the hub that says it switches the chords, and seventh chords on a second press.

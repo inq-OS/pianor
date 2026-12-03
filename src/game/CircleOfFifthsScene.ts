@@ -96,8 +96,12 @@ export class CircleOfFifthsScene extends PixelScene {
     // the keys are this overlay's own while it is open: the arrows, Enter and Esc stop here, ahead of the computer keyboard's piano
     this.onWindowKey((e) => this.onKey(e));
     this.events.once('shutdown', contextOf(this).keyboard.onNote((event) => {
+      // the keys held are kept whatever the view, so a key pressed before the hub and let go after never stays held
+      const down = event.kind === 'on' && event.velocity > 0;
+      if (down) this.held.add(event.midi);
+      else this.held.delete(event.midi);
       if (this.chordView) {
-        this.onChordKey(event.midi, event.kind === 'on' && event.velocity > 0);
+        if (down) this.onChordKey();
         return;
       }
       // a played tonic takes the spelling with fewer signs, or the piece's, and never switches the spelling (only a click or an arrow does)
@@ -176,13 +180,13 @@ export class CircleOfFifthsScene extends PixelScene {
     if (other) this.choose(other, true);
   }
 
-  /** The hub pressed: the chord wheel on (the key's chords framed, played) or off (the scale again). */
+  /** The hub pressed: the chord wheel on (the key's chords framed and played) or off (the scale again, in silence). */
   private toggleChords(): void {
     this.stopScale();
     this.chordView = !this.chordView;
     this.litChord = this.chordView ? this.chords[0]! : null;
     this.redraw();
-    this.playScale();
+    if (this.chordView) this.playScale();
   }
 
   /** A cell of the window clicked: its chord sounds, its cell is lit and the cursor stands on it on the staff. */
@@ -197,13 +201,10 @@ export class CircleOfFifthsScene extends PixelScene {
   }
 
   /**
-   * A key played or let go on the chord wheel: when the keys held make one of the key's chords, in any inversion, its cell
+   * A key played on the chord wheel: when the keys held make one of the key's chords, in any inversion, its cell
    * lights and the cursor stands on it. Nothing sounds from the game and nothing is judged; a single key no longer chooses a key.
    */
-  private onChordKey(midi: number, down: boolean): void {
-    if (down) this.held.add(midi);
-    else this.held.delete(midi);
-    if (!down) return;
+  private onChordKey(): void {
     const cell = chordOnWheel(this.chords, [...this.held]);
     if (!cell) return;
     this.stopScale();

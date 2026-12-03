@@ -181,9 +181,15 @@ export function circleHit(layout: CircleLayout, x: number, y: number): CircleTar
   return { step, ring: 'major', fifths: at.fifths[x > at.signAt.x ? 1 : 0]! };
 }
 
+/**
+ * How far round the hub a press still counts as on it: the boss is small for a child's hand, so its press reaches a little
+ * into the minor ring's narrow inner end, where no name or numeral stands (ft_1_43; AX-3 provisional).
+ */
+const HUB_REACH = 1.6;
+
 /** Whether a point is on the hub, the helm's brass boss in the middle: a press there turns the chord wheel on or off (ft_1_43). */
 export function onHub(layout: CircleLayout, x: number, y: number): boolean {
-  return Math.hypot(x - layout.cx, y - layout.cy) < layout.radii.hub;
+  return Math.hypot(x - layout.cx, y - layout.cy) < layout.radii.hub * HUB_REACH;
 }
 
 /**

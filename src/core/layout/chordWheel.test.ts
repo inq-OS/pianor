@@ -39,11 +39,13 @@ describe('chordOnWheel (ft_1_43.AC4)', () => {
 });
 
 describe('the hub (ft_1_43.AC1)', () => {
-  it('is the middle of the wheel, where no key is', () => {
+  it('is the middle of the wheel, where no key is, and reaches a little past the boss but short of any name or numeral', () => {
     const layout = circleLayout({ cx: 100, cy: 100, radius: 90 }, 'B');
     expect(onHub(layout, 100, 100)).toBe(true);
     expect(circleHit(layout, 100, 100)).toBeNull();
-    expect(onHub(layout, 100, 100 - layout.radii.hub - 1)).toBe(false);
+    expect(onHub(layout, 100, 100 - layout.radii.hub - 2)).toBe(true);
+    const numeral = chordCellPlaces(layout, { step: 0, ring: 'minor' }).numeral;
+    expect(onHub(layout, numeral.x, numeral.y + 3)).toBe(false);
   });
 });
 
