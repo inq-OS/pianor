@@ -40,6 +40,7 @@
     "docs:verify": "tsx tools/docs/cli.ts verify",
     "docs:touched": "tsx tools/docs/touched-cli.ts",
     "art:render": "tsx tools/art/render-cli.ts",
+    "art:finger-marks": "tsx tools/art/finger-marks-cli.ts",
     "art:check": "tsx tools/art/check-cli.ts",
     "art:diff": "tsx tools/art/diff-cli.ts",
     "piece:board": "tsx tools/board/cli.ts",

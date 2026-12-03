@@ -1,11 +1,13 @@
 import { DEFAULT_AMBIENCE_VOLUME, type AmbienceVolume } from '../../core/sound/ambience';
 import { DEFAULT_MUSIC_VOLUME, type MusicVolume } from '../../core/sound/music';
+import { DEFAULT_EFFECTS_VOLUME, type EffectsVolume } from '../../core/sound/effects';
 import { earTrainerSettingsSchema, type EarTrainerSettings } from '../../core/trainer/earSettings';
 import { DEFAULT_LEARN_SETTINGS, START_PROGRESS, learnProgressSchema, learnSettingsSchema, type LearnProgress, type LearnSettings } from '../../core/learn/progress';
 import { t } from '../../core/text/strings';
 import type { PlayerLock } from '../../core/progression/repository';
 import type { KeyLightSettings, KeyLightUse, PieceResult } from '../../core/judge';
 import { keyLightHelps } from '../../core/progression/xp';
+import { skillChart, type SkillChart } from '../../core/progression/skillChart';
 import { playSettingsSchema, type PlaySettings } from '../../core/judge/playSettings';
 import { barNumberSettingsSchema, type BarNumberSettings } from '../../core/layout/barNumbers';
 import { keyboardSettingsSchema, type KeyboardSettings } from '../../core/layout/keyboardSettings';
@@ -263,6 +265,18 @@ export class ProfileService {
     return this.persist();
   }
 
+  /** How loud the sound effects are for the active player (ft_1_42). */
+  get effectsVolume(): EffectsVolume {
+    return (this.active.settings.effects ?? DEFAULT_EFFECTS_VOLUME) as EffectsVolume;
+  }
+
+  /** Change how loud the sound effects are and save; like `updateAmbienceVolume`. */
+  async updateEffectsVolume(volume: EffectsVolume): Promise<boolean> {
+    const value = profileSettingsSchema.shape.effects.parse(volume);
+    this.active = { ...this.active, settings: { ...this.active.settings, effects: value } };
+    return this.persist();
+  }
+
   /** Change the key-light hints and save; like `updateStaffSettings` (ft_Y_06.AC3). */
   async updateKeyLights(change: Partial<KeyLightSettings>): Promise<boolean> {
     return this.updateSetting('keyLights', keyLightSettingsSchema, change);
@@ -500,6 +514,15 @@ export class ProfileService {
     if (id === this.active.id) return this.learnProgressOf(pieceId);
     const profile = await this.loadOk(id);
     return profile ? (profile.learning?.[pieceId] ?? START_PROGRESS) : null;
+  }
+
+  /**
+   * Any player's skill chart, estimated from their save (ft_1_47, the teacher's screen): the active player's from memory,
+   * another's from its save; null when that save cannot be read.
+   */
+  async skillChartOf(id: string): Promise<SkillChart | null> {
+    const profile = id === this.active.id ? this.active : await this.loadOk(id);
+    return profile ? skillChart(profile, deriveProgress(profile, this.options.config)) : null;
   }
 
   /** A player's curriculum (the teacher's screen, ft_1_26; the `curriculum` save document, d136); null when it cannot be read. */

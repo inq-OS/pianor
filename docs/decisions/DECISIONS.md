@@ -282,7 +282,7 @@ An entry says only what holds now (d151): a later decision that changes one rewr
 | [d301](game.md#d301) | Key bashing brings Kiur to the door whenever it happens on a screen the student plays on | ft_1_15 |
 | [d302](game.md#d302) | Keri's places become close-ups whose painted lines are the staff, each hosting a built trainer as a job that changes the island for good | ft_1_38, ft_Y_16, ft_1_19, ft_1_18 |
 | [d303](game.md#d303) | The theory lesson book lists everything there is to learn, built or not: a topic with no lesson yet stands in it as a ghosted placeholder with its name only | ft_1_39 |
-| [d304](game.md#d304) | Kiur teaches the theory lessons in at most twelve stoic words a step, naming and pointing rather than describing; the first lessons are half steps, whole steps and the major scale | ft_1_39 |
+| [d304](game.md#d304) | Kiur teaches the shipped theory lessons in at most twelve stoic words a step, naming and pointing rather than describing; the first lessons are half steps, whole steps and the major scale | ft_1_39, core_17 |
 | [d305](game.md#d305) | The theory lessons' order is a skill tree of prerequisites over the catalog ids, cut into stages, with nothing locked | ft_1_39 |
 | [d306](notation.md#d306) | Trills, mordents, turns and grace groups are read, drawn and heard, and stay optional for the student: playing their notes is never wrong and never needed | core_09 |
 | [d307](game.md#d307) | A tug or a teaching is left by the corner Back as by Esc, nudges an idle turn once, and marks why each wrong phrase missed | ft_1_21, ft_1_22 |
@@ -302,4 +302,10 @@ An entry says only what holds now (d151): a later decision that changes one rewr
 | [d321](art.md#d321) | A few names and titles are set in a display lettering of our own, smooth rather than pixel and painted with depth, in two sets of one broad-pen lettering; the game's name is drawn by hand | ft_1_07, ft_1_08, ft_1_20 |
 | [d322](workflow.md#d322) | The architect sweeps once a day, small and rotating |  |
 | [d323](game.md#d323) | The choices a student feels in the middle of play are changed where the play is, not on the Settings screen | ft_1_20, ft_1_32, ft_0_16 |
+| [d324](game.md#d324) | The bubble is one ring of at most eight slots and has no second page | ft_1_20 |
+| [d325](game.md#d325) | The curriculum is a core system of four pure models (knowledge and evidence per topic, spaced recall, plans of nodes and links, lessons as a master with variants) that structures and suggests but locks nothing | core_14, core_15, core_16, core_17, ft_1_43, ft_1_44, ft_1_45, ft_1_46, ft_1_47, ft_Y_22 |
+| [d326](game.md#d326) | Words the teacher writes in a lesson show on a plain card marked with the teacher's academic hat, spoken by no character; Kiur says only the shipped lessons' words | core_17, ft_1_43, ft_1_39 |
+| [d327](play.md#d327) | Recall of what was learned is scheduled by FSRS per card, with the rating derived from the first try and the answer time; playing a piece stays on the evaluator of d139 and gives its topics review credit instead | core_15, core_14, ft_1_46, ft_1_39 |
+| [d328](stack.md#d328) | The teacher's lesson studio is a plain DOM and SVG page of the game with ordinary controls in the colours of the teacher's register, drawing the staff and keyboard from the core's own layouts, with perfect-freehand for strokes and dagre for laying out a plan; no framework | ft_1_43, ft_1_44 |
+| [d329](game.md#d329) | The student's road hangs as a chart on the wall of the student's room, drawn small from the plan, and opens full screen with one press | ft_1_45, ft_1_18 |
 <!-- /docs:index -->

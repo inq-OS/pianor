@@ -567,9 +567,9 @@ Check: untestable: the book that shows the list is not built yet; ft_1_39.AC1 te
 
 ## d304
 
-**Kiur teaches the theory lessons in at most twelve stoic words a step, naming and pointing rather than describing; the first lessons are half steps, whole steps and the major scale.** Features: ft_1_39.
+**Kiur teaches the shipped theory lessons in at most twelve stoic words a step, naming and pointing rather than describing; the first lessons are half steps, whole steps and the major scale.** Features: ft_1_39, core_17.
 
-The teacher assigns lessons and holds checks, as with pieces. A line names a thing while an arrow points at it, and a thing that does several things gets one short label at each part; the picture carries the rest. Half and whole steps lead into the scale and chord trainers the student already uses.
+The teacher assigns lessons and holds checks, as with pieces, and may write variants and lessons of their own (core_17), whose words are said as d326 says. A student-facing line names a thing while an arrow points at it, and a thing that does several things gets one short label at each part; the picture carries the rest. Half and whole steps lead into the scale and chord trainers the student already uses.
 
 Check: untestable: lesson wording and order are content; ft_1_39's lesson linter checks the word limit once slice 1 is built.
 
@@ -676,3 +676,35 @@ Check: `tests/e2e/place-sounds.spec.ts` "ft_1_40.AC4 the settings book steps the
 The learning choices (step bars, markers, where markers start, hands apart, live tempo, pace click) sit in the learning bubble, and the staff look (lines, staff gap, bar numbers, score view) and when the music moves on sit in a Staff option of the practice bubble, whose choices open on the outer ring so the change shows on the staff at once. They go on the bubble's second page, so no slot changes its meaning on a screen. Settings keeps every one of them as a copy, and keeps the set-once choices (key lights, chord labels, finger numbers, note naming, sound). The piece maker gets no preference of its own.
 
 Check: untestable: where a control sits; each moved choice has a test that the bubble and Settings write the same saved value.
+
+## d324
+
+**The bubble is one ring of at most eight slots and has no second page.** Features: ft_1_20.
+
+A screen with more actions than eight groups the rare ones under one slot whose choices open on the outer ring round it, so a student always knows where they are: the ring they opened. The strip's More button keeps opening the same ring. This changes d282's "more than eight options make the last slot More", and d323's Staff option is a group slot, not a second page.
+
+Check: untestable: not built yet; the builder's tag in ft_1_20 adds the test (ft_1_20.AC19, AC27).
+
+## d325
+
+**The curriculum is a core system of four pure models (knowledge and evidence per topic, spaced recall, plans of nodes and links, lessons as a master with variants) that structures and suggests but locks nothing.** Features: core_14, core_15, core_16, core_17, ft_1_43, ft_1_44, ft_1_45, ft_1_46, ft_1_47, ft_Y_22.
+
+Every node opens at any time; one done before its needs keeps its medal and XP but counts for the plan, its milestone and its prize only once its needs are done (a soft gate, AX-1). A test on a link passes at a first-try share of 90 percent and may be retaken. Two new save documents, `knowledge` per player and `studio` per install, and optional fields on the curriculum document; a wrong key's judge event may gain its onset as an optional field. The plan is [program-curriculum.md](../architect/program-curriculum.md).
+
+Check: untestable: a programme; core_16.AC2 and core_16.AC3 test the open nodes and the soft gate when slice 1 is built.
+
+## d326
+
+**Words the teacher writes in a lesson show on a plain card marked with the teacher's academic hat, spoken by no character; Kiur says only the shipped lessons' words.** Features: core_17, ft_1_43, ft_1_39.
+
+What Kiur says about music is always right (AX-4), and the game cannot check a teacher's words, so the teacher's own lines stand apart from every character, on a card the student knows comes from their own teacher. Shipped lessons keep Kiur as their teacher (d304).
+
+Check: untestable: until core_17 slice 2 resolves a variant; its test then checks that a teacher's text is shown on the card and never given to a character.
+
+## d329
+
+**The student's road hangs as a chart on the wall of the student's room, drawn small from the plan, and opens full screen with one press.** Features: ft_1_45, ft_1_18.
+
+Always in sight where the student starts, so the next step is seen without looking for it; the lesson book stays the map of every topic. The island and the sea chart may draw the same road later.
+
+Check: untestable: no road yet; ft_1_45.AC4 tests the wall chart when it is built.

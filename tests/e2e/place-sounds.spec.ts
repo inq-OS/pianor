@@ -1,4 +1,4 @@
-// Covers ft_1_40.AC1, ft_1_40.AC4 (the place sounds and their setting), ft_1_41.AC2, ft_1_41.AC4 (the music and its setting).
+// Covers ft_1_40.AC1, ft_1_40.AC4 (the place sounds and their setting), ft_1_41.AC2, ft_1_41.AC4 (the music and its setting), ft_1_42.AC4 (the effects' setting).
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { clickButton, expectNoErrors, openGame, sceneButton, waitForScene } from './helpers';
@@ -62,6 +62,17 @@ test.describe('place sounds (ft_1_40)', () => {
     await expect.poll(volume).toBe(0);
     await clickButton(page, 'settings', await sceneButton(page, 'settings', 'No music'));
     await expect.poll(volume).toBe(3);
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_42.AC4 the Sound page steps the sound effects and keeps the step for the player', async ({ page }) => {
+    const errors = await openGame(page, undefined, 'en', 'profiles');
+    const volume = () => page.evaluate(() => window.__game.registry.get('context').profiles.effectsVolume as number);
+    expect(await volume()).toBe(2);
+    await open(page, 'settings', { page: 2 });
+    await waitForScene(page, 'settings');
+    await clickButton(page, 'settings', await sceneButton(page, 'settings', 'Sound effects medium'));
+    await expect.poll(volume).toBe(1);
     expectNoErrors(errors);
   });
 });

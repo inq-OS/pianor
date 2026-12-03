@@ -2,7 +2,7 @@ import { blit, createBitmap, fromAscii, type Bitmap } from './bitmap';
 import { C } from './palette';
 
 /**
- * The pictures on the practice screen's buttons: a fermata or a running note for Wait and Tempo, a metronome for
+ * The pictures on the practice screen's buttons: an hourglass or a running note for Wait and Tempo, a metronome for
  * the click, A, an arrow and B for a section, a note (with its name once names are on) and a hand with numbered fingers for the
  * hints; for the editor's toolbar (d088) a floppy disk for Save and an arrow into or out of a tray for Import and
  * Export; a loop for start over and the trainers' new round, an ear with a loop for the ear trainer's repeat, stairs for the note trainer's step, and undo, redo, a bin, play, stop, backspace and a tick for the piece maker and the name box. Original, drawn for this project (the Kenney pack page refused the download, and these are a few pixels each). Each fits inside a 14 pixel bar button with its frame (10 rows at most).
@@ -135,8 +135,8 @@ export const TOOL_ICONS: Readonly<Record<ToolIconId, Bitmap>> = {
   /** The time panel: a 4 over a 4. */
   timePanel: art(['w..w', 'w..w', 'wwww', '...w', '....', 'w..w', 'w..w', 'wwww', '...w']),
   close: art(['w.....w', '.w...w.', '..w.w..', '...w...', '..w.w..', '.w...w.', 'w.....w']),
-  // a fermata: the sign that says hold, wait
-  wait: art(['..wwwwwww..', '.w.......w.', 'w.........w', 'w...www...w', '....www....']),
+  // an hourglass: the game waits for the player
+  wait: art(['wwwwwww', '.w.w.w.', '..w.w..', '...w...', '..w.w..', '.w.w.w.', 'wwwwwww']),
   // a note running forward
   tempo: art(TEMPO),
   // the running note under a fermata: the tempo runs, and waits for the player (core_01.AC12)
@@ -232,8 +232,8 @@ export const TOOL_ICONS: Readonly<Record<ToolIconId, Bitmap>> = {
   slurPick: art(['..wwwwwww..', '.w.......w.', '...........', '.ww.....ww.', '.ww.....ww.', '.......ww..', '.......w.w.']),
   /** The pre-note (grace note, core_09.AC35): a small note with a slash through its stem before a quarter note. Original, a few pixels. */
   grace: art(['.........w', '...w.....w', '..ww.....w', '..w......w', '.ww......w', 'w.w......w', 'www......w', '.w....wwww', '.....wwwww', '......www.']),
-  /** The circle of fifths (ft_1_28): a ship's helm, as the wheel on the overlay (the painter): a thick brass-bound rim, four spokes, four wooden handles and four small brass ones between, and a brass boss. Original, a few pixels. */
-  circle: art(['....ww....', '.G..gg..G.', '..gggggg..', '.gg.ww.gg.', 'wggwGGwggw', 'wggwGGwggw', '.gg.ww.gg.', '..gggggg..', '.G..gg..G.', '....ww....']),
+  /** The circle of fifths (ft_1_28): a ring round a sharp sign: the keys and their signs. */
+  circle: art(['...wwwww...', '..w.....w..', '.w..w.w..w.', 'w..wwwww..w', 'w...w.w...w', 'w..wwwww..w', 'w...w.w...w', '.w.......w.', '..w.....w..', '...wwwww...']),
   /** Analyse (ft_1_12): a magnifying glass over a played line. */
   analyse: art(['..wwww....', '.w....w...', 'w......w..', 'w.w..w.w..', 'w..ww..w..', 'w......w..', '.w....w...', '..wwwwww..', '.......ww.', '........ww']),
   /** The tempo's percent: a gauge with its needle, beside the number (BPM in the tooltip). */

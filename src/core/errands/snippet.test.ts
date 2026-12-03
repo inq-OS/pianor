@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { SNIPPET_RULES, goalReached, parseSnippet, snippetAfterLap, snippetFits, snippetGoalMark, snippetPractice, startProgress, type Snippet, type SnippetProgress } from './snippet';
+import { chartWith } from '../../../tests/helpers/charts';
+import { SNIPPET_RULES, goalReached, snippetChart, snippetHand, snippetResting, parseSnippet, snippetAfterLap, snippetFits, snippetGoalMark, snippetPractice, startProgress, type Snippet, type SnippetProgress } from './snippet';
 
 const snippet: Snippet = { piece: 'au-clair', from: 3, to: 4, startBpm: 120, stepBpm: 5, goalBpm: 144, goalLaps: 8 };
 
@@ -92,5 +93,42 @@ describe('snippet missions: the snippet in practice (ft_Y_21)', () => {
     expect(snippetGoalMark(snippet, { bpm: 125, streak: 0 })).toBe('→♩144 ✓8');
     expect(snippetGoalMark(snippet, { bpm: 144, streak: 3 })).toBe('✓3/8');
     expect(snippetGoalMark(snippet, { bpm: 144, streak: 8 })).toBe('✓8/8');
+  });
+});
+
+describe('snippet missions: one hand (ft_Y_21 rule 1)', () => {
+  /** Four bars, the right hand and the left hand each a quarter at the start of every bar. */
+  const piece = chartWith(Array.from({ length: 4 }, (_, bar) => [
+    { tick: bar * 1920, dur: 480, midi: 64 + bar, track: 'rh' },
+    { tick: bar * 1920, dur: 480, midi: 48 + bar, track: 'lh' },
+  ]).flat());
+  const played = (s: Snippet) => {
+    const chart = snippetChart(piece, s);
+    const plays = new Set(chart.tracks.filter((t) => t.role === 'play').map((t) => t.id));
+    return chart.notes.filter((n) => plays.has(n.track)).map((n) => n.midi);
+  };
+
+  it('ft_Y_21.AC5 a snippet plays its bars with both hands, or only the hand the teacher picked', () => {
+    expect(played(snippet)).toEqual([66, 50, 67, 51]);
+    expect(played({ ...snippet, hand: 'right' })).toEqual([66, 67]);
+    expect(played({ ...snippet, hand: 'left' })).toEqual([50, 51]);
+  });
+
+  it('ft_Y_21.AC5 a hand with no notes in the bars is not asked for: the bars are played as written', () => {
+    const rightOnly = chartWith([0, 1, 2, 3].map((bar) => ({ tick: bar * 1920, dur: 480, midi: 64 + bar, track: 'rh' })));
+    const left = { ...snippet, hand: 'left' as const };
+    expect(snippetChart(rightOnly, left).notes.map((n) => n.midi)).toEqual([66, 67]);
+    expect(snippetChart(rightOnly, left).tracks.find((t) => t.id === 'rh')?.role).toBe('play');
+    expect(snippetResting(rightOnly, left)).toEqual([]);
+    // the hand that plays, as the teacher's page shows it
+    expect(snippetHand(rightOnly, left)).toBeUndefined();
+    expect(snippetHand(piece, left)).toBe('left');
+    expect(snippetHand(piece, snippet)).toBeUndefined();
+  });
+
+  it('ft_Y_21.AC5 the other hand rests on its own staff, drawn to be read; with both hands none rests', () => {
+    expect(snippetResting(piece, snippet)).toEqual([]);
+    expect(snippetResting(piece, { ...snippet, hand: 'right' })).toEqual(['lh']);
+    expect(snippetResting(piece, { ...snippet, hand: 'left' })).toEqual(['rh']);
   });
 });

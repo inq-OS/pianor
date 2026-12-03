@@ -68,7 +68,6 @@ import { BAR_BUTTON_HEIGHT, BAR_EDGE } from './ui/pixel/playBars';
 import { PixelScene, type MenuItem, type ToolbarItem } from './ui/pixel/PixelScene';
 import { itemPicture, type ItemSign } from './ui/pixel/itemArt';
 import { TOOL_ICONS } from './ui/pixel/toolArt';
-import { ICONS } from './ui/pixel/iconArt';
 import type { Bitmap } from './ui/pixel/bitmap';
 import { DEFAULT_THEME, StaffView } from './ui/staff/StaffView';
 import { PhotoOverlay, barsToFill, photoServer, sendPhoto, type PhotoReply } from './editor/photoImport';
@@ -2940,7 +2939,7 @@ export class EditorScene extends PixelScene {
   /** Listen shows the ear, or a square while the piece plays (a click then stops it). */
   private showListen(playing: boolean): void {
     this.listenButton?.setLabel(t(playing ? 'editor.stop' : 'editor.listen'));
-    this.listenButton?.setIcon(playing ? TOOL_ICONS.stop : ICONS.ear);
+    this.listenButton?.setIcon(playing ? TOOL_ICONS.stop : TOOL_ICONS.sound);
     this.syncStrip();
   }
 
@@ -3411,7 +3410,7 @@ export class EditorScene extends PixelScene {
     const kind = this.entry;
     const empty = this.emptyPiece();
     return [
-      { label: t(playing ? 'editor.stop' : 'editor.listen'), icon: playing ? TOOL_ICONS.stop : ICONS.ear, shortcut: EDITOR_KEYS.listen.label, onClick: () => this.listen(), ref: (b) => (this.listenButton = b), ...(empty && !playing ? { disabled: true } : {}) },
+      { label: t(playing ? 'editor.stop' : 'editor.listen'), icon: playing ? TOOL_ICONS.stop : TOOL_ICONS.sound, shortcut: EDITOR_KEYS.listen.label, onClick: () => this.listen(), ref: (b) => (this.listenButton = b), ...(empty && !playing ? { disabled: true } : {}) },
       action('editor.try', TOOL_ICONS.play, EDITOR_KEYS.tryIt.label, () => this.tryIt(), empty, (b) => (this.tryButton = b)),
       action('editor.undo', TOOL_ICONS.undo, EDITOR_KEYS.undo.label, () => this.undo(), !canUndo(this.history), (b) => (this.undoButton = b)),
       action('editor.redo', TOOL_ICONS.redo, EDITOR_KEYS.redo.label, () => this.redo(), !canRedo(this.history), (b) => (this.redoButton = b)),
@@ -4045,7 +4044,7 @@ export class EditorScene extends PixelScene {
     const listenAt = tryAt - CHOICE_GAP - ICON_BUTTON_WIDTH;
     // Listen (the ear; a square to stop while it plays) and Try it (play): pictures, the words are the tooltips
     const playing = this.player?.isPlaying === true;
-    this.listenButton = iconButton(listenAt, optionY, playing ? t('editor.stop') : t('editor.listen'), playing ? TOOL_ICONS.stop : ICONS.ear, () => this.listen());
+    this.listenButton = iconButton(listenAt, optionY, playing ? t('editor.stop') : t('editor.listen'), playing ? TOOL_ICONS.stop : TOOL_ICONS.sound, () => this.listen());
     // the keys of the tools, shown on them by F1 (ft_1_02d.AC19)
     this.markKey(iconButton(tryAt, optionY, t('editor.try'), TOOL_ICONS.play, () => this.tryIt()), EDITOR_KEYS.tryIt.label);
     this.markKey(this.listenButton, EDITOR_KEYS.listen.label);

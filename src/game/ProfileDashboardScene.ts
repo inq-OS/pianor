@@ -13,6 +13,8 @@ import { drawnText, measure, renderText } from './ui/pixel/font';
 import { BAR_BUTTON_HEIGHT } from './ui/pixel/playBars';
 import { nameRibbon } from './ui/pixel/rankArt';
 import { playerStats } from '../core/progression/playerStats';
+import { skillChart } from '../core/progression/skillChart';
+import { skillChartView } from './ui/pixel/skillArt';
 import { PixelScene, type ToolbarItem } from './ui/pixel/PixelScene';
 import { backpackOf } from './adventure/backpack';
 import { PAINTED } from './ui/pixel/keri/keriPictures';
@@ -32,6 +34,7 @@ import { pieceLearned } from '../core/learn/route';
 import { deliverList, lineSaid, prizeGiven, tickErrand, untickErrand, type Carrier, type ErrandBook, type Step } from '../core/errands/errands';
 import { snippetGoalMark, snippetPractice } from '../core/errands/snippet';
 import { askToCashIn, carrierCall, errandPiece, errandsInBackpack, errandVerdict, everSent, type CarrierCall } from '../core/errands/visit';
+import { errandCues } from '../core/sound/effects';
 import { boardNotices, studentBoard, type StudentBoard } from '../core/errands/board';
 import { clipToWidth } from '../core/text/clip';
 import { dayMark, deskCloseUpPicture } from './ui/pixel/deskArt';
@@ -127,12 +130,15 @@ const TICK_MS = 500;
  */
 const SHIELD_NAME = { top: 5, width: 36, ribbonUp: 12 } as const;
 /** The player's card: its width, the height of a line, its margin. */
-const CARD_WIDTH = 220;
+const CARD_WIDTH = 264;
 const CARD_LINE = 10;
 const CARD_PAD = 6;
 /** The player's card's bar toward the next level, with the room under it, and the gap between that block and the stats. */
 const CARD_BAR_ROWS = 8;
 const CARD_STATS_GAP = 4;
+/** The skill chart's rim radius (ft_1_47), and the width the stats' lines keep on the card's left: the chart stands to their right. */
+const CARD_CHART_RADIUS = 22;
+const CARD_STATS_WIDTH = 150;
 const CLOSE = { width: 22, height: 16 } as const;
 /** The rows Kiur's board grows by for the words under its two pictures. */
 const KIUR_WORD_ROWS = 13;
@@ -404,7 +410,11 @@ export class ProfileDashboardScene extends PixelScene {
       e.stopImmediatePropagation();
     });
     // a practice tug still playing when the room closes is silenced and not kept
-    this.events.once('shutdown', () => { this.tug?.stop(); this.tug = null; });
+    this.events.once('shutdown', () => {
+      if (this.tug) contextOf(this).placeSounds?.setPlaying(false);
+      this.tug?.stop();
+      this.tug = null;
+    });
     super.create();
   }
 
@@ -653,6 +663,8 @@ export class ProfileDashboardScene extends PixelScene {
     const changed = rings(curriculum) !== rings(this.curriculum);
     this.curriculum = curriculum;
     if (curriculum !== null) this.speak(player, curriculum, log ?? EMPTY_PRACTICE_LOG, late);
+    // the telephone's ring, heard once as it starts ringing (ft_1_42, ft_1_34)
+    if (changed && rings(curriculum)) contextOf(this).soundEffects?.play('phoneRings');
     if (changed && !this.talk && this.sys.isActive()) this.redraw();
     // drawn again only when the read changed the room: someone speaks (a redraw under the pointer drops its hover)
     if (this.talk && this.sys.isActive()) this.redraw();
@@ -880,6 +892,8 @@ export class ProfileDashboardScene extends PixelScene {
     const read = await contextOf(this).teacher.home.readBook();
     if (visit !== this.worldVisit || !this.sys.isActive() || !read.ok || read.rev === this.errandRev) return;
     const before = this.errandShown();
+    // the knock of a carrier come to the door, a cash-in answered on the phone (ft_1_42)
+    for (const cue of errandCues(this.errandBook, read.book, contextOf(this).profiles.profile.id)) contextOf(this).soundEffects?.play(cue);
     this.errandBook = read.book;
     this.errandRev = read.rev;
     if (!this.weekWritten) {
@@ -974,6 +988,7 @@ export class ProfileDashboardScene extends PixelScene {
       // game coins need a world that keeps them: else the carrier waits with the prize, and nothing is marked given
       if (!list || (list.prize.kind === 'game-coins' && (!this.world || !this.worldSaves))) return;
       if (!(await this.changeErrands((b) => prizeGiven(b, call.list), visit))) return;
+      contextOf(this).soundEffects?.play('prize');
       if (list.prize.kind === 'game-coins') await this.giveGameCoins(list.prize.count);
       this.sayCarrier(call.carrier, list.prize.kind === 'none' ? t('errands.carrier.done') : t('errands.carrier.prize', { prize: prizeLabel(list.prize) }), false);
     }
@@ -1544,6 +1559,8 @@ export class ProfileDashboardScene extends PixelScene {
   /** The intro's tug: the teacher against the student on the lesson, at level 1, keeping nothing (as Kiur's practice tug). */
   private introTug(player: string, lesson: Chart, visit: number): void {
     const context = contextOf(this);
+    // the place and its effects fall silent while the student plays (ft_1_40.AC3, ft_1_42.AC3)
+    context.placeSounds?.setPlaying(true);
     this.tug = TugView.open(this, this.overlayLayer(), {
       chart: lesson,
       character: { id: 'teacher' },
@@ -1556,6 +1573,7 @@ export class ProfileDashboardScene extends PixelScene {
       playing: () => undefined,
       ended: () => {
         this.tug = null;
+        context.placeSounds?.setPlaying(false);
         if (visit !== this.worldVisit || !this.sys.isActive()) return;
         if (this.introSkipped) this.endIntro(player);
         else void this.runIntro(player, 'end', visit);
@@ -1590,6 +1608,7 @@ export class ProfileDashboardScene extends PixelScene {
     if (!chart) return;
     const plays = playResultsFromLog(context.profiles.profile.practice, chart.id, chart.bars.length, (iso) => dayString(new Date(iso)), DEFAULT_EVALUATION_RULES);
     const level = trainerLevel((l) => tugGate({ plays, piece: chart.id, level: l, rules: TUG_RULES, lastPlays: DEFAULT_EVALUATION_RULES.lastPlays, cleanPlaysSinceLost: 0, cooldownCleanPlays: 0 }).open);
+    context.placeSounds?.setPlaying(true);
     this.tug = TugView.open(this, this.overlayLayer(), {
       chart,
       character: { id: 'kiur' },
@@ -1603,6 +1622,7 @@ export class ProfileDashboardScene extends PixelScene {
       playing: () => undefined,
       ended: () => {
         this.tug = null;
+        context.placeSounds?.setPlaying(false);
         if (this.sys.isActive()) this.redraw();
       },
     });
@@ -1714,7 +1734,9 @@ export class ProfileDashboardScene extends PixelScene {
     ];
     // the bar's block: the bar, then its words on a line of their own
     const barBlock = toNext === null ? 0 : CARD_BAR_ROWS + CARD_LINE;
-    const h = 2 * CARD_PAD + CARD_LINE + barBlock + CARD_STATS_GAP + CARD_LINE * lines.length + 2;
+    // the skill chart (ft_1_47) stands to the right of the stats, estimated from what the save counts today
+    const view = skillChartView(skillChart(context.profiles.profile, context.profiles.progress), CARD_CHART_RADIUS);
+    const h = 2 * CARD_PAD + CARD_LINE + barBlock + CARD_STATS_GAP + Math.max(CARD_LINE * lines.length + 2, view.layout.h);
     const { width, height } = this.px;
     const x = Math.floor((width - CARD_WIDTH) / 2);
     const y = Math.max(0, Math.floor((this.mainRows - h) / 2));
@@ -1737,8 +1759,17 @@ export class ProfileDashboardScene extends PixelScene {
       const lineY = statsTop + CARD_LINE * i + 2;
       this.label(x + CARD_PAD, lineY, label, C.dim);
       const shown = this.label(0, lineY, value, C.white);
-      shown.x = x + CARD_WIDTH - CARD_PAD - shown.width;
+      shown.x = x + CARD_PAD + CARD_STATS_WIDTH - shown.width;
     });
+    // the chart and its numbers, no words (d312): the number by a symbol is the best value of the axis, "~" says they are estimates
+    const chartX = x + CARD_WIDTH - CARD_PAD - view.layout.w;
+    this.root.add(new PixelImage(this, chartX, statsTop, view.bitmap));
+    const estimated = this.label(0, statsTop, '~', C.dim);
+    estimated.x = chartX + view.layout.w - estimated.width;
+    for (const n of view.numbers) {
+      const text = this.label(0, statsTop + n.box.y + 2, n.text, n.best === null ? C.dim : C.white);
+      text.x = n.side === 'right' ? chartX + n.box.x + n.box.w + 2 : chartX + n.box.x - 2 - text.width;
+    }
     const close = this.button({ x: x + CARD_WIDTH - CARD_PAD - CLOSE.width / 2 + 2, y: y + CARD_PAD + 2, ...CLOSE, label: t('card.close'), icon: TOOL_ICONS.close, iconOnly: true, tooltip: t('card.close'), onClick: () => this.showCard(false) });
     return [close];
   }

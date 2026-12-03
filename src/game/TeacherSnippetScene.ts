@@ -1,6 +1,7 @@
 import type Phaser from 'phaser';
 import wanderers from '../../content/world/wanderers.json';
 import { openListOf, sendList, setPlayers, type Carrier, type Prize } from '../core/errands/errands';
+import { snippetHand } from '../core/errands/snippet';
 import { barAtPoint } from '../core/layout/barPick';
 import { staffSpaceLimits } from '../core/layout/canvasSize';
 import { pageOf } from '../core/layout/paging';
@@ -14,8 +15,8 @@ import { guardTeacher } from './adminGuard';
 import { contextOf } from './context';
 import { startScene } from './scenes';
 import {
-  CARRIERS, PRIZES, SNIPPET_FIELDS, SNIPPET_STEPS, newSnippetDraft, pickBar, snippetList, snippetOf, stepSnippet,
-  type SnippetDraft, type SnippetField,
+  CARRIERS, PRIZES, SNIPPET_FIELDS, SNIPPET_STEPS, handChoices, newSnippetDraft, pickBar, snippetList, snippetOf, stepSnippet,
+  type Hand, type SnippetDraft, type SnippetField,
 } from './teacher/snippetForm';
 import { drawnText, measure } from './ui/pixel/font';
 import { C } from './ui/pixel/palette';
@@ -153,7 +154,9 @@ export class TeacherSnippetScene extends PixelScene {
         x: page.x + page.w / 2, y: y + 4, width: page.w, height: REGISTER.row - 2, look: 'ink', align: 'left',
         label: clipToWidth(pieceTitle(piece.chart), page.w - 6, width), labelWidth: page.w - 6,
         onClick: () => {
-          this.draft = newSnippetDraft(piece.chart.id, piece.chart.tempoMap[0]!.bpm);
+          // one hand or the other is a choice only in a piece for both hands (ft_Y_21 rule 1)
+          const hands = handChoices(piece.chart.tracks.filter((t) => t.role === 'play').map((t) => t.hand ?? ''));
+          this.draft = newSnippetDraft(piece.chart.id, piece.chart.tempoMap[0]!.bpm, hands);
           this.staffPage = 0;
           this.go('bars');
         },
@@ -235,7 +238,9 @@ export class TeacherSnippetScene extends PixelScene {
     ];
     rows.forEach(([name, value], i) => {
       const y = first + i * REGISTER.row;
-      this.label(left.x + left.w - width(value), y, value, C.ink);
+      // a hand the piece fixes is shown dimmer, with no arrows: there is nothing to turn to
+      const fixed = i > 0 && SNIPPET_FIELDS[i - 1] === 'hand' && draft.hands.length < 2;
+      this.label(left.x + left.w - width(value), y, value, fixed ? C.umberDark : C.ink);
       this.label(left.x, y, name, C.umberDark, { maxWidth: left.w - width(value) - 6 });
       if (i === 0) {
         const label = t('teacher.snippet.bars');
@@ -245,6 +250,7 @@ export class TeacherSnippetScene extends PixelScene {
       }
       const field = SNIPPET_FIELDS[i - 1]!;
       const [small, big] = SNIPPET_STEPS[field];
+      if (fixed) return;
       const choice = field === 'hand' || field === 'carrier' || field === 'prize';
       const steps = choice || small === big ? [-small, small] : [-big, -small, small, big];
       steps.forEach((by, j) => {
@@ -270,13 +276,21 @@ export class TeacherSnippetScene extends PixelScene {
     this.ruledText(book.left, first, this.status, C.ink);
   }
 
+  /** The hand that will play: the teacher's pick, or both when the marked bars hold no note of that hand (`snippetHand`). */
+  private handPlayed(draft: SnippetDraft): Hand {
+    const snippet = snippetOf(draft);
+    const chart = contextOf(this).pieces.find(draft.piece)?.chart;
+    if (snippet === null || !chart || draft.hand === 'both') return draft.hand;
+    return snippetHand(chart, snippet) ?? 'both';
+  }
+
   private fieldValue(draft: SnippetDraft, field: SnippetField): string {
     switch (field) {
       case 'startBpm': return `♩${draft.startBpm}`;
       case 'goalBpm': return `♩${draft.goalBpm}`;
       case 'stepBpm': return `+${draft.stepBpm}`;
       case 'goalLaps': return `✓${draft.goalLaps}`;
-      case 'hand': return t(`teacher.snippet.hand.${draft.hand}`);
+      case 'hand': return t(`teacher.snippet.hand.${this.handPlayed(draft)}`);
       case 'carrier': return carrierLabel(CARRIERS[draft.carrier]!);
       case 'prize': return prizeLabel(PRIZES[draft.prize]!);
     }

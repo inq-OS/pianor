@@ -10,7 +10,7 @@ const rules = DEFAULT_KIUR_RULES;
 function status(piece: string, expected: number, predicted: number | null, over: Partial<PieceStatus> = {}): PieceStatus {
   const spread = 3;
   return {
-    piece, plays: 10, level: predicted ?? 80, spread, histogram: [], retained: false, expected, predicted,
+    piece, plays: 10, mode: 'wait', level: predicted ?? 80, spread, histogram: [], retained: false, expected, predicted,
     band: predicted === null ? null : { low: predicted - spread, high: predicted + spread },
     delta: predicted === null ? null : expected - predicted, urgency: 0, colour: 'green', ...over,
   };
