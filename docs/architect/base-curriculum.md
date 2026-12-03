@@ -61,7 +61,7 @@ The level table (`content/curriculum/levels.json`) and the shipped pieces, check
 | Unfamiliar keys and accidentals | the scale strand: C, G, D, F major and A, E, D minor in year 1 | every key is allowed at every level; the circle of fifths (ft_1_28); scales and chords (ft_1_29, planned) | of the approved pieces of levels 1 to 5 all are in C major but one in E minor; first sight's key focus (ft_1_49 rule 6) |
 | Unfamiliar music without stopping | not trained | every piece is learned before it is practised (ft_1_32); the strict clock of Tempo mode never waits (core_01) | first sight (ft_1_49) |
 
-**Learning and fluency are two skills.** Learning a piece bar by bar and Wait mode take a piece in without rehearsing a mistake, and stay as they are (AX-0). Reading new music without stopping is trained apart, in first sight, where the music never waits.
+**Learning and fluency are two skills.** Learning a piece bar by bar and Wait mode take a piece in without rehearsing a mistake, and stay as they are (AX-0). Reading new music without stopping is trained apart, in first sight, where the music never waits. Reading serves playing, never the other way round (d335).
 
 - TODO(architect, R3): in the year 1 plan, a round of five first-sight passages on every practice day, its focus following the strand being taught that week (a key with its scale, a note value with its rhythm).
 - TODO(architect, R2): list the pieces needed in G major, F major and A minor at levels 3 to 5, and in both hands at level 4, so that the keys of the scale strand are read in pieces of year 1 too; the builder or the piece maker writes them as drafts.
