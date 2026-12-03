@@ -78,7 +78,7 @@ function panel(c: Canvas, y0: number, chords: FingerPlacement[][], focus: number
   for (let l = 0; l < 5; l++) c.rect(staffX, bottom - l * gap, staffW, 2, INK);
   chords.slice(0, focus).forEach((chord, idx) => {
     const x = staffX + 120 + idx * 260;
-    const opacity = idx + 1 === focus ? 1 : idx + 2 === focus ? 0.7 : 0.4;
+    const opacity = idx + 1 === focus ? 1 : idx + 2 === focus ? 0.7 : idx + 3 === focus ? 0.5 : 0.35;
     if (idx + 1 === focus) c.rect(x - 50, bottom - 4 * gap - 60, 100, 4 * gap + 120, 0x8fb4e8, 0.3);
     for (const p of chord) {
       const step = stepOf(p.midi);

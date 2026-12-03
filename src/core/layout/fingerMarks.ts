@@ -10,7 +10,7 @@ export const WHITE_SLOTS = 5;
 export const BLACK_SLOTS = 3;
 
 /** How bright a chord's marks are, by how many chords ago it was the focus (0 is the one in focus). */
-export const FADE_BY_AGE: readonly number[] = [1, 0.7, 0.4];
+export const FADE_BY_AGE: readonly number[] = [1, 0.7, 0.5, 0.35];
 
 /** A tie joins two positions at most this many semitones apart; a longer move is a jump and gets no line through other marks. */
 export const MAX_TIE_SEMITONES = 5;
@@ -50,6 +50,14 @@ export function slotCount(midi: number): number {
   return isBlackKey(midi) ? BLACK_SLOTS : WHITE_SLOTS;
 }
 
+/** The middle slot, then the ends inwards, that no earlier mark on the key holds (AX-3 provisional: the middle one when all are taken). */
+function freeSlot(count: number, taken: readonly number[]): number {
+  const middle = Math.floor(count / 2);
+  const order = [middle];
+  for (let d = middle; d >= 1; d--) order.push(middle - d, middle + d); // the ends first: marks stay far apart
+  return order.find((slot) => slot < count && !taken.includes(slot)) ?? middle;
+}
+
 /** The marks of chords 1 to `focus` (1 based) of `chords`, the older ones faded, and the ties between neighbours. */
 export function fingerView(chords: readonly (readonly FingerPlacement[])[], focus: number): FingerView {
   const last = Math.min(Math.max(Math.floor(focus), 0), chords.length);
@@ -59,7 +67,8 @@ export function fingerView(chords: readonly (readonly FingerPlacement[])[], focu
     byChord.push(
       chords[c - 1]!.map((p) => {
         const count = slotCount(p.midi);
-        const slot = Math.min(Math.max(p.slot ?? Math.floor(count / 2), 0), count - 1);
+        const taken = byChord.flat().filter((m) => m.midi === p.midi).map((m) => m.slot);
+        const slot = Math.min(Math.max(p.slot ?? freeSlot(count, taken), 0), count - 1);
         return { midi: p.midi, finger: p.finger, slot, slotCount: count, chord: c, opacity };
       }),
     );

@@ -44,4 +44,4 @@ AX-0: the marks help the student find and finger the notes read on the staff; th
 
 ## TODO
 
-- TODO(builder, R3): slice 0, a picture of the three-chord example, as the first thing the maintainer sees of this programme.
+- TODO(builder, R3): slice 1 and on. Slice 0 is a sketch (`npm run art:finger-marks`) with the fade, slots and ties of rules 1, 4 and 5 in `src/core/layout/fingerMarks.ts`; still open: the hand on each mark (ties match by hand), add/replace modes, the ring for a finger that stays, the step index as a numeral over the group, and drawing in the lesson screen.

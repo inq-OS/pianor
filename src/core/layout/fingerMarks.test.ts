@@ -8,17 +8,20 @@ const chords = [
 ];
 
 describe('finger marks (ft_1_44 preview)', () => {
-  it('shows only the chords up to the focus, the newest bright and older ones fainter', () => {
+  it('ft_1_44.AC2 shows only the chords up to the focus, the newest bright and older ones fainter', () => {
     const view = fingerView(chords, 3);
     expect(view.marks).toHaveLength(9);
     const bright = (c: number) => view.marks.find((m) => m.chord === c)!.opacity;
     expect(bright(3)).toBe(1);
     expect(bright(2)).toBeLessThan(1);
     expect(bright(1)).toBeLessThan(bright(2));
+    const four = [...chords, chords[0]!];
+    expect([3, 4].map((n) => fingerView(four, n).marks.filter((m) => m.chord === 1)[0]!.opacity)).toEqual([0.5, 0.35]);
+    expect(fingerView(chords, 3).marks.find((m) => m.chord === 2)!.opacity).toBe(0.7);
     expect(fingerView(chords, 1).marks.every((m) => m.opacity === 1)).toBe(true);
   });
 
-  it('ties the same finger in neighbouring chords, none from a chord not shown yet', () => {
+  it('ft_1_44.AC3 ties the same finger in neighbouring chords, none from a chord not shown yet', () => {
     expect(fingerView(chords, 1).ties).toHaveLength(0);
     const ties = fingerView(chords, 3).ties;
     expect(ties).toHaveLength(5);
@@ -33,6 +36,13 @@ describe('finger marks (ft_1_44 preview)', () => {
   it('puts a mark in the middle slot of five on a white key and of three on a black key', () => {
     const view = fingerView([[{ midi: 60, finger: 1 }, { midi: 61, finger: 2 }]], 1);
     expect(view.marks.map((m) => [m.slot, m.slotCount])).toEqual([[2, 5], [1, 3]]);
+  });
+
+  it('ft_1_44.AC1 puts marks of different chords on one key in different slots', () => {
+    const view = fingerView(chords, 2);
+    const onC = view.marks.filter((m) => m.midi === 60);
+    expect(onC).toHaveLength(2);
+    expect(new Set(onC.map((m) => m.slot)).size).toBe(2);
   });
 
   it('keeps a chosen slot inside the key', () => {
