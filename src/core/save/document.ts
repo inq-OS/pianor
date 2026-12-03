@@ -4,7 +4,7 @@
  * documents, the one-time move and the golden tests.
  */
 
-export type SaveDocumentName = 'profile' | 'practiceLog' | 'world' | 'curriculum';
+export type SaveDocumentName = 'profile' | 'practiceLog' | 'world' | 'curriculum' | 'knowledge';
 
 export interface SaveDocument<T> {
   readonly name: SaveDocumentName;

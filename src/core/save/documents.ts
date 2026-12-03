@@ -1,6 +1,6 @@
 /**
- * The four save documents of a player (core_11; d136; contract A.2): `profile`, `practiceLog`, `world` and
- * `curriculum`, each with its own `schemaVersion` (starting at 1), its own frozen migration steps and golden fixtures
+ * The five save documents of a player (core_11; d136; contract A.2): `profile`, `practiceLog`, `world`, `curriculum` and
+ * `knowledge` (core_14, d325), each with its own `schemaVersion` (starting at 1), its own frozen migration steps and golden fixtures
  * (`tests/fixtures/saves/documents/`). The repository (`src/core/progression/repository.ts`) reads and writes them, one
  * key each, through `KeyValueStore`. Pure: no storage here.
  */
@@ -8,6 +8,7 @@ import { z } from 'zod';
 import type { Curriculum } from '../curriculum/curriculum';
 import type { WorldState } from '../island/worldState';
 import { formatIssues } from '../issues';
+import { emptyKnowledge, knowledgeSchema, type Knowledge } from '../knowledge/knowledge';
 import { profileAfterRecord17, validateProfile } from '../progression/migrate';
 import { practiceLogSchema, type PracticeLog } from '../progression/practiceLog';
 import { PROFILE_SCHEMA_VERSION, type ProfileData } from '../progression/profile';
@@ -17,7 +18,7 @@ import type { SaveDocument, SaveDocumentName } from './document';
 export type { SaveDocument, SaveDocumentName } from './document';
 
 /** Every document, in the order they are written and exported. */
-export const SAVE_DOCUMENT_NAMES: readonly SaveDocumentName[] = ['profile', 'practiceLog', 'world', 'curriculum'];
+export const SAVE_DOCUMENT_NAMES: readonly SaveDocumentName[] = ['profile', 'practiceLog', 'world', 'curriculum', 'knowledge'];
 
 /** A stored document that cannot be read: not JSON, not valid, or from a newer game. Old data never throws. */
 export class SaveDocumentError extends Error {}
@@ -174,6 +175,11 @@ const curriculumSchema = z.object({
 /** The curriculum document: `Curriculum` (core_12; contract A.12). Base 85 by d139. */
 export const curriculumDocument: SaveDocument<Curriculum> = document<Curriculum>(
   'curriculum', 1, [], () => ({ base: 85, pieces: [], calendar: [] }), (value) => check('curriculum', curriculumSchema, value),
+);
+
+/** The knowledge document: evidence per topic and the lesson medals (core_14 rule 6, d325). New at version 1 with nothing to move. */
+export const knowledgeDocument: SaveDocument<Knowledge> = document<Knowledge>(
+  'knowledge', 1, [], emptyKnowledge, (value) => check('knowledge', knowledgeSchema, value) as Knowledge,
 );
 
 /** The profile as the game holds it, split into what the profile and practice-log documents store. */
