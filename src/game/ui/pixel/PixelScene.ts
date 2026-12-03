@@ -1162,7 +1162,7 @@ export abstract class PixelScene extends Phaser.Scene {
   protected get cornerStrip(): { rows: number; left: number; right: number } {
     const { back, settings } = frameCorners(this.px.width);
     // the piano's status and the backpack stand left of the gear, each one corner wide
-    const extra = (this.shownStatus() ? 1 : 0) + (this.backpackItems() ? 1 : 0);
+    const extra = this.shownStatuses().length + (this.backpackItems() ? 1 : 0);
     return { rows: Math.max(back.y + back.h, settings.y + settings.h) + 1, left: back.x + back.w + 2, right: settings.x - extra * (settings.w + BACKPACK_GAP) - 2 };
   }
 
@@ -1295,12 +1295,14 @@ export abstract class PixelScene extends Phaser.Scene {
   }
 
   /**
-   * The picture left of the gear: the lost-save sign while the latest save of anything failed (a disk in warm light, what
-   * was lost in its tooltip; a symbol, so it may show in play, d312), else the screen's own status.
+   * The pictures left of the gear, from the gear out: the screen's own status (the piano's sign), then the lost-save sign
+   * while the latest save of anything failed (a disk in warm light, what was lost in its tooltip; a symbol, so it may show
+   * in play, d312). Each has its own place, so one never hides the other.
    */
-  private shownStatus(): { label: string; icon: Bitmap; lit: boolean; notice?: boolean } | null {
+  private shownStatuses(): { label: string; icon: Bitmap; lit: boolean; notice?: boolean }[] {
     const lost = contextOf(this).saveSign.shown;
-    return lost ? { label: t(lost), icon: TOOL_ICONS.save, lit: false, notice: true } : this.cornerStatus();
+    const own = this.cornerStatus();
+    return [...(own ? [own] : []), ...(lost ? [{ label: t(lost), icon: TOOL_ICONS.save, lit: false, notice: true }] : [])];
   }
 
   /**
@@ -1362,8 +1364,7 @@ export abstract class PixelScene extends Phaser.Scene {
     const showSettings = this.scene.key !== 'settings' && this.toolbarPlayer;
     const settings = showSettings ? corner(corners.settings, t('menu.settingsButton'), ICONS.settings, () => this.openSettingsScreen()) : null;
     let left = corners.settings.x;
-    const status = this.shownStatus();
-    if (status) {
+    for (const status of this.shownStatuses()) {
       left -= corners.settings.w + BACKPACK_GAP;
       const r = { ...corners.settings, x: left };
       // a picture, not a button: it does nothing when pressed, its tooltip says what it means

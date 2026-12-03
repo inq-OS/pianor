@@ -1,7 +1,7 @@
 /**
  * What the page shows when something fails outside a screen (docs/architecture/maintenance.md): a start that failed (no
  * store, a piece or the staff's font not loaded) covers the page with ⚠ and one line to reload it, as the too-small window
- * does, since there may be no game to draw in; a promise nobody handled once the game runs puts a small ⚠ at the top of the
+ * does, since there may be no game to draw in; a promise nobody handled once the game runs puts a small ⚠ at the bottom left of the
  * page that takes no press, so a working game is never covered. Both are logged. Plain DOM, outside the opt-in debug capture
  * (`src/io/debug/debugCapture.ts`), which keeps its own listener.
  */
@@ -56,12 +56,12 @@ export function pageNotices(doc: NoticeDocument, words: { startFailed(): string;
       });
     }),
     mark: () => once(MARK_ID, (mark) => {
-      // small, at the top's middle, over the title rather than a button, and every press goes through it to the game
+      // small, in the bottom-left corner, clear of the title band and the top corners' buttons; every press goes through it to the game
       mark.textContent = SYMBOL;
       mark.setAttribute('role', 'status');
       mark.setAttribute('aria-label', words.troubleTip());
       Object.assign(mark.style, {
-        position: 'fixed', top: '2px', left: '50%', transform: 'translateX(-50%)', zIndex: '9', pointerEvents: 'none',
+        position: 'fixed', bottom: '2px', left: '2px', zIndex: '9', pointerEvents: 'none',
         color: colors.warm, font: 'bold 24px monospace', textShadow: `0 0 2px ${colors.back}`,
       });
     }),
