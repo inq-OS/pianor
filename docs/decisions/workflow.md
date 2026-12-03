@@ -511,9 +511,11 @@ Check: untestable: how work is chosen
 
 ## d288
 
-**No game text uses a font of the computer: the staff's text is JetBrains Mono Bold shipped with the game, a few names and titles the game's own display lettering (d321) and every other text the pixel font, so one screenshot baseline per screen serves every machine.** Features: none.
+**No game text uses a font of the computer: the pixel font where the adventure is played, the clear shipped JetBrains Mono on the working screens and the staff, and a few names and titles the game's own display lettering (d321), so one screenshot baseline per screen serves every machine.** Features: ft_1_48.
 
-The staff's letters (note names, fingers, dynamics in the italic, section letters, the played key, the piece maker's ghost letter) use `STAFF_FONT` (`src/game/ui/staff/staffFont.ts`; SIL OFL, `public/assets/jetbrains-mono/`, upright and italic, Latin and Latin Extended for š and ž), loaded before the game starts. Baselines are named without the platform (`<name>-chromium.png`) and compared with the 2 percent tolerance; every run starts Chrome with `--font-render-hinting=none` and `--disable-lcd-text`.
+The pixel font is for the adventure: Keri's places, the room, the characters and their talk, and the menus around them. The working screens (practice and learning, the trainers, the piece maker, the circle of fifths and chord wheel, the tools) write their words in JetBrains Mono, which stays legible small; the chord wheel (ft_1_48) is the first. The staff's letters (note names, fingers, dynamics in the italic, section letters, the played key, the piece maker's ghost letter) use `STAFF_FONT` (`src/game/ui/staff/staffFont.ts`; SIL OFL, `public/assets/jetbrains-mono/`, upright and italic, Latin and Latin Extended for š and ž), loaded before the game starts. Baselines are named without the platform (`<name>-chromium.png`) and compared with the 2 percent tolerance; every run starts Chrome with `--font-render-hinting=none` and `--disable-lcd-text`.
+
+TODO(builder, R2): move the words of practice, learning, the trainers, the piece maker, the circle of fifths and the tools from the pixel font to `STAFF_FONT` (the chord wheel shows how: Phaser text over the picture at the screen's scale); preview each screen as pictures before it merges.
 
 Check: `src/game/ui/staff/staffFont.test.ts` "every text of the game in a screen font uses the shipped staff font, never one of the computer"; `tools/ci/workflows.test.ts` "names a baseline without the platform, and the baseline workflow hands back those names"; `tests/e2e/visual.spec.ts` "the shipped staff font is loaded before the game draws, upright and italic (d288)"
 
