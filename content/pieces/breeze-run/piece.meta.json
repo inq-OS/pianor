@@ -1,0 +1,42 @@
+{
+  "id": "breeze-run",
+  "title": "Breeze Run",
+  "titles": {
+    "et": "Tuulejooks"
+  },
+  "level": 5,
+  "status": "draft",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Gust",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "Lull",
+      "bars": [
+        5,
+        8
+      ]
+    }
+  ],
+  "styles": [
+    "original"
+  ],
+  "tags": [
+    "g-major",
+    "two-hands",
+    "five-finger"
+  ],
+  "source": "original",
+  "license": "CC0-1.0",
+  "generator": {
+    "kind": "manual"
+  }
+}
