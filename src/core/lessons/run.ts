@@ -1,10 +1,13 @@
 /**
  * One play of a theory lesson (ft_1_39): its six steps in order, what is awaited, which keys are lit, the clean run of Try,
  * the check's first tries and its medal, and the theory XP earned. The scene draws it and plays Kiur's show; this decides.
- * Pure: no DOM, no engine. Never saved (the medal is kept from slice 2).
+ * Each finished step with a play becomes one evidence record (`takeEvidence`, core_14 rule 2); the scene keeps them and the
+ * medal in the knowledge document (ft_1_39 slice 2). Time is the injected clock's, in ms. Pure: no DOM, no engine. Never saved.
  */
 import { classifyWrongNote } from '../judge/classify';
 import type { NoteEvent, WrongReason } from '../judge/types';
+import type { Evidence } from '../knowledge/evidence';
+import { AnswerTally } from '../knowledge/tally';
 import { medalOf, type Medal } from '../learn/progress';
 import { lessonItems, type Lesson, type LessonItem, type LessonMark } from './lesson';
 
@@ -47,8 +50,11 @@ export class LessonRun {
   private earned = 0;
   private result: Medal | null = null;
   private tryRound = 0;
+  /** The answers of the step being played, and the steps finished since `takeEvidence` was last asked. */
+  private tally: AnswerTally | null = null;
+  private finished: { step: LessonStep; tally: AnswerTally }[] = [];
 
-  constructor(private readonly lesson: Lesson, private readonly seed: string) {}
+  constructor(private readonly lesson: Lesson, private readonly seed: string, private readonly clock: () => number = () => 0) {}
 
   step(): LessonStep {
     return ORDER[this.stepIndex]!;
@@ -86,6 +92,7 @@ export class LessonRun {
     if (!item || awaited === undefined) return { verdict: 'ignored' };
     if (event.midi !== awaited) {
       this.wrongOnItem += 1;
+      this.tally?.miss();
       if (this.step() === 'try') this.run = 0;
       const { reason } = classifyWrongNote(event.midi, [awaited]);
       const asked = this.step() === 'try' || this.step() === 'check';
@@ -116,16 +123,28 @@ export class LessonRun {
     return this.earned;
   }
 
+  /**
+   * One evidence record for each step finished since the last call (core_14 rule 2): the lesson's topic, the step's items, its
+   * first tries and its median answer time; the check's record is the medal's. A step left halfway gives none.
+   */
+  takeEvidence(at: string): Evidence[] {
+    const records = this.finished.flatMap(({ step, tally }) => tally.evidence({ at, topics: [this.lesson.topic], source: 'lesson', ref: `${this.lesson.id}#${step}` }) ?? []);
+    this.finished = [];
+    return records;
+  }
+
   /** Ends the current item; true when that ends the step too. */
   private finishItem(): boolean {
     const clean = this.wrongOnItem === 0;
     const step = this.step();
+    this.tally?.right(this.clock());
     this.finishedInStep += 1;
     if (step === 'try') this.run = clean ? this.run + 1 : 0;
     if (step === 'check' && clean) this.firstTry += 1;
     const stepDone =
       step === 'try' ? this.run >= LESSON_RULES.tryRun : this.itemIndex + 1 >= this.items.length;
     if (stepDone) {
+      if (this.tally) this.finished.push({ step, tally: this.tally });
       if (step === 'check') this.result = medalOf(this.lesson.check.count - this.firstTry);
       this.enter(this.stepIndex + 1);
     } else {
@@ -145,6 +164,7 @@ export class LessonRun {
     this.finishedInStep = 0;
     const { lesson } = this;
     const step = this.step();
+    this.tally = step === 'show' || step === 'done' ? null : new AnswerTally(this.clock());
     if (step === 'copy') this.items = [{ shown: lesson.show.notes, answer: lesson.show.notes }];
     else if (step === 'pitfall') this.items = [{ shown: lesson.pitfall.notes, answer: lesson.pitfall.notes }];
     else if (step === 'playAlong') this.items = [{ shown: lesson.playAlong.notes, answer: lesson.playAlong.notes }];

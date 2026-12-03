@@ -23,6 +23,13 @@ describe('the answers of one round (core_14.AC2)', () => {
     expect(tally.evidence(meta)).toEqual({ ...meta, items: 2, firstTry: 1, latencyMs: 800 });
   });
 
+  it('takes the rule\'s word for a first try when it takes a miss back', () => {
+    const tally = new AnswerTally(0);
+    tally.miss();
+    tally.right(500, true);
+    expect(tally.evidence(meta)).toMatchObject({ items: 1, firstTry: 1 });
+  });
+
   it('writes nothing for a round with no answer at all', () => {
     expect(new AnswerTally(0).evidence(meta)).toBeNull();
   });

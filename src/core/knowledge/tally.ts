@@ -28,10 +28,13 @@ export class AnswerTally {
     this.missed = true;
   }
 
-  /** The item asked was answered at `atMs`; the next one counts as asked at the same time. */
-  right(atMs: number): void {
+  /**
+   * The item asked was answered at `atMs`; the next one counts as asked at the same time. `firstTry` overrides the misses
+   * seen, for a trainer whose rule takes a miss back (keys pressed together, ft_0_17.AC8).
+   */
+  right(atMs: number, firstTry = !this.missed): void {
     this.answered += 1;
-    if (!this.missed) this.firstTries += 1;
+    if (firstTry) this.firstTries += 1;
     this.times.push(Math.max(0, atMs - this.askedAt));
     this.askedAt = atMs;
     this.missed = false;

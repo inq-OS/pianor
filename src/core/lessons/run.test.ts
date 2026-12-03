@@ -151,3 +151,38 @@ describe('the check and its medal (ft_1_39.AC5)', () => {
     expect(runAt('check').medal()).toBeNull();
   });
 });
+
+describe('a lesson writes its evidence (core_14 rule 2, ft_1_39 slice 2)', () => {
+  it('core_14.AC2 writes one record per finished step with a play: its topic, items, first tries and median answer time', () => {
+    let clock = 0;
+    const run = new LessonRun(lesson, 'seed', () => clock);
+    run.showDone();
+    expect(run.takeEvidence('1998-11-17T10:00:00.000Z')).toEqual([]);
+    // Copy: one item, its notes played a second apart
+    clock = 1000;
+    while (run.step() === 'copy') {
+      clock += 1000;
+      run.press(on(run.current()!.answer[run.current()!.played]!));
+    }
+    const [copy] = run.takeEvidence('1998-11-17T10:01:00.000Z');
+    expect(copy).toEqual({ at: '1998-11-17T10:01:00.000Z', topics: ['D1'], source: 'lesson', ref: 'half-step#copy', items: 1, firstTry: 1, latencyMs: clock });
+    expect(run.takeEvidence('1998-11-17T10:01:00.000Z')).toEqual([]);
+  });
+
+  it('core_14.AC2 counts a step\'s wrong keys as items not right the first time, and the check\'s record matches its medal', () => {
+    const run = runAt('check');
+    expect(run.takeEvidence('x').map((e) => e.ref)).toEqual(['half-step#copy', 'half-step#pitfall', 'half-step#try', 'half-step#playAlong']);
+    run.press(on(wrongFor(run)));
+    while (run.step() === 'check') playRight(run);
+    const [check] = run.takeEvidence('1998-11-17T10:09:00.000Z');
+    expect(check).toMatchObject({ ref: 'half-step#check', items: halfStep.check.count, firstTry: halfStep.check.count - 1 });
+    expect(run.medal()).toBe('silver');
+  });
+
+  it('a step left halfway writes nothing for it', () => {
+    const run = runAt('try');
+    run.takeEvidence('x');
+    playRight(run);
+    expect(run.takeEvidence('x')).toEqual([]);
+  });
+});

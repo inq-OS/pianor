@@ -12,6 +12,7 @@ import { missMark, type Miss } from '../core/text/marks';
 import { MS_PER_SECOND } from '../core/chart';
 import { staffSpaceLimits } from '../core/layout/canvasSize';
 import { contextOf } from './context';
+import { RoundEvidence } from './trainerEvidence';
 import { ICONS } from './ui/pixel/iconArt';
 import { fromAscii, recolor } from './ui/pixel/bitmap';
 import { PixelBar, PixelImage, pixelStars } from './ui/pixel/PixelObjects';
@@ -114,6 +115,8 @@ export class EarTrainerScene extends PixelScene {
   /** The round's stars as last drawn, lit of total (read by the end-to-end test). */
   private shownStars: { lit: number; total: number } | null = null;
   private staff: StaffView | null = null;
+  /** The question's answers, kept as evidence when it is found or left (core_14.AC2): a question is the ear trainer's round. */
+  private evidence: RoundEvidence | null = null;
 
   constructor() {
     super('earTrainer');
@@ -121,7 +124,10 @@ export class EarTrainerScene extends PixelScene {
 
   override create(): void {
     this.input.keyboard?.on('keydown-ESC', () => this.leave());
-    this.events.once('shutdown', () => this.stopListening());
+    this.events.once('shutdown', () => {
+      this.stopListening();
+      this.evidence?.keep();
+    });
     // key bashing brings Kiur to the door here too (ft_1_15.AC8); the door is the way out
     watchKeyBash(this, contextOf(this).keyboard, () => this.leave());
     // every piano key (the EZ-220, the on-screen keys, the computer keyboard's note keys) comes here
@@ -305,6 +311,8 @@ export class EarTrainerScene extends PixelScene {
     this.wrongOctave = null;
     this.doneAtMs = null;
     this.soundsAtMs = keyClock() + pauseMs;
+    this.evidence?.keep();
+    this.evidence = new RoundEvidence(contextOf(this).profiles, { kind: 'ear', mode: this.row.mode }, this.soundsAtMs);
     this.play(pauseMs);
     this.redraw();
   }
@@ -367,7 +375,10 @@ export class EarTrainerScene extends PixelScene {
     this.wrongOctave = result.verdict === 'miss' && result.reason === 'wrong-octave' && result.direction ? { midi, expectedMidi: midi, reason: result.reason, direction: result.direction } : null;
     // the 8 is named in words the first time this player sees it (d312)
     this.markTip = this.wrongOctave ? markTipFor(this, 'octave') : null;
+    if (result.verdict === 'miss') this.evidence?.miss();
+    else if (result.verdict === 'next' || result.verdict === 'done') this.evidence?.right();
     if (result.verdict === 'done') {
+      this.evidence?.keep();
       this.doneAtMs = keyClock();
       const before = this.level;
       void contextOf(this).profiles.addEarPoints(pointsForMisses(result.question.misses));

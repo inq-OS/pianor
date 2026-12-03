@@ -7,6 +7,7 @@ import { notInMark } from '../core/text/marks';
 import { t } from '../core/text/strings';
 import { rankBadge } from './ui/pixel/rankArt';
 import { contextOf } from './context';
+import { RoundEvidence } from './trainerEvidence';
 import { C } from './ui/pixel/palette';
 import { heartRow } from './ui/pixel/hearts';
 import { PixelScene, type ToolbarItem } from './ui/pixel/PixelScene';
@@ -49,6 +50,8 @@ export class ChordTrainerScene extends PixelScene {
   private stepIndex = 0;
   private round!: ChordRound;
   private roundCount = 0;
+  /** The round's answers, kept as evidence when it ends or is left (core_14.AC2). */
+  private evidence: RoundEvidence | null = null;
   /** The last key outside the chord, named under the hearts; null after a right chord. */
   private wrong: number | null = null;
   /** The key not in the chord as its chip shows it ("C#✗"), for tests; null with none. */
@@ -65,7 +68,10 @@ export class ChordTrainerScene extends PixelScene {
 
   override create(): void {
     this.input.keyboard?.on('keydown-ESC', () => this.leave());
-    this.events.once('shutdown', () => this.stopListening());
+    this.events.once('shutdown', () => {
+      this.stopListening();
+      this.evidence?.keep();
+    });
     // key bashing brings Kiur to the door here too (ft_1_15.AC8); the door is the way out
     watchKeyBash(this, contextOf(this).keyboard, () => this.leave());
     this.input.on('pointerdown', (_pointer: Phaser.Input.Pointer, over: Phaser.GameObjects.GameObject[]) => {
@@ -135,7 +141,10 @@ export class ChordTrainerScene extends PixelScene {
     this.overAtMs = null;
     this.level = null;
     this.stopListening();
+    this.evidence?.keep();
     this.round = new ChordRound(content, index, `${Date.now()}-${this.roundCount}`);
+    const evidence = new RoundEvidence(contextOf(this).profiles, { kind: 'chords', step: content.steps[index]!.id });
+    this.evidence = evidence;
     this.unsubscribe = contextOf(this).keyboard.onNote((event) => {
       if (!this.scene.isActive()) return;
       if (this.round.state().over) {
@@ -146,9 +155,14 @@ export class ChordTrainerScene extends PixelScene {
       const result = this.round.press(event);
       if (result.verdict === 'wrong') {
         this.wrong = result.midi;
-        if (this.round.state().over) this.overAtMs = performance.now();
+        evidence.miss();
+        if (this.round.state().over) {
+          this.overAtMs = performance.now();
+          evidence.keep();
+        }
       } else if (result.verdict === 'correct') {
         this.wrong = null;
+        evidence.right();
         // the XP of a right chord is saved at once, so a lost round cannot take it away
         const { profiles } = contextOf(this);
         const levelBefore = profiles.progress.level.level;

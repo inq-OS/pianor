@@ -103,11 +103,11 @@ Check: `src/core/progression/migrate.test.ts` "a v15 save migrates to the curren
 
 ## d136
 
-**A player's save is four documents (profile, practiceLog, world, curriculum), each with its own version and migrations.** Features: core_11.
+**A player's save is five documents (profile, practiceLog, world, curriculum, knowledge), each with its own version and migrations.** Features: core_11, core_14.
 
-Each document has its own `schemaVersion` (starting at 1), frozen migration steps and golden tests, and is read and written alone through `KeyValueStore` (d080). A change migrates only its document; d069's shared bump applies per document and per stage, and the dev team owns every bump. The move from the old single record runs once, writes all four and leaves the old record untouched until the next release (core_11); the old record stays frozen at version 17. Profile version 2 holds the finished tugs as tug records (ft_1_21.AC9) and nothing else of the old records. Contract: `SaveDocument` in `docs/architect/program-characters-teacher.md`.
+Each document has its own `schemaVersion` (starting at 1), frozen migration steps and golden tests, and is read and written alone through `KeyValueStore` (d080). A change migrates only its document; d069's shared bump applies per document and per stage, and the dev team owns every bump. The move from the old single record runs once, writes the first four and leaves the old record untouched until the next release (core_11); the old record stays frozen at version 17. Profile version 2 holds the finished tugs as tug records (ft_1_21.AC9) and nothing else of the old records. Contract: `SaveDocument` in `docs/architect/program-characters-teacher.md`. The knowledge document (d325) came later at version 1, with nothing to move from the old record.
 
-Check: `tests/progression/saveDocuments.test.ts` "names the four documents, the profile at version 2 with one step and the others at version 1 with none"; `tests/progression/saveDocuments.test.ts` "golden: each current fixture reads and writes back byte for byte"; `tests/progression/saveDocuments.test.ts` "refuses a document from a newer game, broken JSON and a wrong shape with a reason, never by throwing from readDocument"
+Check: `tests/progression/saveDocuments.test.ts` "core_14.AC6 names the five documents, the profile at version 2 with one step and the others (knowledge among them) at version 1 with none"; `tests/progression/saveDocuments.test.ts` "core_14.AC6 golden: each current fixture reads and writes back byte for byte"; `tests/progression/saveDocuments.test.ts` "refuses a document from a newer game, broken JSON and a wrong shape with a reason, never by throwing from readDocument"
 
 ## d158
 

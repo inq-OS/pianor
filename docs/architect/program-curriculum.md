@@ -116,8 +116,6 @@ A review of the judge, the practice log, the evaluator, the learning stats and t
 
 | Gap | Where | Fix, and in which feature |
 |---|---|---|
-| Nothing is kept per topic; trainers keep only XP counters, no answers, no dates, no answer time | `src/core/trainer/`, `profile.trainerXp` | core_14: every answer becomes evidence with its topic and time |
-| A lesson's medal is never saved | `src/core/lessons/run.ts` | ft_1_39 slice 2 writes it to core_14's store |
 | A piece's bars carry no topics, so a play cannot count for a skill | chart, `BarPlay` | core_14: topics found by the piece analysis (core_05, core_08) per bar, stored once per piece version |
 | Wrong-note reasons are dropped after the play | judge events, `BarPlay.misses` | core_14: counted per bar as an optional field (d069.3) |
 | A wrong key's onset never counts for rhythm | `WrongNoteJudged` | core_12's existing tag; an optional field on the event, approved here (d325) |

@@ -3,13 +3,13 @@ id: "core_14"
 title: "Knowledge and evidence: what the student knows, topic by topic"
 scope: "Pure core: the topics of the learning catalog and the teacher's own topics as a graph with needs and encompassing links; evidence from every piece bar, trainer answer, lesson step, recall answer, test and teacher mark tied to its topics, with first-try share and answer time; a mastery ladder per topic that is never lowered; the skill axes as aggregates; a per-player knowledge document"
 effort: "large"
-status: "planned: designed in the curriculum programme; nothing built"
-completeness: 0
+status: "slice 1 built: the topic graph with its loop check, the knowledge document, evidence from lessons and from the note-name, ear and scales and chords trainers; pieces, the ladder and the axes are next"
+completeness: 25
 depends_on: ["core_10", "core_11", "core_12", "ft_1_39"]
 ---
 # core_14: Knowledge and evidence
 
-Stage 1 of the [curriculum programme](../architect/program-curriculum.md) ([d325](../decisions/game.md#d325)). Index: [FEATURES.md](FEATURES.md). Today the game measures pieces well and theory hardly at all: trainers keep only XP counters, lesson medals are not saved, and nothing is kept per topic. This feature gives every measured thing a topic, so the plan, the recall schedule, the reports and the skill chart read one source.
+Stage 1 of the [curriculum programme](../architect/program-curriculum.md) ([d325](../decisions/game.md#d325)). Index: [FEATURES.md](FEATURES.md). Pieces are measured by the practice log; lessons and trainers write evidence per topic into the knowledge document (slice 1). This feature gives every measured thing a topic, so the plan, the recall schedule, the reports and the skill chart read one source.
 
 AX-0: a topic counts only by what was read and played. AX-1: the ladder rises by clean first tries and is never lowered. AX-2.2: every number shown comes from evidence.
 
@@ -36,6 +36,14 @@ AX-0: a topic counts only by what was read and played. AX-1: the ladder rises by
 | 3 | The ladder and the skill axes as pure functions over evidence, with content tables | medium |
 | 4 | Teacher's marks and a link's test as evidence (with core_16) | simple |
 
+## Slice 1 as built
+
+- The topic graph (`src/core/knowledge/topics.ts`): the catalog's ids, the lessons' `needs` and their optional `encompasses` links (from the lesson's own topic, a weight 0 to 1). A loop of either kind or an unknown id fails lesson loading with the ids named (`lessonTopicGraph` in `src/core/lessons/lesson.ts`, `TOPIC_GRAPH` in `src/game/lessonContent.ts`). `AX-3 provisional:` the major scale encompasses the half and the whole step at 0.5.
+- Evidence (`src/core/knowledge/evidence.ts`) in the contract's shape; `asStatement` maps a record to who, did, what and result (rule 7). `AnswerTally` (`src/core/knowledge/tally.ts`) counts a round's items, first tries and median answer time, from each item asked to its answer.
+- The `knowledge` save document (`src/core/save/documents.ts`, version 1, fixture `tests/fixtures/saves/documents/knowledge.v1.json`): the kept records, oldest first; a summary per topic and source that the oldest records fold into (records, items, first tries, first and last time, best first-try share, the teacher's best mark), so `topicTotals` gives the same totals whatever was folded; and the lesson medals by lesson id. It is exported and imported with the other documents; an export from before it imports with an empty one; a damaged one is copied aside and the player goes on with an empty one. `AX-3 provisional:` 100 records a topic and 2000 in all (`KNOWLEDGE_CAP`).
+- Writers: `LessonRun.takeEvidence` gives one record per finished step with a play (`<lesson>#<step>`, the lesson's topic); the lesson screen keeps them and the check's medal. The note-name trainer (a round per three lives), the ear trainer (a question is its round), the chord from its name and the scale, triad and switcher rounds write one record each when the round ends or is left (`RoundEvidence`, `src/game/trainerEvidence.ts`). The topics of each setting are `content/curriculum/trainer-topics.json` (`src/core/knowledge/trainerTopics.ts`), which needs a row for every note-name step and chord step. `AX-3 provisional:` that table's first mapping.
+- `AX-3 provisional:` a step or round left halfway writes nothing for a lesson step, and writes what was tried for a trainer round.
+
 ## Acceptance criteria
 
 - **core_14.AC1** The topic graph is built from the catalog, the lessons' needs and the encompassing links; a loop or an unknown id fails content loading with the ids named.
@@ -47,5 +55,7 @@ AX-0: a topic counts only by what was read and played. AX-1: the ladder rises by
 
 ## TODO
 
-- TODO(builder, R3): slice 1, test first; it also gives ft_1_39 slice 2 its medal store.
+- TODO(builder, R3): the circle of fifths has no rounds, so it writes no evidence; when it asks questions (E3, E4, E5, E7), each round writes one record.
+- TODO(builder, R3): slice 2, test first: the topics of a piece's bars and their evidence.
+- TODO(architect, R3): the ladder (slice 3) is built only from `topicTotals` and the medals, so a fold never changes it; the encompassing weights and the trainer topics table wait for the first players' data.
 - TODO(architect, R3): set the ladder's numbers and the axes' weights from the first players' data.

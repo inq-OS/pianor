@@ -1,4 +1,4 @@
-// Covers ft_1_39.AC1, ft_1_39.AC3, ft_1_39.AC5.
+// Covers ft_1_39.AC1, ft_1_39.AC3, ft_1_39.AC5, core_14.AC2.
 // The stand opens the lesson book: every catalog topic by area, the written lessons pressable, the rest ghosted. A lesson
 // runs its six steps on the keys: Kiur's show, copy, pitfall, try until a clean run, the tune, the check and its medal.
 import { type Page } from '@playwright/test';
@@ -84,6 +84,19 @@ test.describe('theory lessons (ft_1_39)', () => {
     expect(await sceneTexts(page, 'lesson')).toContain('8/8');
     await shot(page, 'done');
     expect(await totalXp(page)).toBeGreaterThan(before);
+    // the medal and the steps are kept in the knowledge document (core_14, ft_1_39 slice 2), and the book's suggestion moves on
+    const knowledge = () => page.evaluate(async () => {
+      const k = await (window.__game.registry.get('context').profiles.knowledge() as Promise<{ medals: Record<string, string>; evidence: { ref: string }[] }>);
+      return { medals: k.medals, refs: k.evidence.map((e) => e.ref) };
+    });
+    await expect.poll(knowledge).toEqual({ medals: { 'half-step': 'gold' }, refs: ['half-step#copy', 'half-step#pitfall', 'half-step#try', 'half-step#playAlong', 'half-step#check'] });
+    await page.keyboard.press('Escape');
+    await waitForScene(page, 'lessonBook');
+    // "Next" is written after the suggested lesson: now the whole step, not the half step
+    await expect.poll(async () => {
+      const texts = await sceneTexts(page, 'lessonBook');
+      return texts[texts.indexOf('Next') - 1];
+    }).toBe('Whole steps');
     expectNoErrors(errors);
   });
 });

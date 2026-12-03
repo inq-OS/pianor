@@ -1,6 +1,7 @@
 import { lessonChart } from '../core/lessons/chart';
 import { LESSON_RULES, LessonRun, type LessonStep } from '../core/lessons/run';
 import type { Lesson } from '../core/lessons/lesson';
+import type { Medal } from '../core/learn/progress';
 import { layoutForSettings } from '../core/layout/staffSettings';
 import { staffSpaceLimits } from '../core/layout/canvasSize';
 import type { StaffLayout } from '../core/layout/staffTypes';
@@ -76,6 +77,8 @@ export class LessonScene extends PixelScene {
   private lostRun = 0;
   private pulse: Phaser.Tweens.Tween | null = null;
   private timers: Phaser.Time.TimerEvent[] = [];
+  /** The lesson's medal as kept in the knowledge document (the better of this check's and the one held, ft_1_39.AC5); null until kept. */
+  private keptMedal: Medal | null = null;
 
   constructor() {
     super('lesson');
@@ -84,7 +87,8 @@ export class LessonScene extends PixelScene {
   init(data: LessonData): void {
     const lesson = LESSONS.find((l) => l.id === data.id) ?? LESSONS[0]!;
     this.lesson = lesson;
-    this.run = new LessonRun(lesson, `${lesson.id}-${Date.now()}`);
+    this.run = new LessonRun(lesson, `${lesson.id}-${Date.now()}`, () => performance.now());
+    this.keptMedal = null;
     this.showing = null;
     this.wrongUntil = 0;
     this.cardUntil = 0;
@@ -108,7 +112,17 @@ export class LessonScene extends PixelScene {
       // the pitfall card stays until the next key (the ergonomics review)
       if (!(result.verdict === 'wrong' && result.pitfall)) this.cardUntil = 0;
       if (result.verdict === 'right') {
-        void contextOf(this).profiles.addTrainerXp(LESSON_RULES.xpPerNote);
+        const { profiles } = contextOf(this);
+        void profiles.addTrainerXp(LESSON_RULES.xpPerNote);
+        // a finished step is kept as evidence, and the check's medal in the knowledge document (core_14, ft_1_39 slice 2)
+        if (result.stepDone) void profiles.addEvidence(this.run.takeEvidence(new Date().toISOString()));
+        const medal = this.run.medal();
+        if (result.stepDone && medal) {
+          void profiles.keepLessonMedal(this.lesson.id, medal).then((kept) => {
+            this.keptMedal = kept;
+            if (this.scene.isActive()) this.redraw();
+          });
+        }
       } else {
         this.wrongUntil = performance.now() + WRONG_FLASH_MS;
         this.lostRun = runBefore;
@@ -283,9 +297,12 @@ export class LessonScene extends PixelScene {
     layer.add(new PixelImage(this, x + sign.width + 4, y, pictogramBitmap(keys)).setName('pitfallKeys'));
   }
 
-  /** The check's result: its medal as a clef in gold, silver or bronze, and the first-try count in the line above. */
+  /**
+   * The check's result: the lesson's medal as kept (never lowered, ft_1_39.AC5) as a clef in gold, silver or bronze, and this
+   * check's first-try count in the line above.
+   */
   private drawDone(): void {
-    const medal = this.run.medal();
+    const medal = this.keptMedal ?? this.run.medal();
     const S = (this.mainRows * this.px.scale) / 14;
     // over the desk, removed when the screen is drawn again
     this.own(drawMedalClef(this, medal, { x: this.scale.width / 2, y: this.mainTop + (this.mainRows / 2) * this.px.scale }, S).setDepth(OVER_DEPTH));
