@@ -13,7 +13,9 @@ import { passStarsFor, starsFor, type PassStars, type Stars } from '../scoring/s
 import type { ProgressionConfig } from './config';
 import { DEFAULT_PIECES_SETTINGS, piecesSettingsSchema } from './pieceSwitch';
 import { learnProgressSchema, learnSettingsSchema } from '../learn/progress';
-import { applyHelpFactors, computeXp, levelForXp, type LevelInfo, type XpBreakdown } from './xp';
+import { applyHelpFactors, computePassXp, levelForXp, type LevelInfo, type XpBreakdown } from './xp';
+import { legacyPieceXp } from './legacyPieceXp';
+import { passGrade } from '../scoring/grade';
 
 /**
  * The save format version. 5 (core_04) records how each piece was played; 6 (ft_1_02c) added `settings.pieces`; 7
@@ -114,6 +116,17 @@ export const attemptSchema = z.object({
   litKeyLate: z.literal(true).exactOptional(),
   /** The XP that was awarded then, so changing the rules later never rewrites history. */
   xp: xpBreakdownSchema,
+  /**
+   * The XP this pass earned its piece then (ft_1_13), so a later change to the rules never lowers a piece's XP (AX-1.1). Absent
+   * in attempts saved before it: those are worked out by the frozen rules of their time (`legacyPieceXp`). Optional, no
+   * version bump (d069).
+   */
+  pieceXp: z.int().nonnegative().exactOptional(),
+  /**
+   * The pass's grade, 0 to 1, when it differs from `result.accuracy`: a Tempo pass is graded by core_12's play score
+   * (`passGrade`). Absent for a Wait pass and for attempts saved before it, which read the accuracy. Optional, no version bump.
+   */
+  grade: z.number().min(0).max(1).exactOptional(),
 });
 
 /**
@@ -226,14 +239,15 @@ export const DEFAULT_PROFILE_SETTINGS: ProfileSettings = {
 
 export interface PieceRecord {
   completions: number;
-  /** The piece's own XP (ft_1_13): the ft_0_10 XP of each of its passes, worked out again from the history with today's rules. */
+  /** The piece's own XP (ft_1_13): the XP each of its passes earned it, as saved (`pieceXp`, or the frozen rules of older passes). */
   xp: number;
   /** The piece's level on the piece curve (`pieceLevels`). */
   level: LevelInfo;
   /** The saved three-star best, which the XP rules read. */
   bestStars: Stars;
+  /** The best grade of a pass, 0 to 1 (`attemptGrade`): the first-try share, or the play score of a Tempo pass. */
   bestAccuracy: number;
-  /** The five-star grade of the best accuracy: what the player sees (`passStarsFor`). */
+  /** The five-star grade of the best pass: what the player sees (`passStarsFor`). */
   bestGrade: PassStars;
   firstCompletedAt: string;
   lastPlayedAt: string;
@@ -250,37 +264,43 @@ export function emptyProfile(id: string, name: string, createdAt: string): Profi
 }
 
 /**
- * The XP a play earns its piece: the rules of `computeXp` on the history so far, then the helps in force (core_07), when the
- * config carries the modifier table (`modifiers`). Only the key light (ft_Y_06) is recorded as a help so far, so a play with
- * none earns what it always did.
+ * The XP a play earns its piece: today's rules (`computePassXp`) on the history so far, then the helps in force (core_07),
+ * when the config carries the modifier table (`modifiers`). Only the key light (ft_Y_06) is recorded as a help so far.
  */
-function pieceXp(result: PieceResult, helps: readonly HelpId[], litKeyLate: boolean, previous: { completions: number; bestStars: Stars } | undefined, config: ProgressionConfig): XpBreakdown {
-  const xp = computeXp(result, { completions: previous?.completions ?? 0, bestStars: previous?.bestStars ?? 0 }, config);
+function pieceXp(result: PieceResult, tempoPercent: number, helps: readonly HelpId[], litKeyLate: boolean, previous: { completions: number; bestStars: Stars } | undefined, config: ProgressionConfig): XpBreakdown {
+  const xp = computePassXp(result, { completions: previous?.completions ?? 0, bestStars: previous?.bestStars ?? 0 }, config, tempoPercent);
   if (!config.modifiers || helps.length === 0) return xp;
   return { ...xp, total: applyHelpFactors(xp.total, helps, config.modifiers, litKeyLate) };
 }
 
-/** Totals, level and per-piece records, folded from the attempt log. */
+/** A pass's grade, 0 to 1: what it saved (a Tempo pass's play score), else its first-try share. */
+export function attemptGrade(a: Pick<Attempt, 'grade' | 'result'>): number {
+  return a.grade ?? a.result.accuracy;
+}
+
+/** Totals, level and per-piece records, folded from the attempt log. A piece's XP is what its passes saved, never recomputed. */
 export function deriveProgress(profile: ProfileData, config: ProgressionConfig): ProgressSummary {
   let totalXp = 0;
   const pieces: Record<string, PieceRecord> = {};
   for (const a of profile.attempts) {
     totalXp += a.xp.total; // what the player was given then: the ft_0_10 XP before ft_1_13, 0 since (practice gives no player XP)
     const previous = pieces[a.pieceId];
-    const xp = (previous?.xp ?? 0) + pieceXp(a.result, a.helps, a.litKeyLate === true, previous, config).total;
+    const earned = a.pieceXp ?? legacyPieceXp(a, previous ?? { completions: 0, bestStars: 0 });
+    const xp = (previous?.xp ?? 0) + earned;
     const level = levelForXp(xp, config.pieceLevels);
+    const grade = attemptGrade(a);
     pieces[a.pieceId] = previous
       ? {
           completions: previous.completions + 1,
           xp,
           level,
           bestStars: Math.max(previous.bestStars, a.stars) as Stars,
-          bestAccuracy: Math.max(previous.bestAccuracy, a.result.accuracy),
-          bestGrade: passStarsFor(Math.max(previous.bestAccuracy, a.result.accuracy)),
+          bestAccuracy: Math.max(previous.bestAccuracy, grade),
+          bestGrade: passStarsFor(Math.max(previous.bestAccuracy, grade)),
           firstCompletedAt: previous.firstCompletedAt,
           lastPlayedAt: a.at,
         }
-      : { completions: 1, xp, level, bestStars: a.stars, bestAccuracy: a.result.accuracy, bestGrade: passStarsFor(a.result.accuracy), firstCompletedAt: a.at, lastPlayedAt: a.at };
+      : { completions: 1, xp, level, bestStars: a.stars, bestAccuracy: grade, bestGrade: passStarsFor(grade), firstCompletedAt: a.at, lastPlayedAt: a.at };
   }
   for (const b of profile.tugs) totalXp += b.xp; // tugs add XP; they do not change a piece's stars or completions
   totalXp += profile.trainerXp; // the note-name trainer's right names (ft_0_17.AC3)
@@ -367,9 +387,10 @@ export function recordAttempt(
 ): AttemptOutcome {
   const before = deriveProgress(profile, config);
   const previous = before.pieces[result.chartId];
-  const stars = starsFor(result.accuracy);
+  const grade = passGrade(result, play.tempoPercent);
+  const stars = starsFor(grade);
   const late = litKeyLate && helps.includes('litKey');
-  const xp = pieceXp(result, helps, late, previous, config);
+  const xp = pieceXp(result, play.tempoPercent, helps, late, previous, config);
   const playerXp: XpBreakdown = { ...xp, completion: 0, accuracy: 0, bonus: 0, total: 0 }; // practice gives the player nothing (ft_1_13.AC2)
   const attempt: Attempt = {
     n: profile.attempts.length + 1,
@@ -383,6 +404,8 @@ export function recordAttempt(
     helps: [...helps],
     ...(late ? { litKeyLate: true as const } : {}),
     xp: playerXp,
+    pieceXp: xp.total,
+    ...(grade !== result.accuracy ? { grade } : {}),
   };
   const next: ProfileData = { ...profile, attempts: [...profile.attempts, attempt] };
   const after = deriveProgress(next, config);
@@ -390,7 +413,7 @@ export function recordAttempt(
   const events: ProgressEvent[] = [
     {
       type: 'XpAwarded', v: EVENT_VERSION, pieceId: result.chartId, stars, xp, totalXp: after.totalXp,
-      newBest: previous !== undefined && passStarsFor(result.accuracy) > previous.bestGrade,
+      newBest: previous !== undefined && passStarsFor(grade) > previous.bestGrade,
       piece: { xp: after.pieces[result.chartId]!.xp, before: previous?.level ?? levelForXp(0, config.pieceLevels), after: after.pieces[result.chartId]!.level },
     },
   ];

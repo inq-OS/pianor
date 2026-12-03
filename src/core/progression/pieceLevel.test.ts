@@ -7,7 +7,7 @@ import type { PieceResult } from '../judge/types';
 import { parseProgressionConfig } from './config';
 import { parseProfile } from './migrate';
 import { deriveProgress, emptyProfile, profileSchema, recordAttempt, addTugRecord } from './profile';
-import { computeXp, levelForXp } from './xp';
+import { computePassXp, levelForXp } from './xp';
 
 const config = parseProgressionConfig(progressionJson);
 /** A saved record as the game holds it today. */
@@ -31,9 +31,9 @@ describe('piece XP and piece level (ft_1_13)', () => {
     for (const accuracy of [0.5, 1, 1]) profile = recordAttempt(profile, result('a', accuracy), config, NOW).profile;
     profile = recordAttempt(profile, result('b'), config, NOW).profile;
     const expected =
-      computeXp(result('a', 0.5), { completions: 0, bestStars: 0 }, config).total +
-      computeXp(result('a', 1), { completions: 1, bestStars: 1 }, config).total +
-      computeXp(result('a', 1), { completions: 2, bestStars: 3 }, config).total;
+      computePassXp(result('a', 0.5), { completions: 0, bestStars: 0 }, config, 100).total +
+      computePassXp(result('a', 1), { completions: 1, bestStars: 1 }, config, 100).total +
+      computePassXp(result('a', 1), { completions: 2, bestStars: 3 }, config, 100).total;
     const record = deriveProgress(profile, config).pieces['a']!;
     expect(record.xp).toBe(expected);
     expect(record.level).toEqual(levelForXp(expected, config.pieceLevels));
