@@ -106,3 +106,10 @@ export function keyboardRangeFor(chords: readonly (readonly FingerPlacement[])[]
 export function marksOffKeyboard(marks: readonly FingerMark[], range: { low: number; high: number }): { below: FingerMark[]; above: FingerMark[] } {
   return { below: marks.filter((m) => m.midi < range.low), above: marks.filter((m) => m.midi > range.high) };
 }
+
+/** The keys the hand in focus covers: from the lowest to the highest mark of the newest chord, or null with no marks (the grey shadow, a toggle). */
+export function handSpan(view: FingerView): { low: number; high: number } | null {
+  const newest = Math.max(0, ...view.marks.map((m) => m.chord));
+  const midis = view.marks.filter((m) => m.chord === newest).map((m) => m.midi);
+  return midis.length === 0 ? null : { low: Math.min(...midis), high: Math.max(...midis) };
+}

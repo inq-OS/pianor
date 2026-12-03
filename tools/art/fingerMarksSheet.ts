@@ -1,7 +1,7 @@
 import { isBlackKey } from '../../src/core/chart/pitch.ts';
 import { rgbPng } from './png.ts';
 import { keyboardLayout } from '../../src/io/mock/keyboardLayout.ts';
-import { fingerView, keyboardRangeFor, type FingerPlacement, type FingerMark, type KeyboardRange, marksOffKeyboard } from '../../src/core/layout/fingerMarks.ts';
+import { fingerView, keyboardRangeFor, type FingerPlacement, type FingerMark, type KeyboardRange, marksOffKeyboard, handSpan } from '../../src/core/layout/fingerMarks.ts';
 
 /**
  * A preview picture of finger marks (ft_1_44 slice 0): for each chord of a progression, a staff with the chords so far and
@@ -74,7 +74,7 @@ function stepOf(midi: number): number {
 }
 
 /** One panel: the staff of the chords so far (the focus one boxed) above the keyboard with its marks. */
-function panel(c: Canvas, y0: number, chords: FingerPlacement[][], focus: number, range: KeyboardRange): void {
+function panel(c: Canvas, y0: number, chords: FingerPlacement[][], focus: number, range: KeyboardRange, hand: boolean): void {
   const view = fingerView(chords, focus);
   // staff
   const staffX = 40, gap = 20, staffW = 1200, bottom = y0 + 190;
@@ -105,6 +105,13 @@ function panel(c: Canvas, y0: number, chords: FingerPlacement[][], focus: number
   }
   c.rect(left, top + whiteH - 2, geometry.whiteCount * keyW, 2, EDGE);
   for (const k of geometry.keys.filter((k) => k.black)) c.rect(left + k.x * keyW, top, k.width * keyW, blackH, BLACK);
+  // the hand's grey shadow over the keys the newest chord covers (toggle), under the marks
+  const span = hand ? handSpan(view) : null;
+  if (span) {
+    const lo = geometry.keys.find((k) => k.midi === span.low)!, hi = geometry.keys.find((k) => k.midi === span.high)!;
+    const x0 = left + (lo.x - 0.3) * keyW, x1 = left + (hi.x + hi.width + 0.3) * keyW;
+    c.rect(x0, top + 12, x1 - x0, whiteH - 12, 0x3a3a46, 0.28);
+  }
   // ties first, then marks over them
   for (const t of view.ties.filter((t) => onKeys(t.from) && onKeys(t.to))) {
     const a = markPosition(t.from, geometry, left, keyW, top, whiteH, blackH);
@@ -136,10 +143,10 @@ function panel(c: Canvas, y0: number, chords: FingerPlacement[][], focus: number
 }
 
 /** The preview picture (RGB PNG bytes): one panel for each chord in focus, 1 to `chords.length`. */
-export function fingerMarksSheet(chords: FingerPlacement[][] = EXAMPLE, range: KeyboardRange = 'default'): Uint8Array {
+export function fingerMarksSheet(chords: FingerPlacement[][] = EXAMPLE, range: KeyboardRange = 'default', hand = false): Uint8Array {
   const panelH = 430;
   const c = new Canvas(1280, panelH * chords.length + 20, PAPER);
-  chords.forEach((_, i) => panel(c, 10 + i * panelH, chords, i + 1, range));
+  chords.forEach((_, i) => panel(c, 10 + i * panelH, chords, i + 1, range, hand));
   return rgbPng(c.w, c.h, (() => {
     const raw = new Uint8Array(c.h * (1 + c.w * 3));
     for (let y = 0; y < c.h; y++) raw.set(c.data.subarray(y * c.w * 3, (y + 1) * c.w * 3), y * (1 + c.w * 3) + 1);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fingerView, keyboardRangeFor, marksOffKeyboard } from './fingerMarks';
+import { fingerView, keyboardRangeFor, marksOffKeyboard, handSpan } from './fingerMarks';
 
 const chords = [
   [{ midi: 60, finger: 1 }, { midi: 64, finger: 3 }, { midi: 67, finger: 5 }],
@@ -61,5 +61,11 @@ describe('finger marks (ft_1_44 preview)', () => {
     const off = marksOffKeyboard(marks, { low: 48, high: 72 });
     expect(off.below.map((m) => m.finger)).toEqual([1]);
     expect(off.above.map((m) => m.finger)).toEqual([5]);
+  });
+
+  it('spans the hand over the keys of the newest chord only', () => {
+    expect(handSpan(fingerView(chords, 2))).toEqual({ low: 60, high: 69 });
+    expect(handSpan(fingerView(chords, 3))).toEqual({ low: 62, high: 71 });
+    expect(handSpan(fingerView([], 1))).toBeNull();
   });
 });
