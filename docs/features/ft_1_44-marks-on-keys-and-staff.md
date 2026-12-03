@@ -25,6 +25,7 @@ AX-0: the marks help the student find and finger the notes read on the staff; th
 8. **Hidden sounds.** A `sound` block can play notes with nothing drawn (an ear example: progressions that hold the chord being learned), or light what it plays.
 9. **One layout.** Marks are laid out by a pure function in `src/core/layout/` from the lesson's data and the keyboard and staff layouts; Phaser (the lesson screen) and SVG (the studio) only draw it. Colours from the palette, each with one meaning in every lesson (ft_1_39 rule 4).
 10. **How much keyboard.** A setting: the default is C4 and an octave each way; `auto` shows only as much keyboard as the marks need (one key of margin), so the keys and the marks come out larger; or the player sets the range by hand. A mark off the keyboard gets a symbolic warning: an arrow at that edge with the marks' finger numbers (no words, d312); `keyboardRangeFor` and `marksOffKeyboard` in `src/core/layout/fingerMarks.ts`.
+11. **Hand shadow.** A toggle draws a simple grey area over the keys the newest chord's marks span, under the marks, so the teacher shows where the hand sits over the keyboard (`handSpan` in `src/core/layout/fingerMarks.ts`).
 
 ## Slices
 

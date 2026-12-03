@@ -1,7 +1,8 @@
 /**
  * Finger marks on the on-screen keyboard (ft_1_44 slice 0, preview): where each finger of a chord rests on its key, and how the
- * marks of the chords before it fade. Pure: a view only draws it. A white key has five slots across its width and a black key
- * three; a mark takes the slot its author chose (the middle one when none). Marks carry the finger's number and the chord's
+ * marks of the chords before it fade. Pure: a view only draws it. A white key has five slots along its length (0 at the front
+ * edge, 4 deep between the black keys) and a black key three, so one note can rest at different depths for the hand's position; a
+ * mark takes the slot its author chose (the front one when none). Marks carry the finger's number and the chord's
  * place in the progression (symbols, d312); a tie joins the same finger's marks in two chords that follow each other.
  */
 import { isBlackKey } from '../chart/pitch';
@@ -19,7 +20,7 @@ export interface FingerPlacement {
   midi: number;
   /** 1 (thumb) to 5. */
   finger: number;
-  /** The slot across the key, from the left; the middle one when left out. */
+  /** The slot along the key, 0 at the front edge; the first one no earlier mark on the key holds when left out. */
   slot?: number;
 }
 
@@ -50,12 +51,10 @@ export function slotCount(midi: number): number {
   return isBlackKey(midi) ? BLACK_SLOTS : WHITE_SLOTS;
 }
 
-/** The middle slot, then the ends inwards, that no earlier mark on the key holds (AX-3 provisional: the middle one when all are taken). */
+/** The slot nearest the front that no earlier mark on the key holds (AX-3 provisional: the front one when all are taken). */
 function freeSlot(count: number, taken: readonly number[]): number {
-  const middle = Math.floor(count / 2);
-  const order = [middle];
-  for (let d = middle; d >= 1; d--) order.push(middle - d, middle + d); // the ends first: marks stay far apart
-  return order.find((slot) => slot < count && !taken.includes(slot)) ?? middle;
+  for (let slot = 0; slot < count; slot++) if (!taken.includes(slot)) return slot;
+  return 0;
 }
 
 /** The marks of chords 1 to `focus` (1 based) of `chords`, the older ones faded, and the ties between neighbours. */
@@ -106,4 +105,11 @@ export function keyboardRangeFor(chords: readonly (readonly FingerPlacement[])[]
 /** The marks that fall off the keyboard, below and above it: drawn as an arrow at that edge with their finger numbers (symbolic warning, d312). */
 export function marksOffKeyboard(marks: readonly FingerMark[], range: { low: number; high: number }): { below: FingerMark[]; above: FingerMark[] } {
   return { below: marks.filter((m) => m.midi < range.low), above: marks.filter((m) => m.midi > range.high) };
+}
+
+/** The keys the hand in focus covers: from the lowest to the highest mark of the newest chord, or null with no marks (the grey shadow, a toggle). */
+export function handSpan(view: FingerView): { low: number; high: number } | null {
+  const newest = Math.max(0, ...view.marks.map((m) => m.chord));
+  const midis = view.marks.filter((m) => m.chord === newest).map((m) => m.midi);
+  return midis.length === 0 ? null : { low: Math.min(...midis), high: Math.max(...midis) };
 }
