@@ -101,5 +101,5 @@ Measured on the reference laptop in Chrome (tap test, four runs, table above): *
 
 ## Go / no-go for the browser stack
 
-**Proposed: go for Wait mode; the maintainer decides.** Against the proposal in `docs/hardware-test-checklist.md`: Chrome on the reference laptop sees the keyboard (met), every press and release arrives with velocity (met, 158 of 158), it recovers from unplugging without a reload (met), the tap test is steady inside each run (met, spread under 20 ms), and the median is under about 100 ms in three of four runs (one run 129 ms). Edge is not tried. Tempo mode needs calibration (above) before its timing counts.
+**Go** ([d334](decisions/play.md#d334)): the maintainer tested the real keyboard and gave the go. Against the proposal in `docs/hardware-test-checklist.md`: Chrome on the reference laptop sees the keyboard (met), every press and release arrives with velocity (met, 158 of 158), it recovers from unplugging without a reload (met), the tap test is steady inside each run (met, spread under 20 ms), and the median is under about 100 ms in three of four runs (one run 129 ms). Edge is not tried. Tempo mode needs calibration (above) before its timing counts.
 
