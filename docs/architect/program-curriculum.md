@@ -72,12 +72,14 @@ type Rating = 1 | 2 | 3 | 4;                 // again, hard, good, easy: derived
 
 // core_16: plans
 type NodeKind = 'lesson' | 'piece' | 'test' | 'review' | 'milestone' | 'group';
-type PlanNode = { id: string; kind: NodeKind; ref?: string; variant?: string; title?: string; x?: number; y?: number; prize?: string };
-type PlanLink = { from: string; to: string; kind: 'needs' | 'suggests'; test?: string };   // `needs` links form no loop
+type PlanNode = { id: string; kind: NodeKind; ref?: string; variant?: string; group?: string; title?: string; x?: number; y?: number; prize?: string };   // `group`: the id of the group node holding it
+type PlanLink = { from: string; to: string; kind: 'needs' | 'suggests'; test?: string };   // `needs` links form no loop; `test`: a TestSpec id
+type TestSpec = { id: string; topics: readonly TopicId[]; items: number; generated?: boolean; written?: readonly Step[]; pass?: number };   // a test node's `ref` names one too
 type Plan = { schemaVersion: 1; id: string; nodes: readonly PlanNode[]; links: readonly PlanLink[]; template?: string };
 type Assignment = {
   plan: string; node?: string;               // a whole plan or one node
-  player: string; opens?: string; due?: string; priority?: number;
+  players: readonly string[]; group?: string;   // players by id, or a named group of players on the install
+  opens?: string; due?: string; priority?: number;
   grading?: 'medal' | 'score' | 'teacher' | 'none';
 };
 
@@ -85,7 +87,7 @@ type Assignment = {
 type Condition = { audience?: readonly ('child' | 'teen' | 'adult')[]; level?: readonly string[]; group?: readonly string[]; player?: readonly string[] };
 type Block = { id: string; kind: 'say' | 'note' | 'staff' | 'keys' | 'marks' | 'sound' | 'task'; when?: Condition; short?: boolean; teacherOnly?: boolean; data: unknown };
 type Step = { id: string; kind: 'recap' | 'show' | 'copy' | 'pitfall' | 'try' | 'playAlong' | 'check' | 'listen' | 'explain'; marksMode?: 'add' | 'replace' | 'fade'; blocks: readonly Block[] };
-type LessonSource = { schemaVersion: 2; id: string; version: number; topic: TopicId; needs: readonly TopicId[]; encompasses?: readonly Encompasses[]; steps: readonly Step[]; pieces?: readonly string[] };
+type LessonSource = { schemaVersion: 2; id: string; version: number; from?: { lesson: string; version: number }; topic: TopicId; needs: readonly TopicId[]; encompasses?: readonly Encompasses[]; steps: readonly Step[]; pieces?: readonly string[] };
 type Variant = { id: string; of: string; basedOn?: string; pinned?: number; when: Condition; ops: readonly VariantOp[] };
 type VariantOp =
   | { op: 'hide'; step?: string; block?: string }
@@ -93,17 +95,17 @@ type VariantOp =
   | { op: 'add'; after: string; step?: Step; block?: Block };
 ```
 
-Save documents (core_11, [d136](../decisions/saves.md#d136)): two new per-player documents, `knowledge` (evidence, mastery, recall cards; capped and summarised as the practice log is) and nothing else in the profile; one new per-install document, `studio` (the teacher's lessons, variants, plans and own pieces, with their versions). The curriculum document gains `plans` and `assignments` as optional fields. Each new document starts at `schemaVersion` 1 with golden fixtures; no existing document needs a version step.
+Save documents (core_11, [d136](../decisions/saves.md#d136)): one new per-player document, `knowledge` (evidence, mastery, recall cards; capped and summarised as the practice log is). What the profile already keeps stays there and is read, never copied: XP stays in the profile, learning medals in `learning` (ft_1_32); lesson medals were never saved before, so they start in `knowledge` with nothing to move; one new per-install document, `studio` (the teacher's lessons, variants, plans and own pieces, with their versions). The curriculum document gains `plans` and `assignments` as optional fields. Each new document starts at `schemaVersion` 1 with golden fixtures; no existing document needs a version step. Plans and tests are kept in the `studio` document (the teacher's) or in content (shipped).
 
 ## 4. Choices made under the axioms
 
 Each is `AX-3 provisional` until the maintainer or a playtest says otherwise; each sits where the work is reviewed.
 
-1. **Soft gates.** A node opened before its needs runs whole and keeps its medal and XP; the plan counts it done (its milestone, its prize, the teacher's done) only once its needs are done too. Nothing is locked, and racing ahead earns nothing the plan gives (AX-1). The road marks such a node "ahead".
+1. **Soft gates.** A node opened before its needs runs whole and keeps its medal and XP; the plan counts it done (its milestone, its prize, the teacher's done) only once its needs are done too. Nothing is locked, and racing ahead earns nothing the plan gives (AX-1). The road marks such a node with a neutral sign (never one that reads as forbidden), and it opens at one press like any other.
 2. **A test on a link** is a check of items drawn from the topics before the link (or written by the teacher); it passes at a first-try share of 90 percent, the AX-1 calibration line; it may be taken again any time, nothing lost. A link without a test is passed when the node before it is done.
 3. **Recall is for knowing, the evaluator for playing.** FSRS schedules recall cards (names, intervals, chords, keys, signs, short phrases); a piece's playing stays on core_12's level and trend. Spacing studies on piano are mixed and interleaving looks better, so pieces are not put on a flashcard clock; a played piece still gives its topics review credit (core_15).
 4. **The ladder never falls; recall strength does.** A topic's mastery is never lowered (AX-1.1); its recall strength fades with time and shows as a second, dotted ring on the skill chart.
-5. **Teacher's words are the teacher's.** See section 2 and d326.
+5. **Teacher's words are the teacher's.** See section 2 and d326. That holds for a lesson's short form too: a short form holding the teacher's words is shown on the teacher's card, never said by Kiur.
 6. **No countdowns.** Timed means scheduled (opens, due); answer time is measured and shown to the teacher, never a clock that pushes the student (AX-1.2).
 7. **Six skill axes** in version 1: reading, rhythm, technique, ear, theory, repertoire; the axes and what feeds them are content, so an axis (sight-reading, two hands, expression from teacher marks) is added without code.
 8. **Finger slots.** A white key has five places for a finger mark along its length and a black key three, so marks of several chords on one key never cover each other, and the place says where on the key the finger sits (deeper between black keys). The auto-fingering ([ft_1_30](../features/ft_1_30-auto-fingering.md)) fills the presets; the teacher drags to change.

@@ -15,12 +15,13 @@ AX-0: the studio's measure is how fast a teacher turns an idea into something th
 
 ## Rules
 
-1. **Where.** A page of the game (`studio.html`, as `manager.html`), opened from the teacher's screen (ft_1_26) behind the same gate and its 30-minute window, on the same laptop and save store. Plain DOM and SVG (d328): the staff and the keyboard are drawn from the core's own layouts, so the studio shows them as the game does.
+0. **A gentle start.** The first screen offers only Write a lesson and the starter for a plan; variants and conditions appear once the teacher asks for a first variant, and the assigning desk once a lesson or plan exists.
+1. **Where.** A page of the game (`studio.html`, as `manager.html`), opened from the teacher's screen (ft_1_26) behind the same gate; its 30-minute window renews with every edit and never closes live mode, on the same laptop and save store. Plain DOM and SVG (d328): the staff and the keyboard are drawn from the core's own layouts, so the studio shows them as the game does.
 2. **Lessons desk.** A lesson is a column of steps; a step is a card of blocks. A block is added from a short palette (words, teacher note, staff, keys, marks, sound, task). Marks are drawn on the step's staff and keyboard with ft_1_44's tools. Each block shows its conditions and flags as small tags.
-3. **Variants.** A bar over the lesson picks the layer: master, an intermediate or a student variant. In a variant, a changed block is tinted, a hidden one struck through, a stale text flagged with both texts and two buttons (keep mine, take the master). Preview as: a player or a condition (age band, level) shows exactly what that student gets, step by step, in the game's own lesson screen (an embedded preview of `LessonScene`).
+3. **Variants.** A bar over the lesson picks the layer: master, an intermediate or a student variant. In a variant, a changed block is tinted, a hidden one struck through, a stale text flagged with both texts and two buttons (keep mine, take the master). See it as (a player's name, or a condition) (age band, level) shows exactly what that student gets, step by step, in the game's own lesson screen (an embedded preview of `LessonScene`).
 4. **Plans desk.** A board of boxes (a lesson, piece, test, review, milestone; a group as a frame that closes to one box) joined by drawn links. A box is dragged from the side lists (the catalog by area, the teacher's lessons, the pieces). A `needs` link that would close a loop is refused with the loop drawn red. Unlinked boxes are listed. Auto-arrange lays the board out by its needs (dagre). The starter (who, how many weeks, the goal) copies a shipped plan. Every move by keyboard too (arrows move a box, Tab walks, Enter opens).
 5. **Assigning desk.** The players and groups; a plan or a node is given with the opening day, the due day, priority and grading. Reading back: per player, each topic's ladder and its last three results with a trend sign, the due cards, the skill chart (ft_1_47), answer times, and a place to give a teacher's mark (core_14).
-6. **Live mode.** The teacher runs a lesson on the laptop with the student at the keyboard: the steps advance on the teacher's press (or on the student's played task), the teacher's notes show on a second window or the phone page (ft_Y_18), and a pen draws over the screen; a drawing can be kept into the step as marks.
+6. **Live mode.** The teacher runs a lesson on the laptop with the student at the keyboard: the steps advance on the teacher's press (or on the student's played task), the teacher's notes show on a second window or the phone page (ft_Y_18), and a pen draws over the screen; a drawing can be kept into the step as marks. The pen has one plain exit, and while live mode is on a frame shows what the student's screen shows, so teacher-only notes never reach it.
 7. **Undo** for every edit, by step; nothing is lost on a closed tab (each change saved to the studio document as it is made, versions kept by core_17).
 8. **Print.** A plan prints as its board and a numbered outline; a lesson prints as its steps with pictures, for the teacher's folder.
 
@@ -38,7 +39,8 @@ AX-0: the studio's measure is how fast a teacher turns an idea into something th
 ## Acceptance criteria
 
 - **ft_1_43.AC1** The studio opens only through the teacher's gate and shows the same players and pieces as the game.
-- **ft_1_43.AC2** A lesson written in the studio plays in the lesson screen as written, and Preview as shows the resolved variant of a chosen player before it is saved.
+- **ft_1_43.AC2** A lesson written in the studio plays in the lesson screen as written.
+- **ft_1_43.AC6** See it as shows the resolved variant of a chosen player before it is saved, with no teacher-only block in it.
 - **ft_1_43.AC3** On the plans desk a `needs` link that would close a loop is refused with the loop shown, and every action can be done by keyboard.
 - **ft_1_43.AC4** Every edit can be undone, and a closed tab loses nothing that was shown as saved.
 - **ft_1_43.AC5** A teacher writes a three-step lesson with one variant and assigns it in under ten minutes the first time. [human]

@@ -19,7 +19,7 @@ AX-0: every card is answered on the keys from the staff or by ear. AX-1: a forgo
 2. **Schedule.** FSRS through `ts-fsrs` (MIT): each card keeps stability, difficulty, due day, reps and lapses; the target recall is 90 percent. `AX-3 provisional:` FSRS's default parameters; fitting them to the player's own review log is a later slice.
 3. **Rating** from what was played, never a button: wrong first try is again (1); right after a hint or slower than twice the player's median for that kind is hard (2); right is good (3); right and faster than half the median is easy (4). `AX-3 provisional:` the factors, in a new content/curriculum/recall.json.
 4. **Credit down the graph.** Evidence on a topic gives each topic it encompasses a part of a review (its weight times the share right), which pushes back that card's due day but never brings it forward; a card reviewed long before it was due gets little credit (the idea of fractional implicit repetition). So a student who plays seventh chords is not asked for triads.
-5. **The daily queue.** At most `dailyCards` due cards a day, most overdue first, mixed across topics (interleaved, never one topic in a row twice). `AX-3 provisional:` 6. A card not asked today stays due; nothing piles into a debt the student sees.
+5. **The daily queue.** At most `dailyCards` due cards a day, most overdue first, mixed across topics (interleaved: never one topic twice in a row while another is due). `AX-3 provisional:` 6. A card not asked today stays due; nothing piles into a debt the student sees.
 6. **Pieces stay on the evaluator.** A piece is never a recall card; its level and trend are core_12's. Its play gives credit to its topics (rule 4).
 7. **The log.** Each review is kept in the knowledge document (core_14) with day, rating and answer time, so the parameters can be fitted later and the teacher can read it.
 
@@ -37,7 +37,7 @@ AX-0: every card is answered on the keys from the staff or by ear. AX-1: a forgo
 - **core_15.AC1** A card's next due day follows FSRS from its rating and the days since its last review (a test against `ts-fsrs` with fixed inputs).
 - **core_15.AC2** The rating is derived from the first try, hints and answer time by the content's rules; the student is never asked to rate.
 - **core_15.AC3** A review of a topic credits the topics it encompasses by weight, pushes their due days back and never forward.
-- **core_15.AC4** The daily queue holds at most `dailyCards`, most overdue first, never the same topic twice in a row.
+- **core_15.AC4** The daily queue holds at most `dailyCards`, most overdue first, never the same topic twice in a row when another topic is due.
 - **core_15.AC5** A missed card loses nothing earned: no XP, medal or ladder step is lowered.
 
 ## TODO
