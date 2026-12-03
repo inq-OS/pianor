@@ -1,0 +1,85 @@
+// Covers ft_1_49.AC2, ft_1_49.AC3, ft_1_49.AC5, ft_1_49.AC8.
+// The stand's eye opens First sight (ft_1_49 slice 2): a new passage on the staff, played in Tempo mode on the strict clock.
+// Nothing played: every note is missed and the passage still ends at its last bar; numbers stand by the staff and the first
+// play is counted (+XP, one record), the same passage again is not. The cover hides the notes being played.
+import { type Page } from '@playwright/test';
+import { expect, test } from './fixtures';
+import { clickButton, expectNoErrors, openFromStand, openGame, playWithVirtualPiano, profileButton, reachButton, sceneTexts, totalXp, waitForScene } from './helpers';
+
+const SCENE = 'firstSight';
+type View = {
+  passage: { seed: string; chart: { notes: unknown[]; bars: unknown[]; tempoMap: { bpm: number }[] } };
+  result: { measures: { notes: number; rightOnTime: number }; counted: { xp: { total: number } } | null } | null;
+  session: { transport: { started: boolean }; staffView: { coverSpans: unknown[] } | null } | null;
+  setFrame(change: { bpm?: number; bars?: number; level?: number }): void;
+  cover: string;
+};
+/** What the screen holds now, read in one go. */
+const snap = (page: Page) => page.evaluate((key) => {
+  const v = window.__game.scene.getScene(key) as unknown as View;
+  return {
+    seed: v.passage.seed, bpm: v.passage.chart.tempoMap[0]!.bpm, bars: v.passage.chart.bars.length, notes: v.passage.chart.notes.length, done: v.result !== null,
+    measures: v.result?.measures ?? null, counted: v.result?.counted ?? null, covers: v.session?.staffView?.coverSpans.length ?? 0,
+  };
+}, SCENE);
+const logSize = (page: Page) => page.evaluate(() => (window.__game.registry.get('context') as { profiles: { sightLog: { passages: unknown[] } } }).profiles.sightLog.passages.length);
+
+const openSight = async (page: Page) => {
+  const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
+  await clickButton(page, 'profiles', await profileButton(page, 'TUVI'));
+  await waitForScene(page, 'profile');
+  await openFromStand(page, 'First sight');
+  await waitForScene(page, SCENE);
+  // the shortest, fastest frame keeps the test short: four bars at the fastest tempo
+  await page.evaluate((key) => (window.__game.scene.getScene(key) as unknown as View).setFrame({ bars: 4, bpm: 144 }), SCENE);
+  // the passage is written once the frame settles
+  await expect.poll(() => snap(page).then((x) => x.bpm)).toBe(144);
+  return errors;
+};
+
+test.describe('First sight (ft_1_49)', () => {
+  test('ft_1_49.AC2 ft_1_49.AC5 ft_1_49.AC8 a passage never waits and ends at its last bar; only its first play counts', async ({ page }) => {
+    const errors = await openSight(page);
+    const { bars, notes, seed } = await snap(page);
+    expect(bars).toBe(4);
+    const before = await totalXp(page);
+    // any key starts the count-in; then nothing is played and the clock runs on to the end
+    await playWithVirtualPiano(page, [60]);
+    await expect.poll(() => snap(page).then((x) => x.done), { timeout: 30_000 }).toBe(true);
+    expect((await snap(page)).measures).toMatchObject({ notes, rightOnTime: 0 });
+    expect(await logSize(page)).toBe(1);
+    await expect.poll(() => totalXp(page)).toBe(before + 1);
+    // numbers only by the staff: the count, the pulse's percent and the XP (d312)
+    const texts = await sceneTexts(page, SCENE);
+    expect(texts).toContain(`0/${notes}`);
+    expect(texts).toContain('0%');
+    expect(texts).toContain('+1 XP');
+    // the same passage again: played and measured, never counted
+    await clickButton(page, SCENE, await reachButton(page, SCENE, 'Same passage again: not counted'));
+    await expect.poll(() => snap(page).then((x) => x.done)).toBe(false);
+    expect((await snap(page)).seed).toBe(seed);
+    await playWithVirtualPiano(page, [60]);
+    await expect.poll(() => snap(page).then((x) => x.done), { timeout: 30_000 }).toBe(true);
+    expect((await snap(page)).counted).toBeNull();
+    expect(await logSize(page)).toBe(1);
+    expect(await sceneTexts(page, SCENE)).not.toContain('+1 XP');
+    // a key after the result brings a new passage
+    await page.waitForTimeout(2100);
+    await playWithVirtualPiano(page, [60]);
+    await expect.poll(() => snap(page).then((x) => x.seed)).not.toBe(seed);
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_49.AC3 the cover lies over the notes being played, and goes when the passage is over', async ({ page }) => {
+    const errors = await openSight(page);
+    await page.evaluate((key) => {
+      (window.__game.scene.getScene(key) as unknown as View).cover = 'bar';
+    }, SCENE);
+    expect((await snap(page)).covers).toBe(0);
+    await playWithVirtualPiano(page, [60]);
+    await expect.poll(() => snap(page).then((x) => x.covers), { timeout: 15_000 }).toBeGreaterThan(0);
+    await expect.poll(() => snap(page).then((x) => x.done), { timeout: 30_000 }).toBe(true);
+    expect((await snap(page)).covers).toBe(0);
+    expectNoErrors(errors);
+  });
+});

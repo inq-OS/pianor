@@ -1622,6 +1622,30 @@ export const strings = {
   'manager.hands.both': 'both hands',
   'manager.hands.RH': 'right hand',
   'manager.hands.LH': 'left hand',
+
+  // First sight (ft_1_49): the stand's name, the menus' and tooltips' words; in play only numbers (d312)
+  'room.sight': 'First sight',
+  'sight.focusTip': 'Focus: what the passages train',
+  'sight.focus.any': 'Any music',
+  'sight.focus.piece': 'Like my piece',
+  'sight.focus.intervals': 'Intervals up to {n}',
+  'sight.focus.rhythm': 'Rhythm patterns',
+  'sight.focus.key': 'One key',
+  'sight.focus.staves': 'Both hands',
+  'sight.chromaticTip': 'Neighbour notes outside the key',
+  'sight.coverTip': 'Cover: hide the notes being played',
+  'sight.cover.none': 'No cover',
+  'sight.cover.beat': 'Cover the beat',
+  'sight.cover.bar': 'Cover the bar',
+  'sight.levelTip': 'Level of the passages',
+  'sight.barsTip': 'Bars in a passage',
+  'sight.tempoTip': 'Tempo: beats a minute',
+  'sight.clickTip': 'Click',
+  'sight.baselineTip': 'Baseline: 10 passages, again every four weeks',
+  'sight.newTip': 'New passage (or any key)',
+  'sight.againTip': 'Same passage again: not counted',
+  'sight.count': '{n}/{of}',
+  'sight.xp': '+{xp} XP',
 } as const;
 
 export type StringKey = keyof typeof strings;

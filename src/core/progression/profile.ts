@@ -1,3 +1,4 @@
+import { sightLogSchema } from '../sight/log';
 import { z } from 'zod';
 import { DEFAULT_BAR_NUMBER_SETTINGS, barNumberSettingsSchema } from '../layout/barNumbers';
 import { DEFAULT_EAR_TRAINER_SETTINGS, earTrainerSettingsSchema } from '../trainer/earSettings';
@@ -210,6 +211,11 @@ export const profileSchema = z
      * absent reads as no piece started.
      */
     learning: z.record(z.string().min(1), learnProgressSchema).optional(),
+    /**
+     * First sight (ft_1_49 rule 11): the counted passages, the staircase's frame and the reading baselines. Optional, no
+     * version bump (d069): absent reads as an empty log.
+     */
+    sight: sightLogSchema.optional(),
   })
   .superRefine((profile, ctx) => {
     profile.tugs.forEach((b, i) => {
