@@ -2,7 +2,9 @@
  * The staircase of First sight (ft_1_49 rule 10, AX-1): after each counted passage the next frame is one step harder when
  * enough of the latest passages at this frame reached the line, one step easier when enough were under the lower line.
  * Up goes the tempo, then a bar, then the next level of the table (whose tempo and bars step back by the two before), so
- * every step down is the exact way back. The student or the teacher may set any frame; a step goes on from it. Pure.
+ * every step down is the exact way back. At a limit (the fastest tempo, the most bars) a step that cannot be taken is
+ * skipped, and from such a frame the way back may differ by that step: every frame stays inside the limits. The student
+ * or the teacher may set any frame; a step goes on from it. Pure.
  */
 import type { SightRules } from './rules';
 

@@ -84,7 +84,7 @@ Check: `tools/piece/previewApi.test.ts` "approves a clean draft and changes noth
 Five generators (five-finger, scale, reading-drill, echo, phrase) run through `checkPiece`; output is a pure function of the request and seed (`src/core/random.ts`), with no melody in the source. A candidate is rejected when eight notes in a row (scale steps plus lengths) also appear in a human-written piece, and a content test regenerates committed generated pieces to catch drift. Generated titles carry the level (`Note Hunt 3.1`). The agent loop is `docs/authoring/au07-agent-composing.md`: compose, lint until clean, build, never approve.
 
 
-Check: `tools/generate/generate.test.ts` "makes pieces that pass piece:lint with no error and no warning, for many seeds (property)"; `tools/generate/generate.test.ts` "byte for byte, for every kind, and a different seed gives a different piece"; `src/core/generate/similarity.test.ts` "finds a run of eight notes that also appears in a known melody"
+Check: `tools/generate/generate.test.ts` "makes pieces that pass piece:lint with no error and no warning, for many seeds (property)"; `tools/generate/generate.test.ts` "byte for byte, for every kind, and a different seed gives a different piece"; `tools/generate/similarity.test.ts` "finds a run of eight notes that also appears in a known melody"
 
 ## d050
 

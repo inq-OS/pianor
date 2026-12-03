@@ -1,9 +1,9 @@
 // Covers ft_0_12.AC3.
-import handsTogether from '../../../tests/golden/hands-together.chart.json';
-import littleSteps from '../../../tests/golden/little-steps.chart.json';
+import handsTogether from '../../tests/golden/hands-together.chart.json';
+import littleSteps from '../../tests/golden/little-steps.chart.json';
 import { describe, expect, it } from 'vitest';
-import { chartSchema } from '../chart';
-import { melodiesOf, referenceWindows, sharesWindow, windowKeys, type MelodyNote } from './similarity';
+import { chartSchema } from '../../src/core/chart';
+import { melodiesOf, referenceWindows, sharesWindow, windowKeys, type MelodyNote } from '../../src/core/generate/similarity';
 
 const GOLDEN = { 'hands-together': handsTogether, 'little-steps': littleSteps } as const;
 const golden = (name: keyof typeof GOLDEN) => chartSchema.parse(GOLDEN[name]);

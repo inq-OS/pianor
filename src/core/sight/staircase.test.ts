@@ -48,6 +48,14 @@ describe('the First sight staircase', () => {
     expect(up.frame.bpm).toBeLessThanOrEqual(rules.bpm.max);
     expect(up.frame.bars).toBeLessThanOrEqual(rules.bars.max);
     expect(up.frame.level).toBe(7);
+    // at the fastest tempo the tempo step is skipped: a bar more, and the next level stays inside the limits
+    const fastest: Frame = { level: 2, bars: 4, bpm: rules.bpm.max, climb: 0 };
+    const bar = nextFrame(fastest, at(fastest, [1, 1, 1]), rules, MAX_LEVEL);
+    expect(bar.frame).toEqual({ level: 2, bars: 5, bpm: rules.bpm.max, climb: 2 });
+    const level = nextFrame(bar.frame, at(bar.frame, [1, 1, 1]), rules, MAX_LEVEL).frame;
+    expect(level.level).toBe(3);
+    expect(level.bpm).toBeGreaterThanOrEqual(rules.bpm.min);
+    expect(level.bpm).toBeLessThanOrEqual(rules.bpm.max);
     const low: Frame = { level: 1, bars: 4, bpm: 40, climb: 0 };
     expect(nextFrame(low, at(low, [0, 0, 0]), rules, MAX_LEVEL)).toEqual({ frame: low, step: null });
   });
