@@ -35,5 +35,12 @@ All AX-3 provisional until built and tried; numbers are content, not code.
 ## Parts
 
 - TODO(builder, R3): a wrong key's onset counted for rhythm (core_12.AC2's last words): `WrongNoteJudged` carries no timing, so today only the notes pressed right (first try or later) give onsets. Needs a judge event change (`docs/futureproofing.md` 1.3, the event version as in d093): ask the architect first.
+- TODO(builder, R3): one meaning of timing in the play score: `playScore` counts notes on time while `runScore` (`fromLog.ts`) uses the 0..100 bar timing score; test the same data both ways ([program-curriculum.md](../architect/program-curriculum.md) section 5).
+- TODO(builder, R3): keep a short summary per whole play beside the bars, so the 600 bar plays a piece keep (about nine whole plays of a 64-bar piece) never cut the evaluator's window of 10.
+- TODO(builder, R3): a level says its mode; Wait and Tempo plays are not mixed in one level unless the window asks for it.
+- TODO(builder, R3): a whole play with a restarted bar counts as a play, with the restart kept as a fact (`wholePiecePlays`).
+- TODO(builder, R3): cap the expected level at 100, so gold stays reachable with base 100 and priority 10.
+- TODO(builder, R3): keep Wait mode's interval error per hand in `HandBar` as an optional field (d069.3); the judge measures it and it is dropped today.
+- The wrong key's onset (the first tag above) is approved as an optional field on `WrongNoteJudged` ([d325](../decisions/game.md#d325)).
 - ft_1_26 (released early): the teacher's first screen reads this feature's statuses (ft_1_26); the query part is tagged there.
 - Later (stage 3): requirement rules per bar and hand with AND/OR, the test, spaced repetition and the memory trainer.
