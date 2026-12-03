@@ -1,4 +1,4 @@
-import { tieChain, tieLinks, type Chart } from '../chart';
+import { tieChain, tieLinks, type Chart, type TieLinks } from '../chart';
 import type { Transport } from '../transport';
 import { classifyWrongNote } from './classify';
 import { ResultTracker } from './results';
@@ -66,7 +66,8 @@ interface OpenHold {
  * - Every step has a window around its time: `windowMs` either side, cut to half the gap to the step before and after,
  *   so the windows of neighbouring steps never overlap and a press belongs to exactly one step.
  * - A right key in the window is judged with its timing (early or late, a score); a wrong key in the window is a wrong note
- *   but time goes on; a key outside every window is ignored. When a window has passed (`advance`), the notes still not
+ *   but time goes on; a key outside every window is ignored, except a wrong key while a key of the step before is still
+ *   held, which is a stray of that step and a wrong note of it. The score is scaled to the window as cut (`timingOf`). When a window has passed (`advance`), the notes still not
  *   pressed are missed and the step is over: the piece never waits.
  * - Pitch rules (wrong-note reasons, chords, the together bonus) are those of Wait mode.
  * - Holds (d093, unless `gradeHold` is off): a right note's score is its press score times a hold factor (`holdOf`), known
@@ -106,6 +107,7 @@ export class TempoMode implements PlayMode {
   private waited = false;
   /** The following clock: the last step played in full and its first press. */
   private lastPlayed: { index: number; pressMs: number } | null = null;
+  private readonly links: TieLinks;
   /** Per chart note: the tick where it (its tie chain) ends. */
   private readonly endTicks: number[];
   /** Open holds by key: MIDI releases a key before it can be pressed again, so one per key. */
@@ -129,6 +131,7 @@ export class TempoMode implements PlayMode {
     this.holdRules = options.hold ?? DEFAULT_HOLD_RULES;
     this.tracker = new ResultTracker(chart, this.steps, true, this.gradeHold);
     const links = tieLinks(chart, new Set(chart.tracks.filter((t) => t.role === 'play').map((t) => t.id)));
+    this.links = links;
     this.endTicks = chart.notes.map((note, i) => {
       const last = tieChain(links, i).at(-1);
       const end = last === undefined ? note : chart.notes[last]!;
@@ -262,8 +265,8 @@ export class TempoMode implements PlayMode {
   }
 
   private finishStep(step: PlayStep, timeMs: number): JudgeEvent[] {
-    const missedAll = step.noteIndices.every((i) => this.progress[i] === 'missed');
-    for (const tied of step.tiedNoteIndices) this.progress[tied] = missedAll ? 'missed' : 'correct';
+    // a tied note goes with the note it is tied from: right when that key was pressed, missed when not
+    for (const root of step.noteIndices) for (const tied of tieChain(this.links, root)) this.progress[tied] = this.progress[root]!;
     if (step.hands.length === 2) {
       const spread = this.pressTimes.length > 0 ? Math.max(...this.pressTimes) - Math.min(...this.pressTimes) : 0;
       const together = this.wrongsInStep === 0 && this.missedInStep === 0 && spread <= this.togetherWindowMs;
@@ -299,6 +302,10 @@ export class TempoMode implements PlayMode {
     // and once the step before is done none is too early either (the count-in before the first step is still no note)
     const rightKey = step.noteIndices.some((i) => !this.pressed.has(i) && this.chart.notes[i]!.midi === event.midi);
     const early = event.timeMs < from && !(this.follow && step.index > 0 && rightKey); // a wrong key before the window stays no note
+    if (early && !rightKey) {
+      const stray = this.strayAfter(event);
+      if (stray) return [...events, stray];
+    }
     if (early || (event.timeMs > to && !this.follow)) return events;
 
     const awaiting = step.noteIndices.filter((i) => !this.pressed.has(i));
@@ -317,8 +324,11 @@ export class TempoMode implements PlayMode {
       return [...events, judged];
     }
 
-    const errorMs = event.timeMs - this.timeOf(step.index);
-    const timing = timingOf(errorMs, this.windows);
+    const at = this.timeOf(step.index);
+    const errorMs = event.timeMs - at;
+    // scored against the window as it was cut on that side; a note the following clock waited for is late, whatever its window
+    const scored = timingOf(errorMs, this.windows, errorMs < 0 ? at - from : to - at);
+    const timing: NoteTiming = this.follow && this.waited ? { ...scored, verdict: 'late', score: 0 } : scored;
     const firstTry = this.wrongsInStep === 0;
     this.pressed.add(match);
     this.pressTimes.push(event.timeMs);
@@ -359,6 +369,28 @@ export class TempoMode implements PlayMode {
     if (!keys.every((midi) => this.held.has(midi))) return [];
     this.transport.startAtTick(first.tick, event.timeMs);
     return keys.flatMap((midi) => this.handle({ ...event, kind: 'on', midi }));
+  }
+
+  /**
+   * A wrong key pressed before the open step's window while the step before still has a key held (its results are not in):
+   * a stray key with that note or chord, so a wrong note of that step (core_01 rule 3). A key of either step, a grace or an
+   * ornament is no stray. Without hold grading a step's results are in at its last press, so nothing counts as a stray.
+   */
+  private strayAfter(event: NoteEvent): NoteJudged | null {
+    const step = this.steps[this.stepIndex - 1];
+    if (!step || this.holdsLeft[step.index]! === 0) return null;
+    const open = this.steps[this.stepIndex];
+    const keyOf = (s: PlayStep | undefined) => s !== undefined && s.noteIndices.some((i) => this.chart.notes[i]!.midi === event.midi);
+    if (keyOf(step) || keyOf(open)) return null;
+    if (this.isGracePress(event.midi, event.timeMs) || this.isOrnamentPress(event.midi, event.timeMs)) return null;
+    const diagnosis = classifyWrongNote(event.midi, step.noteIndices.map((i) => this.chart.notes[i]!.midi));
+    this.tracker.recordMistake(step.index);
+    const judged: NoteJudged = {
+      v: JUDGE_EVENT_VERSION, type: 'NoteJudged', verdict: 'wrong', timeMs: event.timeMs, stepIndex: step.index, bar: step.bar,
+      hints: { ...this.hints }, midi: event.midi, ...diagnosis,
+    };
+    this.lastJudged = judged;
+    return judged;
   }
 
   /** A press of `midi` at `timeMs` is the grace note of the open step or a later one: at most `GRACE_EARLY_MS` before its time. */

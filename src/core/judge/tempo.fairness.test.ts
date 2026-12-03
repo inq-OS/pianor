@@ -1,0 +1,125 @@
+// Covers core_01.AC2 and core_01.AC12: the timing score and the waited note are fair at any speed, and a stray key
+// pressed with a right chord is a wrong note.
+import { describe, expect, it } from 'vitest';
+import { chartWith } from '../../../tests/helpers/charts';
+import { Transport } from '../transport';
+import { TempoMode } from './tempo';
+import { DEFAULT_FOLLOW_RULES, DEFAULT_TEMPO_WINDOWS, timingOf } from './timing';
+import type { CorrectNoteJudged, JudgeEvent, NoteEvent, PieceCompleted, WrongNoteJudged } from './types';
+
+const on = (midi: number, timeMs: number): NoteEvent => ({ kind: 'on', midi, velocity: 80, timeMs, source: 'test' });
+const off = (midi: number, timeMs: number): NoteEvent => ({ kind: 'off', midi, velocity: 0, timeMs, source: 'test' });
+const rights = (events: JudgeEvent[]) => events.filter((e): e is CorrectNoteJudged => e.type === 'NoteJudged' && e.verdict === 'correct');
+const wrongs = (events: JudgeEvent[]) => events.filter((e): e is WrongNoteJudged => e.type === 'NoteJudged' && e.verdict === 'wrong');
+const piece = (events: JudgeEvent[]) => events.find((e): e is PieceCompleted => e.type === 'PieceCompleted');
+
+// eighths at 120 bpm: 250 ms apart, so each window is cut to 125 ms either side (shorter than the 150 ms on-time band)
+const EIGHTH = 240;
+const GAP = 250;
+const eighths = chartWith([60, 62, 64, 65, 67, 69, 71, 72].map((midi, i) => ({ tick: i * EIGHTH, dur: EIGHTH, midi })));
+
+describe('timingOf scaled to the cut window', () => {
+  it('core_01.AC2 a full window keeps the old scores', () => {
+    const w = DEFAULT_TEMPO_WINDOWS;
+    for (const ms of [0, 60, 100, 150, 200, 300, 400, 500, -250]) expect(timingOf(ms, w, w.windowMs)).toEqual(timingOf(ms, w));
+  });
+
+  it('core_01.AC2 at speed a press at the edge of its cut window scores 0, not 100', () => {
+    const side = GAP / 2;
+    expect(timingOf(side - 1, DEFAULT_TEMPO_WINDOWS, side).score).toBeLessThan(5);
+    expect(timingOf(side, DEFAULT_TEMPO_WINDOWS, side)).toMatchObject({ verdict: 'late', score: 0 });
+    expect(timingOf(-side, DEFAULT_TEMPO_WINDOWS, side)).toMatchObject({ verdict: 'early', score: 0 });
+    // dead on is still perfect, and the scores fall as the press moves away
+    expect(timingOf(0, DEFAULT_TEMPO_WINDOWS, side).score).toBe(100);
+    const scores = [0, 20, 40, 60, 80, 100, 120].map((ms) => timingOf(ms, DEFAULT_TEMPO_WINDOWS, side).score);
+    expect(scores).toEqual([...scores].sort((a, b) => b - a));
+    expect(new Set(scores).size).toBeGreaterThan(4);
+  });
+
+  it('core_01.AC2 the perfect band never shrinks below the jitter floor of a USB keyboard', () => {
+    expect(timingOf(15, DEFAULT_TEMPO_WINDOWS, 40).score).toBe(100);
+  });
+
+  it('core_01.AC2 eighths played 100 ms late at 120 bpm score low, not 100', () => {
+    const transport = new Transport(eighths, { countInBars: 0 });
+    const mode = new TempoMode(eighths, transport, { gradeHold: false, start: 'firstNote' });
+    mode.handle(on(60, 1000));
+    const late = rights(mode.handle(on(62, 1000 + GAP + 100)));
+    expect(late[0]!.timing).toMatchObject({ verdict: 'late' });
+    expect(late[0]!.timing!.score).toBeLessThan(40);
+  });
+});
+
+describe('the following clock: a waited note is late', () => {
+  it('core_01.AC12 a note waited for at speed is never on time and scores 0', () => {
+    const transport = new Transport(eighths, { countInBars: 0 });
+    const mode = new TempoMode(eighths, transport, { gradeHold: false, start: 'firstNote', follow: DEFAULT_FOLLOW_RULES });
+    mode.handle(on(60, 1000));
+    for (const t of [1200, 1500, 2000, 3000]) mode.advance(t);
+    const waited = rights(mode.handle(on(62, 3100)));
+    expect(waited).toHaveLength(1);
+    expect(waited[0]!.timing).toMatchObject({ verdict: 'late', score: 0 });
+  });
+
+  it('core_01.AC12 a note pressed in its window after no wait keeps its own timing', () => {
+    const transport = new Transport(eighths, { countInBars: 0 });
+    const mode = new TempoMode(eighths, transport, { gradeHold: false, start: 'firstNote', follow: DEFAULT_FOLLOW_RULES });
+    mode.handle(on(60, 1000));
+    expect(rights(mode.handle(on(62, 1000 + GAP)))[0]!.timing).toMatchObject({ verdict: 'on-time', score: 100 });
+  });
+});
+
+describe('a stray key with a right chord (Tempo mode)', () => {
+  // a C major triad on beat 1, then E on beat 3, at 120 bpm
+  const triad = chartWith([
+    { tick: 0, dur: 960, midi: 60 }, { tick: 0, dur: 960, midi: 64 }, { tick: 0, dur: 960, midi: 67 },
+    { tick: 960, dur: 960, midi: 64 },
+  ]);
+
+  function play(stray: number, strayMs: number, releaseMs = 1950) {
+    const transport = new Transport(triad, { countInBars: 0 });
+    const mode = new TempoMode(triad, transport, { start: 'firstNote' });
+    const chord = [60, 64, 67].map((midi, i) => ({ ms: 1000 + 5 * i, event: on(midi, 1000 + 5 * i) }));
+    const rest = [{ ms: strayMs, event: on(stray, strayMs) }, { ms: strayMs + 40, event: off(stray, strayMs + 40) }];
+    const lets = [60, 64, 67].map((midi) => ({ ms: releaseMs, event: off(midi, releaseMs) }));
+    const events = [...chord, ...rest, ...lets].sort((a, b) => a.ms - b.ms).flatMap(({ event }) => mode.handle(event));
+    events.push(...mode.handle(on(64, 2000)), ...mode.handle(off(64, 3000)), ...mode.advance(4000));
+    return events;
+  }
+
+  it('core_01.AC2 a neighbour key pressed just after the chord is a wrong note of the chord', () => {
+    const events = play(65, 1015);
+    const wrong = wrongs(events);
+    expect(wrong).toHaveLength(1);
+    expect(wrong[0]).toMatchObject({ stepIndex: 0, midi: 65 });
+    expect(piece(events)!.result.mistakes).toBe(1);
+  });
+
+  it('core_01.AC2 a key of the chord pressed again is no mistake', () => {
+    expect(wrongs(play(64, 1100))).toEqual([]);
+  });
+
+  it('core_01.AC2 a key pressed once the chord is let go, before the next window, is no note', () => {
+    // the chord is let go at 1400; the next note's window opens 400 ms before 2000
+    expect(wrongs(play(65, 1500, 1400))).toEqual([]);
+  });
+
+  it('core_01.AC2 a neighbour key while the chord is still held is a wrong note of the chord', () => {
+    expect(wrongs(play(65, 1300))).toMatchObject([{ stepIndex: 0, midi: 65 }]);
+  });
+});
+
+describe('tied notes after a chord with a missed key (Tempo mode)', () => {
+  it('core_01.AC2 a tied note goes with the key it is tied from: right when pressed, missed when not', () => {
+    const tied = chartWith([
+      { tick: 0, dur: 1920, midi: 60, tieNext: true }, { tick: 0, dur: 1920, midi: 64, tieNext: true },
+      { tick: 1920, dur: 480, midi: 60 }, { tick: 1920, dur: 480, midi: 64 }, { tick: 2400, dur: 480, midi: 62 },
+    ]);
+    const transport = new Transport(tied, { countInBars: 0 });
+    const mode = new TempoMode(tied, transport, { gradeHold: false });
+    mode.handle(on(0, 1000)); // starts the clock: the chord falls at 1000
+    mode.handle(on(60, 1000));
+    mode.advance(1500); // E is never pressed: its window runs out
+    expect(mode.getState().noteProgress.slice(0, 4)).toEqual(['correct', 'missed', 'correct', 'missed']);
+  });
+});
