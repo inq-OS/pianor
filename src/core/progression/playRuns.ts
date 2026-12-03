@@ -23,13 +23,17 @@ function goesOn(before: BarPlay, b: BarPlay): 'next' | 'back' | null {
   return null;
 }
 
-/** The whole-piece bars (no section) of `piece` in `bars`, cut into runs, oldest first. */
-export function barRuns(bars: readonly BarPlay[], piece: string): BarRun[] {
+/**
+ * The whole-piece bars (no section) of `piece` in `bars`, cut into runs, oldest first. With `barCount` a run also ends at the
+ * piece's last bar, so a play started again from a later bar right after a whole play is a new run (the log's cap has no bar
+ * count and joins them: AX-3 provisional, it needs a run of the whole piece followed at once by such a start).
+ */
+export function barRuns(bars: readonly BarPlay[], piece: string, barCount?: number): BarRun[] {
   const runs: { bars: BarPlay[]; restarts: number }[] = [];
   let before: BarPlay | undefined;
   for (const b of bars) {
     if (b.pieceId !== piece || b.section !== null) continue;
-    const step = before === undefined ? null : goesOn(before, b);
+    const step = before === undefined || before.bar === (barCount ?? 0) - 1 ? null : goesOn(before, b);
     if (step === null) runs.push({ bars: [b], restarts: 0 });
     else {
       const run = runs[runs.length - 1]!;

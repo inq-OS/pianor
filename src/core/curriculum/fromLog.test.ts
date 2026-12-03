@@ -157,6 +157,12 @@ describe('a whole play that went back to a bar (core_12)', () => {
     expect(playResultsFromLog({ bars: [bar(0), bar(2)] }, 'p', 3, dayOf, DEFAULT_EVALUATION_RULES)).toEqual([]);
   });
 
+  it('a whole play followed at once by a play started again from a later bar stays a whole play', () => {
+    const plays = playResultsFromLog({ bars: [bar(0), bar(1), bar(2), bar(1), bar(2)] }, 'p', 3, dayOf, DEFAULT_EVALUATION_RULES);
+    expect(plays).toHaveLength(1);
+    expect(plays[0]!.restarts).toBeUndefined();
+  });
+
   it('a clean play that went back is still clean', () => {
     expect(cleanPlaysSince({ bars: [bar(0), bar(1), bar(1), bar(2)] }, 'p', 3, '1998-11-01T00:00:00.000Z')).toBe(1);
   });

@@ -14,7 +14,7 @@ import type { HandMeasure, PlayResult } from './play';
  * that went back to an earlier bar and played on to the end is one play (`barRuns`).
  */
 export function wholePiecePlays(log: PracticeLog, piece: PieceId, barCount: number): BarPlay[][] {
-  return barRuns(log.bars, piece)
+  return barRuns(log.bars, piece, barCount)
     .filter((run) => run.bars[0]!.bar === 0 && run.bars[run.bars.length - 1]!.bar === barCount - 1)
     .map((run) => [...run.bars]);
 }
@@ -25,7 +25,7 @@ export function wholePiecePlays(log: PracticeLog, piece: PieceId, barCount: numb
  */
 function wholePlays(log: PracticeLog, piece: PieceId, barCount: number): PlaySummary[] {
   const kept = (log.wholePlays ?? []).filter((s) => s.pieceId === piece && s.lastBar === barCount - 1);
-  const inBars = barRuns(log.bars, piece)
+  const inBars = barRuns(log.bars, piece, barCount)
     .filter((run) => run.bars[0]!.bar === 0 && run.bars[run.bars.length - 1]!.bar === barCount - 1)
     .map(summarize);
   return [...kept, ...inBars];
