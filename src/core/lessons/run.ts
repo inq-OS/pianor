@@ -6,6 +6,7 @@
 import { classifyWrongNote } from '../judge/classify';
 import type { NoteEvent, WrongReason } from '../judge/types';
 import { medalOf, type Medal } from '../learn/progress';
+import { flatPay, type TrainerPay } from '../progression/trainerReward';
 import { lessonItems, type Lesson, type LessonItem, type LessonMark } from './lesson';
 
 export type LessonStep = 'show' | 'copy' | 'pitfall' | 'try' | 'playAlong' | 'check' | 'done';
@@ -19,8 +20,6 @@ export const LESSON_RULES = {
    * first `litUntil`, then only after `afterWrong` wrong presses until `afterWrongUntil`, then never (ft_Y_06's rule).
    */
   fade: { litUntil: 2, afterWrongUntil: 4, afterWrong: 2 },
-  /** Theory XP for each right note after the show, as the scales and chords trainer gives (ft_1_29). */
-  xpPerNote: 10,
 } as const;
 
 /** What the staff shows now: its notes, what is to be played, how much of it is played, and the step's marks. */
@@ -48,7 +47,8 @@ export class LessonRun {
   private result: Medal | null = null;
   private tryRound = 0;
 
-  constructor(private readonly lesson: Lesson, private readonly seed: string) {}
+  /** `pay` pays a right note (`lesson:<id>:<midi>`) by the lesson's place and how new the note is (ft_0_10 reward signals). */
+  constructor(private readonly lesson: Lesson, private readonly seed: string, private readonly pay: TrainerPay = flatPay) {}
 
   step(): LessonStep {
     return ORDER[this.stepIndex]!;
@@ -92,7 +92,7 @@ export class LessonRun {
       return { verdict: 'wrong', midi: event.midi, reason, pitfall: asked && reason === this.lesson.pitfall.reason };
     }
     this.played += 1;
-    this.earned += LESSON_RULES.xpPerNote;
+    this.earned += this.pay(`lesson:${this.lesson.id}:${awaited}`, 1);
     if (this.played < item.answer.length) return { verdict: 'right', itemDone: false, stepDone: false };
     return { verdict: 'right', itemDone: true, stepDone: this.finishItem() };
   }

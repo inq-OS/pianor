@@ -11,7 +11,7 @@ import { DEFAULT_PLAY_SETTINGS } from '../judge/playSettings';
 import { DEFAULT_STAFF_SETTINGS } from '../layout/staffSettings';
 import { DEFAULT_PIECES_SETTINGS } from './pieceSwitch';
 import { PROFILE_SCHEMA_VERSION, deriveProgress, emptyProfile, profileSchema, recordAttempt, addTugRecord, type ProfileData } from './profile';
-import { computeXp, type PieceHistory } from './xp';
+import { computePassXp, computeXp, type PieceHistory } from './xp';
 import modifiersJson from '../../../content/curriculum/modifiers.json';
 import { loadModifierTable } from './modifiers';
 
@@ -266,5 +266,18 @@ describe('a Tempo pass is graded by its play score (ft_0_10 reward signals)', ()
   it('a Wait pass saves no grade: it is its accuracy', () => {
     const { attempt } = recordAttempt(emptyProfile('p', 'P', NOW.toISOString()), result('w', 0.8), config, NOW);
     expect(attempt.grade).toBeUndefined();
+  });
+});
+
+describe('the consistency bonus (ft_0_10 reward signals)', () => {
+  it('a piece pays it once, on the pass that first makes it retained with clean passes on 3 days', () => {
+    let p = emptyProfile('p', 'P', NOW.toISOString());
+    const paid: number[] = [];
+    for (const day of ['1998-10-01', '1998-10-01', '1998-10-02', '1998-10-03', '1998-10-04']) {
+      const outcome = recordAttempt(p, result('steady'), config, new Date(`${day}T10:00:00.000Z`));
+      paid.push(outcome.attempt.pieceXp! - computePassXp(result('steady'), { completions: p.attempts.length, bestStars: p.attempts.length ? 3 : 0 }, config, 100).total);
+      p = outcome.profile;
+    }
+    expect(paid).toEqual([0, 0, 0, config.xp.consistencyBonus, 0]);
   });
 });

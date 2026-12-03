@@ -24,6 +24,8 @@ export const progressionConfigSchema = z
       hintDiscount: z.object({ noteNames: z.number().min(0).max(0.5), fingers: z.number().min(0).max(0.5) }),
       /** Largest two-hands bonus (0.5 means up to +50%). */
       bothHandsMaxBonus: z.number().min(0).max(2),
+      /** Piece XP paid once, when the piece is first retained with clean passes on several days (`consistency.ts`). */
+      consistencyBonus: z.int().nonnegative().default(30),
     }),
     /** What the piece stats count as "played well", and how many plays they look back (core_04). */
     stats: z

@@ -11,7 +11,7 @@ import { applyHelpFactors, computeXp } from './xp';
  */
 const FROZEN: ProgressionConfig = {
   schemaVersion: 1,
-  xp: { completion: 20, accuracy: 30, firstTimeBonus: 20, improvementPerStar: 15, replayFactor: 0.3, hintDiscount: { noteNames: 0.4, fingers: 0.4 }, bothHandsMaxBonus: 0.5 },
+  xp: { completion: 20, accuracy: 30, firstTimeBonus: 20, improvementPerStar: 15, replayFactor: 0.3, hintDiscount: { noteNames: 0.4, fingers: 0.4 }, bothHandsMaxBonus: 0.5, consistencyBonus: 0 },
   stats: { window: 60, goodAccuracy: 0.9, goodTimingScore: 70, allowHints: false },
   levels: [0, 1],
   pieceLevels: [0, 1],

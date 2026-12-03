@@ -15,6 +15,9 @@ import { DEFAULT_PIECES_SETTINGS, piecesSettingsSchema } from './pieceSwitch';
 import { learnProgressSchema, learnSettingsSchema } from '../learn/progress';
 import { applyHelpFactors, computePassXp, levelForXp, type LevelInfo, type XpBreakdown } from './xp';
 import { legacyPieceXp } from './legacyPieceXp';
+import { firstReachesConsistency } from './consistency';
+import { recordTrainerItem, trainerItemSeenSchema, trainerItemXp } from './trainerReward';
+import type { DayString } from '../contracts';
 import { passGrade } from '../scoring/grade';
 
 /**
@@ -210,6 +213,11 @@ export const profileSchema = z
      * absent reads as no piece started.
      */
     learning: z.record(z.string().min(1), learnProgressSchema).optional(),
+    /**
+     * What the player has answered right in the trainers and lessons, by item (ft_0_10 reward signals): the XP of a right
+     * answer falls for an item answered right many times today. Optional, no version bump (d069): absent reads as none.
+     */
+    trainerItems: z.record(z.string().min(1), trainerItemSeenSchema).optional(),
   })
   .superRefine((profile, ctx) => {
     profile.tugs.forEach((b, i) => {
@@ -320,6 +328,25 @@ export function addTrainerXp(profile: ProfileData, xp: number, config: Progressi
   return { profile: next, before, after, levelUp: up?.type === 'LevelUp' ? up.to : null };
 }
 
+/** A right answer in a trainer or lesson: its item, its notes and its step's difficulty (`stepDifficulty`). */
+export interface TrainerAnswer {
+  key: string;
+  notes: number;
+  difficulty: number;
+}
+
+/**
+ * Pay one right answer of a trainer or lesson (ft_0_10 reward signals): its XP by the step's difficulty and how new or due
+ * the item is on `today` (`trainerItemXp`), added to the trainer XP, and the item recorded. Never lowers XP.
+ */
+export function payTrainerAnswer(profile: ProfileData, answer: TrainerAnswer, today: DayString, config: ProgressionConfig): { profile: ProfileData; xp: number; levelUp: number | null } {
+  const items = profile.trainerItems ?? {};
+  const xp = trainerItemXp(answer.notes, answer.difficulty, items[answer.key], today);
+  const recorded: ProfileData = { ...profile, trainerItems: recordTrainerItem(items, answer.key, today) };
+  const { profile: next, levelUp } = addTrainerXp(recorded, xp, config);
+  return { profile: next, xp, levelUp };
+}
+
 /**
  * Add the pitch trainer by ear's points (ft_1_10 AC5). Whole points, never negative, so the total only grows. They are kept apart
  * from XP: the level and the main XP do not read them (AC9).
@@ -384,13 +411,20 @@ export function recordAttempt(
   noteTimings: readonly SavedNoteTiming[] = [],
   helps: readonly HelpId[] = [],
   litKeyLate = false,
+  dayOf: (iso: string) => DayString = (iso) => iso.slice(0, 10),
 ): AttemptOutcome {
   const before = deriveProgress(profile, config);
   const previous = before.pieces[result.chartId];
   const grade = passGrade(result, play.tempoPercent);
   const stars = starsFor(grade);
   const late = litKeyLate && helps.includes('litKey');
-  const xp = pieceXp(result, play.tempoPercent, helps, late, previous, config);
+  const passXp = pieceXp(result, play.tempoPercent, helps, late, previous, config);
+  // the consistency bonus, once: this pass first makes the piece retained with clean passes on several days
+  const passes = [...profile.attempts.filter((a) => a.pieceId === result.chartId), { at: now.toISOString(), result, grade }].map((a) => ({
+    day: dayOf(a.at), grade: 'grade' in a && a.grade !== undefined ? a.grade : a.result.accuracy, clean: a.result.firstTryCorrect === a.result.notes && a.result.mistakes === 0,
+  }));
+  const consistency = firstReachesConsistency(passes) ? config.xp.consistencyBonus : 0;
+  const xp: XpBreakdown = consistency > 0 ? { ...passXp, bonus: passXp.bonus + consistency, total: passXp.total + consistency } : passXp;
   const playerXp: XpBreakdown = { ...xp, completion: 0, accuracy: 0, bonus: 0, total: 0 }; // practice gives the player nothing (ft_1_13.AC2)
   const attempt: Attempt = {
     n: profile.attempts.length + 1,
