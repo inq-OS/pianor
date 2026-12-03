@@ -3,8 +3,8 @@ id: "ft_1_47"
 title: "The skill chart: a radar of what the student can do"
 scope: "A radar chart of the skill axes (reading, rhythm, technique, ear, theory, repertoire) from core_14: a solid shape of the best values, which never shrinks, and a dotted ring of today's values as recall fades; on the player's card in the room and on the teacher's screen, with each axis opening what feeds it"
 effort: "simple"
-status: "planned: designed in the curriculum programme; nothing built"
-completeness: 0
+status: "first slice built on today's data (rule 6: the card and the teacher's Skills page); the table of core_14 to come"
+completeness: 30
 depends_on: ["core_14", "ft_1_20", "ft_1_26"]
 ---
 # ft_1_47: The skill chart
@@ -30,4 +30,7 @@ AX-2.2: every value comes from evidence; AX-1.1: the solid shape never shrinks. 
 
 ## TODO
 
-- TODO(builder, R2): rule 6 as a first slice on today's data, with the player's card; previews and the ergonomics review first (d293).
+- **Built (rule 6):** `core/progression/skillChart.ts` (six axes from the attempt log, the trainer counters and learned pieces; best replayed from the log so it never falls; `SKILL_RULES` hold the AX-3 provisional numbers), `core/layout/skillChart.ts` (the radar's geometry), `game/ui/pixel/skillArt.ts` (the picture, light on the card, ink on the paper), the chart on the player's card beside the stats (numbers by symbols, `~` for estimated) and `TeacherSkillsScene` (the toolbar's Skills: a line an axis, now / best). Tests: `skillChart.test.ts` in both folders, `tests/e2e/skill-chart.spec.ts`.
+- TODO(builder, R2): rule 4 (an axis pressed opens its feeder).
+- TODO(builder, R3): a clearer Repertoire symbol (it reads like Theory's book at this size) and a larger ear; the numbers are on the outer side of each symbol; move `SKILL_RULES` into skills.json with core_14.
+- TODO(architect, R3): set `SKILL_RULES` (window 10, minimum 3 plays, half-value points) from the first players' data.
