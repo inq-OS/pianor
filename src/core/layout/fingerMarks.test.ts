@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fingerView } from './fingerMarks';
+import { fingerView, keyboardRangeFor } from './fingerMarks';
 
 const chords = [
   [{ midi: 60, finger: 1 }, { midi: 64, finger: 3 }, { midi: 67, finger: 5 }],
@@ -47,5 +47,12 @@ describe('finger marks (ft_1_44 preview)', () => {
 
   it('keeps a chosen slot inside the key', () => {
     expect(fingerView([[{ midi: 61, finger: 2, slot: 9 }]], 1).marks[0]!.slot).toBe(2);
+  });
+
+  it('shows C4 and an octave each way by default, as much as the marks need in auto, and never hides a mark', () => {
+    expect(keyboardRangeFor(chords, 'default')).toEqual({ low: 48, high: 72 });
+    expect(keyboardRangeFor(chords, 'auto')).toEqual({ low: 59, high: 72 });
+    expect(keyboardRangeFor([[{ midi: 76, finger: 5 }]], 'default')).toEqual({ low: 48, high: 76 });
+    expect(keyboardRangeFor(chords, { low: 36, high: 96 })).toEqual({ low: 36, high: 96 });
   });
 });

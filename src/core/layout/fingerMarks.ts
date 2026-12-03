@@ -82,3 +82,23 @@ export function fingerView(chords: readonly (readonly FingerPlacement[])[], focu
   }
   return { marks: byChord.flat(), ties };
 }
+
+/** How much keyboard to show: C4 and an octave each way (the default), as much as the marks need (auto), or the player's own range. */
+export type KeyboardRange = 'default' | 'auto' | { low: number; high: number };
+
+export const DEFAULT_RANGE = { low: 48, high: 72 } as const;
+
+/** The first and last key (MIDI, both white) to draw. Never narrower than the marks: a mark is never left off the keyboard. */
+export function keyboardRangeFor(chords: readonly (readonly FingerPlacement[])[], range: KeyboardRange): { low: number; high: number } {
+  const midis = chords.flat().map((p) => p.midi);
+  let low = typeof range === 'object' ? range.low : range === 'auto' ? Infinity : DEFAULT_RANGE.low;
+  let high = typeof range === 'object' ? range.high : range === 'auto' ? -Infinity : DEFAULT_RANGE.high;
+  if (midis.length > 0) {
+    low = Math.min(low, Math.min(...midis) - (range === 'auto' ? 1 : 0));
+    high = Math.max(high, Math.max(...midis) + (range === 'auto' ? 1 : 0));
+  }
+  if (!Number.isFinite(low) || !Number.isFinite(high)) return { ...DEFAULT_RANGE };
+  while (isBlackKey(low)) low -= 1;
+  while (isBlackKey(high)) high += 1;
+  return { low, high };
+}
