@@ -21,8 +21,8 @@ const result = (chartId: string, accuracy: number): PieceResult => ({
 });
 
 function played(): ProfileData {
-  let p = emptyProfile('p1', 'Mia', '2026-01-01T00:00:00.000Z');
-  const at = (m: number) => new Date(Date.UTC(2026, 0, 2, 10, m));
+  let p = emptyProfile('p1', 'Mia', '1998-01-01T00:00:00.000Z');
+  const at = (m: number) => new Date(Date.UTC(1998, 0, 2, 10, m));
   p = recordAttempt(p, result('a', 0.6), today, at(0)).profile;
   p = recordAttempt(p, result('a', 0.9), today, at(5)).profile;
   p = recordAttempt(p, result('a', 1), today, at(9), { mode: 'wait', tempoPercent: 100 }, [], ['litKey'], true).profile;
