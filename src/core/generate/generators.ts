@@ -1,6 +1,6 @@
-import type { Random } from '../../src/core/random.ts';
-import { BadRequest, Rejected, type Draft, type Hand, type Setup, type Slot } from './model.ts';
-import { allowedBeats, beatsPerBar, composeBar, composeCadence, fitRhythm, handNotes, NoFit, shiftDegrees, walkTo, type Rhythm } from './theory.ts';
+import type { Random } from '../random';
+import { BadRequest, Rejected, type Draft, type Hand, type Setup, type Slot } from './model';
+import { allowedBeats, beatsPerBar, composeBar, composeCadence, fitRhythm, handNotes, NoFit, shiftDegrees, walkTo, type Rhythm } from './theory';
 
 export const GENERATOR_KINDS = ['five-finger', 'scale', 'reading-drill', 'echo', 'phrase'] as const;
 export type GeneratorKind = (typeof GENERATOR_KINDS)[number];

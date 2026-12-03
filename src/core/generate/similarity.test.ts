@@ -2,10 +2,10 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { chartSchema } from '../../src/core/chart';
+import { chartSchema } from '../chart';
 import { melodiesOf, referenceWindows, sharesWindow, windowKeys, type MelodyNote } from './similarity';
 
-const golden = (name: string) => chartSchema.parse(JSON.parse(readFileSync(join(__dirname, `../../tests/golden/${name}.chart.json`), 'utf-8')));
+const golden = (name: string) => chartSchema.parse(JSON.parse(readFileSync(join(__dirname, `../../../tests/golden/${name}.chart.json`), 'utf-8')));
 
 const melody = (pitches: number[], beats: number | number[] = 1): MelodyNote[] =>
   pitches.map((midi, i) => ({ midi, beats: Array.isArray(beats) ? beats[i]! : beats }));
