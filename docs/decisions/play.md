@@ -148,3 +148,12 @@ Check: `src/core/learn/tempo.test.ts` "ft_1_32.AC7 counts a slightly uneven run 
 The lane runs between the two staves or above the staff, as the player sets it (`learn.beatLane`, between by default, or off), with a dotted line of ghost dots, a bigger dot on every beat and a dot under every note; a circle beside the staff does not fit the reading. In Tempo mode the wave runs with the piece's clock; in Wait mode it runs on from the latest right key at the click's tempo. Learning has no given tempo (ft_1_32 rule 8), so there the wave runs at the run's own pace (the baseline before three keys) and each key's dot turns green within 20% of the gap that pace asks, orange beyond, red beyond 50%, so the student sees a deviation as it happens. The learning click is off unless turned on (`learn.paceClick`). Both are optional fields with no save bump, each a picture on the settings' learning page.
 
 Check: `src/core/layout/beatLane.test.ts` "core_13.AC5 colours a key green in step, orange a little off and red far off"; `tests/e2e/beat-lane.spec.ts` "core_13.AC2 turned off in the settings, the lane is not drawn"
+
+## d327
+
+**Recall of what was learned is scheduled by FSRS per card, with the rating derived from the first try and the answer time; playing a piece stays on the evaluator of d139 and gives its topics review credit instead.** Features: core_15, core_14, ft_1_46, ft_1_39.
+
+`ts-fsrs` (MIT) keeps each card's stability and difficulty at a 90 percent recall target; a review of a topic pushes back the reviews of the topics it encompasses by weight, never brings them forward. Studies of spaced practice on the piano are mixed, so pieces are not put on a card clock. It replaces the fixed reviews after 1, 3, 7 and 21 days.
+
+Check: untestable: core_15.AC1 and core_15.AC3 test the schedule and the credit when slice 1 is built.
+
