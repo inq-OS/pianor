@@ -53,7 +53,7 @@ describe('levels.json', () => {
   it('loads the provisional starter table without problems, in order', () => {
     const loaded = loadLevelsFile(LEVELS_PATH);
     expect(loaded.diagnostics).toEqual([]);
-    expect(loaded.levels.map((l) => l.level)).toEqual([1, 2, 3, 4, 5, 6]);
+    expect(loaded.levels.map((l) => l.level)).toEqual([1, 2, 3, 4, 5, 6, 7]);
     expect(JSON.parse(readFileSync(LEVELS_PATH, 'utf-8')).note).toMatch(/PROVISIONAL/);
   });
 
@@ -512,10 +512,10 @@ describe('linting folders of pieces', () => {
   it('lints against the meta level, scores difficulty and lists the levels the piece fits', () => {
     const report = lintPieces(join(root, 'tests/fixtures/pieces'), levels);
     const little = report.linted.find((p) => p.id === 'little-steps')!;
-    expect(little).toMatchObject({ level: 1, fitsLevels: [1, 3, 4, 5, 6], diagnostics: [] });
+    expect(little).toMatchObject({ level: 1, fitsLevels: [1, 3, 4, 5, 6, 7], diagnostics: [] });
     expect(little.difficulty.scale).toBe(1);
     const hands = report.linted.find((p) => p.id === 'hands-together')!;
-    expect(hands.fitsLevels).toEqual([5, 6]);
+    expect(hands.fitsLevels).toEqual([5, 6, 7]);
     expect(report.diagnostics).toEqual([]);
   });
 
