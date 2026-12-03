@@ -44,7 +44,7 @@ Every feature file carries `completeness: N` (an integer, 0 to 100) in its front
 | ID | Feature | Scope | Effort | Done % | Human | Status |
 |---|---|---|---|---|---|---|
 | [ft_0_00](ft_0_00-scaffold.md) | Scaffold | Repo, toolchain, CI, boundary lint, config object, string keys | done | 100 | 2 | done |
-| [ft_0_01](ft_0_01-hardware-spike.md) | Hardware spike (Human) | Spike page for the EZ-220: MIDI in and out, key lights, latency, event log; go/no-go for the browser stack | simple | 80 | 2 | page done; spike run, go/no-go open (Human) |
+| [ft_0_01](ft_0_01-hardware-spike.md) | Hardware spike (Human) | Spike page for the EZ-220: MIDI in and out, key lights, latency, event log; go/no-go for the browser stack | simple | 80 | 2 | page done; spike run; go given (d334); Edge, recordings, the keyboard metronome and sounds open (Human) |
 | [ft_0_02](ft_0_02-chart-model.md) | Chart model and schemas | Chart types and zod schemas, spelled pitch, tempo/meter/key maps, migrations | done | 100 |  | done |
 | [ft_0_03](ft_0_03-abc-compiler.md) | ABC compiler | Own strict ABC parser, `piece:build`, errors with line and column | done | 100 |  | done |
 | [ft_0_04](ft_0_04-piece-linter.md) | Piece linter and levels | Level rules from `levels.json`, `piece:lint`, difficulty score | done | 100 | 1 | done; level table provisional (human review open) |

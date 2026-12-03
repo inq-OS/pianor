@@ -157,3 +157,11 @@ Check: `src/core/layout/beatLane.test.ts` "core_13.AC5 colours a key green in st
 
 Check: untestable: core_15.AC1 and core_15.AC3 test the schedule and the credit when slice 1 is built.
 
+
+## d334
+
+**The browser stack is a go on the EZ-220: Web MIDI and Web Audio in Chrome on the reference laptop.** Features: ft_0_01.
+
+The maintainer tested the real keyboard and gave the go (ft_0_01.AC2). Tempo mode's timing still waits for latency calibration (core_01 slice d); Edge, the tablet and the keyboard's own metronome stay open in `docs/hardware-notes.md`.
+
+Check: untestable: a person's verdict on the real keyboard (ft_0_01.AC2 is a human criterion).
