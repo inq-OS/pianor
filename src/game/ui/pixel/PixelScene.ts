@@ -13,6 +13,7 @@ import { panelBitmap } from './frames';
 import { ICONS } from './iconArt';
 import { TOOL_ICONS } from './toolArt';
 import { settle } from '../../saveSign';
+import type { TrainerPay } from '../../../core/progression/trainerReward';
 import { signOnly } from './itemArt';
 import { PALETTE, C } from './palette';
 import { createBitmap, flipX, fromAscii, recolor, type Bitmap } from './bitmap';
@@ -1313,15 +1314,10 @@ export abstract class PixelScene extends Phaser.Scene {
     return contextOf(this).saveSign.watch(what, saving, failedKey);
   }
 
-  /** Saves a trainer's `xp` to the active player (ft_0_17.AC3) and follows the save (`watchSave`); resolves to the level reached, or null. */
-  protected saveTrainerXp(xp: number): Promise<number | null> {
+  /** How a trainer round at `difficulty` pays a right answer (`ProfileService.trainerPay`), each save followed by the lost-save sign (`watchSave`). */
+  protected trainerPay(difficulty: number): TrainerPay {
     const { profiles } = contextOf(this);
-    let levelUp: number | null = null;
-    const saving = profiles.addTrainerXp(xp).then((outcome) => {
-      levelUp = outcome.levelUp;
-      return outcome.saved;
-    });
-    return this.watchSave(`profile:${profiles.profile.id}`, saving).then(() => levelUp);
+    return profiles.trainerPay(difficulty, (saving) => void this.watchSave(`profile:${profiles.profile.id}`, saving));
   }
 
   /** The strip's rows on this screen (none without a strip). */

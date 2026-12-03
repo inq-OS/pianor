@@ -8,7 +8,8 @@
     "improvementPerStar": 15,
     "replayFactor": 0.3,
     "hintDiscount": { "noteNames": 0.4, "fingers": 0.4 },
-    "bothHandsMaxBonus": 0.5
+    "bothHandsMaxBonus": 0.5,
+    "consistencyBonus": 30
   },
   "stats": { "window": 60, "goodAccuracy": 0.9, "goodTimingScore": 70, "allowHints": false },
   "sight": { "perLevel": 5, "fullPerDay": 5, "laterShare": 0.5, "gainPerLevel": 5, "gainWindow": 10 },

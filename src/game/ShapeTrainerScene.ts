@@ -2,7 +2,8 @@ import { keyName } from '../core/editor/key';
 import type { WrongReason } from '../core/judge/types';
 import { layoutForSettings } from '../core/layout/staffSettings';
 import { staffSpaceLimits } from '../core/layout/canvasSize';
-import { SHAPE_LIVES, SHAPE_XP_PER_NOTE, ShapeRound, shapeChart, type ShapeChoice } from '../core/trainer/shapeTrainer';
+import { SHAPE_LIVES, ShapeRound, shapeChart, type ShapeChoice } from '../core/trainer/shapeTrainer';
+import { stepDifficulty } from '../core/progression/trainerReward';
 import { playedMark } from '../core/layout/playedMark';
 import { noteLabel } from '../core/text/noteName';
 import { rankBadge } from './ui/pixel/rankArt';
@@ -47,6 +48,9 @@ const CHORDS = loadChordContent(chordsJson);
  * (slice C, `core/trainer/scaleSwitcher.ts`): a scale a bar, the key changing every bar, its name above the staff. The
  * chord the keys held make is named live at the left (slice D, `core/trainer/chordNamer.ts`).
  */
+/** The most sharps or flats a key has: the shape trainer's hardest key. */
+const MOST_SHARPS = 7;
+
 export class ShapeTrainerScene extends PixelScene {
   protected override keyboardNavigation = false;
 
@@ -139,10 +143,13 @@ export class ShapeTrainerScene extends PixelScene {
     this.level = null;
     if (this.switcher) {
       const { chart, keys } = switcherChart(`${Date.now()}-${this.roundCount}`, this.choice.hand);
-      this.round = new ShapeRound(chart);
+      // each right note is paid by the key's difficulty and how new it is, and saved at once (ft_0_10 reward signals); a
+      // switcher changes key, so it pays as the hardest key. AX-3 provisional: the more sharps or flats, the harder
+      this.round = new ShapeRound(chart, `shape:switcher:${this.choice.hand}`, this.trainerPay(1));
       this.barKeys = keys;
     } else {
-      this.round = new ShapeRound(shapeChart(this.choice));
+      const { fifths, mode, shape, hand } = this.choice;
+      this.round = new ShapeRound(shapeChart(this.choice), `shape:${fifths}:${mode}:${shape}:${hand}`, this.trainerPay(stepDifficulty(Math.abs(fifths), MOST_SHARPS + 1)));
       this.barKeys = [];
     }
     this.unsubscribe = contextOf(this).keyboard.onNote((event) => {
@@ -157,6 +164,7 @@ export class ShapeTrainerScene extends PixelScene {
         if (event.kind === 'on' && event.velocity > 0) this.againIfOver();
         return;
       }
+      const levelBefore = contextOf(this).profiles.progress.level.level;
       const result = this.round.press(event);
       const held = nameChord(CHORDS, this.round.play().heldKeys, { fifths: this.keyOnScreen() });
       const heldChanged = held?.name !== this.held?.name;
@@ -172,8 +180,8 @@ export class ShapeTrainerScene extends PixelScene {
         this.playedWrong = { midi: result.midi, reason: result.reason };
       } else if (result.verdict === 'correct') {
         this.playedWrong = null;
-        // the XP of a right note is saved at once, so a lost round cannot take it away
-        this.addXp(SHAPE_XP_PER_NOTE);
+        // the round's pay saved the XP of a right note at once, so a lost round cannot take it away
+        this.level = levelReached(levelBefore, contextOf(this).profiles.progress.level.level) ?? this.level;
       }
       if (this.round.state().outcome !== 'playing') this.overAtMs = performance.now();
       this.redraw();
@@ -187,14 +195,6 @@ export class ShapeTrainerScene extends PixelScene {
     if (!this.switcher) return this.choice.fifths;
     const bar = this.round.chart.notes[this.round.play().awaiting[0] ?? 0]?.bar ?? 0;
     return this.barKeys[bar] ?? this.choice.fifths;
-  }
-
-  /** Save `xp` to the player's trainer XP; a level it reaches is shown until the next round. */
-  private addXp(xp: number): void {
-    const { profiles } = contextOf(this);
-    const before = profiles.progress.level.level;
-    void this.saveTrainerXp(xp);
-    this.level = levelReached(before, profiles.progress.level.level) ?? this.level;
   }
 
   /** The awaited notes flash red for a moment after a wrong key. */

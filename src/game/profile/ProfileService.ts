@@ -7,6 +7,8 @@ import { t } from '../../core/text/strings';
 import type { PlayerLock } from '../../core/progression/repository';
 import type { KeyLightSettings, KeyLightUse, PieceResult } from '../../core/judge';
 import { keyLightHelps } from '../../core/progression/xp';
+import type { TrainerPay } from '../../core/progression/trainerReward';
+import { dayString } from '../../io/teacher/teacherDesk';
 import { skillChart, type SkillChart } from '../../core/progression/skillChart';
 import { playSettingsSchema, type PlaySettings } from '../../core/judge/playSettings';
 import { barNumberSettingsSchema, type BarNumberSettings } from '../../core/layout/barNumbers';
@@ -17,7 +19,7 @@ import type { WorldState } from '../../core/island/worldState';
 import { staffSettingsSchema, type StaffSettings } from '../../core/layout/staffSettings';
 import { DEFAULT_DURATION_HELP, durationHelpSchema, type DurationHelp } from '../../core/layout/durationHelp';
 import {
-  DEFAULT_PLAY_INFO, addEarPoints, keyLightSettingsSchema, addTrainerXp, canTurnOff, deriveProgress, profileSettingsSchema, isPieceOn, pieceHistory, pieceStats, recordAttempt, addTugRecord, setPieceOn, songPartsOff, startPercent, withSongPartsOff,
+  DEFAULT_PLAY_INFO, addEarPoints, keyLightSettingsSchema, addTrainerXp, payTrainerAnswer, canTurnOff, deriveProgress, profileSettingsSchema, isPieceOn, pieceHistory, pieceStats, recordAttempt, addTugRecord, setPieceOn, songPartsOff, startPercent, withSongPartsOff,
   type BarPlay, type PracticeLog, type TugInput, type HistoryPoint, type PieceStats, type PlayInfo, appendBarPlays, piecePlays,
   type PieceRecord, type ProfileData, type ProfileRepository, type ProfileSummary, type ProgressEvent, type ProgressionConfig,
   type ProgressSummary,
@@ -213,6 +215,24 @@ export class ProfileService {
     this.active = outcome.profile;
     this.derived = outcome.after;
     return { saved: await this.persist(), levelUp: outcome.levelUp };
+  }
+
+  /**
+   * How a trainer round at a step of `difficulty` (`stepDifficulty`) pays a right answer (ft_0_10 reward signals): priced by
+   * how new or due its item is today, added to the trainer XP and the item recorded at once, so a lost round cannot take it
+   * away; saved in the background, and `saving` (when given) follows that save (whether it was stored).
+   */
+  trainerPay(difficulty: number, saving?: (saved: Promise<boolean>) => void): TrainerPay {
+    return (key, notes) => {
+      const now = this.options.now?.() ?? new Date();
+      const outcome = payTrainerAnswer(this.active, { key, notes, difficulty }, dayString(now), this.options.config);
+      this.active = outcome.profile;
+      this.derived = deriveProgress(this.active, this.options.config);
+      const saved = this.persist();
+      if (saving) saving(saved);
+      else void saved;
+      return outcome.xp;
+    };
   }
 
   /** The pitch trainer by ear's points (ft_1_10, version 16): whole points that only grow; not XP. */
@@ -463,7 +483,7 @@ export class ProfileService {
   async completePiece(result: PieceResult, play: PlayInfo = DEFAULT_PLAY_INFO, keyLight: KeyLightUse = 'none'): Promise<CompletionOutcome> {
     const now = this.options.now?.() ?? new Date();
     const { helps, litKeyLate } = keyLightHelps(keyLight);
-    const outcome = recordAttempt(this.active, result, this.options.config, now, play, [], helps, litKeyLate);
+    const outcome = recordAttempt(this.active, result, this.options.config, now, play, [], helps, litKeyLate, (iso) => dayString(new Date(iso)));
     return { ...(await this.commit(outcome)), stats: this.statsFor(result.chartId) };
   }
 

@@ -1,5 +1,6 @@
 import { lessonChart } from '../core/lessons/chart';
 import { LESSON_RULES, LessonRun, type LessonStep } from '../core/lessons/run';
+import { stepDifficulty } from '../core/progression/trainerReward';
 import type { Lesson } from '../core/lessons/lesson';
 import { layoutForSettings } from '../core/layout/staffSettings';
 import { staffSpaceLimits } from '../core/layout/canvasSize';
@@ -84,7 +85,8 @@ export class LessonScene extends PixelScene {
   init(data: LessonData): void {
     const lesson = LESSONS.find((l) => l.id === data.id) ?? LESSONS[0]!;
     this.lesson = lesson;
-    this.run = new LessonRun(lesson, `${lesson.id}-${Date.now()}`);
+    // a right note is paid by the lesson's place in the list and how new the note is, and saved at once (ft_0_10 reward signals)
+    this.run = new LessonRun(lesson, `${lesson.id}-${Date.now()}`, this.trainerPay(stepDifficulty(LESSONS.indexOf(lesson), LESSONS.length)));
     this.showing = null;
     this.wrongUntil = 0;
     this.cardUntil = 0;
@@ -107,9 +109,7 @@ export class LessonScene extends PixelScene {
       if (result.verdict === 'ignored') return;
       // the pitfall card stays until the next key (the ergonomics review)
       if (!(result.verdict === 'wrong' && result.pitfall)) this.cardUntil = 0;
-      if (result.verdict === 'right') {
-        void this.saveTrainerXp(LESSON_RULES.xpPerNote);
-      } else {
+      if (result.verdict !== 'right') {
         this.wrongUntil = performance.now() + WRONG_FLASH_MS;
         this.lostRun = runBefore;
         this.later(WRONG_FLASH_MS, () => this.redraw());

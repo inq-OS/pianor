@@ -30,8 +30,8 @@ test.describe('scales and chords trainer (ft_1_29)', () => {
     const before = await totalXp(page);
     await playWithVirtualPiano(page, scale);
     await expect.poll(() => state(page)).toMatchObject({ outcome: 'won', lives: 3 });
-    await expect.poll(() => totalXp(page)).toBe(before + 150);
-    await expect.poll(() => sceneTexts(page, SCENE)).toContain('15/15  +150 XP');
+    await expect.poll(() => totalXp(page)).toBe(before + 45); // 15 new notes in C, the easiest key: 15 x 10 x 0.3
+    await expect.poll(() => sceneTexts(page, SCENE)).toContain('15/15  +45 XP');
     expectNoErrors(errors);
   });
 
@@ -46,10 +46,10 @@ test.describe('scales and chords trainer (ft_1_29)', () => {
     await playWithVirtualPiano(page, [74]);
     await expect.poll(() => page.evaluate((key) => (window.__game.scene.getScene(key) as unknown as View).wrong, SCENE)).toMatchObject({ reason: 'wrong-octave' });
     await playWithVirtualPiano(page, [61]);
-    await expect.poll(() => state(page)).toMatchObject({ lives: 0, outcome: 'lost', xp: 10 });
-    await expect.poll(() => totalXp(page)).toBe(before + 10);
+    await expect.poll(() => state(page)).toMatchObject({ lives: 0, outcome: 'lost', xp: 3 });
+    await expect.poll(() => totalXp(page)).toBe(before + 3);
     // the round's result in one objective line
-    expect(await sceneTexts(page, SCENE)).toContain('1/15  +10 XP');
+    expect(await sceneTexts(page, SCENE)).toContain('1/15  +3 XP');
     // the toolbar's loop starts a new round with three lives
     await clickButton(page, SCENE, await sceneButton(page, SCENE, 'New round'));
     await expect.poll(() => state(page)).toMatchObject({ lives: 3, outcome: 'playing', xp: 0 });

@@ -1,6 +1,7 @@
 import stepsJson from '../../content/trainer/steps.json';
 import { createRound, NOTE_TRAINER_LIVES, pressKey, type PressVerdict, type TrainerRound } from '../core/trainer/noteTrainer';
-import { roundResultLine } from '../core/trainer/trainerResult';
+import { levelReached, roundResultLine } from '../core/trainer/trainerResult';
+import { stepDifficulty } from '../core/progression/trainerReward';
 import { loadTrainerSteps, rangeOf } from '../core/trainer/steps';
 import { noteTrainerLayout } from '../core/trainer/staffFrame';
 import { displayText } from '../core/text/language';
@@ -130,7 +131,8 @@ export class NoteTrainerScene extends PixelScene {
     this.levelUp = null;
     this.overAtMs = null;
     this.stopListening();
-    this.round = createRound(rangeOf(steps[index]!), `${Date.now()}-${this.roundCount}`);
+    // a right name is paid by the step and how new the note is, and saved at once (ft_0_10 reward signals, ft_0_17.AC3)
+    this.round = createRound(rangeOf(steps[index]!), `${Date.now()}-${this.roundCount}`, this.trainerPay(stepDifficulty(index, steps.length)));
     this.unsubscribe = contextOf(this).keyboard.onNote((event) => {
       // nothing is judged while the circle of fifths is open over the trainer (ft_1_28)
       if (event.kind !== 'on' || event.velocity === 0 || !this.scene.isActive()) return;
@@ -180,6 +182,7 @@ export class NoteTrainerScene extends PixelScene {
    * on the note (and words for a wrong octave); a right one clears them and the next note comes. Returns the rule's verdict.
    */
   private press(midi: number, atMs: number): PressVerdict {
+    const levelBefore = contextOf(this).profiles.progress.level.level;
     const result = pressKey(this.round, midi, atMs);
     if (result.verdict === 'over' || result.verdict === 'joined') return result.verdict;
     // the 8 of a wrong octave is named in words the first time this player sees it (d312)
@@ -188,8 +191,8 @@ export class NoteTrainerScene extends PixelScene {
       this.wrong = { reason: result.reason, midi };
     } else if (result.verdict === 'correct') {
       this.wrong = null;
-      // the XP of a right name is saved at once, so a new round cannot take it away (ft_0_17.AC3); a name given away earns none (AC9)
-      if (result.earned > 0) void this.saveTrainerXp(result.earned).then((levelUp) => this.showLevel(levelUp));
+      // the round's pay saved the XP of a right name at once (ft_0_17.AC3); a name given away earns none (AC9)
+      this.showLevel(levelReached(levelBefore, contextOf(this).profiles.progress.level.level));
     }
     this.round = result.round;
     // a right key pressed with the last life's wrong one takes the end back (AC8)

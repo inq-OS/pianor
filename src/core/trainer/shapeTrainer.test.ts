@@ -1,10 +1,11 @@
 // Covers ft_1_29.AC1.
 import { describe, expect, it } from 'vitest';
+import { TRAINER_REWARD } from '../progression/trainerReward.ts';
 import { chartSchema } from '../chart/schema.ts';
 import { noteName } from '../chart/pitch.ts';
 import { buildSteps } from '../judge/steps.ts';
 import type { NoteEvent } from '../judge/types.ts';
-import { SHAPE_LIVES, SHAPE_XP_PER_NOTE, ShapeRound, nextShapeKey, shapeChart, type ShapeChoice } from './shapeTrainer.ts';
+import { SHAPE_LIVES, ShapeRound, nextShapeKey, shapeChart, type ShapeChoice } from './shapeTrainer.ts';
 
 const C_MAJOR: ShapeChoice = { fifths: 0, mode: 'major', shape: 'scale', hand: 'RH' };
 let clock = 0;
@@ -82,7 +83,15 @@ describe('ShapeRound (ft_1_29.AC1)', () => {
     expect(round.state().outcome).toBe('playing');
     const last = round.press(on(60));
     expect(last.verdict).toBe('correct');
-    expect(round.state()).toMatchObject({ outcome: 'won', lives: SHAPE_LIVES, xp: 15 * SHAPE_XP_PER_NOTE, right: 15 });
+    expect(round.state()).toMatchObject({ outcome: 'won', lives: SHAPE_LIVES, xp: 15 * TRAINER_REWARD.xpPerNote, right: 15 });
+  });
+
+  it('each right note of a shape is paid by the pay of the round as an item of its own (ft_0_10 reward signals)', () => {
+    const asked: string[] = [];
+    const round = new ShapeRound(shapeChart(C_MAJOR), 'shape:C', (key) => { asked.push(key); return 2; });
+    for (const key of [60, 62]) { round.press(on(key)); round.press(off(key)); }
+    expect(asked).toEqual(['shape:C:0', 'shape:C:1']);
+    expect(round.state().xp).toBe(4);
   });
 
   it('a wrong key costs a life, says why, and the cursor stays; the third ends the round and keeps the XP', () => {
@@ -90,14 +99,14 @@ describe('ShapeRound (ft_1_29.AC1)', () => {
     round.press(on(60));
     const wrong = round.press(on(63));
     expect(wrong).toMatchObject({ verdict: 'wrong', reason: expect.any(String) });
-    expect(round.state()).toMatchObject({ lives: SHAPE_LIVES - 1, outcome: 'playing', xp: SHAPE_XP_PER_NOTE });
+    expect(round.state()).toMatchObject({ lives: SHAPE_LIVES - 1, outcome: 'playing', xp: TRAINER_REWARD.xpPerNote });
     expect(round.play().awaiting).toHaveLength(1);
     round.press(on(48)); // C3 for D4: a wrong letter one octave off
     round.press(on(61));
-    expect(round.state()).toMatchObject({ lives: 0, outcome: 'lost', xp: SHAPE_XP_PER_NOTE, right: 1 });
+    expect(round.state()).toMatchObject({ lives: 0, outcome: 'lost', xp: TRAINER_REWARD.xpPerNote, right: 1 });
     // after the round nothing is judged
     expect(round.press(on(62)).verdict).toBe('over');
-    expect(round.state().xp).toBe(SHAPE_XP_PER_NOTE);
+    expect(round.state().xp).toBe(TRAINER_REWARD.xpPerNote);
   });
 
   it('a wrong octave of the awaited note says so', () => {
@@ -129,7 +138,7 @@ describe('ShapeRound (ft_1_29.AC1)', () => {
     expect(round.press(on(60)).verdict).toBe('ignored');
     expect(round.state().outcome).toBe('playing');
     round.press(on(64));
-    expect(round.state()).toMatchObject({ outcome: 'won', lives: SHAPE_LIVES, xp: 6 * SHAPE_XP_PER_NOTE });
+    expect(round.state()).toMatchObject({ outcome: 'won', lives: SHAPE_LIVES, xp: 6 * TRAINER_REWARD.xpPerNote });
   });
 
   it('a key let go judges nothing', () => {
