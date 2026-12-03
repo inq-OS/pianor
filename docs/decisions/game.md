@@ -716,3 +716,11 @@ Check: untestable: no road yet; ft_1_45.AC4 tests the wall chart when it is buil
 The course is the frame of reference of the whole curriculum feature: every part (core_14 to core_17, ft_1_43 to ft_1_47) is built so that this course runs on it end to end, and a part this course does not need is questioned. An established course gives the programme one goal to build toward: a first year, then years two and three as the same plan extended with no engine change. Only the order and the kinds of skill are taken; no text, chart or repertoire list is copied. The source and its licence are recorded in [base-curriculum.md](../architect/base-curriculum.md).
 
 Check: untestable: no plan file yet; core_16 slice 4 tests that the shipped plan passes the plan checks.
+
+## d335
+
+**The game's goal is playing the piano and getting better at it; reading at sight is a supporting tool.** Features: ft_1_49, ft_1_32.
+
+A feature is judged by how it makes the student play more and better (AX-0); sight-reading serves that by making new pieces, school pieces above all, quicker to learn and less of a chore, and its numbers are never the game's measure of success.
+
+Check: untestable: a statement of purpose, held by the feature files and the architect's reviews.
