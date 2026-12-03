@@ -16,6 +16,8 @@ import { drawnText, measure } from './ui/pixel/font';
 import { C } from './ui/pixel/palette';
 import { inkDot, inkRing, RING_PAD } from './ui/pixel/paint/register';
 import { PixelScene, type ToolbarItem } from './ui/pixel/PixelScene';
+import { ICONS } from './ui/pixel/iconArt';
+import { TOOL_ICONS } from './ui/pixel/toolArt';
 import { LOCK } from './ui/pixel/sprites';
 
 /** Which player the teacher is looking at, and the page of their list. */
@@ -233,16 +235,16 @@ export class TeacherScene extends PixelScene {
   protected override toolbarItems(): ToolbarItem[] {
     const { teacher } = contextOf(this);
     return [
-      { label: t('teacher.add'), disabled: this.curriculum === null, onClick: () => startScene(this, 'teacherPiece', { player: this.player }) },
+      { label: t('teacher.add'), icon: TOOL_ICONS.add, disabled: this.curriculum === null, onClick: () => startScene(this, 'teacherPiece', { player: this.player }) },
       // when she comes to test: the weekly days, the time, a test ordered for later (ft_1_26.AC9)
-      { label: t('teacher.tests'), disabled: this.curriculum === null, onClick: () => startScene(this, 'teacherTests', { player: this.player }) },
+      { label: t('teacher.tests'), icon: TOOL_ICONS.tick, disabled: this.curriculum === null, onClick: () => startScene(this, 'teacherTests', { player: this.player }) },
       // a radar of what the player can do, estimated from what the save counts (ft_1_47)
-      { label: t('teacher.skills'), onClick: () => startScene(this, 'teacherSkills', { player: this.player }) },
+      { label: t('teacher.skills'), icon: TOOL_ICONS.learnGraph, onClick: () => startScene(this, 'teacherSkills', { player: this.player }) },
       // a snippet mission for this player, sent as a list of its own (ft_Y_21, d318)
-      { label: t('teacher.snippet'), onClick: () => startScene(this, 'teacherSnippet', { player: this.player }) },
+      { label: t('teacher.snippet'), icon: TOOL_ICONS.section, onClick: () => startScene(this, 'teacherSnippet', { player: this.player }) },
       // the characters for this player: on, days, how often, piece, neediness; the wanderers sent (ft_1_37)
-      { label: t('teacher.cast'), disabled: this.curriculum === null, onClick: () => startScene(this, 'teacherCast', { player: this.player }) },
-      { label: t('teacher.password'), onClick: () => startScene(this, 'teacherPassword') },
+      { label: t('teacher.cast'), icon: TOOL_ICONS.head, disabled: this.curriculum === null, onClick: () => startScene(this, 'teacherCast', { player: this.player }) },
+      { label: t('teacher.password'), icon: ICONS.admin, onClick: () => startScene(this, 'teacherPassword') },
       { label: t('admin.lock'), icon: LOCK, iconOnly: true, tooltip: t('admin.lock'), onClick: () => { teacher.lock.lock(); giving.piece = null; startScene(this, 'profiles'); } },
     ];
   }
