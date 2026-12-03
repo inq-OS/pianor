@@ -268,3 +268,11 @@ Check: `src/core/editor/vim.test.ts` "ft_1_02e.AC5 i, a, o and O go into insert 
 ABC `!trill!`, `!uppermordent!`, `!lowermordent!`, `!turn!` compile to an optional chart `ornaments` list with the neighbour notes spelled in the key and bar; `{gab}C` is a grace group of up to four. Computer playback sounds a mordent and a trill in thirty-seconds and a turn in sixteenths, starting on the written note except the turn, in ticks so it follows the tempo (AX-3 provisional); the level table's `ornaments` switch is on at every level, as no level switches notation off.
 
 Check: `src/core/judge/wait.test.ts` "core_09.AC65 the turn played as written (A G F G) is no mistake: the G is judged once, the rest ignored"
+
+## d332
+
+**Every meter has a pulse that is counted and a beam group that beams, and a tempo stays kept in quarter beats a minute.** Features: core_09, core_13, core_01.
+
+The compiler reads 4/4, 3/4, 2/4, 2/2, 3/8, 6/8, 9/8 and 12/8 so more classics read as written. The pulse (click, count-in, beat dots, a learning run's pace) is the quarter in x/4, the half in 2/2, the eighth in 3/8 and the dotted quarter in 6/8, 9/8 and 12/8; the beam group is the quarter in x/4 and 2/2 and three eighths in x/8, as printed music beams them. The tempo map, sections and saves keep quarter BPM, so no save or chart format changes; only the click's length is the pulse (`beatQuarters` on the metronome's plan). AX-3 provisional: 3/8 counts eighths, 2/2 halves.
+
+Check: `src/core/chart/time.test.ts` "core_09.AC68 every supported meter holds a whole number of pulses and beam groups in a bar"

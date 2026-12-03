@@ -1,5 +1,5 @@
 import type { Chart } from '../chart';
-import { MS_PER_MINUTE, fullBarTicks, msPerBeat, msToTick, pickupTicks, tickToMs } from '../chart';
+import { MS_PER_MINUTE, beatQuarters, fullBarTicks, msPerBeat, msToTick, pickupTicks, pulseTicks, pulsesPerBar, tickToMs } from '../chart';
 
 export interface TransportOptions {
   /** Speed as a percent of the piece's own tempo; 100 is as written, more than 100 is faster. Default 100. */
@@ -10,8 +10,12 @@ export interface TransportOptions {
 
 /** What the browser metronome needs to click along (`Metronome.start`). */
 export interface MetronomePlan {
+  /** The tempo in quarter beats a minute, as everywhere in the core. */
   bpm: number;
+  /** Clicks in a bar: the meter's pulses (d332). */
   beatsPerBar: number;
+  /** One click in quarters when it is not a quarter: 1.5 in 6/8, 2 in 2/2, 0.5 in 3/8 (d332); a quarter when left out. */
+  beatQuarters?: number;
   startAtMs: number;
   /** The number of the first click, counted from the start, when the click joins later (`metronomeFrom`); 0 when left out. */
   firstBeat?: number;
@@ -28,10 +32,25 @@ export interface CountInGrace {
   endMs: number;
 }
 
-/** The clicks for a chart at a tempo percent: quarter-note beats at the first tempo of the piece, and the beats in a bar. */
-export function metronomeFor(chart: Chart, tempoPercent = 100): { bpm: number; beatsPerBar: number } {
+/** What the metronome clicks for a chart: the tempo (quarter BPM), the pulses in a bar and a pulse's length (d332). */
+export type ClickPlan = Pick<MetronomePlan, 'bpm' | 'beatsPerBar' | 'beatQuarters'>;
+
+/** The pulse of a chart's meter as the metronome takes it: `beatQuarters` only when a click is not a quarter (d332). */
+export function pulseOf(chart: Chart): Pick<MetronomePlan, 'beatsPerBar' | 'beatQuarters'> {
   // a whole bar, not bars[0], which is short in a piece with a pick-up (core_09.AC22)
-  return { bpm: (chart.tempoMap[0]!.bpm * tempoPercent) / 100, beatsPerBar: Math.max(1, Math.round(fullBarTicks(chart.meterMap, chart.ppq) / chart.ppq)) };
+  const meter = chart.meterMap[0]!;
+  const quarters = beatQuarters(meter, chart.ppq);
+  return { beatsPerBar: pulsesPerBar(meter, chart.ppq), ...(quarters === 1 ? {} : { beatQuarters: quarters }) };
+}
+
+/** The ms between two clicks of `plan`: its pulse at its tempo. */
+export function clickIntervalMs(plan: Pick<MetronomePlan, 'bpm' | 'beatQuarters'>): number {
+  return msPerBeat(plan.bpm) * (plan.beatQuarters ?? 1);
+}
+
+/** The clicks for a chart at a tempo percent: the first tempo of the piece in quarter BPM, and the meter's pulse (d332). */
+export function metronomeFor(chart: Chart, tempoPercent = 100): ClickPlan {
+  return { bpm: (chart.tempoMap[0]!.bpm * tempoPercent) / 100, ...pulseOf(chart) };
 }
 
 /**
@@ -141,8 +160,8 @@ export class Transport {
     if (started === null || this.countInBars === 0) return null;
     const into = timeMs - started;
     if (into < 0 || into >= this.countInMs) return null;
-    const beat = Math.floor(into / msPerBeat(this.firstBpm * this.speed));
-    return { beat, beats: this.countInBeats, inBar: beat % this.beatsPerBar };
+    const beat = Math.floor(into / this.clickMs);
+    return { beat, beats: this.countInBeats, inBar: beat % this.pulse.beatsPerBar };
   }
 
   /**
@@ -153,7 +172,7 @@ export class Transport {
     if (this.startedAtMs === null) return null;
     // the grid starts on a downbeat: the count-in's start, or with no count-in the bar line before a pick-up (core_09.AC23)
     const gridStartMs = this.countInBars === 0 ? this.startedAtMs - this.ticksToMs(this.leadTicks) : this.startedAtMs;
-    const plan: MetronomePlan = { bpm: this.firstBpm * this.speed, beatsPerBar: this.beatsPerBar, startAtMs: gridStartMs };
+    const plan: MetronomePlan = { bpm: this.firstBpm * this.speed, ...this.pulse, startAtMs: gridStartMs };
     if (options.countInOnly) plan.beats = this.countInBeats;
     const graces = this.countInGraces();
     if (graces.length > 0) plan.silentAtMs = [graces[0]!.atMs];
@@ -173,7 +192,7 @@ export class Transport {
     const played = this.chart.notes.filter((n) => playTracks.has(n.track));
     if (played.length === 0 || Math.min(...played.map((n) => n.tick)) !== 0) return [];
     // the last click of the count-in on the metronome's own grid, so the two always agree
-    const atMs = this.startedAtMs! + (this.countInBeats - 1) * msPerBeat(this.firstBpm * this.speed);
+    const atMs = this.startedAtMs! + (this.countInBeats - 1) * this.clickMs;
     // a grace group shares that beat out evenly, in its written order (core_09.AC61)
     const firsts = (this.chart.graces ?? []).filter((g) => g.tick === 0 && playTracks.has(g.track));
     return firsts.map((g) => {
@@ -188,7 +207,7 @@ export class Transport {
   nextClickMs(nowMs: number): number | null {
     const plan = this.metronome();
     if (plan === null) return null;
-    const beatMs = msPerBeat(plan.bpm);
+    const beatMs = clickIntervalMs(plan);
     return plan.startAtMs + Math.max(0, Math.ceil((nowMs - plan.startAtMs) / beatMs)) * beatMs;
   }
 
@@ -201,7 +220,7 @@ export class Transport {
     const plan = this.metronome();
     const startAtMs = this.nextClickMs(nowMs);
     if (plan === null || startAtMs === null) return null;
-    const firstBeat = Math.round((startAtMs - plan.startAtMs) / msPerBeat(plan.bpm));
+    const firstBeat = Math.round((startAtMs - plan.startAtMs) / clickIntervalMs(plan));
     return { ...plan, startAtMs, ...(firstBeat > 0 ? { firstBeat } : {}) };
   }
 
@@ -218,8 +237,14 @@ export class Transport {
     return fullBarTicks(this.chart.meterMap, this.chart.ppq);
   }
 
-  private get beatsPerBar(): number {
-    return Math.max(1, Math.round(this.barTicks / this.chart.ppq));
+  /** The meter's pulse, which the click counts (d332). */
+  private get pulse(): Pick<MetronomePlan, 'beatsPerBar' | 'beatQuarters'> {
+    return pulseOf(this.chart);
+  }
+
+  /** The ms between two clicks at the tempo percent. */
+  private get clickMs(): number {
+    return clickIntervalMs({ bpm: this.firstBpm * this.speed, ...this.pulse });
   }
 
   /** The ticks from the bar line before a pick-up to tick 0: the beats the pick-up lacks; 0 without a pick-up. */
@@ -235,7 +260,7 @@ export class Transport {
 
   /** The clicks of the count-in: a part beat before a pick-up that starts off the beat is clicked as a whole one. */
   private get countInBeats(): number {
-    return Math.ceil(this.countInTicks / this.chart.ppq);
+    return Math.ceil(this.countInTicks / pulseTicks(this.chart.meterMap[0]!, this.chart.ppq));
   }
 
   private ticksToMs(ticks: number): number {

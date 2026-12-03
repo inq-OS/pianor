@@ -62,12 +62,21 @@ function shortHash(text: string): string {
   return h.toString(36).slice(0, 4);
 }
 
+/**
+ * The meters a generator writes at `level`: its quarter-beat meters only (x/4). AX-3 provisional: the generators count in
+ * quarters, so 2/2, 3/8 and the compound meters (d332) are written by hand or imported.
+ */
+export function generatorMeters(level: LevelDefinition): Meter[] {
+  return level.meters.filter((m) => m.den === 4);
+}
+
 function parseMeter(text: string | undefined, level: LevelDefinition): Meter {
-  if (text === undefined) return { ...level.meters[0]! };
+  const meters = generatorMeters(level);
+  if (text === undefined) return { ...meters[0]! };
   const match = /^(\d+)\/(\d+)$/.exec(text);
   const meter = match ? { num: Number(match[1]), den: Number(match[2]) } : null;
-  if (!meter || !level.meters.some((m) => m.num === meter.num && m.den === meter.den)) {
-    throw new BadRequest(`meter "${text}" is not one of level ${level.level}'s meters (${level.meters.map((m) => `${m.num}/${m.den}`).join(', ')})`);
+  if (!meter || !meters.some((m) => m.num === meter.num && m.den === meter.den)) {
+    throw new BadRequest(`meter "${text}" is not one of the meters a generator writes at level ${level.level} (${meters.map((m) => `${m.num}/${m.den}`).join(', ')})`);
   }
   return meter;
 }

@@ -369,3 +369,53 @@ describe('Transport: the following clock (core_01.AC12)', () => {
     }));
   });
 });
+
+/** A one-hand piece in `meter` (ABC, L:1/8) at `tempo` (a `Q:` value). */
+function meterPiece(meter: string, tempo: string, body: string): Chart {
+  const abc = `X:1\nT:M\nM:${meter}\nL:1/8\nQ:${tempo}\nK:C\n${body}`;
+  const meta = JSON.stringify({ id: 'm', title: 'M', level: 7, status: 'draft', hands: ['RH'], phrases: [], source: 'test', license: 'CC0-1.0', generator: { kind: 'hand' } });
+  const out = compilePiece({ abc, meta });
+  expect(out.diagnostics.filter((d) => d.severity === 'error')).toEqual([]);
+  return out.chart!;
+}
+
+describe('Transport: the click counts the meter\'s pulse (core_09.AC69, d332)', () => {
+  it('core_09.AC69 6/8 at a dotted quarter of 60 clicks every 1000 ms, two a bar, and counts in one bar of two clicks', () => {
+    const piece = meterPiece('6/8', '3/8=60', 'C3 D3 | E6 |]');
+    expect(metronomeFor(piece)).toEqual({ bpm: 90, beatsPerBar: 2, beatQuarters: 1.5 });
+    const transport = new Transport(piece);
+    transport.start(0);
+    expect(transport.countInMs).toBeCloseTo(2000, 6);
+    expect(transport.metronome()).toEqual({ bpm: 90, beatsPerBar: 2, beatQuarters: 1.5, startAtMs: 0 });
+    expect(transport.metronome({ countInOnly: true })!.beats).toBe(2);
+    expect(transport.countIn(1500)).toEqual({ beat: 1, beats: 2, inBar: 1 });
+    expect(transport.nextClickMs(2400)).toBeCloseTo(3000, 6);
+    expect(transport.metronomeFrom(2400)).toMatchObject({ startAtMs: 3000, firstBeat: 3 });
+  });
+
+  it('core_09.AC69 2/2 clicks halves, 3/8 eighths and 9/8 dotted quarters', () => {
+    expect(metronomeFor(meterPiece('2/2', '1/2=60', 'C4 D4 |]'))).toEqual({ bpm: 120, beatsPerBar: 2, beatQuarters: 2 });
+    expect(metronomeFor(meterPiece('3/8', '1/8=120', 'C D E |]'))).toEqual({ bpm: 60, beatsPerBar: 3, beatQuarters: 0.5 });
+    expect(metronomeFor(meterPiece('9/8', '3/8=40', 'C3 D3 E3 |]'))).toEqual({ bpm: 60, beatsPerBar: 3, beatQuarters: 1.5 });
+    // the plan of x/4 stays as it was: a quarter a click, no field
+    expect(metronomeFor(chart)).toEqual({ bpm: 70, beatsPerBar: 4 });
+  });
+
+  it('core_09.AC69 a pick-up of one eighth in 6/8 is counted in from the downbeat: a whole bar, then the pulse it lacks', () => {
+    const piece = meterPiece('6/8', '3/8=60', 'G | C3 D3 | E5 |]');
+    const transport = new Transport(piece);
+    transport.start(0);
+    // one bar (2000 ms) and the five eighths the pick-up lacks (5/3 of a pulse): 3667 ms, the last click the pulse it starts in
+    expect(transport.countInMs).toBeCloseTo(2000 + 5000 / 3, 6);
+    expect(transport.metronome({ countInOnly: true })!.beats).toBe(4);
+    expect(transport.countIn(3500)).toEqual({ beat: 3, beats: 4, inBar: 1 });
+    // with no count-in the click's bar line still stands before the pick-up
+    const loop = new Transport(piece, { countInBars: 0 });
+    loop.startAtTick(0, 5000);
+    expect(loop.metronome()!.startAtMs).toBeCloseTo(5000 - 5000 / 3, 6);
+    // the pick-up is the last eighth of the second pulse, so the click joins on the next bar's downbeat, accented
+    const joined = loop.metronomeFrom(5000)!;
+    expect(joined.startAtMs).toBeCloseTo(5000 + 1000 / 3, 6);
+    expect(joined.firstBeat).toBe(2);
+  });
+});

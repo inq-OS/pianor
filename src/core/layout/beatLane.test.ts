@@ -205,6 +205,25 @@ describe('a tuned lane', () => {
   });
 });
 
+describe('the beat dots stand on the meter\'s pulse (core_09.AC70, d332)', () => {
+  const beatsOf = (meter: { num: number; den: number }, bar: number) => {
+    const eighths = chartWith(Array.from({ length: bar / 240 }, (_, i) => ({ tick: i * 240, dur: 240, midi: 60 + (i % 5) })), { meterMap: [{ tick: 0, ...meter }] });
+    const dots = laneDots(layoutStaff(eighths, { viewport: { width: 1366, height: 600 } }), eighths, 'above');
+    return { beats: dots.filter((d) => d.kind !== 'ghost').map((d) => [d.tick, d.kind]), count: dots.length };
+  };
+
+  it('core_09.AC70 two beat dots a bar in 6/8, three in 9/8, three in 3/8 and two in 2/2, the first bigger', () => {
+    expect(beatsOf({ num: 6, den: 8 }, 1440).beats).toEqual([[0, 'downbeat'], [720, 'beat']]);
+    expect(beatsOf({ num: 9, den: 8 }, 2160).beats).toEqual([[0, 'downbeat'], [720, 'beat'], [1440, 'beat']]);
+    expect(beatsOf({ num: 3, den: 8 }, 720).beats).toEqual([[0, 'downbeat'], [240, 'beat'], [480, 'beat']]);
+    expect(beatsOf({ num: 2, den: 2 }, 1920).beats).toEqual([[0, 'downbeat'], [960, 'beat']]);
+  });
+
+  it('core_09.AC70 keeps a ghost dot every thirty-second in every meter', () => {
+    expect(beatsOf({ num: 6, den: 8 }, 1440).count).toBe(24);
+  });
+});
+
 describe('clickWaveTick', () => {
   // a 4/4 bar from tick 1920, a click at 120 BPM (500 ms a quarter) whose beat 2 (0-based 1) sounded at 10000 ms
   const bar = { startTick: 1920, endTick: 3840 };
@@ -217,6 +236,12 @@ describe('clickWaveTick', () => {
   it('core_13.AC9 runs on toward the next beat at the click\'s tempo, reaching it as it sounds', () => {
     expect(clickWaveTick(bar, beat, 500, 10250, 480)).toBe(2640);
     expect(clickWaveTick(bar, beat, 500, 10500, 480)).toBe(2880);
+  });
+
+  it('core_09.AC70 counts the click heard in the meter\'s pulse: the second dotted quarter of a 6/8 bar', () => {
+    const sixEight = { startTick: 1440, endTick: 2880 };
+    expect(clickWaveTick(sixEight, beat, 500, 10000, 480, 1.5)).toBe(2160);
+    expect(clickWaveTick(sixEight, beat, 500, 10250, 480, 1.5)).toBe(2400);
   });
 
   it('core_13.AC9 never runs past the bar, and has no place without a click heard', () => {
