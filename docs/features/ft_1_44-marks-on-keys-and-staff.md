@@ -46,4 +46,4 @@ AX-0: the marks help the student find and finger the notes read on the staff; th
 
 ## TODO
 
-- TODO(builder, R3): slice 1 and on. Slice 0 is a sketch (`npm run art:finger-marks`) with the fade, slots and ties of rules 1, 4 and 5 in `src/core/layout/fingerMarks.ts`; still open: the hand on each mark (ties match by hand), add/replace modes, the ring for a finger that stays, the step index as a numeral over the group, and drawing in the lesson screen.
+- TODO(builder, R3): slice 1, drawing the marks in the lesson screen (waits on core_17 and the lesson screen). The pure layout is built in `src/core/layout/fingerMarks.ts` (slots, hand, add/replace/fade, ties, rings, step, keyboard range, off-keyboard arrow, hand shadow) and sketched by `npm run art:finger-marks`; still open: presets from auto-fingering (slice 2), staff marks, hidden sounds.

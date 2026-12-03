@@ -123,6 +123,7 @@ function panel(c: Canvas, y0: number, chords: FingerPlacement[][], focus: number
     const p = markPosition(m, geometry, left, keyW, top, whiteH, blackH);
     c.disc(p.x, p.y, dot, FINGER_COLOUR[m.finger]!, m.opacity);
     c.ring(p.x, p.y, dot, INK, m.opacity);
+    if (view.rings.includes(m)) c.ring(p.x, p.y, dot + 6, INK, m.opacity); // a finger that stays on its key
     c.digit(String(m.finger), p.x - 6, p.y - 10, 4, m.finger === 2 ? INK : 0xffffff, 1);
     c.rect(p.x + 12, p.y + 4, 16, 20, 0xffffff, 0.9 * m.opacity); c.digit(String(m.chord), p.x + 14, p.y + 7, 3, INK, 1);
   }
