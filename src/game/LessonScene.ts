@@ -108,7 +108,7 @@ export class LessonScene extends PixelScene {
       // the pitfall card stays until the next key (the ergonomics review)
       if (!(result.verdict === 'wrong' && result.pitfall)) this.cardUntil = 0;
       if (result.verdict === 'right') {
-        void contextOf(this).profiles.addTrainerXp(LESSON_RULES.xpPerNote);
+        void this.saveTrainerXp(LESSON_RULES.xpPerNote);
       } else {
         this.wrongUntil = performance.now() + WRONG_FLASH_MS;
         this.lostRun = runBefore;

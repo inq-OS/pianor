@@ -193,7 +193,7 @@ export class ShapeTrainerScene extends PixelScene {
   private addXp(xp: number): void {
     const { profiles } = contextOf(this);
     const before = profiles.progress.level.level;
-    void profiles.addTrainerXp(xp);
+    void this.saveTrainerXp(xp);
     this.level = levelReached(before, profiles.progress.level.level) ?? this.level;
   }
 

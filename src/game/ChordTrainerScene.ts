@@ -152,7 +152,7 @@ export class ChordTrainerScene extends PixelScene {
         // the XP of a right chord is saved at once, so a lost round cannot take it away
         const { profiles } = contextOf(this);
         const levelBefore = profiles.progress.level.level;
-        void profiles.addTrainerXp(this.round.state().xp - xpBefore);
+        void this.saveTrainerXp(this.round.state().xp - xpBefore);
         this.level = levelReached(levelBefore, profiles.progress.level.level) ?? this.level;
       } else {
         return;

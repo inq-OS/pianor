@@ -189,7 +189,7 @@ export class NoteTrainerScene extends PixelScene {
     } else if (result.verdict === 'correct') {
       this.wrong = null;
       // the XP of a right name is saved at once, so a new round cannot take it away (ft_0_17.AC3); a name given away earns none (AC9)
-      if (result.earned > 0) void contextOf(this).profiles.addTrainerXp(result.earned).then(({ levelUp }) => this.showLevel(levelUp));
+      if (result.earned > 0) void this.saveTrainerXp(result.earned).then((levelUp) => this.showLevel(levelUp));
     }
     this.round = result.round;
     // a right key pressed with the last life's wrong one takes the end back (AC8)
