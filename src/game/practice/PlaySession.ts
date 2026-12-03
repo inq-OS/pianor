@@ -149,7 +149,7 @@ export class PlaySession {
   private hints: Hints;
   /** How note names are written (B or H), for the name of a wrong key on the staff. */
   private naming: NoteNaming = 'B';
-  private readonly scoreView: PlaySettings['scoreView'];
+  private scoreView: PlaySettings['scoreView'];
   private view: StaffView | null = null;
   /** Where the strip's window stood when the staff was last cleared, for the next view (ft_0_16 rule 10). */
   private scrollKept: number | null = null;
@@ -327,6 +327,11 @@ export class PlaySession {
   /** A tick of the judge's chart as the same moment on the staff drawn: its written pass, in the piece a run is shown in. */
   staffTick(playTick: number): number {
     return writtenTick(this.play, playTick) + (this.options.shown?.offset ?? 0);
+  }
+
+  /** The timing view changed from the bubble (d323): shown from the next `drawStaff` on. */
+  setScoreView(view: PlaySettings['scoreView']): void {
+    this.scoreView = view;
   }
 
   /** The beat lanes drawn from the next `drawStaff` on; none hides them. */

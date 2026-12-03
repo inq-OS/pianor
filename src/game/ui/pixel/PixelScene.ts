@@ -156,7 +156,9 @@ export interface MenuItem {
   shortcut?: string;
   /** Shows (true) and takes away (false) what picking the choice would do, while the pointer rests on it (d286). */
   preview?: (on: boolean) => void;
-  onPick: () => void;
+  /** A pick changes a setting and leaves the bubble open on the same ring, its pictures drawn again (d324: a group of settings). `onPick` then returns when the change is done. */
+  stay?: boolean;
+  onPick: () => unknown;
 }
 
 /** The pip of a menu's earned choice (`MenuItem.marked`): a gold diamond outlined in ink, readable on a lit cell too. */
@@ -270,8 +272,8 @@ export abstract class PixelScene extends Phaser.Scene {
   /** The frame this screen is drawn in: with or without the toolbar and the band (ft_1_20), set before `draw`. */
   private screenFrame!: FrameView;
   /** The bubble's page (More in its last slot turns it, ft_1_20.AC19); kept over redraws. */
-  private bubblePageNo = 0;
   /** Pinned actions the strip had no room for: they go into the bubble's empty slots (ft_1_20.AC21). */
+  private bubblePageNo = 0;
   private stripOverflow: ToolbarItem[] = [];
   /** Where the strip's items are drawn (art pixels), for the wheel over an item with choices (ft_1_20.AC16); null without a strip. */
   private inventoryBand: { area: Rect; slots: { rect: Rect; item: ToolbarItem }[] } | null = null;
@@ -1787,8 +1789,13 @@ export abstract class PixelScene extends Phaser.Scene {
       const r = layout.choices[j];
       if (!choice || !r) return;
       const button = make(r, { label: choice.label, ...(choice.icon ? { icon: choice.icon } : {}), ...(choice.fineIcon ? { fineIcon: true } : {}), ...(choice.tooltip ? { tooltip: choice.tooltip } : {}), ...(choice.disabled ? { disabled: true } : {}), ...(choice.keepCase ? { keepCase: true } : {}), ...(choice.shortcut ? { shortcut: choice.shortcut } : {}), onClick: () => undefined }, () => {
+        if (choice.stay && options.open !== undefined) {
+          const open = options.open;
+          void Promise.resolve(choice.onPick()).then(() => this.time.delayedCall(0, () => this.openBubble(at, { open, ...(options.keyboard ? { keyboard: true } : {}) })));
+          return;
+        }
         this.closeMenu();
-        choice.onPick();
+        void choice.onPick();
       }, choice.preview, 'bubbleChoice');
       if (choice.active) button.setActive(true);
     });

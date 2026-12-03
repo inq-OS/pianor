@@ -41,9 +41,11 @@ import { C } from './ui/pixel/palette';
 import { ICONS } from './ui/pixel/iconArt';
 import { Mascot, PixelImage, PixelText, type PixelButton, type PixelButtonOptions } from './ui/pixel/PixelObjects';
 import { MASCOT_SIZE } from './ui/pixel/sprites';
+import { BAR_NUMBER_MODES, type BarNumberMode } from '../core/layout/barNumbers';
+import { FOLLOW_DEFAULT } from '../core/layout/staffSettings';
 import { BAR_BUTTON_HEIGHT, BAR_EDGE, BAR_GAP, BUBBLE_X, TITLE_X, TOP_BAR } from './ui/pixel/playBars';
 import { PixelScene, type MenuItem, type ToolbarItem } from './ui/pixel/PixelScene';
-import { TOOL_ICONS } from './ui/pixel/toolArt';
+import { TOOL_ICONS, valueIcon } from './ui/pixel/toolArt';
 import { LANE_ICONS } from './ui/pixel/laneArt';
 import { msPerBeat } from '../core/chart/time';
 import { openOverlay, startScene, type OverlayOutcome } from './scenes';
@@ -252,6 +254,10 @@ export interface PracticeData {
   /** A section wrapping on: its bars in a row with nothing played right so far (the auto reset's run, core_01.AC11). */
   missedBars?: number;
 }
+
+/** What a bar numbers choice shows in the bubble (d323): the first bar, every bar, every 2nd, every 4th; off is a cross. */
+const BAR_NUMBER_GLYPH: Readonly<Record<BarNumberMode, string>> = { off: 'x', first: '1', every: '#', every2: '2', every4: '4' };
+const BAR_NUMBER_LABEL: Readonly<Record<BarNumberMode, StringKey>> = { off: 'settings.barNumbersOff', first: 'settings.barNumbersFirst', every: 'settings.barNumbersEvery', every2: 'settings.barNumbersEvery2', every4: 'settings.barNumbersEvery4' };
 
 /**
  * Practice: the staff, a judge (Wait mode, or Tempo mode when the player chose it: the first key starts a one-bar count-in and
@@ -1827,25 +1833,88 @@ export class PracticeScene extends PixelScene {
    * learning keep only the worn hints.
    */
   protected override bubbleOptions(): (ToolbarItem | null)[] | null {
-    const worn: (ToolbarItem | null)[] = [
-      { label: t('ui.hint.names'), icon: TOOL_ICONS[this.hints.noteNames ? 'noteNamesOn' : 'noteNames'], active: this.hints.noteNames, worn: true, shortcut: HOTKEYS.noteNames.letter, tooltip: hotkeyLabel(t('ui.hint.names'), 'noteNames'), onClick: () => this.toggle('noteNames') },
-      { label: t('ui.hint.fingers'), icon: TOOL_ICONS.fingers, active: this.hints.fingers, worn: true, shortcut: HOTKEYS.fingers.letter, tooltip: hotkeyLabel(t('ui.hint.fingers'), 'fingers'), onClick: () => this.toggle('fingers') },
-    ];
-    // the beat dots' tuning has the second slot, which a section gives to its tempo ramp: there the beat dots go after the
-    // rest, on the bubble's next page (`AX-3 provisional:` the slots)
-    if (this.locked) return [null, this.asWritten ? null : this.laneItem(), null, null, null, null, ...worn];
+    const names: ToolbarItem = { label: t('ui.hint.names'), icon: TOOL_ICONS[this.hints.noteNames ? 'noteNamesOn' : 'noteNames'], active: this.hints.noteNames, worn: true, shortcut: HOTKEYS.noteNames.letter, tooltip: hotkeyLabel(t('ui.hint.names'), 'noteNames'), onClick: () => this.toggle('noteNames') };
+    const fingers: ToolbarItem = { label: t('ui.hint.fingers'), icon: TOOL_ICONS.fingers, active: this.hints.fingers, worn: true, shortcut: HOTKEYS.fingers.letter, tooltip: hotkeyLabel(t('ui.hint.fingers'), 'fingers'), onClick: () => this.toggle('fingers') };
+    // the intro's scripted lesson keeps only the worn hints
+    if (this.intro) return [null, null, null, null, null, null, names, fingers];
+    // one ring of eight (d324): 0 to 3 as before, 4 the rare tools, 5 the staff's look (a group of settings, its choices on
+    // the outer ring, each press moving one setting on), 6 note names and 7 fingers worn. `AX-3 provisional:` the slots
+    const staff = this.groupItem(t('practice.staffLook'), TOOL_ICONS.staff, this.staffLook());
+    // learning (d323) has no section or click: its slot 0 is how the piece is learned, a group of settings like the staff's
+    if (this.learn) return [this.groupItem(t('settings.pageLearn'), TOOL_ICONS.learn, this.learnLook()), this.laneItem(), null, null, null, staff, names, fingers];
+    // the check-up is played as written: the hints and the staff's look
+    if (this.asWritten) return [null, null, null, null, null, staff, names, fingers];
     const section = this.startData.section;
     const sectionName = t(section ? 'practice.whole' : 'practice.section');
+    // the rare tools share one slot: the stats pane, the analysis of the whole piece (core_10) and, with a section's ramp in
+    // slot 1, the beat dots' tuning
+    const tools: MenuItem[] = [
+      ...(this.preview ? [] : [
+        { label: t('practice.statsPane'), icon: TOOL_ICONS.statsPane, active: this.paneShown, onPick: () => this.toggleStatsPane() },
+        { label: t('analyze.button'), icon: TOOL_ICONS.analyse, onPick: () => this.openAnalysis() },
+      ]),
+      ...(this.rampShown && !this.preview ? [{ label: t('lanes.title'), tooltip: t('settings.beatLanesTune'), icon: LANE_ICONS.between, disabled: this.listening, onPick: () => this.openLanes() }] : []),
+    ];
     return [
       { label: sectionName, icon: TOOL_ICONS.section, shortcut: HOTKEYS.section.letter, tooltip: hotkeyLabel(sectionName, 'section'), active: this.picking !== null || section !== undefined, onClick: () => (section ? this.backToWhole() : this.startPicking()) },
       this.rampShown ? { label: t('practice.ramp'), icon: TOOL_ICONS.steps, active: this.rampOpen, onClick: () => this.toggleRamp() } : this.laneItem(),
       { label: t('practice.click'), icon: TOOL_ICONS.click, active: this.clickOn, shortcut: HOTKEYS.click.letter, tooltip: this.clickTooltip(), onClick: () => this.toggleClick() },
       { ...circleItem(() => this.openCircle()), disabled: this.listening },
-      this.preview ? null : { label: t('practice.statsPane'), icon: TOOL_ICONS.statsPane, active: this.paneShown, onClick: () => this.toggleStatsPane() },
-      // the analysis of the whole piece: where it is tricky and what to practise (core_10)
-      this.preview ? null : { label: t('analyze.button'), icon: TOOL_ICONS.analyse, onClick: () => this.openAnalysis() },
-      ...worn,
-      ...(this.rampShown ? [this.laneItem()] : []),
+      tools.length === 0 ? null : this.groupItem(t('practice.tools'), TOOL_ICONS.analyse, tools),
+      staff, names, fingers,
+    ];
+  }
+
+  /** A bubble slot whose choices open on the outer ring (d324): a group of the screen's rarer options. */
+  private groupItem(label: string, icon: Bitmap, items: MenuItem[]): ToolbarItem {
+    return { label, icon, tooltip: label, onClick: () => undefined, menu: { items: () => items, cell: { w: 18, h: 18 }, columns: items.length } };
+  }
+
+  /**
+   * One setting of a group (d324): its picture with its value written under it, a press moves it to the next value, saves it
+   * and draws the screen again, and the ring stays open on the new value.
+   */
+  private settingStep<T>(name: string, values: readonly { value: T; icon: Bitmap; tip: string }[], now: T, save: (value: T) => Promise<boolean>): MenuItem {
+    const at = Math.max(0, values.findIndex((v) => v.value === now));
+    const shown = values[at]!;
+    const next = values[(at + 1) % values.length]!;
+    return { label: name, icon: shown.icon, tooltip: `${name}: ${shown.tip} (${values.map((v) => v.tip).join(' / ')})`, keepCase: true, stay: true, onPick: () => save(next.value).then(() => this.redraw()) };
+  }
+
+  /** The staff's look (d323): lines, the gap between staves, bar numbers, the timing view (Tempo mode only) and when the music moves on; Settings keeps a copy of each. */
+  private staffLook(): MenuItem[] {
+    const profiles = contextOf(this).profiles;
+    const staff = profiles.staffSettings;
+    const look: MenuItem[] = [
+      this.settingStep(t('settings.lines'), ([1, 2, 3, 4, 'all'] as const).map((value) => ({ value, icon: valueIcon(TOOL_ICONS.staff, value === 'all' ? 'A' : String(value)), tip: value === 'all' ? t('settings.all') : String(value) })), staff.lines, (lines) => profiles.updateStaffSettings({ lines })),
+      this.settingStep(t('settings.staffGap'), (['short', 'wide'] as const).map((value) => ({ value, icon: TOOL_ICONS[value === 'short' ? 'gapShort' : 'gapWide'], tip: t(value === 'short' ? 'settings.staffGapShort' : 'settings.staffGapWide') })), profiles.staffGap, (gap) => profiles.updateStaffGap(gap)),
+      this.settingStep(t('settings.barNumbers'), BAR_NUMBER_MODES.map((mode) => ({ value: mode, icon: valueIcon(TOOL_ICONS.barNumbers, BAR_NUMBER_GLYPH[mode]), tip: t(BAR_NUMBER_LABEL[mode]) })), profiles.barNumberSettings.mode, (mode) => profiles.updateBarNumberSettings({ mode })),
+    ];
+    if (this.playSession.transport !== null && !this.asWritten) {
+      const scores = { off: valueIcon(TOOL_ICONS.scoreNumber, 'x'), colour: TOOL_ICONS.scoreColour, number: TOOL_ICONS.scoreNumber } as const;
+      look.push(this.settingStep(t('settings.score'), (['off', 'colour', 'number'] as const).map((value) => ({ value, icon: scores[value], tip: t(value === 'off' ? 'settings.scoreOff' : value === 'colour' ? 'settings.scoreColour' : 'settings.scoreNumber') })), profiles.playSettings.scoreView, (view) => {
+        this.playSession.setScoreView(view);
+        return profiles.updatePlaySettings({ scoreView: view });
+      }));
+    }
+    look.push(this.settingStep(t('settings.follow'), (['hidden', 1, 2, 3] as const).map((value) => ({ value, icon: valueIcon(TOOL_ICONS.follow, value === 'hidden' ? 'x' : String(value)), tip: value === 'hidden' ? t('settings.followHidden') : t('settings.followAhead', { n: value }) })), staff.follow ?? FOLLOW_DEFAULT, (follow) => profiles.updateStaffSettings({ follow })));
+    return look;
+  }
+
+  /** How a piece is learned (d323): the bars a step adds, the rings over missed notes (off, or after 1 to 5 misses), hands apart, the live tempo and the click at the student's pace; Settings keeps a copy. */
+  private learnLook(): MenuItem[] {
+    const profiles = contextOf(this).profiles;
+    const learn = profiles.learnSettings;
+    const onOff = (name: string, icon: Bitmap, on: boolean, tips: [string, string], save: (value: boolean) => Promise<boolean>) =>
+      this.settingStep(name, [{ value: true, icon: valueIcon(icon, 'v'), tip: tips[0] }, { value: false, icon: valueIcon(icon, 'x'), tip: tips[1] }], on, save);
+    // the two settings Settings keeps apart are one here: off, or on after this many misses on a note
+    const rings = [0, 1, 2, 3, 4, 5] as const;
+    return [
+      this.settingStep(t('settings.learnStep'), ([1, 2] as const).map((value) => ({ value, icon: valueIcon(TOOL_ICONS.steps, String(value)), tip: t(value === 1 ? 'settings.learnStepOne' : 'settings.learnStepTwo') })), learn.stepBars, (stepBars) => profiles.updateLearnSettings({ stepBars })),
+      this.settingStep(t('settings.learnMarkers'), rings.map((n) => ({ value: n, icon: valueIcon(TOOL_ICONS.markers, n === 0 ? 'x' : String(n)), tip: t(n === 0 ? 'settings.learnMarkersOff' : n === 1 ? 'settings.learnMarkersFromOne' : 'settings.learnMarkersFromN', { n }) })), learn.markers ? learn.markersFrom : 0, (n) => profiles.updateLearnSettings(n === 0 ? { markers: false } : { markers: true, markersFrom: n })),
+      this.settingStep(t('settings.learnHands'), [{ value: false, icon: TOOL_ICONS.handsBoth, tip: t('settings.learnHandsTogether') }, { value: true, icon: TOOL_ICONS.handRight, tip: t('settings.learnHandsApart') }], learn.handsApart ?? false, (handsApart) => profiles.updateLearnSettings({ handsApart })),
+      onOff(t('settings.learnLiveTempo'), TOOL_ICONS.speed, learnLiveTempo(learn), [t('settings.learnLiveTempoOn'), t('settings.learnLiveTempoOff')], (liveTempo) => profiles.updateLearnSettings({ liveTempo })),
+      onOff(t('settings.paceClick'), TOOL_ICONS.click, learnPaceClick(learn), [t('settings.paceClickOn'), t('settings.paceClickOff')], (paceClick) => profiles.updateLearnSettings({ paceClick })),
     ];
   }
 
