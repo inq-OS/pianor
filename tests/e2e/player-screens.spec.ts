@@ -854,9 +854,10 @@ test.describe("the teacher's screen behind the academic hat (ft_1_26)", () => {
 
   test("ft_1_12.AC10 ft_1_12.AC11 the teacher's bookmark shows only the teacher's pieces; the order button puts the nearest deadline first", async ({ page }) => {
     const errors = await openGame(page);
-    // the last piece of the book, so that ordering by deadline visibly moves it to the front (a song's part is in no book page)
+    // the last piece of the book, so that ordering by deadline visibly moves it to the front (a song's part is in no book page);
+    // one whose title fits its card whole, as a long one is cut with an ellipsis and cut shorter still beside the teacher's hat
     const before = await allMenuTitles(page);
-    const title = before.at(-1)!;
+    const title = before.filter((t) => !t.endsWith('…')).at(-1)!;
     await page.evaluate(async (last) => {
       const context = window.__game.registry.get('context');
       const piece = context.pieces.list().find((p: { chart: { title: string } }) => p.chart.title === last);
