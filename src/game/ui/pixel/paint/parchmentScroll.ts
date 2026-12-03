@@ -166,8 +166,40 @@ function nearestTone(r: number, g: number, b: number, rgb: Float32Array): number
 }
 
 /**
+ * The red swash under the pictures at the scroll's head, as the 1991 game's scrolls flourish under a title: a pen stroke
+ * that leaves a small curl at its left, dips a little and sweeps up to the right, where (seven tenths of `width` fine
+ * pixels along) it rolls up and over into a larger curl; thin at its ends, swelling where it sweeps. Points along it, y
+ * up from its line, each with the pen's half width there; it keeps within about 6 pixels under its line and 9 over it.
+ */
+function swash(width: number): { x: number; y: number; r: number }[] {
+  const out: { x: number; y: number; r: number }[] = [];
+  // the right curl stands in the gap between the hat and the gear at the sheet's head, so it may rise over the line
+  const ax = 8, ay = 2, bx = Math.round(width * 0.72), by = -1.5;
+  // the sweep: a curve from the left curl to the right one, lowest about a third of the way, swelling in its middle
+  for (let i = 0; i <= 240; i++) {
+    const t = i / 240, u = 1 - t;
+    const x = u * u * u * ax + 3 * u * u * t * (ax + (bx - ax) * 0.3) + 3 * u * t * t * (ax + (bx - ax) * 0.7) + t * t * t * bx;
+    const yy = u * u * u * ay + 3 * u * u * t * -3 + 3 * u * t * t * -3 + t * t * t * by;
+    out.push({ x, y: yy, r: 0.45 + 1.15 * Math.sin(Math.PI * t) ** 0.8 });
+  }
+  // the right curl: from the sweep's end it rolls up, over to the left and down into its eye
+  const R = 4.2;
+  for (let i = 0; i <= 100; i++) {
+    const t = i / 100, a = -Math.PI / 2 + t * 1.6 * Math.PI, rr = R * (1 - 0.42 * t);
+    out.push({ x: bx + rr * Math.cos(a), y: by + R + rr * Math.sin(a), r: 0.45 + 0.45 * Math.sin(Math.PI * Math.min(1, t * 1.4)) });
+  }
+  // the left curl: from the sweep's start it rolls down to the left and round into its eye
+  const r0 = 3;
+  for (let i = 0; i <= 80; i++) {
+    const t = i / 80, a = Math.PI / 2 + t * 1.55 * Math.PI, rr = r0 * (1 - 0.45 * t);
+    out.push({ x: ax + rr * Math.cos(a), y: ay - r0 + rr * Math.sin(a), r: 0.45 + 0.35 * Math.sin(Math.PI * Math.min(1, t * 1.4)) });
+  }
+  return out;
+}
+
+/**
  * The scroll round a box of `width` by `height` fine pixels (what the screen writes on it). `rule`, if given, is the row
- * in the box (fine pixels from its top) where a red flourish starts at its left, rising across it with the sheet, under the pictures at its head. `room`, if
+ * in the box (fine pixels from its top) where a red swash (`swash`) starts at its left, rising across it with the sheet, under the pictures at its head. `room`, if
  * given, is the most fine rows the picture may reach over the box and under it: the roll and the curl shrink (never under
  * `SCALE.least`) so the scroll keeps to it.
  */
@@ -199,12 +231,12 @@ export function paintParchmentScroll(width: number, height: number, rule?: numbe
   }
   if (rule !== undefined) {
     const put = (x: number, y: number) => { if (x >= 0 && y >= 0 && x < out.width && y < out.height && out.pixels[y * out.width + x]) out.pixels[y * out.width + x] = RED_AT; };
-    // the flourish rises with the sheet's lines from its left end (`PARCHMENT_SCROLL_TURN`), as the names under it do
-    const y = box.y + rule, half = Math.floor(box.w / 2) - 4, cx = box.x + Math.floor(box.w / 2);
-    for (let k = -half; k <= half; k++) {
-      const t = k / half, wave = Math.round(Math.sin(t * Math.PI * 1.5) * 1.6), rise = Math.round((k + half) * SCROLL_SLOPE);
-      put(cx + k, y + wave - rise);
-      if (Math.abs(t) < 0.55) put(cx + k, y + wave - rise + 1);
+    // the swash rises with the sheet's lines from its left end (`PARCHMENT_SCROLL_TURN`), as the names under it do
+    const left = box.x + 4, y = box.y + rule;
+    for (const p of swash(box.w - 8)) {
+      const cx = left + p.x, cy = y - p.y - p.x * SCROLL_SLOPE, r = p.r + 0.5;
+      for (let py = Math.floor(cy - r); py <= Math.ceil(cy + r); py++)
+        for (let px = Math.floor(cx - r); px <= Math.ceil(cx + r); px++) if (Math.hypot(px + 0.5 - cx, py + 0.5 - cy) <= r) put(px, py);
     }
   }
   return { picture: out, shadow, palette: PARCHMENT_SCROLL_PALETTE, box };
