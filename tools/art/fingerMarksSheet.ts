@@ -1,7 +1,7 @@
 import { isBlackKey } from '../../src/core/chart/pitch.ts';
 import { rgbPng } from './png.ts';
 import { keyboardLayout } from '../../src/io/mock/keyboardLayout.ts';
-import { fingerView, keyboardRangeFor, type FingerPlacement, type FingerMark, type KeyboardRange } from '../../src/core/layout/fingerMarks.ts';
+import { fingerView, keyboardRangeFor, type FingerPlacement, type FingerMark, type KeyboardRange, marksOffKeyboard } from '../../src/core/layout/fingerMarks.ts';
 
 /**
  * A preview picture of finger marks (ft_1_44 slice 0): for each chord of a progression, a staff with the chords so far and
@@ -93,6 +93,8 @@ function panel(c: Canvas, y0: number, chords: FingerPlacement[][], focus: number
   // keyboard
   const { low, high } = keyboardRangeFor(chords, range);
   const geometry = keyboardLayout(low, high);
+  const off = marksOffKeyboard(view.marks, { low, high });
+  const onKeys = (m: FingerMark): boolean => m.midi >= low && m.midi <= high;
   const keyW = Math.min(150, Math.floor(1200 / geometry.whiteCount)), left = 40, top = y0 + 250, whiteH = 150, blackH = 92;
   for (const k of geometry.keys.filter((k) => !k.black)) {
     c.rect(left + k.x * keyW, top, keyW, whiteH, WHITE);
@@ -101,18 +103,32 @@ function panel(c: Canvas, y0: number, chords: FingerPlacement[][], focus: number
   c.rect(left, top + whiteH - 2, geometry.whiteCount * keyW, 2, EDGE);
   for (const k of geometry.keys.filter((k) => k.black)) c.rect(left + k.x * keyW, top, k.width * keyW, blackH, BLACK);
   // ties first, then marks over them
-  for (const t of view.ties) {
+  for (const t of view.ties.filter((t) => onKeys(t.from) && onKeys(t.to))) {
     const a = markPosition(t.from, geometry, left, keyW, top, whiteH, blackH);
     const b = markPosition(t.to, geometry, left, keyW, top, whiteH, blackH);
     c.line(a.x, a.y, b.x, b.y, FINGER_COLOUR[t.finger]!, t.opacity * 0.85, 4);
   }
   const dot = Math.max(16, Math.min(30, Math.round(keyW * 0.26)));
-  for (const m of [...view.marks].sort((p, q) => p.chord - q.chord)) {
+  for (const m of view.marks.filter(onKeys).sort((p, q) => p.chord - q.chord)) {
     const p = markPosition(m, geometry, left, keyW, top, whiteH, blackH);
     c.disc(p.x, p.y, dot, FINGER_COLOUR[m.finger]!, m.opacity);
     c.ring(p.x, p.y, dot, INK, m.opacity);
     c.digit(String(m.finger), p.x - 6, p.y - 10, 4, m.finger === 2 ? INK : 0xffffff, 1);
     c.rect(p.x + 12, p.y + 4, 16, 20, 0xffffff, 0.9 * m.opacity); c.digit(String(m.chord), p.x + 14, p.y + 7, 3, INK, 1);
+  }
+  // marks off the keyboard: a black arrow at that edge, a small dot with the finger number for each finger
+  for (const [side, marks] of [['below', off.below], ['above', off.above]] as const) {
+    if (marks.length === 0) continue;
+    const dir = side === 'above' ? 1 : -1;
+    const edge = side === 'above' ? left + geometry.whiteCount * keyW : left;
+    const y = top + whiteH - 36;
+    for (let i = 0; i < 26; i++) { const half = Math.round((26 - i) * 0.7); c.rect(dir > 0 ? edge - 32 + i : edge + 32 - i - 1, y - half, 1, 2 * half + 1, INK); }
+    [...new Set(marks.map((m) => m.finger))].forEach((finger, n) => {
+      const cx = edge - dir * 22, cy = y - 40 - n * 38;
+      c.disc(cx, cy, 16, FINGER_COLOUR[finger]!);
+      c.ring(cx, cy, 16, INK);
+      c.digit(String(finger), cx - 4, cy - 7, 3, finger === 2 ? INK : 0xffffff, 1);
+    });
   }
 }
 

@@ -88,17 +88,22 @@ export type KeyboardRange = 'default' | 'auto' | { low: number; high: number };
 
 export const DEFAULT_RANGE = { low: 48, high: 72 } as const;
 
-/** The first and last key (MIDI, both white) to draw. Never narrower than the marks: a mark is never left off the keyboard. */
+/** The first and last key (MIDI, both white) to draw. Only `auto` follows the marks; the others keep the range asked for. */
 export function keyboardRangeFor(chords: readonly (readonly FingerPlacement[])[], range: KeyboardRange): { low: number; high: number } {
   const midis = chords.flat().map((p) => p.midi);
-  let low = typeof range === 'object' ? range.low : range === 'auto' ? Infinity : DEFAULT_RANGE.low;
-  let high = typeof range === 'object' ? range.high : range === 'auto' ? -Infinity : DEFAULT_RANGE.high;
-  if (midis.length > 0) {
-    low = Math.min(low, Math.min(...midis) - (range === 'auto' ? 1 : 0));
-    high = Math.max(high, Math.max(...midis) + (range === 'auto' ? 1 : 0));
+  let low: number = typeof range === 'object' ? range.low : DEFAULT_RANGE.low;
+  let high: number = typeof range === 'object' ? range.high : DEFAULT_RANGE.high;
+  if (range === 'auto') {
+    if (midis.length === 0) return { ...DEFAULT_RANGE };
+    low = Math.min(...midis) - 1;
+    high = Math.max(...midis) + 1;
   }
-  if (!Number.isFinite(low) || !Number.isFinite(high)) return { ...DEFAULT_RANGE };
   while (isBlackKey(low)) low -= 1;
   while (isBlackKey(high)) high += 1;
   return { low, high };
+}
+
+/** The marks that fall off the keyboard, below and above it: drawn as an arrow at that edge with their finger numbers (symbolic warning, d312). */
+export function marksOffKeyboard(marks: readonly FingerMark[], range: { low: number; high: number }): { below: FingerMark[]; above: FingerMark[] } {
+  return { below: marks.filter((m) => m.midi < range.low), above: marks.filter((m) => m.midi > range.high) };
 }
