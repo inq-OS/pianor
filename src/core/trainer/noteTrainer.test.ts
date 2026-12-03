@@ -1,7 +1,8 @@
 // Covers ft_0_17.AC2 (a wrong press costs a life and gives a reason), ft_0_17.AC3 (three lives; the third loss ends the round; XP kept).
 import { describe, expect, it } from 'vitest';
+import { TRAINER_REWARD } from '../progression/trainerReward';
 import { Random } from '../random';
-import { NOTE_TRAINER_CHORD_WINDOW_MS, NOTE_TRAINER_LIVES, NOTE_TRAINER_XP_PER_NOTE, createRound, pickTarget, pressKey } from './noteTrainer';
+import { NOTE_TRAINER_CHORD_WINDOW_MS, NOTE_TRAINER_LIVES, createRound, pickTarget, pressKey } from './noteTrainer';
 
 const RANGE = { low: 60, high: 72 };
 
@@ -99,9 +100,28 @@ describe('a slipped chord is one press (ft_0_17.AC8)', () => {
     const second = pressKey(first.round, round.target, 1000 + NOTE_TRAINER_CHORD_WINDOW_MS);
     expect(second.verdict).toBe('correct');
     expect(second.round.lives).toBe(3);
-    expect(second.round.xp).toBe(NOTE_TRAINER_XP_PER_NOTE);
-    expect(second.earned).toBe(NOTE_TRAINER_XP_PER_NOTE);
+    expect(second.round.xp).toBe(TRAINER_REWARD.xpPerNote);
+    expect(second.earned).toBe(TRAINER_REWARD.xpPerNote);
     expect(second.round.found).toBe(1);
+  });
+
+  it('a right name is paid by the pay of the round, for the note it found (ft_0_10 reward signals)', () => {
+    const asked: string[] = [];
+    const round = createRound(RANGE, 'pay-1', (key, notes) => { asked.push(`${key}x${notes}`); return 3; });
+    const right = pressKey(round, round.target);
+    expect(asked).toEqual([`note:${round.target}x1`]);
+    expect(right.earned).toBe(3);
+    expect(right.round.xp).toBe(3);
+  });
+
+  it('a right name read without help is a first try even when its pay is 0 XP', () => {
+    const round = createRound(RANGE, 'first-1', () => 0);
+    const right = pressKey(round, round.target);
+    expect(right.earned).toBe(0);
+    expect(right.firstTry).toBe(true);
+    const wrong = pressKey(right.round, wrongOf(right.round.target));
+    expect(wrong.firstTry).toBe(false);
+    expect(pressKey(wrong.round, right.round.target).firstTry).toBe(false);
   });
 
   it('ft_0_17.AC8: two wrong keys together cost one life', () => {
@@ -167,8 +187,8 @@ describe('a named note earns no XP (ft_0_17.AC9)', () => {
     round = pressKey(round, round.target + 12, 0).round;
     round = pressKey(round, round.target, 1000).round;
     const next = pressKey(round, round.target, 2000);
-    expect(next.earned).toBe(NOTE_TRAINER_XP_PER_NOTE);
-    expect(next.round.xp).toBe(NOTE_TRAINER_XP_PER_NOTE);
+    expect(next.earned).toBe(TRAINER_REWARD.xpPerNote);
+    expect(next.round.xp).toBe(TRAINER_REWARD.xpPerNote);
     expect(next.round.found).toBe(2);
   });
 });

@@ -1,5 +1,6 @@
 import { lessonChart } from '../core/lessons/chart';
 import { LESSON_RULES, LessonRun, type LessonStep } from '../core/lessons/run';
+import { stepDifficulty } from '../core/progression/trainerReward';
 import type { Lesson } from '../core/lessons/lesson';
 import type { Medal } from '../core/learn/progress';
 import { layoutForSettings } from '../core/layout/staffSettings';
@@ -87,7 +88,9 @@ export class LessonScene extends PixelScene {
   init(data: LessonData): void {
     const lesson = LESSONS.find((l) => l.id === data.id) ?? LESSONS[0]!;
     this.lesson = lesson;
-    this.run = new LessonRun(lesson, `${lesson.id}-${Date.now()}`, () => performance.now());
+    // a right note is paid by the lesson's place in the list and how new the note is, and saved at once (ft_0_10 reward signals)
+    const pay = contextOf(this).profiles.trainerPay(stepDifficulty(LESSONS.indexOf(lesson), LESSONS.length));
+    this.run = new LessonRun(lesson, `${lesson.id}-${Date.now()}`, pay, () => performance.now());
     this.keptMedal = null;
     this.showing = null;
     this.wrongUntil = 0;
@@ -113,7 +116,6 @@ export class LessonScene extends PixelScene {
       if (!(result.verdict === 'wrong' && result.pitfall)) this.cardUntil = 0;
       if (result.verdict === 'right') {
         const { profiles } = contextOf(this);
-        void profiles.addTrainerXp(LESSON_RULES.xpPerNote);
         // a finished step is kept as evidence, and the check's medal in the knowledge document (core_14, ft_1_39 slice 2)
         if (result.stepDone) void profiles.addEvidence(this.run.takeEvidence(new Date().toISOString()));
         const medal = this.run.medal();

@@ -1,11 +1,12 @@
 // Covers ft_0_12.AC3.
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import handsTogether from '../../tests/golden/hands-together.chart.json';
+import littleSteps from '../../tests/golden/little-steps.chart.json';
 import { describe, expect, it } from 'vitest';
 import { chartSchema } from '../../src/core/chart';
-import { melodiesOf, referenceWindows, sharesWindow, windowKeys, type MelodyNote } from './similarity';
+import { melodiesOf, referenceWindows, sharesWindow, windowKeys, type MelodyNote } from '../../src/core/generate/similarity';
 
-const golden = (name: string) => chartSchema.parse(JSON.parse(readFileSync(join(__dirname, `../../tests/golden/${name}.chart.json`), 'utf-8')));
+const GOLDEN = { 'hands-together': handsTogether, 'little-steps': littleSteps } as const;
+const golden = (name: keyof typeof GOLDEN) => chartSchema.parse(GOLDEN[name]);
 
 const melody = (pitches: number[], beats: number | number[] = 1): MelodyNote[] =>
   pitches.map((midi, i) => ({ midi, beats: Array.isArray(beats) ? beats[i]! : beats }));

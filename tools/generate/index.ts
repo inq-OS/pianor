@@ -1,17 +1,15 @@
-import { PPQ, midiToSpelling, noteName, type LevelDefinition, type PieceMeta } from '../../src/core/chart/index.ts';
+import { type LevelDefinition, type PieceMeta } from '../../src/core/chart/index.ts';
 import { Random } from '../../src/core/random.ts';
 import { checkPiece, type PieceCheck } from '../../src/core/piece/check.ts';
-import { writeAbc, type FingerFor } from './abcWriter.ts';
-import { bestFingering } from '../../src/core/fingering/search.ts';
-import { handSlices } from '../../src/core/fingering/slices.ts';
-import type { Finger } from '../../src/core/fingering/costs.ts';
-import { GENERATOR_KINDS, builders, defaultBars, type FiveFingerPattern, type GeneratorKind, type GeneratorParams } from './generators.ts';
-import { BadRequest, Rejected, type Draft, type Hand, type Meter } from './model.ts';
-import { melodiesOf, sharesWindow } from './similarity.ts';
+import { writeAbc } from '../../src/core/generate/abcWriter.ts';
+import { positionFingers } from '../../src/core/generate/fingers.ts';
+import { GENERATOR_KINDS, builders, defaultBars, type FiveFingerPattern, type GeneratorKind, type GeneratorParams } from '../../src/core/generate/generators.ts';
+import { BadRequest, Rejected, type Draft, type Hand, type Meter } from '../../src/core/generate/model.ts';
+import { melodiesOf, sharesWindow } from '../../src/core/generate/similarity.ts';
 import { contentStyles } from '../piece/styles.ts';
 
 export { GENERATOR_KINDS, type GeneratorKind };
-export { BadRequest } from './model.ts';
+export { BadRequest } from '../../src/core/generate/model.ts';
 
 /** What to make: the kind of generator, the level it must fit, and the seed that decides the details. */
 export interface GenerateRequest extends GeneratorParams {
@@ -184,32 +182,6 @@ function rejection(check: PieceCheck, avoid: ReadonlySet<string> | undefined): s
   }
   if (avoid && check.compiled.chart && melodiesOf(check.compiled.chart).some((m) => sharesWindow(m, avoid))) return 'copies eight notes of an existing melody';
   return null;
-}
-
-/**
- * The fingers a generated piece writes (ft_1_30): the level's hand-position finger of a note, only where the best fingering
- * of the hand (`bestFingering`) also takes it. A scale that climbs out of the position gets no finger past the thumb's
- * turn, instead of a 5 on G that would leave the hand stuck.
- */
-function positionFingers(draft: Draft, level: LevelDefinition): FingerFor {
-  const agreed = new Map<Hand, (number | undefined)[]>();
-  for (const voice of draft.voices) {
-    const table = level.fingerings[voice.hand];
-    const notes: { midi: number; start: number; end: number; preferred: Finger | undefined }[] = [];
-    let at = 0;
-    for (const slot of voice.bars.flat()) {
-      const end = at + slot.beats * PPQ;
-      if (slot.midi !== null) notes.push({ midi: slot.midi, start: at, end, preferred: table?.[noteName(midiToSpelling(slot.midi))] as Finger | undefined });
-      at = end;
-    }
-    const { slices, places } = handSlices(notes);
-    const best = bestFingering(voice.hand, slices);
-    agreed.set(voice.hand, notes.map((n, i) => {
-      const found = best.fingers[places[i]!.slice]?.[places[i]!.key];
-      return n.preferred !== undefined && found === n.preferred ? n.preferred : undefined;
-    }));
-  }
-  return (hand, _midi, index) => agreed.get(hand)?.[index];
 }
 
 /**

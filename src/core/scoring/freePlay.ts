@@ -1,4 +1,5 @@
 import type { NoteJudged, PieceResult, PlayStats, WrongReason } from '../judge/types';
+import { passGrade } from './grade';
 
 /**
  * A Free play session: the piece played round after round for fun, with no XP and nothing saved. This is what the
@@ -6,7 +7,7 @@ import type { NoteJudged, PieceResult, PlayStats, WrongReason } from '../judge/t
  * never changed in place: every record returns a new session.
  */
 export interface FreePlaySession {
-  /** Accuracy (first-try correct over notes, 0 to 1) of every round played to the end, in order. */
+  /** The grade (`passGrade`, 0 to 1: first-try share, or a Tempo round's play score) of every round played to the end, in order. */
   rounds: number[];
   /** Correct key presses, in finished rounds and in the round the player left. */
   notesRight: number;
@@ -49,9 +50,9 @@ export function playedToTheEnd(result: PlayStats): boolean {
   return result.timing === undefined || result.timing.played > 0;
 }
 
-/** A round played to the end. */
-export function recordFreePlayRound(session: FreePlaySession, result: PieceResult): FreePlaySession {
-  return { ...session, rounds: [...session.rounds, result.accuracy] };
+/** A round played to the end, at `tempoPercent` of the written tempo (a Tempo round's grade reads it). */
+export function recordFreePlayRound(session: FreePlaySession, result: PieceResult, tempoPercent = 100): FreePlaySession {
+  return { ...session, rounds: [...session.rounds, passGrade(result, tempoPercent)] };
 }
 
 /** What the rundown shows, when the player leaves at `nowMs`. */
