@@ -9,7 +9,7 @@ import { applyHelpFactors, computeXp } from './xp';
  * content/curriculum/progression.json, modifiers.json and the star limits then, frozen here so a later change to those files never lowers
  * a piece's XP (AX-1.1). Never edit these numbers.
  */
-const FROZEN: ProgressionConfig = {
+const FROZEN: Omit<ProgressionConfig, 'sight'> = {
   schemaVersion: 1,
   xp: { completion: 20, accuracy: 30, firstTimeBonus: 20, improvementPerStar: 15, replayFactor: 0.3, hintDiscount: { noteNames: 0.4, fingers: 0.4 }, bothHandsMaxBonus: 0.5, consistencyBonus: 0 },
   stats: { window: 60, goodAccuracy: 0.9, goodTimingScore: 70, allowHints: false },
