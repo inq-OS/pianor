@@ -22,22 +22,17 @@ export const DEFAULT_TEMPO_WINDOWS: TempoWindows = { perfectMs: 60, goodMs: 150,
 export const GRACE_EARLY_MS = 250;
 
 /**
- * The perfect band never shrinks below this (ms) when a window is cut: about the jitter of a USB keyboard's timestamps in a
- * browser, which is not the student's. AX-3 provisional, until the latency spike measures it (ft_0_01).
- */
-export const PERFECT_FLOOR_MS = 20;
-
-/**
  * How a press `errorMs` off its time (positive is late) counts: its verdict and a score from 100 down to 0.
- * `sideMs` is how far the note's window really reaches on that side (cut to half the gap to its neighbour at speed): the
- * perfect and on-time bands shrink with it in proportion (the perfect band not below `PERFECT_FLOOR_MS`), and the score
- * falls to 0 at its edge, so a fast note is held to the same share of its gap as a slow one (core_01 rule 3).
+ * `sideMs` is how far the note's window really reaches on that side (cut to half the gap to its neighbour at speed). The
+ * score falls to 0 at that edge, and the bands keep their size in ms but fit inside it: the perfect band takes at most
+ * half of it, the on-time band at most halfway from there to the edge. AX-3 provisional: the bands stay in ms, not a
+ * share of the gap, until the latency is calibrated (slice d), since an uncalibrated delay of about 100 ms is not the
+ * student's.
  */
 export function timingOf(errorMs: number, windows: TempoWindows = DEFAULT_TEMPO_WINDOWS, sideMs: number = windows.windowMs): NoteTiming {
   const edge = Math.max(1, Math.min(windows.windowMs, sideMs));
-  const scale = edge / windows.windowMs;
-  const perfect = Math.min(edge, Math.max(windows.perfectMs * scale, Math.min(windows.perfectMs, PERFECT_FLOOR_MS)));
-  const good = Math.max(perfect, windows.goodMs * scale);
+  const perfect = Math.min(windows.perfectMs, edge / 2);
+  const good = Math.min(windows.goodMs, (perfect + edge) / 2);
   const distance = Math.abs(errorMs);
   const verdict = distance <= good ? 'on-time' : errorMs < 0 ? 'early' : 'late';
   const span = Math.max(1, edge - perfect);

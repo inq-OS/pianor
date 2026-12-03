@@ -374,7 +374,8 @@ export class TempoMode implements PlayMode {
   /**
    * A wrong key pressed before the open step's window while the step before still has a key held (its results are not in):
    * a stray key with that note or chord, so a wrong note of that step (core_01 rule 3). A key of either step, a grace or an
-   * ornament is no stray. Without hold grading a step's results are in at its last press, so nothing counts as a stray.
+   * ornament is no stray. Without hold grading a step's results are in at its last press, so nothing counts as a stray. Known gap: in a looped
+   * section a stray after the last step, once the next lap's first window is open, is not looked for.
    */
   private strayAfter(event: NoteEvent): NoteJudged | null {
     const step = this.steps[this.stepIndex - 1];

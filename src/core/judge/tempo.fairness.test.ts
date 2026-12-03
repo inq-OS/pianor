@@ -33,10 +33,12 @@ describe('timingOf scaled to the cut window', () => {
     expect(timingOf(0, DEFAULT_TEMPO_WINDOWS, side).score).toBe(100);
     const scores = [0, 20, 40, 60, 80, 100, 120].map((ms) => timingOf(ms, DEFAULT_TEMPO_WINDOWS, side).score);
     expect(scores).toEqual([...scores].sort((a, b) => b - a));
-    expect(new Set(scores).size).toBeGreaterThan(4);
+    expect(scores.filter((score) => score < 100)).toHaveLength(3);
   });
 
-  it('core_01.AC2 the perfect band never shrinks below the jitter floor of a USB keyboard', () => {
+  it('core_01.AC2 the bands keep their size in ms while they fit: a quarter at 120 bpm keeps the full perfect and on-time bands', () => {
+    expect(timingOf(60, DEFAULT_TEMPO_WINDOWS, 250)).toMatchObject({ verdict: 'on-time', score: 100 });
+    expect(timingOf(150, DEFAULT_TEMPO_WINDOWS, 250).verdict).toBe('on-time');
     expect(timingOf(15, DEFAULT_TEMPO_WINDOWS, 40).score).toBe(100);
   });
 
