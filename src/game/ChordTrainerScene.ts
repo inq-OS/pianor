@@ -144,7 +144,7 @@ export class ChordTrainerScene extends PixelScene {
     this.stopListening();
     this.evidence?.keep();
     // a right chord is paid by the step and how new the chord is, and saved at once (ft_0_10 reward signals)
-    this.round = new ChordRound(content, index, `${Date.now()}-${this.roundCount}`, contextOf(this).profiles.trainerPay(stepDifficulty(index, content.steps.length)));
+    this.round = new ChordRound(content, index, `${Date.now()}-${this.roundCount}`, this.trainerPay(stepDifficulty(index, content.steps.length)));
     const evidence = new RoundEvidence(contextOf(this).profiles, { kind: 'chords', step: content.steps[index]!.id });
     this.evidence = evidence;
     this.unsubscribe = contextOf(this).keyboard.onNote((event) => {

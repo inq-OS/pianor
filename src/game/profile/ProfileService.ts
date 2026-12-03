@@ -226,15 +226,17 @@ export class ProfileService {
   /**
    * How a trainer round at a step of `difficulty` (`stepDifficulty`) pays a right answer (ft_0_10 reward signals): priced by
    * how new or due its item is today, added to the trainer XP and the item recorded at once, so a lost round cannot take it
-   * away; saved in the background.
+   * away; saved in the background, and `saving` (when given) follows that save (whether it was stored).
    */
-  trainerPay(difficulty: number): TrainerPay {
+  trainerPay(difficulty: number, saving?: (saved: Promise<boolean>) => void): TrainerPay {
     return (key, notes) => {
       const now = this.options.now?.() ?? new Date();
       const outcome = payTrainerAnswer(this.active, { key, notes, difficulty }, dayString(now), this.options.config);
       this.active = outcome.profile;
       this.derived = deriveProgress(this.active, this.options.config);
-      void this.persist();
+      const saved = this.persist();
+      if (saving) saving(saved);
+      else void saved;
       return outcome.xp;
     };
   }

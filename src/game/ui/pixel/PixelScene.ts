@@ -6,12 +6,14 @@ import { BUBBLE_SLOTS, SLIDER_CELLS, bubbleLayout, bubblePage, bubbleTooltipBox,
 import type { PixelView } from '../../../core/layout/pixelView';
 import { rectCentre, type Rect } from '../../../core/layout/rect';
 import { dropMenuLayout } from '../../../core/layout/dropMenu';
-import { t } from '../../../core/text/strings';
+import { t, type StringKey } from '../../../core/text/strings';
 import { clipToWidth } from '../../../core/text/clip';
 import { FOCUS_LAYOUT, initialFocus, moveFocus, refocus, type FocusLayout, type FocusMove } from '../../../core/layout/focus';
 import { panelBitmap } from './frames';
 import { ICONS } from './iconArt';
 import { TOOL_ICONS } from './toolArt';
+import { settle } from '../../saveSign';
+import type { TrainerPay } from '../../../core/progression/trainerReward';
 import { signOnly } from './itemArt';
 import { PALETTE, C } from './palette';
 import { createBitmap, flipX, fromAscii, recolor, type Bitmap } from './bitmap';
@@ -782,6 +784,9 @@ export abstract class PixelScene extends Phaser.Scene {
       this.scale.off('resize', rebuild);
       this.teardown();
     });
+    // the lost-save sign comes and goes with the saves, on whatever screen is open
+    const stopSign = contextOf(this).saveSign.onChange(() => { if (this.sys.isActive()) this.redraw(); });
+    this.events.once('shutdown', stopSign);
     // the piano's sign follows the piano being plugged in and out
     if (this.pianoSign) {
       const changed = () => { if (this.sys.isActive()) this.redraw(); };
@@ -1158,7 +1163,7 @@ export abstract class PixelScene extends Phaser.Scene {
   protected get cornerStrip(): { rows: number; left: number; right: number } {
     const { back, settings } = frameCorners(this.px.width);
     // the piano's status and the backpack stand left of the gear, each one corner wide
-    const extra = (this.cornerStatus() ? 1 : 0) + (this.backpackItems() ? 1 : 0);
+    const extra = this.shownStatuses().length + (this.backpackItems() ? 1 : 0);
     return { rows: Math.max(back.y + back.h, settings.y + settings.h) + 1, left: back.x + back.w + 2, right: settings.x - extra * (settings.w + BACKPACK_GAP) - 2 };
   }
 
@@ -1290,6 +1295,31 @@ export abstract class PixelScene extends Phaser.Scene {
     return { label: t('midi.noKeyboardShort'), icon: ICONS.freePlay, lit: false, notice: true };
   }
 
+  /**
+   * The pictures left of the gear, from the gear out: the screen's own status (the piano's sign), then the lost-save sign
+   * while the latest save of anything failed (a disk in warm light, what was lost in its tooltip; a symbol, so it may show
+   * in play, d312). Each has its own place, so one never hides the other.
+   */
+  private shownStatuses(): { label: string; icon: Bitmap; lit: boolean; notice?: boolean }[] {
+    const lost = contextOf(this).saveSign.shown;
+    const own = this.cornerStatus();
+    return [...(own ? [own] : []), ...(lost ? [{ label: t(lost), icon: TOOL_ICONS.save, lit: false, notice: true }] : [])];
+  }
+
+  /**
+   * Follows a save whose result this screen does not show itself (`what` names the thing saved, as `world:<player>`): a failed
+   * one puts up the lost-save sign until the same thing saves. Resolves to whether it was saved; never rejects.
+   */
+  protected watchSave(what: string, saving: Promise<boolean>, failedKey?: StringKey): Promise<boolean> {
+    return contextOf(this).saveSign.watch(what, saving, failedKey);
+  }
+
+  /** How a trainer round at `difficulty` pays a right answer (`ProfileService.trainerPay`), each save followed by the lost-save sign (`watchSave`). */
+  protected trainerPay(difficulty: number): TrainerPay {
+    const { profiles } = contextOf(this);
+    return profiles.trainerPay(difficulty, (saving) => void this.watchSave(`profile:${profiles.profile.id}`, saving));
+  }
+
   /** The strip's rows on this screen (none without a strip). */
   protected get stripHeight(): number {
     return this.screenFrame.band?.rows ?? 0;
@@ -1330,8 +1360,7 @@ export abstract class PixelScene extends Phaser.Scene {
     const showSettings = this.scene.key !== 'settings' && this.toolbarPlayer;
     const settings = showSettings ? corner(corners.settings, t('menu.settingsButton'), ICONS.settings, () => this.openSettingsScreen()) : null;
     let left = corners.settings.x;
-    const status = this.cornerStatus();
-    if (status) {
+    for (const status of this.shownStatuses()) {
       left -= corners.settings.w + BACKPACK_GAP;
       const r = { ...corners.settings, x: left };
       // a picture, not a button: it does nothing when pressed, its tooltip says what it means
@@ -1791,11 +1820,12 @@ export abstract class PixelScene extends Phaser.Scene {
       const button = make(r, { label: choice.label, ...(choice.icon ? { icon: choice.icon } : {}), ...(choice.fineIcon ? { fineIcon: true } : {}), ...(choice.tooltip ? { tooltip: choice.tooltip } : {}), ...(choice.disabled ? { disabled: true } : {}), ...(choice.keepCase ? { keepCase: true } : {}), ...(choice.shortcut ? { shortcut: choice.shortcut } : {}), onClick: () => undefined }, () => {
         if (choice.stay && options.open !== undefined) {
           const open = options.open;
-          void Promise.resolve(choice.onPick()).then(() => this.time.delayedCall(0, () => this.openBubble(at, { open, ...(options.keyboard ? { keyboard: true } : {}) })));
+          // the bubble opens again once the change is done, or failed: it never stays shut on a change that went wrong
+          void settle('a bubble choice', () => choice.onPick()).then(() => this.time.delayedCall(0, () => this.openBubble(at, { open, ...(options.keyboard ? { keyboard: true } : {}) })));
           return;
         }
         this.closeMenu();
-        void choice.onPick();
+        void settle('a bubble choice', () => choice.onPick());
       }, choice.preview, 'bubbleChoice');
       if (choice.active) button.setActive(true);
     });

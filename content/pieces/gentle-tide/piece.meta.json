@@ -1,0 +1,42 @@
+{
+  "id": "gentle-tide",
+  "title": "Gentle Tide",
+  "titles": {
+    "et": "Vaikne tõus"
+  },
+  "level": 4,
+  "status": "draft",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Rise",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "Settle",
+      "bars": [
+        5,
+        8
+      ]
+    }
+  ],
+  "styles": [
+    "original"
+  ],
+  "tags": [
+    "g-major",
+    "two-hands",
+    "together"
+  ],
+  "source": "original",
+  "license": "CC0-1.0",
+  "generator": {
+    "kind": "manual"
+  }
+}

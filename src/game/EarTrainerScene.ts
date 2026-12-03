@@ -356,13 +356,16 @@ export class EarTrainerScene extends PixelScene {
   }
 
   private toggleRepeat(): void {
-    void contextOf(this).profiles.updateEarTrainer({ repeat: !this.repeatOn }).then(() => this.redraw());
+    const { profiles } = contextOf(this);
+    // a setting that could not be saved still holds for this visit: the screen is drawn again and the lost-save sign shows
+    void this.watchSave(`profile:${profiles.profile.id}`, profiles.updateEarTrainer({ repeat: !this.repeatOn })).then(() => this.redraw());
   }
 
   /** One button for the note length: 1, 2, 3 s, then 1 again. */
   private cycleLength(): void {
     const seconds = LENGTHS[(LENGTHS.indexOf(this.seconds) + 1) % LENGTHS.length]!;
-    void contextOf(this).profiles.updateEarTrainer({ seconds }).then(() => this.redraw());
+    const { profiles } = contextOf(this);
+    void this.watchSave(`profile:${profiles.profile.id}`, profiles.updateEarTrainer({ seconds })).then(() => this.redraw());
   }
 
   /** One key press goes to the rule. A wrong press dims a star; the last right one finishes the question and scores it. */
@@ -381,7 +384,8 @@ export class EarTrainerScene extends PixelScene {
       this.evidence?.keep();
       this.doneAtMs = keyClock();
       const before = this.level;
-      void contextOf(this).profiles.addEarPoints(pointsForMisses(result.question.misses));
+      const { profiles } = contextOf(this);
+      void this.watchSave(`profile:${profiles.profile.id}`, profiles.addEarPoints(pointsForMisses(result.question.misses)));
       this.levelUp = this.level > before;
       if (this.levelUp) {
         this.levelUpUntil = this.time.now + LEVEL_UP_MS;

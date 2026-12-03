@@ -139,7 +139,7 @@ export class NoteTrainerScene extends PixelScene {
     this.stopListening();
     this.evidence?.keep();
     // a right name is paid by the step and how new the note is, and saved at once (ft_0_10 reward signals, ft_0_17.AC3)
-    this.round = createRound(rangeOf(steps[index]!), `${Date.now()}-${this.roundCount}`, contextOf(this).profiles.trainerPay(stepDifficulty(index, steps.length)));
+    this.round = createRound(rangeOf(steps[index]!), `${Date.now()}-${this.roundCount}`, this.trainerPay(stepDifficulty(index, steps.length)));
     this.evidence = new RoundEvidence(contextOf(this).profiles, { kind: 'noteNames', step: steps[index]!.id });
     this.unsubscribe = contextOf(this).keyboard.onNote((event) => {
       // nothing is judged while the circle of fifths is open over the trainer (ft_1_28)
