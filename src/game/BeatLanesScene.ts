@@ -375,7 +375,7 @@ export class BeatLanesScene extends PixelScene {
   /** Tune the next lane: the bubble opens again for it (from More or the keyboard). */
   private nextLane(): void {
     this.selected = (this.selected + 1) % Math.max(1, this.lanes.length);
-    this.time.delayedCall(0, () => this.openBubble(null));
+    this.time.delayedCall(0, () => this.openBubble(null, { page: 0 }));
   }
 
   /** Show lane `i` as `look` would draw it (null: without it) while the bubble tries it; undefined shows it as it is again. */

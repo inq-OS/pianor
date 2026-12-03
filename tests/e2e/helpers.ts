@@ -152,8 +152,36 @@ export async function sceneButton(page: Page, sceneKey: string, label: string): 
   const found = await find();
   if (found >= 0) return found;
   const opened = await openBubbleFromMore(page, sceneKey);
-  return opened ? find() : -1;
+  if (!opened) return -1;
+  const inRing = await find();
+  if (inRing >= 0) return inRing;
+  // the rare options of a ring are grouped under one slot (d324): open each group in turn
+  for (const group of BUBBLE_GROUPS) {
+    const slot = await lastButton(page, sceneKey, group);
+    if (slot < 0) continue;
+    await clickButton(page, sceneKey, slot);
+    const inside = await find();
+    if (inside >= 0) return inside;
+  }
+  return -1;
 }
+
+/** The last button `label` on the scene, opening the open bubble's groups in turn when it is not shown (d324); -1 when it is nowhere. */
+async function inGroups(page: Page, key: string, label: string): Promise<number> {
+  const shown = await lastButton(page, key, label);
+  if (shown >= 0) return shown;
+  for (const group of BUBBLE_GROUPS) {
+    const slot = await lastButton(page, key, group);
+    if (slot < 0) continue;
+    await clickButton(page, key, slot);
+    const inside = await lastButton(page, key, label);
+    if (inside >= 0) return inside;
+  }
+  return -1;
+}
+
+/** The names of the bubble's group slots (d324): the practice ring's rare tools, its staff's look and how a piece is learned. */
+const BUBBLE_GROUPS = ['Tools', 'Staff', 'Learning'];
 
 /** The index of the last button with this word, label or tooltip on a scene (an open menu's choices come after the screen's buttons), or -1. */
 export function lastButton(page: Page, sceneKey: string, label: string): Promise<number> {
@@ -197,7 +225,7 @@ export async function openBubble(page: Page, key: string): Promise<void> {
 /** Press the bubble's option `label` on scene `key`, opening the bubble with More first when it is shut. */
 export async function pressInBubble(page: Page, key: string, label: string): Promise<void> {
   await openBubble(page, key);
-  const index = await lastButton(page, key, label);
+  const index = await inGroups(page, key, label);
   expect(index, `an option ${label} in the bubble`).toBeGreaterThanOrEqual(0);
   await clickButton(page, key, index);
 }
@@ -213,7 +241,7 @@ export async function reachButton(page: Page, key: string, label: string): Promi
   await closeBubble(page, key);
   const again = await lastButton(page, key, label);
   if (again >= 0) return again;
-  return (await openBubbleFromMore(page, key)) ? lastButton(page, key, label) : -1;
+  return (await openBubbleFromMore(page, key)) ? inGroups(page, key, label) : -1;
 }
 
 /** Whether the scene's bubble is open (ft_1_20, d282). */

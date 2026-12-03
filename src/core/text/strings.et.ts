@@ -770,6 +770,7 @@ export const stringsEt: Record<StringKey, string> = {
   'editor.nothingToRedo': 'Pole midagi uuesti teha.',
   'settings.pageLearn': 'Õpe',
   'practice.staffLook': 'Noodijoonestik',
+  'practice.tools': 'Tööriistad',
   'settings.pageSound': 'Heli',
   'settings.passwordOff': 'Minu parool: puudub',
   'settings.passwordOn': 'Minu parool: sees',

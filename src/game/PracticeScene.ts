@@ -1860,7 +1860,7 @@ export class PracticeScene extends PixelScene {
       this.rampShown ? { label: t('practice.ramp'), icon: TOOL_ICONS.steps, active: this.rampOpen, onClick: () => this.toggleRamp() } : this.laneItem(),
       { label: t('practice.click'), icon: TOOL_ICONS.click, active: this.clickOn, shortcut: HOTKEYS.click.letter, tooltip: this.clickTooltip(), onClick: () => this.toggleClick() },
       { ...circleItem(() => this.openCircle()), disabled: this.listening },
-      tools.length === 0 ? null : this.groupItem(t('analyze.button'), TOOL_ICONS.analyse, tools),
+      tools.length === 0 ? null : this.groupItem(t('practice.tools'), TOOL_ICONS.analyse, tools),
       staff, names, fingers,
     ];
   }

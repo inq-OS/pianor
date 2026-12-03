@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { LIST_BOTTOM_MARGIN, pagerBoxes } from '../../../core/layout/cardGrid';
 import type { PageSlice } from '../../../core/layout/paging';
 import { ART_DETAIL, FRAME_ROWS, VINE_ROWS, frameCorners, frameView, toolbarLayout, type FrameView } from '../../../core/layout/frame';
-import { BUBBLE_SLOTS, SLIDER_CELLS, bubbleLayout, bubbleSlots, bubbleTooltipBox, cellSpan, keyBadgeBox, pinFlow, pinRows, sliderArc, sliderFraction, sliderPoint, sliderStep, twoFingerTap, twoFingersSlid, wheelChoice, type BubbleLayout, type SliderArc } from '../../../core/layout/bubble';
+import { BUBBLE_SLOTS, SLIDER_CELLS, bubbleLayout, bubblePage, bubbleTooltipBox, cellSpan, keyBadgeBox, pinFlow, pinRows, sliderArc, sliderFraction, sliderPoint, sliderStep, twoFingerTap, twoFingersSlid, wheelChoice, type BubbleLayout, type SliderArc } from '../../../core/layout/bubble';
 import type { PixelView } from '../../../core/layout/pixelView';
 import { rectCentre, type Rect } from '../../../core/layout/rect';
 import { dropMenuLayout } from '../../../core/layout/dropMenu';
@@ -273,6 +273,7 @@ export abstract class PixelScene extends Phaser.Scene {
   private screenFrame!: FrameView;
   /** The bubble's page (More in its last slot turns it, ft_1_20.AC19); kept over redraws. */
   /** Pinned actions the strip had no room for: they go into the bubble's empty slots (ft_1_20.AC21). */
+  private bubblePageNo = 0;
   private stripOverflow: ToolbarItem[] = [];
   /** Where the strip's items are drawn (art pixels), for the wheel over an item with choices (ft_1_20.AC16); null without a strip. */
   private inventoryBand: { area: Rect; slots: { rect: Rect; item: ToolbarItem }[] } | null = null;
@@ -751,6 +752,7 @@ export abstract class PixelScene extends Phaser.Scene {
     this.focusIndex = -1;
     this.focusShown = false;
     this.lastFocusRect = null;
+    this.bubblePageNo = 0;
     if (this.framed) this.cameras.main.setBackgroundColor(PALETTE[C.night]);
     // the pointer left the canvas (up into the toolbar, or down to the on-screen keys): no button stays lit or keeps its tooltip
     this.input.on('gameout', () => this.buttons.forEach((b) => b.leave()));
@@ -1388,7 +1390,7 @@ export abstract class PixelScene extends Phaser.Scene {
     const keysAction = !this.screenFrame.toolbar && this.toolbarKeys;
     if (keysAction) actions.push({ label: t('settings.keyboard'), icon: ICONS.freePlay, onClick: () => context.keyboardSwitch.toggle() });
     let bubble = this.hasBubble;
-    const moreItem: ToolbarItem = { label: t('band.more'), icon: TOOL_ICONS.more, onClick: () => this.openBubble(null) };
+    const moreItem: ToolbarItem = { label: t('band.more'), icon: TOOL_ICONS.more, onClick: () => this.openBubble(null, { page: 0 }) };
     const plan = (withMore: boolean) => {
       const list = withMore ? [...actions.filter((a) => !a.main), moreItem, ...actions.filter((a) => a.main)] : actions;
       const main = list.findIndex((a) => a.main);
@@ -1471,7 +1473,7 @@ export abstract class PixelScene extends Phaser.Scene {
     if (this.isBubblePress(p)) {
       if (this.menuOpen) return;
       const at = this.artPoint(p);
-      if (this.hasBubbleAt(at) || this.stripOverflow.length > 0) this.openBubble(at);
+      if (this.hasBubbleAt(at) || this.stripOverflow.length > 0) this.openBubble(at, { page: 0 });
       return;
     }
     if (!p.wasTouch || this.menuOpen || this.pointerOnButton(p)) return;
@@ -1481,7 +1483,7 @@ export abstract class PixelScene extends Phaser.Scene {
     const timer = this.time.delayedCall(LONG_PRESS_MS, () => {
       this.cancelLongPress();
       this.bubbleFreshTouch = true;
-      this.openBubble(at);
+      this.openBubble(at, { page: 0 });
     });
     // a ring fills round the finger from a moment in, so the student sees that holding on opens something
     const ring = this.add.graphics().setDepth(MENU_DEPTH);
@@ -1540,7 +1542,7 @@ export abstract class PixelScene extends Phaser.Scene {
       this.twoFinger = { ids: [one!.identifier, two!.identifier], start: [first, second].map((f) => ({ x: f.x, y: f.y })) };
       // both lifts pick nothing, whichever frames they come on (the count is cleared once every finger is up)
       this.bubbleTouchLifts = 2;
-      this.openBubble(art);
+      this.openBubble(art, { page: 0 });
     };
     const move = (e: TouchEvent) => {
       const two = this.twoFinger;
@@ -1634,7 +1636,7 @@ export abstract class PixelScene extends Phaser.Scene {
       e.preventDefault();
       e.stopImmediatePropagation();
       const focused = this.focusedButton?.rect;
-      this.openBubble(focused ? { x: focused.x + focused.width / 2, y: focused.y + focused.height / 2 } : null, { keyboard: true });
+      this.openBubble(focused ? { x: focused.x + focused.width / 2, y: focused.y + focused.height / 2 } : null, { keyboard: true, page: 0 });
     }
   }
 
@@ -1648,17 +1650,20 @@ export abstract class PixelScene extends Phaser.Scene {
    * there, each in its fixed slot; `open` shows that slot's choices in a row beside the ring. A pick does it and closes the
    * bubble; a worn option switches and opens the bubble again where it was; More in the last slot turns to the next options.
    */
-  openBubble(at: { x: number; y: number } | null, options: { open?: number; keyboard?: boolean; focus?: string } = {}): void {
+  openBubble(at: { x: number; y: number } | null, options: { open?: number; keyboard?: boolean; page?: number; focus?: string } = {}): void {
     const target = at;
     const listed = [...(this.bubbleOptions(target) ?? [])];
     // the pinned actions the strip had no room for take the empty slots
     for (const extra of this.stripOverflow) {
       const free = listed.findIndex((o, i) => o === null && i < BUBBLE_SLOTS);
       if (free >= 0) listed[free] = extra;
+      else listed.push(extra);
     }
     if (listed.every((o) => o === null)) return;
     this.closeMenu();
-    const paging = { slots: bubbleSlots(listed.length) };
+    if (options.page !== undefined) this.bubblePageNo = options.page;
+    const paging = bubblePage({ options: listed.length, page: this.bubblePageNo });
+    this.bubblePageNo = paging.page;
     const strip = this.screenFrame.band;
     // never under the top strip between the door and the gear (the piece maker's title is a text field over the canvas)
     const top = this.screenFrame.toolbar ? 0 : this.cornerStrip.rows;
@@ -1758,6 +1763,12 @@ export abstract class PixelScene extends Phaser.Scene {
     };
     paging.slots.forEach((slot, i) => {
       const r = layout.options[i]!;
+      if (slot === 'more') {
+        const turn = () => this.openBubble(at, { page: this.bubblePageNo + 1, ...(options.keyboard ? { keyboard: true } : {}) });
+        ring.push(make(r, { label: t('band.more'), icon: TOOL_ICONS.more, onClick: () => undefined }, turn));
+        sectorPick[i] = turn;
+        return;
+      }
       const item = slot === null ? null : listed[slot];
       if (!item) return;
       const pick = () => {

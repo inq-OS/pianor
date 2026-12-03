@@ -163,11 +163,18 @@ export function bubbleTooltipBox(layout: Pick<BubbleLayout, 'centre' | 'choices'
 }
 
 /**
- * Which option goes in which slot (ft_1_20.AC19, d324): the options by their index, at most `BUBBLE_SLOTS`; the bubble is
- * one ring and never has a second page, so a screen with more actions groups the rare ones under one slot.
+ * Which option goes in which slot (ft_1_20.AC19): the options by their index; with more than `BUBBLE_SLOTS` the last slot is
+ * More, which turns to the next page (wrapping round).
  */
-export function bubbleSlots(options: number): (number | null)[] {
-  return Array.from({ length: BUBBLE_SLOTS }, (_, i) => (i < options ? i : null));
+export function bubblePage(input: { options: number; page: number }): { slots: (number | 'more' | null)[]; page: number; pages: number } {
+  const paged = input.options > BUBBLE_SLOTS;
+  const per = paged ? BUBBLE_SLOTS - 1 : BUBBLE_SLOTS;
+  const pages = Math.max(1, Math.ceil(input.options / per));
+  const page = ((Math.floor(input.page) % pages) + pages) % pages;
+  const slots: (number | 'more' | null)[] = Array.from({ length: BUBBLE_SLOTS }, () => null);
+  for (let i = 0; i < per && page * per + i < input.options; i++) slots[i] = page * per + i;
+  if (paged) slots[BUBBLE_SLOTS - 1] = 'more';
+  return { slots, page, pages };
 }
 
 /** Cells of the pinned strip in one row. */
