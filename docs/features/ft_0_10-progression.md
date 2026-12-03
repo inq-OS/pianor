@@ -24,3 +24,19 @@ XP and levels from results, several players, versioned saves. Levels lock and tu
 - **ft_0_10.AC4** A second profile has separate progress.
 - **ft_0_10.AC5** A migration test runs from a v1 fixture.
 - **ft_0_10.AC6** Export then import reproduces the state.
+
+## Reward signals
+
+What the rewards answer to today, checked against what a growing reader should be paid for:
+
+- **Farming a familiar piece pays little.** Since d098 practice pays the player no XP; a repeat that brings no new star pays its piece 30 % of the base (`replayFactor`), and the two-hands bonus multiplies only piece XP. Repeating a known piece raises only that piece's level.
+- **The trainers can be farmed.** The note-name and shape trainers and a lesson pay 10 player XP a right note, the chord trainer 10 a note of a right chord (`NOTE_TRAINER_XP_PER_NOTE`, `SHAPE_XP_PER_NOTE`, `CHORD_XP_PER_NOTE`, `LESSON_RULES.xpPerNote`), whatever the step: three right names of the easiest step, or one C major triad, pay as much as a won tug of level 1 (30 XP).
+- **Rhythm earns nothing.** A pass's accuracy part and its stars are the first-try pitch share (`PieceResult.accuracy`) in Tempo mode too.
+- **Helps cost XP** (`hintFactor`, `applyHelpFactors`): kept.
+- **Unfamiliar music, continuity after a mistake and days of practice** are not measured for a reward; first sight measures and pays them ([ft_1_49](ft_1_49-first-sight.md) rules 7 and 12).
+
+Work:
+
+- TODO(builder, R2): trainer and lesson XP by the step's difficulty, and full only for an item due or new (core_15), less for one answered right many times lately; AX-1. The maintainer decided: trainers and lessons keep paying player XP, scaled by difficulty (XP already earned stays).
+- TODO(builder, R2): in Tempo mode a pass's accuracy part of XP and its stars come from core_12's play score (pitch 60, timing 30, tempo 10); Wait mode stays pitch only. Piece XP is recomputed from the history (`deriveProgress`), so the new rule applies only to attempts saved after it, and no piece's XP may fall (AX-1.1).
+- TODO(builder, R3): consistency: a piece pays a bonus once, when core_12's retained status is first reached with clean plays on at least 3 separate days (`cleanPlayDays`).
