@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "note": "First sight (ft_1_49). AX-3 provisional: every number here, until two weeks of the student's passages set them (TODO(architect, R3) in ft_1_49). The XP is in content/curriculum/progression.json.",
+  "start": { "level": 1, "bars": 4, "bpm": 60 },
+  "bars": { "min": 4, "max": 8 },
+  "bpm": { "min": 40, "max": 144, "step": 5 },
+  "up": { "rightOnTime": 0.9, "pulse": 0.95, "need": 3, "of": 5 },
+  "down": { "rightOnTime": 0.6, "need": 3, "of": 5 },
+  "baseline": { "passages": 10, "againAfterDays": 28 }
+}

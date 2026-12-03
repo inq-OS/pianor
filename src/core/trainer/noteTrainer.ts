@@ -7,11 +7,10 @@
 import { PIECE_HIGH, PIECE_LOW, isWhiteKey } from '../chart/pitch';
 import { classifyWrongNote } from '../judge/classify';
 import type { WrongReason } from '../judge/types';
+import { flatPay, type TrainerPay } from '../progression/trainerReward';
 import { Random } from '../random';
 
 export const NOTE_TRAINER_LIVES = 3;
-/** Provisional: XP for one right name. Tune after playtests. */
-export const NOTE_TRAINER_XP_PER_NOTE = 10;
 /**
  * AX-3 provisional: keys pressed within this many ms of a press's first key are one press (a slipped finger, a chord):
  * right if any key is right, else one miss (ft_0_17.AC8).
@@ -48,6 +47,8 @@ export interface TrainerRound {
   readonly named: boolean;
   /** The last press's first key, for joining keys pressed together (AC8); null when presses carry no time. */
   readonly press: OpenPress | null;
+  /** Pays a right name (`note:<midi>`, one note): by the step and how new the note is (ft_0_10 reward signals). */
+  readonly pay: TrainerPay;
 }
 
 /** `joined`: a key pressed together with the last press, which was already judged; it changes nothing. */
@@ -94,7 +95,7 @@ function targetFor(range: TrainerRange, seed: string, step: number, previous: nu
 }
 
 /** A new round with three lives, no XP and the first target. The same seed gives the same targets. */
-export function createRound(range: TrainerRange, seed: string): TrainerRound {
+export function createRound(range: TrainerRange, seed: string, pay: TrainerPay = flatPay): TrainerRound {
   checkRange(range);
   return {
     range,
@@ -107,13 +108,14 @@ export function createRound(range: TrainerRange, seed: string): TrainerRound {
     over: false,
     named: false,
     press: null,
+    pay,
   };
 }
 
 /** The shown note is found: the next one comes; XP only when its name was not given away. */
 function found(round: TrainerRound, press: OpenPress | null): PressResult {
   const step = round.step + 1;
-  const earned = round.named ? 0 : NOTE_TRAINER_XP_PER_NOTE;
+  const earned = round.named ? 0 : round.pay(`note:${round.target}`, 1);
   return {
     verdict: 'correct',
     earned,

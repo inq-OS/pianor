@@ -1,4 +1,4 @@
-import { diatonicIndex, midiToSpelling, type Chart } from '../../src/core/chart/index.ts';
+import { diatonicIndex, midiToSpelling, type Chart } from '../chart/index';
 
 /** A note of a melody: pitch and length in quarter notes. */
 export interface MelodyNote {

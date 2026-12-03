@@ -1,0 +1,42 @@
+{
+  "id": "evening-bell",
+  "title": "Evening Bell",
+  "titles": {
+    "et": "Õhtukell"
+  },
+  "level": 4,
+  "status": "draft",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Toll",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "Fade",
+      "bars": [
+        5,
+        8
+      ]
+    }
+  ],
+  "styles": [
+    "original"
+  ],
+  "tags": [
+    "a-minor",
+    "two-hands",
+    "together"
+  ],
+  "source": "original",
+  "license": "CC0-1.0",
+  "generator": {
+    "kind": "manual"
+  }
+}

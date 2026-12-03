@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { PPQ } from '../../src/core/chart';
-import { compilePiece } from '../../src/core/piece/compile';
+import { PPQ } from '../chart';
+import { compilePiece } from '../piece/compile';
 import { abcPitchOfMidi, writeAbc } from './abcWriter';
 import type { Draft, Slot } from './model';
 

@@ -6,7 +6,7 @@ import progressionJson from '../../../content/curriculum/progression.json';
 import type { PieceResult } from '../judge/types';
 import { parseProgressionConfig, progressionConfigSchema } from './config';
 import { loadModifierTable } from './modifiers';
-import { applyHelpFactors, computeXp, levelForXp, type PieceHistory } from './xp';
+import { applyHelpFactors, computePassXp, computeXp, levelForXp, type PieceHistory } from './xp';
 
 const config = parseProgressionConfig(progressionJson);
 const NEVER: PieceHistory = { completions: 0, bestStars: 0 };
@@ -215,6 +215,42 @@ describe('applyHelpFactors (core_07)', () => {
           expect(out).toBeLessThanOrEqual(base);
         },
       ),
+    );
+  });
+});
+
+describe('computePassXp (ft_0_10 reward signals)', () => {
+  it('a perfect first Wait pass earns what it always did: 70', () => {
+    expect(computePassXp(result(), NEVER, config, 100)).toEqual(computeXp(result(), NEVER, config));
+  });
+
+  it('a first pass finished by sweeping keys earns little: completion and the first-time bonus scale by the first-try share', () => {
+    const swept = result({ notes: 40, firstTryCorrect: 4, accuracy: 0.1, mistakes: 200 });
+    expect(computeXp(swept, NEVER, config).total).toBe(43); // the old rule
+    expect(computePassXp(swept, NEVER, config, 100)).toMatchObject({ kind: 'first', completion: 2, accuracy: 3, bonus: 2, total: 7 });
+  });
+
+  it('finishing still earns at least 1, with no note right the first time', () => {
+    expect(computePassXp(result({ firstTryCorrect: 0, accuracy: 0 }), NEVER, config, 100).total).toBe(1);
+  });
+
+  it('a Tempo pass with every pitch right but nothing on time earns the accuracy part of its play score, and fewer stars', () => {
+    const offBeat = result({ timing: { played: 10, onTime: 0, early: 0, late: 10, missed: 0, meanAbsErrorMs: 200, score: 0 } });
+    const xp = computePassXp(offBeat, NEVER, config, 100);
+    expect(xp.accuracy).toBe(21); // 30 x 0.7
+    expect(computePassXp(offBeat, { completions: 1, bestStars: 1 }, config, 100).kind).toBe('replay'); // 0.7 is still one star
+  });
+
+  it('never pays less than nothing and never more than the old rule in Wait mode (property)', () => {
+    fc.assert(
+      fc.property(fc.integer({ min: 1, max: 200 }), fc.integer({ min: 0, max: 200 }), fc.integer({ min: 0, max: 3 }), (notes, right, best) => {
+        const firstTry = Math.min(notes, right);
+        const r = result({ notes, firstTryCorrect: firstTry, accuracy: firstTry / notes });
+        const history: PieceHistory = best === 0 ? NEVER : { completions: 1, bestStars: best as 1 | 2 | 3 };
+        const now = computePassXp(r, history, config, 100).total;
+        expect(now).toBeGreaterThanOrEqual(1);
+        expect(now).toBeLessThanOrEqual(computeXp(r, history, config).total);
+      }),
     );
   });
 });

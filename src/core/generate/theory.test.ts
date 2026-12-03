@@ -1,11 +1,11 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { Random } from '../../src/core/random';
-import { loadLevelsFile } from '../piece/levels';
-import { join } from 'node:path';
+import { Random } from '../random';
+import levelsJson from '../../../content/curriculum/levels.json';
+import { levelsFileSchema } from '../chart';
 import { allowedBeats, beatsPerBar, composeBar, composeCadence, fitRhythm, handNotes, NoFit, shiftDegrees, walkTo } from './theory';
 
-const { levels } = loadLevelsFile(join(__dirname, '../../content/curriculum/levels.json'));
+const { levels } = levelsFileSchema.parse(levelsJson);
 const level = (n: number) => levels.find((l) => l.level === n)!;
 
 describe('handNotes', () => {

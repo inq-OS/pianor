@@ -95,7 +95,7 @@ describe('ProfileService', () => {
     await first.completePiece(result('a', 0.8));
     const second = (await setup(store)).service;
     expect(second.profile.id).toBe(first.profile.id);
-    expect(second.recordFor('a')?.xp).toBe(64);
+    expect(second.recordFor('a')?.xp).toBe(56); // a first pass at 80 %: (20 + 20) x 0.8 + 24
     expect(second.recordFor('a')?.bestStars).toBe(2);
   });
 
