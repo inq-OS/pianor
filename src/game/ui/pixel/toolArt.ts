@@ -265,7 +265,7 @@ export const TOOL_ICONS: Readonly<Record<ToolIconId, Bitmap>> = {
 const VALUE_GLYPHS: Readonly<Record<string, readonly string[]>> = {
   '0': ['www', 'w.w', 'w.w', 'w.w', 'www'], '1': ['.w.', 'ww.', '.w.', '.w.', 'www'], '2': ['ww.', '..w', '.w.', 'w..', 'www'],
   '3': ['ww.', '..w', '.w.', '..w', 'ww.'], '4': ['w.w', 'w.w', 'www', '..w', '..w'], '5': ['www', 'w..', 'ww.', '..w', 'ww.'],
-  '-': ['...', '...', 'www', '...', '...'], '+': ['...', '.w.', 'www', '.w.', '...'], '#': ['w.w', 'www', 'w.w', 'www', 'w.w'], A: LETTERS['A']!,
+  '-': ['...', '...', 'www', '...', '...'], x: ['w.w', 'w.w', '.w.', 'w.w', 'w.w'], v: ['..w', '..w', 'w.w', '.ww', '.w.'], '#': ['w.w', 'www', 'w.w', 'www', 'w.w'], A: LETTERS['A']!,
 };
 
 /**

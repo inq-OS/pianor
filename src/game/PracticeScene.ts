@@ -256,7 +256,7 @@ export interface PracticeData {
 }
 
 /** What a bar numbers choice shows in the bubble (d323): the first bar, every bar, every 2nd, every 4th; off is a cross. */
-const BAR_NUMBER_GLYPH: Readonly<Record<BarNumberMode, string>> = { off: '-', first: '1', every: '#', every2: '2', every4: '4' };
+const BAR_NUMBER_GLYPH: Readonly<Record<BarNumberMode, string>> = { off: 'x', first: '1', every: '#', every2: '2', every4: '4' };
 const BAR_NUMBER_LABEL: Readonly<Record<BarNumberMode, StringKey>> = { off: 'settings.barNumbersOff', first: 'settings.barNumbersFirst', every: 'settings.barNumbersEvery', every2: 'settings.barNumbersEvery2', every4: 'settings.barNumbersEvery4' };
 
 /**
@@ -1878,7 +1878,7 @@ export class PracticeScene extends PixelScene {
     const at = Math.max(0, values.findIndex((v) => v.value === now));
     const shown = values[at]!;
     const next = values[(at + 1) % values.length]!;
-    return { label: name, icon: shown.icon, tooltip: `${name}: ${shown.tip}`, keepCase: true, stay: true, onPick: () => save(next.value).then(() => this.redraw()) };
+    return { label: name, icon: shown.icon, tooltip: `${name}: ${shown.tip} (${values.map((v) => v.tip).join(' / ')})`, keepCase: true, stay: true, onPick: () => save(next.value).then(() => this.redraw()) };
   }
 
   /** The staff's look (d323): lines, the gap between staves, bar numbers, the timing view (Tempo mode only) and when the music moves on; Settings keeps a copy of each. */
@@ -1891,13 +1891,13 @@ export class PracticeScene extends PixelScene {
       this.settingStep(t('settings.barNumbers'), BAR_NUMBER_MODES.map((mode) => ({ value: mode, icon: valueIcon(TOOL_ICONS.barNumbers, BAR_NUMBER_GLYPH[mode]), tip: t(BAR_NUMBER_LABEL[mode]) })), profiles.barNumberSettings.mode, (mode) => profiles.updateBarNumberSettings({ mode })),
     ];
     if (this.playSession.transport !== null && !this.asWritten) {
-      const scores = { off: valueIcon(TOOL_ICONS.scoreNumber, '-'), colour: TOOL_ICONS.scoreColour, number: TOOL_ICONS.scoreNumber } as const;
+      const scores = { off: valueIcon(TOOL_ICONS.scoreNumber, 'x'), colour: TOOL_ICONS.scoreColour, number: TOOL_ICONS.scoreNumber } as const;
       look.push(this.settingStep(t('settings.score'), (['off', 'colour', 'number'] as const).map((value) => ({ value, icon: scores[value], tip: t(value === 'off' ? 'settings.scoreOff' : value === 'colour' ? 'settings.scoreColour' : 'settings.scoreNumber') })), profiles.playSettings.scoreView, (view) => {
         this.playSession.setScoreView(view);
         return profiles.updatePlaySettings({ scoreView: view });
       }));
     }
-    look.push(this.settingStep(t('settings.follow'), (['hidden', 1, 2, 3] as const).map((value) => ({ value, icon: valueIcon(TOOL_ICONS.follow, value === 'hidden' ? '-' : String(value)), tip: value === 'hidden' ? t('settings.followHidden') : t('settings.followAhead', { n: value }) })), staff.follow ?? FOLLOW_DEFAULT, (follow) => profiles.updateStaffSettings({ follow })));
+    look.push(this.settingStep(t('settings.follow'), (['hidden', 1, 2, 3] as const).map((value) => ({ value, icon: valueIcon(TOOL_ICONS.follow, value === 'hidden' ? 'x' : String(value)), tip: value === 'hidden' ? t('settings.followHidden') : t('settings.followAhead', { n: value }) })), staff.follow ?? FOLLOW_DEFAULT, (follow) => profiles.updateStaffSettings({ follow })));
     return look;
   }
 
@@ -1906,12 +1906,12 @@ export class PracticeScene extends PixelScene {
     const profiles = contextOf(this).profiles;
     const learn = profiles.learnSettings;
     const onOff = (name: string, icon: Bitmap, on: boolean, tips: [string, string], save: (value: boolean) => Promise<boolean>) =>
-      this.settingStep(name, [{ value: true, icon: valueIcon(icon, '+'), tip: tips[0] }, { value: false, icon: valueIcon(icon, '-'), tip: tips[1] }], on, save);
+      this.settingStep(name, [{ value: true, icon: valueIcon(icon, 'v'), tip: tips[0] }, { value: false, icon: valueIcon(icon, 'x'), tip: tips[1] }], on, save);
     // the two settings Settings keeps apart are one here: off, or on after this many misses on a note
     const rings = [0, 1, 2, 3, 4, 5] as const;
     return [
       this.settingStep(t('settings.learnStep'), ([1, 2] as const).map((value) => ({ value, icon: valueIcon(TOOL_ICONS.steps, String(value)), tip: t(value === 1 ? 'settings.learnStepOne' : 'settings.learnStepTwo') })), learn.stepBars, (stepBars) => profiles.updateLearnSettings({ stepBars })),
-      this.settingStep(t('settings.learnMarkers'), rings.map((n) => ({ value: n, icon: valueIcon(TOOL_ICONS.markers, n === 0 ? '-' : String(n)), tip: t(n === 0 ? 'settings.learnMarkersOff' : n === 1 ? 'settings.learnMarkersFromOne' : 'settings.learnMarkersFromN', { n }) })), learn.markers ? learn.markersFrom : 0, (n) => profiles.updateLearnSettings(n === 0 ? { markers: false } : { markers: true, markersFrom: n })),
+      this.settingStep(t('settings.learnMarkers'), rings.map((n) => ({ value: n, icon: valueIcon(TOOL_ICONS.markers, n === 0 ? 'x' : String(n)), tip: t(n === 0 ? 'settings.learnMarkersOff' : n === 1 ? 'settings.learnMarkersFromOne' : 'settings.learnMarkersFromN', { n }) })), learn.markers ? learn.markersFrom : 0, (n) => profiles.updateLearnSettings(n === 0 ? { markers: false } : { markers: true, markersFrom: n })),
       this.settingStep(t('settings.learnHands'), [{ value: false, icon: TOOL_ICONS.handsBoth, tip: t('settings.learnHandsTogether') }, { value: true, icon: TOOL_ICONS.handRight, tip: t('settings.learnHandsApart') }], learn.handsApart ?? false, (handsApart) => profiles.updateLearnSettings({ handsApart })),
       onOff(t('settings.learnLiveTempo'), TOOL_ICONS.speed, learnLiveTempo(learn), [t('settings.learnLiveTempoOn'), t('settings.learnLiveTempoOff')], (liveTempo) => profiles.updateLearnSettings({ liveTempo })),
       onOff(t('settings.paceClick'), TOOL_ICONS.click, learnPaceClick(learn), [t('settings.paceClickOn'), t('settings.paceClickOff')], (paceClick) => profiles.updateLearnSettings({ paceClick })),
