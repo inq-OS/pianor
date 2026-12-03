@@ -708,3 +708,11 @@ Check: untestable: until core_17 slice 2 resolves a variant; its test then check
 Always in sight where the student starts, so the next step is seen without looking for it; the lesson book stays the map of every topic. The island and the sea chart may draw the same road later.
 
 Check: untestable: no road yet; ft_1_45.AC4 tests the wall chart when it is built.
+
+## d330
+
+**The first shipped plan of the curriculum is a three-year beginner course that follows the order of topics and skills of a public music-school piano curriculum, written in our own words, with our own or public-domain pieces in every node.** Features: core_16, ft_1_39.
+
+An established course gives the programme one goal to build toward: a first year, then years two and three as the same plan extended with no engine change. Only the order and the kinds of skill are taken; no text, chart or repertoire list is copied. The source and its licence are recorded in [base-curriculum.md](../architect/base-curriculum.md).
+
+Check: untestable: no plan file yet; core_16 slice 4 tests that the shipped plan passes the plan checks.

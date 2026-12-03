@@ -308,4 +308,5 @@ An entry says only what holds now (d151): a later decision that changes one rewr
 | [d327](play.md#d327) | Recall of what was learned is scheduled by FSRS per card, with the rating derived from the first try and the answer time; playing a piece stays on the evaluator of d139 and gives its topics review credit instead | core_15, core_14, ft_1_46, ft_1_39 |
 | [d328](stack.md#d328) | The teacher's lesson studio is a plain DOM and SVG page of the game with ordinary controls in the colours of the teacher's register, drawing the staff and keyboard from the core's own layouts, with perfect-freehand for strokes and dagre for laying out a plan; no framework | ft_1_43, ft_1_44 |
 | [d329](game.md#d329) | The student's road hangs as a chart on the wall of the student's room, drawn small from the plan, and opens full screen with one press | ft_1_45, ft_1_18 |
+| [d330](game.md#d330) | The first shipped plan of the curriculum is a three-year beginner course that follows the order of topics and skills of a public music-school piano curriculum, written in our own words, with our own or public-domain pieces in every node | core_16, ft_1_39 |
 <!-- /docs:index -->
