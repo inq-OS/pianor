@@ -39,8 +39,6 @@ export const SIGHT_ICONS = {
   bars: art(['w...w...w', 'w...w...w', 'w...w...w', 'w...w...w', 'w...w...w', 'w...w...w', 'w...w...w']),
 } as const;
 
-export type SightIconId = keyof typeof SIGHT_ICONS;
-
 /**
  * The stand's picture for First sight (ft_1_49 rule 13): an eye over a staff. AX-3 provisional: a first sketch from
  * shapes; the painter draws the real one (the TODO in ft_1_49).
