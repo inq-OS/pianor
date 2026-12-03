@@ -5,6 +5,8 @@ import { keyName } from '../core/song/outline';
 import type { Song } from '../core/song/schema';
 import { clipToWidth, wholeIfCut } from '../core/text/clip';
 import { t } from '../core/text/strings';
+import { beatQuarters } from '../core/chart/time';
+import { beatTempo, tempoNote } from '../core/text/marks';
 import { contextOf } from './context';
 import { songChartId } from './songCatalogue';
 import { startScene } from './scenes';
@@ -157,7 +159,8 @@ export class SongsScene extends PixelScene {
     const { songs, profiles } = contextOf(this);
     const resolved = songs.resolved(song);
     const parts = resolved.rows.filter((r) => r.depth === 0).length;
-    const facts = `${t('song.tempo', { bpm: song.bpm })} ${keyName(song.key)}`;
+    const quarters = beatQuarters(song.meter);
+    const facts = `${t('song.tempo', { note: tempoNote(quarters), bpm: beatTempo(song.bpm, quarters) })} ${keyName(song.key)}`;
     const factsWidth = measure(drawnText(facts));
     const room = width - factsWidth - 16;
     const title = clipToWidth(song.title, room, (text) => measure(drawnText(text)));

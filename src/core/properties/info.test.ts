@@ -22,6 +22,10 @@ describe('pieceInfo', () => {
     expect(pieceInfo({ chart }).bpm).toBe(chart.tempoMap[0]!.bpm);
   });
 
+  it('core_09.AC74 counts the BPM in the beat of the meter: 90 quarters a minute in 6/8 are 60 dotted quarters', () => {
+    expect(pieceInfo({ chart: { ...chart, tempoMap: [{ tick: 0, bpm: 90 }], meterMap: [{ tick: 0, num: 6, den: 8 }] } }).bpm).toBe(60);
+  });
+
   it('names the styles the closed list knows, and none without a list', () => {
     const list = parseStyleList({ schemaVersion: 1, styles: [{ id: 'folk', nameKey: 'style.folk' }] });
     expect(pieceInfo({ chart, styles: ['folk', 'jazz'], tags: ['c-position'] }, list)).toMatchObject({ styles: ['style.folk'], tags: ['c-position'] });

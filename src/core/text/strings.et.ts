@@ -108,7 +108,7 @@ export const stringsEt: Record<StringKey, string> = {
   'songs.parts': '{count} osa',
   'songs.onePart': '1 osa',
   'song.barRange': '{first}-{last}',
-  'song.tempo': '♩{bpm}',
+  'song.tempo': '{note}{bpm}',
   'song.switchOn': 'Laulus sees',
   'song.switchOff': 'Laulust väljas',
   'song.lastPart': 'Üks osa peab jääma sisse.',
