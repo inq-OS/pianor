@@ -397,3 +397,11 @@ Check: untestable: likeness and painting by hand, judged by the maintainer and t
 Our own pen strokes in the manner of the 1991 game's hand lettering (d320), drawn by the game at the screen's full resolution (`src/game/ui/lettering/`) with a cast shadow, a shaded and a lit side and grain: `front`, a round upright uncial in black ink as on its drawer labels (a and g kept as taught at school), for book and parchment titles, menus and page numbers; `angled`, a spiky italic as on its island scrolls (the line rising 13 degrees, the letters leaning 28 on it), for the player names on the main menu's scroll. Either set can write in capitals: each word's first letter full height, the rest smaller capitals (`caps`). The game's name is not set in either: it is drawn by hand as its own picture. Every other text stays the pixel font (d028); both sets cover A to Z, a to z, the figures, õ ä ö ü š ž and their capitals, and the marks a name or title needs. Why: a name on the scroll should look written on it, which a seven-row pixel font cannot do.
 
 Check: `src/game/ui/lettering/lettering.test.ts` "draws every letter of both languages in both sets, Estonian ones with their mark above"; `src/game/ui/lettering/lettering.test.ts` "the angled set's line rises 13 degrees with the scroll"; `src/game/ui/lettering/lettering.test.ts` "in capitals each word's first letter stands full height and the rest smaller, in both sets"
+
+## d333
+
+**The look and feel of the game rank with its teaching: art is never cut or parked as non-essential, and fine tuning a picture is worth the time it takes.** Features: ft_0_13, ft_1_18, ft_1_19.
+
+The painted world is the reason the student comes back (AX-2), so a proposal to trade art work for other work is answered with this rule; the barrel (roadmap) still keeps art level with the other areas rather than ahead of them.
+
+Check: untestable: a priority, held by the roadmap and the architect's reviews.
