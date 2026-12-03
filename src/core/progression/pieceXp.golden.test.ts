@@ -50,3 +50,12 @@ describe('piece XP survives a change of the rules (golden)', () => {
     expect(deriveProgress(old, lower).pieces.a!.xp).toBe(deriveProgress(old, today).pieces.a!.xp);
   });
 });
+
+describe('the frozen rules of older passes', () => {
+  it('keep the rules and star limits of their time: a first pass at 60 % pays 58, its improvement to two stars 62', () => {
+    const p = played();
+    const old: ProfileData = { ...p, attempts: p.attempts.map((a) => { const copy = { ...a }; delete copy.pieceXp; return copy; }) };
+    // 0.6 then 0.9: 20 + 18 + 20 (the old first pass, not scaled) + 20 + 27 + 15 (one more star)
+    expect(deriveProgress({ ...old, attempts: old.attempts.slice(0, 2) }, today).pieces.a!.xp).toBe(58 + 62);
+  });
+});

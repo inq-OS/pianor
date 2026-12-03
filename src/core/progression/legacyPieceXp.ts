@@ -6,7 +6,7 @@ import { applyHelpFactors, computeXp } from './xp';
 
 /**
  * The rules in force for a piece's XP until each attempt saved its own (`pieceXp`, ft_0_10 reward signals): the numbers of
- * content/curriculum/progression.json and modifiers.json then, frozen here so a later change to those files never lowers
+ * content/curriculum/progression.json, modifiers.json and the star limits then, frozen here so a later change to those files never lowers
  * a piece's XP (AX-1.1). Never edit these numbers.
  */
 const FROZEN: ProgressionConfig = {
@@ -22,9 +22,12 @@ const FROZEN: ProgressionConfig = {
   }),
 };
 
+/** The star limits then (three from 95 %, two from 75 %), frozen with the numbers. */
+const frozenStars = (accuracy: number): Stars => (accuracy >= 0.95 ? 3 : accuracy >= 0.75 ? 2 : 1);
+
 /** The XP an attempt saved without `pieceXp` earned its piece, by the frozen rules of its time on the history before it. Pure. */
 export function legacyPieceXp(a: Pick<Attempt, 'result' | 'helps' | 'litKeyLate'>, previous: { completions: number; bestStars: 0 | Stars }): number {
-  const xp = computeXp(a.result, previous, FROZEN);
+  const xp = computeXp(a.result, previous, FROZEN, frozenStars);
   if (a.helps.length === 0) return xp.total;
   return applyHelpFactors(xp.total, a.helps, FROZEN.modifiers!, a.litKeyLate === true);
 }

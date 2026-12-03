@@ -45,8 +45,8 @@ const clamp01 = (n: number) => Math.min(1, Math.max(0, n));
  * - Playing both hands together multiplies the reward (up to +50%).
  * - There is no way to lose XP, and finishing always earns at least 1.
  */
-export function computeXp(result: PieceResult, previous: PieceHistory, config: ProgressionConfig): XpBreakdown {
-  return xpFrom(result, previous, config, result.accuracy, 1);
+export function computeXp(result: PieceResult, previous: PieceHistory, config: ProgressionConfig, starsOf: (grade: number) => Stars = starsFor): XpBreakdown {
+  return xpFrom(result, previous, config, result.accuracy, 1, starsOf);
 }
 
 /**
@@ -58,11 +58,11 @@ export function computeXp(result: PieceResult, previous: PieceHistory, config: P
  */
 export function computePassXp(result: PieceResult, previous: PieceHistory, config: ProgressionConfig, tempoPercent: number): XpBreakdown {
   const first = previous.completions === 0;
-  return xpFrom(result, previous, config, passGrade(result, tempoPercent), first ? clamp01(result.accuracy) : 1);
+  return xpFrom(result, previous, config, passGrade(result, tempoPercent), first ? clamp01(result.accuracy) : 1, starsFor);
 }
 
-function xpFrom(result: PieceResult, previous: PieceHistory, config: ProgressionConfig, grade: number, firstShare: number): XpBreakdown {
-  const stars = starsFor(grade);
+function xpFrom(result: PieceResult, previous: PieceHistory, config: ProgressionConfig, grade: number, firstShare: number, starsOf: (grade: number) => Stars): XpBreakdown {
+  const stars = starsOf(grade);
   const accuracy = Math.round(config.xp.accuracy * clamp01(grade));
 
   const kind: XpKind = previous.completions === 0 ? 'first' : stars > previous.bestStars ? 'improved' : 'replay';
