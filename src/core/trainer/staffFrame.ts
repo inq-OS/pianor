@@ -79,7 +79,7 @@ export function circleScaleLayout(fifths: number, mode: KeyMode, options: StaffL
 }
 
 /**
- * The chord wheel's chords of `fifths` and `mode` (`keyChordChart`, ft_1_43) on one staff for every key, as the scale's
+ * The chord wheel's chords of `fifths` and `mode` (`keyChordChart`, ft_1_48) on one staff for every key, as the scale's
  * (`circleScaleLayout`): room for every key's chords, at the size of the one that takes the most, so turning the wheel
  * changes the chords and the signature, never where the staff stands. Each chord is named by its Roman numeral under it.
  */

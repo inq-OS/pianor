@@ -4,7 +4,7 @@ import { boss, facing, handle, hash, LINE, pixelAt, REACH, tieBow, wobbleAt, woo
 import { C } from './palette';
 
 /**
- * The chord wheel (ft_1_43): the circle of fifths' helm regrown into three rings of chords with the chosen key at the top.
+ * The chord wheel (ft_1_48): the circle of fifths' helm regrown into three rings of chords with the chosen key at the top.
  * The hub's boss pressed in; a paper disc round it with the key's brass plate under the I; the major ring with the helm's
  * spokes across it; the minor ring in half steps parted by thin lines (no spoke runs through a minor standing between two
  * majors); the wooden rim with a brass plate over each major for its diminished chord, and the helm's handles. A frame in

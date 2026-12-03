@@ -1,5 +1,5 @@
 /**
- * The chords of a key (ft_1_43): a triad on each step of its scale, every note from the key's signature, with its Roman
+ * The chords of a key (ft_1_48): a triad on each step of its scale, every note from the key's signature, with its Roman
  * numeral and quality, and the seven as a chart the chord wheel's staff draws and plays. Pure: no DOM, no engine. Never saved.
  */
 import type { Chart, ChartNote } from '../chart/schema.ts';
@@ -19,7 +19,7 @@ export interface KeyChord {
   /** Root, third and fifth from the tonic's octave up, spelled with the key's signature. */
   readonly notes: readonly Spelling[];
   readonly midi: readonly number[];
-  /** The chord with the scale's next third on top (ft_1_43 rule 7): its notes and its name's suffix after the root. */
+  /** The chord with the scale's next third on top (ft_1_48 rule 7): its notes and its name's suffix after the root. */
   readonly seventh: Seventh;
 }
 

@@ -225,7 +225,7 @@ function cellEdge(p: Pixel, ring: CircleRing, layout: CircleLayout): boolean {
 
 /**
  * The brass boss: a disc lit at its upper left with one white speck, a darker ring and a rivet on each spoke; `pressed` (the
- * chord wheel on, ft_1_43) lit at its lower right instead, sunk in as a pressed button is.
+ * chord wheel on, ft_1_48) lit at its lower right instead, sunk in as a pressed button is.
  */
 export function boss(p: Pixel, hub: number, pressed = false): number {
   if (p.r > hub - 0.5) return LINE;

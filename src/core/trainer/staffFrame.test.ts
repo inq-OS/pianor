@@ -60,7 +60,7 @@ describe('the circle of fifths scale staff stands still (ft_1_28.AC6)', () => {
   });
 });
 
-describe('the chord wheel staff stands still (ft_1_43.AC3)', () => {
+describe('the chord wheel staff stands still (ft_1_48.AC3)', () => {
   const circle: StaffLayoutOptions = { viewport: { width: 700, height: 400 }, ...staffSpaceLimits(0.8), barsPerLine: 1 };
 
   it('every key shows its chords on the same staff, at the same size', () => {

@@ -8,7 +8,7 @@ const framed = (fifths: number, mode: 'major' | 'minor') =>
     .map((c) => `${c.numeral}:${chordCellName(c, 'B')}@${c.kind}${c.offset}`);
 const at = (cells: readonly ChordWheelCell[], kind: ChordWheelCell['kind'], offset: number) => cells.find((c) => c.kind === kind && c.offset === offset)!;
 
-describe('chordWheelLayout (ft_1_43.AC1)', () => {
+describe('chordWheelLayout (ft_1_48.AC1)', () => {
   it('turns the key to the top and frames its chords as a pyramid: IV I V inside, ii iii vi over them, vii° on the rim', () => {
     expect(framed(0, 'major')).toEqual(['I:C@major0', 'ii:d@minor-1', 'iii:e@minor0', 'IV:F@major-2', 'V:G@major2', 'vi:a@minor1', 'vii°:b°@dim0']);
     expect(framed(2, 'major')).toEqual(['I:D@major0', 'ii:e@minor-1', 'iii:f#@minor0', 'IV:G@major-2', 'V:A@major2', 'vi:b@minor1', 'vii°:c#°@dim0']);
@@ -46,7 +46,7 @@ describe('chordWheelLayout (ft_1_43.AC1)', () => {
   });
 });
 
-describe('the sevenths on the wheel (ft_1_43.AC5)', () => {
+describe('the sevenths on the wheel (ft_1_48.AC5)', () => {
   it('gives each framed chord the key\'s own seventh and each marked chord its dominant seventh', () => {
     const cells = chordWheelLayout(AREA, { fifths: 0, mode: 'major' }).cells.filter((c) => c.chord);
     const name = (numeral: string) => cells.find((c) => c.numeral === numeral)!.chord!.seventh.suffix;
@@ -75,7 +75,7 @@ describe('the sevenths on the wheel (ft_1_43.AC5)', () => {
   });
 });
 
-describe('the names outside the frame (ft_1_43.AC1)', () => {
+describe('the names outside the frame (ft_1_48.AC1)', () => {
   it('spell a step with fewer signs, and the bottom one on the key\'s side', () => {
     const names = (fifths: number) => chordWheelLayout(AREA, { fifths, mode: 'major' }).cells.filter((c) => c.kind === 'major' && !c.role).map((c) => chordCellName(c, 'B'));
     expect(names(-3)).toContain('B');
@@ -85,7 +85,7 @@ describe('the names outside the frame (ft_1_43.AC1)', () => {
   });
 });
 
-describe('chordWheelHit (ft_1_43.AC4)', () => {
+describe('chordWheelHit (ft_1_48.AC4)', () => {
   it('finds the hub, a framed cell and a cell outside the frame', () => {
     const layout = chordWheelLayout(AREA, { fifths: 0, mode: 'major' });
     expect(chordWheelHit(layout, 100, 100)).toBe('hub');
@@ -99,7 +99,7 @@ describe('chordWheelHit (ft_1_43.AC4)', () => {
   });
 });
 
-describe('chordOnWheel (ft_1_43.AC4)', () => {
+describe('chordOnWheel (ft_1_48.AC4)', () => {
   it('finds the framed or marked chord a set of played keys makes, in any inversion and octave', () => {
     const cells = chordWheelLayout(AREA, { fifths: 0, mode: 'major' }).cells;
     expect(chordOnWheel(cells, [47, 50, 55])?.cell.numeral).toBe('V');

@@ -1,5 +1,5 @@
 ---
-id: "ft_1_43"
+id: "ft_1_48"
 title: "Chord wheel: the circle of fifths regrown into the chords of a key"
 scope: "A press on the hub of the circle of fifths regrows the same helm into a chord wheel with the chosen key at the top: major chords on the inner ring, minor chords in half cells on the middle ring (ii iii vi over IV I V), the diminished chords on the rim's plates, a frame round the key's seven chords with their numerals and sevenths, the chords leading into the key marked beside it; the staff shows the key's chords; a chord clicked or played lights its cell"
 effort: "medium"
@@ -7,7 +7,7 @@ status: "built: hub switch, three rings with the key at the top, the framed pyra
 completeness: 85
 depends_on: ["ft_1_28", "ft_1_29"]
 ---
-# ft_1_43: Chord wheel
+# ft_1_48: Chord wheel
 
 Release R2. Index: [FEATURES.md](FEATURES.md).
 
@@ -25,11 +25,11 @@ A supplement to the circle of fifths (ft_1_28) on the same helm, never a second 
 
 ## Acceptance criteria
 
-- **ft_1_43.AC1** A press on the hub regrows the circle into the chord wheel with the key at the top and its seven chords framed as a pyramid with names and numerals; a second press shows the circle again (`src/core/layout/chordWheel.test.ts`, `tests/e2e/circle-of-fifths.spec.ts`).
-- **ft_1_43.AC2** The chords of every one of the thirty keys are the triads of its scale with the key's signature and the right quality and numeral (`src/core/trainer/keyChords.test.ts`).
-- **ft_1_43.AC3** The staff shows the key's chords with their numerals and stands still from key to key (`src/core/trainer/staffFrame.test.ts`).
-- **ft_1_43.AC4** A click on a framed or marked cell plays its chord and lights it; a chord played on the piano lights its cell; a click outside the frame turns the wheel to that key (`src/core/layout/chordWheel.test.ts`, `tests/e2e/circle-of-fifths.spec.ts`).
-- **ft_1_43.AC5** Each framed chord shows its seventh, a click on it plays the seventh, and a seventh played on the piano lights its cell (`src/core/trainer/keyChords.test.ts`, `src/core/layout/chordWheel.test.ts`, `tests/e2e/circle-of-fifths.spec.ts`).
+- **ft_1_48.AC1** A press on the hub regrows the circle into the chord wheel with the key at the top and its seven chords framed as a pyramid with names and numerals; a second press shows the circle again (`src/core/layout/chordWheel.test.ts`, `tests/e2e/circle-of-fifths.spec.ts`).
+- **ft_1_48.AC2** The chords of every one of the thirty keys are the triads of its scale with the key's signature and the right quality and numeral (`src/core/trainer/keyChords.test.ts`).
+- **ft_1_48.AC3** The staff shows the key's chords with their numerals and stands still from key to key (`src/core/trainer/staffFrame.test.ts`).
+- **ft_1_48.AC4** A click on a framed or marked cell plays its chord and lights it; a chord played on the piano lights its cell; a click outside the frame turns the wheel to that key (`src/core/layout/chordWheel.test.ts`, `tests/e2e/circle-of-fifths.spec.ts`).
+- **ft_1_48.AC5** Each framed chord shows its seventh, a click on it plays the seventh, and a seventh played on the piano lights its cell (`src/core/trainer/keyChords.test.ts`, `src/core/layout/chordWheel.test.ts`, `tests/e2e/circle-of-fifths.spec.ts`).
 
 ## TODO
 

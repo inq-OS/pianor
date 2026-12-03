@@ -25,7 +25,7 @@ A theory helper the student opens while reading or writing a piece (easily acces
 
 8. **Sets the piece maker's key.** In the piece maker the circle opens from the wheel action and from a press on the clef or key signature, opened to choose: on the row under the key's name, after the spelling switch and away from Close (so no button covers the name and no tick stands by Close; `circlePanelLayout`), a tick with the key signature (a plain tick for C major and a minor; its tooltip names the key) sets the chosen key as the piece's, an edit Undo takes back, and closes the circle. A step with two spellings (5, 6 or 7 signs either way: B or C flat, F sharp or G flat, C sharp or D flat) has a tick for each, so all fifteen signatures can be set. Esc or Close leaves the key as it was. Practice and the note-name trainer open it only to show.
 
-The hub (the helm's boss) switches the same wheel to the chord wheel of [ft_1_43](ft_1_43-chord-wheel.md).
+The hub (the helm's boss) switches the same wheel to the chord wheel of [ft_1_48](ft_1_48-chord-wheel.md).
 
 Not now: key signatures drawn on small staves at each step; a trainer on the circle (ft_1_29 takes the scales).
 

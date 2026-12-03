@@ -6,7 +6,7 @@ import { keyChordChart, keyChords, stackOn } from './keyChords';
 const names = (fifths: number, mode: 'major' | 'minor') =>
   keyChords(fifths, mode).map((chord) => chord.notes.map((s) => noteLabel(s, 'B')).join(' '));
 
-describe('keyChords (ft_1_43.AC2)', () => {
+describe('keyChords (ft_1_48.AC2)', () => {
   it('builds a triad on each of the seven steps of C major: I ii iii IV V vi vii°', () => {
     const chords = keyChords(0, 'major');
     expect(chords.map((c) => c.numeral)).toEqual(['I', 'ii', 'iii', 'IV', 'V', 'vi', 'vii°']);
@@ -39,7 +39,7 @@ describe('keyChords (ft_1_43.AC2)', () => {
   });
 });
 
-describe('the seventh of each chord of a key (ft_1_43.AC5)', () => {
+describe('the seventh of each chord of a key (ft_1_48.AC5)', () => {
   it('stacks a third more from the scale: Cmaj7 Dm7 Em7 Fmaj7 G7 Am7 Bm7b5 in C major', () => {
     const sevenths = keyChords(0, 'major').map((c) => `${noteLabel(c.notes[0]!, 'B')}${c.seventh.suffix}`);
     expect(sevenths).toEqual(['Cmaj7', 'Dm7', 'Em7', 'Fmaj7', 'G7', 'Am7', 'Bm7b5']);
@@ -53,7 +53,7 @@ describe('the seventh of each chord of a key (ft_1_43.AC5)', () => {
   });
 });
 
-describe('keyChordChart (ft_1_43.AC3)', () => {
+describe('keyChordChart (ft_1_48.AC3)', () => {
   it('writes the seven chords and the tonic chord an octave up as quarter-note triads in two bars of 4/4, in the key', () => {
     const chart = keyChordChart(2, 'major');
     expect(chart.keyMap).toEqual([{ tick: 0, fifths: 2, mode: 'major' }]);

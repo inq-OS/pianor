@@ -64,7 +64,7 @@ export class CircleOfFifthsScene extends PixelScene {
   /** The key chosen now and whether its scale is playing (read by the end-to-end test). */
   selectedKey: CircleKey = { fifths: 0, mode: 'major' };
   playing = false;
-  /** The chord wheel (ft_1_43): on after a press on the hub, the chosen key's chords framed on the wheel; and its chord lit. */
+  /** The chord wheel (ft_1_48): on after a press on the hub, the chosen key's chords framed on the wheel; and its chord lit. */
   chordView = false;
   litChord: ChordWheelCell | null = null;
   /** Whether the chord lit sounds as its seventh (its label pressed, or played on the piano). */
@@ -403,7 +403,7 @@ export class CircleOfFifthsScene extends PixelScene {
   }
 
   /**
-   * The chord wheel (ft_1_43): the helm regrown with the key at the top, and its words in the shipped clear font (d288): a
+   * The chord wheel (ft_1_48): the helm regrown with the key at the top, and its words in the shipped clear font (d288): a
    * framed or marked cell's seventh, name and numeral, the other cells' names, the key's count on its plate.
    */
   private drawChordWheel(area: { cx: number; cy: number; radius: number }, naming: NoteNaming): void {

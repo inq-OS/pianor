@@ -1,5 +1,5 @@
 /**
- * The chord wheel (ft_1_43): the circle of fifths regrown, when its hub is pressed, into three rings of chords with the
+ * The chord wheel (ft_1_48): the circle of fifths regrown, when its hub is pressed, into three rings of chords with the
  * chosen key turned to the top. The major chords are the inner ring, one a step as on the circle. The minor chords are the
  * middle ring in half steps: over each major its iii, between a major and its dominant its vi, so every minor stands twice.
  * The diminished chords stand on the rim's plates, each over the major it is the vii° of. A frame at the top holds the

@@ -1,4 +1,4 @@
-// Covers ft_1_28.AC1, ft_1_28.AC2, ft_1_28.AC3, ft_1_28.AC5, ft_1_28.AC7, ft_1_43.AC1, ft_1_43.AC3, ft_1_43.AC4, ft_1_43.AC5.
+// Covers ft_1_28.AC1, ft_1_28.AC2, ft_1_28.AC3, ft_1_28.AC5, ft_1_28.AC7, ft_1_48.AC1, ft_1_48.AC3, ft_1_48.AC4, ft_1_48.AC5.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { clickButton, expectNoErrors, menuButton, openFromStand, openGame, openPiece, profileButton, sceneButton, sceneTexts, waitForScene, reachButton } from './helpers';
@@ -216,7 +216,7 @@ test.describe('Circle of fifths', () => {
     expectNoErrors(errors);
   });
 
-  test('ft_1_43.AC1 ft_1_43.AC3 ft_1_43.AC4 ft_1_43.AC5 a press on the hub regrows the wheel into the chord wheel: a framed cell plays its chord, a played chord lights its cell, a cell outside turns it', async ({ page }) => {
+  test('ft_1_48.AC1 ft_1_48.AC3 ft_1_48.AC4 ft_1_48.AC5 a press on the hub regrows the wheel into the chord wheel: a framed cell plays its chord, a played chord lights its cell, a cell outside turns it', async ({ page }) => {
     const errors = await openGame(page);
     await openPiece(page, 'Little Steps');
     await openCircle(page, 'practice');
