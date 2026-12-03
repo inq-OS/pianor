@@ -32,10 +32,10 @@ Every feature file carries `completeness: N` (an integer, 0 to 100) in its front
 | Scope | Features at 100 | Done % |  |
 |---|---|---|---|
 | MVP, iteration 0 | 15 of 19 | 88 | `##################..` |
-| Iteration 1 | 4 of 47 | 58 | `############........` |
+| Iteration 1 | 4 of 48 | 56 | `###########.........` |
 | Core behaviour | 0 of 17 | 50 | `##########..........` |
 | Iteration not defined yet | 0 of 15 | 43 | `#########...........` |
-| Overall | 19 of 98 | 56 | `###########.........` |
+| Overall | 19 of 99 | 55 | `###########.........` |
 <!-- /docs:completeness -->
 
 ## MVP, iteration 0 (ft_0_00 to ft_0_17)
@@ -145,6 +145,7 @@ Every feature file carries `completeness: N` (an integer, 0 to 100) in its front
 | [ft_1_46](ft_1_46-kiur-asks-on-the-shoulder.md) | Kiur asks on the shoulder: due recall cards answered on the keys | When recall cards are due, Kiur lands on the student's shoulder in the room or a scene and asks a few, each answered on the keys from a symbol, the staff or the ear; a miss plays the lesson's short form and asks the card once more; one press sends him off and nothing is lost | medium | 0 |  | planned: designed in the curriculum programme; nothing built |
 | [ft_1_47](ft_1_47-skill-chart.md) | The skill chart: a radar of what the student can do | A radar chart of the skill axes (reading, rhythm, technique, ear, theory, repertoire) from core_14: a solid shape of the best values, which never shrinks, and a dotted ring of today's values as recall fades; on the player's card in the room and on the teacher's screen, with each axis opening what feeds it | simple | 30 |  | first slice built on today's data (rule 6: the card and the teacher's Skills page); the table of core_14 to come |
 | [ft_1_48](ft_1_48-chord-wheel.md) | Chord wheel: the circle of fifths regrown into the chords of a key | A press on the hub of the circle of fifths regrows the same helm into a chord wheel with the chosen key at the top: major chords on the inner ring, minor chords in half cells on the middle ring (ii iii vi over IV I V), the diminished chords on the rim's plates, a frame round the key's seven chords with their numerals and sevenths, the chords leading into the key marked beside it; the staff shows the key's chords; a chord clicked or played lights its cell | medium | 85 |  | built: hub switch, three rings with the key at the top, the framed pyramid with numerals and sevenths, II and III marked, chord staff, a played triad or seventh lit; open: the maintainer's look in the game |
+| [ft_1_49](ft_1_49-first-sight.md) | First sight: reading new music without stopping | A trainer of sight-reading: a short passage the student has never seen, composed on the spot from the level table and a chosen focus (intervals, rhythm cells, a key, both staves), looked at as long as wanted, then played once in Tempo mode on the strict clock, which never waits and never stops; a cover over the beat or bar being played trains reading ahead; true numbers after each passage (notes right on time, pulse kept, recovery after a mistake, the shape read right); only the first sight counts for evidence and XP; a staircase raises the next passage's difficulty | large | 0 |  | planned: designed, nothing built |
 <!-- /docs:index -->
 
 ## Iteration not defined yet (ft_Y_XX; outlines, write a plan before starting)
