@@ -2868,11 +2868,11 @@ export class EditorScene extends PixelScene {
     if (!place || !song) return;
     if ('nodeId' in place) {
       const written = writeBlank(song, place.nodeId, pieceId);
-      if (written !== song) void ownSongs.save(written);
+      if (written !== song) void this.watchSave(`song:${song.id}`, ownSongs.save(written), 'pieces.saveFailed');
       return;
     }
     const nodeId = freeNodeId(song, this.piece.title);
-    void ownSongs.save(addNode(song, place.at, { kind: 'piece', id: nodeId, piece: pieceId }));
+    void this.watchSave(`song:${song.id}`, ownSongs.save(addNode(song, place.at, { kind: 'piece', id: nodeId, piece: pieceId })), 'pieces.saveFailed');
     this.song = { songId: song.id, nodeId };
   }
 

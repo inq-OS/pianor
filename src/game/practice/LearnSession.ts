@@ -228,7 +228,7 @@ export class LearnSession {
     });
   }
 
-  /** The run ended: keep where the student is now, and save it (a failed save is reported, never shown to the player). */
+  /** The run ended: keep where the student is now, and save it (a failed save resolves false; the screen puts up the lost-save sign). */
   finish(outcome: RunOutcome, bpm?: number): Promise<boolean> {
     const kept = this.measured ? withTest(this.progress, this.measured, this.today, { kind: this.run.step.kind, firstBar: this.run.firstBar }) : this.progress;
     this.progress = afterRun(this.plan, kept, outcome, this.today, bpm, this.now().toISOString());

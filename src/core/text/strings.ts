@@ -10,6 +10,8 @@ export const strings = {
   'app.title': 'Pianor',
   'boot.ready': 'Ready',
   'screen.tooSmall': 'Make me bigger + F11!',
+  'screen.startFailed': 'The game could not start. Reload the page.',
+  'screen.troubleTip': 'Something went wrong. If the game stops, reload the page.',
   'demo.help': '1-9 piece, N names, F fingers, SPACE next, W wrong, R reset, +/- size, 0 auto',
   'demo.keys.title': 'Keyboard test (dev)',
   'demo.keys.help': 'Click the keys, use Z X C V B (white) and S D G H (black), or Left/Right arrows for octaves.',

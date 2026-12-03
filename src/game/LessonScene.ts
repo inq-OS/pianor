@@ -86,7 +86,7 @@ export class LessonScene extends PixelScene {
     const lesson = LESSONS.find((l) => l.id === data.id) ?? LESSONS[0]!;
     this.lesson = lesson;
     // a right note is paid by the lesson's place in the list and how new the note is, and saved at once (ft_0_10 reward signals)
-    this.run = new LessonRun(lesson, `${lesson.id}-${Date.now()}`, contextOf(this).profiles.trainerPay(stepDifficulty(LESSONS.indexOf(lesson), LESSONS.length)));
+    this.run = new LessonRun(lesson, `${lesson.id}-${Date.now()}`, this.trainerPay(stepDifficulty(LESSONS.indexOf(lesson), LESSONS.length)));
     this.showing = null;
     this.wrongUntil = 0;
     this.cardUntil = 0;

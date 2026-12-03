@@ -190,9 +190,13 @@ export class PiecesScene extends PixelScene {
       const button = this.button({
         ...rectCentre(card), width: card.w, height: card.h, label: filed.title, keepCase: true, picture: createBitmap(card.w, card.h),
         onClick: () => {
-          void profiles.setPieceOn(filed.id, !on).then(({ changed, saved }) => {
+          // a switch that threw is a switch not saved: the screen says so, as for a refused save
+          void profiles.setPieceOn(filed.id, !on).catch((error: unknown) => {
+            console.warn('setPieceOn failed', error);
+            return { changed: false, saved: false };
+          }).then(({ changed, saved }) => {
             this.notice = !saved ? 'saveFailed' : !changed && on ? 'lastOne' : 'hint';
-            this.redraw();
+            if (this.sys.isActive()) this.redraw();
           });
         },
       });

@@ -1,0 +1,42 @@
+{
+  "id": "warm-hearth",
+  "title": "Warm Hearth",
+  "titles": {
+    "et": "Soe kolle"
+  },
+  "level": 4,
+  "status": "draft",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Kindle",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "Glow",
+      "bars": [
+        5,
+        8
+      ]
+    }
+  ],
+  "styles": [
+    "original"
+  ],
+  "tags": [
+    "f-major",
+    "two-hands",
+    "three-four"
+  ],
+  "source": "original",
+  "license": "CC0-1.0",
+  "generator": {
+    "kind": "manual"
+  }
+}

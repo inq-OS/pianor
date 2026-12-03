@@ -141,16 +141,15 @@ export class ShapeTrainerScene extends PixelScene {
     this.roundCount += 1;
     this.held = null;
     this.level = null;
-    const { profiles } = contextOf(this);
     if (this.switcher) {
       const { chart, keys } = switcherChart(`${Date.now()}-${this.roundCount}`, this.choice.hand);
       // each right note is paid by the key's difficulty and how new it is, and saved at once (ft_0_10 reward signals); a
       // switcher changes key, so it pays as the hardest key. AX-3 provisional: the more sharps or flats, the harder
-      this.round = new ShapeRound(chart, `shape:switcher:${this.choice.hand}`, profiles.trainerPay(1));
+      this.round = new ShapeRound(chart, `shape:switcher:${this.choice.hand}`, this.trainerPay(1));
       this.barKeys = keys;
     } else {
       const { fifths, mode, shape, hand } = this.choice;
-      this.round = new ShapeRound(shapeChart(this.choice), `shape:${fifths}:${mode}:${shape}:${hand}`, profiles.trainerPay(stepDifficulty(Math.abs(fifths), MOST_SHARPS + 1)));
+      this.round = new ShapeRound(shapeChart(this.choice), `shape:${fifths}:${mode}:${shape}:${hand}`, this.trainerPay(stepDifficulty(Math.abs(fifths), MOST_SHARPS + 1)));
       this.barKeys = [];
     }
     this.unsubscribe = contextOf(this).keyboard.onNote((event) => {

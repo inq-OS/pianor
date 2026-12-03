@@ -1,0 +1,41 @@
+{
+  "id": "fern-path",
+  "title": "Fern Path",
+  "titles": {
+    "et": "Sõnajalaraja"
+  },
+  "level": 3,
+  "status": "draft",
+  "hands": [
+    "RH"
+  ],
+  "phrases": [
+    {
+      "name": "Walk",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "Home",
+      "bars": [
+        5,
+        8
+      ]
+    }
+  ],
+  "styles": [
+    "original"
+  ],
+  "tags": [
+    "g-major",
+    "steps",
+    "thirds"
+  ],
+  "source": "original",
+  "license": "CC0-1.0",
+  "generator": {
+    "kind": "manual"
+  }
+}
