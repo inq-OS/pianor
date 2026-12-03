@@ -12,6 +12,7 @@ import { FOCUS_LAYOUT, initialFocus, moveFocus, refocus, type FocusLayout, type 
 import { panelBitmap } from './frames';
 import { ICONS } from './iconArt';
 import { TOOL_ICONS } from './toolArt';
+import { settle } from '../../saveSign';
 import { signOnly } from './itemArt';
 import { PALETTE, C } from './palette';
 import { createBitmap, flipX, fromAscii, recolor, type Bitmap } from './bitmap';
@@ -1822,11 +1823,12 @@ export abstract class PixelScene extends Phaser.Scene {
       const button = make(r, { label: choice.label, ...(choice.icon ? { icon: choice.icon } : {}), ...(choice.fineIcon ? { fineIcon: true } : {}), ...(choice.tooltip ? { tooltip: choice.tooltip } : {}), ...(choice.disabled ? { disabled: true } : {}), ...(choice.keepCase ? { keepCase: true } : {}), ...(choice.shortcut ? { shortcut: choice.shortcut } : {}), onClick: () => undefined }, () => {
         if (choice.stay && options.open !== undefined) {
           const open = options.open;
-          void Promise.resolve(choice.onPick()).then(() => this.time.delayedCall(0, () => this.openBubble(at, { open, ...(options.keyboard ? { keyboard: true } : {}) })));
+          // the bubble opens again once the change is done, or failed: it never stays shut on a change that went wrong
+          void settle('a bubble choice', () => choice.onPick()).then(() => this.time.delayedCall(0, () => this.openBubble(at, { open, ...(options.keyboard ? { keyboard: true } : {}) })));
           return;
         }
         this.closeMenu();
-        void choice.onPick();
+        void settle('a bubble choice', () => choice.onPick());
       }, choice.preview, 'bubbleChoice');
       if (choice.active) button.setActive(true);
     });
