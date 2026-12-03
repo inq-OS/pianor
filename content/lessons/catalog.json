@@ -198,7 +198,7 @@
     { "id": "Q", "topics": [
       { "id": "Q1", "status": "trained" },
       { "id": "Q2", "status": "trained" },
-      { "id": "Q3", "status": "drawn" },
+      { "id": "Q3", "status": "needs a feature" },
       { "id": "Q4", "status": "trained" },
       { "id": "Q5", "status": "trained" },
       { "id": "Q6", "status": "needs a feature" },

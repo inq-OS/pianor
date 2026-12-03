@@ -1,3 +1,4 @@
+import { passGrade } from '../core/scoring/grade';
 import type { PieceResult } from '../core/judge';
 import type { XpAwarded } from '../core/progression';
 import { historyGraph, type GraphPoint, type HistoryGraph } from '../core/layout/historyGraph';
@@ -112,7 +113,8 @@ export class ResultsScene extends OutcomeScene {
     this.root.bringToTop(title);
     const mascot = this.own(new Mascot(this, this.root, mascotX, MASCOT_Y, 2));
     mascot.setMood(milestone ? 'cheer' : 'idle');
-    const best = session ? (this.summary?.bestAccuracy ?? this.result?.accuracy ?? null) : null;
+    // the practice screen always passes its rounds' grades; a bare result is graded as at the written tempo
+    const best = session ? (this.summary?.bestAccuracy ?? (this.result ? passGrade(this.result, 100) : null)) : null;
     // with no pass finished (left mid-piece, or never played) no stars are shown: five empty ones would read as a grade of none
     const played = session ? best !== null : profiles.statsFor(this.chartId).plays > 0;
     const stars = best !== null ? passStarsFor(best) : (profiles.recordFor(this.chartId)?.bestGrade ?? 0);
