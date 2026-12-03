@@ -3,7 +3,7 @@
  * numeral and quality, and the seven as a chart the chord wheel's staff draws and plays. Pure: no DOM, no engine. Never saved.
  */
 import type { Chart, ChartNote } from '../chart/schema.ts';
-import { spellingToMidi, type Spelling } from '../chart/pitch.ts';
+import { spellingToMidi, STEP_SEMITONES, STEPS, type Spelling } from '../chart/pitch.ts';
 import { PPQ } from '../chart/time.ts';
 import type { KeyMode } from '../editor/key.ts';
 import { scaleSpellings } from './scaleChart.ts';
@@ -19,6 +19,40 @@ export interface KeyChord {
   /** Root, third and fifth from the tonic's octave up, spelled with the key's signature. */
   readonly notes: readonly Spelling[];
   readonly midi: readonly number[];
+  /** The chord with the scale's next third on top (ft_1_43 rule 7): its notes and its name's suffix after the root. */
+  readonly seventh: Seventh;
+}
+
+export interface Seventh {
+  readonly notes: readonly Spelling[];
+  readonly midi: readonly number[];
+  /** `maj7`, `7`, `m7`, `m7b5` or `dim7`, as the chord dictionary writes them (`content/trainer/chords.json`). */
+  readonly suffix: string;
+}
+
+/** A seventh chord's suffix by its semitones over the root (third, fifth, seventh). */
+const SEVENTH_SUFFIX: Readonly<Record<string, string>> = { '4 7 11': 'maj7', '4 7 10': '7', '3 7 10': 'm7', '3 6 10': 'm7b5', '3 6 9': 'dim7', '3 7 11': 'mMaj7', '4 8 11': 'maj7#5' };
+
+/** The seventh chord of four notes from `notes` (root up), named by its semitones. */
+export function seventhOf(notes: readonly Spelling[]): Seventh {
+  const midi = notes.map(spellingToMidi);
+  const shape = midi.slice(1).map((m) => m - midi[0]!).join(' ');
+  return { notes, midi, suffix: SEVENTH_SUFFIX[shape] ?? '7' };
+}
+
+/**
+ * A chord on `root` from its semitones over it (`[0, 4, 7]` a major triad, `[0, 4, 7, 10]` a dominant seventh), each note on
+ * the next letter but one, its sign whatever the semitones need: D F# A C, E flat G flat B double flat.
+ */
+export function stackOn(root: Spelling, semitones: readonly number[]): Spelling[] {
+  const first = STEPS.indexOf(root.step);
+  const rootMidi = spellingToMidi(root);
+  return semitones.map((up, k) => {
+    const index = first + 2 * k;
+    const step = STEPS[index % 7]!;
+    const octave = root.octave + Math.floor(index / 7);
+    return { step, alter: rootMidi + up - (12 * (octave + 1) + STEP_SEMITONES[step]), octave };
+  });
 }
 
 const NUMERALS = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'] as const;
@@ -57,7 +91,8 @@ export function keyChords(fifths: number, mode: KeyMode): KeyChord[] {
     const notes = triadAt(scale, index);
     const midi = notes.map(spellingToMidi);
     const quality = qualityOf(midi[1]! - midi[0]!, midi[2]! - midi[0]!);
-    return { degree: index + 1, numeral: numeralOf(index + 1, quality), quality, notes, midi };
+    const seventh = seventhOf([...notes, scaleNote(scale, index + 6)]);
+    return { degree: index + 1, numeral: numeralOf(index + 1, quality), quality, notes, midi, seventh };
   });
 }
 

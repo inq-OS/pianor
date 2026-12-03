@@ -15,7 +15,7 @@ import { C } from './palette';
 const HANDLE = 6;
 /** Room the scene leaves round the circle's edge. Less than the handles: their knobs may break past the card's torn edge, which gives the names three more pixels of radius; the bow at the piece's key reaches a little further. */
 export const WHEEL_MARGIN = 3;
-const REACH = HANDLE + 4;
+export const REACH = HANDLE + 4;
 /** A brass plate stands upright as the count's words do: its half height, its half width for one count and for two, and the wood it leaves at a step's sides; at the rim's edges a plate may cover the rim's line, as a plate nailed on would. */
 const PLATE_HALF = 5.5;
 const PLATE_WIDE = [7.5, 16.5];
@@ -30,21 +30,15 @@ export interface WheelMarks {
   selected: { step: number; ring: CircleRing; fifths?: number } | null;
   /** The step of the piece's key (rule 3): its plate polished pale, and a red bow tied on the rim beyond it. */
   marked: number | null;
-  /**
-   * The chord wheel (ft_1_43): the cells of the chosen key's chords, framed in the wood's dark line as a window; the cells
-   * outside it a tone darker. `selected` is then the chord lit (the one sounding or played), `plate` the key's step, whose
-   * count's plate stays gold. Absent: the plain circle.
-   */
-  window?: { cells: readonly { step: number; ring: CircleRing }[]; plate: number } | null;
 }
 
 const TAU = 2 * Math.PI;
 const SECTOR = TAU / CIRCLE_STEPS;
 /** The wood's own outline: a dark violet-brown, not the letters' ink. */
-const LINE = C.umberDeep;
+export const LINE = C.umberDeep;
 
 /** A fixed hash of two integers, 0..1: the wood's grain. */
-function hash(a: number, b: number): number {
+export function hash(a: number, b: number): number {
   let h = (a * 374761393 + b * 668265263) | 0;
   h = Math.imul(h ^ (h >>> 13), 1274126177);
   return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
@@ -56,16 +50,16 @@ function across(dx: number, dy: number, theta: number): { off: number; along: nu
 }
 
 /** How much a surface whose outward normal points at `angle` faces the light from the upper left: 1 full on, -1 away. */
-function facing(angle: number): number {
+export function facing(angle: number): number {
   return Math.SQRT1_2 * (Math.cos(angle) - Math.sin(angle));
 }
 
 /** The helm's wood for a lit value -1..1: shade, mid, lit. A warm brown, lighter than the walnut of the panels it lies on. */
-function wood(lit: number): number {
+export function wood(lit: number): number {
   return lit > 0.35 ? C.brownLight : lit < -0.35 ? C.brownDark : C.brown;
 }
 
-interface Pixel {
+export interface Pixel {
   readonly dx: number;
   readonly dy: number;
   readonly r: number;
@@ -77,15 +71,13 @@ interface Pixel {
   readonly along: number;
 }
 
-function pixelAt(dx: number, dy: number): Pixel {
+export function pixelAt(dx: number, dy: number): Pixel {
   const angle = (Math.atan2(dx, -dy) + TAU) % TAU;
   const spoke = (Math.round(angle / SECTOR - 0.5) + 0.5) * SECTOR;
   return { dx, dy, r: Math.hypot(dx, dy), angle, step: Math.round(angle / SECTOR) % CIRCLE_STEPS, spoke, ...across(dx, dy, spoke) };
 }
 
 function isChosen(marks: WheelMarks, step: number, ring: CircleRing | 'count'): boolean {
-  // on the chord wheel the plate is the key's, whatever chord is lit
-  if (ring === 'count' && marks.window) return marks.window.plate === step;
   // the count belongs to both keys of a step: a chosen minor lights its plate as a chosen major does
   return marks.selected !== null && marks.selected.step === step && (ring === 'count' || marks.selected.ring === ring);
 }
@@ -122,7 +114,7 @@ export function paintWheel(layout: CircleLayout, marks: WheelMarks): Bitmap {
 }
 
 /** A turned handle on each spoke past the rim: a neck, a bulb, a neck and a knob. */
-function handle(p: Pixel, outer: number): number {
+export function handle(p: Pixel, outer: number): number {
   // each handle turned by hand: its bulb, knob and length a little different from the next
   const which = Math.round(p.spoke / SECTOR - 0.5);
   const bulb = 2.2 + hash(which, 1) * 0.6;
@@ -141,7 +133,7 @@ function handle(p: Pixel, outer: number): number {
 }
 
 /** The rim's outer edge at `angle`, a little off true as a hand-made wheel is (less than a pixel either way). */
-function wobbleAt(angle: number, edge: number): number {
+export function wobbleAt(angle: number, edge: number): number {
   return edge + 0.5 * Math.sin(angle * 3 + 1) + 0.35 * Math.sin(angle * 7 + 2);
 }
 
@@ -190,7 +182,7 @@ function plate(p: Pixel, sx: number, sy: number, inset: number, marks: WheelMark
 }
 
 /** Stamp the bow upright on the rim's outer edge at the piece's key. */
-function tieBow(b: Bitmap & { pixels: Uint8Array }, half: number, edge: number, step: number): void {
+export function tieBow(b: Bitmap & { pixels: Uint8Array }, half: number, edge: number, step: number): void {
   const angle = step * SECTOR;
   const left = half + Math.round(Math.sin(angle) * (edge + 2)) - Math.floor(BOW.width / 2);
   const top = half - Math.round(Math.cos(angle) * (edge + 2)) - 3;
@@ -204,43 +196,22 @@ function tieBow(b: Bitmap & { pixels: Uint8Array }, half: number, edge: number, 
   }
 }
 
-/** Whether a pixel of the paper rings is in a cell of the chord wheel's window (always, off the rings or with no window). */
-function inWindow(dx: number, dy: number, layout: CircleLayout, marks: WheelMarks): boolean {
-  if (!marks.window) return true;
-  const p = pixelAt(dx, dy);
-  const { hub, minor, major } = layout.radii;
-  if (p.r < hub + 0.5 || p.r > major - 0.5) return true;
-  const ring: CircleRing = p.r < minor ? 'minor' : 'major';
-  return marks.window.cells.some((cell) => cell.step === p.step && cell.ring === ring);
-}
-
-/** The window's frame: a pixel in the window within a pixel and a half of a cell outside it. */
-function windowEdge(p: Pixel, layout: CircleLayout, marks: WheelMarks): boolean {
-  if (!marks.window || !inWindow(p.dx, p.dy, layout, marks)) return false;
-  return [[1.5, 0], [-1.5, 0], [0, 1.5], [0, -1.5]].some(([ox, oy]) => !inWindow(p.dx + ox!, p.dy + oy!, layout, marks));
-}
-
 /** Inside the rim: the names' paper rings, the spokes across them, the brass boss in the hub. */
 function inside(p: Pixel, layout: CircleLayout, marks: WheelMarks): number {
   const { hub, minor, major } = layout.radii;
-  if (p.r < hub + 0.5) return boss(p, hub, marks.window != null);
-  // the chord wheel's window: framed in the wood's line, the cells outside it a tone darker, as paper under a cover
-  if (windowEdge(p, layout, marks)) return LINE;
-  const covered = !inWindow(p.dx, p.dy, layout, marks);
+  if (p.r < hub + 0.5) return boss(p, hub);
   // a spoke: two pixels of wood, the half facing the upper left lit, the other in shade (no line: the paper needs the room)
   if (p.along > 0 && Math.abs(p.off) < 1) return facing(p.spoke + (Math.sign(p.off) * Math.PI) / 2) > 0 ? C.brownLight : C.brown;
   if (Math.abs(p.r - minor) < 0.5) return C.ink;
   const ring: CircleRing = p.r < minor ? 'minor' : 'major';
   // a two-spelling step's major cell is two halves, one name over the other: a thin line between them, the chosen half lit
   const step = layout.steps[p.step]!;
-  // on the chord wheel a cell shows one name, its chord's, so it is not parted
-  const parted = ring === 'major' && step.fifths.length > 1 && !marks.window;
+  const parted = ring === 'major' && step.fifths.length > 1;
   const split = step.majorAt.y - layout.cy;
   if (parted && Math.abs(p.dy - split) < 0.5 && p.r < major - 1.5 && p.r > minor + 1.5) return C.buffDeep;
   const half = parted ? step.fifths[p.dy > split ? 1 : 0] : undefined;
   if (isChosen(marks, p.step, ring) && chosenHalf(marks, half)) return cellEdge(p, ring, layout) || (parted && Math.abs(p.dy - split) < 2) ? C.goldDark : C.gold;
   // the paper a tone darker where it meets the rim and the boss, as a sheet under wood is
-  if (covered) return C.buffDark;
   if (p.r > major - 2 || p.r < hub + 2) return C.buff;
   return ring === 'minor' ? C.buffLight : C.cream;
 }
@@ -253,44 +224,19 @@ function cellEdge(p: Pixel, ring: CircleRing, layout: CircleLayout): boolean {
 }
 
 /**
- * The brass boss: a disc lit at its upper left with one white speck, a darker ring and a rivet on each spoke; pressed in
- * (lit at its lower right instead) while the chord wheel is on, as the boss is its switch (ft_1_43).
+ * The brass boss: a disc lit at its upper left with one white speck, a darker ring and a rivet on each spoke; `pressed` (the
+ * chord wheel on, ft_1_43) lit at its lower right instead, sunk in as a pressed button is.
  */
-function boss(p: Pixel, hub: number, pressed = false): number {
+export function boss(p: Pixel, hub: number, pressed = false): number {
   if (p.r > hub - 0.5) return LINE;
   if (pressed) {
     if (Math.abs(p.r - hub * 0.5) < 0.5) return C.goldDark;
     const light = Math.hypot(p.dx - hub * 0.35, p.dy - hub * 0.35) / (hub * 1.4);
-    return light < 0.4 ? C.gold : C.goldDark;
+    return light < 0.4 ? C.goldLight : light < 0.8 ? C.gold : C.goldDark;
   }
   if (Math.hypot(p.off, p.along - hub * 0.75) < 0.8) return C.goldDark;
   if (Math.abs(p.r - hub * 0.5) < 0.5) return C.goldDark;
   if (Math.hypot(p.dx + hub * 0.3, p.dy + hub * 0.3) < 1) return C.white;
   const light = Math.hypot(p.dx + hub * 0.35, p.dy + hub * 0.35) / (hub * 1.4);
   return light < 0.4 ? C.goldLight : light < 0.8 ? C.gold : C.goldDark;
-}
-
-/**
- * Roman numerals in their own narrow letters (ft_1_43), so "vii°" fits a cell of the minor ring: a capital I or V seven rows
- * tall, a small i or v five rows tall under the capitals' top, the degree sign in the top three rows.
- */
-const NUMERAL_GLYPHS: Readonly<Record<string, readonly string[]>> = {
-  I: ['#', '#', '#', '#', '#', '#', '#'],
-  V: ['#.#', '#.#', '#.#', '#.#', '#.#', '.#.', '.#.'],
-  i: ['#', '.', '#', '#', '#', '#', '#'],
-  v: ['...', '...', '#.#', '#.#', '#.#', '#.#', '.#.'],
-  '°': ['.#.', '#.#', '.#.', '...', '...', '...', '...'],
-};
-
-/** A Roman numeral (`IV`, `vii°`) in `colour`, a pixel between its letters, seven rows tall. */
-export function paintNumeral(numeral: string, colour: number): Bitmap {
-  const glyphs = [...numeral].map((ch) => NUMERAL_GLYPHS[ch] ?? NUMERAL_GLYPHS['I']!);
-  const width = glyphs.reduce((w, glyph) => w + glyph[0]!.length, 0) + glyphs.length - 1;
-  const b = createBitmap(width, 7);
-  let left = 0;
-  for (const glyph of glyphs) {
-    glyph.forEach((row, y) => [...row].forEach((bit, x) => { if (bit === '#') b.pixels[y * width + left + x] = colour; }));
-    left += glyph[0]!.length + 1;
-  }
-  return b;
 }

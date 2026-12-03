@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { spellingToMidi } from '../chart/pitch';
 import { noteLabel } from '../text/noteName';
-import { keyChordChart, keyChords } from './keyChords';
+import { keyChordChart, keyChords, stackOn } from './keyChords';
 
 const names = (fifths: number, mode: 'major' | 'minor') =>
   keyChords(fifths, mode).map((chord) => chord.notes.map((s) => noteLabel(s, 'B')).join(' '));
@@ -36,6 +36,20 @@ describe('keyChords (ft_1_43.AC2)', () => {
         }
       }
     }
+  });
+});
+
+describe('the seventh of each chord of a key (ft_1_43.AC5)', () => {
+  it('stacks a third more from the scale: Cmaj7 Dm7 Em7 Fmaj7 G7 Am7 Bm7b5 in C major', () => {
+    const sevenths = keyChords(0, 'major').map((c) => `${noteLabel(c.notes[0]!, 'B')}${c.seventh.suffix}`);
+    expect(sevenths).toEqual(['Cmaj7', 'Dm7', 'Em7', 'Fmaj7', 'G7', 'Am7', 'Bm7b5']);
+    expect(keyChords(0, 'major')[4]!.seventh.notes.map((s) => noteLabel(s, 'B'))).toEqual(['G', 'B', 'D', 'F']);
+    expect(keyChords(0, 'minor').map((c) => c.seventh.suffix)).toEqual(['m7', 'm7b5', 'maj7', 'm7', 'm7', 'maj7', '7']);
+  });
+
+  it('builds a chord on any root from its semitones, each note on the next letter but one', () => {
+    expect(stackOn({ step: 'D', alter: 0, octave: 4 }, [0, 4, 7, 10]).map((s) => noteLabel(s, 'B'))).toEqual(['D', 'F#', 'A', 'C']);
+    expect(stackOn({ step: 'E', alter: -1, octave: 4 }, [0, 3, 6]).map((s) => noteLabel(s, 'B'))).toEqual(['Eb', 'Gb', 'Bbb']);
   });
 });
 

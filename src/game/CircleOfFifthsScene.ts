@@ -5,7 +5,7 @@ import { rectCentre } from '../core/layout/rect';
 import { keyName, keyTonic } from '../core/editor/key';
 import { language } from '../core/text/language';
 import { circleChordLayout, circleScaleLayout } from '../core/trainer/staffFrame';
-import { chordCellName, chordCellPlaces, chordOnWheel, chordWindow, type ChordCell } from '../core/layout/chordWheel';
+import { chordCellName, chordOnWheel, chordWheelHit, chordWheelLayout, onSeventh, type ChordWheelCell, type ChordWheelLayout } from '../core/layout/chordWheel';
 import { keyChordChart } from '../core/trainer/keyChords';
 import { staffSpaceLimits } from '../core/layout/canvasSize';
 import { scaleChart } from '../core/trainer/scaleChart';
@@ -14,10 +14,12 @@ import type { NoteNaming } from '../core/text/noteName';
 import { contextOf } from './context';
 import { CANCELLED, closeOverlay, settleOverlay } from './scenes';
 import { recolor } from './ui/pixel/bitmap';
-import { paintNumeral, paintWheel, WHEEL_MARGIN } from './ui/pixel/circleArt';
+import { paintWheel, WHEEL_MARGIN } from './ui/pixel/circleArt';
+import { paintChordWheel } from './ui/pixel/chordWheelArt';
+import { STAFF_FONT } from './ui/staff/staffFont';
 import { ICONS } from './ui/pixel/iconArt';
 import { ACCIDENTAL_ICONS, signatureIcon } from './ui/pixel/lengthArt';
-import { C, PALETTE } from './ui/pixel/palette';
+import { C, css, PALETTE } from './ui/pixel/palette';
 import { drawnText, renderText } from './ui/pixel/font';
 import { PixelImage, PixelText } from './ui/pixel/PixelObjects';
 import { PixelScene, type ToolbarItem } from './ui/pixel/PixelScene';
@@ -64,7 +66,13 @@ export class CircleOfFifthsScene extends PixelScene {
   playing = false;
   /** The chord wheel (ft_1_43): on after a press on the hub, the chosen key's chords framed on the wheel; and its chord lit. */
   chordView = false;
-  litChord: ChordCell | null = null;
+  litChord: ChordWheelCell | null = null;
+  /** Whether the chord lit sounds as its seventh (its label pressed, or played on the piano). */
+  litSeventh = false;
+  /** The chord wheel as drawn now, for a press to find its cell. */
+  private wheel: ChordWheelLayout | null = null;
+  /** The chord wheel's words, in the shipped clear font over the picture (d288), destroyed with each redraw. */
+  private wheelTexts: Phaser.GameObjects.Text[] = [];
 
   constructor() {
     super('circle');
@@ -79,12 +87,18 @@ export class CircleOfFifthsScene extends PixelScene {
     // AX-3 provisional: the circle opens on the scale every time; the hub turns the chords on
     this.chordView = false;
     this.litChord = null;
+    this.litSeventh = false;
     this.held = new Set();
   }
 
-  /** The chosen key's chords on the wheel, tonic first. */
-  private get chords(): ChordCell[] {
-    return chordWindow(this.selectedKey);
+  /** The chord wheel's cells for the chosen key (where they stand does not matter here: their chords do). */
+  private get chords(): readonly ChordWheelCell[] {
+    return chordWheelLayout({ cx: 0, cy: 0, radius: 1 }, this.selectedKey).cells;
+  }
+
+  /** The cell of the key's chord on scale step `degree` (1 the tonic). */
+  private cellOf(degree: number): ChordWheelCell {
+    return this.chords.find((c) => c.role === 'window' && c.chord!.degree === degree)!;
   }
 
   override create(): void {
@@ -108,19 +122,25 @@ export class CircleOfFifthsScene extends PixelScene {
       if (event.kind === 'on' && event.velocity > 0) this.choose(keyAt(tonicStep(pitchClass(event.midi), this.selected.ring), this.selected.ring, this.piecePrefer), false);
     }));
     this.input.on('pointerdown', (pointer: Phaser.Input.Pointer, over: Phaser.GameObjects.GameObject[]) => {
-      if (over.length > 0 || !this.layout) return;
+      if (over.length > 0) return;
       const x = (pointer.x - this.root.x) / this.px.scale;
       const y = (pointer.y - this.root.y) / this.px.scale;
+      if (this.chordView && this.wheel) {
+        // on the chord wheel a framed or marked cell plays its chord (its seventh from the seventh's label); a cell outside
+        // the frame turns the wheel to its key; the hub turns the chords off
+        const hit = chordWheelHit(this.wheel, x, y);
+        if (hit === 'hub') this.toggleChords();
+        else if (hit?.chord) this.playChord(hit, onSeventh(hit, x, y));
+        else if (hit?.key) this.choose(hit.key, true);
+        return;
+      }
+      if (!this.layout) return;
       if (onHub(this.layout, x, y)) {
         this.toggleChords();
         return;
       }
       const hit = circleHit(this.layout, x, y);
-      if (!hit) return;
-      // on the chord wheel a cell in the window plays its chord; a cell outside it turns the window to that key
-      const cell = this.chordView ? chordOnWheel(this.chords, hit) : null;
-      if (cell) this.playChord(cell);
-      else this.go(hit);
+      if (hit) this.go(hit);
     });
     super.create();
   }
@@ -184,33 +204,40 @@ export class CircleOfFifthsScene extends PixelScene {
   private toggleChords(): void {
     this.stopScale();
     this.chordView = !this.chordView;
-    this.litChord = this.chordView ? this.chords[0]! : null;
+    this.litChord = this.chordView ? this.cellOf(1) : null;
+    this.litSeventh = false;
     this.redraw();
     if (this.chordView) this.playScale();
   }
 
-  /** A cell of the window clicked: its chord sounds, its cell is lit and the cursor stands on it on the staff. */
-  private playChord(cell: ChordCell): void {
+  /**
+   * A framed or marked cell pressed: its chord sounds (its seventh, from the seventh's label) and its cell lights; a chord of
+   * the key's own has the cursor on it on the staff.
+   */
+  private playChord(cell: ChordWheelCell, seventh: boolean): void {
     this.stopScale();
     this.litChord = cell;
+    this.litSeventh = seventh;
     this.redraw();
-    this.soundChord(cell.midi, 0, CHORD_MS);
+    this.soundChord(seventh ? cell.chord!.seventh.midi : cell.chord!.midi, 0, CHORD_MS);
     this.playing = true;
-    this.staff?.setCursor(chordNotes(cell.degree - 1));
+    this.staff?.setCursor(cell.role === 'window' ? chordNotes(cell.chord!.degree - 1) : null);
     this.timers.push(this.time.delayedCall(CHORD_MS, () => this.endPlay()));
   }
 
   /**
-   * A key played on the chord wheel: when the keys held make one of the key's chords, in any inversion, its cell
-   * lights and the cursor stands on it. Nothing sounds from the game and nothing is judged; a single key no longer chooses a key.
+   * A key played on the chord wheel: when the keys held make one of the framed or marked chords or its seventh, in any
+   * inversion, its cell lights (and the cursor, for the key's own). Nothing sounds from the game and nothing is judged; a
+   * single key does not choose a key while the chord wheel is on.
    */
   private onChordKey(): void {
-    const cell = chordOnWheel(this.chords, [...this.held]);
-    if (!cell) return;
+    const found = chordOnWheel(this.chords, [...this.held]);
+    if (!found) return;
     this.stopScale();
-    this.litChord = cell;
+    this.litChord = found.cell;
+    this.litSeventh = found.seventh;
     this.redraw();
-    this.staff?.setCursor(chordNotes(cell.degree - 1));
+    this.staff?.setCursor(found.cell.role === 'window' ? chordNotes(found.cell.chord!.degree - 1) : null);
   }
 
   /** Choose a key: its name, signature and scale are drawn; `play` plays the scale (a click or an arrow, not a key the student played). */
@@ -218,7 +245,10 @@ export class CircleOfFifthsScene extends PixelScene {
     this.stopScale();
     this.selected = { step: stepOfKey(key), ring: key.mode };
     this.selectedKey = key;
-    if (this.chordView) this.litChord = this.chords[0]!;
+    if (this.chordView) {
+      this.litChord = this.cellOf(1);
+      this.litSeventh = false;
+    }
     this.redraw();
     if (play) this.playScale();
   }
@@ -245,12 +275,12 @@ export class CircleOfFifthsScene extends PixelScene {
   private playChords(): void {
     this.stopScale();
     const chart = keyChordChart(this.selectedKey.fifths, this.selectedKey.mode);
-    const cells = this.chords;
     this.playing = true;
     for (let k = 0; k * 3 < chart.notes.length; k++) {
       this.soundChord(chart.notes.slice(k * 3, k * 3 + 3).map((n) => n.midi), k * CHORD_MS, CHORD_MS);
       this.timers.push(this.time.delayedCall(k * CHORD_MS, () => {
-        this.litChord = cells[k % cells.length]!;
+        this.litChord = this.cellOf((k % 7) + 1);
+        this.litSeventh = false;
         this.repaintWheel();
         this.staff?.setCursor(chordNotes(k));
       }));
@@ -326,25 +356,8 @@ export class CircleOfFifthsScene extends PixelScene {
 
     // the wheel on the left, as big as the panel's height allows
     const { cx, cy, radius } = layout.wheel;
-    const circle = circleLayout({ cx, cy, radius }, naming, this.prefer);
-    this.layout = circle;
-    const marked = this.pieceKey ? stepOfKey(this.pieceKey) : null;
-    const cells = this.chordView ? this.chords : null;
-    const lit = this.litChord;
-    const wheel = paintWheel(circle, cells && lit
-      ? { selected: { step: lit.step, ring: lit.ring }, marked, window: { cells, plate: this.selected.step } }
-      : { selected: { ...this.selected, fifths: this.selectedKey.fifths }, marked });
-    this.root.add(new PixelImage(this, cx - (wheel.width - 1) / 2, cy - (wheel.height - 1) / 2, wheel));
-    for (const step of circle.steps) {
-      const major = cells?.find((c) => c.step === step.index && c.ring === 'major');
-      const minor = cells?.find((c) => c.step === step.index && c.ring === 'minor');
-      // on the chord wheel a cell in the window names its chord over its numeral; the cells outside it are named in mid brown
-      if (major) this.chordName(major, circle, C.ink, naming);
-      else this.name(step.major, step.majorAt, cells ? C.brown : C.ink, cells ? null : this.dimmed(step));
-      if (minor) this.chordName(minor, circle, C.featherStreak, naming);
-      else this.name(step.minor, step.minorAt, cells ? C.brown : C.featherStreak);
-      this.signs(step.signs, step.signAt);
-    }
+    if (this.chordView) this.drawChordWheel({ cx, cy, radius }, naming);
+    else this.drawCircle({ cx, cy, radius }, naming);
 
     heading.setPosition(layout.heading.x, layout.heading.y).setScale(layout.heading.scale);
     this.root.add(heading);
@@ -374,14 +387,59 @@ export class CircleOfFifthsScene extends PixelScene {
     this.staff = new StaffView(this, staffLayout, undefined, { noteNames: this.chordView, fingers: false }, { x: this.root.x + room.x * scale, y: this.root.y + room.y * scale });
   }
 
-  /** A chord's name on its cell (`chordCellName`, its flat as the flat sign) with its Roman numeral nearer the hub, in the bow's dark red. */
-  private chordName(cell: ChordCell, circle: CircleLayout, color: number, naming: NoteNaming): void {
-    const at = chordCellPlaces(circle, cell);
-    const text = new PixelText(this, 0, 0, withFlat(chordCellName(cell, naming)), { color, keepCase: true });
-    text.setPosition(Math.round(at.name.x - text.width / 2), Math.round(at.name.y - 3));
-    this.root.add(text);
-    const numeral = paintNumeral(cell.numeral, C.redDark);
-    this.root.add(new PixelImage(this, Math.round(at.numeral.x - numeral.width / 2), Math.round(at.numeral.y - 3), numeral));
+  /** The circle of fifths' helm with its names and counts. */
+  private drawCircle(area: { cx: number; cy: number; radius: number }, naming: NoteNaming): void {
+    const circle = circleLayout(area, naming, this.prefer);
+    this.layout = circle;
+    this.wheel = null;
+    const marked = this.pieceKey ? stepOfKey(this.pieceKey) : null;
+    const wheel = paintWheel(circle, { selected: { ...this.selected, fifths: this.selectedKey.fifths }, marked });
+    this.root.add(new PixelImage(this, area.cx - (wheel.width - 1) / 2, area.cy - (wheel.height - 1) / 2, wheel));
+    for (const step of circle.steps) {
+      this.name(step.major, step.majorAt, C.ink, this.dimmed(step));
+      this.name(step.minor, step.minorAt, C.featherStreak);
+      this.signs(step.signs, step.signAt);
+    }
+  }
+
+  /**
+   * The chord wheel (ft_1_43): the helm regrown with the key at the top, and its words in the shipped clear font (d288): a
+   * framed or marked cell's seventh, name and numeral, the other cells' names, the key's count on its plate.
+   */
+  private drawChordWheel(area: { cx: number; cy: number; radius: number }, naming: NoteNaming): void {
+    const wheel = chordWheelLayout(area, this.selectedKey);
+    this.wheel = wheel;
+    this.layout = null;
+    const pieceOffset = this.pieceKey ? ((2 * (stepOfKey(this.pieceKey) - wheel.top)) % 24 + 24) % 24 : null;
+    const lit = this.litChord ? { kind: this.litChord.kind, offset: this.litChord.offset } : null;
+    const picture = paintChordWheel(wheel, { lit, marked: pieceOffset === null ? null : pieceOffset > 12 ? pieceOffset - 24 : pieceOffset });
+    this.root.add(new PixelImage(this, area.cx - (picture.width - 1) / 2, area.cy - (picture.height - 1) / 2, picture));
+    for (const cell of wheel.cells) {
+      if (cell.role) {
+        const strong = cell.role === 'window' ? (cell.kind === 'major' ? C.ink : C.featherStreak) : C.redDark;
+        this.wheelText(chordCellName(cell, naming), cell.nameAt, 7, strong, true);
+        this.wheelText(cell.numeral!, cell.numeralAt!, 5, C.redDark, true);
+        if (cell.seventhAt) {
+          // the seventh's suffix alone, as the root is the name under it: maj7, m7, 7, m7b5
+          const seventh = cell.chord!.seventh.suffix;
+          const sounding = this.litChord?.kind === cell.kind && this.litChord.offset === cell.offset && this.litSeventh;
+          this.wheelText(seventh, cell.seventhAt, 4, sounding ? C.ink : C.brown, sounding);
+        }
+      } else {
+        this.wheelText(chordCellName(cell, naming), cell.nameAt, 6, C.brown, false);
+      }
+    }
+    const fifths = this.selectedKey.fifths;
+    this.wheelText(`${Math.abs(fifths)}${fifths > 0 ? '#' : fifths < 0 ? 'b' : ''}`, wheel.keyPlateAt, 5, C.ink, true);
+  }
+
+  /** One word of the chord wheel, its middle at `at` (art pixels), `size` art pixels high, in the shipped staff font. */
+  private wheelText(value: string, at: { x: number; y: number }, size: number, color: number, bold: boolean): void {
+    const scale = this.px.scale;
+    const text = this.add.text(this.root.x + at.x * scale, this.root.y + at.y * scale, value, {
+      fontFamily: STAFF_FONT, fontStyle: bold ? 'bold' : 'normal', fontSize: `${Math.round(size * scale)}px`, color: css(color),
+    }).setOrigin(0.5);
+    this.wheelTexts.push(text);
   }
 
   /** On the chosen two-spelling step, which of its two major names is not the spelling chosen (drawn dim), or none. */
@@ -421,6 +479,8 @@ export class CircleOfFifthsScene extends PixelScene {
   }
 
   protected override clear(): void {
+    this.wheelTexts.forEach((text) => text.destroy());
+    this.wheelTexts = [];
     this.staff?.destroy();
     this.staff = null;
     this.layout = null;
