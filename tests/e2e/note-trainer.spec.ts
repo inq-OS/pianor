@@ -77,7 +77,7 @@ test.describe('note-name trainer (ft_0_17)', () => {
     expect(await totalXp(page)).toBe(before);
     await playWithVirtualPiano(page, [await target(page)]);
     // a right name read alone is saved to the profile at once (AC3)
-    expect(await totalXp(page)).toBe(before + 10);
+    expect(await totalXp(page)).toBe(before + 3); // a new note of the first step: 10 x 0.3 (ft_0_10 reward signals)
     expectNoErrors(errors);
   });
 
@@ -87,7 +87,7 @@ test.describe('note-name trainer (ft_0_17)', () => {
     const midi = await target(page);
     await playTogether(page, [wrongKey(midi), midi]);
     expect(await lives(page)).toBe(3);
-    expect(await totalXp(page)).toBe(before + 10);
+    expect(await totalXp(page)).toBe(before + 3); // a new note of the first step: 10 x 0.3 (ft_0_10 reward signals)
     expect(await target(page)).not.toBe(midi);
     expectNoErrors(errors);
   });
@@ -102,11 +102,11 @@ test.describe('note-name trainer (ft_0_17)', () => {
 
   test('a new player level reached in the trainer is shown under the hearts: its shield and number (AC12, d312)', async ({ page }) => {
     const errors = await openTrainer(page);
-    // one right name (10 XP) short of the player's next level
+    // one XP short of the player's next level: any right name reaches it
     const next = await page.evaluate(async () => {
       const profiles = window.__game.registry.get('context').profiles as { progress: { level: { level: number; xpIntoLevel: number; xpForLevel: number } }; addTrainerXp(xp: number): Promise<unknown> };
       const { level, xpIntoLevel, xpForLevel } = profiles.progress.level;
-      await profiles.addTrainerXp(xpForLevel - xpIntoLevel - 10);
+      await profiles.addTrainerXp(xpForLevel - xpIntoLevel - 1);
       return level + 1;
     });
     await playWithVirtualPiano(page, [await target(page)]);
@@ -138,10 +138,10 @@ test.describe('note-name trainer (ft_0_17)', () => {
     expect(await totalXp(page)).toBe(earned);
     expect(await hearts(page)).toEqual({ lit: 0, total: 3 });
     // the round's result in one objective line until the next round (AC11)
-    expect(await sceneTexts(page, 'noteTrainer')).toContain('✓1  +10 XP');
+    expect(await sceneTexts(page, 'noteTrainer')).toContain('✓1  +3 XP');
     await clickButton(page, 'noteTrainer', await bandAction(page, 1));
     expect(await lives(page)).toBe(3);
-    expect(await sceneTexts(page, 'noteTrainer')).not.toContain('✓1  +10 XP');
+    expect(await sceneTexts(page, 'noteTrainer')).not.toContain('✓1  +3 XP');
     // Again keeps the XP already saved (AC3)
     expect(await totalXp(page)).toBe(earned);
     expectNoErrors(errors);

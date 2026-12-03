@@ -7,13 +7,12 @@
 import { z } from 'zod';
 import { midiToSpelling, STEP_SEMITONES, type Spelling, type Step } from '../chart/pitch';
 import type { NoteEvent } from '../judge/types';
+import { flatPay, type TrainerPay } from '../progression/trainerReward';
 import { Random } from '../random';
 import { noteLabel, type NoteNaming } from '../text/noteName';
 import { strings, type StringKey } from '../text/strings';
 
 export const CHORD_LIVES = 3;
-/** AX-3 provisional: XP for each note of a right chord, as the other trainers give for one right note. */
-export const CHORD_XP_PER_NOTE = 10;
 
 const qualitySchema = z.object({
   id: z.string().min(1),
@@ -181,7 +180,8 @@ export class ChordRound {
   private xp = 0;
   private solved = 0;
 
-  constructor(content: ChordContent, stepIndex: number, private readonly seed: string) {
+  /** `pay` pays a right chord (`chord:<name>`, its notes) by the step and how new the chord is (ft_0_10 reward signals). */
+  constructor(content: ChordContent, stepIndex: number, private readonly seed: string, private readonly pay: TrainerPay = flatPay) {
     const step = content.steps[stepIndex];
     if (!step) throw new RangeError(`no chord step ${stepIndex}`);
     this.chords = step.chords.map((name) => parseChord(content, name));
@@ -218,7 +218,7 @@ export class ChordRound {
     if (!chord.pitchClasses.every((pc) => held.has(pc))) return { verdict: 'held' };
     // the note on the staff is read, so its own key counts, not the same letter in another octave (AX-0.1)
     if (this.note && !this.fresh.has(this.note.midi)) return { verdict: 'held' };
-    this.xp += chord.pitchClasses.length * CHORD_XP_PER_NOTE;
+    this.xp += this.pay(`chord:${chord.name}`, chord.pitchClasses.length);
     this.solved += 1;
     this.current = this.pick(chord);
     // a key still down that is in the next chord counts for it too: keeping a common tone is good technique; the others

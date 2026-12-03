@@ -408,6 +408,18 @@ describe('WaitMode with moveOnWrong: a tug from memory (level 1)', () => {
     expect(mode.getState().noteProgress.slice(0, 3)).toEqual(['correct', 'missed', 'missed']);
   });
 
+  it('ft_0_08.AC1 a chord left by a wrong key settles its tied notes: tied to a key pressed is right, the rest missed', () => {
+    // C and E tied over the bar line, then D
+    const tied = chartWith([
+      { tick: 0, dur: 1920, midi: 60, tieNext: true }, { tick: 0, dur: 1920, midi: 64, tieNext: true },
+      { tick: 1920, dur: 480, midi: 60 }, { tick: 1920, dur: 480, midi: 64 }, { tick: 2400, dur: 480, midi: 62 },
+    ]);
+    const mode = new WaitMode(tied, { moveOnWrong: true });
+    mode.handle(on(60, 0));
+    mode.handle(on(61, 10));
+    expect(mode.getState().noteProgress).toEqual(['correct', 'missed', 'correct', 'missed', 'pending']);
+  });
+
   it('the piece always ends after one press per step, and its result counts each wrong key once', () => {
     fc.assert(
       fc.property(fc.array(fc.boolean(), { minLength: 11, maxLength: 11 }), (rightOrWrong) => {
