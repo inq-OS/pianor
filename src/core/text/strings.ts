@@ -786,6 +786,7 @@ export const strings = {
   'editor.nothingToUndo': 'Nothing to undo.',
   'editor.nothingToRedo': 'Nothing to redo.',
   'settings.pageLearn': 'Learning',
+  'practice.staffLook': 'Staff',
   'settings.pageSound': 'Sound',
   'settings.passwordOff': 'My password: none',
   'settings.passwordOn': 'My password: on',

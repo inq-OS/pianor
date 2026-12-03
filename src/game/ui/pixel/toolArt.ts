@@ -260,3 +260,23 @@ export const TOOL_ICONS: Readonly<Record<ToolIconId, Bitmap>> = {
   // a line graph over a gold dotted line held a row clear of the axis, as the learning stats draw the runs over the piece's own tempo (ft_1_32.AC9)
   learnGraph: art(['w..........', 'w.........w', 'w........w.', 'w...w...w..', 'w..w.w.w...', 'w.w...w....', 'ww.........', 'wg.g.g.g.g.', 'w..........', 'wwwwwwwwwww']),
 };
+
+/** Digits 3 x 5, and the signs a setting's value is written with: `valueIcon`. */
+const VALUE_GLYPHS: Readonly<Record<string, readonly string[]>> = {
+  '0': ['www', 'w.w', 'w.w', 'w.w', 'www'], '1': ['.w.', 'ww.', '.w.', '.w.', 'www'], '2': ['ww.', '..w', '.w.', 'w..', 'www'],
+  '3': ['ww.', '..w', '.w.', '..w', 'ww.'], '4': ['w.w', 'w.w', 'www', '..w', '..w'], '5': ['www', 'w..', 'ww.', '..w', 'ww.'],
+  '-': ['...', '...', 'www', '...', '...'], '+': ['...', '.w.', 'www', '.w.', '...'], '#': ['w.w', 'www', 'w.w', 'www', 'w.w'], A: LETTERS['A']!,
+};
+
+/**
+ * A setting's picture with its current value written under it (d324): one plate of a group of settings in the bubble shows
+ * which setting it is and what it is set to, a press moves it to the next value. `value` is one glyph of `VALUE_GLYPHS`.
+ */
+export function valueIcon(icon: Bitmap, value: string): Bitmap {
+  const glyph = VALUE_GLYPHS[value];
+  if (!glyph) return icon;
+  const out = createBitmap(Math.max(icon.width, 3), icon.height + 1 + glyph.length);
+  blit(out, icon, Math.floor((out.width - icon.width) / 2), 0);
+  blit(out, fromAscii(glyph, LEGEND), Math.floor((out.width - 3) / 2), icon.height + 1);
+  return out;
+}
