@@ -451,18 +451,18 @@ export class SongScene extends PixelScene {
     this.openMenu({ rect: { x: r.left, y: r.top, width: r.width, height: CARD_HEIGHT - 4 } }, items, { cell, columns: Math.min(columns, items.length), open: 'below' });
   }
 
-  /**
-   * Slots 2 to 4's choices (rule 12): Follow the song (the group, inside one) first on a row, then the values, the one in
-   * use lit. A value equal to the one the row would follow makes it follow, so a row never sets its parent's value again.
-   * With no row the song's own default is set. `AX-3 provisional:` a changed song or group value does not yet rewrite the
-   * pieces that follow it (rule 4): each keeps its numbers and shows them as its own.
-   */
   /** The meter a node takes (its own or its parent's), or the song's for the whole song. */
   private meterOf(song: Song, node: SongNode | undefined): SongMeter {
     const row = node ? contextOf(this).songs.resolved(song).rows.find((r) => r.id === node.id) : undefined;
     return row?.meter.value ?? song.meter;
   }
 
+  /**
+   * Slots 2 to 4's choices (rule 12): Follow the song (the group, inside one) first on a row, then the values, the one in
+   * use lit. A value equal to the one the row would follow makes it follow, so a row never sets its parent's value again.
+   * With no row the song's own default is set. `AX-3 provisional:` a changed song or group value does not yet rewrite the
+   * pieces that follow it (rule 4): each keeps its numbers and shows them as its own.
+   */
   private valueChoices<F extends keyof SongValues>(song: Song, node: SongNode | undefined, field: F, offered: readonly SongValues[F][], name: (v: SongValues[F]) => string): MenuItem[] {
     const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
     const row = node ? contextOf(this).songs.resolved(song).rows.find((r) => r.id === node.id) : undefined;

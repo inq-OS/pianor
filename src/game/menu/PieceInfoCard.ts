@@ -1,6 +1,8 @@
 import type Phaser from 'phaser';
 import { pieceTitle } from '../../core/text/pieceTitle';
 import { tempoLabel } from '../../core/chart/tempoLabel';
+import { beatQuarters } from '../../core/chart/time';
+import { tempoNote } from '../../core/text/marks';
 import { COMPLEXITY_STARS } from '../../core/properties/complexity';
 import { pieceInfo } from '../../core/properties/info';
 import { t } from '../../core/text/strings';
@@ -73,7 +75,10 @@ export function drawPieceInfo(host: InfoCardHost, piece: Piece, kind: 'piece' | 
     placed.push(...stars);
     y += 12;
   }
-  y += text(x, y, t('info.tempo', { tempo: tempoLabel(info.bpm) }), C.panelDark, inner).height + 5;
+  // a meter counted in another note than the quarter names it before the number (core_09.AC74: ♩· 60 BPM in 6/8)
+  const beat = beatQuarters(piece.chart.meterMap[0]!, piece.chart.ppq);
+  const tempo = beat === 1 ? tempoLabel(info.bpm) : `${tempoNote(beat)} ${tempoLabel(info.bpm)}`;
+  y += text(x, y, t('info.tempo', { tempo }), C.panelDark, inner).height + 5;
   if (info.styles.length > 0) {
     const styles = info.styles.map((key) => t(key)).join(', ');
     y += text(x, y, t('info.styles', { styles }), C.panelDark, inner).height + 5;
