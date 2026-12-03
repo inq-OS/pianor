@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "note": "AX-3 provisional (ft_1_49, d331). A rung is a character's level: a band of the estimator's score (min up to, not including, max; the gaps belong to no rung), the skills it introduces and the ones it needs. A skill a higher rung introduces is refused below it.",
+  "note": "AX-3 provisional (ft_1_50, d331). A rung is a character's level: a band of the estimator's score (min up to, not including, max; the gaps belong to no rung), the skills it introduces and the ones it needs. A skill a higher rung introduces is refused below it.",
   "rungs": [
     { "rung": 1, "min": 0, "max": 2.8, "introduces": [], "needs": [] },
     { "rung": 2, "min": 4.5, "max": 6, "introduces": ["skips", "eighths"], "needs": [{ "of": ["skips", "eighths"], "atLeast": 1 }] },

@@ -24,7 +24,7 @@ export interface GenerateRequest extends GeneratorParams {
   bars?: number;
   /** A meter the level allows, like "3/4"; the level's first meter when not given. */
   meter?: string;
-  /** A left hand under a right-hand piece (ft_1_49). */
+  /** A left hand under a right-hand piece (ft_1_50). */
   accompany?: Accompaniment;
 }
 

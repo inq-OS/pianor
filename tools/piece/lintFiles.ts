@@ -10,7 +10,7 @@ export interface PieceLint {
   id: string;
   level: number;
   difficulty: Difficulty;
-  /** The compiled notes, for the ladder (ft_1_49). */
+  /** The compiled notes, for the ladder (ft_1_50). */
   chart: Chart;
   /** The `difficulty` a person confirmed in the meta file (d138), if any. */
   confirmedDifficulty?: number;

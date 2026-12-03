@@ -26,7 +26,7 @@ beforeEach(() => {
 afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
 describe('--rung', () => {
-  it('refuses the options it chooses itself instead of ignoring them (ft_1_49.AC5)', () => {
+  it('refuses the options it chooses itself instead of ignoring them (ft_1_50.AC5)', () => {
     for (const extra of [['scale'], ['--level', '1'], ['--bars', '4'], ['--hand', 'LH'], ['--accompany', 'held']]) {
       expect(run('--rung', '1', '--count', '1', ...extra)).toBe(2);
     }

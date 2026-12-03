@@ -719,8 +719,8 @@ Check: untestable: no plan file yet; core_16 slice 4 tests that the shipped plan
 
 ## d331
 
-**A character's level is a clear step in difficulty above the level below, measured, and pieces are made to match it.** Features: ft_1_49, core_08, ft_1_21.
+**A character's level is a clear step in difficulty above the level below, measured, and pieces are made to match it.** Features: ft_1_50, core_08, ft_1_21.
 
-Neighbouring levels have difficulty bands that do not touch, so a higher level is never only slightly harder; the bands and the skill each level adds live in ft_1_49.
+Neighbouring levels have difficulty bands that do not touch, so a higher level is never only slightly harder; the bands and the skill each level adds live in ft_1_50.
 
 Check: `src/core/piece/ladder.test.ts` "is refused when two bands touch, overlap or do not rise"

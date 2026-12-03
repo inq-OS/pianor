@@ -1,5 +1,5 @@
 /**
- * Drafts made to a rung of the difficulty ladder (ft_1_49 rule 5): candidates are generated over seeds from the rung's
+ * Drafts made to a rung of the difficulty ladder (ft_1_50 rule 5): candidates are generated over seeds from the rung's
  * recipes, scored by the estimator, and only those that fit the rung are kept. A person still approves every one.
  */
 import { Random } from '../../src/core/random.ts';

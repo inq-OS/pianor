@@ -1,5 +1,5 @@
 ---
-id: "ft_1_49"
+id: "ft_1_50"
 title: "The difficulty ladder: pieces made to a character's level"
 scope: "Each character level is a rung with its own difficulty band, new skill and bar limits; pieces are checked against it, generated to it and built up to it bar by bar"
 effort: "large"
@@ -7,7 +7,7 @@ status: "in progress: the ladder file, the fit check, the lint line and generati
 completeness: 50
 depends_on: ["core_08", "ft_0_12", "ft_1_21"]
 ---
-# ft_1_49: The difficulty ladder
+# ft_1_50: The difficulty ladder
 
 A character's level must be a clear step above the one below ([d331](../decisions/game.md#d331)). The estimator ([core_08](core_08-difficulty-estimator.md)) is the ruler; this feature says what each level must measure and makes pieces to it. Index: [FEATURES.md](FEATURES.md).
 
@@ -68,13 +68,13 @@ So the left hand is the knob that moves a draft up the ladder; playing 1.3 times
 
 ## Acceptance criteria
 
-- **ft_1_49.AC1** The ladder file loads and is refused when two bands touch or do not rise.
-- **ft_1_49.AC2** `fitsRung` refuses, with the reason: a score outside the band, a missing new skill, a higher rung's skill, a bar over the top, and too few bars near the floor.
-- **ft_1_49.AC3** `piece:lint` prints each piece's rung or between which two it falls.
-- **ft_1_49.AC4** A character's approved phrase that does not fit its level's rung fails the content test; a draft warns.
-- **ft_1_49.AC5** `piece:generate --rung N` gives only drafts that fit rung N, the same for the same seed, or says which dimension it cannot reach.
-- **ft_1_49.AC6** Learning steps never exceed the score budget unless a single bar does.
-- **ft_1_49.AC7** [human] Playing neighbouring rungs on the keyboard, each step up is clearly felt and none is a wall.
+- **ft_1_50.AC1** The ladder file loads and is refused when two bands touch or do not rise.
+- **ft_1_50.AC2** `fitsRung` refuses, with the reason: a score outside the band, a missing new skill, a higher rung's skill, a bar over the top, and too few bars near the floor.
+- **ft_1_50.AC3** `piece:lint` prints each piece's rung or between which two it falls.
+- **ft_1_50.AC4** A character's approved phrase that does not fit its level's rung fails the content test; a draft warns.
+- **ft_1_50.AC5** `piece:generate --rung N` gives only drafts that fit rung N, the same for the same seed, or says which dimension it cannot reach.
+- **ft_1_50.AC6** Learning steps never exceed the score budget unless a single bar does.
+- **ft_1_50.AC7** [human] Playing neighbouring rungs on the keyboard, each step up is clearly felt and none is a wall.
 
 ## Slices
 

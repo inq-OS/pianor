@@ -151,7 +151,7 @@ export function runCli(argv: string[], io: Output): number {
   }
 }
 
-/** `--rung N`: drafts that fit a rung of the difficulty ladder (ft_1_49). Throws what `runCli` already turns into exit codes. */
+/** `--rung N`: drafts that fit a rung of the difficulty ladder (ft_1_50). Throws what `runCli` already turns into exit codes. */
 function runRung(values: { rung: string; count?: string; seed?: string; print?: boolean; force?: boolean } & Record<string, unknown>, positionals: readonly string[], piecesDir: string, context: Parameters<typeof generatePiece>[1], io: Output): number {
   const chosen = ['level', 'hand', 'bars', 'meter', 'pattern', 'motif', 'accompany'];
   if (positionals.length > 0 || chosen.some((key) => values[key] !== undefined)) {

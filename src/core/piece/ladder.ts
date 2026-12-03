@@ -1,5 +1,5 @@
 /**
- * The difficulty ladder (ft_1_49): a character's level is a rung, a band of the estimator's score that no neighbouring
+ * The difficulty ladder (ft_1_50): a character's level is a rung, a band of the estimator's score that no neighbouring
  * rung touches, with a new skill of its own and limits for its bars, so neither length nor one hard bar lifts a piece.
  * The rungs are content (`content/challenge/ladder.json`). Pure.
  */

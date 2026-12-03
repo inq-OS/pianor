@@ -1,5 +1,5 @@
 /**
- * A left hand under a right-hand draft, the knob that moves a piece up the difficulty ladder (ft_1_49 rule 5): one held
+ * A left hand under a right-hand draft, the knob that moves a piece up the difficulty ladder (ft_1_50 rule 5): one held
  * note a bar, two half notes, or a broken chord in quarters, on C or G in the left hand's C position.
  */
 import { BadRequest, Rejected, type Draft, type Setup, type Slot } from './model.ts';

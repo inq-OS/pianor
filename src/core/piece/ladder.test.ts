@@ -1,4 +1,4 @@
-// Covers ft_1_49.AC1, ft_1_49.AC2.
+// Covers ft_1_50.AC1, ft_1_50.AC2.
 import { describe, expect, it } from 'vitest';
 import ladderJson from '../../../content/challenge/ladder.json';
 import { compilePiece } from './compile';
@@ -29,7 +29,7 @@ const fit = (rung: number, rh: string, lh?: string) => {
   return fitsRung(chart, difficultyOf(chart), ladder, rung);
 };
 
-describe('the ladder file (ft_1_49.AC1)', () => {
+describe('the ladder file (ft_1_50.AC1)', () => {
   const bad = (change: (l: Ladder) => void) => {
     const copy = structuredClone(ladderJson) as unknown as Ladder;
     change(copy);
@@ -47,7 +47,7 @@ describe('the ladder file (ft_1_49.AC1)', () => {
   });
 });
 
-describe('fitsRung (ft_1_49.AC2)', () => {
+describe('fitsRung (ft_1_50.AC2)', () => {
   it('reads the skills a piece asks for', () => {
     expect([...skills(steps)]).toEqual([]);
     expect(skills(skipping)).toEqual(new Set(['skips', 'eighths']));
