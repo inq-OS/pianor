@@ -20,6 +20,15 @@ const DOUBLE_CLICK_MS = 600;
 
 let nextTexture = 0;
 
+/** The inks a written line takes: as it rests, under the pointer, the one switched on, and locked. */
+export type InkState = 'rest' | 'hover' | 'active' | 'disabled';
+
+/** A label written in the display lettering (`PixelButtonOptions.lettering`): a picture for each ink, with where its line starts. */
+export interface WrittenLabel {
+  readonly pictures: Readonly<Record<InkState, RgbaArt & { readonly origin: { readonly x: number; readonly y: number }; readonly end: { readonly x: number; readonly y: number } }>>;
+  readonly scale: number;
+}
+
 /** Art already in colour, RGBA per pixel (the template character's frames, d142), where a `Bitmap` holds palette indexes. */
 export interface RgbaArt {
   readonly width: number;
@@ -243,6 +252,18 @@ export interface PixelButtonOptions {
    * Its label shows in a bubble above it after the pointer rests on it, and at once while it has the keyboard focus.
    */
   picture?: Bitmap;
+  /**
+   * With the `ink` look: the label written in the display lettering (d321) instead of the pixel font, one picture for each
+   * ink a line is written in, painted at the screen's resolution (`scale` screen pixels to an art pixel), its line starting
+   * low in the box; the hover's picture draws its own line of ink. The label stays as text (tests and screen readers read it) but is not drawn.
+   */
+  lettering?: WrittenLabel;
+  /**
+   * A line on a slanted sheet (the menu scroll's): how many art pixels the box rises from its left end to its right. It
+   * is then pressed on that slanted box, not the upright one, so lines rising side by side never take each other's press;
+   * a written label (`lettering`) starts on it at its left.
+   */
+  rise?: number;
   /** The least row its name bubble starts at above it (`tooltipBox`'s `top`): under the corner buttons' strip (ft_1_20). */
   tooltipTop?: number;
   /** Called when the pointer comes onto the button (true) and leaves it (false): a drawer of the piece cabinet pulls out. */
@@ -252,6 +273,18 @@ export interface PixelButtonOptions {
 
 /** Space between a button's frame and its icon, and between the icon and the label, in art pixels. */
 const ICON_PAD = 3;
+
+/** `bitmap` leaned with a slanted line (`PixelButtonOptions.rise`): each column raised by the rise up to it across `width`
+ * from the box's left side (`FOCUS_RING` in), sides upright, the picture taller by `rise`. */
+function leaning(bitmap: Bitmap, rise: number, width: number): Bitmap {
+  if (rise === 0) return bitmap;
+  const out = createBitmap(bitmap.width, bitmap.height + rise);
+  for (let x = 0; x < bitmap.width; x++) {
+    const lift = Math.max(0, Math.min(rise, Math.round(((x - FOCUS_RING) * rise) / width)));
+    for (let y = 0; y < bitmap.height; y++) out.pixels[(y + rise - lift) * out.width + x] = bitmap.pixels[y * bitmap.width + x]!;
+  }
+  return out;
+}
 
 /** A tappable panel with a label. Fires on release, so the tap that started a new scene cannot press a button there. */
 export class PixelButton {
@@ -274,6 +307,8 @@ export class PixelButton {
   /** The icon as it was given, before the band's tint. */
   private iconArt: Bitmap | null;
   private tip: PixelImage[] = [];
+  /** The label written in the display lettering, a picture for each ink (`options.lettering`), or null. */
+  private readonly written: Record<InkState, PixelImage> | null;
   private tipTimer: Phaser.Time.TimerEvent | null = null;
 
   constructor(scene: Phaser.Scene, parent: Phaser.GameObjects.Container, private readonly options: PixelButtonOptions) {
@@ -297,17 +332,28 @@ export class PixelButton {
     this.label = new PixelText(scene, 0, 0, options.label, this.labelStyle());
     if (big) this.label.setScale(2);
     // an icon-only or picture button keeps its label as text (tests and screen readers read it) but does not draw it
-    if (options.iconOnly || options.picture) this.label.setVisible(false);
+    if (options.iconOnly || options.picture || options.lettering) this.label.setVisible(false);
+    this.written = options.lettering
+      ? (Object.fromEntries(
+          Object.entries(options.lettering.pictures).map(([state, art]): [string, PixelImage] => {
+            const image = new PixelImage(scene, 0, 0, art).setScale(1 / options.lettering!.scale).setVisible(false);
+            // the words it shows, as a pixel text carries them, for the tests that read what a screen says
+            return [state, Object.assign(image, { writtenText: this.label.text })];
+          }),
+        ) as Record<InkState, PixelImage>)
+      : null;
     this.iconArt = options.icon ?? null;
     this.icon = options.icon ? new PixelImage(scene, 0, 0, this.iconShown(options.icon)).setScale(iconScale) : null;
     this.sublabel = options.sublabel === undefined ? null : new PixelText(scene, 0, 0, options.sublabel, this.subStyle());
-    const drawn = [this.panel, ...(this.icon ? [this.icon] : []), this.label, ...(this.sublabel ? [this.sublabel] : [])];
+    const drawn = [this.panel, ...(this.icon ? [this.icon] : []), this.label, ...(this.sublabel ? [this.sublabel] : []), ...Object.values(this.written ?? {})];
     parent.add(drawn);
     this.objects = drawn;
     this.layout();
 
     // A disabled button takes no press and no hover look; its tooltip still explains why it is off (when it has one).
-    if (over > 0) this.panel.setInteractive({ hitArea: new Phaser.Geom.Rectangle(over, over, width, height), hitAreaCallback: Phaser.Geom.Rectangle.Contains, useHandCursor: !this.disabled });
+    const rise = options.rise ?? 0;
+    if (rise !== 0) this.panel.setInteractive({ hitArea: new Phaser.Geom.Polygon([0, 0, width, -rise, width, height - rise, 0, height]), hitAreaCallback: Phaser.Geom.Polygon.Contains, useHandCursor: !this.disabled });
+    else if (over > 0) this.panel.setInteractive({ hitArea: new Phaser.Geom.Rectangle(over, over, width, height), hitAreaCallback: Phaser.Geom.Rectangle.Contains, useHandCursor: !this.disabled });
     else this.panel.setInteractive({ useHandCursor: !this.disabled });
     this.panel.on('pointerover', (pointer: Phaser.Input.Pointer) => {
       // the press that began here and slid off shows pressed again when it comes back, as its release here fires it
@@ -384,7 +430,10 @@ export class PixelButton {
     }
     const { x, y, width, height } = this.box;
     const over = this.overhang();
-    this.ring = this.isBubble() ? new PixelImage(this.panel.scene, x - over - 2, y - over - 2, optionFocus(width + 2 * over)) : new PixelImage(this.panel.scene, x - FOCUS_RING, y - FOCUS_RING, focusRingBitmap(width, height));
+    const rise = Math.round(this.options.rise ?? 0);
+    this.ring = this.isBubble()
+      ? new PixelImage(this.panel.scene, x - over - 2, y - over - 2, optionFocus(width + 2 * over))
+      : new PixelImage(this.panel.scene, x - FOCUS_RING, y - FOCUS_RING - rise, leaning(focusRingBitmap(width, height), rise, width));
     this.panel.parentContainer?.add(this.ring);
     // a picture (or a button of only its icon, as the settings' choices) has no label on it: the keyboard shows its name at once
     if (this.unlabelled()) {
@@ -455,7 +504,9 @@ export class PixelButton {
     const m = this.panel.getWorldTransformMatrix();
     const width = this.box.width * Math.abs(m.scaleX);
     const height = this.box.height * Math.abs(m.scaleY);
-    return { x: m.tx + width / 2, y: m.ty + height / 2 };
+    // a line on a slanted sheet (`rise`) is pressed on its slanted box: the middle of that, half its rise over the upright one's
+    const rise = (this.options.rise ?? 0) * Math.abs(m.scaleY);
+    return { x: m.tx + width / 2, y: m.ty + (height - rise) / 2 };
   }
 
   /** The button's rectangle on the screen, in pixels. */
@@ -538,7 +589,8 @@ export class PixelButton {
       }
       return face;
     }
-    if (this.hover && !this.disabled) for (let x = 4; x < width - 4; x++) if (x % 9 !== 7) face.pixels[(height - 2 + (x % 23 > 15 ? 1 : 0)) * width + x] = C.redDark;
+    // a written label (`lettering`) carries its own line, rising with it
+    if (this.hover && !this.disabled && !this.options.lettering) for (let x = 4; x < width - 4; x++) if (x % 9 !== 7) face.pixels[(height - 2 + (x % 23 > 15 ? 1 : 0)) * width + x] = C.redDark;
     return face;
   }
 
@@ -694,6 +746,18 @@ export class PixelButton {
     const placed = (w: number, inset: number): number => (align === 'left' ? x + 6 + inset : align === 'right' ? x + width - 6 - w : Math.floor(cx - w / 2));
     this.label.x = placed(this.label.width * big, iconWidth);
     this.label.y = top;
+    if (this.written && this.options.lettering) {
+      // the written line starts where the label would, low in its box as it rises to the right, on whole screen pixels
+      const { pictures, scale } = this.options.lettering;
+      const state: InkState = this.disabled ? 'disabled' : this.hover || this.down ? 'hover' : this.active ? 'active' : 'rest';
+      const baseline = y + height - 2.5 + sink - ((this.label.x - x) * (this.options.rise ?? 0)) / width;
+      for (const [key, image] of Object.entries(this.written) as [InkState, PixelImage][]) {
+        const art = pictures[key];
+        image.setVisible(key === state);
+        image.x = Math.round((this.label.x - art.origin.x / scale) * scale) / scale;
+        image.y = Math.round((baseline - art.origin.y / scale) * scale) / scale;
+      }
+    }
     if (this.sublabel) {
       this.sublabel.x = placed(this.sublabel.width, 0);
       this.sublabel.y = top + labelHeight + 2;
