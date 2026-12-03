@@ -50,6 +50,22 @@ Estimator scores of the character phrases and some others:
 
 Puuvaim's level 2 measures easier than level 1. The confirmed numbers (1 and 2) disagree with the estimator (steps 6 and 5): either the estimator overrates a second hand or the order is wrong.
 
+## What generated pieces measure
+
+A sweep of every generator over the levels, hands, 4, 8 and 16 bars and 20 seeds gave 2516 drafts. None scores above 10.6, so no generator reaches rungs 4 or 5, and only 62 reach rung 3. Curriculum levels 1 to 3 have the same median score (about 2.5 to 2.9). The CIPI model puts 99 per cent of them at its floor.
+
+Right-hand drafts of levels 5 and 6 (320 each row) with a plain left hand added to the chart, as a measuring trial and not as music:
+
+| Left hand per 4/4 bar | Middle 80 per cent of scores |
+|---|---|
+| none | 2.7 to 5.9 |
+| one held note | 9.0 to 12.3 |
+| two half notes | 11.8 to 15.3 |
+| four quarters (broken chord) | 12.6 to 16.1 |
+| eight eighths | 18.2 to 21.4 |
+
+So the left hand is the knob that moves a draft up the ladder; playing 1.3 times faster moves it by about 1 or less. A held note alone adding about 6 points looks too much (the weight of hands together), which may also be why `both-hands` measures above `puuvaim-3`. Slice 3 needs a two-hand generator with this knob, and the weight is checked by playing before the bands are fixed: today the rung 3 band holds few of the held-note drafts.
+
 ## Acceptance criteria
 
 - **ft_1_49.AC1** The ladder file loads and is refused when two bands touch or do not rise.
