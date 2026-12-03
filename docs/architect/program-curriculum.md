@@ -35,7 +35,7 @@ Stage 1 is the pure core and the documents (no screen depends on a guess); stage
 ### What changes in what exists
 
 - **The lesson book** ([ft_1_39](../features/ft_1_39-theory-lessons.md)): its lessons become master lessons in the format of core_17 (a version step of `content/lessons/`, migrated, the six steps kept as the default template); its skill tree (d305) is the first shipped plan of core_16; its planned reviews after 1, 3, 7 and 21 days become core_15's schedule; its medals are kept in core_14's store.
-- **Who teaches** ([d304](../decisions/game.md#d304), [d326](../decisions/game.md#d326)): Kiur teaches the shipped lessons, word for word as shipped; words the teacher writes are said by the teacher character, never by Kiur (AX-4: what Kiur says about music is always right, and the game cannot check the teacher's words).
+- **Who teaches** ([d304](../decisions/game.md#d304), [d326](../decisions/game.md#d326)): Kiur teaches the shipped lessons, word for word as shipped; words the teacher writes show on a plain card with the teacher's academic hat, spoken by no character (AX-4: what Kiur says about music is always right, and the game cannot check the teacher's words).
 - **The curriculum document** ([core_12](../features/core_12-evaluation-and-curriculum.md).AC9): gains plans and assignments as optional fields (d069.3); the pieces with deadline and priority stay as they are and become one kind of node.
 - **The teacher's screen** ([ft_1_26](../features/ft_1_26-teachers-screen.md)): gains Plans, the report per topic and the skill chart; the studio opens from it behind the same gate.
 - **The evaluator and the logs** (core_10, core_12): the gaps of section 5 are fixed as evidence for core_14.
@@ -137,7 +137,7 @@ Kept small (AX-2): the road shows what is next, and the island never stands betw
 
 - The road starts in the lesson book (a path page); the sea chart ([ft_Y_16](../features/ft_Y_16-sea-chart-beyond-keri.md)) and the close-ups ([ft_1_38](../features/ft_1_38-close-ups-on-keri.md)) can draw the same plan later, an area an islet, a test a crossing.
 - Kiur's recall comes to the shoulder in the room and in the scenes (ft_1_46), as his reminders do (ft_1_27).
-- The teacher character holds a link's test on her visit, and says the teacher's own words in a lesson.
+- The teacher character can hold a link's test on her visit.
 - Prizes of a plan's milestones go into the backpack ([ft_1_20](../features/ft_1_20-action-and-inventory-strip.md)) or change the room for good; each names what was played to earn it (AX-2.2).
 
 ## 8. References
@@ -158,6 +158,5 @@ What the design takes from outside, ideas only (no code or text copied):
 
 Each is also a `NEEDS-HUMAN` tag in its feature; until answered, the provisional choice above stands.
 
-- Who says the teacher's own words in a lesson (ft_1_43, d326).
 - Where the student's road lives first (ft_1_45).
 - How the studio looks: a plain page or the teacher's register (ft_1_43).

@@ -48,5 +48,4 @@ AX-0: the studio's measure is how fast a teacher turns an idea into something th
 ## TODO
 
 - TODO(builder, R3): slice 0, previews and the ergonomics review, before any code.
-- NEEDS-HUMAN: who says the teacher's own words in a lesson: the teacher character (provisional, d326), Kiur, or a plain card with no character.
 - NEEDS-HUMAN: how the studio looks: a plain page with ordinary controls in the colours of the teacher's register (provisional), or the game's pixel register throughout.
