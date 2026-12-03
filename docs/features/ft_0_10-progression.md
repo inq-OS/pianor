@@ -37,6 +37,6 @@ What the rewards answer to today, checked against what a growing reader should b
 
 Work:
 
-- TODO(builder, R2): trainer and lesson XP by the step's difficulty, and full only for an item due or new (core_15), less for one answered right many times lately; AX-1. `AX-3 provisional:` until the maintainer says whether the trainers should pay player XP at all.
+- TODO(builder, R2): trainer and lesson XP by the step's difficulty, and full only for an item due or new (core_15), less for one answered right many times lately; AX-1. The maintainer decided: trainers and lessons keep paying player XP, scaled by difficulty (XP already earned stays).
 - TODO(builder, R2): in Tempo mode a pass's accuracy part of XP and its stars come from core_12's play score (pitch 60, timing 30, tempo 10); Wait mode stays pitch only. Piece XP is recomputed from the history (`deriveProgress`), so the new rule applies only to attempts saved after it, and no piece's XP may fall (AX-1.1).
 - TODO(builder, R3): consistency: a piece pays a bonus once, when core_12's retained status is first reached with clean plays on at least 3 separate days (`cleanPlayDays`).
