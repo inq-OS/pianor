@@ -125,6 +125,8 @@ A review of the judge, the practice log, the evaluator, the learning stats and t
 
 ## 6. Shipped templates and curricula
 
+The first plan follows a public school curriculum: [base-curriculum.md](base-curriculum.md) ([d330](../decisions/game.md#d330)).
+
 Content in a new content/curricula/ folder and `content/lessons/`, our own words only; the order of graded syllabi may be followed, never their text ([d304](../decisions/game.md#d304)).
 
 - **Lesson templates:** concept (the six steps), chord progression (recap, listen, one chord at a time with fading marks, the progression played, check), piece study (listen, hands apart by section, together, check), listening and history (listen, spot, play a motif, check), style study (a motif across eras).
