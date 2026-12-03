@@ -1,0 +1,69 @@
+/**
+ * What the page shows when something fails outside a screen (docs/architecture/maintenance.md): a start that failed (no
+ * store, a piece or the staff's font not loaded) covers the page with ⚠ and one line to reload it, as the too-small window
+ * does, since there may be no game to draw in; a promise nobody handled once the game runs puts a small ⚠ at the top of the
+ * page that takes no press, so a working game is never covered. Both are logged. Plain DOM, outside the opt-in debug capture
+ * (`src/io/debug/debugCapture.ts`), which keeps its own listener.
+ */
+
+/** The cover and the mark, each made once and shown again on a later failure. */
+export interface Notices {
+  cover(): void;
+  mark(): void;
+}
+
+/** What of the page the notices use. */
+export type NoticeDocument = Pick<Document, 'createElement' | 'getElementById'> & { body: Pick<HTMLElement, 'appendChild'> };
+
+const SYMBOL = '⚠';
+const COVER_ID = 'start-failed';
+const MARK_ID = 'trouble-mark';
+
+/** Starts the game; a start that fails is logged and covers the page. Never rejects. */
+export function startOrCover(start: () => Promise<void>, notices: Pick<Notices, 'cover'>): Promise<void> {
+  return start().catch((error: unknown) => {
+    console.error('the game could not start', error);
+    notices.cover();
+  });
+}
+
+/** A promise nobody handled is logged (once: the browser's own report is held back) and puts the mark up. */
+export function watchRejections(target: Pick<EventTarget, 'addEventListener'>, notices: Pick<Notices, 'mark'>): void {
+  target.addEventListener('unhandledrejection', (e: Event) => {
+    const event = e as PromiseRejectionEvent;
+    event.preventDefault();
+    console.error('a promise failed and nothing handled it', event.reason);
+    notices.mark();
+  });
+}
+
+/** The cover and the mark on `doc`, with their colours; their words are asked for when shown, so they are in the language set by then. */
+export function pageNotices(doc: NoticeDocument, words: { startFailed(): string; troubleTip(): string }, colors: { back: string; ink: string; warm: string }): Notices {
+  const once = (id: string, make: (element: HTMLElement) => void) => {
+    if (doc.getElementById(id)) return;
+    const element = doc.createElement('div');
+    element.id = id;
+    make(element);
+    doc.body.appendChild(element);
+  };
+  return {
+    cover: () => once(COVER_ID, (cover) => {
+      // the symbol, then the line: as the too-small window's cover, the only thing on the page (above it too)
+      cover.textContent = `${SYMBOL}\n${words.startFailed()}`;
+      Object.assign(cover.style, {
+        position: 'fixed', inset: '0', zIndex: '11', display: 'flex', alignItems: 'center', justifyContent: 'center', whiteSpace: 'pre-line',
+        background: colors.back, color: colors.ink, font: 'bold 48px monospace', textAlign: 'center', padding: '16px',
+      });
+    }),
+    mark: () => once(MARK_ID, (mark) => {
+      // small, at the top's middle, over the title rather than a button, and every press goes through it to the game
+      mark.textContent = SYMBOL;
+      mark.setAttribute('role', 'status');
+      mark.setAttribute('aria-label', words.troubleTip());
+      Object.assign(mark.style, {
+        position: 'fixed', top: '2px', left: '50%', transform: 'translateX(-50%)', zIndex: '9', pointerEvents: 'none',
+        color: colors.warm, font: 'bold 24px monospace', textShadow: `0 0 2px ${colors.back}`,
+      });
+    }),
+  };
+}

@@ -76,6 +76,7 @@ import { t } from './core/text/strings';
 import { C, css } from './game/ui/pixel/palette';
 import { loadStaffFont } from './game/ui/staff/staffFont';
 import { gameLoopConfig } from './game/gameLoop';
+import { pageNotices, startOrCover, watchRejections } from './startNotice';
 
 async function startGame(): Promise<void> {
   const keyboardHost = document.getElementById('keyboard')!;
@@ -301,5 +302,11 @@ if (demo === 'keys') {
   // Dev page to export and import a player's progress as JSON: plain DOM.
   void import('./dev/profileDemo').then((m) => m.startProfileDemo());
 } else {
-  void startGame();
+  // a start that fails covers the page with a line to reload it; a promise nobody handled later puts a small mark up
+  const notices = pageNotices(document, {
+    startFailed: () => displayText(t('screen.startFailed'), 'upper'),
+    troubleTip: () => t('screen.troubleTip'),
+  }, { back: css(C.night), ink: css(C.cream), warm: css(C.orangeLight) });
+  watchRejections(window, notices);
+  void startOrCover(startGame, notices);
 }
