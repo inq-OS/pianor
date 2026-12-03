@@ -91,6 +91,9 @@ export class FirstSightScene extends PixelScene {
   private frame!: Frame;
   private focus: FocusChoice = { kind: 'any', widest: 2, fifths: 0, chromatic: false };
   private cover: CoverMode = 'none';
+  /** The cover of the play on screen, fixed at its first key so the record says what was played with. */
+  private playCover: CoverMode = 'none';
+  private coverFixed = false;
   private clickOn = true;
   private passage!: Passage;
   private session: PlaySession | null = null;
@@ -236,6 +239,7 @@ export class FirstSightScene extends PixelScene {
     this.result = null;
     this.overAtMs = null;
     this.lastBeat = null;
+    this.coverFixed = false;
     this.counting = false;
     this.session = new PlaySession(this, {
       chart: this.passage.chart,
@@ -262,7 +266,7 @@ export class FirstSightScene extends PixelScene {
     const set = this.baseline;
     const counted = this.again ? null : countPassage(profiles.sightLog, {
       at: new Date(), seed: this.passage.seed, frame: this.playFrame, focus: focusId(set ? { kind: 'any' } : this.passageFocus()), level: this.passage.level,
-      cover: set ? 'none' : this.cover, measures, ...(set ? { baseline: { last: set.done + 1 >= RULES.baseline.passages } } : {}),
+      cover: this.playCover, measures, ...(set ? { baseline: { last: set.done + 1 >= RULES.baseline.passages } } : {}),
     }, RULES, XP_RULES, MAX_LEVEL);
     this.result = { measures, counted, levelUp: null };
     this.overAtMs = performance.now();
@@ -273,7 +277,7 @@ export class FirstSightScene extends PixelScene {
       const before = profiles.progress.level.level;
       void profiles.saveSight(counted.log, counted.xp.total).then(() => {
         const reached = levelReached(before, profiles.progress.level.level);
-        if (reached !== null && this.result) {
+        if (reached !== null && this.result && this.scene.isActive()) {
           this.result = { ...this.result, levelUp: reached };
           this.redraw();
         }
@@ -291,6 +295,10 @@ export class FirstSightScene extends PixelScene {
     const now = audio.clock.nowMs();
     session.advance(now);
     if (!transport.started || this.result) return;
+    if (!this.coverFixed) {
+      this.coverFixed = true;
+      this.playCover = this.baseline ? 'none' : this.cover;
+    }
     if (!this.metronomeOn && this.clickOn) {
       const plan = transport.metronome();
       if (plan) {
@@ -319,7 +327,7 @@ export class FirstSightScene extends PixelScene {
     const layout = session?.layout;
     if (!session || !view || !layout) return;
     const tick = session.transport?.started && !this.result ? session.transport.tickAt(now) : null;
-    const mode = this.baseline ? 'none' : this.cover;
+    const mode = this.playCover;
     view.cover(tick === null ? [] : coverSpans(layout, session.written, session.staffTick(tick), mode));
   }
 
