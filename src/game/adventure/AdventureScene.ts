@@ -752,7 +752,7 @@ export class AdventureScene extends PixelScene {
     if (!this.sys.isActive() || this.talk || this.tug || this.teach || !this.world || this.panning || this.deep) return false;
     const before = this.world;
     const facts = { ...talkFactsOf(meetCharacter(before, def.id, this.todayString()), false), teachable: this.teachable(def) };
-    const save = () => { if (this.world && this.worldSaves) void profiles.saveWorld(id, this.world); };
+    const save = () => { if (this.world && this.worldSaves) void this.watchSave(`world:${id}`, profiles.saveWorld(id, this.world)); };
     this.talkLayer ??= this.overlayLayer();
     this.talk = TalkView.open(this, this.talkLayer, conversation, def, facts, { area: { w: this.px.width, h: this.mainRows }, head }, {
       effects: (effects) => {
@@ -813,7 +813,7 @@ export class AdventureScene extends PixelScene {
     if (this.world.items.length === before) return;
     const { profiles } = contextOf(this);
     if (this.sys.isActive()) this.redraw();
-    await profiles.saveWorld(profiles.profile.id, this.world);
+    await this.watchSave(`world:${profiles.profile.id}`, profiles.saveWorld(profiles.profile.id, this.world));
   }
 
   /**
@@ -863,7 +863,7 @@ export class AdventureScene extends PixelScene {
         this.world = giveKeepsake(this.world, back.id, day, WANDERER_RULES);
         const item = ITEMS.get(this.world.items[this.world.items.length - 1] ?? '');
         text = t('wanderer.kept', { right: play.right, notes: play.notes, item: item ? t(item.name as StringKey) : '' });
-        if (this.worldSaves) await profiles.saveWorld(player, this.world);
+        if (this.worldSaves) await this.watchSave(`world:${player}`, profiles.saveWorld(player, this.world));
       } else if (verdict.kept) text = t('wanderer.again', { right: play.right, notes: play.notes });
       this.sayWanderer(back.id, text, false);
     }
@@ -1009,7 +1009,7 @@ export class AdventureScene extends PixelScene {
     const next = learnedTaught(this.world, CHARACTERS.values(), learned, this.todayString());
     if (next === this.world) return;
     this.world = next;
-    if (this.worldSaves) void profiles.saveWorld(profiles.profile.id, next);
+    if (this.worldSaves) void this.watchSave(`world:${profiles.profile.id}`, profiles.saveWorld(profiles.profile.id, next));
   }
 
   /** The student's items, in the backpack in the top right corner (ft_1_21.AC15, ft_1_20, d282). */
@@ -1112,7 +1112,7 @@ export class AdventureScene extends PixelScene {
         const next = teachAfter(this.world, def.id, state, this.todayString());
         if (next === this.world) return;
         this.world = next;
-        void context.profiles.saveWorld(player, next);
+        void this.watchSave(`world:${player}`, context.profiles.saveWorld(player, next));
       },
     });
     return true;
@@ -1145,7 +1145,7 @@ export class AdventureScene extends PixelScene {
       this.world = tugAfter(this.world, def.id, state, prizeFor(def, state.setup.level), at);
       // the prize shows in the band at once
       if (this.world.items.length !== before && this.sys.isActive()) this.redraw();
-      await profiles.saveWorld(player, this.world);
+      await this.watchSave(`world:${player}`, profiles.saveWorld(player, this.world));
     }
   }
 

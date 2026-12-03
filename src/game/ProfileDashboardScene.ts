@@ -725,7 +725,7 @@ export class ProfileDashboardScene extends PixelScene {
     this.heardSince = heard.since;
     const { world, verdict } = holdCheckup(this.world!, this.day, play, expected);
     this.world = world;
-    if (this.worldSaves) void contextOf(this).profiles.saveWorld(player, world);
+    if (this.worldSaves) void this.watchSave(`world:${player}`, contextOf(this).profiles.saveWorld(player, world));
     this.teacherHere = true;
     this.openTalk(verdict.lines.map((l) => ({ who: 'teacher', text: this.lineText(l) })));
     return true;
@@ -1000,7 +1000,7 @@ export class ProfileDashboardScene extends PixelScene {
     if (!this.world) return;
     const { profiles } = contextOf(this);
     this.world = { ...this.world, items: [...this.world.items, ...Array.from({ length: count }, () => 'copper-coin')] };
-    if (this.worldSaves) await profiles.saveWorld(profiles.profile.id, this.world);
+    if (this.worldSaves) await this.watchSave(`world:${profiles.profile.id}`, profiles.saveWorld(profiles.profile.id, this.world));
   }
 
   /** The carrier says `text` over its head: an ask until it is answered, any other line for its reading time. */
@@ -1484,7 +1484,7 @@ export class ProfileDashboardScene extends PixelScene {
   private keepIntro(player: string, event: 'started' | 'done'): void {
     if (!this.world) return;
     this.world = { ...this.world, flags: introFlags(this.world.flags, event) };
-    if (this.worldSaves) void contextOf(this).profiles.saveWorld(player, this.world);
+    if (this.worldSaves) void this.watchSave(`world:${player}`, contextOf(this).profiles.saveWorld(player, this.world));
   }
 
   /**

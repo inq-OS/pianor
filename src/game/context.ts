@@ -16,6 +16,7 @@ import type { SongCatalogue } from './songCatalogue';
 import type { ProfileService } from './profile/ProfileService';
 import type { SkyPhase } from '../core/sky/skyPhase';
 import type { Wind } from '../core/sky/wind';
+import type { SaveSign } from './saveSign';
 
 /** How the dev staff demo (`?demo=staff`) lays out: a number left out is null and the scene uses its own. */
 export interface StaffDemoView {
@@ -111,6 +112,8 @@ export interface GameContext {
   files: TextFiles;
   /** False when the browser blocks storage, so progress is lost when the page closes. */
   savesPersist: boolean;
+  /** The lost-save sign left of the gear: a save whose result a screen does not show itself goes through it. */
+  saveSign: SaveSign;
   /** The on-screen keyboard switch on the settings screen's toolbar (d099). */
   keyboardSwitch: KeyboardSwitch;
 }

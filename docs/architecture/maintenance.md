@@ -8,11 +8,9 @@ what is open and the proposals. Larger items are numbered below.
 
 The architecture holds. `src/core` imports no Phaser, DOM, Web MIDI or Web Audio; time runs in ticks on an injected
 clock; the judge talks to the tug, progression and the scenes only through versioned events; every persisted format has a
-schema, a `schemaVersion` and a migration path; there are no import cycles (348 modules). The debt is of two kinds:
-**copy-paste** of small things (music primitives in core, building blocks in scenes), and **async edges** in the scenes,
-where a promise was started and nobody handled its failure or a second click. In C/C++ terms: the hardware layer is
-clean, the application layer has grown by copying functions between files, and a few callbacks had no
-re-entrancy guard.
+schema, a `schemaVersion` and a migration path; there are no import cycles (348 modules). The debt is mostly
+**copy-paste** of small things (music primitives in core, building blocks in scenes). In C/C++ terms: the hardware layer
+is clean, and the application layer has grown by copying functions between files.
 
 ## Open
 
@@ -23,13 +21,9 @@ re-entrancy guard.
 | 5 | Core: one home for music primitives; split `lintPiece`, `parseAbc`, `layoutStaff`, `generatePiece` | medium to large |
 | 6 | English in the editor's status line and the tag ids on the info card | small |
 | 7 | Tests and docs tooling: untagged core features, path check scope | small each |
-| 8 | Start-up: `void startGame()` in `src/main.ts` has no `.catch`, so a failed store, piece load or font load leaves a blank page; and no `unhandledrejection` handler exists outside the opt-in debug capture | small |
-| 9 | Silent saves: `saveWorld` (`AdventureScene`, `ProfileDashboardScene`), `ownSongs.save` (`SongScene`, `EditorScene`) and `addTrainerXp` (the trainer scenes) return `false` on a failed save and nobody reads it; `BeatLanesScene` already shows `saveFailed` | small |
-| 10 | Stuck screens: `.then` with no `.catch` on `learn.startOver` and `learn.finish` (`PracticeScene`), a bubble choice's `onPick` (`PixelScene.openBubble`), setting writes (`PiecesScene`, `EarTrainerScene`); check that every promise `PracticeScene.leave` waits for settles | small |
 | 11 | Trainer scenes: Note, Chord and Shape repeat one round loop (the key listener, the again pause, the XP delta, the level reached, the result line, about 30 lines each) | medium |
 | 12 | Large scenes: `EditorScene` (4170 lines), `PracticeScene` (2704), `ProfileDashboardScene` (1808); no function is above the complexity limit, so the size is many medium methods in one class | large |
 
-- TODO(builder, R2): items 8 to 10: one start-up `.catch` and a global `unhandledrejection` handler that log and show a plain symbol notice; a symbol notice where a save returns `false`, as `BeatLanesScene` does; a `.catch` on each listed `.then`, and `Promise.allSettled` where a screen waits before it leaves. A failure must never leave a blank or frozen screen, nor lose a save without a sign.
 - TODO(builder, R3): item 11: a round driver in `src/core/trainer/` (lives, again pause, XP delta, level reached) and one trainer base scene; first sight (ft_1_49) and the scales and chords trainer (ft_1_29) build on it.
 - TODO(builder, R3): item 12: split by what the screen holds, never in one pass: the practice screen's learning view, results and toolbar into `game/practice/` parts; the editor's bubble, circle and band drawers into `game/editor/`. Each split keeps the screenshots unchanged.
 

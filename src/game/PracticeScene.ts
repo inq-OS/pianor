@@ -51,6 +51,7 @@ import { LANE_ICONS } from './ui/pixel/laneArt';
 import { msPerBeat } from '../core/chart/time';
 import { openOverlay, startScene, type OverlayOutcome } from './scenes';
 import { goBackFrom, type SongReturn } from './songReturn';
+import { allSettled } from './saveSign';
 import { songIdOfChart, songStaffMarks } from '../core/song/songChart';
 import type { PartMarks, SectionMarks, StaffView } from './ui/staff/StaffView';
 import { songBarX, songMapLayout, songMapParts, type MapBlock, type MapPart } from '../core/song/songMap';
@@ -866,7 +867,13 @@ export class PracticeScene extends PixelScene {
         this.guarded.setMuted(false);
         if (choice !== 'over' || this.leaving) return;
         this.leaving = true;
-        void learn.startOver().then(() => this.scene.restart({ ...this.startData, ...this.carry() }));
+        // the learning starts over on this screen; if that fails, back to the pieces rather than a screen that waits on nothing
+        void this.watchSave(`learn:${learn.piece.id}`, learn.startOver())
+          .then(() => this.scene.restart({ ...this.startData, ...this.carry() }))
+          .catch((error: unknown) => {
+            console.error('starting the learning over failed', error);
+            goBackFrom(this, this.startData.fromSong);
+          });
       });
     });
   }
@@ -1125,10 +1132,11 @@ export class PracticeScene extends PixelScene {
     this.loopTimer?.remove();
     this.loopTimer = null;
     this.stopMetronome();
+    // every save waited on below settles whatever it came to (`allSettled`), so Back never leaves a frozen screen
     // Back in the intro's play: to the room, where its stage is said again (ft_1_31.AC4)
     if (this.intro) {
       const stage = this.introSkipped ? 'skip' : afterPlay(this.intro.stage, false);
-      void this.barsSaved.then(() => startScene(this, 'profile', { intro: stage }));
+      void allSettled([this.barsSaved]).then(() => startScene(this, 'profile', { intro: stage }));
       return;
     }
     const checkup = this.checkup;
@@ -1141,23 +1149,23 @@ export class PracticeScene extends PixelScene {
         else startScene(this, 'profile');
         return;
       }
-      void Promise.all([pending, this.barsSaved]).then(() => this.heardBack(checkup));
+      void allSettled([pending, this.barsSaved]).then(() => this.heardBack(checkup));
       return;
     }
     const teacher = this.startData.teacher;
     if (teacher) {
       // a character's teaching: back to its scene once the run's bars and a whole run's pass are kept (ft_1_32.AC15)
-      void Promise.all([this.pendingPass, this.barsSaved]).then(() => startScene(this, teacher.scene, {}));
+      void allSettled([this.pendingPass, this.barsSaved]).then(() => startScene(this, teacher.scene, {}));
       return;
     }
     if (this.learn) {
       // learning has no score screen: back to the pieces once the run's bars and a whole run's pass are kept
-      void Promise.all([this.pendingPass, this.barsSaved]).then(() => goBackFrom(this, this.startData.fromSong));
+      void allSettled([this.pendingPass, this.barsSaved]).then(() => goBackFrom(this, this.startData.fromSong));
       return;
     }
     if (this.startData.snippet) {
       // a snippet mission: back to the room it was opened from once the last lap is in the book (ft_Y_21)
-      void this.snippetSaved.then(() => startScene(this, 'profile'));
+      void allSettled([this.snippetSaved]).then(() => startScene(this, 'profile'));
       return;
     }
     if (!this.preview) {
@@ -1170,7 +1178,8 @@ export class PracticeScene extends PixelScene {
         goBackFrom(this, this.startData.fromSong);
         return;
       }
-      void (pending ?? Promise.resolve(undefined)).then((outcome) => {
+      // a pass whose save threw is left out, and the score screen still comes
+      void (pending ?? Promise.resolve(undefined)).catch(() => undefined).then((outcome) => {
         const passes = outcome ? [...this.passes, outcome] : this.passes;
         startScene(this, 'results', {
           chartId: this.fullChart.id, summary, outcome: mergeOutcomes(passes) ?? undefined, ...(this.lastResult ? { result: this.lastResult } : {}),
@@ -1266,7 +1275,7 @@ export class PracticeScene extends PixelScene {
     this.leaving = true;
     this.stopMetronome();
     this.playSession.stop();
-    void learn.finish('unsteady');
+    void this.watchSave(`learn:${learn.piece.id}`, learn.finish('unsteady'));
     this.againAfter();
   }
 
@@ -1282,7 +1291,7 @@ export class PracticeScene extends PixelScene {
     const play = this.barRecorder?.stop(wrong);
     if (play) this.barsSaved = contextOf(this).profiles.recordBarPlays([play]).catch((error: unknown) => console.error('recordBarPlays failed', error));
     const run = learn.run; // the run that ended, before its end moves the progress on
-    void learn.finish('stopped');
+    void this.watchSave(`learn:${learn.piece.id}`, learn.finish('stopped'));
     this.againAfter(run);
   }
 
@@ -1321,7 +1330,7 @@ export class PracticeScene extends PixelScene {
       this.pendingPass = contextOf(this).profiles.completePiece(pass, { mode: 'wait', tempoPercent: this.percent })
         .catch((error: unknown) => { console.error('completePiece failed', error); return undefined; });
     }
-    void learn.finish(outcome, bpm);
+    void this.watchSave(`learn:${learn.piece.id}`, learn.finish(outcome, bpm));
     const clefBefore = this.playSession.prizesShown.find((p) => p.role === 'piece')?.medal ?? null;
     this.redraw(); // the new note shows at once
     // learned: the clef lifts off the column and grows, on its way to the book (ft_1_32.AC22)
@@ -1332,7 +1341,7 @@ export class PracticeScene extends PixelScene {
     }
     this.loopTimer = this.time.delayedCall(LEARN_NEXT_MS, () => {
       this.loopTimer = null;
-      void Promise.all([this.pendingPass, this.barsSaved]).then(() => {
+      void allSettled([this.pendingPass, this.barsSaved]).then(() => {
         if (!this.scene.isActive() || this.loopTimer !== null) return;
         this.pendingPass = null;
         if (!learn.learned) {
