@@ -25,7 +25,7 @@ AX-0: everything here exists to make the student read and play more, in a better
 | [core_17](../features/core_17-lesson-sources-and-variants.md) | Lesson sources: the master lesson as blocks with conditions, variants as overlays, versions, the teacher's own pieces, the short form | 1 |
 | [ft_1_43](../features/ft_1_43-lesson-studio.md) | The lesson studio: the teacher's editor for lessons, variants and plans, with a preview of what a student sees, and a live mode for teaching at the laptop | 2 |
 | [ft_1_44](../features/ft_1_44-marks-on-keys-and-staff.md) | Marks on the keyboard and the staff: finger slots, the fade by step, tie lines, strokes, hidden sounds; add, replace or fade from step to step | 2 |
-| [ft_1_45](../features/ft_1_45-the-students-road.md) | The student's road: the plan drawn as nodes and links in the lesson book, later on the island | 2 |
+| [ft_1_45](../features/ft_1_45-the-students-road.md) | The student's road: the plan drawn as nodes and links on a chart on the room's wall, later on the island | 2 |
 | [ft_1_46](../features/ft_1_46-kiur-asks-on-the-shoulder.md) | Kiur asks on the shoulder: due recall cards answered on the keys, a miss brings the short form | 2 |
 | [ft_1_47](../features/ft_1_47-skill-chart.md) | The skill chart: a radar of the skill axes on the player's card and the teacher's screen | 2 |
 | [ft_Y_22](../features/ft_Y_22-style-and-artist-courses.md) | Style and artist courses: a plan whose lessons follow a style or a musician through time, with listening, motifs and what never changed | 3 |
@@ -135,7 +135,7 @@ Content in a new content/curricula/ folder and `content/lessons/`, our own words
 
 Kept small (AX-2): the road shows what is next, and the island never stands between the student and the keys.
 
-- The road starts in the lesson book (a path page); the sea chart ([ft_Y_16](../features/ft_Y_16-sea-chart-beyond-keri.md)) and the close-ups ([ft_1_38](../features/ft_1_38-close-ups-on-keri.md)) can draw the same plan later, an area an islet, a test a crossing.
+- The road hangs as a chart on the room's wall, opened full screen with one press (d329); the sea chart ([ft_Y_16](../features/ft_Y_16-sea-chart-beyond-keri.md)) and the close-ups ([ft_1_38](../features/ft_1_38-close-ups-on-keri.md)) can draw the same plan later, an area an islet, a test a crossing.
 - Kiur's recall comes to the shoulder in the room and in the scenes (ft_1_46), as his reminders do (ft_1_27).
 - The teacher character can hold a link's test on her visit.
 - Prizes of a plan's milestones go into the backpack ([ft_1_20](../features/ft_1_20-action-and-inventory-strip.md)) or change the room for good; each names what was played to earn it (AX-2.2).
@@ -154,9 +154,8 @@ What the design takes from outside, ideas only (no code or text copied):
 - Melodics' stages, which test and do not teach, like a link's test.
 - No piano app found shows a chart of skills; ft_1_47 is new ground.
 
-## 9. Open for the maintainer
+## 9. Settled by the maintainer
 
-Each is also a `NEEDS-HUMAN` tag in its feature; until answered, the provisional choice above stands.
-
-- Where the student's road lives first (ft_1_45).
-- How the studio looks: a plain page or the teacher's register (ft_1_43).
+- The teacher's own words in a lesson show on a plain card with the academic hat, spoken by no character ([d326](../decisions/game.md#d326)).
+- The student's road hangs as a chart on the room's wall ([d329](../decisions/game.md#d329)).
+- The studio is a plain page with ordinary controls in the register's colours ([d328](../decisions/stack.md#d328)).

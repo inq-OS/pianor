@@ -701,3 +701,10 @@ What Kiur says about music is always right (AX-4), and the game cannot check a t
 
 Check: untestable: until core_17 slice 2 resolves a variant; its test then checks that a teacher's text is shown on the card and never given to a character.
 
+## d329
+
+**The student's road hangs as a chart on the wall of the student's room, drawn small from the plan, and opens full screen with one press.** Features: ft_1_45, ft_1_18.
+
+Always in sight where the student starts, so the next step is seen without looking for it; the lesson book stays the map of every topic. The island and the sea chart may draw the same road later.
+
+Check: untestable: no road yet; ft_1_45.AC4 tests the wall chart when it is built.
