@@ -20,12 +20,12 @@ export const NAME_INKS: Readonly<Record<InkState, Ink>> = {
 };
 
 /** The capitals' height on the line, in art pixels: a little over the pixel font's, so a name reads at a glance; lines
- * rising side by side never meet, as the scroll's lines are 12 apart. */
+ * rising side by side never meet, as the scroll's lines are 13 apart. */
 export const NAME_CAPS = 8.5;
 
 /** Room between a name's letters, in units of the lettering (a small letter is 5 tall): spread out, so the capitals
  * and the small capitals stand apart on the scroll. */
-export const NAME_TRACKING = 1.1;
+export const NAME_TRACKING = 2;
 
 /** What a line takes past its advance, in units: the capitals' lean and the shadow beside them. */
 const LEAN_ROOM = 5;
