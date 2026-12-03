@@ -120,14 +120,8 @@ A review of the judge, the practice log, the evaluator, the learning stats and t
 | A lesson's medal is never saved | `src/core/lessons/run.ts` | ft_1_39 slice 2 writes it to core_14's store |
 | A piece's bars carry no topics, so a play cannot count for a skill | chart, `BarPlay` | core_14: topics found by the piece analysis (core_05, core_08) per bar, stored once per piece version |
 | Wrong-note reasons are dropped after the play | judge events, `BarPlay.misses` | core_14: counted per bar as an optional field (d069.3) |
-| Wait mode keeps no timing per hand, though the judge measures it | `recordBars.ts` `handsOf` | core_12 tag: keep it, as an optional field |
 | A wrong key's onset never counts for rhythm | `WrongNoteJudged` | core_12's existing tag; an optional field on the event, approved here (d325) |
-| Two meanings of timing feed the play score (a count in `playScore`, a 0..100 score in `runScore`) | `curriculum/evaluate.ts`, `curriculum/fromLog.ts` | core_12 tag: one meaning, with a test of the same data both ways |
-| 600 bar plays a piece keep only about nine whole plays of a 64-bar piece, under the evaluator's window of 10 | `practiceLog.ts` | core_12 tag: keep a short summary per whole play beside the bars |
-| Wait and Tempo plays mix in one level | `selectPlays` | core_12 tag: the level says its mode; the skill chart reads Tempo plays for rhythm only |
-| A whole play with a restarted bar is not counted as a play | `wholePiecePlays` | core_12 tag: count it, with its restart as a fact |
-| The expected level can be 110 and gold unreachable | `evaluation.json` base plus priority | core_12 tag: cap expected at 100 |
-| Learning step medals keep no date | `learn/progress.ts` | ft_1_32 tag: a day per medal, optional field |
+| The skill chart could mix Wait and Tempo plays for rhythm | `selectPlays` (a level already keeps one mode, core_12) | core_14: the skill chart reads Tempo plays for rhythm only |
 
 ## 6. Shipped templates and curricula
 
