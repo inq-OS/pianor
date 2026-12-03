@@ -137,7 +137,7 @@ export class ChordTrainerScene extends PixelScene {
     this.level = null;
     this.stopListening();
     // a right chord is paid by the step and how new the chord is, and saved at once (ft_0_10 reward signals)
-    this.round = new ChordRound(content, index, `${Date.now()}-${this.roundCount}`, contextOf(this).profiles.trainerPay(stepDifficulty(index, content.steps.length)));
+    this.round = new ChordRound(content, index, `${Date.now()}-${this.roundCount}`, this.trainerPay(stepDifficulty(index, content.steps.length)));
     this.unsubscribe = contextOf(this).keyboard.onNote((event) => {
       if (!this.scene.isActive()) return;
       if (this.round.state().over) {

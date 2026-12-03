@@ -365,7 +365,7 @@ export class SongScene extends PixelScene {
     this.closeField = null;
     const song = this.history.present;
     const { ownSongs, profiles } = contextOf(this);
-    void ownSongs.save(song);
+    void this.watchSave(`song:${song.id}`, ownSongs.save(song), 'pieces.saveFailed');
     const ids = new Set(walkSong(song.nodes).map(({ node }) => node.id));
     if (this.selected !== null && !ids.has(this.selected)) this.selected = null;
     // the player's switches forget rows that left the song, so a row put back or made again comes back on

@@ -9,6 +9,8 @@ export const stringsEt: Record<StringKey, string> = {
   'app.title': 'Pianor',
   'boot.ready': 'Valmis',
   'screen.tooSmall': 'Tee mind suuremaks + F11!',
+  'screen.startFailed': 'Mäng ei saanud käivituda. Laadi leht uuesti.',
+  'screen.troubleTip': 'Midagi läks valesti. Kui mäng seisma jääb, laadi leht uuesti.',
   'demo.help': '1-9 lugu, N nimed, F sõrmed, TÜHIK järgmine, W vale, R algusse, +/- suurus, 0 auto',
   'demo.keys.title': 'Klahvitest (arendaja)',
   'demo.keys.help': 'Klõpsi klahve, kasuta Z X C V B (valged) ja S D G H (mustad) või nooli Vasak ja Parem oktavite jaoks.',
