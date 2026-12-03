@@ -1,6 +1,6 @@
 {
-  "id": "ode-to-joy",
-  "title": "Ode to Joy",
+  "id": "ode-to-joy-in-f",
+  "title": "Ode to Joy in F",
   "titles": {
     "et": "Ood rõõmule"
   },
@@ -17,27 +17,6 @@
         1,
         4
       ]
-    },
-    {
-      "name": "Answer",
-      "bars": [
-        5,
-        8
-      ]
-    },
-    {
-      "name": "Bridge",
-      "bars": [
-        9,
-        12
-      ]
-    },
-    {
-      "name": "Return",
-      "bars": [
-        13,
-        16
-      ]
     }
   ],
   "styles": [
@@ -46,7 +25,7 @@
   "tags": [
     "f-major",
     "two-hands",
-    "eighths"
+    "dotted-quarter"
   ],
   "source": "Beethoven, Symphony No. 9 (1824), theme; public domain. The key, the range and the left hand are our arrangement.",
   "license": "public-domain",
