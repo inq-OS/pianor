@@ -61,8 +61,8 @@ What the published work measures, for the calibration of slice B; the features o
 
 - TODO(builder, R3): a syncopation feature (Longuet-Higgins and Lee, see References) once dotted notes and ties across beats are common in pieces (core_09).
 - TODO(builder, R3): `otherHandSounds` in `difficultyOf` is O(n^2) over the notes; a sorted sweep before long imported pieces arrive (ft_Y_04).
-- NEEDS-HUMAN: request the CIPI files (zenodo.org/records/8037327, research use only), unpack them into `private/cipi/` and run `npx tsx tools/analysis/train-cli.ts --cipi private/cipi/index.json`; the model stays in `private/models/`.
-- NEEDS-HUMAN: when CIPI's files arrive, unpack them into `private/cipi/`, run `npx tsx tools/analysis/fit-grades-cli.ts --cipi private/cipi/index.json`, and accept or refuse the suggested `tail` (rule 15). Until then the upper grades are provisional and the analyser sorts by the raw score.
+- The CIPI files are requested from zenodo.org/records/8037327 (research use only) and kept in `private/datasets/cipi/`, `scores.zip` unpacked beside `index.json`. `npx tsx tools/analysis/train-cli.ts --cipi private/datasets/cipi/index.json` reads all 652 works; with composers held out the model's mean error is 0.87 Henle steps, 83% within one step, rank correlation 0.81. The model stays in `private/models/`.
+- NEEDS-HUMAN: accept or refuse the `tail` fitted on CIPI (rule 15): it suggests 54.6 where `DIFFICULTY_WEIGHTS.tail` is 55 (mean error 11.4 points, 56% in the right grade, rank correlation of the Rules score 0.73, 2 of 647 works graded above Beginner scored as Beginner).
 - TODO(architect, R3): AX-3 provisional: Henle 1 to 9 onto the points 10 to 98, linear (rule 15); check it against CIPI's spread once the fit has run, and whether `beginnerEnd` itself should move.
 - TODO(builder, R3): use the measured hardest bars where rule 14 says (the section loop, the part cards, the phrase a character offers first).
 - TODO(architect): the XP factor's range for slice C. Decided: the measured number never changes the reward, since it would pay a student more for playing worse (AX-1, AX-2.2; rule 14).
