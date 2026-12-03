@@ -103,7 +103,10 @@ describe('content/pieces', () => {
         expect(layout.notes).toHaveLength(chart!.notes.length);
         // AX-3 provisional: a classic as written (level 7) may not fit two lines on a small screen; one line then does (tested above).
         if (meta!.level >= 7) {
-          if (layout.fits) expect(layout.staffSpace).toBeGreaterThanOrEqual(7);
+          // it must still be readable: two lines when they fit, else the one line the student can pick
+          const shown = layout.fits ? layout : layoutForSettings(chart!, { viewport: area }, ONE_LINE);
+          expect(shown.fits, `${area.width}x${area.height}`).toBe(true);
+          expect(shown.staffSpace, `${area.width}x${area.height}`).toBeGreaterThanOrEqual(7);
           continue;
         }
         expect(layout.fits, `${area.width}x${area.height}`).toBe(true);
