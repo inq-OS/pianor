@@ -13,6 +13,8 @@ const FROZEN: ProgressionConfig = {
   schemaVersion: 1,
   xp: { completion: 20, accuracy: 30, firstTimeBonus: 20, improvementPerStar: 15, replayFactor: 0.3, hintDiscount: { noteNames: 0.4, fingers: 0.4 }, bothHandsMaxBonus: 0.5 },
   stats: { window: 60, goodAccuracy: 0.9, goodTimingScore: 70, allowHints: false },
+  // first sight's XP (ft_1_49), which a piece's XP never reads: the schema's default, only so the type is whole
+  sight: { perLevel: 5, fullPerDay: 5, laterShare: 0.5, gainPerLevel: 5, gainWindow: 10 },
   levels: [0, 1],
   pieceLevels: [0, 1],
   modifiers: loadModifierTable({
