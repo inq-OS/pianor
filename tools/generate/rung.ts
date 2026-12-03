@@ -6,6 +6,7 @@ import { Random } from '../../src/core/random.ts';
 import { difficultyOf, type Difficulty } from '../../src/core/piece/difficulty.ts';
 import { fitsRung, type Ladder } from '../../src/core/piece/ladder.ts';
 import type { Accompaniment } from './accompany.ts';
+import { melodiesOf, sharesWindow, windowKeys } from './similarity.ts';
 import { BadRequest, GenerateError, generatePiece, type GenerateContext, type GenerateRequest, type Generated, type GeneratorKind } from './index.ts';
 
 interface Recipe {
@@ -36,15 +37,13 @@ export interface RungRequest {
 
 export type RungDraft = Generated & { difficulty: Difficulty };
 
-/** The notes of a draft without its title and comment, to tell near copies apart. */
-const music = (abc: string) => abc.split('\n').filter((l) => !/^(T:|%)/.test(l)).join('\n');
-
 export function generateForRung(request: RungRequest, context: GenerateContext & { ladder: Ladder }): RungDraft[] {
   const { rung, seed, count } = request;
   const recipe = RECIPES[rung];
   if (!recipe || !context.ladder.rungs.some((r) => r.rung === rung)) throw new BadRequest(`there is no rung ${rung} (1 to ${context.ladder.rungs.length})`);
   const tries = request.tries ?? 400;
   const found: RungDraft[] = [];
+  // Runs of the tunes already kept: a near copy repeats one. The left hands are patterns, so they do not count.
   const seen = new Set<string>();
   const reasons = new Map<string, number>();
   for (let i = 0; i < tries && found.length < count; i++) {
@@ -71,8 +70,9 @@ export function generateForRung(request: RungRequest, context: GenerateContext &
       }
       continue;
     }
-    if (seen.has(music(made.abc))) continue;
-    seen.add(music(made.abc));
+    const tune = melodiesOf(chart)[0]!;
+    if (sharesWindow(tune, seen)) continue;
+    for (const key of windowKeys(tune)) seen.add(key);
     found.push({ ...made, difficulty });
   }
   if (found.length < count) {

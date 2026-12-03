@@ -224,7 +224,8 @@ function positionFingers(draft: Draft, level: LevelDefinition): FingerFor {
 export function generatePiece(request: GenerateRequest, context: GenerateContext): Generated {
   const { level, hand, handCode, meter, bars } = validateRequest(request, context);
   const id = pieceId(request, handCode);
-  const titleLabel = titleLabelOf(request, level, handCode);
+  const titleHands = request.accompany === undefined ? handCode : 'both';
+  const titleLabel = titleLabelOf(request, level, titleHands);
   const maxAttempts = context.maxAttempts ?? 80;
   const params: GeneratorParams = {
     ...(request.hand !== undefined ? { hand: request.hand } : {}),
@@ -249,7 +250,7 @@ export function generatePiece(request: GenerateRequest, context: GenerateContext
       throw e;
     }
     const baseEt = TITLE_BASES_ET[draft.title];
-    const titleEt = baseEt === undefined ? null : titleEtOf(request, level, handCode, baseEt);
+    const titleEt = baseEt === undefined ? null : titleEtOf(request, level, titleHands, baseEt);
     draft.title = `${draft.title} ${titleLabel}`;
     const abc = writeAbc(draft, positionFingers(draft, level));
     const metaJson = metaJsonOf(request, level, id, draft, titleEt);

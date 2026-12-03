@@ -55,6 +55,12 @@ describe('fitsRung (ft_1_49.AC2)', () => {
     expect(skills(steps, moving)).toContain('movingHands');
   });
 
+  it('hands that only take turns inside a bar do not move together', () => {
+    const found = skills('C D z2 | E D z2 | D E z2 | C2 z2 |]', 'z2 C, D, | z2 E, D, | z2 D, E, | z2 C,2 |]');
+    expect(found).not.toContain('movingHands');
+    expect(found).not.toContain('independentHands');
+  });
+
   it('a one-hand stepwise line fits rung 1', () => {
     expect(fit(1, steps)).toEqual({ fits: true });
   });

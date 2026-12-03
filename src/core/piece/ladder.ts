@@ -61,8 +61,9 @@ export function skillsOf(chart: Chart, difficulty: Difficulty): Set<Skill> {
     const hand = hands.get(n.track)!;
     bar.set(hand, (bar.get(hand) ?? new Set<number>()).add(n.tick));
   }
-  for (const bar of onsets) {
-    if (bar.size < 2) continue;
+  for (const [index, bar] of onsets.entries()) {
+    // Hands that only take turns inside a bar are not moving together.
+    if (bar.size < 2 || !((difficulty.bars[index]?.features.handsTogether ?? 0) > 0)) continue;
     const [a, b] = [...bar.values()] as [Set<number>, Set<number>];
     if (a.size < 2 || b.size < 2) continue;
     found.add('movingHands');

@@ -102,7 +102,7 @@ export function runCli(argv: string[], io: Output): number {
   try {
     if (values.regenerate !== undefined) return runRegenerate(values.regenerate, piecesDir, context, values.force === true, io);
 
-    if (values.rung !== undefined) return runRung({ ...values, rung: values.rung }, piecesDir, context, io);
+    if (values.rung !== undefined) return runRung({ ...values, rung: values.rung }, positionals, piecesDir, context, io);
 
     const kind = positionals[0];
     if (kind === undefined) {
@@ -152,7 +152,11 @@ export function runCli(argv: string[], io: Output): number {
 }
 
 /** `--rung N`: drafts that fit a rung of the difficulty ladder (ft_1_49). Throws what `runCli` already turns into exit codes. */
-function runRung(values: { rung: string; count?: string; seed?: string; print?: boolean; force?: boolean }, piecesDir: string, context: Parameters<typeof generatePiece>[1], io: Output): number {
+function runRung(values: { rung: string; count?: string; seed?: string; print?: boolean; force?: boolean } & Record<string, unknown>, positionals: readonly string[], piecesDir: string, context: Parameters<typeof generatePiece>[1], io: Output): number {
+  const chosen = ['level', 'hand', 'bars', 'meter', 'pattern', 'motif', 'accompany'];
+  if (positionals.length > 0 || chosen.some((key) => values[key] !== undefined)) {
+    throw new BadRequest('--rung chooses the generator, level, hands and bars itself: give it only --count, --seed, --out, --print and --force');
+  }
   const whole = (text: string, name: string) => {
     if (!/^[1-9]\d*$/.test(text)) throw new BadRequest(`${name} must be a whole number above 0, not "${text}"`);
     return Number(text);
