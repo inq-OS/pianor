@@ -1,4 +1,4 @@
-// Covers ft_1_32.AC6, ft_1_11.AC1, ft_0_10.AC6, ft_1_02c.AC1, ft_1_02c.AC3, ft_1_02c.AC4.
+// Covers ft_1_32.AC6, ft_1_11.AC1, ft_0_10.AC6, ft_1_02c.AC1, ft_1_02c.AC3, ft_1_02c.AC4, core_14.AC2, ft_1_39.AC5.
 import { describe, expect, it } from 'vitest';
 import progressionJson from '../../content/curriculum/progression.json';
 import type { PieceResult } from '../../src/core/judge';
@@ -701,5 +701,68 @@ describe('one player in one window at a time (found 1998-11-21: a second tab ove
     expect(await a.switchTo(p1!)).toBe('ok');
     expect(await a.switchTo(sam!)).toBe('ok');
     expect(await b.switchTo(p1!)).toBe('ok');
+  });
+});
+
+describe('ProfileService and the knowledge document (core_14, ft_1_39 slice 2)', () => {
+  const record = (n: number) => ({ at: `1998-10-05T12:0${n}:00.000Z`, topics: ['O1'], source: 'trainer' as const, ref: 'ear:single', items: 1, firstTry: 1, latencyMs: 900 });
+
+  it('core_14.AC2 keeps evidence for the active player, written alone and read back on the next start', async () => {
+    const { service, store, repository } = await setup();
+    const profileText = await store.get(`pianor/v1/player/${service.profile.id}/profile`);
+    // written together, kept in order: one write never loses another
+    const writes = [service.addEvidence([record(1)]), service.addEvidence([record(2)])];
+    expect(await Promise.all(writes)).toEqual([true, true]);
+    expect((await repository.loadKnowledge(service.profile.id)).evidence.map((e) => e.at)).toEqual([record(1).at, record(2).at]);
+    expect(await store.get(`pianor/v1/player/${service.profile.id}/profile`)).toBe(profileText);
+    const again = await ProfileService.create({ repository, config, catalogue: () => CATALOGUE });
+    expect((await again.knowledge()).evidence).toHaveLength(2);
+  });
+
+  it('ft_1_39.AC5 keeps a lesson medal raised and never lowered, and says which one is kept', async () => {
+    const { service, repository } = await setup();
+    expect(await service.keepLessonMedal('half-step', 'silver')).toBe('silver');
+    expect(await service.keepLessonMedal('half-step', 'bronze')).toBe('silver');
+    expect(await service.keepLessonMedal('half-step', 'gold')).toBe('gold');
+    expect((await repository.loadKnowledge(service.profile.id)).medals).toEqual({ 'half-step': 'gold' });
+  });
+
+  it('core_14.AC6 an import over the active player brings its knowledge, and the next evidence is added to it, not to what was there', async () => {
+    const { service, repository } = await setup();
+    await service.keepLessonMedal('half-step', 'bronze');
+    const backup = await service.exportActive();
+    await service.keepLessonMedal('half-step', 'gold');
+    await service.addEvidence([record(1)]);
+    expect(await service.importPlayer(backup, 'replace')).toEqual({ ok: true });
+    expect((await service.knowledge()).medals).toEqual({ 'half-step': 'bronze' });
+    await service.addEvidence([record(2)]);
+    const kept = await repository.loadKnowledge(service.profile.id);
+    expect([kept.medals, kept.evidence.map((e) => e.at)]).toEqual([{ 'half-step': 'bronze' }, [record(2).at]]);
+  });
+
+  it('core_14.AC6 a knowledge document the store cannot read is never written over: a record made meanwhile is not kept, the document is', async () => {
+    const store = new MemoryStore();
+    const { service, repository } = await setup(store);
+    const id = service.profile.id;
+    await service.addEvidence([record(1)]);
+    const fresh = await ProfileService.create({ repository, config, catalogue: () => CATALOGUE });
+    const get = store.get.bind(store);
+    store.get = async (key: string) => { if (key.endsWith('/knowledge')) throw new Error('blocked'); return get(key); };
+    expect((await fresh.knowledge()).evidence).toEqual([]);
+    expect(await fresh.addEvidence([record(2)])).toBe(false);
+    store.get = get;
+    expect((await repository.loadKnowledge(id)).evidence.map((e) => e.at)).toEqual([record(1).at]);
+    // once the store reads again, the next record joins the ones kept
+    expect(await fresh.addEvidence([record(3)])).toBe(true);
+    expect((await repository.loadKnowledge(id)).evidence.map((e) => e.at)).toEqual([record(1).at, record(3).at]);
+  });
+
+  it('ft_1_07.AC1: the stand-in of a new install writes no knowledge', async () => {
+    const store = new MemoryStore();
+    const repository = new ProfileRepository(store, config, { idFactory: () => 'id-1' });
+    const service = await ProfileService.create({ repository, config, catalogue: () => CATALOGUE, askFirstPlayer: true });
+    expect(await service.addEvidence([record(1)])).toBe(false);
+    expect(await service.keepLessonMedal('half-step', 'gold')).toBe('gold');
+    expect(await store.keys('')).toEqual([]);
   });
 });

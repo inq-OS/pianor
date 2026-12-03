@@ -114,6 +114,16 @@ describe('a slipped chord is one press (ft_0_17.AC8)', () => {
     expect(right.round.xp).toBe(3);
   });
 
+  it('a right name read without help is a first try even when its pay is 0 XP', () => {
+    const round = createRound(RANGE, 'first-1', () => 0);
+    const right = pressKey(round, round.target);
+    expect(right.earned).toBe(0);
+    expect(right.firstTry).toBe(true);
+    const wrong = pressKey(right.round, wrongOf(right.round.target));
+    expect(wrong.firstTry).toBe(false);
+    expect(pressKey(wrong.round, right.round.target).firstTry).toBe(false);
+  });
+
   it('ft_0_17.AC8: two wrong keys together cost one life', () => {
     const round = createRound({ low: 60, high: 60 }, 'chord-2');
     const first = pressKey(round, 62, 500);

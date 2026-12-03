@@ -1,5 +1,5 @@
 import { areaNameKey, topicNameKey } from '../core/lessons/catalog';
-import { suggestedLesson } from '../core/lessons/path';
+import { medalTopics, suggestedLesson } from '../core/lessons/path';
 import { lessonBookLayout } from '../core/layout/lessonBook';
 import { rectCentre } from '../core/layout/rect';
 import { t, type StringKey } from '../core/text/strings';
@@ -32,15 +32,18 @@ export class LessonBookScene extends PixelScene {
   /** The placeholder pressed last, saying "not written yet" for a moment. */
   private notYet: string | null = null;
   private notYetTimer: Phaser.Time.TimerEvent | null = null;
+  /** The topics whose lesson has a medal, read from the knowledge document (ft_1_39 slice 2); empty until it is read. */
+  private medals: ReadonlySet<string> = new Set();
+  /** The book was opened at an area, or the student turned the page: the suggestion no longer moves it. */
+  private areaFixed = false;
 
   constructor() {
     super('lessonBook');
   }
 
   init(data: LessonBookData | undefined): void {
-    const suggested = suggestedLesson(LESSONS, new Set());
-    const area = data?.area ?? LESSON_CATALOG.areas.findIndex((a) => a.id === suggested?.topic[0]);
-    this.area = Math.max(0, area);
+    this.areaFixed = data?.area !== undefined;
+    this.area = Math.max(0, data?.area ?? this.suggestedArea());
     this.notYet = null;
   }
 
@@ -48,6 +51,18 @@ export class LessonBookScene extends PixelScene {
     this.onWindowKey((event) => this.key(event));
     watchKeyBash(this, contextOf(this).keyboard, () => this.leave());
     super.create();
+    // the medals kept come back from the knowledge document: the suggestion moves past the lessons that have one
+    void contextOf(this).profiles.knowledge().then((knowledge) => {
+      this.medals = medalTopics(LESSONS, knowledge.medals);
+      if (!this.areaFixed) this.area = Math.max(0, this.suggestedArea());
+      if (this.scene.isActive()) this.redraw();
+    });
+  }
+
+  /** The area of the suggested lesson (its index in the catalog), or -1 when every lesson has a medal. */
+  private suggestedArea(): number {
+    const suggested = suggestedLesson(LESSONS, this.medals);
+    return LESSON_CATALOG.areas.findIndex((a) => a.id === suggested?.topic[0]);
   }
 
   protected override back(): void {
@@ -61,7 +76,7 @@ export class LessonBookScene extends PixelScene {
     const layout = lessonBookLayout(this.px.width, this.mainRows, area.topics.length, areas.length);
     this.openBook(layout.register.book);
     this.inkWriting = true;
-    const suggested = suggestedLesson(LESSONS, new Set());
+    const suggested = suggestedLesson(LESSONS, this.medals);
     // the heading starts right of the door when the door sits in the book's corner
     const headingX = Math.max(layout.heading.x, this.titleX(layout.heading.x));
     this.label(headingX, layout.heading.y, fitLine([`${area.id} ${t(areaNameKey(area.id) as StringKey)}`, t(areaNameKey(area.id) as StringKey)], layout.heading.x + layout.heading.w - headingX), C.umberDark);
@@ -108,7 +123,7 @@ export class LessonBookScene extends PixelScene {
     if (event.key === 'ArrowLeft') this.turnTo(Math.max(0, this.area - 1));
     else if (event.key === 'ArrowRight') this.turnTo(Math.min(last, this.area + 1));
     else if (event.key === 'Enter') {
-      const suggested = suggestedLesson(LESSONS, new Set());
+      const suggested = suggestedLesson(LESSONS, this.medals);
       if (suggested) this.open(suggested.id);
     } else if (event.key === 'Escape') this.leave();
     else return;
@@ -119,6 +134,7 @@ export class LessonBookScene extends PixelScene {
   private turnTo(area: number): void {
     if (area === this.area) return;
     this.area = area;
+    this.areaFixed = true;
     this.notYet = null;
     this.redraw();
   }

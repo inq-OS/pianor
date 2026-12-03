@@ -16,6 +16,7 @@ import { displayText } from '../core/text/language';
 import { t } from '../core/text/strings';
 import { CANCELLED, openOverlay, startScene } from './scenes';
 import { contextOf } from './context';
+import { RoundEvidence } from './trainerEvidence';
 import { C } from './ui/pixel/palette';
 import { heartRow } from './ui/pixel/hearts';
 import { PixelScene, type ToolbarItem } from './ui/pixel/PixelScene';
@@ -60,6 +61,8 @@ export class ShapeTrainerScene extends PixelScene {
   /** The switcher's key of every bar, as fifths; empty for a shape. */
   private barKeys: number[] = [];
   private roundCount = 0;
+  /** The round's answers, kept as evidence when it ends or is left (core_14.AC2). */
+  private evidence: RoundEvidence | null = null;
   /** The chord the keys held make, named live at the left (ft_1_29 slice D); null when they make none. */
   private held: Chord | null = null;
   private round!: ShapeRound;
@@ -82,7 +85,10 @@ export class ShapeTrainerScene extends PixelScene {
 
   override create(): void {
     this.input.keyboard?.on('keydown-ESC', () => this.leave());
-    this.events.once('shutdown', () => this.stopListening());
+    this.events.once('shutdown', () => {
+      this.stopListening();
+      this.evidence?.keep();
+    });
     // key bashing brings Kiur to the door here too (ft_1_15.AC8); the door is the way out
     watchKeyBash(this, contextOf(this).keyboard, () => this.leave());
     this.input.on('pointerdown', (_pointer: Phaser.Input.Pointer, over: Phaser.GameObjects.GameObject[]) => {
@@ -141,6 +147,10 @@ export class ShapeTrainerScene extends PixelScene {
     this.roundCount += 1;
     this.held = null;
     this.level = null;
+    this.evidence?.keep();
+    const { fifths, mode, shape, hand } = this.choice;
+    const evidence = new RoundEvidence(contextOf(this).profiles, this.switcher ? { kind: 'switcher', hand } : { kind: 'shape', shape, mode, fifths, hand });
+    this.evidence = evidence;
     if (this.switcher) {
       const { chart, keys } = switcherChart(`${Date.now()}-${this.roundCount}`, this.choice.hand);
       // each right note is paid by the key's difficulty and how new it is, and saved at once (ft_0_10 reward signals); a
@@ -148,7 +158,6 @@ export class ShapeTrainerScene extends PixelScene {
       this.round = new ShapeRound(chart, `shape:switcher:${this.choice.hand}`, this.trainerPay(1));
       this.barKeys = keys;
     } else {
-      const { fifths, mode, shape, hand } = this.choice;
       this.round = new ShapeRound(shapeChart(this.choice), `shape:${fifths}:${mode}:${shape}:${hand}`, this.trainerPay(stepDifficulty(Math.abs(fifths), MOST_SHARPS + 1)));
       this.barKeys = [];
     }
@@ -178,12 +187,17 @@ export class ShapeTrainerScene extends PixelScene {
       if (result.verdict === 'wrong') {
         this.wrong = { reason: result.reason, direction: result.direction };
         this.playedWrong = { midi: result.midi, reason: result.reason };
+        evidence.miss();
       } else if (result.verdict === 'correct') {
         this.playedWrong = null;
+        evidence.right();
         // the round's pay saved the XP of a right note at once, so a lost round cannot take it away
         this.level = levelReached(levelBefore, contextOf(this).profiles.progress.level.level) ?? this.level;
       }
-      if (this.round.state().outcome !== 'playing') this.overAtMs = performance.now();
+      if (this.round.state().outcome !== 'playing') {
+        this.overAtMs = performance.now();
+        evidence.keep();
+      }
       this.redraw();
       if (result.verdict === 'wrong') this.flash();
     });

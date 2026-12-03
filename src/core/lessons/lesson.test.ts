@@ -33,7 +33,8 @@ describe('lessons as content (ft_1_39.AC6)', () => {
   });
 
   it('ft_1_39.AC2 has no level, range or lock field: a lesson opens for every player', () => {
-    for (const lesson of loadLessons(all, catalog, known)) expect(Object.keys(lesson).sort()).toEqual(['check', 'id', 'needs', 'pitfall', 'playAlong', 'schemaVersion', 'show', 'topic', 'try']);
+    const fields = ['check', 'encompasses', 'id', 'needs', 'pitfall', 'playAlong', 'schemaVersion', 'show', 'topic', 'try'];
+    for (const lesson of loadLessons(all, catalog, known)) expect(fields).toEqual(expect.arrayContaining(Object.keys(lesson)));
   });
 });
 

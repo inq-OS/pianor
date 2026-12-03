@@ -125,7 +125,7 @@ An entry says only what holds now (d151): a later decision that changes one rewr
 | [d130](art.md#d130) | Screens that are not painted places lie on the warden's walnut desk, with parchment card, open book, card catalogue, scroll and door in place of the felt and vine | ft_1_08, ft_1_02c, ft_1_07, ft_1_15, ft_1_10, core_06 |
 | [d132](game.md#d132) | Characters are met by practising, talked to first, teach phrases for a phrase book, and give an item for a won tug; every character ties to music | ft_1_21, ft_1_22, ft_1_23, ft_1_19, ft_1_20, ft_1_07 |
 | [d135](game.md#d135) | A character's piece goes learn, practise, show | ft_1_21, ft_1_22 |
-| [d136](saves.md#d136) | A player's save is four documents (profile, practiceLog, world, curriculum), each with its own version and migrations | core_11 |
+| [d136](saves.md#d136) | A player's save is five documents (profile, practiceLog, world, curriculum, knowledge), each with its own version and migrations | core_11, core_14 |
 | [d137](stack.md#d137) | Scenes are `SceneData` files run by one `AdventureScene` on a world base scene, with actors, scripts and map walkers | ft_1_24, ft_1_19 |
 | [d138](game.md#d138) | One difficulty scale 1 to 10 for phrases and pieces, proposed by the estimator and confirmed by a person | ft_1_22, core_08 |
 | [d139](game.md#d139) | The curriculum model: play score, median level, consistency rule, Theil-Sen prediction, urgency, colours and medals | core_12, ft_1_26, ft_1_27 |

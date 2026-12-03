@@ -3,10 +3,11 @@ import { t } from '../text/strings';
 import { language } from '../text/language';
 import { defaultNoteNaming } from '../text/noteName';
 import {
-  SAVE_DOCUMENT_NAMES, curriculumDocument, joinProfile, practiceLogDocument, profileDocument, readDocument, splitProfile, worldDocument,
+  SAVE_DOCUMENT_NAMES, curriculumDocument, joinProfile, knowledgeDocument, practiceLogDocument, profileDocument, readDocument, splitProfile, worldDocument,
   type ProfileCore, type SaveDocument, type SaveDocumentName,
 } from '../save/documents';
 import type { Curriculum } from '../curriculum/curriculum';
+import type { Knowledge } from '../knowledge/knowledge';
 import type { WorldState } from '../island/worldState';
 import type { PracticeLog } from './practiceLog';
 import { parseProfile } from './migrate';
@@ -73,7 +74,13 @@ export interface PlayerDocuments {
   practiceLog: PracticeLog;
   world: WorldState;
   curriculum: Curriculum;
+  knowledge: Knowledge;
 }
+
+/** The documents written alone, apart from the profile and its practice log. */
+type OwnDocument = 'world' | 'curriculum' | 'knowledge';
+/** What an import or a move writes beside the profile; a move from the old record has no knowledge to write. */
+type OtherDocuments = Pick<PlayerDocuments, 'world' | 'curriculum'> & { knowledge?: Knowledge };
 
 const documentKey = (id: string, name: SaveDocumentName) => `${PLAYER_PREFIX}${id}/${name}`;
 
@@ -98,7 +105,7 @@ export class ProfileRepository {
     this.now = options.now ?? (() => new Date());
     this.idFactory = options.idFactory ?? (() => `p-${this.now().getTime().toString(36)}-${Math.random().toString(36).slice(2, 8)}`);
     this.seedNames = options.seedNames ?? [];
-    this.docs = { profile: profileDocument(), practiceLog: practiceLogDocument, world: worldDocument, curriculum: curriculumDocument };
+    this.docs = { profile: profileDocument(), practiceLog: practiceLogDocument, world: worldDocument, curriculum: curriculumDocument, knowledge: knowledgeDocument };
   }
 
   /** Every player id: those with documents and those with only a record of before the split. */
@@ -237,22 +244,35 @@ export class ProfileRepository {
   }
 
   /** Every document, the profile last (it marks the move as done). */
-  private async writeDocuments(profile: ProfileData, rest: Pick<PlayerDocuments, 'world' | 'curriculum'>): Promise<void> {
+  private async writeDocuments(profile: ProfileData, rest: OtherDocuments): Promise<void> {
     await this.saveDocument(profile.id, 'world', rest.world);
     await this.saveDocument(profile.id, 'curriculum', rest.curriculum);
+    if (rest.knowledge) await this.saveDocument(profile.id, 'knowledge', rest.knowledge);
     await this.save(profile);
   }
 
-  /** One document of a player alone (the world, the curriculum); a missing one is its empty value. */
-  async loadDocument<N extends 'world' | 'curriculum'>(id: string, name: N): Promise<{ ok: true; value: PlayerDocuments[N] } | { ok: false; errors: string[] }> {
+  /** One document of a player alone (the world, the curriculum, the knowledge); a missing one is its empty value. */
+  async loadDocument<N extends OwnDocument>(id: string, name: N): Promise<{ ok: true; value: PlayerDocuments[N] } | { ok: false; errors: string[] }> {
     const doc = this.docs[name] as SaveDocument<PlayerDocuments[N]>;
     return readDocument(doc, await this.store.get(documentKey(id, name)));
   }
 
   /** Writes one document alone; the others stay byte for byte as they were (core_11.AC4). */
-  async saveDocument<N extends 'world' | 'curriculum'>(id: string, name: N, value: PlayerDocuments[N]): Promise<void> {
+  async saveDocument<N extends OwnDocument>(id: string, name: N, value: PlayerDocuments[N]): Promise<void> {
     const doc = this.docs[name] as SaveDocument<PlayerDocuments[N]>;
     await this.store.set(documentKey(id, name), doc.serialize(value));
+  }
+
+  /**
+   * A player's knowledge (core_14). A damaged document costs the evidence, never the player: it is copied aside and the
+   * player goes on with an empty one, which the next write replaces (as a damaged practice log, d158).
+   */
+  async loadKnowledge(id: string): Promise<Knowledge> {
+    const text = await this.store.get(documentKey(id, 'knowledge'));
+    const read = readDocument(this.docs.knowledge, text);
+    if (read.ok) return read.value;
+    if (text !== null) await this.backUp(`${id}-knowledge`, text);
+    return this.docs.knowledge.empty();
   }
 
   /** The active profile. With no player yet it makes the seeded players (`seedNames`), or else "Player 1"; also when the active one is gone. */
@@ -295,21 +315,26 @@ export class ProfileRepository {
     const { core, practiceLog } = splitProfile(loaded.profile);
     const world = await this.loadDocument(id, 'world');
     const curriculum = await this.loadDocument(id, 'curriculum');
-    if (!world.ok || !curriculum.ok) throw new Error(`profile ${id} cannot be exported: ${[...(world.ok ? [] : world.errors), ...(curriculum.ok ? [] : curriculum.errors)].join('; ')}`);
+    // a damaged knowledge document costs the evidence, never the backup: it is copied aside and exported empty
+    const knowledge = await this.loadKnowledge(id);
+    if (!world.ok || !curriculum.ok) {
+      throw new Error(`profile ${id} cannot be exported: ${[world, curriculum].flatMap((r) => (r.ok ? [] : r.errors)).join('; ')}`);
+    }
     const documents = {
       profile: JSON.parse(this.docs.profile.serialize(core)) as unknown,
       practiceLog: JSON.parse(this.docs.practiceLog.serialize(practiceLog)) as unknown,
       world: JSON.parse(this.docs.world.serialize(world.value)) as unknown,
       curriculum: JSON.parse(this.docs.curriculum.serialize(curriculum.value)) as unknown,
+      knowledge: JSON.parse(this.docs.knowledge.serialize(knowledge)) as unknown,
     };
     return `${JSON.stringify({ format: EXPORT_FORMAT, exportVersion: EXPORT_VERSION, exportedAt: this.now().toISOString(), documents }, null, 2)}\n`;
   }
 
   /** The player in an export: version 1 holds one profile (migrated as a record of before), version 2 the documents. */
-  private readExport(wrapper: { exportVersion: number; profile?: unknown; documents?: unknown }): { ok: true; profile: ProfileData; rest: Pick<PlayerDocuments, 'world' | 'curriculum'> } | { ok: false; errors: string[] } {
+  private readExport(wrapper: { exportVersion: number; profile?: unknown; documents?: unknown }): { ok: true; profile: ProfileData; rest: Required<OtherDocuments> } | { ok: false; errors: string[] } {
     if (wrapper.exportVersion < 2) {
       const parsed = parseProfile(wrapper.profile, this.config);
-      return parsed.ok ? { ok: true, profile: parsed.profile, rest: { world: this.docs.world.empty(), curriculum: this.docs.curriculum.empty() } } : parsed;
+      return parsed.ok ? { ok: true, profile: parsed.profile, rest: { world: this.docs.world.empty(), curriculum: this.docs.curriculum.empty(), knowledge: this.docs.knowledge.empty() } } : parsed;
     }
     const documents = (typeof wrapper.documents === 'object' && wrapper.documents !== null ? wrapper.documents : {}) as Record<string, unknown>;
     if (documents.profile === undefined) return { ok: false, errors: ['the export has no profile document'] };
@@ -318,10 +343,12 @@ export class ProfileRepository {
     const log = readDocument(this.docs.practiceLog, text('practiceLog'));
     const world = readDocument(this.docs.world, text('world'));
     const curriculum = readDocument(this.docs.curriculum, text('curriculum'));
-    if (!core.ok || !log.ok || !world.ok || !curriculum.ok) {
-      return { ok: false, errors: [core, log, world, curriculum].flatMap((r) => (r.ok ? [] : r.errors)) };
+    // an export made before the knowledge document (core_14) has none: the player starts with an empty one
+    const knowledge = readDocument(this.docs.knowledge, text('knowledge'));
+    if (!core.ok || !log.ok || !world.ok || !curriculum.ok || !knowledge.ok) {
+      return { ok: false, errors: [core, log, world, curriculum, knowledge].flatMap((r) => (r.ok ? [] : r.errors)) };
     }
-    return { ok: true, profile: joinProfile(core.value, log.value), rest: { world: world.value, curriculum: curriculum.value } };
+    return { ok: true, profile: joinProfile(core.value, log.value), rest: { world: world.value, curriculum: curriculum.value, knowledge: knowledge.value } };
   }
 
   /**

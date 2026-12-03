@@ -40,7 +40,7 @@ This is what keeps other views cheap, and stops Phaser from leaking into rules.
 
 ### 1.5 Persistence is versioned, profile-scoped and exportable
 
-- A player's save is a set of documents (`profile`, `practiceLog`, `world`, `curriculum`), each with its own `schemaVersion` and migrations ([d136](decisions/saves.md#d136), built in core_11).
+- A player's save is a set of documents (`profile`, `practiceLog`, `world`, `curriculum`, `knowledge`), each with its own `schemaVersion` and migrations ([d136](decisions/saves.md#d136), built in core_11).
 - Save data has `schemaVersion`, a `profileId` (a second student, a sibling, a teacher test profile), and an event log of attempts (not only totals) so adaptive difficulty and progress charts are possible later.
 - All access goes through an `io/storage` interface (`KeyValueStore`, defined in `core/progression`; implementations `IndexedDbStore` (the default, d080), `LocalStorageStore` (the fallback, and the source of the one-time move) and `MemoryStore` in `src/io/storage/`); a cloud or file-sync implementation can follow. The attempt log is the record; totals are derived from it, and each attempt stores the XP awarded then, so tuning the rules never rewrites history.
 - Export and import as JSON from the start (backup, moving devices).

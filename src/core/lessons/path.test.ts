@@ -7,7 +7,7 @@ import wholeStep from '../../../content/lessons/whole-step.json';
 import { strings } from '../text/strings.ts';
 import { loadCatalog } from './catalog.ts';
 import { loadLessons } from './lesson.ts';
-import { suggestedLesson } from './path.ts';
+import { medalTopics, suggestedLesson } from './path.ts';
 
 const lessons = loadLessons([majorScale, wholeStep, halfStep], loadCatalog(catalogJson), (k) => k in strings);
 
@@ -22,5 +22,12 @@ describe('the suggested next lesson (ft_1_39 rule 13)', () => {
 
   it('ft_1_39.AC2 suggests, never locks: a lesson whose needs have no medal is still in the list', () => {
     expect(lessons.map((l) => l.topic).sort()).toEqual(['D1', 'D2', 'E1']);
+  });
+});
+
+describe('the medals the path reads (ft_1_39 slice 2)', () => {
+  it('ft_1_39.AC5 turns the lesson medals kept in the knowledge document into the topics that have one', () => {
+    expect(medalTopics(lessons, { 'half-step': 'bronze', 'major-scale': 'gold', 'gone-lesson': 'gold' })).toEqual(new Set(['D1', 'E1']));
+    expect(suggestedLesson(lessons, medalTopics(lessons, { 'half-step': 'bronze' }))?.topic).toBe('D2');
   });
 });

@@ -7,6 +7,7 @@
  */
 import { z } from 'zod';
 import { Random } from '../random';
+import { topicGraph, type TopicGraph } from '../knowledge/topics';
 import { catalogTopicIds, type Catalog } from './catalog';
 
 /** The lowest and highest key a lesson may write: the EZ-220's range. */
@@ -15,6 +16,9 @@ const KEY_RANGE = { low: 36, high: 96 } as const;
 const keySchema = z.number().int().min(KEY_RANGE.low).max(KEY_RANGE.high);
 const markSchema = z.object({ from: z.number().int().min(0), to: z.number().int().min(0), kind: z.enum(['half', 'whole']) });
 const notesStep = z.object({ line: z.string().min(1), notes: z.array(keySchema).min(1), marks: z.array(markSchema) });
+
+/** Practising the lesson's topic exercises `to` by `weight` (core_14 rule 1); `from` is always the lesson's own topic. */
+const encompassesSchema = z.object({ from: z.string().min(1), to: z.string().min(1), weight: z.number().min(0).max(1) }).strict();
 
 const itemsSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('step'), semitones: z.union([z.literal(1), z.literal(2)]), direction: z.enum(['up', 'down']) }),
@@ -27,6 +31,7 @@ const lessonSchema = z
     id: z.string().regex(/^[a-z0-9-]+$/),
     topic: z.string().min(1),
     needs: z.array(z.string().min(1)),
+    encompasses: z.array(encompassesSchema).optional(),
     show: notesStep.extend({ line: z.string().min(1).optional() }),
     pitfall: notesStep.extend({ reason: z.enum(['wrong-octave', 'neighbour-key', 'wrong-letter']) }),
     try: z.object({ line: z.string().min(1), items: itemsSchema }),
@@ -50,14 +55,17 @@ export const MAJOR_SCALE = [0, 2, 4, 5, 7, 9, 11, 12] as const;
 
 /**
  * Validate lessons against the catalog: each lesson's shape, a topic and needs the catalog knows, one lesson per topic,
- * every line a known string key (`isKey`), and every mark between two of its step's notes.
+ * every line a known string key (`isKey`), every mark between two of its step's notes, and the topic graph they make with
+ * the catalog (no loop of needs or of encompassing links, core_14.AC1).
  */
 export function loadLessons(jsons: readonly unknown[], catalog: Catalog, isKey: (key: string) => boolean): Lesson[] {
   const topics = new Set(catalogTopicIds(catalog));
   const taught = new Set<string>();
-  return jsons.map((json) => {
+  const lessons = jsons.map((json) => {
     const lesson = lessonSchema.parse(json);
-    for (const id of [lesson.topic, ...lesson.needs]) if (!topics.has(id)) throw new Error(`lesson ${lesson.id}: ${id} is not in the catalog`);
+    const linked = (lesson.encompasses ?? []).flatMap((e) => [e.from, e.to]);
+    for (const id of [lesson.topic, ...lesson.needs, ...linked]) if (!topics.has(id)) throw new Error(`lesson ${lesson.id}: ${id} is not in the catalog`);
+    for (const e of lesson.encompasses ?? []) if (e.from !== lesson.topic) throw new Error(`lesson ${lesson.id}: encompasses only from its own topic ${lesson.topic}, not ${e.from}`);
     if (taught.has(lesson.topic)) throw new Error(`lesson ${lesson.id}: a lesson for ${lesson.topic} exists already`);
     taught.add(lesson.topic);
     for (const line of [lesson.show.line, lesson.pitfall.line, lesson.try.line, lesson.playAlong.line, lesson.check.line]) {
@@ -72,6 +80,17 @@ export function loadLessons(jsons: readonly unknown[], catalog: Catalog, isKey: 
     }
     return lesson;
   });
+  lessonTopicGraph(catalog, lessons);
+  return lessons;
+}
+
+/** The topic graph of the catalog and these lessons' needs and encompassing links (core_14 rule 1); throws on a loop. */
+export function lessonTopicGraph(catalog: Catalog, lessons: readonly Lesson[]): TopicGraph {
+  return topicGraph(
+    catalogTopicIds(catalog),
+    lessons.map((l) => ({ topic: l.topic, needs: l.needs })),
+    lessons.flatMap((l) => l.encompasses ?? []),
+  );
 }
 
 /**

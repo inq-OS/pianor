@@ -12,6 +12,7 @@ import { playedMark } from '../core/layout/playedMark';
 import { rankBadge } from './ui/pixel/rankArt';
 import { SPARKLE } from './ui/pixel/sprites';
 import { contextOf } from './context';
+import { RoundEvidence } from './trainerEvidence';
 import { C } from './ui/pixel/palette';
 import { PixelScene, type ToolbarItem } from './ui/pixel/PixelScene';
 import { heartRow } from './ui/pixel/hearts';
@@ -57,6 +58,8 @@ export class NoteTrainerScene extends PixelScene {
   private overAtMs: number | null = null;
   private unsubscribe: (() => void) | null = null;
   private roundCount = 0;
+  /** The round's answers, kept as evidence when it ends or is left (core_14.AC2). */
+  private evidence: RoundEvidence | null = null;
   /** The player level the trainer's XP reached in this round, shown under the hearts (ft_0_17.AC12); null when none. */
   private levelUp: number | null = null;
   /** The lives as last drawn, lit of total (read by the end-to-end test). */
@@ -68,7 +71,10 @@ export class NoteTrainerScene extends PixelScene {
 
   override create(): void {
     this.input.keyboard?.on('keydown-ESC', () => this.leave());
-    this.events.once('shutdown', () => this.stopListening());
+    this.events.once('shutdown', () => {
+      this.stopListening();
+      this.evidence?.keep();
+    });
     // key bashing brings Kiur to the door here too (ft_1_15.AC8); the door is the way out
     watchKeyBash(this, contextOf(this).keyboard, () => this.leave());
     // a click or touch on the screen (not on a button) after the round is over starts a new one, for a mouse or a tablet
@@ -131,8 +137,10 @@ export class NoteTrainerScene extends PixelScene {
     this.levelUp = null;
     this.overAtMs = null;
     this.stopListening();
+    this.evidence?.keep();
     // a right name is paid by the step and how new the note is, and saved at once (ft_0_10 reward signals, ft_0_17.AC3)
     this.round = createRound(rangeOf(steps[index]!), `${Date.now()}-${this.roundCount}`, this.trainerPay(stepDifficulty(index, steps.length)));
+    this.evidence = new RoundEvidence(contextOf(this).profiles, { kind: 'noteNames', step: steps[index]!.id });
     this.unsubscribe = contextOf(this).keyboard.onNote((event) => {
       // nothing is judged while the circle of fifths is open over the trainer (ft_1_28)
       if (event.kind !== 'on' || event.velocity === 0 || !this.scene.isActive()) return;
@@ -189,14 +197,18 @@ export class NoteTrainerScene extends PixelScene {
     this.markTip = result.verdict === 'wrong' && result.reason === 'wrong-octave' ? markTipFor(this, 'octave') : null;
     if (result.verdict === 'wrong' && result.reason) {
       this.wrong = { reason: result.reason, midi };
+      this.evidence?.miss();
     } else if (result.verdict === 'correct') {
       this.wrong = null;
+      // a name read without help is a first try (a key pressed with a wrong one takes the miss back, AC8)
+      this.evidence?.right(result.firstTry);
       // the round's pay saved the XP of a right name at once (ft_0_17.AC3); a name given away earns none (AC9)
       this.showLevel(levelReached(levelBefore, contextOf(this).profiles.progress.level.level));
     }
     this.round = result.round;
     // a right key pressed with the last life's wrong one takes the end back (AC8)
     this.overAtMs = this.round.over ? (this.overAtMs ?? performance.now()) : null;
+    if (this.round.over) this.evidence?.keep();
     this.redraw();
     return result.verdict;
   }

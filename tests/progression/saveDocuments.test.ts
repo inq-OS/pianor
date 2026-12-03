@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import progressionJson from '../../content/curriculum/progression.json';
 import curriculumV1 from '../fixtures/saves/documents/curriculum.v1.json';
+import knowledgeV1 from '../fixtures/saves/documents/knowledge.v1.json';
 import practiceLogV1 from '../fixtures/saves/documents/practiceLog.v1.json';
 import profileV1 from '../fixtures/saves/documents/profile.v1.json';
 import profileV2 from '../fixtures/saves/documents/profile.v2.json';
@@ -11,11 +12,12 @@ import {
   PROFILE_SCHEMA_VERSION, ProfileRepository, parseProfile, parseProgressionConfig, recordAttempt,
 } from '../../src/core/progression';
 import {
-  PROFILE_DOCUMENT_V1_HOLDS, SAVE_DOCUMENT_NAMES, curriculumDocument, joinProfile, practiceLogDocument, profileDocument, readDocument,
+  PROFILE_DOCUMENT_V1_HOLDS, SAVE_DOCUMENT_NAMES, curriculumDocument, joinProfile, knowledgeDocument, practiceLogDocument, profileDocument, readDocument,
   splitProfile, worldDocument,
 } from '../../src/core/save/documents';
 import type { WorldState } from '../../src/core/island/worldState';
 import type { Curriculum } from '../../src/core/curriculum/curriculum';
+import { addEvidence, emptyKnowledge, keepMedal, type Knowledge } from '../../src/core/knowledge/knowledge';
 import { MemoryStore } from '../../src/io/storage/MemoryStore';
 
 const config = parseProgressionConfig(progressionJson);
@@ -35,17 +37,20 @@ const world: WorldState = {
   met: { puuvaim: { firstDay: '1998-11-17', lastDay: '1998-11-18', taught: ['puuvaim-1'], taughtOn: { 'puuvaim-1': '1998-11-17' }, tugs: { won: 1, lost: 2, bestLevel: 1 }, lastLostTug: { piece: 'puuvaim-1', at: '1998-11-18T16:00:00.000Z' } } },
   teacherVisits: [{ day: '1998-11-18', piece: 'little-steps', result: 'notYet' }],
 };
+const knowledge: Knowledge = keepMedal(addEvidence(emptyKnowledge(), [
+  { at: '1998-11-17T10:06:00.000Z', topics: ['D1'], source: 'lesson', ref: 'half-step#check', items: 8, firstTry: 8, latencyMs: 1200 },
+]), 'half-step', 'gold');
 const curriculum: Curriculum = {
   base: 85,
   pieces: [{ piece: 'little-steps', deadline: '1998-12-01', priority: 7, overrides: { lastPlays: 8 } }],
   calendar: [{ day: '1998-12-01', kind: 'lesson', text: 'teacher' }],
 };
 
-describe('core_11.AC1: a player is four documents, each with its own version', () => {
-  it('names the four documents, the profile at version 2 with one step and the others at version 1 with none', () => {
-    expect(SAVE_DOCUMENT_NAMES).toEqual(['profile', 'practiceLog', 'world', 'curriculum']);
+describe('core_11.AC1: a player is five documents, each with its own version', () => {
+  it('core_14.AC6 names the five documents, the profile at version 2 with one step and the others (knowledge among them) at version 1 with none', () => {
+    expect(SAVE_DOCUMENT_NAMES).toEqual(['profile', 'practiceLog', 'world', 'curriculum', 'knowledge']);
     expect([profileDocument().schemaVersion, profileDocument().migrations.map((m) => m.from)]).toEqual([2, [1]]);
-    for (const doc of [practiceLogDocument, worldDocument, curriculumDocument]) {
+    for (const doc of [practiceLogDocument, worldDocument, curriculumDocument, knowledgeDocument]) {
       expect([doc.schemaVersion, doc.migrations]).toEqual([1, []]);
     }
   });
@@ -59,8 +64,8 @@ describe('core_11.AC1: a player is four documents, each with its own version', (
     expect(pretty(profileDocument().serialize(read))).toBe(fileText(profileV2));
   });
 
-  it('golden: each current fixture reads and writes back byte for byte', () => {
-    const cases = [[profileDocument(), profileV2], [practiceLogDocument, practiceLogV1], [worldDocument, worldV1], [curriculumDocument, curriculumV1]] as const;
+  it('core_14.AC6 golden: each current fixture reads and writes back byte for byte', () => {
+    const cases = [[profileDocument(), profileV2], [practiceLogDocument, practiceLogV1], [worldDocument, worldV1], [curriculumDocument, curriculumV1], [knowledgeDocument, knowledgeV1]] as const;
     for (const [doc, fixture] of cases) {
       const value = (doc as typeof worldDocument).parse(JSON.stringify(fixture));
       expect(pretty((doc as typeof worldDocument).serialize(value)), doc.name).toBe(fileText(fixture));
@@ -74,6 +79,28 @@ describe('core_11.AC1: a player is four documents, each with its own version', (
     expect(worldDocument.parse(null)).toEqual({ flags: [], items: [], met: {}, teacherVisits: [] });
     expect(curriculumDocument.parse(null)).toEqual({ base: 85, pieces: [], calendar: [] });
     expect(practiceLogDocument.parse(null)).toEqual({ bars: [] });
+  });
+
+  it('core_14.AC6 a filled knowledge document goes round, a missing one is empty, and a wrong one is refused with a reason', () => {
+    expect(knowledgeDocument.parse(knowledgeDocument.serialize(knowledge))).toEqual(knowledge);
+    expect(knowledgeDocument.parse(null)).toEqual({ evidence: [], summaries: {}, medals: {} });
+    expect(readDocument(knowledgeDocument, JSON.stringify({ ...knowledgeV1, medals: { 'half-step': 'tin' } }))).toMatchObject({ ok: false, errors: [expect.stringContaining('knowledge')] });
+    expect(readDocument(knowledgeDocument, JSON.stringify({ ...knowledgeV1, schemaVersion: 2 }))).toMatchObject({ ok: false, errors: [expect.stringContaining('newer')] });
+  });
+
+  it('core_14.AC6 the knowledge document is stored alone, and a damaged one is copied aside while the player loads with none', async () => {
+    const { store, repository } = setup();
+    const p = await repository.createProfile('Mia');
+    expect(await repository.loadKnowledge(p.id)).toEqual(emptyKnowledge());
+    await repository.saveDocument(p.id, 'knowledge', knowledge);
+    expect(await repository.loadKnowledge(p.id)).toEqual(knowledge);
+    const profileText = await store.get(key(p.id, 'profile'));
+    await store.set(key(p.id, 'knowledge'), '{ nope');
+    expect(await repository.loadKnowledge(p.id)).toEqual(emptyKnowledge());
+    const copies = await store.keys(`pianor/v1/corrupt/${p.id}-knowledge-`);
+    expect(copies).toHaveLength(1);
+    expect(await store.get(copies[0]!)).toBe('{ nope');
+    expect(await store.get(key(p.id, 'profile'))).toBe(profileText);
   });
 
   it('ft_1_26.AC9 the test days and times go round in the curriculum version 1; a version 1 save without them still reads (d069.3)', () => {
@@ -185,7 +212,7 @@ describe('core_11.AC2: the one-time move from the single profile record', () => 
     const store = new MemoryStore();
     await store.set('pianor/v1/profile/p-fixture-move', JSON.stringify(record));
     await setup(store).repository.load('p-fixture-move');
-    for (let failAt = 1; failAt <= 5; failAt++) {
+    for (let failAt = 1; failAt <= SAVE_DOCUMENT_NAMES.length + 1; failAt++) {
       let removes = 0;
       const flaky = { ...store, get: store.get.bind(store), keys: store.keys.bind(store), set: store.set.bind(store),
         remove: async (k: string) => { if (++removes === failAt) throw new Error('closed'); await store.remove(k); } };
@@ -267,8 +294,9 @@ describe('core_11.AC3: export and import carry every document', () => {
     await repository.save(p);
     await repository.saveDocument(p.id, 'world', world);
     await repository.saveDocument(p.id, 'curriculum', curriculum);
+    await repository.saveDocument(p.id, 'knowledge', knowledge);
     const text = await repository.exportProfile(p.id);
-    expect(Object.keys(JSON.parse(text).documents)).toEqual(['profile', 'practiceLog', 'world', 'curriculum']);
+    expect(Object.keys(JSON.parse(text).documents)).toEqual(['profile', 'practiceLog', 'world', 'curriculum', 'knowledge']);
     const other = setup();
     expect(await other.repository.importProfile(text, 'replace')).toMatchObject({ ok: true, profile: { id: p.id } });
     for (const name of SAVE_DOCUMENT_NAMES) expect(await other.store.get(key(p.id, name)), name).toBe(await store.get(key(p.id, name)));
@@ -291,6 +319,26 @@ describe('core_11.AC3: export and import carry every document', () => {
     const result = await repository.importProfile(text, 'new');
     expect(result).toMatchObject({ ok: true, profile: { id: 'id-1', name: 'Fixture Player' } });
     expect(pretty(await store.get(key('id-1', 'world')))).toBe(fileText(worldV1));
+  });
+
+  it('core_14.AC6 an export made before the knowledge document imports with an empty one, replacing what the player had', async () => {
+    const { store, repository } = setup();
+    const p = await repository.createProfile('Mia');
+    const doc = JSON.parse(await repository.exportProfile(p.id));
+    delete doc.documents.knowledge;
+    await repository.saveDocument(p.id, 'knowledge', knowledge);
+    expect(await repository.importProfile(JSON.stringify(doc), 'replace')).toMatchObject({ ok: true });
+    expect(await repository.loadKnowledge(p.id)).toEqual(emptyKnowledge());
+    expect(await store.get(key(p.id, 'knowledge'))).not.toBeNull();
+  });
+
+  it('core_14.AC6 a damaged knowledge document never stops an export: it is copied aside and the export holds an empty one', async () => {
+    const { store, repository } = setup();
+    const p = await repository.createProfile('Mia');
+    await store.set(key(p.id, 'knowledge'), '{ nope');
+    const doc = JSON.parse(await repository.exportProfile(p.id));
+    expect(doc.documents.knowledge).toEqual({ schemaVersion: 1, evidence: [], summaries: {}, medals: {} });
+    expect(await store.keys(`pianor/v1/corrupt/${p.id}-knowledge-`)).toHaveLength(1);
   });
 
   it('refuses a version 2 export without a profile document', async () => {

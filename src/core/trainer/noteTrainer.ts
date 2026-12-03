@@ -62,6 +62,8 @@ export interface PressResult {
   direction?: 'higher' | 'lower';
   /** The XP this press earned: a right name read without help, else 0. */
   earned: number;
+  /** A right name read without help (none given away): the knowledge record's first try, whatever the pay (core_14). */
+  firstTry: boolean;
   round: TrainerRound;
 }
 
@@ -119,6 +121,7 @@ function found(round: TrainerRound, press: OpenPress | null): PressResult {
   return {
     verdict: 'correct',
     earned,
+    firstTry: !round.named,
     round: { ...round, step, found: step, target: targetFor(round.range, round.seed, step, round.target), xp: round.xp + earned, named: false, press },
   };
 }
@@ -134,12 +137,12 @@ export function pressKey(round: TrainerRound, midi: number, atMs?: number): Pres
   if (atMs !== undefined && open && atMs >= open.atMs && atMs - open.atMs <= NOTE_TRAINER_CHORD_WINDOW_MS) {
     // the press was wrong and this key is the right one: the press is right, as if the wrong key had not been played
     if (open.before && midi === open.before.target) return found(open.before, { atMs: open.atMs, before: null });
-    return { verdict: 'joined', earned: 0, round };
+    return { verdict: 'joined', earned: 0, firstTry: false, round };
   }
-  if (round.over) return { verdict: 'over', earned: 0, round };
+  if (round.over) return { verdict: 'over', earned: 0, firstTry: false, round };
   if (midi === round.target) return found(round, atMs === undefined ? null : { atMs, before: null });
   const { reason, direction } = classifyWrongNote(midi, [round.target]);
   const lives = round.lives - 1;
   const press = atMs === undefined ? null : { atMs, before: { ...round, press: null } };
-  return { verdict: 'wrong', reason, direction, earned: 0, round: { ...round, lives, over: lives === 0, named: true, press } };
+  return { verdict: 'wrong', reason, direction, earned: 0, firstTry: false, round: { ...round, lives, over: lives === 0, named: true, press } };
 }
