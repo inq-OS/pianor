@@ -1,0 +1,54 @@
+// Covers ft_1_49.AC6: the staircase steps up at the line, down under it, and never locks a frame.
+import { describe, expect, it } from 'vitest';
+import rulesJson from '../../../content/trainer/sight.json';
+import { parseSightRules } from './rules';
+import { nextFrame, startFrame, type Frame, type FrameResult } from './staircase';
+
+const rules = parseSightRules(rulesJson);
+const MAX_LEVEL = 7;
+const start = startFrame(rules);
+const run = (frame: Frame, rightOnTime: number, pulse = 1): FrameResult => ({ frame, rightOnTime, pulse });
+const at = (frame: Frame, shares: readonly number[]) => shares.map((s) => run(frame, s));
+
+describe('the First sight staircase', () => {
+  it('starts at the frame of the rules', () => {
+    expect(start).toEqual({ level: 1, bars: 4, bpm: 60, climb: 0 });
+  });
+
+  it('steps up after 3 of the latest 5 at the line: the tempo, then a bar, then the next level', () => {
+    const one = nextFrame(start, at(start, [0.95, 0.5, 0.92, 1]), rules, MAX_LEVEL);
+    expect(one).toEqual({ frame: { level: 1, bars: 4, bpm: 65, climb: 1 }, step: 'up' });
+    const two = nextFrame(one.frame, at(one.frame, [1, 1, 1]), rules, MAX_LEVEL);
+    expect(two).toEqual({ frame: { level: 1, bars: 5, bpm: 65, climb: 2 }, step: 'up' });
+    const three = nextFrame(two.frame, at(two.frame, [1, 1, 1]), rules, MAX_LEVEL);
+    expect(three).toEqual({ frame: { level: 2, bars: 4, bpm: 60, climb: 0 }, step: 'up' });
+  });
+
+  it('needs the pulse kept too', () => {
+    const history = [run(start, 1, 0.9), run(start, 1, 0.9), run(start, 1, 0.9)];
+    expect(nextFrame(start, history, rules, MAX_LEVEL).step).toBeNull();
+  });
+
+  it('counts only passages at this frame, and only the latest 5', () => {
+    const other = { ...start, bpm: 80 };
+    expect(nextFrame(start, [...at(start, [1, 1]), ...at(other, [1, 1, 1])], rules, MAX_LEVEL).step).toBeNull();
+    expect(nextFrame(start, at(start, [1, 1, 1, 0.7, 0.7, 0.7, 0.7, 0.7]), rules, MAX_LEVEL).step).toBeNull();
+  });
+
+  it('steps down after 3 of the latest 5 under 60 %, the exact way back', () => {
+    const up = { level: 2, bars: 4, bpm: 60, climb: 0 as const };
+    const down = nextFrame(up, at(up, [0.5, 0.9, 0.3, 0.59]), rules, MAX_LEVEL);
+    expect(down).toEqual({ frame: { level: 1, bars: 5, bpm: 65, climb: 2 }, step: 'down' });
+    expect(nextFrame(down.frame, at(down.frame, [0.1, 0.1, 0.1]), rules, MAX_LEVEL).frame).toEqual({ level: 1, bars: 4, bpm: 65, climb: 1 });
+  });
+
+  it('keeps a frame the student set: a step goes from it and stays inside the limits', () => {
+    const chosen: Frame = { level: 7, bars: 8, bpm: 144, climb: 0 };
+    const up = nextFrame(chosen, at(chosen, [1, 1, 1]), rules, MAX_LEVEL);
+    expect(up.frame.bpm).toBeLessThanOrEqual(rules.bpm.max);
+    expect(up.frame.bars).toBeLessThanOrEqual(rules.bars.max);
+    expect(up.frame.level).toBe(7);
+    const low: Frame = { level: 1, bars: 4, bpm: 40, climb: 0 };
+    expect(nextFrame(low, at(low, [0, 0, 0]), rules, MAX_LEVEL)).toEqual({ frame: low, step: null });
+  });
+});

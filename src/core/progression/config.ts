@@ -38,6 +38,20 @@ export const progressionConfigSchema = z
         allowHints: z.boolean(),
       })
       .default({ window: 60, goodAccuracy: 0.9, goodTimingScore: 70, allowHints: false }),
+    /**
+     * First sight's XP (ft_1_49 rule 12; AX-3 provisional): a counted passage pays `perLevel` times its frame's level times
+     * the shares right on time and pulse kept, at least 1; past the first `fullPerDay` of a day `laterShare` of that; and
+     * `gainPerLevel` times the level once for every new best median of the latest `gainWindow` passages at a level.
+     */
+    sight: z
+      .object({
+        perLevel: z.number().positive(),
+        fullPerDay: z.int().positive(),
+        laterShare: z.number().min(0).max(1),
+        gainPerLevel: z.int().nonnegative(),
+        gainWindow: z.int().positive(),
+      })
+      .default({ perLevel: 5, fullPerDay: 5, laterShare: 0.5, gainPerLevel: 5, gainWindow: 10 }),
     /** Total XP needed to reach level 1, 2, 3 ...: starts at 0 and strictly increases. */
     levels: z.array(z.int().nonnegative()).min(2),
     /** The same for one piece's own XP (ft_1_13); a table without it uses `levels`. */
