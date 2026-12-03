@@ -1,5 +1,5 @@
 /**
- * Finger marks on the on-screen keyboard (ft_1_44 slice 0, preview): where each finger of a chord rests on its key, and how the
+ * Finger marks on the on-screen keyboard (ft_1_44): where each finger of a chord rests on its key, and how the
  * marks of the chords before it fade. Pure: a view only draws it. A white key has five slots along its length (0 at the front
  * edge, 4 deep between the black keys) and a black key three, so one note can rest at different depths for the hand's position; a
  * mark takes the slot its author chose (the front one when none). Marks carry the finger's number and the chord's
@@ -16,8 +16,15 @@ export const FADE_BY_AGE: readonly number[] = [1, 0.7, 0.5, 0.35];
 /** A tie joins two positions at most this many semitones apart; a longer move is a jump and gets no line through other marks. */
 export const MAX_TIE_SEMITONES = 5;
 
+export type Hand = 'R' | 'L';
+
+/** How a step treats the marks of the steps before it (rule 6): `fade` dims them, `add` keeps them bright, `replace` draws none of them. */
+export type MarksMode = 'add' | 'replace' | 'fade';
+
 export interface FingerPlacement {
   midi: number;
+  /** The hand; the right one when left out. */
+  hand?: Hand;
   /** 1 (thumb) to 5. */
   finger: number;
   /** The slot along the key, 0 at the front edge; the first one no earlier mark on the key holds when left out. */
@@ -26,6 +33,7 @@ export interface FingerPlacement {
 
 export interface FingerMark {
   midi: number;
+  hand: Hand;
   finger: number;
   slot: number;
   slotCount: number;
@@ -45,6 +53,10 @@ export interface FingerTie {
 export interface FingerView {
   marks: FingerMark[];
   ties: FingerTie[];
+  /** Marks whose finger of the same hand stays on its key from the step before: drawn as a ring, not a tie. */
+  rings: FingerMark[];
+  /** The step in focus, from 1 (0 with no steps): shown as a numeral over the group. */
+  step: number;
 }
 
 export function slotCount(midi: number): number {
@@ -57,29 +69,39 @@ function freeSlot(count: number, taken: readonly number[]): number {
   return 0;
 }
 
-/** The marks of chords 1 to `focus` (1 based) of `chords`, the older ones faded, and the ties between neighbours. */
-export function fingerView(chords: readonly (readonly FingerPlacement[])[], focus: number): FingerView {
+/**
+ * The marks of chords 1 to `focus` (1 based) of `chords`, the ties between neighbours and the rings of fingers that stay. In `fade`
+ * (the default) older chords are fainter; in `add` they stay at full strength; in `replace` only the chord in focus is drawn.
+ */
+export function fingerView(chords: readonly (readonly FingerPlacement[])[], focus: number, mode: MarksMode = 'fade'): FingerView {
   const last = Math.min(Math.max(Math.floor(focus), 0), chords.length);
   const byChord: FingerMark[][] = [];
-  for (let c = 1; c <= last; c++) {
-    const opacity = FADE_BY_AGE[Math.min(last - c, FADE_BY_AGE.length - 1)]!;
+  for (let c = mode === 'replace' ? Math.max(last, 1) : 1; c <= last; c++) {
+    const age = last - c;
+    const opacity = mode === 'add' ? 1 : FADE_BY_AGE[Math.min(age, FADE_BY_AGE.length - 1)]!;
     byChord.push(
       chords[c - 1]!.map((p) => {
         const count = slotCount(p.midi);
         const taken = byChord.flat().filter((m) => m.midi === p.midi).map((m) => m.slot);
         const slot = Math.min(Math.max(p.slot ?? freeSlot(count, taken), 0), count - 1);
-        return { midi: p.midi, finger: p.finger, slot, slotCount: count, chord: c, opacity };
+        return { midi: p.midi, hand: p.hand ?? 'R', finger: p.finger, slot, slotCount: count, chord: c, opacity };
       }),
     );
   }
   const ties: FingerTie[] = [];
+  const rings: FingerMark[] = [];
   for (let c = 1; c < byChord.length; c++) {
     for (const to of byChord[c]!) {
-      const from = byChord[c - 1]!.find((m) => m.finger === to.finger);
-      if (from && Math.abs(from.midi - to.midi) <= MAX_TIE_SEMITONES) ties.push({ finger: to.finger, from, to, opacity: Math.min(from.opacity, to.opacity) });
+      const from = byChord[c - 1]!.find((m) => m.finger === to.finger && m.hand === to.hand);
+      if (!from) continue;
+      if (from.midi === to.midi) {
+        rings.push(to);
+      } else if (Math.abs(from.midi - to.midi) <= MAX_TIE_SEMITONES) {
+        ties.push({ finger: to.finger, from, to, opacity: Math.min(from.opacity, to.opacity) });
+      }
     }
   }
-  return { marks: byChord.flat(), ties };
+  return { marks: byChord.flat(), ties, rings, step: last };
 }
 
 /** How much keyboard to show: C4 and an octave each way (the default), as much as the marks need (auto), or the player's own range. */

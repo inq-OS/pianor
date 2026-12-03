@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fingerView, keyboardRangeFor, marksOffKeyboard, handSpan } from './fingerMarks';
+import { fingerView, type FingerPlacement, keyboardRangeFor, marksOffKeyboard, handSpan } from './fingerMarks';
 
 const chords = [
   [{ midi: 60, finger: 1 }, { midi: 64, finger: 3 }, { midi: 67, finger: 5 }],
@@ -7,7 +7,7 @@ const chords = [
   [{ midi: 62, finger: 1 }, { midi: 67, finger: 2 }, { midi: 71, finger: 5 }],
 ];
 
-describe('finger marks (ft_1_44 preview)', () => {
+describe('finger marks (ft_1_44)', () => {
   it('ft_1_44.AC2 shows only the chords up to the focus, the newest bright and older ones fainter', () => {
     const view = fingerView(chords, 3);
     expect(view.marks).toHaveLength(9);
@@ -24,7 +24,7 @@ describe('finger marks (ft_1_44 preview)', () => {
   it('ft_1_44.AC3 ties the same finger in neighbouring chords, none from a chord not shown yet', () => {
     expect(fingerView(chords, 1).ties).toHaveLength(0);
     const ties = fingerView(chords, 3).ties;
-    expect(ties).toHaveLength(5);
+    expect(ties).toHaveLength(4);
     expect(ties.every((t) => t.to.chord === t.from.chord + 1)).toBe(true);
   });
 
@@ -67,5 +67,27 @@ describe('finger marks (ft_1_44 preview)', () => {
     expect(handSpan(fingerView(chords, 2))).toEqual({ low: 60, high: 69 });
     expect(handSpan(fingerView(chords, 3))).toEqual({ low: 62, high: 71 });
     expect(handSpan(fingerView([], 1))).toBeNull();
+  });
+
+  it('ft_1_44.AC2 draws earlier chords at full strength in add mode and not at all in replace mode', () => {
+    expect(fingerView(chords, 3, 'add').marks.every((m) => m.opacity === 1)).toBe(true);
+    expect(fingerView(chords, 3, 'add').marks).toHaveLength(9);
+    const replaced = fingerView(chords, 3, 'replace');
+    expect(replaced.marks.map((m) => m.chord)).toEqual([3, 3, 3]);
+    expect(replaced.ties).toEqual([]);
+    expect(replaced.step).toBe(3);
+  });
+
+  it('ft_1_44.AC3 shows a ring, not a tie, for a finger that stays on its key', () => {
+    const view = fingerView(chords, 2);
+    expect(view.rings.map((m) => [m.finger, m.midi])).toEqual([[1, 60]]);
+    expect(view.ties.map((t) => t.finger)).toEqual([5]);
+  });
+
+  it('ft_1_44.AC3 ties only the same finger of the same hand', () => {
+    const two: FingerPlacement[][] = [[{ midi: 60, finger: 1, hand: 'L' }], [{ midi: 62, finger: 1, hand: 'R' }]];
+    expect(fingerView(two, 2).ties).toHaveLength(0);
+    const same: FingerPlacement[][] = [[{ midi: 60, finger: 1, hand: 'L' }], [{ midi: 62, finger: 1, hand: 'L' }]];
+    expect(fingerView(same, 2).ties).toHaveLength(1);
   });
 });
