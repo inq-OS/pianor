@@ -29,14 +29,14 @@ function bestMedian(shares: readonly number[], window: number): number | null {
 }
 
 /**
- * The XP of a counted passage at `level` with these shares (0 to 1) on `day`, after the counted passages of `history`
+ * The XP of a counted passage at its frame's `level` with these shares (0 to 1) on `day`, after the counted passages of `history`
  * (oldest first, this one not among them).
  */
 export function sightXp(passage: { level: number; rightOnTime: number; pulse: number; day: string }, history: readonly SightRecord[], rules: ProgressionConfig['sight']): SightXp {
   const full = Math.max(1, Math.round(rules.perLevel * passage.level * passage.rightOnTime * passage.pulse));
   const later = history.filter((r) => r.day === passage.day).length >= rules.fullPerDay;
   const paid = later ? Math.max(1, Math.round(full * rules.laterShare)) : full;
-  const before = history.filter((r) => r.level === passage.level).map(rightShare);
+  const before = history.filter((r) => r.frame.level === passage.level).map(rightShare);
   const now = [...before, passage.rightOnTime];
   let gain = 0;
   if (now.length >= rules.gainWindow) {

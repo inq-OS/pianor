@@ -1,3 +1,4 @@
+import { EMPTY_SIGHT_LOG, type SightLog } from '../../core/sight/log';
 import { DEFAULT_AMBIENCE_VOLUME, type AmbienceVolume } from '../../core/sound/ambience';
 import { DEFAULT_MUSIC_VOLUME, type MusicVolume } from '../../core/sound/music';
 import { DEFAULT_EFFECTS_VOLUME, type EffectsVolume } from '../../core/sound/effects';
@@ -217,6 +218,27 @@ export class ProfileService {
     return { saved: await this.persist(), levelUp: outcome.levelUp };
   }
 
+  /** The First sight log (ft_1_49): counted passages, the staircase's frame and the baselines; empty for a new player. */
+  get sightLog(): SightLog {
+    return this.active.sight ?? EMPTY_SIGHT_LOG;
+  }
+
+  /**
+   * Keep the First sight log and add a counted passage's XP to the trainer XP (ft_1_49 rule 12), in one save. `levelUp` is
+   * the player level the XP reached, null when none; `saved` whether it was stored.
+   */
+  async saveSight(log: SightLog, xp = 0): Promise<{ saved: boolean; levelUp: number | null }> {
+    this.active = { ...this.active, sight: log };
+    let levelUp: number | null = null;
+    if (xp > 0) {
+      const outcome = addTrainerXp(this.active, xp, this.options.config);
+      this.active = outcome.profile;
+      this.derived = outcome.after;
+      levelUp = outcome.levelUp;
+    }
+    return { saved: await this.persist(), levelUp };
+  }
+
   /**
    * How a trainer round at a step of `difficulty` (`stepDifficulty`) pays a right answer (ft_0_10 reward signals): priced by
    * how new or due its item is today, added to the trainer XP and the item recorded at once, so a lost round cannot take it
@@ -319,6 +341,11 @@ export class ProfileService {
     const learn = learnSettingsSchema.parse({ ...this.learnSettings, ...change });
     this.active = { ...this.active, settings: { ...this.active.settings, learn } };
     return this.persist();
+  }
+
+  /** The active player's learning records by piece id (ft_1_32), read only: First sight finds the piece being learned (d335). */
+  get learningRecords(): Readonly<Record<string, LearnProgress>> {
+    return this.active.learning ?? {};
   }
 
   /** Where the active player is in learning a piece (ft_1_32); a piece never started is at its start. */

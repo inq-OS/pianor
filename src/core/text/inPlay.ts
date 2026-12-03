@@ -26,6 +26,9 @@ export const IN_PLAY_KEYS: readonly StringKey[] = [
   'practice.paneLatest',
   // the ear trainer's note length
   'ear.length',
+  // First sight's numbers after a passage (ft_1_49.AC8): a count and the XP
+  'sight.count',
+  'sight.xp',
 ];
 
 const DYNAMICS = 'shown with the note-name hints, the word teaches the sign beside it (core_09.AC15)';

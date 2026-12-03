@@ -42,4 +42,11 @@ describe('First sight XP', () => {
     // another level keeps its own medians
     expect(sightXp({ level: 3, rightOnTime: 1, pulse: 1, day: '2000-04-02' }, after, rules).gain).toBe(0);
   });
+
+  it('compares the gain by the frame\'s level, not the level a passage was written at', () => {
+    // both-hands passages of a level 1 frame, written at level 4: they count for the frame's level 1
+    const written = Array.from({ length: rules.gainWindow - 1 }, (_, i) => ({ ...record(`2000-05-${String(i + 1).padStart(2, '0')}`, 1, 0.9), level: 4 }));
+    expect(sightXp({ level: 1, rightOnTime: 0.9, pulse: 1, day: '2000-06-01' }, written, rules).gain).toBe(rules.gainPerLevel);
+    expect(sightXp({ level: 4, rightOnTime: 0.9, pulse: 1, day: '2000-06-01' }, written, rules).gain).toBe(0);
+  });
 });
