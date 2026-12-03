@@ -12,8 +12,8 @@ import { fingerView, keyboardRangeFor, type FingerPlacement, type FingerMark, ty
 /** C major, then F over C, then G over D (the teacher's three chords), then A major to show a black key; right hand. */
 export const EXAMPLE: FingerPlacement[][] = [
   [{ midi: 60, finger: 1 }, { midi: 64, finger: 3 }, { midi: 67, finger: 5 }],
-  [{ midi: 60, finger: 1 }, { midi: 65, finger: 2 }, { midi: 69, finger: 5, slot: 3 }],
-  [{ midi: 62, finger: 1, slot: 1 }, { midi: 67, finger: 2 }, { midi: 71, finger: 5 }],
+  [{ midi: 60, finger: 1, slot: 3 }, { midi: 65, finger: 2 }, { midi: 69, finger: 5, slot: 2 }],
+  [{ midi: 62, finger: 1, slot: 4 }, { midi: 67, finger: 2 }, { midi: 71, finger: 5 }],
   [{ midi: 69, finger: 1 }, { midi: 73, finger: 3 }, { midi: 76, finger: 5 }],
 ];
 
@@ -60,8 +60,11 @@ const WHITE = 0xf4efe0, BLACK = 0x22222c, EDGE = 0x6a6258, PAPER = 0xe9dcb8, INK
 
 function markPosition(mark: FingerMark, geometry: ReturnType<typeof keyboardLayout>, left: number, keyW: number, top: number, whiteH: number, blackH: number): { x: number; y: number } {
   const key = geometry.keys.find((k) => k.midi === mark.midi)!;
-  const x = left + (key.x + ((mark.slot + 0.5) / mark.slotCount) * key.width) * keyW;
-  return { x, y: key.black ? top + blackH - 30 : top + whiteH - 36 };
+  // a slot is a place along the key: 0 at the front edge, the last deep between the black keys
+  const x = left + (key.x + key.width / 2) * keyW;
+  const front = (key.black ? top + blackH : top + whiteH) - 30, back = top + 28;
+  const y = front + ((back - front) * mark.slot) / (mark.slotCount - 1);
+  return { x, y };
 }
 
 /** The staff step of a natural note: 0 is the bottom line E4 of the treble staff, each step a line or space up. */
