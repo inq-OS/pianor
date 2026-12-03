@@ -264,7 +264,7 @@ Ids are `<area letter><number>` and stay fixed once given; a lesson in the conte
 |---|---|---|---|
 | Q1 | Learning a piece bar by bar | trained | learn bar by bar (ft_1_32) |
 | Q2 | Practising a hard spot slowly | trained | section repeat and tempo (core_03), practice analysis (core_10) |
-| Q3 | Sight-reading | drawn | |
+| Q3 | Sight-reading | needs a feature | first sight (ft_1_49, planned) |
 | Q4 | Playing from memory | trained | recall check (ft_1_32) |
 | Q5 | Writing music | trained | piece maker (ft_1_02) |
 | Q6 | Improvising over chords | needs a feature | |
