@@ -179,7 +179,7 @@ export const curriculumDocument: SaveDocument<Curriculum> = document<Curriculum>
 
 /** The knowledge document: evidence per topic and the lesson medals (core_14 rule 6, d325). New at version 1 with nothing to move. */
 export const knowledgeDocument: SaveDocument<Knowledge> = document<Knowledge>(
-  'knowledge', 1, [], emptyKnowledge, (value) => check('knowledge', knowledgeSchema, value) as Knowledge,
+  'knowledge', 1, [], emptyKnowledge, (value) => check('knowledge', knowledgeSchema, value),
 );
 
 /** The profile as the game holds it, split into what the profile and practice-log documents store. */

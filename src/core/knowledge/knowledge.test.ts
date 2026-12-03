@@ -33,7 +33,7 @@ describe('the knowledge document (core_14 rule 6)', () => {
   it('core_14.AC6 folding gives the same totals per topic and source as keeping every record, the inputs of the ladder', () => {
     const topics = ['B2', 'B3', 'B5', 'O1', 'E1'];
     const sources: Evidence['source'][] = ['trainer', 'lesson', 'piece'];
-    const records = Array.from({ length: 300 }, (_, n) => record(n, [topics[n % 5]!, topics[(n * 3 + 1) % 5]!].filter((t, i, a) => a.indexOf(t) === i), 4 + (n % 7), n % 5, sources[n % 3]!));
+    const records = Array.from({ length: 300 }, (_, n) => record(n, [topics[n % 5]!, topics[(n * 3 + 1) % 5]!].filter((t, i, a) => a.indexOf(t) === i), 4 + (n % 7), n % 5, sources[n % 3]));
     let kept = emptyKnowledge();
     let folded = emptyKnowledge();
     for (const r of records) {
