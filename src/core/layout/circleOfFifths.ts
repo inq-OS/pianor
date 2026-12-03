@@ -181,6 +181,11 @@ export function circleHit(layout: CircleLayout, x: number, y: number): CircleTar
   return { step, ring: 'major', fifths: at.fifths[x > at.signAt.x ? 1 : 0]! };
 }
 
+/** Whether a point is on the hub, the helm's brass boss in the middle: a press there turns the chord wheel on or off (ft_1_43). */
+export function onHub(layout: CircleLayout, x: number, y: number): boolean {
+  return Math.hypot(x - layout.cx, y - layout.cy) < layout.radii.hub;
+}
+
 /**
  * The step whose tonic a played key is, on `ring`: a G played on the major ring is G major (one sharp), on the minor ring g
  * minor (two flats). The tonic of the major key on step i is i fifths above C (7 i semitones), so the step is 7 times the

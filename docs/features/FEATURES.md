@@ -32,10 +32,10 @@ Every feature file carries `completeness: N` (an integer, 0 to 100) in its front
 | Scope | Features at 100 | Done % |  |
 |---|---|---|---|
 | MVP, iteration 0 | 15 of 19 | 88 | `##################..` |
-| Iteration 1 | 4 of 41 | 65 | `#############.......` |
+| Iteration 1 | 4 of 42 | 65 | `#############.......` |
 | Core behaviour | 0 of 13 | 69 | `##############......` |
 | Iteration not defined yet | 0 of 14 | 47 | `#########...........` |
-| Overall | 19 of 87 | 64 | `#############.......` |
+| Overall | 19 of 88 | 64 | `#############.......` |
 <!-- /docs:completeness -->
 
 ## MVP, iteration 0 (ft_0_00 to ft_0_17)
@@ -135,6 +135,7 @@ Every feature file carries `completeness: N` (an integer, 0 to 100) in its front
 | [ft_1_40](ft_1_40-place-sounds.md) | Place sounds: the quiet sounds of the knoll and the room | Light ambient sounds: wind, far waves and gulls made live in code, the fire one small free recording (CC0, about 200 KB); wind, far waves, gulls and embers on the knoll, the stove and the wind outside in the room; they follow the day's wind and the hour, fade between screens, step down under every note, fall silent in a tug or a teaching and on every play screen; one setting with four steps | medium | 80 | 1 | built: the knoll and the room; the maintainer's ear on the sounds and their loudness is open |
 | [ft_1_41](ft_1_41-quiet-music.md) | Quiet music: slow piano tunes for each time of day | Minimal background music in the places: faint piano notes in a soft hall over a humming bass, three tunes for each time of day (dawn, day, dusk, night) shuffled, with quiet between two; played live by the game's own piano, so nothing is downloaded for it; silent while the student plays; one setting on the Sound page | medium | 80 | 1 | built: the knoll and the room; the maintainer's ear on the tunes and their loudness is open |
 | [ft_1_42](ft_1_42-sound-effects.md) | Sound effects: short piano figures for what happens in the room | A few short figures on the game's own piano: a knock when a carrier comes to the door, a sparkle when a prize is given, a ring when the telephone starts ringing, and a cash-in answered on the phone (paid or declined); never over the student's playing; one setting on the Sound page | simple | 80 | 1 | built: the five figures the maintainer picked, in the room; open: key lights on the real keyboard, and the maintainer's ear in the game |
+| [ft_1_43](ft_1_43-chord-wheel.md) | Chord wheel: the chords of a key on the circle of fifths | A press on the hub of the circle of fifths turns the same wheel into a chord wheel: a frame round the chosen key's seven chords (IV I V on the major ring, ii vi iii on the minor ring, vii° one step on), each named with its Roman numeral; the staff beside it shows the key's chords; a cell played or clicked lights its chord | simple | 85 |  | built: hub switch, framed chords with numerals, chord staff, a played chord lit; open: the maintainer's look in the game |
 <!-- /docs:index -->
 
 ## Iteration not defined yet (ft_Y_XX; outlines, write a plan before starting)

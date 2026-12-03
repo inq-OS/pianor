@@ -1,4 +1,4 @@
-// Covers ft_1_28.AC1, ft_1_28.AC2, ft_1_28.AC3, ft_1_28.AC5, ft_1_28.AC7.
+// Covers ft_1_28.AC1, ft_1_28.AC2, ft_1_28.AC3, ft_1_28.AC5, ft_1_28.AC7, ft_1_43.AC1, ft_1_43.AC3, ft_1_43.AC4.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { clickButton, expectNoErrors, menuButton, openFromStand, openGame, openPiece, profileButton, sceneButton, sceneTexts, waitForScene, reachButton } from './helpers';
@@ -42,6 +42,23 @@ async function clickStep(page: Page, step: number, ring: 'major' | 'minor', dy =
   }, { s: step, r: ring, d: dy });
   await page.mouse.click(point.x, point.y);
 }
+
+/** A real click on the hub, the brass boss in the middle of the wheel. */
+async function clickHub(page: Page): Promise<void> {
+  const point = await page.evaluate(() => {
+    const scene = window.__game.scene.getScene('circle') as unknown as { layout: { cx: number; cy: number }; root: { x: number; y: number }; px: { scale: number } };
+    const element = document.querySelector('canvas')!;
+    const canvas = element.getBoundingClientRect();
+    const ratio = canvas.width / element.width;
+    return { x: canvas.left + (scene.root.x + scene.layout.cx * scene.px.scale) * ratio, y: canvas.top + (scene.root.y + scene.layout.cy * scene.px.scale) * ratio };
+  });
+  await page.mouse.click(point.x, point.y);
+}
+
+const chordState = (page: Page) => page.evaluate(() => {
+  const scene = window.__game.scene.getScene('circle') as unknown as { chordView: boolean; litChord: { numeral: string } | null; selectedKey: { fifths: number; mode: string }; playing: boolean };
+  return { chordView: scene.chordView, lit: scene.litChord?.numeral ?? null, fifths: scene.selectedKey.fifths, mode: scene.selectedKey.mode, playing: scene.playing };
+});
 
 async function newPiece(page: Page): Promise<void> {
   await expect.poll(() => menuButton(page, '+ New piece')).toBeGreaterThanOrEqual(0);
@@ -176,6 +193,39 @@ test.describe('Circle of fifths', () => {
     await clickButton(page, 'circle', await sceneButton(page, 'circle', 'Close'));
     await page.waitForFunction(() => !window.__game.scene.getScenes(true).some((s) => s.scene.key === 'circle'));
     expect(await running(page, 'practice')).toBe(true);
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_43.AC1 ft_1_43.AC3 ft_1_43.AC4 a press on the hub turns the wheel into the chord wheel: a cell plays its chord, a played chord lights its cell, another key turns it', async ({ page }) => {
+    const errors = await openGame(page);
+    await openPiece(page, 'Little Steps');
+    await openCircle(page, 'practice');
+    await clickStep(page, 0, 'major');
+    await clickHub(page);
+    // the chords of C major, played in a row from I, the I lit first
+    await expect.poll(() => chordState(page)).toMatchObject({ chordView: true, lit: 'I', fifths: 0, mode: 'major', playing: true });
+    if (SHOTS) await page.screenshot({ path: `${SHOTS}/chords-C.png` });
+    // G's cell is in the window: it plays V and stays on C major
+    await clickStep(page, 1, 'major');
+    await expect.poll(() => chordState(page)).toMatchObject({ lit: 'V', fifths: 0, playing: true });
+    // b on the minor ring two steps on is vii°
+    await clickStep(page, 2, 'minor');
+    await expect.poll(() => chordState(page)).toMatchObject({ lit: 'vii°', fifths: 0 });
+    // D minor played on the piano as F A D lights ii; the game plays nothing over it
+    await page.evaluate(() => { for (const m of [65, 69, 74]) window.__virtualDevice!.press(m, 80); });
+    await expect.poll(() => chordState(page)).toMatchObject({ lit: 'ii', fifths: 0, playing: false });
+    await page.evaluate(() => { for (const m of [65, 69, 74]) window.__virtualDevice!.release(m); });
+    // a cell outside the window turns the wheel to its key: E flat major
+    await clickStep(page, 9, 'major');
+    await expect.poll(() => chordState(page)).toMatchObject({ chordView: true, lit: 'I', fifths: -3, mode: 'major' });
+    if (SHOTS) await page.screenshot({ path: `${SHOTS}/chords-Eb.png` });
+    await page.keyboard.press('ArrowDown');
+    await expect.poll(() => chordState(page)).toMatchObject({ chordView: true, lit: 'i', fifths: -3, mode: 'minor' });
+    if (SHOTS) await page.screenshot({ path: `${SHOTS}/chords-c-minor.png` });
+    // the hub again: the scale is back
+    await clickHub(page);
+    await expect.poll(() => chordState(page)).toMatchObject({ chordView: false, lit: null });
+    await closeWithEsc(page, 'practice');
     expectNoErrors(errors);
   });
 });

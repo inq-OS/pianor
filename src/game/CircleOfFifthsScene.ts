@@ -1,10 +1,12 @@
-import { CIRCLE_SCALE_BARS, chooseKey, circleHit, circleLayout, circlePanelLayout, keyAt, moveStep, otherSpelling, spellingsOf, stepOfKey, tonicStep, withFlat, type CircleKey, type CircleLayout, type CircleRing, type CircleStep, type CircleTarget } from '../core/layout/circleOfFifths';
+import { CIRCLE_SCALE_BARS, chooseKey, circleHit, onHub, circleLayout, circlePanelLayout, keyAt, moveStep, otherSpelling, spellingsOf, stepOfKey, tonicStep, withFlat, type CircleKey, type CircleLayout, type CircleRing, type CircleStep, type CircleTarget } from '../core/layout/circleOfFifths';
 import { frameCorners } from '../core/layout/frame';
 import { pitchClass } from '../core/chart/pitch';
 import { rectCentre } from '../core/layout/rect';
 import { keyName, keyTonic } from '../core/editor/key';
 import { language } from '../core/text/language';
-import { circleScaleLayout } from '../core/trainer/staffFrame';
+import { circleChordLayout, circleScaleLayout } from '../core/trainer/staffFrame';
+import { chordCellName, chordCellPlaces, chordOnWheel, chordWindow, type ChordCell } from '../core/layout/chordWheel';
+import { keyChordChart } from '../core/trainer/keyChords';
 import { staffSpaceLimits } from '../core/layout/canvasSize';
 import { scaleChart } from '../core/trainer/scaleChart';
 import { t } from '../core/text/strings';
@@ -12,7 +14,7 @@ import type { NoteNaming } from '../core/text/noteName';
 import { contextOf } from './context';
 import { CANCELLED, closeOverlay, settleOverlay } from './scenes';
 import { recolor } from './ui/pixel/bitmap';
-import { paintWheel, WHEEL_MARGIN } from './ui/pixel/circleArt';
+import { paintNumeral, paintWheel, WHEEL_MARGIN } from './ui/pixel/circleArt';
 import { ICONS } from './ui/pixel/iconArt';
 import { ACCIDENTAL_ICONS, signatureIcon } from './ui/pixel/lengthArt';
 import { C, PALETTE } from './ui/pixel/palette';
@@ -34,6 +36,8 @@ export interface CircleData {
 const DIM_ALPHA = 0.7;
 /** One note of the scale as the game plays it: about 100 beats a minute (AX-3 provisional). */
 const NOTE_MS = 600;
+/** One chord of the chord wheel's row as the game plays it: a little longer than a scale's note, so each is heard (AX-3 provisional). */
+const CHORD_MS = 900;
 const VELOCITY = 80;
 
 /**
@@ -53,9 +57,14 @@ export class CircleOfFifthsScene extends PixelScene {
   private staff: StaffView | null = null;
   private timers: Phaser.Time.TimerEvent[] = [];
   private sounding: number[] = [];
+  /** The keys held on the piano now, for the chord wheel to name the chord they make. */
+  private held = new Set<number>();
   /** The key chosen now and whether its scale is playing (read by the end-to-end test). */
   selectedKey: CircleKey = { fifths: 0, mode: 'major' };
   playing = false;
+  /** The chord wheel (ft_1_43): on after a press on the hub, the chosen key's chords framed on the wheel; and its chord lit. */
+  chordView = false;
+  litChord: ChordCell | null = null;
 
   constructor() {
     super('circle');
@@ -67,6 +76,15 @@ export class CircleOfFifthsScene extends PixelScene {
     this.selected = this.pieceKey ? { step: stepOfKey(this.pieceKey), ring: this.pieceKey.mode } : { step: 0, ring: 'major' };
     this.selectedKey = this.pieceKey ?? { fifths: 0, mode: 'major' };
     this.playing = false;
+    // AX-3 provisional: the circle opens on the scale every time; the hub turns the chords on
+    this.chordView = false;
+    this.litChord = null;
+    this.held = new Set();
+  }
+
+  /** The chosen key's chords on the wheel, tonic first. */
+  private get chords(): ChordCell[] {
+    return chordWindow(this.selectedKey);
   }
 
   override create(): void {
@@ -78,13 +96,27 @@ export class CircleOfFifthsScene extends PixelScene {
     // the keys are this overlay's own while it is open: the arrows, Enter and Esc stop here, ahead of the computer keyboard's piano
     this.onWindowKey((e) => this.onKey(e));
     this.events.once('shutdown', contextOf(this).keyboard.onNote((event) => {
+      if (this.chordView) {
+        this.onChordKey(event.midi, event.kind === 'on' && event.velocity > 0);
+        return;
+      }
       // a played tonic takes the spelling with fewer signs, or the piece's, and never switches the spelling (only a click or an arrow does)
       if (event.kind === 'on' && event.velocity > 0) this.choose(keyAt(tonicStep(pitchClass(event.midi), this.selected.ring), this.selected.ring, this.piecePrefer), false);
     }));
     this.input.on('pointerdown', (pointer: Phaser.Input.Pointer, over: Phaser.GameObjects.GameObject[]) => {
       if (over.length > 0 || !this.layout) return;
-      const hit = circleHit(this.layout, (pointer.x - this.root.x) / this.px.scale, (pointer.y - this.root.y) / this.px.scale);
-      if (hit) this.go(hit);
+      const x = (pointer.x - this.root.x) / this.px.scale;
+      const y = (pointer.y - this.root.y) / this.px.scale;
+      if (onHub(this.layout, x, y)) {
+        this.toggleChords();
+        return;
+      }
+      const hit = circleHit(this.layout, x, y);
+      if (!hit) return;
+      // on the chord wheel a cell in the window plays its chord; a cell outside it turns the window to that key
+      const cell = this.chordView ? chordOnWheel(this.chords, hit) : null;
+      if (cell) this.playChord(cell);
+      else this.go(hit);
     });
     super.create();
   }
@@ -144,17 +176,93 @@ export class CircleOfFifthsScene extends PixelScene {
     if (other) this.choose(other, true);
   }
 
+  /** The hub pressed: the chord wheel on (the key's chords framed, played) or off (the scale again). */
+  private toggleChords(): void {
+    this.stopScale();
+    this.chordView = !this.chordView;
+    this.litChord = this.chordView ? this.chords[0]! : null;
+    this.redraw();
+    this.playScale();
+  }
+
+  /** A cell of the window clicked: its chord sounds, its cell is lit and the cursor stands on it on the staff. */
+  private playChord(cell: ChordCell): void {
+    this.stopScale();
+    this.litChord = cell;
+    this.redraw();
+    this.soundChord(cell.midi, 0, CHORD_MS);
+    this.playing = true;
+    this.staff?.setCursor(chordNotes(cell.degree - 1));
+    this.timers.push(this.time.delayedCall(CHORD_MS, () => this.endPlay()));
+  }
+
+  /**
+   * A key played or let go on the chord wheel: when the keys held make one of the key's chords, in any inversion, its cell
+   * lights and the cursor stands on it. Nothing sounds from the game and nothing is judged; a single key no longer chooses a key.
+   */
+  private onChordKey(midi: number, down: boolean): void {
+    if (down) this.held.add(midi);
+    else this.held.delete(midi);
+    if (!down) return;
+    const cell = chordOnWheel(this.chords, [...this.held]);
+    if (!cell) return;
+    this.stopScale();
+    this.litChord = cell;
+    this.redraw();
+    this.staff?.setCursor(chordNotes(cell.degree - 1));
+  }
+
   /** Choose a key: its name, signature and scale are drawn; `play` plays the scale (a click or an arrow, not a key the student played). */
   private choose(key: CircleKey, play: boolean): void {
     this.stopScale();
     this.selected = { step: stepOfKey(key), ring: key.mode };
     this.selectedKey = key;
+    if (this.chordView) this.litChord = this.chords[0]!;
     this.redraw();
     if (play) this.playScale();
   }
 
-  /** The chosen key's scale, one note at a time, with the cursor on the note that sounds. */
+  /** Sound `midi` together from `at` for `length` ms on the game's piano. */
+  private soundChord(midi: readonly number[], at: number, length: number): void {
+    const piano = contextOf(this).audio.piano;
+    this.timers.push(this.time.delayedCall(at, () => midi.forEach((m) => { piano.noteOn(m, VELOCITY); this.sounding.push(m); })));
+    this.timers.push(this.time.delayedCall(at + length - 40, () => midi.forEach((m) => piano.noteOff(m))));
+  }
+
+  /** The wheel drawn again with the chord now lit (the scene's whole picture: the staff keeps its place and size). */
+  private repaintWheel(): void {
+    this.redraw();
+  }
+
+  private endPlay(): void {
+    this.playing = false;
+    this.sounding = [];
+    this.staff?.setCursor(null);
+  }
+
+  /** The chord wheel's row: the key's chords one after another, I to vii° and I again, each lit on the wheel as it sounds. */
+  private playChords(): void {
+    this.stopScale();
+    const chart = keyChordChart(this.selectedKey.fifths, this.selectedKey.mode);
+    const cells = this.chords;
+    this.playing = true;
+    for (let k = 0; k * 3 < chart.notes.length; k++) {
+      this.soundChord(chart.notes.slice(k * 3, k * 3 + 3).map((n) => n.midi), k * CHORD_MS, CHORD_MS);
+      this.timers.push(this.time.delayedCall(k * CHORD_MS, () => {
+        this.litChord = cells[k % cells.length]!;
+        this.repaintWheel();
+        this.staff?.setCursor(chordNotes(k));
+      }));
+    }
+    this.timers.push(this.time.delayedCall((chart.notes.length / 3) * CHORD_MS, () => this.endPlay()));
+  }
+
+  /** The chosen key's scale, one note at a time, with the cursor on the note that sounds; on the chord wheel, its chords. */
   private playScale(): void {
+    if (this.chordView) {
+      this.playChords();
+      return;
+    }
     this.stopScale();
     const piano = contextOf(this).audio.piano;
     const notes = scaleChart(this.selectedKey.fifths, this.selectedKey.mode).notes;
@@ -220,11 +328,20 @@ export class CircleOfFifthsScene extends PixelScene {
     const circle = circleLayout({ cx, cy, radius }, naming, this.prefer);
     this.layout = circle;
     const marked = this.pieceKey ? stepOfKey(this.pieceKey) : null;
-    const wheel = paintWheel(circle, { selected: { ...this.selected, fifths: this.selectedKey.fifths }, marked });
+    const cells = this.chordView ? this.chords : null;
+    const lit = this.litChord;
+    const wheel = paintWheel(circle, cells && lit
+      ? { selected: { step: lit.step, ring: lit.ring }, marked, window: { cells, plate: this.selected.step } }
+      : { selected: { ...this.selected, fifths: this.selectedKey.fifths }, marked });
     this.root.add(new PixelImage(this, cx - (wheel.width - 1) / 2, cy - (wheel.height - 1) / 2, wheel));
     for (const step of circle.steps) {
-      this.name(step.major, step.majorAt, C.ink, this.dimmed(step));
-      this.name(step.minor, step.minorAt, C.featherStreak);
+      const major = cells?.find((c) => c.step === step.index && c.ring === 'major');
+      const minor = cells?.find((c) => c.step === step.index && c.ring === 'minor');
+      // on the chord wheel a cell in the window names its chord over its numeral; the cells outside it are named in mid brown
+      if (major) this.chordName(major, circle, C.ink, naming);
+      else this.name(step.major, step.majorAt, cells ? C.brown : C.ink, cells ? null : this.dimmed(step));
+      if (minor) this.chordName(minor, circle, C.featherStreak, naming);
+      else this.name(step.minor, step.minorAt, cells ? C.brown : C.featherStreak);
       this.signs(step.signs, step.signAt);
     }
 
@@ -246,10 +363,24 @@ export class CircleOfFifthsScene extends PixelScene {
 
     // one staff for every key, so choosing another key never moves or resizes it
     const room = layout.staff;
-    const staffLayout = circleScaleLayout(this.selectedKey.fifths, this.selectedKey.mode, {
+    const staffOptions = {
       viewport: { width: room.w * scale, height: room.h * scale }, ...staffSpaceLimits(this.scale.zoom), barsPerLine: CIRCLE_SCALE_BARS, staffGap: profiles.staffGap, noteNaming: naming,
-    });
-    this.staff = new StaffView(this, staffLayout, undefined, { noteNames: false, fingers: false }, { x: this.root.x + room.x * scale, y: this.root.y + room.y * scale });
+    };
+    // on the chord wheel the staff shows the key's chords, each with its numeral under it, in place of the scale
+    const staffLayout = this.chordView
+      ? circleChordLayout(this.selectedKey.fifths, this.selectedKey.mode, staffOptions)
+      : circleScaleLayout(this.selectedKey.fifths, this.selectedKey.mode, staffOptions);
+    this.staff = new StaffView(this, staffLayout, undefined, { noteNames: this.chordView, fingers: false }, { x: this.root.x + room.x * scale, y: this.root.y + room.y * scale });
+  }
+
+  /** A chord's name on its cell (`chordCellName`, its flat as the flat sign) with its Roman numeral nearer the hub, in the bow's dark red. */
+  private chordName(cell: ChordCell, circle: CircleLayout, color: number, naming: NoteNaming): void {
+    const at = chordCellPlaces(circle, cell);
+    const text = new PixelText(this, 0, 0, withFlat(chordCellName(cell, naming)), { color, keepCase: true });
+    text.setPosition(Math.round(at.name.x - text.width / 2), Math.round(at.name.y - 3));
+    this.root.add(text);
+    const numeral = paintNumeral(cell.numeral, C.redDark);
+    this.root.add(new PixelImage(this, Math.round(at.numeral.x - numeral.width / 2), Math.round(at.numeral.y - 3), numeral));
   }
 
   /** On the chosen two-spelling step, which of its two major names is not the spelling chosen (drawn dim), or none. */
@@ -293,6 +424,11 @@ export class CircleOfFifthsScene extends PixelScene {
     this.staff = null;
     this.layout = null;
   }
+}
+
+/** The notes of the chord wheel staff's chord `k` (three to a chord, in the row's order), for the cursor. */
+function chordNotes(k: number): number[] {
+  return [3 * k, 3 * k + 1, 3 * k + 2];
 }
 
 /**
