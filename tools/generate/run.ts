@@ -5,7 +5,7 @@ import { pieceMetaSchema, type LevelDefinition } from '../../src/core/chart/inde
 import { checkPieceFolder, listPieceFolders } from '../piece/folder.ts';
 import { loadLevelsFile } from '../piece/levels.ts';
 import { GENERATOR_KINDS, BadRequest, GenerateError, generatePiece, regenerate, type GenerateRequest, type Generated, type GeneratorKind } from './index.ts';
-import { referenceWindows } from './similarity.ts';
+import { referenceWindows } from '../../src/core/generate/similarity.ts';
 
 /** Where a CLI writes its lines. */
 export interface Output {
