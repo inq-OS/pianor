@@ -17,7 +17,7 @@ const wrapBy = (perRow: number) => (text: string, width: number): string[] => {
 const wrap = wrapBy(6);
 const AREA = { w: 320, h: 124 };
 
-describe('the spoken line, in pages (ft_1_22.AC1, WP-09 look)', () => {
+describe('the spoken line, in pages (ft_1_22.AC1 look)', () => {
   it('a short line is one page of one row', () => {
     expect(talkPages('Ma kuulan.', wrap)).toEqual([['Ma kuulan.']]);
   });

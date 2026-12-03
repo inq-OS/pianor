@@ -30,7 +30,7 @@ describe('every character in content/characters (ft_1_22.AC2)', () => {
         for (const id of ids ?? []) {
           const meta = pieces.get(id);
           expect(meta, `${c.id}: phrase ${id}`).toBeDefined();
-          // A phrase's difficulty is its tug level (d138), its style the character's (WP-02 section 3),
+          // A phrase's difficulty is its tug level (d138), its style the character's,
           // unless it is an original piece the maintainer approved for the game (d272).
           expect(meta!.difficulty, `${id} difficulty`).toBe(Number(level));
           const approvedOriginal = meta!.status === 'approved' && meta!.styles.includes('original');
@@ -127,7 +127,7 @@ describe('the prize ladder (ft_1_21.AC18)', () => {
   });
 });
 
-describe("Puuvaim, the first character (WP-11)", () => {
+describe("Puuvaim, the first character", () => {
   it('is a folk spirit on the knoll whose conversation teaches its level 1 phrase and passes the AX-0 test (ft_1_22.AC1)', () => {
     const raw = Object.entries(characters).find(([p]) => fileId(p) === 'puuvaim')![1];
     const puuvaim = characterDefSchema.parse(raw);

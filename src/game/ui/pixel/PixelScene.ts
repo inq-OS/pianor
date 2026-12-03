@@ -483,7 +483,7 @@ export abstract class PixelScene extends Phaser.Scene {
   }
 
   /**
-   * The teacher's register (WP-14, d145): the song book bound in green cloth, laid over the whole main area, and what is
+   * The teacher's register (d145): the song book bound in green cloth, laid over the whole main area, and what is
    * written from here on in ink. Returns its pages, for what is written in it.
    */
   protected register(): RegisterLayout {

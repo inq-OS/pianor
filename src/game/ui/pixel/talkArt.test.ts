@@ -10,7 +10,7 @@ const colours = (pixels: Uint8Array): Set<number> => new Set([...pixels].filter(
 
 afterEach(() => setLanguage('et'));
 
-describe('the conversation\'s look (ft_1_22.AC1, WP-09 painter part, take A2)', () => {
+describe('the conversation\'s look (ft_1_22.AC1, take A2)', () => {
   it('every speaker has their own colour, as in MI2: the student white, Kiur gold, each character its own', () => {
     expect(talkColour('student')).toBe(C.white);
     expect(talkColour('kiur')).toBe(C.goldLight);
@@ -92,7 +92,7 @@ describe('the conversation\'s look (ft_1_22.AC1, WP-09 painter part, take A2)', 
   });
 });
 
-describe("a scene script's line colour (ft_1_24, WP-07)", () => {
+describe("a scene script's line colour (ft_1_24)", () => {
   const characters = [{ id: 'puuvaim', actor: 'puuvaim' }, { id: 'someone', actor: 'someone-figure' }];
   it('ft_1_24.AC6 Kiur speaks in his gold, a character in its own colour found by its actor, anyone else in the fallback', () => {
     expect(scriptInk('kiur', characters)).toBe(TALK_INK.kiur);

@@ -1,12 +1,12 @@
 /**
- * The dialogue engine (ft_1_22, WP-09; contract A.6): steps a `Conversation` over what the player's world knows, and its
- * linter with the AX-0 test (every branch reaches playing or leaving within 4 presses). Pure: the caller (the scene, WP-09's
- * 10x dev part) draws each step and hands the effects to the world state (WP-08) and the exchange (WP-10).
+ * The dialogue engine (ft_1_22; contract A.6): steps a `Conversation` over what the player's world knows, and its
+ * linter with the AX-0 test (every branch reaches playing or leaving within 4 presses). Pure: the caller (the scene
+ * 10x dev part) draws each step and hands the effects to the world state and the exchange.
  */
 import type { CharacterId, ItemId, NodeId, PieceId, StringKey } from '../contracts';
 import type { Choice, Condition, Conversation, ConversationNode, Effect, Speaker } from './conversation';
 
-/** What a conversation's conditions read: the player's world (WP-08's `WorldState` gives most of it) and settings. */
+/** What a conversation's conditions read: the player's world (the `WorldState` gives most of it) and settings. */
 export interface TalkFacts {
   readonly flags: readonly string[];
   readonly items: readonly ItemId[];
@@ -129,7 +129,7 @@ export interface TalkLintIssue {
 const MAX_PRESSES = 4;
 
 /**
- * Checks a conversation (WP-09's linter, A.6): the start and every target exist, every node is reachable, no node has both
+ * Checks a conversation (the linter, A.6): the start and every target exist, every node is reachable, no node has both
  * choices and `next`, a node with an outcome has one and nothing after it (unless a condition can skip it), every key is
  * known (with `hasKey`), not every choice of a node has a condition, every node can reach playing or leaving by a way no condition hides,
  * and every

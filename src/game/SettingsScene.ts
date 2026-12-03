@@ -16,7 +16,7 @@ import { PixelScene, type ToolbarItem } from './ui/pixel/PixelScene';
 import { shareRows } from '../core/layout/shareRows';
 import { BOOK_PAGE, bookPages } from '../core/layout/bookPages';
 import type { Rect } from '../core/layout/rect';
-import { SYMBOL_HEIGHT, SYMBOL_WIDTH, ambienceSymbol, musicSymbol, barNumbersSymbol, barsSymbol, beatLaneSymbol, chordLabelsSymbol, durationSymbol, fingersSymbol, keyLightsAfterSymbol, keyLightsSymbol, learnHandsSymbol, learnStepSymbol, linesSymbol, liveTempoSymbol, markersFromSymbol, markersSymbol, namingSymbol, paceClickSymbol, scoreSymbol, staffGapSymbol, followSymbol } from './ui/pixel/settingArt';
+import { SYMBOL_HEIGHT, SYMBOL_WIDTH, ambienceSymbol, effectsSymbol, musicSymbol, barNumbersSymbol, barsSymbol, beatLaneSymbol, chordLabelsSymbol, durationSymbol, fingersSymbol, keyLightsAfterSymbol, keyLightsSymbol, learnHandsSymbol, learnStepSymbol, linesSymbol, liveTempoSymbol, markersFromSymbol, markersSymbol, namingSymbol, paceClickSymbol, scoreSymbol, staffGapSymbol, followSymbol } from './ui/pixel/settingArt';
 import { freshData, startScene } from './scenes';
 import { TOOL_ICONS } from './ui/pixel/toolArt';
 import { ICONS } from './ui/pixel/iconArt';
@@ -24,6 +24,7 @@ import { ICONS } from './ui/pixel/iconArt';
 const MARGIN = 12;
 /** The tooltip of each step of the place sounds. */
 const AMBIENCE_LABELS: Readonly<Record<AmbienceVolume, StringKey>> = { 0: 'settings.ambienceOff', 1: 'settings.ambienceQuiet', 2: 'settings.ambienceMiddle', 3: 'settings.ambienceLoud' };
+const EFFECTS_LABELS: Readonly<Record<AmbienceVolume, StringKey>> = { 0: 'settings.effectsOff', 1: 'settings.effectsQuiet', 2: 'settings.effectsMiddle', 3: 'settings.effectsLoud' };
 const MUSIC_LABELS: Readonly<Record<AmbienceVolume, StringKey>> = { 0: 'settings.musicOff', 1: 'settings.musicQuiet', 2: 'settings.musicMiddle', 3: 'settings.musicLoud' };
 /** Under the top left corner vine's arm, as on the main menu. */
 const TITLE_Y = 14;
@@ -362,6 +363,14 @@ export class SettingsScene extends PixelScene {
     // how loud the quiet music is (ft_1_41): the same steps in the same order, never heard while playing
     const music = AMBIENCE_VOLUMES.map((value): Choice<AmbienceVolume> => ({ value, label: t(MUSIC_LABELS[value]), symbol: musicSymbol(value) }));
     this.setting(0, 1, t('settings.music'), music, profiles.musicVolume, (value) => profiles.updateMusicVolume(value));
+    // how loud the sound effects are (ft_1_42): the knock at the door, the telephone, the prize; the same steps again
+    const effects = AMBIENCE_VOLUMES.map((value): Choice<AmbienceVolume> => ({ value, label: t(EFFECTS_LABELS[value]), symbol: effectsSymbol(value) }));
+    // a press plays the prize's sparkle at the new step, so the step is heard (ergonomics review)
+    this.setting(0, 2, t('settings.effects'), effects, profiles.effectsVolume, async (value) => {
+      const saved = await profiles.updateEffectsVolume(value);
+      if (saved) contextOf(this).soundEffects?.play('prize');
+      return saved;
+    });
   }
 
 }

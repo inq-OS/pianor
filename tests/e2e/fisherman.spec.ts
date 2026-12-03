@@ -1,4 +1,4 @@
-// Covers ft_1_22.AC1 and AC10 for the second character, the Prangli fisherman (WP-17): he stands at the port, is "???"
+// Covers ft_1_22.AC1 and AC10 for the second character, the Prangli fisherman: he stands at the port, is "???"
 // until asked who he is, and tells where his first tune comes from before teaching it.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
@@ -33,7 +33,7 @@ async function pressToChoices(page: Page): Promise<void> {
   }
 }
 
-test.describe('the Prangli fisherman at the port (WP-17)', () => {
+test.describe('the Prangli fisherman at the port', () => {
   test('ft_1_22.AC10 the fisherman is "???" until asked who he is; then his name shows and he tells about his first tune', async ({ page }) => {
     const errors = await openPort(page);
     expect(await sceneButton(page, 'port', 'Fisherman')).toBe(-1);

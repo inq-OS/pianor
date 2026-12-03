@@ -1,5 +1,5 @@
 /**
- * The four save documents of a player (core_11, WP-03; d136; contract A.2): `profile`, `practiceLog`, `world` and
+ * The four save documents of a player (core_11; d136; contract A.2): `profile`, `practiceLog`, `world` and
  * `curriculum`, each with its own `schemaVersion` (starting at 1), its own frozen migration steps and golden fixtures
  * (`tests/fixtures/saves/documents/`). The repository (`src/core/progression/repository.ts`) reads and writes them, one
  * key each, through `KeyValueStore`. Pure: no storage here.
@@ -128,7 +128,7 @@ const worldStateSchema = z.object({
   wandererGifts: z.array(z.object({ day, wanderer: z.string().min(1), item: z.string().min(1) })).exactOptional(),
 });
 
-/** The world document: `WorldState` (ft_1_25, WP-08; contract A.8). */
+/** The world document: `WorldState` (ft_1_25; contract A.8). */
 export const worldDocument: SaveDocument<WorldState> = document<WorldState>(
   'world', 1, [], () => ({ flags: [], items: [], met: {}, teacherVisits: [] }), (value) => check('world', worldStateSchema, value),
 );
@@ -171,7 +171,7 @@ const curriculumSchema = z.object({
   }).exactOptional(),
 });
 
-/** The curriculum document: `Curriculum` (core_12, WP-04; contract A.12). Base 85 by d139. */
+/** The curriculum document: `Curriculum` (core_12; contract A.12). Base 85 by d139. */
 export const curriculumDocument: SaveDocument<Curriculum> = document<Curriculum>(
   'curriculum', 1, [], () => ({ base: 85, pieces: [], calendar: [] }), (value) => check('curriculum', curriculumSchema, value),
 );

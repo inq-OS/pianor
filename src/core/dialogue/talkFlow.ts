@@ -1,5 +1,5 @@
 /**
- * The conversation as it is shown (ft_1_22.AC1, WP-09): the steps of the dialogue engine (`talk.ts`) in the order the
+ * The conversation as it is shown (ft_1_22.AC1): the steps of the dialogue engine (`talk.ts`) in the order the
  * student sees them, in the manner of MI2. A line is shown a page at a time and a press turns the page; after a line's
  * last page its choices show and only a choice goes on; the chosen choice is said by the student first; a node with no
  * choices goes on by a press. Pure: the scene draws `TalkFlow` and passes presses and choices in; `pages` says how many

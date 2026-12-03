@@ -1,5 +1,5 @@
 /**
- * The tug as a scene plays it (ft_1_21, WP-13, on WP-10's `tug.ts`): which chart bars a turn plays, the fact said after
+ * The tug as a scene plays it (ft_1_21, on `tug.ts`): which chart bars a turn plays, the fact said after
  * each exchange, and what a finished tug leaves behind: the character's record and its item in the world (A.8), and the
  * tug record with its XP in the profile (AC9). Pure.
  */

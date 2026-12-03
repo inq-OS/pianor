@@ -1,4 +1,4 @@
-// Covers ft_1_27.AC2 (WP-15): the teacher's galleon comes in to the southern harbour and she goes ashore, on WP-07's interpreter.
+// Covers ft_1_27.AC2: the teacher's galleon comes in to the southern harbour and she goes ashore, on the script interpreter.
 import { describe, expect, it } from 'vitest';
 import port from '../../../content/scenes/port.json';
 import teacherArrives from '../../../content/scripts/teacher-arrives.json';
@@ -26,7 +26,7 @@ function playToEnd(): { run: ScriptRun; frames: ScriptRun[] } {
   return { run: step.run, frames };
 }
 
-describe('the teacher arrives at the southern harbour (ft_1_27.AC2, WP-15)', () => {
+describe('the teacher arrives at the southern harbour (ft_1_27.AC2)', () => {
   it('ft_1_27.AC2 runs clean in the harbour, the southern docks, and not at the north jetty', () => {
     expect(scene.id).toBe('port');
     expect(script.skippable).toBe(true);

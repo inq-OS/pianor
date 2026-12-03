@@ -1,5 +1,5 @@
 /**
- * The plays of the practice log as `PlayResult`s (core_12, WP-04). Each hand's measure is summed from the bars' per-hand
+ * The plays of the practice log as `PlayResult`s (core_12). Each hand's measure is summed from the bars' per-hand
  * shares (core_12.AC2); a play with a bar kept before those existed has no hands (`hands: {}`). The score is folded from the
  * bars' totals either way.
  */

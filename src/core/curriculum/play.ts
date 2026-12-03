@@ -1,6 +1,6 @@
 /**
- * `PlayResult` and `PieceStatus` (core_12, WP-04; d139; contract A.11): every play's measured parts and score, and each
- * curriculum piece's level, trend, expected level, colour and medal. WP-01 delivers the types only.
+ * `PlayResult` and `PieceStatus` (core_12; d139; contract A.11): every play's measured parts and score, and each
+ * curriculum piece's level, trend, expected level, colour and medal. Only the types are here.
  */
 import type { DayString, Hand, PieceId } from '../contracts';
 

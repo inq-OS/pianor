@@ -1,5 +1,5 @@
 /**
- * The script interpreter (ft_1_24.AC6, WP-07; contract A.7): steps a `Script` through screen time and says what the stage
+ * The script interpreter (ft_1_24.AC6; contract A.7): steps a `Script` through screen time and says what the stage
  * looks like at every moment. Pure: the scene (`src/game/adventure/`) feeds it the frame's milliseconds and presses, draws
  * `scriptView`, and carries out the events (a phrase to play, an item given). The same total time in any number of steps
  * gives the same stage, so nothing depends on the frame rate.

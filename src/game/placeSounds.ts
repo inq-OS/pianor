@@ -31,6 +31,11 @@ export class PlaceSounds {
 
   constructor(private readonly sound: AmbienceSound, private readonly options: PlaceSoundsOptions) {}
 
+  /** True while the student plays or something is played over the scene: no effect is heard then (ft_1_42). */
+  get quiet(): boolean {
+    return this.playing || this.hushed;
+  }
+
   /** A screen opened: its place's sounds fade in, or silence on a screen without any. */
   enter(sceneKey: string): void {
     const place = ambientPlace(sceneKey);

@@ -1,5 +1,6 @@
 import { DEFAULT_AMBIENCE_VOLUME, type AmbienceVolume } from '../../core/sound/ambience';
 import { DEFAULT_MUSIC_VOLUME, type MusicVolume } from '../../core/sound/music';
+import { DEFAULT_EFFECTS_VOLUME, type EffectsVolume } from '../../core/sound/effects';
 import { earTrainerSettingsSchema, type EarTrainerSettings } from '../../core/trainer/earSettings';
 import { DEFAULT_LEARN_SETTINGS, START_PROGRESS, learnProgressSchema, learnSettingsSchema, type LearnProgress, type LearnSettings } from '../../core/learn/progress';
 import { t } from '../../core/text/strings';
@@ -263,6 +264,18 @@ export class ProfileService {
     return this.persist();
   }
 
+  /** How loud the sound effects are for the active player (ft_1_42). */
+  get effectsVolume(): EffectsVolume {
+    return (this.active.settings.effects ?? DEFAULT_EFFECTS_VOLUME) as EffectsVolume;
+  }
+
+  /** Change how loud the sound effects are and save; like `updateAmbienceVolume`. */
+  async updateEffectsVolume(volume: EffectsVolume): Promise<boolean> {
+    const value = profileSettingsSchema.shape.effects.parse(volume);
+    this.active = { ...this.active, settings: { ...this.active.settings, effects: value } };
+    return this.persist();
+  }
+
   /** Change the key-light hints and save; like `updateStaffSettings` (ft_Y_06.AC3). */
   async updateKeyLights(change: Partial<KeyLightSettings>): Promise<boolean> {
     return this.updateSetting('keyLights', keyLightSettingsSchema, change);
@@ -508,7 +521,7 @@ export class ProfileService {
     return loaded?.ok ? loaded.value : null;
   }
 
-  /** A player's world (ft_1_25, WP-08; the `world` save document): what happened on Keri; null when it cannot be read. */
+  /** A player's world (ft_1_25; the `world` save document): what happened on Keri; null when it cannot be read. */
   async worldOf(id: string): Promise<WorldState | null> {
     const loaded = await this.options.repository.loadDocument(id, 'world').catch(() => null);
     return loaded?.ok ? loaded.value : null;

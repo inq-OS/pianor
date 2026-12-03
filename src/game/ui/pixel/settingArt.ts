@@ -526,6 +526,19 @@ export function keyLightsAfterSymbol(misses: number): Bitmap {
  * as it is louder; off, no arcs and struck out. AX-3 provisional: the picture.
  */
 /** How loud the music is (ft_1_41): a pair of beamed notes, and one to three sound arcs as the place sounds'; off, struck out. AX-3 provisional: the picture. */
+/** How loud the sound effects are (ft_1_42): a small bell, and one to three sound arcs as the music's; off, struck out. AX-3 provisional: the picture. */
+export function effectsSymbol(volume: 0 | 1 | 2 | 3): Bitmap {
+  const b = paper();
+  // the bell: a handle, a dome widening to its lip, and the clapper under it
+  const bell = ['.....##.....', '....####....', '...######...', '..########..', '..########..', '..########..', '.##########.', '.##########.', '############', '.....##.....'];
+  bell.forEach((row, y) => [...row].forEach((bit, x) => { if (bit === '#') put(b, 3 + x, 5 + y, INK); }));
+  for (let i = 0; i < volume; i++) {
+    for (let y = -5; y <= 5; y++) for (let w = 0; w < 2; w++) put(b, 20 + i * 4 + 2 - Math.round((y * y) / 12) + w, 11 + y, C.blue);
+  }
+  if (volume === 0) struck(b, 6, 3, 17);
+  return b;
+}
+
 export function musicSymbol(volume: 0 | 1 | 2 | 3): Bitmap {
   const b = paper();
   // two note heads, their stems and the beam joining them

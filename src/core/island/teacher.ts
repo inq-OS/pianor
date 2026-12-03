@@ -1,5 +1,5 @@
 /**
- * The teacher's check-up (ft_1_27.AC2, ft_1_25.AC4; WP-15; plan 5.2): which pieces the teacher checks today, the turn plan of the
+ * The teacher's check-up (ft_1_27.AC2, ft_1_25.AC4; plan 5.2): which pieces the teacher checks today, the turn plan of the
  * check-up (the student plays the curriculum piece once), the verdict and lines from the measured result against the
  * expected level (AX-2.1), and the visit in the world document (A.8 `teacherVisits`). The teacher lands on a deadline day or on
  * the day the student asked for the test (a `test` entry in the curriculum's calendar). AX-3 provisional.

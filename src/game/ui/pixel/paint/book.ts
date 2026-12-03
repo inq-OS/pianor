@@ -38,7 +38,7 @@ const RIBBON = SILK[0]!;
 export const BOOK_PALETTE: readonly number[] = [0x000000, ...COVER, ...BRASS, ...PAGE, ...SILK.flat(), ...WORN];
 
 /**
- * The teacher's register (WP-14, d145): the same book bound in bottle-green cloth, as an old school register is. Its
+ * The teacher's register (d145): the same book bound in bottle-green cloth, as an old school register is. Its
  * places are the song book's, so one painted book takes either palette.
  */
 /** The register's worn leather, green gone grey, as many tones as the song book's so the places match. */

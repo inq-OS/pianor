@@ -42,12 +42,12 @@ export const scenarioSchema = z
     scoreView: z.enum(['off', 'colour', 'number']).default('colour'),
     /**
      * What is played: `practice` (a piece card of the menu), or `teacher` (`piece` put on the player's curriculum, practised like
-     * `practice` for every run, then the teacher's screen with its measured status, ft_1_26, WP-14), or `script` (`script`
-     * run in the adventure scene `scene` until it ends, nothing played by the player; ft_1_24.AC6, WP-07), or `challenge`
+     * `practice` for every run, then the teacher's screen with its measured status, ft_1_26), or `script` (`script`
+     * run in the adventure scene `scene` until it ends, nothing played by the player; ft_1_24.AC6), or `challenge`
      * (`piece`, a character's phrase, practised like `practice` for every run so the gate opens, then the character met in
-     * its scene, its tug picked in its talk and played to the end; ft_1_21.AC10, WP-13), or `week` (`piece` put on the
+     * its scene, its tug picked in its talk and played to the end; ft_1_21.AC10), or `week` (`piece` put on the
      * curriculum, due today, with a play on each of the six days before (synthetic), practised like `practice` for every run,
-     * then the room, where the teacher asks for it and hears it played once: her check-up; ft_1_27.AC2, WP-15).
+     * then the room, where the teacher asks for it and hears it played once: her check-up; ft_1_27.AC2).
      */
     activity: z.enum(['practice', 'teacher', 'script', 'challenge', 'week']).default('practice'),
     /** The adventure scene a `script` scenario opens (`content/scenes/<id>.json`). */

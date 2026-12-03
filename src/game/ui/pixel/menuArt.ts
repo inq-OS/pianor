@@ -128,7 +128,7 @@ export function activeMark(): Bitmap {
 }
 
 /**
- * The academic hat at the scroll's head, between the keyboard and the gear (ft_1_26.AC1, WP-14, d145; picked
+ * The academic hat at the scroll's head, between the keyboard and the gear (ft_1_26.AC1, d145; picked
  * painted): a mortarboard seen a little from above, its board lit from the upper left, the cap under
  * it, and a gold tassel hanging from the button over its right edge. 16 by 13 cells, in the game's colours.
  */

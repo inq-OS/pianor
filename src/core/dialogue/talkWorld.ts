@@ -1,7 +1,7 @@
 /**
- * What a conversation reads from the player's world and what its effects write back (ft_1_22.AC1, WP-09 on WP-08's
- * `WorldState`). Pure. Only the flag and item effects change the world here; the outcomes (`teach`, `tug`, `checkup`,
- * `leave`) are the scene's to start, and `teach` and the tug write their own records (WP-12, WP-13).
+ * What a conversation reads from the player's world and what its effects write back (ft_1_22.AC1;
+ * the `WorldState`). Pure. Only the flag and item effects change the world here; the outcomes (`teach`, `tug`, `checkup`,
+ * `leave`) are the scene's to start, and `teach` and the tug write their own records.
  */
 import type { WorldState } from '../island/worldState';
 import type { Effect } from './conversation';

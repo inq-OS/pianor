@@ -1,4 +1,4 @@
-// Covers ft_1_22.AC1 and AC10 (WP-09): pressing a character opens a conversation over the scene; choices by mouse and keys.
+// Covers ft_1_22.AC1 and AC10: pressing a character opens a conversation over the scene; choices by mouse and keys.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { activeScenes, clickButton, expectNoErrors, letGameRun, openGame, sceneButton, waitForScene, type PageErrors } from './helpers';
@@ -11,7 +11,7 @@ const world = (page: Page) => page.evaluate(async () => {
   return (await profiles.worldOf(profiles.profile.id)) as { flags: string[]; met: Record<string, unknown> };
 });
 
-/** The knoll with its characters standing (`?actors=1`; later they come by presence, WP-11). */
+/** The knoll with its characters standing (`?actors=1`; later they come by presence). */
 async function openKnoll(page: Page): Promise<PageErrors> {
   const errors = await openGame(page, '?actors=1');
   await page.evaluate(() => {
@@ -32,7 +32,7 @@ async function pressToChoices(page: Page): Promise<void> {
   }
 }
 
-test.describe('a conversation in the scene (ft_1_22.AC1, WP-09)', () => {
+test.describe('a conversation in the scene (ft_1_22.AC1)', () => {
   test('ft_1_22.AC1 pressing Puuvaim opens his greeting and his music; Space turns the lines; his choices show over the band; leaving closes it and he remembers', async ({ page }) => {
     const errors = await openKnoll(page);
     // click the tree spirit where he stands: not asked who he is yet, he is "???" (ft_1_22.AC10)

@@ -668,3 +668,19 @@ Check: `src/core/errands/snippetErrand.test.ts` "ft_Y_21.AC2 a change from the p
 The place sounds' setting stands on a third page, turned to by a loudspeaker action in the strip beside the Learning one; both page actions are pictures, their names in the tooltip, so the strip keeps room for the password key and the keyboard switch.
 
 Check: `tests/e2e/place-sounds.spec.ts` "ft_1_40.AC4 the settings book steps the place sounds and keeps the step for the player"
+
+## d323
+
+**The choices a student feels in the middle of play are changed where the play is, not on the Settings screen.** Features: ft_1_20, ft_1_32, ft_0_16.
+
+The learning choices (step bars, markers, where markers start, hands apart, live tempo, pace click) sit in the learning bubble, and the staff look (lines, staff gap, bar numbers, score view) and when the music moves on sit in a Staff option of the practice bubble, whose choices open on the outer ring so the change shows on the staff at once. They go on the bubble's second page, so no slot changes its meaning on a screen. Settings keeps every one of them as a copy, and keeps the set-once choices (key lights, chord labels, finger numbers, note naming, sound). The piece maker gets no preference of its own.
+
+Check: untestable: where a control sits; each moved choice has a test that the bubble and Settings write the same saved value.
+
+## d324
+
+**The bubble is one ring of at most eight slots and has no second page.** Features: ft_1_20.
+
+A screen with more actions than eight groups the rare ones under one slot whose choices open on the outer ring round it, so a student always knows where they are: the ring they opened. The strip's More button keeps opening the same ring. This changes d282's "more than eight options make the last slot More", and d323's Staff option is a group slot, not a second page.
+
+Check: untestable: not built yet; the builder's tag in ft_1_20 adds the test (ft_1_20.AC19, AC27).

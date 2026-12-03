@@ -1,5 +1,5 @@
 /**
- * Idle detector for a practice run (WP-X). Once more than one bar has passed without a key press, the player is idle,
+ * Idle detector for a practice run. Once more than one bar has passed without a key press, the player is idle,
  * and each bar's first click (its downbeat, counted from tick 0) bites once, until the next key press.
  * Pure: the caller passes the time in ticks, so the tests run on a fake clock (core time is in ticks, never frames).
  */

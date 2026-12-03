@@ -1,5 +1,5 @@
 /**
- * What Kiur says and when (ft_1_27.AC3, AC4; ft_1_25.AC5; WP-15; plan F14 and 4.8): one pure function from the curriculum
+ * What Kiur says and when (ft_1_27.AC3, AC4; ft_1_25.AC5; plan F14 and 4.8): one pure function from the curriculum
  * statuses (A.11) to the forced piece, how often Kiur reminds of it and whether Kiur flies to the shoulder; one from that
  * advice, the occasion and today's heads-ups (A.9) to the lines Kiur says now. Every line names the piece and the measured
  * gap (AX-2.1). Numbers in content/world/kiur.json. AX-3 provisional until the students have played it.
@@ -27,7 +27,7 @@ export function parseKiurRules(raw: unknown): KiurRules {
 /** The defaults; content/world/kiur.json holds the same (a test keeps them equal). */
 export const DEFAULT_KIUR_RULES: KiurRules = {
   schemaVersion: 1,
-  note: 'AX-3 provisional (ft_1_27.AC3, WP-15). The gap is the expected level minus the predicted one at the deadline (or minus the level today, before there is a trend), rounded to whole points. Under dailyFromGap Kiur does not remind; from it, once a day; above everyVisitAboveGap, on every visit. A piece with no level yet (under the minimum of plays) is reminded once a day.',
+  note: 'AX-3 provisional (ft_1_27.AC3). The gap is the expected level minus the predicted one at the deadline (or minus the level today, before there is a trend), rounded to whole points. Under dailyFromGap Kiur does not remind; from it, once a day; above everyVisitAboveGap, on every visit. A piece with no level yet (under the minimum of plays) is reminded once a day.',
   dailyFromGap: 1,
   everyVisitAboveGap: 5,
 };

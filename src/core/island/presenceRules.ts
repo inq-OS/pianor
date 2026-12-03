@@ -1,5 +1,5 @@
 /**
- * Who is where today (ft_1_25, WP-08; contract A.9): one pure function from the player's practice, world document and
+ * Who is where today (ft_1_25; contract A.9): one pure function from the player's practice, world document and
  * curriculum to every character's whereabouts, with a seeded daily draw, so the same day gives the same answer. Numbers
  * in content/world/presence.json. AX-3 provisional until the students have played it.
  */
@@ -33,7 +33,7 @@ export function parsePresenceRules(raw: unknown): PresenceRules {
 /** The defaults; content/world/presence.json holds the same (a test keeps them equal). */
 export const DEFAULT_PRESENCE_RULES: PresenceRules = {
   schemaVersion: 1,
-  note: 'AX-3 provisional (ft_1_25, WP-08). appearChance: the chance an eligible character turns up on a day; maxDaysAway: at most that many days in a row away once eligible (AC2); boatDays: the teacher\'s boat is on the map that many days before a deadline (AC4).',
+  note: 'AX-3 provisional (ft_1_25). appearChance: the chance an eligible character turns up on a day; maxDaysAway: at most that many days in a row away once eligible (AC2); boatDays: the teacher\'s boat is on the map that many days before a deadline (AC4).',
   appearChance: 0.5,
   maxDaysAway: 3,
   boatDays: 7,
@@ -109,7 +109,7 @@ export function headsUpKey(character: CharacterId, scene: string): string {
 }
 
 /**
- * Kiur's heads-ups today (ft_1_25.AC5, WP-15): the teacher's boat first when it is on the map (coming, or landed on the
+ * Kiur's heads-ups today (ft_1_25.AC5): the teacher's boat first when it is on the map (coming, or landed on the
  * day), then each character in a scene, in the order of the characters.
  */
 export function headsUps(characters: Presence['characters'], boat: Presence['teacherBoat']): Presence['headsUps'] {
@@ -122,9 +122,9 @@ export function headsUps(characters: Presence['characters'], boat: Presence['tea
 }
 
 /**
- * Presence today (contract A.9). A character turns up in one of its scenes, drawn per day; until scenes are data (WP-05)
- * its place is named after the scene. Every character is `present` (arriving and leaving come with the walkers, WP-06).
- * Kiur's heads-ups name who is in which scene and the teacher's boat (WP-15). AX-3 provisional.
+ * Presence today (contract A.9). A character turns up in one of its scenes, drawn per day; until scenes are data
+ * its place is named after the scene. Every character is `present` (arriving and leaving come with the walkers).
+ * Kiur's heads-ups name who is in which scene and the teacher's boat. AX-3 provisional.
  */
 export function presence(input: PresenceInput, rules: PresenceRules): Presence {
   const n = dayNumber(input.day);

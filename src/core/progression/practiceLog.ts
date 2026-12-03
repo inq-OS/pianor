@@ -22,7 +22,7 @@ export const barMissSchema = z.object({
 export type BarMiss = z.infer<typeof barMissSchema>;
 
 /**
- * One hand's share of a bar (core_12.AC2, WP-04): its notes, how many were right the first time, and in Tempo mode how many
+ * One hand's share of a bar (core_12.AC2): its notes, how many were right the first time, and in Tempo mode how many
  * were on time and the signed onset deviation of every note it pressed in time, as count, sum and sum of squares in ticks
  * (so the mean and spread over any run of bars are exact). Absent in older saves (no version step, d069.3).
  */

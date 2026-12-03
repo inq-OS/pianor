@@ -28,7 +28,7 @@ const FIELD_WIDTH = 110;
 export abstract class PasswordGateScene extends PixelScene {
   /** No player here yet (d088): the toolbar shows no name, rank, XP or settings. */
   protected override toolbarPlayer = false;
-  /** Written in the teacher's register (WP-14, d145): the field on the left page, the hint on the right. */
+  /** Written in the teacher's register (d145): the field on the left page, the hint on the right. */
   protected inRegister = false;
   private typed = '';
   private wrong = false;

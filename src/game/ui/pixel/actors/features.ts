@@ -139,7 +139,7 @@ export function generateFeatures(seed: string | number): TemplateFeatures {
 
 /**
  * Six people on the template, the ones on the reviewed sheet: test cases for the sheet and the tests, not the
- * game's characters (those are chosen in docs/architect/cast-and-phrases.md and built in WP-11, WP-15).
+ * game's characters (those are chosen in docs/architect/cast-and-phrases.md and built).
  */
 export const SAMPLE_PEOPLE: readonly { readonly name: string; readonly features: TemplateFeatures }[] = [
   {

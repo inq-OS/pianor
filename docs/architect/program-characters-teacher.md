@@ -49,7 +49,6 @@ Decisions filed with the contracts: the save as documents (core_11, a futureproo
 
 The parts of the programme are named by their features; what is done is in each feature file's status. Three parts are held, each a tag in its feature file: the characters walking the map ([ft_1_24](../features/ft_1_24-scene-runtime-and-map-walkers.md)), the border guard, the third character ([ft_1_22](../features/ft_1_22-conversations-and-phrase-book.md)), and the teacher's statistics, calendar and requests ([ft_1_26](../features/ft_1_26-teachers-screen.md)).
 
-- TODO(builder, R2): drop the old `WP-nn` names from code comments, test titles and content notes (`git grep "WP-"`; `WP-X` and `WP-G1` to `WP-G3` too) in one pull request with no behaviour change; a feature id stays only where it is an acceptance-criteria tag (d041, d275).
 
 ## Appendix: contracts
 

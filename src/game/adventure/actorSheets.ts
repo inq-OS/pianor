@@ -18,7 +18,7 @@ const SHEETS: Readonly<Record<string, Partial<Record<ActorState, readonly Bitmap
 
 /**
  * The hand-made figures that are part of a painted picture and so lit by its hour, by sheet id: Puuvaim's face in the
- * knoll's tree (WP-11), painted with the picture's own strokes and palette (`keri/puuvaim.ts`).
+ * knoll's tree, painted with the picture's own strokes and palette (`keri/puuvaim.ts`).
  */
 const LIT_SHEETS: Readonly<Record<string, (state: ActorState, hour: SkyPhase) => readonly RgbaArt[] | null>> = {
   puuvaim: puuvaimFrames,

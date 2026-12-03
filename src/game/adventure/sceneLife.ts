@@ -83,7 +83,7 @@ export interface SceneDive<P extends ScenePicture = ScenePicture> {
 }
 
 /**
- * How one painted place lives (ft_1_24.AC1, WP-05): what is the picture's and not the scene data's. Where the picture sits
+ * How one painted place lives (ft_1_24.AC1): what is the picture's and not the scene data's. Where the picture sits
  * on the screen, its wind and clouds, the layers that move over it (embers, smoke, a lamp).
  * `AdventureScene` draws any scene with its life; a new place adds one entry here and a `content/scenes/<id>.json`.
  */

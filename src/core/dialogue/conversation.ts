@@ -1,7 +1,7 @@
 /**
- * `Conversation` (ft_1_22, ft_1_27; WP-09; contract A.6): a talk as data, stepped by a pure interpreter (WP-09). File:
+ * `Conversation` (ft_1_22, ft_1_27; contract A.6): a talk as data, stepped by a pure interpreter. File:
  * `content/conversations/<id>.json`. The schema checks the shape only; references (an unreachable node, a missing key, a
- * branch that does not reach playing or leaving within 4 presses) are the linter's (WP-09).
+ * branch that does not reach playing or leaving within 4 presses) are the linter's.
  */
 import { z } from 'zod';
 import {

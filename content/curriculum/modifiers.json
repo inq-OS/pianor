@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "note": "PROPOSED START VALUES (core_07, WP-G1). Every help is a factor below 1.0 on XP, never 0; full difficulty (clef reading, no helps) is 1.0. These numbers are tuned after playtests; so far the game reads only litKey (ft_Y_06).",
+  "note": "PROPOSED START VALUES (core_07). Every help is a factor below 1.0 on XP, never 0; full difficulty (clef reading, no helps) is 1.0. These numbers are tuned after playtests; so far the game reads only litKey (ft_Y_06).",
   "full": {
     "factor": 1,
     "note": "Full difficulty: clef reading, no helps. Not a proposal."

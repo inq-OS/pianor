@@ -1,6 +1,6 @@
 /**
- * `TurnPlan` and `ExchangeResult` (ft_1_21, ft_1_22, ft_1_27; WP-10; contract A.10): one shape for every musical exchange:
- * teaching, the tug, the practice tug with Kiur, the teacher's check-up. WP-01 delivers the types only.
+ * `TurnPlan` and `ExchangeResult` (ft_1_21, ft_1_22, ft_1_27; contract A.10): one shape for every musical exchange:
+ * teaching, the tug, the practice tug with Kiur, the teacher's check-up. Only the types are here.
  */
 import type { Hand, PieceId } from '../contracts';
 import type { HandMeasure } from '../curriculum/play';

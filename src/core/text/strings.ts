@@ -838,6 +838,11 @@ export const strings = {
   'settings.musicQuiet': 'Music quiet',
   'settings.musicMiddle': 'Music medium',
   'settings.musicLoud': 'Music louder',
+  'settings.effects': 'Sound effects',
+  'settings.effectsOff': 'No sound effects',
+  'settings.effectsQuiet': 'Sound effects quiet',
+  'settings.effectsMiddle': 'Sound effects medium',
+  'settings.effectsLoud': 'Sound effects louder',
   'settings.learnHandsApart': 'Each hand alone first, then both',
   'settings.learnMarkers': 'Rings over missed notes',
   'settings.learnMarkersOn': 'Rings on',
@@ -1099,9 +1104,9 @@ export const strings = {
   'tug.wait.clean': 'Play my tune clean in your room {more} more {more|time|times}, then we try again.',
   'talk.kiur.tugWon': '{right} of {total} {total|line|lines} fell into place.',
   'talk.kiur.tugLost': '{right} of {total} {total|line|lines} fell into place.',
-  // Kiur's heads-ups and reminders (ft_1_25.AC5, ft_1_27.AC3, AC4; WP-15). {piece} is the piece's title.
+  // Kiur's heads-ups and reminders (ft_1_25.AC5, ft_1_27.AC3, AC4). {piece} is the piece's title.
   'kiur.headsUp.puuvaim.knoll': "Something is rustling by the old tree. Shall we go and look?",
-  // the Prangli fisherman (WP-17)
+  // the Prangli fisherman
   'character.fisherman.name': 'Fisherman',
   'character.fisherman.music': 'When the nets are hauled, we sing. I start, you answer!',
   'talk.fisherman.hello': 'Good morning! I rowed over from Prangli to look at my nets.',
@@ -1147,7 +1152,7 @@ export const strings = {
   'kiur.remind.overdue': 'The deadline was {days} days ago.',
   'kiur.remind.overdueOne': 'The deadline was yesterday.',
   'kiur.shoulder': "{piece}: {gap} under the goal by the deadline. Shall we go to the piano?",
-  // The teacher's check-up (ft_1_27.AC2; WP-15). {piece} is the piece's title.
+  // The teacher's check-up (ft_1_27.AC2). {piece} is the piece's title.
   'teacherSays.arrive': "{days} days to the deadline. Play this for me: {piece}.",
   'teacherSays.arrive.oneDay': "One day to the deadline. Play this for me: {piece}.",
   'teacherSays.arrive.today': "The deadline is today. Play this for me: {piece}.",

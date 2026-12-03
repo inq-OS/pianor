@@ -1,4 +1,4 @@
-// Covers ft_1_24.AC6 (WP-07): a script runs in an adventure scene; the placeholder boat sails in to the docks.
+// Covers ft_1_24.AC6: a script runs in an adventure scene; the placeholder boat sails in to the docks.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { activeScenes, expectNoErrors, openGame, waitForScene } from './helpers';
@@ -26,7 +26,7 @@ const boatAt = (page: Page) => page.evaluate(() => {
   return boat ? boat.getBounds() : null;
 });
 
-test.describe('scripts in adventure scenes (ft_1_24.AC6, WP-07)', () => {
+test.describe('scripts in adventure scenes (ft_1_24.AC6)', () => {
   test('ft_1_24.AC6 the boat sails in from the sea to the pier, Kiur says his line and plays a tune, and the script ends', async ({ page }) => {
     test.slow(); // the boat sails for a few seconds and the tune plays to its end
     const errors = await openGame(page);
@@ -34,7 +34,7 @@ test.describe('scripts in adventure scenes (ft_1_24.AC6, WP-07)', () => {
     await expect.poll(() => boatAt(page)).not.toBeNull();
     const start = (await boatAt(page))!;
     await expect.poll(async () => (await scriptState(page))?.saying, { timeout: 15000 }).toBe('A boat came in!');
-    // Kiur's line is WP-09's spoken line, drawn whole inside the picture (ft_1_24)
+    // Kiur's line is the spoken line, drawn whole inside the picture (ft_1_24)
     const { line, picture } = (await scriptState(page))!;
     expect(line).not.toBeNull();
     expect(line!.x).toBeGreaterThanOrEqual(picture!.x);

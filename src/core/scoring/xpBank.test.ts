@@ -15,7 +15,7 @@ describe('baseBite', () => {
 });
 
 describe('XpBank', () => {
-  it('escalates the bite per miss on the same note: 200 gives 200, 198, 196, 192 (example from WP-X)', () => {
+  it('escalates the bite per miss on the same note: 200 gives 200, 198, 196, 192 (example)', () => {
     const bank = new XpBank(200, 1);
     expect(bank.bank).toBe(200);
     bank.miss(1); // first miss on note 1: 1 x 2

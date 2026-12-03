@@ -1,5 +1,5 @@
 /**
- * The tug's look (ft_1_21.AC7, WP-10, the painter's part CT-P6; take B of sketch 1): while a tug plays, the
+ * The tug's look (ft_1_21.AC7, the painter's part CT-P6; take B of sketch 1): while a tug plays, the
  * band gives way to a dark board (the talk's, `talkBoard`) with a hemp rope across it, tied behind two round wooden
  * tokens: the student's with a white note on the left, the character's with its face (or a note in its own colour) on
  * the right. A red rag on the rope marks the standing; chalk marks on the board show every place it can go. The token

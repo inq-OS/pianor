@@ -3,7 +3,7 @@ id: "ft_1_34"
 title: "The telephone: the teacher's new piece calls the student to learn it"
 scope: "An old telephone in the room rings while the teacher's curriculum holds a piece whose learning has not begun; pressed, it opens that piece in bar-by-bar learning (ft_1_32)"
 effort: "simple"
-status: "built: the call's rule, the painted telephone on the round table with its ringing look, the press that opens the learning, with unit and end-to-end tests; open: a ring that is heard"
+status: "built: the call's rule, the painted telephone on the round table with its ringing look, the press that opens the learning, with unit and end-to-end tests; the ring heard as it starts (ft_1_42)"
 completeness: 85
 depends_on: ["ft_1_32", "ft_1_26"]
 ---
@@ -17,7 +17,7 @@ AX-0: the call leads straight to reading and playing the teacher's piece. AX-2: 
 
 1. **The call** (`phoneCall` in `src/core/curriculum/phoneCall.ts`): the telephone rings while the curriculum holds a piece the game has, not learned and whose learning has not begun; the call is about the one due first, the higher priority on the same day. With no new piece it does not ring, and a press picks up the most urgent piece still being learned. With every curriculum piece learned it is quiet: a press makes Kiur say so.
 2. **The press** opens the call's piece on the practice screen in learning (`PracticeData.learn`), as Kiur's Learn does.
-3. **Where it stands:** a brass and black candlestick telephone on the small round table by the bed, painted into the room's picture (`telephone` in `roomSet.ts`; its box `ROOM.phone`, `roomPlan().phone`). While it rings, arcs of sound beside its mouthpiece, near then far, are laid over it in turn (`phoneArt.ts`); no sound.
+3. **Where it stands:** a brass and black candlestick telephone on the small round table by the bed, painted into the room's picture (`telephone` in `roomSet.ts`; its box `ROOM.phone`, `roomPlan().phone`). While it rings, arcs of sound beside its mouthpiece, near then far, are laid over it in turn (`phoneArt.ts`); a short ring is heard as it starts ringing ([ft_1_42](ft_1_42-sound-effects.md)).
 
 ## Acceptance criteria
 
@@ -27,4 +27,3 @@ AX-0: the call leads straight to reading and playing the teacher's piece. AX-2: 
 
 ## TODO
 
-- TODO(builder, R2): a ring that is heard, short and soft, once per visit while it rings (AX-2: stimulation may be added).
