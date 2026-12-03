@@ -100,7 +100,6 @@ Weighed against the axioms; they stay as built until real runs of the student sa
 
 ## TODO
 
-- TODO(builder, R3): a day for each learning step medal (`LearnProgress.medals`), as an optional field, so the trend of a step can be read back ([program-curriculum.md](../architect/program-curriculum.md) section 5).
 - TODO(architect, R2): rule 22's silent repeat of an uneven or rushed run: once the beat ring shows the pace in learning, check with the student that the repeat is understood; else give it a symbol.
 - TODO(architect, R2): after two weeks of the student's learning runs, look at their records in the learning stats and set the numbers above, and the following clock's ([core_01](core_01-tempo-mode.md)), from them.
 
