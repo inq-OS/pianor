@@ -18,6 +18,7 @@ import {
   statusColour,
   theilSen,
   urgency,
+  levelMode,
 } from './evaluate';
 import type { PlayResult } from './play';
 
@@ -197,6 +198,16 @@ describe('expected level, urgency and ranking (core_12.AC7)', () => {
     expect(expectedLevel(80, 1)).toBe(81);
   });
 
+  it('caps the expected level at 100, so gold stays reachable with base 100 and priority 10', () => {
+    expect(expectedLevel(100, 10)).toBe(100);
+    expect(expectedLevel(95, 8)).toBe(100);
+    // a level is at most 100, so the medal bands end there: a perfect level is gold, 96 is still silver
+    expect(medalFor(100, expectedLevel(100, 10), rules)).toBe('gold');
+    expect(medalFor(99, expectedLevel(100, 10), rules)).toBe('silver');
+    expect(medalFor(96, expectedLevel(100, 10), rules)).toBe('silver');
+    expect(medalFor(95, expectedLevel(100, 10), rules)).toBe('bronze');
+  });
+
   it('urgency = max(0, delta) * (1 + priority / 10) / sqrt(days left + 1)', () => {
     expect(urgency(5, 8, 7)).toBeCloseTo((5 * 1.8) / Math.sqrt(8), 10);
     expect(urgency(-3, 8, 7)).toBe(0);
@@ -275,6 +286,26 @@ describe('colour and medal (core_12.AC8)', () => {
   });
 });
 
+describe('the mode of a level (core_12.AC3, AC5)', () => {
+  const cp: CurriculumPiece = { piece: 'a', deadline: '1998-11-20', priority: 5 };
+  const waits = daily('a', [90, 90, 90]);
+  const tempos = [40, 40, 40].map((s, i) => play('a', `1998-11-0${i + 4}`, s, 10 + i, { mode: 'tempo' }));
+
+  it('measures only the mode of the newest play, never Wait and Tempo plays mixed, and says which', () => {
+    const s = pieceStatus(cp, [...waits, ...tempos], '1998-11-10', { base: 85 }, rules);
+    expect(s).toMatchObject({ mode: 'tempo', plays: 3, level: 40 });
+    const back = pieceStatus(cp, [...waits, ...tempos, play('a', '1998-11-08', 92, 20)], '1998-11-10', { base: 85 }, rules);
+    expect(back).toMatchObject({ mode: 'wait', plays: 4, level: 90 });
+  });
+
+  it('mixes the two only when the window asks for both, and keeps one mode when it names it', () => {
+    expect(pieceStatus(cp, [...waits, ...tempos], '1998-11-10', { base: 85 }, rules, { mode: 'both' })).toMatchObject({ mode: 'both', plays: 6, level: 65 });
+    expect(pieceStatus(cp, [...waits, ...tempos], '1998-11-10', { base: 85 }, rules, { mode: 'wait' })).toMatchObject({ mode: 'wait', plays: 3, level: 90 });
+    expect(levelMode([...waits, ...tempos], 'a', { mode: 'wait' })).toBe('wait');
+    expect(levelMode([], 'a')).toBeNull();
+  });
+});
+
 describe('pieceStatus (core_12.AC3 to AC8)', () => {
   const cp: CurriculumPiece = { piece: 'a', deadline: '1998-11-20', priority: 5 };
 
@@ -283,6 +314,7 @@ describe('pieceStatus (core_12.AC3 to AC8)', () => {
     expect(s).toEqual({
       piece: 'a',
       plays: 0,
+      mode: null,
       level: null,
       spread: null,
       histogram: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],

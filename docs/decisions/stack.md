@@ -124,3 +124,12 @@ Check: `tools/release/pack.test.ts` "refuses a checkout with a private folder an
 The key never travels over the Wi-Fi (signed calls, then encrypted bodies), the home file is checked on every read and write, refused calls are logged, and the coin history is checked against the phone's own copy. Importing pieces for the student is the manager's job on the laptop, in a plain page with no game around it, aiming for 80 percent of bars right from the reading and the rest fixed by hand.
 
 Check: `tools/home/protocol.test.ts` "ft_Y_17.AC2 the home port serves nothing of the game, and the book only with the key"
+
+## d328
+
+**The teacher's lesson studio is a plain DOM and SVG page of the game, drawing the staff and keyboard from the core's own layouts, with perfect-freehand for strokes and dagre for laying out a plan; no framework.** Features: ft_1_43, ft_1_44.
+
+An editor of boxes, links, text and strokes is far simpler on the page than in Phaser, and the core layouts keep it showing what the game shows. Both libraries are MIT and small; tldraw (not a free licence), JointJS (MPL) and elkjs (EPL) are left out by d006.
+
+Check: untestable: no studio yet; ft_1_43.AC2 tests the preview against the lesson screen when slice 1 is built.
+

@@ -27,3 +27,4 @@ AX-0: the call leads straight to reading and playing the teacher's piece. AX-2: 
 
 ## TODO
 
+- TODO(builder, R3): ring for a newly assigned lesson or plan node as for a new piece, once assignments exist ([core_16](core_16-curriculum-plans.md) rule 6).

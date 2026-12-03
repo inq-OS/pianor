@@ -23,7 +23,7 @@ const curriculum: Curriculum = {
   testWeekdays: [],
 };
 const status = (piece: string): PieceStatus => ({
-  piece, plays: 5, level: 80, spread: 2, histogram: [], retained: false, expected: 90, predicted: 85, band: null, delta: 5, urgency: 1, colour: 'green',
+  piece, plays: 5, mode: 'wait', level: 80, spread: 2, histogram: [], retained: false, expected: 90, predicted: 85, band: null, delta: 5, urgency: 1, colour: 'green',
 });
 /** Most urgent first, as curriculumStatuses gives them: b, c, a. */
 const statuses = [status('b'), status('c'), status('a')];

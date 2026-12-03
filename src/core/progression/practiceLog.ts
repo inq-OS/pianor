@@ -33,6 +33,11 @@ export const handBarSchema = z.object({
   onTime: count.exactOptional(),
   /** Tempo mode: onset deviations of the notes pressed in time, in ticks at the written tempo (positive = late). */
   onsets: z.object({ n: count, sum: z.int(), sumSq: count }).exactOptional(),
+  /**
+   * Wait mode: the interval error of each step's first key against the step before (the judge's `intervalErrorMs`, positive =
+   * late), as count, sum and sum of squares in whole milliseconds (d069.3: absent in older saves and in Tempo mode).
+   */
+  intervals: z.object({ n: count, sum: z.int(), sumSq: count }).exactOptional(),
 });
 
 export type HandBar = z.infer<typeof handBarSchema>;
@@ -62,7 +67,37 @@ export const barPlaySchema = z.object({
 
 export type BarPlay = z.infer<typeof barPlaySchema>;
 
-export const practiceLogSchema = z.object({ bars: z.array(barPlaySchema) });
+/**
+ * A whole play of a piece folded into one entry (core_12): kept when the oldest bars of a run that began at the first bar
+ * are dropped by the cap (`appendBarPlays`), so the evaluator's window never loses a play to the bar cap. `lastBar` says how
+ * far the run went: it is a whole play only when that is the piece's last bar (read with the piece's bar count).
+ */
+export const playSummarySchema = z.object({
+  /** When the run's last bar was finished (ISO 8601). */
+  at: z.string().min(1),
+  pieceId: z.string().min(1),
+  mode: z.union([z.literal('wait'), z.literal('tempo')]),
+  tempoPercent: z.int().positive(),
+  lastBar: count,
+  notes: count,
+  firstTry: count,
+  /** Notes on time (Tempo mode, `barOnTime`); 0 in Wait mode. Fractional only from bars kept before the hands. */
+  onTime: z.number().min(0),
+  /** Every note right the first time and no wrong key (a clean play). */
+  clean: z.boolean(),
+  /** Times the run went back to an earlier bar (not the first) and played on from there. */
+  restarts: count,
+  /** Per hand, summed over the bars; absent when a bar had no per-hand shares. */
+  hands: z.object({ LH: handBarSchema.exactOptional(), RH: handBarSchema.exactOptional() }).exactOptional(),
+});
+
+export type PlaySummary = z.infer<typeof playSummarySchema>;
+
+export const practiceLogSchema = z.object({
+  bars: z.array(barPlaySchema),
+  /** Whole plays whose bars the cap dropped (core_12); absent in older saves and while none were dropped (d069.3). */
+  wholePlays: z.array(playSummarySchema).exactOptional(),
+});
 
 export type PracticeLog = z.infer<typeof practiceLogSchema>;
 
@@ -76,3 +111,6 @@ export function piecePlays(log: PracticeLog, pieceId: string): BarPlay[] {
 
 /** The most bar plays kept per piece; older ones go first (the save must not grow without end). Provisional (AX-3). */
 export const MAX_BAR_PLAYS_PER_PIECE = 600;
+
+/** The most play summaries kept per piece, newest first; far above the evaluator's window of 10. Provisional (AX-3). */
+export const MAX_PLAY_SUMMARIES_PER_PIECE = 300;

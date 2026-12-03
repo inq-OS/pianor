@@ -13,6 +13,10 @@ export interface HandMeasure {
   readonly onsetMeanTicks?: number;
   /** Tempo mode: standard deviation. */
   readonly onsetSpreadTicks?: number;
+  /** Wait mode: signed mean interval error of each step's first key against the step before, in ms (positive = late). */
+  readonly intervalMeanMs?: number;
+  /** Wait mode: standard deviation of the same. */
+  readonly intervalSpreadMs?: number;
 }
 export interface PlayResult {
   readonly piece: PieceId;
@@ -26,7 +30,12 @@ export interface PlayResult {
   readonly hands: Readonly<Partial<Record<Hand, HandMeasure>>>;
   /** 0 to 100 (d139). */
   readonly score: number;
+  /** Times the play went back to an earlier bar and played on from there; absent: none. */
+  readonly restarts?: number;
 }
+
+/** The plays a level is measured from: one mode, or both when the teacher's window asks for it. */
+export type LevelMode = PlayResult['mode'] | 'both';
 
 export type StatusColour = 'purple' | 'green' | 'strongGreen';
 export type Medal = 'bronze' | 'silver' | 'gold';
@@ -35,6 +44,8 @@ export interface PieceStatus {
   readonly piece: PieceId;
   /** In the window the teacher chose. */
   readonly plays: number;
+  /** The mode of the plays measured (the window's, else the newest play's); null with no plays. */
+  readonly mode: LevelMode | null;
   /** Median of the last X play scores; null under 3 plays. */
   readonly level: number | null;
   /** Standard deviation of the same. */
@@ -43,7 +54,7 @@ export interface PieceStatus {
   readonly histogram: readonly number[];
   /** The consistency rule (d139). */
   readonly retained: boolean;
-  /** Base + priority. */
+  /** Base + priority, at most 100. */
   readonly expected: number;
   /** At the deadline, Theil-Sen, capped at 100; null under 3 practice days. */
   readonly predicted: number | null;

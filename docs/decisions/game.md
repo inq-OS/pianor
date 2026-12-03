@@ -567,9 +567,9 @@ Check: untestable: the book that shows the list is not built yet; ft_1_39.AC1 te
 
 ## d304
 
-**Kiur teaches the theory lessons in at most twelve stoic words a step, naming and pointing rather than describing; the first lessons are half steps, whole steps and the major scale.** Features: ft_1_39.
+**Kiur teaches the shipped theory lessons in at most twelve stoic words a step, naming and pointing rather than describing; the first lessons are half steps, whole steps and the major scale.** Features: ft_1_39, core_17.
 
-The teacher assigns lessons and holds checks, as with pieces. A line names a thing while an arrow points at it, and a thing that does several things gets one short label at each part; the picture carries the rest. Half and whole steps lead into the scale and chord trainers the student already uses.
+The teacher assigns lessons and holds checks, as with pieces, and may write variants and lessons of their own (core_17), whose words are said as d326 says. A student-facing line names a thing while an arrow points at it, and a thing that does several things gets one short label at each part; the picture carries the rest. Half and whole steps lead into the scale and chord trainers the student already uses.
 
 Check: untestable: lesson wording and order are content; ft_1_39's lesson linter checks the word limit once slice 1 is built.
 
@@ -684,3 +684,20 @@ Check: untestable: where a control sits; each moved choice has a test that the b
 A screen with more actions than eight groups the rare ones under one slot whose choices open on the outer ring round it, so a student always knows where they are: the ring they opened. The strip's More button keeps opening the same ring. This changes d282's "more than eight options make the last slot More", and d323's Staff option is a group slot, not a second page.
 
 Check: untestable: not built yet; the builder's tag in ft_1_20 adds the test (ft_1_20.AC19, AC27).
+
+## d325
+
+**The curriculum is a core system of four pure models (knowledge and evidence per topic, spaced recall, plans of nodes and links, lessons as a master with variants) that structures and suggests but locks nothing.** Features: core_14, core_15, core_16, core_17, ft_1_43, ft_1_44, ft_1_45, ft_1_46, ft_1_47, ft_Y_22.
+
+Every node opens at any time; one done before its needs keeps its medal and XP but counts for the plan, its milestone and its prize only once its needs are done (a soft gate, AX-1). A test on a link passes at a first-try share of 90 percent and may be retaken. Two new save documents, `knowledge` per player and `studio` per install, and optional fields on the curriculum document; a wrong key's judge event may gain its onset as an optional field. The plan is [program-curriculum.md](../architect/program-curriculum.md).
+
+Check: untestable: a programme; core_16.AC2 and core_16.AC3 test the open nodes and the soft gate when slice 1 is built.
+
+## d326
+
+**Words the teacher writes in a lesson are said by the teacher character, never by Kiur; Kiur says only the shipped lessons' words.** Features: core_17, ft_1_43, ft_1_39.
+
+What Kiur says about music is always right (AX-4), and the game cannot check a teacher's words, so the teacher's own lines are said by the teacher character in the game too. Shipped lessons keep Kiur as their teacher (d304).
+
+Check: untestable: until core_17 slice 2 resolves a variant; its test then checks that a teacher's text is never given to Kiur.
+
