@@ -5,6 +5,7 @@ import { pngBytes } from './png.ts';
 import { KIT_FAMILIES, type KitFamily } from '../../src/game/ui/pixel/keri/kit/kit.ts';
 import { kitSheet } from './kitSheet.ts';
 import { letteringSheet } from './letteringSheet.ts';
+import { titleSheet } from './titleSheet.ts';
 import { figureSheet } from './figureSheet.ts';
 import { PICTURES } from './pictures.ts';
 import { UI_SHEETS, uiSheet, type UiSheet } from './stripSheet.ts';
@@ -27,6 +28,8 @@ import { join } from 'node:path';
  * on a mock screen (`stripSheet.ts`, ft_1_20); its zoom defaults to 3, which is 1920 x 1080.
  *
  * `npm run art:render -- lettering [file]` paints the display lettering's sample sheet at 1920 x 1080 (`letteringSheet.ts`, d321).
+ *
+ * `npm run art:render -- title [file]` paints the game's name on a sheet of sky at 1920 x 1080 (`titleSheet.ts`, d321).
  *
  * `npm run art:render -- figures [hour] [file] [zoom]` paints the template character's sheet: the sample people in every
  * state and a row of generated islanders (`figureSheet.ts`, d144); its zoom defaults to 3.
@@ -68,6 +71,14 @@ if (name === 'lettering') {
   mkdirSync(dirname(file), { recursive: true });
   writeFileSync(file, rgbaPng(sheet.width, sheet.height, sheet.rgba));
   console.log(`${file}: the display lettering's sample sheet, ${sheet.width} x ${sheet.height}`);
+  process.exit(0);
+}
+if (name === 'title') {
+  const [file = 'test-logs/art/title.png'] = args;
+  const sheet = titleSheet();
+  mkdirSync(dirname(file), { recursive: true });
+  writeFileSync(file, rgbaPng(sheet.width, sheet.height, sheet.rgba));
+  console.log(`${file}: the game's name on the sky, ${sheet.width} x ${sheet.height}`);
   process.exit(0);
 }
 if (name === 'ui') {
