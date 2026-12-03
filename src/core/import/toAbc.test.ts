@@ -23,7 +23,7 @@ function write(chart: Chart, options?: ChartAbcOptions) {
 
 /** What a piece plays and shows, without the ids the two paths name differently. */
 const music = (c: Chart) => ({
-  notes: c.notes.map((n) => [n.tick, n.dur, n.midi, n.spelling.alter, n.track, n.finger, n.tieNext, n.dynamic]),
+  notes: c.notes.map((n) => [n.tick, n.dur, n.midi, n.spelling.alter, n.track, n.voice, n.finger, n.tieNext, n.dynamic]),
   graces: (c.graces ?? []).map((g) => [g.tick, g.track, g.pitch.midi, g.slash]),
   slurs: (c.slurs ?? []).map((s) => [s.track, s.startTick, s.endTick]),
   repeats: c.repeats ?? [],
@@ -99,6 +99,32 @@ describe('a chart written as a game piece (ft_Y_04.AC9)', () => {
     expect(out.warnings).toEqual(['the right hand has the same note twice at once (two voices in unison): it is played once']);
   });
 
+  it('ft_Y_04.AC9 two voices of one hand that move apart are voice 1 and voice 2 of their bar (&), the upper voice first', () => {
+    // synthetic: the lower voice comes first in the score, as converters often write a left hand
+    const lower = `${note('C', 4, 16, '<voice>1</voice>')}<backup><duration>16</duration></backup>`;
+    const upper = `<note><rest/><duration>4</duration><voice>2</voice></note>${note('E', 4, 4, '<voice>2</voice>')}${note('G', 4, 8, '<voice>2</voice>')}`;
+    const r = musicXmlToChart(xml([`${attrs(4)}${lower}${upper}`, `${note('C', 4, 8)}${note('E', 4, 8)}`]), 'x');
+    if (!r.ok) throw new Error(r.reason);
+    const out = write(r.chart);
+    expect(out.abc).toContain('z2 E2 G4 & C8 | C4 E4 |]');
+    expect(compile(out.abc).notes.map((n) => [n.tick, n.midi, n.voice])).toEqual([[0, 60, 2], [480, 64, 1], [960, 67, 1], [1920, 60, 1], [2880, 64, 1]]);
+  });
+
+  it('ft_Y_04.AC9 two voices keep their own ties, accidentals, slurs and grace notes; a tie of voice 2 makes its next bar two voices too', () => {
+    roundTrip(head() + '(e2 d2) ^c4- & ^F8- | c4 {d}e4 & F4 G4 | e8 & z2 (G2 A4) |]');
+    roundTrip(twoHands('c8 | e2 d2 ^c4 & A8 |]', 'z2 G,2 C,4 & C,,8 | C,8 |]'), ['RH', 'LH']);
+  });
+
+  it('ft_Y_04.AC9 a key change at a bar line is a K: line in every voice', () => {
+    const out = roundTrip(twoHands('c8 | d8 |\nK:G\nf8 | g8 |]', 'C,8 | D,8 |\nK:G\n=F,8 | G,8 |]'), ['RH', 'LH']);
+    expect(out.abc).toContain('V:RH\nc8 | d8 |\nK:G\nf8 | g8 |]');
+    expect(out.abc).toContain('V:LH\nC,8 | D,8 |\nK:G\n=F,8 | G,8 |]');
+    roundTrip(head('', '3/4', 'Eb') + 'G2 | e6 | d6 |:\nK:E\ne6 | f6 :| e4 |]');
+    const r = musicXmlToChart(xml([`${attrs()}${note('F', 4, 4)}`, `<attributes><key><fifths>1</fifths></key></attributes>${note('F', 4, 4, '<accidental>sharp</accidental>').replace('<step>F</step>', '<step>F</step><alter>1</alter>')}`]), 'x');
+    if (!r.ok) throw new Error(r.reason);
+    expect(write(r.chart).abc).toContain('V:RH\nF8 |\nK:G\nF8 |]');
+  });
+
   it('ft_Y_04.AC9 the title from the options, cleaned for ABC; a tempo change kept as the first tempo', () => {
     const chart = compile(head() + 'C8 | D8 |]');
     const out = write({ ...chart, tempoMap: [{ tick: 0, bpm: 72.4 }, { tick: 1920, bpm: 100 }] }, { title: 'Song % one\nline' });
@@ -111,10 +137,21 @@ describe('a chart written as a game piece (ft_Y_04.AC9)', () => {
 describe('what the game piece cannot hold (ft_Y_04.AC10)', () => {
   const base = compile(head() + 'C2 D2 E2 F2 | G8 |]');
 
-  it('ft_Y_04.AC10 refuses the whole piece for a meter or key it does not read, or a change of either', () => {
+  it('ft_Y_04.AC10 refuses the whole piece for a meter it does not read, a meter change, or a key change inside a bar', () => {
     expect(chartToAbc({ ...base, meterMap: [{ tick: 0, num: 6, den: 8 }] })).toMatchObject({ ok: false, reason: 'the meter 6/8: the game reads 4/4, 3/4 and 2/4' });
     expect(chartToAbc({ ...base, meterMap: [...base.meterMap, { tick: 1920, num: 3, den: 4 }] })).toMatchObject({ ok: false, reason: 'the meter changes inside the piece' });
-    expect(chartToAbc({ ...base, keyMap: [...base.keyMap, { tick: 1920, fifths: 1, mode: 'major' }] })).toMatchObject({ ok: false, reason: 'the key changes inside the piece' });
+    expect(chartToAbc({ ...base, keyMap: [...base.keyMap, { tick: 2400, fifths: 1, mode: 'major' }] })).toMatchObject({ ok: false, reason: 'the key changes inside bar 2: the game changes key at a bar line' });
+  });
+
+  it('ft_Y_04.AC10 two voices in one hand the subset cannot hold: a third voice, one key in both voices, two signs on one line', () => {
+    const v = (voice: number, tick: number, dur: number, midi: number, alter = 0) => ({ ...base.notes[0]!, voice, tick, dur, midi, spelling: { step: 'F' as const, alter, octave: Math.floor(midi / 12) - 1 }, bar: Math.floor(tick / 1920) });
+    const rest = v(1, 1920, 1920, 72);
+    const third = chartToAbc({ ...base, notes: [v(1, 0, 1920, 72), v(2, 0, 960, 60), v(3, 480, 960, 64), rest] });
+    expect(third).toMatchObject({ ok: false, problems: [{ bar: 1, beat: 2, what: 'more than two voices in one hand (the game writes two)' }] });
+    const sameKey = chartToAbc({ ...base, notes: [v(1, 0, 1920, 72), v(2, 0, 960, 60), v(2, 960, 960, 72), rest] });
+    expect(sameKey).toMatchObject({ ok: false, problems: [{ bar: 1, beat: 3, what: 'one key in both voices at once (it cannot be held and struck again)' }] });
+    const signs = chartToAbc({ ...base, notes: [v(1, 0, 960, 66, 1), v(1, 960, 960, 67), v(2, 0, 1920, 65), rest] });
+    expect(signs).toMatchObject({ ok: false, problems: [{ bar: 1, beat: 1, what: 'one line of the staff with two signs at once in the two voices' }] });
   });
 
   it('ft_Y_04.AC10 refuses bars it cannot write: longer than the meter, or short inside the piece', () => {
@@ -142,11 +179,11 @@ describe('what the game piece cannot hold (ft_Y_04.AC10)', () => {
       [1, 1.667, 'RH', 'a triplet or another tuplet'],
       [1, 2, 'RH', 'a note shorter than a sixteenth (a thirty-second)'],
       [1, 2.125, 'RH', 'a double-dotted note'],
-      [1, 3, 'RH', 'notes that start together end apart (two voices in one hand)'],
+      [1, 3, 'RH', 'notes of one voice that start together end apart (give the score a second voice there)'],
       [1, 4, 'RH', 'a note across a bar line'],
     ]);
     const overlap = chartToAbc({ ...base, notes: notes([0, 960, 60], [480, 480, 64], [1920, 1920, 60]) });
-    expect(overlap).toMatchObject({ ok: false, problems: [{ bar: 1, beat: 2, what: 'a note starts while the one before still sounds (two voices in one hand)' }] });
+    expect(overlap).toMatchObject({ ok: false, problems: [{ bar: 1, beat: 2, what: 'a note of one voice starts while the one before still sounds (give the score a second voice there)' }] });
     const offGrid = chartToAbc({ ...base, bars: [{ index: 0, startTick: 0, endTick: 1920 }, { index: 1, startTick: 1920, endTick: 3840 }], notes: notes([60, 240, 60], [1920, 1920, 60]) });
     expect(offGrid).toMatchObject({ ok: false, problems: [{ bar: 1, beat: 1.125, what: 'a note off the sixteenth grid (after a triplet)' }] });
     const odd = chartToAbc({ ...base, notes: notes([0, 1200, 60], [1920, 1920, 60]) });
@@ -215,6 +252,12 @@ describe('marks the game piece cannot hold where they stand (ft_Y_04.AC11)', () 
     expect(out.abc).toContain('!p![CE]8 |]');
   });
 
+  it('ft_Y_04.AC11 leaves out a slur of voice 2 that ends in a bar written as one line of chords', () => {
+    const out = write(compile(head() + 'e2 d2 c4 & C4 (D4 | c8 & E8) |]'));
+    expect(out.warnings).toEqual(['bar 1, beat 3 (right hand): a slur from one voice to the other is left out']);
+    expect(out.abc).toContain('e2 d2 c4 & C4 D4 | [Ec]8 |]');
+  });
+
   it('ft_Y_04.AC11 leaves out a slur over another, or over one pitch', () => {
     const chart = compile(head() + 'C2 D2 E2 F2 | G2 G2 G2 G2 |]');
     const slur = (startTick: number, endTick: number) => ({ track: 'rh', voice: 1, startTick, endTick });
@@ -233,5 +276,5 @@ function xml(measures: string[], implicitFirst = false): string {
     .map((m, i) => `<measure number="${i + 1}"${i === 0 && implicitFirst ? ' implicit="yes"' : ''}>${m}</measure>`)
     .join('')}</part></score-partwise>`;
 }
-const attrs = () => '<attributes><divisions>1</divisions><key><fifths>0</fifths></key><time><beats>4</beats><beat-type>4</beat-type></time></attributes>';
+const attrs = (divisions = 1) => `<attributes><divisions>${divisions}</divisions><key><fifths>0</fifths></key><time><beats>4</beats><beat-type>4</beat-type></time></attributes>`;
 const note = (step: string, octave: number, dur: number, extra = '') => `<note><pitch><step>${step}</step><octave>${octave}</octave></pitch><duration>${dur}</duration>${extra}</note>`;
