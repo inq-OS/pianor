@@ -1,0 +1,13 @@
+X:104
+T:Evening Bell
+M:4/4
+L:1/4
+Q:1/4=60
+K:Am
+% A minor with both hands: slow bell tones over a bass that steps A, F, G, A.
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+E2 D2 | C2 D2 | E2 G2 | E4 | C2 E2 | F2 E2 | D2 C2 | E4 |]
+V:LH
+A,4 | F,4 | G,2 A,2 | A,4 | A,4 | F,4 | G,4 | A,4 |]

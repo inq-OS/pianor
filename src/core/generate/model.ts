@@ -1,4 +1,4 @@
-import type { LevelDefinition } from '../../src/core/chart/index.ts';
+import type { LevelDefinition, Spelling } from '../chart/index';
 
 export type Hand = 'RH' | 'LH';
 
@@ -7,10 +7,20 @@ export interface Meter {
   den: number;
 }
 
+/**
+ * The meters a generator writes at `level`: its quarter-beat meters only (x/4). AX-3 provisional: the generators count in
+ * quarters, so 2/2, 3/8 and the compound meters (d332) are written by hand or imported.
+ */
+export function generatorMeters(level: LevelDefinition): Meter[] {
+  return level.meters.filter((m) => m.den === 4);
+}
+
 /** One note or rest of a voice. `midi` null is a rest. `beats` counts quarter notes (0.5 is an eighth). */
 export interface Slot {
   midi: number | null;
   beats: number;
+  /** How the note is written when not as the key spells it: a chromatic neighbour keeps its letter (F# beside G in C). */
+  spelling?: Spelling;
 }
 
 /** What one hand plays: a list of bars, each a list of slots that fill the bar exactly. */
@@ -26,6 +36,8 @@ export interface Draft {
   comment: string;
   meter: Meter;
   bpm: number;
+  /** The key signature as fifths (major); the key of C when absent. */
+  fifths?: number;
   voices: DraftVoice[];
   /** Bars are 1-based and inclusive, like the meta file. */
   phrases: { name: string; bars: [number, number] }[];
@@ -41,6 +53,8 @@ export interface Setup {
   bars: number;
   /** True when the request named the number of bars; otherwise `bars` is only the generator's usual size. */
   barsGiven: boolean;
+  /** The key signature as fifths (major); the key of C when absent. Only the First sight lines read it so far. */
+  fifths?: number;
 }
 
 /** A generator asks for another attempt with `Rejected`; any other error is a bug or a bad request. */

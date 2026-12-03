@@ -7,7 +7,7 @@ import { layoutStaff } from '../../src/core/layout/staff';
 import { listPieceFolders } from '../piece/folder';
 import { loadLevelsFile } from '../piece/levels';
 import { GENERATOR_KINDS, BadRequest, GenerateError, generatePiece, generatorMeters, pieceId, regenerate, type GenerateRequest, type GeneratorKind } from './index';
-import { melodiesOf, referenceWindows, sharesWindow, windowKeys } from './similarity';
+import { melodiesOf, referenceWindows, sharesWindow, windowKeys } from '../../src/core/generate/similarity';
 import { checkPiece } from '../../src/core/piece/check';
 import { contentStyles } from '../piece/styles';
 

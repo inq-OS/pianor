@@ -139,7 +139,7 @@ describe('a second profile has separate progress', () => {
     const second = setup(store).repository; // same storage, as after a reload
     const loaded = await second.loadActiveOrCreate();
     expect(loaded.name).toBe('Mia');
-    expect(deriveProgress(loaded, config).pieces['little-steps']?.xp).toBe(64);
+    expect(deriveProgress(loaded, config).pieces['little-steps']?.xp).toBe(56); // a first pass at 80 %: (20 + 20) x 0.8 + 24
   });
 });
 

@@ -8,9 +8,11 @@
     "improvementPerStar": 15,
     "replayFactor": 0.3,
     "hintDiscount": { "noteNames": 0.4, "fingers": 0.4 },
-    "bothHandsMaxBonus": 0.5
+    "bothHandsMaxBonus": 0.5,
+    "consistencyBonus": 30
   },
   "stats": { "window": 60, "goodAccuracy": 0.9, "goodTimingScore": 70, "allowHints": false },
+  "sight": { "perLevel": 5, "fullPerDay": 5, "laterShare": 0.5, "gainPerLevel": 5, "gainWindow": 10 },
   "pieceLevels": [0, 50, 150, 300, 500, 750, 1050, 1400, 1800, 2250],
   "levels": [0, 100, 250, 450, 700, 1000, 1400, 1900, 2500, 3200, 4000, 4900, 5900, 7000, 8200, 9500, 10900, 12400, 14000, 15700]
 }

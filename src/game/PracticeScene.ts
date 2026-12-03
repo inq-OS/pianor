@@ -14,6 +14,7 @@ import { barAtPoint } from '../core/layout/barPick';
 import { TAP_SLIP } from '../core/layout/bubble';
 import { WHEEL_IDLE, wheelTurn, type WheelGesture } from '../core/layout/wheelTurn';
 import { DEFAULT_RAMP, RAMP_CHOICES, RAMP_MAX_PERCENT, TEMPO_PERCENT, clampTempoPercent, cleanLap, nextChoice, nextTarget, rampAfterLap, scrollRamp, toggleUnit, type TempoRamp, type Transport, type MetronomePlan, clickBpm, clickPlan, stepClickOffset } from '../core/transport';
+import { passGrade } from '../core/scoring/grade';
 import { emptyFreePlay, playedToTheEnd, recordFreePlayNote, recordFreePlayRound, summarizeFreePlay, type FreePlaySession } from '../core/scoring/freePlay';
 import { t, type StringKey } from '../core/text/strings';
 import { passStarsFor } from '../core/scoring/stars';
@@ -1423,14 +1424,14 @@ export class PracticeScene extends PixelScene {
     }
     // The piece loops (ft_1_12.AC3): the pass is saved (XP as before; ft_1_13 moves it to the piece), its score shows past
     // the last bar, and the piece starts again at bar 1. Back while the score shows ends the session (`leave`).
-    this.session = recordFreePlayRound(this.session, result);
+    this.session = recordFreePlayRound(this.session, result, this.percent);
     this.lastResult = result;
     // A failed save still reports `saved: false`; a rejection is a bug, and the loop goes on.
     const saved = contextOf(this).profiles.completePiece(result, { mode: this.transport ? 'tempo' : 'wait', tempoPercent: this.percent }, this.playSession.keyLightUse)
       .catch((error: unknown) => { console.error('completePiece failed', error); return undefined; });
     this.pendingPass = saved;
     // the grade and its numbers past the last bar: no sentence (d312)
-    const passScore = { stars: passStarsFor(result.accuracy), numbers: passNumbers(result) };
+    const passScore = { stars: passStarsFor(passGrade(result, this.percent)), numbers: passNumbers(result) };
     this.playSession.showPassScore(passScore.stars, passScore.numbers);
     this.loopTimer = this.time.delayedCall(PASS_SCORE_MS, () => {
       this.loopTimer = null;

@@ -122,4 +122,9 @@ describe('playedToTheEnd', () => {
     expect(playedToTheEnd(round(0, 8, 8))).toBe(true);
     expect(playedToTheEnd(round(8, 8))).toBe(true);
   });
+
+  it('a Tempo round counts its play score: all right but none on time is 0.7', () => {
+    const offBeat = { ...round(10, 10), timing: { played: 10, onTime: 0, early: 0, late: 10, missed: 0, meanAbsErrorMs: 200, score: 0 } };
+    expect(summarizeFreePlay(recordFreePlayRound(emptyFreePlay(), offBeat, 100), 0).bestAccuracy).toBe(0.7);
+  });
 });

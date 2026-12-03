@@ -1,6 +1,7 @@
-import { isWhiteKey, parseNoteName, spellingToMidi, type LevelDefinition } from '../../src/core/chart/index.ts';
-import type { Random } from '../../src/core/random.ts';
-import type { Hand, Meter } from './model.ts';
+import { keyAlters } from '../chart/key';
+import { midiToSpelling, parseNoteName, spellingToMidi, STEP_SEMITONES, STEPS, type LevelDefinition, type Spelling } from '../chart/index';
+import type { Random } from '../random';
+import type { Hand, Meter } from './model';
 
 /** No rhythm or melody satisfies the request: the generator tries other choices. Any other error is a bug and is not caught. */
 export class NoFit extends Error {
@@ -10,24 +11,63 @@ export class NoFit extends Error {
 const MIDDLE_C = 60;
 
 /**
- * The natural notes a hand plays at a level, lowest first. `position` is the hand position the level fingers (the five
- * notes under the fingers); `register` is every natural note of the hand's side of middle C within the level's range
- * (a scale needs more than five). Without a fingering table for the hand, `position` is the register.
+ * The notes a hand plays at a level, lowest first, in the key of `fifths` (0, the key of C, by default: the natural notes).
+ * `position` is the hand position the level fingers (the five notes under the fingers), each letter altered as the key
+ * signature says; `register` is every note of the key on the hand's side of middle C within the level's range (a scale
+ * needs more than five). Without a fingering table for the hand, `position` is the register. A note the key pushes out of
+ * the level's range is left out.
  */
-export function handNotes(level: LevelDefinition, hand: Hand, span: 'position' | 'register'): number[] {
+export function handNotes(level: LevelDefinition, hand: Hand, span: 'position' | 'register', fifths = 0): number[] {
   const { low, high } = level.range;
   const table = level.fingerings[hand];
+  const alters = keyAlters(fifths);
   if (span === 'position' && table && Object.keys(table).length > 0) {
     return Object.keys(table)
-      .map((name) => spellingToMidi(parseNoteName(name)))
+      .map((name) => {
+        const natural = parseNoteName(name);
+        return spellingToMidi({ ...natural, alter: alters[natural.step] });
+      })
       .filter((m) => m >= low && m <= high)
       .sort((a, b) => a - b);
   }
   const from = hand === 'RH' ? Math.max(low, MIDDLE_C) : low;
   const to = hand === 'LH' ? Math.min(high, MIDDLE_C) : high;
   const out: number[] = [];
-  for (let m = from; m <= to; m++) if (isWhiteKey(m)) out.push(m);
+  for (let m = from; m <= to; m++) if (inKey(m, fifths)) out.push(m);
   return out;
+}
+
+/** The letter of the key of `fifths` that sounds as pitch class `pc`, or undefined when no letter of the key does. */
+function keyLetter(pc: number, fifths: number): { step: Spelling['step']; alter: number } | undefined {
+  const alters = keyAlters(fifths);
+  const step = STEPS.find((s) => (((STEP_SEMITONES[s] + alters[s]) % 12) + 12) % 12 === pc);
+  return step === undefined ? undefined : { step, alter: alters[step] };
+}
+
+/** True when the key is a note of the major key of `fifths` (its signature, no accidental). */
+export function inKey(midi: number, fifths: number): boolean {
+  return keyLetter(midi % 12, fifths) !== undefined;
+}
+
+/**
+ * How a key is written in the key of `fifths`: a note of the key by its letter there (B#3 in C# major, E#4 in F# major);
+ * any other key with a sharp in a sharp key or C major and with a flat in a flat key.
+ */
+export function spellInKey(midi: number, fifths: number): Spelling {
+  const letter = keyLetter(midi % 12, fifths);
+  if (!letter) return midiToSpelling(midi, fifths < 0);
+  return { ...letter, octave: Math.floor((midi - STEP_SEMITONES[letter.step] - letter.alter) / 12) - 1 };
+}
+
+/** The pitch class of the tonic of the major key of `fifths`. */
+export function tonicPitchClass(fifths: number): number {
+  return (((fifths * 7) % 12) + 12) % 12;
+}
+
+/** Where a tune in the key of `fifths` ends among `notes`: on the tonic when the hand has it, else on the lowest note. */
+export function homeDegree(notes: readonly number[], fifths: number): number {
+  const tonic = notes.findIndex((m) => m % 12 === tonicPitchClass(fifths));
+  return tonic < 0 ? 0 : tonic;
 }
 
 /** Quarter notes in a bar. */
@@ -135,8 +175,11 @@ export interface WalkOptions {
   from?: number;
   /** Weight of playing the same note again (a step weighs 6). Default 1; 0 means never. */
   repeat?: number;
-  /** `runs` keeps going in one direction, `skips` prefers thirds when allowed, `random` has no preference. */
-  style?: 'random' | 'runs' | 'skips';
+  /**
+   * `runs` keeps going in one direction, `skips` prefers thirds when allowed, `leaps` prefers the widest move allowed and
+   * the moves next to it (an interval drill), `random` has no preference.
+   */
+  style?: 'random' | 'runs' | 'skips' | 'leaps';
 }
 
 const MOVE_WEIGHT = [0, 6, 2.5, 0.8, 0.5];
@@ -189,6 +232,7 @@ export function walkTo(random: Random, options: WalkOptions): number[] {
       let w = d === 0 ? repeat : (MOVE_WEIGHT[Math.min(4, Math.abs(d))] ?? 0.3);
       if (style === 'runs' && d !== 0 && lastMove !== 0) w *= Math.sign(d) === Math.sign(lastMove) ? 4 : 0.3;
       if (style === 'skips' && Math.abs(d) === 2) w *= 4;
+      if (style === 'leaps' && maxLeap >= 2) w *= Math.abs(d) === maxLeap ? 6 : Math.abs(d) >= maxLeap - 1 && Math.abs(d) >= 2 ? 3 : Math.abs(d) <= 1 ? 0.5 : 1;
       return w;
     };
     const move = random.weighted(moves.map((d) => [d, weigh(d)] as const));
@@ -257,4 +301,64 @@ export function fitRhythm(random: Random, options: FitOptions): number[] {
 
   if (!place(0, 0)) throw new NoFit(`${notes} notes do not fit ${bars} bars of ${beats} beats with these note lengths`);
   return out;
+}
+
+/** A rhythm cell (ft_1_49 rule 6): a short pattern of note lengths, read at a glance once it is known. */
+export interface RhythmCell {
+  /** A short name for tests and records, like "q" or "dq-e". */
+  id: string;
+  rhythm: readonly Rhythm[];
+}
+
+const note = (beats: number): Rhythm => ({ beats, rest: false });
+
+/** The common one- and two-beat cells (and the three-beat dotted half), with the note values each needs. */
+const CELLS: readonly (RhythmCell & { needs: readonly string[] })[] = [
+  { id: 'q', rhythm: [note(1)], needs: ['quarter'] },
+  { id: 'qr', rhythm: [{ beats: 1, rest: true }], needs: ['quarter', 'rests'] },
+  { id: 'e-e', rhythm: [note(0.5), note(0.5)], needs: ['eighth'] },
+  { id: 'de-s', rhythm: [note(0.75), note(0.25)], needs: ['dottedEighth', 'sixteenth'] },
+  { id: 'h', rhythm: [note(2)], needs: ['half'] },
+  { id: 'q-e-e', rhythm: [note(1), note(0.5), note(0.5)], needs: ['quarter', 'eighth'] },
+  { id: 'e-e-q', rhythm: [note(0.5), note(0.5), note(1)], needs: ['quarter', 'eighth'] },
+  { id: 'dq-e', rhythm: [note(1.5), note(0.5)], needs: ['dottedQuarter', 'eighth'] },
+  { id: 'dh', rhythm: [note(3)], needs: ['dottedHalf'] },
+];
+
+const cellBeats = (cell: RhythmCell) => cell.rhythm.reduce((sum, r) => sum + r.beats, 0);
+
+/** The cells a level's note values (and rests) allow in a bar of `beats` quarter notes. */
+export function rhythmCells(level: LevelDefinition, beats: number): RhythmCell[] {
+  const has = (need: string) => (need === 'rests' ? level.rests : level.noteValues.includes(need as never));
+  return CELLS.filter((c) => c.needs.every(has) && cellBeats(c) <= beats).map(({ id, rhythm }) => ({ id, rhythm }));
+}
+
+/**
+ * A bar made only of `cells`: a cell longer than a beat starts on a strong beat (any beat but the last in 3/4 for two
+ * beats; only beat 1 for three), and a rest never starts the bar or follows a rest. Throws `NoFit` when the cells cannot
+ * fill the bar.
+ */
+export function cellBar(random: Random, beats: number, cells: readonly RhythmCell[]): Rhythm[] {
+  const fits = (cell: RhythmCell, at: number, last: Rhythm | undefined) => {
+    const length = cellBeats(cell);
+    if (at + length > beats) return false;
+    if (length === 2 && !halfFits(at, beats)) return false;
+    if (length === 3 && at !== 0) return false;
+    if (length !== Math.floor(length) && at % 1 !== 0) return false;
+    if (cell.rhythm[0]!.rest && (at === 0 || last?.rest === true)) return false;
+    return true;
+  };
+  for (let attempt = 0; attempt < 12; attempt++) {
+    const out: Rhythm[] = [];
+    let at = 0;
+    while (at < beats) {
+      const usable = cells.filter((c) => fits(c, at, out.at(-1)));
+      if (usable.length === 0) break;
+      const cell = random.pick(usable);
+      out.push(...cell.rhythm);
+      at += cellBeats(cell);
+    }
+    if (at === beats) return out;
+  }
+  throw new NoFit(`the cells ${cells.map((c) => c.id).join(', ')} do not fill a bar of ${beats} beats`);
 }

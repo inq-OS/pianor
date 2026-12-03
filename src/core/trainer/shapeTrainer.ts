@@ -11,10 +11,9 @@ import type { KeyMode } from '../editor/key.ts';
 import { WaitMode } from '../judge/wait.ts';
 import type { NoteEvent, PlayState, WrongReason } from '../judge/types.ts';
 import { scaleSpellings } from './scaleChart.ts';
+import { flatPay, type TrainerPay } from '../progression/trainerReward.ts';
 
 export const SHAPE_LIVES = 3;
-/** AX-3 provisional: XP for one right note, as the note trainer gives for one right name. Tune after playtests. */
-export const SHAPE_XP_PER_NOTE = 10;
 
 export type Shape = 'scale' | 'triad';
 export type ShapeHand = 'RH' | 'LH';
@@ -119,7 +118,8 @@ export class ShapeRound {
   private right = 0;
   private outcome: ShapeOutcome = 'playing';
 
-  constructor(readonly chart: Chart) {
+  /** `item` names the shape (`shape:...`): each note of it is an item of its own, paid by `pay` (ft_0_10 reward signals). */
+  constructor(readonly chart: Chart, private readonly item = 'shape', private readonly pay: TrainerPay = flatPay) {
     this.wait = new WaitMode(chart);
   }
 
@@ -130,7 +130,7 @@ export class ShapeRound {
       if (judged.type === 'PieceCompleted') this.outcome = 'won';
       if (judged.type !== 'NoteJudged') continue;
       if (judged.verdict === 'correct') {
-        this.xp += SHAPE_XP_PER_NOTE;
+        this.xp += this.pay(`${this.item}:${this.right}`, 1);
         this.right += 1;
         result = { verdict: 'correct' };
       } else {

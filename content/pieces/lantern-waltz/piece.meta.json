@@ -1,0 +1,41 @@
+{
+  "id": "lantern-waltz",
+  "title": "Lantern Waltz",
+  "titles": {
+    "et": "Laternavalss"
+  },
+  "level": 3,
+  "status": "draft",
+  "hands": [
+    "RH"
+  ],
+  "phrases": [
+    {
+      "name": "Glow",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "Sway",
+      "bars": [
+        5,
+        8
+      ]
+    }
+  ],
+  "styles": [
+    "original"
+  ],
+  "tags": [
+    "g-major",
+    "thirds",
+    "three-four"
+  ],
+  "source": "original",
+  "license": "CC0-1.0",
+  "generator": {
+    "kind": "manual"
+  }
+}

@@ -1,6 +1,7 @@
 import chordsJson from '../../content/trainer/chords.json';
 import { CHORD_LIVES, ChordRound, chordLabel, loadChordContent, wrongKeySpelling } from '../core/trainer/chordTrainer';
 import { levelReached, roundResultLine } from '../core/trainer/trainerResult';
+import { stepDifficulty } from '../core/progression/trainerReward';
 import { displayText } from '../core/text/language';
 import { noteLabel } from '../core/text/noteName';
 import { notInMark } from '../core/text/marks';
@@ -135,25 +136,23 @@ export class ChordTrainerScene extends PixelScene {
     this.overAtMs = null;
     this.level = null;
     this.stopListening();
-    this.round = new ChordRound(content, index, `${Date.now()}-${this.roundCount}`);
+    // a right chord is paid by the step and how new the chord is, and saved at once (ft_0_10 reward signals)
+    this.round = new ChordRound(content, index, `${Date.now()}-${this.roundCount}`, contextOf(this).profiles.trainerPay(stepDifficulty(index, content.steps.length)));
     this.unsubscribe = contextOf(this).keyboard.onNote((event) => {
       if (!this.scene.isActive()) return;
       if (this.round.state().over) {
         if (event.kind === 'on' && event.velocity > 0) this.againIfOver();
         return;
       }
-      const xpBefore = this.round.state().xp;
+      const levelBefore = contextOf(this).profiles.progress.level.level;
       const result = this.round.press(event);
       if (result.verdict === 'wrong') {
         this.wrong = result.midi;
         if (this.round.state().over) this.overAtMs = performance.now();
       } else if (result.verdict === 'correct') {
         this.wrong = null;
-        // the XP of a right chord is saved at once, so a lost round cannot take it away
-        const { profiles } = contextOf(this);
-        const levelBefore = profiles.progress.level.level;
-        void profiles.addTrainerXp(this.round.state().xp - xpBefore);
-        this.level = levelReached(levelBefore, profiles.progress.level.level) ?? this.level;
+        // the round's pay saved the XP of a right chord at once, so a lost round cannot take it away
+        this.level = levelReached(levelBefore, contextOf(this).profiles.progress.level.level) ?? this.level;
       } else {
         return;
       }
