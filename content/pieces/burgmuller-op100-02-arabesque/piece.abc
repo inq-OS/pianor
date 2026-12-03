@@ -1,0 +1,28 @@
+X:1
+T:L'Arabesque, Op. 100 No. 2
+M:2/4
+L:1/8
+Q:1/4=152
+K:Am
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+Z | Z | A/2 B/2 c/2 B/2 A z | A/2 B/2 c/2 d/2 e z |
+d/2 e/2 f/2 g/2 a z | a/2 b/2 c'/2 d'/2 e' z | z e e f | d z d2- |
+d g d e | c z e2 | c2 c' z | e3 B |
+c3 A | e3 B | c3 A | a3 e |
+f3 e | d c B A | ^G2 e2 | A/2 B/2 c/2 B/2 A z |
+A/2 B/2 c/2 d/2 e z | d/2 e/2 f/2 g/2 a z | a/2 b/2 c'/2 d'/2 e' z | z B B c |
+A2 e2- | e B B c | A4 | A/2 B/2 c/2 B/2 A z |
+d/2 e/2 f/2 g/2 a z | a/2 b/2 c'/2 b/2 a z | d'/2 e'/2 f'/2 g'/2 a' z | E/2 D/2 C/2 B,/2 A, z |
+[ca]4 |]
+V:LH
+[A,CE]2 [A,CE]2 | [A,CE]2 [A,CE]2 | [A,CE]2 [A,CE]2 | [A,CE]2 [A,CE]2 |
+[A,DF]2 [A,DF]2 | [A,CE]2 [A,CE]2 | [G,CE]2 [G,CE]2 | [G,B,F]2 [G,B,F]2 |
+[G,B,F]2 [G,B,F]2 | [CE] z E2 | [CE]3 z | ^G,/2 A,/2 B,/2 A,/2 G, z |
+A,/2 B,/2 C/2 D/2 E z | ^G,/2 A,/2 B,/2 A,/2 G, z | A,/2 B,/2 C/2 D/2 E z | ^C/2 D/2 E/2 D/2 C z |
+D/2 E/2 F/2 G/2 A G | F E D ^D | E D C B, | [A,CE]2 [A,CE]2 |
+[A,CE]2 [A,CE]2 | [A,DF]2 [A,DF]2 | [A,CE]2 [A,CE]2 | [A,DE]2 [A,DE]2 |
+[A,CE]2 [A,CE]2 | [A,DE]2 [A,DE]2 | [A,CE]2 [A,CE]2 | [A,CE]2 [A,CE]2 |
+[A,DF]2 [A,DF]2 | [A,CE]2 [A,CE]2 | [A,DF]2 [A,DF]2 | E,/2 D,/2 C,/2 B,,/2 A,, z |
+[A,E]4 |]

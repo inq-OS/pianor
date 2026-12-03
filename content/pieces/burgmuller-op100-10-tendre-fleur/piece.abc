@@ -1,0 +1,22 @@
+X:1
+T:Tendre Fleur, Op. 100 No. 10
+M:4/4
+L:1/8
+Q:1/4=152
+K:D
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+|: D E F A A d d f | f e c A a4 | a f' f' d' d' a a f | f e c A a4 |
+a g f e d2 e f | g f e d c e a c' | d' b a g f g f e | d B A G [Fd]2 z2 ::
+c4- c c e a | ^g4- g f e d | c4- c c e a | ^g4- g f e d |
+c e d c B d c B | A e c A ^G E F G | A ^G B A =G F A G | F E G F A G F E |
+D F F A A d d f | f e c A a4 | a f' f' d' d' a a f | f e c A a4 |
+a g f e d2 e f | g f e d c e a c' | d' b a g f g f e | d B A G [Fd]2 z2 :|]
+V:LH
+|: Z | [A,G]4 G E C A, | [DF]2 z6 | [A,G]4 G E C A, |
+[DF]2 z2 B A G F | E F G ^G A3 =G | F G F B A B A G | F G F E D2 z2 ::
+A, C C E E4 | B, D D E E4 | A, C C E E4 | B, D D E E4 |
+A,2 z2 [DF]2 z2 | [E,C]2 z2 [E,D]2 z2 | [A,C]2 z6 | Z |
+Z | [A,G]4 G E C A, | [DF]2 z6 | [A,G]4 G E C A, |
+[DF]2 z2 B A G F | E F G ^G A3 =G | F G F B A B A G | F G F E D2 z2 :|]

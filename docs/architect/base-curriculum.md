@@ -47,3 +47,21 @@ AX-0: each year ends in playing and reading more. AX-1: a year's test asks for m
 1. `TODO(architect, R3)`: map every row to a topic id of the catalog and mark each gap (a lesson, a piece, a test) in `docs/features/ft_1_39-theory-lessons.md`.
 2. Year 1 as a plan file in the curricula folder of core_16 with core_16 slice 1; years 2 and 3 are the same file extended.
 3. Pieces: the architect lists the number needed per node; the builder or the piece maker writes them as drafts; the maintainer approves.
+
+## 4. Reading fluency: how fast the course gets there
+
+The level table (`content/curriculum/levels.json`) and the shipped pieces, checked against six marks of a fluent reader. The table sets what a piece may ask; it locks nothing (d305), so a teacher may go faster.
+
+| Mark | Where the course reaches it | What exists today | Gap and where it is planned |
+|---|---|---|---|
+| Both staves at once | level 2 reads the bass clef alone, level 4 both hands on the grand staff (year 1) | grand staff and two hands (ft_0_15), hands apart in learning (ft_1_32 rule 13) | one approved piece at level 4 and three at level 5; first sight's both-staves focus (ft_1_49 rule 6) |
+| Intervals, not note names | steps (levels 1, 2), thirds (level 3), leaps to a fifth (level 5) | the note trainer names single notes only (ft_0_17); interval lessons F1 to F3 are drawable, none written; recall cards for intervals are planned (core_15) | first sight's interval focus with a lit first note and the "shape read" measure (ft_1_49 rules 6, 7) |
+| Reading ahead | not trained | the learning view shows the bars ahead faintly (ft_1_32 rule 20) | first sight's cover (ft_1_49 rule 5) |
+| Rhythm patterns | note values grow by level; eighths at level 5 | beat lanes (core_13), Tempo mode (core_01); rhythm drills not built (ft_0_12) | first sight's rhythm-cell focus (ft_1_49 rule 6) |
+| Unfamiliar keys and accidentals | the scale strand: C, G, D, F major and A, E, D minor in year 1 | every key is allowed at every level; the circle of fifths (ft_1_28); scales and chords (ft_1_29, planned) | of the approved pieces of levels 1 to 5 all are in C major but one in E minor; first sight's key focus (ft_1_49 rule 6) |
+| Unfamiliar music without stopping | not trained | every piece is learned before it is practised (ft_1_32); the strict clock of Tempo mode never waits (core_01) | first sight (ft_1_49) |
+
+**Learning and fluency are two skills.** Learning a piece bar by bar and Wait mode take a piece in without rehearsing a mistake, and stay as they are (AX-0). Reading new music without stopping is trained apart, in first sight, where the music never waits.
+
+- TODO(architect, R3): in the year 1 plan, a round of five first-sight passages on every practice day, its focus following the strand being taught that week (a key with its scale, a note value with its rhythm).
+- TODO(architect, R2): list the pieces needed in G major, F major and A minor at levels 3 to 5, and in both hands at level 4, so that the keys of the scale strand are read in pieces of year 1 too; the builder or the piece maker writes them as drafts.

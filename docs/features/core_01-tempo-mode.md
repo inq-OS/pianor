@@ -70,4 +70,8 @@ Work tags ([todo-tags.md](../automation/todo-tags.md)); the closed issue in brac
 - NEEDS-HUMAN: try the following clock on the real keyboard (the feel of the leaning and the waits; timing unverified, `docs/hardware-notes.md`).
 - TODO(builder, R2): a pass is saved at the set tempo percent though the following clock may run up to 15% off it; decide whether the record should name the pace actually played.
 - TODO(builder, R2): a key that bounces on a repeated note is taken as the next note, played early; guard the following clock against it.
+- TODO(builder, R2): a note the following clock waited for is graded at its cut window's end, and where that window is shorter than `goodMs` (eighths at 120 or faster) it reads on time with a high score however long the wait; rule 20 says it counts as late. Test first: a waited note is never `on-time`.
+- TODO(builder, R2): `timingOf` scores against the full 400 ms window and 60 ms perfect band while `windowOf` cuts the window to half the gap, so at speed every press still in the window scores 100; scale the score to the cut window.
+- TODO(builder, R3): in Tempo mode a key outside every window is ignored (rule 3), so neighbour keys pressed with a right chord cost nothing; count a key pressed while a step is open, or just after it, as a wrong note of that step.
+- The measured latency offset (`estimateLatencyOffset` in `src/core/transport/latency.ts`) is not applied to any press yet: it waits for slice d and the real keyboard.
 - TODO(builder, R2): two end-to-end tests in `tests/e2e/player-screens.spec.ts` (once expected removed players) and two in `tests/e2e/intro.spec.ts` time out in full runs and pass alone; verify whether that is still true.
