@@ -1,0 +1,26 @@
+X:1
+T:La Petite Reunion, Op. 100 No. 4
+M:4/4
+L:1/8
+Q:1/4=152
+K:C
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+Z | [df] [ce] [Bd] [Ac] [GB] [FA] [EG] [DF] | [CE]2 z6 | [df] [ce] [Bd] [Ac] [GB] [FA] [EG] [DF] |
+[CE]2 z2 [Ec]2 z2 | [CD]2 z2 [B,G]2 z2 |: [c'e']2 [bd'] [ac'] [ac']2 [gb] [fa] | [eg]2 [ce] [df] [eg]2 [df] [ce] |
+[ce]2 [Bd] [ce] [df]2 [df] [ce] | [Bd] [ce] [df] [eg] [fa] [gb] [ac'] [bd'] | [c'e']2 [bd'] [ac'] [ac']2 [gb] [fa] | [eg]2 [ce] [df] [eg]2 [df] [ce] |
+[Af]2 [Ge] [Fd] [Fd]2 [Ec] [DB] | [Ec]2 E D C2 z2 :: Z | [GB]2 [Ac] [Bd] [Bd]2 [ce] [df] |
+[df]4 z4 | [GB]2 [Ac] [Bd] [Bd]2 [ce] [df] | [df]2 [Bd] [ce] [df]4- | [df]2 [Bd] [ce] [df]4- |
+[df]2 [Bd] [ce] [df]2 [Bd] [ce] | [df]2 [df] [eg] [fa] [gb] [ac'] [bd'] | [c'e']2 [bd'] [ac'] [ac']2 [gb] [fa] | [eg]2 [ce] [df] [eg]2 [df] [ce] |
+[ce]2 [Bd] [ce] [df]2 [df] [ce] | [Bd] [ce] [df] [eg] [fa] [gb] [ac'] [bd'] | [c'e']2 [bd'] [ac'] [ac']2 [gb] [fa] | [eg]2 [ce] [df] [eg]2 [df] [ce] |
+[Af]2 [Ge] [Fd] [Fd]2 [Ec] [DB] | [Ec]2 E D C2 z2 :|]
+V:LH
+G,2 A, B, C2 E, F, | G,8 | G,2 A, B, C E, B, A, | G,8 |
+C,2 z2 A,2 z2 | F,2 z2 G,2 z2 |: C,4 F,2 A,2 | C4 C,4 |
+A,4 D,4 | G,8 | C,4 F,2 A,2 | C4 C,4 |
+F,4 G,4 | C,2 G, F, [C,E,]2 z2 :: [G,B,]2 [A,C] [B,D] [B,D]2 [CE] [DF] | [DF]4 z4 |
+[G,B,]2 [A,C] [B,D] [B,D]2 [CE] [DF] | [DF]2 [CE] [B,D] [B,D]2 [A,C] [G,B,] | [G,B,]2 z4 _A2 | G2 z4 _A,2 |
+G,2 z6 | Z | C,4 F,2 A,2 | C4 C,4 |
+A,4 D,4 | G,8 | C,4 F,2 A,2 | C4 C,4 |
+F,4 G,4 | C,2 G, F, [C,E,]2 z2 :|]
