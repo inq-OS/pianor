@@ -310,4 +310,7 @@ An entry says only what holds now (d151): a later decision that changes one rewr
 | [d329](game.md#d329) | The student's road hangs as a chart on the wall of the student's room, drawn small from the plan, and opens full screen with one press | ft_1_45, ft_1_18 |
 | [d330](game.md#d330) | The first shipped plan of the curriculum is a three-year beginner course that follows the order of topics and skills of a public music-school piano curriculum, written in our own words, with our own or public-domain pieces in every node | core_16, ft_1_39 |
 | [d332](notation.md#d332) | Every meter has a pulse that is counted and a beam group that beams, and a tempo stays kept in quarter beats a minute | core_09, core_13, core_01 |
+| [d333](art.md#d333) | The look and feel of the game rank with its teaching: art is never cut or parked as non-essential, and fine tuning a picture is worth the time it takes | ft_0_13, ft_1_18, ft_1_19 |
+| [d334](play.md#d334) | The browser stack is a go on the EZ-220: Web MIDI and Web Audio in Chrome on the reference laptop | ft_0_01 |
+| [d335](game.md#d335) | The game's goal is playing the piano and getting better at it; reading at sight is a supporting tool | ft_1_49, ft_1_32 |
 <!-- /docs:index -->
