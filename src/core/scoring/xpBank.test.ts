@@ -54,6 +54,15 @@ describe('XpBank', () => {
     expect(bank.bank).toBe(20);
   });
 
+  it('a miss bite stops at the floor: many misses on one note cannot drain the bank (ft_0_10 reward signals)', () => {
+    const bank = new XpBank(200, 1);
+    for (let i = 0; i < 85; i++) bank.miss(i); // 200 - 170 = 30, above the floor of 20
+    expect(bank.bank).toBe(30);
+    for (let k = 0; k < 6; k++) bank.miss(500); // bites of 2, 4, 6 ... on one note
+    expect(bank.bank).toBe(20);
+    expect(bank.stopped).toBe(false);
+  });
+
   it('bites a whole point for each miss when the base XP is under 100', () => {
     const bank = new XpBank(50, 1);
     bank.miss(0);

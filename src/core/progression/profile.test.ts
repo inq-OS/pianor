@@ -253,3 +253,18 @@ describe('addTugRecord', () => {
     expect(start).toEqual(frozen);
   });
 });
+
+describe('a Tempo pass is graded by its play score (ft_0_10 reward signals)', () => {
+  const offBeat = result('tempo-piece', 1, { timing: { played: 10, onTime: 0, early: 0, late: 10, missed: 0, meanAbsErrorMs: 200, score: 0 } });
+
+  it('saves the grade, takes its stars from it and shows its five-star grade', () => {
+    const { attempt, after } = recordAttempt(emptyProfile('p', 'P', NOW.toISOString()), offBeat, config, NOW, { mode: 'tempo', tempoPercent: 100 });
+    expect(attempt).toMatchObject({ stars: 1, grade: 0.7 });
+    expect(after.pieces['tempo-piece']).toMatchObject({ bestAccuracy: 0.7, bestGrade: 1 });
+  });
+
+  it('a Wait pass saves no grade: it is its accuracy', () => {
+    const { attempt } = recordAttempt(emptyProfile('p', 'P', NOW.toISOString()), result('w', 0.8), config, NOW);
+    expect(attempt.grade).toBeUndefined();
+  });
+});
