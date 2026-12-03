@@ -6,7 +6,7 @@ import type { StaffLayoutOptions } from '../layout/staffTypes.ts';
 import { DEFAULT_STAFF_SETTINGS, type StaffSettings } from '../layout/staffSettings.ts';
 import { earAnswerChart } from './earChart.ts';
 import { loadEarLevels } from './earLevels.ts';
-import { circleScaleLayout, earAnswerLayout, noteTrainerLayout } from './staffFrame.ts';
+import { circleChordLayout, circleScaleLayout, earAnswerLayout, noteTrainerLayout } from './staffFrame.ts';
 import { loadTrainerSteps, rangeOf } from './steps.ts';
 
 const ranges = loadTrainerSteps(stepsJson).steps.map(rangeOf);
@@ -57,5 +57,22 @@ describe('the circle of fifths scale staff stands still (ft_1_28.AC6)', () => {
       return JSON.stringify({ ...place(l), left: l.systems[0]!.left, right: l.systems[0]!.right });
     }));
     expect(new Set(places).size).toBe(1);
+  });
+});
+
+describe('the chord wheel staff stands still (ft_1_48.AC3)', () => {
+  const circle: StaffLayoutOptions = { viewport: { width: 700, height: 400 }, ...staffSpaceLimits(0.8), barsPerLine: 1 };
+
+  it('every key shows its chords on the same staff, at the same size', () => {
+    const places = Array.from({ length: 15 }, (_, i) => i - 7).flatMap((fifths) => (['major', 'minor'] as const).map((mode) => {
+      const l = circleChordLayout(fifths, mode, circle);
+      return JSON.stringify({ ...place(l), left: l.systems[0]!.left, right: l.systems[0]!.right });
+    }));
+    expect(new Set(places).size).toBe(1);
+  });
+
+  it('names each chord by its Roman numeral under it', () => {
+    const labels = circleChordLayout(0, 'major', circle).notes.map((n) => n.label).filter((l) => l !== '');
+    expect(labels).toEqual(['I', 'ii', 'iii', 'IV', 'V', 'vi', 'vii°', 'I']);
   });
 });

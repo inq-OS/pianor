@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fingerView, keyboardRangeFor, marksOffKeyboard } from './fingerMarks';
+import { fingerView, keyboardRangeFor, marksOffKeyboard, handSpan } from './fingerMarks';
 
 const chords = [
   [{ midi: 60, finger: 1 }, { midi: 64, finger: 3 }, { midi: 67, finger: 5 }],
@@ -33,9 +33,9 @@ describe('finger marks (ft_1_44 preview)', () => {
     expect(view.ties).toHaveLength(0);
   });
 
-  it('puts a mark in the middle slot of five on a white key and of three on a black key', () => {
+  it('puts a mark in the front slot of five on a white key and of three on a black key', () => {
     const view = fingerView([[{ midi: 60, finger: 1 }, { midi: 61, finger: 2 }]], 1);
-    expect(view.marks.map((m) => [m.slot, m.slotCount])).toEqual([[2, 5], [1, 3]]);
+    expect(view.marks.map((m) => [m.slot, m.slotCount])).toEqual([[0, 5], [0, 3]]);
   });
 
   it('ft_1_44.AC1 puts marks of different chords on one key in different slots', () => {
@@ -61,5 +61,11 @@ describe('finger marks (ft_1_44 preview)', () => {
     const off = marksOffKeyboard(marks, { low: 48, high: 72 });
     expect(off.below.map((m) => m.finger)).toEqual([1]);
     expect(off.above.map((m) => m.finger)).toEqual([5]);
+  });
+
+  it('spans the hand over the keys of the newest chord only', () => {
+    expect(handSpan(fingerView(chords, 2))).toEqual({ low: 60, high: 69 });
+    expect(handSpan(fingerView(chords, 3))).toEqual({ low: 62, high: 71 });
+    expect(handSpan(fingerView([], 1))).toBeNull();
   });
 });

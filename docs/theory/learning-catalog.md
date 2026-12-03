@@ -143,8 +143,8 @@ Ids are `<area letter><number>` and stay fixed once given; a lesson in the conte
 
 | Id | Topic | Status | Where |
 |---|---|---|---|
-| H1 | Chords of a key and Roman numerals | drawn | |
-| H2 | The primary chords I, IV, V | drawn | |
+| H1 | Chords of a key and Roman numerals | drawn | chord wheel on the circle of fifths (ft_1_48), shown, not trained |
+| H2 | The primary chords I, IV, V | drawn | chord wheel on the circle of fifths (ft_1_48), shown, not trained |
 | H3 | Cadences (perfect, plagal, imperfect, interrupted) | drawn | |
 | H4 | The dominant seventh and where it goes | drawn | |
 | H5 | Common progressions (I V vi IV, ii V I) | drawn | |

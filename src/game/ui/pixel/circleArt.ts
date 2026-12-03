@@ -15,7 +15,7 @@ import { C } from './palette';
 const HANDLE = 6;
 /** Room the scene leaves round the circle's edge. Less than the handles: their knobs may break past the card's torn edge, which gives the names three more pixels of radius; the bow at the piece's key reaches a little further. */
 export const WHEEL_MARGIN = 3;
-const REACH = HANDLE + 4;
+export const REACH = HANDLE + 4;
 /** A brass plate stands upright as the count's words do: its half height, its half width for one count and for two, and the wood it leaves at a step's sides; at the rim's edges a plate may cover the rim's line, as a plate nailed on would. */
 const PLATE_HALF = 5.5;
 const PLATE_WIDE = [7.5, 16.5];
@@ -35,7 +35,7 @@ export interface WheelMarks {
 const TAU = 2 * Math.PI;
 const SECTOR = TAU / CIRCLE_STEPS;
 /** The wood's own outline: a dark violet-brown, not the letters' ink. */
-const LINE = C.umberDeep;
+export const LINE = C.umberDeep;
 
 /** A fixed hash of two integers, 0..1: the wood's grain. */
 function hash(a: number, b: number): number {
@@ -50,7 +50,7 @@ function across(dx: number, dy: number, theta: number): { off: number; along: nu
 }
 
 /** How much a surface whose outward normal points at `angle` faces the light from the upper left: 1 full on, -1 away. */
-function facing(angle: number): number {
+export function facing(angle: number): number {
   return Math.SQRT1_2 * (Math.cos(angle) - Math.sin(angle));
 }
 
@@ -59,7 +59,7 @@ function wood(lit: number): number {
   return lit > 0.35 ? C.brownLight : lit < -0.35 ? C.brownDark : C.brown;
 }
 
-interface Pixel {
+export interface Pixel {
   readonly dx: number;
   readonly dy: number;
   readonly r: number;
@@ -71,7 +71,7 @@ interface Pixel {
   readonly along: number;
 }
 
-function pixelAt(dx: number, dy: number): Pixel {
+export function pixelAt(dx: number, dy: number): Pixel {
   const angle = (Math.atan2(dx, -dy) + TAU) % TAU;
   const spoke = (Math.round(angle / SECTOR - 0.5) + 0.5) * SECTOR;
   return { dx, dy, r: Math.hypot(dx, dy), angle, step: Math.round(angle / SECTOR) % CIRCLE_STEPS, spoke, ...across(dx, dy, spoke) };
@@ -114,7 +114,7 @@ export function paintWheel(layout: CircleLayout, marks: WheelMarks): Bitmap {
 }
 
 /** A turned handle on each spoke past the rim: a neck, a bulb, a neck and a knob. */
-function handle(p: Pixel, outer: number): number {
+export function handle(p: Pixel, outer: number): number {
   // each handle turned by hand: its bulb, knob and length a little different from the next
   const which = Math.round(p.spoke / SECTOR - 0.5);
   const bulb = 2.2 + hash(which, 1) * 0.6;
@@ -133,7 +133,7 @@ function handle(p: Pixel, outer: number): number {
 }
 
 /** The rim's outer edge at `angle`, a little off true as a hand-made wheel is (less than a pixel either way). */
-function wobbleAt(angle: number, edge: number): number {
+export function wobbleAt(angle: number, edge: number): number {
   return edge + 0.5 * Math.sin(angle * 3 + 1) + 0.35 * Math.sin(angle * 7 + 2);
 }
 
@@ -159,6 +159,11 @@ function rim(p: Pixel, layout: CircleLayout, outer: number, marks: WheelMarks): 
     const half = step.signs.length > 1 ? step.fifths[p.dx > sx ? 1 : 0] : undefined;
     return plate(p, sx, sy, inset, marks, chosenHalf(marks, half));
   }
+  return rimWood(p, middle);
+}
+
+/** The rim's wood between its plates, `middle` its middle radius: a brass stud on each spoke, the wood lit on its upper left with a few streaks of grain. */
+export function rimWood(p: Pixel, middle: number): number {
   // a stud on each spoke, in the rim's middle
   const stud = Math.hypot(p.off, p.along - middle);
   if (stud < 1.1) return stud < 0.5 ? C.goldLight : C.gold;
@@ -182,7 +187,7 @@ function plate(p: Pixel, sx: number, sy: number, inset: number, marks: WheelMark
 }
 
 /** Stamp the bow upright on the rim's outer edge at the piece's key. */
-function tieBow(b: Bitmap & { pixels: Uint8Array }, half: number, edge: number, step: number): void {
+export function tieBow(b: Bitmap & { pixels: Uint8Array }, half: number, edge: number, step: number): void {
   const angle = step * SECTOR;
   const left = half + Math.round(Math.sin(angle) * (edge + 2)) - Math.floor(BOW.width / 2);
   const top = half - Math.round(Math.cos(angle) * (edge + 2)) - 3;
@@ -223,9 +228,17 @@ function cellEdge(p: Pixel, ring: CircleRing, layout: CircleLayout): boolean {
   return p.r - inner < 2 || outer - p.r < 2 || Math.abs(p.off) < 2.6;
 }
 
-/** The brass boss: a disc lit at its upper left with one white speck, a darker ring and a rivet on each spoke. */
-function boss(p: Pixel, hub: number): number {
+/**
+ * The brass boss: a disc lit at its upper left with one white speck, a darker ring and a rivet on each spoke; `pressed` (the
+ * chord wheel on, ft_1_48) lit at its lower right instead, sunk in as a pressed button is.
+ */
+export function boss(p: Pixel, hub: number, pressed = false): number {
   if (p.r > hub - 0.5) return LINE;
+  if (pressed) {
+    if (Math.abs(p.r - hub * 0.5) < 0.5) return C.goldDark;
+    const light = Math.hypot(p.dx - hub * 0.35, p.dy - hub * 0.35) / (hub * 1.4);
+    return light < 0.4 ? C.goldLight : light < 0.8 ? C.gold : C.goldDark;
+  }
   if (Math.hypot(p.off, p.along - hub * 0.75) < 0.8) return C.goldDark;
   if (Math.abs(p.r - hub * 0.5) < 0.5) return C.goldDark;
   if (Math.hypot(p.dx + hub * 0.3, p.dy + hub * 0.3) < 1) return C.white;

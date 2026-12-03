@@ -32,10 +32,10 @@ Every feature file carries `completeness: N` (an integer, 0 to 100) in its front
 | Scope | Features at 100 | Done % |  |
 |---|---|---|---|
 | MVP, iteration 0 | 15 of 19 | 88 | `##################..` |
-| Iteration 1 | 4 of 46 | 58 | `############........` |
+| Iteration 1 | 4 of 47 | 58 | `############........` |
 | Core behaviour | 0 of 17 | 47 | `#########...........` |
 | Iteration not defined yet | 0 of 15 | 43 | `#########...........` |
-| Overall | 19 of 97 | 56 | `###########.........` |
+| Overall | 19 of 98 | 56 | `###########.........` |
 <!-- /docs:completeness -->
 
 ## MVP, iteration 0 (ft_0_00 to ft_0_17)
@@ -144,6 +144,7 @@ Every feature file carries `completeness: N` (an integer, 0 to 100) in its front
 | [ft_1_45](ft_1_45-the-students-road.md) | The student's road: the plan drawn as nodes and links | The student's assigned plan drawn as a road of nodes and links, first as a chart on the room's wall that opens it full screen, later on the sea chart and the island too: each node shows its kind and state by symbols (done with its medal, ready, suggested, due, ahead), a link shows its test; a press opens any node; the next suggested node is one press from the room | medium | 0 |  | planned: designed in the curriculum programme; nothing built |
 | [ft_1_46](ft_1_46-kiur-asks-on-the-shoulder.md) | Kiur asks on the shoulder: due recall cards answered on the keys | When recall cards are due, Kiur lands on the student's shoulder in the room or a scene and asks a few, each answered on the keys from a symbol, the staff or the ear; a miss plays the lesson's short form and asks the card once more; one press sends him off and nothing is lost | medium | 0 |  | planned: designed in the curriculum programme; nothing built |
 | [ft_1_47](ft_1_47-skill-chart.md) | The skill chart: a radar of what the student can do | A radar chart of the skill axes (reading, rhythm, technique, ear, theory, repertoire) from core_14: a solid shape of the best values, which never shrinks, and a dotted ring of today's values as recall fades; on the player's card in the room and on the teacher's screen, with each axis opening what feeds it | simple | 30 |  | first slice built on today's data (rule 6: the card and the teacher's Skills page); the table of core_14 to come |
+| [ft_1_48](ft_1_48-chord-wheel.md) | Chord wheel: the circle of fifths regrown into the chords of a key | A press on the hub of the circle of fifths regrows the same helm into a chord wheel with the chosen key at the top: major chords on the inner ring, minor chords in half cells on the middle ring (ii iii vi over IV I V), the diminished chords on the rim's plates, a frame round the key's seven chords with their numerals and sevenths, the chords leading into the key marked beside it; the staff shows the key's chords; a chord clicked or played lights its cell | medium | 85 |  | built: hub switch, three rings with the key at the top, the framed pyramid with numerals and sevenths, II and III marked, chord staff, a played triad or seventh lit; open: the maintainer's look in the game |
 <!-- /docs:index -->
 
 ## Iteration not defined yet (ft_Y_XX; outlines, write a plan before starting)
