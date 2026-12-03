@@ -11,7 +11,7 @@ import type { WorldState } from './worldState';
 const empty: WorldState = { flags: [], items: [], met: {}, teacherVisits: [] };
 const curriculum: Curriculum = { base: 85, pieces: [{ piece: 'a', deadline: '1998-11-25', priority: 5 }], calendar: [], testWeekdays: [] };
 const status = (over: Partial<PieceStatus> = {}): PieceStatus => ({
-  piece: 'a', plays: 5, level: 80, spread: 2, histogram: [], retained: false, expected: 90, predicted: 87, band: null, delta: 3, urgency: 1, colour: 'green', ...over,
+  piece: 'a', plays: 5, mode: 'wait', level: 80, spread: 2, histogram: [], retained: false, expected: 90, predicted: 87, band: null, delta: 3, urgency: 1, colour: 'green', ...over,
 });
 const input = (over: Partial<RoomTalkInput> = {}): RoomTalkInput => ({
   occasion: 'room', day: '1998-11-20', minutes: 12 * 60, curriculum, statuses: [status()], world: empty, remindedToday: false, visit: 0,
