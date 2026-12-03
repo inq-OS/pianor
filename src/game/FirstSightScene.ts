@@ -1,0 +1,510 @@
+import type Phaser from 'phaser';
+import levelsJson from '../../content/curriculum/levels.json';
+import progressionJson from '../../content/curriculum/progression.json';
+import stylesJson from '../../content/pieces/styles.json';
+import sightJson from '../../content/trainer/sight.json';
+import { keyName } from '../core/editor/key';
+import { levelsFileSchema, type Chart } from '../core/chart';
+import type { JudgeEvent } from '../core/judge';
+import { coverSpans, type CoverMode } from '../core/layout/sightCover';
+import { parseProgressionConfig } from '../core/progression/config';
+import { parseStyleList } from '../core/properties/styles';
+import { referenceWindows } from '../core/generate/similarity';
+import { baselineDue, pulseShare } from '../core/sight/log';
+import { sightMeasures, type SightMeasures } from '../core/sight/measures';
+import { composePassage, focusId, pieceTraits, type Passage, type SightFocus } from '../core/sight/passage';
+import { barMarks, chosenFrame, countPassage, learnedPiece, type BarMark, type CountedPassage } from '../core/sight/round';
+import { parseSightRules } from '../core/sight/rules';
+import { startFrame, type Frame } from '../core/sight/staircase';
+import { levelReached } from '../core/trainer/trainerResult';
+import { displayText } from '../core/text/language';
+import { t } from '../core/text/strings';
+import { contextOf } from './context';
+import { PlaySession } from './practice/PlaySession';
+import { watchKeyBash } from './practice/bashDoor';
+import { CANCELLED, openOverlay, startScene } from './scenes';
+import { createBitmap } from './ui/pixel/bitmap';
+import { C } from './ui/pixel/palette';
+import { PixelImage } from './ui/pixel/PixelObjects';
+import { PixelScene, type MenuItem, type ToolbarItem } from './ui/pixel/PixelScene';
+import { rankBadge } from './ui/pixel/rankArt';
+import { SIGHT_ICONS } from './ui/pixel/sightArt';
+import { TOOL_ICONS } from './ui/pixel/toolArt';
+
+const LEVELS = levelsFileSchema.parse(levelsJson).levels;
+const MAX_LEVEL = Math.max(...LEVELS.map((l) => l.level));
+const STYLES = parseStyleList(stylesJson);
+const RULES = parseSightRules(sightJson);
+const XP_RULES = parseProgressionConfig(progressionJson).sight;
+
+/** The numbers' line, the strip of bars under it, and the staff under both, in art pixels from the main area's top. */
+const NUMBERS_Y = 4;
+const STRIP_Y = 15;
+const STAFF_TOP = 22;
+/** A bar of the strip, in art pixels, and the gap between bars. */
+const STRIP_BAR = { w: 10, h: 4, gap: 2 };
+const STRIP_COLOUR: Readonly<Record<BarMark, number>> = { good: C.green, mid: C.gold, low: C.red };
+/** After a passage a key starts the next one, once the numbers had time to be read and not with a key still being let go (ms of wall time). */
+const AGAIN_PAUSE_MS = 2000;
+/** A frame changed by the wheel writes its passage once the turning stops, so one turn gives one passage (ms). */
+const FRAME_SETTLE_MS = 400;
+/** A level reached, at the right of the numbers. */
+const LEVEL_RIGHT = 18;
+/** The widest intervals the focus offers, in steps of the scale: a second, a third, a fourth, a fifth, an octave. */
+const WIDEST = [1, 2, 3, 4, 7] as const;
+const MENU_CELL = { w: 16, h: 16 };
+
+/** What the focus menu chose, kept apart from the passage's focus so a key or a width is remembered when the kind changes. */
+interface FocusChoice {
+  kind: SightFocus['kind'];
+  widest: number;
+  fifths: number;
+  chromatic: boolean;
+}
+
+/** The result of the passage just played: its measures and, on its first play, what was counted. */
+interface PlayResult {
+  measures: SightMeasures;
+  counted: CountedPassage | null;
+  levelUp: number | null;
+}
+
+/** The runs of eight notes of the hand-written pieces, built once a page load (`referenceWindows`). */
+let avoidCache: { charts: readonly Chart[]; windows: Set<string> } | null = null;
+function avoidWindows(charts: readonly Chart[]): Set<string> {
+  if (avoidCache?.charts.length !== charts.length || avoidCache.charts.some((c, i) => c !== charts[i])) avoidCache = { charts, windows: referenceWindows(charts) };
+  return avoidCache.windows;
+}
+
+/**
+ * First sight (ft_1_49 slice 2): a short passage composed on the spot for the frame (level, bars, tempo) and the focus,
+ * shown whole; the first key starts the count-in, and the passage plays in Tempo mode on the strict clock, which never
+ * waits (rules 3 and 4). The cover hides the notes being played (rule 5). After it, numbers and the strip of bars by the
+ * staff, no words (rule 8, d312); a key or the new-passage picture brings the next, the loop picture the same one again.
+ * Only a first play is counted: its record, the staircase's next frame and the XP (rules 9 to 12, `core/sight/round.ts`).
+ * The baseline set is ten counted passages at one frame, any music, no cover. The rules are all in `core/sight/`; this
+ * scene draws and forwards.
+ */
+export class FirstSightScene extends PixelScene {
+  protected override keyboardNavigation = false;
+
+  private frame!: Frame;
+  private focus: FocusChoice = { kind: 'any', widest: 2, fifths: 0, chromatic: false };
+  private cover: CoverMode = 'none';
+  /** The cover of the play on screen, fixed at its first key so the record says what was played with. */
+  private playCover: CoverMode = 'none';
+  private coverFixed = false;
+  private clickOn = true;
+  private passage!: Passage;
+  private session: PlaySession | null = null;
+  private judged: JudgeEvent[] = [];
+  private result: PlayResult | null = null;
+  /** The passage on screen was played before: this play is practice, never counted. */
+  private again = false;
+  /** A baseline set running: its frame and how many of its passages were counted. */
+  private baseline: { frame: Frame; done: number } | null = null;
+  private metronomeOn = false;
+  private lastBeat: number | null = null;
+  private counting = false;
+  private overAtMs: number | null = null;
+  private seeds = 0;
+  private unsubscribe: (() => void) | null = null;
+  private settle: Phaser.Time.TimerEvent | null = null;
+
+  constructor() {
+    super('firstSight');
+  }
+
+  override create(): void {
+    const { profiles } = contextOf(this);
+    this.frame = profiles.sightLog.frame ?? startFrame(RULES);
+    // while a piece is being learned, passages like it come first (d335)
+    if (this.learnedTraits()) this.focus = { ...this.focus, kind: 'piece' };
+    this.result = null;
+    this.baseline = null;
+    this.input.keyboard?.on('keydown-ESC', () => this.leave());
+    watchKeyBash(this, contextOf(this).keyboard, () => this.leave());
+    // after a passage any key brings the next one (rule 8)
+    this.unsubscribe = contextOf(this).keyboard.onNote((event) => {
+      if (event.kind !== 'on' || event.velocity === 0 || !this.scene.isActive()) return;
+      if (this.overAtMs !== null && performance.now() - this.overAtMs >= AGAIN_PAUSE_MS) this.newPassage();
+    });
+    this.events.once('shutdown', () => {
+      this.unsubscribe?.();
+      this.stopMetronome();
+      this.session?.destroy();
+      this.session = null;
+    });
+    this.newPassage(false);
+    super.create();
+  }
+
+  protected override back(): void {
+    this.leave();
+  }
+
+  protected override clear(): void {
+    this.session?.clearView();
+  }
+
+  protected draw(): void {
+    const { width, scale } = this.px;
+    const { profiles } = contextOf(this);
+    this.sky();
+    const result = this.result;
+    if (result) this.drawNumbers(result);
+    else if (this.baseline) this.markLine(width / 2, NUMBERS_Y, [SIGHT_ICONS.baseline, displayText(t('sight.count', { n: this.baseline.done, of: RULES.baseline.passages }))], C.white);
+    if (result?.levelUp != null) this.markLine(width - LEVEL_RIGHT, NUMBERS_Y, [{ fine: rankBadge(result.levelUp) }, String(result.levelUp)], C.gold);
+    if (!this.session) return;
+    const top = this.mainTop + STAFF_TOP * scale;
+    const height = Math.max(1, (this.mainRows - STAFF_TOP - 2) * scale);
+    this.session.drawStaff({ top, width: this.scale.width, height }, profiles);
+    if (!this.session.transport?.started) this.session.breatheCursor(true);
+    this.coverNow();
+  }
+
+  /** The numbers after a passage (rule 8): right on time, pulse kept, recovery, the XP, and the strip of bars under them. */
+  private drawNumbers({ measures, counted }: PlayResult): void {
+    const { width } = this.px;
+    const parts: (string | typeof SIGHT_ICONS.pulse)[] = [
+      TOOL_ICONS.noteNames, displayText(t('sight.count', { n: measures.rightOnTime, of: measures.notes })), '  ',
+      SIGHT_ICONS.pulse, displayText(t('practice.percent', { n: Math.round(pulseShare(measures) * 100) })),
+    ];
+    if (measures.slips > 0) parts.push('  ', SIGHT_ICONS.recovery, displayText(t('sight.count', { n: measures.recovered, of: measures.slips })));
+    if (counted) parts.push('  ', displayText(t('sight.xp', { xp: counted.xp.total })));
+    this.markLine(width / 2, NUMBERS_Y, parts, C.white);
+    const marks = barMarks(measures, RULES);
+    const stripWidth = marks.length * (STRIP_BAR.w + STRIP_BAR.gap) - STRIP_BAR.gap;
+    const strip = createBitmap(stripWidth, STRIP_BAR.h);
+    marks.forEach((mark, i) => {
+      for (let y = 0; y < STRIP_BAR.h; y++) for (let x = 0; x < STRIP_BAR.w; x++) strip.pixels[y * stripWidth + i * (STRIP_BAR.w + STRIP_BAR.gap) + x] = STRIP_COLOUR[mark];
+    });
+    this.root.add(new PixelImage(this, Math.floor((width - stripWidth) / 2), STRIP_Y, strip));
+  }
+
+  /** The traits of the piece being learned, when there is one and it is in the catalogue (d335). */
+  private learnedTraits() {
+    const { profiles, pieces } = contextOf(this);
+    const id = learnedPiece(profiles.learningRecords);
+    const chart = id ? pieces.find(id)?.chart : undefined;
+    return chart ? pieceTraits(chart, LEVELS) : null;
+  }
+
+  /** The passage's focus from the choice; the piece's when it is still being learned, else any music. */
+  private passageFocus(): SightFocus {
+    const { kind, widest, fifths, chromatic } = this.focus;
+    switch (kind) {
+      case 'piece': {
+        const piece = this.learnedTraits();
+        return piece ? { kind: 'piece', piece } : { kind: 'any' };
+      }
+      case 'intervals': return { kind: 'intervals', widest };
+      case 'key': return { kind: 'key', fifths, chromatic };
+      case 'rhythm': return { kind: 'rhythm' };
+      case 'staves': return { kind: 'staves' };
+      default: return { kind: 'any' };
+    }
+  }
+
+  /** The frame passages are written to now: the baseline set's while one runs. */
+  private get playFrame(): Frame {
+    return this.baseline?.frame ?? this.frame;
+  }
+
+  /** A new passage, composed for the frame and the focus, shown whole and waiting for the first key. */
+  private newPassage(draw = true): void {
+    this.settle?.remove();
+    this.settle = null;
+    const { pieces } = contextOf(this);
+    const avoid = avoidWindows(pieces.handWrittenCharts());
+    const focus = this.baseline ? { kind: 'any' as const } : this.passageFocus();
+    this.seeds += 1;
+    const seed = `${Date.now().toString(36)}-${this.seeds}`;
+    this.passage = composePassage({ seed, frame: this.playFrame, focus }, { levels: LEVELS, styles: STYLES, avoid });
+    this.again = false;
+    this.play(draw);
+  }
+
+  /** The same passage again: practice, measured and shown, never counted (rule 9). */
+  private samePassage(): void {
+    this.again = true;
+    this.play(true);
+  }
+
+  /** A fresh Tempo-mode session for the passage on screen: the first key starts the count-in (rule 3). */
+  private play(draw: boolean): void {
+    this.stopMetronome();
+    this.session?.destroy();
+    this.judged = [];
+    this.result = null;
+    this.overAtMs = null;
+    this.lastBeat = null;
+    this.coverFixed = false;
+    this.counting = false;
+    this.session = new PlaySession(this, {
+      chart: this.passage.chart,
+      keyboard: contextOf(this).keyboard,
+      hints: { noteNames: false, fingers: false },
+      tempo: { percent: 100, scoreView: 'colour', start: 'anyKey' },
+      callbacks: {
+        onJudged: (event, state) => this.session?.feedback(event, state),
+        onCompleted: () => this.finished(),
+        onEvents: (events) => this.judged.push(...events),
+      },
+    });
+    if (draw) this.redraw();
+  }
+
+  /** The passage is over: its measures, and on its first play the record, the staircase's frame and the XP. */
+  private finished(): void {
+    const session = this.session;
+    if (!session) return;
+    session.stop();
+    this.stopMetronome();
+    const measures = sightMeasures(session.chart, this.judged);
+    const { profiles } = contextOf(this);
+    const set = this.baseline;
+    const counted = this.again ? null : countPassage(profiles.sightLog, {
+      at: new Date(), seed: this.passage.seed, frame: this.playFrame, focus: focusId(set ? { kind: 'any' } : this.passageFocus()), level: this.passage.level,
+      cover: this.playCover, measures, ...(set ? { baseline: { last: set.done + 1 >= RULES.baseline.passages } } : {}),
+    }, RULES, XP_RULES, MAX_LEVEL);
+    this.result = { measures, counted, levelUp: null };
+    this.overAtMs = performance.now();
+    this.again = true; // played once: from now on the same passage is practice
+    if (counted) {
+      this.frame = counted.next;
+      if (set) this.baseline = set.done + 1 >= RULES.baseline.passages ? null : { ...set, done: set.done + 1 };
+      const before = profiles.progress.level.level;
+      void profiles.saveSight(counted.log, counted.xp.total).then(() => {
+        const reached = levelReached(before, profiles.progress.level.level);
+        if (reached !== null && this.result && this.scene.isActive()) {
+          this.result = { ...this.result, levelUp: reached };
+          this.redraw();
+        }
+      });
+    }
+    this.redraw();
+  }
+
+  /** Every frame: the judge's clock runs, the click starts with the count-in, the count shows, the playhead and the cover move. */
+  override update(): void {
+    const session = this.session;
+    const transport = session?.transport;
+    if (!session || !transport || this.result) return;
+    const { audio } = contextOf(this);
+    const now = audio.clock.nowMs();
+    session.advance(now);
+    if (!transport.started || this.result) return;
+    if (!this.coverFixed) {
+      this.coverFixed = true;
+      this.playCover = this.baseline ? 'none' : this.cover;
+    }
+    if (!this.metronomeOn && this.clickOn) {
+      const plan = transport.metronome();
+      if (plan) {
+        audio.metronome.start(plan);
+        this.metronomeOn = true;
+      }
+    }
+    const beat = transport.countIn(now);
+    if (beat !== null && beat.beat !== this.lastBeat) {
+      this.lastBeat = beat.beat;
+      this.counting = true;
+      session.breatheCursor(false);
+      session.staffView?.setCountIn(beat.inBar + 1);
+    } else if (beat === null && this.counting) {
+      this.counting = false;
+      session.staffView?.setCountIn(null);
+    }
+    session.movePlayhead(now);
+    this.coverNow(now);
+  }
+
+  /** The cover over the notes at the playhead and behind it (rule 5); none before the start and after the passage. */
+  private coverNow(now = contextOf(this).audio.clock.nowMs()): void {
+    const session = this.session;
+    const view = session?.staffView;
+    const layout = session?.layout;
+    if (!session || !view || !layout) return;
+    const tick = session.transport?.started && !this.result ? session.transport.tickAt(now) : null;
+    const mode = this.playCover;
+    view.cover(tick === null ? [] : coverSpans(layout, session.written, session.staffTick(tick), mode));
+  }
+
+  private stopMetronome(): void {
+    if (!this.metronomeOn) return;
+    this.metronomeOn = false;
+    contextOf(this).audio.metronome.stop();
+  }
+
+  /** A frame the student set (rule 10): the next passage is written to it at once, and the log keeps it. */
+  private setFrame(change: Partial<Pick<Frame, 'level' | 'bars' | 'bpm'>>): void {
+    this.baseline = null;
+    this.frame = chosenFrame({ ...this.frame, ...change }, RULES, MAX_LEVEL);
+    const { profiles } = contextOf(this);
+    void profiles.saveSight({ ...profiles.sightLog, frame: this.frame });
+    // the value shows at once; the passage is written once the wheel or the picks stop
+    this.settle?.remove();
+    this.settle = this.time.delayedCall(FRAME_SETTLE_MS, () => {
+      this.settle = null;
+      this.newPassage();
+    });
+    this.redraw();
+  }
+
+  private setFocus(change: Partial<FocusChoice>): void {
+    this.baseline = null;
+    this.focus = { ...this.focus, ...change };
+    this.newPassage();
+  }
+
+  /** The circle of fifths, opened to choose the key of the key focus. */
+  private chooseKey(): void {
+    void openOverlay(this, 'circle', { key: { fifths: this.focus.fifths, mode: 'major' }, choose: true }).then((key) => {
+      if (key !== 'closed' && key !== CANCELLED) this.setFocus({ kind: 'key', fifths: key.fifths });
+      else this.redraw();
+    });
+  }
+
+  /** The baseline set (the reading baseline of ft_1_49): ten counted passages at this frame, any music, no cover. */
+  private startBaseline(): void {
+    this.baseline = { frame: { ...this.frame }, done: 0 };
+    this.newPassage();
+  }
+
+  private focusLabel(): string {
+    const { kind, widest, fifths } = this.focus;
+    if (kind === 'intervals') return t('sight.focus.intervals', { n: widest + 1 });
+    if (kind === 'key') return keyName(fifths, 'major', contextOf(this).profiles.noteNaming);
+    return t(`sight.focus.${kind}`);
+  }
+
+  private focusIcon() {
+    const { kind } = this.focus;
+    return kind === 'piece' ? TOOL_ICONS.bookOpen : kind === 'staves' ? TOOL_ICONS.handsBoth : SIGHT_ICONS[kind];
+  }
+
+  /** The focus menu: any music, the piece being learned (when there is one), each widest interval, rhythm, a key, both hands. */
+  private focusItems(): MenuItem[] {
+    const { kind, widest } = this.focus;
+    const items: MenuItem[] = [{ label: t('sight.focus.any'), icon: SIGHT_ICONS.any, active: kind === 'any', tooltip: t('sight.focus.any'), onPick: () => this.setFocus({ kind: 'any' }) }];
+    if (this.learnedTraits()) items.push({ label: t('sight.focus.piece'), icon: TOOL_ICONS.bookOpen, active: kind === 'piece', tooltip: t('sight.focus.piece'), onPick: () => this.setFocus({ kind: 'piece' }) });
+    for (const w of WIDEST) {
+      const label = t('sight.focus.intervals', { n: w + 1 });
+      items.push({ label: String(w + 1), active: kind === 'intervals' && widest === w, tooltip: label, onPick: () => this.setFocus({ kind: 'intervals', widest: w }) });
+    }
+    items.push(
+      { label: t('sight.focus.rhythm'), icon: SIGHT_ICONS.rhythm, active: kind === 'rhythm', tooltip: t('sight.focus.rhythm'), onPick: () => this.setFocus({ kind: 'rhythm' }) },
+      { label: t('sight.focus.key'), icon: SIGHT_ICONS.key, active: kind === 'key', tooltip: t('sight.focus.key'), onPick: () => this.chooseKey() },
+      { label: t('sight.focus.staves'), icon: TOOL_ICONS.handsBoth, active: kind === 'staves', tooltip: t('sight.focus.staves'), onPick: () => this.setFocus({ kind: 'staves' }) },
+    );
+    return items;
+  }
+
+  private coverItems(): MenuItem[] {
+    return (['none', 'beat', 'bar'] as const).map((mode) => ({
+      label: t(`sight.cover.${mode}`), icon: SIGHT_ICONS[mode === 'none' ? 'coverNone' : mode === 'beat' ? 'coverBeat' : 'coverBar'], active: this.cover === mode, tooltip: t(`sight.cover.${mode}`),
+      onPick: () => {
+        this.cover = mode;
+        this.redraw();
+      },
+    }));
+  }
+
+  /** The numbers to choose a frame value from, the one in use lit. */
+  private numberItems(values: readonly number[], now: number, tooltip: string, pick: (n: number) => void): MenuItem[] {
+    return values.map((n) => ({ label: String(n), active: n === now, tooltip, onPick: () => pick(n) }));
+  }
+
+  /** One step of a frame value by the wheel: the next of `values` up or down. */
+  private stepIn(values: readonly number[], now: number, direction: 1 | -1, pick: (n: number) => void): void {
+    const i = values.indexOf(now);
+    const next = values[Math.min(values.length - 1, Math.max(0, (i < 0 ? values.findIndex((v) => v > now) : i) + direction))];
+    if (next !== undefined && next !== now) pick(next);
+  }
+
+  /** Each choice of the screen, by name: the strip and the bubble take them from here. */
+  private items() {
+    const frame = this.playFrame;
+    const levels = LEVELS.map((l) => l.level).sort((a, b) => a - b);
+    const bars = Array.from({ length: RULES.bars.max - RULES.bars.min + 1 }, (_, i) => RULES.bars.min + i);
+    const tempi = Array.from({ length: Math.floor((RULES.bpm.max - RULES.bpm.min) / RULES.bpm.step) + 1 }, (_, i) => RULES.bpm.min + i * RULES.bpm.step);
+    const due = baselineDue(contextOf(this).profiles.sightLog, RULES, new Date());
+    const { kind, widest, fifths } = this.focus;
+    // the focus's picture, with the widest interval or the key's name beside it
+    const focusValue = kind === 'intervals' ? String(widest + 1) : kind === 'key' ? keyName(fifths, 'major', contextOf(this).profiles.noteNaming) : undefined;
+    const coverIcon = SIGHT_ICONS[this.cover === 'none' ? 'coverNone' : this.cover === 'beat' ? 'coverBeat' : 'coverBar'];
+    const focus: ToolbarItem = {
+      label: displayText(this.focusLabel()), icon: this.focusIcon(), tooltip: `${t('sight.focusTip')}: ${this.focusLabel()}`, onClick: () => undefined, wheel: false,
+      ...(focusValue === undefined ? { iconOnly: true } : { value: displayText(focusValue) }),
+      menu: { items: () => this.focusItems(), cell: MENU_CELL, columns: 4 },
+    };
+    const chromatic: ToolbarItem | null = kind === 'key'
+      ? { label: displayText(t('sight.chromaticTip')), icon: SIGHT_ICONS.chromatic, iconOnly: true, active: this.focus.chromatic, worn: true, tooltip: t('sight.chromaticTip'), onClick: () => this.setFocus({ chromatic: !this.focus.chromatic }) }
+      : null;
+    const cover: ToolbarItem = {
+      label: displayText(t(`sight.cover.${this.cover}`)), icon: coverIcon, iconOnly: true, tooltip: t('sight.coverTip'), onClick: () => undefined, wheel: false,
+      menu: { items: () => this.coverItems(), cell: MENU_CELL, columns: 3 },
+    };
+    const level: ToolbarItem = {
+      label: displayText(t('sight.levelTip')), value: String(frame.level), icon: SIGHT_ICONS.level, tooltip: t('sight.levelTip'), onClick: () => undefined,
+      wheel: (d) => this.stepIn(levels, frame.level, d, (n) => this.setFrame({ level: n })),
+      menu: { items: () => this.numberItems(levels, frame.level, t('sight.levelTip'), (n) => this.setFrame({ level: n })), cell: MENU_CELL, columns: levels.length },
+    };
+    const barsItem: ToolbarItem = {
+      label: displayText(t('sight.barsTip')), value: String(frame.bars), icon: SIGHT_ICONS.bars, tooltip: t('sight.barsTip'), onClick: () => undefined,
+      wheel: (d) => this.stepIn(bars, frame.bars, d, (n) => this.setFrame({ bars: n })),
+      menu: { items: () => this.numberItems(bars, frame.bars, t('sight.barsTip'), (n) => this.setFrame({ bars: n })), cell: MENU_CELL, columns: bars.length },
+    };
+    const tempo: ToolbarItem = {
+      label: displayText(t('sight.tempoTip')), value: String(frame.bpm), icon: TOOL_ICONS.speed, tooltip: t('sight.tempoTip'), onClick: () => undefined,
+      wheel: (d) => this.stepIn(tempi, frame.bpm, d, (n) => this.setFrame({ bpm: n })),
+      menu: { items: () => this.numberItems(tempi, frame.bpm, t('sight.tempoTip'), (n) => this.setFrame({ bpm: n })), cell: { w: 20, h: 16 }, columns: 7 },
+    };
+    const click: ToolbarItem = { label: displayText(t('sight.clickTip')), icon: TOOL_ICONS.click, iconOnly: true, active: this.clickOn, worn: true, tooltip: t('sight.clickTip'), onClick: () => this.toggleClick() };
+    const baseline: ToolbarItem = {
+      label: displayText(t('sight.baselineTip')), icon: SIGHT_ICONS.baseline, active: this.baseline !== null || due, tooltip: t('sight.baselineTip'),
+      ...(this.baseline ? { value: displayText(t('sight.count', { n: this.baseline.done, of: RULES.baseline.passages })) } : { iconOnly: true }),
+      onClick: () => (this.baseline ? undefined : this.startBaseline()),
+    };
+    // the loop keeps its cell while a passage waits or plays (dim), so nothing on the strip moves when a result comes
+    const again: ToolbarItem = { label: displayText(t('sight.againTip')), icon: TOOL_ICONS.repeat, iconOnly: true, disabled: this.result === null, tooltip: t('sight.againTip'), onClick: () => this.samePassage() };
+    const fresh: ToolbarItem = { label: displayText(t('sight.newTip')), icon: SIGHT_ICONS.newPassage, iconOnly: true, tooltip: t('sight.newTip'), main: true, onClick: () => this.newPassage() };
+    return { focus, chromatic, cover, level, bars: barsItem, tempo, click, baseline, again, fresh };
+  }
+
+  /** Every choice, for a screen drawn with the old toolbar. */
+  protected override toolbarItems(): ToolbarItem[] {
+    const i = this.items();
+    return [i.focus, i.chromatic, i.cover, i.level, i.bars, i.tempo, i.click, i.baseline, i.again, i.fresh].filter((x): x is ToolbarItem => x !== null);
+  }
+
+  /**
+   * The strip along the foot (ft_1_20, d282): what a round uses, the focus, the cover and the tempo, then after a passage the
+   * same one again, and at the right end a new passage (also any key after a passage).
+   */
+  protected override stripActions(): ToolbarItem[] {
+    const i = this.items();
+    return [i.focus, i.cover, i.tempo, i.again, i.fresh].filter((x): x is ToolbarItem => x !== null);
+  }
+
+  /**
+   * The bubble (ft_1_20, d282), the same wherever it opens: 0 the level and 1 the bars of the frame, 2 the click and 3 the
+   * chromatic neighbours of a key (worn: lit while on), 4 the baseline set. `AX-3 provisional:` the slots.
+   */
+  protected override bubbleOptions(): (ToolbarItem | null)[] | null {
+    const i = this.items();
+    return [i.level, i.bars, i.click, i.chromatic, i.baseline, null, null, null];
+  }
+
+  private toggleClick(): void {
+    this.clickOn = !this.clickOn;
+    if (!this.clickOn) this.stopMetronome();
+    this.redraw();
+  }
+
+  private leave(): void {
+    startScene(this, 'profile');
+  }
+}
+

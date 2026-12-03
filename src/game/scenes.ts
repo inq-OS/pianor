@@ -47,6 +47,7 @@ export interface SceneData {
   'earTrainer': undefined;
   'shapeTrainer': undefined;
   'chordTrainer': undefined;
+  'firstSight': undefined;
   'lessonBook': LessonBookData | undefined;
   'lesson': LessonData;
   'admin': AdminData | undefined;

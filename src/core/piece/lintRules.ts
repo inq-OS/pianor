@@ -1,4 +1,4 @@
-import { OWN_PIECE_LICENSE, PPQ, pickupTicks, ticksPerBar, noteLengthOf, tupletOf, writtenDurOf, diatonicIndex, midiToSpelling, noteName, type Chart, type ChartNote, type ChartRest, type LevelDefinition, type PieceMeta } from '../chart';
+import { OWN_PIECE_LICENSE, PPQ, inMeterNotes, meterName, meterNotes, pickupTicks, ticksPerBar, noteLengthOf, tupletOf, writtenDurOf, diatonicIndex, midiToSpelling, noteName, type Chart, type ChartNote, type ChartRest, type LevelDefinition, type PieceMeta } from '../chart';
 import type { StyleList } from '../properties/styles';
 import { keyAlters, keyAt, tonicStep } from '../chart/key';
 import type { SourceLocation } from './compile';
@@ -82,13 +82,14 @@ function checkBarsFilled({ chart, error }: LintContext): void {
   for (const bar of chart.bars) {
     const m = [...chart.meterMap].reverse().find((c) => c.tick <= bar.startTick) ?? chart.meterMap[0]!;
     const full = ticksPerBar(m, chart.ppq);
-    const meter = `${m.num}/${m.den}`;
+    const meter = meterName(m);
     const last = bar.index === chart.bars.length - 1 && bar.index > 0;
     const expected = bar.index === 0 && pickup > 0 ? pickup : last && pickup > 0 ? full - pickup : full;
     const length = barLength(chart, bar.index);
     if (length === expected) continue;
-    const why = last && pickup > 0 ? `with a pick-up of ${fmt(pickup / PPQ)} beats the last bar needs ${fmt(expected / PPQ)}, so the two make one ${meter} bar` : `${meter} needs ${fmt(expected / PPQ)}`;
-    error('bar-length', `this bar is ${fmt(length / PPQ)} beats long but ${why}`, { bar: bar.index });
+    // counted in the time signature's own note: beats in x/4, eighths in x/8, halves in 2/2 (core_09.AC72)
+    const why = last && pickup > 0 ? `with a pick-up of ${inMeterNotes(pickup, m)} the last bar needs ${fmt(meterNotes(expected, m))}, so the two make one ${meter} bar` : `${meter} needs ${fmt(meterNotes(expected, m))}`;
+    error('bar-length', `this bar is ${inMeterNotes(length, m)} long but ${why}`, { bar: bar.index });
   }
   const voices = groupBy<ChartNote | ChartRest>([...chart.notes, ...chart.rests], (e) => `${e.track}|${e.voice}`);
   for (const [key, events] of voices) {
@@ -106,7 +107,8 @@ function checkBarsFilled({ chart, error }: LintContext): void {
         cursor = tick + lengths.get(tick)!;
       }
       if (cursor !== bar.endTick || !filled) {
-        error('bar-length', `${key.split('|')[0]} does not fill the ${fmt(barLength(chart, bar.index) / PPQ)} beats exactly`, { bar: bar.index });
+        const m = [...chart.meterMap].reverse().find((c) => c.tick <= bar.startTick) ?? chart.meterMap[0]!;
+        error('bar-length', `${key.split('|')[0]} does not fill the ${inMeterNotes(barLength(chart, bar.index), m)} exactly`, { bar: bar.index });
       }
     }
   }

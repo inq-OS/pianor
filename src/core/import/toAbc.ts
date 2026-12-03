@@ -10,7 +10,7 @@
  * apart, the upper voice is voice 1 and the others voice 2 (`&`, d164). A key change at a bar line is a `K:` line in every
  * voice (core_09.AC56).
  */
-import { PPQ } from '../chart/time';
+import { METERS, PPQ, meterName } from '../chart/time';
 import { printedAccidentals, type KeyEntry } from '../chart/key';
 import { abcPitch } from '../chart/pitch';
 import { MAX_GRACE_GROUP, type Chart, type ChartNote } from '../chart/schema';
@@ -40,7 +40,6 @@ const ABC_LENGTHS: ReadonlyMap<number, string> = new Map([
 /** Lengths from the longest, for splitting a gap into rests. */
 const REST_LENGTHS = [...ABC_LENGTHS.keys()].sort((a, b) => b - a);
 const SIXTEENTH = PPQ / 4;
-const METERS = ['4/4', '3/4', '2/4'];
 const ACCIDENTALS: Readonly<Record<number, string>> = { [-2]: '__', [-1]: '_', 0: '=', 1: '^', 2: '^^' };
 const BARS_PER_LINE = 4;
 
@@ -150,7 +149,8 @@ function frameBars(chart: Chart, full: number, played: readonly ChartNote[], war
 function frameOf(chart: Chart, options: ChartAbcOptions, warnings: string[]): Frame | string {
   if (chart.meterMap.length > 1) return 'the meter changes inside the piece';
   const meter = chart.meterMap[0]!;
-  if (!METERS.includes(`${meter.num}/${meter.den}`)) return `the meter ${meter.num}/${meter.den}: the game reads 4/4, 3/4 and 2/4`;
+  const names = METERS.map(meterName);
+  if (!names.includes(meterName(meter))) return `the meter ${meterName(meter)}: the game reads ${names.slice(0, -1).join(', ')} and ${names.at(-1)!}`;
   if (chart.tempoMap.length > 1) warnings.push(`tempo changes are left out: the whole piece goes at ${Math.round(chart.tempoMap[0]!.bpm)} beats a minute`);
   const tracks = pickTracks(chart, options, warnings);
   if (typeof tracks === 'string') return tracks;

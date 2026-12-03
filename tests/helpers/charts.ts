@@ -21,7 +21,10 @@ export function graceAt(tick: number, midi: number, track = 'rh', slash = true):
 
 export function chartWith(notes: { tick: number; dur: number; midi: number; track?: string; tieNext?: boolean }[], extra: Json = {}): Chart {
   const end = Math.max(...notes.map((n) => n.tick + n.dur));
-  const barCount = Math.ceil(end / 1920);
+  // the bars follow a meter given in `extra` (d332: 6/8 bars of 1440), else 4/4
+  const meter: { num: number; den: number } = extra.meterMap?.[0] ?? { num: 4, den: 4 };
+  const barTicks = (1920 * meter.num) / meter.den;
+  const barCount = Math.ceil(end / barTicks);
   const midis = notes.map((n) => n.midi);
   return chartSchema.parse({
     schemaVersion: 2, id: 'test', contentVersion: 3, title: 'Test', level: 1, ppq: 480,
@@ -33,10 +36,10 @@ export function chartWith(notes: { tick: number; dur: number; midi: number; trac
     ],
     notes: notes.map((n) => ({
       tick: n.tick, dur: n.dur, midi: n.midi, spelling: spell(n.midi), track: n.track ?? 'rh', voice: 1,
-      bar: Math.floor(n.tick / 1920), ...(n.tieNext ? { tieNext: true } : {}),
+      bar: Math.floor(n.tick / barTicks), ...(n.tieNext ? { tieNext: true } : {}),
     })),
     rests: [],
-    bars: Array.from({ length: barCount }, (_, i) => ({ index: i, startTick: i * 1920, endTick: (i + 1) * 1920 })),
+    bars: Array.from({ length: barCount }, (_, i) => ({ index: i, startTick: i * barTicks, endTick: (i + 1) * barTicks })),
     phrases: [], range: { low: Math.min(...midis), high: Math.max(...midis) }, ...extra,
   });
 }

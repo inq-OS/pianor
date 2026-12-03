@@ -65,6 +65,8 @@ export class Metronome implements MetronomeSound {
   private readonly timers: Timers;
   private bpm = 100;
   private beatsPerBar = 4;
+  /** One click in quarters (d332): 1.5 in 6/8, 2 in 2/2. */
+  private beatQuarters = 1;
   private nextBeatMs = 0;
   private index = 0;
   /** Beats still to click; Infinity when the metronome runs until stopped. */
@@ -82,11 +84,12 @@ export class Metronome implements MetronomeSound {
     this.output = options.output ?? context.destination;
   }
 
-  start(options: { bpm: number; beatsPerBar: number; startAtMs?: number; beats?: number; silentAtMs?: readonly number[]; firstBeat?: number }): void {
+  start(options: { bpm: number; beatsPerBar: number; beatQuarters?: number; startAtMs?: number; beats?: number; silentAtMs?: readonly number[]; firstBeat?: number }): void {
     this.stop();
     this.silentAtMs = options.silentAtMs ?? [];
     this.bpm = clampMetronomeBpm(options.bpm);
     this.beatsPerBar = Math.max(1, Math.round(options.beatsPerBar));
+    this.beatQuarters = options.beatQuarters !== undefined && options.beatQuarters > 0 ? options.beatQuarters : 1;
     this.nextBeatMs = options.startAtMs ?? this.nowMs() + START_LEAD_MS;
     this.index = Math.max(0, Math.floor(options.firstBeat ?? 0));
     this.beatsLeft = options.beats === undefined ? Number.POSITIVE_INFINITY : Math.max(0, Math.floor(options.beats));
@@ -132,7 +135,7 @@ export class Metronome implements MetronomeSound {
         this.beats.emit(beat);
       }, Math.max(0, beat.atMs - this.nowMs()));
       this.pending.add(handle);
-      this.nextBeatMs += beatIntervalMs(this.bpm);
+      this.nextBeatMs += beatIntervalMs(this.bpm) * this.beatQuarters;
       this.index++;
       if (--this.beatsLeft <= 0) this.finishScheduling();
     }

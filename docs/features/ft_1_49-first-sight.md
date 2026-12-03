@@ -3,8 +3,8 @@ id: "ft_1_49"
 title: "First sight: reading new music without stopping"
 scope: "A trainer of sight-reading: a short passage the student has never seen, composed on the spot from the level table and a chosen focus (intervals, rhythm cells, a key, both staves), looked at as long as wanted, then played once in Tempo mode on the strict clock, which never waits and never stops; a cover over the beat or bar being played trains reading ahead; true numbers after each passage (notes right on time, pulse kept, recovery after a mistake, the shape read right); only the first sight counts for evidence and XP; a staircase raises the next passage's difficulty"
 effort: "large"
-status: "in progress: slice 1 built (the generators in src/core with keys, rhythm cells, intervals, chromatic neighbours and both hands; the passage composer with every focus and a piece's own; the measures, the staircase and the XP); the screen next"
-completeness: 35
+status: "in progress: slices 1 and 2 built (the generators in src/core with keys, rhythm cells, intervals, chromatic neighbours and both hands; the passage composer with every focus and a piece's own; the measures, the staircase and the XP; the screen with the cover, the numbers, the per-player log and the baseline set, reached from the stand); slices 3 and 4 next"
+completeness: 60
 depends_on: ["core_01", "ft_0_12", "ft_0_15", "core_14"]
 ---
 # ft_1_49: First sight
@@ -61,13 +61,15 @@ AX-0: the student reads more new music, and reads it ahead of the hands. AX-1: a
 
 - `src/core/generate/`: the generators, moved from `tools/generate/` (the CLI keeps the request checks, ids, meta files and file access). `lines.ts` has the First sight builders: a reading line in any key (`readingLine`, from rhythm cells, reaching for a widest interval, with chromatic neighbours) and both hands in turn then together (`handsInTurnThenTogether`); `theory.ts` the key's notes and spelling (`handNotes`, `spellInKey`) and the rhythm cells (`rhythmCells`, `cellBar`); `abcWriter.ts` writes the key signature and only the accidentals it and the bar do not give.
 - `src/core/sight/`: `passage.ts` composes a passage from a seed, a frame and a focus (`composePassage`, `passageLevel`, `pieceTraits` for passages like a piece); `measures.ts` the measures of rule 7; `staircase.ts` rule 10; `xp.ts` rule 12; `log.ts` the per-player log of rule 11 and the baseline set; `rules.ts` reads `content/trainer/sight.json` (the frame to start at, the limits, the staircase's lines, the baseline). The XP numbers are `sight` in `content/curriculum/progression.json`.
+- `src/core/sight/round.ts`: a passage played, counted on its first play only (its record, the staircase's next frame, the XP, a baseline set closed), the frame the student sets, the piece being learned for the default focus, and the strip's marks. `src/core/layout/sightCover.ts` the cover's spans over the staff, which `StaffView.cover` lays as the sheet itself.
+- `src/game/FirstSightScene.ts`: the screen on the stand (picture `eyeOverStaff`, symbols in `ui/pixel/sightArt.ts`). The strip: the focus (any music, like my piece, intervals up to 2 to 8, rhythm patterns, one key from the circle of fifths with a switch for chromatic neighbours, both hands), the cover, the level, bars and tempo of the frame, the click, the baseline set, the same passage again and a new passage (also any key after a passage). The log is the optional `sight` of the profile (d069).
+- The baseline set: ten counted passages at the frame it starts at, any music, no cover; its medians go to the log's `baselines`, and the ruler on the strip is lit again 28 days after the latest.
 - A key passage at a low level keeps the level's range: the hand position takes the key's alterations (C D E F# G in G major at level 1), and where the hand has no tonic the passage may end away from it (the linter's one warning a passage may have).
 
 ## TODO
 
-- TODO(builder, R2): slice 2; the cover and the focus pictures are controls, so an ergonomics review before merge (d293).
 - TODO(painter, R2): the stand's eye picture, the cover card, the focus pictures and the pulse and recovery symbols.
-- TODO(builder, R3): slices 3 and 4.
+- TODO(builder, R3): slices 3 (a book piece's first play as a first sight, the skill chart's axis; the log is in the save already) and 4.
 - TODO(architect, R2): a side measure, never the game's goal (d335): once slice 2 is built, the student's first playtest of it records a baseline (10 counted passages at the student's level, no cover), asked again after four weeks of ordinary use; with it, whether new pieces are learned in fewer runs (ft_1_32's records). Notes stay in the gitignored playtest notes (d165); only a rule comes into the repo.
 - TODO(architect, R3): set the staircase and XP numbers of rules 10 and 12 from two weeks of the student's passages.
 - IDEA(architect, R4): a character on Keri who brings new music on every visit and plays a tug at first sight; KERI-TODO: who and where is the maintainer's to tell.

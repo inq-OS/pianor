@@ -14,9 +14,9 @@ import { keyAt, printedAccidentals } from '../chart/key.ts';
 import { ledgerLinePositions, staffPosition, type Clef } from '../chart/pitch.ts';
 import type { Chart, ChartGrace, ChartNote, ChartRest, ChartTrack, ChartTuplet } from '../chart/schema.ts';
 import { tupletOf, writtenDurOf } from '../chart/tuplets.ts';
-import { NOTE_TICKS, PPQ, fullBarTicks, noteLengthOf } from '../chart/time.ts';
+import { NOTE_TICKS, PPQ, beamTicks, fullBarTicks, noteLengthOf } from '../chart/time.ts';
 import { tieLinks } from '../chart/ties.ts';
-import { beatTicksOf, planBeams, type BeamInput, type BeamRun } from './beams.ts';
+import { planBeams, type BeamInput, type BeamRun } from './beams.ts';
 import { chordNotesLabel, noteLabel, type NoteNaming } from '../text/noteName.ts';
 import { ACCIDENTAL_BOX, accidentalColumns, accidentalKind, keyChangeSigns, keySignaturePositions, signRooms } from './accidentals.ts';
 import type { NoteValue, StaffLayoutOptions, BarSpacing, StaffReserve, NoteGlyph, GraceGlyph, OrnamentGlyph, RestGlyph, BeamGlyph, TieGlyph, SlurGlyph, TupletGlyph, EndingGlyph, KeyAccidentalGlyph, StaffInfo, SystemLayout, BarLayout, BarRoom, TimeSignatureLayout, StaffLayout } from './staffTypes.ts';
@@ -946,7 +946,7 @@ function staffBeams(chart: Chart, groups: readonly (readonly { note: ChartNote }
       const base = { tick: note.tick, dur: note.dur, positions: g.map((e) => staffPosition(e.note.spelling, clef)) };
       return tuplet < 0 ? base : { ...base, written: writtenDurOf(chart, note), tuplet };
     });
-    for (const run of planBeams(inputs, beatTicksOf(chart.meterMap[0]!.den), barOf)) {
+    for (const run of planBeams(inputs, beamTicks(chart.meterMap[0]!), barOf)) {
       const members = run.members.map((m) => of[m]!);
       const secondary = run.secondary.map((b) => ('from' in b ? { from: of[b.from]!, to: of[b.to]! } : { at: of[b.at]!, toward: b.toward }));
       const up = voiceStemUp({ twoVoiceBars }, groups[members[0]!]![0]!.note) ?? run.up;

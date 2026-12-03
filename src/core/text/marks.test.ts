@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MARK_TIP_KEYS, taughtMarkOf, barsMark, countMark, lapMark, missMark, notInMark, pitchMark, sectionLogChips, tempoMark } from './marks';
+import { MARK_TIP_KEYS, beatTempo, tempoNote, taughtMarkOf, barsMark, countMark, lapMark, missMark, notInMark, pitchMark, sectionLogChips, tempoMark } from './marks';
 
 describe('the marks said in play instead of words (d312)', () => {
   it('a count is a number pair', () => {
@@ -34,6 +34,19 @@ describe('the marks said in play instead of words (d312)', () => {
     expect(sectionLogChips({ laps: 4, clean: 2, from: 60, to: 66 })).toEqual(['↻4', '✓2', '♩60→66']);
     expect(barsMark(3, 6)).toBe('3-6');
     expect(barsMark(3, 3)).toBe('3');
+  });
+
+  it('core_09.AC74 marks a tempo in the note of the beat: a dotted quarter in 6/8, a half in 2/2, an eighth in 3/8', () => {
+    expect([tempoNote(1), tempoNote(1.5), tempoNote(2), tempoNote(0.5)]).toEqual(['♩', '♩·', '\u{1D15E}', '♪']);
+    // the tempo is kept in quarters: 90 quarters a minute are 60 dotted quarters
+    expect(beatTempo(90, 1.5)).toBe(60);
+    expect(beatTempo(100, 1.5)).toBe(67);
+    expect(tempoMark(90, false, 1.5)).toBe('♩·60');
+    expect(tempoMark(120, true, 2)).toBe('\u{1D15E}60▲'); // a half note
+    expect(tempoMark(60, false, 0.5)).toBe('♪120');
+    expect(tempoMark('-', false, 1.5)).toBe('♩·-');
+    expect(sectionLogChips({ laps: 4, clean: 2, from: 90, to: 99 }, 1.5)).toEqual(['↻4', '✓2', '♩·60→66']);
+    expect(tempoMark(77, false, 1)).toBe('♩77');
   });
 
   it('d312 the 8 and the ½ are taught once by a tip in words, a wrong letter needs none', () => {

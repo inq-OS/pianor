@@ -1,5 +1,5 @@
 import type { Chart } from '../../core/chart';
-import { clickPlan } from '../../core/transport';
+import { clickPlan, type ClickPlan } from '../../core/transport';
 
 /**
  * Whether the practice scene starts the metronome the moment it is created, and with what plan.
@@ -12,7 +12,7 @@ export function metronomeAtCreate(
   chart: Chart,
   percent: number,
   clickOffset = 0,
-): { bpm: number; beatsPerBar: number } | null {
+): ClickPlan | null {
   return mode !== 'tempo' && clickOn ? clickPlan(chart, percent, clickOffset) : null;
 }
 
