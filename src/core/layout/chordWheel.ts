@@ -30,6 +30,8 @@ export interface ChordWheelCell {
   readonly numeral: string | null;
   /** The chord it plays, spelled from the key: only a framed or marked cell has one. */
   readonly chord: WheelChord | null;
+  /** The chord its name is written from: its own chord, or for any other cell the chord of its root in its own major's scale. */
+  readonly named: WheelChord;
   /** The key a click on it turns the wheel to (outside the frame): a major's major key, a minor's minor key; none for a diminished. */
   readonly key: CircleKey | null;
   /** The middle of its name; a framed or marked cell's numeral stands under it (nearer the hub) and its seventh over it. */
@@ -119,7 +121,7 @@ export function chordWheelLayout(area: { cx: number; cy: number; radius: number 
     ? { 'major:4': { numeral: 'II', chord: asChord(triadOn(scale[1]!, 'major'), 'major', 2) }, 'major:8': { numeral: 'III', chord: asChord(triadOn(scale[2]!, 'major'), 'major', 3) } }
     : { 'major:8': { numeral: 'V', chord: asChord(triadOn(scale[4]!, 'major'), 'major', 5) } };
 
-  const cell = (kind: ChordRing, offset: number, root: number, key: CircleKey | null, fallback: () => WheelChord | null): ChordWheelCell => {
+  const cell = (kind: ChordRing, offset: number, root: number, key: CircleKey | null, fallback: () => WheelChord): ChordWheelCell => {
     const angle = offset * HALF_STEP;
     const place = `${kind}:${offset}`;
     const degree = (frameOf as Record<string, number>)[place];
@@ -132,9 +134,9 @@ export function chordWheelLayout(area: { cx: number; cy: number; radius: number 
       kind, offset, angle, root, role, key,
       numeral: ownChord?.numeral ?? mark?.numeral ?? null,
       chord: role ? chord : null,
+      named: chord,
       ...placesOf(role, middle, ringDepth[kind]),
-      ...(role ? {} : { unspelled: chord }),
-    } as ChordWheelCell;
+    };
   };
 
   const cells: ChordWheelCell[] = [];
@@ -222,8 +224,7 @@ function plainer(root: Spelling): Spelling {
  * either way) on the key's side.
  */
 export function chordCellName(cell: ChordWheelCell, naming: NoteNaming): string {
-  const chord = cell.chord ?? (cell as ChordWheelCell & { unspelled: WheelChord }).unspelled;
-  const root = noteLabel(cell.chord ? chord.notes[0]! : plainer(chord.notes[0]!), naming);
+  const root = noteLabel(cell.chord ? cell.chord.notes[0]! : plainer(cell.named.notes[0]!), naming);
   if (cell.kind === 'major') return root;
   return root.toLowerCase() + (cell.kind === 'dim' ? '°' : '');
 }

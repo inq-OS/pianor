@@ -38,7 +38,7 @@ const SECTOR = TAU / CIRCLE_STEPS;
 export const LINE = C.umberDeep;
 
 /** A fixed hash of two integers, 0..1: the wood's grain. */
-export function hash(a: number, b: number): number {
+function hash(a: number, b: number): number {
   let h = (a * 374761393 + b * 668265263) | 0;
   h = Math.imul(h ^ (h >>> 13), 1274126177);
   return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
@@ -55,7 +55,7 @@ export function facing(angle: number): number {
 }
 
 /** The helm's wood for a lit value -1..1: shade, mid, lit. A warm brown, lighter than the walnut of the panels it lies on. */
-export function wood(lit: number): number {
+function wood(lit: number): number {
   return lit > 0.35 ? C.brownLight : lit < -0.35 ? C.brownDark : C.brown;
 }
 
@@ -159,6 +159,11 @@ function rim(p: Pixel, layout: CircleLayout, outer: number, marks: WheelMarks): 
     const half = step.signs.length > 1 ? step.fifths[p.dx > sx ? 1 : 0] : undefined;
     return plate(p, sx, sy, inset, marks, chosenHalf(marks, half));
   }
+  return rimWood(p, middle);
+}
+
+/** The rim's wood between its plates, `middle` its middle radius: a brass stud on each spoke, the wood lit on its upper left with a few streaks of grain. */
+export function rimWood(p: Pixel, middle: number): number {
   // a stud on each spoke, in the rim's middle
   const stud = Math.hypot(p.off, p.along - middle);
   if (stud < 1.1) return stud < 0.5 ? C.goldLight : C.gold;

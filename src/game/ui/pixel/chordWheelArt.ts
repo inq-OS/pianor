@@ -1,6 +1,6 @@
 import type { ChordRing, ChordWheelLayout } from '../../../core/layout/chordWheel';
 import { createBitmap, type Bitmap } from './bitmap';
-import { boss, facing, handle, hash, LINE, pixelAt, REACH, tieBow, wobbleAt, wood, type Pixel } from './circleArt';
+import { boss, facing, handle, LINE, pixelAt, REACH, rimWood, tieBow, wobbleAt, type Pixel } from './circleArt';
 import { C } from './palette';
 
 /**
@@ -89,13 +89,7 @@ function rim(p: Pixel, layout: ChordWheelLayout, outer: number, marks: ChordWhee
     if (inset < 1.5) return p.dy - sy > 1 || p.dx - sx > 2 ? shade : light;
     return face;
   }
-  const stud = Math.hypot(p.off, p.along - middle);
-  if (stud < 1.1) return stud < 0.5 ? C.goldLight : C.gold;
-  if (stud < 1.8) return C.goldDark;
-  const lit = facing(p.angle);
-  let colour = p.r > middle ? wood(lit + 0.25) : wood(-lit - 0.15);
-  if (hash(Math.round(p.angle * 20), Math.round(p.r)) > 0.88) colour = colour === C.brownLight ? C.brown : C.brownDark;
-  return colour;
+  return rimWood(p, middle);
 }
 
 /** Inside the rim: the paper rings and their frame, the disc with the key's plate, the boss pressed in. */
