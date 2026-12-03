@@ -5,6 +5,9 @@ import { pieceMetaSchema, type LevelDefinition } from '../../src/core/chart/inde
 import { checkPieceFolder, listPieceFolders } from '../piece/folder.ts';
 import { loadLevelsFile } from '../piece/levels.ts';
 import { GENERATOR_KINDS, BadRequest, GenerateError, generatePiece, regenerate, type GenerateRequest, type Generated, type GeneratorKind } from './index.ts';
+import type { Accompaniment } from './accompany.ts';
+import { generateForRung } from './rung.ts';
+import { loadLadder } from '../piece/ladder.ts';
 import { referenceWindows } from './similarity.ts';
 
 /** Where a CLI writes its lines. */
@@ -45,6 +48,8 @@ export const HELP = `Usage:
   piece:generate <kind> --level N [--seed S] [--hand RH|LH|both] [--bars N] [--meter 3/4]
                  [--pattern runs|skips|pairs] [--motif "0 1 2 1"]
                  [--out content/pieces] [--levels content/curriculum/levels.json] [--print] [--force] [--no-avoid]
+                 [--accompany held|halves|broken]
+  piece:generate --rung N [--count 5] [--seed S] [--out content/pieces] [--print] [--force]
   piece:generate --regenerate <id> [--force]
   piece:generate --list
 
@@ -67,7 +72,7 @@ export function runCli(argv: string[], io: Output): number {
       allowPositionals: true,
       options: {
         level: { type: 'string' }, seed: { type: 'string' }, hand: { type: 'string' }, bars: { type: 'string' }, meter: { type: 'string' },
-        pattern: { type: 'string' }, motif: { type: 'string' }, out: { type: 'string' }, levels: { type: 'string' },
+        pattern: { type: 'string' }, motif: { type: 'string' }, accompany: { type: 'string' }, rung: { type: 'string' }, count: { type: 'string' }, out: { type: 'string' }, levels: { type: 'string' },
         print: { type: 'boolean' }, force: { type: 'boolean' }, 'no-avoid': { type: 'boolean' }, list: { type: 'boolean' }, regenerate: { type: 'string' }, help: { type: 'boolean' },
       },
     });
@@ -97,6 +102,8 @@ export function runCli(argv: string[], io: Output): number {
   try {
     if (values.regenerate !== undefined) return runRegenerate(values.regenerate, piecesDir, context, values.force === true, io);
 
+    if (values.rung !== undefined) return runRung({ ...values, rung: values.rung }, piecesDir, context, io);
+
     const kind = positionals[0];
     if (kind === undefined) {
       io.err(`say which generator to use\n${HELP}`);
@@ -119,6 +126,7 @@ export function runCli(argv: string[], io: Output): number {
       ...(values.meter !== undefined ? { meter: values.meter } : {}),
       ...(values.pattern !== undefined ? { pattern: values.pattern as 'runs' } : {}),
       ...(values.motif !== undefined ? { motif: values.motif } : {}),
+      ...(values.accompany !== undefined ? { accompany: values.accompany as Accompaniment } : {}),
     };
     const piece = generatePiece(request, context);
     if (values.print) {
@@ -141,6 +149,24 @@ export function runCli(argv: string[], io: Output): number {
     }
     throw e;
   }
+}
+
+/** `--rung N`: drafts that fit a rung of the difficulty ladder (ft_1_49). Throws what `runCli` already turns into exit codes. */
+function runRung(values: { rung: string; count?: string; seed?: string; print?: boolean; force?: boolean }, piecesDir: string, context: Parameters<typeof generatePiece>[1], io: Output): number {
+  const whole = (text: string, name: string) => {
+    if (!/^[1-9]\d*$/.test(text)) throw new BadRequest(`${name} must be a whole number above 0, not "${text}"`);
+    return Number(text);
+  };
+  const rung = whole(values.rung, '--rung');
+  const seed = values.seed ?? String(Math.floor(Math.random() * 1_000_000));
+  const made = generateForRung({ rung, seed, count: whole(values.count ?? '5', '--count') }, { ...context, ladder: loadLadder() });
+  for (const piece of made) {
+    if (values.print) io.out(piece.abc);
+    else writeGenerated(piecesDir, piece, { force: values.force === true });
+    io.out(`${piece.id}: rung ${rung}, score ${piece.difficulty.score}`);
+  }
+  io.out('Drafts only: look, listen and pick in npm run piece:board or piece:preview.');
+  return 0;
 }
 
 function runRegenerate(id: string, piecesDir: string, context: Parameters<typeof generatePiece>[1], force: boolean, io: Output): number {

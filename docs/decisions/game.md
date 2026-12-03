@@ -723,4 +723,4 @@ Check: untestable: no plan file yet; core_16 slice 4 tests that the shipped plan
 
 Neighbouring levels have difficulty bands that do not touch, so a higher level is never only slightly harder; the bands and the skill each level adds live in ft_1_49.
 
-Check: untestable: no ladder file yet; ft_1_49.AC1 and AC4 test it when it is built.
+Check: `src/core/piece/ladder.test.ts` "is refused when two bands touch, overlap or do not rise"

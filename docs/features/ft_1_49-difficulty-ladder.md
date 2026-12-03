@@ -3,8 +3,8 @@ id: "ft_1_49"
 title: "The difficulty ladder: pieces made to a character's level"
 scope: "Each character level is a rung with its own difficulty band, new skill and bar limits; pieces are checked against it, generated to it and built up to it bar by bar"
 effort: "large"
-status: "planned: designed; nothing built"
-completeness: 0
+status: "in progress: the ladder file, the fit check, the lint line and generating to rungs 1 to 4 are built"
+completeness: 50
 depends_on: ["core_08", "ft_0_12", "ft_1_21"]
 ---
 # ft_1_49: The difficulty ladder
@@ -15,7 +15,7 @@ AX-0 and AX-1: a higher level asks more reading and more of the hands, never onl
 
 ## Rules
 
-1. **Rungs.** A new `ladder.json` beside the tug's rules holds the rungs. A band is in estimator score, with its d138 steps; the gaps between bands belong to no rung, so two neighbouring levels never nearly meet. `AX-3 provisional:` every number and skill in the table.
+1. **Rungs.** `content/challenge/ladder.json` holds the rungs (`src/core/piece/ladder.ts`). A band is in estimator score, with its d138 steps; the gaps between bands belong to no rung, so two neighbouring levels never nearly meet. `AX-3 provisional:` every number and skill in the table.
 
 | Rung | Score | d138 steps | New at this rung (earlier ones may stay) |
 |---|---|---|---|
@@ -78,13 +78,15 @@ So the left hand is the knob that moves a draft up the ladder; playing 1.3 times
 
 ## Slices
 
-1. The ladder file, `fitsRung`, the lint line (AC1 to AC3).
+1. Built: the ladder file, `fitsRung`, the lint line (AC1 to AC3).
 2. The character test and new or reordered phrases for both characters (AC4).
-3. Generating to a rung, with the pick board (AC5).
+3. Generating to a rung (AC5): built for rungs 1 to 4 (`tools/generate/rung.ts`, left hands in `accompany.ts`); the pick board's rung and heat are open.
 4. Learning steps by budget (AC6).
 
 ## TODO
 
-- TODO(builder, R3): slice 1.
+- TODO(builder, R3): slices 2 and 4; the pick board showing rung, score and bar heat (rule 5); the au07 prompt's rung line.
+- TODO(builder, R3): rung 5 cannot be generated: no left hand moves independently and the generators write no key signature; it needs both.
+- TODO(architect, R3): AX-3 provisional: the skills are read strictly, so most hand-written pieces fit no rung (a key signature or a position shift refuses `puuvaim-3` at rung 2); check which refusals a player agrees with.
 - NEEDS-HUMAN: accept the bands; accepting them rewrites d138's line that the first phrases are steps 1 to 3.
 - NEEDS-HUMAN: say which Puuvaim phrase is truly the easier one, `both-hands` or `puuvaim-3`.

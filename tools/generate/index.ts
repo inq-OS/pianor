@@ -5,6 +5,7 @@ import { writeAbc, type FingerFor } from './abcWriter.ts';
 import { bestFingering } from '../../src/core/fingering/search.ts';
 import { handSlices } from '../../src/core/fingering/slices.ts';
 import type { Finger } from '../../src/core/fingering/costs.ts';
+import { accompany, type Accompaniment } from './accompany.ts';
 import { GENERATOR_KINDS, builders, defaultBars, type FiveFingerPattern, type GeneratorKind, type GeneratorParams } from './generators.ts';
 import { BadRequest, Rejected, type Draft, type Hand, type Meter } from './model.ts';
 import { melodiesOf, sharesWindow } from './similarity.ts';
@@ -23,6 +24,8 @@ export interface GenerateRequest extends GeneratorParams {
   bars?: number;
   /** A meter the level allows, like "3/4"; the level's first meter when not given. */
   meter?: string;
+  /** A left hand under a right-hand piece (ft_1_49). */
+  accompany?: Accompaniment;
 }
 
 export interface GenerateContext {
@@ -79,13 +82,14 @@ export function pieceId(request: GenerateRequest, handCode: string): string {
   if (request.meter !== undefined) parts.push(`m${request.meter.replace('/', '')}`);
   if (request.pattern !== undefined) parts.push(request.pattern);
   if (request.motif !== undefined) parts.push(`mo${shortHash(request.motif)}`);
+  if (request.accompany !== undefined) parts.push(request.accompany);
   return parts.join('-');
 }
 
 /** The request as recorded in the meta file, so the piece can be regenerated from it. */
 function recordedParams(request: GenerateRequest): Record<string, unknown> {
   const params: Record<string, unknown> = { level: request.level };
-  for (const key of ['hand', 'bars', 'meter', 'pattern', 'motif'] as const) if (request[key] !== undefined) params[key] = request[key];
+  for (const key of ['hand', 'bars', 'meter', 'pattern', 'motif', 'accompany'] as const) if (request[key] !== undefined) params[key] = request[key];
   return params;
 }
 
@@ -234,7 +238,9 @@ export function generatePiece(request: GenerateRequest, context: GenerateContext
     const random = Random.derive(String(request.seed), request.kind, request.level, handCode, request.bars ?? 'auto', request.meter ?? 'auto', request.pattern ?? 'any', request.motif ?? 'none', attempt);
     let draft: Draft;
     try {
-      draft = builders[request.kind]({ level, hand, meter, bars, barsGiven: request.bars !== undefined }, random, params);
+      const setup = { level, hand, meter, bars, barsGiven: request.bars !== undefined };
+      draft = builders[request.kind](setup, random, params);
+      if (request.accompany !== undefined) draft = accompany(draft, setup, request.accompany);
     } catch (e) {
       if (e instanceof Rejected) {
         note(`rejected: ${e.message}`);

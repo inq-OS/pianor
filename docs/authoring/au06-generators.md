@@ -14,6 +14,8 @@ Usage:
   piece:generate <kind> --level N [--seed S] [--hand RH|LH|both] [--bars N] [--meter 3/4]
                  [--pattern runs|skips|pairs] [--motif "0 1 2 1"]
                  [--out content/pieces] [--levels content/curriculum/levels.json] [--print] [--force] [--no-avoid]
+                 [--accompany held|halves|broken]
+  piece:generate --rung N [--count 5] [--seed S] [--out content/pieces] [--print] [--force]
   piece:generate --regenerate <id> [--force]
   piece:generate --list
 
@@ -21,6 +23,8 @@ kinds: five-finger, scale, reading-drill, echo, phrase
 ```
 <!-- /docs:usage -->
 
+
+To a rung of the difficulty ladder (ft_1_49): `--rung N` tries generators, levels and, from rung 3, a left hand under the tune (`--accompany held|halves|broken` does that by hand) over many seeds, and keeps only drafts that fit the rung. Rung 5 cannot be made yet.
 
 | Kind | Makes |
 |---|---|

@@ -1,4 +1,4 @@
-import type { LevelDefinition } from '../../src/core/chart';
+import type { Chart, LevelDefinition } from '../../src/core/chart';
 import type { Difficulty } from '../../src/core/piece/difficulty';
 import type { Diagnostic } from '../../src/core/piece/diagnostics';
 import { dirname, join } from 'node:path';
@@ -10,6 +10,8 @@ export interface PieceLint {
   id: string;
   level: number;
   difficulty: Difficulty;
+  /** The compiled notes, for the ladder (ft_1_49). */
+  chart: Chart;
   /** The `difficulty` a person confirmed in the meta file (d138), if any. */
   confirmedDifficulty?: number;
   /** Levels this piece passes without errors, so pieces can be matched to a level automatically. */
@@ -41,9 +43,9 @@ export function lintPieces(piecesDir: string, levels: readonly LevelDefinition[]
     report.diagnostics.push(...check.diagnostics);
     const { compiled, level, difficulty } = check;
     if (compiled?.chart) facts.set(compiled.chart.id, pieceFactsOf(compiled.chart));
-    if (!compiled?.meta || !level || !difficulty) continue; // it did not compile, or its level is unknown: already reported
+    if (!compiled?.meta || !compiled.chart || !level || !difficulty) continue; // it did not compile, or its level is unknown: already reported
     const confirmed = compiled.meta.difficulty;
-    report.linted.push({ id: compiled.meta.id, level: compiled.meta.level, difficulty, ...(confirmed === undefined ? {} : { confirmedDifficulty: confirmed }), fitsLevels: check.fitsLevels, diagnostics: check.lint });
+    report.linted.push({ chart: compiled.chart, id: compiled.meta.id, level: compiled.meta.level, difficulty, ...(confirmed === undefined ? {} : { confirmedDifficulty: confirmed }), fitsLevels: check.fitsLevels, diagnostics: check.lint });
   }
   const songs = lintSongs(songsDir, (id) => facts.get(id));
   report.songs = songs.songs.length;
