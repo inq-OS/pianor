@@ -37,11 +37,14 @@ describe('compiling an own piece', () => {
 
   it('a piece no level allows is checked against the highest level, and says why', () => {
     let p = emptyPiece({ title: 'Wide', hands: 'RH', beats: 4, bars: 1 });
-    const edit = placeNote(p, { hand: 'RH', bar: 0, start: 0, length: 'whole', step: 'C', octave: 6 });
-    if (edit.ok) p = edit.piece;
+    // the leap from C2 to C7 is wider than any level allows
+    for (const [start, octave] of [[0, 2], [2, 7]] as const) {
+      const edit = placeNote(p, { hand: 'RH', bar: 0, start, length: 'half', step: 'C', octave });
+      if (edit.ok) p = edit.piece;
+    }
     const c = compileOwn(p, { id: 'own-wide', author: 'Mia' });
     expect(c.fitsLevels).toEqual([]);
-    expect(c.level).toBe(6);
+    expect(c.level).toBe(7);
     expect(c.problems[0]).toMatchObject({ severity: 'error' });
     expect(c.chart).not.toBeNull(); // no limits: it still plays
   });

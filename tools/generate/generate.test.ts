@@ -18,7 +18,8 @@ const context = { levels };
 /** Every kind at every level, for every hand the level plays and every meter it allows. */
 const cases: { kind: GeneratorKind; level: number; hand: 'RH' | 'LH' | 'both'; meter: string }[] = [];
 for (const kind of GENERATOR_KINDS) {
-  for (const lv of levels) {
+  // the generators write beginner pieces: level 7 (classics as written) is for imported scores
+  for (const lv of levels.filter((l) => l.level < 7)) {
     for (const meter of lv.meters.map((m) => `${m.num}/${m.den}`)) {
       for (const hand of lv.hands) cases.push({ kind, level: lv.level, hand, meter });
       if (kind === 'echo' && lv.hands.length > 1) cases.push({ kind, level: lv.level, hand: 'both', meter });

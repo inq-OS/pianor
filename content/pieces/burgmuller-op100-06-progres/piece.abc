@@ -1,0 +1,18 @@
+X:1
+T:Progres, Op. 100 No. 6
+M:4/4
+L:1/8
+Q:1/4=132
+K:C
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+|: E F/2 G/2 A/2 B/2 c/2 d/2 e B c A | G A/2 B/2 c/2 d/2 e/2 f/2 g ^f g e | f d' d b B g f d | [ce]8 |
+E F/2 G/2 A/2 B/2 c/2 d/2 e B c A | G A/2 B/2 c/2 d/2 e/2 f/2 g ^f g e | f d' d b B g f d | c d/2 e/2 f/2 g/2 a/2 b/2 c'2 z2 :|
+z c' e' a c' e a c | [df]8 | z b d' g b d g B | [ce]8 |
+z E F E ^F E ^G E | A E B E c E A E | ^G e B e c e A e | z e2 e2 e2 e |]
+V:LH
+|: C, D,/2 E,/2 F,/2 G,/2 A,/2 B,/2 C ^G, A, F, | E, F,/2 G,/2 A,/2 B,/2 C/2 D/2 E ^D E C | [G,D]8 | C E A, C G, C E, C |
+C, D,/2 E,/2 F,/2 G,/2 A,/2 B,/2 C ^G, A, F, | E, F,/2 G,/2 A,/2 B,/2 C/2 D/2 E ^D E C | [G,D]6 [G,B,]2 | C B,/2 A,/2 G,/2 F,/2 E,/2 D,/2 C,2 z2 :|
+[A,C]8 | z D F A, D F, A, D, | [G,B,]8 | z C E G, C E, G, C, |
+E,4 z2 D2 | C2 ^G,2 A,2 C2 | B,2 ^G,2 A,2 C2 | E2 E2 E2 E2 |]

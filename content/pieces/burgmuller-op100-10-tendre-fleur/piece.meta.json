@@ -1,0 +1,70 @@
+{
+  "id": "burgmuller-op100-10-tendre-fleur",
+  "title": "Tendre Fleur, Op. 100 No. 10",
+  "level": 7,
+  "status": "draft",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Phrase 1",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "Phrase 2",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "Phrase 3",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "Phrase 4",
+      "bars": [
+        13,
+        16
+      ]
+    },
+    {
+      "name": "Phrase 5",
+      "bars": [
+        17,
+        20
+      ]
+    },
+    {
+      "name": "Phrase 6",
+      "bars": [
+        21,
+        24
+      ]
+    }
+  ],
+  "styles": [
+    "classical"
+  ],
+  "tags": [
+    "classical",
+    "imported"
+  ],
+  "source": "Tendre Fleur, Op. 100 No. 10, public-domain composition; score typeset in LilyPond by volunteers of the Mutopia Project (piece 221, edition: Collection Litolff, public domain); converted to MusicXML by our own script and checked against its MIDI, then imported",
+  "license": "public-domain",
+  "generator": {
+    "kind": "import",
+    "params": {
+      "format": "musicxml",
+      "file": "25EF-10.xml"
+    }
+  }
+}

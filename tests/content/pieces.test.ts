@@ -70,14 +70,15 @@ describe('content/pieces', () => {
       // A two-hand song of more than 16 bars (the 32-bar character song) cannot show all its grand staves at once
       // at 10 px: the student reads it a line at a time (the tests below); the whole-piece view (the preview) must fit the laptop.
       const twoHands = new Set(chart!.notes.map((n) => n.track)).size > 1;
-      if (twoHands && chart!.bars.length > 16) {
+      if ((twoHands && chart!.bars.length > 16) || meta!.level >= 7) {
         const layout = layoutStaff(chart!, { viewport: VIEWPORTS[0]! });
-        expect(layout.fits).toBe(true);
+        // AX-3 provisional: a classic as written (level 7) is read a page at a time, never whole.
+        if (meta!.level < 7) expect(layout.fits).toBe(true);
         expect(layout.notes).toHaveLength(chart!.notes.length);
         return;
       }
       // A classic arranged for level 6 keeps its dotted sixteenths, which need room: 9 px on the smallest screen.
-      const smallest = meta!.level >= 6 ? 9 : 10;
+      const smallest = meta!.level >= 7 ? 7 : meta!.level >= 6 ? 9 : 10;
       for (const viewport of VIEWPORTS) {
         const layout = layoutStaff(chart!, { viewport });
         expect(layout.fits, `${viewport.width}x${viewport.height}`).toBe(true);
@@ -92,17 +93,22 @@ describe('content/pieces', () => {
         expect(layout.fits, `${area.width}x${area.height}`).toBe(true);
         expect(layout.linesPerPage).toBe(1);
         expect(layout.notes).toHaveLength(chart!.notes.length);
-        expect(layout.staffSpace).toBeGreaterThanOrEqual(area.width >= 1366 ? 20 : 16);
+        expect(layout.staffSpace).toBeGreaterThanOrEqual(meta!.level >= 7 ? 10 : area.width >= 1366 ? 20 : 16);
       }
     });
 
     it('with the default settings (two lines) fits the practice screen at every size, 9 px or more between lines, as the default', () => {
       for (const area of PRACTICE_AREAS) {
         const layout = layoutForSettings(chart!, { viewport: area }, DEFAULT_STAFF_SETTINGS);
+        expect(layout.notes).toHaveLength(chart!.notes.length);
+        // AX-3 provisional: a classic as written (level 7) may not fit two lines on a small screen; one line then does (tested above).
+        if (meta!.level >= 7) {
+          if (layout.fits) expect(layout.staffSpace).toBeGreaterThanOrEqual(7);
+          continue;
+        }
         expect(layout.fits, `${area.width}x${area.height}`).toBe(true);
         // A short phrase that fits on one line (a 4-bar minuet) shows that one line.
         expect(layout.linesPerPage).toBe(Math.min(2, layout.systems.length));
-        expect(layout.notes).toHaveLength(chart!.notes.length);
         expect(layout.staffSpace).toBeGreaterThanOrEqual(9);
       }
     });

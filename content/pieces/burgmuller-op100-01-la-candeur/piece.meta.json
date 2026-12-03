@@ -1,0 +1,70 @@
+{
+  "id": "burgmuller-op100-01-la-candeur",
+  "title": "La Candeur, Op. 100 No. 1",
+  "level": 7,
+  "status": "draft",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Phrase 1",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "Phrase 2",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "Phrase 3",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "Phrase 4",
+      "bars": [
+        13,
+        16
+      ]
+    },
+    {
+      "name": "Phrase 5",
+      "bars": [
+        17,
+        20
+      ]
+    },
+    {
+      "name": "Phrase 6",
+      "bars": [
+        21,
+        23
+      ]
+    }
+  ],
+  "styles": [
+    "classical"
+  ],
+  "tags": [
+    "classical",
+    "imported"
+  ],
+  "source": "La Candeur, Op. 100 No. 1, public-domain composition; score typeset in LilyPond by volunteers of the Mutopia Project (piece 202, edition: Collection Litolff, public domain); converted to MusicXML by our own script and checked against its MIDI, then imported",
+  "license": "public-domain",
+  "generator": {
+    "kind": "import",
+    "params": {
+      "format": "musicxml",
+      "file": "burg-01-candeur.xml"
+    }
+  }
+}

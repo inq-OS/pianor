@@ -111,3 +111,9 @@ Work tags ([todo-tags.md](../automation/todo-tags.md)); the closed issue in brac
 - NEEDS-HUMAN: import two or three wished-for pieces (`npm run piece:import -- <file.mxl>`), play them in `npm run dev`, and set `"status": "approved"` on the ones that are right; what refuses most often decides what core_09 grows next.
 - IDEA(architect, Later): for photo import after a week of use: re-read only the bars the first reading missed, place clef, key and corners by hand, a photo strip that follows the cursor in the import view, and a tablet reading over the local network.
 - TODO(builder, R3): compare the tempo words of `src/core/import/musicxml.ts` with the CIPI scores that give both a word and a number.
+
+**Source scores from LilyPond (built: the public-domain classics of the Mutopia Project, whose scores are LilyPond files).**
+
+- `tools/import/lilypond/` (Python, our own, no dependency): `ly2xml.py` reads the Mutopia subset of LilyPond as data (never runs its Scheme) and writes MusicXML; `check.py` compares it with the project's MIDI file of the same piece by pitch and start, and a conversion is used only when every note matches. Ties, tuplets, key, meter and clef changes, grace notes and repeat signs come through; dynamics, slurs, fingering and ottava marks do not.
+- Imported pieces carry their Mutopia number, edition and licence in `source` and `license`, and stay `draft` until a person approves them.
+- What stays out for now: pieces in 6/8, 3/8, 9/8 or 2/2 (the game reads 4/4, 3/4 and 2/4), a meter change inside a piece, thirty-seconds, dotted sixteenths, tuplets other than the supported triplets, three voices in one hand, and notes outside the keyboard's C2 to C7. TODO(architect, R2): the compound meters 6/8, 3/8, 9/8 and 2/2 are a large share of the classics (Chopin, Czerny, Bach inventions, Debussy); decide with the maintainer whether the game reads them.

@@ -25,6 +25,7 @@ The table as the linter reads it (generated from `content/curriculum/levels.json
 | 4 | Both hands | RH, LH | treble, bass | C3 to G4 | whole, dottedHalf, half, quarter | yes | 4/4, 3/4 | 2 | yes | 4 to 32 |
 | 5 | Both hands together, eighth notes | RH, LH | treble, bass | C3 to C5 | whole, dottedHalf, half, dottedQuarter, quarter, dottedEighth, eighth, sixteenth | yes | 4/4, 3/4, 2/4 | 4 | yes | 4 to 32 |
 | 6 | Classics arranged: wider range and leaps | RH, LH | treble, bass | C3 to C6 | whole, dottedHalf, half, dottedQuarter, quarter, dottedEighth, eighth, sixteenth | yes | 4/4, 3/4, 2/4 | 7 | yes | 4 to 32 |
+| 7 | Classics as written: the whole keyboard and long pieces | RH, LH | treble, bass | C2 to C7 | whole, dottedHalf, half, dottedQuarter, quarter, dottedEighth, eighth, sixteenth | yes | 4/4, 3/4, 2/4 | 30 | yes | 4 to 64 |
 <!-- /docs:levels -->
 
 Every level that allows the half note also allows the dotted half (`dottedHalf` in `noteValues`, a full 3/4 bar), so a piece written in the editor with one fits a level. It stays at every level, the lowest included. The dotted quarter (`dottedQuarter`, core_09.AC38) comes with the eighth at level 5, since its partner is an eighth. AX-3 provisional: the level that brings eighths brings the dotted quarter. Level 5 also has the dotted eighth and the sixteenth (core_09.AC42), so it allows every value the staff draws. The generators never write dotted notes.
@@ -33,5 +34,6 @@ What the levels are for: level 2 mirrors level 1 for the left hand; level 3 adds
 
 ## TODO
 
+- AX-3 provisional: level 7 holds real classics as written: the keyboard's whole range (C2 to C7), leaps of any size in practice, up to 64 bars; every other limit is level 6's. Levels lock nothing, so a student who wants a famous étude slowly can play it (tempo percent, wait mode). TODO(architect, R2): review level 7 with the rest of the table.
 - AX-3 provisional: level 6 is level 5 with a wider range and larger leaps, made for the first arranged classics (Ständchen, the Impromptu in C minor); it gets its own place in the order once a method book is chosen. TODO(architect, Later): review level 6 with the rest of the table.
 - IDEA: the faithful full scores of the arranged classics (chords, both hands as written, the whole Impromptu with its key changes) as advanced songs, once the levels have chords and a song part can draw its own key. The beginner arrangements come first.
