@@ -1,52 +1,67 @@
 /**
  * The plays of the practice log as `PlayResult`s (core_12). Each hand's measure is summed from the bars' per-hand
  * shares (core_12.AC2); a play with a bar kept before those existed has no hands (`hands: {}`). The score is folded from the
- * bars' totals either way.
+ * bars' totals either way. Whole plays whose bars the log's cap dropped are read from their summaries (`wholePlays`).
  */
 import type { DayString, Hand, PieceId } from '../contracts';
-import type { BarPlay, HandBar, PracticeLog } from '../progression/practiceLog';
+import { barRuns, summarize } from '../progression/playRuns';
+import type { BarPlay, HandBar, PlaySummary, PracticeLog } from '../progression/practiceLog';
 import { foldScore, type EvaluationRules } from './evaluate';
 import type { HandMeasure, PlayResult } from './play';
 
-/** The whole-piece plays of `piece` in the log, as runs of bars, oldest first (see `playResultsFromLog`). */
+/**
+ * The whole-piece plays of `piece` still in the log's bars, as runs of bars, oldest first (see `playResultsFromLog`). A play
+ * that went back to an earlier bar and played on to the end is one play (`barRuns`).
+ */
 export function wholePiecePlays(log: PracticeLog, piece: PieceId, barCount: number): BarPlay[][] {
-  const bars = log.bars.filter((b) => b.pieceId === piece && b.section === null);
-  const runs: BarPlay[][] = [];
-  bars.forEach((b, i) => {
-    const before = bars[i - 1];
-    const continues = before !== undefined && before.bar + 1 === b.bar && before.mode === b.mode && before.tempoPercent === b.tempoPercent;
-    if (continues) runs[runs.length - 1]!.push(b);
-    else runs.push([b]);
-  });
-  return runs.filter((run) => run[0]!.bar === 0 && run[run.length - 1]!.bar === barCount - 1);
+  return barRuns(log.bars, piece, barCount)
+    .filter((run) => run.bars[0]!.bar === 0 && run.bars[run.bars.length - 1]!.bar === barCount - 1)
+    .map((run) => [...run.bars]);
+}
+
+/**
+ * Every whole play of `piece`, oldest first, as summaries: those whose bars the cap dropped (`wholePlays`) and those still
+ * in the bars. A run in the bars that began before the cut is never read twice: its first bar is gone, so it is not whole.
+ */
+function wholePlays(log: PracticeLog, piece: PieceId, barCount: number): PlaySummary[] {
+  const kept = (log.wholePlays ?? []).filter((s) => s.pieceId === piece && s.lastBar === barCount - 1);
+  const inBars = barRuns(log.bars, piece, barCount)
+    .filter((run) => run.bars[0]!.bar === 0 && run.bars[run.bars.length - 1]!.bar === barCount - 1)
+    .map(summarize);
+  return [...kept, ...inBars];
 }
 
 const HAND_OF = { RH: 'right', LH: 'left' } as const satisfies Record<'RH' | 'LH', Hand>;
 
 /**
- * Each hand's measure over a run of bars (A.11 `HandMeasure`): notes and first tries summed; in Tempo mode the notes on time
- * and the mean and standard deviation of the onset deviations in ticks, exact from each bar's count, sum and sum of squares.
- * Empty when any bar has no per-hand shares.
+ * Each hand's measure of a play (A.11 `HandMeasure`) from its summed shares: notes and first tries; in Tempo mode the notes on
+ * time and the mean and standard deviation of the onset deviations in ticks, in Wait mode those of the interval errors in ms,
+ * exact from the count, sum and sum of squares. Empty when a bar had no per-hand shares.
  */
-function handMeasures(run: readonly BarPlay[]): PlayResult['hands'] {
-  if (run.some((b) => b.hands === undefined)) return {};
+function handMeasures(hands: PlaySummary['hands']): PlayResult['hands'] {
+  if (hands === undefined) return {};
   const out: Partial<Record<Hand, HandMeasure>> = {};
   for (const key of ['RH', 'LH'] as const) {
-    const shares = run.map((b) => b.hands![key]).filter((h): h is HandBar => h !== undefined);
-    if (shares.length === 0) continue;
-    const sum = (f: (h: HandBar) => number) => shares.reduce((n, h) => n + f(h), 0);
-    const timed = shares.some((h) => h.onTime !== undefined);
-    const n = sum((h) => h.onsets?.n ?? 0);
-    const mean = n > 0 ? sum((h) => h.onsets?.sum ?? 0) / n : 0;
-    const spread = n > 0 ? Math.sqrt(Math.max(0, sum((h) => h.onsets?.sumSq ?? 0) / n - mean * mean)) : 0;
+    const h: HandBar | undefined = hands[key];
+    if (h === undefined) continue;
+    const onsets = spreadOf(h.onsets);
+    const intervals = spreadOf(h.intervals);
     out[HAND_OF[key]] = {
-      notes: sum((h) => h.notes),
-      firstTry: sum((h) => h.firstTry),
-      ...(timed ? { onTime: sum((h) => h.onTime ?? 0) } : {}),
-      ...(n > 0 ? { onsetMeanTicks: mean, onsetSpreadTicks: spread } : {}),
+      notes: h.notes,
+      firstTry: h.firstTry,
+      ...(h.onTime !== undefined ? { onTime: h.onTime } : {}),
+      ...(onsets ? { onsetMeanTicks: onsets.mean, onsetSpreadTicks: onsets.spread } : {}),
+      ...(intervals ? { intervalMeanMs: intervals.mean, intervalSpreadMs: intervals.spread } : {}),
     };
   }
   return out;
+}
+
+/** Mean and standard deviation from a count, sum and sum of squares; null with no values. */
+function spreadOf(s: { readonly n: number; readonly sum: number; readonly sumSq: number } | undefined): { mean: number; spread: number } | null {
+  if (s === undefined || s.n <= 0) return null;
+  const mean = s.sum / s.n;
+  return { mean, spread: Math.sqrt(Math.max(0, s.sumSq / s.n - mean * mean)) };
 }
 
 /**
@@ -55,21 +70,19 @@ function handMeasures(run: readonly BarPlay[]): PlayResult['hands'] {
  */
 export function cleanPlaysSince(log: PracticeLog, piece: PieceId, barCount: number, since: string): number {
   const from = Date.parse(since);
-  return wholePiecePlays(log, piece, barCount).filter((run) =>
-    Date.parse(run[run.length - 1]!.at) > from && isClean(run)).length;
+  return wholePlays(log, piece, barCount).filter((p) => Date.parse(p.at) > from && p.clean).length;
 }
 
 /** The local day of every whole clean play of `piece` (every note right first try, no wrong key), oldest first (ft_1_22.AC5). */
 export function cleanPlayDays(log: PracticeLog, piece: PieceId, barCount: number, dayOf: (iso: string) => DayString): DayString[] {
-  return wholePiecePlays(log, piece, barCount).filter(isClean).map((run) => dayOf(run[run.length - 1]!.at));
+  return wholePlays(log, piece, barCount).filter((p) => p.clean).map((p) => dayOf(p.at));
 }
 
-const isClean = (run: readonly BarPlay[]): boolean => run.every((b) => b.firstTry === b.notes && b.misses.length === 0);
-
 /**
- * Every whole-piece play of `piece` that reached its last bar (`barCount - 1`), oldest first. A play is a run of
- * consecutive bars with the same mode, tempo and section, starting at bar 0 (as `partPlays` reads the log); a run
- * stopped early is not a play of the piece. `dayOf` turns a bar's ISO time into the player's local day.
+ * Every whole-piece play of `piece` that reached its last bar (`barCount - 1`), oldest first. A play is a run of bars with
+ * the same mode and tempo and no section, starting at bar 0, each bar the next one or one played again (`barRuns`); a run
+ * stopped early is not a play of the piece. A play that went back keeps how often as `restarts`, and its score counts every
+ * bar played, the ones played again too (AX-1). `dayOf` turns a bar's ISO time into the player's local day.
  */
 export function playResultsFromLog(
   log: PracticeLog,
@@ -78,28 +91,23 @@ export function playResultsFromLog(
   dayOf: (iso: string) => DayString,
   rules: EvaluationRules,
 ): PlayResult[] {
-  const results: PlayResult[] = [];
-  for (const run of wholePiecePlays(log, piece, barCount)) {
-    const end = run[run.length - 1]!;
-    results.push({
-      piece,
-      day: dayOf(end.at),
-      at: Date.parse(end.at),
-      mode: end.mode,
-      tempoPercent: end.tempoPercent,
-      hands: handMeasures(run),
-      score: runScore(run, rules),
-    });
-  }
-  return results;
+  return wholePlays(log, piece, barCount).map((p) => ({
+    piece,
+    day: dayOf(p.at),
+    at: Date.parse(p.at),
+    mode: p.mode,
+    tempoPercent: p.tempoPercent,
+    hands: handMeasures(p.hands),
+    score: foldScore(p.mode, p.tempoPercent, p, rules),
+    ...(p.restarts > 0 ? { restarts: p.restarts } : {}),
+  }));
 }
 
-/** The play score (core_12, 0 to 100) of one run of bars, folded from the bars' totals in the mode and tempo of its last bar. */
+/**
+ * The play score (core_12, 0 to 100) of one run of bars, folded from the bars' totals in the mode and tempo of its last bar;
+ * timing is the notes on time (`barOnTime`), as in `playScore`.
+ */
 export function runScore(run: readonly BarPlay[], rules: EvaluationRules): number {
-  const end = run[run.length - 1]!;
-  const notes = run.reduce((n, b) => n + b.notes, 0);
-  const firstTry = run.reduce((n, b) => n + b.firstTry, 0);
-  // A bar's timing is 0 to 100 over its notes; weighted by notes it gives the notes on time.
-  const onTime = run.reduce((n, b) => n + ((b.timing ?? 0) * b.notes) / 100, 0);
-  return foldScore(end.mode, end.tempoPercent, { notes, firstTry, onTime }, rules);
+  const s = summarize({ bars: run, restarts: 0 });
+  return foldScore(s.mode, s.tempoPercent, s, rules);
 }

@@ -126,7 +126,7 @@ describe('the other contracts can be imported and built', () => {
     const hands = { right: { notes: 8, firstTry: 7, onTime: 6, onsetMeanTicks: -12, onsetSpreadTicks: 30 } };
     const play: PlayResult = { piece: 'echo-giant', day: '1998-11-17', at: 0, mode: 'tempo', tempoPercent: 80, hands, score: 81 };
     const status: PieceStatus = {
-      piece: 'echo-giant', plays: 3, level: 81, spread: 4, histogram: [0, 0, 0, 0, 0, 0, 0, 1, 2, 0], retained: false,
+      piece: 'echo-giant', plays: 3, mode: 'tempo', level: 81, spread: 4, histogram: [0, 0, 0, 0, 0, 0, 0, 1, 2, 0], retained: false,
       expected: 90, predicted: 88, band: { low: 84, high: 92 }, delta: 2, urgency: 0.2, colour: 'green', greenStrength: 0.5,
     };
     const curriculum: Curriculum = {

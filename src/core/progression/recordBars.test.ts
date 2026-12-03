@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { chartWith } from '../../../tests/helpers/charts';
 import type { BarCompleted, CorrectNoteJudged, JudgeEvent, NoteMissed, PlayStats, WrongNoteJudged } from '../judge';
-import { EMPTY_PRACTICE_LOG, MAX_BAR_PLAYS_PER_PIECE, type BarPlay, type PracticeLog } from './practiceLog';
+import { EMPTY_PRACTICE_LOG, MAX_BAR_PLAYS_PER_PIECE, MAX_PLAY_SUMMARIES_PER_PIECE, practiceLogSchema, type BarPlay, type PracticeLog } from './practiceLog';
 import { appendBarPlays, barPlaysFromEvents } from './recordBars';
 
 // Bar 0 (ticks 0 to 1919): C4 D4 E4 F4 quarter notes (note indices 0 to 3). Bar 1: G4 and A4 (indices 4 and 5).
@@ -265,5 +265,70 @@ describe('barPlaysFromEvents, hold grading (core_01 slice f, d093)', () => {
   it('records no short key for a Wait-mode bar', () => {
     const [play] = barPlaysFromEvents(events(timingWith({ full: 3, short: 1 })), chart, waitInfo);
     expect(play).not.toHaveProperty('short');
+  });
+});
+
+describe('barPlaysFromEvents, Wait timing per hand (core_12.AC2, d069.3)', () => {
+  const at = (e: CorrectNoteJudged, ms: number | null): CorrectNoteJudged => ({ ...e, intervalErrorMs: ms });
+
+  it("keeps the judge's interval error of each step per hand as count, sum and sum of squares in whole ms", () => {
+    const events: JudgeEvent[] = [
+      at(correct(0, true), null), at(correct(1, true), 40), at(correct(2, true), -20.4), at(correct(3, false), 10),
+      barDone(0, stats({ notes: 4, firstTryCorrect: 3 })),
+    ];
+    expect(barPlaysFromEvents(events, chart, waitInfo)[0]!.hands).toEqual({
+      RH: { notes: 4, firstTry: 3, intervals: { n: 3, sum: 30, sumSq: 1600 + 400 + 100 } },
+    });
+  });
+
+  it('keeps none in Tempo mode, and none when no step had an interval', () => {
+    const plain: JudgeEvent[] = [correct(0, true), correct(1, true), correct(2, true), correct(3, true), barDone(0, stats({ notes: 4, firstTryCorrect: 4 }))];
+    expect(barPlaysFromEvents(plain, chart, waitInfo)[0]!.hands!.RH).not.toHaveProperty('intervals');
+    const tempo: JudgeEvent[] = [at(correct(0, true), 30), barDone(0, stats({ notes: 4, firstTryCorrect: 1 }))];
+    expect(barPlaysFromEvents(tempo, chart, { ...waitInfo, mode: 'tempo' })[0]!.hands!.RH).not.toHaveProperty('intervals');
+  });
+
+  it('an older bar without intervals still reads', () => {
+    const old = { bars: [{ at: 'x', pieceId: 'p', bar: 0, notes: 1, firstTry: 1, timing: null, mode: 'wait', tempoPercent: 100, section: null, misses: [], hands: { RH: { notes: 1, firstTry: 1 } } }] };
+    expect(practiceLogSchema.parse(old)).toEqual(old);
+  });
+});
+
+describe('appendBarPlays keeps a summary of each whole play the cap drops (core_12)', () => {
+  const bar = (b: number, i: number, extra: Partial<BarPlay> = {}): BarPlay => ({
+    at: new Date(Date.UTC(1998, 9, 1) + i * 1000).toISOString(), pieceId: 'a', bar: b, notes: 2, firstTry: 2, timing: null, mode: 'wait',
+    tempoPercent: 100, section: null, misses: [], ...extra,
+  });
+  /** `plays` whole plays of a 4-bar piece, one bar a second. */
+  const wholes = (plays: number, from = 0): BarPlay[] => Array.from({ length: plays * 4 }, (_, i) => bar(i % 4, from + i));
+
+  it('adds no summary while nothing is dropped, so the log keeps its old shape', () => {
+    expect(appendBarPlays(EMPTY_PRACTICE_LOG, wholes(3))).not.toHaveProperty('wholePlays');
+  });
+
+  it('folds a dropped whole play into one summary, the run that straddles the cut too, never twice', () => {
+    const all = wholes(151); // 604 bars: the first play's 4 bars are dropped
+    const once = appendBarPlays({ bars: all.slice(0, 600) }, all.slice(600));
+    expect(once.bars).toHaveLength(MAX_BAR_PLAYS_PER_PIECE);
+    expect(once.wholePlays).toEqual([
+      { at: all[3]!.at, pieceId: 'a', mode: 'wait', tempoPercent: 100, lastBar: 3, notes: 8, firstTry: 8, onTime: 0, clean: true, restarts: 0 },
+    ]);
+    // two more bars: the next play loses its first two bars, and is summarized whole (all four bars)
+    const twice = appendBarPlays(once, [bar(0, 604), bar(1, 605)]);
+    expect(twice.wholePlays!.map((p) => [p.at, p.notes])).toEqual([[all[3]!.at, 8], [all[7]!.at, 8]]);
+    // its last two bars are still in the log, but no longer begin at bar 0: they are not read again
+    expect(twice.bars.slice(0, 2).map((b) => b.bar)).toEqual([2, 3]);
+    const thrice = appendBarPlays(twice, [bar(2, 606), bar(3, 607)]);
+    expect(thrice.wholePlays).toHaveLength(2);
+  });
+
+  it(`keeps the newest ${MAX_PLAY_SUMMARIES_PER_PIECE} summaries of a piece`, () => {
+    const summary = { at: 'x', pieceId: 'a', mode: 'wait' as const, tempoPercent: 100, lastBar: 3, notes: 1, firstTry: 1, onTime: 0, clean: true, restarts: 0 };
+    const many = Array.from({ length: MAX_PLAY_SUMMARIES_PER_PIECE }, (_, i) => ({ ...summary, at: `old-${i}` }));
+    const all = wholes(151);
+    const next = appendBarPlays({ bars: all.slice(0, 600), wholePlays: many }, all.slice(600));
+    expect(next.wholePlays).toHaveLength(MAX_PLAY_SUMMARIES_PER_PIECE);
+    expect(next.wholePlays![0]!.at).toBe('old-1');
+    expect(next.wholePlays!.at(-1)!.at).toBe(all[3]!.at);
   });
 });

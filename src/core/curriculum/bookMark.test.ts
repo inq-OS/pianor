@@ -3,7 +3,7 @@ import type { PieceStatus } from './play';
 import { curriculumMark } from './bookMark';
 
 const status = (over: Partial<PieceStatus>): PieceStatus => ({
-  piece: 'p', plays: 5, level: 60, spread: 0, histogram: [], retained: false, expected: 90, predicted: null, band: null, delta: null, urgency: 0, colour: 'green', ...over,
+  piece: 'p', plays: 5, mode: 'wait', level: 60, spread: 0, histogram: [], retained: false, expected: 90, predicted: null, band: null, delta: null, urgency: 0, colour: 'green', ...over,
 });
 
 describe('curriculumMark (ft_1_26.AC8)', () => {

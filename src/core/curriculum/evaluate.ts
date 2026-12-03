@@ -9,7 +9,7 @@ import { z } from 'zod';
 import type { DayString, Hand, PieceId } from '../contracts';
 import { median } from '../median';
 import type { Curriculum, CurriculumPiece } from './curriculum';
-import type { HandMeasure, Medal, PieceStatus, PlayResult, StatusColour } from './play';
+import type { HandMeasure, LevelMode, Medal, PieceStatus, PlayResult, StatusColour } from './play';
 
 const weightsSchema = z
   .strictObject({ pitch: z.number().min(0), timing: z.number().min(0), tempo: z.number().min(0) })
@@ -147,7 +147,8 @@ export interface PlayWindow {
   /** The last N calendar days up to and including `today`. */
   readonly lastDays?: number;
   readonly today?: DayString;
-  readonly mode?: PlayResult['mode'];
+  /** One mode, or 'both' to mix Wait and Tempo plays; absent here keeps every mode (`pieceStatus` picks one). */
+  readonly mode?: LevelMode;
   readonly minTempoPercent?: number;
   readonly maxTempoPercent?: number;
 }
@@ -164,7 +165,7 @@ export function selectPlays(plays: readonly PlayResult[], piece: PieceId, window
       (p) =>
         p.piece === piece &&
         p.bars === undefined &&
-        (window.mode === undefined || p.mode === window.mode) &&
+        (window.mode === undefined || window.mode === 'both' || p.mode === window.mode) &&
         (window.minTempoPercent === undefined || p.tempoPercent >= window.minTempoPercent) &&
         (window.maxTempoPercent === undefined || p.tempoPercent <= window.maxTempoPercent) &&
         dayNumber(p.day) >= from,
@@ -235,9 +236,19 @@ export function predictAtDeadline(
   return clamp(fit.intercept + fit.slope * at, 0, 100);
 }
 
-/** Expected level = base + priority (core_12.AC7). */
+/** Expected level = base + priority (core_12.AC7), at most 100: a play scores at most 100, so gold stays reachable. */
 export function expectedLevel(base: number, priority: number): number {
-  return base + priority;
+  return Math.min(100, base + priority);
+}
+
+/**
+ * The mode a piece's level is measured in (core_12): the window's when it names one ('both' mixes Wait and Tempo plays);
+ * else the mode of the newest play that the rest of the window keeps, so a level never mixes the two unasked. null with no
+ * play. AX-3 provisional: the newest play's mode is how the student plays the piece now.
+ */
+export function levelMode(plays: readonly PlayResult[], piece: PieceId, window: PlayWindow = {}): LevelMode | null {
+  if (window.mode !== undefined) return window.mode;
+  return selectPlays(plays, piece, window).at(-1)?.mode ?? null;
 }
 
 /** Urgency = max(0, delta) × (1 + priority / 10) / √(days left + 1); 0 without a delta (core_12.AC7, d139). */
@@ -264,12 +275,15 @@ export function statusColour(s: {
   return { colour: 'green', greenStrength: clamp(s.expected > 0 ? measure / s.expected : 1, 0, 1) };
 }
 
-/** The medal by the level over the expected level (core_12.AC8): bronze 85 to 95 %, silver 96 to 105 %, gold above. */
+/**
+ * The medal by the level over the expected level (core_12.AC8): bronze 85 to 95 %, silver 96 to 105 %, gold above. A level is
+ * at most 100, so a perfect level of 100 is gold whatever the expected level (which `expectedLevel` keeps at 100 or under).
+ */
 export function medalFor(level: number | null, expected: number, rules: Pick<EvaluationRules, 'medals'>): Medal | undefined {
   if (level === null || expected <= 0) return undefined;
   // Compared without dividing, so a level exactly on a band's edge lands in it.
   const pct = level * 100;
-  if (pct > rules.medals.goldAbove * expected) return 'gold';
+  if (pct > rules.medals.goldAbove * expected || level >= 100) return 'gold';
   if (pct >= rules.medals.silverFrom * expected) return 'silver';
   if (pct >= rules.medals.bronzeFrom * expected) return 'bronze';
   return undefined;
@@ -277,7 +291,7 @@ export function medalFor(level: number | null, expected: number, rules: Pick<Eva
 
 /**
  * The status of one curriculum piece on `today` (core_12.AC3 to AC8; the query of the teacher's screen). `plays`
- * may hold every play of the player; the window filters them. The piece's overrides win over the curriculum's base and
+ * may hold every play of the player; the window filters them, in one mode (`levelMode`). The piece's overrides win over the curriculum's base and
  * the rules' numbers.
  */
 export function pieceStatus(
@@ -293,7 +307,8 @@ export function pieceStatus(
     lastPlays: cp.overrides?.lastPlays ?? rules.lastPlays,
     retain: cp.overrides?.retain ?? rules.retain,
   };
-  const inWindow = selectPlays(plays, cp.piece, { ...window, today });
+  const mode = levelMode(plays, cp.piece, { ...window, today });
+  const inWindow = mode === null ? [] : selectPlays(plays, cp.piece, { ...window, today, mode });
   const scores = inWindow.map((p) => p.score);
   const last = scores.slice(-r.lastPlays);
   const stats = scoreStats(last);
@@ -311,6 +326,7 @@ export function pieceStatus(
   return {
     piece: cp.piece,
     plays: inWindow.length,
+    mode,
     level,
     spread,
     histogram: stats.histogram,
