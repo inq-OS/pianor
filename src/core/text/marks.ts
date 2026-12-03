@@ -70,14 +70,35 @@ export function lapMark(n: number): string {
   return `${MARK.lap}${n}`;
 }
 
-/** A tempo in beats per minute: "♩72", with ▲ when it has just stepped up. */
-export function tempoMark(bpm: number | string, rose = false): string {
-  return `${MARK.tempo}${bpm}${rose ? MARK.up : ''}`;
+/**
+ * The note a tempo is marked in (d332, core_09.AC74): the beat of the meter, as printed scores mark it. `beatQuarters` is one
+ * beat in quarters (`beatQuarters` of `chart/time`): ♩ a quarter, ♩· a dotted quarter (6/8, 9/8, 12/8), a half note (2/2), ♪ an
+ * eighth (3/8).
+ */
+export function tempoNote(beatQuarters = 1): string {
+  if (beatQuarters === 1.5) return `${MARK.tempo}·`;
+  if (beatQuarters === 2) return '\u{1D15E}'; // a half note, one code point (the font draws it)
+  if (beatQuarters === 0.5) return '♪';
+  return MARK.tempo;
 }
 
-/** What a section practised came to, a chip each: its laps, its clean laps and the tempo from and to, "↻4" "✓2" "♩60→66". */
-export function sectionLogChips(log: { laps: number; clean: number; from: number; to: number }): string[] {
-  return [lapMark(log.laps), `${MARK.right}${log.clean}`, `${MARK.tempo}${log.from}${MARK.to}${log.to}`];
+/** A tempo kept in quarter beats a minute, counted in beats of `beatQuarters` quarters: 90 is 60 in 6/8 (d332). */
+export function beatTempo(quarterBpm: number, beatQuarters = 1): number {
+  return Math.round(quarterBpm / beatQuarters);
+}
+
+/**
+ * A tempo in beats per minute, in the note of the beat (core_09.AC74): "♩72", "♩·60" in 6/8 from 90 quarters a minute, with
+ * ▲ when it has just stepped up. A number is in quarter BPM, as kept; a string is shown as it is.
+ */
+export function tempoMark(bpm: number | string, rose = false, beatQuarters = 1): string {
+  const value = typeof bpm === 'number' ? beatTempo(bpm, beatQuarters) : bpm;
+  return `${tempoNote(beatQuarters)}${value}${rose ? MARK.up : ''}`;
+}
+
+/** What a section practised came to, a chip each: its laps, its clean laps and the tempo from and to, "↻4" "✓2" "♩60→66" (in the beat's note). */
+export function sectionLogChips(log: { laps: number; clean: number; from: number; to: number }, beatQuarters = 1): string[] {
+  return [lapMark(log.laps), `${MARK.right}${log.clean}`, `${tempoNote(beatQuarters)}${beatTempo(log.from, beatQuarters)}${MARK.to}${beatTempo(log.to, beatQuarters)}`];
 }
 
 /** A run of bars: "3-6". */

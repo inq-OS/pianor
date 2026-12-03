@@ -13,7 +13,7 @@ import { writeAbc } from '../generate/abcWriter';
 import { positionFingers } from '../generate/fingers';
 import { builders } from '../generate/generators';
 import { handsInTurnThenTogether, readingLine } from '../generate/lines';
-import { BadRequest, Rejected, type Draft, type Hand, type Meter, type Setup } from '../generate/model';
+import { BadRequest, Rejected, generatorMeters, type Draft, type Hand, type Meter, type Setup } from '../generate/model';
 import { melodiesOf, sharesWindow } from '../generate/similarity';
 import { beatsPerBar, rhythmCells, type RhythmCell } from '../generate/theory';
 import type { Frame } from './staircase';
@@ -198,7 +198,8 @@ export function composePassage(request: PassageRequest, context: PassageContext)
   if (!level) throw new BadRequest(`level ${levelNo} is not in the level table`);
   const id = `first-sight-${slug(seed)}`;
   const fifths = focus.kind === 'key' ? focus.fifths : focus.kind === 'piece' ? focus.piece.fifths : 0;
-  const pieceMeter = focus.kind === 'piece' && level.meters.some((m) => m.num === focus.piece.meter.num && m.den === focus.piece.meter.den) ? focus.piece.meter : null;
+  const meters = generatorMeters(level);
+  const pieceMeter = focus.kind === 'piece' && meters.some((m) => m.num === focus.piece.meter.num && m.den === focus.piece.meter.den) ? focus.piece.meter : null;
   const reasons = new Map<string, number>();
   const note = (reason: string) => reasons.set(reason, (reasons.get(reason) ?? 0) + 1);
   const maxAttempts = context.maxAttempts ?? 120;
@@ -206,7 +207,7 @@ export function composePassage(request: PassageRequest, context: PassageContext)
     const random = Random.derive(seed, 'first-sight', focusId(focus), frame.level, frame.bars, frame.bpm, attempt);
     const pieceHands = focus.kind === 'piece' ? focus.piece.hands.map((h) => h.hand).filter((h) => level.hands.includes(h)) : [];
     const hand = random.pick(pieceHands.length > 0 ? pieceHands : (level.hands as Hand[]));
-    const meter = pieceMeter ?? { ...random.pick(level.meters) };
+    const meter = pieceMeter ?? { ...random.pick(meters) };
     const setup: Setup = { level: rowFor(focus, level, hand), hand, meter: { num: meter.num, den: meter.den }, bars: frame.bars, barsGiven: true, fifths };
     let draft: Draft;
     try {

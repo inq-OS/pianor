@@ -1,6 +1,7 @@
 // Covers core_09.AC40: which notes are beamed, the run's stem direction and the second beams of sixteenths.
 import { describe, expect, it } from 'vitest';
-import { beatTicksOf, planBeams, type BeamInput } from './beams';
+import { beamTicks } from '../chart/time';
+import { planBeams, type BeamInput } from './beams';
 
 const E = 240;
 const S = 120;
@@ -17,7 +18,40 @@ function seq(durs: number[], positions: number[] = []): BeamInput[] {
   });
 }
 const bars = (tick: number) => ({ index: Math.floor(tick / 1920), beatOrigin: Math.floor(tick / 1920) * 1920 });
-const members = (inputs: BeamInput[]) => planBeams(inputs, beatTicksOf(4), bars).map((r) => r.members);
+const members = (inputs: BeamInput[]) => planBeams(inputs, beamTicks({ num: 4, den: 4 }), bars).map((r) => r.members);
+
+describe('beam groups of 2/2, 3/8 and compound meters (core_09.AC71, d332)', () => {
+  /** Notes from tick 0 in bars of `bar` ticks, beamed by the beam group of `meter`. */
+  const runs = (meter: { num: number; den: number }, bar: number, durs: number[]) =>
+    planBeams(seq(durs), beamTicks(meter), (tick) => ({ index: Math.floor(tick / bar), beatOrigin: Math.floor(tick / bar) * bar })).map((r) => r.members);
+
+  it('core_09.AC71 six eighths in 6/8 are two runs of three, never one of six or three pairs', () => {
+    expect(runs({ num: 6, den: 8 }, 1440, [E, E, E, E, E, E])).toEqual([[0, 1, 2], [3, 4, 5]]);
+  });
+
+  it('core_09.AC71 three eighths in 3/8 are one run, and a bar line still breaks it', () => {
+    expect(runs({ num: 3, den: 8 }, 720, [E, E, E, E, E, E])).toEqual([[0, 1, 2], [3, 4, 5]]);
+  });
+
+  it('core_09.AC71 nine eighths in 9/8 are three runs, and a quarter and an eighth leave the eighth alone', () => {
+    expect(runs({ num: 9, den: 8 }, 2160, [E, E, E, E, E, E, E, E, E])).toEqual([[0, 1, 2], [3, 4, 5], [6, 7, 8]]);
+    expect(runs({ num: 6, den: 8 }, 1440, [Q, E, Q, E])).toEqual([]);
+  });
+
+  it('core_09.AC71 six sixteenths in a dotted quarter are one run with their second beam joined through', () => {
+    const [run] = planBeams(seq([S, S, S, S, S, S, DQ]), beamTicks({ num: 6, den: 8 }), (tick) => ({ index: Math.floor(tick / 1440), beatOrigin: Math.floor(tick / 1440) * 1440 }));
+    expect(run!.members).toEqual([0, 1, 2, 3, 4, 5]);
+    expect(run!.secondary).toEqual([{ from: 0, to: 1 }, { from: 1, to: 2 }, { from: 2, to: 3 }, { from: 3, to: 4 }, { from: 4, to: 5 }]);
+  });
+
+  it('core_09.AC71 the siciliano rhythm (dotted eighth, sixteenth, eighth) is one run in 6/8', () => {
+    expect(runs({ num: 6, den: 8 }, 1440, [DE, S, E, DE, S, E])).toEqual([[0, 1, 2], [3, 4, 5]]);
+  });
+
+  it('core_09.AC71 2/2 beams by the quarter as 4/4 does (AX-3 provisional)', () => {
+    expect(runs({ num: 2, den: 2 }, 1920, [E, E, E, E, Q, Q])).toEqual([[0, 1], [2, 3]]);
+  });
+});
 
 describe('beam runs (core_09.AC40)', () => {
   it('core_09.AC40 beams the eighths of each beat: four eighths in a row are two pairs', () => {
@@ -45,19 +79,19 @@ describe('beam runs (core_09.AC40)', () => {
     // a one-and-a-half-beat pick-up in 4/4: eighth then quarter; the eighth is the "and" of beat 3, alone
     const pickup = (tick: number) => (tick < DQ ? { index: 0, beatOrigin: DQ - 1920 } : { index: 1 + Math.floor((tick - DQ) / 1920), beatOrigin: DQ + Math.floor((tick - DQ) / 1920) * 1920 });
     const inputs: BeamInput[] = [{ tick: 0, dur: E, positions: [2] }, { tick: E, dur: Q, positions: [2] }, { tick: DQ, dur: E, positions: [2] }, { tick: DQ + E, dur: E, positions: [2] }];
-    expect(planBeams(inputs, beatTicksOf(4), pickup).map((r) => r.members)).toEqual([[2, 3]]);
+    expect(planBeams(inputs, beamTicks({ num: 4, den: 4 }), pickup).map((r) => r.members)).toEqual([[2, 3]]);
   });
 
   it('core_09.AC40 gives the whole run one stem direction from the mean of its heads', () => {
-    const [low] = planBeams(seq([E, E], [0, 6]), beatTicksOf(4), bars); // mean 3: below the middle line
+    const [low] = planBeams(seq([E, E], [0, 6]), beamTicks({ num: 4, den: 4 }), bars); // mean 3: below the middle line
     expect(low!.up).toBe(true);
-    const [high] = planBeams(seq([S, S, S, S], [4, 4, 5, 3]), beatTicksOf(4), bars); // mean 4: on it, down
+    const [high] = planBeams(seq([S, S, S, S], [4, 4, 5, 3]), beamTicks({ num: 4, den: 4 }), bars); // mean 4: on it, down
     expect(high!.up).toBe(false);
   });
 });
 
 describe('second beams of sixteenths (core_09.AC40)', () => {
-  const second = (durs: number[]) => planBeams(seq(durs), beatTicksOf(4), bars)[0]!.secondary;
+  const second = (durs: number[]) => planBeams(seq(durs), beamTicks({ num: 4, den: 4 }), bars)[0]!.secondary;
 
   it('core_09.AC40 joins neighbouring sixteenths with a second beam', () => {
     expect(second([S, S, S, S])).toEqual([{ from: 0, to: 1 }, { from: 1, to: 2 }, { from: 2, to: 3 }]);
@@ -85,7 +119,7 @@ describe('triplets in the beam plan (core_09.AC50)', () => {
   };
 
   it('core_09.AC50 an eighth triplet in one beat is one beamed run with no second beam', () => {
-    const runs = planBeams(triplet([{ dur: Q }, { dur: Q }, { dur: Q }]), beatTicksOf(4), bars);
+    const runs = planBeams(triplet([{ dur: Q }, { dur: Q }, { dur: Q }]), beamTicks({ num: 4, den: 4 }), bars);
     expect(runs.map((r) => r.members)).toEqual([[0, 1, 2]]);
     expect(runs[0]!.secondary).toEqual([]);
   });

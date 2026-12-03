@@ -4,12 +4,12 @@ import { checkPiece, type PieceCheck } from '../../src/core/piece/check.ts';
 import { writeAbc } from '../../src/core/generate/abcWriter.ts';
 import { positionFingers } from '../../src/core/generate/fingers.ts';
 import { GENERATOR_KINDS, builders, defaultBars, type FiveFingerPattern, type GeneratorKind, type GeneratorParams } from '../../src/core/generate/generators.ts';
-import { BadRequest, Rejected, type Draft, type Hand, type Meter } from '../../src/core/generate/model.ts';
+import { BadRequest, Rejected, generatorMeters, type Draft, type Hand, type Meter } from '../../src/core/generate/model.ts';
 import { melodiesOf, sharesWindow } from '../../src/core/generate/similarity.ts';
 import { contentStyles } from '../piece/styles.ts';
 
 export { GENERATOR_KINDS, type GeneratorKind };
-export { BadRequest } from '../../src/core/generate/model.ts';
+export { BadRequest, generatorMeters } from '../../src/core/generate/model.ts';
 
 /** What to make: the kind of generator, the level it must fit, and the seed that decides the details. */
 export interface GenerateRequest extends GeneratorParams {
@@ -61,11 +61,12 @@ function shortHash(text: string): string {
 }
 
 function parseMeter(text: string | undefined, level: LevelDefinition): Meter {
-  if (text === undefined) return { ...level.meters[0]! };
+  const meters = generatorMeters(level);
+  if (text === undefined) return { ...meters[0]! };
   const match = /^(\d+)\/(\d+)$/.exec(text);
   const meter = match ? { num: Number(match[1]), den: Number(match[2]) } : null;
-  if (!meter || !level.meters.some((m) => m.num === meter.num && m.den === meter.den)) {
-    throw new BadRequest(`meter "${text}" is not one of level ${level.level}'s meters (${level.meters.map((m) => `${m.num}/${m.den}`).join(', ')})`);
+  if (!meter || !meters.some((m) => m.num === meter.num && m.den === meter.den)) {
+    throw new BadRequest(`meter "${text}" is not one of the meters a generator writes at level ${level.level} (${meters.map((m) => `${m.num}/${m.den}`).join(', ')})`);
   }
   return meter;
 }

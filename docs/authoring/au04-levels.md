@@ -23,9 +23,9 @@ The table as the linter reads it (generated from `content/curriculum/levels.json
 | 2 | Left hand, C position, steps | LH | bass | C3 to G3 | whole, dottedHalf, half, quarter | yes | 4/4 | 1 | yes | 4 to 32 |
 | 3 | Right hand, thirds and 3/4 | RH | treble | C4 to G4 | whole, dottedHalf, half, quarter | yes | 4/4, 3/4 | 2 | yes | 4 to 32 |
 | 4 | Both hands | RH, LH | treble, bass | C3 to G4 | whole, dottedHalf, half, quarter | yes | 4/4, 3/4 | 2 | yes | 4 to 32 |
-| 5 | Both hands together, eighth notes | RH, LH | treble, bass | C3 to C5 | whole, dottedHalf, half, dottedQuarter, quarter, dottedEighth, eighth, sixteenth | yes | 4/4, 3/4, 2/4 | 4 | yes | 4 to 32 |
-| 6 | Classics arranged: wider range and leaps | RH, LH | treble, bass | C3 to C6 | whole, dottedHalf, half, dottedQuarter, quarter, dottedEighth, eighth, sixteenth | yes | 4/4, 3/4, 2/4 | 7 | yes | 4 to 32 |
-| 7 | Classics as written: the whole keyboard and long pieces | RH, LH | treble, bass | C2 to C7 | whole, dottedHalf, half, dottedQuarter, quarter, dottedEighth, eighth, sixteenth | yes | 4/4, 3/4, 2/4 | 30 | yes | 4 to 64 |
+| 5 | Both hands together, eighth notes | RH, LH | treble, bass | C3 to C5 | whole, dottedHalf, half, dottedQuarter, quarter, dottedEighth, eighth, sixteenth | yes | 4/4, 3/4, 2/4, 2/2, 3/8, 6/8, 9/8, 12/8 | 4 | yes | 4 to 32 |
+| 6 | Classics arranged: wider range and leaps | RH, LH | treble, bass | C3 to C6 | whole, dottedHalf, half, dottedQuarter, quarter, dottedEighth, eighth, sixteenth | yes | 4/4, 3/4, 2/4, 2/2, 3/8, 6/8, 9/8, 12/8 | 7 | yes | 4 to 32 |
+| 7 | Classics as written: the whole keyboard and long pieces | RH, LH | treble, bass | C2 to C7 | whole, dottedHalf, half, dottedQuarter, quarter, dottedEighth, eighth, sixteenth | yes | 4/4, 3/4, 2/4, 2/2, 3/8, 6/8, 9/8, 12/8 | 30 | yes | 4 to 64 |
 <!-- /docs:levels -->
 
 Every level that allows the half note also allows the dotted half (`dottedHalf` in `noteValues`, a full 3/4 bar), so a piece written in the editor with one fits a level. It stays at every level, the lowest included. The dotted quarter (`dottedQuarter`, core_09.AC38) comes with the eighth at level 5, since its partner is an eighth. AX-3 provisional: the level that brings eighths brings the dotted quarter. Level 5 also has the dotted eighth and the sixteenth (core_09.AC42), so it allows every value the staff draws. The generators never write dotted notes.

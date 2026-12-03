@@ -4,7 +4,9 @@ import { pageOf } from '../core/layout/paging';
 import { rectCentre } from '../core/layout/rect';
 import { keyName, meterName, pieceOutline, rowPlay, shownRows, startFolded, type ShownRow } from '../core/song/outline';
 import { pieceFactsOf, type ResolvedSong, type RowValue, type SongRow } from '../core/song/resolve';
-import { walkSong, type Song, type SongNode, type SongValues } from '../core/song/schema';
+import { walkSong, type Song, type SongMeter, type SongNode, type SongValues } from '../core/song/schema';
+import { beatQuarters } from '../core/chart/time';
+import { beatTempo, tempoNote } from '../core/text/marks';
 import { addNode, canAdd, freeNodeId, freeNodeName, moveNode, removeNode, renameNode, setValue, linkTargets, NEW_BLANK_BARS, type MoveKind, type Place } from '../core/song/edit';
 import { canRedo, canUndo, push, redo, startHistory, undo, type History } from '../core/editor/history';
 import { openTextField } from './ui/textField';
@@ -433,7 +435,7 @@ export class SongScene extends PixelScene {
     return [
       { label: t('song.add'), icon: TOOL_ICONS.add, onClick: () => this.choicesUnderRow(this.addChoices(song, node), 2, VALUE_CELL) },
       { label: t('song.rename'), icon: TOOL_ICONS.rename, onClick: () => this.rename(song, node) },
-      value('song.tempoOption', TOOL_ICONS.tempo, 'bpm', TEMPOS, (v) => t('song.tempo', { bpm: v })),
+      value('song.tempoOption', TOOL_ICONS.tempo, 'bpm', TEMPOS, (v) => tempoText(v, this.meterOf(song, node))),
       value('song.keyOption', TOOL_ICONS.circle, 'key', KEYS, keyName),
       value('song.meterOption', TOOL_ICONS.meter, 'meter', METERS, meterName),
       this.writeOption(song, node),
@@ -447,6 +449,12 @@ export class SongScene extends PixelScene {
     const r = this.rowRects.get(this.selected ?? '');
     if (!r) return;
     this.openMenu({ rect: { x: r.left, y: r.top, width: r.width, height: CARD_HEIGHT - 4 } }, items, { cell, columns: Math.min(columns, items.length), open: 'below' });
+  }
+
+  /** The meter a node takes (its own or its parent's), or the song's for the whole song. */
+  private meterOf(song: Song, node: SongNode | undefined): SongMeter {
+    const row = node ? contextOf(this).songs.resolved(song).rows.find((r) => r.id === node.id) : undefined;
+    return row?.meter.value ?? song.meter;
   }
 
   /**
@@ -765,7 +773,7 @@ export class SongScene extends PixelScene {
     x = this.text(x, line, t('song.barRange', { first: 1, last: outline.bars }), C.umberDark) + 5;
     // the tempo, key and meter as far as they fit before the stars
     const starsLeft = left + width - 2 - STARS;
-    const words = [t('song.tempo', { bpm: outline.values.bpm }), keyName(outline.values.key), meterName(outline.values.meter)];
+    const words = [tempoText(outline.values.bpm, outline.values.meter), keyName(outline.values.key), meterName(outline.values.meter)];
     // whole words only: the meter, then the key, give way before the stars rather than end in a cut
     while (words.length > 1 && fits(words.join(' ')) > starsLeft - 4 - x) words.pop();
     this.text(x, line, words.join(' '), C.umberDark);
@@ -837,7 +845,7 @@ export class SongScene extends PixelScene {
     let vx = x + 4;
     if (row.bars > 0) vx = this.text(vx, line, t('song.barRange', { first: row.startBar, last: row.endBar }), C.umberDark, faded) + 5;
     if (row.kind !== 'phrase') {
-      const tempo = (v: number) => t('song.tempo', { bpm: v });
+      const tempo = (v: number) => tempoText(v, row.meter.value);
       // own values that do not all fit with the values they replace drop the crossed-out ones: the chips alone
       const compact = vx + valueWidth(row.bpm, tempo) + valueWidth(row.key, keyName) + valueWidth(row.meter, meterName) > right;
       vx = this.value(vx, line, row.bpm, tempo, faded, right, compact);
@@ -950,6 +958,12 @@ function offGroup(rows: readonly SongRow[], row: SongRow): SongRow | undefined {
     id = parent.parent;
   }
   return undefined;
+}
+
+/** A tempo kept in quarter BPM, in the note of the beat of `meter` (d332, core_09.AC74): "♩·60" in 6/8 for 90. */
+function tempoText(bpm: number, meter: SongMeter): string {
+  const quarters = beatQuarters(meter);
+  return t('song.tempo', { note: tempoNote(quarters), bpm: beatTempo(bpm, quarters) });
 }
 
 /** How wide a row's value is drawn: an own value with the crossed-out one it replaces, a follower's alone. */

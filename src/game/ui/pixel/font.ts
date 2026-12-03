@@ -127,6 +127,11 @@ const GLYPHS: Readonly<Record<string, readonly string[]>> = {
   '♭': g('#....', '#....', '#....', '###..', '#..#.', '#.#..', '##...'),
   // a quarter note, for a tempo (ft_1_36 rule 3: "♩ 80")
   '♩': g('...#.', '...#.', '...#.', '...#.', '.###.', '####.', '.##..'),
+  // the beat's note of other meters (d332, core_09.AC74): the dot of a dotted quarter beside its head ("♩·60" in 6/8), a
+  // half note's open head (2/2) and an eighth's flag (3/8)
+  '·': g('.....', '.....', '.....', '.....', '.....', '..#..', '.....'),
+  '\u{1D15E}': g('...#.', '...#.', '...#.', '...#.', '.###.', '#..#.', '.##..'),
+  '♪': g('...#..', '...##.', '...#.#', '...#..', '.###..', '####..', '.##...'),
   '&': g('.##..', '#..#.', '#.#..', '.#...', '#.#.#', '#..#.', '.##.#'),
   // The marks said in play instead of words (d312), so they sit inline with a count: right and wrong (as the tick and the
   // cross icons), higher and lower (▲ high in the line, ▼ low, so the place says it too), early (the mirror of ▶), a lap

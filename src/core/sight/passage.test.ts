@@ -92,6 +92,14 @@ describe('composing a First sight passage', () => {
     expect(melodiesOf(again.chart).some((m) => sharesWindow(m, avoid))).toBe(false);
   });
 
+  it('writes only quarter-beat meters, also at the levels that read 2/2, 3/8 and the compound meters (d332)', () => {
+    const top = Math.max(...levels.map((l) => l.level));
+    for (let seed = 0; seed < 12; seed++) {
+      const { chart } = composePassage({ seed: `meter-${seed}`, frame: frame(top), focus: { kind: 'any' } }, context);
+      expect(chart.meterMap[0]!.den).toBe(4);
+    }
+  });
+
   it('names its focus for the log', () => {
     expect(FOCUSES.map(focusId)).toEqual(['any', 'intervals-2', 'rhythm', 'key-3b', 'key-4s-chromatic', 'staves', 'piece-p']);
   });

@@ -125,7 +125,7 @@ export const strings = {
   'songs.parts': '{count} {count|part|parts}',
   'songs.onePart': '1 part',
   'song.barRange': '{first}-{last}',
-  'song.tempo': '♩{bpm}',
+  'song.tempo': '{note}{bpm}',
   'song.switchOn': 'In the song',
   'song.switchOff': 'Not in the song',
   'song.lastPart': 'One part must stay on.',

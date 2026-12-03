@@ -48,7 +48,7 @@ import { BAR_BUTTON_HEIGHT, BAR_EDGE, BAR_GAP, BUBBLE_X, TITLE_X, TOP_BAR } from
 import { PixelScene, type MenuItem, type ToolbarItem } from './ui/pixel/PixelScene';
 import { TOOL_ICONS, valueIcon } from './ui/pixel/toolArt';
 import { LANE_ICONS } from './ui/pixel/laneArt';
-import { msPerBeat } from '../core/chart/time';
+import { beatQuarters, msPerBeat } from '../core/chart/time';
 import { openOverlay, startScene, type OverlayOutcome } from './scenes';
 import { goBackFrom, type SongReturn } from './songReturn';
 import { allSettled } from './saveSign';
@@ -1809,7 +1809,7 @@ export class PracticeScene extends PixelScene {
     if (this.intro) return [this.listenAction(), restart, { label: t('intro.skipShort'), tooltip: t('intro.skip'), onClick: () => this.skipIntro() }];
     if (this.learn) return [this.listenAction(), restart, focus];
     const choice = playChoiceOf(contextOf(this).profiles.playSettings);
-    const bpm = stripBpmLabel(this.chart.tempoMap[0]!.bpm, { tempoMode: this.transport !== null, percent: this.percent, clickOn: this.clickOn, offset: this.clickOffset });
+    const bpm = stripBpmLabel(this.chart.tempoMap[0]!.bpm, { tempoMode: this.transport !== null, percent: this.percent, clickOn: this.clickOn, offset: this.clickOffset, beatQuarters: this.beatQuarters });
     // the wheel over the tempo's cells steps it as - and + do: up is faster
     const tempoWheel = (direction: 1 | -1) => this.setPercent(this.percent + direction * TEMPO_PERCENT.step);
     return [
@@ -2113,7 +2113,7 @@ export class PracticeScene extends PixelScene {
     if (!labels || !this.learn) return;
     const live = this.learn.liveTempo;
     const percent = (share: number): string => (live ? `${Math.round(share * 100)}%` : '-');
-    labels[0]!.setText(tempoMark(live ? String(live.bpm) : '-'));
+    labels[0]!.setText(tempoMark(live ? live.bpm : '-', false, this.beatQuarters));
     labels[1]!.setText(percent(live?.spread ?? 0));
     labels[2]!.setText(percent(live?.robust ?? 0));
   }
@@ -2227,7 +2227,7 @@ export class PracticeScene extends PixelScene {
       x += w + BAR_GAP;
       return centre;
     };
-    const bpmText = stripBpmLabel(this.chart.tempoMap[0]!.bpm, { tempoMode: this.transport !== null, percent: this.percent, clickOn: this.clickOn, offset: this.clickOffset });
+    const bpmText = stripBpmLabel(this.chart.tempoMap[0]!.bpm, { tempoMode: this.transport !== null, percent: this.percent, clickOn: this.clickOn, offset: this.clickOffset, beatQuarters: this.beatQuarters });
     // Pictures, not words: each button's name and key are its label (read by tests) and its tooltip.
     // Wait (a fermata) or Tempo (a running note); a press switches and starts the piece over in the other mode
     // a third press starts Tempo mode on the first note with no count-in (core_01.AC10)
@@ -2373,7 +2373,7 @@ export class PracticeScene extends PixelScene {
       // A carries the tempo and the lap, so a rising ramp is seen where the section begins: "A ♩77▲ ↻3" (d312)
       const mission = this.startData.snippet;
       const goal = mission ? ` ${snippetGoalMark(mission.snippet, mission.progress)}` : '';
-      const start = `${t('practice.markStart')} ${tempoMark(this.bpmNow, this.rampedUp)} ${lapMark((this.startData.lap ?? 0) + 1)}${goal}`;
+      const start = `${t('practice.markStart')} ${tempoMark(this.bpmNow, this.rampedUp, this.beatQuarters)} ${lapMark((this.startData.lap ?? 0) + 1)}${goal}`;
       return { tint: [], letters: [{ bar: 0, text: start }, { bar: last, text: t('practice.markEnd') }] };
     } else if (this.startedOver) {
       // the play starts again from bar 1: ↻ over it a while (d312)
@@ -2548,7 +2548,7 @@ export class PracticeScene extends PixelScene {
   private backToWhole(): void {
     this.stopMetronome();
     const log = this.startData.sectionLog;
-    const chips = log && log.laps > 0 ? sectionLogChips({ laps: log.laps, clean: log.clean, from: log.fromBpm, to: this.bpmNow }) : undefined;
+    const chips = log && log.laps > 0 ? sectionLogChips({ laps: log.laps, clean: log.clean, from: log.fromBpm, to: this.bpmNow }, this.beatQuarters) : undefined;
     this.scene.restart({ ...this.startData, section: undefined, lap: 0, sectionLog: undefined, sectionChips: chips, ...this.carry() });
   }
 
@@ -2582,6 +2582,11 @@ export class PracticeScene extends PixelScene {
     const on = contextOf(this).profiles.playSettings.autoReset !== true;
     this.missedBars = on && this.transport ? new MissedBars() : null;
     void contextOf(this).profiles.updatePlaySettings({ autoReset: on }).then(() => this.redraw());
+  }
+
+  /** One beat of the piece's meter in quarters, the note its tempo is shown in (d332, core_09.AC74): 1.5 in 6/8. */
+  private get beatQuarters(): number {
+    return beatQuarters(this.fullChart.meterMap[0]!, this.fullChart.ppq);
   }
 
   /** The tempo now, in BPM: the piece's first tempo at the tempo percent. */

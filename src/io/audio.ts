@@ -56,11 +56,12 @@ export interface MetronomeSound {
   /**
    * Start clicking. The first beat is at `startAtMs` song time, or as soon as possible; with `beats`, stop after that many.
    * Beats at a time in `silentAtMs` are counted and reported but not clicked (a count-in's grace note, d121).
+   * `beatQuarters` is one click's length in quarters when it is not a quarter (1.5 in 6/8, 2 in 2/2, d332); `bpm` stays quarter beats.
    * `firstBeat` numbers the first click when it joins a bar part-way (default 0, the bar's first beat, which is accented).
    */
-  start(options: { bpm: number; beatsPerBar: number; startAtMs?: number; beats?: number; silentAtMs?: readonly number[]; firstBeat?: number }): void;
+  start(options: { bpm: number; beatsPerBar: number; beatQuarters?: number; startAtMs?: number; beats?: number; silentAtMs?: readonly number[]; firstBeat?: number }): void;
   stop(): void;
-  /** Change tempo; it applies from the next beat. */
+  /** Change tempo (quarter beats a minute, the click keeps its `beatQuarters`); it applies from the next beat. */
   setBpm(bpm: number): void;
   /** Called about when each beat sounds. */
   onBeat(listener: (beat: BeatInfo) => void): Unsubscribe;

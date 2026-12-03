@@ -62,7 +62,7 @@ export function bookParts(movements: readonly BookMovement[], starts: readonly (
 }
 
 /**
- * Whether a movement opens with a pick-up as printed: a first bar of whole beats short of the meter whose last bar holds the
+ * Whether a movement opens with a pick-up as printed: a first bar of whole notes of the meter (beats, eighths in 6/8) short of it whose last bar holds the
  * rest of its bar (ft_Y_04.AC28). The part it starts then takes it as a pick-up, not as a bar read short.
  */
 function printedPickup(chart: Chart): boolean {
@@ -72,7 +72,8 @@ function printedPickup(chart: Chart): boolean {
   if (!meter || !first || !last || chart.bars.length < 2) return false;
   const bar = (meter.num * PPQ * 4) / meter.den;
   const short = first.endTick - first.startTick;
-  if (short <= 0 || short >= bar || short % PPQ !== 0) return false;
+  // whole notes of the time signature short: whole beats in x/4, whole eighths in 6/8 (d332)
+  if (short <= 0 || short >= bar || short % ((PPQ * 4) / meter.den) !== 0) return false;
   // the reader fills a short last bar up to the meter: what its notes hold tells the rest of the bar
   const held = Math.max(last.startTick, ...chart.notes.filter((n) => n.bar === last.index).map((n) => n.tick + n.dur)) - last.startTick;
   return held === bar - short;

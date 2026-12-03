@@ -7,6 +7,14 @@ export interface Meter {
   den: number;
 }
 
+/**
+ * The meters a generator writes at `level`: its quarter-beat meters only (x/4). AX-3 provisional: the generators count in
+ * quarters, so 2/2, 3/8 and the compound meters (d332) are written by hand or imported.
+ */
+export function generatorMeters(level: LevelDefinition): Meter[] {
+  return level.meters.filter((m) => m.den === 4);
+}
+
 /** One note or rest of a voice. `midi` null is a rest. `beats` counts quarter notes (0.5 is an eighth). */
 export interface Slot {
   midi: number | null;

@@ -1,4 +1,4 @@
-import { fullBarTicks, type Chart } from '../chart';
+import { fullBarTicks, pulseTicks, type Chart } from '../chart';
 import { accidentalRoomAt, barInner, type StaffLayout } from './staff';
 import type { PaceMark } from './beat';
 import { SCORE_COLOURS } from './scoreColour';
@@ -75,7 +75,8 @@ function tickX(layout: StaffLayout, chart: Chart, bar: BarLayout, tick: number):
  */
 function barReach(layout: StaffLayout, chart: Chart, bar: BarLayout, origin: number, columns: ReadonlyMap<string, number>): (tick: number) => number {
   const span = chart.bars[bar.index]!;
-  const lastBeat = origin + Math.floor((span.endTick - 1 - origin) / chart.ppq) * chart.ppq;
+  const pulse = pulseTicks(chart.meterMap[0]!, chart.ppq);
+  const lastBeat = origin + Math.floor((span.endTick - 1 - origin) / pulse) * pulse;
   let from = { tick: Math.max(span.startTick, lastBeat), x: tickX(layout, chart, bar, Math.max(span.startTick, lastBeat)) };
   for (const [key, x] of columns) {
     const [barIndex, tickText] = key.split(':');
@@ -104,13 +105,15 @@ export function laneY(layout: StaffLayout, system: number, place: Exclude<LanePl
 
 /**
  * The lane's dots for `chart` (the chart the staff draws) laid out as `layout`, at `place`; none when it is off. Beats are
- * counted in quarters from the bar's start, as the click counts them; a short first bar (a pick-up) counts back from its end.
+ * the meter's pulse counted from the bar's start, as the click counts them (d332: a dotted quarter in 6/8); a short first
+ * bar (a pick-up) counts back from its end.
  */
 export function laneDots(layout: StaffLayout, chart: Chart, place: LanePlace, offset = 0): LaneDot[] {
   if (place === 'off') return [];
   const S = layout.staffSpace;
   const step = chart.ppq / GHOSTS_PER_BEAT;
   const full = fullBarTicks(chart.meterMap, chart.ppq);
+  const pulse = pulseTicks(chart.meterMap[0]!, chart.ppq);
   // moved by the player `offset` staff spaces down (up when negative), and never off the sheet's top
   const ys = layout.systems.map((s) => Math.max(ABOVE_EDGE * S, laneY(layout, s.index, place) + offset * S));
   // the columns of the notes, one a tick and bar, and the staves they are on
@@ -131,12 +134,12 @@ export function laneDots(layout: StaffLayout, chart: Chart, place: LanePlace, of
     const y = ys[bar.system]!;
     // a pick-up counts back from its end, so its last beat is the bar's last
     const pickUp = bar.index === 0 && span.endTick - span.startTick < full;
-    const origin = pickUp ? span.endTick - Math.ceil((span.endTick - span.startTick) / chart.ppq) * chart.ppq : span.startTick;
+    const origin = pickUp ? span.endTick - Math.ceil((span.endTick - span.startTick) / pulse) * pulse : span.startTick;
     const reach = barReach(layout, chart, bar, origin, columns);
     const own = new Set<number>();
     for (let tick = origin; tick < span.endTick; tick += step) {
       if (tick < span.startTick) continue;
-      const beat = (tick - origin) % chart.ppq === 0;
+      const beat = (tick - origin) % pulse === 0;
       const kind: LaneDotKind = !beat ? 'ghost' : tick === span.startTick && !pickUp ? 'downbeat' : 'beat';
       const x = reach(tick);
       const column = columns.get(`${bar.index}:${tick}`);
@@ -182,11 +185,12 @@ export function waveTick(anchor: { tick: number; atMs: number } | null, msPerTic
 /**
  * Where a lane that follows the click has its wave (core_13 rule 2, AC9): on the beat dot of the click heard last
  * (`beat`, counted 0 up in its bar, at `atMs`) in `bar`, the bar the student is at, running on toward the next beat at
- * `msPerQuarter` and never past the bar's end; null with no bar or no click heard.
+ * `msPerQuarter` and never past the bar's end; null with no bar or no click heard. A click is `beatQuarters` quarters long
+ * (the meter's pulse, d332: 1.5 in 6/8).
  */
-export function clickWaveTick(bar: { startTick: number; endTick: number } | null, beat: { beatInBar: number; atMs: number } | null, msPerQuarter: number, nowMs: number, ppq: number): number | null {
+export function clickWaveTick(bar: { startTick: number; endTick: number } | null, beat: { beatInBar: number; atMs: number } | null, msPerQuarter: number, nowMs: number, ppq: number, beatQuarters = 1): number | null {
   if (!bar || !beat || !(msPerQuarter > 0)) return null;
-  const quarters = beat.beatInBar + Math.max(0, nowMs - beat.atMs) / msPerQuarter;
+  const quarters = beat.beatInBar * beatQuarters + Math.max(0, nowMs - beat.atMs) / msPerQuarter;
   return Math.max(bar.startTick, Math.min(bar.endTick, bar.startTick + quarters * ppq));
 }
 

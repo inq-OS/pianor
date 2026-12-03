@@ -4,7 +4,7 @@ import { advanceTug, leaveTug, startTug, tugPrize, type TugRules, type TugSetup,
 import { studentShare, tugFact, tugFactLine, tugNeed, tugSetupOf, turnChartBars } from '../../core/exchange/tugPlay';
 import { TempoMode, WaitMode, type NoteJudged, type PieceResult } from '../../core/judge';
 import { clickPlan } from '../../core/transport/practiceSpeed';
-import { Transport } from '../../core/transport/transport';
+import { Transport, clickIntervalMs } from '../../core/transport/transport';
 import { BOARD_ROWS } from '../../core/layout/frame';
 import { lineSpot } from '../../core/layout/talk';
 import type { Rect } from '../../core/layout/rect';
@@ -269,12 +269,12 @@ export class TugView {
     this.player.start(notes, countInMs + characterMs, () => (who === 'character' ? this.afterCharacter() : undefined));
     const startMs = this.devices.clock.nowMs() - (this.player.elapsedMs() ?? 0);
     const studentMs = studentPhrase ? playbackLengthMs(studentPhrase) : 0;
-    const { bpm, beatsPerBar } = clickPlan(phrase, 100, 0);
-    const beatMs = 60_000 / bpm;
+    const plan = clickPlan(phrase, 100, 0);
+    const beatMs = clickIntervalMs(plan);
     const countInBeats = Math.round(countInMs / beatMs);
     // level 2 clicks through both phrases, level 3 only counts in
     const beats = this.level === 2 ? countInBeats + Math.round((characterMs + studentMs) / beatMs) : countInBeats;
-    this.devices.metronome.start({ bpm, beatsPerBar, startAtMs: startMs, beats });
+    this.devices.metronome.start({ ...plan, startAtMs: startMs, beats });
     if (who === 'character') this.handlers.playing(true);
     if (!studentPhrase) return;
     const transport = new Transport(studentPhrase, { countInBars: 0 });
