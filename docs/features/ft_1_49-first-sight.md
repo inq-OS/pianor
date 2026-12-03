@@ -40,7 +40,7 @@ AX-0: the student reads more new music, and reads it ahead of the hands. AX-1: a
 
 | Slice | What | Effort |
 |---|---|---|
-| 1 | Core, test first: the generators in `src/core` with the focus options; the measures of rule 7 from judge events; the staircase; the XP of rule 12 | medium |
+| 1 | Core, test first: the generators in `src/core` with the focus options, which they lack today ([au06](../authoring/au06-generators.md): key of C only, one hand at a time, no rhythm cells): every key signature, both hands together, rhythm cells; the measures of rule 7 from judge events; the staircase; the XP of rule 12 | medium |
 | 2 | The screen: a passage per round on the practice screen's staff in Tempo mode on the strict clock, the cover, the numbers and strip after it, the two pictures; the stand's picture | medium |
 | 3 | The `sight` log in the save, a book piece's first play as a first sight, the skill chart's axis | medium |
 | 4 | The teacher: a focus and a count assigned in a plan, a passage replayed by its seed on the teacher's screen | simple |
@@ -63,5 +63,6 @@ AX-0: the student reads more new music, and reads it ahead of the hands. AX-1: a
 - TODO(builder, R2): slice 2; the cover and the focus pictures are controls, so an ergonomics review before merge (d293).
 - TODO(painter, R2): the stand's eye picture, the cover card, the focus pictures and the pulse and recovery symbols.
 - TODO(builder, R3): slices 3 and 4.
+- TODO(architect, R2): first sight is also the measure of whether the game teaches reading: once slice 2 is built, the student's first playtest of it records a baseline (10 counted passages at the student's level, no cover), and the same is asked again after four weeks of ordinary use; the change in right on time and pulse kept is the answer, kept in the gitignored playtest notes (d165) and brought into the repo only as a rule.
 - TODO(architect, R3): set the staircase and XP numbers of rules 10 and 12 from two weeks of the student's passages.
 - IDEA(architect, R4): a character on Keri who brings new music on every visit and plays a tug at first sight; KERI-TODO: who and where is the maintainer's to tell.
