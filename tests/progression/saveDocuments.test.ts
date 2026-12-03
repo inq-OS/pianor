@@ -332,6 +332,15 @@ describe('core_11.AC3: export and import carry every document', () => {
     expect(await store.get(key(p.id, 'knowledge'))).not.toBeNull();
   });
 
+  it('core_14.AC6 a damaged knowledge document never stops an export: it is copied aside and the export holds an empty one', async () => {
+    const { store, repository } = setup();
+    const p = await repository.createProfile('Mia');
+    await store.set(key(p.id, 'knowledge'), '{ nope');
+    const doc = JSON.parse(await repository.exportProfile(p.id));
+    expect(doc.documents.knowledge).toEqual({ schemaVersion: 1, evidence: [], summaries: {}, medals: {} });
+    expect(await store.keys(`pianor/v1/corrupt/${p.id}-knowledge-`)).toHaveLength(1);
+  });
+
   it('refuses a version 2 export without a profile document', async () => {
     const { repository } = setup();
     const result = await repository.importProfile(JSON.stringify({ format: 'pianor-profile', exportVersion: 2, documents: {} }), 'new');

@@ -315,16 +315,17 @@ export class ProfileRepository {
     const { core, practiceLog } = splitProfile(loaded.profile);
     const world = await this.loadDocument(id, 'world');
     const curriculum = await this.loadDocument(id, 'curriculum');
-    const knowledge = await this.loadDocument(id, 'knowledge');
-    if (!world.ok || !curriculum.ok || !knowledge.ok) {
-      throw new Error(`profile ${id} cannot be exported: ${[world, curriculum, knowledge].flatMap((r) => (r.ok ? [] : r.errors)).join('; ')}`);
+    // a damaged knowledge document costs the evidence, never the backup: it is copied aside and exported empty
+    const knowledge = await this.loadKnowledge(id);
+    if (!world.ok || !curriculum.ok) {
+      throw new Error(`profile ${id} cannot be exported: ${[world, curriculum].flatMap((r) => (r.ok ? [] : r.errors)).join('; ')}`);
     }
     const documents = {
       profile: JSON.parse(this.docs.profile.serialize(core)) as unknown,
       practiceLog: JSON.parse(this.docs.practiceLog.serialize(practiceLog)) as unknown,
       world: JSON.parse(this.docs.world.serialize(world.value)) as unknown,
       curriculum: JSON.parse(this.docs.curriculum.serialize(curriculum.value)) as unknown,
-      knowledge: JSON.parse(this.docs.knowledge.serialize(knowledge.value)) as unknown,
+      knowledge: JSON.parse(this.docs.knowledge.serialize(knowledge)) as unknown,
     };
     return `${JSON.stringify({ format: EXPORT_FORMAT, exportVersion: EXPORT_VERSION, exportedAt: this.now().toISOString(), documents }, null, 2)}\n`;
   }

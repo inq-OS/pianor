@@ -557,14 +557,26 @@ export class ProfileService {
 
   /** The active player's knowledge (core_14): evidence per topic and the lesson medals; empty when it cannot be read. */
   knowledge(): Promise<Knowledge> {
-    return this.knowledgeFor(this.active.id);
+    return this.knowledgeFor(this.active.id).catch(() => emptyKnowledge());
   }
 
+  /** A player's knowledge, read once; a read the store refused is not kept, so the next call reads again. */
   private knowledgeFor(id: string): Promise<Knowledge> {
     if (this.knowledgeCache?.id !== id) {
-      this.knowledgeCache = { id, value: this.options.repository.loadKnowledge(id).catch(() => emptyKnowledge()) };
+      const value = this.options.repository.loadKnowledge(id);
+      const cache = { id, value };
+      this.knowledgeCache = cache;
+      value.catch(() => {
+        if (this.knowledgeCache === cache) this.knowledgeCache = null;
+      });
     }
     return this.knowledgeCache.value;
+  }
+
+  /** After a player's documents were written or removed by others (an import, a delete): the knowledge is read again. */
+  private async forgetKnowledge(): Promise<void> {
+    await this.knowledgeWrites;
+    this.knowledgeCache = null;
   }
 
   /** Keep finished evidence records (core_14 rule 2) for the active player; false when the save failed (they still count for this session). */
@@ -584,7 +596,10 @@ export class ProfileService {
     const id = this.active.id;
     const standIn = this.standIn;
     const next = this.knowledgeWrites.then(async () => {
-      const knowledge = change(await this.knowledgeFor(id));
+      // a document the store cannot read is never written over: what this change adds is not kept
+      const before = await this.knowledgeFor(id).catch(() => null);
+      if (before === null) return { saved: false, knowledge: change(emptyKnowledge()) };
+      const knowledge = change(before);
       this.knowledgeCache = { id, value: Promise.resolve(knowledge) };
       if (standIn || !(await this.claim(id))) return { saved: false, knowledge };
       const saved = await this.options.repository.saveDocument(id, 'knowledge', knowledge).then(() => true).catch(() => false);
@@ -686,6 +701,7 @@ export class ProfileService {
   async deletePlayer(id: string): Promise<boolean> {
     if (this.summaries.length < 2) return false;
     if (this.active.id === id && !(await this.switchToAnyBut(id))) return false;
+    await this.forgetKnowledge();
     await this.options.repository.deleteProfile(id);
     await this.adopt(this.active);
     return true;
@@ -712,8 +728,11 @@ export class ProfileService {
   async importPlayer(text: string, mode: 'new' | 'replace'): Promise<{ ok: true } | { ok: false; errors: string[]; full?: true }> {
     // a new player needs room on the device (ft_1_07.AC10); replacing one does not
     if (mode === 'new' && !this.canAddPlayer) return { ok: false, errors: [`At most ${MAX_PLAYERS} players.`], full: true };
+    // a knowledge write still on its way must not land over the imported document
+    await this.knowledgeWrites;
     const result = await this.options.repository.importProfile(text, mode);
     if (!result.ok) return result;
+    await this.forgetKnowledge();
     await this.claim(result.profile.id);
     await this.options.repository.setActiveId(result.profile.id);
     await this.adopt(result.profile);
