@@ -1,4 +1,4 @@
-// Covers ft_1_32.AC6, ft_1_11.AC1, ft_0_10.AC6, ft_1_02c.AC1, ft_1_02c.AC3, ft_1_02c.AC4, core_14.AC2, ft_1_39.AC5.
+// Covers ft_1_32.AC6, ft_1_11.AC1, ft_0_10.AC6, ft_1_02c.AC1, ft_1_02c.AC3, ft_1_02c.AC4, core_14.AC2, ft_1_39.AC5, core_15.AC3.
 import { describe, expect, it } from 'vitest';
 import progressionJson from '../../content/curriculum/progression.json';
 import type { PieceResult } from '../../src/core/judge';
@@ -734,6 +734,19 @@ describe('ProfileService and the knowledge document (core_14, ft_1_39 slice 2)',
     await service.keepLessonMedal('half-step', 'gold', [card('1998-10-09T12:00:00.000Z')]);
     const kept = await repository.loadKnowledge(service.profile.id);
     expect([kept.medals, kept.cards?.map((c) => c.fsrs.due)]).toEqual([{ 'half-step': 'gold' }, ['1998-10-06T12:00:00.000Z']]);
+  });
+
+  it('core_15.AC3 a round on the major scale, in the write that keeps it, pushes back the half step\'s card it encompasses', async () => {
+    const { service, repository } = await setup();
+    // reviewed good on its first day, so due three days later
+    const fsrs = { due: '1998-10-08T12:00:00.000Z', stability: 3.17, difficulty: 5.28, reps: 1, lapses: 0, last: '1998-10-05T12:00:00.000Z' };
+    const card = { id: 'half-step#check', topic: 'D1', ask: { kind: 'name' as const, generator: 'step', args: { semitones: 1, direction: 'up' } }, fsrs };
+    await service.keepLessonMedal('half-step', 'gold', [card]);
+    expect(await service.addEvidence([{ at: '1998-10-08T12:00:00.000Z', topics: ['E1'], source: 'trainer', ref: 'scales:major', items: 8, firstTry: 8 }])).toBe(true);
+    const kept = (await repository.loadKnowledge(service.profile.id)).cards![0]!.fsrs;
+    expect(Date.parse(kept.due)).toBeGreaterThan(Date.parse(fsrs.due));
+    expect([kept.reps, kept.last]).toEqual([1, fsrs.last]);
+    expect((await repository.loadKnowledge(service.profile.id)).reviews).toBeUndefined();
   });
 
   it('core_14.AC4 core_14.AC5 keeps the ladder and the skill axes\' best values raised as evidence and medals come', async () => {

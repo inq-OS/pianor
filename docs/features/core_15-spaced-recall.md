@@ -3,8 +3,8 @@ id: "core_15"
 title: "Spaced recall: bring back what was learned before it is forgotten"
 scope: "Pure core: recall cards per topic answered on the keys, scheduled by FSRS (ts-fsrs); the rating derived from the first try and the answer time, never asked of the student; credit flowing down the encompassing links so a played piece or an advanced lesson pushes back the reviews it covers; a due queue of a few cards a day"
 effort: "medium"
-status: "slice 1 built: cards from the three written lessons, the schedule on ts-fsrs, the derived rating, the daily queue and the review log; no screen asks the cards yet, and credit down the graph is next"
-completeness: 35
+status: "slices 1 and 2 built: cards from the three written lessons, the schedule on ts-fsrs, the derived rating, the daily queue, the review log, credit down the encompassing links in the write that adds evidence, and each topic's recall strength for the skill axes; no screen asks the cards yet"
+completeness: 50
 depends_on: ["core_14", "ft_1_39"]
 ---
 # core_15: Spaced recall
@@ -41,6 +41,15 @@ AX-0: every card is answered on the keys from the staff or by ear. AX-1: a forgo
 - The queue (`dailyQueue`): cards due on or before the player's day, most overdue first, never one topic twice in a row while another is due, at most `dailyCards` less the cards answered that day.
 - The document: `cards` and `reviews` are optional fields of the `knowledge` document version 1 (d069.3; fixture `tests/fixtures/saves/documents/knowledge.v1.recall.json`); a document without them reads as before. `AX-3 provisional:` the log keeps the last 2000 reviews (`REVIEW_LOG_CAP`); the evidence of a dropped review stays counted in core_14's summaries.
 
+## Slice 2 as built
+
+- Credit (`src/core/recall/credit.ts`, `recallCredit`): each evidence record, from any source, gives every card whose topic its topics encompass `weight × share right` of a review. That part, scaled by the share of the card's interval already gone (to the power `earlyPower`), moves the card's due day and stability the same part of the way to what a good review then would give. The due day is pushed back, never forward, and the stability is never lowered. Difficulty, reps, lapses and the last review stay. A second credit the same day gives less, since less of the new interval has gone.
+- Applied in the write that adds evidence: `addEvidence` takes the credit beside `raise` (`ProfileService.addEvidence` with `RECALL_CREDIT` from `src/game/lessonContent.ts`, built from the topic graph's links), so a lesson step or a trainer round credits the cards it encompasses. `reviewCard` takes it too, and then never credits the card it reviewed. Piece records will credit their topics the same way once core_14 slice 2 writes them. No screen changed.
+- The numbers: `credit` in `content/curriculum/recall.json` (version 1, an optional object, so a file without it still loads, and then no credit flows): `sameTopic` 1, `earlyPower` 1. `AX-3 provisional:` both.
+- `AX-3 provisional:` the credit walks down the chain of links, the weights multiplied, the strongest path kept. A record on a card's own topic credits it by `sameTopic` (a played piece gives its own topics review credit, program-curriculum choice 3). A record on several topics credits a card once, by its strongest link. A card never reviewed takes no credit, so FSRS starts from a real answer. A full credit counts as a good review. A credit is not a review: it is not written to the review log, so the median answer time and slice 4's fitting read answers only, and it uses none of the day's room for cards.
+- Recall strength (`src/core/recall/strength.ts`): `recallStrength` gives each topic's strength at a time, the mean retrievability of its reviewed cards; `currentSkills` gives the skill axes' current values weighted by it (core_14 rule 5). The best values are unchanged (core_14.AC5). `AX-3 provisional:` a topic with no reviewed card keeps full strength.
+- Saves: no change of shape. A credit changes the values of a card's saved schedule.
+
 ## Acceptance criteria
 
 - **core_15.AC1** A card's next due day follows FSRS from its rating and the days since its last review (a test against `ts-fsrs` with fixed inputs).
@@ -51,6 +60,6 @@ AX-0: every card is answered on the keys from the staff or by ear. AX-1: a forgo
 
 ## TODO
 
-- TODO(builder, R3): slice 2, test first: credit down the encompassing links (core_15.AC3).
-- TODO(builder, R3): slice 3, the teacher's cards, with the studio (ft_1_43); slice 4, fitting FSRS to the player's own review log once it holds a few hundred reviews.
+- TODO(builder, R3): slice 3, the teacher's cards, with the studio (ft_1_43); slice 4, fitting FSRS to the player's own review log once it holds a few hundred reviews. The log holds answers only, while credits raise stabilities it does not show: the fitting replays the credits from the evidence or leaves out the intervals a credit stretched.
 - TODO(architect, R3): set the rating factors, `dailyCards`, the first review's delay and the log's cap from the first players' review logs.
+- TODO(architect, R3): set the credit numbers (`sameTopic`, `earlyPower`) and settle slice 2's `AX-3 provisional` choices above (the chain, a card never reviewed taking no credit, a credit kept out of the log, full strength for a topic with no reviewed card) from the first players' logs.

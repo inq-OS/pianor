@@ -64,6 +64,6 @@ AX-0: a topic counts only by what was read and played. AX-1: the ladder rises by
 
 - TODO(builder, R3): the circle of fifths has no rounds, so it writes no evidence; when it asks questions (E3, E4, E5, E7), each round writes one record.
 - TODO(builder, R3): slice 2, test first: the topics of a piece's bars and their evidence; a piece record's ref ends in `#retained` when core_12 first says the piece is retained (the ladder's proficient and the repertoire axis read it); only a Tempo play writes the rhythm topics of area C (Wait mode does not judge rhythm, program-curriculum section 5).
-- TODO(builder, R3): with core_15, pass each topic's retrievability as the recall strength of `skillValues` (rule 5's current value); until then the current value is at full strength.
+- TODO(builder, R3): no screen reads the axes' current value yet: the skill chart's dotted ring (ft_1_47) reads `currentSkills` (`src/core/recall/strength.ts`, each topic's retrievability as its recall strength) at the player's day once the chart is fed from this document.
 - TODO(architect, R3): the encompassing weights and the trainer topics table wait for the first players' data; the ladder does not yet climb by encompassing links.
 - TODO(architect, R3): settle slice 3's `AX-3 provisional` choices above, and set the ladder's numbers and the axes' feeds and weights from the first players' data; repertoire counts pieces retained, not yet by level, and reads the kept records, so a fold can lower its current value (its best stays).
