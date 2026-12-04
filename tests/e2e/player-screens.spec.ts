@@ -857,15 +857,25 @@ test.describe("the teacher's screen behind the academic hat (ft_1_26)", () => {
     // the last piece of the book, so that ordering by deadline visibly moves it to the front (a song's part is in no book page);
     // one whose title fits its card whole, as a long one is cut with an ellipsis and cut shorter still beside the teacher's hat
     const before = await allMenuTitles(page);
-    const title = before.filter((t) => !t.endsWith('…')).at(-1)!;
-    await page.evaluate(async (last) => {
-      const context = window.__game.registry.get('context');
-      const piece = context.pieces.list().find((p: { chart: { title: string } }) => p.chart.title === last);
-      await context.profiles.saveCurriculum(context.profiles.profile.id, { base: 85, calendar: [], pieces: [{ piece: piece.chart.id, deadline: '1998-12-20', priority: 5 }] });
-      (window.__game.scene.getScene('menu') as unknown as { scene: { restart(): void } }).scene.restart();
-    }, title);
-    await waitForScene(page, 'menu');
-    const all = await allMenuTitles(page);
+    // the sharp letters are wider and the hat and days take room too: take the last piece whose title still stands whole
+    // beside the hat with its deadline set, found in the very state the test then asserts on
+    let title = '';
+    let all: string[] = [];
+    for (const candidate of before.filter((t) => !t.endsWith('…')).reverse()) {
+      await page.evaluate(async (last) => {
+        const context = window.__game.registry.get('context');
+        const piece = context.pieces.list().find((p: { chart: { title: string } }) => p.chart.title === last);
+        await context.profiles.saveCurriculum(context.profiles.profile.id, { base: 85, calendar: [], pieces: [{ piece: piece.chart.id, deadline: '1998-12-20', priority: 5 }] });
+        (window.__game.scene.getScene('menu') as unknown as { scene: { restart(): void } }).scene.restart();
+      }, candidate);
+      await waitForScene(page, 'menu');
+      all = await allMenuTitles(page);
+      if (all.includes(candidate)) {
+        title = candidate;
+        break;
+      }
+    }
+    expect(title).not.toBe('');
     expect(all).toContain(title);
     expect(all[0]).not.toBe(title);
     /** Press a bookmark with the real mouse. */
