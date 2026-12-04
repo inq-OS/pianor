@@ -727,6 +727,16 @@ describe('ProfileService and the knowledge document (core_14, ft_1_39 slice 2)',
     expect((await repository.loadKnowledge(service.profile.id)).medals).toEqual({ 'half-step': 'gold' });
   });
 
+  it('core_14.AC4 core_14.AC5 keeps the ladder and the skill axes\' best values raised as evidence and medals come', async () => {
+    const { service, repository } = await setup();
+    await service.addEvidence([record(1)]);
+    await service.keepLessonMedal('half-step', 'bronze');
+    const kept = await repository.loadKnowledge(service.profile.id);
+    expect(kept.ladder).toEqual({ O1: 'seen', D1: 'practised' });
+    expect(kept.skillBest?.ear).toBeGreaterThan(0);
+    expect(kept.skillBest?.theory).toBeGreaterThan(0);
+  });
+
   it('core_14.AC6 an import over the active player brings its knowledge, and the next evidence is added to it, not to what was there', async () => {
     const { service, repository } = await setup();
     await service.keepLessonMedal('half-step', 'bronze');

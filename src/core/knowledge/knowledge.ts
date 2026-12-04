@@ -1,8 +1,9 @@
 /**
  * The knowledge document's value (core_14 rule 6, d325): per player, the evidence (capped, its oldest records folded into a
- * summary per topic and source), and the lesson medals (ft_1_39 slice 2), each raised and never lowered. The ladder and the
- * skill axes (slice 3) are folds over the totals here; recall cards (core_15) come as optional fields (d069.3). Saved as the
- * `knowledge` document (`src/core/save/documents.ts`). Pure: no DOM, no engine.
+ * summary per topic and source), the lesson medals (ft_1_39 slice 2), and, as optional fields (d069.3), each topic's reached
+ * rung of the mastery ladder and each skill axis's best value (slice 3), all raised and never lowered. The ladder and the
+ * axes are read by `ladder.ts` and `skills.ts`; recall cards (core_15) come as optional fields too. Saved as the `knowledge`
+ * document (`src/core/save/documents.ts`). Pure: no DOM, no engine.
  */
 import { z } from 'zod';
 import type { Medal } from '../learn/progress';
@@ -25,6 +26,12 @@ export interface TopicSummary {
 
 export type SourceTotals = Partial<Record<EvidenceSource, TopicSummary>>;
 
+/** The mastery ladder's rungs, lowest first (core_14 rule 3, contract `Mastery`). */
+export const MASTERY = ['new', 'seen', 'practised', 'proficient', 'mastered'] as const;
+export type Mastery = (typeof MASTERY)[number];
+/** A rung a topic has reached; `new` is never kept. */
+export type ReachedRung = Exclude<Mastery, 'new'>;
+
 export interface Knowledge {
   /** The kept records, oldest first. */
   readonly evidence: readonly Evidence[];
@@ -32,9 +39,13 @@ export interface Knowledge {
   readonly summaries: Readonly<Record<TopicId, SourceTotals>>;
   /** Each lesson's best medal, by lesson id. */
   readonly medals: Readonly<Record<string, Medal>>;
+  /** Each topic's highest rung reached, by topic; never lowered (core_14.AC4). Absent in a document from before the ladder. */
+  readonly ladder?: Readonly<Record<TopicId, ReachedRung>>;
+  /** Each skill axis's best value 0..100, by axis id; never lowered (core_14.AC5). Absent before the axes. */
+  readonly skillBest?: Readonly<Record<string, number>>;
 }
 
-/** `AX-3 provisional:` the records kept for one topic and in all; older ones are folded into the summaries. */
+/** `AX-3 provisional:` the records kept for one topic from one source, and in all; older ones are folded into the summaries. */
 export const KNOWLEDGE_CAP = { perTopic: 100, total: 2000 } as const;
 export type KnowledgeCap = { readonly perTopic: number; readonly total: number };
 
@@ -53,6 +64,8 @@ export const knowledgeSchema = z.object({
   evidence: z.array(evidenceSchema),
   summaries: z.record(topicIdSchema, z.partialRecord(z.enum(EVIDENCE_SOURCES), summarySchema)),
   medals: z.record(z.string().min(1), z.enum(['gold', 'silver', 'bronze'])),
+  ladder: z.record(topicIdSchema, z.enum(['seen', 'practised', 'proficient', 'mastered'])).exactOptional(),
+  skillBest: z.record(z.string().min(1), z.number().min(0).max(100)).exactOptional(),
 }).strict();
 
 export const emptyKnowledge = (): Knowledge => ({ evidence: [], summaries: {}, medals: {} });
@@ -87,52 +100,67 @@ function joined(a: TopicSummary, b: TopicSummary): TopicSummary {
   };
 }
 
+/** Raises what is kept from the evidence (the ladder, the skill axes' best values); `raiseKnowledge` in `progress.ts`. */
+export type Raise = (knowledge: Knowledge) => Knowledge;
+const asIs: Raise = (knowledge) => knowledge;
+
 /**
- * Adds finished records and keeps the document under `cap` (core_14.AC6): walking from the oldest, a record is folded into
- * the summaries of each of its topics while the total is over the cap or one of its topics is. Folding keeps every topic's
- * totals (`topicTotals`), so the ladder read from them is the same.
+ * Adds finished records and keeps the document under `cap` (core_14.AC6): `raise` sees every record first, so a rung reached
+ * is kept before a record is folded; then, walking from the oldest, a record is folded into the summaries of each of its
+ * topics while the total is over the cap or one of its topics has more than the cap of records from its source. Folding
+ * keeps every topic's totals (`topicTotals`), and a trainer's many rounds never fold a topic's recall reviews away.
  */
-export function addEvidence(knowledge: Knowledge, records: readonly Evidence[], cap: KnowledgeCap = KNOWLEDGE_CAP): Knowledge {
-  const all = [...knowledge.evidence, ...records];
-  const perTopic = new Map<TopicId, number>();
-  for (const e of all) for (const t of e.topics) perTopic.set(t, (perTopic.get(t) ?? 0) + 1);
+export function addEvidence(knowledge: Knowledge, records: readonly Evidence[], cap: KnowledgeCap = KNOWLEDGE_CAP, raise: Raise = asIs): Knowledge {
+  const raised = raise({ ...knowledge, evidence: [...knowledge.evidence, ...records] });
+  const all = raised.evidence;
+  const key = (t: TopicId, e: Evidence) => `${t} ${e.source}`;
+  const perTopic = new Map<string, number>();
+  for (const e of all) for (const t of e.topics) perTopic.set(key(t, e), (perTopic.get(key(t, e)) ?? 0) + 1);
   let total = all.length;
-  const summaries: Record<TopicId, SourceTotals> = { ...knowledge.summaries };
+  const summaries: Record<TopicId, SourceTotals> = { ...raised.summaries };
   const kept: Evidence[] = [];
   for (const e of all) {
-    const fold = total > cap.total || e.topics.some((t) => (perTopic.get(t) ?? 0) > cap.perTopic);
+    const fold = total > cap.total || e.topics.some((t) => (perTopic.get(key(t, e)) ?? 0) > cap.perTopic);
     if (!fold) {
       kept.push(e);
       continue;
     }
     total -= 1;
     for (const t of e.topics) {
-      perTopic.set(t, perTopic.get(t)! - 1);
+      perTopic.set(key(t, e), perTopic.get(key(t, e))! - 1);
       const bySource = { ...summaries[t] };
       bySource[e.source] = withRecord(bySource[e.source], e);
       summaries[t] = bySource;
     }
   }
-  return { ...knowledge, evidence: kept, summaries };
+  return { ...raised, evidence: kept, summaries };
 }
 
-/** A topic's totals by source: its summaries and its kept records together. What the ladder (slice 3) reads. */
+/** A topic's totals by source: its summaries and its kept records together. What the ladder and the axes read. */
 export function topicTotals(knowledge: Knowledge, topic: TopicId): SourceTotals {
-  const totals: SourceTotals = { ...knowledge.summaries[topic] };
-  for (const e of knowledge.evidence) {
-    if (!e.topics.includes(topic)) continue;
-    const one = withRecord(undefined, e);
-    const before = totals[e.source];
-    totals[e.source] = before ? joined(before, one) : one;
-  }
-  return totals;
+  return totalsByTopic(knowledge).get(topic) ?? {};
 }
 
-const MEDAL_RANK: Record<Medal, number> = { bronze: 1, silver: 2, gold: 3 };
+/** Every topic's totals by source, in one walk over the kept records: the topics with a summary or a record. */
+export function totalsByTopic(knowledge: Knowledge): Map<TopicId, SourceTotals> {
+  const all = new Map<TopicId, SourceTotals>(Object.entries(knowledge.summaries).map(([t, s]) => [t, { ...s }]));
+  for (const e of knowledge.evidence) {
+    const one = withRecord(undefined, e);
+    for (const topic of new Set(e.topics)) {
+      const totals = all.get(topic) ?? {};
+      const before = totals[e.source];
+      totals[e.source] = before ? joined(before, one) : one;
+      all.set(topic, totals);
+    }
+  }
+  return all;
+}
 
-/** The lesson's medal kept: the better of the one held and `medal`, never lowered (ft_1_39.AC5). */
-export function keepMedal(knowledge: Knowledge, lesson: string, medal: Medal): Knowledge {
+export const MEDAL_RANK: Readonly<Record<Medal, number>> = { bronze: 1, silver: 2, gold: 3 };
+
+/** The lesson's medal kept: the better of the one held and `medal`, never lowered (ft_1_39.AC5); then `raise` runs. */
+export function keepMedal(knowledge: Knowledge, lesson: string, medal: Medal, raise: Raise = asIs): Knowledge {
   const held = knowledge.medals[lesson];
-  if (held && MEDAL_RANK[held] >= MEDAL_RANK[medal]) return knowledge;
-  return { ...knowledge, medals: { ...knowledge.medals, [lesson]: medal } };
+  if (held && MEDAL_RANK[held] >= MEDAL_RANK[medal]) return raise(knowledge);
+  return raise({ ...knowledge, medals: { ...knowledge.medals, [lesson]: medal } });
 }

@@ -177,7 +177,7 @@ export const curriculumDocument: SaveDocument<Curriculum> = document<Curriculum>
   'curriculum', 1, [], () => ({ base: 85, pieces: [], calendar: [] }), (value) => check('curriculum', curriculumSchema, value),
 );
 
-/** The knowledge document: evidence per topic and the lesson medals (core_14 rule 6, d325). New at version 1 with nothing to move. */
+/** The knowledge document: evidence per topic, the lesson medals, and (optional, d069.3) the ladder and the axes' best values (core_14 rule 6, d325). New at version 1 with nothing to move. */
 export const knowledgeDocument: SaveDocument<Knowledge> = document<Knowledge>(
   'knowledge', 1, [], emptyKnowledge, (value) => check('knowledge', knowledgeSchema, value),
 );
