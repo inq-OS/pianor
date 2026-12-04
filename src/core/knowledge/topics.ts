@@ -60,11 +60,14 @@ export function topicGraph(
   return { topics: known, needs: needsOf, encompasses: [...encompasses] };
 }
 
-/** The first loop found walking the links from each topic in the order given, as its ids with the first repeated at the end. */
-function findLoop(topics: readonly TopicId[], links: ReadonlyMap<TopicId, readonly TopicId[]>): TopicId[] | null {
-  const done = new Set<TopicId>();
-  const path: TopicId[] = [];
-  const walk = (id: TopicId): TopicId[] | null => {
+/**
+ * The first loop found walking the links from each id in the order given, as its ids with the first repeated at the end; null
+ * when there is none. Any graph of string ids: the topic graph here, a plan's needs (core_16).
+ */
+export function findLoop(ids: readonly string[], links: ReadonlyMap<string, readonly string[]>): string[] | null {
+  const done = new Set<string>();
+  const path: string[] = [];
+  const walk = (id: string): string[] | null => {
     const at = path.indexOf(id);
     if (at >= 0) return [...path.slice(at), id];
     if (done.has(id)) return null;
@@ -77,7 +80,7 @@ function findLoop(topics: readonly TopicId[], links: ReadonlyMap<TopicId, readon
     done.add(id);
     return null;
   };
-  for (const id of topics) {
+  for (const id of ids) {
     const loop = walk(id);
     if (loop) return loop;
   }
