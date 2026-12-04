@@ -11,7 +11,6 @@ import type { FreePlaySummary } from '../core/scoring/freePlay';
 import { t, type StringKey } from '../core/text/strings';
 import { contextOf } from './context';
 import { createBitmap, type Bitmap } from './ui/pixel/bitmap';
-import { measure } from './ui/pixel/font';
 import type { CompletionOutcome } from './profile/ProfileService';
 import { C } from './ui/pixel/palette';
 import { Mascot, PixelImage, pixelStars } from './ui/pixel/PixelObjects';
@@ -156,7 +155,7 @@ export class ResultsScene extends OutcomeScene {
     if (first) this.label(plot.x, dateY, dateLabel(first), C.dim);
     if (last) {
       const text = dateLabel(last);
-      this.label(rectRight(plot) - measure(text), dateY, text, C.dim);
+      this.label(rectRight(plot) - this.textWidth(text), dateY, text, C.dim);
     }
   }
 
@@ -228,7 +227,7 @@ export class ResultsScene extends OutcomeScene {
     this.root.add(new PixelImage(this, plot.x - 1, plot.y - 1, box));
     for (const guide of graph.lines) {
       const text = `${guide.percent}%`;
-      this.label(plot.x - 3 - measure(text), guide.y - 3, text, C.dim);
+      this.label(plot.x - 3 - this.textWidth(text), guide.y - 3, text, C.dim);
     }
     this.graphDates(plot, graph.points[0]?.at, graph.points.length > 1 ? graph.points.at(-1)?.at : undefined);
   }

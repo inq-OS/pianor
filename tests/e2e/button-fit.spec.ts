@@ -214,3 +214,47 @@ test.describe('sharp labels on the piece maker and the piece lists (d338)', () =
     });
   }
 });
+
+test.describe('sharp words on the piece list and in the room (d338 piece 6)', () => {
+  for (const lang of ['en', 'et'] as const) {
+    test(`every label fits and none overlaps on the piece list, the room's player card and leave question, and the no-save notices in ${lang}`, async ({ page }) => {
+      test.setTimeout(180_000);
+      const errors = await openGame(page, '?device=virtual', lang);
+      const found: string[] = [...(await menuModes(page)), ...(await overlapping(page, 'menu'))];
+      // the notices of a profile that cannot be saved, on the main menu and on the piece list
+      await page.evaluate(() => { window.__game.registry.get('context').savesPersist = false; });
+      found.push(...(await menuModes(page)), ...(await show(page, 'profiles')), ...(await overlapping(page, 'profiles')));
+      await page.evaluate(() => { window.__game.registry.get('context').savesPersist = true; });
+      // the card and the question open over the painted room
+      found.push(...(await show(page, 'profile')));
+      for (const open of ['showCard', 'showLeave']) {
+        await page.evaluate((m) => { (window.__game.scene.getScene('profile') as unknown as Record<string, (o: boolean) => void>)[m]!(true); }, open);
+        // the room's hotspots lie under the card, so only text over text counts here
+        found.push(...(await overflowing(page, 'profile')), ...(await offScreen(page, 'profile')), ...(await overlapping(page, 'profile')).filter((f) => !f.endsWith('runs onto a button')));
+        await page.evaluate((m) => { (window.__game.scene.getScene('profile') as unknown as Record<string, (o: boolean) => void>)[m]!(false); }, open);
+      }
+      expect(found).toEqual([]);
+      expectNoErrors(errors);
+    });
+  }
+
+  test('one label or button of a screen that is not sharp as a whole is sharp by its own option, the rest of the room stays pixel', async ({ page }) => {
+    const errors = await openGame(page, '?device=virtual');
+    await show(page, 'profile');
+    const kinds = await page.evaluate(() => {
+      const scene = window.__game.scene.getScene('profile') as unknown as { sharpText: boolean; showCard(o: boolean): void; showLeave(o: boolean): void; root: { list: { text?: string; sharpText?: boolean; pixelText?: boolean }[] }; buttons: { options: { sharp?: boolean; label: string } }[] };
+      const before = scene.root.list.filter((o) => o.sharpText === true).length;
+      scene.showCard(true);
+      const card = scene.root.list.filter((o) => o.sharpText === true).length;
+      scene.showCard(false);
+      scene.showLeave(true);
+      const leave = scene.buttons.filter((b) => b.options.sharp === true).map((b) => b.options.label);
+      return { scene: scene.sharpText, before, card, leave };
+    });
+    expect(kinds.scene).toBe(false);
+    expect(kinds.before).toBe(0);
+    expect(kinds.card).toBeGreaterThan(4);
+    expect(kinds.leave).toHaveLength(2);
+    expectNoErrors(errors);
+  });
+});

@@ -376,36 +376,38 @@ export abstract class PixelScene extends Phaser.Scene {
   }
 
   /** How wide `value` is drawn on one line by `label`, in art pixels: in the sharp text on a sharp screen, else in the pixel font. */
-  protected textWidth(value: string): number {
-    return this.sharp ? sharpMeasure(value) : measure(drawnText(value));
+  protected textWidth(value: string, sharp: boolean = this.sharp): number {
+    return sharp ? sharpMeasure(value) : measure(drawnText(value));
   }
 
   /** A text at (`x`, `y`) in `style`, sharp on a sharp screen (`sharp`), else in the pixel font; not yet added to `root`. */
-  protected sceneText(x: number, y: number, value: string, style: TextOptions): SceneText {
-    return this.sharp ? new SharpText(this, x, y, value, style, this.root.scaleX) : new PixelText(this, x, y, value, style);
+  protected sceneText(x: number, y: number, value: string, style: TextOptions, sharp: boolean = this.sharp): SceneText {
+    return sharp ? new SharpText(this, x, y, value, style, this.root.scaleX) : new PixelText(this, x, y, value, style);
   }
 
   /** The first of `candidates` that fits `maxWidth` art pixels as `label` draws it, or the last one cut to fit (`fitLine`). */
-  protected fitLabel(candidates: readonly string[], maxWidth: number): string {
-    return fitToWidth(candidates, maxWidth, this.sharp ? sharpMeasure : measure);
+  protected fitLabel(candidates: readonly string[], maxWidth: number, sharp: boolean = this.sharp): string {
+    return fitToWidth(candidates, maxWidth, sharp ? sharpMeasure : measure);
   }
 
   /** `value` broken into lines no wider than `maxWidth` art pixels as `label` draws it (each line as given to `label`). */
-  protected textLines(value: string, maxWidth: number): string[] {
-    return this.sharp ? sharpWrap(value, maxWidth) : wrap(drawnText(value), maxWidth);
+  protected textLines(value: string, maxWidth: number, sharp: boolean = this.sharp): string[] {
+    return sharp ? sharpWrap(value, maxWidth) : wrap(drawnText(value), maxWidth);
   }
   /** The band's buttons by their key, as last drawn: a key opens its item's menu from the item. */
   protected shortcutButtons = new Map<string, PixelButton>();
 
   /**
    * A line of text in the scene, with a dark shadow unless `shadow` is false; `big` draws it at twice the size, and
-   * `maxWidth` wraps it (in art pixels, before the doubling). `y` is the top of the capitals: every letter, Õ Ä Ö Ü with
+   * `maxWidth` wraps it (in art pixels, before the doubling). `sharp` set draws this one line in the application layer's
+   * sharp text (true) or the pixel font (false) whatever the screen is (an adventure screen with a tool's panel on it, d338); a button does
+   * the same with `sharp: true` in its options (its icon sharp too). `y` is the top of the capitals: every letter, Õ Ä Ö Ü with
    * their marks too, fits the capital height (d086).
    */
-  protected label(x: number, y: number, value: string, color: number = C.white, options: { big?: boolean; maxWidth?: number; shadow?: boolean } = {}): SceneText {
+  protected label(x: number, y: number, value: string, color: number = C.white, options: { big?: boolean; maxWidth?: number; shadow?: boolean; sharp?: boolean } = {}): SceneText {
     const ink = this.inkWriting;
     const style = { color: ink ? inkOf(color) : color, ...(options.shadow === false || ink ? {} : { shadow: C.groove }), ...(options.maxWidth ? { maxWidth: options.maxWidth } : {}) };
-    const text = this.sceneText(x, y, value, style);
+    const text = this.sceneText(x, y, value, style, options.sharp ?? this.sharp);
     if (options.big) text.setScale(2);
     this.root.add(text);
     return text;
@@ -1131,7 +1133,9 @@ export abstract class PixelScene extends Phaser.Scene {
   protected button(options: PixelButtonOptions): PixelButton {
     // a picture's name under the corner buttons never covers them (the door's name over the gear)
     const top = options.picture && this.bandShown && options.tooltipTop === undefined ? { tooltipTop: this.cornerStrip.rows } : {};
-    const button = new PixelButton(this, this.root, { ...(this.sharp ? { sharp: true } : {}), ...this.sharpIcons(), ...options, ...top });
+    // `sharp: true` in the options (one button of an adventure screen, d338) takes the sharp icon along with the sharp words
+    const own = options.sharp === true ? { sharpIcon: true } : {};
+    const button = new PixelButton(this, this.root, { ...(this.sharp ? { sharp: true } : {}), ...this.sharpIcons(), ...own, ...options, ...top });
     this.buttons.push(button);
     return button;
   }
