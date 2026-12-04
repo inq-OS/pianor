@@ -53,6 +53,8 @@ describe('BarRecorder (core_10.AC1)', () => {
       {
         at: at.toISOString(), pieceId: 'little-steps', bar: 0, notes: 4, firstTry: 3, timing: null, mode: 'wait', tempoPercent: 100,
         section: null, misses: [{ tick: 960, track: 'rh', midi: 64 }], hands: { RH: { notes: 4, firstTry: 3 } },
+        // core_14 slice 2: the wrong key of the earlier push stays with its bar, by its reason
+        reasons: { 'neighbour-key': 1 },
       },
     ]);
   });
