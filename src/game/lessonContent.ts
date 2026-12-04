@@ -1,3 +1,4 @@
+import lessonBookJson from '../../content/curricula/lesson-book.json';
 import catalogJson from '../../content/lessons/catalog.json';
 import trainerTopicsJson from '../../content/curriculum/trainer-topics.json';
 import halfStep from '../../content/lessons/half-step.json';
@@ -6,6 +7,7 @@ import wholeStep from '../../content/lessons/whole-step.json';
 import { loadCatalog } from '../core/lessons/catalog';
 import { lessonTopicGraph, loadLessons } from '../core/lessons/lesson';
 import { loadTrainerTopics } from '../core/knowledge/trainerTopics';
+import { loadPlan } from '../core/plans/plan';
 import { isStringKey } from '../core/text/strings';
 
 /**
@@ -18,3 +20,5 @@ export const LESSONS = loadLessons([halfStep, wholeStep, majorScale], LESSON_CAT
 export const TOPIC_GRAPH = lessonTopicGraph(LESSON_CATALOG, LESSONS);
 /** The topics a trainer round counts for, by its setting (core_14 rule 2). */
 export const TRAINER_TOPICS = loadTrainerTopics(trainerTopicsJson, TOPIC_GRAPH.topics);
+/** The lesson book's tree as a plan (core_16, d305): the road over it suggests the next lesson. Every lesson it names is written. */
+export const LESSON_BOOK_PLAN = loadPlan(lessonBookJson, { lessons: new Set(LESSONS.map((l) => l.id)) });

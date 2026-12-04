@@ -1,21 +1,30 @@
 /**
- * The path through the lessons (ft_1_39 rule 13, d305): a lesson is ready once every lesson it needs has a medal, and the
- * book suggests a ready lesson. Nothing is locked: the suggestion only marks one lesson. Pure: no DOM, no engine.
+ * The path through the lessons (ft_1_39 rule 13, d305): the lesson book's tree is a plan (`content/curricula/lesson-book.json`),
+ * and the book suggests the lesson the plan's road suggests. Nothing is locked: the suggestion only marks one lesson. Pure:
+ * no DOM, no engine.
  */
+import type { Plan } from '../plans/plan';
+import { road } from '../plans/road';
 import type { Lesson } from './lesson';
 
 /**
- * `AX-3 provisional:` the suggested next lesson, until the stages are data (core_16): the first lesson by catalog id with no
- * medal whose needed lessons all have one; a needed topic with no written lesson does not hold it back. Null when every
- * lesson has a medal. `medals` holds the topics whose lesson has one (`medalTopics`).
+ * The suggested next lesson: the one the road over the book's plan suggests from the medals kept by lesson id (the knowledge
+ * document's `medals`). Null when the road suggests none, or suggests a node that is no written lesson.
  */
-export function suggestedLesson(lessons: readonly Lesson[], medals: ReadonlySet<string>): Lesson | null {
-  const written = new Set(lessons.map((l) => l.topic));
-  const byId = [...lessons].sort((a, b) => a.topic.localeCompare(b.topic, 'en', { numeric: true }));
-  return byId.find((l) => !medals.has(l.topic) && l.needs.every((id) => !written.has(id) || medals.has(id))) ?? null;
+export function suggestedLesson(plan: Plan, lessons: readonly Lesson[], medals: Readonly<Record<string, unknown>>): Lesson | null {
+  const id = road(plan, { medals }).suggested;
+  const ref = plan.nodes.find((n) => n.id === id)?.ref;
+  return lessons.find((l) => l.id === ref) ?? null;
 }
 
-/** The topics whose lesson has a medal, from the medals kept by lesson id (the knowledge document, ft_1_39 slice 2). */
-export function medalTopics(lessons: readonly Lesson[], medals: Readonly<Record<string, unknown>>): Set<string> {
-  return new Set(lessons.filter((l) => medals[l.id] !== undefined).map((l) => l.topic));
+/**
+ * The tree the lessons' own needs make, as needs links by lesson id: `from` is a written lesson whose topic `to` needs. A
+ * needed topic with no written lesson makes no link. The book's plan must hold exactly these.
+ */
+export function lessonTreeLinks(lessons: readonly Lesson[]): { from: string; to: string }[] {
+  const byTopic = new Map(lessons.map((l) => [l.topic, l.id]));
+  return lessons.flatMap((l) => l.needs.flatMap((topic) => {
+    const from = byTopic.get(topic);
+    return from === undefined ? [] : [{ from, to: l.id }];
+  }));
 }
