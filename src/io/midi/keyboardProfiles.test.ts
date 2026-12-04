@@ -24,6 +24,11 @@ describe('keyboard profiles by port name', () => {
     expect(YDP166_PROFILE.soundChannel).toBe(0);
   });
 
+  it('ft_Y_06.AC10 never assumes lights on a keyboard it does not know', () => {
+    expect(UNKNOWN_PROFILE.lightsKeys).toBe(false);
+    expect(EZ220_PROFILE.lightsKeys).toBe(true);
+  });
+
   it('ft_0_06.AC5 sends a voice only where its bank numbers are known', () => {
     expect(EZ220_PROFILE.voice).not.toBeNull();
     expect(YDP166_PROFILE.voice).toBeNull();

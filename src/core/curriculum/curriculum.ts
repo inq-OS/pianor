@@ -4,6 +4,7 @@
  */
 import type { DayString, PieceId } from '../contracts';
 import type { Cast } from '../island/cast';
+import type { TeacherKeyLights } from '../lighting/keyLightPolicy';
 import type { Assignment, CurriculumPlan } from '../plans/assignment';
 
 export interface Curriculum {
@@ -27,6 +28,11 @@ export interface Curriculum {
    * piece and neediness, and the wanderers sent. Absent in older saves and by default: every character as before.
    */
   readonly cast?: Cast;
+  /**
+   * The teacher's policy for key lighting in this player's teaching runs (ft_Y_06 rule 6, d336). Absent in older saves and
+   * by default: not offered in any teaching run; standalone pieces are never limited.
+   */
+  readonly keyLights?: TeacherKeyLights;
   /**
    * The plans on this player's road beside the default plan, whose piece nodes are `pieces` (core_16 rule 8). Absent in
    * older saves and by default: the default plan only.

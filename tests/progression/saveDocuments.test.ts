@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import progressionJson from '../../content/curriculum/progression.json';
 import curriculumV1 from '../fixtures/saves/documents/curriculum.v1.json';
+import curriculumV1KeyLights from '../fixtures/saves/documents/curriculum.v1.keylights.json';
 import curriculumV1Pieces from '../fixtures/saves/documents/curriculum.v1.pieces.json';
 import curriculumV1Plans from '../fixtures/saves/documents/curriculum.v1.plans.json';
 import knowledgeV1 from '../fixtures/saves/documents/knowledge.v1.json';
@@ -73,7 +74,7 @@ describe('core_11.AC1: a player is five documents, each with its own version', (
   });
 
   it('core_14.AC6 golden: each current fixture reads and writes back byte for byte', () => {
-    const cases = [[profileDocument(), profileV2], [practiceLogDocument, practiceLogV1], [practiceLogDocument, practiceLogV1Reasons], [worldDocument, worldV1], [curriculumDocument, curriculumV1], [curriculumDocument, curriculumV1Pieces], [curriculumDocument, curriculumV1Plans], [knowledgeDocument, knowledgeV1], [knowledgeDocument, knowledgeV1Ladder], [knowledgeDocument, knowledgeV1Recall]] as const;
+    const cases = [[profileDocument(), profileV2], [practiceLogDocument, practiceLogV1], [practiceLogDocument, practiceLogV1Reasons], [worldDocument, worldV1], [curriculumDocument, curriculumV1], [curriculumDocument, curriculumV1Pieces], [curriculumDocument, curriculumV1Plans], [curriculumDocument, curriculumV1KeyLights], [knowledgeDocument, knowledgeV1], [knowledgeDocument, knowledgeV1Ladder], [knowledgeDocument, knowledgeV1Recall]] as const;
     for (const [doc, fixture] of cases) {
       const value = (doc as typeof worldDocument).parse(JSON.stringify(fixture));
       expect(pretty((doc as typeof worldDocument).serialize(value)), doc.name).toBe(fileText(fixture));
@@ -168,6 +169,15 @@ describe('core_11.AC1: a player is five documents, each with its own version', (
       expect(readDocument(curriculumDocument, JSON.stringify({ ...curriculumV1Plans, assignments: [{ ...assignment, ...wrong }] })), JSON.stringify(wrong)).toMatchObject({ ok: false });
     }
     expect(readDocument(curriculumDocument, JSON.stringify({ ...curriculumV1Plans, plans: [{ plan: '' }] }))).toMatchObject({ ok: false });
+  });
+
+  it('ft_Y_06 golden: the key-light policy is an optional field of the curriculum version 1 (d069.3), and a wrong one is refused', () => {
+    const read = curriculumDocument.parse(JSON.stringify(curriculumV1KeyLights));
+    expect(read.keyLights).toEqual({ allow: true, characters: ['puuvaim'], maxLevel: 3, pieces: { 'little-steps': 'deny' }, sanctuary: { after: 3, unit: 'bar' } });
+    expect(curriculumDocument.parse(JSON.stringify(curriculumV1)).keyLights).toBeUndefined();
+    for (const wrong of [{ sanctuary: { after: 0, unit: 'bar' } }, { sanctuary: { after: 3, unit: 'song' } }, { pieces: { a: 'maybe' } }, { maxLevel: 0 }]) {
+      expect(readDocument(curriculumDocument, JSON.stringify({ ...curriculumV1KeyLights, keyLights: wrong })), JSON.stringify(wrong)).toMatchObject({ ok: false });
+    }
   });
 
   it('refuses a document from a newer game, broken JSON and a wrong shape with a reason, never by throwing from readDocument', () => {
