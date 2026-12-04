@@ -67,6 +67,7 @@ import { GuardedKeyboard } from './practice/GuardedKeyboard';
 import { LearnSession, markersFor } from './practice/LearnSession';
 import { passHeldFor } from '../core/judge/keyBash';
 import { keyLightsOnDevice } from './keyLightsOnDevice';
+import { keyLightAvailability, runKindOf, type LightRun, type SanctuaryCount, type TeacherKeyLights } from '../core/lighting/keyLightPolicy';
 
 const RESULTS_DELAY_MS = 1000;
 /** Presses this soon after entering the focus are ignored, so a double click on its cell stays in it (ft_0_09 rule 1). AX-3 provisional. */
@@ -166,6 +167,8 @@ export interface PracticeData {
   checkup?: { since: string; wanderer?: { id: string; scene: KeriScreen }; errand?: string };
   /** Learning bar by bar (ft_1_32): this start is the next run after one that ended; Kiur says nothing between runs. */
   learnNext?: true;
+  /** The key-light sanctuary's wrong presses so far in this visit (ft_Y_06 rule 6), carried from one run to the next. */
+  sanctuary?: SanctuaryCount;
   /** The wrong key that stopped the last learning run (ft_1_32.AC6): it stays on the staff until the first key of this run. */
   learnWrong?: { key: WrongKey; firstBar: number; lastBar: number };
   /** Learning bar by bar: the student's pace so far in this sitting (BPM a quarter), so the beat lane's wave runs from the next run's first key (core_13 rule 9). */
@@ -179,7 +182,7 @@ export interface PracticeData {
    * A character teaches this piece (ft_1_32.AC15): it opens in learning with `learn`, and Back, or the piece learned, goes
    * back to the character's scene of Keri, which keeps the learned piece as taught.
    */
-  teacher?: { scene: KeriScreen };
+  teacher?: { scene: KeriScreen; character?: string };
   /**
    * One play of the first-run intro (ft_1_31.AC3, AC4): the lesson's bars as a section in Wait mode, with only Listen and
    * Start over; Kiur's spotlight shows the screen before the first lap (`shown` once it was); after `passes` laps back to
@@ -624,20 +627,53 @@ export class PracticeScene extends PixelScene {
   private keyLightOption(): { keyLights?: NonNullable<PlaySessionOptions['keyLights']> } {
     const context = contextOf(this);
     const settings = context.profiles.keyLights;
-    if (!keyLightsOnDevice(context) || !settings.enabled || this.learn || this.intro || this.preview) return {};
-    return { keyLights: { settings, output: context.lights, seen: () => context.keyboardSwitch.shown() } };
+    if (!keyLightsOnDevice(context) || !settings.enabled) return {};
+    const data = this.startData;
+    const kind = runKindOf({ learning: this.learn !== null, characterTeach: data.teacher !== undefined, intro: this.intro !== null, checkup: data.checkup !== undefined, snippet: data.snippet !== undefined });
+    const output = { settings, output: context.lights, seen: () => context.keyboardSwitch.shown() };
+    if (kind === 'standalone') return { keyLights: output };
+    // a teaching run is lit only as the teacher offers it, the sanctuary included; until her policy is read, not at all
+    const run: LightRun = { kind, playerLevel: context.profiles.progress.level.level, ...(data.chartId ? { piece: data.chartId } : {}), ...(data.teacher?.character ? { character: data.teacher.character } : {}) };
+    return {
+      keyLights: {
+        ...output,
+        gate: {
+          offered: (sanctuaryOpen) => keyLightAvailability({ choice: context.adminSettings.keyboard, run, sanctuaryOpen, ...(this.keyLightPolicy ? { policy: this.keyLightPolicy } : {}) }) === 'offered',
+          sanctuary: () => this.keyLightPolicy?.sanctuary,
+        },
+      },
+    };
+  }
+
+  /** The teacher's key-light policy for this player (ft_Y_06 rule 6), read once the scene opens; absent until then and when she set none. */
+  private keyLightPolicy: TeacherKeyLights | undefined = undefined;
+  /** The number of the latest policy read; a read that comes back after a newer one started is dropped. */
+  private keyLightRead = 0;
+
+  private readKeyLightPolicy(): void {
+    const { profiles } = contextOf(this);
+    const player = profiles.profile.id;
+    // a scene instance is reused: the last visit's policy never counts, nor a read that comes back after the player changed
+    this.keyLightPolicy = undefined;
+    const read = ++this.keyLightRead;
+    void profiles.curriculumOf(player).then((curriculum) => {
+      if (profiles.profile.id !== player || read !== this.keyLightRead) return;
+      this.keyLightPolicy = curriculum?.keyLights;
+      this.playSession?.relightKeys();
+    }).catch(() => undefined);
   }
 
   /** What every restart passes on: the click, and the session with its passes. */
-  private carry(): Pick<PracticeData, 'click' | 'clickOffset' | 'session' | 'passes' | 'lastResult' | 'intro' | 'learnPaceBpm'> {
+  private carry(): Pick<PracticeData, 'click' | 'clickOffset' | 'session' | 'passes' | 'lastResult' | 'intro' | 'learnPaceBpm' | 'sanctuary'> {
     // the intro's lesson keeps where its learning is from one run to the next (ft_1_31.AC8)
     const intro = this.intro && this.introLearning ? { intro: { ...this.intro, learning: this.introLearning } } : {};
     const pace = this.learn?.paceToCarry ?? null;
-    return { ...carryOver({ clickOn: this.clickOn, clickOffset: this.clickOffset, session: this.session, passes: this.passes }), ...(this.lastResult ? { lastResult: this.lastResult } : {}), ...intro, ...(pace !== null ? { learnPaceBpm: pace } : {}) };
+    return { ...carryOver({ clickOn: this.clickOn, clickOffset: this.clickOffset, session: this.session, passes: this.passes }), ...(this.lastResult ? { lastResult: this.lastResult } : {}), ...intro, ...(pace !== null ? { learnPaceBpm: pace } : {}), ...(this.playSession ? { sanctuary: this.playSession.sanctuaryNow } : {}) };
   }
 
   override create(): void {
     const context = contextOf(this);
+    this.readKeyLightPolicy();
     const play = this.playSettings();
     // the click keeps one beat and the following clock does not: no click while the clock follows (core_01.AC13)
     this.clickOn = !followsPlayer(play) && (this.startData.click ?? play.mode === 'tempo');
@@ -658,6 +694,7 @@ export class PracticeScene extends PixelScene {
       ...(play.mode === 'tempo' ? { tempo: this.tempoOptions(play) } : {}),
       ...this.resumeOption(play),
       ...this.keyLightOption(),
+      ...(this.startData.sanctuary ? { sanctuaryCount: this.startData.sanctuary } : {}),
       callbacks: {
         onJudged: (event, state) => this.onJudged(event, state),
         onCompleted: (result) => this.onCompleted(result),

@@ -1087,7 +1087,7 @@ export class AdventureScene extends PixelScene {
     // learned piece is kept as taught. With learning off (`?learn=0`, the self-playing demo) the three tries stay
     const screen = SCENE_SCREENS[this.sceneData.id]?.scene;
     if (context.flags.learn && screen) {
-      startScene(this, 'practice', { chartId: piece, learn: true, teacher: { scene: screen } });
+      startScene(this, 'practice', { chartId: piece, learn: true, teacher: { scene: screen, character: def.id } });
       return true;
     }
     const player = context.profiles.profile.id;

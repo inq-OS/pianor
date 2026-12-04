@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   DEVICE_SUPPORT_URL, countSanctuaryWrong, deviceCanLight, nextKeyboardChoice, keyLightAvailability, mayLightKeys, sanctuaryOpen, showsKeyLightSwitch, startSanctuaryCount,
-  type LightRun, type TeacherKeyLights,
+  runKindOf, type LightRun, type RunStart, type TeacherKeyLights,
 } from './keyLightPolicy';
 
 const teaching = (extra: Partial<LightRun> = {}): LightRun => ({ kind: 'teaching', playerLevel: 1, ...extra });
@@ -129,5 +129,17 @@ describe('ft_Y_06.AC11 request device support', () => {
   it('the admin button cycles the two keyboards', () => {
     expect(nextKeyboardChoice('ez-220')).toBe('acoustic');
     expect(nextKeyboardChoice('acoustic')).toBe('ez-220');
+  });
+});
+
+describe('ft_Y_06.AC7 which plays are teaching runs', () => {
+  const none: RunStart = { learning: false, characterTeach: false, intro: false, checkup: false, snippet: false };
+
+  it('a play that no teacher tool started is standalone, a draft preview and the editor preview included', () => {
+    expect(runKindOf(none)).toBe('standalone');
+  });
+
+  it('a learning run, a character teach, the intro, the check-up and a snippet are each a teaching run', () => {
+    for (const key of ['learning', 'characterTeach', 'intro', 'checkup', 'snippet'] as const) expect(runKindOf({ ...none, [key]: true }), key).toBe('teaching');
   });
 });
