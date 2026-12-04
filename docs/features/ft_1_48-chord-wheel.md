@@ -3,7 +3,7 @@ id: "ft_1_48"
 title: "Chord wheel: the circle of fifths regrown into the chords of a key"
 scope: "A press on the hub of the circle of fifths regrows the same helm into a chord wheel with the chosen key at the top: major chords on the inner ring, minor chords in half cells on the middle ring (ii iii vi over IV I V), the diminished chords on the rim's plates, a frame round the key's seven chords with their numerals and sevenths, the chords leading into the key marked beside it; the staff shows the key's chords; a chord clicked or played lights its cell"
 effort: "medium"
-status: "built: hub switch, three rings with the key at the top, the framed pyramid with numerals and sevenths, II and III marked, chord staff, a played triad or seventh lit; open: the maintainer's look in the game"
+status: "built: hub switch, three rings with the key at the top, the framed pyramid with numerals and sevenths, II and III marked, chord staff, a played triad or seventh lit, every word of the circle in the sharp text (d338); open: the maintainer's look in the game"
 completeness: 85
 depends_on: ["ft_1_28", "ft_1_29"]
 ---
