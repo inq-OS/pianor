@@ -517,6 +517,8 @@ The pixel font is for the adventure: Keri's places, the room, the characters and
 
 TODO(builder, R2): move the words of practice, learning, the trainers, the piece maker, the circle of fifths and the tools from the pixel font to `STAFF_FONT` (the chord wheel shows how: Phaser text over the picture at the screen's scale); preview each screen as pictures before it merges.
 
+TODO(builder, R2): the application layer's symbols (the tool, setting, rank and lane icons) and its bubbles become sharp too, and the display lettering (d321) is drawn for the main menu and player names (d338).
+
 Check: `src/game/ui/staff/staffFont.test.ts` "every text of the game in a screen font uses the shipped staff font, never one of the computer"; `tools/ci/workflows.test.ts` "names a baseline without the platform, and the baseline workflow hands back those names"; `tests/e2e/visual.spec.ts` "the shipped staff font is loaded before the game draws, upright and italic (d288)"
 
 ## d289
