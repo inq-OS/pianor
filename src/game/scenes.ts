@@ -28,6 +28,7 @@ import type { RoomData } from './ProfileDashboardScene';
 import type { IntroData } from './IntroScene';
 import type { MapData } from './KeriMapScene';
 import type { LessonBookData } from './LessonBookScene';
+import type { RoadSceneData } from './RoadScene';
 import type { LessonData } from './LessonScene';
 import type { KiurAsksData } from './KiurAsksScene';
 import type { ProfilesData } from './ProfilesScene';
@@ -51,6 +52,7 @@ export interface SceneData {
   'chordTrainer': undefined;
   'firstSight': undefined;
   'lessonBook': LessonBookData | undefined;
+  'road': RoadSceneData | undefined;
   'lesson': LessonData;
   'kiurAsks': KiurAsksData;
   'admin': AdminData | undefined;
