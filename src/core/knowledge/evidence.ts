@@ -1,6 +1,6 @@
 /**
  * Evidence (core_14 rule 2, contract `Evidence` in `docs/architect/program-curriculum.md` section 3): one record per finished
- * unit of a source (a trainer round, a lesson step, later a piece's play, a recall answer, a test, a teacher's mark), with its
+ * unit of a source (a trainer round, a lesson step, a piece's play, a recall answer, a test, a teacher's mark), with its
  * topics, the items asked, how many were right the first time and, where the source measures one, the median answer time. A
  * record has the shape of a learning statement (rule 7): `asStatement` maps it to who, did, what and result, so a later
  * export (ft_Y_07) needs no new model. Pure: no DOM, no engine.

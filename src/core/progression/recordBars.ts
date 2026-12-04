@@ -1,7 +1,7 @@
 import { msToTick, tickToMs, type Chart } from '../chart';
-import type { BarCompleted, CorrectNoteJudged, JudgeEvent, NoteMissed } from '../judge';
+import type { BarCompleted, CorrectNoteJudged, JudgeEvent, NoteMissed, WrongNoteJudged } from '../judge';
 import { barRuns, summarize } from './playRuns';
-import { MAX_BAR_PLAYS_PER_PIECE, MAX_PLAY_SUMMARIES_PER_PIECE, type BarMiss, type BarPlay, type HandBar, type PlaySummary, type PracticeLog } from './practiceLog';
+import { MAX_BAR_PLAYS_PER_PIECE, MAX_PLAY_SUMMARIES_PER_PIECE, type BarMiss, type BarPlay, type BarReasons, type HandBar, type PlaySummary, type PracticeLog } from './practiceLog';
 
 /** What a play is, for the bar plays it makes (core_10). */
 export interface BarPlayInfo {
@@ -33,17 +33,29 @@ type NoteEvent = CorrectNoteJudged | NoteMissed;
 export function barPlaysFromEvents(events: readonly JudgeEvent[], chart: Chart, info: BarPlayInfo): BarPlay[] {
   const plays: BarPlay[] = [];
   let pending: NoteEvent[] = [];
+  let wrongs: WrongNoteJudged[] = [];
 
   for (const event of events) {
     if (event.type === 'NoteMissed' || (event.type === 'NoteJudged' && event.verdict === 'correct')) {
       pending.push(event);
+    } else if (event.type === 'NoteJudged') {
+      wrongs.push(event);
     } else if (event.type === 'BarCompleted') {
-      plays.push(barPlayOf(event, pending, chart, info));
+      const reasons = reasonsOf(wrongs, event.result.bar);
+      plays.push({ ...barPlayOf(event, pending, chart, info), ...(reasons ? { reasons } : {}) });
       // Notes of this bar and of earlier bars are used up; the rest belong to later bars.
       pending = pending.filter((note) => note.bar > event.result.bar);
+      wrongs = wrongs.filter((wrong) => wrong.bar > event.result.bar);
     }
   }
   return plays;
+}
+
+/** The wrong keys of bar `bar` (of the played chart) by their reason (core_14 slice 2); undefined with none. */
+export function reasonsOf(wrongs: readonly WrongNoteJudged[], bar: number): BarReasons | undefined {
+  const counts: { -readonly [K in keyof BarReasons]: number } = {};
+  for (const w of wrongs) if (w.bar === bar) counts[w.reason] = (counts[w.reason] ?? 0) + 1;
+  return Object.keys(counts).length > 0 ? counts : undefined;
 }
 
 const isMiss = (e: NoteEvent): e is MissEvent => e.type === 'NoteMissed' || !e.firstTry;

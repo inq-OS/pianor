@@ -59,9 +59,25 @@ describe('barPlaysFromEvents, Wait play', () => {
     expect(barPlaysFromEvents(events, chart, waitInfo)).toEqual([
       {
         at: '1998-10-30T10:00:00Z', pieceId: 'test-piece', bar: 0, notes: 4, firstTry: 3, timing: null, mode: 'wait', tempoPercent: 100,
-        section: null, misses: [{ tick: 960, track: 'rh', midi: 64 }], hands: { RH: { notes: 4, firstTry: 3 } },
+        section: null, misses: [{ tick: 960, track: 'rh', midi: 64 }], hands: { RH: { notes: 4, firstTry: 3 } }, reasons: { 'neighbour-key': 1 },
       },
     ]);
+  });
+
+  it('core_14 slice 2 counts the bar\'s wrong keys by the judge\'s reason, each in its own bar, and keeps none for a bar without one (d069.3)', () => {
+    const octave = { ...wrong(4), midi: 79, reason: 'wrong-octave' as const };
+    const letter = { ...wrong(0), midi: 65, reason: 'wrong-letter' as const };
+    const events: JudgeEvent[] = [
+      wrong(0), letter, correct(0, false), correct(1, true), octave, correct(2, true), wrong(3), correct(3, false),
+      barDone(0, stats({ notes: 4, firstTryCorrect: 2, mistakes: 3 })),
+      correct(4, false), correct(5, true), barDone(1, stats({ notes: 2, firstTryCorrect: 1, mistakes: 1 })),
+      correct(0, true), correct(1, true), correct(2, true), correct(3, true), barDone(0, stats({ notes: 4, firstTryCorrect: 4 })),
+    ];
+    const plays = barPlaysFromEvents(events, chart, waitInfo);
+    expect(plays.map((p) => p.reasons)).toEqual([{ 'neighbour-key': 2, 'wrong-letter': 1 }, { 'wrong-octave': 1 }, undefined]);
+    expect(plays[2]).not.toHaveProperty('reasons');
+    expect(practiceLogSchema.parse({ bars: plays }).bars).toEqual(plays);
+    expect(practiceLogSchema.safeParse({ bars: [{ ...plays[0], reasons: { 'wrong-colour': 1 } }] }).success).toBe(false);
   });
 
   it('records a bar with no miss as an empty misses list', () => {
