@@ -857,11 +857,12 @@ test.describe("the teacher's screen behind the academic hat (ft_1_26)", () => {
     // the last piece of the book, so that ordering by deadline visibly moves it to the front (a song's part is in no book page);
     // one whose title fits its card whole, as a long one is cut with an ellipsis and cut shorter still beside the teacher's hat
     const before = await allMenuTitles(page);
-    // the sharp letters are wider and the hat and days take room too: take the last piece whose title still stands whole
+    // the sharp letters are wider and the hat and days take room too: take a piece whose title still stands whole
     // beside the hat with its deadline set, found in the very state the test then asserts on
     let title = '';
     let all: string[] = [];
-    for (const candidate of before.filter((t) => !t.endsWith('…')).reverse()) {
+    // the shortest titles first: one that is not first in the book moves to the front, and a short one fits beside the hat at once
+    for (const candidate of before.filter((t, i) => !t.endsWith('…') && i > 0).sort((x, y) => x.length - y.length)) {
       await page.evaluate(async (last) => {
         const context = window.__game.registry.get('context');
         const piece = context.pieces.list().find((p: { chart: { title: string } }) => p.chart.title === last);
