@@ -43,7 +43,27 @@ const planLinkSchema = z
   })
   .strict();
 
-const planSchema = z
+/** `AX-3 provisional:` what a template is for; a teacher's goal is one of these (core_16 rule 7). */
+export const TEMPLATE_GOALS = ['reading', 'technique', 'pieces', 'theory'] as const;
+export type TemplateGoal = (typeof TEMPLATE_GOALS)[number];
+
+const range = z.tuple([z.int().min(0), z.int().min(0)]).refine(([from, to]) => from <= to, 'a range runs from low to high');
+
+/** Who a template fits, how many weeks it spans and what it is for (core_16 rule 7). Absent on a plan that is not a template. */
+const templateFitSchema = z
+  .object({
+    /** Ages it fits, from and to. */
+    ages: range,
+    /** Player levels it fits, from and to. */
+    levels: range,
+    weeks: z.int().min(1),
+    goal: z.enum(TEMPLATE_GOALS),
+  })
+  .strict();
+
+export type TemplateFit = z.infer<typeof templateFitSchema>;
+
+export const planSchema = z
   .object({
     schemaVersion: z.literal(1),
     id: z.string().regex(/^[a-z0-9-]+$/),
@@ -51,6 +71,12 @@ const planSchema = z
     links: z.array(planLinkSchema).readonly(),
     /** The template a teacher's copy came from. */
     template: z.string().min(1).optional(),
+    /** The version of that template the copy was made from. */
+    templateVersion: z.int().min(1).optional(),
+    /** A template's own version, raised when its content changes (core_16 rule 7). */
+    version: z.int().min(1).optional(),
+    /** Who a template fits, its weeks and its goal; makes the plan a template (`src/core/plans/template.ts`). */
+    fit: templateFitSchema.optional(),
   })
   .strict();
 
