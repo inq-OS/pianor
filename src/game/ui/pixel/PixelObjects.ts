@@ -9,6 +9,10 @@ import { ART_DETAIL } from '../../../core/layout/frame';
 import { TOOLTIP_DELAY_MS, tooltipBox } from '../../../core/layout/tooltip';
 import { GRADE_STARS } from '../../../core/scoring/stars';
 import { SharpText, type SceneText } from './SharpText';
+import { iconNameOf } from './iconId';
+import { SharpImage } from '../sharp/SharpImage';
+import { sharpIcon } from '../sharp/sharpIcons';
+import { iconColours } from '../sharp/shapes';
 
 /** A second click this soon after its screen opened belongs to the double click that opened it. */
 const DOUBLE_CLICK_MS = 600;
@@ -234,6 +238,8 @@ export interface PixelButtonOptions {
   keepCase?: boolean;
   /** The label, the sublabel and the tooltip in the application layer's sharp text (`SharpText`, d338), not the pixel font. */
   sharp?: boolean;
+  /** The icon drawn sharp (`SharpImage`, d338) where its name has a sharp icon (`sharpIcons.ts`); else its pixel bitmap. */
+  sharpIcon?: boolean;
   /**
    * Text shown in a bubble after the pointer rests on the button (`TOOLTIP_DELAY_MS`); an icon-only button shows its label.
    * Tablets have no hover, so a tooltip is a bonus, never the only way to know what a button does (ft_1_08.AC5).
@@ -278,6 +284,8 @@ export class PixelButton {
   private readonly icon: PixelImage | null;
   /** The icon as it was given, before the band's tint. */
   private iconArt: Bitmap | null;
+  /** The icon drawn sharp over the pixel one, which is then hidden (`sharpIcon`): null while the icon has no sharp shape. */
+  private sharpImage: SharpImage | null = null;
   private tip: (PixelImage | SceneText)[] = [];
   private tipTimer: Phaser.Time.TimerEvent | null = null;
 
@@ -307,9 +315,10 @@ export class PixelButton {
     this.iconArt = options.icon ?? null;
     this.icon = options.icon ? new PixelImage(scene, 0, 0, this.iconShown(options.icon)).setScale(iconScale) : null;
     this.sublabel = options.sublabel === undefined ? null : this.text(scene, options.sublabel, this.subStyle());
-    const drawn = [this.panel, ...(this.icon ? [this.icon] : []), this.label, ...(this.sublabel ? [this.sublabel] : [])];
+    const drawn: Phaser.GameObjects.GameObject[] = [this.panel, ...(this.icon ? [this.icon] : []), this.label, ...(this.sublabel ? [this.sublabel] : [])];
     parent.add(drawn);
     this.objects = drawn;
+    this.drawSharpIcon();
     this.layout();
 
     // A disabled button takes no press and no hover look; its tooltip still explains why it is off (when it has one).
@@ -439,6 +448,7 @@ export class PixelButton {
   setIcon(icon: Bitmap): void {
     this.iconArt = icon;
     this.icon?.setBitmap(this.iconShown(icon));
+    this.drawSharpIcon();
     this.layout();
   }
 
@@ -588,6 +598,32 @@ export class PixelButton {
     return this.look === 'bandCell' || this.isBubble() ? tinted(icon, this.labelStyle().color ?? C.honey) : icon;
   }
 
+  /**
+   * On a screen of the application layer (`sharpIcon`, d338): the icon's sharp shape over its pixel bitmap, in the colours the
+   * button shows the bitmap in (tinted, inked, its paper taken away), the bitmap hidden; an icon with no sharp shape yet keeps its bitmap.
+   */
+  private drawSharpIcon(): void {
+    if (!this.options.sharpIcon || !this.icon || !this.iconArt) return;
+    const name = iconNameOf(this.iconArt);
+    const shape = name ? sharpIcon(name.id) : null;
+    if (!name || !shape) {
+      this.icon.setVisible(true);
+      this.sharpImage?.destroy();
+      if (this.sharpImage) this.objects.splice(this.objects.indexOf(this.sharpImage), 1);
+      this.sharpImage = null;
+      return;
+    }
+    const colours = iconColours(this.iconArt, this.iconShown(this.iconArt), name.recolour);
+    if (this.sharpImage) this.sharpImage.show(shape, colours);
+    else {
+      const scale = this.options.fineIcon ? 1 / ART_DETAIL : 1;
+      this.sharpImage = new SharpImage(this.panel.scene, this.icon.x, this.icon.y, shape, colours, this.zoom, scale).setAlpha(this.icon.alpha);
+      this.panel.parentContainer?.addAt(this.sharpImage, this.panel.parentContainer.getIndex(this.icon) + 1);
+      this.objects.push(this.sharpImage);
+    }
+    this.icon.setVisible(false);
+  }
+
   /** Whether this is a plate of the bubble (ft_1_20, d282): drawn by `bubbleArt.ts`, see-through. */
   private isBubble(): boolean {
     return this.look === 'bubble' || this.look === 'bubbleClose' || this.look === 'bubbleChoice';
@@ -634,7 +670,10 @@ export class PixelButton {
 
   private paint(): void {
     this.panel.setBitmap(this.face());
-    if (this.icon && this.iconArt && (this.look === 'bandCell' || this.isBubble() || this.look === 'ink')) this.icon.setBitmap(this.iconShown(this.iconArt));
+    if (this.icon && this.iconArt && (this.look === 'bandCell' || this.isBubble() || this.look === 'ink')) {
+      this.icon.setBitmap(this.iconShown(this.iconArt));
+      this.drawSharpIcon();
+    }
     this.label.setOptions(this.labelStyle());
     this.sublabel?.setOptions(this.subStyle());
     this.layout();
@@ -698,6 +737,7 @@ export class PixelButton {
       const snap = (v: number): number => Math.floor(v / step) * step;
       this.icon.x = this.options.iconOnly ? snap(x + (width - this.icon.displayWidth) / 2) : x + ICON_PAD;
       this.icon.y = y + snap((height - this.icon.displayHeight) / 2) + sink;
+      this.sharpImage?.setPosition(this.icon.x, this.icon.y);
     }
     // with an icon the label is centred in the room right of it
     const cx = x + iconWidth + (width - iconWidth) / 2;

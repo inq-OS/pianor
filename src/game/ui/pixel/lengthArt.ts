@@ -1,6 +1,7 @@
 import type { EditorLength } from '../../../core/editor/model';
 import { keySignaturePositions } from '../../../core/layout/staff';
 import { blit, createBitmap, fromAscii, type Bitmap } from './bitmap';
+import { nameIcon, nameIcons } from './iconId';
 import { C } from './palette';
 
 /**
@@ -53,12 +54,12 @@ export function signatureIcon(fifths: number): Bitmap {
     const middle = Math.round((9 - position) / 2) + 3;
     blit(b, alter === 1 ? SHARP : FLAT, i * 5, middle - (alter === 1 ? 2 : 3));
   });
-  return b;
+  return nameIcon(b, `signature.${fifths}`);
 }
 
 /** The sharp, flat and natural tools as the signs themselves; their names stay as tooltips. */
-export const ACCIDENTAL_ICONS = {
+export const ACCIDENTAL_ICONS = nameIcons('accidental', {
   sharp: art(['.w.w.', '.w.w.', 'wwwww', '.w.w.', 'wwwww', '.w.w.', '.w.w.']),
   flat: art(['w...', 'w...', 'w...', 'www.', 'w..w', 'w.w.', 'ww..']),
   natural: art(['w..', 'w..', 'www', 'w.w', 'www', '..w', '..w']),
-} as const;
+} as const);

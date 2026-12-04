@@ -474,7 +474,7 @@ export class CircleOfFifthsScene extends PixelScene {
     for (const { digit, icon } of parts) {
       digit.setPosition(left, top);
       this.root.add(digit);
-      if (icon) this.root.add(new PixelImage(this, left + digit.width + 1, top, icon));
+      if (icon) this.iconImage(left + digit.width + 1, top, icon);
       left += width({ digit, icon }) + gap;
     }
   }
