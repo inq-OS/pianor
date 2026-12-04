@@ -8,6 +8,7 @@ import { IntroScene } from './game/IntroScene';
 import { CircleOfFifthsScene } from './game/CircleOfFifthsScene';
 import { BootScene } from './game/BootScene';
 import { CONTEXT_KEY, MIDI_CHANGED, type GameContext } from './game/context';
+import { STAFF_FONT } from './game/ui/staff/staffFont';
 import { PlaceSounds } from './game/placeSounds';
 import { SoundEffects } from './game/soundEffects';
 import { isOpenOverlay } from './game/scenes';
@@ -252,7 +253,7 @@ function guardScreenSize(game: Phaser.Game, holdInput: (held: boolean) => void):
   cover.textContent = displayText(t('screen.tooSmall'), 'upper');
   Object.assign(cover.style, {
     position: 'fixed', inset: '0', zIndex: '10', display: 'none', alignItems: 'center', justifyContent: 'center',
-    background: css(C.night), color: css(C.cream), font: 'bold 48px monospace', textAlign: 'center',
+    background: css(C.night), color: css(C.cream), fontWeight: 'bold', fontSize: '48px', fontFamily: STAFF_FONT, textAlign: 'center',
   });
   document.body.appendChild(cover);
   let covered = false;

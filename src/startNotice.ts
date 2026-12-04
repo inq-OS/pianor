@@ -1,7 +1,9 @@
+import { STAFF_FONT } from './game/ui/staff/staffFont';
+
 /**
  * What the page shows when something fails outside a screen (docs/architecture/maintenance.md): a start that failed (no
- * store, a piece or the staff's font not loaded) covers the page with ⚠ and one line to reload it, as the too-small window
- * does, since there may be no game to draw in; a promise nobody handled once the game runs puts a small ⚠ at the bottom left of the
+ * store, a piece or the staff's font not loaded) covers the page with ! and one line to reload it, as the too-small window
+ * does, since there may be no game to draw in; a promise nobody handled once the game runs puts a small ! at the bottom left of the
  * page that takes no press, so a working game is never covered. Both are logged. Plain DOM, outside the opt-in debug capture
  * (`src/io/debug/debugCapture.ts`), which keeps its own listener.
  */
@@ -15,7 +17,8 @@ export interface Notices {
 /** What of the page the notices use. */
 export type NoticeDocument = Pick<Document, 'createElement' | 'getElementById'> & { body: Pick<HTMLElement, 'appendChild'> };
 
-const SYMBOL = '⚠';
+// a plain mark: the shipped font has no ⚠ and a computer font would draw it (d288)
+const SYMBOL = '!';
 const COVER_ID = 'start-failed';
 const MARK_ID = 'trouble-mark';
 
@@ -52,7 +55,9 @@ export function pageNotices(doc: NoticeDocument, words: { startFailed(): string;
       cover.textContent = `${SYMBOL}\n${words.startFailed()}`;
       Object.assign(cover.style, {
         position: 'fixed', inset: '0', zIndex: '11', display: 'flex', alignItems: 'center', justifyContent: 'center', whiteSpace: 'pre-line',
-        background: colors.back, color: colors.ink, font: 'bold 48px monospace', textAlign: 'center', padding: '16px',
+        background: colors.back, color: colors.ink, fontWeight: 'bold', fontSize: '48px', textAlign: 'center', padding: '16px',
+        // the shipped font first; it may not have loaded yet, so the generic fallback stays after it (d288)
+        fontFamily: STAFF_FONT,
       });
     }),
     mark: () => once(MARK_ID, (mark) => {
@@ -62,7 +67,7 @@ export function pageNotices(doc: NoticeDocument, words: { startFailed(): string;
       mark.setAttribute('aria-label', words.troubleTip());
       Object.assign(mark.style, {
         position: 'fixed', bottom: '2px', left: '2px', zIndex: '9', pointerEvents: 'none',
-        color: colors.warm, font: 'bold 24px monospace', textShadow: `0 0 2px ${colors.back}`,
+        color: colors.warm, fontWeight: 'bold', fontSize: '24px', fontFamily: STAFF_FONT, textShadow: `0 0 2px ${colors.back}`,
       });
     }),
   };

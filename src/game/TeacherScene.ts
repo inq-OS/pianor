@@ -190,7 +190,7 @@ export class TeacherScene extends PixelScene {
         x = page.x;
         row += REGISTER.row;
       }
-      this.button({ x: x + width / 2, y: row + 4, width, height: REGISTER.row - 2, look: 'ink', inkBox: true, label: clipToWidth(label, width - 6, (v) => this.textWidth(v)), labelWidth: width - 6, onClick });
+      this.button({ x: x + width / 2, y: row + 4, width, height: REGISTER.row - 2, look: 'ink', inkBox: true, label, labelWidth: width - 6, onClick });
       x += width + 12;
     }
     return row + REGISTER.row + 2;
