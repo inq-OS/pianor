@@ -42,6 +42,7 @@ import { panelBitmap } from './ui/pixel/frames';
 import { C } from './ui/pixel/palette';
 import { ICONS } from './ui/pixel/iconArt';
 import { Mascot, PixelImage, PixelText, type PixelButton, type PixelButtonOptions } from './ui/pixel/PixelObjects';
+import type { SceneText } from './ui/pixel/SharpText';
 import { MASCOT_SIZE } from './ui/pixel/sprites';
 import { BAR_NUMBER_MODES, type BarNumberMode } from '../core/layout/barNumbers';
 import { FOLLOW_DEFAULT } from '../core/layout/staffSettings';
@@ -357,7 +358,7 @@ export class PracticeScene extends PixelScene {
   /** The stats pane as drawn (kept for the tests); null while it is off. */
   protected paneData: StatsPane | null = null;
   /** The live tempo lines of a learning run in the stats pane (ft_1_32.AC17), while it is shown. */
-  private liveLabels: PixelText[] | null = null;
+  private liveLabels: SceneText[] | null = null;
   /** The colour of each key of a learning run against the student's own pace, by its tick on the staff (core_13.AC5). */
   private paceMarks = new Map<number, Pick<PaceMark, 'side' | 'far'>>();
   /** Wait mode outside learning (core_13 rule 2): the keys of this pass and the student's own pace from them, for the lane. */

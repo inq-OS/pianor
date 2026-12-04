@@ -8,6 +8,7 @@ import { MASCOT, STAR_EMPTY, STAR_FULL, type MascotFrame } from './sprites';
 import { ART_DETAIL } from '../../../core/layout/frame';
 import { TOOLTIP_DELAY_MS, tooltipBox } from '../../../core/layout/tooltip';
 import { GRADE_STARS } from '../../../core/scoring/stars';
+import { SharpText, type SceneText } from './SharpText';
 
 /** A second click this soon after its screen opened belongs to the double click that opened it. */
 const DOUBLE_CLICK_MS = 600;
@@ -231,6 +232,8 @@ export interface PixelButtonOptions {
   fineIcon?: boolean;
   /** Draw the label as written, not in the language's capitals: a key name such as `Bbm`. */
   keepCase?: boolean;
+  /** The label, the sublabel and the tooltip in the application layer's sharp text (`SharpText`, d338), not the pixel font. */
+  sharp?: boolean;
   /**
    * Text shown in a bubble after the pointer rests on the button (`TOOLTIP_DELAY_MS`); an icon-only button shows its label.
    * Tablets have no hover, so a tooltip is a bonus, never the only way to know what a button does (ft_1_08.AC5).
@@ -258,8 +261,10 @@ export class PixelButton {
   readonly objects: Phaser.GameObjects.GameObject[];
   disabled: boolean;
   private readonly panel: PixelImage;
-  private readonly label: PixelText;
-  private readonly sublabel: PixelText | null;
+  private readonly label: SceneText;
+  private readonly sublabel: SceneText | null;
+  /** Screen pixels to an art pixel of the container the button is in: a sharp label is rendered at it. */
+  private readonly zoom: number;
   private readonly look: NonNullable<PixelButtonOptions['look']>;
   private active = false;
   private armed = false;
@@ -273,7 +278,7 @@ export class PixelButton {
   private readonly icon: PixelImage | null;
   /** The icon as it was given, before the band's tint. */
   private iconArt: Bitmap | null;
-  private tip: PixelImage[] = [];
+  private tip: (PixelImage | SceneText)[] = [];
   private tipTimer: Phaser.Time.TimerEvent | null = null;
 
   constructor(scene: Phaser.Scene, parent: Phaser.GameObjects.Container, private readonly options: PixelButtonOptions) {
@@ -282,6 +287,7 @@ export class PixelButton {
     const height = Math.max(1, Math.round(options.height));
     this.disabled = options.disabled === true;
     this.look = options.look ?? 'button';
+    this.zoom = parent.scaleX;
     const left = Math.floor(options.x - width / 2);
     const top = Math.floor(options.y - height / 2);
     this.box = { x: left, y: top, width, height };
@@ -294,13 +300,13 @@ export class PixelButton {
     const iconRoom = options.icon && !options.iconOnly ? options.icon.width * iconScale + ICON_PAD : 0;
     const maxWidth = Math.floor((options.labelWidth ?? width - 8 - iconRoom) / (big ? 2 : 1));
     this.maxLabelWidth = maxWidth;
-    this.label = new PixelText(scene, 0, 0, options.label, this.labelStyle());
+    this.label = this.text(scene, options.label, this.labelStyle());
     if (big) this.label.setScale(2);
     // an icon-only or picture button keeps its label as text (tests and screen readers read it) but does not draw it
     if (options.iconOnly || options.picture) this.label.setVisible(false);
     this.iconArt = options.icon ?? null;
     this.icon = options.icon ? new PixelImage(scene, 0, 0, this.iconShown(options.icon)).setScale(iconScale) : null;
-    this.sublabel = options.sublabel === undefined ? null : new PixelText(scene, 0, 0, options.sublabel, this.subStyle());
+    this.sublabel = options.sublabel === undefined ? null : this.text(scene, options.sublabel, this.subStyle());
     const drawn = [this.panel, ...(this.icon ? [this.icon] : []), this.label, ...(this.sublabel ? [this.sublabel] : [])];
     parent.add(drawn);
     this.objects = drawn;
@@ -343,6 +349,11 @@ export class PixelButton {
       if (event && event.detail >= 2 && opened !== undefined && event.timeStamp - opened < DOUBLE_CLICK_MS) return;
       options.onClick();
     });
+  }
+
+  /** A text of the button (its label, sublabel or tooltip): sharp on a screen of the application layer (d338), else in the pixel font. */
+  private text(scene: Phaser.Scene, value: string, style: TextOptions): SceneText {
+    return this.options.sharp ? new SharpText(scene, 0, 0, value, style, this.zoom) : new PixelText(scene, 0, 0, value, style);
   }
 
   /** Extra pictures that belong to this button (stars, badges): they go away with it. */
@@ -483,7 +494,7 @@ export class PixelButton {
 
   /** The label and sublabel as drawn, with how far their letters reach past the frame (`labelOverflow`); tests read it. */
   labelFit(): { label: string; overflow: number } {
-    const reach = (text: PixelText, scale: number) => {
+    const reach = (text: SceneText, scale: number) => {
       const b = text.letterBox;
       return labelOverflow(this.box, { left: text.x + b.left * scale, top: text.y + b.top * scale, right: text.x + b.right * scale, bottom: text.y + b.bottom * scale });
     };
@@ -647,7 +658,7 @@ export class PixelButton {
     const parent = this.panel.parentContainer;
     if (text === null || !parent) return;
     const scene = this.panel.scene;
-    const letters = new PixelText(scene, 0, 0, text, { color: C.ink });
+    const letters = this.text(scene, text, { color: C.ink });
     const size = { w: letters.width + 8, h: letters.letterBox.bottom - letters.letterBox.top + 8 };
     const screen = { w: Math.ceil(scene.scale.width / parent.scaleX), h: Math.ceil(scene.scale.height / parent.scaleY) };
     const { x, y, width, height } = this.box;

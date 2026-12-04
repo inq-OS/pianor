@@ -1,4 +1,5 @@
 import { defaultLetterCase, displayText, language } from '../../../core/text/language';
+import { fitToWidth, wrapToWidth } from '../../../core/text/clip';
 import { createBitmap, inkBounds, type Bitmap } from './bitmap';
 
 /**
@@ -277,21 +278,7 @@ export function measure(text: string): number {
 
 /** Break text into lines no wider than `maxWidth` art pixels, at spaces. A word wider than the line stays whole on its own line. */
 export function wrap(text: string, maxWidth: number): string[] {
-  const lines: string[] = [];
-  for (const paragraph of text.split('\n')) {
-    let line = '';
-    for (const word of paragraph.split(' ')) {
-      const trial = line === '' ? word : `${line} ${word}`;
-      if (line !== '' && measure(trial) > maxWidth) {
-        lines.push(line);
-        line = word;
-      } else {
-        line = trial;
-      }
-    }
-    lines.push(line);
-  }
-  return lines;
+  return wrapToWidth(text, maxWidth, measure);
 }
 
 export interface TextOptions {
@@ -373,12 +360,5 @@ export function letterBoxOf(bitmap: Bitmap): { left: number; top: number; right:
  * For a title in a bar of fixed height, where a second line would run out of the bar.
  */
 export function fitLine(candidates: readonly string[], maxWidth: number): string {
-  const fitting = candidates.find((c) => measure(c) <= maxWidth);
-  if (fitting !== undefined) return fitting;
-  const last = candidates[candidates.length - 1] ?? '';
-  for (let n = last.length - 1; n > 0; n--) {
-    const cut = `${last.slice(0, n).trimEnd()}...`;
-    if (measure(cut) <= maxWidth) return cut;
-  }
-  return '';
+  return fitToWidth(candidates, maxWidth, measure);
 }
