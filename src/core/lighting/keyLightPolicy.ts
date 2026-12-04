@@ -132,3 +132,16 @@ export const nextKeyboardChoice = (choice: KeyboardChoice): KeyboardChoice => (c
  * player, the profile or the save is in it; the person writes the keyboard's model on the page.
  */
 export const DEVICE_SUPPORT_URL = 'https://github.com/inq-OS/pianor/issues/new?template=device-support.yml';
+
+/** What starts a play of a piece, as far as lighting cares (ft_Y_06 rule 5): a teacher's tool, or the player's own choice. */
+export interface RunStart {
+  readonly learning: boolean;
+  readonly characterTeach: boolean;
+  readonly intro: boolean;
+  readonly checkup: boolean;
+  readonly snippet: boolean;
+}
+
+/** A learning run, a character's teach, the intro, the teacher's check-up and a snippet mission are teaching runs; every other play is standalone. */
+export const runKindOf = (start: RunStart): RunKind =>
+  start.learning || start.characterTeach || start.intro || start.checkup || start.snippet ? 'teaching' : 'standalone';

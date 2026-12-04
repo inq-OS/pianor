@@ -3,7 +3,7 @@ id: "ft_Y_06"
 title: "Key-light hints"
 scope: "Light the next key on the EZ-220 as a hint with a cost; the player's switch and N wrong presses; the teacher's policy for teaching runs (off by default, per character, level, piece, with a sanctuary); free on standalone pieces; no mention anywhere when the chosen device cannot light keys"
 effort: "simple"
-status: "built on the on-screen keyboard: settings rows, practice wiring, half-cost XP, the late share adjustable on the admin page; the pure availability policy and the teacher's policy field built; the keyboard choice that hides every hint mention where the device cannot light keys, and the request button, built (slice 2); designed and not built: the teaching runs' wiring, the teacher's page, the real lighting (needs the silent-light check)"
+status: "built on the on-screen keyboard: settings rows, practice wiring, half-cost XP, the late share adjustable on the admin page; the pure availability policy and the teacher's policy field built; the keyboard choice that hides every hint mention where the device cannot light keys, and the request button, built (slice 2), the practice screen's use of the policy (slice 3a); designed and not built: the practice screen's switch and the sanctuary's offer (slice 3b), the teacher's page, the real lighting (needs the silent-light check)"
 completeness: 80
 ---
 # ft_Y_06: Key-light hints
@@ -14,7 +14,7 @@ An optional "show me the next note" help that lights the next key on the EZ-220,
 
 - **Verified** (`docs/hardware-notes.md`): notes sent on MIDI channel 1 light the matching keys, **and the keyboard also sounds them**, so a hint would give the answer by ear (AX-0). Before building, check that a note at channel volume 0 (CC 7) or on a silent voice still lights the key. Other channels, velocity and the Light Guide button are untested.
 - **Ready today:** the `KeyLightOutput` interface (ft_0_06); the real output is `nullKeyLights`, which does nothing, and the on-screen keyboard shows lit keys.
-- **Built:** the rule is pure in `src/core/judge/keyLightHint.ts` (`keyLitNow`, `keyLightUse`); the practice screen lights the awaited key (every key of an awaited chord) through `PlaySession`'s `keyLights` option while the on-screen keyboard is shown; the two settings are the fifth row of the settings screen's first page, each a picture (a scrap of keyboard with the next key lit, and the misses as red crosses before it). `AX-3 provisional:` no light in a learning run, the intro or a draft preview (the student learns to read the note there); settled by rules 5 to 7 below (d336): learning runs are teaching runs, lit only as the teacher allows.
+- **Built:** the rule is pure in `src/core/judge/keyLightHint.ts` (`keyLitNow`, `keyLightUse`); the practice screen lights the awaited key (every key of an awaited chord) through `PlaySession`'s `keyLights` option while the on-screen keyboard is shown; the two settings are the fifth row of the settings screen's first page, each a picture (a scrap of keyboard with the next key lit, and the misses as red crosses before it). a learning run, the intro and the check-up are teaching runs, lit only as the teacher allows (rules 5 to 7, d336); a draft or editor preview is a standalone run.
 
 ## Rules
 
@@ -50,7 +50,8 @@ Three questions are asked in this order, and a "no" ends it: does the chosen dev
 |---|---|---|
 | 1 | The pure policy in the core's lighting folder (the run kinds, `TeacherKeyLights` schema with its checks, `keyLightAvailability`, the sanctuary counter) and `UNKNOWN_PROFILE.lightsKeys` false; tests for every rule 5 to 8 case. **Built** (`src/core/lighting/keyLightPolicy.ts`, the optional `keyLights` of the curriculum document, golden fixture `curriculum.v1.keylights.json`); nothing calls it yet | medium |
 | 2 | The keyboard choice on the admin page and every hint mention gated by it (`keyLightsOnDevice`); the request button and its issue form. **Built**; the teacher's rows and the practice screen's switch are gated in slices 3 and 4 | medium |
-| 3 | The teaching runs ask the policy (learning, teach, tug, plan nodes); the practice screen's switch and the sanctuary's offer, ergonomics reviewed (d293) | medium |
+| 3a | The practice screen asks the policy: a learning run, a character's teach, the intro, the check-up and a snippet are teaching runs, lit only as the teacher offers (and the player's switch is on); every other play is standalone and lit by the switch alone; the sanctuary counts wrong presses by bar or piece. **Built** (`runKindOf`, `PlaySession`'s `keyLights.gate`); the tug and plan nodes ask once they start a practice run | medium |
+| 3b | The practice screen's key-light switch and the sanctuary's offer as a symbol, ergonomics reviewed (d293); until then the player's switch is the settings row only, so a sanctuary offer has no switch to show | medium |
 | 4 | The teacher's page for the policy: Key lights on the player's page, per character, level, piece, sanctuary; ergonomics reviewed | medium |
 | 5 | The real output on channel 1, after the silent-light check | simple |
 
@@ -71,7 +72,7 @@ Three questions are asked in this order, and a "no" ends it: does the chosen dev
 
 ## TODO
 
-- TODO(builder, R2): slices 3 to 5 above, in order; slices 3 and 4 touch controls and need the ergonomics review (d293).
+- TODO(builder, R2): slices 3b to 5 above, in order; slices 3 and 4 touch controls and need the ergonomics review (d293).
 - AX-3 provisional: "level limit" means the player's level, not the character's tug level; the sanctuary counts wrong presses, not misses of a bar's timing; both are the teacher's to adjust, and the maintainer says if either reads wrong.
 
 - NEEDS-HUMAN (slice 5): the maintainer recalls from the spike that channel 1 lights the key whatever its volume, and that CC 7 set to 0 (the spike page's "Volume 0 (CC 7)") made the lit key silent; the hardware notes do not record it (`docs/hardware-notes.md` calls it untried), so it counts as a recollection until a person repeats section 4 step 4 of `docs/hardware-test-checklist.md` and writes the result down. Build slice 5 on it (the output sends CC 7 = 0 on channel 1 before lighting, and restores the panel's volume on leaving); confirm on the keyboard before calling AC4 done.

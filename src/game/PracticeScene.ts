@@ -66,6 +66,7 @@ import { GuardedKeyboard } from './practice/GuardedKeyboard';
 import { LearnSession, markersFor } from './practice/LearnSession';
 import { passHeldFor } from '../core/judge/keyBash';
 import { keyLightsOnDevice } from './keyLightsOnDevice';
+import { keyLightAvailability, runKindOf, type LightRun, type TeacherKeyLights } from '../core/lighting/keyLightPolicy';
 
 const RESULTS_DELAY_MS = 1000;
 /** Presses this soon after entering the focus are ignored, so a double click on its cell stays in it (ft_0_09 rule 1). AX-3 provisional. */
@@ -178,7 +179,7 @@ export interface PracticeData {
    * A character teaches this piece (ft_1_32.AC15): it opens in learning with `learn`, and Back, or the piece learned, goes
    * back to the character's scene of Keri, which keeps the learned piece as taught.
    */
-  teacher?: { scene: KeriScreen };
+  teacher?: { scene: KeriScreen; character?: string };
   /**
    * One play of the first-run intro (ft_1_31.AC3, AC4): the lesson's bars as a section in Wait mode, with only Listen and
    * Start over; Kiur's spotlight shows the screen before the first lap (`shown` once it was); after `passes` laps back to
@@ -621,8 +622,33 @@ export class PracticeScene extends PixelScene {
   private keyLightOption(): { keyLights?: NonNullable<PlaySessionOptions['keyLights']> } {
     const context = contextOf(this);
     const settings = context.profiles.keyLights;
-    if (!keyLightsOnDevice(context) || !settings.enabled || this.learn || this.intro || this.preview) return {};
-    return { keyLights: { settings, output: context.lights, seen: () => context.keyboardSwitch.shown() } };
+    if (!keyLightsOnDevice(context) || !settings.enabled) return {};
+    const data = this.startData;
+    const kind = runKindOf({ learning: this.learn !== null, characterTeach: data.teacher !== undefined, intro: this.intro !== null, checkup: data.checkup !== undefined, snippet: data.snippet !== undefined });
+    const output = { settings, output: context.lights, seen: () => context.keyboardSwitch.shown() };
+    if (kind === 'standalone') return { keyLights: output };
+    // a teaching run is lit only as the teacher offers it, the sanctuary included; until her policy is read, not at all
+    const run: LightRun = { kind, playerLevel: context.profiles.progress.level.level, ...(data.chartId ? { piece: data.chartId } : {}), ...(data.teacher?.character ? { character: data.teacher.character } : {}) };
+    return {
+      keyLights: {
+        ...output,
+        gate: {
+          offered: (sanctuaryOpen) => keyLightAvailability({ choice: context.adminSettings.keyboard, run, sanctuaryOpen, ...(this.keyLightPolicy ? { policy: this.keyLightPolicy } : {}) }) === 'offered',
+          sanctuary: () => this.keyLightPolicy?.sanctuary,
+        },
+      },
+    };
+  }
+
+  /** The teacher's key-light policy for this player (ft_Y_06 rule 6), read once the scene opens; absent until then and when she set none. */
+  private keyLightPolicy: TeacherKeyLights | undefined = undefined;
+
+  private readKeyLightPolicy(): void {
+    const { profiles } = contextOf(this);
+    void profiles.curriculumOf(profiles.profile.id).then((curriculum) => {
+      this.keyLightPolicy = curriculum?.keyLights;
+      this.playSession?.relightKeys();
+    }).catch(() => undefined);
   }
 
   /** What every restart passes on: the click, and the session with its passes. */
@@ -635,6 +661,7 @@ export class PracticeScene extends PixelScene {
 
   override create(): void {
     const context = contextOf(this);
+    this.readKeyLightPolicy();
     const play = this.playSettings();
     // the click keeps one beat and the following clock does not: no click while the clock follows (core_01.AC13)
     this.clickOn = !followsPlayer(play) && (this.startData.click ?? play.mode === 'tempo');

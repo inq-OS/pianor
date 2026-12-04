@@ -115,4 +115,24 @@ test.describe('key-light hints (ft_Y_06)', () => {
     expect(await litKeys(page)).toEqual([]);
     expectNoErrors(errors);
   });
+
+  test('ft_Y_06.AC7 ft_Y_06.AC8 a learning run lights no key until the teacher offers it, and a standalone run always does', async ({ page }) => {
+    test.slow();
+    const errors = await openGame(page, '?learn=1');
+    await page.evaluate(() => window.__game.registry.get('context').profiles.updateKeyLights({ enabled: true, afterWrong: 0 }));
+    await page.evaluate(() => window.__game.registry.get('context').keyboardSwitch.toggle());
+    const learning = () => page.evaluate(() => (window.__game.scene.getScenes(true)[0] as unknown as { scene: { start(key: string, data: unknown): void } }).scene.start('practice', { chartId: 'little-steps', learn: true }));
+    await learning();
+    await waitForScene(page, 'practice');
+    await page.waitForTimeout(600);
+    expect(await litKeys(page)).toEqual([]); // no policy: not offered
+    await page.evaluate(async () => {
+      const profiles = window.__game.registry.get('context').profiles;
+      const curriculum = await profiles.curriculumOf(profiles.profile.id);
+      await profiles.saveCurriculum(profiles.profile.id, { ...(curriculum ?? { base: 85, pieces: [], calendar: [] }), keyLights: { allow: true } });
+    });
+    await learning();
+    await expect.poll(() => litKeys(page)).toEqual([LITTLE_STEPS[0]]);
+    expectNoErrors(errors);
+  });
 });
