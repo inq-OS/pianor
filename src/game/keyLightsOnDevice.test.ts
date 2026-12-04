@@ -14,7 +14,7 @@ describe('keyLightsOnDevice', () => {
     expect(keyLightsOnDevice(device('ez-220', true))).toBe(true);
   });
 
-  it('ft_Y_06.AC10 no lights with an acoustic piano chosen, or a connected keyboard known not to light keys', () => {
+  it('ft_Y_06.AC10 no lights with an acoustic piano chosen or with a connected keyboard known not to light keys', () => {
     expect(keyLightsOnDevice(device('acoustic'))).toBe(false);
     expect(keyLightsOnDevice(device('acoustic', true))).toBe(false);
     expect(keyLightsOnDevice(device('ez-220', false))).toBe(false);
