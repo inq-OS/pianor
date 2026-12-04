@@ -516,8 +516,20 @@ export class ProfileService {
   async completePiece(result: PieceResult, play: PlayInfo = DEFAULT_PLAY_INFO, keyLight: KeyLightUse = 'none'): Promise<CompletionOutcome> {
     const now = this.options.now?.() ?? new Date();
     const { helps, litKeyLate } = keyLightHelps(keyLight);
-    const outcome = recordAttempt(this.active, result, this.options.config, now, play, [], helps, litKeyLate, (iso) => dayString(new Date(iso)));
+    const outcome = recordAttempt(this.active, result, this.configWithLightShare(), now, play, [], helps, litKeyLate, (iso) => dayString(new Date(iso)));
     return { ...(await this.commit(outcome)), stats: this.statsFor(result.chartId) };
+  }
+
+  /** The share of the key light's cost a late light pays (ft_Y_06.AC6), set from the admin settings; half until then. */
+  setLateLightShare(share: number): void {
+    this.lateLightShare = share;
+  }
+
+  private lateLightShare = 0.5;
+
+  private configWithLightShare(): ProgressionConfig {
+    const { config } = this.options;
+    return config.modifiers ? { ...config, modifiers: { ...config.modifiers, lateLightShare: this.lateLightShare } } : config;
   }
 
   /** What the history says about a piece: proficiency, accuracy, timing and speed (core_04). */

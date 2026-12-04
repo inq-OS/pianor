@@ -85,8 +85,8 @@ function xpFrom(result: PieceResult, previous: PieceHistory, config: Pick<Progre
  * XP of a play after the helps in force (core_07). Pure.
  * - The base is multiplied by factorFor(table, helps) and floored, so a help reduces XP and never zeroes it:
  *   a play that earned XP keeps at least 1. A base of 0 stays 0. No helps leaves the base unchanged.
- * - A key lit only after wrong presses (`litKeyLate`, ft_Y_06 rule 4) costs half of `litKey`'s cost: its factor is
- *   1 - (1 - f) / 2, since the student tried first.
+ * - A key lit only after wrong presses (`litKeyLate`, ft_Y_06 rule 4) costs a share of `litKey`'s cost (half unless the table's
+ *   `lateLightShare` says otherwise): its factor is 1 - (1 - f) x share, since the student tried first.
  * The small epsilon keeps a product that is exact in maths (e.g. 19.9999999999 for 19) from flooring one lower.
  */
 export function applyHelpFactors(baseXp: number, helps: Iterable<HelpId>, table: ModifierTable, litKeyLate: boolean): number {
@@ -94,7 +94,7 @@ export function applyHelpFactors(baseXp: number, helps: Iterable<HelpId>, table:
   const ids = new Set(helps);
   const halved = litKeyLate && ids.has('litKey');
   if (halved) ids.delete('litKey');
-  const factor = factorFor(table, ids) * (halved ? 1 - (1 - table.helps.litKey.factor) / 2 : 1);
+  const factor = factorFor(table, ids) * (halved ? 1 - (1 - table.helps.litKey.factor) * (table.lateLightShare ?? 0.5) : 1);
   const reduced = Math.floor(baseXp * factor + 1e-9);
   return Math.max(1, reduced);
 }
