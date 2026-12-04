@@ -158,4 +158,19 @@ test.describe('key-light hints (ft_Y_06)', () => {
     await expect.poll(() => litKeys(page)).toEqual([LITTLE_STEPS[0]]);
     expectNoErrors(errors);
   });
+
+  test('ft_Y_06.AC13 the practice bubble carries a key-light switch that turns the hint off and on,', async ({ page }) => {
+    const errors = await openGame(page, '?device=virtual');
+    await page.evaluate(() => window.__game.registry.get('context').profiles.updateKeyLights({ enabled: true, afterWrong: 0 }));
+    await openPiece(page, 'Little Steps');
+    const switchOf = () => page.evaluate(() => {
+      const options = (window.__game.scene.getScene('practice') as unknown as { bubbleOptions(): ({ label: string; active?: boolean; onClick?: () => void; menu?: { items(): { label: string }[] } } | null)[] }).bubbleOptions();
+      const hit = options.flatMap((o) => (o?.menu ? o.menu.items() : [o])).find((o) => o?.label === 'Light the next key') ?? null;
+      return hit === null ? null : { active: (hit as { active?: boolean }).active === true };
+    });
+    expect(await switchOf()).toEqual({ active: true });
+    await page.evaluate(() => window.__game.registry.get('context').profiles.updateKeyLights({ enabled: false }));
+    expect(await switchOf()).toEqual({ active: false });
+    expectNoErrors(errors);
+  });
 });

@@ -626,11 +626,10 @@ export class PracticeScene extends PixelScene {
    */
   private keyLightOption(): { keyLights?: NonNullable<PlaySessionOptions['keyLights']> } {
     const context = contextOf(this);
-    const settings = context.profiles.keyLights;
-    if (!keyLightsOnDevice(context) || !settings.enabled) return {};
+    if (!keyLightsOnDevice(context)) return {};
     const data = this.startData;
     const kind = runKindOf({ learning: this.learn !== null, characterTeach: data.teacher !== undefined, intro: this.intro !== null, checkup: data.checkup !== undefined, snippet: data.snippet !== undefined });
-    const output = { settings, output: context.lights, seen: () => context.keyboardSwitch.shown() };
+    const output = { settings: () => context.profiles.keyLights, output: context.lights, seen: () => context.keyboardSwitch.shown() };
     if (kind === 'standalone') return { keyLights: output };
     // a teaching run is lit only as the teacher offers it, the sanctuary included; until her policy is read, not at all
     const run: LightRun = { kind, playerLevel: context.profiles.progress.level.level, ...(data.chartId ? { piece: data.chartId } : {}), ...(data.teacher?.character ? { character: data.teacher.character } : {}) };
@@ -1901,15 +1900,20 @@ export class PracticeScene extends PixelScene {
   protected override bubbleOptions(): (ToolbarItem | null)[] | null {
     const names: ToolbarItem = { label: t('ui.hint.names'), icon: TOOL_ICONS[this.hints.noteNames ? 'noteNamesOn' : 'noteNames'], active: this.hints.noteNames, worn: true, shortcut: HOTKEYS.noteNames.letter, tooltip: hotkeyLabel(t('ui.hint.names'), 'noteNames'), onClick: () => this.toggle('noteNames') };
     const fingers: ToolbarItem = { label: t('ui.hint.fingers'), icon: TOOL_ICONS.fingers, active: this.hints.fingers, worn: true, shortcut: HOTKEYS.fingers.letter, tooltip: hotkeyLabel(t('ui.hint.fingers'), 'fingers'), onClick: () => this.toggle('fingers') };
+    // a lit key (ft_Y_06): worn like the hints, there only while the device lights keys and the teacher's policy offers it
+    const enabled = contextOf(this).profiles.keyLights.enabled;
+    const light: ToolbarItem | null = keyLightsOnDevice(contextOf(this)) && this.playSession.keyLightSwitchOffered
+      ? { label: t('settings.keyLights'), icon: TOOL_ICONS.keyLight, active: enabled, worn: true, tooltip: t('settings.keyLights'), onClick: () => { void contextOf(this).profiles.updateKeyLights({ enabled: !enabled }).then(() => { this.playSession.relightKeys(); this.redraw(); }); } }
+      : null;
     // the intro's scripted lesson keeps only the worn hints
-    if (this.intro) return [null, null, null, null, null, null, names, fingers];
+    if (this.intro) return [null, null, null, null, null, light, names, fingers];
     // one ring of eight (d324): 0 to 3 as before, 4 the rare tools, 5 the staff's look (a group of settings, its choices on
     // the outer ring, each press moving one setting on), 6 note names and 7 fingers worn. `AX-3 provisional:` the slots
     const staff = this.groupItem(t('practice.staffLook'), TOOL_ICONS.staff, this.staffLook());
     // learning (d323) has no section or click: its slot 0 is how the piece is learned, a group of settings like the staff's
-    if (this.learn) return [this.groupItem(t('settings.pageLearn'), TOOL_ICONS.learn, this.learnLook()), this.laneItem(), null, null, null, staff, names, fingers];
+    if (this.learn) return [this.groupItem(t('settings.pageLearn'), TOOL_ICONS.learn, this.learnLook()), this.laneItem(), null, null, light, staff, names, fingers];
     // the check-up is played as written: the hints and the staff's look
-    if (this.asWritten) return [null, null, null, null, null, staff, names, fingers];
+    if (this.asWritten) return [null, null, null, null, light, staff, names, fingers];
     const section = this.startData.section;
     const sectionName = t(section ? 'practice.whole' : 'practice.section');
     // the rare tools share one slot: the stats pane, the analysis of the whole piece (core_10) and, with a section's ramp in
@@ -1919,6 +1923,7 @@ export class PracticeScene extends PixelScene {
         { label: t('practice.statsPane'), icon: TOOL_ICONS.statsPane, active: this.paneShown, onPick: () => this.toggleStatsPane() },
         { label: t('analyze.button'), icon: TOOL_ICONS.analyse, onPick: () => this.openAnalysis() },
       ]),
+      ...(light ? [{ label: light.label, icon: TOOL_ICONS.keyLight, active: enabled, onPick: light.onClick }] : []),
       ...(this.rampShown && !this.preview ? [{ label: t('lanes.title'), tooltip: t('settings.beatLanesTune'), icon: LANE_ICONS.between, disabled: this.listening, onPick: () => this.openLanes() }] : []),
     ];
     return [
