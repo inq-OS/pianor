@@ -4,6 +4,7 @@ import {
   ADMIN_SETTINGS_KEY,
   ADMIN_SETTINGS_SCHEMA_VERSION,
   DEFAULT_ADMIN_SETTINGS,
+  nextLateLightShare,
   parseAdminSettings,
   serializeAdminSettings,
 } from './adminSettings';
@@ -15,11 +16,11 @@ describe('the admin settings record', () => {
   });
 
   it('has the full piano by default', () => {
-    expect(DEFAULT_ADMIN_SETTINGS).toEqual({ pianoSound: 'full' });
+    expect(DEFAULT_ADMIN_SETTINGS).toEqual({ pianoSound: 'full', lateLightShare: 0.5 });
   });
 
   it('falls back to the defaults when nothing is stored', () => {
-    expect(parseAdminSettings(null)).toEqual({ pianoSound: 'full' });
+    expect(parseAdminSettings(null)).toEqual({ pianoSound: 'full', lateLightShare: 0.5 });
   });
 
   it('falls back to the defaults on invalid JSON, without throwing', () => {
@@ -38,17 +39,17 @@ describe('the admin settings record', () => {
   });
 
   it('core_01.AC6 has no note-length switch: an old record that turned it off still reads, and the switch is dropped (d093)', () => {
-    expect(parseAdminSettings(JSON.stringify({ schemaVersion: 1, gradeNoteLength: false, pianoSound: 'light' }))).toEqual({ pianoSound: 'light' });
+    expect(parseAdminSettings(JSON.stringify({ schemaVersion: 1, gradeNoteLength: false, pianoSound: 'light' }))).toEqual({ pianoSound: 'light', lateLightShare: 0.5 });
     expect(parseAdminSettings(JSON.stringify({ schemaVersion: 1, gradeNoteLength: 'yes' }))).toEqual(DEFAULT_ADMIN_SETTINGS);
   });
 
   it('serializes with schemaVersion 1', () => {
-    expect(JSON.parse(serializeAdminSettings({ pianoSound: 'light' }))).toEqual({ schemaVersion: 1, pianoSound: 'light' });
+    expect(JSON.parse(serializeAdminSettings({ pianoSound: 'light', lateLightShare: 0.5 }))).toEqual({ schemaVersion: 1, pianoSound: 'light', lateLightShare: 0.5 });
   });
 
   it('round-trips serialize then parse for every piano', () => {
     for (const pianoSound of ['full', 'light', 'keyboard'] as const) {
-      expect(parseAdminSettings(serializeAdminSettings({ pianoSound }))).toEqual({ pianoSound });
+      expect(parseAdminSettings(serializeAdminSettings({ pianoSound, lateLightShare: 0.5 }))).toEqual({ pianoSound, lateLightShare: 0.5 });
     }
   });
 
@@ -59,8 +60,28 @@ describe('the admin settings record', () => {
   });
 
   it('ft_0_07.AC3 keeps the piano sound, and reads a record from before it existed, or with an unknown sound, as the full piano', () => {
-    expect(parseAdminSettings(JSON.stringify({ schemaVersion: 1, pianoSound: 'light' }))).toEqual({ pianoSound: 'light' });
+    expect(parseAdminSettings(JSON.stringify({ schemaVersion: 1, pianoSound: 'light' }))).toEqual({ pianoSound: 'light', lateLightShare: 0.5 });
     expect(parseAdminSettings(JSON.stringify({ schemaVersion: 1 })).pianoSound).toBe('full');
     expect(parseAdminSettings(JSON.stringify({ schemaVersion: 1, pianoSound: 'loud' }))).toEqual(DEFAULT_ADMIN_SETTINGS);
+  });
+});
+
+describe('the late-light share (ft_Y_06 rule 3)', () => {
+  it('ft_Y_06.AC6 is half by default, and a record from before it existed reads as half', () => {
+    expect(DEFAULT_ADMIN_SETTINGS.lateLightShare).toBe(0.5);
+    expect(parseAdminSettings(JSON.stringify({ schemaVersion: 1, pianoSound: 'light' })).lateLightShare).toBe(0.5);
+  });
+
+  it('ft_Y_06.AC6 keeps one of the four offered shares and reads any other value as half', () => {
+    for (const lateLightShare of [0.25, 0.5, 0.75, 1] as const) {
+      expect(parseAdminSettings(serializeAdminSettings({ pianoSound: 'full', lateLightShare }))).toEqual({ pianoSound: 'full', lateLightShare });
+    }
+    for (const bad of [0, 0.3, 2, -1, 'half']) {
+      expect(parseAdminSettings(JSON.stringify({ schemaVersion: 1, lateLightShare: bad }))).toEqual(DEFAULT_ADMIN_SETTINGS);
+    }
+  });
+
+  it('ft_Y_06.AC6 the one button cycles the four shares and wraps', () => {
+    expect([0.25, 0.5, 0.75, 1].map((share) => nextLateLightShare(share as 0.25))).toEqual([0.5, 0.75, 1, 0.25]);
   });
 });

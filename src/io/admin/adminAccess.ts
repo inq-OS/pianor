@@ -1,6 +1,6 @@
 import type { KeyValueStore } from '../../core/progression';
 import { ADMIN_RECORD_KEY, DEFAULT_ADMIN_RECORD } from '../../core/admin/adminRecord';
-import { ADMIN_SETTINGS_KEY, parseAdminSettings, serializeAdminSettings, type AdminSettings } from '../../core/admin/adminSettings';
+import { ADMIN_SETTINGS_KEY, parseAdminSettings, serializeAdminSettings, type AdminSettings, type LateLightShare } from '../../core/admin/adminSettings';
 import { createPasswordLock, type PasswordLock } from './passwordLock';
 import type { PianoSoundKind } from '../../core/sound/pianoSound';
 
@@ -13,6 +13,7 @@ export interface AdminAccess extends PasswordLock {
   setDrafts: (on: boolean) => Promise<void>;
   settings: () => Promise<AdminSettings>;
   setPianoSound: (sound: PianoSoundKind) => Promise<void>;
+  setLateLightShare: (share: LateLightShare) => Promise<void>;
 }
 
 /**
@@ -31,6 +32,9 @@ export function createAdminAccess(store: KeyValueStore, now: () => number = Date
     settings: readSettings,
     setPianoSound: async (sound) => {
       await store.set(ADMIN_SETTINGS_KEY, serializeAdminSettings({ ...(await readSettings()), pianoSound: sound }));
+    },
+    setLateLightShare: async (share) => {
+      await store.set(ADMIN_SETTINGS_KEY, serializeAdminSettings({ ...(await readSettings()), lateLightShare: share }));
     },
   };
 }

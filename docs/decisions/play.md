@@ -172,4 +172,4 @@ Check: untestable: a person's verdict on the real keyboard (ft_0_01.AC2 is a hum
 
 The settings list the keyboards: EZ-220 (the default), acoustic piano or no keyboard, and a "Request device support" entry that opens the project's issue form for the model, carrying no player data. A keyboard whose lights are not verified lights nothing. The player can also switch lighting off for good, whatever the teacher offered (d336).
 
-Check: untestable: no device list yet; ft_Y_06.AC9 and AC10 test it when slice 2 is built.
+Check: untestable: no device list yet; ft_Y_06.AC10 and AC11 test it when slice 2 is built.

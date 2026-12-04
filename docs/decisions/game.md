@@ -731,4 +731,4 @@ Check: untestable: a statement of purpose, held by the feature files and the arc
 
 A teaching run is one a teacher's tool starts or governs (a learning run, a character's teach or tug, the autotrainer's walk, a plan node); a standalone piece is never limited, at any level. The teacher's policy is per player: offer it or not, per character, up to a player level, per piece (both ways), and a sanctuary that offers it after N wrong presses in a bar or a piece. The teacher only offers; the light is the student's own switch. The levels' rule (nothing is locked) stands: a limit is the teacher's setting, never a default.
 
-Check: untestable: no policy yet; ft_Y_06.AC6 to AC8 test it when slice 1 is built.
+Check: untestable: no policy yet; ft_Y_06.AC7 to AC9 test it when slice 1 is built.

@@ -3,7 +3,7 @@ id: "ft_Y_06"
 title: "Key-light hints"
 scope: "Light the next key on the EZ-220 as a hint with a cost; the player's switch and N wrong presses; the teacher's policy for teaching runs (off by default, per character, level, piece, with a sanctuary); free on standalone pieces; no mention anywhere when the chosen device cannot light keys"
 effort: "simple"
-status: "built on the on-screen keyboard: settings rows, practice wiring, half-cost XP; designed and not built: the teacher's policy, the device list that hides every mention where the device cannot light keys, the real lighting (needs the silent-light check)"
+status: "built on the on-screen keyboard: settings rows, practice wiring, half-cost XP, the late share adjustable on the admin page; designed and not built: the teacher's policy, the device list that hides every mention where the device cannot light keys, the real lighting (needs the silent-light check)"
 completeness: 80
 ---
 # ft_Y_06: Key-light hints
@@ -23,7 +23,7 @@ Key lighting is an **option**, off by default, with two settings per player (set
 1. **Enable** (bool): key lighting on or off.
 2. **Light after N wrong presses** (integer; 0 = light the awaited key at once, 1 and up = only after that many wrong presses on the same awaited note; the counter resets when the note is played right; a new profile starts at 2, existing saves keep theirs). Needs the wrong-note events the judge already emits (ft_0_08); the rule "N wrong presses, then a hint" is pure and lives in `core/` (a small helper, unit tested), the scene only forwards it to `KeyLightOutput`.
 
-A lit key is a hint and costs reward like the other hints (ft_0_10, core_07); a light that comes after the N-th wrong press costs **half** the cost of lighting from the start, because the student tried first; the share is adjustable in the admin settings.
+A lit key is a hint and costs reward like the other hints (ft_0_10, core_07); a light that comes after the N-th wrong press costs **half** the cost of lighting from the start, because the student tried first; the share is adjustable in the admin settings (AC6).
 
 3. **The cost.** A pass where a key was lit where it could be seen saves `litKey` in its `helps` (core_07, d060), and `litKeyLate: true` when N was 1 or more (an optional attempt field, so no save bump, d069). The piece's XP is `applyHelpFactors` on it: litKey's factor (0.6), or half its cost when late (1 - (1 - 0.6) / 2 = 0.8). A pass with a lit key is not "played well" in the piece stats, like one with note names (core_04). A light the student could not see (the on-screen keyboard hidden) is not lit and costs nothing.
 
@@ -60,12 +60,13 @@ Three questions are asked in this order, and a "no" ends it: does the chosen dev
 - **ft_Y_06.AC2** With N = 2 the awaited key is lit only after the second wrong press on that note, and the count starts again on the next note.
 - **ft_Y_06.AC3** The two settings survive a reload and are separate per player.
 - **ft_Y_06.AC4** The real EZ-220 lights the key. [human]
-- **ft_Y_06.AC6** With no policy a teaching run offers no key light and a standalone run is lit by the player's switch alone, at any level and for any piece.
-- **ft_Y_06.AC7** `allow` offers the switch in a teaching run; `characters`, `maxLevel` and a piece's `allow` or `deny` narrow or override it as rule 6 says, and the student's switch off keeps every key dark.
-- **ft_Y_06.AC8** The sanctuary offers the switch after `after` wrong presses in the bar (or piece), withdraws it at the next bar (or piece), and never lights a key by itself.
-- **ft_Y_06.AC9** With `Acoustic` chosen, or a connected keyboard that does not light keys, no screen, text, cost line or teacher row mentions lighting and the on-screen keyboard lights nothing; with EZ-220 chosen it all stands as before.
-- **ft_Y_06.AC10** `Request device support` opens the issue form's page and changes nothing saved.
-- **ft_Y_06.AC11** The real output clears every lit key when the screen is left, a rest comes or the keyboard goes. [human]
+- **ft_Y_06.AC6** The admin page's device row holds one button, a picture of the keyboard with the key lit after two misses, that cycles the share of litKey's cost a late light pays: a quarter, half (the default), three quarters, all. It is kept per device in the admin settings (a record from before reads as half, no schema bump), applies to the next pass at once, and a share of all costs what a light from the start does.
+- **ft_Y_06.AC7** With no policy a teaching run offers no key light and a standalone run is lit by the player's switch alone, at any level and for any piece.
+- **ft_Y_06.AC8** `allow` offers the switch in a teaching run; `characters`, `maxLevel` and a piece's `allow` or `deny` narrow or override it as rule 6 says, and the student's switch off keeps every key dark.
+- **ft_Y_06.AC9** The sanctuary offers the switch after `after` wrong presses in the bar (or piece), withdraws it at the next bar (or piece), and never lights a key by itself.
+- **ft_Y_06.AC10** With `Acoustic` chosen, or a connected keyboard that does not light keys, no screen, text, cost line or teacher row mentions lighting and the on-screen keyboard lights nothing; with EZ-220 chosen it all stands as before.
+- **ft_Y_06.AC11** `Request device support` opens the issue form's page and changes nothing saved.
+- **ft_Y_06.AC12** The real output clears every lit key when the screen is left, a rest comes or the keyboard goes. [human]
 - **ft_Y_06.AC5** A pass with a key lit from the start earns its piece XP times litKey's factor (70 to 42); one lit only after wrong presses costs half of that (70 to 56), never 0; the attempt saves `litKey` and, when late, `litKeyLate`.
 
 ## TODO
@@ -73,5 +74,4 @@ Three questions are asked in this order, and a "no" ends it: does the chosen dev
 - TODO(builder, R2): slices 1 to 5 above, in order; slices 3 and 4 touch controls and need the ergonomics review (d293).
 - AX-3 provisional: "level limit" means the player's level, not the character's tug level; the sanctuary counts wrong presses, not misses of a bar's timing; both are the teacher's to adjust, and the maintainer says if either reads wrong.
 
-- TODO(builder, R2): the share a late light costs is fixed at half; rule 4 wants it adjustable in the admin settings (a power-user setting, ft_1_07).
 - NEEDS-HUMAN (slice 5): the maintainer recalls from the spike that channel 1 lights the key whatever its volume, and that CC 7 set to 0 (the spike page's "Volume 0 (CC 7)") made the lit key silent; the hardware notes do not record it (`docs/hardware-notes.md` calls it untried), so it counts as a recollection until a person repeats section 4 step 4 of `docs/hardware-test-checklist.md` and writes the result down. Build slice 5 on it (the output sends CC 7 = 0 on channel 1 before lighting, and restores the panel's volume on leaving); confirm on the keyboard before calling AC4 done.
