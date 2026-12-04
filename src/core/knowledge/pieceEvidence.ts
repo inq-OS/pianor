@@ -2,7 +2,7 @@
  * Evidence from a piece play (core_14 rule 2): one record per whole play or section play, its topics those of the bars played
  * (`pieceTopics.ts`), its items the notes asked and its first tries the notes right the first time. A piece's notes have no
  * answer time, so a piece record has none. Rhythm topics come only from Tempo plays (Wait mode does not judge rhythm,
- * program-curriculum section 5). The whole play with which core_12 first says the piece is retained ends its ref in
+ * program-curriculum section 5). The first whole play kept while core_12 says the piece is retained ends its ref in
  * `RETAINED_MARK`, which the ladder's proficient and the repertoire axis read. Pure: no DOM, no engine.
  */
 import type { Curriculum } from '../curriculum/curriculum';
@@ -11,6 +11,7 @@ import type { PlayResult } from '../curriculum/play';
 import type { PieceId } from '../contracts';
 import type { BarPlay } from '../progression/practiceLog';
 import type { Evidence } from './evidence';
+import type { Knowledge } from './knowledge';
 import { byTopic, tempoOnly, type PieceTopicTable } from './pieceTopics';
 import type { TopicId } from './topics';
 
@@ -49,14 +50,20 @@ function retainedOver(plays: readonly PlayResult[], piece: PieceId, rules: Evalu
 }
 
 /**
- * Whether the last of `plays` (one piece's whole plays, oldest first, as `playResultsFromLog` gives them) is the one with
- * which core_12 first says the piece is retained: retained with it, and with none of the plays before. The expected level
- * is the piece's in the player's curriculum; `AX-3 provisional:` a piece not in it is measured at core_12's base with no
- * priority, as the consistency bonus is.
+ * Whether a whole play kept now, the last of `plays` (one piece's whole plays, oldest first, as `playResultsFromLog` gives
+ * them), takes the retained mark: core_12 says the piece is retained over these plays and the player's knowledge keeps no
+ * record with the mark yet. So the first play kept while the piece is retained is marked, also when the play that first made
+ * it retained wrote no record (note names shown, a failed save). The expected level is the piece's in the player's
+ * curriculum; `AX-3 provisional:` a piece not in it is measured at core_12's base with no priority, as the consistency bonus is.
  */
-export function firstRetained(plays: readonly PlayResult[], piece: PieceId, rules: EvaluationRules, curriculum: Pick<Curriculum, 'base' | 'pieces'> | null = null): boolean {
-  const own = plays.filter((p) => p.piece === piece);
-  if (!retainedOver(own, piece, rules, curriculum)) return false;
-  for (let n = 1; n < own.length; n++) if (retainedOver(own.slice(0, n), piece, rules, curriculum)) return false;
-  return true;
+export function marksRetained(
+  plays: readonly PlayResult[],
+  piece: PieceId,
+  rules: EvaluationRules,
+  knowledge: Pick<Knowledge, 'evidence'>,
+  curriculum: Pick<Curriculum, 'base' | 'pieces'> | null = null,
+): boolean {
+  const mark = `${piece}${RETAINED_MARK}`;
+  if (knowledge.evidence.some((e) => e.ref === mark)) return false;
+  return retainedOver(plays.filter((p) => p.piece === piece), piece, rules, curriculum);
 }

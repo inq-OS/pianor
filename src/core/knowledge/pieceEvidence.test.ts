@@ -9,7 +9,7 @@ import { catalogTopicIds, loadCatalog } from '../lessons/catalog.ts';
 import type { BarPlay } from '../progression/practiceLog';
 import { addEvidence, emptyKnowledge } from './knowledge.ts';
 import { loadLadderRules, rungOf } from './ladder.ts';
-import { firstRetained, pieceEvidence, RETAINED_MARK } from './pieceEvidence.ts';
+import { marksRetained, pieceEvidence, RETAINED_MARK } from './pieceEvidence.ts';
 import { loadPieceTopics } from './pieceTopics.ts';
 
 const topics = new Set(catalogTopicIds(loadCatalog(catalogJson)));
@@ -60,19 +60,28 @@ const play = (day: number, score: number, mode: 'wait' | 'tempo' = 'wait'): Play
   piece: 'little-steps', day: `1998-11-${String(day).padStart(2, '0')}`, at: Date.UTC(1998, 10, day), mode, tempoPercent: 100, hands: {}, score,
 });
 
-describe('a piece first retained (core_12, core_14 rule 3)', () => {
-  it('core_14.AC3 is the play with which core_12 first says the piece is retained, and no later one', () => {
+describe('a piece marked retained (core_12, core_14 rule 3)', () => {
+  const marked = (at: string) => ({ evidence: [{ at, topics: ['B1'], source: 'piece' as const, ref: `little-steps${RETAINED_MARK}`, items: 4, firstTry: 4 }] });
+  const none = { evidence: [] };
+
+  it('core_14.AC3 is the first play kept while core_12 says the piece is retained, and no later one once the mark is kept', () => {
     const plays = [play(10, 90), play(11, 70), play(12, 90), play(13, 92)];
-    expect([1, 2, 3, 4].map((n) => firstRetained(plays.slice(0, n), 'little-steps', DEFAULT_EVALUATION_RULES))).toEqual([false, false, false, true]);
-    expect(firstRetained([...plays, play(14, 95)], 'little-steps', DEFAULT_EVALUATION_RULES)).toBe(false);
+    expect([1, 2, 3, 4].map((n) => marksRetained(plays.slice(0, n), 'little-steps', DEFAULT_EVALUATION_RULES, none))).toEqual([false, false, false, true]);
+    expect(marksRetained([...plays, play(14, 95)], 'little-steps', DEFAULT_EVALUATION_RULES, marked('1998-11-13T00:00:00.000Z'))).toBe(false);
+  });
+
+  it('core_14.AC3 a retained piece whose first retained play wrote no record (note names shown, a failed save) is marked by the next play kept', () => {
+    const plays = [play(10, 90), play(11, 70), play(12, 90), play(13, 92), play(14, 95)];
+    expect(marksRetained(plays, 'little-steps', DEFAULT_EVALUATION_RULES, none)).toBe(true);
+    expect(marksRetained(plays, 'little-steps', DEFAULT_EVALUATION_RULES, marked('1998-11-13T00:00:00.000Z'))).toBe(false);
   });
 
   it('reads the expected level of the piece in the player\'s curriculum, else core_12\'s base', () => {
     const plays = [play(10, 80), play(11, 80), play(12, 80)];
-    expect(firstRetained(plays, 'little-steps', DEFAULT_EVALUATION_RULES)).toBe(false);
+    expect(marksRetained(plays, 'little-steps', DEFAULT_EVALUATION_RULES, none)).toBe(false);
     const curriculum = { base: 85, pieces: [{ piece: 'little-steps', deadline: '1998-12-01', priority: 1, overrides: { base: 70 } }], calendar: [] };
-    expect(firstRetained(plays, 'little-steps', DEFAULT_EVALUATION_RULES, curriculum)).toBe(true);
-    expect(firstRetained(plays, 'little-steps', DEFAULT_EVALUATION_RULES, { base: 75, pieces: [] })).toBe(true);
-    expect(firstRetained([], 'little-steps', DEFAULT_EVALUATION_RULES)).toBe(false);
+    expect(marksRetained(plays, 'little-steps', DEFAULT_EVALUATION_RULES, none, curriculum)).toBe(true);
+    expect(marksRetained(plays, 'little-steps', DEFAULT_EVALUATION_RULES, none, { base: 75, pieces: [] })).toBe(true);
+    expect(marksRetained([], 'little-steps', DEFAULT_EVALUATION_RULES, none)).toBe(false);
   });
 });

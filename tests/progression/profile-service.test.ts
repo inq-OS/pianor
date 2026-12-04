@@ -804,6 +804,19 @@ describe('ProfileService and the knowledge document (core_14, ft_1_39 slice 2)',
     expect((await service.knowledge()).ladder?.B2).toBe('proficient');
   });
 
+  it('core_14.AC3 a retained piece whose first retained play kept no record is marked by the next play kept, and only once', async () => {
+    const { service, repository } = await setup();
+    const chart = chartWith([60, 62, 64, 65].map((midi, i) => ({ tick: i * 480, dur: 480, midi })));
+    const bars = (day: number): BarPlay[] => [{ at: `1998-10-${day}T16:00:00.000Z`, pieceId: chart.id, bar: 0, notes: 4, firstTry: 4, timing: null, mode: 'wait', tempoPercent: 100, section: null, misses: [] }];
+    for (const day of [10, 12, 13, 14, 15]) {
+      await service.recordBarPlays(bars(day));
+      // the play of the 13th, the first retained, is logged but writes no record (note names shown)
+      if (day !== 13) expect(await service.addPlayEvidence(chart, bars(day))).toBe(true);
+    }
+    const kept = (await repository.loadKnowledge(service.profile.id)).evidence;
+    expect(kept.map((e) => e.ref)).toEqual(['test', 'test', 'test#retained', 'test']);
+  });
+
   it('ft_1_07.AC1: the stand-in of a new install writes no knowledge', async () => {
     const store = new MemoryStore();
     const repository = new ProfileRepository(store, config, { idFactory: () => 'id-1' });
