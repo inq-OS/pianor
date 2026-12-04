@@ -30,6 +30,7 @@ import type { CompletionOutcome } from './profile/ProfileService';
 import { mergeOutcomes } from './profile/sessionOutcome';
 import { contextOf, MIDI_CHANGED } from './context';
 import { BarRecorder } from './practice/BarRecorder';
+import type { BarPlay } from '../core/progression/practiceLog';
 import { ListenAlong } from './practice/ListenAlong';
 import { MESSAGE_MS, PlaySession, type PlaySessionOptions, type WrongKey } from './practice/PlaySession';
 import { HOTKEYS, IDLE, actionForCode, chordStep, hotkeyLabel, typedBarRange, type Chord, type ChordContext, type ChordInput } from './practice/hotkeys';
@@ -363,6 +364,8 @@ export class PracticeScene extends PixelScene {
   private paceClickFrom: number | null = null;
   /** Turns the judge's events into the practice log's bar plays; null for a draft preview. */
   private barRecorder: BarRecorder | null = null;
+  /** The bars of this play as logged, for its evidence when it ends (core_14.AC3). */
+  private playBars: BarPlay[] = [];
   private session: FreePlaySession = emptyFreePlay();
   private loopTimer: Phaser.Time.TimerEvent | null = null;
   /** The piece just learned (ft_1_32 rule 5): the reward stays on the paper until a key or a press calls this, once. */
@@ -668,6 +671,7 @@ export class PracticeScene extends PixelScene {
     this.missedBars = play.mode === 'tempo' && play.autoReset === true ? new MissedBars(this.wrap ? (this.initialMissedBars ?? 0) : 0) : null;
     this.markers = this.markersShown(section);
     // every bar played is logged for the practice analysis (core_10); a draft preview is not
+    this.playBars = [];
     this.barRecorder = this.preview ? null : new BarRecorder(this.playSession.chart, { pieceId: this.fullChart.id, mode: play.mode, tempoPercent: this.percent, section: logged }, () => new Date(), this.playSession.play.writtenBar);
     // the space bar: Tempo mode counts in at once (the click starts with the count-in in `update`); a start on the first
     // note, and the auto reset, wait for the start instead (core_01.AC10, AC11)
@@ -1249,7 +1253,20 @@ export class PracticeScene extends PixelScene {
   private recordBars(events: readonly JudgeEvent[]): void {
     const plays = this.barRecorder?.push(events) ?? [];
     if (plays.length === 0) return;
+    this.playBars.push(...plays);
     this.barsSaved = contextOf(this).profiles.recordBarPlays(plays).catch((error: unknown) => console.error('recordBarPlays failed', error));
+  }
+
+  /**
+   * A play that reached its end, whole piece or section, learning run or not, is evidence for the topics of its bars (core_14.AC3):
+   * nothing shows. `AX-3 provisional:` a play with note names shown, or with no note right, writes none; a run stopped by a
+   * wrong key writes none (as a lesson step left halfway).
+   */
+  private keepPlayEvidence(result: PieceResult): void {
+    if (this.preview || !playedToTheEnd(result) || result.hints.noteNames > 0) return;
+    const bars = this.playBars;
+    this.playBars = [];
+    void contextOf(this).profiles.addPlayEvidence(this.fullChart, bars).catch((error: unknown) => console.error('addPlayEvidence failed', error));
   }
 
   /** Learning (ft_1_32): the first wrong key ends the run at once. */
@@ -1381,6 +1398,7 @@ export class PracticeScene extends PixelScene {
   private onCompleted(result: PieceResult): void {
     if (this.leaving) return;
     this.leaving = true;
+    this.keepPlayEvidence(result);
     if (this.learn) {
       this.finishLearnRun(result);
       return;

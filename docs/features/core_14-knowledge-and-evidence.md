@@ -3,13 +3,13 @@ id: "core_14"
 title: "Knowledge and evidence: what the student knows, topic by topic"
 scope: "Pure core: the topics of the learning catalog and the teacher's own topics as a graph with needs and encompassing links; evidence from every piece bar, trainer answer, lesson step, recall answer, test and teacher mark tied to its topics, with first-try share and answer time; a mastery ladder per topic that is never lowered; the skill axes as aggregates; a per-player knowledge document"
 effort: "large"
-status: "slices 1 and 3 built: the topic graph, the knowledge document, evidence from lessons and the trainers, the mastery ladder and the six skill axes kept never lower; pieces write no evidence yet (slice 2), so rhythm and repertoire stay at 0"
-completeness: 55
+status: "slices 1 to 3 built: the topic graph, the knowledge document, evidence from lessons, the trainers and piece plays (the topics of a piece's bars, the play first retained marked), wrong keys per bar by reason, the mastery ladder and the six skill axes kept never lower; teacher's marks and a link's test open (slice 4)"
+completeness: 75
 depends_on: ["core_10", "core_11", "core_12", "ft_1_39"]
 ---
 # core_14: Knowledge and evidence
 
-Stage 1 of the [curriculum programme](../architect/program-curriculum.md) ([d325](../decisions/game.md#d325)). Index: [FEATURES.md](FEATURES.md). Pieces are measured by the practice log; lessons and trainers write evidence per topic into the knowledge document (slice 1), which keeps each topic's rung and each axis's best value (slice 3). This feature gives every measured thing a topic, so the plan, the recall schedule, the reports and the skill chart read one source.
+Stage 1 of the [curriculum programme](../architect/program-curriculum.md) ([d325](../decisions/game.md#d325)). Index: [FEATURES.md](FEATURES.md). Lessons and trainers (slice 1) and piece plays (slice 2) write evidence per topic into the knowledge document, which keeps each topic's rung and each axis's best value (slice 3); the practice log keeps a piece's bars. This feature gives every measured thing a topic, so the plan, the recall schedule, the reports and the skill chart read one source.
 
 AX-0: a topic counts only by what was read and played. AX-1: the ladder rises by clean first tries and is never lowered. AX-2.2: every number shown comes from evidence.
 
@@ -44,6 +44,13 @@ AX-0: a topic counts only by what was read and played. AX-1: the ladder rises by
 - Writers: `LessonRun.takeEvidence` gives one record per finished step with a play (`<lesson>#<step>`, the lesson's topic); the lesson screen keeps them and the check's medal. The note-name trainer (a round per three lives), the ear trainer (a question is its round), the chord from its name and the scale, triad and switcher rounds write one record each when the round ends or is left (`RoundEvidence`, `src/game/trainerEvidence.ts`). The topics of each setting are `content/curriculum/trainer-topics.json` (`src/core/knowledge/trainerTopics.ts`), which needs a row for every note-name step and chord step. `AX-3 provisional:` that table's first mapping.
 - `AX-3 provisional:` a step or round left halfway writes nothing for a lesson step, and writes what was tried for a trainer round.
 
+## Slice 2 as built
+
+- The topics of a piece's bars (`src/core/knowledge/pieceTopics.ts`): `barFacts` names what each bar holds, from core_08's bar features (notes, skips, five-finger shifts, chords, accidentals, two voices, hands together, grace notes) and the chart (clefs, ledger lines, key, meter, pick-up, rests, dotted notes, ties, tuplets); `content/curriculum/piece-topics.json` turns the facts into catalog topics (every id checked as content loads, `PIECE_TOPICS` in `src/game/lessonContent.ts`). `PieceTopicCache` finds them once per piece version (id, content version and a fingerprint of what the analysis reads); never saved. `AX-3 provisional:` the table's first mapping.
+- Evidence (`src/core/knowledge/pieceEvidence.ts`): a play that reached its end writes one record, whole piece (ref the piece id) or section (ref `<piece>:<first>-<last>`, bars 0-based as the log keeps them): the topics of the bars played, items the notes asked, first tries the notes right the first time, no answer time. The table's `tempoOnly` topics (area C, and P7) come only from Tempo plays. The whole play with which core_12 first says the piece is retained (`firstRetained`: retained with it and with none before) ends its ref in `#retained`. The practice screen keeps the play's bars and calls `ProfileService.addPlayEvidence`, which raises the ladder and the axes; nothing shows.
+- Wrong keys per bar: a bar of the practice log keeps its wrong keys by the judge's reason (`reasons`, an optional field of the practice log's version 1, d069.3, fixture `practiceLog.v1.reasons.json`), also for the bar a learning run stopped in.
+- `AX-3 provisional:` one record per play, so each of its topics gets the play's first-try share (not only the bars that hold it); a play with note names shown, with no note right, or a learning run stopped by a wrong key writes none; a piece not in the player's curriculum is measured for retained at core_12's base with no priority, as the consistency bonus is.
+
 ## Slice 3 as built
 
 - The ladder (`src/core/knowledge/ladder.ts`) from `content/curriculum/knowledge.json`, rule 3's numbers: a topic's rung is the highest whose rule holds over its totals (`topicTotals`), its kept recall and piece records and the medals of its lessons (by each lesson's topic). The knowledge document keeps each topic's rung reached (`ladder`, an optional field of version 1, d069.3, fixture `knowledge.v1.ladder.json`); `addEvidence` and `keepMedal` raise it before old records fold, so it never falls and a fold never lowers it (`rungOf`).
@@ -63,7 +70,8 @@ AX-0: a topic counts only by what was read and played. AX-1: the ladder rises by
 ## TODO
 
 - TODO(builder, R3): the circle of fifths has no rounds, so it writes no evidence; when it asks questions (E3, E4, E5, E7), each round writes one record.
-- TODO(builder, R3): slice 2, test first: the topics of a piece's bars and their evidence; a piece record's ref ends in `#retained` when core_12 first says the piece is retained (the ladder's proficient and the repertoire axis read it); only a Tempo play writes the rhythm topics of area C (Wait mode does not judge rhythm, program-curriculum section 5).
+- TODO(architect, R3): settle slice 2's `AX-3 provisional` choices above, the piece topics table first; whether a play's record should split by the bars that hold each topic.
+- TODO(builder, R3): nothing reads the wrong keys per bar yet; the teacher's screen and the mistake markers (ft_1_32) could show which reason a bar's mistakes have.
 - TODO(builder, R3): with core_15, pass each topic's retrievability as the recall strength of `skillValues` (rule 5's current value); until then the current value is at full strength.
 - TODO(architect, R3): the encompassing weights and the trainer topics table wait for the first players' data; the ladder does not yet climb by encompassing links.
 - TODO(architect, R3): settle slice 3's `AX-3 provisional` choices above, and set the ladder's numbers and the axes' feeds and weights from the first players' data; repertoire counts pieces retained, not yet by level, and reads the kept records, so a fold can lower its current value (its best stays).
