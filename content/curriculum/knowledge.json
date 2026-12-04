@@ -1,11 +1,11 @@
 {
   "schemaVersion": 1,
-  "note": "The mastery ladder of a topic (core_14 rule 3): a rung is reached when its rule holds, and never lowered. AX-3 provisional: the numbers. seen: a lesson shown (a lesson record or a medal) or a first item answered. practised: a lesson medal, or 20 first-try answers at 80 percent (over the answer sources). proficient: three recall reviews passed on separate days, or a piece retained (a piece record whose ref ends in the retained mark). mastered: a link's test passed (90 percent, program-curriculum choice 2), or a teacher's mark.",
+  "note": "The mastery ladder of a topic (core_14 rule 3): a rung is reached when its rule holds, and never lowered. AX-3 provisional: the numbers. seen: a lesson shown (a lesson record or a medal), a first item answered, or a teacher's mark. practised: a lesson medal, or 20 first-try answers at 80 percent (over the answer sources, a test's among them). proficient: three recall reviews passed on separate days, or a piece retained (a piece record whose ref ends in the retained mark). mastered: a test passed (90 percent, program-curriculum choice 2), or a teacher's mark of 3 or 4.",
   "ladder": {
     "seen": { "items": 1 },
     "practised": {
       "medal": "bronze",
-      "answers": { "sources": ["trainer", "lesson", "recall"], "firstTry": 20, "share": 0.8 }
+      "answers": { "sources": ["trainer", "lesson", "recall", "test"], "firstTry": 20, "share": 0.8 }
     },
     "proficient": {
       "recall": { "reviews": 3, "share": 0.8 },

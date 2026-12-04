@@ -1,4 +1,4 @@
-// Covers core_11.AC1, core_11.AC2, core_11.AC3, core_11.AC4, core_11.AC5, core_15 rule 7, core_16.AC6.
+// Covers core_11.AC1, core_11.AC2, core_11.AC3, core_11.AC4, core_11.AC5, core_14.AC7, core_15 rule 7, core_16.AC6.
 import { describe, expect, it } from 'vitest';
 import progressionJson from '../../content/curriculum/progression.json';
 import curriculumV1 from '../fixtures/saves/documents/curriculum.v1.json';
@@ -9,6 +9,7 @@ import curriculumV1Plans from '../fixtures/saves/documents/curriculum.v1.plans.j
 import knowledgeV1 from '../fixtures/saves/documents/knowledge.v1.json';
 import knowledgeV1Ladder from '../fixtures/saves/documents/knowledge.v1.ladder.json';
 import knowledgeV1Recall from '../fixtures/saves/documents/knowledge.v1.recall.json';
+import knowledgeV1Tests from '../fixtures/saves/documents/knowledge.v1.tests.json';
 import practiceLogV1 from '../fixtures/saves/documents/practiceLog.v1.json';
 import practiceLogV1Reasons from '../fixtures/saves/documents/practiceLog.v1.reasons.json';
 import profileV1 from '../fixtures/saves/documents/profile.v1.json';
@@ -75,7 +76,7 @@ describe('core_11.AC1: a player is five documents, each with its own version', (
   });
 
   it('core_14.AC6 golden: each current fixture reads and writes back byte for byte', () => {
-    const cases = [[profileDocument(), profileV2], [practiceLogDocument, practiceLogV1], [practiceLogDocument, practiceLogV1Reasons], [worldDocument, worldV1], [curriculumDocument, curriculumV1], [curriculumDocument, curriculumV1Pieces], [curriculumDocument, curriculumV1Plans], [curriculumDocument, curriculumV1KeyLights], [knowledgeDocument, knowledgeV1], [knowledgeDocument, knowledgeV1Ladder], [knowledgeDocument, knowledgeV1Recall]] as const;
+    const cases = [[profileDocument(), profileV2], [practiceLogDocument, practiceLogV1], [practiceLogDocument, practiceLogV1Reasons], [worldDocument, worldV1], [curriculumDocument, curriculumV1], [curriculumDocument, curriculumV1Pieces], [curriculumDocument, curriculumV1Plans], [curriculumDocument, curriculumV1KeyLights], [knowledgeDocument, knowledgeV1], [knowledgeDocument, knowledgeV1Ladder], [knowledgeDocument, knowledgeV1Recall], [knowledgeDocument, knowledgeV1Tests]] as const;
     for (const [doc, fixture] of cases) {
       const value = (doc as typeof worldDocument).parse(JSON.stringify(fixture));
       expect(pretty((doc as typeof worldDocument).serialize(value)), doc.name).toBe(fileText(fixture));
@@ -97,6 +98,15 @@ describe('core_11.AC1: a player is five documents, each with its own version', (
     expect(knowledgeDocument.parse(JSON.stringify(knowledgeV1Ladder))).toMatchObject({ ladder: { D1: 'practised' }, skillBest: { reading: 27 } });
     expect(readDocument(knowledgeDocument, JSON.stringify({ ...knowledgeV1Ladder, ladder: { D1: 'new' } }))).toMatchObject({ ok: false });
     expect(readDocument(knowledgeDocument, JSON.stringify({ ...knowledgeV1Ladder, skillBest: { ear: 101 } }))).toMatchObject({ ok: false });
+  });
+
+  it('core_14.AC7 golden: a test\'s best share is an optional field of the knowledge version 1 (d069.3), beside the test and teacher records; a document without it still reads', () => {
+    expect(knowledgeDocument.parse(JSON.stringify(knowledgeV1))).not.toHaveProperty('tests');
+    const read = knowledgeDocument.parse(JSON.stringify(knowledgeV1Tests));
+    expect(read.tests).toEqual({ 'steps-test': 0.9 });
+    expect(read.evidence.map((e) => [e.source, e.teacherMark])).toEqual([['test', undefined], ['test', undefined], ['teacher', 3]]);
+    expect(readDocument(knowledgeDocument, JSON.stringify({ ...knowledgeV1Tests, tests: { 'steps-test': 1.2 } }))).toMatchObject({ ok: false });
+    expect(readDocument(knowledgeDocument, JSON.stringify({ ...knowledgeV1Tests, tests: { '': 0.5 } }))).toMatchObject({ ok: false });
   });
 
   it('core_14 slice 2 golden: the wrong keys of a bar by reason are an optional field of the practice log version 1 (d069.3); a log without them still reads', () => {
@@ -177,6 +187,11 @@ describe('core_11.AC1: a player is five documents, each with its own version', (
     expect(pretty(curriculumDocument.serialize(read))).toBe(fileText(curriculumV1OwnPlan));
     expect(read.plans?.[0]?.own).toMatchObject({ id: 'mias-plan', template: 'lesson-book', templateVersion: 1 });
     expect(readDocument(curriculumDocument, JSON.stringify({ ...curriculumV1OwnPlan, plans: [{ plan: 'x', own: { schemaVersion: 1, id: 'Bad Id', nodes: [], links: [] } }] }))).toMatchObject({ ok: false });
+    // the plan's own checks run on read too: a loop of needs, or a link to a node it does not hold, is refused
+    const own = (links: object[]) => JSON.stringify({ ...curriculumV1OwnPlan, plans: [{ plan: 'x', own: { schemaVersion: 1, id: 'x', nodes: [{ id: 'a', kind: 'lesson', ref: 'a' }, { id: 'b', kind: 'lesson', ref: 'b' }], links } }] });
+    expect(readDocument(curriculumDocument, own([{ from: 'a', to: 'b', kind: 'needs' }, { from: 'b', to: 'a', kind: 'needs' }]))).toMatchObject({ ok: false });
+    expect(readDocument(curriculumDocument, own([{ from: 'a', to: 'c', kind: 'needs' }]))).toMatchObject({ ok: false });
+    expect(readDocument(curriculumDocument, own([{ from: 'a', to: 'b', kind: 'needs' }]))).toMatchObject({ ok: true });
   });
 
   it('ft_Y_06 golden: the key-light policy is an optional field of the curriculum version 1 (d069.3), and a wrong one is refused', () => {

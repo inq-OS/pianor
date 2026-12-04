@@ -118,6 +118,8 @@ export interface PlanRefs {
   readonly lessons?: ReadonlySet<string>;
   readonly pieces?: ReadonlySet<string>;
   readonly tests?: ReadonlySet<string>;
+  /** The item ids a milestone's prize may name (`content/items/items.json`, ft_1_20's backpack). */
+  readonly prizes?: ReadonlySet<string>;
 }
 
 /** A plan from content, validated and checked (`checkPlan`). */
@@ -127,8 +129,9 @@ export function loadPlan(json: unknown, refs: PlanRefs = {}): Plan {
 
 /**
  * Checks a plan and returns it: every node named once; every link, and every node's group, names a node of the plan, and a
- * group is a group; a lesson, piece or test names its ref, and each ref the caller knows the kind of is known; groups nest
- * with no loop; and the needs links, with the needs a node takes from its groups, form no loop. Each failure throws with
+ * group is a group; a lesson, piece or test names its ref, and each ref the caller knows the kind of is known (a milestone's
+ * prize too, and only a milestone has one); groups nest with no loop; the needs links, with the needs a node takes from its
+ * groups, form no loop; and every milestone needs something. Each failure throws with
  * the ids named (core_16.AC1). A loop of `suggests` links is allowed.
  */
 export function checkPlan(plan: Plan, refs: PlanRefs = {}): Plan {
@@ -163,12 +166,20 @@ export function checkPlan(plan: Plan, refs: PlanRefs = {}): Plan {
   missing('pieces', refs.pieces, refsOf('piece'));
   missing('tests', refs.tests, [...refsOf('test'), ...plan.links.flatMap((l) => (l.test === undefined ? [] : [l.test]))]);
 
+  const prized = plan.nodes.filter((n) => n.prize !== undefined && n.kind !== 'milestone').map((n) => n.id);
+  if (prized.length > 0) throw new Error(`plan ${plan.id}: a prize on a node that is not a milestone: ${prized.join(', ')}`);
+  missing('prizes', refs.prizes, plan.nodes.flatMap((n) => (n.prize === undefined ? [] : [n.prize])));
+
   const ids = plan.nodes.map((n) => n.id);
   const holders = new Map(plan.nodes.filter((n) => n.group !== undefined).map((n) => [n.id, [n.group!]]));
   const groupLoop = findLoop(ids, holders);
   if (groupLoop) throw new Error(`plan ${plan.id}: a loop of groups: ${groupLoop.join(' → ')}`);
   const needLoop = findLoop(ids, dependencies(plan));
   if (needLoop) throw new Error(`plan ${plan.id}: a loop of needs: ${needLoop.join(' → ')}`);
+  // a milestone is done when what it needs is done (rule 4): one that needs nothing would give its prize for nothing played (AX-2.2)
+  const needed = effectiveNeeds(plan);
+  const empty = plan.nodes.filter((n) => n.kind === 'milestone' && needed.get(n.id)!.length === 0).map((n) => n.id);
+  if (empty.length > 0) throw new Error(`plan ${plan.id}: milestones that need nothing: ${empty.join(', ')}`);
   return plan;
 }
 

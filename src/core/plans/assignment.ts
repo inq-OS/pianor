@@ -9,7 +9,7 @@
 import { z } from 'zod';
 import type { DayString } from '../contracts';
 import type { Curriculum } from '../curriculum/curriculum';
-import { planSchema, type NodeKind, type Plan, type PlanNode } from './plan';
+import { checkPlan, planSchema, type NodeKind, type Plan, type PlanNode } from './plan';
 
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'a day is YYYY-MM-DD');
 
@@ -45,9 +45,18 @@ export const curriculumPlanSchema = z.object({
   /**
    * The teacher's own plan, copied from a template (`copyTemplate`), held here until the studio document keeps it.
    * `AX-3 provisional:` core_16 slice 4 keeps a copy in the curriculum document; core_17's studio document takes it
-   * over (TODO(architect, R3) in core_16).
+   * over (TODO(architect, R3) in core_16). Read with the plan's own checks (no loop, no unknown node; refs are not known
+   * here), so a saved copy is as sound as one just made.
    */
-  own: planSchema.exactOptional(),
+  own: planSchema
+    .superRefine((plan, ctx) => {
+      try {
+        checkPlan(plan);
+      } catch (error) {
+        ctx.addIssue({ code: 'custom', message: error instanceof Error ? error.message : String(error) });
+      }
+    })
+    .exactOptional(),
 });
 export type CurriculumPlan = z.infer<typeof curriculumPlanSchema>;
 

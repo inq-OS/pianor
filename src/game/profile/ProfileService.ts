@@ -20,6 +20,8 @@ import type { WorldState } from '../../core/island/worldState';
 import type { Evidence } from '../../core/knowledge/evidence';
 import { addEvidence, emptyKnowledge, KNOWLEDGE_CAP, keepMedal, type Knowledge } from '../../core/knowledge/knowledge';
 import { raiseKnowledge } from '../../core/knowledge/skills';
+import { keepTestResult, teacherMarkEvidence, type TeacherMark, type TestResult } from '../../core/knowledge/assessment';
+import type { TestSpec } from '../../core/plans/plan';
 import type { RecallCard } from '../../core/recall/cards';
 import { addCards } from '../../core/recall/recall';
 import { addTeacherCards, removeTeacherCards } from '../../core/recall/teacherCards';
@@ -692,6 +694,20 @@ export class ProfileService {
       const record = pieceEvidence(bars, barTopics, PIECE_TOPICS, { retained });
       return record ? addEvidence(k, [record], KNOWLEDGE_CAP, RAISE, RECALL_CREDIT) : k;
     })).saved;
+  }
+
+  /**
+   * Keep a test's sitting for the active player (core_14 slice 4, core_16.AC5): a test answered whole writes its record, with
+   * the ladder and the axes raised and the recall cards it encompasses pushed back, and keeps its best first-try share, never
+   * lowered; one left halfway keeps nothing. False when the save failed. No screen asks a test yet.
+   */
+  async addTestResult(spec: TestSpec, result: TestResult): Promise<boolean> {
+    return (await this.updateKnowledge((k) => keepTestResult(k, spec, result, (x, records) => addEvidence(x, records, KNOWLEDGE_CAP, RAISE, RECALL_CREDIT)))).saved;
+  }
+
+  /** Keep a teacher's mark 1 to 4 for the active player as evidence (core_14 slice 4); no screen gives one yet. */
+  async addTeacherMark(mark: TeacherMark): Promise<boolean> {
+    return this.addEvidence([teacherMarkEvidence(mark)]);
   }
 
   /**

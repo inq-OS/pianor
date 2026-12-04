@@ -3,8 +3,8 @@ id: "core_14"
 title: "Knowledge and evidence: what the student knows, topic by topic"
 scope: "Pure core: the topics of the learning catalog and the teacher's own topics as a graph with needs and encompassing links; evidence from every piece bar, trainer answer, lesson step, recall answer, test and teacher mark tied to its topics, with first-try share and answer time; a mastery ladder per topic that is never lowered; the skill axes as aggregates; a per-player knowledge document"
 effort: "large"
-status: "slices 1 to 3 built: the topic graph, the knowledge document, evidence from lessons, the trainers and piece plays (the topics of a piece's bars, the first play kept while retained marked), wrong keys per bar by reason, the mastery ladder and the six skill axes kept never lower; teacher's marks and a link's test open (slice 4)"
-completeness: 75
+status: "slices 1 to 4 built in the core: the topic graph, the knowledge document, evidence from lessons, the trainers and piece plays (the topics of a piece's bars, the first play kept while retained marked), wrong keys per bar by reason, the mastery ladder and the six skill axes kept never lower, a test's sitting and a teacher's mark as evidence; the screens that ask a test or give a mark are next"
+completeness: 85
 depends_on: ["core_10", "core_11", "core_12", "ft_1_39"]
 ---
 # core_14: Knowledge and evidence
@@ -58,6 +58,12 @@ AX-0: a topic counts only by what was read and played. AX-1: the ladder rises by
 - `AX-3 provisional:` seen is any item answered, a lesson record or a medal; practised counts first tries of trainer, lesson and recall records (a piece's notes are not answers), over all their records; recall reviews pass at a first-try share of 80 percent, a day is the record's UTC date; a piece is retained when a piece record's ref ends in `#retained`; a test passes at 90 percent (program-curriculum choice 2); the teacher's mark counts at 3 or 4; a topic's rung is the highest rule met, so a teacher's mark alone can master a topic.
 - `AX-3 provisional:` the axes' feeds: reading from trainer, lesson and recall answers on area B and from pieces on area B; rhythm from pieces on area C; technique from trainer rounds on areas E and G and pieces on area P; ear from trainer and recall on area O; theory the mean rung over areas D to N; repertoire the pieces retained, nine for 100 (three a year for three years, the base course); a share is full at 200 items.
 
+## Slice 4 as built
+
+- A test (`src/core/knowledge/assessment.ts`, with core_16 slice 3): a test answered whole writes one `test` record of its spec's topics, its items and first tries and the median answer time (ref the spec's id), and keeps its best first-try share by test id (`tests`, an optional field of version 1, d069.3, fixture `knowledge.v1.tests.json`), never lowered and never folded, which the road reads. A teacher's mark writes one `teacher` record of its topics and what was marked (a node, a piece, or a quality such as `touch`), no items, the mark 1 to 4; a topic that is not a topic id is refused before it is saved. `ProfileService.addTestResult` and `addTeacherMark` keep them with the ladder and the axes raised and the recall cards they encompass pushed back, in one write; no screen calls them yet.
+- The ladder: a test at the content's share (90 percent) or a mark of 3 or 4 masters each of its topics, as slice 3 built; a test's answers count toward practised with the trainer's, the lesson's and recall's (`content/curriculum/knowledge.json`); a mark of 1 or 2 has the topic seen. The axes read neither yet.
+- `AX-3 provisional:` a test's first tries count as answers toward practised (AX-0: they are notes read and played at the first try, as a trainer's are; AX-1: the same 20 answers at 80 percent); a teacher's mark of any value has the topic seen (the teacher heard it played); a mark alone can still master a topic, as rule 3 says (AX-2: the teacher judges what the game cannot hear, and the mark is shown as the teacher's, never as the game's measure).
+
 ## Acceptance criteria
 
 - **core_14.AC1** The topic graph is built from the catalog, the lessons' needs and the encompassing links; a loop or an unknown id fails content loading with the ids named.
@@ -66,9 +72,12 @@ AX-0: a topic counts only by what was read and played. AX-1: the ladder rises by
 - **core_14.AC4** A topic's ladder rises by the content's rules and never falls, whatever later evidence says (a test with a bad run after a mastered topic).
 - **core_14.AC5** Each skill axis is a pure function of evidence and the content table, 0..100, with a best value that never falls.
 - **core_14.AC6** The knowledge document has `schemaVersion` 1, golden fixtures, and stays under its cap by folding old records into summaries that give the same ladder.
+- **core_14.AC7** A test answered whole and a teacher's mark each write one evidence record (a `test` record with its topics, items and first tries; a `teacher` record with its mark), and a test's best first-try share is kept, never lowered, after its records are folded.
 
 ## TODO
 
+- TODO(builder, R3): the teacher's screen (ft_1_26) gives a mark 1 to 4 per topic or node for touch, posture and expression and calls `ProfileService.addTeacherMark`, once the font and symbol layer plan lands; with an ergonomics review (d293).
+- TODO(architect, R3): settle slice 4's `AX-3 provisional` choices above; whether the axes read test records (reading, ear) and the teacher's marks (an expression axis, programme choice 7); a test whose own pass share is below the ladder's 0.9 passes on the road without mastering its topics.
 - TODO(builder, R3): the circle of fifths has no rounds, so it writes no evidence; when it asks questions (E3, E4, E5, E7), each round writes one record.
 - TODO(architect, R3): settle slice 2's `AX-3 provisional` choices above, the piece topics table first; whether a play's record should split by the bars that hold each topic; whether a fold should keep a `#retained` record (today it can fold one, and the next whole play while retained marks the piece again).
 - TODO(builder, R3): nothing reads the wrong keys per bar yet; the teacher's screen and the mistake markers (ft_1_32) could show which reason a bar's mistakes have.

@@ -18,7 +18,7 @@ export const ladderRulesSchema = strict({
   schemaVersion: z.literal(1),
   note: z.string().optional(),
   ladder: strict({
-    /** A first item answered (of any source); a lesson record or a medal is a lesson shown. */
+    /** A first item answered (of any source); a lesson record or a medal is a lesson shown; a teacher's mark is the topic heard. */
     seen: strict({ items: z.int().min(1) }),
     /** A medal of at least this colour for a lesson of the topic, or the first tries over these sources. */
     practised: strict({
@@ -92,7 +92,8 @@ function rungFrom(f: TopicFacts, rules: LadderRules): Mastery {
   const items = answers.reduce((n, s) => n + s.items, 0);
   if (f.medal >= MEDAL_RANK[rules.practised.medal] || (firstTry >= rules.practised.answers.firstTry && items > 0 && firstTry / items >= rules.practised.answers.share)) return 'practised';
   const asked = Object.values(t).reduce((n, s) => n + s.items, 0);
-  if (asked >= rules.seen.items || t.lesson !== undefined || f.medal > 0) return 'seen';
+  // `AX-3 provisional:` a teacher's mark of any value is the topic seen, since the teacher heard it played
+  if (asked >= rules.seen.items || t.lesson !== undefined || t.teacher !== undefined || f.medal > 0) return 'seen';
   return 'new';
 }
 

@@ -775,6 +775,19 @@ describe('ProfileService and the knowledge document (core_14, ft_1_39 slice 2)',
     expect(kept.skillBest?.theory).toBeGreaterThan(0);
   });
 
+  it('core_14.AC7 core_16.AC5 keeps a test\'s sitting and a teacher\'s mark as evidence, the test\'s best share never lowered', async () => {
+    const { service, repository } = await setup();
+    const spec = { id: 'steps-test', topics: ['D1', 'D2'], items: 10 };
+    expect(await service.addTestResult(spec, { at: '1998-10-05T12:00:00.000Z', items: 10, firstTry: 10 })).toBe(true);
+    expect(await service.addTestResult(spec, { at: '1998-10-06T12:00:00.000Z', items: 10, firstTry: 3 })).toBe(true);
+    expect(await service.addTestResult(spec, { at: '1998-10-07T12:00:00.000Z', items: 2, firstTry: 2 })).toBe(true);
+    expect(await service.addTeacherMark({ at: '1998-10-07T13:00:00.000Z', topics: ['P1'], ref: 'touch', mark: 4 })).toBe(true);
+    const kept = await repository.loadKnowledge(service.profile.id);
+    expect(kept.tests).toEqual({ 'steps-test': 1 });
+    expect(kept.evidence.map((e) => [e.source, e.firstTry])).toEqual([['test', 10], ['test', 3], ['teacher', 0]]);
+    expect(kept.ladder).toEqual({ D1: 'mastered', D2: 'mastered', P1: 'mastered' });
+  });
+
   it('core_14.AC6 an import over the active player brings its knowledge, and the next evidence is added to it, not to what was there', async () => {
     const { service, repository } = await setup();
     await service.keepLessonMedal('half-step', 'bronze');

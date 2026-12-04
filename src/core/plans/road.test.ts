@@ -104,3 +104,71 @@ describe('nothing is locked (core_16 rule 3, d305)', () => {
     expectTypeOf<'locked'>().not.toExtend<RoadState>();
   });
 });
+
+describe('tests on links and as nodes (core_16 rules 2 and 4, slice 3)', () => {
+  const tested = plan(
+    [lesson('a'), lesson('b'), { id: 'quiz', kind: 'test', ref: 'steps-test' }, { id: 'flag', kind: 'milestone', prize: 'lantern' }],
+    [{ from: 'a', to: 'b', kind: 'needs', test: 'steps-test' }, needs('b', 'quiz'), needs('quiz', 'flag')],
+  );
+
+  it('core_16.AC5 the node after a link with a test is suggested only once the test is passed; until then the test is the step suggested', () => {
+    const before = road(tested, { medals: { a: 'gold' } });
+    expect(before.suggested).toBeNull();
+    expect(before.suggestedTest).toEqual({ from: 'a', to: 'b', test: 'steps-test', state: 'suggested' });
+    expect(before.tests).toEqual([before.suggestedTest]);
+    expect(states(tested, { medals: { a: 'gold' } })).toMatchObject({ a: 'done', b: 'open', quiz: 'open' });
+    const after = road(tested, { medals: { a: 'gold' }, tests: new Set(['steps-test']) });
+    expect(after.suggested).toBe('b');
+    expect(after.suggestedTest).toBeNull();
+    expect(after.tests).toEqual([{ from: 'a', to: 'b', test: 'steps-test', state: 'passed' }]);
+  });
+
+  it('core_16.AC5 a link\'s test waits for the node before it, and a test passed first still needs that node', () => {
+    expect(road(tested).tests[0]?.state).toBe('open');
+    expect(road(tested).suggested).toBe('a');
+    // passed before a is done: b still waits for a, and the test node of the same spec is ahead of its needs
+    expect(states(tested, { tests: new Set(['steps-test']) })).toMatchObject({ a: 'suggested', b: 'open', quiz: 'ahead' });
+  });
+
+  it('core_16.AC3 a node done before its link\'s test is passed is ahead, and counts once the test is passed', () => {
+    expect(states(tested, { medals: { a: 'gold', b: 'gold' } })).toMatchObject({ b: 'ahead' });
+    expect(states(tested, { medals: { a: 'gold', b: 'gold' }, tests: new Set(['steps-test']) })).toMatchObject({ b: 'done', quiz: 'done', flag: 'done' });
+  });
+
+  it('core_16.AC5 a test node is done once its test is passed, and a milestone when what it needs is done', () => {
+    const other = plan(
+      [lesson('a'), { id: 'quiz', kind: 'test', ref: 'scale-test' }, { id: 'flag', kind: 'milestone' }],
+      [needs('a', 'quiz'), needs('quiz', 'flag')],
+    );
+    expect(states(other, { medals: { a: 'gold' } })).toMatchObject({ quiz: 'suggested', flag: 'open' });
+    expect(states(other, { medals: { a: 'gold' }, tests: new Set(['scale-test']) })).toMatchObject({ quiz: 'done', flag: 'done' });
+    // the caller may still name a test node done by its id
+    expect(states(other, { medals: { a: 'gold' }, done: new Set(['quiz']) })).toMatchObject({ quiz: 'done', flag: 'done' });
+  });
+
+  it('core_16.AC5 a group\'s link test holds for every node in it, and a ready node of the group before comes first', () => {
+    const years = plan(
+      [{ id: 'y1', kind: 'group' }, { id: 'y2', kind: 'group' }, lesson('a', 'y1'), lesson('loose', 'y1'), lesson('b', 'y2')],
+      [{ from: 'y1', to: 'y2', kind: 'needs', test: 'year-test' }],
+    );
+    const halfway = road(years, { medals: { a: 'gold' } });
+    expect(halfway.suggested).toBe('loose');
+    expect(halfway.tests[0]?.state).toBe('open');
+    const yearDone = road(years, { medals: { a: 'gold', loose: 'gold' } });
+    expect(yearDone.suggestedTest?.test).toBe('year-test');
+    expect(yearDone.nodes.find((n) => n.id === 'b')?.state).toBe('open');
+    expect(road(years, { medals: { a: 'gold', loose: 'gold' }, tests: new Set(['year-test']) }).suggested).toBe('b');
+  });
+
+  it('core_16.AC5 a link\'s ready test stands just before the node it leads to: a ready node earlier in the plan comes first', () => {
+    const two = plan([lesson('a'), lesson('x'), lesson('b')], [{ from: 'a', to: 'b', kind: 'needs', test: 'steps-test' }]);
+    expect(road(two, { medals: { a: 'gold' } }).suggested).toBe('x');
+    expect(road(two, { medals: { a: 'gold', x: 'gold' } }).suggestedTest?.to).toBe('b');
+  });
+
+  it('core_16.AC5 a test on a suggests link holds nothing back', () => {
+    const soft = plan([lesson('a'), lesson('b')], [{ from: 'a', to: 'b', kind: 'suggests', test: 'steps-test' }]);
+    expect(road(soft, { medals: { a: 'gold' } }).suggested).toBe('b');
+    expect(road(soft).tests).toEqual([]);
+  });
+});
