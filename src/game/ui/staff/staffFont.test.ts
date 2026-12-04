@@ -38,6 +38,12 @@ describe('the staff font (d288)', () => {
     expect(readFileSync('src/debugSetup.ts', 'utf8')).toContain('fontFamily: STAFF_FONT');
   });
 
+  it('d338 the game\'s own fields and tools over the canvas (a title, a name, the photo and book tools) write in the shipped font, never one of the computer', () => {
+    const computer = /(?:px|font:)\s*(?:monospace|system-ui|sans-serif|serif)\b|system-ui|sans-serif/;
+    const found = sources('src/game').flatMap((path) => readFileSync(path, 'utf8').split('\n').flatMap((line, i) => (computer.test(line) ? [`${path}:${i + 1}`] : [])));
+    expect(found).toEqual([]);
+  });
+
   it('ships every font file it loads, with the licence beside them', () => {
     const faces = staffFontFaces('/');
     expect(faces.map((f) => f.style).sort()).toEqual(['italic', 'italic', 'normal', 'normal']);

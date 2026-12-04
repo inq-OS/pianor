@@ -20,8 +20,8 @@ export type SharpPart =
   | { kind: 'ellipse'; cx: number; cy: number; rx: number; ry: number; fill?: number; stroke?: number; width?: number }
   /** Part of a circle's outline from angle `from` to `to` (radians, clockwise from three o'clock, as the canvas). */
   | { kind: 'arc'; cx: number; cy: number; r: number; from: number; to: number; width: number; stroke: number }
-  /** Letters or digits in the shipped font, bold: their capitals `cap` tall from `top`, centred on `x` (or starting at it). */
-  | { kind: 'text'; text: string; x: number; top: number; cap: number; fill: number; align?: 'center' | 'left' };
+  /** Letters or digits in the shipped font, bold (and `italic`, as the staff writes a dynamic): their capitals `cap` tall from `top`, centred on `x` (or starting at it). */
+  | { kind: 'text'; text: string; x: number; top: number; cap: number; fill: number; align?: 'center' | 'left'; italic?: boolean };
 
 export interface SharpIcon {
   readonly width: number;
@@ -35,12 +35,48 @@ export const loop = (points: readonly Pt[], width: number, stroke: number): Shar
 export const polygon = (points: readonly Pt[], fill: number): SharpPart => ({ kind: 'polygon', points, fill });
 export const ellipse = (cx: number, cy: number, rx: number, ry: number, look: { fill?: number; stroke?: number; width?: number }): SharpPart => ({ kind: 'ellipse', cx, cy, rx, ry, ...look });
 export const arc = (cx: number, cy: number, r: number, from: number, to: number, width: number, stroke: number): SharpPart => ({ kind: 'arc', cx, cy, r, from, to, width, stroke });
-export const text = (value: string, x: number, top: number, cap: number, fill: number, align: 'center' | 'left' = 'center'): SharpPart => ({ kind: 'text', text: value, x, top, cap, fill, align });
+export const text = (value: string, x: number, top: number, cap: number, fill: number, align: 'center' | 'left' = 'center', italic = false): SharpPart => ({ kind: 'text', text: value, x, top, cap, fill, align, ...(italic ? { italic } : {}) });
 export const pt = (x: number, y: number): Pt => ({ x, y });
 
-/** The canvas font of a sharp icon's letters with capitals `cap` tall, at `resolution` screen pixels to an art pixel: always the shipped font. */
-export function sharpIconFont(cap: number, resolution: number): string {
-  return `bold ${sharpFontSize(cap) * resolution}px ${STAFF_FONT}`;
+/** The canvas font of a sharp icon's letters with capitals `cap` tall, at `resolution` screen pixels to an art pixel: always the shipped font, its italic for a dynamic. */
+export function sharpIconFont(cap: number, resolution: number, italic = false): string {
+  return `${italic ? 'italic ' : ''}bold ${sharpFontSize(cap) * resolution}px ${STAFF_FONT}`;
+}
+
+/** `parts` moved and scaled: each point p goes to `to + (p - from) * k` (k > 0), every size and line `k` times as big. */
+export function scaleParts(parts: readonly SharpPart[], k: number, from: Pt, to: Pt): SharpPart[] {
+  const at = (p: Pt): Pt => pt(to.x + (p.x - from.x) * k, to.y + (p.y - from.y) * k);
+  return parts.map((part): SharpPart => {
+    switch (part.kind) {
+      case 'rect': {
+        const p = at(pt(part.x, part.y));
+        return { ...part, x: p.x, y: p.y, w: part.w * k, h: part.h * k, ...(part.round === undefined ? {} : { round: part.round * k }) };
+      }
+      case 'line': return { ...part, points: part.points.map(at), width: part.width * k };
+      case 'polygon': return { ...part, points: part.points.map(at), ...(part.holes ? { holes: part.holes.map((hole) => hole.map(at)) } : {}) };
+      case 'ellipse': {
+        const c = at(pt(part.cx, part.cy));
+        return { ...part, cx: c.x, cy: c.y, rx: part.rx * k, ry: part.ry * k, ...(part.width === undefined ? {} : { width: part.width * k }) };
+      }
+      case 'arc': {
+        const c = at(pt(part.cx, part.cy));
+        return { ...part, cx: c.x, cy: c.y, r: part.r * k, width: part.width * k };
+      }
+      case 'text': {
+        const p = at(pt(part.x, part.top));
+        return { ...part, x: p.x, top: p.y, cap: part.cap * k };
+      }
+    }
+  });
+}
+
+/** The box all of `parts` cover (`partBounds`), in art pixels. */
+export function partsBounds(parts: readonly SharpPart[]): { left: number; top: number; right: number; bottom: number } {
+  const boxes = parts.map(partBounds);
+  return {
+    left: Math.min(...boxes.map((b) => b.left)), top: Math.min(...boxes.map((b) => b.top)),
+    right: Math.max(...boxes.map((b) => b.right)), bottom: Math.max(...boxes.map((b) => b.bottom)),
+  };
 }
 
 /** The palette colours a shape is drawn in. */

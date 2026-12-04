@@ -3,7 +3,7 @@ import { pageOf } from '../core/layout/paging';
 import { rectCentre } from '../core/layout/rect';
 import { keyName } from '../core/song/outline';
 import type { Song } from '../core/song/schema';
-import { clipToWidth, wholeIfCut } from '../core/text/clip';
+import { clipToWidth, plateLabel, wholeIfCut } from '../core/text/clip';
 import { t } from '../core/text/strings';
 import { beatQuarters } from '../core/chart/time';
 import { beatTempo, tempoNote } from '../core/text/marks';
@@ -11,9 +11,9 @@ import { contextOf } from './context';
 import { songChartId } from './songCatalogue';
 import { startScene } from './scenes';
 import { C } from './ui/pixel/palette';
-import { drawnText, measure } from './ui/pixel/font';
+import { CAP_HEIGHT, sharpMeasure } from './ui/pixel/font';
 import { createBitmap } from './ui/pixel/bitmap';
-import { PixelImage, PixelText, pixelStars, type PixelButton } from './ui/pixel/PixelObjects';
+import { PixelImage, pixelStars, type PixelButton } from './ui/pixel/PixelObjects';
 import { drawPieceInfo } from './menu/PieceInfoCard';
 import { openTextField } from './ui/textField';
 import { PixelScene, type ToolbarItem } from './ui/pixel/PixelScene';
@@ -47,6 +47,8 @@ export class SongsScene extends PixelScene {
   private naming = false;
 
   protected override keyboardNavigation = true;
+  /** A screen of the application layer (d338): its words and icons sharp on the book's picture, the stars and the frame pixel. */
+  protected override sharpText = true;
 
   constructor() {
     super('songs');
@@ -161,9 +163,9 @@ export class SongsScene extends PixelScene {
     const parts = resolved.rows.filter((r) => r.depth === 0).length;
     const quarters = beatQuarters(song.meter);
     const facts = `${t('song.tempo', { note: tempoNote(quarters), bpm: beatTempo(song.bpm, quarters) })} ${keyName(song.key)}`;
-    const factsWidth = measure(drawnText(facts));
+    const factsWidth = sharpMeasure(facts);
     const room = width - factsWidth - 16;
-    const title = clipToWidth(song.title, room, (text) => measure(drawnText(text)));
+    const title = clipToWidth(song.title, room, sharpMeasure);
     const button = this.button({
       x: x - (factsWidth + 6) / 2, y, width: width - factsWidth - 6, height: CARD_HEIGHT / 2, label: title, look: 'ink', align: 'left', labelWidth: room,
       // a cut title's whole words in its tooltip
@@ -176,12 +178,14 @@ export class SongsScene extends PixelScene {
     const rule = createBitmap(width - 4, 1);
     rule.pixels.fill(C.umberLight);
     this.root.add(new PixelImage(this, left + 2, top + CARD_HEIGHT - 2, rule).setName('rowRule').setAlpha(0.6));
-    const factsText = new PixelText(this, right - factsWidth, top + 4, facts, { color: C.umberDark }).setName('songFacts');
+    const factsText = this.sceneText(right - factsWidth, top + 4, facts, { color: C.umberDark }).setName('songFacts');
     this.root.add(factsText);
     const record = profiles.recordFor(songChartId(song.id));
     const stars = pixelStars(this, this.root, left + 6, top + 19, record?.bestGrade ?? 0, { gap: 1, ink: true });
     const line = `${t('songs.written', { written: resolved.barsWritten, planned: resolved.bars })}, ${(parts === 1 ? t('songs.onePart') : t('songs.parts', { count: parts }))}`;
-    const written = new PixelText(this, left + 6, top + 31, clipToWidth(line, width - 12, (text) => measure(drawnText(text))), { color: C.umberDark }).setName('songWritten');
+    // the sharp letters are wider than the pixel font's: the line is shrunk before it is cut (d338)
+    const fit = plateLabel(line, width - 12, 1, sharpMeasure);
+    const written = this.sceneText(left + 6, top + 31 + ((1 - fit.scale) * CAP_HEIGHT) / 2, fit.text, { color: C.umberDark }).setScale(fit.scale).setName('songWritten');
     this.root.add(written);
     button.attach(factsText, written, ...stars);
     this.button({

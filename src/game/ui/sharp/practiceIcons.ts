@@ -69,7 +69,8 @@ const handRight = (): Parts => [
   polygon([pt(2.3, 4.6), pt(10, 4.6), pt(9.7, 8.2), pt(8.8, 10), pt(3.2, 10), pt(2.2, 7.2)], W),
 ];
 
-const mirrored = (width: number, parts: Parts): Parts => parts.map((part): SharpPart => {
+/** `parts` mirrored left to right in a box `width` wide. */
+export const mirrored = (width: number, parts: Parts): Parts => parts.map((part): SharpPart => {
   const flip = (p: Pt) => pt(width - p.x, p.y);
   switch (part.kind) {
     case 'line': return { ...part, points: part.points.map(flip) };

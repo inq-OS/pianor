@@ -112,7 +112,7 @@ function drawPart(context: CanvasRenderingContext2D, part: SharpPart, paint: (in
       if (colour === null) return;
       // the letters at the canvas's own resolution, not scaled up, so the font draws them at their size
       context.setTransform(1, 0, 0, 1, 0, 0);
-      context.font = sharpIconFont(part.cap, resolution);
+      context.font = sharpIconFont(part.cap, resolution, part.italic === true);
       context.textAlign = part.align === 'left' ? 'left' : 'center';
       context.textBaseline = 'alphabetic';
       context.fillStyle = colour;

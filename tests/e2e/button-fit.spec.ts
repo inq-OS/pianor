@@ -174,3 +174,43 @@ test.describe('sharp labels on the admin, teacher and name screens (d338)', () =
     });
   }
 });
+
+/** The place on the screen of a note's head in the piece maker, as the mouse clicks it. */
+async function notePoint(page: Page, place: { bar: number; start: number; step: string }): Promise<{ x: number; y: number }> {
+  return page.evaluate((p) => {
+    const at = window.__game.scene.getScene('editor').pointForNote({ hand: 'RH', octave: 4, ...p }) as { x: number; y: number };
+    const canvas = document.querySelector('canvas')!;
+    const rect = canvas.getBoundingClientRect();
+    return { x: rect.left + (at.x / canvas.width) * rect.width, y: rect.top + (at.y / canvas.height) * rect.height };
+  }, place);
+}
+
+test.describe('sharp labels on the piece maker and the piece lists (d338)', () => {
+  for (const lang of ['en', 'et'] as const) {
+    test(`every label fits inside its button and no two texts overlap on the piece maker, its leave panel, the pieces, the song book and a song in ${lang}`, async ({ page }) => {
+      test.setTimeout(120_000);
+      const errors = await openGame(page, '?device=virtual', lang);
+      const found: string[] = [];
+      for (const key of ['pieces', 'songs']) {
+        found.push(...(await show(page, key)));
+        found.push(...(await overlapping(page, key)));
+      }
+      // a song's rows write a folded row's count and a notice over its name and fold buttons on purpose: only the labels are held
+      found.push(...(await show(page, 'song', { songId: 'morning-song' })));
+      found.push(...(await show(page, 'editor')));
+      // a note written and selected: the band holds the note's tools, and its bubble opens on it
+      const note = await notePoint(page, { bar: 0, start: 0, step: 'G' });
+      await page.mouse.click(note.x, note.y, { button: 'middle' });
+      await page.mouse.click(note.x, note.y);
+      found.push(...(await overflowing(page, 'editor')), ...(await offScreen(page, 'editor')));
+      await page.mouse.click(note.x, note.y, { button: 'right' });
+      found.push(...(await overflowing(page, 'editor')), ...(await offScreen(page, 'editor')));
+      await page.keyboard.press('Escape');
+      await page.evaluate(() => (window.__game.scene.getScene('editor') as unknown as { scene: { launch(key: string): void } }).scene.launch('editorLeave'));
+      await waitForScene(page, 'editorLeave');
+      found.push(...(await overflowing(page, 'editorLeave')), ...(await offScreen(page, 'editorLeave')));
+      expect(found).toEqual([]);
+      expectNoErrors(errors);
+    });
+  }
+});

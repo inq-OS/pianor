@@ -22,6 +22,8 @@ const GAP = 3;
 export class EditorLeaveScene extends PixelScene {
   protected override framed = false;
   protected override keyboardNavigation = true;
+  /** A panel of the piece maker, of the application layer (d338): its words sharp, its plates pixel. */
+  protected override sharpText = true;
   private stay: PixelButton | undefined;
 
   constructor() {
