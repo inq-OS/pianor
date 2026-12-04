@@ -22,7 +22,7 @@ import { addEvidence, emptyKnowledge, KNOWLEDGE_CAP, keepMedal, type Knowledge }
 import { raiseKnowledge } from '../../core/knowledge/skills';
 import type { RecallCard } from '../../core/recall/cards';
 import { addCards } from '../../core/recall/recall';
-import { KNOWLEDGE_RULES } from '../lessonContent';
+import { KNOWLEDGE_RULES, RECALL_CREDIT } from '../lessonContent';
 import type { Medal } from '../../core/learn/progress';
 import { staffSettingsSchema, type StaffSettings } from '../../core/layout/staffSettings';
 import { DEFAULT_DURATION_HELP, durationHelpSchema, type DurationHelp } from '../../core/layout/durationHelp';
@@ -647,11 +647,12 @@ export class ProfileService {
 
   /**
    * Keep finished evidence records (core_14 rule 2) for the active player, with the ladder and the skill axes' best values
-   * raised (core_14.AC4, AC5); false when the save failed (they still count for this session).
+   * raised (core_14.AC4, AC5) and the recall cards they encompass pushed back (core_15.AC3), in one write; false when the
+   * save failed (they still count for this session).
    */
   async addEvidence(records: readonly Evidence[]): Promise<boolean> {
     if (records.length === 0) return true;
-    return (await this.updateKnowledge((k) => addEvidence(k, records, KNOWLEDGE_CAP, RAISE))).saved;
+    return (await this.updateKnowledge((k) => addEvidence(k, records, KNOWLEDGE_CAP, RAISE, RECALL_CREDIT))).saved;
   }
 
   /**

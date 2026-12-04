@@ -6,7 +6,7 @@
  */
 import { z } from 'zod';
 import { median } from '../median';
-import { addEvidence, KNOWLEDGE_CAP, type Knowledge, type KnowledgeCap, type Raise } from '../knowledge/knowledge';
+import { addEvidence, KNOWLEDGE_CAP, type Credit, type Knowledge, type KnowledgeCap, type Raise } from '../knowledge/knowledge';
 import type { Evidence } from '../knowledge/evidence';
 import type { CardKind, RecallCard, RecallReview } from './cards';
 import { nextSchedule, type Rating } from './fsrs';
@@ -22,6 +22,12 @@ export const recallConfigSchema = z.object({
   firstReviewDays: z.int().min(0).max(30),
   /** Right the first time: hard when slower than `hardAbove` times the kind's median, easy when faster than `easyBelow` times it. */
   rating: z.object({ hardAbove: z.number().gt(1), easyBelow: z.number().gt(0).lt(1) }).strict(),
+  /**
+   * Credit down the encompassing links (rule 4, `credit.ts`): the weight of a record on a card's own topic, and the power of
+   * the share of a card's interval gone that scales a credit (1: credit at half the interval is half). Optional, so a file
+   * from before it still loads; without it no credit flows.
+   */
+  credit: z.object({ sameTopic: z.number().min(0).max(1), earlyPower: z.number().positive().max(10) }).strict().optional(),
 }).strict();
 
 export type RecallConfig = z.infer<typeof recallConfigSchema>;
@@ -77,21 +83,25 @@ export function addCards(knowledge: Knowledge, cards: readonly RecallCard[]): Kn
   return fresh.length === 0 ? knowledge : { ...knowledge, cards: [...cardsOf(knowledge), ...fresh] };
 }
 
-/** How a review is kept: the log's cap, the evidence's cap, and `raise` (core_14's ladder and axes, run before records fold). */
+/**
+ * How a review is kept: the log's cap, the evidence's cap, `raise` (core_14's ladder and axes, run before records fold) and
+ * `credit` (the cards its topic encompasses pushed back, rule 4).
+ */
 export interface ReviewOptions {
   readonly reviewCap?: number;
   readonly evidenceCap?: KnowledgeCap;
   readonly raise?: Raise;
+  readonly credit?: Credit;
 }
 
 /**
  * A card answered: rated from the answer against the player's median for its kind, rescheduled by FSRS, kept in the log (at
  * most `reviewCap` reviews) and written as one `recall` evidence record of the card's topic (one item; a first try only when
  * right at once without a hint) through `addEvidence` with `raise`, so a rung the review reaches is kept before any record
- * folds. Throws, naming the card, when it is not held.
+ * folds, and with `credit`, so the other cards it encompasses are pushed back. Throws, naming the card, when it is not held.
  */
 export function reviewCard(knowledge: Knowledge, cardId: string, answer: RecallAnswer, config: RecallConfig, options: ReviewOptions = {}): { knowledge: Knowledge; rating: Rating } {
-  const { reviewCap = REVIEW_LOG_CAP, evidenceCap = KNOWLEDGE_CAP, raise } = options;
+  const { reviewCap = REVIEW_LOG_CAP, evidenceCap = KNOWLEDGE_CAP, raise, credit } = options;
   const card = cardsOf(knowledge).find((c) => c.id === cardId);
   if (!card) throw new Error(`recall: no card ${cardId}`);
   const rating = rateAnswer(answer, kindMedian(knowledge, card.ask.kind), config.rating);
@@ -102,12 +112,12 @@ export function reviewCard(knowledge: Knowledge, cardId: string, answer: RecallA
     firstTry: answer.firstTry && !answer.hint ? 1 : 0, latencyMs: Math.round(answer.latencyMs),
   };
   const reviews = [...(knowledge.reviews ?? []), review];
-  const next: Knowledge = {
-    ...addEvidence(knowledge, [evidence], evidenceCap, raise),
+  const reviewed: Knowledge = {
+    ...knowledge,
     cards: cardsOf(knowledge).map((c) => (c.id === card.id ? { ...c, fsrs } : c)),
     reviews: reviews.slice(Math.max(0, reviews.length - reviewCap)),
   };
-  return { knowledge: next, rating };
+  return { knowledge: addEvidence(reviewed, [evidence], evidenceCap, raise, credit), rating };
 }
 
 /**
