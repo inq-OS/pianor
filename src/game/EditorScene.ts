@@ -33,7 +33,7 @@ import { cursorAfter, cursorOf, type StaffMode } from '../core/editor/playEntry'
 import type { NoteEvent } from '../core/judge/types';
 import { hitTest, placeClick, pointOf, targetOf, type ActionTarget, type EntryMode, type Hit } from '../core/editor/hitTest';
 import { barBoxes, barsInRect, drawnWhileWriting, editorStaff, firstBarOfPage, keyNameSpot, pageOfBar, repeatPreview, shadowsFor, snapBar, targetBox } from '../core/editor/staff';
-import { onRepeatHandle, repeatCopies, repeatHandleBox } from '../core/editor/repeatHandle';
+import { onRepeatHandle, repeatCopies, repeatGhostBoxes, repeatHandleBox } from '../core/editor/repeatHandle';
 import chordsJson from '../../content/trainer/chords.json';
 import { nameChord } from '../core/trainer/chordNamer';
 import { chordLabel, loadChordContent } from '../core/trainer/chordTrainer';
@@ -1035,9 +1035,8 @@ export class EditorScene extends PixelScene {
     drag.copies = copies;
     this.repeatGhost ??= this.add.graphics().setDepth(5);
     this.repeatGhost.clear().setX(this.staffLeft);
-    const length = drag.range.to - drag.range.from + 1;
-    for (const box of barBoxes(this.layout, { from: drag.range.to + 1, to: drag.range.to + copies * length })) {
-      if (box.page === this.page) this.repeatGhost.lineStyle(1, DEFAULT_THEME.cursor, 0.7).strokeRect(box.x1, this.staffTop + box.y1, box.x2 - box.x1, box.y2 - box.y1);
+    for (const box of repeatGhostBoxes(this.layout, drag.range, copies, this.page)) {
+      this.repeatGhost.lineStyle(1, DEFAULT_THEME.cursor, 0.7).strokeRect(box.x1, this.staffTop + box.y1, box.x2 - box.x1, box.y2 - box.y1);
     }
     this.say(copies > 0 ? t('editor.dragRepeat.copies', { n: copies }) : t('editor.dragRepeat.none'), MESSAGE_MS);
   }

@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "note": "The skill axes (core_14 rule 5): each axis is the weighted mean of its feeds, 0 to 100. A share feed is the first-try share of its sources' records on its topics, times the part of `full` items answered (a feed with no items is left out); a ladder feed is the mean rung of its topics (new 0, mastered 100); a retained feed counts the pieces retained, `full` of them for 100. AX-3 provisional: the six axes, their feeds and every number. Rhythm reads piece records on area C, which only Tempo plays write (Wait mode does not judge rhythm).",
+  "axes": [
+    { "id": "reading", "feeds": [
+      { "measure": "share", "sources": ["trainer", "lesson", "recall"], "areas": ["B"], "full": 200 },
+      { "measure": "share", "sources": ["piece"], "areas": ["B"], "full": 200 }
+    ] },
+    { "id": "rhythm", "feeds": [
+      { "measure": "share", "sources": ["piece"], "areas": ["C"], "full": 200 }
+    ] },
+    { "id": "technique", "feeds": [
+      { "measure": "share", "sources": ["trainer"], "areas": ["E", "G"], "full": 200 },
+      { "measure": "share", "sources": ["piece"], "areas": ["P"], "full": 200 }
+    ] },
+    { "id": "ear", "feeds": [
+      { "measure": "share", "sources": ["trainer", "recall"], "areas": ["O"], "full": 200 }
+    ] },
+    { "id": "theory", "feeds": [
+      { "measure": "ladder", "areas": ["D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N"] }
+    ] },
+    { "id": "repertoire", "feeds": [
+      { "measure": "retained", "full": 9 }
+    ] }
+  ]
+}
