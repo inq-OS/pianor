@@ -2,8 +2,10 @@ import Phaser from 'phaser';
 import { wrapToWidth } from '../../../core/text/clip';
 import { SHARP_RUN_GAP, sharpLineWidth, sharpMetrics, sharpRuns, sharpRunWidth } from '../../../core/text/sharpText';
 import { STAFF_FONT } from '../staff/staffFont';
-import { CAP_HEIGHT, LINE_GAP, LINE_HEIGHT, TAIL, measure, renderMarks, renderText, type TextOptions } from './font';
-import { css } from './palette';
+import { SharpImage } from '../sharp/SharpImage';
+import { sharpMark } from '../sharp/markShapes';
+import { CAP_HEIGHT, LETTER_GAP, LINE_GAP, LINE_HEIGHT, TAIL, glyphFor, measure, renderMarks, renderText, type TextOptions } from './font';
+import { C, css } from './palette';
 import { PixelImage, type PixelText } from './PixelObjects';
 
 /** The sharp text's lines on the pixel font's rows: capitals 7 tall, lines 11 apart (`sharpMetrics`). */
@@ -36,8 +38,9 @@ export function sharpWrap(text: string, maxWidth: number): string[] {
  * `PixelText` so a screen switches from one to the other without moving anything: its position is the top-left of the
  * first line's capitals, its `width` and `height` are art pixels before any scale, its lines stand on the pixel font's rows
  * and wrap at `maxWidth`. Each run of letters is a Phaser text rendered at the screen's own resolution (`zoom` screen pixels
- * to an art pixel, times its own scale), so it stays sharp under the root's zoom, as the chord wheel's words are; a symbol
- * the font has not (♭ ✓ ▲) keeps its pixel glyph inside the line. The text is drawn as written in every language (AX-3
+ * to an art pixel, times its own scale), so it stays sharp under the root's zoom, as the chord wheel's words are; a mark
+ * the font has not (✓ ✗ ▲ ↻ ♩ ♭, `markShapes.ts`) is drawn as a sharp shape in its pixel glyph's box, and any other symbol
+ * keeps its pixel glyph inside the line. The text is drawn as written in every language (AX-3
  * provisional: no small capitals, which the pixel font draws for Estonian, d086).
  */
 export class SharpText extends Phaser.GameObjects.Container {
@@ -98,7 +101,7 @@ export class SharpText extends Phaser.GameObjects.Container {
   /** Lay the text out again: its lines, their runs of letters (Phaser texts) and symbols (pixel glyphs). */
   private build(): void {
     this.removeAll(true);
-    const { color, shadow, maxWidth, align, accents } = this.options;
+    const { color, shadow, maxWidth, align } = this.options;
     this.lines = maxWidth === undefined ? this.text.split('\n') : wrapToWidth(this.text, maxWidth, sharpMeasure);
     this.lineWidths = this.lines.map(sharpMeasure);
     const inner = Math.max(1, ...this.lineWidths);
@@ -119,8 +122,7 @@ export class SharpText extends Phaser.GameObjects.Container {
           }).setOrigin(0, 0));
           x += width + SHARP_RUN_GAP;
         } else {
-          const glyphs = shadow === undefined ? renderMarks(run.text, color, accents) : renderText(run.text, { color, shadow });
-          this.add(new PixelImage(this.scene, x, top, glyphs));
+          this.addSymbols(run.text, x, top, resolution);
           x += measure(run.text) + SHARP_RUN_GAP;
         }
       }
@@ -129,5 +131,34 @@ export class SharpText extends Phaser.GameObjects.Container {
     this.setSize(inner + extra, height);
     const last = this.lines[this.lines.length - 1] ?? '';
     this.letterBox = { left: 0, top: 0, right: inner, bottom: height - TAIL + (TAILED.test(last) ? TAIL : 0) };
+  }
+
+  /**
+   * A run of symbols from (x, top): each mark with a sharp shape drawn sharp in its glyph's box (in its accent colour, as
+   * `renderMarks` colours it, or with the text's shadow), the others as the pixel font's glyphs.
+   */
+  private addSymbols(text: string, x: number, top: number, resolution: number): void {
+    const { color, shadow, accents } = this.options;
+    let pending = '';
+    let pendingX = x;
+    const flush = () => {
+      if (pending === '') return;
+      this.add(new PixelImage(this.scene, pendingX, top, shadow === undefined ? renderMarks(pending, color, accents) : renderText(pending, { color, shadow })));
+      pending = '';
+    };
+    for (const ch of text) {
+      const shape = sharpMark(ch);
+      if (shape) {
+        flush();
+        if (shadow !== undefined) this.add(new SharpImage(this.scene, x + SHADOW_OFFSET, top + SHADOW_OFFSET, shape, new Map([[C.white, shadow]]), resolution));
+        const shown = shadow === undefined ? (accents?.[ch] ?? color) : color;
+        this.add(new SharpImage(this.scene, x, top, shape, new Map([[C.white, shown]]), resolution));
+      } else {
+        if (pending === '') pendingX = x;
+        pending += ch;
+      }
+      x += glyphFor(ch).width + LETTER_GAP;
+    }
+    flush();
   }
 }

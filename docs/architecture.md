@@ -71,7 +71,7 @@ src/
                          every scene key with the data its init takes, and startScene checks both (Esc goes through back())
     ui/pixel/            The pixel-art kit: palette, font, sprites, PixelScene (base of every scene; topBar for the play screens), PixelObjects
                          SharpText: the application layer's words in the shipped clear font on the pixel font's rows (d338); a screen opts in with `sharpText`
-    ui/sharp/            The application layer's sharp icons (d338): flat shapes as data by the pixel icon's name (`iconId.ts`), drawn by SharpImage at the screen's resolution; a sharp screen's buttons use them
+    ui/sharp/            The application layer's sharp icons (d338): flat shapes as data by the pixel icon's name (`iconId.ts`), drawn by SharpImage at the screen's resolution; a sharp screen's buttons use them. One file per family, registered in `sharpIcons.ts`; `markShapes.ts` holds the marks of play (✓ ✗ ▲ ↻ ♩ ♭) a sharp line draws in place of their pixel glyphs
     ui/pixel/paint/      Painting a picture from a set in metres: ray caster, painter (light, shadow, outline), materials,
                          noise, and bringing full colour down to a palette (d111). No Phaser, no DOM: it runs in Node at build time
     ui/pixel/keri/       Keri's painted pictures: the room (roomSet, roomPicture), the map (mapPicture), the knoll

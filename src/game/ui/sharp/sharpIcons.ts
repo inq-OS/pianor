@@ -1,5 +1,7 @@
 import { BAR_NUMBER_MODES } from '../../../core/layout/barNumbers';
 import { ICON_SHAPES } from './iconShapes';
+import { PRACTICE_ICON_SHAPES } from './practiceIcons';
+import { TRAINER_ICON_SHAPES } from './trainerIcons';
 import {
   accidentalShape, ambienceShape, barNumbersShape, barsShape, beatLaneShape, chordLabelsShape, durationShape, effectsShape, fingersShape, followShape, keyLightsAfterShape,
   keyLightsShape, learnHandsShape, learnStepShape, linesShape, liveTempoShape, markersFromShape, markersShape, musicShape, namingShape, paceClickShape, scoreShape,
@@ -21,6 +23,7 @@ const MARKS = ['off', 'ghost', 'band', 'both'] as const;
 
 const SHAPES: ReadonlyMap<string, () => SharpIcon> = new Map<string, () => SharpIcon>([
   ...Object.entries(ICON_SHAPES),
+  ...Object.entries({ ...PRACTICE_ICON_SHAPES, ...TRAINER_ICON_SHAPES }),
   ...family('score', ['off', 'colour', 'number'] as const, scoreShape),
   ...family('staffGap', ['short', 'wide'] as const, staffGapShape),
   ...family('lines', [1, 2, 3, 4, 'all'] as const, linesShape),

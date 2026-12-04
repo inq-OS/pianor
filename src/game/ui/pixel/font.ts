@@ -15,7 +15,7 @@ export const CELL_HEIGHT = CAP_HEIGHT + TAIL;
 /** Space between two lines of text, below the cell. */
 export const LINE_GAP = 2;
 export const LINE_HEIGHT = CELL_HEIGHT + LINE_GAP;
-const LETTER_GAP = 1;
+export const LETTER_GAP = 1;
 const SPACE_WIDTH = 3;
 /**
  * Small capitals (d086): five rows tall, standing on the baseline, for the lowercase letters of a text drawn in small

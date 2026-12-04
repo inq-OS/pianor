@@ -14,7 +14,7 @@ import { contextOf } from './context';
 import { watchKeyBash } from './practice/bashDoor';
 import { drawMedalClef } from './practice/prizeGlyphs';
 import { C } from './ui/pixel/palette';
-import { PixelImage, PixelText } from './ui/pixel/PixelObjects';
+import { PixelImage } from './ui/pixel/PixelObjects';
 import { createBitmap, type Bitmap } from './ui/pixel/bitmap';
 import { keyPictogram, type KeyPictogram } from '../core/layout/keyPictogram';
 import { MARK } from '../core/text/marks';
@@ -62,6 +62,8 @@ const OVER_DEPTH = 20;
  * theory XP is saved at once. The rules are `core/lessons/run.ts`; this scene plays, lights and draws them.
  */
 export class LessonScene extends PixelScene {
+  /** A screen of the application layer (d338): its words and icons sharp, Kiur, the frame and the prizes pixel. */
+  protected override sharpText = true;
   protected override keyboardNavigation = false;
 
   private lesson!: Lesson;
@@ -215,7 +217,7 @@ export class LessonScene extends PixelScene {
       // the term in words where the lesson teaches it (Show), its mark after: ½ or 1 (d312)
       // AX-3 provisional: the words stay in Show only; TODO(architect) in ft_1_39
       const text = words ? t(mark.kind === 'half' ? 'lessons.mark.half' : 'lessons.mark.whole') : mark.kind === 'half' ? MARK.half : MARK.whole;
-      const label = new PixelText(this, 0, 0, text, { color: mark.kind === 'half' ? C.red : C.blue });
+      const label = this.sceneText(0, 0, text, { color: mark.kind === 'half' ? C.red : C.blue });
       return [{ mark, a, b, label, from: Math.round(a.x * k - S * 0.3), to: Math.round(b.x * k + S * 0.3), width: label.width }];
     });
     const sides = markSides(placed);
@@ -260,7 +262,7 @@ export class LessonScene extends PixelScene {
     layer.add(g);
     g.fillStyle(wrong ? WRONG_FILL : QUESTION_FILL, 1);
     g.fillRect(x, y1, w, y2 - y1);
-    const mark = new PixelText(this, 0, 0, '?', { color: wrong ? C.red : C.blue });
+    const mark = this.sceneText(0, 0, '?', { color: wrong ? C.red : C.blue });
     mark.setScale(2);
     mark.setPosition(Math.round(x + w / 2 - mark.width), Math.round((y1 + y2) / 2 - mark.height));
     layer.add(mark);
@@ -292,7 +294,7 @@ export class LessonScene extends PixelScene {
     const layer = this.overStaff();
     layer.add(this.parchmentCard(rect, 3));
     if (!keys || !mark) return;
-    const sign = new PixelText(this, 0, 0, mark.kind === 'half' ? MARK.half : MARK.whole, { color: mark.kind === 'half' ? C.red : C.blue });
+    const sign = this.sceneText(0, 0, mark.kind === 'half' ? MARK.half : MARK.whole, { color: mark.kind === 'half' ? C.red : C.blue });
     const total = sign.width + 4 + keys.width;
     const x = Math.round(width / 2 - total / 2), y = rect.y + 4;
     sign.setPosition(x, y + Math.round((keys.height - sign.height) / 2));

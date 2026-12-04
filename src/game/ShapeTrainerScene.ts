@@ -53,6 +53,8 @@ const CHORDS = loadChordContent(chordsJson);
 const MOST_SHARPS = 7;
 
 export class ShapeTrainerScene extends PixelScene {
+  /** A screen of the application layer (d338): its words and icons sharp, Kiur, the frame and the prizes pixel. */
+  protected override sharpText = true;
   protected override keyboardNavigation = false;
 
   private choice: ShapeChoice = { fifths: 0, mode: 'major', shape: 'scale', hand: 'RH' };

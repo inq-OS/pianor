@@ -86,6 +86,8 @@ function avoidWindows(charts: readonly Chart[]): Set<string> {
  * scene draws and forwards.
  */
 export class FirstSightScene extends PixelScene {
+  /** A screen of the application layer (d338): its words and icons sharp, Kiur, the frame and the prizes pixel. */
+  protected override sharpText = true;
   protected override keyboardNavigation = false;
 
   private frame!: Frame;

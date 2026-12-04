@@ -31,6 +31,8 @@ export interface AnalyzeData {
  * first time). All numbers come from the practice log through the pure functions in `core/analysis`.
  */
 export class AnalyzeScene extends PixelScene {
+  /** A screen of the application layer (d338): its words and icons sharp, Kiur, the frame and the prizes pixel. */
+  protected override sharpText = true;
   private chartId = '';
   /** The weakest section whose graph is shown (index into the cards). */
   private selected = 0;

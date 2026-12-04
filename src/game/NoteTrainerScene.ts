@@ -45,6 +45,8 @@ const steps = loadTrainerSteps(stepsJson).steps;
  * Each right name's XP is saved to the active profile at once (ft_0_17.AC3).
  */
 export class NoteTrainerScene extends PixelScene {
+  /** A screen of the application layer (d338): its words and icons sharp, Kiur, the frame and the prizes pixel. */
+  protected override sharpText = true;
   protected override keyboardNavigation = false;
 
   private stepIndex = 0;
