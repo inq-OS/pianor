@@ -64,7 +64,7 @@ describe('a failure at start or later is never a blank or silent page', () => {
     expect(added).toHaveLength(1);
     expect(added[0]!.style.position).toBe('fixed');
     expect(added[0]!.style.inset).toBe('0');
-    expect(added[0]!.textContent).toContain('⚠');
+    expect(added[0]!.textContent).toContain('!');
     expect(added[0]!.textContent).toContain('Reload');
   });
 
@@ -74,7 +74,7 @@ describe('a failure at start or later is never a blank or silent page', () => {
     notices.mark();
     notices.mark();
     expect(added).toHaveLength(1);
-    expect(added[0]!.textContent).toBe('⚠');
+    expect(added[0]!.textContent).toBe('!');
     expect(added[0]!.attributes['aria-label']).toBe('Trouble');
     expect(added[0]!.style.pointerEvents).toBe('none');
     expect(added[0]!.style.inset).toBeUndefined();

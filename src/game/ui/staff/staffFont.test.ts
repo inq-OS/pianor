@@ -24,6 +24,20 @@ describe('the staff font (d288)', () => {
     expect(STAFF_FONT.startsWith('"Pianor Mono"')).toBe(true);
   });
 
+  it('d288 the texts drawn by the page itself (the on-screen keys, the boot and start notices, the too-small cover, the debug button) use the shipped font, the generic fallback only after it', () => {
+    const page = ['src/main.ts', 'src/startNotice.ts', 'src/debugSetup.ts', 'src/io/mock/OnScreenKeyboard.ts'];
+    for (const path of page) {
+      const source = readFileSync(path, 'utf8');
+      expect(source, path).not.toMatch(/font:\s*['"`][^'"`]*\b(monospace|sans-serif|serif)\b/);
+      expect(source, path).not.toMatch(/fontFamily:\s*['"`](?!"Pianor Mono")/);
+    }
+    // io may not import game, so the key labels name the family themselves; it must be the shipped one
+    expect(readFileSync('src/io/mock/OnScreenKeyboard.ts', 'utf8')).toContain(`fontFamily: '${STAFF_FONT}'`);
+    expect(readFileSync('src/main.ts', 'utf8')).toContain('fontFamily: STAFF_FONT');
+    expect(readFileSync('src/startNotice.ts', 'utf8')).toContain('fontFamily: STAFF_FONT');
+    expect(readFileSync('src/debugSetup.ts', 'utf8')).toContain('fontFamily: STAFF_FONT');
+  });
+
   it('ships every font file it loads, with the licence beside them', () => {
     const faces = staffFontFaces('/');
     expect(faces.map((f) => f.style).sort()).toEqual(['italic', 'italic', 'normal', 'normal']);
