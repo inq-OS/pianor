@@ -4,6 +4,7 @@ import progressionJson from '../../content/curriculum/progression.json';
 import curriculumV1 from '../fixtures/saves/documents/curriculum.v1.json';
 import curriculumV1KeyLights from '../fixtures/saves/documents/curriculum.v1.keylights.json';
 import curriculumV1Pieces from '../fixtures/saves/documents/curriculum.v1.pieces.json';
+import curriculumV1OwnPlan from '../fixtures/saves/documents/curriculum.v1.own-plan.json';
 import curriculumV1Plans from '../fixtures/saves/documents/curriculum.v1.plans.json';
 import knowledgeV1 from '../fixtures/saves/documents/knowledge.v1.json';
 import knowledgeV1Ladder from '../fixtures/saves/documents/knowledge.v1.ladder.json';
@@ -179,6 +180,18 @@ describe('core_11.AC1: a player is five documents, each with its own version', (
       expect(readDocument(curriculumDocument, JSON.stringify({ ...curriculumV1Plans, assignments: [{ ...assignment, ...wrong }] })), JSON.stringify(wrong)).toMatchObject({ ok: false });
     }
     expect(readDocument(curriculumDocument, JSON.stringify({ ...curriculumV1Plans, plans: [{ plan: '' }] }))).toMatchObject({ ok: false });
+  });
+
+  it('core_16.AC7 golden: a plan copied from a template is an optional field of a curriculum plan entry (d069.3), tagged with its template and version', () => {
+    const read = curriculumDocument.parse(JSON.stringify(curriculumV1OwnPlan));
+    expect(pretty(curriculumDocument.serialize(read))).toBe(fileText(curriculumV1OwnPlan));
+    expect(read.plans?.[0]?.own).toMatchObject({ id: 'mias-plan', template: 'lesson-book', templateVersion: 1 });
+    expect(readDocument(curriculumDocument, JSON.stringify({ ...curriculumV1OwnPlan, plans: [{ plan: 'x', own: { schemaVersion: 1, id: 'Bad Id', nodes: [], links: [] } }] }))).toMatchObject({ ok: false });
+    // the plan's own checks run on read too: a loop of needs, or a link to a node it does not hold, is refused
+    const own = (links: object[]) => JSON.stringify({ ...curriculumV1OwnPlan, plans: [{ plan: 'x', own: { schemaVersion: 1, id: 'x', nodes: [{ id: 'a', kind: 'lesson', ref: 'a' }, { id: 'b', kind: 'lesson', ref: 'b' }], links } }] });
+    expect(readDocument(curriculumDocument, own([{ from: 'a', to: 'b', kind: 'needs' }, { from: 'b', to: 'a', kind: 'needs' }]))).toMatchObject({ ok: false });
+    expect(readDocument(curriculumDocument, own([{ from: 'a', to: 'c', kind: 'needs' }]))).toMatchObject({ ok: false });
+    expect(readDocument(curriculumDocument, own([{ from: 'a', to: 'b', kind: 'needs' }]))).toMatchObject({ ok: true });
   });
 
   it('ft_Y_06 golden: the key-light policy is an optional field of the curriculum version 1 (d069.3), and a wrong one is refused', () => {

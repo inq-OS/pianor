@@ -1,4 +1,4 @@
-// Covers core_16.AC3, core_16.AC7.
+// Covers core_16.AC3, core_16.AC8.
 import { describe, expect, it } from 'vitest';
 import { checkPlan, type Plan } from './plan.ts';
 import { earnedPrizes, newPrizes } from './prize.ts';
@@ -24,7 +24,7 @@ const plan: Plan = checkPlan({
 const prizes = (progress: RoadProgress) => earnedPrizes(plan, road(plan, progress));
 
 describe('milestones and their prizes (core_16 rules 1 and 4, slice 3)', () => {
-  it('core_16.AC7 a milestone\'s prize is earned once what it needs is done, and names what was played to earn it', () => {
+  it('core_16.AC8 a milestone\'s prize is earned once what it needs is done, and names what was played to earn it', () => {
     expect(prizes({})).toEqual([]);
     expect(prizes({ medals: { a: 'bronze', b: 'bronze' } })).toEqual([]);
     expect(prizes({ medals: { a: 'bronze', b: 'bronze' }, tests: new Set(['steps-test']) })).toEqual([
@@ -38,7 +38,7 @@ describe('milestones and their prizes (core_16 rules 1 and 4, slice 3)', () => {
     expect(prizes({ medals: { b: 'gold' }, tests: new Set(['steps-test']) })).toEqual([]);
   });
 
-  it('core_16.AC7 the prizes the student does not hold yet are what the backpack would take', () => {
+  it('core_16.AC8 the prizes the student does not hold yet are what the backpack would take', () => {
     const earned = prizes({ medals: { a: 'bronze', b: 'bronze' }, tests: new Set(['steps-test']) });
     expect(newPrizes(earned, ['lantern']).map((p) => p.prize)).toEqual(['oak-leaf']);
     expect(newPrizes(earned, [])).toEqual(earned);

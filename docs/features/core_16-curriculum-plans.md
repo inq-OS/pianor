@@ -3,8 +3,8 @@ id: "core_16"
 title: "Curriculum plans: the teacher's ordered sets and trees, assignments, tests and grading"
 scope: "Pure core: a plan is a graph of nodes (lesson with its variant, piece, test, review, milestone, group) and links (needs, suggests, a test on a link) with no loop of needs; templates to copy; assignments of a plan or a node to a player with opening day, due day, priority and grading; the student's road computed from the plan and the evidence (done, ready, suggested, due, ahead of its needs); nothing locked"
 effort: "large"
-status: "slices 1 to 3 built in the core: the plan format with its checks, the road, the lesson book's tree as the first shipped plan; assignments in the curriculum document, the pieces as the default plan, due days on the road, the telephone's and Kiur's reading of assignments; tests on links and as nodes read from the knowledge document, milestones and their prizes as data; the room's wiring, a test's screen and the backpack's prizes are next"
-completeness: 60
+status: "slices 1 to 4 built in the core: the plan format with its checks, the road, the lesson book's tree as the first shipped plan; assignments in the curriculum document, the pieces as the default plan, due days on the road, the telephone's and Kiur's reading of assignments; tests on links and as nodes read from the knowledge document, milestones and their prizes as data; template metadata, the starter and the copy; the room's wiring, a test's screen, the backpack's prizes and the starter's screen are next"
+completeness: 65
 depends_on: ["core_12", "core_14", "core_17", "ft_1_39"]
 ---
 # core_16: Curriculum plans
@@ -58,6 +58,14 @@ AX-0: every node ends in playing. AX-1: a node counts only when its needs are do
 - Milestones and prizes: a milestone is done when what it needs is done (slice 1); `checkPlan` now fails a milestone that needs nothing (its own needs or its groups'), a prize on a node that is not a milestone, and a prize not among the item ids the caller knows (`PlanRefs.prizes`). `earnedPrizes` (`src/core/plans/prize.ts`) gives the prize of each milestone the road counts done with the nodes it needed, what was played to earn it (AX-2.2); `newPrizes` those the student does not hold yet. Data only: nothing gives them to the backpack.
 - `AX-3 provisional:` a test left before its last item keeps nothing (as a lesson step); a test that draws from no topic keeps its share and writes no record; a test passed counts wherever its spec is used, on a link or as a node, and a test passed before the node before its link is done still waits for that node; a link's ready test is suggested in its next node's place; a test on a `suggests` link holds nothing back, as the road reads no `suggests` link; one spec on two links is one test.
 
+## Slice 4 as built
+
+- Template metadata on a plan (`src/core/plans/plan.ts`), all optional so older plans read as before: `version`, and `fit` (`ages` and `levels` as from-to pairs, `weeks`, `goal` of `reading`, `technique`, `pieces` or `theory`), checked by zod (a range runs low to high, weeks at least 1). A copy carries `template` and `templateVersion`. The lesson book's plan is the first template (version 1, ages 6 to 99, levels 1 to 5, 4 weeks, goal `theory`).
+- `src/core/plans/template.ts`: `loadTemplate` (a plan that must name version and fit), `templateDistance` and `nearestTemplate` (the starter: age and level optional, weeks and goal given), `copyTemplate` (the same nodes and links under a new id, tagged, no longer a template). The distance is who (years outside the ages over 5, plus levels outside the levels) plus weeks (the difference over the larger) plus 1 for a missed goal; a tie goes to the lower id.
+- A copy is kept as the optional `own` plan of an entry of the curriculum document's `plans` (golden fixture `curriculum.v1.own-plan.json`).
+- `AX-3 provisional:` the goal list, the distance weights, and keeping a copy in the curriculum document until the studio document (core_17) exists; TODO(architect, R3): review them, and core_17 moves the copy.
+- TODO(builder, R3): the starter's screen (who, weeks, goal; a picture of the copy before it commits, d286) once the font and symbol layer plan lands; more templates once the base course is mapped.
+
 ## Acceptance criteria
 
 - **core_16.AC1** A plan with a loop of `needs` links, or a link to an unknown node, fails its check with the nodes named; a loop of `suggests` links is allowed.
@@ -66,7 +74,8 @@ AX-0: every node ends in playing. AX-1: a node counts only when its needs are do
 - **core_16.AC4** The road marks each node done, ready, suggested, due, ahead or open from the plan, the assignments and the evidence, and the suggested node is the ready node in the lowest group, ties broken by the earliest due day, then the plan's order.
 - **core_16.AC5** A test on a link passes at the content's first-try share and may be taken again; a failed test takes nothing away.
 - **core_16.AC6** A curriculum document written before plans existed reads as before, its pieces as piece nodes (golden test, no version step).
-- **core_16.AC7** A milestone is done when what it needs is done, and only then gives its prize, naming what was played to earn it; a milestone that needs nothing, or a prize on another node, fails the plan's check.
+- **core_16.AC7** The starter picks the template nearest the age or level, weeks and goal by the stated distance, and a copy is a plan of the teacher's own tagged with the template and version it came from.
+- **core_16.AC8** A milestone is done when what it needs is done, and only then gives its prize, naming what was played to earn it; a milestone that needs nothing, or a prize on another node, fails the plan's check.
 
 ## TODO
 

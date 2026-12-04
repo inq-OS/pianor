@@ -115,4 +115,75 @@ test.describe('key-light hints (ft_Y_06)', () => {
     expect(await litKeys(page)).toEqual([]);
     expectNoErrors(errors);
   });
+
+  test('ft_Y_06.AC7 ft_Y_06.AC8 a learning run lights no key until the teacher offers it, and a standalone run always does', async ({ page }) => {
+    test.slow();
+    const errors = await openGame(page, '?learn=1');
+    await page.evaluate(() => window.__game.registry.get('context').profiles.updateKeyLights({ enabled: true, afterWrong: 0 }));
+    await page.evaluate(() => window.__game.registry.get('context').keyboardSwitch.toggle());
+    const learning = () => page.evaluate(() => (window.__game.scene.getScenes(true)[0] as unknown as { scene: { start(key: string, data: unknown): void } }).scene.start('practice', { chartId: 'little-steps', learn: true }));
+    await learning();
+    await waitForScene(page, 'practice');
+    await page.waitForTimeout(600);
+    expect(await litKeys(page)).toEqual([]); // no policy: not offered
+    await page.evaluate(async () => {
+      const profiles = window.__game.registry.get('context').profiles;
+      const curriculum = await profiles.curriculumOf(profiles.profile.id);
+      await profiles.saveCurriculum(profiles.profile.id, { ...(curriculum ?? { base: 85, pieces: [], calendar: [] }), keyLights: { allow: true } });
+    });
+    await learning();
+    await expect.poll(() => litKeys(page)).toEqual([LITTLE_STEPS[0]]);
+    expectNoErrors(errors);
+  });
+
+  test('ft_Y_06.AC9 the sanctuary offers the light after the wrong presses in the bar, carried across the run a wrong key ends', async ({ page }) => {
+    test.slow();
+    const errors = await openGame(page, '?learn=1&device=virtual');
+    await page.evaluate(() => window.__game.registry.get('context').profiles.updateKeyLights({ enabled: true, afterWrong: 0 }));
+    await page.evaluate(() => window.__game.registry.get('context').keyboardSwitch.toggle());
+    await page.evaluate(async () => {
+      const profiles = window.__game.registry.get('context').profiles;
+      const curriculum = await profiles.curriculumOf(profiles.profile.id);
+      await profiles.saveCurriculum(profiles.profile.id, { ...(curriculum ?? { base: 85, pieces: [], calendar: [] }), keyLights: { sanctuary: { after: 2, unit: 'bar' } } });
+    });
+    await page.evaluate(() => (window.__game.scene.getScenes(true)[0] as unknown as { scene: { start(key: string, data: unknown): void } }).scene.start('practice', { chartId: 'little-steps', learn: true }));
+    await waitForScene(page, 'practice');
+    await page.waitForTimeout(600);
+    expect(await litKeys(page)).toEqual([]);
+    await press(page, 61);
+    // a wrong key stops a learning run, which starts again with the count carried
+    await expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('practice') as unknown as { startData: { sanctuary?: { wrong: number } } }).startData.sanctuary?.wrong)).toBe(1);
+    expect(await litKeys(page)).toEqual([]);
+    await press(page, 61);
+    await expect.poll(() => litKeys(page)).toEqual([LITTLE_STEPS[0]]);
+    expectNoErrors(errors);
+  });
+
+  test('ft_Y_06.AC13 the practice bubble carries a key-light switch that turns the hint off and on, and none with an acoustic piano', async ({ page }) => {
+    const errors = await openGame(page, '?device=virtual');
+    await practiseWithLights(page, 0);
+    const item = () => page.evaluate(() => {
+      const options = (window.__game.scene.getScene('practice') as unknown as { bubbleOptions(): ({ label: string; active?: boolean; menu?: { items(): { label: string }[] } } | null)[] }).bubbleOptions();
+      const hit = options.flatMap((o) => (o?.menu ? o.menu.items() : [o])).find((o) => o?.label === 'Light the next key') ?? null;
+      return hit === null ? null : { active: (hit as { active?: boolean }).active === true };
+    });
+    const press = () => page.evaluate(() => {
+      const options = (window.__game.scene.getScene('practice') as unknown as { bubbleOptions(): ({ label: string; onClick?: () => void; onPick?: () => void; menu?: { items(): { label: string; onPick?: () => void }[] } } | null)[] }).bubbleOptions();
+      const hit = options.flatMap((o) => (o?.menu ? o.menu.items() : [o])).find((o) => o?.label === 'Light the next key');
+      const fire = hit as { onPick?: () => void; onClick?: () => void } | undefined;
+      (fire?.onPick ?? fire?.onClick)?.();
+    });
+    await expect.poll(() => litKeys(page)).toEqual([LITTLE_STEPS[0]]);
+    expect(await item()).toEqual({ active: true });
+    await press();
+    await expect.poll(() => litKeys(page)).toEqual([]);
+    expect(await item()).toEqual({ active: false });
+    await press();
+    await expect.poll(() => litKeys(page)).toEqual([LITTLE_STEPS[0]]);
+    expect(await item()).toEqual({ active: true });
+    // with an acoustic piano chosen the switch is not there
+    await page.evaluate(() => { window.__game.registry.get('context').adminSettings = { ...window.__game.registry.get('context').adminSettings, keyboard: 'acoustic' }; });
+    expect(await item()).toBeNull();
+    expectNoErrors(errors);
+  });
 });

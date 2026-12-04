@@ -722,6 +722,19 @@ describe('ProfileService and the knowledge document (core_14, ft_1_39 slice 2)',
     expect((await again.knowledge()).evidence).toHaveLength(2);
   });
 
+  it('core_15 rule 1: keeps the teacher\'s cards for the player, a held one keeps its schedule, and removes only theirs', async () => {
+    const { service, repository } = await setup();
+    const def = { slug: 'up-a-half', topic: 'D1', kind: 'play', ask: { kind: 'step', semitones: 1, direction: 'up' } };
+    await expect(service.keepTeacherCards([{ ...def, topic: 'Z99' }], '1998-11-17T10:00:00.000Z')).rejects.toThrow(/unknown topic/);
+    expect((await repository.loadKnowledge(service.profile.id)).cards).toBeUndefined();
+    await service.keepTeacherCards([def], '1998-11-17T10:00:00.000Z');
+    await service.keepTeacherCards([def], '1998-12-01T10:00:00.000Z');
+    const held = (await repository.loadKnowledge(service.profile.id)).cards!;
+    expect(held.map((c) => [c.id, c.fsrs.due])).toEqual([['teacher#up-a-half', '1998-11-17T10:00:00.000Z']]);
+    await service.removeTeacherCards(['teacher#up-a-half']);
+    expect((await repository.loadKnowledge(service.profile.id)).cards).toEqual([]);
+  });
+
   it('ft_1_39.AC5 keeps a lesson medal raised and never lowered, and says which one is kept', async () => {
     const { service, repository } = await setup();
     expect(await service.keepLessonMedal('half-step', 'silver')).toBe('silver');
