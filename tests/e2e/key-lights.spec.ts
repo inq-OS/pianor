@@ -1,4 +1,4 @@
-// Covers ft_Y_06.AC1, ft_Y_06.AC2, ft_Y_06.AC3, ft_Y_06.AC5: the key-light hint, its two settings and its cost.
+// Covers ft_Y_06.AC1, ft_Y_06.AC2, ft_Y_06.AC3, ft_Y_06.AC5, ft_Y_06.AC10: the key-light hint, its two settings and its cost.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { LITTLE_STEPS, addPlayer, clickAndRedraw, clickButton, clickToolbar, expectNoErrors, goToMainMenu, leaveRoom, openGame, openPiece, openSettings, pickProfile, playWithVirtualPiano, playerName, sceneButton, toScoreScreen, waitForScene } from './helpers';
@@ -96,6 +96,23 @@ test.describe('key-light hints (ft_Y_06)', () => {
     });
     expect(last).toMatchObject({ helps: ['litKey'], litKeyLate: true });
     await expect.poll(() => litKeys(page)).toEqual([]);
+    expectNoErrors(errors);
+  });
+
+  test('ft_Y_06.AC10 with an acoustic piano chosen the settings have no key-light rows and no key is lit, whatever the player switched on', async ({ page }) => {
+    const errors = await openGame(page);
+    const buttonCount = async () => page.evaluate(() => (window.__game.scene.getScene('settings').buttons as unknown[]).length);
+    await openSettings(page);
+    const withLights = await buttonCount();
+    await page.evaluate(() => { window.__game.registry.get('context').adminSettings = { ...window.__game.registry.get('context').adminSettings, keyboard: 'acoustic' }; });
+    await page.evaluate(() => (window.__game.scene.getScene('settings') as unknown as { scene: { restart(): void } }).scene.restart());
+    await expect.poll(buttonCount).toBe(withLights - 2);
+    // the switch is the player's own, and stays on; the device still lights nothing
+    await openGame(page);
+    await page.evaluate(() => { window.__game.registry.get('context').adminSettings = { ...window.__game.registry.get('context').adminSettings, keyboard: 'acoustic' }; });
+    await practiseWithLights(page, 0);
+    await press(page, 61);
+    expect(await litKeys(page)).toEqual([]);
     expectNoErrors(errors);
   });
 });

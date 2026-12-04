@@ -1,7 +1,9 @@
 import { nextLateLightShare, type LateLightShare } from '../core/admin/adminSettings';
 import { nextPianoSound, type PianoSoundKind } from '../core/sound/pianoSound';
 import { t, type StringKey } from '../core/text/strings';
+import { DEVICE_SUPPORT_URL, nextKeyboardChoice, type KeyboardChoice } from '../core/lighting/keyLightPolicy';
 import { contextOf } from './context';
+import { keyLightsOnDevice } from './keyLightsOnDevice';
 import { C } from './ui/pixel/palette';
 import { type ToolbarItem } from './ui/pixel/PixelScene';
 import { startScene } from './scenes';
@@ -24,6 +26,7 @@ const HEAD_HEIGHT = 11;
 const SECTION_GAP = 4;
 
 const PIANO_LABELS: Record<PianoSoundKind, StringKey> = { full: 'adminPages.pianoFull', light: 'adminPages.pianoLight', keyboard: 'adminPages.pianoKeyboard' };
+const KEYBOARD_LABELS: Record<KeyboardChoice, StringKey> = { 'ez-220': 'adminPages.keyboardEz220', acoustic: 'adminPages.keyboardAcoustic' };
 const LATE_LABELS: Record<LateLightShare, StringKey> = { 0.25: 'adminPages.lateLight25', 0.5: 'adminPages.lateLight50', 0.75: 'adminPages.lateLight75', 1: 'adminPages.lateLight100' };
 const PIANO_NOTES: Record<PianoSoundKind, StringKey> = { full: 'adminPages.pianoFullNote', light: 'adminPages.pianoLightNote', keyboard: 'adminPages.pianoKeyboardNote' };
 
@@ -80,6 +83,7 @@ export class AdminScene extends AdminAskScene {
 
     const sound = contextOf(this).adminSettings.pianoSound;
     const late = contextOf(this).adminSettings.lateLightShare;
+    const { keyboard } = contextOf(this).adminSettings;
     const device: FlowCell[] = [
       { label: t('adminPages.spike'), icon: ICONS.freePlay, onClick: () => this.open('spike.html') },
       { label: t('admin.password'), icon: ICONS.admin, onClick: () => startScene(this, 'adminPassword') },
@@ -97,8 +101,24 @@ export class AdminScene extends AdminAskScene {
             .catch(() => this.scene.restart({ status: t('admin.failed') }));
         },
       },
-      // what a key lit only after wrong presses costs (ft_Y_06.AC6): the picture is the keyboard with the key lit after two misses
+      // the keyboard this computer plays (ft_Y_06 rule 8): EZ-220, or an acoustic piano, where no screen mentions key lighting
       {
+        label: t(KEYBOARD_LABELS[keyboard]), icon: ICONS.freePlay,
+        onClick: () => {
+          const to = nextKeyboardChoice(keyboard);
+          void admin.setKeyboard(to)
+            .then(() => {
+              contextOf(this).adminSettings = { ...contextOf(this).adminSettings, keyboard: to };
+              this.scene.restart({ status: t(KEYBOARD_LABELS[to]) });
+            })
+            .catch(() => this.scene.restart({ status: t('admin.failed') }));
+        },
+      },
+    ];
+    // what a key lit only after wrong presses costs (ft_Y_06.AC6): the picture is the keyboard with the key lit after two misses;
+    // not drawn where the keyboard cannot light keys
+    if (keyLightsOnDevice(contextOf(this))) {
+      device.push({
         label: t(LATE_LABELS[late]), icon: keyLightsAfterSymbol(2),
         onClick: () => {
           const to = nextLateLightShare(late);
@@ -110,8 +130,11 @@ export class AdminScene extends AdminAskScene {
             })
             .catch(() => this.scene.restart({ status: t('admin.failed') }));
         },
-      },
-    ];
+      });
+    }
+    // a keyboard this list lacks: the project's issue form in the browser, where the model is written (ft_Y_06 rule 9); nothing is
+    // sent from here; last, apart from the keyboard button, and its own arrow-out icon says it leaves the game
+    device.push({ label: t('adminPages.requestDevice'), icon: TOOL_ICONS.external, onClick: () => { window.open(DEVICE_SUPPORT_URL, '_blank', 'noopener'); } });
     top = this.flow(device, area(heading(top, 'admin.device')), ROW_HEIGHT, GAP);
 
     if (!flags.devTools) return;

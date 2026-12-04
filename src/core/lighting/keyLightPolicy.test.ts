@@ -1,7 +1,7 @@
 // Covers ft_Y_06.AC7 (no policy: a teaching run offers nothing, a standalone run is free), AC8 (the teacher's offer and its narrowing), AC9 (the sanctuary), AC10 (no device, no lighting).
 import { describe, expect, it } from 'vitest';
 import {
-  countSanctuaryWrong, deviceCanLight, keyLightAvailability, mayLightKeys, sanctuaryOpen, showsKeyLightSwitch, startSanctuaryCount,
+  DEVICE_SUPPORT_URL, countSanctuaryWrong, deviceCanLight, nextKeyboardChoice, keyLightAvailability, mayLightKeys, sanctuaryOpen, showsKeyLightSwitch, startSanctuaryCount,
   type LightRun, type TeacherKeyLights,
 } from './keyLightPolicy';
 
@@ -114,5 +114,20 @@ describe('ft_Y_06.AC10 no device, no lighting', () => {
     expect(showsKeyLightSwitch('free')).toBe(true);
     expect(showsKeyLightSwitch('offered')).toBe(true);
     expect(showsKeyLightSwitch('withheld')).toBe(false);
+  });
+});
+
+describe('ft_Y_06.AC11 request device support', () => {
+  it('the link is the project issue form and carries nothing but the form name', () => {
+    const url = new URL(DEVICE_SUPPORT_URL);
+    expect(url.origin).toBe('https://github.com');
+    expect(url.pathname.endsWith('/issues/new')).toBe(true);
+    expect([...url.searchParams.keys()]).toEqual(['template']);
+    expect(url.searchParams.get('template')).toBe('device-support.yml');
+  });
+
+  it('the admin button cycles the two keyboards', () => {
+    expect(nextKeyboardChoice('ez-220')).toBe('acoustic');
+    expect(nextKeyboardChoice('acoustic')).toBe('ez-220');
   });
 });

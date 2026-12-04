@@ -123,3 +123,12 @@ export function sanctuaryOpen(count: SanctuaryCount, sanctuary: Sanctuary | unde
   if (sanctuary === undefined) return false;
   return count.unit === unitOf(sanctuary, bar) && count.wrong >= sanctuary.after;
 }
+
+/** The keyboard the admin page's button goes to next. */
+export const nextKeyboardChoice = (choice: KeyboardChoice): KeyboardChoice => (choice === 'ez-220' ? 'acoustic' : 'ez-220');
+
+/**
+ * Where "Request device support" goes (ft_Y_06 rule 9): the project's new-issue page on the device form. Nothing about the
+ * player, the profile or the save is in it; the person writes the keyboard's model on the page.
+ */
+export const DEVICE_SUPPORT_URL = 'https://github.com/inq-OS/pianor/issues/new?template=device-support.yml';

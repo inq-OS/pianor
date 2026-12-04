@@ -1,0 +1,27 @@
+name: Request support for a keyboard
+description: Ask for a keyboard or piano that the game does not know yet
+title: "Device support: "
+labels: []
+body:
+  - type: input
+    id: model
+    attributes:
+      label: Keyboard or piano model
+      description: The maker and the model, for example "Yamaha EZ-220".
+    validations:
+      required: true
+  - type: dropdown
+    id: lights
+    attributes:
+      label: Does it light its keys from the computer?
+      options:
+        - Yes
+        - No
+        - I do not know
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Anything else
+      description: How it connects (USB, cable, microphone). Please write nothing about the player.
