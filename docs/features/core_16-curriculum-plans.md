@@ -3,8 +3,8 @@ id: "core_16"
 title: "Curriculum plans: the teacher's ordered sets and trees, assignments, tests and grading"
 scope: "Pure core: a plan is a graph of nodes (lesson with its variant, piece, test, review, milestone, group) and links (needs, suggests, a test on a link) with no loop of needs; templates to copy; assignments of a plan or a node to a player with opening day, due day, priority and grading; the student's road computed from the plan and the evidence (done, ready, suggested, due, ahead of its needs); nothing locked"
 effort: "large"
-status: "planned: designed in the curriculum programme; nothing built"
-completeness: 0
+status: "slice 1 built: the plan format with its checks, the road, the lesson book's tree as the first shipped plan; assignments are next"
+completeness: 29
 depends_on: ["core_12", "core_14", "core_17", "ft_1_39"]
 ---
 # core_16: Curriculum plans
@@ -33,6 +33,15 @@ AX-0: every node ends in playing. AX-1: a node counts only when its needs are do
 | 3 | Tests on links and as nodes; milestones and prizes (with the backpack, ft_1_20) | medium |
 | 4 | Templates and the starter (who, how many weeks, the goal) that copies the nearest | simple |
 
+## Slice 1 as built
+
+- The plan format (`src/core/plans/plan.ts`): `Plan`, `PlanNode`, `PlanLink` and `TestSpec` of the contract as zod schemas, `schemaVersion` 1. `loadPlan` validates a plan and `checkPlan` checks it: every node named once; every link and every node's group names a node, and a group is a group; a lesson, piece or test names its ref, and each lesson, piece and test ref the caller knows the kind of is known (a link's test too); groups hold no loop; the needs links, with the needs a node takes from every group holding it, form no loop. Each failure names the ids; a loop of `suggests` links passes. The loop finder is the topic graph's (`findLoop` in `src/core/knowledge/topics.ts`). A link's `from` is done before its `to`.
+- The road (`src/core/plans/road.ts`): a pure function of a checked plan and `RoadProgress` (the medals by lesson id, the ids of pieces, tests and reviews the caller found done, due days and today). A lesson is done by any medal; a piece, test or review by the caller; a milestone by its needs; a group by its needs and the nodes it holds. A node counts done for the plan only when its needs count (the soft gate), so a node done before them is `ahead`, and so is a node after it that is done. Each node is `done`, `ahead`, `suggested`, `due`, `ready` or `open`, in that order of precedence; there is no locked state. The suggested node is a ready lesson, piece, test or review in the lowest group, then the earliest due day, then the plan's order.
+- The first shipped plan is `content/curricula/lesson-book.json`: the three written lessons and the needs links their own needs make (`lessonTreeLinks` in `src/core/lessons/path.ts`; a test keeps the two equal). It loads with the lessons (`LESSON_BOOK_PLAN` in `src/game/lessonContent.ts`), every lesson ref checked, and the lesson book's suggested lesson is the one its road suggests (`suggestedLesson`), the same three suggestions as before.
+- `AX-3 provisional:` the lesson book's plan has one group, `stage-1`, since the lessons carry no stage yet (d305's stages).
+- `AX-3 provisional:` a node in no group comes after every group in the suggestion; a node that is suggested and due shows `suggested`; a lesson, piece or test must name its ref, a review and a milestone need not.
+- `AX-3 provisional:` a test passes at a first-try share of 0.9 unless its spec names its own (`TEST_PASS_SHARE`); the spec's written steps are kept untyped until the lesson format 2 of core_17.
+
 ## Acceptance criteria
 
 - **core_16.AC1** A plan with a loop of `needs` links, or a link to an unknown node, fails its check with the nodes named; a loop of `suggests` links is allowed.
@@ -44,4 +53,6 @@ AX-0: every node ends in playing. AX-1: a node counts only when its needs are do
 
 ## TODO
 
-- TODO(builder, R3): slice 1 after core_14 slice 1, test first.
+- TODO(builder, R3): slice 2, test first: assignments in the curriculum document; pieces with deadlines read as a plan; the road's due days from assignments; the telephone and Kiur's reminders read assignments.
+- TODO(builder, R3): the base course's year 1 as a plan in `content/curricula/`, once the architect has mapped its strands to topic ids ([base-curriculum.md](../architect/base-curriculum.md) section 3).
+- TODO(architect, R3): review slice 1's `AX-3 provisional:` choices: one stage for the lesson book; a node in no group comes after every group; suggested shows over due.

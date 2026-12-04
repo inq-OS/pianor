@@ -1,0 +1,181 @@
+/**
+ * A curriculum plan as content (core_16 rules 1 and 2, contract in `docs/architect/program-curriculum.md` section 3): nodes
+ * (a lesson, a piece, a test, a review, a milestone, a group holding others) and links between them. A `needs` link says the
+ * road suggests `to` after `from` is done, and needs links form no loop; a `suggests` link is a softer order and may loop. A
+ * group's needs hold for every node in it. Nothing here locks a node: the plan only orders and suggests (d305). Shipped plans
+ * live in `content/curricula/`; a teacher's own come with the studio. Pure: no DOM, no engine.
+ */
+import { z } from 'zod';
+import { findLoop, type TopicId } from '../knowledge/topics';
+
+export const NODE_KINDS = ['lesson', 'piece', 'test', 'review', 'milestone', 'group'] as const;
+export type NodeKind = (typeof NODE_KINDS)[number];
+
+/** The kinds that name what they are by `ref`: a lesson id, a piece id, a test spec id. */
+const NEEDS_REF: ReadonlySet<NodeKind> = new Set(['lesson', 'piece', 'test']);
+
+const planNodeSchema = z
+  .object({
+    id: z.string().min(1),
+    kind: z.enum(NODE_KINDS),
+    /** The lesson id, piece id or test spec id the node stands for. */
+    ref: z.string().min(1).optional(),
+    /** The lesson's variant to teach (core_17). */
+    variant: z.string().min(1).optional(),
+    /** The id of the group node holding this one. */
+    group: z.string().min(1).optional(),
+    /** The teacher's own name for the node; a shipped node is named by what it refers to. */
+    title: z.string().min(1).optional(),
+    x: z.number().optional(),
+    y: z.number().optional(),
+    /** A milestone's prize. */
+    prize: z.string().min(1).optional(),
+  })
+  .strict();
+
+const planLinkSchema = z
+  .object({
+    from: z.string().min(1),
+    to: z.string().min(1),
+    kind: z.enum(['needs', 'suggests']),
+    /** A test spec's id: `to` is suggested once the test is passed. */
+    test: z.string().min(1).optional(),
+  })
+  .strict();
+
+const planSchema = z
+  .object({
+    schemaVersion: z.literal(1),
+    id: z.string().regex(/^[a-z0-9-]+$/),
+    nodes: z.array(planNodeSchema).readonly(),
+    links: z.array(planLinkSchema).readonly(),
+    /** The template a teacher's copy came from. */
+    template: z.string().min(1).optional(),
+  })
+  .strict();
+
+export type PlanNode = z.infer<typeof planNodeSchema>;
+export type PlanLink = z.infer<typeof planLinkSchema>;
+export type Plan = z.infer<typeof planSchema>;
+
+/** `AX-3 provisional:` a test passes at a first-try share of 90 percent, the AX-1 calibration line, unless it names its own. */
+export const TEST_PASS_SHARE = 0.9;
+
+const testSpecSchema = z
+  .object({
+    id: z.string().min(1),
+    /** The topics its items are drawn from. */
+    topics: z.array(z.string().min(1)).readonly(),
+    /** How many items it asks. */
+    items: z.number().int().min(1),
+    /** Items made by the topics' generators. */
+    generated: z.boolean().optional(),
+    /** Steps the teacher wrote instead: core_17's `Step`, typed when the lesson format 2 lands. */
+    written: z.array(z.unknown()).readonly().optional(),
+    /** The first-try share that passes, 0 to 1 (`TEST_PASS_SHARE` when left out). */
+    pass: z.number().min(0).max(1).optional(),
+  })
+  .strict();
+
+export type TestSpec = z.infer<typeof testSpecSchema>;
+
+/** A test spec from content; with `topics`, every topic it draws from must be one of them. */
+export function loadTestSpec(json: unknown, topics?: ReadonlySet<TopicId>): TestSpec {
+  const spec = testSpecSchema.parse(json);
+  const unknown = topics ? spec.topics.filter((id) => !topics.has(id)) : [];
+  if (unknown.length > 0) throw new Error(`test ${spec.id}: unknown topics: ${unknown.join(', ')}`);
+  return spec;
+}
+
+/** What the caller knows exists, by kind; a ref of a kind left out is not checked. */
+export interface PlanRefs {
+  readonly lessons?: ReadonlySet<string>;
+  readonly pieces?: ReadonlySet<string>;
+  readonly tests?: ReadonlySet<string>;
+}
+
+/** A plan from content, validated and checked (`checkPlan`). */
+export function loadPlan(json: unknown, refs: PlanRefs = {}): Plan {
+  return checkPlan(planSchema.parse(json), refs);
+}
+
+/**
+ * Checks a plan and returns it: every node named once; every link, and every node's group, names a node of the plan, and a
+ * group is a group; a lesson, piece or test names its ref, and each ref the caller knows the kind of is known; groups nest
+ * with no loop; and the needs links, with the needs a node takes from its groups, form no loop. Each failure throws with
+ * the ids named (core_16.AC1). A loop of `suggests` links is allowed.
+ */
+export function checkPlan(plan: Plan, refs: PlanRefs = {}): Plan {
+  const byId = new Map<string, PlanNode>();
+  const twice: string[] = [];
+  for (const node of plan.nodes) {
+    if (byId.has(node.id) && !twice.includes(node.id)) twice.push(node.id);
+    byId.set(node.id, node);
+  }
+  if (twice.length > 0) throw new Error(`plan ${plan.id}: nodes named twice: ${twice.join(', ')}`);
+
+  const unknown: string[] = [];
+  const check = (id: string) => {
+    if (!byId.has(id) && !unknown.includes(id)) unknown.push(id);
+  };
+  for (const link of plan.links) [link.from, link.to].forEach(check);
+  for (const node of plan.nodes) if (node.group !== undefined) check(node.group);
+  if (unknown.length > 0) throw new Error(`plan ${plan.id}: unknown nodes: ${unknown.join(', ')}`);
+  for (const node of plan.nodes) {
+    const holder = node.group === undefined ? undefined : byId.get(node.group);
+    if (holder && holder.kind !== 'group') throw new Error(`plan ${plan.id}: the node ${holder.id} holds ${node.id} but is not a group`);
+  }
+
+  const noRef = plan.nodes.filter((n) => NEEDS_REF.has(n.kind) && n.ref === undefined).map((n) => n.id);
+  if (noRef.length > 0) throw new Error(`plan ${plan.id}: nodes with no ref: ${noRef.join(', ')}`);
+  const refsOf = (kind: NodeKind) => plan.nodes.filter((n) => n.kind === kind).map((n) => n.ref!);
+  const missing = (name: string, known: ReadonlySet<string> | undefined, ids: readonly string[]) => {
+    const gone = known ? [...new Set(ids.filter((id) => !known.has(id)))] : [];
+    if (gone.length > 0) throw new Error(`plan ${plan.id}: unknown ${name}: ${gone.join(', ')}`);
+  };
+  missing('lessons', refs.lessons, refsOf('lesson'));
+  missing('pieces', refs.pieces, refsOf('piece'));
+  missing('tests', refs.tests, [...refsOf('test'), ...plan.links.flatMap((l) => (l.test === undefined ? [] : [l.test]))]);
+
+  const ids = plan.nodes.map((n) => n.id);
+  const holders = new Map(plan.nodes.filter((n) => n.group !== undefined).map((n) => [n.id, [n.group!]]));
+  const groupLoop = findLoop(ids, holders);
+  if (groupLoop) throw new Error(`plan ${plan.id}: a loop of groups: ${groupLoop.join(' → ')}`);
+  const needLoop = findLoop(ids, dependencies(plan));
+  if (needLoop) throw new Error(`plan ${plan.id}: a loop of needs: ${needLoop.join(' → ')}`);
+  return plan;
+}
+
+/** The nodes each node needs directly by its own `needs` links, by id. */
+export function directNeeds(plan: Plan): Map<string, string[]> {
+  const needs = new Map<string, string[]>();
+  for (const link of plan.links) if (link.kind === 'needs') needs.set(link.to, [...(needs.get(link.to) ?? []), link.from]);
+  return needs;
+}
+
+/**
+ * The nodes each node needs, its own and those of every group holding it, in the order the links give them. Call only on a
+ * plan whose groups hold no loop.
+ */
+export function effectiveNeeds(plan: Plan): Map<string, string[]> {
+  const direct = directNeeds(plan);
+  const groupOf = new Map(plan.nodes.map((n) => [n.id, n.group]));
+  const result = new Map<string, string[]>();
+  for (const node of plan.nodes) {
+    const all: string[] = [];
+    for (let at: string | undefined = node.id; at !== undefined; at = groupOf.get(at)) {
+      for (const id of direct.get(at) ?? []) if (!all.includes(id)) all.push(id);
+    }
+    result.set(node.id, all);
+  }
+  return result;
+}
+
+/** What each node's done-ness waits on: its effective needs and, for a group, the nodes it holds. */
+export function dependencies(plan: Plan): Map<string, string[]> {
+  const deps = effectiveNeeds(plan);
+  for (const node of plan.nodes) {
+    if (node.group !== undefined) deps.get(node.group)!.push(node.id);
+  }
+  return deps;
+}
