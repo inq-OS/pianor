@@ -14,10 +14,11 @@ import {
   anyLevel, chosenCharacters, KEY_LIGHTS_LINES, keyLightsChanged, listedPieces, markPiece, pieceMarks, policyOf, sanctuaryUnit, stepMaxLevel, stepSanctuary,
   toggleAllow, toggleCharacter, type KeyLightsLine,
 } from './teacher/keyLightsForm';
-import { drawnText, measure } from './ui/pixel/font';
 import { C } from './ui/pixel/palette';
 import { inkRing, RING_PAD } from './ui/pixel/paint/register';
-import { PixelScene, type ToolbarItem } from './ui/pixel/PixelScene';
+import { type ToolbarItem } from './ui/pixel/PixelScene';
+import { TeacherPage } from './TeacherPage';
+import { gapBetween } from '../core/text/fitText';
 
 /** Whose key lights. */
 export interface TeacherKeyLightsData {
@@ -29,7 +30,9 @@ const STEP = { w: 26, gap: 3 } as const;
 const WORD = 30;
 /** The room between two chosen-or-not words on a line. */
 const CHOICE_GAP = 9;
-const width = (value: string): number => measure(drawnText(value));
+/** The least room between two choices, and the room kept clear of the page's edge, in cells. */
+const MIN_CHOICE_GAP = 4;
+const PAGE_MARGIN = 4;
 
 /** The characters a teaching run can belong to (never the teacher herself), with their names. */
 function characters(): { id: string; name: string }[] {
@@ -46,7 +49,7 @@ function characters(): { id: string; name: string }[] {
  * so first (d286, d293). Choose opens the pieces, one a line, each with ✓ and ✗.
  * Opened from the teacher's toolbar only where the device lights keys (rule 8); the rules are `teacher/keyLightsForm.ts`.
  */
-export class TeacherKeyLightsScene extends PixelScene {
+export class TeacherKeyLightsScene extends TeacherPage {
   /** An administrative screen, no gameplay: the toolbar, no band. */
   protected override keepsToolbar = true;
   protected override toolbarPlayer = false;
@@ -151,33 +154,35 @@ export class TeacherKeyLightsScene extends PixelScene {
     const narrows = (line: KeyLightsLine) => line === 'characters' || line === 'level';
     KEY_LIGHTS_LINES.forEach((line, row) => {
       const y = first + row * REGISTER.row;
-      const shown = clipToWidth(valueOf[line], left.w - 30, width);
-      this.label(left.x + left.w - width(shown), y, shown, narrows(line) && !allowed ? C.dim : C.ink);
+      const shown = clipToWidth(valueOf[line], left.w - 30, (v) => this.textWidth(v));
+      this.label(left.x + left.w - this.textWidth(shown), y, shown, narrows(line) && !allowed ? C.dim : C.ink);
       // one line a setting: a name too long beside its value is cut, never wrapped onto the next line
-      this.label(left.x, y, clipToWidth(t(`teacher.keys.line.${line}`), left.w - width(shown) - 6, width), C.umberDark);
+      this.label(left.x, y, clipToWidth(t(`teacher.keys.line.${line}`), left.w - this.textWidth(shown) - 6, (v) => this.textWidth(v)), C.umberDark);
       let x = right.x;
       // a step or an action: a word in an inked box
       const box = (label: string, onClick: () => void, w: number = STEP.w, disabled = false) => {
-        w = Math.max(w, width(label) + 10);
-        const made = this.button({ x: x + w / 2, y: y + 3, width: w, height: REGISTER.row - 2, look: 'ink', inkBox: true, label, labelWidth: w - 4, onClick, disabled });
+        w = Math.max(w, this.textWidth(label) + 10);
+        const made = this.button({ x: x + w / 2, y: y + 3, width: w, height: REGISTER.row + 1, look: 'ink', inkBox: true, label, labelWidth: w - 4, onClick, disabled });
         x += w + STEP.gap;
         return made;
       };
       // a choice: a written word, ringed in red ink while chosen, as the player's name on her screen (d145)
-      const choice = (label: string, chosenNow: boolean, onClick: () => void, disabled = false) => {
-        const w = width(label);
+      const choice = (label: string, chosenNow: boolean, onClick: () => void, disabled = false, gap = CHOICE_GAP) => {
+        const w = this.textWidth(label);
         const at = x + 4;
         // a greyed choice shows no ring: nothing reads as chosen on a line that does not apply
         if (chosenNow && !disabled) this.fineImage(at * 2 - RING_PAD - 4, y * 2 - RING_PAD - 1, inkRing(w * 2 + 8, (REGISTER.row - 4) * 2)).setName('keyLightsChosen');
-        this.button({ x: at + w / 2, y: y + 4, width: w + 4, height: REGISTER.row - 2, look: 'ink', label, labelWidth: w + 2, onClick, disabled }).setActive(chosenNow);
-        x += w + CHOICE_GAP;
+        this.button({ x: at + w / 2, y: y + 4, width: w + 4, height: REGISTER.row + 2, look: 'ink', label, labelWidth: w + 2, onClick, disabled }).setActive(chosenNow);
+        x += w + gap;
       };
       if (line === 'allow') {
         choice(t('teacher.keys.yes'), allowed, () => { if (!allowed) this.change(toggleAllow(draft)); });
         choice(t('teacher.keys.no'), !allowed, () => { if (allowed) this.change(toggleAllow(draft)); });
       }
       if (line === 'characters') {
-        for (const c of cast) choice(c.name, chosen.includes(c.id), () => this.change(toggleCharacter(draft, c.id, cast.map((m) => m.id))), !allowed);
+        // the names keep clear of the page's edge: closer together where a long language's would reach it
+        const gap = gapBetween(cast.map((c) => this.textWidth(c.name)), right.w - 2 * PAGE_MARGIN - 4, CHOICE_GAP, MIN_CHOICE_GAP);
+        for (const c of cast) choice(c.name, chosen.includes(c.id), () => this.change(toggleCharacter(draft, c.id, cast.map((m) => m.id))), !allowed, gap);
       }
       if (line === 'level') {
         box('-1', () => this.change(stepMaxLevel(draft, -1, this.level)), STEP.w, !allowed || policy.maxLevel === 1);
@@ -225,9 +230,9 @@ export class TeacherKeyLightsScene extends PixelScene {
       const mark = marks[id];
       // the mark alone, so the title keeps the room; a piece without one follows the first page
       const value = mark === 'allow' ? t('teacher.keys.allow') : mark === 'deny' ? t('teacher.keys.deny') : '-';
-      this.label(left.x + left.w - width(value), y, value, mark === undefined ? C.dim : C.ink);
+      this.label(left.x + left.w - this.textWidth(value), y, value, mark === undefined ? C.dim : C.ink);
       const chart = pieces.find(id)?.chart;
-      this.label(left.x, y, clipToWidth(chart ? pieceTitle(chart) : id, left.w - width(value) - 6, width), C.ink);
+      this.label(left.x, y, clipToWidth(chart ? pieceTitle(chart) : id, left.w - this.textWidth(value) - 6, (v) => this.textWidth(v)), C.ink);
       (['allow', 'deny'] as const).forEach((kind, k) => {
         this.button({
           x: right.x + k * (STEP.w + STEP.gap) + STEP.w / 2, y: y + 3, width: STEP.w, height: REGISTER.row - 2, look: 'ink', inkBox: true,

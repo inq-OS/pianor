@@ -5,10 +5,9 @@ import { t, type StringKey } from '../core/text/strings';
 import { guardTeacher } from './adminGuard';
 import { contextOf } from './context';
 import { startScene } from './scenes';
-import { drawnText, measure } from './ui/pixel/font';
 import { C } from './ui/pixel/palette';
 import { PixelImage } from './ui/pixel/PixelObjects';
-import { PixelScene } from './ui/pixel/PixelScene';
+import { TeacherPage } from './TeacherPage';
 import { skillChartView } from './ui/pixel/skillArt';
 
 /** Whose chart. */
@@ -21,7 +20,6 @@ const MOST_RADIUS = 34;
 const RIM_ROOM = 2 * (3 + SKILL_SYMBOL + SKILL_NUMBER_ROOM);
 /** The room a symbol takes above the rim (the gap and the symbol). */
 const RIM_ABOVE = 3 + SKILL_SYMBOL;
-const width = (value: string): number => measure(drawnText(value));
 
 /**
  * The skill chart of one player on the teacher's screen (ft_1_47): the radar on the left page, and on the right page a ruled
@@ -30,7 +28,7 @@ const width = (value: string): number => measure(drawnText(value));
  * it is estimated (rule 6). An adult's page, so it has words (the player's card does not, d312). Read only: nothing here
  * changes a save.
  */
-export class TeacherSkillsScene extends PixelScene {
+export class TeacherSkillsScene extends TeacherPage {
   /** An administrative screen, no gameplay: the toolbar, no band. */
   protected override keepsToolbar = true;
   protected override toolbarPlayer = false;
@@ -82,7 +80,7 @@ export class TeacherSkillsScene extends PixelScene {
     if (chart === null) return;
     this.label(left.x, below, name, C.umberDark, { maxWidth: left.w });
     // what the numbers are, at the head of the right page where the title leaves room
-    this.label(right.x, book.top + 2, t('teacher.skills.estimated'), C.umberDark, { maxWidth: right.w });
+    this.note(right, book.top + 2, t('teacher.skills.estimated'), C.umberDark);
     // the radar on the paper in ink, centred on the left page under the name, as large as the page's width and height allow
     const y = below + REGISTER.row;
     const radius = Math.max(12, Math.min(MOST_RADIUS, Math.floor((left.w - RIM_ROOM) / 2), Math.floor((book.bottom - y) / 2) - RIM_ABOVE));
@@ -95,14 +93,14 @@ export class TeacherSkillsScene extends PixelScene {
     }
     // the right page: a line an axis, its symbol then its name, the current and the best value at the page's edge
     const head = t('teacher.skills.head');
-    this.label(right.x + right.w - width(head), below, head, C.umberDark);
+    this.label(right.x + right.w - this.textWidth(head), below, head, C.umberDark);
     chart.axes.forEach((axis, i) => {
       const lineY = below + REGISTER.row * (i + 1) + 2;
       const icon = view.symbols[i]!;
       this.root.add(new PixelImage(this, right.x, lineY + Math.floor((REGISTER.row - 2 - icon.height) / 2), icon));
       this.label(right.x + SKILL_SYMBOL + 5, lineY + 2, t(`skill.${axis.axis}` as StringKey), C.ink);
       const value = axis.best === null ? '-' : `${axis.now} / ${axis.best}`;
-      this.label(right.x + right.w - width(value), lineY + 2, value, axis.best === null ? C.umber : C.ink);
+      this.label(right.x + right.w - this.textWidth(value), lineY + 2, value, axis.best === null ? C.umber : C.ink);
     });
     this.ruleToFoot(book, below);
   }

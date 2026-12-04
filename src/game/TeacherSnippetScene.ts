@@ -18,7 +18,6 @@ import {
   CARRIERS, PRIZES, SNIPPET_FIELDS, SNIPPET_STEPS, handChoices, newSnippetDraft, pickBar, snippetList, snippetOf, stepSnippet,
   type Hand, type SnippetDraft, type SnippetField,
 } from './teacher/snippetForm';
-import { drawnText, measure } from './ui/pixel/font';
 import { C } from './ui/pixel/palette';
 import { PixelScene, type ToolbarItem } from './ui/pixel/PixelScene';
 import { StaffView } from './ui/staff/StaffView';
@@ -65,6 +64,8 @@ export class TeacherSnippetScene extends PixelScene {
   /** No player here (d088): the toolbar shows no name, rank, XP or settings. */
   protected override toolbarPlayer = false;
   protected override keyboardNavigation = true;
+  /** An administrative screen: the application layer, its words and icons sharp (d338). */
+  protected override sharpText = true;
   private start: TeacherSnippetData = { player: '' };
   private stage: Stage = 'piece';
   private draft: SnippetDraft | null = null;
@@ -146,12 +147,12 @@ export class TeacherSnippetScene extends PixelScene {
     const fit = registerRows(first, book.bottom, REGISTER.row);
     const slice = pageOf(all.length, this.start.page ?? 0, { singlePageMax: 2 * fit.single, perPage: 2 * fit.paged });
     const lines = slice.paged ? fit.paged : fit.single;
-    const width = (value: string) => measure(drawnText(value));
+    const width = (value: string) => this.textWidth(value);
     all.slice(slice.first, slice.first + slice.count).forEach((piece, i) => {
       const page = i < lines ? book.left : book.right;
       const y = first + (i % lines) * REGISTER.row;
       this.button({
-        x: page.x + page.w / 2, y: y + 4, width: page.w, height: REGISTER.row - 2, look: 'ink', align: 'left',
+        x: page.x + page.w / 2, y: y + 4, width: page.w, height: REGISTER.row + 2, look: 'ink', align: 'left',
         label: clipToWidth(pieceTitle(piece.chart), page.w - 6, width), labelWidth: page.w - 6,
         onClick: () => {
           // one hand or the other is a choice only in a piece for both hands (ft_Y_21 rule 1)
@@ -230,7 +231,7 @@ export class TeacherSnippetScene extends PixelScene {
     const { left, right } = book;
     const chart = pieces.find(draft.piece)?.chart;
     const first = this.registerTitle(left, book.top, chart ? pieceTitle(chart) : draft.piece) + 4;
-    const width = (value: string) => measure(drawnText(value));
+    const width = (value: string) => this.textWidth(value);
     const bars = draft.bars;
     const rows: [string, string][] = [
       [t('teacher.snippet.field.bars'), bars && bars.last !== null ? `${bars.first + 1}-${bars.last + 1}` : '-'],
