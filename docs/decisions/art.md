@@ -405,3 +405,11 @@ Check: `src/game/ui/lettering/lettering.test.ts` "draws every letter of both lan
 The painted world is the reason the student comes back (AX-2): students practise to open new places and characters, so a proposal to trade art work for other work is answered with this rule; the barrel (roadmap) still keeps art level with the other areas rather than ahead of them.
 
 Check: untestable: a priority, held by the roadmap and the architect's reviews.
+
+## d338
+
+**Two layers decide the look of every text and symbol: the application layer is sharp, the adventure layer on top of it is pixel art.** Features: ft_1_48.
+
+The application layer is all of Pianor's own interface (practice and learning, the trainers, gameplay screens, the piece maker, settings, administration, teacher, import, export and convert, the main menu's own entries, such as the piano that opens play with no adventure): normal text in `STAFF_FONT` and sharp symbols, so it is clear at once what is going on; its mouse bubbles, symbols and features are sharp too. The adventure layer is only what belongs to the story and sits on the application: character speech, the story's own symbols while played, the items in the backpack and the bubbles and coins of the adventure (the 1990s style); these stay pixel art. Pixel art on a technical screen serves no purpose (the preferences screen is the example). Exceptions: the display lettering (d321) for the main menu and the player names, and any other case the maintainer names; a case this rule does not settle is asked of the maintainer, and stays as it is until answered. This sharpens d288 (which names the pixel font's places) and moves the words and symbols of every application screen from pixel to sharp, piece by piece.
+
+Check: untestable: a rule of look; `src/game/ui/staff/staffFont.test.ts` holds the shipped font (d288).

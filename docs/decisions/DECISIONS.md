@@ -315,4 +315,5 @@ An entry says only what holds now (d151): a later decision that changes one rewr
 | [d335](game.md#d335) | The game's goal is playing the piano and getting better at it; reading at sight is a supporting tool | ft_1_49, ft_1_32 |
 | [d336](game.md#d336) | Key lighting is a help the teacher governs in teaching runs and the player alone governs on standalone pieces; it is off in a teaching run until the teacher offers it, and the student can always switch it off | ft_Y_06, ft_1_32, ft_1_21, core_16 |
 | [d337](play.md#d337) | Key lighting exists in the game only where the chosen keyboard can light keys: with an acoustic piano (a microphone) or a keyboard without lights, no screen, text, cost or teacher row mentions it | ft_Y_06, ft_0_06 |
+| [d338](art.md#d338) | Two layers decide the look of every text and symbol: the application layer is sharp, the adventure layer on top of it is pixel art | ft_1_48 |
 <!-- /docs:index -->
