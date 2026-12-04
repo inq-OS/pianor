@@ -256,7 +256,8 @@ export interface PixelButtonOptions {
   tooltipTop?: number;
   /**
    * The scene writes the label itself (a name in the display lettering, d321, attached with `attach`): the button keeps it as
-   * hidden text for tests and screen readers and keeps its face (the ink look's line under the pointer), but draws no letters.
+   * hidden text for tests and screen readers and keeps its box, focus and hover, but draws no letters and no straight ink
+   * line under the pointer (the scene draws one along its letters, `onHover`).
    */
   ownLabel?: boolean;
   /** Called when the pointer comes onto the button (true) and leaves it (false): a drawer of the piece cabinet pulls out. */
@@ -588,7 +589,8 @@ export class PixelButton {
       }
       return face;
     }
-    if (this.hover && !this.disabled) for (let x = 4; x < width - 4; x++) if (x % 9 !== 7) face.pixels[(height - 2 + (x % 23 > 15 ? 1 : 0)) * width + x] = C.redDark;
+    // a name the scene writes itself (`ownLabel`) draws its own line under the pointer, along the name
+    if (this.hover && !this.disabled && !this.options.ownLabel) for (let x = 4; x < width - 4; x++) if (x % 9 !== 7) face.pixels[(height - 2 + (x % 23 > 15 ? 1 : 0)) * width + x] = C.redDark;
     return face;
   }
 

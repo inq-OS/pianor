@@ -36,6 +36,8 @@ const STATE_INSET = 6;
  * sizes; TODO(architect, R2) in ft_1_48.
  */
 const LABEL_LETTERING = { xHeight: 4.2, least: 3, baseline: 7 } as const;
+/** The drawers' labels and the cards' titles are written in the display lettering; false writes them in the sharp text again (one switch, ft_1_48). */
+const LABELS_LETTERED = true;
 /** The room a drawer's letters leave free on its label, in cells: a cell each side inside the brass rim. */
 const DRAWER_LABEL_INSET = 4;
 
@@ -167,7 +169,7 @@ export class PiecesScene extends PixelScene {
       const room = Math.floor(box.w / ART_DETAIL) - DRAWER_LABEL_INSET;
       const capTop = front.y + Math.floor(box.y / ART_DETAIL) + 2;
       const centre = front.x + (box.x + box.w / 2) / ART_DETAIL;
-      const label = this.lettering(0, capTop + LABEL_LETTERING.baseline, [drawer.label], { set: 'front', ink: INKS.book, ...LABEL_LETTERING, room })?.centreOn(centre) ?? this.sharpLabel(drawer.label, room, capTop, centre);
+      const label = (LABELS_LETTERED ? this.lettering(0, capTop + LABEL_LETTERING.baseline, [drawer.label], { set: 'front', ink: INKS.book, ...LABEL_LETTERING, room })?.centreOn(centre) : null) ?? this.sharpLabel(drawer.label, room, capTop, centre);
       const button = this.button({
         ...rectCentre(front), width: front.w, height: front.h, label: drawer.label, picture: createBitmap(front.w, front.h),
         onHover: (over) => image.setBitmap(over ? pulled : rest, CABINET_PALETTE),
@@ -216,7 +218,7 @@ export class PiecesScene extends PixelScene {
       const nameX = card.x + STATE_INSET + (mark ? markIcon.width + 3 : 0);
       const nameRoom = card.x + card.w - 2 * STATE_INSET - state.width - nameX;
       // the piece's title written on its card in the display lettering, as the drawer's label (d321); the sharp text when it lacks a letter
-      const name = this.lettering(nameX, state.y + LABEL_LETTERING.baseline, [filed.title], { set: 'front', ink: INKS.book, ...LABEL_LETTERING, room: nameRoom })
+      const name = (LABELS_LETTERED ? this.lettering(nameX, state.y + LABEL_LETTERING.baseline, [filed.title], { set: 'front', ink: INKS.book, ...LABEL_LETTERING, room: nameRoom }) : null)
         ?? this.label(nameX, state.y, filed.title, C.white, { maxWidth: nameRoom });
       this.inkWriting = false;
       const button = this.button({

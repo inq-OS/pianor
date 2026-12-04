@@ -12,7 +12,8 @@ import { contextOf } from './context';
 import { MAKER_KEY } from './MenuScene';
 import type { NameData } from './NameScene';
 import { startScene } from './scenes';
-import type { Bitmap } from './ui/pixel/bitmap';
+import { createBitmap, type Bitmap } from './ui/pixel/bitmap';
+import type { LetteringText } from './ui/lettering/LetteringText';
 import { sharpMeasure } from './ui/pixel/font';
 import { INKS, SETS } from './ui/lettering/lettering';
 import { ICONS } from './ui/pixel/iconArt';
@@ -45,9 +46,11 @@ const NAME_LETTERING = { xHeight: 4, least: 2.5 } as const;
 /**
  * Where a lettered name's line starts on its line of the sheet, in cells: in from the left as a written name (`PixelButton`),
  * and up from the line's foot; `lean` is the room the italic's last letter leans out past its pen's end; `firstClimb` how far
- * the first line's name may climb, so its last letters stay under the red flourish below the pictures at the sheet's head.
+ * the first line's ink may climb over its line's start, so it stays clear under the red flourish below the pictures at the
+ * sheet's head, and `firstLeast` the least a long first name is written at before it is cut; `under` how far under the
+ * line the pointer's red line runs.
  */
-const NAME_LINE = { indent: 6, foot: 2.5, lean: 4, firstClimb: 7 } as const;
+const NAME_LINE = { indent: 6, foot: 2.5, lean: 4, firstClimb: 9, firstLeast: 3.4, under: 1.5 } as const;
 /** How much of a damaged save's lettered name shows: faded, as its ink was. */
 const DAMAGED_ALPHA = 0.5;
 /** A choice under the gear, written on a scrap of the same parchment: as wide as a line of the sheet. */
@@ -159,14 +162,35 @@ export class ProfilesScene extends PixelScene {
    */
   private nameButton(line: Rect, name: string, first: boolean, options: { disabled?: boolean; tooltip?: string; onClick: () => void }): PixelButton {
     const room = line.w - NAME_MARGIN;
-    // the first line climbs toward the pictures at the sheet's head: a long name there is written smaller so it stays under the flourish
-    const across = first ? Math.min(room - NAME_LINE.lean, NAME_LINE.firstClimb / Math.tan((SETS.angled.turn * Math.PI) / 180)) : room - NAME_LINE.lean;
-    const lettered = this.lettering(line.x + NAME_LINE.indent, line.y + line.h - NAME_LINE.foot, [name], { set: 'angled', caps: true, ink: INKS.scroll, ...NAME_LETTERING, room: across });
+    // the first line climbs toward the pictures at the sheet's head: a long name there is written a little smaller, then
+    // cut, so it stays clear under the flourish
+    const size = first ? { ...NAME_LETTERING, least: NAME_LINE.firstLeast, rise: NAME_LINE.firstClimb } : NAME_LETTERING;
+    const lettered = this.lettering(line.x + NAME_LINE.indent, line.y + line.h - NAME_LINE.foot, [name], { set: 'angled', caps: true, ink: INKS.scroll, ...size, room: room - NAME_LINE.lean });
     if (!lettered) return this.button({ ...rectCentre(line), label: clipToWidth(name, room, sharpMeasure), look: 'ink', align: 'left', sharp: true, ...options });
     if (options.disabled) lettered.setAlpha(DAMAGED_ALPHA);
-    const button = this.button({ ...rectCentre(line), label: name, look: 'ink', align: 'left', ownLabel: true, ...options });
+    // under the pointer a line of red ink climbs under the name, as its letters do
+    let underline: PixelImage | null = null;
+    const button = this.button({
+      ...rectCentre(line), label: name, look: 'ink', align: 'left', ownLabel: true, ...options,
+      onHover: (over) => {
+        underline?.destroy();
+        underline = over && !options.disabled && !lettered.isDestroyed ? this.climbingLine(lettered) : null;
+      },
+    });
     button.attach(lettered);
     return button;
+  }
+
+  /** A dashed line of red ink under a lettered name, from its line's start to its end, climbing with it. */
+  private climbingLine(name: LetteringText): PixelImage {
+    const tan = Math.tan((SETS.angled.turn * Math.PI) / 180);
+    const length = Math.max(4, Math.floor(name.letterBox.right - NAME_LINE.lean));
+    const rise = Math.round(length * tan);
+    const line = createBitmap(length, rise + 1);
+    for (let x = 0; x < length; x++) if (x % 9 !== 7) line.pixels[(rise - Math.round(x * tan)) * length + x] = C.redDark;
+    const image = new PixelImage(this, Math.round(name.x), Math.round(name.y + NAME_LINE.under) - rise, line);
+    this.root.add(image);
+    return image;
   }
 
   /**

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { fitLettering, letteringWidth, letteredPicture, LETTERING_CUT } from './fit';
+import { fitLettering, keptLettering, letteringClimb, letteringKey, letteringWidth, letteredPicture, LETTERING_CUT } from './fit';
+import { letteringCoverage } from './lettering';
 import { INKS } from './lettering';
 
 describe('a name or title fitted to its room in the display lettering (d321)', () => {
@@ -31,6 +32,29 @@ describe('a name or title fitted to its room in the display lettering (d321)', (
     expect(letteringWidth(fit.text, { ...opts, xHeight: 20 })).toBeLessThanOrEqual(room);
   });
 
+  it("the angled set's climb is how high its ink stands over the line's start, its last letters highest", () => {
+    const opts = { set: 'angled', caps: true, xHeight: 24 } as const;
+    const pic = letteringCoverage('ŽANNA ÜLLE', opts);
+    let top = pic.height;
+    for (let i = 0; i < pic.coverage.length; i++) if (pic.coverage[i]! > 0.5) top = Math.min(top, Math.floor(i / pic.width));
+    // the measure leaves out only the pen's half width round the strokes' centre lines
+    expect(letteringClimb('ŽANNA ÜLLE', opts)).toBeGreaterThan(pic.origin.y - top - 6);
+    expect(letteringClimb('ŽANNA ÜLLE', opts)).toBeLessThan(pic.origin.y - top + 1);
+    expect(letteringClimb('ŽANNA ÜLLE', opts)).toBeGreaterThan(letteringClimb('ŽANNA', opts));
+  });
+
+  it('a name kept under a climb is written smaller, and cut rather than shrunk below its least size', () => {
+    const opts = { set: 'angled', caps: true, xHeight: 24, least: 20, room: 1000 } as const;
+    const rise = letteringClimb('ŽANNA ÜLLE', opts) * 0.9;
+    const smaller = fitLettering('ŽANNA ÜLLE', { ...opts, least: 16, rise })!;
+    expect(smaller.text).toBe('ŽANNA ÜLLE');
+    expect(letteringClimb(smaller.text, { ...opts, xHeight: smaller.xHeight })).toBeLessThanOrEqual(rise);
+    const cut = fitLettering('ŠÕÄÖÜŽ-MMWW', { ...opts, rise: letteringClimb('ŠÕÄÖÜŽ', opts) })!;
+    expect(cut.xHeight).toBe(20);
+    expect(cut.text.endsWith(LETTERING_CUT)).toBe(true);
+    expect(letteringClimb(cut.text, { ...opts, xHeight: 20 })).toBeLessThanOrEqual(letteringClimb('ŠÕÄÖÜŽ', opts));
+  });
+
   it('a text with a letter the lettering lacks is not lettered: the screen writes it in the sharp text', () => {
     expect(fitLettering('Zoë & Ann', { set: 'angled', caps: true, xHeight: 24, least: 16, room: 1000 })).toBeNull();
     expect(fitLettering('Laulud…', { set: 'front', xHeight: 24, least: 16, room: 1000 })).toBeNull();
@@ -53,6 +77,7 @@ describe('a name or title fitted to its room in the display lettering (d321)', (
     expect(a.ink.left).toBeGreaterThanOrEqual(0);
     expect(a.ink.right).toBeLessThanOrEqual(a.picture.width);
     expect(a.ink.bottom - a.ink.top).toBeGreaterThan(21);
-    expect(a.key).toContain('ÕIE-LIIS');
+    expect(a.key).toBe(letteringKey('ÕIE-LIIS', { set: 'angled', caps: true, xHeight: 21, ink: INKS.scroll }));
+    expect(keptLettering(a.key)).toBe(a);
   });
 });

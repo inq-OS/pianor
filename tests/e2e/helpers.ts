@@ -20,6 +20,8 @@ declare global {
       events: { on(event: string, listener: () => void): void };
       /** Paused while the window is smaller than the laptop's full screen (d105). */
       isPaused: boolean;
+      /** The keys of the textures the game holds. */
+      textures: { getTextureKeys(): string[] };
     };
     /** `timeStamp` is a DOM time (`performance.now()`), as on a real MIDI event; it defaults to now. */
     __virtualDevice: { press(midi: number, velocity?: number, timeStamp?: number): void; release(midi: number, timeStamp?: number): void } | null;
@@ -365,8 +367,14 @@ export async function sceneTexts(page: Page, key: string): Promise<string[]> {
   }, key);
 }
 
-/** The texts a scene writes in the display lettering (d321, `LetteringText`), as written (a long one cut). */
-export function letteredTexts(page: Page, key: string): Promise<string[]> {
+/** Waits till the scene has painted every display lettering picture it queued (one a frame, `PixelScene.lettering`). */
+export async function letteringPainted(page: Page, key: string): Promise<void> {
+  await page.waitForFunction((k) => (window.__game.scene.getScene(k) as unknown as { letteringPending: number }).letteringPending === 0, key);
+}
+
+/** The texts a scene writes in the display lettering (d321, `LetteringText`), as written (a long one cut), once all are painted. */
+export async function letteredTexts(page: Page, key: string): Promise<string[]> {
+  await letteringPainted(page, key);
   return page.evaluate((k) => (window.__game.scene.getScene(k).root.list as { lettering?: boolean; visible: boolean; text: string }[]).filter((o) => o.lettering === true && o.visible).map((o) => o.text), key);
 }
 

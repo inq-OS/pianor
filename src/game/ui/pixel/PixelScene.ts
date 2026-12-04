@@ -45,7 +45,7 @@ import { STILL_AIR, type Air } from './windField';
 import type { Mote } from './motes';
 import { gullLook, type Flock } from './flock';
 import type { LoadedPictures } from './pack';
-import { fitLettering, letteredPicture, type LetteringFit } from '../lettering/fit';
+import { fitLettering, keptLettering, letteredPicture, letteringKey, type LetteringFit } from '../lettering/fit';
 import type { Ink, LetteringSet } from '../lettering/lettering';
 import { LetteringText } from '../lettering/LetteringText';
 
@@ -248,6 +248,20 @@ function moteTexture(scene: Phaser.Scene): string {
 
 /** How long each dot of the loading view is lit. */
 const LOADING_DOT_MS = 250;
+
+/** The palette's colour nearest to `rgb` (a lettering ink's body, for its sharp stand-in). */
+function nearestColour(rgb: number): number {
+  const parts = (c: number) => [(c >> 16) & 255, (c >> 8) & 255, c & 255] as const;
+  const [r, g, b] = parts(rgb);
+  let best = 0,
+    least = Infinity;
+  PALETTE.forEach((c, i) => {
+    const [cr, cg, cb] = parts(c);
+    const d = (cr - r) ** 2 + (cg - g) ** 2 + (cb - b) ** 2;
+    if (d < least) [best, least] = [i, d];
+  });
+  return best;
+}
 
 /** The mark that shows where the next letter goes in a box being written in, in layout cells: as tall as a capital. */
 const CARET_HEIGHT = 7;
@@ -526,16 +540,29 @@ export abstract class PixelScene extends Phaser.Scene {
     return this.fineImage(x, y, picture, PARCHMENT_SCROLL_PALETTE);
   }
 
+  /** Lettered texts waiting for their picture, painted one a frame (`lettering`); each says whether it painted. */
+  private letteringJobs: (() => boolean)[] = [];
+
+  /** How many lettered texts still show their sharp stand-in, waiting for their picture (read by the tests). */
+  get letteringPending(): number {
+    return this.letteringJobs.length;
+  }
+
   /**
    * A name or title in the display lettering (d321), its line starting at (`x`, `y`) on the baseline (layout cells), added to
-   * `root`: the first of `candidates` that fits `room` cells across at `xHeight` cells (its small letters' height), or written
-   * smaller down to `least`; when none does, the last is cut (`fitLettering`). The picture is painted at the screen's own
-   * resolution once and kept (`letteredPicture`). Null when the lettering lacks a character of a candidate: the screen then
-   * writes it in the sharp text.
+   * `root`: the first of `candidates` that fits `room` cells across (and climbs no more than `rise` cells, when given) at
+   * `xHeight` cells (its small letters' height), or written smaller down to `least`; when none does, the last is cut
+   * (`fitLettering`). A picture painted before shows at once; a new one is painted at the screen's own resolution one a
+   * frame after the screen is drawn, the same words standing in the sharp text till then, so a screen of new names never
+   * stalls (painting a name takes tens of milliseconds). Null when the lettering lacks a character of a candidate: the
+   * screen then writes it in the sharp text.
    */
-  protected lettering(x: number, y: number, candidates: readonly string[], opts: { set: LetteringSet; ink: Ink; xHeight: number; least: number; room: number; caps?: boolean }): LetteringText | null {
+  protected lettering(x: number, y: number, candidates: readonly string[], opts: { set: LetteringSet; ink: Ink; xHeight: number; least: number; room: number; rise?: number; caps?: boolean }): LetteringText | null {
     const zoom = this.root.scaleX;
-    const measure = { set: opts.set, caps: opts.caps === true, xHeight: Math.max(1, Math.round(opts.xHeight * zoom)), least: Math.max(1, Math.round(opts.least * zoom)), room: opts.room * zoom };
+    const measure = {
+      set: opts.set, caps: opts.caps === true, xHeight: Math.max(1, Math.round(opts.xHeight * zoom)), least: Math.max(1, Math.round(opts.least * zoom)), room: opts.room * zoom,
+      ...(opts.rise === undefined ? {} : { rise: opts.rise * zoom }),
+    };
     let fit: LetteringFit | null = null;
     for (const candidate of candidates) {
       fit = fitLettering(candidate, measure);
@@ -543,10 +570,32 @@ export abstract class PixelScene extends Phaser.Scene {
       if (fit.text === candidate) break;
     }
     if (fit === null || fit.text === '') return null;
-    const drawn = letteredPicture(fit.text, { set: opts.set, caps: opts.caps === true, xHeight: fit.xHeight, ink: opts.ink });
-    const text = new LetteringText(this, x, y, drawn, zoom, fit.text);
+    const paint = { set: opts.set, caps: opts.caps === true, xHeight: fit.xHeight, ink: opts.ink };
+    const key = letteringKey(fit.text, paint);
+    const kept = keptLettering(key);
+    let stand: SharpText | null = null;
+    if (!kept) {
+      // the same words in the sharp text, in the ink's colour, no wider than the room, till the picture is painted
+      stand = new SharpText(this, 0, 0, fit.text, { color: nearestColour(opts.ink.body) }, zoom);
+      const scale = Math.min(1, opts.room / Math.max(1, sharpMeasure(fit.text)));
+      stand.setScale(scale).setPosition(0, -CAP_HEIGHT * scale);
+    }
+    const text = new LetteringText(this, x, y, zoom, fit.text, stand);
     this.root.add(text);
+    if (kept) text.show(kept);
+    else
+      this.letteringJobs.push(() => {
+        if (text.isDestroyed) return false;
+        const ready = keptLettering(key);
+        text.show(ready ?? letteredPicture(fit.text, paint));
+        return ready === undefined;
+      });
     return text;
+  }
+
+  /** Paint the next lettered text's picture, one a frame: those whose screen was drawn again since are passed over. */
+  private paintLettering(): void {
+    while (this.letteringJobs.length > 0) if (this.letteringJobs.shift()!()) return;
   }
 
   /** An open book (`paint/book.ts`) laid on the desk over `rect` (layout cells): call it before what is written in it. */
@@ -881,6 +930,13 @@ export abstract class PixelScene extends Phaser.Scene {
     this.screenOpenedAt = performance.now();
     const visit = ++this.visit;
     this.events.once('shutdown', () => { if (this.visit === visit) this.visit++; });
+    // the display lettering's new pictures, one a frame (`lettering`); a screen left drops what it had not painted
+    const paintLettering = () => this.paintLettering();
+    this.events.on('postupdate', paintLettering);
+    this.events.once('shutdown', () => {
+      this.events.off('postupdate', paintLettering);
+      this.letteringJobs = [];
+    });
     this.focusIndex = -1;
     this.focusShown = false;
     this.lastFocusRect = null;
