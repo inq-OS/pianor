@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "base": 85,
+  "pieces": [
+    {
+      "piece": "little-steps",
+      "deadline": "1998-12-01",
+      "priority": 7,
+      "overrides": {
+        "lastPlays": 8
+      }
+    },
+    {
+      "piece": "fern-path",
+      "deadline": "1998-11-24",
+      "priority": 3
+    }
+  ],
+  "calendar": [
+    {
+      "day": "1998-12-01",
+      "kind": "deadline",
+      "piece": "little-steps"
+    }
+  ],
+  "testWeekdays": [
+    1,
+    4
+  ],
+  "testTime": "17:30"
+}

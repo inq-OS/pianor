@@ -198,6 +198,15 @@ describe('applyHelpFactors (core_07)', () => {
     expect(applyHelpFactors(0, ['litKey'], modifiers, true)).toBe(0);
   });
 
+  it('ft_Y_06.AC6 the late light costs the share the table names: a quarter, half, three quarters or all of litKey\'s cost', () => {
+    const at = (lateLightShare: number) => applyHelpFactors(100, ['litKey'], { ...modifiers, lateLightShare }, true);
+    expect(at(0.25)).toBe(90); // 1 - 0.4 x 0.25
+    expect(at(0.5)).toBe(80);
+    expect(at(0.75)).toBe(70);
+    expect(at(1)).toBe(60); // the same as a light from the start
+    expect(applyHelpFactors(100, ['litKey'], modifiers, true)).toBe(80); // no share named: half
+  });
+
   it('never returns a negative number and never more than the base (property)', () => {
     const helpIds = ['noteNames', 'fingerNumbers', 'litKey', 'onScreenKeyboard', 'metronome'] as const;
     fc.assert(

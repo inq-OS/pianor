@@ -57,7 +57,7 @@ describe('no note-length switch on a store (core_01.AC9)', () => {
     const access = createAdminAccess(store);
     expect('setGradeNoteLength' in access).toBe(false);
     await store.set(ADMIN_SETTINGS_KEY, JSON.stringify({ schemaVersion: 1, gradeNoteLength: false, pianoSound: 'full' }));
-    expect(await access.settings()).toEqual({ pianoSound: 'full' });
+    expect(await access.settings()).toEqual({ pianoSound: 'full', lateLightShare: 0.5 });
   });
 
   it('core_01.AC9: the settings keep their own record and leave the password record alone', async () => {
@@ -65,13 +65,13 @@ describe('no note-length switch on a store (core_01.AC9)', () => {
     await store.set(ADMIN_RECORD_KEY, 'the record');
     await createAdminAccess(store).setPianoSound('light');
     expect(await store.get(ADMIN_RECORD_KEY)).toBe('the record');
-    expect(JSON.parse((await store.get(ADMIN_SETTINGS_KEY))!)).toEqual({ schemaVersion: 1, pianoSound: 'light' });
+    expect(JSON.parse((await store.get(ADMIN_SETTINGS_KEY))!)).toEqual({ schemaVersion: 1, pianoSound: 'light', lateLightShare: 0.5 });
   });
 
   it('a store that cannot be read means the defaults', async () => {
     const store = new MemoryStore();
     store.get = () => Promise.reject(new Error('blocked'));
-    expect(await createAdminAccess(store).settings()).toEqual({ pianoSound: 'full' });
+    expect(await createAdminAccess(store).settings()).toEqual({ pianoSound: 'full', lateLightShare: 0.5 });
   });
 });
 
@@ -103,8 +103,18 @@ describe('the piano sound switch on a store (ft_0_07.AC3)', () => {
     const access = createAdminAccess(new MemoryStore());
     expect((await access.settings()).pianoSound).toBe('full');
     await access.setPianoSound('light');
-    expect(await access.settings()).toEqual({ pianoSound: 'light' });
+    expect(await access.settings()).toEqual({ pianoSound: 'light', lateLightShare: 0.5 });
     await access.setPianoSound('full');
     expect((await access.settings()).pianoSound).toBe('full');
+  });
+});
+
+describe('the late-light share on a store (ft_Y_06.AC6)', () => {
+  it('ft_Y_06.AC6 is saved without touching the piano, and the piano switch keeps it', async () => {
+    const access = createAdminAccess(new MemoryStore());
+    await access.setLateLightShare(0.75);
+    expect(await access.settings()).toEqual({ pianoSound: 'full', lateLightShare: 0.75 });
+    await access.setPianoSound('light');
+    expect(await access.settings()).toEqual({ pianoSound: 'light', lateLightShare: 0.75 });
   });
 });
