@@ -76,6 +76,11 @@ import type { KiurLine } from '../core/island/kiur';
 import type { DayString } from '../core/contracts';
 import { pieceTitle } from '../core/text/pieceTitle';
 import { dayString } from '../io/teacher/teacherDesk';
+import { roadLayout } from '../core/layout/road';
+import { loadRoad, prizesToGive, type RoadData } from './road/roadData';
+import { openRoadNode } from './road/openNode';
+import { roadPicture } from './ui/sharp/roadShapes';
+import { SharpImage } from './ui/sharp/SharpImage';
 import { fullAccess } from './fullAccess';
 import { teacherStatuses } from './teacher/teacherStatuses';
 import { weekSummary } from './teacher/weekSummary';
@@ -130,6 +135,8 @@ const TICK_MS = 500;
  */
 const SHIELD_NAME = { top: 5, width: 36, ribbonUp: 12 } as const;
 /** The player's card: its width, the height of a line, its margin. */
+/** The road's chart on the wall (ft_1_45): its gap right of the shield, its size, and how much smaller the road is drawn on it. */
+const ROAD_CHART = { gap: 4, w: 26, h: 18, zoom: 8 } as const;
 const CARD_WIDTH = 264;
 const CARD_LINE = 10;
 const CARD_PAD = 6;
@@ -197,6 +204,8 @@ export class ProfileDashboardScene extends PixelScene {
   private world: WorldState | null = null;
   /** False when the world could not be read: then a practice tug's cool-down is not written over it. */
   private worldSaves = false;
+  /** The player's road (ft_1_45), read once a visit; null until read. */
+  private road: RoadData | null = null;
   /** Counts the visits, so a world read that finishes after the room was opened again is dropped. */
   private worldVisit = 0;
   /** True once this visit wrote the player's week into the home book (ft_Y_18.AC6). */
@@ -376,6 +385,7 @@ export class ProfileDashboardScene extends PixelScene {
     this.world = null;
     this.curriculum = null;
     this.worldSaves = false;
+    this.road = null;
     this.tug = null;
     this.talk = null;
     this.checkupPiece = null;
@@ -572,6 +582,7 @@ export class ProfileDashboardScene extends PixelScene {
       letters.setAlpha(over ? 0 : 1);
     });
     this.phone(at, plan.phone);
+    this.roadChart(shield);
     // the desk is the student's board from the first list on (ft_Y_17 step 6); before that it is only a desk (AC7)
     this.deskButton(at, plan.desk);
     const teacher = this.teacherHere ? this.teacher(at, plan.objects.door) : null;
@@ -649,6 +660,7 @@ export class ProfileDashboardScene extends PixelScene {
     // a save that cannot be read is never written over
     this.worldSaves = read !== null;
     this.world = read ?? { flags: [], items: [], met: {}, teacherVisits: [] };
+    if (!late) void this.readRoad(visit);
     if (!late && this.introDue(log ?? EMPTY_PRACTICE_LOG)) {
       const stage = this.introNext ?? 'tour';
       this.introNext = null;
@@ -1690,6 +1702,45 @@ export class ProfileDashboardScene extends PixelScene {
     letters.setName(name).centerAt(cx);
     this.root.add(letters);
     return (over) => { rest.setVisible(!over); lit.setVisible(over); };
+  }
+
+  /**
+   * The player's road (ft_1_45), read once a visit, and the prizes its milestones have earned put into the backpack
+   * (core_16 rule 4), kept in the world in the same write as any other item.
+   */
+  private async readRoad(visit: number): Promise<void> {
+    const road = await loadRoad(contextOf(this)).catch(() => null);
+    if (visit !== this.worldVisit || road === null || this.world === null) return;
+    this.road = road;
+    const prizes = prizesToGive(road.roads, this.world.items);
+    if (prizes.length > 0) {
+      this.world = { ...this.world, items: [...this.world.items, ...prizes.map((p) => p.prize)] };
+      const player = contextOf(this).profiles.profile.id;
+      if (this.worldSaves) void this.watchSave(`world:${player}`, contextOf(this).profiles.saveWorld(player, this.world));
+    }
+    if (this.sys.isActive() && !this.talk && !this.tug) this.redraw();
+  }
+
+  /**
+   * The chart of the road on the wall right of the shield (ft_1_45 rule 1, AC4): the first plan drawn small, a press opens
+   * the road full screen; the gold mark at its corner opens the suggested node at once (AC2). With no plan it hangs blank
+   * and opens nothing. AX-3 provisional: where it hangs and its plain frame; TODO(painter, R3) in ft_1_45.
+   */
+  private roadChart(shield: Rect): void {
+    const chart = { x: shield.x + shield.w + ROAD_CHART.gap, y: shield.y, w: ROAD_CHART.w, h: ROAD_CHART.h };
+    this.root.add(this.add.rectangle(chart.x, chart.y, chart.w, chart.h, 0xe8dcb8).setOrigin(0, 0).setStrokeStyle(1, 0x3a2a1a).setName('roadChart'));
+    const first = this.road?.roads[0];
+    if (first === undefined) return;
+    const inner = { w: ROAD_CHART.w - 2, h: ROAD_CHART.h - 2 };
+    const box = { w: inner.w * ROAD_CHART.zoom, h: inner.h * ROAD_CHART.zoom };
+    const layout = roadLayout(first.plan, first.road, box);
+    this.root.add(new SharpImage(this, chart.x + 1, chart.y + 1, roadPicture(layout, box.w, box.h), new Map([[C.night, 0], [C.white, C.ink], [C.dim, C.umber], [C.cream, C.umberDark]]), this.root.scaleX, 1 / ROAD_CHART.zoom));
+    this.button({ ...rectCentre(chart), label: t('room.roadChart'), tooltip: t('room.roadChart'), picture: createBitmap(chart.w, chart.h), onClick: () => startScene(this, 'road') });
+    const next = first.road.nodes.find((n) => n.id === first.road.suggested);
+    if (next === undefined) return;
+    const mark = { x: chart.x + chart.w - 3, y: chart.y - 3, w: 7, h: 7 };
+    this.root.add(this.add.triangle(0, 0, mark.x + 1, mark.y + 1, mark.x + 6, mark.y + 3.5, mark.x + 1, mark.y + 6, 0xe0b040).setOrigin(0, 0));
+    this.button({ ...rectCentre(mark), label: t('room.roadNext'), tooltip: t('room.roadNext'), picture: createBitmap(mark.w, mark.h), onClick: () => openRoadNode(this, next) });
   }
 
   /**
