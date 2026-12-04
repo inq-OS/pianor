@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { LETTERING_CHARS, hasLetteringGlyph, letteringGlyph, X_HEIGHT } from './glyphs';
-import { canLetter, INKS, letteringAdvance, letteringCoverage, renderLettering, SMALL_CAPS, type LetteringSet } from './lettering';
+import { canLetter, INKS, letteringAdvance, letteringCoverage, renderLettering, SETS as SET_STYLES, SMALL_CAPS, type LetteringSet } from './lettering';
+
+const SETS_PENS = { front: SET_STYLES.front.pen, angled: SET_STYLES.angled.pen } as const;
 
 const SETS: readonly LetteringSet[] = ['front', 'angled'];
 
@@ -15,6 +17,31 @@ function ink(c: { width: number; height: number; coverage: Float32Array }) {
         n++;
       }
   return { top, n };
+}
+
+/** How many separate blots of ink (4-connected, a few pixels or more) lie in the rows `from` to `to`. */
+function blots(c: { width: number; height: number; coverage: Float32Array }, from: number, to: number): number {
+  const seen = new Uint8Array(c.width * c.height);
+  const inked = (x: number, y: number) => x >= 0 && x < c.width && y >= from && y <= to && c.coverage[y * c.width + x]! > 0.5;
+  let n = 0;
+  for (let y = from; y <= to; y++)
+    for (let x = 0; x < c.width; x++) {
+      if (!inked(x, y) || seen[y * c.width + x]) continue;
+      let size = 0;
+      const stack: [number, number][] = [[x, y]];
+      seen[y * c.width + x] = 1;
+      while (stack.length > 0) {
+        const [px, py] = stack.pop()!;
+        size++;
+        for (const [qx, qy] of [[px + 1, py], [px - 1, py], [px, py + 1], [px, py - 1]] as const)
+          if (inked(qx, qy) && !seen[qy * c.width + qx]) {
+            seen[qy * c.width + qx] = 1;
+            stack.push([qx, qy]);
+          }
+      }
+      if (size >= 4) n++;
+    }
+  return n;
 }
 
 /** The left edge of the ink in each row that has ink, top to bottom. */
@@ -58,6 +85,26 @@ describe('the display lettering (d321)', () => {
     const o1 = renderLettering('ö', { set: 'front', xHeight: 30, ink: INKS.book }).rgba;
     const o2 = renderLettering('õ', { set: 'front', xHeight: 30, ink: INKS.book }).rgba;
     expect(o1).not.toEqual(o2);
+  });
+
+  it('the two dots of ä ö ü and their capitals stay apart by more than the pen is wide, in both sets, and stand as two blots', () => {
+    for (const set of SETS) {
+      const { hand, pen } = { hand: set === 'front' ? 'uncial' : 'italic', pen: SETS_PENS[set] } as const;
+      for (const ch of ['ä', 'ö', 'ü', 'Ä', 'Ö', 'Ü']) {
+        const strokes = letteringGlyph(ch, hand)!.strokes;
+        const [left, right] = strokes.slice(-2).map((st) => {
+          const xs = st.pts.map(([x]) => x);
+          // the pen's own reach round the dot's path: half its nib, as thin as the dot's stroke writes it
+          const reach = (pen.width * (st.weight ?? 1)) / 2;
+          return { from: Math.min(...xs) - reach, to: Math.max(...xs) + reach };
+        }) as [{ from: number; to: number }, { from: number; to: number }];
+        expect(right.from - left.to, `${set} ${ch}`).toBeGreaterThan(pen.width);
+        // painted at a name's size, the band over the letter holds two separate blots, not one stroke
+        const c = letteringCoverage(ch, { set, xHeight: 24 });
+        const top = ink(c).top;
+        expect(blots(c, top, top + Math.ceil((24 / X_HEIGHT) * 0.9)), `${set} ${ch}`).toBe(2);
+      }
+    }
   });
 
   it('every glyph has ink in both sets and moves the pen on', () => {

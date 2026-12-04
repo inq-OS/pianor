@@ -71,6 +71,10 @@ src/
                          every scene key with the data its init takes, and startScene checks both (Esc goes through back())
     ui/pixel/            The pixel-art kit: palette, font, sprites, PixelScene (base of every scene; topBar for the play screens), PixelObjects
                          SharpText: the application layer's words in the shipped clear font on the pixel font's rows (d338); a screen opts in with `sharpText`, one label or button of another with `sharp: true` in its options (`label`, `button`; `sharp: false` keeps a pixel one on a sharp screen), the measures (`textWidth`, `fitLabel`, `textLines`) taking the same choice
+    ui/lettering/        The display lettering (d321): glyphs as pen strokes and their painting (pure); `fit.ts` fits a name or title to its room
+                         (smaller, then cut) and keeps each painted picture; LetteringText draws it at the screen's resolution, the sharp text
+                         standing in till `PixelScene.lettering` paints it (one a frame), and frees its texture when it goes:
+                         the main menu's player names, the lesson book's title, the piece drawers' labels and cards
     ui/sharp/            The application layer's sharp icons (d338): flat shapes as data by the pixel icon's name (`iconId.ts`), drawn by SharpImage at the screen's resolution; a sharp screen's buttons use them. One file per family, registered in `sharpIcons.ts` (`adminIcons.ts`: the admin, teacher and name screens; `editorIcons.ts`: the piece maker's tools and help pictures; `itemShapes.ts`: its parchment items and their cut signs); `markShapes.ts` holds the marks of play (✓ ✗ ▲ ↻ ♩ ♭) a sharp line draws in place of their pixel glyphs
     ui/pixel/paint/      Painting a picture from a set in metres: ray caster, painter (light, shadow, outline), materials,
                          noise, and bringing full colour down to a palette (d111). No Phaser, no DOM: it runs in Node at build time

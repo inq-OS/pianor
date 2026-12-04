@@ -254,6 +254,12 @@ export interface PixelButtonOptions {
   picture?: Bitmap;
   /** The least row its name bubble starts at above it (`tooltipBox`'s `top`): under the corner buttons' strip (ft_1_20). */
   tooltipTop?: number;
+  /**
+   * The scene writes the label itself (a name in the display lettering, d321, attached with `attach`): the button keeps it as
+   * hidden text for tests and screen readers and keeps its box, focus and hover, but draws no letters and no straight ink
+   * line under the pointer (the scene draws one along its letters, `onHover`).
+   */
+  ownLabel?: boolean;
   /** Called when the pointer comes onto the button (true) and leaves it (false): a drawer of the piece cabinet pulls out. */
   onHover?: (over: boolean) => void;
   onClick: () => void;
@@ -311,7 +317,7 @@ export class PixelButton {
     this.label = this.text(scene, this.fitLabel(options.label), this.labelStyle());
     this.label.setScale(this.labelScale);
     // an icon-only or picture button keeps its label as text (tests and screen readers read it) but does not draw it
-    if (options.iconOnly || options.picture) this.label.setVisible(false);
+    if (options.iconOnly || options.picture || options.ownLabel) this.label.setVisible(false);
     this.iconArt = options.icon ?? null;
     this.icon = options.icon ? new PixelImage(scene, 0, 0, this.iconShown(options.icon)).setScale(iconScale) : null;
     this.sublabel = options.sublabel === undefined ? null : this.text(scene, options.sublabel, this.subStyle());
@@ -368,7 +374,7 @@ export class PixelButton {
     const big = this.options.big === true ? 2 : 1;
     this.labelScale = big;
     this.maxLabelWidth = Math.floor((this.options.labelWidth ?? this.box.width - 8 - this.iconRoom()) / big);
-    if (!this.options.sharp || this.options.iconOnly || this.options.picture) return text;
+    if (!this.options.sharp || this.options.iconOnly || this.options.picture || this.options.ownLabel) return text;
     const fit = sharpButtonLabel(text, this.box, { ...(this.options.labelWidth === undefined ? {} : { labelWidth: this.options.labelWidth }), iconRoom: this.iconRoom(), big: big === 2, sublabel: this.options.sublabel !== undefined });
     if (fit.scale < 1) {
       this.labelScale = big * fit.scale;
@@ -523,7 +529,7 @@ export class PixelButton {
 
   /** Each line of the label as drawn, in art pixels (`PixelText.lineBoxes`); none for a button that draws no label. */
   textLines(): { x: number; y: number; width: number; height: number }[] {
-    return this.options.iconOnly || this.options.picture ? [] : this.label.lineBoxes();
+    return this.options.iconOnly || this.options.picture || this.options.ownLabel ? [] : this.label.lineBoxes();
   }
 
   /** The label and sublabel as drawn, with how far their letters reach past the frame (`labelOverflow`); tests read it. */
@@ -533,7 +539,7 @@ export class PixelButton {
       return labelOverflow(this.box, { left: text.x + b.left * scale, top: text.y + b.top * scale, right: text.x + b.right * scale, bottom: text.y + b.bottom * scale });
     };
     // an icon-only button draws no label; beside an icon, the letters may not reach into the icon either
-    const labelReach = this.options.iconOnly || this.options.picture ? -Infinity : reach(this.label, this.labelScale);
+    const labelReach = this.options.iconOnly || this.options.picture || this.options.ownLabel ? -Infinity : reach(this.label, this.labelScale);
     const iconReach = this.icon && !this.options.iconOnly ? this.icon.x + this.icon.displayWidth + 1 - (this.label.x + this.label.letterBox.left) : -Infinity;
     const overflow = Math.max(labelReach, iconReach, this.sublabel ? reach(this.sublabel, 1) : -Infinity);
     return { label: this.label.text, overflow };
@@ -583,7 +589,8 @@ export class PixelButton {
       }
       return face;
     }
-    if (this.hover && !this.disabled) for (let x = 4; x < width - 4; x++) if (x % 9 !== 7) face.pixels[(height - 2 + (x % 23 > 15 ? 1 : 0)) * width + x] = C.redDark;
+    // a name the scene writes itself (`ownLabel`) draws its own line under the pointer, along the name
+    if (this.hover && !this.disabled && !this.options.ownLabel) for (let x = 4; x < width - 4; x++) if (x % 9 !== 7) face.pixels[(height - 2 + (x % 23 > 15 ? 1 : 0)) * width + x] = C.redDark;
     return face;
   }
 

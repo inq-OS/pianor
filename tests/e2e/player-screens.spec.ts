@@ -4,7 +4,7 @@
 // buttons and the paths it did not reach.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { activeScene, addPlayer, adminConfirmed, openAdminPlayer, allMenuTitles, showMenuPageWith, bandAction, buttonPoint, clickButton, clickToolbar, expectNoErrors, lastButton, goToMainMenu, menuButton, nameDone, openAdminPage, openGame, openPiece, pickUnderGear, playerName, profileButton, sceneButton, sceneTexts, typeName, waitForScene, leaveRoom } from './helpers';
+import { activeScene, addPlayer, adminConfirmed, openAdminPlayer, allMenuTitles, showMenuPageWith, bandAction, buttonPoint, clickButton, clickToolbar, expectNoErrors, lastButton, goToMainMenu, letteredTexts, letteringPainted, menuButton, nameDone, openAdminPage, openGame, openPiece, pickUnderGear, playerName, profileButton, sceneButton, sceneTexts, typeName, waitForScene, leaveRoom } from './helpers';
 
 /** The main menu: from the piece list, the room's Quit goes there (`goToMainMenu`). */
 const openProfiles = async (page: Page) => {
@@ -23,6 +23,12 @@ const openAdmin = async (page: Page) => {
   await openProfiles(page);
   await openAdminPage(page);
 };
+
+/**
+ * The most drawing the main menu of eight players may take, new names among them, in milliseconds: their lettering is
+ * painted one a frame after it (painting all at once took most of a second).
+ */
+const LETTERED_MENU_BUDGET_MS = 250;
 
 const profileCount = (page: Page) => page.evaluate(() => window.__game.registry.get('context').profiles.profiles.length as number);
 
@@ -113,6 +119,77 @@ test.describe('main menu (ft_1_07.AC2)', () => {
     await leaveRoom(page);
     const texts = await sceneTexts(page, 'profiles');
     expect(texts).toEqual(expect.arrayContaining(['WWWWWWWWWWWW', 'MMMMMMMMMMMM']));
+    expectNoErrors(errors);
+  });
+
+  test('the players are written on the scroll in the display lettering, Estonian letters too, each inside its line and under the head; a name it cannot write is sharp', async ({ page }) => {
+    const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
+    await page.evaluate(async () => {
+      const profiles = window.__game.registry.get('context').profiles;
+      for (const name of ['ÕIE-LIIS', 'ŽANNA ÜLLE', 'WÕÄÖÜMMWWMMW', 'ZOË']) await profiles.createPlayer(name);
+    });
+    await clickButton(page, 'profiles', await profileButton(page, 'TUVI')); // redraw the menu by leaving and coming back
+    await waitForScene(page, 'profile');
+    await leaveRoom(page);
+    await letteringPainted(page, 'profiles');
+    const drawn = await page.evaluate(() => {
+      type Box = { left: number; top: number; right: number; bottom: number };
+      type Text = { lettering?: boolean; sharpText?: boolean; visible: boolean; text: string; x: number; y: number; letterBox: Box };
+      type Button = { objects: unknown[]; rect: { x: number; y: number; width: number; height: number } };
+      const scene = window.__game.scene.getScene('profiles') as unknown as { root: { list: Text[] }; buttons: Button[] };
+      // the pictures at the sheet's head (the piano, the hat, the gear) are 14 cells tall, a line 12 and as wide as the sheet's lines
+      const head = Math.max(...scene.buttons.filter((b) => b.rect.height === 14).map((b) => b.rect.y + b.rect.height));
+      const lines = scene.buttons.filter((b) => b.rect.height === 12 && b.rect.width === 80);
+      const foot = Math.max(...lines.map((b) => b.rect.y + b.rect.height));
+      return scene.root.list.filter((o) => o.sharpText === true && o.visible).map((o) => {
+        const line = lines.find((b) => b.objects.includes(o));
+        const ink = { left: o.x + o.letterBox.left, top: o.y + o.letterBox.top, right: o.x + o.letterBox.right, bottom: o.y + o.letterBox.bottom };
+        const inside = line !== undefined && ink.left >= line.rect.x && ink.right <= line.rect.x + line.rect.width && ink.top >= head && ink.bottom <= foot + 2;
+        return { text: o.text, lettered: o.lettering === true, inside };
+      });
+    });
+    for (const name of ['TUVI', 'PÄÄSU', 'ÕIE-LIIS', 'ŽANNA ÜLLE', 'WÕÄÖÜMMWWMMW']) expect(drawn, name).toContainEqual({ text: name, lettered: true, inside: true });
+    // the lettering has no Ë: that name is written in the sharp text
+    expect(drawn.find((d) => d.text === 'ZOË')?.lettered).toBe(false);
+    expectNoErrors(errors);
+  });
+
+  test('eight new names on the main menu show at once in the sharp text and are lettered one a frame, so the screen never stalls; leaving it frees their pictures', async ({ page }) => {
+    const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
+    type Scene = { redraw(): void; letteringPending: number; events: { on(e: string, f: () => void): void; off(e: string, f: () => void): void } };
+    const drawn = await page.evaluate(async () => {
+      const profiles = window.__game.registry.get('context').profiles;
+      for (const name of ['ÕNNE', 'ÄÄRE-ÜLO', 'ŠÖÖR', 'ŽÜRII']) await profiles.createPlayer(name);
+      const scene = window.__game.scene.getScene('profiles') as unknown as Scene;
+      const started = performance.now();
+      scene.redraw();
+      const took = performance.now() - started;
+      const queued = scene.letteringPending;
+      // what is still to paint after each frame: one fewer a frame at most
+      const left = await new Promise<number[]>((done) => {
+        const seen: number[] = [];
+        const look = () => {
+          seen.push(scene.letteringPending);
+          if (scene.letteringPending > 0) return;
+          scene.events.off('postupdate', look);
+          done(seen);
+        };
+        scene.events.on('postupdate', look);
+      });
+      return { took, queued, left, players: profiles.profiles.length };
+    });
+    expect(drawn.players).toBe(8);
+    // the four names never written before wait for their pictures; the sheet is drawn without painting them
+    expect(drawn.queued).toBeGreaterThanOrEqual(4);
+    expect(drawn.took, 'drawing the main menu of eight players').toBeLessThan(LETTERED_MENU_BUDGET_MS);
+    [drawn.queued, ...drawn.left].forEach((n, i, all) => { if (i > 0) expect(all[i - 1]! - n).toBeLessThanOrEqual(1); });
+    expect(await letteredTexts(page, 'profiles')).toEqual(expect.arrayContaining(['ÕNNE', 'ÄÄRE-ÜLO', 'ŠÖÖR', 'ŽÜRII']));
+    // a screen left removes the pictures its lettering made
+    const lettering = () => page.evaluate(() => window.__game.textures.getTextureKeys().filter((k) => k.startsWith('lettering:')).length);
+    expect(await lettering()).toBeGreaterThan(0);
+    await clickButton(page, 'profiles', await profileButton(page, 'TUVI'));
+    await waitForScene(page, 'profile');
+    expect(await lettering()).toBe(0);
     expectNoErrors(errors);
   });
 
