@@ -3,7 +3,7 @@ id: "ft_Y_06"
 title: "Key-light hints"
 scope: "Light the next key on the EZ-220 as a hint with a cost; the player's switch and N wrong presses; the teacher's policy for teaching runs (off by default, per character, level, piece, with a sanctuary); free on standalone pieces; no mention anywhere when the chosen device cannot light keys"
 effort: "simple"
-status: "built on the on-screen keyboard: settings rows, practice wiring, half-cost XP, the late share adjustable on the admin page; designed and not built: the teacher's policy, the device list that hides every mention where the device cannot light keys, the real lighting (needs the silent-light check)"
+status: "built on the on-screen keyboard: settings rows, practice wiring, half-cost XP, the late share adjustable on the admin page; the pure availability policy and the teacher's policy field built, not yet wired; designed and not built: the device list that hides every mention where the device cannot light keys, the real lighting (needs the silent-light check)"
 completeness: 80
 ---
 # ft_Y_06: Key-light hints
@@ -48,7 +48,7 @@ Three questions are asked in this order, and a "no" ends it: does the chosen dev
 
 | Slice | What | Effort |
 |---|---|---|
-| 1 | The pure policy in the core's lighting folder (the run kinds, `TeacherKeyLights` schema with its checks, `keyLightAvailability`, the sanctuary counter) and `UNKNOWN_PROFILE.lightsKeys` false; tests for every rule 5 to 8 case | medium |
+| 1 | The pure policy in the core's lighting folder (the run kinds, `TeacherKeyLights` schema with its checks, `keyLightAvailability`, the sanctuary counter) and `UNKNOWN_PROFILE.lightsKeys` false; tests for every rule 5 to 8 case. **Built** (`src/core/lighting/keyLightPolicy.ts`, the optional `keyLights` of the curriculum document, golden fixture `curriculum.v1.keylights.json`); nothing calls it yet | medium |
 | 2 | The device list in the settings and every mention gated by it; the request link and its issue form | medium |
 | 3 | The teaching runs ask the policy (learning, teach, tug, plan nodes); the practice screen's switch and the sanctuary's offer, ergonomics reviewed (d293) | medium |
 | 4 | The teacher's page for the policy: Key lights on the player's page, per character, level, piece, sanctuary; ergonomics reviewed | medium |
