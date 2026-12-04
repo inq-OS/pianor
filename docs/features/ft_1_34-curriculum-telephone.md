@@ -27,4 +27,4 @@ AX-0: the call leads straight to reading and playing the teacher's piece. AX-2: 
 
 ## TODO
 
-- TODO(builder, R3): ring for a newly assigned lesson or plan node as for a new piece, once assignments exist ([core_16](core_16-curriculum-plans.md) rule 6).
+- TODO(builder, R3): the room rings for a newly assigned lesson as for a new piece: the call's rule is built (`telephoneCall`, [core_16](core_16-curriculum-plans.md) slice 2); the room still calls `phoneCall`, and a lesson's call must open the lesson (a change of the press: ergonomics review, d293), once an assignment can be made.

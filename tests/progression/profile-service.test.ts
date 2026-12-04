@@ -1,8 +1,10 @@
-// Covers ft_1_32.AC6, ft_1_11.AC1, ft_0_10.AC6, ft_1_02c.AC1, ft_1_02c.AC3, ft_1_02c.AC4, core_14.AC2, ft_1_39.AC5, core_15.AC3.
+// Covers ft_Y_06.AC6, ft_1_32.AC6, ft_1_11.AC1, ft_0_10.AC6, ft_1_02c.AC1, ft_1_02c.AC3, ft_1_02c.AC4, core_14.AC2, ft_1_39.AC5, core_15.AC3.
 import { describe, expect, it } from 'vitest';
 import progressionJson from '../../content/curriculum/progression.json';
 import type { PieceResult } from '../../src/core/judge';
 import { ProfileRepository, parseProgressionConfig, type BarPlay, type KeyValueStore } from '../../src/core/progression';
+import modifiersJson from '../../content/curriculum/modifiers.json';
+import { loadModifierTable } from '../../src/core/progression/modifiers';
 import { ProfileService } from '../../src/game/profile/ProfileService';
 import { MemoryStore } from '../../src/io/storage/MemoryStore';
 
@@ -796,5 +798,28 @@ describe('ProfileService and the knowledge document (core_14, ft_1_39 slice 2)',
     expect(await service.addEvidence([record(1)])).toBe(false);
     expect(await service.keepLessonMedal('half-step', 'gold')).toBe('gold');
     expect(await store.keys('')).toEqual([]);
+  });
+});
+
+describe('the late key light share (ft_Y_06.AC6)', () => {
+  async function pieceXpWith(share: number | null, use: 'none' | 'late' | 'atOnce'): Promise<number> {
+    const withTable = { ...config, modifiers: loadModifierTable(modifiersJson) };
+    const repository = new ProfileRepository(new MemoryStore(), withTable, { idFactory: () => 'id-1' });
+    const service = await ProfileService.create({ repository, config: withTable, catalogue: () => CATALOGUE, now: () => new Date('1998-10-05T12:00:00.000Z') });
+    if (share !== null) service.setLateLightShare(share);
+    await service.completePiece(result('a'), undefined, use);
+    return service.profile.attempts.at(-1)!.pieceXp!;
+  }
+
+  it('ft_Y_06.AC6 a late light pays half the light\'s cost by default and the share the parent chose after it, and a full share costs what a light from the start does', async () => {
+    const none = await pieceXpWith(null, 'none');
+    const half = await pieceXpWith(null, 'late');
+    const quarter = await pieceXpWith(0.25, 'late');
+    const whole = await pieceXpWith(1, 'late');
+    const start = await pieceXpWith(1, 'atOnce');
+    expect(none).toBeGreaterThan(quarter);
+    expect(quarter).toBeGreaterThan(half);
+    expect(half).toBeGreaterThan(whole);
+    expect(whole).toBe(start);
   });
 });

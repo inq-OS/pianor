@@ -28,6 +28,8 @@ export const modifierTableSchema = z.object({
     note: z.string().optional(),
   }),
   helps: z.object(helpsShape).strict(),
+  /** The share of litKey's cost a light after wrong presses pays (ft_Y_06); half when absent. Set from the admin settings, not the file. */
+  lateLightShare: z.number().gt(0).lte(1).optional(),
 });
 
 export type ModifierTable = z.infer<typeof modifierTableSchema>;

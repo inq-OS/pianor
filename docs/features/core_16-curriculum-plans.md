@@ -3,8 +3,8 @@ id: "core_16"
 title: "Curriculum plans: the teacher's ordered sets and trees, assignments, tests and grading"
 scope: "Pure core: a plan is a graph of nodes (lesson with its variant, piece, test, review, milestone, group) and links (needs, suggests, a test on a link) with no loop of needs; templates to copy; assignments of a plan or a node to a player with opening day, due day, priority and grading; the student's road computed from the plan and the evidence (done, ready, suggested, due, ahead of its needs); nothing locked"
 effort: "large"
-status: "slice 1 built: the plan format with its checks, the road, the lesson book's tree as the first shipped plan; assignments are next"
-completeness: 29
+status: "slices 1 and 2 built in the core: the plan format with its checks, the road, the lesson book's tree as the first shipped plan; assignments in the curriculum document, the pieces as the default plan, due days on the road, the telephone's and Kiur's reading of assignments; the room's wiring of those two, tests and milestones are next"
+completeness: 45
 depends_on: ["core_12", "core_14", "core_17", "ft_1_39"]
 ---
 # core_16: Curriculum plans
@@ -42,6 +42,15 @@ AX-0: every node ends in playing. AX-1: a node counts only when its needs are do
 - `AX-3 provisional:` a node in no group comes after every group in the suggestion; a node that is suggested and due shows `suggested`; a lesson, piece or test must name its ref, a review and a milestone need not.
 - `AX-3 provisional:` a test passes at a first-try share of 0.9 unless its spec names its own (`TEST_PASS_SHARE`); the spec's written steps are kept untyped until the lesson format 2 of core_17.
 
+## Slice 2 as built
+
+- Assignments (`src/core/plans/assignment.ts`): `Assignment` of the contract as a zod schema (a priority 1 to 10, a grading of four, days as `YYYY-MM-DD`, players or a group named). The curriculum document keeps `plans` (`{ plan }` per plan on the player's road) and `assignments` as optional fields of version 1 (d069.3); a document without them reads as before (golden fixtures `curriculum.v1.pieces.json`, `curriculum.v1.plans.json`).
+- The default plan (`defaultPlan`, id `default`): the curriculum's pieces as piece nodes named by their piece id, by deadline, the higher priority first on the same day; a piece is done for the road when retained at its expected level (`piecesDone`), and its deadline is its due day. `roadPlanIds` lists the plans on the player's road: the default plan, the listed plans, then those of an opened assignment.
+- `assignedNodes` gives the nodes of the assignments opened by today for one player (by id, or a group the caller says they are in): a node, a group with the nodes it holds, or a whole plan; a plan or node the caller does not know is passed over; a node given twice keeps its earliest due day and highest priority. `dueDays` is the road's `due` from them (and the pieces' deadlines in the default plan), the earliest winning. Before an assignment opens it adds nothing to the road; its node still opens from the book.
+- The telephone (`lessonCall`, `telephoneCall` in `src/core/curriculum/phoneCall.ts`) rings for an assigned lesson with no medal: one named by its assignment whatever its needs, or one of a whole plan once its needs are done; of a ringing piece and lesson, the one due first, then the higher priority, then the piece. Kiur (`assignedReminder` in `src/core/island/kiur.ts`) picks the opened assigned lesson, test or review not done with the earliest due day, then the higher priority, with the days to it.
+- `AX-3 provisional:` an assignment with no priority comes after those with one; a lesson counts as begun only once it has a medal; a whole plan rings only for lessons whose needs are done; of a piece and a lesson ringing on the same day and priority, the piece first; Kiur reminds of an assignment from the day it opens, before its due day too, and of a piece node only by its gap.
+- The room still calls `phoneCall` and `kiurAdvice` alone: no screen makes an assignment yet (ft_1_43), and answering a lesson's call opens a different screen, a change of a control.
+
 ## Acceptance criteria
 
 - **core_16.AC1** A plan with a loop of `needs` links, or a link to an unknown node, fails its check with the nodes named; a loop of `suggests` links is allowed.
@@ -53,6 +62,7 @@ AX-0: every node ends in playing. AX-1: a node counts only when its needs are do
 
 ## TODO
 
-- TODO(builder, R3): slice 2, test first: assignments in the curriculum document; pieces with deadlines read as a plan; the road's due days from assignments; the telephone and Kiur's reminders read assignments.
+- TODO(builder, R3): wire slice 2 into the room once the studio (ft_1_43) or the teacher's screen can make an assignment: the telephone calls `telephoneCall` and a lesson's call opens the lesson; Kiur says `assignedReminder` with a line of its own (`write-ui-text`); the lesson book's road takes `dueDays`; with an ergonomics review (d293).
+- TODO(architect, R3): name the per-player overrides a curriculum's `plans` entry holds (rule 8), and review slice 2's `AX-3 provisional:` choices.
 - TODO(builder, R3): the base course's year 1 as a plan in `content/curricula/`, once the architect has mapped its strands to topic ids ([base-curriculum.md](../architect/base-curriculum.md) section 3).
 - TODO(architect, R3): review slice 1's `AX-3 provisional:` choices: one stage for the lesson book; a node in no group comes after every group; suggested shows over due.
