@@ -11,14 +11,14 @@ import { addNode, canAdd, freeNodeId, freeNodeName, moveNode, removeNode, rename
 import { canRedo, canUndo, push, redo, startHistory, undo, type History } from '../core/editor/history';
 import { openTextField } from './ui/textField';
 import { keepOnePartOn, keepsLastPartOn, labelOn, setLabelOn, setPartOn } from '../core/song/switches';
-import { clipToWidth, plateLabel, wholeIfCut } from '../core/text/clip';
+import { CUT_MARK, clipToWidth, plateLabel, wholeIfCut } from '../core/text/clip';
 import { pieceTitle } from '../core/text/pieceTitle';
 import { strings, t, type StringKey } from '../core/text/strings';
 import { contextOf } from './context';
 import { songChartId } from './songCatalogue';
 import { startScene } from './scenes';
 import { createBitmap, type Bitmap } from './ui/pixel/bitmap';
-import { sharpMeasure } from './ui/pixel/font';
+import { CAP_HEIGHT, sharpMeasure } from './ui/pixel/font';
 import { C } from './ui/pixel/palette';
 import { PixelImage, pixelStars, type PixelButton } from './ui/pixel/PixelObjects';
 import { PixelScene, type MenuItem, type ToolbarItem } from './ui/pixel/PixelScene';
@@ -784,7 +784,9 @@ export class SongScene extends PixelScene {
 
   /** A notice on a row, from under its switch so a whole sentence fits the row. */
   private rowNotice(notice: string, line: number, left: number, width: number): void {
-    this.root.add(this.sceneText(left + 2, line, clipToWidth(notice, width - 2, fits), { color: this.tickHint ? C.umberDark : C.redDark }).setName('songNotice'));
+    // the sharp letters are wider than the pixel font's: the sentence is shrunk before it is cut (d338)
+    const fit = plateLabel(notice, width - 2, 1, fits);
+    this.root.add(this.sceneText(left + 2, line + ((1 - fit.scale) * CAP_HEIGHT) / 2, fit.text, { color: this.tickHint ? C.umberDark : C.redDark }).setScale(fit.scale).setName('songNotice'));
   }
 
   /** One row of the outline (rule 10). */
@@ -817,8 +819,7 @@ export class SongScene extends PixelScene {
     const hidden = item.hidden > 0 ? t('song.hidden', { count: item.hidden }) : '';
     // the letters start 6 in, after the mark and its 3 of room, and stop 2 short of the plate's edge
     const room = nameRight - x - 8 - (mark ? mark.width + 3 : 0) - (hidden ? fits(hidden) + 5 : 0);
-    // the sharp letters are wider than the pixel font's: a long name is shrunk before it is cut (d338)
-    const { text: label, scale } = plateLabel(`${row.number} ${row.name}`, room, 1, fits);
+    const { text: label, scale } = rowLabel(row.number, row.name, room);
     const nameButton = this.button({
       x: (x + nameRight) / 2, y: mid, width: nameRight - x, height: CARD_HEIGHT / 2, look: 'ink', align: 'left',
       label, labelWidth: room, ...(mark ? { icon: mark } : {}),
@@ -953,6 +954,17 @@ export class SongScene extends PixelScene {
 
 /** How wide a text of the page is drawn: the page is of the application layer, its words sharp (d338). */
 const fits = (text: string): number => sharpMeasure(text);
+
+/**
+ * A row's number and name in `room` art pixels: the sharp letters are wider than the pixel font's, so a long name is shrunk
+ * before it is cut (d338), and the number is never cut while it fits alone: a deep row keeps its place in the outline.
+ */
+function rowLabel(number: string, name: string, room: number): { text: string; scale: number } {
+  const whole = plateLabel(`${number} ${name}`, room, 1, fits);
+  if (whole.text.startsWith(`${number} `)) return whole;
+  const marked = plateLabel(`${number} ${CUT_MARK}`, room, 1, fits);
+  return marked.text.startsWith(`${number} `) ? marked : plateLabel(number, room, 1, fits);
+}
 
 /** The nearest group above `row` that is switched off, which takes the row out of the song with it; undefined when none is. */
 function offGroup(rows: readonly SongRow[], row: SongRow): SongRow | undefined {
