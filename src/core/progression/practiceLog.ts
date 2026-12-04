@@ -42,6 +42,18 @@ export const handBarSchema = z.object({
 
 export type HandBar = z.infer<typeof handBarSchema>;
 
+/**
+ * The wrong keys of a bar by the judge's reason (core_14 slice 2, program-curriculum section 5): wrong octave, neighbour key,
+ * wrong letter. Only reasons that happened are kept; absent in a bar with no wrong key and in older saves (d069.3).
+ */
+export const barReasonsSchema = z.object({
+  'wrong-octave': z.int().positive().exactOptional(),
+  'neighbour-key': z.int().positive().exactOptional(),
+  'wrong-letter': z.int().positive().exactOptional(),
+}).strict();
+
+export type BarReasons = z.infer<typeof barReasonsSchema>;
+
 /** One bar of one play. `bar` counts from 0 in the whole piece, also when only a section was played. */
 export const barPlaySchema = z.object({
   /** When the bar was finished (ISO 8601). */
@@ -63,6 +75,8 @@ export const barPlaySchema = z.object({
   short: count.exactOptional(),
   /** Per hand (core_12.AC2): from the chart track's hand; absent in older saves. */
   hands: z.object({ LH: handBarSchema.exactOptional(), RH: handBarSchema.exactOptional() }).exactOptional(),
+  /** The bar's wrong keys by reason (core_14 slice 2); absent with none and in older saves (d069.3). */
+  reasons: barReasonsSchema.exactOptional(),
 });
 
 export type BarPlay = z.infer<typeof barPlaySchema>;

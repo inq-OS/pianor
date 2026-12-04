@@ -116,8 +116,6 @@ A review of the judge, the practice log, the evaluator, the learning stats and t
 
 | Gap | Where | Fix, and in which feature |
 |---|---|---|
-| A piece's bars carry no topics, so a play cannot count for a skill | chart, `BarPlay` | core_14: topics found by the piece analysis (core_05, core_08) per bar, stored once per piece version |
-| Wrong-note reasons are dropped after the play | judge events, `BarPlay.misses` | core_14: counted per bar as an optional field (d069.3) |
 | A wrong key's onset never counts for rhythm | `WrongNoteJudged` | core_12's existing tag; an optional field on the event, approved here (d325) |
 | The skill chart could mix Wait and Tempo plays for rhythm | `selectPlays` (a level already keeps one mode, core_12) | core_14: the skill chart reads Tempo plays for rhythm only |
 

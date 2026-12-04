@@ -7,6 +7,7 @@ import modifiersJson from '../../content/curriculum/modifiers.json';
 import { loadModifierTable } from '../../src/core/progression/modifiers';
 import { ProfileService } from '../../src/game/profile/ProfileService';
 import { MemoryStore } from '../../src/io/storage/MemoryStore';
+import { chartWith } from '../helpers/charts';
 
 const config = parseProgressionConfig(progressionJson);
 const CATALOGUE = [{ id: 'a' }, { id: 'b' }, { id: 'c' }];
@@ -789,6 +790,44 @@ describe('ProfileService and the knowledge document (core_14, ft_1_39 slice 2)',
     // once the store reads again, the next record joins the ones kept
     expect(await fresh.addEvidence([record(3)])).toBe(true);
     expect((await repository.loadKnowledge(id)).evidence.map((e) => e.at)).toEqual([record(1).at, record(3).at]);
+  });
+
+  it('core_14.AC3 a finished play of a piece writes one record for its bars\' topics, and the play that first makes it retained is marked', async () => {
+    const { service, repository } = await setup();
+    // two bars of quarter notes in the treble clef; the second with a dotted half
+    const chart = chartWith([60, 62, 64, 65].map((midi, i) => ({ tick: i * 480, dur: 480, midi })).concat([{ tick: 1920, dur: 1440, midi: 67 }, { tick: 3360, dur: 480, midi: 65 }]));
+    const play = async (day: number, mode: 'wait' | 'tempo' = 'wait', section: { first: number; last: number } | null = null) => {
+      const bars: BarPlay[] = [0, 1].filter((b) => !section || (b >= section.first && b <= section.last)).map((bar) => ({
+        at: `1998-10-${day}T16:00:0${bar}.000Z`, pieceId: chart.id, bar, notes: bar === 0 ? 4 : 2, firstTry: bar === 0 ? 4 : 2, timing: mode === 'tempo' ? 90 : null, mode, tempoPercent: 100, section, misses: [],
+      }));
+      await service.recordBarPlays(bars);
+      return service.addPlayEvidence(chart, bars);
+    };
+    expect(await play(10)).toBe(true);
+    expect(await play(11, 'tempo', { first: 1, last: 1 })).toBe(true);
+    expect(await play(12)).toBe(true);
+    expect(await play(13)).toBe(true);
+    expect(await play(14)).toBe(true);
+    const kept = (await repository.loadKnowledge(service.profile.id)).evidence;
+    expect(kept.map((e) => [e.ref, e.items, e.firstTry])).toEqual([['test', 6, 6], ['test:1-1', 2, 2], ['test', 6, 6], ['test#retained', 6, 6], ['test', 6, 6]]);
+    // a Wait play has no rhythm topics; the Tempo section has its own bar's, the dotted note among them
+    expect(kept[0]!.topics).toEqual(['B1', 'B2', 'B5']);
+    expect(kept[1]!.topics).toEqual(expect.arrayContaining(['C1', 'C4', 'P7']));
+    expect(kept.every((e) => e.source === 'piece' && e.latencyMs === undefined)).toBe(true);
+    expect((await service.knowledge()).ladder?.B2).toBe('proficient');
+  });
+
+  it('core_14.AC3 a retained piece whose first retained play kept no record is marked by the next play kept, and only once', async () => {
+    const { service, repository } = await setup();
+    const chart = chartWith([60, 62, 64, 65].map((midi, i) => ({ tick: i * 480, dur: 480, midi })));
+    const bars = (day: number): BarPlay[] => [{ at: `1998-10-${day}T16:00:00.000Z`, pieceId: chart.id, bar: 0, notes: 4, firstTry: 4, timing: null, mode: 'wait', tempoPercent: 100, section: null, misses: [] }];
+    for (const day of [10, 12, 13, 14, 15]) {
+      await service.recordBarPlays(bars(day));
+      // the play of the 13th, the first retained, is logged but writes no record (note names shown)
+      if (day !== 13) expect(await service.addPlayEvidence(chart, bars(day))).toBe(true);
+    }
+    const kept = (await repository.loadKnowledge(service.profile.id)).evidence;
+    expect(kept.map((e) => e.ref)).toEqual(['test', 'test', 'test#retained', 'test']);
   });
 
   it('ft_1_07.AC1: the stand-in of a new install writes no knowledge', async () => {

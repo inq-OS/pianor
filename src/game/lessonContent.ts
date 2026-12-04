@@ -4,6 +4,7 @@ import recallJson from '../../content/curriculum/recall.json';
 import knowledgeJson from '../../content/curriculum/knowledge.json';
 import skillsJson from '../../content/curriculum/skills.json';
 import trainerTopicsJson from '../../content/curriculum/trainer-topics.json';
+import pieceTopicsJson from '../../content/curriculum/piece-topics.json';
 import halfStep from '../../content/lessons/half-step.json';
 import majorScale from '../../content/lessons/major-scale.json';
 import wholeStep from '../../content/lessons/whole-step.json';
@@ -11,6 +12,7 @@ import { loadCatalog } from '../core/lessons/catalog';
 import { lessonTopicGraph, loadLessons } from '../core/lessons/lesson';
 import { loadKnowledgeRules } from '../core/knowledge/skills';
 import { loadTrainerTopics } from '../core/knowledge/trainerTopics';
+import { loadPieceTopics, PieceTopicCache } from '../core/knowledge/pieceTopics';
 import { loadPlan } from '../core/plans/plan';
 import { recallCredit } from '../core/recall/credit';
 import { loadRecallConfig } from '../core/recall/recall';
@@ -26,6 +28,9 @@ export const LESSONS = loadLessons([halfStep, wholeStep, majorScale], LESSON_CAT
 export const TOPIC_GRAPH = lessonTopicGraph(LESSON_CATALOG, LESSONS);
 /** The topics a trainer round counts for, by its setting (core_14 rule 2). */
 export const TRAINER_TOPICS = loadTrainerTopics(trainerTopicsJson, TOPIC_GRAPH.topics);
+/** The topics a piece's bars count for, by what the piece analysis finds in them (core_14 rule 2), found once per piece version. */
+export const PIECE_TOPICS = loadPieceTopics(pieceTopicsJson, TOPIC_GRAPH.topics);
+export const PIECE_BAR_TOPICS = new PieceTopicCache(PIECE_TOPICS);
 /** The lesson book's tree as a plan (core_16, d305): the road over it suggests the next lesson. Every lesson it names is written. */
 export const LESSON_BOOK_PLAN = loadPlan(lessonBookJson, { lessons: new Set(LESSONS.map((l) => l.id)) });
 /** The recall numbers (core_15): cards a day, the recall target, the first review's delay and the rating's factors. */

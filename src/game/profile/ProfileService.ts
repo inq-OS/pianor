@@ -22,7 +22,11 @@ import { addEvidence, emptyKnowledge, KNOWLEDGE_CAP, keepMedal, type Knowledge }
 import { raiseKnowledge } from '../../core/knowledge/skills';
 import type { RecallCard } from '../../core/recall/cards';
 import { addCards } from '../../core/recall/recall';
-import { KNOWLEDGE_RULES, RECALL_CREDIT } from '../lessonContent';
+import { KNOWLEDGE_RULES, PIECE_BAR_TOPICS, PIECE_TOPICS, RECALL_CREDIT } from '../lessonContent';
+import { marksRetained, pieceEvidence } from '../../core/knowledge/pieceEvidence';
+import { DEFAULT_EVALUATION_RULES } from '../../core/curriculum/evaluate';
+import { playResultsFromLog } from '../../core/curriculum/fromLog';
+import type { Chart } from '../../core/chart';
 import type { Medal } from '../../core/learn/progress';
 import { staffSettingsSchema, type StaffSettings } from '../../core/layout/staffSettings';
 import { DEFAULT_DURATION_HELP, durationHelpSchema, type DurationHelp } from '../../core/layout/durationHelp';
@@ -653,6 +657,33 @@ export class ProfileService {
   async addEvidence(records: readonly Evidence[]): Promise<boolean> {
     if (records.length === 0) return true;
     return (await this.updateKnowledge((k) => addEvidence(k, records, KNOWLEDGE_CAP, RAISE, RECALL_CREDIT))).saved;
+  }
+
+  /**
+   * Keep a finished play of a piece as evidence (core_14.AC3): `bars` are the play's bars, whole piece or section, already in
+   * the practice log; its topics are those of the bars played, found once per piece version. The first whole play kept while
+   * core_12 says the piece is retained (the player's curriculum's expected level, else core_12's base) is marked so, read in
+   * the same write as the knowledge it is added to. False when the save failed.
+   */
+  async addPlayEvidence(chart: Chart, bars: readonly BarPlay[]): Promise<boolean> {
+    const last = bars.at(-1);
+    if (!last) return true;
+    const id = this.active.id;
+    const barTopics = PIECE_BAR_TOPICS.of(chart);
+    if (!pieceEvidence(bars, barTopics, PIECE_TOPICS)) return true;
+    const plays = last.section === null
+      ? playResultsFromLog(this.active.practice, chart.id, chart.bars.length, (iso) => dayString(new Date(iso)), DEFAULT_EVALUATION_RULES)
+      : [];
+    // the plays are read now, before the curriculum: a play kept meanwhile is not this one
+    const isThis = plays.at(-1)?.at === Date.parse(last.at);
+    const curriculum = isThis ? await this.curriculumOf(id) : null;
+    // another player was opened meanwhile: the play was not theirs
+    if (this.active.id !== id) return false;
+    return (await this.updateKnowledge((k) => {
+      const retained = isThis && marksRetained(plays, chart.id, DEFAULT_EVALUATION_RULES, k, curriculum);
+      const record = pieceEvidence(bars, barTopics, PIECE_TOPICS, { retained });
+      return record ? addEvidence(k, [record], KNOWLEDGE_CAP, RAISE, RECALL_CREDIT) : k;
+    })).saved;
   }
 
   /**

@@ -2,7 +2,7 @@ import type { Chart } from '../chart';
 import { buildSteps } from '../judge/steps';
 import type { JudgeEvent, WrongNoteJudged } from '../judge/types';
 import type { BarMiss, BarPlay } from '../progression/practiceLog';
-import type { BarPlayInfo } from '../progression/recordBars';
+import { reasonsOf, type BarPlayInfo } from '../progression/recordBars';
 import { rushing } from './tempo';
 
 /**
@@ -84,8 +84,10 @@ export function stoppedBarPlay(chart: Chart, events: readonly JudgeEvent[], wron
   }
   const notes = steps.filter((s) => s.bar === wrong.bar).reduce((n, s) => n + s.noteIndices.length, 0);
   const firstTry = inBar.filter((e) => e.type === 'NoteJudged' && e.verdict === 'correct' && e.firstTry).length;
+  const wrongs = events.filter((e): e is WrongNoteJudged => e.type === 'NoteJudged' && e.verdict === 'wrong' && e !== wrong);
+  const reasons = reasonsOf([...wrongs, wrong], wrong.bar);
   return {
     at: info.at, pieceId: info.pieceId, bar: wrong.bar + (info.section?.first ?? 0), notes, firstTry, timing: null, mode: info.mode,
-    tempoPercent: info.tempoPercent, section: info.section, misses,
+    tempoPercent: info.tempoPercent, section: info.section, misses, ...(reasons ? { reasons } : {}),
   };
 }
