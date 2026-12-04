@@ -1,6 +1,7 @@
 import { EDITOR_LENGTHS } from '../../../core/editor/model';
 import { DYNAMICS, type Dynamic } from '../../../core/chart/dynamics';
 import { createBitmap, type Bitmap } from './bitmap';
+import { iconNameOf, nameIcon } from './iconId';
 import type { LengthId } from './lengthArt';
 import { hash2 } from './paint/noise';
 import { C } from './palette';
@@ -263,11 +264,11 @@ function paintItem(sign: Shape, seed: number): Bitmap {
 
 const painted = new Map<ItemSign, Bitmap>();
 
-/** The picture of an item, `ITEM_SIZE`, on the fine grid. The same for every call. */
+/** The picture of an item, `ITEM_SIZE`, on the fine grid. The same for every call. Named `item.<sign>` (`iconId.ts`): a sharp screen draws its sharp picture (d338). */
 export function itemPicture(name: ItemSign): Bitmap {
   let bitmap = painted.get(name);
   if (!bitmap) {
-    bitmap = paintItem(sign(name), ITEM_SIGNS.indexOf(name) + 1);
+    bitmap = nameIcon(paintItem(sign(name), ITEM_SIGNS.indexOf(name) + 1), `item.${name}`);
     painted.set(name, bitmap);
   }
   return bitmap;
@@ -276,7 +277,8 @@ export function itemPicture(name: ItemSign): Bitmap {
 /**
  * An item's sign alone, without its scrap of parchment, for a round option of the bubble or a cell of the strip (ft_1_20,
  * d282): its ink pixels in white (a cell tints them its letters' colour), cut to their box and, when larger than `maxWidth` x
- * `maxHeight` fine pixels, made smaller by taking every so many.
+ * `maxHeight` fine pixels, made smaller by taking every so many. Named `<item>.sign.<maxWidth>x<maxHeight>` after a named
+ * item, so a sharp screen draws its sharp sign in the same box (d338).
  */
 export function signOnly(picture: Bitmap, maxWidth: number, maxHeight: number): Bitmap {
   const cached = signs.get(picture)?.get(`${maxWidth}x${maxHeight}`);
@@ -298,6 +300,8 @@ export function signOnly(picture: Bitmap, maxWidth: number, maxHeight: number): 
       if (picture.pixels[sy * picture.width + sx] === ITEM_INK) out.pixels[y * out.width + x] = C.white;
     }
   }
+  const name = iconNameOf(picture);
+  if (name && !name.recolour) nameIcon(out, `${name.id}.sign.${maxWidth}x${maxHeight}`);
   const byPicture = signs.get(picture) ?? new Map<string, Bitmap>();
   byPicture.set(`${maxWidth}x${maxHeight}`, out);
   signs.set(picture, byPicture);

@@ -11,16 +11,16 @@ import { addNode, canAdd, freeNodeId, freeNodeName, moveNode, removeNode, rename
 import { canRedo, canUndo, push, redo, startHistory, undo, type History } from '../core/editor/history';
 import { openTextField } from './ui/textField';
 import { keepOnePartOn, keepsLastPartOn, labelOn, setLabelOn, setPartOn } from '../core/song/switches';
-import { clipToWidth, wholeIfCut } from '../core/text/clip';
+import { clipToWidth, plateLabel, wholeIfCut } from '../core/text/clip';
 import { pieceTitle } from '../core/text/pieceTitle';
 import { strings, t, type StringKey } from '../core/text/strings';
 import { contextOf } from './context';
 import { songChartId } from './songCatalogue';
 import { startScene } from './scenes';
 import { createBitmap, type Bitmap } from './ui/pixel/bitmap';
-import { drawnText, measure } from './ui/pixel/font';
+import { sharpMeasure } from './ui/pixel/font';
 import { C } from './ui/pixel/palette';
-import { PixelImage, PixelText, pixelStars, type PixelButton } from './ui/pixel/PixelObjects';
+import { PixelImage, pixelStars, type PixelButton } from './ui/pixel/PixelObjects';
 import { PixelScene, type MenuItem, type ToolbarItem } from './ui/pixel/PixelScene';
 import { TOOL_ICONS } from './ui/pixel/toolArt';
 import { STAR_FULL } from './ui/pixel/sprites';
@@ -111,6 +111,8 @@ export class SongScene extends PixelScene {
   private perPage = 6;
 
   protected override keyboardNavigation = true;
+  /** A screen of the application layer (d338): its words and icons sharp on the book's picture, the stars and the frame pixel. */
+  protected override sharpText = true;
 
   constructor() {
     super('song');
@@ -757,7 +759,7 @@ export class SongScene extends PixelScene {
     const title = song ? song.title : piece ? pieceTitle(piece.chart) : outline.title;
     this.lit(left, top, width, this.selected === null);
     const chartId = song ? songChartId(song.id) : 'chartId' in this.opened ? this.opened.chartId : '';
-    const shown = clipToWidth(title, width - SMALL - 16, fits);
+    const shown = plateLabel(title, width - SMALL - 16, 1, fits).text;
     const name = this.button({
       x: left + (width - SMALL - GAP) / 2, y: top + CARD_HEIGHT / 4, width: width - SMALL - GAP, height: CARD_HEIGHT / 2, look: 'ink', align: 'left',
       label: shown, labelWidth: width - SMALL - 12, ...wholeIfCut(shown, title), onClick: () => this.pressRow(null),
@@ -766,7 +768,7 @@ export class SongScene extends PixelScene {
     this.playButton(left + width - SMALL / 2 - 2, top + CARD_HEIGHT / 4, t('song.play', { name: title }), true, () => this.play(outline, undefined));
     const line = top + 19;
     if (this.notice && this.noticeRow === null) {
-      this.root.add(new PixelText(this, left + 6, line, this.notice, { color: C.redDark }).setName('songNotice'));
+      this.root.add(this.sceneText(left + 6, line, this.notice, { color: C.redDark }).setName('songNotice'));
       return;
     }
     let x = left + 6;
@@ -782,7 +784,7 @@ export class SongScene extends PixelScene {
 
   /** A notice on a row, from under its switch so a whole sentence fits the row. */
   private rowNotice(notice: string, line: number, left: number, width: number): void {
-    this.root.add(new PixelText(this, left + 2, line, clipToWidth(notice, width - 2, fits), { color: this.tickHint ? C.umberDark : C.redDark }).setName('songNotice'));
+    this.root.add(this.sceneText(left + 2, line, clipToWidth(notice, width - 2, fits), { color: this.tickHint ? C.umberDark : C.redDark }).setName('songNotice'));
   }
 
   /** One row of the outline (rule 10). */
@@ -813,18 +815,20 @@ export class SongScene extends PixelScene {
     const nameRight = right - SMALL - PLAY_GAP;
     // a folded row's count of the rows it hides, in pale ink apart from the name, so it never reads as part of it
     const hidden = item.hidden > 0 ? t('song.hidden', { count: item.hidden }) : '';
-    const room = nameRight - x - 8 - (mark ? mark.width + 2 : 0) - (hidden ? fits(hidden) + 5 : 0);
-    const label = clipToWidth(`${row.number} ${row.name}`, room, fits);
+    // the letters start 6 in, after the mark and its 3 of room, and stop 2 short of the plate's edge
+    const room = nameRight - x - 8 - (mark ? mark.width + 3 : 0) - (hidden ? fits(hidden) + 5 : 0);
+    // the sharp letters are wider than the pixel font's: a long name is shrunk before it is cut (d338)
+    const { text: label, scale } = plateLabel(`${row.number} ${row.name}`, room, 1, fits);
     const nameButton = this.button({
       x: (x + nameRight) / 2, y: mid, width: nameRight - x, height: CARD_HEIGHT / 2, look: 'ink', align: 'left',
-      label, labelWidth: nameRight - x - 6, ...(mark ? { icon: mark } : {}),
+      label, labelWidth: room, ...(mark ? { icon: mark } : {}),
       // a name cut short is read whole in its tooltip (ft_1_36.AC23)
       ...wholeIfCut(label, `${row.number} ${row.name}`),
       onClick: () => this.pressRow(row.id),
     });
     nameButton.setActive(this.selected === row.id);
     faded.push(nameButton);
-    let tx = x + 6 + (mark ? mark.width + 2 : 0) + fits(label) + 4;
+    let tx = x + 6 + (mark ? mark.width + 3 : 0) + Math.ceil(fits(label) * scale) + 4;
     if (hidden) tx = this.text(tx + 1, top + 4, hidden, C.umberLight, faded) + 5;
     // the labels, as small tabs after the name while they fit
     for (const word of row.labels) {
@@ -901,7 +905,7 @@ export class SongScene extends PixelScene {
 
   /** Text at (x, y); returns where it ends. */
   private text(x: number, y: number, value: string, color: number, faded?: { setAlpha(a: number): unknown }[]): number {
-    const text = new PixelText(this, x, y, value, { color });
+    const text = this.sceneText(x, y, value, { color });
     this.root.add(text);
     faded?.push(text);
     return x + text.width;
@@ -926,7 +930,7 @@ export class SongScene extends PixelScene {
 
   /** A small chip with red ink (an own value). */
   private chip(x: number, y: number, value: string, faded: { setAlpha(a: number): unknown }[]): number {
-    const text = new PixelText(this, x + 2, y, value, { color: C.redDark }).setName('ownValue');
+    const text = this.sceneText(x + 2, y, value, { color: C.redDark }).setName('ownValue');
     const box = outlineBox(text.width + 4, 11, C.redDark);
     const image = new PixelImage(this, x, y - 2, box);
     this.root.add(image);
@@ -937,7 +941,7 @@ export class SongScene extends PixelScene {
 
   /** A label as a small tab (rule 16). */
   private tab(x: number, y: number, value: string, faded: { setAlpha(a: number): unknown }[]): number {
-    const text = new PixelText(this, x + 2, y, value, { color: C.umberDark }).setName('labelTab');
+    const text = this.sceneText(x + 2, y, value, { color: C.umberDark }).setName('labelTab');
     const box = outlineBox(text.width + 4, 11, C.umberLight);
     const image = new PixelImage(this, x, y - 2, box);
     this.root.add(image);
@@ -947,7 +951,8 @@ export class SongScene extends PixelScene {
   }
 }
 
-const fits = (text: string): number => measure(drawnText(text));
+/** How wide a text of the page is drawn: the page is of the application layer, its words sharp (d338). */
+const fits = (text: string): number => sharpMeasure(text);
 
 /** The nearest group above `row` that is switched off, which takes the row out of the song with it; undefined when none is. */
 function offGroup(rows: readonly SongRow[], row: SongRow): SongRow | undefined {

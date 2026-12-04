@@ -2056,7 +2056,7 @@ export abstract class PixelScene extends Phaser.Scene {
    * option's picture; a Shift key is written with the Shift arrow (Shift+R as ⇧R), short enough for a plate.
    */
   private bubbleKeyBadge(parent: Phaser.GameObjects.Container, button: PixelButton, r: Rect, key: string, screen: { w: number; h: number }): void {
-    const text = new PixelText(this, 0, 0, key.replace(/^Shift\+/, '⇧'), { color: C.white, keepCase: true });
+    const text = this.keyText(parent, 0, 0, key.replace(/^Shift\+/, '⇧'));
     const inked = { w: text.letterBox.right - text.letterBox.left + 2, h: text.letterBox.bottom - text.letterBox.top + 2 };
     const at = keyBadgeBox({ options: [r] }, 0, inked, screen);
     text.setPosition(at.x + 1 - text.letterBox.left, at.y + 1 - text.letterBox.top);
@@ -2067,10 +2067,18 @@ export abstract class PixelScene extends Phaser.Scene {
     button.attach(back, text);
   }
 
+  /**
+   * A key's name on a badge: sharp on a sharp screen, the frame's badges too (d338), as the keys are the application's
+   * own; else in the pixel font as typed (keepCase).
+   */
+  private keyText(parent: Phaser.GameObjects.Container, x: number, y: number, key: string): SceneText {
+    return this.sharpText ? new SharpText(this, x, y, key, { color: C.white }, parent.scaleX) : new PixelText(this, x, y, key, { color: C.white, keepCase: true });
+  }
+
   /** A key's name in the top left corner of a button, white on a dark box so it reads on any cell, gone with the button. */
   private keyBadge(parent: Phaser.GameObjects.Container, button: PixelButton, key: string): void {
     const r = button.rect;
-    const text = new PixelText(this, r.x + 2, r.y + 2, key, { color: C.white, keepCase: true });
+    const text = this.keyText(parent, r.x + 2, r.y + 2, key);
     const box = createBitmap(text.letterBox.right - text.letterBox.left + 2, text.letterBox.bottom - text.letterBox.top + 2);
     box.pixels.fill(C.ink);
     const back = new PixelImage(this, r.x + 1 + text.letterBox.left, r.y + 1 + text.letterBox.top, box);
@@ -2091,7 +2099,7 @@ export abstract class PixelScene extends Phaser.Scene {
 
   /** A button on a layer of `overStaff`, kept with the screen's other buttons (focus, tests, drawing again). */
   protected buttonOn(layer: Phaser.GameObjects.Container, options: PixelButtonOptions): PixelButton {
-    const button = new PixelButton(this, layer, { ...this.sharpIcons(), ...options });
+    const button = new PixelButton(this, layer, { ...(this.sharp ? { sharp: true } : {}), ...this.sharpIcons(), ...options });
     this.buttons.push(button);
     return button;
   }

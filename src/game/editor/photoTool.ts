@@ -12,6 +12,7 @@ import type { EditorHand, EditorPiece } from '../../core/editor/model';
 import { noteLabel, type NoteNaming } from '../../core/text/noteName';
 import { t } from '../../core/text/strings';
 import { barsToFill, type PhotoReply } from './photoImport';
+import { STAFF_FONT } from '../ui/staff/staffFont';
 
 /** What the tool needs from the piece maker. */
 export interface PhotoToolHost {
@@ -72,7 +73,7 @@ export class PhotoTool {
 
   /** Opens the tool, with the photo already chosen when the piece maker's Import took one. */
   constructor(private readonly host: PhotoToolHost, first?: { name: string; bytes: Uint8Array }) {
-    this.root = el('div', { id: 'photo-tool', style: 'position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;background:#f4f4f2;color:#111;font:15px system-ui,sans-serif' });
+    this.root = el('div', { id: 'photo-tool', style: `position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;background:#f4f4f2;color:#111;font:bold 15px ${STAFF_FONT}` });
     this.note = el('div', { style: 'padding:8px 12px;min-height:1.4em' });
     this.stage = el('div', { style: 'flex:1;position:relative;overflow:auto;padding:0 12px' });
     this.bar = el('div', { style: 'padding:10px 12px;border-top:1px solid #ccc;display:flex;flex-wrap:wrap;align-items:center;gap:6px 0' });

@@ -1,6 +1,8 @@
 import { BAR_NUMBER_MODES } from '../../../core/layout/barNumbers';
 import { ADMIN_ICONS } from './adminIcons';
+import { EDITOR_ICONS } from './editorIcons';
 import { ICON_SHAPES } from './iconShapes';
+import { ITEM_ICONS, itemSignCut } from './itemShapes';
 import { PRACTICE_ICON_SHAPES } from './practiceIcons';
 import { TRAINER_ICON_SHAPES } from './trainerIcons';
 import {
@@ -25,6 +27,7 @@ const MARKS = ['off', 'ghost', 'band', 'both'] as const;
 const SHAPES: ReadonlyMap<string, () => SharpIcon> = new Map<string, () => SharpIcon>([
   ...Object.entries(ICON_SHAPES),
   ...Object.entries({ ...PRACTICE_ICON_SHAPES, ...TRAINER_ICON_SHAPES, ...ADMIN_ICONS }),
+  ...Object.entries({ ...EDITOR_ICONS, ...ITEM_ICONS }),
   ...family('score', ['off', 'colour', 'number'] as const, scoreShape),
   ...family('staffGap', ['short', 'wide'] as const, staffGapShape),
   ...family('lines', [1, 2, 3, 4, 'all'] as const, linesShape),
@@ -57,11 +60,11 @@ export const SHARP_ICON_IDS: readonly string[] = [...SHAPES.keys()];
 
 const made = new Map<string, SharpIcon>();
 
-/** The sharp icon named `id`, or null where the icon is still only pixel art. */
+/** The sharp icon named `id`, or null where the icon is still only pixel art. An item's sign cut (`itemSignCut`) is made for its box. */
 export function sharpIcon(id: string): SharpIcon | null {
   const cached = made.get(id);
   if (cached) return cached;
-  const shape = SHAPES.get(id)?.();
+  const shape = SHAPES.get(id)?.() ?? itemSignCut(id);
   if (!shape) return null;
   made.set(id, shape);
   return shape;
