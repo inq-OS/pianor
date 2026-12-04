@@ -1,8 +1,9 @@
-// Covers core_11.AC1, core_11.AC2, core_11.AC3, core_11.AC4, core_11.AC5.
+// Covers core_11.AC1, core_11.AC2, core_11.AC3, core_11.AC4, core_11.AC5, core_15 rule 7.
 import { describe, expect, it } from 'vitest';
 import progressionJson from '../../content/curriculum/progression.json';
 import curriculumV1 from '../fixtures/saves/documents/curriculum.v1.json';
 import knowledgeV1 from '../fixtures/saves/documents/knowledge.v1.json';
+import knowledgeV1Recall from '../fixtures/saves/documents/knowledge.v1.recall.json';
 import practiceLogV1 from '../fixtures/saves/documents/practiceLog.v1.json';
 import profileV1 from '../fixtures/saves/documents/profile.v1.json';
 import profileV2 from '../fixtures/saves/documents/profile.v2.json';
@@ -65,7 +66,7 @@ describe('core_11.AC1: a player is five documents, each with its own version', (
   });
 
   it('core_14.AC6 golden: each current fixture reads and writes back byte for byte', () => {
-    const cases = [[profileDocument(), profileV2], [practiceLogDocument, practiceLogV1], [worldDocument, worldV1], [curriculumDocument, curriculumV1], [knowledgeDocument, knowledgeV1]] as const;
+    const cases = [[profileDocument(), profileV2], [practiceLogDocument, practiceLogV1], [worldDocument, worldV1], [curriculumDocument, curriculumV1], [knowledgeDocument, knowledgeV1], [knowledgeDocument, knowledgeV1Recall]] as const;
     for (const [doc, fixture] of cases) {
       const value = (doc as typeof worldDocument).parse(JSON.stringify(fixture));
       expect(pretty((doc as typeof worldDocument).serialize(value)), doc.name).toBe(fileText(fixture));
@@ -86,6 +87,17 @@ describe('core_11.AC1: a player is five documents, each with its own version', (
     expect(knowledgeDocument.parse(null)).toEqual({ evidence: [], summaries: {}, medals: {} });
     expect(readDocument(knowledgeDocument, JSON.stringify({ ...knowledgeV1, medals: { 'half-step': 'tin' } }))).toMatchObject({ ok: false, errors: [expect.stringContaining('knowledge')] });
     expect(readDocument(knowledgeDocument, JSON.stringify({ ...knowledgeV1, schemaVersion: 2 }))).toMatchObject({ ok: false, errors: [expect.stringContaining('newer')] });
+  });
+
+  it('core_15 rule 7 golden: the recall cards and their review log are optional fields of the knowledge version 1 (d069.3); a document without them still reads', () => {
+    const withRecall = knowledgeDocument.parse(JSON.stringify(knowledgeV1Recall));
+    expect(withRecall.cards?.map((c) => [c.id, c.topic, c.fsrs.reps])).toEqual([['half-step#check', 'D1', 2], ['major-scale#check', 'E1', 0]]);
+    expect(withRecall.reviews?.map((r) => r.rating)).toEqual([3, 1]);
+    const before = knowledgeDocument.parse(JSON.stringify(knowledgeV1));
+    expect(['cards' in before, 'reviews' in before]).toEqual([false, false]);
+    expect(knowledgeDocument.parse(null)).not.toHaveProperty('cards');
+    expect(readDocument(knowledgeDocument, JSON.stringify({ ...knowledgeV1Recall, reviews: [{ card: 'half-step#check', at: '1998-11-18T17:00:00.000Z', rating: 0 }] }))).toMatchObject({ ok: false });
+    expect(readDocument(knowledgeDocument, JSON.stringify({ ...knowledgeV1Recall, cards: [{ id: 'x' }] }))).toMatchObject({ ok: false });
   });
 
   it('core_14.AC6 the knowledge document is stored alone, and a damaged one is copied aside while the player loads with none', async () => {

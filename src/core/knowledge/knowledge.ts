@@ -1,11 +1,13 @@
 /**
  * The knowledge document's value (core_14 rule 6, d325): per player, the evidence (capped, its oldest records folded into a
  * summary per topic and source), and the lesson medals (ft_1_39 slice 2), each raised and never lowered. The ladder and the
- * skill axes (slice 3) are folds over the totals here; recall cards (core_15) come as optional fields (d069.3). Saved as the
+ * skill axes (slice 3) are folds over the totals here; the recall cards and their review log (core_15 rule 7) are optional
+ * fields (d069.3), absent until a lesson's medal makes the first cards, so a version 1 document without them reads. Saved as the
  * `knowledge` document (`src/core/save/documents.ts`). Pure: no DOM, no engine.
  */
 import { z } from 'zod';
 import type { Medal } from '../learn/progress';
+import { recallCardSchema, recallReviewSchema, type RecallCard, type RecallReview } from '../recall/cards';
 import { EVIDENCE_SOURCES, evidenceSchema, topicIdSchema, type Evidence, type EvidenceSource } from './evidence';
 import type { TopicId } from './topics';
 
@@ -32,6 +34,10 @@ export interface Knowledge {
   readonly summaries: Readonly<Record<TopicId, SourceTotals>>;
   /** Each lesson's best medal, by lesson id. */
   readonly medals: Readonly<Record<string, Medal>>;
+  /** The recall cards (core_15), in the order they were made; absent before the first. */
+  readonly cards?: readonly RecallCard[];
+  /** The review log (core_15 rule 7), oldest first, capped (`REVIEW_LOG_CAP`); absent before the first review. */
+  readonly reviews?: readonly RecallReview[];
 }
 
 /** `AX-3 provisional:` the records kept for one topic and in all; older ones are folded into the summaries. */
@@ -53,6 +59,8 @@ export const knowledgeSchema = z.object({
   evidence: z.array(evidenceSchema),
   summaries: z.record(topicIdSchema, z.partialRecord(z.enum(EVIDENCE_SOURCES), summarySchema)),
   medals: z.record(z.string().min(1), z.enum(['gold', 'silver', 'bronze'])),
+  cards: z.array(recallCardSchema).exactOptional(),
+  reviews: z.array(recallReviewSchema).exactOptional(),
 }).strict();
 
 export const emptyKnowledge = (): Knowledge => ({ evidence: [], summaries: {}, medals: {} });
