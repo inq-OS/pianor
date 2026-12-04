@@ -170,7 +170,8 @@ test.describe('key-light hints (ft_Y_06)', () => {
     const press = () => page.evaluate(() => {
       const options = (window.__game.scene.getScene('practice') as unknown as { bubbleOptions(): ({ label: string; onClick?: () => void; onPick?: () => void; menu?: { items(): { label: string; onPick?: () => void }[] } } | null)[] }).bubbleOptions();
       const hit = options.flatMap((o) => (o?.menu ? o.menu.items() : [o])).find((o) => o?.label === 'Light the next key');
-      (hit?.onPick ?? hit?.onClick)?.();
+      const fire = hit as { onPick?: () => void; onClick?: () => void } | undefined;
+      (fire?.onPick ?? fire?.onClick)?.();
     });
     await expect.poll(() => litKeys(page)).toEqual([LITTLE_STEPS[0]]);
     expect(await item()).toEqual({ active: true });
