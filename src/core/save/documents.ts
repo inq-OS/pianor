@@ -8,6 +8,7 @@ import { z } from 'zod';
 import type { Curriculum } from '../curriculum/curriculum';
 import type { WorldState } from '../island/worldState';
 import { formatIssues } from '../issues';
+import { SANCTUARY_AFTER } from '../lighting/keyLightPolicy';
 import { emptyKnowledge, knowledgeSchema, type Knowledge } from '../knowledge/knowledge';
 import { assignmentSchema, curriculumPlanSchema } from '../plans/assignment';
 import { profileAfterRecord17, validateProfile } from '../progression/migrate';
@@ -170,6 +171,14 @@ const curriculumSchema = z.object({
       neediness: z.int().min(1).max(5).exactOptional(),
     })).exactOptional(),
     sent: z.array(z.object({ wanderer: z.string().min(1), day, piece: z.string().min(1).exactOptional() })).exactOptional(),
+  }).exactOptional(),
+  // ft_Y_06 rule 6: added without a version step (d069.3); absent, no key light is offered in a teaching run
+  keyLights: z.object({
+    allow: z.boolean().exactOptional(),
+    characters: z.array(z.string().min(1)).exactOptional(),
+    maxLevel: z.int().min(1).exactOptional(),
+    pieces: z.record(z.string().min(1), z.enum(['allow', 'deny'])).exactOptional(),
+    sanctuary: z.object({ after: z.int().min(SANCTUARY_AFTER.min).max(SANCTUARY_AFTER.max), unit: z.enum(['bar', 'piece']) }).exactOptional(),
   }).exactOptional(),
   // core_16 rule 8: added without a version step (d069.3); absent, the default plan of the pieces only and no assignments
   plans: z.array(curriculumPlanSchema).exactOptional(),

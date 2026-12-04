@@ -36,8 +36,8 @@ export const EZ220_PROFILE: KeyboardProfile = { id: 'ez-220', lightsKeys: true, 
  */
 export const YDP166_PROFILE: KeyboardProfile = { id: 'ydp-166', lightsKeys: false, soundChannel: 0, voice: null };
 
-/** Any other keyboard: it may light keys, so channel 2; no voice is sent, since its bank numbers are unknown. */
-export const UNKNOWN_PROFILE: KeyboardProfile = { id: 'unknown', lightsKeys: true, soundChannel: 1, voice: null };
+/** Any other keyboard: lights are never assumed (ft_Y_06 rule 8), so none; its notes go on channel 2 all the same, and no voice is sent, since its bank numbers are unknown. */
+export const UNKNOWN_PROFILE: KeyboardProfile = { id: 'unknown', lightsKeys: false, soundChannel: 1, voice: null };
 
 const BY_NAME: readonly [RegExp, KeyboardProfile][] = [
   [/EZ-?220|^Digital Keyboard/i, EZ220_PROFILE],
