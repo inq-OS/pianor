@@ -3,8 +3,8 @@ id: "core_16"
 title: "Curriculum plans: the teacher's ordered sets and trees, assignments, tests and grading"
 scope: "Pure core: a plan is a graph of nodes (lesson with its variant, piece, test, review, milestone, group) and links (needs, suggests, a test on a link) with no loop of needs; templates to copy; assignments of a plan or a node to a player with opening day, due day, priority and grading; the student's road computed from the plan and the evidence (done, ready, suggested, due, ahead of its needs); nothing locked"
 effort: "large"
-status: "slices 1 and 2 built in the core: the plan format with its checks, the road, the lesson book's tree as the first shipped plan; assignments in the curriculum document, the pieces as the default plan, due days on the road, the telephone's and Kiur's reading of assignments; the room's wiring of those two, tests and milestones are next; slice 4 built in the core: template metadata, the starter and the copy"
-completeness: 45
+status: "slices 1 to 4 built in the core: the plan format with its checks, the road, the lesson book's tree as the first shipped plan; assignments in the curriculum document, the pieces as the default plan, due days on the road, the telephone's and Kiur's reading of assignments; tests on links and as nodes read from the knowledge document, milestones and their prizes as data; template metadata, the starter and the copy; the room's wiring, a test's screen, the backpack's prizes and the starter's screen are next"
+completeness: 65
 depends_on: ["core_12", "core_14", "core_17", "ft_1_39"]
 ---
 # core_16: Curriculum plans
@@ -51,6 +51,13 @@ AX-0: every node ends in playing. AX-1: a node counts only when its needs are do
 - `AX-3 provisional:` an assignment with no priority comes after those with one; a lesson counts as begun only once it has a medal; a whole plan rings only for lessons whose needs are done; of a piece and a lesson ringing on the same day and priority, the piece first; Kiur reminds of an assignment from the day it opens, before its due day too, and of a piece node only by its gap.
 - The room still calls `phoneCall` and `kiurAdvice` alone: no screen makes an assignment yet (ft_1_43), and answering a lesson's call opens a different screen, a change of a control.
 
+## Slice 3 as built
+
+- A test's sitting (`src/core/knowledge/assessment.ts`, with core_14 slice 4): a test answered whole writes one `test` record (its spec's topics, items, first tries, answer time) and keeps its best first-try share by test id in the knowledge document (`tests`, an optional field of version 1, d069.3, fixture `knowledge.v1.tests.json`), never lowered and never folded, so a test passed stays passed and a failed one takes nothing away (core_16.AC5). `testsPassed` gives the ids of the tests whose best share reaches their pass share (`passShare`: the spec's own, else 0.9); the road reads them as `RoadProgress.tests`. `ProfileService.addTestResult` keeps one; no screen asks a test yet.
+- The road (`src/core/plans/road.ts`): a test node is done once its ref is passed (or the caller names it done); a needs link that carries a test is crossed once the node before it is done and the test is passed, also for a link into a group, so the node after it is ready, suggested and counted done only then (a node done before is `ahead`). `Road.tests` gives each tested needs link `passed`, `ready` (the node before it done), `suggested` or `open`; a ready link's test stands just before the node it leads to, in its group and with its due day, and when it wins, `Road.suggestedTest` names it and `suggested` is null.
+- Milestones and prizes: a milestone is done when what it needs is done (slice 1); `checkPlan` now fails a milestone that needs nothing (its own needs or its groups'), a prize on a node that is not a milestone, and a prize not among the item ids the caller knows (`PlanRefs.prizes`). `earnedPrizes` (`src/core/plans/prize.ts`) gives the prize of each milestone the road counts done with the nodes it needed, what was played to earn it (AX-2.2); `newPrizes` those the student does not hold yet. Data only: nothing gives them to the backpack.
+- `AX-3 provisional:` a test left before its last item keeps nothing (as a lesson step); a test that draws from no topic keeps its share and writes no record; a test passed counts wherever its spec is used, on a link or as a node, and a test passed before the node before its link is done still waits for that node; a link's ready test is suggested in its next node's place; a test on a `suggests` link holds nothing back, as the road reads no `suggests` link; one spec on two links is one test.
+
 ## Slice 4 as built
 
 - Template metadata on a plan (`src/core/plans/plan.ts`), all optional so older plans read as before: `version`, and `fit` (`ages` and `levels` as from-to pairs, `weeks`, `goal` of `reading`, `technique`, `pieces` or `theory`), checked by zod (a range runs low to high, weeks at least 1). A copy carries `template` and `templateVersion`. The lesson book's plan is the first template (version 1, ages 6 to 99, levels 1 to 5, 4 weeks, goal `theory`).
@@ -68,9 +75,13 @@ AX-0: every node ends in playing. AX-1: a node counts only when its needs are do
 - **core_16.AC5** A test on a link passes at the content's first-try share and may be taken again; a failed test takes nothing away.
 - **core_16.AC6** A curriculum document written before plans existed reads as before, its pieces as piece nodes (golden test, no version step).
 - **core_16.AC7** The starter picks the template nearest the age or level, weeks and goal by the stated distance, and a copy is a plan of the teacher's own tagged with the template and version it came from.
+- **core_16.AC8** A milestone is done when what it needs is done, and only then gives its prize, naming what was played to earn it; a milestone that needs nothing, or a prize on another node, fails the plan's check.
 
 ## TODO
 
+- TODO(builder, R3): a test's screen once the font and symbol layer plan lands: it draws the spec's items from its topics' generators (or the teacher's written steps), counts first tries and answer time with no countdown (AX-1.2), and calls `ProfileService.addTestResult`; the lesson book's road reads `testsPassed` over the shipped and the studio's test specs, and draws `Road.tests` on the links; with an ergonomics review (d293).
+- TODO(builder, R3): give the backpack (ft_1_20) the prizes `newPrizes` names when a milestone is done, into the world's items, with its tooltip naming what was played (AX-2.2); `PlanRefs.prizes` from `content/items/items.json` when a plan is loaded.
+- TODO(architect, R3): review slice 3's `AX-3 provisional:` choices: a test left halfway keeps nothing; a link's test suggested in its next node's place; a test on a `suggests` link holds nothing back; whether an assignment's `teacher` grading reads the teacher's marks.
 - TODO(builder, R3): wire slice 2 into the room once the studio (ft_1_43) or the teacher's screen can make an assignment: the telephone calls `telephoneCall` and a lesson's call opens the lesson; Kiur says `assignedReminder` with a line of its own (`write-ui-text`); the lesson book's road takes `dueDays`; with an ergonomics review (d293).
 - TODO(architect, R3): name the per-player overrides a curriculum's `plans` entry holds (rule 8), and review slice 2's `AX-3 provisional:` choices.
 - TODO(builder, R3): the base course's year 1 as a plan in `content/curricula/`, once the architect has mapped its strands to topic ids ([base-curriculum.md](../architect/base-curriculum.md) section 3).

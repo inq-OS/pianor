@@ -2,7 +2,10 @@
  * The student's road (core_16 rules 3 to 5): a pure function of a checked plan and what the player has done, marking each
  * node `done`, `ready` (its needs done), `suggested` (the one ready node to take next), `due` (its due day reached), `ahead`
  * (done before its needs: it keeps its medal, and counts for the plan once its needs are done, the soft gate) or `open`.
- * There is no locked state: every node opens at any time, whatever the road says (d305). Pure: no DOM, no engine.
+ * A test node is done once its test is passed; a needs link that carries a test is crossed once the node before it is done and
+ * the test is passed, so the node after it is suggested only then (rule 2), and a link's ready test can be the step suggested.
+ * A milestone is done when what it needs is done. There is no locked state: every node opens at any time, whatever the road
+ * says (d305), and a test is taken again at any time. Pure: no DOM, no engine.
  */
 import { effectiveNeeds, type NodeKind, type Plan } from './plan';
 
@@ -19,6 +22,23 @@ export interface RoadProgress {
   readonly due?: Readonly<Record<string, string>>;
   /** Today as an ISO day; with none, no node is due. */
   readonly today?: string;
+  /**
+   * The ids of the test specs passed (`testsPassed` in `src/core/knowledge/assessment.ts`): a test node whose ref is one is
+   * done, and a needs link carrying one is crossed.
+   */
+  readonly tests?: ReadonlySet<string>;
+}
+
+/** A needs link's test: `passed`, `ready` (the node before it done), `suggested` (the one step to take next) or `open`. */
+export const LINK_TEST_STATES = ['passed', 'ready', 'suggested', 'open'] as const;
+export type LinkTestState = (typeof LINK_TEST_STATES)[number];
+
+export interface RoadTest {
+  readonly from: string;
+  readonly to: string;
+  /** The test spec's id. */
+  readonly test: string;
+  readonly state: LinkTestState;
 }
 
 export interface RoadNode {
@@ -31,8 +51,12 @@ export interface RoadNode {
 export interface Road {
   /** Every node of the plan, in the plan's order. */
   readonly nodes: readonly RoadNode[];
-  /** The suggested node's id, or null when no node is ready. */
+  /** The suggested node's id, or null when no node is ready or the step to take next is a link's test. */
   readonly suggested: string | null;
+  /** The test of every needs link that carries one, in the plan's order of links. */
+  readonly tests: readonly RoadTest[];
+  /** The link's test to take next, when it comes before every ready node; then `suggested` is null. */
+  readonly suggestedTest: RoadTest | null;
 }
 
 /** The road over `plan`, which must have passed `checkPlan`. */
@@ -48,8 +72,9 @@ export function road(plan: Plan, progress: RoadProgress = {}): Road {
     switch (node.kind) {
       case 'lesson':
         return node.ref !== undefined && progress.medals?.[node.ref] !== undefined;
-      case 'piece':
       case 'test':
+        return (progress.done?.has(id) ?? false) || (node.ref !== undefined && (progress.tests?.has(node.ref) ?? false));
+      case 'piece':
       case 'review':
         return progress.done?.has(id) ?? false;
       case 'milestone':
@@ -67,7 +92,10 @@ export function road(plan: Plan, progress: RoadProgress = {}): Road {
     counted.set(id, result);
     return result;
   };
-  const needsDone = (id: string): boolean => needs.get(id)!.every(countsDone);
+  // a needs link that carries a test is crossed once the test is passed, as well as the node before it done (rule 2)
+  const passed = (test: string) => progress.tests?.has(test) ?? false;
+  const testsInto = linkTestsInto(plan);
+  const needsDone = (id: string): boolean => needs.get(id)!.every(countsDone) && testsInto.get(id)!.every(passed);
 
   const reached = (id: string): boolean => {
     const day = progress.due?.[id];
@@ -81,19 +109,47 @@ export function road(plan: Plan, progress: RoadProgress = {}): Road {
   };
   const nodes = plan.nodes.map((n) => ({ id: n.id, kind: n.kind, ...(n.ref === undefined ? {} : { ref: n.ref }), state: stateOf(n.id) }));
 
-  // the ready node in the lowest group, then the earliest due day, then the plan's order; a group or milestone is not taken
+  const linkState = (from: string, test: string): LinkTestState => (passed(test) ? 'passed' : countsDone(from) ? 'ready' : 'open');
+  const tests: RoadTest[] = plan.links.flatMap((l) => (l.kind === 'needs' && l.test !== undefined ? [{ from: l.from, to: l.to, test: l.test, state: linkState(l.from, l.test) }] : []));
+
+  // the ready node in the lowest group, then the earliest due day, then the plan's order; a group or milestone is not taken.
+  // A link's ready test stands just before the node it leads to, in that node's group and with its due day.
   const rankOf = groupRanks(plan);
-  const candidates = plan.nodes
-    .map((node, order) => ({ node, order, state: nodes[order]!.state }))
-    .filter((c) => (c.state === 'ready' || c.state === 'due') && needsDone(c.node.id) && c.node.kind !== 'group' && c.node.kind !== 'milestone');
+  const orderOf = new Map(plan.nodes.map((n, i) => [n.id, i]));
+  const nodeCandidates = plan.nodes
+    .map((node, order) => ({ id: node.id, order, test: -1, state: nodes[order]!.state, kind: node.kind }))
+    .filter((c) => (c.state === 'ready' || c.state === 'due') && needsDone(c.id) && c.kind !== 'group' && c.kind !== 'milestone')
+    .map(({ id, order, test }) => ({ id, order, test }));
+  const testCandidates = tests.flatMap((t, test) => (t.state === 'ready' ? [{ id: t.to, order: orderOf.get(t.to)! - 0.5, test }] : []));
+  const candidates = [...nodeCandidates, ...testCandidates];
   candidates.sort(
     (a, b) =>
-      compareRanks(rankOf(a.node.id), rankOf(b.node.id)) ||
-      (progress.due?.[a.node.id] ?? '￿').localeCompare(progress.due?.[b.node.id] ?? '￿') ||
+      compareRanks(rankOf(a.id), rankOf(b.id)) ||
+      (progress.due?.[a.id] ?? '\uffff').localeCompare(progress.due?.[b.id] ?? '\uffff') ||
       a.order - b.order,
   );
-  const suggested = candidates[0]?.node.id ?? null;
-  return { nodes: nodes.map((n) => (n.id === suggested ? { ...n, state: 'suggested' } : n)), suggested };
+  const first = candidates[0];
+  const suggested = first && first.test < 0 ? first.id : null;
+  const testIndex = first && first.test >= 0 ? first.test : -1;
+  const roadTests = tests.map((t, i) => (i === testIndex ? { ...t, state: 'suggested' as const } : t));
+  return {
+    nodes: nodes.map((n) => (n.id === suggested ? { ...n, state: 'suggested' } : n)),
+    suggested,
+    tests: roadTests,
+    suggestedTest: testIndex >= 0 ? roadTests[testIndex]! : null,
+  };
+}
+
+/** The tests on the needs links into each node and into every group holding it, by node id. */
+function linkTestsInto(plan: Plan): Map<string, string[]> {
+  const own = new Map<string, string[]>();
+  for (const link of plan.links) if (link.kind === 'needs' && link.test !== undefined) own.set(link.to, [...(own.get(link.to) ?? []), link.test]);
+  const groupOf = new Map(plan.nodes.map((n) => [n.id, n.group]));
+  return new Map(plan.nodes.map((node) => {
+    const all: string[] = [];
+    for (let at: string | undefined = node.id; at !== undefined; at = groupOf.get(at)) all.push(...(own.get(at) ?? []));
+    return [node.id, all];
+  }));
 }
 
 /**

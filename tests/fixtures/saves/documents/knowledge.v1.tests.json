@@ -1,0 +1,50 @@
+{
+  "schemaVersion": 1,
+  "evidence": [
+    {
+      "at": "1998-11-17T10:04:00.000Z",
+      "topics": [
+        "D1",
+        "D2"
+      ],
+      "source": "test",
+      "ref": "steps-test",
+      "items": 10,
+      "firstTry": 7,
+      "latencyMs": 2050
+    },
+    {
+      "at": "1998-11-19T10:04:00.000Z",
+      "topics": [
+        "D1",
+        "D2"
+      ],
+      "source": "test",
+      "ref": "steps-test",
+      "items": 10,
+      "firstTry": 9,
+      "latencyMs": 1760
+    },
+    {
+      "at": "1998-11-19T11:00:00.000Z",
+      "topics": [
+        "P1"
+      ],
+      "source": "teacher",
+      "ref": "touch",
+      "items": 0,
+      "firstTry": 0,
+      "teacherMark": 3
+    }
+  ],
+  "summaries": {},
+  "medals": {},
+  "ladder": {
+    "D1": "mastered",
+    "D2": "mastered",
+    "P1": "mastered"
+  },
+  "tests": {
+    "steps-test": 0.9
+  }
+}
