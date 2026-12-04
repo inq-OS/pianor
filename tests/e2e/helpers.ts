@@ -365,6 +365,11 @@ export async function sceneTexts(page: Page, key: string): Promise<string[]> {
   }, key);
 }
 
+/** The texts a scene writes in the display lettering (d321, `LetteringText`), as written (a long one cut). */
+export function letteredTexts(page: Page, key: string): Promise<string[]> {
+  return page.evaluate((k) => (window.__game.scene.getScene(k).root.list as { lettering?: boolean; visible: boolean; text: string }[]).filter((o) => o.lettering === true && o.visible).map((o) => o.text), key);
+}
+
 /**
  * The scene's writing that is out of place (ft_1_20 rule 3, the open book): a text under the Back or Settings box in the top
  * corners, or a text on the open book (`bookShown`) that is not inside one of its pages, clear of the cover, the torn edge

@@ -13,7 +13,8 @@ import { MAKER_KEY } from './MenuScene';
 import type { NameData } from './NameScene';
 import { startScene } from './scenes';
 import type { Bitmap } from './ui/pixel/bitmap';
-import { drawnText, measure } from './ui/pixel/font';
+import { sharpMeasure } from './ui/pixel/font';
+import { INKS, SETS } from './ui/lettering/lettering';
 import { ICONS } from './ui/pixel/iconArt';
 import { LANTERN_WAY } from './ui/pixel/keri/lanternPicture';
 import { tinted } from './ui/pixel/frames';
@@ -36,6 +37,19 @@ const SCROLL_REACH = 30;
 const LEAST_CLOUDS = 3;
 /** The parchment a written name keeps free at its line's two ends, in layout cells: a name begins six cells in (`PixelButton`). */
 const NAME_MARGIN = MAIN_MENU.line.margin;
+/**
+ * The players' names in the display lettering (d321), in layout cells: the small letters' height and the least a long name is
+ * written at before it is cut. AX-3 provisional: the sizes; TODO(architect, R2) in ft_1_48.
+ */
+const NAME_LETTERING = { xHeight: 4, least: 2.5 } as const;
+/**
+ * Where a lettered name's line starts on its line of the sheet, in cells: in from the left as a written name (`PixelButton`),
+ * and up from the line's foot; `lean` is the room the italic's last letter leans out past its pen's end; `firstClimb` how far
+ * the first line's name may climb, so its last letters stay under the red flourish below the pictures at the sheet's head.
+ */
+const NAME_LINE = { indent: 6, foot: 2.5, lean: 4, firstClimb: 7 } as const;
+/** How much of a damaged save's lettered name shows: faded, as its ink was. */
+const DAMAGED_ALPHA = 0.5;
 /** A choice under the gear, written on a scrap of the same parchment: as wide as a line of the sheet. */
 const GEAR_ITEM = { w: MAIN_MENU.line.w, h: 15 } as const;
 
@@ -107,12 +121,7 @@ export class ProfilesScene extends PixelScene {
 
     players.forEach((summary, i) => {
       const line = layout.players[i]!, active = summary.id === profiles.profile.id;
-      // a name too long for its line (an imported save's: the line holds twelve of the widest letters) is cut, never wrapped
-      const room = line.w - NAME_MARGIN;
-      const width = (text: string) => measure(drawnText(text));
-      const label = width(summary.name) > room ? clipToWidth(summary.name, room, width) : summary.name;
-      this.button({ ...rectCentre(line), label, look: 'ink', align: 'left', onClick: () => void this.open(summary.id) })
-        .setActive(active);
+      this.nameButton(line, summary.name, i === 0, { onClick: () => void this.open(summary.id) }).setActive(active);
       // the active player's line carries the lantern's star, in red ink in the sheet's margin
       if (active) {
         const mark = tinted(activeMark(), C.redDark, C.redDark);
@@ -122,9 +131,7 @@ export class ProfilesScene extends PixelScene {
     damaged.forEach((summary, i) => {
       const line = layout.players[players.length + i]!;
       const name = summary.name === '' ? t('menu.damagedName') : summary.name;
-      const width = (text: string) => measure(drawnText(text));
-      const label = width(name) > line.w - NAME_MARGIN ? clipToWidth(name, line.w - NAME_MARGIN, width) : name;
-      this.button({ ...rectCentre(line), label, look: 'ink', align: 'left', disabled: true, tooltip: t('menu.damagedSave'), onClick: () => undefined });
+      this.nameButton(line, name, players.length + i === 0, { disabled: true, tooltip: t('menu.damagedSave'), onClick: () => undefined });
     });
     // the next free line asks for a free name; it is gone once the device has eight players (ft_1_07.AC10)
     if (layout.add) this.button({ ...rectCentre(layout.add), label: t('menu.newPlayer'), picture: addPlate(layout.add.w, layout.add.h), onClick: () => startScene(this, 'name', newPlayerBox()) });
@@ -142,6 +149,24 @@ export class ProfilesScene extends PixelScene {
         ...(fullAccess(this) ? [{ label: t('menu.errands'), onPick: () => startScene(this, powerUserEntry(this), { back: 'profiles' }) }] : []),
       ], { cell: GEAR_ITEM, columns: 1, paper: (w, h) => parchment(w, h) }),
     });
+  }
+
+  /**
+   * A player's line on the sheet: the name written on the scroll in the display lettering's angled set (d321), in capitals,
+   * its line climbing with the scroll; or, when the lettering lacks one of its letters, in the sharp text. A name too long
+   * for its line (an imported save's: the line holds twelve of the widest letters whole) is written smaller, then cut,
+   * never wrapped. A damaged save's name is faded, as its ink was.
+   */
+  private nameButton(line: Rect, name: string, first: boolean, options: { disabled?: boolean; tooltip?: string; onClick: () => void }): PixelButton {
+    const room = line.w - NAME_MARGIN;
+    // the first line climbs toward the pictures at the sheet's head: a long name there is written smaller so it stays under the flourish
+    const across = first ? Math.min(room - NAME_LINE.lean, NAME_LINE.firstClimb / Math.tan((SETS.angled.turn * Math.PI) / 180)) : room - NAME_LINE.lean;
+    const lettered = this.lettering(line.x + NAME_LINE.indent, line.y + line.h - NAME_LINE.foot, [name], { set: 'angled', caps: true, ink: INKS.scroll, ...NAME_LETTERING, room: across });
+    if (!lettered) return this.button({ ...rectCentre(line), label: clipToWidth(name, room, sharpMeasure), look: 'ink', align: 'left', sharp: true, ...options });
+    if (options.disabled) lettered.setAlpha(DAMAGED_ALPHA);
+    const button = this.button({ ...rectCentre(line), label: name, look: 'ink', align: 'left', ownLabel: true, ...options });
+    button.attach(lettered);
+    return button;
   }
 
   /**

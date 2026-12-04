@@ -116,6 +116,37 @@ test.describe('main menu (ft_1_07.AC2)', () => {
     expectNoErrors(errors);
   });
 
+  test('the players are written on the scroll in the display lettering, Estonian letters too, each inside its line and under the head; a name it cannot write is sharp', async ({ page }) => {
+    const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
+    await page.evaluate(async () => {
+      const profiles = window.__game.registry.get('context').profiles;
+      for (const name of ['ÕIE-LIIS', 'ŽANNA ÜLLE', 'WÕÄÖÜMMWWMMW', 'ZOË']) await profiles.createPlayer(name);
+    });
+    await clickButton(page, 'profiles', await profileButton(page, 'TUVI')); // redraw the menu by leaving and coming back
+    await waitForScene(page, 'profile');
+    await leaveRoom(page);
+    const drawn = await page.evaluate(() => {
+      type Box = { left: number; top: number; right: number; bottom: number };
+      type Text = { lettering?: boolean; sharpText?: boolean; visible: boolean; text: string; x: number; y: number; letterBox: Box };
+      type Button = { objects: unknown[]; rect: { x: number; y: number; width: number; height: number } };
+      const scene = window.__game.scene.getScene('profiles') as unknown as { root: { list: Text[] }; buttons: Button[] };
+      // the pictures at the sheet's head (the piano, the hat, the gear) are 14 cells tall, a line 12 and as wide as the sheet's lines
+      const head = Math.max(...scene.buttons.filter((b) => b.rect.height === 14).map((b) => b.rect.y + b.rect.height));
+      const lines = scene.buttons.filter((b) => b.rect.height === 12 && b.rect.width === 80);
+      const foot = Math.max(...lines.map((b) => b.rect.y + b.rect.height));
+      return scene.root.list.filter((o) => o.sharpText === true && o.visible).map((o) => {
+        const line = lines.find((b) => b.objects.includes(o));
+        const ink = { left: o.x + o.letterBox.left, top: o.y + o.letterBox.top, right: o.x + o.letterBox.right, bottom: o.y + o.letterBox.bottom };
+        const inside = line !== undefined && ink.left >= line.rect.x && ink.right <= line.rect.x + line.rect.width && ink.top >= head && ink.bottom <= foot + 2;
+        return { text: o.text, lettered: o.lettering === true, inside };
+      });
+    });
+    for (const name of ['TUVI', 'PÄÄSU', 'ÕIE-LIIS', 'ŽANNA ÜLLE', 'WÕÄÖÜMMWWMMW']) expect(drawn, name).toContainEqual({ text: name, lettered: true, inside: true });
+    // the lettering has no Ë: that name is written in the sharp text
+    expect(drawn.find((d) => d.text === 'ZOË')?.lettered).toBe(false);
+    expectNoErrors(errors);
+  });
+
   test('ft_1_07.AC10 New player is gone once there are eight players', async ({ page }) => {
     const errors = await openGame(page);
     await openProfiles(page);

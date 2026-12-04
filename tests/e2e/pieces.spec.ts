@@ -1,7 +1,7 @@
 // Covers ft_1_02c.AC1, ft_1_02c.AC5, ft_1_02c.AC7, ft_1_02c.AC8, ft_1_02c.AC9, core_06.AC4, ft_1_36.AC13.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { allMenuTitles, addPlayer, bandAction, clickButton, expectNoErrors, goToMainMenu, menuButton, openGame, pickProfile, sceneButton, sceneTexts, showMenuPageWith, waitForScene, playerName } from './helpers';
+import { allMenuTitles, addPlayer, bandAction, clickButton, expectNoErrors, goToMainMenu, letteredTexts, menuButton, openGame, pickProfile, sceneButton, sceneTexts, showMenuPageWith, waitForScene, playerName } from './helpers';
 
 const PIECE = 'Cave Rumble';
 
@@ -55,7 +55,11 @@ test.describe('turning pieces on and off', () => {
 
     await openPieces(page);
     expect(await sceneTexts(page, 'pieces')).toEqual(expect.arrayContaining(['Pieces']));
+    // the drawers' labels in the display lettering (d321), as on a card catalogue's drawers
+    expect(await letteredTexts(page, 'pieces')).toContain('C');
     const card = await openDrawerWith(page, PIECE);
+    // and the piece's title on its index card
+    expect(await letteredTexts(page, 'pieces')).toContain(PIECE);
     expect(await sceneTexts(page, 'pieces')).toContain('On');
     await clickButton(page, 'pieces', card);
     await expect.poll(async () => (await hidden(page)).length).toBe(1);

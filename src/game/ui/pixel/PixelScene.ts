@@ -45,6 +45,9 @@ import { STILL_AIR, type Air } from './windField';
 import type { Mote } from './motes';
 import { gullLook, type Flock } from './flock';
 import type { LoadedPictures } from './pack';
+import { fitLettering, letteredPicture, type LetteringFit } from '../lettering/fit';
+import type { Ink, LetteringSet } from '../lettering/lettering';
+import { LetteringText } from '../lettering/LetteringText';
 
 /** One of a screen's own buttons on the toolbar (d088): `iconOnly` when the bar is full, so give it an icon. */
 export interface ToolbarItem {
@@ -521,6 +524,29 @@ export abstract class PixelScene extends Phaser.Scene {
     // the shadow first, over the scenery, so the scenery shows dimly through it; then the scroll itself
     this.fineImage(x, y, paintedOnce(`${key}:shadow`, () => shadow ?? paintParchmentScroll(w, h, r, fit).shadow), PARCHMENT_SHADOW.palette).setAlpha(PARCHMENT_SHADOW.alpha);
     return this.fineImage(x, y, picture, PARCHMENT_SCROLL_PALETTE);
+  }
+
+  /**
+   * A name or title in the display lettering (d321), its line starting at (`x`, `y`) on the baseline (layout cells), added to
+   * `root`: the first of `candidates` that fits `room` cells across at `xHeight` cells (its small letters' height), or written
+   * smaller down to `least`; when none does, the last is cut (`fitLettering`). The picture is painted at the screen's own
+   * resolution once and kept (`letteredPicture`). Null when the lettering lacks a character of a candidate: the screen then
+   * writes it in the sharp text.
+   */
+  protected lettering(x: number, y: number, candidates: readonly string[], opts: { set: LetteringSet; ink: Ink; xHeight: number; least: number; room: number; caps?: boolean }): LetteringText | null {
+    const zoom = this.root.scaleX;
+    const measure = { set: opts.set, caps: opts.caps === true, xHeight: Math.max(1, Math.round(opts.xHeight * zoom)), least: Math.max(1, Math.round(opts.least * zoom)), room: opts.room * zoom };
+    let fit: LetteringFit | null = null;
+    for (const candidate of candidates) {
+      fit = fitLettering(candidate, measure);
+      if (fit === null) return null;
+      if (fit.text === candidate) break;
+    }
+    if (fit === null || fit.text === '') return null;
+    const drawn = letteredPicture(fit.text, { set: opts.set, caps: opts.caps === true, xHeight: fit.xHeight, ink: opts.ink });
+    const text = new LetteringText(this, x, y, drawn, zoom, fit.text);
+    this.root.add(text);
+    return text;
   }
 
   /** An open book (`paint/book.ts`) laid on the desk over `rect` (layout cells): call it before what is written in it. */

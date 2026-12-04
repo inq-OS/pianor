@@ -3,7 +3,7 @@
 // runs its six steps on the keys: Kiur's show, copy, pitfall, try until a clean run, the tune, the check and its medal.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { clickButton, expectNoErrors, openFromStand, openGame, profileButton, sceneButton, sceneTexts, totalXp, waitForScene } from './helpers';
+import { clickButton, expectNoErrors, letteredTexts, misplacedWriting, openFromStand, openGame, profileButton, sceneButton, sceneTexts, totalXp, waitForScene } from './helpers';
 
 type Run = { step(): string; current(): { shown: number[]; answer: number[]; played: number } | null; medal(): string | null };
 const run = (page: Page) => page.evaluate(() => {
@@ -37,6 +37,10 @@ test.describe('theory lessons (ft_1_39)', () => {
     const errors = await openBook(page);
     const texts = await sceneTexts(page, 'lessonBook');
     expect(texts).toEqual(expect.arrayContaining(['Half steps', 'Whole steps', 'Next']));
+    // the book's title in the display lettering (d321), on its left page
+    const [heading] = await letteredTexts(page, 'lessonBook');
+    expect(heading).toBeDefined();
+    expect(await misplacedWriting(page, 'lessonBook')).not.toContain(`"${heading}" off the book's pages`);
     await shot(page, 'book');
     await clickButton(page, 'lessonBook', await sceneButton(page, 'lessonBook', 'Whole steps'));
     await waitForScene(page, 'lesson');

@@ -9,12 +9,19 @@ import { watchKeyBash } from './practice/bashDoor';
 import { contextOf } from './context';
 import { createBitmap } from './ui/pixel/bitmap';
 import { CAP_HEIGHT } from './ui/pixel/font';
+import { INKS } from './ui/lettering/lettering';
 import { C } from './ui/pixel/palette';
 import { PixelScene } from './ui/pixel/PixelScene';
 import type { SceneText } from './ui/pixel/SharpText';
 
 /** How long "not written yet" stays beside a placeholder that was pressed (ms of wall time). */
 const NOT_YET_MS = 1500;
+/**
+ * The book's title in the display lettering (d321), in layout cells: its small letters' height, the least it is written at
+ * before it is cut, and its baseline under the heading's top, so its capitals and their marks stay on the page.
+ * AX-3 provisional: the sizes; TODO(architect, R2) in ft_1_48.
+ */
+const HEADING = { xHeight: 4.5, least: 3.5, baseline: 8.5 } as const;
 /** The smallest a line of the book is written in the sharp text before it is cut: four fifths. */
 const ROW_SHRINK = 0.8;
 
@@ -83,7 +90,11 @@ export class LessonBookScene extends PixelScene {
     const suggested = suggestedLesson(LESSON_BOOK_PLAN, LESSONS, this.medals);
     // the heading starts right of the door when the door sits in the book's corner
     const headingX = Math.max(layout.heading.x, this.titleX(layout.heading.x));
-    this.bookLine(headingX, layout.heading.y, [`${area.id} ${t(areaNameKey(area.id) as StringKey)}`, t(areaNameKey(area.id) as StringKey)], layout.heading.x + layout.heading.w - headingX, C.umberDark);
+    const headings = [`${area.id} ${t(areaNameKey(area.id) as StringKey)}`, t(areaNameKey(area.id) as StringKey)];
+    const headingRoom = layout.heading.x + layout.heading.w - headingX;
+    // the book's title in the display lettering's front set, in the book's black ink (d321, d338); the sharp text when it lacks a letter
+    const lettered = this.lettering(headingX, layout.heading.y + HEADING.baseline, headings, { set: 'front', ink: INKS.book, xHeight: HEADING.xHeight, least: HEADING.least, room: headingRoom });
+    if (!lettered) this.bookLine(headingX, layout.heading.y, headings, headingRoom, C.umberDark);
     area.topics.forEach((topic, k) => {
       const lesson = LESSONS.find((l) => l.topic === topic.id);
       const name = t(topicNameKey(topic.id) as StringKey);
