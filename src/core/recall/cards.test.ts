@@ -31,7 +31,7 @@ describe('core_15 rule 1: a finished lesson makes its cards', () => {
 
   it('card ids are stable: the same lesson makes the same ids whenever its medal is kept', () => {
     const ids = (at: string) => lessons.flatMap((l) => lessonCards(l, at, 1)).map((c) => c.id);
-    expect(ids('2001-01-01T00:00:00.000Z')).toEqual(ids(medalAt));
+    expect(ids('2000-01-01T00:00:00.000Z')).toEqual(ids(medalAt));
   });
 
   it('a card asks one item of the lesson\'s check generator; the same seed asks the same item', () => {
