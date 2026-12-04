@@ -52,9 +52,9 @@ describe('the road (core_16 rule 5)', () => {
     expect(road(stages).suggested).toBe('l1');
     expect(states(stages)).toMatchObject({ l1: 'suggested', r1: 'ready', l2: 'open', p2: 'open' });
     // the earliest due day wins in a group
-    expect(road(stages, { due: { r1: '2026-03-02', l1: '2026-03-09' }, today: '2026-03-01' }).suggested).toBe('r1');
+    expect(road(stages, { due: { r1: '2000-03-02', l1: '2000-03-09' }, today: '2000-03-01' }).suggested).toBe('r1');
     // a due day never lifts a node of a higher group over a ready one of a lower group
-    expect(road(stages, { due: { l2: '2026-01-01' }, today: '2026-03-01' }).suggested).toBe('l1');
+    expect(road(stages, { due: { l2: '2000-01-01' }, today: '2000-03-01' }).suggested).toBe('l1');
     // no due days: the plan's order
     const loose = plan([lesson('x'), lesson('y'), { id: 'g', kind: 'group' }, lesson('z', 'g')], []);
     expect(road(loose).suggested).toBe('z');
@@ -62,10 +62,10 @@ describe('the road (core_16 rule 5)', () => {
   });
 
   it('core_16.AC4 marks a node due once its due day is reached, until it is done', () => {
-    const progress = { due: { r1: '2026-03-01', l2: '2026-03-05', p1: '2026-03-01' }, today: '2026-03-01' };
+    const progress = { due: { r1: '2000-03-01', l2: '2000-03-05', p1: '2000-03-01' }, today: '2000-03-01' };
     // r1 is due and ready: the earliest due day makes it the suggested one; p1 is due before its needs are done
     expect(states(stages, progress)).toMatchObject({ l1: 'ready', r1: 'suggested', p1: 'due', l2: 'open' });
-    expect(states(stages, { ...progress, today: '2026-03-05' })).toMatchObject({ l2: 'due' });
+    expect(states(stages, { ...progress, today: '2000-03-05' })).toMatchObject({ l2: 'due' });
     expect(states(stages, { ...progress, done: new Set(['r1']) })).toMatchObject({ r1: 'done', l1: 'suggested' });
     // no today, nothing due; the due days still break the tie
     expect(states(stages, { due: progress.due })).toMatchObject({ r1: 'suggested', l1: 'ready', p1: 'open' });
@@ -95,7 +95,7 @@ describe('nothing is locked (core_16 rule 3, d305)', () => {
     for (let mask = 0; mask < 1 << nodes.length; mask++) {
       const doneNodes = nodes.filter((_, i) => mask & (1 << i));
       const medals = Object.fromEntries(doneNodes.filter((n) => n.kind === 'lesson').map((n) => [n.ref, 'bronze']));
-      const r = road(stages, { medals, done: new Set(doneNodes.map((n) => n.id)), due: { r1: '2026-01-01' }, today: '2026-02-01' });
+      const r = road(stages, { medals, done: new Set(doneNodes.map((n) => n.id)), due: { r1: '2000-01-01' }, today: '2000-02-01' });
       expect(r.nodes.map((n) => n.id)).toEqual(stages.nodes.map((n) => n.id));
       for (const n of r.nodes) expect(ROAD_STATES).toContain(n.state);
       if (r.suggested !== null) expect(r.nodes.find((n) => n.id === r.suggested)?.state).toBe('suggested');
