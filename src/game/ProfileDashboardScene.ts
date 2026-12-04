@@ -77,7 +77,7 @@ import type { DayString } from '../core/contracts';
 import { pieceTitle } from '../core/text/pieceTitle';
 import { dayString } from '../io/teacher/teacherDesk';
 import { roadLayout } from '../core/layout/road';
-import { loadRoad, prizesToGive, type RoadData } from './road/roadData';
+import { itemsWithPrizes, loadRoad, type RoadData } from './road/roadData';
 import { openRoadNode } from './road/openNode';
 import { roadPicture } from './ui/sharp/roadShapes';
 import { SharpImage } from './ui/sharp/SharpImage';
@@ -1724,9 +1724,9 @@ export class ProfileDashboardScene extends PixelScene {
     const road = await loadRoad(contextOf(this)).catch(() => null);
     if (visit !== this.worldVisit || road === null || this.world === null) return;
     this.road = road;
-    const prizes = prizesToGive(road.roads, this.world.items);
-    if (prizes.length > 0) {
-      this.world = { ...this.world, items: [...this.world.items, ...prizes.map((p) => p.prize)] };
+    const items = itemsWithPrizes(road.roads, this.world.items);
+    if (items !== this.world.items) {
+      this.world = { ...this.world, items: [...items] };
       const player = contextOf(this).profiles.profile.id;
       if (this.worldSaves) void this.watchSave(`world:${player}`, contextOf(this).profiles.saveWorld(player, this.world));
     }
@@ -1751,8 +1751,9 @@ export class ProfileDashboardScene extends PixelScene {
     this.button({ ...rectCentre(chart), label: t('room.roadChart'), tooltip: t('room.roadChart'), picture: createBitmap(chart.w, chart.h), onClick: () => startScene(this, 'road') });
     const next = first.road.nodes.find((n) => n.id === first.road.suggested);
     if (next === undefined) return;
-    const mark = { x: chart.x + chart.w - 3, y: chart.y - 3, w: 7, h: 7 };
-    const pointer = { width: mark.w, height: mark.h, parts: [polygon([pt(1, 1), pt(6, 3.5), pt(1, 6)], C.gold)] };
+    // the mark is a target of 11 art pixels, larger than it is drawn, for a young hand (the ergonomics review)
+    const mark = { x: chart.x + chart.w - 5, y: chart.y - 5, w: 11, h: 11 };
+    const pointer = { width: mark.w, height: mark.h, parts: [polygon([pt(2, 1.5), pt(9, 5.5), pt(2, 9.5)], C.gold)] };
     this.root.add(new SharpImage(this, mark.x, mark.y, pointer, new Map(), this.root.scaleX));
     this.button({ ...rectCentre(mark), label: t('room.roadNext'), tooltip: t('room.roadNext'), picture: createBitmap(mark.w, mark.h), onClick: () => openRoadNode(this, next) });
   }

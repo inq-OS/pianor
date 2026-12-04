@@ -1,7 +1,8 @@
 import { TEST_PASS_SHARE } from '../../core/plans/plan';
 import { piecesDone } from '../../core/plans/assignment';
 import { playerRoads, type PlayerRoad } from '../../core/plans/playerRoad';
-import { earnedPrizes, newPrizes, type EarnedPrize } from '../../core/plans/prize';
+import { givePrizes } from '../../core/plans/prize';
+import { ITEMS } from '../adventure/scenesData';
 import { EMPTY_PRACTICE_LOG } from '../../core/progression';
 import type { Knowledge } from '../../core/knowledge/knowledge';
 import { dayString } from '../../io/teacher/teacherDesk';
@@ -37,7 +38,7 @@ export async function loadRoad(context: Pick<GameContext, 'profiles' | 'pieces'>
   return { roads, knowledge, today };
 }
 
-/** The prizes the road's milestones have earned that the player does not hold yet (core_16 rule 4): what the backpack takes. */
-export function prizesToGive(roads: readonly PlayerRoad[], held: readonly string[]): EarnedPrize[] {
-  return newPrizes(roads.flatMap((r) => earnedPrizes(r.plan, r.road)), held);
+/** The world's items with the prizes the road's milestones have earned added (core_16 rule 4), only items the game knows. */
+export function itemsWithPrizes(roads: readonly PlayerRoad[], items: readonly string[]): readonly string[] {
+  return givePrizes(items, roads, new Set(ITEMS.keys()));
 }
