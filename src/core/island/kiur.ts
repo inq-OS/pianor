@@ -5,8 +5,12 @@
  * gap (AX-2.1). Numbers in content/world/kiur.json. AX-3 provisional until the students have played it.
  */
 import { z } from 'zod';
-import type { PieceId, StringKey } from '../contracts';
+import type { DayString, PieceId, StringKey } from '../contracts';
+import { dayNumber } from '../curriculum/evaluate';
 import type { PieceStatus } from '../curriculum/play';
+import type { AssignedNode } from '../plans/assignment';
+import type { NodeKind } from '../plans/plan';
+import type { Road } from '../plans/road';
 import type { Presence } from './presence';
 
 export const kiurRulesSchema = z.strictObject({
@@ -84,6 +88,38 @@ export function kiurAdvice(statuses: readonly PieceStatus[], rules: KiurRules, p
   const out = forcedStatus !== undefined && outOfReach(forcedStatus) ? forcedStatus : statuses.find(outOfReach);
   const shoulder = out === undefined ? null : { piece: out.piece, gap: Math.round(out.delta ?? 0) };
   return { forced, shoulder };
+}
+
+/** An assigned node Kiur reminds of (core_16 rule 6): the node and the whole days to its due day, below zero once past. */
+export interface AssignedReminder {
+  readonly plan: string;
+  readonly node: string;
+  readonly kind: NodeKind;
+  readonly ref?: string;
+  readonly due: DayString;
+  readonly days: number;
+}
+
+/** The kinds Kiur reminds of by an assignment; a piece is reminded of by its measured gap (`kiurAdvice`). */
+const REMINDED: ReadonlySet<NodeKind> = new Set(['lesson', 'test', 'review']);
+
+/**
+ * Kiur's reminder of an assignment (core_16 rule 6, ft_1_27): of the opened assigned lessons, tests and reviews with a due
+ * day and not done on their road (neither done nor ahead), the one due first, then the higher priority (`assignedNodes`'
+ * order), with the days to its due day. Null when none. `AX-3 provisional:` reminded from the day it opens, before its due
+ * day too; a piece node keeps the gap reminders; Kiur's line for it comes with the room's wiring.
+ */
+export function assignedReminder(assigned: readonly AssignedNode[], roads: ReadonlyMap<string, Road>, today: DayString): AssignedReminder | null {
+  for (const n of assigned) {
+    if (!REMINDED.has(n.kind) || n.due === undefined) continue;
+    const state = roads.get(n.plan)?.nodes.find((r) => r.id === n.node)?.state;
+    if (state === undefined || state === 'done' || state === 'ahead') continue;
+    return {
+      plan: n.plan, node: n.node, kind: n.kind, ...(n.ref === undefined ? {} : { ref: n.ref }),
+      due: n.due, days: dayNumber(n.due) - dayNumber(today),
+    };
+  }
+  return null;
 }
 
 /** Where Kiur speaks: on opening the game, in the room, in a scene (ft_1_27.AC3, AC4; ft_1_25.AC5). */

@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "base": 85,
+  "pieces": [
+    {
+      "piece": "little-steps",
+      "deadline": "1998-12-01",
+      "priority": 7
+    }
+  ],
+  "calendar": [],
+  "plans": [
+    {
+      "plan": "lesson-book"
+    }
+  ],
+  "assignments": [
+    {
+      "plan": "lesson-book",
+      "node": "whole-step",
+      "players": [
+        "p-1"
+      ],
+      "opens": "1998-11-16",
+      "due": "1998-11-23",
+      "priority": 6,
+      "grading": "medal"
+    },
+    {
+      "plan": "default",
+      "players": [],
+      "group": "tuesday",
+      "due": "1998-11-30"
+    }
+  ]
+}

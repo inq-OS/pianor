@@ -1,7 +1,9 @@
-// Covers core_11.AC1, core_11.AC2, core_11.AC3, core_11.AC4, core_11.AC5, core_15 rule 7.
+// Covers core_11.AC1, core_11.AC2, core_11.AC3, core_11.AC4, core_11.AC5, core_15 rule 7, core_16.AC6.
 import { describe, expect, it } from 'vitest';
 import progressionJson from '../../content/curriculum/progression.json';
 import curriculumV1 from '../fixtures/saves/documents/curriculum.v1.json';
+import curriculumV1Pieces from '../fixtures/saves/documents/curriculum.v1.pieces.json';
+import curriculumV1Plans from '../fixtures/saves/documents/curriculum.v1.plans.json';
 import knowledgeV1 from '../fixtures/saves/documents/knowledge.v1.json';
 import knowledgeV1Ladder from '../fixtures/saves/documents/knowledge.v1.ladder.json';
 import knowledgeV1Recall from '../fixtures/saves/documents/knowledge.v1.recall.json';
@@ -20,6 +22,9 @@ import {
 import type { WorldState } from '../../src/core/island/worldState';
 import type { Curriculum } from '../../src/core/curriculum/curriculum';
 import { addEvidence, emptyKnowledge, keepMedal, type Knowledge } from '../../src/core/knowledge/knowledge';
+import { DEFAULT_PLAN_ID, assignedNodes, defaultPlan } from '../../src/core/plans/assignment';
+import { loadPlan } from '../../src/core/plans/plan';
+import lessonBookJson from '../../content/curricula/lesson-book.json';
 import { MemoryStore } from '../../src/io/storage/MemoryStore';
 
 const config = parseProgressionConfig(progressionJson);
@@ -67,7 +72,7 @@ describe('core_11.AC1: a player is five documents, each with its own version', (
   });
 
   it('core_14.AC6 golden: each current fixture reads and writes back byte for byte', () => {
-    const cases = [[profileDocument(), profileV2], [practiceLogDocument, practiceLogV1], [worldDocument, worldV1], [curriculumDocument, curriculumV1], [knowledgeDocument, knowledgeV1], [knowledgeDocument, knowledgeV1Ladder], [knowledgeDocument, knowledgeV1Recall]] as const;
+    const cases = [[profileDocument(), profileV2], [practiceLogDocument, practiceLogV1], [worldDocument, worldV1], [curriculumDocument, curriculumV1], [curriculumDocument, curriculumV1Pieces], [curriculumDocument, curriculumV1Plans], [knowledgeDocument, knowledgeV1], [knowledgeDocument, knowledgeV1Ladder], [knowledgeDocument, knowledgeV1Recall]] as const;
     for (const [doc, fixture] of cases) {
       const value = (doc as typeof worldDocument).parse(JSON.stringify(fixture));
       expect(pretty((doc as typeof worldDocument).serialize(value)), doc.name).toBe(fileText(fixture));
@@ -130,6 +135,32 @@ describe('core_11.AC1: a player is five documents, each with its own version', (
     expect(readDocument(curriculumDocument, JSON.stringify(curriculumV1))).toMatchObject({ ok: true });
     expect(readDocument(curriculumDocument, JSON.stringify({ ...curriculumV1, testTime: '25:00' }))).toMatchObject({ ok: false });
     expect(readDocument(curriculumDocument, JSON.stringify({ ...curriculumV1, testWeekdays: [7] }))).toMatchObject({ ok: false });
+  });
+
+  it('core_16.AC6 golden: a curriculum written before plans reads as before, its pieces as the piece nodes of the default plan, with no version step', () => {
+    const read = curriculumDocument.parse(JSON.stringify(curriculumV1Pieces));
+    expect([curriculumDocument.schemaVersion, curriculumDocument.migrations]).toEqual([1, []]);
+    expect(['plans' in read, 'assignments' in read]).toEqual([false, false]);
+    expect(read.pieces).toEqual(curriculumV1Pieces.pieces);
+    expect(pretty(curriculumDocument.serialize(read))).toBe(fileText(curriculumV1Pieces));
+    const plan = defaultPlan(read);
+    expect([plan.id, plan.nodes.map((n) => [n.id, n.kind, n.ref])]).toEqual([DEFAULT_PLAN_ID, [['fern-path', 'piece', 'fern-path'], ['little-steps', 'piece', 'little-steps']]]);
+    expect(defaultPlan(curriculumDocument.parse(JSON.stringify(curriculumV1))).nodes).toEqual([]);
+  });
+
+  it('core_16.AC6 golden: the plans and assignments are optional fields of the curriculum version 1 (d069.3), and a wrong assignment is refused', () => {
+    const read = curriculumDocument.parse(JSON.stringify(curriculumV1Plans));
+    expect(pretty(curriculumDocument.serialize(read))).toBe(fileText(curriculumV1Plans));
+    expect(read.plans).toEqual([{ plan: 'lesson-book' }]);
+    const plans = new Map([['lesson-book', loadPlan(lessonBookJson)], [DEFAULT_PLAN_ID, defaultPlan(read)]]);
+    expect(assignedNodes(read, plans, { id: 'p-1', groups: ['tuesday'] }, '1998-11-16').map((n) => [n.plan, n.node, n.due])).toEqual([
+      ['lesson-book', 'whole-step', '1998-11-23'], [DEFAULT_PLAN_ID, 'little-steps', '1998-11-30'],
+    ]);
+    const assignment = curriculumV1Plans.assignments[0]!;
+    for (const wrong of [{ priority: 11 }, { grading: 'stars' }, { players: [] }, { due: '23.11.1998' }]) {
+      expect(readDocument(curriculumDocument, JSON.stringify({ ...curriculumV1Plans, assignments: [{ ...assignment, ...wrong }] })), JSON.stringify(wrong)).toMatchObject({ ok: false });
+    }
+    expect(readDocument(curriculumDocument, JSON.stringify({ ...curriculumV1Plans, plans: [{ plan: '' }] }))).toMatchObject({ ok: false });
   });
 
   it('refuses a document from a newer game, broken JSON and a wrong shape with a reason, never by throwing from readDocument', () => {
