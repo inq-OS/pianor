@@ -84,6 +84,22 @@ describe('the plan format (core_16 rules 1 and 2)', () => {
   });
 });
 
+describe('milestones and prizes (core_16 rules 1 and 4, slice 3)', () => {
+  it('core_16.AC1 only a milestone holds a prize, and a prize names an item the caller knows', () => {
+    const flag = { id: 'flag', kind: 'milestone' as const, prize: 'lantern' };
+    const p = plan([lesson('a'), flag], [needs('a', 'flag')]);
+    expect(checkPlan(p, { prizes: new Set(['lantern']) })).toBe(p);
+    expect(() => checkPlan(p, { prizes: new Set(['acorn']) })).toThrow('unknown prizes: lantern');
+    expect(() => checkPlan(plan([{ ...lesson('a'), prize: 'lantern' }], []))).toThrow('a prize on a node that is not a milestone: a');
+  });
+
+  it('core_16.AC1 a milestone that needs nothing fails, since its prize would come with nothing played; a group\'s needs count', () => {
+    expect(() => checkPlan(plan([lesson('a'), { id: 'flag', kind: 'milestone', prize: 'lantern' }], []))).toThrow('milestones that need nothing: flag');
+    const inherited = plan([{ id: 'y1', kind: 'group' }, { id: 'y2', kind: 'group' }, lesson('a', 'y1'), { id: 'flag', kind: 'milestone', group: 'y2' }], [needs('y1', 'y2')]);
+    expect(checkPlan(inherited)).toBe(inherited);
+  });
+});
+
 describe('the test spec (core_16 rule 1)', () => {
   it('core_16.AC1 a test draws items from topics, or is written, and passes at a share of 90 percent unless it says', () => {
     expect(loadTestSpec({ id: 'steps-test', topics: ['D1', 'D2'], items: 8, generated: true })).toEqual({ id: 'steps-test', topics: ['D1', 'D2'], items: 8, generated: true });

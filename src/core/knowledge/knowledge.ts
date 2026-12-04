@@ -1,9 +1,9 @@
 /**
  * The knowledge document's value (core_14 rule 6, d325): per player, the evidence (capped, its oldest records folded into a
  * summary per topic and source), the lesson medals (ft_1_39 slice 2), and, as optional fields (d069.3), each topic's reached
- * rung of the mastery ladder and each skill axis's best value (slice 3), all raised and never lowered. The ladder and the
- * axes are read by `ladder.ts` and `skills.ts`. The recall cards and their review log (core_15 rule 7) are optional fields too,
- * absent until a lesson's medal makes the first cards. Saved as the `knowledge` document (`src/core/save/documents.ts`).
+ * rung of the mastery ladder and each skill axis's best value (slice 3), and each test's best first-try share (slice 4), all
+ * raised and never lowered. The ladder and the axes are read by `ladder.ts` and `skills.ts`. The recall cards and their
+ * review log (core_15 rule 7) are optional fields too, absent until a lesson's medal makes the first cards. Saved as the `knowledge` document (`src/core/save/documents.ts`).
  * Pure: no DOM, no engine.
  */
 import { z } from 'zod';
@@ -49,6 +49,11 @@ export interface Knowledge {
   readonly ladder?: Readonly<Record<TopicId, ReachedRung>>;
   /** Each skill axis's best value 0..100, by axis id; never lowered (core_14.AC5). Absent before the axes. */
   readonly skillBest?: Readonly<Record<string, number>>;
+  /**
+   * Each test's best first-try share 0..1 of a test answered whole, by test spec id (core_16 slice 3, `assessment.ts`); never
+   * lowered, and never folded, so a test passed stays passed. Absent before the first test.
+   */
+  readonly tests?: Readonly<Record<string, number>>;
 }
 
 /** `AX-3 provisional:` the records kept for one topic from one source, and in all; older ones are folded into the summaries. */
@@ -74,6 +79,7 @@ export const knowledgeSchema = z.object({
   reviews: z.array(recallReviewSchema).exactOptional(),
   ladder: z.record(topicIdSchema, z.enum(['seen', 'practised', 'proficient', 'mastered'])).exactOptional(),
   skillBest: z.record(z.string().min(1), z.number().min(0).max(100)).exactOptional(),
+  tests: z.record(z.string().min(1), z.number().min(0).max(1)).exactOptional(),
 }).strict();
 
 export const emptyKnowledge = (): Knowledge => ({ evidence: [], summaries: {}, medals: {} });

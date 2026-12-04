@@ -19,7 +19,7 @@ describe('the mastery ladder (core_14 rule 3)', () => {
   it('core_14.AC4 the content table holds rule 3\'s AX-3 provisional numbers', () => {
     expect(rules).toEqual({
       seen: { items: 1 },
-      practised: { medal: 'bronze', answers: { sources: ['trainer', 'lesson', 'recall'], firstTry: 20, share: 0.8 } },
+      practised: { medal: 'bronze', answers: { sources: ['trainer', 'lesson', 'recall', 'test'], firstTry: 20, share: 0.8 } },
       proficient: { recall: { reviews: 3, share: 0.8 }, piece: { retained: '#retained' } },
       mastered: { test: { share: 0.9 }, teacher: { mark: 3 } },
     });
@@ -49,6 +49,8 @@ describe('the mastery ladder (core_14 rule 3)', () => {
     expect(rung([rec('trainer', ['B2'], 26, 20)])).toBe('seen'); // 77 percent
     expect(rung([rec('trainer', ['B2'], 25, 20)])).toBe('practised');
     expect(rung([rec('recall', ['B2'], 25, 20)])).toBe('practised');
+    // a test's answers count too (core_14 slice 4): two tests of 12 below the pass, 20 first tries at 83 percent
+    expect(rung([rec('test', ['B2'], 12, 10), rec('test', ['B2'], 12, 10)])).toBe('practised');
     expect(rung([rec('piece', ['B2'], 25, 25)])).toBe('seen'); // a piece's notes are not answers
   });
 
@@ -67,7 +69,8 @@ describe('the mastery ladder (core_14 rule 3)', () => {
     expect(rung([rec('test', ['B2'], 10, 9)])).toBe('mastered');
     expect(rung([rec('test', ['B2'], 10, 8)])).toBe('seen');
     expect(rung([rec('teacher', ['B2'], 0, 0, day(0), { teacherMark: 3 })])).toBe('mastered');
-    expect(rung([rec('teacher', ['B2'], 0, 0, day(0), { teacherMark: 2 })])).toBe('new');
+    // a lower mark is the topic heard played: seen (core_14 slice 4)
+    expect(rung([rec('teacher', ['B2'], 0, 0, day(0), { teacherMark: 2 })])).toBe('seen');
   });
 
   it('core_14.AC4 never falls: a bad run after a mastered topic leaves it mastered', () => {
