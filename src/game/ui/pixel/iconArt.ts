@@ -1,4 +1,5 @@
 import { blit, createBitmap, fromAscii, type Bitmap } from './bitmap';
+import { nameIcons } from './iconId';
 import { C } from './palette';
 import { HEART } from './sprites';
 
@@ -76,7 +77,8 @@ export function newPieceArt(width: number): Bitmap {
 export const BUBBLE: Bitmap = fromAscii(['.kkkkkkkkk.', 'kwwwwwwwwwk', 'kwwwwwwwwwk', 'kwwwwwwwwwk', 'kwwwwwwwwwk', '.kkwkkkkkk.', '..kwk......', '..kk.......'], LEGEND);
 
 export const ICONS: Readonly<Record<IconId, Bitmap>> = {
-  ...(Object.fromEntries(Object.entries(ROWS).map(([id, rows]) => [id, fromAscii(rows, LEGEND)])) as Record<Exclude<IconId, 'credits'>, Bitmap>),
+  // named `icon.<id>` (`iconId.ts`): a sharp screen draws the sharp icon of that name (d338)
+  ...nameIcons('icon', Object.fromEntries(Object.entries(ROWS).map(([id, rows]) => [id, fromAscii(rows, LEGEND)])) as Record<Exclude<IconId, 'credits'>, Bitmap>),
   // the game's own heart
   credits: HEART,
 };

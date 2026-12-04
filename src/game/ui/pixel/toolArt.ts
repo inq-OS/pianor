@@ -1,4 +1,5 @@
 import { blit, createBitmap, fromAscii, type Bitmap } from './bitmap';
+import { nameIcons } from './iconId';
 import { C } from './palette';
 
 /**
@@ -103,7 +104,8 @@ function recolorInk(b: Bitmap): Bitmap {
 
 const PAGE_DOWN = ['...www...', '...www...', '...www...', 'wwwwwwwww', '.wwwwwww.', '..wwwww..', '...www...', '....w....'];
 
-export const TOOL_ICONS: Readonly<Record<ToolIconId, Bitmap>> = {
+/** Named `tool.<id>` (`iconId.ts`): a sharp screen draws the sharp icon of that name (d338). */
+export const TOOL_ICONS: Readonly<Record<ToolIconId, Bitmap>> = nameIcons('tool', {
   /** The bubble's staff and learning choices (d323): a ring round a note (the mistake marker), both hands, two staves close and far apart, bar numbers, the timing view's colours and points. */
   markers: art(['..wwww....', '.w....w...', 'w..ww..w..', 'w.wwww.w..', 'w..ww..w..', '.w....w...', '..wwww....']),
   handsBoth: art(['.w.ww..ww.w.', '.wwww..wwww.', '.wwww..wwww.', '..ww....ww..']),
@@ -263,7 +265,7 @@ export const TOOL_ICONS: Readonly<Record<ToolIconId, Bitmap>> = {
   statsPane: art(['.........gg', '.........gg', '......ww.gg', '......ww.gg', '...ww.ww.gg', '...ww.ww.gg', 'ww.ww.ww.gg', 'ww.ww.ww.gg', 'wwwwwwwwwww']),
   // a line graph over a gold dotted line held a row clear of the axis, as the learning stats draw the runs over the piece's own tempo (ft_1_32.AC9)
   learnGraph: art(['w..........', 'w.........w', 'w........w.', 'w...w...w..', 'w..w.w.w...', 'w.w...w....', 'ww.........', 'wg.g.g.g.g.', 'w..........', 'wwwwwwwwwww']),
-};
+});
 
 /** Digits 3 x 5, and the signs a setting's value is written with: `valueIcon`. */
 const VALUE_GLYPHS: Readonly<Record<string, readonly string[]>> = {

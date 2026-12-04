@@ -35,6 +35,10 @@ import { motionAllowed } from '../../motion';
 import { CAP_HEIGHT, measure, drawnText, wrap, type TextOptions } from './font';
 import { CHIP_PAD, MARK_ACCENTS, markChipBitmap, markTipBitmap } from './markChip';
 import { SharpText, sharpMeasure, sharpWrap, type SceneText } from './SharpText';
+import { iconNameOf } from './iconId';
+import { SharpImage } from '../sharp/SharpImage';
+import { sharpIcon } from '../sharp/sharpIcons';
+import { iconColours } from '../sharp/shapes';
 import type { WindWay } from './paint/motion';
 import { cloudX, fadeWeights, type CloudCourse } from './windMotion';
 import { STILL_AIR, type Air } from './windField';
@@ -325,7 +329,8 @@ export abstract class PixelScene extends Phaser.Scene {
    * A screen of the application layer (d338) sets this: its words (`label`, the buttons' labels and tooltips, the marks,
    * the top bar's title) are drawn in the shipped clear font (`SharpText`, d288) in place of the pixel font, at the same
    * places and sizes. The frame (the toolbar, the corners, the band) and the bubble keep the pixel font until the maintainer
-   * places them in a layer. AX-3 provisional: one switch per screen, its symbols still pixel art.
+   * places them in a layer. Its buttons' icons are sharp where the icon has a sharp shape (`sharpIcons`), the frame's too.
+   * AX-3 provisional: one switch per screen; TODO(architect, R2) in ft_1_48.
    */
   protected sharpText = false;
   /** True while the frame is drawn (`drawFrame`): its words stay in the pixel font on a sharp screen too. */
@@ -334,6 +339,26 @@ export abstract class PixelScene extends Phaser.Scene {
   /** Whether the words drawn now are sharp: on a sharp screen (`sharpText`), outside its frame. */
   protected get sharp(): boolean {
     return this.sharpText && !this.framing;
+  }
+
+  /**
+   * On a sharp screen every button draws its icon sharp where the icon has a sharp shape (`sharpIcons.ts`, d338), the frame's
+   * too: an application action in the toolbar, the strip or the bubble has a sharp icon, while the frames stay pixel.
+   */
+  private sharpIcons(): { sharpIcon?: true } {
+    return this.sharpText ? { sharpIcon: true } : {};
+  }
+
+  /**
+   * A named icon (`iconId.ts`) at (x, y) in `root` as given: sharp on a sharp screen where it has a sharp shape (d338), else
+   * its pixel bitmap.
+   */
+  protected iconImage(x: number, y: number, icon: Bitmap): PixelImage | SharpImage {
+    const name = this.sharpText ? iconNameOf(icon) : undefined;
+    const shape = name ? sharpIcon(name.id) : null;
+    const image = name && shape ? new SharpImage(this, x, y, shape, iconColours(icon, icon, name.recolour), this.root.scaleX) : new PixelImage(this, x, y, icon);
+    this.root.add(image);
+    return image;
   }
 
   /** How wide `value` is drawn on one line by `label`, in art pixels: in the sharp text on a sharp screen, else in the pixel font. */
@@ -927,7 +952,7 @@ export abstract class PixelScene extends Phaser.Scene {
     items.forEach((item, i) => {
       if (!item) return;
       const button = new PixelButton(this, container, {
-        ...rectCentre(layout.cells[i]!), label: item.label, iconOnly: item.icon !== undefined,
+        ...this.sharpIcons(), ...rectCentre(layout.cells[i]!), label: item.label, iconOnly: item.icon !== undefined,
         ...(item.icon ? { icon: item.icon } : {}), ...(item.fineIcon ? { fineIcon: true } : {}), ...(item.tooltip ? { tooltip: item.tooltip } : {}), ...(item.keepCase ? { keepCase: true } : {}),
         ...(item.disabled ? { disabled: true } : {}), ...(options.paper ? { look: options.itemLook ?? ('ink' as const) } : {}),
         ...(item.preview ? { onHover: item.preview } : {}),
@@ -1078,7 +1103,7 @@ export abstract class PixelScene extends Phaser.Scene {
   protected button(options: PixelButtonOptions): PixelButton {
     // a picture's name under the corner buttons never covers them (the door's name over the gear)
     const top = options.picture && this.bandShown && options.tooltipTop === undefined ? { tooltipTop: this.cornerStrip.rows } : {};
-    const button = new PixelButton(this, this.root, { ...(this.sharp ? { sharp: true } : {}), ...options, ...top });
+    const button = new PixelButton(this, this.root, { ...(this.sharp ? { sharp: true } : {}), ...this.sharpIcons(), ...options, ...top });
     this.buttons.push(button);
     return button;
   }
@@ -1820,7 +1845,7 @@ export abstract class PixelScene extends Phaser.Scene {
       // for the mouse the key is in the tooltip; not while an option's choices are open on the outer ring
       const keyShown = item.shortcut !== undefined && (options.keyboard || this.shortcutsShown) && (look !== 'bubble' || layout.choices.length === 0);
       const button = new PixelButton(this, container, {
-        ...(onHover ? { onHover } : {}),
+        ...this.sharpIcons(), ...(onHover ? { onHover } : {}),
         ...rectCentre(r), label: item.label, labelWidth: r.w - CELL_PAD, look,
         // a music sign on its scrap of parchment is too big for a round option: the sign alone, in the option's colour
         ...(item.icon ? { icon: item.fineIcon ? signOnly(item.icon, BUBBLE_SIGN, BUBBLE_SIGN) : item.icon, iconOnly: true, ...(item.fineIcon ? { fineIcon: true } : {}) } : {}),
@@ -2038,7 +2063,7 @@ export abstract class PixelScene extends Phaser.Scene {
 
   /** A button on a layer of `overStaff`, kept with the screen's other buttons (focus, tests, drawing again). */
   protected buttonOn(layer: Phaser.GameObjects.Container, options: PixelButtonOptions): PixelButton {
-    const button = new PixelButton(this, layer, options);
+    const button = new PixelButton(this, layer, { ...this.sharpIcons(), ...options });
     this.buttons.push(button);
     return button;
   }
