@@ -170,6 +170,6 @@ Check: untestable: a person's verdict on the real keyboard (ft_0_01.AC2 is a hum
 
 **Key lighting exists in the game only where the chosen keyboard can light keys: with an acoustic piano (a microphone) or a keyboard without lights, no screen, text, cost or teacher row mentions it.** Features: ft_Y_06, ft_0_06.
 
-The settings list the keyboards: EZ-220 (the default), acoustic piano or no keyboard, and a "Request device support" entry that opens the project's issue form for the model, carrying no player data. A keyboard whose lights are not verified lights nothing. The player can also switch lighting off for good, whatever the teacher offered (d336).
+The admin page's Device row has a button that cycles the keyboards, EZ-220 (the default) and acoustic piano, and a "Request device support" button that opens the project's issue form for the model, carrying no player data. A keyboard whose lights are not verified lights nothing. The player can also switch lighting off for good, whatever the teacher offered (d336).
 
 Check: untestable: no device list yet; ft_Y_06.AC10 and AC11 test it when slice 2 is built.

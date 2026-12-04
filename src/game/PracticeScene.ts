@@ -65,6 +65,7 @@ import { circleItem } from './CircleOfFifthsScene';
 import { GuardedKeyboard } from './practice/GuardedKeyboard';
 import { LearnSession, markersFor } from './practice/LearnSession';
 import { passHeldFor } from '../core/judge/keyBash';
+import { keyLightsOnDevice } from './keyLightsOnDevice';
 
 const RESULTS_DELAY_MS = 1000;
 /** Presses this soon after entering the focus are ignored, so a double click on its cell stays in it (ft_0_09 rule 1). AX-3 provisional. */
@@ -620,7 +621,7 @@ export class PracticeScene extends PixelScene {
   private keyLightOption(): { keyLights?: NonNullable<PlaySessionOptions['keyLights']> } {
     const context = contextOf(this);
     const settings = context.profiles.keyLights;
-    if (!settings.enabled || this.learn || this.intro || this.preview) return {};
+    if (!keyLightsOnDevice(context) || !settings.enabled || this.learn || this.intro || this.preview) return {};
     return { keyLights: { settings, output: context.lights, seen: () => context.keyboardSwitch.shown() } };
   }
 

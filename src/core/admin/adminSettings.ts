@@ -3,6 +3,7 @@
  * storage itself is in `io/admin`. A broken or unknown-version record falls back to the defaults, like the password record.
  */
 import { z } from 'zod';
+import type { KeyboardChoice } from '../lighting/keyLightPolicy';
 import type { PianoSoundKind } from '../sound/pianoSound';
 
 /** Version of the stored settings; a change needs a migration step here. */
@@ -25,10 +26,12 @@ export interface AdminSettings {
   pianoSound: PianoSoundKind;
   /** How much of the key light's cost a light after wrong presses pays (ft_Y_06.AC6). */
   lateLightShare: LateLightShare;
+  /** The keyboard this computer plays (ft_Y_06 rule 8, d337): where it cannot light keys, no screen mentions lighting. */
+  keyboard: KeyboardChoice;
 }
 
 /** The settings a fresh device uses. */
-export const DEFAULT_ADMIN_SETTINGS: AdminSettings = { pianoSound: 'full', lateLightShare: 0.5 };
+export const DEFAULT_ADMIN_SETTINGS: AdminSettings = { pianoSound: 'full', lateLightShare: 0.5, keyboard: 'ez-220' };
 
 /**
  * The stored JSON. A missing field takes its default, so a record written before a field existed reads as before and needs
@@ -39,11 +42,12 @@ const storedSettings = z.object({
   schemaVersion: z.literal(ADMIN_SETTINGS_SCHEMA_VERSION),
   pianoSound: z.enum(['full', 'light', 'keyboard']).optional(),
   lateLightShare: z.union([z.literal(0.25), z.literal(0.5), z.literal(0.75), z.literal(1)]).optional(),
+  keyboard: z.enum(['ez-220', 'acoustic']).optional(),
 });
 
 /** The settings as stored (JSON). */
 export function serializeAdminSettings(settings: AdminSettings): string {
-  return JSON.stringify({ schemaVersion: ADMIN_SETTINGS_SCHEMA_VERSION, pianoSound: settings.pianoSound, lateLightShare: settings.lateLightShare });
+  return JSON.stringify({ schemaVersion: ADMIN_SETTINGS_SCHEMA_VERSION, pianoSound: settings.pianoSound, lateLightShare: settings.lateLightShare, keyboard: settings.keyboard });
 }
 
 /**
@@ -63,5 +67,6 @@ export function parseAdminSettings(raw: string | null): AdminSettings {
   return {
     pianoSound: parsed.data.pianoSound ?? DEFAULT_ADMIN_SETTINGS.pianoSound,
     lateLightShare: parsed.data.lateLightShare ?? DEFAULT_ADMIN_SETTINGS.lateLightShare,
+    keyboard: parsed.data.keyboard ?? DEFAULT_ADMIN_SETTINGS.keyboard,
   };
 }

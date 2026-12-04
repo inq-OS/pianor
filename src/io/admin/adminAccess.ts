@@ -2,6 +2,7 @@ import type { KeyValueStore } from '../../core/progression';
 import { ADMIN_RECORD_KEY, DEFAULT_ADMIN_RECORD } from '../../core/admin/adminRecord';
 import { ADMIN_SETTINGS_KEY, parseAdminSettings, serializeAdminSettings, type AdminSettings, type LateLightShare } from '../../core/admin/adminSettings';
 import { createPasswordLock, type PasswordLock } from './passwordLock';
+import type { KeyboardChoice } from '../../core/lighting/keyLightPolicy';
 import type { PianoSoundKind } from '../../core/sound/pianoSound';
 
 /** Key of the device's draft-pieces setting (`npm run start` only): present with '1' when on. Own key, outside the record. */
@@ -14,6 +15,7 @@ export interface AdminAccess extends PasswordLock {
   settings: () => Promise<AdminSettings>;
   setPianoSound: (sound: PianoSoundKind) => Promise<void>;
   setLateLightShare: (share: LateLightShare) => Promise<void>;
+  setKeyboard: (keyboard: KeyboardChoice) => Promise<void>;
 }
 
 /**
@@ -35,6 +37,9 @@ export function createAdminAccess(store: KeyValueStore, now: () => number = Date
     },
     setLateLightShare: async (share) => {
       await store.set(ADMIN_SETTINGS_KEY, serializeAdminSettings({ ...(await readSettings()), lateLightShare: share }));
+    },
+    setKeyboard: async (keyboard) => {
+      await store.set(ADMIN_SETTINGS_KEY, serializeAdminSettings({ ...(await readSettings()), keyboard }));
     },
   };
 }

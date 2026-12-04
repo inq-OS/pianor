@@ -20,6 +20,7 @@ import { SYMBOL_HEIGHT, SYMBOL_WIDTH, ambienceSymbol, effectsSymbol, musicSymbol
 import { freshData, startScene } from './scenes';
 import { TOOL_ICONS } from './ui/pixel/toolArt';
 import { ICONS } from './ui/pixel/iconArt';
+import { keyLightsOnDevice } from './keyLightsOnDevice';
 
 const MARGIN = 12;
 /** The tooltip of each step of the place sounds. */
@@ -299,6 +300,8 @@ export class SettingsScene extends PixelScene {
     }
     // the next key lit on the keyboard as a hint (ft_Y_06.AC3): on or off, and after how many misses on the note; a light
     // costs the piece some XP, half when it waits for the misses (rule 4)
+    // where the device cannot light keys, the two rows are not drawn at all (ft_Y_06 rule 8)
+    if (!keyLightsOnDevice(contextOf(this))) return;
     const lights = profiles.keyLights;
     const onOff = ([[false, t('settings.keyLightsOff')], [true, t('settings.keyLightsOn')]] as const)
       .map(([value, label]): Choice<boolean> => ({ value, label, symbol: keyLightsSymbol(value) }));

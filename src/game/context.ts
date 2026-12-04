@@ -108,6 +108,8 @@ export interface GameContext {
   teacher: TeacherDesk;
   /** The device's admin settings, read once at start; the admin hub updates it when it saves a change. */
   adminSettings: AdminSettings;
+  /** Whether the connected keyboard is known to light keys (true), known not to (false), or unknown or none (undefined; ft_Y_06 rule 8). */
+  connectedLights?: () => boolean | undefined;
   /** Text files to and from the player's device (piece files in the editor). */
   files: TextFiles;
   /** False when the browser blocks storage, so progress is lost when the page closes. */
