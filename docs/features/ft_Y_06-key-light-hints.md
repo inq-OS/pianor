@@ -71,7 +71,7 @@ Three questions are asked in this order, and a "no" ends it: does the chosen dev
 
 ## TODO
 
-- TODO(builder, R2): slices 1 to 5 above, in order; slices 3 and 4 touch controls and need the ergonomics review (d293).
+- TODO(builder, R2): slices 2 to 5 above, in order; slices 3 and 4 touch controls and need the ergonomics review (d293).
 - AX-3 provisional: "level limit" means the player's level, not the character's tug level; the sanctuary counts wrong presses, not misses of a bar's timing; both are the teacher's to adjust, and the maintainer says if either reads wrong.
 
 - NEEDS-HUMAN (slice 5): the maintainer recalls from the spike that channel 1 lights the key whatever its volume, and that CC 7 set to 0 (the spike page's "Volume 0 (CC 7)") made the lit key silent; the hardware notes do not record it (`docs/hardware-notes.md` calls it untried), so it counts as a recollection until a person repeats section 4 step 4 of `docs/hardware-test-checklist.md` and writes the result down. Build slice 5 on it (the output sends CC 7 = 0 on channel 1 before lighting, and restores the panel's volume on leaving); confirm on the keyboard before calling AC4 done.
