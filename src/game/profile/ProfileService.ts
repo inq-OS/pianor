@@ -10,7 +10,7 @@ import type { KeyLightSettings, KeyLightUse, PieceResult } from '../../core/judg
 import { keyLightHelps } from '../../core/progression/xp';
 import type { TrainerPay } from '../../core/progression/trainerReward';
 import { dayString } from '../../io/teacher/teacherDesk';
-import { skillChart, type SkillChart } from '../../core/progression/skillChart';
+import { knowledgeSkillChart, skillChart, type SkillChart } from '../../core/progression/skillChart';
 import { playSettingsSchema, type PlaySettings } from '../../core/judge/playSettings';
 import { barNumberSettingsSchema, type BarNumberSettings } from '../../core/layout/barNumbers';
 import { keyboardSettingsSchema, type KeyboardSettings } from '../../core/layout/keyboardSettings';
@@ -19,7 +19,8 @@ import type { Curriculum } from '../../core/curriculum/curriculum';
 import type { WorldState } from '../../core/island/worldState';
 import type { Evidence } from '../../core/knowledge/evidence';
 import { addEvidence, emptyKnowledge, KNOWLEDGE_CAP, keepMedal, type Knowledge } from '../../core/knowledge/knowledge';
-import { raiseKnowledge } from '../../core/knowledge/skills';
+import { raiseKnowledge, skillBest } from '../../core/knowledge/skills';
+import { currentSkills } from '../../core/recall/strength';
 import { keepTestResult, teacherMarkEvidence, type TeacherMark, type TestResult } from '../../core/knowledge/assessment';
 import type { TestSpec } from '../../core/plans/plan';
 import type { RecallCard } from '../../core/recall/cards';
@@ -596,12 +597,17 @@ export class ProfileService {
   }
 
   /**
-   * Any player's skill chart, estimated from their save (ft_1_47, the teacher's screen): the active player's from memory,
-   * another's from its save; null when that save cannot be read.
+   * Any player's skill chart (ft_1_47, the card and the teacher's screen): one axis per entry of the skills table, read
+   * from the player's knowledge document (core_14) at `at`, an axis it has not measured yet estimated from their save
+   * (rule 6). The active player's from memory, another's from its save; null when that save cannot be read. A knowledge
+   * document that cannot be read leaves every axis estimated.
    */
-  async skillChartOf(id: string): Promise<SkillChart | null> {
+  async skillChartOf(id: string, at: string = new Date().toISOString()): Promise<SkillChart | null> {
     const profile = id === this.active.id ? this.active : await this.loadOk(id);
-    return profile ? skillChart(profile, deriveProgress(profile, this.options.config)) : null;
+    if (!profile) return null;
+    const estimate = skillChart(profile, deriveProgress(profile, this.options.config));
+    const knowledge = await (id === this.active.id ? this.knowledgeFor(id) : this.options.repository.loadKnowledge(id)).catch(() => emptyKnowledge());
+    return knowledgeSkillChart(KNOWLEDGE_RULES.skills, skillBest(knowledge, KNOWLEDGE_RULES), currentSkills(knowledge, KNOWLEDGE_RULES, at), estimate);
   }
 
   /** Any player's level (the teacher's key-light page, ft_Y_06): the active player's from memory, another's from its save; null when that save cannot be read. */

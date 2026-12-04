@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import progressionJson from '../../../content/curriculum/progression.json';
 import { parseProgressionConfig } from './config';
 import { deriveProgress, emptyProfile, type Attempt, type ProfileData } from './profile';
-import { countedValue, SKILL_AXES, skillChart } from './skillChart';
+import { countedValue, knowledgeSkillChart, SKILL_AXES, skillChart } from './skillChart';
 
 const config = parseProgressionConfig(progressionJson);
 
@@ -71,5 +71,48 @@ describe('the skill chart on today\'s data (ft_1_47)', () => {
     expect(after.now).toBe(20);
     // more plays only add to the log, so the best of a longer log is never lower than that of a shorter one
     for (let i = 3; i <= 13; i++) expect(axis(withAttempts([...good, ...bad].slice(0, i)), 'reading').best).toBe(100);
+  });
+});
+
+describe('the skill chart fed from the knowledge document (ft_1_47 with core_14)', () => {
+  const table = { schemaVersion: 1 as const, axes: [
+    { id: 'reading', opens: 'notes', feeds: [{ measure: 'ladder' as const, weight: 1 }] },
+    { id: 'ear', feeds: [{ measure: 'ladder' as const, weight: 1 }] },
+    { id: 'two-hands', opens: 'shapes', feeds: [{ measure: 'ladder' as const, weight: 1 }] },
+  ] };
+  const estimate = { estimated: true, axes: [
+    { axis: 'reading', best: 70, now: 60 },
+    { axis: 'ear', best: null, now: null },
+  ] };
+
+  it('ft_1_47.AC1 draws one axis per entry of the skills table, in its order, each with where it opens', () => {
+    const chart = knowledgeSkillChart(table, { reading: 40, ear: 10, 'two-hands': 30 }, { reading: 30, ear: 10, 'two-hands': 20 }, estimate);
+    expect(chart.axes.map((a) => a.axis)).toEqual(['reading', 'ear', 'two-hands']);
+    expect(chart.axes.map((a) => a.opens)).toEqual(['notes', undefined, 'shapes']);
+  });
+
+  it('ft_1_47.AC1 an axis the knowledge document measures takes its best and current values from it, rounded, and is not estimated', () => {
+    const chart = knowledgeSkillChart(table, { reading: 80.4, ear: 10, 'two-hands': 30.5 }, { reading: 50.2, ear: 10, 'two-hands': 20 }, estimate);
+    expect(chart.axes[0]).toMatchObject({ best: 80, now: 50, estimated: false });
+    expect(chart.axes[2]).toMatchObject({ best: 31, now: 20, estimated: false });
+    expect(chart.estimated).toBe(false);
+  });
+
+  it('ft_1_47.AC2 the solid shape never shrinks when the chart moves to the knowledge document: the estimate\'s best stays the floor', () => {
+    const chart = knowledgeSkillChart(table, { reading: 20, ear: 0, 'two-hands': 0 }, { reading: 15, ear: 0, 'two-hands': 0 }, estimate);
+    expect(chart.axes[0]).toMatchObject({ best: 70, now: 15, estimated: false });
+  });
+
+  it('ft_1_47.AC1 an axis with no evidence in the document reads the estimate, marked estimated, and null without one', () => {
+    const chart = knowledgeSkillChart(table, { reading: 0, ear: 0, 'two-hands': 0 }, { reading: 0, ear: 0, 'two-hands': 0 }, estimate);
+    expect(chart.axes[0]).toMatchObject({ best: 70, now: 60, estimated: true });
+    expect(chart.axes[1]).toMatchObject({ best: null, now: null });
+    expect(chart.axes[2]).toMatchObject({ best: null, now: null });
+    expect(chart.estimated).toBe(true);
+  });
+
+  it('ft_1_47.AC2 the dotted ring never stands above the solid shape', () => {
+    const chart = knowledgeSkillChart(table, { reading: 40, ear: 0, 'two-hands': 0 }, { reading: 90, ear: 0, 'two-hands': 0 }, estimate);
+    expect(chart.axes[0]!.now).toBeLessThanOrEqual(chart.axes[0]!.best!);
   });
 });
