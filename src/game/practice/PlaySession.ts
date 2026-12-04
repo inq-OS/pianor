@@ -2,8 +2,9 @@ import levelsJson from '../../../content/curriculum/levels.json';
 import { levelsFileSchema } from '../../core/chart';
 import { handShiftMap } from '../../core/fingering/shifts';
 import type Phaser from 'phaser';
-import { beatQuarters, firstPrintedBar, fullBarTicks, unrollRepeats, writtenTick, writtenView, type Chart, type PlayChart } from '../../core/chart';
+import { barIndexAtTick, beatQuarters, firstPrintedBar, fullBarTicks, unrollRepeats, writtenTick, writtenView, type Chart, type PlayChart } from '../../core/chart';
 import { DEFAULT_FOLLOW_RULES, TempoMode, WaitMode, keyLightAfterEvent, keyLightUse, keyLitNow, markKeyLit, replayKeys, startKeyLightPlay, type KeyLightPlay, type KeyLightSettings, type KeyLightUse, type WrongReason, type Hints, type NoteEvent, type TempoStart, type JudgeEvent, type NoteJudged, type PieceResult, type PlaySettings, type PlayState } from '../../core/judge';
+import { countSanctuaryWrong, sanctuaryOpen, startSanctuaryCount, type Sanctuary, type SanctuaryCount } from '../../core/lighting/keyLightPolicy';
 import { barNumbersToShow, type BarNumberSettings } from '../../core/layout/barNumbers';
 import type { PaceMark } from '../../core/layout/beat';
 import { clickWaveTick, laneDots, waveTick, type LaneLook } from '../../core/layout/beatLane';
@@ -118,11 +119,21 @@ export interface PlaySessionOptions {
    * the note it stood on; `nowMs` is the clock now. Keys that would finish the piece are not picked up (`resumed` false).
    */
   resume?: { keys: readonly NoteEvent[]; nowMs: number };
+  /** The sanctuary's count carried from the run before in this visit (`sanctuaryNow`); a new visit starts at none. */
+  sanctuaryCount?: SanctuaryCount;
   /**
    * Key-light hints (ft_Y_06): the player's settings, where the awaited key is lit, and whether it can be seen now (the
    * on-screen keyboard shown); a light nobody could see is not lit and costs nothing. Left out: no key is lit.
    */
-  keyLights?: { settings: KeyLightSettings; output: KeyLightOutput; seen: () => boolean };
+  keyLights?: {
+    /** Read each time: the switch on the practice screen changes it while the run goes on. */
+    settings: () => KeyLightSettings; output: KeyLightOutput; seen: () => boolean;
+    /**
+     * A teaching run's gate (ft_Y_06 rule 6): whether the teacher offers the light now (given whether the sanctuary is open
+     * in this bar), and the sanctuary's rule to count the wrong presses by. Left out: a standalone run, the player's switch alone.
+     */
+    gate?: { offered: (sanctuaryOpen: boolean) => boolean; sanctuary: () => Sanctuary | undefined };
+  };
 }
 
 /** Things that stand at the sheet's corner over a strip of lines go over the staff's window (`StaffStrip`). */
@@ -185,6 +196,15 @@ export class PlaySession {
   private lastWrong: WrongKey | null = null;
   /** This pass's key lights (ft_Y_06): the wrong presses on the awaited note, and whether a key was lit. */
   private keyLightPlay: KeyLightPlay = startKeyLightPlay();
+  /** The wrong presses in the current bar (or piece) for the teacher's sanctuary (ft_Y_06 rule 6). */
+  private sanctuaryCount: SanctuaryCount;
+  /** The sanctuary's count so far, carried to the next run of the same visit (a wrong press ends a learning run). */
+  get sanctuaryNow(): SanctuaryCount {
+    return this.sanctuaryCount;
+  }
+
+  /** `destroy()` ran: nothing may light a key after it (a policy read that came in late). */
+  private destroyed = false;
   private wrongTimer: Phaser.Time.TimerEvent | null = null;
   private messageTimer: Phaser.Time.TimerEvent | null = null;
   /** Wait mode: every key the judge heard in this pass, in order (`passKeys`). */
@@ -198,6 +218,7 @@ export class PlaySession {
     this.chart = this.play.chart;
     this.hints = options.hints ?? { noteNames: false, fingers: false };
     this.lastWrong = options.wrongKey ?? null;
+    this.sanctuaryCount = options.sanctuaryCount ?? startSanctuaryCount();
     this.scoreView = options.tempo?.scoreView ?? 'colour';
     const tempo = options.tempo;
     // a looped section's next lap goes on at `startAtMs` with no count-in: the clock was already running; a start on the
@@ -292,6 +313,7 @@ export class PlaySession {
       },
       onJudged: (event, state) => {
         this.keyLightPlay = keyLightAfterEvent(this.keyLightPlay, event);
+        if (event.type === 'NoteJudged' && event.verdict === 'wrong') this.sanctuaryCount = countSanctuaryWrong(this.sanctuaryCount, this.options.keyLights?.gate?.sanctuary(), event.bar);
         this.followKey(event);
         this.followCursor(state);
         callbacks.onJudged(event, state);
@@ -309,14 +331,36 @@ export class PlaySession {
   private lightAwaited(state: PlayState): void {
     const lights = this.options.keyLights;
     if (!lights) return;
-    const lit = !state.done && state.awaiting.length > 0 && lights.seen() && keyLitNow(this.keyLightPlay, lights.settings, state.stepIndex);
+    const lit = !state.done && state.awaiting.length > 0 && lights.seen() && this.lightsOffered(lights, state) && keyLitNow(this.keyLightPlay, lights.settings(), state.stepIndex);
     if (lit) this.keyLightPlay = markKeyLit(this.keyLightPlay);
     lights.output.setLitKeys(lit ? state.awaiting.map((i) => this.chart.notes[i]!.midi) : []);
   }
 
+  /** Light again from the state as it is: the teacher's policy was read after the first key was awaited. */
+  relightKeys(): void {
+    if (this.destroyed) return;
+    this.lightAwaited(this.controllerNow.getState());
+  }
+
+  /** Whether the key-light switch is offered now (the practice screen draws it only then): on a standalone run always, in a teaching run as the teacher offers it. */
+  get keyLightSwitchOffered(): boolean {
+    const lights = this.options.keyLights;
+    return lights !== undefined && this.lightsOffered(lights, this.controllerNow.getState());
+  }
+
+  /** Whether this run may light a key now: always on a standalone run; in a teaching run as the teacher offers it, the sanctuary included. */
+  private lightsOffered(lights: NonNullable<PlaySessionOptions['keyLights']>, state: PlayState): boolean {
+    const gate = lights.gate;
+    if (!gate) return true;
+    const first = state.awaiting[0];
+    const note = first === undefined ? undefined : this.chart.notes[first];
+    const bar = note === undefined ? -1 : barIndexAtTick(this.chart.bars, note.tick);
+    return gate.offered(sanctuaryOpen(this.sanctuaryCount, gate.sanctuary(), bar));
+  }
+
   /** How this pass used the key light (ft_Y_06 rule 4), for its XP: none, from the start, or after wrong presses. */
   get keyLightUse(): KeyLightUse {
-    return this.options.keyLights ? keyLightUse(this.keyLightPlay, this.options.keyLights.settings) : 'none';
+    return this.options.keyLights ? keyLightUse(this.keyLightPlay, this.options.keyLights.settings()) : 'none';
   }
 
   /** Tempo mode, every frame: let the judge's clock reach `nowMs`. Wait mode does nothing. */
@@ -680,6 +724,7 @@ export class PlaySession {
 
   /** On shutdown: the judge stops listening, the timers stop and the staff goes. */
   destroy(): void {
+    this.destroyed = true;
     this.controllerNow.dispose();
     this.options.keyLights?.output.setLitKeys([]);
     this.wrongTimer?.remove();
