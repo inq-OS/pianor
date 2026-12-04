@@ -1,7 +1,7 @@
 // Covers ft_1_02d.AC24.
 import { describe, expect, it } from 'vitest';
 import type { StaffLayout } from '../layout/staff';
-import { onRepeatHandle, repeatCopies, repeatHandleBox } from './repeatHandle';
+import { onRepeatHandle, repeatCopies, repeatGhostBoxes, repeatHandleBox } from './repeatHandle';
 
 // four bars of 100 on the first line, two on the second, both on page 0; one staff a line
 const layout = {
@@ -52,5 +52,19 @@ describe('the drag-repeat handle', () => {
     expect(repeatCopies(layout, { from: 1, to: 2 }, 0, { x: 150, y: 70 })).toBe(0);
     expect(repeatCopies(layout, { from: 1, to: 2 }, 0, { x: 50, y: 70 })).toBe(0);
     expect(repeatCopies(layout, { from: 1, to: 2 }, 0, { x: 350, y: 500 })).toBe(0);
+  });
+
+  it('ft_1_02d.AC24 draws a ghost for every copy the drag asks for, also past the piece\'s last bar', () => {
+    // inside the piece: the bars after the selection, one box each
+    const inside = repeatGhostBoxes(layout, { from: 0, to: 0 }, 2, 0);
+    expect(inside.map((b) => b.x1)).toEqual([100, 200]);
+    // past the last bar (index 5, second line): the missing bars go on by its width, as repeatCopies counts them
+    const past = repeatGhostBoxes(layout, { from: 5, to: 5 }, 3, 0);
+    expect(past.map((b) => [b.x1, b.x2])).toEqual([[200, 300], [300, 400], [400, 500]]);
+    expect(past.every((b) => b.y1 === 240 && b.y2 === 300)).toBe(true);
+    // no copies, no ghost
+    expect(repeatGhostBoxes(layout, { from: 0, to: 0 }, 0, 0)).toEqual([]);
+    // a copy that lands on another page is not drawn on this one
+    expect(repeatGhostBoxes(layout, { from: 0, to: 0 }, 1, 1)).toEqual([]);
   });
 });
