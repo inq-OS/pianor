@@ -67,7 +67,7 @@ Three questions are asked in this order, and a "no" ends it: does the chosen dev
 - **ft_Y_06.AC9** The sanctuary offers the switch after `after` wrong presses in the bar (or piece), withdraws it at the next bar (or piece), and never lights a key by itself.
 - **ft_Y_06.AC10** With `Acoustic` chosen, or a connected keyboard that does not light keys, no screen, text, cost line or teacher row mentions lighting and the on-screen keyboard lights nothing; with EZ-220 chosen it all stands as before.
 - **ft_Y_06.AC11** `Request device support` opens the issue form's page and changes nothing saved.
-- **ft_Y_06.AC13** The practice bubble holds a key-light switch only while the device lights keys and the teacher's policy offers it; it turns the hint off and on for the run in hand.
+- **ft_Y_06.AC13** The practice bubble holds a key-light switch only while the device lights keys and the teacher's policy offers it; it turns the player's saved hint off and on, and the keys relight at once. `AX-3 provisional:` on the full ring it sits in the tools group (two presses), as no top-level slot is free.
 - **ft_Y_06.AC12** The real output clears every lit key when the screen is left, a rest comes or the keyboard goes. [human]
 - **ft_Y_06.AC5** A pass with a key lit from the start earns its piece XP times litKey's factor (70 to 42); one lit only after wrong presses costs half of that (70 to 56), never 0; the attempt saves `litKey` and, when late, `litKeyLate`.
 
