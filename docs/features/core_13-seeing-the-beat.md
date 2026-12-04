@@ -42,4 +42,5 @@ Index: [FEATURES.md](FEATURES.md). The click of core_02 is heard; these helpers 
 - TODO(builder, Later): the line and the flash, with ft_1_35, on the maintainer's word: their layout functions in `src/core/layout/` first (test first), then the views and the settings switches.
 - TODO(builder, Later): an F1 help page for the beat dots: what each dot, the wave, the colours and the blink mean, and how a lane is added and tuned.
 - TODO(painter, Later): the beat lane's dots and wave in the house manner (`drawLane` in `StaffView.ts`); they are the builder's sketch.
+- TODO(builder, R2): a dot the wave lifts on the first line of the page rises into the paper's top edge and is cut by the frame (seen on the practice screen in a picture at 1920x1080); keep the lifted dot inside the sheet, or start the first line lower by the wave's height.
 - NEEDS-HUMAN: try the lane and the learning click with a student on the real keyboard: whether the wave is easy to follow while reading, between or above, and the 20% margin.

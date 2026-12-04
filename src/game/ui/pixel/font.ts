@@ -1,5 +1,6 @@
 import { defaultLetterCase, displayText, language } from '../../../core/text/language';
-import { fitToWidth, wrapToWidth } from '../../../core/text/clip';
+import { fitToWidth, plateLabel, wrapToWidth } from '../../../core/text/clip';
+import { sharpLineWidth } from '../../../core/text/sharpText';
 import { createBitmap, inkBounds, type Bitmap } from './bitmap';
 
 /**
@@ -361,4 +362,27 @@ export function letterBoxOf(bitmap: Bitmap): { left: number; top: number; right:
  */
 export function fitLine(candidates: readonly string[], maxWidth: number): string {
   return fitToWidth(candidates, maxWidth, measure);
+}
+
+/** The width in art pixels of one line of sharp text (d338): its letters in the shipped font, its symbols in the pixel font's glyphs. */
+export function sharpMeasure(text: string): number {
+  return sharpLineWidth(text, CAP_HEIGHT, measure);
+}
+
+/** Sharp text broken at spaces into lines no wider than `maxWidth` art pixels (as `wrap` does for the pixel font). */
+export function sharpWrap(text: string, maxWidth: number): string[] {
+  return wrapToWidth(text, maxWidth, sharpMeasure);
+}
+
+/**
+ * A sharp label on a button's plate `width` x `height` art pixels (d338): the room it has (4 pixels each side, the icon's
+ * room left of it, half of it for a big label) and the rows that fit the plate's height (one beside a sublabel), then
+ * `plateLabel`: as it is while it fits, else shrunk onto one line, and cut below the smallest scale. `scale` is the
+ * label's own, before a big label's 2.
+ */
+export function sharpButtonLabel(text: string, plate: { width: number; height: number }, options: { labelWidth?: number; iconRoom?: number; big?: boolean; sublabel?: boolean } = {}): { text: string; scale: number; room: number } {
+  const big = options.big === true ? 2 : 1;
+  const room = Math.floor((options.labelWidth ?? plate.width - 8 - (options.iconRoom ?? 0)) / big);
+  const rows = options.sublabel === true ? 1 : Math.max(1, 1 + Math.floor(((plate.height - 4) / big - CAP_HEIGHT) / LINE_HEIGHT));
+  return { ...plateLabel(text, room, rows, sharpMeasure), room };
 }

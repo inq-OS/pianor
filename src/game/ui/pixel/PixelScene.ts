@@ -32,9 +32,9 @@ import { REGISTER, registerLayout, type RegisterLayout } from '../../../core/lay
 import { bookPages } from '../../../core/layout/bookPages';
 import { contextOf, MIDI_CHANGED } from '../../context';
 import { motionAllowed } from '../../motion';
-import { CAP_HEIGHT, LINE_GAP, LINE_HEIGHT, measure, drawnText, wrap, type TextOptions } from './font';
+import { CAP_HEIGHT, LINE_GAP, LINE_HEIGHT, measure, drawnText, sharpMeasure, sharpWrap, wrap, type TextOptions } from './font';
 import { CHIP_PAD, MARK_ACCENTS, markChipBitmap, markTipBitmap } from './markChip';
-import { SharpText, sharpMeasure, sharpWrap, type SceneText } from './SharpText';
+import { SharpText, type SceneText } from './SharpText';
 import { iconNameOf } from './iconId';
 import { SharpImage } from '../sharp/SharpImage';
 import { sharpIcon } from '../sharp/sharpIcons';

@@ -2,14 +2,13 @@ import type Phaser from 'phaser';
 import { SharpImage } from '../sharp/SharpImage';
 import { sharpIcon } from '../sharp/sharpIcons';
 import { iconColours } from '../sharp/shapes';
-import { LINE_GAP, LINE_HEIGHT, wrap } from './font';
+import { CAP_HEIGHT, LINE_GAP, LINE_HEIGHT, sharpWrap, wrap } from './font';
 import { panelBitmap } from './frames';
 import { iconNameOf } from './iconId';
 import { C } from './palette';
 import { PixelImage, PixelText } from './PixelObjects';
-import { SharpText, sharpWrap, type SceneText } from './SharpText';
+import { SharpText, type SceneText } from './SharpText';
 import { createBitmap, recolor, type Bitmap } from './bitmap';
-import { CAP_HEIGHT } from './font';
 
 /** The text sits this far in from the bubble's left and top edge (and as far from its right edge). */
 const PAD_X = 5;

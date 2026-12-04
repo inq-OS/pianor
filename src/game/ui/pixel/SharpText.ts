@@ -1,10 +1,10 @@
 import Phaser from 'phaser';
 import { wrapToWidth } from '../../../core/text/clip';
-import { SHARP_RUN_GAP, sharpLineWidth, sharpMetrics, sharpRuns, sharpRunWidth } from '../../../core/text/sharpText';
+import { SHARP_RUN_GAP, sharpMetrics, sharpRuns, sharpRunWidth } from '../../../core/text/sharpText';
 import { STAFF_FONT } from '../staff/staffFont';
 import { SharpImage } from '../sharp/SharpImage';
 import { sharpMark } from '../sharp/markShapes';
-import { CAP_HEIGHT, LETTER_GAP, LINE_GAP, LINE_HEIGHT, TAIL, glyphFor, measure, renderMarks, renderText, type TextOptions } from './font';
+import { CAP_HEIGHT, LETTER_GAP, LINE_GAP, LINE_HEIGHT, TAIL, glyphFor, measure, renderMarks, renderText, sharpMeasure, type TextOptions } from './font';
 import { C, css } from './palette';
 import { PixelImage, type PixelText } from './PixelObjects';
 
@@ -23,16 +23,6 @@ export interface SharpOptions extends TextOptions {
   accents?: Readonly<Record<string, number>>;
   /** Drawn as a picture, as a mark chip or tip is (d312): not a scene text, so a test or screen reader does not read it as words. */
   picture?: boolean;
-}
-
-/** The width in art pixels of one line of sharp text: its letters in the shipped font, its symbols in the pixel font's glyphs. */
-export function sharpMeasure(text: string): number {
-  return sharpLineWidth(text, CAP_HEIGHT, measure);
-}
-
-/** Sharp text broken at spaces into lines no wider than `maxWidth` art pixels (as `wrap` does for the pixel font). */
-export function sharpWrap(text: string, maxWidth: number): string[] {
-  return wrapToWidth(text, maxWidth, sharpMeasure);
 }
 
 /**
@@ -133,7 +123,8 @@ export class SharpText extends Phaser.GameObjects.Container {
     const height = Math.max(1, this.lines.length * LINE_HEIGHT - LINE_GAP) + extra;
     this.setSize(inner + extra, height);
     const last = this.lines[this.lines.length - 1] ?? '';
-    this.letterBox = { left: 0, top: 0, right: inner, bottom: height - TAIL + (TAILED.test(last) ? TAIL : 0) };
+    // the letters only: the shadow is half an art pixel (SHADOW_OFFSET), drawn over the frame's light line rather than counted
+    this.letterBox = { left: 0, top: 0, right: inner, bottom: height - extra - TAIL + (TAILED.test(last) ? TAIL : 0) };
   }
 
   /**
