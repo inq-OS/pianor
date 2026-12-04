@@ -29,6 +29,10 @@ import { daySky } from './ui/pixel/windMotion';
 import type { SceneLook } from '../core/sky/sceneLook';
 import { contextOf } from './context';
 import { startScene } from './scenes';
+import { kiurComes } from '../core/recall/shoulder';
+import type { RecallCard } from '../core/recall/cards';
+import { feedsAxis } from '../core/knowledge/skills';
+import { KNOWLEDGE_RULES } from './lessonContent';
 import { STAND_GAP, STAND_ROW, WORDED_GAP, standPanel } from '../core/layout/standPanel';
 import { pieceLearned } from '../core/learn/route';
 import { deliverList, lineSaid, prizeGiven, tickErrand, untickErrand, type Carrier, type ErrandBook, type Step } from '../core/errands/errands';
@@ -236,6 +240,9 @@ export class ProfileDashboardScene extends PixelScene {
   /** The intro's stage to go on with on this visit (`RoomData.intro`), until the world is read; then the stage running, or null. */
   private introNext: RoomStage | 'skip' | null = null;
   private introStage: RoomStage | null = null;
+  /** Kiur asks due recall cards once the talk open now is read to the end (ft_1_46). */
+  private shoulderAfterTalk = false;
+  private dueNow: RecallCard[] = [];
   /** What the intro's spotlight can show, as drawn now: in art pixels of the main area. */
   private spots: Partial<Record<RoomSpot, Rect>> = {};
   /** Errands from home (ft_Y_17): the book as last read (null before, or with no helper on this server) and its rev. */
@@ -393,6 +400,8 @@ export class ProfileDashboardScene extends PixelScene {
     this.teacherHere = false;
     this.teacherHead = null;
     this.introStage = null;
+    this.shoulderAfterTalk = false;
+    this.dueNow = [];
     this.introSkipped = false;
     this.spots = {};
     this.errandBook = null;
@@ -674,6 +683,7 @@ export class ProfileDashboardScene extends PixelScene {
     const changed = rings(curriculum) !== rings(this.curriculum);
     this.curriculum = curriculum;
     if (curriculum !== null) this.speak(player, curriculum, log ?? EMPTY_PRACTICE_LOG, late);
+    if (!late) void this.askOnShoulder(visit);
     // the telephone's ring, heard once as it starts ringing (ft_1_42, ft_1_34)
     if (changed && rings(curriculum)) contextOf(this).soundEffects?.play('phoneRings');
     if (changed && !this.talk && this.sys.isActive()) this.redraw();
@@ -762,12 +772,38 @@ export class ProfileDashboardScene extends PixelScene {
         this.talk = null;
         // her first line read to the end opens the piano with her piece (one press, ft_1_27.AC2); Back there returns here
         if (how === 'read' && checkup && this.startCheckup()) return;
+        // due recall cards wait for Kiur's lines read to the end; a line left (Esc, a press in the room) sends him off too
+        if (this.shoulderAfterTalk && how === 'read' && !this.teacherHere && this.askNow()) return;
+        this.shoulderAfterTalk = false;
         // left (Esc, or a press on something in the room): she still waits in the doorway for her check-up, and can be pressed
         this.teacherHere = this.checkupPiece !== null;
         if (this.sys.isActive()) this.redraw();
       },
       through: (pointer) => this.pressThrough(pointer),
     });
+  }
+
+  /**
+   * Kiur asks the due recall cards on the day's first visit (ft_1_46.AC1), never while a tug, the intro or the teacher's
+   * check-up is on (AC4); after the lines said now, when there are some. The cards are read once the world is, on every
+   * visit, for the skill chart's axes (ft_1_47 rule 4).
+   */
+  private async askOnShoulder(visit: number): Promise<void> {
+    const due = await contextOf(this).profiles.dueCards(this.now()).catch(() => []);
+    if (visit !== this.worldVisit || !this.sys.isActive()) return;
+    this.dueNow = due;
+    const busy = this.tug !== null || this.teacherHere || this.introStage !== null || this.checkupPiece !== null;
+    if (!kiurComes({ firstVisitToday: this.moment.visit === 0, due: due.length, busy })) return;
+    if (this.talk) this.shoulderAfterTalk = true;
+    else this.askNow();
+  }
+
+  /** Opens Kiur's asking with the cards due; false when there are none. */
+  private askNow(): boolean {
+    this.shoulderAfterTalk = false;
+    if (this.dueNow.length === 0) return false;
+    startScene(this, 'kiurAsks', { cards: this.dueNow });
+    return true;
   }
 
   /** The teacher's check-up on the piano with her piece (ft_1_27.AC2); false when there is none to start. */
@@ -1788,10 +1824,12 @@ export class ProfileDashboardScene extends PixelScene {
     const feeders = chart.axes.flatMap((axis, i) => {
       const scene = feederScene(axis.opens);
       const box = view.numbers[i]!.box;
-      if (scene === null) return [];
+      // rule 4: an axis whose topics have cards due opens Kiur's asking with them, else its trainer
+      const due = this.dueNow.filter((c) => feedsAxis(KNOWLEDGE_RULES.skills, axis.axis, c.topic));
+      if (scene === null && due.length === 0) return [];
       const key = `skill.${axis.axis}`;
       const name = isTextKey(key) ? t(key) : axis.axis;
-      return [this.button({ x: chartX + box.x + box.w / 2, y: statsTop + box.y + box.h / 2, width: box.w + 2, height: box.h + 2, label: name, tooltip: name, picture: createBitmap(box.w + 2, box.h + 2), onClick: () => startScene(this, scene) })];
+      return [this.button({ x: chartX + box.x + box.w / 2, y: statsTop + box.y + box.h / 2, width: box.w + 2, height: box.h + 2, label: name, tooltip: name, picture: createBitmap(box.w + 2, box.h + 2), onClick: () => (due.length > 0 ? startScene(this, 'kiurAsks', { cards: due }) : scene !== null && startScene(this, scene)) })];
     });
     const close = this.button({ x: x + CARD_WIDTH - CARD_PAD - CLOSE.width / 2 + 2, y: y + CARD_PAD + 2, ...CLOSE, label: t('card.close'), icon: TOOL_ICONS.close, iconOnly: true, tooltip: t('card.close'), onClick: () => this.showCard(false) });
     return [close, ...feeders];

@@ -7,7 +7,7 @@ import { catalogTopicIds, loadCatalog } from '../lessons/catalog.ts';
 import type { Evidence } from './evidence.ts';
 import { addEvidence, emptyKnowledge, keepMedal, type Knowledge } from './knowledge.ts';
 import { loadLadderRules } from './ladder.ts';
-import { loadSkillTable, raiseKnowledge, skillBest, skillValues, type KnowledgeRules } from './skills.ts';
+import { feedsAxis, loadSkillTable, raiseKnowledge, skillBest, skillValues, type KnowledgeRules } from './skills.ts';
 
 const topics = catalogTopicIds(loadCatalog(catalogJson));
 const table = loadSkillTable(skillsJson, new Set(topics));
@@ -92,5 +92,13 @@ describe('the skill axes (core_14 rule 5)', () => {
     const k = addEvidence(emptyKnowledge(), [rec('trainer', ['E2'], 100, 100)]);
     expect(k.skillBest).toBeUndefined();
     expect(skillBest(k, { ...rules, skills: more })['two-hands']).toBe(100);
+  });
+
+  it('ft_1_47.AC3 a topic feeds the axes whose feeds pick it by area: the half step (D1) feeds theory, not reading', () => {
+    expect(feedsAxis(table, 'theory', 'D1')).toBe(true);
+    expect(feedsAxis(table, 'technique', 'E1')).toBe(true);
+    expect(feedsAxis(table, 'reading', 'D1')).toBe(false);
+    expect(feedsAxis(table, 'repertoire', 'D1')).toBe(false);
+    expect(feedsAxis(table, 'none', 'D1')).toBe(false);
   });
 });

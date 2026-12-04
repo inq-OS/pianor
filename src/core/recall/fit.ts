@@ -294,3 +294,18 @@ export function fitRecall(knowledge: Knowledge, encompasses: readonly Encompasse
   if (!initialStability) return knowledge;
   return { ...knowledge, recallFit: { initialStability, pairs: pairs.length, at: reviews.at(-1)!.at } };
 }
+
+/** `AX-3 provisional:` the fit runs again after this many reviews since the last one (TODO(architect, R3) in core_15). */
+export const REFIT_EVERY = 100;
+
+/**
+ * Whether the fit is due (core_15's wiring): once the log holds the content's `fit.minReviews` reviews, and again after each
+ * further `REFIT_EVERY` reviews since the one the last fit ended on (`recallFit.at`).
+ */
+export function fitDue(knowledge: Knowledge, config: RecallConfig): boolean {
+  const reviews = knowledge.reviews ?? [];
+  if (!config.fit || reviews.length < config.fit.minReviews) return false;
+  const last = knowledge.recallFit?.at;
+  if (last === undefined) return true;
+  return reviews.filter((r) => r.at > last).length >= REFIT_EVERY;
+}

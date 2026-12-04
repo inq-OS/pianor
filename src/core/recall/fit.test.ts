@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import recallJson from '../../../content/curriculum/recall.json';
 import { emptyKnowledge, type Knowledge } from '../knowledge/knowledge.ts';
 import type { RecallCard, RecallReview } from './cards.ts';
-import { firstPairs, fitInitialStability, fitRecall, recallAfter, searchStability, smoothAndFill } from './fit.ts';
+import { firstPairs, fitDue, fitInitialStability, fitRecall, recallAfter, searchStability, smoothAndFill } from './fit.ts';
 import { DEFAULT_INITIAL_STABILITY, newSchedule, nextSchedule, type InitialStability, type Rating } from './fsrs.ts';
 import { loadRecallConfig, reviewCard } from './recall.ts';
 
@@ -125,5 +125,21 @@ describe('core_15 slice 4: fitting the initial stabilities to the player\'s log'
     expect(Date.parse(firstFitted.due)).toBeGreaterThan(Date.parse(firstDefault.due));
     const next = (k: Knowledge) => reviewCard(k, 'old', answer, config).knowledge.cards!.find((c) => c.id === 'old')!.fsrs;
     expect(next(withFit)).toEqual(next(without));
+  });
+});
+
+describe('when the fit runs (core_15, ft_1_46)', () => {
+  const reviews = (n: number, from = 0): RecallReview[] => Array.from({ length: n }, (_, i) => ({ card: 'c', at: day(from + i), rating: 3 }));
+  const min = config.fit!.minReviews;
+
+  it('core_15.AC6 runs once the log holds the content\'s minimum, not before', () => {
+    expect(fitDue(logOf({ reviews: reviews(min - 1) }), config)).toBe(false);
+    expect(fitDue(logOf({ reviews: reviews(min) }), config)).toBe(true);
+  });
+
+  it('core_15.AC6 runs again only after each further 100 reviews since the last fit', () => {
+    const fitted = (after: number) => logOf({ reviews: reviews(min + after) }, { recallFit: { initialStability: TRUE, pairs: 10, at: day(min - 1) } });
+    expect(fitDue(fitted(99), config)).toBe(false);
+    expect(fitDue(fitted(100), config)).toBe(true);
   });
 });

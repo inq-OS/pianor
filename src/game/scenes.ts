@@ -29,6 +29,7 @@ import type { IntroData } from './IntroScene';
 import type { MapData } from './KeriMapScene';
 import type { LessonBookData } from './LessonBookScene';
 import type { LessonData } from './LessonScene';
+import type { KiurAsksData } from './KiurAsksScene';
 import type { ProfilesData } from './ProfilesScene';
 import type { ProfileGateData } from './ProfileGateScene';
 import type { ProfilePasswordData } from './ProfilePasswordScene';
@@ -51,6 +52,7 @@ export interface SceneData {
   'firstSight': undefined;
   'lessonBook': LessonBookData | undefined;
   'lesson': LessonData;
+  'kiurAsks': KiurAsksData;
   'admin': AdminData | undefined;
   'adminGate': undefined;
   'adminPlayers': AdminPlayersData | undefined;

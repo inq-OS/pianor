@@ -3,7 +3,7 @@ id: "core_15"
 title: "Spaced recall: bring back what was learned before it is forgotten"
 scope: "Pure core: recall cards per topic answered on the keys, scheduled by FSRS (ts-fsrs); the rating derived from the first try and the answer time, never asked of the student; credit flowing down the encompassing links so a played piece or an advanced lesson pushes back the reviews it covers; a due queue of a few cards a day"
 effort: "medium"
-status: "slices 1 to 4 built: cards from the three written lessons, the schedule on ts-fsrs, the derived rating, the daily queue, the review log, credit down the encompassing links in the write that adds evidence, each topic's recall strength for the skill axes, the teacher's own cards, and the initial stabilities fitted to the player's own log (nothing runs the fit yet); no screen asks the cards yet"
+status: "slices 1 to 4 built: cards from the three written lessons, the schedule on ts-fsrs, the derived rating, the daily queue, the review log, credit down the encompassing links in the write that adds evidence, each topic's recall strength for the skill axes, the teacher's own cards, and the initial stabilities fitted to the player's own log, run in the write that keeps the answers; Kiur asks the cards on the shoulder (ft_1_46)"
 completeness: 75
 depends_on: ["core_14", "ft_1_39"]
 ---
@@ -65,7 +65,7 @@ AX-0: every card is answered on the keys from the staff or by ear. AX-1: a forgo
 - Kept per player: `recallFit` (the four stabilities, the cards read, the newest review then) is an optional field of the `knowledge` document version 1 (d069.3; fixture `tests/fixtures/saves/documents/knowledge.v1.fit.json`). `reviewCard` passes it to the schedule (`nextSchedule`'s `initial`).
 - What moves: the four initial stabilities act on a card's first review only. A card already reviewed keeps its saved stability and due day and its later reviews are the same as without a fit; a card already due stays due, and a card never reviewed takes the fitted stability at its first answer. Fitting moves no card.
 - The number: `fit.minReviews` in `content/curriculum/recall.json` (an optional object; without it no fit): 300. `AX-3 provisional:` 300. Fewer reviews in the log, or no card with a usable first and second answer, leaves the document as it is.
-- Not built: what runs the fit (see TODO); the rest of FSRS's weights stay the defaults.
+- What runs it: `fitDue` in the write that keeps answers to the cards (`ProfileService.reviewRecall`), once the log holds `fit.minReviews` reviews and again after each further `REFIT_EVERY` (100) reviews after `recallFit.at`. `AX-3 provisional:` in that write rather than when the profile loads: the same reviews, and no write on a load. Not built: the rest of FSRS's weights stay the defaults.
 
 ## Acceptance criteria
 
@@ -79,7 +79,6 @@ AX-0: every card is answered on the keys from the staff or by ear. AX-1: a forgo
 ## TODO
 
 - TODO(builder, R3): the studio (ft_1_43) writes the teacher's cards and lists and removes them through `ProfileService.keepTeacherCards` and `removeTeacherCards`; the generators beyond the lessons' two (core_17).
-- TODO(builder, R3): run the fit (`fitRecall`, slice 4): when the profile loads, once the log holds `fit.minReviews` reviews and again after each further 100 (the reviews after `recallFit.at`), in the knowledge document's own write; no screen. Wait for the screen that asks the cards (ft_1_46), since nothing writes reviews before it.
 - TODO(architect, R3): set `fit.minReviews` and settle slice 4's `AX-3 provisional` choice (intervals a credit may have stretched left out, not replayed) from the first players' logs; fit the rest of FSRS's weights once a log is large enough for fsrs-rs's full optimizer.
 - TODO(architect, R3): set the rating factors, `dailyCards`, the first review's delay and the log's cap from the first players' review logs.
 - TODO(architect, R3): set the credit numbers (`sameTopic`, `earlyPower`) and settle slice 2's `AX-3 provisional` choices above (the chain, a card never reviewed taking no credit, a credit kept out of the log, full strength for a topic with no reviewed card) from the first players' logs.
