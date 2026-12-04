@@ -7,10 +7,10 @@ import { ADMIN_ICONS } from './adminIcons';
 import { sharpIcon } from './sharpIcons';
 import { partBounds, shapeColours } from './shapes';
 
-/** The pixel icons the admin, teacher and name screens show (d338): each has a sharp icon of its name, in the same box. */
+/** The pixel icons only the admin, teacher and name screens show (d338; the link, key light, trash, learn graph and section icons are the practice set's): each has a sharp icon of its name, in the same box. */
 const SWITCHED: readonly Bitmap[] = [
-  TOOL_ICONS.head, TOOL_ICONS.teacherHat, TOOL_ICONS.link, TOOL_ICONS.external, TOOL_ICONS.keyLight, TOOL_ICONS.add, TOOL_ICONS.rename, TOOL_ICONS.move,
-  TOOL_ICONS.write, TOOL_ICONS.importFile, TOOL_ICONS.exportFile, TOOL_ICONS.trash, TOOL_ICONS.backspace, TOOL_ICONS.learnGraph, TOOL_ICONS.section, LOCK,
+  TOOL_ICONS.head, TOOL_ICONS.teacherHat, TOOL_ICONS.external, TOOL_ICONS.add, TOOL_ICONS.rename, TOOL_ICONS.move,
+  TOOL_ICONS.write, TOOL_ICONS.importFile, TOOL_ICONS.exportFile, TOOL_ICONS.backspace, LOCK,
 ];
 
 const nameOf = (bitmap: Bitmap): string => {

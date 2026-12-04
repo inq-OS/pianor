@@ -162,7 +162,7 @@ export class TeacherKeyLightsScene extends TeacherPage {
       // a step or an action: a word in an inked box
       const box = (label: string, onClick: () => void, w: number = STEP.w, disabled = false) => {
         w = Math.max(w, this.textWidth(label) + 10);
-        const made = this.button({ x: x + w / 2, y: y + 3, width: w, height: REGISTER.row - 2, look: 'ink', inkBox: true, label, labelWidth: w - 4, onClick, disabled });
+        const made = this.button({ x: x + w / 2, y: y + 3, width: w, height: REGISTER.row + 1, look: 'ink', inkBox: true, label, labelWidth: w - 4, onClick, disabled });
         x += w + STEP.gap;
         return made;
       };
@@ -172,7 +172,7 @@ export class TeacherKeyLightsScene extends TeacherPage {
         const at = x + 4;
         // a greyed choice shows no ring: nothing reads as chosen on a line that does not apply
         if (chosenNow && !disabled) this.fineImage(at * 2 - RING_PAD - 4, y * 2 - RING_PAD - 1, inkRing(w * 2 + 8, (REGISTER.row - 4) * 2)).setName('keyLightsChosen');
-        this.button({ x: at + w / 2, y: y + 4, width: w + 4, height: REGISTER.row - 2, look: 'ink', label, labelWidth: w + 2, onClick, disabled }).setActive(chosenNow);
+        this.button({ x: at + w / 2, y: y + 4, width: w + 4, height: REGISTER.row + 2, look: 'ink', label, labelWidth: w + 2, onClick, disabled }).setActive(chosenNow);
         x += w + gap;
       };
       if (line === 'allow') {

@@ -110,7 +110,7 @@ export class TeacherPieceScene extends PixelScene {
       const page = i < lines ? book.left : book.right;
       const y = first + (i % lines) * REGISTER.row;
       this.button({
-        x: page.x + page.w / 2, y: y + 4, width: page.w, height: REGISTER.row - 2, look: 'ink', align: 'left',
+        x: page.x + page.w / 2, y: y + 4, width: page.w, height: REGISTER.row + 2, look: 'ink', align: 'left',
         label: clipToWidth(pieceTitle(piece.chart), page.w - 6, width), labelWidth: page.w - 6,
         onClick: () => startScene(this, 'teacherPiece', { player: this.start.player, piece: piece.chart.id }),
       });

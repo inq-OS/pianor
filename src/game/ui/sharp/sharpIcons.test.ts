@@ -85,8 +85,8 @@ describe('the sharp icons of the application layer (d338)', () => {
   });
 
   it('the sharp set and the switched pixel icons cover the same names', () => {
-    // the other sets (each its own file and test) add theirs
     const pixel = new Set(SWITCHED.map(nameOf));
+    // the admin set (its own file and test) adds the rest
     expect([...pixel].sort()).toEqual(SHARP_ICON_IDS.filter((id) => !(id in ADMIN_ICONS)).sort());
   });
 

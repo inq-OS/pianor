@@ -1,5 +1,5 @@
 import { C } from '../pixel/palette';
-import { arc, ellipse, line, loop, pt, polygon, rect, text, type SharpIcon, type SharpPart } from './shapes';
+import { arc, ellipse, line, loop, pt, polygon, rect, type SharpIcon, type SharpPart } from './shapes';
 
 /**
  * The sharp icons of the admin, teacher and name screens (d338): flat shapes of one line weight, each in its pixel icon's box
@@ -40,27 +40,12 @@ function teacherHat(): SharpIcon {
   ]);
 }
 
-/** A curled arrow: the piece again. */
-function link(): SharpIcon {
-  return icon(7, 7, [arc(3.5, 3.4, 2.7, Math.PI, 2 * Math.PI + 0.3, LINE, W), head(5.4, 6.6, Math.PI / 2, 2.3, W)]);
-}
-
 /** A box with an arrow out of its corner: this leaves the game for a page in the browser. */
 function external(): SharpIcon {
   return icon(7, 7, [
     line([pt(2.6, 2.5), pt(0.6, 2.5), pt(0.6, 6.4), pt(6.4, 6.4), pt(6.4, 4.3)], LINE, W, 'butt'),
     line([pt(3.2, 3.8), pt(5.9, 1.1)], LINE, W),
     polygon([pt(3.9, 0), pt(7, 0), pt(7, 3.1)], W),
-  ]);
-}
-
-/** Three piano keys, the middle one pressed. */
-function keyLight(): SharpIcon {
-  return icon(7, 7, [
-    loop([pt(0.5, 0.5), pt(6.5, 0.5), pt(6.5, 6.5), pt(0.5, 6.5)], 1, W),
-    line([pt(2.5, 0.5), pt(2.5, 3)], 1, W, 'butt'),
-    line([pt(4.5, 0.5), pt(4.5, 3)], 1, W, 'butt'),
-    rect(2, 3, 3, 3.5, W),
   ]);
 }
 
@@ -109,44 +94,12 @@ function exportFile(): SharpIcon {
   ]);
 }
 
-/** A bin: a lid with its handle over a body with two ribs. */
-function trash(): SharpIcon {
-  return icon(8, 8, [
-    line([pt(2.4, 1.3), pt(2.4, 0.6), pt(5.6, 0.6), pt(5.6, 1.3)], 1, W, 'butt'),
-    line([pt(0, 1.9), pt(8, 1.9)], 1.2, W, 'butt'),
-    loop([pt(1.5, 3.5), pt(6.5, 3.5), pt(6.5, 7.5), pt(1.5, 7.5)], 1, W),
-    line([pt(3.2, 4.6), pt(3.2, 6.6)], 0.9, W, 'butt'),
-    line([pt(4.8, 4.6), pt(4.8, 6.6)], 0.9, W, 'butt'),
-  ]);
-}
-
 /** A key with a cross, pointing left: delete the last letter. */
 function backspace(): SharpIcon {
   return icon(12, 9, [
     loop([pt(3.7, 0.6), pt(11.4, 0.6), pt(11.4, 8.4), pt(3.7, 8.4), pt(0.7, 4.5)], 1, W),
     line([pt(5.2, 2.9), pt(8.6, 6.1)], 1, W),
     line([pt(8.6, 2.9), pt(5.2, 6.1)], 1, W),
-  ]);
-}
-
-/** A line graph rising over a gold dotted line, on its axes. */
-function learnGraph(): SharpIcon {
-  return icon(11, 10, [
-    line([pt(0.6, 0), pt(0.6, 9.4), pt(11, 9.4)], 1, W, 'butt'),
-    ...[1.6, 3.6, 5.6, 7.6, 9.6].map((x) => dot(x, 7.5, 0.55, C.gold)),
-    line([pt(1.4, 6.4), pt(4.4, 3.4), pt(6.4, 5.4), pt(10.3, 1.5)], LINE, W),
-  ]);
-}
-
-/** A to B: the section, its two bars round an arrow. */
-function section(): SharpIcon {
-  return icon(18, 9, [
-    text('A', 2.2, 2, 5, W),
-    line([pt(5, 0.4), pt(5, 8.6)], 1, W, 'butt'),
-    line([pt(6.8, 4.5), pt(11.2, 4.5)], 1, W, 'butt'),
-    polygon([pt(9.6, 2.7), pt(12.2, 4.5), pt(9.6, 6.3)], W),
-    line([pt(13, 0.4), pt(13, 8.6)], 1, W, 'butt'),
-    text('B', 15.8, 2, 5, W),
   ]);
 }
 
@@ -166,18 +119,13 @@ function lock(): SharpIcon {
 export const ADMIN_ICONS: Readonly<Record<string, () => SharpIcon>> = {
   'tool.head': person,
   'tool.teacherHat': teacherHat,
-  'tool.link': link,
   'tool.external': external,
-  'tool.keyLight': keyLight,
   'tool.add': plus,
   'tool.rename': rename,
   'tool.move': move,
   'tool.write': write,
   'tool.importFile': importFile,
   'tool.exportFile': exportFile,
-  'tool.trash': trash,
   'tool.backspace': backspace,
-  'tool.learnGraph': learnGraph,
-  'tool.section': section,
   'sprite.lock': lock,
 };

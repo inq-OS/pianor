@@ -129,8 +129,9 @@ export class TeacherTestsScene extends TeacherPage {
       const label = stepLabel(by);
       const cx = x + j * (STEP_BUTTON.w + STEP_BUTTON.gap) + STEP_BUTTON.w / 2;
       // the button keeps its word for the screen reader and the tests; the word is drawn smaller, so "-10 min" stays on one line in its box
-      this.button({ x: cx, y: y + 3, width: STEP_BUTTON.w, height: REGISTER.row - 2, look: 'ink', inkBox: true, iconOnly: true, label, onClick: () => press(by) });
-      this.scaled(cx - (this.textWidth(label) * scale) / 2, y + 3 - 3.5, label, C.ink, scale);
+      const button = this.button({ x: cx, y: y + 3, width: STEP_BUTTON.w, height: REGISTER.row - 2, look: 'ink', inkBox: true, iconOnly: true, label, onClick: () => press(by) });
+      // the word belongs to the button: it goes with it, and is no stray text over it
+      button.attach(this.scaled(cx - (this.textWidth(label) * scale) / 2, y + 3 - 3.5, label, C.ink, scale));
     });
   }
 

@@ -149,7 +149,7 @@ export class TeacherScene extends PixelScene {
       const name = clipToWidth(cells.piece, room, (v) => this.textWidth(v));
       // the piece's name opens it for setting (ft_1_26.AC3)
       this.button({
-        x: at.piece - INK_INDENT + (room + INK_INDENT) / 2, y: y + 4, width: room + INK_INDENT, height: REGISTER.row - 2, look: 'ink', align: 'left',
+        x: at.piece - INK_INDENT + (room + INK_INDENT) / 2, y: y + 4, width: room + INK_INDENT, height: REGISTER.row + 2, look: 'ink', align: 'left',
         label: name, labelWidth: room, onClick: () => startScene(this, 'teacherPiece', { player: this.player, piece: status.piece }),
       });
       if (status.medal) this.fineImage((at.piece + this.textWidth(name) + 3) * 2, y * 2 + 1, inkDot(MEDAL_COLOUR[status.medal], MEDAL.fine));
@@ -208,7 +208,7 @@ export class TeacherScene extends PixelScene {
       const chosen = player.id === this.player;
       if (chosen) this.fineImage(left * 2 - RING_PAD - 4, y * 2 - RING_PAD - 1, inkRing(widths[i]! * 2 + 8, (NAME.h - 2) * 2));
       this.button({
-        x: left + widths[i]! / 2, y: y + 4, width: widths[i]! + 4, height: NAME.h - 1, look: 'ink', label: player.name,
+        x: left + widths[i]! / 2, y: y + 4, width: widths[i]! + 4, height: REGISTER.row + 2, look: 'ink', label: player.name,
         onClick: () => startScene(this, 'teacher', { player: player.id }),
       }).setActive(chosen);
     });

@@ -147,3 +147,30 @@ test.describe('sharp labels on the application layer (d338)', () => {
     });
   }
 });
+
+test.describe('sharp labels on the admin, teacher and name screens (d338)', () => {
+  for (const lang of ['en', 'et'] as const) {
+    test(`every label fits inside its button and no two texts overlap on the admin, teacher and name screens in ${lang}`, async ({ page }) => {
+      test.setTimeout(180_000);
+      const errors = await openGame(page, '?device=virtual', lang);
+      const id: string = await page.evaluate(async () => {
+        const context = window.__game.registry.get('context');
+        await context.admin.check('pianor');
+        await context.teacher.lock.check('pianor');
+        return context.profiles.profile.id;
+      });
+      const found: string[] = [];
+      const screens: [string, object][] = [
+        ['name', {}], ['admin', {}], ['adminPlayers', {}], ['adminPlayer', { id }],
+        ['teacher', {}], ['teacherPiece', { player: id }], ['teacherTests', { player: id }], ['teacherSkills', { player: id }],
+        ['teacherSnippet', { player: id }], ['teacherCast', { player: id }], ['teacherKeyLights', { player: id }],
+      ];
+      for (const [key, data] of screens) {
+        found.push(...(await show(page, key, data)));
+        found.push(...(await overlapping(page, key)));
+      }
+      expect(found).toEqual([]);
+      expectNoErrors(errors);
+    });
+  }
+});

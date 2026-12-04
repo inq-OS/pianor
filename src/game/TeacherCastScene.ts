@@ -141,7 +141,7 @@ export class TeacherCastScene extends TeacherPage {
       const chosen = m.id === this.chosen;
       if (chosen) this.fineImage(left * 2 - RING_PAD - 4, y * 2 - RING_PAD - 1, inkRing(widths[i]! * 2 + 8, (NAME.h - 2) * 2));
       this.button({
-        x: left + widths[i]! / 2, y: y + 4, width: widths[i]! + 4, height: NAME.h - 1, look: 'ink', label: m.name, labelWidth: widths[i]! + 2,
+        x: left + widths[i]! / 2, y: y + 4, width: widths[i]! + 4, height: REGISTER.row + 2, look: 'ink', label: m.name, labelWidth: widths[i]! + 2,
         onClick: () => { this.chosen = m.id; this.redraw(); },
       }).setActive(chosen);
       // not saved yet: an ink dot after its name
@@ -173,7 +173,7 @@ export class TeacherCastScene extends TeacherPage {
       const value = valueOf[line];
       this.valueLine(left, y, t(`teacher.cast.line.${line}`), C.umberDark, value, C.ink);
       const box = (i: number, label: string, onClick: () => void, w: number = STEP.w, disabled = false) => this.button({
-        x: right.x + i * (w + STEP.gap) + w / 2, y: y + 3, width: w, height: REGISTER.row - 2, look: 'ink', inkBox: true, label, onClick, disabled,
+        x: right.x + i * (w + STEP.gap) + w / 2, y: y + 3, width: w, height: REGISTER.row + 1, look: 'ink', inkBox: true, label, onClick, disabled,
       });
       if (line === 'on') box(0, t(values.on ? 'teacher.cast.off' : 'teacher.cast.on'), () => change(toggleOn(draft, id)), 40);
       if (line === 'days') {
@@ -212,7 +212,7 @@ export class TeacherCastScene extends TeacherPage {
       const side = i < lines ? book.left : book.right;
       const y = first + (i % lines) * REGISTER.row;
       this.button({
-        x: side.x + side.w / 2, y: y + 4, width: side.w, height: REGISTER.row - 2, look: 'ink', align: 'left',
+        x: side.x + side.w / 2, y: y + 4, width: side.w, height: REGISTER.row + 2, look: 'ink', align: 'left',
         label: clipToWidth(pieceTitle(piece.chart), side.w - 6, (v) => this.textWidth(v)), labelWidth: side.w - 6,
         onClick: () => { if (this.draft) this.draft = withPiece(this.draft, member.id, piece.chart.id); this.picking = null; this.leaving = false; this.redraw(); },
       }).setActive(piece.chart.id === current);
