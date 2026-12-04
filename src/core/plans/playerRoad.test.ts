@@ -13,7 +13,7 @@ const shipped: Plan = checkPlan({
 });
 const piece = (id: string, deadline: string) => ({ piece: id, deadline, priority: 5 });
 const input = (curriculum: Partial<Curriculum> | null, over: Partial<PlayerRoadInput> = {}): PlayerRoadInput => ({
-  curriculum: curriculum === null ? null : { pieces: [], ...curriculum } as Curriculum,
+  curriculum: curriculum === null ? null : { pieces: [], ...curriculum },
   shipped: new Map([[shipped.id, shipped]]),
   who: { id: 'p1' },
   today: '2000-03-01',
