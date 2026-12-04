@@ -25,7 +25,12 @@ const feedSchema = z.discriminatedUnion('measure', [
 export const skillTableSchema = z.object({
   schemaVersion: z.literal(1),
   note: z.string().optional(),
-  axes: z.array(z.object({ id: z.string().regex(/^[a-z][a-z0-9-]*$/), feeds: z.array(feedSchema).min(1) }).strict()).min(1),
+  axes: z.array(z.object({
+    id: z.string().regex(/^[a-z][a-z0-9-]*$/),
+    /** What a press on the axis opens on the skill chart (ft_1_47 rule 4): a trainer of the room's stand by its id, or `piano`. */
+    opens: z.string().regex(/^[a-z][a-z0-9-]*$/).optional(),
+    feeds: z.array(feedSchema).min(1),
+  }).strict()).min(1),
 }).strict();
 
 export type SkillTable = z.infer<typeof skillTableSchema>;

@@ -1,7 +1,7 @@
 import { firstPrintedBar } from '../core/chart';
 import { ART_DETAIL } from '../core/layout/frame';
 import { FOCUS_LAYOUT, type FocusLayout } from '../core/layout/focus';
-import { strings, t, type StringKey as TextKey } from '../core/text/strings';
+import { isStringKey as isTextKey, strings, t, type StringKey as TextKey } from '../core/text/strings';
 import { ROOM_OBJECTS, STRIP_ROWS, doorwayFigure, roomPlan, roomView, sunBeam, type RoomObject } from '../core/layout/room';
 import { rectCentre, type Rect } from '../core/layout/rect';
 import { PixelBar, PixelButton, PixelImage, PixelText } from './ui/pixel/PixelObjects';
@@ -13,7 +13,7 @@ import { drawnText, measure, renderText } from './ui/pixel/font';
 import { BAR_BUTTON_HEIGHT } from './ui/pixel/playBars';
 import { nameRibbon } from './ui/pixel/rankArt';
 import { playerStats } from '../core/progression/playerStats';
-import { skillChart } from '../core/progression/skillChart';
+import { skillChart, type SkillChart } from '../core/progression/skillChart';
 import { skillChartView } from './ui/pixel/skillArt';
 import { PixelScene, type ToolbarItem } from './ui/pixel/PixelScene';
 import { backpackOf } from './adventure/backpack';
@@ -52,7 +52,7 @@ import { SHEET, carrierBox, carrierLabel, errandCoinPicture, pictureCell, playBo
 import { phoneCall, type PhoneCall } from '../core/curriculum/phoneCall';
 import { phoneRinging, RING_DROP } from './ui/pixel/phoneArt';
 import { learnBook, tugRope } from './ui/pixel/standArt';
-import { STAND_CHOICES } from './room/standChoices';
+import { feederScene, STAND_CHOICES } from './room/standChoices';
 import { BRASS_PALETTE, PLATE_MARGIN, brassCorners, brassPlate } from './ui/pixel/paint/brass';
 import { paintedOnce } from './ui/pixel/paintedOnce';
 import { motionAllowed } from './motion';
@@ -179,6 +179,8 @@ export class ProfileDashboardScene extends PixelScene {
   private touched = false;
   /** The player's card is open over the room (ft_1_20.AC13): its buttons are then the only ones the keyboard reaches. */
   private cardOpen = false;
+  /** The skill chart read from the knowledge document when the card opened (ft_1_47); the estimate until it is read. */
+  private skillCard: SkillChart | null = null;
   private cardButtons: PixelButton[] = [];
   /** The stand's panel of trainers is open over the room (ft_1_08.AC11): its pictures are then the only buttons the keyboard reaches. */
   private standOpen = false;
@@ -333,7 +335,16 @@ export class ProfileDashboardScene extends PixelScene {
     // the card and the backpack's menu never lie one over the other: opening the card closes the backpack
     if (open) this.closeMenu();
     this.cardOpen = open;
+    this.skillCard = null;
     this.redraw();
+    if (!open) return;
+    // the chart from the knowledge document comes a moment later; the estimate stands in until then
+    const profiles = contextOf(this).profiles;
+    void profiles.skillChartOf(profiles.profile.id).then((chart) => {
+      if (chart === null || !this.cardOpen || !this.sys.isActive()) return;
+      this.skillCard = chart;
+      this.redraw();
+    });
   }
 
   /** Opening the backpack closes the player's card. */
@@ -1735,7 +1746,8 @@ export class ProfileDashboardScene extends PixelScene {
     // the bar's block: the bar, then its words on a line of their own
     const barBlock = toNext === null ? 0 : CARD_BAR_ROWS + CARD_LINE;
     // the skill chart (ft_1_47) stands to the right of the stats, estimated from what the save counts today
-    const view = skillChartView(skillChart(context.profiles.profile, context.profiles.progress), CARD_CHART_RADIUS);
+    const chart = this.skillCard ?? skillChart(context.profiles.profile, context.profiles.progress);
+    const view = skillChartView(chart, CARD_CHART_RADIUS);
     const h = 2 * CARD_PAD + CARD_LINE + barBlock + CARD_STATS_GAP + Math.max(CARD_LINE * lines.length + 2, view.layout.h);
     const { width, height } = this.px;
     const x = Math.floor((width - CARD_WIDTH) / 2);
@@ -1764,14 +1776,25 @@ export class ProfileDashboardScene extends PixelScene {
     // the chart and its numbers, no words (d312): the number by a symbol is the best value of the axis, "~" says they are estimates
     const chartX = x + CARD_WIDTH - CARD_PAD - view.layout.w;
     this.root.add(new PixelImage(this, chartX, statsTop, view.bitmap));
-    const estimated = this.label(0, statsTop, '~', C.dim);
-    estimated.x = chartX + view.layout.w - estimated.width;
+    if (chart.estimated) {
+      const estimated = this.label(0, statsTop, '~', C.dim);
+      estimated.x = chartX + view.layout.w - estimated.width;
+    }
     for (const n of view.numbers) {
       const text = this.label(0, statsTop + n.box.y + 2, n.text, n.best === null ? C.dim : C.white);
       text.x = n.side === 'right' ? chartX + n.box.x + n.box.w + 2 : chartX + n.box.x - 2 - text.width;
     }
+    // rule 4: a press on an axis's symbol opens what feeds it; its name is only in the tooltip (d312)
+    const feeders = chart.axes.flatMap((axis, i) => {
+      const scene = feederScene(axis.opens);
+      const box = view.numbers[i]!.box;
+      if (scene === null) return [];
+      const key = `skill.${axis.axis}`;
+      const name = isTextKey(key) ? t(key) : axis.axis;
+      return [this.button({ x: chartX + box.x + box.w / 2, y: statsTop + box.y + box.h / 2, width: box.w + 2, height: box.h + 2, label: name, tooltip: name, picture: createBitmap(box.w + 2, box.h + 2), onClick: () => startScene(this, scene) })];
+    });
     const close = this.button({ x: x + CARD_WIDTH - CARD_PAD - CLOSE.width / 2 + 2, y: y + CARD_PAD + 2, ...CLOSE, label: t('card.close'), icon: TOOL_ICONS.close, iconOnly: true, tooltip: t('card.close'), onClick: () => this.showCard(false) });
-    return [close];
+    return [close, ...feeders];
   }
 
   /**

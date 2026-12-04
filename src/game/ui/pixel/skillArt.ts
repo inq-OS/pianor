@@ -15,7 +15,7 @@ import { TOOL_ICONS } from './toolArt';
  */
 
 /** The symbol of each axis: note names, the running note (Tempo), a hand, an ear, an open book, a song book. */
-const SYMBOLS: Readonly<Record<SkillAxisId, () => Bitmap>> = {
+const SYMBOLS: Readonly<Record<SkillAxisId, () => Bitmap>> & Readonly<Record<string, (() => Bitmap) | undefined>> = {
   reading: () => TOOL_ICONS.noteNames,
   rhythm: () => TOOL_ICONS.tempo,
   technique: () => TOOL_ICONS.handRight,
@@ -60,9 +60,10 @@ function inside(corners: readonly Point[], x: number, y: number): boolean {
 }
 
 /** An axis's symbol in the look's colours: bright with evidence, faint without. */
-export function symbolBitmap(axis: SkillAxisId, measured: boolean, look: SkillLook): Bitmap {
+export function symbolBitmap(axis: string, measured: boolean, look: SkillLook): Bitmap {
   const colour = LOOKS[look];
-  const icon = SYMBOLS[axis]();
+  // an axis added by content alone, with no symbol drawn yet, shows the open book until the painter draws one
+  const icon = (SYMBOLS[axis] ?? SYMBOLS.theory)();
   const out = createBitmap(icon.width, icon.height);
   blit(out, icon, 0, 0);
   for (let p = 0; p < out.pixels.length; p++) if (out.pixels[p] === C.white) out.pixels[p] = measured ? colour.icon : colour.none;
