@@ -20,6 +20,7 @@ import type { TeacherTestsData } from './TeacherTestsScene';
 import type { TeacherSkillsData } from './TeacherSkillsScene';
 import type { TeacherSnippetData } from './TeacherSnippetScene';
 import type { TeacherCastData } from './TeacherCastScene';
+import type { TeacherKeyLightsData } from './TeacherKeyLightsScene';
 import type { CircleData } from './CircleOfFifthsScene';
 import type { MenuData } from './MenuScene';
 import type { VisitData } from './visit/islandVisit';
@@ -63,6 +64,7 @@ export interface SceneData {
   'teacherSkills': TeacherSkillsData;
   'teacherSnippet': TeacherSnippetData;
   'teacherCast': TeacherCastData;
+  'teacherKeyLights': TeacherKeyLightsData;
   'teacherPassword': undefined;
   'teacherHome': PowerUserData | undefined;
   'name': NameData;

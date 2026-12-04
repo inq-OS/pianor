@@ -11,6 +11,7 @@ import { teacherStatuses } from './teacher/teacherStatuses';
 import { guardTeacher } from './adminGuard';
 import { contextOf } from './context';
 import { giving } from './teacher/giving';
+import { keyLightsOnDevice } from './keyLightsOnDevice';
 import { startScene } from './scenes';
 import { drawnText, measure } from './ui/pixel/font';
 import { C } from './ui/pixel/palette';
@@ -244,6 +245,10 @@ export class TeacherScene extends PixelScene {
       { label: t('teacher.snippet'), icon: TOOL_ICONS.section, onClick: () => startScene(this, 'teacherSnippet', { player: this.player }) },
       // the characters for this player: on, days, how often, piece, neediness; the wanderers sent (ft_1_37)
       { label: t('teacher.cast'), icon: TOOL_ICONS.head, disabled: this.curriculum === null, onClick: () => startScene(this, 'teacherCast', { player: this.player }) },
+      // the key-light policy for this player's teaching runs (ft_Y_06 rule 6), only where the device lights keys (rule 8)
+      ...(keyLightsOnDevice(contextOf(this))
+        ? [{ label: t('teacher.keys'), icon: TOOL_ICONS.keyLight, disabled: this.curriculum === null, onClick: () => startScene(this, 'teacherKeyLights', { player: this.player }) }]
+        : []),
       { label: t('teacher.password'), icon: ICONS.admin, onClick: () => startScene(this, 'teacherPassword') },
       { label: t('admin.lock'), icon: LOCK, iconOnly: true, tooltip: t('admin.lock'), onClick: () => { teacher.lock.lock(); giving.piece = null; startScene(this, 'profiles'); } },
     ];

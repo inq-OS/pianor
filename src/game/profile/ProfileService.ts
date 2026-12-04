@@ -602,6 +602,13 @@ export class ProfileService {
     return profile ? skillChart(profile, deriveProgress(profile, this.options.config)) : null;
   }
 
+  /** Any player's level (the teacher's key-light page, ft_Y_06): the active player's from memory, another's from its save; null when that save cannot be read. */
+  async levelOf(id: string): Promise<number | null> {
+    if (id === this.active.id) return this.progress.level.level;
+    const profile = await this.loadOk(id);
+    return profile ? deriveProgress(profile, this.options.config).level.level : null;
+  }
+
   /** A player's curriculum (the teacher's screen, ft_1_26; the `curriculum` save document, d136); null when it cannot be read. */
   async curriculumOf(id: string): Promise<Curriculum | null> {
     const loaded = await this.options.repository.loadDocument(id, 'curriculum').catch(() => null);
