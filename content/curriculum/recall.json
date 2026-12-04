@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "note": "Spaced recall (core_15). AX-3 provisional: every number here. dailyCards: the most due cards asked in one day. retention: the recall FSRS aims at. firstReviewDays: a lesson's cards are first due this many days after its medal. rating: an answer right the first time is hard when slower than hardAbove times the player's median for that card kind, and easy when faster than easyBelow times it.",
+  "dailyCards": 6,
+  "retention": 0.9,
+  "firstReviewDays": 1,
+  "rating": { "hardAbove": 2, "easyBelow": 0.5 }
+}

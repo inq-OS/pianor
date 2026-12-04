@@ -1,5 +1,6 @@
 import { lessonChart } from '../core/lessons/chart';
 import { LESSON_RULES, LessonRun, type LessonStep } from '../core/lessons/run';
+import { lessonCards } from '../core/recall/cards';
 import { stepDifficulty } from '../core/progression/trainerReward';
 import type { Lesson } from '../core/lessons/lesson';
 import type { Medal } from '../core/learn/progress';
@@ -7,7 +8,7 @@ import { layoutForSettings } from '../core/layout/staffSettings';
 import { staffSpaceLimits } from '../core/layout/canvasSize';
 import type { StaffLayout } from '../core/layout/staffTypes';
 import { t, type StringKey } from '../core/text/strings';
-import { LESSON_CATALOG, LESSONS } from './lessonContent';
+import { LESSON_CATALOG, LESSONS, RECALL_CONFIG } from './lessonContent';
 import { startScene } from './scenes';
 import { contextOf } from './context';
 import { watchKeyBash } from './practice/bashDoor';
@@ -116,11 +117,11 @@ export class LessonScene extends PixelScene {
       if (!(result.verdict === 'wrong' && result.pitfall)) this.cardUntil = 0;
       if (result.verdict === 'right') {
         const { profiles } = contextOf(this);
-        // a finished step is kept as evidence, and the check's medal in the knowledge document (core_14, ft_1_39 slice 2)
+        // a finished step is kept as evidence, and the check's medal and the lesson's recall cards in the knowledge document (core_14, core_15, ft_1_39 slice 2)
         if (result.stepDone) void profiles.addEvidence(this.run.takeEvidence(new Date().toISOString()));
         const medal = this.run.medal();
         if (result.stepDone && medal) {
-          void profiles.keepLessonMedal(this.lesson.id, medal).then((kept) => {
+          void profiles.keepLessonMedal(this.lesson.id, medal, lessonCards(this.lesson, new Date().toISOString(), RECALL_CONFIG.firstReviewDays)).then((kept) => {
             this.keptMedal = kept;
             if (this.scene.isActive()) this.redraw();
           });

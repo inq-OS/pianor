@@ -2,11 +2,13 @@
  * The knowledge document's value (core_14 rule 6, d325): per player, the evidence (capped, its oldest records folded into a
  * summary per topic and source), the lesson medals (ft_1_39 slice 2), and, as optional fields (d069.3), each topic's reached
  * rung of the mastery ladder and each skill axis's best value (slice 3), all raised and never lowered. The ladder and the
- * axes are read by `ladder.ts` and `skills.ts`; recall cards (core_15) come as optional fields too. Saved as the `knowledge`
- * document (`src/core/save/documents.ts`). Pure: no DOM, no engine.
+ * axes are read by `ladder.ts` and `skills.ts`. The recall cards and their review log (core_15 rule 7) are optional fields too,
+ * absent until a lesson's medal makes the first cards. Saved as the `knowledge` document (`src/core/save/documents.ts`).
+ * Pure: no DOM, no engine.
  */
 import { z } from 'zod';
 import type { Medal } from '../learn/progress';
+import { recallCardSchema, recallReviewSchema, type RecallCard, type RecallReview } from '../recall/cards';
 import { EVIDENCE_SOURCES, evidenceSchema, topicIdSchema, type Evidence, type EvidenceSource } from './evidence';
 import type { TopicId } from './topics';
 
@@ -39,6 +41,10 @@ export interface Knowledge {
   readonly summaries: Readonly<Record<TopicId, SourceTotals>>;
   /** Each lesson's best medal, by lesson id. */
   readonly medals: Readonly<Record<string, Medal>>;
+  /** The recall cards (core_15), in the order they were made; absent before the first. */
+  readonly cards?: readonly RecallCard[];
+  /** The review log (core_15 rule 7), oldest first, capped (`REVIEW_LOG_CAP`); absent before the first review. */
+  readonly reviews?: readonly RecallReview[];
   /** Each topic's highest rung reached, by topic; never lowered (core_14.AC4). Absent in a document from before the ladder. */
   readonly ladder?: Readonly<Record<TopicId, ReachedRung>>;
   /** Each skill axis's best value 0..100, by axis id; never lowered (core_14.AC5). Absent before the axes. */
@@ -64,6 +70,8 @@ export const knowledgeSchema = z.object({
   evidence: z.array(evidenceSchema),
   summaries: z.record(topicIdSchema, z.partialRecord(z.enum(EVIDENCE_SOURCES), summarySchema)),
   medals: z.record(z.string().min(1), z.enum(['gold', 'silver', 'bronze'])),
+  cards: z.array(recallCardSchema).exactOptional(),
+  reviews: z.array(recallReviewSchema).exactOptional(),
   ladder: z.record(topicIdSchema, z.enum(['seen', 'practised', 'proficient', 'mastered'])).exactOptional(),
   skillBest: z.record(z.string().min(1), z.number().min(0).max(100)).exactOptional(),
 }).strict();
