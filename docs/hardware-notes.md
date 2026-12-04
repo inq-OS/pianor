@@ -83,7 +83,7 @@ A **1920x1080** screen at **125%** display scaling, the common laptop setting on
 - The sustain pedal (CC 64) arrives over USB (manual: yes; not tried).
 - Edge behaves like Chrome (not tried).
 - **Channel 2 sounds without lighting keys**: remembered from the run, not written down at the time. The game's own notes go out on channel 2 when the admin screen's piano switch is on "EZ-220" (ft_0_07.AC4), so confirm it: with that setting, play a piece preview and check that the keys stay dark and the notes sound, and whether they come late. Needs human.
-- Notes the game sends at a channel volume of 0 (CC 7, which the manual lists as accepted) would light keys without sounding. Untried; it matters for key-light hints (ft_Y_06), see below.
+- Notes the game sends at a channel volume of 0 (CC 7, which the manual lists as accepted) would light keys without sounding. Untried in the notes, though the maintainer recalls the spike page's volume 0 button silencing a lit key (ft_Y_06, slice 5); it matters for key-light hints (ft_Y_06), see below.
 
 ## What the results mean for the design
 

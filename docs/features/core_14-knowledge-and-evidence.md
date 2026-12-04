@@ -70,8 +70,8 @@ AX-0: a topic counts only by what was read and played. AX-1: the ladder rises by
 ## TODO
 
 - TODO(builder, R3): the circle of fifths has no rounds, so it writes no evidence; when it asks questions (E3, E4, E5, E7), each round writes one record.
-- TODO(architect, R3): settle slice 2's `AX-3 provisional` choices above, the piece topics table first; whether a play's record should split by the bars that hold each topic.
+- TODO(architect, R3): settle slice 2's `AX-3 provisional` choices above, the piece topics table first; whether a play's record should split by the bars that hold each topic; whether a fold should keep a `#retained` record (today it can fold one, and the next whole play while retained marks the piece again).
 - TODO(builder, R3): nothing reads the wrong keys per bar yet; the teacher's screen and the mistake markers (ft_1_32) could show which reason a bar's mistakes have.
-- TODO(builder, R3): with core_15, pass each topic's retrievability as the recall strength of `skillValues` (rule 5's current value); until then the current value is at full strength.
+- TODO(builder, R3): no screen reads the axes' current value yet: the skill chart's dotted ring (ft_1_47) reads `currentSkills` (`src/core/recall/strength.ts`, each topic's retrievability as its recall strength) at the player's day once the chart is fed from this document.
 - TODO(architect, R3): the encompassing weights and the trainer topics table wait for the first players' data; the ladder does not yet climb by encompassing links.
 - TODO(architect, R3): settle slice 3's `AX-3 provisional` choices above, and set the ladder's numbers and the axes' feeds and weights from the first players' data; repertoire counts pieces retained, not yet by level, and reads the kept records, so a fold can lower its current value (its best stays).

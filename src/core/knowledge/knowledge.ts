@@ -113,13 +113,21 @@ export type Raise = (knowledge: Knowledge) => Knowledge;
 const asIs: Raise = (knowledge) => knowledge;
 
 /**
- * Adds finished records and keeps the document under `cap` (core_14.AC6): `raise` sees every record first, so a rung reached
- * is kept before a record is folded; then, walking from the oldest, a record is folded into the summaries of each of its
- * topics while the total is over the cap or one of its topics has more than the cap of records from its source. Folding
- * keeps every topic's totals (`topicTotals`), and a trainer's many rounds never fold a topic's recall reviews away.
+ * Credits the recall cards the new records exercise (core_15 rule 4, `recallCredit` in `src/core/recall/credit.ts`): it
+ * changes only the cards' schedules, pushed back and never forward.
  */
-export function addEvidence(knowledge: Knowledge, records: readonly Evidence[], cap: KnowledgeCap = KNOWLEDGE_CAP, raise: Raise = asIs): Knowledge {
-  const raised = raise({ ...knowledge, evidence: [...knowledge.evidence, ...records] });
+export type Credit = (knowledge: Knowledge, records: readonly Evidence[]) => Knowledge;
+const noCredit: Credit = (knowledge) => knowledge;
+
+/**
+ * Adds finished records and keeps the document under `cap` (core_14.AC6): `credit` pushes back the recall cards the records
+ * exercise, in the same write (core_15.AC3); `raise` sees every record first, so a rung reached is kept before a record is
+ * folded; then, walking from the oldest, a record is folded into the summaries of each of its topics while the total is over
+ * the cap or one of its topics has more than the cap of records from its source. Folding keeps every topic's totals
+ * (`topicTotals`), and a trainer's many rounds never fold a topic's recall reviews away.
+ */
+export function addEvidence(knowledge: Knowledge, records: readonly Evidence[], cap: KnowledgeCap = KNOWLEDGE_CAP, raise: Raise = asIs, credit: Credit = noCredit): Knowledge {
+  const raised = raise(credit({ ...knowledge, evidence: [...knowledge.evidence, ...records] }, records));
   const all = raised.evidence;
   const key = (t: TopicId, e: Evidence) => `${t} ${e.source}`;
   const perTopic = new Map<string, number>();

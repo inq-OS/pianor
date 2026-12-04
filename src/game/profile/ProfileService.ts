@@ -22,7 +22,7 @@ import { addEvidence, emptyKnowledge, KNOWLEDGE_CAP, keepMedal, type Knowledge }
 import { raiseKnowledge } from '../../core/knowledge/skills';
 import type { RecallCard } from '../../core/recall/cards';
 import { addCards } from '../../core/recall/recall';
-import { KNOWLEDGE_RULES, PIECE_BAR_TOPICS, PIECE_TOPICS } from '../lessonContent';
+import { KNOWLEDGE_RULES, PIECE_BAR_TOPICS, PIECE_TOPICS, RECALL_CREDIT } from '../lessonContent';
 import { marksRetained, pieceEvidence } from '../../core/knowledge/pieceEvidence';
 import { DEFAULT_EVALUATION_RULES } from '../../core/curriculum/evaluate';
 import { playResultsFromLog } from '../../core/curriculum/fromLog';
@@ -651,11 +651,12 @@ export class ProfileService {
 
   /**
    * Keep finished evidence records (core_14 rule 2) for the active player, with the ladder and the skill axes' best values
-   * raised (core_14.AC4, AC5); false when the save failed (they still count for this session).
+   * raised (core_14.AC4, AC5) and the recall cards they encompass pushed back (core_15.AC3), in one write; false when the
+   * save failed (they still count for this session).
    */
   async addEvidence(records: readonly Evidence[]): Promise<boolean> {
     if (records.length === 0) return true;
-    return (await this.updateKnowledge((k) => addEvidence(k, records, KNOWLEDGE_CAP, RAISE))).saved;
+    return (await this.updateKnowledge((k) => addEvidence(k, records, KNOWLEDGE_CAP, RAISE, RECALL_CREDIT))).saved;
   }
 
   /**
@@ -681,7 +682,7 @@ export class ProfileService {
     return (await this.updateKnowledge((k) => {
       const retained = isThis && marksRetained(plays, chart.id, DEFAULT_EVALUATION_RULES, k, curriculum);
       const record = pieceEvidence(bars, barTopics, PIECE_TOPICS, { retained });
-      return record ? addEvidence(k, [record], KNOWLEDGE_CAP, RAISE) : k;
+      return record ? addEvidence(k, [record], KNOWLEDGE_CAP, RAISE, RECALL_CREDIT) : k;
     })).saved;
   }
 
