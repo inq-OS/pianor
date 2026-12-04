@@ -23,6 +23,14 @@ describe('the knowledge document (core_14 rule 6)', () => {
     expect(k.summaries).toEqual({ B2: { trainer: { records: 2, items: 20, firstTry: 1, from: at(0), to: at(1), bestShare: 0.1 } } });
   });
 
+  it('core_14.AC6 the cap per topic counts each source apart, so many trainer rounds keep a topic\'s lesson records', () => {
+    const cap = { perTopic: 2, total: 100 };
+    let k = addEvidence(emptyKnowledge(), [record(0, ['B2'], 5, 5, 'lesson')], cap);
+    for (let n = 1; n < 6; n++) k = addEvidence(k, [record(n, ['B2'])], cap);
+    expect(k.evidence.map((e) => e.ref)).toEqual(['r0', 'r4', 'r5']);
+    expect(Object.keys(k.summaries.B2!)).toEqual(['trainer']);
+  });
+
   it('core_14.AC6 stays under its total cap, folding the oldest records whatever their topic', () => {
     let k = emptyKnowledge();
     for (let n = 0; n < 6; n++) k = addEvidence(k, [record(n, [n % 2 ? 'O1' : 'B2'])], { perTopic: 100, total: 4 });
@@ -51,7 +59,7 @@ describe('the knowledge document (core_14 rule 6)', () => {
     expect(topicTotals(k, 'A5').teacher).toMatchObject({ records: 2, bestMark: 3 });
   });
 
-  it('has an AX-3 provisional cap of 100 records a topic and 2000 in all', () => {
+  it('has an AX-3 provisional cap of 100 records a topic from one source and 2000 in all', () => {
     expect(KNOWLEDGE_CAP).toEqual({ perTopic: 100, total: 2000 });
   });
 
