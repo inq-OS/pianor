@@ -62,7 +62,7 @@ describe('the teacher pages\' sharp words fit their plates in English and Estoni
         expect(fitsBeside(t(`teacher.cast.line.${line}` as StringKey), value), `${lang} ${line}`).toBe(true);
       }
       // the days are wider than their room at full size: they shrink, but never under the least
-      const room = PAGE.left.w - width(t('teacher.cast.line.days' as StringKey)) - GAP;
+      const room = PAGE.left.w - width(t('teacher.cast.line.days')) - GAP;
       const days = daysIn();
       expect(width(days) * fitScale(width(days), room)).toBeLessThanOrEqual(room + EPS);
       expect(fitScale(width(days), room)).toBeGreaterThanOrEqual(SMALLEST_SCALE);
