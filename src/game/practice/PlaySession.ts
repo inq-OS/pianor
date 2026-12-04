@@ -126,7 +126,8 @@ export interface PlaySessionOptions {
    * on-screen keyboard shown); a light nobody could see is not lit and costs nothing. Left out: no key is lit.
    */
   keyLights?: {
-    settings: KeyLightSettings; output: KeyLightOutput; seen: () => boolean;
+    /** Read each time: the switch on the practice screen changes it while the run goes on. */
+    settings: () => KeyLightSettings; output: KeyLightOutput; seen: () => boolean;
     /**
      * A teaching run's gate (ft_Y_06 rule 6): whether the teacher offers the light now (given whether the sanctuary is open
      * in this bar), and the sanctuary's rule to count the wrong presses by. Left out: a standalone run, the player's switch alone.
@@ -330,7 +331,7 @@ export class PlaySession {
   private lightAwaited(state: PlayState): void {
     const lights = this.options.keyLights;
     if (!lights) return;
-    const lit = !state.done && state.awaiting.length > 0 && lights.seen() && this.lightsOffered(lights, state) && keyLitNow(this.keyLightPlay, lights.settings, state.stepIndex);
+    const lit = !state.done && state.awaiting.length > 0 && lights.seen() && this.lightsOffered(lights, state) && keyLitNow(this.keyLightPlay, lights.settings(), state.stepIndex);
     if (lit) this.keyLightPlay = markKeyLit(this.keyLightPlay);
     lights.output.setLitKeys(lit ? state.awaiting.map((i) => this.chart.notes[i]!.midi) : []);
   }
@@ -339,6 +340,12 @@ export class PlaySession {
   relightKeys(): void {
     if (this.destroyed) return;
     this.lightAwaited(this.controllerNow.getState());
+  }
+
+  /** Whether the key-light switch is offered now (the practice screen draws it only then): on a standalone run always, in a teaching run as the teacher offers it. */
+  get keyLightSwitchOffered(): boolean {
+    const lights = this.options.keyLights;
+    return lights !== undefined && this.lightsOffered(lights, this.controllerNow.getState());
   }
 
   /** Whether this run may light a key now: always on a standalone run; in a teaching run as the teacher offers it, the sanctuary included. */
@@ -353,7 +360,7 @@ export class PlaySession {
 
   /** How this pass used the key light (ft_Y_06 rule 4), for its XP: none, from the start, or after wrong presses. */
   get keyLightUse(): KeyLightUse {
-    return this.options.keyLights ? keyLightUse(this.keyLightPlay, this.options.keyLights.settings) : 'none';
+    return this.options.keyLights ? keyLightUse(this.keyLightPlay, this.options.keyLights.settings()) : 'none';
   }
 
   /** Tempo mode, every frame: let the judge's clock reach `nowMs`. Wait mode does nothing. */
