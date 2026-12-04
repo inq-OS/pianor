@@ -77,6 +77,8 @@ const LENGTHS = [1, 2, 3] as const;
  * The ear points and the two settings are the active player's, saved at once (version 16, ft_1_10 AC5, AC6, AC9).
  */
 export class EarTrainerScene extends PixelScene {
+  /** A screen of the application layer (d338): its words and icons sharp, Kiur, the frame and the prizes pixel. */
+  protected override sharpText = true;
   protected override keyboardNavigation = false;
 
   private questionNumber = 0;
@@ -237,10 +239,10 @@ export class EarTrainerScene extends PixelScene {
     this.inkWriting = true;
 
     // the ear level: the ear, "Ear level N" and the points towards the next level as a bar (AC1, AC5)
-    const ear = new PixelImage(this, this.titleX(MARGIN), LEVEL_Y - 2, recolor(ICONS.ear, { [C.white]: C.featherStreak }));
-    this.root.add(ear);
+    const earIcon = recolor(ICONS.ear, { [C.white]: C.featherStreak });
+    const ear = this.iconImage(this.titleX(MARGIN), LEVEL_Y - 2, earIcon);
     // the ear and the number: the ear says what level it is (d312)
-    const level = this.label(ear.x + ear.width + 4, LEVEL_Y, String(this.level), this.levelUp ? C.gold : C.white);
+    const level = this.label(ear.x + earIcon.width + 4, LEVEL_Y, String(this.level), this.levelUp ? C.gold : C.white);
     const fraction = (stars * EAR_STAR_POINTS + starPoints) / (starsNeeded(this.level) * EAR_STAR_POINTS);
     this.root.add(new PixelBar(this, level.x + level.width + 6, LEVEL_Y + 1, LEVEL_BAR_WIDTH, LEVEL_BAR_HEIGHT, fraction, 'ink'));
 

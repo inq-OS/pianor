@@ -4,14 +4,16 @@ import { inSharpFont } from '../../../core/text/sharpText';
 import { recolor, type Bitmap } from '../pixel/bitmap';
 import { iconNameOf } from '../pixel/iconId';
 import { ICONS } from '../pixel/iconArt';
-import { ACCIDENTAL_ICONS, signatureIcon } from '../pixel/lengthArt';
+import { LANE_ICONS } from '../pixel/laneArt';
+import { ACCIDENTAL_ICONS, NOTE_ICONS, REST_ICONS, signatureIcon } from '../pixel/lengthArt';
 import { C } from '../pixel/palette';
 import {
   ambienceSymbol, barNumbersSymbol, barsSymbol, beatLaneSymbol, chordLabelsSymbol, durationSymbol, effectsSymbol, fingersSymbol, followSymbol, keyLightsAfterSymbol,
   keyLightsSymbol, learnHandsSymbol, learnStepSymbol, linesSymbol, liveTempoSymbol, markersFromSymbol, markersSymbol, musicSymbol, namingSymbol, paceClickSymbol,
-  scoreSymbol, staffGapSymbol,
+  resumeSymbol, scoreSymbol, staffGapSymbol,
 } from '../pixel/settingArt';
-import { TOOL_ICONS } from '../pixel/toolArt';
+import { SIGHT_ICONS } from '../pixel/sightArt';
+import { TOOL_ICONS, VALUE_GLYPH_IDS, valueIcon, type ToolIconId } from '../pixel/toolArt';
 import { STAFF_FONT } from '../staff/staffFont';
 import { SHARP_ICON_IDS, sharpIcon } from './sharpIcons';
 import { iconColours, partBounds, shapeColours, sharpIconFont } from './shapes';
@@ -19,9 +21,20 @@ import { iconColours, partBounds, shapeColours, sharpIconFont } from './shapes';
 const VOLUMES = [0, 1, 2, 3] as const;
 const MARKS = ['off', 'ghost', 'band', 'both'] as const;
 
+/** The button icons of the practice screen, its bubble and band, the score screens, the trainers and the learning (piece 3). */
+const PRACTICE_TOOLS: readonly ToolIconId[] = [
+  'wait', 'tempo', 'tempoFirstNote', 'follow', 'autoReset', 'repeat', 'click', 'section', 'sectionShort', 'noteNames', 'noteNamesOn', 'fingers',
+  'listenRepeat', 'steps', 'statsPane', 'bookOpen', 'songs', 'handRight', 'handLeft', 'handsBoth', 'triad', 'scale', 'play', 'stop', 'staff',
+  'gapShort', 'gapWide', 'barNumbers', 'scoreColour', 'scoreNumber', 'markers', 'keyLight', 'analyse', 'speed', 'wobble', 'spread', 'trash',
+  'slower', 'faster', 'pageDown', 'pageUp', 'focus', 'focusOut', 'orderDeadline', 'link', 'learnGraph',
+];
+/** The practice bubble's settings that show their value under their picture (`valueIcon`). */
+const VALUED: readonly ToolIconId[] = ['staff', 'barNumbers', 'scoreNumber', 'follow', 'steps', 'markers', 'speed', 'click'];
+
 /**
  * The pixel icons the screens of the application layer show today (settings, credits, the password screens, the circle of
- * fifths and their frame): each must have a sharp icon of its name. The settings' pictures with every choice.
+ * fifths and their frame; practice, the score screens, the trainers and the learning): each must have a sharp icon of its
+ * name. The settings' pictures with every choice.
  */
 const SWITCHED: readonly Bitmap[] = [
   ICONS.quit, ICONS.settings, ICONS.admin, ICONS.freePlay, ICONS.ear,
@@ -48,6 +61,10 @@ const SWITCHED: readonly Bitmap[] = [
   ...[true, false].map(keyLightsSymbol),
   ...[0, 1, 2, 3].map(keyLightsAfterSymbol),
   ...VOLUMES.flatMap((v) => [effectsSymbol(v), musicSymbol(v), ambienceSymbol(v)]),
+  ...PRACTICE_TOOLS.map((id) => TOOL_ICONS[id]),
+  ...VALUED.flatMap((id) => VALUE_GLYPH_IDS.map((value) => valueIcon(TOOL_ICONS[id], value))),
+  ...Object.values(SIGHT_ICONS), ...Object.values(LANE_ICONS), ...Object.values(NOTE_ICONS), ...Object.values(REST_ICONS),
+  resumeSymbol('continue'), resumeSymbol('over'),
 ];
 
 const nameOf = (bitmap: Bitmap): string => {
@@ -112,8 +129,8 @@ describe('the sharp icons of the application layer (d338)', () => {
   });
 
   it('a name with no sharp icon has none: the button keeps its pixel icon', () => {
-    expect(iconNameOf(TOOL_ICONS.wait)?.id).toBe('tool.wait');
-    expect(sharpIcon('tool.wait')).toBeNull();
+    expect(iconNameOf(TOOL_ICONS.undo)?.id).toBe('tool.undo');
+    expect(sharpIcon('tool.undo')).toBeNull();
     expect(iconNameOf({ width: 1, height: 1, pixels: new Uint8Array(1) })).toBeUndefined();
   });
 });

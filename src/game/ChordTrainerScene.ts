@@ -13,8 +13,6 @@ import { C } from './ui/pixel/palette';
 import { heartRow } from './ui/pixel/hearts';
 import { PixelScene, type ToolbarItem } from './ui/pixel/PixelScene';
 import { TOOL_ICONS } from './ui/pixel/toolArt';
-import { markChipBitmap } from './ui/pixel/markChip';
-import { PixelImage } from './ui/pixel/PixelObjects';
 import { startScene } from './scenes';
 import { watchKeyBash } from './practice/bashDoor';
 import { StaffView } from './ui/staff/StaffView';
@@ -46,6 +44,8 @@ const content = loadChordContent(chordsJson);
  * the name and the hearts and hands each key to the round.
  */
 export class ChordTrainerScene extends PixelScene {
+  /** A screen of the application layer (d338): its words and icons sharp, Kiur, the frame and the prizes pixel. */
+  protected override sharpText = true;
   protected override keyboardNavigation = false;
 
   private stepIndex = 0;
@@ -108,8 +108,9 @@ export class ChordTrainerScene extends PixelScene {
       const note = noteLabel(wrongKeySpelling(chord, this.wrong), naming).replace(/(?<=.)b/, '♭');
       // the key played, crossed, on a chip right beside the chord's name (d312)
       this.notInShown = notInMark(note);
-      const chip = markChipBitmap(this.notInShown);
-      this.root.add(new PixelImage(this, Math.min(width - chip.width - 2, name.x + name.displayWidth + 6), Math.round(NAME_Y + (7 * NAME_ZOOM - chip.height) / 2), chip));
+      const chip = this.markChipSize(this.notInShown);
+      const left = Math.min(width - chip.width - 2, name.x + name.displayWidth + 6);
+      this.markChip(left + chip.width / 2, Math.round(NAME_Y + (7 * NAME_ZOOM - chip.height) / 2), this.notInShown);
     }
     if (!state.over) this.drawStaffNote();
     if (state.over) this.markLine(width / 2, RESULT_Y, [TOOL_ICONS.triad, roundResultLine({ unit: 'chords', right: state.solved, xp: state.xp })]);

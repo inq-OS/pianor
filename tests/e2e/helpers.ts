@@ -356,8 +356,8 @@ export async function sceneTexts(page: Page, key: string): Promise<string[]> {
       for (const o of nodes) {
         if (!o.visible) continue;
         if ((o.type === 'Text' || o.pixelText === true || o.sharpText === true) && typeof o.text === 'string') found.push(o.text);
-        // a sharp text (d338) is one text, its runs inside it are not read again
-        if (o.type === 'Container' && o.list && o.sharpText !== true) visit(o.list);
+        // a sharp text (d338) is one text, its runs inside it are not read again; one drawn as a picture (a mark chip) is not read at all
+        if (o.type === 'Container' && o.list && o.sharpText === undefined) visit(o.list);
       }
     };
     visit(window.__game.scene.getScene(k).children.list as Node[]);

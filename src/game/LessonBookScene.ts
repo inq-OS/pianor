@@ -8,13 +8,15 @@ import { startScene } from './scenes';
 import { watchKeyBash } from './practice/bashDoor';
 import { contextOf } from './context';
 import { createBitmap } from './ui/pixel/bitmap';
-import { fitLine } from './ui/pixel/font';
+import { CAP_HEIGHT } from './ui/pixel/font';
 import { C } from './ui/pixel/palette';
 import { PixelScene } from './ui/pixel/PixelScene';
 import type { SceneText } from './ui/pixel/SharpText';
 
 /** How long "not written yet" stays beside a placeholder that was pressed (ms of wall time). */
 const NOT_YET_MS = 1500;
+/** The smallest a line of the book is written in the sharp text before it is cut: four fifths. */
+const ROW_SHRINK = 0.8;
 
 export interface LessonBookData {
   /** The area to open the book at (its index in the catalog); the suggested lesson's area when left out. */
@@ -27,6 +29,8 @@ export interface LessonBookData {
  * Left and Right turn the spread, Enter opens the suggested lesson, Esc leaves; a tab per area at the foot.
  */
 export class LessonBookScene extends PixelScene {
+  /** A screen of the application layer (d338): its words and icons sharp, Kiur, the frame and the prizes pixel. */
+  protected override sharpText = true;
   /** The area the book is open at (its index in the catalog), one a spread. */
   private area = 0;
   /** The placeholder pressed last, saying "not written yet" for a moment. */
@@ -79,17 +83,18 @@ export class LessonBookScene extends PixelScene {
     const suggested = suggestedLesson(LESSON_BOOK_PLAN, LESSONS, this.medals);
     // the heading starts right of the door when the door sits in the book's corner
     const headingX = Math.max(layout.heading.x, this.titleX(layout.heading.x));
-    this.label(headingX, layout.heading.y, fitLine([`${area.id} ${t(areaNameKey(area.id) as StringKey)}`, t(areaNameKey(area.id) as StringKey)], layout.heading.x + layout.heading.w - headingX), C.umberDark);
+    this.bookLine(headingX, layout.heading.y, [`${area.id} ${t(areaNameKey(area.id) as StringKey)}`, t(areaNameKey(area.id) as StringKey)], layout.heading.x + layout.heading.w - headingX, C.umberDark);
     area.topics.forEach((topic, k) => {
       const lesson = LESSONS.find((l) => l.topic === topic.id);
       const name = t(topicNameKey(topic.id) as StringKey);
       const row = layout.rows[k]!;
       // a written lesson in ink, the suggested one in red ink; a placeholder ghosted
       const colour = lesson === undefined ? C.umberLight : lesson === suggested ? C.gold : C.white;
-      const text = this.label(row.x, row.y, fitLine([name], row.w), colour);
+      const text = this.bookLine(row.x, row.y, [name], row.w, colour);
+      const shown = Math.ceil(text.width * text.scaleX);
       const after = lesson === suggested ? t('lessons.next') : this.notYet === topic.id ? t('lessons.notYet') : null;
-      const note: SceneText | null = after ? this.label(row.x + text.width + 4, row.y, after, lesson ? C.gold : C.umber) : null;
-      const box = { x: row.x - 1, y: row.y - 1, w: Math.min(row.w, text.width + 2), h: text.height + 2 };
+      const note: SceneText | null = after ? this.label(row.x + shown + 4, row.y, after, lesson ? C.gold : C.umber) : null;
+      const box = { x: row.x - 1, y: row.y - 1, w: Math.min(row.w, shown + 2), h: text.height + 2 };
       const button = this.button({
         ...rectCentre(box), width: box.w, height: box.h, label: name, keepCase: true, picture: createBitmap(box.w, box.h),
         onClick: () => (lesson ? this.open(lesson.id) : this.sayNotYet(topic.id)),
@@ -116,6 +121,20 @@ export class LessonBookScene extends PixelScene {
       this.button({ ...rectCentre(rect), width: rect.w, height: rect.h, label: t(name), keepCase: true, picture: createBitmap(rect.w, rect.h), onClick: () => this.turnTo(to) }).attach(arrow);
     }
     this.inkWriting = false;
+  }
+
+  /**
+   * A line of the book `room` wide: the first of `candidates` that fits. In the sharp text (d338), which is wider than the
+   * pixel font, a line a little too long is written smaller, down to `ROW_SHRINK`, before a shorter one is taken or the last
+   * is cut. AX-3 provisional: the smallest size; TODO(architect, R2) in ft_1_48.
+   */
+  private bookLine(x: number, y: number, candidates: readonly string[], room: number, colour: number): SceneText {
+    if (!this.sharp) return this.label(x, y, this.fitLabel(candidates, room), colour);
+    const chosen = candidates.find((c) => this.textWidth(c) * ROW_SHRINK <= room) ?? candidates[candidates.length - 1] ?? '';
+    const scale = Math.max(ROW_SHRINK, Math.min(1, room / this.textWidth(chosen)));
+    const text = this.label(x, y + Math.round(((1 - scale) * CAP_HEIGHT) / 2), this.fitLabel([chosen], Math.floor(room / scale)), colour);
+    if (scale < 1) text.setScale(scale);
+    return text;
   }
 
   private key(event: KeyboardEvent): void {

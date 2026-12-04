@@ -7,7 +7,7 @@ import type { PixelView } from '../../../core/layout/pixelView';
 import { rectCentre, type Rect } from '../../../core/layout/rect';
 import { dropMenuLayout } from '../../../core/layout/dropMenu';
 import { t, type StringKey } from '../../../core/text/strings';
-import { clipToWidth } from '../../../core/text/clip';
+import { clipToWidth, fitToWidth } from '../../../core/text/clip';
 import { FOCUS_LAYOUT, initialFocus, moveFocus, refocus, type FocusLayout, type FocusMove } from '../../../core/layout/focus';
 import { panelBitmap } from './frames';
 import { ICONS } from './iconArt';
@@ -32,9 +32,9 @@ import { REGISTER, registerLayout, type RegisterLayout } from '../../../core/lay
 import { bookPages } from '../../../core/layout/bookPages';
 import { contextOf, MIDI_CHANGED } from '../../context';
 import { motionAllowed } from '../../motion';
-import { CAP_HEIGHT, measure, drawnText, wrap, type TextOptions } from './font';
+import { CAP_HEIGHT, LINE_GAP, LINE_HEIGHT, measure, drawnText, sharpMeasure, sharpWrap, wrap, type TextOptions } from './font';
 import { CHIP_PAD, MARK_ACCENTS, markChipBitmap, markTipBitmap } from './markChip';
-import { SharpText, sharpMeasure, sharpWrap, type SceneText } from './SharpText';
+import { SharpText, type SceneText } from './SharpText';
 import { iconNameOf } from './iconId';
 import { SharpImage } from '../sharp/SharpImage';
 import { sharpIcon } from '../sharp/sharpIcons';
@@ -328,8 +328,9 @@ export abstract class PixelScene extends Phaser.Scene {
   /**
    * A screen of the application layer (d338) sets this: its words (`label`, the buttons' labels and tooltips, the marks,
    * the top bar's title) are drawn in the shipped clear font (`SharpText`, d288) in place of the pixel font, at the same
-   * places and sizes. The frame (the toolbar, the corners, the band) and the bubble keep the pixel font until the maintainer
-   * places them in a layer. Its buttons' icons are sharp where the icon has a sharp shape (`sharpIcons`), the frame's too.
+   * places and sizes, and so are its mouse bubble's and drop-down menus' words (their plates stay pixel). The frame (the
+   * toolbar, the corners, the band) keeps the pixel font. Its buttons' icons are sharp where the icon has a sharp shape
+   * (`sharpIcons`), the frame's too.
    * AX-3 provisional: one switch per screen; TODO(architect, R2) in ft_1_48.
    */
   protected sharpText = false;
@@ -350,15 +351,28 @@ export abstract class PixelScene extends Phaser.Scene {
   }
 
   /**
+   * The words and icons of a mouse bubble or a drop-down menu on a sharp screen (d338): an application screen's bubble is
+   * sharp, its plates pixel; the adventure's bubbles keep the pixel font.
+   */
+  private sharpMenu(): { sharp?: true; sharpIcon?: true } {
+    return this.sharpText ? { sharp: true, sharpIcon: true } : {};
+  }
+
+  /**
    * A named icon (`iconId.ts`) at (x, y) in `root` as given: sharp on a sharp screen where it has a sharp shape (d338), else
    * its pixel bitmap.
    */
   protected iconImage(x: number, y: number, icon: Bitmap): PixelImage | SharpImage {
-    const name = this.sharpText ? iconNameOf(icon) : undefined;
-    const shape = name ? sharpIcon(name.id) : null;
-    const image = name && shape ? new SharpImage(this, x, y, shape, iconColours(icon, icon, name.recolour), this.root.scaleX) : new PixelImage(this, x, y, icon);
+    const image = this.iconObject(x, y, icon);
     this.root.add(image);
     return image;
+  }
+
+  /** `iconImage` not yet added: for a layer of its own at the root's zoom (the practice screen's layer over the staff). */
+  protected iconObject(x: number, y: number, icon: Bitmap): PixelImage | SharpImage {
+    const name = this.sharpText ? iconNameOf(icon) : undefined;
+    const shape = name ? sharpIcon(name.id) : null;
+    return name && shape ? new SharpImage(this, x, y, shape, iconColours(icon, icon, name.recolour), this.root.scaleX) : new PixelImage(this, x, y, icon);
   }
 
   /** How wide `value` is drawn on one line by `label`, in art pixels: in the sharp text on a sharp screen, else in the pixel font. */
@@ -369,6 +383,11 @@ export abstract class PixelScene extends Phaser.Scene {
   /** A text at (`x`, `y`) in `style`, sharp on a sharp screen (`sharp`), else in the pixel font; not yet added to `root`. */
   protected sceneText(x: number, y: number, value: string, style: TextOptions): SceneText {
     return this.sharp ? new SharpText(this, x, y, value, style, this.root.scaleX) : new PixelText(this, x, y, value, style);
+  }
+
+  /** The first of `candidates` that fits `maxWidth` art pixels as `label` draws it, or the last one cut to fit (`fitLine`). */
+  protected fitLabel(candidates: readonly string[], maxWidth: number): string {
+    return fitToWidth(candidates, maxWidth, this.sharp ? sharpMeasure : measure);
   }
 
   /** `value` broken into lines no wider than `maxWidth` art pixels as `label` draws it (each line as given to `label`). */
@@ -392,16 +411,11 @@ export abstract class PixelScene extends Phaser.Scene {
     return text;
   }
 
-  /**
-   * A line of marks centred on `cx` (d312): icons and text side by side, two pixels apart, each icon centred on the
-   * capitals' height of a text at `y`. A part `{ fine }` is art drawn on the fine grid (a rank shield at half its size).
-   * Returns the line's left edge and width in art pixels.
-   */
   /** A one-time tip naming a mark (`markTipFor`, d312) on a paper plate in ink, centred on `cx`, its top at `y`. */
   protected markTipAt(cx: number, y: number, text: string): void {
     if (this.sharp) {
       // the same paper plate, the words sharp on it (d338)
-      const words = new SharpText(this, 0, 0, text, { color: C.ink }, this.root.scaleX);
+      const words = new SharpText(this, 0, 0, text, { color: C.ink, picture: true }, this.root.scaleX);
       const plate = new PixelImage(this, 0, y, panelBitmap(words.width + 2 * CHIP_PAD + 2, words.height + 2 * CHIP_PAD, 'bubble'));
       plate.x = Math.round(cx - plate.width / 2);
       words.setPosition(plate.x + CHIP_PAD + 1, y + CHIP_PAD);
@@ -412,12 +426,21 @@ export abstract class PixelScene extends Phaser.Scene {
     this.root.add(new PixelImage(this, Math.round(cx - tip.width / 2), y, tip));
   }
 
+  /** How big `markChip` draws a chip of `text`, in art pixels: to place it before drawing it. */
+  protected markChipSize(text: string): { width: number; height: number } {
+    if (!this.sharp) {
+      const chip = markChipBitmap(text);
+      return { width: chip.width, height: chip.height };
+    }
+    return { width: sharpMeasure(text) * 2 + 2 * CHIP_PAD, height: (LINE_HEIGHT - LINE_GAP) * 2 + 2 * CHIP_PAD };
+  }
+
   /** A chip of marks where there is no staff (`markChipBitmap`, d312), centred on `cx`, its top at `y`. Returns its box. */
   protected markChip(cx: number, y: number, text: string): { x: number; y: number; width: number; height: number } {
     if (this.sharp) {
       // the same paper plate, the marks sharp and twice the size on it, the ✓ and ✗ still in their colours (d338)
       const zoom = 2;
-      const marks = new SharpText(this, 0, 0, text, { color: C.ink, accents: MARK_ACCENTS }, this.root.scaleX).setScale(zoom);
+      const marks = new SharpText(this, 0, 0, text, { color: C.ink, accents: MARK_ACCENTS, picture: true }, this.root.scaleX).setScale(zoom);
       const width = marks.width * zoom + 2 * CHIP_PAD, height = marks.height * zoom + 2 * CHIP_PAD;
       const x = Math.round(cx - width / 2);
       this.root.add([new PixelImage(this, x, y, panelBitmap(width, height, 'bubble')), marks.setPosition(x + CHIP_PAD, y + CHIP_PAD)]);
@@ -429,6 +452,11 @@ export abstract class PixelScene extends Phaser.Scene {
     return { x, y, width: chip.width, height: chip.height };
   }
 
+  /**
+   * A line of marks centred on `cx` (d312): icons and text side by side, two pixels apart, each icon centred on the
+   * capitals' height of a text at `y`. A part `{ fine }` is art drawn on the fine grid (a rank shield at half its size).
+   * Returns the line's left edge and width in art pixels.
+   */
   protected markLine(cx: number, y: number, parts: readonly (string | Bitmap | { fine: Bitmap })[], color: number = C.white): { x: number; width: number } {
     const GAP = 2;
     const widthOf = (part: (typeof parts)[number]) => (typeof part === 'string' ? this.textWidth(part) : 'fine' in part ? Math.ceil(part.fine.width / ART_DETAIL) : part.width);
@@ -438,7 +466,7 @@ export abstract class PixelScene extends Phaser.Scene {
     for (const part of parts) {
       if (typeof part === 'string') this.label(x, y, part, color);
       else if ('fine' in part) this.fineImage(x * ART_DETAIL, Math.round((y + CAP_HEIGHT / 2) * ART_DETAIL - part.fine.height / 2), part.fine);
-      else this.root.add(new PixelImage(this, x, Math.round(y + CAP_HEIGHT / 2 - part.height / 2), part));
+      else this.iconImage(x, Math.round(y + CAP_HEIGHT / 2 - part.height / 2), part);
       x += widthOf(part) + GAP;
     }
     return { x: left, width };
@@ -952,7 +980,7 @@ export abstract class PixelScene extends Phaser.Scene {
     items.forEach((item, i) => {
       if (!item) return;
       const button = new PixelButton(this, container, {
-        ...this.sharpIcons(), ...rectCentre(layout.cells[i]!), label: item.label, iconOnly: item.icon !== undefined,
+        ...this.sharpMenu(), ...rectCentre(layout.cells[i]!), label: item.label, iconOnly: item.icon !== undefined,
         ...(item.icon ? { icon: item.icon } : {}), ...(item.fineIcon ? { fineIcon: true } : {}), ...(item.tooltip ? { tooltip: item.tooltip } : {}), ...(item.keepCase ? { keepCase: true } : {}),
         ...(item.disabled ? { disabled: true } : {}), ...(options.paper ? { look: options.itemLook ?? ('ink' as const) } : {}),
         ...(item.preview ? { onHover: item.preview } : {}),
@@ -1845,7 +1873,7 @@ export abstract class PixelScene extends Phaser.Scene {
       // for the mouse the key is in the tooltip; not while an option's choices are open on the outer ring
       const keyShown = item.shortcut !== undefined && (options.keyboard || this.shortcutsShown) && (look !== 'bubble' || layout.choices.length === 0);
       const button = new PixelButton(this, container, {
-        ...this.sharpIcons(), ...(onHover ? { onHover } : {}),
+        ...this.sharpMenu(), ...(onHover ? { onHover } : {}),
         ...rectCentre(r), label: item.label, labelWidth: r.w - CELL_PAD, look,
         // a music sign on its scrap of parchment is too big for a round option: the sign alone, in the option's colour
         ...(item.icon ? { icon: item.fineIcon ? signOnly(item.icon, BUBBLE_SIGN, BUBBLE_SIGN) : item.icon, iconOnly: true, ...(item.fineIcon ? { fineIcon: true } : {}) } : {}),

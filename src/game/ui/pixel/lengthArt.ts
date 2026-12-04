@@ -6,13 +6,14 @@ import { C } from './palette';
 
 /**
  * The piece maker's length buttons as the notes and rests themselves, white on the blue button. Original, drawn
- * for this project. Each fits inside a 14 pixel bar button with its frame (10 rows at most).
+ * for this project. Each fits inside a 14 pixel bar button with its frame (10 rows at most). Named `note.<id>` and `rest.<id>`
+ * (`iconId.ts`): a sharp screen draws the sharp icon of that name (d338).
  */
 export type LengthId = EditorLength;
 
 const art = (rows: readonly string[]) => fromAscii(rows, { w: C.white });
 
-export const NOTE_ICONS: Readonly<Record<LengthId, Bitmap>> = {
+export const NOTE_ICONS: Readonly<Record<LengthId, Bitmap>> = nameIcons('note', {
   whole: art(['.wwwww.', 'ww..www', 'www..ww', '.wwwww.']),
   half: art(['.....w', '.....w', '.....w', '.....w', '.....w', '.....w', '..wwww', '.w..ww', 'ww..w.', '.www..']),
   dottedHalf: art(['.....w..', '.....w..', '.....w..', '.....w..', '.....w..', '.....w..', '..wwww..', '.w..ww..', 'ww..w..w', '.www....']),
@@ -21,9 +22,9 @@ export const NOTE_ICONS: Readonly<Record<LengthId, Bitmap>> = {
   dottedEighth: art(['....ww....', '....w.w...', '....w..w..', '....w..w..', '....w.....', '....w.....', '....w.....', '.wwww.....', 'wwwww....w', '.www......']),
   eighth: art(['....ww..', '....w.w.', '....w..w', '....w..w', '....w...', '....w...', '....w...', '.wwww...', 'wwwww...', '.www....']),
   sixteenth: art(['....ww..', '....w.w.', '....ww.w', '....w.w.', '....w..w', '....w..w', '....w...', '.wwww...', 'wwwww...', '.www....']),
-};
+});
 
-export const REST_ICONS: Readonly<Record<LengthId, Bitmap>> = {
+export const REST_ICONS: Readonly<Record<LengthId, Bitmap>> = nameIcons('rest', {
   // hangs from a line
   whole: art(['wwwwwwwww', '..wwwww..', '..wwwww..']),
   // sits on a line
@@ -34,7 +35,7 @@ export const REST_ICONS: Readonly<Record<LengthId, Bitmap>> = {
   dottedEighth: art(['ww..w..', 'wwwww..', '...w..w', '..w....', '..w....', '.w.....', '.w.....']),
   eighth: art(['ww..w', 'wwwww', '...w.', '..w..', '..w..', '.w...', '.w...']),
   sixteenth: art(['..ww..w', '..wwwww', '.....w.', 'ww..w..', 'wwwww..', '...w...', '..w....', '..w....', '.w.....']),
-};
+});
 
 const SHARP = art(['.w.w', 'wwww', '.w.w', 'wwww', 'w.w.']);
 const FLAT = art(['w..', 'w..', 'www', 'w.w', 'ww.']);

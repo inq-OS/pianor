@@ -297,7 +297,8 @@ const ARROW_BACK_HEAD = ['########', '.######.', '..####..', '...##...'];
 /**
  * Reopening a half-learned piece (ft_1_32.AC16, d285): two pictures a young reader tells apart at a glance. Go on: the
  * learned bar's notes in gold, a red bookmark where the learning stopped and a thick arrow onward into the next bar. Start
- * over: every note still in ink and an arrow from the end of the music arching back down onto its first note.
+ * over: every note still in ink and an arrow from the end of the music arching back down onto its first note. Named
+ * `resume.<choice>` (`iconId.ts`): a sharp screen draws the sharp picture (d338).
  */
 export function resumeSymbol(choice: 'continue' | 'over'): Bitmap {
   const b = createBitmap(RESUME_WIDTH, RESUME_HEIGHT);
@@ -319,7 +320,7 @@ export function resumeSymbol(choice: 'continue' | 'over'): Bitmap {
     put(b, middle + 1, 15, C.cream);
     vline(b, middle + 2, 0, 13, C.redDark);
     shape(b, middle + 5, top + 1, ARROW_ON, C.blue);
-    return b;
+    return nameIcon(b, 'resume.continue');
   }
   note(b, 30, top + 6);
   note(b, 36, top + 9);
@@ -330,7 +331,7 @@ export function resumeSymbol(choice: 'continue' | 'over'): Bitmap {
   shape(b, 1, 9, ARROW_BACK_HEAD, C.blue);
   barLine(b, right, top);
   hline(b, right - 3, right, top);
-  return b;
+  return nameIcon(b, 'resume.over');
 }
 
 /** A finger number at (x, y) on a cream patch, so the staff lines do not run through it. */

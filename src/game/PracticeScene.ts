@@ -41,7 +41,7 @@ import { drawnText, fitLine, measure } from './ui/pixel/font';
 import { panelBitmap } from './ui/pixel/frames';
 import { C } from './ui/pixel/palette';
 import { ICONS } from './ui/pixel/iconArt';
-import { Mascot, PixelImage, PixelText, type PixelButton, type PixelButtonOptions } from './ui/pixel/PixelObjects';
+import { Mascot, PixelImage, type PixelButton, type PixelButtonOptions } from './ui/pixel/PixelObjects';
 import type { SceneText } from './ui/pixel/SharpText';
 import { MASCOT_SIZE } from './ui/pixel/sprites';
 import { BAR_NUMBER_MODES, type BarNumberMode } from '../core/layout/barNumbers';
@@ -274,6 +274,8 @@ const BAR_NUMBER_LABEL: Readonly<Record<BarNumberMode, StringKey>> = { off: 'set
  * bar); the staff itself is drawn at the full screen resolution so its lines stay thin and sharp.
  */
 export class PracticeScene extends PixelScene {
+  /** A screen of the application layer (d338): its words and icons sharp, Kiur, the frame and the prizes pixel. */
+  protected override sharpText = true;
   private chart!: Chart;
   /** The whole piece; `chart` is a section of it while one is being practised. */
   private fullChart!: Chart;
@@ -325,7 +327,7 @@ export class PracticeScene extends PixelScene {
   private countInGrace = new CountInGrace();
   private counting = false;
   private mascot: Mascot | null = null;
-  private statusText: PixelText | null = null;
+  private statusText: SceneText | null = null;
   private hints: Hints = { noteNames: false, fingers: false };
   private leaving = false;
   /** Opened by the preview tool or the editor: a chart that is not in the menu, no XP, and Back returns to `returnTo`. */
@@ -1698,9 +1700,9 @@ export class PracticeScene extends PixelScene {
     const bubbleWidth = bubbleRight - BUBBLE_X;
     // the bubble is as tall as its text (one line or two); the piano status below it needs room, so it shows only while the
     // bubble is one line or empty
-    const statusText = new PixelText(this, BUBBLE_X, barY + BOTTOM_BAR - STATUS_RISE, this.pianoStatus(), { color: C.dim, maxWidth: bubbleWidth });
+    const statusText = this.sceneText(BUBBLE_X, barY + BOTTOM_BAR - STATUS_RISE, this.pianoStatus(), { color: C.dim, maxWidth: bubbleWidth });
     this.statusText = statusText;
-    this.playSession.drawBubble(this.root, { x: BUBBLE_X, y: barY + BUBBLE_DROP, width: bubbleWidth }, (lines) => statusText.setVisible(lines <= 1));
+    this.playSession.drawBubble(this.root, { x: BUBBLE_X, y: barY + BUBBLE_DROP, width: bubbleWidth }, (lines) => statusText.setVisible(lines <= 1), this.sharpText ? this.root.scaleX : undefined);
     this.root.add(statusText);
     if (paneRows > 0) this.drawStatsPane(rows - paneRows, paneRows);
   }
@@ -1824,7 +1826,7 @@ export class PracticeScene extends PixelScene {
     this.playSession.setMascot(null);
     // a faint sign in the paper's top right corner that there is a way back; no button: any press brings the rest back
     const sign = recolor(TOOL_ICONS.focusOut, { [C.white]: C.ink });
-    this.overStaff().add(new PixelImage(this, this.px.width - sign.width - FOCUS_SIGN_EDGE, FOCUS_SIGN_EDGE, sign).setAlpha(FOCUS_SIGN_ALPHA).setName('focusSign'));
+    this.overStaff().add(this.iconObject(this.px.width - sign.width - FOCUS_SIGN_EDGE, FOCUS_SIGN_EDGE, sign).setAlpha(FOCUS_SIGN_ALPHA).setName('focusSign'));
   }
 
   /**
@@ -2308,13 +2310,13 @@ export class PracticeScene extends PixelScene {
         .setActive(play.autoReset === true);
     }
     this.button({ x: place(STEP_WIDTH), y, width: STEP_WIDTH, height: h, label: '-', disabled: this.percent <= TEMPO_PERCENT.min, onClick: () => this.setPercent(this.percent - TEMPO_PERCENT.step) });
-    const percent = new PixelText(this, x, y - TEXT_RISE, t('practice.percent', { n: Math.round(this.percent) }), { color: C.white, shadow: C.groove });
+    const percent = this.sceneText(x, y - TEXT_RISE, t('practice.percent', { n: Math.round(this.percent) }), { color: C.white, shadow: C.groove });
     this.root.add(percent);
     x += PERCENT_WIDTH + BAR_GAP;
     this.button({ x: place(STEP_WIDTH), y, width: STEP_WIDTH, height: h, label: '+', disabled: this.percent >= TEMPO_PERCENT.max, onClick: () => this.setPercent(this.percent + TEMPO_PERCENT.step) });
     x += BPM_PAD;
     // the piece's own BPM, in Wait mode too; in Tempo mode the effective BPM follows the percent
-    const bpm = new PixelText(this, x, y - TEXT_RISE, bpmText, { color: C.white, shadow: C.groove });
+    const bpm = this.sceneText(x, y - TEXT_RISE, bpmText, { color: C.white, shadow: C.groove });
     this.root.add(bpm);
     x += bpm.width + BPM_PAD;
     // A | -> | B: lit while a section is being marked or played; a press then goes back to the whole piece

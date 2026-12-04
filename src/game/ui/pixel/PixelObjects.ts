@@ -3,7 +3,7 @@ import { blit, createBitmap, recolor, toRgba, type Bitmap } from './bitmap';
 import { FOCUS_RING, barBitmap, focusRingBitmap, inkBarBitmap, inkStar, labelOverflow, panelBitmap, tinted, trayBitmap, type BarColors, type PanelKind, type TrayKind } from './frames';
 import { bagPatch, BUBBLE_ALPHA, choicePatch, closePlate, goldChip, OPTION_PLATE, OPTION_SIZE, optionFocus, optionPlate, stripCell, wornInk, type PlateLook } from './bubbleArt';
 import { C } from './palette';
-import { drawnText, letterBoxOf, LINE_GAP, LINE_HEIGHT, renderText, TAIL, type TextOptions } from './font';
+import { drawnText, letterBoxOf, LINE_GAP, LINE_HEIGHT, renderText, sharpButtonLabel, TAIL, type TextOptions } from './font';
 import { MASCOT, STAR_EMPTY, STAR_FULL, type MascotFrame } from './sprites';
 import { ART_DETAIL } from '../../../core/layout/frame';
 import { TOOLTIP_DELAY_MS, tooltipBox } from '../../../core/layout/tooltip';
@@ -280,7 +280,10 @@ export class PixelButton {
   /** When the primary press now on this button began (the pointer's down time), or null: a release fires only that press. */
   private pressedAt: number | null = null;
   private readonly box: { x: number; y: number; width: number; height: number };
-  private readonly maxLabelWidth: number;
+  /** The room the label wraps in, in its own art pixels (wider than the plate's room when the label is shrunk onto one line). */
+  private maxLabelWidth: number;
+  /** The label's scale: 2 for a big one, below 1 for a sharp one shrunk to its plate (`plateLabel`). */
+  private labelScale = 1;
   private readonly icon: PixelImage | null;
   /** The icon as it was given, before the band's tint. */
   private iconArt: Bitmap | null;
@@ -303,13 +306,10 @@ export class PixelButton {
     const over = this.overhang();
     this.panel = new PixelImage(scene, left - over, top - over, this.face());
     if (this.isBubble()) this.panel.setAlpha(BUBBLE_ALPHA);
-    const big = options.big === true;
     const iconScale = options.fineIcon ? 1 / ART_DETAIL : 1;
-    const iconRoom = options.icon && !options.iconOnly ? options.icon.width * iconScale + ICON_PAD : 0;
-    const maxWidth = Math.floor((options.labelWidth ?? width - 8 - iconRoom) / (big ? 2 : 1));
-    this.maxLabelWidth = maxWidth;
-    this.label = this.text(scene, options.label, this.labelStyle());
-    if (big) this.label.setScale(2);
+    this.maxLabelWidth = 0; // set by fitLabel
+    this.label = this.text(scene, this.fitLabel(options.label), this.labelStyle());
+    this.label.setScale(this.labelScale);
     // an icon-only or picture button keeps its label as text (tests and screen readers read it) but does not draw it
     if (options.iconOnly || options.picture) this.label.setVisible(false);
     this.iconArt = options.icon ?? null;
@@ -358,6 +358,28 @@ export class PixelButton {
       if (event && event.detail >= 2 && opened !== undefined && event.timeStamp - opened < DOUBLE_CLICK_MS) return;
       options.onClick();
     });
+  }
+
+  /**
+   * The label as shown (d338): a sharp one that would spill out of its plate (wrapped past the plate's rows, or a word wider
+   * than it) is shrunk onto one line, and cut below the smallest scale (`plateLabel`); a pixel one as it is.
+   */
+  private fitLabel(text: string): string {
+    const big = this.options.big === true ? 2 : 1;
+    this.labelScale = big;
+    this.maxLabelWidth = Math.floor((this.options.labelWidth ?? this.box.width - 8 - this.iconRoom()) / big);
+    if (!this.options.sharp || this.options.iconOnly || this.options.picture) return text;
+    const fit = sharpButtonLabel(text, this.box, { ...(this.options.labelWidth === undefined ? {} : { labelWidth: this.options.labelWidth }), iconRoom: this.iconRoom(), big: big === 2, sublabel: this.options.sublabel !== undefined });
+    if (fit.scale < 1) {
+      this.labelScale = big * fit.scale;
+      this.maxLabelWidth = Math.ceil(fit.room / fit.scale) + 1;
+    }
+    return fit.text;
+  }
+
+  private iconRoom(): number {
+    const icon = this.options.icon;
+    return icon && !this.options.iconOnly ? icon.width * (this.options.fineIcon ? 1 / ART_DETAIL : 1) + ICON_PAD : 0;
   }
 
   /** A text of the button (its label, sublabel or tooltip): sharp on a screen of the application layer (d338), else in the pixel font. */
@@ -467,7 +489,9 @@ export class PixelButton {
   setLabel(text: string): void {
     // an icon-only button shows its label as its tooltip: keep that up to date too
     this.options.label = text;
-    this.label.setText(text);
+    const shown = this.fitLabel(text);
+    this.label.setOptions(this.labelStyle());
+    this.label.setText(shown).setScale(this.labelScale);
     this.layout();
   }
 
@@ -509,7 +533,7 @@ export class PixelButton {
       return labelOverflow(this.box, { left: text.x + b.left * scale, top: text.y + b.top * scale, right: text.x + b.right * scale, bottom: text.y + b.bottom * scale });
     };
     // an icon-only button draws no label; beside an icon, the letters may not reach into the icon either
-    const labelReach = this.options.iconOnly || this.options.picture ? -Infinity : reach(this.label, this.options.big === true ? 2 : 1);
+    const labelReach = this.options.iconOnly || this.options.picture ? -Infinity : reach(this.label, this.labelScale);
     const iconReach = this.icon && !this.options.iconOnly ? this.icon.x + this.icon.displayWidth + 1 - (this.label.x + this.label.letterBox.left) : -Infinity;
     const overflow = Math.max(labelReach, iconReach, this.sublabel ? reach(this.sublabel, 1) : -Infinity);
     return { label: this.label.text, overflow };
@@ -723,13 +747,15 @@ export class PixelButton {
   private layout(): void {
     const { x, y, width, height } = this.box;
     const sink = this.down ? 1 : 0;
-    const big = this.options.big === true ? 2 : 1;
+    const big = this.labelScale;
     const letters = this.label.letterBox;
     const labelHeight = letters.bottom * big;
     // centred on the capitals, tails left out: a word with a tail (g, y) stands on the same baseline as one without
     const capsHeight = Math.max(0, this.label.height - TAIL) * big;
     const subHeight = this.sublabel ? this.sublabel.height + 2 : 0;
-    const top = y + Math.floor((height - capsHeight - subHeight) / 2) + sink;
+    // a label shrunk to its plate (d338) is centred to the fraction: its capitals are no whole number of pixels tall
+    const free = (height - capsHeight - subHeight) / 2;
+    const top = y + (this.labelScale < 1 ? free : Math.floor(free)) + sink;
     const iconWidth = this.icon && !this.options.iconOnly ? this.icon.displayWidth + ICON_PAD : 0;
     if (this.icon) {
       // a fine icon is placed on the fine grid, half a cell at a time

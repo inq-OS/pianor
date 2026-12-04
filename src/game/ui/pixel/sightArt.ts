@@ -1,16 +1,18 @@
 import { createBitmap, fromAscii, type Bitmap } from './bitmap';
 import { C } from './palette';
+import { nameIcons } from './iconId';
 import { STAND_ART } from './standArt';
 
 /**
  * First sight's pictures (ft_1_49): the focus choices, the cover's three settings, the pulse and recovery marks beside the
  * numbers, the baseline set, a new passage, and the stand's eye over a staff. Drawn white like the toolbar's pictures (the
  * buttons tint them), each at most 10 rows. AX-3 provisional: first sketches from shapes so the screen can be used; the
- * painter draws the real ones (the TODO in ft_1_49).
+painter draws the real ones (the TODO in ft_1_49). Named `sight.<id>` (`iconId.ts`): a sharp screen draws the sharp icon of
+ * that name (d338).
  */
 const art = (rows: readonly string[]) => fromAscii(rows, { w: C.white, g: C.gold });
 
-export const SIGHT_ICONS = {
+export const SIGHT_ICONS = nameIcons('sight', {
   /** Any music: a die's five. */
   any: art(['wwwwwwwww', 'w.......w', 'w.w...w.w', 'w.......w', 'w...w...w', 'w.......w', 'w.w...w.w', 'w.......w', 'wwwwwwwww']),
   /** Intervals: two notes apart, a bracket over the gap. */
@@ -37,7 +39,7 @@ export const SIGHT_ICONS = {
   level: art(['.......www', '.......www', '....wwwwww', '....wwwwww', '.wwwwwwwww', '.wwwwwwwww']),
   /** Bars: a bar line, a space, a bar line. */
   bars: art(['w...w...w', 'w...w...w', 'w...w...w', 'w...w...w', 'w...w...w', 'w...w...w', 'w...w...w']),
-} as const;
+} as const);
 
 /**
  * The stand's picture for First sight (ft_1_49 rule 13): an eye over a staff. AX-3 provisional: a first sketch from

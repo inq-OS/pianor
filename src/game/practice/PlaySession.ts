@@ -504,9 +504,12 @@ export class PlaySession {
     };
   }
 
-  /** Draw Kiur's bubble at `spot` with the current message; `onLines` hears how many lines it shows after every change. */
-  drawBubble(root: Phaser.GameObjects.Container, spot: BubbleSpot, onLines?: (lines: number) => void): SpeechBubble {
-    this.bubble = new SpeechBubble(this.scene, root, spot, this.messageNow);
+  /**
+   * Draw Kiur's bubble at `spot` with the current message; `onLines` hears how many lines it shows after every change. With
+   * `sharpZoom` (a screen of the application layer, d338, at that zoom) its symbols and numbers are sharp, its frame pixel.
+   */
+  drawBubble(root: Phaser.GameObjects.Container, spot: BubbleSpot, onLines?: (lines: number) => void, sharpZoom?: number): SpeechBubble {
+    this.bubble = new SpeechBubble(this.scene, root, spot, this.messageNow, sharpZoom);
     this.onBubbleLines = onLines;
     this.showMessage();
     return this.bubble;

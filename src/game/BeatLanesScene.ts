@@ -72,6 +72,8 @@ const SLIDERS: readonly LaneSlider[] = [
  * the pointer rests on or a slider is dragged to shows on the preview at once; every change kept is saved for this player.
  */
 export class BeatLanesScene extends PixelScene {
+  /** A screen of the application layer (d338): its words and icons sharp, Kiur, the frame and the prizes pixel. */
+  protected override sharpText = true;
   private returnTo: SettingsData = { page: 1 };
   private overlay = false;
   private lanes: LaneLook[] = [];

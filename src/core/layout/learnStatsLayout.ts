@@ -6,7 +6,8 @@ import { rectBottom, type Rect } from './rect';
 const EDGE = 6;
 const ROW_GAP = 3;
 const TITLE_HEIGHT = 10;
-const BUTTON_HEIGHT = 12;
+/** Tall enough for a sharp label's tails under its centred capitals, inside the frame (d338). */
+const BUTTON_HEIGHT = 14;
 const BUTTON_GAP = 2;
 /** The two filter buttons, tapped to step through their choices. */
 const FILTER_WIDTH = 78;

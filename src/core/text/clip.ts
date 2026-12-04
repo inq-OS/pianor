@@ -58,3 +58,23 @@ export function fitToWidth(candidates: readonly string[], maxWidth: number, meas
   }
   return '';
 }
+
+/** The smallest a label is shrunk to fit its plate before it is cut (`plateLabel`). AX-3 provisional: TODO(architect, R2) in ft_1_48. */
+export const PLATE_MIN_SCALE = 0.75;
+
+/**
+ * How a label sits on a button's plate `width` wide with room for `rows` lines (d338: the sharp letters are wider than the
+ * pixel font's): as it is, wrapped, while its lines fit the rows and the width; else on one line shrunk to the width, down
+ * to `minScale`, and cut with `CUT_MARK` below that (one too short to cut stays whole at `minScale`). A label written on two
+ * lines on purpose is left as it is.
+ * Shrinking before cutting is AX-3 provisional, as the lesson book's rows are.
+ */
+export function plateLabel(text: string, width: number, rows: number, measure: (text: string) => number, minScale = PLATE_MIN_SCALE): { text: string; scale: number } {
+  if (text.includes('\n')) return { text, scale: 1 };
+  const lines = wrapToWidth(text, width, measure);
+  if (lines.length <= rows && lines.every((line) => measure(line) <= width)) return { text, scale: 1 };
+  const scale = Math.max(minScale, Math.min(1, width / measure(text)));
+  const cut = clipToWidth(text, width / scale, measure);
+  // a label too short to cut (a lone ? on a small square) stays whole at the smallest scale: never nothing
+  return { text: Array.from(cut).length > 1 ? cut : text, scale };
+}

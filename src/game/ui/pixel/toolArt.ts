@@ -1,5 +1,5 @@
 import { blit, createBitmap, fromAscii, type Bitmap } from './bitmap';
-import { nameIcons } from './iconId';
+import { iconNameOf, nameIcon, nameIcons } from './iconId';
 import { C } from './palette';
 
 /**
@@ -274,9 +274,13 @@ const VALUE_GLYPHS: Readonly<Record<string, readonly string[]>> = {
   '-': ['...', '...', 'www', '...', '...'], x: ['w.w', 'w.w', '.w.', 'w.w', 'w.w'], v: ['..w', '..w', 'w.w', '.ww', '.w.'], '#': ['w.w', 'www', 'w.w', 'www', 'w.w'], A: LETTERS['A']!,
 };
 
+/** The glyphs `valueIcon` writes. */
+export const VALUE_GLYPH_IDS: readonly string[] = Object.keys(VALUE_GLYPHS);
+
 /**
  * A setting's picture with its current value written under it (d324): one plate of a group of settings in the bubble shows
  * which setting it is and what it is set to, a press moves it to the next value. `value` is one glyph of `VALUE_GLYPHS`.
+ * Named `<icon>.value.<glyph>` after a named icon (`iconId.ts`), so a sharp screen draws its sharp picture (d338).
  */
 export function valueIcon(icon: Bitmap, value: string): Bitmap {
   const glyph = VALUE_GLYPHS[value];
@@ -284,5 +288,6 @@ export function valueIcon(icon: Bitmap, value: string): Bitmap {
   const out = createBitmap(Math.max(icon.width, 3), icon.height + 1 + glyph.length);
   blit(out, icon, Math.floor((out.width - icon.width) / 2), 0);
   blit(out, fromAscii(glyph, LEGEND), Math.floor((out.width - 3) / 2), icon.height + 1);
-  return out;
+  const name = iconNameOf(icon);
+  return name && !name.recolour ? nameIcon(out, `${name.id}.value.${value}`) : out;
 }
