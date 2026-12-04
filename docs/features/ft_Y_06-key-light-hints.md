@@ -3,8 +3,8 @@ id: "ft_Y_06"
 title: "Key-light hints"
 scope: "Light the next key on the EZ-220 as a hint with a cost; the player's switch and N wrong presses; the teacher's policy for teaching runs (off by default, per character, level, piece, with a sanctuary); free on standalone pieces; no mention anywhere when the chosen device cannot light keys"
 effort: "simple"
-status: "built on the on-screen keyboard: settings rows, practice wiring, half-cost XP, the late share adjustable on the admin page; the pure availability policy and the teacher's policy field built; the keyboard choice that hides every hint mention where the device cannot light keys, and the request button, built (slice 2), the practice screen's use of the policy (slice 3a), the practice screen's switch (slice 3b); designed and not built: the teacher's page, the real lighting (needs the silent-light check)"
-completeness: 80
+status: "built on the on-screen keyboard: settings rows, practice wiring, half-cost XP, the late share adjustable on the admin page; the pure availability policy and the teacher's policy field built; the keyboard choice that hides every hint mention where the device cannot light keys, and the request button, built (slice 2), the practice screen's use of the policy (slice 3a), the practice screen's switch (slice 3b), the teacher's page (slice 4); designed and not built: the real lighting (needs the silent-light check)"
+completeness: 90
 ---
 # ft_Y_06: Key-light hints
 
@@ -52,7 +52,7 @@ Three questions are asked in this order, and a "no" ends it: does the chosen dev
 | 2 | The keyboard choice on the admin page and every hint mention gated by it (`keyLightsOnDevice`); the request button and its issue form. **Built**; the teacher's rows and the practice screen's switch are gated in slices 3 and 4 | medium |
 | 3a | The practice screen asks the policy: a learning run, a character's teach, the intro, the check-up and a snippet are teaching runs, lit only as the teacher offers (and the player's switch is on); every other play is standalone and lit by the switch alone; the sanctuary counts wrong presses by bar or piece. **Built** (`runKindOf`, `PlaySession`'s `keyLights.gate`); the tug and plan nodes ask once they start a practice run | medium |
 | 3b | **Built.** The practice bubble's key-light switch (worn, lit while on; in the tools group on the full ring, in a free slot on the learning, check-up and intro rings), present only while the device lights and the policy offers it, so a sanctuary's offer is the switch appearing; ergonomics reviewed (d293) | medium |
-| 4 | The teacher's page for the policy: Key lights on the player's page, per character, level, piece, sanctuary; ergonomics reviewed | medium |
+| 4 | **Built.** The teacher's page for the policy (`TeacherKeyLightsScene`, rules in `src/game/teacher/keyLightsForm.ts`): Key lights on the teacher's toolbar, only where the device lights keys; a line each for offered, characters, level limit, sanctuary and pieces (Choose lists the curriculum's pieces, each with ✓ and ✗), a choice written as a word ringed in red ink while chosen, the characters and level greyed while nothing is offered; Save keeps it in the player's curriculum; ergonomics reviewed (d293) | medium |
 | 5 | The real output on channel 1, after the silent-light check | simple |
 
 ## Acceptance criteria
@@ -68,12 +68,13 @@ Three questions are asked in this order, and a "no" ends it: does the chosen dev
 - **ft_Y_06.AC10** With `Acoustic` chosen, or a connected keyboard that does not light keys, no screen, text, cost line or teacher row mentions lighting and the on-screen keyboard lights nothing; with EZ-220 chosen it all stands as before.
 - **ft_Y_06.AC11** `Request device support` opens the issue form's page and changes nothing saved.
 - **ft_Y_06.AC13** The practice bubble holds a key-light switch only while the device lights keys and the teacher's policy offers it; it turns the player's saved hint off and on, and the keys relight at once. `AX-3 provisional:` on the full ring it sits in the tools group (two presses), as no top-level slot is free.
+- **ft_Y_06.AC14** The teacher's Key lights page sets, for one player, whether the switch is offered, the characters, the level limit (stepping down from no limit starts at the player's level), the sanctuary (off, 1 to 9 wrong presses, bar or piece) and each curriculum piece allowed or denied; every press shows on the page, Save keeps it in the player's curriculum, Back with anything not saved says so first; with no lighting device the toolbar has no button for it and the page does not open.
 - **ft_Y_06.AC12** The real output clears every lit key when the screen is left, a rest comes or the keyboard goes. [human]
 - **ft_Y_06.AC5** A pass with a key lit from the start earns its piece XP times litKey's factor (70 to 42); one lit only after wrong presses costs half of that (70 to 56), never 0; the attempt saves `litKey` and, when late, `litKeyLate`.
 
 ## TODO
 
-- TODO(builder, R2): slices 4 and 5 above, in order; slice 4 touches controls and need the ergonomics review (d293).
+- TODO(builder, R2): slice 5 above.
 - AX-3 provisional: "level limit" means the player's level, not the character's tug level; the sanctuary counts wrong presses, not misses of a bar's timing; both are the teacher's to adjust, and the maintainer says if either reads wrong.
 
 - NEEDS-HUMAN (slice 5): the maintainer recalls from the spike that channel 1 lights the key whatever its volume, and that CC 7 set to 0 (the spike page's "Volume 0 (CC 7)") made the lit key silent; the hardware notes do not record it (`docs/hardware-notes.md` calls it untried), so it counts as a recollection until a person repeats section 4 step 4 of `docs/hardware-test-checklist.md` and writes the result down. Build slice 5 on it (the output sends CC 7 = 0 on channel 1 before lighting, and restores the panel's volume on leaving); confirm on the keyboard before calling AC4 done.

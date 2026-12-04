@@ -1,6 +1,8 @@
 {
   "schemaVersion": 1,
   "id": "lesson-book",
+  "version": 1,
+  "fit": { "ages": [6, 99], "levels": [1, 5], "weeks": 4, "goal": "theory" },
   "nodes": [
     { "id": "stage-1", "kind": "group" },
     { "id": "half-step", "kind": "lesson", "ref": "half-step", "group": "stage-1" },
