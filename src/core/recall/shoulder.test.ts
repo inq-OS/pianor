@@ -4,7 +4,7 @@ import type { RecallCard } from './cards.ts';
 import { kiurComes, SHOULDER_RULES, ShoulderRun } from './shoulder.ts';
 
 const card = (id: string, topic = 'D1', args: Record<string, unknown> = { semitones: 1, direction: 'up' }): RecallCard => ({
-  id, topic, ask: { kind: 'name', generator: 'step', args: args as never }, fsrs: { due: '2000-01-01T00:00:00.000Z', stability: 1, difficulty: 5, reps: 1, lapses: 0 },
+  id, topic, ask: { kind: 'name', generator: 'step', args }, fsrs: { due: '2000-01-01T00:00:00.000Z', stability: 1, difficulty: 5, reps: 1, lapses: 0 },
 });
 const on = (midi: number) => ({ kind: 'on' as const, midi, velocity: 80, timeMs: 0, source: 'test' });
 
