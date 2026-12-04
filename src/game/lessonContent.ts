@@ -1,11 +1,14 @@
 import lessonBookJson from '../../content/curricula/lesson-book.json';
 import catalogJson from '../../content/lessons/catalog.json';
+import knowledgeJson from '../../content/curriculum/knowledge.json';
+import skillsJson from '../../content/curriculum/skills.json';
 import trainerTopicsJson from '../../content/curriculum/trainer-topics.json';
 import halfStep from '../../content/lessons/half-step.json';
 import majorScale from '../../content/lessons/major-scale.json';
 import wholeStep from '../../content/lessons/whole-step.json';
 import { loadCatalog } from '../core/lessons/catalog';
 import { lessonTopicGraph, loadLessons } from '../core/lessons/lesson';
+import { loadKnowledgeRules } from '../core/knowledge/skills';
 import { loadTrainerTopics } from '../core/knowledge/trainerTopics';
 import { loadPlan } from '../core/plans/plan';
 import { isStringKey } from '../core/text/strings';
@@ -22,3 +25,5 @@ export const TOPIC_GRAPH = lessonTopicGraph(LESSON_CATALOG, LESSONS);
 export const TRAINER_TOPICS = loadTrainerTopics(trainerTopicsJson, TOPIC_GRAPH.topics);
 /** The lesson book's tree as a plan (core_16, d305): the road over it suggests the next lesson. Every lesson it names is written. */
 export const LESSON_BOOK_PLAN = loadPlan(lessonBookJson, { lessons: new Set(LESSONS.map((l) => l.id)) });
+/** The mastery ladder and the skill axes (core_14 rules 3 and 5): what the knowledge document keeps raised as evidence comes. */
+export const KNOWLEDGE_RULES = loadKnowledgeRules(knowledgeJson, skillsJson, [...TOPIC_GRAPH.topics], LESSONS);

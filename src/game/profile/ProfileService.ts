@@ -18,7 +18,9 @@ import type { NoteNaming } from '../../core/text/noteName';
 import type { Curriculum } from '../../core/curriculum/curriculum';
 import type { WorldState } from '../../core/island/worldState';
 import type { Evidence } from '../../core/knowledge/evidence';
-import { addEvidence, emptyKnowledge, keepMedal, type Knowledge } from '../../core/knowledge/knowledge';
+import { addEvidence, emptyKnowledge, KNOWLEDGE_CAP, keepMedal, type Knowledge } from '../../core/knowledge/knowledge';
+import { raiseKnowledge } from '../../core/knowledge/skills';
+import { KNOWLEDGE_RULES } from '../lessonContent';
 import type { Medal } from '../../core/learn/progress';
 import { staffSettingsSchema, type StaffSettings } from '../../core/layout/staffSettings';
 import { DEFAULT_DURATION_HELP, durationHelpSchema, type DurationHelp } from '../../core/layout/durationHelp';
@@ -67,6 +69,9 @@ export interface ProfileServiceOptions {
   askFirstPlayer?: boolean;
 }
 
+
+/** What keeps the knowledge document's ladder and skill axes raised as evidence and medals come (core_14.AC4, AC5). */
+const RAISE = raiseKnowledge(KNOWLEDGE_RULES);
 
 /** What opening a player did: opened, held by another window, or its save could not be read. */
 export type SwitchResult = 'ok' | 'busy' | 'unreadable';
@@ -626,15 +631,18 @@ export class ProfileService {
     this.knowledgeCache = null;
   }
 
-  /** Keep finished evidence records (core_14 rule 2) for the active player; false when the save failed (they still count for this session). */
+  /**
+   * Keep finished evidence records (core_14 rule 2) for the active player, with the ladder and the skill axes' best values
+   * raised (core_14.AC4, AC5); false when the save failed (they still count for this session).
+   */
   async addEvidence(records: readonly Evidence[]): Promise<boolean> {
     if (records.length === 0) return true;
-    return (await this.updateKnowledge((k) => addEvidence(k, records))).saved;
+    return (await this.updateKnowledge((k) => addEvidence(k, records, KNOWLEDGE_CAP, RAISE))).saved;
   }
 
-  /** Keep a lesson's medal for the active player, raised and never lowered (ft_1_39.AC5); returns the medal now kept. */
+  /** Keep a lesson's medal for the active player, raised and never lowered (ft_1_39.AC5), and the ladder with it; returns the medal now kept. */
   async keepLessonMedal(lesson: string, medal: Medal): Promise<Medal> {
-    const { knowledge } = await this.updateKnowledge((k) => keepMedal(k, lesson, medal));
+    const { knowledge } = await this.updateKnowledge((k) => keepMedal(k, lesson, medal, RAISE));
     return knowledge.medals[lesson] ?? medal;
   }
 
