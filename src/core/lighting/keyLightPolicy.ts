@@ -9,7 +9,6 @@ import type { CharacterId, PieceId } from '../contracts';
 
 /** The keyboard chosen in the settings (ft_Y_06 rule 8); EZ-220 is the default. */
 export type KeyboardChoice = 'ez-220' | 'acoustic';
-export const DEFAULT_KEYBOARD_CHOICE: KeyboardChoice = 'ez-220';
 
 /**
  * A teaching run is one a teacher's tool starts or governs (learning, a character's teach and tug, the autotrainer, a plan
