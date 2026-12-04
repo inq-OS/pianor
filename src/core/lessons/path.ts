@@ -3,7 +3,7 @@
  * and the book suggests the lesson the plan's road suggests. Nothing is locked: the suggestion only marks one lesson. Pure:
  * no DOM, no engine.
  */
-import type { Plan } from '../plans/plan';
+import type { Plan, PlanLink } from '../plans/plan';
 import { road } from '../plans/road';
 import type { Lesson } from './lesson';
 
@@ -21,10 +21,10 @@ export function suggestedLesson(plan: Plan, lessons: readonly Lesson[], medals: 
  * The tree the lessons' own needs make, as needs links by lesson id: `from` is a written lesson whose topic `to` needs. A
  * needed topic with no written lesson makes no link. The book's plan must hold exactly these.
  */
-export function lessonTreeLinks(lessons: readonly Lesson[]): { from: string; to: string }[] {
+export function lessonTreeLinks(lessons: readonly Lesson[]): PlanLink[] {
   const byTopic = new Map(lessons.map((l) => [l.topic, l.id]));
-  return lessons.flatMap((l) => l.needs.flatMap((topic) => {
+  return lessons.flatMap((l) => l.needs.flatMap((topic): PlanLink[] => {
     const from = byTopic.get(topic);
-    return from === undefined ? [] : [{ from, to: l.id }];
+    return from === undefined ? [] : [{ from, to: l.id, kind: 'needs' }];
   }));
 }
