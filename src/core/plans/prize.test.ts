@@ -1,7 +1,7 @@
-// Covers core_16.AC3, core_16.AC8.
+// Covers core_16.AC3, core_16.AC8 (and the prizes the room gives, ft_1_45).
 import { describe, expect, it } from 'vitest';
 import { checkPlan, type Plan } from './plan.ts';
-import { earnedPrizes, newPrizes } from './prize.ts';
+import { earnedPrizes, givePrizes, newPrizes } from './prize.ts';
 import { road, type RoadProgress } from './road.ts';
 
 const lesson = (id: string, group?: string) => ({ id, kind: 'lesson' as const, ref: id, ...(group ? { group } : {}) });
@@ -42,5 +42,23 @@ describe('milestones and their prizes (core_16 rules 1 and 4, slice 3)', () => {
     const earned = prizes({ medals: { a: 'bronze', b: 'bronze' }, tests: new Set(['steps-test']) });
     expect(newPrizes(earned, ['lantern']).map((p) => p.prize)).toEqual(['oak-leaf']);
     expect(newPrizes(earned, [])).toEqual(earned);
+  });
+});
+
+describe('the prizes into the backpack (core_16 rule 4, ft_1_45)', () => {
+  it('core_16.AC8 a done milestone\'s prize goes into the items once; one not done, one held and one the catalogue lacks do not', () => {
+    const chain = checkPlan({
+      schemaVersion: 1, id: 'p', nodes: [
+        { id: 'a', kind: 'lesson', ref: 'a' },
+        { id: 'flag', kind: 'milestone', prize: 'lantern' },
+        { id: 'b', kind: 'lesson', ref: 'b' },
+        { id: 'far', kind: 'milestone', prize: 'acorn' },
+        { id: 'odd', kind: 'milestone', prize: 'no-such-item' },
+      ], links: [{ from: 'a', to: 'flag', kind: 'needs' }, { from: 'b', to: 'far', kind: 'needs' }, { from: 'a', to: 'odd', kind: 'needs' }],
+    });
+    const roads = [{ plan: chain, road: road(chain, { medals: { a: 'gold' } }) }];
+    const known = new Set(['lantern', 'acorn']);
+    expect(givePrizes(['oak-leaf'], roads, known)).toEqual(['oak-leaf', 'lantern']);
+    expect(givePrizes(['oak-leaf', 'lantern'], roads, known)).toEqual(['oak-leaf', 'lantern']);
   });
 });

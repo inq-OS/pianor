@@ -1,0 +1,47 @@
+/**
+ * The plans on the student's road as the road screen draws them (ft_1_45, over core_16): the default plan of the teacher's
+ * pieces, then each plan the curriculum lists or an opened assignment gives, each with its road and due days. A plan is the
+ * teacher's own copy where the curriculum keeps one, else the shipped plan of that id; a plan nobody knows, and a plan with
+ * no nodes, is passed over, so a player with no plan has no road (ft_1_45.AC4). Pure: no DOM, no engine.
+ */
+import type { DayString } from '../contracts';
+import type { Curriculum } from '../curriculum/curriculum';
+import { DEFAULT_PLAN_ID, defaultPlan, dueDays, roadPlanIds, type AssignedPlayer } from './assignment';
+import type { Plan } from './plan';
+import { road, type Road } from './road';
+
+export interface PlayerRoadInput {
+  /** The player's curriculum; null when they have none. */
+  readonly curriculum: Pick<Curriculum, 'pieces' | 'plans' | 'assignments'> | null;
+  /** The shipped plans by id (`content/curricula/`). */
+  readonly shipped: ReadonlyMap<string, Plan>;
+  readonly who: AssignedPlayer;
+  readonly today: DayString;
+  /** Each lesson's medal by lesson id (the knowledge document's `medals`). */
+  readonly medals: Readonly<Record<string, unknown>>;
+  /** The pieces retained at their level (core_12, `piecesDone`), by piece id. */
+  readonly piecesDone: ReadonlySet<string>;
+  /** The test specs passed (`testsPassed`). */
+  readonly tests: ReadonlySet<string>;
+}
+
+export interface PlayerRoad {
+  readonly plan: Plan;
+  readonly road: Road;
+  /** Due days by node id. */
+  readonly due: Readonly<Record<string, DayString>>;
+}
+
+/** The plans on the player's road, in `roadPlanIds`'s order, each with its road. */
+export function playerRoads(input: PlayerRoadInput): PlayerRoad[] {
+  const curriculum = input.curriculum;
+  if (curriculum === null) return [];
+  return roadPlanIds(curriculum, input.who, input.today).flatMap((id): PlayerRoad[] => {
+    const plan = id === DEFAULT_PLAN_ID ? defaultPlan(curriculum) : curriculum.plans?.find((p) => p.plan === id)?.own ?? input.shipped.get(id);
+    if (plan === undefined || plan.nodes.length === 0) return [];
+    const due = dueDays(plan, curriculum, input.who, input.today);
+    // a piece node is done when its piece is retained, whatever the node is named
+    const done = new Set(plan.nodes.filter((n) => n.kind === 'piece' && n.ref !== undefined && input.piecesDone.has(n.ref)).map((n) => n.id));
+    return [{ plan, due, road: road(plan, { medals: input.medals, done, due, today: input.today, tests: input.tests }) }];
+  });
+}

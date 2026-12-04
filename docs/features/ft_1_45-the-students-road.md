@@ -3,8 +3,8 @@ id: "ft_1_45"
 title: "The student's road: the plan drawn as nodes and links"
 scope: "The student's assigned plan drawn as a road of nodes and links, first as a chart on the room's wall that opens it full screen, later on the sea chart and the island too: each node shows its kind and state by symbols (done with its medal, ready, suggested, due, ahead), a link shows its test; a press opens any node; the next suggested node is one press from the room"
 effort: "medium"
-status: "planned: designed in the curriculum programme; nothing built"
-completeness: 0
+status: "built plain: the road full screen and the chart on the room's wall; the painter's look, a test's and a review's own screens and the sea chart are not"
+completeness: 60
 depends_on: ["core_16", "ft_1_39", "ft_1_18"]
 ---
 # ft_1_45: The student's road
@@ -31,5 +31,7 @@ AX-0: the road is one press from the keys and never stands between the student a
 
 ## TODO
 
-- TODO(builder, R3): after core_16 slice 2; previews and the ergonomics review first (d293).
-- TODO(painter, R3): the chart on the room's wall: where on the wall it hangs and its look, painted in the room's manner (d111); the road on it is drawn from data over the painted frame.
+- **Built (plain, d338's application layer):** `playerRoads` (`core/plans/playerRoad.ts`: the default plan of the teacher's pieces, then each plan the curriculum lists or an opened assignment gives, the teacher's own copy over a shipped plan; a plan with no nodes passed over), `roadLayout` (`core/layout/road.ts`: a column a step of needs, a closed group one node with its count, paged by columns at the suggested step's page), `roadPicture` (`game/ui/sharp/roadShapes.ts`: sharp rings and symbols, numbers only), `RoadScene` (`road`: every node a button, its name only in the tooltip; arrows and Left/Right page, a numbered button a plan, Enter opens the suggested node, Esc the room) and the chart in the room (`ProfileDashboardScene.roadChart`: the first plan drawn small right of the shield, its press opens the road, the gold mark at its corner the suggested node). The room puts a milestone's prize into the backpack once the road counts it done (`givePrizes` in `core/plans/prize.ts`, only items the catalogue knows). Tests: `playerRoad.test.ts`, `road.test.ts`, `roadShapes.test.ts`, `tests/e2e/road.spec.ts`.
+- `AX-3 provisional:` a test and a review node open the lesson book until they have screens (core_16's test screen, ft_1_46's cards); a milestone's press shows its prize beside it; a test passes at `TEST_PASS_SHARE` while no test specs ship; the plan's own `x` and `y` are not read yet; where the chart hangs. TODO(architect, R3): review these.
+- TODO(builder, R3): a test node opens its check and a review node its due cards once those screens exist; read the plan's `x` and `y` when the studio (ft_1_43) writes them; Kiur offers the suggested node (rule 5, ft_1_27).
+- TODO(painter, R3): the chart on the room's wall: where on the wall it hangs and its look, painted in the room's manner (d111); the road on it is drawn from data over the painted frame (today a plain paper rectangle right of the shield with a gold triangle for the mark). The road screen's look (plain sharp rings on the sky), Kiur's own mark in place of the gold pointer.

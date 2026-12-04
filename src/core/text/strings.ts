@@ -61,6 +61,15 @@ export const strings = {
   'room.kiur.tug': 'Tug',
   'room.kiur.learnFirst': 'We tug {piece} once you have learned it. Press me and pick Learn.',
   // the player's card behind the shield in the room (ft_1_20.AC13): the shield's name and the card's lines
+  'road.lesson': 'Lesson',
+  'road.piece': 'Piece',
+  'road.test': 'Test',
+  'road.review': 'Review',
+  'road.milestone': 'Prize',
+  'road.group': 'Stage: {done} of {of} done',
+  'road.plan': 'Road {n}',
+  'room.roadChart': 'Your road',
+  'room.roadNext': 'Next on your road',
   'room.shield': 'Your card',
   // the teacher in the doorway while her check-up waits (ft_1_27.AC2): a press starts it
   'room.teacher': 'Teacher',
