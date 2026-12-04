@@ -27,11 +27,12 @@ export interface TestResult {
 export const passShare = (spec: TestSpec): number => spec.pass ?? TEST_PASS_SHARE;
 
 /**
- * The first-try share of a test answered whole, or null for one left before its last item. `AX-3 provisional:` a test left
+ * The first-try share of a test answered whole, or null for one left before its last item or with a count that cannot be
+ * (a first try below zero, above the items or not whole). `AX-3 provisional:` a test left
  * halfway counts for nothing, as a lesson step does, so a few clean answers never pass it.
  */
 export function testShare(spec: TestSpec, result: TestResult): number | null {
-  if (result.items < spec.items || result.firstTry > result.items) return null;
+  if (result.items < spec.items || !Number.isInteger(result.firstTry) || result.firstTry < 0 || result.firstTry > result.items) return null;
   return result.firstTry / result.items;
 }
 

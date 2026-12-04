@@ -20,6 +20,10 @@ describe('a test as evidence (core_14 slice 4, core_16 slice 3)', () => {
     // left halfway: nothing, so a few clean answers never pass it
     expect(testEvidence(steps, { at: at(0), items: 4, firstTry: 4 })).toBeNull();
     expect(testShare(steps, { at: at(0), items: 4, firstTry: 4 })).toBeNull();
+    // a count that cannot be (below zero, not whole) keeps nothing
+    expect(testShare(steps, { at: at(0), items: 10, firstTry: -1 })).toBeNull();
+    expect(testShare(steps, { at: at(0), items: 10, firstTry: 8.5 })).toBeNull();
+    expect(keepTestResult(emptyKnowledge(), steps, { at: at(0), items: 10, firstTry: -1 })).toEqual(emptyKnowledge());
     // a written test that draws from no topic keeps its share but writes no record
     const written = loadTestSpec({ id: 'touch-test', topics: [], items: 2, written: [{}, {}] });
     expect(testEvidence(written, { at: at(0), items: 2, firstTry: 2 })).toBeNull();
