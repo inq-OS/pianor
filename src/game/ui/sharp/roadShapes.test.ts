@@ -30,6 +30,9 @@ describe('the road\'s picture (ft_1_45)', () => {
     const texts = picture.parts.flatMap((p) => (p.kind === 'text' ? [p.text] : []));
     expect(texts).toEqual(expect.arrayContaining(['2/2', '4']));
     for (const text of texts) expect(text).toMatch(/^[0-9/]+$/);
+    // a far due day draws no count
+    const far = roadPicture(layout, 320, 160, { daysLeft: { tune: 400 } }).parts.flatMap((p) => (p.kind === 'text' ? [p.text] : []));
+    expect(far).toEqual(['2/2']);
   });
 
   it('ft_1_45.AC1 draws every node of the layout as a ring, filled once done, and the suggested node with a gold pointer', () => {

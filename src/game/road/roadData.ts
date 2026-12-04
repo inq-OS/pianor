@@ -22,7 +22,7 @@ export interface RoadData {
 /**
  * Reads the active player's road: their curriculum, their knowledge (medals and tests) and their practice log (the pieces
  * retained, core_12). A part that cannot be read counts as empty, so the road shows what is known. `AX-3 provisional:` a
- * test passes at `TEST_PASS_SHARE` while the test specs are not shipped (core_16's test screen, TODO(builder, R3)).
+ * test passes at `TEST_PASS_SHARE` while the test specs are not shipped (core_16's test screen, TODO(builder, R3) in ft_1_45).
  */
 export async function loadRoad(context: Pick<GameContext, 'profiles' | 'pieces'>): Promise<RoadData> {
   const { profiles, pieces } = context;

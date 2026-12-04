@@ -29,7 +29,7 @@ async function withPieces(page: Page) {
   await waitForScene(page, 'profile');
 }
 
-const roadButton = (page: Page) => page.evaluate(() => (window.__game.scene.getScene('profile').buttons as { label: string }[]).some((b) => b.label === 'Your road'));
+const roadButton = async (page: Page) => (await sceneButton(page, 'profile', 'Your road')) >= 0;
 
 test.describe('the student\'s road (ft_1_45)', () => {
   test('ft_1_45.AC4 a player with no plan sees the chart blank: it opens nothing, and the stand\'s lesson book is as before', async ({ page }) => {
@@ -71,3 +71,4 @@ test.describe('the student\'s road (ft_1_45)', () => {
     expectNoErrors(errors);
   });
 });
+

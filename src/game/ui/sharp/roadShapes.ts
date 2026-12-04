@@ -10,19 +10,21 @@ import { ellipse, line, loop, polygon, pt, rect, text, type SharpIcon, type Shar
  * suggests link a dotted one, a test a small gate on its link (filled once passed); each node a ring with its kind's symbol
  * inside and its state by colour and mark: done filled in its medal's colour, ready a light ring, suggested a gold ring
  * with a pointer beside it, due a red ring, ahead filled like done with a small neutral arrow, open a plain ring. The only
- * text is numbers: a closed group's count and the days left to a due day (AC3, d312). Plain on purpose: TODO(painter, R3)
- * in ft_1_45. Pure data, no Phaser, so a test reads it.
+ * text is numbers: a closed group's count and the days left to a due day (AC3, d312). Plain on purpose: TODO(painter, R3) in ft_1_45.
+ * Pure data, no Phaser, so a test reads it.
  */
 
 /** What the picture needs beyond the layout: each node's medal colour once done, and the days left to its due day. */
 export interface RoadLook {
   /** A palette colour for a done or ahead node (a lesson's medal), by node id; gold when left out. */
   readonly medal?: Readonly<Record<string, number>>;
-  /** The whole days left to a node's due day, by node id: drawn under the node while it is 0 or more. */
+  /** The whole days left to a node's due day, by node id: drawn under the node from `DAYS_SHOWN` days before it to the day. */
   readonly daysLeft?: Readonly<Record<string, number>>;
 }
 
 const LINK = C.dim;
+/** `AX-3 provisional:` the days left are drawn from this many days before the due day (a far deadline is no count to watch). */
+export const DAYS_SHOWN = 30;
 const RING: Readonly<Record<RoadLayoutNode['state'], number>> = { done: C.cream, ready: C.white, suggested: C.gold, due: C.red, ahead: C.cream, open: C.dim };
 
 /** A kind's symbol, about 10 art pixels across, centred on (x, y). */
@@ -76,11 +78,11 @@ export function roadPicture(layout: RoadLayout, w: number, h: number, look: Road
     const fill = look.medal?.[node.id] ?? C.gold;
     parts.push(ellipse(node.x, node.y, ROAD_NODE, ROAD_NODE, { fill: filled ? fill : C.night, stroke: RING[node.state], width: node.state === 'suggested' || node.state === 'due' ? 2 : 1.2 }));
     parts.push(...symbol(node.kind, node.x, node.y, filled ? C.night : RING[node.state]));
-    // the suggested node's pointer, to its left: TODO(painter, R3) Kiur's own mark in its place
+    // the suggested node's pointer, to its left; Kiur's own mark in its place: TODO(painter, R3) in ft_1_45
     if (node.state === 'suggested') parts.push(polygon([pt(node.x - ROAD_NODE - 7, node.y - 4), pt(node.x - ROAD_NODE - 2, node.y), pt(node.x - ROAD_NODE - 7, node.y + 4)], C.gold));
     // a node done ahead of its needs: a small neutral arrow on its upper right, never a forbidding sign
     if (node.state === 'ahead') parts.push(polygon([pt(node.x + 5, node.y - 11), pt(node.x + 10, node.y - 6), pt(node.x + 5, node.y - 6)], C.cream));
-    const under = node.count !== undefined ? `${node.count.done}/${node.count.of}` : look.daysLeft?.[node.id] !== undefined && look.daysLeft[node.id]! >= 0 && node.state !== 'done' ? String(look.daysLeft[node.id]) : null;
+    const under = node.count !== undefined ? `${node.count.done}/${node.count.of}` : look.daysLeft?.[node.id] !== undefined && look.daysLeft[node.id]! >= 0 && look.daysLeft[node.id]! <= DAYS_SHOWN && node.state !== 'done' ? String(look.daysLeft[node.id]) : null;
     if (under !== null) parts.push(text(under, node.x, node.y + ROAD_NODE + 2, 4, node.state === 'due' ? C.red : C.dim));
   }
   return { width: w, height: h, parts };
