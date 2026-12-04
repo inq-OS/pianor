@@ -43,6 +43,31 @@ test.describe('the skill chart (ft_1_47)', () => {
     expectNoErrors(errors);
   });
 
+  test('ft_1_47.AC3 a press on an axis of the card opens what feeds it: the ear opens the ear trainer', async ({ page }) => {
+    const errors = await openCard(page);
+    await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Your card'));
+    await expect.poll(() => sceneTexts(page, 'profile')).toContain('Level 1');
+    await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Ear'));
+    await waitForScene(page, 'earTrainer');
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_47.AC1 an axis the knowledge document measures is read from it, with no "~" once every axis is', async ({ page }) => {
+    const errors = await openCard(page);
+    // a mastered note-reading run and a heard one in the knowledge document, as the trainers would keep them
+    await page.evaluate(async () => {
+      const { profiles } = window.__game.registry.get('context') as { profiles: { addEvidence(r: unknown[]): Promise<boolean> } };
+      await profiles.addEvidence([
+        { at: '1999-01-01T00:00:00.000Z', topics: ['B1'], source: 'trainer', ref: 'notes-1', items: 200, firstTry: 200 },
+        { at: '1999-01-01T00:01:00.000Z', topics: ['O1'], source: 'trainer', ref: 'ear-1', items: 100, firstTry: 100 },
+      ]);
+    });
+    await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Your card'));
+    // reading: 200 of 200 first tries, its full count; ear: 100 first tries of its full 200, half of it
+    await expect.poll(() => sceneTexts(page, 'profile')).toEqual(expect.arrayContaining(['100', '50']));
+    expectNoErrors(errors);
+  });
+
   test('ft_1_47.AC1 the teacher\'s Skills page writes a line an axis with the current and best values, and says they are estimated', async ({ page }) => {
     const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
     await page.evaluate(() => {
@@ -56,7 +81,7 @@ test.describe('the skill chart (ft_1_47)', () => {
     await waitForScene(page, 'teacher');
     await clickButton(page, 'teacher', await sceneButton(page, 'teacher', 'Skills'));
     await waitForScene(page, 'teacherSkills');
-    await expect.poll(() => sceneTexts(page, 'teacherSkills')).toEqual(expect.arrayContaining(['Reading', 'Rhythm', 'Technique', 'Ear', 'Theory', 'Repertoire', '50 / 50']));
+    await expect.poll(() => sceneTexts(page, 'teacherSkills')).toEqual(expect.arrayContaining(['Reading', 'Rhythm', 'Technique', 'Ear', 'Theory', 'Repertoire', '~50 / 50']));
     expect((await sceneTexts(page, 'teacherSkills')).filter((t) => t === '-')).toHaveLength(5 + 5);
     expect((await sceneTexts(page, 'teacherSkills')).some((t) => t.startsWith('~ Estimated'))).toBe(true);
     expectNoErrors(errors);

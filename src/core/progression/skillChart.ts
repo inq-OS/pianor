@@ -1,3 +1,4 @@
+import type { SkillTable, SkillValues } from '../knowledge/skills';
 import type { Attempt, ProfileData, ProgressSummary } from './profile';
 
 /**
@@ -24,11 +25,16 @@ export const SKILL_RULES = {
 } as const;
 
 export interface SkillValue {
-  axis: SkillAxisId;
+  /** The axis's id: one of `SKILL_AXES` on today's data, an entry of the skills table (core_14) once fed from it. */
+  axis: string;
   /** The highest the value ever stood, 0 to 100; null while there is no evidence. */
   best: number | null;
   /** The value the latest evidence shows, 0 to 100, never above `best`; null while there is no evidence. */
   now: number | null;
+  /** True when the axis is read from today's counters and plays, not from the knowledge document. */
+  estimated?: boolean;
+  /** What a press on the axis opens (rule 4): the id the skills table names, which the game maps to a screen. */
+  opens?: string;
 }
 
 export interface SkillChart {
@@ -98,4 +104,23 @@ export function skillChart(profile: ProfileData, progress: ProgressSummary): Ski
     axes: SKILL_AXES.map((axis) => ({ axis, best: by[axis].best, now: by[axis].now === null || by[axis].best === null ? null : Math.min(by[axis].now, by[axis].best) })),
     estimated: true,
   };
+}
+
+/**
+ * The chart fed from the knowledge document (rule 1, core_14): one axis per entry of the skills table, in its order, its
+ * best value from `best` (`skillBest`) and its current one from `now` (`currentSkills`, faded by recall), each rounded.
+ * `AX-3 provisional:` an axis the document has not measured yet (its best is 0) reads the estimate on today's data
+ * (rule 6), marked estimated, so a player who played before the document existed keeps their chart; and the estimate's
+ * best stays the floor of a measured axis's best, so the solid shape never shrinks when the chart moves over (AC2).
+ */
+export function knowledgeSkillChart(table: Pick<SkillTable, 'axes'>, best: SkillValues, now: SkillValues, estimate: SkillChart): SkillChart {
+  const axes = table.axes.map((entry): SkillValue => {
+    const guess = estimate.axes.find((a) => a.axis === entry.id);
+    const opens = entry.opens === undefined ? {} : { opens: entry.opens };
+    const kept = Math.round(best[entry.id] ?? 0);
+    if (kept <= 0) return { axis: entry.id, best: guess?.best ?? null, now: guess?.now ?? null, estimated: true, ...opens };
+    const top = Math.max(kept, guess?.best ?? 0);
+    return { axis: entry.id, best: top, now: Math.min(top, Math.round(now[entry.id] ?? 0)), estimated: false, ...opens };
+  });
+  return { axes, estimated: axes.some((a) => a.estimated === true) };
 }
