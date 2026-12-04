@@ -98,7 +98,7 @@ export class ProfilesScene extends PixelScene {
     if (notice) {
       // in the sky right of the scroll, past the reach of its curl
       const x = rectRight(layout.sheet) + SCROLL_REACH + NO_SAVE_GAP;
-      this.label(x, layout.picture.y + NO_SAVE_GAP, notice, C.gold, { maxWidth: this.px.width - x - NO_SAVE_GAP });
+      this.label(x, layout.picture.y + NO_SAVE_GAP, notice, C.gold, { maxWidth: this.px.width - x - NO_SAVE_GAP, sharp: true });
     }
     // the scroll, with a flourish of red ink between the two pictures at its head and the names under them
     // the scroll holds the pictures at its head and every line a device may fill, whoever is written on it

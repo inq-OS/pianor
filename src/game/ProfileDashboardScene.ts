@@ -1849,30 +1849,30 @@ export class ProfileDashboardScene extends PixelScene {
     this.root.add(shade);
     // the card itself takes its presses, so only a press beside it closes it
     this.root.add(new PixelImage(this, x, y, panelBitmap(CARD_WIDTH, h, 'panel')).setInteractive());
-    const name = this.label(x + CARD_PAD, y + CARD_PAD, context.profiles.profile.name, C.gold);
-    const level = this.label(name.x + name.width + 6, y + CARD_PAD, t('menu.level', { level: stats.level }), C.white);
-    this.label(level.x + level.width + 8, y + CARD_PAD, xp, C.white);
+    const name = this.label(x + CARD_PAD, y + CARD_PAD, context.profiles.profile.name, C.gold, { sharp: true });
+    const level = this.label(name.x + name.width + 6, y + CARD_PAD, t('menu.level', { level: stats.level }), C.white, { sharp: true });
+    this.label(level.x + level.width + 8, y + CARD_PAD, xp, C.white, { sharp: true });
     if (toNext !== null && stats.xpForLevel !== null) {
       const barY = y + CARD_PAD + CARD_LINE + 1;
       this.root.add(new PixelBar(this, x + CARD_PAD, barY, CARD_WIDTH - 2 * CARD_PAD, 5, stats.xpIntoLevel / stats.xpForLevel));
-      this.label(x + CARD_PAD, barY + CARD_BAR_ROWS, toNext, C.white);
+      this.label(x + CARD_PAD, barY + CARD_BAR_ROWS, toNext, C.white, { sharp: true });
     }
     const statsTop = y + CARD_PAD + CARD_LINE + barBlock + CARD_STATS_GAP;
     lines.forEach(([label, value], i) => {
       const lineY = statsTop + CARD_LINE * i + 2;
-      this.label(x + CARD_PAD, lineY, label, C.dim);
-      const shown = this.label(0, lineY, value, C.white);
+      this.label(x + CARD_PAD, lineY, label, C.dim, { sharp: true });
+      const shown = this.label(0, lineY, value, C.white, { sharp: true });
       shown.x = x + CARD_PAD + CARD_STATS_WIDTH - shown.width;
     });
     // the chart and its numbers, no words (d312): the number by a symbol is the best value of the axis, "~" says they are estimates
     const chartX = x + CARD_WIDTH - CARD_PAD - view.layout.w;
     this.root.add(new PixelImage(this, chartX, statsTop, view.bitmap));
     if (chart.estimated) {
-      const estimated = this.label(0, statsTop, '~', C.dim);
+      const estimated = this.label(0, statsTop, '~', C.dim, { sharp: true });
       estimated.x = chartX + view.layout.w - estimated.width;
     }
     for (const n of view.numbers) {
-      const text = this.label(0, statsTop + n.box.y + 2, n.text, n.best === null ? C.dim : C.white);
+      const text = this.label(0, statsTop + n.box.y + 2, n.text, n.best === null ? C.dim : C.white, { sharp: true });
       text.x = n.side === 'right' ? chartX + n.box.x + n.box.w + 2 : chartX + n.box.x - 2 - text.width;
     }
     // rule 4: a press on an axis's symbol opens what feeds it; its name is only in the tooltip (d312)
@@ -1884,9 +1884,9 @@ export class ProfileDashboardScene extends PixelScene {
       if (scene === null && due.length === 0) return [];
       const key = `skill.${axis.axis}`;
       const name = isTextKey(key) ? t(key) : axis.axis;
-      return [this.button({ x: chartX + box.x + box.w / 2, y: statsTop + box.y + box.h / 2, width: box.w + 2, height: box.h + 2, label: name, tooltip: name, picture: createBitmap(box.w + 2, box.h + 2), onClick: () => (due.length > 0 ? startScene(this, 'kiurAsks', { cards: due }) : scene !== null && startScene(this, scene)) })];
+      return [this.button({ x: chartX + box.x + box.w / 2, y: statsTop + box.y + box.h / 2, width: box.w + 2, height: box.h + 2, label: name, sharp: true, tooltip: name, picture: createBitmap(box.w + 2, box.h + 2), onClick: () => (due.length > 0 ? startScene(this, 'kiurAsks', { cards: due }) : scene !== null && startScene(this, scene)) })];
     });
-    const close = this.button({ x: x + CARD_WIDTH - CARD_PAD - CLOSE.width / 2 + 2, y: y + CARD_PAD + 2, ...CLOSE, label: t('card.close'), icon: TOOL_ICONS.close, iconOnly: true, tooltip: t('card.close'), onClick: () => this.showCard(false) });
+    const close = this.button({ x: x + CARD_WIDTH - CARD_PAD - CLOSE.width / 2 + 2, y: y + CARD_PAD + 2, ...CLOSE, label: t('card.close'), sharp: true, icon: TOOL_ICONS.close, iconOnly: true, tooltip: t('card.close'), onClick: () => this.showCard(false) });
     return [close, ...feeders];
   }
 
@@ -1897,16 +1897,16 @@ export class ProfileDashboardScene extends PixelScene {
   private leaveQuestion(): PixelButton[] {
     const { width, height } = this.px;
     const ask = t('room.leave.ask');
-    const w = Math.max(LEAVE.width, measure(drawnText(ask)) + 2 * CARD_PAD), h = LEAVE.height;
+    const w = Math.max(LEAVE.width, this.textWidth(ask, true) + 2 * CARD_PAD), h = LEAVE.height;
     const x = Math.floor((width - w) / 2), y = Math.max(0, Math.floor((this.mainRows - h) / 2));
     const shade = this.add.rectangle(0, 0, width, height, 0x000000, 0.5).setOrigin(0, 0).setInteractive();
     shade.on('pointerup', () => this.showLeave(false));
     this.root.add(shade);
     this.root.add(new PixelImage(this, x, y, panelBitmap(w, h, 'panel')).setInteractive().setName('leavePanel'));
-    this.label(0, y + CARD_PAD + 2, ask, C.white).centerAt(x + w / 2);
+    this.label(0, y + CARD_PAD + 2, ask, C.white, { sharp: true }).centerAt(x + w / 2);
     const row = y + h - CARD_PAD - BAR_BUTTON_HEIGHT / 2;
     const answer = (dx: number, key: TextKey, quiet: boolean, onClick: () => void) =>
-      this.button({ x: x + w / 2 + dx, y: row, width: LEAVE.answer, height: BAR_BUTTON_HEIGHT, label: t(key), ...(quiet ? { look: 'card' as const } : {}), onClick });
+      this.button({ x: x + w / 2 + dx, y: row, width: LEAVE.answer, height: BAR_BUTTON_HEIGHT, label: t(key), sharp: true, ...(quiet ? { look: 'card' as const } : {}), onClick });
     // No on the left and first, so the keyboard starts on staying; Yes is the quieter dark card
     const no = answer(-LEAVE.answer / 2 - 4, 'room.leave.no', false, () => this.showLeave(false));
     const yes = answer(LEAVE.answer / 2 + 4, 'room.leave.yes', true, () => startScene(this, 'profiles'));
