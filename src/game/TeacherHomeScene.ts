@@ -13,7 +13,6 @@ import { fixAskOf, type FixAnswer, type FixAsk, type FixState } from '../manager
 import { markManagerOpen } from '../manager/gate';
 import { fixRow } from './teacher/sheetFix';
 import { homeAddress, qrBitmap } from './teacher/homeQr';
-import { drawnText, measure } from './ui/pixel/font';
 import { C } from './ui/pixel/palette';
 import { PixelImage } from './ui/pixel/PixelObjects';
 import { PixelScene, type ToolbarItem } from './ui/pixel/PixelScene';
@@ -25,7 +24,6 @@ let listening = false;
 
 /** An ink button on a ruled line: as wide as its label and a margin, as high as the line. */
 const BUTTON = { margin: 12, h: REGISTER.row - 2 } as const;
-const buttonWidth = (label: string) => measure(drawnText(label)) + BUTTON.margin;
 
 /**
  * The errand manager (ft_Y_17 step 3, AC1): the helper's switch, a pairing code drawn as a QR code for the parent's phone,
@@ -37,6 +35,8 @@ export class TeacherHomeScene extends PixelScene {
   protected override keepsToolbar = true;
   protected override toolbarPlayer = false;
   protected override keyboardNavigation = true;
+  /** An administrative screen: the application layer, its words and icons sharp (d338). */
+  protected override sharpText = true;
   private status: HomeStatus | null = null;
   private trouble = '';
   /** The security log since the last look, read once as the screen opens (SEC-15). */
@@ -197,7 +197,7 @@ export class TeacherHomeScene extends PixelScene {
     const presses = (...buttons: { label: string; onClick: () => void }[]) => {
       let x = left.x;
       for (const { label, onClick } of buttons) {
-        const width = buttonWidth(label);
+        const width = this.textWidth(label) + BUTTON.margin;
         this.button({ x: x + width / 2, y: y + 3, width, height: BUTTON.h, look: 'ink', inkBox: true, label, onClick, labelWidth: width });
         x += width + 16;
       }
@@ -259,7 +259,7 @@ export class TeacherHomeScene extends PixelScene {
       y += this.ruledText(page, y, t('teacherHome.noNetwork'), C.redDark) * REGISTER.row;
     }
     const label = t('teacherHome.openHere');
-    const width = buttonWidth(label);
+    const width = this.textWidth(label) + BUTTON.margin;
     this.button({ x: page.x + width / 2, y: y + 3, width, height: BUTTON.h, look: 'ink', inkBox: true, label, labelWidth: width, onClick: () => this.openHere() });
   }
 

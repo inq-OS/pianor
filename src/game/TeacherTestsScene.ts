@@ -6,7 +6,6 @@ import { guardTeacher } from './adminGuard';
 import { contextOf } from './context';
 import { startScene } from './scenes';
 import { DEFAULT_DELAY, DELAY_STEPS, TIME_STEPS, WEEK_ORDER, orderIn, orderedTests, stepDelay, stepTestTime, toggleWeekday } from './teacher/testsForm';
-import { drawnText, measure } from './ui/pixel/font';
 import { C } from './ui/pixel/palette';
 import { PixelScene, type ToolbarItem } from './ui/pixel/PixelScene';
 
@@ -40,6 +39,8 @@ export class TeacherTestsScene extends PixelScene {
   protected override keepsToolbar = true;
   protected override toolbarPlayer = false;
   protected override keyboardNavigation = true;
+  /** An administrative screen: the application layer, its words and icons sharp (d338). */
+  protected override sharpText = true;
   private player = '';
   private curriculum: Curriculum | null = null;
   /** The order's delay in minutes; not saved until ordered. */
@@ -94,7 +95,7 @@ export class TeacherTestsScene extends PixelScene {
       if (this.status) this.label(left.x, first, this.status, C.redDark, { maxWidth: left.w });
       return;
     }
-    const width = (value: string) => measure(drawnText(value));
+    const width = (value: string) => this.textWidth(value);
     const line = (row: number, key: StringKey, value: string) => {
       const y = first + row * REGISTER.row;
       this.label(left.x + left.w - width(value), y, value, C.ink);

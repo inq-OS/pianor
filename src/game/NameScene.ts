@@ -3,12 +3,13 @@ import { ART_DETAIL } from '../core/layout/frame';
 import { NAME_LETTERS, NAME_MAX, NAME_SEPARATORS, deleteLetter, finishedName, nameFrom, typeLetter } from '../core/text/nameEntry';
 import { t } from '../core/text/strings';
 import { createBitmap } from './ui/pixel/bitmap';
-import { LINE_GAP, LINE_HEIGHT, drawnText, measure, wrap } from './ui/pixel/font';
+import { LINE_GAP, LINE_HEIGHT } from './ui/pixel/font';
 import { C } from './ui/pixel/palette';
 import { BOOK_PALETTE, paintCover } from './ui/pixel/paint/book';
 import { paintedOnce } from './ui/pixel/paintedOnce';
 import { TOOL_ICONS } from './ui/pixel/toolArt';
 import { PixelScene, type ToolbarItem } from './ui/pixel/PixelScene';
+import { STAFF_FONT } from './ui/staff/staffFont';
 
 const MARGIN = 20;
 /** The card the name is written on: its left and top, and the room under it, in cells. */
@@ -75,6 +76,11 @@ export class NameScene extends PixelScene {
   private refused = '';
 
   protected override keyboardNavigation = true;
+  /**
+   * The entry screen is of the application layer: its words and icons are sharp (d338). The typed name on the plate is too, for
+   * now; its display lettering (`angled`, d321) is a later piece. AX-3 provisional; TODO(architect, R2) in ft_1_48.
+   */
+  protected override sharpText = true;
 
   constructor() {
     super('name');
@@ -117,7 +123,7 @@ export class NameScene extends PixelScene {
     field.dataset.screenKeys = 'move';
     field.setAttribute('aria-label', this.request?.title ?? '');
     // see-through: the game draws the box, the letters and the caret; 16px so a phone or tablet does not zoom in on focus
-    field.style.cssText = 'position:absolute;opacity:0;border:0;padding:0;margin:0;font-size:16px;background:transparent;color:transparent;caret-color:transparent;z-index:5';
+    field.style.cssText = `position:absolute;opacity:0;border:0;padding:0;margin:0;font:16px ${STAFF_FONT};background:transparent;color:transparent;caret-color:transparent;z-index:5`;
     // the field's own caret stays at the end, where the game draws its red one: a letter is never put in the middle
     const toEnd = () => field.setSelectionRange(field.value.length, field.value.length);
     field.addEventListener('input', () => {
@@ -196,7 +202,7 @@ export class NameScene extends PixelScene {
     // why a name was refused is written under the name inside the plate's rule: a reason of more lines makes the plate deeper
     const reasonW = fieldW - 2 * FIELD_PAD;
     const reasonTop = fieldY + BIG_CAPS + PLATE_RULE;
-    const reasonLines = this.refused ? wrap(drawnText(this.refused), reasonW).length : 0;
+    const reasonLines = this.refused ? this.textLines(this.refused, reasonW).length : 0;
     const plateH = Math.max(FIELD_HEIGHT + REASON_ROOM, reasonTop + reasonLines * LINE_HEIGHT - LINE_GAP + PLATE_RULE - (fieldY - FIELD_PAD));
     this.plateBox = { x: left - FIELD_PAD, y: fieldY - FIELD_PAD, w: fieldW, h: plateH, rule: PLATE_RULE };
     const plate = { x: fine(left - FIELD_PAD - cover.x), y: fine(fieldY - FIELD_PAD - cover.y), w: fine(fieldW), h: fine(plateH) };
@@ -204,10 +210,10 @@ export class NameScene extends PixelScene {
     this.placeField(left - FIELD_PAD, fieldY - FIELD_PAD, fieldW, FIELD_HEIGHT);
     // the ask in gilt letters over the plate: what to write (a new player's name, or whom a rename is for)
     const ask = this.request?.title ?? '';
-    if (ask) this.label(Math.round(width / 2 - measure(drawnText(ask)) / 2), fieldY - FIELD_PAD - PROMPT_ABOVE, ask, C.goldLight);
+    if (ask) this.label(Math.round(width / 2 - this.textWidth(ask) / 2), fieldY - FIELD_PAD - PROMPT_ABOVE, ask, C.goldLight);
     this.inkWriting = true;
     // the name stands in the middle of the plate, as a name on a book's label does; raised when a reason is written under it
-    const typedW = this.typed ? measure(drawnText(this.typed)) * 2 : 0;
+    const typedW = this.typed ? this.textWidth(this.typed) * 2 : 0;
     const nameX = Math.round(width / 2 - typedW / 2);
     const nameY = this.refused ? fieldY : fieldY - FIELD_PAD + Math.round((FIELD_HEIGHT + REASON_ROOM - BIG_CAPS) / 2);
     if (this.typed) this.label(nameX, nameY, this.typed, C.white, { big: true });

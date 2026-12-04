@@ -1,4 +1,5 @@
 import { BAR_NUMBER_MODES } from '../../../core/layout/barNumbers';
+import { ADMIN_ICONS } from './adminIcons';
 import { ICON_SHAPES } from './iconShapes';
 import { PRACTICE_ICON_SHAPES } from './practiceIcons';
 import { TRAINER_ICON_SHAPES } from './trainerIcons';
@@ -23,7 +24,7 @@ const MARKS = ['off', 'ghost', 'band', 'both'] as const;
 
 const SHAPES: ReadonlyMap<string, () => SharpIcon> = new Map<string, () => SharpIcon>([
   ...Object.entries(ICON_SHAPES),
-  ...Object.entries({ ...PRACTICE_ICON_SHAPES, ...TRAINER_ICON_SHAPES }),
+  ...Object.entries({ ...PRACTICE_ICON_SHAPES, ...TRAINER_ICON_SHAPES, ...ADMIN_ICONS }),
   ...family('score', ['off', 'colour', 'number'] as const, scoreShape),
   ...family('staffGap', ['short', 'wide'] as const, staffGapShape),
   ...family('lines', [1, 2, 3, 4, 'all'] as const, linesShape),

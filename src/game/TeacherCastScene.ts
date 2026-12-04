@@ -13,7 +13,6 @@ import { contextOf } from './context';
 import { startScene } from './scenes';
 import { castChanged, changedMembers, castLines, castValues, stepChance, stepNeediness, toggleCastDay, toggleOn, toggleSend, withPiece, type CastFormRules, type CastKind, type CastLine } from './teacher/castForm';
 import { WEEK_ORDER } from './teacher/testsForm';
-import { drawnText, measure } from './ui/pixel/font';
 import { C } from './ui/pixel/palette';
 import { inkDot, inkRing, RING_PAD } from './ui/pixel/paint/register';
 import { PixelScene, type ToolbarItem } from './ui/pixel/PixelScene';
@@ -32,9 +31,11 @@ interface Member {
 
 /** A name at the head of the left page, a step or day button, and the room between two (an inked box each, d130). */
 const NAME = { h: 11, gap: 8 } as const;
+/** The least a value is drawn at to fit its line, and the height of capitals it keeps centred (art pixels). */
+const MOST_SHRUNK = 0.8;
+const CAP_ROWS = 7;
 const STEP = { w: 26, gap: 3 } as const;
 const DAY = { w: 16, gap: 2 } as const;
-const width = (value: string): number => measure(drawnText(value));
 
 const FORM_RULES: CastFormRules = { presence: DEFAULT_PRESENCE_RULES, wanderers: WANDERER_RULES, tugShares: TUG_RULES.levels.map((l) => l.share) };
 
@@ -61,6 +62,8 @@ export class TeacherCastScene extends PixelScene {
   protected override keepsToolbar = true;
   protected override toolbarPlayer = false;
   protected override keyboardNavigation = true;
+  /** An administrative screen: the application layer, its words and icons sharp (d338). */
+  protected override sharpText = true;
   private player = '';
   private chosen = '';
   /** The curriculum as saved, and the draft the presses change; null while read, or when it cannot be. */
@@ -134,7 +137,7 @@ export class TeacherCastScene extends PixelScene {
   private drawMembers(top: number, page: { x: number; w: number }): number {
     const all = members();
     const changed = this.saved && this.draft ? changedMembers(this.saved, this.draft) : [];
-    const widths = all.map((m) => width(m.name));
+    const widths = all.map((m) => this.textWidth(m.name));
     const flow = flowLine(widths, page.w, NAME.gap);
     all.forEach((m, i) => {
       const { x, line } = flow[i]!;
@@ -172,10 +175,16 @@ export class TeacherCastScene extends PixelScene {
     castLines(member.kind).forEach((line, row) => {
       const y = first + row * REGISTER.row;
       const value = valueOf[line];
-      const room = left.w - 30;
-      const shown = clipToWidth(value, room, width);
-      this.label(left.x + left.w - width(shown), y, shown, C.ink);
-      this.label(left.x, y, t(`teacher.cast.line.${line}`), C.umberDark, { maxWidth: left.w - width(shown) - 6 });
+      // the value has the room the line's name leaves (the sharp letters are wider than the pixel font's, so a fixed share clipped the days)
+      const name = t(`teacher.cast.line.${line}`);
+      const room = left.w - this.textWidth(name) - 6;
+      // a value wider than its room (the seven days) is drawn smaller to fit, as the sharp letters are drawn at any size; one wider still is clipped
+      const fit = Math.min(1, room / Math.max(1, this.textWidth(value)));
+      const shrink = Math.max(fit, MOST_SHRUNK);
+      const shown = clipToWidth(value, room / shrink, (v) => this.textWidth(v));
+      const wide = this.textWidth(shown) * shrink;
+      this.label(left.x + left.w - wide, y + (CAP_ROWS * (1 - shrink)) / 2, shown, C.ink).setScale(shrink);
+      this.label(left.x, y, name, C.umberDark, { maxWidth: left.w - wide - 6 });
       const box = (i: number, label: string, onClick: () => void, w: number = STEP.w, disabled = false) => this.button({
         x: right.x + i * (w + STEP.gap) + w / 2, y: y + 3, width: w, height: REGISTER.row - 2, look: 'ink', inkBox: true, label, onClick, disabled,
       });
@@ -217,7 +226,7 @@ export class TeacherCastScene extends PixelScene {
       const y = first + (i % lines) * REGISTER.row;
       this.button({
         x: side.x + side.w / 2, y: y + 4, width: side.w, height: REGISTER.row - 2, look: 'ink', align: 'left',
-        label: clipToWidth(pieceTitle(piece.chart), side.w - 6, width), labelWidth: side.w - 6,
+        label: clipToWidth(pieceTitle(piece.chart), side.w - 6, (v) => this.textWidth(v)), labelWidth: side.w - 6,
         onClick: () => { if (this.draft) this.draft = withPiece(this.draft, member.id, piece.chart.id); this.picking = null; this.leaving = false; this.redraw(); },
       }).setActive(piece.chart.id === current);
     });

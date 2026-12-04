@@ -6,7 +6,6 @@ import { startScene } from './scenes';
 import { AdminAskScene } from './AdminAskScene';
 import type { NameData } from './NameScene';
 import type { Bitmap } from './ui/pixel/bitmap';
-import { drawnText, measure } from './ui/pixel/font';
 import { LOCK, STAR_FULL } from './ui/pixel/sprites';
 import { TOOL_ICONS } from './ui/pixel/toolArt';
 
@@ -89,7 +88,7 @@ export class AdminPlayerScene extends AdminAskScene {
     if (!row) return;
     if (row.active) this.label(MARGIN, NOTE_Y, t('admin.playing'), C.dim);
     // what the player is, as symbols on their own beside the name (not on a button): a star for a power user, a lock for a password
-    let x = this.titleX(MARGIN) + measure(drawnText(row.name)) * 2 + 2 * SYMBOL_GAP;
+    let x = this.titleX(MARGIN) + this.textWidth(row.name) * 2 + 2 * SYMBOL_GAP;
     for (const [on, bitmap] of [[row.powerUser === true, STAR_FULL], [row.locked === true, LOCK]] as const) {
       if (!on) continue;
       this.symbol(x, TITLE_Y + 3, bitmap);
