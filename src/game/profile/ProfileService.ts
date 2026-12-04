@@ -24,9 +24,10 @@ import { currentSkills } from '../../core/recall/strength';
 import { keepTestResult, teacherMarkEvidence, type TeacherMark, type TestResult } from '../../core/knowledge/assessment';
 import type { TestSpec } from '../../core/plans/plan';
 import type { RecallCard } from '../../core/recall/cards';
-import { addCards } from '../../core/recall/recall';
+import { addCards, dailyQueue, reviewCard, type RecallAnswer } from '../../core/recall/recall';
+import { fitDue, fitRecall } from '../../core/recall/fit';
 import { addTeacherCards, removeTeacherCards } from '../../core/recall/teacherCards';
-import { KNOWLEDGE_RULES, PIECE_BAR_TOPICS, PIECE_TOPICS, RECALL_CREDIT, TOPIC_GRAPH } from '../lessonContent';
+import { KNOWLEDGE_RULES, PIECE_BAR_TOPICS, PIECE_TOPICS, RECALL_CONFIG, RECALL_CREDIT, TOPIC_GRAPH } from '../lessonContent';
 import { marksRetained, pieceEvidence } from '../../core/knowledge/pieceEvidence';
 import { DEFAULT_EVALUATION_RULES } from '../../core/curriculum/evaluate';
 import { playResultsFromLog } from '../../core/curriculum/fromLog';
@@ -737,6 +738,28 @@ export class ProfileService {
   /** Remove the teacher's cards named by id from the active player (lesson cards stay; the review log stays). TODO(builder, R3) in core_15: the studio calls it. */
   async removeTeacherCards(ids: readonly string[]): Promise<void> {
     await this.updateKnowledge((k) => removeTeacherCards(k, ids));
+  }
+
+  /** The active player's recall cards due today (core_15's daily queue), most overdue first; none when the knowledge cannot be read. */
+  async dueCards(now: Date = new Date()): Promise<RecallCard[]> {
+    return dailyQueue(await this.knowledge(), now.toISOString(), RECALL_CONFIG, (iso) => dayString(new Date(iso)));
+  }
+
+  /**
+   * Answers to recall cards (ft_1_46), each reviewed (rated, rescheduled, kept in the log and as evidence, with the ladder
+   * raised and the cards it encompasses credited), then the initial stabilities fitted again when the log is due a fit
+   * (core_15 slice 4), all in one write. A card no longer held is passed over. False when the save failed.
+   */
+  async reviewRecall(answers: readonly { readonly card: string; readonly answer: RecallAnswer }[]): Promise<boolean> {
+    if (answers.length === 0) return true;
+    return (await this.updateKnowledge((k) => {
+      let next = k;
+      for (const { card, answer } of answers) {
+        if (!(next.cards ?? []).some((c) => c.id === card)) continue;
+        next = reviewCard(next, card, answer, RECALL_CONFIG, { raise: RAISE, ...(RECALL_CREDIT ? { credit: RECALL_CREDIT } : {}) }).knowledge;
+      }
+      return fitDue(next, RECALL_CONFIG) ? fitRecall(next, TOPIC_GRAPH.encompasses, RECALL_CONFIG) : next;
+    })).saved;
   }
 
   /** Change the active player's knowledge and write it; changes run one after another, so none is lost to another. */

@@ -3,8 +3,8 @@ id: "ft_1_46"
 title: "Kiur asks on the shoulder: due recall cards answered on the keys"
 scope: "When recall cards are due, Kiur lands on the student's shoulder in the room or a scene and asks a few, each answered on the keys from a symbol, the staff or the ear; a miss plays the lesson's short form and asks the card once more; one press sends him off and nothing is lost"
 effort: "medium"
-status: "planned: designed in the curriculum programme; nothing built"
-completeness: 0
+status: "built in the room: on the day's first visit with due cards, Kiur asks up to three on a plain screen of his own; a miss is copied from the item's answer; not yet in scenes, nor the short forms of core_17"
+completeness: 60
 depends_on: ["core_15", "core_17", "ft_1_27"]
 ---
 # ft_1_46: Kiur asks on the shoulder
@@ -28,7 +28,15 @@ AX-0: every card is answered on the keys. AX-1: a miss brings more repetitions, 
 - **ft_1_46.AC3** One press sends Kiur off at any point and the unanswered cards stay due.
 - **ft_1_46.AC4** He never comes during a tug, a teaching, a check-up or a test.
 
+## Built
+
+- The rules: `src/core/recall/shoulder.ts` (`kiurComes`, `ShoulderRun`, `SHOULDER_RULES`); the screen `src/game/KiurAsksScene.ts` (scene `kiurAsks`); the room asks it on the day's first visit (`ProfileDashboardScene.askOnShoulder`), after Kiur's lines when he has some and they are read to the end; the answers are kept by `ProfileService.reviewRecall`, which runs core_15's fit when due.
+- The screen (d338, application layer): the card's mark line at the top (the lesson's check line, ½▲ or 1▲, the scale icon; a `hear` card the ear), Kiur at the left, the staff with the given note and a "?", the visit's dots at the top right (✓ right at the first try, ✗ a miss, • not yet); the ear replays. A miss shows the answer after the given note, Kiur plays it, and its keys light one by one while the student copies it.
+- `AX-3 provisional:` a screen of its own rather than Kiur on the room's shoulder; the short form is the item's own answer until core_17 writes lessons' short forms; a line left with Esc or a press in the room sends him off for the day too.
+- The skill chart (ft_1_47 rule 4): an axis whose topics have cards due opens this screen with them.
+
 ## TODO
 
-- TODO(builder, R3): after core_15 slice 1; previews and the ergonomics review first (d293).
+- TODO(builder, R3): the second visit in a scene (rule 1), the short forms and the teacher's card once core_17 writes them (rule 3, AC2's second half).
+- TODO(painter, R3): Kiur perched on the shoulder over the room, not a screen of his own; a landing and a leaving.
 - TODO(architect, R3): `AX-3 provisional:` the first room visit of a day with due cards may feel like a wall before the piano; watch the first players and move the visit after the first piece played if it does.

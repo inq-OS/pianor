@@ -67,6 +67,11 @@ const picks = (f: { topics?: readonly string[] | undefined; areas?: readonly str
   return (topic: TopicId) => topics.has(topic) || (areas.has(topic[0]!) && /^[A-R]\d/.test(topic));
 };
 
+/** Whether `topic` feeds axis `axis` (one of its feeds picks it by topic or area); false for an axis the table lacks. */
+export function feedsAxis(table: SkillTable, axis: string, topic: TopicId): boolean {
+  return table.axes.find((a) => a.id === axis)?.feeds.some((f) => f.measure !== 'retained' && picks(f)(topic)) ?? false;
+}
+
 /**
  * Each axis's current value, 0 to 100 to a tenth (core_14.AC5): a pure function of the document and the table. `strength`
  * weights each topic's part (a share's first tries, a ladder's rung); a feed of pieces retained is not weighted (pieces are
