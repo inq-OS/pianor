@@ -756,7 +756,7 @@ test.describe('piece editor (preliminary)', () => {
     await openEditor(page);
     await clickNote(page, 0, 0, 'E');
     await selectNote(page, 0, 0, 'E', 4, ['Shift']);
-    const scene = <T,>(read: (s: { barSel: unknown; repeatDrag: { copies: number } | null }) => T) => page.evaluate(`(${read.toString()})(window.__game.scene.getScene('editor'))`) as Promise<T>;
+    const scene = <T,>(read: (s: { barSel: unknown; repeatDrag: { copies: number } | null }) => T) => page.evaluate<T>(`(${read.toString()})(window.__game.scene.getScene('editor'))`);
     expect(await scene((s) => s.barSel)).toEqual({ from: 0, to: 0 });
     // the page point of a bar's right edge, half way down its staves (where the grip sits), and of the middle of a later bar
     const spot = (bar: number, edge: boolean) =>
