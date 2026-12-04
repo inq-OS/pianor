@@ -775,8 +775,7 @@ describe('the late key light share (ft_Y_06.AC6)', () => {
     const repository = new ProfileRepository(new MemoryStore(), withTable, { idFactory: () => 'id-1' });
     const service = await ProfileService.create({ repository, config: withTable, catalogue: () => CATALOGUE, now: () => new Date('1998-10-05T12:00:00.000Z') });
     if (share !== null) service.setLateLightShare(share);
-    const outcome = await service.completePiece(result('a'), undefined, use);
-    void outcome;
+    await service.completePiece(result('a'), undefined, use);
     return service.profile.attempts.at(-1)!.pieceXp!;
   }
 
