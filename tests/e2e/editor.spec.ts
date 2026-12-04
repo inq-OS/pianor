@@ -751,6 +751,55 @@ test.describe('piece editor (preliminary)', () => {
     expectNoErrors(errors);
   });
 
+  test('ft_1_02d.AC24 dragging the grip right shows the ghost bars and the count first, and letting go puts the copies in as one undo step', async ({ page }) => {
+    const errors = await openGame(page, EDITOR);
+    await openEditor(page);
+    await clickNote(page, 0, 0, 'E');
+    await selectNote(page, 0, 0, 'E', 4, ['Shift']);
+    const scene = <T,>(read: (s: { barSel: unknown; repeatDrag: { copies: number } | null }) => T) => page.evaluate(`(${read.toString()})(window.__game.scene.getScene('editor'))`) as Promise<T>;
+    expect(await scene((s) => s.barSel)).toEqual({ from: 0, to: 0 });
+    // the page point of a bar's right edge, half way down its staves (where the grip sits), and of the middle of a later bar
+    const spot = (bar: number, edge: boolean) =>
+      page.evaluate(
+        ({ bar, edge }) => {
+          const s = window.__game.scene.getScene('editor') as unknown as { layout: { bars: { x: number; width: number; system: number }[]; systems: { staves: { topLineY: number; bottomLineY: number }[] }[] }; staffLeft: number; staffTop: number };
+          const b = s.layout.bars[bar]!;
+          const sys = s.layout.systems[b.system]!;
+          const top = Math.min(...sys.staves.map((t) => t.topLineY));
+          const bottom = Math.max(...sys.staves.map((t) => t.bottomLineY));
+          const at = { x: s.staffLeft + b.x + (edge ? b.width : b.width / 2), y: s.staffTop + (top + bottom) / 2 };
+          const canvas = document.querySelector('canvas')!;
+          const r = canvas.getBoundingClientRect();
+          return { x: r.left + (at.x / canvas.width) * r.width, y: r.top + (at.y / canvas.height) * r.height };
+        },
+        { bar, edge },
+      );
+    const grip = await spot(0, true);
+    const barsBefore = await page.evaluate(() => window.__game.scene.getScene('editor').history.present.bars as number);
+    await page.mouse.move(grip.x, grip.y);
+    await page.mouse.down();
+    const into = await spot(2, false);
+    await page.mouse.move(into.x, into.y, { steps: 8 });
+    // the drag asks for two copies (bars 1 and 2) and says so, before anything is written
+    expect(await scene((s) => s.repeatDrag?.copies)).toBe(2);
+    await expect.poll(() => status(page)).toContain('2 copies');
+    expect(await notes(page)).toEqual(['0:0:E:quarter']);
+    await page.mouse.up();
+    expect(await notes(page)).toEqual(['0:0:E:quarter', '1:0:E:quarter', '2:0:E:quarter']);
+    expect(await page.evaluate(() => window.__game.scene.getScene('editor').history.present.bars as number)).toBeGreaterThanOrEqual(barsBefore);
+    await page.keyboard.press('Control+z');
+    expect(await notes(page)).toEqual(['0:0:E:quarter']);
+    // dragged back onto the selection, nothing goes in
+    await selectNote(page, 0, 0, 'E', 4, ['Shift']);
+    await page.mouse.move(grip.x, grip.y);
+    await page.mouse.down();
+    await page.mouse.move(into.x, into.y, { steps: 4 });
+    await page.mouse.move(grip.x - 20, grip.y, { steps: 4 });
+    await page.mouse.up();
+    expect(await notes(page)).toEqual(['0:0:E:quarter']);
+    expectNoErrors(errors);
+  });
+
   test('ft_1_02a.AC13 Export of a saved piece whose name was emptied exports nothing until it has a name again', async ({ page }) => {
     const errors = await openGame(page, EDITOR);
     await openEditor(page);
