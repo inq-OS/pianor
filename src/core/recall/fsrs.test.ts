@@ -1,6 +1,6 @@
 // Covers core_15.AC1.
 import { describe, expect, it } from 'vitest';
-import { createEmptyCard, fsrs, generatorParameters, Rating as FsrsRating, type Grade } from 'ts-fsrs';
+import { createEmptyCard, fsrs, generatorParameters, Rating as FsrsRating } from 'ts-fsrs';
 import { newSchedule, nextSchedule, retrievability, type CardSchedule, type Rating } from './fsrs.ts';
 
 const day = (n: number, hour = 10) => new Date(Date.UTC(1998, 10, 17 + n, hour)).toISOString();
@@ -17,7 +17,7 @@ describe('core_15 rule 2: the schedule on ts-fsrs', () => {
   it('core_15.AC1 a first review follows ts-fsrs for each rating, from fixed dates', () => {
     for (const rating of [1, 2, 3, 4] as const) {
       const ours = nextSchedule(newSchedule(day(0)), rating, day(1), 0.9);
-      const theirs = reference.next(createEmptyCard(new Date(day(0))), new Date(day(1)), rating as Grade).card;
+      const theirs = reference.next(createEmptyCard(new Date(day(0))), new Date(day(1)), rating).card;
       expect(ours).toEqual({
         due: theirs.due.toISOString(), stability: theirs.stability, difficulty: theirs.difficulty, reps: 1, lapses: 0, last: day(1),
       });
@@ -34,7 +34,7 @@ describe('core_15 rule 2: the schedule on ts-fsrs', () => {
     let theirs = reference.next(createEmptyCard(new Date(day(0))), new Date(day(0)), FsrsRating.Good).card;
     for (const [n, rating] of [[3, 3], [10, 1], [11, 2], [20, 4]] as const) {
       ours = nextSchedule(ours, rating, day(n), 0.9);
-      theirs = reference.next(theirs, new Date(day(n)), rating as Grade).card;
+      theirs = reference.next(theirs, new Date(day(n)), rating).card;
       expect(ours.due).toBe(theirs.due.toISOString());
       expect([ours.stability, ours.difficulty, ours.reps, ours.lapses]).toEqual([theirs.stability, theirs.difficulty, theirs.reps, theirs.lapses]);
     }

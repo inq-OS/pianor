@@ -1,6 +1,12 @@
-// Covers core_15.AC2, core_15.AC4, core_15.AC5.
+// Covers core_15.AC2, core_15.AC4, core_15.AC5, core_14.AC4.
 import { describe, expect, it } from 'vitest';
+import catalogJson from '../../../content/lessons/catalog.json';
+import knowledgeJson from '../../../content/curriculum/knowledge.json';
 import recallJson from '../../../content/curriculum/recall.json';
+import skillsJson from '../../../content/curriculum/skills.json';
+import { catalogTopicIds, loadCatalog } from '../lessons/catalog.ts';
+import { evidenceRung, loadLadderRules } from '../knowledge/ladder.ts';
+import { loadSkillTable, raiseKnowledge, type KnowledgeRules } from '../knowledge/skills.ts';
 import { addEvidence, emptyKnowledge, keepMedal, knowledgeSchema, topicTotals, type Knowledge } from '../knowledge/knowledge.ts';
 import type { RecallCard, RecallReview } from './cards.ts';
 import { nextSchedule, newSchedule } from './fsrs.ts';
@@ -16,6 +22,10 @@ const card = (id: string, topic: string, due: string, kind: RecallCard['ask']['k
   ({ id, topic, ask: { kind, generator: 'step', args: { semitones: 1, direction: 'up' } }, fsrs: newSchedule(due) });
 const answer = (at: string, latencyMs = 1000, firstTry = true, hint = false): RecallAnswer => ({ at, firstTry, hint, latencyMs });
 const withCards = (...cards: RecallCard[]) => addCards(emptyKnowledge(), cards);
+const topics = catalogTopicIds(loadCatalog(catalogJson));
+const knowledgeRules: KnowledgeRules = {
+  ladder: { rules: loadLadderRules(knowledgeJson), lessonTopics: { 'half-step': 'D1' } }, skills: loadSkillTable(skillsJson, new Set(topics)), topics,
+};
 
 describe('the recall content (core_15 rules 3 and 5)', () => {
   it('loads content/curriculum/recall.json: six cards a day, 90 percent recall, hard past twice the median and easy under half', () => {
@@ -96,9 +106,20 @@ describe('core_15 rule 7: the review log, and the evidence it writes for the lad
   it('keeps the log under its cap, dropping the oldest reviews; their evidence stays counted', () => {
     expect(REVIEW_LOG_CAP).toBe(2000);
     let k = withCards(card('a', 'D1', day(0)));
-    for (let n = 0; n < 5; n++) k = reviewCard(k, 'a', answer(day(n), 1000 + n), config, 3).knowledge;
+    for (let n = 0; n < 5; n++) k = reviewCard(k, 'a', answer(day(n), 1000 + n), config, { reviewCap: 3 }).knowledge;
     expect(k.reviews!.map((r) => r.at)).toEqual([day(2), day(3), day(4)]);
     expect(topicTotals(k, 'D1').recall).toMatchObject({ records: 5, items: 5, firstTry: 5 });
+  });
+
+  it('core_14.AC4 three reviews passed on separate days make the card\'s topic proficient, and the rung stays after those reviews fold', () => {
+    const options = { raise: raiseKnowledge(knowledgeRules), evidenceCap: { perTopic: 3, total: 100 } };
+    let k = withCards(card('a', 'D1', day(0)));
+    for (const n of [0, 1, 2]) k = reviewCard(k, 'a', answer(day(n)), config, options).knowledge;
+    expect(k.ladder?.D1).toBe('proficient');
+    for (const n of [3, 4, 5, 6]) k = reviewCard(k, 'a', answer(day(n), 9000, false), config, options).knowledge;
+    expect(k.evidence.filter((e) => e.firstTry > 0)).toEqual([]);
+    expect(evidenceRung(k, 'D1', knowledgeRules.ladder)).not.toBe('proficient');
+    expect(k.ladder?.D1).toBe('proficient');
   });
 
   it('refuses a card it does not hold, naming it', () => {

@@ -5,7 +5,7 @@
  * answers give the same days). `AX-3 provisional:` FSRS's default parameters; fitting them to the player's own review log is
  * slice 4. Time is the caller's (ISO strings), never the wall clock. Pure: no DOM, no engine.
  */
-import { fsrs, generatorParameters, State, type Card, type FSRS, type Grade } from 'ts-fsrs';
+import { fsrs, generatorParameters, State, type Card, type FSRS } from 'ts-fsrs';
 
 /** Again, hard, good, easy: derived from what was played, never asked of the student (rule 3). */
 export type Rating = 1 | 2 | 3 | 4;
@@ -56,7 +56,7 @@ export function newSchedule(due: string): CardSchedule {
 /** The schedule after a review at `at` rated `rating`; a time before the last review (a clock set back) counts as the last review's. */
 export function nextSchedule(s: CardSchedule, rating: Rating, at: string, retention: number): CardSchedule {
   const when = s.last && Date.parse(at) < Date.parse(s.last) ? s.last : at;
-  const { card } = scheduler(retention).next(toCard(s), new Date(when), rating as Grade);
+  const { card } = scheduler(retention).next(toCard(s), new Date(when), rating);
   return { due: card.due.toISOString(), stability: card.stability, difficulty: card.difficulty, reps: card.reps, lapses: card.lapses, last: when };
 }
 

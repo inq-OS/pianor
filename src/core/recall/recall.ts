@@ -6,7 +6,7 @@
  */
 import { z } from 'zod';
 import { median } from '../median';
-import { addEvidence, type Knowledge } from '../knowledge/knowledge';
+import { addEvidence, KNOWLEDGE_CAP, type Knowledge, type KnowledgeCap, type Raise } from '../knowledge/knowledge';
 import type { Evidence } from '../knowledge/evidence';
 import type { CardKind, RecallCard, RecallReview } from './cards';
 import { nextSchedule, type Rating } from './fsrs';
@@ -77,12 +77,21 @@ export function addCards(knowledge: Knowledge, cards: readonly RecallCard[]): Kn
   return fresh.length === 0 ? knowledge : { ...knowledge, cards: [...cardsOf(knowledge), ...fresh] };
 }
 
+/** How a review is kept: the log's cap, the evidence's cap, and `raise` (core_14's ladder and axes, run before records fold). */
+export interface ReviewOptions {
+  readonly reviewCap?: number;
+  readonly evidenceCap?: KnowledgeCap;
+  readonly raise?: Raise;
+}
+
 /**
  * A card answered: rated from the answer against the player's median for its kind, rescheduled by FSRS, kept in the log (at
- * most `cap` reviews) and written as one `recall` evidence record of the card's topic (one item; a first try only when right
- * at once without a hint). Throws, naming the card, when it is not held.
+ * most `reviewCap` reviews) and written as one `recall` evidence record of the card's topic (one item; a first try only when
+ * right at once without a hint) through `addEvidence` with `raise`, so a rung the review reaches is kept before any record
+ * folds. Throws, naming the card, when it is not held.
  */
-export function reviewCard(knowledge: Knowledge, cardId: string, answer: RecallAnswer, config: RecallConfig, cap = REVIEW_LOG_CAP): { knowledge: Knowledge; rating: Rating } {
+export function reviewCard(knowledge: Knowledge, cardId: string, answer: RecallAnswer, config: RecallConfig, options: ReviewOptions = {}): { knowledge: Knowledge; rating: Rating } {
+  const { reviewCap = REVIEW_LOG_CAP, evidenceCap = KNOWLEDGE_CAP, raise } = options;
   const card = cardsOf(knowledge).find((c) => c.id === cardId);
   if (!card) throw new Error(`recall: no card ${cardId}`);
   const rating = rateAnswer(answer, kindMedian(knowledge, card.ask.kind), config.rating);
@@ -94,9 +103,9 @@ export function reviewCard(knowledge: Knowledge, cardId: string, answer: RecallA
   };
   const reviews = [...(knowledge.reviews ?? []), review];
   const next: Knowledge = {
-    ...addEvidence(knowledge, [evidence]),
+    ...addEvidence(knowledge, [evidence], evidenceCap, raise),
     cards: cardsOf(knowledge).map((c) => (c.id === card.id ? { ...c, fsrs } : c)),
-    reviews: reviews.slice(Math.max(0, reviews.length - cap)),
+    reviews: reviews.slice(Math.max(0, reviews.length - reviewCap)),
   };
   return { knowledge: next, rating };
 }
