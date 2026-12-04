@@ -179,9 +179,9 @@ export const TOOL_ICONS: Readonly<Record<ToolIconId, Bitmap>> = {
   /** A song page's fold triangle (ft_1_36 rule 10): pointing right while its rows are folded away, down while they show. */
   folded: art(['w....', 'ww...', 'www..', 'wwww.', 'www..', 'ww...', 'w....']),
   unfolded: art(['wwwwwww', '.wwwww.', '..www..', '...w...']),
-  /** The marks of a link (a curled arrow: the piece again) and a blank (a dashed outline: not written yet) on a song page's row. */
   /** A box with an arrow out of its corner: this button leaves the game for a page in the browser. */
   external: art(['....www', '.....ww', 'ww..w.w', 'w..w..w', 'w.....w', 'w.....w', 'wwwwwww']),
+  /** The marks of a link (a curled arrow: the piece again) and a blank (a dashed outline: not written yet) on a song page's row. */
   link: art(['..www..', '.w...w.', 'w.....w', 'w...w.w', '.....ww', '...wwww', '.......']),
   blank: art(['ww.w.ww', 'w.....w', '.......', 'w.....w', '.......', 'w.....w', 'ww.w.ww']),
   // making a song (ft_1_36 rule 12): add a row, name it, move it
