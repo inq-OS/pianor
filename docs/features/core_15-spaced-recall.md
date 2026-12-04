@@ -3,7 +3,7 @@ id: "core_15"
 title: "Spaced recall: bring back what was learned before it is forgotten"
 scope: "Pure core: recall cards per topic answered on the keys, scheduled by FSRS (ts-fsrs); the rating derived from the first try and the answer time, never asked of the student; credit flowing down the encompassing links so a played piece or an advanced lesson pushes back the reviews it covers; a due queue of a few cards a day"
 effort: "medium"
-status: "slices 1 and 2 built: cards from the three written lessons, the schedule on ts-fsrs, the derived rating, the daily queue, the review log, credit down the encompassing links in the write that adds evidence, and each topic's recall strength for the skill axes; no screen asks the cards yet"
+status: "slices 1 to 3 built: cards from the three written lessons, the schedule on ts-fsrs, the derived rating, the daily queue, the review log, credit down the encompassing links in the write that adds evidence, and each topic's recall strength for the skill axes, and the teacher's own cards; no screen asks the cards yet"
 completeness: 50
 depends_on: ["core_14", "ft_1_39"]
 ---
@@ -29,7 +29,7 @@ AX-0: every card is answered on the keys from the staff or by ear. AX-1: a forgo
 |---|---|---|
 | 1 | Cards from the three written lessons, the schedule on `ts-fsrs`, the rating from first try and time, the queue, the review log | medium |
 | 2 | Credit down the encompassing links | simple |
-| 3 | Cards the teacher writes (with the studio, ft_1_43) | simple |
+| 3 | Cards the teacher writes (with the studio, ft_1_43; the core part is built, the studio is not) | simple |
 | 4 | Fitting the parameters to the player's own log, once a player has a few hundred reviews | medium |
 
 ## Slice 1 as built
@@ -50,6 +50,13 @@ AX-0: every card is answered on the keys from the staff or by ear. AX-1: a forgo
 - Recall strength (`src/core/recall/strength.ts`): `recallStrength` gives each topic's strength at a time, the mean retrievability of its reviewed cards; `currentSkills` gives the skill axes' current values weighted by it (core_14 rule 5). The best values are unchanged (core_14.AC5). `AX-3 provisional:` a topic with no reviewed card keeps full strength.
 - Saves: no change of shape. A credit changes the values of a card's saved schedule.
 
+## Slice 3 as built
+
+- The format (`src/core/recall/teacherCards.ts`): a teacher card is `{ slug, topic, kind, ask }`, `kind` one of `name`, `play`, `hear`, `spot`, `ask` a generator the lessons already make (`step` with semitones and direction, or `majorScale`; `AX-3 provisional:` no others until core_17). `teacherCards` validates it against the topic graph (an unknown topic, kind, generator or args, a bad or repeated slug throws, naming the card) and makes ordinary `RecallCard`s, so the schedule, queue and credit treat them like a lesson's. `AX-3 provisional:` first due the day they are added.
+- Marked as the teacher's: the id is `teacher#<slug>` (`isTeacherCard`, `heldTeacherCards`), `AX-3 provisional:` so the saved shape does not change. `addTeacherCards` adds them as `addCards` does (a card held already keeps its schedule); `removeTeacherCards` removes only a teacher's card and leaves the review log, so nothing earned is lowered.
+- `ProfileService.keepTeacherCards` and `removeTeacherCards` keep or remove them for the active player, checked before any write. No screen calls them.
+- Saves: no change of shape.
+
 ## Acceptance criteria
 
 - **core_15.AC1** A card's next due day follows FSRS from its rating and the days since its last review (a test against `ts-fsrs` with fixed inputs).
@@ -60,6 +67,6 @@ AX-0: every card is answered on the keys from the staff or by ear. AX-1: a forgo
 
 ## TODO
 
-- TODO(builder, R3): slice 3, the teacher's cards, with the studio (ft_1_43); slice 4, fitting FSRS to the player's own review log once it holds a few hundred reviews. The log holds answers only, while credits raise stabilities it does not show: the fitting replays the credits from the evidence or leaves out the intervals a credit stretched.
+- TODO(builder, R3): the studio (ft_1_43) writes the teacher's cards and lists and removes them through `ProfileService.keepTeacherCards` and `removeTeacherCards`; the generators beyond the lessons' two (core_17); slice 4, fitting FSRS to the player's own review log once it holds a few hundred reviews. The log holds answers only, while credits raise stabilities it does not show: the fitting replays the credits from the evidence or leaves out the intervals a credit stretched.
 - TODO(architect, R3): set the rating factors, `dailyCards`, the first review's delay and the log's cap from the first players' review logs.
 - TODO(architect, R3): set the credit numbers (`sameTopic`, `earlyPower`) and settle slice 2's `AX-3 provisional` choices above (the chain, a card never reviewed taking no credit, a credit kept out of the log, full strength for a topic with no reviewed card) from the first players' logs.
