@@ -724,3 +724,11 @@ Check: untestable: no plan file yet; core_16 slice 4 tests that the shipped plan
 A feature is judged by how it makes the student play more and better (AX-0); sight-reading serves that by making new pieces, school pieces above all, quicker to learn and less of a chore, and its numbers are never the game's measure of success.
 
 Check: untestable: a statement of purpose, held by the feature files and the architect's reviews.
+
+## d336
+
+**Key lighting is a help the teacher governs in teaching runs and the player alone governs on standalone pieces; it is off in a teaching run until the teacher offers it, and the student can always switch it off.** Features: ft_Y_06, ft_1_32, ft_1_21, core_16.
+
+A teaching run is one a teacher's tool starts or governs (a learning run, a character's teach or tug, the autotrainer's walk, a plan node); a standalone piece is never limited, at any level. The teacher's policy is per player: offer it or not, per character, up to a player level, per piece (both ways), and a sanctuary that offers it after N wrong presses in a bar or a piece. The teacher only offers; the light is the student's own switch. The levels' rule (nothing is locked) stands: a limit is the teacher's setting, never a default.
+
+Check: untestable: no policy yet; ft_Y_06.AC6 to AC8 test it when slice 1 is built.

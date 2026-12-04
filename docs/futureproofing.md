@@ -57,7 +57,7 @@ One audio-clock-based song time inside the core, in ticks; the io layer converts
 |---|---|---|
 | Tempo mode, rhythm scoring | `PlayMode` strategy (`TempoMode` built, core_01); note events carry timing; tempo map in chart; timing windows and the song transport built | Rhythm scoring beyond the tug's Tempo levels |
 | Challenges with characters (d129, d290) | Domain events; `PhraseResult`; the tug's rules and the characters are data with schemas and versions; one tug record per finished tug in the save (d290) | More characters and their tugs (ft_1_21, ft_1_22) |
-| Key lighting, hints | `KeyLightOutput` interface; hints are an options object with a cost in results | Real EZ-220 lighting until ft_0_01 verifies it |
+| Key lighting, hints | `KeyLightOutput` interface; hints are an options object with a cost in results; one pure availability function (device, run kind, teacher's policy, player's switch) that every screen asks (d336, d337) | Real EZ-220 lighting until the silent-light check passes |
 | Accompaniment / backing tracks | `tracks[]` with roles; audio engine plays non-played tracks | Accompaniment generation |
 | Bass clef, grand staff, accidentals, key signatures | Spelled pitch, clef per track, key signature map; layout function written clef-aware | Grand staff in ft_0_15 (done); accidentals and key signatures later |
 | Two-hand play and its bonus | `tracks[]` with `hand`; steps group notes across play tracks; results shared by bar, phrase and piece | Per-hand stats, `bothHandsMultiplier` and the together window (ft_0_10 and ft_0_15, done) |
