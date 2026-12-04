@@ -119,6 +119,8 @@ export interface PlaySessionOptions {
    * the note it stood on; `nowMs` is the clock now. Keys that would finish the piece are not picked up (`resumed` false).
    */
   resume?: { keys: readonly NoteEvent[]; nowMs: number };
+  /** The sanctuary's count carried from the run before in this visit (`sanctuaryNow`); a new visit starts at none. */
+  sanctuaryCount?: SanctuaryCount;
   /**
    * Key-light hints (ft_Y_06): the player's settings, where the awaited key is lit, and whether it can be seen now (the
    * on-screen keyboard shown); a light nobody could see is not lit and costs nothing. Left out: no key is lit.
@@ -194,7 +196,14 @@ export class PlaySession {
   /** This pass's key lights (ft_Y_06): the wrong presses on the awaited note, and whether a key was lit. */
   private keyLightPlay: KeyLightPlay = startKeyLightPlay();
   /** The wrong presses in the current bar (or piece) for the teacher's sanctuary (ft_Y_06 rule 6). */
-  private sanctuaryCount: SanctuaryCount = startSanctuaryCount();
+  private sanctuaryCount: SanctuaryCount;
+  /** The sanctuary's count so far, carried to the next run of the same visit (a wrong press ends a learning run). */
+  get sanctuaryNow(): SanctuaryCount {
+    return this.sanctuaryCount;
+  }
+
+  /** `destroy()` ran: nothing may light a key after it (a policy read that came in late). */
+  private destroyed = false;
   private wrongTimer: Phaser.Time.TimerEvent | null = null;
   private messageTimer: Phaser.Time.TimerEvent | null = null;
   /** Wait mode: every key the judge heard in this pass, in order (`passKeys`). */
@@ -208,6 +217,7 @@ export class PlaySession {
     this.chart = this.play.chart;
     this.hints = options.hints ?? { noteNames: false, fingers: false };
     this.lastWrong = options.wrongKey ?? null;
+    this.sanctuaryCount = options.sanctuaryCount ?? startSanctuaryCount();
     this.scoreView = options.tempo?.scoreView ?? 'colour';
     const tempo = options.tempo;
     // a looped section's next lap goes on at `startAtMs` with no count-in: the clock was already running; a start on the
@@ -327,6 +337,7 @@ export class PlaySession {
 
   /** Light again from the state as it is: the teacher's policy was read after the first key was awaited. */
   relightKeys(): void {
+    if (this.destroyed) return;
     this.lightAwaited(this.controllerNow.getState());
   }
 
@@ -706,6 +717,7 @@ export class PlaySession {
 
   /** On shutdown: the judge stops listening, the timers stop and the staff goes. */
   destroy(): void {
+    this.destroyed = true;
     this.controllerNow.dispose();
     this.options.keyLights?.output.setLitKeys([]);
     this.wrongTimer?.remove();
