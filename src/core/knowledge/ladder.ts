@@ -82,7 +82,7 @@ function factsOf(knowledge: Knowledge, ctx: LadderContext): Map<TopicId, TopicFa
   return facts;
 }
 
-/** The highest rung whose rule holds for these facts. */
+/** The highest rung whose rule holds for these facts. `AX-3 provisional:` a rung needs no lower one first. */
 function rungFrom(f: TopicFacts, rules: LadderRules): Mastery {
   const t = f.totals;
   if ((t.test?.bestShare ?? 0) >= rules.mastered.test.share || (t.teacher?.bestMark ?? 0) >= rules.mastered.teacher.mark) return 'mastered';

@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import progressionJson from '../../content/curriculum/progression.json';
 import curriculumV1 from '../fixtures/saves/documents/curriculum.v1.json';
 import knowledgeV1 from '../fixtures/saves/documents/knowledge.v1.json';
+import knowledgeV1Ladder from '../fixtures/saves/documents/knowledge.v1.ladder.json';
 import practiceLogV1 from '../fixtures/saves/documents/practiceLog.v1.json';
 import profileV1 from '../fixtures/saves/documents/profile.v1.json';
 import profileV2 from '../fixtures/saves/documents/profile.v2.json';
@@ -65,7 +66,7 @@ describe('core_11.AC1: a player is five documents, each with its own version', (
   });
 
   it('core_14.AC6 golden: each current fixture reads and writes back byte for byte', () => {
-    const cases = [[profileDocument(), profileV2], [practiceLogDocument, practiceLogV1], [worldDocument, worldV1], [curriculumDocument, curriculumV1], [knowledgeDocument, knowledgeV1]] as const;
+    const cases = [[profileDocument(), profileV2], [practiceLogDocument, practiceLogV1], [worldDocument, worldV1], [curriculumDocument, curriculumV1], [knowledgeDocument, knowledgeV1], [knowledgeDocument, knowledgeV1Ladder]] as const;
     for (const [doc, fixture] of cases) {
       const value = (doc as typeof worldDocument).parse(JSON.stringify(fixture));
       expect(pretty((doc as typeof worldDocument).serialize(value)), doc.name).toBe(fileText(fixture));
@@ -79,6 +80,14 @@ describe('core_11.AC1: a player is five documents, each with its own version', (
     expect(worldDocument.parse(null)).toEqual({ flags: [], items: [], met: {}, teacherVisits: [] });
     expect(curriculumDocument.parse(null)).toEqual({ base: 85, pieces: [], calendar: [] });
     expect(practiceLogDocument.parse(null)).toEqual({ bars: [] });
+  });
+
+  it('core_14.AC4 core_14.AC5 the ladder and the axes\' best values are optional fields of version 1: a document without them reads with none, and a wrong rung is refused', () => {
+    expect(knowledgeDocument.parse(JSON.stringify(knowledgeV1))).not.toHaveProperty('ladder');
+    expect(knowledgeDocument.parse(JSON.stringify(knowledgeV1))).not.toHaveProperty('skillBest');
+    expect(knowledgeDocument.parse(JSON.stringify(knowledgeV1Ladder))).toMatchObject({ ladder: { D1: 'practised' }, skillBest: { reading: 27 } });
+    expect(readDocument(knowledgeDocument, JSON.stringify({ ...knowledgeV1Ladder, ladder: { D1: 'new' } }))).toMatchObject({ ok: false });
+    expect(readDocument(knowledgeDocument, JSON.stringify({ ...knowledgeV1Ladder, skillBest: { ear: 101 } }))).toMatchObject({ ok: false });
   });
 
   it('core_14.AC6 a filled knowledge document goes round, a missing one is empty, and a wrong one is refused with a reason', () => {

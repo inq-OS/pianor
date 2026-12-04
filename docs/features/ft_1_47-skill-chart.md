@@ -3,7 +3,7 @@ id: "ft_1_47"
 title: "The skill chart: a radar of what the student can do"
 scope: "A radar chart of the skill axes (reading, rhythm, technique, ear, theory, repertoire) from core_14: a solid shape of the best values, which never shrinks, and a dotted ring of today's values as recall fades; on the player's card in the room and on the teacher's screen, with each axis opening what feeds it"
 effort: "simple"
-status: "first slice built on today's data (rule 6: the card and the teacher's Skills page); the table of core_14 to come"
+status: "first slice built on today's data (rule 6: the card and the teacher's Skills page); core_14's skills table and axes are built, the chart is not yet fed from them"
 completeness: 30
 depends_on: ["core_14", "ft_1_20", "ft_1_26"]
 ---
