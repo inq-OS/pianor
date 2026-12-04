@@ -354,7 +354,7 @@ test.describe('piece editor (preliminary)', () => {
         const scene = window.__game.scene.getScene('editor') as unknown as {
           px: { scale: number; width: number }; scale: { height: number }; mainRows: number; staffTop: number; staffHeight: number; mainTop: number;
           layout: { fits: boolean; staffSpace: number }; buttons: { rect: Box; objects: { text?: string }[]; options: { tooltip?: string } }[];
-          root: { list: { pixelText?: boolean; visible: boolean; text: string; x: number; y: number; width: number; height: number }[] };
+          root: { list: { pixelText?: boolean; sharpText?: boolean; visible: boolean; text: string; x: number; y: number; width: number; height: number }[] };
         };
         const s = scene.px.scale;
         // the staff's rows in the main area; the band's cells lie under it
@@ -365,7 +365,7 @@ test.describe('piece editor (preliminary)', () => {
         const barStep = (b: { options: { tooltip?: string } }) => /^(Four bars|Neli takti)/.test(b.options.tooltip ?? '');
         const boxes: { name: string; box: Box }[] = [
           ...scene.buttons.filter((b) => !barStep(b)).map((b, i) => ({ name: name(b, i), box: b.rect })),
-          ...scene.root.list.filter((o) => o.pixelText === true && o.visible && o.text !== '').map((o) => ({ name: `"${o.text}"`, box: { x: o.x, y: o.y, width: o.width, height: o.height } })),
+          ...scene.root.list.filter((o) => (o.pixelText === true || o.sharpText === true) && o.visible && o.text !== '').map((o) => ({ name: `"${o.text}"`, box: { x: o.x, y: o.y, width: o.width, height: o.height } })),
         ].filter((b) => b.box.y >= 0);
         const problems: string[] = [];
         const overlaps = (a: Box, b: Box) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;

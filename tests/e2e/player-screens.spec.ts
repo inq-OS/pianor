@@ -351,11 +351,11 @@ test.describe('admin page (ft_1_07.AC6, AC15)', () => {
       await waitForScene(page, key);
       const clash = await page.evaluate((k) => {
         type Box = { left: number; top: number; right: number; bottom: number };
-        type Text = { pixelText?: boolean; visible: boolean; text: string; x: number; y: number; scaleX: number; scaleY: number; letterBox: Box };
+        type Text = { pixelText?: boolean; sharpText?: boolean; visible: boolean; text: string; x: number; y: number; scaleX: number; scaleY: number; letterBox: Box };
         const scene = window.__game.scene.getScene(k) as unknown as { root: { list: Text[] }; toolbarButtons: { back: { box: { x: number; y: number; width: number; height: number } } | null } };
         const back = scene.toolbarButtons.back!.box;
         return scene.root.list
-          .filter((o) => o.pixelText === true && o.visible && o.text.trim() !== '')
+          .filter((o) => (o.pixelText === true || o.sharpText === true) && o.visible && o.text.trim() !== '')
           .filter((o) => o.x + o.letterBox.left * o.scaleX < back.x + back.width && back.x < o.x + o.letterBox.right * o.scaleX && o.y + o.letterBox.top * o.scaleY < back.y + back.height && back.y < o.y + o.letterBox.bottom * o.scaleY)
           .map((o) => o.text);
       }, key);
@@ -413,13 +413,13 @@ test.describe('admin page (ft_1_07.AC6, AC15)', () => {
       await page.keyboard.press('Enter');
       await expect.poll(async () => (await sceneTexts(page, 'name')).length).toBeGreaterThan(1);
       const placed = await page.evaluate(() => {
-        type Text = { pixelText?: boolean; visible: boolean; text: string; x: number; y: number; scaleX: number; scaleY: number; letterBox: { left: number; top: number; right: number; bottom: number } };
+        type Text = { pixelText?: boolean; sharpText?: boolean; visible: boolean; text: string; x: number; y: number; scaleX: number; scaleY: number; letterBox: { left: number; top: number; right: number; bottom: number } };
         const scene = window.__game.scene.getScene('name') as unknown as { root: { list: Text[] }; plateBox: { x: number; y: number; w: number; h: number; rule: number } };
         const p = scene.plateBox;
         const inside = { left: p.x + p.rule, top: p.y + p.rule, right: p.x + p.w - p.rule, bottom: p.y + p.h - p.rule };
         return scene.root.list
           // the ask stands above the plate (ft_1_07): only the writing on the plate counts here
-          .filter((o) => o.pixelText === true && o.visible && o.text.trim() !== '' && o.text !== 'TUVI' && o.y >= p.y)
+          .filter((o) => (o.pixelText === true || o.sharpText === true) && o.visible && o.text.trim() !== '' && o.text !== 'TUVI' && o.y >= p.y)
           .map((o) => {
             const box = { left: o.x + o.letterBox.left * o.scaleX, top: o.y + o.letterBox.top * o.scaleY, right: o.x + o.letterBox.right * o.scaleX, bottom: o.y + o.letterBox.bottom * o.scaleY };
             return { text: o.text, inside: box.left >= inside.left && box.top >= inside.top && box.right <= inside.right && box.bottom <= inside.bottom };

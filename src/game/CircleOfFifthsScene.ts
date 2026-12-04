@@ -20,8 +20,7 @@ import { STAFF_FONT } from './ui/staff/staffFont';
 import { ICONS } from './ui/pixel/iconArt';
 import { ACCIDENTAL_ICONS, signatureIcon } from './ui/pixel/lengthArt';
 import { C, css, PALETTE } from './ui/pixel/palette';
-import { drawnText, renderText } from './ui/pixel/font';
-import { PixelImage, PixelText } from './ui/pixel/PixelObjects';
+import { PixelImage } from './ui/pixel/PixelObjects';
 import { PixelScene, type ToolbarItem } from './ui/pixel/PixelScene';
 import { BAR_BUTTON_HEIGHT } from './ui/pixel/playBars';
 import { TOOL_ICONS } from './ui/pixel/toolArt';
@@ -52,6 +51,8 @@ const VELOCITY = 80;
  */
 export class CircleOfFifthsScene extends PixelScene {
   protected override framed = false;
+  /** The application layer (d338): the key's name, the helm's names and counts and the buttons' words in the sharp text. */
+  protected override sharpText = true;
   private pieceKey: CircleKey | null = null;
   private choosing = false;
   private selected: { step: number; ring: CircleRing } = { step: 0, ring: 'major' };
@@ -333,7 +334,7 @@ export class CircleOfFifthsScene extends PixelScene {
     // beside the wheel: the chosen key's name, a Listen button, and its scale on a staff with its signature
     const title = keyName(this.selectedKey.fifths, this.selectedKey.mode, naming);
     // keepCase: the key's name is written as on the circle, the small letter of a minor key included
-    const heading = new PixelText(this, 0, 0, title, { color: C.ink, keepCase: true });
+    const heading = this.sceneText(0, 0, title, { color: C.ink, keepCase: true });
     // opened to choose (rule 8): a tick with the signature for each spelling of the step chosen, sharps first; two where the
     // step has two (F sharp or G flat), so every one of the fifteen signatures can be set
     const ticks = (this.choosing ? spellingsOf(this.selected.step).sort((x, y) => y - x) : []).map((fifths) => {
@@ -349,7 +350,7 @@ export class CircleOfFifthsScene extends PixelScene {
     const otherTitle = other && keyName(other.fifths, other.mode, naming);
     const swapLabel = otherShort === null ? null : t('circle.also', { key: otherShort });
     const layout = circlePanelLayout({ width, rows: this.mainRows }, {
-      heading: { w: heading.width, h: heading.height }, swap: swapLabel === null ? null : swapWidth(naming),
+      heading: { w: heading.width, h: heading.height }, swap: swapLabel === null ? null : swapWidth(naming, (label) => this.textWidth(label)),
       ticks: ticks.map((tick) => tick.width), wheelMargin: WHEEL_MARGIN, button: { w: 22, h: BAR_BUTTON_HEIGHT },
     });
     this.parchmentCard(layout.panel);
@@ -453,7 +454,7 @@ export class CircleOfFifthsScene extends PixelScene {
   private name(value: string, at: { x: number; y: number }, color: number, dim: number | null = null): void {
     const lines = value.split('/');
     lines.forEach((line, i) => {
-      const text = new PixelText(this, 0, 0, withFlat(line), { color: i === dim ? C.brown : color, keepCase: true });
+      const text = this.sceneText(0, 0, withFlat(line), { color: i === dim ? C.brown : color, keepCase: true });
       text.setPosition(Math.round(at.x - text.width / 2), Math.round(at.y - 3 + (i - (lines.length - 1) / 2) * 8));
       this.root.add(text);
     });
@@ -462,7 +463,7 @@ export class CircleOfFifthsScene extends PixelScene {
   /** The count of sharps or flats on its brass plate: the number and the sign, both counts at the bottom side by side; a 0 for C major and a minor, so no plate is empty. */
   private signs(signs: readonly { count: number; alter: number }[], at: { x: number; y: number }): void {
     const parts = signs.map((sign) => ({
-      digit: new PixelText(this, 0, 0, String(sign.count), { color: C.ink, keepCase: true }),
+      digit: this.sceneText(0, 0, String(sign.count), { color: C.ink, keepCase: true }),
       icon: sign.alter === 0 ? null : recolor(sign.alter > 0 ? ACCIDENTAL_ICONS.sharp : ACCIDENTAL_ICONS.flat, { [C.white]: C.ink }),
     }));
     const gap = 4;
@@ -496,11 +497,8 @@ function chordNotes(k: number): number[] {
  * The switch's width, the same for every key ("also G♭", "also F♯", "also c♯", ...): as wide as its widest label, so the
  * piece maker's ticks after it stand still when the label changes.
  */
-function swapWidth(naming: NoteNaming): number {
-  const widths = [-7, -6, -5, 5, 6, 7].flatMap((fifths) => (['major', 'minor'] as const).map((mode) => {
-    const label = t('circle.also', { key: keyTonic(fifths, mode, naming, language()) });
-    return renderText(drawnText(label, true), { color: C.ink }).width;
-  }));
+function swapWidth(naming: NoteNaming, measure: (label: string) => number): number {
+  const widths = [-7, -6, -5, 5, 6, 7].flatMap((fifths) => (['major', 'minor'] as const).map((mode) => measure(t('circle.also', { key: keyTonic(fifths, mode, naming, language()) }))));
   return Math.max(...widths) + 10;
 }
 

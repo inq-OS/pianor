@@ -18,12 +18,12 @@ async function overflowing(page: Page, key: string): Promise<string[]> {
 /** Texts in the pixel font that run past the bottom or the right edge of the screen. */
 async function offScreen(page: Page, key: string): Promise<string[]> {
   return page.evaluate((k) => {
-    const scene = window.__game.scene.getScene(k) as unknown as { px: { width: number; height: number; scale: number }; scale: { height: number }; root: { list: { pixelText?: boolean; visible: boolean; text: string; x: number; y: number; width: number; height: number }[] } };
+    const scene = window.__game.scene.getScene(k) as unknown as { px: { width: number; height: number; scale: number }; scale: { height: number }; root: { list: { pixelText?: boolean; sharpText?: boolean; visible: boolean; text: string; x: number; y: number; width: number; height: number }[] } };
     // the band (ft_1_20) lies under the main area: the screen runs on to the canvas's foot
     const bottom = Math.floor(scene.scale.height / scene.px.scale);
     return scene.root.list
       // a picture button keeps its name as a hidden label: only what is drawn counts
-      .filter((o) => o.pixelText === true && o.visible && o.text !== '' && (o.y + o.height > bottom || o.x + o.width > scene.px.width))
+      .filter((o) => (o.pixelText === true || o.sharpText === true) && o.visible && o.text !== '' && (o.y + o.height > bottom || o.x + o.width > scene.px.width))
       .map((o) => `${k}: "${o.text}" runs off the screen`);
   }, key);
 }
@@ -87,13 +87,13 @@ test.describe('button labels on the laptop full screen (d105)', () => {
 /** Drawn texts whose letters (their letter boxes) overlap another text, or run onto a button they are not the label of. */
 async function overlapping(page: Page, key: string): Promise<string[]> {
   return page.evaluate((k) => {
-    type Text = { pixelText?: boolean; visible: boolean; text: string; x: number; y: number; scaleX: number; scaleY: number; letterBox: { left: number; top: number; right: number; bottom: number } };
+    type Text = { pixelText?: boolean; sharpText?: boolean; visible: boolean; text: string; x: number; y: number; scaleX: number; scaleY: number; letterBox: { left: number; top: number; right: number; bottom: number } };
     type Box = { left: number; top: number; right: number; bottom: number };
     const scene = window.__game.scene.getScene(k) as unknown as { root: { list: Text[] }; buttons: { objects: unknown[]; box: { x: number; y: number; width: number; height: number } }[] };
     const hit = (a: Box, b: Box) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
     const own = new Set(scene.buttons.flatMap((b) => b.objects));
     const texts = scene.root.list
-      .filter((o) => o.pixelText === true && o.visible && o.text !== '')
+      .filter((o) => (o.pixelText === true || o.sharpText === true) && o.visible && o.text !== '')
       .map((o) => ({ text: o.text, free: !own.has(o), box: { left: o.x + o.letterBox.left * o.scaleX, top: o.y + o.letterBox.top * o.scaleY, right: o.x + o.letterBox.right * o.scaleX, bottom: o.y + o.letterBox.bottom * o.scaleY } }));
     const found: string[] = [];
     texts.forEach((a, i) => texts.slice(i + 1).forEach((b) => {

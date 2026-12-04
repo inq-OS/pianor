@@ -350,13 +350,14 @@ export async function waitForScene(page: Page, key: string): Promise<void> {
  */
 export async function sceneTexts(page: Page, key: string): Promise<string[]> {
   return page.evaluate((k) => {
-    type Node = { type: string; text?: string; pixelText?: boolean; visible: boolean; list?: Node[] };
+    type Node = { type: string; text?: string; pixelText?: boolean; sharpText?: boolean; visible: boolean; list?: Node[] };
     const found: string[] = [];
     const visit = (nodes: Node[]) => {
       for (const o of nodes) {
         if (!o.visible) continue;
-        if ((o.type === 'Text' || o.pixelText === true) && typeof o.text === 'string') found.push(o.text);
-        if (o.type === 'Container' && o.list) visit(o.list);
+        if ((o.type === 'Text' || o.pixelText === true || o.sharpText === true) && typeof o.text === 'string') found.push(o.text);
+        // a sharp text (d338) is one text, its runs inside it are not read again
+        if (o.type === 'Container' && o.list && o.sharpText !== true) visit(o.list);
       }
     };
     visit(window.__game.scene.getScene(k).children.list as Node[]);
@@ -373,7 +374,7 @@ export function misplacedWriting(page: Page, key: string): Promise<string[]> {
   return page.evaluate((k) => {
     type Box = { left: number; top: number; right: number; bottom: number };
     type Rect = { x: number; y: number; w: number; h: number };
-    type Text = { pixelText?: boolean; visible: boolean; text: string; x: number; y: number; scaleX: number; scaleY: number; letterBox: Box };
+    type Text = { pixelText?: boolean; sharpText?: boolean; visible: boolean; text: string; x: number; y: number; scaleX: number; scaleY: number; letterBox: Box };
     type Button = { objects: unknown[]; box: { x: number; y: number; width: number; height: number } } | null;
     const scene = window.__game.scene.getScene(k) as unknown as { root: { list: Text[] }; toolbarButtons: { back: Button; settings: Button }; bookShown: { book: Rect; pages: Rect[] } | null; mainRows: number };
     const hit = (a: Box, b: Box) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
@@ -383,7 +384,7 @@ export function misplacedWriting(page: Page, key: string): Promise<string[]> {
     const own = new Set(corners.flatMap((b) => b.objects));
     const out: string[] = [];
     for (const o of scene.root.list) {
-      if (o.pixelText !== true || !o.visible || o.text.trim() === '' || own.has(o)) continue;
+      if ((o.pixelText !== true && o.sharpText !== true) || !o.visible || o.text.trim() === '' || own.has(o)) continue;
       const box = { left: o.x + o.letterBox.left * o.scaleX, top: o.y + o.letterBox.top * o.scaleY, right: o.x + o.letterBox.right * o.scaleX, bottom: o.y + o.letterBox.bottom * o.scaleY };
       for (const c of corners) if (hit(box, { left: c.box.x, top: c.box.y, right: c.box.x + c.box.width, bottom: c.box.y + c.box.height })) out.push(`"${o.text}" under a corner box`);
       // the band's cells under the main area lie over the book's foot, not on it

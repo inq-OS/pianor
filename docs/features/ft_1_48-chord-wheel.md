@@ -21,7 +21,7 @@ A supplement to the circle of fifths (ft_1_28) on the same helm, never a second 
 4. **Chords leading in.** A major key's II and III (V of V, V of vi) and a minor key's V (the harmonic minor's dominant) are edged in red beside the frame with their numerals; they play as major chords and their seventh is the dominant seventh.
 5. **The staff.** Beside the wheel the key's chords stand in place of its scale: eight quarter-note triads in two bars (I to vii°, then I an octave up) with the key signature, each with its numeral under it (`keyChordChart`, `circleChordLayout`). Turning the wheel never moves or resizes that staff.
 6. **Playing.** A framed or marked cell clicked plays its chord and lights it gold (a framed one with the cursor on the staff); a click on a framed cell's seventh label plays the seventh. A cell outside the frame clicked turns the wheel to its key (a major's major key, a minor's minor key). Listen or Enter play the row of the key's chords; the arrows work as on the circle. Keys played on the piano that make a framed or marked chord or its seventh, in any inversion and octave, light its cell; the game plays nothing over them, and a single key does not choose a key while the chord wheel is on. Nothing is judged or saved.
-7. **Text.** The wheel's words are symbols (d312) in the shipped clear font, not the pixel font (d288). No save change and no new string key.
+7. **Text.** The wheel's words are symbols (d312) in the shipped clear font, not the pixel font (d288); the circle and chord wheel are of the application layer (d338), so the key's name, the helm's names and counts and the buttons' words and tooltips are sharp too (`sharpText` in `PixelScene`, `SharpText`), a flat or sharp sign in them keeping its pixel glyph. No save change and no new string key.
 
 ## Acceptance criteria
 
@@ -34,5 +34,6 @@ A supplement to the circle of fifths (ft_1_28) on the same helm, never a second 
 ## TODO
 
 - TODO(architect, R2): AX-3 provisional: the chord wheel off at every opening; the natural minor's chords for a minor key, with only its V marked; the marked cells show no seventh label (played on the piano they light).
+- TODO(architect, R2): AX-3 provisional: the sharp text (`SharpText`, d338) has capitals as tall as the pixel font's (7 cells) and its lines 11 cells apart, so a screen switched keeps its layout; it is drawn as written in Estonian too, with no small capitals (d086 is the pixel font's); its shadow is one fine pixel; the frame (toolbar, corners, band, bubble) and every symbol stay pixel on a sharp screen. Switched so far: the password gates and changes, settings, credits, the circle and chord wheel.
 - TODO(architect, R2): a key on the computer keyboard (or a played gesture) that turns the chord wheel on and off, so a student at the piano need not reach for the mouse; the letters and Tab are taken by the computer keyboard's piano and the focus keys.
 - IDEA(architect, Later): the wheel turning to the new key in a short animation; a hover look on the hub that says it switches the chords; ninths and other extensions on a second press of the seventh's label.

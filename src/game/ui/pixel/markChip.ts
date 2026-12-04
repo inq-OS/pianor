@@ -8,10 +8,14 @@ import { drawnText, renderMarks, renderText } from './font';
 import { panelBitmap } from './frames';
 import { C } from './palette';
 
-const PAD = 3;
+/** The paper plate's margin round the marks, in art pixels. */
+export const CHIP_PAD = 3;
+const PAD = CHIP_PAD;
+/** The marks that keep the colour of their meaning in a chip: the ✓ dark green, the ✗ red. */
+export const MARK_ACCENTS: Readonly<Record<string, number>> = { '✓': C.leafDark, '✗': C.red };
 
 export function markChipBitmap(text: string, zoom = 2): Bitmap {
-  const marks = renderMarks(drawnText(text), C.ink, { '✓': C.leafDark, '✗': C.red });
+  const marks = renderMarks(drawnText(text), C.ink, MARK_ACCENTS);
   const big = createBitmap(marks.width * zoom, marks.height * zoom);
   for (let y = 0; y < big.height; y++) {
     for (let x = 0; x < big.width; x++) big.pixels[y * big.width + x] = marks.pixels[Math.floor(y / zoom) * marks.width + Math.floor(x / zoom)]!;

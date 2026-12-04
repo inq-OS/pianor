@@ -23,6 +23,7 @@ import type { ToolbarItem } from './ui/pixel/PixelScene';
 import type { PieceRecord } from '../core/progression';
 import { C } from './ui/pixel/palette';
 import { PixelBar, PixelButton, PixelImage, PixelText, pixelStars } from './ui/pixel/PixelObjects';
+import type { SceneText } from './ui/pixel/SharpText';
 import { PixelScene } from './ui/pixel/PixelScene';
 import { STAR_FULL } from './ui/pixel/sprites';
 import { GRADE_STARS } from '../core/scoring/stars';
@@ -828,7 +829,7 @@ export class MenuScene extends PixelScene {
     });
     // the signs, outward: the pencil, the bubble, the days and bar with the hat, the prizes at the line's end
     let cursor = signsStart;
-    const signImages: PixelImage[] = [];
+    const signImages: (PixelImage | SceneText)[] = [];
     const sign = (bitmap: Bitmap, name: string): PixelImage => {
       const image = new PixelImage(this, flip(cursor, bitmap.width), top + Math.floor((line - bitmap.height) / 2), bitmap).setName(name);
       this.root.add(image);
@@ -879,7 +880,7 @@ export class MenuScene extends PixelScene {
   }
 
   /** A curriculum piece's days left, over a bar of how near the deadline is, at `cursor` on the title's line, before its hat. */
-  private daysSign(mark: CurriculumMark, days: string | null, daysWidth: number, card: { top: number; cursor: number; flip: (x: number, w?: number) => number }, into: PixelImage[]): void {
+  private daysSign(mark: CurriculumMark, days: string | null, daysWidth: number, card: { top: number; cursor: number; flip: (x: number, w?: number) => number }, into: (PixelImage | SceneText)[]): void {
     if (days === null) return;
     const { top, cursor, flip } = card;
     const label = this.label(flip(cursor, measure(drawnText(days))), top, days, C.featherStreak);

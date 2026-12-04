@@ -57,7 +57,7 @@ src/
     sight/               First sight (ft_1_49): composing a passage, its measures, the staircase, its XP, the per-player log and counting a round
     random.ts, issues.ts Seeded random numbers; schema problems as readable lines
     upgrade.ts, median.ts The schemaVersion loop every saved format shares (charts, profiles); the median
-    text/                String keys, wrong-note feedback wording, the Free play rundown lines
+    text/                String keys, wrong-note feedback wording, the Free play rundown lines, the sharp text's measures
   io/                    hardware and browser APIs behind small interfaces
     midi/                Raw Web MIDI in, hot-plug, key-light output (a null one until ft_0_01 verifies it)
     audio/               Web Audio: sampled piano, metronome, the song clock
@@ -70,6 +70,7 @@ src/
                          the trainers, the admin pages, and the dev-only StaffDemo and ArtDemo; scenes.ts lists
                          every scene key with the data its init takes, and startScene checks both (Esc goes through back())
     ui/pixel/            The pixel-art kit: palette, font, sprites, PixelScene (base of every scene; topBar for the play screens), PixelObjects
+                         SharpText: the application layer's words in the shipped clear font on the pixel font's rows (d338); a screen opts in with `sharpText`
     ui/pixel/paint/      Painting a picture from a set in metres: ray caster, painter (light, shadow, outline), materials,
                          noise, and bringing full colour down to a palette (d111). No Phaser, no DOM: it runs in Node at build time
     ui/pixel/keri/       Keri's painted pictures: the room (roomSet, roomPicture), the map (mapPicture), the knoll

@@ -32,8 +32,9 @@ import { REGISTER, registerLayout, type RegisterLayout } from '../../../core/lay
 import { bookPages } from '../../../core/layout/bookPages';
 import { contextOf, MIDI_CHANGED } from '../../context';
 import { motionAllowed } from '../../motion';
-import { CAP_HEIGHT, measure, drawnText, wrap } from './font';
-import { markChipBitmap, markTipBitmap } from './markChip';
+import { CAP_HEIGHT, measure, drawnText, wrap, type TextOptions } from './font';
+import { CHIP_PAD, MARK_ACCENTS, markChipBitmap, markTipBitmap } from './markChip';
+import { SharpText, sharpMeasure, sharpWrap, type SceneText } from './SharpText';
 import type { WindWay } from './paint/motion';
 import { cloudX, fadeWeights, type CloudCourse } from './windMotion';
 import { STILL_AIR, type Air } from './windField';
@@ -320,6 +321,35 @@ export abstract class PixelScene extends Phaser.Scene {
   private menu: { container: Phaser.GameObjects.Container; buttons: PixelButton[]; focusBefore: FocusBefore; bubble?: boolean; reopen?: (focus: string | undefined) => void; ring?: PixelButton[]; previews?: ((on: boolean) => void)[]; slider?: OpenSlider } | null = null;
   /** F1 in the piece maker: every band item with a key shows it in its corner. */
   protected shortcutsShown = false;
+  /**
+   * A screen of the application layer (d338) sets this: its words (`label`, the buttons' labels and tooltips, the marks,
+   * the top bar's title) are drawn in the shipped clear font (`SharpText`, d288) in place of the pixel font, at the same
+   * places and sizes. The frame (the toolbar, the corners, the band) and the bubble keep the pixel font until the maintainer
+   * places them in a layer. AX-3 provisional: one switch per screen, its symbols still pixel art.
+   */
+  protected sharpText = false;
+  /** True while the frame is drawn (`drawFrame`): its words stay in the pixel font on a sharp screen too. */
+  private framing = false;
+
+  /** Whether the words drawn now are sharp: on a sharp screen (`sharpText`), outside its frame. */
+  protected get sharp(): boolean {
+    return this.sharpText && !this.framing;
+  }
+
+  /** How wide `value` is drawn on one line by `label`, in art pixels: in the sharp text on a sharp screen, else in the pixel font. */
+  protected textWidth(value: string): number {
+    return this.sharp ? sharpMeasure(value) : measure(drawnText(value));
+  }
+
+  /** A text at (`x`, `y`) in `style`, sharp on a sharp screen (`sharp`), else in the pixel font; not yet added to `root`. */
+  protected sceneText(x: number, y: number, value: string, style: TextOptions): SceneText {
+    return this.sharp ? new SharpText(this, x, y, value, style, this.root.scaleX) : new PixelText(this, x, y, value, style);
+  }
+
+  /** `value` broken into lines no wider than `maxWidth` art pixels as `label` draws it (each line as given to `label`). */
+  protected textLines(value: string, maxWidth: number): string[] {
+    return this.sharp ? sharpWrap(value, maxWidth) : wrap(drawnText(value), maxWidth);
+  }
   /** The band's buttons by their key, as last drawn: a key opens its item's menu from the item. */
   protected shortcutButtons = new Map<string, PixelButton>();
 
@@ -328,9 +358,10 @@ export abstract class PixelScene extends Phaser.Scene {
    * `maxWidth` wraps it (in art pixels, before the doubling). `y` is the top of the capitals: every letter, Õ Ä Ö Ü with
    * their marks too, fits the capital height (d086).
    */
-  protected label(x: number, y: number, value: string, color: number = C.white, options: { big?: boolean; maxWidth?: number; shadow?: boolean } = {}): PixelText {
+  protected label(x: number, y: number, value: string, color: number = C.white, options: { big?: boolean; maxWidth?: number; shadow?: boolean } = {}): SceneText {
     const ink = this.inkWriting;
-    const text = new PixelText(this, x, y, value, { color: ink ? inkOf(color) : color, ...(options.shadow === false || ink ? {} : { shadow: C.groove }), ...(options.maxWidth ? { maxWidth: options.maxWidth } : {}) });
+    const style = { color: ink ? inkOf(color) : color, ...(options.shadow === false || ink ? {} : { shadow: C.groove }), ...(options.maxWidth ? { maxWidth: options.maxWidth } : {}) };
+    const text = this.sceneText(x, y, value, style);
     if (options.big) text.setScale(2);
     this.root.add(text);
     return text;
@@ -343,12 +374,30 @@ export abstract class PixelScene extends Phaser.Scene {
    */
   /** A one-time tip naming a mark (`markTipFor`, d312) on a paper plate in ink, centred on `cx`, its top at `y`. */
   protected markTipAt(cx: number, y: number, text: string): void {
+    if (this.sharp) {
+      // the same paper plate, the words sharp on it (d338)
+      const words = new SharpText(this, 0, 0, text, { color: C.ink }, this.root.scaleX);
+      const plate = new PixelImage(this, 0, y, panelBitmap(words.width + 2 * CHIP_PAD + 2, words.height + 2 * CHIP_PAD, 'bubble'));
+      plate.x = Math.round(cx - plate.width / 2);
+      words.setPosition(plate.x + CHIP_PAD + 1, y + CHIP_PAD);
+      this.root.add([plate, words]);
+      return;
+    }
     const tip = markTipBitmap(text);
     this.root.add(new PixelImage(this, Math.round(cx - tip.width / 2), y, tip));
   }
 
   /** A chip of marks where there is no staff (`markChipBitmap`, d312), centred on `cx`, its top at `y`. Returns its box. */
   protected markChip(cx: number, y: number, text: string): { x: number; y: number; width: number; height: number } {
+    if (this.sharp) {
+      // the same paper plate, the marks sharp and twice the size on it, the ✓ and ✗ still in their colours (d338)
+      const zoom = 2;
+      const marks = new SharpText(this, 0, 0, text, { color: C.ink, accents: MARK_ACCENTS }, this.root.scaleX).setScale(zoom);
+      const width = marks.width * zoom + 2 * CHIP_PAD, height = marks.height * zoom + 2 * CHIP_PAD;
+      const x = Math.round(cx - width / 2);
+      this.root.add([new PixelImage(this, x, y, panelBitmap(width, height, 'bubble')), marks.setPosition(x + CHIP_PAD, y + CHIP_PAD)]);
+      return { x, y, width, height };
+    }
     const chip = markChipBitmap(text);
     const x = Math.round(cx - chip.width / 2);
     this.root.add(new PixelImage(this, x, y, chip));
@@ -357,7 +406,7 @@ export abstract class PixelScene extends Phaser.Scene {
 
   protected markLine(cx: number, y: number, parts: readonly (string | Bitmap | { fine: Bitmap })[], color: number = C.white): { x: number; width: number } {
     const GAP = 2;
-    const widthOf = (part: (typeof parts)[number]) => (typeof part === 'string' ? measure(drawnText(part)) : 'fine' in part ? Math.ceil(part.fine.width / ART_DETAIL) : part.width);
+    const widthOf = (part: (typeof parts)[number]) => (typeof part === 'string' ? this.textWidth(part) : 'fine' in part ? Math.ceil(part.fine.width / ART_DETAIL) : part.width);
     const width = parts.reduce((sum, part, i) => sum + widthOf(part) + (i > 0 ? GAP : 0), 0);
     let x = Math.floor(cx - width / 2);
     const left = x;
@@ -506,7 +555,7 @@ export abstract class PixelScene extends Phaser.Scene {
    * size, wrapped. Returns the row under it.
    */
   protected registerTitle(page: { x: number; w: number }, top: number, value: string): number {
-    const big = measure(drawnText(value)) * 2 <= page.w;
+    const big = this.textWidth(value) * 2 <= page.w;
     const text = this.label(page.x, top, value, C.gold, big ? { big: true } : { maxWidth: page.w });
     return top + text.displayHeight + 4;
   }
@@ -540,7 +589,7 @@ export abstract class PixelScene extends Phaser.Scene {
 
   /** `value` written on a register's `page` one ruled line to a line from `top` (layout cells), wrapped to the page: how many lines it took. */
   protected ruledText(page: { x: number; w: number }, top: number, value: string, color: number): number {
-    const lines = wrap(drawnText(value), page.w);
+    const lines = this.textLines(value, page.w);
     lines.forEach((line, i) => this.label(page.x, top + i * REGISTER.row, line, color));
     return lines.length;
   }
@@ -553,12 +602,12 @@ export abstract class PixelScene extends Phaser.Scene {
     const fine = (v: number) => v * ART_DETAIL;
     const field = this.fineImage(fine(x - 3), fine(top - 1), inkField(fine(w), fine(REGISTER.row - 2), active));
     let shown = value;
-    while (shown.length > 0 && measure(shown) > w - 8) shown = shown.slice(1);
+    while (shown.length > 0 && this.textWidth(shown) > w - 8) shown = shown.slice(1);
     if (shown) this.label(x, top, shown, C.ink);
     if (!active) return field;
     const caret = createBitmap(2, fine(CARET_HEIGHT));
     caret.pixels.fill(C.redDark);
-    this.fineImage(fine(x + (shown ? measure(shown) + 2 : 0)), fine(top), caret);
+    this.fineImage(fine(x + (shown ? this.textWidth(shown) + 2 : 0)), fine(top), caret);
     return field;
   }
 
@@ -1029,7 +1078,7 @@ export abstract class PixelScene extends Phaser.Scene {
   protected button(options: PixelButtonOptions): PixelButton {
     // a picture's name under the corner buttons never covers them (the door's name over the gear)
     const top = options.picture && this.bandShown && options.tooltipTop === undefined ? { tooltipTop: this.cornerStrip.rows } : {};
-    const button = new PixelButton(this, this.root, { ...options, ...top });
+    const button = new PixelButton(this, this.root, { ...(this.sharp ? { sharp: true } : {}), ...options, ...top });
     this.buttons.push(button);
     return button;
   }
@@ -1105,7 +1154,7 @@ export abstract class PixelScene extends Phaser.Scene {
   }
 
   /** The player's name, rank and XP as texts, measured but not yet placed, or null on a screen without a player. */
-  private playerTexts(): { name: PixelText; rank: PixelText; xp: PixelText; fraction: number } | null {
+  private playerTexts(): { name: SceneText; rank: SceneText; xp: SceneText; fraction: number } | null {
     if (!this.toolbarPlayer) return null;
     const context = contextOf(this);
     const { level } = context.profiles.progress;
@@ -1202,8 +1251,13 @@ export abstract class PixelScene extends Phaser.Scene {
    */
   private drawFrame(): void {
     const band = this.screenFrame.band;
-    if (this.screenFrame.toolbar) this.drawToolbar(band ? [] : this.toolbarItems());
-    if (band) this.drawFootStrip(band.top);
+    this.framing = true;
+    try {
+      if (this.screenFrame.toolbar) this.drawToolbar(band ? [] : this.toolbarItems());
+      if (band) this.drawFootStrip(band.top);
+    } finally {
+      this.framing = false;
+    }
   }
 
   /**
@@ -2031,8 +2085,9 @@ export abstract class PixelScene extends Phaser.Scene {
   }
 
   /** One line in the top bar right of Back (the piece's title), centred on the bar's height; `maxWidth` wraps it. */
-  protected topBarTitle(value: string, maxWidth?: number): PixelText {
-    const title = new PixelText(this, TITLE_X, 2, value, { color: C.white, shadow: C.groove, ...(maxWidth === undefined ? {} : { maxWidth }) });
+  protected topBarTitle(value: string, maxWidth?: number): SceneText {
+    const style = { color: C.white, shadow: C.groove, ...(maxWidth === undefined ? {} : { maxWidth }) };
+    const title = this.sceneText(TITLE_X, 2, value, style);
     title.y = Math.floor((TOP_BAR - title.height) / 2);
     this.root.add(title);
     return title;

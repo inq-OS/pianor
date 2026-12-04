@@ -11,7 +11,7 @@ import { createBitmap } from './ui/pixel/bitmap';
 import { fitLine } from './ui/pixel/font';
 import { C } from './ui/pixel/palette';
 import { PixelScene } from './ui/pixel/PixelScene';
-import type { PixelText } from './ui/pixel/PixelObjects';
+import type { SceneText } from './ui/pixel/SharpText';
 
 /** How long "not written yet" stays beside a placeholder that was pressed (ms of wall time). */
 const NOT_YET_MS = 1500;
@@ -88,7 +88,7 @@ export class LessonBookScene extends PixelScene {
       const colour = lesson === undefined ? C.umberLight : lesson === suggested ? C.gold : C.white;
       const text = this.label(row.x, row.y, fitLine([name], row.w), colour);
       const after = lesson === suggested ? t('lessons.next') : this.notYet === topic.id ? t('lessons.notYet') : null;
-      const note: PixelText | null = after ? this.label(row.x + text.width + 4, row.y, after, lesson ? C.gold : C.umber) : null;
+      const note: SceneText | null = after ? this.label(row.x + text.width + 4, row.y, after, lesson ? C.gold : C.umber) : null;
       const box = { x: row.x - 1, y: row.y - 1, w: Math.min(row.w, text.width + 2), h: text.height + 2 };
       const button = this.button({
         ...rectCentre(box), width: box.w, height: box.h, label: name, keepCase: true, picture: createBitmap(box.w, box.h),

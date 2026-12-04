@@ -61,7 +61,7 @@ export class EditorLeaveScene extends PixelScene {
     question.setPosition(left + PAD, top + PAD);
     const panel = new PixelImage(this, left, top, panelBitmap(PANEL_WIDTH, panelHeight, 'panel'));
     this.root.add(panel);
-    this.root.moveBelow(panel, question);
+    this.root.moveBelow<Phaser.GameObjects.GameObject>(panel, question);
     choices.forEach(([choice, key], i) => {
       const y = top + PAD + questionRows + i * (BUTTON_HEIGHT + GAP) + BUTTON_HEIGHT / 2;
       const b = this.button({ x: width / 2, y, width: BUTTON_WIDTH, height: BUTTON_HEIGHT, label: t(key), onClick: () => this.close(choice) });
