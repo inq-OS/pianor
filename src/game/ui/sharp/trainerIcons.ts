@@ -186,7 +186,7 @@ function valueGlyph(value: string, cx: number, y: number): Parts {
 
 /** The settings of the practice bubble that `valueIcon` writes a value under, and every glyph it may write. */
 const VALUED = ['tool.staff', 'tool.barNumbers', 'tool.scoreNumber', 'tool.follow', 'tool.steps', 'tool.markers', 'tool.speed', 'tool.click'] as const;
-export const VALUE_GLYPHS = ['0', '1', '2', '3', '4', '5', '-', 'x', 'v', '#', 'A'] as const;
+const VALUE_GLYPHS = ['0', '1', '2', '3', '4', '5', '-', 'x', 'v', '#', 'A'] as const;
 
 function valued(base: SharpIcon, value: string): SharpIcon {
   const width = Math.max(base.width, 3);
