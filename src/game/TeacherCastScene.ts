@@ -15,7 +15,8 @@ import { castChanged, changedMembers, castLines, castValues, stepChance, stepNee
 import { WEEK_ORDER } from './teacher/testsForm';
 import { C } from './ui/pixel/palette';
 import { inkDot, inkRing, RING_PAD } from './ui/pixel/paint/register';
-import { PixelScene, type ToolbarItem } from './ui/pixel/PixelScene';
+import { type ToolbarItem } from './ui/pixel/PixelScene';
+import { TeacherPage } from './TeacherPage';
 
 /** Whose cast. */
 export interface TeacherCastData {
@@ -31,9 +32,6 @@ interface Member {
 
 /** A name at the head of the left page, a step or day button, and the room between two (an inked box each, d130). */
 const NAME = { h: 11, gap: 8 } as const;
-/** The least a value is drawn at to fit its line, and the height of capitals it keeps centred (art pixels). */
-const MOST_SHRUNK = 0.8;
-const CAP_ROWS = 7;
 const STEP = { w: 26, gap: 3 } as const;
 const DAY = { w: 16, gap: 2 } as const;
 
@@ -57,13 +55,11 @@ function members(): Member[] {
  * chosen one marked.
  * The rules are `teacher/castForm.ts` and `core/island/cast.ts`.
  */
-export class TeacherCastScene extends PixelScene {
+export class TeacherCastScene extends TeacherPage {
   /** An administrative screen, no gameplay: the toolbar, no band. */
   protected override keepsToolbar = true;
   protected override toolbarPlayer = false;
   protected override keyboardNavigation = true;
-  /** An administrative screen: the application layer, its words and icons sharp (d338). */
-  protected override sharpText = true;
   private player = '';
   private chosen = '';
   /** The curriculum as saved, and the draft the presses change; null while read, or when it cannot be. */
@@ -175,16 +171,7 @@ export class TeacherCastScene extends PixelScene {
     castLines(member.kind).forEach((line, row) => {
       const y = first + row * REGISTER.row;
       const value = valueOf[line];
-      // the value has the room the line's name leaves (the sharp letters are wider than the pixel font's, so a fixed share clipped the days)
-      const name = t(`teacher.cast.line.${line}`);
-      const room = left.w - this.textWidth(name) - 6;
-      // a value wider than its room (the seven days) is drawn smaller to fit, as the sharp letters are drawn at any size; one wider still is clipped
-      const fit = Math.min(1, room / Math.max(1, this.textWidth(value)));
-      const shrink = Math.max(fit, MOST_SHRUNK);
-      const shown = clipToWidth(value, room / shrink, (v) => this.textWidth(v));
-      const wide = this.textWidth(shown) * shrink;
-      this.label(left.x + left.w - wide, y + (CAP_ROWS * (1 - shrink)) / 2, shown, C.ink).setScale(shrink);
-      this.label(left.x, y, name, C.umberDark, { maxWidth: left.w - wide - 6 });
+      this.valueLine(left, y, t(`teacher.cast.line.${line}`), C.umberDark, value, C.ink);
       const box = (i: number, label: string, onClick: () => void, w: number = STEP.w, disabled = false) => this.button({
         x: right.x + i * (w + STEP.gap) + w / 2, y: y + 3, width: w, height: REGISTER.row - 2, look: 'ink', inkBox: true, label, onClick, disabled,
       });

@@ -15,7 +15,8 @@ import { fixRow } from './teacher/sheetFix';
 import { homeAddress, qrBitmap } from './teacher/homeQr';
 import { C } from './ui/pixel/palette';
 import { PixelImage } from './ui/pixel/PixelObjects';
-import { PixelScene, type ToolbarItem } from './ui/pixel/PixelScene';
+import { type ToolbarItem } from './ui/pixel/PixelScene';
+import { TeacherPage } from './TeacherPage';
 import { LOCK } from './ui/pixel/sprites';
 
 /** The manager's pages this game opened (ft_Y_19): only their messages are taken. */
@@ -31,12 +32,10 @@ const BUTTON = { margin: 12, h: REGISTER.row - 2 } as const;
  * d317), so the port on the home network is never turned on by a player without one (AC9); a new code unpairs every phone,
  * so it is asked first. Written in her register (d145). The players are told to the book as the page opens, so the parent can pick one.
  */
-export class TeacherHomeScene extends PixelScene {
+export class TeacherHomeScene extends TeacherPage {
   protected override keepsToolbar = true;
   protected override toolbarPlayer = false;
   protected override keyboardNavigation = true;
-  /** An administrative screen: the application layer, its words and icons sharp (d338). */
-  protected override sharpText = true;
   private status: HomeStatus | null = null;
   private trouble = '';
   /** The security log since the last look, read once as the screen opens (SEC-15). */
@@ -190,8 +189,8 @@ export class TeacherHomeScene extends PixelScene {
     const { left, right } = book;
     let y = this.registerTitle(left, book.top, t('teacherHome.title')) + 4;
     this.firstRow = y;
-    const lines = (text: string, color: number = C.ink) => {
-      y += this.ruledText(left, y, text, color) * REGISTER.row;
+    const lines = (text: string, color: number = C.ink, small = false) => {
+      y += (small ? this.note(left, y, text, color) : this.ruledText(left, y, text, color)) * REGISTER.row;
     };
     /** Ink buttons side by side on one ruled line. */
     const presses = (...buttons: { label: string; onClick: () => void }[]) => {
@@ -209,12 +208,13 @@ export class TeacherHomeScene extends PixelScene {
     const status = this.status;
     if (status) this.drawHelper(status, lines, presses);
     // the manager's piece maker (ft_Y_19) needs no helper: it reads sheets on this laptop
-    if (!this.askingCode) presses({ label: t('teacherHome.sheets'), onClick: () => this.openSheets() });
+    // (with the helper on view it stands under the helper's buttons, above the notes, so a long language's notes never push it off the page)
+    if (!this.askingCode && !status) presses({ label: t('teacherHome.sheets'), onClick: () => this.openSheets() });
     if (status) this.drawCode(right, status);
   }
 
   /** The helper's switch, the pairing code's button and the security log. */
-  private drawHelper(status: HomeStatus, lines: (text: string, color?: number) => void, presses: (...buttons: { label: string; onClick: () => void }[]) => void): void {
+  private drawHelper(status: HomeStatus, lines: (text: string, color?: number, small?: boolean) => void, presses: (...buttons: { label: string; onClick: () => void }[]) => void): void {
     lines(status.on ? t('teacherHome.on') : t('teacherHome.off'), status.on ? C.ink : C.redDark);
     presses({ label: status.on ? t('teacherHome.turnOff') : t('teacherHome.turnOn'), onClick: () => void this.setHelper(!status.on) });
     if (this.askingCode) {
@@ -229,11 +229,13 @@ export class TeacherHomeScene extends PixelScene {
         } else void this.newCode();
       } });
     }
-    // the question takes the note's lines (a long language would run off the page)
-    if (!this.askingCode) lines(t('teacherHome.plainHttp'), C.umberDark);
+    // the manager's piece maker (ft_Y_19) needs no helper: it reads sheets on this laptop
+    if (!this.askingCode) presses({ label: t('teacherHome.sheets'), onClick: () => this.openSheets() });
+    // the question takes the note's lines (a long language would run off the page); the notes are drawn small (`HOME_NOTE_ROWS`)
+    if (!this.askingCode) lines(t('teacherHome.plainHttp'), C.umberDark, true);
     // the security log since the last look (SEC-15): many refused calls mean a device on the network is trying keys
     const look = this.look;
-    if (look && !this.askingCode) lines(t('teacherHome.log', { refused: look.refused, paired: look.paired }), look.refused > 0 ? C.redDark : C.umberDark);
+    if (look && !this.askingCode) lines(t('teacherHome.log', { refused: look.refused, paired: look.paired }), look.refused > 0 ? C.redDark : C.umberDark, true);
   }
 
   /** The right page: the pairing code for the phone, its address under it, and the page opened here. */

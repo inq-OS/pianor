@@ -7,7 +7,7 @@ import { contextOf } from './context';
 import { startScene } from './scenes';
 import { C } from './ui/pixel/palette';
 import { PixelImage } from './ui/pixel/PixelObjects';
-import { PixelScene } from './ui/pixel/PixelScene';
+import { TeacherPage } from './TeacherPage';
 import { skillChartView } from './ui/pixel/skillArt';
 
 /** Whose chart. */
@@ -28,13 +28,11 @@ const RIM_ABOVE = 3 + SKILL_SYMBOL;
  * it is estimated (rule 6). An adult's page, so it has words (the player's card does not, d312). Read only: nothing here
  * changes a save.
  */
-export class TeacherSkillsScene extends PixelScene {
+export class TeacherSkillsScene extends TeacherPage {
   /** An administrative screen, no gameplay: the toolbar, no band. */
   protected override keepsToolbar = true;
   protected override toolbarPlayer = false;
   protected override keyboardNavigation = true;
-  /** An administrative screen: the application layer, its words and icons sharp (d338). */
-  protected override sharpText = true;
   private player = '';
   /** The chart, null while read or when the save cannot be. */
   private chart: SkillChart | null = null;
@@ -82,7 +80,7 @@ export class TeacherSkillsScene extends PixelScene {
     if (chart === null) return;
     this.label(left.x, below, name, C.umberDark, { maxWidth: left.w });
     // what the numbers are, at the head of the right page where the title leaves room
-    this.label(right.x, book.top + 2, t('teacher.skills.estimated'), C.umberDark, { maxWidth: right.w });
+    this.note(right, book.top + 2, t('teacher.skills.estimated'), C.umberDark);
     // the radar on the paper in ink, centred on the left page under the name, as large as the page's width and height allow
     const y = below + REGISTER.row;
     const radius = Math.max(12, Math.min(MOST_RADIUS, Math.floor((left.w - RIM_ROOM) / 2), Math.floor((book.bottom - y) / 2) - RIM_ABOVE));
