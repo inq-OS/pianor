@@ -28,6 +28,11 @@ export const recallConfigSchema = z.object({
    * from before it still loads; without it no credit flows.
    */
   credit: z.object({ sameTopic: z.number().min(0).max(1), earlyPower: z.number().positive().max(10) }).strict().optional(),
+  /**
+   * Fitting the initial stabilities to the player's own log (slice 4, `fit.ts`) once it holds `minReviews` reviews. Optional,
+   * so a file from before it still loads; without it FSRS's defaults stay.
+   */
+  fit: z.object({ minReviews: z.int().min(1) }).strict().optional(),
 }).strict();
 
 export type RecallConfig = z.infer<typeof recallConfigSchema>;
@@ -98,14 +103,15 @@ export interface ReviewOptions {
  * A card answered: rated from the answer against the player's median for its kind, rescheduled by FSRS, kept in the log (at
  * most `reviewCap` reviews) and written as one `recall` evidence record of the card's topic (one item; a first try only when
  * right at once without a hint) through `addEvidence` with `raise`, so a rung the review reaches is kept before any record
- * folds, and with `credit`, so the other cards it encompasses are pushed back. Throws, naming the card, when it is not held.
+ * folds, and with `credit`, so the other cards it encompasses are pushed back. A card's first review takes the player's fitted
+ * initial stabilities when the document holds them (`recallFit`, slice 4). Throws, naming the card, when it is not held.
  */
 export function reviewCard(knowledge: Knowledge, cardId: string, answer: RecallAnswer, config: RecallConfig, options: ReviewOptions = {}): { knowledge: Knowledge; rating: Rating } {
   const { reviewCap = REVIEW_LOG_CAP, evidenceCap = KNOWLEDGE_CAP, raise, credit } = options;
   const card = cardsOf(knowledge).find((c) => c.id === cardId);
   if (!card) throw new Error(`recall: no card ${cardId}`);
   const rating = rateAnswer(answer, kindMedian(knowledge, card.ask.kind), config.rating);
-  const fsrs = nextSchedule(card.fsrs, rating, answer.at, config.retention);
+  const fsrs = nextSchedule(card.fsrs, rating, answer.at, config.retention, knowledge.recallFit?.initialStability);
   const review: RecallReview = { card: card.id, at: answer.at, rating, latencyMs: Math.round(answer.latencyMs) };
   const evidence: Evidence = {
     at: answer.at, topics: [card.topic], source: 'recall', ref: card.id, items: 1,

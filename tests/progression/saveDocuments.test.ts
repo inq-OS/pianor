@@ -8,6 +8,7 @@ import curriculumV1Plans from '../fixtures/saves/documents/curriculum.v1.plans.j
 import knowledgeV1 from '../fixtures/saves/documents/knowledge.v1.json';
 import knowledgeV1Ladder from '../fixtures/saves/documents/knowledge.v1.ladder.json';
 import knowledgeV1Recall from '../fixtures/saves/documents/knowledge.v1.recall.json';
+import knowledgeV1Fit from '../fixtures/saves/documents/knowledge.v1.fit.json';
 import practiceLogV1 from '../fixtures/saves/documents/practiceLog.v1.json';
 import practiceLogV1Reasons from '../fixtures/saves/documents/practiceLog.v1.reasons.json';
 import profileV1 from '../fixtures/saves/documents/profile.v1.json';
@@ -74,7 +75,7 @@ describe('core_11.AC1: a player is five documents, each with its own version', (
   });
 
   it('core_14.AC6 golden: each current fixture reads and writes back byte for byte', () => {
-    const cases = [[profileDocument(), profileV2], [practiceLogDocument, practiceLogV1], [practiceLogDocument, practiceLogV1Reasons], [worldDocument, worldV1], [curriculumDocument, curriculumV1], [curriculumDocument, curriculumV1Pieces], [curriculumDocument, curriculumV1Plans], [curriculumDocument, curriculumV1KeyLights], [knowledgeDocument, knowledgeV1], [knowledgeDocument, knowledgeV1Ladder], [knowledgeDocument, knowledgeV1Recall]] as const;
+    const cases = [[profileDocument(), profileV2], [practiceLogDocument, practiceLogV1], [practiceLogDocument, practiceLogV1Reasons], [worldDocument, worldV1], [curriculumDocument, curriculumV1], [curriculumDocument, curriculumV1Pieces], [curriculumDocument, curriculumV1Plans], [curriculumDocument, curriculumV1KeyLights], [knowledgeDocument, knowledgeV1], [knowledgeDocument, knowledgeV1Ladder], [knowledgeDocument, knowledgeV1Recall], [knowledgeDocument, knowledgeV1Fit]] as const;
     for (const [doc, fixture] of cases) {
       const value = (doc as typeof worldDocument).parse(JSON.stringify(fixture));
       expect(pretty((doc as typeof worldDocument).serialize(value)), doc.name).toBe(fileText(fixture));
@@ -120,6 +121,17 @@ describe('core_11.AC1: a player is five documents, each with its own version', (
     expect(knowledgeDocument.parse(null)).not.toHaveProperty('cards');
     expect(readDocument(knowledgeDocument, JSON.stringify({ ...knowledgeV1Recall, reviews: [{ card: 'half-step#check', at: '1998-11-18T17:00:00.000Z', rating: 0 }] }))).toMatchObject({ ok: false });
     expect(readDocument(knowledgeDocument, JSON.stringify({ ...knowledgeV1Recall, cards: [{ id: 'x' }] }))).toMatchObject({ ok: false });
+  });
+
+  it('core_15.AC6 golden: the fitted initial stabilities are an optional field of the knowledge version 1 (d069.3); a document without them still reads', () => {
+    const fitted = knowledgeDocument.parse(JSON.stringify(knowledgeV1Fit));
+    expect(fitted.recallFit).toEqual({ initialStability: [0.4071, 1.8203, 4.6125, 12.9007], pairs: 61, at: '1998-11-21T09:15:00.000Z' });
+    expect(knowledgeDocument.parse(JSON.stringify(knowledgeV1Recall))).not.toHaveProperty('recallFit');
+    expect(knowledgeDocument.parse(knowledgeDocument.serialize(fitted))).toEqual(fitted);
+    const fit = knowledgeV1Fit.recallFit;
+    expect(readDocument(knowledgeDocument, JSON.stringify({ ...knowledgeV1Fit, recallFit: { ...fit, initialStability: [1, 2, 3] } }))).toMatchObject({ ok: false });
+    expect(readDocument(knowledgeDocument, JSON.stringify({ ...knowledgeV1Fit, recallFit: { ...fit, initialStability: [0, 2, 3, 4] } }))).toMatchObject({ ok: false });
+    expect(readDocument(knowledgeDocument, JSON.stringify({ ...knowledgeV1Fit, recallFit: { ...fit, pairs: 0 } }))).toMatchObject({ ok: false });
   });
 
   it('core_14.AC6 the knowledge document is stored alone, and a damaged one is copied aside while the player loads with none', async () => {
