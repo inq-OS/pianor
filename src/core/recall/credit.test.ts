@@ -44,7 +44,8 @@ describe('the credit content (core_15 rule 4)', () => {
   });
 
   it('core_15.AC3 a recall file from before the credit still loads, and then no credit flows', () => {
-    const { credit: _, ...before } = recallJson;
+    const before: Record<string, unknown> = { ...recallJson };
+    delete before.credit;
     const old = loadRecallConfig(before);
     expect(old.credit).toBeUndefined();
     expect(recallCredit(LINKS, old)).toBeUndefined();

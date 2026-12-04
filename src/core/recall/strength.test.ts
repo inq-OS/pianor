@@ -46,8 +46,8 @@ describe('recall strength for the skill axes (core_14 rule 5, core_15)', () => {
     const best = k.skillBest?.ear;
     expect(best).toBe(100);
     expect(currentSkills(k, rules, day(0)).ear).toBe(100);
-    const soon = currentSkills(k, rules, day(5)).ear;
-    const late = currentSkills(k, rules, day(60)).ear;
+    const soon = currentSkills(k, rules, day(5)).ear!;
+    const late = currentSkills(k, rules, day(60)).ear!;
     expect(soon).toBeLessThan(100);
     expect(late).toBeLessThan(soon);
     expect(late).toBeGreaterThan(50); // O2 has no card: its half stays at full strength
