@@ -20,7 +20,7 @@ const notesStep = z.object({ line: z.string().min(1), notes: z.array(keySchema).
 /** Practising the lesson's topic exercises `to` by `weight` (core_14 rule 1); `from` is always the lesson's own topic. */
 const encompassesSchema = z.object({ from: z.string().min(1), to: z.string().min(1), weight: z.number().min(0).max(1) }).strict();
 
-const itemsSchema = z.discriminatedUnion('kind', [
+export const itemsSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('step'), semitones: z.union([z.literal(1), z.literal(2)]), direction: z.enum(['up', 'down']) }),
   z.object({ kind: z.literal('majorScale') }),
 ]);

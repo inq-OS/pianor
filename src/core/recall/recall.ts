@@ -1,0 +1,132 @@
+/**
+ * Spaced recall (core_15, d327): the rating derived from what was played (rule 3), a review that reschedules its card, keeps
+ * it in the log (rule 7) and writes one `recall` evidence record for the ladder (core_14), and the daily queue (rule 5). The
+ * numbers are content (`content/curriculum/recall.json`). A review changes only the knowledge document's cards, log and
+ * evidence: nothing earned is lowered (AC5). Time is the caller's (ISO strings). Pure: no DOM, no engine.
+ */
+import { z } from 'zod';
+import { median } from '../median';
+import { addEvidence, KNOWLEDGE_CAP, type Knowledge, type KnowledgeCap, type Raise } from '../knowledge/knowledge';
+import type { Evidence } from '../knowledge/evidence';
+import type { CardKind, RecallCard, RecallReview } from './cards';
+import { nextSchedule, type Rating } from './fsrs';
+
+export const recallConfigSchema = z.object({
+  schemaVersion: z.literal(1),
+  note: z.string().optional(),
+  /** The most due cards asked in one day. */
+  dailyCards: z.int().min(1).max(50),
+  /** The recall FSRS aims at, 0.9 for 90 percent. */
+  retention: z.number().min(0.7).max(0.99),
+  /** A lesson's cards are first due this many days after its medal. */
+  firstReviewDays: z.int().min(0).max(30),
+  /** Right the first time: hard when slower than `hardAbove` times the kind's median, easy when faster than `easyBelow` times it. */
+  rating: z.object({ hardAbove: z.number().gt(1), easyBelow: z.number().gt(0).lt(1) }).strict(),
+}).strict();
+
+export type RecallConfig = z.infer<typeof recallConfigSchema>;
+
+export function loadRecallConfig(json: unknown): RecallConfig {
+  return recallConfigSchema.parse(json);
+}
+
+/** `AX-3 provisional:` the reviews the log keeps, the oldest dropped first; each one's evidence stays counted in the summaries. */
+export const REVIEW_LOG_CAP = 2000;
+
+/** One answer to a card, as the screen that asked it measured it: never a rating the student gives. */
+export interface RecallAnswer {
+  readonly at: string;
+  /** Right on the first press, and whether a hint (a lit key, the answer shown) was given before it. */
+  readonly firstTry: boolean;
+  readonly hint: boolean;
+  /** From the card shown to the answer. */
+  readonly latencyMs: number;
+}
+
+/**
+ * The rating of an answer (rule 3, core_15.AC2): a wrong first try is again; right after a hint or slower than `hardAbove`
+ * times the median is hard; right in under `easyBelow` times it is easy; else good. No median yet: right is good.
+ */
+export function rateAnswer(answer: Pick<RecallAnswer, 'firstTry' | 'hint' | 'latencyMs'>, kindMedianMs: number | null, rules: RecallConfig['rating']): Rating {
+  if (!answer.firstTry) return 1;
+  if (answer.hint) return 2;
+  if (kindMedianMs === null) return 3;
+  if (answer.latencyMs > rules.hardAbove * kindMedianMs) return 2;
+  if (answer.latencyMs < rules.easyBelow * kindMedianMs) return 4;
+  return 3;
+}
+
+const cardsOf = (k: Knowledge): readonly RecallCard[] => k.cards ?? [];
+
+/** The player's median answer time on cards of a kind: of the right answers (rated hard or better) in the log; null before any. */
+export function kindMedian(knowledge: Knowledge, kind: CardKind): number | null {
+  const kinds = new Map(cardsOf(knowledge).map((c) => [c.id, c.ask.kind]));
+  const times = (knowledge.reviews ?? []).filter((r) => r.rating >= 2 && r.latencyMs !== undefined && kinds.get(r.card) === kind).map((r) => r.latencyMs!);
+  return median(times);
+}
+
+/** Cards added to the ones held; a card already held (by id) keeps its schedule. The same document when nothing is new. */
+export function addCards(knowledge: Knowledge, cards: readonly RecallCard[]): Knowledge {
+  const held = new Set(cardsOf(knowledge).map((c) => c.id));
+  const fresh: RecallCard[] = [];
+  for (const c of cards) {
+    if (held.has(c.id)) continue;
+    held.add(c.id);
+    fresh.push(c);
+  }
+  return fresh.length === 0 ? knowledge : { ...knowledge, cards: [...cardsOf(knowledge), ...fresh] };
+}
+
+/** How a review is kept: the log's cap, the evidence's cap, and `raise` (core_14's ladder and axes, run before records fold). */
+export interface ReviewOptions {
+  readonly reviewCap?: number;
+  readonly evidenceCap?: KnowledgeCap;
+  readonly raise?: Raise;
+}
+
+/**
+ * A card answered: rated from the answer against the player's median for its kind, rescheduled by FSRS, kept in the log (at
+ * most `reviewCap` reviews) and written as one `recall` evidence record of the card's topic (one item; a first try only when
+ * right at once without a hint) through `addEvidence` with `raise`, so a rung the review reaches is kept before any record
+ * folds. Throws, naming the card, when it is not held.
+ */
+export function reviewCard(knowledge: Knowledge, cardId: string, answer: RecallAnswer, config: RecallConfig, options: ReviewOptions = {}): { knowledge: Knowledge; rating: Rating } {
+  const { reviewCap = REVIEW_LOG_CAP, evidenceCap = KNOWLEDGE_CAP, raise } = options;
+  const card = cardsOf(knowledge).find((c) => c.id === cardId);
+  if (!card) throw new Error(`recall: no card ${cardId}`);
+  const rating = rateAnswer(answer, kindMedian(knowledge, card.ask.kind), config.rating);
+  const fsrs = nextSchedule(card.fsrs, rating, answer.at, config.retention);
+  const review: RecallReview = { card: card.id, at: answer.at, rating, latencyMs: Math.round(answer.latencyMs) };
+  const evidence: Evidence = {
+    at: answer.at, topics: [card.topic], source: 'recall', ref: card.id, items: 1,
+    firstTry: answer.firstTry && !answer.hint ? 1 : 0, latencyMs: Math.round(answer.latencyMs),
+  };
+  const reviews = [...(knowledge.reviews ?? []), review];
+  const next: Knowledge = {
+    ...addEvidence(knowledge, [evidence], evidenceCap, raise),
+    cards: cardsOf(knowledge).map((c) => (c.id === card.id ? { ...c, fsrs } : c)),
+    reviews: reviews.slice(Math.max(0, reviews.length - reviewCap)),
+  };
+  return { knowledge: next, rating };
+}
+
+/**
+ * Today's cards (rule 5, core_15.AC4): those due on or before today's day (`dayOf` gives the player's day of a time), most
+ * overdue first (ties by id), never one topic twice in a row while another topic is due, at most `dailyCards` less the cards
+ * answered today. A card not asked stays due; what is left over is never shown as a debt.
+ */
+export function dailyQueue(knowledge: Knowledge, now: string, config: RecallConfig, dayOf: (iso: string) => string): RecallCard[] {
+  const today = dayOf(now);
+  const answered = (knowledge.reviews ?? []).filter((r) => dayOf(r.at) === today).length;
+  const room = Math.max(0, config.dailyCards - answered);
+  const due = cardsOf(knowledge)
+    .filter((c) => dayOf(c.fsrs.due) <= today)
+    .sort((a, b) => Date.parse(a.fsrs.due) - Date.parse(b.fsrs.due) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  const queue: RecallCard[] = [];
+  while (queue.length < room && due.length > 0) {
+    const last = queue.at(-1)?.topic;
+    const index = Math.max(0, due.findIndex((c) => c.topic !== last));
+    queue.push(due.splice(index, 1)[0]!);
+  }
+  return queue;
+}

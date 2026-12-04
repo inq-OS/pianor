@@ -727,6 +727,15 @@ describe('ProfileService and the knowledge document (core_14, ft_1_39 slice 2)',
     expect((await repository.loadKnowledge(service.profile.id)).medals).toEqual({ 'half-step': 'gold' });
   });
 
+  it('core_15 rule 1: the medal\'s write keeps the lesson\'s recall cards; a later medal keeps the cards as they were', async () => {
+    const { service, repository } = await setup();
+    const card = (due: string) => ({ id: 'half-step#check', topic: 'D1', ask: { kind: 'name' as const, generator: 'step', args: { semitones: 1, direction: 'up' } }, fsrs: { due, stability: 0, difficulty: 0, reps: 0, lapses: 0 } });
+    await service.keepLessonMedal('half-step', 'bronze', [card('1998-10-06T12:00:00.000Z')]);
+    await service.keepLessonMedal('half-step', 'gold', [card('1998-10-09T12:00:00.000Z')]);
+    const kept = await repository.loadKnowledge(service.profile.id);
+    expect([kept.medals, kept.cards?.map((c) => c.fsrs.due)]).toEqual([{ 'half-step': 'gold' }, ['1998-10-06T12:00:00.000Z']]);
+  });
+
   it('core_14.AC4 core_14.AC5 keeps the ladder and the skill axes\' best values raised as evidence and medals come', async () => {
     const { service, repository } = await setup();
     await service.addEvidence([record(1)]);
