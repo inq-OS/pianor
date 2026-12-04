@@ -115,4 +115,47 @@ test.describe('key-light hints (ft_Y_06)', () => {
     expect(await litKeys(page)).toEqual([]);
     expectNoErrors(errors);
   });
+
+  test('ft_Y_06.AC7 ft_Y_06.AC8 a learning run lights no key until the teacher offers it, and a standalone run always does', async ({ page }) => {
+    test.slow();
+    const errors = await openGame(page, '?learn=1');
+    await page.evaluate(() => window.__game.registry.get('context').profiles.updateKeyLights({ enabled: true, afterWrong: 0 }));
+    await page.evaluate(() => window.__game.registry.get('context').keyboardSwitch.toggle());
+    const learning = () => page.evaluate(() => (window.__game.scene.getScenes(true)[0] as unknown as { scene: { start(key: string, data: unknown): void } }).scene.start('practice', { chartId: 'little-steps', learn: true }));
+    await learning();
+    await waitForScene(page, 'practice');
+    await page.waitForTimeout(600);
+    expect(await litKeys(page)).toEqual([]); // no policy: not offered
+    await page.evaluate(async () => {
+      const profiles = window.__game.registry.get('context').profiles;
+      const curriculum = await profiles.curriculumOf(profiles.profile.id);
+      await profiles.saveCurriculum(profiles.profile.id, { ...(curriculum ?? { base: 85, pieces: [], calendar: [] }), keyLights: { allow: true } });
+    });
+    await learning();
+    await expect.poll(() => litKeys(page)).toEqual([LITTLE_STEPS[0]]);
+    expectNoErrors(errors);
+  });
+
+  test('ft_Y_06.AC9 the sanctuary offers the light after the wrong presses in the bar, carried across the run a wrong key ends', async ({ page }) => {
+    test.slow();
+    const errors = await openGame(page, '?learn=1&device=virtual');
+    await page.evaluate(() => window.__game.registry.get('context').profiles.updateKeyLights({ enabled: true, afterWrong: 0 }));
+    await page.evaluate(() => window.__game.registry.get('context').keyboardSwitch.toggle());
+    await page.evaluate(async () => {
+      const profiles = window.__game.registry.get('context').profiles;
+      const curriculum = await profiles.curriculumOf(profiles.profile.id);
+      await profiles.saveCurriculum(profiles.profile.id, { ...(curriculum ?? { base: 85, pieces: [], calendar: [] }), keyLights: { sanctuary: { after: 2, unit: 'bar' } } });
+    });
+    await page.evaluate(() => (window.__game.scene.getScenes(true)[0] as unknown as { scene: { start(key: string, data: unknown): void } }).scene.start('practice', { chartId: 'little-steps', learn: true }));
+    await waitForScene(page, 'practice');
+    await page.waitForTimeout(600);
+    expect(await litKeys(page)).toEqual([]);
+    await press(page, 61);
+    // a wrong key stops a learning run, which starts again with the count carried
+    await expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('practice') as unknown as { startData: { sanctuary?: { wrong: number } } }).startData.sanctuary?.wrong)).toBe(1);
+    expect(await litKeys(page)).toEqual([]);
+    await press(page, 61);
+    await expect.poll(() => litKeys(page)).toEqual([LITTLE_STEPS[0]]);
+    expectNoErrors(errors);
+  });
 });
