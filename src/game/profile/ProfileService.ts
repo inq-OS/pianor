@@ -19,6 +19,8 @@ import type { Curriculum } from '../../core/curriculum/curriculum';
 import type { WorldState } from '../../core/island/worldState';
 import type { Evidence } from '../../core/knowledge/evidence';
 import { addEvidence, emptyKnowledge, keepMedal, type Knowledge } from '../../core/knowledge/knowledge';
+import type { RecallCard } from '../../core/recall/cards';
+import { addCards } from '../../core/recall/recall';
 import type { Medal } from '../../core/learn/progress';
 import { staffSettingsSchema, type StaffSettings } from '../../core/layout/staffSettings';
 import { DEFAULT_DURATION_HELP, durationHelpSchema, type DurationHelp } from '../../core/layout/durationHelp';
@@ -632,9 +634,12 @@ export class ProfileService {
     return (await this.updateKnowledge((k) => addEvidence(k, records))).saved;
   }
 
-  /** Keep a lesson's medal for the active player, raised and never lowered (ft_1_39.AC5); returns the medal now kept. */
-  async keepLessonMedal(lesson: string, medal: Medal): Promise<Medal> {
-    const { knowledge } = await this.updateKnowledge((k) => keepMedal(k, lesson, medal));
+  /**
+   * Keep a lesson's medal for the active player, raised and never lowered (ft_1_39.AC5), and in the same write the recall
+   * cards it makes (core_15 rule 1; a card held already keeps its schedule); returns the medal now kept.
+   */
+  async keepLessonMedal(lesson: string, medal: Medal, cards: readonly RecallCard[] = []): Promise<Medal> {
+    const { knowledge } = await this.updateKnowledge((k) => addCards(keepMedal(k, lesson, medal), cards));
     return knowledge.medals[lesson] ?? medal;
   }
 
