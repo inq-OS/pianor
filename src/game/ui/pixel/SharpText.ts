@@ -21,6 +21,8 @@ export type SceneText = PixelText | SharpText;
 /** How a sharp text is drawn: as `TextOptions`, and `accents`, symbols in a colour of their own (a mark chip's ✓ and ✗, d312). */
 export interface SharpOptions extends TextOptions {
   accents?: Readonly<Record<string, number>>;
+  /** Drawn as a picture, as a mark chip or tip is (d312): not a scene text, so a test or screen reader does not read it as words. */
+  picture?: boolean;
 }
 
 /** The width in art pixels of one line of sharp text: its letters in the shipped font, its symbols in the pixel font's glyphs. */
@@ -45,7 +47,7 @@ export function sharpWrap(text: string, maxWidth: number): string[] {
  */
 export class SharpText extends Phaser.GameObjects.Container {
   /** Read by tests and screen readers, as `PixelText.pixelText`: a scene text in art pixels, its string in `text`. */
-  readonly sharpText = true;
+  readonly sharpText: boolean;
   text: string;
   /** The box the letters fill in the text's own art pixels: from the top of the capitals to the last line's foot, its tail rows only when it has a tail. */
   letterBox: { left: number; top: number; right: number; bottom: number } = { left: 0, top: 0, right: 0, bottom: 0 };
@@ -58,6 +60,7 @@ export class SharpText extends Phaser.GameObjects.Container {
   /** `zoom`: screen pixels to one art pixel of the container it is put in (the scene's `px.scale` in `root`). */
   constructor(scene: Phaser.Scene, x: number, y: number, text: string, options: SharpOptions, zoom: number) {
     super(scene, x, y);
+    this.sharpText = options.picture !== true;
     this.text = text;
     this.options = options;
     this.zoom = zoom;

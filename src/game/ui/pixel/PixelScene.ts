@@ -411,16 +411,11 @@ export abstract class PixelScene extends Phaser.Scene {
     return text;
   }
 
-  /**
-   * A line of marks centred on `cx` (d312): icons and text side by side, two pixels apart, each icon centred on the
-   * capitals' height of a text at `y`. A part `{ fine }` is art drawn on the fine grid (a rank shield at half its size).
-   * Returns the line's left edge and width in art pixels.
-   */
   /** A one-time tip naming a mark (`markTipFor`, d312) on a paper plate in ink, centred on `cx`, its top at `y`. */
   protected markTipAt(cx: number, y: number, text: string): void {
     if (this.sharp) {
       // the same paper plate, the words sharp on it (d338)
-      const words = new SharpText(this, 0, 0, text, { color: C.ink }, this.root.scaleX);
+      const words = new SharpText(this, 0, 0, text, { color: C.ink, picture: true }, this.root.scaleX);
       const plate = new PixelImage(this, 0, y, panelBitmap(words.width + 2 * CHIP_PAD + 2, words.height + 2 * CHIP_PAD, 'bubble'));
       plate.x = Math.round(cx - plate.width / 2);
       words.setPosition(plate.x + CHIP_PAD + 1, y + CHIP_PAD);
@@ -445,7 +440,7 @@ export abstract class PixelScene extends Phaser.Scene {
     if (this.sharp) {
       // the same paper plate, the marks sharp and twice the size on it, the ✓ and ✗ still in their colours (d338)
       const zoom = 2;
-      const marks = new SharpText(this, 0, 0, text, { color: C.ink, accents: MARK_ACCENTS }, this.root.scaleX).setScale(zoom);
+      const marks = new SharpText(this, 0, 0, text, { color: C.ink, accents: MARK_ACCENTS, picture: true }, this.root.scaleX).setScale(zoom);
       const width = marks.width * zoom + 2 * CHIP_PAD, height = marks.height * zoom + 2 * CHIP_PAD;
       const x = Math.round(cx - width / 2);
       this.root.add([new PixelImage(this, x, y, panelBitmap(width, height, 'bubble')), marks.setPosition(x + CHIP_PAD, y + CHIP_PAD)]);
@@ -457,6 +452,11 @@ export abstract class PixelScene extends Phaser.Scene {
     return { x, y, width: chip.width, height: chip.height };
   }
 
+  /**
+   * A line of marks centred on `cx` (d312): icons and text side by side, two pixels apart, each icon centred on the
+   * capitals' height of a text at `y`. A part `{ fine }` is art drawn on the fine grid (a rank shield at half its size).
+   * Returns the line's left edge and width in art pixels.
+   */
   protected markLine(cx: number, y: number, parts: readonly (string | Bitmap | { fine: Bitmap })[], color: number = C.white): { x: number; width: number } {
     const GAP = 2;
     const widthOf = (part: (typeof parts)[number]) => (typeof part === 'string' ? this.textWidth(part) : 'fine' in part ? Math.ceil(part.fine.width / ART_DETAIL) : part.width);
