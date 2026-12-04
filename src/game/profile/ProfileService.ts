@@ -22,7 +22,8 @@ import { addEvidence, emptyKnowledge, KNOWLEDGE_CAP, keepMedal, type Knowledge }
 import { raiseKnowledge } from '../../core/knowledge/skills';
 import type { RecallCard } from '../../core/recall/cards';
 import { addCards } from '../../core/recall/recall';
-import { KNOWLEDGE_RULES, PIECE_BAR_TOPICS, PIECE_TOPICS, RECALL_CREDIT } from '../lessonContent';
+import { addTeacherCards, removeTeacherCards } from '../../core/recall/teacherCards';
+import { KNOWLEDGE_RULES, PIECE_BAR_TOPICS, PIECE_TOPICS, RECALL_CREDIT, TOPIC_GRAPH } from '../lessonContent';
 import { marksRetained, pieceEvidence } from '../../core/knowledge/pieceEvidence';
 import { DEFAULT_EVALUATION_RULES } from '../../core/curriculum/evaluate';
 import { playResultsFromLog } from '../../core/curriculum/fromLog';
@@ -693,6 +694,20 @@ export class ProfileService {
   async keepLessonMedal(lesson: string, medal: Medal, cards: readonly RecallCard[] = []): Promise<Medal> {
     const { knowledge } = await this.updateKnowledge((k) => addCards(keepMedal(k, lesson, medal, RAISE), cards));
     return knowledge.medals[lesson] ?? medal;
+  }
+
+  /**
+   * Keep the cards a teacher wrote for the active player (core_15 rule 1, slice 3), first due `due`; a card held already keeps its
+   * schedule. Throws, naming the card, when one is invalid (nothing is written then). TODO(builder, R3) in core_15: the studio calls it; no screen does yet.
+   */
+  async keepTeacherCards(defs: readonly unknown[], due: string): Promise<void> {
+    addTeacherCards(emptyKnowledge(), defs, TOPIC_GRAPH, due);
+    await this.updateKnowledge((k) => addTeacherCards(k, defs, TOPIC_GRAPH, due));
+  }
+
+  /** Remove the teacher's cards named by id from the active player (lesson cards stay; the review log stays). TODO(builder, R3) in core_15: the studio calls it. */
+  async removeTeacherCards(ids: readonly string[]): Promise<void> {
+    await this.updateKnowledge((k) => removeTeacherCards(k, ids));
   }
 
   /** Change the active player's knowledge and write it; changes run one after another, so none is lost to another. */
