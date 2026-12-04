@@ -9,6 +9,7 @@ import type { Curriculum } from '../curriculum/curriculum';
 import type { WorldState } from '../island/worldState';
 import { formatIssues } from '../issues';
 import { emptyKnowledge, knowledgeSchema, type Knowledge } from '../knowledge/knowledge';
+import { assignmentSchema, curriculumPlanSchema } from '../plans/assignment';
 import { profileAfterRecord17, validateProfile } from '../progression/migrate';
 import { practiceLogSchema, type PracticeLog } from '../progression/practiceLog';
 import { PROFILE_SCHEMA_VERSION, type ProfileData } from '../progression/profile';
@@ -170,6 +171,9 @@ const curriculumSchema = z.object({
     })).exactOptional(),
     sent: z.array(z.object({ wanderer: z.string().min(1), day, piece: z.string().min(1).exactOptional() })).exactOptional(),
   }).exactOptional(),
+  // core_16 rule 8: added without a version step (d069.3); absent, the default plan of the pieces only and no assignments
+  plans: z.array(curriculumPlanSchema).exactOptional(),
+  assignments: z.array(assignmentSchema).exactOptional(),
 });
 
 /** The curriculum document: `Curriculum` (core_12; contract A.12). Base 85 by d139. */
