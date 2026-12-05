@@ -91,6 +91,35 @@ test.describe('Kiur asks on the shoulder (ft_1_46)', () => {
     expectNoErrors(errors);
   });
 
+  test('ft_1_46.AC1 ft_1_46.AC4 cards still due after the room are asked once more in a scene, and leaving goes back to it', async ({ page }) => {
+    const errors = await openRoomWithDueCards(page);
+    await waitForScene(page, 'kiurAsks');
+    await page.keyboard.press('Escape');
+    await waitForScene(page, 'profile');
+    const toKnoll = () => page.evaluate(() => {
+      const active = window.__game.scene.getScenes(true)[0]!.scene.key;
+      window.__game.scene.stop(active);
+      window.__game.scene.start('knoll');
+    });
+    // the knoll: Kiur comes with the cards still due
+    await toKnoll();
+    await waitForScene(page, 'kiurAsks');
+    expect((await now(page)).current?.phase).toBe('ask');
+    await page.keyboard.press('Escape');
+    await waitForScene(page, 'knoll');
+    // not a second time that day
+    await page.evaluate(() => {
+      window.__game.scene.stop('knoll');
+      window.__game.scene.start('profile');
+    });
+    await waitForScene(page, 'profile');
+    await toKnoll();
+    await waitForScene(page, 'knoll');
+    await page.waitForTimeout(1500);
+    expect(await page.evaluate(() => window.__game.scene.getScenes(true).some((s) => s.scene.key === 'kiurAsks'))).toBe(false);
+    expectNoErrors(errors);
+  });
+
   test('ft_1_47.AC3 an axis whose topics have cards due opens Kiur\'s asking with them from the player\'s card', async ({ page }) => {
     const errors = await openRoomWithDueCards(page);
     await waitForScene(page, 'kiurAsks');
