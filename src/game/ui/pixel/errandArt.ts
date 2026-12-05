@@ -5,7 +5,7 @@
  * darkest tone of its own colour (the house rule, `docs/art-direction.md` section 1), a glint where it shines.
  *
  * Original, drawn for this project: the free packs reachable hold no household things of today (`docs/assets.md`).
- * On the fine grid (d110), palette indices only. The ids are the ones the builder's code names (AX-3 provisional).
+ * On the fine grid (d110), palette indices only. The ids are the ones the code names (AX-3 provisional).
  * Low profile (d313): these pictures stay out of the README and every public picture.
  */
 import { createBitmap, inkBounds, type Bitmap } from './bitmap';

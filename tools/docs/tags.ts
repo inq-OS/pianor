@@ -2,12 +2,12 @@ import type { Issue } from './lint.ts';
 import type { Repo } from './repo.ts';
 
 /**
- * Work tags (d214, `docs/automation/todo-tags.md`): in a doc a tag names its project and, for a `TODO`, may name its
- * release; in code a tag only points at the doc that holds it (`TODO(painter, R2) in ft_1_32`). Code spans and fenced
+ * Work tags (d214, `docs/how-we-work.md`): in a doc a tag names the painter when the work is the
+ * painter's (anything else needs no name) and, for a `TODO`, may name its release; in code a tag only points at the doc that holds it (`TODO(painter, R2) in ft_1_32`). Code spans and fenced
  * blocks in a doc are examples, not tags.
  */
 const TAG = /\b(ASAP|TODO|IDEA)\(([^)]*)\)/g;
-const FORM = /^(?:painter|architect)(?:, (?:R[1-5]|Later))?$/;
+const FORM = /^(?:painter|painter, (?:R[1-5]|Later)|R[1-5]|Later)$/;
 const POINTER = /^\s*(?:`\s*)?in (?:ft_[\dY]_\d{2}[a-z]?|core_\d{2}|docs\/)/;
 const CODE = /^(?:src|tools|tests)\/.*\.(?:ts|js|mjs|py)$/;
 
@@ -19,7 +19,7 @@ export function lintTags(repo: Repo): Issue[] {
       if (line.trimStart().startsWith('```')) fenced = !fenced;
       if (fenced) return;
       for (const m of line.replace(/`[^`]*`/g, ' ').matchAll(TAG)) {
-        if (!FORM.test(m[2] as string)) issues.push({ severity: 'error', file, line: i + 1, message: `${m[0]}: a tag is ${m[1]}(painter|architect[, R1 to R5 or Later]) (d214)` });
+        if (!FORM.test(m[2] as string)) issues.push({ severity: 'error', file, line: i + 1, message: `${m[0]}: a tag is ${m[1]}, ${m[1]}(R1 to R5 or Later) or ${m[1]}(painter[, release]) (d214)` });
       }
     });
   }

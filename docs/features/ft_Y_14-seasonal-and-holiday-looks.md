@@ -24,7 +24,7 @@ No acceptance criteria until planned. Which seasons and holidays, the art for ea
 
 ## TODO
 
-Work tags ([todo-tags.md](../automation/todo-tags.md)).
+Work tags ([how-we-work.md](../how-we-work.md)).
 
-- IDEA(architect, Later): seasons, holidays and later local weather as layers of `sceneLook`, as this file describes, for Keri's scenes. Weather from the network needs its own decision file first (the game's first network call, d068).
-- IDEA(architect, Later): the seam the painter's motion kit left for the weather (art-direction rule 17): the kit needs two numbers, the wind (already in `SceneLook`) and a cloud cover 0 to 1, today picked from the day's number in `src/game/ui/pixel/windMotion.ts` (AX-3 provisional). When the weather is planned, the cover joins `SceneLook` in `src/core/sky` so the real weather sets both (architect); overcast and rain also want their own cloud pictures, which the maintainer sees first. Motion stays an art rule, not an acceptance criterion: what moves is the look, and a criterion names only what the student can do or see happen.
+- IDEA(Later): seasons, holidays and later local weather as layers of `sceneLook`, as this file describes, for Keri's scenes. Weather from the network needs its own decision file first (the game's first network call, d068).
+- IDEA(Later): the seam the painter's motion kit left for the weather (art-direction rule 17): the kit needs two numbers, the wind (already in `SceneLook`) and a cloud cover 0 to 1, today picked from the day's number in `src/game/ui/pixel/windMotion.ts` (AX-3 provisional). When the weather is planned, the cover joins `SceneLook` in `src/core/sky` so the real weather sets both; overcast and rain also want their own cloud pictures, which the maintainer sees first. Motion stays an art rule, not an acceptance criterion: what moves is the look, and a criterion names only what the student can do or see happen.

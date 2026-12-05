@@ -37,21 +37,21 @@ Larger than a maintenance fix, or touching a seam; each names its issue when one
    directly although the barrel exports them. `core/chart/tempoLabel.ts` is
    not in its barrel at all. Pick one rule: either every core folder has a barrel and outside code imports only that
    (a lint pattern `**/core/*/*` for `src/game` and `src/io` enforces it), or barrels go. The first gives each core
-   module a declared public interface, which is the encapsulation the rest of the design assumes. A choice for the
-   architect, and mechanical once chosen, with items 2 and 3.
-   **Decided by the architect:** barrels go. A core module's interface is its file's exports, kept small by knip's unused-export check and the lint boundaries; the four `index.ts` files are removed and their importers import the file. Writing and enforcing some forty barrels would rewrite about 900 imports for no change in behaviour (AX-3: the simplest version). TODO(architect, R3): remove the four barrels.
+   module a declared public interface, which is the encapsulation the rest of the design assumes. A design choice,
+   and mechanical once chosen, with items 2 and 3.
+   **Decided:** barrels go. A core module's interface is its file's exports, kept small by knip's unused-export check and the lint boundaries; the four `index.ts` files are removed and their importers import the file. Writing and enforcing some forty barrels would rewrite about 900 imports for no change in behaviour (AX-3: the simplest version). TODO(R3): remove the four barrels.
 2. **Application services outside the coverage gate.** `game/profile/ProfileService.ts` (300 lines) and
    `game/editor/OwnPieces.ts` import no Phaser and no DOM: they are the application layer between the scenes and core
    (saves, unlocks, own-piece compile and storage). Living in `src/game` puts them outside the 90% gate on `src/core`
    and lets them import anything a scene may. A src/app folder (pure TypeScript plus io interfaces, with its own lint
    boundary and a coverage report) would state what they are. `OwnPieces` would then import the piece checker through
    the same seam as today.
-   **Decided by the architect:** yes. TODO(architect, R3): an app folder under `src/` with its own lint boundary (no Phaser, no DOM; `core` and `io` interfaces only) under the coverage gate, holding `ProfileService`, `OwnPieces` and the practice session classes that import no Phaser.
+   **Decided:** yes. TODO(R3): an app folder under `src/` with its own lint boundary (no Phaser, no DOM; `core` and `io` interfaces only) under the coverage gate, holding `ProfileService`, `OwnPieces` and the practice session classes that import no Phaser.
 3. **`tools/piece` is a library the browser ships.** The game's editor and the preview page import
    `src/core/piece/check.ts` and its dependencies, so "tools" holds runtime code. The lint seam keeps those files free of
    Node APIs, which works; moving them to src/core/piece (or a src/content package) would make the folder name
-   match its role and put them under the core coverage gate. This touches `docs/futureproofing.md`, so it is an
-   architect question.
+   match its role and put them under the core coverage gate. This touches `docs/futureproofing.md`, so it is a
+   design question.
 
 ## How this was checked
 

@@ -57,4 +57,4 @@ The agent does not invent places on Keri or what lives there. Still to come from
 - TODO(painter, R3): the harbour's quay reflection, the docks' sea swell and the map's surf still go through painted looks; light them live as the water is (AC11).
 - TODO(painter, R3): from art review 1 of the live motion, things that were there before it: the knoll's smoke passes over the tree's crown; the map at 1280 x 720 cuts the lighthouse's lit glass off the top, so the beam seems to start in the sky.
 - TODO(painter, R3): what `sceneLiving.ts` says stands still: the knoll's and the crossroads' grass and roses, the crossroads' window light. The candidates of `projects/painter/artists-notes/living-things.md` wait for the maintainer's look.
-- TODO(architect, R3): the ground's motion again, gentler, once it is wanted back (the ground was left for later): set `GROUND_MOVES` and lower the lean's swing.
+- TODO(R3): the ground's motion again, gentler, once it is wanted back (the ground was left for later): set `GROUND_MOVES` and lower the lean's swing.

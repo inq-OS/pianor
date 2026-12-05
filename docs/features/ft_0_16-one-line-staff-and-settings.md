@@ -46,8 +46,8 @@ The staff shows a few lines at a time and, on the practice screen, glides down o
 
 ## TODO
 
-- TODO(architect, R2): the default follow (rule 11) once the playtest shows which choice suits a young student; one line ahead until then.
-- TODO(architect, R2): how long a scroll by hand holds the sheet against the playhead (rule 12), 3 s until the playtest.
-- TODO(architect, R2): the follow setting's place: the learning page, because the staff page is full.
+- TODO(R2): the default follow (rule 11) once the playtest shows which choice suits a young student; one line ahead until then.
+- TODO(R2): how long a scroll by hand holds the sheet against the playhead (rule 12), 3 s until the playtest.
+- TODO(R2): the follow setting's place: the learning page, because the staff page is full.
 - NEEDS-HUMAN: playtest: how the gliding sheet feels to the student and which follow choice suits them; 2 or 4 bars per line; two-line size on the laptop; whether a young student reads the setting pictures without help; the screens on a real tablet.
 - NEEDS-HUMAN: how bar numbers look on the real tablet, whether 3-digit numbers (bar 100 and up) touch a high note name above the first note of a bar, and a new Windows screenshot baseline of the Settings screen.

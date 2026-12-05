@@ -40,7 +40,7 @@ Sizes per source come from the build's source map (a script that sums mapped byt
 - `npm audit`: 0 vulnerabilities.
 - `npm outdated`: patch releases only (`vite` 8.3.4, `vitest` and `@vitest/coverage-v8` 5.0.5, `zod` 4.6.7,
   `@playwright/test` 1.64.1, `typescript-eslint` 8.71.2, `@types/node`). TypeScript 7 (the native compiler) is out; moving
-  to it is a stack decision for the architect, not a patch.
+  to it is a stack decision, not a patch.
 - Unused dependencies: none (`npm run analyze:unused`, knip, passes).
 
 ## Hot paths, read and judged
@@ -62,7 +62,7 @@ session (a heap snapshot after an hour of play would show texture leaks if any).
 
 ## TODO
 
-Work tags ([todo-tags.md](../automation/todo-tags.md)); the closed issue in brackets keeps the earlier discussion.
+Work tags ([how-we-work.md](../how-we-work.md)); the closed issue in brackets keeps the earlier discussion.
 
-- TODO(architect, R5): a small static splash in `index.html`, a title and a "loading" line shown before Phaser parses (no Phaser, no dependency).
+- TODO(R5): a small static splash in `index.html`, a title and a "loading" line shown before Phaser parses (no Phaser, no dependency).
 - NEEDS-HUMAN: the cold time to the menu on a modest laptop at 1920x1080. A trimmed Phaser build is reconsidered only if it is over about 3 seconds. The painted pictures weigh far more than Phaser (6.6 MB of a 7.1 MB game file), so measure with them; they load per picture and hour (d143), and the game's own file is 0.63 MB.

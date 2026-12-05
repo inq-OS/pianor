@@ -32,7 +32,7 @@ export type MusicXmlResult = { ok: true; chart: Chart; warnings: string[]; marks
 
 /**
  * Tempo words to quarter notes per minute, for a score that gives no number. AX-3 provisional: about the middle of the
- * usual metronome ranges, the beat taken as a quarter whatever the meter (TODO(architect, R3) in ft_Y_04).
+ * usual metronome ranges, the beat taken as a quarter whatever the meter (TODO(R3) in ft_Y_04).
  */
 export const TEMPO_WORDS: Readonly<Record<string, number>> = {
   prestissimo: 200,

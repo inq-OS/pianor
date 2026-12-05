@@ -1,6 +1,6 @@
 /**
  * The shared names of the characters and teacher programme's contracts (docs/architect/program-characters-teacher.md,
- * appendix A.1). The appendix is the source: a change here goes through the architect. Pure: no Phaser, DOM, MIDI or audio.
+ * appendix A.1). The appendix is the source: a change here goes through the appendix first. Pure: no Phaser, DOM, MIDI or audio.
  */
 import { z } from 'zod';
 import type { Rect } from './layout/rect';

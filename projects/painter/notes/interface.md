@@ -1,6 +1,6 @@
 # The action and inventory band: the painter's notes
 
-The interface follows the classic LucasArts style: a 3x3 grid of buttons and items, with the same principle used to place buttons and features (the piece maker's markups, ties, pp and ff work like inventory items). The architect's spec is `docs/features/ft_1_20-action-and-inventory-strip.md` (d115); the painter's work is tagged there (`TODO(painter, R2)` under its TODO heading: the kit and the item pictures in the game) and under [TODO](#todo) at the end of these notes (d116, `docs/automation/todo-tags.md`). The builder builds the functions (the `TODO(architect, R2)` tags in the same file).
+The interface follows the classic LucasArts style: a 3x3 grid of buttons and items, with the same principle used to place buttons and features (the piece maker's markups, ties, pp and ff work like inventory items). The spec is `docs/features/ft_1_20-action-and-inventory-strip.md` (d115); the painter's work is tagged there (`TODO(painter, R2)` under its TODO heading: the kit and the item pictures in the game) and under [TODO](#todo) at the end of these notes (d116, `docs/how-we-work.md`). The architect builds the functions (the `TODO(R2)` tags in the same file).
 
 Pictures are in the painter's local folder, never in git (d223).
 
@@ -36,7 +36,7 @@ Pictures are in the painter's local folder, never in git (d223).
 - **Words.** An Estonian word of eight letters in small capitals is 47 cells (SALVESTA, AEGLASEM). This is one reason the cells hold pictures.
 - **Items.** An item picture is at most 44 x 30 fine pixels; drawn at most 34 wide, nine fit side by side in 171 cells.
 - **The same word twice.** UUESTI is "again" on the practice screen and "redo" in the piece maker; the pictures keep them apart.
-- **On the real screens:** the corner door lies on the first letter of the practice title and on the piece maker's first button, the gear on the stars of the menu's top right card, and the map's credit line runs over the painted name. Rule 3 of the feature draws the corners over the main area; the bars move into the band later (the builder's tags).
+- **On the real screens:** the corner door lies on the first letter of the practice title and on the piece maker's first button, the gear on the stars of the menu's top right card, and the map's credit line runs over the painted name. Rule 3 of the feature draws the corners over the main area; the bars move into the band later (the architect's tags).
 - A PNG copied to another folder may gain extra chunks, so compare pixels, not bytes.
 
 ## What else changes its look when the band comes (a survey from the screen sheet and the code)
@@ -57,7 +57,7 @@ Nearly every button in the game is drawn by three things, so most of the look ch
 
 ## TODO
 
-Work tags (d116, `docs/automation/todo-tags.md`). The band's kit itself is the `TODO(painter, R2)` line in `docs/features/ft_1_20-action-and-inventory-strip.md`; the lines here are what is left open beside it. The release is the band's (R2); the architect may move a line. The pull request that does a line deletes it.
+Work tags (d116, `docs/how-we-work.md`). The band's kit itself is the `TODO(painter, R2)` line in `docs/features/ft_1_20-action-and-inventory-strip.md`; the lines here are what is left open beside it. The release is the band's (R2); the architect may move a line. The pull request that does a line deletes it.
 
 - TODO(painter, R2): pictures for the cells the desk screens' buttons move into at the switch-over: the results' Again and Pieces (their wax seals, `paintSeal`, could lend the cell its picture), the name's Delete and Done, settings' Report a bug and Pieces. Until then they get the plain `TOOL_ICONS`.
 - TODO(painter, R2): `results` on the all-screens sheet. It cannot be opened without data, so the band has not been looked at on it.

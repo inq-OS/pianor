@@ -39,10 +39,10 @@ AX-3 provisional: every point value above. The paper's values are a published mo
 
 ## TODO
 
-- TODO(architect, R3): the hands dimension of the difficulty estimator (core_08) from `bestFingering(...).steps` per bar, with author fingers kept.
-- TODO(architect, R3): fit the point values against the fingerings written in the curriculum pieces (and a public fingering set with a FOSS-compatible licence, if one fits) with a `tools/` script; the paper's values stay until then.
-- TODO(architect, R3): in a practised section the arrows come from the section alone (`PlaySession` uses the section chart), so its first notes may get other fingers than in the whole piece; compute on the whole piece and map the indexes.
-- TODO(architect, R3): look at a grand staff with the arrows on: the bass arrows sit between the staves and may meet the treble's low ledger lines.
-- IDEA(architect, Later): the number of keys the hand moves beside the arrow, if the arrow alone proves too vague.
-- IDEA(architect, Later): rules over three notes in a row (the paper's position-change rules 4, 5 and 7) need a search over finger pairs (25 states); add them if AUTO's lines look wrong to the maintainer.
-- TODO(architect, R3): fit the cost extras of `src/core/fingering/costs.ts` (impractical spans, same finger, rest relief, the level's position) against the fingerings written in the pieces.
+- TODO(R3): the hands dimension of the difficulty estimator (core_08) from `bestFingering(...).steps` per bar, with author fingers kept.
+- TODO(R3): fit the point values against the fingerings written in the curriculum pieces (and a public fingering set with a FOSS-compatible licence, if one fits) with a `tools/` script; the paper's values stay until then.
+- TODO(R3): in a practised section the arrows come from the section alone (`PlaySession` uses the section chart), so its first notes may get other fingers than in the whole piece; compute on the whole piece and map the indexes.
+- TODO(R3): look at a grand staff with the arrows on: the bass arrows sit between the staves and may meet the treble's low ledger lines.
+- IDEA(Later): the number of keys the hand moves beside the arrow, if the arrow alone proves too vague.
+- IDEA(Later): rules over three notes in a row (the paper's position-change rules 4, 5 and 7) need a search over finger pairs (25 states); add them if AUTO's lines look wrong to the maintainer.
+- TODO(R3): fit the cost extras of `src/core/fingering/costs.ts` (impractical spans, same finger, rest relief, the level's position) against the fingerings written in the pieces.

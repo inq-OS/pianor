@@ -26,6 +26,6 @@ Each piece has its own XP and level for the player; player XP and levels come on
 
 ## TODO
 
-Work tags ([todo-tags.md](../automation/todo-tags.md)).
+Work tags ([how-we-work.md](../how-we-work.md)).
 
 - NEEDS-HUMAN: the try-out with the student of piece XP and levels.

@@ -1,6 +1,6 @@
 # Atlas words: what to say to find a picture
 
-Every reference picture carries tags from **one set**, whatever its source: the 1991 game's rooms and screens, the photographs of Keri (the reference photographs and keri.ee's, in the photo map), our own screens. Say a word and any thread finds the examples:
+Every reference picture carries tags from **one set**, whatever its source: the 1991 game's rooms and screens, the photographs of Keri (the reference photographs and keri.ee's, in the photo map), our own screens. Say a word and its examples are found:
 
 ```
 python3 -I .claude/skills/study-a-picture/refcat.py find  --tags woodtick,light        # ids and tags
@@ -105,7 +105,7 @@ Not on an island: the sea chart held in two hands (0-082), an island seen from t
 - **A new picture** is tagged when it is catalogued (`refcat.py add ... --tags`, the `study-a-picture` skill). Use the narrow tags; the families follow by themselves.
 - **A 1991 game screen** takes the place and subjects of the background room it shows (`refcat.py rooms` matches them by their pixels; 252 of 263 have a room, the rest are title cards and cut scenes tagged by eye).
 - **The Keri photo map's photographs** (`painter/keri-map/photos.json`) are found too. A photograph with its own `tags` list uses it; one without is tagged from the words of its description and the places it shows, which is a first guess: `find` shows it, the eye decides.
-- **A new tag** goes into `TAGS` in `refcat.py` (and into a family, if it belongs to one) through a pull request, then this page is printed again. A tag used with `--new` and never added shows under "in the catalogue but not in the set" in `refcat.py tags`.
+- **A new tag** goes into `TAGS` in `refcat.py` (and into a family, if it belongs to one), then this page is printed again. A tag used with `--new` and never added shows under "in the catalogue but not in the set" in `refcat.py tags`.
 
 ## 5. Keri by scene and by place
 

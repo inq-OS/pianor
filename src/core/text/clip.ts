@@ -59,7 +59,7 @@ export function fitToWidth(candidates: readonly string[], maxWidth: number, meas
   return '';
 }
 
-/** The smallest a label is shrunk to fit its plate before it is cut (`plateLabel`). AX-3 provisional: TODO(architect, R2) in ft_1_48. */
+/** The smallest a label is shrunk to fit its plate before it is cut (`plateLabel`). AX-3 provisional: TODO(R2) in ft_1_48. */
 export const PLATE_MIN_SCALE = 0.75;
 
 /**

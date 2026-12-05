@@ -78,7 +78,7 @@ export class NameScene extends PixelScene {
   protected override keyboardNavigation = true;
   /**
    * The entry screen is of the application layer: its words and icons are sharp (d338). The typed name on the plate is too, for
-   * now; its display lettering (`angled`, d321) is a later piece. AX-3 provisional; TODO(architect, R2) in ft_1_48.
+   * now; its display lettering (`angled`, d321) is a later piece. AX-3 provisional; TODO(R2) in ft_1_48.
    */
   protected override sharpText = true;
 

@@ -22,7 +22,7 @@ AX-0: each year ends in playing and reading more. AX-1: a year's test asks for m
 ## 1. Source
 
 - A published piano curriculum of a public Estonian arts school: two stages (younger, middle), an individual lesson one to four times a week, 35 weeks a year, ongoing spoken feedback, and one concert appearance with two pieces to finish the younger stage.
-- `TODO(architect, R3)`: check it against the current national framework curriculum for hobby schools, and against the school plan the maintainer's family follows, if the maintainer names one.
+- `TODO(R3)`: check it against the current national framework curriculum for hobby schools, and against the school plan the maintainer's family follows, if the maintainer names one.
 - Open licences were searched: no CC BY multi-year piano course exists; open theory texts (CC BY-SA, CC BY-NC-SA) are not copied.
 
 ## 2. The skeleton (year 1 = the MVP)
@@ -39,14 +39,14 @@ AX-0: each year ends in playing and reading more. AX-1: a year's test asks for m
 | Repertoire | one or two studies of different technique, at least three pieces of different character a year | at least two studies, two pieces, two ensemble pieces a year | piece book |
 | Analysis | form and harmony of a piece, simply | the same, deeper | ft_1_39 |
 | Hearing and self-assessment | listen to one's own playing, say what to change | the same | results screen, symbols (d312) |
-| Performing | play two pieces for others to end the stage | solo outside the school; ensemble | `TODO(architect, R3)`: a showcase node (ft_1_21 tug) |
+| Performing | play two pieces for others to end the stage | solo outside the school; ensemble | `TODO(R3)`: a showcase node (ft_1_21 tug) |
 | Chord symbols and accompaniment | | introduced | ft_1_29 |
 
 ## 3. Working steps
 
-1. `TODO(architect, R3)`: map every row to a topic id of the catalog and mark each gap (a lesson, a piece, a test) in `docs/features/ft_1_39-theory-lessons.md`.
+1. `TODO(R3)`: map every row to a topic id of the catalog and mark each gap (a lesson, a piece, a test) in `docs/features/ft_1_39-theory-lessons.md`.
 2. Year 1 as a plan file in the curricula folder of core_16 (`content/curricula/`, built in core_16 slice 1), once step 1 is done (a TODO in core_16); years 2 and 3 are the same file extended.
-3. Pieces: the architect lists the number needed per node; the builder or the piece maker writes them as drafts; the maintainer approves.
+3. Pieces: the number needed per node is listed; they are written as drafts, by hand or in the piece maker; the maintainer approves.
 
 ## 4. Reading fluency: how fast the course gets there
 
@@ -63,5 +63,5 @@ The level table (`content/curriculum/levels.json`) and the shipped pieces, check
 
 **Learning and fluency are two skills.** Learning a piece bar by bar and Wait mode take a piece in without rehearsing a mistake, and stay as they are (AX-0). Reading new music without stopping is trained apart, in first sight, where the music never waits. Reading serves playing, never the other way round (d335).
 
-- TODO(architect, R3): in the year 1 plan, a round of five first-sight passages on every practice day, its focus following the strand being taught that week (a key with its scale, a note value with its rhythm).
-- Drafts written for the keys of the scale strand (awaiting approval on the review board): G major at level 3 (`fern-path`, `lantern-waltz`), level 4 (`gentle-tide`) and level 5 (`breeze-run`); F major at level 4 (`warm-hearth`) and level 5 (`maple-dance`, `ode-to-joy-in-f`); A minor at level 4 (`evening-bell`) and level 5 (`winter-lamp`). Both hands at level 4: `gentle-tide`, `warm-hearth`, `evening-bell`. F major and A minor have no level 3 piece, since the level's right-hand range (C4 to G4) holds no B flat and no A. TODO(architect, R3): once the review board has approved them, update the counts in the table above.
+- TODO(R3): in the year 1 plan, a round of five first-sight passages on every practice day, its focus following the strand being taught that week (a key with its scale, a note value with its rhythm).
+- Drafts written for the keys of the scale strand (awaiting approval on the review board): G major at level 3 (`fern-path`, `lantern-waltz`), level 4 (`gentle-tide`) and level 5 (`breeze-run`); F major at level 4 (`warm-hearth`) and level 5 (`maple-dance`, `ode-to-joy-in-f`); A minor at level 4 (`evening-bell`) and level 5 (`winter-lamp`). Both hands at level 4: `gentle-tide`, `warm-hearth`, `evening-bell`. F major and A minor have no level 3 piece, since the level's right-hand range (C4 to G4) holds no B flat and no A. TODO(R3): once the review board has approved them, update the counts in the table above.

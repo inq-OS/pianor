@@ -1,6 +1,6 @@
 # The teacher's curriculum: plan, parts and contracts
 
-The plan for the curriculum system ([d325](../decisions/game.md#d325)): the teacher builds what the student learns and in what order, from the theory repository, the pieces and the teacher's own lessons; the game measures what the student knows and can play, brings it back before it is forgotten, and shows the road ahead. A core feature, as important as the gameplay. Its parts are named by their features (d275) and taken when their area is the shortest stave (d283, [roadmap.md](roadmap.md)). Index: [FEATURES.md](../features/FEATURES.md).
+The plan for the curriculum system ([d325](../decisions/game.md#d325)): the teacher builds what the student learns and in what order, from the theory repository, the pieces and the teacher's own lessons; the game measures what the student knows and can play, brings it back before it is forgotten, and shows the road ahead. A core feature, as important as the gameplay. Its parts are named by their features and taken when their area is the shortest stave (d283, [roadmap.md](roadmap.md)). Index: [FEATURES.md](../features/FEATURES.md).
 
 AX-0: everything here exists to make the student read and play more, in a better order, and to keep what was learned. AX-1: a node of the plan counts by measured play, a test on a link asks for more correct answers, and nothing earned is taken away. AX-2: the student sees a road, a medal, a count and a chart, never praise. Nothing is locked or hidden ([d305](../decisions/game.md#d305), the level rule of au04): the curriculum structures and suggests; the student may open anything.
 
@@ -44,7 +44,7 @@ Stage 1 is the pure core and the documents (no screen depends on a guess); stage
 
 ## 3. Contracts
 
-Pure types in `src/core/` (no Phaser, DOM, Web MIDI or Web Audio), each content and save format with `schemaVersion` and a zod schema, as in the [characters programme's appendix](program-characters-teacher.md#appendix-contracts) A.1. Names and meanings bind; file paths and helpers are the builder's. A contract changes only through a `TODO(architect)` tag.
+Pure types in `src/core/` (no Phaser, DOM, Web MIDI or Web Audio), each content and save format with `schemaVersion` and a zod schema, as in the [characters programme's appendix](program-characters-teacher.md#appendix-contracts) A.1. Names and meanings bind; file paths and helpers are free to choose. A contract changes only through a `TODO` tag.
 
 ```ts
 // core_14: topics and evidence

@@ -233,7 +233,7 @@ Check: `tools/docs/privacy.test.ts` "fails a binary file outside the allowed kin
 
 **Painting code imports neither Phaser nor the DOM, and unit tests call the painters directly and never load `virtual:keri-pictures`.** Features: none.
 
-This holds for `src/game/ui/pixel/paint/`, `src/game/ui/pixel/keri/` and the plans in `src/core/layout/`, because the build paints in Node (`tools/vite-keri.ts`, d111); it is a convention until the lint rule planned in `docs/architect/painter-project.md` section 7 exists.
+This holds for `src/game/ui/pixel/paint/`, `src/game/ui/pixel/keri/` and the plans in `src/core/layout/`, because the build paints in Node (`tools/vite-keri.ts`, d111); it is a convention until the lint rule planned in `docs/architect/painter-project.md` section 6 exists.
 
 Check: untestable: a convention with no lint rule yet; a slip shows only as a failed build
 
@@ -404,7 +404,7 @@ Check: `src/game/ui/lettering/lettering.test.ts` "draws every letter of both lan
 
 The painted world is the reason the student comes back (AX-2): students practise to open new places and characters, so a proposal to trade art work for other work is answered with this rule; the barrel (roadmap) still keeps art level with the other areas rather than ahead of them.
 
-Check: untestable: a priority, held by the roadmap and the architect's reviews.
+Check: untestable: a priority, held by the roadmap and the reviews.
 
 ## d338
 

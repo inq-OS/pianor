@@ -79,7 +79,7 @@ AX-0: every card is answered on the keys from the staff or by ear. AX-1: a forgo
 ## TODO
 
 - The teacher's Cards page (`TeacherCardsScene`, `teacherCards`, from the teacher's toolbar) lists a player's teacher cards, each a press that asks to remove it, and writes a new one (`src/game/teacher/cardForm.ts`): a lesson topic, the kind of answer and one of the lessons' asks, its first item drawn on a staff before Add keeps it, due at once (`keepTeacherCards` and `removeTeacherCards` by player id). `AX-3 provisional:` the topics are the lessons' topics and the asks the lessons' generators.
-- TODO(architect, R3): the studio (ft_1_43) takes the card writing over; the generators beyond the lessons' two (core_17).
-- TODO(architect, R3): set `fit.minReviews` and settle slice 4's `AX-3 provisional` choice (intervals a credit may have stretched left out, not replayed) from the first players' logs; fit the rest of FSRS's weights once a log is large enough for fsrs-rs's full optimizer.
-- TODO(architect, R3): set the rating factors, `dailyCards`, the first review's delay and the log's cap from the first players' review logs.
-- TODO(architect, R3): set the credit numbers (`sameTopic`, `earlyPower`) and settle slice 2's `AX-3 provisional` choices above (the chain, a card never reviewed taking no credit, a credit kept out of the log, full strength for a topic with no reviewed card) from the first players' logs.
+- TODO(R3): the studio (ft_1_43) takes the card writing over; the generators beyond the lessons' two (core_17).
+- TODO(R3): set `fit.minReviews` and settle slice 4's `AX-3 provisional` choice (intervals a credit may have stretched left out, not replayed) from the first players' logs; fit the rest of FSRS's weights once a log is large enough for fsrs-rs's full optimizer.
+- TODO(R3): set the rating factors, `dailyCards`, the first review's delay and the log's cap from the first players' review logs.
+- TODO(R3): set the credit numbers (`sameTopic`, `earlyPower`) and settle slice 2's `AX-3 provisional` choices above (the chain, a card never reviewed taking no credit, a credit kept out of the log, full strength for a topic with no reviewed card) from the first players' logs.

@@ -38,6 +38,6 @@ Needs core_03 and core_04.
 
 ## TODO
 
-Work tags ([todo-tags.md](../automation/todo-tags.md)); the closed issue in brackets keeps the earlier discussion.
+Work tags ([how-we-work.md](../how-we-work.md)); the closed issue in brackets keeps the earlier discussion.
 
-- TODO(architect, R2): the front matter still says `idea` and 0 while slices A and B are built; set `status` and `completeness` by the rule in FEATURES.md. Then the part cards need the maintainer's look on a device.
+- TODO(R2): the front matter still says `idea` and 0 while slices A and B are built; set `status` and `completeness` by the rule in FEATURES.md. Then the part cards need the maintainer's look on a device.

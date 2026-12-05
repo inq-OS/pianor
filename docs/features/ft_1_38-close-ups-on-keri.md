@@ -67,7 +67,7 @@ AX-0: every job is reading and playing from a staff; the picture paints the line
 - **New characters (proposals).** A ghost of the gas years 1906 to 1912 by the boarded-up side building (the old pipe's sections are bars, leaks the wrong bars); Tuuleema, the wind mother, behind the storm stones; a näkk in the spring fog who sings a phrase to be answered an octave away; a driftwood kratt that must always be given work, the daily drill. Names from folklore or invented, never a real person (d247).
 - **Discovery.** A message in a bottle with two to four bars; a tune drifting over the map, followed by ear and ending on a staff; the light's flash pattern as a rhythm at night; a backpack tuning fork for a daily A; the sea creature under the sand strip, which stirs only for the lowest C read from its ledger lines. Kiur's field notebook counts what was found in plain numbers; nothing is ever shown as missing.
 
-## The seam in code (for the builder)
+## The seam in code
 
 - `content/closeups/<id>.json` (zod, `schemaVersion`): scene, hotspot, picture, the staff's rectangle, the drill and its parameters, the pacing rules id, the best mark's kind and the outcome lines; a scene hotspot gets an optional `closeUp` id. Content only, no save change.
 - A new `closeup` folder under `src/core/`: one `Drill` interface (start, a note, a tick, state, result) with adapters over the existing trainers; `pacing.ts`, `route.ts` and `jobs.ts` beside them, pure and unit-tested.
@@ -89,8 +89,8 @@ Written per slice when it is planned.
 
 ## TODO
 
-- TODO(architect, R2): turn slice A into acceptance criteria and a `TODO(architect)`.
+- TODO(R2): turn slice A into acceptance criteria and a `TODO`.
 - NEEDS-HUMAN: rules 10 and 11 open the lore's layers and the tower's floors by player level, but levels open and lock nothing (d113): what opens them instead (pieces played, the island's jobs done); whether a job may mint player XP (today it does not, rule 5); whether daily looks such as the sauna's smoke may follow the day while best marks and built things stay.
 - NEEDS-HUMAN: the departures this vision proposes (a clockwork lens turned by hand, the oak's sapling, a renovated side building, the pier that grows) are the maintainer's to accept or refuse.
 - KERI-TODO: photos or words for the inside of the sauna, the well house, the woodshed, the boat shed, the cinema house and the side building, and which building is the generator house.
-- IDEA(architect, Later): check whether the student's tug answer ever has no staff in view, against AX-0.1, when the tug is next touched.
+- IDEA(Later): check whether the student's tug answer ever has no staff in view, against AX-0.1, when the tug is next touched.

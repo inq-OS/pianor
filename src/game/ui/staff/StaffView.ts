@@ -155,7 +155,7 @@ export const SCROLL_NUMBERS_MS = 5000;
 
 /**
  * How long a scroll by hand holds the sheet against the Tempo mode playhead (ft_0_16 rule 12), so the clock does not pull it
- * back under the finger. A key judged brings the awaited notes back at once. AX-3 provisional: 3 s; TODO(architect, R2) in ft_0_16.
+ * back under the finger. A key judged brings the awaited notes back at once. AX-3 provisional: 3 s; TODO(R2) in ft_0_16.
  */
 export const HAND_HOLD_MS = 3000;
 const SCROLL_NUMBERS_FADE_MS = 400;

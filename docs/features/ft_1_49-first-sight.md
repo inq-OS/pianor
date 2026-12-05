@@ -69,7 +69,7 @@ AX-0: the student reads more new music, and reads it ahead of the hands. AX-1: a
 ## TODO
 
 - TODO(painter, R2): the stand's eye picture, the cover card, the focus pictures and the pulse and recovery symbols.
-- TODO(architect, R3): slices 3 (a book piece's first play as a first sight, the skill chart's axis; the log is in the save already) and 4.
-- TODO(architect, R2): a side measure, never the game's goal (d335): once slice 2 is built, the student's first playtest of it records a baseline (10 counted passages at the student's level, no cover), asked again after four weeks of ordinary use; with it, whether new pieces are learned in fewer runs (ft_1_32's records). Notes stay in the gitignored playtest notes (d165); only a rule comes into the repo.
-- TODO(architect, R3): set the staircase and XP numbers of rules 10 and 12 from two weeks of the student's passages.
-- IDEA(architect, R4): a character on Keri who brings new music on every visit and plays a tug at first sight; KERI-TODO: who and where is the maintainer's to tell.
+- TODO(R3): slices 3 (a book piece's first play as a first sight, the skill chart's axis; the log is in the save already) and 4.
+- TODO(R2): a side measure, never the game's goal (d335): once slice 2 is built, the student's first playtest of it records a baseline (10 counted passages at the student's level, no cover), asked again after four weeks of ordinary use; with it, whether new pieces are learned in fewer runs (ft_1_32's records). Notes stay in the gitignored playtest notes (d165); only a rule comes into the repo.
+- TODO(R3): set the staircase and XP numbers of rules 10 and 12 from two weeks of the student's passages.
+- IDEA(R4): a character on Keri who brings new music on every visit and plays a tug at first sight; KERI-TODO: who and where is the maintainer's to tell.

@@ -1,7 +1,7 @@
 /**
  * The board of what waits on the maintainer: every `NEEDS-HUMAN:` list item in `docs/` and `projects/`, grouped by what
  * it needs (outside access first, then the keyboard, a piece verdict, a student, a reader of Estonian, the tablet, the
- * laptop), as one page a thread publishes as a private Artifact (`docs/automation/todo-tags.md`). The docs stay the only
+ * laptop), as one page published as a private Artifact (`docs/how-we-work.md`). The docs stay the only
  * place a tag lives; the board is regenerated from them.
  */
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
@@ -117,7 +117,7 @@ a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 <main>
 <header>
   <h1>Waiting on you</h1>
-  <p class="lead">${items.length} item(s) only you can answer, from the NEEDS-HUMAN tags in the docs on ${esc(ref)}. Tell a thread when one is done; it removes the tag and the board shrinks.</p>
+  <p class="lead">${items.length} item(s) only you can answer, from the NEEDS-HUMAN tags in the docs on ${esc(ref)}. Say when one is done; its tag is removed and the board shrinks.</p>
 </header>
 <nav>${nav}</nav>
 ${body}

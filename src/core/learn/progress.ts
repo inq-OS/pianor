@@ -270,7 +270,7 @@ export function isLearned(plan: readonly LearnStep[], progress: LearnProgress): 
 }
 
 /**
- * What the recall check of plan step `index` plays (left to the builder). AX-3 provisional: at most
+ * What the recall check of plan step `index` plays. AX-3 provisional: at most
  * one chunk. After a join it is the last chunk joined, by that chunk's confirmation step: a check on a later day is a
  * warm-up of what was learned last, never 8 or 16 bars in one perfect run before anything new.
  */

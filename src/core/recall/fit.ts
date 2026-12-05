@@ -295,7 +295,7 @@ export function fitRecall(knowledge: Knowledge, encompasses: readonly Encompasse
   return { ...knowledge, recallFit: { initialStability, pairs: pairs.length, at: reviews.at(-1)!.at } };
 }
 
-/** `AX-3 provisional:` the fit runs again after this many reviews since the last one (TODO(architect, R3) in core_15). */
+/** `AX-3 provisional:` the fit runs again after this many reviews since the last one (TODO(R3) in core_15). */
 export const REFIT_EVERY = 100;
 
 /**

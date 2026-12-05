@@ -4,7 +4,7 @@
  * strong green of d139) shows its medal instead. Pure.
  *
  * AX-3 provisional: "how near" is the measured level over the expected level (what the player has played, not the trend's
- * guess); TODO(architect) in ft_1_26 to confirm it.
+ * guess); TODO in ft_1_26 to confirm it.
  */
 import type { DayString } from '../contracts';
 import { dayNumber } from './evaluate';

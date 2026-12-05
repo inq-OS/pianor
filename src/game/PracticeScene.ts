@@ -625,7 +625,7 @@ export class PracticeScene extends PixelScene {
   /**
    * The key-light hints (ft_Y_06) on a plain practice pass, when the player turned them on: the awaited key lights on the
    * on-screen keyboard while it is shown. AX-3 provisional: not in a learning run, the intro or a draft preview, where the
-   * student learns to read the note (AX-0). TODO(architect, R2) in ft_Y_06.
+   * student learns to read the note (AX-0). TODO(R2) in ft_Y_06.
    */
   private keyLightOption(): { keyLights?: NonNullable<PlaySessionOptions['keyLights']> } {
     const context = contextOf(this);
@@ -718,7 +718,7 @@ export class PracticeScene extends PixelScene {
     if (this.resetStart && !this.waitForStart && !this.listening && play.tempoStart !== 'firstNote') this.transport?.start(context.audio.clock.nowMs());
     this.showStartMarks();
     const startMessage = this.startMessage;
-    // AX-3 provisional: the one-time tip to the hidden tools keeps its words (d312 keeps tooltips); TODO(architect) in ft_1_20
+    // AX-3 provisional: the one-time tip to the hidden tools keeps its words (d312 keeps tooltips); TODO in ft_1_20
     if (this.bubbleHintDue()) {
       // Kiur shows the bubble once (ft_1_20, d282), then says what he says at every start
       this.playSession.say(t('practice.bubbleHint'), BUBBLE_HINT_MS, true);

@@ -77,6 +77,6 @@ is why every layer above `io` can be tested on any PC (`docs/testing.md` section
 
 ## TODO
 
-Work tags ([todo-tags.md](automation/todo-tags.md)); the closed issue in brackets keeps the earlier discussion.
+Work tags ([how-we-work.md](how-we-work.md)); the closed issue in brackets keeps the earlier discussion.
 
-- TODO(architect, R2): on Windows a running dev server holds a native file in `node_modules/` open, so `git pull` stops half-applied and leaves `node_modules/` incomplete (no `tsc`). Say in the first-hour steps to stop dev servers before pulling or installing, and how to recover (`npm ci`).
+- TODO(R2): on Windows a running dev server holds a native file in `node_modules/` open, so `git pull` stops half-applied and leaves `node_modules/` incomplete (no `tsc`). Say in the first-hour steps to stop dev servers before pulling or installing, and how to recover (`npm ci`).

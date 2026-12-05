@@ -34,8 +34,8 @@ The whole game is in Estonian and in capitals, because the game is made for Esto
 
 ## TODO
 
-Work tags ([todo-tags.md](../automation/todo-tags.md)).
+Work tags ([how-we-work.md](../how-we-work.md)).
 
 - NEEDS-HUMAN: the visual check of the screens (AC6), the native-speaker check of the wording and the font sheet (AC3), and the changed labels in rule 8.
-- TODO(architect, R2): content names in Estonian (AC4).
-- TODO(architect, R2): per-player text settings: capitals or normal text, Estonian or English (`settings.text: { letterCase, language }`, defaults upper and et), two rows on Settings each drawn in its own case and language, lowercase õ ä ö ü š ž in the pixel font, boot and player switch set the language; joins the next shared save bump with fixed migration values (d064, d069).
+- TODO(R2): content names in Estonian (AC4).
+- TODO(R2): per-player text settings: capitals or normal text, Estonian or English (`settings.text: { letterCase, language }`, defaults upper and et), two rows on Settings each drawn in its own case and language, lowercase õ ä ö ü š ž in the pixel font, boot and player switch set the language; joins the next shared save bump with fixed migration values (d064, d069).

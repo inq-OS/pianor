@@ -8,7 +8,7 @@ import type { DayString } from '../contracts';
  *
  * AX-3 provisional: until core_15 schedules items, an item is new under `newUntil` right answers and due on its first
  * `fullPerDay` right answers of a day; each further right answer that day pays half the one before.
- * TODO(architect, R2) in ft_0_10.
+ * TODO(R2) in ft_0_10.
  */
 export const TRAINER_REWARD = {
   /** XP for one right note of the hardest step, new or due. */

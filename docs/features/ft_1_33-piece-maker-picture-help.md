@@ -29,5 +29,5 @@ AX-0: whoever writes a piece (the teacher, a parent, an older child) finds how t
 
 ## TODO
 
-- TODO(architect, R2): once the wheel pages the strip and cycles an item's choices (ft_1_20.AC16), add its card to `HELP_CARDS` (the wheel over the strip, its page turning) and its words to the tour's strip step. The help must never show a wheel that does not work yet.
+- TODO(R2): once the wheel pages the strip and cycles an item's choices (ft_1_20.AC16), add its card to `HELP_CARDS` (the wheel over the strip, its page turning) and its words to the tour's strip step. The help must never show a wheel that does not work yet.
 - TODO(painter, R2): look at the drawn mouse and staff sketches beside Kenney's CC0 input prompts (`input-prompts-pixel-16`) and take theirs if it reads better; the pack site was refused from the cloud session.

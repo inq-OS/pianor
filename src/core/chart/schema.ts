@@ -75,7 +75,7 @@ export const ornamentSchema = z.object({
   lower: z.object({ midi, spelling: spellingSchema }).optional(),
 });
 
-/** The most grace notes before one note (core_09.AC60). AX-3 provisional: TODO(architect, R2) in core_09. */
+/** The most grace notes before one note (core_09.AC60). AX-3 provisional: TODO(R2) in core_09. */
 export const MAX_GRACE_GROUP = 4;
 
 export const barSchema = z.object({ index: z.int().nonnegative(), startTick: tick, endTick: tick });

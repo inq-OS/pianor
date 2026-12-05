@@ -95,7 +95,7 @@ export function lessonTopicGraph(catalog: Catalog, lessons: readonly Lesson[]): 
 const STEP_STARTS = { up: { low: 60, high: 72 }, down: { low: 62, high: 74 } } as const;
 /**
  * `AX-3 provisional:` the major scales asked, one octave up from the tonic in the right hand (up to A5): only the sharp keys
- * C, G, D, A and E for now, since lesson notes are bare MIDI and read with sharps (TODO(architect, R2) in ft_1_39).
+ * C, G, D, A and E for now, since lesson notes are bare MIDI and read with sharps (TODO(R2) in ft_1_39).
  */
 const SCALE_TONICS = [60, 67, 62, 69, 64] as const;
 

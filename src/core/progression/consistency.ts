@@ -7,7 +7,7 @@ import type { DayString } from '../contracts';
  * `CONSISTENCY_DAYS` separate days. Days of practice, not one long sitting, make a piece stay (AX-0). Pure.
  *
  * AX-3 provisional: the expected level is core_12's default base (no curriculum's priority), the scores are the passes'
- * grades. TODO(architect, R3) in ft_0_10.
+ * grades. TODO(R3) in ft_0_10.
  */
 export const CONSISTENCY_DAYS = 3;
 

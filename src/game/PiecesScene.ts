@@ -33,7 +33,7 @@ const STATE_INSET = 6;
 /**
  * A drawer's label and a card's title in the display lettering (d321), in layout cells: the small letters' height, the least
  * it is written at before it is cut, and its baseline under where the sharp text's capitals stood. AX-3 provisional: the
- * sizes; TODO(architect, R2) in ft_1_48.
+ * sizes; TODO(R2) in ft_1_48.
  */
 const LABEL_LETTERING = { xHeight: 4.2, least: 3, baseline: 7 } as const;
 /** The drawers' labels and the cards' titles are written in the display lettering; false writes them in the sharp text again (one switch, ft_1_48). */
@@ -70,7 +70,7 @@ export class PiecesScene extends PixelScene {
   /**
    * A screen of the application layer painted as a picture (d338): the cabinet and its drawers stay painted, the words on
    * them are sharp, the drawers' labels and the cards' titles in the display lettering (d321). AX-3 provisional: the screen's
-   * title on the wood stays sharp (no lettering ink reads on it); TODO(architect, R2) in ft_1_48.
+   * title on the wood stays sharp (no lettering ink reads on it); TODO(R2) in ft_1_48.
    */
   protected override sharpText = true;
 

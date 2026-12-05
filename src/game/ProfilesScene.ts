@@ -40,7 +40,7 @@ const LEAST_CLOUDS = 3;
 const NAME_MARGIN = MAIN_MENU.line.margin;
 /**
  * The players' names in the display lettering (d321), in layout cells: the small letters' height and the least a long name is
- * written at before it is cut. AX-3 provisional: the sizes; TODO(architect, R2) in ft_1_48.
+ * written at before it is cut. AX-3 provisional: the sizes; TODO(R2) in ft_1_48.
  */
 const NAME_LETTERING = { xHeight: 4, least: 2.5 } as const;
 /**
@@ -71,7 +71,7 @@ export interface ProfilesData {
  * screen paints every row itself. Choosing a player makes them active and opens their room (`ProfileDashboardScene`).
  * Rules are in `ProfileService`; this scene only draws and calls it.
  *
- * AX-3 provisional (asked of the architect): the keyboard opens the list of own pieces as the piece maker's
+ * AX-3 provisional: the keyboard opens the list of own pieces as the piece maker's
  * button did, and the gear opens a small menu, until the bare piano and the settings before a player is picked are built.
  */
 export class ProfilesScene extends PixelScene {

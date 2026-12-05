@@ -73,9 +73,9 @@ Check: `src/core/progression/migrate.golden.test.ts` "each step turns the fixtur
 
 **One shared save-format bump per round: the first pull request to land owns the version.** Features: core_04.
 
-All save changes in flight together share one `PROFILE_SCHEMA_VERSION` and one migration step (fixed values, d064); later pull requests in the round add fields to it while the version has not reached a release the player uses, and an additive optional field with a default needs no bump. A bumping PR says `[save]` in its title and carries `architect:review`; a round ends when the player's machine has loaded the new version once.
+All save changes in flight together share one `PROFILE_SCHEMA_VERSION` and one migration step (fixed values, d064); later pull requests in the round add fields to it while the version has not reached a release the player uses, and an additive optional field with a default needs no bump. A bumping PR says `[save]` in its title; a round ends when the player's machine has loaded the new version once.
 
-Check: untestable: process rule for agents and the maintainer on how a save-format round is shared (the `[save]` label and `architect:review`)
+Check: untestable: process rule for agents and the maintainer on how a save-format round is shared (the `[save]` title)
 
 ## d080
 
@@ -163,4 +163,4 @@ Check: `tests/progression/saveDocuments.test.ts` "export then import on another 
 
 Each browser address keeps its own saves (d244); the players are usually on the other address and move over with the admin Export and Import.
 
-Check: untestable: how a thread answers a report of missing players
+Check: untestable: how a report of missing players is answered

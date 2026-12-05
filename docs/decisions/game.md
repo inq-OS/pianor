@@ -683,7 +683,7 @@ Check: untestable: where a control sits; each moved choice has a test that the b
 
 A screen with more actions than eight groups the rare ones under one slot whose choices open on the outer ring round it, so a student always knows where they are: the ring they opened. The strip's More button keeps opening the same ring. This changes d282's "more than eight options make the last slot More", and d323's Staff option is a group slot, not a second page.
 
-Check: untestable: not built yet; the builder's tag in ft_1_20 adds the test (ft_1_20.AC19, AC27).
+Check: untestable: not built yet; the tag in ft_1_20 adds the test (ft_1_20.AC19, AC27).
 
 ## d325
 
@@ -723,7 +723,7 @@ Check: untestable: no plan file yet; core_16 slice 4 tests that the shipped plan
 
 A feature is judged by how it makes the student play more and better (AX-0); sight-reading serves that by making new pieces, school pieces above all, quicker to learn and less of a chore, and its numbers are never the game's measure of success.
 
-Check: untestable: a statement of purpose, held by the feature files and the architect's reviews.
+Check: untestable: a statement of purpose, held by the feature files and the reviews.
 
 ## d336
 

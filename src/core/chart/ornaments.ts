@@ -37,7 +37,7 @@ export function neighbourLetter(s: Pick<Spelling, 'step' | 'octave'>, dir: 1 | -
 
 /**
  * The quick notes of a mordent and a trill: a thirty-second note in ticks, so they follow the tempo.
- * AX-3 provisional: TODO(architect, R2) in core_09.
+ * AX-3 provisional: TODO(R2) in core_09.
  */
 export const ORNAMENT_QUICK_TICKS = PPQ / 8;
 /** The notes of a turn: a sixteenth each, or a quarter of the note when it is shorter than a quarter. AX-3 provisional (see above). */

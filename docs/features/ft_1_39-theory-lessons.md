@@ -59,7 +59,7 @@ Open projects that order learning this way: Exercism names each exercise's conce
 | 1 | The book with every catalog row (ghosted where no lesson), the lesson runner's six steps, the picture layout and its preview tool, lessons for D1, D2 and E1 (half step, whole step, the major scale) | large |
 | 2 | Medals, reviews on later days, the skill tree as data with its loop check, the suggested next lesson, a lesson assigned by the teacher | medium |
 | 3 | Play-alongs found in the player's own approved pieces | medium |
-| 4 | Lessons for the rest of the catalog, one or two areas a pull request, content only | large |
+| 4 | Lessons for the rest of the catalog, content only | large |
 
 Lessons are content (`content/lessons/`, zod-validated, `schemaVersion`), each naming the catalog id it teaches; adding a lesson needs no code change.
 
@@ -70,7 +70,7 @@ Lessons are content (`content/lessons/`, zod-validated, `schemaVersion`), each n
 - `LessonRun` (`src/core/lessons/run.ts`) runs the six steps: what is awaited, the lit keys, Try's clean run and its fading light (`LESSON_RULES.fade`), the check's first tries and the medal (`medalOf` of ft_1_32), and theory XP for each right note after the show (ft_0_10 reward signals).
 - The stand's panel has a picture for the book (`lessonKeys` in `standArt.ts`, a first sketch). `LessonBookScene` shows one area a spread: its name, its topics down both pages, the suggested lesson (`src/core/lessons/path.ts`) in red ink with "Next", the rest ghosted; a press on a placeholder says it is not written yet; a tab per area at the foot between two page-turn arrows; Left and Right turn the page, Enter opens the suggested lesson, Esc leaves. The layout is `src/core/layout/lessonBook.ts`.
 - `LessonScene` runs one lesson: the step's icon and mark at the top (Try "½▲", the play-along ▶, the check's count "3/8"; no sentence, d312) and the numbered steps at the right (green done, gold current); Kiur plays the show note by note with the key lit and the staff's cursor on it; Copy, Pitfall and the play-along draw the notes with their marks (a bracket and "Half step" or "Whole step" over two notes in Show, the step that teaches the term, and ½ or 1 after it, red for half, blue for whole, written with no shadow; a mark whose name would touch the one before it goes under the staff); Try and Check show the given note and a "?" that breathes where the answer goes (`src/core/lessons/chart.ts` never draws the answer before it is played), Try with five boxes for the clean run; a wrong key turns the "?" red and flashes the emptied run's boxes red; the pitfall card comes back on a parchment card; the ear plays the notes again; the end shows the check's medal as a clef in its colour and the first-try count, with Again and the book. Each right note's XP is saved at once. Esc goes back to the book. `tests/e2e/lessons.spec.ts` plays a whole lesson on the virtual keyboard.
-- `AX-3 provisional:` the Show step names its term in words over the bracket ("Half step"), the only words in a lesson's play (d312, `IN_PLAY_WORDS` in `src/core/text/inPlay.ts`). TODO(architect, R2): drop the words once the student knows ½ and 1 from the Show.
+- `AX-3 provisional:` the Show step names its term in words over the bracket ("Half step"), the only words in a lesson's play (d312, `IN_PLAY_WORDS` in `src/core/text/inPlay.ts`). TODO(R2): drop the words once the student knows ½ and 1 from the Show.
 - `AX-3 provisional:` Kiur plays a show note every 0.7 s, and a key ends his show early; the pitfall card stays until the next key; a wrong key's red lasts 0.7 s.
 - `AX-3 provisional:` step items are asked in the right hand between B3 and D5; the scales asked are C, G, D, A and E major, one octave up (flat keys wait until items are spelled, a TODO in `lesson.ts`); the major scale's check asks 4 scales, the steps' 8 items; the light is on at once for Try's first 2 items, after two wrong presses for the next 2, then off; the pitfall of all three lessons is the neighbour key.
 
@@ -91,9 +91,9 @@ Lessons are content (`content/lessons/`, zod-validated, `schemaVersion`), each n
 
 ## TODO
 
-- TODO(architect, R2): the rest of slice 2: the book has no mark yet for a lesson with a medal (a painter's picture).
+- TODO(R2): the rest of slice 2: the book has no mark yet for a lesson with a medal (a painter's picture).
 
-- TODO(architect, R2): open from slice 1's ergonomics review: the letter tabs are small for a child's finger; Esc in the middle of a lesson leaves without asking; the numbered steps are small and cannot be pressed to play a done step again; the end has no "next lesson" button yet (with the medals, slice 2).
+- TODO(R2): open from slice 1's ergonomics review: the letter tabs are small for a child's finger; Esc in the middle of a lesson leaves without asking; the numbered steps are small and cannot be pressed to play a done step again; the end has no "next lesson" button yet (with the medals, slice 2).
 - TODO(painter, R2): the book's picture on the stand (`lessonKeys`) and the lesson screen's marks and "?" box are first sketches from shapes; paint them in the house manner.
-- TODO(architect, R2): lesson items are bare MIDI, read with sharps, so the major scale asks only C, G, D, A and E; spell the items (`src/core/lessons/lesson.ts`), then add F, B flat and E flat major.
+- TODO(R2): lesson items are bare MIDI, read with sharps, so the major scale asks only C, G, D, A and E; spell the items (`src/core/lessons/lesson.ts`), then add F, B flat and E flat major.
 - NEEDS-HUMAN: the EZ-220 silent-light test (ft_Y_06) decides whether Try can light the real keyboard.

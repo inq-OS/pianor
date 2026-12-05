@@ -51,15 +51,15 @@ Corollaries:
 
 ## AX-3 "The Scaffold": when the axioms do not decide, build the simplest thing and mark it
 
-**Rule.** If an agent cannot settle a question from the axioms, it does not stop and wait. It builds the smallest version that satisfies all the axioms, keeps it modular and easy to extend or replace, marks it as provisional and tells the architect.
+**Rule.** If an agent cannot settle a question from the axioms, it does not stop and wait. It builds the smallest version that satisfies all the axioms, keeps it modular and easy to extend or replace, marks it as provisional and reports it.
 
-**Why.** A thread that waits for the maintainer is a stalled thread. A simple, modular choice is cheap to change once the maintainer or a playtest says otherwise, and each such choice shows where the axioms need to grow.
+**Why.** Work that waits for the maintainer is stalled work. A simple, modular choice is cheap to change once the maintainer or a playtest says otherwise, and each such choice shows where the axioms need to grow.
 
 **Test.** "If this choice turns out wrong, how much has to change?" Prefer the option behind one interface, one data value or one file; avoid options that spread through many files or a saved format.
 
 How:
 1. Write the choice down where the work is reviewed: the pull request body (or the issue) gets a line `AX-3 provisional: <question>; chose <option> because <axioms>`. Where the choice sits in code, a one-line comment starting `AX-3 provisional:` makes it findable with `grep`.
-2. Write the question as a `TODO(architect)` tag in the feature file and one line in the pull request description (d153).
+2. Write the question as a `TODO` tag in the feature file.
 3. Not for a step that cannot be undone (a saved-format bump, a deletion, anything outside the repository): those still wait for the maintainer.
 
 ## AX-4 "The Master": Kiur is secretly the absolute master of music
@@ -82,8 +82,8 @@ Corollaries:
 A question that reaches the maintainer means the axioms were not enough. So:
 
 1. **Agents** apply the axioms, then AX-3. They do not ask the maintainer directly, except for a step that cannot be undone.
-2. **The architect** answers AX-3 messages from the axioms where it can. A question it passes on to the maintainer names the axioms checked and why none decided it.
-3. **Every answer from the maintainer** is weighed once: `missed` (an axiom answered it; make the wording or the pointer clearer), `new rule` (the answer generalises; the architect proposes a corollary in a `TODO(architect)` tag here) or `taste` (a one-off preference, written where the work is). A lasting answer gets a ledger entry ([log-decision](../.claude/skills/log-decision/SKILL.md)).
-4. **Changes to this page** come as one pull request that names them. Only the maintainer approves a change to this page, and each change gets a ledger entry.
+2. **AX-3 reports** are answered from the axioms where they can be. A question passed on to the maintainer names the axioms checked and why none decided it.
+3. **Every answer from the maintainer** is weighed once: `missed` (an axiom answered it; make the wording or the pointer clearer), `new rule` (the answer generalises; a corollary is proposed in a `TODO` tag here) or `taste` (a one-off preference, written where the work is). A lasting answer gets a ledger entry ([log-decision](../.claude/skills/log-decision/SKILL.md)).
+4. **Changes to this page:** only the maintainer approves one, and each change gets a ledger entry.
 
 Over time the corollaries become the decision tree, and fewer questions reach the maintainer.

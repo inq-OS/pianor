@@ -19,7 +19,7 @@ Per player one versioned world document; one pure function says where every char
 - `presence` fills `headsUps`: the teacher's boat first (`kiur.headsUp.teacher.boat`, `.landed` on the day), then each character in a scene by `kiur.headsUp.<character>.<scene>` (`headsUpKey`); a content test fails a character whose scene has no such key. Which one Kiur says: `kiurSays` (ft_1_27).
 - The teacher's cast ([ft_1_37](ft_1_37-teacher-runs-the-cast.md), d298): a character off, with chance 0 or on a weekday not its own is away; on its days it draws with its own chance, and the longest wait counts only its days (`castSettingOf`, `longestWait`).
 - Numbers in `content/world/presence.json`. Simulator: `npx tsx tools/presence/simulate-cli.ts [seed] [days]`.
-- AX-3 provisional (architect): chance 0.5, three days, seven boat days, two-minute session gap; every character is `present` (arriving and leaving come with the walkers, ft_1_24).
+- AX-3 provisional: chance 0.5, three days, seven boat days, two-minute session gap; every character is `present` (arriving and leaving come with the walkers, ft_1_24).
 
 ## Acceptance criteria
 
@@ -34,5 +34,5 @@ All AX-3 provisional until built and tried; numbers are content, not code.
 
 ## Parts
 
-- TODO(architect, R3): a character's place in its scene once scenes are data (ft_1_24); until then the place is named after the scene.
-- TODO(architect, R3): the game reads `presence` for every player since ft_1_37 (`castToday`; a power user (ft_Y_20) and `?actors=1` still see every character), and the teacher sets each character's days and chance there. Still to do: its boat moored at the port (the scene-port TODO); no dot on the map while a character is in a scene, only while it goes from one scene to another (as on the map of the early adventure games); the arriving boat seen on the map; a character's own default visiting days and chance in its file, instead of the one `appearChance` for all. The fisherman first, then his morning: he lands at the port's gangway, stays the morning and rows home, as a script (ft_1_24.AC6).
+- TODO(R3): a character's place in its scene once scenes are data (ft_1_24); until then the place is named after the scene.
+- TODO(R3): the game reads `presence` for every player since ft_1_37 (`castToday`; a power user (ft_Y_20) and `?actors=1` still see every character), and the teacher sets each character's days and chance there. Still to do: its boat moored at the port (the scene-port TODO); no dot on the map while a character is in a scene, only while it goes from one scene to another (as on the map of the early adventure games); the arriving boat seen on the map; a character's own default visiting days and chance in its file, instead of the one `appearChance` for all. The fisherman first, then his morning: he lands at the port's gangway, stays the morning and rows home, as a script (ft_1_24.AC6).

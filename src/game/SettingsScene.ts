@@ -352,7 +352,7 @@ export class SettingsScene extends PixelScene {
       .map(([value, label]): Choice<ChordLabels> => ({ value, label, symbol: chordLabelsSymbol(value) }));
     this.setting(0, 4, t('settings.chordLabels'), chordLabels, profiles.chordLabels, (value) => profiles.updateChordLabels(value));
     // when the practice sheet glides on (ft_0_16 rule 11): as the line played leaves the window, or 1 to 3 lines under it
-    // kept in sight. AX-3 provisional: on this page, the first page is full. TODO(architect, R2) in ft_0_16: its place.
+    // kept in sight. AX-3 provisional: on this page, the first page is full. TODO(R2) in ft_0_16: its place.
     type Follow = NonNullable<StaffSettings['follow']>;
     const follows = (['hidden', 1, 2, 3] as const).map((value): Choice<Follow> => ({
       value, label: value === 'hidden' ? t('settings.followHidden') : t('settings.followAhead', { n: value }), symbol: followSymbol(value),

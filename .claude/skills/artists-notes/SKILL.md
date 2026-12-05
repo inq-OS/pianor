@@ -74,12 +74,12 @@ In the thing's note (a new file from the template in the index when it has none)
 
 - **Model:** the scene, the pick as a plain line (no date, no quote, d165), the code's file and functions.
 - **Types:** the kit's types of the thing with their variants, `picked` or `candidate`; what is custom to one scene, and why.
-- **Recipe:** the steps and the numbers that matter (how many lumps, how many bands, how often a blade), so another thread can paint it without reading the code.
+- **Recipe:** the steps and the numbers that matter (how many lumps, how many bands, how often a blade), so it can be painted again without reading the code.
 - **Atlas:** the words to say and the two or three rooms and swatches worth opening, with what they show. Add tags to pictures that lacked them (`refcat.py tag <id> --tags ...`).
 - **Where each picture stands:** one row per picture: follows it, or what differs. A picture that must change gets a `TODO(painter, R#)` in the note's "Open" (d116: no issue).
 - A row in the index table of `projects/painter/artists-notes/README.md`, and the thing's line out of `not-picked-yet.md`.
 
-Put the notes in a docs-only pull request, only files under `projects/painter/`, and merge it once `npm run docs:check` passes (`docs/architect/labels.md`).
+Put the notes in a docs-only pull request, only files under `projects/painter/`, and merge it once `npm run docs:check` passes (`docs/how-we-work.md`).
 
 ## 6. Where Keri is changed on purpose
 

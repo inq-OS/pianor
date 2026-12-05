@@ -23,7 +23,7 @@ export interface LearnProfile {
 }
 
 /**
- * AX-3 provisional (TODO(architect) in ft_1_32): a piece played to the end this many times before learning came counts as
+ * AX-3 provisional (TODO in ft_1_32): a piece played to the end this many times before learning came counts as
  * learned, so a student who already plays it is not sent back to bar 1.
  */
 export const KNOWN_COMPLETIONS = 3;
