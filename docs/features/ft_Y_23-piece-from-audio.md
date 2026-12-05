@@ -1,7 +1,7 @@
 ---
 id: "ft_Y_23"
 title: "A piece from a recording"
-scope: "Import a piece from an audio file (mp3, wav, ogg, m4a of piano playing) into the piece maker: a model finds the notes, a quantiser puts them in bars, and the person fixes the rest by hand with the recording playing beside the staff"
+scope: "Import a piece from an audio file (mp3, wav, ogg, m4a: a solo piano, or the tune of a band recording) into the piece maker: a model finds the notes, a quantiser puts them in bars, and the person fixes the rest by hand with the recording playing beside the staff"
 effort: "large"
 status: "idea, shelved: evaluated, nothing built; the MIDI reader of ft_Y_04 comes first"
 completeness: 0
@@ -63,7 +63,7 @@ Typical errors: extra notes (precision 0.54 to 0.74), mostly echoes and overtone
 
 **Slice 3: the recording behind the staff.** Where the photo lies behind the staff (ft_Y_04 slice 4), the recording plays beside it: the import writes a bar map (the second where each bar starts), and a key plays the original from the bar under the cursor, as Listen plays the piece, so the person hears the difference and fixes it. Bars are fixed in the piece maker as for a photo (the list of bars to fill, B to the next).
 
-**Slice 4 (later, only if the measured readiness is too low): a piano-trained model** (Kong or Transkun) as an optional local program like Audiveris, giving the same notes list. Needs its checkpoint licence and size checked first (above), and a decision on whether a 170 MB download fits (d068).
+**Slice 4 (later, only for solo piano recordings, and only if the measured readiness is too low): a piano-trained model** (Kong or Transkun) as an optional local program like Audiveris, giving the same notes list. Needs its checkpoint licence and size checked first (above), and a decision on whether a 170 MB download fits (d068).
 
 **Out of scope for the MVP:** full songs with voice and drums (a melody-only mode that keeps the top line would be the first thing to try, AX-0: a beginner plays the tune); source separation; pedal; velocity as dynamics; tempo changes and meter changes inside the piece (the piece maker refuses them already); a recording from the teacher's phone (ft_Y_18, after the file version works); ornaments.
 
@@ -79,13 +79,24 @@ Large, about 6 to 8 builder sessions, in this order, each worth stopping at: MID
 - **Licences of weights:** only basic-pitch's is confirmed (Apache-2.0); the piano models' checkpoints are not.
 - **Copyright:** a recording of protected music gives a protected score; it stays an own piece with licence `NaN` and is never committed, as photo imports.
 
+## What the maintainer wants it for
+
+The recordings to bring in are mostly **band or ensemble recordings, not solo piano**, for example a jazz-manouche standard such as Django Reinhardt's "Minor Swing" (guitars, violin, bass). The wish is the tune and its harmony on the staff, to learn it ([ft_Y_22](ft_Y_22-style-and-artist-courses.md) is the course that would use such heads). So the target of the MVP is a **melody draft**, not a two-hand score (AX-0: a beginner plays the tune first).
+
+What that changes (AX-3 provisional):
+- **Melody mode first.** The model reads every note of the mix; the draft keeps one line, the lead (the highest strong note at each moment, a pitch range for the instrument, a minimum length), and drops the rest. The rest of the mix is not thrown away: its notes feed only the **chord symbols** (the chords of the bar from the pitch classes under the tune), so the harmony can be shown as symbols, never as invented left-hand notes.
+- **The generic model is the right start** (it is not piano-trained, and a piano-only model would do worse on guitars and violin); a piano model would not help here, so slice 4 below is dropped for this use.
+- **Swing is not straight eighths.** A swung pair is nearer a triplet pair than two eighths; the quantiser takes a "swing" choice per piece (straight, or swung read as straight eighths), since the piece maker holds no triplets of eighths on a free grid (ft_Y_04 TODO on `(3`). Fast tempos (about 200 beats a minute and over) are counted in half-time bars for the same reason; the person picks.
+- **Lead and rhythm guitar play the same pitches** at once in such music; a lead picked by loudness alone will jump between them, so the person gets the draft with its alternatives (a second candidate note at the same moment) shown in the preview.
+- **Not measured.** Nothing in the measurement above is a band recording; no recording was available to this work (and none belongs in the repository). The real figure is unknown until measured on one, so a measurement on the wished-for recording comes before any building (the spike in the TODO below).
+- **Copyright:** the piece stays an own piece (licence `NaN`, private). Whether such a tune may ship in a course depends on its authors' dates and on the player's country; "Minor Swing" is credited to two people, so this is **not settled**, and nothing is shipped until the maintainer says (ft_Y_22 keeps its rule: public domain or our own writing only).
+
 ## Open questions
 
-The technical ones (model, runtime, quantiser) are decided above. The ones that are the maintainer's:
+The technical ones (model, runtime, quantiser) are decided above.
 
-- NEEDS-HUMAN: what kind of recordings will be brought: solo piano (the MVP's target), or songs with singing and a band (then a melody-only draft is the realistic goal)?
-- NEEDS-HUMAN: is a **melody-only draft** (the top line, no left hand) a useful result for a young beginner, or is a two-hand score the only thing worth importing?
-- NEEDS-HUMAN: two or three real recordings (kept local, never committed) to measure the readiness on, when this is picked up.
+- NEEDS-HUMAN: two or three real recordings (kept local in `private/`, never committed), the "Minor Swing" one first, so that the model can be run on them in a spike before any slice is built: how many of the tune's notes come out right?
+- NEEDS-HUMAN: is a **melody plus chord symbols** draft the right result, or should the draft carry a left-hand part too?
 
 ## Acceptance criteria
 
