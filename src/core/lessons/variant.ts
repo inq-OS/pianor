@@ -96,7 +96,7 @@ function overlay(master: LessonSource, chain: readonly Variant[]): WorkingStep[]
         steps.splice(steps.indexOf(step) + 1, 0, { step: added, blocks: added.blocks.map((b) => ({ block: b, origin: null, hidden: false })), hidden: false });
       } else {
         const after = op.block === undefined ? -1 : step.blocks.indexOf(block(variant.id, step, op.block));
-        step.blocks.splice(after + 1, 0, { block: op.add as Block, origin: null, hidden: false });
+        step.blocks.splice(after + 1, 0, { block: op.add, origin: null, hidden: false });
       }
     }
   }

@@ -22,12 +22,12 @@ const tryBlocks = (l: LessonSource) => l.steps.find((s) => s.kind === 'try')!.bl
 describe('variants and resolution (core_17 slice 2)', () => {
   it('core_17.AC2 a student\'s lesson is the master, its overlays down the chain, then their conditions; a teacher-only block never in it', () => {
     const beginner: Variant = { id: 'beginner', lesson: 'half-step', version: 1, ops: [{ op: 'hide', step: 'pitfall' }] };
-    const anna: Variant = { id: 'anna', lesson: 'half-step', basedOn: 'beginner', version: 1, ops: [{ op: 'replace', step: 'try', block: 1, text: 'lessons.halfStep.pitfall', was: textHash('lessons.halfStep.try') }] };
-    const child = resolveLesson(master, [beginner, anna], { audience: 'child', role: 'student' });
+    const personal: Variant = { id: 'personal', lesson: 'half-step', basedOn: 'beginner', version: 1, ops: [{ op: 'replace', step: 'try', block: 1, text: 'lessons.halfStep.pitfall', was: textHash('lessons.halfStep.try') }] };
+    const child = resolveLesson(master, [beginner, personal], { audience: 'child', role: 'student' });
     expect(kinds(child)).toEqual(['show', 'copy', 'try', 'playAlong', 'check']);
     expect(tryBlocks(child)).toEqual(['lessons.halfStep.pitfall', 'task', 'lessons.line.playAlong']);
-    // an adult does not get the child's words; the teacher sees her own note
-    expect(tryBlocks(resolveLesson(master, [beginner, anna], { audience: 'adult', role: 'student' }))).toEqual(['lessons.halfStep.pitfall', 'task']);
+    // an adult student does not get the young student's lines; the teacher sees the teacher's note
+    expect(tryBlocks(resolveLesson(master, [beginner, personal], { audience: 'adult', role: 'student' }))).toEqual(['lessons.halfStep.pitfall', 'task']);
     expect(tryBlocks(resolveLesson(master, [], { role: 'teacher' }))[0]).toBe('Point at the black key first.');
   });
 
