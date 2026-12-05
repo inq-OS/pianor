@@ -90,8 +90,7 @@ export interface LetteredPicture {
 }
 
 /**
- * How many painted texts are kept (each some ten to a few hundred kilobytes): the main menu's eight names, the book's titles,
- * the drawers' labels and an open drawer's cards; the oldest goes first.
+ * How many painted texts are kept (each some ten to a few hundred kilobytes): the main menu's eight names, the book's titles; the oldest goes first.
  */
 const KEPT = 64;
 const kept = new Map<string, LetteredPicture>();

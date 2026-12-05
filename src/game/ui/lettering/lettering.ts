@@ -7,7 +7,7 @@ import { hasLetteringGlyph, letteringGlyph, SPACE, X_HEIGHT, type Hand, type Pt,
  * of the computer (d288), so the same letters come out on every machine.
  *
  * Two sets of one lettering, both broad-pen hands in the manner of the 1991 game's hand lettering:
- * - `front`, the page seen face on: a round upright uncial, as on its drawer labels, for books, menus and page numbers;
+ * - `front`, the page seen face on: a round upright uncial, as on the 1991 game's drawer labels, for book titles;
  * - `angled`, names written on the shared scroll, which rolls about 13 degrees: a spiky italic, as on its island
  *   scrolls, the line rising `SETS.angled.turn` degrees and the letters leaning `SETS.angled.lean` on it.
  */

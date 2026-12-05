@@ -55,11 +55,13 @@ test.describe('turning pieces on and off', () => {
 
     await openPieces(page);
     expect(await sceneTexts(page, 'pieces')).toEqual(expect.arrayContaining(['Pieces']));
-    // the drawers' labels in the display lettering (d321), as on a card catalogue's drawers
-    expect(await letteredTexts(page, 'pieces')).toContain('C');
+    // the drawers' labels are sharp text (d338), not display lettering
+    expect(await sceneTexts(page, 'pieces')).toContain('C');
+    expect(await letteredTexts(page, 'pieces')).toEqual([]);
     const card = await openDrawerWith(page, PIECE);
-    // and the piece's title on its index card
-    expect(await letteredTexts(page, 'pieces')).toContain(PIECE);
+    // and the piece's title on its index card, sharp too
+    expect(await sceneTexts(page, 'pieces')).toContain(PIECE);
+    expect(await letteredTexts(page, 'pieces')).toEqual([]);
     expect(await sceneTexts(page, 'pieces')).toContain('On');
     await clickButton(page, 'pieces', card);
     await expect.poll(async () => (await hidden(page)).length).toBe(1);
