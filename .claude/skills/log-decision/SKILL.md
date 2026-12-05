@@ -7,7 +7,7 @@ description: Use when pianor needs a decision file (a change to a seam in docs/f
 
 Rules: [DECISIONS.md](../../../docs/decisions/DECISIONS.md) (top), [d041](../../../docs/decisions/workflow.md#d041).
 
-1. **Need one?** Yes for: anything listed in `docs/futureproofing.md`, the maintainer's answer to a product question, a choice a later reader would ask "why?" about. No for a plain implementation detail (that goes in the PR).
+1. **Need one?** Yes for: anything listed in `docs/futureproofing.md`, the maintainer's answer to a product question, a choice a later reader would ask "why?" about. No for a plain implementation detail.
 2. **Number:** `git fetch origin main` and take the next free `dNNN` from the ledgers in `docs/decisions/` on `origin/main` (`grep -ho '^## d[0-9]*' docs/decisions/*.md | sort | tail -1`) **and** open PRs (search PRs for `d0NN`); two PRs with the same number conflict.
 3. **Entry** at the end of the ledger of its area in `docs/decisions/` (stack, saves, notation, play, game, art, workflow; d152):
    ```markdown

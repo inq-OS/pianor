@@ -54,7 +54,7 @@ Status: **built** (in main, with its test), **planned** (step named in the plan 
 
 ## Steps
 
-Each step is one PR with its tests, in both servers where it touches the port.
+Each step comes with its tests, in both servers where it touches the port.
 
 - **S1a** (built): the home file checked (SEC-10), the security log (SEC-15), the no-HTML test (SEC-13), the audit job (SEC-17).
 - **S1b** (built): signed calls (SEC-07) and the fuzz pass (SEC-18). HMAC and SHA-256 on the phone come from `@noble/hashes` (MIT, audited), because a page on plain HTTP has no `crypto.subtle`; PowerShell uses .NET's own HMACSHA256.

@@ -59,7 +59,7 @@ Open projects that order learning this way: Exercism names each exercise's conce
 | 1 | The book with every catalog row (ghosted where no lesson), the lesson runner's six steps, the picture layout and its preview tool, lessons for D1, D2 and E1 (half step, whole step, the major scale) | large |
 | 2 | Medals, reviews on later days, the skill tree as data with its loop check, the suggested next lesson, a lesson assigned by the teacher | medium |
 | 3 | Play-alongs found in the player's own approved pieces | medium |
-| 4 | Lessons for the rest of the catalog, one or two areas a pull request, content only | large |
+| 4 | Lessons for the rest of the catalog, content only | large |
 
 Lessons are content (`content/lessons/`, zod-validated, `schemaVersion`), each naming the catalog id it teaches; adding a lesson needs no code change.
 

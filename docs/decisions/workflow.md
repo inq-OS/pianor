@@ -215,11 +215,11 @@ Check: untestable: a judgement rule for agents, checked by the reviewer on each 
 
 ## d201
 
-**Only the maintainer approves a change to `docs/axioms.md`; each change comes as one pull request that names it and gets a ledger entry.** Features: none.
+**Only the maintainer approves a change to `docs/axioms.md`, and each change gets a ledger entry.** Features: none.
 
 A lasting answer of the maintainer that generalises becomes a corollary proposed in a `TODO` tag in `docs/axioms.md`, never written straight into the axioms (`docs/axioms.md`, escalation loop step 4; `log-decision` skill step 4).
 
-Check: untestable: an approval rule for the maintainer, seen in the pull request
+Check: untestable: an approval rule for the maintainer
 
 ## d202
 
@@ -347,7 +347,7 @@ Check: `tools/ci/workflows.test.ts` "runs every screenshot job on Linux, the bas
 
 **Every change to how the game is controlled or used (input, keys, buttons, menus, where an action sits) gets an ergonomics review and analysis before it merges; art and look do not.** Features: none.
 
-A fresh reviewer agent, bounded in words, weighs how often each action is used against how far the hand travels, consistency with the keys and places already there, and discoverability for the student and the author; its findings are folded in or written as tags, and the pull request says what changed because of it.
+A fresh reviewer agent, bounded in words, weighs how often each action is used against how far the hand travels, consistency with the keys and places already there, and discoverability for the student and the author; its findings are folded in or written as tags.
 
 Check: untestable: a review step of the work
 
