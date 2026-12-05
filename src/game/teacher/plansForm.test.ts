@@ -1,0 +1,38 @@
+// Covers core_16.AC4: the assignment the Plans page gives, read by the road.
+import { describe, expect, it } from 'vitest';
+import { draftAssignment, newPlanDraft, stepPlanDraft } from './plansForm';
+
+const today = '1999-01-10';
+
+describe('the Plans page\'s draft of an assignment (core_16 rule 6)', () => {
+  it('starts on today, with no due day, priority 5 and medals', () => {
+    expect(newPlanDraft('lesson-book', today)).toEqual({ plan: 'lesson-book', opens: today, due: null, priority: 5, grading: 'medal' });
+  });
+
+  it('the opening day steps forward, never before today, and pushes a due day before it along', () => {
+    let d = stepPlanDraft(newPlanDraft('p', today), 'opens', -7, today);
+    expect(d.opens).toBe(today);
+    d = stepPlanDraft({ ...d, due: '1999-01-12' }, 'opens', 7, today);
+    expect(d).toMatchObject({ opens: '1999-01-17', due: '1999-01-17' });
+  });
+
+  it('the due day starts from the opening day; stepped before it, it is none again', () => {
+    let d = stepPlanDraft(newPlanDraft('p', today), 'due', 7, today);
+    expect(d.due).toBe('1999-01-17');
+    d = stepPlanDraft(d, 'due', -1, today);
+    expect(d.due).toBe('1999-01-16');
+    d = stepPlanDraft(d, 'due', -7, today);
+    expect(d.due).toBeNull();
+    expect(stepPlanDraft(d, 'due', -1, today).due).toBeNull();
+  });
+
+  it('the priority stays within 1 to 10', () => {
+    expect(stepPlanDraft(newPlanDraft('p', today), 'priority', 10, today).priority).toBe(10);
+    expect(stepPlanDraft(newPlanDraft('p', today), 'priority', -10, today).priority).toBe(1);
+  });
+
+  it('the draft becomes an assignment of the whole plan to the player, with no due day when none is set', () => {
+    expect(draftAssignment(newPlanDraft('lesson-book', today), 'p-1')).toEqual({ plan: 'lesson-book', players: ['p-1'], opens: today, priority: 5, grading: 'medal' });
+    expect(draftAssignment({ ...newPlanDraft('lesson-book', today), due: '1999-02-01' }, 'p-1').due).toBe('1999-02-01');
+  });
+});
