@@ -31,6 +31,14 @@ Sizing names the model and effort a fresh thread would take the piece with (the 
 
 The studio page (ft_1_43, d328: a plain DOM and SVG page), the studio document and the teacher's own pieces (core_17 slice 3) and the marks on keys and staff (ft_1_44). Its slice 0, the previews of its desks, comes first; the teacher's pages of phase 1 stay as the in-game way to assign, mark and add cards.
 
+## Where it stands (handed to the architect)
+
+Pieces 1 to 11 are merged, each reached from the menu in its end-to-end test (11, Kiur's second visit in a scene, by the door and the map).
+
+- TODO(architect, R3): phase 3 has not started. The maintainer's pick was phases 1 and 2, then ask: show the studio's slice 0 previews (ft_1_43) and ask before building it.
+- TODO(architect, R3): `room.spec.ts` was red once (the teacher expected, Kiur got) and passes in repeats; see docs/testing.md. The menu-titles test was red because a long title is cut with an ellipsis (whole in its tooltip); its helper now reads the whole title.
+- TODO(architect, R3): left from the reviews, none blocking: the road's test gate button is 12 by 14 art pixels; `migrateLesson` casts a format 1 lesson without parsing it; `roadsOf` on a day other than today has no unit test; the paging of the Plans page's given list has no test; the first steps' review has no link into it, so it asks every lesson's topic and the compass waits on both lessons' cards. A day that does not exist in a saved due day or piece deadline is ft_1_27's tag.
+
 ## Not here
 
 - The base course's year 1 as a plan waits on the architect's mapping of its strands to topic ids ([base-curriculum.md](../../../docs/architect/base-curriculum.md) section 3).

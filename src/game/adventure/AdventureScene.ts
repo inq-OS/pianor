@@ -10,7 +10,10 @@ import type { SceneLook } from '../../core/sky/sceneLook';
 import { t, type StringKey } from '../../core/text/strings';
 import { contextOf } from '../context';
 import { motionAllowed } from '../motion';
-import { startScene } from '../scenes';
+import { isLeaving, startScene } from '../scenes';
+import { askedInSceneOn, askedInSceneToday } from '../room/kiurDay';
+import { kiurComesInScene } from '../../core/recall/shoulder';
+import type { ShoulderBack } from '../KiurAsksScene';
 import { SCENE_SCREENS, watchVisit, type VisitData } from '../visit/islandVisit';
 import { blit, createBitmap, type Bitmap } from '../ui/pixel/bitmap';
 import { stripArt } from '../ui/pixel/keri/stripArt';
@@ -207,6 +210,9 @@ export class AdventureScene extends PixelScene {
     this.wandererLineImage = null;
     this.talkVisit += 1;
     this.worldRead = this.readWorld(this.talkVisit);
+    // Kiur once more with the cards still due, once the scene has read who stands here (ft_1_46 rule 1)
+    const visit = this.talkVisit;
+    void this.worldRead.then(() => this.askOnShoulder(visit));
     // while a conversation is open its keys are its own, ahead of the screen's keyboard navigation
     this.onWindowKey((e) => {
       if (!(this.talk?.key(e) ?? this.tug?.key(e) ?? this.teach?.key(e))) return;
@@ -237,6 +243,26 @@ export class AdventureScene extends PixelScene {
       });
     }
     super.create();
+  }
+
+  /**
+   * Kiur comes to the shoulder once more in a scene with recall cards still due (ft_1_46 rule 1): at most once a day, never
+   * while a script, a talk, a tug, a teaching or a wanderer's line is on, nor in a visit the screensaver shows; leaving his
+   * asking comes back here.
+   */
+  private async askOnShoulder(visit: number): Promise<void> {
+    const { profiles, flags } = contextOf(this);
+    if (this.visiting || flags.autoplay) return;
+    const due = await profiles.dueCards().catch(() => []);
+    if (visit !== this.talkVisit || !this.sys.isActive()) return;
+    const busy = this.talk !== null || this.tug !== null || this.teach !== null || this.opening || this.wandererLine !== null || (this.scripted !== null && !this.scripted.done)
+      // nor while the view pans, or once an exit was pressed and the scene is on its way out
+      || this.panning || isLeaving(this);
+    const player = profiles.profile.id;
+    const day = this.todayString();
+    if (!kiurComesInScene({ askedInSceneToday: askedInSceneToday(player, day), due: due.length, busy })) return;
+    askedInSceneOn(player, day);
+    startScene(this, 'kiurAsks', { cards: due, back: this.sceneData.id as ShoulderBack });
   }
 
   /** Today on Keri: the real day, or the one `?now=` sets in a dev build, as the room reads it, so who stands here follows the switch too. */
