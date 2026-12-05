@@ -717,9 +717,13 @@ export class ProfileService {
     return (await this.updateKnowledge((k) => keepTestResult(k, spec, result, (x, records) => addEvidence(x, records, KNOWLEDGE_CAP, RAISE, RECALL_CREDIT)))).saved;
   }
 
-  /** Keep a teacher's mark 1 to 4 for the active player as evidence (core_14 slice 4); no screen gives one yet. */
-  async addTeacherMark(mark: TeacherMark): Promise<boolean> {
-    return this.addEvidence([teacherMarkEvidence(mark)]);
+  /**
+   * Keep teacher's marks 1 to 4 as evidence (core_14 slice 4), for the player by id (the teacher's Marks page), the active
+   * player when none is named; false when the save failed.
+   */
+  async addTeacherMarks(marks: readonly TeacherMark[], id: string = this.active.id): Promise<boolean> {
+    const records = marks.map(teacherMarkEvidence);
+    return (await this.updateKnowledge((k) => addEvidence(k, records, KNOWLEDGE_CAP, RAISE, RECALL_CREDIT), id)).saved;
   }
 
   /**
@@ -768,8 +772,8 @@ export class ProfileService {
   }
 
   /** Change the active player's knowledge and write it; changes run one after another, so none is lost to another. */
-  private updateKnowledge(change: (k: Knowledge) => Knowledge): Promise<{ saved: boolean; knowledge: Knowledge }> {
-    const id = this.active.id;
+  private updateKnowledge(change: (k: Knowledge) => Knowledge, id: string = this.active.id): Promise<{ saved: boolean; knowledge: Knowledge }> {
+    if (id !== this.active.id) return this.updateOthersKnowledge(id, change);
     const standIn = this.standIn;
     const next = this.knowledgeWrites.then(async () => {
       // a document the store cannot read is never written over: what this change adds is not kept
@@ -778,6 +782,19 @@ export class ProfileService {
       const knowledge = change(before);
       this.knowledgeCache = { id, value: Promise.resolve(knowledge) };
       if (standIn || !(await this.claim(id))) return { saved: false, knowledge };
+      const saved = await this.options.repository.saveDocument(id, 'knowledge', knowledge).then(() => true).catch(() => false);
+      return { saved, knowledge };
+    });
+    this.knowledgeWrites = next.catch(() => undefined);
+    return next;
+  }
+
+  /** Another player's knowledge changed and saved (the teacher's pages), as their curriculum is: read from its save, never a cache. */
+  private updateOthersKnowledge(id: string, change: (k: Knowledge) => Knowledge): Promise<{ saved: boolean; knowledge: Knowledge }> {
+    const next = this.knowledgeWrites.then(async () => {
+      const before = await this.options.repository.loadKnowledge(id).catch(() => null);
+      if (before === null) return { saved: false, knowledge: change(emptyKnowledge()) };
+      const knowledge = change(before);
       const saved = await this.options.repository.saveDocument(id, 'knowledge', knowledge).then(() => true).catch(() => false);
       return { saved, knowledge };
     });

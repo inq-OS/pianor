@@ -76,7 +76,7 @@ AX-0: a topic counts only by what was read and played. AX-1: the ladder rises by
 
 ## TODO
 
-- TODO(builder, R3): the teacher's screen (ft_1_26) gives a mark 1 to 4 per topic or node for touch, posture and expression and calls `ProfileService.addTeacherMark`, once the font and symbol layer plan lands; with an ergonomics review (d293).
+- The teacher's Marks page (`TeacherMarksScene`, `teacherMarks`, from the teacher's toolbar): per topic of the player's plans (`planTopics`), its rung, its last three first-try shares with a trend sign and the answer time (`topicReport` in `src/core/knowledge/report.ts`), and a mark 1 to 4 for touch, posture and expression, shown beside the mark kept before until Keep writes them into that player's knowledge (`ProfileService.addTeacherMarks`, by player id). `AX-3 provisional:` a trend step of 5 points; the marks are per topic, not per node; the page reads the kept records only.
 - TODO(architect, R3): settle slice 4's `AX-3 provisional` choices above; whether the axes read test records (reading, ear) and the teacher's marks (an expression axis, programme choice 7); a test whose own pass share is below the ladder's 0.9 passes on the road without mastering its topics.
 - TODO(builder, R3): the circle of fifths has no rounds, so it writes no evidence; when it asks questions (E3, E4, E5, E7), each round writes one record.
 - TODO(architect, R3): settle slice 2's `AX-3 provisional` choices above, the piece topics table first; whether a play's record should split by the bars that hold each topic; whether a fold should keep a `#retained` record (today it can fold one, and the next whole play while retained marks the piece again).

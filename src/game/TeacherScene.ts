@@ -241,6 +241,8 @@ export class TeacherScene extends PixelScene {
       { label: t('teacher.tests'), icon: TOOL_ICONS.tick, disabled: this.curriculum === null, onClick: () => startScene(this, 'teacherTests', { player: this.player }) },
       // the plans given to this player, and a shipped plan to give, with its road shown first (core_16 rule 6)
       { label: t('teacher.plans'), icon: TOOL_ICONS.steps, disabled: this.curriculum === null, onClick: () => startScene(this, 'teacherPlans', { player: this.player }) },
+      // per topic of the player's plans: the rung, the last results and a mark for what the game cannot hear (ft_1_43 rule 6)
+      { label: t('teacher.marks'), icon: TOOL_ICONS.scoreNumber, onClick: () => startScene(this, 'teacherMarks', { player: this.player }) },
       // a radar of what the player can do, estimated from what the save counts (ft_1_47)
       { label: t('teacher.skills'), icon: TOOL_ICONS.learnGraph, onClick: () => startScene(this, 'teacherSkills', { player: this.player }) },
       // a snippet mission for this player, sent as a list of its own (ft_Y_21, d318)
