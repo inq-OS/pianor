@@ -1,0 +1,69 @@
+/**
+ * The studio document's value (core_17 slice 3, rule 5 and rule 9): the teacher's own lessons (each a master in format 2,
+ * with the shipped lesson and version a copy came from) and their variants, kept per install in the `studio` save
+ * document (`studioDocument` in `src/core/save/documents.ts`). The teacher's own words are kept as written, never as
+ * string keys. Every change returns a new value; nothing is changed in place (undo keeps the old one, ft_1_43 rule 8).
+ * `AX-3 provisional:` the teacher's plans stay in the curriculum document (core_16 slice 4) and their own pieces come later,
+ * each as an optional field (d069.3). TODO(R3) in core_17. Pure: no DOM, no storage.
+ */
+import { z } from 'zod';
+import { lessonSourceSchema, type LessonSource } from '../lessons/source';
+import { variantSchema } from '../lessons/variant';
+
+const fromSchema = z.object({ lesson: z.string().min(1), version: z.number().int().min(1) }).strict();
+
+export const studioLessonSchema = z.object({
+  source: lessonSourceSchema,
+  /** A copy of a shipped lesson: which, and the version copied (rule 9: a newer one is offered beside the copy, never applied). */
+  from: fromSchema.exactOptional(),
+}).strict();
+export type StudioLesson = z.infer<typeof studioLessonSchema>;
+
+export const studioSchema = z.object({
+  lessons: z.array(studioLessonSchema),
+  variants: z.array(variantSchema),
+}).strict();
+export type Studio = z.infer<typeof studioSchema>;
+
+export const emptyStudio = (): Studio => ({ lessons: [], variants: [] });
+
+/** The lesson with this id, or null. */
+export function studioLesson(studio: Studio, id: string): StudioLesson | null {
+  return studio.lessons.find((l) => l.source.id === id) ?? null;
+}
+
+/** `base`, else `base-2`, `base-3`, ...: the first id no lesson of the studio has. */
+function freeId(studio: Studio, base: string): string {
+  const taken = new Set(studio.lessons.map((l) => l.source.id));
+  if (!taken.has(base)) return base;
+  let n = 2;
+  while (taken.has(`${base}-${n}`)) n++;
+  return `${base}-${n}`;
+}
+
+/**
+ * A copy of a shipped lesson as the teacher's own master (rule 9): its steps and notes as shipped, each `say` block's string
+ * key written out in `words` (the language the teacher reads), version 1, and `from` naming the lesson and version copied.
+ */
+export function copyShippedLesson(studio: Studio, shipped: LessonSource, words: (key: string) => string): Studio {
+  const steps = shipped.steps.map((step) => ({
+    ...step,
+    blocks: step.blocks.map((block) => (block.type === 'say' ? { ...block, text: words(block.text) } : block)),
+  }));
+  const source = lessonSourceSchema.parse({ ...shipped, id: freeId(studio, `my-${shipped.id}`), version: 1, steps });
+  return { ...studio, lessons: [...studio.lessons, { source, from: { lesson: shipped.id, version: shipped.version } }] };
+}
+
+/** A new lesson of the teacher's on `topic`: one Show step with nothing in it yet. */
+export function newLesson(studio: Studio, topic: string): Studio {
+  const source = lessonSourceSchema.parse({ schemaVersion: 2, id: freeId(studio, 'my-lesson'), version: 1, topic, needs: [], steps: [{ kind: 'show', blocks: [] }] });
+  return { ...studio, lessons: [...studio.lessons, { source }] };
+}
+
+/** The master saved as its next version (rule 5); a lesson the studio does not hold is refused. */
+export function saveLesson(studio: Studio, lesson: LessonSource): Studio {
+  const held = studioLesson(studio, lesson.id);
+  if (!held) throw new Error(`the studio holds no lesson ${lesson.id}`);
+  const source = lessonSourceSchema.parse({ ...lesson, version: held.source.version + 1 });
+  return { ...studio, lessons: studio.lessons.map((l) => (l === held ? { ...l, source } : l)) };
+}

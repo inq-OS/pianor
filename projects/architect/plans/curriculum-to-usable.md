@@ -27,15 +27,24 @@ Sizing names the model and effort a fresh thread would take the piece with (d340
 | 10 | **Variants and the short form.** Overlays, resolution, versions and stale texts in the core; a missed recall card plays its lesson's short form, a teacher's words on the teacher's card, never Kiur's. | core_17 slice 2, ft_1_46.AC2 | 9 | Opus, high | a missed card plays the lesson's short form |
 | 11 | **Kiur's second visit in a scene.** At most once more a day, never during a tug, a teaching, a check-up or a test. | ft_1_46 rule 1 | 10 | Sonnet, medium | due cards left after the room are asked once in an open scene |
 
-## Phase 3: the lesson studio (asked of the maintainer before it starts)
+## Phase 3: the lesson studio
 
-The studio page (ft_1_43, d328: a plain DOM and SVG page), the studio document and the teacher's own pieces (core_17 slice 3) and the marks on keys and staff (ft_1_44). Its slice 0, the previews of its desks, comes first; the teacher's pages of phase 1 stay as the in-game way to assign, mark and add cards.
+The studio page (ft_1_43, d328: a plain DOM and SVG page), the studio document and the teacher's own pieces (core_17 slice 3) and the marks on keys and staff (ft_1_44). Its slice 0, the previews of its desks, is shown (project files `studio-previews/it1/`); the teacher's pages of phase 1 stay as the in-game way to assign, mark and add cards.
+
+| # | Piece | Features | Needs | Size | Done when (end-to-end, from the menu) |
+|---|---|---|---|---|---|
+| 12 | **The studio document.** The per-install `studio` save document: the teacher's lessons as masters with versions, copies of shipped lessons, variants. | core_17 slice 3 | - | Opus, high | (core only; its unit and golden tests) |
+| 13 | **The studio opens.** `studio.html` from a Studio button on the teacher's register, behind the teacher's gate with a 30-minute window renewed by each edit; the start page with its two doors and the teacher's lessons; a shipped lesson copied. | ft_1_43 slice 1 | 12 | Opus, high | the teacher opens the studio from the register, copies a shipped lesson and sees it listed |
+| 14 | **The lessons desk** in the layout the maintainer picks: steps, blocks (words on the teacher's card, teacher note, staff, keys, task), saved as made, undo; Play this step in the lesson screen. | ft_1_43 slice 1, ft_1_43.AC2 | 13 | Opus, high | a lesson written in the studio plays in the lesson screen as written |
+| 15 | **Marks on keys and staff** drawn in the lesson screen and the desk (finger marks, fade, ties). | ft_1_44 slice 1 and 2 | 14 | Opus, high | a three-chord lesson shows its fingers fading step by step |
+| 16 | **Variants**, See it as, stale texts. | ft_1_43 slice 2 | 14 | Sonnet, medium | a player's variant plays without its hidden block |
+| 17 | **The plans desk**, then the give desk, then live mode. | ft_1_43 slices 3 to 5 | 14 | Opus, high | per slice |
 
 ## Where it stands
 
 Pieces 1 to 11 are merged, each reached from the menu in its end-to-end test (11, Kiur's second visit in a scene, by the door and the map).
 
-- TODO(R3): phase 3 has not started. The maintainer's pick was phases 1 and 2, then ask: show the studio's slice 0 previews (ft_1_43) and ask before building it.
+- TODO(R3): phase 3: the previews are shown and the maintainer is asked whether the lessons desk is a form of blocks or is edited on the student's screen (recommended); piece 12 is built, piece 13 next.
 - TODO(R3): `room.spec.ts` was red once (the teacher expected, Kiur got) and passes in repeats; see docs/testing.md. The menu-titles test was red because a long title is cut with an ellipsis (whole in its tooltip); its helper now reads the whole title.
 - TODO(R3): left from the reviews, none blocking: the road's test gate button is 12 by 14 art pixels; `migrateLesson` casts a format 1 lesson without parsing it; `roadsOf` on a day other than today has no unit test; the paging of the Plans page's given list has no test; the first steps' review has no link into it, so it asks every lesson's topic and the compass waits on both lessons' cards. A day that does not exist in a saved due day or piece deadline is ft_1_27's tag.
 

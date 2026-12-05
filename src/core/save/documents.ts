@@ -15,7 +15,8 @@ import { profileAfterRecord17, validateProfile } from '../progression/migrate';
 import { practiceLogSchema, type PracticeLog } from '../progression/practiceLog';
 import { PROFILE_SCHEMA_VERSION, type ProfileData } from '../progression/profile';
 import { upgradeToCurrent } from '../upgrade';
-import type { SaveDocument, SaveDocumentName } from './document';
+import { emptyStudio, studioSchema, type Studio } from '../studio/studio';
+import type { InstallDocumentName, SaveDocument, SaveDocumentName } from './document';
 
 export type { SaveDocument, SaveDocumentName } from './document';
 
@@ -30,7 +31,7 @@ type Migration = SaveDocument<unknown>['migrations'][number];
 
 /** Builds a document from its version, its steps and a validator of the current shape. */
 function document<T>(
-  name: SaveDocumentName,
+  name: SaveDocumentName | InstallDocumentName,
   schemaVersion: number,
   migrations: readonly Migration[],
   empty: () => T,
@@ -66,7 +67,7 @@ function document<T>(
   return self;
 }
 
-function check<S extends z.ZodType>(name: SaveDocumentName, schema: S, value: unknown): z.infer<S> {
+function check<S extends z.ZodType>(name: SaveDocumentName | InstallDocumentName, schema: S, value: unknown): z.infer<S> {
   const result = schema.safeParse(value);
   if (!result.success) throw new SaveDocumentError(`${name}: ${formatIssues(result.error).join('; ')}`);
   return result.data;
@@ -194,6 +195,17 @@ export const curriculumDocument: SaveDocument<Curriculum> = document<Curriculum>
 export const knowledgeDocument: SaveDocument<Knowledge> = document<Knowledge>(
   'knowledge', 1, [], emptyKnowledge, (value) => check('knowledge', knowledgeSchema, value),
 );
+
+/**
+ * The studio document, one per install (core_17 slice 3, rule 9; d325): the teacher's own lessons and their variants. New at
+ * version 1 with nothing to move. Stored under `STUDIO_KEY`, beside the players, never inside one.
+ */
+export const studioDocument: SaveDocument<Studio> = document<Studio>(
+  'studio', 1, [], emptyStudio, (value) => check('studio', studioSchema, value),
+);
+
+/** Where the studio document is kept in the save store. */
+export const STUDIO_KEY = 'pianor/v1/studio';
 
 /** The profile as the game holds it, split into what the profile and practice-log documents store. */
 export function splitProfile(profile: ProfileData): { core: ProfileCore; practiceLog: PracticeLog } {
