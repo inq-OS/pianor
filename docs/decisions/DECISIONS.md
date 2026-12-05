@@ -316,4 +316,6 @@ An entry says only what holds now (d151): a later decision that changes one rewr
 | [d336](game.md#d336) | Key lighting is a help the teacher governs in teaching runs and the player alone governs on standalone pieces; it is off in a teaching run until the teacher offers it, and the student can always switch it off | ft_Y_06, ft_1_32, ft_1_21, core_16 |
 | [d337](play.md#d337) | Key lighting exists in the game only where the chosen keyboard can light keys: with an acoustic piano (a microphone) or a keyboard without lights, no screen, text, cost or teacher row mentions it | ft_Y_06, ft_0_06 |
 | [d338](art.md#d338) | Two layers decide the look of every text and symbol: the application layer is sharp, the adventure layer on top of it is pixel art | ft_1_48 |
+| [d339](workflow.md#d339) | A feature is done only when a student can reach it from the menu, proven by an end-to-end test that starts at the menu |  |
+| [d340](workflow.md#d340) | Threads are sized to the job, restart after five failed tries, name their agents and mark every completion |  |
 <!-- /docs:index -->

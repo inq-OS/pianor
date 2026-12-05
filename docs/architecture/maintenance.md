@@ -24,8 +24,8 @@ is clean, and the application layer has grown by copying functions between files
 | 11 | Trainer scenes: Note, Chord and Shape repeat one round loop (the key listener, the again pause, the XP delta, the level reached, the result line, about 30 lines each) | medium |
 | 12 | Large scenes: `EditorScene` (4170 lines), `PracticeScene` (2704), `ProfileDashboardScene` (1808); no function is above the complexity limit, so the size is many medium methods in one class | large |
 
-- TODO(builder, R3): item 11: a round driver in `src/core/trainer/` (lives, again pause, XP delta, level reached) and one trainer base scene; first sight (ft_1_49) and the scales and chords trainer (ft_1_29) build on it.
-- TODO(builder, R3): item 12: split by what the screen holds, never in one pass: the practice screen's learning view, results and toolbar into `game/practice/` parts; the editor's bubble, circle and band drawers into `game/editor/`. Each split keeps the screenshots unchanged.
+- TODO(architect, R3): item 11: a round driver in `src/core/trainer/` (lives, again pause, XP delta, level reached) and one trainer base scene; first sight (ft_1_49) and the scales and chords trainer (ft_1_29) build on it.
+- TODO(architect, R3): item 12: split by what the screen holds, never in one pass: the practice screen's learning view, results and toolbar into `game/practice/` parts; the editor's bubble, circle and band drawers into `game/editor/`. Each split keeps the screenshots unchanged.
 
 ## Proposals and ideas not filed
 

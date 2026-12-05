@@ -125,4 +125,4 @@ Known weak places: the boards far from a torch are still plum at night, not navy
 - TODO(painter, R2): the right wing of the house, looking east from near the door toward the lighthouse, as its own scene and pull request.
 - TODO(painter, R2): the left side of the house, the facade, as its own scene and pull request.
 - NEEDS-HUMAN: the night on the target laptop. Each torch is a blended layer of its own, seven over the lantern's and the coals'; if the night runs less smoothly than the day there, the far torches go onto one layer (TODO(painter, R2) then).
-- TODO(builder, R3): characters on the terrace's four places (`content/scenes/terrace.json` has no hotspot and no exit yet).
+- TODO(architect, R3): characters on the terrace's four places (`content/scenes/terrace.json` has no hotspot and no exit yet).

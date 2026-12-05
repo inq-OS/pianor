@@ -18,7 +18,7 @@ One project for the look of the game: every screen painted in one manner, the on
 | the build step `tools/vite-keri.ts` and the tool `tools/art/` | the save format, content schemas, dependencies |
 | the world model's looks (roof, wall, landmark entries in `content/world/keri.json`) | the world model's places and its schema (d108): measured, never moved to suit a picture |
 
-A change on the right side goes to the builder or the architect as a tag in the feature file (d153).
+A change on the right side goes to the architect as a tag in the feature file (d153).
 
 ## 3. Read first, in this order
 
@@ -91,9 +91,9 @@ Question 3 (the actions) is answered: [ft_1_20](../features/ft_1_20-action-and-i
 
 | Need | State (architect) |
 |---|---|
-| One drawing, four palettes, packed once | Not possible as hoped: the hours differ in their pixels (shadows, lit sides), not only in palette. Five pictures now take 6.6 MB of a 7.1 MB game file, all loaded at start-up. The cut is to load them per picture and hour instead: `TODO(builder, R2)` in ft_1_24 |
+| One drawing, four palettes, packed once | Not possible as hoped: the hours differ in their pixels (shadows, lit sides), not only in palette. Five pictures now take 6.6 MB of a 7.1 MB game file, all loaded at start-up. The cut is to load them per picture and hour instead: `TODO(architect, R2)` in ft_1_24 |
 | `art:render`, `art:check` and the rules' test learn each new picture | Holds: `tools/art/pictureRules.test.ts` fails for a picture the build paints that is not in `tools/art/pictures.ts` |
-| A lint rule that keeps painting code free of Phaser and the DOM | TODO(builder, R2): a `no-restricted-imports` and `no-restricted-globals` block in `eslint.config.js` for `src/game/ui/pixel/paint/`, `src/game/ui/pixel/keri/` and `src/core/layout/` (no `phaser`, no DOM globals), as `src/core/` has. They hold today by convention (none imports either) and are 13,500 lines and growing; the build paints them in Node, where a slip only shows as a failed build |
+| A lint rule that keeps painting code free of Phaser and the DOM | TODO(architect, R2): a `no-restricted-imports` and `no-restricted-globals` block in `eslint.config.js` for `src/game/ui/pixel/paint/`, `src/game/ui/pixel/keri/` and `src/core/layout/` (no `phaser`, no DOM globals), as `src/core/` has. They hold today by convention (none imports either) and are 13,500 lines and growing; the build paints them in Node, where a slip only shows as a failed build |
 | Screenshot baselines for each repainted screen | The maintainer's look in the pull request: `projects/painter/notes/interface.md` |
 | A shared palette for interfaces | Done: one warm palette for every screen (d118); outdoors `keriPalette.ts` (d123) |
 

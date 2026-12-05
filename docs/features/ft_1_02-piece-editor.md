@@ -34,5 +34,5 @@ Model and hit testing are unit and property tested (any sequence of edits keeps 
 
 Work tags ([todo-tags.md](../automation/todo-tags.md)); the closed issue in brackets keeps the earlier discussion.
 
-- TODO(builder, R2): name a bar selection as a phrase. Optional `phrases` on `EditorPiece` with pure add, rename and remove (no overlaps); the bar operations keep phrases in step (property test: no phrase points past the last bar); a new own-piece record format and piece file version with migrations and a decision file (not the profile save); a labelled bracket above the treble staff; the editor's chart equals the compiled ABC plus meta. After the bar selection.
+- TODO(architect, R2): name a bar selection as a phrase. Optional `phrases` on `EditorPiece` with pure add, rename and remove (no overlaps); the bar operations keep phrases in step (property test: no phrase points past the last bar); a new own-piece record format and piece file version with migrations and a decision file (not the profile save); a labelled bracket above the treble staff; the editor's chart equals the compiled ABC plus meta. After the bar selection.
 - NEEDS-HUMAN: tap the piece maker's name box on a real Android tablet and confirm that the on-screen keyboard comes up and the name can be typed and saved.

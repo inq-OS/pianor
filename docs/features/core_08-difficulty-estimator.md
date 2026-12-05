@@ -59,11 +59,11 @@ What the published work measures, for the calibration of slice B; the features o
 
 ## TODO
 
-- TODO(builder, R3): a syncopation feature (Longuet-Higgins and Lee, see References) once dotted notes and ties across beats are common in pieces (core_09).
-- TODO(builder, R3): `otherHandSounds` in `difficultyOf` is O(n^2) over the notes; a sorted sweep before long imported pieces arrive (ft_Y_04).
+- TODO(architect, R3): a syncopation feature (Longuet-Higgins and Lee, see References) once dotted notes and ties across beats are common in pieces (core_09).
+- TODO(architect, R3): `otherHandSounds` in `difficultyOf` is O(n^2) over the notes; a sorted sweep before long imported pieces arrive (ft_Y_04).
 - NEEDS-HUMAN: request the CIPI files (zenodo.org/records/8037327, research use only), unpack them into `private/cipi/` and run `npx tsx tools/analysis/train-cli.ts --cipi private/cipi/index.json`; the model stays in `private/models/`.
 - NEEDS-HUMAN: when CIPI's files arrive, unpack them into `private/cipi/`, run `npx tsx tools/analysis/fit-grades-cli.ts --cipi private/cipi/index.json`, and accept or refuse the suggested `tail` (rule 15). Until then the upper grades are provisional and the analyser sorts by the raw score.
 - TODO(architect, R3): AX-3 provisional: Henle 1 to 9 onto the points 10 to 98, linear (rule 15); check it against CIPI's spread once the fit has run, and whether `beginnerEnd` itself should move.
-- TODO(builder, R3): use the measured hardest bars where rule 14 says (the section loop, the part cards, the phrase a character offers first).
+- TODO(architect, R3): use the measured hardest bars where rule 14 says (the section loop, the part cards, the phrase a character offers first).
 - TODO(architect): the XP factor's range for slice C. Decided: the measured number never changes the reward, since it would pay a student more for playing worse (AX-1, AX-2.2; rule 14).
-- TODO(builder, R3): check the hardest-movement rule of `tools/analysis/train.ts` against CIPI once it can be read.
+- TODO(architect, R3): check the hardest-movement rule of `tools/analysis/train.ts` against CIPI once it can be read.

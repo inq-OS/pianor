@@ -35,4 +35,4 @@ Part of ft_1_02. A list of every piece (hand-written, generated and own) where t
 ## TODO
 
 - NEEDS-HUMAN: AC6 on the real tablet. Verified on the virtual device only (`src/core/progression/pieceSwitch.test.ts`, `migrate.test.ts`, `tests/progression/profile-service.test.ts`, `src/game/pieceList.test.ts`, `tests/e2e/pieces.spec.ts`); no screenshot baseline added. The hide in the book (AC8, AC9) also needs a check with a finger on the tablet.
-- TODO(builder, R2): when a piece is taken out of the book, show where it went (the card flies into All pieces, or that cell flashes), and let an armed hide's stroke fade over its four seconds.
+- TODO(architect, R2): when a piece is taken out of the book, show where it went (the card flies into All pieces, or that cell flashes), and let an armed hide's stroke fade over its four seconds.

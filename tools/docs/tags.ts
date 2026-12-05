@@ -7,7 +7,7 @@ import type { Repo } from './repo.ts';
  * blocks in a doc are examples, not tags.
  */
 const TAG = /\b(ASAP|TODO|IDEA)\(([^)]*)\)/g;
-const FORM = /^(?:builder|painter|architect)(?:, (?:R[1-5]|Later))?$/;
+const FORM = /^(?:painter|architect)(?:, (?:R[1-5]|Later))?$/;
 const POINTER = /^\s*(?:`\s*)?in (?:ft_[\dY]_\d{2}[a-z]?|core_\d{2}|docs\/)/;
 const CODE = /^(?:src|tools|tests)\/.*\.(?:ts|js|mjs|py)$/;
 
@@ -19,7 +19,7 @@ export function lintTags(repo: Repo): Issue[] {
       if (line.trimStart().startsWith('```')) fenced = !fenced;
       if (fenced) return;
       for (const m of line.replace(/`[^`]*`/g, ' ').matchAll(TAG)) {
-        if (!FORM.test(m[2] as string)) issues.push({ severity: 'error', file, line: i + 1, message: `${m[0]}: a tag is ${m[1]}(builder|painter|architect[, R1 to R5 or Later]) (d214)` });
+        if (!FORM.test(m[2] as string)) issues.push({ severity: 'error', file, line: i + 1, message: `${m[0]}: a tag is ${m[1]}(painter|architect[, R1 to R5 or Later]) (d214)` });
       }
     });
   }

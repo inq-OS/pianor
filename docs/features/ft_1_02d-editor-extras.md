@@ -76,12 +76,12 @@ Part of ft_1_02 (item 7). An author writes dotted notes, enters notes from the E
 ## TODO
 
 - TODO(architect, R2): the message over the strip (AC54) is AX-3 provisional: ft_1_20.AC3 keeps the strip free of a line of text, and a message standing over its buttons for a moment is the nearest spot off the staff; ask the maintainer whether that, or a message line under a slightly smaller staff, reads better.
-- TODO(builder, Later): previews for the items that act on the selected note at once (d286): while the pointer is on sharp, flat or natural, a finger 1 to 5, a dynamic, or C, the change is drawn faint on the note and the press commits it (`addedMarks` grows accidentals and dynamic words).
-- IDEA(builder, Later): a length change by the wheel, Ctrl + wheel, the middle click or Shift + arrows shows the new length as a ghost and is written only after the pointer or key has rested a second or two.
+- TODO(architect, Later): previews for the items that act on the selected note at once (d286): while the pointer is on sharp, flat or natural, a finger 1 to 5, a dynamic, or C, the change is drawn faint on the note and the press commits it (`addedMarks` grows accidentals and dynamic words).
+- IDEA(architect, Later): a length change by the wheel, Ctrl + wheel, the middle click or Shift + arrows shows the new length as a ghost and is written only after the pointer or key has rested a second or two.
 - Rejected: a preview of what a right click or Delete takes away; shading the bars that + and - bars or Insert would add or take; a preview of the new key or time signature while a key or time is hovered in their panels.
-- TODO(builder, R2): the vim paste over selected bars (`visualPaste`) warns before writing over notes like Ctrl+V does (AC37).
-- TODO(builder, R2): a paste that warns it writes over notes takes the confirming paste only after the warning has shown a moment (about 400 ms), so a habitual double Ctrl+V reads it first.
-- TODO(builder, R2): the repeat preview draws its own signs in the scene; once the layout can be asked for a piece's repeat signs without moving its notes, draw them from `addedMarks` like the ties.
+- TODO(architect, R2): the vim paste over selected bars (`visualPaste`) warns before writing over notes like Ctrl+V does (AC37).
+- TODO(architect, R2): a paste that warns it writes over notes takes the confirming paste only after the warning has shown a moment (about 400 ms), so a habitual double Ctrl+V reads it first.
+- TODO(architect, R2): the repeat preview draws its own signs in the scene; once the layout can be asked for a piece's repeat signs without moving its notes, draw them from `addedMarks` like the ties.
 
 Work tags ([todo-tags.md](../automation/todo-tags.md)).
 
@@ -89,20 +89,20 @@ Work tags ([todo-tags.md](../automation/todo-tags.md)).
 - NEEDS-HUMAN: the feel of the cursor keys and of the shortcut letters on a laptop keyboard.
 - NEEDS-HUMAN: the feel of the 1 s and 2 s hold steps and of the 150 ms tap on the real EZ-220 (timing unverified, `docs/hardware-notes.md`); also the tablet wheel and touch.
 - NEEDS-HUMAN: how the lasso and the drag-repeat handle feel with a real mouse.
-- TODO(builder, R2): an e2e test that a bar of chords selected by lasso, copied and pasted seven times gives 8 equal bars, that one Ctrl+Z undoes one bar operation, and that a plain click still places a note; the clipboard pastes into another piece of the same meter in the session and refuses another meter with a reason (`bars.ts` holds the rules).
-- IDEA(builder, Later): a bar map for each bar operation (old bar index to new, or removed), a small pure helper beside `bars.ts`, so phrases and tricky spots follow bars through an edit instead of being reset.
-- IDEA(builder, Later): a per-hand bar selection (treble or bass only), and copy and paste buttons for tablets.
-- TODO(builder, R2): Enter in rest mode has no end-to-end test.
-- TODO(builder, R2): C on a set of chord steps it does not know that includes the 7th (such as 1-7) names the wrong shape in its message.
-- TODO(builder, R2): a mouse way to insert empty bars (only the Insert key now).
-- TODO(builder, Later): touch in the piece maker (Android tablets): a tap is a left click, so it writes on an empty place and selects a note (AC50), but nothing lengthens a note by touch yet; check it on a tablet.
-- TODO(builder, R2): the rest of the key table: [ and ] move the note or chord under the cursor an eighth (joining a chord of the same length where it lands), Shift + [ and ] swap it with its neighbour, and a note-level selection (Shift + left or right goes to the length).
-- TODO(builder, R2): a per-player setting for what the mouse wheel changes on a note, pitch (the default) or length; Ctrl + wheel always does the other one, the wheel over an empty place still cycles the length; a pure `wheelAction(setting, ctrl, overNote)` in `core/editor`; the profile field joins the next shared save bump.
-- TODO(builder, R2): a per-player strength for helper marks on the staff (finger numbers, bar numbers, the grey of played notes), in a few fixed steps such as 100, 60, 30 % and off, so they fade as the student learns to read; layout stays pure and the strength is a view style; possibly on the admin page; joins the next shared save bump.
-- IDEA(builder): a faint shadow per beat for where the next note would go; deferred until the pick-up setting has been tried.
+- TODO(architect, R2): an e2e test that a bar of chords selected by lasso, copied and pasted seven times gives 8 equal bars, that one Ctrl+Z undoes one bar operation, and that a plain click still places a note; the clipboard pastes into another piece of the same meter in the session and refuses another meter with a reason (`bars.ts` holds the rules).
+- IDEA(architect, Later): a bar map for each bar operation (old bar index to new, or removed), a small pure helper beside `bars.ts`, so phrases and tricky spots follow bars through an edit instead of being reset.
+- IDEA(architect, Later): a per-hand bar selection (treble or bass only), and copy and paste buttons for tablets.
+- TODO(architect, R2): Enter in rest mode has no end-to-end test.
+- TODO(architect, R2): C on a set of chord steps it does not know that includes the 7th (such as 1-7) names the wrong shape in its message.
+- TODO(architect, R2): a mouse way to insert empty bars (only the Insert key now).
+- TODO(architect, Later): touch in the piece maker (Android tablets): a tap is a left click, so it writes on an empty place and selects a note (AC50), but nothing lengthens a note by touch yet; check it on a tablet.
+- TODO(architect, R2): the rest of the key table: [ and ] move the note or chord under the cursor an eighth (joining a chord of the same length where it lands), Shift + [ and ] swap it with its neighbour, and a note-level selection (Shift + left or right goes to the length).
+- TODO(architect, R2): a per-player setting for what the mouse wheel changes on a note, pitch (the default) or length; Ctrl + wheel always does the other one, the wheel over an empty place still cycles the length; a pure `wheelAction(setting, ctrl, overNote)` in `core/editor`; the profile field joins the next shared save bump.
+- TODO(architect, R2): a per-player strength for helper marks on the staff (finger numbers, bar numbers, the grey of played notes), in a few fixed steps such as 100, 60, 30 % and off, so they fade as the student learns to read; layout stays pure and the strength is a view style; possibly on the admin page; joins the next shared save bump.
+- IDEA(architect): a faint shadow per beat for where the next note would go; deferred until the pick-up setting has been tried.
 - NEEDS-HUMAN: the screenshot baselines for the piece maker and the circle of fifths ([ft_1_28](ft_1_28-circle-of-fifths.md)) need regenerating (the "Update screenshot baselines" workflow, `docs/decisions/workflow.md#d289`).
-- TODO(builder, R2): the key ticks of the piece maker's circle have only end-to-end tests; add a unit test.
-- TODO(builder, R2): a piece titled exactly with the default name is treated as unnamed (minor).
-- TODO(builder, R2): rename the shortcut code name `piece` to `time` in `src/game/editor/shortcuts.ts`, so it matches the time panel.
-- TODO(builder, R2): the EditorScene drawing path for when there is no band looks dead: check that nothing reaches it, then delete it.
-- IDEA(builder, Later): a tempo mark drawn on the staff.
+- TODO(architect, R2): the key ticks of the piece maker's circle have only end-to-end tests; add a unit test.
+- TODO(architect, R2): a piece titled exactly with the default name is treated as unnamed (minor).
+- TODO(architect, R2): rename the shortcut code name `piece` to `time` in `src/game/editor/shortcuts.ts`, so it matches the time panel.
+- TODO(architect, R2): the EditorScene drawing path for when there is no band looks dead: check that nothing reaches it, then delete it.
+- IDEA(architect, Later): a tempo mark drawn on the staff.

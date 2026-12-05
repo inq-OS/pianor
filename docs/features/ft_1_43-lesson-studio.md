@@ -47,4 +47,4 @@ AX-0: the studio's measure is how fast a teacher turns an idea into something th
 
 ## TODO
 
-- TODO(builder, R3): slice 0, previews and the ergonomics review, before any code.
+- TODO(architect, R3): slice 0, previews and the ergonomics review, before any code.

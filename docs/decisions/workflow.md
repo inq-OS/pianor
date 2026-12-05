@@ -481,7 +481,7 @@ Check: untestable: how a thread offers drafts; the build side is held by d025
 
 **All work happens in one Claude project; builder, painter and architect are roles its threads take, named by the work tag.** Features: none.
 
-A `TODO(builder|painter|architect, <release>)` tag names the kind of work, not a project: any thread here picks it up. Adds to d153; the architect's monthly deletion stays (d199).
+A `TODO(architect|painter|architect, <release>)` tag names the kind of work, not a project: any thread here picks it up. Adds to d153; the architect's monthly deletion stays (d199).
 
 Check: untestable: how the work is organised across Claude projects
 
@@ -542,3 +542,19 @@ Check: untestable: a review step of the work
 Each day's sweep takes one focus from the rotation: code and doc smells and dead content (what nobody used is deleted, d151), token and speed cost (the size of `CLAUDE.md` and the read-first lists, hooks, CI time, model and effort fit of agents), and a targeted ergonomics review of the screens built since the last sweep (cheap, word-bounded reviewer agents, one per feature, d293). Clear small engineering fixes go in a pull request that merges on green CI; game, look and control questions go to the maintainer, briefly, with a picture. A sweep that finds nothing says so in one line. The sweep's own cost stays small: no sweep reads a whole area, and what a daily sweep keeps finding twice becomes a test or a check.
 
 Check: untestable: a routine of the architect
+
+## d339
+
+**A feature is done only when a student can reach it from the menu, proven by an end-to-end test that starts at the menu.** Features: none.
+
+Merged is not done: a thread reports "done" only once the end-to-end test walks from the main menu to the feature and its criteria hold there. Until then the report says "merged, not yet reachable" and names what is missing.
+
+Check: untestable: a rule of the work (the end-to-end tests of each feature start at the menu)
+
+## d340
+
+**Threads are sized to the job, restart after five failed tries, name their agents and mark every completion.** Features: none.
+
+The model and effort fit the job: Haiku low for mechanical work (renames, doc tidying, lookups), Sonnet medium for ordinary features, tests, reviews and investigations, Opus high for multi-file design or refactors, hard bugs, architecture and planning; max only when the maintainer asks. A running thread is never resized: it is restarted from a short handoff. After about five failed tries on the same detail a thread stops and writes the handoff (goal, what failed, what was ruled out, branch state) and a fresh thread takes over, one size up if the model was the limit. A big ask goes to a planner thread (Opus, high) that writes the pieces, their order, dependencies and sizing. Every subagent call names its model and effort in the report, and every completion is a short reply with a ticked checklist line, never silent progress. When auto mode blocks a ready-for-review or a merge, the thread asks for a plain "go" and waits.
+
+Check: untestable: a rule of the work

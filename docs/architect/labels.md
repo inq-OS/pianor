@@ -1,6 +1,6 @@
 # Labels and merge rules
 
-No dispatch labels (d153), no triage, no release labels. The builder takes the maintainer's issues directly; milestones R1 to R5 and `Later pool` stay as the maintainer sets them ([roadmap.md](roadmap.md)).
+No dispatch labels (d153), no triage, no release labels. The architect takes the maintainer's issues directly; milestones R1 to R5 and `Later pool` stay as the maintainer sets them ([roadmap.md](roadmap.md)).
 
 ## Labels
 
@@ -18,7 +18,7 @@ Waiting on the maintainer: [pull requests with `needs:maintainer`](https://githu
 
 
 - **Docs only** (`docs/`, `projects/`; no code, content, `.github/`, `.claude/`, `CLAUDE.md` or package files): the agent driving it merges once `npm run docs:check` passes, and tells the maintainer in one line.
-- **Code:** every code pull request gets a second reader: the builder starts one fresh `reviewer` agent (`.claude/agents/reviewer.md`) on its head and fixes what it finds (a new head gets a new run). It merges once the last run says `VERDICT: APPROVE`, CI is green on that head and no review thread is open.
+- **Code:** every code pull request gets a second reader: the thread starts one fresh `reviewer` agent (`.claude/agents/reviewer.md`) on its head and fixes what it finds (a new head gets a new run). It merges once the last run says `VERDICT: APPROVE`, CI is green on that head and no review thread is open.
 - **Save changes** (`[save]` in the title, the `save-format-bump` skill): a student's saved progress is at stake, so it merges only after a fresh `reviewer` run says `VERDICT: APPROVE` and CI is green with the end-to-end tests (`ci:e2e`); then the thread merges it (d166).
 - **Pictures** (a painter pull request): the thread merges once CI is green and the art review has run (`art-review` skill); the maintainer's taste comes back as a later pull request, not as a gate.
 - **Sensitive paths** (`.github/`, `.claude/`, `CLAUDE.md`, `package.json`, `package-lock.json`): the thread merges once a fresh `reviewer` run says `VERDICT: APPROVE` and CI is green, and tells the maintainer in one line what changed.
