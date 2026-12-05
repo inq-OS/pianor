@@ -8,6 +8,7 @@ import type { DayString } from '../contracts';
 import type { Curriculum } from '../curriculum/curriculum';
 import { DEFAULT_PLAN_ID, defaultPlan, dueDays, roadPlanIds, type AssignedPlayer } from './assignment';
 import type { Plan } from './plan';
+import { reviewTopics } from './review';
 import { road, type Road } from './road';
 
 export interface PlayerRoadInput {
@@ -23,6 +24,11 @@ export interface PlayerRoadInput {
   readonly piecesDone: ReadonlySet<string>;
   /** The test specs passed (`testsPassed`). */
   readonly tests: ReadonlySet<string>;
+  /**
+   * The topics the player holds recall cards of and those due (`cardTopics`), with each lesson's topic: a review node is
+   * done once every topic it reviews (`reviewTopics`) holds a card and none is due. Absent, no review is done.
+   */
+  readonly cards?: { readonly held: ReadonlySet<string>; readonly due: ReadonlySet<string>; topicOf(lesson: string): string | undefined };
 }
 
 export interface PlayerRoad {
@@ -42,6 +48,13 @@ export function playerRoads(input: PlayerRoadInput): PlayerRoad[] {
     const due = dueDays(plan, curriculum, input.who, input.today);
     // a piece node is done when its piece is retained, whatever the node is named
     const done = new Set(plan.nodes.filter((n) => n.kind === 'piece' && n.ref !== undefined && input.piecesDone.has(n.ref)).map((n) => n.id));
+    const cards = input.cards;
+    if (cards) {
+      for (const n of plan.nodes.filter((x) => x.kind === 'review')) {
+        const topics = reviewTopics(plan, n.id, cards.topicOf);
+        if (topics.length > 0 && topics.every((t) => cards.held.has(t) && !cards.due.has(t))) done.add(n.id);
+      }
+    }
     return [{ plan, due, road: road(plan, { medals: input.medals, done, due, today: input.today, tests: input.tests }) }];
   });
 }

@@ -83,7 +83,8 @@ import type { DayString } from '../core/contracts';
 import { pieceTitle } from '../core/text/pieceTitle';
 import { dayString } from '../io/teacher/teacherDesk';
 import { roadLayout } from '../core/layout/road';
-import { itemsWithPrizes, loadRoad, prizesEarnedBy, roadMap, type RoadData } from './road/roadData';
+import { itemsWithPrizes, loadRoad, prizesEarnedBy, roadMap, roadOffer, type RoadData } from './road/roadData';
+import type { PlayerRoad } from '../core/plans/playerRoad';
 import { openSuggested } from './road/openNode';
 import { roadPicture } from './ui/sharp/roadShapes';
 import { SharpImage } from './ui/sharp/SharpImage';
@@ -254,6 +255,8 @@ export class ProfileDashboardScene extends PixelScene {
   private introStage: RoomStage | null = null;
   /** Kiur asks due recall cards once the talk open now is read to the end (ft_1_46). */
   private shoulderAfterTalk = false;
+  /** Kiur offered the road's next step (ft_1_45 rule 5): his line read to the end opens it. */
+  private offerRoad: PlayerRoad | null = null;
   private dueNow: RecallCard[] = [];
   /** What the intro's spotlight can show, as drawn now: in art pixels of the main area. */
   private spots: Partial<Record<RoomSpot, Rect>> = {};
@@ -414,6 +417,7 @@ export class ProfileDashboardScene extends PixelScene {
     this.teacherHead = null;
     this.introStage = null;
     this.shoulderAfterTalk = false;
+    this.offerRoad = null;
     this.dueNow = [];
     this.introSkipped = false;
     this.spots = {};
@@ -685,8 +689,10 @@ export class ProfileDashboardScene extends PixelScene {
     this.world = read ?? { flags: [], items: [], met: {}, teacherVisits: [] };
     // the road before anyone speaks: the telephone and Kiur read the assignments on it (core_16 rule 6)
     if (!late) {
-      await this.readRoad(visit);
+      // and the cards due, so Kiur never offers a step he will not open because he asks the cards first (ft_1_45 rule 5)
+      const [, due] = await Promise.all([this.readRoad(visit), contextOf(this).profiles.dueCards(this.now()).catch(() => [])]);
       if (visit !== this.worldVisit) return;
+      this.dueNow = due;
     }
     if (!late && this.introDue(log ?? EMPTY_PRACTICE_LOG)) {
       const stage = this.introNext ?? 'tour';
@@ -734,6 +740,10 @@ export class ProfileDashboardScene extends PixelScene {
     if (late && talk.checkup === null) return this.waitForTeacher(talk.next, now);
     this.waitForTeacher(talk.next, now);
     const lines: RoomLine[] = (late ? talk.kiur.filter((l) => !remindsIn([l])) : talk.kiur).map((l) => ({ who: 'kiur', text: this.lineText(l) }));
+    // with nothing else to say on the day's first visit, Kiur offers the road's next step (ft_1_45 rule 5)
+    const offer = !late && lines.length === 0 && talk.checkup === null && this.moment.visit === 0 && this.dueNow.length === 0 && this.road ? roadOffer(this.road.roads, contextOf(this).pieces) : null;
+    this.offerRoad = offer?.road ?? null;
+    if (offer) lines.push({ who: 'kiur', text: t('kiur.offer.road', { name: offer.name }) });
     if (talk.checkup) lines.push({ who: 'teacher', text: this.lineText(talk.checkup.arrival) });
     this.checkupPiece = talk.checkup?.piece ?? null;
     this.teacherHere = talk.checkup !== null;
@@ -797,6 +807,10 @@ export class ProfileDashboardScene extends PixelScene {
         // due recall cards wait for Kiur's lines read to the end; a line left (Esc, a press in the room) sends him off too
         if (this.shoulderAfterTalk && how === 'read' && !this.teacherHere && this.askNow()) return;
         this.shoulderAfterTalk = false;
+        // Kiur's offer of the road's next step read to the end opens it; Back there returns here
+        const offered = this.offerRoad;
+        this.offerRoad = null;
+        if (offered && how === 'read' && openSuggested(this, offered.road, 'profile', offered.plan)) return;
         // left (Esc, or a press on something in the room): she still waits in the doorway for her check-up, and can be pressed
         this.teacherHere = this.checkupPiece !== null;
         if (this.sys.isActive()) this.redraw();
@@ -1811,7 +1825,7 @@ export class ProfileDashboardScene extends PixelScene {
     const mark = { x: chart.x + chart.w - 5, y: chart.y - 5, w: 11, h: 11 };
     const pointer = { width: mark.w, height: mark.h, parts: [polygon([pt(2, 1.5), pt(9, 5.5), pt(2, 9.5)], C.gold)] };
     this.root.add(new SharpImage(this, mark.x, mark.y, pointer, new Map(), this.root.scaleX));
-    this.button({ ...rectCentre(mark), label: t('room.roadNext'), tooltip: t('room.roadNext'), picture: createBitmap(mark.w, mark.h), onClick: () => openSuggested(this, first.road, 'profile') });
+    this.button({ ...rectCentre(mark), label: t('room.roadNext'), tooltip: t('room.roadNext'), picture: createBitmap(mark.w, mark.h), onClick: () => openSuggested(this, first.road, 'profile', first.plan) });
   }
 
   /**

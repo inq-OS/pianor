@@ -51,3 +51,20 @@ describe('the plans on the student\'s road (ft_1_45)', () => {
     expect(playerRoads(input({ plans: [{ plan: 'gone' }] }))).toEqual([]);
   });
 });
+
+describe('a review node done (ft_1_45 rule 4)', () => {
+  const reviewed: Plan = checkPlan({
+    schemaVersion: 1, id: 'scales', nodes: [{ id: 'l1', kind: 'lesson', ref: 'half-step' }, { id: 'r1', kind: 'review' }],
+    links: [{ from: 'l1', to: 'r1', kind: 'needs' }],
+  });
+  const state = (cards: PlayerRoadInput['cards']) =>
+    playerRoads(input({ plans: [{ plan: 'scales' }] }, { shipped: new Map([['scales', reviewed]]), medals: { 'half-step': 'gold' }, ...(cards ? { cards } : {}) }))[0]!.road.nodes.find((n) => n.id === 'r1')!.state;
+  const topicOf = (lesson: string) => (lesson === 'half-step' ? 'D1' : undefined);
+
+  it('ft_1_45.AC1 a review is done once every topic it reviews holds a card and none is due; until then it waits', () => {
+    expect(state({ held: new Set(['D1']), due: new Set(), topicOf })).toBe('done');
+    expect(state({ held: new Set(['D1']), due: new Set(['D1']), topicOf })).not.toBe('done');
+    expect(state({ held: new Set(), due: new Set(), topicOf })).not.toBe('done');
+    expect(state(undefined)).not.toBe('done');
+  });
+});

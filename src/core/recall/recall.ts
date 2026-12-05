@@ -127,6 +127,16 @@ export function reviewCard(knowledge: Knowledge, cardId: string, answer: RecallA
 }
 
 /**
+ * The topics the player holds a card of, and those with a card due on or before today's day, the daily limit aside (a
+ * review node on the road is done once every topic it reviews holds a card and none is due, ft_1_45 rule 4).
+ */
+export function cardTopics(knowledge: Knowledge, now: string, dayOf: (iso: string) => string): { held: ReadonlySet<string>; due: ReadonlySet<string> } {
+  const today = dayOf(now);
+  const cards = cardsOf(knowledge);
+  return { held: new Set(cards.map((c) => c.topic)), due: new Set(cards.filter((c) => dayOf(c.fsrs.due) <= today).map((c) => c.topic)) };
+}
+
+/**
  * Today's cards (rule 5, core_15.AC4): those due on or before today's day (`dayOf` gives the player's day of a time), most
  * overdue first (ties by id), never one topic twice in a row while another topic is due, at most `dailyCards` less the cards
  * answered today. A card not asked stays due; what is left over is never shown as a debt.

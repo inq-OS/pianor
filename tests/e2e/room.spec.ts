@@ -681,6 +681,23 @@ test.describe('an assigned lesson in the room (core_16 rule 6)', () => {
   });
 });
 
+test.describe('Kiur offers the road\'s next step (ft_1_45 rule 5)', () => {
+  test('ft_1_45.AC2 with nothing else to say, Kiur names the next step of the player\'s plan, and his line read to the end opens it', async ({ page }) => {
+    const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
+    await page.evaluate(async () => {
+      const { profiles } = window.__game.registry.get('context');
+      await profiles.saveCurriculum(profiles.profiles[0].id, { base: 85, calendar: [], testWeekdays: [], pieces: [], plans: [{ plan: 'lesson-book' }] });
+    });
+    await clickButton(page, 'profiles', 0);
+    await waitForScene(page, 'profile');
+    await expect.poll(() => roomTalk(page)).not.toBeNull();
+    expect((await roomTalk(page))!.text).toBe('Next on your road: Half steps.');
+    await pressTalk(page);
+    await waitForScene(page, 'lesson');
+    expectNoErrors(errors);
+  });
+});
+
 test.describe('presses in the room', () => {
   test('ft_1_20.AC19 a right or middle click on a room object does not press it', async ({ page }) => {
     const errors = await toRoom(page);
