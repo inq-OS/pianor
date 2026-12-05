@@ -129,7 +129,7 @@ Check: untestable: process rule for agents about issues and tags
 
 **Unfinished work merges early behind a flag that is off by default instead of waiting on a long branch.** Features: none.
 
-A sound but unfinished pull request merges with the behaviour behind a flag in `AppConfig.flags` (`src/config.ts`), off by default, with its URL switch in `docs/url-switches.md`; a screen or content kind nobody reaches needs none. A pull request should not stay open over three working days; the flag's pull request writes a `TODO(<project>, <release>)` tag to remove it, and the WP is not done while the flag exists. Never behind a flag: a save-format change, or anything the player would meet half-built in `npm run start:local`.
+A sound but unfinished pull request merges with the behaviour behind a flag in `AppConfig.flags` (`src/config.ts`), off by default, with its URL switch in `docs/url-switches.md`; a screen or content kind nobody reaches needs none. A pull request should not stay open over three working days; the flag's pull request writes a `TODO(<release>)` tag to remove it, and the WP is not done while the flag exists. Never behind a flag: a save-format change, or anything the player would meet half-built in `npm run start:local`.
 
 Check: `src/config.test.ts` "is off unless ?autoplay=1, also in a dev build"
 
