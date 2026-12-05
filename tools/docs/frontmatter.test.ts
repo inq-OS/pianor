@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { detectEol, parseFrontMatter, serializeFrontMatter, withFrontMatter } from './frontmatter';
+import { detectEol, parseFrontMatter, serializeFrontMatter } from './frontmatter';
 
 describe('parseFrontMatter', () => {
   it('reads JSON values and returns the body', () => {
@@ -40,15 +40,6 @@ describe('writing front matter', () => {
     const data = { id: 'a', title: 'has "quotes", colons: and | pipes', list: ['x'] };
     const parsed = parseFrontMatter(serializeFrontMatter(data) + 'body');
     expect(parsed).toEqual({ kind: 'ok', data, body: 'body' });
-  });
-
-  it('replaces existing front matter and keeps the body and the line ending', () => {
-    const out = withFrontMatter('---\r\nid: "old"\r\n---\r\n# T\r\n', { id: 'new' });
-    expect(out).toBe('---\r\nid: "new"\r\n---\r\n# T\r\n');
-  });
-
-  it('adds front matter to a file without any', () => {
-    expect(withFrontMatter('# T\n', { id: 'a' })).toBe('---\nid: "a"\n---\n# T\n');
   });
 
   it('detects the line ending', () => {

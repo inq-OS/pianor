@@ -1,6 +1,3 @@
----
-covers: ["src/config.ts", "src/main.ts", "src/debugSetup.ts", "src/game/BootScene.ts", "src/game/StaffDemoScene.ts", "src/spike/main.ts", "src/dev/"]
----
 # URL switches
 
 The game has no settings file for developers: behaviour is switched with query parameters on the page address, for

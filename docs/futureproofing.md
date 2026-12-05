@@ -1,6 +1,3 @@
----
-covers: ["src/core/"]
----
 # Futureproofing: what to lock now, what to keep open
 
 Goal: build only the MVP, but make sure no desired later feature requires rewriting the foundations. Each section lists the future feature, the early decision that protects it, and what we deliberately do not build yet.

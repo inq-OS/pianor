@@ -1,6 +1,3 @@
----
-covers: ["src/main.ts", "src/compose.ts", "src/io/", "src/game/practice/PracticeController.ts", "src/core/judge/", "package.json"]
----
 # Pianor for a C/C++ developer
 
 A map of this web project in terms a C or C++ developer already knows (firmware included): what each tool is, where code runs, and

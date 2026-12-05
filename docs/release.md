@@ -1,6 +1,3 @@
----
-covers: ["tools/release/"]
----
 # Releases
 
 A release is a zip for Windows that a player unpacks and starts with a double-click: no Node, no installer, no

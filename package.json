@@ -36,8 +36,6 @@
     "docs:index": "tsx tools/docs/cli.ts index",
     "docs:check": "tsx tools/docs/cli.ts check",
     "docs:criteria": "tsx tools/docs/cli.ts criteria",
-    "docs:stale": "tsx tools/docs/cli.ts stale",
-    "docs:verify": "tsx tools/docs/cli.ts verify",
     "docs:touched": "tsx tools/docs/touched-cli.ts",
     "art:render": "tsx tools/art/render-cli.ts",
     "art:finger-marks": "tsx tools/art/finger-marks-cli.ts",

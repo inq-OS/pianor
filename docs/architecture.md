@@ -1,6 +1,3 @@
----
-covers: ["src/core/", "src/io/", "src/game/"]
----
 # Pianor: Architecture and Plan
 
 

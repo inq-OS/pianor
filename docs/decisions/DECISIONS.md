@@ -176,7 +176,6 @@ An entry says only what holds now (d151): a later decision that changes one rewr
 | [d197](play.md#d197) | An admin setting picks the piano sound: full, light or the EZ-220 itself; full stays the default until the maintainer has listened |  |
 | [d200](workflow.md#d200) | A question the axioms do not settle is decided under AX-3 and marked, never waited on, except a step that cannot be undone |  |
 | [d201](workflow.md#d201) | Only the maintainer approves a change to `docs/axioms.md`, and each change gets a ledger entry |  |
-| [d202](workflow.md#d202) | Only a person runs `npm run docs:verify`; agents never stamp a doc as re-read |  |
 | [d203](workflow.md#d203) | `npm run test:coverage` fails below 90% of lines, branches, functions or statements in `src/core`, `src/io` and `tools/` |  |
 | [d204](workflow.md#d204) | Nothing is built that has no file in `docs/features/`, and no seam or abstraction is added that is not on the table of `docs/futureproofing.md` section 2 or in a feature file |  |
 | [d206](workflow.md#d206) | A task is done only when the feature's acceptance criteria are met, `npm run check` passes, the docs it touched are updated and a short note says what was done and what was not verified |  |
