@@ -18,7 +18,7 @@ import { upgradeToCurrent } from '../upgrade';
 import { emptyStudio, studioSchema, type Studio } from '../studio/studio';
 import type { InstallDocumentName, SaveDocument, SaveDocumentName } from './document';
 
-export type { InstallDocumentName, SaveDocument, SaveDocumentName } from './document';
+export type { SaveDocument, SaveDocumentName } from './document';
 
 /** Every document, in the order they are written and exported. */
 export const SAVE_DOCUMENT_NAMES: readonly SaveDocumentName[] = ['profile', 'practiceLog', 'world', 'curriculum', 'knowledge'];
