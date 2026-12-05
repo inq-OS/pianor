@@ -21,7 +21,7 @@ const bottomY = STAFF.top + 4 * STAFF.gap;
 
 const diatonic = (midi: number) => {
   const s = midiToSpelling(midi);
-  return (s.octave + 1) * 7 + LETTERS.indexOf(s.step as (typeof LETTERS)[number]);
+  return (s.octave + 1) * 7 + LETTERS.indexOf(s.step);
 };
 
 export interface StagedNote { midi: number; x: number; y: number; sharp: boolean; ledgers: number[] }

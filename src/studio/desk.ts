@@ -60,7 +60,7 @@ export function drawDesk(h: H, lesson: LessonSource, state: DeskState, edit: (ne
   const step = lesson.steps[state.step] ?? lesson.steps[0]!;
   const at = lesson.steps.indexOf(step);
   const blocks = step.blocks;
-  const notesHere = (blocks.find((b) => b.type === 'staff') as Extract<Block, { type: 'staff' }> | undefined)?.notes ?? [];
+  const notesHere = blocks.find((b): b is Extract<Block, { type: 'staff' }> => b.type === 'staff')?.notes ?? [];
   const chosen = state.chosen === null ? null : blocks[state.chosen] ?? null;
   // the teacher's cards have a band of their own under the keyboard, so they never cover the staff or the keys
   const cards = blocks.filter((b) => b.type === 'say').length;
