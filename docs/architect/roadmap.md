@@ -20,15 +20,15 @@ The game is a barrel: it holds only as much as its shortest stave (d283). Each a
 | Reading and playing | ft_0_05 to ft_0_09, ft_0_11 to ft_0_13, ft_0_15, ft_0_16, core_01, core_03, core_10, core_13, ft_1_11, ft_1_12, ft_1_35 | 86 | rhythm practice (the v18 save round); the autotrainer and the beat helpers designed, held for the maintainer's word |
 | Progress and rewards | ft_0_10, ft_1_09, ft_1_13 | 97 | earned trophies (Later) |
 
-The working tool for the roadmap (roadmap questions are decided under AX-3). Each release is a GitHub milestone (R1 to R5, `Later pool`); when a grouping changes, change this file and the milestone together. Tracking rules: [merging.md](merging.md).
+The working tool for the roadmap (roadmap questions are decided under AX-3). Each release is a GitHub milestone (R1 to R5, `Later pool`); when a grouping changes, change this file and the milestone together. Tracking rules: [how-we-work.md](../how-we-work.md#merging).
 
-A release's work is the open issues in its milestone plus every doc tag carrying its release, `TODO(<role>, R2)` and the like (d116, [todo-tags.md](../automation/todo-tags.md#finding-work)); the release is the roadmap tag on a tag. Each release lists its content (feature ids), its gate in, its exit and what only the maintainer can do (the real EZ-220, playtests, approvals). **One release = at most one profile save bump** (d069). No dates: order and gates matter, the calendar does not. Order: R1, R2, R3, R4, R5; the Later pool takes items any time after their gate. Three tracks feed the releases: hardware (EZ-220 spike, key lights, EZ-220 sounds), art (sprite toolkit, characters, tiles) and groundwork (refactors that keep the code from working against the next release).
+A release's work is the open issues in its milestone plus every doc tag carrying its release, `TODO(R2)` and the like (d116, [how-we-work.md](../how-we-work.md#finding-work)); the release is the roadmap tag on a tag. Each release lists its content (feature ids), its gate in, its exit and what only the maintainer can do (the real EZ-220, playtests, approvals). **One release = at most one profile save bump** (d069). No dates: order and gates matter, the calendar does not. Order: R1, R2, R3, R4, R5; the Later pool takes items any time after their gate. Three tracks feed the releases: hardware (EZ-220 spike, key lights, EZ-220 sounds), art (sprite toolkit, characters, tiles) and groundwork (refactors that keep the code from working against the next release).
 
 **R0 (done):** MVP features ft_0_00 to ft_0_16 except ft_0_01's measurements and ft_0_17, plus the piece editor (ft_1_02a, c), Tempo mode a to c (core_01), core_02 to core_05, sharps and flats (all slices), keyboard menus ft_Y_13, demo director ft_Y_09, the shared play session and the scene and core groundwork.
 
 ## Status
 
-Open work is a doc tag (d116). Count a release's work with the grep in [todo-tags.md](../automation/todo-tags.md#finding-work).
+Open work is a doc tag (d116). Count a release's work with the grep in [how-we-work.md](../how-we-work.md#finding-work).
 
 | Release | Open |
 |---|---|

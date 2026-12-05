@@ -126,11 +126,11 @@ The vocabulary is [projects/painter/vocabulary/](../../../projects/painter/vocab
 
 - Words only, and the catalogue id in the heading so the picture can be found.
 - Add to an entry that already covers the thing rather than starting a second one.
-- What our pictures should change becomes a tag (`IDEA(painter)`, or `TODO(painter, R#)` if it was asked for; [todo-tags.md](../../../docs/automation/todo-tags.md)). A fact about a Keri place that belongs to a scene goes to that scene's file in `docs/keri/` instead, through a pull request.
+- What our pictures should change becomes a tag (`IDEA(painter)`, or `TODO(painter, R#)` if it was asked for; [how-we-work.md](../../../docs/how-we-work.md)). A fact about a Keri place that belongs to a scene goes to that scene's file in `docs/keri/` instead, through a pull request.
 - **Noticed, not needed now.** A detail that has no use today but might later (a weathervane on a roof, how the light falls in the hallway, a boat that could become a scene) is one line in `vocabulary/noticed.md`: `- IDEA(painter): <what, where in the picture> (<catalogue id>[, cell])`. If it has a place on Keri, also `refcat.py pin <cell> "<what>" --kind noticed --from <id>`. Do not study it further now; say it in one line in the reply ("noticed a weathervane on the warden's house, noted for later").
 - Then record where it went: `refcat.py note <id> "vocabulary/rocks.md: grey boulders"`.
 
-Put the vocabulary in a docs-only pull request, only files under `projects/painter/`, and merge it once `npm run docs:check` passes (`docs/architect/merging.md`). Batch a session's pictures into one commit.
+Put the vocabulary in a docs-only pull request, only files under `projects/painter/`, and merge it once `npm run docs:check` passes (`docs/how-we-work.md`). Batch a session's pictures into one commit.
 
 ## 8. Tell the maintainer
 

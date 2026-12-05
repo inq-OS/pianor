@@ -110,7 +110,7 @@ More of real music, as a beginner's lessons need it. The renderer and the compil
 
 ## TODO
 
-Work tags ([todo-tags.md](../automation/todo-tags.md)); the closed issue in brackets keeps the earlier discussion.
+Work tags ([how-we-work.md](../how-we-work.md)); the closed issue in brackets keeps the earlier discussion.
 
 - TODO(R2): the learning stats' tempos (`learnStatsText.ts`), the teacher's snippet goals and the home snippet lines still count quarters; and the click keys step the click by 5 quarter BPM, which shows as 3 or 4 in 6/8. Count them in the beat (core_09.AC74).
 - TODO(R2): AX-3 provisional (d312): the dynamic words (VAIKSELT) and LEGATO stay words on the staff while note-name hints are on (AC15, AC27), the only words the staff shows in play; listed in `IN_PLAY_WORDS` (`src/core/text/inPlay.ts`). Settle whether the marks alone teach enough.

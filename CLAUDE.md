@@ -9,9 +9,7 @@ Piano learning for beginners of any age on a USB-MIDI keyboard (reference: Yamah
 - **Screens:** `src/game/*Scene.ts` on `ui/pixel/PixelScene.ts` (draw in `draw()`, buttons via `this.button`); staff `ui/staff/StaffView.ts`.
 - **Keri** (ft_1_18): facts in `docs/keri.md`, places in `content/world/keri.json` (d108), painters in `src/game/ui/pixel/paint/` and `keri/` (kit d124). Never invent a place, house or landmark the maintainer must tell: write `KERI-TODO` and ask.
 - **Feature ids** (`ft_Y_XX`, Y the iteration, 0 the MVP; `core_XX`; d037) are authoritative; in code only as criteria tags (`ft_0_08.AC1` in a test, d041).
-- **Roles:** the **architect** builds everything, the **painter** paints how screens look (`docs/automation/work-model.md`, d153). Merge rules: `docs/architect/merging.md`.
-- **Work items** are tags in their doc (`ASAP`, `TODO(role, release)`, `NEEDS-HUMAN`, `IDEA`; `docs/automation/todo-tags.md`). Open a GitHub issue only when told, or for a non-trivial bug the work at hand cannot fix (d116).
-- **Process only when it hurts:** a new doc, step or tool only after the same thing broke twice, as a test where possible.
+- **How we work** (`docs/how-we-work.md`): one project builds everything; the painter is called in for artwork only (d153). Work items are tags in their doc (`ASAP`, `TODO(R2)`, `TODO(painter, R2)`, `NEEDS-HUMAN`, `IDEA`); a GitHub issue only when told, or for a non-trivial bug the work at hand cannot fix (d116). The merge rules are there too. New process only after the same thing broke twice.
 
 ## Axioms (`docs/axioms.md`, d000): read before asking the maintainer anything
 

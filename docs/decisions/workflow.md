@@ -121,7 +121,7 @@ Check: `tools/ci/workflows.test.ts` "runs check and art rules on Ubuntu with Nod
 
 **GitHub issues are for people; agents track their own work as tags in the docs.** Features: all.
 
-Issues are the maintainer's (bugs, features, change requests); an agent opens one only when told to or for a non-trivial bug it cannot fix in the work at hand. Everything else is a tag, `ASAP`, `TODO`, `NEEDS-HUMAN` or `IDEA`, written `TAG(<role>[, <release>]): <what>. <why>` in the doc the work belongs to (rules and grep: `docs/automation/todo-tags.md`); the pull request that does the item deletes its tag. Plans live once, in the feature file, and an issue keeps only the request and the closing pull request; a message between threads becomes a tag when taken. Milestones and regression tests stay.
+Issues are the maintainer's (bugs, features, change requests); an agent opens one only when told to or for a non-trivial bug it cannot fix in the work at hand. Everything else is a tag, `ASAP`, `TODO`, `NEEDS-HUMAN` or `IDEA`, written `TAG(<role>[, <release>]): <what>. <why>` in the doc the work belongs to (rules and grep: `docs/how-we-work.md`); the pull request that does the item deletes its tag. Plans live once, in the feature file, and an issue keeps only the request and the closing pull request; a message between threads becomes a tag when taken. Milestones and regression tests stay.
 
 Check: untestable: process rule for agents about issues and tags
 
@@ -151,9 +151,9 @@ Check: `tools/docs/ledger.test.ts` "reads one item per entry with its id, title 
 
 ## d153
 
-**Two roles, each its own Claude project: the architect builds everything and the painter paints how screens look; no work packages, mailboxes, board, scan or triage.** Features: none.
+**One project builds everything; the painter is called in for artwork only, and nothing waits on it.** Features: none.
 
-Who does what is in [work-model.md](../automation/work-model.md). The process is the axioms, CLAUDE.md, feature files, tests and CI, the decision ledgers and flags over long branches (d147); new process only after the same thing broke twice.
+How the work runs is in [how-we-work.md](../how-we-work.md). The process is the axioms, CLAUDE.md, feature files, tests and CI, the decision ledgers and flags over long branches (d147); new process only after the same thing broke twice.
 
 Check: untestable: work model and process rule for agents and the maintainer
 
@@ -167,7 +167,7 @@ Check: untestable: character and tone rule in docs/axioms.md, judged by the main
 
 ## d165
 
-**Requirements live in the repo: whatever the maintainer decides in any project is written there as a plain rule in the same session, so every project sees it.** Features: none.
+**Requirements live in the repo: whatever the maintainer decides is written there as a plain rule in the same session, so every later session sees it.** Features: none.
 
 Every session loads CLAUDE.md, so the repo is the one place a rule reaches every thread without the maintainer repeating it. The agent turns what the maintainer said into a clear rule of one or two lines (no quotes, no conversation, nothing personal: no people's names, contact details, accounts, machines or private places; Keri and other public places are fine): a decision into its ledger, an idea or work item into a tag in its doc, a testable rule into a check, merged at once. A rule in memory that the repo lacks is written in the same way, not dropped; in a contradiction the newer one wins. `docs:check` fails on a quote of the maintainer, an age, a date or a time of day, a reference to the repository's history (an issue or pull request number, a commit, a branch), a binary file of a kind not allowed or one that carries text, and any entry (a word with its endings, or a `/pattern/`) of the gitignored `private/personal-words.txt` or the CI secret, which CI requires; the same rules read commit messages and the pull request's title and description (`tools/docs/privacy.ts`). CI runs them in `.github/workflows/privacy.yml` on every pull request, its edits and every push to `main`, as `pull_request_target`, so the workflow and the checker come from the base branch and the head's files are only read, and the private list goes only to a branch of this repository, never to a fork's pull request; GitHub blocks `pull_request_target` in a public repository unless an Actions event policy allows it, so the repository keeps one policy that allows it for `privacy.yml` alone, with that workflow's other events (a push to `main`, a run by hand); the agent hooks before and after every write and the git hooks in `.githooks/` (every commit) fail closed, and the hook after a Bash command reports what it finds. Days in tests and fixtures are made up, in 2000 or before (`tools/test/fixtureTime.ts`; a test that needs real weekdays goes back 28 years, where the calendar repeats).
 
@@ -177,7 +177,7 @@ Check: `tools/docs/privacy.test.ts` "reports an entry in any committed file with
 
 **A pull request merges once its checks pass; none waits for the maintainer, who tries things once they are on main.** Features: none.
 
-The checks for each kind of pull request (docs, code, save format, pictures, sensitive paths) are in [merging.md](../architect/merging.md). The `main` ruleset requires no approving review, only the `check` and `privacy` checks.
+The checks for each kind of pull request (docs, code, save format, pictures, sensitive paths) are in [how-we-work.md](../how-we-work.md). The `main` ruleset requires no approving review, only the `check` and `privacy` checks.
 
 Check: untestable: a merge rule and a repository setting
 
@@ -253,19 +253,11 @@ Waiting work must not stall ready work, as when a save-format pull request holds
 
 Check: untestable: process rule for branches
 
-## d198
-
-**No labels route work between roles or wait on the maintainer; the only working labels are `ci:e2e` and `ci:visual`, which ask CI for extra jobs.** Features: none.
-
-Work is built alone and the merge rules say what may merge; an item waiting on the maintainer is a `NEEDS-HUMAN` tag or a question in a reply (`docs/architect/merging.md`).
-
-Check: untestable: label use on GitHub
-
 ## d199
 
 **What nobody read or used is deleted once a month, and the roadmap is kept ordered by gates with no dates.** Features: none.
 
-Releases R1 to R5 and `Later pool` follow order and gates, a milestone and the roadmap change together, and roadmap questions are decided under AX-3 (`docs/automation/work-model.md`, `docs/architect/roadmap.md`). What to work on next is d283.
+Releases R1 to R5 and `Later pool` follow order and gates, a milestone and the roadmap change together, and roadmap questions are decided under AX-3 (`docs/how-we-work.md`, `docs/architect/roadmap.md`). What to work on next is d283.
 
 Check: untestable: the monthly routine and roadmap upkeep, judged by the maintainer
 
@@ -369,7 +361,7 @@ Check: untestable: which skill an agent loads is not observable by a test
 
 **A work tag lives once, in the doc closest to the work, and is taken in a fixed order: `ASAP` first, `TODO` in release order after the issues of that release, `NEEDS-HUMAN` never by an agent, `IDEA` only once it is made a `TODO`.** Features: none.
 
-A `TODO` names its release (`R1` to `R5` or `Later`; left out, it takes the release of the doc it sits in); a tag names no one except `painter` for how a screen looks; tags live under `docs/` or a project's own folder under `projects/`, never in an issue or only a pull request body, and a code comment only points at the doc that holds one (`TODO(painter, R2) in ft_1_32`); the pull request that does the work deletes the line and never strikes it through (`docs/automation/todo-tags.md`, d116).
+A `TODO` names its release (`R1` to `R5` or `Later`; left out, it takes the release of the doc it sits in); a tag names no one except `painter` for how a screen looks; tags live under `docs/` or `projects/`, never in an issue or only a pull request body, and a code comment only points at the doc that holds one (`TODO(painter, R2) in ft_1_32`); the pull request that does the work deletes the line and never strikes it through (`docs/how-we-work.md`, d116).
 
 Check: `tools/docs/tags.test.ts` "fails a tag that names anyone but the painter, or a made-up release"; `tools/docs/tags.test.ts` "lets code only point at the doc that holds the tag"
 
@@ -401,7 +393,7 @@ Check: `tools/docs/misc.test.ts` "asks for a doc, or for"
 
 **A subagent's model is chosen by how hard its task is, never the largest by habit, and web or app ideas are explained to the maintainer in a few lines that say what, why and where.** Features: none.
 
-From the painter project's rules of work (`docs/architect/painter-project.md` section 4), which hold for every project.
+It holds for the painter too (`docs/architect/painter-project.md` section 4).
 
 Check: untestable: a working habit of agents
 

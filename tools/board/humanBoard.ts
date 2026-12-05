@@ -1,7 +1,7 @@
 /**
  * The board of what waits on the maintainer: every `NEEDS-HUMAN:` list item in `docs/` and `projects/`, grouped by what
  * it needs (outside access first, then the keyboard, a piece verdict, a student, a reader of Estonian, the tablet, the
- * laptop), as one page published as a private Artifact (`docs/automation/todo-tags.md`). The docs stay the only
+ * laptop), as one page published as a private Artifact (`docs/how-we-work.md`). The docs stay the only
  * place a tag lives; the board is regenerated from them.
  */
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';

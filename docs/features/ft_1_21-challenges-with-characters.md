@@ -82,7 +82,7 @@ All AX-3 provisional (d129) until it has been playtested.
 
 Parts: the musical exchange and the tug's rules, and the tug in a scene and its prize (released; agreements: `ExchangeResult`, `WorldState`, `Conversation` effects `tug` and `give`, the item ids of ft_1_20), in [the programme](../architect/program-characters-teacher.md#3-parts). The held slice tags below predate the work model; when those WPs are released they are replaced with one tag per part, and each project plans its own slices.
 
-Work tags ([todo-tags.md](../automation/todo-tags.md)). Order: A, then B and C together, then D; E waits on the maintainer.
+Work tags ([how-we-work.md](../how-we-work.md)). Order: A, then B and C together, then D; E waits on the maintainer.
 
 - IDEA(R4): the insult duel's choice, made musical: a character plays a *question* phrase (ending open, away from the home note) and the student picks and plays the fitting *answer* (ending on the home note) from two or three written answers, read on the staff; answers are learned from characters met before, and a master character asks new questions that only the learned answers fit. Needs written question-and-answer phrase pairs per level ([AUTHORING.md](../authoring/AUTHORING.md), the `phrase` generator). Waits on the maintainer's answer on R4.
 - TODO(R3): rungs 4 and 5 of each prize ladder open once the song levels are built ([ft_1_32](ft_1_32-learn-a-piece-bar-by-bar.md) slice 4).

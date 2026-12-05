@@ -1,6 +1,6 @@
 ---
 name: reviewer
-description: Reviews one pull request against its feature's acceptance criteria and CLAUDE.md and posts one review with a verdict. Never edits code. Started on every code pull request before it merges (docs/architect/merging.md, the before-pr skill).
+description: Reviews one pull request against its feature's acceptance criteria and CLAUDE.md and posts one review with a verdict. Never edits code. Started on every code pull request before it merges (docs/how-we-work.md, the before-pr skill).
 model: sonnet
 effort: medium
 tools: Read, Grep, Glob, Bash

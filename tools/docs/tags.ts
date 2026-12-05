@@ -2,7 +2,7 @@ import type { Issue } from './lint.ts';
 import type { Repo } from './repo.ts';
 
 /**
- * Work tags (d214, `docs/automation/todo-tags.md`): in a doc a tag names the painter when the work is the
+ * Work tags (d214, `docs/how-we-work.md`): in a doc a tag names the painter when the work is the
  * painter's (anything else needs no name) and, for a `TODO`, may name its release; in code a tag only points at the doc that holds it (`TODO(painter, R2) in ft_1_32`). Code spans and fenced
  * blocks in a doc are examples, not tags.
  */

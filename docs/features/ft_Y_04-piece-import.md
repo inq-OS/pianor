@@ -105,7 +105,7 @@ Bring pieces in from files, MusicXML first, then MIDI. Slice 1 (built) reads Mus
 
 ## TODO
 
-Work tags ([todo-tags.md](../automation/todo-tags.md)); the closed issue in brackets keeps the earlier discussion.
+Work tags ([how-we-work.md](../how-we-work.md)); the closed issue in brackets keeps the earlier discussion.
 
 - TODO(R2): the rest of slice 2: phrases proposed from double bar lines, repeats and rehearsal marks; the preview page listing `private/pieces/` so a person approves there; a synthetic 300-bar budget test, measured once on the target laptop by a human; MIDI after that.
 - NEEDS-HUMAN: import two or three wished-for pieces (`npm run piece:import -- <file.mxl>`), play them in `npm run dev`, and set `"status": "approved"` on the ones that are right; what refuses most often decides what core_09 grows next.

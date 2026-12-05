@@ -5,7 +5,7 @@ description: Use in pianor when a person tells you to file an issue ("file it", 
 
 # File an issue
 
-Issues are for people (d116). Open one only when a person tells you to ("file it", "create an issue"), or for a bug you found whose fix is not trivial and cannot be done in the work at hand. Everything else (small bugs, chores, follow-ups, ideas, questions for another project) is a tag in the doc it belongs to: `TODO(<release>): ...` and the others in [todo-tags.md](../../../docs/automation/todo-tags.md). Skip typos, lint noise, and failures you fixed in the same step.
+Issues are for people (d116). Open one only when a person tells you to ("file it", "create an issue"), or for a bug you found whose fix is not trivial and cannot be done in the work at hand. Everything else (small bugs, chores, follow-ups, ideas, questions for another project) is a tag in the doc it belongs to: `TODO(<release>): ...` and the others in [how-we-work.md](../../../docs/how-we-work.md). Skip typos, lint noise, and failures you fixed in the same step.
 
 When an issue is right, do this before you finish. In a Claude Code cloud session `gh issue` fails (GitHub GraphQL is blocked): use the GitHub tools or `gh api` (REST) for each step instead.
 

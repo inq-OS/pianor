@@ -49,7 +49,7 @@ The painted room, the map of Keri and its scenes show the real time of day on Ke
 
 ## TODO
 
-Work tags ([todo-tags.md](../automation/todo-tags.md)); the closed issue in brackets keeps the earlier discussion.
+Work tags ([how-we-work.md](../how-we-work.md)); the closed issue in brackets keeps the earlier discussion.
 
 - TODO(R3): a per-player setting that locks the sky to one time of day (follow the real time by default, or dawn, day, dusk or night), as a new row on the Settings screen below its rows; the forced phase goes through the one `sceneLook` seam (`src/core/sky/`), like the `?sky=` switch; a profile field joins the next shared save bump (d069). The point is that a player may like how one time of day looks and keep it.
 

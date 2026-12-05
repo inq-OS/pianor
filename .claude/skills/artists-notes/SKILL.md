@@ -79,7 +79,7 @@ In the thing's note (a new file from the template in the index when it has none)
 - **Where each picture stands:** one row per picture: follows it, or what differs. A picture that must change gets a `TODO(painter, R#)` in the note's "Open" (d116: no issue).
 - A row in the index table of `projects/painter/artists-notes/README.md`, and the thing's line out of `not-picked-yet.md`.
 
-Put the notes in a docs-only pull request, only files under `projects/painter/`, and merge it once `npm run docs:check` passes (`docs/architect/merging.md`).
+Put the notes in a docs-only pull request, only files under `projects/painter/`, and merge it once `npm run docs:check` passes (`docs/how-we-work.md`).
 
 ## 6. Where Keri is changed on purpose
 

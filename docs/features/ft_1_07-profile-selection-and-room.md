@@ -47,7 +47,7 @@ The game opens on a main menu of players; choosing one opens that player's room.
 
 ## TODO
 
-Work tags ([todo-tags.md](../automation/todo-tags.md)); the closed issue in brackets keeps the earlier discussion.
+Work tags ([how-we-work.md](../how-we-work.md)); the closed issue in brackets keeps the earlier discussion.
 
 - TODO(R2): build the bare piano of ft_1_07.AC11: a piano screen from the main menu's keyboard, with no player, piece, judge, XP or save, writing each played key on a grand staff as it sounds; then remove AC2's provisional route to the own pieces and the editor-flag gate on the keyboard.
 - TODO(R2): a save that fails to load must not vanish from the profiles screen: `listProfiles()` (`src/core/progression/repository.ts`) also returns the ids it could not read, and the screen shows one greyed tile per unreadable save (a broken-save picture, no name editing); the kept copy under `pianor/v1/corrupt/` is never deleted or overwritten (AX-2.1; AX-3 provisional).

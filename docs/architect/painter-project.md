@@ -1,8 +1,6 @@
 # The painter project: instructions
 
-For the painter role (d153), which paints Pianor's screens in the agreed MI2-like style. These instructions live in the architect's folder because the architect keeps this page true.
-
-**Status: running.** Nothing here gives a label or a routine.
+The painter is called in for artwork (d153): it paints Pianor's screens in the agreed MI2-like style, and nothing else waits on it.
 
 ## 1. What the project is for
 
@@ -18,7 +16,7 @@ One project for the look of the game: every screen painted in one manner, the on
 | the build step `tools/vite-keri.ts` and the tool `tools/art/` | the save format, content schemas, dependencies |
 | the world model's looks (roof, wall, landmark entries in `content/world/keri.json`) | the world model's places and its schema (d108): measured, never moved to suit a picture |
 
-A change on the right side goes to the architect as a tag in the feature file (d153).
+A change on the right side is a `TODO` tag in the feature file (d222).
 
 ## 3. Read first, in this order
 
@@ -42,7 +40,7 @@ For a small change (one thing in a picture already shown: `paint-a-scene` sectio
 7. **No shadow or vignette laid over a picture**, in any scene.
 8. **Look and measure before you show:** `npm run art:render` writes a picture to a PNG without starting the game; `npm run art:check` measures it against the rules that have numbers (colour runs, clouds) and draws the stage-set lines over it; a browser screenshot shows it in the game. Nobody can judge a picture from its code, and the numbers do not say whether it is good.
 9. **Checks:** `npm run check` before a push (CI runs `check:ci`); the end-to-end areas of the screen (`npm run test:e2e:affected`). A repainted screen changes its screenshot baseline: make the new one (`--update-snapshots` on the visual area, or the "Update screenshot baselines" workflow) and say so in the pull request, where the maintainer looks at it.
-10. **Merge:** by [merging.md](merging.md) (Pictures): the art review runs first, and the maintainer's taste comes back as a later pull request.
+10. **Merge:** by [how-we-work.md](../how-we-work.md#merging) (Pictures): the art review runs first, and the maintainer's taste comes back as a later pull request.
 11. **Helpers:** subagents are allowed; choose each one's model by how hard its task is, never the largest by habit.
 12. **Explain app and web matters briefly** (what, why, where). The game is laid out for a modest laptop at 1920 x 1080.
 
@@ -50,9 +48,11 @@ For a small change (one thing in a picture already shown: `paint-a-scene` sectio
 
 The painter's material stays outside git by design, studied locally in the gitignored `private/painter/`: the MI2 and MI3 reference atlas that `refcat.py` reads, the reference photographs of Keri and the photo map, every scene's sketches, passes and review sheets, and the kit sheets.
 
-From the maintainer, in the project's chat: a screen to paint, a verdict on a picture, photographs. The painter has no routine today; the rest of its work comes as `TODO(painter)` tags in the docs ([todo-tags.md](../automation/todo-tags.md), [work-model.md](../automation/work-model.md)).
+From the maintainer, in the project's chat: a screen to paint, a verdict on a picture, photographs; the rest is the `TODO(painter)` tags (`git grep -n -E "\b(ASAP|TODO)\(painter" -- docs projects`, [how-we-work.md](../how-we-work.md)). Follow-ups and findings are tag lines too, never a GitHub issue unless the maintainer says so.
 
-The painter's notes are in `projects/painter/` ([README](../../projects/painter/README.md)).
+The painter's notes are in `projects/painter/`: the [artist's notes](../../projects/painter/artists-notes/README.md), the house recipe for each thing that turns up in more than one picture, read before painting the thing (the `artists-notes` skill), and the [vocabulary](../../projects/painter/vocabulary/README.md), where each picture the maintainer drops is written down in words (the `study-a-picture` skill; pictures never enter git). Any reference picture is found by a word: [atlas-words.md](../../projects/painter/vocabulary/atlas-words.md).
+
+Screenshots of a scene: run the dev server on a fixed port (`npx vite --port 5181 --strictPort`), wait until the piano samples have loaded, start a scene by its key with its data (as `tests/e2e/helpers.ts` does) and take the screenshot.
 
 ## 6. Setting the project up (the maintainer, by hand)
 

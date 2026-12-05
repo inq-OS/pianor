@@ -98,7 +98,7 @@ A held mark is put on a note by clicking it (a tie: the first note, then the one
 
 ## TODO
 
-Work tags ([todo-tags.md](../automation/todo-tags.md)); the closed issue in brackets keeps the earlier discussion.
+Work tags ([how-we-work.md](../how-we-work.md)); the closed issue in brackets keeps the earlier discussion.
 
 - TODO(R2): the piece maker's bubble on a bar's number (today only the time signature opens the time panel), and paste x2 and x4 as one undo step.
 - TODO(R2): the help cards of ft_1_33 show the bubble (a right click on a note and on an empty place).

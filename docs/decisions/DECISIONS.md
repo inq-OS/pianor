@@ -137,7 +137,7 @@ An entry says only what holds now (d151): a later decision that changes one rewr
 | [d147](workflow.md#d147) | Unfinished work merges early behind a flag that is off by default instead of waiting on a long branch |  |
 | [d151](workflow.md#d151) | Docs say only what is relevant: the current state, what is planned or partly built, and future or shelved ideas still wanted; anything else is deleted with no trace |  |
 | [d152](workflow.md#d152) | Decisions are kept as one short entry each in seven ledgers by area, not one file each |  |
-| [d153](workflow.md#d153) | Two roles, each its own Claude project: the architect builds everything and the painter paints how screens look; no work packages, mailboxes, board, scan or triage |  |
+| [d153](workflow.md#d153) | One project builds everything; the painter is called in for artwork only, and nothing waits on it |  |
 | [d154](art.md#d154) | The student is drawn as a child of about three heads on the template: pick A | ft_1_24, ft_1_22 |
 | [d155](notation.md#d155) | Beams and sixteenths are drawn by our own staff renderer, by the common engraving rules | core_09, ft_Y_04 |
 | [d156](art.md#d156) | What is organic in a painted place moves live, seeded by the day, on one wind: water, fire, beam, fish, gulls, sparks, fireflies and spray | ft_1_19, ft_1_18, ft_1_07 |
@@ -148,7 +148,7 @@ An entry says only what holds now (d151): a later decision that changes one rewr
 | [d161](workflow.md#d161) | AX-4: Kiur is secretly the absolute master of music |  |
 | [d163](notation.md#d163) | Triplets are written `(3`, kept in the chart as `tuplets` with each note's played length, and drawn at their written value | core_09 |
 | [d164](notation.md#d164) | Two voices in one hand: ABC `&` overlay to voice 2, stems by voice, one step per tick | core_09, core_01, core_02 |
-| [d165](workflow.md#d165) | Requirements live in the repo: whatever the maintainer decides in any project is written there as a plain rule in the same session, so every project sees it |  |
+| [d165](workflow.md#d165) | Requirements live in the repo: whatever the maintainer decides is written there as a plain rule in the same session, so every later session sees it |  |
 | [d166](workflow.md#d166) | A pull request merges once its checks pass; none waits for the maintainer, who tries things once they are on main |  |
 | [d167](workflow.md#d167) | A slow test is made cheaper before any timeout is raised |  |
 | [d168](play.md#d168) | Learning a piece is perfect runs: bar by bar in 4-bar chunks, each chunk tested, then the joins, then the whole piece | ft_1_32 |
@@ -180,7 +180,6 @@ An entry says only what holds now (d151): a later decision that changes one rewr
 | [d195](notation.md#d195) | The piece maker's entry: few items that each cycle, a guessed next length, an Auto time and quick keys | ft_1_02a, ft_1_02d |
 | [d196](notation.md#d196) | The note-length helper is a ghost head on each held beat (A) and a thin band to the end of the sound (B), switched per hand | ft_1_11 |
 | [d197](play.md#d197) | An admin setting picks the piano sound: full, light or the EZ-220 itself; full stays the default until the maintainer has listened |  |
-| [d198](workflow.md#d198) | No labels route work between roles or wait on the maintainer; the only working labels are `ci:e2e` and `ci:visual`, which ask CI for extra jobs |  |
 | [d199](workflow.md#d199) | What nobody read or used is deleted once a month, and the roadmap is kept ordered by gates with no dates |  |
 | [d200](workflow.md#d200) | A question the axioms do not settle is decided under AX-3 and marked, never waited on, except a step that cannot be undone |  |
 | [d201](workflow.md#d201) | Only the maintainer approves a change to `docs/axioms.md`; each change comes as one pull request that names it and gets a ledger entry |  |

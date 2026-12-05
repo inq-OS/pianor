@@ -104,7 +104,7 @@ None until planned.
 
 ## TODO
 
-Work tags ([todo-tags.md](../automation/todo-tags.md)).
+Work tags ([how-we-work.md](../how-we-work.md)).
 
 - IDEA(Later): slice 0 first, the MIDI reader and quantiser of ft_Y_04, then slices 1 to 3 as above; take the criteria from this file when the maintainer unshelves it.
 - IDEA(Later): ask the maintainer the questions above once, when it is unshelved; record the answers as plain rules (d165).

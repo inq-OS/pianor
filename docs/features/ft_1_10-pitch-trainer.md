@@ -72,7 +72,7 @@ Chords (X + Y + ... sounded together), LOOM-style tunes to repeat, intervals, si
 
 ## TODO
 
-Work tags ([todo-tags.md](../automation/todo-tags.md)); the closed issue in brackets keeps the earlier discussion.
+Work tags ([how-we-work.md](../how-we-work.md)); the closed issue in brackets keeps the earlier discussion.
 
 - TODO(R2): confirm the AX-3 provisional choices of the step (same points on an easier step, kept for the visit only) and the level card's two seconds.
 - NEEDS-HUMAN: the visual check of the room and the trainer screen on the laptop (the screenshot baselines need making again after the room change), and a native speaker's check of the Estonian strings.

@@ -59,7 +59,7 @@ The cursor follows the beat instead of waiting for the right key; timing windows
 
 ## TODO
 
-Work tags ([todo-tags.md](../automation/todo-tags.md)); the closed issue in brackets keeps the earlier discussion.
+Work tags ([how-we-work.md](../how-we-work.md)); the closed issue in brackets keeps the earlier discussion.
 
 - Kept as built: the following clock's numbers (`DEFAULT_FOLLOW_RULES`: gain 0.25, band 0.15) and its waiting without limit. Waiting is Wait mode's rule (AX-1.2), and the numbers are set from real runs with the learning numbers (`TODO(R2)` in [ft_1_32](ft_1_32-learn-a-piece-bar-by-bar.md)). The "halting" clock (band 0) gets no step of its own on the mode button: four steps are enough until a playtest shows a gap between the following clock and Tempo (AX-2, the smallest thing that works).
 - TODO(R2): the following clock's waits kept per bar in the practice log (a wait is a hesitation: where the student stops), shown in the analysis and offered as an A-B section; the click that follows the clock; the rate carried over a looped section's laps (each lap starts at the set tempo again).

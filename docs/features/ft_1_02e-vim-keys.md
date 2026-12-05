@@ -37,7 +37,7 @@ Part of ft_1_02. For an author who knows vim, the piece maker reads keys the vim
 
 ## TODO
 
-Work tags ([todo-tags.md](../automation/todo-tags.md)).
+Work tags ([how-we-work.md](../how-we-work.md)).
 
 - NEEDS-HUMAN: write a piece with the vim keys on a laptop keyboard: whether the keys and the mode line feel right, and Ctrl-A in Chrome.
 - TODO(R2): build the vim switch into slot 7 of the piece maker's empty-place bubble (ft_1_20's slot map) when the bubble is built.

@@ -83,7 +83,7 @@ Part of ft_1_02 (item 7). An author writes dotted notes, enters notes from the E
 - TODO(R2): a paste that warns it writes over notes takes the confirming paste only after the warning has shown a moment (about 400 ms), so a habitual double Ctrl+V reads it first.
 - TODO(R2): the repeat preview draws its own signs in the scene; once the layout can be asked for a piece's repeat signs without moving its notes, draw them from `addedMarks` like the ties.
 
-Work tags ([todo-tags.md](../automation/todo-tags.md)).
+Work tags ([how-we-work.md](../how-we-work.md)).
 
 - NEEDS-HUMAN: the middle button and Alt + left click on a Windows laptop (the autoscroll guard, and that a lone Alt does not open the browser's menu).
 - NEEDS-HUMAN: the feel of the cursor keys and of the shortcut letters on a laptop keyboard.
