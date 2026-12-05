@@ -10,7 +10,11 @@ import majorScale from '../../content/lessons/major-scale.json';
 import wholeStep from '../../content/lessons/whole-step.json';
 import { topicNameKey } from '../core/lessons/catalog';
 import { lessonSourceSchema } from '../core/lessons/source';
-import { copyShippedLesson, type Studio } from '../core/studio/studio';
+import catalogJson from '../../content/lessons/catalog.json';
+import { loadCatalog } from '../core/lessons/catalog';
+import type { LessonSource } from '../core/lessons/source';
+import { copyShippedLesson, draftLesson, newLesson, saveLesson, studioLesson, type Studio } from '../core/studio/studio';
+import { drawDesk, type DeskState } from './desk';
 import { readStudio, writeStudio } from '../core/studio/studioStore';
 import { setLanguage } from '../core/text/language';
 import { isStringKey, t, type StringKey } from '../core/text/strings';
@@ -19,6 +23,7 @@ import { chooseStore } from '../profileSetup';
 import { STUDIO_OPEN, markStudioOpen, studioOpen } from './gate';
 import { History, STEP_SYMBOL, myRows, shippedRows, type LessonRow } from './view';
 
+const TOPICS = loadCatalog(catalogJson).areas.flatMap((a) => a.topics.map((topic) => topic.id));
 const SHIPPED = [halfStep, wholeStep, majorScale].map((json) => lessonSourceSchema.parse(json));
 const params = new URLSearchParams(location.search);
 const lang = params.get('lang') === 'en' ? 'en' : 'et';
@@ -61,6 +66,8 @@ async function start(): Promise<void> {
   const history = new History(read.studio);
   /** The lesson the last edit added, tinted so the teacher sees where it went. */
   let added: string | null = null;
+  /** The lesson open on the desk, the step and block chosen there, and the lesson as it was when it was opened. */
+  let open: { id: string; desk: DeskState; opened: LessonSource } | null = null;
   let saving: Promise<void> = Promise.resolve();
   /** Edits not yet in the store: "Saved" shows only when none is left (rule 8: nothing shown as saved is lost on a closed tab). */
   let pending = 0;
@@ -83,6 +90,20 @@ async function start(): Promise<void> {
     saving = saving.then(() => writeStudio(store, value)).then(() => { failed = false; }).catch(() => { failed = true; }).finally(() => { pending--; showSaved(); });
     draw();
   };
+  const openLesson = (id: string) => {
+    const held = studioLesson(history.current, id);
+    if (!held) return;
+    open = { id, desk: { step: 0, chosen: null }, opened: held.source };
+    draw();
+  };
+  /** Leaving the desk makes the lesson's next version when it changed (core_17 rule 5); a draft keeps it till then. */
+  const leaveLesson = () => {
+    const held = open && studioLesson(history.current, open.id);
+    const changed = held && open && JSON.stringify(held.source) !== JSON.stringify(open.opened);
+    const at = open;
+    open = null;
+    if (held && changed && at) keep(saveLesson(history.current, held.source)); else draw();
+  };
   const undo = () => { history.undo(); keep(null); };
   const redo = () => { history.redo(); keep(null); };
 
@@ -103,16 +124,36 @@ async function start(): Promise<void> {
       h('button', { class: 'ghost', title: t('studio.lock'), 'aria-label': t('studio.lock'), onclick: () => { sessionStorage.removeItem(STUDIO_OPEN); closed(); } }, '🔒'),
     );
     showSaved();
+    const held = open && studioLesson(history.current, open.id);
+    if (open && held) {
+      const desk = open.desk;
+      const at = Math.min(desk.step, held.source.steps.length - 1);
+      page.replaceChildren(drawDesk(h, held.source, { ...desk, step: at },
+        (next, then) => { if (open) open.desk = { ...open.desk, ...then }; keep(draftLesson(history.current, next)); },
+        (next) => { if (open) open.desk = { ...open.desk, ...next }; draw(); },
+        leaveLesson, topicName(held.source.topic)));
+      return;
+    }
+    open = null;
     const mine = myRows(history.current);
     page.replaceChildren(
       h('section', { class: 'card', 'data-part': 'mine' },
         h('h2', {}, '✎ ', t('studio.mine')),
+        h('div', { class: 'row newLesson' },
+          h('select', { 'aria-label': t('studio.topic'), id: 'topic' }, ...TOPICS.map((id) => h('option', { value: id }, `${id} ${topicName(id)}`))),
+          h('button', { class: 'primary', onclick: () => {
+            const topic = (document.getElementById('topic') as HTMLSelectElement).value;
+            const next = newLesson(history.current, topic);
+            keep(next);
+            openLesson(next.lessons[next.lessons.length - 1]!.source.id);
+          } }, '✎ ', t('studio.newLesson'))),
         ...(mine.length === 0
           ? [h('p', { class: 'note' }, t('studio.none'))]
           : mine.map((row) => h('div', { class: row.id === added ? 'row new' : 'row', 'data-lesson': row.id },
             h('span', { class: 'name' }, topicName(row.topic)),
             h('span', { class: 'note' }, row.from ? t('studio.copyOf', { name: topicName(SHIPPED.find((s) => s.id === row.from!.lesson)?.topic ?? row.from.lesson), version: row.from.version }) : t('studio.version', { version: row.version })),
-            stepChips(row))))),
+            stepChips(row),
+            h('button', { onclick: () => openLesson(row.id) }, '✎ ', t('studio.open')))))),
       h('section', { class: 'card', 'data-part': 'shipped' },
         h('h2', {}, '♪ ', t('studio.shipped')),
         ...shippedRows(history.current, SHIPPED).map((row) => h('div', { class: 'row', 'data-shipped': row.id },

@@ -49,6 +49,51 @@ test.describe('the lesson studio (ft_1_43)', () => {
     expectNoErrors(errors);
   });
 
+  test('ft_1_43 rule 3: the teacher writes a lesson on the picture of the student\'s screen, with a teacher-only note beside it, and leaving it keeps a new version', async ({ page }) => {
+    const { errors, studio } = await toStudio(page);
+    await studio.locator('#topic').selectOption('D1');
+    await studio.getByRole('button', { name: /New lesson/ }).click();
+    const desk = studio.locator('[data-part="desk"]');
+    await expect(desk).toBeVisible();
+    // the six steps of the default template along the foot
+    await expect(studio.locator('[data-step]')).toHaveCount(6);
+
+    // words on the teacher's card, on the picture
+    await studio.locator('[data-block-type="say"]').click();
+    await studio.locator('[data-part="tools"] textarea').fill('Count the keys.');
+    await studio.locator('[data-part="tools"] textarea').press('Tab');
+    await expect(studio.locator('svg.stage')).toContainText('Count the keys.');
+
+    // a staff, and a note put on its G line by a click
+    await studio.locator('[data-block-type="staff"]').click();
+    await expect(studio.locator('svg.stage [data-note]')).toHaveCount(1);
+    await expect(studio.locator('svg.stage [data-chosen]')).toHaveCount(1);
+    const box = (await studio.locator('svg.stage').boundingBox())!;
+    const [, , vw, vh] = (await studio.locator('svg.stage').getAttribute('viewBox'))!.split(' ').map(Number);
+    await studio.mouse.click(box.x + box.width * (150 / vw!), box.y + box.height * (76 / vh!));
+    await expect(studio.locator('svg.stage [data-note="67"]')).toHaveCount(1);
+    // the teacher's card has a band of its own: it never covers the staff
+    const card = (await studio.locator('svg.stage .card').boundingBox())!;
+    const staffTop = (await studio.locator('svg.stage [data-hit="staff"]').boundingBox())!;
+    expect(card.y).toBeGreaterThan(staffTop.y + staffTop.height);
+
+    // the teacher's own note is beside the picture, never on it
+    await studio.locator('[data-block-type="note"]').click();
+    await studio.locator('[data-part="teacher-notes"] textarea').fill('Watch the wrist.');
+    await studio.locator('[data-part="teacher-notes"] textarea').press('Tab');
+    await expect(studio.locator('[data-part="teacher-notes"] textarea')).toHaveValue('Watch the wrist.');
+    await expect(studio.locator('svg.stage')).not.toContainText('Watch the wrist.');
+
+    // a step added after the first
+    await studio.locator('.stepTools select').selectOption('explain');
+    await expect(studio.locator('[data-step]')).toHaveCount(7);
+
+    await expect(studio.locator('[data-saved="yes"]')).toHaveCount(1);
+    await studio.getByRole('button', { name: /My lessons/ }).click();
+    await expect(studio.locator('[data-part="mine"] [data-lesson]')).toContainText('version 2');
+    expectNoErrors(errors);
+  });
+
   test('ft_1_43.AC1 a studio tab not opened through the teacher\'s gate stays shut', async ({ page }) => {
     await page.goto('/studio.html?lang=en');
     await expect(page.locator('body')).toContainText('Open the studio from the teacher\'s register');
