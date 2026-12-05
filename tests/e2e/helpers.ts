@@ -277,7 +277,14 @@ export async function goToMainMenu(page: Page): Promise<void> {
 
 /** The room's corner Back, then Yes to its question (Change player?): the main menu. */
 export async function leaveRoom(page: Page): Promise<void> {
-  await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Back'));
+  // a line of Kiur's (a curriculum piece's advice) can open as the room is read and take the first Back, and while it is
+  // read the corner shows no Back: Escape closes it, then Back asks
+  for (let tries = 0; tries < 4 && (await sceneButton(page, 'profile', 'Yes')) < 0; tries++) {
+    const back = await sceneButton(page, 'profile', 'Back');
+    if (back >= 0) await clickButton(page, 'profile', back);
+    else await page.keyboard.press('Escape');
+    await expect.poll(() => sceneButton(page, 'profile', 'Yes'), { timeout: 2000 }).toBeGreaterThanOrEqual(0).catch(() => undefined);
+  }
   await expect.poll(() => sceneButton(page, 'profile', 'Yes')).toBeGreaterThanOrEqual(0);
   await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Yes'));
   await waitForScene(page, 'profiles');
