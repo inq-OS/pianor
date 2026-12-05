@@ -109,6 +109,7 @@ Work tags ([todo-tags.md](../automation/todo-tags.md)); the closed issue in brac
 
 - TODO(builder, R2): the rest of slice 2: phrases proposed from double bar lines, repeats and rehearsal marks; the preview page listing `private/pieces/` so a person approves there; a synthetic 300-bar budget test, measured once on the target laptop by a human; MIDI after that.
 - NEEDS-HUMAN: import two or three wished-for pieces (`npm run piece:import -- <file.mxl>`), play them in `npm run dev`, and set `"status": "approved"` on the ones that are right; what refuses most often decides what core_09 grows next.
+- IDEA(architect, Later): a piece from an audio recording, MIDI first: [ft_Y_23](ft_Y_23-piece-from-audio.md).
 - IDEA(architect, Later): for photo import after a week of use: re-read only the bars the first reading missed, place clef, key and corners by hand, a photo strip that follows the cursor in the import view, and a tablet reading over the local network.
 - TODO(builder, R3): compare the tempo words of `src/core/import/musicxml.ts` with the CIPI scores that give both a word and a number.
 
