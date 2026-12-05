@@ -647,6 +647,11 @@ export class ProfileService {
     return this.knowledgeFor(this.active.id).catch(() => emptyKnowledge());
   }
 
+  /** Any player's knowledge (the teacher's pages): the active player's as `knowledge`, another's from its save; empty when it cannot be read. */
+  knowledgeOf(id: string): Promise<Knowledge> {
+    return (id === this.active.id ? this.knowledgeFor(id) : this.options.repository.loadKnowledge(id)).catch(() => emptyKnowledge());
+  }
+
   /** A player's knowledge, read once; a read the store refused is not kept, so the next call reads again. */
   private knowledgeFor(id: string): Promise<Knowledge> {
     if (this.knowledgeCache?.id !== id) {

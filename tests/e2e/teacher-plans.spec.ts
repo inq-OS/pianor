@@ -1,0 +1,106 @@
+import type { Page } from '@playwright/test';
+import { clickButton, expectNoErrors, openGame, profileButton, sceneButton, waitForScene } from './helpers';
+import { expect, test } from './fixtures';
+
+/**
+ * The teacher gives a plan (core_16 rule 6, ft_1_26's Plans): from the menu through the teacher's gate to the Plans page,
+ * the shipped theory book's plan given with a due day, its road drawn before it is kept, and then the player's road in the
+ * room shows its lessons. Taking it back asks first and leaves the road as before.
+ */
+
+async function toPlans(page: Page) {
+  const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
+  await clickButton(page, 'profiles', await profileButton(page, 'Teacher'));
+  await waitForScene(page, 'teacherGate');
+  await page.keyboard.type('pianor');
+  await page.keyboard.press('Enter');
+  await waitForScene(page, 'teacher');
+  await clickButton(page, 'teacher', await sceneButton(page, 'teacher', 'Plans'));
+  await waitForScene(page, 'teacherPlans');
+  return errors;
+}
+
+const given = (page: Page) => page.evaluate(() => (window.__game.scene.getScene('teacherPlans') as unknown as { given: { plan: string; due?: string }[] }).given);
+const preview = (page: Page) => page.evaluate(() => (window.__game.scene.getScene('teacherPlans') as unknown as { preview: { nodes: { id: string; state: string }[] } | null }).preview);
+
+test.describe('the teacher gives a plan (core_16)', () => {
+  test('core_16.AC4 the teacher gives the theory book with a due day, sees its road first, and the player\'s road shows its lessons', async ({ page }) => {
+    const errors = await toPlans(page);
+    await expect.poll(async () => (await sceneButton(page, 'teacherPlans', 'Theory book  3 steps')) >= 0).toBe(true);
+    expect(await given(page)).toEqual([]);
+    await clickButton(page, 'teacherPlans', await sceneButton(page, 'teacherPlans', 'Theory book  3 steps'));
+    // the road the player will see, drawn before anything is kept (d286): the three lessons, the first suggested
+    await expect.poll(async () => (await preview(page))?.nodes.map((n) => n.id)).toEqual(['half-step', 'whole-step', 'major-scale']);
+    expect((await preview(page))!.nodes[0]!.state).toBe('suggested');
+    // a due day a week after it opens, then Give
+    await clickButton(page, 'teacherPlans', await sceneButton(page, 'teacherPlans', '+7'));
+    // the opening day's +7 comes first on the page; the due day's is the second
+    const plus = await page.evaluate(() => (window.__game.scene.getScene('teacherPlans').buttons as { options: { label: string } }[]).map((b, i) => [b.options.label, i] as const).filter(([l]) => l === '+7').map(([, i]) => i));
+    await clickButton(page, 'teacherPlans', plus[1]!);
+    expect(await given(page)).toEqual([]);
+    await clickButton(page, 'teacherPlans', await sceneButton(page, 'teacherPlans', 'Give'));
+    await expect.poll(async () => (await given(page)).length).toBe(1);
+    const kept = (await given(page))[0]!;
+    expect(kept.plan).toBe('lesson-book');
+    expect(kept.due).toBeDefined();
+
+    // the opening day was stepped a week ahead, so the road shows it from then; give it again opening today to see it now
+    await clickButton(page, 'teacherPlans', await sceneButton(page, 'teacherPlans', 'Theory book  3 steps'));
+    await clickButton(page, 'teacherPlans', await sceneButton(page, 'teacherPlans', 'Give'));
+    await expect.poll(async () => (await given(page))[0]?.due).toBeUndefined();
+    expect(await given(page)).toHaveLength(1);
+
+    // the player's room: the wall chart opens a road with the three lessons
+    await page.evaluate(() => (window.__game.scene.getScene('teacherPlans') as unknown as { scene: { start(k: string): void } }).scene.start('profiles'));
+    await waitForScene(page, 'profiles');
+    await clickButton(page, 'profiles', 0);
+    await waitForScene(page, 'profile');
+    await expect.poll(async () => (await sceneButton(page, 'profile', 'Your road')) >= 0).toBe(true);
+    await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Your road'));
+    await waitForScene(page, 'road');
+    const road = () => page.evaluate(() => (window.__game.scene.getScene('road') as unknown as { shown: { nodes: { id: string; kind: string }[] } | null }).shown);
+    await expect.poll(async () => (await road())?.nodes.map((n) => n.id)).toEqual(['half-step', 'whole-step', 'major-scale']);
+    expectNoErrors(errors);
+  });
+
+  test('core_16.AC4 taking a plan back asks first, shows its road, and leaves the player with none', async ({ page }) => {
+    const errors = await toPlans(page);
+    await expect.poll(async () => (await sceneButton(page, 'teacherPlans', 'Theory book  3 steps')) >= 0).toBe(true);
+    await clickButton(page, 'teacherPlans', await sceneButton(page, 'teacherPlans', 'Theory book  3 steps'));
+    await clickButton(page, 'teacherPlans', await sceneButton(page, 'teacherPlans', 'Give'));
+    await expect.poll(async () => (await given(page)).length).toBe(1);
+    // the given plan's row asks to take it back, with its road on the left page
+    await clickButton(page, 'teacherPlans', await sceneButton(page, 'teacherPlans', 'Theory book  Due -'));
+    await expect.poll(async () => (await preview(page))?.nodes.length).toBe(3);
+    expect(await given(page)).toHaveLength(1);
+    await clickButton(page, 'teacherPlans', await sceneButton(page, 'teacherPlans', 'Take back'));
+    await expect.poll(async () => (await given(page)).length).toBe(0);
+    expectNoErrors(errors);
+  });
+});
+
+// pictures of the page's list and form, made only on request (PLANS_PREVIEW is the folder to write them in; PLANS_LANG=et for Estonian)
+test('preview: the Plans page, its form and its ask', async ({ page }) => {
+  test.skip(!process.env.PLANS_PREVIEW, 'made on request');
+  const et = process.env.PLANS_LANG === 'et';
+  await openGame(page, '?device=virtual', et ? null : 'en', 'profiles');
+  await clickButton(page, 'profiles', await profileButton(page, et ? 'Õpetaja' : 'Teacher'));
+  await waitForScene(page, 'teacherGate');
+  await page.keyboard.type('pianor');
+  await page.keyboard.press('Enter');
+  await waitForScene(page, 'teacher');
+  await clickButton(page, 'teacher', await sceneButton(page, 'teacher', et ? 'Plaanid' : 'Plans'));
+  await waitForScene(page, 'teacherPlans');
+  const plan = et ? 'Teooriaraamat  3 sammu' : 'Theory book  3 steps';
+  await expect.poll(async () => (await sceneButton(page, 'teacherPlans', plan)) >= 0).toBe(true);
+  await page.screenshot({ path: `${process.env.PLANS_PREVIEW}/1-list.png` });
+  await clickButton(page, 'teacherPlans', await sceneButton(page, 'teacherPlans', plan));
+  await page.waitForTimeout(500);
+  await page.screenshot({ path: `${process.env.PLANS_PREVIEW}/2-form.png` });
+  await clickButton(page, 'teacherPlans', await sceneButton(page, 'teacherPlans', et ? 'Anna' : 'Give'));
+  await page.waitForTimeout(500);
+  await page.screenshot({ path: `${process.env.PLANS_PREVIEW}/3-given.png` });
+  await clickButton(page, 'teacherPlans', await sceneButton(page, 'teacherPlans', `${et ? 'Teooriaraamat  Tähtaeg' : 'Theory book  Due'} -`));
+  await page.waitForTimeout(500);
+  await page.screenshot({ path: `${process.env.PLANS_PREVIEW}/4-take-back.png` });
+});
