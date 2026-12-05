@@ -77,6 +77,54 @@ test.describe('the teacher gives a plan (core_16)', () => {
     await expect.poll(async () => (await given(page)).length).toBe(0);
     expectNoErrors(errors);
   });
+
+  test('core_16.AC7 the starter picks the template nearest the age, level, weeks and goal, shows its copy\'s road, and Start puts it on the player\'s road', async ({ page }) => {
+    const errors = await toPlans(page);
+    await expect.poll(async () => (await sceneButton(page, 'teacherPlans', 'Start a plan')) >= 0).toBe(true);
+    await clickButton(page, 'teacherPlans', await sceneButton(page, 'teacherPlans', 'Start a plan'));
+    const from = () => page.evaluate(() => (window.__game.scene.getScene('teacherPlans') as unknown as { startedFrom: string | null }).startedFrom);
+    // level 1, four weeks, reading: the first steps; the goal theory: the theory book
+    await expect.poll(from).toBe('first-steps');
+    await clickButton(page, 'teacherPlans', await sceneButton(page, 'teacherPlans', 'Theory'));
+    await expect.poll(from).toBe('lesson-book');
+    await clickButton(page, 'teacherPlans', await sceneButton(page, 'teacherPlans', 'Reading'));
+    await expect.poll(from).toBe('first-steps');
+    // the copy's road is drawn before anything is kept (d286)
+    await expect.poll(async () => (await preview(page))?.nodes.length ?? 0).toBeGreaterThan(0);
+    const ids = (await preview(page))!.nodes.map((n) => n.id);
+    await clickButton(page, 'teacherPlans', await sceneButton(page, 'teacherPlans', 'Start'));
+    await expect.poll(async () => (await sceneButton(page, 'teacherPlans', 'First steps, own')) >= 0).toBe(true);
+
+    // the player's road shows the copy
+    await page.evaluate(() => (window.__game.scene.getScene('teacherPlans') as unknown as { scene: { start(k: string): void } }).scene.start('profiles'));
+    await waitForScene(page, 'profiles');
+    await clickButton(page, 'profiles', 0);
+    await waitForScene(page, 'profile');
+    await expect.poll(async () => (await sceneButton(page, 'profile', 'Your road')) >= 0).toBe(true);
+    await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Your road'));
+    await waitForScene(page, 'road');
+    const road = () => page.evaluate(() => (window.__game.scene.getScene('road') as unknown as { shown: { nodes: { id: string }[] } | null }).shown);
+    await expect.poll(async () => (await road())?.nodes.map((n) => n.id)).toEqual(ids);
+    expectNoErrors(errors);
+  });
+
+  test('taking back an own plan asks first and takes it off the player\'s road', async ({ page }) => {
+    const errors = await toPlans(page);
+    await expect.poll(async () => (await sceneButton(page, 'teacherPlans', 'Start a plan')) >= 0).toBe(true);
+    await clickButton(page, 'teacherPlans', await sceneButton(page, 'teacherPlans', 'Start a plan'));
+    await clickButton(page, 'teacherPlans', await sceneButton(page, 'teacherPlans', 'Start'));
+    await expect.poll(async () => (await sceneButton(page, 'teacherPlans', 'First steps, own')) >= 0).toBe(true);
+    await clickButton(page, 'teacherPlans', await sceneButton(page, 'teacherPlans', 'First steps, own'));
+    await expect.poll(async () => (await preview(page))?.nodes.length ?? 0).toBeGreaterThan(0);
+    await clickButton(page, 'teacherPlans', await sceneButton(page, 'teacherPlans', 'Take back'));
+    await expect.poll(async () => (await sceneButton(page, 'teacherPlans', 'First steps, own')) < 0).toBe(true);
+    expect(await page.evaluate(async () => {
+      const context = window.__game.registry.get('context') as { profiles: { profiles: { id: string; name: string }[]; curriculumOf(id: string): Promise<{ plans?: unknown[] } | null> } };
+      const player = (window.__game.scene.getScene('teacherPlans') as unknown as { player: string }).player;
+      return (await context.profiles.curriculumOf(player))?.plans;
+    })).toBeUndefined();
+    expectNoErrors(errors);
+  });
 });
 
 // pictures of the page's list and form, made only on request (PLANS_PREVIEW is the folder to write them in; PLANS_LANG=et for Estonian)

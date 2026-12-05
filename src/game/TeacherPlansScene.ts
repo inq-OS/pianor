@@ -2,7 +2,9 @@ import type { Curriculum } from '../core/curriculum/curriculum';
 import { REGISTER, registerLayout, type RegisterLayout } from '../core/layout/register';
 import { roadLayout, type RoadLayout } from '../core/layout/road';
 import { GRADINGS, type Assignment } from '../core/plans/assignment';
-import { giveAssignment, playerAssignments, takeBackAssignment } from '../core/plans/give';
+import { dropOwnPlan, giveAssignment, keepOwnPlan, ownPlanId, playerAssignments, takeBackAssignment } from '../core/plans/give';
+import { TEMPLATE_GOALS, type Plan } from '../core/plans/plan';
+import { copyTemplate, isTemplate, nearestTemplate, type Template } from '../core/plans/template';
 import type { PlayerRoad } from '../core/plans/playerRoad';
 import { fitScale, SMALLEST_BUTTON_SCALE } from '../core/text/fitText';
 import { isStringKey, t, type StringKey } from '../core/text/strings';
@@ -11,6 +13,7 @@ import { contextOf } from './context';
 import { readRoadInput, roadsOf, type RoadInput } from './road/roadData';
 import { SHIPPED_PLANS } from './road/shippedPlans';
 import { startScene } from './scenes';
+import { newStarterDraft, starterWish, stepStarter, STARTER_STEPS, type StarterDraft, type StarterField } from './teacher/starterForm';
 import { DAY_STEPS, PRIORITY_STEPS, draftAssignment, newPlanDraft, stepPlanDraft, type PlanDraft, type PlanField } from './teacher/plansForm';
 import { createBitmap } from './ui/pixel/bitmap';
 import { C } from './ui/pixel/palette';
@@ -26,7 +29,16 @@ export interface TeacherPlansData {
 }
 
 /** What the page shows: the plans given and those to give, one being written, or one asked to be taken back. */
-type Stage = 'list' | 'form' | 'takeBack';
+type Stage = 'list' | 'form' | 'takeBack' | 'starter';
+
+/** What is asked to be taken back: an assignment, an own plan, or both (an own plan started and given). */
+interface Asked {
+  readonly plan: string;
+  readonly assignment: Assignment | null;
+}
+
+/** The shipped plans the starter picks from: those with a version and a fit (core_16 rule 7). */
+const TEMPLATES: readonly Template[] = [...SHIPPED_PLANS.values()].filter(isTemplate);
 
 /** A step button and the room between two (an inked box each, as on the tests page). */
 const STEP = { w: 22, gap: 2 } as const;
@@ -35,10 +47,19 @@ const PREVIEW_ZOOM = 2;
 /** A grading button: two a row, so each word fits whole. */
 const GRADE = { w: 50, gap: 2 } as const;
 
-/** A plan's name: its string key when the game ships it, else its id. */
-export function planName(id: string): string {
+/**
+ * A plan's name: its string key when the game ships it; the teacher's own copy of a template by the template's name and its
+ * number past the first (`ownPlanId`); else its id.
+ */
+export function planName(id: string, curriculum?: Pick<Curriculum, 'plans'> | null): string {
   const key = `plan.${id}`;
-  return isStringKey(key) ? t(key) : id;
+  if (isStringKey(key)) return t(key);
+  const own = curriculum?.plans?.find((p) => p.plan === id)?.own;
+  if (own?.template !== undefined) {
+    const n = id.startsWith(`${own.template}-own-`) ? ` ${id.slice(own.template.length + 5)}` : '';
+    return `${t('teacher.plans.own', { plan: planName(own.template) })}${n}`;
+  }
+  return id;
 }
 
 /**
@@ -58,8 +79,12 @@ export class TeacherPlansScene extends TeacherPage {
   private roadIn: RoadInput | null = null;
   private stage: Stage = 'list';
   private draft: PlanDraft | null = null;
-  /** The assignment asked to be taken back. */
-  private asked: Assignment | null = null;
+  /** The plan asked to be taken back. */
+  private asked: Asked | null = null;
+  /** The starter's wish, while the teacher sets it. */
+  private starter: StarterDraft | null = null;
+  /** The page of the plans given, when they are more than the left page holds. */
+  private listPage = 0;
   private status = '';
   private saving = false;
 
@@ -73,6 +98,8 @@ export class TeacherPlansScene extends TeacherPage {
     this.stage = 'list';
     this.draft = null;
     this.asked = null;
+    this.starter = null;
+    this.listPage = 0;
     this.status = '';
     this.saving = false;
   }
@@ -106,6 +133,7 @@ export class TeacherPlansScene extends TeacherPage {
     if (stage === 'list') {
       this.draft = null;
       this.asked = null;
+      this.starter = null;
     }
     this.redraw();
   }
@@ -138,10 +166,31 @@ export class TeacherPlansScene extends TeacherPage {
     }
     if (this.stage === 'takeBack' && this.asked) {
       const asked = this.asked;
-      const opens = asked.opens !== undefined && asked.opens > input.today ? asked.opens : input.today;
+      const at = asked.assignment?.opens;
+      const opens = at !== undefined && at > input.today ? at : input.today;
       return roadsOf(input, curriculum, opens).find((r) => r.plan.id === asked.plan) ?? null;
     }
+    if (this.stage === 'starter') {
+      const started = this.started();
+      return started ? roadsOf(input, started.next).find((r) => r.plan.id === started.copy.id) ?? null : null;
+    }
     return null;
+  }
+
+  /** The starter's pick: the template nearest the wish, its copy, and the curriculum with the copy kept (core_16 rule 7). */
+  private started(): { template: Template; copy: Plan; next: Curriculum } | null {
+    const curriculum = this.roadIn?.curriculum;
+    if (!curriculum || !this.starter) return null;
+    const near = nearestTemplate(TEMPLATES, starterWish(this.starter));
+    if (!near) return null;
+    const taken = [...SHIPPED_PLANS.keys(), ...(curriculum.plans ?? []).map((p) => p.plan)];
+    const copy = copyTemplate(near.template, ownPlanId(near.template.id, taken), taken);
+    return { template: near.template, copy, next: keepOwnPlan(curriculum, copy) };
+  }
+
+  /** The template the starter picked, while the teacher sets the wish, for the tests. */
+  get startedFrom(): string | null {
+    return this.stage === 'starter' ? (this.started()?.template.id ?? null) : null;
   }
 
   /** The room the road takes on the left page, under its heading (layout cells). */
@@ -167,6 +216,7 @@ export class TeacherPlansScene extends TeacherPage {
     const book = this.register();
     if (this.stage === 'form' && this.draft) this.drawForm(book, this.draft);
     else if (this.stage === 'takeBack' && this.asked) this.drawTakeBack(book, this.asked);
+    else if (this.stage === 'starter' && this.starter) this.drawStarter(book, this.starter);
     else this.drawList(book);
   }
 
@@ -183,14 +233,33 @@ export class TeacherPlansScene extends TeacherPage {
     const given = playerAssignments(curriculum, this.player);
     let y = first + REGISTER.row;
     this.label(left.x, y, t('teacher.plans.given'), C.umberDark);
-    if (given.length === 0) this.note(left, y + REGISTER.row, t('teacher.plans.none'), C.umber);
-    given.slice(0, 6).forEach((a) => {
+    // the teacher's own plans, started from a template, are given too
+    const own = (curriculum.plans ?? []).filter((p) => p.own !== undefined && !given.some((a) => a.plan === p.plan));
+    if (given.length === 0 && own.length === 0) this.note(left, y + REGISTER.row, t('teacher.plans.none'), C.umber);
+    const rows: { label: string; asked: Asked }[] = [
+      ...given.map((a) => {
+        // the opening day only while it is still to come
+        const opens = a.opens !== undefined && a.opens > (this.roadIn?.today ?? '') ? `  ${t('teacher.plans.opens')} ${a.opens.slice(5)}` : '';
+        return { label: `${planName(a.plan, curriculum)}  ${t('teacher.plans.due')} ${a.due === undefined ? '-' : a.due.slice(5)}${opens}`, asked: { plan: a.plan, assignment: a } };
+      }),
+      ...own.map((p) => ({ label: planName(p.plan, curriculum), asked: { plan: p.plan, assignment: null } })),
+    ];
+    // as many rows as the page holds, a page at a time, so every plan given can be taken back
+    const fits = Math.max(1, Math.floor((book.bottom - y - 2 * REGISTER.row) / REGISTER.row));
+    const pages = Math.max(1, Math.ceil(rows.length / fits));
+    this.listPage = Math.min(this.listPage, pages - 1);
+    for (const { label, asked } of rows.slice(this.listPage * fits, (this.listPage + 1) * fits)) {
       y += REGISTER.row;
-      // the opening day only while it is still to come
-      const opens = a.opens !== undefined && a.opens > (this.roadIn?.today ?? '') ? `  ${t('teacher.plans.opens')} ${a.opens.slice(5)}` : '';
-      const label = `${planName(a.plan)}  ${t('teacher.plans.due')} ${a.due === undefined ? '-' : a.due.slice(5)}${opens}`;
-      this.button({ x: left.x + left.w / 2, y: y + 4, width: left.w, height: REGISTER.row - 2, look: 'ink', inkBox: true, label, labelWidth: left.w - 6, onClick: () => { this.asked = a; this.go('takeBack'); } });
-    });
+      this.button({ x: left.x + left.w / 2, y: y + 4, width: left.w, height: REGISTER.row - 2, look: 'ink', inkBox: true, label, labelWidth: left.w - 6, onClick: () => { this.asked = asked; this.go('takeBack'); } });
+    }
+    if (pages > 1) {
+      const fy = book.bottom - REGISTER.row;
+      const turn = (by: number, label: string, x: number) =>
+        this.button({ x, y: fy + 3, width: STEP.w, height: REGISTER.row - 2, look: 'ink', inkBox: true, label, onClick: () => { this.listPage = (this.listPage + by + pages) % pages; this.redraw(); } });
+      turn(-1, '‹', left.x + STEP.w / 2);
+      this.label(left.x + STEP.w + 4, fy, `${this.listPage + 1}/${pages}`, C.umberDark);
+      turn(1, '›', left.x + left.w - STEP.w / 2);
+    }
     // the plans to give, each opening the form
     let ry = book.top + 2;
     this.label(right.x, ry, t('teacher.plans.shipped'), C.umberDark);
@@ -200,6 +269,9 @@ export class TeacherPlansScene extends TeacherPage {
       const label = `${planName(plan.id)}  ${t('teacher.plans.steps', { n: steps })}`;
       this.button({ x: right.x + right.w / 2, y: ry + 4, width: right.w, height: REGISTER.row - 2, look: 'ink', inkBox: true, label, labelWidth: right.w - 6, onClick: () => this.write(plan.id) });
     }
+    // the starter: the teacher's own copy of the template nearest the player
+    ry += REGISTER.row + 4;
+    this.button({ x: right.x + right.w / 2, y: ry + 4, width: right.w, height: REGISTER.row - 2, look: 'ink', inkBox: true, label: t('teacher.plans.start'), labelWidth: right.w - 6, onClick: () => { this.starter = newStarterDraft(); this.go('starter'); } });
     this.ruleToFoot(book, first);
     if (this.status) this.note(right, book.bottom - 2 * REGISTER.row, this.status, C.umberDark);
   }
@@ -239,12 +311,45 @@ export class TeacherPlansScene extends TeacherPage {
     if (this.status) this.label(right.x, y + 2 * REGISTER.row + 2, this.status, C.redDark, { maxWidth: right.w });
   }
 
-  private drawTakeBack(book: RegisterLayout, asked: Assignment): void {
+  private drawTakeBack(book: RegisterLayout, asked: Asked): void {
     const { left, right } = book;
-    const first = this.registerTitle(left, book.top, planName(asked.plan)) + 4;
+    const name = planName(asked.plan, this.roadIn?.curriculum);
+    const first = this.registerTitle(left, book.top, name) + 4;
     this.drawPreview(book, first);
-    this.note(right, book.top + 2, t('teacher.plans.takeBack.ask', { plan: planName(asked.plan), name: this.playerName() }), C.ink);
+    // an own plan goes with every assignment of it, and the ask says so
+    const ask = asked.assignment === null ? 'teacher.plans.takeBack.askOwn' : 'teacher.plans.takeBack.ask';
+    this.note(right, book.top + 2, t(ask, { plan: name, name: this.playerName() }), C.ink);
     if (this.status) this.label(right.x, book.top + 4 * REGISTER.row, this.status, C.redDark, { maxWidth: right.w });
+  }
+
+  /**
+   * The starter (core_16 rule 7): the age, the level, the weeks and the goal on the right page, and on the left the road of
+   * the nearest template's copy as the player will see it, before Start keeps it (d286).
+   */
+  private drawStarter(book: RegisterLayout, draft: StarterDraft): void {
+    const { left, right } = book;
+    const started = this.started();
+    const first = this.registerTitle(left, book.top, started ? t('teacher.plans.start.from', { plan: planName(started.template.id) }) : t('teacher.plans.start')) + 4;
+    this.drawPreview(book, first);
+    let y = book.top + 2;
+    const field = (key: StarterField, name: string, value: number | null) => {
+      this.valueLine(right, y, name, C.umberDark, value === null ? '-' : String(value), C.ink);
+      y += REGISTER.row;
+      this.steps(right.x, y, STARTER_STEPS[key], (by) => { this.starter = stepStarter(draft, key, by); this.redraw(); });
+      y += REGISTER.row;
+    };
+    field('age', t('teacher.plans.age'), draft.age);
+    field('level', t('teacher.plans.level'), draft.level);
+    field('weeks', t('teacher.plans.weeks'), draft.weeks);
+    this.label(right.x, y, t('teacher.plans.goal'), C.umberDark);
+    y += REGISTER.row;
+    TEMPLATE_GOALS.forEach((goal, i) => {
+      const label = `${draft.goal === goal ? '✓ ' : ''}${t(`teacher.plans.goal.${goal}`)}`;
+      const cx = right.x + (i % 2) * (GRADE.w + GRADE.gap) + GRADE.w / 2;
+      this.button({ x: cx, y: y + 3 + Math.floor(i / 2) * REGISTER.row, width: GRADE.w, height: REGISTER.row - 2, look: 'ink', inkBox: true, label, labelWidth: GRADE.w - 4, onClick: () => { this.starter = { ...draft, goal }; this.redraw(); } })
+        .setActive(draft.goal === goal);
+    });
+    if (this.status) this.label(right.x, y + 2 * REGISTER.row + 2, this.status, C.redDark, { maxWidth: right.w });
   }
 
   /** The heading and the road the player will see, on a dark ground as on their screen. */
@@ -284,6 +389,7 @@ export class TeacherPlansScene extends TeacherPage {
   protected override toolbarItems(): ToolbarItem[] {
     if (this.stage === 'form') return [{ label: t('teacher.plans.give'), disabled: this.saving, onClick: () => void this.give() }];
     if (this.stage === 'takeBack') return [{ label: t('teacher.plans.takeBack'), disabled: this.saving, onClick: () => void this.takeBack() }];
+    if (this.stage === 'starter') return [{ label: t('teacher.plans.start.keep'), disabled: this.saving, onClick: () => void this.start() }];
     return [];
   }
 
@@ -298,14 +404,32 @@ export class TeacherPlansScene extends TeacherPage {
     this.redraw();
   }
 
+  /** Takes back the assignment asked, and an own plan with every assignment of it, so the road no longer shows it. */
   private async takeBack(): Promise<void> {
     const asked = this.asked;
     const curriculum = this.roadIn?.curriculum;
     if (!asked || !curriculum) return;
-    const saved = await this.save(takeBackAssignment(curriculum, asked, this.player));
+    const name = planName(asked.plan, curriculum);
+    let next = asked.assignment ? takeBackAssignment(curriculum, asked.assignment, this.player) : curriculum;
+    if (curriculum.plans?.some((p) => p.plan === asked.plan && p.own !== undefined)) {
+      for (const a of playerAssignments(next, this.player).filter((x) => x.plan === asked.plan)) next = takeBackAssignment(next, a, this.player);
+      next = dropOwnPlan(next, asked.plan);
+    }
+    const saved = await this.save(next);
     if (!saved) return;
     this.go('list');
-    this.status = t('teacher.plans.takenBack', { plan: planName(asked.plan) });
+    this.status = t('teacher.plans.takenBack', { plan: name });
+    this.redraw();
+  }
+
+  /** Keeps the starter's copy as the player's own plan; their road shows it from now. */
+  private async start(): Promise<void> {
+    const started = this.started();
+    if (!started) return;
+    const saved = await this.save(started.next);
+    if (!saved) return;
+    this.go('list');
+    this.status = t('teacher.plans.start.kept', { plan: planName(started.copy.id, started.next), name: this.playerName() });
     this.redraw();
   }
 
