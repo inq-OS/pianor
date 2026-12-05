@@ -80,7 +80,7 @@ async function start(): Promise<void> {
     markStudioOpen(sessionStorage, Date.now());
     const value = history.current;
     pending++;
-    saving = saving.then(() => writeStudio(store, value)).catch(() => { failed = true; }).finally(() => { pending--; showSaved(); });
+    saving = saving.then(() => writeStudio(store, value)).then(() => { failed = false; }, () => { failed = true; }).finally(() => { pending--; showSaved(); });
     draw();
   };
   const undo = () => { history.undo(); keep(null); };
