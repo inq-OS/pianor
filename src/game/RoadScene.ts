@@ -157,7 +157,7 @@ export class RoadScene extends PixelScene {
       this.redraw();
       return;
     }
-    openRoadNode(this, node);
+    openRoadNode(this, node, 'road', this.roadData?.roads[this.plan]?.plan);
   }
 
   private turnTo(page: number): void {
@@ -179,7 +179,7 @@ export class RoadScene extends PixelScene {
     else if (event.key === 'ArrowRight' && layout.page < layout.pages - 1) this.turnTo(layout.page + 1);
     else if (event.key === 'Enter' && !event.repeat) {
       const at = this.roadData!.roads[this.plan]!;
-      if (!openSuggested(this, at.road)) return;
+      if (!openSuggested(this, at.road, 'road', at.plan)) return;
     } else return;
     event.preventDefault();
     event.stopPropagation();

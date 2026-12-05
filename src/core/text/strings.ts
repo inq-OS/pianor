@@ -1251,6 +1251,7 @@ export const strings = {
   'kiur.remind.trend': "{piece}: at this pace it will be {gap} under the goal by the deadline.",
   'kiur.remind.now': "{piece}: {gap} under the goal.",
   'kiur.remind.unmeasured': "{piece}: {plays} of {need} {need|play|plays} so far. After {need} I can say how close you are.",
+  'kiur.offer.road': 'Next on your road: {name}.',
   'kiur.remind.assigned': '{name}: due in {days} {days|day|days}.',
   'kiur.remind.assignedToday': '{name}: due today.',
   'kiur.remind.assignedPast': '{name}: it was due {days} {days|day|days} ago.',

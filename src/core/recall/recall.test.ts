@@ -11,7 +11,7 @@ import { addEvidence, emptyKnowledge, keepMedal, knowledgeSchema, topicTotals, t
 import type { RecallCard, RecallReview } from './cards.ts';
 import { nextSchedule, newSchedule } from './fsrs.ts';
 import {
-  addCards, dailyQueue, kindMedian, loadRecallConfig, rateAnswer, REVIEW_LOG_CAP, reviewCard, type RecallAnswer,
+  addCards, cardTopics, dailyQueue, kindMedian, loadRecallConfig, rateAnswer, REVIEW_LOG_CAP, reviewCard, type RecallAnswer,
 } from './recall.ts';
 
 const config = loadRecallConfig(recallJson);
@@ -194,5 +194,15 @@ describe('core_15.AC5: a missed card loses nothing earned', () => {
     expect([missed.fsrs.reps, missed.fsrs.lapses]).toEqual([2, 1]);
     // the review sees only the knowledge document: XP stays in the profile, which it never touches
     expect(Object.keys(after).sort()).toEqual(['cards', 'evidence', 'medals', 'reviews', 'summaries']);
+  });
+});
+
+describe('the topics a player holds cards of, and those due (ft_1_45 rule 4: a review node done)', () => {
+  it('names every topic with a card, and those with a card due on or before today, past the daily limit too', () => {
+    const k = withCards(card('a', 'D1', day(0)), card('b', 'D2', day(5)), card('c', 'D3', day(-2)));
+    const at = cardTopics(k, day(1), dayOf);
+    expect([...at.held].sort()).toEqual(['D1', 'D2', 'D3']);
+    expect([...at.due].sort()).toEqual(['D1', 'D3']);
+    expect([...cardTopics(emptyKnowledge(), day(1), dayOf).held]).toEqual([]);
   });
 });

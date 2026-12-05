@@ -1231,6 +1231,7 @@ export const stringsEt: Record<StringKey, string> = {
   'kiur.remind.trend': "{piece}: sellise harjutamisega jääb see tähtajaks eesmärgist {gap} punkti võrra alla.",
   'kiur.remind.now': "{piece}: eesmärgist {gap} punkti võrra all.",
   'kiur.remind.unmeasured': "{piece}: seni {plays} {plays|mängukord|mängukorda} {need}-st. Pärast {need} ütlen, kui lähedal oled.",
+  'kiur.offer.road': 'Su teel on järgmine: {name}.',
   'kiur.remind.assigned': '{name}: tähtaeg {days} {days|päeva|päeva} pärast.',
   'kiur.remind.assignedToday': '{name}: tähtaeg on täna.',
   'kiur.remind.assignedPast': '{name}: tähtaeg oli {days} {days|päev|päeva} tagasi.',

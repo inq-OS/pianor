@@ -1,5 +1,5 @@
 import { testsPassed } from '../../core/knowledge/assessment';
-import { assignedNodes, piecesDone, type AssignedNode } from '../../core/plans/assignment';
+import { assignedNodes, DEFAULT_PLAN_ID, piecesDone, type AssignedNode } from '../../core/plans/assignment';
 import type { Road } from '../../core/plans/road';
 import { playerRoads, type PlayerRoad } from '../../core/plans/playerRoad';
 import { earnedPrizes, givePrizes } from '../../core/plans/prize';
@@ -12,7 +12,9 @@ import type { Curriculum } from '../../core/curriculum/curriculum';
 import { teacherStatuses } from '../teacher/teacherStatuses';
 import { SHIPPED_PLANS } from './shippedPlans';
 import { nodeName } from './nodeName';
-import { TEST_SPECS } from '../lessonContent';
+import { t } from '../../core/text/strings';
+import { LESSONS, TEST_SPECS } from '../lessonContent';
+import { cardTopics } from '../../core/recall/recall';
 
 /** The active player's road (ft_1_45): every plan on it with its road, and the knowledge it was read from. */
 export interface RoadData {
@@ -57,7 +59,10 @@ export async function readRoadInput(context: Pick<GameContext, 'profiles' | 'pie
  */
 export function roadsOf(input: RoadInput, curriculum: Curriculum | null = input.curriculum, today: string = input.today): PlayerRoad[] {
   const tests = testsPassed(input.knowledge, TEST_SPECS);
-  return playerRoads({ curriculum, shipped: SHIPPED_PLANS, who: { id: input.id }, today, medals: input.knowledge.medals, piecesDone: input.piecesDone, tests });
+  // a review node is done once the cards of its topics are answered and none is due (ft_1_45 rule 4)
+  const held = cardTopics(input.knowledge, new Date().toISOString(), (iso) => dayString(new Date(iso)));
+  const cards = { ...held, topicOf: (lesson: string) => LESSONS.find((l) => l.id === lesson)?.topic };
+  return playerRoads({ curriculum, shipped: SHIPPED_PLANS, who: { id: input.id }, today, medals: input.knowledge.medals, piecesDone: input.piecesDone, tests, cards });
 }
 
 /** Reads the active player's road (ft_1_45). */
@@ -91,4 +96,18 @@ export function prizesEarnedBy(roads: readonly PlayerRoad[], pieces: Pick<GameCo
     }
   }
   return out;
+}
+
+/**
+ * What Kiur offers from the road (ft_1_45 rule 5): the first plan with a next step, and the step's name as on the road
+ * (the suggested node's, or a test's when the test on a link comes first); null when no road has one. The teacher's pieces
+ * (the default plan) are offered by the telephone and Kiur's reminders already, so only a plan of lessons and tests is.
+ */
+export function roadOffer(roads: readonly PlayerRoad[], pieces: Pick<GameContext['pieces'], 'find'>): { road: PlayerRoad; name: string } | null {
+  for (const r of roads) {
+    if (r.plan.id === DEFAULT_PLAN_ID) continue;
+    if (r.road.suggested !== null) return { road: r, name: nodeName(r.plan, r.road.suggested, pieces) };
+    if (r.road.suggestedTest !== null) return { road: r, name: t('road.test') };
+  }
+  return null;
 }

@@ -90,4 +90,31 @@ test.describe('the student\'s road (ft_1_45)', () => {
     await expect.poll(bag, { timeout: 15_000 }).toContain('Compass: for Half steps');
     expectNoErrors(errors);
   });
+
+  test('ft_1_45.AC1 a review node opens Kiur\'s asking with the due cards of its topics, and leaving goes back to the road', async ({ page }) => {
+    const errors = await toRoom(page);
+    await page.evaluate(async () => {
+      const context = window.__game.registry.get('context') as { profiles: { profile: { id: string }; curriculumOf(id: string): Promise<{ pieces: unknown[] } | null>; saveCurriculum(id: string, c: unknown): Promise<boolean>; keepLessonMedal(lesson: string, medal: string, cards: unknown[]): Promise<string> } };
+      const id = context.profiles.profile.id;
+      const curriculum = (await context.profiles.curriculumOf(id)) ?? { pieces: [] };
+      await context.profiles.saveCurriculum(id, { ...curriculum, plans: [{ plan: 'own-review', own: { schemaVersion: 1, id: 'own-review', nodes: [
+        { id: 'half-step', kind: 'lesson', ref: 'half-step' },
+        { id: 'look-back', kind: 'review' },
+      ], links: [{ from: 'half-step', to: 'look-back', kind: 'needs' }] } }] });
+      await context.profiles.keepLessonMedal('half-step', 'gold', [{
+        id: 'half-step#check', topic: 'D1', ask: { kind: 'name', generator: 'step', args: { semitones: 1, direction: 'up' } },
+        fsrs: { due: '1999-01-02T00:00:00.000Z', stability: 0, difficulty: 0, reps: 0, lapses: 0 },
+      }]);
+      window.__game.scene.stop('profile');
+      window.__game.scene.start('road');
+    });
+    await waitForScene(page, 'road');
+    await expect.poll(async () => (await sceneButton(page, 'road', 'Review')) >= 0).toBe(true);
+    await clickButton(page, 'road', await sceneButton(page, 'road', 'Review'));
+    await waitForScene(page, 'kiurAsks');
+    expect(await page.evaluate(() => (window.__game.scene.getScene('kiurAsks') as unknown as { run: { total(): number } }).run.total())).toBe(1);
+    await page.keyboard.press('Escape');
+    await waitForScene(page, 'road');
+    expectNoErrors(errors);
+  });
 });

@@ -1,5 +1,8 @@
+import type { Plan } from '../../core/plans/plan';
+import { reviewTopics } from '../../core/plans/review';
 import type { Road, RoadNode } from '../../core/plans/road';
-import { TEST_SPECS } from '../lessonContent';
+import { contextOf } from '../context';
+import { LESSONS, TEST_SPECS } from '../lessonContent';
 import { startScene } from '../scenes';
 import type Phaser from 'phaser';
 
@@ -8,11 +11,11 @@ export type TestReturn = 'road' | 'profile';
 
 /**
  * What a press on a node of the road opens (ft_1_45 rule 4: every node, whatever its state, d305): a lesson its lesson, a
- * piece its practice, a test its check (core_16's test screen, `test`). `AX-3 provisional:` a review opens the lesson book
- * until it opens its due cards (ft_1_46), and a test whose spec the game does not ship opens the lesson book too; a
- * milestone and a group open nothing here (the road shows them). TODO(builder, R3) in ft_1_45. Returns whether anything opened.
+ * piece its practice, a test its check (core_16's test screen, `test`), a review Kiur's asking with its topics' due cards (`openReview`). `AX-3
+ * provisional:` a test whose spec the game does not ship opens the lesson book, and so does a review with no card due or
+ * no plan given; a milestone and a group open nothing here (the road shows them). Returns whether anything opened.
  */
-export function openRoadNode(scene: Phaser.Scene, node: Pick<RoadNode, 'kind' | 'ref'>, back: TestReturn = 'road'): boolean {
+export function openRoadNode(scene: Phaser.Scene, node: Pick<RoadNode, 'kind' | 'ref' | 'id'>, back: TestReturn = 'road', plan?: Plan): boolean {
   switch (node.kind) {
     case 'lesson':
       if (node.ref === undefined) return false;
@@ -25,12 +28,26 @@ export function openRoadNode(scene: Phaser.Scene, node: Pick<RoadNode, 'kind' | 
     case 'test':
       return node.ref !== undefined && openTest(scene, node.ref, back) ? true : (startScene(scene, 'lessonBook', undefined), true);
     case 'review':
-      startScene(scene, 'lessonBook', undefined);
+      if (plan === undefined) startScene(scene, 'lessonBook', undefined);
+      else void openReview(scene, plan, node.id, back);
       return true;
     case 'milestone':
     case 'group':
       return false;
   }
+}
+
+/**
+ * A review node (ft_1_45 rule 4): Kiur's asking (ft_1_46's screen) with the due cards of the topics it reviews
+ * (`reviewTopics`), leaving back to where it was opened from; with none due, the lesson book.
+ */
+export async function openReview(scene: Phaser.Scene, plan: Plan, node: string, back: TestReturn = 'road'): Promise<void> {
+  const due = await contextOf(scene).profiles.dueCards().catch(() => []);
+  if (!scene.sys.isActive()) return;
+  const topics = new Set(reviewTopics(plan, node, (lesson) => LESSONS.find((l) => l.id === lesson)?.topic));
+  const cards = due.filter((c) => topics.has(c.topic));
+  if (cards.length > 0) startScene(scene, 'kiurAsks', { cards, back });
+  else startScene(scene, 'lessonBook', undefined);
 }
 
 /** A test by its spec's id, if the game ships it; returns whether it opened. */
@@ -41,8 +58,8 @@ export function openTest(scene: Phaser.Scene, spec: string, back: TestReturn = '
 }
 
 /** The step the road suggests next: its suggested node, or the test on a link when that comes first (core_16 slice 3). */
-export function openSuggested(scene: Phaser.Scene, road: Road, back: TestReturn = 'road'): boolean {
+export function openSuggested(scene: Phaser.Scene, road: Road, back: TestReturn = 'road', plan?: Plan): boolean {
   const next = road.nodes.find((n) => n.id === road.suggested);
-  if (next !== undefined) return openRoadNode(scene, next, back);
+  if (next !== undefined) return openRoadNode(scene, next, back, plan);
   return road.suggestedTest !== null && openTest(scene, road.suggestedTest.test, back);
 }

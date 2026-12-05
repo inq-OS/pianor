@@ -24,6 +24,8 @@ import { StaffView } from './ui/staff/StaffView';
 export interface KiurAsksData {
   /** The cards due, most overdue first (`ProfileService.dueCards`); the scene asks the first few (`SHOULDER_RULES`). */
   cards: RecallCard[];
+  /** Where leaving goes: the room (the default), or the road when a review node opened the asking (ft_1_45 rule 4). */
+  back?: 'profile' | 'road';
 }
 
 /** The card's mark line and the dots at the top (art pixels from the main area's top). */
@@ -63,6 +65,7 @@ export class KiurAsksScene extends PixelScene {
   private run!: ShoulderRun;
   /** Answers already handed to the save. */
   private saved = 0;
+  private backTo: 'profile' | 'road' = 'profile';
   private staff: StaffView | null = null;
   private unsubscribe: (() => void) | null = null;
   /** Kiur is playing the answer (or a `hear` card's notes): the note by index, null when he is not. */
@@ -82,6 +85,7 @@ export class KiurAsksScene extends PixelScene {
     this.saved = 0;
     this.playing = null;
     this.wrongUntil = 0;
+    this.backTo = data.back ?? 'profile';
   }
 
   override create(): void {
@@ -283,6 +287,6 @@ export class KiurAsksScene extends PixelScene {
   /** One press sends Kiur off (rule 4): what was answered is kept, the rest stay due. */
   private leave(): void {
     this.keepAnswers();
-    startScene(this, 'profile');
+    startScene(this, this.backTo, undefined);
   }
 }

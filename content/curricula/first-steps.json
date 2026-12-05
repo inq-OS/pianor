@@ -11,6 +11,7 @@
     { "id": "half-step", "kind": "lesson", "ref": "half-step", "group": "stage-1" },
     { "id": "whole-step", "kind": "lesson", "ref": "whole-step", "group": "stage-2" },
     { "id": "cave-rumble", "kind": "piece", "ref": "cave-rumble", "group": "stage-2" },
+    { "id": "steps-review", "kind": "review", "group": "stage-2" },
     { "id": "first-month", "kind": "milestone", "prize": "road-compass" }
   ],
   "links": [
