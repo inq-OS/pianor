@@ -233,7 +233,7 @@ Check: `tools/docs/privacy.test.ts` "fails a binary file outside the allowed kin
 
 **Painting code imports neither Phaser nor the DOM, and unit tests call the painters directly and never load `virtual:keri-pictures`.** Features: none.
 
-This holds for `src/game/ui/pixel/paint/`, `src/game/ui/pixel/keri/` and the plans in `src/core/layout/`, because the build paints in Node (`tools/vite-keri.ts`, d111); it is a convention until the lint rule planned in `docs/architect/painter-project.md` section 7 exists.
+This holds for `src/game/ui/pixel/paint/`, `src/game/ui/pixel/keri/` and the plans in `src/core/layout/`, because the build paints in Node (`tools/vite-keri.ts`, d111); it is a convention until the lint rule planned in `docs/architect/painter-project.md` section 6 exists.
 
 Check: untestable: a convention with no lint rule yet; a slip shows only as a failed build
 
