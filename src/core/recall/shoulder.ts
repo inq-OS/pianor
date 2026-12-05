@@ -10,7 +10,7 @@
  * (d312): dots and the staff. Pure: no DOM, no engine; the clock is the caller's.
  *
  * `AX-3 provisional:` a card with no lesson short form (a teacher's card) copies its own answer; the short form's words
- * are not said (d312: none while the student plays); once in the room on the day's first visit, never in a scene yet. TODO(architect, R3) in ft_1_46.
+ * are not said (d312: none while the student plays); once in the room on the day's first visit and once more in a scene. TODO(architect, R3) in ft_1_46.
  */
 import type { NoteEvent } from '../judge/types';
 import type { LessonItem } from '../lessons/lesson';
@@ -26,6 +26,14 @@ export const SHOULDER_RULES = {
 /** Whether Kiur comes to the shoulder now (rule 1, AC1, AC4). */
 export function kiurComes(input: { readonly firstVisitToday: boolean; readonly due: number; readonly busy: boolean }): boolean {
   return input.firstVisitToday && input.due > 0 && !input.busy;
+}
+
+/**
+ * Whether Kiur comes once more, in a scene (rule 1): with cards still due after the room's asking, at most once a day in a
+ * scene, never while a tug, a teaching, a script or a talk is on there (AC4).
+ */
+export function kiurComesInScene(input: { readonly askedInSceneToday: boolean; readonly due: number; readonly busy: boolean }): boolean {
+  return !input.askedInSceneToday && input.due > 0 && !input.busy;
 }
 
 /** What is asked now: the card, its item, the notes of the answer played, and whether it is the ask or the short form's copy. */

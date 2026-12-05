@@ -21,11 +21,14 @@ import { ICONS } from './ui/pixel/iconArt';
 import { TOOL_ICONS } from './ui/pixel/toolArt';
 import { StaffView } from './ui/staff/StaffView';
 
+/** The screens Kiur's asking returns to. */
+export type ShoulderBack = 'profile' | 'road' | 'knoll' | 'crossroads' | 'docks' | 'port' | 'terrace';
+
 export interface KiurAsksData {
   /** The cards due, most overdue first (`ProfileService.dueCards`); the scene asks the first few (`SHOULDER_RULES`). */
   cards: RecallCard[];
-  /** Where leaving goes: the room (the default), or the road when a review node opened the asking (ft_1_45 rule 4). */
-  back?: 'profile' | 'road';
+  /** Where leaving goes: the room (the default), the road (a review node, ft_1_45 rule 4), or the scene Kiur came to (rule 1). */
+  back?: ShoulderBack;
 }
 
 /** The card's mark line and the dots at the top (art pixels from the main area's top). */
@@ -65,7 +68,7 @@ export class KiurAsksScene extends PixelScene {
   private run!: ShoulderRun;
   /** Answers already handed to the save. */
   private saved = 0;
-  private backTo: 'profile' | 'road' = 'profile';
+  private backTo: ShoulderBack = 'profile';
   private staff: StaffView | null = null;
   private unsubscribe: (() => void) | null = null;
   /** Kiur is playing the answer (or a `hear` card's notes): the note by index, null when he is not. */

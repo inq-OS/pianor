@@ -1,7 +1,7 @@
 // Covers ft_1_46.AC1, ft_1_46.AC2, ft_1_46.AC3, ft_1_46.AC4, core_17.AC5 (the short form a miss plays).
 import { describe, expect, it } from 'vitest';
 import type { RecallCard } from './cards.ts';
-import { kiurComes, SHOULDER_RULES, ShoulderRun } from './shoulder.ts';
+import { kiurComes, kiurComesInScene, SHOULDER_RULES, ShoulderRun } from './shoulder.ts';
 
 const card = (id: string, topic = 'D1', args: Record<string, unknown> = { semitones: 1, direction: 'up' }): RecallCard => ({
   id, topic, ask: { kind: 'name', generator: 'step', args }, fsrs: { due: '2000-01-01T00:00:00.000Z', stability: 1, difficulty: 5, reps: 1, lapses: 0 },
@@ -20,6 +20,14 @@ describe('Kiur asks on the shoulder (ft_1_46)', () => {
     expect(kiurComes({ firstVisitToday: true, due: 0, busy: false })).toBe(false);
     // a tug, a teaching, a check-up or a test (the room's talk, the intro) keeps him away
     expect(kiurComes({ firstVisitToday: true, due: 2, busy: true })).toBe(false);
+  });
+
+  it('ft_1_46.AC4 once more in a scene: with cards still due, never a second time that day, never while something else is on', () => {
+    expect(kiurComesInScene({ askedInSceneToday: false, due: 2, busy: false })).toBe(true);
+    expect(kiurComesInScene({ askedInSceneToday: true, due: 2, busy: false })).toBe(false);
+    expect(kiurComesInScene({ askedInSceneToday: false, due: 0, busy: false })).toBe(false);
+    // a tug, a teaching, a script or a talk in the scene keeps him away
+    expect(kiurComesInScene({ askedInSceneToday: false, due: 2, busy: true })).toBe(false);
   });
 
   it('ft_1_46.AC1 asks at most three cards, each answered on the keys', () => {

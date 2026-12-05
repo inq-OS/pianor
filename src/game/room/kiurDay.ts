@@ -9,6 +9,8 @@ interface KiurDay {
   day: DayString;
   visits: number;
   reminded: boolean;
+  /** Kiur asked due cards in a scene today (ft_1_46 rule 1: at most once). */
+  askedInScene?: boolean;
 }
 
 const days = new Map<string, KiurDay>();
@@ -27,7 +29,20 @@ export function roomVisit(player: string, day: DayString): { occasion: 'open' | 
 /** Kiur said a reminder to `player` on `day`. */
 export function remindedOn(player: string, day: DayString): void {
   const known = days.get(player);
-  days.set(player, { day, visits: known?.day === day ? known.visits : 0, reminded: true });
+  days.set(player, { ...(known?.day === day ? known : { day, visits: 0 }), day, reminded: true });
+}
+
+/** Whether Kiur asked due cards in a scene today (ft_1_46 rule 1). */
+export function askedInSceneToday(player: string, day: DayString): boolean {
+  const known = days.get(player);
+  return known?.day === day && known.askedInScene === true;
+}
+
+/** Kiur asked due cards in a scene on `day`: not again that day. */
+export function askedInSceneOn(player: string, day: DayString): void {
+  const known = days.get(player);
+  const today = known?.day === day ? known : { day, visits: 0, reminded: false };
+  days.set(player, { ...today, askedInScene: true });
 }
 
 /** Forgets every player's day (for the tests). */
