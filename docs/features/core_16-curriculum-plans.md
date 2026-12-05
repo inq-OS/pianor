@@ -89,3 +89,4 @@ AX-0: every node ends in playing. AX-1: a node counts only when its needs are do
 - TODO(architect, R3): name the per-player overrides a curriculum's `plans` entry holds (rule 8), and review slice 2's `AX-3 provisional:` choices.
 - TODO(builder, R3): the base course's year 1 as a plan in `content/curricula/`, once the architect has mapped its strands to topic ids ([base-curriculum.md](../architect/base-curriculum.md) section 3).
 - TODO(architect, R3): review slice 1's `AX-3 provisional:` choices: one stage for the lesson book; a node in no group comes after every group; suggested shows over due.
+- TODO(builder, R3): a due day that cannot exist is still accepted where assignments are saved; add a guard in the assignment save with a test.
