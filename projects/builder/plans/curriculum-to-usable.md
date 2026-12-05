@@ -33,11 +33,10 @@ The studio page (ft_1_43, d328: a plain DOM and SVG page), the studio document a
 
 ## Where it stands (handed to the architect)
 
-Pieces 1 to 10 are merged, each reached from the menu in its end-to-end test.
+Pieces 1 to 11 are merged, each reached from the menu in its end-to-end test (11, Kiur's second visit in a scene, by the door and the map).
 
-- TODO(architect, R3): piece 11, Kiur's second visit in a scene, is built on branch `claude/curriculum/builder/ft_1_46-scene-visit` with no pull request yet: `npm run check` and the end-to-end files of Kiur's asking and of every adventure scene pass locally. To finish: open its pull request, run a fresh reviewer, name the ergonomics review (d293) in it (the asking waits while a script, a talk, a tug, a teaching, a wanderer's line, a pan or a chosen exit is on; the day's one ask is marked as the asking opens, so an Esc spends it), merge once green.
 - TODO(architect, R3): phase 3 has not started. The maintainer's pick was phases 1 and 2, then ask: show the studio's slice 0 previews (ft_1_43) and ask before building it.
-- TODO(architect, R3): end-to-end tests red on main as well, not from this plan: `practice.spec.ts` "lists the pieces ..." (menu titles cut short), and `room.spec.ts` "... expects the teacher" (got Kiur; red earlier, green in later runs).
+- TODO(architect, R3): `room.spec.ts` was red once (the teacher expected, Kiur got) and passes in repeats; see docs/testing.md. The menu-titles test was red because a long title is cut with an ellipsis (whole in its tooltip); its helper now reads the whole title.
 - TODO(architect, R3): left from the reviews, none blocking: the road's test gate button is 12 by 14 art pixels; `migrateLesson` casts a format 1 lesson without parsing it; `roadsOf` on a day other than today has no unit test; the paging of the Plans page's given list has no test; the first steps' review has no link into it, so it asks every lesson's topic and the compass waits on both lessons' cards. A day that does not exist in a saved due day or piece deadline is ft_1_27's tag.
 
 ## Not here

@@ -666,12 +666,21 @@ export async function openPiece(page: Page, title: string): Promise<void> {
   await waitForScene(page, 'practice');
 }
 
+/** The menu's labels as `menuLabels`, but a title cut with an ellipsis comes whole from its tooltip (`wholeIfCut`). */
+async function wholeMenuLabels(page: Page): Promise<string[]> {
+  return page.evaluate(() => (window.__game.scene.getScene('menu').buttons as { objects: { text?: string }[]; options: { tooltip?: string } }[]).map((b) => {
+    const shown = b.objects[1]?.text ?? '';
+    return shown.endsWith('…') && b.options.tooltip !== undefined ? b.options.tooltip : shown;
+  }));
+}
+
 /** Every piece title in the menu, page by page, from the first page to the last. */
 export async function allMenuTitles(page: Page): Promise<string[]> {
   await rewindMenu(page);
   const titles: string[] = [];
   for (let turn = 0; turn < 20; turn++) {
-    titles.push(...(await menuLabels(page)).filter(isPieceLabel));
+    // a title too long for its card is cut with an ellipsis and whole in its tooltip: the whole one is the title
+    titles.push(...(await wholeMenuLabels(page)).filter(isPieceLabel));
     const next = await pagerButton(page, 'Next');
     const off = next < 0 || (await page.evaluate((i) => (window.__game.scene.getScene('menu').buttons[i] as { disabled: boolean }).disabled, next));
     if (off) break;

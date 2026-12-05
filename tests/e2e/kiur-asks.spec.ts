@@ -96,22 +96,22 @@ test.describe('Kiur asks on the shoulder (ft_1_46)', () => {
     await waitForScene(page, 'kiurAsks');
     await page.keyboard.press('Escape');
     await waitForScene(page, 'profile');
-    const toKnoll = () => page.evaluate(() => {
-      const active = window.__game.scene.getScenes(true)[0]!.scene.key;
-      window.__game.scene.stop(active);
-      window.__game.scene.start('knoll');
-    });
+    // the way a player goes: the room's door, the map, the knoll
+    const toKnoll = async () => {
+      await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Door'));
+      await waitForScene(page, 'keriMap');
+      await clickButton(page, 'keriMap', await sceneButton(page, 'keriMap', 'Grassy knoll'));
+    };
     // the knoll: Kiur comes with the cards still due
     await toKnoll();
     await waitForScene(page, 'kiurAsks');
     expect((await now(page)).current?.phase).toBe('ask');
     await page.keyboard.press('Escape');
     await waitForScene(page, 'knoll');
-    // not a second time that day
-    await page.evaluate(() => {
-      window.__game.scene.stop('knoll');
-      window.__game.scene.start('profile');
-    });
+    // not a second time that day: back to the room by the map's warden's house, then the knoll again
+    await page.keyboard.press('Escape');
+    await waitForScene(page, 'keriMap');
+    await clickButton(page, 'keriMap', await sceneButton(page, 'keriMap', "Warden's house"));
     await waitForScene(page, 'profile');
     await toKnoll();
     await waitForScene(page, 'knoll');
