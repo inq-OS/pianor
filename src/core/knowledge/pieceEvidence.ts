@@ -10,13 +10,13 @@ import { pieceStatus, type EvaluationRules } from '../curriculum/evaluate';
 import type { PlayResult } from '../curriculum/play';
 import type { PieceId } from '../contracts';
 import type { BarPlay } from '../progression/practiceLog';
-import type { Evidence } from './evidence';
+import { RETAINED_MARK, type Evidence } from './evidence';
 import type { Knowledge } from './knowledge';
 import { byTopic, tempoOnly, type PieceTopicTable } from './pieceTopics';
 import type { TopicId } from './topics';
 
 /** The end of a piece record's ref when the play first makes the piece retained; `knowledge.json` names the same. */
-export const RETAINED_MARK = '#retained';
+export { RETAINED_MARK };
 
 /**
  * One play's record (core_14.AC3): `bars` are the bars of one play of one piece, as the practice log keeps them (by written

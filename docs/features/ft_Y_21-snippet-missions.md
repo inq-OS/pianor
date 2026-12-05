@@ -51,4 +51,3 @@ All AX-3 provisional until built and tried.
 - TODO(R3): AX-3 provisional: clean laps in a row at the goal tempo (not a total); one clean lap per tempo step; the count kept across leaving; a game-ticked snippet still confirmed by the parent.
 - TODO(painter, R3): the snippet's row on the list sheet and the desk close-up (a small staff excerpt with the goal symbols, the goal in a cell of its own so a long title cannot crowd it) and its picture among the errand pictures; the goal's count in gold once reached (rule 6; today it shows `✓8/8` in the mark's ink).
 - NEEDS-HUMAN: AC8 on the real EZ-220: a two-bar snippet from 120 to 144 BPM in steps of 5, and a one-hand snippet played with that hand while the other hand shows grey.
-- TODO(R3): the room's week write is left ungated; gating it broke the ft_Y_18.AC6 end-to-end test, so decide whether the write needs a gate and fix that test together with it.

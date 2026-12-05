@@ -3,7 +3,7 @@
  * the format and kept in the curriculum document; the same plan and node given again to the same players replaces the
  * earlier one in its place, so a change of dates never leaves two. Pure: no DOM, no engine.
  */
-import type { DayString } from '../contracts';
+import { isCalendarDay, type DayString } from '../contracts';
 import type { Curriculum } from '../curriculum/curriculum';
 import { assignmentSchema, curriculumPlanSchema, type Assignment } from './assignment';
 import type { Plan } from './plan';
@@ -11,8 +11,9 @@ import type { Plan } from './plan';
 const sameTarget = (a: Assignment, b: Assignment): boolean =>
   a.plan === b.plan && a.node === b.node && a.group === b.group && a.players.length === b.players.length && a.players.every((p) => b.players.includes(p));
 
-/** The curriculum with `assignment` given; throws when it breaks the format (a priority out of 1 to 10, a bad day). */
+/** The curriculum with `assignment` given; throws when it breaks the format (a priority out of 1 to 10, a bad day, a day not on the calendar). */
 export function giveAssignment(curriculum: Curriculum, assignment: Assignment): Curriculum {
+  for (const d of [assignment.opens, assignment.due]) if (d !== undefined && !isCalendarDay(d)) throw new RangeError(`no such day: ${d}`);
   const checked = assignmentSchema.parse(assignment);
   const held = curriculum.assignments ?? [];
   const at = held.findIndex((a) => sameTarget(a, checked));

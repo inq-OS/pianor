@@ -7,11 +7,11 @@
  * Nothing is locked and nothing counts down (AX-1.2). Pure: no DOM, no engine.
  */
 import { z } from 'zod';
-import type { DayString } from '../contracts';
+import { storedDaySchema, type DayString } from '../contracts';
 import type { Curriculum } from '../curriculum/curriculum';
 import { checkPlan, planSchema, type NodeKind, type Plan, type PlanNode } from './plan';
 
-const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'a day is YYYY-MM-DD');
+const day = storedDaySchema;
 
 export const GRADINGS = ['medal', 'score', 'teacher', 'none'] as const;
 export type Grading = (typeof GRADINGS)[number];

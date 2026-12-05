@@ -43,7 +43,7 @@ import { boardNotices, studentBoard, type StudentBoard } from '../core/errands/b
 import { clipToWidth } from '../core/text/clip';
 import { dayMark, deskCloseUpPicture } from './ui/pixel/deskArt';
 import { deskBoardLayout, NOTICES, type DeskBoardLayout } from '../core/layout/deskBoard';
-import { withWeek } from '../core/errands/week';
+import { weekWanted, withWeek } from '../core/errands/week';
 import { practiceMinutesOn, weekOf } from '../core/progression/practiceTime';
 import { ERRAND_PICTURES, coinPicture, errandListPicture, tickBox as paintedTickBox, type ErrandId, type TickState } from './ui/pixel/errandArt';
 import { rankBadge } from './ui/pixel/rankArt';
@@ -979,7 +979,7 @@ export class ProfileDashboardScene extends PixelScene {
     for (const cue of errandCues(this.errandBook, read.book, contextOf(this).profiles.profile.id)) contextOf(this).soundEffects?.play(cue);
     this.errandBook = read.book;
     this.errandRev = read.rev;
-    if (!this.weekWritten) {
+    if (!this.weekWritten && weekWanted(read.book, contextOf(this).profiles.profile.id)) {
       this.weekWritten = true;
       void this.writeWeek(visit);
     }
@@ -994,7 +994,8 @@ export class ProfileDashboardScene extends PixelScene {
   }
 
   /**
-   * Writes the player's week into the home book once a visit, for the parent's phone page (ft_Y_18.AC6): the same minutes,
+   * Writes the player's week into the home book once a visit, for the parent's phone page (ft_Y_18.AC6), when the book lists
+   * the player (`weekWanted`; else it waits for a read that does): the same minutes,
    * level and curriculum numbers the desk and the teacher's list show. The client already writes again over a phone's write
    * made meanwhile; a write that still fails is tried again at the book's next change or the next visit.
    */
