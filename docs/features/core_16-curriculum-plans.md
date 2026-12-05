@@ -67,7 +67,7 @@ AX-0: every node ends in playing. AX-1: a node counts only when its needs are do
 - `src/core/plans/template.ts`: `loadTemplate` (a plan that must name version and fit), `templateDistance` and `nearestTemplate` (the starter: age and level optional, weeks and goal given), `copyTemplate` (the same nodes and links under a new id, tagged, no longer a template). The distance is who (years outside the ages over 5, plus levels outside the levels) plus weeks (the difference over the larger) plus 1 for a missed goal; a tie goes to the lower id.
 - A copy is kept as the optional `own` plan of an entry of the curriculum document's `plans` (golden fixture `curriculum.v1.own-plan.json`).
 - `AX-3 provisional:` the goal list, the distance weights, and keeping a copy in the curriculum document until the studio document (core_17) exists; TODO(architect, R3): review them, and core_17 moves the copy.
-- TODO(builder, R3): the starter's screen (who, weeks, goal; a picture of the copy before it commits, d286) once the font and symbol layer plan lands; more templates once the base course is mapped.
+- TODO(builder, R3): the starter's screen (who, weeks, goal; a picture of the copy before it commits, d286) once the font and symbol layer plan lands; more templates once the base course is mapped. `content/curricula/first-steps.json` is the second template (ages 5 to 12, levels 1 to 3, 4 weeks, goal `reading`): two stages of the shipped pieces and the step lessons, the steps test before the cave piece, and a first month milestone whose prize is the compass; the teacher's Plans page gives it.
 
 ## Acceptance criteria
 
@@ -82,7 +82,8 @@ AX-0: every node ends in playing. AX-1: a node counts only when its needs are do
 
 ## TODO
 
-- The room gives the backpack the prizes `newPrizes` names once a milestone is done, into the world's items (ft_1_45, `givePrizes`: only items the catalogue knows, each once). TODO(builder, R3): the prize's tooltip naming what was played (AX-2.2), which needs `earnedBy` kept beside the item; `PlanRefs.prizes` from `content/items/items.json` when a plan is loaded.
+- The room gives the backpack the prizes `newPrizes` names once a milestone is done, into the world's items (ft_1_45, `givePrizes`: only items the catalogue knows, each once). A prize's tooltip names what was played to earn it (`prizesEarnedBy` in `src/game/road/roadData.ts`, read from the road each time, so nothing new is saved), and a shipped plan's prizes are checked against `content/items/items.json` when it loads.
+- TODO(painter, R3): a picture for the first steps' prize, the compass (`road-compass` in `content/items/items.json`); the backpack and the road show the bundle until then.
 - TODO(architect, R3): review slice 3's `AX-3 provisional:` choices: a test left halfway keeps nothing; a link's test suggested in its next node's place; a test on a `suggests` link holds nothing back; whether an assignment's `teacher` grading reads the teacher's marks.
 - TODO(builder, R3): wire slice 2 into the room: the telephone calls `telephoneCall` and a lesson's call opens the lesson; Kiur says `assignedReminder` with a line of its own (`write-ui-text`); the lesson book's road takes `dueDays`; with an ergonomics review (d293).
 - TODO(architect, R3): name the per-player overrides a curriculum's `plans` entry holds (rule 8), and review slice 2's `AX-3 provisional:` choices.

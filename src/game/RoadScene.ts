@@ -1,14 +1,12 @@
 import { roadLayout, ROAD_NODE, type RoadLayout, type RoadLayoutNode } from '../core/layout/road';
-import { topicNameKey } from '../core/lessons/catalog';
 import type { Medal } from '../core/curriculum/play';
 import { ART_DETAIL } from '../core/layout/frame';
-import { isStringKey, t } from '../core/text/strings';
-import { pieceTitle } from '../core/text/pieceTitle';
+import { t } from '../core/text/strings';
 import { ITEMS } from './adventure/scenesData';
 import { contextOf } from './context';
-import { LESSONS } from './lessonContent';
 import { loadRoad, type RoadData } from './road/roadData';
 import { openRoadNode, openSuggested, openTest } from './road/openNode';
+import { nodeName } from './road/nodeName';
 import { startScene } from './scenes';
 import { createBitmap } from './ui/pixel/bitmap';
 import { C } from './ui/pixel/palette';
@@ -123,21 +121,11 @@ export class RoadScene extends PixelScene {
     }
   }
 
-  /** A node's name, for its tooltip only: a lesson's topic, a piece's title, a test or review or milestone by its kind. */
+  /** A node's name, for its tooltip only: a closed group says its count, the rest as `nodeName`. */
   private nameOf(node: RoadLayoutNode): string {
-    const own = this.roadData?.roads[this.plan]?.plan.nodes.find((n) => n.id === node.id)?.title;
-    if (own !== undefined) return own;
-    if (node.kind === 'lesson') {
-      const lesson = LESSONS.find((l) => l.id === node.ref);
-      const key = lesson ? topicNameKey(lesson.topic) : '';
-      if (isStringKey(key)) return t(key);
-    }
-    if (node.kind === 'piece' && node.ref !== undefined) {
-      const piece = contextOf(this).pieces.find(node.ref);
-      if (piece) return pieceTitle(piece.chart);
-    }
+    const plan = this.roadData?.roads[this.plan]?.plan;
     if (node.kind === 'group' && node.count) return t('road.group', { done: node.count.done, of: node.count.of });
-    return t(`road.${node.kind}` as 'road.test');
+    return plan ? nodeName(plan, node.id, contextOf(this).pieces) : node.id;
   }
 
   private medals(layout: RoadLayout): Record<string, number> {

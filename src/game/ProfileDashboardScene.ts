@@ -81,7 +81,7 @@ import type { DayString } from '../core/contracts';
 import { pieceTitle } from '../core/text/pieceTitle';
 import { dayString } from '../io/teacher/teacherDesk';
 import { roadLayout } from '../core/layout/road';
-import { itemsWithPrizes, loadRoad, type RoadData } from './road/roadData';
+import { itemsWithPrizes, loadRoad, prizesEarnedBy, type RoadData } from './road/roadData';
 import { openSuggested } from './road/openNode';
 import { roadPicture } from './ui/sharp/roadShapes';
 import { SharpImage } from './ui/sharp/SharpImage';
@@ -381,7 +381,7 @@ export class ProfileDashboardScene extends PixelScene {
 
   /** The student's items, in the backpack in the top right corner (ft_1_21.AC15, ft_1_20, d282). */
   protected override backpackItems(): ToolbarItem[] {
-    return [...backpackOf(this.world), ...this.errandItems()];
+    return [...backpackOf(this.world, this.road ? prizesEarnedBy(this.road.roads, contextOf(this).pieces) : undefined), ...this.errandItems()];
   }
 
   /** A scene object is reused on every visit: each visit to the room decides its sky again (ft_1_14 AC8). */

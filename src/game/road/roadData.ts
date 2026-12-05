@@ -1,7 +1,7 @@
 import { testsPassed } from '../../core/knowledge/assessment';
 import { piecesDone } from '../../core/plans/assignment';
 import { playerRoads, type PlayerRoad } from '../../core/plans/playerRoad';
-import { givePrizes } from '../../core/plans/prize';
+import { earnedPrizes, givePrizes } from '../../core/plans/prize';
 import { ITEMS } from '../adventure/scenesData';
 import { EMPTY_PRACTICE_LOG } from '../../core/progression';
 import type { Knowledge } from '../../core/knowledge/knowledge';
@@ -10,6 +10,7 @@ import type { GameContext } from '../context';
 import type { Curriculum } from '../../core/curriculum/curriculum';
 import { teacherStatuses } from '../teacher/teacherStatuses';
 import { SHIPPED_PLANS } from './shippedPlans';
+import { nodeName } from './nodeName';
 import { TEST_SPECS } from '../lessonContent';
 
 /** The active player's road (ft_1_45): every plan on it with its road, and the knowledge it was read from. */
@@ -60,4 +61,24 @@ export async function loadRoad(context: Pick<GameContext, 'profiles' | 'pieces'>
 /** The world's items with the prizes the road's milestones have earned added (core_16 rule 4), only items the game knows. */
 export function itemsWithPrizes(roads: readonly PlayerRoad[], items: readonly string[]): readonly string[] {
   return givePrizes(items, roads, new Set(ITEMS.keys()));
+}
+
+/**
+ * For each prize the roads have earned, what was played to earn it (AX-2.2), for the backpack's tooltip: the nodes its
+ * milestone needed, a group by the nodes it holds, named as on the road.
+ */
+export function prizesEarnedBy(roads: readonly PlayerRoad[], pieces: Pick<GameContext['pieces'], 'find'>): Map<string, string> {
+  const out = new Map<string, string>();
+  for (const { plan, road } of roads) {
+    const held = (id: string): string[] => {
+      const inside = plan.nodes.filter((n) => n.group === id);
+      return inside.length === 0 ? [id] : inside.flatMap((n) => held(n.id));
+    };
+    for (const prize of earnedPrizes(plan, road)) {
+      if (out.has(prize.prize)) continue;
+      const names = prize.earnedBy.flatMap(held).filter((id) => plan.nodes.find((n) => n.id === id)?.kind !== 'milestone').map((id) => nodeName(plan, id, pieces));
+      out.set(prize.prize, [...new Set(names)].join(', '));
+    }
+  }
+  return out;
 }
