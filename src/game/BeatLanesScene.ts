@@ -135,7 +135,7 @@ export class BeatLanesScene extends PixelScene {
     this.input.on('pointermove', (p: Phaser.Input.Pointer) => this.moved(p));
     this.input.on('pointerup', (p: Phaser.Input.Pointer) => this.up(p));
     this.input.keyboard?.on('keydown', (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.code === 'KeyZ' && this.removed) {
+      if ((e.ctrlKey || e.metaKey) && e.code === 'KeyZ' && this.removed && !this.menuOpen) {
         e.preventDefault();
         this.undoRemove();
       }
