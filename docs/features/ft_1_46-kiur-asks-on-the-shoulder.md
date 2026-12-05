@@ -40,5 +40,6 @@ AX-0: every card is answered on the keys. AX-1: a miss brings more repetitions, 
 
 - Once more in a scene (rule 1): with cards still due, the first open scene a player enters that day brings Kiur's asking (`kiurComesInScene`, `AdventureScene.askOnShoulder`, the day kept with `askedInSceneOn` in `src/game/room/kiurDay.ts`), never while a script, a talk, a tug, a teaching or a wanderer's line is on there, nor in the screensaver's visit; leaving goes back to the scene.
 - TODO(builder, R3): a teacher's own lesson's short form on the teacher's card once the studio (core_17 slice 3) writes them (rule 3, AC2's second half).
+- TODO(architect, R3): the second visit in a scene (rule 1) is built on branch `claude/curriculum/builder/ft_1_46-scene-visit`, not merged; how to finish it is in `projects/builder/plans/curriculum-to-usable.md` (Where it stands).
 - TODO(painter, R3): Kiur perched on the shoulder over the room, not a screen of his own; a landing and a leaving.
 - TODO(architect, R3): `AX-3 provisional:` the first room visit of a day with due cards may feel like a wall before the piano; watch the first players and move the visit after the first piece played if it does.
