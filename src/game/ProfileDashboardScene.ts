@@ -53,7 +53,9 @@ import { readingMs } from '../core/scene/scriptRunner';
 import { spokenLine, spokenPages, talkColour } from './ui/pixel/talkArt';
 import { ICONS } from './ui/pixel/iconArt';
 import { SHEET, carrierBox, carrierLabel, errandCoinPicture, pictureCell, playBox, prizeLabel, tickBox, tokenPicture, withHome } from './room/errandsArt';
-import { phoneCall, type PhoneCall } from '../core/curriculum/phoneCall';
+import { telephoneCall, type TelephoneCall } from '../core/curriculum/phoneCall';
+import { assignedReminder } from '../core/island/kiur';
+import { nodeName } from './road/nodeName';
 import { phoneRinging, RING_DROP } from './ui/pixel/phoneArt';
 import { learnBook, tugRope } from './ui/pixel/standArt';
 import { feederScene, STAND_CHOICES } from './room/standChoices';
@@ -81,7 +83,7 @@ import type { DayString } from '../core/contracts';
 import { pieceTitle } from '../core/text/pieceTitle';
 import { dayString } from '../io/teacher/teacherDesk';
 import { roadLayout } from '../core/layout/road';
-import { itemsWithPrizes, loadRoad, prizesEarnedBy, type RoadData } from './road/roadData';
+import { itemsWithPrizes, loadRoad, prizesEarnedBy, roadMap, type RoadData } from './road/roadData';
 import { openSuggested } from './road/openNode';
 import { roadPicture } from './ui/sharp/roadShapes';
 import { SharpImage } from './ui/sharp/SharpImage';
@@ -681,7 +683,11 @@ export class ProfileDashboardScene extends PixelScene {
     // a save that cannot be read is never written over
     this.worldSaves = read !== null;
     this.world = read ?? { flags: [], items: [], met: {}, teacherVisits: [] };
-    if (!late) void this.readRoad(visit);
+    // the road before anyone speaks: the telephone and Kiur read the assignments on it (core_16 rule 6)
+    if (!late) {
+      await this.readRoad(visit);
+      if (visit !== this.worldVisit) return;
+    }
     if (!late && this.introDue(log ?? EMPTY_PRACTICE_LOG)) {
       const stage = this.introNext ?? 'tour';
       this.introNext = null;
@@ -722,6 +728,7 @@ export class ProfileDashboardScene extends PixelScene {
     const talk = roomTalk({
       ...moment, day: this.day, minutes: now.getHours() * 60 + now.getMinutes(), curriculum, statuses, world: this.world!,
       kiurRules: KIUR_RULES, presenceRules: PRESENCE_RULES, minPlays: DEFAULT_EVALUATION_RULES.minPlays,
+      assigned: this.road ? assignedReminder(this.road.assigned, roadMap(this.road), this.day) : null,
     });
     if (remindsIn(talk.kiur)) remindedOn(player, this.day);
     if (late && talk.checkup === null) return this.waitForTeacher(talk.next, now);
@@ -770,7 +777,9 @@ export class ProfileDashboardScene extends PixelScene {
     const chart = l.piece === undefined ? undefined : contextOf(this).pieces.find(l.piece)?.chart;
     // a key the game does not have shows as itself (content is checked in its tests)
     if (!(l.line in strings)) return l.line;
-    return t(l.line as TextKey, { ...l.params, ...(l.piece === undefined ? {} : { piece: chart ? pieceTitle(chart) : l.piece }) });
+    const assigned = 'assigned' in l && l.assigned !== undefined ? this.road?.roads.find((r) => r.plan.id === l.assigned!.plan) : undefined;
+    const name = assigned && 'assigned' in l && l.assigned ? { name: nodeName(assigned.plan, l.assigned.node, contextOf(this).pieces) } : {};
+    return t(l.line as TextKey, { ...l.params, ...name, ...(l.piece === undefined ? {} : { piece: chart ? pieceTitle(chart) : l.piece }) });
   }
 
   /** `checkup`: the lines end with the teacher's first line, which read to the end opens her check-up. */
@@ -1461,16 +1470,25 @@ export class ProfileDashboardScene extends PixelScene {
     if (call?.kind === 'deliver' && this.carrierLine?.ask) this.playForCarrier(call.list);
   }
 
-  /** The telephone's call now (ft_1_34): the teacher's piece it is about and whether it rings; null when it is quiet. */
-  private call(curriculum: Curriculum | null = this.curriculum): PhoneCall | null {
+  /**
+   * The telephone's call now (ft_1_34, core_16 rule 6): the teacher's piece or an assigned lesson it is about and whether it
+   * rings; null when it is quiet. The assigned lessons are read from the road (empty until it is read).
+   */
+  private call(curriculum: Curriculum | null = this.curriculum): TelephoneCall | null {
     if (curriculum === null) return null;
     const { pieces, profiles } = contextOf(this);
     const chart = (id: string) => pieces.find(id)?.chart;
-    return phoneCall(curriculum, {
+    return telephoneCall(curriculum, {
       known: (id) => chart(id) !== undefined,
       learned: (id) => pieceLearned(chart(id)!, profiles.learnProgressOf(id), profiles.learnSettings),
       begun: (id) => profiles.learnProgressOf(id).lastDay !== null,
-    });
+    }, { assigned: this.road?.assigned ?? [], roads: this.road ? roadMap(this.road) : new Map() });
+  }
+
+  /** Test handle: what the telephone's call is about now, or null. */
+  get phoneNow(): { kind: 'piece' | 'lesson'; id: string; ringing: boolean } | null {
+    const call = this.call();
+    return call === null ? null : { kind: call.kind, id: call.kind === 'lesson' ? call.lesson : call.piece, ringing: call.ringing };
   }
 
   /**
@@ -1490,11 +1508,13 @@ export class ProfileDashboardScene extends PixelScene {
     const r = { x: at.x + place.x, y: at.y + place.y, w: place.w, h: place.h };
     this.phoneTop = { x: r.x + Math.round(r.w / 2), y: r.y };
     this.button({
-      ...rectCentre(r), label: t(call?.ringing ? 'room.phone.ringing' : 'room.phone'), picture: createBitmap(r.w, r.h),
+      ...rectCentre(r), label: t(call?.ringing ? (call.kind === 'lesson' ? 'room.phone.ringing.lesson' : 'room.phone.ringing') : 'room.phone'), picture: createBitmap(r.w, r.h),
       onClick: () => {
         if (this.tug || this.talk || this.cardOpen || this.standOpen || this.kiurOpen || this.leaveOpen || this.introStage) return;
         const now = this.call();
-        if (now) startScene(this, 'practice', { chartId: now.piece, learn: true });
+        // a lesson's call opens the lesson, a piece's its learning bar by bar
+        if (now?.kind === 'lesson') startScene(this, 'lesson', { id: now.lesson });
+        else if (now) startScene(this, 'practice', { chartId: now.piece, learn: true });
         else {
           this.openTalk([{ who: 'kiur', text: t('room.phone.quiet'), from: 'phone' }]);
           this.redraw();

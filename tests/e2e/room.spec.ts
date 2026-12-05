@@ -656,6 +656,31 @@ test.describe('the telephone in the room (ft_1_34)', () => {
   });
 });
 
+test.describe('an assigned lesson in the room (core_16 rule 6)', () => {
+  test('ft_1_34.AC3 core_16.AC4 an assigned lesson rings the telephone and its answer opens the lesson; Kiur names its due day', async ({ page }) => {
+    const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
+    await clickButton(page, 'profiles', 0);
+    await waitForScene(page, 'profile');
+    // the teacher gives the theory book, due in three days (the player's local day)
+    await page.evaluate(async () => {
+      const { profiles } = window.__game.registry.get('context');
+      const d = new Date(Date.now() + 3 * 86_400_000);
+      const due = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      await profiles.saveCurriculum(profiles.profile.id, { base: 85, calendar: [], testWeekdays: [], pieces: [], assignments: [{ plan: 'lesson-book', players: [profiles.profile.id], due }] });
+      window.__game.scene.stop('profile');
+      window.__game.scene.start('profile');
+    });
+    await waitForScene(page, 'profile');
+    await expect.poll(() => roomTalk(page)).not.toBeNull();
+    expect((await readTalk(page)).map((l) => l.text)).toContain('Half steps: due in 3 days.');
+    const phone = () => page.evaluate(() => (window.__game.scene.getScene('profile') as unknown as { phoneNow: unknown }).phoneNow);
+    expect(await phone()).toEqual({ kind: 'lesson', id: 'half-step', ringing: true });
+    await clickButton(page, 'profile', await sceneButton(page, 'profile', 'The telephone rings: the teacher has a new lesson'));
+    await waitForScene(page, 'lesson');
+    expectNoErrors(errors);
+  });
+});
+
 test.describe('presses in the room', () => {
   test('ft_1_20.AC19 a right or middle click on a room object does not press it', async ({ page }) => {
     const errors = await toRoom(page);

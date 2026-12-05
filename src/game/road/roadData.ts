@@ -1,5 +1,6 @@
 import { testsPassed } from '../../core/knowledge/assessment';
-import { piecesDone } from '../../core/plans/assignment';
+import { assignedNodes, piecesDone, type AssignedNode } from '../../core/plans/assignment';
+import type { Road } from '../../core/plans/road';
 import { playerRoads, type PlayerRoad } from '../../core/plans/playerRoad';
 import { earnedPrizes, givePrizes } from '../../core/plans/prize';
 import { ITEMS } from '../adventure/scenesData';
@@ -18,6 +19,13 @@ export interface RoadData {
   readonly roads: readonly PlayerRoad[];
   readonly knowledge: Knowledge;
   readonly today: string;
+  /** The nodes the opened assignments give the player (`assignedNodes`), for the telephone and Kiur (core_16 rule 6). */
+  readonly assigned: readonly AssignedNode[];
+}
+
+/** Each plan's road by the plan's id. */
+export function roadMap(data: Pick<RoadData, 'roads'>): ReadonlyMap<string, Road> {
+  return new Map(data.roads.map((r) => [r.plan.id, r.road]));
 }
 
 /** What a player's road is read from: their curriculum, their knowledge and the pieces they retained, on a day. */
@@ -55,7 +63,9 @@ export function roadsOf(input: RoadInput, curriculum: Curriculum | null = input.
 /** Reads the active player's road (ft_1_45). */
 export async function loadRoad(context: Pick<GameContext, 'profiles' | 'pieces'>): Promise<RoadData> {
   const input = await readRoadInput(context, context.profiles.profile.id);
-  return { roads: roadsOf(input), knowledge: input.knowledge, today: input.today };
+  const roads = roadsOf(input);
+  const assigned = input.curriculum === null ? [] : assignedNodes(input.curriculum, new Map(roads.map((r) => [r.plan.id, r.plan])), { id: input.id }, input.today);
+  return { roads, knowledge: input.knowledge, today: input.today, assigned };
 }
 
 /** The world's items with the prizes the road's milestones have earned added (core_16 rule 4), only items the game knows. */

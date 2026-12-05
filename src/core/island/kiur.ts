@@ -114,12 +114,24 @@ export function assignedReminder(assigned: readonly AssignedNode[], roads: Reado
     if (!REMINDED.has(n.kind) || n.due === undefined) continue;
     const state = roads.get(n.plan)?.nodes.find((r) => r.id === n.node)?.state;
     if (state === undefined || state === 'done' || state === 'ahead') continue;
+    // a day that does not exist (written by hand into the document) is passed over
+    const due = dayOrNull(n.due);
+    if (due === null) continue;
     return {
       plan: n.plan, node: n.node, kind: n.kind, ...(n.ref === undefined ? {} : { ref: n.ref }),
-      due: n.due, days: dayNumber(n.due) - dayNumber(today),
+      due: n.due, days: due - dayNumber(today),
     };
   }
   return null;
+}
+
+/** The day's number, or null for a day that does not exist. */
+function dayOrNull(day: DayString): number | null {
+  try {
+    return dayNumber(day);
+  } catch {
+    return null;
+  }
 }
 
 /** Where Kiur speaks: on opening the game, in the room, in a scene (ft_1_27.AC3, AC4; ft_1_25.AC5). */
@@ -135,6 +147,8 @@ export interface KiurLine {
   readonly piece?: PieceId;
   readonly params: Readonly<Record<string, number>>;
   readonly offerPiano?: PieceId;
+  /** The assigned node a reminder names (core_16 rule 6): the screen fills `{name}` with its name on the road. */
+  readonly assigned?: { readonly plan: string; readonly node: string };
 }
 
 export interface KiurMoment {

@@ -9,7 +9,7 @@ import { dayNumber, type EvaluationRules } from '../curriculum/evaluate';
 import { runScore, wholePiecePlays } from '../curriculum/fromLog';
 import type { PieceStatus } from '../curriculum/play';
 import type { PracticeLog } from '../progression/practiceLog';
-import { kiurAdvice, kiurSays, type KiurLine, type KiurRules } from './kiur';
+import { kiurAdvice, kiurSays, type AssignedReminder, type KiurLine, type KiurRules } from './kiur';
 import { headsUps, teacherBoat, type PresenceRules } from './presenceRules';
 import { arrivalLine, checkupsDue, checkupVerdict, nextTestTime, passedPieces, recordCheckup, teacherDays, type CheckupVerdict, type TeacherLine } from './teacher';
 import type { WorldState } from './worldState';
@@ -33,6 +33,8 @@ export interface RoomTalkInput {
   readonly kiurRules: KiurRules;
   readonly presenceRules: Pick<PresenceRules, 'boatDays'>;
   readonly minPlays: number;
+  /** The assigned node Kiur reminds of (`assignedReminder`), read from the player's road; none when absent. */
+  readonly assigned?: AssignedReminder | null;
 }
 
 export interface RoomTalk {
@@ -64,7 +66,20 @@ export function roomTalk(input: RoomTalkInput): RoomTalk {
   const today = boat?.progress === 1 ? (checkup !== null ? boat : next !== null ? { progress: TODAY_COMING } : null) : boat;
   const heads = headsUps({}, today);
   const said = kiurSays({ occasion: input.occasion, advice, remindedToday: input.remindedToday, headsUps: heads, visit: input.visit, minPlays: input.minPlays });
-  return { kiur: overdue(said, curriculum, day), checkup, next };
+  const reminder = input.assigned && !input.remindedToday ? [assignedLine(input.assigned)] : [];
+  return { kiur: [...overdue(said, curriculum, day), ...reminder], checkup, next };
+}
+
+/**
+ * Kiur's line for an assigned lesson, test or review (core_16 rule 6): the node and the days to its due day, on the day, or
+ * the days since (AX-2.1: the measured fact, no blame). Said once a day, after a piece's reminder. `AX-3 provisional:` the
+ * wording and the order.
+ */
+function assignedLine(r: AssignedReminder): KiurLine {
+  const assigned = { plan: r.plan, node: r.node };
+  if (r.days > 0) return { line: 'kiur.remind.assigned', assigned, params: { days: r.days } };
+  if (r.days === 0) return { line: 'kiur.remind.assignedToday', assigned, params: {} };
+  return { line: 'kiur.remind.assignedPast', assigned, params: { days: -r.days } };
 }
 
 /**
