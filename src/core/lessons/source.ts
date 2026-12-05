@@ -25,6 +25,7 @@ const whenSchema = z.object({
 }).strict();
 
 const flags = { short: z.boolean().optional(), teacherOnly: z.boolean().optional(), when: whenSchema.optional() };
+export type BlockWhen = z.infer<typeof whenSchema>;
 const notes = z.array(keySchema).min(1);
 
 /**
@@ -42,6 +43,10 @@ export const blockSchema = z.discriminatedUnion('type', [
 ]);
 export type Block = z.infer<typeof blockSchema>;
 
+/** A step: its kind and blocks; an `id` names it for a variant when two steps share a kind (a step a variant adds has one). */
+export const stepSchema = z.object({ id: z.string().regex(/^[a-z0-9-]+$/).optional(), kind: z.enum(STEP_KINDS), blocks: z.array(blockSchema) }).strict();
+export type LessonStep = z.infer<typeof stepSchema>;
+
 export const lessonSourceSchema = z.object({
   schemaVersion: z.literal(2),
   id: z.string().regex(/^[a-z0-9-]+$/),
@@ -50,7 +55,7 @@ export const lessonSourceSchema = z.object({
   topic: z.string().min(1),
   needs: z.array(z.string().min(1)),
   encompasses: z.array(encompassesSchema).optional(),
-  steps: z.array(z.object({ kind: z.enum(STEP_KINDS), blocks: z.array(blockSchema) }).strict()).min(1),
+  steps: z.array(stepSchema).min(1),
 }).strict();
 export type LessonSource = z.infer<typeof lessonSourceSchema>;
 

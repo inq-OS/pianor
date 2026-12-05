@@ -32,11 +32,12 @@ AX-0: every card is answered on the keys. AX-1: a miss brings more repetitions, 
 
 - The rules: `src/core/recall/shoulder.ts` (`kiurComes`, `ShoulderRun`, `SHOULDER_RULES`); the screen `src/game/KiurAsksScene.ts` (scene `kiurAsks`); the room asks it on the day's first visit (`ProfileDashboardScene.askOnShoulder`), after Kiur's lines when he has some and they are read to the end; the answers are kept by `ProfileService.reviewRecall`, which runs core_15's fit when due.
 - The screen (d338, application layer): the card's mark line at the top (the lesson's check line, ½▲ or 1▲, the scale icon; a `hear` card the ear), Kiur at the left, the staff with the given note and a "?", the visit's dots at the top right (✓ right at the first try, ✗ a miss, • not yet); the ear replays. A miss shows the answer after the given note, Kiur plays it, and its keys light one by one while the student copies it.
-- `AX-3 provisional:` a screen of its own rather than Kiur on the room's shoulder; the short form is the item's own answer until core_17 writes lessons' short forms; a line left with Esc or a press in the room sends him off for the day too.
+- A miss copies the card's lesson's short form (core_17 rule 6: its `short` blocks, else its Show step's notes); a teacher's card copies its own answer.
+- `AX-3 provisional:` a screen of its own rather than Kiur on the room's shoulder; a line left with Esc or a press in the room sends him off for the day too.
 - The skill chart (ft_1_47 rule 4): an axis whose topics have cards due opens this screen with them.
 
 ## TODO
 
-- TODO(builder, R3): the second visit in a scene (rule 1), the short forms and the teacher's card once core_17 writes them (rule 3, AC2's second half).
+- TODO(builder, R3): the second visit in a scene (rule 1); a teacher's own lesson's short form on the teacher's card once the studio (core_17 slice 3) writes them (rule 3, AC2's second half).
 - TODO(painter, R3): Kiur perched on the shoulder over the room, not a screen of his own; a landing and a leaving.
 - TODO(architect, R3): `AX-3 provisional:` the first room visit of a day with due cards may feel like a wall before the piano; watch the first players and move the visit after the first piece played if it does.

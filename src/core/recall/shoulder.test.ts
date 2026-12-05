@@ -1,4 +1,4 @@
-// Covers ft_1_46.AC1, ft_1_46.AC2, ft_1_46.AC3, ft_1_46.AC4.
+// Covers ft_1_46.AC1, ft_1_46.AC2, ft_1_46.AC3, ft_1_46.AC4, core_17.AC5 (the short form a miss plays).
 import { describe, expect, it } from 'vitest';
 import type { RecallCard } from './cards.ts';
 import { kiurComes, SHOULDER_RULES, ShoulderRun } from './shoulder.ts';
@@ -49,6 +49,19 @@ describe('Kiur asks on the shoulder (ft_1_46)', () => {
     expect(run.current()).toBeNull();
     expect(run.answers().map((a) => a.card)).toEqual(['a', 'b']);
     expect(run.dots()).toEqual(['miss', 'right']);
+  });
+
+  it('ft_1_46.AC2 core_17.AC5 a missed lesson card plays its lesson\'s short form to copy; a card with none copies its own answer', () => {
+    const short = (c: RecallCard) => (c.id === 'half-step#check' ? [60, 62, 64, 65] : null);
+    const run = new ShoulderRun([card('half-step#check'), card('teacher#x', 'D2')], 'seed', undefined, () => 0, undefined, short);
+    run.press(on(run.current()!.item.answer[0]! + 5));
+    expect(run.current()).toMatchObject({ phase: 'copy', item: { shown: [], answer: [60, 62, 64, 65] } });
+    expect(run.lit()).toEqual([60]);
+    for (const midi of [60, 62, 64, 65]) run.press(on(midi));
+    expect(run.current()).toMatchObject({ card: { id: 'teacher#x' }, phase: 'ask' });
+    const asked = run.current()!.item;
+    run.press(on(asked.answer[0]! + 5));
+    expect(run.current()!.item).toEqual(asked);
   });
 
   it('ft_1_46.AC3 the cards left unanswered when he is sent off are named, so they stay due', () => {

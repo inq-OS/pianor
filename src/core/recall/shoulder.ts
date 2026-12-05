@@ -3,13 +3,14 @@
  * due cards, never while a tug, a teaching, a check-up, a test or a talk is on; he asks at most `SHOULDER_RULES.cards`
  * of core_15's daily queue, each answered on the keys from the card's item (`recallItem`). A right first try is a dot and
  * the next card. A wrong key keeps the card's answer as a miss at once (core_15 rates it again) and plays the short form:
- * the item's answer, which the student copies with each awaited key lit; then the next card, and the missed card is not
+ * its lesson's short form's notes (core_17 rule 6, `shortFormOf`), else the item's answer, which the student copies with
+ * each awaited key lit; then the next card, and the missed card is not
  * asked again in this visit (it comes back on a later one). Leaving at any point keeps only the answers given: the rest
  * stay due. Each right note pays as a theory trainer's note (ft_0_17), the short form's notes too (AX-1.1). No word
  * (d312): dots and the staff. Pure: no DOM, no engine; the clock is the caller's.
  *
- * `AX-3 provisional:` the short form is the item's own answer until core_17 writes lessons' short forms; once in the
- * room on the day's first visit, never in a scene yet. TODO(architect, R3) in ft_1_46.
+ * `AX-3 provisional:` a card with no lesson short form (a teacher's card) copies its own answer; the short form's words
+ * are not said (d312: none while the student plays); once in the room on the day's first visit, never in a scene yet. TODO(architect, R3) in ft_1_46.
  */
 import type { NoteEvent } from '../judge/types';
 import type { LessonItem } from '../lessons/lesson';
@@ -48,6 +49,8 @@ export class ShoulderRun {
   private phase: 'ask' | 'copy' = 'ask';
   private shownAt: number;
   private readonly given: { card: string; answer: RecallAnswer }[] = [];
+  /** The item copied after a miss: the lesson's short form, or the card's own item. */
+  private copy: LessonItem | null = null;
 
   /** `clock` gives ms for the answer time; `now` the ISO time an answer is kept at. */
   constructor(
@@ -56,6 +59,8 @@ export class ShoulderRun {
     private readonly pay: TrainerPay = flatPay,
     private readonly clock: () => number = () => 0,
     private readonly now: () => string = () => new Date(0).toISOString(),
+    /** The notes of the short form of a card's lesson, if it has one (core_17 rule 6). */
+    private readonly shortFormOf: (card: RecallCard) => readonly number[] | null = () => null,
   ) {
     this.cards = queue.slice(0, SHOULDER_RULES.cards);
     this.items = this.cards.map((c, i) => recallItem(c, `${seed}:${i}`));
@@ -68,19 +73,24 @@ export class ShoulderRun {
 
   current(): ShoulderNow | null {
     const card = this.cards[this.index];
-    return card ? { card, item: this.items[this.index]!, played: this.played, phase: this.phase } : null;
+    return card ? { card, item: this.item()!, played: this.played, phase: this.phase } : null;
+  }
+
+  /** The item now: the card's, or after a miss the one copied. */
+  private item(): LessonItem | undefined {
+    return this.phase === 'copy' && this.copy !== null ? this.copy : this.items[this.index];
   }
 
   /** The keys to light: none while a card is asked, the awaited one in the short form's copy. */
   lit(): number[] {
-    const awaited = this.items[this.index]?.answer[this.played];
+    const awaited = this.item()?.answer[this.played];
     return this.phase === 'copy' && awaited !== undefined ? [awaited] : [];
   }
 
   press(event: NoteEvent): ShoulderPress {
     if (event.kind === 'off' || event.velocity === 0) return { verdict: 'ignored' };
     const card = this.cards[this.index];
-    const item = this.items[this.index];
+    const item = this.item();
     const awaited = item?.answer[this.played];
     if (!card || !item || awaited === undefined) return { verdict: 'ignored' };
     if (event.midi !== awaited) {
@@ -89,6 +99,8 @@ export class ShoulderRun {
         this.keep(card, false);
         this.phase = 'copy';
         this.played = 0;
+        const notes = this.shortFormOf(card);
+        this.copy = notes !== null && notes.length > 0 ? { shown: [], answer: [...notes] } : null;
       }
       return { verdict: 'wrong', midi: event.midi };
     }
@@ -99,6 +111,7 @@ export class ShoulderRun {
     this.index += 1;
     this.played = 0;
     this.phase = 'ask';
+    this.copy = null;
     this.shownAt = this.clock();
     return { verdict: 'right', cardDone: true };
   }
