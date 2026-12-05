@@ -41,7 +41,7 @@ All AX-3 provisional until built and tried; numbers are content, not code.
 
 ## Parts
 
-- Plans (core_16 rule 6) and Skills ([ft_1_47](ft_1_47-skill-chart.md)) are on the list's toolbar. TODO(builder, R3): the report per topic joins them; the lesson studio opens from here behind the same gate ([program-curriculum.md](../architect/program-curriculum.md)).
+- Plans (core_16 rule 6), Marks (the report per topic and the teacher's marks, core_14) and Skills ([ft_1_47](ft_1_47-skill-chart.md)) are on the list's toolbar. TODO(builder, R3): the lesson studio opens from here behind the same gate ([program-curriculum.md](../architect/program-curriculum.md)).
 
 - ft_1_26's queries: `curriculumStatuses(curriculum, plays, today, rules, window?)` gives every curriculum piece's `PieceStatus` (colour, medal, level, prediction, urgency), most urgent first; `pieceStatus` gives one; `playResultsFromLog(log, piece, barCount, dayOf, rules)` turns a player's practice log into the plays they read; `DEFAULT_EVALUATION_RULES` or `parseEvaluationRules(content/curriculum/evaluation.json)` the numbers. All in `src/core/curriculum/`.
 - TODO(painter, R3): the register's list shows a status as a coloured dot (d139) with no key on the page. Write a key on the right page's foot (a dot and its word for purple, green and strong green), through string keys with Estonian. The art review asked for it; it was left out of ft_1_26's pass 2 to keep the pull request to its look.

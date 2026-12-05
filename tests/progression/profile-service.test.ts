@@ -781,11 +781,25 @@ describe('ProfileService and the knowledge document (core_14, ft_1_39 slice 2)',
     expect(await service.addTestResult(spec, { at: '1998-10-05T12:00:00.000Z', items: 10, firstTry: 10 })).toBe(true);
     expect(await service.addTestResult(spec, { at: '1998-10-06T12:00:00.000Z', items: 10, firstTry: 3 })).toBe(true);
     expect(await service.addTestResult(spec, { at: '1998-10-07T12:00:00.000Z', items: 2, firstTry: 2 })).toBe(true);
-    expect(await service.addTeacherMark({ at: '1998-10-07T13:00:00.000Z', topics: ['P1'], ref: 'touch', mark: 4 })).toBe(true);
+    expect(await service.addTeacherMarks([{ at: '1998-10-07T13:00:00.000Z', topics: ['P1'], ref: 'touch', mark: 4 }])).toBe(true);
     const kept = await repository.loadKnowledge(service.profile.id);
     expect(kept.tests).toEqual({ 'steps-test': 1 });
     expect(kept.evidence.map((e) => [e.source, e.firstTry])).toEqual([['test', 10], ['test', 3], ['teacher', 0]]);
     expect(kept.ladder).toEqual({ D1: 'mastered', D2: 'mastered', P1: 'mastered' });
+  });
+
+  it('core_14.AC7 the teacher marks another player: the marks go into that player\'s knowledge, the active player\'s untouched', async () => {
+    const { service, repository } = await setup();
+    const first = service.profile.id;
+    expect(await service.createPlayer('ANNA')).toBe('ok');
+    const anna = service.profile.id;
+    await service.switchTo(first);
+    expect(await service.addTeacherMarks([
+      { at: '1998-10-07T13:00:00.000Z', topics: ['D1'], ref: 'touch', mark: 3 },
+      { at: '1998-10-07T13:00:00.000Z', topics: ['D1'], ref: 'expression', mark: 2 },
+    ], anna)).toBe(true);
+    expect((await repository.loadKnowledge(anna)).evidence.map((e) => [e.ref, e.teacherMark])).toEqual([['touch', 3], ['expression', 2]]);
+    expect((await service.knowledge()).evidence).toEqual([]);
   });
 
   it('core_14.AC6 an import over the active player brings its knowledge, and the next evidence is added to it, not to what was there', async () => {
