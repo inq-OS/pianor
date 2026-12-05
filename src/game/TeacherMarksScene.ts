@@ -45,6 +45,8 @@ export class TeacherMarksScene extends TeacherPage {
   private drafts: Record<string, Partial<Record<TeacherQuality, Mark>>> = {};
   private status = '';
   private saving = false;
+  /** Back was pressed once with marks not kept: a second press leaves without keeping them (d286). */
+  private leaving = false;
 
   constructor() {
     super('teacherMarks');
@@ -59,6 +61,7 @@ export class TeacherMarksScene extends TeacherPage {
     this.drafts = {};
     this.status = '';
     this.saving = false;
+    this.leaving = false;
   }
 
   override create(): void {
@@ -79,6 +82,7 @@ export class TeacherMarksScene extends TeacherPage {
   }
 
   protected override back(): void {
+    if (this.topics.some((topic) => this.unkept(topic)) && !this.leaving) { this.leaving = true; this.status = t('teacher.cast.leave'); this.redraw(); return; }
     startScene(this, 'teacher', { player: this.player });
   }
 
@@ -149,6 +153,7 @@ export class TeacherMarksScene extends TeacherPage {
 
   private pick(topic: string): void {
     this.chosen = topic;
+    this.leaving = false;
     this.status = '';
     this.redraw();
   }
@@ -175,7 +180,7 @@ export class TeacherMarksScene extends TeacherPage {
       });
       y += REGISTER.row;
     }
-    if (this.status) this.note(right, y + 2, this.status, this.status === t('admin.failed') ? C.redDark : C.umberDark);
+    if (this.status) this.note(right, y + 2, this.status, this.status === t('admin.failed') || this.leaving ? C.redDark : C.umberDark);
   }
 
   /** A mark set; the same mark pressed again takes it off. */
@@ -186,6 +191,7 @@ export class TeacherMarksScene extends TeacherPage {
     if (draft[quality] === mark) delete draft[quality];
     else draft[quality] = mark;
     this.drafts = { ...this.drafts, [topic]: draft };
+    this.leaving = false;
     this.status = '';
     this.redraw();
   }

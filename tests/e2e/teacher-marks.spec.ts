@@ -72,4 +72,24 @@ test.describe('the teacher\'s marks (core_14.AC7)', () => {
     await expect.poll(async () => (await reports(page)).map((r) => r.marks)).toEqual([{ touch: 3 }, { touch: 3 }]);
     expectNoErrors(errors);
   });
+
+  test('core_14.AC7 Back with marks not kept says so first, and a second Back leaves without keeping them (d286)', async ({ page }) => {
+    const errors = await toMarks(page);
+    await expect.poll(async () => (await reports(page)).map((r) => r.topic)).toEqual(['D1', 'D2']);
+    const three = await page.evaluate(() => (window.__game.scene.getScene('teacherMarks').buttons as { options: { label: string } }[]).findIndex((b) => b.options.label === '3'));
+    await clickButton(page, 'teacherMarks', three);
+    await page.keyboard.press('Escape');
+    expect((await marking(page)).draft).toEqual({ touch: 3 });
+    await expect.poll(() => page.evaluate(() => window.__game.scene.getScenes(true).map((s) => s.scene.key))).toContain('teacherMarks');
+    await page.keyboard.press('Escape');
+    await waitForScene(page, 'teacher');
+    // nothing was kept
+    const kept = await page.evaluate(async () => {
+      const { profiles } = window.__game.registry.get('context');
+      const player = (window.__game.scene.getScene('teacher') as unknown as { player: string }).player;
+      return ((await profiles.knowledgeOf(player)) as { evidence: { source: string }[] }).evidence.filter((e) => e.source === 'teacher');
+    });
+    expect(kept).toEqual([]);
+    expectNoErrors(errors);
+  });
 });
