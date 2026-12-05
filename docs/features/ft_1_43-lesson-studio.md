@@ -3,8 +3,8 @@ id: "ft_1_43"
 title: "The lesson studio: the teacher writes lessons, variants and plans"
 scope: "A page for the teacher, behind the teacher's gate, with three desks: lessons (steps and blocks, marks drawn on the staff and keyboard, variants with a preview of what a chosen student sees), plans (boxes and links dragged on a board, groups, a live loop check, templates and the starter), and assigning (players, dates, grading, reports per topic); a live mode that steps through a lesson at the laptop with the student and lets the teacher draw on the screen"
 effort: "large"
-status: "planned: designed in the curriculum programme; nothing built"
-completeness: 0
+status: "partly built: the page opens from the register behind the teacher's gate with the teacher's lessons and the shipped ones to copy; the desks are next"
+completeness: 10
 depends_on: ["core_16", "core_17", "ft_1_44", "ft_1_26"]
 ---
 # ft_1_43: The lesson studio
@@ -45,7 +45,13 @@ AX-0: the studio's measure is how fast a teacher turns an idea into something th
 - **ft_1_43.AC4** Every edit can be undone, and a closed tab loses nothing that was shown as saved.
 - **ft_1_43.AC5** A teacher writes a three-step lesson with one variant and assigns it in under ten minutes the first time. [human]
 
+## Built
+
+- The page (`studio.html`, `src/studio/main.ts`, plain DOM in the register's colours, `STAFF_FONT` for headings and buttons): opened by the Studio press at the head of the register's right page (the toolbar keeps the player's own pages), which marks the tab for 30 minutes (`src/studio/gate.ts`); every edit renews the window, the lock ends it, and a tab not marked shows only where to open the studio from (AC1).
+- The start page (rule 1): the teacher's lessons and the shipped lessons, each with its steps as symbols and words (`src/studio/view.ts`); a shipped lesson is copied to the teacher's own (core_17 rule 9). Every edit is kept in the studio document as it is made, Saved shows only once it is in the store, and undo and redo (buttons, Ctrl+Z, Ctrl+Shift+Z) go back and forth (rule 8, AC4).
+- Tests: `src/studio/gate.test.ts`, `src/studio/view.test.ts`, `tests/e2e/studio.spec.ts` (from the menu through the teacher's gate).
+
 ## TODO
 
 - NEEDS-HUMAN: slice 0's previews (start, the lessons desk two ways, variants, plans, give, live; reviewed for ergonomics) are shown: is the lessons desk a form of blocks (A) or edited on a picture of the student's lesson screen (B, recommended)?
-- TODO(R3): slice 1 waits on that answer; the studio document it writes is built (core_17 slice 3).
+- TODO(R3): slice 1's lessons desk waits on that answer: a new lesson, opening a lesson, its steps and blocks, Play this step in the lesson screen (AC2). The start page's second door, the starter, comes with the plans desk (slice 3).
