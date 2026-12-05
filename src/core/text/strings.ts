@@ -949,6 +949,7 @@ export const strings = {
   'lanes.hint': 'Click the staff to add a row of dots. Drag a row to move it. Right-click it to tune it.',
   'lanes.add': 'Add a row of dots',
   'lanes.remove': 'Take this row away',
+  'lanes.undo': 'Bring back the row taken away',
   'lanes.ghost': 'The dotted line',
   'lanes.beat': 'The beat dots',
   'lanes.top': 'Dots of the top staff\'s notes',
