@@ -14,7 +14,6 @@ import { PixelImage } from './ui/pixel/PixelObjects';
 import { TOOL_ICONS } from './ui/pixel/toolArt';
 import { PixelScene } from './ui/pixel/PixelScene';
 import type { SceneText } from './ui/pixel/SharpText';
-import { INKS } from './ui/lettering/lettering';
 import { CABINET_PALETTE, drawerLabelBox, paintCabinet, paintDrawerFront, paintDrawerInside, paintIndexCard } from './ui/pixel/paint/cabinet';
 import { paintedOnce } from './ui/pixel/paintedOnce';
 import { startScene } from './scenes';
@@ -30,14 +29,6 @@ const TITLE_Y = 8;
 const NOTICE_Y = 26;
 /** The on/off word at a card's right end: this far in from the edge, in cells. */
 const STATE_INSET = 6;
-/**
- * A drawer's label and a card's title in the display lettering (d321), in layout cells: the small letters' height, the least
- * it is written at before it is cut, and its baseline under where the sharp text's capitals stood. AX-3 provisional: the
- * sizes; TODO(R2) in ft_1_48.
- */
-const LABEL_LETTERING = { xHeight: 4.2, least: 3, baseline: 7 } as const;
-/** The drawers' labels and the cards' titles are written in the display lettering; false writes them in the sharp text again (one switch, ft_1_48). */
-const LABELS_LETTERED = true;
 /** The room a drawer's letters leave free on its label, in cells: a cell each side inside the brass rim. */
 const DRAWER_LABEL_INSET = 4;
 
@@ -69,8 +60,7 @@ export class PiecesScene extends PixelScene {
   protected override keyboardNavigation = true;
   /**
    * A screen of the application layer painted as a picture (d338): the cabinet and its drawers stay painted, the words on
-   * them are sharp, the drawers' labels and the cards' titles in the display lettering (d321). AX-3 provisional: the screen's
-   * title on the wood stays sharp (no lettering ink reads on it); TODO(R2) in ft_1_48.
+   * them are sharp: the drawers' labels, the cards' titles and the screen's title on the wood.
    */
   protected override sharpText = true;
 
@@ -164,12 +154,11 @@ export class PiecesScene extends PixelScene {
       const pulled = paintedOnce(`front-pulled-${seed}:${front.w * ART_DETAIL}x${front.h * ART_DETAIL}`, () => paintDrawerFront(front.w * ART_DETAIL, front.h * ART_DETAIL, true, true, seed));
       const rest = paintedOnce(`front-${seed}:${front.w * ART_DETAIL}x${front.h * ART_DETAIL}`, () => paintDrawerFront(front.w * ART_DETAIL, front.h * ART_DETAIL, true, false, seed));
       const box = drawerLabelBox(front.w * ART_DETAIL, seed);
-      // the drawer's label in the display lettering's front set, in black ink as on a card catalogue's drawer (d321, d338);
-      // a long range (an Estonian "Sõ-Sä") is written smaller onto its label, and the sharp text writes what the lettering cannot
+      // the drawer's label in the sharp text (d338); a long range (an Estonian "Sõ-Sä") is shrunk onto its label
       const room = Math.floor(box.w / ART_DETAIL) - DRAWER_LABEL_INSET;
       const capTop = front.y + Math.floor(box.y / ART_DETAIL) + 2;
       const centre = front.x + (box.x + box.w / 2) / ART_DETAIL;
-      const label = (LABELS_LETTERED ? this.lettering(0, capTop + LABEL_LETTERING.baseline, [drawer.label], { set: 'front', ink: INKS.book, ...LABEL_LETTERING, room })?.centreOn(centre) : null) ?? this.sharpLabel(drawer.label, room, capTop, centre);
+      const label = this.sharpLabel(drawer.label, room, capTop, centre);
       const button = this.button({
         ...rectCentre(front), width: front.w, height: front.h, label: drawer.label, picture: createBitmap(front.w, front.h),
         onHover: (over) => image.setBitmap(over ? pulled : rest, CABINET_PALETTE),
@@ -217,9 +206,8 @@ export class PiecesScene extends PixelScene {
       const mark = filed.song ? this.iconImage(card.x + STATE_INSET, state.y, markIcon).setName('songMark') : null;
       const nameX = card.x + STATE_INSET + (mark ? markIcon.width + 3 : 0);
       const nameRoom = card.x + card.w - 2 * STATE_INSET - state.width - nameX;
-      // the piece's title written on its card in the display lettering, as the drawer's label (d321); the sharp text when it lacks a letter
-      const name = (LABELS_LETTERED ? this.lettering(nameX, state.y + LABEL_LETTERING.baseline, [filed.title], { set: 'front', ink: INKS.book, ...LABEL_LETTERING, room: nameRoom }) : null)
-        ?? this.label(nameX, state.y, filed.title, C.white, { maxWidth: nameRoom });
+      // the piece's title written on its card in the sharp text (d338)
+      const name = this.label(nameX, state.y, filed.title, C.white, { maxWidth: nameRoom });
       this.inkWriting = false;
       const button = this.button({
         ...rectCentre(card), width: card.w, height: card.h, label: filed.title, keepCase: true, picture: createBitmap(card.w, card.h),
