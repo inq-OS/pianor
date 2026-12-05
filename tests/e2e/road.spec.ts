@@ -70,5 +70,24 @@ test.describe('the student\'s road (ft_1_45)', () => {
     expect(await page.evaluate(() => (window.__game.scene.getScene('practice') as unknown as { chart: { id: string } }).chart.id)).toBe('breeze-run');
     expectNoErrors(errors);
   });
-});
 
+  test('core_16.AC8 a milestone done puts its prize in the backpack, whose tooltip names what was played to earn it', async ({ page }) => {
+    const errors = await toRoom(page);
+    // the teacher's own plan: a milestone that needs one lesson, and the player has the lesson's medal
+    await page.evaluate(async () => {
+      const context = window.__game.registry.get('context') as { profiles: { profile: { id: string }; curriculumOf(id: string): Promise<{ pieces: unknown[] } | null>; saveCurriculum(id: string, c: unknown): Promise<boolean>; keepLessonMedal(lesson: string, medal: string): Promise<string> } };
+      const id = context.profiles.profile.id;
+      const curriculum = (await context.profiles.curriculumOf(id)) ?? { pieces: [] };
+      await context.profiles.saveCurriculum(id, { ...curriculum, plans: [{ plan: 'own-steps', own: { schemaVersion: 1, id: 'own-steps', nodes: [
+        { id: 'half-step', kind: 'lesson', ref: 'half-step' },
+        { id: 'done', kind: 'milestone', prize: 'road-compass' },
+      ], links: [{ from: 'half-step', to: 'done', kind: 'needs' }] } }] });
+      await context.profiles.keepLessonMedal('half-step', 'gold');
+      (window.__game.scene.getScene('profile') as unknown as { scene: { restart(): void } }).scene.restart();
+    });
+    await waitForScene(page, 'profile');
+    const bag = () => page.evaluate(() => (window.__game.scene.getScene('profile') as unknown as { backpackItems(): { label: string; tooltip?: string }[] }).backpackItems().map((i) => i.tooltip ?? i.label));
+    await expect.poll(bag, { timeout: 15_000 }).toContain('Compass: for Half steps');
+    expectNoErrors(errors);
+  });
+});

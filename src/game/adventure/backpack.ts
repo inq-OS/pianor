@@ -15,13 +15,15 @@ export function keptEntries(world: WorldState | null): ReturnType<typeof bandInv
  * in its tooltip (a ladder's prize says which rung it is, AC18); coins pile up by their count, and one with no picture yet
  * lies there as a tied bundle. Pressing one does nothing yet.
  */
-export function backpackOf(world: WorldState | null): ToolbarItem[] {
+/** `earnedBy`: for a plan's prize, what was played to earn it, named in its tooltip (core_16.AC8, AX-2.2). */
+export function backpackOf(world: WorldState | null, earnedBy: ReadonlyMap<string, string> = new Map()): ToolbarItem[] {
   return keptEntries(world).map(({ item, rung, count }) => {
     // several of one kind (keepsakes, ft_1_37.AC9) say how many
     const own = t(item.name as StringKey), name = count !== undefined && count > 1 ? t('item.count', { name: own, n: count }) : own;
     // coins pile up with how many there are; a thing whose colours sink into the lining lies on its backing; one with no picture yet lies there as a tied bundle, named in its tooltip
     const picture = bagPicture(item.picture, count ?? 1) ?? bundlePicture();
-    const tooltip = rung ? t('item.rung', { name, at: rung.at, of: rung.of }) : name;
+    const by = earnedBy.get(item.id);
+    const tooltip = rung ? t('item.rung', { name, at: rung.at, of: rung.of }) : by !== undefined ? t('item.earnedBy', { name, by }) : name;
     return { label: name, icon: picture, fineIcon: true, tooltip, onClick: () => undefined };
   });
 }
