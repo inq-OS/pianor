@@ -1,6 +1,6 @@
 // Covers core_16.AC1.
 import { describe, expect, it } from 'vitest';
-import { checkPlan, loadPlan, loadTestSpec, TEST_PASS_SHARE, type Plan } from './plan.ts';
+import { checkPlan, loadPlan, loadTestSpec, loadTestSpecs, TEST_PASS_SHARE, type Plan } from './plan.ts';
 
 const lesson = (id: string, group?: string) => ({ id, kind: 'lesson' as const, ref: id, ...(group ? { group } : {}) });
 const needs = (from: string, to: string) => ({ from, to, kind: 'needs' as const });
@@ -107,5 +107,15 @@ describe('the test spec (core_16 rule 1)', () => {
     expect(() => loadTestSpec({ id: 't', topics: ['D1'], items: 0 })).toThrow();
     expect(() => loadTestSpec({ id: 't', topics: ['D1'], items: 4, pass: 1.5 })).toThrow();
     expect(() => loadTestSpec({ id: 't', topics: ['ZZ'], items: 4 }, new Set(['D1']))).toThrow('test t: unknown topics: ZZ');
+  });
+});
+
+describe('the shipped test specs (content/curricula/tests.json)', () => {
+  it('core_16.AC5 a file of specs loads each, checked against the topics, each id once', () => {
+    const file = { schemaVersion: 1, tests: [{ id: 'a', topics: ['D1'], items: 4 }, { id: 'b', topics: ['D2'], items: 2, pass: 0.5 }] };
+    expect(loadTestSpecs(file, new Set(['D1', 'D2'])).map((t) => t.id)).toEqual(['a', 'b']);
+    expect(() => loadTestSpecs(file, new Set(['D1']))).toThrow(/b: unknown topics: D2/);
+    expect(() => loadTestSpecs({ schemaVersion: 1, tests: [file.tests[0], file.tests[0]] })).toThrow(/a.*twice/);
+    expect(() => loadTestSpecs({ schemaVersion: 2, tests: [] })).toThrow();
   });
 });

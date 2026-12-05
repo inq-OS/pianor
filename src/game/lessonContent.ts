@@ -1,4 +1,5 @@
 import lessonBookJson from '../../content/curricula/lesson-book.json';
+import testsJson from '../../content/curricula/tests.json';
 import catalogJson from '../../content/lessons/catalog.json';
 import recallJson from '../../content/curriculum/recall.json';
 import knowledgeJson from '../../content/curriculum/knowledge.json';
@@ -13,7 +14,8 @@ import { lessonTopicGraph, loadLessons } from '../core/lessons/lesson';
 import { loadKnowledgeRules } from '../core/knowledge/skills';
 import { loadTrainerTopics } from '../core/knowledge/trainerTopics';
 import { loadPieceTopics, PieceTopicCache } from '../core/knowledge/pieceTopics';
-import { loadPlan } from '../core/plans/plan';
+import { loadPlan, loadTestSpecs } from '../core/plans/plan';
+import { lessonGenerators } from '../core/plans/testRun';
 import { recallCredit } from '../core/recall/credit';
 import { loadRecallConfig } from '../core/recall/recall';
 import { isStringKey } from '../core/text/strings';
@@ -32,7 +34,11 @@ export const TRAINER_TOPICS = loadTrainerTopics(trainerTopicsJson, TOPIC_GRAPH.t
 export const PIECE_TOPICS = loadPieceTopics(pieceTopicsJson, TOPIC_GRAPH.topics);
 export const PIECE_BAR_TOPICS = new PieceTopicCache(PIECE_TOPICS);
 /** The lesson book's tree as a plan (core_16, d305): the road over it suggests the next lesson. Every lesson it names is written. */
-export const LESSON_BOOK_PLAN = loadPlan(lessonBookJson, { lessons: new Set(LESSONS.map((l) => l.id)) });
+/** The shipped test specs (core_16 slice 3), each drawing from topics the graph knows. */
+export const TEST_SPECS = loadTestSpecs(testsJson, TOPIC_GRAPH.topics);
+/** Each topic's item generator for a test: the check items of the lesson that teaches it. */
+export const TEST_GENERATORS = lessonGenerators(LESSONS);
+export const LESSON_BOOK_PLAN = loadPlan(lessonBookJson, { lessons: new Set(LESSONS.map((l) => l.id)), tests: new Set(TEST_SPECS.map((t) => t.id)) });
 /** The recall numbers (core_15): cards a day, the recall target, the first review's delay and the rating's factors. */
 export const RECALL_CONFIG = loadRecallConfig(recallJson);
 /** The credit a record gives the recall cards its topics encompass (core_15 rule 4), from the graph's links. */

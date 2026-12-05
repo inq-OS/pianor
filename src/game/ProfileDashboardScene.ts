@@ -82,7 +82,7 @@ import { pieceTitle } from '../core/text/pieceTitle';
 import { dayString } from '../io/teacher/teacherDesk';
 import { roadLayout } from '../core/layout/road';
 import { itemsWithPrizes, loadRoad, type RoadData } from './road/roadData';
-import { openRoadNode } from './road/openNode';
+import { openSuggested } from './road/openNode';
 import { roadPicture } from './ui/sharp/roadShapes';
 import { SharpImage } from './ui/sharp/SharpImage';
 import { loop, polygon, pt, rect } from './ui/sharp/shapes';
@@ -1785,13 +1785,13 @@ export class ProfileDashboardScene extends PixelScene {
     const layout = roadLayout(first.plan, first.road, box);
     this.root.add(new SharpImage(this, chart.x + 1, chart.y + 1, roadPicture(layout, box.w, box.h), new Map([[C.night, 0], [C.white, C.ink], [C.dim, C.umber], [C.cream, C.umberDark]]), this.root.scaleX, 1 / ROAD_CHART.zoom));
     this.button({ ...rectCentre(chart), label: t('room.roadChart'), tooltip: t('room.roadChart'), picture: createBitmap(chart.w, chart.h), onClick: () => startScene(this, 'road') });
-    const next = first.road.nodes.find((n) => n.id === first.road.suggested);
-    if (next === undefined) return;
+    // the step to take next: the suggested node, or the test on a link when that comes first
+    if (first.road.suggested === null && first.road.suggestedTest === null) return;
     // the mark is a target of 11 art pixels, larger than it is drawn, for a young hand (the ergonomics review)
     const mark = { x: chart.x + chart.w - 5, y: chart.y - 5, w: 11, h: 11 };
     const pointer = { width: mark.w, height: mark.h, parts: [polygon([pt(2, 1.5), pt(9, 5.5), pt(2, 9.5)], C.gold)] };
     this.root.add(new SharpImage(this, mark.x, mark.y, pointer, new Map(), this.root.scaleX));
-    this.button({ ...rectCentre(mark), label: t('room.roadNext'), tooltip: t('room.roadNext'), picture: createBitmap(mark.w, mark.h), onClick: () => openRoadNode(this, next) });
+    this.button({ ...rectCentre(mark), label: t('room.roadNext'), tooltip: t('room.roadNext'), picture: createBitmap(mark.w, mark.h), onClick: () => openSuggested(this, first.road, 'profile') });
   }
 
   /**

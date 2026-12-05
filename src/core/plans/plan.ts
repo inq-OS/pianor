@@ -113,6 +113,19 @@ export function loadTestSpec(json: unknown, topics?: ReadonlySet<TopicId>): Test
   return spec;
 }
 
+const testSpecsSchema = z.object({ schemaVersion: z.literal(1), tests: z.array(z.unknown()) }).strict();
+
+/** A file of test specs (`content/curricula/tests.json`): each checked as `loadTestSpec`, each id once. */
+export function loadTestSpecs(json: unknown, topics?: ReadonlySet<TopicId>): TestSpec[] {
+  const specs = testSpecsSchema.parse(json).tests.map((t) => loadTestSpec(t, topics));
+  const seen = new Set<string>();
+  for (const spec of specs) {
+    if (seen.has(spec.id)) throw new Error(`test ${spec.id}: written twice`);
+    seen.add(spec.id);
+  }
+  return specs;
+}
+
 /** What the caller knows exists, by kind; a ref of a kind left out is not checked. */
 export interface PlanRefs {
   readonly lessons?: ReadonlySet<string>;

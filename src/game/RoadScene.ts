@@ -8,7 +8,7 @@ import { ITEMS } from './adventure/scenesData';
 import { contextOf } from './context';
 import { LESSONS } from './lessonContent';
 import { loadRoad, type RoadData } from './road/roadData';
-import { openRoadNode } from './road/openNode';
+import { openRoadNode, openSuggested, openTest } from './road/openNode';
 import { startScene } from './scenes';
 import { createBitmap } from './ui/pixel/bitmap';
 import { C } from './ui/pixel/palette';
@@ -93,6 +93,16 @@ export class RoadScene extends PixelScene {
       const name = this.nameOf(node);
       this.button({ x: node.x, y: node.y, width: 2 * ROAD_NODE + 2, height: 2 * ROAD_NODE + 2, label: name, tooltip: name, picture: createBitmap(2 * ROAD_NODE + 2, 2 * ROAD_NODE + 2), onClick: () => this.open(node) });
       if (node.kind === 'milestone' && this.shownPrize === node.id) this.prize(node);
+    }
+    // a link's test is a gate on its line: a press opens the test (rule 4), whatever its state
+    const tests = this.roadData?.roads[this.plan]?.road.tests ?? [];
+    for (const link of layout.links) {
+      if (link.test === undefined) continue;
+      const a = layout.nodes.find((n) => n.id === link.from), b = layout.nodes.find((n) => n.id === link.to);
+      const spec = tests.find((t) => t.from === link.from && t.to === link.to)?.test;
+      if (!a || !b || spec === undefined) continue;
+      const name = t('road.test');
+      this.button({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, width: 12, height: 14, label: name, tooltip: name, picture: createBitmap(12, 14), onClick: () => openTest(this, spec) });
     }
     // the foot: the page arrows and, with several plans, a button a plan, numbered
     const foot = box.h + 6;
@@ -181,8 +191,7 @@ export class RoadScene extends PixelScene {
     else if (event.key === 'ArrowRight' && layout.page < layout.pages - 1) this.turnTo(layout.page + 1);
     else if (event.key === 'Enter' && !event.repeat) {
       const at = this.roadData!.roads[this.plan]!;
-      const next = at.road.nodes.find((n) => n.id === at.road.suggested);
-      if (next === undefined || !openRoadNode(this, next)) return;
+      if (!openSuggested(this, at.road)) return;
     } else return;
     event.preventDefault();
     event.stopPropagation();

@@ -347,6 +347,7 @@ export const strings = {
   'teacher.cast.unsaved': 'Not saved yet',
   'teacher.cast.learnedPiece': 'Learned',
   'teacher.cast.leave': 'Not saved. Back again leaves without saving.',
+  'test.again': 'Again',
   'teacher.plans': 'Plans',
   'teacher.plans.given': 'Given',
   'teacher.plans.none': 'No plan given yet.',
