@@ -53,4 +53,4 @@ AX-0: a variant can change words, pictures and help, never take away the playing
 
 ## TODO
 
-- TODO(builder, R3): the word limits of d304 are checked on the student's resolved result, not the master.
+- TODO(architect, R3): the word limits of d304 are checked on the student's resolved result, not the master.

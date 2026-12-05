@@ -32,4 +32,4 @@ The practice screen's **Analyze** button shows, for the piece being practised, w
 
 ## TODO
 
-- TODO(builder, R2): Analyze follow-ups: a long piece opens on the page of the chosen section with a "page N of M" label; Back keeps the section and tempo the student had set; the Estonian wording of the `analyze.*` strings goes to the maintainer through the `write-ui-text` skill.
+- TODO(architect, R2): Analyze follow-ups: a long piece opens on the page of the chosen section with a "page N of M" label; Back keeps the section and tempo the student had set; the Estonian wording of the `analyze.*` strings goes to the maintainer through the `write-ui-text` skill.

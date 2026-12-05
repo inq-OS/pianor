@@ -68,7 +68,7 @@ AX-0: every node ends in playing. AX-1: a node counts only when its needs are do
 - A copy is kept as the optional `own` plan of an entry of the curriculum document's `plans` (golden fixture `curriculum.v1.own-plan.json`).
 - `AX-3 provisional:` the goal list, the distance weights, and keeping a copy in the curriculum document until the studio document (core_17) exists; TODO(architect, R3): review them, and core_17 moves the copy.
 - The starter's screen: Start a plan on the teacher's Plans page sets the age and the level (each may be left unknown), the weeks and the goal, draws the road of the nearest template's copy on the left page before anything is kept (d286), and Start keeps the copy in the player's curriculum as their own plan (`keepOwnPlan`, `ownPlanId` in `src/core/plans/give.ts`; the form in `src/game/teacher/starterForm.ts`); its row on the list takes it back with every assignment of it. `AX-3 provisional:` the form opens with the age unknown, level 1, four weeks and reading.
-- TODO(builder, R3): more templates once the base course is mapped. `content/curricula/first-steps.json` is the second template (ages 5 to 12, levels 1 to 3, 4 weeks, goal `reading`): two stages of the shipped pieces and the step lessons, the steps test before the cave piece, and a first month milestone whose prize is the compass; the teacher's Plans page gives it.
+- TODO(architect, R3): more templates once the base course is mapped. `content/curricula/first-steps.json` is the second template (ages 5 to 12, levels 1 to 3, 4 weeks, goal `reading`): two stages of the shipped pieces and the step lessons, the steps test before the cave piece, and a first month milestone whose prize is the compass; the teacher's Plans page gives it.
 
 ## Acceptance criteria
 
@@ -87,6 +87,6 @@ AX-0: every node ends in playing. AX-1: a node counts only when its needs are do
 - TODO(painter, R3): a picture for the first steps' prize, the compass (`road-compass` in `content/items/items.json`); the backpack and the road show the bundle until then.
 - TODO(architect, R3): review slice 3's `AX-3 provisional:` choices: a test left halfway keeps nothing; a link's test suggested in its next node's place; a test on a `suggests` link holds nothing back; whether an assignment's `teacher` grading reads the teacher's marks.
 - TODO(architect, R3): name the per-player overrides a curriculum's `plans` entry holds (rule 8), and review slice 2's `AX-3 provisional:` choices.
-- TODO(builder, R3): the base course's year 1 as a plan in `content/curricula/`, once the architect has mapped its strands to topic ids ([base-curriculum.md](../architect/base-curriculum.md) section 3).
+- TODO(architect, R3): the base course's year 1 as a plan in `content/curricula/`, once the architect has mapped its strands to topic ids ([base-curriculum.md](../architect/base-curriculum.md) section 3).
 - TODO(architect, R3): review slice 1's `AX-3 provisional:` choices: one stage for the lesson book; a node in no group comes after every group; suggested shows over due.
-- TODO(builder, R3): a due day that cannot exist is still accepted where assignments are saved; add a guard in the assignment save with a test.
+- TODO(architect, R3): a due day that cannot exist is still accepted where assignments are saved; add a guard in the assignment save with a test.

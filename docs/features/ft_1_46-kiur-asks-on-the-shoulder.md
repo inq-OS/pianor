@@ -39,6 +39,6 @@ AX-0: every card is answered on the keys. AX-1: a miss brings more repetitions, 
 
 ## TODO
 
-- TODO(builder, R3): a teacher's own lesson's short form on the teacher's card once the studio (core_17 slice 3) writes them (rule 3, AC2's second half).
+- TODO(architect, R3): a teacher's own lesson's short form on the teacher's card once the studio (core_17 slice 3) writes them (rule 3, AC2's second half).
 - TODO(painter, R3): Kiur perched on the shoulder over the room, not a screen of his own; a landing and a leaving.
 - TODO(architect, R3): `AX-3 provisional:` the first room visit of a day with due cards may feel like a wall before the piano; watch the first players and move the visit after the first piece played if it does.

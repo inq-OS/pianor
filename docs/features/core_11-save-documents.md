@@ -34,4 +34,4 @@ All AX-3 provisional until built and tried; numbers are content, not code.
 
 ## TODO
 
-- TODO(builder, R4): remove the old profile records (`pianor/v1/profile/<id>`) and their move one release after core_11 reached a real install (d136).
+- TODO(architect, R4): remove the old profile records (`pianor/v1/profile/<id>`) and their move one release after core_11 reached a real install (d136).

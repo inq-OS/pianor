@@ -9,7 +9,7 @@ Piano learning for beginners of any age on a USB-MIDI keyboard (reference: Yamah
 - **Screens:** `src/game/*Scene.ts` on `ui/pixel/PixelScene.ts` (draw in `draw()`, buttons via `this.button`); staff `ui/staff/StaffView.ts`.
 - **Keri** (ft_1_18): facts in `docs/keri.md`, places in `content/world/keri.json` (d108), painters in `src/game/ui/pixel/paint/` and `keri/` (kit d124). Never invent a place, house or landmark the maintainer must tell: write `KERI-TODO` and ask.
 - **Feature ids** (`ft_Y_XX`, Y the iteration, 0 the MVP; `core_XX`; d037) are authoritative; in code only as criteria tags (`ft_0_08.AC1` in a test, d041).
-- **Roles** (`docs/automation/work-model.md`): the **builder** builds a feature top to bottom; the **painter** owns how screens look, never what they do; the **architect** keeps the roadmap barrel level (d283), guards the axioms, deletes what nobody used. Merge rules: `docs/architect/labels.md`. **Never work on, push to or merge an item labeled `architect:blocker`**; only the maintainer removes it.
+- **Roles** (`docs/automation/work-model.md`): the **architect** builds a feature top to bottom (the old "builder" hat), keeps the roadmap barrel level (d283), guards the axioms and deletes what nobody used; the **painter** owns how screens look, never what they do. Merge rules: `docs/architect/labels.md`. **Never work on, push to or merge an item labeled `architect:blocker`**; only the maintainer removes it.
 - **Work items** are tags in their doc (`ASAP`, `TODO(role, release)`, `NEEDS-HUMAN`, `IDEA`; `docs/automation/todo-tags.md`). Open a GitHub issue only when told, or for a non-trivial bug the work at hand cannot fix (d116).
 - **Process only when it hurts:** a new doc, step or tool only after the same thing broke twice, as a test where possible.
 
@@ -60,6 +60,10 @@ MIDI 60 is middle C (C4); the EZ-220 spans MIDI 36 (C2) to 96 (C7); pieces stay 
 ## Working agreements for agents
 
 - **Branches** are `claude/<domain>/<role>/<feature code>-<topic>`, readable, three levels below `claude/` (d042; the pre-push hook and CI check it); rename an auto-named branch before its first push.
+- **The maintainer's child plays the game:** a freeze or a blocker that stops play is urgent and goes before everything else (`ASAP`).
+- **Done is reachable (d339):** report "done" only when the student gets there from the menu, shown by an end-to-end test from the menu; "merged" is not done.
+- **Thread discipline (d340):** size the model and effort to the job (Haiku low mechanical, Sonnet medium ordinary, Opus high multi-file or planning), never resize a running thread, hand off and restart after about five failed tries, name every subagent's model and effort, mark each completion with a short reply, and ask for a plain "go" when auto mode blocks a merge.
+- **Sketch before coding a control:** show a picture of any new control or visual to the maintainer first; new controls go in the bubble (d282, ft_1_20).
 - Touching more than 2 files: write a short plan first and check it against the feature's file. One feature at a time; small, focused commits.
 - A new feature, decision or piece guide follows its index (`FEATURES.md`, `DECISIONS.md`, `AUTHORING.md`), then `npm run docs:index`.
 - The Stop hook lets you stop on its second failure; say plainly when a failure is not yours.
