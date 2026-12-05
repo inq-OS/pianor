@@ -9,7 +9,7 @@ import { ellipse, line, loop, polygon, pt, rect, text, type SharpIcon, type Shar
  * The piece maker's and the song pages' button icons as sharp shapes (d338), in the one flat set of `iconShapes.ts`: each
  * in its pixel icon's box (`toolArt.ts` `TOOL_ICONS`) and colours, white for the buttons to tint, a line a pixel and a
  * little more. And the F1 help's pictures (`mouseArt.ts`): the small mouse, the staff sketches and the arrow between them.
- * Drawn for this project after the pixel icons (AX-3 provisional: own shapes over a pack, TODO(architect, R2) in ft_1_48).
+ * Drawn for this project after the pixel icons (AX-3 provisional: own shapes over a pack, TODO(R2) in ft_1_48).
  */
 const W = C.white;
 const K = C.ink;

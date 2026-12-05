@@ -273,7 +273,7 @@ Check: untestable: the architect's routine and roadmap upkeep, judged by the mai
 
 **A question the axioms do not settle is decided under AX-3 and marked, never waited on, except a step that cannot be undone.** Features: none.
 
-The choice is written `AX-3 provisional: <question>; chose <option> because <axioms>` in the pull request body and as a one-line code comment where it sits, with a `TODO(architect)` tag in the feature file; a save-format bump, a deletion or anything outside the repository waits for the maintainer. Agents do not ask the maintainer a question the axioms answer; a question the architect passes on names the axioms checked and why none decided it (`docs/axioms.md` AX-3 and the escalation loop, `axiom-call` skill). Pass: `git grep "AX-3 provisional:"` finds every such choice and each has its `TODO(architect)` tag.
+The choice is written `AX-3 provisional: <question>; chose <option> because <axioms>` in the pull request body and as a one-line code comment where it sits, with a `TODO` tag in the feature file; a save-format bump, a deletion or anything outside the repository waits for the maintainer. Agents do not ask the maintainer a question the axioms answer; a question the architect passes on names the axioms checked and why none decided it (`docs/axioms.md` AX-3 and the escalation loop, `axiom-call` skill). Pass: `git grep "AX-3 provisional:"` finds every such choice and each has its `TODO` tag.
 
 Check: untestable: a judgement rule for agents, checked by the reviewer on each pull request
 
@@ -281,7 +281,7 @@ Check: untestable: a judgement rule for agents, checked by the reviewer on each 
 
 **Only the maintainer approves a change to `docs/axioms.md`; each change comes as one pull request that names it and gets a ledger entry.** Features: none.
 
-A lasting answer of the maintainer that generalises becomes a corollary proposed by the architect in a `TODO(architect)` tag in `docs/axioms.md`, never written in by an agent on its own (`docs/axioms.md`, escalation loop step 4; `log-decision` skill step 4).
+A lasting answer of the maintainer that generalises becomes a corollary proposed by the architect in a `TODO` tag in `docs/axioms.md`, never written in by an agent on its own (`docs/axioms.md`, escalation loop step 4; `log-decision` skill step 4).
 
 Check: untestable: an approval rule for the maintainer, seen in the pull request
 
@@ -369,9 +369,9 @@ Check: untestable: which skill an agent loads is not observable by a test
 
 **A work tag lives once, in the doc closest to the work, and is taken in a fixed order: `ASAP` first, `TODO` in release order after the issues of that release, `NEEDS-HUMAN` never by an agent, `IDEA` only once it is made a `TODO`.** Features: none.
 
-A `TODO` names its release (`R1` to `R5` or `Later`; left out, it takes the release of the doc it sits in); `<who>` is painter or architect, and `NEEDS-HUMAN:` names no one; tags live under `docs/` or a project's own folder under `projects/`, never in an issue or only a pull request body, and a code comment only points at the doc that holds one (`TODO(painter, R2) in ft_1_32`); the pull request that does the work deletes the line and never strikes it through (`docs/automation/todo-tags.md`, d116).
+A `TODO` names its release (`R1` to `R5` or `Later`; left out, it takes the release of the doc it sits in); a tag names no one except `painter` for how a screen looks; tags live under `docs/` or a project's own folder under `projects/`, never in an issue or only a pull request body, and a code comment only points at the doc that holds one (`TODO(painter, R2) in ft_1_32`); the pull request that does the work deletes the line and never strikes it through (`docs/automation/todo-tags.md`, d116).
 
-Check: `tools/docs/tags.test.ts` "fails a tag in a doc with no project or a made-up release"; `tools/docs/tags.test.ts` "lets code only point at the doc that holds the tag"
+Check: `tools/docs/tags.test.ts` "fails a tag that names anyone but the painter, or a made-up release"; `tools/docs/tags.test.ts` "lets code only point at the doc that holds the tag"
 
 ## d215
 
@@ -491,7 +491,7 @@ Check: untestable: how work is chosen
 
 The pixel font is for the adventure: Keri's places, the room, the characters and their talk (the two layers of look are d338). The working screens (practice and learning, the trainers, the piece maker, the circle of fifths and chord wheel, the tools) write their words in JetBrains Mono, which stays legible small; the chord wheel (ft_1_48) is the first. The staff's letters (note names, fingers, dynamics in the italic, section letters, the played key, the piece maker's ghost letter) use `STAFF_FONT` (`src/game/ui/staff/staffFont.ts`; SIL OFL, `public/assets/jetbrains-mono/`, upright and italic, Latin and Latin Extended for š and ž), loaded before the game starts. Baselines are named without the platform (`<name>-chromium.png`) and compared with the 2 percent tolerance; every run starts Chrome with `--font-render-hinting=none` and `--disable-lcd-text`.
 
-TODO(architect): the two-layer rework (d338) is built: the application screens write in `STAFF_FONT` with sharp icons and bubbles, and the display lettering (d321) is drawn for the main menu's player names and the lesson book's titles. Left: (1) decide whether the drawer labels and piece-card titles on the pieces screen stay in lettering or turn sharp (the single flag `LABELS_LETTERED` in `PiecesScene.ts`; lettering turns E and M into uncial shapes a young reader may mistake); (2) a shot of a realistic 10 to 12 letter double name on the menu's first line, to confirm ordinary names are not cut; (3) screen titles on dark wood stay sharp because d321 defines black ink only; (4) the name box's typed name, the lesson book's tabs and page numbers and the teacher register titles are not yet settled; (5) a look at everything on the real laptop and an Android tablet, and a native Estonian read of the shortened strings on the password and learn-stats screens (needs the maintainer); (6) piece-card titles want more room beside the curriculum hat.
+TODO: the two-layer rework (d338) is built: the application screens write in `STAFF_FONT` with sharp icons and bubbles, and the display lettering (d321) is drawn for the main menu's player names and the lesson book's titles. Left: (1) decide whether the drawer labels and piece-card titles on the pieces screen stay in lettering or turn sharp (the single flag `LABELS_LETTERED` in `PiecesScene.ts`; lettering turns E and M into uncial shapes a young reader may mistake); (2) a shot of a realistic 10 to 12 letter double name on the menu's first line, to confirm ordinary names are not cut; (3) screen titles on dark wood stay sharp because d321 defines black ink only; (4) the name box's typed name, the lesson book's tabs and page numbers and the teacher register titles are not yet settled; (5) a look at everything on the real laptop and an Android tablet, and a native Estonian read of the shortened strings on the password and learn-stats screens (needs the maintainer); (6) piece-card titles want more room beside the curriculum hat.
 
 Check: `src/game/ui/staff/staffFont.test.ts` "every text of the game in a screen font uses the shipped staff font, never one of the computer"; `tools/ci/workflows.test.ts` "names a baseline without the platform, and the baseline workflow hands back those names"; `tests/e2e/visual.spec.ts` "the shipped staff font is loaded before the game draws, upright and italic (d288)"
 

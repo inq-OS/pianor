@@ -299,7 +299,7 @@ export const BAG_CELL = { w: 30, h: 24 } as const;
 /**
  * How many places a side the open bag has for `count` things: 3 x 3 at least, then 4 x 4 and 5 x 5 as more are kept
  * (the largest still fits under the corner on the smallest screen). AX-3 provisional: past 25 the rows scroll
- * (TODO(architect) in ft_1_20).
+ * (TODO in ft_1_20).
  */
 export function bagSide(count: number): number {
   return Math.max(3, Math.min(5, Math.ceil(Math.sqrt(Math.max(1, count)))));

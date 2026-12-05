@@ -31,4 +31,4 @@ The PC keyboard moves through the menus, so the player need not reach for the mo
 
 Work tags ([todo-tags.md](../automation/todo-tags.md)).
 
-- IDEA(architect, Later): EZ-220 command keys, parked: hold a modifier key on the piano (the architect proposed C2 alone, not chords at both ends, which a student cannot reach) and every button shows and answers to a piano key ([C4]), with a mode indicator; fixed keys A3 = Back and C4 = OK; the labels are note names, so using them is reading practice (AX-0). Needs a spec round with the maintainer after record by playing.
+- IDEA(Later): EZ-220 command keys, parked: hold a modifier key on the piano (the architect proposed C2 alone, not chords at both ends, which a student cannot reach) and every button shows and answers to a piano key ([C4]), with a mode indicator; fixed keys A3 = Back and C4 = OK; the labels are note names, so using them is reading practice (AX-0). Needs a spec round with the maintainer after record by playing.

@@ -115,7 +115,7 @@ export interface RoomData {
   errand?: { list: string; piece: string; since: string };
 }
 
-/** How often the room reads the errand book while it is open (ft_Y_17; AX-3 provisional, TODO(architect) in ft_Y_17). */
+/** How often the room reads the errand book while it is open (ft_Y_17; AX-3 provisional, TODO in ft_Y_17). */
 const ERRANDS_POLL_MS = 5000;
 /** Rows under the pictures of the carrier's board for their words. */
 const CARRIER_WORD_ROWS = 11;
@@ -1057,7 +1057,7 @@ export class ProfileDashboardScene extends PixelScene {
       const learned = pieces.list().map((p) => p.chart).filter((chart) => pieceLearned(chart, profiles.learnProgressOf(chart.id), profiles.learnSettings)).map((c) => c.id);
       const piece = errandPiece(call.list, learned);
       if (piece === undefined) {
-        // AX-3 provisional (TODO(architect) in ft_Y_17): with no piece learned yet the list comes with no play
+        // AX-3 provisional (TODO in ft_Y_17): with no piece learned yet the list comes with no play
         if (await this.changeErrands((b) => deliverList(b, call.list), visit)) this.sayCarrier(call.carrier, t('errands.carrier.given'), false);
       } else {
         const chart = pieces.find(piece)?.chart;
@@ -1352,7 +1352,7 @@ export class ProfileDashboardScene extends PixelScene {
       const at = l.notices[i];
       if (!at) return;
       const chart = pieces.find(n.piece)?.chart;
-      // AX-3 provisional: a name too long for its notice is cut with the cut mark, as a player's name is (TODO(architect) in ft_Y_17)
+      // AX-3 provisional: a name too long for its notice is cut with the cut mark, as a player's name is (TODO in ft_Y_17)
       const title = clipToWidth(chart ? pieceTitle(chart) : n.piece, at.title.w, (s) => measure(drawnText(s)));
       this.label(at.title.x, at.title.y, title, C.ink, { shadow: false }).setName(`desk:notice:${i}:${n.piece}`);
       const bar = createBitmap(at.level.w * ART_DETAIL, at.level.h * ART_DETAIL);

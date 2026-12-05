@@ -27,9 +27,9 @@ Anything from `private/`, contact addresses and saves. A new install makes no
 player (it asks for the first name, ft_1_07.AC1), and the default passwords are public child locks (`pianor` for Admin and for
 the teacher, each its own record), written in the zip's `README.txt`.
 
-- TODO(architect, R2): a release build hides the settings' bug-report button.
-- TODO(architect, R2): run `bash tools/release/pack.sh 0.1b` from a clean clone and hand the zip to the maintainer.
+- TODO(R2): a release build hides the settings' bug-report button.
+- TODO(R2): run `bash tools/release/pack.sh 0.1b` from a clean clone and hand the zip to the maintainer.
 - NEEDS-HUMAN: run that zip once on a Windows PC with a keyboard attached (step 2 above).
-- TODO(architect, R2): after that run, make the 0.1b draft release with the zip attached.
-- TODO(architect, R2): a device with only damaged players saves a default Player 1; it should offer the first-name box instead.
-- TODO(architect, R2): a unit test that an old single-profile record never gets the first-name box.
+- TODO(R2): after that run, make the 0.1b draft release with the zip attached.
+- TODO(R2): a device with only damaged players saves a default Player 1; it should offer the first-name box instead.
+- TODO(R2): a unit test that an old single-profile record never gets the first-name box.

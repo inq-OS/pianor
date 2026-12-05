@@ -6,7 +6,7 @@ import { arc, ellipse, line, loop, polygon, pt, rect, text, type SharpIcon, type
  * The practice screen's, the score screens' and the trainers' button icons as sharp shapes (d338), in the one flat set of
  * `iconShapes.ts`: each in its pixel icon's box (`toolArt.ts` `TOOL_ICONS`) and colours, white for the buttons to tint, a
  * line a pixel and a little more. Drawn for this project after the pixel icons (AX-3 provisional: own shapes over a pack,
- * TODO(architect, R2) in ft_1_48). The ids are the pixel set's (`tool.<id>`).
+ * TODO(R2) in ft_1_48). The ids are the pixel set's (`tool.<id>`).
  */
 const W = C.white;
 const K = C.ink;

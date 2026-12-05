@@ -22,4 +22,4 @@ Sampled piano playback and metronome via Web Audio, using one audio clock for th
 Work tags ([todo-tags.md](../automation/todo-tags.md)); the closed issue in brackets keeps the earlier discussion.
 
 - NEEDS-HUMAN: does the EZ-220 play notes it receives over MIDI on other channels (drums on channel 10), does a program change pick a voice, how does it mix with Local Control and key lights, and with what latency: `docs/hardware-test-checklist.md` section 11.
-- TODO(architect, R3): a `SoundOutput` interface in `src/io/` with Web Audio (default) and EZ-220-over-MIDI implementations, for rhythm practice's drum clicks and gameplay sounds; the Web Audio path keeps working and tested with the virtual EZ-220. After the result above.
+- TODO(R3): a `SoundOutput` interface in `src/io/` with Web Audio (default) and EZ-220-over-MIDI implementations, for rhythm practice's drum clicks and gameplay sounds; the Web Audio path keeps working and tested with the virtual EZ-220. After the result above.

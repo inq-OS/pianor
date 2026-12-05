@@ -51,7 +51,7 @@ export const tunesFileSchema = z.object({
   tunes: z.array(tuneSchema).min(1),
 }).refine((file) => new Set(file.tunes.map((t) => t.id)).size === file.tunes.length, { message: 'tune ids must be unique' });
 
-/** Every tune twice round its chords: about two minutes. AX-3 provisional, like every length here. TODO(architect, R2) in ft_1_41 */
+/** Every tune twice round its chords: about two minutes. AX-3 provisional, like every length here. TODO(R2) in ft_1_41 */
 export const TUNE_ROUNDS = 2;
 /** Seconds of quiet between two tunes, at least and at most: the place's own sounds have the room to themselves a while. */
 export const REST_S = { least: 20, most: 60 } as const;

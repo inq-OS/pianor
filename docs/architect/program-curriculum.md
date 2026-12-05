@@ -44,7 +44,7 @@ Stage 1 is the pure core and the documents (no screen depends on a guess); stage
 
 ## 3. Contracts
 
-Pure types in `src/core/` (no Phaser, DOM, Web MIDI or Web Audio), each content and save format with `schemaVersion` and a zod schema, as in the [characters programme's appendix](program-characters-teacher.md#appendix-contracts) A.1. Names and meanings bind; file paths and helpers are free to choose. A contract changes only through a `TODO(architect)` tag.
+Pure types in `src/core/` (no Phaser, DOM, Web MIDI or Web Audio), each content and save format with `schemaVersion` and a zod schema, as in the [characters programme's appendix](program-characters-teacher.md#appendix-contracts) A.1. Names and meanings bind; file paths and helpers are free to choose. A contract changes only through a `TODO` tag.
 
 ```ts
 // core_14: topics and evidence

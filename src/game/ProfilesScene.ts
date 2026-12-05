@@ -40,7 +40,7 @@ const LEAST_CLOUDS = 3;
 const NAME_MARGIN = MAIN_MENU.line.margin;
 /**
  * The players' names in the display lettering (d321), in layout cells: the small letters' height and the least a long name is
- * written at before it is cut. AX-3 provisional: the sizes; TODO(architect, R2) in ft_1_48.
+ * written at before it is cut. AX-3 provisional: the sizes; TODO(R2) in ft_1_48.
  */
 const NAME_LETTERING = { xHeight: 4, least: 2.5 } as const;
 /**

@@ -38,4 +38,4 @@ Licence of Pianor itself: MIT (code). Original pieces: CC0 or CC-BY, recorded pe
 
 Work tags ([todo-tags.md](automation/todo-tags.md)); the closed issue in brackets keeps the earlier discussion.
 
-- TODO(architect, R2): clear the 18 moderate `npm audit` advisories in the dev tooling (eslint, `@eslint/js`, typescript-eslint, remark-validate-links and their `minimatch` and `glob`) by upgrading one at a time with `npm run check` green after each; decide on any without a fix; never `npm audit fix --force`, and no TypeScript major. Package files: the maintainer merges.
+- TODO(R2): clear the 18 moderate `npm audit` advisories in the dev tooling (eslint, `@eslint/js`, typescript-eslint, remark-validate-links and their `minimatch` and `glob`) by upgrading one at a time with `npm run check` green after each; decide on any without a fix; never `npm audit fix --force`, and no TypeScript major. Package files: the maintainer merges.

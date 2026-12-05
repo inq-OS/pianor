@@ -44,11 +44,11 @@ AX-0: the intro ends with the student having read and played a piece three times
 ## TODO
 
 - TODO(painter, R2): the arrow (own art in `src/game/IntroScene.ts`) and the frame round the light in the kit's look; the teacher is still the placeholder box of ft_1_27.
-- TODO(architect): AX-3 provisional choices above; whether the intro should also visit a scene and its talk, and whether a player can watch it again (today only `?intro=1`).
-- IDEA(architect): should the piece maker's keys tour get its own "Close tour" button?
-- TODO(architect, R2): a test that the piece maker's keys tour has no skip button.
+- TODO: AX-3 provisional choices above; whether the intro should also visit a scene and its talk, and whether a player can watch it again (today only `?intro=1`).
+- IDEA: should the piece maker's keys tour get its own "Close tour" button?
+- TODO(R2): a test that the piece maker's keys tour has no skip button.
 - NEEDS-HUMAN: look at the intro on the laptop and check its Estonian wording, the lesson bar's label LÕPETA among it.
 - TODO(painter, R2): the final arrow in the kit's style with a gold frame, and the teacher's figure (still a placeholder box).
 - TODO(painter, R2): layout: the teacher's line sits under the skip button, and the button covers the end of the hint bar.
 - AX-3 provisional: the lines, the tour order, the lesson length, what Esc does, where the skip button sits, whether the intro visits a scene, and the replay (today only the URL switch `?intro=1`).
-- TODO(architect, R2): the working copy once ended on a detached HEAD after long end-to-end runs; check whether `npm run test:e2e:affected` checks out a ref and, if it does, say so in [testing.md](../testing.md).
+- TODO(R2): the working copy once ended on a detached HEAD after long end-to-end runs; check whether `npm run test:e2e:affected` checks out a ref and, if it does, say so in [testing.md](../testing.md).

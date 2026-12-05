@@ -8,7 +8,7 @@ import { ellipse, line, loop, polygon, pt, rect, text, type SharpIcon, type Shar
  * sight's (`sightArt.ts`, `sight.<id>`), the beat lane's bubble (`laneArt.ts`, `lane.<id>`), the note and rest lengths
  * (`lengthArt.ts`, `note.<id>`, `rest.<id>`), the two pictures of a half-learned piece (`settingArt.ts` `resumeSymbol`,
  * `resume.<choice>`) and the practice bubble's settings with their value under them (`toolArt.ts` `valueIcon`,
- * `<tool>.value.<glyph>`). AX-3 provisional: own shapes; TODO(architect, R2) in ft_1_48.
+ * `<tool>.value.<glyph>`). AX-3 provisional: own shapes; TODO(R2) in ft_1_48.
  */
 const W = C.white;
 const G = C.gold;

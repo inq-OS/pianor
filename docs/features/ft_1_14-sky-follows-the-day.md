@@ -51,6 +51,6 @@ The painted room, the map of Keri and its scenes show the real time of day on Ke
 
 Work tags ([todo-tags.md](../automation/todo-tags.md)); the closed issue in brackets keeps the earlier discussion.
 
-- TODO(architect, R3): a per-player setting that locks the sky to one time of day (follow the real time by default, or dawn, day, dusk or night), as a new row on the Settings screen below its rows; the forced phase goes through the one `sceneLook` seam (`src/core/sky/`), like the `?sky=` switch; a profile field joins the next shared save bump (d069). The point is that a player may like how one time of day looks and keep it.
+- TODO(R3): a per-player setting that locks the sky to one time of day (follow the real time by default, or dawn, day, dusk or night), as a new row on the Settings screen below its rows; the forced phase goes through the one `sceneLook` seam (`src/core/sky/`), like the `?sky=` switch; a profile field joins the next shared save bump (d069). The point is that a player may like how one time of day looks and keep it.
 
-- TODO(architect, R2): the Keri sunrise and sunset references in `src/core/sky/sun.test.ts` (AC1) were computed from the code, not read from the NOAA solar calculator; check one date against NOAA and fix the references if they differ.
+- TODO(R2): the Keri sunrise and sunset references in `src/core/sky/sun.test.ts` (AC1) were computed from the code, not read from the NOAA solar calculator; check one date against NOAA and fix the references if they differ.

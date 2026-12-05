@@ -215,7 +215,7 @@ export class LessonScene extends PixelScene {
       const a = layout.notes.find((n) => n.index === mark.from), b = layout.notes.find((n) => n.index === mark.to);
       if (!a || !b) return [];
       // the term in words where the lesson teaches it (Show), its mark after: ½ or 1 (d312)
-      // AX-3 provisional: the words stay in Show only; TODO(architect) in ft_1_39
+      // AX-3 provisional: the words stay in Show only; TODO in ft_1_39
       const text = words ? t(mark.kind === 'half' ? 'lessons.mark.half' : 'lessons.mark.whole') : mark.kind === 'half' ? MARK.half : MARK.whole;
       const label = this.sceneText(0, 0, text, { color: mark.kind === 'half' ? C.red : C.blue });
       return [{ mark, a, b, label, from: Math.round(a.x * k - S * 0.3), to: Math.round(b.x * k + S * 0.3), width: label.width }];

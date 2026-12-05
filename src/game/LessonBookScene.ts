@@ -19,7 +19,7 @@ const NOT_YET_MS = 1500;
 /**
  * The book's title in the display lettering (d321), in layout cells: its small letters' height, the least it is written at
  * before it is cut, and its baseline under the heading's top, so its capitals and their marks stay on the page.
- * AX-3 provisional: the sizes; TODO(architect, R2) in ft_1_48.
+ * AX-3 provisional: the sizes; TODO(R2) in ft_1_48.
  */
 const HEADING = { xHeight: 4.5, least: 3.5, baseline: 8.5 } as const;
 /** The smallest a line of the book is written in the sharp text before it is cut: four fifths. */
@@ -137,7 +137,7 @@ export class LessonBookScene extends PixelScene {
   /**
    * A line of the book `room` wide: the first of `candidates` that fits. In the sharp text (d338), which is wider than the
    * pixel font, a line a little too long is written smaller, down to `ROW_SHRINK`, before a shorter one is taken or the last
-   * is cut. AX-3 provisional: the smallest size; TODO(architect, R2) in ft_1_48.
+   * is cut. AX-3 provisional: the smallest size; TODO(R2) in ft_1_48.
    */
   private bookLine(x: number, y: number, candidates: readonly string[], room: number, colour: number): SceneText {
     if (!this.sharp) return this.label(x, y, this.fitLabel(candidates, room), colour);

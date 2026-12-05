@@ -45,7 +45,7 @@ export const curriculumPlanSchema = z.object({
   /**
    * The teacher's own plan, copied from a template (`copyTemplate`), held here until the studio document keeps it.
    * `AX-3 provisional:` core_16 slice 4 keeps a copy in the curriculum document; core_17's studio document takes it
-   * over (TODO(architect, R3) in core_16). Read with the plan's own checks (no loop, no unknown node; refs are not known
+   * over (TODO(R3) in core_16). Read with the plan's own checks (no loop, no unknown node; refs are not known
    * here), so a saved copy is as sound as one just made.
    */
   own: planSchema

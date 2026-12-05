@@ -7,17 +7,18 @@ How agents keep track of work without GitHub issues (d116). GitHub issues are fo
 One line each, at the start of a list item or paragraph:
 
 ```
-TAG(<who>[, <release>]): <what to do, in one or two sentences>. <why, or a link>
+TAG[(<release>)]: <what to do, in one or two sentences>. <why, or a link>
+TAG(painter[, <release>]): the same, for how a screen looks
 ```
 
 | Tag | Meaning | Taken |
 |---|---|---|
-| `ASAP` | Breaks something now (main is red, the student is stuck, a wrong rule spreads) | Before anything else of that role, issues included |
+| `ASAP` | Breaks something now (main is red, the student is stuck, a wrong rule spreads) | Before anything else, issues included |
 | `TODO` | Planned work: a slice of a feature, a bug, a chore, a follow-up | In release order, after the issues of the same release |
 | `NEEDS-HUMAN` | Waits on the maintainer: the real EZ-220, a verdict on a picture, a product answer the axioms do not settle | Never by an agent; the maintainer answers in a chat or an issue |
-| `IDEA` | Not planned; worth keeping | Only after the architect or the maintainer turns it into a `TODO` |
+| `IDEA` | Not planned; worth keeping | Only once it is turned into a `TODO` |
 
-- `<who>` is `painter` (how a screen looks) or `architect` (everything else: code, content, tools, CI, direction, docs); `NEEDS-HUMAN: ...` names no one, since only the maintainer answers it (d153).
+- A tag names no one, except `painter` when the work is how a screen looks; `NEEDS-HUMAN: ...` is the maintainer's.
 - `<release>` is the roadmap tag: `R1` to `R5` or `Later`, the same releases as the issue milestones ([roadmap.md](../architect/roadmap.md)). Write it on every `TODO` so one grep lists a release's work; left out, the item takes the release of the feature or doc it sits in.
 - Two older tags keep their meaning: `KERI-TODO` (a fact about Keri only the maintainer can tell; never invent it) and `AX-3 provisional:` (a choice made under AX-3, to be reviewed; [axioms.md](../axioms.md)).
 
@@ -25,8 +26,8 @@ TAG(<who>[, <release>]): <what to do, in one or two sentences>. <why, or a link>
 Examples:
 
 ```
-- TODO(architect, R2): the following clock's waits kept per bar in the practice log.
-- ASAP(architect): `tests/e2e/autoplay.spec.ts` "clean tempo" times out on main in cloud sessions.
+- TODO(R2): the following clock's waits kept per bar in the practice log.
+- ASAP: `tests/e2e/autoplay.spec.ts` "clean tempo" times out on main in cloud sessions.
 - NEEDS-HUMAN: does a key lit with channel volume 0 stay silent on the EZ-220? Spike button: `npm run spike`.
 ```
 
@@ -46,9 +47,9 @@ Not in code comments (a comment may point to the doc), not in an issue, not in a
 From the repository root on the current `main`:
 
 ```
-git grep -n -E "\b(ASAP|TODO|IDEA)\(|\bNEEDS-HUMAN:" -- docs projects   # every tag
-git grep -n -E "\b(ASAP|TODO)\(architect" -- docs projects            # one role's work
-git grep -n -E "\bASAP\(" -- docs projects                          # what is burning
+git grep -n -E "\b(ASAP|TODO|IDEA)\b[(:]|\bNEEDS-HUMAN:" -- docs projects   # every tag
+git grep -n -E "\b(ASAP|TODO)\(painter" -- docs projects              # the painter's work
+git grep -n -E "\bASAP\b[(:]" -- docs projects                       # what is burning
 git grep -n -E "\b(ASAP|TODO)\([^)]*\bR2\)" -- docs projects   # one release
 ```
 
@@ -69,4 +70,4 @@ The pull request that does the work **deletes the tag line** and updates what th
 
 ## TODO
 
-- TODO(architect, R2): a `todo` script in `package.json` (`npm run` plus `todo [role]`) that lists the tags by role and release, and a `docs:check` rule that every tag has a known `<who>` and release. Changes `package.json`, so the maintainer merges it.
+- TODO(R2): a `todo` script in `package.json` (`npm run` plus `todo [role]`) that lists the tags by role and release, and a `docs:check` rule that every tag has a known `<who>` and release. Changes `package.json`, so the maintainer merges it.

@@ -10,7 +10,7 @@
  * (d312): dots and the staff. Pure: no DOM, no engine; the clock is the caller's.
  *
  * `AX-3 provisional:` a card with no lesson short form (a teacher's card) copies its own answer; the short form's words
- * are not said (d312: none while the student plays); once in the room on the day's first visit and once more in a scene. TODO(architect, R3) in ft_1_46.
+ * are not said (d312: none while the student plays); once in the room on the day's first visit and once more in a scene. TODO(R3) in ft_1_46.
  */
 import type { NoteEvent } from '../judge/types';
 import type { LessonItem } from '../lessons/lesson';

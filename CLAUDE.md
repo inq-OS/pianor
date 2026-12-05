@@ -20,7 +20,7 @@ They rank above every decision, feature and design doc; in a conflict **AX-0 dec
 - **AX-0 The Core:** learning piano and music is above everything; every detail must make the student read and play more, or better.
 - **AX-1 The Grind:** in a gameplay question prefer the harder option (more correct repetitions for the same reward), never punishment.
 - **AX-2 The Attraction:** just enough game to bring the student back; objective feedback, no unearned praise; stimulation may be added later, never removed.
-- **AX-3 The Scaffold:** if the axioms do not decide, build the simplest modular version, mark it `AX-3 provisional:` with a `TODO(architect)` tag, and do not wait (except for a step that cannot be undone).
+- **AX-3 The Scaffold:** if the axioms do not decide, build the simplest modular version, mark it `AX-3 provisional:` with a `TODO` tag, and do not wait (except for a step that cannot be undone).
 
 ## Non-negotiable product rules
 

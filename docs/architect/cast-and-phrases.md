@@ -122,4 +122,4 @@ Plain text level (ft_1_23's MVP), shown in capitals by the game (the rule for ga
 
 ## TODO
 
-- TODO(architect, R3): ft_1_22 the maintainer reads the lines of section 5 (on the weekly list, rule 11); Puuvaim's final lines go to ft_1_22, the other two's to ft_1_22.
+- TODO(R3): ft_1_22 the maintainer reads the lines of section 5 (on the weekly list, rule 11); Puuvaim's final lines go to ft_1_22, the other two's to ft_1_22.

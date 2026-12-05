@@ -154,7 +154,7 @@ function rowItem(row: ManagerRow): HTMLElement {
     h('div', {},
       h('div', { class: 'title' }, row.title),
       h('div', { class: `state state-${row.state}` }, t(`manager.state.${row.state}`)),
-      // the reading's own words (Audiveris, the import), in English; TODO(architect, R3) in ft_Y_19
+      // the reading's own words (Audiveris, the import), in English; TODO(R3) in ft_Y_19
       row.state === 'failed' && row.reason ? h('div', { class: 'note' }, row.reason) : null,
       facts(row)),
     h('div', { class: 'actions' },

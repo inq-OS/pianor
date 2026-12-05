@@ -17,7 +17,7 @@ import type { SharpIcon } from './shapes';
  * pictures with each choice (`setting.<setting>.<choice>`, as `settingArt.ts` names them), the signs and the key signatures.
  * A name with no sharp icon here keeps its pixel icon on a sharp screen. AX-3 provisional: the icons of the screens already
  * sharp (settings, credits, the password screens, the circle of fifths) are drawn first, the rest screen by screen as each
- * switches; TODO(architect, R2) in ft_1_48.
+ * switches; TODO(R2) in ft_1_48.
  */
 const family = <T>(name: string, values: readonly T[], shape: (value: T) => SharpIcon): [string, () => SharpIcon][] => values.map((value) => [`setting.${name}.${String(value)}`, () => shape(value)]);
 

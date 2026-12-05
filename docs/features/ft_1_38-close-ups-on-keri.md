@@ -89,8 +89,8 @@ Written per slice when it is planned.
 
 ## TODO
 
-- TODO(architect, R2): turn slice A into acceptance criteria and a `TODO(architect)`.
+- TODO(R2): turn slice A into acceptance criteria and a `TODO`.
 - NEEDS-HUMAN: rules 10 and 11 open the lore's layers and the tower's floors by player level, but levels open and lock nothing (d113): what opens them instead (pieces played, the island's jobs done); whether a job may mint player XP (today it does not, rule 5); whether daily looks such as the sauna's smoke may follow the day while best marks and built things stay.
 - NEEDS-HUMAN: the departures this vision proposes (a clockwork lens turned by hand, the oak's sapling, a renovated side building, the pier that grows) are the maintainer's to accept or refuse.
 - KERI-TODO: photos or words for the inside of the sauna, the well house, the woodshed, the boat shed, the cinema house and the side building, and which building is the generator house.
-- IDEA(architect, Later): check whether the student's tug answer ever has no staff in view, against AX-0.1, when the tug is next touched.
+- IDEA(Later): check whether the student's tug answer ever has no staff in view, against AX-0.1, when the tug is next touched.
