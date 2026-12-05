@@ -67,7 +67,7 @@ describe('a test on the keys (core_16 rule 4, slice 3)', () => {
   });
 
   it('a note-off is ignored; a scale item takes each of its notes in order', () => {
-    const scale = new TestRun({ id: 's', topics: ['E1'], items: 1 }, new Map([['E1', { kind: 'majorScale' } as LessonItems]]), 'seed');
+    const scale = new TestRun({ id: 's', topics: ['E1'], items: 1 }, new Map([['E1', { kind: 'majorScale' }]]), 'seed');
     expect(scale.press({ ...on(60), kind: 'off' })).toEqual({ verdict: 'ignored' });
     const item = scale.current()!.item;
     for (const midi of item.answer.slice(0, -1)) expect(scale.press(on(midi))).toEqual({ verdict: 'right', itemDone: false });
