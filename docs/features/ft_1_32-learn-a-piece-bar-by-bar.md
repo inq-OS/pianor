@@ -45,7 +45,7 @@ AX-0: the student reads every bar they play and never rehearses a mistake. AX-1:
 | Slice | What | Effort |
 |---|---|---|
 | 1 | Pure core: units, step plan, progress with recall, perfect-run verdict, rewards, markers | medium |
-| 2 | Practice screen: learning view (only the step's bars drawn), stop on mistake, note rewards, markers; settings and progress in the save (optional fields, the maintainer merges) | large |
+| 2 | Practice screen: learning view (only the step's bars drawn), stop on mistake, note rewards, markers; settings and progress in the save (optional fields, a `[save]` pull request) | large |
 | 3 | The baseline tempo (measured in slice 2) given to Tempo mode: the clock that follows the student (built as core_01 slice h, [core_01 rules 20 and 21](core_01-tempo-mode.md)); and the rushing stop (rule 12) | medium |
 | 4 | Characters teach by this instead of three tries (`src/core/exchange/teach.ts`, ft_1_22.AC3): built (rule 16) | medium |
 | 5 | Step size from a difficulty budget per level (core_08 `difficultyOfPassage`), steps of 1 (beginners) or an even number of bars | medium |
