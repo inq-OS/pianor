@@ -164,7 +164,7 @@ An entry says only what holds now (d151): a later decision that changes one rewr
 | [d179](game.md#d179) | Keri's place words: the north jetty is for the warden and special characters, most visitors land at the southern docks; the terrace is before the main door, the garden at the house's south-east end | ft_1_19, ft_1_27 |
 | [d180](game.md#d180) | Every place where a painting swaps a real Keri feature for an MI one is logged as a decision; lore and a tour-guide layer are documented only | ft_1_18, ft_1_19 |
 | [d181](workflow.md#d181) | Requests to outside sites use a neutral client name; the maintainer's e-mail address and the people of Keri never go into a file |  |
-| [d182](workflow.md#d182) | After a green CI run and the merge word, a later commit that only touches docs or mail merges without a new run |  |
+| [d182](workflow.md#d182) | After a green CI run and the merge word, a later commit that only touches docs merges without a new run |  |
 | [d183](workflow.md#d183) | The painter works in big chunks, one scene or one overhaul per pull request, and shows the maintainer pictures to pick from |  |
 | [d189](game.md#d189) | Screens say each thing once: no text that repeats a picture, no hint lines, symbol buttons, and a set of options is one cycling button; every grade is five stars |  |
 | [d190](game.md#d190) | At most eight players, each with a unique name; the admin unlocks with the password for 30 minutes and can lock again by hand |  |

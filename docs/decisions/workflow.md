@@ -113,7 +113,7 @@ Check: `tools/ci/workflows.test.ts` "runs check and art rules on Ubuntu with Nod
 
 **GitHub issues are for people; agents track their own work as tags in the docs.** Features: all.
 
-Issues are the maintainer's (bugs, features, change requests); an agent opens one only when told to or for a non-trivial bug it cannot fix in the work at hand. Everything else is a tag, `ASAP`, `TODO`, `NEEDS-HUMAN` or `IDEA`, written `TAG(<role>[, <release>]): <what>. <why>` in the doc the work belongs to (rules and grep: `docs/how-we-work.md`); the pull request that does the item deletes its tag. Plans live once, in the feature file, and an issue keeps only the request and the closing pull request; a message between threads becomes a tag when taken. Milestones and regression tests stay.
+Issues are the maintainer's (bugs, features, change requests); an agent opens one only when told to or for a non-trivial bug it cannot fix in the work at hand. Everything else is a tag, `ASAP`, `TODO`, `NEEDS-HUMAN` or `IDEA`, written `TAG(<role>[, <release>]): <what>. <why>` in the doc the work belongs to (rules and grep: `docs/how-we-work.md`); the pull request that does the item deletes its tag. Plans live once, in the feature file, and an issue keeps only the request and the closing pull request. Milestones and regression tests stay.
 
 Check: untestable: process rule for agents about issues and tags
 
@@ -191,7 +191,7 @@ Check: untestable: process rule for agents (outside requests, no personal data i
 
 ## d182
 
-**After a green CI run and the merge word, a later commit that only touches docs or mail merges without a new run.** Features: none.
+**After a green CI run and the merge word, a later commit that only touches docs merges without a new run.** Features: none.
 
 A pull request whose only change since its green check is a note in the docs is safe to merge; a broken main is fixed after. The merger checks that `git diff --stat <green sha>..HEAD` holds only docs or `projects/` files (a merge from main bringing in no code) and names the green commit in the merge message; any code change waits for CI.
 
@@ -201,7 +201,7 @@ Check: untestable: merge process rule for agents
 
 **The painter works in big chunks, one scene or one overhaul per pull request, and shows the maintainer pictures to pick from.** Features: none.
 
-One big pull request rather than many small ones: one scene or one major overhaul per pull request, never one table or stick at a time, planned as sketches, about 80% with previews, refining, final touches, with documents synced at the end or by the architect. The maintainer picks from pictures, so a pass offers real alternatives with a recommendation; pictures stay the maintainer's to merge (d166).
+One big pull request rather than many small ones: one scene or one major overhaul per pull request, never one table or stick at a time, planned as sketches, about 80% with previews, refining, final touches, with documents synced at the end. The maintainer picks from pictures, so a pass offers real alternatives with a recommendation; merging follows `docs/how-we-work.md` (d166).
 
 Check: untestable: painter work style, judged by the maintainer
 
@@ -339,7 +339,7 @@ Check: `src/game/ui/staff/staffFont.test.ts` "every text of the game in a screen
 
 **Screenshot tests and baselines make no difference between Windows and Linux: every job runs on Linux, a baseline is made by the baseline workflow or any local run, and the screenshot area always draws in software.** Features: none.
 
-The `visual` job (label `ci:visual`, weekly and by hand) and the workflow "Update screenshot baselines" (`update-snapshots.yml`, by hand, commits to the branch it ran on, never to main) run on `ubuntu-latest`; a cloud session may make baselines with `--update-snapshots` too. The Playwright project `visual` starts Chrome without GPU flags, so a local GPU run elsewhere makes the same pixels; the maintainer looks at new baselines in the pull request before it merges.
+The `visual` job (label `ci:visual`, weekly and by hand) and the workflow "Update screenshot baselines" (`update-snapshots.yml`, by hand, commits to the branch it ran on, never to main) run on `ubuntu-latest`; a cloud session may make baselines with `--update-snapshots` too. The Playwright project `visual` starts Chrome without GPU flags, so a local GPU run elsewhere makes the same pixels; new baselines are shown to the maintainer when they change.
 
 Check: `tools/ci/workflows.test.ts` "runs every screenshot job on Linux, the baselines committed to the branch, never to main"; `tools/ci/workflows.test.ts` "draws the screenshot area without a GPU on every machine"
 
