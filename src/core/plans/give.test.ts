@@ -30,9 +30,9 @@ describe('giving a plan to a player (core_16 rule 6, the teacher\'s Plans page)'
     expect(() => giveAssignment(empty, book(['p-1'], { due: '1999-1-5' }))).toThrow();
   });
   it('a day that does not exist (the 31st of a 30-day month, the 30th of February) is refused', () => {
-    expect(() => giveAssignment(empty, book(['p-1'], { due: '2027-04-31' }))).toThrow();
-    expect(() => giveAssignment(empty, book(['p-1'], { opens: '2027-02-30' }))).toThrow();
-    expect(giveAssignment(empty, book(['p-1'], { due: '2028-02-29' })).assignments?.[0]?.due).toBe('2028-02-29');
+    expect(() => giveAssignment(empty, book(['p-1'], { due: '1999-04-31' }))).toThrow();
+    expect(() => giveAssignment(empty, book(['p-1'], { opens: '1999-02-30' }))).toThrow();
+    expect(giveAssignment(empty, book(['p-1'], { due: '2000-02-29' })).assignments?.[0]?.due).toBe('2000-02-29');
   });
 });
 
