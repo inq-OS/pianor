@@ -1,7 +1,7 @@
 // Covers core_16.AC4 (the road read from the assignments the teacher gives).
 import { describe, expect, it } from 'vitest';
 import type { Curriculum } from '../curriculum/curriculum';
-import { giveAssignment, playerAssignments, shiftDay, takeBackAssignment } from './give.ts';
+import { dropOwnPlan, giveAssignment, keepOwnPlan, ownPlanId, playerAssignments, shiftDay, takeBackAssignment } from './give.ts';
 import type { Assignment } from './assignment.ts';
 
 const empty: Curriculum = { base: 85, calendar: [], pieces: [] };
@@ -60,5 +60,28 @@ describe('days stepped on the page', () => {
     expect(shiftDay('1999-01-31', 1)).toBe('1999-02-01');
     expect(shiftDay('1999-01-01', -1)).toBe('1998-12-31');
     expect(shiftDay('2000-02-28', 7)).toBe('2000-03-06');
+  });
+});
+
+describe('the teacher\'s own plan, started from a template (core_16 rule 7, the starter)', () => {
+  const own = (id: string) => ({ schemaVersion: 1 as const, id, nodes: [{ id: 'a', kind: 'lesson' as const, ref: 'half-step' }], links: [], template: 'first-steps', templateVersion: 1 });
+
+  it('core_16.AC7 a copy is kept in the curriculum\'s plans as the player\'s own, the same id again replacing it', () => {
+    const kept = keepOwnPlan(empty, own('first-steps-own'));
+    expect(kept.plans).toEqual([{ plan: 'first-steps-own', own: own('first-steps-own') }]);
+    const again = keepOwnPlan(kept, { ...own('first-steps-own'), nodes: [] });
+    expect(again.plans).toHaveLength(1);
+    expect(again.plans![0]!.own!.nodes).toEqual([]);
+  });
+
+  it('dropping an own plan removes it, and none left leaves no field; a shipped plan listed stays', () => {
+    const kept = keepOwnPlan({ ...empty, plans: [{ plan: 'lesson-book' }] }, own('first-steps-own'));
+    expect(dropOwnPlan(kept, 'first-steps-own').plans).toEqual([{ plan: 'lesson-book' }]);
+    expect(dropOwnPlan(dropOwnPlan(kept, 'lesson-book'), 'first-steps-own')).toEqual(empty);
+  });
+
+  it('a copy\'s id is the template\'s with "own", numbered past the ids taken', () => {
+    expect(ownPlanId('first-steps', [])).toBe('first-steps-own');
+    expect(ownPlanId('first-steps', ['first-steps-own', 'first-steps-own-2'])).toBe('first-steps-own-3');
   });
 });

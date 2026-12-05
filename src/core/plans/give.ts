@@ -5,7 +5,8 @@
  */
 import type { DayString } from '../contracts';
 import type { Curriculum } from '../curriculum/curriculum';
-import { assignmentSchema, type Assignment } from './assignment';
+import { assignmentSchema, curriculumPlanSchema, type Assignment } from './assignment';
+import type { Plan } from './plan';
 
 const sameTarget = (a: Assignment, b: Assignment): boolean =>
   a.plan === b.plan && a.node === b.node && a.group === b.group && a.players.length === b.players.length && a.players.every((p) => b.players.includes(p));
@@ -38,6 +39,35 @@ export function takeBackAssignment(curriculum: Curriculum, assignment: Assignmen
   const rest = { ...curriculum };
   delete (rest as { assignments?: unknown }).assignments;
   return rest;
+}
+
+/**
+ * The curriculum with `plan` kept as the teacher's own plan (core_16 rule 7: a copy of a template), listed in its plans so
+ * the player's road shows it; an own plan of the same id is replaced in its place. Checked as the saved document is.
+ */
+export function keepOwnPlan(curriculum: Curriculum, plan: Plan): Curriculum {
+  const entry = curriculumPlanSchema.parse({ plan: plan.id, own: plan });
+  const held = curriculum.plans ?? [];
+  const at = held.findIndex((p) => p.plan === plan.id);
+  return { ...curriculum, plans: at < 0 ? [...held, entry] : held.map((p, i) => (i === at ? entry : p)) };
+}
+
+/** The curriculum without the plan `id` in its plans; none left leaves no field, as a document written before plans. */
+export function dropOwnPlan(curriculum: Curriculum, id: string): Curriculum {
+  const kept = (curriculum.plans ?? []).filter((p) => p.plan !== id);
+  if (kept.length > 0) return { ...curriculum, plans: kept };
+  const rest = { ...curriculum };
+  delete (rest as { plans?: unknown }).plans;
+  return rest;
+}
+
+/** The id of a new copy of `template`: the template's with `own`, numbered from 2 past the ids taken. */
+export function ownPlanId(template: string, taken: readonly string[]): string {
+  const base = `${template}-own`;
+  if (!taken.includes(base)) return base;
+  let n = 2;
+  while (taken.includes(`${base}-${n}`)) n += 1;
+  return `${base}-${n}`;
 }
 
 /** `day` moved by `by` whole days. */
