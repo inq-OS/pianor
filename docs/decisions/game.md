@@ -723,7 +723,7 @@ Check: untestable: no plan file yet; core_16 slice 4 tests that the shipped plan
 
 A feature is judged by how it makes the student play more and better (AX-0); sight-reading serves that by making new pieces, school pieces above all, quicker to learn and less of a chore, and its numbers are never the game's measure of success.
 
-Check: untestable: a statement of purpose, held by the feature files and the architect's reviews.
+Check: untestable: a statement of purpose, held by the feature files and the reviews.
 
 ## d336
 

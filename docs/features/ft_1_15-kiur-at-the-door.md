@@ -9,7 +9,7 @@ depends_on: ["ft_0_09", "ft_1_12"]
 ---
 # ft_1_15: Kiur at the door (key bashing)
 
-Axiom call by the architect. Index: [FEATURES.md](FEATURES.md).
+Axiom call. Index: [FEATURES.md](FEATURES.md).
 
 In a lesson a student who fools around is sent to reflect. Here, when the student bashes the keys, the piece pauses and
 Kiur points at the door: a boundary, never a penalty (AX-1, AX-2). Bashing is not playing, and stopping it brings the

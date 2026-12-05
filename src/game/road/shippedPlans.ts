@@ -13,7 +13,7 @@ export const PLAN_REFS = {
 /**
  * The beginner's first plan (`content/curricula/first-steps.json`): pieces of levels 1 and 2, the half and the whole step,
  * the steps test on the way to the last piece, and a milestone whose prize is the compass. `AX-3 provisional:` until the
- * architect's year 1 plan of the base course replaces it (TODO(R3) in core_16).
+ * year 1 plan of the base course replaces it (TODO(R3) in core_16).
  */
 export const FIRST_STEPS_PLAN = loadPlan(firstStepsJson, PLAN_REFS);
 

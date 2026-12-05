@@ -1,6 +1,6 @@
 # Atlas words: what to say to find a picture
 
-Every reference picture carries tags from **one set**, whatever its source: the 1991 game's rooms and screens, the photographs of Keri (the reference photographs and keri.ee's, in the photo map), our own screens. Say a word and any thread finds the examples:
+Every reference picture carries tags from **one set**, whatever its source: the 1991 game's rooms and screens, the photographs of Keri (the reference photographs and keri.ee's, in the photo map), our own screens. Say a word and its examples are found:
 
 ```
 python3 -I .claude/skills/study-a-picture/refcat.py find  --tags woodtick,light        # ids and tags

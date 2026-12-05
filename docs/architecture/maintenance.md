@@ -36,7 +36,7 @@ These are judgement calls or questions for the maintainer rather than defects; l
   `min(1)` or the code returns 0. The maintainer's call.
 - **Sections are recognised by their id** (`isSection` looks for `#bars-` in the chart id), and that decides whether XP is
   paid. A field on the chart, or `sliceChart` returning `{ chart, section }`, would be sturdier; it touches the chart
-  schema, so it is an architect question.
+  schema, so it is a design question.
 - **Localised text in the data layer.** `core/chart/tempoLabel.ts` and `core/editor/pieceFile.ts` return English strings;
   returning keys and parameters would keep the chart model free of UI text.
 - **Fixtures.** `docs/testing.md` aims for a canonical fixture per level and notation feature; there are two. A fixture

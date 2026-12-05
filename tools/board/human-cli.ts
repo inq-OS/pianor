@@ -1,6 +1,6 @@
 /**
  * `npm run human:board [-- --out <file.html>]`: write the board of what waits on the maintainer (`humanBoard.ts`) to
- * `test-logs/board/human.html`, the page a thread publishes as a private Artifact.
+ * `test-logs/board/human.html`, the page published as a private Artifact.
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';

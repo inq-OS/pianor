@@ -1,8 +1,8 @@
 # Cast, difficulty scale, phrase plan and first lines (ft_1_22)
 
-Written by the architect: the ft_1_22 part of the [programme](program-characters-teacher.md). It follows the answers to Q5 to Q7 and Q10: a character's piece goes learn, practise, show ([d135](../decisions/game.md#d135)); no label word such as VÄLJAKUTSE or TEGELANE on screen, a character's own line invites the tug; a character has a name, a generic name or a generated one. Characters come from Keri's own world (d132, ft_1_21): folk spirits and belief, visitors who really come to the island, ghosts of its past; never a real person and nothing from a copyrighted novel.
+The ft_1_22 part of the [programme](program-characters-teacher.md). It follows the answers to Q5 to Q7 and Q10: a character's piece goes learn, practise, show ([d135](../decisions/game.md#d135)); no label word such as VÄLJAKUTSE or TEGELANE on screen, a character's own line invites the tug; a character has a name, a generic name or a generated one. Characters come from Keri's own world (d132, ft_1_21): folk spirits and belief, visitors who really come to the island, ghosts of its past; never a real person and nothing from a copyrighted novel.
 
-**The cast (Q10):** for now a border guard, a Prangli fisherman and a tree spirit (puuvaim). The style of each and the one built first are the architect's (AX-3 provisional: the maintainer may swap them): the tree spirit (classical) first, then the Prangli fisherman (folk) and the border guard (jazz).
+**The cast (Q10):** for now a border guard, a Prangli fisherman and a tree spirit (puuvaim). The style of each and the one built first are AX-3 provisional (the maintainer may swap them): the tree spirit (classical) first, then the Prangli fisherman (folk) and the border guard (jazz).
 
 ## 1. The cast
 
@@ -62,11 +62,11 @@ One scale for phrases and pieces. Since [d157](../decisions/game.md#d157) these 
 | 9 | A section of a real classic in its own texture | both | a section | the real thing |
 | 10 | A whole piece in its full complexity | both | the whole piece | everything |
 
-The MVP's phrases are 1 to 3, one per tug level. Changed (the architect, from a question in ft_1_22): steps 1 and 2 were 1 to 2 and 2 to 4 bars, but every curriculum level asks at least 4 bars of a piece (`bars.min` in `content/curriculum/levels.json`) and the tug trades two-bar turns anyway (ft_1_21.AC3), so a phrase is never shorter than 4 bars and the linter stays as it is (AX-1: more correct bars for the same reward; AX-3: no special case). Curriculum levels (`content/curriculum/levels.json`) stay what the player has met; difficulty is how hard a phrase or piece is.
+The MVP's phrases are 1 to 3, one per tug level. Changed (from a question in ft_1_22): steps 1 and 2 were 1 to 2 and 2 to 4 bars, but every curriculum level asks at least 4 bars of a piece (`bars.min` in `content/curriculum/levels.json`) and the tug trades two-bar turns anyway (ft_1_21.AC3), so a phrase is never shorter than 4 bars and the linter stays as it is (AX-1: more correct bars for the same reward; AX-3: no special case). Curriculum levels (`content/curriculum/levels.json`) stay what the player has met; difficulty is how hard a phrase or piece is.
 
 ## 3. The phrase plan: 3 styles × 3 levels
 
-Nine phrases for the MVP, three per character, **public-domain tunes** or original, written as pieces (ABC plus meta with `style` and `difficulty`), generated or composed by the architect in ft_1_22, passing `piece:lint`, approved by a person in the piece preview. Range inside the student's current level; the tug splits each into two-bar turns (ft_1_21.AC3).
+Nine phrases for the MVP, three per character, **public-domain tunes** or original, written as pieces (ABC plus meta with `style` and `difficulty`), generated or composed in ft_1_22, passing `piece:lint`, approved by a person in the piece preview. Range inside the student's current level; the tug splits each into two-bar turns (ft_1_21.AC3).
 
 | Style (character) | Level 1 (difficulty 1) | Level 2 (difficulty 2) | Level 3 (difficulty 3) |
 |---|---|---|---|

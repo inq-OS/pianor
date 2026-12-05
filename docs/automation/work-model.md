@@ -18,8 +18,8 @@ The measure of all work is what the student plays, not what the process produces
 
 ## Rules that stay
 
-The axioms, CLAUDE.md, a feature file with acceptance criteria for each feature, tests and CI, the decision ledgers (one short entry when something a later reader would ask "why?" about is decided), and every pull request merged by its own thread once its checks pass ([merging.md](../architect/merging.md), d166).
+The axioms, CLAUDE.md, a feature file with acceptance criteria for each feature, tests and CI, the decision ledgers (one short entry when something a later reader would ask "why?" about is decided), and every pull request merged once its checks pass ([merging.md](../architect/merging.md), d166).
 
 ## Process is added only when it hurts
 
-A process step, doc, routine or label is added only after the same thing broke twice, and then as a test or a script when it can be. Once a day the architect sweeps (d322): one rotating focus (smells and dead content, cost, ergonomics of what was built since), small fixes merged on green CI, game questions to the maintainer; what nobody read or used is deleted, git keeps it.
+A process step, doc, routine or label is added only after the same thing broke twice, and then as a test or a script when it can be. Once a day a sweep runs (d322): one rotating focus (smells and dead content, cost, ergonomics of what was built since), small fixes merged on green CI, game questions to the maintainer; what nobody read or used is deleted, git keeps it.

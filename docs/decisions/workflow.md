@@ -9,7 +9,7 @@ Docs, tests, CI, issues, projects and process. One entry per decision, oldest fi
 
 **Four axioms (AX-0 to AX-3) rank above every decision, and AX-0 (learning music) decides every conflict.** Features: none.
 
-`docs/axioms.md` holds AX-0 The Core, AX-1 The Grind (prefer the harder option), AX-2 The Attraction (just enough game, objective feedback) and AX-3 The Scaffold (build the simplest modular thing, mark it, tell the architect); `CLAUDE.md` repeats them. The player is called the student; feedback is objective (what happened, no unearned praise, no shaming). Every answer the maintainer gives to a product question is logged with an axiom gap (`missed`, `new rule`, `taste`) so the architect can grow the axioms. AX-4 The Master was added by d161.
+`docs/axioms.md` holds AX-0 The Core, AX-1 The Grind (prefer the harder option), AX-2 The Attraction (just enough game, objective feedback) and AX-3 The Scaffold (build the simplest modular thing and mark it); `CLAUDE.md` repeats them. The player is called the student; feedback is objective (what happened, no unearned praise, no shaming). Every answer the maintainer gives to a product question is logged with an axiom gap (`missed`, `new rule`, `taste`) so the axioms can grow. AX-4 The Master was added by d161.
 
 Check: untestable: the axioms are a ranking the maintainer and reviewers apply, no code decides it
 
@@ -175,11 +175,11 @@ Check: `tools/docs/privacy.test.ts` "reports an entry in any committed file with
 
 ## d166
 
-**Every thread approves and merges its own pull requests once its checks pass; no pull request waits for the maintainer, who tries things once they are on main.** Features: none.
+**A pull request merges once its checks pass; none waits for the maintainer, who tries things once they are on main.** Features: none.
 
 The checks for each kind of pull request (docs, code, save format, pictures, sensitive paths) are in [merging.md](../architect/merging.md). The `main` ruleset requires no approving review, only the `check` and `privacy` checks.
 
-Check: untestable: a merge rule for threads and a repository setting
+Check: untestable: a merge rule and a repository setting
 
 ## d167
 
@@ -215,15 +215,15 @@ Check: untestable: painter work style, judged by the maintainer
 
 ## d184
 
-**Threads keep taking the roadmap's items without asking between them, and items that do not overlap run in parallel threads.** Features: none.
+**The roadmap's items are taken one after another without asking between them, and items that do not overlap run in parallel threads.** Features: none.
 
 On the roadmap flow, finishing one item is not a reason to stop and ask before the next; isolated items go to separate threads at once.
 
-Check: untestable: process rule for threads
+Check: untestable: process rule for the roadmap flow
 
 ## d185
 
-**A change the maintainer asks for in a thread is done in that thread's pull request; debt found on the way is fixed in scope or written as one tag.** Features: none.
+**A change the maintainer asks for during a piece of work is done in that work's pull request; debt found on the way is fixed in scope or written as one tag.** Features: none.
 
 Never answer the maintainer's ask with a follow-up issue. Code smells and duplicated values met on the way are fixed when small and in scope; otherwise related findings go into one `TODO` tag in the doc they belong to (with d116), and a limit's coupled constants are derived from one source.
 
@@ -243,37 +243,37 @@ Check: untestable: process rule for what agents say after a merge
 
 A new thread only when the answer cannot be given without one.
 
-Check: untestable: chat convention for threads
+Check: untestable: chat convention
 
 ## d188
 
-**A thread whose branch is held by a pull request waiting on someone else puts its next item on `<branch>-<topic>`.** Features: none.
+**When a branch is held by a pull request waiting on someone else, the next item goes on `<branch>-<topic>`.** Features: none.
 
-Waiting work must not stall ready work, as when a save-format pull request holds a thread's only branch. The thread says so in its reply.
+Waiting work must not stall ready work, as when a save-format pull request holds the only branch. The reply says so.
 
-Check: untestable: process rule for threads
+Check: untestable: process rule for branches
 
 ## d198
 
 **No labels route work between roles or wait on the maintainer; the only working labels are `ci:e2e` and `ci:visual`, which ask CI for extra jobs.** Features: none.
 
-The architect builds alone and knows what may merge; an item waiting on the maintainer is a `NEEDS-HUMAN` tag or a question in the thread's reply (`docs/architect/merging.md`).
+Work is built alone and the merge rules say what may merge; an item waiting on the maintainer is a `NEEDS-HUMAN` tag or a question in a reply (`docs/architect/merging.md`).
 
 Check: untestable: label use on GitHub
 
 ## d199
 
-**The architect deletes once a month what nobody read or used, and keeps the roadmap ordered by gates with no dates.** Features: none.
+**What nobody read or used is deleted once a month, and the roadmap is kept ordered by gates with no dates.** Features: none.
 
-Releases R1 to R5 and `Later pool` follow order and gates, a milestone and the roadmap change together, and roadmap questions are the architect's (`docs/automation/work-model.md`, `docs/architect/roadmap.md`). What to work on next is d283.
+Releases R1 to R5 and `Later pool` follow order and gates, a milestone and the roadmap change together, and roadmap questions are decided under AX-3 (`docs/automation/work-model.md`, `docs/architect/roadmap.md`). What to work on next is d283.
 
-Check: untestable: the architect's routine and roadmap upkeep, judged by the maintainer
+Check: untestable: the monthly routine and roadmap upkeep, judged by the maintainer
 
 ## d200
 
 **A question the axioms do not settle is decided under AX-3 and marked, never waited on, except a step that cannot be undone.** Features: none.
 
-The choice is written `AX-3 provisional: <question>; chose <option> because <axioms>` in the pull request body and as a one-line code comment where it sits, with a `TODO` tag in the feature file; a save-format bump, a deletion or anything outside the repository waits for the maintainer. Agents do not ask the maintainer a question the axioms answer; a question the architect passes on names the axioms checked and why none decided it (`docs/axioms.md` AX-3 and the escalation loop, `axiom-call` skill). Pass: `git grep "AX-3 provisional:"` finds every such choice and each has its `TODO` tag.
+The choice is written `AX-3 provisional: <question>; chose <option> because <axioms>` in the pull request body and as a one-line code comment where it sits, with a `TODO` tag in the feature file; a save-format bump, a deletion or anything outside the repository waits for the maintainer. Agents do not ask the maintainer a question the axioms answer; a question passed on names the axioms checked and why none decided it (`docs/axioms.md` AX-3 and the escalation loop, `axiom-call` skill). Pass: `git grep "AX-3 provisional:"` finds every such choice and each has its `TODO` tag.
 
 Check: untestable: a judgement rule for agents, checked by the reviewer on each pull request
 
@@ -281,7 +281,7 @@ Check: untestable: a judgement rule for agents, checked by the reviewer on each 
 
 **Only the maintainer approves a change to `docs/axioms.md`; each change comes as one pull request that names it and gets a ledger entry.** Features: none.
 
-A lasting answer of the maintainer that generalises becomes a corollary proposed by the architect in a `TODO` tag in `docs/axioms.md`, never written in by an agent on its own (`docs/axioms.md`, escalation loop step 4; `log-decision` skill step 4).
+A lasting answer of the maintainer that generalises becomes a corollary proposed in a `TODO` tag in `docs/axioms.md`, never written straight into the axioms (`docs/axioms.md`, escalation loop step 4; `log-decision` skill step 4).
 
 Check: untestable: an approval rule for the maintainer, seen in the pull request
 
@@ -435,7 +435,7 @@ Check: untestable: an ownership rule, checked by the reviewer on the diff
 
 A letter can name only part of a sketch, so the painter says its reading back in one line and builds on that reading while waiting.
 
-Check: untestable: how a thread confirms a pick
+Check: untestable: how the painter confirms a pick
 
 ## d258
 
@@ -443,7 +443,7 @@ Check: untestable: how a thread confirms a pick
 
 For example a word about grain can mean more of it or less; one question costs less than a pass built the wrong way.
 
-Check: untestable: how a thread asks
+Check: untestable: how an unclear direction is asked about
 
 ## d260
 
@@ -455,7 +455,7 @@ Check: untestable: how an agent reads the web
 
 ## d261
 
-**CI artifacts are fetched only from storage hosts the network allows; before asking for another, the thread explains what, why and where.** Features: none.
+**CI artifacts are fetched only from storage hosts the network allows; a request for another explains what, why and where.** Features: none.
 
 An unexplained network request is declined; an explained one can be allowed.
 
@@ -465,9 +465,9 @@ Check: untestable: network settings of a cloud session
 
 **Content drafts (a tune, a name, a picture) go to the maintainer on a tap-to-play pick board in the Claude app, and the option picked is the maintainer's approval of that draft.** Features: none.
 
-A board offers a few options to play or look at; the thread records the pick (for a piece, its `status` becomes `approved` and the pull request names the board), and the preview tool (d025) stays the other way to approve. An agent never approves on its own. Draft tunes, a character's too, never play in the student build: a production build holds approved pieces only.
+A board offers a few options to play or look at; the pick is recorded (for a piece, its `status` becomes `approved` and the pull request names the board), and the preview tool (d025) stays the other way to approve. An agent never approves on its own. Draft tunes, a character's too, never play in the student build: a production build holds approved pieces only.
 
-Check: untestable: how a thread offers drafts; the build side is held by d025
+Check: untestable: how drafts are offered; the build side is held by d025
 
 ## d275
 
@@ -513,24 +513,24 @@ Check: untestable: a review step of the work
 
 ## d322
 
-**The architect sweeps once a day, small and rotating.** Features: none.
+**A sweep runs once a day, small and rotating.** Features: none.
 
 Each day's sweep takes one focus from the rotation: code and doc smells and dead content (what nobody used is deleted, d151), token and speed cost (the size of `CLAUDE.md` and the read-first lists, hooks, CI time, model and effort fit of agents), and a targeted ergonomics review of the screens built since the last sweep (cheap, word-bounded reviewer agents, one per feature, d293). Clear small engineering fixes go in a pull request that merges on green CI; game, look and control questions go to the maintainer, briefly, with a picture. A sweep that finds nothing says so in one line. The sweep's own cost stays small: no sweep reads a whole area, and what a daily sweep keeps finding twice becomes a test or a check.
 
-Check: untestable: a routine of the architect
+Check: untestable: a daily routine
 
 ## d339
 
 **A feature is done only when a student can reach it from the menu, proven by an end-to-end test that starts at the menu.** Features: none.
 
-Merged is not done: a thread reports "done" only once the end-to-end test walks from the main menu to the feature and its criteria hold there. Until then the report says "merged, not yet reachable" and names what is missing.
+Merged is not done: "done" is reported only once the end-to-end test walks from the main menu to the feature and its criteria hold there. Until then the report says "merged, not yet reachable" and names what is missing.
 
 Check: untestable: a rule of the work (the end-to-end tests of each feature start at the menu)
 
 ## d340
 
-**Threads are sized to the job, restart after five failed tries, name their agents and mark every completion.** Features: none.
+**Threads are sized to the job and restarted after five failed tries; every agent is named and every completion marked.** Features: none.
 
-The model and effort fit the job: Haiku low for mechanical work (renames, doc tidying, lookups), Sonnet medium for ordinary features, tests, reviews and investigations, Opus high for multi-file design or refactors, hard bugs, architecture and planning; max only when the maintainer asks. A running thread is never resized: it is restarted from a short handoff. After about five failed tries on the same detail a thread stops and writes the handoff (goal, what failed, what was ruled out, branch state) and a fresh thread takes over, one size up if the model was the limit. A big ask goes to a planner thread (Opus, high) that writes the pieces, their order, dependencies and sizing. Every subagent call names its model and effort in the report, and every completion is a short reply with a ticked checklist line, never silent progress. When auto mode blocks a ready-for-review or a merge, the thread asks for a plain "go" and waits.
+The model and effort fit the job: Haiku low for mechanical work (renames, doc tidying, lookups), Sonnet medium for ordinary features, tests, reviews and investigations, Opus high for multi-file design or refactors, hard bugs, architecture and planning; max only when the maintainer asks. A running thread is never resized: it is restarted from a short handoff. After about five failed tries on the same detail, work stops and the handoff is written (goal, what failed, what was ruled out, branch state) and a fresh thread takes over, one size up if the model was the limit. A big ask goes to a planner thread (Opus, high) that writes the pieces, their order, dependencies and sizing. Every subagent call names its model and effort in the report, and every completion is a short reply with a ticked checklist line, never silent progress. When auto mode blocks a ready-for-review or a merge, a plain "go" is asked for and awaited.
 
 Check: untestable: a rule of the work

@@ -20,7 +20,7 @@ The game is a barrel: it holds only as much as its shortest stave (d283). Each a
 | Reading and playing | ft_0_05 to ft_0_09, ft_0_11 to ft_0_13, ft_0_15, ft_0_16, core_01, core_03, core_10, core_13, ft_1_11, ft_1_12, ft_1_35 | 86 | rhythm practice (the v18 save round); the autotrainer and the beat helpers designed, held for the maintainer's word |
 | Progress and rewards | ft_0_10, ft_1_09, ft_1_13 | 97 | earned trophies (Later) |
 
-The architect's working tool (roadmap questions are the architect's to decide). Each release is a GitHub milestone (R1 to R5, `Later pool`); when a grouping changes, change this file and the milestone together. Tracking rules: [merging.md](merging.md).
+The working tool for the roadmap (roadmap questions are decided under AX-3). Each release is a GitHub milestone (R1 to R5, `Later pool`); when a grouping changes, change this file and the milestone together. Tracking rules: [merging.md](merging.md).
 
 A release's work is the open issues in its milestone plus every doc tag carrying its release, `TODO(<role>, R2)` and the like (d116, [todo-tags.md](../automation/todo-tags.md#finding-work)); the release is the roadmap tag on a tag. Each release lists its content (feature ids), its gate in, its exit and what only the maintainer can do (the real EZ-220, playtests, approvals). **One release = at most one profile save bump** (d069). No dates: order and gates matter, the calendar does not. Order: R1, R2, R3, R4, R5; the Later pool takes items any time after their gate. Three tracks feed the releases: hardware (EZ-220 spike, key lights, EZ-220 sounds), art (sprite toolkit, characters, tiles) and groundwork (refactors that keep the code from working against the next release).
 
@@ -33,7 +33,7 @@ Open work is a doc tag (d116). Count a release's work with the grep in [todo-tag
 | Release | Open |
 |---|---|
 | R1 | **Done** |
-| R2 | **Open now.** About 190 tags (painter and architect); count them with the grep above. The open work, by area, is the R2 table below |
+| R2 | **Open now.** About 190 tags (the painter's among them); count them with the grep above. The open work, by area, is the R2 table below |
 | R3 | ft_1_21 (challenges with characters, d129), each character's learn, practise, show in the scenes of ft_1_19, the admin settings page, four character songs, harder challenge defaults, EZ-220 sounds; per-piece XP built, try-out open |
 | R4 | "Living characters" (d132): the phrase book, the knowledge layer, question and answer, the birth month (ft_1_22, ft_1_23) |
 | R5 | the cold start (the pictures' weight), the world (open, d112) |
@@ -140,7 +140,7 @@ Built in R2 so far: practice analysis (core_10), Tempo note lengths and the foll
 | rhythm clock, USB drum kit | rhythm practice done; a drum kit tested (needs human) | Zones as a list (R2) make the kit cheap |
 | ft_Y_14 seasonal and holiday looks for Keri's scenes | ft_1_14 built | Layers on the day phase through `sceneLook` (d097); weigh a seasonal public-domain piece first (AX-0) |
 | EZ-220 command keys (hold an edge key, [key] labels on buttons, mode indicator), record in tempo | recording by playing done; a spec with the maintainer | the vim keys (ft_1_02e) can read its latched mode |
-| earned trophies, medals, paintings in the room; piano upgrades with rank | the rank diploma done; an architect design pass (earned only, AX-2) | Awards as content, derived from progress so no save bump if possible |
+| earned trophies, medals, paintings in the room; piano upgrades with rank | the rank diploma done; a design pass (earned only, AX-2) | Awards as content, derived from progress so no save bump if possible |
 | Android tablets | the maintainer decides | Reopens hosting: Web MIDI needs a secure context, a tablet on the LAN is not `localhost` (HTTPS, PWA) |
 | ft_Y_07 content packs | none | Drops cloud sync (d068); file-based packs and save export/import only; the feature file changes when it is planned |
 
@@ -152,4 +152,4 @@ Built in R2 so far: practice analysis (core_10), Tempo note lengths and the foll
 | Playtest after each release | the next release's priorities | the maintainer |
 | The 0.1b zip run once on a Windows PC | the 0.1b draft release ([release.md](../release.md)) | the maintainer |
 | One photo of a printed sheet read through Import (ft_Y_18 step 0) | the teacher's phone (R3) | the maintainer |
-| One save bump per release (d069) | parallel save work in each release | architect watches |
+| One save bump per release (d069) | parallel save work in each release | each `[save]` pull request |

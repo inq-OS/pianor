@@ -29,4 +29,4 @@ The level is a number on the toolbar; the room shows it as something to earn and
 
 Work tags ([todo-tags.md](../automation/todo-tags.md)); the closed issue in brackets keeps the earlier discussion.
 
-- IDEA(Later): the room fills with earned trophies, statues and paintings, and the piano upgrades with rank (old upright, good upright, grand). Earned only and never taken away (AX-2); rewards that point at music, such as a composer's statue after their pieces (AX-0); awards as content derived from progress; free packs first. Needs the architect's design pass and the painter.
+- IDEA(Later): the room fills with earned trophies, statues and paintings, and the piano upgrades with rank (old upright, good upright, grand). Earned only and never taken away (AX-2); rewards that point at music, such as a composer's statue after their pieces (AX-0); awards as content derived from progress; free packs first. Needs a design pass and the painter.

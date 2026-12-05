@@ -38,7 +38,7 @@ All AX-3 provisional until built and tried; numbers are content, not code.
 
 ## Parts
 
-- TODO(R3): a wrong key's onset counted for rhythm (core_12.AC2's last words): `WrongNoteJudged` carries no timing, so today only the notes pressed right (first try or later) give onsets. Needs a judge event change (`docs/futureproofing.md` 1.3, the event version as in d093): ask the architect first.
+- TODO(R3): a wrong key's onset counted for rhythm (core_12.AC2's last words): `WrongNoteJudged` carries no timing, so today only the notes pressed right (first try or later) give onsets. Needs a judge event change (`docs/futureproofing.md` 1.3, the event version as in d093), decided first.
 - The wrong key's onset (the first tag above) is approved as an optional field on `WrongNoteJudged` ([d325](../decisions/game.md#d325)).
 - ft_1_26 (released early): the teacher's first screen reads this feature's statuses (ft_1_26); the query part is tagged there.
 - Later (stage 3): requirement rules per bar and hand with AND/OR, the test, spaced repetition and the memory trainer.

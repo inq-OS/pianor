@@ -146,7 +146,7 @@ export const BRANCH_INK = { bark: [C.brownDark, C.brown, C.brownLight], line: C.
 
 /**
  * Puuvaim's singing branch (`singing-branch`, the fourth rung): a twig of his own tree, aslant, three oak leaves on it,
- * and two notes rising from it, for it hums the tree's tunes. The architect's plain first picture (ft_1_21's painter tag).
+ * and two notes rising from it, for it hums the tree's tunes. A plain first picture (ft_1_21's painter tag).
  */
 export function singingBranch(): Bitmap {
   const out = createBitmap(ITEM_SIZE.width, ITEM_SIZE.height);
@@ -177,7 +177,7 @@ export const SEED_INK = { seed: [C.goldDark, C.gold, C.goldLight], line: C.orang
 /**
  * Puuvaim's seed of life (`seed-of-life`, the top rung: the whole song, ft_1_32 slice 4): a golden seed with a green
  * sprout of two leaves rising from it, and points of light around it, the thing all the tree's gifts came from.
- * The architect's plain first picture; the painter's tag for the finer one is in ft_1_21.
+ * A plain first picture; the painter's tag for the finer one is in ft_1_21.
  */
 export function seedOfLife(): Bitmap {
   const out = createBitmap(ITEM_SIZE.width, ITEM_SIZE.height);

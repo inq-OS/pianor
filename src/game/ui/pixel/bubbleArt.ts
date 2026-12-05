@@ -8,7 +8,7 @@ import { C } from './palette';
  * a plate only cut into it, a dark line all round with a lighter line beside it; pictures pale, gold for what is on.
  * The bubble's plates have no dark line and are drawn 85% solid over the staff.
  * Everything here is in layout cells and sized to `src/core/layout/bubble.ts`: an option 20 x 20 on a ring of radius 28, a choice 18 x 18 on
- * the outer ring, a strip cell 30 x 15, the strip 17 rows. The architect's layout places them; this file only paints.
+ * the outer ring, a strip cell 30 x 15, the strip 17 rows. The layout places them; this file only paints.
  *
  * Original, drawn for this project. The backpack follows the shape of the Kenney 1-Bit Pack's backpack (CC0,
  * kenney.nl/assets/1-bit-pack), redrawn in colour with the kit's ink outline (d084, `docs/assets.md`).

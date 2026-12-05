@@ -1,10 +1,10 @@
 # The curriculum, from core to usable
 
-The architect's plan for making the curriculum programme ([program-curriculum.md](../../../docs/architect/program-curriculum.md)) usable end to end. **Usable** means a player, a teacher or a power user reaches it from the menu in the running game, proven by an end-to-end test that starts at the menu; merged core code is not usable on its own.
+The plan for making the curriculum programme ([program-curriculum.md](../../../docs/architect/program-curriculum.md)) usable end to end. **Usable** means a player, a teacher or a power user reaches it from the menu in the running game, proven by an end-to-end test that starts at the menu; merged core code is not usable on its own.
 
 The core slices of core_14, core_15 and core_16 are built; what a person can reach today is the road of the teacher's piece list, the skill chart, and Kiur asking the three written lessons' cards. Each piece below is one pull request, failing test first, with `npm run check:ci`, `npm run test:e2e:affected`, the before-pr skill and a fresh reviewer; a piece that adds or moves a control has the ergonomics review (d293). Screens are plain, in the application layer (d338: `STAFF_FONT`, sharp symbols), every choice a child makes shown as a picture, every commit previewed (d286); the painter dresses them later.
 
-Sizing names the model and effort a fresh thread would take the piece with (the coordinator's sizing rule).
+Sizing names the model and effort a fresh thread would take the piece with (d340).
 
 ## Phase 1: what the core holds, reachable
 
@@ -12,7 +12,7 @@ Sizing names the model and effort a fresh thread would take the piece with (the 
 |---|---|---|---|---|---|
 | 1 | **The teacher assigns a plan.** A Plans button on the teacher's toolbar opens a page in the register: the shipped plans as small roads, the player's plans and assignments listed; a whole plan is given with opening day, due day, priority and grading as step buttons, the player's road drawn before it is kept; an assignment can be taken back. | core_16 slice 2, ft_1_26, ft_1_45 | - | Opus, high | the teacher gives the lesson book's plan; the player's wall chart and road show its three lessons |
 | 2 | **The test screen.** A test node and a tested link open a check: items drawn from the spec's topics through the lessons' generators, answered on the keys, first tries and answer time counted, no countdown; `addTestResult` keeps it; the road draws `Road.tests` as gates on the links; test specs ship in content. | core_16 slice 3, core_14.AC7, ft_1_45 rule 4 | 1 | Opus, high | a player passes a test on the road and the node after it turns ready |
-| 3 | **A beginner's plan with a milestone.** A second shipped template (lessons, level 1 and 2 pieces, a test on a link, a milestone with a prize from the items catalogue); `PlanRefs.prizes` from `content/items/items.json`; the prize's tooltip names what was played (`earnedBy` beside the item, a save change only if it cannot be avoided). `AX-3 provisional:` until the architect's year 1 plan replaces it. | core_16 slice 3 and 4, ft_1_20 | 1, 2 | Sonnet, medium | a player who finishes the plan finds the prize in the backpack, its tooltip naming what was played |
+| 3 | **A beginner's plan with a milestone.** A second shipped template (lessons, level 1 and 2 pieces, a test on a link, a milestone with a prize from the items catalogue); `PlanRefs.prizes` from `content/items/items.json`; the prize's tooltip names what was played (`earnedBy` beside the item, a save change only if it cannot be avoided). `AX-3 provisional:` until the base course's year 1 plan replaces it. | core_16 slice 3 and 4, ft_1_20 | 1, 2 | Sonnet, medium | a player who finishes the plan finds the prize in the backpack, its tooltip naming what was played |
 | 4 | **The starter.** On the Plans page: who (age band, level), how many weeks and the goal as pictures; the nearest template drawn as a road; the copy kept as the player's own plan and assigned only on a press. | core_16 slice 4 (AC7) | 1, 3 | Sonnet, medium | the teacher starts a plan from three pictures and the player's road shows the copy |
 | 5 | **Assignments in the room.** The telephone rings through `telephoneCall` and a lesson's call opens the lesson; Kiur says `assignedReminder` in a line of his own (string keys, Estonian); the road reads `dueDays`. | core_16 slice 2, ft_1_34, ft_1_27 | 1 | Sonnet, medium | an assigned lesson rings the telephone, its answer opens the lesson, and Kiur reminds of a due node |
 | 6 | **The road's last nodes.** A review node opens Kiur's asking with its topics' due cards; Kiur offers the suggested node in the room (ft_1_45 rule 5). | ft_1_45, ft_1_46 | 1 | Sonnet, medium | a review node on the road opens the cards; Kiur's offer opens the suggested node |
@@ -31,7 +31,7 @@ Sizing names the model and effort a fresh thread would take the piece with (the 
 
 The studio page (ft_1_43, d328: a plain DOM and SVG page), the studio document and the teacher's own pieces (core_17 slice 3) and the marks on keys and staff (ft_1_44). Its slice 0, the previews of its desks, comes first; the teacher's pages of phase 1 stay as the in-game way to assign, mark and add cards.
 
-## Where it stands (handed to the architect)
+## Where it stands
 
 Pieces 1 to 11 are merged, each reached from the menu in its end-to-end test (11, Kiur's second visit in a scene, by the door and the map).
 
@@ -41,5 +41,5 @@ Pieces 1 to 11 are merged, each reached from the menu in its end-to-end test (11
 
 ## Not here
 
-- The base course's year 1 as a plan waits on the architect's mapping of its strands to topic ids ([base-curriculum.md](../../../docs/architect/base-curriculum.md) section 3).
+- The base course's year 1 as a plan waits on the mapping of its strands to topic ids ([base-curriculum.md](../../../docs/architect/base-curriculum.md) section 3).
 - Hardware checks and playtests (`NEEDS-HUMAN`), and the painter's dressing of every new page.

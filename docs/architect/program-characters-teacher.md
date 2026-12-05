@@ -52,7 +52,7 @@ The parts of the programme are named by their features; what is done is in each 
 
 ## Appendix: contracts
 
-Written by the architect. This appendix is the source: the code in `src/core/` follows it, and a contract changes only through the architect (a `TODO` tag). The names, fields and meanings are binding; file paths, helper functions and the zod spelling are free to choose. Decisions: [d136](../decisions/saves.md#d136) (the save as documents), [d137](../decisions/stack.md#d137) (scenes as data, walkers on the map), [d138](../decisions/game.md#d138) (the difficulty scale), [d139](../decisions/game.md#d139) (the curriculum model), [d140](../decisions/game.md#d140) (the teacher's role, gate and requests).
+This appendix is the source: the code in `src/core/` follows it, and a contract changes here first (a `TODO` tag). The names, fields and meanings are binding; file paths, helper functions and the zod spelling are free to choose. Decisions: [d136](../decisions/saves.md#d136) (the save as documents), [d137](../decisions/stack.md#d137) (scenes as data, walkers on the map), [d138](../decisions/game.md#d138) (the difficulty scale), [d139](../decisions/game.md#d139) (the curriculum model), [d140](../decisions/game.md#d140) (the teacher's role, gate and requests).
 
 ### A.1 Rules for every contract
 

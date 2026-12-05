@@ -244,7 +244,7 @@ pre{white-space:pre-wrap;font-size:.8rem;margin:.3rem 0 0}
 </style>
 <main>
 <h1>Piece review board</h1>
-<p class="sub" id="sub">Look, listen, then pick. Approve puts a piece in the student's game once a thread records your picks.</p>
+<p class="sub" id="sub">Look, listen, then pick. Approve puts a piece in the student's game once your picks are recorded.</p>
 <div class="tally" id="tally"></div>
 <div id="list"></div>
 <div id="refused"></div>

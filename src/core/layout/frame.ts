@@ -75,7 +75,7 @@ export interface FrameOptions {
   toolbar?: boolean;
   /**
    * The screen paints every row itself (the main menu, ft_1_07: its picture and its own board of plates): no toolbar, no
-   * vine and no band, whatever `band` says. AX-3 provisional: asked of the architect (d088 has a toolbar on every screen).
+   * vine and no band, whatever `band` says. AX-3 provisional (d088 has a toolbar on every screen).
    */
   whole?: boolean;
   /**

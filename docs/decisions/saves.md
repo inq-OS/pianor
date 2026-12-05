@@ -163,4 +163,4 @@ Check: `tests/progression/saveDocuments.test.ts` "export then import on another 
 
 Each browser address keeps its own saves (d244); the players are usually on the other address and move over with the admin Export and Import.
 
-Check: untestable: how a thread answers a report of missing players
+Check: untestable: how a report of missing players is answered

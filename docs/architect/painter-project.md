@@ -79,17 +79,17 @@ The next work is to overhaul all existing screens to the agreed MI2-like style. 
 | Admin | `admin`, `adminGate`, `adminPassword` | plain | probably none: a parent's tool, not the student's world |
 | Dev only | `staff-demo`, `art-demo` | plain | none |
 
-The groups are the architect's reading of the code, not a decision. **The painter's first step is its own inventory:** a screenshot of every screen as it is today, in one sheet, with a proposal per group, for the maintainer to mark.
+The groups are a reading of the code, not a decision. **The painter's first step is its own inventory:** a screenshot of every screen as it is today, in one sheet, with a proposal per group, for the maintainer to mark.
 
 ### To ask the maintainer before painting
 
 Question 3 (the actions) is answered: [ft_1_20](../features/ft_1_20-action-and-inventory-strip.md), [d282](../decisions/game.md#d282); the painter draws the bubble, the strip, the backpack and their pictures, the architect their functions. Question 5 is being answered scene by scene (the docks, the crossroads, the garden). The painter's time goes to new scenes and their kit; the staff screens and the lists have only the warm wood (d118).
 
-- TODO(painter, R2): the inventory sheet (a screenshot of every screen as it is today, with a proposal per group), then the maintainer's answers to: (1) which groups get a painted picture and which only a painted frame, ground and buttons; (2) the manner of the next interior (one small trial of each side by side, art-direction.md section 3); (6) the order. The architect's proposal for the order: the kit every screen shares on one trial screen (the menu); then the screens the student sees most, by play order (profiles, menu, pieces, practice's frame, results); then places; then the rest.
+- TODO(painter, R2): the inventory sheet (a screenshot of every screen as it is today, with a proposal per group), then the maintainer's answers to: (1) which groups get a painted picture and which only a painted frame, ground and buttons; (2) the manner of the next interior (one small trial of each side by side, art-direction.md section 3); (6) the order. The proposed order: the kit every screen shares on one trial screen (the menu); then the screens the student sees most, by play order (profiles, menu, pieces, practice's frame, results); then places; then the rest.
 
 ### What the code needs before many screens are painted
 
-| Need | State (architect) |
+| Need | State |
 |---|---|
 | One drawing, four palettes, packed once | Not possible as hoped: the hours differ in their pixels (shadows, lit sides), not only in palette. Five pictures now take 6.6 MB of a 7.1 MB game file, all loaded at start-up. The cut is to load them per picture and hour instead: `TODO(R2)` in ft_1_24 |
 | `art:render`, `art:check` and the rules' test learn each new picture | Holds: `tools/art/pictureRules.test.ts` fails for a picture the build paints that is not in `tools/art/pictures.ts` |

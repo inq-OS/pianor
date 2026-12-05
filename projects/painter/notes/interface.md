@@ -1,6 +1,6 @@
 # The action and inventory band: the painter's notes
 
-The interface follows the classic LucasArts style: a 3x3 grid of buttons and items, with the same principle used to place buttons and features (the piece maker's markups, ties, pp and ff work like inventory items). The architect's spec is `docs/features/ft_1_20-action-and-inventory-strip.md` (d115); the painter's work is tagged there (`TODO(painter, R2)` under its TODO heading: the kit and the item pictures in the game) and under [TODO](#todo) at the end of these notes (d116, `docs/automation/todo-tags.md`). The architect builds the functions (the `TODO(R2)` tags in the same file).
+The interface follows the classic LucasArts style: a 3x3 grid of buttons and items, with the same principle used to place buttons and features (the piece maker's markups, ties, pp and ff work like inventory items). The spec is `docs/features/ft_1_20-action-and-inventory-strip.md` (d115); the painter's work is tagged there (`TODO(painter, R2)` under its TODO heading: the kit and the item pictures in the game) and under [TODO](#todo) at the end of these notes (d116, `docs/automation/todo-tags.md`). The architect builds the functions (the `TODO(R2)` tags in the same file).
 
 Pictures are in the painter's local folder, never in git (d223).
 

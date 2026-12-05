@@ -71,7 +71,7 @@ export interface ProfilesData {
  * screen paints every row itself. Choosing a player makes them active and opens their room (`ProfileDashboardScene`).
  * Rules are in `ProfileService`; this scene only draws and calls it.
  *
- * AX-3 provisional (asked of the architect): the keyboard opens the list of own pieces as the piece maker's
+ * AX-3 provisional: the keyboard opens the list of own pieces as the piece maker's
  * button did, and the gear opens a small menu, until the bare piano and the settings before a player is picked are built.
  */
 export class ProfilesScene extends PixelScene {

@@ -404,7 +404,7 @@ Check: `src/game/ui/lettering/lettering.test.ts` "draws every letter of both lan
 
 The painted world is the reason the student comes back (AX-2): students practise to open new places and characters, so a proposal to trade art work for other work is answered with this rule; the barrel (roadmap) still keeps art level with the other areas rather than ahead of them.
 
-Check: untestable: a priority, held by the roadmap and the architect's reviews.
+Check: untestable: a priority, held by the roadmap and the reviews.
 
 ## d338
 

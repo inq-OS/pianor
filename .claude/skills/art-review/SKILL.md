@@ -37,7 +37,7 @@ For a small change (`paint-a-scene` section 0: one thing in a picture already sh
 
 - The folder holds the `art:diff` sheet (`test-logs/art/<picture>-diff.png`, copied in) and `request.md` with the pull request or pass, the picture, the thing changed and its artist's note, what `art:diff` printed, and the decided rules about that thing. No renders of the whole picture, no screenshots.
 - Start the reviewer with `model: "sonnet"`, `effort: "medium"` and the prompt "light review: read request.md". It reads the note and the rules it names, opens only the diff sheet, and writes a `review.md` of at most 20 lines.
-- **The gauge and the trace check still run** (`review.py`, section 3, by the thread before starting the reviewer): the script is cheap and keeps d122 whole, also for a drift of many small changes. The reviewer reads `gauge.md`'s numbers and opens no `beside-*.png`; those sheets go to the maintainer (d228).
+- **The gauge and the trace check still run** (`review.py`, section 3, before the reviewer starts): the script is cheap and keeps d122 whole, also for a drift of many small changes. The reviewer reads `gauge.md`'s numbers and opens no `beside-*.png`; those sheets go to the maintainer (d228).
 - The review still gives one of the three verdicts and the five headings (d122), a heading with nothing to note saying so in one line.
 
 A light review costs about a tenth of a full one: a Sonnet run that opens one sheet of a few hundred tokens and reads two pages and the gauge's table, against an Opus run that reads the art direction, the atlas notes and the photographs and opens every hour at full size.
@@ -63,7 +63,7 @@ Until the maintainer answers the calibration sheet, the score is uncalibrated: M
 ## 4. Post
 
 1. **On the pull request:** one comment-type review on the head SHA with the body of `review.md` and the footer below. GitHub MCP `pull_request_review_write` (method `create`, event `COMMENT`, `commitID` the head SHA, the body). Never approve or request changes: the verdict is advice.
-2. **In the thread:** the verdict line, the main thing to change, and the `beside-*.png` sheets attached, with the pictures of the pass.
+2. **In the reply:** the verdict line, the main thing to change, and the `beside-*.png` sheets attached, with the pictures of the pass.
 3. **A trace-check hit:** name it first in both places, with the reference id and how ours was painted; it does not block (d320).
 
 Footer, at the end of every review body:

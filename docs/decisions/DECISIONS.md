@@ -149,7 +149,7 @@ An entry says only what holds now (d151): a later decision that changes one rewr
 | [d163](notation.md#d163) | Triplets are written `(3`, kept in the chart as `tuplets` with each note's played length, and drawn at their written value | core_09 |
 | [d164](notation.md#d164) | Two voices in one hand: ABC `&` overlay to voice 2, stems by voice, one step per tick | core_09, core_01, core_02 |
 | [d165](workflow.md#d165) | Requirements live in the repo: whatever the maintainer decides in any project is written there as a plain rule in the same session, so every project sees it |  |
-| [d166](workflow.md#d166) | Every thread approves and merges its own pull requests once its checks pass; no pull request waits for the maintainer, who tries things once they are on main |  |
+| [d166](workflow.md#d166) | A pull request merges once its checks pass; none waits for the maintainer, who tries things once they are on main |  |
 | [d167](workflow.md#d167) | A slow test is made cheaper before any timeout is raised |  |
 | [d168](play.md#d168) | Learning a piece is perfect runs: bar by bar in 4-bar chunks, each chunk tested, then the joins, then the whole piece | ft_1_32 |
 | [d169](game.md#d169) | Every character in `content/characters/` keeps the character rules of d270 to d274, checked by one pure function | ft_1_21, ft_1_22 |
@@ -167,11 +167,11 @@ An entry says only what holds now (d151): a later decision that changes one rewr
 | [d181](workflow.md#d181) | Requests to outside sites use a neutral client name; the maintainer's e-mail address and the people of Keri never go into a file |  |
 | [d182](workflow.md#d182) | After a green CI run and the merge word, a later commit that only touches docs or mail merges without a new run |  |
 | [d183](workflow.md#d183) | The painter works in big chunks, one scene or one overhaul per pull request, and shows the maintainer pictures to pick from |  |
-| [d184](workflow.md#d184) | Threads keep taking the roadmap's items without asking between them, and items that do not overlap run in parallel threads |  |
-| [d185](workflow.md#d185) | A change the maintainer asks for in a thread is done in that thread's pull request; debt found on the way is fixed in scope or written as one tag |  |
+| [d184](workflow.md#d184) | The roadmap's items are taken one after another without asking between them, and items that do not overlap run in parallel threads |  |
+| [d185](workflow.md#d185) | A change the maintainer asks for during a piece of work is done in that work's pull request; debt found on the way is fixed in scope or written as one tag |  |
 | [d186](workflow.md#d186) | After a merge the maintainer is pointed to `main`, and a force-pushed or restarted branch is always said |  |
 | [d187](workflow.md#d187) | A side question in the chat is answered in the chat without a new thread |  |
-| [d188](workflow.md#d188) | A thread whose branch is held by a pull request waiting on someone else puts its next item on `<branch>-<topic>` |  |
+| [d188](workflow.md#d188) | When a branch is held by a pull request waiting on someone else, the next item goes on `<branch>-<topic>` |  |
 | [d189](game.md#d189) | Screens say each thing once: no text that repeats a picture, no hint lines, symbol buttons, and a set of options is one cycling button; every grade is five stars |  |
 | [d190](game.md#d190) | At most eight players, each with a unique name; the admin unlocks with the password for 30 minutes and can lock again by hand |  |
 | [d191](game.md#d191) | The book in the player's room stays hidden; everything goes through the piano |  |
@@ -181,7 +181,7 @@ An entry says only what holds now (d151): a later decision that changes one rewr
 | [d196](notation.md#d196) | The note-length helper is a ghost head on each held beat (A) and a thin band to the end of the sound (B), switched per hand | ft_1_11 |
 | [d197](play.md#d197) | An admin setting picks the piano sound: full, light or the EZ-220 itself; full stays the default until the maintainer has listened |  |
 | [d198](workflow.md#d198) | No labels route work between roles or wait on the maintainer; the only working labels are `ci:e2e` and `ci:visual`, which ask CI for extra jobs |  |
-| [d199](workflow.md#d199) | The architect deletes once a month what nobody read or used, and keeps the roadmap ordered by gates with no dates |  |
+| [d199](workflow.md#d199) | What nobody read or used is deleted once a month, and the roadmap is kept ordered by gates with no dates |  |
 | [d200](workflow.md#d200) | A question the axioms do not settle is decided under AX-3 and marked, never waited on, except a step that cannot be undone |  |
 | [d201](workflow.md#d201) | Only the maintainer approves a change to `docs/axioms.md`; each change comes as one pull request that names it and gets a ledger entry |  |
 | [d202](workflow.md#d202) | Only a person runs `npm run docs:verify`; agents never stamp a doc as re-read |  |
@@ -239,7 +239,7 @@ An entry says only what holds now (d151): a later decision that changes one rewr
 | [d257](workflow.md#d257) | When the maintainer picks a lettered sketch, the painter confirms which parts of it are meant before building |  |
 | [d258](workflow.md#d258) | When a direction can be read two ways, the agent asks which way before building |  |
 | [d260](workflow.md#d260) | A reference site that refuses automated readers is not retried or disguised; the agent asks the maintainer for the pictures instead |  |
-| [d261](workflow.md#d261) | CI artifacts are fetched only from storage hosts the network allows; before asking for another, the thread explains what, why and where |  |
+| [d261](workflow.md#d261) | CI artifacts are fetched only from storage hosts the network allows; a request for another explains what, why and where |  |
 | [d262](workflow.md#d262) | Content drafts (a tune, a name, a picture) go to the maintainer on a tap-to-play pick board in the Claude app, and the option picked is the maintainer's approval of that draft |  |
 | [d263](game.md#d263) | The knoll's tree spirit is Tammehaldjas, a folk spirit whose tunes are a runo-manner line, the first half of Frère Jacques and the opening of Greensleeves; the node that teaches a phrase piece first says that piece's about line | ft_1_22 |
 | [d265](saves.md#d265) | When players seem missing, first ask which address the game was opened on; never delete or overwrite saves to fix it |  |
@@ -297,7 +297,7 @@ An entry says only what holds now (d151): a later decision that changes one rewr
 | [d319](game.md#d319) | How loud the game's sounds are is a player's own preference, set on the settings book's Sound page, not with how a piece is learned | ft_1_40 |
 | [d320](art.md#d320) | A picture may match its reference as closely as it needs, a single element up to about 95 of 100; only the reference files and their pixels stay out | ft_1_18, ft_1_19, ft_1_24 |
 | [d321](art.md#d321) | A few names and titles are set in a display lettering of our own, smooth rather than pixel and painted with depth, in two sets of one broad-pen lettering; the game's name is drawn by hand | ft_1_07, ft_1_08, ft_1_20 |
-| [d322](workflow.md#d322) | The architect sweeps once a day, small and rotating |  |
+| [d322](workflow.md#d322) | A sweep runs once a day, small and rotating |  |
 | [d323](game.md#d323) | The choices a student feels in the middle of play are changed where the play is, not on the Settings screen | ft_1_20, ft_1_32, ft_0_16 |
 | [d324](game.md#d324) | The bubble is one ring of at most eight slots and has no second page | ft_1_20 |
 | [d325](game.md#d325) | The curriculum is a core system of four pure models (knowledge and evidence per topic, spaced recall, plans of nodes and links, lessons as a master with variants) that structures and suggests but locks nothing | core_14, core_15, core_16, core_17, ft_1_43, ft_1_44, ft_1_45, ft_1_46, ft_1_47, ft_Y_22 |
@@ -314,5 +314,5 @@ An entry says only what holds now (d151): a later decision that changes one rewr
 | [d337](play.md#d337) | Key lighting exists in the game only where the chosen keyboard can light keys: with an acoustic piano (a microphone) or a keyboard without lights, no screen, text, cost or teacher row mentions it | ft_Y_06, ft_0_06 |
 | [d338](art.md#d338) | Two layers decide the look of every text and symbol: the application layer is sharp, the adventure layer on top of it is pixel art | ft_1_48 |
 | [d339](workflow.md#d339) | A feature is done only when a student can reach it from the menu, proven by an end-to-end test that starts at the menu |  |
-| [d340](workflow.md#d340) | Threads are sized to the job, restart after five failed tries, name their agents and mark every completion |  |
+| [d340](workflow.md#d340) | Threads are sized to the job and restarted after five failed tries; every agent is named and every completion marked |  |
 <!-- /docs:index -->
