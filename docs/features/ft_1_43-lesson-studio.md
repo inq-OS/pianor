@@ -24,6 +24,7 @@ AX-0: the studio's measure is how fast a teacher turns an idea into something th
 7. **Live mode.** The teacher runs a lesson on the laptop with the student at the keyboard: the steps advance on the teacher's press (or on the student's played task), the teacher's notes show on a second window or the phone page (ft_Y_18), and a pen draws over the screen; a drawing can be kept into the step as marks. The pen has one plain exit, and while live mode is on a frame shows what the student's screen shows, so teacher-only notes never reach it.
 8. **Undo** for every edit, by step; nothing is lost on a closed tab (each change saved to the studio document as it is made, versions kept by core_17).
 9. **Print.** A plan prints as its board and a numbered outline; a lesson prints as its steps with pictures, for the teacher's folder.
+10. **The flow view.** Beside the filmstrip, a lesson can be seen and edited as a flowchart (core_17 rule 11): steps as boxes, decisions as diamonds with a right and a wrong arrow, an arrow dragged from a diamond's wrong side to any step (a recap), the guided steps' spotlight drawn on the step's picture. A loop that a decision does not break is refused and shown red, as on the plans desk. Sketched for the maintainer before it is built.
 
 ## Slices
 
@@ -35,6 +36,7 @@ AX-0: the studio's measure is how fast a teacher turns an idea into something th
 | 3 | The plans desk with the board, loop check, auto-arrange, templates and the starter | large |
 | 4 | The assigning desk and the reports | medium |
 | 5 | Live mode with the pen | medium |
+| 6 | The flow view, guided steps with the spotlight, asks and decisions (rule 10, core_17 rule 11) | large |
 
 ## Acceptance criteria
 
@@ -53,4 +55,5 @@ AX-0: the studio's measure is how fast a teacher turns an idea into something th
 
 ## TODO
 
+- TODO(R3): slice 6, the flow view (rule 10): its sketch to the maintainer before code.
 - TODO(R3): slice 1's lessons desk (rule 3): a new lesson, opening a lesson, its steps and blocks, Play this step in the lesson screen (AC2). The start page's second door, the starter, comes with the plans desk (slice 3).

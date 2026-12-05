@@ -25,6 +25,7 @@ AX-0: a variant can change words, pictures and help, never take away the playing
 8. **The teacher's own pieces.** A lesson can hold pieces written in the editor (`license: "NaN"`, private, never committed, never in the common piece book); they are kept in the studio document with the lesson, open only from it, and give evidence like any piece.
 9. **Where it lives.** Shipped lessons in `content/lessons/` (format 2, words through string keys with Estonian); the teacher's lessons, variants, plans and own pieces in the per-install `studio` document (core_11), in the teacher's own words (not string keys). A teacher's copy of a shipped lesson is a master of its own with `from` naming the shipped lesson and version; when the shipped lesson gets a newer version, the studio offers its changes block by block beside the copy, never applied by itself.
 10. **Format 2** of `content/lessons/` replaces format 1 by a migration of the three shipped lessons, tested both ways (the runner plays the migrated lesson as before).
+11. **Guided steps and a flow (the maintainer's ask).** A teacher builds a lesson like Kiur's intro tour (ft_1_31): a `spotlight` block dims the screen but one boxed thing (the room, the staff, a key, a button), with the teacher's words, a sound or marks over it (the layout of `src/core/layout/spotlight.ts`). An `ask` block asks the student: play it on the keys, or pick the right one of three (pictures, notes or words, e.g. what step 1 called a thing). A step's way on is a decision: right goes to the next step, wrong goes to any step the teacher names (a recap of step 1, then back), so a lesson is a flow of steps and decision blocks, drawn and edited as a flowchart in the studio (ft_1_43 rule 10). The teacher decides every step and every arrow. `AX-3 provisional:` a wrong answer's loop runs at most twice, then the lesson goes on with the answer shown (AX-1: more repetitions, never a dead end); the student never loses anything for a wrong answer (AX-2.1).
 
 ## Slices
 
@@ -33,6 +34,7 @@ AX-0: a variant can change words, pictures and help, never take away the playing
 | 1 | Format 2 with blocks, conditions and flags; the migration of the three lessons; the runner reads format 2 | medium |
 | 2 | Variants as overlays, resolution, versions and stale texts, the short form | medium |
 | 3 | The studio document; the teacher's own pieces held by a lesson | medium |
+| 4 | Guided steps and the flow (rule 11): `spotlight` and `ask` blocks, a step's decision, the runner following it | medium |
 
 ## Built
 
@@ -54,5 +56,7 @@ AX-0: a variant can change words, pictures and help, never take away the playing
 - **core_17.AC6** A teacher's own piece held by a lesson opens only from that lesson and never shows in the piece book.
 
 ## TODO
+
+- TODO(R3): slice 4, guided steps and the flow (rule 11), after the lessons desk (ft_1_43 slice 1).
 
 - TODO(R3): the word limits of d304 are checked on the student's resolved result, not the master.
