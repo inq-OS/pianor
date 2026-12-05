@@ -54,7 +54,7 @@ AX-0: every card is answered on the keys from the staff or by ear. AX-1: a forgo
 
 - The format (`src/core/recall/teacherCards.ts`): a teacher card is `{ slug, topic, kind, ask }`, `kind` one of `name`, `play`, `hear`, `spot`, `ask` a generator the lessons already make (`step` with semitones and direction, or `majorScale`; `AX-3 provisional:` no others until core_17). `teacherCards` validates it against the topic graph (an unknown topic, kind, generator or args, a bad or repeated slug throws, naming the card) and makes ordinary `RecallCard`s, so the schedule, queue and credit treat them like a lesson's. `AX-3 provisional:` first due the day they are added.
 - Marked as the teacher's: the id is `teacher#<slug>` (`isTeacherCard`, `heldTeacherCards`), `AX-3 provisional:` so the saved shape does not change. `addTeacherCards` adds them as `addCards` does (a card held already keeps its schedule); `removeTeacherCards` removes only a teacher's card and leaves the review log, so nothing earned is lowered.
-- `ProfileService.keepTeacherCards` and `removeTeacherCards` keep or remove them for the active player, checked before any write. No screen calls them.
+- `ProfileService.keepTeacherCards` and `removeTeacherCards` keep or remove them for any player (the active one by default), checked before any write, and say whether they saved. The teacher's Cards page calls them (below).
 - Saves: no change of shape.
 
 ## Slice 4 as built

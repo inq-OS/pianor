@@ -211,7 +211,10 @@ export class TeacherCardsScene extends TeacherPage {
   private async remove(): Promise<void> {
     const card = this.asked;
     if (!card) return;
-    const ok = await this.save(() => contextOf(this).profiles.removeTeacherCards([card.id], this.player), t('teacher.cards.removed'));
+    const player = this.player;
+    const ok = await this.save(() => contextOf(this).profiles.removeTeacherCards([card.id], player), t('teacher.cards.removed'));
+    // the page left, or another player's: nothing to draw here
+    if (!this.scene.isActive() || this.player !== player) return;
     if (ok) this.asked = null;
     this.redraw();
   }
