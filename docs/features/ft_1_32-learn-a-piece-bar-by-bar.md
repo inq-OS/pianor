@@ -111,3 +111,4 @@ Weighed against the axioms; they stay as built until real runs of the student sa
 - TODO(builder, R3): the clef lifted at the learned moment keeps its place if the window is resized before the key that goes on; draw it again with the staff.
 - TODO(builder, R3): a piece learned before `learnedAt` was kept has none, so its bars never turn gold from later plays; backfill it (the day of its last run) if a screen ever shows the rewards of learned pieces.
 - TODO(painter, R2): redraw the book's clef of `src/game/practice/rewardNotes.ts` in the house manner, in the medal look of the prize column (`prizeGlyphs.ts`: solid medal, dark rim, a shine).
+- NEEDS-HUMAN: learn a piece bar by bar on the real EZ-220 with the student: the hands-together and hands-apart steps, resuming a half-learned piece, the three plays of the whole piece, and the tug afterwards.

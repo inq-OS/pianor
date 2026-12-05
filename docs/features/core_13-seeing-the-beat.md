@@ -44,3 +44,5 @@ Index: [FEATURES.md](FEATURES.md). The click of core_02 is heard; these helpers 
 - TODO(painter, Later): the beat lane's dots and wave in the house manner (`drawLane` in `StaffView.ts`); they are the builder's sketch.
 - TODO(builder, R2): a dot the wave lifts on the first line of the page rises into the paper's top edge and is cut by the frame (seen on the practice screen in a picture at 1920x1080); keep the lifted dot inside the sheet, or start the first line lower by the wave's height.
 - NEEDS-HUMAN: try the lane and the learning click with a student on the real keyboard: whether the wave is easy to follow while reading, between or above, and the 20% margin.
+- NEEDS-HUMAN: the long press that keeps a lane's bubble open on a real phone (only Chrome's phone emulation has been tried).
+- TODO(builder, R3): the beat lane has no undo for removing a lane, its tuning sliders show no number, and the tuning preview shows no difference for a lane that follows the click.
