@@ -1,0 +1,126 @@
+/**
+ * A lesson's source in format 2 (core_17 slice 1, rule 2 and rule 10): ordered steps, each a list of blocks (`say`, `note`,
+ * `staff`, `keys`, `sound`, `task`), every block with an optional condition (audience, levels, groups, players) and the flags
+ * `short` (in the short form) and `teacherOnly`. The shipped lessons are kept in it; format 1 migrates to it
+ * (`migrateLesson`), and a source reads back as the runner's six steps (`lessonFromSource`), so a lesson plays step for step
+ * as before. Variants, resolution by the conditions and the short form come with slice 2. Pure: no DOM, no engine.
+ */
+import { z } from 'zod';
+import type { Lesson } from './lesson';
+import { encompassesSchema, itemsSchema, keySchema, markSchema, PITFALL_REASONS } from './parts';
+
+/** Rule 7: the six steps of ft_1_39 and the three core_17 adds. */
+export const STEP_KINDS = ['show', 'copy', 'pitfall', 'try', 'playAlong', 'check', 'recap', 'listen', 'explain'] as const;
+export type StepKind = (typeof STEP_KINDS)[number];
+
+/** `AX-3 provisional:` the audiences a block may be for (the age bands of ft_1_23 by name). */
+export const AUDIENCES = ['child', 'teen', 'adult'] as const;
+
+/** Whom a block is for; absent, everyone. */
+const whenSchema = z.object({
+  audience: z.array(z.enum(AUDIENCES)).min(1).optional(),
+  levels: z.tuple([z.number().int().min(1), z.number().int().min(1)]).optional(),
+  groups: z.array(z.string().min(1)).min(1).optional(),
+  players: z.array(z.string().min(1)).min(1).optional(),
+}).strict();
+
+const flags = { short: z.boolean().optional(), teacherOnly: z.boolean().optional(), when: whenSchema.optional() };
+const notes = z.array(keySchema).min(1);
+
+/**
+ * A step's blocks: words said (a string key in a shipped lesson, d326), the teacher's own notes, notes drawn with their marks,
+ * keys lit, notes sounded (drawn or not), and the task the student plays (items made by a generator, how many, or the
+ * pitfall's reason; a task with neither plays the step's notes). `AX-3 provisional:` ft_1_44's marks join with that feature.
+ */
+export const blockSchema = z.discriminatedUnion('type', [
+  z.object({ type: z.literal('say'), text: z.string().min(1), ...flags }).strict(),
+  z.object({ type: z.literal('note'), text: z.string().min(1), ...flags }).strict(),
+  z.object({ type: z.literal('staff'), notes, marks: z.array(markSchema), ...flags }).strict(),
+  z.object({ type: z.literal('keys'), notes, ...flags }).strict(),
+  z.object({ type: z.literal('sound'), notes, shown: z.boolean(), ...flags }).strict(),
+  z.object({ type: z.literal('task'), items: itemsSchema.optional(), count: z.number().int().min(1).max(20).optional(), reason: z.enum(PITFALL_REASONS).optional(), ...flags }).strict(),
+]);
+export type Block = z.infer<typeof blockSchema>;
+
+export const lessonSourceSchema = z.object({
+  schemaVersion: z.literal(2),
+  id: z.string().regex(/^[a-z0-9-]+$/),
+  /** Rule 5: each save of a master is a new version. */
+  version: z.number().int().min(1),
+  topic: z.string().min(1),
+  needs: z.array(z.string().min(1)),
+  encompasses: z.array(encompassesSchema).optional(),
+  steps: z.array(z.object({ kind: z.enum(STEP_KINDS), blocks: z.array(blockSchema) }).strict()).min(1),
+}).strict();
+export type LessonSource = z.infer<typeof lessonSourceSchema>;
+
+type Format1 = Omit<Lesson, 'schemaVersion'> & { schemaVersion: 1 };
+
+/** A format 1 lesson as format 2, version 1: its six steps in order, each field a block. */
+export function migrateLesson(json: unknown): LessonSource {
+  const v1 = json as Format1;
+  const say = (line: string | undefined): Block[] => (line === undefined ? [] : [{ type: 'say', text: line }]);
+  return lessonSourceSchema.parse({
+    schemaVersion: 2,
+    id: v1.id,
+    version: 1,
+    topic: v1.topic,
+    needs: v1.needs,
+    ...(v1.encompasses === undefined ? {} : { encompasses: v1.encompasses }),
+    steps: [
+      { kind: 'show', blocks: [...say(v1.show.line), { type: 'staff', notes: v1.show.notes, marks: v1.show.marks }] },
+      { kind: 'copy', blocks: [{ type: 'task' }] },
+      { kind: 'pitfall', blocks: [...say(v1.pitfall.line), { type: 'staff', notes: v1.pitfall.notes, marks: v1.pitfall.marks }, { type: 'task', reason: v1.pitfall.reason }] },
+      { kind: 'try', blocks: [...say(v1.try.line), { type: 'task', items: v1.try.items }] },
+      { kind: 'playAlong', blocks: [...say(v1.playAlong.line), { type: 'staff', notes: v1.playAlong.notes, marks: v1.playAlong.marks }, { type: 'task' }] },
+      { kind: 'check', blocks: [...say(v1.check.line), { type: 'task', items: v1.check.items, count: v1.check.count }] },
+    ],
+  });
+}
+
+/**
+ * The runner's six steps read from a source (format 1's shape): each step's first `say` its line, its `staff` its notes and
+ * marks, its `task` the items, the count or the pitfall's reason. Throws, naming the step, when one the runner plays is
+ * missing or lacks what it needs. `AX-3 provisional:` blocks with a condition or `teacherOnly`, and the steps core_17 adds,
+ * are left to slice 2's resolution.
+ */
+export function lessonFromSource(source: LessonSource): Format1 {
+  const step = (kind: StepKind) => {
+    const found = source.steps.find((s) => s.kind === kind);
+    if (!found) throw new Error(`lesson ${source.id}: no ${kind} step`);
+    const plain = found.blocks.filter((b) => !b.teacherOnly && b.when === undefined);
+    const first = <T extends Block['type']>(type: T) => plain.find((b): b is Extract<Block, { type: T }> => b.type === type);
+    return { first, need: <T extends Block['type']>(type: T) => first(type) ?? fail(`lesson ${source.id}: the ${kind} step has no ${type}`) };
+  };
+  const line = (s: ReturnType<typeof step>) => s.first('say')?.text;
+  const show = step('show'), pitfall = step('pitfall'), tried = step('try'), along = step('playAlong'), check = step('check');
+  const staff = (s: ReturnType<typeof step>) => {
+    const b = s.need('staff');
+    return { notes: b.notes, marks: b.marks };
+  };
+  const showLine = line(show);
+  return {
+    schemaVersion: 1,
+    id: source.id,
+    topic: source.topic,
+    needs: source.needs,
+    ...(source.encompasses === undefined ? {} : { encompasses: source.encompasses }),
+    show: { ...(showLine === undefined ? {} : { line: showLine }), ...staff(show) },
+    pitfall: { line: needLine(source.id, 'pitfall', line(pitfall)), ...staff(pitfall), reason: pitfall.need('task').reason ?? fail(`lesson ${source.id}: the pitfall's task has no reason`) },
+    try: { line: needLine(source.id, 'try', line(tried)), items: tried.need('task').items ?? fail(`lesson ${source.id}: the try step's task has no items`) },
+    playAlong: { line: needLine(source.id, 'playAlong', line(along)), ...staff(along) },
+    check: {
+      line: needLine(source.id, 'check', line(check)),
+      items: check.need('task').items ?? fail(`lesson ${source.id}: the check step's task has no items`),
+      count: check.need('task').count ?? fail(`lesson ${source.id}: the check step's task has no count`),
+    },
+  };
+}
+
+function needLine(id: string, kind: StepKind, line: string | undefined): string {
+  return line ?? fail(`lesson ${id}: the ${kind} step says nothing`);
+}
+
+function fail(message: string): never {
+  throw new Error(message);
+}

@@ -3,8 +3,8 @@ id: "core_17"
 title: "Lesson sources and variants: one master lesson, many ways to teach it"
 scope: "Pure core: a lesson as ordered steps of blocks (words, notes, staff, keys, marks, sounds, tasks), each block with conditions (audience, level, group, player) and flags (in the short form, teacher only); variants as overlays on the master (hide, replace a text, add) that may build on another variant; resolution to what one student sees; versions with stale overrides flagged; the teacher's own pieces held by a lesson; the shipped lessons migrated from format 1"
 effort: "large"
-status: "planned: designed in the curriculum programme; nothing built"
-completeness: 0
+status: "slice 1 built: format 2 with blocks, conditions and flags; the three shipped lessons migrated and read back as before; variants, the short form and the studio document are next"
+completeness: 25
 depends_on: ["ft_1_39", "core_11", "ft_1_02b"]
 ---
 # core_17: Lesson sources and variants
@@ -34,6 +34,11 @@ AX-0: a variant can change words, pictures and help, never take away the playing
 | 2 | Variants as overlays, resolution, versions and stale texts, the short form | medium |
 | 3 | The studio document; the teacher's own pieces held by a lesson | medium |
 
+## Built
+
+- Slice 1: format 2 (`src/core/lessons/source.ts`): a lesson is its id, version, topic, needs, encompassing links and steps; a step is one of the nine kinds of rule 7 and a list of blocks (`say`, `note`, `staff` with its marks, `keys`, `sound`, `task` with its generator, count or the pitfall's reason), each with an optional condition (`audience`, `levels`, `groups`, `players`) and the flags `short` and `teacherOnly`. `migrateLesson` writes format 1 as format 2 (the shipped lessons were migrated by it, their format 1 files frozen in `tests/fixtures/lessons-v1/`), and `lessonFromSource` reads a source back as the runner's six steps; `loadLessons` takes either format. Tests: `source.test.ts` both ways, the lessons end to end.
+- `AX-3 provisional:` audiences by name (`child`, `teen`, `adult`); a block with a condition or `teacherOnly` is left out of the runner's steps until slice 2's resolution; ft_1_44's marks wait for that feature; the copy step is a task with no generator (it asks the Show step's notes back).
+
 ## Acceptance criteria
 
 - **core_17.AC1** The three shipped lessons migrate to format 2 and run step for step as before (end-to-end test of a whole lesson).
@@ -45,5 +50,4 @@ AX-0: a variant can change words, pictures and help, never take away the playing
 
 ## TODO
 
-- TODO(builder, R3): slice 1 with ft_1_39 slice 2, test first.
 - TODO(builder, R3): the word limits of d304 are checked on the student's resolved result, not the master.

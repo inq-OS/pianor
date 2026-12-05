@@ -126,7 +126,7 @@ describe('the help fades in Try (ft_1_39.AC4)', () => {
 });
 
 describe('the check and its medal (ft_1_39.AC5)', () => {
-  it(`ft_1_39.AC5 asks ${halfStep.check.count} items with no light, and all right the first time is gold`, () => {
+  it(`ft_1_39.AC5 asks ${lesson.check.count} items with no light, and all right the first time is gold`, () => {
     const run = runAt('check');
     expect(run.lit()).toEqual([]);
     run.press(on(wrongFor(run)));
@@ -135,7 +135,7 @@ describe('the check and its medal (ft_1_39.AC5)', () => {
     expect(run.lit()).toEqual([]);
     const clean = runAt('check', 'gold');
     while (clean.step() === 'check') playRight(clean);
-    expect(clean.checkScore()).toEqual({ firstTry: halfStep.check.count, of: halfStep.check.count });
+    expect(clean.checkScore()).toEqual({ firstTry: lesson.check.count, of: lesson.check.count });
     expect(clean.medal()).toBe('gold');
   });
 
@@ -185,7 +185,7 @@ describe('a lesson writes its evidence (core_14 rule 2, ft_1_39 slice 2)', () =>
     run.press(on(wrongFor(run)));
     while (run.step() === 'check') playRight(run);
     const [check] = run.takeEvidence('1998-11-17T10:09:00.000Z');
-    expect(check).toMatchObject({ ref: 'half-step#check', items: halfStep.check.count, firstTry: halfStep.check.count - 1 });
+    expect(check).toMatchObject({ ref: 'half-step#check', items: lesson.check.count, firstTry: lesson.check.count - 1 });
     expect(run.medal()).toBe('silver');
   });
 

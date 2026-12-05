@@ -54,7 +54,7 @@ test.describe('theory lessons (ft_1_39)', () => {
     expectNoErrors(errors);
   });
 
-  test('ft_1_39.AC3 ft_1_39.AC5 Enter opens the suggested lesson; its six steps run on the keys and end with a medal and XP', async ({ page }) => {
+  test('ft_1_39.AC3 ft_1_39.AC5 core_17.AC1 Enter opens the suggested lesson; its six steps run on the keys and end with a medal and XP', async ({ page }) => {
     const errors = await openBook(page);
     await page.keyboard.press('Enter');
     await waitForScene(page, 'lesson');

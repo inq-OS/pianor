@@ -10,22 +10,15 @@ import { Random } from '../random';
 import { topicGraph, type TopicGraph } from '../knowledge/topics';
 import { catalogTopicIds, type Catalog } from './catalog';
 
-/** The lowest and highest key a lesson may write: the EZ-220's range. */
-const KEY_RANGE = { low: 36, high: 96 } as const;
+import { encompassesSchema, itemsSchema, keySchema, markSchema, PITFALL_REASONS } from './parts';
+import { lessonFromSource, lessonSourceSchema } from './source';
 
-const keySchema = z.number().int().min(KEY_RANGE.low).max(KEY_RANGE.high);
-const markSchema = z.object({ from: z.number().int().min(0), to: z.number().int().min(0), kind: z.enum(['half', 'whole']) });
+export { itemsSchema };
+
 const notesStep = z.object({ line: z.string().min(1), notes: z.array(keySchema).min(1), marks: z.array(markSchema) });
 
-/** Practising the lesson's topic exercises `to` by `weight` (core_14 rule 1); `from` is always the lesson's own topic. */
-const encompassesSchema = z.object({ from: z.string().min(1), to: z.string().min(1), weight: z.number().min(0).max(1) }).strict();
 
-export const itemsSchema = z.discriminatedUnion('kind', [
-  z.object({ kind: z.literal('step'), semitones: z.union([z.literal(1), z.literal(2)]), direction: z.enum(['up', 'down']) }),
-  z.object({ kind: z.literal('majorScale') }),
-]);
-
-const lessonSchema = z
+export const lessonSchema = z
   .object({
     schemaVersion: z.literal(1),
     id: z.string().regex(/^[a-z0-9-]+$/),
@@ -33,7 +26,7 @@ const lessonSchema = z
     needs: z.array(z.string().min(1)),
     encompasses: z.array(encompassesSchema).optional(),
     show: notesStep.extend({ line: z.string().min(1).optional() }),
-    pitfall: notesStep.extend({ reason: z.enum(['wrong-octave', 'neighbour-key', 'wrong-letter']) }),
+    pitfall: notesStep.extend({ reason: z.enum(PITFALL_REASONS) }),
     try: z.object({ line: z.string().min(1), items: itemsSchema }),
     playAlong: notesStep,
     check: z.object({ line: z.string().min(1), items: itemsSchema, count: z.number().int().min(1).max(20) }),
@@ -62,7 +55,9 @@ export function loadLessons(jsons: readonly unknown[], catalog: Catalog, isKey: 
   const topics = new Set(catalogTopicIds(catalog));
   const taught = new Set<string>();
   const lessons = jsons.map((json) => {
-    const lesson = lessonSchema.parse(json);
+    // format 2 (core_17) reads back as the runner's steps; format 1 as it is
+    const version = (json as { schemaVersion?: unknown } | null)?.schemaVersion;
+    const lesson = lessonSchema.parse(version === 2 ? lessonFromSource(lessonSourceSchema.parse(json)) : json);
     const linked = (lesson.encompasses ?? []).flatMap((e) => [e.from, e.to]);
     for (const id of [lesson.topic, ...lesson.needs, ...linked]) if (!topics.has(id)) throw new Error(`lesson ${lesson.id}: ${id} is not in the catalog`);
     for (const e of lesson.encompasses ?? []) if (e.from !== lesson.topic) throw new Error(`lesson ${lesson.id}: encompasses only from its own topic ${lesson.topic}, not ${e.from}`);
