@@ -60,7 +60,9 @@ export async function readRoadInput(context: Pick<GameContext, 'profiles' | 'pie
 export function roadsOf(input: RoadInput, curriculum: Curriculum | null = input.curriculum, today: string = input.today): PlayerRoad[] {
   const tests = testsPassed(input.knowledge, TEST_SPECS);
   // a review node is done once the cards of its topics are answered and none is due (ft_1_45 rule 4)
-  const held = cardTopics(input.knowledge, new Date().toISOString(), (iso) => dayString(new Date(iso)));
+  // on the day asked: now when it is today, else that day's noon (a draft's opening day)
+  const now = today === input.today ? new Date() : new Date(`${today}T12:00:00`);
+  const held = cardTopics(input.knowledge, now.toISOString(), (iso) => dayString(new Date(iso)));
   const cards = { ...held, topicOf: (lesson: string) => LESSONS.find((l) => l.id === lesson)?.topic };
   return playerRoads({ curriculum, shipped: SHIPPED_PLANS, who: { id: input.id }, today, medals: input.knowledge.medals, piecesDone: input.piecesDone, tests, cards });
 }

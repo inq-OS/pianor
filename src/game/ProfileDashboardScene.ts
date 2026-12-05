@@ -689,8 +689,10 @@ export class ProfileDashboardScene extends PixelScene {
     this.world = read ?? { flags: [], items: [], met: {}, teacherVisits: [] };
     // the road before anyone speaks: the telephone and Kiur read the assignments on it (core_16 rule 6)
     if (!late) {
-      await this.readRoad(visit);
+      // and the cards due, so Kiur never offers a step he will not open because he asks the cards first (ft_1_45 rule 5)
+      const [, due] = await Promise.all([this.readRoad(visit), contextOf(this).profiles.dueCards(this.now()).catch(() => [])]);
       if (visit !== this.worldVisit) return;
+      this.dueNow = due;
     }
     if (!late && this.introDue(log ?? EMPTY_PRACTICE_LOG)) {
       const stage = this.introNext ?? 'tour';
@@ -739,7 +741,7 @@ export class ProfileDashboardScene extends PixelScene {
     this.waitForTeacher(talk.next, now);
     const lines: RoomLine[] = (late ? talk.kiur.filter((l) => !remindsIn([l])) : talk.kiur).map((l) => ({ who: 'kiur', text: this.lineText(l) }));
     // with nothing else to say on the day's first visit, Kiur offers the road's next step (ft_1_45 rule 5)
-    const offer = !late && lines.length === 0 && talk.checkup === null && this.moment.visit === 0 && this.road ? roadOffer(this.road.roads, contextOf(this).pieces) : null;
+    const offer = !late && lines.length === 0 && talk.checkup === null && this.moment.visit === 0 && this.dueNow.length === 0 && this.road ? roadOffer(this.road.roads, contextOf(this).pieces) : null;
     this.offerRoad = offer?.road ?? null;
     if (offer) lines.push({ who: 'kiur', text: t('kiur.offer.road', { name: offer.name }) });
     if (talk.checkup) lines.push({ who: 'teacher', text: this.lineText(talk.checkup.arrival) });

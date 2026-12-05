@@ -108,4 +108,22 @@ test.describe('Kiur asks on the shoulder (ft_1_46)', () => {
     expect(await page.evaluate(() => window.__game.scene.getScenes(true).some((s) => s.scene.key === 'kiurAsks'))).toBe(false);
     expectNoErrors(errors);
   });
+
+  test('ft_1_45.AC2 with cards due, Kiur asks them and does not offer the road\'s next step he would not open', async ({ page }) => {
+    const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
+    await page.evaluate(async () => {
+      type Profiles = { profiles: readonly { id: string; name: string }[]; switchTo(id: string): Promise<string>; keepLessonMedal(l: string, m: string, c: unknown[]): Promise<string>; saveCurriculum(id: string, c: unknown): Promise<unknown> };
+      const profiles = window.__game.registry.get('context').profiles as Profiles;
+      const id = profiles.profiles.find((p) => p.name === 'TUVI')!.id;
+      await profiles.switchTo(id);
+      await profiles.saveCurriculum(id, { base: 85, calendar: [], testWeekdays: [], pieces: [], plans: [{ plan: 'lesson-book' }] });
+      await profiles.keepLessonMedal('half-step', 'gold', [{
+        id: 'half-step#check', topic: 'D1', ask: { kind: 'name', generator: 'step', args: { semitones: 1, direction: 'up' } },
+        fsrs: { due: '1999-01-02T00:00:00.000Z', stability: 0, difficulty: 0, reps: 0, lapses: 0 },
+      }]);
+    });
+    await clickButton(page, 'profiles', await profileButton(page, 'TUVI'));
+    await waitForScene(page, 'kiurAsks');
+    expectNoErrors(errors);
+  });
 });
