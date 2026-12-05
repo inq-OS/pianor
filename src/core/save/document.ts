@@ -6,8 +6,11 @@
 
 export type SaveDocumentName = 'profile' | 'practiceLog' | 'world' | 'curriculum' | 'knowledge';
 
+/** A document kept once per install, not per player: the teacher's `studio` (core_17 rule 9). */
+export type InstallDocumentName = 'studio';
+
 export interface SaveDocument<T> {
-  readonly name: SaveDocumentName;
+  readonly name: SaveDocumentName | InstallDocumentName;
   /** This document's own version, starting at 1. */
   readonly schemaVersion: number;
   /** Steps from each older version to the next; frozen once released, each with a golden test. */
