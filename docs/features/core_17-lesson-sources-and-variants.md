@@ -3,8 +3,8 @@ id: "core_17"
 title: "Lesson sources and variants: one master lesson, many ways to teach it"
 scope: "Pure core: a lesson as ordered steps of blocks (words, notes, staff, keys, marks, sounds, tasks), each block with conditions (audience, level, group, player) and flags (in the short form, teacher only); variants as overlays on the master (hide, replace a text, add) that may build on another variant; resolution to what one student sees; versions with stale overrides flagged; the teacher's own pieces held by a lesson; the shipped lessons migrated from format 1"
 effort: "large"
-status: "slice 1 built: format 2 with blocks, conditions and flags; the three shipped lessons migrated and read back as before; variants, the short form and the studio document are next"
-completeness: 25
+status: "slices 1 and 2 built in the core: format 2 with blocks, conditions and flags, the shipped lessons migrated; variants as overlays, resolution, stale texts and the short form, which a missed recall card plays; the studio document (slice 3) is next"
+completeness: 55
 depends_on: ["ft_1_39", "core_11", "ft_1_02b"]
 ---
 # core_17: Lesson sources and variants
@@ -38,6 +38,9 @@ AX-0: a variant can change words, pictures and help, never take away the playing
 
 - Slice 1: format 2 (`src/core/lessons/source.ts`): a lesson is its id, version, topic, needs, encompassing links and steps; a step is one of the nine kinds of rule 7 and a list of blocks (`say`, `note`, `staff` with its marks, `keys`, `sound`, `task` with its generator, count or the pitfall's reason), each with an optional condition (`audience`, `levels`, `groups`, `players`) and the flags `short` and `teacherOnly`. `migrateLesson` writes format 1 as format 2 (the shipped lessons were migrated by it, their format 1 files frozen in `tests/fixtures/lessons-v1/`), and `lessonFromSource` reads a source back as the runner's six steps; `loadLessons` takes either format. Tests: `source.test.ts` both ways, the lessons end to end.
 - `AX-3 provisional:` audiences by name (`child`, `teen`, `adult`); a block with a condition or `teacherOnly` is left out of the runner's steps until slice 2's resolution; ft_1_44's marks wait for that feature; the copy step is a task with no generator (it asks the Show step's notes back).
+
+- Slice 2 (`src/core/lessons/variant.ts`): a variant (`variantSchema`: its lesson, `basedOn`, the master version it was written against, `pinned`, its ops) hides a step or a block, replaces a `say` or `note` block's words with the hash of the master words it replaced (`textHash`), or adds a block after a master block or a step after a step; a step is named by its `id`, else its kind, a block by its place in the master's step. `resolveLesson` applies the chain and the viewer's conditions (a condition on something not known of the player leaves the block out) and drops teacher-only blocks and notes for a student; `checkVariant` names why a variant leaves no played step or no check; `staleTexts` lists a replaced text whose master text changed, with both texts; `shortForm` gives the `short` blocks, else the Show step. A missed recall card plays its lesson's short form's notes to copy (`shortFormNotes` in `src/game/lessonContent.ts`, `ShoulderRun`'s `shortFormOf`); a teacher's card has no lesson and copies its own answer.
+- `AX-3 provisional:` the short form's words are not said while the student copies (d312); which master version a variant reads, and a pinned one, wait for the studio document (slice 3), as do the screens.
 
 ## Acceptance criteria
 

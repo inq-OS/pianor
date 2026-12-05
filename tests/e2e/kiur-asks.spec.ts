@@ -45,7 +45,7 @@ async function openRoomWithDueCards(page: Page, due = 2): Promise<Awaited<Return
 }
 
 test.describe('Kiur asks on the shoulder (ft_1_46)', () => {
-  test('ft_1_46.AC1 ft_1_46.AC2 due cards bring Kiur on the first visit; a miss is copied with lit keys and kept, a right answer next', async ({ page }) => {
+  test('ft_1_46.AC1 ft_1_46.AC2 core_17.AC5 due cards bring Kiur on the first visit; a miss is copied with lit keys and kept, a right answer next', async ({ page }) => {
     const errors = await openRoomWithDueCards(page);
     await waitForScene(page, 'kiurAsks');
     // one open dot per card asked, no words (d312)
@@ -53,15 +53,18 @@ test.describe('Kiur asks on the shoulder (ft_1_46)', () => {
     const first = (await now(page)).current!;
     expect(first.phase).toBe('ask');
     await shot(page, 'ask');
-    // a wrong key: the miss is kept at once and the answer is copied with each awaited key lit
+    // a wrong key: the miss is kept at once and the lesson's short form (its Show step's notes, core_17 rule 6) is copied
+    // with each awaited key lit
     await press(page, first.item.answer[0]! + 5);
     await expect.poll(async () => (await now(page)).current?.phase).toBe('copy');
     await expect.poll(async () => (await sceneTexts(page, 'kiurAsks')).includes('✗')).toBe(true);
     const copy = await now(page);
-    expect(copy.lit).toEqual([first.item.answer[0]]);
+    const short = copy.current!.item.answer;
+    expect(short).toEqual([60, 62, 64, 65]);
+    expect(copy.lit).toEqual([60]);
     await page.waitForTimeout(2500);
     await shot(page, 'copy');
-    for (const midi of first.item.answer) await press(page, midi);
+    for (const midi of short) await press(page, midi);
     // the next card, answered right at the first try
     await expect.poll(async () => (await now(page)).current?.phase).toBe('ask');
     const second = (await now(page)).current!;

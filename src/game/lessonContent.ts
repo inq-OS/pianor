@@ -11,6 +11,10 @@ import majorScale from '../../content/lessons/major-scale.json';
 import wholeStep from '../../content/lessons/whole-step.json';
 import { loadCatalog } from '../core/lessons/catalog';
 import { lessonTopicGraph, loadLessons } from '../core/lessons/lesson';
+import { lessonSourceSchema } from '../core/lessons/source';
+import { resolveLesson, shortForm } from '../core/lessons/variant';
+import { isTeacherCard } from '../core/recall/teacherCards';
+import type { RecallCard } from '../core/recall/cards';
 import { loadKnowledgeRules } from '../core/knowledge/skills';
 import { loadTrainerTopics } from '../core/knowledge/trainerTopics';
 import { loadPieceTopics, PieceTopicCache } from '../core/knowledge/pieceTopics';
@@ -26,6 +30,25 @@ import { isStringKey } from '../core/text/strings';
  */
 export const LESSON_CATALOG = loadCatalog(catalogJson);
 export const LESSONS = loadLessons([halfStep, wholeStep, majorScale], LESSON_CATALOG, isStringKey);
+/** The shipped lessons' sources in format 2 (core_17), by id. */
+export const LESSON_SOURCES = new Map([halfStep, wholeStep, majorScale].map((json) => {
+  const source = lessonSourceSchema.parse(json);
+  return [source.id, source] as const;
+}));
+
+/**
+ * The notes of the short form of a card's lesson (core_17 rule 6), as a student sees it: what Kiur plays after a missed
+ * card (ft_1_46 rule 3). A lesson card is named `<lesson>#...`; a teacher's card has no lesson, so none (its words would be
+ * the teacher's, never Kiur's, d326).
+ */
+export function shortFormNotes(card: RecallCard): readonly number[] | null {
+  if (isTeacherCard(card)) return null;
+  const source = LESSON_SOURCES.get(card.id.split('#')[0] ?? '');
+  if (!source) return null;
+  const notes = shortForm(resolveLesson(source, [], { role: 'student' })).flatMap((b) => (b.type === 'staff' ? b.notes : []));
+  return notes.length > 0 ? notes : null;
+}
+
 /** The topic graph of the catalog and the lessons (core_14 rule 1), checked for loops and unknown ids as the lessons load. */
 export const TOPIC_GRAPH = lessonTopicGraph(LESSON_CATALOG, LESSONS);
 /** The topics a trainer round counts for, by its setting (core_14 rule 2). */
