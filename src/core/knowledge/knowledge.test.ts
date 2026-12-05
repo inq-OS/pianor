@@ -38,6 +38,14 @@ describe('the knowledge document (core_14 rule 6)', () => {
     expect(Object.keys(k.summaries).sort()).toEqual(['B2', 'O1']);
   });
 
+  it('core_14.AC6 a piece\'s retained record is never folded, so the piece stays retained and its rung and axis stay', () => {
+    const retained: Evidence = { ...record(0, ['P1'], 10, 9, 'piece'), ref: 'twinkle#retained' };
+    let k = addEvidence(emptyKnowledge(), [retained], { perTopic: 2, total: 3 });
+    for (let n = 1; n < 8; n++) k = addEvidence(k, [record(n, ['P1'], 10, 5, 'piece')], { perTopic: 2, total: 3 });
+    expect(k.evidence.map((e) => e.ref)).toContain('twinkle#retained');
+    expect(k.evidence.filter((e) => e.ref !== 'twinkle#retained')).toHaveLength(2);
+  });
+
   it('core_14.AC6 folding gives the same totals per topic and source as keeping every record, the inputs of the ladder', () => {
     const topics = ['B2', 'B3', 'B5', 'O1', 'E1'];
     const sources: Evidence['source'][] = ['trainer', 'lesson', 'piece'];

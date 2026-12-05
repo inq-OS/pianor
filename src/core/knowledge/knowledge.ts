@@ -10,7 +10,7 @@ import { z } from 'zod';
 import type { Medal } from '../learn/progress';
 import { recallCardSchema, recallReviewSchema, type RecallCard, type RecallReview } from '../recall/cards';
 import { recallFitSchema, type RecallFit } from '../recall/fit';
-import { EVIDENCE_SOURCES, evidenceSchema, topicIdSchema, type Evidence, type EvidenceSource } from './evidence';
+import { EVIDENCE_SOURCES, evidenceSchema, marksPieceRetained, topicIdSchema, type Evidence, type EvidenceSource } from './evidence';
 import type { TopicId } from './topics';
 
 /** Records of one topic and source, summed: what folding keeps of them. */
@@ -134,18 +134,24 @@ const noCredit: Credit = (knowledge) => knowledge;
  * exercise, in the same write (core_15.AC3); `raise` sees every record first, so a rung reached is kept before a record is
  * folded; then, walking from the oldest, a record is folded into the summaries of each of its topics while the total is over
  * the cap or one of its topics has more than the cap of records from its source. Folding keeps every topic's totals
- * (`topicTotals`), and a trainer's many rounds never fold a topic's recall reviews away.
+ * (`topicTotals`), and a trainer's many rounds never fold a topic's recall reviews away. A piece's retained record is never
+ * folded and does not count against the cap (at most one kept a piece), so the piece stays retained.
  */
 export function addEvidence(knowledge: Knowledge, records: readonly Evidence[], cap: KnowledgeCap = KNOWLEDGE_CAP, raise: Raise = asIs, credit: Credit = noCredit): Knowledge {
   const raised = raise(credit({ ...knowledge, evidence: [...knowledge.evidence, ...records] }, records));
   const all = raised.evidence;
   const key = (t: TopicId, e: Evidence) => `${t} ${e.source}`;
   const perTopic = new Map<string, number>();
-  for (const e of all) for (const t of e.topics) perTopic.set(key(t, e), (perTopic.get(key(t, e)) ?? 0) + 1);
-  let total = all.length;
+  const foldable = all.filter((e) => !marksPieceRetained(e));
+  for (const e of foldable) for (const t of e.topics) perTopic.set(key(t, e), (perTopic.get(key(t, e)) ?? 0) + 1);
+  let total = foldable.length;
   const summaries: Record<TopicId, SourceTotals> = { ...raised.summaries };
   const kept: Evidence[] = [];
   for (const e of all) {
+    if (marksPieceRetained(e)) {
+      kept.push(e);
+      continue;
+    }
     const fold = total > cap.total || e.topics.some((t) => (perTopic.get(key(t, e)) ?? 0) > cap.perTopic);
     if (!fold) {
       kept.push(e);
