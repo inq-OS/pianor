@@ -130,6 +130,8 @@ export interface BubbleSlider {
   commit: (value: number) => void;
   /** A drag given up (Esc, or the bubble closed while the knob is held): the screen takes its preview away. */
   cancel?: () => void;
+  /** The value as a number shown on the knob while it moves (`70%`, `+0.5`); absent, none is shown. */
+  format?: (value: number) => string;
 }
 
 /** A layer drawn over the staff (which draws at depth 8 to 10) and under a drop-down menu: Kiur, his bubble, an open panel. */
@@ -2068,6 +2070,9 @@ export abstract class PixelScene extends Phaser.Scene {
     const track = this.add.graphics();
     const knob = new PixelImage(this, 0, 0, choicePatch('on'));
     container.add([track, knob]);
+    // the value in numbers on the knob itself, where the eye already is (symbols and numbers, d312)
+    const readout = item.format ? this.sceneText(0, 0, '', { color: C.white, shadow: C.groove }) : null;
+    if (readout) container.add(readout);
     const span = Math.abs(arc.to - arc.from) * arc.radius;
     const range = item.max - item.min;
     const state: OpenSlider = {
@@ -2082,6 +2087,11 @@ export abstract class PixelScene extends Phaser.Scene {
         }
         const k = sliderPoint(arc, f);
         knob.setPosition(Math.round(k.x - CHOICE_SIZE / 2), Math.round(k.y - CHOICE_SIZE / 2));
+        if (readout && item.format) {
+          const shown = item.format(value);
+          readout.setText(shown);
+          readout.setPosition(Math.round(k.x - this.textWidth(shown) / 2), Math.round(k.y - 4));
+        }
         item.change(value);
         if (keep) {
           state.kept = value;
