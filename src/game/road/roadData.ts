@@ -1,4 +1,4 @@
-import { TEST_PASS_SHARE } from '../../core/plans/plan';
+import { testsPassed } from '../../core/knowledge/assessment';
 import { piecesDone } from '../../core/plans/assignment';
 import { playerRoads, type PlayerRoad } from '../../core/plans/playerRoad';
 import { givePrizes } from '../../core/plans/prize';
@@ -10,6 +10,7 @@ import type { GameContext } from '../context';
 import type { Curriculum } from '../../core/curriculum/curriculum';
 import { teacherStatuses } from '../teacher/teacherStatuses';
 import { SHIPPED_PLANS } from './shippedPlans';
+import { TEST_SPECS } from '../lessonContent';
 
 /** The active player's road (ft_1_45): every plan on it with its road, and the knowledge it was read from. */
 export interface RoadData {
@@ -43,11 +44,10 @@ export async function readRoadInput(context: Pick<GameContext, 'profiles' | 'pie
 
 /**
  * The player's roads from `input`, with another curriculum (the teacher's draft, before it is kept) or on another day (the
- * day a draft opens) when given. `AX-3 provisional:` a test passes at `TEST_PASS_SHARE` while the test specs are not
- * shipped (core_16's test screen, TODO(builder, R3) in ft_1_45).
+ * day a draft opens) when given; a test counts passed once its best share reaches its spec's pass share (`testsPassed`).
  */
 export function roadsOf(input: RoadInput, curriculum: Curriculum | null = input.curriculum, today: string = input.today): PlayerRoad[] {
-  const tests = new Set(Object.entries(input.knowledge.tests ?? {}).filter(([, best]) => best >= TEST_PASS_SHARE).map(([test]) => test));
+  const tests = testsPassed(input.knowledge, TEST_SPECS);
   return playerRoads({ curriculum, shipped: SHIPPED_PLANS, who: { id: input.id }, today, medals: input.knowledge.medals, piecesDone: input.piecesDone, tests });
 }
 

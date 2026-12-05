@@ -332,6 +332,7 @@ export const stringsEt: Record<StringKey, string> = {
   'teacher.cast.unsaved': 'Veel salvestamata',
   'teacher.cast.learnedPiece': 'Õpitud',
   'teacher.cast.leave': 'Salvestamata. Veel kord Tagasi lahkub salvestamata.',
+  'test.again': 'Uuesti',
   'teacher.plans': 'Plaanid',
   'teacher.plans.given': 'Antud',
   'teacher.plans.none': 'Ühtki plaani pole veel antud.',
