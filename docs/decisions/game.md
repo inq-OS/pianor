@@ -683,7 +683,7 @@ Check: untestable: where a control sits; each moved choice has a test that the b
 
 A screen with more actions than eight groups the rare ones under one slot whose choices open on the outer ring round it, so a student always knows where they are: the ring they opened. The strip's More button keeps opening the same ring. This changes d282's "more than eight options make the last slot More", and d323's Staff option is a group slot, not a second page.
 
-Check: untestable: not built yet; the builder's tag in ft_1_20 adds the test (ft_1_20.AC19, AC27).
+Check: untestable: not built yet; the tag in ft_1_20 adds the test (ft_1_20.AC19, AC27).
 
 ## d325
 

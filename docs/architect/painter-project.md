@@ -50,7 +50,7 @@ For a small change (one thing in a picture already shown: `paint-a-scene` sectio
 
 The painter's material stays outside git by design, studied locally in the gitignored `private/painter/`: the MI2 and MI3 reference atlas that `refcat.py` reads, the reference photographs of Keri and the photo map, every scene's sketches, passes and review sheets, and the kit sheets.
 
-From the maintainer, in the project's chat: a screen to paint, a verdict on a picture, photographs. The painter has no dispatch label and no routine today; other projects hand it work as `TODO(painter)` tags in the docs ([todo-tags.md](../automation/todo-tags.md), d116) or a line in a pull request; there are no mailboxes (d153). If the maintainer's issues should reach it later, the architect proposes a label (`agent:painter`) and the maintainer decides; until then an art issue stays with the project that has it, with a `TODO(painter)` tag.
+From the maintainer, in the project's chat: a screen to paint, a verdict on a picture, photographs. The painter has no routine today; the architect hands it work as `TODO(painter)` tags in the docs ([todo-tags.md](../automation/todo-tags.md), d116) or a line in a pull request. The architect builds every new screen in a plain first look that works; the painter repaints it when it gets to it, and neither waits on the other (d264). An art issue from the maintainer gets a `TODO(painter)` tag in its feature file.
 
 The painter's notes are in `projects/painter/` ([README](../../projects/painter/README.md)).
 
@@ -83,7 +83,7 @@ The groups are the architect's reading of the code, not a decision. **The painte
 
 ### To ask the maintainer before painting
 
-Question 3 (the actions) is answered: [ft_1_20](../features/ft_1_20-action-and-inventory-strip.md), [d282](../decisions/game.md#d282); the painter draws the bubble, the strip, the backpack and their pictures, the builder their functions. Question 5 is being answered scene by scene (the docks, the crossroads, the garden). The painter's time goes to new scenes and their kit; the staff screens and the lists have only the warm wood (d118).
+Question 3 (the actions) is answered: [ft_1_20](../features/ft_1_20-action-and-inventory-strip.md), [d282](../decisions/game.md#d282); the painter draws the bubble, the strip, the backpack and their pictures, the architect their functions. Question 5 is being answered scene by scene (the docks, the crossroads, the garden). The painter's time goes to new scenes and their kit; the staff screens and the lists have only the warm wood (d118).
 
 - TODO(painter, R2): the inventory sheet (a screenshot of every screen as it is today, with a proposal per group), then the maintainer's answers to: (1) which groups get a painted picture and which only a painted frame, ground and buttons; (2) the manner of the next interior (one small trial of each side by side, art-direction.md section 3); (6) the order. The architect's proposal for the order: the kit every screen shares on one trial screen (the menu); then the screens the student sees most, by play order (profiles, menu, pieces, practice's frame, results); then places; then the rest.
 

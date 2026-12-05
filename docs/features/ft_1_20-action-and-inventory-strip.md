@@ -42,7 +42,7 @@ The door (Back) and the gear (Settings) stay in the top corners (rule 3). One pi
 
 AX-3 provisional: the painted places keep their 124-row picture centred in the rows they get until the painter paints them taller; while a conversation's choices or the tug are open (they use the 56-row board, `BOARD_ROWS`) the board stands along the screen's foot over the picture's lowest rows. A place painted tall fills every row, with whoever speaks in its upper 124 rows (art-direction rule 2): the room, the knoll, the crossroads, the docks and the port are. TODO(painter, R2): paint the terrace tall when its view is decided.
 
-The painter draws the look; the builder builds the functions. Painter: [painter-project.md](../architect/painter-project.md).
+The painter draws the look; the architect builds the functions. Painter: [painter-project.md](../architect/painter-project.md).
 
 ## Rules
 
@@ -111,7 +111,7 @@ Work tags ([todo-tags.md](../automation/todo-tags.md)); the closed issue in brac
 - TODO(architect, R2): d323: put the learning choices into the learning bubble and the staff look and follow into a Staff option of the practice bubble (a group slot, its choices on the outer ring), Settings keeps them as a copy; preview the bubble as pictures first (`art:render -- ui practice`) and run the ergonomics review before merge (d293).
 - TODO(architect, R2): AX-3 provisional: past 25 things the open bag's rows scroll by the mouse wheel or a drag (the bag stays 5 x 5).
 - TODO(architect, R2): items as a pure model in `src/core/` (id, kind held, worn or opening, target kind, string and picture keys); the piece maker's marks (length, rest, accidentals, tie, tie to a note, dynamics), now options in the note's bubble, also become held items that ride on the pointer and are put on a note with a click (AC4). Waits on the painter's cursor that carries an item.
-- TODO(painter, R2): the settings book's bookmark crosses its last right-hand row. Seen on the builder's screenshots.
+- TODO(painter, R2): the settings book's bookmark crosses its last right-hand row. Seen on the architect's screenshots.
 - TODO(painter, R2): the settings tiles are still wood; make them parchment like the other felt screens (d130).
 - TODO(painter, R2): which bag things lie on a backing and on which tile (`BACKINGS`, AX-3 provisional: the singing branch on tan) waits for the maintainer's pick.
 - TODO(painter, R2): the cursor that carries a held item (AC4), and a picture for each item that is not a music sign (the piece maker's slur, grace note, fingers and staff choice; the piano's status); free packs first (`use-free-art-packs`). The piece maker's music signs are drawn: `src/game/ui/pixel/itemArt.ts`, each a scrap of parchment with the sign in the staff's ink, every length as a note and a rest, sharp, flat, natural, tie, tie to a note, pp to ff and both repeat signs; an item or a menu choice shows one with `fineIcon: true`.

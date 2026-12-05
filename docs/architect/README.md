@@ -1,6 +1,6 @@
 # Architect
 
-The architect is one Claude project that holds the direction of the game: the barrel (every area of the game at a similar level, d283), the axioms ([axioms.md](../axioms.md)), design answers, and deleting what nobody used ([work-model.md](../automation/work-model.md), d153). It brings the maintainer only taste calls the axioms do not decide.
+The architect is the Claude project that builds the game (engine, core rules, content, a plain first version of every screen) and holds its direction: the barrel (every area of the game at a similar level, d283), the axioms ([axioms.md](../axioms.md)), design answers, and deleting what nobody used ([work-model.md](../automation/work-model.md), d153). It brings the maintainer only taste calls the axioms do not decide.
 
 | File | What |
 |---|---|
@@ -9,4 +9,4 @@ The architect is one Claude project that holds the direction of the game: the ba
 | [program-curriculum.md](program-curriculum.md) | The plan for the teacher's curriculum: knowledge, recall, plans, lessons and variants |
 | [cast-and-phrases.md](cast-and-phrases.md) | The characters and their phrases |
 | [painter-project.md](painter-project.md) | What the painter owns |
-| [labels.md](labels.md) | The few GitHub labels and the merge rules |
+| [merging.md](merging.md) | The merge rules |

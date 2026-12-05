@@ -66,7 +66,7 @@ The MVP's phrases are 1 to 3, one per tug level. Changed (the architect, from a 
 
 ## 3. The phrase plan: 3 styles × 3 levels
 
-Nine phrases for the MVP, three per character, **public-domain tunes** or original, written as pieces (ABC plus meta with `style` and `difficulty`), generated or composed by the builder in ft_1_22, passing `piece:lint`, approved by a person in the piece preview. Range inside the student's current level; the tug splits each into two-bar turns (ft_1_21.AC3).
+Nine phrases for the MVP, three per character, **public-domain tunes** or original, written as pieces (ABC plus meta with `style` and `difficulty`), generated or composed by the architect in ft_1_22, passing `piece:lint`, approved by a person in the piece preview. Range inside the student's current level; the tug splits each into two-bar turns (ft_1_21.AC3).
 
 | Style (character) | Level 1 (difficulty 1) | Level 2 (difficulty 2) | Level 3 (difficulty 3) |
 |---|---|---|---|

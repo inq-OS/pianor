@@ -258,7 +258,7 @@ interface MetRecord {
 }
 ```
 
-- Proposed (the builder; a scaffold with the architect's review on its pull request): `taughtOn`, optional, so saves from before it load unchanged and the `world` document stays version 1 (d069.3); a phrase without a day counts from the character's `lastDay` (AX-1: no clean play from before its teaching counts).
+- Proposed (an AX-3 scaffold, reviewed on its pull request): `taughtOn`, optional, so saves from before it load unchanged and the `world` document stays version 1 (d069.3); a phrase without a day counts from the character's `lastDay` (AX-1: no clean play from before its teaching counts).
 
 ### A.9 `Presence` (ft_1_25, ft_1_24, ft_1_27)
 
@@ -396,7 +396,7 @@ interface CalendarEntry {
 }
 ```
 
-### A.13 Where the code goes (the builder may adjust inside `src/core/`)
+### A.13 Where the code goes (may be adjusted inside `src/core/`)
 
 | Contract | Module | Content |
 |---|---|---|

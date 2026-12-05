@@ -69,7 +69,7 @@ Typical errors: extra notes (precision 0.54 to 0.74), mostly echoes and overtone
 
 ## Effort
 
-Large, about 6 to 8 builder sessions, in this order, each worth stopping at: MIDI reader (1), quantiser with its tests on MIDI (2), model in the browser plus preview (1 to 2), recording behind the staff (1 to 2), measuring on real recordings and tuning (1). The model is the cheap part; the quantiser and the checking are the work.
+Large, about 6 to 8 sessions, in this order, each worth stopping at: MIDI reader (1), quantiser with its tests on MIDI (2), model in the browser plus preview (1 to 2), recording behind the staff (1 to 2), measuring on real recordings and tuning (1). The model is the cheap part; the quantiser and the checking are the work.
 
 ## Risks
 

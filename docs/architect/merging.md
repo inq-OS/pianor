@@ -1,20 +1,12 @@
-# Labels and merge rules
+# Merge rules
 
-No dispatch labels (d153), no triage, no release labels. The architect takes the maintainer's issues directly; milestones R1 to R5 and `Later pool` stay as the maintainer sets them ([roadmap.md](roadmap.md)).
-
-## Labels
-
-| Label | Meaning |
-|---|---|
-| `architect:blocker` | Stop: continuing would lock in something hard to undo; a comment says why. No agent works on, pushes to or merges the item until the **maintainer** removes the label |
-| `needs:maintainer` | The pull request waits on the maintainer's look or answer; whoever added it takes it off after |
-| `ci:e2e`, `ci:visual` | Run the end-to-end tests of the affected areas or the screenshot tests on the pull request |
+No routing labels (d198), no triage, no release labels. The architect takes the maintainer's issues directly; milestones R1 to R5 and `Later pool` stay as the maintainer sets them ([roadmap.md](roadmap.md)). The only labels that do something are `ci:e2e` and `ci:visual`: they ask CI to run the end-to-end tests of the affected areas or the screenshot tests on the pull request.
 
 ## Merging
 
-Every thread approves and merges its own pull requests by the rules below; no pull request waits for the maintainer's approval (d276). Only `architect:blocker` stops a merge.
+Every thread approves and merges its own pull requests by the rules below; no pull request waits for the maintainer's approval (d276).
 
-Waiting on the maintainer: [pull requests with `needs:maintainer`](https://github.com/inq-OS/pianor/pulls?q=is%3Aopen+label%3Aneeds%3Amaintainer) and the `NEEDS-HUMAN` tags (`git grep -n "NEEDS-HUMAN" -- docs projects`).
+Waiting on the maintainer: the `NEEDS-HUMAN` tags (`git grep -n "NEEDS-HUMAN" -- docs projects`) and the questions a thread puts in its reply.
 
 
 - **Docs only** (`docs/`, `projects/`; no code, content, `.github/`, `.claude/`, `CLAUDE.md` or package files): the agent driving it merges once `npm run docs:check` passes, and tells the maintainer in one line.

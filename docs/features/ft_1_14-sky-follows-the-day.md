@@ -28,7 +28,7 @@ The painted room, the map of Keri and its scenes show the real time of day on Ke
 
 ## Acceptance criteria
 
-- **ft_1_14.AC1** The computed sunrise and sunset (elevation -0.833 degrees) for Keri are within 3 minutes of the reference, in UTC: on the first of November, 5 h 41 min and 14 h 26 min; at the winter solstice, 7 h 19 min and 13 h 17 min; at the summer solstice, 1 h 00 min and 19 h 45 min. The builder checks these values against the NOAA solar calculator before writing the test.
+- **ft_1_14.AC1** The computed sunrise and sunset (elevation -0.833 degrees) for Keri are within 3 minutes of the reference, in UTC: on the first of November, 5 h 41 min and 14 h 26 min; at the winter solstice, 7 h 19 min and 13 h 17 min; at the summer solstice, 1 h 00 min and 19 h 45 min. The architect checks these values against the NOAA solar calculator before writing the test.
 - **ft_1_14.AC2** The phase is night below -6 degrees, dawn or dusk from -6 to +3 degrees by the direction of the sun, and day above +3 degrees; on Keri on the first of November it is night before 4 h 56 min UTC, dawn to 6 h 17 min, day to 13 h 50 min, dusk to 15 h 11 min, night after (within 3 minutes).
 - **ft_1_14.AC3** The result depends only on the instant: the same instant gives the same phase whatever the computer's time zone.
 - **ft_1_14.AC4** Each phase has one palette: night is the base palette, and dawn, day and dusk change only its sky, cloud, moon and halo slots (`paletteFor`).

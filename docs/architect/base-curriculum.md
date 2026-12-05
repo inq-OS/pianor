@@ -46,7 +46,7 @@ AX-0: each year ends in playing and reading more. AX-1: a year's test asks for m
 
 1. `TODO(architect, R3)`: map every row to a topic id of the catalog and mark each gap (a lesson, a piece, a test) in `docs/features/ft_1_39-theory-lessons.md`.
 2. Year 1 as a plan file in the curricula folder of core_16 (`content/curricula/`, built in core_16 slice 1), once step 1 is done (a TODO in core_16); years 2 and 3 are the same file extended.
-3. Pieces: the architect lists the number needed per node; the builder or the piece maker writes them as drafts; the maintainer approves.
+3. Pieces: the architect lists the number needed per node; the architect or the piece maker writes them as drafts; the maintainer approves.
 
 ## 4. Reading fluency: how fast the course gets there
 
