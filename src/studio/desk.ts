@@ -38,6 +38,8 @@ const SVG = 'http://www.w3.org/2000/svg';
 /** Where the band of teacher cards starts on the stage (under the keyboard), and the height of one card's row. */
 const CARD_BAND = 168;
 const CARD_ROW = 18;
+/** The most characters a card shows on the picture; the whole text is in its tools. */
+const CARD_CHARS = 44;
 const OUTLINE = '#7a1fa2';
 /** A dashed outline and a ✎ tag round the chosen block on the picture. */
 function chosenOutline(x: number, y: number, w: number, hgt: number): SVGElement {
@@ -123,7 +125,7 @@ export function drawDesk(h: H, lesson: LessonSource, state: DeskState, edit: (ne
       const g = svg('g', { class: isChosen ? 'blk chosen' : 'blk', 'data-block': i });
       const y = CARD_BAND + CARD_ROW * says++;
       g.append(svg('rect', { x: 60, y, width: 200, height: 16, rx: 2, fill: '#fffaf0', stroke: '#683212' }));
-      g.append(svg('text', { x: 66, y: y + 11, class: 'card' }, `🎓 ${block.text}`));
+      g.append(svg('text', { x: 66, y: y + 11, class: 'card' }, `🎓 ${block.text.length > CARD_CHARS ? `${block.text.slice(0, CARD_CHARS - 1)}…` : block.text}`));
       if (isChosen) g.append(chosenOutline(58, y - 2, 204, 20));
       g.addEventListener('click', () => choose({ chosen: i }));
       stage.append(g);

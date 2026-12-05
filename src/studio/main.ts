@@ -121,7 +121,7 @@ async function start(): Promise<void> {
       h('button', { class: 'ghost', title: t('studio.undo'), 'aria-label': t('studio.undo'), disabled: !history.canUndo, onclick: undo }, '↶'),
       h('button', { class: 'ghost', title: t('studio.redo'), 'aria-label': t('studio.redo'), disabled: !history.canRedo, onclick: redo }, '↷'),
       savedSign,
-      h('button', { class: 'ghost', title: t('studio.lock'), 'aria-label': t('studio.lock'), onclick: () => { sessionStorage.removeItem(STUDIO_OPEN); closed(); } }, '🔒'),
+      h('button', { class: 'ghost', title: t('studio.lock'), 'aria-label': t('studio.lock'), onclick: () => { if (open) leaveLesson(); sessionStorage.removeItem(STUDIO_OPEN); closed(); } }, '🔒'),
     );
     showSaved();
     const held = open && studioLesson(history.current, open.id);

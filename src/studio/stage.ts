@@ -26,15 +26,16 @@ const diatonic = (midi: number) => {
 
 export interface StagedNote { midi: number; x: number; y: number; sharp: boolean; ledgers: number[] }
 
-/** The notes of a staff block, left to right in the order they were placed, each with its ledger lines. */
+/** The notes of a staff block, left to right in the order they were placed, each with its ledger lines; a long row closes up to stay on the staff. */
 export function stagedNotes(notes: readonly number[]): StagedNote[] {
+  const step = Math.min(STAFF.step, (STAFF.right - 8 - STAFF.firstNote) / Math.max(1, notes.length - 1));
   return notes.map((midi, i) => {
     const d = diatonic(midi) - BOTTOM_LINE;
     const y = bottomY - (d * STAFF.gap) / 2;
     const ledgers: number[] = [];
     for (let line = -2; line >= d; line -= 2) ledgers.push(bottomY - (line * STAFF.gap) / 2);
     for (let line = 10; line <= d; line += 2) ledgers.push(bottomY - (line * STAFF.gap) / 2);
-    return { midi, x: STAFF.firstNote + i * STAFF.step, y, sharp: midiToSpelling(midi).alter > 0, ledgers };
+    return { midi, x: STAFF.firstNote + i * step, y, sharp: midiToSpelling(midi).alter > 0, ledgers };
   });
 }
 

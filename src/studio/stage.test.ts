@@ -23,4 +23,9 @@ describe('the lessons desk\'s stage (ft_1_43 rule 3)', () => {
     expect(keys.filter((k) => k.lit).map((k) => k.midi).sort()).toEqual([60, 64]);
     expect(stagedKeys([84]).some((k) => k.midi === 84 && k.lit)).toBe(true);
   });
+  it('ft_1_43 rule 3: a long row of notes closes up and stays on the staff', () => {
+    const row = stagedNotes(Array.from({ length: 16 }, (_, i) => 60 + i));
+    expect(Math.max(...row.map((n) => n.x))).toBeLessThanOrEqual(STAFF.right);
+    expect(row[1]!.x).toBeGreaterThan(row[0]!.x);
+  });
 });

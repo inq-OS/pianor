@@ -56,5 +56,6 @@ AX-0: the studio's measure is how fast a teacher turns an idea into something th
 
 ## TODO
 
+- TODO(R3): a lesson left open on the desk when the tab is closed keeps its edits as a draft of the same version (the lock makes the new version); the desk should make it on the next start.
 - TODO(R3): slice 6, the flow view (rule 10): its sketch to the maintainer before code.
 - TODO(R3): slice 1's rest: Play this step in the lesson screen and a lesson written here played as written (AC2), which needs the lesson runner to take any steps, not only the six of the default shape; blocks dragged from the rail and steps dragged to reorder (now presses); the steps as small pictures; who sees a block and its tags; sharps and flats on the staff (the stage stores pitches as MIDI and spells them sharp, so the core's staff layout and spelled pitches take over, with the bass clef). The start page's second door, the starter, comes with the plans desk (slice 3).
