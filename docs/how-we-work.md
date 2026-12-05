@@ -6,7 +6,7 @@ The measure of all work is what the student plays, not what the process produces
 
 1. **Raise the shortest stave** (d283): every area of the game is kept at a similar level, and the next work is the area that lags most in play, picked with the maintainer when they feel it, not a fixed weekly goal. The levels are at the top of [roadmap.md](architect/roadmap.md). When the maintainer pivots to another area, the work follows; nothing queued is pushed as the current focus.
 2. **Playtest notes show which stave is short:** three lines, what worked, what bored, what broke, kept in the gitignored `private/playtests/` (never committed).
-3. **Process is added only when it hurts:** a step, doc, routine or label only after the same thing broke twice, and then as a test or a script when it can be. Once a day a sweep runs (d322): one rotating focus (smells and dead content, cost, ergonomics of what was built since), small fixes merged on green CI, game questions to the maintainer; what nobody read or used is deleted, git keeps it.
+3. **Process is added only when it hurts:** a step, doc, routine or label only after the same thing broke twice, and then as a test or a script when it can be. A line about how work is done stays only if the painter must know it or it changes what is built or checked; the reviewer asks this of every such line. Once a day a sweep runs (d322): one rotating focus (smells and dead content, cost, ergonomics of what was built since), small fixes merged on green CI, game questions to the maintainer; what nobody read or used is deleted, git keeps it.
 
 ## Work tags
 
@@ -24,7 +24,7 @@ TAG(painter[, <release>]): the same, for how a screen looks
 | `NEEDS-HUMAN` | Waits on the maintainer: the real EZ-220, a verdict on a picture, a product answer the axioms do not settle | Never by an agent |
 | `IDEA` | Not planned; worth keeping | Only once it is turned into a `TODO` |
 
-- `<release>` is `R1` to `R5` or `Later`, the same as the issue milestones ([roadmap.md](architect/roadmap.md)); left out, the item takes the release of the doc it sits in. A part of a feature is named by its feature id and slice (d275).
+- `<release>` is `R1` to `R5` or `Later`, the same as the issue milestones ([roadmap.md](architect/roadmap.md)); left out, the item takes the release of the doc it sits in. A part of a feature is named by its feature id and slice.
 - Two more tags: `KERI-TODO` (a fact about Keri only the maintainer can tell; never invent it) and `AX-3 provisional:` (a choice made under AX-3, to be reviewed; [axioms.md](axioms.md)).
 - **Where:** a feature's work in its file in `docs/features/` under `## TODO`; a bug or chore in its area's doc (`docs/architecture.md`, `docs/testing.md`, `docs/art-direction.md`, ...); anything else in the closest doc or [roadmap.md](architect/roadmap.md); plans across features in `projects/architect/plans/`, the painter's own notes in `projects/painter/`. A code comment only points at the doc (`TODO(painter, R2) in ft_1_32`).
 - **Done:** the pull request that does the work deletes the tag line and updates the feature's `status`, `completeness` and criteria; never a struck-through line or a "done" note.
@@ -44,8 +44,6 @@ git grep -n -E "\bASAP\b[(:]" -- docs projects                       # what is b
 git grep -n -E "\b(ASAP|TODO)\([^)]*\bR2\)" -- docs projects   # one release
 git grep -n -E "\b(ASAP|TODO)\(painter" -- docs projects              # the painter's work
 ```
-
-`git grep` searches the files git tracks (like `grep -r`, but it skips `node_modules/` and build output); `-E` turns on the `( | )` pattern syntax, `-n` prints line numbers.
 
 The `NEEDS-HUMAN` items on one page: `npm run human:board` groups them by what they need and writes `test-logs/board/human.html`, published to the same private Artifact whenever a tag is added or removed. The board is only a view; the tag stays the one place the item lives.
 

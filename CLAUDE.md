@@ -75,12 +75,11 @@ MIDI 60 is middle C (C4); the EZ-220 spans MIDI 36 (C2) to 96 (C7); pieces stay 
 - **Do not invent hardware behaviour:** key lighting, latency and drivers are unverified until the spike (`docs/hardware-notes.md`); verify with the virtual device, label synthetic fixtures `synthetic`, report real-hardware checks as "needs human".
 - Generated pieces start `status: "draft"` and pass `piece:lint`; only the maintainer approves one (preview tool or pick board, d262), and only a person runs `docs:verify`.
 - Prefer the platform to a new dependency; one that is added is MIT/BSD/Apache and recorded in `docs/dependencies.md`.
-- Product questions are decided from the axioms, else by AX-3, not by waiting.
 - **Bugs and surprises you find:** fix them on the way or write a `TODO` tag in their doc; never put child data in an issue or a doc.
 
 ## Skills
 
-Load the fitting skill in `.claude/skills/` first (d211): `write-ui-text` (player text), `use-free-art-packs` (icons, sprites), `paint-a-scene`, `artists-notes` (shared things), `art-review` (painter PRs), `study-a-picture`, `axiom-call` (product questions), `log-decision`, `save-format-bump` (saves), `before-pr`, `file-issue`.
+Load the fitting skill in `.claude/skills/` first: `write-ui-text` (player text), `use-free-art-packs` (icons, sprites), `paint-a-scene`, `artists-notes` (shared things), `art-review` (painter PRs), `study-a-picture`, `axiom-call` (product questions), `log-decision`, `save-format-bump` (saves), `before-pr`, `file-issue`.
 
 ## Definition of done (any task)
 

@@ -74,7 +74,7 @@ Built in R2 so far: practice analysis (core_10), Tempo note lengths and the foll
 | ft_Y_06 | The real key lights, after the maintainer's silent-light test (does channel 1 at volume 0 still light the key?) | simple |
 | ft_1_07 | The bare piano (AC11) | medium |
 | ft_1_02b, ft_1_02d | The dev-server save of own pieces; per-player helper-mark strength and touch | simple |
-| painter | The painter's R2 tags: the staff screens and the inventory sheet ([painter-project.md](painter-project.md) section 7) | medium |
+| painter | The painter's R2 tags: the staff screens and the inventory sheet ([painter-project.md](painter-project.md) section 6) | medium |
 
 **Gate in:** R1 done and the first playtest written. Met: R1 is done, because the game is already played and watched for bugs; playtest notes follow as they come.
 

@@ -54,17 +54,7 @@ The painter's notes are in `projects/painter/`: the [artist's notes](../../proje
 
 Screenshots of a scene: run the dev server on a fixed port (`npx vite --port 5181 --strictPort`), wait until the piano samples have loaded, start a scene by its key with its data (as `tests/e2e/helpers.ts` does) and take the screenshot.
 
-## 6. Setting the project up (the maintainer, by hand)
-
-1. Create the Claude project "Pianor - painter" with the Pianor repository.
-2. **Project instructions**, to paste:
-
-   > You are the painter of Pianor. Read `CLAUDE.md`, then `docs/architect/painter-project.md` and `docs/art-direction.md`, before any work. You own how screens look, never what they do. Scaffold and wait for the maintainer's input; never invent what must come from the maintainer. Every picture is shown to the maintainer before it is done. Reference pictures stay out of git. Notes go through a docs-only pull request, never straight to `main`.
-
-3. **Network:** the environment must allow `kenney.nl` and `opengameart.org` for free packs, and the Maa- ja Ruumiamet hosts for the orthophoto.
-4. **References:** the painter needs the reference pictures in `private/painter/` (studied locally, never committed). Without them the painter has the rules but not the pictures they came from.
-
-## 7. The first job: every existing screen in the agreed manner
+## 6. The first job: every existing screen in the agreed manner
 
 The next work is to overhaul all existing screens to the agreed MI2-like style. It is its own work.
 
@@ -99,7 +89,7 @@ Question 3 (the actions) is answered: [ft_1_20](../features/ft_1_20-action-and-i
 
 A URL switch that opens a scene directly is not needed: `npm run art:render` shows any picture outside the game.
 
-## 8. Known open ends handed over
+## 7. Open ends
 
 - TODO(painter, R2): the maintainer's verdict on the clean-sheet clouds (d111), if the scenes painted since do not already carry it.
 - TODO(painter, R2): try the MIT library pixelfx (github.com/patch-gg/pixelfx: 244 pixel effects written as code, among them fireflies, rain, fog, snow, ripples, drips, a candle and a campfire, birds, butterflies and a fish school) for the moving life of a place (`keri/roomLife.ts`, `keri/portBoats.ts`): one effect ported to the shared palette (rule 9) and the 640 x 360 grid, held to the art rules, a row in `docs/assets.md` for the credit; keep it only if it beats what the painter draws and adds no light laid over the picture. Its loop (render a contact sheet, look, refine) is ours already.
