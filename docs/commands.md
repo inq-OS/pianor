@@ -1,13 +1,10 @@
----
-covers: ["package.json", ".githooks/", ".claude/hooks/", "playwright.config.ts"]
----
 # Commands
 
 Every `npm run` script, what it does and when to use it. `npm run docs:check` fails if a script in `package.json` is missing here. The rules for agents are in `CLAUDE.md`; this page is the reference it points to.
 
 ## Scripts
 
-- `npm install` runs `prepare`, which points git at `.githooks/`: the privacy rules (d165) on every commit's staged files and message, for any tool or person; the branch name rule (d042) on every push, with `.githooks/pre-push.local` (a copy of `pre-push.example`) run after it when present; and sets the `docs-index` merge driver, so two branches that both change generated docs tables (`FEATURES.md`, `DECISIONS.md`) merge without a conflict and the post-merge hook writes the tables again (commit them)
+- `npm install` runs `prepare`, which points git at `.githooks/`: the privacy rules (d165) on every commit's staged files and message, for any tool or person; the branch name rule (d042) on every push; and sets the `docs-index` merge driver, so two branches that both change generated docs tables (`FEATURES.md`, `DECISIONS.md`) merge without a conflict and the post-merge hook writes the tables again (commit them)
 - `npm run dev`: dev server (shows draft pieces; progress saved in the browser per player). URL switches such as `?device=virtual`, `?lang=en`: `docs/url-switches.md`
 - `npm run start`: dev server that opens the game on `127.0.0.1` (Vite's dev port, 5173 unless taken) in Vite mode `start`: draft pieces are hidden
 - `npm run build`: typecheck and production build
@@ -37,7 +34,7 @@ Every `npm run` script, what it does and when to use it. `npm run docs:check` fa
 - `npm run demo`: opens `/?autoplay=1`: the game plays a scenario by itself with a virtual EZ-220 and an in-memory player (dev only). `?scenario=<id>` (`content/dev/scenarios.json`), `?piece=`, `?speed=`, `?seed=`: `docs/features/ft_Y_09-demo-director.md`
 - `npm run docs:index`: regenerate the index tables and the `<!-- docs:... -->` blocks from front matter and code; never edit text between those markers by hand
 - `npm run docs:check`: docs checks (front matter, generated blocks, links, paths, ids, `npm run` commands, criteria tags; `docs/decisions/workflow.md#d041`), also in CI
-- `npm run docs:criteria`: which acceptance criteria have a test that names them. `npm run docs:stale`: docs whose covered code changed since a person verified them; `npm run docs:verify -- <doc>` stamps a doc a person re-read (agents do not run it). `npm run docs:touched -- <base>`: CI check that a pull request changing core, tools or the curriculum touches the docs (or says `docs: n/a`)
+- `npm run docs:criteria`: which acceptance criteria have a test that names them. `npm run docs:touched -- <base>`: CI check that a pull request changing core, tools or the curriculum touches the docs (or says `docs: n/a`)
 
 ## Running tests and long jobs
 

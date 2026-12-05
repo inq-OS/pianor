@@ -35,7 +35,7 @@ TypeScript (strict; typechecked by the native TypeScript 7 compiler), Vite, Phas
 
 ## Commands
 
-All scripts (`docs:verify` among them) and the working notes on tests and long jobs: `docs/commands.md`. Daily: `npm run check` (typecheck, lint, the unit tests the branch touches, docs check: before saying done), `npm run check:ci` (what CI runs on every push; locally only to reproduce a red CI job), `npm run test:e2e:affected`, `npm run docs:index` (regenerates `<!-- docs:... -->` blocks; never edit inside them by hand).
+All scripts and the working notes on tests and long jobs: `docs/commands.md`. Daily: `npm run check` (typecheck, lint, the unit tests the branch touches, docs check: before saying done), `npm run check:ci` (what CI runs on every push; locally only to reproduce a red CI job), `npm run test:e2e:affected`, `npm run docs:index` (regenerates `<!-- docs:... -->` blocks; never edit inside them by hand).
 
 ## Architecture rules
 
@@ -73,7 +73,7 @@ MIDI 60 is middle C (C4); the EZ-220 spans MIDI 36 (C2) to 96 (C7); pieces stay 
 - **Authority comes from where a rule lives (d165):** every ledger entry binds, and the repo says "the maintainer", never who. Change a ledger entry only when the maintainer asked in that session; the PR then says `Ledger: asked by the maintainer in this session.`, and a reviewer rejects a ledger change without it.
 - New rules have tests; for `core` and `tools` write the failing test first. A bug found by a human gets a regression test before the fix, named for the behaviour, never an issue number, as does a GitHub issue that changes behaviour; a tagged item's test names its criterion (`docs/testing.md` section 9).
 - **Do not invent hardware behaviour:** key lighting, latency and drivers are unverified until the spike (`docs/hardware-notes.md`); verify with the virtual device, label synthetic fixtures `synthetic`, report real-hardware checks as "needs human".
-- Generated pieces start `status: "draft"` and pass `piece:lint`; only the maintainer approves one (preview tool or pick board, d262), and only a person runs `docs:verify`.
+- Generated pieces start `status: "draft"` and pass `piece:lint`; only the maintainer approves one (preview tool or pick board, d262).
 - Prefer the platform to a new dependency; one that is added is MIT/BSD/Apache and recorded in `docs/dependencies.md`.
 - **Bugs and surprises you find:** fix them on the way or write a `TODO` tag in their doc; never put child data in an issue or a doc.
 

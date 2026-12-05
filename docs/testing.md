@@ -1,6 +1,3 @@
----
-covers: ["tests/", "vite.config.ts", "playwright.config.ts", ".github/workflows/"]
----
 # Testing strategy
 
 Principle: almost all game rules live in pure TypeScript (`src/core`), so they can be tested fast, deterministically and without a piano, a screen or a student. The hardware and the student are tested separately, by humans, with checklists.
