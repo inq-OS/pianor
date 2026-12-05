@@ -736,17 +736,18 @@ export class ProfileService {
   }
 
   /**
-   * Keep the cards a teacher wrote for the active player (core_15 rule 1, slice 3), first due `due`; a card held already keeps its
-   * schedule. Throws, naming the card, when one is invalid (nothing is written then). TODO(builder, R3) in core_15: the studio calls it; no screen does yet.
+   * Keep the cards a teacher wrote for the player by id, the active one when none is named (core_15 rule 1, slice 3; the
+   * teacher's Cards page), first due `due`; a card held already keeps its schedule. Throws, naming the card, when one is
+   * invalid (nothing is written then); false when the save failed.
    */
-  async keepTeacherCards(defs: readonly unknown[], due: string): Promise<void> {
+  async keepTeacherCards(defs: readonly unknown[], due: string, id: string = this.active.id): Promise<boolean> {
     addTeacherCards(emptyKnowledge(), defs, TOPIC_GRAPH, due);
-    await this.updateKnowledge((k) => addTeacherCards(k, defs, TOPIC_GRAPH, due));
+    return (await this.updateKnowledge((k) => addTeacherCards(k, defs, TOPIC_GRAPH, due), id)).saved;
   }
 
-  /** Remove the teacher's cards named by id from the active player (lesson cards stay; the review log stays). TODO(builder, R3) in core_15: the studio calls it. */
-  async removeTeacherCards(ids: readonly string[]): Promise<void> {
-    await this.updateKnowledge((k) => removeTeacherCards(k, ids));
+  /** Remove the teacher's cards named by id from the player by id, the active one when none is named (lesson cards stay; the review log stays). */
+  async removeTeacherCards(ids: readonly string[], id: string = this.active.id): Promise<boolean> {
+    return (await this.updateKnowledge((k) => removeTeacherCards(k, ids), id)).saved;
   }
 
   /** The active player's recall cards due today (core_15's daily queue), most overdue first; none when the knowledge cannot be read. */

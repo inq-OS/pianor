@@ -735,6 +735,20 @@ describe('ProfileService and the knowledge document (core_14, ft_1_39 slice 2)',
     expect((await repository.loadKnowledge(service.profile.id)).cards).toEqual([]);
   });
 
+  it('core_15 rule 1: the teacher keeps and removes cards for another player by id, the active player\'s untouched', async () => {
+    const { service, repository } = await setup();
+    const first = service.profile.id;
+    expect(await service.createPlayer('ANNA')).toBe('ok');
+    const anna = service.profile.id;
+    await service.switchTo(first);
+    const def = { slug: 'up-a-half', topic: 'D1', kind: 'play', ask: { kind: 'step', semitones: 1, direction: 'up' } };
+    expect(await service.keepTeacherCards([def], '1998-11-17T10:00:00.000Z', anna)).toBe(true);
+    expect((await repository.loadKnowledge(anna)).cards!.map((c) => c.id)).toEqual(['teacher#up-a-half']);
+    expect((await service.knowledge()).cards).toBeUndefined();
+    expect(await service.removeTeacherCards(['teacher#up-a-half'], anna)).toBe(true);
+    expect((await repository.loadKnowledge(anna)).cards).toEqual([]);
+  });
+
   it('ft_1_39.AC5 keeps a lesson medal raised and never lowered, and says which one is kept', async () => {
     const { service, repository } = await setup();
     expect(await service.keepLessonMedal('half-step', 'silver')).toBe('silver');
