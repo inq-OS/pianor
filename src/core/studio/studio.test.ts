@@ -1,4 +1,4 @@
-// Covers core_17 rule 5, rule 9, ft_1_43.AC4.
+// Covers core_17 rule 5, rule 9.
 import { describe, expect, it } from 'vitest';
 import halfStep from '../../../content/lessons/half-step.json';
 import { lessonSourceSchema, type LessonSource } from '../lessons/source';
