@@ -1,9 +1,9 @@
-// Covers ft_1_39.AC2, ft_1_39.AC6.
+// Covers ft_1_39.AC2, ft_1_39.AC6 (on the frozen format 1 files: format 1 still loads; format 2 in source.test.ts).
 import { describe, expect, it } from 'vitest';
 import catalogJson from '../../../content/lessons/catalog.json';
-import halfStep from '../../../content/lessons/half-step.json';
-import majorScale from '../../../content/lessons/major-scale.json';
-import wholeStep from '../../../content/lessons/whole-step.json';
+import halfStep from '../../../tests/fixtures/lessons-v1/half-step.json';
+import majorScale from '../../../tests/fixtures/lessons-v1/major-scale.json';
+import wholeStep from '../../../tests/fixtures/lessons-v1/whole-step.json';
 import { strings } from '../text/strings.ts';
 import { loadCatalog } from './catalog.ts';
 import { lessonItems, loadLessons, MAJOR_SCALE, type LessonItems } from './lesson.ts';
