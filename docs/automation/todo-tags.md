@@ -66,7 +66,6 @@ The pull request that does the work **deletes the tag line** and updates what th
 
 - The maintainer files issues; the architect takes them directly (the painter those about how a screen looks). The architect writes its plan into the docs (a feature file or a `TODO` there), never into issue comments, and the pull request says `Closes #N`.
 - An agent opens an issue only when the maintainer says so, or for a bug it found whose fix is not trivial and cannot be done in the work at hand ([file-issue skill](../../.claude/skills/file-issue/SKILL.md)). Everything else is a tag.
-- The architect and the painter talk through a tag in the feature file or a line in the pull request; there are no mailboxes (d153).
 
 ## TODO
 

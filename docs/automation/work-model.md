@@ -6,8 +6,8 @@ The measure of all work is what the student plays, not what the process produces
 
 | Who | Does | Never |
 |---|---|---|
-| **Painter** | Its own Claude project. How every screen looks: scenery, pictures, the kit, sprites, panels; its own taste loop with the maintainer; may repaint any screen the architect built plain | Changes what a screen does |
-| **Architect** | Builds a feature top to bottom (engine, core rules, content, a plain first version of its screen, tests, in small pull requests on `main`), takes the maintainer's issues directly, owns the code, tools and CI; keeps the barrel in the roadmap (every area's level), guards the axioms, answers design questions, deletes what nobody used | Writes work packages or process nobody asked for (the daily sweep, d322, was asked for) |
+| **Painter** | Its own Claude project. How every screen looks: scenery, pictures, the kit, sprites, panels; its own taste loop with the maintainer | Changes what a screen does |
+| **Architect** | Its own Claude project. Builds a feature top to bottom (engine, core rules, content, a plain first version of its screen, tests, in small pull requests on `main`), takes the maintainer's issues directly, owns the code, tools and CI; keeps the barrel in the roadmap (every area's level), guards the axioms, answers design questions, deletes what nobody used | Writes work packages or process nobody asked for (the daily sweep, d322, was asked for) |
 
 ## The barrel
 
@@ -18,7 +18,7 @@ The measure of all work is what the student plays, not what the process produces
 
 ## Rules that stay
 
-The axioms, CLAUDE.md, a feature file with acceptance criteria for each feature, tests and CI, the decision ledgers (one short entry when something a later reader would ask "why?" about is decided), docs-only pull requests merged without asking, a fresh `reviewer` agent on every code pull request before it merges, save-format changes merged by the thread only after the reviewer approves and CI with the end-to-end tests is green (d166), every pull request merged by its own thread once its checks pass, the maintainer's approval never awaited (d276, [merging.md](../architect/merging.md)).
+The axioms, CLAUDE.md, a feature file with acceptance criteria for each feature, tests and CI, the decision ledgers (one short entry when something a later reader would ask "why?" about is decided), and every pull request merged by its own thread once its checks pass ([merging.md](../architect/merging.md), d166).
 
 ## Process is added only when it hurts
 

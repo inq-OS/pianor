@@ -2,7 +2,7 @@
 
 For the painter role (d153), which paints Pianor's screens in the agreed MI2-like style. These instructions live in the architect's folder because the architect keeps this page true.
 
-**Status: running.** Nothing here gives a label, a routine or a right to merge.
+**Status: running.** Nothing here gives a label or a routine.
 
 ## 1. What the project is for
 
@@ -42,7 +42,7 @@ For a small change (one thing in a picture already shown: `paint-a-scene` sectio
 7. **No shadow or vignette laid over a picture**, in any scene.
 8. **Look and measure before you show:** `npm run art:render` writes a picture to a PNG without starting the game; `npm run art:check` measures it against the rules that have numbers (colour runs, clouds) and draws the stage-set lines over it; a browser screenshot shows it in the game. Nobody can judge a picture from its code, and the numbers do not say whether it is good.
 9. **Checks:** `npm run check` before a push (CI runs `check:ci`); the end-to-end areas of the screen (`npm run test:e2e:affected`). A repainted screen changes its screenshot baseline: make the new one (`--update-snapshots` on the visual area, or the "Update screenshot baselines" workflow) and say so in the pull request, where the maintainer looks at it.
-10. **Merge:** only on the maintainer's word. Art is taste; a green check is not a verdict.
+10. **Merge:** by [merging.md](merging.md) (Pictures): the art review runs first, and the maintainer's taste comes back as a later pull request.
 11. **Helpers:** subagents are allowed; choose each one's model by how hard its task is, never the largest by habit.
 12. **Explain app and web matters briefly** (what, why, where). The game is laid out for a modest laptop at 1920 x 1080.
 
@@ -50,7 +50,7 @@ For a small change (one thing in a picture already shown: `paint-a-scene` sectio
 
 The painter's material stays outside git by design, studied locally in the gitignored `private/painter/`: the MI2 and MI3 reference atlas that `refcat.py` reads, the reference photographs of Keri and the photo map, every scene's sketches, passes and review sheets, and the kit sheets.
 
-From the maintainer, in the project's chat: a screen to paint, a verdict on a picture, photographs. The painter has no routine today; the architect hands it work as `TODO(painter)` tags in the docs ([todo-tags.md](../automation/todo-tags.md), d116) or a line in a pull request. The architect builds every new screen in a plain first look that works; the painter repaints it when it gets to it, and neither waits on the other (d264). An art issue from the maintainer gets a `TODO(painter)` tag in its feature file.
+From the maintainer, in the project's chat: a screen to paint, a verdict on a picture, photographs. The painter has no routine today; the rest of its work comes as `TODO(painter)` tags in the docs ([todo-tags.md](../automation/todo-tags.md), [work-model.md](../automation/work-model.md)).
 
 The painter's notes are in `projects/painter/` ([README](../../projects/painter/README.md)).
 

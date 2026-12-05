@@ -14,7 +14,7 @@ The painter opens no GitHub issue for its own follow-ups or findings: each is on
 
 - **The artist's notes** ([artists-notes/](artists-notes/README.md)): the house recipe for each thing that turns up in more than one picture (stones as the docks paint them, grass and bushes as the knoll does, light as the docks do it at Woodtick's strength), each with its model scene, its code and its atlas words. Read the note before painting the thing (the `artists-notes` skill). Any reference picture is found by a word (`stones`, `plants`, `woodtick`, `library`): [vocabulary/atlas-words.md](vocabulary/atlas-words.md).
 - **Pictures the maintainer drops** go through the `study-a-picture` skill (proposed, in a pull request): fingerprinted against the local catalogue (`private/painter/references/`, d223), studied, tied to Keri's places on a development-only 25 m grid, and written down in words in [vocabulary/](vocabulary/README.md). Pictures themselves never enter git.
-- A change to how a screen looks is the painter's; a change to what a screen does, to `src/core/` or to a saved format is not. A wish across that line goes as a `TODO(architect)` or `TODO(painter)` tag in the feature file (d264).
+- A change to how a screen looks is the painter's; a change to what a screen does, to `src/core/` or to a saved format is not. A wish across that line goes as a `TODO(architect)` or `TODO(painter)` tag in the feature file (d222).
 
 ## Screenshots of a scene
 

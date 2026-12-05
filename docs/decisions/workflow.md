@@ -151,9 +151,9 @@ Check: `tools/docs/ledger.test.ts` "reads one item per entry with its id, title 
 
 ## d153
 
-**Lean: an architect that builds and keeps the barrel level (d283) and a painter; no work packages, mailboxes, board, scan or triage.** Features: none.
+**Two roles, each its own Claude project: the architect builds everything and the painter paints how screens look; no work packages, mailboxes, board, scan or triage.** Features: none.
 
-The architect builds a feature top to bottom and keeps the roadmap's barrel, the painter owns how screens look ([work-model.md](../automation/work-model.md)). There are no work packages, mailboxes, daily scan, board, triage or dispatch labels, friction or decision logs, or dated reviews; the axioms, CLAUDE.md, feature files, tests and CI, the decision ledgers and flags over long branches (d147) are the process. New process only after the same thing broke twice. Every code pull request gets a fresh `reviewer` agent as a second reader before it merges (d166, [merging.md](../architect/merging.md)).
+Who does what is in [work-model.md](../automation/work-model.md). The process is the axioms, CLAUDE.md, feature files, tests and CI, the decision ledgers and flags over long branches (d147); new process only after the same thing broke twice.
 
 Check: untestable: work model and process rule for agents and the maintainer
 
@@ -175,11 +175,11 @@ Check: `tools/docs/privacy.test.ts` "reports an entry in any committed file with
 
 ## d166
 
-**A thread merges its own pull request once a fresh reviewer approves it and CI is green (a save-format one also after the end-to-end tests); the maintainer tries things only once they are on main.** Features: none.
+**Every thread approves and merges its own pull requests once its checks pass; no pull request waits for the maintainer, who tries things once they are on main.** Features: none.
 
-A pull request merges once a fresh `reviewer` says `VERDICT: APPROVE`, CI is green and no question is open; a save-format change also waits for the end-to-end tests (`ci:e2e`) green ([merging.md](../architect/merging.md)). Never ask the maintainer to check or try something before the merge, nor make that a merge blocker: merge, then say what to try. Pictures stay the maintainer's to merge.
+The checks for each kind of pull request (docs, code, save format, pictures, sensitive paths) are in [merging.md](../architect/merging.md). The `main` ruleset requires no approving review, only the `check` and `privacy` checks.
 
-Check: untestable: merge process rule for threads
+Check: untestable: a merge rule for threads and a repository setting
 
 ## d167
 
@@ -365,14 +365,6 @@ The list and when each applies is in CLAUDE.md (Skills): `write-ui-text`, `use-f
 
 Check: untestable: which skill an agent loads is not observable by a test
 
-## d213
-
-**A docs-only pull request is merged by the agent driving it once `npm run docs:check` passes, and one touching a sensitive path by its thread once a fresh reviewer approves (d276).** Features: none.
-
-Docs only means `docs/` and `projects/` with no code, content, `.github/`, `.claude/`, `CLAUDE.md` or package files; the agent tells the maintainer in one line. Sensitive paths are `.github/`, `.claude/`, `CLAUDE.md`, `package.json`, `package-lock.json` (and `.npmrc` for the reviewer); code and save-format merges follow d166 (`docs/architect/merging.md`).
-
-Check: untestable: merge rights on GitHub, applied by the merging agent
-
 ## d214
 
 **A work tag lives once, in the doc closest to the work, and is taken in a fixed order: `ASAP` first, `TODO` in release order after the issues of that release, `NEEDS-HUMAN` never by an agent, `IDEA` only once it is made a `TODO`.** Features: none.
@@ -477,29 +469,13 @@ A board offers a few options to play or look at; the thread records the pick (fo
 
 Check: untestable: how a thread offers drafts; the build side is held by d025
 
-## d264
-
-**Two Claude projects: the architect builds everything (engine, core, content, a plain first version of every screen) and the painter repaints how screens look; neither waits on the other.** Features: none.
-
-A `TODO(architect|painter, <release>)` tag names the kind of work, and any thread of that project picks it up. A screen ships plain and working from the architect; the painter overhauls it when it gets to it. Adds to d153; the architect's monthly deletion stays (d199).
-
-Check: untestable: how the work is organised across Claude projects
-
 ## d275
 
 **A part of a feature is named by its feature id and slice, never by a work-package id.** Features: none.
 
-Adds to d153 and d264: the characters programme's held parts are tags in ft_1_24, ft_1_22 and ft_1_26, and docs name a part by its feature (and slice). Code comments and test titles name no work package, since a feature id appears in code only as an acceptance-criteria tag (d041).
+Adds to d153: the characters programme's held parts are tags in ft_1_24, ft_1_22 and ft_1_26, and docs name a part by its feature (and slice). Code comments and test titles name no work package, since a feature id appears in code only as an acceptance-criteria tag (d041).
 
 Check: untestable: a naming rule for docs and comments; `git grep "WP-[0-9]"` finds none
-
-## d276
-
-**Every thread approves and merges its own pull requests once its checks pass; no pull request waits for the maintainer.** Features: none.
-
-Adds to d166: code needs a fresh `reviewer` run with `VERDICT: APPROVE` and green CI, a save change also the end-to-end tests, pictures the art review, sensitive paths (`.github/`, `.claude/`, `CLAUDE.md`, package files) a reviewer run too; docs only need `docs:check`. The `main` ruleset requires no approving review, only the `check` and `privacy` checks.
-
-Check: untestable: a merge rule for threads and a repository setting
 
 ## d283
 

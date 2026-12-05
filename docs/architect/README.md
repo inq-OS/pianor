@@ -1,6 +1,6 @@
 # Architect
 
-The architect is the Claude project that builds the game (engine, core rules, content, a plain first version of every screen) and holds its direction: the barrel (every area of the game at a similar level, d283), the axioms ([axioms.md](../axioms.md)), design answers, and deleting what nobody used ([work-model.md](../automation/work-model.md), d153). It brings the maintainer only taste calls the axioms do not decide.
+The architect builds the game and holds its direction ([work-model.md](../automation/work-model.md)): the barrel (every area of the game at a similar level, d283), the axioms ([axioms.md](../axioms.md)), design answers, and deleting what nobody used. It brings the maintainer only taste calls the axioms do not decide.
 
 | File | What |
 |---|---|

@@ -137,7 +137,7 @@ An entry says only what holds now (d151): a later decision that changes one rewr
 | [d147](workflow.md#d147) | Unfinished work merges early behind a flag that is off by default instead of waiting on a long branch |  |
 | [d151](workflow.md#d151) | Docs say only what is relevant: the current state, what is planned or partly built, and future or shelved ideas still wanted; anything else is deleted with no trace |  |
 | [d152](workflow.md#d152) | Decisions are kept as one short entry each in seven ledgers by area, not one file each |  |
-| [d153](workflow.md#d153) | Lean: an architect that builds and keeps the barrel level (d283) and a painter; no work packages, mailboxes, board, scan or triage |  |
+| [d153](workflow.md#d153) | Two roles, each its own Claude project: the architect builds everything and the painter paints how screens look; no work packages, mailboxes, board, scan or triage |  |
 | [d154](art.md#d154) | The student is drawn as a child of about three heads on the template: pick A | ft_1_24, ft_1_22 |
 | [d155](notation.md#d155) | Beams and sixteenths are drawn by our own staff renderer, by the common engraving rules | core_09, ft_Y_04 |
 | [d156](art.md#d156) | What is organic in a painted place moves live, seeded by the day, on one wind: water, fire, beam, fish, gulls, sparks, fireflies and spray | ft_1_19, ft_1_18, ft_1_07 |
@@ -149,7 +149,7 @@ An entry says only what holds now (d151): a later decision that changes one rewr
 | [d163](notation.md#d163) | Triplets are written `(3`, kept in the chart as `tuplets` with each note's played length, and drawn at their written value | core_09 |
 | [d164](notation.md#d164) | Two voices in one hand: ABC `&` overlay to voice 2, stems by voice, one step per tick | core_09, core_01, core_02 |
 | [d165](workflow.md#d165) | Requirements live in the repo: whatever the maintainer decides in any project is written there as a plain rule in the same session, so every project sees it |  |
-| [d166](workflow.md#d166) | A thread merges its own pull request once a fresh reviewer approves it and CI is green (a save-format one also after the end-to-end tests); the maintainer tries things only once they are on main |  |
+| [d166](workflow.md#d166) | Every thread approves and merges its own pull requests once its checks pass; no pull request waits for the maintainer, who tries things once they are on main |  |
 | [d167](workflow.md#d167) | A slow test is made cheaper before any timeout is raised |  |
 | [d168](play.md#d168) | Learning a piece is perfect runs: bar by bar in 4-bar chunks, each chunk tested, then the joins, then the whole piece | ft_1_32 |
 | [d169](game.md#d169) | Every character in `content/characters/` keeps the character rules of d270 to d274, checked by one pure function | ft_1_21, ft_1_22 |
@@ -194,7 +194,6 @@ An entry says only what holds now (d151): a later decision that changes one rewr
 | [d209](workflow.md#d209) | A test of a screen asserts what is drawn and runs the reporter's exact flow, not only the model data or a shorter path |  |
 | [d210](workflow.md#d210) | A change to anything in `docs/futureproofing.md`, the maintainer's answer to a product question, or a choice a later reader would ask why about gets a ledger entry with the next free number |  |
 | [d211](workflow.md#d211) | Before a repeated job the agent loads the skill in `.claude/skills/` that fits it |  |
-| [d213](workflow.md#d213) | A docs-only pull request is merged by the agent driving it once `npm run docs:check` passes, and one touching a sensitive path by its thread once a fresh reviewer approves (d276) |  |
 | [d214](workflow.md#d214) | A work tag lives once, in the doc closest to the work, and is taken in a fixed order: `ASAP` first, `TODO` in release order after the issues of that release, `NEEDS-HUMAN` never by an agent, `IDEA` only once it is made a `TODO` |  |
 | [d215](workflow.md#d215) | A flaky test is fixed or quarantined with a `TODO` tag in `docs/testing.md`; an end-to-end test that passed only on its retry is not a pass |  |
 | [d216](workflow.md#d216) | Where a design doc or a skill disagrees with a ledger entry, the ledger entry is right and the doc is fixed; the axioms rank above both |  |
@@ -243,7 +242,6 @@ An entry says only what holds now (d151): a later decision that changes one rewr
 | [d261](workflow.md#d261) | CI artifacts are fetched only from storage hosts the network allows; before asking for another, the thread explains what, why and where |  |
 | [d262](workflow.md#d262) | Content drafts (a tune, a name, a picture) go to the maintainer on a tap-to-play pick board in the Claude app, and the option picked is the maintainer's approval of that draft |  |
 | [d263](game.md#d263) | The knoll's tree spirit is Tammehaldjas, a folk spirit whose tunes are a runo-manner line, the first half of Frère Jacques and the opening of Greensleeves; the node that teaches a phrase piece first says that piece's about line | ft_1_22 |
-| [d264](workflow.md#d264) | Two Claude projects: the architect builds everything (engine, core, content, a plain first version of every screen) and the painter repaints how screens look; neither waits on the other |  |
 | [d265](saves.md#d265) | When players seem missing, first ask which address the game was opened on; never delete or overwrite saves to fix it |  |
 | [d266](art.md#d266) | A gauge score is never a reason to add something the eye did not ask for |  |
 | [d267](game.md#d267) | XP stays as it is built: the toolbar, the rank shield and the note plant; no new place earns or shows XP | ft_0_10, ft_1_09, ft_1_13 |
@@ -255,7 +253,6 @@ An entry says only what holds now (d151): a later decision that changes one rewr
 | [d273](game.md#d273) | Each level's piece has its background in one line, said in the talk that teaches it, and the talk teaches something of the character's specialty | ft_1_21, ft_1_22 |
 | [d274](game.md#d274) | Every level beaten gives a new, named, drawn rung of the character's prize ladder, and no rung is on two characters' ladders | ft_1_21 |
 | [d275](workflow.md#d275) | A part of a feature is named by its feature id and slice, never by a work-package id |  |
-| [d276](workflow.md#d276) | Every thread approves and merges its own pull requests once its checks pass; no pull request waits for the maintainer |  |
 | [d277](game.md#d277) | A new instance of the game starts with no players; the first screen asks for the first player's name, and players are only ever added by the person | ft_1_07 |
 | [d278](game.md#d278) | The piano is a sandbox: a piece picked there plays in full with no learning gate, except a character's piece, which is still learned bar by bar first; learning and tugging go through Kiur, and a tug needs a learned piece | ft_1_32, ft_1_21 |
 | [d279](game.md#d279) | An old telephone on the room's round table rings while the teacher's curriculum holds a piece whose learning has not begun, and a press on it opens that piece in bar-by-bar learning | ft_1_34 |
