@@ -54,7 +54,7 @@ AX-0: every card is answered on the keys from the staff or by ear. AX-1: a forgo
 
 - The format (`src/core/recall/teacherCards.ts`): a teacher card is `{ slug, topic, kind, ask }`, `kind` one of `name`, `play`, `hear`, `spot`, `ask` a generator the lessons already make (`step` with semitones and direction, or `majorScale`; `AX-3 provisional:` no others until core_17). `teacherCards` validates it against the topic graph (an unknown topic, kind, generator or args, a bad or repeated slug throws, naming the card) and makes ordinary `RecallCard`s, so the schedule, queue and credit treat them like a lesson's. `AX-3 provisional:` first due the day they are added.
 - Marked as the teacher's: the id is `teacher#<slug>` (`isTeacherCard`, `heldTeacherCards`), `AX-3 provisional:` so the saved shape does not change. `addTeacherCards` adds them as `addCards` does (a card held already keeps its schedule); `removeTeacherCards` removes only a teacher's card and leaves the review log, so nothing earned is lowered.
-- `ProfileService.keepTeacherCards` and `removeTeacherCards` keep or remove them for the active player, checked before any write. No screen calls them.
+- `ProfileService.keepTeacherCards` and `removeTeacherCards` keep or remove them for any player (the active one by default), checked before any write, and say whether they saved. The teacher's Cards page calls them (below).
 - Saves: no change of shape.
 
 ## Slice 4 as built
@@ -78,7 +78,8 @@ AX-0: every card is answered on the keys from the staff or by ear. AX-1: a forgo
 
 ## TODO
 
-- TODO(builder, R3): the studio (ft_1_43) writes the teacher's cards and lists and removes them through `ProfileService.keepTeacherCards` and `removeTeacherCards`; the generators beyond the lessons' two (core_17).
+- The teacher's Cards page (`TeacherCardsScene`, `teacherCards`, from the teacher's toolbar) lists a player's teacher cards, each a press that asks to remove it, and writes a new one (`src/game/teacher/cardForm.ts`): a lesson topic, the kind of answer and one of the lessons' asks, its first item drawn on a staff before Add keeps it, due at once (`keepTeacherCards` and `removeTeacherCards` by player id). `AX-3 provisional:` the topics are the lessons' topics and the asks the lessons' generators.
+- TODO(builder, R3): the studio (ft_1_43) takes the card writing over; the generators beyond the lessons' two (core_17).
 - TODO(architect, R3): set `fit.minReviews` and settle slice 4's `AX-3 provisional` choice (intervals a credit may have stretched left out, not replayed) from the first players' logs; fit the rest of FSRS's weights once a log is large enough for fsrs-rs's full optimizer.
 - TODO(architect, R3): set the rating factors, `dailyCards`, the first review's delay and the log's cap from the first players' review logs.
 - TODO(architect, R3): set the credit numbers (`sameTopic`, `earlyPower`) and settle slice 2's `AX-3 provisional` choices above (the chain, a card never reviewed taking no credit, a credit kept out of the log, full strength for a topic with no reviewed card) from the first players' logs.
