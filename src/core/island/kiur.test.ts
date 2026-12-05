@@ -161,4 +161,12 @@ describe('Kiur reminds of assignments (core_16 rule 6, ft_1_27)', () => {
     expect(remind([{ plan: 'steps', node: 'r1', players: ['p-1'] }], '1998-11-10')).toBeNull();
     expect(remind(one('r1'), '1998-11-10')).toMatchObject({ node: 'r1', kind: 'review' });
   });
+
+  it('a due day that does not exist (the 31st of a 30-day month) is passed over, never a throw in the room', () => {
+    const odd: Assignment[] = [
+      { plan: 'steps', node: 'l1', players: ['p-1'], due: '1998-11-31' },
+      { plan: 'steps', node: 'r1', players: ['p-1'], due: '1998-12-01' },
+    ];
+    expect(remind(odd, '1998-11-10')).toMatchObject({ node: 'r1', days: 21 });
+  });
 });

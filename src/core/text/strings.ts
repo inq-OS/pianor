@@ -54,6 +54,7 @@ export const strings = {
   // the old telephone on the room's round table (ft_1_34): its name in its bubble, while it rings, and Kiur's line when it is quiet
   'room.phone': 'Telephone',
   'room.phone.ringing': 'The telephone rings: the teacher has a new piece',
+  'room.phone.ringing.lesson': 'The telephone rings: the teacher has a new lesson',
   'room.phone.quiet': 'The telephone is quiet: no new piece from the teacher.',
   'room.kiur': 'Kiur',
   // Kiur's question in the room (ft_1_32 rule 14): learn a song bar by bar, or tug one; a tug waits for the song to be learned
@@ -1250,6 +1251,9 @@ export const strings = {
   'kiur.remind.trend': "{piece}: at this pace it will be {gap} under the goal by the deadline.",
   'kiur.remind.now': "{piece}: {gap} under the goal.",
   'kiur.remind.unmeasured': "{piece}: {plays} of {need} {need|play|plays} so far. After {need} I can say how close you are.",
+  'kiur.remind.assigned': '{name}: due in {days} {days|day|days}.',
+  'kiur.remind.assignedToday': '{name}: due today.',
+  'kiur.remind.assignedPast': '{name}: it was due {days} {days|day|days} ago.',
   'kiur.remind.overdue': 'The deadline was {days} days ago.',
   'kiur.remind.overdueOne': 'The deadline was yesterday.',
   'kiur.shoulder': "{piece}: {gap} under the goal by the deadline. Shall we go to the piano?",
