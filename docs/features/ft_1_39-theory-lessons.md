@@ -91,9 +91,9 @@ Lessons are content (`content/lessons/`, zod-validated, `schemaVersion`), each n
 
 ## TODO
 
-- TODO(builder, R2): the rest of slice 2: the book has no mark yet for a lesson with a medal (a painter's picture).
+- TODO(architect, R2): the rest of slice 2: the book has no mark yet for a lesson with a medal (a painter's picture).
 
-- TODO(builder, R2): open from slice 1's ergonomics review: the letter tabs are small for a child's finger; Esc in the middle of a lesson leaves without asking; the numbered steps are small and cannot be pressed to play a done step again; the end has no "next lesson" button yet (with the medals, slice 2).
+- TODO(architect, R2): open from slice 1's ergonomics review: the letter tabs are small for a child's finger; Esc in the middle of a lesson leaves without asking; the numbered steps are small and cannot be pressed to play a done step again; the end has no "next lesson" button yet (with the medals, slice 2).
 - TODO(painter, R2): the book's picture on the stand (`lessonKeys`) and the lesson screen's marks and "?" box are first sketches from shapes; paint them in the house manner.
-- TODO(builder, R2): lesson items are bare MIDI, read with sharps, so the major scale asks only C, G, D, A and E; spell the items (`src/core/lessons/lesson.ts`), then add F, B flat and E flat major.
+- TODO(architect, R2): lesson items are bare MIDI, read with sharps, so the major scale asks only C, G, D, A and E; spell the items (`src/core/lessons/lesson.ts`), then add F, B flat and E flat major.
 - NEEDS-HUMAN: the EZ-220 silent-light test (ft_Y_06) decides whether Try can light the real keyboard.

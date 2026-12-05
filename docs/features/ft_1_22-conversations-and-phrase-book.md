@@ -43,16 +43,16 @@ All AX-3 provisional (d132) until it has been playtested.
 
 ## TODO
 
-- TODO(builder, R3): the border guard, the third character, after the fisherman (d268): its file, phrases and lines; the painter its actor. Held until the fisherman has been playtested.
-- TODO(builder, R3): the conversation's outcome `checkup` starts playing; today the talk just closes there (`AdventureScene.openTalk`). (`tug` opens the tug of ft_1_21; `teach` opens the teaching.)
+- TODO(architect, R3): the border guard, the third character, after the fisherman (d268): its file, phrases and lines; the painter its actor. Held until the fisherman has been playtested.
+- TODO(architect, R3): the conversation's outcome `checkup` starts playing; today the talk just closes there (`AdventureScene.openTalk`). (`tug` opens the tug of ft_1_21; `teach` opens the teaching.)
 - TODO(architect, R3): where a character stands in a scene. AX-3 provisional: on the scene's last place (the knoll's is `in-the-tree`); `presence` names its place after the scene (ft_1_25). A place per character in `CharacterDef` or in the scene would settle it (a contract field).
 - TODO(architect, R3): the student standing in the scene. The student figure (d154, `content/actors/student.json`, a template actor ready for `actorFrames`); today nobody stands under the student's line. Standing them needs a place for the student in each scene (a contract field in `SceneData` or the character's place) and their line over their head instead of `studentHead`; then the builder stands them, facing the character, in idle, talk and listen.
 
 - TODO(architect, R3): review `MetRecord.taughtOn` (contract A.8), the scaffold's field for heard to mine, and its fallback to the character's `lastDay` for a phrase saved before it.
-- TODO(builder, R3): the rest of the phrase book in the core: the check from memory on the next visit; the student's style as the style that fills most of the book (AC8). A new field in a contract goes through the architect (rule 1). Teaching itself (AC3) is built, see the rule above.
-- TODO(builder, R3): the phrase book in the room: phrases by character and style with heard and mine apart, a phrase opened and practised like a short piece (AC5), and the teaching moment in the scene on ft_1_22's conversation view. After ft_1_24 and the teaching core; its look is AX-3 provisional on the room's kit until the painter has a free order.
+- TODO(architect, R3): the rest of the phrase book in the core: the check from memory on the next visit; the student's style as the style that fills most of the book (AC8). A new field in a contract goes through the architect (rule 1). Teaching itself (AC3) is built, see the rule above.
+- TODO(architect, R3): the phrase book in the room: phrases by character and style with heard and mine apart, a phrase opened and practised like a short piece (AC5), and the teaching moment in the scene on ft_1_22's conversation view. After ft_1_24 and the teaching core; its look is AX-3 provisional on the room's kit until the painter has a free order.
 
-- TODO(builder, R3): Puuvaim's presence on the knoll at dusk and night once ft_1_25's presence exists, and the demo scenario that meets it (with the conversation view and the painter's actor).
+- TODO(architect, R3): Puuvaim's presence on the knoll at dusk and night once ft_1_25's presence exists, and the demo scenario that meets it (with the conversation view and the painter's actor).
 - NEEDS-HUMAN: read Puuvaim's Estonian lines (`talk.puuvaim.*`, `character.puuvaim.*` in `src/core/text/strings.et.ts`); "Ma kuulan.", "Tule tagasi, kui tuul vaikseks jääb." and the teaching's closing lines (`talk.puuvaim.teachHeard`, `teachNotYet`) are new, the rest is cast-and-phrases.md section 5.
 - TODO(painter, R3): the knoll tree's branches swaying with the notes while Puuvaim plays [CT-P5]; his face is built (above). After the ground's motion comes back (it is held still for now).
 

@@ -38,8 +38,8 @@ All AX-3 provisional until built and tried.
 
 1. Built: the manager's page (`manager.html`, `src/manager/`) and its queue for files from the laptop (`tools/import/queue.ts`, `managerApi.ts`, served by `tools/vite-photo.ts`); readiness in `src/core/import/readiness.ts` (AC1 to AC3, AC6).
 2. Built (2a): Fix on a read row asks the game's tab that opened the page (`src/manager/fix.ts`, `src/game/teacher/sheetFix.ts`); the read piece becomes an own piece once (a second Fix opens it again) and the row says so; the piece maker opens at the first bar to fix with the photo behind the staff, B goes to the next one, and Back returns to the errand manager (AC4, AC5 own piece). AX-3 provisional: the piece maker opens in the game's tab, not the manager's page, because the game holds the own pieces and the power user's password; the page stays open in its own tab.
-   TODO(builder, R3): the bars to fix follow the piece when bars are added or taken away in the piece maker; they stay the reading's numbers now.
+   TODO(architect, R3): the bars to fix follow the piece when bars are added or taken away in the piece maker; they stay the reading's numbers now.
    Built (2b): once a row's piece is in the game, Give to a player opens the teacher's screen (behind her own password) with the piece waiting under the players: Add to the curriculum opens her form for the chosen player (deadline, priority), and the telephone rings for it as for any curriculum piece (ft_1_34); Not now lets it go (AC5). AX-3 provisional: the row says the piece was opened, not whose curriculum it is on.
-   TODO(builder, R3): a row that was not read says why in the page's language; it shows the reading's own English words now.
+   TODO(architect, R3): a row that was not read says why in the page's language; it shows the reading's own English words now.
 3. Built: the teacher's phone photos are rows of the queue (ft_Y_18 step 3).
 4. NEEDS-HUMAN: AC7, the readiness of ten real sheets, once steps 1 and 2 are built; if it is far under 80 percent, the reading (cleaning, Audiveris settings) is the next work, not more tool.

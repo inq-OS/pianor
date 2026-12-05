@@ -40,5 +40,5 @@ Part of ft_1_02. For an author who knows vim, the piece maker reads keys the vim
 Work tags ([todo-tags.md](../automation/todo-tags.md)).
 
 - NEEDS-HUMAN: write a piece with the vim keys on a laptop keyboard: whether the keys and the mode line feel right, and Ctrl-A in Chrome.
-- TODO(builder, R2): build the vim switch into slot 7 of the piece maker's empty-place bubble (ft_1_20's slot map) when the bubble is built.
-- IDEA(builder, Later): from the ergonomics review: a `:keys` page is covered by F1 (AC8); `x` and `yl` fill a note register so `xp` swaps two notes; note-wise operators (`dl`, `d$`, `c`); `>>` and `<<` an octave in normal mode; `e` as the bar's end.
+- TODO(architect, R2): build the vim switch into slot 7 of the piece maker's empty-place bubble (ft_1_20's slot map) when the bubble is built.
+- IDEA(architect, Later): from the ergonomics review: a `:keys` page is covered by F1 (AC8); `x` and `yl` fill a note register so `xp` swaps two notes; note-wise operators (`dl`, `d$`, `c`); `>>` and `<<` an octave in normal mode; `e` as the bar's end.

@@ -41,7 +41,7 @@ student back to reading (AX-0).
    a bash before the eleventh may be judged by the trainer, AX-3 provisional). Not while another overlay is up, or once
    the screen is already on its way out with nothing waiting. In learning bar by bar the bash's first key often stops the
    run as a wrong key; a bash in the moment before the same step starts again brings Kiur too, and Back starts that step.
-   - TODO(builder, R2): the tug and a character's teaching in the scenes (`tugView`, `teachView`): their clock runs on, so
+   - TODO(architect, R2): the tug and a character's teaching in the scenes (`tugView`, `teachView`): their clock runs on, so
      Back must start the play again there.
 7. Not now: detecting random notes far from the awaited ones (needs a fair, tested threshold; could hit beginners).
 

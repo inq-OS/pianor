@@ -17,7 +17,7 @@ export interface Samples {
 
 /**
  * One feature vector per item. A work in movements takes, feature by feature, the hardest movement: AX-3 provisional,
- * a Henle level grades the whole work by its hardest part (TODO(builder, R3) in core_08).
+ * a Henle level grades the whole work by its hardest part (TODO(architect, R3) in core_08).
  */
 export function buildSamples(manifest: Manifest, baseDir: string, read: (path: string) => ReadResult = readScore): Samples {
   const samples: Sample[] = [];

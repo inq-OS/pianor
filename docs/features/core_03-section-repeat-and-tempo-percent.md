@@ -34,6 +34,6 @@ Practising a hard part: loop part of a piece and start slowly, with an optional 
 
 ## TODO
 
-- TODO(builder, Later): remember the section per player and piece (core_04 stores the percent); the percent as a setting for the starting value.
-- IDEA(builder, Later): the Analyze button with per-bar stats, the weakest sections and a proposed starting tempo; Kiur at the door when the student fools around.
+- TODO(architect, Later): remember the section per player and piece (core_04 stores the percent); the percent as a setting for the starting value.
+- IDEA(architect, Later): the Analyze button with per-bar stats, the weakest sections and a proposed starting tempo; Kiur at the door when the student fools around.
 - NEEDS-HUMAN: tune the section tint strength (`sectionFill`) on the real display.
