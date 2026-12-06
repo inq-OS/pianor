@@ -73,6 +73,7 @@ export const BINARY_ALLOWED: readonly RegExp[] = [
   /^tests\/e2e\/[\w.-]+-snapshots\/[\w-]+\.png$/,
   /^(?:public|src|content)\/(?:[\w-]+\/)*[\w.-]+\.(?:png|webp)$/,
   /^public\/assets\/[\w-]+\/[\w.-]+\.woff2$/,
+  /^src\/io\/audio\/[\w-]+\/[\w.-]+\.onnx$/,
 ];
 
 /** A third-party pack's own licence (`public/assets/<pack>/LICENSE`, d084): its version date is the licence's, not ours. */

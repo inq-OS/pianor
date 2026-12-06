@@ -200,6 +200,32 @@ describe('names, hidden letters and history (d165)', () => {
     expect(found('a.mp3', 'ID3\u0002\u0000\u0000\u0000\u0000\u0000\u0010TT2\u0000\u0000\u0004a title')).toBe('an ID3v2.2 tag');
     expect(found('a.mp3', 'ID3\u0003\u0000\u0040\u0000\u0000\u0000\u0010')).toBe('an ID3 extended header');
     expect(found('a.mp3', `\u00ff\u00fbaudio3DI\u0004\u0000\u0000\u0000\u0000\u0000\u0000`)).toBe('an ID3 tag at the end');
+    // ONNX (protobuf): every field is on a list of numbers, weights and names, or refused
+    const key = (number: number): string => (number < 16 ? String.fromCharCode((number << 3) | 2) : String.fromCharCode(((number << 3) | 2) & 127 | 128, (number << 3 | 2) >> 7));
+    const field = (number: number, text: string): string => key(number) + String.fromCharCode(text.length) + text;
+    const graph = (inner: string): string => field(7, inner);
+    const model = (inner: string): string => field(2, 'tf2onnx') + field(3, '1.15.1 37820d') + graph(inner) + field(8, field(1, 'ai.onnx.ml'));
+    const good = field(2, 'main') + field(1, field(3, 'n1') + field(4, 'Relu') + field(5, field(1, 'axis') + field(4, 'NOTSET'))) + field(11, field(1, 'in:0') + field(2, field(1, field(2, field(1, field(2, 'unk__1'))))));
+    expect(found('a.onnx', model(good))).toBeNull();
+    expect(found('a.onnx', model(`${good}${field(10, 'converted from nmp')}`))).toBeNull();
+    expect(found('a.onnx', field(2, 'tf2onnx') + field(6, 'who made this') + graph(''))).toBe('the ONNX model field 6');
+    expect(found('a.onnx', field(14, 'k') + graph(''))).toBe('the ONNX model field 14');
+    expect(found('a.onnx', field(26, 'k') + graph(''))).toBe('the ONNX model field 26');
+    expect(found('a.onnx', field(2, 'a quote "x", said today') + graph(''))).toBe('a producer name that is not a technical name');
+    expect(found('a.onnx', model(field(10, 'notes')))).toBe('an ONNX graph doc string that is not the converter\'s note');
+    expect(found('a.onnx', model(field(16, 'k')))).toBe('the ONNX graph field 16');
+    expect(found('a.onnx', model(field(15, 'k')))).toBe('the ONNX graph field 15');
+    expect(found('a.onnx', model(field(2, 'a name with a sentence')))).toBe('an ONNX graph name that is not an identifier');
+    expect(found('a.onnx', model(field(1, field(6, 'a note'))))).toBe('the ONNX node field 6');
+    expect(found('a.onnx', model(field(1, field(3, 'a note about me'))))).toBe('an ONNX node name that is not an identifier');
+    expect(found('a.onnx', model(field(1, field(5, field(4, 'a note about me')))))).toBe('an ONNX attribute value that is not an identifier');
+    expect(found('a.onnx', model(field(1, field(5, field(13, 'a note')))))).toBe('the ONNX attribute field 13');
+    expect(found('a.onnx', model(field(5, field(12, 'a note'))))).toBe('the ONNX tensor field 12');
+    expect(found('a.onnx', model(field(5, field(6, 'a note'))))).toBe('the ONNX tensor field 6');
+    expect(found('a.onnx', model(field(11, field(3, 'a note'))))).toBe('the ONNX graph input field 3');
+    expect(found('a.onnx', model(field(13, field(2, field(1, field(2, field(1, field(3, 'a note'))))))))).toBe('the ONNX dimension field 3');
+    expect(found('a.onnx', field(2, 'x'))).toBe('an ONNX model with no graph that can be read');
+    expect(found('a.onnx', 'OggS')).toBe('not an ONNX file');
     expect(found('a.ogg', 'OggS')).toBe('a ogg file, which the check cannot read');
     const woff2 = (meta: number, priv: number, extra = ''): string => {
       const u32 = (n: number): string => String.fromCharCode((n >>> 24) & 255, (n >>> 16) & 255, (n >>> 8) & 255, n & 255);
