@@ -14,6 +14,6 @@ describe('a release build leaves out the closed scenes', () => {
   it('names the pictures of the closed scenes in a release and none otherwise', async () => {
     const { closedPictures } = await import('./vite-keri.ts');
     expect(closedPictures(false)).toEqual([]);
-    expect(closedPictures(true).sort()).toEqual(['docks', 'port', 'terrace']);
+    expect(closedPictures(true).sort()).toEqual(['docks']);
   });
 });

@@ -161,25 +161,17 @@ Check: `src/game/ui/pixel/keri/mapPicture.test.ts` "the lighthouse stands up fro
 
 **Sky and background are butter smooth; grain and pixel-art crispness lie only on things.** Features: ft_1_19.
 
-A grainy sky looks sore: as in MI2 the sky and background are smooth and the details and buildings pixel art. An outdoor sky is a long run of small steps (`scenePalette(own, use, { sky: 3 })`), one tone to a row, with no dither and no grain, and the open water takes no grain; stone, wood and plants keep the grain of scanned paint (`paint/grain.ts`, art-direction rule 12), and the scenes still to follow are a `TODO(painter, R2)` in `docs/keri/scene-port.md`. Because grain has more than one meaning here, when grain is asked for the painter first asks which is meant before changing a picture.
+A grainy sky looks sore: as in MI2 the sky and background are smooth and the details and buildings pixel art. An outdoor sky is a long run of small steps (`scenePalette(own, use, { sky: 3 })`), one tone to a row, with no dither and no grain, and the open water takes no grain; stone, wood and plants keep the grain of scanned paint (`paint/grain.ts`, art-direction rule 12). Because grain has more than one meaning here, when grain is asked for the painter first asks which is meant before changing a picture.
 
-Check: `src/game/ui/pixel/keri/keriPalette.test.ts` "a scene may ask for a smoother sky: its run has no step of lightness over what was asked"; `src/game/ui/pixel/keri/terracePicture.test.ts` "what lies behind is smooth"
-
-## d175
-
-**The southern harbour is a big heavy stone quay seen from west to east, with only the pier, water and visitors' boats, and a world under the water.** Features: ft_1_19.
-
-No coast is visible; the pier is much larger and heavier, boats land on its far side, and a small lower landing reaches the waterline for smaller boats. The view is two stages: the pier, and below it, opened by pressing the water, a rich underwater world in MI2's most quirky and inventive manner (invented corals, round arches crossing the waterline, a locked treasure chest). The boats are our own in MI2's manner, never copies, and for now the galley is the teacher's boat; notes in `docs/keri/scene-port.md`.
-
-Check: `src/game/ui/pixel/keri/portPicture.test.ts` "the two views meet: above the water the view under it is the view on top as it stands"; `src/game/ui/pixel/keri/portPicture.test.ts` "the quay stands on arches whose tops show above the water"
+Check: `src/game/ui/pixel/keri/keriPalette.test.ts` "a scene may ask for a smoother sky: its run has no step of lightness over what was asked"
 
 ## d176
 
-**The terrace is the village plaza: a deck on piles over the beach with wooden rails and a small watchtower, no boat, and torches lit at night; the rest of the house and the garden are scenes of their own.** Features: ft_1_19.
+**The garden scene is paused: no passes or pushes on it until the maintainer reopens it.** Features: ft_1_19.
 
-The terrace has more than the real one and reaches further out over the beach: a deck with character, thick wooden handrails, a roofed section that may be a small watchtower to about the second floor with a fixed telescope, and torches at night, furnished as the island's gathering place with no set piece the maintainer did not ask for, and no path or stair from it down to the waterfront (the map). The house is painted as several scenes, each its own scene and pull request that keeps the terrace the plaza, in order: first the right wing looking east toward the lighthouse, then the facade (`docs/keri/scene-terrace.md`, d222). The garden scene is paused: no passes or pushes on it until the maintainer reopens it, and its next round is a full rework that starts by asking the maintainer what to change, the earlier garden work being material to reuse, not a draft to refine.
+Its next round is a full rework that starts by asking the maintainer what to change, the earlier garden work being material to reuse, not a draft to refine. No path or stair leads from the terrace deck, the map's landmark before the house, down to the waterfront. The terrace, harbour and plaza scenes are shelved (`shelf/README.md`).
 
-Check: `src/game/ui/pixel/keri/terracePicture.test.ts` "a watchtower stands on the head"; `src/game/ui/pixel/keri/mapPicture.test.ts` "nothing leads from the terrace to the water: no planks on the sea before it"
+Check: `src/game/ui/pixel/keri/mapPicture.test.ts` "nothing leads from the terrace to the water: no planks on the sea before it"
 
 ## d177
 

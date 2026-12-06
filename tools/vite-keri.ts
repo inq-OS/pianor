@@ -10,9 +10,7 @@ import { crossroadsPlan } from '../src/core/layout/crossroads.ts';
 import { docksPlan } from '../src/core/layout/docks.ts';
 import { lanternPlan } from '../src/core/layout/lantern.ts';
 import { knollPlan } from '../src/core/layout/knoll.ts';
-import { portPlan } from '../src/core/layout/port.ts';
 import { roomPlan } from '../src/core/layout/room.ts';
-import { terracePlan } from '../src/core/layout/terrace.ts';
 import { SKY_PHASES, type SkyPhase } from '../src/core/sky/skyPhase.ts';
 import { loadWorld, type World } from '../src/core/world/world.ts';
 import { privatePortrait } from '../src/game/room/privatePortrait.ts';
@@ -25,14 +23,10 @@ import { paintLantern } from '../src/game/ui/pixel/keri/lanternPicture.ts';
 import { packKnoll } from '../src/game/ui/pixel/keri/knollPack.ts';
 import { paintKnoll } from '../src/game/ui/pixel/keri/knollPicture.ts';
 import { packMap } from '../src/game/ui/pixel/keri/mapPack.ts';
-import { packPort } from '../src/game/ui/pixel/keri/portPack.ts';
-import { paintPort } from '../src/game/ui/pixel/keri/portPicture.ts';
 import { paintMap } from '../src/game/ui/pixel/keri/mapPicture.ts';
 import { roomArt } from '../src/game/ui/pixel/keri/roomLife.ts';
 import { packRoom } from '../src/game/ui/pixel/keri/roomPack.ts';
 import { paintRoom } from '../src/game/ui/pixel/keri/roomPicture.ts';
-import { packTerrace } from '../src/game/ui/pixel/keri/terracePack.ts';
-import { paintTerrace } from '../src/game/ui/pixel/keri/terracePicture.ts';
 
 /** A string as a JavaScript literal for generated source: JSON plus the characters that could end a script or a line. */
 export const jsLiteral = (text: string): string =>
@@ -105,16 +99,6 @@ const PAINTERS = {
   lantern: ({ world }: Sources) => {
     const plan = lanternPlan();
     return (phase: SkyPhase) => packLantern(paintLantern(world, plan, phase));
-  },
-  // the southern port, where most visitors land, with its underwater stage (ft_1_19)
-  port: () => {
-    const plan = portPlan();
-    return (phase: SkyPhase) => packPort(paintPort(plan, phase));
-  },
-  // the terrace before the warden's house, looking out to sea (ft_1_19)
-  terrace: ({ world }: Sources) => {
-    const plan = terracePlan();
-    return (phase: SkyPhase) => packTerrace(paintTerrace(world, plan, phase));
   },
 } as const;
 export const KERI_PICTURES = Object.keys(PAINTERS);

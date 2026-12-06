@@ -1,0 +1,6 @@
+{
+  "scenes": [
+    { "id": "port", "x": 34.5, "y": -90.0, "closed": true, "note": "The southern port, where most visitors land: the wider stone dock at the slipway south of the lighthouse (most visitors arrive at the southern docks, a wider stone dock; the north jetty is the warden's). The place is the slipway's foot by the water, where the map draws the pier. Painted in the 1991 game's manner, not as the place is (it need not look one to one)." },
+    { "id": "terrace", "x": -128.0, "y": 32.0, "closed": true, "note": "The terrace before the main door of the warden's house (the front of the house, in the manner of the 1991 game; the marks on the reference drone photograph: the terrace, looking away from the house, slightly south-west). The place is the deck's seaward edge toward the shingle, a little out from the terrace landmark so its mark on the map stands clear of the house's; placed by eye, within about 8 m." }
+  ]
+}

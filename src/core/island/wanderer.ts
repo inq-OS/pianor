@@ -43,7 +43,7 @@ export const DEFAULT_WANDERER_RULES: WandererRules = {
   share: 0.8,
   keepsakes: ['copper-coin', 'silver-coin', 'glass-bead', 'brass-button'],
   wanderers: [
-    { id: 'traveller', name: 'wanderer.traveller.name', actor: 'traveller', scenes: ['knoll', 'docks', 'port', 'crossroads', 'terrace'] },
+    { id: 'traveller', name: 'wanderer.traveller.name', actor: 'traveller', scenes: ['knoll', 'docks', 'crossroads'] },
   ],
 };
 

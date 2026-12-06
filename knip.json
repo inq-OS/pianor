@@ -8,6 +8,7 @@
     "tools/docs/privacy-ci.ts",
     "src/home/main.ts"
   ],
+  "ignore": ["shelf/**"],
   "ignoreExportsUsedInFile": true,
   "ignoreBinaries": ["pwsh"]
 }
