@@ -56,7 +56,7 @@ test.describe('an acoustic piano through the microphone (ft_Y_25)', () => {
     await page.addInitScript(FAKE_MICROPHONE);
     const errors = await openGame(page);
     const heard: string[] = [];
-    await page.exposeFunction('__heardKey', (line: string) => void heard.push(line));
+    await page.exposeFunction('__heardKey', (line: string) => { heard.push(line); });
     await page.evaluate(() => (window.__game.registry.get('context') as { keyboard: { onNote(l: (e: { kind: string; midi: number; source: string }) => void): void } })
       .keyboard.onNote((e) => void (window as unknown as { __heardKey(l: string): void }).__heardKey(`${e.source} ${e.kind} ${e.midi}`)));
     expect(await microphoneState(page)).toBe('off');

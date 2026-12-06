@@ -13,7 +13,7 @@ function playing(sound: Float32Array, stopped: { count: number } = { count: 0 })
     queueMicrotask(() => {
       for (let i = 0; i < sound.length; i += 1024) onSamples(sound.subarray(i, i + 1024), 2000 + (i / RATE) * 1000);
     });
-    return Promise.resolve({ label: 'Test mic', stop: () => void stopped.count++ });
+    return Promise.resolve({ label: 'Test mic', stop: () => { stopped.count++; } });
   };
 }
 
