@@ -20,12 +20,10 @@ An entry says only what holds now (d151): a later decision that changes one rewr
 | ID | Decision | Features |
 |---|---|---|
 | [d000](workflow.md#d000) | Five axioms (AX-0 to AX-4) rank above every decision, and AX-0 (learning music) decides every conflict |  |
-| [d001](stack.md#d001) | The game is a browser app on Web MIDI, Chrome or Edge only | ft_0_00, ft_0_01 |
+| [d001](stack.md#d001) | The game is a browser app on Web MIDI (Chrome or Edge only), built on Phaser 4 and strict TypeScript, with import boundaries as lint rules | ft_0_00, ft_0_01 |
 | [d002](notation.md#d002) | Staff notation is core: the student reads every note from the staff | ft_0_05 |
 | [d004](game.md#d004) | `docs/authoring/au03-chart-format.md` is the one chart format; level 1 and 2 pieces use steps and repeats only | ft_0_02, ft_0_04 |
 | [d005](workflow.md#d005) | Everything must be testable without the EZ-220 | ft_0_06 |
-| [d007](stack.md#d007) | The game runs on Phaser 4 | ft_0_00 |
-| [d008](stack.md#d008) | TypeScript 6 strict, Vite 8, Vitest 5, ESLint 10 flat config, with import boundaries as lint rules | ft_0_00 |
 | [d009](notation.md#d009) | The chart is 0-based with explicit rests, a structured key `{ tick, fifths, mode }` and spelled pitches where MIDI 60 is middle C (C4), inside the EZ-220's range, MIDI 36 to 96 | ft_0_02, core_09 |
 | [d010](notation.md#d010) | The staff layout is a pure function in `src/core/layout/staff.ts` and `StaffView` only draws it | ft_0_05 |
 | [d011](play.md#d011) | `PlayMode` is a small interface (`handle(NoteEvent) -> JudgeEvent[]`, `getState()`) and `WaitMode` is the first mode | ft_0_08 |
@@ -36,7 +34,7 @@ An entry says only what holds now (d151): a later decision that changes one rewr
 | [d018](notation.md#d018) | The ABC parser is our own, strict and dependency-free (`src/core/piece/abc.ts`) | ft_0_03 |
 | [d019](game.md#d019) | The linter checks a compiled chart against the level table `content/curriculum/levels.json`, which is provisional | ft_0_04 |
 | [d020](notation.md#d020) | Pieces in `content/pieces/<id>/` reach the game through `virtual:pieces`, compiled and linted by `tools/vite-pieces.ts` | ft_0_11, ft_0_04 |
-| [d021](saves.md#d021) | Progression is an event-sourced attempt log with XP numbers in `content/curriculum/progression.json` | ft_0_10, ft_0_15 |
+| [d021](saves.md#d021) | Progression is an event-sourced attempt log with XP numbers in `content/curriculum/progression.json`; trainer XP is kept beside it | ft_0_10, ft_0_15, ft_0_17 |
 | [d022](notation.md#d022) | `layoutStaff` draws a grand staff for two played tracks, with one time axis and the cursor on the outer side | ft_0_15 |
 | [d025](notation.md#d025) | Pieces arrive as ABC plus a draft meta file, from a person, a generator or an importer, pass the real linter, and only a human approves one, in the preview tool at `/?demo=preview` | ft_0_11, ft_0_12, ft_Y_04 |
 | [d026](workflow.md#d026) | Code is MIT, original pieces are CC0 or CC-BY and dependencies are permissive; the gitignored `private/` folder may hold anything, and nothing committed imports it | all |
@@ -52,14 +50,10 @@ An entry says only what holds now (d151): a later decision that changes one rewr
 | [d042](workflow.md#d042) | Trunk-based git: short branches named `claude/<domain>/<role>/<feature code>-<topic>` return to an always releasable `main` by squash-merged pull request |  |
 | [d043](play.md#d043) | A practice section is a chart cut from the piece; the tempo percent and click are toggles of the practice screen | core_02, core_03 |
 | [d044](play.md#d044) | Piece stats are derived from the attempt history, not stored, and each attempt records how it was played | core_04, core_03 |
-| [d045](saves.md#d045) | The list of pieces turned off lives in `settings.pieces.hidden`; save v6 | ft_1_02c |
 | [d048](workflow.md#d048) | Every feature file carries a `completeness` percentage rated by a rule and rolled up by the generator |  |
 | [d050](notation.md#d050) | An own piece is one versioned `<id>.pianor-piece.json` file, and licence `NaN` is allowed only for private pieces | ft_1_02b |
-| [d054](saves.md#d054) | The on-screen keyboard setting is `settings.keyboard.onScreen`; save v9 | ft_Y_12, ft_0_16 |
-| [d055](saves.md#d055) | Bar numbers are `settings.barNumbers.mode` (off, first, every2, every4); save v10 | ft_0_16, core_03 |
-| [d058](saves.md#d058) | Three settings added in one save bump: `noteNaming`, `staffGap`, `keyLights` (v11) | ft_0_17, ft_Y_06, ft_0_16 |
-| [d059](saves.md#d059) | Every attempt stores per-note timing scores in `noteTimings`; save v12 | core_01 |
-| [d060](saves.md#d060) | Every attempt stores the ids of the helps in force in `helps`; save v13 | core_07 |
+| [d058](saves.md#d058) | Profile settings added by save bumps: `pieces.hidden` (v6), `keyboard.onScreen` (v9), `barNumbers.mode` (v10), `noteNaming`, `staffGap` and `keyLights` (v11) | ft_1_02c, ft_Y_12, ft_0_16, ft_0_17, ft_Y_06, core_03 |
+| [d059](saves.md#d059) | Every attempt stores per-note timing scores in `noteTimings` (v12) and the ids of the helps in force in `helps` (v13) | core_01, core_07 |
 | [d063](workflow.md#d063) | Static analysis: `npm run analyze` runs type-aware ESLint, knip and jscpd in CI |  |
 | [d064](saves.md#d064) | Save migration steps write frozen literals, never today's defaults |  |
 | [d065](stack.md#d065) | Flags and the piece catalogue reach scenes through `GameContext`; a production build ships approved pieces only |  |
@@ -73,7 +67,6 @@ An entry says only what holds now (d151): a later decision that changes one rewr
 | [d080](saves.md#d080) | Saves live in IndexedDB behind KeyValueStore, copied once from localStorage |  |
 | [d081](game.md#d081) | UI text is kept per language in typed catalogs, the letter case is applied where text is drawn, and Estonian is the default | ft_0_18 |
 | [d082](game.md#d082) | The admin password is a salted SHA-256 hash in one per-device record, outside every profile | ft_1_07, ft_0_14 |
-| [d083](saves.md#d083) | Profile v15 adds trainerXp, the note-name trainer's XP | ft_0_17 |
 | [d084](art.md#d084) | Free third-party assets are welcome and preferred over redrawing standard symbols | ft_0_13 |
 | [d086](art.md#d086) | Estonian text is drawn in small capitals, with Õ Ä Ö Ü Š Ž inside the capital height | ft_0_18 |
 | [d087](game.md#d087) | Every letter name the student sees follows the player's note naming: H for B natural, B for B flat | core_09, ft_0_17, ft_0_18, ft_1_02 |
@@ -173,10 +166,10 @@ An entry says only what holds now (d151): a later decision that changes one rewr
 | [d238](stack.md#d238) | A dependency is added only when the platform API cannot do the job, with a permissive licence and a row in `docs/dependencies.md` giving the reason; MIDI stays the raw Web MIDI API with no wrapper library |  |
 | [d239](stack.md#d239) | Content (pieces, characters, conversations, the curriculum, rules) is JSON or ABC data in `content/`, validated by zod schemas, and adding content needs no engine code change |  |
 | [d240](stack.md#d240) | A release is a Windows zip made from a clean clone with no `private/` folder, holding the production build with approved pieces only and no personal data; the maintainer publishes it | ft_0_14 |
-| [d241](saves.md#d241) | Every persisted or loaded format (chart, piece meta, save documents, content) has a `schemaVersion` and a tested migration from every older version, and a schema field added without a migration test fails review |  |
+| [d241](saves.md#d241) | Every persisted or loaded format (chart, piece meta, save documents, content) has a `schemaVersion` and a tested migration from every older version |  |
 | [d242](saves.md#d242) | Player data stays on the device with no accounts, exports and imports as JSON, and any sync is treated first as a children's-data privacy question |  |
 | [d243](saves.md#d243) | The hand-zone setting is a list of zones, so another instrument later needs no save change |  |
-| [d244](saves.md#d244) | Saves belong to the browser and the address the game is served from, so each address keeps its own players; a player moves between them only by the admin page's export and import | ft_1_07, core_11 |
+| [d244](saves.md#d244) | Saves belong to the browser and the address the game is served from, so each address keeps its own players; a player moves between them only by the admin page's export and import, and missing players are first a question of address | ft_1_07, core_11 |
 | [d245](art.md#d245) | When grain is asked for, the painter first asks which is meant before changing a picture |  |
 | [d246](art.md#d246) | The house on Keri is painted as several scenes, in order: first the right wing looking east toward the lighthouse, then the facade | ft_1_19 |
 | [d247](game.md#d247) | Characters on Keri carry names from folklore; the teacher alone keeps the generic name Õpetaja | ft_1_21, ft_1_22 |
@@ -191,7 +184,6 @@ An entry says only what holds now (d151): a later decision that changes one rewr
 | [d256](art.md#d256) | New live-motion candidates are kept only after the maintainer has looked at them on the machine the game is played on | ft_1_19 |
 | [d262](workflow.md#d262) | Content drafts (a tune, a name, a picture) go to the maintainer on a tap-to-play pick board, and the option picked is the maintainer's approval of that draft |  |
 | [d263](game.md#d263) | The knoll's tree spirit is Tammehaldjas, a folk spirit whose tunes are a runo-manner line, the first half of Frère Jacques and the opening of Greensleeves; the node that teaches a phrase piece first says that piece's about line | ft_1_22 |
-| [d265](saves.md#d265) | When players seem missing, first ask which address the game was opened on; never delete or overwrite saves to fix it |  |
 | [d266](art.md#d266) | A gauge score is never a reason to add something the eye did not ask for |  |
 | [d267](game.md#d267) | XP stays as it is built: the toolbar, the rank shield and the note plant; no new place earns or shows XP | ft_0_10, ft_1_09, ft_1_13 |
 | [d268](game.md#d268) | Characters are built in order: the tree spirit, then the Prangli fisherman, then the border guard; each is learn, practise, show (d135) and its final level is a tug | ft_1_21, ft_1_22 |
@@ -261,4 +253,5 @@ An entry says only what holds now (d151): a later decision that changes one rewr
 | [d338](art.md#d338) | Two layers decide the look of every text and symbol: the application layer is sharp, the adventure layer on top of it is pixel art | ft_1_48 |
 | [d339](workflow.md#d339) | A feature is done only when a student can reach it from the menu, proven by an end-to-end test that starts at the menu, with its criteria met, `npm run check` passing and its docs updated |  |
 | [d340](workflow.md#d340) | Threads are sized to the job and restarted after five failed tries; every agent is named and every completion marked |  |
+| [d341](play.md#d341) | An acoustic piano is a keyboard heard through the microphone: `MicrophoneKeyboard` joins the merged `KeyboardInput` and sends ordinary key events from `microphone`, and a screen steers it only through `MicrophoneInput` (on and off, the awaited keys) | ft_Y_25, ft_0_06 |
 <!-- /docs:index -->
