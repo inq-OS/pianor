@@ -32,7 +32,7 @@ export function createSoundAndInput(keyboardHost: HTMLElement, options: SoundAnd
   void inputs.ready.then(() => {
     const follow = () => piano.attachKeyboard(inputs.keyboardOutput(), inputs.keyboardProfile());
     follow();
-    inputs.midi?.onStatus(follow);
+    inputs.onKeyboardChange(follow);
   });
   const audio = { ...system, piano, samples: system.piano };
   monitorKeyboard(inputs.keyboard, audio.piano, { monitorMidi: appConfig.flags.monitorMidi });

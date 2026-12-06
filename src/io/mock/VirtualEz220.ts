@@ -132,9 +132,9 @@ export class VirtualEz220 {
 
   private setState(state: 'connected' | 'disconnected'): void {
     if (this.input.state === state) return;
-    this.input.state = state;
-    this.output.state = state;
+    // as a real keyboard does, each port changes and is announced on its own: the input first, the output a moment later
     for (const port of [this.input, this.output]) {
+      port.state = state;
       const event = { port } as unknown as MIDIConnectionEvent;
       port.onstatechange?.(event);
       this.accessImpl.onstatechange?.(event);

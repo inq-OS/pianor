@@ -57,6 +57,16 @@ describe('the real key lights (ft_Y_06 rule 10)', () => {
     expect(lights.onDevice()).toBe(false);
   });
 
+  it('ft_Y_06.AC12 lights the wanted keys again on a keyboard that comes back, and none that were cleared meanwhile', () => {
+    const { lights, out } = lit();
+    lights.setLitKeys([60, 64]);
+    lights.attach(null, null);
+    lights.setLitKeys([62]);
+    out.sent.length = 0;
+    lights.attach(out, EZ220_PROFILE);
+    expect(out.sent).toEqual([[0x90, 62, 1]]);
+  });
+
   it('ft_Y_06.AC10 sends nothing to a keyboard whose lights are not known', () => {
     for (const profile of [UNKNOWN_PROFILE, YDP166_PROFILE]) {
       const lights = new MidiKeyLights();

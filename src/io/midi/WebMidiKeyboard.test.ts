@@ -77,6 +77,15 @@ describe('WebMidiKeyboard over the virtual EZ-220', () => {
     expect(keyboard.output()?.id).toBe('virtual-ez220-out');
   });
 
+  it('ft_0_07.AC4 announces the output when it comes back after the input, with the status already connected', async () => {
+    const { device, keyboard } = await setup();
+    const seen: (string | null)[] = [];
+    keyboard.onOutput((o) => seen.push(o?.id ?? null));
+    device.disconnect();
+    device.connect();
+    expect(seen).toEqual([null, 'virtual-ez220-out']);
+  });
+
   it('ft_0_07.AC4 matches the output by a name holding the input name, else the preferred name, else none', async () => {
     const outputs = new Map<string, { id: string; name: string; state: string }>();
     const access = {

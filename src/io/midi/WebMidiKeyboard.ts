@@ -49,6 +49,9 @@ export class WebMidiKeyboard implements KeyboardInput {
 
   private readonly notes = new Emitter<NoteEvent>();
   private readonly statuses = new Emitter<KeyboardStatus>();
+  private readonly outputs = new Emitter<MIDIOutput | null>();
+  /** The output last announced, so a port that comes back after the input is announced too. */
+  private lastOutput: MIDIOutput | null = null;
   private readonly held = new Set<number>();
   private active: MIDIInput | null = null;
   private pickedId: string | null = null;
@@ -95,6 +98,14 @@ export class WebMidiKeyboard implements KeyboardInput {
     return this.statuses.on(listener);
   }
 
+  /**
+   * The keyboard's output (`output()`) changed: it came, went or was replaced. A keyboard switched on again announces its
+   * input and its output one after the other, so the output can come back while the status stays connected.
+   */
+  onOutput(listener: (output: MIDIOutput | null) => void): Unsubscribe {
+    return this.outputs.on(listener);
+  }
+
   /** All MIDI inputs the browser knows about, connected or not. */
   listInputs(): MidiDeviceInfo[] {
     const out: MidiDeviceInfo[] = [];
@@ -137,6 +148,7 @@ export class WebMidiKeyboard implements KeyboardInput {
     if (this.disposed) return;
     this.disposed = true;
     this.access.onstatechange = null;
+    this.outputs.clear();
     this.detach();
     this.notes.clear();
     this.statuses.clear();
@@ -166,6 +178,11 @@ export class WebMidiKeyboard implements KeyboardInput {
       if (next) next.onmidimessage = (event) => this.onMessage(event);
     }
     this.setStatus(next ? { state: 'connected', name: next.name ?? null } : { state: 'disconnected', name: null });
+    const output = this.output();
+    if (output !== this.lastOutput) {
+      this.lastOutput = output;
+      this.outputs.emit(output);
+    }
   }
 
   private detach(): void {
