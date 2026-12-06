@@ -120,7 +120,8 @@ export class AdminCastScene extends CastPage<CastDefaults> {
     const allDay = row.hours !== null && row.hours !== 'byDay' && row.hours.length === 1 && row.hours[0]![0] === 0 && row.hours[0]![1] === 24;
     const windows = row.hours === null || allDay ? '' : row.hours === 'byDay' ? t('admin.cast.byDay') : row.hours.map(([from, to]) => `${from}-${to}`).join(' ');
     // one switched off: only that it does not come
-    const when = !row.on ? t('admin.cast.off') : [days, windows, row.jitter ? t('teacher.cast.minutes', { n: row.jitter }) : ''].filter((v) => v !== '').join(', ');
+    // every day goes without saying where the hours follow, so the column keeps room for them
+    const when = !row.on ? t('admin.cast.off') : [row.days?.length === 7 && windows !== '' ? '' : days, windows, row.jitter ? t('teacher.cast.minutes', { n: row.jitter }) : ''].filter((v) => v !== '').join(', ');
     return {
       name: member.name, days: when,
       often: row.often === null ? '' : t('teacher.cast.percent', { n: row.often }),

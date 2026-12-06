@@ -352,6 +352,7 @@ export const stringsEt: Record<StringKey, string> = {
   'teacher.cast.whenValue': 'päevi {n}/7, {often}%, ±{jitter} min',
   'teacher.cast.hours': 'Tunnid',
   'teacher.cast.hoursFor': 'Millal tuleb {name}',
+  'teacher.cast.hoursHint': 'Täidetud: tunnid, mil ta tuleb. Vajuta tunnile või lohista üle mitme.',
   'teacher.cast.minutes': '±{n} min',
   'test.again': 'Uuesti',
   'teacher.cards': 'Kaardid',

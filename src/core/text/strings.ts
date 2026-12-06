@@ -367,6 +367,7 @@ export const strings = {
   'teacher.cast.whenValue': 'days {n}/7, {often}%, ±{jitter} min',
   'teacher.cast.hours': 'Hours',
   'teacher.cast.hoursFor': 'When {name} comes',
+  'teacher.cast.hoursHint': 'Filled: the hours it comes. Press an hour, or drag over several.',
   'teacher.cast.minutes': '±{n} min',
   'test.again': 'Again',
   'teacher.cards': 'Cards',
