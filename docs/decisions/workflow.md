@@ -73,9 +73,9 @@ Check: `eslint.config.js` "complexity: ['error', 30], 'max-depth': ['error', 5]"
 
 **CI runs on GitHub's hosted runners: `check` and `art rules` on every pull request push, the browser jobs on a label or weekly.** Features: none.
 
-`check` (Ubuntu, Node 22: typecheck, lint, tests with coverage, `docs:check`, `analyze`, `piece:build`, `piece:lint`, build; the changes and docs-touched steps folded in) and `art rules` run on every pull request push, and a new push cancels the run; e2e runs only with the `ci:e2e` label and the screenshot job only with `ci:visual` (d289). `npm run test:coverage` fails below 90% of lines, branches, functions or statements in `src/core`, `src/io` and `tools/` (exclusions in `docs/testing.md` section 5). A push to `main` runs only the privacy workflow (d165); `check` runs on `main` daily, everything weekly and by hand; Dependabot runs weekly for npm (two groups), monthly for Actions.
+`check` (Ubuntu, Node 24: typecheck, lint, tests with coverage, `docs:check`, `analyze`, `piece:build`, `piece:lint`, build; the changes and docs-touched steps folded in) and `art rules` run on every pull request push, and a new push cancels the run; e2e runs only with the `ci:e2e` label and the screenshot job only with `ci:visual` (d289). `npm run test:coverage` fails below 90% of lines, branches, functions or statements in `src/core`, `src/io` and `tools/` (exclusions in `docs/testing.md` section 5). A push to `main` runs only the privacy workflow (d165); `check` runs on `main` daily, everything weekly and by hand; Dependabot runs weekly for npm (two groups), monthly for Actions.
 
-Check: `tools/ci/workflows.test.ts` "runs check and art rules on Ubuntu with Node 22 on every pull request push, never on a push to main"; `tools/ci/workflows.test.ts` "runs the browser tests only on a label, by hand or on the schedule"; `vite.config.ts` "thresholds: { lines: 90, branches: 90, functions: 90, statements: 90 }"
+Check: `tools/ci/workflows.test.ts` "runs check and art rules on Ubuntu with Node 24 on every pull request push, never on a push to main"; `tools/ci/workflows.test.ts` "runs the browser tests only on a label, by hand or on the schedule"; `vite.config.ts` "thresholds: { lines: 90, branches: 90, functions: 90, statements: 90 }"
 
 ## d116
 
