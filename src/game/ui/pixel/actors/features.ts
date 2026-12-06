@@ -24,7 +24,7 @@ export const FEATURE_SET = {
   feetColour: ['leather', 'oak', 'soot', 'rust', 'black'],
   neckwear: ['none', 'scarf'],
   trimColour: Object.keys(COLOURS) as ColourName[],
-  held: ['none', 'folder', 'sax', 'lantern', 'reel', 'cone'],
+  held: ['none', 'folder', 'sax', 'lantern', 'rod', 'reel', 'cone'],
   heldColour: ['brass', 'gold', 'oak', 'tan', 'grey'],
   pocket: ['none', 'metronome'],
   build: ['thin', 'normal', 'stout'],

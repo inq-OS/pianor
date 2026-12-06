@@ -1281,7 +1281,7 @@ export const stringsEt: Record<StringKey, string> = {
   'wanderer.thanks': 'Andsin sulle täna juba midagi. Tule mõni teine päev jälle.',
   'piece.fisherman-1.about': 'See on "Sõua, sõua paati", Ameerika ringlaul, esimest korda trükitud 1881. aastal. Ringlaulus laulavad kõik sama viisi, igaüks alustab natuke hiljem, nagu aerud, mis üksteise järel vette lähevad.',
   'piece.fisherman-3.about': 'See on meremeeste töölaul. Umbes 200 aastat tagasi laulsid meremehed seda, kui nad koos köisi vedasid: üks laulis rea ette ja rõhulisel löögil tõmbasid kõik.',
-  'kiur.headsUp.fisherman.port': 'Sadamas on sõudepaat kinni. Kas keegi Pranglilt?',
+  'kiur.headsUp.fisherman.docks': 'Sadamas seisab kalur. Kas keegi Pranglilt?',
   'kiur.headsUp.teacher.boat': "Kaugelt tuleb paat. Vist on see õpetaja.",
   'kiur.headsUp.teacher.landed': "Õpetaja paat jõudis kohale. Ta ootab sind klaveri juures.",
   'kiur.remind.trend': "{piece}: sellise harjutamisega jääb see tähtajaks eesmärgist {gap} punkti võrra alla.",

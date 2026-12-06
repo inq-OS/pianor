@@ -64,7 +64,16 @@ Props, not known on Keri (the maintainer may take any out): the lantern on the t
 - IDEA(painter, Later): the tower as a scene of its own (it can become an additional scene later): the view from its platform over the bay, with birds to watch.
 - The other two viewpoints (B from the shore to the east, C back to the house) as more scenes or a second look.
 
-TODO(painter, R2): places for characters to stand on the shingle or the jetty, once a character lives at the docks (ft_1_22).
+The fisherman lives at the docks (`content/characters/fisherman.json`, `scenes: ["docks"]`); the pier is not his home any more. He stands on the places `pier` and `jetty`, holds his fishing rod (`rod` in `figureModel.ts`: tip high before him, a line and a red float), and visits the knoll's fire now and then to grill fish. His five prizes are drawn (`prizeArt.ts`).
+
+TODO(R3): what the software layer still owes the fisherman at the docks (nothing in it depends on the port scene):
+- his place on the docks by hour: which of `pier`, `jetty` he takes, and which state (idle with the rod; talk when asked), as the scene runtime places a character (ft_1_24, ft_1_25);
+- the knoll visit: a rare day (and part of the day) when presence puts him at the knoll instead of the docks, standing at `before-the-fire-left` or `-right`; the chance, the days and the hours are the teacher's presence rules (ft_1_25), the default is the builder's AX-3 provisional pick; both scenes never hold him at once;
+- Kiur's heads-up for the knoll visit (`kiur.headsUp.fisherman.knoll`, en and et) and his talk there (the conversation is per character, not per scene; a line that says he is grilling fish);
+- the grilling itself as a state or held thing at the fire: until the painter draws it he stands with the rod at the fire (TODO(painter, R3): a fish on a stick held over the firepan, and his rod leaned against the rock while he grills);
+- the prize hooks need nothing new: a won tug gives the next rung of `prizes` as for every character (ft_1_21.AC15); the tug's own look for him is the painter's (TODO in ft_1_21);
+- the first-meeting flags (`met-fisherman`, `known-fisherman`) and `tests/e2e/fisherman.spec.ts` open the port; move that test to the docks scene.
+- the rowing boat: painted (`portBoats.ts`), not on the docks yet. `KERI-TODO`: whether it lies at the docks' landing (asked above); the boat as an overlay needs the docks' palette runs (TODO(painter, R3)).
 
 TODO(painter, R2): the north docks' open list: navy boards at night, a softer lantern halo, the landing's stub behind the rock, a fish board, and the lamp's warmth matched to the Woodtick model.
 
