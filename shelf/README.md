@@ -1,0 +1,19 @@
+# Shelf: scenes kept out of the game
+
+Pier/harbour (`port`), terrace and village square (plaza). Their art, layout, content, scene notes and tests are kept here until the places are properly designed and drawn. Nothing under `shelf/` is imported by the game, the build, the art tools or any test: `tsconfig.json`, `vite.config.ts` (tests), eslint and knip all skip it, so it costs nothing at runtime and in the bundle.
+
+The tree mirrors the repository: `shelf/<path>` is the file's own path. To bring a scene back, move its files to the same path without `shelf/` and wire it up again (the places below). The shelved code was last built against the main of the day it was shelved, except the square and the statue, which are older.
+
+## What is here
+
+- **Harbour**: `src/core/layout/port*`, `src/game/ui/pixel/keri/port{Picture,Pack,Boats,Wonders}*`, `content/scenes/port.json`, `docs/keri/scene-port.md`; the teacher's galleon (`content/actors/galleon.json`, `content/scripts/teacher-arrives.json`, their tests and e2e); the harbour and terrace e2e tests are excerpted in `tests/e2e/room-terrace-port.spec-excerpt.ts`. The raised-eye view and a separate low landing scene (the dive to the reef, the rowing boat, the fire pan) are the plan for its return; a sketch is on branch `claude/project-thread-w6nays`.
+- **Terrace** (pass 5, the last one the maintainer did not reject): `src/core/layout/terrace*`, `terracePicture`/`terracePack`, `content/scenes/terrace.json`, `docs/keri/scene-terrace.md`. Passes 6 (calm, props removed) and 7 (view back at the house from the walk's head) were rejected; ask the maintainer for the vision before painting again. Branch `claude/project-thread-t2s6mb` holds them.
+- **Village square** (pass 1 to 16 in project files `village-square/`): `src/core/layout/square*`, `squarePicture`/`squarePack`, `content/scenes/square.json`, `docs/keri/scene-square.md`, taken from branch `claude/project-thread-rvhqrn` and never built against the current main.
+- **Pier-end statue**: `src/game/ui/pixel/keri/kit/statue.ts` (stage 3 try 2, front view; the three-quarter repaint was not started), sketches in project files `statue/`.
+- **World entries**: `content/world/scenes-shelved.json` holds the `port` and `terrace` scene entries (places and notes) of `content/world/keri.json`; the map's terrace landmark stays in the world, it is the deck the map draws.
+
+## Wiring to put back
+
+`content/world/keri.json` scene entries; `tools/vite-keri.ts` (`PAINTERS`) and `tools/art/pictures.ts`; `src/virtual-keri.d.ts` and `keriPictures.ts`; `sceneLife.ts` and `sceneLiving.ts` (the `SceneLife` of each, still generic: `dive`, `figures`); `islandVisit.ts`, `scenes.ts`, `AdventureScene.ts`'s `isAdventureScene`, `KiurAsksScene.ts`'s `ShoulderBack`; wanderer scene lists (`wanderer.ts`, `content/world/wanderers.json`); `tools/art/pictureRules.test.ts` and `tools/e2e/areas.ts`. The low picture size `LOW_PICTURE = { w: 320, h: 124 }` was in `src/core/layout/room.ts`; the swimmers type is now `Swimmers` in `swimMotion.ts` (was `PortSwimmers`); the fish-jump layer (`leap.ts`) and `bobAt` (`sway.ts`) stay in the engine, unused.
+- The fisherman is not shelved; he is moved to the docks by another piece of work. His end-to-end spec (`shelf/tests/e2e/fisherman.spec.ts`) started the port and needs to be restored and pointed at the docks.
+- Decisions d175 and d176 (the harbour and the terrace as plaza) were removed from the ledger with their scenes; d176 now holds only the paused garden.

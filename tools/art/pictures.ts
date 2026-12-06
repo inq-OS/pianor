@@ -4,9 +4,7 @@ import { lanternPlan } from '../../src/core/layout/lantern.ts';
 import { keriMapPlan } from '../../src/core/layout/keriMap.ts';
 import { crossroadsPlan } from '../../src/core/layout/crossroads.ts';
 import { knollPlan } from '../../src/core/layout/knoll.ts';
-import { PORT_MOORED, portPlan } from '../../src/core/layout/port.ts';
 import { roomPlan } from '../../src/core/layout/room.ts';
-import { terracePlan } from '../../src/core/layout/terrace.ts';
 import type { SkyPhase } from '../../src/core/sky/skyPhase.ts';
 import { loadWorld, type World } from '../../src/core/world/world.ts';
 import { privatePortrait } from '../../src/game/room/privatePortrait.ts';
@@ -19,9 +17,7 @@ import { knollPalette, paintKnoll } from '../../src/game/ui/pixel/keri/knollPict
 import { smokeFrames } from '../../src/game/ui/pixel/paint/smoke.ts';
 import { mapRuns, paintMap } from '../../src/game/ui/pixel/keri/mapPicture.ts';
 import { BEAM_HALF_TURN_MS, drawBeam } from '../../src/game/ui/pixel/keri/beam.ts';
-import { paintPort, portPalette, portRuns, portStill } from '../../src/game/ui/pixel/keri/portPicture.ts';
 import { roomArt } from '../../src/game/ui/pixel/keri/roomLife.ts';
-import { paintTerrace, TERRACE_SMOKE_RISE, terracePalette, terraceRuns } from '../../src/game/ui/pixel/keri/terracePicture.ts';
 import type { Overlay } from '../../src/game/ui/pixel/pack.ts';
 import type { LiveWater } from '../../src/game/ui/pixel/paint/live.ts';
 import { liveWaterAt } from '../../src/game/ui/pixel/liveWater.ts';
@@ -179,43 +175,6 @@ export const PICTURES: Record<string, (phase: SkyPhase) => ToolPicture> = {
       apart: APART,
       shared: true,
       moving: [...picture.frames.slice(1), ...picture.fore.frames, ...picture.light.frames],
-    };
-  },
-  terrace(phase) {
-    const plan = terracePlan();
-    const picture = paintTerrace(world(), plan, phase);
-    // the clouds drift in the game; here they stand where they are painted, the lamp shows its middle look, and the
-    // pennant stands out straight (the game flaps it); the grill's smoke stands in its first look, none at night
-    const at = (o: Overlay, frame: number) => ({ bitmap: o.frames[frame]!, x: o.x, y: o.y });
-    const smoke = smokeFrames(1, -1, plan.fire, picture.smoke, TERRACE_SMOKE_RISE);
-    return {
-      bitmap: laid(picture.frames[0]!, water(picture.water), ...picture.clouds, at(picture.fore, 0), at(picture.lamp, 1), at(picture.coals, 1), ...picture.torches.map((torch) => at(torch, 1)), ...picture.blown, ...(phase === 'night' ? [] : [at(smoke, 0)])),
-      palette: picture.palette,
-      day: terracePalette('day'),
-      horizon: plan.horizon,
-      clouds: picture.clouds.map((c) => c.bitmap),
-      runs: terraceRuns(),
-      kinds: SHARED_KINDS,
-      apart: APART,
-      shared: true,
-      moving: [...picture.lamp.frames, ...picture.coals.frames, ...picture.torches.flatMap((torch) => torch.frames), ...picture.blown.map((b) => b.bitmap), ...smoke.frames],
-    };
-  },
-  port(phase) {
-    const plan = portPlan();
-    const picture = paintPort(plan, phase);
-    // the surface as it stands, the boats of today at their berths; the underwater stage and every boat are counted too
-    return {
-      bitmap: portStill(picture, plan, PORT_MOORED),
-      palette: picture.palette,
-      day: portPalette('day'),
-      horizon: plan.horizon,
-      clouds: picture.clouds.map((c) => c.bitmap),
-      runs: portRuns(),
-      kinds: SHARED_KINDS,
-      apart: APART,
-      shared: true,
-      moving: [...picture.frames.slice(1), ...picture.fore.frames, ...picture.lamp.frames, ...picture.front.frames, ...picture.deep, ...picture.deepThings.frames, ...Object.values(picture.boats).flatMap((b) => b.frames)],
     };
   },
 };

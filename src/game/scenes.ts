@@ -104,8 +104,6 @@ export interface SceneData {
   'knoll': VisitData | undefined;
   'crossroads': VisitData | undefined;
   'docks': VisitData | undefined;
-  'port': VisitData | undefined;
-  'terrace': VisitData | undefined;
 }
 
 export type SceneKey = keyof SceneData;

@@ -22,7 +22,7 @@ import { TOOL_ICONS } from './ui/pixel/toolArt';
 import { StaffView } from './ui/staff/StaffView';
 
 /** The screens Kiur's asking returns to. */
-export type ShoulderBack = 'profile' | 'road' | 'knoll' | 'crossroads' | 'docks' | 'port' | 'terrace';
+export type ShoulderBack = 'profile' | 'road' | 'knoll' | 'crossroads' | 'docks';
 
 export interface KiurAsksData {
   /** The cards due, most overdue first (`ProfileService.dueCards`); the scene asks the first few (`SHOULDER_RULES`). */

@@ -14,7 +14,7 @@ const domGlobals = [
 const PRIVATE = { group: ['**/private/**', '**/private'], message: 'Nothing outside private/ may import private/ (it is local-only and gitignored).' };
 
 export default tseslint.config(
-  { ignores: ['dist/**', 'release/**', 'build/**', 'node_modules/**', 'coverage/**', 'private/**', '.claude/worktrees/**'] },
+  { ignores: ['dist/**', 'release/**', 'build/**', 'node_modules/**', 'coverage/**', 'shelf/**', 'private/**', '.claude/worktrees/**'] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {

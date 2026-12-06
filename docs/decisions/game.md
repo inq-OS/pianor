@@ -259,7 +259,7 @@ Check: `src/core/text/language.test.ts` "ft_0_18.AC1 Estonian is shown in small 
 
 The northern docks (the north jetty, today's docks scene) are used by the warden and some special characters, and most visitors arrive at the southern docks, a wider stone dock, so a request to draw the docks so that various boats can be shown means the southern ones; the teacher uses the southern port for arrival. On the photo map the terrace is the deck with red benches right in front of the main door and the garden the benches and beds at the south-east end: two places, never mixed (`docs/keri.md` section 10).
 
-Check: `src/core/layout/docks.test.ts` "ft_1_19.AC1 the docks are a scene of the world model on the north shore behind the warden"; `src/core/layout/port.test.ts` "ft_1_19.AC2 the harbour is a scene of the world model, at the southern slipway"
+Check: `src/core/layout/docks.test.ts` "ft_1_19.AC1 the docks are a scene of the world model on the north shore behind the warden"
 
 ## d180
 
@@ -307,7 +307,7 @@ Check: untestable: a rule for agents on content work, not a behaviour
 
 The teacher's boat uses the southern slipway, not the north jetty. For every walking character: no dot on the map while it stands in a scene, a dot only while it moves between scenes; an arriving boat is seen on the map; not every day, some only on their own days (once a week, Sundays), set per character, not one global chance; most walk the map's paths and pavement, some (the fisherman) the coast; the fisherman stands at the southern port.
 
-Check: `src/core/layout/port.test.ts` "ft_1_19.AC2 the harbour is a scene of the world model, at the southern slipway"; `src/core/world/world.test.ts` "ft_1_18.AC2 the boat slipway starts on the southern shore and ends in the sea"
+Check: `src/core/world/world.test.ts` "ft_1_18.AC2 the boat slipway starts on the southern shore and ends in the sea"
 
 ## d232
 
