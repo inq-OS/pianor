@@ -66,7 +66,7 @@ Props, not known on Keri (the maintainer may take any out): the lantern on the t
 
 The fisherman lives at the docks (`content/characters/fisherman.json`, `scenes: ["docks"]`); the pier is not his home any more. He stands on the places `pier` and `jetty`, holds his fishing rod (`rod` in `figureModel.ts`: tip high before him, a line and a red float), and visits the knoll's fire now and then to grill fish. His five prizes are drawn (`prizeArt.ts`).
 
-TODO(builder, R3): what the software layer still owes the fisherman at the docks (nothing in it depends on the port scene):
+TODO(R3): what the software layer still owes the fisherman at the docks (nothing in it depends on the port scene):
 - his place on the docks by hour: which of `pier`, `jetty` he takes, and which state (idle with the rod; talk when asked), as the scene runtime places a character (ft_1_24, ft_1_25);
 - the knoll visit: a rare day (and part of the day) when presence puts him at the knoll instead of the docks, standing at `before-the-fire-left` or `-right`; the chance, the days and the hours are the teacher's presence rules (ft_1_25), the default is the builder's AX-3 provisional pick; both scenes never hold him at once;
 - Kiur's heads-up for the knoll visit (`kiur.headsUp.fisherman.knoll`, en and et) and his talk there (the conversation is per character, not per scene; a line that says he is grilling fish);
