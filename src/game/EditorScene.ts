@@ -79,6 +79,7 @@ import { PhotoTool } from './editor/photoTool';
 import { BookTool } from './editor/bookTool';
 import { sendParts } from './editor/bookImport';
 import { bookSong, type BookPart } from '../core/import/book';
+import { sourceOf } from '../core/import/studio';
 import { ownIdFor } from '../core/editor/pieceFile';
 import { CANCELLED, openOverlay, startScene } from './scenes';
 import { addNode, freeNodeId, valuesAt, writeBlank, type Place } from '../core/song/edit';
@@ -3091,8 +3092,8 @@ export class EditorScene extends PixelScene {
     if (this.photoReady) {
       // on a computer with Audiveris, Import takes a photo or scan of a sheet too (ft_Y_04 slice 4)
       const file = await context.files.pickFile({ accept: '.json,application/json,image/jpeg,image/png,application/pdf,.pdf', id: 'editor-import-file' });
-      if (file && /\.(jpe?g|png)$/i.test(file.name)) return this.importPhoto(file.name, file.bytes);
-      if (file && /\.pdf$/i.test(file.name)) return this.importBook(file.name, file.bytes);
+      if (file && sourceOf(file.name) === 'photo') return this.importPhoto(file.name, file.bytes);
+      if (file && sourceOf(file.name) === 'pdf') return this.importBook(file.name, file.bytes);
       text = file ? new TextDecoder().decode(file.bytes) : null;
     } else text = await context.files.pick({ accept: '.json,application/json', id: 'editor-import-file' });
     if (text === null && tell) {

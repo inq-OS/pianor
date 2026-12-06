@@ -46,7 +46,7 @@ export const E2E_AREAS: E2eArea[] = [
   },
   {
     name: 'preview',
-    specs: ['preview', 'analyse'],
+    specs: ['preview', 'analyse', 'audio-import'],
     sources: ['src/game/PreviewScene.ts', 'src/game/preview/', 'tools/piece/', 'tools/vite-pieces.ts', 'src/core/import/'],
   },
   {
