@@ -3,7 +3,7 @@ import { placeColumns, type RegisterLayout } from '../core/layout/register';
 import { clipToWidth } from '../core/text/clip';
 import { t, type StringKey } from '../core/text/strings';
 import { CHARACTERS, WANDERER_RULES } from './adventure/scenesData';
-import { guardAdmin } from './adminGuard';
+import { guardAdmin, guardPowerUser } from './adminGuard';
 import { CastPage, castMembers, FORM_RULES, type CastMember, type PieceBox } from './CastPage';
 import { contextOf } from './context';
 import { startScene } from './scenes';
@@ -32,6 +32,15 @@ const GAP = 6;
 const DOT_ROOM = 6;
 
 /**
+ * Where the dashboard was opened: the admin menu (none), or a power user's errand manager (ft_1_50.AC10), from the room's
+ * desk (`room`, no password asked: they gave theirs to play as themselves) or from the main menu's gear.
+ */
+export interface AdminCastData {
+  readonly from?: 'teacherHome';
+  readonly room?: boolean;
+}
+
+/**
  * The admin's character dashboard (ft_1_50): every character and wanderer of the game in one table, a row each, with what
  * it is set to for every player of this device: where it stands, whether it comes, its days and how often, the pieces it
  * plays and how hard they are (d157 points), and its neediness. A name opens its settings (`CastPage`'s form, with where it
@@ -48,13 +57,19 @@ export class AdminCastScene extends CastPage<CastDefaults> {
     super('adminCast');
   }
 
-  init(): void {
+  /** Opened from a power user's errand manager, and from their desk in the room; null from the admin menu. */
+  private powerUser: { room: boolean } | null = null;
+
+  init(data?: AdminCastData): void {
     this.resetCast();
     this.table = true;
+    this.powerUser = data?.from === 'teacherHome' ? { room: data.room === true } : null;
   }
 
+  /** Behind the admin password, or a power user's own (a player who is none goes to the main menu). */
   protected guard(): void {
-    guardAdmin(this);
+    if (this.powerUser) guardPowerUser(this, this.powerUser);
+    else guardAdmin(this);
   }
 
   protected heading(): string {
@@ -69,8 +84,10 @@ export class AdminCastScene extends CastPage<CastDefaults> {
     return contextOf(this).castDefaults.save(next);
   }
 
+  /** Back to the menu it was opened from; the errand manager keeps where its own Back leads. */
   protected leavePage(): void {
-    startScene(this, 'admin');
+    if (this.powerUser) startScene(this, 'teacherHome');
+    else startScene(this, 'admin');
   }
 
   /** The admin sets no sending (only the teacher sends a wanderer, to one player); a character's piece has how hard it is under it. */

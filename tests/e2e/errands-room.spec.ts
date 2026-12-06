@@ -1,6 +1,6 @@
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { LITTLE_STEPS, clickButton, clickToolbar, expectNoErrors, letGameRun, openGame, playWithVirtualPiano, sceneButton, waitForScene } from './helpers';
+import { LITTLE_STEPS, clickButton, clickToolbar, expectNoErrors, letGameRun, openGame, playWithVirtualPiano, sceneButton, sceneTexts, waitForScene } from './helpers';
 
 type Shown = { call: string | null; saying: string | null; asking: boolean; sheet: boolean };
 type Errand = { id: string; picture: string; words: string; line?: string; state: string; lineOwed: boolean };
@@ -275,7 +275,7 @@ test.describe('errands from home in the room (ft_Y_17)', () => {
     expectNoErrors(errors);
   });
 
-  test('ft_Y_20.AC7 a power user\'s desk always opens the errand manager with no second password, and Back returns to the room', async ({ page }) => {
+  test('ft_Y_20.AC7 ft_1_50.AC10 a power user\'s desk always opens the errand manager with no second password, its Characters the dashboard, and Back returns to the room', async ({ page }) => {
     const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
     await clickButton(page, 'profiles', 0);
     await waitForScene(page, 'profile');
@@ -308,6 +308,14 @@ test.describe('errands from home in the room (ft_Y_17)', () => {
     await waitForScene(page, 'teacherHome');
     await letGameRun(page, 5, 200);
     expect(await page.evaluate(() => window.__game.scene.getScenes(true).map((s) => s.sys.settings.key))).not.toContain('powerUserGate');
+    // the character dashboard for every player (ft_1_50.AC10), with no password again; Back returns to the errand manager
+    await clickButton(page, 'teacherHome', await sceneButton(page, 'teacherHome', 'Characters'));
+    await waitForScene(page, 'adminCast');
+    await expect.poll(() => sceneTexts(page, 'adminCast')).toEqual(expect.arrayContaining(['Oak spirit', 'When', 'How often']));
+    expect(await page.evaluate(() => window.__game.scene.getScenes(true).map((s) => s.sys.settings.key))).not.toContain('powerUserGate');
+    await page.screenshot({ path: 'test-results/power-user-characters.png' });
+    await clickToolbar(page, 'back');
+    await waitForScene(page, 'teacherHome');
     // Back leads back to the room, and the main menu's gear still asks the password (ft_Y_20.AC6)
     await clickToolbar(page, 'back');
     await waitForScene(page, 'profile');
