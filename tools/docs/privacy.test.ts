@@ -201,8 +201,18 @@ describe('names, hidden letters and history (d165)', () => {
     expect(found('a.mp3', 'ID3\u0003\u0000\u0040\u0000\u0000\u0000\u0010')).toBe('an ID3 extended header');
     expect(found('a.mp3', `\u00ff\u00fbaudio3DI\u0004\u0000\u0000\u0000\u0000\u0000\u0000`)).toBe('an ID3 tag at the end');
     // ONNX (protobuf): every field is on a list of numbers, weights and names, or refused
-    const key = (number: number): string => (number < 16 ? String.fromCharCode((number << 3) | 2) : String.fromCharCode(((number << 3) | 2) & 127 | 128, (number << 3 | 2) >> 7));
-    const field = (number: number, text: string): string => key(number) + String.fromCharCode(text.length) + text;
+    // these ONNX files are synthetic: built here from the protobuf wire format, none is a real model
+    const tag = (number: number, wire: number): string => {
+      let v = (number << 3) | wire;
+      let out = '';
+      while (v >= 128) {
+        out += String.fromCharCode((v & 127) | 128);
+        v >>= 7;
+      }
+      return out + String.fromCharCode(v);
+    };
+    const field = (number: number, text: string): string => tag(number, 2) + String.fromCharCode(text.length) + text;
+    const varint = (number: number, value: number): string => tag(number, 0) + String.fromCharCode(value);
     const graph = (inner: string): string => field(7, inner);
     const model = (inner: string): string => field(2, 'tf2onnx') + field(3, '1.15.1 37820d') + graph(inner) + field(8, field(1, 'ai.onnx.ml'));
     const good = field(2, 'main') + field(1, field(3, 'n1') + field(4, 'Relu') + field(5, field(1, 'axis') + field(4, 'NOTSET'))) + field(11, field(1, 'in:0') + field(2, field(1, field(2, field(1, field(2, 'unk__1'))))));
@@ -224,6 +234,37 @@ describe('names, hidden letters and history (d165)', () => {
     expect(found('a.onnx', model(field(5, field(6, 'a note'))))).toBe('the ONNX tensor field 6');
     expect(found('a.onnx', model(field(11, field(3, 'a note'))))).toBe('the ONNX graph input field 3');
     expect(found('a.onnx', model(field(13, field(2, field(1, field(2, field(1, field(3, 'a note'))))))))).toBe('the ONNX dimension field 3');
+    // a listed field with the wrong wire type is refused, so a number field cannot carry text
+    const text31 = 'Anna_Smith_born_2015_lives_in_X';
+    expect(found('a.onnx', field(1, 'my child is eight') + graph(''))).toBe('an ONNX IR version that is not a number');
+    expect(found('a.onnx', varint(1, 8) + graph(''))).toBeNull();
+    expect(found('a.onnx', graph('') + varint(8, 1))).toBe('an ONNX operator set that is not a message');
+    expect(found('a.onnx', model(field(1, field(5, field(3, 'a free note')))))).toBe('an ONNX attribute number that is not a number');
+    expect(found('a.onnx', model(field(1, field(5, field(20, 'a free note')))))).toBe('an ONNX attribute type that is not a number');
+    expect(found('a.onnx', model(field(13, field(2, field(1, field(2, field(1, field(1, 'a free note'))))))))).toBe('an ONNX dimension that is not a number');
+    expect(found('a.onnx', model(field(5, field(2, 'a free note'))))).toBe('an ONNX tensor type that is not a number');
+    expect(found('a.onnx', model(field(5, field(1, 'a free note'))))).toBe('an ONNX tensor dims that are not numbers');
+    expect(found('a.onnx', model(varint(2, 1)))).toBe('an ONNX graph name that is not an identifier');
+    // weights are a byte block of exactly dims times element size (3 floats = 12 bytes), nothing else carries them
+    const weights = (bytes: string, dims = 3, type = 1): string => field(5, tag(1, 0) + String.fromCharCode(dims) + varint(2, type) + field(9, bytes));
+    expect(found('a.onnx', model(weights('\u0000'.repeat(12))))).toBeNull();
+    expect(found('a.onnx', model(weights('my child is eight.')))).toBe('an ONNX tensor whose weights are not dims times element size');
+    expect(found('a.onnx', model(weights('\u0000'.repeat(12), 3, 8)))).toBe('an ONNX tensor of a type that has no size');
+    expect(found('a.onnx', model(field(5, field(4, '\u0000'.repeat(12)))))).toBe('the ONNX tensor field 4');
+    expect(found('a.onnx', model(field(5, field(7, 'a free note'))))).toBe('the ONNX tensor field 7');
+    expect(found('a.onnx', model(field(5, field(13, 'file.bin'))))).toBe('the ONNX tensor field 13');
+    // names are short identifiers: no long run of letters (a sentence joined by underscores), no long value
+    expect(found('a.onnx', model(field(1, field(3, text31))))).toBe('an ONNX node name that is not an identifier');
+    expect(found('a.onnx', model(field(2, text31)))).toBe('an ONNX graph name that is not an identifier');
+    expect(found('a.onnx', model(field(2, `${'a/'.repeat(33)}`)))).toBe('an ONNX graph name that is not an identifier');
+    expect(found('a.onnx', model(field(1, field(3, `${'a/'.repeat(60)}b`))))).toBeNull();
+    expect(found('a.onnx', model(field(1, field(5, field(4, 'x'.repeat(25))))))).toBe('an ONNX attribute value that is not an identifier');
+    expect(found('a.onnx', field(2, 'two words') + graph(''))).toBe('a producer name that is not a technical name');
+    // a file that cannot be followed to its end fails: truncated, over-long length, a group, an endless varint
+    expect(found('a.onnx', graph('') + '\u0012')).toBe('not an ONNX file');
+    expect(found('a.onnx', tag(7, 2) + '\u0050ab')).toBe('not an ONNX file');
+    expect(found('a.onnx', tag(7, 3) + graph(''))).toBe('not an ONNX file');
+    expect(found('a.onnx', '\u0080'.repeat(11))).toBe('not an ONNX file');
     expect(found('a.onnx', field(2, 'x'))).toBe('an ONNX model with no graph that can be read');
     expect(found('a.onnx', 'OggS')).toBe('not an ONNX file');
     expect(found('a.ogg', 'OggS')).toBe('a ogg file, which the check cannot read');
