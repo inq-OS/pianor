@@ -2,25 +2,20 @@ import type { Rect } from '../../core/layout/rect';
 import { crossroadsPlan, crossroadsView } from '../../core/layout/crossroads';
 import { docksPlan, docksView } from '../../core/layout/docks';
 import { KNOLL_MOON, knollPlan, knollView } from '../../core/layout/knoll';
-import { PORT_MOORED, portPlan, portView } from '../../core/layout/port';
-import { terracePlan, terraceView, TORCH_SPARKS } from '../../core/layout/terrace';
 import type { SceneLook } from '../../core/sky/sceneLook';
 import type { SkyPhase } from '../../core/sky/skyPhase';
 import type { Bitmap } from '../ui/pixel/bitmap';
 import { DOCKS_WAY } from '../ui/pixel/keri/docksPicture';
 import { PAINTED } from '../ui/pixel/keri/keriPictures';
-import { boatStill } from '../ui/pixel/keri/portBoats';
-import { PORT_WAY, portMoorings, portStill, type PortSwimmers } from '../ui/pixel/keri/portPicture';
-import { TERRACE_MOON, TERRACE_SMOKE_RISE, TERRACE_WAY } from '../ui/pixel/keri/terracePicture';
 import type { LoadedPictures, Overlay } from '../ui/pixel/pack';
 import type { LiveWater } from '../ui/pixel/paint/live';
 import type { WindWay } from '../ui/pixel/paint/motion';
+import type { Swimmers } from '../ui/pixel/swimMotion';
 import { THREAD, smokeThread, type SmokeTones } from '../ui/pixel/paint/smoke';
 import { glowAt } from '../ui/pixel/flicker';
 import type { LiveLayer } from '../ui/pixel/PixelScene';
-import { leapAt, type LeapTones } from '../ui/pixel/leap';
 import { firefliesAt, mothsAt, sparksAt, type Mote } from '../ui/pixel/motes';
-import { bobAt, type Blown } from '../ui/pixel/sway';
+import type { Blown } from '../ui/pixel/sway';
 import type { Air } from '../ui/pixel/windField';
 import { SCENE_LIVING, type Living } from './sceneLiving';
 
@@ -60,7 +55,7 @@ export interface LifeLayer {
 }
 
 /**
- * A second view of a place, under its picture (the harbour's underwater world, ft_1_19; clicking
+ * A second view of a place, under its picture (an underwater world, ft_1_19; clicking
  * on the water pans the view downwards and opens the underwater world): a press on `diveAt` pans the view down to it,
  * and a press on `riseAt` or Back pans up again. Its picture is a tall cut's lower part, `depth` fine pixels down.
  */
@@ -77,7 +72,7 @@ export interface SceneDive<P extends ScenePicture = ScenePicture> {
   /** The view on top as it stands, every layer laid: where a dive's pan starts and a rise's ends. */
   still(picture: P): Bitmap;
   /** What swims down there, each on its own course (`swimMotion.ts`). */
-  swimmers?(picture: P): PortSwimmers;
+  swimmers?(picture: P): Swimmers;
   /** What sways down there in the current (kelp; `sway.ts`), in the deep view's pixels. */
   blown?(picture: P): readonly Blown[];
 }
@@ -155,11 +150,6 @@ function smokeLayer(air: Air, foot: { x: number; y: number }, tones: SmokeTones,
 /** A lamp of a place is lit from dusk through the night. */
 const lampLitAt = (phase: SkyPhase): boolean => phase === 'dusk' || phase === 'night';
 
-/** A stretch of open water where a fish jumps now and then (`leap.ts`), as a layer the game draws afresh. */
-function leapLayer(box: { x: number; y: number; w: number; h: number }, tones: LeapTones, seed: number): LiveLayer {
-  return { ...box, draw: (time, out) => leapAt(time, box, tones, seed, (x, y, tone) => { out[y * box.w + x] = tone; }) };
-}
-
 /** The grassy knoll with the bonfire place (ft_1_19.AC9, d113): the embers' glow and the thread of smoke over the grass. */
 const KNOLL_LIFE: SceneLife<NonNullable<ReturnType<typeof PAINTED.knoll.ready>>> = {
   pictures: PAINTED.knoll,
@@ -218,91 +208,9 @@ const CROSSROADS_LIFE: SceneLife<NonNullable<ReturnType<typeof PAINTED.crossroad
   gulls: { n: 2, span: 3, box: { x: 60, y: 44, w: 520, h: 64 } },
 };
 
-const port = portPlan();
-/** The harbour's open water past the moored boats, between the horizon and the quay's wall (fine pixels): where a fish may jump. */
-const PORT_LEAPS = { x: 290, y: port.horizon + 6, w: 340, h: 36 } as const;
-
-/**
- * The southern harbour (ft_1_19): the visitors' boats at their berths behind the quay, rocking, the quay laid again over
- * them, the beacon flickering at dusk and night; and under the water, the reef (`dive`).
- */
-const PORT_LIFE: SceneLife<NonNullable<ReturnType<typeof PAINTED.port.ready>>> = {
-  pictures: PAINTED.port,
-  living: SCENE_LIVING.port!,
-  view: portView,
-  horizon: port.horizon,
-  way: PORT_WAY,
-  leastClouds: 4,
-  layers: (picture, look, seed) => [
-    // each boat rides the swell in its own time, its pennant and washing on the wind
-    ...portMoorings(port, PORT_MOORED).map(({ kind, x, y }, k) => {
-      const boat = picture.boats[kind];
-      return { overlay: { x: boat.x + x, y: boat.y + y, frames: boat.frames }, ms: 0, bob: (time: number) => bobAt(time, k, look.wind, seed), blown: boat.blown };
-    }),
-    { overlay: picture.front, ms: 0, cover: true },
-    { overlay: picture.lamp, ms: 0, level: (time) => glowAt(time, picture.lamp.frames.length, 7) },
-  ],
-  // a fish jumps now and then in the open water past the boats, and leaves a ring
-  live: (picture, _look, _air, seed) => [leapLayer(PORT_LEAPS, picture.leap, seed)],
-  // moths round the beacon while it is lit
-  motes: (_picture, look, _air, seed) => (lampLitAt(look.phase) ? [{ source: (time) => mothsAt(time, port.lamp, 3, seed), most: 3 }] : []),
-  gulls: { n: 3, span: 3, box: { x: 60, y: 44, w: 520, h: 52 } },
-  // the teacher's galleon (ft_1_27.AC2; for now the galley is the teacher's ship) sails in behind the quay
-  figures: (picture) => ({ galleon: { frames: [boatStill(picture.boats.galleon)], ms: 0 } }),
-  dive: {
-    diveAt: port.diveAt,
-    riseAt: port.riseAt,
-    depth: port.dive,
-    deep: (picture) => picture.deep,
-    things: (picture) => picture.deepThings,
-    still: (picture) => portStill(picture, port, PORT_MOORED),
-    swimmers: (picture) => picture.swimmers,
-    blown: (picture) => picture.kelp,
-  },
-};
-
-const terrace = terracePlan();
-
-/**
- * The terrace before the warden's house (ft_1_19): the walk out over the beach to its watchtower, the pennant on the
- * tower's staff on the wind and the tower's lantern flickering at dusk and night; the grill's smoke by day, its sparks when the coals glow;
- * the plaza's torches burning at dusk and night.
- */
-const TERRACE_LIFE: SceneLife<NonNullable<ReturnType<typeof PAINTED.terrace.ready>>> = {
-  pictures: PAINTED.terrace,
-  living: SCENE_LIVING.terrace!,
-  view: terraceView,
-  horizon: terrace.horizon,
-  way: TERRACE_WAY,
-  leastClouds: 4,
-  // at night the clouds start off the moon
-  clearAt: (phase) => (phase === 'night' ? [{ x: TERRACE_MOON.x - TERRACE_MOON.r - 3, y: TERRACE_MOON.y - TERRACE_MOON.r - 3, w: 2 * TERRACE_MOON.r + 6, h: 2 * TERRACE_MOON.r + 6 }] : []),
-  layers: (picture) => [
-    { overlay: picture.lamp, ms: 0, level: (time) => glowAt(time, picture.lamp.frames.length, 9) },
-    // the grill's coals light the boards round them, on a beat of their own
-    { overlay: picture.coals, ms: 0, level: (time) => glowAt(time, picture.coals.frames.length, 11) },
-    // the plaza's torches, each on a beat of its own so no two flicker alike
-    ...picture.torches.map((torch, k) => ({ overlay: torch, ms: 0, level: (time: number) => glowAt(time, torch.frames.length, 21 + k) })),
-    // the pennant flies from the watchtower's staff: a layer of its own with nothing painted on it, only what the wind moves
-    { overlay: { x: 0, y: 0, frames: [] }, ms: 0, blown: picture.blown },
-  ],
-  // the grill's smoke shows by day and in the half light, not at night (as the knoll's: no smoke at night)
-  live: (picture, look, air) => (look.phase === 'night' ? [] : [smokeLayer(air, terrace.fire, picture.smoke, TERRACE_SMOKE_RISE)]),
-  motes: (_picture, look, air, seed) => (lampLitAt(look.phase) ? [
-    // moths round the lantern while it is lit, and a spark off the coals now and then
-    { source: (time: number) => mothsAt(time, terrace.lamp, 4, seed), most: 4 },
-    { source: (time: number) => sparksAt(time, terrace.fire, air, (t) => 0.25 + 0.2 * glowAt(t, 3, 11) / 2, seed, 6), most: 12 },
-    // and off the two torches nearest the eye, on the left by the barrel and left of the walk's mouth
-    ...TORCH_SPARKS.map((k) => ({ source: (time: number) => sparksAt(time, { x: terrace.torches[k]!.x, y: terrace.torches[k]!.y - 4 }, air, (t) => 0.2 + 0.25 * glowAt(t, 3, 21 + k) / 2, seed + k, 5), most: 10 })),
-  ] : []),
-  gulls: { n: 3, span: 3, box: { x: 260, y: 14, w: 360, h: 50 } },
-};
-
 /** Each painted place's life by its picture id (`SceneData.picture`). */
 export const SCENE_LIVES: Readonly<Record<string, SceneLife>> = {
   knoll: KNOLL_LIFE,
   docks: DOCKS_LIFE,
   crossroads: CROSSROADS_LIFE,
-  port: PORT_LIFE,
-  terrace: TERRACE_LIFE,
 };

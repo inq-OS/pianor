@@ -39,9 +39,9 @@ Check: `src/core/editor/pieceFile.test.ts` "ft_1_02b.AC1 export then import give
 
 ## d036
 
-**The mascot is Kiur, a songbird, and the main menu offers the editor as a tab.** Features: ft_1_02a, ft_0_13.
+**The mascot is Kiur, a songbird, and the piece maker is on unless the address says `?editor=0`.** Features: ft_1_02a, ft_0_13.
 
-`?editor` is on unless the address says `=0`; menu tabs are each as wide as their word with the chosen one drawn flat and dark with gold letters. Kiur is 24 x 20 with moods idle, cheer and thinking; how he looks is d114.
+Kiur is 24 x 20 with moods idle, cheer and thinking; how he looks is d114.
 
 Check: `src/game/ui/pixel/kiur/kiurModel.test.ts` "takes 24 x 20 layout cells as the mascot, every mood the same size"
 
@@ -71,9 +71,9 @@ Check: `src/core/editor/key.test.ts` "Estonian key names"; `src/core/text/noteNa
 
 ## d088
 
-**Every screen has one frame of main area and keyboard, drawn by PixelScene, with the top toolbar when its flag is on.** Features: ft_Y_12, ft_0_16.
+**Every screen has one frame of main area and keyboard drawn by PixelScene; the toolbar is kept only on the teacher's screens and overlays.** Features: ft_Y_12, ft_0_16, ft_1_20.
 
-The bands are the toolbar (when on, d115), the main area, and the auxiliary area (the on-screen keyboard); `PixelScene` draws the frame for every scene with a pure layout in `src/core/layout/frame.ts`, unit-tested at 320 art pixels wide. Global static items are the player's name, rank, XP, settings and Back; when space runs out the XP numbers go first, then screen items become icons, then a long name is cut (the name screen allows 12 letters, an imported save up to 40). Screens without a player (profile picker, admin) omit name, rank and XP; the first screen omits Back; settings omits its own gear. The toolbar is about 20 art rows high. Dev pages (spike, keys, audio, preview, profile demos) are not framed. The keyboard switch is on the settings screen only (d099); actions are in the bubble and the strip, items in the backpack (d282).
+The bands are the main area, the auxiliary area (the on-screen keyboard) and, on most screens, the strip with the bubble and backpack (d282); `PixelScene` draws the frame for every scene with a pure layout in `src/core/layout/frame.ts`, unit-tested at 320 art pixels wide. A screen drawn without the strip (the teacher's screens, an overlay) keeps the toolbar, about 20 art rows high, with the player's name, rank, XP, settings and Back; when space runs out the XP numbers go first, then screen items become icons, then a long name is cut (the name screen allows 12 letters, an imported save up to 40). Screens without a player (profile picker, admin) omit name, rank and XP; the first screen omits Back; settings omits its own gear. Dev pages (spike, keys, audio, preview, profile demos) are not framed. The keyboard switch is on the settings screen only (d099); actions are in the bubble and the strip, items in the backpack (d282).
 
 Check: `src/core/layout/frame.test.ts` "fits the smallest screen with the longest name: the XP numbers go first"
 
@@ -89,7 +89,7 @@ Check: `src/core/exchange/tug.test.ts` "level 1 plays the first half of the piec
 
 **Practice earns the piece XP and a piece level, not the player; levels lock no piece, and XP stays where it is built.** Features: ft_1_13, ft_0_10, ft_1_12, ft_1_09, core_04.
 
-Each finished pass earns its piece ft_0_10's XP, recomputed from the saved results whenever the profile is read (`deriveProgress`, a pure function of the history, no save bump); the piece level comes from `pieceLevels` in `content/curriculum/progression.json`, provisionally `[0, 50, 150, 300, 500, 750, 1050, 1400, 1800, 2250]`. A new attempt saves an XP breakdown with `total: 0`; player XP is the sum of saved totals plus tugs plus trainer XP, so earlier XP is kept. No piece is locked by level (pieces shown are those turned on, ft_1_02c), and player levels open nothing (d113). The score screen shows session piece XP, piece level and bar, and a card shows the level of a played piece. XP stays as it is built (the toolbar, the rank shield and the note plant), and no new place earns or shows it; gates (a character's tug, a scene opening) read the piece level of core_12, not the player's XP, and a lit key costs reward as ft_Y_06 says.
+Each finished pass earns its piece ft_0_10's XP, recomputed from the saved results whenever the profile is read (`deriveProgress`, a pure function of the history, no save bump); the piece level comes from `pieceLevels` in `content/curriculum/progression.json`, provisionally `[0, 50, 150, 300, 500, 750, 1050, 1400, 1800, 2250]`. A new attempt saves an XP breakdown with `total: 0`; player XP is the sum of saved totals plus tugs plus trainer XP, so earlier XP is kept. No piece is locked by level (pieces shown are those turned on, ft_1_02c), and player levels open nothing (d113). The score screen shows session piece XP, piece level and bar, and a card shows the level of a played piece. XP stays as it is built (the rank shield, the note plant, and the toolbar where a screen keeps one), and no new place earns or shows it; gates (a character's tug, a scene opening) read the piece level of core_12, not the player's XP, and a lit key costs reward as ft_Y_06 says.
 
 Check: `src/core/progression/pieceLevel.test.ts` "ft_1_13.AC1: a piece earns the ft_0_10 XP of each of its passes, and its level comes from the piece curve"; `src/core/progression/pieceLevel.test.ts` "ft_1_13.AC3: a level-up announces no unlocked pieces: player levels lock no piece"; `src/core/exchange/tugGate.test.ts` "ft_1_21.AC19 it opens when the median of the last plays reaches the level"
 
@@ -97,7 +97,7 @@ Check: `src/core/progression/pieceLevel.test.ts` "ft_1_13.AC1: a piece earns the
 
 **The on-screen keyboard is hidden at first and its switch is on the settings screen only.** Features: ft_Y_12, ft_0_16.
 
-Every visit starts with the on-screen keyboard hidden, in every mode and with or without a piano; computer keys still play, and `?keys=1` shows it from the start. The switch is a toolbar button at the right end of the settings screen's toolbar (`toolbarLayout`'s `keys`, `PixelScene.toolbarKeys`), lit while shown, lasting for the visit on every screen and not saved (`settings.keyboard.onScreen` drives nothing). Without a piano the practice screen points at the computer keyboard (`midi.notConnectedHidden`), and at both while the keys are shown.
+Every visit starts with the on-screen keyboard hidden, in every mode and with or without a piano; computer keys still play, and `?keys=1` shows it from the start. The switch is an action on the settings screen's strip (`PixelScene.toolbarKeys`; at the right end of the toolbar on a screen that keeps one), lit while shown, lasting for the visit on every screen and not saved (`settings.keyboard.onScreen` drives nothing). Without a piano the practice screen points at the computer keyboard (`midi.notConnectedHidden`), and at both while the keys are shown.
 
 Check: `src/core/layout/frame.test.ts` "puts the on-screen keyboard switch at the right end of the settings screen only, after its own items (d099)"
 
@@ -227,7 +227,7 @@ Check: `src/core/character/rules.test.ts` "a character that keeps them all has n
 
 The northern docks (the north jetty, today's docks scene) are used by the warden and some special characters, and most visitors arrive at the southern docks, a wider stone dock, so a request to draw the docks so that various boats can be shown means the southern ones; the teacher uses the southern port for arrival. On the photo map the terrace is the deck with red benches right in front of the main door and the garden the benches and beds at the south-east end: two places, never mixed (`docs/keri.md` section 10). A walking character has no dot on the map while it stands in a scene, only while it moves between scenes, and an arriving boat is seen on the map; not every character comes every day, some only on their own days (once a week, Sundays), set per character, not one global chance; most walk the map's paths and pavement, some (the fisherman) the coast, and the fisherman stands at the southern port.
 
-Check: `src/core/layout/docks.test.ts` "ft_1_19.AC1 the docks are a scene of the world model on the north shore behind the warden"; `src/core/layout/port.test.ts` "ft_1_19.AC2 the harbour is a scene of the world model, at the southern slipway"; `src/core/world/world.test.ts` "ft_1_18.AC2 the boat slipway starts on the southern shore and ends in the sea"
+Check: `src/core/layout/docks.test.ts` "ft_1_19.AC1 the docks are a scene of the world model on the north shore behind the warden"; `src/core/world/world.test.ts` "ft_1_18.AC2 the boat slipway starts on the southern shore and ends in the sea"
 
 ## d180
 

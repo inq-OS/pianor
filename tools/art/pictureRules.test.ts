@@ -90,7 +90,7 @@ describe('every painted picture keeps the same rules of colour (d111)', () => {
   // The pictures painted in a loop of looks paint their still land once and lay it again (`StillPart`): each is the
   // same, look for look and pixel for pixel, as when it is painted afresh in every look: at dusk and at night, when
   // the lamps burn and the embers glow. Every looped picture is here, so one that starts to paint a part once is held.
-  describe.each(['knoll', 'crossroads', 'docks', 'lantern', 'port'].flatMap((name) => (['dusk', 'night'] as const).map((hour) => [name, hour] as const)))('%s at %s, painted once where it stands still', (name, hour) => {
+  describe.each(['knoll', 'crossroads', 'docks', 'lantern'].flatMap((name) => (['dusk', 'night'] as const).map((hour) => [name, hour] as const)))('%s at %s, painted once where it stands still', (name, hour) => {
     it('is the picture painted look by look', () => {
       const once = paintedHours(name)[SKY_PHASES.indexOf(hour)]!;
       const afresh = cache.painted(`${name} at ${hour}, look by look`, () => {

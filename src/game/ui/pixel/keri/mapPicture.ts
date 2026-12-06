@@ -1011,10 +1011,6 @@ class MapPainter {
     knoll: (c, at) => this.firePlace(c, at),
     docks: (c, at) => this.jettyPlace(c, at),
     crossroads: (c, at) => this.crossroadsMark(c, at),
-    // the harbour's mark is its stone quay itself (`southDock`): nothing more is laid over it
-    port: () => undefined,
-    // the terrace is on the map already, a landmark before the house (`terrace`): nothing more is laid over it
-    terrace: () => undefined,
   };
 
   /**

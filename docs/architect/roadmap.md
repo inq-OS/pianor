@@ -38,7 +38,7 @@ Open work is a doc tag (d116). Count a release's work with the grep in [how-we-w
 | R4 | "Living characters" (d132): the phrase book, the knowledge layer, question and answer, the birth month (ft_1_22, ft_1_23) |
 | R5 | the cold start (the pictures' weight), the world (open, d112) |
 | Later | the trainers' two-player split (ft_1_29), the rhythm clock, earned trophies, seasonal looks (ft_Y_14, now with the motion kit's weather seam), EZ-220 command keys |
-| Keri (maintainer-driven, R2) | ft_1_18 and ft_1_19: the room, the map (a caricature of Keri, d125), the knoll, the docks, the crossroads, the harbour and the terrace are painted on one painter's kit (d124) and one motion kit; the garden is paused (d176); a scene opens only once the maintainer confirms it (d113) |
+| Keri (maintainer-driven, R2) | ft_1_18 and ft_1_19: the room, the map (a caricature of Keri, d125), the knoll, the docks and the crossroads are painted on one painter's kit (d124) and one motion kit; the garden is paused (d176); the harbour, terrace and plaza are shelved (`shelf/README.md`); a scene opens only once the maintainer confirms it (d113) |
 
 ## R1 "First lessons": the MVP at the laptop (done)
 

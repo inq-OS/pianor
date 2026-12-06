@@ -1,3 +1,4 @@
+import type { Bitmap } from './bitmap';
 import { hash2 } from './paint/noise';
 
 /**
@@ -12,6 +13,20 @@ import { hash2 } from './paint/noise';
  * - A jellyfish hangs where it is, drifting a little to and fro and bobbing as it pulses.
  * - Bubbles rise from the anchor, one after another.
  */
+
+/** What swims in a scene's deep view, as sprites the scene moves; rows in the deep view's fine pixels. */
+export interface Swimmers {
+  /** The bright fish, each facing right, and the row its sprite's top keeps to. */
+  fish: { bitmap: Bitmap; y: number }[];
+  /** One small fish of the silver school, facing left, and the row the school keeps to. */
+  school: Bitmap;
+  schoolY: number;
+  /** The jellyfish in their looks, each where its sprite hangs. */
+  jellies: { frames: Bitmap[]; x: number; y: number }[];
+  /** A bubble, and where they rise from (by the anchor). */
+  bubble: Bitmap;
+  bubbleFrom: { x: number; y: number };
+}
 
 export interface SwimPlace {
   x: number;
