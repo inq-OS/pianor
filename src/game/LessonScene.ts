@@ -192,7 +192,8 @@ export class LessonScene extends PixelScene {
     }
     const asked = this.run.asked();
     const watched = this.watched();
-    const staff = this.run.playing()?.staff ?? null;
+    // a watched step draws only its own staff (a staff before it is the one its task would ask)
+    const staff = this.run.playing()?.ownStaff ? this.run.playing()!.staff : null;
     const now = watched ? (staff ? { shown: staff.notes, answer: staff.notes, played: 0, marks: staff.marks } : null) : this.run.current();
     // a step with nothing on the staff (a sound asked back by ear) draws none
     if (!now || now.shown.length === 0) return;
@@ -363,8 +364,10 @@ export class LessonScene extends PixelScene {
     return { right: firstTry, of };
   }
 
+  /** The notes Kiur plays in a watched step: its own staff's. */
   private showNotes(): number[] {
-    return this.run.playing()?.staff?.notes ?? [];
+    const playing = this.run.playing();
+    return playing?.ownStaff ? playing.staff!.notes : [];
   }
 
   /** A step with nothing to play: it is watched, and a key or ▶ goes on. */

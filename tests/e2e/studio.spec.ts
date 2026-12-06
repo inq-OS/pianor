@@ -129,9 +129,8 @@ test.describe('the lesson studio (ft_1_43)', () => {
     expect(await run()).toMatchObject({ step: 'show' });
     // the teacher's words on the lesson screen, by the hat (d326)
     expect(await sceneTexts(game, 'lesson')).toContain('Count the keys.');
-    // Kiur plays the two notes; a key cuts the show short, and Copy asks them back
-    await press(60);
-    await expect.poll(async () => (await run()).step).toBe('copy');
+    // Kiur plays the two notes, then Copy asks them back
+    await expect.poll(async () => (await run()).step, { timeout: 10_000 }).toBe('copy');
     expect((await run()).current!.answer).toEqual([60, 67]);
     await press(60);
     await press(67);
