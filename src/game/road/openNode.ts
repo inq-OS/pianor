@@ -2,7 +2,7 @@ import type { Plan } from '../../core/plans/plan';
 import { reviewTopics } from '../../core/plans/review';
 import type { Road, RoadNode } from '../../core/plans/road';
 import { contextOf } from '../context';
-import { LESSONS, TEST_SPECS } from '../lessonContent';
+import { LESSON_SOURCES, LESSONS, TEST_SPECS } from '../lessonContent';
 import { startScene } from '../scenes';
 import type Phaser from 'phaser';
 
@@ -19,7 +19,8 @@ export function openRoadNode(scene: Phaser.Scene, node: Pick<RoadNode, 'kind' | 
   switch (node.kind) {
     case 'lesson':
       if (node.ref === undefined) return false;
-      startScene(scene, 'lesson', { id: node.ref });
+      if (LESSON_SOURCES.has(node.ref)) startScene(scene, 'lesson', { id: node.ref });
+      else void openOwnLesson(scene, node.ref);
       return true;
     case 'piece':
       if (node.ref === undefined) return false;
@@ -35,6 +36,17 @@ export function openRoadNode(scene: Phaser.Scene, node: Pick<RoadNode, 'kind' | 
     case 'group':
       return false;
   }
+}
+
+/**
+ * A teacher's own lesson given to the student (ft_1_43.AC7): read from the studio document as it is now and played in the
+ * lesson screen, kept as a shipped one; a lesson the studio no longer holds opens the lesson book.
+ */
+export async function openOwnLesson(scene: Phaser.Scene, id: string): Promise<void> {
+  const own = (await contextOf(scene).teacher.lessons().catch(() => [])).find((l) => l.id === id);
+  if (!scene.sys.isActive()) return;
+  if (own) startScene(scene, 'lesson', { id, own });
+  else startScene(scene, 'lessonBook', undefined);
 }
 
 /**

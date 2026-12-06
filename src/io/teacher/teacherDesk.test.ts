@@ -3,6 +3,9 @@ import { MemoryStore } from '../storage/MemoryStore';
 import { TEACHER_RECORD_KEY } from '../../core/admin/teacherRecord';
 import { createAdminAccess } from '../admin/adminAccess';
 import { createTeacherDesk, dayString, HOME_KEY_KEY } from './teacherDesk';
+import { newLesson } from '../../core/studio/studio';
+import { writeStudio } from '../../core/studio/studioStore';
+import { STUDIO_KEY } from '../../core/save/documents';
 
 describe("the teacher's own password (d140)", () => {
   it('ft_1_26.AC1 accepts the default pianor on a fresh device', async () => {
@@ -35,6 +38,23 @@ describe("the teacher's own password (d140)", () => {
     expect(desk.lock.unlockedFor()).toBe(29 * 60_000);
     desk.lock.lock();
     expect(desk.lock.unlockedFor()).toBe(0);
+  });
+});
+
+describe("the teacher's own lessons (ft_1_43.AC7)", () => {
+  it('ft_1_43.AC7 reads the lessons written in the studio, fresh at each call', async () => {
+    const store = new MemoryStore();
+    const desk = createTeacherDesk(store);
+    expect(await desk.lessons()).toEqual([]);
+    await writeStudio(store, newLesson({ lessons: [], variants: [] }, 'D1'));
+    expect((await desk.lessons()).map((l) => l.id)).toEqual(['my-lesson']);
+  });
+
+  it('a studio document that cannot be read gives no lessons, and is left as it is', async () => {
+    const store = new MemoryStore();
+    await store.set(STUDIO_KEY, '{ broken');
+    expect(await createTeacherDesk(store).lessons()).toEqual([]);
+    expect(await store.get(STUDIO_KEY)).toBe('{ broken');
   });
 });
 

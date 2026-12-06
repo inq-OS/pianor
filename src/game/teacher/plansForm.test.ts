@@ -1,6 +1,7 @@
 // Covers core_16.AC4: the assignment the Plans page gives, read by the road.
 import { describe, expect, it } from 'vitest';
-import { draftAssignment, newPlanDraft, stepPlanDraft } from './plansForm';
+import { draftAssignment, giveDraft, newLessonDraft, newPlanDraft, stepPlanDraft } from './plansForm';
+import { OWN_LESSONS_PLAN } from '../../core/plans/ownLessons';
 
 const today = '1999-01-10';
 
@@ -34,5 +35,19 @@ describe('the Plans page\'s draft of an assignment (core_16 rule 6)', () => {
   it('the draft becomes an assignment of the whole plan to the player, with no due day when none is set', () => {
     expect(draftAssignment(newPlanDraft('lesson-book', today), 'p-1')).toEqual({ plan: 'lesson-book', players: ['p-1'], opens: today, priority: 5, grading: 'medal' });
     expect(draftAssignment({ ...newPlanDraft('lesson-book', today), due: '1999-02-01' }, 'p-1').due).toBe('1999-02-01');
+  });
+});
+
+describe('a teacher\'s own lesson given on the Plans page (ft_1_43.AC7)', () => {
+  const empty = { base: 85, calendar: [], pieces: [] };
+  it('ft_1_43.AC7 the draft gives the lesson\'s node on the plan of the teacher\'s lessons, with the form\'s dates', () => {
+    const draft = { ...newLessonDraft('my-lesson', today), due: '1999-01-17' };
+    const given = giveDraft(empty, draft, 'p-1');
+    expect(given.assignments).toEqual([{ plan: OWN_LESSONS_PLAN, node: 'my-lesson', players: ['p-1'], opens: today, due: '1999-01-17', priority: 5, grading: 'medal' }]);
+    expect(given.plans?.[0]?.own?.nodes.map((n) => n.ref)).toEqual(['my-lesson']);
+  });
+
+  it('a plan\'s draft gives the whole plan, as before', () => {
+    expect(giveDraft(empty, newPlanDraft('lesson-book', today), 'p-1').assignments).toEqual([draftAssignment(newPlanDraft('lesson-book', today), 'p-1')]);
   });
 });
