@@ -9,6 +9,8 @@ import type { Curriculum } from '../curriculum/curriculum';
 import { cleanPlaysSince, wholePiecePlays } from '../curriculum/fromLog';
 import type { PracticeLog } from '../progression/practiceLog';
 import { practiceMinutes } from '../progression/practiceTime';
+import { castSettingOf } from './cast';
+import { presentAt } from './castHours';
 import { presence, type PresenceRules } from './presenceRules';
 import { wandererPiece, wanderersToday, type WandererRules } from './wanderer';
 import type { WorldState } from './worldState';
@@ -27,6 +29,8 @@ export interface CastTodayInput {
   readonly openScenes: readonly string[];
   /** The pieces this player has learned (ft_1_32), for a wanderer that asks for one. */
   readonly learned: readonly PieceId[];
+  /** The minute of the player's day now: a character stands in its scene only inside its hours (ft_1_50.AC8); absent, the whole day. */
+  readonly minute?: number;
 }
 
 export interface CastToday {
@@ -50,7 +54,9 @@ export function castToday(input: CastTodayInput, rules: { readonly presence: Pre
   }, rules.presence);
   const characters: Record<CharacterId, string> = {};
   for (const [id, c] of Object.entries(today.characters)) {
-    if (c.where.at === 'scene' && input.openScenes.includes(c.where.scene)) characters[id] = c.where.scene;
+    if (c.where.at !== 'scene' || !input.openScenes.includes(c.where.scene)) continue;
+    if (input.minute !== undefined && !presentAt(castSettingOf(input.curriculum, id, rules.presence), id, input.day, input.minute)) continue;
+    characters[id] = c.where.scene;
   }
   const wanderers: Record<string, { scene: string; piece: PieceId }> = {};
   for (const [id, scene] of Object.entries(wanderersToday(input.curriculum, input.day, input.openScenes, rules.wanderers))) {

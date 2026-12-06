@@ -169,6 +169,13 @@ test.describe('sharp labels on the admin, teacher and name screens (d338)', () =
         found.push(...(await show(page, key, data)));
         found.push(...(await overlapping(page, key)));
       }
+      // the week's grid of a character's hours (ft_1_50.AC8), a view of the cast page
+      await page.evaluate(() => {
+        const cast = window.__game.scene.getScene('teacherCast') as unknown as { timing: boolean; redraw(): void };
+        cast.timing = true;
+        cast.redraw();
+      });
+      found.push(...(await overflowing(page, 'teacherCast')), ...(await offScreen(page, 'teacherCast')), ...(await overlapping(page, 'teacherCast')));
       expect(found).toEqual([]);
       expectNoErrors(errors);
     });

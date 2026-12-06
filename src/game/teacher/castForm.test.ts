@@ -2,21 +2,22 @@ import { describe, expect, it } from 'vitest';
 import type { Curriculum } from '../../core/curriculum/curriculum';
 import { DEFAULT_PRESENCE_RULES } from '../../core/island/presenceRules';
 import { DEFAULT_WANDERER_RULES } from '../../core/island/wanderer';
-import { castChanged, changedMembers, castLines, castValues, sentToday, stepChance, stepNeediness, toggleCastDay, toggleOn, toggleSend, withPiece } from './castForm';
+import { castChanged, changedMembers, castLines, castValues, paintCastHour, sentToday, stepChance, stepJitter, stepNeediness, toggleCastDay, toggleOn, toggleSend, withPiece } from './castForm';
 
 const plain: Curriculum = { base: 85, pieces: [], calendar: [] };
 const rules = { presence: DEFAULT_PRESENCE_RULES, wanderers: DEFAULT_WANDERER_RULES, tugShares: [0.6, 0.8, 0.95] };
 const today = '1998-11-18';
 
 describe("the teacher's cast page (ft_1_37)", () => {
-  it('a character has on, days, how often, piece and neediness; a wanderer its piece, neediness and the sending', () => {
-    expect(castLines('character')).toEqual(['on', 'days', 'often', 'piece', 'needy']);
+  it('a character has on, when it comes, piece and neediness; a wanderer its piece, neediness and the sending', () => {
+    expect(castLines('character')).toEqual(['on', 'when', 'piece', 'needy']);
     expect(castLines('wanderer')).toEqual(['on', 'piece', 'needy', 'send']);
   });
 
   it('ft_1_37.AC5 shows the defaults for a player the teacher never set: on, every day, 50 per cent, its own piece, 3', () => {
     expect(castValues(plain, 'puuvaim', 'character', today, rules)).toEqual({
-      on: true, days: [1, 2, 3, 4, 5, 6, 0], often: 50, piece: undefined, needy: 3, shares: [60, 80, 95], sent: false,
+      on: true, days: [1, 2, 3, 4, 5, 6, 0], hours: Object.fromEntries([0, 1, 2, 3, 4, 5, 6].map((d) => [d, [[0, 24]]])), jitter: 0,
+      often: 50, piece: undefined, needy: 3, shares: [60, 80, 95], sent: false,
     });
     expect(castValues(plain, 'traveller', 'wanderer', today, rules).shares).toEqual([80]);
   });
@@ -85,5 +86,37 @@ describe("the same form over the admin's defaults (ft_1_50)", () => {
     const back = withPiece(withPiece(plain, 'puuvaim', 'other', base), 'puuvaim', undefined, base);
     expect(back.cast?.characters).toEqual({});
     expect(castValues(back, 'puuvaim', 'character', today, rules, base).piece).toBe('twinkle');
+  });
+});
+
+describe("the week's grid and the variance (ft_1_50)", () => {
+  const base = { weekdays: [1, 3], hours: { 1: [[8, 12]] as [number, number][] }, jitter: 30 };
+
+  it('ft_1_50.AC8 a drag sets each hour it crosses the same way; hours turned back to the ones under them leave nothing', () => {
+    let set = plain;
+    for (const hour of [20, 21, 22, 23]) set = paintCastHour(set, 'puuvaim', 5, hour, false);
+    expect(set.cast?.characters?.['puuvaim']).toEqual({ hours: { 5: [[0, 20]] } });
+    // a second pass the same way changes nothing
+    expect(paintCastHour(set, 'puuvaim', 5, 21, false)).toEqual(set);
+    expect(castValues(set, 'puuvaim', 'character', today, rules).hours[5]).toEqual([[0, 20]]);
+    for (const hour of [20, 21, 22, 23]) set = paintCastHour(set, 'puuvaim', 5, hour, true);
+    expect(set.cast?.characters).toEqual({});
+    // over the admin's hours: the teacher's change is kept as hers, and undoing it leaves nothing of hers
+    const hers = paintCastHour(plain, 'puuvaim', 1, 12, true, base);
+    expect(hers.cast?.characters?.['puuvaim']).toEqual({ hours: { 1: [[8, 13]] } });
+    expect(castValues(hers, 'puuvaim', 'character', today, rules, base).hours[1]).toEqual([[8, 13]]);
+    expect(paintCastHour(hers, 'puuvaim', 1, 12, false, base).cast?.characters).toEqual({});
+    // an hour on a day that is not one of the admin's days makes it one of hers
+    expect(paintCastHour(plain, 'puuvaim', 2, 9, true, base).cast?.characters?.['puuvaim']).toEqual({ weekdays: [1, 2, 3], hours: { 1: [[8, 12]], 2: [[9, 10]] } });
+  });
+
+  it('ft_1_50.AC9 the variance steps along 0, 15, 30, 60, 90, 120 minutes and stops at either end', () => {
+    expect(castValues(stepJitter(plain, 'puuvaim', 1), 'puuvaim', 'character', today, rules).jitter).toBe(15);
+    expect(stepJitter(plain, 'puuvaim', -1).cast?.characters).toEqual({});
+    let set = plain;
+    for (let i = 0; i < 8; i++) set = stepJitter(set, 'puuvaim', 1);
+    expect(set.cast?.characters?.['puuvaim']).toEqual({ jitter: 120 });
+    expect(stepJitter(stepJitter(plain, 'puuvaim', 1, base), 'puuvaim', -1, base).cast?.characters).toEqual({});
+    expect(stepJitter(plain, 'puuvaim', 1, base).cast?.characters?.['puuvaim']).toEqual({ jitter: 60 });
   });
 });

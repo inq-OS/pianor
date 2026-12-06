@@ -1,6 +1,7 @@
 import type { DayString, PieceId } from '../../core/contracts';
 import type { Curriculum } from '../../core/curriculum/curriculum';
-import { ALL_WEEKDAYS, castSettingOf, DEFAULT_NEEDINESS, NEEDINESS, neededShare, setCast, type CastHolder, type CastSetting } from '../../core/island/cast';
+import { ALL_WEEKDAYS, castSettingOf, DEFAULT_NEEDINESS, NEEDINESS, neededShare, setCast, type CastHolder, type CastSetting, type HourWindow } from '../../core/island/cast';
+import { hoursOn, JITTER_STEPS, setHour } from '../../core/island/castHours';
 import type { PresenceRules } from '../../core/island/presenceRules';
 import { recallWanderer, sendWanderer, type WandererRules } from '../../core/island/wanderer';
 import { WEEK_ORDER } from './testsForm';
@@ -14,12 +15,15 @@ import { WEEK_ORDER } from './testsForm';
  */
 
 export type CastKind = 'character' | 'wanderer';
-/** `hard`: how hard the piece it plays is, with Easier and Harder (the admin's dashboard only, ft_1_50). */
-export type CastLine = 'on' | 'days' | 'often' | 'piece' | 'hard' | 'needy' | 'send';
+/**
+ * `when`: its days, hours, how often and the variance in one line, opening the week's grid (ft_1_50.AC8);
+ * `hard`: how hard the piece it plays is, with Easier and Harder (the admin's dashboard only, ft_1_50).
+ */
+export type CastLine = 'on' | 'when' | 'piece' | 'hard' | 'needy' | 'send';
 
-/** The lines of a character's or a wanderer's page, top to bottom. A wanderer comes only when sent: no days or chance. */
+/** The lines of a character's or a wanderer's page, top to bottom. A wanderer comes only when sent: no days, hours or chance. */
 export function castLines(kind: CastKind): CastLine[] {
-  return kind === 'character' ? ['on', 'days', 'often', 'piece', 'needy'] : ['on', 'piece', 'needy', 'send'];
+  return kind === 'character' ? ['on', 'when', 'piece', 'needy'] : ['on', 'piece', 'needy', 'send'];
 }
 
 /** How often in whole per cent, stepped by 10, from 10 to 100. */
@@ -34,13 +38,15 @@ export interface CastFormRules {
 
 /** What the page shows for one of the cast. `shares`: what a play needs at this neediness, in whole per cent (per tug level for a character). */
 export function castValues(curriculum: CastHolder, id: string, kind: CastKind, today: DayString, rules: CastFormRules, base: CastSetting = {}): {
-  on: boolean; days: number[]; often: number; piece: PieceId | undefined; needy: number; shares: number[]; sent: boolean;
+  on: boolean; days: number[]; hours: Record<number, HourWindow[]>; jitter: number; often: number; piece: PieceId | undefined; needy: number; shares: number[]; sent: boolean;
 } {
   const set = castSettingOf(curriculum, id, rules.presence, base);
   const shares = kind === 'character' ? rules.tugShares : [rules.wanderers.share];
   return {
     on: set.on,
     days: WEEK_ORDER.filter((d) => set.weekdays.includes(d)),
+    hours: Object.fromEntries(WEEK_ORDER.map((d) => [d, hoursOn(set, d)])),
+    jitter: set.jitter,
     often: Math.round(set.chance * 100),
     piece: set.piece,
     needy: set.neediness,
@@ -61,6 +67,40 @@ export function toggleCastDay<T extends CastHolder>(curriculum: T, id: string, w
   const next = [...(days.includes(weekday) ? days.filter((d) => d !== weekday) : [...days, weekday])].sort((a, b) => a - b);
   const same = next.length === under.length && under.every((d) => next.includes(d));
   return setCast(curriculum, id, { weekdays: same ? undefined : next });
+}
+
+/** Days as text, the same for the same days in any order. */
+function daysKey(days: readonly number[]): string {
+  return [...days].sort((a, b) => a - b).join(',');
+}
+
+/** Hours as text, the same for the same windows whatever order the days were set in. */
+function hoursKey(hours: CastSetting['hours']): string {
+  return JSON.stringify(Object.entries(hours ?? {}).sort(([a], [b]) => (a < b ? -1 : 1)));
+}
+
+/**
+ * One hour of a weekday set on or off in the week's grid (ft_1_50.AC8): a drag sets every hour it crosses the same way.
+ * The days and the hours stay this layer's only while they differ from the ones under it.
+ */
+export function paintCastHour<T extends CastHolder>(curriculum: T, id: string, weekday: number, hour: number, on: boolean, base: CastSetting = {}): T {
+  const own = curriculum.cast?.characters?.[id] ?? {};
+  const weekdays = own.weekdays ?? base.weekdays;
+  const hours = own.hours ?? base.hours;
+  const next = setHour({ ...(weekdays ? { weekdays } : {}), ...(hours ? { hours } : {}) }, weekday, hour, on);
+  return setCast(curriculum, id, {
+    weekdays: daysKey(next.weekdays ?? ALL_WEEKDAYS) === daysKey(base.weekdays ?? ALL_WEEKDAYS) ? undefined : next.weekdays ?? [...ALL_WEEKDAYS],
+    hours: hoursKey(next.hours) === hoursKey(base.hours) ? undefined : next.hours ?? {},
+  });
+}
+
+/** The variance a step along `JITTER_STEPS` (ft_1_50.AC9), from none to the most. */
+export function stepJitter<T extends CastHolder>(curriculum: T, id: string, by: -1 | 1, base: CastSetting = {}): T {
+  const under = base.jitter ?? 0;
+  const now = curriculum.cast?.characters?.[id]?.jitter ?? under;
+  const at = JITTER_STEPS.findIndex((step) => step >= now);
+  const next = JITTER_STEPS[Math.min(JITTER_STEPS.length - 1, Math.max(0, (at < 0 ? JITTER_STEPS.length - 1 : at) + by))]!;
+  return setCast(curriculum, id, { jitter: next === under ? undefined : next });
 }
 
 export function stepChance<T extends CastHolder>(curriculum: T, id: string, by: number, rules: Pick<PresenceRules, 'appearChance'>, base: CastSetting = {}): T {

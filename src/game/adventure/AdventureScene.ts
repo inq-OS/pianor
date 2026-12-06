@@ -270,6 +270,12 @@ export class AdventureScene extends PixelScene {
     return dayString(new Date(contextOf(this).flags.sky.now ?? Date.now()));
   }
 
+  /** The minute of the local day now (or at `?now=`): a character stands here only inside its hours (ft_1_50.AC8). */
+  private minuteOfDay(): number {
+    const now = new Date(contextOf(this).flags.sky.now ?? Date.now());
+    return now.getHours() * 60 + now.getMinutes();
+  }
+
   /** Every frame: the scene's motion, and the tug's judge on the song clock (Tempo mode, ft_1_21.AC6). */
   override update(time: number): void {
     super.update(time);
@@ -877,7 +883,7 @@ export class AdventureScene extends PixelScene {
     const learned = pieces.list().map((p) => p.chart).filter((chart) => pieceLearned(chart, profiles.learnProgressOf(chart.id), profiles.learnSettings)).map((c) => c.id);
     this.today = castToday({
       day: this.todayString(), log, dayOf: (iso) => dayString(new Date(iso)), barCount, characters: [...CHARACTERS.values()], world: this.world,
-      curriculum, openScenes: visitable(this), learned,
+      curriculum, openScenes: visitable(this), learned, minute: this.minuteOfDay(),
     }, { presence: DEFAULT_PRESENCE_RULES, wanderers: WANDERER_RULES });
     const back = this.wandererBack;
     this.wandererBack = null;

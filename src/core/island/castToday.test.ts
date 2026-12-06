@@ -36,6 +36,15 @@ describe('who stands where today, for every player (ft_1_37 slice 3)', () => {
     expect(castToday(input({ curriculum: always, log: { bars: [] } }), rules).characters).toEqual({});
   });
 
+  it('ft_1_50.AC8 a character picked for the day stands in its scene only inside its hours; with no minute given, all day', () => {
+    // the test's day is a Wednesday (3)
+    const always = setCast(setCast(plain, 'puuvaim', { chance: 1, hours: { 3: [[16, 18]] } }), 'fisherman', { chance: 1 });
+    expect(castToday(input({ curriculum: always, minute: 15 * 60 + 59 }), rules).characters).toEqual({ fisherman: 'docks' });
+    expect(castToday(input({ curriculum: always, minute: 16 * 60 }), rules).characters).toEqual({ puuvaim: 'knoll', fisherman: 'docks' });
+    expect(castToday(input({ curriculum: always, minute: 18 * 60 }), rules).characters).toEqual({ fisherman: 'docks' });
+    expect(castToday(input({ curriculum: always }), rules).characters).toEqual({ puuvaim: 'knoll', fisherman: 'docks' });
+  });
+
   it('ft_1_37.AC6 a wanderer sent for today stands in an open scene and asks for a learned piece; with none learned it does not come', () => {
     const sent = sendWanderer(plain, 'traveller', '1998-11-18');
     const today = castToday(input({ curriculum: sent }), rules).wanderers;
