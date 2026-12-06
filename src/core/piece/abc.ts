@@ -537,6 +537,11 @@ class MusicLine {
           lengthInChord = true;
           while (/[0-9/]/.test(s[this.i] ?? '')) this.i++;
         }
+        // `[C-EG]`: a tie on one key of the chord only, the keys that repeat in the next chord (core_09.AC75)
+        if (s[this.i] === '-') {
+          this.i++;
+          note.tieNext = true;
+        }
         if (notes.some((n) => n.midi === note.midi)) this.error(column, 'the same note appears twice in the chord');
         notes.push(note);
       }
@@ -706,8 +711,10 @@ class MusicLine {
     if (s[this.i] === '-') {
       this.i++;
       for (const n of notes) n.tieNext = true;
-      tie = { midis: notes.map((n) => n.midi), pitches: notes.map((n) => `${n.spelling.step}${n.spelling.octave}`), line, column: this.i };
     }
+    // a tie after the chord ties every key; one inside it only its own key (core_09.AC75)
+    const tied = notes.filter((n) => n.tieNext);
+    if (tied.length > 0) tie = { midis: tied.map((n) => n.midi), pitches: tied.map((n) => `${n.spelling.step}${n.spelling.octave}`), line, column: this.i };
     if (dur === null) {
       voice.barErrored = true;
       return;

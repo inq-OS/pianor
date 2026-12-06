@@ -44,6 +44,7 @@ function voice(piece: EditorPiece, hand: EditorHand): string {
     // notes sharing a start (and so a length) are one chord: `[CEG]2`, lowest pitch first
     const chords = [...new Set(inBar.map((n) => n.start))].map((start) => {
       const chord = inBar.filter((n) => n.start === start).sort((x, y) => soundingMidi(x) - soundingMidi(y));
+      const wholeTie = chord.every((n) => tieWritten(piece, n));
       const pitches = chord.map((n) => {
         // a pre-note goes first, in braces, with its own accidental: it holds to the bar line like any other (core_09.AC35)
         let grace = '';
@@ -59,11 +60,13 @@ function voice(piece: EditorPiece, hand: EditorHand): string {
         held.set(key, n.alter);
         // the author's finger, as the standard ABC fingering decoration before the note (ft_1_02d.AC4)
         const fingering = n.finger === undefined ? '' : `!${n.finger}!`;
-        return grace + fingering + mark + abcPitch(n.step, n.octave);
+        // a key tied alone in a chord carries its tie inside the brackets, `[C-EG]` (core_09.AC75)
+        const ownTie = !wholeTie && chord.length > 1 && tieWritten(piece, n) ? '-' : '';
+        return grace + fingering + mark + abcPitch(n.step, n.octave) + ownTie;
       });
-      // a tied chord carries the tie mark after its length, when every head has its target (core_09.AC13)
+      // a chord whose every key is tied (or a single tied note) carries the tie mark after its length (core_09.AC13)
       // a dynamic mark goes before the note or chord it is on (core_09.AC16)
-      const tie = tieWritten(piece, chord[0]!) ? '-' : '';
+      const tie = wholeTie ? '-' : '';
       const dynamic = chord.find((n) => n.dynamic !== undefined)?.dynamic;
       const prefix = dynamic === undefined ? '' : `!${dynamic}!`;
       // a slur's ( goes right before the chord and its ) right after it (core_09.AC30)

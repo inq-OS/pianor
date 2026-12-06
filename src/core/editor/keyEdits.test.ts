@@ -134,6 +134,17 @@ describe('Shift + up or down moves one note and keeps its legato (ft_1_02d.AC16)
     expect(moveNoteKeepingLegato(second, at('RH', 0, 0, 'D'), -1, false)).toEqual({ ok: false, reason: 'duplicate' });
   });
 
+  it('core_09.AC75 in a tied chord, moving one key away unties that key alone and the key that still repeats stays tied', () => {
+    // C+E tied to C+E; the second E goes up to F: the C stays tied, the E's tie goes (no dangling tie)
+    const p = piece([n('RH', 0, 0, 'C', 4, 'quarter', { tieNext: true }), n('RH', 0, 0, 'E', 4, 'quarter', { tieNext: true }), n('RH', 0, 480, 'C'), n('RH', 0, 480, 'E')]);
+    const made = ok(moveNoteKeepingLegato(p, at('RH', 0, 480, 'E'), 1, false)).piece;
+    expect(made.notes.filter((x) => x.tieNext).map((x) => `${x.start}:${x.step}`)).toEqual(['0:C']);
+    expect(made.notes.every((x) => !x.tieNext || tieWritten(made, x))).toBe(true);
+    // and back: the E is tied again
+    const back = ok(moveNoteKeepingLegato(made, at('RH', 0, 480, 'F'), -1, false)).piece;
+    expect(back.notes.every((x) => !x.tieNext || tieWritten(back, x))).toBe(true);
+  });
+
   it('ft_1_02d.AC16 a tie into or out of the moved note becomes a slur over the same two notes', () => {
     const p = piece([n('RH', 0, 0, 'E', 4, 'quarter', { tieNext: true }), n('RH', 0, 480, 'E')]);
     const second = ok(moveNoteKeepingLegato(p, at('RH', 0, 480, 'E'), 1, false)).piece;

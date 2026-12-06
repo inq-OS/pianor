@@ -126,14 +126,14 @@ describe('ABC from the editor', () => {
 });
 
 describe('the chart the editor draws', () => {
-  it('a chord with one head whose target is gone is not tied, in the chart or the ABC', () => {
+  it('core_09.AC75 a chord with one head whose target is gone keeps the tie of the head that still has one, in the chart and the ABC', () => {
     const base = emptyPiece({ title: 'Chord tie', hands: 'RH', beats: 4, bars: 2 });
     const h = (step: 'E' | 'C', start: number, tieNext: boolean) => ({ hand: 'RH' as const, bar: 0, start, length: 'quarter' as const, step, octave: 4, alter: 0 as const, ...(tieNext ? { tieNext } : {}) });
     // a chord of E and C tied to the next E and C, then the C's target is gone: only the E is left after the chord
     const partial = { ...base, notes: [h('E', 0, true), h('C', 0, true), h('E', 480, false)] };
     const chart = toChart(partial, { id: 'own-chord' });
-    expect(chart.notes.map((n) => n.tieNext ?? false)).toEqual([false, false, false]);
-    expect(toAbc(partial)).not.toContain('-');
+    expect(chart.notes.filter((n) => n.tieNext).map((n) => n.spelling.step)).toEqual(['E']);
+    expect(toAbc(partial)).toContain('[CE-]');
     // the whole chord tied to a whole target chord: every head carries the tie
     const whole = { ...base, notes: [h('E', 0, true), h('C', 0, true), h('E', 480, false), h('C', 480, false)] };
     expect(toChart(whole, { id: 'own-chord' }).notes.map((n) => n.tieNext ?? false)).toEqual([true, true, false, false]);

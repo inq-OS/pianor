@@ -317,7 +317,7 @@ function placeMarks(chart: Chart, frame: Frame, hand: EditorHand, onsets: Onset[
     const tied = o.notes.filter((n) => n.tieNext);
     if (tied.length === 0) return;
     const next = onsets[i + 1];
-    if (tied.length < o.notes.length) leftOut(o, 'a tie on some notes of a chord is left out (the game ties a whole chord)');
+    if (tied.length < o.notes.length) leftOut(o, 'a tie on some notes of a chord is left out (the importer ties whole chords only)');
     else if (!next || next.tick !== o.tick + o.dur || !o.notes.every((n) => next.notes.some((x) => x.midi === n.midi))) leftOut(o, 'a tie with no note of the same pitch after it is left out');
     else if (crossesRepeat(frame, o.bar, next.bar)) leftOut(o, 'a tie across a repeat sign is left out');
     else o.tie = true;
