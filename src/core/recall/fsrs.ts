@@ -52,7 +52,6 @@ function toCard(s: CardSchedule): Card {
     due: new Date(s.due),
     stability: s.stability,
     difficulty: s.difficulty,
-    elapsed_days: 0,
     scheduled_days: s.last ? Math.max(0, Math.round((Date.parse(s.due) - Date.parse(s.last)) / 86_400_000)) : 0,
     learning_steps: 0,
     reps: s.reps,
@@ -80,5 +79,5 @@ export function nextSchedule(s: CardSchedule, rating: Rating, at: string, retent
 /** The chance the card is recalled at `at` (FSRS retrievability, 0..1): core_14's recall strength; 0 before the first review. */
 export function retrievability(s: CardSchedule, at: string): number {
   if (s.reps === 0 || !s.last) return 0;
-  return scheduler(0.9).get_retrievability(toCard(s), new Date(Math.max(Date.parse(at), Date.parse(s.last))), false);
+  return scheduler(0.9).retrievability(toCard(s), new Date(Math.max(Date.parse(at), Date.parse(s.last))));
 }
