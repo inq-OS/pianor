@@ -248,6 +248,12 @@ describe('names, hidden letters and history (d165)', () => {
     // weights are a byte block of exactly dims times element size (3 floats = 12 bytes), nothing else carries them
     const weights = (bytes: string, dims = 3, type = 1): string => field(5, tag(1, 0) + String.fromCharCode(dims) + varint(2, type) + field(9, bytes));
     expect(found('a.onnx', model(weights('\u0000'.repeat(12))))).toBeNull();
+    expect(found('a.onnx', model(field(5, tag(1, 0) + String.fromCharCode(3) + varint(2, 1) + field(9, 'some free text here, 30 b') + field(9, '\u0000'.repeat(12)))))).toBe('an ONNX tensor with field 9 twice');
+    expect(found('a.onnx', model(field(5, varint(2, 1) + varint(2, 1) + field(9, '\u0000'.repeat(4)))))).toBe('an ONNX tensor with field 2 twice');
+    expect(found('a.onnx', model(field(5, varint(2, 1) + field(9, '\u0000'.repeat(4)))))).toBeNull();
+    expect(found('a.onnx', model(field(1, field(5, field(5, varint(2, 1) + tag(1, 0) + String.fromCharCode(2) + field(9, 'abc'))))))).toBe('an ONNX tensor whose weights are not dims times element size');
+    expect(found('a.onnx', field(2, 'a'.repeat(25)) + graph(''))).toBe('a producer name that is not a technical name');
+    expect(found('a.onnx', model(field(10, `converted from ${'a'.repeat(25)}`)))).toBe('an ONNX graph doc string that is not the converter\'s note');
     expect(found('a.onnx', model(weights('some free text here.')))).toBe('an ONNX tensor whose weights are not dims times element size');
     expect(found('a.onnx', model(weights('\u0000'.repeat(12), 3, 8)))).toBe('an ONNX tensor of a type that has no size');
     expect(found('a.onnx', model(field(5, field(4, '\u0000'.repeat(12)))))).toBe('the ONNX tensor field 4');

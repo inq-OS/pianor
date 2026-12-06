@@ -127,19 +127,20 @@ function fields(bytes: Uint8Array): Field[] | null {
  * ONNX is protobuf, and a model's names are free text to a writer, so a field is read only when its number is on a list
  * (those of `onnx.proto`) AND its wire type is the one the list names: a number field holds a varint (or packed varints
  * that decode to the end), a name holds an identifier (letters, digits and `_ . / : ; + -`, no space, no run of letters
- * longer than 24, a short length), and a tensor's weights are a byte block whose length is exactly the element count times
- * the element size. This catches metadata a tool wrote by accident (a name, a note, a path). It cannot catch text hidden
- * in the weights' own bits: that the model is the published one is the job of its source and licence row in
- * `docs/assets.md`. Fields the real model does not use (float, string and double data, model version, functions) are
+ * longer than 24, a short length), and a tensor's weights are one byte block whose length is exactly the element count times
+ * the element size. This catches metadata a tool wrote by accident (a name, a note, a path). It does not catch what a person
+ * could hide on purpose: words joined by dots or slashes in names, text in the bits of the weights, or extra tensors of
+ * bytes (uint8, int8, bool) that pass as weights. That the model is the published one is the job of its source and licence
+ * row in `docs/assets.md` and of the review of the pull request that adds it. Fields the real model does not use (float, string and double data, model version, functions) are
  * refused until a model needs them.
  */
 const NAME = /^(?=.{0,64}$)(?:[A-Za-z0-9_]{1,24}(?:[./:;+-]|$))*$/;
 const PATH = /^(?=.{0,400}$)(?:[A-Za-z0-9_]{1,24}(?:[./:;+-]|$))*$/;
 const VALUE = /^(?=.{0,32}$)(?:[A-Za-z0-9_]{1,24}(?:[./:;+-]|$))*$/;
-const PRODUCER = /^[\w.+-]{1,32}$/;
-const PRODUCER_VERSION = /^[\w.+-]{1,32}(?: [\w.+-]{1,32})?$/;
+const PRODUCER = /^(?!.*[A-Za-z0-9_]{25})[\w.+-]{1,32}$/;
+const PRODUCER_VERSION = /^(?!.*[A-Za-z0-9_]{25})[\w.+-]{1,32}(?: [\w.+-]{1,32})?$/;
 /** The converter's own doc string of a graph (`converted from <name>`) is the one free text a graph may carry. */
-const ONNX_CONVERTER_NOTE = /^converted from [\w.-]{1,32}$/;
+const ONNX_CONVERTER_NOTE = /^converted from (?!.*[A-Za-z0-9_]{25})[\w.-]{1,32}$/;
 /** Bytes of one element by ONNX data type: float, uint8, int8, int32, int64, bool, float16, double. */
 const ELEMENT_BYTES: Readonly<Record<number, number>> = { 1: 4, 2: 1, 3: 1, 6: 4, 7: 8, 9: 1, 10: 2, 11: 8 };
 
@@ -193,7 +194,11 @@ const tensor: Reader = (f) => {
   let dims: number[] = [];
   let dataType = 0;
   let raw: Field | undefined;
+  const seen = new Set<number>();
   for (const p of parts) {
+    // a field that holds one value is read once: a second copy would hide from the weights check
+    if (p.number !== 1 && seen.has(p.number)) return `an ONNX tensor with field ${p.number} twice`;
+    seen.add(p.number);
     if (p.number === 1) {
       const d = p.wire === 0 ? [p.value] : p.wire === 2 ? packedVarints(p.bytes) : null;
       if (d === null) return 'an ONNX tensor dims that are not numbers';
