@@ -2,6 +2,7 @@ import { appConfig } from './appConfig';
 import tunesJson from '../content/music/tunes.json';
 import { tunesFileSchema } from './core/sound/music';
 import { createAudio } from './io/audio/createAudio';
+import { openBrowserMicrophone } from './io/audio/mic/browserCapture';
 import { monitorKeyboard } from './io/audio/monitor';
 import { RoutedPiano } from './io/audio/RoutedPiano';
 import { createKeyboardInputs } from './io/createInputs';
@@ -24,6 +25,8 @@ export function createSoundAndInput(keyboardHost: HTMLElement, options: SoundAnd
   const inputs = createKeyboardInputs({
     virtual: appConfig.flags.virtualDevice, parent: keyboardHost, keyTarget: window,
     now: () => clock.fromDomTime(performance.now()), toSongTimeMs: (t) => clock.fromDomTime(t),
+    // an acoustic piano (ft_Y_25): heard through the microphone into the game's own audio context, on its clock
+    microphone: { open: (onSamples) => openBrowserMicrophone(system.context, onSamples), sampleRate: system.context.sampleRate },
   });
   const piano = new RoutedPiano(system.piano, new KeyboardPiano({ songNowMs: () => clock.nowMs() }), { waitForSound: options.waitForSound ?? false });
   void inputs.ready.then(() => {

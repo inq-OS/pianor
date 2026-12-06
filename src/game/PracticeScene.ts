@@ -696,6 +696,7 @@ export class PracticeScene extends PixelScene {
       ...(play.mode === 'tempo' ? { tempo: this.tempoOptions(play) } : {}),
       ...this.resumeOption(play),
       ...this.keyLightOption(),
+      awaitedKeys: (midis) => contextOf(this).microphone?.setAwaited(midis),
       ...(this.startData.sanctuary ? { sanctuaryCount: this.startData.sanctuary } : {}),
       callbacks: {
         onJudged: (event, state) => this.onJudged(event, state),

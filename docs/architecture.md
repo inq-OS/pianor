@@ -20,7 +20,7 @@ The EZ-220 facts that matter:
 
 ## 2. Key decision: platform
 
-**Chosen: browser PWA, TypeScript, Vite, Phaser (version 4, d007).**
+**Chosen: browser PWA, TypeScript, Vite, Phaser (version 4, d001).**
 - Web MIDI supports both input and output, and you need output to light keys. Web MIDI needs Chrome or Edge (Safari and Firefox are not reliable).
 - Runs on a laptop or an Android tablet with a USB OTG cable; no install, easy sharing with other students and parents.
 - Phaser handles pixel-art scaling, sprites, tilemaps and scenes, How pixel art is drawn and handed to Phaser is in `docs/sprites.md`.

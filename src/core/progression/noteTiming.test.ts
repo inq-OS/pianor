@@ -9,7 +9,7 @@ import { PROFILE_SCHEMA_VERSION, attemptSchema, noteTimingSchema } from './profi
 const config = parseProgressionConfig(progressionJson);
 
 describe('profile v12: per-note timing on every attempt', () => {
-  it('is version 13 or later (v12 added the list; v13 adds helps, d060)', () => {
+  it('is version 13 or later (v12 added the list; v13 adds helps, d059)', () => {
     expect(PROFILE_SCHEMA_VERSION).toBeGreaterThanOrEqual(12);
   });
 

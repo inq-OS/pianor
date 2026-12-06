@@ -1,5 +1,5 @@
 import type { PianoSound } from '../audio';
-import { MIDI_SOURCE, type KeyboardInput, type Unsubscribe } from '../keyboard';
+import { MICROPHONE_SOURCE, MIDI_SOURCE, type KeyboardInput, type Unsubscribe } from '../keyboard';
 
 export interface MonitorOptions {
   /**
@@ -11,9 +11,13 @@ export interface MonitorOptions {
 }
 
 
-/** Make the piano sound for what the student plays: on-screen keys and computer keys always, real MIDI only when asked. */
+/**
+ * Make the piano sound for what the student plays: on-screen keys and computer keys always, real MIDI only when asked, an
+ * acoustic piano heard through the microphone never (it sounds itself, and the microphone would hear the game play it back).
+ */
 export function monitorKeyboard(keyboard: KeyboardInput, piano: PianoSound, options: MonitorOptions): Unsubscribe {
   return keyboard.onNote((event) => {
+    if (event.source === MICROPHONE_SOURCE) return;
     if (event.source === MIDI_SOURCE && !options.monitorMidi) return;
     if (event.kind === 'on' && event.velocity > 0) piano.noteOn(event.midi, event.velocity);
     else piano.noteOff(event.midi);
