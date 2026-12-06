@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { bubbleLayout, cellSpan, PIN_ROWS } from '../../../core/layout/bubble';
 import { inkCount, type Bitmap } from './bitmap';
-import { BACKPACK, BUBBLE_ALPHA, choicesSausage, closePlate, NEW_ITEM_DOT, bagPaper, bagPatch, bagSide, BAG_CELL, BAG_PAD, ERRAND_CORNER, OPTION_PLATE, OPTION_SIZE, optionFocus, optionPlate, PIN_CELL_SIZE, pinCell, pressRing, STRIP_ROWS, stripBitmap, wornChip, wornInk, type PlateLook } from './bubbleArt';
+import { BACKPACK, BUBBLE_ALPHA, choicesSausage, NEW_ITEM_DOT, bagPaper, bagPatch, bagSide, BAG_CELL, BAG_PAD, ERRAND_CORNER, OPTION_PLATE, OPTION_SIZE, optionFocus, optionPlate, PIN_CELL_SIZE, pinCell, pressRing, STRIP_ROWS, stripBitmap, wornChip, wornInk, type PlateLook } from './bubbleArt';
 import { ICONS } from './iconArt';
 import { C } from './palette';
 import { TOOL_ICONS } from './toolArt';
@@ -16,7 +16,6 @@ describe('the bubble, the strip and the backpack (ft_1_20, d282): their look fit
     expect(layout.options[0]!.w).toBe(OPTION_SIZE);
     expect(OPTION_PLATE).toBeGreaterThan(OPTION_SIZE);
     expect((OPTION_PLATE - OPTION_SIZE) % 2).toBe(0);
-    expect(closePlate().width).toBe(OPTION_PLATE);
     const plate = optionPlate();
     expect(plate.width).toBe(OPTION_PLATE);
     // round: the corners are clear; no dark outline, the rim is the plate's light and shade

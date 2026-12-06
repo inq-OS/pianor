@@ -53,27 +53,26 @@ Corners (d111): lower left a heap of boulders at the water's edge; right the lea
 
 What moves (the shared motion kit, `paint/motion.ts`, `windMotion.ts`): the sea's strokes, the pale bands round the legs and boulders, the reflections, its glints, the surf, the foam round the legs and boulders, the gulls and the shore's grass in a gust's loop of eight looks; the clouds drift over the bare sky, behind the lamp post and the mooring post; the lamp's light flickers at dusk and night.
 
-Props, not known on Keri (the maintainer may take any out): the lantern on the tower, the stair up the boulder, the landing's bollard, coil of rope, small barrel and ladder, the barrel and the crate on the near planks, the mooring post near the viewer with its board and painted fish, the rope rail, the gull on the hut's knob and the spyglass on its rail. `KERI-TODO`: whether a rowing boat moored at the landing is wanted (asked).
+Props, not known on Keri (the maintainer may take any out): the lantern on the tower, the stair up the boulder, the landing's bollard, coil of rope, small barrel and ladder, the barrel and the crate on the near planks, the mooring post near the viewer with its board and painted fish, the rope rail, the gull on the hut's knob and the spyglass on its rail. The fisherman's tarred rowing boat is moored alongside the walk where it bends round the boulder, in the open water before it with its hull clear of the deck (the maintainer circled the place; `DOCKS_BOAT`, painted into the picture by `rowBoat.ts`, so the walk's legs stand before it).
 
 ## Improvement tips (not built; the maintainer picks)
 
 - The leading marks of "Liitsiht", once the maintainer says what they look like.
-- A rowing boat tied at the lower landing, rocking with the loop.
 - Kiur or a gull standing on the bollard.
 - The blue mooring rope from the landing down into the water, as on the photograph.
-- IDEA(painter, Later): the tower as a scene of its own (it can become an additional scene later): the view from its platform over the bay, with birds to watch.
+- IDEA(painter, Later): the hut as a close-up scene of its own (planned by the maintainer, no look chosen yet); the tower as a scene of its own (it can become an additional scene later): the view from its platform over the bay, with birds to watch.
 - The other two viewpoints (B from the shore to the east, C back to the house) as more scenes or a second look.
 
-The fisherman lives at the docks (`content/characters/fisherman.json`, `scenes: ["docks"]`); the pier is not his home any more. He stands on the places `pier` and `jetty`, holds his fishing rod (`rod` in `figureModel.ts`: tip high before him, a line and a red float), and visits the knoll's fire now and then to grill fish. His five prizes are drawn (`prizeArt.ts`).
+The fisherman lives at the docks (`content/characters/fisherman.json`, `scenes: ["docks"]`); the pier is not his home any more. He stands in the hut on the boulder (the place `in-the-hut`, the scene's last, where a character stands; the maintainer asked for it), holds his fishing rod (`rod` in `figureModel.ts`: tip high before him, a line and a red float), and visits the knoll's fire now and then to grill fish. His five prizes are drawn (`prizeArt.ts`).
 
 TODO(R3): what the software layer still owes the fisherman at the docks (nothing in it depends on the port scene):
-- his place on the docks by hour: which of `pier`, `jetty` he takes, and which state (idle with the rod; talk when asked), as the scene runtime places a character (ft_1_24, ft_1_25);
+- his state in the hut by hour: idle with the rod, talk when asked, and a way up to the hut when he walks (ft_1_24); his place is the hut (idle with the rod; talk when asked), as the scene runtime places a character (ft_1_24, ft_1_25);
 - the knoll visit: a rare day (and part of the day) when presence puts him at the knoll instead of the docks, standing at `before-the-fire-left` or `-right`; the chance, the days and the hours are the teacher's presence rules (ft_1_25), the default is the builder's AX-3 provisional pick; both scenes never hold him at once;
 - Kiur's heads-up for the knoll visit (`kiur.headsUp.fisherman.knoll`, en and et) and his talk there (the conversation is per character, not per scene; a line that says he is grilling fish);
 - the grilling itself as a state or held thing at the fire: until the painter draws it he stands with the rod at the fire (TODO(painter, R3): a fish on a stick held over the firepan, and his rod leaned against the rock while he grills);
 - the prize hooks need nothing new: a won tug gives the next rung of `prizes` as for every character (ft_1_21.AC15); the tug's own look for him is the painter's (TODO in ft_1_21);
 - the first-meeting flags (`met-fisherman`, `known-fisherman`) and `tests/e2e/fisherman.spec.ts` open the port; move that test to the docks scene.
-- the rowing boat: painted (`portBoats.ts`), not on the docks yet. `KERI-TODO`: whether it lies at the docks' landing (asked above); the boat as an overlay needs the docks' palette runs (TODO(painter, R3)).
+- the rowing boat is part of the picture (`rowBoat.ts`), so it does not rock and cannot be hidden: TODO(R3) hide it while presence has him away only if the maintainer wants it to leave with him.
 
 TODO(painter, R2): the north docks' open list: navy boards at night, a softer lantern halo, the landing's stub behind the rock, a fish board, and the lamp's warmth matched to the Woodtick model.
 

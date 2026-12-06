@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { blit, createBitmap, recolor, toRgba, type Bitmap } from './bitmap';
 import { FOCUS_RING, barBitmap, focusRingBitmap, inkBarBitmap, inkStar, labelOverflow, panelBitmap, tinted, trayBitmap, type BarColors, type PanelKind, type TrayKind } from './frames';
-import { bagPatch, BUBBLE_ALPHA, choicePatch, closePlate, goldChip, OPTION_PLATE, OPTION_SIZE, optionFocus, optionPlate, stripCell, wornInk, type PlateLook } from './bubbleArt';
+import { bagPatch, BUBBLE_ALPHA, choicePatch, goldChip, OPTION_PLATE, OPTION_SIZE, optionFocus, optionPlate, stripCell, wornInk, type PlateLook } from './bubbleArt';
 import { C } from './palette';
 import { drawnText, letterBoxOf, LINE_GAP, LINE_HEIGHT, renderText, sharpButtonLabel, TAIL, type TextOptions } from './font';
 import { MASCOT, STAR_EMPTY, STAR_FULL, type MascotFrame } from './sprites';
@@ -214,7 +214,7 @@ export interface PixelButtonOptions {
    * parchment (the main menu, ft_1_07): no panel at all, letters in dark ink that turn red under the pointer, with a red
    * line drawn under them; its icon is drawn in the same ink.
    */
-  look?: 'button' | 'card' | 'tab' | 'bandCell' | 'bandSlot' | 'ink' | 'bubble' | 'bubbleClose' | 'bubbleChoice' | 'bagItem';
+  look?: 'button' | 'card' | 'tab' | 'bandCell' | 'bandSlot' | 'ink' | 'bubble' | 'bubbleChoice' | 'bagItem';
   /** A cell of the strip that is the screen's main action (Play again, Done): a lighter wood with a honey edge (ft_1_20). */
   main?: boolean;
   /** A worn option that is on, beside More on the strip: a gold chip with its picture in dark ink (ft_1_20). */
@@ -626,7 +626,6 @@ export class PixelButton {
     if (!picture && this.look === 'ink') return this.inkFace();
     const plate = width + 2 * this.overhang();
     if (!picture && this.look === 'bubble') return optionPlate(this.plateLook(), plate);
-    if (!picture && this.look === 'bubbleClose') return closePlate(this.hover || this.down ? 'hover' : 'plain', plate, false);
     // a choice lies on the sausage the scene draws under the row: only a patch under the one in use or the pointer, and a sunk
     // dark one under a greyed one, so its picture still reads
     if (!picture && this.look === 'bubbleChoice') {
@@ -682,12 +681,12 @@ export class PixelButton {
 
   /** Whether this is a plate of the bubble (ft_1_20, d282): drawn by `bubbleArt.ts`, see-through. */
   private isBubble(): boolean {
-    return this.look === 'bubble' || this.look === 'bubbleClose' || this.look === 'bubbleChoice';
+    return this.look === 'bubble' || this.look === 'bubbleChoice';
   }
 
   /** How far a bubble's round plate reaches past its box on each side: 2 cells (24 over a 20-cell box); a choice none. */
   private overhang(): number {
-    return this.look === 'bubble' || this.look === 'bubbleClose' ? (OPTION_PLATE - OPTION_SIZE) >> 1 : 0;
+    return this.look === 'bubble' ? (OPTION_PLATE - OPTION_SIZE) >> 1 : 0;
   }
 
   /** The look of a bubble's plate for the button's state. */

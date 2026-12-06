@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { LIST_BOTTOM_MARGIN, pagerBoxes } from '../../../core/layout/cardGrid';
 import type { PageSlice } from '../../../core/layout/paging';
 import { ART_DETAIL, FRAME_ROWS, VINE_ROWS, frameCorners, frameView, toolbarLayout, type FrameView } from '../../../core/layout/frame';
-import { BUBBLE_SLOTS, SLIDER_CELLS, bubbleLayout, bubblePage, bubbleTooltipBox, cellSpan, keyBadgeBox, pinFlow, pinRows, sliderArc, sliderFraction, sliderPoint, sliderStep, twoFingerTap, twoFingersSlid, wheelChoice, type BubbleLayout, type SliderArc } from '../../../core/layout/bubble';
+import { BUBBLE_SLOTS, SLIDER_CELLS, bubbleLayout, crosshairLines, bubblePage, bubbleTooltipBox, cellSpan, keyBadgeBox, pinFlow, pinRows, sliderArc, sliderFraction, sliderPoint, sliderStep, twoFingerTap, twoFingersSlid, wheelChoice, type BubbleLayout, type SliderArc } from '../../../core/layout/bubble';
 import type { PixelView } from '../../../core/layout/pixelView';
 import { rectCentre, type Rect } from '../../../core/layout/rect';
 import { dropMenuLayout } from '../../../core/layout/dropMenu';
@@ -309,6 +309,8 @@ export abstract class PixelScene extends Phaser.Scene {
   private longPress: { x: number; y: number; timer: Phaser.Time.TimerEvent; ring: Phaser.GameObjects.Graphics } | null = null;
   /** The bubble was just opened by a long press: the lift of that finger must not close it or pick anything. */
   private bubbleFreshTouch = false;
+  /** The press (its `downTime`) whose right button opened the bubble: its release, wherever the bubble stands, picks nothing and never closes it. */
+  private bubbleOpeningPress: number | null = null;
   /** The fingers on a touch screen now, where and when each landed, for the two-finger tap (ft_1_20.AC25). */
   private touches = new Map<number, { x: number; y: number; t: number; palm: boolean }>();
   /** The two fingers that opened the bubble, where they landed: sliding apart is a pinch, which closes it again. */
@@ -341,7 +343,7 @@ export abstract class PixelScene extends Phaser.Scene {
   private visit = 0;
   /** The open drop-down menu, if any: its container and its choices (which are also in `buttons` while it is open). */
   /** The open menu; `previews` are its choices' previews, taken away when it closes (a closing menu sends no pointer-out). */
-  private menu: { container: Phaser.GameObjects.Container; buttons: PixelButton[]; focusBefore: FocusBefore; bubble?: boolean; reopen?: (focus: string | undefined) => void; ring?: PixelButton[]; previews?: ((on: boolean) => void)[]; slider?: OpenSlider } | null = null;
+  private menu: { container: Phaser.GameObjects.Container; buttons: PixelButton[]; focusBefore: FocusBefore; bubble?: boolean; centre?: { x: number; y: number }; aim?: { x: number; y: number }; reopen?: (focus: string | undefined) => void; ring?: PixelButton[]; previews?: ((on: boolean) => void)[]; slider?: OpenSlider } | null = null;
   /** F1 in the piece maker: every band item with a key shows it in its corner. */
   protected shortcutsShown = false;
   /**
@@ -1473,10 +1475,27 @@ export abstract class PixelScene extends Phaser.Scene {
     return [];
   }
 
-  /** What a bubble opened at `at` acts on and must leave in view (art pixels): it then opens beside it (ft_1_02d.AC52). None by default. */
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  protected bubbleBeside(_at: { x: number; y: number }): Rect | null {
-    return null;
+  /**
+   * The bubble's crosshair at `at` (ft_1_20.AC29), drawn as sharp lines (d338) in the container's layout cells: a light ring
+   * and ticks, each over a dark line a little wider, so it reads on the paper and on a dark scene.
+   */
+  private crosshair(at: { x: number; y: number }): Phaser.GameObjects.Graphics {
+    const { ring, ticks } = crosshairLines();
+    const g = this.add.graphics();
+    for (const [width, colour] of [[1.6, PALETTE[C.groove] ?? 0x2b1d14], [0.7, PALETTE[C.cream] ?? 0xfdf0c8]] as const) {
+      g.lineStyle(width, colour, 1);
+      g.strokeCircle(at.x, at.y, ring);
+      for (const t of ticks) g.lineBetween(at.x + t.from.x, at.y + t.from.y, at.x + t.to.x, at.y + t.to.y);
+    }
+    return g;
+  }
+
+  /**
+   * Where the bubble opened at `at` centres, so the thing it acts on lies in its crosshair (ft_1_20.AC29, ft_1_02d.AC52): the
+   * middle of the note or place under `at` (art pixels). By default the pointer itself.
+   */
+  protected bubbleAim(at: { x: number; y: number }): { x: number; y: number } {
+    return at;
   }
 
   // the base screen has no bubble wherever it is opened; a screen overrides this and reads `at`
@@ -1703,7 +1722,10 @@ export abstract class PixelScene extends Phaser.Scene {
     if (this.isBubblePress(p)) {
       if (this.menuOpen) return;
       const at = this.artPoint(p);
-      if (this.hasBubbleAt(at) || this.stripOverflow.length > 0) this.openBubble(at, { page: 0 });
+      if (this.hasBubbleAt(at) || this.stripOverflow.length > 0) {
+        this.openBubble(at, { page: 0 });
+        if (this.bubbleIsOpen) this.bubbleOpeningPress = p.downTime;
+      }
       return;
     }
     if (!p.wasTouch || this.menuOpen || this.pointerOnButton(p)) return;
@@ -1902,11 +1924,10 @@ export abstract class PixelScene extends Phaser.Scene {
     const more = this.inventoryBand?.slots.find((s) => s.item.icon === TOOL_ICONS.more)?.rect;
     // the bubble never lies over the strip (from More it stands on the strip over More: the pointer goes straight up to it)
     if (strip) bounds.h = this.mainRows - top;
-    const centre = at ?? (more ? { x: more.x + more.w / 2, y: more.y } : { x: bounds.w / 2, y: bounds.y + bounds.h / 2 });
+    const centre = at ? this.bubbleAim(at) : more ? { x: more.x + more.w / 2, y: more.y } : { x: bounds.w / 2, y: bounds.y + bounds.h / 2 };
     const open = options.open !== undefined ? listed[paging.slots[options.open] as number] : undefined;
     const choices = ringChoices(open);
-    const beside = at ? this.bubbleBeside(at) : null;
-    const layout = bubbleLayout({ at: centre, options: BUBBLE_SLOTS, screen: bounds, ...(beside ? { beside } : {}), avoid: this.bubbleKeepClear(), ...(open && options.open !== undefined ? { open: { option: options.open, choices: open.slider ? SLIDER_CELLS : choices.length } } : {}) });
+    const layout = bubbleLayout({ at: centre, options: BUBBLE_SLOTS, screen: bounds, avoid: this.bubbleKeepClear(), ...(open && options.open !== undefined ? { open: { option: options.open, choices: open.slider ? SLIDER_CELLS : choices.length } } : {}) });
     const container = this.add.container(this.root.x, this.root.y).setScale(this.px.scale).setDepth(MENU_DEPTH);
     // the catcher takes every press outside the bubble and closes it on release, so the press never reaches the screen
     // under it; the lift of the long press that opened it is not such a press
@@ -1930,6 +1951,12 @@ export abstract class PixelScene extends Phaser.Scene {
       }
       if (this.bubbleFreshTouch) {
         this.bubbleFreshTouch = false;
+        return;
+      }
+      // the release of the right press that opened the bubble: the bubble may stand beside the thing pressed (ft_1_02d.AC52),
+      // so that release can fall outside it or on a slice of its ring
+      if (this.bubbleOpeningPress !== null && this.bubbleOpeningPress === p.downTime) {
+        this.bubbleOpeningPress = null;
         return;
       }
       // the lifts of the two fingers that opened the bubble
@@ -1962,7 +1989,7 @@ export abstract class PixelScene extends Phaser.Scene {
     const ring: PixelButton[] = [];
     // the options' keys are drawn last, over every plate, so a neighbour drawn after never covers one
     const badges: ((layer: Phaser.GameObjects.Container) => void)[] = [];
-    const make = (r: Rect, item: ToolbarItem, onClick: () => void, onHover?: (over: boolean) => void, look: 'bubble' | 'bubbleClose' | 'bubbleChoice' = 'bubble'): PixelButton => {
+    const make = (r: Rect, item: ToolbarItem, onClick: () => void, onHover?: (over: boolean) => void, look: 'bubble' | 'bubbleChoice' = 'bubble'): PixelButton => {
       // opened from the keyboard, the bubble shows each option's key on its plate's lower right (a choice's in its corner);
       // for the mouse the key is in the tooltip; not while an option's choices are open on the outer ring
       const keyShown = item.shortcut !== undefined && (options.keyboard || this.shortcutsShown) && (look !== 'bubble' || layout.choices.length === 0);
@@ -2030,7 +2057,11 @@ export abstract class PixelScene extends Phaser.Scene {
       }, choice.preview, 'bubbleChoice');
       if (choice.active) button.setActive(true);
     });
-    make(layout.close, { label: t('band.close'), icon: TOOL_ICONS.close, onClick: () => undefined }, () => this.closeMenu(), undefined, 'bubbleClose');
+    // a hollow crosshair on the thing the bubble acts on, which shows through it (ft_1_20.AC29): the ring's centre, or where
+    // the screen's edge kept the ring off it (the first note of a line), the thing itself inside the ring's hollow; it is no
+    // button: a press there, as anywhere off an option, closes
+    const aim = { x: centre.x, y: centre.y };
+    container.add(this.crosshair(aim));
     // the keys on a layer of their own over the bubble, so the focus ring and an option's name never cover one
     if (badges.length > 0) {
       const keys = this.add.container(this.root.x, this.root.y).setScale(this.px.scale).setDepth(MENU_DEPTH + 1);
@@ -2039,7 +2070,7 @@ export abstract class PixelScene extends Phaser.Scene {
     }
     const optionPreviews = paging.slots.flatMap((slot) => (typeof slot === 'number' && listed[slot]?.preview ? [listed[slot].preview] : []));
     const reopen = (focus: string | undefined) => this.openBubble(at, { ...options, ...(focus !== undefined ? { focus } : {}) });
-    this.menu = { container, buttons, focusBefore: this.focusNow(), bubble: true, reopen, ring, previews: [...optionPreviews, ...choices.flatMap((choice) => (choice?.preview ? [choice.preview] : []))], ...(held.slider ? { slider: held.slider } : {}) };
+    this.menu = { container, buttons, focusBefore: this.focusNow(), bubble: true, centre: layout.centre, aim, reopen, ring, previews: [...optionPreviews, ...choices.flatMap((choice) => (choice?.preview ? [choice.preview] : []))], ...(held.slider ? { slider: held.slider } : {}) };
     this.buttons.push(...buttons);
     if (options.keyboard || this.keyboardNavigation) this.focusOn(ring.find((b) => !b.disabled && options.focus !== undefined && b.labelText === options.focus) ?? ring.find((b) => !b.disabled) ?? buttons[0]);
   }

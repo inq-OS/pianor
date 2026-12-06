@@ -135,6 +135,16 @@ test.describe('the bubble and the strip (ft_1_20, d282)', () => {
     });
     await page.mouse.click(head.x, head.y, { button: 'right' });
     await expect.poll(() => bubbleOpen(page, 'editor')).toBe(true);
+    // its crosshair lies on the note's head, so the note itself shows in it (ft_1_20.AC29, ft_1_02d.AC52)
+    const centre = await page.evaluate(() => {
+      const s = window.__game.scene.getScene('editor') as unknown as { menu: { aim: { x: number; y: number } }; root: { x: number; y: number }; px: { scale: number } };
+      const canvas = document.querySelector('canvas')!;
+      const rect = canvas.getBoundingClientRect();
+      return { x: rect.left + ((s.root.x + s.menu.aim.x * s.px.scale) / canvas.width) * rect.width, y: rect.top + ((s.root.y + s.menu.aim.y * s.px.scale) / canvas.height) * rect.height };
+    });
+    const cell = await page.evaluate(() => (window.__game.scene.getScene('editor') as unknown as { px: { scale: number } }).px.scale * (document.querySelector('canvas')!.getBoundingClientRect().width / document.querySelector('canvas')!.width));
+    expect(Math.abs(centre.x - head.x)).toBeLessThanOrEqual(cell);
+    expect(Math.abs(centre.y - head.y)).toBeLessThanOrEqual(cell);
     // the right click removes nothing itself and selects the note
     expect((await notes()).length).toBe(1);
     expect(await page.evaluate(() => (window.__game.scene.getScene('editor') as unknown as { selected: object | null }).selected !== null)).toBe(true);
@@ -150,6 +160,42 @@ test.describe('the bubble and the strip (ft_1_20, d282)', () => {
     await clickButton(page, 'editor', await sceneButton(page, 'editor', 'Undo'));
     await expect.poll(async () => (await notes()).length).toBe(1);
     expect(await activeScene(page)).toBe('editor');
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_20.AC19 the release of the right click that opened the bubble on a note leaves it open, wherever the bubble stands beside the note', async ({ page }) => {
+    const errors = await openGame(page, '?device=virtual');
+    await startScene(page, 'editor', {});
+    await waitForScene(page, 'editor');
+    const notes = () => page.evaluate(() => (window.__game.scene.getScene('editor') as unknown as { history: { present: { notes: object[] } } }).history.present.notes.length);
+    // a line of notes, low to high, so the bubble opens beside each at another height and side
+    for (const midi of [60, 62, 64, 65, 67, 69, 71, 72, 74, 76, 77, 79]) {
+      await page.evaluate((m) => {
+        const d = window.__virtualDevice!;
+        d.press(m, 80);
+        d.release(m);
+      }, midi);
+    }
+    await expect.poll(notes).toBe(12);
+    const heads = await page.evaluate(() => {
+      const s = window.__game.scene.getScene('editor') as unknown as { layout: { notes: { x: number; y: number; system: number }[]; systems: { page: number }[] }; staffLeft: number; staffTop: number; page: number };
+      const canvas = document.querySelector('canvas')!;
+      const rect = canvas.getBoundingClientRect();
+      return s.layout.notes.filter((n) => s.layout.systems[n.system]?.page === s.page).map((n) => ({ x: rect.left + ((s.staffLeft + n.x) / canvas.width) * rect.width, y: rect.top + ((s.staffTop + n.y) / canvas.height) * rect.height }));
+    });
+    for (const [i, head] of heads.entries()) {
+      await page.mouse.move(head.x, head.y);
+      await page.mouse.down({ button: 'right' });
+      await page.waitForTimeout(120);
+      await page.mouse.up({ button: 'right' });
+      await page.waitForTimeout(120);
+      expect(await bubbleOpen(page, 'editor'), `note ${i}`).toBe(true);
+      // the release picked nothing either: no pick waits and the notes are as they were
+      expect(await page.evaluate(() => { const s = window.__game.scene.getScene('editor') as unknown as { arcFrom: unknown; graceFor: unknown; repeatPick: unknown }; return s.arcFrom === null && s.graceFor === null && s.repeatPick === null; }), `note ${i}`).toBe(true);
+      expect(await notes()).toBe(12);
+      await page.keyboard.press('Escape');
+      await expect.poll(() => bubbleOpen(page, 'editor')).toBe(false);
+    }
     expectNoErrors(errors);
   });
 
@@ -333,7 +379,9 @@ test.describe('the bubble and the strip (ft_1_20, d282)', () => {
       return s.menu.buttons.every((b) => b.rect.x >= 0 && b.rect.y >= 0 && b.rect.x + b.rect.width <= s.px.width && b.rect.y + b.rect.height <= s.mainRows + 17);
     });
     expect(inside).toBe(true);
-    const point = await buttonPoint(page, 'practice', await sceneButton(page, 'practice', 'Close'));
+    // a press on the centre closes it, as a press outside does (ft_1_20.AC29)
+    const middle = await page.evaluate(() => (window.__game.scene.getScene('practice') as unknown as { menu: { centre: { x: number; y: number } } }).menu.centre);
+    const point = await artPoint(page, 'practice', middle.x, middle.y);
     await page.mouse.click(point.x, point.y);
     await expect.poll(() => bubbleOpen(page, 'practice')).toBe(false);
     expectNoErrors(errors);
@@ -367,11 +415,7 @@ test.describe('the two-finger tap on a touch screen (ft_1_20.AC25)', () => {
     await twoFingers(page, await artPoint(page, 'practice', 140, 80), await artPoint(page, 'practice', 180, 80));
     await expect.poll(() => bubbleOpen(page, 'practice')).toBe(true);
     // the bubble's centre is midway between the fingers (clamped only to stay whole on the screen)
-    const centre = await page.evaluate(() => {
-      const s = window.__game.scene.getScene('practice') as unknown as { menu: { buttons: { options: { label: string }; rect: { x: number; y: number; width: number; height: number } }[] } };
-      const close = s.menu.buttons.find((b) => b.options.label === 'Close')!.rect;
-      return { x: close.x + close.width / 2, y: close.y + close.height / 2 };
-    });
+    const centre = await page.evaluate(() => (window.__game.scene.getScene('practice') as unknown as { menu: { centre: { x: number; y: number } } }).menu.centre);
     expect(Math.abs(centre.x - 160)).toBeLessThanOrEqual(1);
     expect(Math.abs(centre.y - 80)).toBeLessThanOrEqual(1);
     expect(await hints()).toEqual(before);

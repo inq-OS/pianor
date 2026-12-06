@@ -1,6 +1,6 @@
 import { bubbleLayout, cellSpan, pinFlow, PIN_ROWS } from '../../src/core/layout/bubble.ts';
 import { blit, createBitmap, type Bitmap } from '../../src/game/ui/pixel/bitmap.ts';
-import { BACKPACK, bagPaper, bagPatch, bagSide, BAG_PAD, BUBBLE_ALPHA, choicesSausage, ERRAND_CORNER, OPTION_PLATE, closePlate, NEW_ITEM_DOT, optionFocus, optionPlate, pinCell, pressRing, stripBitmap, wornChip, type PlateLook } from '../../src/game/ui/pixel/bubbleArt.ts';
+import { BACKPACK, bagPaper, bagPatch, bagSide, BAG_PAD, BUBBLE_ALPHA, choicesSausage, ERRAND_CORNER, OPTION_PLATE, NEW_ITEM_DOT, optionFocus, optionPlate, pinCell, pressRing, stripBitmap, wornChip, type PlateLook } from '../../src/game/ui/pixel/bubbleArt.ts';
 import { tinted } from '../../src/game/ui/pixel/frames.ts';
 import { measure, renderText } from '../../src/game/ui/pixel/font.ts';
 import { ICONS } from '../../src/game/ui/pixel/iconArt.ts';
@@ -106,7 +106,6 @@ export function practiceMock(): Mock {
   // the keyboard's focus on slot 5
   const f = layout.options[5]!;
   blit(glass, optionFocus(), f.x - off(f) - 2, f.y - off(f) - 2);
-  blit(glass, closePlate(), layout.close.x - off(layout.close), layout.close.y - off(layout.close));
   // the Click option's choices in one sausage, the one in use lit
   const sausage = choicesSausage(layout.centre, layout.choices, 1);
   blit(glass, sausage.picture, sausage.x, sausage.y);
@@ -157,7 +156,6 @@ export function noteMock(): Mock {
     if ('pic' in slot) centred(glass, pale(slot.pic), r.x, r.y, r.w, r.h);
     else sign(slot.sign, r, 26);
   });
-  blit(glass, closePlate(), layout.close.x - off(layout.close), layout.close.y - off(layout.close));
   const sausage = choicesSausage(layout.centre, layout.choices, lengths.indexOf('quarter'));
   blit(glass, sausage.picture, sausage.x, sausage.y);
   layout.choices.forEach((r, i) => sign(`note.${lengths[i]!}`, r, 28));
@@ -207,8 +205,6 @@ export function kitMock(): Mock {
     centred(b, pale(TOOL_ICONS.repeat, look === 'off' ? C.lock : C.cream), x, 26, 30, 15);
     blit(b, text(look.toUpperCase(), C.dim), x, 44);
   });
-  blit(b, closePlate(), 4, 60);
-  blit(b, closePlate('hover'), 32, 60);
   blit(b, optionFocus(), 60, 58);
   [0, 0.25, 0.5, 0.75, 1].forEach((f, i) => blit(b, pressRing(f), 110 + i * 27, 60));
   // an option's choices on the outer ring: the bubble's centre is to the left, only the arc is drawn
