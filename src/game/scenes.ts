@@ -38,6 +38,7 @@ import type { KiurAsksData } from './KiurAsksScene';
 import type { ProfilesData } from './ProfilesScene';
 import type { ProfileGateData } from './ProfileGateScene';
 import type { ProfilePasswordData } from './ProfilePasswordScene';
+import type { AdminCastData } from './AdminCastScene';
 import type { PowerUserData } from './PowerUserGateScene';
 
 /**
@@ -62,7 +63,7 @@ export interface SceneData {
   'admin': AdminData | undefined;
   'adminGate': undefined;
   'adminPlayers': AdminPlayersData | undefined;
-  'adminCast': undefined;
+  'adminCast': AdminCastData | undefined;
   'adminPlayer': AdminPlayerData;
   'adminPassword': undefined;
   'teacher': TeacherData | undefined;

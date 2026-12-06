@@ -1,4 +1,4 @@
-// Covers ft_Y_17.AC1, ft_Y_17.AC9, ft_Y_17.AC13, ft_Y_17.AC14, ft_Y_17.AC15, ft_Y_18.AC3, ft_Y_18.AC4, ft_Y_18.AC6, ft_Y_19.AC1, ft_Y_19.AC2, ft_Y_19.AC3, ft_Y_19.AC4, ft_Y_19.AC5, ft_Y_20.AC6.
+// Covers ft_Y_17.AC1, ft_Y_17.AC9, ft_Y_17.AC13, ft_Y_17.AC14, ft_Y_17.AC15, ft_Y_18.AC3, ft_Y_18.AC4, ft_Y_18.AC6, ft_Y_19.AC1, ft_Y_19.AC2, ft_Y_19.AC3, ft_Y_19.AC4, ft_Y_19.AC5, ft_Y_20.AC6, ft_1_50.AC10.
 import { readFileSync } from 'node:fs';
 import { encode as encodeJpeg } from 'jpeg-js';
 import { type Page } from '@playwright/test';
@@ -52,6 +52,14 @@ test.describe('the errand manager of a power user (ft_Y_17, ft_Y_20)', () => {
     await clickButton(page, 'profiles', await profileButton(page, 'Credits and admin'));
     await expect.poll(() => profileButton(page, 'Admin')).toBeGreaterThanOrEqual(0);
     expect(await profileButton(page, 'Errands')).toBe(-1);
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_50.AC10 a player who is not a power user cannot open the character dashboard the power user\'s way', async ({ page }) => {
+    const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
+    await page.evaluate(() => window.__game.scene.start('adminCast', { from: 'teacherHome', room: true }));
+    await waitForScene(page, 'profiles');
+    expect(await page.evaluate(() => window.__game.scene.getScenes(true).some((s) => s.sys.settings.key === 'adminCast'))).toBe(false);
     expectNoErrors(errors);
   });
 
