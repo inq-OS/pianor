@@ -59,7 +59,7 @@ function lengthsOf<L extends string>(ticks: number, lengths: readonly L[], tickO
 }
 
 /** The span [from, to) cut at the bar lines of `shape` and into written lengths: each piece's bar, start and length. */
-function cut<L extends string>(shape: Shape, from: number, to: number, lengths: readonly L[], tickOfLength: (l: L) => number): { bar: number; start: number; length: L }[] {
+export function cut<L extends string>(shape: Shape, from: number, to: number, lengths: readonly L[], tickOfLength: (l: L) => number): { bar: number; start: number; length: L }[] {
   const out: { bar: number; start: number; length: L }[] = [];
   let at = from;
   while (at < to) {
@@ -115,6 +115,8 @@ export function rebar(piece: EditorPiece, beats: Beats): Rebarred {
     cut(shape, at(rest), at(rest) + LENGTH_TICKS[rest.length], REST_LENGTHS, (l: RestLength) => LENGTH_TICKS[l]).map((part) => ({ hand: rest.hand, ...part })),
   );
 
+  // in time order, as the edits keep them (a chord's split heads were added head by head)
+  notes.sort((x, y) => tickOf(shape, x.bar, x.start) - tickOf(shape, y.bar, y.start));
   const moved: EditorPiece = { ...piece, ...shape, notes };
   if (pickupBeats === 0) delete moved.pickup;
   // a slur keeps its ends on the notes it joined; `settleSlurs` fits it to what is left

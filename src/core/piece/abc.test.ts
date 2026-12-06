@@ -1,4 +1,4 @@
-// Covers ft_0_03.AC2.
+// Covers ft_0_03.AC2, core_09.AC75.
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { parseAbc, readKey } from './abc';
@@ -290,6 +290,14 @@ describe('fingerings, chords and ties', () => {
     const list = items('C2 E2- | E2 C2 |]');
     const tied = list.flatMap((i) => (i.kind === 'notes' ? i.notes.filter((n) => n.tieNext).map((n) => n.midi) : []));
     expect(tied).toEqual([64]);
+  });
+
+  it('core_09.AC75 a tie inside a chord ties only its key, and that key must come again', () => {
+    const list = items('C2 [C-E]2 | [CG]2 C2 |]');
+    const tied = list.flatMap((i) => (i.kind === 'notes' ? i.notes.filter((n) => n.tieNext).map((n) => n.midi) : []));
+    expect(tied).toEqual([60]);
+    expect(errors('C2 [C-E]2 | [CG]2 C2 |]')).toEqual([]);
+    expect(only('C2 [CE-]2 | [CG]2 C2 |]')).toMatchObject({ message: expect.stringContaining('same pitch') });
   });
 
   it('core_09.AC11 a tie carries its accidental into the next bar', () => {
