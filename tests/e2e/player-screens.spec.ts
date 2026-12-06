@@ -77,9 +77,32 @@ test.describe('main menu (ft_1_07.AC2)', () => {
     // Credits and Admin are under the gear, and nothing else
     expect(await profileButton(page, 'Credits')).toBe(-1);
     await clickButton(page, 'profiles', 7);
-    expect(await profileButton(page, 'Credits')).toBe(8);
-    expect(await profileButton(page, 'Admin')).toBe(9);
+    expect(await profileButton(page, 'Credits')).toBe(9);
+    expect(await profileButton(page, 'Admin')).toBe(10);
     expect(await profileButton(page, 'Teacher')).toBe(6);
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_07.AC16 the door in the top right corner leaves the game: the window is told to close, and a goodbye shows where it stays open', async ({ page }) => {
+    await page.addInitScript(() => {
+      (window as unknown as { closeCalls: number }).closeCalls = 0;
+      window.close = () => void ((window as unknown as { closeCalls: number }).closeCalls += 1);
+    });
+    // the test server would really stop on this call: answer it here
+    let quitCalls = 0;
+    await page.route('**/home-api/quit', (route) => {
+      quitCalls += 1;
+      return route.fulfill({ status: 200, body: '{}' });
+    });
+    const errors = await openGame(page);
+    await openProfiles(page);
+    const door = await profileButton(page, 'Leave the game');
+    expect(door).toBe(8);
+    await clickButton(page, 'profiles', door);
+    await waitForScene(page, 'goodbye');
+    expect(quitCalls).toBe(1);
+    expect(await page.evaluate(() => (window as unknown as { closeCalls: number }).closeCalls)).toBe(1);
+    expect(await sceneTexts(page, 'goodbye')).toEqual(['You can close this window.']);
     expectNoErrors(errors);
   });
 

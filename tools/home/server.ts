@@ -35,6 +35,8 @@ export interface HomeOptions {
   readonly now?: () => number;
   /** Where a sheet photo from the phone goes (ft_Y_18 step 2): the manager's queue; none where photos cannot be read. */
   readonly photos?: PhotoInbox;
+  /** The main menu's door (leave the game): stops the server that serves the game; none where the server must go on (the dev server). */
+  readonly quit?: () => void;
 }
 
 /** The manager's queue as the home port sees it: a checked photo in, and how many from the phone wait to be read. */
@@ -231,6 +233,13 @@ export class HomeServer {
       // the body first, then the file, with no await until the write (a call in between would be overwritten)
       const bytes = req.method === 'POST' ? await readBody(req) : Buffer.alloc(0);
       const body = bytes?.toString('utf8') ?? null;
+      // the main menu's door: answer first, then stop (the answer reaches the page before the server goes)
+      if (path === '/home-api/quit') {
+        const stop = this.options.quit;
+        if (!stop) return send(res, 404);
+        send(res, 200);
+        return void setTimeout(stop, 200);
+      }
       if (path === '/home-api/helper') {
         let on: unknown;
         try {

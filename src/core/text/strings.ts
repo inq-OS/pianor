@@ -577,6 +577,8 @@ export const strings = {
   'circle.alsoTip': 'Show the same key spelled as {key}',
   'door.back': 'Back to the piece',
   'door.leave': 'Out the door',
+  'menu.leaveGame': 'Leave the game',
+  'goodbye.close': 'You can close this window.',
   'practice.rampStep': '+{n}',
   'practice.rampEvery': 'every {n}',
   'practice.rampClean': 'Clean',

@@ -83,6 +83,7 @@ export interface SceneData {
   'song': SongData;
   'songs': undefined;
   'credits': undefined;
+  'goodbye': undefined;
   'settings': SettingsData | undefined;
   'beat-lanes': BeatLanesData | undefined;
   'pieces': PiecesData | undefined;
