@@ -49,7 +49,7 @@ The `NEEDS-HUMAN` items on one page: `npm run human:board` groups them by what t
 
 ## Merging
 
-A pull request merges once its checks pass; none waits for the maintainer's approval (d166). The only labels that do something are `ci:e2e` and `ci:visual`, which ask CI for the end-to-end tests of the affected areas or the screenshot tests.
+A pull request merges once its checks pass; none waits for the maintainer's approval (d166), and the thread that opened it sets `gh pr merge --auto --squash` at creation, package files included. The only labels that do something are `ci:e2e` and `ci:visual`, which ask CI for the end-to-end tests of the affected areas or the screenshot tests.
 
 - **Docs only** (`docs/`, `projects/`; no code, content, `.github/`, `.claude/`, `CLAUDE.md` or package files): once `npm run docs:check` passes; the maintainer is told in one line.
 - **Code:** one fresh `reviewer` agent (`.claude/agents/reviewer.md`) runs on the head and what it finds is fixed (a new head gets a new run); it merges once the last run says `VERDICT: APPROVE`, CI is green on that head and no review thread is open.
