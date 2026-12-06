@@ -160,10 +160,10 @@ test.describe('the player room', () => {
     expect(first.clouds).toHaveLength(3);
     // the sea, the lamp, the gulls' flock (ft_1_19.AC13) and three clouds move
     expect(first.animators).toBe(6);
-    // the warden's house, the knoll and the crossroads (ft_1_19.AC2: the scenes a new player has open), and the three
-    // closed places, whose names say they are not open yet
-    expect(first.buttons).toHaveLength(6);
-    expect(first.labels.filter((l) => l.endsWith(': not open yet'))).toHaveLength(3);
+    // the warden's house, the knoll and the crossroads (ft_1_19.AC2: the scenes a new player has open), and the docks,
+    // closed, whose name says it is not open yet (the pier, terrace and plaza are shelved off the map)
+    expect(first.buttons).toHaveLength(4);
+    expect(first.labels.filter((l) => l.endsWith(': not open yet'))).toHaveLength(1);
     for (const b of first.buttons) {
       expect(b.x).toBeGreaterThanOrEqual(0);
       expect(b.x + b.width).toBeLessThanOrEqual(first.size.width);
