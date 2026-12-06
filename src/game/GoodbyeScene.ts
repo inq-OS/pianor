@@ -30,8 +30,8 @@ export class GoodbyeScene extends PixelScene {
   }
 
   protected draw(): void {
-    const { width, height } = this.px;
-    this.root.add(this.add.rectangle(0, 0, width, height, PALETTE[C.duskDeep], 1).setOrigin(0, 0));
+    const { width, height, scale } = this.px;
+    this.root.add(this.add.rectangle(0, -this.mainTop / scale, width, height + this.mainTop / scale, PALETTE[C.duskDeep], 1).setOrigin(0, 0));
     const door = scale2x(scale2x(ICONS.quit));
     const line = this.label(0, 0, t('goodbye.close'), C.white, { maxWidth: width - 40 });
     const top = Math.floor((height - door.height - DOOR_GAP - line.height) / 2);
