@@ -7,6 +7,7 @@ import type { Rect } from '../core/layout/rect';
 import { moveBar, moveInTime, moveOnGrowing, movePitch, otherStaff, startKeyCursor, withPitch, type KeyCursor } from '../core/editor/keyCursor';
 import { nextLength } from '../core/editor/nextLength';
 import { beatsFit, confirmBeats, firstBarFull, guessBeats, type Beats } from '../core/editor/meterGuess';
+import { keptPercent, rebar, type Rebarred } from '../core/editor/rebar';
 import { chordKeyPress, moveNoteKeepingLegato, repeatTied } from '../core/editor/keyEdits';
 import { changedBar, clearBars, copyBars, cutBars, insertBars, insertBlankBars, moveBars, pasteAt, pasteOverwrites, pasteSpan, replaceBars, type BarRange, type Clip } from '../core/editor/bars';
 import { deleteNotes, eraseBefore, nearestPitch, pitchAbove, snapToNote, stepsTo, VIM_START, vimKey, vimMotion, vimShowCmd, type VimCommand, type VimState } from '../core/editor/vim';
@@ -367,6 +368,11 @@ export class EditorScene extends PixelScene {
    */
   private autoAt = new WeakMap<EditorPiece, boolean>();
   private meterAsk: Beats | null = null;
+  /**
+   * A new time tried on a written piece (ft_1_02d.AC56): the piece it was tried on and the re-barred piece, shown on the staff
+   * with what came through, until the tick takes it (one undo step) or Esc drops it. Any other change of the piece drops it.
+   */
+  private meterTry: (Rebarred & { base: EditorPiece }) | null = null;
   /** Esc closed the question on a full first bar: it asks again when a later bar is entered. */
   private meterDismissed = false;
   private message = '';
@@ -707,7 +713,7 @@ export class EditorScene extends PixelScene {
    * cursor away; it stays put while a button is held (a lasso, a drag), a menu is open, a pick waits or the time is asked.
    */
   private followPointer(p: Phaser.Input.Pointer): void {
-    if (!this.followOn || p.isDown || this.menuOpen || this.meterAsk !== null || this.arcFrom || this.graceFor || this.repeatPick || this.repeatDrag || this.overStaffControls(p)) return;
+    if (!this.followOn || p.isDown || this.menuOpen || this.meterModal() || this.arcFrom || this.graceFor || this.repeatPick || this.repeatDrag || this.overStaffControls(p)) return;
     const hit = this.hit(p);
     const c = hit?.kind === 'note' ? this.refOf(hit.noteIndex) : hit?.kind === 'place' ? this.cursorAtHit(hit) : null;
     // only a move onto another note or place counts: a jitter of the hand on the same one leaves an arrow key's move alone
@@ -724,8 +730,8 @@ export class EditorScene extends PixelScene {
   }
 
   private hover(p: Phaser.Input.Pointer): void {
-    // an open menu covers the staff: no shadow note under it
-    const hit = this.menuOpen ? null : this.hit(p);
+    // an open menu covers the staff: no shadow note under it; a tried time (ft_1_02d.AC56) is only looked at
+    const hit = this.menuOpen || this.meterTry ? null : this.hit(p);
     this.ghost?.clear();
     this.ghostLabel?.setVisible(false);
     // while a pick waits, the click under the pointer makes the pick's mark, not a note: that mark is what shows (d286)
@@ -939,7 +945,7 @@ export class EditorScene extends PixelScene {
     this.endLassoState();
     if (action === 'select' && this.grabRepeatHandle(p)) return;
     const hit = this.hit(p);
-    if (!hit || action === 'none' || this.meterAsk !== null) return;
+    if (!hit || action === 'none' || this.meterModal()) return;
     // a press on the staff is another action: a warned paste asks again (ft_1_02d.AC37)
     this.forgetPasteWarning();
     if (this.repeatPick) {
@@ -1027,7 +1033,7 @@ export class EditorScene extends PixelScene {
 
   /** A press on the bar selection's drag-repeat handle takes hold of it (ft_1_02d.AC24); true when it did. */
   private grabRepeatHandle(p: Phaser.Input.Pointer): boolean {
-    if (!this.barSel || !this.layout || this.repeatPick || this.meterAsk !== null) return false;
+    if (!this.barSel || !this.layout || this.repeatPick || this.meterModal()) return false;
     if (!onRepeatHandle(this.layout, this.barSel, this.page, { x: p.x - this.staffLeft, y: p.y - this.staffTop })) return false;
     this.repeatDrag = { range: this.barSel, copies: 0 };
     return true;
@@ -1224,7 +1230,7 @@ export class EditorScene extends PixelScene {
    * next played key goes there. The staff is drawn again only when the selection or the page changes.
    */
   private setKeyCursor(c: KeyCursor, redraw = false): void {
-    if (this.meterAsk !== null || this.askMeter(c.bar)) return;
+    if (this.meterModal() || this.askMeter(c.bar)) return;
     this.keyCursor = c;
     this.barAnchor = c.bar;
     const on = findNote(this.piece, c) ? c : null;
@@ -1793,6 +1799,12 @@ export class EditorScene extends PixelScene {
       // every other key waits while the question is open: nothing is written behind it
       return take();
     }
+    // a time tried on a written piece (ft_1_02d.AC56): Enter takes it, Esc drops it, the time's keys try another; no other
+    // key acts while the staff shows the try
+    if (this.meterTry) {
+      this.meterTryKey(e);
+      return take();
+    }
     // the time panel's own keys (ft_1_02d.AC21): digits, the arrows, Enter and Esc are the panel's, never the note's
     if (this.panel === 'time') return this.timePanelKey(e) && take();
     return false;
@@ -1993,6 +2005,8 @@ export class EditorScene extends PixelScene {
   /** Opens the time panel over the staff's foot, or closes it when it is open. */
   private openPanel(kind: 'time'): void {
     this.panel = this.panel === kind ? null : kind;
+    // closing the panel drops a time tried in it (ft_1_02d.AC56)
+    if (this.panel === null) this.meterTry = null;
     this.timeKeys = TIME_PANEL_START;
     this.titleInput?.blur();
     this.redraw();
@@ -2013,7 +2027,7 @@ export class EditorScene extends PixelScene {
     if (page === this.page) return;
     this.page = page;
     // Page Up and Down (and the buttons while the cursor is shown) put the keyboard cursor on the page's first bar (ft_1_02d.AC15)
-    if (withCursor && this.layout && this.meterAsk === null) {
+    if (withCursor && this.layout && !this.meterModal()) {
       const c = this.keyCursor ?? this.defaultCursor();
       const bar = firstBarOfPage(this.layout, page);
       this.barSel = null;
@@ -3295,6 +3309,17 @@ export class EditorScene extends PixelScene {
     }
   }
 
+  /** The piece the staff shows: a tried time (ft_1_02d.AC56) in place of the piece, until the piece changes under it. */
+  private staffPiece(): EditorPiece {
+    if (this.meterTry && this.meterTry.base !== this.piece) this.meterTry = null;
+    return this.meterTry?.piece ?? this.piece;
+  }
+
+  /** The staff's cursor: the selected note's index, none while a tried time is shown (its notes are not the piece's). */
+  private cursorIndex(): number {
+    return this.selected && !this.meterTry ? this.indexOf(this.selected) : -1;
+  }
+
   private refreshStaff(pageTurn = false): void {
     // a page turned that drew the screen again (its page buttons or the bar buttons changed) stays turned
     if (this.pageTurnPending) pageTurn = true;
@@ -3302,10 +3327,11 @@ export class EditorScene extends PixelScene {
     this.nameSelectedChord();
     this.staffView?.destroy();
     this.drawnPiece = this.piece;
-    this.chart = toChart(this.piece, { id: this.id ?? DRAFT_ID });
+    const shown = this.staffPiece();
+    this.chart = toChart(shown, { id: this.id ?? DRAFT_ID });
     this.syncStrip();
     // a frame that only the bars, hands, meter and key change, so writing a note does not move the staff
-    this.layout = editorStaff(this.piece, this.chart, this.staffViewport());
+    this.layout = editorStaff(shown, this.chart, this.staffViewport());
     // the page of the bar just written, or the page shown before (it may have gone, with fewer lines)
     if (this.follow !== null) this.page = pageOfBar(this.layout, this.follow);
     this.follow = null;
@@ -3315,7 +3341,7 @@ export class EditorScene extends PixelScene {
     // a pick-up is bar 0, as printed (core_09.AC25)
     const numbers = barNumbersToShow('every', this.chart.bars.length, 0, firstPrintedBar(this.chart));
     // free time is where the next note goes: only the rests the author placed are drawn
-    const drawn = drawnWhileWriting(this.layout, this.chart, this.piece);
+    const drawn = drawnWhileWriting(this.layout, this.chart, shown);
     // the selected bars are a band over the parchment (under the pointer's target box); the selection ends where the piece ends
     if (this.barSel && this.barSel.to >= this.piece.bars) this.barSel = null;
     this.band?.destroy();
@@ -3333,7 +3359,7 @@ export class EditorScene extends PixelScene {
     this.staffView = new StaffView(this, drawn, undefined, { noteNames: true, fingers: true, chordFingers: true }, { x: this.staffLeft, y: this.staffTop }, numbers, { x: 0, width: this.scale.width });
     this.staffView.setHandShifts(handShiftMap(this.chart, this.fingerLevel()));
     this.staffView.showPage(this.page, false);
-    const index = this.selected ? this.indexOf(this.selected) : -1;
+    const index = this.cursorIndex();
     if (index >= 0) {
       this.staffView.setCursor(index);
       if (pageTurn) this.staffView.showPage(this.page, false);
@@ -3349,8 +3375,8 @@ export class EditorScene extends PixelScene {
     // the option buttons are drawn once: show the tempo of the piece now (also after undo and redo)
     this.bpmText?.setText(t('editor.bpm', { bpm: bpmOf(this.piece) }));
     this.pageText?.setText(this.pageLabel(this.layout.pageCount));
-    this.barsText?.setText(t('editor.bars', { bars: this.piece.bars }));
-    this.pickupText?.setText(pickupLabel(this.piece));
+    this.barsText?.setText(t('editor.bars', { bars: shown.bars }));
+    this.pickupText?.setText(pickupLabel(shown));
     this.meterText?.setText(this.meterLabel());
     // with the band, the page buttons over the staff are there only while the piece has more than one page
     if (this.bandShown && ((this.layout.pageCount > 1) !== this.pageButtonsDrawn || this.barEndKey !== spotKey(this.barEnd(this.layout)))) {
@@ -3460,7 +3486,7 @@ export class EditorScene extends PixelScene {
 
   /** A bubble opens anywhere unless the time is being asked for; asked before the bubble opens, so it selects nothing. */
   protected override hasBubbleAt(): boolean {
-    return this.meterAsk === null;
+    return !this.meterModal();
   }
 
   /** A bubble on a note or a placed rest opens beside it, so what it acts on stays in view (ft_1_02d.AC52). */
@@ -3486,7 +3512,7 @@ export class EditorScene extends PixelScene {
   }
 
   protected override bubbleOptions(at: { x: number; y: number } | null): (ToolbarItem | null)[] | null {
-    if (this.meterAsk !== null) return null;
+    if (this.meterModal()) return null;
     const hit = at ? this.hit({ x: this.root.x + at.x * this.px.scale, y: this.root.y + at.y * this.px.scale }) : null;
     if (hit?.kind === 'time') return [{ label: t('editor.timePanel'), icon: TOOL_ICONS.timePanel, onClick: () => this.openPanel('time') }];
     // the key is changed where it is written: the circle only on the clef or the key signature (ft_1_02d.AC39)
@@ -3717,7 +3743,9 @@ export class EditorScene extends PixelScene {
     // the page buttons, only while there is more than one page; `refreshStaff` draws the screen again when that changes
     // the same viewport as `refreshStaff`: a wider one here once counted one page where the staff had two, and each redraw
     // asked for another until the stack ran out (a minute's freeze)
-    const shown = editorStaff(piece, toChart(piece, { id: this.id ?? DRAFT_ID }), this.staffViewport());
+    // a tried time (ft_1_02d.AC56) is the piece the staff shows
+    const staffPiece = this.meterTry?.piece ?? piece;
+    const shown = editorStaff(staffPiece, toChart(staffPiece, { id: this.id ?? DRAFT_ID }), this.staffViewport());
     const pages = shown.pageCount;
     this.pageButtonsDrawn = pages > 1;
     // after the last bar, on its page: + adds four bars, - takes four away (instead of the Piece panel)
@@ -3953,12 +3981,48 @@ export class EditorScene extends PixelScene {
     };
     const meter = row(BAR_EDGE, GROUP_GAP);
     this.meterText = group(meter, this.meterLabel(), t('editor.meter.tip'), (d) => this.stepMeter(d));
+    // a tried time (ft_1_02d.AC56) takes the rest of the panel: what it keeps, the tick and the cross
+    if (this.meterTry) {
+      this.timeGroups = [{ from: BAR_EDGE, to: meter.end, step: (d) => this.stepMeter(d) }];
+      return this.drawMeterTry(layer, meter.end + GROUP_GAP * 3, y);
+    }
     const pickup = row(meter.end + GROUP_GAP * 2, GROUP_GAP);
     this.pickupText = group(pickup, pickupLabel(this.piece), t('editor.pickup.tip'), (d) => this.stepPickup(d));
     const bpm = row(pickup.end + GROUP_GAP * 2, GROUP_GAP);
     this.bpmText = group(bpm, t('editor.bpm', { bpm: bpmOf(this.piece) }), t('editor.bpm.tip'), (d) => this.stepBpm(d));
     this.timeGroups = [{ from: BAR_EDGE, to: meter.end, step: (d) => this.stepMeter(d) }, { from: meter.end, to: pickup.end, step: (d) => this.stepPickup(d) }, { from: pickup.end, to: bpm.end, step: (d) => this.stepBpm(d) }];
     this.showTimeKeys();
+  }
+
+  /**
+   * What a tried time keeps (ft_1_02d.AC56), in symbols and numbers after the time: a note and the share of notes that
+   * came through as written, the tie and the notes split into tied ones, the bin and the notes lost past the last bar (each
+   * only when there are any); then the tick that takes the time and the cross that drops it. The tried time is lit.
+   */
+  private drawMeterTry(layer: Phaser.GameObjects.Container, from: number, y: number): void {
+    const tried = this.meterTry;
+    if (!tried) return;
+    this.meterText?.setOptions({ color: C.goldLight, shadow: C.groove });
+    this.pickupText = null;
+    this.bpmText = null;
+    const { report } = tried;
+    const marks: [Bitmap, string, number][] = [[NOTE_ICONS.quarter, `${keptPercent(report)}%`, C.white]];
+    if (report.split > 0) marks.push([TOOL_ICONS.tie, String(report.split), C.white]);
+    // notes lost are the count to see before the tick: in red
+    if (report.lost > 0) marks.push([TOOL_ICONS.trash, String(report.lost), C.redLight]);
+    let x = from;
+    for (const [icon, text, color] of marks) {
+      const image = new PixelImage(this, x, y - Math.ceil(icon.height / 2), icon);
+      layer.add(image);
+      x += icon.width + 2;
+      const label = this.sceneText(x, y - TEXT_RISE, text, { color, shadow: C.groove });
+      layer.add(label);
+      x += label.width + GROUP_GAP * 2;
+    }
+    x += GROUP_GAP;
+    this.buttonOn(layer, { x: x + ICON_BUTTON_WIDTH / 2, y, width: ICON_BUTTON_WIDTH, height: BAR_BUTTON_HEIGHT, label: t('editor.meter.try.take'), icon: TOOL_ICONS.tick, iconOnly: true, tooltip: t('editor.meter.try.take'), onClick: () => this.takeMeterTry() });
+    x += ICON_BUTTON_WIDTH + CHOICE_GAP;
+    this.buttonOn(layer, { x: x + ICON_BUTTON_WIDTH / 2, y, width: ICON_BUTTON_WIDTH, height: BAR_BUTTON_HEIGHT, label: t('editor.meter.try.drop'), icon: TOOL_ICONS.close, iconOnly: true, tooltip: t('editor.meter.try.drop'), onClick: () => this.dropMeterTry() });
   }
 
   /** A key while the time panel is open (`timePanelKey`): true when it is the panel's. */
@@ -3999,6 +4063,7 @@ export class EditorScene extends PixelScene {
 
   /** 2, 3 or 4 in the time panel: that time, as stepping to it would set it. */
   private setMeterTo(beats: 2 | 3 | 4): void {
+    if (this.written()) return this.tryMeter(beats);
     if (!this.meterAuto && this.piece.beats === beats) return;
     const edit = setBeats(this.piece, beats);
     if (!edit.ok) return this.apply(edit, null);
@@ -4008,12 +4073,68 @@ export class EditorScene extends PixelScene {
     this.redraw();
   }
 
+  /** Whether the piece has notes or placed rests: its time then changes by re-barring them (ft_1_02d.AC56). */
+  private written(): boolean {
+    return !this.meterAuto && (this.piece.notes.length > 0 || placedRests(this.piece).length > 0);
+  }
+
+  /** The time question or a tried time is open: the staff takes no click and no bubble opens. */
+  private meterModal(): boolean {
+    return this.meterAsk !== null || this.meterTry !== null;
+  }
+
+  /**
+   * Tries `beats` on the written piece (ft_1_02d.AC56): the staff shows it re-barred and the time panel what came through,
+   * until the tick takes it. The piece's own time again drops the try.
+   */
+  private tryMeter(beats: Beats): void {
+    if (beats === this.piece.beats) {
+      if (this.meterTry) this.dropMeterTry();
+      return;
+    }
+    if (this.meterTry?.piece.beats === beats) return;
+    this.meterTry = { ...rebar(this.piece, beats), base: this.piece };
+    this.panel = 'time';
+    this.redraw();
+  }
+
+  /** The tick on a tried time: the re-barred piece becomes the piece, one undo step (ft_1_02d.AC56). */
+  private takeMeterTry(): void {
+    const tried = this.meterTry;
+    if (!tried) return;
+    this.meterTry = null;
+    this.barSel = null;
+    this.apply({ ok: true, piece: tried.piece }, null);
+    this.redraw();
+  }
+
+  /** Esc or the cross on a tried time: the piece stays as it was. */
+  private dropMeterTry(): void {
+    this.meterTry = null;
+    this.redraw();
+  }
+
+  /** A key while a time is tried: Enter takes it, Esc drops it, the time's steps and digits try another (ft_1_02d.AC56). */
+  private meterTryKey(e: KeyboardEvent): void {
+    if (e.code === 'Enter' || e.code === 'NumpadEnter') return this.takeMeterTry();
+    if (e.code === 'Escape') return this.dropMeterTry();
+    const { action } = timePanelKey({ ...TIME_PANEL_START }, e.code);
+    if (e.repeat) return;
+    if (action.kind === 'step') this.stepMeter(action.direction);
+    else if (action.kind === 'meter') this.tryMeter(action.beats);
+  }
+
   private meterLabel(): string {
-    return this.meterAuto ? t('editor.meter.auto') : `${this.piece.beats}/4`;
+    return this.meterAuto ? t('editor.meter.auto') : `${(this.meterTry?.piece ?? this.piece).beats}/4`;
   }
 
   /** One step of the time: 2/4, 3/4, 4/4, then A (the first bar written sets it, ft_1_02d.AC21); only while the piece is empty. */
   private stepMeter(direction: 1 | -1): void {
+    // a written piece steps through the three times only, each tried before it is taken (ft_1_02d.AC56)
+    if (this.written()) {
+      const now = (this.meterTry?.piece ?? this.piece).beats;
+      return this.tryMeter(Math.max(2, Math.min(4, now + direction)) as Beats);
+    }
     const order = [2, 3, 4, 'A'] as const;
     const now = order.indexOf(this.meterAuto ? 'A' : this.piece.beats);
     const next = order[Math.max(0, Math.min(order.length - 1, now + direction))]!;
