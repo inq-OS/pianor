@@ -48,7 +48,7 @@ test.describe('audio import page', () => {
     await expect(page.getByTestId('audio-summary')).toContainText(/\d+ bars at ♩=\d+, 4\/4/);
     const [download] = await Promise.all([page.waitForEvent('download'), page.getByTestId('audio-download').click()]);
     expect(download.suggestedFilename()).toBe('own-rising-tune.pianor-piece.json');
-    const file = JSON.parse(readFileSync((await download.path())!, 'utf-8')) as {
+    const file = JSON.parse(readFileSync(await download.path(), 'utf-8')) as {
       kind: string;
       piece: { hands: string; bpm: number; notes: { step: string; octave: number }[] };
       meta: string;

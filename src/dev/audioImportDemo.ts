@@ -248,7 +248,7 @@ export async function startAudioImportDemo(): Promise<void> {
     rebuild();
   };
 
-  file.addEventListener('change', async () => {
+  async function readFile(): Promise<void> {
     const chosen = file.files?.[0];
     if (!chosen) return;
     stopAll();
@@ -268,5 +268,6 @@ export async function startAudioImportDemo(): Promise<void> {
     } catch (e) {
       status.textContent = `Not read: ${e instanceof Error ? e.message : String(e)}`;
     }
-  });
+  }
+  file.addEventListener('change', () => void readFile());
 }
