@@ -124,7 +124,7 @@ export interface DocksPicture {
  * Where the fisherman's rowing boat is moored: its stern at the water (fine pixels) off the walk's root before the landing, bow
  * to the right, `far` metres ahead (the walk alongside it and behind it), drawn `size` times the size it is painted at.
  */
-const DOCKS_BOAT = { x: 208, y: 182, far: 24, size: 0.56 } as const;
+const DOCKS_BOAT = { x: 222, y: 197, far: 20, size: 0.56 } as const;
 
 /** The side of the walk its rope rail runs on: its left, the outer side round the boulder. */
 const RAIL_SIDE = -1;

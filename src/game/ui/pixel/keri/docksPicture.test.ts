@@ -47,8 +47,8 @@ describe('the painted docks (ft_1_19)', () => {
       if (i < (plan.horizon - 2) * W) sky++;
       else below++;
     }
-    // most of the sea is lit by the game now (`paint/live.ts`); the looks still roll its swell
-    expect(below).toBeGreaterThan(100);
+    // most of the sea is lit by the game now (`paint/live.ts`); the looks still roll its swell, what the moored boat hides of it is not counted
+    expect(below).toBeGreaterThan(60);
     // nothing above the horizon changes: the gulls are flown by the game (`flock.ts`)
     expect(sky).toBeLessThan(40);
     expect(pictures.day.clouds).toHaveLength(DOCKS_CLOUDS.length);
