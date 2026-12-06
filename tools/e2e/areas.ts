@@ -18,10 +18,11 @@ export interface E2eArea {
 export const E2E_AREAS: E2eArea[] = [
   {
     name: 'practice',
-    specs: ['practice', 'practice-tools', 'beat-lane', 'onscreen-keyboard', 'key-lights', 'tempo', 'play-loop', 'analyze', 'kiur-door', 'learn', 'learn-stats', 'staff-focus', 'settings-bubble'],
+    specs: ['practice', 'practice-tools', 'microphone', 'beat-lane', 'onscreen-keyboard', 'key-lights', 'tempo', 'play-loop', 'analyze', 'kiur-door', 'learn', 'learn-stats', 'staff-focus', 'settings-bubble'],
     sources: [
       'src/game/PracticeScene.ts', 'src/game/KiurDoorScene.ts', 'src/game/AnalyzeScene.ts', 'src/core/analysis/', 'src/game/ResultsScene.ts', 'src/game/practice/',
       'src/game/ui/staff/', 'src/core/judge/', 'src/core/scoring/', 'src/core/transport/', 'src/core/layout/',
+      'src/core/listen/', 'src/io/audio/mic/',
     ],
   },
   {
