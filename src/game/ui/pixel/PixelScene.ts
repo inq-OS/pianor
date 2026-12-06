@@ -1476,14 +1476,15 @@ export abstract class PixelScene extends Phaser.Scene {
   }
 
   /**
-   * The bubble's crosshair at `at` (ft_1_20.AC29), drawn as sharp lines (d338) in the container's layout cells: a light ring
-   * and ticks, each over a dark line a little wider, so it reads on the paper and on a dark scene.
+   * The bubble's crosshair at `at` (ft_1_20.AC29), drawn as sharp lines (d338) in the container's layout cells: a faint light
+   * ring and short ticks, each over a faint dark line a little wider, so it reads on the paper and on a dark scene.
    */
   private crosshair(at: { x: number; y: number }): Phaser.GameObjects.Graphics {
     const { ring, ticks } = crosshairLines();
     const g = this.add.graphics();
-    for (const [width, colour] of [[1.6, PALETTE[C.groove] ?? 0x2b1d14], [0.7, PALETTE[C.cream] ?? 0xfdf0c8]] as const) {
-      g.lineStyle(width, colour, 1);
+    // quiet (the maintainer asked for it less prominent): hairlines, half see-through, so the note itself is what stands out
+    for (const [width, colour, alpha] of [[0.9, PALETTE[C.groove] ?? 0x2b1d14, 0.35], [0.4, PALETTE[C.cream] ?? 0xfdf0c8, 0.7]] as const) {
+      g.lineStyle(width, colour, alpha);
       g.strokeCircle(at.x, at.y, ring);
       for (const t of ticks) g.lineBetween(at.x + t.from.x, at.y + t.from.y, at.x + t.to.x, at.y + t.to.y);
     }

@@ -123,7 +123,7 @@ export function bubbleLayout(input: { at: { x: number; y: number }; options: num
  * nothing within `clear` of the middle, so a note head under it shows whole, and all of it inside the ring's hollow.
  */
 export function crosshairLines(): { ring: number; clear: number; ticks: { from: { x: number; y: number }; to: { x: number; y: number } }[] } {
-  const ring = 10, clear = 6;
+  const ring = 10, clear = 7.5;
   const ticks = [[0, -1], [1, 0], [0, 1], [-1, 0]].map(([x, y]) => ({ from: { x: x! * ring, y: y! * ring }, to: { x: x! * clear, y: y! * clear } }));
   return { ring, clear, ticks };
 }
