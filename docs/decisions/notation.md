@@ -233,7 +233,7 @@ Check: `src/core/layout/durationHelp.test.ts` "A draws only the ghost heads, B o
 
 **Every committed piece is original or public domain, records its `source` and an open `license` in its meta, and copies no copyrighted music or third-party chart; anything else stays in the gitignored `private/` with licence `NaN`.** Features: ft_0_04, ft_Y_04, ft_1_02b.
 
-The meta schema refuses a piece without source and licence, `piece:lint` refuses a licence that is not on the known list, and the importer writes into `content/pieces` only with an open licence, a source and a level the piece passes (CLAUDE.md product rules, `docs/authoring/AUTHORING.md`, d006, d050).
+The meta schema refuses a piece without source and licence, `piece:lint` refuses a licence that is not on the known list, and the importer writes into `content/pieces` only with an open licence, a source and a level the piece passes (CLAUDE.md product rules, `docs/authoring/AUTHORING.md`, d026, d050).
 
 Check: `src/core/chart/schema.test.ts` "requires source and license, a valid id and a known status"; `tools/piece/lint.test.ts` "a licence that is not on the known list"; `tools/import/piece.test.ts` "ft_Y_04.AC12 into content/pieces only with an open licence, a source and a level it passes"
 

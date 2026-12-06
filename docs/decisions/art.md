@@ -265,7 +265,7 @@ Check: untestable: taste, judged by the art review and the maintainer
 
 **A picture counts as done only after the maintainer has seen it at the laptop's screen size, at every hour it has, beside the picture it replaces, with the art review and the beside-MI2 sheet next to it.** Features: none.
 
-Before showing, the painter paints it with `npm run art:render`, measures it with `npm run art:check`, takes the in-game screenshot, sends a few seconds of it moving, and runs the checks of `docs/art-direction.md` section 5; the verdict is written as a plain rule in the scene's file under `docs/keri/` and, when it changes a rule, in `docs/art-direction.md` (`docs/architect/painter-project.md` rule 2, `paint-a-scene` skill section 4, d122, d183).
+Before showing, the painter paints it with `npm run art:render`, measures it with `npm run art:check`, takes the in-game screenshot, sends a few seconds of it moving, and runs the checks of `docs/art-direction.md` section 5; the verdict is written as a plain rule in the scene's file under `docs/keri/` and, when it changes a rule, in `docs/art-direction.md` (`docs/architect/painter-project.md` rule 2, `paint-a-scene` skill section 4, d122, d222).
 
 Check: untestable: the maintainer's look is a human step
 
@@ -305,7 +305,7 @@ Check: untestable: a question the painter asks, not a property of a picture
 
 **The house on Keri is painted as several scenes, in order: first the right wing looking east toward the lighthouse, then the facade.** Features: ft_1_19.
 
-Each is its own scene and pull request (`docs/keri/scene-terrace.md`, d183).
+Each is its own scene and pull request (`docs/keri/scene-terrace.md`, d222).
 
 Check: untestable: an order of painting work
 

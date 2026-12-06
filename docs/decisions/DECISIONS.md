@@ -19,12 +19,11 @@ An entry says only what holds now (d151): a later decision that changes one rewr
 <!-- docs:index decisions -->
 | ID | Decision | Features |
 |---|---|---|
-| [d000](workflow.md#d000) | Four axioms (AX-0 to AX-3) rank above every decision, and AX-0 (learning music) decides every conflict |  |
+| [d000](workflow.md#d000) | Five axioms (AX-0 to AX-4) rank above every decision, and AX-0 (learning music) decides every conflict |  |
 | [d001](stack.md#d001) | The game is a browser app on Web MIDI, Chrome or Edge only | ft_0_00, ft_0_01 |
 | [d002](notation.md#d002) | Staff notation is core: the student reads every note from the staff | ft_0_05 |
 | [d004](game.md#d004) | `docs/authoring/au03-chart-format.md` is the one chart format; level 1 and 2 pieces use steps and repeats only | ft_0_02, ft_0_04 |
 | [d005](workflow.md#d005) | Everything must be testable without the EZ-220 | ft_0_06 |
-| [d006](workflow.md#d006) | Code is MIT, original pieces are CC0 or CC-BY, dependencies must be permissive | ft_0_00 |
 | [d007](stack.md#d007) | The game runs on Phaser 4 | ft_0_00 |
 | [d008](stack.md#d008) | TypeScript 6 strict, Vite 8, Vitest 5, ESLint 10 flat config, with import boundaries as lint rules | ft_0_00 |
 | [d009](notation.md#d009) | Chart format v1 is 0-based, with explicit rests and cross-field schema checks | ft_0_02 |
@@ -34,16 +33,14 @@ An entry says only what holds now (d151): a later decision that changes one rewr
 | [d013](play.md#d013) | The practice slice is a menu, a Practice scene and results, with scenes that only draw and forward | ft_0_09 |
 | [d015](game.md#d015) | Grand staff and two-hand play are in the MVP, with a bonus of up to +50% for notes pressed within 300 ms | ft_0_15 |
 | [d016](play.md#d016) | Audio is the Salamander Grand Piano samples on one `AudioContext` song clock | ft_0_07 |
-| [d017](workflow.md#d017) | End-to-end tests use Playwright on port 5180, driving the game like a student would | ft_0_09 |
 | [d018](notation.md#d018) | The ABC parser is our own, strict and dependency-free (`src/core/piece/abc.ts`) | ft_0_03 |
 | [d019](game.md#d019) | The linter checks a compiled chart against the level table `content/curriculum/levels.json`, which is provisional | ft_0_04 |
 | [d020](notation.md#d020) | Pieces in `content/pieces/<id>/` reach the game through `virtual:pieces`, compiled and linted by `tools/vite-pieces.ts` | ft_0_11, ft_0_04 |
 | [d021](saves.md#d021) | Progression is an event-sourced attempt log with XP numbers in `content/curriculum/progression.json` | ft_0_10, ft_0_15 |
 | [d022](notation.md#d022) | `layoutStaff` draws a grand staff for two played tracks, with one time axis and the cursor on the outer side | ft_0_15 |
 | [d023](notation.md#d023) | Importers will emit ABC plus a draft meta file, not chart JSON | ft_Y_04 |
-| [d024](workflow.md#d024) | Before building a new subsystem, look briefly for permissively licensed code to use; the sampler and the staff renderer are our own | ft_0_11, core_09, ft_Y_04 |
 | [d025](notation.md#d025) | The piece preview tool runs at `/?demo=preview` and only a human approves pieces | ft_0_11 |
-| [d026](workflow.md#d026) | The gitignored `private/` folder may hold code and output under any licence, and nothing committed may import it | all |
+| [d026](workflow.md#d026) | Code is MIT, original pieces are CC0 or CC-BY and dependencies are permissive; the gitignored `private/` folder may hold anything, and nothing committed imports it | all |
 | [d027](notation.md#d027) | Generators in `tools/generate/` write ABC plus meta and only output what the real linter accepts | ft_0_12 |
 | [d028](art.md#d028) | The pixel kit is a 21-colour palette, a pixel font and pictures as rows of letters, drawn at a whole-number zoom | ft_0_13 |
 | [d029](game.md#d029) | The MVP gains a one-line staff (ft_0_16), with the piece editor planned after it | ft_0_16, ft_1_02 |
@@ -52,11 +49,11 @@ An entry says only what holds now (d151): a later decision that changes one rewr
 | [d033](play.md#d033) | The hardware spike page `spike.html` is standalone raw Web MIDI and Web Audio, built into production too | ft_0_01, core_01 |
 | [d035](game.md#d035) | The piece editor is built in parts a to d, and every edit is a pure function that returns a piece or a refusal reason | ft_1_02, ft_1_02a, ft_1_02b, ft_1_02c, ft_1_02d |
 | [d036](game.md#d036) | The mascot is Kiur, a songbird, and the main menu offers the editor as a tab | ft_1_02a, ft_0_13 |
-| [d037](workflow.md#d037) | Feature ids are `core_XX` for core behaviour and `ft_Y_XX` for features, Y being the iteration | all |
+| [d037](workflow.md#d037) | Feature ids are `core_XX` for core behaviour and `ft_Y_XX` for features, Y being the iteration, and nothing is built without a file in `docs/features/` | all |
 | [d038](play.md#d038) | Tempo mode runs on a pure Transport class, with press windows that partition time and a missed note as its own event | core_01 |
 | [d039](play.md#d039) | Tempo mode is a per-player setting, not a second screen; the save went to v4 | core_01 |
 | [d041](workflow.md#d041) | Docs are checked and generated from front matter: one source per fact, `docs:check` in CI |  |
-| [d042](workflow.md#d042) | Trunk-based git on short branches with a fast `check` gate and a browser `e2e` job in CI |  |
+| [d042](workflow.md#d042) | Trunk-based git: short branches named `claude/<domain>/<role>/<feature code>-<topic>` return to an always releasable `main` by squash-merged pull request |  |
 | [d043](play.md#d043) | A practice section is a chart cut from the piece; the tempo percent and click are toggles of the practice screen | core_02, core_03 |
 | [d044](play.md#d044) | Piece stats are derived from the attempt history, not stored; save v5 records how each attempt was played | core_04, core_03 |
 | [d045](saves.md#d045) | The list of pieces turned off lives in `settings.pieces.hidden`; save v6 | ft_1_02c |
@@ -64,7 +61,6 @@ An entry says only what holds now (d151): a later decision that changes one rewr
 | [d050](notation.md#d050) | An own piece is one versioned `<id>.pianor-piece.json` file, and licence `NaN` is allowed only for private pieces | ft_1_02b |
 | [d054](saves.md#d054) | The on-screen keyboard setting is `settings.keyboard.onScreen`; save v9 | ft_Y_12, ft_0_16 |
 | [d055](saves.md#d055) | Bar numbers are `settings.barNumbers.mode` (off, first, every2, every4); save v10 | ft_0_16, core_03 |
-| [d056](workflow.md#d056) | End-to-end tests are split into areas; pull requests run the areas they touch and every run writes a log |  |
 | [d058](saves.md#d058) | Three settings added in one save bump: `noteNaming`, `staffGap`, `keyLights` (v11) | ft_0_17, ft_Y_06, ft_0_16 |
 | [d059](saves.md#d059) | Every attempt stores per-note timing scores in `noteTimings`; save v12 | core_01 |
 | [d060](saves.md#d060) | Every attempt stores the ids of the helps in force in `helps`; save v13 | core_07 |
@@ -107,7 +103,7 @@ An entry says only what holds now (d151): a later decision that changes one rewr
 | [d113](game.md#d113) | A scene opens only once the maintainer confirms it; levels open and lock nothing | ft_1_19, ft_1_18 |
 | [d114](art.md#d114) | Kiur is a tree pipit drawn from one small model on the fine grid | ft_0_13, ft_1_15, ft_1_08, ft_1_18 |
 | [d115](game.md#d115) | Actions and items share one model, and a painted place is used in its picture | ft_1_20, ft_0_13, ft_1_18, core_09 |
-| [d116](workflow.md#d116) | GitHub issues are for people; agents track their own work as tags in the docs | all |
+| [d116](workflow.md#d116) | GitHub issues are for people; agents track their own work as tags, each living once in the doc closest to the work | all |
 | [d117](game.md#d117) | After two idle minutes in the room a screensaver visits the open scenes | ft_1_17, ft_1_18, ft_1_19, ft_1_14 |
 | [d118](art.md#d118) | Every screen is warm wood; the cold tones stay in the palette as paints | ft_1_20 |
 | [d119](notation.md#d119) | Every staff lies on a sheet of parchment painted in the game for the staff's size | ft_0_05, ft_1_02a |
@@ -136,7 +132,7 @@ An entry says only what holds now (d151): a later decision that changes one rewr
 | [d147](workflow.md#d147) | Unfinished work merges early behind a flag that is off by default instead of waiting on a long branch |  |
 | [d151](workflow.md#d151) | Docs say only what is relevant: the current state, what is planned or partly built, and future or shelved ideas still wanted; anything else is deleted with no trace |  |
 | [d152](workflow.md#d152) | Decisions are kept as one short entry each in seven ledgers by area, not one file each |  |
-| [d153](workflow.md#d153) | One project builds everything; the painter is called in for artwork only, and nothing waits on it |  |
+| [d153](workflow.md#d153) | One project builds everything, raising whichever area of the game lags most in play; the painter is called in for artwork only, and nothing waits on it |  |
 | [d154](art.md#d154) | The student is drawn as a child of about three heads on the template: pick A | ft_1_24, ft_1_22 |
 | [d155](notation.md#d155) | Beams and sixteenths are drawn by our own staff renderer, by the common engraving rules | core_09, ft_Y_04 |
 | [d156](art.md#d156) | What is organic in a painted place moves live, seeded by the day, on one wind: water, fire, beam, fish, gulls, sparks, fireflies and spray | ft_1_19, ft_1_18, ft_1_07 |
@@ -144,12 +140,10 @@ An entry says only what holds now (d151): a later decision that changes one rewr
 | [d158](saves.md#d158) | A damaged save never hides a player without a word | core_11 |
 | [d159](saves.md#d159) | One player in one window at a time | core_11 |
 | [d160](game.md#d160) | Kiur trains a tug on any piece, won at two steps, and a tug that stalls gets harder until it ends | ft_1_21 |
-| [d161](workflow.md#d161) | AX-4: Kiur is secretly the absolute master of music |  |
 | [d163](notation.md#d163) | Triplets are written `(3`, kept in the chart as `tuplets` with each note's played length, and drawn at their written value | core_09 |
 | [d164](notation.md#d164) | Two voices in one hand: ABC `&` overlay to voice 2, stems by voice, one step per tick | core_09, core_01, core_02 |
 | [d165](workflow.md#d165) | Requirements live in the repo: whatever the maintainer decides is written there as a plain rule in the same session, so every later session sees it |  |
-| [d166](workflow.md#d166) | A pull request merges once its checks pass; none waits for the maintainer, who tries things once they are on main |  |
-| [d167](workflow.md#d167) | A slow test is made cheaper before any timeout is raised |  |
+| [d166](workflow.md#d166) | A pull request is pushed once `npm run check` passes, and merges once its checks pass; none waits for the maintainer, who tries things once they are on main |  |
 | [d168](play.md#d168) | Learning a piece is perfect runs: bar by bar in 4-bar chunks, each chunk tested, then the joins, then the whole piece | ft_1_32 |
 | [d169](game.md#d169) | Every character in `content/characters/` keeps the character rules of d270 to d274, checked by one pure function | ft_1_21, ft_1_22 |
 | [d170](game.md#d170) | Game text is Estonian in capitals by default | ft_0_18 |
@@ -164,8 +158,6 @@ An entry says only what holds now (d151): a later decision that changes one rewr
 | [d179](game.md#d179) | Keri's place words: the north jetty is for the warden and special characters, most visitors land at the southern docks; the terrace is before the main door, the garden at the house's south-east end | ft_1_19, ft_1_27 |
 | [d180](game.md#d180) | Every place where a painting swaps a real Keri feature for an MI one is logged as a decision; lore and a tour-guide layer are documented only | ft_1_18, ft_1_19 |
 | [d181](workflow.md#d181) | Requests to outside sites use a neutral client name; the maintainer's e-mail address and the people of Keri never go into a file |  |
-| [d182](workflow.md#d182) | After a green CI run and the merge word, a later commit that only touches docs merges without a new run |  |
-| [d183](workflow.md#d183) | The painter works in big chunks, one scene or one overhaul per pull request, and shows the maintainer pictures to pick from |  |
 | [d189](game.md#d189) | Screens say each thing once: no text that repeats a picture, no hint lines, symbol buttons, and a set of options is one cycling button; every grade is five stars |  |
 | [d190](game.md#d190) | At most eight players, each with a unique name; the admin unlocks with the password for 30 minutes and can lock again by hand |  |
 | [d191](game.md#d191) | The book in the player's room stays hidden; everything goes through the piano |  |
@@ -174,17 +166,8 @@ An entry says only what holds now (d151): a later decision that changes one rewr
 | [d195](notation.md#d195) | The piece maker's entry: few items that each cycle, a guessed next length, an Auto time and quick keys | ft_1_02a, ft_1_02d |
 | [d196](notation.md#d196) | The note-length helper is a ghost head on each held beat (A) and a thin band to the end of the sound (B), switched per hand | ft_1_11 |
 | [d197](play.md#d197) | An admin setting picks the piano sound: full, light or the EZ-220 itself; full stays the default until the maintainer has listened |  |
-| [d200](workflow.md#d200) | A question the axioms do not settle is decided under AX-3 and marked, never waited on, except a step that cannot be undone |  |
-| [d201](workflow.md#d201) | Only the maintainer approves a change to `docs/axioms.md`, and each change gets a ledger entry |  |
-| [d203](workflow.md#d203) | `npm run test:coverage` fails below 90% of lines, branches, functions or statements in `src/core`, `src/io` and `tools/` |  |
-| [d204](workflow.md#d204) | Nothing is built that has no file in `docs/features/`, and no seam or abstraction is added that is not on the table of `docs/futureproofing.md` section 2 or in a feature file |  |
-| [d206](workflow.md#d206) | A task is done only when the feature's acceptance criteria are met, `npm run check` passes, the docs it touched are updated and a short note says what was done and what was not verified |  |
-| [d208](workflow.md#d208) | For `src/core` and `tools` the failing test is written first, a bug a person found gets a test that reproduces it before the fix, and every GitHub issue that changes behaviour leaves a test, named for the behaviour and never for the issue number, that is never deleted, skipped or loosened without the maintainer's agreement |  |
-| [d209](workflow.md#d209) | A test of a screen asserts what is drawn and runs the reporter's exact flow, not only the model data or a shorter path |  |
-| [d214](workflow.md#d214) | A work tag lives once, in the doc closest to the work, and is taken in a fixed order: `ASAP` first, `TODO` in release order after the issues of that release, `NEEDS-HUMAN` never by an agent, `IDEA` only once it is made a `TODO` |  |
-| [d215](workflow.md#d215) | A flaky test is fixed or quarantined with a `TODO` tag in `docs/testing.md`; an end-to-end test that passed only on its retry is not a pass |  |
-| [d217](workflow.md#d217) | Before a push the branch is up to date with `main`, `npm run check` passes, `npm run test:e2e:affected` ran if the game changed, and the pull request body says what was not verified; `npm run check:ci` is left to CI, which runs it on every push and must be green before a merge |  |
-| [d222](workflow.md#d222) | The painter owns how a screen looks and never what it does; a wish on the other side goes to the architect as a tag |  |
+| [d208](workflow.md#d208) | Tests come first and assert what the student sees: for `src/core` and `tools` the failing test is written first, a bug a person found gets a reproducing test before the fix, and a behaviour test is never deleted, skipped or loosened without the maintainer's agreement |  |
+| [d222](workflow.md#d222) | The painter works in big passes and owns how a screen looks, never what it does; a wish on the other side is a tag |  |
 | [d223](art.md#d223) | Reference pictures (photographs of Keri, screenshots of other games, review and comparison sheets) never go into git, a pull request or an issue; git keeps only words about them |  |
 | [d224](art.md#d224) | Painting code imports neither Phaser nor the DOM, and unit tests call the painters directly and never load `virtual:keri-pictures` |  |
 | [d225](art.md#d225) | Every reference picture is studied beyond what was asked, and what it teaches is written in words in the scene's file under `docs/keri/` or the painter's vocabulary |  |
@@ -219,8 +202,7 @@ An entry says only what holds now (d151): a later decision that changes one rewr
 | [d254](art.md#d254) | No scene paints a woodpile, and the knoll has no ledge face | ft_1_19 |
 | [d255](art.md#d255) | Kiur gets an outline only in the interface, never inside a painted picture | ft_0_13, ft_1_15, ft_1_08, ft_1_18 |
 | [d256](art.md#d256) | New live-motion candidates are kept only after the maintainer has looked at them on the machine the game is played on | ft_1_19 |
-| [d257](workflow.md#d257) | When the maintainer picks a lettered sketch, the painter confirms which parts of it are meant before building |  |
-| [d262](workflow.md#d262) | Content drafts (a tune, a name, a picture) go to the maintainer on a tap-to-play pick board in the Claude app, and the option picked is the maintainer's approval of that draft |  |
+| [d262](workflow.md#d262) | Content drafts (a tune, a name, a picture) go to the maintainer on a tap-to-play pick board, and the option picked is the maintainer's approval of that draft |  |
 | [d263](game.md#d263) | The knoll's tree spirit is Tammehaldjas, a folk spirit whose tunes are a runo-manner line, the first half of Frère Jacques and the opening of Greensleeves; the node that teaches a phrase piece first says that piece's about line | ft_1_22 |
 | [d265](saves.md#d265) | When players seem missing, first ask which address the game was opened on; never delete or overwrite saves to fix it |  |
 | [d266](art.md#d266) | A gauge score is never a reason to add something the eye did not ask for |  |
@@ -237,13 +219,12 @@ An entry says only what holds now (d151): a later decision that changes one rewr
 | [d279](game.md#d279) | An old telephone on the room's round table rings while the teacher's curriculum holds a piece whose learning has not begun, and a press on it opens that piece in bar-by-bar learning | ft_1_34 |
 | [d281](play.md#d281) | A learning run with every note right counts for its pace unless it was clearly uneven; a beginner's wobble passes, and an uneven run is asked again at most once | ft_1_32 |
 | [d282](game.md#d282) | Actions open in a bubble round the pointer on a right click, a screen pins its few most-used actions in one slim strip, and the items a student keeps are in a backpack | ft_1_20 |
-| [d283](workflow.md#d283) | Work raises the shortest stave: every area of the game is kept at a similar level, and the next work is the area that lags most in play, chosen with the maintainer; there is no weekly goal |  |
 | [d284](game.md#d284) | A two-hand piece is learned with both hands together by default; hands apart is a learning setting the player chooses | ft_1_32 |
 | [d285](art.md#d285) | Every choice the player picks from shows a picture, never a word; its words are in the tooltip | ft_1_32, ft_0_16 |
 | [d286](game.md#d286) | No silent tool action: every tool shows the result it would make before it commits, on the screen where it acts | ft_1_02d, ft_1_20 |
 | [d287](game.md#d287) | The prizes of learning a piece stand in one narrow column at the top right of the staff's sheet, and the staff shows the whole piece with every bar outside the run very faint | ft_1_32 |
 | [d288](workflow.md#d288) | No game text uses a font of the computer: the pixel font where the adventure is played, the clear shipped JetBrains Mono on the working screens and the staff, and a few names and titles the game's own display lettering (d321), so one screenshot baseline per screen serves every machine | ft_1_48 |
-| [d289](workflow.md#d289) | Screenshot tests and baselines make no difference between Windows and Linux: every job runs on Linux, a baseline is made by the baseline workflow or any local run, and the screenshot area always draws in software |  |
+| [d289](workflow.md#d289) | End-to-end tests drive the game like a student on Playwright, split into areas, and screenshot tests make no difference between Windows and Linux | ft_0_09 |
 | [d290](game.md#d290) | Code, content, tests and docs use only the words of `docs/glossary.md`; a dropped idea leaves no trace |  |
 | [d291](game.md#d291) | The live tempo of a learning run is off unless the player turns it on in the learning settings, and is drawn small in the slim strip at the foot | ft_1_32 |
 | [d292](notation.md#d292) | The piece maker has opt-in vim keys, off by default and kept per device, that drive the piece maker's own moves, edits and tools | ft_1_02e |
@@ -276,7 +257,6 @@ An entry says only what holds now (d151): a later decision that changes one rewr
 | [d319](game.md#d319) | How loud the game's sounds are is a player's own preference, set on the settings book's Sound page, not with how a piece is learned | ft_1_40 |
 | [d320](art.md#d320) | A picture may match its reference as closely as it needs, a single element up to about 95 of 100; only the reference files and their pixels stay out | ft_1_18, ft_1_19, ft_1_24 |
 | [d321](art.md#d321) | A few names and titles are set in a display lettering of our own, smooth rather than pixel and painted with depth, in two sets of one broad-pen lettering; the game's name is drawn by hand | ft_1_07, ft_1_08, ft_1_20 |
-| [d322](workflow.md#d322) | A sweep runs once a day, small and rotating |  |
 | [d323](game.md#d323) | The choices a student feels in the middle of play are changed where the play is, not on the Settings screen | ft_1_20, ft_1_32, ft_0_16 |
 | [d324](game.md#d324) | The bubble is one ring of at most eight slots and has no second page | ft_1_20 |
 | [d325](game.md#d325) | The curriculum is a core system of four pure models (knowledge and evidence per topic, spaced recall, plans of nodes and links, lessons as a master with variants) that structures and suggests but locks nothing | core_14, core_15, core_16, core_17, ft_1_43, ft_1_44, ft_1_45, ft_1_46, ft_1_47, ft_Y_22 |
@@ -292,6 +272,6 @@ An entry says only what holds now (d151): a later decision that changes one rewr
 | [d336](game.md#d336) | Key lighting is a help the teacher governs in teaching runs and the player alone governs on standalone pieces; it is off in a teaching run until the teacher offers it, and the student can always switch it off | ft_Y_06, ft_1_32, ft_1_21, core_16 |
 | [d337](play.md#d337) | Key lighting exists in the game only where the chosen keyboard can light keys: with an acoustic piano (a microphone) or a keyboard without lights, no screen, text, cost or teacher row mentions it | ft_Y_06, ft_0_06 |
 | [d338](art.md#d338) | Two layers decide the look of every text and symbol: the application layer is sharp, the adventure layer on top of it is pixel art | ft_1_48 |
-| [d339](workflow.md#d339) | A feature is done only when a student can reach it from the menu, proven by an end-to-end test that starts at the menu |  |
+| [d339](workflow.md#d339) | A feature is done only when a student can reach it from the menu, proven by an end-to-end test that starts at the menu, with its criteria met, `npm run check` passing and its docs updated |  |
 | [d340](workflow.md#d340) | Threads are sized to the job and restarted after five failed tries; every agent is named and every completion marked |  |
 <!-- /docs:index -->

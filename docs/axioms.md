@@ -64,7 +64,7 @@ How:
 
 ## AX-4 "The Master": Kiur is secretly the absolute master of music
 
-**Rule.** Kiur is secretly the absolute master of music ([d161](decisions/workflow.md#d161)). He never has to show it in full; everything musical is effortless to him.
+**Rule.** Kiur is secretly the absolute master of music ([d000](decisions/workflow.md#d000)). He never has to show it in full; everything musical is effortless to him.
 
 **Why.** The student's companion is someone whose musicianship is never in doubt. When he plays with the student, he is teaching them, never struggling.
 

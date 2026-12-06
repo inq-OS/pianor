@@ -2,7 +2,7 @@ import type { Issue } from './lint.ts';
 import type { Repo } from './repo.ts';
 
 /**
- * Work tags (d214, `docs/how-we-work.md`): in a doc a tag names the painter when the work is the
+ * Work tags (d116, `docs/how-we-work.md`): in a doc a tag names the painter when the work is the
  * painter's (anything else needs no name) and, for a `TODO`, may name its release; in code a tag only points at the doc that holds it (`TODO(painter, R2) in ft_1_32`). Code spans and fenced
  * blocks in a doc are examples, not tags.
  */
@@ -19,7 +19,7 @@ export function lintTags(repo: Repo): Issue[] {
       if (line.trimStart().startsWith('```')) fenced = !fenced;
       if (fenced) return;
       for (const m of line.replace(/`[^`]*`/g, ' ').matchAll(TAG)) {
-        if (!FORM.test(m[2] as string)) issues.push({ severity: 'error', file, line: i + 1, message: `${m[0]}: a tag is ${m[1]}, ${m[1]}(R1 to R5 or Later) or ${m[1]}(painter[, release]) (d214)` });
+        if (!FORM.test(m[2] as string)) issues.push({ severity: 'error', file, line: i + 1, message: `${m[0]}: a tag is ${m[1]}, ${m[1]}(R1 to R5 or Later) or ${m[1]}(painter[, release]) (d116)` });
       }
     });
   }
@@ -28,7 +28,7 @@ export function lintTags(repo: Repo): Issue[] {
     text.split('\n').forEach((line, i) => {
       for (const m of line.matchAll(TAG)) {
         const after = line.slice((m.index ?? 0) + m[0].length);
-        if (!POINTER.test(after)) issues.push({ severity: 'error', file, line: i + 1, message: `${m[0]}: a tag in code only points at its doc ("${m[0]} in ft_X_YY"); write the tag there (d214)` });
+        if (!POINTER.test(after)) issues.push({ severity: 'error', file, line: i + 1, message: `${m[0]}: a tag in code only points at its doc ("${m[0]} in ft_X_YY"); write the tag there (d116)` });
       }
     });
   }
