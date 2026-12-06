@@ -23,10 +23,10 @@ They rank above every decision, feature and design doc; in a conflict **AX-0 dec
 ## Non-negotiable product rules
 
 - **Staff notation is core:** the staff is the main view and the student reads every note from it.
-- **Symbols over words (d312):** while the student plays (practice, learning, tug, teaching), feedback is symbols and numbers on or by the staff, never sentences; words only for character talk between rounds, tooltips and menus.
+- **Symbols over words (d312):** while the student plays, feedback is symbols and numbers on or by the staff, never sentences.
 - **Young beginner first:** big readable notes, objective feedback (AX-2.1), no punishing fail state (a lost challenge still earns XP and never takes any away). Wait mode is the MVP play mode.
 - **Pieces are custom or public domain,** never copyrighted music or copied charts; each meta file records `source` and `license`. Pieces written in the game's editor get `license: "NaN"` and stay private (browser storage or `private/`), never committed.
-- **Two layers of look (d338):** the application (every screen of Pianor's own interface: practice, trainers, settings, admin, teacher, piece maker, import and export) uses sharp text (`STAFF_FONT`) and sharp symbols; pixel art is only the adventure on top (character speech, story symbols, backpack items, the adventure's bubbles and coins). Exceptions: display lettering for the main menu and player names (d321). Unsure: ask, and leave as is.
+- **Two layers of look (d338):** the application's own screens use sharp text (`STAFF_FONT`) and symbols; pixel art is only the adventure on top. Unsure which: ask, and leave as is.
 - **Pixel-art look:** free packs (CC0 first, CC BY with credit) over redrawing, each in `docs/assets.md`, fitted to palette and grid (d084). Places are painted like Monkey Island 2 as first released in 1991, matched as closely as a picture needs and painted by us, never traced or downscaled from a specific picture (d111, d320), with no shadow or vignette over a picture. Reference pictures stay local. Never another game's own pixels, names or music in the game.
 
 ## Stack (update this section if a decision changes)
@@ -59,15 +59,15 @@ MIDI 60 is middle C (C4); the EZ-220 spans MIDI 36 (C2) to 96 (C7); pieces stay 
 
 - **Branches** are `claude/<domain>/<role>/<feature code>-<topic>`, readable, three levels below `claude/` (d042; the pre-push hook and CI check it); rename an auto-named branch before its first push.
 - **The maintainer's child plays the game:** a freeze or a blocker that stops play is urgent and goes before everything else (`ASAP`).
-- **Done is reachable (d339):** report "done" only when the student gets there from the menu, shown by an end-to-end test from the menu; "merged" is not done.
-- **Thread discipline (d340):** size the model and effort to the job (Haiku low mechanical, Sonnet medium ordinary, Opus high multi-file or planning), never resize a running thread, hand off and restart after about five failed tries, name every subagent's model and effort, mark each completion with a short reply, and ask for a plain "go" when auto mode blocks a merge.
+- **Done is reachable (d339):** "done" only when the student gets there from the menu (end-to-end test); "merged" is not done.
+- **Threads and models (d340):** sizing, restarts and agent naming are in d340. Merge your own pull request (`gh pr merge --auto --squash` once it is open; never ask the maintainer to merge).
 - **Sketch before coding a control:** show a picture of any new control or visual to the maintainer first; new controls go in the bubble (d282, ft_1_20).
 - Touching more than 2 files: write a short plan first and check it against the feature's file. One feature at a time; small, focused commits.
 - A new feature, decision or piece guide follows its index (`FEATURES.md`, `DECISIONS.md`, `AUTHORING.md`), then `npm run docs:index`.
 - The Stop hook lets you stop on its second failure; say plainly when a failure is not yours.
 - Long runs (end-to-end, full check) go out as one background task; never poll.
 - A change to controls or usage (input, keys, buttons, menus, where an action sits) gets an ergonomics review by a fresh, word-bounded reviewer agent before merge (d293).
-- Every Agent call sets `model` and `effort`: Haiku, low for mechanical jobs (run a test file, collect logs, search, a simple screenshot check); Sonnet, medium for testing, bug hunting and reviews; Opus, high for fixes across many files and art reviews, at most four Opus agents at once; an agent file's own model and effort win unless its skill names a lighter one for a small job (the light art review). The maintainer is told each agent's model and effort when it starts.
+- Every Agent call sets `model` and `effort` per d340 (at most four Opus agents at once), and the maintainer is told each one.
 - **No quotes, dates or personal facts (d165)** in a committed file, commit message or PR (the gitignored `private/` at most); `docs:check`, CI and the hooks enforce it. Ledger entry format: `docs/decisions/DECISIONS.md`; an entry says only what holds, and one that no longer holds is deleted.
 - **Requirements live in the repo (d165):** whatever the maintainer decides becomes, in the same session, a plain one- or two-line rule (a ledger entry, or a tag in its doc, plus a check when testable), in the work's PR or a doc-only one merged at once. Pull main and read the ledgers before designing. A rule in memory the repo lacks is written in; in a contradiction the latest word wins.
 - **Authority comes from where a rule lives (d165):** every ledger entry binds, and the repo says "the maintainer", never who. Change a ledger entry only when the maintainer asked in that session; the PR then says `Ledger: asked by the maintainer in this session.`, and a reviewer rejects a ledger change without it.
