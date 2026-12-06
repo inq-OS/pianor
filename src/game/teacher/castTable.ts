@@ -1,6 +1,6 @@
 import type { CharacterDef } from '../../core/character/character';
 import type { PieceId } from '../../core/contracts';
-import { castSettingOf, type CastHolder } from '../../core/island/cast';
+import { castSettingOf, type CastHolder, type HourWindow } from '../../core/island/cast';
 import { castValues, type CastFormRules, type CastKind } from './castForm';
 import { WEEK_ORDER } from './testsForm';
 
@@ -45,6 +45,12 @@ export interface CastRow {
   readonly days: readonly number[] | null;
   /** How often, in whole per cent; null for a wanderer. */
   readonly often: number | null;
+  /**
+   * Its hours on its days (ft_1_50.AC8): the windows when every one of its days has the same, `byDay` when they differ; null
+   * for a wanderer. `jitter`: the variance in minutes (AC9), null for a wanderer.
+   */
+  readonly hours: readonly HourWindow[] | 'byDay' | null;
+  readonly jitter: number | null;
   /** The pieces it plays now: the one picked, else its own level by level (none for a wanderer, which asks for a learned one). */
   readonly pieces: readonly PieceId[];
   /** Whether the pieces are a pick in place of its own. */
@@ -61,9 +67,17 @@ export function castRow(holder: CastHolder, id: string, kind: CastKind, rules: C
     on: values.on,
     days: kind === 'character' ? WEEK_ORDER.filter((d) => values.days.includes(d)) : null,
     often: kind === 'character' ? values.often : null,
+    hours: kind === 'character' ? sameHours(values.days.map((d) => values.hours[d] ?? [])) : null,
+    jitter: kind === 'character' ? values.jitter : null,
     pieces: picked !== undefined ? [picked] : own,
     picked: picked !== undefined,
     needy: values.needy,
     shares: values.shares,
   };
+}
+
+/** The windows every day has, or `byDay` when two days differ (no days: none). */
+function sameHours(days: readonly (readonly HourWindow[])[]): readonly HourWindow[] | 'byDay' {
+  const [first = []] = days;
+  return days.every((d) => JSON.stringify(d) === JSON.stringify(first)) ? first : 'byDay';
 }

@@ -871,7 +871,7 @@ test.describe("the teacher's screen behind the academic hat (ft_1_26)", () => {
     const press = async (label: string) => clickButton(page, 'adminCast', await sceneButton(page, 'adminCast', label));
     const stored = () => page.evaluate(async () => ((await window.__game.registry.get('context').castDefaults.read()) as { cast: unknown }).cast);
     // the table: a row each, with what it is set to for every player
-    await expect.poll(texts).toEqual(expect.arrayContaining(['Character', 'Comes', 'Days', 'How often', 'Piece', 'How hard', 'Neediness', 'Oak spirit', 'every day', '50%', '3: 60 80 95%', 'when sent']));
+    await expect.poll(texts).toEqual(expect.arrayContaining(['Character', 'When', 'How often', 'Piece', 'How hard', 'Neediness', 'Oak spirit', 'every day', '50%', '3: 60 80 95%', 'when sent']));
     await page.screenshot({ path: 'test-results/admin-cast-table.png' });
     // a name opens its settings, where it stands and its own pieces over them
     await press('Oak spirit');
@@ -880,15 +880,24 @@ test.describe("the teacher's screen behind the academic hat (ft_1_26)", () => {
     await press('+1');
     await press('Harder');
     await expect.poll(texts).toEqual(expect.arrayContaining(['no', '4: 70 90 100%', 'Not saved yet']));
+    // the week's grid (ft_1_50.AC8, AC9): a drag over Monday's first eight hours turns them off, + steps the variance
+    await press('Hours');
+    await expect.poll(texts).toEqual(expect.arrayContaining(['When Oak spirit comes', 'How often', '±0 min']));
+    await page.screenshot({ path: 'test-results/admin-cast-hours.png' });
+    await dragHours(page, 'adminCast', 0, 0, 7);
+    await press('+');
+    await expect.poll(texts).toContain('±15 min');
+    await clickToolbar(page, 'back');
+    await expect.poll(texts).toEqual(expect.arrayContaining(['Where', 'days 7/7, 50%, ±15 min']));
     // shown on the page, nothing kept until Save (d286)
     expect(await stored()).toEqual({});
     await press('Save');
-    await expect.poll(stored).toEqual({ characters: { puuvaim: expect.objectContaining({ on: false, neediness: 4, piece: expect.any(String) }) } });
+    await expect.poll(stored).toEqual({ characters: { puuvaim: expect.objectContaining({ on: false, neediness: 4, piece: expect.any(String), hours: { 1: [[8, 24]] }, jitter: 15 }) } });
     await page.screenshot({ path: 'test-results/admin-cast-form.png' });
     // Back returns to the table, which shows the change
     await clickToolbar(page, 'back');
     await expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('adminCast') as unknown as { showsTable: boolean }).showsTable)).toBe(true);
-    await expect.poll(texts).toEqual(expect.arrayContaining(['no', '4: 70 90 100%']));
+    await expect.poll(texts).toEqual(expect.arrayContaining(['off', '4: 70 90 100%']));
     // something not saved: Back from the table says so first, then leaves without saving
     await press('Oak spirit');
     await press('-1');
@@ -928,18 +937,21 @@ test.describe("the teacher's screen behind the academic hat (ft_1_26)", () => {
     await clickButton(page, 'teacher', await sceneButton(page, 'teacher', 'Characters'));
     await waitForScene(page, 'teacherCast');
     // the defaults: on, every day, 50 per cent, its own piece, neediness 3 with the tug's level shares
-    await expect.poll(() => sceneTexts(page, 'teacherCast')).toEqual(expect.arrayContaining(['Comes', 'yes', 'Mo Tu We Th Fr Sa Su', '50%', 'its own', '3: 60 80 95%']));
+    await expect.poll(() => sceneTexts(page, 'teacherCast')).toEqual(expect.arrayContaining(['Comes', 'yes', 'days 7/7, 50%, ±0 min', 'its own', '3: 60 80 95%']));
     const saved = () => page.evaluate(async () => {
       const { profiles } = window.__game.registry.get('context');
       return ((await profiles.curriculumOf(profiles.profile.id)) as { cast?: unknown }).cast;
     });
     const press = async (label: string) => clickButton(page, 'teacherCast', await sceneButton(page, 'teacherCast', label));
     await press('Off');
+    // the days and how often are on the week's grid, Back returns to the form
+    await press('Hours');
     await press('Su');
     await press('+10%');
+    await clickToolbar(page, 'back');
     await press('+1');
     // shown on the page, and nothing kept until Save (d286)
-    await expect.poll(() => sceneTexts(page, 'teacherCast')).toEqual(expect.arrayContaining(['no', 'Mo Tu We Th Fr Sa', '60%', '4: 70 90 100%', 'Not saved yet']));
+    await expect.poll(() => sceneTexts(page, 'teacherCast')).toEqual(expect.arrayContaining(['no', 'days 6/7, 60%, ±0 min', '4: 70 90 100%', 'Not saved yet']));
     expect(await saved()).toBeUndefined();
     await press('Save');
     await page.screenshot({ path: 'test-results/teacher-cast-character.png' });
@@ -1068,3 +1080,20 @@ test.describe("the teacher's screen behind the academic hat (ft_1_26)", () => {
   });
 
 });
+
+/** Drags over the cast page's week grid along weekday row `row` (Monday 0) from hour `from` to hour `to`, a cell at a time. */
+async function dragHours(page: Page, sceneKey: string, row: number, from: number, to: number): Promise<void> {
+  const grid = await page.evaluate((key) => {
+    const scene = window.__game.scene.getScene(key) as unknown as { root: { getByName: (n: string) => { getBounds: () => { x: number; y: number; width: number; height: number } } } };
+    const b = scene.root.getByName('castHours').getBounds();
+    const canvas = document.querySelector('canvas')!;
+    const rect = canvas.getBoundingClientRect();
+    const sx = rect.width / canvas.width, sy = rect.height / canvas.height;
+    return { x: rect.left + b.x * sx, y: rect.top + b.y * sy, w: b.width * sx, h: b.height * sy };
+  }, sceneKey);
+  const at = (hour: number) => [grid.x + ((hour + 0.5) * grid.w) / 24, grid.y + ((row + 0.5) * grid.h) / 7] as const;
+  await page.mouse.move(...at(from));
+  await page.mouse.down();
+  for (let hour = from + 1; hour <= to; hour++) await page.mouse.move(...at(hour), { steps: 2 });
+  await page.mouse.up();
+}

@@ -1,3 +1,4 @@
+import type Phaser from 'phaser';
 import { pageOf } from '../core/layout/paging';
 import { flowLine, REGISTER, registerRows, type RegisterLayout } from '../core/layout/register';
 import { DEFAULT_PRESENCE_RULES } from '../core/island/presenceRules';
@@ -9,9 +10,10 @@ import { dayString } from '../io/teacher/teacherDesk';
 import { CHARACTERS, TUG_RULES, WANDERER_RULES } from './adventure/scenesData';
 import { lineText } from './adventure/sceneScript';
 import { contextOf } from './context';
-import { castChanged, changedMembers, castLines, castValues, stepChance, stepNeediness, toggleCastDay, toggleOn, toggleSend, withPiece, type CastFormRules, type CastKind, type CastLine } from './teacher/castForm';
+import { DAY_HOURS } from '../core/island/castHours';
+import { castChanged, changedMembers, castLines, castValues, paintCastHour, stepChance, stepJitter, stepNeediness, toggleCastDay, toggleOn, toggleSend, withPiece, type CastFormRules, type CastKind, type CastLine } from './teacher/castForm';
 import { WEEK_ORDER } from './teacher/testsForm';
-import { C } from './ui/pixel/palette';
+import { C, PALETTE } from './ui/pixel/palette';
 import { inkDot, inkRing, RING_PAD } from './ui/pixel/paint/register';
 import { type ToolbarItem } from './ui/pixel/PixelScene';
 import { TeacherPage } from './TeacherPage';
@@ -30,6 +32,8 @@ export type PieceBox = (i: number, label: string, onClick: () => void, w?: numbe
 const NAME = { h: 11, gap: 8 } as const;
 export const STEP = { w: 26, gap: 3 } as const;
 const DAY = { w: 16, gap: 2 } as const;
+/** The week's grid: a weekday a row this high, its hours in 24 cells across both pages after the weekday's button. */
+const GRID = { row: 11, head: 7, after: 4, every: 3 } as const;
 
 export const FORM_RULES: CastFormRules = { presence: DEFAULT_PRESENCE_RULES, wanderers: WANDERER_RULES, tugShares: TUG_RULES.levels.map((l) => l.share) };
 
@@ -64,6 +68,10 @@ export abstract class CastPage<T extends CastHolder> extends TeacherPage {
   protected defaults: CastHolder = {};
   /** Picking a piece for the chosen one, at this page of the list (-1: the page of the piece it plays now); null when not. */
   protected picking: number | null = null;
+  /** The week's grid of the chosen one's hours is open (ft_1_50.AC8). */
+  protected timing = false;
+  /** While a press on the grid is held: whether the hours it crosses are set on or off; null when not pressed. */
+  private painting: boolean | null = null;
   protected status = '';
   private saving = false;
   /** Back was pressed once with something not saved: a second press leaves without saving. */
@@ -96,6 +104,8 @@ export abstract class CastPage<T extends CastHolder> extends TeacherPage {
     this.draft = null;
     this.defaults = {};
     this.picking = null;
+    this.timing = false;
+    this.painting = null;
     this.status = '';
     this.saving = false;
     this.leaving = false;
@@ -104,6 +114,10 @@ export abstract class CastPage<T extends CastHolder> extends TeacherPage {
   override create(): void {
     super.create();
     this.guard();
+    // a drag on the week's grid ends wherever the press is let go
+    const release = () => { this.painting = null; };
+    this.input.on('pointerup', release);
+    this.input.on('pointerupoutside', release);
     const reading = this.readingKey();
     void Promise.all([this.readCast(), this.readDefaults()]).then(([cast, defaults]) => {
       if (!this.scene.isActive() || this.readingKey() !== reading) return;
@@ -126,6 +140,7 @@ export abstract class CastPage<T extends CastHolder> extends TeacherPage {
 
   protected override back(): void {
     if (this.picking !== null) { this.picking = null; this.redraw(); return; }
+    if (this.timing) { this.timing = false; this.redraw(); return; }
     if (this.unsaved() && !this.leaving) { this.leaving = true; this.redraw(); return; }
     this.leavePage();
   }
@@ -156,6 +171,7 @@ export abstract class CastPage<T extends CastHolder> extends TeacherPage {
     const member = castMembers().find((m) => m.id === this.chosen);
     if (!member) return;
     if (this.picking !== null) this.drawPicker(book, member, this.picking);
+    else if (this.timing) this.drawHours(book, draft, member);
     else this.drawForm(book, draft, member);
   }
 
@@ -220,8 +236,7 @@ export abstract class CastPage<T extends CastHolder> extends TeacherPage {
     const change = (next: T) => { this.draft = next; this.status = ''; this.leaving = false; this.redraw(); };
     const valueOf: Record<CastLine, string> = {
       on: t(values.on ? 'teacher.cast.yes' : 'teacher.cast.no'),
-      days: values.days.length === 0 ? t('teacher.tests.none') : values.days.map((d) => t(`weekday.${d}` as StringKey)).join(' '),
-      often: t('teacher.cast.percent', { n: values.often }),
+      when: t('teacher.cast.whenValue', { n: values.days.length, often: values.often, jitter: values.jitter }),
       piece: values.piece !== undefined ? this.pieceName(values.piece) : t(member.kind === 'character' ? 'teacher.cast.own' : 'teacher.cast.learned'),
       hard: this.hardness(draft, member),
       needy: t('teacher.cast.needs', { n: values.needy, shares: values.shares.join(' ') }),
@@ -234,15 +249,7 @@ export abstract class CastPage<T extends CastHolder> extends TeacherPage {
         x: right.x + i * (w + STEP.gap) + w / 2, y: y + 3, width: w, height: REGISTER.row + 1, look: 'ink', inkBox: true, label, onClick, disabled,
       });
       if (line === 'on') box(0, t(values.on ? 'teacher.cast.off' : 'teacher.cast.on'), () => change(toggleOn(draft, id, base)), 40);
-      if (line === 'days') {
-        WEEK_ORDER.forEach((weekday, i) => {
-          this.button({
-            x: right.x + i * (DAY.w + DAY.gap) + DAY.w / 2, y: y + 3, width: DAY.w, height: REGISTER.row - 2, look: 'ink', inkBox: true,
-            label: t(`weekday.${weekday}` as StringKey), onClick: () => change(toggleCastDay(draft, id, weekday, base)),
-          }).setActive(values.days.includes(weekday));
-        });
-      }
-      if (line === 'often') [-10, 10].forEach((by, i) => box(i, t('teacher.cast.percent', { n: by > 0 ? `+${by}` : by }), () => change(stepChance(draft, id, by, FORM_RULES.presence, base))));
+      if (line === 'when') box(0, t('teacher.cast.hours'), () => { this.timing = true; this.redraw(); }, 40);
       if (line === 'needy') [-1, 1].forEach((by, i) => box(i, by > 0 ? '+1' : '-1', () => change(stepNeediness(draft, id, by, base))));
       if (line === 'piece') {
         box(0, t('teacher.cast.pick'), () => { this.picking = -1; this.redraw(); }, 40);
@@ -255,6 +262,67 @@ export abstract class CastPage<T extends CastHolder> extends TeacherPage {
       if (line === 'send') box(0, t(values.sent ? 'teacher.cast.recall' : 'teacher.cast.send'), () => change(toggleSend(draft as never, id, today) as unknown as T), 40, !values.on && !values.sent);
     });
     this.foot(book, first);
+  }
+
+  /**
+   * The chosen one's week (ft_1_50.AC8, AC9): a row a weekday, its 24 hours in cells across both pages, an hour it comes
+   * filled. A press on an hour turns it on or off and a drag sets every hour it crosses the same way; a weekday's button
+   * turns its whole day on or off. Under the grid how often it comes on a day, and the variance that moves each window's
+   * edges by up to so many minutes a day.
+   */
+  private drawHours(book: RegisterLayout, draft: T, member: CastMember): void {
+    const { left, right } = book;
+    const id = member.id;
+    const base = this.baseOf(id);
+    const values = castValues(draft, id, member.kind, dayString(new Date()), FORM_RULES, base);
+    const change = (next: T) => { this.draft = next; this.status = ''; this.leaving = false; this.redraw(); };
+    const head = this.registerTitle(left, book.top, t('teacher.cast.hoursFor', { name: member.name }));
+    const x0 = left.x + DAY.w + GRID.after;
+    const cell = Math.floor((right.x + right.w - x0) / DAY_HOURS);
+    const top = head + GRID.head;
+    for (let h = 0; h < DAY_HOURS; h += GRID.every) this.scaled(x0 + h * cell, head - 1, String(h), C.umberDark, 0.6);
+    const g = this.add.graphics();
+    this.root.add(g);
+    const on = (weekday: number, hour: number) => (values.hours[weekday] ?? []).some(([from, to]) => hour >= from && hour < to);
+    WEEK_ORDER.forEach((weekday, r) => {
+      const y = top + r * GRID.row;
+      this.button({
+        x: left.x + DAY.w / 2, y: y + GRID.row / 2 - 1, width: DAY.w, height: GRID.row - 1, look: 'ink', inkBox: true,
+        label: t(`weekday.${weekday}` as StringKey), onClick: () => change(toggleCastDay(draft, id, weekday, base)),
+      }).setActive(values.days.includes(weekday));
+      for (let h = 0; h < DAY_HOURS; h++) {
+        const x = x0 + h * cell;
+        // a thicker rule every six hours, so an hour is found at a glance
+        g.fillStyle(PALETTE[h % 6 === 0 ? C.umberDark : C.umberLight]!, 1).fillRect(x, y, cell, GRID.row - 1);
+        g.fillStyle(PALETTE[on(weekday, h) ? C.tealDark : C.cream]!, 1).fillRect(x + (h % 6 === 0 ? 0.75 : 0.5), y + 0.5, cell - (h % 6 === 0 ? 1.25 : 1), GRID.row - 2);
+      }
+    });
+    // the grid's presses: one catcher over every cell, so a drag goes on from cell to cell
+    const catcher = this.add.rectangle(x0, top, cell * DAY_HOURS, GRID.row * WEEK_ORDER.length, 0x000000, 0).setOrigin(0, 0).setInteractive({ useHandCursor: true }).setName('castHours');
+    this.root.add(catcher);
+    const at = (x: number, y: number) => ({ weekday: WEEK_ORDER[Math.floor(y / GRID.row)], hour: Math.floor(x / cell) });
+    const paint = (x: number, y: number) => {
+      const { weekday, hour } = at(x, y);
+      if (weekday === undefined || hour < 0 || hour >= DAY_HOURS || this.painting === null || !this.draft) return;
+      if (on(weekday, hour) === this.painting) return;
+      change(paintCastHour(this.draft, id, weekday, hour, this.painting, base));
+    };
+    catcher.on('pointerdown', (_p: Phaser.Input.Pointer, x: number, y: number) => {
+      const { weekday, hour } = at(x, y);
+      if (weekday === undefined) return;
+      this.painting = !on(weekday, hour);
+      paint(x, y);
+    });
+    catcher.on('pointermove', (p: Phaser.Input.Pointer, x: number, y: number) => { if (p.isDown) paint(x, y); });
+    const under = top + GRID.row * WEEK_ORDER.length + 3;
+    const box = (row: number, i: number, label: string, onClick: () => void) => this.button({
+      x: right.x + i * (STEP.w + STEP.gap) + STEP.w / 2, y: under + row * REGISTER.row + 3, width: STEP.w, height: REGISTER.row + 1, look: 'ink', inkBox: true, label, onClick,
+    });
+    this.valueLine(left, under, t('teacher.cast.line.often'), C.umberDark, t('teacher.cast.percent', { n: values.often }), C.ink);
+    [-10, 10].forEach((by, i) => box(0, i, t('teacher.cast.percent', { n: by > 0 ? `+${by}` : by }), () => change(stepChance(draft, id, by, FORM_RULES.presence, base))));
+    this.valueLine(left, under + REGISTER.row, t('teacher.cast.line.jitter'), C.umberDark, t('teacher.cast.minutes', { n: values.jitter }), C.ink);
+    ([-1, 1] as const).forEach((by, i) => box(1, i, by > 0 ? '+' : '-', () => change(stepJitter(draft, id, by, base))));
+    this.foot(book, under + 2 * REGISTER.row);
   }
 
   /** The page's foot: what went wrong, the warning before leaving unsaved, or that something is not saved yet. */

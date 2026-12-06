@@ -27,7 +27,7 @@ const where = (curriculum: Curriculum, day: string) => presence(input(curriculum
 
 describe('the teacher sets each character per player (ft_1_37)', () => {
   it('ft_1_37.AC5 a curriculum without a cast reads as every character on, every day, the default chance and its own piece', () => {
-    expect(castSettingOf(plain, 'puuvaim', rules)).toEqual({ on: true, weekdays: [0, 1, 2, 3, 4, 5, 6], chance: 0.5, neediness: DEFAULT_NEEDINESS });
+    expect(castSettingOf(plain, 'puuvaim', rules)).toEqual({ on: true, weekdays: [0, 1, 2, 3, 4, 5, 6], chance: 0.5, neediness: DEFAULT_NEEDINESS, hours: {}, jitter: 0 });
     expect(castCharacter(puuvaim, plain)).toEqual(puuvaim);
     const old = curriculumDocument.parse(JSON.stringify({ schemaVersion: 1, base: 85, pieces: [], calendar: [] }));
     expect(old.cast).toBeUndefined();
@@ -122,7 +122,7 @@ describe("the admin's defaults under the teacher's cast (ft_1_50)", () => {
   it("ft_1_50.AC4 the teacher's setting for a player goes over the admin's field by field, and her sendings stay hers", () => {
     const teacher = setCast(sendWanderer(plain, 'traveller', '1998-11-02'), 'puuvaim', { on: true, chance: 1 });
     const played = withCastDefaults(teacher, defaults({ puuvaim: { on: false, weekdays: [0], neediness: 4 } }));
-    expect(castSettingOf(played, 'puuvaim', rules)).toEqual({ on: true, weekdays: [0], chance: 1, neediness: 4 });
+    expect(castSettingOf(played, 'puuvaim', rules)).toEqual({ on: true, weekdays: [0], chance: 1, neediness: 4, hours: {}, jitter: 0 });
     expect(played.cast?.sent).toEqual(teacher.cast?.sent);
     expect(month.filter((d) => where(played, d) === 'scene').every((d) => weekdayOf(d) === 0)).toBe(true);
     // the base under a holder's own fields: the teacher's page shows the admin's values where she set nothing

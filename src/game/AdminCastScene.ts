@@ -12,15 +12,17 @@ import { byDifficulty, castRow, ownPieces, stepByDifficulty, type CastRow } from
 import { C } from './ui/pixel/palette';
 
 /**
- * The table's columns, left to right: when it comes on the left page, what it plays on the right; the piece column takes
- * the room the others leave (its titles are cut). Where it stands is on its own page, over its settings.
+ * The table's columns, left to right: when it comes on the left page (its days, hours and variance in one cell, or that it
+ * is off), what it plays on the right; the when and piece columns take the room the others leave (their words are cut).
+ * Where it stands is on its own page, over its settings.
  */
-const LEFT_COLUMNS = ['name', 'on', 'days', 'often'] as const;
+const LEFT_COLUMNS = ['name', 'days', 'often'] as const;
 const RIGHT_COLUMNS = ['piece', 'hard', 'needy'] as const;
-const FLEX: Column = 'piece';
+/** The columns that give up room when a page's columns do not fit (their words are cut): one a page. */
+const FLEX: readonly Column[] = ['days', 'piece'];
 type Column = (typeof LEFT_COLUMNS)[number] | (typeof RIGHT_COLUMNS)[number];
 const HEADS: Record<Column, StringKey> = {
-  name: 'admin.cast.col.name', on: 'teacher.cast.line.on', days: 'teacher.cast.line.days',
+  name: 'admin.cast.col.name', days: 'teacher.cast.line.when',
   often: 'teacher.cast.line.often', piece: 'teacher.cast.line.piece', hard: 'teacher.cast.line.hard', needy: 'teacher.cast.line.needy',
 };
 /** The table's writing is smaller than the form's (a grown-up's overview, d145), on rows to match; `lift` centres it on its row. */
@@ -77,7 +79,7 @@ export class AdminCastScene extends CastPage<CastDefaults> {
   }
 
   protected override back(): void {
-    if (this.picking === null && !this.table) { this.table = true; this.redraw(); return; }
+    if (this.picking === null && !this.timing && !this.table) { this.table = true; this.redraw(); return; }
     super.back();
   }
 
@@ -87,7 +89,7 @@ export class AdminCastScene extends CastPage<CastDefaults> {
   }
 
   protected override drawCast(book: RegisterLayout, draft: CastDefaults): void {
-    if (this.table && this.picking === null) this.drawTable(book, draft);
+    if (this.showsTable) this.drawTable(book, draft);
     else super.drawCast(book, draft);
   }
 
@@ -114,8 +116,13 @@ export class AdminCastScene extends CastPage<CastDefaults> {
         : row.days.length === 0 ? t('teacher.tests.none') : row.days.map((d) => t(`weekday.${d}` as StringKey)).join(' ');
     const pieces = row.pieces.length === 0 ? t('teacher.cast.learned') : row.pieces.map((p) => this.pieceName(p)).join(', ');
     const hard = row.pieces.map((p) => this.difficultyOf(p)).map((d) => (d === undefined ? '?' : String(d))).join(' ');
+    // its days, then its hours unless it comes all day, then the variance when there is one
+    const allDay = row.hours !== null && row.hours !== 'byDay' && row.hours.length === 1 && row.hours[0]![0] === 0 && row.hours[0]![1] === 24;
+    const windows = row.hours === null || allDay ? '' : row.hours === 'byDay' ? t('admin.cast.byDay') : row.hours.map(([from, to]) => `${from}-${to}`).join(' ');
+    // one switched off: only that it does not come
+    const when = !row.on ? t('admin.cast.off') : [days, windows, row.jitter ? t('teacher.cast.minutes', { n: row.jitter }) : ''].filter((v) => v !== '').join(', ');
     return {
-      name: member.name, on: t(row.on ? 'teacher.cast.yes' : 'teacher.cast.no'), days,
+      name: member.name, days: when,
       often: row.often === null ? '' : t('teacher.cast.percent', { n: row.often }),
       piece: row.picked ? `${pieces} *` : pieces, hard: hard === '' ? '' : hard,
       needy: t('teacher.cast.needs', { n: row.needy, shares: row.shares.join(' ') }),
@@ -132,9 +139,9 @@ export class AdminCastScene extends CastPage<CastDefaults> {
     const widest = (key: Column) => Math.ceil(Math.max(wide(t(HEADS[key])), ...rows.map((r) => wide(r[key])))) + 1 + (key === 'name' ? DOT_ROOM : 0);
     const place = (keys: readonly Column[], page: { x: number; w: number }) => {
       const widths = keys.map(widest);
-      const flex = keys.indexOf(FLEX);
+      const flex = keys.findIndex((key) => FLEX.includes(key));
       const over = widths.reduce((a, b) => a + b, 0) + (keys.length - 1) * GAP - page.w;
-      if (flex >= 0 && over > 0) widths[flex] = Math.max(wide(t(HEADS[FLEX])), widths[flex]! - over);
+      if (flex >= 0 && over > 0) widths[flex] = Math.max(wide(t(HEADS[keys[flex]!])), widths[flex]! - over);
       const placed = placeColumns(widths, page.w, GAP);
       return keys.map((key, i) => ({ key, x: page.x + placed.x[i]!, w: Math.min(widths[i]!, page.w - placed.x[i]!) }));
     };

@@ -23,7 +23,17 @@ export interface CastSetting {
   readonly piece?: PieceId;
   /** 1 to 5; 3 keeps the usual shares (ft_1_37.AC8). */
   readonly neediness?: number;
+  /**
+   * The hours it comes on a weekday (ft_1_50.AC8): per weekday ('0' Sunday to '6'), windows `[from, to)` in whole hours of
+   * the player's day, sorted and apart; a weekday of `weekdays` with no entry is the whole day (`castHours.ts`).
+   */
+  readonly hours?: Readonly<Partial<Record<string, readonly HourWindow[]>>>;
+  /** How far, in minutes, each edge of a window moves on a day, drawn per day (ft_1_50.AC9); absent none. */
+  readonly jitter?: number;
 }
+
+/** An hour window of a day, `[from, to)` in whole hours, 0 to 24. */
+export type HourWindow = readonly [number, number];
 
 /** A wanderer the teacher sent (ft_1_37.AC6): it stands in a scene on `day`, asking for `piece` or a learned one. */
 export interface SentWanderer {
@@ -54,6 +64,8 @@ export interface ResolvedCastSetting {
   readonly chance: number;
   readonly piece?: PieceId;
   readonly neediness: number;
+  readonly hours: Readonly<Partial<Record<string, readonly HourWindow[]>>>;
+  readonly jitter: number;
 }
 
 /**
@@ -67,6 +79,8 @@ export function castSettingOf(holder: CastHolder, character: CharacterId, rules:
     weekdays: [...new Set(set.weekdays ?? ALL_WEEKDAYS)].sort((a, b) => a - b),
     chance: set.chance ?? rules.appearChance,
     neediness: set.neediness ?? DEFAULT_NEEDINESS,
+    hours: set.hours ?? {},
+    jitter: set.jitter ?? 0,
   };
   return set.piece === undefined ? resolved : { ...resolved, piece: set.piece };
 }

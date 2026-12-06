@@ -148,6 +148,9 @@ export const castSettingSchema = z.object({
   chance: z.number().min(0).max(1).exactOptional(),
   piece: z.string().min(1).exactOptional(),
   neediness: z.int().min(1).max(5).exactOptional(),
+  // ft_1_50.AC8, AC9: added without a version step (d069.3); absent, the whole of each of its days, no variance
+  hours: z.partialRecord(z.enum(['0', '1', '2', '3', '4', '5', '6']), z.array(z.tuple([z.int().min(0).max(23), z.int().min(1).max(24)]).refine(([from, to]) => from < to))).exactOptional(),
+  jitter: z.int().min(0).max(180).exactOptional(),
 });
 
 const curriculumSchema = z.object({
