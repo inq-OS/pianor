@@ -18,6 +18,13 @@ export const MAX_TIE_SEMITONES = 5;
 
 export type Hand = 'R' | 'L';
 
+/**
+ * A finger's colour (rule 9: one meaning in every lesson), by finger 1 to 5: the Okabe-Ito colours, safe for colour-blind
+ * eyes, and the number is always drawn too, so colour is never the only cue (index 0 unused).
+ */
+export const FINGER_COLOURS: readonly number[] = [0, 0xd55e00, 0xf0e442, 0x009e73, 0x0072b2, 0xcc79a7];
+
+
 /** How a step treats the marks of the steps before it (rule 6): `fade` dims them, `add` keeps them bright, `replace` draws none of them. */
 export type MarksMode = 'add' | 'replace' | 'fade';
 

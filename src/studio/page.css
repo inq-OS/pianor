@@ -46,6 +46,10 @@ button.ghost { background: transparent; color: var(--paper); border-color: var(-
 .stage .clef { font-size: 40px; fill: #1d1b2a; }
 .stage .acc { font-size: 10px; fill: #1d1b2a; }
 .stage .card { font: 8px system-ui, sans-serif; fill: #381a0a; }
+.stage .finger { font-family: 'Pianor Mono', monospace; font-weight: 700; fill: #1d1b2a; }
+.stage .fingerStep { font-family: 'Pianor Mono', monospace; fill: #1d1b2a; }
+.fingerRow { display: flex; align-items: center; gap: 6px; margin: 4px 0; }
+.fingerDot { display: inline-block; width: 18px; height: 18px; border-radius: 50%; border: 1px solid #1d1b2a; text-align: center; font: 700 12px/18px 'Pianor Mono', monospace; }
 .stage .hit, .stage .key, .stage .blk { cursor: pointer; }
 .side { display: flex; flex-direction: column; gap: 12px; }
 .side h3 { margin: 0 0 8px; font: 700 15px 'Pianor Mono', monospace; }
