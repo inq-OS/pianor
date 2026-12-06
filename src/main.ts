@@ -87,6 +87,7 @@ import { loadStaffFont } from './game/ui/staff/staffFont';
 import { gameLoopConfig } from './game/gameLoop';
 import { pageNotices, startOrCover, watchRejections } from './startNotice';
 import { SaveSign } from './game/saveSign';
+import { studioPreview } from './studio/preview';
 
 async function startGame(): Promise<void> {
   const keyboardHost = document.getElementById('keyboard')!;
@@ -134,7 +135,10 @@ async function startGame(): Promise<void> {
   // the keyboard switch's state, made before the context that hands it to the scenes (the switch rule is further down)
   let keysShown = params.get('keys') === '1';
   const switchListeners = new Set<() => void>();
+  // Play this step (ft_1_43): a tab the studio opened starts in its lesson, saving nothing
+  const lessonPreview = autoplay ? null : await studioPreview(store, params, sessionStorage, Date.now());
   const context: GameContext = {
+    lessonPreview,
     keyboard: inputs.keyboard, lights: inputs.lights, midi: null, audio, profiles, flags: { actors, editor, learn, demo, staffDemo, sky, devTools: import.meta.env.DEV, autoplay: autoplay !== null, draftsShown: appConfig.flags.showDraftContent, pageBase: window.location.href, intro: appConfig.flags.intro }, pieces, songs, ownPieces, ownSongs, files: browserTextFiles, savesPersist: persistent, saveSign: new SaveSign(), admin, profileLocks, powerUsers, powerLock, teacher: createTeacherDesk(store), adminSettings, connectedLights: () => (context.midi === null || inputs.keyboardProfile().id === 'unknown' ? undefined : inputs.keyboardProfile().lightsKeys),
     keyboardSwitch: {
       shown: () => keyboardHost.style.display !== 'none',
