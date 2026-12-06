@@ -1,6 +1,6 @@
 /**
- * Which notes of one staff are beamed together, and how (core_09.AC40, d155). Pure: the staff layout turns the plan into
- * glyphs. The rules follow common engraving (d155):
+ * Which notes of one staff are beamed together, and how (core_09.AC40, d332). Pure: the staff layout turns the plan into
+ * glyphs. The rules follow common engraving (d332):
  *
  * - Eighths, dotted eighths and sixteenths (single notes or chords) are beamed in runs inside one beam group of the meter
  *   (`beamTicks`: a quarter in x/4 and 2/2, three eighths in 3/8, 6/8, 9/8 and 12/8, d332), with no rest or longer note
