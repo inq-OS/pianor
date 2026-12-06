@@ -4,8 +4,9 @@
  *   - PNG: only the chunks that describe pixels and colour, ending at IEND with nothing after it
  *   - WebP: a RIFF file without EXIF or XMP chunks
  *   - MP3: ID3v2.3 or v2.4 at the start with only the encoder's own frames, no extended header, no tag at the end
- *   - ONNX: a model whose own fields hold only short technical names (the converter's name and version, operator sets, node
- *     and tensor names, a graph's "converted from" line); no other doc string, no metadata properties, no domain, no training info, no functions anywhere
+ *   - ONNX: a model whose every field is on a list of numbers, weights and names (the converter's name and version, operator
+ *     sets, node, tensor and value names as identifiers, a graph's "converted from" line); no doc string, no metadata
+ *     properties, no string tensor, no external data, no training info, no functions
  *   - WOFF2: a font with no extended metadata and no private data block, its length the file's; the font's own name table
  *     (its authors and licence, upstream text like the licence file beside it) is compressed and not read
  * Returns what was found, or null when the file is clean.
@@ -88,7 +89,7 @@ function fields(bytes: Uint8Array): Field[] | null {
   let at = 0;
   const varint = (): number | null => {
     let value = 0;
-    for (let shift = 0; shift < 35; shift += 7) {
+    for (let shift = 0; shift < 70; shift += 7) {
       const b = bytes[at++];
       if (b === undefined) return null;
       value += (b & 0x7f) * 2 ** shift;
@@ -119,34 +120,67 @@ function fields(bytes: Uint8Array): Field[] | null {
   return out;
 }
 
-/** ONNX field numbers that carry free text: a doc string, metadata properties, a domain, training info, functions. */
-const ONNX_MODEL_TEXT = new Set([4, 6, 14, 20, 25]);
-/** The converter's own doc string of a graph (`converted from <name>`) is the one text a graph may carry. */
-const ONNX_CONVERTER_NOTE = /^converted from [\w.-]{1,40}$/;
-const ONNX_GRAPH_TEXT = new Set([15]);
-const ONNX_NODE_TEXT = new Set([6, 9]);
-const ONNX_TENSOR_TEXT = new Set([12, 16]);
+/**
+ * ONNX is protobuf, and a model's names are free text to a writer, so every field is either on a list of fields that hold
+ * numbers, bytes of weights or a name, or refused; a name must be an identifier (letters, digits and `_ . / : ; + -`, no
+ * space) and a string value of an attribute likewise. Field numbers are those of `onnx.proto`.
+ */
+const IDENTIFIER = /^[\w./:;+-]{0,2000}$/;
 const TECHNICAL_NAME = /^[\w. +-]{0,40}$/;
+/** The converter's own doc string of a graph (`converted from <name>`) is the one free text a graph may carry. */
+const ONNX_CONVERTER_NOTE = /^converted from [\w.-]{1,40}$/;
+
+type Reader = (f: Field) => string | null;
+const text = (f: Field): string => ascii(f.bytes, 0, f.bytes.length);
+
+/** A message whose fields are `allowed` (number to a reader of that field, or null for a field of plain numbers or bytes). */
+function message(bytes: Uint8Array, what: string, allowed: Readonly<Record<number, Reader | null>>): string | null {
+  const parts = fields(bytes);
+  if (parts === null) return `an ONNX ${what} that cannot be read`;
+  for (const f of parts) {
+    if (!(f.number in allowed)) return `the ONNX ${what} field ${f.number}`;
+    const reader = allowed[f.number];
+    const found = reader ? reader(f) : null;
+    if (found !== null) return found;
+  }
+  return null;
+}
+
+const identifier = (what: string): Reader => (f) => (IDENTIFIER.test(text(f)) ? null : `an ONNX ${what} that is not an identifier`);
+const nested = (what: string, allowed: Readonly<Record<number, Reader | null>>): Reader => (f) => message(f.bytes, what, allowed);
+
+const TENSOR: Readonly<Record<number, Reader | null>> = { 1: null, 2: null, 3: null, 4: null, 5: null, 7: null, 8: identifier('tensor name'), 9: null, 10: null, 11: null, 14: null };
+const ATTRIBUTE: Readonly<Record<number, Reader | null>> = { 1: identifier('attribute name'), 2: null, 3: null, 4: identifier('attribute value'), 5: nested('tensor', TENSOR), 7: null, 8: null, 9: identifier('attribute value'), 20: null };
+const NODE: Readonly<Record<number, Reader | null>> = { 1: identifier('node input'), 2: identifier('node output'), 3: identifier('node name'), 4: identifier('operator'), 5: nested('attribute', ATTRIBUTE), 7: identifier('node domain') };
+const DIMENSION: Readonly<Record<number, Reader | null>> = { 1: null, 2: identifier('dimension name') };
+const SHAPE: Readonly<Record<number, Reader | null>> = { 1: nested('dimension', DIMENSION) };
+const TENSOR_TYPE: Readonly<Record<number, Reader | null>> = { 1: null, 2: nested('shape', SHAPE) };
+const TYPE: Readonly<Record<number, Reader | null>> = { 1: nested('tensor type', TENSOR_TYPE) };
+const VALUE_INFO: Readonly<Record<number, Reader | null>> = { 1: identifier('value name'), 2: nested('type', TYPE) };
+const GRAPH: Readonly<Record<number, Reader | null>> = {
+  1: nested('node', NODE),
+  2: identifier('graph name'),
+  5: nested('tensor', TENSOR),
+  10: (f) => (ONNX_CONVERTER_NOTE.test(text(f)) ? null : 'an ONNX graph doc string that is not the converter\'s note'),
+  11: nested('graph input', VALUE_INFO),
+  12: nested('graph output', VALUE_INFO),
+  13: nested('value info', VALUE_INFO),
+};
+const OPSET: Readonly<Record<number, Reader | null>> = { 1: identifier('operator set domain'), 2: null };
+const MODEL: Readonly<Record<number, Reader | null>> = {
+  1: null,
+  2: (f) => (TECHNICAL_NAME.test(text(f)) ? null : 'a producer name that is not a technical name'),
+  3: (f) => (TECHNICAL_NAME.test(text(f)) ? null : 'a producer name that is not a technical name'),
+  5: null,
+  7: nested('graph', GRAPH),
+  8: nested('operator set', OPSET),
+};
 
 function onnx(bytes: Uint8Array): string | null {
   const model = fields(bytes);
   if (model === null || model.length === 0) return 'not an ONNX file';
-  for (const f of model) {
-    if (ONNX_MODEL_TEXT.has(f.number)) return `the ONNX model field ${f.number}`;
-    if ((f.number === 2 || f.number === 3) && !TECHNICAL_NAME.test(ascii(f.bytes, 0, f.bytes.length))) return 'a producer name that is not a technical name';
-  }
-  const graph = model.find((f) => f.number === 7);
-  const graphFields = graph ? fields(graph.bytes) : null;
-  if (graphFields === null) return 'an ONNX model with no graph that can be read';
-  for (const f of graphFields) {
-    if (ONNX_GRAPH_TEXT.has(f.number) || (f.number === 10 && !ONNX_CONVERTER_NOTE.test(ascii(f.bytes, 0, f.bytes.length)))) return `the ONNX graph field ${f.number}`;
-    const inner = f.number === 1 ? ONNX_NODE_TEXT : f.number === 5 ? ONNX_TENSOR_TEXT : null;
-    if (inner === null) continue;
-    const parts = fields(f.bytes);
-    if (parts === null) return 'an ONNX node or tensor that cannot be read';
-    if (parts.some((p) => inner.has(p.number))) return `ONNX text in a ${f.number === 1 ? 'node' : 'tensor'}`;
-  }
-  return null;
+  if (!model.some((f) => f.number === 7)) return 'an ONNX model with no graph that can be read';
+  return message(bytes, 'model', MODEL);
 }
 
 export function binaryMetadata(file: string, bytes: Uint8Array): string | null {

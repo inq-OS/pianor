@@ -16,11 +16,11 @@ AX-0: the student gets pieces to play sooner when bringing one in is the same fe
 ## Rules
 
 1. **Sources.** A source is a kind of file by its ending: `photo` (jpg, png), `pdf`, `score` (musicxml, xml, mxl), `midi` (mid, midi) and `audio` (mp3, wav, ogg, m4a, flac). One table (`SOURCES` in `src/core/import/studio.ts`) holds each source's endings, its steps, whether reading needs a program on the computer (Audiveris reads photos and PDFs; the others read in the browser) and whether it is built; `sourceOf(name)` answers from it, and the piece maker's Import uses it to choose the tool.
-2. **Steps.** Every source is chosen, then (when it has something to set) prepared, read, checked and opened: photo turns and crops, a PDF chooses its pages, audio sets the tempo, meter, swing and range, a score file needs nothing. A step is a place in a plain page over the piece maker, with Esc and Close leaving the piece maker as it was.
+2. **Steps** (the table is built; the pages are planned, plan 2). Every source is chosen, then (when it has something to set) prepared, read, checked and opened: photo turns and crops, a PDF chooses its pages, audio sets the tempo, meter, swing and range, a score file needs nothing. A step is a place in a plain page over the piece maker, with Esc and Close leaving the piece maker as it was.
 3. **One draft.** A source ends as a draft (`Draft`): a piece of the piece maker, the places it could not hold (`ImportProblem`, with bar, beat and hand) and what was left out, said in words. Nothing is dropped silently.
-4. **One check.** The check step shows the draft's bars, the bars with something to fix and the share that came in whole (`checkOf`, `readiness.ts`), and puts right what a reading most often gets wrong: the key signature and a hand's clef (`photoFix.ts`), whatever the source. The result is previewed before it is kept.
+4. **One check** (the counting is built and the audio page shows it; the key and clef fixes work in the photo and PDF tools only, plan 2). The check step shows the draft's bars, the bars with something to fix and the share that came in whole (`checkOf`, `readiness.ts`), and puts right what a reading most often gets wrong: the key signature and a hand's clef (`photoFix.ts`), whatever the source. The result is previewed before it is kept.
 5. **One file.** A kept draft is an own piece (licence `NaN`, private, never committed) written by one function (`ownPieceFile`): the photo importer and the audio page both use it, and the piece maker's Import takes it back unchanged.
-6. **The manager's queue** (ft_Y_19) holds a row of any source, with its readiness and the same Fix.
+6. **The manager's queue** (planned, plan 4) (ft_Y_19) holds a row of any source, with its readiness and the same Fix.
 
 ## Plan
 
@@ -28,10 +28,11 @@ AX-0: the student gets pieces to play sooner when bringing one in is the same fe
 2. TODO(R3): one plain page frame (the header, the steps, the foot message, Esc and Close) that the photo tool, the PDF tool and the audio tool all sit in, instead of three copies; move the photo and PDF tools onto it with their end-to-end tests unchanged (`src/game/editor/photoTool.ts`, `bookTool.ts`).
 3. TODO(R3): the audio source in the piece maker's Import where the game's local server offers the model and the runtime (about 15 MB, kept out of the release zip: d068, size). Needs a sketch of the control for the maintainer first (d282).
 4. TODO(R3): the MIDI source (ft_Y_23 slice 0), and audio and MIDI rows in the manager's queue.
-5. IDEA(Later): the readiness of a draft counts a recording's uncertain notes (low strength, others at the same moment) as places to check, so the same Fix goes to them.
+5. TODO(R3): the text of the studio's pages goes through string keys (write-ui-text) when it moves into the piece maker; the audio dev page is English, as the other dev pages are.
+6. IDEA(Later): the readiness of a draft counts a recording's uncertain notes (low strength, others at the same moment) as places to check, so the same Fix goes to them.
 
 ## Acceptance criteria
 
 - **ft_Y_24.AC1** A file name is read as a source by its ending whatever the case (a photo, a PDF, a score, a MIDI file, a recording) and as nothing else otherwise; no ending belongs to two sources; every source is chosen first, read, checked and opened last (`src/core/import/studio.test.ts`).
-- **ft_Y_24.AC2** The check step gives a draft's bars, its bars with a problem in order and the share that came in whole (`src/core/import/studio.test.ts`).
+- **ft_Y_24.AC2** The check step gives a draft's bars, its bars with a problem in order and the share that came in whole; an audio draft's notes left out are problems of their bars (`src/core/import/studio.test.ts`, `src/core/import/audioPiece.test.ts`).
 - **ft_Y_24.AC3** Any draft is written as an own piece file (licence `NaN`) that the piece maker's Import takes back as the same piece (`src/core/import/studio.test.ts`, `tools/import/photo.test.ts`).

@@ -10,8 +10,10 @@
 import { PPQ } from '../chart/time';
 import { BPM_MAX, BPM_MIN, GRID, LENGTH_TICKS, MAX_BARS, placeNote, type EditorLength, type EditorPiece } from '../editor/model';
 import { spellKey } from '../editor/playEntry';
+import type { ImportProblem } from '../editor/fromChart';
 import type { KeyMode } from '../editor/key';
 import type { LeadNote } from './melody';
+import type { Draft as StudioDraft } from './studio';
 
 export interface Grid {
   /** Beats a minute of the grid, a fraction allowed: a whole number drifts half a beat over a long piece. */
@@ -117,10 +119,13 @@ export interface Dropped {
   midi: number;
   /** Seconds in the recording. */
   at: number;
-  why: 'before the first bar' | 'past the last bar' | 'outside the keyboard' | 'no room';
+  /** The sixteenth the note snapped to, counted from the first bar (negative before it). */
+  unit: number;
+  why: 'before the first bar' | 'past the last bar' | 'outside the keyboard' | 'no room' | 'two notes in one sixteenth';
 }
 
-export interface Draft {
+/** What the grid made of a lead line, with the places the grid could not hold; `studioDraft` makes it the import studio's draft. */
+export interface AudioDraft {
   piece: EditorPiece;
   dropped: Dropped[];
   /** Each lead note kept, as snapped: the sixteenth it starts at (counted from the first bar), its length in sixteenths and its second in the recording. */
@@ -134,14 +139,26 @@ export interface DraftOptions {
 }
 
 /** The lead line as a piece (right hand) on `grid`. */
-export function draftFrom(leads: readonly LeadNote[], grid: Grid, options: DraftOptions): Draft {
+export function draftFrom(leads: readonly LeadNote[], grid: Grid, options: DraftOptions): AudioDraft {
   const barUnits = grid.beats * UNITS_PER_BEAT;
   const dropped: Dropped[] = [];
-  const snapped: Draft['snapped'] = [];
-  const raw = leads.map((l) => ({ l, from: Math.round(beatsAt(l.start, grid) * UNITS_PER_BEAT), to: Math.round(beatsAt(l.end, grid) * UNITS_PER_BEAT) }));
+  const snapped: AudioDraft['snapped'] = [];
+  // two notes that snap to one sixteenth cannot both be written: the stronger stays, the other is listed
+  const raw: { l: LeadNote; from: number; to: number }[] = [];
+  for (const l of leads) {
+    const here = { l, from: Math.round(beatsAt(l.start, grid) * UNITS_PER_BEAT), to: Math.round(beatsAt(l.end, grid) * UNITS_PER_BEAT) };
+    const last = raw[raw.length - 1];
+    if (last && last.from === here.from) {
+      const weaker = here.l.strength > last.l.strength ? last : here;
+      dropped.push({ midi: weaker.l.midi, at: weaker.l.start, unit: here.from, why: 'two notes in one sixteenth' });
+      if (weaker === last) raw[raw.length - 1] = here;
+      continue;
+    }
+    raw.push(here);
+  }
   for (const [i, { l, from, to }] of raw.entries()) {
     if (from < 0) {
-      dropped.push({ midi: l.midi, at: l.start, why: 'before the first bar' });
+      dropped.push({ midi: l.midi, at: l.start, unit: from, why: 'before the first bar' });
       continue;
     }
     const next = raw[i + 1];
@@ -162,10 +179,10 @@ export function draftFrom(leads: readonly LeadNote[], grid: Grid, options: Draft
     mode: options.mode,
     notes: [],
   };
-  const kept: Draft['snapped'] = [];
+  const kept: AudioDraft['snapped'] = [];
   for (const s of snapped) {
     if (s.unit >= bars * barUnits) {
-      dropped.push({ midi: s.midi, at: s.at, why: 'past the last bar' });
+      dropped.push({ midi: s.midi, at: s.at, unit: s.unit, why: 'past the last bar' });
       continue;
     }
     // split at bar lines, then into the lengths the piece maker has; every piece but the last is tied to the next
@@ -194,11 +211,24 @@ export function draftFrom(leads: readonly LeadNote[], grid: Grid, options: Draft
       next = placed.piece;
     }
     if (refused) {
-      dropped.push({ midi: s.midi, at: s.at, why: refused });
+      dropped.push({ midi: s.midi, at: s.at, unit: s.unit, why: refused });
       continue;
     }
     piece = next;
     kept.push(s);
   }
   return { piece, dropped, snapped: kept };
+}
+
+/**
+ * The draft as the import studio keeps it: a note left out where a bar of the piece holds its place is a problem of that bar
+ * (so the check step counts it), the others, before the first bar or past the last, are only said in words.
+ */
+export function studioDraft(draft: AudioDraft, grid: Grid): StudioDraft {
+  const barUnits = grid.beats * UNITS_PER_BEAT;
+  const problems: ImportProblem[] = draft.dropped
+    .filter((d) => d.unit >= 0 && d.unit < draft.piece.bars * barUnits)
+    .map((d) => ({ bar: Math.floor(d.unit / barUnits) + 1, beat: (d.unit % barUnits) / UNITS_PER_BEAT + 1, hand: 'RH' as const, what: `a note left out: ${d.why}` }));
+  const warnings = draft.dropped.map((d) => `left out: MIDI ${d.midi} at ${d.at.toFixed(2)} s, ${d.why}`);
+  return { kind: 'audio', piece: draft.piece, problems, warnings };
 }

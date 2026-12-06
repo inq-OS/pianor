@@ -1,5 +1,5 @@
 import { pickNotes, SAMPLE_RATE, type AudioNote } from '../core/import/audioNotes';
-import { beatsAt, draftFrom, guessGrid, guessKey, secondsAt, type Draft, type Grid } from '../core/import/audioPiece';
+import { beatsAt, draftFrom, guessGrid, guessKey, secondsAt, studioDraft, type AudioDraft, type Grid } from '../core/import/audioPiece';
 import { leadLine, LEAD_DEFAULTS, type LeadNote } from '../core/import/melody';
 import { checkOf, ownPieceFile, SOURCES } from '../core/import/studio';
 import { midiToSpelling } from '../core/chart/pitch';
@@ -48,7 +48,7 @@ interface State {
   reading: Reading;
   picked: AudioNote[];
   leads: LeadNote[];
-  draft: Draft;
+  draft: AudioDraft;
   grid: Grid;
 }
 
@@ -125,9 +125,10 @@ export async function startAudioImportDemo(): Promise<void> {
     const draft = draftFrom(leads, grid, { title: title.value.trim() || 'A recording', fifths: Number(fifths), mode });
     state = { ...state, picked, leads, grid, draft };
     draw();
-    const check = checkOf({ kind: 'audio', piece: draft.piece, problems: [], warnings: [] });
+    const check = checkOf(studioDraft(draft, grid));
     const lines = [
       `${check.bars} bars at ♩=${draft.piece.bpm}, ${draft.piece.beats}/4, ${keyName(draft.piece.fifths, draft.piece.mode, 'B')}`,
+      check.problemBars.length ? `bars with a note left out: ${check.problemBars.join(', ')}` : 'no bar has a note left out',
       `${draft.piece.notes.length} notes written from ${leads.length} lead notes (the model heard ${picked.length} notes in all)`,
       ...draft.dropped.map((d) => `left out: ${nameOf(d.midi)} at ${d.at.toFixed(2)} s, ${d.why}`),
     ];
@@ -259,7 +260,7 @@ export async function startAudioImportDemo(): Promise<void> {
         status.textContent = `Reading the notes… ${Math.round(share * 100)}%`;
       });
       title.value = chosen.name.replace(/\.[^.]+$/, '').replace(/[_]+/g, ' ').trim().slice(0, 60) || 'A recording';
-      state = { samples, reading, picked: [], leads: [], grid: gridOf(), draft: null as unknown as Draft };
+      state = { samples, reading, picked: [], leads: [], grid: gridOf(), draft: null as unknown as AudioDraft };
       controls.hidden = false;
       buttons.hidden = false;
       rebuild(true);

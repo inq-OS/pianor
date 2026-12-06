@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { toAbc } from '../editor/abc';
 import { pieceProblem } from '../editor/model';
 import type { LeadNote } from './melody';
-import { beatsAt, draftFrom, guessGrid, guessKey, lengthsOf, secondsAt, type Grid } from './audioPiece';
+import { beatsAt, draftFrom, guessGrid, guessKey, lengthsOf, secondsAt, studioDraft, type Grid } from './audioPiece';
+import { checkOf } from './studio';
 
 const lead = (start: number, end: number, midi: number, strength = 0.7): LeadNote => ({ start, end, midi, strength, others: [] });
 const grid = (over: Partial<Grid> = {}): Grid => ({ bpm: 120, offset: 0, beats: 4, swing: false, ...over });
@@ -40,6 +41,22 @@ describe('a lead line as a piece (ft_Y_23)', () => {
     // the first note dies a sixteenth early (closed); the second is followed by a gap of a beat and a quarter (kept)
     const closed = draftFrom([lead(0, beat(0.75), 60), lead(beat(1), beat(1.75), 62), lead(beat(3), beat(4), 64)], grid(), own).piece;
     expect(closed.notes.map((n) => [n.start, n.length])).toEqual([[0, 'quarter'], [480, 'dottedEighth'], [1440, 'quarter']]);
+  });
+
+  it('ft_Y_23.AC4 keeps the stronger of two notes that snap to one sixteenth and lists the other', () => {
+    const { piece, dropped } = draftFrom([lead(0, 0.2, 60, 0.4), lead(0.01, 0.4, 62, 0.8), lead(beat(1), beat(2), 64)], grid(), own);
+    expect(piece.notes.map((n) => n.step)).toEqual(['D', 'E']);
+    expect(dropped.map((d) => [d.midi, d.why])).toEqual([[60, 'two notes in one sixteenth']]);
+  });
+
+  it('ft_Y_24.AC2 gives the studio a draft whose problems are the bars where a note was left out', () => {
+    const g = grid();
+    const draft = draftFrom([lead(-1, -0.5, 60), lead(0, 0.2, 61, 0.3), lead(0.01, 0.4, 62, 0.8), lead(beat(5), beat(6), 20), lead(beat(4 * 32), beat(4 * 32 + 1), 64)], g, own);
+    const made = studioDraft(draft, g);
+    expect(made.kind).toBe('audio');
+    expect(made.problems.map((p) => [p.bar, p.beat])).toEqual([[1, 1], [2, 2]]);
+    expect(made.warnings).toHaveLength(4);
+    expect(checkOf(made)).toEqual({ bars: 32, problemBars: [1, 2], readiness: 30 / 32 });
   });
 
   it('ft_Y_23.AC4 reads a swung pair as two straight eighths only when swing is on', () => {
