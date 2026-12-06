@@ -35,7 +35,7 @@ export interface CharacterDef {
    * gives a better one than the last, the last rung for the final level (the whole song, ft_1_32 slice 4).
    */
   readonly prizes?: readonly ItemId[];
-  /** d273: the lines (string keys it says in its talk) that teach something of its specialty; at least one. */
+  /** d169: the lines (string keys it says in its talk) that teach something of its specialty; at least one. */
   readonly lessons?: readonly StringKey[];
   /** d132: meeting counted in practice minutes, the cool-down after a lost tug in clean plays of that piece (3; ft_1_21.AC13, ft_1_25.AC3), never in hours. */
   readonly meet: { readonly practiceMinutes: number; readonly cooldownCleanPlays: number };

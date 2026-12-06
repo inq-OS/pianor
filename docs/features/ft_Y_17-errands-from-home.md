@@ -11,7 +11,7 @@ depends_on: ["ft_1_26", "ft_1_37", "ft_1_20", "ft_1_27", "ft_0_14"]
 
 Decision: [d313](../decisions/game.md#d313). Index: [FEATURES.md](FEATURES.md). Builds on the teacher's screen ([ft_1_26](ft_1_26-teachers-screen.md)), the wanderers ([ft_1_37](ft_1_37-teacher-runs-the-cast.md)), the backpack ([d282](../decisions/game.md#d282)), the room's doorway visits and plates ([d310](../decisions/game.md#d310)) and the local server ([ft_0_14](ft_0_14-hosting-and-pwa.md), `tools/release/windows/pianor.ps1`).
 
-AX-0: errands teach no piano, so the feature only brings the student to the keyboard: picking up a list asks for one short play from the staff, and nothing about errands ever blocks or shortens playing. AX-1.1: a sent-back errand takes nothing away. AX-2: one list at a time, one prize per list; errands never give XP (d267). Nothing about it is shown to a student before a parent sends the first list, and the parent's side sits behind the teacher's password.
+AX-0: errands teach no piano, so the feature only brings the student to the keyboard: picking up a list asks for one short play from the staff, and nothing about errands ever blocks or shortens playing. AX-1.1: a sent-back errand takes nothing away. AX-2: one list at a time, one prize per list; errands never give XP (d098). Nothing about it is shown to a student before a parent sends the first list, and the parent's side sits behind the teacher's password.
 
 ## Rules
 
