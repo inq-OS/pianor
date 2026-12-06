@@ -1,6 +1,6 @@
-import { colour, mix, tint, type Colour } from '../paint/materials';
-import { hash2, noise2 } from '../paint/noise';
-import type { Material } from '../paint/trace';
+import { colour, mix, tint, type Colour } from '../paint/materials.ts';
+import { hash2, noise2 } from '../paint/noise.ts';
+import type { Material } from '../paint/trace.ts';
 
 /**
  * Paper and books as the rooms of the 1991 game paint them: papers fat, never thin strips, and never slabs with a

@@ -5,9 +5,9 @@
  * only through the rules in `errands.ts`. Pure.
  */
 import { z } from 'zod';
-import { formatIssues } from '../issues';
-import { upgradeToCurrent } from '../upgrade';
-import { emptyBook, errandBookSchema } from './errands';
+import { formatIssues } from '../issues.ts';
+import { upgradeToCurrent } from '../upgrade.ts';
+import { emptyBook, errandBookSchema } from './errands.ts';
 
 /** Version of the file; a change needs a step in `stepFrom` below and a fixture in `tests/fixtures/home/`. */
 export const HOME_FILE_VERSION = 1;

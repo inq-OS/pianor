@@ -1,4 +1,4 @@
-import type { Spelling } from '../chart/pitch';
+import type { Spelling } from '../chart/pitch.ts';
 import type { Language } from './language.ts';
 
 /** Letter naming: `B` is the English/Dutch letter, `H` the German one (German B is our Bb, German H is our B natural). */

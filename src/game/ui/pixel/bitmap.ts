@@ -1,5 +1,5 @@
-import { nameRecoloured } from './iconId';
-import { PALETTE } from './palette';
+import { nameRecoloured } from './iconId.ts';
+import { PALETTE } from './palette.ts';
 
 /** A picture made of palette indexes, row by row. Index 0 is transparent. */
 export interface Bitmap {

@@ -9,15 +9,15 @@
  * triplet, double dot), a start off the sixteenth grid, a note across a bar line, a double sharp or flat, a key off the EZ-220, two rhythms
  * at once in one hand; past the editor's last bar. Tempo changes and voices in unison are only warned about.
  */
-import { PPQ } from '../chart/time';
-import type { Chart, ChartNote } from '../chart/schema';
+import { PPQ } from '../chart/time.ts';
+import type { Chart, ChartNote } from '../chart/schema.ts';
 import {
   barLength, BPM_MAX, BPM_MIN, LENGTH_TICKS, MAX_BARS, TITLE_MAX, emptyPiece, placeNote,
   type EditorHand, type EditorHands, type EditorLength, type EditorNote, type EditorPiece, type NoteRef, type Refusal,
-} from './model';
-import { setGrace } from './graces';
-import { tieTargetOf } from './ties';
-import { slurShapeProblem } from './slurRules';
+} from './model.ts';
+import { setGrace } from './graces.ts';
+import { tieTargetOf } from './ties.ts';
+import { slurShapeProblem } from './slurRules.ts';
 
 /** A place the editor cannot hold: the bar as printed (1 is the first), the beat inside it (1 is the first, 2.5 the "and" of 2). */
 export interface ImportProblem {

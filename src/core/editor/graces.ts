@@ -3,13 +3,13 @@
  * a pitch after the band item armed it, taken away by the same item. Only a single note that is not the second note of a
  * tie can carry one, as the ABC compiler allows. Pure.
  */
-import type { Step } from '../chart/pitch';
+import type { Step } from '../chart/pitch.ts';
 import {
   chordOf, findNote, keyAlterOf, replaceGrace, soundingMidi,
   type Edit, type EditorGrace, type EditorNote, type EditorPiece, type NoteRef, type Refusal,
-} from './model';
-import { spellKey } from './playEntry';
-import { tieTargetOf, tieWritten } from './ties';
+} from './model.ts';
+import { spellKey } from './playEntry.ts';
+import { tieTargetOf, tieWritten } from './ties.ts';
 
 /** Whether a written tie enters `note`: then it is not struck again, and a pre-note cannot go before it. */
 function tieEnters(piece: EditorPiece, note: EditorNote): boolean {

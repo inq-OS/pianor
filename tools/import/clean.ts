@@ -10,7 +10,7 @@
  */
 import { convertIndexedToRgb, decode as decodePng, encode as encodePng } from 'fast-png';
 import { decode as decodeJpeg } from 'jpeg-js';
-import type { PhotoLayout, PhotoSystem } from '../../src/core/editor/photoOverlay';
+import type { PhotoLayout, PhotoSystem } from '../../src/core/editor/photoOverlay.ts';
 
 /** A grey picture, one byte a pixel, 0 black to 255 white, row by row. */
 export interface Gray {

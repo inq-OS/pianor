@@ -5,11 +5,11 @@
  * it could not hold, and what was left out. The check step (key, clefs, readiness) and the own piece file are shared, so a new
  * source adds only its own prepare and read. Pure.
  */
-import { toAbc, toMeta } from '../editor/abc';
-import type { ImportProblem } from '../editor/fromChart';
-import type { EditorPiece } from '../editor/model';
-import { exportPieceFile, ownIdFor, pieceFileName } from '../editor/pieceFile';
-import { problemBars, readiness } from './readiness';
+import { toAbc, toMeta } from '../editor/abc.ts';
+import type { ImportProblem } from '../editor/fromChart.ts';
+import type { EditorPiece } from '../editor/model.ts';
+import { exportPieceFile, ownIdFor, pieceFileName } from '../editor/pieceFile.ts';
+import { problemBars, readiness } from './readiness.ts';
 
 export type SourceKind = 'photo' | 'pdf' | 'score' | 'midi' | 'audio';
 

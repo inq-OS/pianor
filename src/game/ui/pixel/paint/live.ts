@@ -1,5 +1,5 @@
-import { createBitmap, type Bitmap } from '../bitmap';
-import { cropTogether, type Overlay } from '../pack';
+import { createBitmap, type Bitmap } from '../bitmap.ts';
+import { cropTogether, type Overlay } from '../pack.ts';
 
 /**
  * Live water (some pixels should be dynamic and generated at random): the parts of a

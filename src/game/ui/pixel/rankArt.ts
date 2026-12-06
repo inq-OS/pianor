@@ -1,5 +1,5 @@
-import { createBitmap, type Bitmap } from './bitmap';
-import { C } from './palette';
+import { createBitmap, type Bitmap } from './bitmap.ts';
+import { C } from './palette.ts';
 
 /** A rank shield's width and height in art pixels (24 picked over 16 in the preview). */
 export const RANK_SIZE = 24;

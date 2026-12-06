@@ -1,6 +1,6 @@
-import { createBitmap } from '../bitmap';
-import { cropTogether, type Overlay } from '../pack';
-import type { WindWay } from './motion';
+import { createBitmap } from '../bitmap.ts';
+import { cropTogether, type Overlay } from '../pack.ts';
+import type { WindWay } from './motion.ts';
 
 /**
  * Smoke over a fire, a chimney or a pipe in any painted place (part of the shared motion, `motion.ts`): one thin thread,

@@ -1,5 +1,5 @@
-import { language } from './language';
-import { stringsEt } from './strings.et';
+import { language } from './language.ts';
+import { stringsEt } from './strings.et.ts';
 
 /**
  * All UI text lives here under string keys (English; the Estonian catalog is `strings.et.ts`). No text in art or scenes.

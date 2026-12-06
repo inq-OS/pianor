@@ -1,4 +1,4 @@
-import { bayer } from './noise';
+import { bayer } from './noise.ts';
 
 /**
  * Brings a picture painted in any colours down to a palette, the way a painted background was scanned and brought down

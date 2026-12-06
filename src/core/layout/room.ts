@@ -1,5 +1,5 @@
-import { ART_DETAIL } from './frame';
-import type { Rect } from './rect';
+import { ART_DETAIL } from './frame.ts';
+import type { Rect } from './rect.ts';
 
 /**
  * The warden's living room on Keri (ft_1_18.AC3) as a plan in metres, and the camera that looks at it. The picture is a

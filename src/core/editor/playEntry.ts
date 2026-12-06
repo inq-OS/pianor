@@ -3,12 +3,12 @@
  * spells its pitches, where the cursor is and how many bars a piece needs for it. The screen reads these and places
  * the note; the rules stay here.
  */
-import type { Alter } from '../chart/key';
-import { midiToSpelling, type Step } from '../chart/pitch';
+import type { Alter } from '../chart/key.ts';
+import { midiToSpelling, type Step } from '../chart/pitch.ts';
 import {
   barLength, BARS_STEP, LENGTH_TICKS, MAX_BARS, placedRests, restLengthFor, setBars,
   type EditorHand, type EditorLength, type EditorPiece,
-} from './model';
+} from './model.ts';
 
 export { restLengthFor };
 

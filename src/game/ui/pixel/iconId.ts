@@ -1,4 +1,4 @@
-import type { Bitmap } from './bitmap';
+import type { Bitmap } from './bitmap.ts';
 
 /**
  * The name of an icon of the application layer (d338), kept beside its pixel bitmap: `tool.close`, `icon.settings`,

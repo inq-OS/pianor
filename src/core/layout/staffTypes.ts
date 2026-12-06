@@ -1,4 +1,4 @@
-import type { Dynamic } from '../chart/dynamics';
+import type { Dynamic } from '../chart/dynamics.ts';
 /**
  * The data `layoutStaff` (`staff.ts`) returns and takes: the options, every positioned glyph, the systems, staves and bars.
  * Pure types; units are logical pixels, origin top-left, unless a field says staff spaces.

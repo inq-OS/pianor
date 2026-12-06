@@ -7,9 +7,9 @@
  * (TODO(R3) in ft_Y_17).
  */
 import { z } from 'zod';
-import { MAX_WEEKS, weekSchema } from './week';
-import { idSchema } from '../contracts';
-import { goalReached, snippetAfterLap, snippetProgressSchema, snippetSchema, startProgress, type Snippet } from './snippet';
+import { MAX_WEEKS, weekSchema } from './week.ts';
+import { idSchema } from '../contracts.ts';
+import { goalReached, snippetAfterLap, snippetProgressSchema, snippetSchema, startProgress, type Snippet } from './snippet.ts';
 
 export const MAX_ERRANDS = 8;
 /** The pictures a parent picks an errand by, the treats a token stands for, and the custom visitors (ids of the painter's pictures). */

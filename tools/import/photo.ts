@@ -9,12 +9,12 @@
  * wires it to the terminal, the file system and the Audiveris process.
  */
 import { basename, extname, join } from 'node:path';
-import type { MusicXmlResult } from '../../src/core/import/musicxml';
-import { fromChart, problemLabel, type ImportProblem } from '../../src/core/editor/fromChart';
-import { ownIdFor } from '../../src/core/editor/pieceFile';
-import { ownPieceFile } from '../../src/core/import/studio';
-import type { EditorPiece } from '../../src/core/editor/model';
-import { photoLayout, type Cleaned } from './clean';
+import type { MusicXmlResult } from '../../src/core/import/musicxml.ts';
+import { fromChart, problemLabel, type ImportProblem } from '../../src/core/editor/fromChart.ts';
+import { ownIdFor } from '../../src/core/editor/pieceFile.ts';
+import { ownPieceFile } from '../../src/core/import/studio.ts';
+import type { EditorPiece } from '../../src/core/editor/model.ts';
+import { photoLayout, type Cleaned } from './clean.ts';
 
 /** Where the sheets are looked for and where the results go (both under the gitignored `private/`). */
 export const PHOTO_IN = join('private', 'photo', 'in');

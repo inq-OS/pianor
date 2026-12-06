@@ -6,9 +6,9 @@
  * AX-3 provisional: one clean lap per step, the count in a row (TODO(R3) in ft_Y_21).
  */
 import { z } from 'zod';
-import { sliceChart, type Chart } from '../chart';
-import { pieceIdSchema } from '../contracts';
-import { handChart } from '../learn/plan';
+import { sliceChart, type Chart } from '../chart/index.ts';
+import { pieceIdSchema } from '../contracts.ts';
+import { handChart } from '../learn/plan.ts';
 
 export const SNIPPET_RULES = {
   /** The teacher's "at most this many BPM a step". */

@@ -1,6 +1,6 @@
-import type { World, WorldPoint } from '../world/world';
-import { ART_DETAIL } from './frame';
-import { pictureView } from './room';
+import type { World, WorldPoint } from '../world/world.ts';
+import { ART_DETAIL } from './frame.ts';
+import { pictureView } from './room.ts';
 
 /**
  * The grassy knoll with the bonfire place (ft_1_19.AC9, d113): the first scene on Keri, between the warden's house and the

@@ -1,17 +1,17 @@
-import { ROOM, ROOM_OBJECTS, lookThrough, wallFrame, pieceCorners, projectBounds, projectPoint, type RoomCamera, type RoomObject } from '../../../../core/layout/room';
-import type { Rect } from '../../../../core/layout/rect';
-import type { SkyPhase } from '../../../../core/sky/skyPhase';
-import { createBitmap, type Bitmap } from '../bitmap';
-import { C, PALETTE } from '../palette';
-import { colour } from '../paint/materials';
-import { bayer, noise2 } from '../paint/noise';
-import { lensPlace, outlines, paint, type Layers, type Stage } from '../paint/painter';
-import { Reducer } from '../paint/reduce';
-import { cropTogether, type Overlay } from '../pack';
-import type { Dab } from '../paint/trace';
-import { paletteFor } from '../sky/skyLooks';
-import { paintView, VIEW, type RoomPanes } from './roomView';
-import { ALL_AWAKE, FOREGROUND, PAPERS, PRESSABLE_GROUPS, DESK_WORK, PIANO_MUG_GROUP, roomSet, setFlamePhase, type RoomAwake, type RoomSet } from './roomSet';
+import { ROOM, ROOM_OBJECTS, lookThrough, wallFrame, pieceCorners, projectBounds, projectPoint, type RoomCamera, type RoomObject } from '../../../../core/layout/room.ts';
+import type { Rect } from '../../../../core/layout/rect.ts';
+import type { SkyPhase } from '../../../../core/sky/skyPhase.ts';
+import { createBitmap, type Bitmap } from '../bitmap.ts';
+import { C, PALETTE } from '../palette.ts';
+import { colour } from '../paint/materials.ts';
+import { bayer, noise2 } from '../paint/noise.ts';
+import { lensPlace, outlines, paint, type Layers, type Stage } from '../paint/painter.ts';
+import { Reducer } from '../paint/reduce.ts';
+import { cropTogether, type Overlay } from '../pack.ts';
+import type { Dab } from '../paint/trace.ts';
+import { paletteFor } from '../sky/skyLooks.ts';
+import { paintView, VIEW, type RoomPanes } from './roomView.ts';
+import { ALL_AWAKE, FOREGROUND, PAPERS, PRESSABLE_GROUPS, DESK_WORK, PIANO_MUG_GROUP, roomSet, setFlamePhase, type RoomAwake, type RoomSet } from './roomSet.ts';
 
 /**
  * The picture of the warden's room (ft_1_18.AC3): the set of `roomSet.ts` painted for a camera and an hour, then brought

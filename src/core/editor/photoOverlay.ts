@@ -6,8 +6,8 @@
  * shift moves the photo's bars against the piece's when the recognition merged or split a bar. Pure: the scene draws
  * the patches.
  */
-import type { StaffLayout } from '../layout/staffTypes';
-import type { EditorHand } from './model';
+import type { StaffLayout } from '../layout/staffTypes.ts';
+import type { EditorHand } from './model.ts';
 
 /** A staff of the straightened photo: the rows of its top and bottom line. */
 export interface PhotoStaff {

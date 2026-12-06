@@ -1,5 +1,5 @@
-import { createBitmap, type Bitmap } from '../bitmap';
-import { cropTogether, type Overlay } from '../pack';
+import { createBitmap, type Bitmap } from '../bitmap.ts';
+import { cropTogether, type Overlay } from '../pack.ts';
 
 /**
  * The motion every painted place shares, as Keri's palette is shared (generalize it as was done with colors, so that no scene
