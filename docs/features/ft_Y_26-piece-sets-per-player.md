@@ -1,7 +1,7 @@
 ---
 id: "ft_Y_26"
 title: "Piece sets per player"
-scope: "Named sets of the pieces the characters play, level by level, made on the admin's character dashboard (for example a harder set for a child who also goes to a music school, a gentler one for a child who learns alone), one set given to each player; a player meets the set's pieces in place of the device's defaults, and the teacher's cast still goes over them"
+scope: "Named sets of the pieces the characters play, level by level, made on the admin's character dashboard (for example a harder set for a student who already has lessons elsewhere, a gentler one for a student who learns alone), one set given to each player; a player meets the set's pieces in place of the device's defaults, and the teacher's cast still goes over them"
 effort: "medium"
 status: "planned: the seam is built (the cast is merged in layers, ft_1_50, d342)"
 completeness: 0
@@ -9,7 +9,7 @@ depends_on: ["ft_1_50", "ft_1_37", "core_08"]
 ---
 # ft_Y_26: Piece sets per player
 
-A future idea of the maintainer's: two children start at the same level 1 but not at the same place. One goes to a music school and would race through most level 1 pieces, so their pieces should be harder; one learns alone and starts simpler. Index: [FEATURES.md](FEATURES.md). Decision: [d342](../decisions/game.md#d342).
+Planned: two students start at the same level 1 but not at the same place. One who already has lessons elsewhere would race through most level 1 pieces, so their pieces should be harder; one who learns alone starts simpler. Index: [FEATURES.md](FEATURES.md). Decision: [d342](../decisions/game.md#d342).
 
 ## Rules (planned)
 
@@ -20,7 +20,7 @@ A future idea of the maintainer's: two children start at the same level 1 but no
 
 ## Acceptance criteria
 
-- **ft_Y_26.AC1** [human] The maintainer says whether the sets cover what the two children need before it is built.
+- **ft_Y_26.AC1** [human] The maintainer says whether the sets cover what the players need before it is built.
 
 ## Parts
 
