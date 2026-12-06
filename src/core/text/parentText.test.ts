@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { parentText } from './parentText';
 
-describe('parentText: words a parent typed, shown to the child in the game\'s lettering (ft_Y_17)', () => {
+describe('parentText: words a parent typed, shown to the student in the game\'s lettering (ft_Y_17)', () => {
   it('ft_Y_17.AC4 starts a text typed in lowercase with a capital, as every line of the game starts', () => {
     expect(parentText('make the bed')).toBe('Make the bed');
     expect(parentText('õpi noodid')).toBe('Õpi noodid');

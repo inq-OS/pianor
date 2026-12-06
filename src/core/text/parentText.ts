@@ -1,5 +1,5 @@
 /**
- * Words a parent typed (an errand's words, its prepared line), as the child sees them (ft_Y_17): the first letter a capital,
+ * Words a parent typed (an errand's words, its prepared line), as the student sees them (ft_Y_17): the first letter a capital,
  * as every line of the game starts, so a list typed in lowercase on a phone reads like the game's own lines (Estonian then
  * draws the rest in small capitals, d086). The stored text stays as typed; only what is shown changes. Leading spaces go.
  */

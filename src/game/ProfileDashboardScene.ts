@@ -340,7 +340,7 @@ export class ProfileDashboardScene extends PixelScene {
    * before going to the player list.
    */
   private askLeave(): void {
-    // the list sheet, the carrier's ask, a cash-in and the desk too: the door a child knows closes what they look at
+    // the list sheet, the carrier's ask, a cash-in and the desk too: the door the student knows closes what they look at
     if (this.tug || this.talk || this.introStage || this.cardOpen || this.standOpen || this.kiurOpen || this.sheetOpen || this.carrierLine?.ask || this.cashIn || this.deskBoard) return this.back();
     if (!this.leaveOpen) this.showLeave(true);
   }
@@ -1159,7 +1159,7 @@ export class ProfileDashboardScene extends PixelScene {
     }
     if (!this.sys.isActive() || visit !== this.worldVisit) return;
     await this.openDesk();
-    // the list lies open on the desk: its words and its boxes to tick, the first thing the child sees
+    // the list lies open on the desk: its words and its boxes to tick, the first thing the student sees
     if (this.deskBoard) this.showSheet(true);
   }
 
@@ -1396,7 +1396,7 @@ export class ProfileDashboardScene extends PixelScene {
     const board = this.deskBoard;
     if (!board) return [];
     const l = deskBoardLayout({ w: this.px.width, h: this.mainRows }, this.cornerStrip.rows + 2);
-    // a press beside the papers does nothing, so a child pressing about the desk never loses it; the corner door and Esc close it
+    // a press beside the papers does nothing, so a student pressing about the desk never loses it; the corner door and Esc close it
     this.root.add(this.add.rectangle(0, 0, this.px.width, this.px.height, 0x000000, 0).setOrigin(0, 0).setInteractive());
     this.fineImage(l.panel.x * ART_DETAIL, l.panel.y * ART_DETAIL, deskPicture(l, board.open !== null, board.notices.length)).setName('deskBoard');
     const centred = (r: Rect, b: Bitmap, name: string) => this.fineImage(r.x * ART_DETAIL + Math.floor((r.w * ART_DETAIL - b.width) / 2), r.y * ART_DETAIL + Math.floor((r.h * ART_DETAIL - b.height) / 2), b).setName(name);
