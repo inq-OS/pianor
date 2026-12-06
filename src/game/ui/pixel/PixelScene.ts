@@ -26,7 +26,7 @@ import { DESK_PALETTE, paintBeam, paintDesk } from './paint/desk';
 import { paintedOnce } from './paintedOnce';
 import { CARD_PALETTE, RIBBON_TAIL, paintCard, paintRibbon } from './paint/card';
 import { PARCHMENT_SCROLL_PALETTE, PARCHMENT_SHADOW, paintParchmentScroll, parchmentScrollFrame } from './paint/parchmentScroll';
-import { BOOK_PALETTE, PAGE_TURN, REGISTER_PALETTE, pageCorners, paintBook, paintFolio, paintPageTurn } from './paint/book';
+import { BOOK_PALETTE, PAGE_TURN, pageCorners, paintBook, paintFolio, paintPageTurn } from './paint/book';
 import { RULING_PALETTE, inkField, paintRuling } from './paint/register';
 import { REGISTER, registerLayout, type RegisterLayout } from '../../../core/layout/register';
 import { bookPages } from '../../../core/layout/bookPages';
@@ -509,6 +509,8 @@ export abstract class PixelScene extends Phaser.Scene {
    * (the beam's texts) is drawn.
    */
   protected inkWriting = false;
+  /** Whether this drawing is one of the teacher's plain pages (`register`, d145): the toolbar then sits on a flat bar. */
+  private plainPage = false;
 
   /**
    * A card of parchment laid on the desk (`paint/card.ts`) over `rect` (layout cells), drawn where it is called: call it
@@ -668,17 +670,19 @@ export abstract class PixelScene extends Phaser.Scene {
   }
 
   /**
-   * The teacher's register (d145): the song book bound in green cloth, laid over the whole main area, and what is
-   * written from here on in ink. Returns its pages, for what is written in it.
+   * The teacher's pages (d145): a plain cream ground over the whole main area, two columns to write in, and what is
+   * written from here on in ink. No book: the art is for the children's screens. Returns the columns.
    */
   protected register(): RegisterLayout {
     const layout = registerLayout(this.px.width, this.mainRows);
-    const { book } = layout;
-    const pages = bookPages(book);
-    this.bookShown = { book, pages: [pages.left, pages.right] };
-    const w = book.w * ART_DETAIL, h = book.h * ART_DETAIL, below = this.bookBelow(book);
-    this.fineImage(book.x * ART_DETAIL, book.y * ART_DETAIL, paintedOnce(`book:${w}x${h}+${below}`, () => paintBook(w, h, below)), REGISTER_PALETTE);
+    const { book, left, right, top, bottom } = layout;
+    this.bookShown = { book, pages: [{ x: left.x, y: top, w: left.w, h: bottom - top }, { x: right.x, y: top, w: right.w, h: bottom - top }] };
+    // a plain ground of the application layer (d145, d338): no book, no cloth, the whole main area for the teacher's work
+    const ground = createBitmap(this.px.width, this.mainRows);
+    ground.pixels.fill(C.cream);
+    this.root.add(new PixelImage(this, 0, 0, ground));
     this.inkWriting = true;
+    this.plainPage = true;
     return layout;
   }
 
@@ -693,29 +697,27 @@ export abstract class PixelScene extends Phaser.Scene {
   }
 
   /**
-   * The register's ruling (`paint/register.ts`) between `top` and `bottom` (layout cells): a faint line under each of
-   * `rows` across both pages, the column rules at `columns`, the red margin at `margin`. Call it after `register`.
+   * The pages' table rules (`paint/register.ts`) between `top` and `bottom` (layout cells): a faint line under each of
+   * `rows` across both columns, the column rules at `columns`. Call it after `register`.
    */
-  protected ruling(layout: RegisterLayout, rows: readonly number[], columns: readonly number[], margin: number | null, top: number, bottom: number): void {
+  protected ruling(layout: RegisterLayout, rows: readonly number[], columns: readonly number[], top: number, bottom: number): void {
     const { book, left, right } = layout;
     const fine = (v: number) => v * ART_DETAIL;
     const w = fine(book.w), h = fine(book.h);
     const ruling = {
       rows: rows.map((y) => fine(y - book.y)), from: fine(left.x - book.x - 4), to: fine(right.x + right.w - book.x + 2),
       gutter: [fine(left.x + left.w - book.x + 2), fine(right.x - book.x - 3)] as const,
-      margin: margin === null ? null : fine(margin - book.x), columns: columns.map((x) => fine(x - book.x)), top: fine(top - book.y), bottom: fine(bottom - book.y),
+      columns: columns.map((x) => fine(x - book.x)), top: fine(top - book.y), bottom: fine(bottom - book.y),
     };
     this.fineImage(fine(book.x), fine(book.y), paintRuling(w, h, ruling), RULING_PALETTE);
   }
 
   /**
-   * The register's ruling from the line at `first` (layout cells) to the book's foot: a rule over that line and under every
-   * line the pages hold, so no page of the register is left bare (the art review). The row of the last line.
+   * The row of the last ruled line a page holds from the line at `first` (layout cells) to its foot. Nothing is drawn: the
+   * plain pages (d145) rule only their tables, not the empty lines under them.
    */
   protected ruleToFoot(layout: RegisterLayout, first: number): number {
     const lines = Math.max(1, Math.floor((layout.bottom - first) / REGISTER.row));
-    const rules = Array.from({ length: lines + 1 }, (_, i) => first + i * REGISTER.row - 2);
-    this.ruling(layout, rules, [], null, first - 2, rules[lines]!);
     return first + (lines - 1) * REGISTER.row;
   }
 
@@ -1409,8 +1411,12 @@ export abstract class PixelScene extends Phaser.Scene {
     const context = contextOf(this);
     const width = this.px.width;
     const top = -FRAME_ROWS;
-    // the beam the toolbar is on, its dark underside where the vine was
-    this.fineImage(0, top * ART_DETAIL, paintedOnce(`beam:${width}`, () => paintBeam(width * ART_DETAIL, FRAME_ROWS * ART_DETAIL, VINE_ROWS * ART_DETAIL)), DESK_PALETTE);
+    // the beam the toolbar is on, its dark underside where the vine was; over the teacher's plain pages a flat bar (d145)
+    if (this.plainPage) {
+      const bar = createBitmap(width, FRAME_ROWS);
+      bar.pixels.fill(C.panelDark);
+      this.root.add(new PixelImage(this, 0, top, bar));
+    } else this.fineImage(0, top * ART_DETAIL, paintedOnce(`beam:${width}`, () => paintBeam(width * ART_DETAIL, FRAME_ROWS * ART_DETAIL, VINE_ROWS * ART_DETAIL)), DESK_PALETTE);
     const itemWidth = (item: ToolbarItem) => (item.iconOnly && item.icon ? TOOLBAR_ICON_WIDTH : undefined) ?? item.width ?? Math.max(TOOLBAR_ICON_WIDTH, measure(drawnText(item.label)) + 10 + (item.icon ? item.icon.width + 3 : 0));
     const isSettings = this.scene.key === 'settings';
     const player = this.playerTexts();
@@ -2342,6 +2348,7 @@ export abstract class PixelScene extends Phaser.Scene {
     this.backAction = null;
     this.root = this.add.container(0, view.top * view.scale).setScale(this.px.scale);
     this.inkWriting = false;
+    this.plainPage = false;
     this.loading = false;
     this.draw();
     this.inkWriting = false;

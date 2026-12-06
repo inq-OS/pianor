@@ -147,7 +147,7 @@ export class TeacherScene extends PixelScene {
     const lines = slice.paged ? fit.paged : fit.single;
     const rules = Array.from({ length: lines + 1 }, (_, i) => first + i * REGISTER.row - 2);
     // the red margin runs between the status dots and the names, clear of both
-    this.ruling(book, rules, [at.deadline - COLUMN.rule, ...at.rules, at.end + COLUMN.rule - 1], at.piece - 2, below, first + lines * REGISTER.row - 2);
+    this.ruling(book, rules, [at.deadline - COLUMN.rule, ...at.rules, at.end + COLUMN.rule - 1], below, first + lines * REGISTER.row - 2);
     rows.forEach(({ status, cells }, i) => {
       const y = first + i * REGISTER.row;
       this.fineImage((left.x - 1) * 2, y * 2, inkDot(SWATCH_COLOUR[status.colour], DOT.fine));

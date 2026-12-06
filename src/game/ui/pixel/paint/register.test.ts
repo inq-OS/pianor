@@ -1,41 +1,20 @@
 import { describe, expect, it } from 'vitest';
 import { HAT, hatPicture } from '../menuArt';
 import { C } from '../palette';
-import { BOOK_PALETTE, REGISTER_PALETTE, paintBook } from './book';
 import { RING_PAD, RULING_PALETTE, inkDot, inkField, inkRing, paintRuling } from './register';
 
-/** The teacher's register and the academic hat (d145). */
-describe('the teacher\'s register', () => {
-  it('is the song book bound in green: the same places, another cover', () => {
-    expect(REGISTER_PALETTE).toHaveLength(BOOK_PALETTE.length);
-    const book = paintBook(300, 160);
-    const cover = book.pixels[2 * 300 + 150]!;
-    // the cover's place is green in the register and blue in the song book; the pages are the same
-    const green = REGISTER_PALETTE[cover]!, blue = BOOK_PALETTE[cover]!;
-    expect((green >> 8) & 255).toBeGreaterThan(green >> 16);
-    expect(blue & 255).toBeGreaterThan((blue >> 8) & 255);
-    const page = book.pixels[80 * 300 + 70]!;
-    expect(REGISTER_PALETTE[page]).toBe(BOOK_PALETTE[page]);
-  });
-
-  it('rules its rows across both pages but not the gutter, and its margin and columns down the page', () => {
-    const ruling = paintRuling(200, 100, { rows: [40, 60], from: 10, to: 190, gutter: [95, 105], margin: 20, columns: [150], top: 30, bottom: 70 });
+/** The teacher's plain pages and the academic hat (d145). */
+describe('the teacher\'s pages', () => {
+  it('rules its rows straight across both columns but not the gap between them, and its columns down the page', () => {
+    const ruling = paintRuling(200, 100, { rows: [40, 60], from: 10, to: 190, gutter: [95, 105], columns: [150], top: 30, bottom: 70 });
     const at = (x: number, y: number) => ruling.pixels[y * 200 + x]!;
     const row = (y: number, from: number, to: number) => Array.from({ length: to - from }, (_, i) => at(from + i, y));
-    expect(row(40, 30, 90).filter((p) => p === 1).length).toBeGreaterThan(40);
+    expect(row(40, 10, 95).every((p) => p === 1)).toBe(true);
+    expect(row(40, 106, 191).every((p) => p === 1)).toBe(true);
     expect(row(40, 96, 105).every((p) => p === 0)).toBe(true);
-    expect(row(50, 0, 200).filter((p) => p !== 0)).toEqual(expect.arrayContaining([2, 1]));
-    expect(Array.from({ length: 41 }, (_, i) => at(20, 30 + i)).filter((p) => p === 2).length).toBeGreaterThan(25);
-    expect(at(20, 20)).toBe(0);
+    expect(Array.from({ length: 41 }, (_, i) => at(150, 30 + i)).every((p) => p === 1)).toBe(true);
+    expect(at(150, 20)).toBe(0);
     expect(ruling.pixels.every((p) => p < RULING_PALETTE.length)).toBe(true);
-  });
-
-  it('lets a row dip with the page where it bows down into the gutter, and runs straight elsewhere', () => {
-    const ruling = paintRuling(200, 100, { rows: [40], from: 10, to: 190, gutter: [95, 105], margin: null, columns: [], top: 30, bottom: 70 });
-    const inked = (x: number) => [38, 39, 40, 41, 42, 43, 44].filter((y) => ruling.pixels[y * 200 + x] !== 0);
-    // a hand's width from the gutter the row is where it was ruled; at the gutter's edge it has sunk with the page
-    expect(Array.from({ length: 40 }, (_, i) => inked(30 + i)).flat().every((y) => y === 40)).toBe(true);
-    expect(Math.max(...[92, 93, 94, 106, 107, 108].flatMap(inked))).toBeGreaterThan(40);
   });
 
   it('draws a box to write in by hand: open corners, its ink red while it is the one being written in', () => {
