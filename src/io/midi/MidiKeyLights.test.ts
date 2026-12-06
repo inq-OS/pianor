@@ -18,10 +18,10 @@ function lit() {
 }
 
 describe('the real key lights (ft_Y_06 rule 10)', () => {
-  it('ft_Y_06.AC4 lights a key on the EZ-220 as a note-on on channel 0 at velocity 0, which lights with no sound', () => {
+  it('ft_Y_06.AC4 lights a key on the EZ-220 as a note-on on channel 0 at velocity 1, which lights with no sound', () => {
     const { lights, out } = lit();
     lights.setLitKeys([60, 64]);
-    expect(out.sent).toEqual([[0x90, 60, 0], [0x90, 64, 0]]);
+    expect(out.sent).toEqual([[0x90, 60, 1], [0x90, 64, 1]]);
     expect(lights.onDevice()).toBe(true);
   });
 
@@ -34,26 +34,26 @@ describe('the real key lights (ft_Y_06 rule 10)', () => {
     const { lights, out } = lit();
     lights.setLitKeys([60]);
     lights.setLitKeys([60, 64]);
-    expect(out.sent).toEqual([[0x90, 60, 0], [0x90, 64, 0]]);
+    expect(out.sent).toEqual([[0x90, 60, 1], [0x90, 64, 1]]);
   });
 
-  it('darkens a key with a note-off and All Notes Off on the light channel only, then lights again the keys that stay', () => {
+  it('darkens a key with a note-off on the light channel and leaves the keys that stay lit alone', () => {
     const { lights, out } = lit();
     lights.setLitKeys([60, 64]);
     out.sent.length = 0;
     lights.setLitKeys([64, 67]);
-    expect(out.sent).toEqual([[0x80, 60, 0], [0xb0, 123, 0], [0x90, 64, 0], [0x90, 67, 0]]);
+    expect(out.sent).toEqual([[0x80, 60, 0], [0x90, 67, 1]]);
   });
 
   it('ft_Y_06.AC12 darkens every lit key when the lights are cleared or the keyboard goes', () => {
     const { lights, out } = lit();
     lights.setLitKeys([60, 64]);
     lights.setLitKeys([]);
-    expect(out.sent.slice(2)).toEqual([[0x80, 60, 0], [0x80, 64, 0], [0xb0, 123, 0]]);
+    expect(out.sent.slice(2)).toEqual([[0x80, 60, 0], [0x80, 64, 0]]);
     lights.setLitKeys([62]);
     out.sent.length = 0;
     lights.attach(null, null);
-    expect(out.sent).toEqual([[0x80, 62, 0], [0xb0, 123, 0]]);
+    expect(out.sent).toEqual([[0x80, 62, 0]]);
     expect(lights.onDevice()).toBe(false);
   });
 

@@ -16,7 +16,7 @@ The player can turn helps off (or on) and gets a reward modifier for it.
 2. Each help costs or pays a factor on XP: less help, more reward. The factors are content (a JSON file), not code, so they can be tuned.
 3. The modifiers in force are saved with every play (core_04), so a stat is read together with how it was reached.
 4. A help costs reward: its factor is below 1.0 and above 0, so a play with helps still earns XP but less (AX-1; matches `modifiers.json`). Nothing earned is ever taken away (AX-1.1).
-5. **Key lighting:** the EZ-220 can light a key (notes on MIDI channel 0 at velocity 0 light keys with no sound, verified, see `docs/hardware-notes.md`). Playing with the lighting disabled earns a **1.10x** XP modifier (a start value in the table). When it is on, it is the hint of ft_Y_06. The factor applies only when the keyboard is real and lighting would have been available: the chosen device lights keys, and a teaching run offered it (ft_Y_06 rules 5 to 8, d336, d337); a run where the teacher did not offer it earns no bonus for playing without it.
+5. **Key lighting:** the EZ-220 can light a key (notes on MIDI channel 0 at velocity 1 light keys with no sound, verified, see `docs/hardware-notes.md`). Playing with the lighting disabled earns a **1.10x** XP modifier (a start value in the table). When it is on, it is the hint of ft_Y_06. The factor applies only when the keyboard is real and lighting would have been available: the chosen device lights keys, and a teaching run offered it (ft_Y_06 rules 5 to 8, d336, d337); a run where the teacher did not offer it earns no bonus for playing without it.
 
 ## Acceptance criteria
 
