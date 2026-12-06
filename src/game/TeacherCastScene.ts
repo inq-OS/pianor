@@ -218,7 +218,7 @@ export class TeacherCastScene extends TeacherPage {
       }).setActive(piece.chart.id === current);
     });
     const rules = Array.from({ length: lines + 1 }, (_, i) => first + i * REGISTER.row - 2);
-    this.ruling(book, rules, [], null, first - 2, first + lines * REGISTER.row - 2);
+    this.ruling(book, rules, [], first - 2, first + lines * REGISTER.row - 2);
     if (slice.paged) this.pager(slice, (next) => { this.picking = next; this.redraw(); });
   }
 

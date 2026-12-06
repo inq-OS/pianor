@@ -111,7 +111,7 @@ An entry says only what holds now (d151): a later decision that changes one rewr
 | [d142](art.md#d142) | Figures are built on one template character, a layered body with states, assembled per character or generated from a feature set | ft_1_24, ft_1_22 |
 | [d143](stack.md#d143) | Painted pictures load per picture and hour when a scene shows them, as packed text in their own files | ft_1_24 |
 | [d144](art.md#d144) | The template character is cast on MI2's grid: 2 x 2 fine-pixel blocks, no outline, five-tone ramps, lit by the scene's hour | ft_1_24, ft_1_21 |
-| [d145](art.md#d145) | The teacher's screens are written in a green school register, and the academic hat is a painted mortarboard on the menu's scroll | ft_1_26, ft_1_07 |
+| [d145](art.md#d145) | The teacher's screens are plain application pages, and the academic hat is a painted mortarboard on the menu's scroll | ft_1_26, ft_1_07 |
 | [d147](workflow.md#d147) | Unfinished work merges early behind a flag that is off by default instead of waiting on a long branch |  |
 | [d151](workflow.md#d151) | Docs say only what is relevant: the current state, what is planned or partly built, and future or shelved ideas still wanted; anything else is deleted with no trace |  |
 | [d152](workflow.md#d152) | Decisions are kept as one short entry each in seven ledgers by area, not one file each |  |

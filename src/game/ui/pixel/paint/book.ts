@@ -37,15 +37,6 @@ const RIBBON = SILK[0]!;
  */
 export const BOOK_PALETTE: readonly number[] = [0x000000, ...COVER, ...BRASS, ...PAGE, ...SILK.flat(), ...WORN];
 
-/**
- * The teacher's register (d145): the same book bound in bottle-green cloth, as an old school register is. Its
- * places are the song book's, so one painted book takes either palette.
- */
-/** The register's worn leather, green gone grey, as many tones as the song book's so the places match. */
-const REGISTER_WORN_RUN = fineRun([0x101a12, 0x22301f, 0x3a4a36, 0x56664f, 0x76866c] as const, 5);
-const REGISTER_WORN = WORN.map((_, i) => REGISTER_WORN_RUN[Math.round((i * (REGISTER_WORN_RUN.length - 1)) / Math.max(1, WORN.length - 1))]!);
-const REGISTER_COVER_TONES = [0x061208, 0x0e2814, 0x1a4222, 0x2a5c30, 0x3e7842] as const;
-export const REGISTER_PALETTE: readonly number[] = [0x000000, ...fineRun(REGISTER_COVER_TONES, 4), ...BRASS, ...PAGE, ...SILK.flat(), ...REGISTER_WORN];
 const SILK_FIRST = SILK.map((_, i) => 1 + COVER.length + BRASS.length + PAGE.length + SILK.slice(0, i).reduce((n, run) => n + run.length, 0));
 const FIRST = { cover: 1, brass: 1 + COVER.length, page: 1 + COVER.length + BRASS.length, ribbon: SILK_FIRST[0]!, worn: 1 + COVER.length + BRASS.length + PAGE.length + SILK.flat().length } as const;
 /** The book's ink (its darkest page tone) and the ink's softer edge, for what is painted on its pages. */

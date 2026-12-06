@@ -1,18 +1,19 @@
 import { describe, expect, it } from 'vitest';
-import { bookPages } from './bookPages';
 import { flowLine, placeColumns, REGISTER, registerLayout, registerRows } from './register';
 
-/** The teacher's register (d145): an open book across the screen, names on the left page and marks on the right. */
+/** The teacher's pages (d145): plain application pages, two columns across the main area, no book. */
 describe('registerLayout', () => {
-  it('lays the book over the main area and writes only on its pages, clear of the cover, the torn edge and the gutter', () => {
+  it('lays two columns over the whole main area with a narrow margin and gutter, no room lost to a picture', () => {
     const r = registerLayout(320, 157);
     expect(r.book).toEqual({ x: REGISTER.side, y: REGISTER.top, w: 320 - 2 * REGISTER.side, h: 157 - REGISTER.top - 1 });
     expect(r.mid).toBe(160);
-    const { left, right } = bookPages(r.book);
-    expect(r.left).toEqual({ x: left.x, w: left.w });
-    expect(r.right).toEqual({ x: right.x, w: right.w });
-    expect(r.top).toBe(left.y);
-    expect(r.bottom).toBe(left.y + left.h);
+    expect(r.left).toEqual({ x: REGISTER.margin, w: 160 - REGISTER.margin - REGISTER.gutter / 2 });
+    expect(r.right).toEqual({ x: 160 + REGISTER.gutter / 2, w: 160 - REGISTER.margin - REGISTER.gutter / 2 });
+    expect(r.top).toBe(REGISTER.top + 4);
+    expect(r.bottom).toBe(157 - 4);
+    // the columns use most of the screen
+    expect(r.left.w + r.right.w).toBeGreaterThan(0.9 * 320);
+    expect(r.bottom - r.top).toBeGreaterThan(0.9 * 157);
   });
 
   it('keeps whole cells on an odd width', () => {

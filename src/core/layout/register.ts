@@ -1,15 +1,17 @@
-import { bookPages } from './bookPages';
 import type { Rect } from './rect';
 
 /**
- * The teacher's register (d145): her screens are written in an old school
- * register lying open across the screen, the names and dates on the left page and the marks on the right, as a class
- * register is kept. Pure: the scenes measure their words and draw what this places. Layout cells.
+ * The teacher's pages (d145): plain pages of the application layer (d338), no painted book; the names and dates in the left
+ * column and the marks in the right, as a class register is kept, over the whole main area. Pure: the scenes measure their
+ * words and draw what this places. Layout cells.
  */
 export const REGISTER = {
-  /** The book's cover from the screen's side and from the main area's top; where its pages are written is `bookPages`. */
+  /** The page's ground from the screen's side and from the main area's top. */
   side: 1,
   top: 1,
+  /** The columns from the screen's side, and the room between them. */
+  margin: 8,
+  gutter: 12,
   /** A ruled line of the table, and the room a pager takes at the foot. */
   row: 13,
   pager: 14,
@@ -21,30 +23,30 @@ export interface Page {
 }
 
 export interface RegisterLayout {
-  /** The book, cover and all. */
+  /** The page's ground. */
   readonly book: Rect;
-  /** The gutter's x, and where writing may go on each page. */
+  /** The gutter's x, and where writing may go in each column. */
   readonly mid: number;
   readonly left: Page;
   readonly right: Page;
-  /** The first row under the book's top edge that may be written on, and the last one above its foot. */
+  /** The first row that may be written on, and the last one. */
   readonly top: number;
   readonly bottom: number;
 }
 
 /** The register over a main area `width` by `height` (its top at 0). */
 export function registerLayout(width: number, height: number): RegisterLayout {
-  const { side, top } = REGISTER;
+  const { side, top, margin, gutter } = REGISTER;
   const book = { x: side, y: top, w: width - 2 * side, h: height - top - 1 };
-  // written only on the pages, clear of the cover, the stack of leaves, the torn edge and the gutter (`bookPages`)
-  const { left, right } = bookPages(book);
+  const mid = Math.floor(width / 2);
+  const half = Math.floor(gutter / 2);
   return {
     book,
-    mid: Math.floor(width / 2),
-    left: { x: left.x, w: left.w },
-    right: { x: right.x, w: right.w },
-    top: left.y,
-    bottom: left.y + left.h,
+    mid,
+    left: { x: margin, w: mid - margin - half },
+    right: { x: mid + half, w: width - margin - mid - half },
+    top: top + 4,
+    bottom: height - 4,
   };
 }
 

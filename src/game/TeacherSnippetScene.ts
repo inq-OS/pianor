@@ -164,7 +164,7 @@ export class TeacherSnippetScene extends PixelScene {
       });
     });
     const rules = Array.from({ length: lines + 1 }, (_, i) => first + i * REGISTER.row - 2);
-    this.ruling(book, rules, [], null, first - 2, first + lines * REGISTER.row - 2);
+    this.ruling(book, rules, [], first - 2, first + lines * REGISTER.row - 2);
     if (slice.paged) this.pager(slice, (page) => startScene(this, 'teacherSnippet', { player: this.start.player, page }));
   }
 
