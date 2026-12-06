@@ -168,7 +168,7 @@ export interface MenuItem {
   shortcut?: string;
   /** Shows (true) and takes away (false) what picking the choice would do, while the pointer rests on it (d286). */
   preview?: (on: boolean) => void;
-  /** A pick changes a setting and leaves the bubble open on the same ring, its pictures drawn again (d324: a group of settings). `onPick` then returns when the change is done. */
+  /** A pick changes a setting and leaves the bubble open on the same ring, its pictures drawn again (d282: a group of settings). `onPick` then returns when the change is done. */
   stay?: boolean;
   onPick: () => unknown;
 }

@@ -203,7 +203,7 @@ export class KeriMapScene extends PixelScene {
     this.button({ ...rectCentre(house), label: t('map.house'), picture: createBitmap(house.w, house.h), onClick: () => this.back() });
     this.spots = { house };
     // the open scenes (ft_1_19.AC2, d113: every one built and not closed): a clear button over each one's painted place;
-    // a shut one is a button too, whose name says it is not open yet, on hover and on a press (d311)
+    // a shut one is a button too, whose name says it is not open yet, on hover and on a press (d113)
     const open = openScenes(KERI.scenes ?? [], fullAccess(this));
     for (const scene of PLAN.scenes) {
       const target = SCENE_SCREENS[scene.id];

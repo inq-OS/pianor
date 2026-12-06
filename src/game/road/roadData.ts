@@ -11,7 +11,8 @@ import type { GameContext } from '../context';
 import type { Curriculum } from '../../core/curriculum/curriculum';
 import { teacherStatuses } from '../teacher/teacherStatuses';
 import { SHIPPED_PLANS } from './shippedPlans';
-import { nodeName } from './nodeName';
+import { nodeName, type OwnLessonNames } from './nodeName';
+import type { LessonSource } from '../../core/lessons/source';
 import { t } from '../../core/text/strings';
 import { LESSONS, TEST_SPECS } from '../lessonContent';
 import { cardTopics } from '../../core/recall/recall';
@@ -23,6 +24,8 @@ export interface RoadData {
   readonly today: string;
   /** The nodes the opened assignments give the player (`assignedNodes`), for the telephone and Kiur (core_16 rule 6). */
   readonly assigned: readonly AssignedNode[];
+  /** The teacher's own lessons (the studio's, ft_1_43.AC7), which the road's lesson nodes may name. */
+  readonly ownLessons: readonly LessonSource[];
 }
 
 /** Each plan's road by the plan's id. */
@@ -67,12 +70,12 @@ export function roadsOf(input: RoadInput, curriculum: Curriculum | null = input.
   return playerRoads({ curriculum, shipped: SHIPPED_PLANS, who: { id: input.id }, today, medals: input.knowledge.medals, piecesDone: input.piecesDone, tests, cards });
 }
 
-/** Reads the active player's road (ft_1_45). */
-export async function loadRoad(context: Pick<GameContext, 'profiles' | 'pieces'>): Promise<RoadData> {
-  const input = await readRoadInput(context, context.profiles.profile.id);
+/** Reads the active player's road (ft_1_45), with the teacher's own lessons it may hold. */
+export async function loadRoad(context: Pick<GameContext, 'profiles' | 'pieces' | 'teacher'>): Promise<RoadData> {
+  const [input, ownLessons] = await Promise.all([readRoadInput(context, context.profiles.profile.id), context.teacher.lessons().catch(() => [])]);
   const roads = roadsOf(input);
   const assigned = input.curriculum === null ? [] : assignedNodes(input.curriculum, new Map(roads.map((r) => [r.plan.id, r.plan])), { id: input.id }, input.today);
-  return { roads, knowledge: input.knowledge, today: input.today, assigned };
+  return { roads, knowledge: input.knowledge, today: input.today, assigned, ownLessons };
 }
 
 /** The world's items with the prizes the road's milestones have earned added (core_16 rule 4), only items the game knows. */
@@ -84,7 +87,7 @@ export function itemsWithPrizes(roads: readonly PlayerRoad[], items: readonly st
  * For each prize the roads have earned, what was played to earn it (AX-2.2), for the backpack's tooltip: the nodes its
  * milestone needed, a group by the nodes it holds, named as on the road.
  */
-export function prizesEarnedBy(roads: readonly PlayerRoad[], pieces: Pick<GameContext['pieces'], 'find'>): Map<string, string> {
+export function prizesEarnedBy(roads: readonly PlayerRoad[], pieces: Pick<GameContext['pieces'], 'find'>, own: OwnLessonNames = []): Map<string, string> {
   const out = new Map<string, string>();
   for (const { plan, road } of roads) {
     const held = (id: string): string[] => {
@@ -93,7 +96,7 @@ export function prizesEarnedBy(roads: readonly PlayerRoad[], pieces: Pick<GameCo
     };
     for (const prize of earnedPrizes(plan, road)) {
       if (out.has(prize.prize)) continue;
-      const names = prize.earnedBy.flatMap(held).filter((id) => plan.nodes.find((n) => n.id === id)?.kind !== 'milestone').map((id) => nodeName(plan, id, pieces));
+      const names = prize.earnedBy.flatMap(held).filter((id) => plan.nodes.find((n) => n.id === id)?.kind !== 'milestone').map((id) => nodeName(plan, id, pieces, own));
       out.set(prize.prize, [...new Set(names)].join(', '));
     }
   }
@@ -105,10 +108,10 @@ export function prizesEarnedBy(roads: readonly PlayerRoad[], pieces: Pick<GameCo
  * (the suggested node's, or a test's when the test on a link comes first); null when no road has one. The teacher's pieces
  * (the default plan) are offered by the telephone and Kiur's reminders already, so only a plan of lessons and tests is.
  */
-export function roadOffer(roads: readonly PlayerRoad[], pieces: Pick<GameContext['pieces'], 'find'>): { road: PlayerRoad; name: string } | null {
+export function roadOffer(roads: readonly PlayerRoad[], pieces: Pick<GameContext['pieces'], 'find'>, own: OwnLessonNames = []): { road: PlayerRoad; name: string } | null {
   for (const r of roads) {
     if (r.plan.id === DEFAULT_PLAN_ID) continue;
-    if (r.road.suggested !== null) return { road: r, name: nodeName(r.plan, r.road.suggested, pieces) };
+    if (r.road.suggested !== null) return { road: r, name: nodeName(r.plan, r.road.suggested, pieces, own) };
     if (r.road.suggestedTest !== null) return { road: r, name: t('road.test') };
   }
   return null;

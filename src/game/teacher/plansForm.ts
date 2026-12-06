@@ -1,6 +1,8 @@
 import type { DayString } from '../../core/contracts';
 import type { Assignment, Grading } from '../../core/plans/assignment';
-import { shiftDay } from '../../core/plans/give';
+import type { Curriculum } from '../../core/curriculum/curriculum';
+import { giveAssignment, shiftDay } from '../../core/plans/give';
+import { giveOwnLesson, OWN_LESSONS_PLAN } from '../../core/plans/ownLessons';
 
 /**
  * The assignment the teacher's Plans page is writing (core_16 rule 6): the plan, the day it opens, the due day, the priority
@@ -8,6 +10,8 @@ import { shiftDay } from '../../core/plans/give';
  */
 export interface PlanDraft {
   readonly plan: string;
+  /** A teacher's own lesson given alone (ft_1_43.AC7): `plan` is then the plan of the teacher's lessons. */
+  readonly lesson?: string;
   readonly opens: DayString;
   readonly due: DayString | null;
   readonly priority: number;
@@ -19,6 +23,11 @@ export type PlanField = 'opens' | 'due' | 'priority';
 /** The steps of a day field and of the priority. */
 export const DAY_STEPS: readonly number[] = [-7, -1, 1, 7];
 export const PRIORITY_STEPS: readonly number[] = [-1, 1];
+
+/** A draft giving the teacher's own lesson `lesson` alone (ft_1_43.AC7), with the same first values as a plan's. */
+export function newLessonDraft(lesson: string, today: DayString): PlanDraft {
+  return { ...newPlanDraft(OWN_LESSONS_PLAN, today), lesson };
+}
 
 /** `AX-3 provisional:` a new assignment opens today, with no due day, priority 5 (the middle of 1 to 10) and graded by medal. */
 export function newPlanDraft(plan: string, today: DayString): PlanDraft {
@@ -46,9 +55,15 @@ export function stepPlanDraft(draft: PlanDraft, field: PlanField, by: number, to
   }
 }
 
-/** The draft as the assignment of its whole plan to `player`. */
+/** The draft as the assignment of its whole plan to `player`, or of its lesson's node when it gives a lesson. */
 export function draftAssignment(draft: PlanDraft, player: string): Assignment {
   return {
-    plan: draft.plan, players: [player], opens: draft.opens, ...(draft.due !== null ? { due: draft.due } : {}), priority: draft.priority, grading: draft.grading,
+    plan: draft.plan, ...(draft.lesson !== undefined ? { node: draft.lesson } : {}), players: [player], opens: draft.opens, ...(draft.due !== null ? { due: draft.due } : {}), priority: draft.priority, grading: draft.grading,
   };
+}
+
+/** The curriculum with the draft given to `player`: its plan's assignment, or its lesson put on the plan of the teacher's lessons. */
+export function giveDraft(curriculum: Curriculum, draft: PlanDraft, player: string): Curriculum {
+  if (draft.lesson === undefined) return giveAssignment(curriculum, draftAssignment(draft, player));
+  return giveOwnLesson(curriculum, draft.lesson, { players: [player], opens: draft.opens, ...(draft.due !== null ? { due: draft.due } : {}), priority: draft.priority, grading: draft.grading });
 }

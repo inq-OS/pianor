@@ -125,7 +125,7 @@ export class RoadScene extends PixelScene {
   private nameOf(node: RoadLayoutNode): string {
     const plan = this.roadData?.roads[this.plan]?.plan;
     if (node.kind === 'group' && node.count) return t('road.group', { done: node.count.done, of: node.count.of });
-    return plan ? nodeName(plan, node.id, contextOf(this).pieces) : node.id;
+    return plan ? nodeName(plan, node.id, contextOf(this).pieces, this.roadData?.ownLessons) : node.id;
   }
 
   private medals(layout: RoadLayout): Record<string, number> {

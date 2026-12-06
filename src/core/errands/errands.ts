@@ -2,7 +2,7 @@
  * Errands from home (ft_Y_17, d313): a parent's list of real-life errands, the states each errand goes through, the carrier who
  * brings the list, the prize a finished list pays, cash-in requests and the history of errand coins. The game and the parent's
  * page both change the book only through these rules; the local servers only store it (`homeFile.ts`). Errands never give XP
- * and touch nothing in play (AX-0, d267). Pure.
+ * and touch nothing in play (AX-0, d098). Pure.
  * AX-3 provisional: at most 8 errands a list, one open list per player, an errand coin worth 50 cents by default
  * (TODO(R3) in ft_Y_17).
  */

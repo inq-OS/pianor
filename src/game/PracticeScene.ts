@@ -1911,7 +1911,7 @@ export class PracticeScene extends PixelScene {
       : null;
     // the intro's scripted lesson keeps only the worn hints
     if (this.intro) return [null, null, null, null, null, light, names, fingers];
-    // one ring of eight (d324): 0 to 3 as before, 4 the rare tools, 5 the staff's look (a group of settings, its choices on
+    // one ring of eight (d282): 0 to 3 as before, 4 the rare tools, 5 the staff's look (a group of settings, its choices on
     // the outer ring, each press moving one setting on), 6 note names and 7 fingers worn. `AX-3 provisional:` the slots
     const staff = this.groupItem(t('practice.staffLook'), TOOL_ICONS.staff, this.staffLook());
     // learning (d323) has no section or click: its slot 0 is how the piece is learned, a group of settings like the staff's
@@ -1940,13 +1940,13 @@ export class PracticeScene extends PixelScene {
     ];
   }
 
-  /** A bubble slot whose choices open on the outer ring (d324): a group of the screen's rarer options. */
+  /** A bubble slot whose choices open on the outer ring (d282): a group of the screen's rarer options. */
   private groupItem(label: string, icon: Bitmap, items: MenuItem[]): ToolbarItem {
     return { label, icon, tooltip: label, onClick: () => undefined, menu: { items: () => items, cell: { w: 18, h: 18 }, columns: items.length } };
   }
 
   /**
-   * One setting of a group (d324): its picture with its value written under it, a press moves it to the next value, saves it
+   * One setting of a group (d282): its picture with its value written under it, a press moves it to the next value, saves it
    * and draws the screen again, and the ring stays open on the new value.
    */
   private settingStep<T>(name: string, values: readonly { value: T; icon: Bitmap; tip: string }[], now: T, save: (value: T) => Promise<boolean>): MenuItem {

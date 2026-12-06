@@ -4,7 +4,7 @@ import { expect, test } from './fixtures';
 import { bubbleOpen, clickButton, expectNoErrors, lastButton, openBubble, openGame, waitForScene } from './helpers';
 
 /**
- * The choices a student feels in play are changed where the play is (d323, d324): the staff's look in the practice bubble's
+ * The choices a student feels in play are changed where the play is (d323, d282): the staff's look in the practice bubble's
  * Staff group and how a piece is learned in the learning bubble's group; a press moves one setting to its next value, writes
  * the value Settings shows and leaves the ring open.
  */
