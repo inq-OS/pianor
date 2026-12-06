@@ -1488,8 +1488,9 @@ export abstract class PixelScene extends Phaser.Scene {
   private bubbleCentre(r: Rect, target: string | null): Phaser.GameObjects.GameObject[] {
     const plate = new PixelImage(this, r.x + (r.w - OPTION_PLATE) / 2, r.y + (r.h - OPTION_PLATE) / 2, centrePlate()).setAlpha(BUBBLE_ALPHA);
     if (!target) return [plate];
-    const text = this.sceneText(0, 0, target, { color: C.ink }, this.sharpMenu().sharp === true);
-    const room = OPTION_PLATE - 6;
+    // light on the sunk plate, as the options' pictures are; shrunk only past the rim, so a usual name stays sharp
+    const text = this.sceneText(0, 0, target, { color: C.cream }, this.sharpMenu().sharp === true);
+    const room = OPTION_PLATE - 2;
     const zoom = Math.min(1, room / Math.max(1, text.width));
     text.setScale(zoom * text.scaleX);
     text.setPosition(Math.round(r.x + r.w / 2 - (text.width * zoom) / 2), Math.round(r.y + r.h / 2 - (text.height * zoom) / 2));
