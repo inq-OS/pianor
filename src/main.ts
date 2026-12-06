@@ -132,6 +132,8 @@ async function startGame(): Promise<void> {
     check: (id, typed) => profileLocks.check(id, typed), setPassword: (id, old, next, repeat) => profileLocks.setPassword(id, old, next, repeat),
   });
   const { actors, editor, learn, demo, staffDemo, sky } = appConfig.flags;
+  // an acoustic piano is heard through the microphone (ft_Y_25): listening starts with the game when the admin chose it
+  inputs.microphone?.setOn(adminSettings.keyboard === 'acoustic');
   // the keyboard switch's state, made before the context that hands it to the scenes (the switch rule is further down)
   let keysShown = params.get('keys') === '1';
   const switchListeners = new Set<() => void>();
@@ -139,7 +141,7 @@ async function startGame(): Promise<void> {
   const lessonPreview = autoplay ? null : await studioPreview(store, params, sessionStorage, Date.now());
   const context: GameContext = {
     lessonPreview,
-    keyboard: inputs.keyboard, lights: inputs.lights, midi: null, audio, profiles, flags: { actors, editor, learn, demo, staffDemo, sky, devTools: import.meta.env.DEV, autoplay: autoplay !== null, draftsShown: appConfig.flags.showDraftContent, pageBase: window.location.href, intro: appConfig.flags.intro }, pieces, songs, ownPieces, ownSongs, files: browserTextFiles, savesPersist: persistent, saveSign: new SaveSign(), admin, profileLocks, powerUsers, powerLock, teacher: createTeacherDesk(store), adminSettings, connectedLights: () => (context.midi === null || inputs.keyboardProfile().id === 'unknown' ? undefined : inputs.keyboardProfile().lightsKeys),
+    keyboard: inputs.keyboard, lights: inputs.lights, microphone: inputs.microphone, midi: null, audio, profiles, flags: { actors, editor, learn, demo, staffDemo, sky, devTools: import.meta.env.DEV, autoplay: autoplay !== null, draftsShown: appConfig.flags.showDraftContent, pageBase: window.location.href, intro: appConfig.flags.intro }, pieces, songs, ownPieces, ownSongs, files: browserTextFiles, savesPersist: persistent, saveSign: new SaveSign(), admin, profileLocks, powerUsers, powerLock, teacher: createTeacherDesk(store), adminSettings, connectedLights: () => (context.midi === null || inputs.keyboardProfile().id === 'unknown' ? undefined : inputs.keyboardProfile().lightsKeys),
     keyboardSwitch: {
       shown: () => keyboardHost.style.display !== 'none',
       toggle: () => toggleKeyboard(),

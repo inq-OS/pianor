@@ -1,7 +1,9 @@
+import Phaser from 'phaser';
 import { nextLateLightShare, type LateLightShare } from '../core/admin/adminSettings';
 import { nextPianoSound, type PianoSoundKind } from '../core/sound/pianoSound';
 import { t, type StringKey } from '../core/text/strings';
 import { DEVICE_SUPPORT_URL, nextKeyboardChoice, type KeyboardChoice } from '../core/lighting/keyLightPolicy';
+import type { MicrophoneState } from '../io/keyboard';
 import { contextOf } from './context';
 import { keyLightsOnDevice } from './keyLightsOnDevice';
 import { C } from './ui/pixel/palette';
@@ -39,6 +41,11 @@ const DEV_PAGES = [
   { key: 'adminPages.profile', query: '?demo=profile' },
 ] as const;
 
+/** What the admin page says when the microphone of an acoustic piano answers (ft_Y_25); nothing while it starts or is off. */
+const MICROPHONE_NOTES: Record<MicrophoneState, StringKey | null> = {
+  off: null, starting: null, on: 'adminPages.microphoneOn', unsupported: 'adminPages.microphoneMissing', denied: 'adminPages.microphoneDenied', failed: 'adminPages.microphoneFailed',
+};
+
 /**
  * The admin's main menu (ft_1_07, ft_1_07.AC15): Players first (the list, then each player's own page with every action on
  * them), then this device (hardware test, admin password, note length, piano) and, in a dev server, the dev pages and the
@@ -57,6 +64,15 @@ export class AdminScene extends AdminAskScene {
 
   override create(): void {
     super.create();
+    // the microphone's answer comes after the press that asked for it (ft_Y_25): the page says it once it is known
+    const microphone = contextOf(this).microphone;
+    if (microphone) {
+      const off = microphone.onState((state) => {
+        const status = MICROPHONE_NOTES[state];
+        if (status && this.scene.isActive()) this.scene.restart({ status: t(status) });
+      });
+      this.events.once(Phaser.Scenes.Events.SHUTDOWN, off);
+    }
     void contextOf(this).admin.drafts().then((on) => {
       this.drafts = on;
       if (this.scene.isActive()) this.redraw();
@@ -106,10 +122,14 @@ export class AdminScene extends AdminAskScene {
         label: t(KEYBOARD_LABELS[keyboard]), icon: ICONS.freePlay,
         onClick: () => {
           const to = nextKeyboardChoice(keyboard);
+          // the acoustic piano is heard through the microphone (ft_Y_25); asked for now, in the press, as browsers want
+          contextOf(this).microphone?.setOn(to === 'acoustic');
           void admin.setKeyboard(to)
             .then(() => {
               contextOf(this).adminSettings = { ...contextOf(this).adminSettings, keyboard: to };
-              this.scene.restart({ status: t(KEYBOARD_LABELS[to]) });
+              // the microphone may have answered first: its answer stays the page's word
+              const heard = to === 'acoustic' ? MICROPHONE_NOTES[contextOf(this).microphone?.state() ?? 'off'] : null;
+              this.scene.restart({ status: t(heard ?? KEYBOARD_LABELS[to]) });
             })
             .catch(() => this.scene.restart({ status: t('admin.failed') }));
         },

@@ -294,4 +294,5 @@ An entry says only what holds now (d151): a later decision that changes one rewr
 | [d338](art.md#d338) | Two layers decide the look of every text and symbol: the application layer is sharp, the adventure layer on top of it is pixel art | ft_1_48 |
 | [d339](workflow.md#d339) | A feature is done only when a student can reach it from the menu, proven by an end-to-end test that starts at the menu |  |
 | [d340](workflow.md#d340) | Threads are sized to the job and restarted after five failed tries; every agent is named and every completion marked |  |
+| [d341](play.md#d341) | An acoustic piano is a keyboard heard through the microphone: `MicrophoneKeyboard` joins the merged `KeyboardInput` and sends ordinary key events from `microphone`, and a screen steers it only through `MicrophoneInput` (on and off, the awaited keys) | ft_Y_25, ft_0_06 |
 <!-- /docs:index -->

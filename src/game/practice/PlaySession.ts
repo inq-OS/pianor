@@ -134,6 +134,11 @@ export interface PlaySessionOptions {
      */
     gate?: { offered: (sanctuaryOpen: boolean) => boolean; sanctuary: () => Sanctuary | undefined };
   };
+  /**
+   * Told the keys the judge awaits whenever they change, and none at the end: the microphone's ear for an acoustic piano
+   * (ft_Y_25 rule 3). It only guides what the listener tests first; the judge still decides.
+   */
+  awaitedKeys?: (midis: readonly number[]) => void;
 }
 
 /** Things that stand at the sheet's corner over a strip of lines go over the staff's window (`StaffStrip`). */
@@ -309,6 +314,7 @@ export class PlaySession {
       onChange: (state) => {
         this.applyState(state);
         this.lightAwaited(state);
+        this.tellAwaited(state);
         callbacks.onChange?.(state);
       },
       onJudged: (event, state) => {
@@ -322,6 +328,12 @@ export class PlaySession {
       ...(callbacks.onEvents ? { onEvents: (events: readonly JudgeEvent[], state: PlayState) => callbacks.onEvents!(events, state) } : {}),
     }, this.hints, mode);
     this.lightAwaited(this.controllerNow.getState());
+    this.tellAwaited(this.controllerNow.getState());
+  }
+
+  /** The awaited keys to whoever listens for them (ft_Y_25): the keys of the step awaited, none once the run is over. */
+  private tellAwaited(state: PlayState): void {
+    this.options.awaitedKeys?.(state.done ? [] : state.awaiting.map((i) => this.chart.notes[i]!.midi));
   }
 
   /**
@@ -730,6 +742,7 @@ export class PlaySession {
     this.destroyed = true;
     this.controllerNow.dispose();
     this.options.keyLights?.output.setLitKeys([]);
+    this.options.awaitedKeys?.([]);
     this.wrongTimer?.remove();
     this.messageTimer?.remove();
     this.wrongTimer = null;
