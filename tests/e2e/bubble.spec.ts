@@ -1,6 +1,6 @@
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { activeScene, bubbleOpen, sceneTexts, buttonPoint, clickButton, expectNoErrors, lastButton, openBubble, openGame, pressInBubble, sceneButton, waitForScene } from './helpers';
+import { activeScene, bubbleOpen, buttonPoint, clickButton, expectNoErrors, lastButton, openBubble, openGame, pressInBubble, sceneButton, waitForScene } from './helpers';
 
 /**
  * The bubble and the strip in place of the band (ft_1_20, d282) on practice and the piece maker: the strip holds the most
@@ -135,8 +135,16 @@ test.describe('the bubble and the strip (ft_1_20, d282)', () => {
     });
     await page.mouse.click(head.x, head.y, { button: 'right' });
     await expect.poll(() => bubbleOpen(page, 'editor')).toBe(true);
-    // its centre names the note it acts on, where the Close cross was (ft_1_20.AC29)
-    expect(await sceneTexts(page, 'editor')).toContain('C4');
+    // its crosshair lies on the note's head, so the note itself shows in it (ft_1_20.AC29, ft_1_02d.AC52)
+    const centre = await page.evaluate(() => {
+      const s = window.__game.scene.getScene('editor') as unknown as { menu: { aim: { x: number; y: number } }; root: { x: number; y: number }; px: { scale: number } };
+      const canvas = document.querySelector('canvas')!;
+      const rect = canvas.getBoundingClientRect();
+      return { x: rect.left + ((s.root.x + s.menu.aim.x * s.px.scale) / canvas.width) * rect.width, y: rect.top + ((s.root.y + s.menu.aim.y * s.px.scale) / canvas.height) * rect.height };
+    });
+    const cell = await page.evaluate(() => (window.__game.scene.getScene('editor') as unknown as { px: { scale: number } }).px.scale * (document.querySelector('canvas')!.getBoundingClientRect().width / document.querySelector('canvas')!.width));
+    expect(Math.abs(centre.x - head.x)).toBeLessThanOrEqual(cell);
+    expect(Math.abs(centre.y - head.y)).toBeLessThanOrEqual(cell);
     // the right click removes nothing itself and selects the note
     expect((await notes()).length).toBe(1);
     expect(await page.evaluate(() => (window.__game.scene.getScene('editor') as unknown as { selected: object | null }).selected !== null)).toBe(true);

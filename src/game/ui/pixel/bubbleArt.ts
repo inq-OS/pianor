@@ -122,12 +122,6 @@ export function optionFocus(plate: number = OPTION_PLATE): Bitmap {
   return b;
 }
 
-/** The ring's centre (ft_1_20.AC29): a sunk round plate, so it reads as the thing acted on and not as an option; what that is is written on it. */
-export function centrePlate(size: number = OPTION_PLATE): Bitmap {
-  const sunk = PLATES.plain;
-  return barePlate(size, size, disc(size), { ...sunk, light: sunk.shade, shade: sunk.light });
-}
-
 /** How far the sausage reaches round its choices, in cells. */
 const SAUSAGE_PAD = 3;
 

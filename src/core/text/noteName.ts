@@ -36,9 +36,3 @@ export function defaultNoteNaming(lang: Language): NoteNaming {
 export function chordNotesLabel(spellings: readonly Spelling[], naming: NoteNaming): string {
   return spellings.map((s) => noteLabel(s, naming)).join(' ');
 }
-
-/** The note a bubble acts on, written in its centre (ft_1_20.AC29): the letter as `noteLabel` names it, music signs, the octave ("F♯4", "H4"). */
-export function pitchSign(spelling: Spelling, naming: NoteNaming): string {
-  const label = noteLabel(spelling, naming);
-  return `${label[0]}${label.slice(1).replace(/#/g, '♯').replace(/b/g, '♭')}${spelling.octave}`;
-}
