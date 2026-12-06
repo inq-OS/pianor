@@ -47,7 +47,7 @@ The agent does not invent places on Keri or what lives there. Still to come from
 
 - KERI-TODO: which other places are scenes (first answer: the grassy knoll, between the warden's house and the lighthouse, photographs 18 to 20; the next scene after the knoll, docks and crossroads) and what each looks like (the knoll has photograph 21).
 - KERI-TODO: who the characters are: speaking spirits and nature from Estonian folk belief, visitors of the kinds that really come to Keri, ghosts of its past (ft_1_21); the cast after Puuvaim and the fisherman, and how each looks, is the maintainer's call.
-- A closed scene on the map is painted as it is and is pressable: its name bubble says it is not open yet ([d311](../decisions/game.md#d311)), and a press opens nothing.
+- A closed scene on the map is painted as it is and is pressable: its name bubble says it is not open yet ([d113](../decisions/game.md#d113)), and a press opens nothing.
 - KERI-TODO: whether a closed scene should also look closed on the map (dim, or another mark): painted as an open one for now.
 - KERI-TODO: the letters A, B and D on photograph 19 (C is guessed to be the jetty on the north shore): what do they mark?
 - NEEDS-HUMAN: the look on the laptop, with the student (AC7); the screenshot baselines have no picture of the knoll yet.
@@ -57,4 +57,4 @@ The agent does not invent places on Keri or what lives there. Still to come from
 - TODO(painter, R3): the harbour's quay reflection, the docks' sea swell and the map's surf still go through painted looks; light them live as the water is (AC11).
 - TODO(painter, R3): from art review 1 of the live motion, things that were there before it: the knoll's smoke passes over the tree's crown; the map at 1280 x 720 cuts the lighthouse's lit glass off the top, so the beam seems to start in the sky.
 - TODO(painter, R3): what `sceneLiving.ts` says stands still: the knoll's and the crossroads' grass and roses, the crossroads' window light. The candidates of `projects/painter/artists-notes/living-things.md` wait for the maintainer's look.
-- TODO(builder, R3): the ground's motion again, gentler, once it is wanted back (the ground was left for later): set `GROUND_MOVES` and lower the lean's swing.
+- TODO(R3): the ground's motion again, gentler, once it is wanted back (the ground was left for later): set `GROUND_MOVES` and lower the lean's swing.

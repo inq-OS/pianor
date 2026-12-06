@@ -8,6 +8,7 @@ import { IntroScene } from './game/IntroScene';
 import { CircleOfFifthsScene } from './game/CircleOfFifthsScene';
 import { BootScene } from './game/BootScene';
 import { CONTEXT_KEY, MIDI_CHANGED, type GameContext } from './game/context';
+import { STAFF_FONT } from './game/ui/staff/staffFont';
 import { PlaceSounds } from './game/placeSounds';
 import { SoundEffects } from './game/soundEffects';
 import { isOpenOverlay } from './game/scenes';
@@ -29,9 +30,11 @@ import { ProfileDashboardScene } from './game/ProfileDashboardScene';
 import { NoteTrainerScene } from './game/NoteTrainerScene';
 import { EarTrainerScene } from './game/EarTrainerScene';
 import { ShapeTrainerScene } from './game/ShapeTrainerScene';
+import { FirstSightScene } from './game/FirstSightScene';
 import { ChordTrainerScene } from './game/ChordTrainerScene';
 import { LessonBookScene } from './game/LessonBookScene';
 import { LessonScene } from './game/LessonScene';
+import { KiurAsksScene } from './game/KiurAsksScene';
 import { AdminScene } from './game/AdminScene';
 import { AdminPlayersScene } from './game/AdminPlayersScene';
 import { AdminPlayerScene } from './game/AdminPlayerScene';
@@ -62,9 +65,16 @@ import { TeacherPasswordScene } from './game/TeacherPasswordScene';
 import { TeacherScene } from './game/TeacherScene';
 import { TeacherPieceScene } from './game/TeacherPieceScene';
 import { TeacherTestsScene } from './game/TeacherTestsScene';
+import { TeacherSkillsScene } from './game/TeacherSkillsScene';
+import { TeacherPlansScene } from './game/TeacherPlansScene';
+import { TeacherMarksScene } from './game/TeacherMarksScene';
+import { TeacherCardsScene } from './game/TeacherCardsScene';
+import { TestScene } from './game/TestScene';
+import { RoadScene } from './game/RoadScene';
 import { TeacherSnippetScene } from './game/TeacherSnippetScene';
 import { TeacherHomeScene } from './game/TeacherHomeScene';
 import { TeacherCastScene } from './game/TeacherCastScene';
+import { TeacherKeyLightsScene } from './game/TeacherKeyLightsScene';
 import { createTeacherDesk } from './io/teacher/teacherDesk';
 import { createAdminAccess } from './io/admin/adminAccess';
 import { createProfileLocks } from './io/admin/profileLocks';
@@ -75,6 +85,9 @@ import { t } from './core/text/strings';
 import { C, css } from './game/ui/pixel/palette';
 import { loadStaffFont } from './game/ui/staff/staffFont';
 import { gameLoopConfig } from './game/gameLoop';
+import { pageNotices, startOrCover, watchRejections } from './startNotice';
+import { SaveSign } from './game/saveSign';
+import { studioPreview } from './studio/preview';
 
 async function startGame(): Promise<void> {
   const keyboardHost = document.getElementById('keyboard')!;
@@ -105,6 +118,7 @@ async function startGame(): Promise<void> {
   const { service: profiles, persistent } = autoplay
     ? { service: await createMemoryProfileService(), persistent: false }
     : await createProfileService(pieces, appConfig.flags.testPlayers, () => songs?.pieceIds() ?? new Set());
+  profiles.setLateLightShare(adminSettings.lateLightShare);
   songs = new SongCatalogue({ files: bundledSongFiles(), showDrafts, piece: (id) => pieces.find(id), partsOff: (id) => profiles.songPartsOff(id), own: () => ownSongs.list() });
   // power users (ft_Y_20, d317): marked by the admin and protected by their own password (d316)
   const profileLocks = createProfileLocks(store);
@@ -118,11 +132,16 @@ async function startGame(): Promise<void> {
     check: (id, typed) => profileLocks.check(id, typed), setPassword: (id, old, next, repeat) => profileLocks.setPassword(id, old, next, repeat),
   });
   const { actors, editor, learn, demo, staffDemo, sky } = appConfig.flags;
+  // an acoustic piano is heard through the microphone (ft_Y_25): listening starts with the game when the admin chose it
+  inputs.microphone?.setOn(adminSettings.keyboard === 'acoustic');
   // the keyboard switch's state, made before the context that hands it to the scenes (the switch rule is further down)
   let keysShown = params.get('keys') === '1';
   const switchListeners = new Set<() => void>();
+  // Play this step (ft_1_43): a tab the studio opened starts in its lesson, saving nothing
+  const lessonPreview = autoplay ? null : await studioPreview(store, params, sessionStorage, Date.now());
   const context: GameContext = {
-    keyboard: inputs.keyboard, lights: inputs.lights, midi: null, audio, profiles, flags: { actors, editor, learn, demo, staffDemo, sky, devTools: import.meta.env.DEV, autoplay: autoplay !== null, draftsShown: appConfig.flags.showDraftContent, pageBase: window.location.href, intro: appConfig.flags.intro }, pieces, songs, ownPieces, ownSongs, files: browserTextFiles, savesPersist: persistent, admin, profileLocks, powerUsers, powerLock, teacher: createTeacherDesk(store), adminSettings,
+    lessonPreview,
+    keyboard: inputs.keyboard, lights: inputs.lights, microphone: inputs.microphone, midi: null, audio, profiles, flags: { actors, editor, learn, demo, staffDemo, sky, devTools: import.meta.env.DEV, autoplay: autoplay !== null, draftsShown: appConfig.flags.showDraftContent, pageBase: window.location.href, intro: appConfig.flags.intro }, pieces, songs, ownPieces, ownSongs, files: browserTextFiles, savesPersist: persistent, saveSign: new SaveSign(), admin, profileLocks, powerUsers, powerLock, teacher: createTeacherDesk(store), adminSettings, connectedLights: () => (context.midi === null || inputs.keyboardProfile().id === 'unknown' ? undefined : inputs.keyboardProfile().lightsKeys),
     keyboardSwitch: {
       shown: () => keyboardHost.style.display !== 'none',
       toggle: () => toggleKeyboard(),
@@ -145,7 +164,7 @@ async function startGame(): Promise<void> {
     fps: gameLoopConfig(appConfig.flags.timerLoop),
     // sized by `fitGame` below in physical pixels, not by Phaser's RESIZE mode (which uses CSS pixels)
     scale: { mode: Phaser.Scale.NONE },
-    scene: [BootScene, MenuScene, ProfilesScene, ProfileDashboardScene, NoteTrainerScene, EarTrainerScene, ShapeTrainerScene, ChordTrainerScene, LessonBookScene, LessonScene, AdminScene, AdminPlayersScene, AdminPlayerScene, AdminGateScene, AdminPasswordScene, ProfileGateScene, ProfilePasswordScene, TeacherScene, TeacherPieceScene, TeacherTestsScene, TeacherSnippetScene, TeacherCastScene, TeacherHomeScene, TeacherGateScene, PowerUserGateScene, TeacherPasswordScene, NameScene, SongScene, SongsScene, CreditsScene, SettingsScene, BeatLanesScene, PiecesScene, AnalyzeScene, LearnStatsScene, PracticeScene, ResultsScene, EditorScene, StaffDemoScene, ArtDemoScene, KiurDoorScene, LearnResumeScene, EditorLeaveScene, IntroScene, CircleOfFifthsScene, KeriMapScene, ...adventureScenes()],
+    scene: [BootScene, MenuScene, ProfilesScene, ProfileDashboardScene, NoteTrainerScene, EarTrainerScene, ShapeTrainerScene, ChordTrainerScene, FirstSightScene, LessonBookScene, RoadScene, TestScene, LessonScene, KiurAsksScene, AdminScene, AdminPlayersScene, AdminPlayerScene, AdminGateScene, AdminPasswordScene, ProfileGateScene, ProfilePasswordScene, TeacherScene, TeacherPieceScene, TeacherTestsScene, TeacherSkillsScene, TeacherPlansScene, TeacherMarksScene, TeacherCardsScene, TeacherSnippetScene, TeacherCastScene, TeacherKeyLightsScene, TeacherHomeScene, TeacherGateScene, PowerUserGateScene, TeacherPasswordScene, NameScene, SongScene, SongsScene, CreditsScene, SettingsScene, BeatLanesScene, PiecesScene, AnalyzeScene, LearnStatsScene, PracticeScene, ResultsScene, EditorScene, StaffDemoScene, ArtDemoScene, KiurDoorScene, LearnResumeScene, EditorLeaveScene, IntroScene, CircleOfFifthsScene, KeriMapScene, ...adventureScenes()],
   });
   game.registry.set(CONTEXT_KEY, context);
   // the place sounds (ft_1_40) follow the screen shown: each screen's start, and the screen under an overlay when it closes
@@ -245,7 +264,7 @@ function guardScreenSize(game: Phaser.Game, holdInput: (held: boolean) => void):
   cover.textContent = displayText(t('screen.tooSmall'), 'upper');
   Object.assign(cover.style, {
     position: 'fixed', inset: '0', zIndex: '10', display: 'none', alignItems: 'center', justifyContent: 'center',
-    background: css(C.night), color: css(C.cream), font: 'bold 48px monospace', textAlign: 'center',
+    background: css(C.night), color: css(C.cream), fontWeight: 'bold', fontSize: '48px', fontFamily: STAFF_FONT, textAlign: 'center',
   });
   document.body.appendChild(cover);
   let covered = false;
@@ -300,5 +319,11 @@ if (demo === 'keys') {
   // Dev page to export and import a player's progress as JSON: plain DOM.
   void import('./dev/profileDemo').then((m) => m.startProfileDemo());
 } else {
-  void startGame();
+  // a start that fails covers the page with a line to reload it; a promise nobody handled later puts a small mark up
+  const notices = pageNotices(document, {
+    startFailed: () => displayText(t('screen.startFailed'), 'upper'),
+    troubleTip: () => t('screen.troubleTip'),
+  }, { back: css(C.night), ink: css(C.cream), warm: css(C.orangeLight) });
+  watchRejections(window, notices);
+  void startOrCover(startGame, notices);
 }

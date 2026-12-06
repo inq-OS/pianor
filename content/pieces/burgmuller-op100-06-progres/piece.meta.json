@@ -1,0 +1,56 @@
+{
+  "id": "burgmuller-op100-06-progres",
+  "title": "Progres, Op. 100 No. 6",
+  "level": 7,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Phrase 1",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "Phrase 2",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "Phrase 3",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "Phrase 4",
+      "bars": [
+        13,
+        16
+      ]
+    }
+  ],
+  "styles": [
+    "classical"
+  ],
+  "tags": [
+    "classical",
+    "imported"
+  ],
+  "source": "Progres, Op. 100 No. 6, public-domain composition; score typeset in LilyPond by volunteers of the Mutopia Project (piece 215, edition: Collection Litolff, public domain); converted to MusicXML by our own script and checked against its MIDI, then imported",
+  "license": "public-domain",
+  "generator": {
+    "kind": "import",
+    "params": {
+      "format": "musicxml",
+      "file": "burg-06-progres.xml"
+    }
+  }
+}

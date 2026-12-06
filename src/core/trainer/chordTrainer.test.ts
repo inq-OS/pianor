@@ -1,9 +1,10 @@
 // Covers ft_1_29.AC2, ft_1_29.AC5, ft_1_29.AC6.
 import { describe, expect, it } from 'vitest';
+import { TRAINER_REWARD } from '../progression/trainerReward.ts';
 import chordsJson from '../../../content/trainer/chords.json';
 import chordsV1 from '../../../tests/fixtures/content/chords.v1.json';
 import type { NoteEvent } from '../judge/types.ts';
-import { CHORD_LIVES, CHORD_XP_PER_NOTE, ChordRound, chordLabel, loadChordContent, migrateChordContent, parseChord, wrongKeySpelling, type ChordContent } from './chordTrainer.ts';
+import { CHORD_LIVES, ChordRound, chordLabel, loadChordContent, migrateChordContent, parseChord, wrongKeySpelling, type ChordContent } from './chordTrainer.ts';
 
 const content: ChordContent = loadChordContent(chordsJson);
 const on = (midi: number): NoteEvent => ({ kind: 'on', midi, velocity: 90, timeMs: 0, source: 'test' });
@@ -84,8 +85,16 @@ describe('ChordRound (ft_1_29.AC2)', () => {
       const results = press(round, keys);
       expect(results.slice(0, -1).map((r) => r.verdict)).toEqual(['held', 'held']);
       expect(results.at(-1)!.verdict).toBe('correct');
-      expect(round.state()).toMatchObject({ solved: 1, xp: 3 * CHORD_XP_PER_NOTE, lives: CHORD_LIVES });
+      expect(round.state()).toMatchObject({ solved: 1, xp: 3 * TRAINER_REWARD.xpPerNote, lives: CHORD_LIVES });
     }
+  });
+
+  it('a right chord is paid by the pay of the round, by its name and its notes (ft_0_10 reward signals)', () => {
+    const asked: string[] = [];
+    const round = new ChordRound({ ...content, steps: [{ id: 'one', nameKey: 'chords.step.c1', chords: ['C'] }] }, 0, 's', (key, notes) => { asked.push(`${key}x${notes}`); return 7; });
+    press(round, [60, 64, 67]);
+    expect(asked).toEqual(['chord:Cx3']);
+    expect(round.state().xp).toBe(7);
   });
 
   it('a note let go before the chord is complete must be pressed again', () => {
@@ -113,7 +122,7 @@ describe('ChordRound (ft_1_29.AC2)', () => {
     round.press(on(outside));
     round.press(off(outside));
     round.press(on(outside));
-    expect(round.state()).toMatchObject({ lives: 0, over: true, xp: 3 * CHORD_XP_PER_NOTE });
+    expect(round.state()).toMatchObject({ lives: 0, over: true, xp: 3 * TRAINER_REWARD.xpPerNote });
     expect(round.press(on(target.pitchClasses[0]! + 60)).verdict).toBe('over');
   });
 

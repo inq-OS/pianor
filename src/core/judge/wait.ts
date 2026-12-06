@@ -1,5 +1,5 @@
 import type { Chart } from '../chart';
-import { tickToMs } from '../chart';
+import { tickToMs, tieChain, tieLinks, type TieLinks } from '../chart';
 import { classifyWrongNote } from './classify';
 import { ResultTracker } from './results';
 import { buildSteps, stepGraces, stepOrnaments } from './steps';
@@ -55,6 +55,7 @@ export class WaitMode implements PlayMode {
   private stepLastPressMs = 0;
   private readonly togetherWindowMs: number;
   private readonly moveOnWrong: boolean;
+  private readonly links: TieLinks;
   private lastJudged: NoteJudged | null = null;
 
   constructor(private readonly chart: Chart, options: WaitModeOptions = {}) {
@@ -67,6 +68,7 @@ export class WaitMode implements PlayMode {
     this.hints = options.hints ? { ...options.hints } : { noteNames: false, fingers: false };
     this.togetherWindowMs = options.togetherWindowMs ?? DEFAULT_TOGETHER_WINDOW_MS;
     this.moveOnWrong = options.moveOnWrong === true;
+    this.links = tieLinks(chart, new Set(chart.tracks.filter((t) => t.role === 'play').map((t) => t.id)));
   }
 
   setHints(hints: Hints): void {
@@ -101,6 +103,8 @@ export class WaitMode implements PlayMode {
       this.lastJudged = judged;
       if (!this.moveOnWrong) return [judged];
       for (const i of awaiting) this.progress[i] = 'missed';
+      // a tied note goes with the note it is tied from: right when that key was pressed, missed when not
+      for (const root of step.noteIndices) for (const tied of tieChain(this.links, root)) this.progress[tied] = this.progress[root]!;
       return [judged, ...this.finishStep(step, event.timeMs)];
     }
 

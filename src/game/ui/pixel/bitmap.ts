@@ -1,3 +1,4 @@
+import { nameRecoloured } from './iconId';
 import { PALETTE } from './palette';
 
 /** A picture made of palette indexes, row by row. Index 0 is transparent. */
@@ -85,6 +86,8 @@ export function recolor(source: Bitmap, map: Readonly<Record<number, number>>): 
   source.pixels.forEach((index, i) => {
     out.pixels[i] = map[index] ?? index;
   });
+  // a named icon in other colours is still that icon: a sharp screen draws its sharp one in those colours (d338)
+  nameRecoloured(out, source, map);
   return out;
 }
 

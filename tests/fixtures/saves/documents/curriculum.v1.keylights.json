@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "base": 85,
+  "pieces": [],
+  "calendar": [],
+  "keyLights": {
+    "allow": true,
+    "characters": [
+      "puuvaim"
+    ],
+    "maxLevel": 3,
+    "pieces": {
+      "little-steps": "deny"
+    },
+    "sanctuary": {
+      "after": 3,
+      "unit": "bar"
+    }
+  }
+}

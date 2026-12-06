@@ -1,9 +1,9 @@
-// Covers ft_1_39.AC1, ft_1_39.AC3, ft_1_39.AC5.
+// Covers ft_1_39.AC1, ft_1_39.AC3, ft_1_39.AC5, core_14.AC2.
 // The stand opens the lesson book: every catalog topic by area, the written lessons pressable, the rest ghosted. A lesson
 // runs its six steps on the keys: Kiur's show, copy, pitfall, try until a clean run, the tune, the check and its medal.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { clickButton, expectNoErrors, openFromStand, openGame, profileButton, sceneButton, sceneTexts, totalXp, waitForScene } from './helpers';
+import { clickButton, expectNoErrors, letteredTexts, misplacedWriting, openFromStand, openGame, profileButton, sceneButton, sceneTexts, totalXp, waitForScene } from './helpers';
 
 type Run = { step(): string; current(): { shown: number[]; answer: number[]; played: number } | null; medal(): string | null };
 const run = (page: Page) => page.evaluate(() => {
@@ -37,6 +37,10 @@ test.describe('theory lessons (ft_1_39)', () => {
     const errors = await openBook(page);
     const texts = await sceneTexts(page, 'lessonBook');
     expect(texts).toEqual(expect.arrayContaining(['Half steps', 'Whole steps', 'Next']));
+    // the book's title in the display lettering (d321), on its left page
+    const [heading] = await letteredTexts(page, 'lessonBook');
+    expect(heading).toBeDefined();
+    expect(await misplacedWriting(page, 'lessonBook')).not.toContain(`"${heading}" off the book's pages`);
     await shot(page, 'book');
     await clickButton(page, 'lessonBook', await sceneButton(page, 'lessonBook', 'Whole steps'));
     await waitForScene(page, 'lesson');
@@ -50,7 +54,7 @@ test.describe('theory lessons (ft_1_39)', () => {
     expectNoErrors(errors);
   });
 
-  test('ft_1_39.AC3 ft_1_39.AC5 Enter opens the suggested lesson; its six steps run on the keys and end with a medal and XP', async ({ page }) => {
+  test('ft_1_39.AC3 ft_1_39.AC5 core_17.AC1 Enter opens the suggested lesson; its six steps run on the keys and end with a medal and XP', async ({ page }) => {
     const errors = await openBook(page);
     await page.keyboard.press('Enter');
     await waitForScene(page, 'lesson');
@@ -84,6 +88,19 @@ test.describe('theory lessons (ft_1_39)', () => {
     expect(await sceneTexts(page, 'lesson')).toContain('8/8');
     await shot(page, 'done');
     expect(await totalXp(page)).toBeGreaterThan(before);
+    // the medal and the steps are kept in the knowledge document (core_14, ft_1_39 slice 2), and the book's suggestion moves on
+    const knowledge = () => page.evaluate(async () => {
+      const k = await (window.__game.registry.get('context').profiles.knowledge() as Promise<{ medals: Record<string, string>; evidence: { ref: string }[] }>);
+      return { medals: k.medals, refs: k.evidence.map((e) => e.ref) };
+    });
+    await expect.poll(knowledge).toEqual({ medals: { 'half-step': 'gold' }, refs: ['half-step#copy', 'half-step#pitfall', 'half-step#try', 'half-step#playAlong', 'half-step#check'] });
+    await page.keyboard.press('Escape');
+    await waitForScene(page, 'lessonBook');
+    // "Next" is written after the suggested lesson: now the whole step, not the half step
+    await expect.poll(async () => {
+      const texts = await sceneTexts(page, 'lessonBook');
+      return texts[texts.indexOf('Next') - 1];
+    }).toBe('Whole steps');
     expectNoErrors(errors);
   });
 });

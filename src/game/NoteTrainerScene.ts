@@ -1,6 +1,7 @@
 import stepsJson from '../../content/trainer/steps.json';
 import { createRound, NOTE_TRAINER_LIVES, pressKey, type PressVerdict, type TrainerRound } from '../core/trainer/noteTrainer';
-import { roundResultLine } from '../core/trainer/trainerResult';
+import { levelReached, roundResultLine } from '../core/trainer/trainerResult';
+import { stepDifficulty } from '../core/progression/trainerReward';
 import { loadTrainerSteps, rangeOf } from '../core/trainer/steps';
 import { noteTrainerLayout } from '../core/trainer/staffFrame';
 import { displayText } from '../core/text/language';
@@ -11,6 +12,7 @@ import { playedMark } from '../core/layout/playedMark';
 import { rankBadge } from './ui/pixel/rankArt';
 import { SPARKLE } from './ui/pixel/sprites';
 import { contextOf } from './context';
+import { RoundEvidence } from './trainerEvidence';
 import { C } from './ui/pixel/palette';
 import { PixelScene, type ToolbarItem } from './ui/pixel/PixelScene';
 import { heartRow } from './ui/pixel/hearts';
@@ -43,6 +45,8 @@ const steps = loadTrainerSteps(stepsJson).steps;
  * Each right name's XP is saved to the active profile at once (ft_0_17.AC3).
  */
 export class NoteTrainerScene extends PixelScene {
+  /** A screen of the application layer (d338): its words and icons sharp, Kiur, the frame and the prizes pixel. */
+  protected override sharpText = true;
   protected override keyboardNavigation = false;
 
   private stepIndex = 0;
@@ -56,6 +60,8 @@ export class NoteTrainerScene extends PixelScene {
   private overAtMs: number | null = null;
   private unsubscribe: (() => void) | null = null;
   private roundCount = 0;
+  /** The round's answers, kept as evidence when it ends or is left (core_14.AC2). */
+  private evidence: RoundEvidence | null = null;
   /** The player level the trainer's XP reached in this round, shown under the hearts (ft_0_17.AC12); null when none. */
   private levelUp: number | null = null;
   /** The lives as last drawn, lit of total (read by the end-to-end test). */
@@ -67,7 +73,10 @@ export class NoteTrainerScene extends PixelScene {
 
   override create(): void {
     this.input.keyboard?.on('keydown-ESC', () => this.leave());
-    this.events.once('shutdown', () => this.stopListening());
+    this.events.once('shutdown', () => {
+      this.stopListening();
+      this.evidence?.keep();
+    });
     // key bashing brings Kiur to the door here too (ft_1_15.AC8); the door is the way out
     watchKeyBash(this, contextOf(this).keyboard, () => this.leave());
     // a click or touch on the screen (not on a button) after the round is over starts a new one, for a mouse or a tablet
@@ -114,6 +123,8 @@ export class NoteTrainerScene extends PixelScene {
     const options = { viewport: { width: this.scale.width, height }, ...staffSpaceLimits(this.scale.zoom), staffGap: profiles.staffGap, noteNaming: profiles.noteNaming };
     // the same staff for every note and for the steps of the same size, so it never moves under the student (ft_0_17.AC7)
     const layout = noteTrainerLayout(this.round.target, steps.map(rangeOf), this.stepIndex, options, profiles.staffSettings);
+    // the note shown is the key the microphone of an acoustic piano listens for first (ft_Y_25 rule 3)
+    contextOf(this).microphone?.setAwaited(this.round.over ? [] : [this.round.target]);
     this.staff = new StaffView(this, layout, undefined, { noteNames: this.wrong !== null, fingers: false }, { x: 0, y: top }, []);
     // a wrong key stands beside the note as practice shows it (d312): the played key's ghost with its name, an 8 for an octave off
     if (this.wrong) {
@@ -130,7 +141,10 @@ export class NoteTrainerScene extends PixelScene {
     this.levelUp = null;
     this.overAtMs = null;
     this.stopListening();
-    this.round = createRound(rangeOf(steps[index]!), `${Date.now()}-${this.roundCount}`);
+    this.evidence?.keep();
+    // a right name is paid by the step and how new the note is, and saved at once (ft_0_10 reward signals, ft_0_17.AC3)
+    this.round = createRound(rangeOf(steps[index]!), `${Date.now()}-${this.roundCount}`, this.trainerPay(stepDifficulty(index, steps.length)));
+    this.evidence = new RoundEvidence(contextOf(this).profiles, { kind: 'noteNames', step: steps[index]!.id });
     this.unsubscribe = contextOf(this).keyboard.onNote((event) => {
       // nothing is judged while the circle of fifths is open over the trainer (ft_1_28)
       if (event.kind !== 'on' || event.velocity === 0 || !this.scene.isActive()) return;
@@ -180,20 +194,25 @@ export class NoteTrainerScene extends PixelScene {
    * on the note (and words for a wrong octave); a right one clears them and the next note comes. Returns the rule's verdict.
    */
   private press(midi: number, atMs: number): PressVerdict {
+    const levelBefore = contextOf(this).profiles.progress.level.level;
     const result = pressKey(this.round, midi, atMs);
     if (result.verdict === 'over' || result.verdict === 'joined') return result.verdict;
     // the 8 of a wrong octave is named in words the first time this player sees it (d312)
     this.markTip = result.verdict === 'wrong' && result.reason === 'wrong-octave' ? markTipFor(this, 'octave') : null;
     if (result.verdict === 'wrong' && result.reason) {
       this.wrong = { reason: result.reason, midi };
+      this.evidence?.miss();
     } else if (result.verdict === 'correct') {
       this.wrong = null;
-      // the XP of a right name is saved at once, so a new round cannot take it away (ft_0_17.AC3); a name given away earns none (AC9)
-      if (result.earned > 0) void contextOf(this).profiles.addTrainerXp(result.earned).then(({ levelUp }) => this.showLevel(levelUp));
+      // a name read without help is a first try (a key pressed with a wrong one takes the miss back, AC8)
+      this.evidence?.right(result.firstTry);
+      // the round's pay saved the XP of a right name at once (ft_0_17.AC3); a name given away earns none (AC9)
+      this.showLevel(levelReached(levelBefore, contextOf(this).profiles.progress.level.level));
     }
     this.round = result.round;
     // a right key pressed with the last life's wrong one takes the end back (AC8)
     this.overAtMs = this.round.over ? (this.overAtMs ?? performance.now()) : null;
+    if (this.round.over) this.evidence?.keep();
     this.redraw();
     return result.verdict;
   }
@@ -208,6 +227,7 @@ export class NoteTrainerScene extends PixelScene {
   private stopListening(): void {
     this.unsubscribe?.();
     this.unsubscribe = null;
+    contextOf(this).microphone?.setAwaited([]);
   }
 
   private leave(): void {

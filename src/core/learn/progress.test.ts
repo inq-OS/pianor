@@ -186,6 +186,20 @@ describe('medals', () => {
     expect(p.medals).toEqual(['gold', 'silver', 'silver', 'gold', 'bronze']);
   });
 
+  it('keeps the day each step medal was won, by the same step index, so a step\'s trend can be read back', () => {
+    const first = play(START_PROGRESS, [true, false], '1998-11-22');
+    const next = play(first, [true, true], '1998-11-24');
+    expect(next.medals).toEqual(['gold', 'silver', 'gold']);
+    expect(next.medalDays).toEqual(['1998-11-22', '1998-11-24', '1998-11-24']);
+    expect(learnProgressSchema.parse(next)).toEqual(next);
+  });
+
+  it('a medal won before the days were kept has none (null); the next one gets its day', () => {
+    const old: LearnProgress = { ...START_PROGRESS, step: 2, medals: ['gold', 'bronze'], lastDay: '1998-11-20' };
+    expect(learnProgressSchema.parse(old)).toEqual(old);
+    expect(play(old, [true], '1998-11-22').medalDays).toEqual([null, null, '1998-11-22']);
+  });
+
   it('a bar whose last three plays were perfect shines gold', () => {
     const at = (bar: number, firstTry: number, pieceId = 'p'): BarPlay => ({
       at: '1998-11-22T10:00:00Z', pieceId, bar, notes: 2, firstTry, timing: null, mode: 'wait', tempoPercent: 100, section: null, misses: [],

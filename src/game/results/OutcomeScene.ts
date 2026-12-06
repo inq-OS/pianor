@@ -29,6 +29,8 @@ const EVENT_GAP = 4;
  * piece's after a piece: ft_1_13), a level-up and a failed save. Positions in art pixels.
  */
 export abstract class OutcomeScene extends PixelScene {
+  /** A screen of the application layer (d338): its words and icons sharp, Kiur, the frame and the prizes pixel. */
+  protected override sharpText = true;
   protected override keyboardNavigation = true;
   /** With the band: play again and back to the pieces, set by `againAndBack` while the screen draws. */
   private outcomeActions: ToolbarItem[] = [];

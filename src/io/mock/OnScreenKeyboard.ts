@@ -55,7 +55,8 @@ export class OnScreenKeyboard implements KeyboardInput, KeyLightOutput {
         height: key.black ? '62%' : '100%', zIndex: key.black ? '2' : '1',
         border: '1px solid #222', borderRadius: '0 0 4px 4px',
         display: 'flex', alignItems: 'flex-end', justifyContent: 'center',
-        font: '10px sans-serif', color: key.black ? '#ddd' : '#555', paddingBottom: '3px',
+        // the shipped staff font (STAFF_FONT in game/ui/staff/staffFont.ts; io may not import game, so the family is named here, d288)
+        fontWeight: 'bold', fontSize: '10px', fontFamily: '"Pianor Mono", monospace', color: key.black ? '#ddd' : '#555', paddingBottom: '3px',
       });
       if (!key.black && key.midi % 12 === 0) el.textContent = midiName(key.midi);
       this.keyEls.set(key.midi, el);

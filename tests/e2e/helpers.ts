@@ -20,6 +20,8 @@ declare global {
       events: { on(event: string, listener: () => void): void };
       /** Paused while the window is smaller than the laptop's full screen (d105). */
       isPaused: boolean;
+      /** The keys of the textures the game holds. */
+      textures: { getTextureKeys(): string[] };
     };
     /** `timeStamp` is a DOM time (`performance.now()`), as on a real MIDI event; it defaults to now. */
     __virtualDevice: { press(midi: number, velocity?: number, timeStamp?: number): void; release(midi: number, timeStamp?: number): void } | null;
@@ -152,8 +154,36 @@ export async function sceneButton(page: Page, sceneKey: string, label: string): 
   const found = await find();
   if (found >= 0) return found;
   const opened = await openBubbleFromMore(page, sceneKey);
-  return opened ? find() : -1;
+  if (!opened) return -1;
+  const inRing = await find();
+  if (inRing >= 0) return inRing;
+  // the rare options of a ring are grouped under one slot (d282): open each group in turn
+  for (const group of BUBBLE_GROUPS) {
+    const slot = await lastButton(page, sceneKey, group);
+    if (slot < 0) continue;
+    await clickButton(page, sceneKey, slot);
+    const inside = await find();
+    if (inside >= 0) return inside;
+  }
+  return -1;
 }
+
+/** The last button `label` on the scene, opening the open bubble's groups in turn when it is not shown (d282); -1 when it is nowhere. */
+async function inGroups(page: Page, key: string, label: string): Promise<number> {
+  const shown = await lastButton(page, key, label);
+  if (shown >= 0) return shown;
+  for (const group of BUBBLE_GROUPS) {
+    const slot = await lastButton(page, key, group);
+    if (slot < 0) continue;
+    await clickButton(page, key, slot);
+    const inside = await lastButton(page, key, label);
+    if (inside >= 0) return inside;
+  }
+  return -1;
+}
+
+/** The names of the bubble's group slots (d282): the practice ring's rare tools, its staff's look and how a piece is learned. */
+const BUBBLE_GROUPS = ['Tools', 'Staff', 'Learning'];
 
 /** The index of the last button with this word, label or tooltip on a scene (an open menu's choices come after the screen's buttons), or -1. */
 export function lastButton(page: Page, sceneKey: string, label: string): Promise<number> {
@@ -197,7 +227,7 @@ export async function openBubble(page: Page, key: string): Promise<void> {
 /** Press the bubble's option `label` on scene `key`, opening the bubble with More first when it is shut. */
 export async function pressInBubble(page: Page, key: string, label: string): Promise<void> {
   await openBubble(page, key);
-  const index = await lastButton(page, key, label);
+  const index = await inGroups(page, key, label);
   expect(index, `an option ${label} in the bubble`).toBeGreaterThanOrEqual(0);
   await clickButton(page, key, index);
 }
@@ -213,7 +243,7 @@ export async function reachButton(page: Page, key: string, label: string): Promi
   await closeBubble(page, key);
   const again = await lastButton(page, key, label);
   if (again >= 0) return again;
-  return (await openBubbleFromMore(page, key)) ? lastButton(page, key, label) : -1;
+  return (await openBubbleFromMore(page, key)) ? inGroups(page, key, label) : -1;
 }
 
 /** Whether the scene's bubble is open (ft_1_20, d282). */
@@ -247,7 +277,14 @@ export async function goToMainMenu(page: Page): Promise<void> {
 
 /** The room's corner Back, then Yes to its question (Change player?): the main menu. */
 export async function leaveRoom(page: Page): Promise<void> {
-  await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Back'));
+  // a line of Kiur's (a curriculum piece's advice) can open as the room is read and take the first Back, and while it is
+  // read the corner shows no Back: Escape closes it, then Back asks
+  for (let tries = 0; tries < 4 && (await sceneButton(page, 'profile', 'Yes')) < 0; tries++) {
+    const back = await sceneButton(page, 'profile', 'Back');
+    if (back >= 0) await clickButton(page, 'profile', back);
+    else await page.keyboard.press('Escape');
+    await expect.poll(() => sceneButton(page, 'profile', 'Yes'), { timeout: 2000 }).toBeGreaterThanOrEqual(0).catch(() => undefined);
+  }
   await expect.poll(() => sceneButton(page, 'profile', 'Yes')).toBeGreaterThanOrEqual(0);
   await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Yes'));
   await waitForScene(page, 'profiles');
@@ -322,18 +359,30 @@ export async function waitForScene(page: Page, key: string): Promise<void> {
  */
 export async function sceneTexts(page: Page, key: string): Promise<string[]> {
   return page.evaluate((k) => {
-    type Node = { type: string; text?: string; pixelText?: boolean; visible: boolean; list?: Node[] };
+    type Node = { type: string; text?: string; pixelText?: boolean; sharpText?: boolean; visible: boolean; list?: Node[] };
     const found: string[] = [];
     const visit = (nodes: Node[]) => {
       for (const o of nodes) {
         if (!o.visible) continue;
-        if ((o.type === 'Text' || o.pixelText === true) && typeof o.text === 'string') found.push(o.text);
-        if (o.type === 'Container' && o.list) visit(o.list);
+        if ((o.type === 'Text' || o.pixelText === true || o.sharpText === true) && typeof o.text === 'string') found.push(o.text);
+        // a sharp text (d338) is one text, its runs inside it are not read again; one drawn as a picture (a mark chip) is not read at all
+        if (o.type === 'Container' && o.list && o.sharpText === undefined) visit(o.list);
       }
     };
     visit(window.__game.scene.getScene(k).children.list as Node[]);
     return found;
   }, key);
+}
+
+/** Waits till the scene has painted every display lettering picture it queued (one a frame, `PixelScene.lettering`). */
+export async function letteringPainted(page: Page, key: string): Promise<void> {
+  await page.waitForFunction((k) => (window.__game.scene.getScene(k) as unknown as { letteringPending: number }).letteringPending === 0, key);
+}
+
+/** The texts a scene writes in the display lettering (d321, `LetteringText`), as written (a long one cut), once all are painted. */
+export async function letteredTexts(page: Page, key: string): Promise<string[]> {
+  await letteringPainted(page, key);
+  return page.evaluate((k) => (window.__game.scene.getScene(k).root.list as { lettering?: boolean; visible: boolean; text: string }[]).filter((o) => o.lettering === true && o.visible).map((o) => o.text), key);
 }
 
 /**
@@ -345,7 +394,7 @@ export function misplacedWriting(page: Page, key: string): Promise<string[]> {
   return page.evaluate((k) => {
     type Box = { left: number; top: number; right: number; bottom: number };
     type Rect = { x: number; y: number; w: number; h: number };
-    type Text = { pixelText?: boolean; visible: boolean; text: string; x: number; y: number; scaleX: number; scaleY: number; letterBox: Box };
+    type Text = { pixelText?: boolean; sharpText?: boolean; visible: boolean; text: string; x: number; y: number; scaleX: number; scaleY: number; letterBox: Box };
     type Button = { objects: unknown[]; box: { x: number; y: number; width: number; height: number } } | null;
     const scene = window.__game.scene.getScene(k) as unknown as { root: { list: Text[] }; toolbarButtons: { back: Button; settings: Button }; bookShown: { book: Rect; pages: Rect[] } | null; mainRows: number };
     const hit = (a: Box, b: Box) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
@@ -355,7 +404,7 @@ export function misplacedWriting(page: Page, key: string): Promise<string[]> {
     const own = new Set(corners.flatMap((b) => b.objects));
     const out: string[] = [];
     for (const o of scene.root.list) {
-      if (o.pixelText !== true || !o.visible || o.text.trim() === '' || own.has(o)) continue;
+      if ((o.pixelText !== true && o.sharpText !== true) || !o.visible || o.text.trim() === '' || own.has(o)) continue;
       const box = { left: o.x + o.letterBox.left * o.scaleX, top: o.y + o.letterBox.top * o.scaleY, right: o.x + o.letterBox.right * o.scaleX, bottom: o.y + o.letterBox.bottom * o.scaleY };
       for (const c of corners) if (hit(box, { left: c.box.x, top: c.box.y, right: c.box.x + c.box.width, bottom: c.box.y + c.box.height })) out.push(`"${o.text}" under a corner box`);
       // the band's cells under the main area lie over the book's foot, not on it
@@ -617,12 +666,21 @@ export async function openPiece(page: Page, title: string): Promise<void> {
   await waitForScene(page, 'practice');
 }
 
+/** The menu's labels as `menuLabels`, but a title cut with an ellipsis comes whole from its tooltip (`wholeIfCut`). */
+async function wholeMenuLabels(page: Page): Promise<string[]> {
+  return page.evaluate(() => (window.__game.scene.getScene('menu').buttons as { objects: { text?: string }[]; options: { tooltip?: string } }[]).map((b) => {
+    const shown = b.objects[1]?.text ?? '';
+    return shown.endsWith('…') && b.options.tooltip !== undefined ? b.options.tooltip : shown;
+  }));
+}
+
 /** Every piece title in the menu, page by page, from the first page to the last. */
 export async function allMenuTitles(page: Page): Promise<string[]> {
   await rewindMenu(page);
   const titles: string[] = [];
   for (let turn = 0; turn < 20; turn++) {
-    titles.push(...(await menuLabels(page)).filter(isPieceLabel));
+    // a title too long for its card is cut with an ellipsis and whole in its tooltip: the whole one is the title
+    titles.push(...(await wholeMenuLabels(page)).filter(isPieceLabel));
     const next = await pagerButton(page, 'Next');
     const off = next < 0 || (await page.evaluate((i) => (window.__game.scene.getScene('menu').buttons[i] as { disabled: boolean }).disabled, next));
     if (off) break;

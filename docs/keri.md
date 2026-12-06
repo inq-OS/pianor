@@ -124,7 +124,7 @@ The landmarks of section 7 (the sunken tractor, the helicopter pad, the plane me
 
 Section 6 holds for every picture of Keri from any source: such a picture is studied, never copied or committed, unless the maintainer says that one may be used.
 
-- IDEA(architect, Later): Keri as an interactive tour guide, and even a standalone adventure game in the manner of the old adventure games, as a separate layer that is only documented for now. Not a feature: nothing is built, and no file in `docs/features/` describes it. The photo map of section 6 is what such a layer would stand on.
+- IDEA(Later): Keri as an interactive tour guide, and even a standalone adventure game in the manner of the old adventure games, as a separate layer that is only documented for now. Not a feature: nothing is built, and no file in `docs/features/` describes it. The photo map of section 6 is what such a layer would stand on.
 
 **Lore** (documented; nothing here is painted or built until the maintainer says so; the memorial is on the map):
 
@@ -194,5 +194,5 @@ Places on the photo map are given by cells of the painter's grid: cells of 25 m,
 - TODO(painter, Later): before a scene at the lighthouse is painted, or a picture of the photo map's lighthouse sheet (`sheets/keri-ee-3-lighthouse.jpg`) is first used to say where something stands, ask the maintainer to check that sheet: its camera spots are still guesses. It is checked when it is first needed, not before.
 - `KERI-TODO`: the flagpole's exact spot; the layout of the warden's house.
 
-- TODO(painter, R3): the garden scene is paused (d252); it is reworked when it is picked up again.
+- TODO(painter, R3): the garden scene is paused (d176); it is reworked when it is picked up again.
 - TODO(painter, R2): the scene notes in `docs/keri/` and the notes in `projects/painter/` still tell the history of their passes (what an art review found, what was tried and taken out); rewrite each to what the picture is now and what is open, as d151 asks of every doc.

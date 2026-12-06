@@ -6,8 +6,8 @@ import { pieceMetaSchema } from '../../src/core/chart';
 import { layoutStaff } from '../../src/core/layout/staff';
 import { listPieceFolders } from '../piece/folder';
 import { loadLevelsFile } from '../piece/levels';
-import { GENERATOR_KINDS, BadRequest, GenerateError, generatePiece, pieceId, regenerate, type GenerateRequest, type GeneratorKind } from './index';
-import { melodiesOf, referenceWindows, sharesWindow, windowKeys } from './similarity';
+import { GENERATOR_KINDS, BadRequest, GenerateError, generatePiece, generatorMeters, pieceId, regenerate, type GenerateRequest, type GeneratorKind } from './index';
+import { melodiesOf, referenceWindows, sharesWindow, windowKeys } from '../../src/core/generate/similarity';
 import { checkPiece } from '../../src/core/piece/check';
 import { contentStyles } from '../piece/styles';
 
@@ -18,8 +18,9 @@ const context = { levels };
 /** Every kind at every level, for every hand the level plays and every meter it allows. */
 const cases: { kind: GeneratorKind; level: number; hand: 'RH' | 'LH' | 'both'; meter: string }[] = [];
 for (const kind of GENERATOR_KINDS) {
-  for (const lv of levels) {
-    for (const meter of lv.meters.map((m) => `${m.num}/${m.den}`)) {
+  // the generators write beginner pieces: level 7 (classics as written) is for imported scores
+  for (const lv of levels.filter((l) => l.level < 7)) {
+    for (const meter of generatorMeters(lv).map((m) => `${m.num}/${m.den}`)) {
       for (const hand of lv.hands) cases.push({ kind, level: lv.level, hand, meter });
       if (kind === 'echo' && lv.hands.length > 1) cases.push({ kind, level: lv.level, hand: 'both', meter });
     }

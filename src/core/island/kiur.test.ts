@@ -2,7 +2,10 @@ import { describe, expect, it } from 'vitest';
 import kiurJson from '../../../content/world/kiur.json';
 import type { PieceStatus } from '../curriculum/play';
 import { strings } from '../text/strings';
-import { DEFAULT_KIUR_RULES, gapOf, kiurAdvice, kiurSays, parseKiurRules, type KiurAdvice, type KiurMoment } from './kiur';
+import { assignedNodes, type Assignment } from '../plans/assignment';
+import { checkPlan, type Plan } from '../plans/plan';
+import { road } from '../plans/road';
+import { DEFAULT_KIUR_RULES, assignedReminder, gapOf, kiurAdvice, kiurSays, parseKiurRules, type KiurAdvice, type KiurMoment } from './kiur';
 
 const rules = DEFAULT_KIUR_RULES;
 
@@ -10,7 +13,7 @@ const rules = DEFAULT_KIUR_RULES;
 function status(piece: string, expected: number, predicted: number | null, over: Partial<PieceStatus> = {}): PieceStatus {
   const spread = 3;
   return {
-    piece, plays: 10, level: predicted ?? 80, spread, histogram: [], retained: false, expected, predicted,
+    piece, plays: 10, mode: 'wait', level: predicted ?? 80, spread, histogram: [], retained: false, expected, predicted,
     band: predicted === null ? null : { low: predicted - spread, high: predicted + spread },
     delta: predicted === null ? null : expected - predicted, urgency: 0, colour: 'green', ...over,
   };
@@ -118,5 +121,52 @@ describe("every line Kiur can say has text (write-ui-text)", () => {
     for (const key of ['kiur.remind.trend', 'kiur.remind.now', 'kiur.remind.unmeasured', 'kiur.shoulder', 'kiur.headsUp.teacher.boat', 'kiur.headsUp.teacher.landed']) {
       expect(key in strings, key).toBe(true);
     }
+  });
+});
+
+/** A teacher's plan: a lesson, a test after it, a review, and a piece. */
+const steps: Plan = checkPlan({
+  schemaVersion: 1,
+  id: 'steps',
+  nodes: [
+    { id: 'l1', kind: 'lesson', ref: 'half-step' }, { id: 't1', kind: 'test', ref: 'steps-test' },
+    { id: 'r1', kind: 'review' }, { id: 'p1', kind: 'piece', ref: 'little-steps' },
+  ],
+  links: [{ from: 'l1', to: 't1', kind: 'needs' }],
+});
+const remind = (assignments: Assignment[], today: string, medals: Record<string, string> = {}, done: string[] = []) =>
+  assignedReminder(
+    assignedNodes({ assignments }, new Map([[steps.id, steps]]), { id: 'p-1' }, today),
+    new Map([[steps.id, road(steps, { medals, done: new Set(done) })]]),
+    today,
+  );
+
+describe('Kiur reminds of assignments (core_16 rule 6, ft_1_27)', () => {
+  it('core_16.AC4 reminds of the opened assignment due first, then the higher priority, with the days to its due day', () => {
+    const given: Assignment[] = [
+      { plan: 'steps', node: 'r1', players: ['p-1'], due: '1998-11-20', priority: 3 },
+      { plan: 'steps', node: 't1', players: ['p-1'], due: '1998-11-20', priority: 8 },
+      { plan: 'steps', node: 'l1', players: ['p-1'], opens: '1998-11-15', due: '1998-11-12' },
+    ];
+    expect(remind(given, '1998-11-10')).toEqual({ plan: 'steps', node: 't1', kind: 'test', ref: 'steps-test', due: '1998-11-20', days: 10 });
+    // once opened, the lesson past its due day comes first: the days count below zero
+    expect(remind(given, '1998-11-15')).toMatchObject({ node: 'l1', days: -3 });
+  });
+
+  it('core_16.AC4 never reminds of a node done or ahead, a piece (its gap reminds), or one with no due day', () => {
+    const one = (node: string): Assignment[] => [{ plan: 'steps', node, players: ['p-1'], due: '1998-11-20' }];
+    expect(remind(one('l1'), '1998-11-10', { 'half-step': 'bronze' })).toBeNull();
+    expect(remind(one('t1'), '1998-11-10', {}, ['t1'])).toBeNull();
+    expect(remind(one('p1'), '1998-11-10')).toBeNull();
+    expect(remind([{ plan: 'steps', node: 'r1', players: ['p-1'] }], '1998-11-10')).toBeNull();
+    expect(remind(one('r1'), '1998-11-10')).toMatchObject({ node: 'r1', kind: 'review' });
+  });
+
+  it('a due day that does not exist (the 31st of a 30-day month) is passed over, never a throw in the room', () => {
+    const odd: Assignment[] = [
+      { plan: 'steps', node: 'l1', players: ['p-1'], due: '1998-11-31' },
+      { plan: 'steps', node: 'r1', players: ['p-1'], due: '1998-12-01' },
+    ];
+    expect(remind(odd, '1998-11-10')).toMatchObject({ node: 'r1', days: 21 });
   });
 });

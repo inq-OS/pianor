@@ -16,12 +16,12 @@ A trainer under "Practice theory": one note on the staff, the student names it b
 
 - Pure rules (lives, XP, wrong-press reason, seeded targets) in `src/core/trainer/noteTrainer.ts`; steps in `content/trainer/steps.json`; the one-note chart in `src/core/trainer/noteChart.ts`; the screen is `src/game/NoteTrainerScene.ts`, entered from the stand's panel in the room (the note in cross hairs, "Note names"; ft_1_08.AC11).
 - The screen has almost no text (clean-screen review): no title, no hint, hearts for lives, and the step (stairs with its number beside them, `ToolbarItem.value`, cycling 1 to 4) and B/H as toolbar buttons. The B/H toggle saves `settings.noteNaming`; it is not a Settings row. One line under the hearts says, in this order of need: the round's result once it is over, "right letter, wrong octave" after that miss, or a new player level.
-- Each right name's XP is saved to the active profile at once (`addTrainerXp` in `core/progression/profile.ts`, save version 15, d083), so Again keeps it; the round's XP on screen restarts at 0.
-- Provisional until a playtest: the step ranges, the XP per note, the clef rule for a step that straddles middle C, and the 40 ms window of a slipped chord (AX-3). TODO(architect, R2): confirm the slipped-chord window in a playtest on the real keyboard.
+- Each right name's XP (by the step and how new the item is: ft_0_10 reward signals) is saved to the active profile at once (`ProfileService.trainerPay`, `payTrainerAnswer` in `core/progression/profile.ts`, save version 15, d021), so Again keeps it; the round's XP on screen restarts at 0.
+- Provisional until a playtest: the step ranges, the XP per note, the clef rule for a step that straddles middle C, and the 40 ms window of a slipped chord (AX-3). TODO(R2): confirm the slipped-chord window in a playtest on the real keyboard.
 - Steps 1 and 2 ask white keys only (`whiteKeys` in `content/trainer/steps.json`): a beginner meets the letter names first; black keys come in steps 3 and 4.
 - The round's result line is `roundResultLine` in `src/core/trainer/trainerResult.ts`, for every trainer that ends a round.
 - Tests: `tests/e2e/note-trainer.spec.ts` (menu area).
-- TODO(builder, R2): the e2e test "the letter naming switches between B and H and is saved (AC4)" fails in the cloud on main since at least the lean pivot (the screen still shows B after the click). Find whether the click misses the B/H button or the screen is read before its redraw. Needs a human look: the room picture and the Windows screenshot baseline of the room.
+- TODO(R2): the e2e test "the letter naming switches between B and H and is saved (AC4)" fails in the cloud on main since at least the lean pivot (the screen still shows B after the click). Find whether the click misses the B/H button or the screen is read before its redraw. Needs a human look: the room picture and the Windows screenshot baseline of the room.
 
 ## Acceptance criteria
 

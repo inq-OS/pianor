@@ -182,6 +182,18 @@ export function circleHit(layout: CircleLayout, x: number, y: number): CircleTar
 }
 
 /**
+ * How far round the hub a press still counts as on it: the boss is small for a child's hand, so its press reaches a little
+ * into the ring round it, where no name stands; the circle and the chord wheel share it, so the press that turns the
+ * chords on turns them off (ft_1_48; AX-3 provisional).
+ */
+export const HUB_REACH = 1.6;
+
+/** Whether a point is on the hub, the helm's brass boss in the middle: a press there turns the chord wheel on or off (ft_1_48). */
+export function onHub(layout: CircleLayout, x: number, y: number): boolean {
+  return Math.hypot(x - layout.cx, y - layout.cy) < layout.radii.hub * HUB_REACH;
+}
+
+/**
  * The step whose tonic a played key is, on `ring`: a G played on the major ring is G major (one sharp), on the minor ring g
  * minor (two flats). The tonic of the major key on step i is i fifths above C (7 i semitones), so the step is 7 times the
  * pitch class (7 x 7 = 49 = 1 in twelve); a minor tonic is the major's sixth, 9 semitones above.

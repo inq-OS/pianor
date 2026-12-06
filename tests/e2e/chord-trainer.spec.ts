@@ -38,7 +38,7 @@ test.describe('chord from its name (ft_1_29)', () => {
     const [root, ...rest] = first.pitchClasses;
     await holdTogether(page, [...rest.map((pc) => 60 + pc), 72 + root!]);
     await expect.poll(() => state(page)).toMatchObject({ solved: 1, lives: 3 });
-    await expect.poll(() => totalXp(page)).toBe(before + 30);
+    await expect.poll(() => totalXp(page)).toBe(before + 9); // a new triad of the first step: 3 x 10 x 0.3
     const second = await target(page);
     const outside = [61, 63, 66, 68, 70].find((k) => !second.pitchClasses.includes(k % 12))!;
     await holdTogether(page, [outside]);
@@ -49,7 +49,7 @@ test.describe('chord from its name (ft_1_29)', () => {
     await holdTogether(page, [outside]);
     await holdTogether(page, [outside]);
     await expect.poll(() => state(page)).toMatchObject({ lives: 0, over: true });
-    expect(await sceneTexts(page, SCENE)).toContain('1  +30 XP');
+    expect(await sceneTexts(page, SCENE)).toContain('1  +9 XP');
     // the step button names the step and goes on to the next one, a new round
     expect(await stepLabel(page)).toBe('White triads');
     await clickButton(page, SCENE, await sceneButton(page, SCENE, 'Step: which chords come'));

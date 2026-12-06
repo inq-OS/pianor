@@ -121,7 +121,8 @@ test.describe('autoplay (ft_Y_09, dev only)', () => {
     test.slow(); // three runs in the room, then six phrases of the tug, his at his own tempo
     const errors = await openGame(page, '?autoplay=1&scenario=challenge&speed=4');
     await page.waitForFunction(() => '__autoplay' in window);
-    await expect.poll(async () => (await autoplayStatus(page)).phase, { timeout: 150_000 }).toBe('finished');
+    // The whole scenario takes about 2.5 minutes on a CI runner, so the wait leaves room under the slow test's 270 s.
+    await expect.poll(async () => (await autoplayStatus(page)).phase, { timeout: 240_000 }).toBe('finished');
     expect(await autoplayStatus(page)).toMatchObject({ scenario: 'challenge', run: 1, error: null });
     expect((await autoplayStatus(page)).log.some((line) => line.startsWith('The tug is won'))).toBe(true);
     const items = await page.evaluate(async () => {

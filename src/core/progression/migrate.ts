@@ -154,7 +154,7 @@ const v11ToV12: ProfileMigration = (raw) => {
 };
 
 /**
- * Version 13 (core_07; d060) records the helps in force with every attempt. An older attempt was played at full
+ * Version 13 (core_07; d059) records the helps in force with every attempt. An older attempt was played at full
  * difficulty (no helps existed), so it gets an empty list. Everything else is kept and the input is not changed.
  */
 export const HELPS_SINCE = 13;
@@ -183,7 +183,7 @@ const v13ToV14: ProfileMigration = (raw) => ({
   },
 });
 
-/** Version 15 (ft_0_17, AC3; d083) adds `trainerXp`, the note-name trainer's XP. A save before it had none. */
+/** Version 15 (ft_0_17, AC3; d021) adds `trainerXp`, the note-name trainer's XP. A save before it had none. */
 export const TRAINER_XP_SINCE = 15;
 
 const v14ToV15: ProfileMigration = (raw) => ({ ...raw, schemaVersion: TRAINER_XP_SINCE, trainerXp: 0 });

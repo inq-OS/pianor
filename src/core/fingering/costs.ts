@@ -11,7 +11,7 @@
  * one finger to a white key, and wider relaxed spans for 2-3 and 3-4 (a minor third, an augmented second).
  *
  * AX-3 provisional: the point values are the paper's where kept; the extras are first guesses, to be fitted
- * (TODO(builder, R3) in ft_1_30).
+ * (TODO(R3) in ft_1_30).
  */
 import { isBlackKey } from '../chart/pitch';
 import { PPQ } from '../chart/time';

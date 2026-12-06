@@ -19,7 +19,7 @@ export interface EffectNote {
 
 const trill = (start: number): EffectNote[] => Array.from({ length: 8 }, (_, i) => ({ at: start + i * 0.07, midi: i % 2 ? 79 : 76, velocity: 0.3, held: 0.1 }));
 
-/** The figures the maintainer picked from the first round of previews. AX-3 provisional: the notes and their weights. TODO(architect, R2) in ft_1_42 */
+/** The figures the maintainer picked from the first round of previews. AX-3 provisional: the notes and their weights. TODO(R2) in ft_1_42 */
 export const EFFECTS: Readonly<Record<EffectId, readonly EffectNote[]>> = {
   // a knock: two taps on G, then the C above
   carrierArrives: [{ at: 0, midi: 67, velocity: 0.4, held: 0.2 }, { at: 0.18, midi: 67, velocity: 0.35, held: 0.2 }, { at: 0.36, midi: 72, velocity: 0.5, held: 1 }],

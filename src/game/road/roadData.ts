@@ -1,0 +1,118 @@
+import { testsPassed } from '../../core/knowledge/assessment';
+import { assignedNodes, DEFAULT_PLAN_ID, piecesDone, type AssignedNode } from '../../core/plans/assignment';
+import type { Road } from '../../core/plans/road';
+import { playerRoads, type PlayerRoad } from '../../core/plans/playerRoad';
+import { earnedPrizes, givePrizes } from '../../core/plans/prize';
+import { ITEMS } from '../adventure/scenesData';
+import { EMPTY_PRACTICE_LOG } from '../../core/progression';
+import type { Knowledge } from '../../core/knowledge/knowledge';
+import { dayString } from '../../io/teacher/teacherDesk';
+import type { GameContext } from '../context';
+import type { Curriculum } from '../../core/curriculum/curriculum';
+import { teacherStatuses } from '../teacher/teacherStatuses';
+import { SHIPPED_PLANS } from './shippedPlans';
+import { nodeName, type OwnLessonNames } from './nodeName';
+import type { LessonSource } from '../../core/lessons/source';
+import { t } from '../../core/text/strings';
+import { LESSONS, TEST_SPECS } from '../lessonContent';
+import { cardTopics } from '../../core/recall/recall';
+
+/** The active player's road (ft_1_45): every plan on it with its road, and the knowledge it was read from. */
+export interface RoadData {
+  readonly roads: readonly PlayerRoad[];
+  readonly knowledge: Knowledge;
+  readonly today: string;
+  /** The nodes the opened assignments give the player (`assignedNodes`), for the telephone and Kiur (core_16 rule 6). */
+  readonly assigned: readonly AssignedNode[];
+  /** The teacher's own lessons (the studio's, ft_1_43.AC7), which the road's lesson nodes may name. */
+  readonly ownLessons: readonly LessonSource[];
+}
+
+/** Each plan's road by the plan's id. */
+export function roadMap(data: Pick<RoadData, 'roads'>): ReadonlyMap<string, Road> {
+  return new Map(data.roads.map((r) => [r.plan.id, r.road]));
+}
+
+/** What a player's road is read from: their curriculum, their knowledge and the pieces they retained, on a day. */
+export interface RoadInput {
+  readonly id: string;
+  readonly curriculum: Curriculum | null;
+  readonly knowledge: Knowledge;
+  readonly piecesDone: ReadonlySet<string>;
+  readonly today: string;
+}
+
+/**
+ * Reads what a player's road is made of: their curriculum, their knowledge (medals and tests) and their practice log (the
+ * pieces retained, core_12). A part that cannot be read counts as empty, so the road shows what is known.
+ */
+export async function readRoadInput(context: Pick<GameContext, 'profiles' | 'pieces'>, id: string): Promise<RoadInput> {
+  const { profiles, pieces } = context;
+  const [curriculum, knowledge, log] = await Promise.all([
+    profiles.curriculumOf(id).catch(() => null), profiles.knowledgeOf(id), profiles.practiceLogOf(id).catch(() => null),
+  ]);
+  const today = dayString(new Date());
+  const statuses = curriculum === null ? [] : teacherStatuses(curriculum, log ?? EMPTY_PRACTICE_LOG, (piece) => pieces.find(piece)?.chart.bars.length, today, (iso) => dayString(new Date(iso)));
+  return { id, curriculum, knowledge, piecesDone: piecesDone(statuses), today };
+}
+
+/**
+ * The player's roads from `input`, with another curriculum (the teacher's draft, before it is kept) or on another day (the
+ * day a draft opens) when given; a test counts passed once its best share reaches its spec's pass share (`testsPassed`).
+ */
+export function roadsOf(input: RoadInput, curriculum: Curriculum | null = input.curriculum, today: string = input.today): PlayerRoad[] {
+  const tests = testsPassed(input.knowledge, TEST_SPECS);
+  // a review node is done once the cards of its topics are answered and none is due (ft_1_45 rule 4)
+  // on the day asked: now when it is today, else that day's noon (a draft's opening day)
+  const now = today === input.today ? new Date() : new Date(`${today}T12:00:00`);
+  const held = cardTopics(input.knowledge, now.toISOString(), (iso) => dayString(new Date(iso)));
+  const cards = { ...held, topicOf: (lesson: string) => LESSONS.find((l) => l.id === lesson)?.topic };
+  return playerRoads({ curriculum, shipped: SHIPPED_PLANS, who: { id: input.id }, today, medals: input.knowledge.medals, piecesDone: input.piecesDone, tests, cards });
+}
+
+/** Reads the active player's road (ft_1_45), with the teacher's own lessons it may hold. */
+export async function loadRoad(context: Pick<GameContext, 'profiles' | 'pieces' | 'teacher'>): Promise<RoadData> {
+  const [input, ownLessons] = await Promise.all([readRoadInput(context, context.profiles.profile.id), context.teacher.lessons().catch(() => [])]);
+  const roads = roadsOf(input);
+  const assigned = input.curriculum === null ? [] : assignedNodes(input.curriculum, new Map(roads.map((r) => [r.plan.id, r.plan])), { id: input.id }, input.today);
+  return { roads, knowledge: input.knowledge, today: input.today, assigned, ownLessons };
+}
+
+/** The world's items with the prizes the road's milestones have earned added (core_16 rule 4), only items the game knows. */
+export function itemsWithPrizes(roads: readonly PlayerRoad[], items: readonly string[]): readonly string[] {
+  return givePrizes(items, roads, new Set(ITEMS.keys()));
+}
+
+/**
+ * For each prize the roads have earned, what was played to earn it (AX-2.2), for the backpack's tooltip: the nodes its
+ * milestone needed, a group by the nodes it holds, named as on the road.
+ */
+export function prizesEarnedBy(roads: readonly PlayerRoad[], pieces: Pick<GameContext['pieces'], 'find'>, own: OwnLessonNames = []): Map<string, string> {
+  const out = new Map<string, string>();
+  for (const { plan, road } of roads) {
+    const held = (id: string): string[] => {
+      const inside = plan.nodes.filter((n) => n.group === id);
+      return inside.length === 0 ? [id] : inside.flatMap((n) => held(n.id));
+    };
+    for (const prize of earnedPrizes(plan, road)) {
+      if (out.has(prize.prize)) continue;
+      const names = prize.earnedBy.flatMap(held).filter((id) => plan.nodes.find((n) => n.id === id)?.kind !== 'milestone').map((id) => nodeName(plan, id, pieces, own));
+      out.set(prize.prize, [...new Set(names)].join(', '));
+    }
+  }
+  return out;
+}
+
+/**
+ * What Kiur offers from the road (ft_1_45 rule 5): the first plan with a next step, and the step's name as on the road
+ * (the suggested node's, or a test's when the test on a link comes first); null when no road has one. The teacher's pieces
+ * (the default plan) are offered by the telephone and Kiur's reminders already, so only a plan of lessons and tests is.
+ */
+export function roadOffer(roads: readonly PlayerRoad[], pieces: Pick<GameContext['pieces'], 'find'>, own: OwnLessonNames = []): { road: PlayerRoad; name: string } | null {
+  for (const r of roads) {
+    if (r.plan.id === DEFAULT_PLAN_ID) continue;
+    if (r.road.suggested !== null) return { road: r, name: nodeName(r.plan, r.road.suggested, pieces, own) };
+    if (r.road.suggestedTest !== null) return { road: r, name: t('road.test') };
+  }
+  return null;
+}

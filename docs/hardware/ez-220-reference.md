@@ -337,4 +337,4 @@ Done: channel 1 lights keys and the lit note sounds, CC 122 switches Local Contr
 - Section 11: drums on channel 10 or on a channel set to a kit by bank and program; the sound effect voices; latency of sounds sent to the keyboard.
 - Not in any section yet: which of the two USB ports ("[0]" and "[1]") carries the keys; what the keyboard sends with Keyboard Octave or Transpose set; the drum rows marked "(?)" above, against OM p. 49.
 
-- IDEA(architect, Later): a research pass found three pieces of the EZ-220 support worth giving upstream to the open projects they came from or would help; the rest is not worth it now. Pick them up when the hardware spike (ft_0_01) has confirmed them.
+- IDEA(Later): a research pass found three pieces of the EZ-220 support worth giving upstream to the open projects they came from or would help; the rest is not worth it now. Pick them up when the hardware spike (ft_0_01) has confirmed them.

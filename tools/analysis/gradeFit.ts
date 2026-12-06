@@ -37,7 +37,7 @@ export interface TailFit {
 /**
  * The points a label stands for: its lowest value 10 (mid Beginner), its highest 98 (Master), linear between, so Henle
  * 2 is 21, the first of Intermediate.
- * AX-3 provisional: no published table maps Henle onto our grades (TODO(architect) in core_08).
+ * AX-3 provisional: no published table maps Henle onto our grades (TODO in core_08).
  */
 export function targetPoints(label: number, range: { min: number; max: number }): number {
   if (range.max <= range.min) return 10;

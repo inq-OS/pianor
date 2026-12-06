@@ -8,7 +8,7 @@ import { C } from './palette';
  * a plate only cut into it, a dark line all round with a lighter line beside it; pictures pale, gold for what is on.
  * The bubble's plates have no dark line and are drawn 85% solid over the staff.
  * Everything here is in layout cells and sized to `src/core/layout/bubble.ts`: an option 20 x 20 on a ring of radius 28, a choice 18 x 18 on
- * the outer ring, a strip cell 30 x 15, the strip 17 rows. The builder places them; this file only paints.
+ * the outer ring, a strip cell 30 x 15, the strip 17 rows. The layout places them; this file only paints.
  *
  * Original, drawn for this project. The backpack follows the shape of the Kenney 1-Bit Pack's backpack (CC0,
  * kenney.nl/assets/1-bit-pack), redrawn in colour with the kit's ink outline (d084, `docs/assets.md`).
@@ -299,7 +299,7 @@ export const BAG_CELL = { w: 30, h: 24 } as const;
 /**
  * How many places a side the open bag has for `count` things: 3 x 3 at least, then 4 x 4 and 5 x 5 as more are kept
  * (the largest still fits under the corner on the smallest screen). AX-3 provisional: past 25 the rows scroll
- * (TODO(builder) in ft_1_20).
+ * (TODO in ft_1_20).
  */
 export function bagSide(count: number): number {
   return Math.max(3, Math.min(5, Math.ceil(Math.sqrt(Math.max(1, count)))));

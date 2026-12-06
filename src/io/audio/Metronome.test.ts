@@ -26,6 +26,17 @@ describe('Metronome', () => {
     expect(times).toEqual([1000, 1500, 2000, 2500, 3000, 3500, 4000]);
   });
 
+  it('core_09.AC69 clicks the pulse of the meter: a dotted quarter in 6/8 at quarter 90 is a click every 1000 ms, and a tempo change keeps it', () => {
+    const { ctx, metronome, run } = setup();
+    metronome.start({ bpm: 90, beatsPerBar: 2, beatQuarters: 1.5, startAtMs: 0 });
+    run(2800);
+    expect(ctx.oscillators.map((o) => Math.round(o.startedAt! * 1000))).toEqual([0, 1000, 2000]);
+    expect(ctx.oscillators.map((o) => o.frequency.value)).toEqual([1600, 1000, 1600]);
+    metronome.setBpm(45);
+    run(2300); // to 5100 ms
+    expect(ctx.oscillators.slice(3).map((o) => Math.round(o.startedAt! * 1000))).toEqual([3000, 5000]);
+  });
+
   it('accents the first beat of each bar with a higher click', () => {
     const { ctx, metronome, run } = setup();
     metronome.start({ bpm: 120, beatsPerBar: 3, startAtMs: 500 });

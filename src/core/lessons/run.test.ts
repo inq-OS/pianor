@@ -1,14 +1,17 @@
 // Covers ft_1_39.AC3, ft_1_39.AC4, ft_1_39.AC5.
 import { describe, expect, it } from 'vitest';
+import { TRAINER_REWARD, flatPay } from '../progression/trainerReward';
 import catalogJson from '../../../content/lessons/catalog.json';
 import halfStep from '../../../content/lessons/half-step.json';
 import type { NoteEvent } from '../judge/types.ts';
 import { strings } from '../text/strings.ts';
 import { loadCatalog } from './catalog.ts';
 import { loadLessons, type Lesson } from './lesson.ts';
+import { lessonSourceSchema } from './source.ts';
 import { LESSON_RULES, LessonRun, type LessonPress } from './run.ts';
 
 const [lesson] = loadLessons([halfStep], loadCatalog(catalogJson), (k) => k in strings) as [Lesson];
+const source = lessonSourceSchema.parse(halfStep);
 const on = (midi: number): NoteEvent => ({ kind: 'on', midi, velocity: 90, timeMs: 0, source: 'test' });
 
 /** Plays the awaited notes of the current item, right. */
@@ -24,18 +27,18 @@ const wrongFor = (run: LessonRun) => run.current()!.answer[run.current()!.played
 
 /** A run moved on to `step`, every step before it played right. */
 function runAt(step: 'copy' | 'pitfall' | 'try' | 'playAlong' | 'check', seed = 'seed'): LessonRun {
-  const run = new LessonRun(lesson, seed);
-  run.showDone();
+  const run = new LessonRun(source, seed);
+  run.next();
   while (run.step() !== step) playRight(run);
   return run;
 }
 
 describe('a lesson runs its six steps in order (ft_1_39.AC3)', () => {
   it('ft_1_39.AC3 goes show, copy, pitfall, try, play-along, check, done', () => {
-    const run = new LessonRun(lesson, 's');
+    const run = new LessonRun(source, 's');
     const seen = [run.step()];
     expect(run.current()).toBeNull();
-    run.showDone();
+    run.next();
     while (run.step() !== 'done') {
       if (seen.at(-1) !== run.step()) seen.push(run.step());
       playRight(run);
@@ -74,11 +77,20 @@ describe('a lesson runs its six steps in order (ft_1_39.AC3)', () => {
   });
 
   it('gives theory XP for every right note after the show, and none for the show', () => {
-    const run = new LessonRun(lesson, 'xp');
-    run.showDone();
+    const run = new LessonRun(source, 'xp');
+    run.next();
     expect(run.xp()).toBe(0);
     playRight(run);
-    expect(run.xp()).toBe(LESSON_RULES.xpPerNote * lesson.show.notes.length);
+    expect(run.xp()).toBe(TRAINER_REWARD.xpPerNote * lesson.show.notes.length);
+  });
+
+  it('each right note is paid by the pay of the run, by the lesson and the note (ft_0_10 reward signals)', () => {
+    const asked: string[] = [];
+    const run = new LessonRun(source, 'xp', (key) => { asked.push(key); return 1; });
+    run.next();
+    playRight(run);
+    expect(asked).toEqual(lesson.show.notes.map((n) => `lesson:${lesson.id}:${n}`));
+    expect(run.xp()).toBe(lesson.show.notes.length);
   });
 });
 
@@ -116,7 +128,7 @@ describe('the help fades in Try (ft_1_39.AC4)', () => {
 });
 
 describe('the check and its medal (ft_1_39.AC5)', () => {
-  it(`ft_1_39.AC5 asks ${halfStep.check.count} items with no light, and all right the first time is gold`, () => {
+  it(`ft_1_39.AC5 asks ${lesson.check.count} items with no light, and all right the first time is gold`, () => {
     const run = runAt('check');
     expect(run.lit()).toEqual([]);
     run.press(on(wrongFor(run)));
@@ -125,7 +137,7 @@ describe('the check and its medal (ft_1_39.AC5)', () => {
     expect(run.lit()).toEqual([]);
     const clean = runAt('check', 'gold');
     while (clean.step() === 'check') playRight(clean);
-    expect(clean.checkScore()).toEqual({ firstTry: halfStep.check.count, of: halfStep.check.count });
+    expect(clean.checkScore()).toEqual({ firstTry: lesson.check.count, of: lesson.check.count });
     expect(clean.medal()).toBe('gold');
   });
 
@@ -149,5 +161,103 @@ describe('the check and its medal (ft_1_39.AC5)', () => {
 
   it('has no medal before the check is finished', () => {
     expect(runAt('check').medal()).toBeNull();
+  });
+});
+
+describe('a lesson writes its evidence (core_14 rule 2, ft_1_39 slice 2)', () => {
+  it('core_14.AC2 writes one record per finished step with a play: its topic, items, first tries and median answer time', () => {
+    let clock = 0;
+    const run = new LessonRun(source, 'seed', flatPay, () => clock);
+    run.next();
+    expect(run.takeEvidence('1998-11-17T10:00:00.000Z')).toEqual([]);
+    // Copy: one item, its notes played a second apart
+    clock = 1000;
+    while (run.step() === 'copy') {
+      clock += 1000;
+      run.press(on(run.current()!.answer[run.current()!.played]!));
+    }
+    const [copy] = run.takeEvidence('1998-11-17T10:01:00.000Z');
+    expect(copy).toEqual({ at: '1998-11-17T10:01:00.000Z', topics: ['D1'], source: 'lesson', ref: 'half-step#copy', items: 1, firstTry: 1, latencyMs: clock });
+    expect(run.takeEvidence('1998-11-17T10:01:00.000Z')).toEqual([]);
+  });
+
+  it('core_14.AC2 counts a step\'s wrong keys as items not right the first time, and the check\'s record matches its medal', () => {
+    const run = runAt('check');
+    expect(run.takeEvidence('x').map((e) => e.ref)).toEqual(['half-step#copy', 'half-step#pitfall', 'half-step#try', 'half-step#playAlong']);
+    run.press(on(wrongFor(run)));
+    while (run.step() === 'check') playRight(run);
+    const [check] = run.takeEvidence('1998-11-17T10:09:00.000Z');
+    expect(check).toMatchObject({ ref: 'half-step#check', items: lesson.check.count, firstTry: lesson.check.count - 1 });
+    expect(run.medal()).toBe('silver');
+  });
+
+  it('a step left halfway writes nothing for it', () => {
+    const run = runAt('try');
+    run.takeEvidence('x');
+    playRight(run);
+    expect(run.takeEvidence('x')).toEqual([]);
+  });
+});
+
+describe('a lesson a teacher wrote plays as written (ft_1_43.AC2)', () => {
+  const mine = lessonSourceSchema.parse({
+    schemaVersion: 2, id: 'my-chords', version: 3, topic: 'D1', needs: [],
+    steps: [
+      { kind: 'explain', blocks: [{ type: 'say', text: 'Major is 1 3 5.' }, { type: 'note', text: 'Go slowly.', teacherOnly: true }, { type: 'staff', notes: [60, 64, 67], marks: [] }] },
+      { kind: 'listen', blocks: [{ type: 'sound', notes: [60, 63, 67], shown: false }, { type: 'task' }] },
+      { kind: 'copy', blocks: [{ type: 'keys', notes: [62] }, { type: 'task' }] },
+      { kind: 'recap', blocks: [{ type: 'task' }] },
+      { kind: 'check', blocks: [{ type: 'task', items: { kind: 'step', semitones: 1, direction: 'up' }, count: 2 }] },
+    ],
+  });
+
+  it('ft_1_43.AC2 goes through its own steps in order, the watched one by next', () => {
+    const run = new LessonRun(mine, 's');
+    expect(run.count()).toBe(5);
+    expect(run.step()).toBe('explain');
+    expect(run.playing()!.say).toBe('Major is 1 3 5.');
+    expect(run.current()).toBeNull();
+    run.next();
+    expect(run.step()).toBe('listen');
+    // the sound is asked back without being shown
+    expect(run.current()).toMatchObject({ shown: [], answer: [60, 63, 67] });
+    run.next();
+    expect(run.step()).toBe('listen');
+    playRight(run);
+    // a keys block lights its keys, and they are what is played when the step has no staff of its own
+    expect(run.step()).toBe('copy');
+    expect(run.current()!.answer).toEqual([62]);
+    expect(run.lit()).toEqual([62]);
+    playRight(run);
+    // a task with nothing of its own plays the last staff before it
+    expect(run.current()!.answer).toEqual([60, 64, 67]);
+    playRight(run);
+    expect(run.step()).toBe('check');
+    expect(run.checkScore()).toEqual({ firstTry: 0, of: 2 });
+    playRight(run);
+    playRight(run);
+    expect(run.step()).toBe('done');
+    expect(run.medal()).toBe('gold');
+  });
+
+  it('ft_1_43.AC2 a teacher-only note is never in the step the student plays', () => {
+    expect(new LessonRun(mine, 's').playing()!.say).not.toContain('slowly');
+  });
+
+  it('ft_1_43 rule 3: Play this step starts the lesson at the chosen step', () => {
+    const run = new LessonRun(mine, 's');
+    run.startAt(4);
+    expect(run.step()).toBe('check');
+    expect(run.asked()).toBe(true);
+    run.startAt(99);
+    expect(run.step()).toBe('check');
+  });
+
+  it('ft_1_43.AC2 a lesson with no check ends with no medal', () => {
+    const run = new LessonRun(lessonSourceSchema.parse({ ...mine, steps: [mine.steps[0]!] }), 's');
+    run.next();
+    expect(run.step()).toBe('done');
+    expect(run.medal()).toBeNull();
+    expect(run.checkScore()).toEqual({ firstTry: 0, of: 0 });
   });
 });

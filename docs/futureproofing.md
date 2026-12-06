@@ -1,6 +1,3 @@
----
-covers: ["src/core/"]
----
 # Futureproofing: what to lock now, what to keep open
 
 Goal: build only the MVP, but make sure no desired later feature requires rewriting the foundations. Each section lists the future feature, the early decision that protects it, and what we deliberately do not build yet.
@@ -40,7 +37,7 @@ This is what keeps other views cheap, and stops Phaser from leaking into rules.
 
 ### 1.5 Persistence is versioned, profile-scoped and exportable
 
-- A player's save is a set of documents (`profile`, `practiceLog`, `world`, `curriculum`), each with its own `schemaVersion` and migrations ([d136](decisions/saves.md#d136), built in core_11).
+- A player's save is a set of documents (`profile`, `practiceLog`, `world`, `curriculum`, `knowledge`), each with its own `schemaVersion` and migrations ([d136](decisions/saves.md#d136), built in core_11).
 - Save data has `schemaVersion`, a `profileId` (a second student, a sibling, a teacher test profile), and an event log of attempts (not only totals) so adaptive difficulty and progress charts are possible later.
 - All access goes through an `io/storage` interface (`KeyValueStore`, defined in `core/progression`; implementations `IndexedDbStore` (the default, d080), `LocalStorageStore` (the fallback, and the source of the one-time move) and `MemoryStore` in `src/io/storage/`); a cloud or file-sync implementation can follow. The attempt log is the record; totals are derived from it, and each attempt stores the XP awarded then, so tuning the rules never rewrites history.
 - Export and import as JSON from the start (backup, moving devices).
@@ -57,11 +54,11 @@ One audio-clock-based song time inside the core, in ticks; the io layer converts
 |---|---|---|
 | Tempo mode, rhythm scoring | `PlayMode` strategy (`TempoMode` built, core_01); note events carry timing; tempo map in chart; timing windows and the song transport built | Rhythm scoring beyond the tug's Tempo levels |
 | Challenges with characters (d129, d290) | Domain events; `PhraseResult`; the tug's rules and the characters are data with schemas and versions; one tug record per finished tug in the save (d290) | More characters and their tugs (ft_1_21, ft_1_22) |
-| Key lighting, hints | `KeyLightOutput` interface; hints are an options object with a cost in results | Real EZ-220 lighting until ft_0_01 verifies it |
+| Key lighting, hints | `KeyLightOutput` interface; hints are an options object with a cost in results; one pure availability function (device, run kind, teacher's policy, player's switch) that every screen asks (d336, d337) | Real EZ-220 lighting until the silent-light check passes |
 | Accompaniment / backing tracks | `tracks[]` with roles; audio engine plays non-played tracks | Accompaniment generation |
 | Bass clef, grand staff, accidentals, key signatures | Spelled pitch, clef per track, key signature map; layout function written clef-aware | Grand staff in ft_0_15 (done); accidentals and key signatures later |
 | Two-hand play and its bonus | `tracks[]` with `hand`; steps group notes across play tracks; results shared by bar, phrase and piece | Per-hand stats, `bothHandsMultiplier` and the together window (ft_0_10 and ft_0_15, done) |
-| Other keyboards, Bluetooth MIDI, acoustic piano (microphone pitch detection) | `KeyboardInput` interface and `NoteEvent` | Audio input |
+| Other keyboards, Bluetooth MIDI, acoustic piano (microphone pitch detection) | `KeyboardInput` interface and `NoteEvent` | Tempo mode, holds and calibration through the microphone ([ft_Y_25](features/ft_Y_25-hearing-an-acoustic-piano.md); `MicrophoneInput` built for Wait mode, d341) |
 | MusicXML / MIDI import | The chart schema is source-independent and the linter takes a chart (a test proves it works without ABC positions); importers emit ABC plus a draft meta file through the same compiler, linter and approval gate; the compiler, linter and difficulty modules live in `src/core/piece/` ([d077](decisions/stack.md#d077)): they take text and return charts and diagnostics with no Node APIs and no content files (core's lint rules), so importers or an import page in the browser can reuse them, and only the CLIs and file access stay in `tools/piece/`; `generator.kind` and `params` record where a piece came from; `source` and `license` are required in the meta | Any importer (needs XML, zip and MIDI parsing: a dependency decision then) |
 | Tablet / app-store packaging | Browser-API use isolated in `io/`; PWA first | Native wrapper (e.g. a webview shell) |
 | Multiple profiles, parent or teacher dashboard | `profileId`, attempt event log | Dashboard UI |

@@ -18,7 +18,7 @@ The on-screen piano is hidden so the student reads from the staff and the screen
 2. The switch (a keys picture, lit in a gold ring while shown, dim while hidden) is on the settings screen's toolbar only, at its right end where other screens have the settings gear (d088). Its choice lasts for the visit on every screen and is not saved.
 3. Hidden means no screen draws the keyboard (`src/main.ts` sets `display: none` on the piano element) and the game takes its height, as when a piano is connected. The canvas also grows when a piano connects after the page loaded. The EZ-220, QWERTY keys and the virtual player keep working.
 4. Without a piano the practice screen says "Use the computer keyboard" while the keys are hidden.
-5. The saved setting `settings.keyboard = { onScreen }` (profile v9, default on, migration 8 to 9, d054) is still in the save but drives nothing. Open for the maintainer: remove it or keep it for a later rule.
+5. The saved setting `settings.keyboard = { onScreen }` (profile v9, default on, migration 8 to 9, d058) is still in the save but drives nothing. Open for the maintainer: remove it or keep it for a later rule.
 6. Tests: `tests/e2e/onscreen-keyboard.spec.ts` (AC1 to AC4, AC2 at 1366x768, 1280x720, 1024x600), `tests/e2e/toolbar.spec.ts` (switch on the settings screen only, `?keys=1`), `src/core/layout/frame.test.ts`, migration and per-player unit tests (`migrate.test.ts`, `profile.test.ts`, `tests/progression/profile-service.test.ts`), a screenshot in `visual.spec.ts`.
 7. Not verified (needs human): the real EZ-220 with the keyboard hidden and hotplug; the screenshot baselines `practice-keyboard-hidden-1366x768-chromium.png` and the settings screenshot; how a student without the EZ-220 finds the keys again.
 

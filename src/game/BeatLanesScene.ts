@@ -45,10 +45,19 @@ interface LaneSlider {
   step: number;
   get: (look: LaneLook) => number;
   set: (look: LaneLook, value: number) => LaneLook;
+  /** The value as the number shown beside the knob. */
+  format: (value: number) => string;
 }
 
+/** A strength as a percent, from full (100%) to hidden (0%). */
+const percent = (v: number) => `${Math.round(v * 100)}%`;
+/** A size in staff spaces, to its step. */
+const spaces = (digits: number) => (v: number) => v.toFixed(digits);
+/** A place up (+) or down (-) in staff spaces. */
+const signed = (v: number) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v).toFixed(2)}`;
+
 const dotSlider = (part: DotPart, label: StringKey): LaneSlider => ({
-  icon: part, label, min: 0, max: 1, step: 0.1,
+  icon: part, label, min: 0, max: 1, step: 0.1, format: percent,
   get: (look) => look.dots[part],
   set: (look, value) => ({ ...look, dots: { ...look.dots, [part]: value } }),
 });
@@ -59,9 +68,9 @@ const SLIDERS: readonly LaneSlider[] = [
   dotSlider('beat', 'lanes.beat'),
   dotSlider('top', 'lanes.top'),
   dotSlider('bottom', 'lanes.bottom'),
-  { icon: 'height', label: 'lanes.height', min: 0, max: LANE_LIMITS.height, step: 0.1, get: (l) => l.wave.height, set: (l, v) => ({ ...l, wave: { ...l.wave, height: v } }) },
-  { icon: 'reach', label: 'lanes.reach', min: 0.05, max: LANE_LIMITS.reach, step: 0.05, get: (l) => l.wave.reach, set: (l, v) => ({ ...l, wave: { ...l.wave, reach: v } }) },
-  { icon: 'move', label: 'lanes.move', min: -LANE_LIMITS.offset, max: LANE_LIMITS.offset, step: LANE_OFFSET_STEP, get: (l) => l.offset, set: (l, v) => ({ ...l, offset: clampLaneOffset(v) }) },
+  { icon: 'height', label: 'lanes.height', min: 0, max: LANE_LIMITS.height, step: 0.1, format: spaces(1), get: (l) => l.wave.height, set: (l, v) => ({ ...l, wave: { ...l.wave, height: v } }) },
+  { icon: 'reach', label: 'lanes.reach', min: 0.05, max: LANE_LIMITS.reach, step: 0.05, format: spaces(2), get: (l) => l.wave.reach, set: (l, v) => ({ ...l, wave: { ...l.wave, reach: v } }) },
+  { icon: 'move', label: 'lanes.move', min: -LANE_LIMITS.offset, max: LANE_LIMITS.offset, step: LANE_OFFSET_STEP, format: signed, get: (l) => l.offset, set: (l, v) => ({ ...l, offset: clampLaneOffset(v) }) },
 ];
 
 /**
@@ -72,6 +81,8 @@ const SLIDERS: readonly LaneSlider[] = [
  * the pointer rests on or a slider is dragged to shows on the preview at once; every change kept is saved for this player.
  */
 export class BeatLanesScene extends PixelScene {
+  /** A screen of the application layer (d338): its words and icons sharp, Kiur, the frame and the prizes pixel. */
+  protected override sharpText = true;
   private returnTo: SettingsData = { page: 1 };
   private overlay = false;
   private lanes: LaneLook[] = [];
@@ -90,6 +101,8 @@ export class BeatLanesScene extends PixelScene {
   private hover: { x: number; y: number } | null = null;
   /** What the bubble shows on the preview before it is kept (d286): a lane as it would look; null for none. */
   private trial: { lane: number; look: LaneLook | null } | null = null;
+  /** The lane taken away last and where it was, which Undo (or Ctrl+Z) brings back while the page is open; null for none. */
+  private removed: { lane: number; look: LaneLook } | null = null;
 
   protected override keyboardNavigation = true;
 
@@ -109,6 +122,7 @@ export class BeatLanesScene extends PixelScene {
     this.press = null;
     this.hover = null;
     this.trial = null;
+    this.removed = null;
   }
 
   override create(): void {
@@ -120,6 +134,12 @@ export class BeatLanesScene extends PixelScene {
     this.input.on('pointerdown', (p: Phaser.Input.Pointer) => this.down(p));
     this.input.on('pointermove', (p: Phaser.Input.Pointer) => this.moved(p));
     this.input.on('pointerup', (p: Phaser.Input.Pointer) => this.up(p));
+    this.input.keyboard?.on('keydown', (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.code === 'KeyZ' && this.removed && !this.menuOpen) {
+        e.preventDefault();
+        this.undoRemove();
+      }
+    });
   }
 
   protected override back(): void {
@@ -181,6 +201,8 @@ export class BeatLanesScene extends PixelScene {
       if (this.trial?.lane !== i) return [look];
       return this.trial.look ? [this.trial.look] : [];
     });
+    // Undo tried: the lane taken away shows again before it is kept (d286)
+    if (this.trial && this.trial.lane >= this.lanes.length && this.trial.look) looks.push(this.trial.look);
     const add = this.addAt();
     if (add) looks.push({ ...add, dots: { ghost: GHOST_STRENGTH, beat: GHOST_STRENGTH, top: GHOST_STRENGTH, bottom: GHOST_STRENGTH } });
     return looks;
@@ -304,7 +326,7 @@ export class BeatLanesScene extends PixelScene {
   }
 
   protected override bubbleOptions(at: { x: number; y: number } | null): (ToolbarItem | null)[] | null {
-    if (at === null) return this.lanes[this.selected] ? this.laneOptions(this.selected, true) : [this.addOption(null)];
+    if (at === null) return this.lanes[this.selected] ? [...this.laneOptions(this.selected, true), this.undoOption()] : [this.addOption(null), this.undoOption()];
     const screen = { x: this.root.x + at.x * this.px.scale, y: this.root.y + at.y * this.px.scale };
     // asked again with the bubble open (an option opening its slider), its own buttons are over the place
     if (!this.onPreview(screen, false)) return null;
@@ -313,11 +335,32 @@ export class BeatLanesScene extends PixelScene {
       this.selected = lane;
       return this.laneOptions(lane);
     }
-    return this.lanes.length < LANE_LIMITS.lanes ? [this.addOption(screen.y)] : null;
+    return this.lanes.length < LANE_LIMITS.lanes ? [this.addOption(screen.y), this.undoOption()] : null;
   }
 
   private addOption(y: number | null): ToolbarItem {
     return { label: t('lanes.add'), icon: LANE_ICONS.add, onClick: () => this.addLane(y) };
+  }
+
+  /** Undo: the lane taken away last comes back where it was (shown on the preview while the pointer rests on it); null with none. */
+  private undoOption(): ToolbarItem | null {
+    const removed = this.removed;
+    if (!removed || this.lanes.length >= LANE_LIMITS.lanes) return null;
+    return {
+      label: t('lanes.undo'), icon: TOOL_ICONS.undo, preview: (on) => this.tryOut(this.lanes.length, on ? removed.look : undefined),
+      onClick: () => this.undoRemove(),
+    };
+  }
+
+  private undoRemove(): void {
+    const removed = this.removed;
+    if (!removed || this.lanes.length >= LANE_LIMITS.lanes) return;
+    this.trial = null;
+    this.removed = null;
+    const at = Math.min(removed.lane, this.lanes.length);
+    this.lanes.splice(at, 0, removed.look);
+    this.selected = at;
+    void this.save();
   }
 
   /**
@@ -343,7 +386,7 @@ export class BeatLanesScene extends PixelScene {
       label: t(s.label), icon: LANE_ICONS[s.icon], onClick: () => undefined,
       // the lane as it is when the knob moves: a slider kept stays open for another try
       slider: {
-        value: s.get(look), min: s.min, max: s.max, step: s.step,
+        value: s.get(look), min: s.min, max: s.max, step: s.step, format: s.format,
         change: (v) => this.tryOut(i, s.set(this.lanes[i] ?? look, v)), commit: (v) => this.keep(i, s.set(this.lanes[i] ?? look, v), false), cancel: () => this.tryOut(i, undefined),
       },
     }));
@@ -394,6 +437,8 @@ export class BeatLanesScene extends PixelScene {
 
   private removeLane(i: number): void {
     this.trial = null;
+    const look = this.lanes[i];
+    if (look) this.removed = { lane: i, look };
     this.lanes.splice(i, 1);
     this.selected = Math.max(0, Math.min(this.selected, this.lanes.length - 1));
     void this.save();

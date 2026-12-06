@@ -16,6 +16,8 @@ const GAP = 16;
  * overlay only returns the choice; the practice screen acts on it.
  */
 export class LearnResumeScene extends PixelScene {
+  /** A screen of the application layer (d338): its words and icons sharp, Kiur, the frame and the prizes pixel. */
+  protected override sharpText = true;
   protected override framed = false;
   protected override keyboardNavigation = true;
 

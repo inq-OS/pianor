@@ -5,7 +5,7 @@ import type { NoteEvent } from './types';
 /**
  * Key bashing (ft_1_15): more keys held at once than two hands have fingers. Eleven or more keys down together can only
  * be palms or arms, so the rule never looks at wrong notes or slowness and a struggling beginner cannot trigger it
- * (the architect's axiom call, AX-2.1).
+ * (an axiom call, AX-2.1).
  */
 export const KEY_BASH_LIMIT = 10;
 

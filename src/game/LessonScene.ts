@@ -1,17 +1,23 @@
 import { lessonChart } from '../core/lessons/chart';
 import { LESSON_RULES, LessonRun, type LessonStep } from '../core/lessons/run';
+import type { LessonSource } from '../core/lessons/source';
+import { resolveLesson } from '../core/lessons/variant';
+import { flatPay } from '../core/progression/trainerReward';
+import { lessonCards } from '../core/recall/cards';
+import { stepDifficulty } from '../core/progression/trainerReward';
 import type { Lesson } from '../core/lessons/lesson';
+import type { Medal } from '../core/learn/progress';
 import { layoutForSettings } from '../core/layout/staffSettings';
 import { staffSpaceLimits } from '../core/layout/canvasSize';
 import type { StaffLayout } from '../core/layout/staffTypes';
 import { t, type StringKey } from '../core/text/strings';
-import { LESSON_CATALOG, LESSONS } from './lessonContent';
+import { LESSON_CATALOG, LESSON_SOURCES, LESSONS, RECALL_CONFIG } from './lessonContent';
 import { startScene } from './scenes';
 import { contextOf } from './context';
 import { watchKeyBash } from './practice/bashDoor';
 import { drawMedalClef } from './practice/prizeGlyphs';
 import { C } from './ui/pixel/palette';
-import { PixelImage, PixelText } from './ui/pixel/PixelObjects';
+import { PixelImage } from './ui/pixel/PixelObjects';
 import { createBitmap, type Bitmap } from './ui/pixel/bitmap';
 import { keyPictogram, type KeyPictogram } from '../core/layout/keyPictogram';
 import { MARK } from '../core/text/marks';
@@ -24,6 +30,18 @@ import { StaffView } from './ui/staff/StaffView';
 export interface LessonData {
   /** The lesson's id (`content/lessons/<id>.json`). */
   id: string;
+  /** Play this step (ft_1_43): a lesson from the studio, played from its step `step`, saving nothing. */
+  preview?: LessonPreview;
+  /**
+   * A teacher's own lesson given to the student (ft_1_43.AC7), opened from the road: played and kept as a shipped one (its
+   * evidence, its medal, its XP), with no recall cards yet (TODO(R3) in ft_1_43); leaving goes back to the road.
+   */
+  own?: LessonSource;
+}
+
+export interface LessonPreview {
+  source: LessonSource;
+  step: number;
 }
 
 /** The step's line under the frame, and the step track at its right (art pixels from the main area's top). */
@@ -39,8 +57,6 @@ const VELOCITY = 90;
 const WRONG_FLASH_MS = 700;
 /** The "?" breathes while it waits for the answer: one breath this long (ms of wall time). */
 const PULSE_MS = 600;
-/** The steps the track at the top counts, in order (Show is step 1). */
-const TRACK: readonly LessonStep[] = ['show', 'copy', 'pitfall', 'try', 'playAlong', 'check'];
 /** Colours with one meaning in every lesson (rule 4): a half step's mark, a whole step's mark. */
 const MARK_INK = { half: 0xc0392b, whole: 0x2e6fb0 } as const;
 const QUESTION_FILL = 0xe3ecf7;
@@ -52,16 +68,25 @@ const INK = 0x1a1a2a;
 const OVER_DEPTH = 20;
 
 /**
- * One theory lesson (ft_1_39 rules 3 to 6): its six steps on one screen. Kiur plays the show while the keys light and the
+ * One lesson (ft_1_39 rules 3 to 6, core_17): its steps on one screen, as many and of what kinds it has (ft_1_43.AC2). Kiur plays the show while the keys light and the
  * staff's cursor follows; the student copies it with the keys lit, plays the pitfall, tries new items while the light fades,
  * plays the tune, and answers the check from the staff with no light. Marks name what lies between two notes (a half or
  * a whole step) above the staff. A wrong key with the pitfall's reason brings the pitfall card back. Every right note's
- * theory XP is saved at once. The rules are `core/lessons/run.ts`; this scene plays, lights and draws them.
+ * theory XP is saved at once. A step with nothing to play is watched: Kiur plays its notes, its sound sounds, and a key or ▶
+ * goes on. A teacher's words show by the academic hat, said by no one (d326). Played from the studio (Play this step), nothing
+ * is saved. The rules are `core/lessons/run.ts`; this scene plays, lights and draws them.
  */
 export class LessonScene extends PixelScene {
+  /** A screen of the application layer (d338): its words and icons sharp, Kiur, the frame and the prizes pixel. */
+  protected override sharpText = true;
   protected override keyboardNavigation = false;
 
-  private lesson!: Lesson;
+  /** The shipped lesson (format 1) behind the run, for its recall cards and its place in the list; null for a teacher's own. */
+  private lesson: Lesson | null = null;
+  private source!: LessonSource;
+  private preview: LessonPreview | null = null;
+  /** A teacher's own lesson given to the student, kept as a shipped one; null otherwise. */
+  private ownLesson: LessonSource | null = null;
   private run!: LessonRun;
   private staff: StaffView | null = null;
   private unsubscribe: (() => void) | null = null;
@@ -76,15 +101,28 @@ export class LessonScene extends PixelScene {
   private lostRun = 0;
   private pulse: Phaser.Tweens.Tween | null = null;
   private timers: Phaser.Time.TimerEvent[] = [];
+  /** The lesson's medal as kept in the knowledge document (the better of this check's and the one held, ft_1_39.AC5); null until kept. */
+  private keptMedal: Medal | null = null;
 
   constructor() {
     super('lesson');
   }
 
   init(data: LessonData): void {
-    const lesson = LESSONS.find((l) => l.id === data.id) ?? LESSONS[0]!;
+    this.preview = data.preview ?? null;
+    this.ownLesson = this.preview ? null : data.own ?? null;
+    const master = this.preview?.source ?? this.ownLesson ?? LESSON_SOURCES.get(data.id) ?? LESSON_SOURCES.get(LESSONS[0]!.id)!;
+    this.source = resolveLesson(master, [], { role: 'student' });
+    const lesson = this.preview || this.ownLesson ? null : LESSONS.find((l) => l.id === master.id) ?? null;
     this.lesson = lesson;
-    this.run = new LessonRun(lesson, `${lesson.id}-${Date.now()}`);
+    // a right note is paid by the lesson's place in the list and how new the note is, and saved at once (ft_0_10 reward
+    // signals); a lesson played from the studio pays nothing. `AX-3 provisional:` a teacher's own lesson pays as the
+    // shipped lesson on its topic, else as the middle of the list (TODO(R3) in ft_1_43)
+    const like = lesson ?? (this.ownLesson ? LESSONS.find((l) => l.topic === master.topic) ?? LESSONS[Math.floor(LESSONS.length / 2)] : undefined);
+    const pay = like && !this.preview ? this.trainerPay(stepDifficulty(LESSONS.indexOf(like), LESSONS.length)) : flatPay;
+    this.run = new LessonRun(this.source, `${master.id}-${Date.now()}`, pay, () => performance.now());
+    if (this.preview) this.run.startAt(this.preview.step);
+    this.keptMedal = null;
     this.showing = null;
     this.wrongUntil = 0;
     this.cardUntil = 0;
@@ -102,14 +140,31 @@ export class LessonScene extends PixelScene {
         if (event.kind === 'on' && event.velocity > 0) this.endShow();
         return;
       }
+      // a watched step: a key goes on
+      if (this.watched()) {
+        if (event.kind === 'on' && event.velocity > 0) this.goOn();
+        return;
+      }
       const runBefore = this.run.cleanRun();
       const result = this.run.press(event);
       if (result.verdict === 'ignored') return;
       // the pitfall card stays until the next key (the ergonomics review)
       if (!(result.verdict === 'wrong' && result.pitfall)) this.cardUntil = 0;
-      if (result.verdict === 'right') {
-        void contextOf(this).profiles.addTrainerXp(LESSON_RULES.xpPerNote);
-      } else {
+      if (result.verdict === 'right' && result.stepDone) this.later(0, () => this.enterStep());
+      if (result.verdict === 'right' && !this.preview && (this.lesson || this.ownLesson)) {
+        const { lesson, source } = this;
+        const { profiles } = contextOf(this);
+        // a finished step is kept as evidence, and the check's medal and the lesson's recall cards in the knowledge document (core_14, core_15, ft_1_39 slice 2)
+        if (result.stepDone) void profiles.addEvidence(this.run.takeEvidence(new Date().toISOString()));
+        const medal = this.run.medal();
+        if (result.stepDone && medal) {
+          const cards = lesson ? lessonCards(lesson, new Date().toISOString(), RECALL_CONFIG.firstReviewDays) : [];
+          void profiles.keepLessonMedal(source.id, medal, cards).then((kept) => {
+            this.keptMedal = kept;
+            if (this.scene.isActive()) this.redraw();
+          });
+        }
+      } else if (result.verdict === 'wrong') {
         this.wrongUntil = performance.now() + WRONG_FLASH_MS;
         this.lostRun = runBefore;
         this.later(WRONG_FLASH_MS, () => this.redraw());
@@ -118,7 +173,7 @@ export class LessonScene extends PixelScene {
       this.redraw();
     });
     super.create();
-    this.playShow();
+    this.enterStep();
   }
 
   protected override back(): void {
@@ -146,9 +201,13 @@ export class LessonScene extends PixelScene {
       this.drawDone();
       return;
     }
-    const asked = step === 'try' || step === 'check';
-    const now = step === 'show' ? { shown: this.showNotes(), answer: this.showNotes(), played: 0, marks: this.lesson.show.marks } : this.run.current();
-    if (!now) return;
+    const asked = this.run.asked();
+    const watched = this.watched();
+    // a watched step draws only its own staff (a staff before it is the one its task would ask)
+    const staff = this.run.playing()?.ownStaff ? this.run.playing()!.staff : null;
+    const now = watched ? (staff ? { shown: staff.notes, answer: staff.notes, played: 0, marks: staff.marks } : null) : this.run.current();
+    // a step with nothing on the staff (a sound asked back by ear) draws none
+    if (!now || now.shown.length === 0) return;
     const chart = lessonChart(now, asked);
     const top = this.mainTop + STAFF_TOP * scale;
     const height = Math.max(1, (this.mainRows - STAFF_TOP - 4) * scale);
@@ -161,21 +220,22 @@ export class LessonScene extends PixelScene {
       this.drawQuestion(layout, top, step === 'try', wrong);
     } else {
       const at = this.showing ?? now.played;
-      for (let i = 0; i < chart.notes.length; i++) this.staff.setNoteState(i, step !== 'show' && i < now.played ? 'correct' : 'pending');
+      for (let i = 0; i < chart.notes.length; i++) this.staff.setNoteState(i, !watched && i < now.played ? 'correct' : 'pending');
       this.staff.setCursor(at < chart.notes.length ? [at] : null);
       if (wrong) this.staff.flashWrong([at]);
-      this.drawMarks(layout, top, now.marks, step === 'show');
+      this.drawMarks(layout, top, now.marks, watched);
     }
     if (performance.now() < this.cardUntil) this.drawPitfallCard();
   }
 
   /** The numbered steps at the top right: done steps in green, the current one in gold, the rest dim. */
   private drawTrack(step: LessonStep): void {
-    const current = TRACK.indexOf(step);
+    const current = this.run.at();
+    const count = this.run.count();
     // left of the gear in the top right corner
     const right = this.px.width - 24;
-    TRACK.forEach((_, i) => {
-      const x = right - (TRACK.length - i) * 9;
+    Array.from({ length: count }).forEach((_, i) => {
+      const x = right - (count - i) * 9;
       const colour = step === 'done' || i < current ? C.green : i === current ? C.gold : C.dim;
       this.label(x, LINE_Y, String(i + 1), colour);
     });
@@ -196,9 +256,9 @@ export class LessonScene extends PixelScene {
       const a = layout.notes.find((n) => n.index === mark.from), b = layout.notes.find((n) => n.index === mark.to);
       if (!a || !b) return [];
       // the term in words where the lesson teaches it (Show), its mark after: ½ or 1 (d312)
-      // AX-3 provisional: the words stay in Show only; TODO(architect) in ft_1_39
+      // AX-3 provisional: the words stay in Show only; TODO in ft_1_39
       const text = words ? t(mark.kind === 'half' ? 'lessons.mark.half' : 'lessons.mark.whole') : mark.kind === 'half' ? MARK.half : MARK.whole;
-      const label = new PixelText(this, 0, 0, text, { color: mark.kind === 'half' ? C.red : C.blue });
+      const label = this.sceneText(0, 0, text, { color: mark.kind === 'half' ? C.red : C.blue });
       return [{ mark, a, b, label, from: Math.round(a.x * k - S * 0.3), to: Math.round(b.x * k + S * 0.3), width: label.width }];
     });
     const sides = markSides(placed);
@@ -243,7 +303,7 @@ export class LessonScene extends PixelScene {
     layer.add(g);
     g.fillStyle(wrong ? WRONG_FILL : QUESTION_FILL, 1);
     g.fillRect(x, y1, w, y2 - y1);
-    const mark = new PixelText(this, 0, 0, '?', { color: wrong ? C.red : C.blue });
+    const mark = this.sceneText(0, 0, '?', { color: wrong ? C.red : C.blue });
     mark.setScale(2);
     mark.setPosition(Math.round(x + w / 2 - mark.width), Math.round((y1 + y2) / 2 - mark.height));
     layer.add(mark);
@@ -267,7 +327,7 @@ export class LessonScene extends PixelScene {
    */
   private drawPitfallCard(): void {
     const { width } = this.px;
-    const { pitfall } = this.lesson;
+    const pitfall = this.run.pitfall()?.staff ?? { notes: [], marks: [] };
     const mark = pitfall.marks[0];
     const keys = mark ? keyPictogram(pitfall.notes[mark.from]!, pitfall.notes[mark.to]!) : null;
     const w = Math.min(width - 16, 96), h = (keys?.height ?? 8) + 8;
@@ -275,7 +335,7 @@ export class LessonScene extends PixelScene {
     const layer = this.overStaff();
     layer.add(this.parchmentCard(rect, 3));
     if (!keys || !mark) return;
-    const sign = new PixelText(this, 0, 0, mark.kind === 'half' ? MARK.half : MARK.whole, { color: mark.kind === 'half' ? C.red : C.blue });
+    const sign = this.sceneText(0, 0, mark.kind === 'half' ? MARK.half : MARK.whole, { color: mark.kind === 'half' ? C.red : C.blue });
     const total = sign.width + 4 + keys.width;
     const x = Math.round(width / 2 - total / 2), y = rect.y + 4;
     sign.setPosition(x, y + Math.round((keys.height - sign.height) / 2));
@@ -283,25 +343,31 @@ export class LessonScene extends PixelScene {
     layer.add(new PixelImage(this, x + sign.width + 4, y, pictogramBitmap(keys)).setName('pitfallKeys'));
   }
 
-  /** The check's result: its medal as a clef in gold, silver or bronze, and the first-try count in the line above. */
+  /**
+   * The check's result: the lesson's medal as kept (never lowered, ft_1_39.AC5) as a clef in gold, silver or bronze, and this
+   * check's first-try count in the line above.
+   */
   private drawDone(): void {
-    const medal = this.run.medal();
+    const medal = this.keptMedal ?? this.run.medal();
     const S = (this.mainRows * this.px.scale) / 14;
     // over the desk, removed when the screen is drawn again
     this.own(drawMedalClef(this, medal, { x: this.scale.width / 2, y: this.mainTop + (this.mainRows / 2) * this.px.scale }, S).setDepth(OVER_DEPTH));
   }
 
-  /** The step's line as marks and icons (d312): Show the ear, Copy listen again, a scale's try the scale icon before ▲. */
+  /**
+   * The step's line as marks and icons (d312): Show the ear, Copy listen again, a scale's items the scale icon first. A shipped lesson's words are string keys; a teacher's words show by the academic hat (d326).
+   */
   private lineParts(step: LessonStep): (string | Bitmap)[] {
-    const { lesson } = this;
-    if (step === 'show') return [ICONS.ear];
-    if (step === 'copy') return [TOOL_ICONS.listenRepeat];
-    const own: Record<Exclude<LessonStep, 'show' | 'copy'>, string> = {
-      pitfall: lesson.pitfall.line, try: lesson.try.line, playAlong: 'lessons.line.playAlong', check: lesson.check.line, done: 'lessons.line.done',
-    };
-    const text = t(own[step] as StringKey, this.lineParams());
-    const scale = (step === 'try' || step === 'check') && lesson[step].items.kind === 'majorScale';
-    return scale ? [TOOL_ICONS.scale, text] : [text];
+    const playing = this.run.playing();
+    if (step === 'done' || !playing) return this.run.checkScore().of > 0 ? [t('lessons.line.done', this.lineParams())] : [TOOL_ICONS.tick];
+    const words = playing.say === null ? [] : this.lesson ? [t(playing.say as StringKey, this.lineParams())] : [TOOL_ICONS.teacherHat, playing.say];
+    if (step === 'show' && !playing.task) return [ICONS.ear, ...words];
+    if (step === 'copy' && playing.say === null) return [TOOL_ICONS.listenRepeat];
+    const scale = this.run.itemsKind() === 'majorScale' ? [TOOL_ICONS.scale] : [];
+    if (playing.say !== null) return [...scale, ...words];
+    if (step === 'playAlong') return [t('lessons.line.playAlong')];
+    // a watched step's way on is the ▶ press at the foot (the ergonomics review: a ▶ in the line read as a button)
+    return scale;
   }
 
   private lineParams(): Record<string, number> {
@@ -309,8 +375,48 @@ export class LessonScene extends PixelScene {
     return { right: firstTry, of };
   }
 
+  /** The notes Kiur plays in a watched step: its own staff's. */
   private showNotes(): number[] {
-    return this.lesson.show.notes;
+    const playing = this.run.playing();
+    return playing?.ownStaff ? playing.staff!.notes : [];
+  }
+
+  /** A step with nothing to play: it is watched, and a key or ▶ goes on. */
+  private watched(): boolean {
+    const playing = this.run.playing();
+    return playing !== null && playing.task === null;
+  }
+
+  /**
+   * A step begins: a watched step's notes are played by Kiur (the show), and a step's sound sounds. `AX-3 provisional:` a
+   * sound is played one note after another, as the show (a chord played at once waits on a block flag; TODO in ft_1_43).
+   */
+  private enterStep(): void {
+    if (this.run.step() === 'done') return;
+    const playing = this.run.playing()!;
+    if (this.watched() && this.showNotes().length > 0) this.playShow();
+    else if (playing.sound) this.playNotes(playing.sound.notes);
+  }
+
+  /** A watched step is over (Kiur's show cut short with it): the next one begins. */
+  private goOn(): void {
+    this.silenceShow();
+    // the step's sound stops with it
+    for (const timer of this.timers) timer.remove();
+    this.timers = [];
+    const { piano } = contextOf(this).audio;
+    for (const midi of this.run.playing()?.sound?.notes ?? []) piano.noteOff(midi);
+    this.run.next();
+    this.enterStep();
+    this.redraw();
+  }
+
+  private playNotes(notes: readonly number[]): void {
+    const { piano } = contextOf(this).audio;
+    notes.forEach((midi, i) => {
+      this.later(i * SHOW_NOTE_MS, () => piano.noteOn(midi, VELOCITY));
+      this.later((i + 1) * SHOW_NOTE_MS - 50, () => piano.noteOff(midi));
+    });
   }
 
   /** Kiur plays the show: each note sounds, lights its key and takes the staff's cursor; then the student copies it. */
@@ -331,37 +437,39 @@ export class LessonScene extends PixelScene {
     this.showTimers.push(this.time.delayedCall(SHOW_START_MS + notes.length * SHOW_NOTE_MS, () => this.endShow()));
   }
 
-  /** Kiur's show is over (played through, or cut short by a key): the student copies it. */
+  /** Kiur's show is over (played through, or cut short by a key): after a Show the student copies it; another watched step waits for a key or ▶. */
   private endShow(): void {
+    this.silenceShow();
+    if (this.run.step() === 'show') this.goOn();
+    else this.redraw();
+  }
+
+  private silenceShow(): void {
     this.stopShow();
     const { piano } = contextOf(this).audio;
     for (const midi of this.showNotes()) piano.noteOff(midi);
     this.showing = null;
-    this.run.showDone();
-    this.redraw();
   }
 
   /** The ear: Kiur plays the notes on the staff again (in the show, the show from its start). */
   private listenAgain(): void {
-    if (this.run.step() === 'show') {
-      this.playShow();
+    if (this.watched()) {
+      this.enterStep();
       return;
     }
     const now = this.run.current();
     if (!now) return;
-    const { piano } = contextOf(this).audio;
-    const notes = this.run.step() === 'try' || this.run.step() === 'check' ? now.shown : now.answer;
-    notes.forEach((midi, i) => {
-      this.later(i * SHOW_NOTE_MS, () => piano.noteOn(midi, VELOCITY));
-      this.later((i + 1) * SHOW_NOTE_MS - 50, () => piano.noteOff(midi));
-    });
+    // the shown notes of a question; the notes to copy, or a sound asked back by ear
+    this.playNotes(this.run.asked() ? now.shown : now.answer);
   }
 
   protected override toolbarItems(): ToolbarItem[] {
     const items: ToolbarItem[] = [{ label: t('ear.playAgain'), icon: ICONS.ear, iconOnly: true, tooltip: t('ear.playAgain'), onClick: () => this.listenAgain() }];
+    if (this.watched() && this.run.step() !== 'show') items.push({ label: t('lessons.next'), icon: TOOL_ICONS.play, iconOnly: true, tooltip: t('lessons.next'), main: true, onClick: () => this.goOn() });
     if (this.run.step() === 'done') {
+      // a teacher's own lesson is not in the lesson book: the back arrow takes it to the road
+      if (!this.ownLesson) items.push({ label: t('room.lessons'), icon: TOOL_ICONS.bookOpen, iconOnly: true, tooltip: t('room.lessons'), onClick: () => this.leave() });
       items.push(
-        { label: t('room.lessons'), icon: TOOL_ICONS.bookOpen, iconOnly: true, tooltip: t('room.lessons'), onClick: () => this.leave() },
         { label: t('theory.again'), icon: TOOL_ICONS.repeat, iconOnly: true, tooltip: t('theory.again'), main: true, onClick: () => this.again() },
       );
     }
@@ -373,9 +481,9 @@ export class LessonScene extends PixelScene {
   }
 
   private again(): void {
-    this.init({ id: this.lesson.id });
+    this.init({ id: this.source.id, ...(this.preview ? { preview: this.preview } : {}), ...(this.ownLesson ? { own: this.ownLesson } : {}) });
     this.redraw();
-    this.playShow();
+    this.enterStep();
   }
 
   private later(ms: number, then: () => void): void {
@@ -397,7 +505,18 @@ export class LessonScene extends PixelScene {
   }
 
   private leave(): void {
-    const area = LESSON_CATALOG.areas.findIndex((a) => a.topics.some((topic) => topic.id === this.lesson.topic));
+    // from the studio: back to the studio's tab (this one closes; if the browser keeps it, the players' screen)
+    if (this.preview) {
+      window.close();
+      startScene(this, 'profiles');
+      return;
+    }
+    // a teacher's own lesson is not in the lesson book: back to the road it was opened from
+    if (this.ownLesson) {
+      startScene(this, 'road', undefined);
+      return;
+    }
+    const area = LESSON_CATALOG.areas.findIndex((a) => a.topics.some((topic) => topic.id === this.source.topic));
     startScene(this, 'lessonBook', { area: Math.max(0, area) });
   }
 }

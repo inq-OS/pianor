@@ -22,13 +22,13 @@ import { dayString } from '../io/teacher/teacherDesk';
 import type { ToolbarItem } from './ui/pixel/PixelScene';
 import type { PieceRecord } from '../core/progression';
 import { C } from './ui/pixel/palette';
-import { PixelBar, PixelButton, PixelImage, PixelText, pixelStars } from './ui/pixel/PixelObjects';
+import { PixelBar, PixelButton, PixelImage, pixelStars } from './ui/pixel/PixelObjects';
+import type { SceneText } from './ui/pixel/SharpText';
 import { PixelScene } from './ui/pixel/PixelScene';
 import { STAR_FULL } from './ui/pixel/sprites';
 import { GRADE_STARS } from '../core/scoring/stars';
 import { BUBBLE, ICONS, NEW_PIECE_HEIGHT, PENCIL, newPieceArt } from './ui/pixel/iconArt';
 import { blit, createBitmap, recolor, type Bitmap } from './ui/pixel/bitmap';
-import { measure, drawnText } from './ui/pixel/font';
 import { clipToWidth, wholeIfCut } from '../core/text/clip';
 import { pieceOutline } from '../core/song/outline';
 import { pieceFactsOf } from '../core/song/resolve';
@@ -167,6 +167,8 @@ const HIDE_HINT = 0.35;
  * Drawn in art pixels, so everything stays crisp at any whole-number zoom.
  */
 export class MenuScene extends PixelScene {
+  /** The piece list is the application's (d338): its words and icons are sharp on the painted book; the book's frame and the days beside a curriculum hat stay pixel. */
+  protected override sharpText = true;
   /** Which page of pieces is shown; kept when a piece is played and the player comes back. */
   private page = 0;
   /** The learned piece's clef on its way onto its card, the sign it lands on, and the clef in the air (ft_1_32.AC22). */
@@ -200,7 +202,7 @@ export class MenuScene extends PixelScene {
    */
   private forKiurTitle(x: number, y: number, width: number): void {
     if (this.forKiur === null) return;
-    const title = this.label(x, y, t(this.forKiur === 'tug' ? 'menu.forKiurTug' : 'menu.forKiurLearn'), C.gold, { maxWidth: width }).setName('forKiur');
+    const title = this.label(x, y, t(this.forKiur === 'tug' ? 'menu.forKiurTug' : 'menu.forKiurLearn'), C.gold, { maxWidth: width, sharp: false }).setName('forKiur');
     if (this.inkWriting) title.x = Math.round(x + (width - title.width) / 2);
   }
 
@@ -743,11 +745,11 @@ export class MenuScene extends PixelScene {
    */
   private pieceLevel(button: PixelButton, record: PieceRecord, flip: (x: number, w?: number) => number, places: { x: number; y: number; limit: number; end?: boolean }[]): void {
     const text = t('menu.pieceLevel', { level: record.level.level });
-    const width = measure(drawnText(text));
+    const width = this.textWidth(text);
     const place = places.find((p) => p.x + width <= p.limit);
     if (!place) return;
     const x = place.end ? place.limit - width : place.x;
-    const level = new PixelText(this, flip(x, width), place.y, text, { color: C.umberDeep }).setName('pieceLevel');
+    const level = this.sceneText(flip(x, width), place.y, text, { color: C.umberDeep }).setName('pieceLevel');
     this.root.add(level);
     button.attach(level);
   }
@@ -797,7 +799,7 @@ export class MenuScene extends PixelScene {
     const teacher = CHARACTER_PIECES.get(piece.chart.id);
     const editable = piece.own === true && !this.maker && contextOf(this).flags.editor;
     const days = mark && !mark.finished ? String(mark.daysLeft) : null;
-    const daysWidth = days === null ? 0 : Math.max(measure(drawnText(days)), NEAR_BAR.w);
+    const daysWidth = days === null ? 0 : Math.max(this.textWidth(days, false), NEAR_BAR.w);
     const prizes = this.clefSigns(piece);
     const signs = [
       ...(piece.own === true ? [editable ? INFO_SIZE : PENCIL.width] : []),
@@ -812,8 +814,8 @@ export class MenuScene extends PixelScene {
     const buttonsEnd = firstButton + 3 * STATS_OFFSET + HIDE_GAP + INFO_SIZE / 2;
     const lineRoomEnd = signs.length === 0 ? lineEnd : signsStart - 4;
     const room = Math.min(lineRoomEnd, buttonsEnd) - (left + 6);
-    const title = clipToWidth(pieceTitle(piece.chart), room, (text) => measure(drawnText(text)));
-    const titleEnd = left + 6 + measure(drawnText(title));
+    const title = clipToWidth(pieceTitle(piece.chart), room, (text) => this.textWidth(text));
+    const titleEnd = left + 6 + this.textWidth(title);
     const buttonWidth = (signs.length === 0 ? lineEnd : signsStart - 2) - left;
     // a cut title ends in an ellipsis; the whole title is in its tooltip
     const button = this.button({
@@ -828,7 +830,7 @@ export class MenuScene extends PixelScene {
     });
     // the signs, outward: the pencil, the bubble, the days and bar with the hat, the prizes at the line's end
     let cursor = signsStart;
-    const signImages: PixelImage[] = [];
+    const signImages: (PixelImage | SceneText)[] = [];
     const sign = (bitmap: Bitmap, name: string): PixelImage => {
       const image = new PixelImage(this, flip(cursor, bitmap.width), top + Math.floor((line - bitmap.height) / 2), bitmap).setName(name);
       this.root.add(image);
@@ -879,10 +881,10 @@ export class MenuScene extends PixelScene {
   }
 
   /** A curriculum piece's days left, over a bar of how near the deadline is, at `cursor` on the title's line, before its hat. */
-  private daysSign(mark: CurriculumMark, days: string | null, daysWidth: number, card: { top: number; cursor: number; flip: (x: number, w?: number) => number }, into: PixelImage[]): void {
+  private daysSign(mark: CurriculumMark, days: string | null, daysWidth: number, card: { top: number; cursor: number; flip: (x: number, w?: number) => number }, into: (PixelImage | SceneText)[]): void {
     if (days === null) return;
     const { top, cursor, flip } = card;
-    const label = this.label(flip(cursor, measure(drawnText(days))), top, days, C.featherStreak);
+    const label = this.label(flip(cursor, this.textWidth(days, false)), top, days, C.featherStreak, { sharp: false });
     label.setName('curriculumDays');
     const bar = new PixelBar(this, flip(cursor, NEAR_BAR.w), top + 10, NEAR_BAR.w, NEAR_BAR.h, mark.closeness, 'ink');
     this.root.add(bar);

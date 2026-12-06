@@ -2,6 +2,7 @@ import type { DayString } from '../../core/contracts';
 import type { Curriculum } from '../../core/curriculum/curriculum';
 import { DAY_MINUTES, minutesOf, orderTest, testWeekdaysOf, timeOf } from '../../core/island/teacher';
 import { dayString } from '../../io/teacher/teacherDesk';
+import { t } from '../../core/text/strings';
 
 /**
  * Setting when the teacher comes to test (ft_1_26.AC9): the weekly test days, the time of day from which she comes, and a
@@ -51,4 +52,14 @@ export function orderedTests(curriculum: Curriculum, now: Date): { day: DayStrin
     .filter((c) => c.day > today || (c.day === today && minutesOf(c.time) > minutes))
     .map((c) => ({ day: c.day, time: c.time }))
     .sort((a, b) => (a.day + a.time < b.day + b.time ? -1 : 1));
+}
+
+/** A step button's width and the room between two on the tests page (an inked box each, d130): four fit the right page. */
+export const STEP_BUTTON = { w: 31, gap: 2 } as const;
+
+/** A step of minutes as its button says it: hours when whole. */
+export function stepLabel(by: number): string {
+  const sign = by > 0 ? '+' : '-';
+  const n = Math.abs(by);
+  return sign + (n % 60 === 0 ? t('teacher.tests.h', { n: n / 60 }) : t('teacher.tests.min', { n }));
 }

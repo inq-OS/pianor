@@ -1,5 +1,5 @@
 import { PIECE_BPM, type Chart } from '../chart';
-import { metronomeFor } from './transport';
+import { metronomeFor, type ClickPlan } from './transport';
 
 /**
  * How fast a practice run goes (core_03, core_02): the tempo percent and the click speed. Rules, so they live in core and
@@ -54,7 +54,6 @@ export function stepClickOffset(offset: number, direction: 1 | -1, pieceBpm: num
 }
 
 /** The Wait mode click for a chart: `metronomeFor` with the click speed offset on top. */
-export function clickPlan(chart: Chart, percent: number, offset: number): { bpm: number; beatsPerBar: number } {
-  const plan = metronomeFor(chart, percent);
-  return { bpm: clickBpm(chart.tempoMap[0]!.bpm, percent, offset), beatsPerBar: plan.beatsPerBar };
+export function clickPlan(chart: Chart, percent: number, offset: number): ClickPlan {
+  return { ...metronomeFor(chart, percent), bpm: clickBpm(chart.tempoMap[0]!.bpm, percent, offset) };
 }

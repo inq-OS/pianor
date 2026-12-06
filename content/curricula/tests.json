@@ -1,0 +1,6 @@
+{
+  "schemaVersion": 1,
+  "tests": [
+    { "id": "steps-test", "topics": ["D1", "D2"], "items": 8, "generated": true }
+  ]
+}

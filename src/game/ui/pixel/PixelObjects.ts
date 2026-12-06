@@ -3,11 +3,16 @@ import { blit, createBitmap, recolor, toRgba, type Bitmap } from './bitmap';
 import { FOCUS_RING, barBitmap, focusRingBitmap, inkBarBitmap, inkStar, labelOverflow, panelBitmap, tinted, trayBitmap, type BarColors, type PanelKind, type TrayKind } from './frames';
 import { bagPatch, BUBBLE_ALPHA, choicePatch, closePlate, goldChip, OPTION_PLATE, OPTION_SIZE, optionFocus, optionPlate, stripCell, wornInk, type PlateLook } from './bubbleArt';
 import { C } from './palette';
-import { drawnText, letterBoxOf, LINE_GAP, LINE_HEIGHT, renderText, TAIL, type TextOptions } from './font';
+import { drawnText, letterBoxOf, LINE_GAP, LINE_HEIGHT, renderText, sharpButtonLabel, TAIL, type TextOptions } from './font';
 import { MASCOT, STAR_EMPTY, STAR_FULL, type MascotFrame } from './sprites';
 import { ART_DETAIL } from '../../../core/layout/frame';
 import { TOOLTIP_DELAY_MS, tooltipBox } from '../../../core/layout/tooltip';
 import { GRADE_STARS } from '../../../core/scoring/stars';
+import { SharpText, type SceneText } from './SharpText';
+import { iconNameOf } from './iconId';
+import { SharpImage } from '../sharp/SharpImage';
+import { sharpIcon } from '../sharp/sharpIcons';
+import { iconColours } from '../sharp/shapes';
 
 /** A second click this soon after its screen opened belongs to the double click that opened it. */
 const DOUBLE_CLICK_MS = 600;
@@ -231,6 +236,10 @@ export interface PixelButtonOptions {
   fineIcon?: boolean;
   /** Draw the label as written, not in the language's capitals: a key name such as `Bbm`. */
   keepCase?: boolean;
+  /** The label, the sublabel and the tooltip in the application layer's sharp text (`SharpText`, d338), not the pixel font. */
+  sharp?: boolean;
+  /** The icon drawn sharp (`SharpImage`, d338) where its name has a sharp icon (`sharpIcons.ts`); else its pixel bitmap. */
+  sharpIcon?: boolean;
   /**
    * Text shown in a bubble after the pointer rests on the button (`TOOLTIP_DELAY_MS`); an icon-only button shows its label.
    * Tablets have no hover, so a tooltip is a bonus, never the only way to know what a button does (ft_1_08.AC5).
@@ -245,6 +254,12 @@ export interface PixelButtonOptions {
   picture?: Bitmap;
   /** The least row its name bubble starts at above it (`tooltipBox`'s `top`): under the corner buttons' strip (ft_1_20). */
   tooltipTop?: number;
+  /**
+   * The scene writes the label itself (a name in the display lettering, d321, attached with `attach`): the button keeps it as
+   * hidden text for tests and screen readers and keeps its box, focus and hover, but draws no letters and no straight ink
+   * line under the pointer (the scene draws one along its letters, `onHover`).
+   */
+  ownLabel?: boolean;
   /** Called when the pointer comes onto the button (true) and leaves it (false): a drawer of the piece cabinet pulls out. */
   onHover?: (over: boolean) => void;
   onClick: () => void;
@@ -258,8 +273,10 @@ export class PixelButton {
   readonly objects: Phaser.GameObjects.GameObject[];
   disabled: boolean;
   private readonly panel: PixelImage;
-  private readonly label: PixelText;
-  private readonly sublabel: PixelText | null;
+  private readonly label: SceneText;
+  private readonly sublabel: SceneText | null;
+  /** Screen pixels to an art pixel of the container the button is in: a sharp label is rendered at it. */
+  private readonly zoom: number;
   private readonly look: NonNullable<PixelButtonOptions['look']>;
   private active = false;
   private armed = false;
@@ -269,11 +286,16 @@ export class PixelButton {
   /** When the primary press now on this button began (the pointer's down time), or null: a release fires only that press. */
   private pressedAt: number | null = null;
   private readonly box: { x: number; y: number; width: number; height: number };
-  private readonly maxLabelWidth: number;
+  /** The room the label wraps in, in its own art pixels (wider than the plate's room when the label is shrunk onto one line). */
+  private maxLabelWidth: number;
+  /** The label's scale: 2 for a big one, below 1 for a sharp one shrunk to its plate (`plateLabel`). */
+  private labelScale = 1;
   private readonly icon: PixelImage | null;
   /** The icon as it was given, before the band's tint. */
   private iconArt: Bitmap | null;
-  private tip: PixelImage[] = [];
+  /** The icon drawn sharp over the pixel one, which is then hidden (`sharpIcon`): null while the icon has no sharp shape. */
+  private sharpImage: SharpImage | null = null;
+  private tip: (PixelImage | SceneText)[] = [];
   private tipTimer: Phaser.Time.TimerEvent | null = null;
 
   constructor(scene: Phaser.Scene, parent: Phaser.GameObjects.Container, private readonly options: PixelButtonOptions) {
@@ -282,6 +304,7 @@ export class PixelButton {
     const height = Math.max(1, Math.round(options.height));
     this.disabled = options.disabled === true;
     this.look = options.look ?? 'button';
+    this.zoom = parent.scaleX;
     const left = Math.floor(options.x - width / 2);
     const top = Math.floor(options.y - height / 2);
     this.box = { x: left, y: top, width, height };
@@ -289,21 +312,19 @@ export class PixelButton {
     const over = this.overhang();
     this.panel = new PixelImage(scene, left - over, top - over, this.face());
     if (this.isBubble()) this.panel.setAlpha(BUBBLE_ALPHA);
-    const big = options.big === true;
     const iconScale = options.fineIcon ? 1 / ART_DETAIL : 1;
-    const iconRoom = options.icon && !options.iconOnly ? options.icon.width * iconScale + ICON_PAD : 0;
-    const maxWidth = Math.floor((options.labelWidth ?? width - 8 - iconRoom) / (big ? 2 : 1));
-    this.maxLabelWidth = maxWidth;
-    this.label = new PixelText(scene, 0, 0, options.label, this.labelStyle());
-    if (big) this.label.setScale(2);
+    this.maxLabelWidth = 0; // set by fitLabel
+    this.label = this.text(scene, this.fitLabel(options.label), this.labelStyle());
+    this.label.setScale(this.labelScale);
     // an icon-only or picture button keeps its label as text (tests and screen readers read it) but does not draw it
-    if (options.iconOnly || options.picture) this.label.setVisible(false);
+    if (options.iconOnly || options.picture || options.ownLabel) this.label.setVisible(false);
     this.iconArt = options.icon ?? null;
     this.icon = options.icon ? new PixelImage(scene, 0, 0, this.iconShown(options.icon)).setScale(iconScale) : null;
-    this.sublabel = options.sublabel === undefined ? null : new PixelText(scene, 0, 0, options.sublabel, this.subStyle());
-    const drawn = [this.panel, ...(this.icon ? [this.icon] : []), this.label, ...(this.sublabel ? [this.sublabel] : [])];
+    this.sublabel = options.sublabel === undefined ? null : this.text(scene, options.sublabel, this.subStyle());
+    const drawn: Phaser.GameObjects.GameObject[] = [this.panel, ...(this.icon ? [this.icon] : []), this.label, ...(this.sublabel ? [this.sublabel] : [])];
     parent.add(drawn);
     this.objects = drawn;
+    this.drawSharpIcon();
     this.layout();
 
     // A disabled button takes no press and no hover look; its tooltip still explains why it is off (when it has one).
@@ -343,6 +364,33 @@ export class PixelButton {
       if (event && event.detail >= 2 && opened !== undefined && event.timeStamp - opened < DOUBLE_CLICK_MS) return;
       options.onClick();
     });
+  }
+
+  /**
+   * The label as shown (d338): a sharp one that would spill out of its plate (wrapped past the plate's rows, or a word wider
+   * than it) is shrunk onto one line, and cut below the smallest scale (`plateLabel`); a pixel one as it is.
+   */
+  private fitLabel(text: string): string {
+    const big = this.options.big === true ? 2 : 1;
+    this.labelScale = big;
+    this.maxLabelWidth = Math.floor((this.options.labelWidth ?? this.box.width - 8 - this.iconRoom()) / big);
+    if (!this.options.sharp || this.options.iconOnly || this.options.picture || this.options.ownLabel) return text;
+    const fit = sharpButtonLabel(text, this.box, { ...(this.options.labelWidth === undefined ? {} : { labelWidth: this.options.labelWidth }), iconRoom: this.iconRoom(), big: big === 2, sublabel: this.options.sublabel !== undefined });
+    if (fit.scale < 1) {
+      this.labelScale = big * fit.scale;
+      this.maxLabelWidth = Math.ceil(fit.room / fit.scale) + 1;
+    }
+    return fit.text;
+  }
+
+  private iconRoom(): number {
+    const icon = this.options.icon;
+    return icon && !this.options.iconOnly ? icon.width * (this.options.fineIcon ? 1 / ART_DETAIL : 1) + ICON_PAD : 0;
+  }
+
+  /** A text of the button (its label, sublabel or tooltip): sharp on a screen of the application layer (d338), else in the pixel font. */
+  private text(scene: Phaser.Scene, value: string, style: TextOptions): SceneText {
+    return this.options.sharp ? new SharpText(scene, 0, 0, value, style, this.zoom) : new PixelText(scene, 0, 0, value, style);
   }
 
   /** Extra pictures that belong to this button (stars, badges): they go away with it. */
@@ -428,6 +476,7 @@ export class PixelButton {
   setIcon(icon: Bitmap): void {
     this.iconArt = icon;
     this.icon?.setBitmap(this.iconShown(icon));
+    this.drawSharpIcon();
     this.layout();
   }
 
@@ -446,7 +495,9 @@ export class PixelButton {
   setLabel(text: string): void {
     // an icon-only button shows its label as its tooltip: keep that up to date too
     this.options.label = text;
-    this.label.setText(text);
+    const shown = this.fitLabel(text);
+    this.label.setOptions(this.labelStyle());
+    this.label.setText(shown).setScale(this.labelScale);
     this.layout();
   }
 
@@ -478,17 +529,17 @@ export class PixelButton {
 
   /** Each line of the label as drawn, in art pixels (`PixelText.lineBoxes`); none for a button that draws no label. */
   textLines(): { x: number; y: number; width: number; height: number }[] {
-    return this.options.iconOnly || this.options.picture ? [] : this.label.lineBoxes();
+    return this.options.iconOnly || this.options.picture || this.options.ownLabel ? [] : this.label.lineBoxes();
   }
 
   /** The label and sublabel as drawn, with how far their letters reach past the frame (`labelOverflow`); tests read it. */
   labelFit(): { label: string; overflow: number } {
-    const reach = (text: PixelText, scale: number) => {
+    const reach = (text: SceneText, scale: number) => {
       const b = text.letterBox;
       return labelOverflow(this.box, { left: text.x + b.left * scale, top: text.y + b.top * scale, right: text.x + b.right * scale, bottom: text.y + b.bottom * scale });
     };
     // an icon-only button draws no label; beside an icon, the letters may not reach into the icon either
-    const labelReach = this.options.iconOnly || this.options.picture ? -Infinity : reach(this.label, this.options.big === true ? 2 : 1);
+    const labelReach = this.options.iconOnly || this.options.picture || this.options.ownLabel ? -Infinity : reach(this.label, this.labelScale);
     const iconReach = this.icon && !this.options.iconOnly ? this.icon.x + this.icon.displayWidth + 1 - (this.label.x + this.label.letterBox.left) : -Infinity;
     const overflow = Math.max(labelReach, iconReach, this.sublabel ? reach(this.sublabel, 1) : -Infinity);
     return { label: this.label.text, overflow };
@@ -538,7 +589,8 @@ export class PixelButton {
       }
       return face;
     }
-    if (this.hover && !this.disabled) for (let x = 4; x < width - 4; x++) if (x % 9 !== 7) face.pixels[(height - 2 + (x % 23 > 15 ? 1 : 0)) * width + x] = C.redDark;
+    // a name the scene writes itself (`ownLabel`) draws its own line under the pointer, along the name
+    if (this.hover && !this.disabled && !this.options.ownLabel) for (let x = 4; x < width - 4; x++) if (x % 9 !== 7) face.pixels[(height - 2 + (x % 23 > 15 ? 1 : 0)) * width + x] = C.redDark;
     return face;
   }
 
@@ -575,6 +627,32 @@ export class PixelButton {
     if (this.look === 'ink') return icon.pixels.includes(C.ink) ? tinted(icon, C.buffLight, this.inkColour()) : tinted(icon, this.inkColour());
     if (this.options.worn) return wornInk(icon);
     return this.look === 'bandCell' || this.isBubble() ? tinted(icon, this.labelStyle().color ?? C.honey) : icon;
+  }
+
+  /**
+   * On a screen of the application layer (`sharpIcon`, d338): the icon's sharp shape over its pixel bitmap, in the colours the
+   * button shows the bitmap in (tinted, inked, its paper taken away), the bitmap hidden; an icon with no sharp shape yet keeps its bitmap.
+   */
+  private drawSharpIcon(): void {
+    if (!this.options.sharpIcon || !this.icon || !this.iconArt) return;
+    const name = iconNameOf(this.iconArt);
+    const shape = name ? sharpIcon(name.id) : null;
+    if (!name || !shape) {
+      this.icon.setVisible(true);
+      this.sharpImage?.destroy();
+      if (this.sharpImage) this.objects.splice(this.objects.indexOf(this.sharpImage), 1);
+      this.sharpImage = null;
+      return;
+    }
+    const colours = iconColours(this.iconArt, this.iconShown(this.iconArt), name.recolour);
+    if (this.sharpImage) this.sharpImage.show(shape, colours);
+    else {
+      const scale = this.options.fineIcon ? 1 / ART_DETAIL : 1;
+      this.sharpImage = new SharpImage(this.panel.scene, this.icon.x, this.icon.y, shape, colours, this.zoom, scale).setAlpha(this.icon.alpha);
+      this.panel.parentContainer?.addAt(this.sharpImage, this.panel.parentContainer.getIndex(this.icon) + 1);
+      this.objects.push(this.sharpImage);
+    }
+    this.icon.setVisible(false);
   }
 
   /** Whether this is a plate of the bubble (ft_1_20, d282): drawn by `bubbleArt.ts`, see-through. */
@@ -623,7 +701,10 @@ export class PixelButton {
 
   private paint(): void {
     this.panel.setBitmap(this.face());
-    if (this.icon && this.iconArt && (this.look === 'bandCell' || this.isBubble() || this.look === 'ink')) this.icon.setBitmap(this.iconShown(this.iconArt));
+    if (this.icon && this.iconArt && (this.look === 'bandCell' || this.isBubble() || this.look === 'ink')) {
+      this.icon.setBitmap(this.iconShown(this.iconArt));
+      this.drawSharpIcon();
+    }
     this.label.setOptions(this.labelStyle());
     this.sublabel?.setOptions(this.subStyle());
     this.layout();
@@ -647,7 +728,7 @@ export class PixelButton {
     const parent = this.panel.parentContainer;
     if (text === null || !parent) return;
     const scene = this.panel.scene;
-    const letters = new PixelText(scene, 0, 0, text, { color: C.ink });
+    const letters = this.text(scene, text, { color: C.ink });
     const size = { w: letters.width + 8, h: letters.letterBox.bottom - letters.letterBox.top + 8 };
     const screen = { w: Math.ceil(scene.scale.width / parent.scaleX), h: Math.ceil(scene.scale.height / parent.scaleY) };
     const { x, y, width, height } = this.box;
@@ -673,13 +754,15 @@ export class PixelButton {
   private layout(): void {
     const { x, y, width, height } = this.box;
     const sink = this.down ? 1 : 0;
-    const big = this.options.big === true ? 2 : 1;
+    const big = this.labelScale;
     const letters = this.label.letterBox;
     const labelHeight = letters.bottom * big;
     // centred on the capitals, tails left out: a word with a tail (g, y) stands on the same baseline as one without
     const capsHeight = Math.max(0, this.label.height - TAIL) * big;
     const subHeight = this.sublabel ? this.sublabel.height + 2 : 0;
-    const top = y + Math.floor((height - capsHeight - subHeight) / 2) + sink;
+    // a label shrunk to its plate (d338) is centred to the fraction: its capitals are no whole number of pixels tall
+    const free = (height - capsHeight - subHeight) / 2;
+    const top = y + (this.labelScale < 1 ? free : Math.floor(free)) + sink;
     const iconWidth = this.icon && !this.options.iconOnly ? this.icon.displayWidth + ICON_PAD : 0;
     if (this.icon) {
       // a fine icon is placed on the fine grid, half a cell at a time
@@ -687,6 +770,7 @@ export class PixelButton {
       const snap = (v: number): number => Math.floor(v / step) * step;
       this.icon.x = this.options.iconOnly ? snap(x + (width - this.icon.displayWidth) / 2) : x + ICON_PAD;
       this.icon.y = y + snap((height - this.icon.displayHeight) / 2) + sink;
+      this.sharpImage?.setPosition(this.icon.x, this.icon.y);
     }
     // with an icon the label is centred in the room right of it
     const cx = x + iconWidth + (width - iconWidth) / 2;

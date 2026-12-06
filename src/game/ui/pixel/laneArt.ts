@@ -1,11 +1,13 @@
 import { fromAscii, type Bitmap } from './bitmap';
+import { nameIcons } from './iconId';
 import { C } from './palette';
 
 /**
  * The pictures of a beat lane's bubble (core_13 rule 10): where it runs (above the staff or between two), each kind of its
  * dots (the dotted line, the click's beats, a note of the top staff over its dot, one of the bottom staff under its dot),
  * the wave's height and width, its place up or down, the blink, a new lane and the next lane. White on the bubble, the part each one tunes
- * in gold. Original, a few pixels each; each fits a bubble option (10 rows at most).
+ * in gold. Original, a few pixels each; each fits a bubble option (10 rows at most). Named `lane.<id>` (`iconId.ts`): a sharp
+ * screen draws the sharp icon of that name (d338).
  */
 export type LaneIconId = 'above' | 'between' | 'ghost' | 'beat' | 'top' | 'bottom' | 'height' | 'reach' | 'move' | 'blink' | 'add' | 'next';
 
@@ -38,4 +40,4 @@ const ICONS: Readonly<Record<LaneIconId, readonly string[]>> = {
   add: ['.........g...', '.........g...', '.......ggggg.', '.........g...', '.........g...', '.............', 'w.w.w.w.w.w.w'],
 };
 
-export const LANE_ICONS: Readonly<Record<LaneIconId, Bitmap>> = Object.fromEntries(Object.entries(ICONS).map(([id, rows]) => [id, fromAscii(rows, LEGEND)])) as Record<LaneIconId, Bitmap>;
+export const LANE_ICONS: Readonly<Record<LaneIconId, Bitmap>> = nameIcons('lane', Object.fromEntries(Object.entries(ICONS).map(([id, rows]) => [id, fromAscii(rows, LEGEND)])) as Record<LaneIconId, Bitmap>);

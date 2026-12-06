@@ -1,4 +1,6 @@
 import { defaultLetterCase, displayText, language } from '../../../core/text/language';
+import { fitToWidth, plateLabel, wrapToWidth } from '../../../core/text/clip';
+import { sharpLineWidth } from '../../../core/text/sharpText';
 import { createBitmap, inkBounds, type Bitmap } from './bitmap';
 
 /**
@@ -14,7 +16,7 @@ export const CELL_HEIGHT = CAP_HEIGHT + TAIL;
 /** Space between two lines of text, below the cell. */
 export const LINE_GAP = 2;
 export const LINE_HEIGHT = CELL_HEIGHT + LINE_GAP;
-const LETTER_GAP = 1;
+export const LETTER_GAP = 1;
 const SPACE_WIDTH = 3;
 /**
  * Small capitals (d086): five rows tall, standing on the baseline, for the lowercase letters of a text drawn in small
@@ -127,6 +129,11 @@ const GLYPHS: Readonly<Record<string, readonly string[]>> = {
   '♭': g('#....', '#....', '#....', '###..', '#..#.', '#.#..', '##...'),
   // a quarter note, for a tempo (ft_1_36 rule 3: "♩ 80")
   '♩': g('...#.', '...#.', '...#.', '...#.', '.###.', '####.', '.##..'),
+  // the beat's note of other meters (d332, core_09.AC74): the dot of a dotted quarter beside its head ("♩·60" in 6/8), a
+  // half note's open head (2/2) and an eighth's flag (3/8)
+  '·': g('.....', '.....', '.....', '.....', '.....', '..#..', '.....'),
+  '\u{1D15E}': g('...#.', '...#.', '...#.', '...#.', '.###.', '#..#.', '.##..'),
+  '♪': g('...#..', '...##.', '...#.#', '...#..', '.###..', '####..', '.##...'),
   '&': g('.##..', '#..#.', '#.#..', '.#...', '#.#.#', '#..#.', '.##.#'),
   // The marks said in play instead of words (d312), so they sit inline with a count: right and wrong (as the tick and the
   // cross icons), higher and lower (▲ high in the line, ▼ low, so the place says it too), early (the mirror of ▶), a lap
@@ -272,21 +279,7 @@ export function measure(text: string): number {
 
 /** Break text into lines no wider than `maxWidth` art pixels, at spaces. A word wider than the line stays whole on its own line. */
 export function wrap(text: string, maxWidth: number): string[] {
-  const lines: string[] = [];
-  for (const paragraph of text.split('\n')) {
-    let line = '';
-    for (const word of paragraph.split(' ')) {
-      const trial = line === '' ? word : `${line} ${word}`;
-      if (line !== '' && measure(trial) > maxWidth) {
-        lines.push(line);
-        line = word;
-      } else {
-        line = trial;
-      }
-    }
-    lines.push(line);
-  }
-  return lines;
+  return wrapToWidth(text, maxWidth, measure);
 }
 
 export interface TextOptions {
@@ -368,12 +361,28 @@ export function letterBoxOf(bitmap: Bitmap): { left: number; top: number; right:
  * For a title in a bar of fixed height, where a second line would run out of the bar.
  */
 export function fitLine(candidates: readonly string[], maxWidth: number): string {
-  const fitting = candidates.find((c) => measure(c) <= maxWidth);
-  if (fitting !== undefined) return fitting;
-  const last = candidates[candidates.length - 1] ?? '';
-  for (let n = last.length - 1; n > 0; n--) {
-    const cut = `${last.slice(0, n).trimEnd()}...`;
-    if (measure(cut) <= maxWidth) return cut;
-  }
-  return '';
+  return fitToWidth(candidates, maxWidth, measure);
+}
+
+/** The width in art pixels of one line of sharp text (d338): its letters in the shipped font, its symbols in the pixel font's glyphs. */
+export function sharpMeasure(text: string): number {
+  return sharpLineWidth(text, CAP_HEIGHT, measure);
+}
+
+/** Sharp text broken at spaces into lines no wider than `maxWidth` art pixels (as `wrap` does for the pixel font). */
+export function sharpWrap(text: string, maxWidth: number): string[] {
+  return wrapToWidth(text, maxWidth, sharpMeasure);
+}
+
+/**
+ * A sharp label on a button's plate `width` x `height` art pixels (d338): the room it has (4 pixels each side, the icon's
+ * room left of it, half of it for a big label) and the rows that fit the plate's height (one beside a sublabel), then
+ * `plateLabel`: as it is while it fits, else shrunk onto one line, and cut below the smallest scale. `scale` is the
+ * label's own, before a big label's 2.
+ */
+export function sharpButtonLabel(text: string, plate: { width: number; height: number }, options: { labelWidth?: number; iconRoom?: number; big?: boolean; sublabel?: boolean } = {}): { text: string; scale: number; room: number } {
+  const big = options.big === true ? 2 : 1;
+  const room = Math.floor((options.labelWidth ?? plate.width - 8 - (options.iconRoom ?? 0)) / big);
+  const rows = options.sublabel === true ? 1 : Math.max(1, 1 + Math.floor(((plate.height - 4) / big - CAP_HEIGHT) / LINE_HEIGHT));
+  return { ...plateLabel(text, room, rows, sharpMeasure), room };
 }

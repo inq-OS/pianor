@@ -435,7 +435,7 @@ test.describe('the player room', () => {
   test('ft_1_08.AC11 the stand opens a panel over the room, not darkened, with one picture per trainer whose names are not written; the keyboard reaches only them', async ({ page }) => {
     const errors = await toRoom(page);
     await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Exercises'));
-    await expect.poll(() => standState(page)).toEqual({ open: true, pictures: ['stand:notes', 'stand:ear', 'stand:shapes', 'stand:chords', 'stand:lessons'], darkened: false, reach: ['Note names', 'Ear training', 'Scales and chords', 'Chord from its name', 'Lessons'] });
+    await expect.poll(() => standState(page)).toEqual({ open: true, pictures: ['stand:notes', 'stand:ear', 'stand:shapes', 'stand:chords', 'stand:sight', 'stand:lessons'], darkened: false, reach: ['Note names', 'Ear training', 'Scales and chords', 'Chord from its name', 'First sight', 'Lessons'] });
     // still the room, with no text under the pictures
     expect(await page.evaluate(() => window.__game.scene.getScenes(true).map((x) => x.scene.key))).toContain('profile');
     const texts = await sceneTexts(page, 'profile');
@@ -652,6 +652,48 @@ test.describe('the telephone in the room (ft_1_34)', () => {
       return { piece: scene.fullChart.id, firstBar: scene.learn?.run.firstBar ?? null };
     });
     expect(learning).toEqual({ piece: 'little-steps', firstBar: 0 });
+    expectNoErrors(errors);
+  });
+});
+
+test.describe('an assigned lesson in the room (core_16 rule 6)', () => {
+  test('ft_1_34.AC3 core_16.AC4 an assigned lesson rings the telephone and its answer opens the lesson; Kiur names its due day', async ({ page }) => {
+    const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
+    await clickButton(page, 'profiles', 0);
+    await waitForScene(page, 'profile');
+    // the teacher gives the theory book, due in three days (the player's local day)
+    await page.evaluate(async () => {
+      const { profiles } = window.__game.registry.get('context');
+      const d = new Date(Date.now() + 3 * 86_400_000);
+      const due = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      await profiles.saveCurriculum(profiles.profile.id, { base: 85, calendar: [], testWeekdays: [], pieces: [], assignments: [{ plan: 'lesson-book', players: [profiles.profile.id], due }] });
+      window.__game.scene.stop('profile');
+      window.__game.scene.start('profile');
+    });
+    await waitForScene(page, 'profile');
+    await expect.poll(() => roomTalk(page)).not.toBeNull();
+    expect((await readTalk(page)).map((l) => l.text)).toContain('Half steps: due in 3 days.');
+    const phone = () => page.evaluate(() => (window.__game.scene.getScene('profile') as unknown as { phoneNow: unknown }).phoneNow);
+    expect(await phone()).toEqual({ kind: 'lesson', id: 'half-step', ringing: true });
+    await clickButton(page, 'profile', await sceneButton(page, 'profile', 'The telephone rings: the teacher has a new lesson'));
+    await waitForScene(page, 'lesson');
+    expectNoErrors(errors);
+  });
+});
+
+test.describe('Kiur offers the road\'s next step (ft_1_45 rule 5)', () => {
+  test('ft_1_45.AC2 with nothing else to say, Kiur names the next step of the player\'s plan, and his line read to the end opens it', async ({ page }) => {
+    const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
+    await page.evaluate(async () => {
+      const { profiles } = window.__game.registry.get('context');
+      await profiles.saveCurriculum(profiles.profiles[0].id, { base: 85, calendar: [], testWeekdays: [], pieces: [], plans: [{ plan: 'lesson-book' }] });
+    });
+    await clickButton(page, 'profiles', 0);
+    await waitForScene(page, 'profile');
+    await expect.poll(() => roomTalk(page)).not.toBeNull();
+    expect((await roomTalk(page))!.text).toBe('Next on your road: Half steps.');
+    await pressTalk(page);
+    await waitForScene(page, 'lesson');
     expectNoErrors(errors);
   });
 });

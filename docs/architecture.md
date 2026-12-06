@@ -1,6 +1,3 @@
----
-covers: ["src/core/", "src/io/", "src/game/"]
----
 # Pianor: Architecture and Plan
 
 
@@ -23,7 +20,7 @@ The EZ-220 facts that matter:
 
 ## 2. Key decision: platform
 
-**Chosen: browser PWA, TypeScript, Vite, Phaser (version 4, d007).**
+**Chosen: browser PWA, TypeScript, Vite, Phaser (version 4, d001).**
 - Web MIDI supports both input and output, and you need output to light keys. Web MIDI needs Chrome or Edge (Safari and Firefox are not reliable).
 - Runs on a laptop or an Android tablet with a USB OTG cable; no install, easy sharing with other students and parents.
 - Phaser handles pixel-art scaling, sprites, tilemaps and scenes, How pixel art is drawn and handed to Phaser is in `docs/sprites.md`.
@@ -53,9 +50,11 @@ src/
     properties/          What a piece asks of the player (note values, range, hands), for the piece card and difficulty
     errands/             Errands from home (ft_Y_17): the list, errand states, carrier, prize, cash-in and coin history
                          (errands.ts), and the home state file the local servers keep (homeFile.ts)
+    generate/            The seeded piece generators (ft_0_12; the CLI in tools/generate/ wraps them) and First sight's lines
+    sight/               First sight (ft_1_49): composing a passage, its measures, the staircase, its XP, the per-player log and counting a round
     random.ts, issues.ts Seeded random numbers; schema problems as readable lines
     upgrade.ts, median.ts The schemaVersion loop every saved format shares (charts, profiles); the median
-    text/                String keys, wrong-note feedback wording, the Free play rundown lines
+    text/                String keys, wrong-note feedback wording, the Free play rundown lines, the sharp text's measures
   io/                    hardware and browser APIs behind small interfaces
     midi/                Raw Web MIDI in, hot-plug, key-light output (a null one until ft_0_01 verifies it)
     audio/               Web Audio: sampled piano, metronome, the song clock
@@ -68,6 +67,12 @@ src/
                          the trainers, the admin pages, and the dev-only StaffDemo and ArtDemo; scenes.ts lists
                          every scene key with the data its init takes, and startScene checks both (Esc goes through back())
     ui/pixel/            The pixel-art kit: palette, font, sprites, PixelScene (base of every scene; topBar for the play screens), PixelObjects
+                         SharpText: the application layer's words in the shipped clear font on the pixel font's rows (d338); a screen opts in with `sharpText`, one label or button of another with `sharp: true` in its options (`label`, `button`; `sharp: false` keeps a pixel one on a sharp screen), the measures (`textWidth`, `fitLabel`, `textLines`) taking the same choice
+    ui/lettering/        The display lettering (d321): glyphs as pen strokes and their painting (pure); `fit.ts` fits a name or title to its room
+                         (smaller, then cut) and keeps each painted picture; LetteringText draws it at the screen's resolution, the sharp text
+                         standing in till `PixelScene.lettering` paints it (one a frame), and frees its texture when it goes:
+                         the main menu's player names, the lesson book's title
+    ui/sharp/            The application layer's sharp icons (d338): flat shapes as data by the pixel icon's name (`iconId.ts`), drawn by SharpImage at the screen's resolution; a sharp screen's buttons use them. One file per family, registered in `sharpIcons.ts` (`adminIcons.ts`: the admin, teacher and name screens; `editorIcons.ts`: the piece maker's tools and help pictures; `itemShapes.ts`: its parchment items and their cut signs); `markShapes.ts` holds the marks of play (✓ ✗ ▲ ↻ ♩ ♭) a sharp line draws in place of their pixel glyphs
     ui/pixel/paint/      Painting a picture from a set in metres: ray caster, painter (light, shadow, outline), materials,
                          noise, and bringing full colour down to a palette (d111). No Phaser, no DOM: it runs in Node at build time
     ui/pixel/keri/       Keri's painted pictures: the room (roomSet, roomPicture), the map (mapPicture), the knoll

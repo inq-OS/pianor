@@ -33,7 +33,7 @@ import { cursorAfter, cursorOf, type StaffMode } from '../core/editor/playEntry'
 import type { NoteEvent } from '../core/judge/types';
 import { hitTest, placeClick, pointOf, targetOf, type ActionTarget, type EntryMode, type Hit } from '../core/editor/hitTest';
 import { barBoxes, barsInRect, drawnWhileWriting, editorStaff, firstBarOfPage, keyNameSpot, pageOfBar, repeatPreview, shadowsFor, snapBar, targetBox } from '../core/editor/staff';
-import { onRepeatHandle, repeatCopies, repeatHandleBox } from '../core/editor/repeatHandle';
+import { onRepeatHandle, repeatCopies, repeatGhostBoxes, repeatHandleBox } from '../core/editor/repeatHandle';
 import chordsJson from '../../content/trainer/chords.json';
 import { nameChord } from '../core/trainer/chordNamer';
 import { chordLabel, loadChordContent } from '../core/trainer/chordTrainer';
@@ -60,8 +60,12 @@ import { ACCIDENTAL_ICONS, NOTE_ICONS, REST_ICONS } from './ui/pixel/lengthArt';
 import { C, css, hexCss } from './ui/pixel/palette';
 import { clipToWidth } from '../core/text/clip';
 import { GESTURE_SIZE, HELP_ARROW, SKETCH_SIZE, gesturePicture, keyCap, staffSketch } from './ui/pixel/mouseArt';
-import { PixelImage, PixelText, type PixelButton, type PixelButtonOptions } from './ui/pixel/PixelObjects';
-import { CELL_HEIGHT, drawnText, LINE_HEIGHT, measure, wrap } from './ui/pixel/font';
+import { PixelImage, type PixelButton, type PixelButtonOptions } from './ui/pixel/PixelObjects';
+import type { SceneText } from './ui/pixel/SharpText';
+import { SharpImage } from './ui/sharp/SharpImage';
+import { HELP_ARROW_SHAPE, gestureShape, sketchShape } from './ui/sharp/editorIcons';
+import type { SharpIcon } from './ui/sharp/shapes';
+import { CELL_HEIGHT, LINE_HEIGHT } from './ui/pixel/font';
 import { MESSAGE_OVER_BUTTONS_MS, MESSAGE_PAD_X, stripMessageBox } from '../core/layout/stripMessage';
 import { ART_DETAIL } from '../core/layout/frame';
 import { BAR_BUTTON_HEIGHT, BAR_EDGE } from './ui/pixel/playBars';
@@ -75,6 +79,7 @@ import { PhotoTool } from './editor/photoTool';
 import { BookTool } from './editor/bookTool';
 import { sendParts } from './editor/bookImport';
 import { bookSong, type BookPart } from '../core/import/book';
+import { sourceOf } from '../core/import/studio';
 import { ownIdFor } from '../core/editor/pieceFile';
 import { CANCELLED, openOverlay, startScene } from './scenes';
 import { addNode, freeNodeId, valuesAt, writeBlank, type Place } from '../core/song/edit';
@@ -232,6 +237,8 @@ export interface EditorFix {
  * draws the piece with the game's own staff, and saves it as an own piece (ABC plus meta, licence "NaN") on this device.
  */
 export class EditorScene extends PixelScene {
+  /** A screen of the application layer (d338): its words, icons, items and help pictures sharp, the frame and plates pixel. */
+  protected override sharpText = true;
   /** The piece being written survives a "Try it" visit to the practice screen. */
   private static returning: Session | null = null;
   /** What the piece maker says when it opens a piece a photo import just made: the bars to fill by hand (ft_Y_04 slice 4). */
@@ -329,9 +336,9 @@ export class EditorScene extends PixelScene {
   /** The page of lines on screen, and the bar whose page to show after the next edit. */
   private page = 0;
   private follow: number | null = null;
-  private pageText: PixelText | null = null;
+  private pageText: SceneText | null = null;
   private ghostLabel: Phaser.GameObjects.Text | null = null;
-  private status: PixelText | null = null;
+  private status: SceneText | null = null;
   private titleInput: HTMLInputElement | null = null;
   /** Save asked for a title (a new piece without a name of its own): Enter in the title field saves once it has one. */
   private titleAsked = false;
@@ -348,7 +355,7 @@ export class EditorScene extends PixelScene {
   private undoButton: PixelButton | null = null;
   private redoButton: PixelButton | null = null;
   private lengthButtons = new Map<EditorLength, PixelButton>();
-  private bpmText: PixelText | null = null;
+  private bpmText: SceneText | null = null;
   /**
    * The A time (ft_1_02d.AC21): the first bar the parent writes sets the time. While true the piece is
    * written in 4/4 and no length is guessed; `meterAsk` is the time the piece maker asks to confirm, its panel open.
@@ -378,7 +385,7 @@ export class EditorScene extends PixelScene {
   /** In vim's insert mode, the note written last: ' and , move it an octave. */
   private vimLast: NoteRef | null = null;
   /** The vim mode line at the top left of the staff, drawn again with each key. */
-  private vimText: PixelText | null = null;
+  private vimText: SceneText | null = null;
   private staffButton: PixelButton | null = null;
   /** The dynamic mark of the selected note, cycled pp to ff then none (core_09.AC16). */
   private dynamicButton: PixelButton | null = null;
@@ -386,13 +393,13 @@ export class EditorScene extends PixelScene {
   private lengthItem: PixelButton | null = null;
   /** With the band: the rests' item beside the notes' one (two items, each scrolled like the other). */
   private saveButton: PixelButton | null = null;
-  private barsText: PixelText | null = null;
-  private pickupText: PixelText | null = null;
-  private meterText: PixelText | null = null;
+  private barsText: SceneText | null = null;
+  private pickupText: SceneText | null = null;
+  private meterText: SceneText | null = null;
   /** The time panel's three groups across the screen (art pixels), for the wheel over them. */
   private timeGroups: { from: number; to: number; step: (direction: 1 | -1) => void }[] = [];
   /** With the band: the message in the strip at the foot (ft_1_02d.AC54), drawn once the strip is (`afterFrame`). */
-  private messageBox: { image: PixelImage; text: PixelText; free: { left: number; right: number; top: number; rows: number } } | null = null;
+  private messageBox: { image: PixelImage; text: SceneText; free: { left: number; right: number; top: number; rows: number } } | null = null;
   /** The message said last stood over the strip's buttons and was taken away (its time ran out, or a press or key came, ft_1_02d.AC54). */
   private messageDismissed = false;
   private messageCoverTimer: Phaser.Time.TimerEvent | null = null;
@@ -1035,9 +1042,8 @@ export class EditorScene extends PixelScene {
     drag.copies = copies;
     this.repeatGhost ??= this.add.graphics().setDepth(5);
     this.repeatGhost.clear().setX(this.staffLeft);
-    const length = drag.range.to - drag.range.from + 1;
-    for (const box of barBoxes(this.layout, { from: drag.range.to + 1, to: drag.range.to + copies * length })) {
-      if (box.page === this.page) this.repeatGhost.lineStyle(1, DEFAULT_THEME.cursor, 0.7).strokeRect(box.x1, this.staffTop + box.y1, box.x2 - box.x1, box.y2 - box.y1);
+    for (const box of repeatGhostBoxes(this.layout, drag.range, copies, this.page)) {
+      this.repeatGhost.lineStyle(1, DEFAULT_THEME.cursor, 0.7).strokeRect(box.x1, this.staffTop + box.y1, box.x2 - box.x1, box.y2 - box.y1);
     }
     this.say(copies > 0 ? t('editor.dragRepeat.copies', { n: copies }) : t('editor.dragRepeat.none'), MESSAGE_MS);
   }
@@ -1584,15 +1590,15 @@ export class EditorScene extends PixelScene {
     const { width } = this.px;
     const layer = this.overStaff();
     // a key's name as it is printed on the key (keepCase): small capitals would not fit the cap
-    const capWord = (key: HeldKey) => new PixelText(this, 0, 0, t(KEY_CAP[key]), { color: C.ink, keepCase: true });
-    const capWidth = (word: PixelText) => word.width + HELP_CAP.pad;
+    const capWord = (key: HeldKey) => this.sceneText(0, 0, t(KEY_CAP[key]), { color: C.ink, keepCase: true });
+    const capWidth = (word: SceneText) => word.width + HELP_CAP.pad;
     const widest = Math.max(...(Object.keys(KEY_CAP) as HeldKey[]).map((key) => {
       const word = capWord(key);
       const w = capWidth(word);
       word.destroy();
       return w;
     }));
-    const keysWidth = measure(drawnText(t('editor.help.keys'))) + LABEL_PAD;
+    const keysWidth = this.textWidth(t('editor.help.keys')) + LABEL_PAD;
     const plan = helpGridLayout({
       panel: { x: 0, y: top, w: width, h: this.mainRows - top },
       count: HELP_CARDS.length,
@@ -1610,13 +1616,19 @@ export class EditorScene extends PixelScene {
         layer.add(capImage);
         layer.add(word.setPosition(capImage.x + Math.floor(HELP_CAP.pad / 2), capImage.y + 2));
       }
-      layer.add(new PixelImage(this, at.mouse.x, at.mouse.y, gesturePicture(card.gesture)).setName(`helpMouse.${i}`));
-      layer.add(new PixelImage(this, at.before.x, at.before.y, staffSketch(card.before)));
-      layer.add(new PixelImage(this, at.arrow.x, at.arrow.y, HELP_ARROW));
-      layer.add(new PixelImage(this, at.after.x, at.after.y, staffSketch(card.after)));
+      // the mouse, the staff before and after and the arrow: sharp shapes on the sharp screen (d338), the pixel pictures' boxes
+      layer.add(this.helpPicture(at.mouse, gesturePicture(card.gesture), () => gestureShape(card.gesture)).setName(`helpMouse.${i}`));
+      layer.add(this.helpPicture(at.before, staffSketch(card.before), () => sketchShape(card.before)));
+      layer.add(this.helpPicture(at.arrow, HELP_ARROW, () => HELP_ARROW_SHAPE));
+      layer.add(this.helpPicture(at.after, staffSketch(card.after), () => sketchShape(card.after)));
     });
     const k = plan.keys;
     this.buttonOn(layer, { x: k.x + k.w / 2, y: k.y + k.h / 2, width: k.w, height: k.h, label: t('editor.help.keys'), tooltip: t('editor.help.keys.tip'), onClick: () => this.startKeyTour() });
+  }
+
+  /** A picture of the F1 help at `at`: its sharp shape on the sharp screen (d338), else its pixel picture. */
+  private helpPicture(at: { x: number; y: number }, pixel: Bitmap, sharp: () => SharpIcon): PixelImage | SharpImage {
+    return this.sharpText ? new SharpImage(this, at.x, at.y, sharp(), new Map(), this.root.scaleX) : new PixelImage(this, at.x, at.y, pixel);
   }
 
   /**
@@ -1634,11 +1646,11 @@ export class EditorScene extends PixelScene {
     const lineRows = (CELL_HEIGHT + 1) * fine;
     const columns = vimHelpColumns(VIM_HELP, Math.max(1, Math.floor((height - 2 * pad) / lineRows)));
     const columnWidth = Math.floor((width - 2 * pad) / columns.length);
-    const text = (x: number, y: number, words: string, color: number, keepCase = false) => layer.add(new PixelText(this, x, y, words, { color, keepCase }).setScale(fine));
+    const text = (x: number, y: number, words: string, color: number, keepCase = false) => layer.add(this.sceneText(x, y, words, { color, keepCase }).setScale(fine));
     columns.forEach((lines, i) => {
       const x = pad + i * columnWidth;
       // the keys as typed (keepCase: G is not g), then what they do, after the widest keys of the column
-      const keysWidth = (Math.max(...lines.map((l) => (l.kind === 'row' ? measure(drawnText(l.keys)) : 0))) + 12) * fine;
+      const keysWidth = (Math.max(...lines.map((l) => (l.kind === 'row' ? this.textWidth(l.keys) : 0))) + 12) * fine;
       lines.forEach((line, row) => {
         const y = top + pad + row * lineRows;
         if (line.kind === 'title') return void text(x, y, t(line.text), C.gold);
@@ -2868,11 +2880,11 @@ export class EditorScene extends PixelScene {
     if (!place || !song) return;
     if ('nodeId' in place) {
       const written = writeBlank(song, place.nodeId, pieceId);
-      if (written !== song) void ownSongs.save(written);
+      if (written !== song) void this.watchSave(`song:${song.id}`, ownSongs.save(written), 'pieces.saveFailed');
       return;
     }
     const nodeId = freeNodeId(song, this.piece.title);
-    void ownSongs.save(addNode(song, place.at, { kind: 'piece', id: nodeId, piece: pieceId }));
+    void this.watchSave(`song:${song.id}`, ownSongs.save(addNode(song, place.at, { kind: 'piece', id: nodeId, piece: pieceId })), 'pieces.saveFailed');
     this.song = { songId: song.id, nodeId };
   }
 
@@ -2898,7 +2910,7 @@ export class EditorScene extends PixelScene {
       ...songs.slice(at * perPage, (at + 1) * perPage).map((song): MenuItem => {
         // a long song title is cut to the cell, with the whole of it in the tooltip, so it never runs over the next choice
         const label = t('editor.saveInto', { title: song.title });
-        const shown = clipToWidth(label, WHERE_CELL_WIDTH - LABEL_PAD, (text) => measure(drawnText(text)));
+        const shown = clipToWidth(label, WHERE_CELL_WIDTH - LABEL_PAD, (text) => this.textWidth(text));
         return { label: shown, keepCase: true, ...(shown !== label ? { tooltip: label } : {}), onPick: () => this.saveWhere(song.id) };
       }),
       ...(pages > 1 ? [turn(at - 1), turn(at + 1)] : []),
@@ -3080,8 +3092,8 @@ export class EditorScene extends PixelScene {
     if (this.photoReady) {
       // on a computer with Audiveris, Import takes a photo or scan of a sheet too (ft_Y_04 slice 4)
       const file = await context.files.pickFile({ accept: '.json,application/json,image/jpeg,image/png,application/pdf,.pdf', id: 'editor-import-file' });
-      if (file && /\.(jpe?g|png)$/i.test(file.name)) return this.importPhoto(file.name, file.bytes);
-      if (file && /\.pdf$/i.test(file.name)) return this.importBook(file.name, file.bytes);
+      if (file && sourceOf(file.name) === 'photo') return this.importPhoto(file.name, file.bytes);
+      if (file && sourceOf(file.name) === 'pdf') return this.importBook(file.name, file.bytes);
       text = file ? new TextDecoder().decode(file.bytes) : null;
     } else text = await context.files.pick({ accept: '.json,application/json', id: 'editor-import-file' });
     if (text === null && tell) {
@@ -3686,7 +3698,7 @@ export class EditorScene extends PixelScene {
     this.drawKeyHelp(strip.rows);
     // the vim mode line at the top left of the staff (ft_1_02e), under the strip
     // keepCase: the keys typed are shown as typed (G is not g)
-    this.vimText = new PixelText(this, Math.ceil((SHEET.staffInset * this.px.fine) / scale) + 2, strip.rows + 2, '', { color: C.ink, keepCase: true });
+    this.vimText = this.sceneText(Math.ceil((SHEET.staffInset * this.px.fine) / scale) + 2, strip.rows + 2, '', { color: C.ink, keepCase: true });
     layer.add(this.vimText);
     this.drawVimLine();
     // the top strip between the door and the gear: Save after the door, the title, the page buttons,
@@ -3719,11 +3731,11 @@ export class EditorScene extends PixelScene {
     if (this.pageButtonsDrawn) {
       // "page 2 of 3" between < and > (ft_1_02a.AC11), as wide as its widest number so the buttons stay put
       const next = titleRight - STEP_WIDTH;
-      const textWidth = measure(drawnText(t('editor.pageOf', { page: pages, pages })));
+      const textWidth = this.textWidth(t('editor.pageOf', { page: pages, pages }));
       const textAt = next - CHOICE_GAP - textWidth;
       const previous = textAt - CHOICE_GAP - STEP_WIDTH;
       make({ x: previous + STEP_WIDTH / 2, y, width: STEP_WIDTH, height: BAR_BUTTON_HEIGHT, label: '<', tooltip: t('editor.pagePrevious'), onClick: () => this.turnPage(-1) });
-      this.pageText = new PixelText(this, textAt, y - TEXT_RISE, this.pageLabel(pages), { color: C.white, shadow: C.groove });
+      this.pageText = this.sceneText(textAt, y - TEXT_RISE, this.pageLabel(pages), { color: C.white, shadow: C.groove });
       layer.add(this.pageText);
       make({ x: next + STEP_WIDTH / 2, y, width: STEP_WIDTH, height: BAR_BUTTON_HEIGHT, label: '>', tooltip: t('editor.pageNext'), onClick: () => this.turnPage(1) });
       titleRight = previous - GROUP_GAP;
@@ -3738,7 +3750,7 @@ export class EditorScene extends PixelScene {
     if (!this.bandShown || !free) return;
     const layer = this.overStaff();
     const image = new PixelImage(this, 0, 0, panelBitmap(5, 5, 'bubble')).setVisible(false);
-    const text = new PixelText(this, 0, 0, '', { color: C.ink }).setVisible(false);
+    const text = this.sceneText(0, 0, '', { color: C.ink }).setVisible(false);
     layer.add([image, text]);
     this.messageBox = { image, text, free };
     this.updateStatus();
@@ -3763,8 +3775,7 @@ export class EditorScene extends PixelScene {
     box.image.setVisible(message !== '');
     box.text.setVisible(message !== '');
     if (message === '') return;
-    const drawn = drawnText(message);
-    const spot = stripMessageBox({ textWidth: measure(drawn), lineHeight: LINE_HEIGHT, linesAt: (w) => wrap(drawn, w).length, free: box.free, width: this.px.width });
+    const spot = stripMessageBox({ textWidth: this.textWidth(message), lineHeight: LINE_HEIGHT, linesAt: (w) => this.textLines(message, w).length, free: box.free, width: this.px.width });
     // over the strip's buttons a message stays only a moment: they must not stay hidden (ft_1_02d.AC54)
     if (spot.covers && this.messageDismissed) {
       box.image.setVisible(false);
@@ -3841,7 +3852,7 @@ export class EditorScene extends PixelScene {
     input.placeholder = t('editor.titlePlaceholder');
     input.setAttribute('aria-label', t('editor.titleLabel'));
     input.style.cssText = `position:absolute;left:${rect.left + window.scrollX + x * zoom}px;top:${rect.top + window.scrollY + (this.mainTopRows + y - BAR_BUTTON_HEIGHT / 2) * zoom}px;`
-      + `width:${width * zoom}px;height:${BAR_BUTTON_HEIGHT * zoom}px;box-sizing:border-box;font:${Math.round(8 * zoom)}px monospace;`
+      + `width:${width * zoom}px;height:${BAR_BUTTON_HEIGHT * zoom}px;box-sizing:border-box;font:bold ${Math.round(8 * zoom)}px ${STAFF_FONT};`
       + `border:2px solid ${hexCss(DEFAULT_THEME.cursor)};border-radius:4px;background:${hexCss(DEFAULT_THEME.paper)};color:${hexCss(DEFAULT_THEME.ink)};padding:0 6px;z-index:5`;
     input.addEventListener('keydown', (e) => {
       // Esc gives the keys back to the piece maker (its letters and the vim keys) and drops a save that waited for the title
@@ -3930,10 +3941,10 @@ export class EditorScene extends PixelScene {
     const bottom = rows - PIECE_PANEL;
     const y = bottom + PIECE_PANEL / 2;
     layer.add(new PixelImage(this, 0, bottom, panelBitmap(Math.max(5, this.px.width), PIECE_PANEL, 'panel')));
-    const group = (r: ReturnType<typeof row>, text: string, tooltip: string, step: (direction: 1 | -1) => void): PixelText => {
+    const group = (r: ReturnType<typeof row>, text: string, tooltip: string, step: (direction: 1 | -1) => void): SceneText => {
       const at = r.take(STEP_WIDTH);
       this.buttonOn(layer, { x: at + STEP_WIDTH / 2, y, width: STEP_WIDTH, height: BAR_BUTTON_HEIGHT, label: '-', tooltip, onClick: () => step(-1) });
-      const label = new PixelText(this, r.next, y - TEXT_RISE, text, { color: C.white, shadow: C.groove });
+      const label = this.sceneText(r.next, y - TEXT_RISE, text, { color: C.white, shadow: C.groove });
       layer.add(label);
       r.take(label.width);
       const plus = r.take(STEP_WIDTH);
@@ -3980,7 +3991,7 @@ export class EditorScene extends PixelScene {
 
   /** The time panel's labels: the group the keys act on lit, and the tempo as typed so far. */
   private showTimeKeys(): void {
-    const labels: [TimeGroup, PixelText | null][] = [['meter', this.meterText], ['pickup', this.pickupText], ['bpm', this.bpmText]];
+    const labels: [TimeGroup, SceneText | null][] = [['meter', this.meterText], ['pickup', this.pickupText], ['bpm', this.bpmText]];
     for (const [group, label] of labels) label?.setOptions({ color: group === this.timeKeys.group ? C.goldLight : C.white, shadow: C.groove });
     const typed = this.timeKeys.typed;
     this.bpmText?.setText(t('editor.bpm', { bpm: typed ? `${typed}_` : bpmOf(this.piece) }));
@@ -4036,7 +4047,7 @@ export class EditorScene extends PixelScene {
     // the meter and the key are not here: a press on the staff's time signature or clef sets them
     const barsRow = row(BAR_EDGE, GROUP_GAP);
     button(barsRow.take(STEP_WIDTH), optionY, STEP_WIDTH, '-', () => this.stepBars(-1));
-    const bars = new PixelText(this, barsRow.next, optionY - TEXT_RISE, t('editor.bars', { bars: piece.bars }), { color: C.white, shadow: C.groove });
+    const bars = this.sceneText(barsRow.next, optionY - TEXT_RISE, t('editor.bars', { bars: piece.bars }), { color: C.white, shadow: C.groove });
     this.root.add(bars);
     barsRow.take(bars.width);
     button(barsRow.take(STEP_WIDTH), optionY, STEP_WIDTH, '+', () => this.stepBars(1));
@@ -4055,7 +4066,7 @@ export class EditorScene extends PixelScene {
     const keyY = KEY_ROW_Y;
     const bpmRow = row(BAR_EDGE, GROUP_GAP);
     button(bpmRow.take(STEP_WIDTH), keyY, STEP_WIDTH, '-', () => this.stepBpm(-1));
-    this.bpmText = new PixelText(this, bpmRow.next, keyY - TEXT_RISE, t('editor.bpm', { bpm: BPM_MAX }), { color: C.white, shadow: C.groove });
+    this.bpmText = this.sceneText(bpmRow.next, keyY - TEXT_RISE, t('editor.bpm', { bpm: BPM_MAX }), { color: C.white, shadow: C.groove });
     this.root.add(this.bpmText);
     bpmRow.take(this.bpmText.width);
     button(bpmRow.take(STEP_WIDTH), keyY, STEP_WIDTH, '+', () => this.stepBpm(1));
@@ -4100,12 +4111,12 @@ export class EditorScene extends PixelScene {
     const autoAt = fingerRow.take(AUTO_WIDTH);
     this.button({ x: autoAt + AUTO_WIDTH / 2, y: COPY_ROW_Y, width: AUTO_WIDTH, height: BAR_BUTTON_HEIGHT, label: t('editor.finger.auto'), keepCase: true, tooltip: t('editor.finger.auto.tip'), onClick: () => this.autoFillFingers() });
     // the selected note's dynamic mark, next to its finger: on the bottom bar it ran off the 320-wide screen in Estonian (d110)
-    const dynWidth = Math.max(...DYNAMICS.map((d) => measure(drawnText(d)))) + LABEL_PAD;
+    const dynWidth = Math.max(...DYNAMICS.map((d) => this.textWidth(d))) + LABEL_PAD;
     const dynAt = row(fingerRow.end + GROUP_GAP, CHOICE_GAP).take(dynWidth);
     this.dynamicButton = this.button({ x: dynAt + dynWidth / 2, y: COPY_ROW_Y, width: dynWidth, height: BAR_BUTTON_HEIGHT, label: '-', tooltip: t('editor.dyn.tip'), onClick: () => this.cycleDynamic() });
     this.markKey(this.dynamicButton, EDITOR_KEYS.dynamics.label);
     button(pageRow.take(STEP_WIDTH), keyY, STEP_WIDTH, '<', () => this.turnPage(-1));
-    this.pageText = new PixelText(this, pageRow.next, keyY - TEXT_RISE, t('editor.page', { page: 1, pages: 1 }), { color: C.white, shadow: C.groove });
+    this.pageText = this.sceneText(pageRow.next, keyY - TEXT_RISE, t('editor.page', { page: 1, pages: 1 }), { color: C.white, shadow: C.groove });
     this.root.add(this.pageText);
     pageRow.take(this.pageText.width + 2);
     button(pageRow.take(STEP_WIDTH), keyY, STEP_WIDTH, '>', () => this.turnPage(1));
@@ -4145,8 +4156,8 @@ export class EditorScene extends PixelScene {
     }
     // after Redo: the staff the played notes go on (Auto, treble or bass) and the short-tap setting, both for the notes the keys write
     const entry = row(edit.end + GROUP_GAP, CHOICE_GAP);
-    const staffWidth = Math.max(...Object.values(STAFF_LABEL).map((key) => measure(drawnText(t(key))))) + LABEL_PAD;
-    const tapWidth = Math.max(...Object.values(SHORT_TAP_LABEL).map((key) => measure(drawnText(t(key))))) + LABEL_PAD;
+    const staffWidth = Math.max(...Object.values(STAFF_LABEL).map((key) => this.textWidth(t(key)))) + LABEL_PAD;
+    const tapWidth = Math.max(...Object.values(SHORT_TAP_LABEL).map((key) => this.textWidth(t(key)))) + LABEL_PAD;
     const staffAt = entry.take(staffWidth);
     this.staffButton = this.button({ x: staffAt + staffWidth / 2, y: editY, width: staffWidth, height: BAR_BUTTON_HEIGHT, label: '', tooltip: t('editor.staff.tip'), onClick: () => this.cycleStaff() });
     const tapAt = entry.take(tapWidth);
@@ -4154,7 +4165,7 @@ export class EditorScene extends PixelScene {
     this.markKey(this.staffButton, EDITOR_KEYS.staff.label);
     this.markKey(this.shortTapButton, EDITOR_KEYS.shortTap.label);
     this.showEntryOptions();
-    this.status = new PixelText(this, BAR_EDGE, barY + STATUS_DROP, '', { color: C.white, shadow: C.groove, maxWidth: width - 2 * BAR_EDGE });
+    this.status = this.sceneText(BAR_EDGE, barY + STATUS_DROP, '', { color: C.white, shadow: C.groove, maxWidth: width - 2 * BAR_EDGE });
     this.root.add(this.status);
     this.drawKeyHelp(OPTIONS);
 

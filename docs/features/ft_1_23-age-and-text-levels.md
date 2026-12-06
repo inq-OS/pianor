@@ -28,5 +28,5 @@ Character creation asks for the birth month: it is never exposed, characters can
 
 ## TODO
 
-- IDEA(builder, R4): held: AC1 to AC3 in R4's shared save round (`save-format-bump` skill), the privacy test first.
-- IDEA(builder, Later): AC4, text levels by age, once the conversations (ft_1_22) have enough text to need them.
+- IDEA(R4): held: AC1 to AC3 in R4's shared save round (`save-format-bump` skill), the privacy test first.
+- IDEA(Later): AC4, text levels by age, once the conversations (ft_1_22) have enough text to need them.

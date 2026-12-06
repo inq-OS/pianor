@@ -1,10 +1,11 @@
 /**
- * Which notes of one staff are beamed together, and how (core_09.AC40, d155). Pure: the staff layout turns the plan into
- * glyphs. The rules follow common engraving (d155):
+ * Which notes of one staff are beamed together, and how (core_09.AC40, d332). Pure: the staff layout turns the plan into
+ * glyphs. The rules follow common engraving (d332):
  *
- * - Eighths, dotted eighths and sixteenths (single notes or chords) are beamed in runs inside one beat of the meter's
- *   beat unit (a quarter in 2/4, 3/4 and 4/4), with no rest or longer note between them; a run of one keeps its flags.
- *   AX-3 provisional: beams group by the beat, so every beat the student counts is one visible group.
+ * - Eighths, dotted eighths and sixteenths (single notes or chords) are beamed in runs inside one beam group of the meter
+ *   (`beamTicks`: a quarter in x/4 and 2/2, three eighths in 3/8, 6/8, 9/8 and 12/8, d332), with no rest or longer note
+ *   between them; a run of one keeps its flags. AX-3 provisional: beams group by the beat, so every beat the student
+ *   counts is one visible group.
  * - One stem direction for the whole run: up when the mean of all its heads is below the middle line, down otherwise
  *   (the rule the beamed pair had before).
  * - A sixteenth carries a second beam: joined to a sixteenth beside it in the run, otherwise a short partial beam that
@@ -35,11 +36,6 @@ export interface BeamRun {
   members: number[];
   up: boolean;
   secondary: SecondaryBeam[];
-}
-
-/** The ticks of one beat of the meter: a quarter for x/4, a half for x/2 (the meters the compiler takes). */
-export function beatTicksOf(den: number): number {
-  return (4 * PPQ) / den;
 }
 
 const beamable = (dur: number) => dur === PPQ / 2 || dur === (3 * PPQ) / 4 || dur === PPQ / 4;

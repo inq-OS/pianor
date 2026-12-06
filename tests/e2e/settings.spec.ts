@@ -380,9 +380,9 @@ test.describe('settings labels', () => {
     await clickButton(page, 'menu', await menuButton(page, 'Settings'));
     await waitForScene(page, 'settings');
     const overlaps = await page.evaluate(() => {
-      type Text = { pixelText?: boolean; text: string; visible: boolean; x: number; y: number; scaleX: number; scaleY: number; letterBox: { left: number; top: number; right: number; bottom: number } };
+      type Text = { pixelText?: boolean; sharpText?: boolean; text: string; visible: boolean; x: number; y: number; scaleX: number; scaleY: number; letterBox: { left: number; top: number; right: number; bottom: number } };
       const texts = (window.__game.scene.getScene('settings').root.list as Text[])
-        .filter((o) => o.pixelText === true && o.visible && o.text.trim() !== '' && o.y >= 30)
+        .filter((o) => (o.pixelText === true || o.sharpText === true) && o.visible && o.text.trim() !== '' && o.y >= 30)
         .map((o) => ({ text: o.text, left: o.x + o.letterBox.left * o.scaleX, top: o.y + o.letterBox.top * o.scaleY, right: o.x + o.letterBox.right * o.scaleX, bottom: o.y + o.letterBox.bottom * o.scaleY }));
       const out: string[] = [];
       for (let i = 0; i < texts.length; i++) {
@@ -407,10 +407,10 @@ for (const lang of ['en', 'et'] as const) {
     await clickButton(page, 'menu', await menuButton(page, lang === 'en' ? 'Settings' : 'Seaded'));
     await waitForScene(page, 'settings');
     const hits = await page.evaluate(() => {
-      type Text = { pixelText?: boolean; text: string; visible: boolean; x: number; y: number; scaleX: number; scaleY: number; letterBox: { left: number; right: number; bottom: number } };
+      type Text = { pixelText?: boolean; sharpText?: boolean; text: string; visible: boolean; x: number; y: number; scaleX: number; scaleY: number; letterBox: { left: number; right: number; bottom: number } };
       const scene = window.__game.scene.getScene('settings');
       const buttons = (scene.buttons as { rect: { x: number; y: number; width: number; height: number } }[]).map((b) => b.rect);
-      const texts = (scene.root.list as Text[]).filter((o) => o.pixelText === true && o.visible && o.text.trim() !== '');
+      const texts = (scene.root.list as Text[]).filter((o) => (o.pixelText === true || o.sharpText === true) && o.visible && o.text.trim() !== '');
       const out: string[] = [];
       for (const o of texts) {
         const box = { left: o.x + o.letterBox.left * o.scaleX, top: o.y, right: o.x + o.letterBox.right * o.scaleX, bottom: o.y + o.letterBox.bottom * o.scaleY };
@@ -453,7 +453,7 @@ for (const lang of ['en', 'et'] as const) {
     await waitForScene(page, 'settings');
     const check = () => page.evaluate(() => {
       type Box = { left: number; top: number; right: number; bottom: number };
-      type Text = { pixelText?: boolean; visible: boolean; text: string; x: number; y: number; scaleX: number; scaleY: number; letterBox: Box };
+      type Text = { pixelText?: boolean; sharpText?: boolean; visible: boolean; text: string; x: number; y: number; scaleX: number; scaleY: number; letterBox: Box };
       type Rect = { x: number; y: number; width: number; height: number };
       const scene = window.__game.scene.getScene('settings') as unknown as {
         px: { width: number; height: number; scale: number }; scale: { height: number }; root: { list: Text[] };
@@ -471,7 +471,7 @@ for (const lang of ['en', 'et'] as const) {
       for (const f of scene.buttons.map((b) => b.labelFit())) if (f.overflow > 0) out.push(`"${f.label}" overflows its button by ${f.overflow} px`);
       const own = new Set(scene.buttons.flatMap((b) => b.objects));
       const texts = scene.root.list
-        .filter((o) => o.pixelText === true && o.visible && o.text.trim() !== '')
+        .filter((o) => (o.pixelText === true || o.sharpText === true) && o.visible && o.text.trim() !== '')
         .map((o) => ({ text: o.text, free: !own.has(o), box: { left: o.x + o.letterBox.left * o.scaleX, top: o.y + o.letterBox.top * o.scaleY, right: o.x + o.letterBox.right * o.scaleX, bottom: o.y + o.letterBox.bottom * o.scaleY } }));
       for (const t of texts) if (outside(t.box)) out.push(`"${t.text}" runs off the screen`);
       texts.forEach((a, i) => texts.slice(i + 1).forEach((b) => { if (hit(a.box, b.box)) out.push(`"${a.text}" overlaps "${b.text}"`); }));

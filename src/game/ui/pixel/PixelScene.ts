@@ -6,12 +6,14 @@ import { BUBBLE_SLOTS, SLIDER_CELLS, bubbleLayout, bubblePage, bubbleTooltipBox,
 import type { PixelView } from '../../../core/layout/pixelView';
 import { rectCentre, type Rect } from '../../../core/layout/rect';
 import { dropMenuLayout } from '../../../core/layout/dropMenu';
-import { t } from '../../../core/text/strings';
-import { clipToWidth } from '../../../core/text/clip';
+import { t, type StringKey } from '../../../core/text/strings';
+import { clipToWidth, fitToWidth } from '../../../core/text/clip';
 import { FOCUS_LAYOUT, initialFocus, moveFocus, refocus, type FocusLayout, type FocusMove } from '../../../core/layout/focus';
 import { panelBitmap } from './frames';
 import { ICONS } from './iconArt';
 import { TOOL_ICONS } from './toolArt';
+import { settle } from '../../saveSign';
+import type { TrainerPay } from '../../../core/progression/trainerReward';
 import { signOnly } from './itemArt';
 import { PALETTE, C } from './palette';
 import { createBitmap, flipX, fromAscii, recolor, type Bitmap } from './bitmap';
@@ -30,14 +32,22 @@ import { REGISTER, registerLayout, type RegisterLayout } from '../../../core/lay
 import { bookPages } from '../../../core/layout/bookPages';
 import { contextOf, MIDI_CHANGED } from '../../context';
 import { motionAllowed } from '../../motion';
-import { CAP_HEIGHT, measure, drawnText, wrap } from './font';
-import { markChipBitmap, markTipBitmap } from './markChip';
+import { CAP_HEIGHT, LINE_GAP, LINE_HEIGHT, measure, drawnText, sharpMeasure, sharpWrap, wrap, type TextOptions } from './font';
+import { CHIP_PAD, MARK_ACCENTS, markChipBitmap, markTipBitmap } from './markChip';
+import { SharpText, type SceneText } from './SharpText';
+import { iconNameOf } from './iconId';
+import { SharpImage } from '../sharp/SharpImage';
+import { sharpIcon } from '../sharp/sharpIcons';
+import { iconColours } from '../sharp/shapes';
 import type { WindWay } from './paint/motion';
 import { cloudX, fadeWeights, type CloudCourse } from './windMotion';
 import { STILL_AIR, type Air } from './windField';
 import type { Mote } from './motes';
 import { gullLook, type Flock } from './flock';
 import type { LoadedPictures } from './pack';
+import { fitLettering, keptLettering, letteredPicture, letteringKey, type LetteringFit } from '../lettering/fit';
+import type { Ink, LetteringSet } from '../lettering/lettering';
+import { LetteringText } from '../lettering/LetteringText';
 
 /** One of a screen's own buttons on the toolbar (d088): `iconOnly` when the bar is full, so give it an icon. */
 export interface ToolbarItem {
@@ -120,6 +130,8 @@ export interface BubbleSlider {
   commit: (value: number) => void;
   /** A drag given up (Esc, or the bubble closed while the knob is held): the screen takes its preview away. */
   cancel?: () => void;
+  /** The value as a number shown on the knob while it moves (`70%`, `+0.5`); absent, none is shown. */
+  format?: (value: number) => string;
 }
 
 /** A layer drawn over the staff (which draws at depth 8 to 10) and under a drop-down menu: Kiur, his bubble, an open panel. */
@@ -156,7 +168,9 @@ export interface MenuItem {
   shortcut?: string;
   /** Shows (true) and takes away (false) what picking the choice would do, while the pointer rests on it (d286). */
   preview?: (on: boolean) => void;
-  onPick: () => void;
+  /** A pick changes a setting and leaves the bubble open on the same ring, its pictures drawn again (d282: a group of settings). `onPick` then returns when the change is done. */
+  stay?: boolean;
+  onPick: () => unknown;
 }
 
 /** The pip of a menu's earned choice (`MenuItem.marked`): a gold diamond outlined in ink, readable on a lit cell too. */
@@ -237,6 +251,20 @@ function moteTexture(scene: Phaser.Scene): string {
 /** How long each dot of the loading view is lit. */
 const LOADING_DOT_MS = 250;
 
+/** The palette's colour nearest to `rgb` (a lettering ink's body, for its sharp stand-in). */
+function nearestColour(rgb: number): number {
+  const parts = (c: number) => [(c >> 16) & 255, (c >> 8) & 255, c & 255] as const;
+  const [r, g, b] = parts(rgb);
+  let best = 0,
+    least = Infinity;
+  PALETTE.forEach((c, i) => {
+    const [cr, cg, cb] = parts(c);
+    const d = (cr - r) ** 2 + (cg - g) ** 2 + (cb - b) ** 2;
+    if (d < least) [best, least] = [i, d];
+  });
+  return best;
+}
+
 /** The mark that shows where the next letter goes in a box being written in, in layout cells: as tall as a capital. */
 const CARET_HEIGHT = 7;
 
@@ -270,8 +298,8 @@ export abstract class PixelScene extends Phaser.Scene {
   /** The frame this screen is drawn in: with or without the toolbar and the band (ft_1_20), set before `draw`. */
   private screenFrame!: FrameView;
   /** The bubble's page (More in its last slot turns it, ft_1_20.AC19); kept over redraws. */
-  private bubblePageNo = 0;
   /** Pinned actions the strip had no room for: they go into the bubble's empty slots (ft_1_20.AC21). */
+  private bubblePageNo = 0;
   private stripOverflow: ToolbarItem[] = [];
   /** Where the strip's items are drawn (art pixels), for the wheel over an item with choices (ft_1_20.AC16); null without a strip. */
   private inventoryBand: { area: Rect; slots: { rect: Rect; item: ToolbarItem }[] } | null = null;
@@ -316,20 +344,133 @@ export abstract class PixelScene extends Phaser.Scene {
   private menu: { container: Phaser.GameObjects.Container; buttons: PixelButton[]; focusBefore: FocusBefore; bubble?: boolean; reopen?: (focus: string | undefined) => void; ring?: PixelButton[]; previews?: ((on: boolean) => void)[]; slider?: OpenSlider } | null = null;
   /** F1 in the piece maker: every band item with a key shows it in its corner. */
   protected shortcutsShown = false;
+  /**
+   * A screen of the application layer (d338) sets this: its words (`label`, the buttons' labels and tooltips, the marks,
+   * the top bar's title) are drawn in the shipped clear font (`SharpText`, d288) in place of the pixel font, at the same
+   * places and sizes, and so are its mouse bubble's and drop-down menus' words (their plates stay pixel). The frame (the
+   * toolbar, the corners, the band) keeps the pixel font. Its buttons' icons are sharp where the icon has a sharp shape
+   * (`sharpIcons`), the frame's too.
+   * AX-3 provisional: one switch per screen; TODO(R2) in ft_1_48.
+   */
+  protected sharpText = false;
+  /** True while the frame is drawn (`drawFrame`): its words stay in the pixel font on a sharp screen too. */
+  private framing = false;
+
+  /** Whether the words drawn now are sharp: on a sharp screen (`sharpText`), outside its frame. */
+  protected get sharp(): boolean {
+    return this.sharpText && !this.framing;
+  }
+
+  /**
+   * On a sharp screen every button draws its icon sharp where the icon has a sharp shape (`sharpIcons.ts`, d338), the frame's
+   * too: an application action in the toolbar, the strip or the bubble has a sharp icon, while the frames stay pixel.
+   */
+  private sharpIcons(): { sharpIcon?: true } {
+    return this.sharpText ? { sharpIcon: true } : {};
+  }
+
+  /**
+   * The words and icons of a mouse bubble or a drop-down menu on a sharp screen (d338): an application screen's bubble is
+   * sharp, its plates pixel; the adventure's bubbles keep the pixel font.
+   */
+  private sharpMenu(): { sharp?: true; sharpIcon?: true } {
+    return this.sharpText ? { sharp: true, sharpIcon: true } : {};
+  }
+
+  /**
+   * A named icon (`iconId.ts`) at (x, y) in `root` as given: sharp on a sharp screen where it has a sharp shape (d338), else
+   * its pixel bitmap.
+   */
+  protected iconImage(x: number, y: number, icon: Bitmap): PixelImage | SharpImage {
+    const image = this.iconObject(x, y, icon);
+    this.root.add(image);
+    return image;
+  }
+
+  /** `iconImage` not yet added: for a layer of its own at the root's zoom (the practice screen's layer over the staff). */
+  protected iconObject(x: number, y: number, icon: Bitmap): PixelImage | SharpImage {
+    const name = this.sharpText ? iconNameOf(icon) : undefined;
+    const shape = name ? sharpIcon(name.id) : null;
+    return name && shape ? new SharpImage(this, x, y, shape, iconColours(icon, icon, name.recolour), this.root.scaleX) : new PixelImage(this, x, y, icon);
+  }
+
+  /** How wide `value` is drawn on one line by `label`, in art pixels: in the sharp text on a sharp screen, else in the pixel font. */
+  protected textWidth(value: string, sharp: boolean = this.sharp): number {
+    return sharp ? sharpMeasure(value) : measure(drawnText(value));
+  }
+
+  /** A text at (`x`, `y`) in `style`, sharp on a sharp screen (`sharp`), else in the pixel font; not yet added to `root`. */
+  protected sceneText(x: number, y: number, value: string, style: TextOptions, sharp: boolean = this.sharp): SceneText {
+    return sharp ? new SharpText(this, x, y, value, style, this.root.scaleX) : new PixelText(this, x, y, value, style);
+  }
+
+  /** The first of `candidates` that fits `maxWidth` art pixels as `label` draws it, or the last one cut to fit (`fitLine`). */
+  protected fitLabel(candidates: readonly string[], maxWidth: number, sharp: boolean = this.sharp): string {
+    return fitToWidth(candidates, maxWidth, sharp ? sharpMeasure : measure);
+  }
+
+  /** `value` broken into lines no wider than `maxWidth` art pixels as `label` draws it (each line as given to `label`). */
+  protected textLines(value: string, maxWidth: number, sharp: boolean = this.sharp): string[] {
+    return sharp ? sharpWrap(value, maxWidth) : wrap(drawnText(value), maxWidth);
+  }
   /** The band's buttons by their key, as last drawn: a key opens its item's menu from the item. */
   protected shortcutButtons = new Map<string, PixelButton>();
 
   /**
    * A line of text in the scene, with a dark shadow unless `shadow` is false; `big` draws it at twice the size, and
-   * `maxWidth` wraps it (in art pixels, before the doubling). `y` is the top of the capitals: every letter, Õ Ä Ö Ü with
+   * `maxWidth` wraps it (in art pixels, before the doubling). `sharp` set draws this one line in the application layer's
+   * sharp text (true) or the pixel font (false) whatever the screen is (an adventure screen with a tool's panel on it, d338); a button does
+   * the same with `sharp: true` in its options (its icon sharp too). `y` is the top of the capitals: every letter, Õ Ä Ö Ü with
    * their marks too, fits the capital height (d086).
    */
-  protected label(x: number, y: number, value: string, color: number = C.white, options: { big?: boolean; maxWidth?: number; shadow?: boolean } = {}): PixelText {
+  protected label(x: number, y: number, value: string, color: number = C.white, options: { big?: boolean; maxWidth?: number; shadow?: boolean; sharp?: boolean } = {}): SceneText {
     const ink = this.inkWriting;
-    const text = new PixelText(this, x, y, value, { color: ink ? inkOf(color) : color, ...(options.shadow === false || ink ? {} : { shadow: C.groove }), ...(options.maxWidth ? { maxWidth: options.maxWidth } : {}) });
+    const style = { color: ink ? inkOf(color) : color, ...(options.shadow === false || ink ? {} : { shadow: C.groove }), ...(options.maxWidth ? { maxWidth: options.maxWidth } : {}) };
+    const text = this.sceneText(x, y, value, style, options.sharp ?? this.sharp);
     if (options.big) text.setScale(2);
     this.root.add(text);
     return text;
+  }
+
+  /** A one-time tip naming a mark (`markTipFor`, d312) on a paper plate in ink, centred on `cx`, its top at `y`. */
+  protected markTipAt(cx: number, y: number, text: string): void {
+    if (this.sharp) {
+      // the same paper plate, the words sharp on it (d338)
+      const words = new SharpText(this, 0, 0, text, { color: C.ink, picture: true }, this.root.scaleX);
+      const plate = new PixelImage(this, 0, y, panelBitmap(words.width + 2 * CHIP_PAD + 2, words.height + 2 * CHIP_PAD, 'bubble'));
+      plate.x = Math.round(cx - plate.width / 2);
+      words.setPosition(plate.x + CHIP_PAD + 1, y + CHIP_PAD);
+      this.root.add([plate, words]);
+      return;
+    }
+    const tip = markTipBitmap(text);
+    this.root.add(new PixelImage(this, Math.round(cx - tip.width / 2), y, tip));
+  }
+
+  /** How big `markChip` draws a chip of `text`, in art pixels: to place it before drawing it. */
+  protected markChipSize(text: string): { width: number; height: number } {
+    if (!this.sharp) {
+      const chip = markChipBitmap(text);
+      return { width: chip.width, height: chip.height };
+    }
+    return { width: sharpMeasure(text) * 2 + 2 * CHIP_PAD, height: (LINE_HEIGHT - LINE_GAP) * 2 + 2 * CHIP_PAD };
+  }
+
+  /** A chip of marks where there is no staff (`markChipBitmap`, d312), centred on `cx`, its top at `y`. Returns its box. */
+  protected markChip(cx: number, y: number, text: string): { x: number; y: number; width: number; height: number } {
+    if (this.sharp) {
+      // the same paper plate, the marks sharp and twice the size on it, the ✓ and ✗ still in their colours (d338)
+      const zoom = 2;
+      const marks = new SharpText(this, 0, 0, text, { color: C.ink, accents: MARK_ACCENTS, picture: true }, this.root.scaleX).setScale(zoom);
+      const width = marks.width * zoom + 2 * CHIP_PAD, height = marks.height * zoom + 2 * CHIP_PAD;
+      const x = Math.round(cx - width / 2);
+      this.root.add([new PixelImage(this, x, y, panelBitmap(width, height, 'bubble')), marks.setPosition(x + CHIP_PAD, y + CHIP_PAD)]);
+      return { x, y, width, height };
+    }
+    const chip = markChipBitmap(text);
+    const x = Math.round(cx - chip.width / 2);
+    this.root.add(new PixelImage(this, x, y, chip));
+    return { x, y, width: chip.width, height: chip.height };
   }
 
   /**
@@ -337,30 +478,16 @@ export abstract class PixelScene extends Phaser.Scene {
    * capitals' height of a text at `y`. A part `{ fine }` is art drawn on the fine grid (a rank shield at half its size).
    * Returns the line's left edge and width in art pixels.
    */
-  /** A one-time tip naming a mark (`markTipFor`, d312) on a paper plate in ink, centred on `cx`, its top at `y`. */
-  protected markTipAt(cx: number, y: number, text: string): void {
-    const tip = markTipBitmap(text);
-    this.root.add(new PixelImage(this, Math.round(cx - tip.width / 2), y, tip));
-  }
-
-  /** A chip of marks where there is no staff (`markChipBitmap`, d312), centred on `cx`, its top at `y`. Returns its box. */
-  protected markChip(cx: number, y: number, text: string): { x: number; y: number; width: number; height: number } {
-    const chip = markChipBitmap(text);
-    const x = Math.round(cx - chip.width / 2);
-    this.root.add(new PixelImage(this, x, y, chip));
-    return { x, y, width: chip.width, height: chip.height };
-  }
-
   protected markLine(cx: number, y: number, parts: readonly (string | Bitmap | { fine: Bitmap })[], color: number = C.white): { x: number; width: number } {
     const GAP = 2;
-    const widthOf = (part: (typeof parts)[number]) => (typeof part === 'string' ? measure(drawnText(part)) : 'fine' in part ? Math.ceil(part.fine.width / ART_DETAIL) : part.width);
+    const widthOf = (part: (typeof parts)[number]) => (typeof part === 'string' ? this.textWidth(part) : 'fine' in part ? Math.ceil(part.fine.width / ART_DETAIL) : part.width);
     const width = parts.reduce((sum, part, i) => sum + widthOf(part) + (i > 0 ? GAP : 0), 0);
     let x = Math.floor(cx - width / 2);
     const left = x;
     for (const part of parts) {
       if (typeof part === 'string') this.label(x, y, part, color);
       else if ('fine' in part) this.fineImage(x * ART_DETAIL, Math.round((y + CAP_HEIGHT / 2) * ART_DETAIL - part.fine.height / 2), part.fine);
-      else this.root.add(new PixelImage(this, x, Math.round(y + CAP_HEIGHT / 2 - part.height / 2), part));
+      else this.iconImage(x, Math.round(y + CAP_HEIGHT / 2 - part.height / 2), part);
       x += widthOf(part) + GAP;
     }
     return { x: left, width };
@@ -413,6 +540,64 @@ export abstract class PixelScene extends Phaser.Scene {
     // the shadow first, over the scenery, so the scenery shows dimly through it; then the scroll itself
     this.fineImage(x, y, paintedOnce(`${key}:shadow`, () => shadow ?? paintParchmentScroll(w, h, r, fit).shadow), PARCHMENT_SHADOW.palette).setAlpha(PARCHMENT_SHADOW.alpha);
     return this.fineImage(x, y, picture, PARCHMENT_SCROLL_PALETTE);
+  }
+
+  /** Lettered texts waiting for their picture, painted one a frame (`lettering`); each says whether it painted. */
+  private letteringJobs: (() => boolean)[] = [];
+
+  /** How many lettered texts still show their sharp stand-in, waiting for their picture (read by the tests). */
+  get letteringPending(): number {
+    return this.letteringJobs.length;
+  }
+
+  /**
+   * A name or title in the display lettering (d321), its line starting at (`x`, `y`) on the baseline (layout cells), added to
+   * `root`: the first of `candidates` that fits `room` cells across (and climbs no more than `rise` cells, when given) at
+   * `xHeight` cells (its small letters' height), or written smaller down to `least`; when none does, the last is cut
+   * (`fitLettering`). A picture painted before shows at once; a new one is painted at the screen's own resolution one a
+   * frame after the screen is drawn, the same words standing in the sharp text till then, so a screen of new names never
+   * stalls (painting a name takes tens of milliseconds). Null when the lettering lacks a character of a candidate: the
+   * screen then writes it in the sharp text.
+   */
+  protected lettering(x: number, y: number, candidates: readonly string[], opts: { set: LetteringSet; ink: Ink; xHeight: number; least: number; room: number; rise?: number; caps?: boolean }): LetteringText | null {
+    const zoom = this.root.scaleX;
+    const measure = {
+      set: opts.set, caps: opts.caps === true, xHeight: Math.max(1, Math.round(opts.xHeight * zoom)), least: Math.max(1, Math.round(opts.least * zoom)), room: opts.room * zoom,
+      ...(opts.rise === undefined ? {} : { rise: opts.rise * zoom }),
+    };
+    let fit: LetteringFit | null = null;
+    for (const candidate of candidates) {
+      fit = fitLettering(candidate, measure);
+      if (fit === null) return null;
+      if (fit.text === candidate) break;
+    }
+    if (fit === null || fit.text === '') return null;
+    const paint = { set: opts.set, caps: opts.caps === true, xHeight: fit.xHeight, ink: opts.ink };
+    const key = letteringKey(fit.text, paint);
+    const kept = keptLettering(key);
+    let stand: SharpText | null = null;
+    if (!kept) {
+      // the same words in the sharp text, in the ink's colour, no wider than the room, till the picture is painted
+      stand = new SharpText(this, 0, 0, fit.text, { color: nearestColour(opts.ink.body) }, zoom);
+      const scale = Math.min(1, opts.room / Math.max(1, sharpMeasure(fit.text)));
+      stand.setScale(scale).setPosition(0, -CAP_HEIGHT * scale);
+    }
+    const text = new LetteringText(this, x, y, zoom, fit.text, stand);
+    this.root.add(text);
+    if (kept) text.show(kept);
+    else
+      this.letteringJobs.push(() => {
+        if (text.isDestroyed) return false;
+        const ready = keptLettering(key);
+        text.show(ready ?? letteredPicture(fit.text, paint));
+        return ready === undefined;
+      });
+    return text;
+  }
+
+  /** Paint the next lettered text's picture, one a frame: those whose screen was drawn again since are passed over. */
+  private paintLettering(): void {
+    while (this.letteringJobs.length > 0) if (this.letteringJobs.shift()!()) return;
   }
 
   /** An open book (`paint/book.ts`) laid on the desk over `rect` (layout cells): call it before what is written in it. */
@@ -502,7 +687,7 @@ export abstract class PixelScene extends Phaser.Scene {
    * size, wrapped. Returns the row under it.
    */
   protected registerTitle(page: { x: number; w: number }, top: number, value: string): number {
-    const big = measure(drawnText(value)) * 2 <= page.w;
+    const big = this.textWidth(value) * 2 <= page.w;
     const text = this.label(page.x, top, value, C.gold, big ? { big: true } : { maxWidth: page.w });
     return top + text.displayHeight + 4;
   }
@@ -536,7 +721,7 @@ export abstract class PixelScene extends Phaser.Scene {
 
   /** `value` written on a register's `page` one ruled line to a line from `top` (layout cells), wrapped to the page: how many lines it took. */
   protected ruledText(page: { x: number; w: number }, top: number, value: string, color: number): number {
-    const lines = wrap(drawnText(value), page.w);
+    const lines = this.textLines(value, page.w);
     lines.forEach((line, i) => this.label(page.x, top + i * REGISTER.row, line, color));
     return lines.length;
   }
@@ -549,12 +734,12 @@ export abstract class PixelScene extends Phaser.Scene {
     const fine = (v: number) => v * ART_DETAIL;
     const field = this.fineImage(fine(x - 3), fine(top - 1), inkField(fine(w), fine(REGISTER.row - 2), active));
     let shown = value;
-    while (shown.length > 0 && measure(shown) > w - 8) shown = shown.slice(1);
+    while (shown.length > 0 && this.textWidth(shown) > w - 8) shown = shown.slice(1);
     if (shown) this.label(x, top, shown, C.ink);
     if (!active) return field;
     const caret = createBitmap(2, fine(CARET_HEIGHT));
     caret.pixels.fill(C.redDark);
-    this.fineImage(fine(x + (shown ? measure(shown) + 2 : 0)), fine(top), caret);
+    this.fineImage(fine(x + (shown ? this.textWidth(shown) + 2 : 0)), fine(top), caret);
     return field;
   }
 
@@ -747,6 +932,13 @@ export abstract class PixelScene extends Phaser.Scene {
     this.screenOpenedAt = performance.now();
     const visit = ++this.visit;
     this.events.once('shutdown', () => { if (this.visit === visit) this.visit++; });
+    // the display lettering's new pictures, one a frame (`lettering`); a screen left drops what it had not painted
+    const paintLettering = () => this.paintLettering();
+    this.events.on('postupdate', paintLettering);
+    this.events.once('shutdown', () => {
+      this.events.off('postupdate', paintLettering);
+      this.letteringJobs = [];
+    });
     this.focusIndex = -1;
     this.focusShown = false;
     this.lastFocusRect = null;
@@ -780,6 +972,9 @@ export abstract class PixelScene extends Phaser.Scene {
       this.scale.off('resize', rebuild);
       this.teardown();
     });
+    // the lost-save sign comes and goes with the saves, on whatever screen is open
+    const stopSign = contextOf(this).saveSign.onChange(() => { if (this.sys.isActive()) this.redraw(); });
+    this.events.once('shutdown', stopSign);
     // the piano's sign follows the piano being plugged in and out
     if (this.pianoSign) {
       const changed = () => { if (this.sys.isActive()) this.redraw(); };
@@ -871,7 +1066,7 @@ export abstract class PixelScene extends Phaser.Scene {
     items.forEach((item, i) => {
       if (!item) return;
       const button = new PixelButton(this, container, {
-        ...rectCentre(layout.cells[i]!), label: item.label, iconOnly: item.icon !== undefined,
+        ...this.sharpMenu(), ...rectCentre(layout.cells[i]!), label: item.label, iconOnly: item.icon !== undefined,
         ...(item.icon ? { icon: item.icon } : {}), ...(item.fineIcon ? { fineIcon: true } : {}), ...(item.tooltip ? { tooltip: item.tooltip } : {}), ...(item.keepCase ? { keepCase: true } : {}),
         ...(item.disabled ? { disabled: true } : {}), ...(options.paper ? { look: options.itemLook ?? ('ink' as const) } : {}),
         ...(item.preview ? { onHover: item.preview } : {}),
@@ -1022,7 +1217,9 @@ export abstract class PixelScene extends Phaser.Scene {
   protected button(options: PixelButtonOptions): PixelButton {
     // a picture's name under the corner buttons never covers them (the door's name over the gear)
     const top = options.picture && this.bandShown && options.tooltipTop === undefined ? { tooltipTop: this.cornerStrip.rows } : {};
-    const button = new PixelButton(this, this.root, { ...options, ...top });
+    // `sharp: true` in the options (one button of an adventure screen, d338) takes the sharp icon along with the sharp words
+    const own = options.sharp === true ? { sharpIcon: true } : {};
+    const button = new PixelButton(this, this.root, { ...(this.sharp ? { sharp: true } : {}), ...this.sharpIcons(), ...own, ...options, ...top });
     this.buttons.push(button);
     return button;
   }
@@ -1098,7 +1295,7 @@ export abstract class PixelScene extends Phaser.Scene {
   }
 
   /** The player's name, rank and XP as texts, measured but not yet placed, or null on a screen without a player. */
-  private playerTexts(): { name: PixelText; rank: PixelText; xp: PixelText; fraction: number } | null {
+  private playerTexts(): { name: SceneText; rank: SceneText; xp: SceneText; fraction: number } | null {
     if (!this.toolbarPlayer) return null;
     const context = contextOf(this);
     const { level } = context.profiles.progress;
@@ -1156,7 +1353,7 @@ export abstract class PixelScene extends Phaser.Scene {
   protected get cornerStrip(): { rows: number; left: number; right: number } {
     const { back, settings } = frameCorners(this.px.width);
     // the piano's status and the backpack stand left of the gear, each one corner wide
-    const extra = (this.cornerStatus() ? 1 : 0) + (this.backpackItems() ? 1 : 0);
+    const extra = this.shownStatuses().length + (this.backpackItems() ? 1 : 0);
     return { rows: Math.max(back.y + back.h, settings.y + settings.h) + 1, left: back.x + back.w + 2, right: settings.x - extra * (settings.w + BACKPACK_GAP) - 2 };
   }
 
@@ -1195,8 +1392,13 @@ export abstract class PixelScene extends Phaser.Scene {
    */
   private drawFrame(): void {
     const band = this.screenFrame.band;
-    if (this.screenFrame.toolbar) this.drawToolbar(band ? [] : this.toolbarItems());
-    if (band) this.drawFootStrip(band.top);
+    this.framing = true;
+    try {
+      if (this.screenFrame.toolbar) this.drawToolbar(band ? [] : this.toolbarItems());
+      if (band) this.drawFootStrip(band.top);
+    } finally {
+      this.framing = false;
+    }
   }
 
   /**
@@ -1288,6 +1490,31 @@ export abstract class PixelScene extends Phaser.Scene {
     return { label: t('midi.noKeyboardShort'), icon: ICONS.freePlay, lit: false, notice: true };
   }
 
+  /**
+   * The pictures left of the gear, from the gear out: the screen's own status (the piano's sign), then the lost-save sign
+   * while the latest save of anything failed (a disk in warm light, what was lost in its tooltip; a symbol, so it may show
+   * in play, d312). Each has its own place, so one never hides the other.
+   */
+  private shownStatuses(): { label: string; icon: Bitmap; lit: boolean; notice?: boolean }[] {
+    const lost = contextOf(this).saveSign.shown;
+    const own = this.cornerStatus();
+    return [...(own ? [own] : []), ...(lost ? [{ label: t(lost), icon: TOOL_ICONS.save, lit: false, notice: true }] : [])];
+  }
+
+  /**
+   * Follows a save whose result this screen does not show itself (`what` names the thing saved, as `world:<player>`): a failed
+   * one puts up the lost-save sign until the same thing saves. Resolves to whether it was saved; never rejects.
+   */
+  protected watchSave(what: string, saving: Promise<boolean>, failedKey?: StringKey): Promise<boolean> {
+    return contextOf(this).saveSign.watch(what, saving, failedKey);
+  }
+
+  /** How a trainer round at `difficulty` pays a right answer (`ProfileService.trainerPay`), each save followed by the lost-save sign (`watchSave`). */
+  protected trainerPay(difficulty: number): TrainerPay {
+    const { profiles } = contextOf(this);
+    return profiles.trainerPay(difficulty, (saving) => void this.watchSave(`profile:${profiles.profile.id}`, saving));
+  }
+
   /** The strip's rows on this screen (none without a strip). */
   protected get stripHeight(): number {
     return this.screenFrame.band?.rows ?? 0;
@@ -1328,8 +1555,7 @@ export abstract class PixelScene extends Phaser.Scene {
     const showSettings = this.scene.key !== 'settings' && this.toolbarPlayer;
     const settings = showSettings ? corner(corners.settings, t('menu.settingsButton'), ICONS.settings, () => this.openSettingsScreen()) : null;
     let left = corners.settings.x;
-    const status = this.cornerStatus();
-    if (status) {
+    for (const status of this.shownStatuses()) {
       left -= corners.settings.w + BACKPACK_GAP;
       const r = { ...corners.settings, x: left };
       // a picture, not a button: it does nothing when pressed, its tooltip says what it means
@@ -1735,7 +1961,7 @@ export abstract class PixelScene extends Phaser.Scene {
       // for the mouse the key is in the tooltip; not while an option's choices are open on the outer ring
       const keyShown = item.shortcut !== undefined && (options.keyboard || this.shortcutsShown) && (look !== 'bubble' || layout.choices.length === 0);
       const button = new PixelButton(this, container, {
-        ...(onHover ? { onHover } : {}),
+        ...this.sharpMenu(), ...(onHover ? { onHover } : {}),
         ...rectCentre(r), label: item.label, labelWidth: r.w - CELL_PAD, look,
         // a music sign on its scrap of parchment is too big for a round option: the sign alone, in the option's colour
         ...(item.icon ? { icon: item.fineIcon ? signOnly(item.icon, BUBBLE_SIGN, BUBBLE_SIGN) : item.icon, iconOnly: true, ...(item.fineIcon ? { fineIcon: true } : {}) } : {}),
@@ -1787,8 +2013,14 @@ export abstract class PixelScene extends Phaser.Scene {
       const r = layout.choices[j];
       if (!choice || !r) return;
       const button = make(r, { label: choice.label, ...(choice.icon ? { icon: choice.icon } : {}), ...(choice.fineIcon ? { fineIcon: true } : {}), ...(choice.tooltip ? { tooltip: choice.tooltip } : {}), ...(choice.disabled ? { disabled: true } : {}), ...(choice.keepCase ? { keepCase: true } : {}), ...(choice.shortcut ? { shortcut: choice.shortcut } : {}), onClick: () => undefined }, () => {
+        if (choice.stay && options.open !== undefined) {
+          const open = options.open;
+          // the bubble opens again once the change is done, or failed: it never stays shut on a change that went wrong
+          void settle('a bubble choice', () => choice.onPick()).then(() => this.time.delayedCall(0, () => this.openBubble(at, { open, ...(options.keyboard ? { keyboard: true } : {}) })));
+          return;
+        }
         this.closeMenu();
-        choice.onPick();
+        void settle('a bubble choice', () => choice.onPick());
       }, choice.preview, 'bubbleChoice');
       if (choice.active) button.setActive(true);
     });
@@ -1838,6 +2070,9 @@ export abstract class PixelScene extends Phaser.Scene {
     const track = this.add.graphics();
     const knob = new PixelImage(this, 0, 0, choicePatch('on'));
     container.add([track, knob]);
+    // the value in numbers on the knob itself, where the eye already is (symbols and numbers, d312)
+    const readout = item.format ? this.sceneText(0, 0, '', { color: C.white, shadow: C.groove }) : null;
+    if (readout) container.add(readout);
     const span = Math.abs(arc.to - arc.from) * arc.radius;
     const range = item.max - item.min;
     const state: OpenSlider = {
@@ -1852,6 +2087,11 @@ export abstract class PixelScene extends Phaser.Scene {
         }
         const k = sliderPoint(arc, f);
         knob.setPosition(Math.round(k.x - CHOICE_SIZE / 2), Math.round(k.y - CHOICE_SIZE / 2));
+        if (readout && item.format) {
+          const shown = item.format(value);
+          readout.setText(shown);
+          readout.setPosition(Math.round(k.x - this.textWidth(shown) / 2), Math.round(k.y - 4));
+        }
         item.change(value);
         if (keep) {
           state.kept = value;
@@ -1912,7 +2152,7 @@ export abstract class PixelScene extends Phaser.Scene {
    * option's picture; a Shift key is written with the Shift arrow (Shift+R as ⇧R), short enough for a plate.
    */
   private bubbleKeyBadge(parent: Phaser.GameObjects.Container, button: PixelButton, r: Rect, key: string, screen: { w: number; h: number }): void {
-    const text = new PixelText(this, 0, 0, key.replace(/^Shift\+/, '⇧'), { color: C.white, keepCase: true });
+    const text = this.keyText(parent, 0, 0, key.replace(/^Shift\+/, '⇧'));
     const inked = { w: text.letterBox.right - text.letterBox.left + 2, h: text.letterBox.bottom - text.letterBox.top + 2 };
     const at = keyBadgeBox({ options: [r] }, 0, inked, screen);
     text.setPosition(at.x + 1 - text.letterBox.left, at.y + 1 - text.letterBox.top);
@@ -1923,10 +2163,18 @@ export abstract class PixelScene extends Phaser.Scene {
     button.attach(back, text);
   }
 
+  /**
+   * A key's name on a badge: sharp on a sharp screen, the frame's badges too (d338), as the keys are the application's
+   * own; else in the pixel font as typed (keepCase).
+   */
+  private keyText(parent: Phaser.GameObjects.Container, x: number, y: number, key: string): SceneText {
+    return this.sharpText ? new SharpText(this, x, y, key, { color: C.white }, parent.scaleX) : new PixelText(this, x, y, key, { color: C.white, keepCase: true });
+  }
+
   /** A key's name in the top left corner of a button, white on a dark box so it reads on any cell, gone with the button. */
   private keyBadge(parent: Phaser.GameObjects.Container, button: PixelButton, key: string): void {
     const r = button.rect;
-    const text = new PixelText(this, r.x + 2, r.y + 2, key, { color: C.white, keepCase: true });
+    const text = this.keyText(parent, r.x + 2, r.y + 2, key);
     const box = createBitmap(text.letterBox.right - text.letterBox.left + 2, text.letterBox.bottom - text.letterBox.top + 2);
     box.pixels.fill(C.ink);
     const back = new PixelImage(this, r.x + 1 + text.letterBox.left, r.y + 1 + text.letterBox.top, box);
@@ -1947,7 +2195,7 @@ export abstract class PixelScene extends Phaser.Scene {
 
   /** A button on a layer of `overStaff`, kept with the screen's other buttons (focus, tests, drawing again). */
   protected buttonOn(layer: Phaser.GameObjects.Container, options: PixelButtonOptions): PixelButton {
-    const button = new PixelButton(this, layer, options);
+    const button = new PixelButton(this, layer, { ...(this.sharp ? { sharp: true } : {}), ...this.sharpIcons(), ...options });
     this.buttons.push(button);
     return button;
   }
@@ -1994,8 +2242,9 @@ export abstract class PixelScene extends Phaser.Scene {
   }
 
   /** One line in the top bar right of Back (the piece's title), centred on the bar's height; `maxWidth` wraps it. */
-  protected topBarTitle(value: string, maxWidth?: number): PixelText {
-    const title = new PixelText(this, TITLE_X, 2, value, { color: C.white, shadow: C.groove, ...(maxWidth === undefined ? {} : { maxWidth }) });
+  protected topBarTitle(value: string, maxWidth?: number): SceneText {
+    const style = { color: C.white, shadow: C.groove, ...(maxWidth === undefined ? {} : { maxWidth }) };
+    const title = this.sceneText(TITLE_X, 2, value, style);
     title.y = Math.floor((TOP_BAR - title.height) / 2);
     this.root.add(title);
     return title;

@@ -26,6 +26,6 @@ The levels, rates and the picture on the setting are AX-3 provisional and wait f
 
 ## TODO
 
-- TODO(architect, R2): AX-3 provisional: the levels of the place sounds (`src/core/sound/ambience.ts`, the mix in `AmbiencePlayer.ts`) and the setting's picture; settle them once the maintainer has heard them in the game (AC6).
+- TODO(R2): AX-3 provisional: the levels of the place sounds (`src/core/sound/ambience.ts`, the mix in `AmbiencePlayer.ts`) and the setting's picture; settle them once the maintainer has heard them in the game (AC6).
 - NEEDS-HUMAN: listen to the place sounds on the laptop (AC6); previews of the first round are in the project's files (`ambient-sounds/`).
 - IDEA: sounds for the other places as they open (the crossroads, the docks' water against the piers, the map's far sea), crickets on a summer night.

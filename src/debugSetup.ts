@@ -4,6 +4,7 @@ import { startDebugCapture } from './io/debug/debugCapture';
 import { downloadTextFile } from './io/files/textFiles';
 import type { KeyboardInput } from './io/keyboard';
 import { C, css } from './game/ui/pixel/palette';
+import { STAFF_FONT } from './game/ui/staff/staffFont';
 
 /** The screens that take typed text: a player's name or a password. Typed characters are logged as `*` while one is open. */
 const TEXT_SCREENS = ['name', 'adminGate', 'adminPassword', 'teacherGate', 'teacherPassword'];
@@ -59,7 +60,7 @@ function addDownloadButton(flush: () => void): void {
   button.innerHTML = '<svg viewBox="0 0 8 8" width="16" height="16" shape-rendering="crispEdges" aria-hidden="true"><path d="M3 0h2v3h2v1h-1v1h-1v1h-2v-1h-1v-1h-1v-1h2zM0 7h8v1h-8z" fill="currentColor"/></svg>';
   Object.assign(button.style, {
     position: 'fixed', left: '4px', bottom: '4px', zIndex: '9', width: '24px', height: '24px', padding: '3px', lineHeight: '0',
-    border: `1px solid ${css(C.goldDark)}`, borderRadius: '2px', background: css(C.night), color: css(C.cream), opacity: '0.3', cursor: 'pointer',
+    fontFamily: STAFF_FONT, border: `1px solid ${css(C.goldDark)}`, borderRadius: '2px', background: css(C.night), color: css(C.cream), opacity: '0.3', cursor: 'pointer',
   });
   button.addEventListener('pointerenter', () => (button.style.opacity = '1'));
   button.addEventListener('pointerleave', () => (button.style.opacity = '0.3'));

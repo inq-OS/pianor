@@ -44,7 +44,7 @@ export const DEFAULT_STAFF_SETTINGS: StaffSettings = { lines: 2, barsPerLine: 'a
 
 /**
  * The sheet keeps one line under the line played in sight: the eye reads ahead while the hands play (AX-0).
- * AX-3 provisional: one line ahead by default. TODO(architect, R2) in ft_0_16: the default follow.
+ * AX-3 provisional: one line ahead by default. TODO(R2) in ft_0_16: the default follow.
  */
 export const FOLLOW_DEFAULT: NonNullable<StaffSettings['follow']> = 1;
 

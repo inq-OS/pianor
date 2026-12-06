@@ -3,7 +3,7 @@
  * tempo starts at `startBpm`, rises by `stepBpm` on each clean lap (core_03's clean lap) up to `goalBpm`, and the goal is
  * `goalLaps` clean laps in a row at the goal tempo. A lap that is not clean takes nothing away: below the goal it keeps the
  * tempo, at the goal it starts the count again (AX-1). Pure.
- * AX-3 provisional: one clean lap per step, the count in a row (TODO(architect, R3) in ft_Y_21).
+ * AX-3 provisional: one clean lap per step, the count in a row (TODO(R3) in ft_Y_21).
  */
 import { z } from 'zod';
 import { sliceChart, type Chart } from '../chart';

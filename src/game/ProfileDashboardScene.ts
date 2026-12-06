@@ -1,7 +1,7 @@
 import { firstPrintedBar } from '../core/chart';
 import { ART_DETAIL } from '../core/layout/frame';
 import { FOCUS_LAYOUT, type FocusLayout } from '../core/layout/focus';
-import { strings, t, type StringKey as TextKey } from '../core/text/strings';
+import { isStringKey as isTextKey, strings, t, type StringKey as TextKey } from '../core/text/strings';
 import { ROOM_OBJECTS, STRIP_ROWS, doorwayFigure, roomPlan, roomView, sunBeam, type RoomObject } from '../core/layout/room';
 import { rectCentre, type Rect } from '../core/layout/rect';
 import { PixelBar, PixelButton, PixelImage, PixelText } from './ui/pixel/PixelObjects';
@@ -13,6 +13,8 @@ import { CAP_HEIGHT, drawnText, measure, renderText } from './ui/pixel/font';
 import { BAR_BUTTON_HEIGHT } from './ui/pixel/playBars';
 import { nameRibbon } from './ui/pixel/rankArt';
 import { playerStats } from '../core/progression/playerStats';
+import { skillChart, type SkillChart } from '../core/progression/skillChart';
+import { skillChartView } from './ui/pixel/skillArt';
 import { PixelScene, type ToolbarItem } from './ui/pixel/PixelScene';
 import { backpackOf } from './adventure/backpack';
 import { PAINTED } from './ui/pixel/keri/keriPictures';
@@ -27,17 +29,22 @@ import { daySky } from './ui/pixel/windMotion';
 import type { SceneLook } from '../core/sky/sceneLook';
 import { contextOf } from './context';
 import { startScene } from './scenes';
+import { kiurComes } from '../core/recall/shoulder';
+import type { RecallCard } from '../core/recall/cards';
+import { feedsAxis } from '../core/knowledge/skills';
+import { KNOWLEDGE_RULES } from './lessonContent';
 import { STAND_GAP, STAND_ROW, WORDED_GAP, standPanel } from '../core/layout/standPanel';
 import { pieceLearned } from '../core/learn/route';
 import { deliverList, lineSaid, prizeGiven, tickErrand, untickErrand, type Carrier, type ErrandBook, type Step } from '../core/errands/errands';
 import { goalReached, snippetGoalMark, snippetPractice, type Snippet, type SnippetProgress } from '../core/errands/snippet';
+import { DOOR_CARRIERS, byPhone, phoneCall, phoneRings, ringNotes, ringingSeconds } from '../core/errands/phoneRing';
 import { askToCashIn, carrierCall, errandPiece, errandsInBackpack, errandVerdict, everSent, type CarrierCall } from '../core/errands/visit';
 import { errandCues } from '../core/sound/effects';
 import { boardNotices, studentBoard, type StudentBoard } from '../core/errands/board';
 import { clipToWidth } from '../core/text/clip';
 import { dayMark, deskCloseUpPicture } from './ui/pixel/deskArt';
 import { deskBoardLayout, NOTICES, type DeskBoardLayout } from '../core/layout/deskBoard';
-import { withWeek } from '../core/errands/week';
+import { weekWanted, withWeek } from '../core/errands/week';
 import { practiceMinutesOn, weekOf } from '../core/progression/practiceTime';
 import { ERRAND_PICTURES, coinPicture, errandListPicture, snippetPicture, tickBox as paintedTickBox, type ErrandId, type TickState } from './ui/pixel/errandArt';
 import { rankBadge } from './ui/pixel/rankArt';
@@ -47,10 +54,12 @@ import { readingMs } from '../core/scene/scriptRunner';
 import { spokenLine, spokenPages, talkColour } from './ui/pixel/talkArt';
 import { ICONS } from './ui/pixel/iconArt';
 import { SHEET, carrierBox, carrierLabel, errandCoinPicture, goalPlate, playBox, prizeLabel, tickBox, tokenPicture, withHome } from './room/errandsArt';
-import { phoneCall, type PhoneCall } from '../core/curriculum/phoneCall';
+import { telephoneCall, type TelephoneCall } from '../core/curriculum/phoneCall';
+import { assignedReminder } from '../core/island/kiur';
+import { nodeName } from './road/nodeName';
 import { phoneRinging, RING_DROP } from './ui/pixel/phoneArt';
 import { learnBook, tugRope } from './ui/pixel/standArt';
-import { STAND_CHOICES } from './room/standChoices';
+import { feederScene, STAND_CHOICES } from './room/standChoices';
 import { BRASS_PALETTE, PLATE_MARGIN, brassCorners, brassPlate } from './ui/pixel/paint/brass';
 import { paintedOnce } from './ui/pixel/paintedOnce';
 import { motionAllowed } from './motion';
@@ -74,6 +83,13 @@ import type { KiurLine } from '../core/island/kiur';
 import type { DayString } from '../core/contracts';
 import { pieceTitle } from '../core/text/pieceTitle';
 import { dayString } from '../io/teacher/teacherDesk';
+import { roadLayout } from '../core/layout/road';
+import { itemsWithPrizes, loadRoad, prizesEarnedBy, roadMap, roadOffer, type RoadData } from './road/roadData';
+import type { PlayerRoad } from '../core/plans/playerRoad';
+import { openSuggested } from './road/openNode';
+import { roadPicture } from './ui/sharp/roadShapes';
+import { SharpImage } from './ui/sharp/SharpImage';
+import { loop, polygon, pt, rect } from './ui/sharp/shapes';
 import { fullAccess } from './fullAccess';
 import { teacherStatuses } from './teacher/teacherStatuses';
 import { weekSummary } from './teacher/weekSummary';
@@ -100,7 +116,7 @@ export interface RoomData {
   errand?: { list: string; piece: string; since: string };
 }
 
-/** How often the room reads the errand book while it is open (ft_Y_17; AX-3 provisional, TODO(architect) in ft_Y_17). */
+/** How often the room reads the errand book while it is open (ft_Y_17; AX-3 provisional, TODO in ft_Y_17). */
 const ERRANDS_POLL_MS = 5000;
 /** Rows under the pictures of the carrier's board for their words. */
 const CARRIER_WORD_ROWS = 11;
@@ -128,12 +144,17 @@ const TICK_MS = 500;
  */
 const SHIELD_NAME = { top: 5, width: 36, ribbonUp: 12 } as const;
 /** The player's card: its width, the height of a line, its margin. */
-const CARD_WIDTH = 220;
+/** The road's chart on the wall (ft_1_45): its gap right of the shield, its size, and how much smaller the road is drawn on it. */
+const ROAD_CHART = { gap: 4, w: 26, h: 18, zoom: 4 } as const;
+const CARD_WIDTH = 264;
 const CARD_LINE = 10;
 const CARD_PAD = 6;
 /** The player's card's bar toward the next level, with the room under it, and the gap between that block and the stats. */
 const CARD_BAR_ROWS = 8;
 const CARD_STATS_GAP = 4;
+/** The skill chart's rim radius (ft_1_47), and the width the stats' lines keep on the card's left: the chart stands to their right. */
+const CARD_CHART_RADIUS = 22;
+const CARD_STATS_WIDTH = 150;
 const CLOSE = { width: 22, height: 16 } as const;
 /** The rows Kiur's board grows by for the words under its two pictures. */
 const KIUR_WORD_ROWS = 13;
@@ -160,6 +181,8 @@ const INTRO_SKIP = { pad: 10, margin: 4 } as const;
  */
 /** How long the ringing telephone shows each look of its shaken bells (ft_1_34). */
 const RING_MS = 120;
+/** How often the telephone's ring for a new errand plays its next notes: a press stops it within this (ft_Y_17.AC18). */
+const ERRAND_RING_STEP_MS = 100;
 
 export class ProfileDashboardScene extends PixelScene {
   protected override keyboardNavigation = true;
@@ -174,6 +197,8 @@ export class ProfileDashboardScene extends PixelScene {
   private touched = false;
   /** The player's card is open over the room (ft_1_20.AC13): its buttons are then the only ones the keyboard reaches. */
   private cardOpen = false;
+  /** The skill chart read from the knowledge document when the card opened (ft_1_47); the estimate until it is read. */
+  private skillCard: SkillChart | null = null;
   private cardButtons: PixelButton[] = [];
   /** The stand's panel of trainers is open over the room (ft_1_08.AC11): its pictures are then the only buttons the keyboard reaches. */
   private standOpen = false;
@@ -192,6 +217,8 @@ export class ProfileDashboardScene extends PixelScene {
   private world: WorldState | null = null;
   /** False when the world could not be read: then a practice tug's cool-down is not written over it. */
   private worldSaves = false;
+  /** The player's road (ft_1_45), read once a visit; null until read. */
+  private road: RoadData | null = null;
   /** Counts the visits, so a world read that finishes after the room was opened again is dropped. */
   private worldVisit = 0;
   /** True once this visit wrote the player's week into the home book (ft_Y_18.AC6). */
@@ -229,11 +256,20 @@ export class ProfileDashboardScene extends PixelScene {
   /** The intro's stage to go on with on this visit (`RoomData.intro`), until the world is read; then the stage running, or null. */
   private introNext: RoomStage | 'skip' | null = null;
   private introStage: RoomStage | null = null;
+  /** Kiur asks due recall cards once the talk open now is read to the end (ft_1_46). */
+  private shoulderAfterTalk = false;
+  /** Kiur offered the road's next step (ft_1_45 rule 5): his line read to the end opens it. */
+  private offerRoad: PlayerRoad | null = null;
+  private dueNow: RecallCard[] = [];
   /** What the intro's spotlight can show, as drawn now: in art pixels of the main area. */
   private spots: Partial<Record<RoomSpot, Rect>> = {};
   /** Errands from home (ft_Y_17): the book as last read (null before, or with no helper on this server) and its rev. */
   private errandBook: ErrandBook | null = null;
   private errandRev = -1;
+  /** The telephone ringing for a new errand (ft_Y_17.AC18): the timer that plays it, until its rings are done or it is pressed. */
+  private errandRing: Phaser.Time.TimerEvent | null = null;
+  /** The carriers that come to the door rather than calling on the telephone (ft_Y_17.AC19); a test may name its own. */
+  private doorCarriers: readonly string[] = DOOR_CARRIERS;
   /** Back from the carrier's play (`RoomData.errand`), heard once the book is read; and the last one heard, so it is heard once. */
   private errandBack: RoomData['errand'] | null = null;
   private errandHeardSince: string | null = null;
@@ -328,7 +364,16 @@ export class ProfileDashboardScene extends PixelScene {
     // the card and the backpack's menu never lie one over the other: opening the card closes the backpack
     if (open) this.closeMenu();
     this.cardOpen = open;
+    this.skillCard = null;
     this.redraw();
+    if (!open) return;
+    // the chart from the knowledge document comes a moment later; the estimate stands in until then
+    const profiles = contextOf(this).profiles;
+    void profiles.skillChartOf(profiles.profile.id).then((chart) => {
+      if (chart === null || !this.cardOpen || !this.sys.isActive()) return;
+      this.skillCard = chart;
+      this.redraw();
+    });
   }
 
   /** Opening the backpack closes the player's card. */
@@ -348,7 +393,7 @@ export class ProfileDashboardScene extends PixelScene {
 
   /** The student's items, in the backpack in the top right corner (ft_1_21.AC15, ft_1_20, d282). */
   protected override backpackItems(): ToolbarItem[] {
-    return [...backpackOf(this.world), ...this.errandItems()];
+    return [...backpackOf(this.world, this.road ? prizesEarnedBy(this.road.roads, contextOf(this).pieces, this.road.ownLessons) : undefined), ...this.errandItems()];
   }
 
   /** A scene object is reused on every visit: each visit to the room decides its sky again (ft_1_14 AC8). */
@@ -371,16 +416,21 @@ export class ProfileDashboardScene extends PixelScene {
     this.world = null;
     this.curriculum = null;
     this.worldSaves = false;
+    this.road = null;
     this.tug = null;
     this.talk = null;
     this.checkupPiece = null;
     this.teacherHere = false;
     this.teacherHead = null;
     this.introStage = null;
+    this.shoulderAfterTalk = false;
+    this.offerRoad = null;
+    this.dueNow = [];
     this.introSkipped = false;
     this.spots = {};
     this.errandBook = null;
     this.errandRev = -1;
+    this.errandRing = null;
     this.carrierLine = null;
     this.carrierTimer = null;
     this.sheetOpen = false;
@@ -566,9 +616,11 @@ export class ProfileDashboardScene extends PixelScene {
       asleep.forEach((frame) => frame.setAlpha(over ? 0 : 1));
       letters.setAlpha(over ? 0 : 1);
     });
-    this.phone(at, plan.phone);
-    // the desk is the student's board from the first list on (ft_Y_17 step 6); before that it is only a desk (AC7)
+    // the desk is the student's board from the first list on (ft_Y_17 step 6); before that it is only a desk (AC7);
+    // made before the telephone, which stands in front of it, so a press on the telephone is the telephone's
     this.deskButton(at, plan.desk);
+    this.phone(at, plan.phone);
+    this.roadChart(shield);
     const teacher = this.teacherHere ? this.teacher(at, plan.objects.door) : null;
     this.teacherHead = teacher;
     // the carrier of errands from home waits in the doorway after the teacher (ft_Y_17.AC3)
@@ -644,6 +696,13 @@ export class ProfileDashboardScene extends PixelScene {
     // a save that cannot be read is never written over
     this.worldSaves = read !== null;
     this.world = read ?? { flags: [], items: [], met: {}, teacherVisits: [] };
+    // the road before anyone speaks: the telephone and Kiur read the assignments on it (core_16 rule 6)
+    if (!late) {
+      // and the cards due, so Kiur never offers a step he will not open because he asks the cards first (ft_1_45 rule 5)
+      const [, due] = await Promise.all([this.readRoad(visit), contextOf(this).profiles.dueCards(this.now()).catch(() => [])]);
+      if (visit !== this.worldVisit) return;
+      this.dueNow = due;
+    }
     if (!late && this.introDue(log ?? EMPTY_PRACTICE_LOG)) {
       const stage = this.introNext ?? 'tour';
       this.introNext = null;
@@ -658,6 +717,7 @@ export class ProfileDashboardScene extends PixelScene {
     const changed = rings(curriculum) !== rings(this.curriculum);
     this.curriculum = curriculum;
     if (curriculum !== null) this.speak(player, curriculum, log ?? EMPTY_PRACTICE_LOG, late);
+    if (!late) void this.askOnShoulder(visit);
     // the telephone's ring, heard once as it starts ringing (ft_1_42, ft_1_34)
     if (changed && rings(curriculum)) contextOf(this).soundEffects?.play('phoneRings');
     if (changed && !this.talk && this.sys.isActive()) this.redraw();
@@ -683,11 +743,16 @@ export class ProfileDashboardScene extends PixelScene {
     const talk = roomTalk({
       ...moment, day: this.day, minutes: now.getHours() * 60 + now.getMinutes(), curriculum, statuses, world: this.world!,
       kiurRules: KIUR_RULES, presenceRules: PRESENCE_RULES, minPlays: DEFAULT_EVALUATION_RULES.minPlays,
+      assigned: this.road ? assignedReminder(this.road.assigned, roadMap(this.road), this.day) : null,
     });
     if (remindsIn(talk.kiur)) remindedOn(player, this.day);
     if (late && talk.checkup === null) return this.waitForTeacher(talk.next, now);
     this.waitForTeacher(talk.next, now);
     const lines: RoomLine[] = (late ? talk.kiur.filter((l) => !remindsIn([l])) : talk.kiur).map((l) => ({ who: 'kiur', text: this.lineText(l) }));
+    // with nothing else to say on the day's first visit, Kiur offers the road's next step (ft_1_45 rule 5)
+    const offer = !late && lines.length === 0 && talk.checkup === null && this.moment.visit === 0 && this.dueNow.length === 0 && this.road ? roadOffer(this.road.roads, contextOf(this).pieces, this.road.ownLessons) : null;
+    this.offerRoad = offer?.road ?? null;
+    if (offer) lines.push({ who: 'kiur', text: t('kiur.offer.road', { name: offer.name }) });
     if (talk.checkup) lines.push({ who: 'teacher', text: this.lineText(talk.checkup.arrival) });
     this.checkupPiece = talk.checkup?.piece ?? null;
     this.teacherHere = talk.checkup !== null;
@@ -720,7 +785,7 @@ export class ProfileDashboardScene extends PixelScene {
     this.heardSince = heard.since;
     const { world, verdict } = holdCheckup(this.world!, this.day, play, expected);
     this.world = world;
-    if (this.worldSaves) void contextOf(this).profiles.saveWorld(player, world);
+    if (this.worldSaves) void this.watchSave(`world:${player}`, contextOf(this).profiles.saveWorld(player, world));
     this.teacherHere = true;
     this.openTalk(verdict.lines.map((l) => ({ who: 'teacher', text: this.lineText(l) })));
     return true;
@@ -731,7 +796,9 @@ export class ProfileDashboardScene extends PixelScene {
     const chart = l.piece === undefined ? undefined : contextOf(this).pieces.find(l.piece)?.chart;
     // a key the game does not have shows as itself (content is checked in its tests)
     if (!(l.line in strings)) return l.line;
-    return t(l.line as TextKey, { ...l.params, ...(l.piece === undefined ? {} : { piece: chart ? pieceTitle(chart) : l.piece }) });
+    const assigned = 'assigned' in l && l.assigned !== undefined ? this.road?.roads.find((r) => r.plan.id === l.assigned!.plan) : undefined;
+    const name = assigned && 'assigned' in l && l.assigned ? { name: nodeName(assigned.plan, l.assigned.node, contextOf(this).pieces, this.road?.ownLessons) } : {};
+    return t(l.line as TextKey, { ...l.params, ...name, ...(l.piece === undefined ? {} : { piece: chart ? pieceTitle(chart) : l.piece }) });
   }
 
   /** `checkup`: the lines end with the teacher's first line, which read to the end opens her check-up. */
@@ -746,12 +813,42 @@ export class ProfileDashboardScene extends PixelScene {
         this.talk = null;
         // her first line read to the end opens the piano with her piece (one press, ft_1_27.AC2); Back there returns here
         if (how === 'read' && checkup && this.startCheckup()) return;
+        // due recall cards wait for Kiur's lines read to the end; a line left (Esc, a press in the room) sends him off too
+        if (this.shoulderAfterTalk && how === 'read' && !this.teacherHere && this.askNow()) return;
+        this.shoulderAfterTalk = false;
+        // Kiur's offer of the road's next step read to the end opens it; Back there returns here
+        const offered = this.offerRoad;
+        this.offerRoad = null;
+        if (offered && how === 'read' && openSuggested(this, offered.road, 'profile', offered.plan)) return;
         // left (Esc, or a press on something in the room): she still waits in the doorway for her check-up, and can be pressed
         this.teacherHere = this.checkupPiece !== null;
         if (this.sys.isActive()) this.redraw();
       },
       through: (pointer) => this.pressThrough(pointer),
     });
+  }
+
+  /**
+   * Kiur asks the due recall cards on the day's first visit (ft_1_46.AC1), never while a tug, the intro or the teacher's
+   * check-up is on (AC4); after the lines said now, when there are some. The cards are read once the world is, on every
+   * visit, for the skill chart's axes (ft_1_47 rule 4).
+   */
+  private async askOnShoulder(visit: number): Promise<void> {
+    const due = await contextOf(this).profiles.dueCards(this.now()).catch(() => []);
+    if (visit !== this.worldVisit || !this.sys.isActive()) return;
+    this.dueNow = due;
+    const busy = this.tug !== null || this.teacherHere || this.introStage !== null || this.checkupPiece !== null;
+    if (!kiurComes({ firstVisitToday: this.moment.visit === 0, due: due.length, busy })) return;
+    if (this.talk) this.shoulderAfterTalk = true;
+    else this.askNow();
+  }
+
+  /** Opens Kiur's asking with the cards due; false when there are none. */
+  private askNow(): boolean {
+    this.shoulderAfterTalk = false;
+    if (this.dueNow.length === 0) return false;
+    startScene(this, 'kiurAsks', { cards: this.dueNow });
+    return true;
   }
 
   /** The teacher's check-up on the piano with her piece (ft_1_27.AC2); false when there is none to start. */
@@ -874,6 +971,17 @@ export class ProfileDashboardScene extends PixelScene {
     return this.errandBook ? carrierCall(this.errandBook, contextOf(this).profiles.profile.id) : null;
   }
 
+  /** Why the carrier waits in the doorway: its call, when it comes to the door rather than calling (ft_Y_17.AC19). */
+  private doorCall(): CarrierCall | null {
+    const call = this.errandCall();
+    return call && !byPhone(call.carrier, this.doorCarriers) ? call : null;
+  }
+
+  /** The carrier's call the telephone answers now (ft_Y_17.AC19), or null. */
+  private phoneErrand(): CarrierCall | null {
+    return this.errandBook ? phoneCall(this.errandBook, contextOf(this).profiles.profile.id, this.doorCarriers) : null;
+  }
+
   /** What the room shows of the errands, so a read redraws only when it changed (an open backpack then stays open). */
   private errandShown(): string {
     const book = this.errandBook;
@@ -889,9 +997,11 @@ export class ProfileDashboardScene extends PixelScene {
     const before = this.errandShown();
     // the knock of a carrier come to the door, a cash-in answered on the phone (ft_1_42)
     for (const cue of errandCues(this.errandBook, read.book, contextOf(this).profiles.profile.id)) contextOf(this).soundEffects?.play(cue);
+    // and the telephone rings for a new errand, in the power user's pattern (ft_Y_17.AC18)
+    const ring = phoneRings(this.errandBook, read.book, contextOf(this).profiles.profile.id, this.doorCarriers);
     this.errandBook = read.book;
     this.errandRev = read.rev;
-    if (!this.weekWritten) {
+    if (!this.weekWritten && weekWanted(read.book, contextOf(this).profiles.profile.id)) {
       this.weekWritten = true;
       void this.writeWeek(visit);
     }
@@ -902,11 +1012,57 @@ export class ProfileDashboardScene extends PixelScene {
       await this.hearErrandPlay(back, visit);
       return;
     }
-    if (this.errandShown() !== before && !this.tug) this.redraw();
+    if (ring) this.ringForErrand();
+    // ringing for nothing any more (the parent took the list back): it stops
+    else if (this.errandRing && !this.phoneErrand() && !errandsInBackpack(read.book, contextOf(this).profiles.profile.id).list) this.stopErrandRing();
+    else if (this.errandShown() !== before && !this.tug) this.redraw();
   }
 
   /**
-   * Writes the player's week into the home book once a visit, for the parent's phone page (ft_Y_18.AC6): the same minutes,
+   * Rings the telephone for a new errand (ft_Y_17.AC18): rings and pauses in the pattern set on the errand manager, played a
+   * tenth of a second at a time so a press on the telephone stops it at once; the telephone shows its ringing look all along.
+   */
+  private ringForErrand(): void {
+    this.errandRing?.remove();
+    const pattern = contextOf(this).adminSettings.phoneRing;
+    // ringing until answered repeats its first ring and pause
+    const notes = ringNotes(pattern), total = ringingSeconds(pattern), step = ERRAND_RING_STEP_MS / 1000;
+    // counted in whole ticks, so a repeat starts exactly at its ring's first note
+    const ticksPerCycle = Math.round(((pattern.ringSeconds + pattern.pauseSeconds) * 1000) / ERRAND_RING_STEP_MS);
+    let tick = 0;
+    const timer = this.time.addEvent({
+      delay: ERRAND_RING_STEP_MS, loop: true, startAt: ERRAND_RING_STEP_MS,
+      callback: () => {
+        if (tick * step >= total) {
+          this.stopErrandRing();
+          return;
+        }
+        const local = (pattern.rings === 0 ? tick % ticksPerCycle : tick) * step;
+        const now = notes.filter((n) => n.at >= local - 1e-9 && n.at < local + step - 1e-9);
+        if (now.length > 0) contextOf(this).soundEffects?.playNotes(now, local);
+        tick += 1;
+      },
+    });
+    this.errandRing = timer;
+    if (!this.tug && this.sys.isActive()) this.redraw();
+  }
+
+  /** The telephone stops ringing for the errand: its rings are done, or it was pressed. */
+  private stopErrandRing(): void {
+    if (!this.errandRing) return;
+    this.errandRing.remove();
+    this.errandRing = null;
+    if (!this.tug && this.sys.isActive()) this.redraw();
+  }
+
+  /** Test handle: whether the telephone rings for a new errand now. */
+  get errandRinging(): boolean {
+    return this.errandRing !== null;
+  }
+
+  /**
+   * Writes the player's week into the home book once a visit, for the parent's phone page (ft_Y_18.AC6), when the book lists
+   * the player (`weekWanted`; else it waits for a read that does): the same minutes,
    * level and curriculum numbers the desk and the teacher's list show. The client already writes again over a phone's write
    * made meanwhile; a write that still fails is tried again at the book's next change or the next visit.
    */
@@ -961,7 +1117,7 @@ export class ProfileDashboardScene extends PixelScene {
    * answers it); with a sent-back errand it says the parent's line once; with every errand confirmed it gives the prize.
    */
   private async pressCarrier(): Promise<void> {
-    const call = this.errandCall();
+    const call = this.doorCall();
     if (!call || this.talk || this.tug || this.carrierLine?.ask) return;
     const visit = this.worldVisit;
     const { profiles, pieces } = contextOf(this);
@@ -969,16 +1125,41 @@ export class ProfileDashboardScene extends PixelScene {
       const learned = pieces.list().map((p) => p.chart).filter((chart) => pieceLearned(chart, profiles.learnProgressOf(chart.id), profiles.learnSettings)).map((c) => c.id);
       const piece = errandPiece(call.list, learned);
       if (piece === undefined) {
-        // AX-3 provisional (TODO(architect) in ft_Y_17): with no piece learned yet the list comes with no play
+        // AX-3 provisional (TODO in ft_Y_17): with no piece learned yet the list comes with no play
         if (await this.changeErrands((b) => deliverList(b, call.list), visit)) this.sayCarrier(call.carrier, t('errands.carrier.given'), false);
       } else {
         const chart = pieces.find(piece)?.chart;
         this.carrierPiece = piece;
         this.sayCarrier(call.carrier, t('errands.carrier.ask', { piece: chart ? pieceTitle(chart) : piece }), true);
       }
-    } else if (call.kind === 'line') {
+    } else await this.carrierOwes(call, visit);
+    if (this.sys.isActive() && visit === this.worldVisit) this.redraw();
+  }
+
+  /**
+   * The telephone answered (ft_Y_17.AC19): it stops ringing. A list on the line goes straight into the backpack with no play
+   * and the desk opens with it, as an errand added to the list opens the desk; a line or the prize is said on the telephone.
+   */
+  private async answerPhone(): Promise<void> {
+    this.errandRing?.remove();
+    this.errandRing = null;
+    const call = this.phoneErrand();
+    const visit = this.worldVisit;
+    if (call?.kind === 'deliver') {
+      if (!(await this.changeErrands((b) => deliverList(b, call.list), visit))) return;
+    } else if (call) {
+      await this.carrierOwes(call, visit);
+      if (this.sys.isActive() && visit === this.worldVisit) this.redraw();
+      return;
+    }
+    if (this.sys.isActive() && visit === this.worldVisit) await this.openDesk();
+  }
+
+  /** What a carrier owes beside the list: the parent's line once, or the prize (ft_Y_17.AC4, AC5), at the door or on the telephone. */
+  private async carrierOwes(call: CarrierCall, visit: number): Promise<void> {
+    if (call.kind === 'line') {
       if (await this.changeErrands((b) => lineSaid(b, call.list, call.errand), visit)) this.sayCarrier(call.carrier, call.ready ? t(`errands.ready.${call.ready}`) : call.line ?? t('errands.carrier.defaultLine'), false);
-    } else {
+    } else if (call.kind === 'prize') {
       const list = this.errandBook?.lists.find((l) => l.id === call.list);
       // game coins need a world that keeps them: else the carrier waits with the prize, and nothing is marked given
       if (!list || (list.prize.kind === 'game-coins' && (!this.world || !this.worldSaves))) return;
@@ -987,7 +1168,6 @@ export class ProfileDashboardScene extends PixelScene {
       if (list.prize.kind === 'game-coins') await this.giveGameCoins(list.prize.count);
       this.sayCarrier(call.carrier, list.prize.kind === 'none' ? t('errands.carrier.done') : t('errands.carrier.prize', { prize: prizeLabel(list.prize) }), false);
     }
-    if (this.sys.isActive() && visit === this.worldVisit) this.redraw();
   }
 
   /** Game coins of a prize: copper coins into the backpack, kept with the world (they only pile up for now). */
@@ -995,7 +1175,7 @@ export class ProfileDashboardScene extends PixelScene {
     if (!this.world) return;
     const { profiles } = contextOf(this);
     this.world = { ...this.world, items: [...this.world.items, ...Array.from({ length: count }, () => 'copper-coin')] };
-    if (this.worldSaves) await profiles.saveWorld(profiles.profile.id, this.world);
+    if (this.worldSaves) await this.watchSave(`world:${profiles.profile.id}`, profiles.saveWorld(profiles.profile.id, this.world));
   }
 
   /** The carrier says `text` over its head: an ask until it is answered, any other line for its reading time. */
@@ -1035,8 +1215,15 @@ export class ProfileDashboardScene extends PixelScene {
    * painted (TODO(painter, R3) in ft_Y_17); it stays while it says its last line. Returns the ask board's buttons.
    */
   private carrier(at: Rect, door: Rect): PixelButton[] {
-    const call = this.errandCall();
-    const who = call?.carrier ?? this.carrierLine?.carrier;
+    // a carrier calling by phone says its line from the telephone and stands nowhere (ft_Y_17.AC19)
+    const said = this.carrierLine;
+    if (said && byPhone(said.carrier, this.doorCarriers) && this.phoneTop && !this.sheetOpen) {
+      const words = spokenLine(spokenPages(said.text)[0] ?? [], talkColour('character', said.carrier.kind === 'kiur' ? 'kiur' : said.carrier.id));
+      const placed = lineSpot({ head: { x: this.phoneTop.x - at.x, y: this.phoneTop.y - at.y }, size: { w: words.width, h: words.height }, area: { w: at.w, h: at.h } });
+      this.root.add(new PixelImage(this, at.x + placed.x, at.y + placed.y, words).setName('carrierLine'));
+    }
+    const call = this.doorCall();
+    const who = call?.carrier ?? (said && !byPhone(said.carrier, this.doorCarriers) ? said.carrier : undefined);
     if (!who) return [];
     const figure = doorwayFigure(door);
     const r = { ...figure, x: at.x + figure.x, y: at.y + figure.y };
@@ -1279,7 +1466,7 @@ export class ProfileDashboardScene extends PixelScene {
       const at = l.notices[i];
       if (!at) return;
       const chart = pieces.find(n.piece)?.chart;
-      // AX-3 provisional: a name too long for its notice is cut with the cut mark, as a player's name is (TODO(architect) in ft_Y_17)
+      // AX-3 provisional: a name too long for its notice is cut with the cut mark, as a player's name is (TODO in ft_Y_17)
       const title = clipToWidth(chart ? pieceTitle(chart) : n.piece, at.title.w, (s) => measure(drawnText(s)));
       this.label(at.title.x, at.title.y, title, C.ink, { shadow: false }).setName(`desk:notice:${i}:${n.piece}`);
       const bar = createBitmap(at.level.w * ART_DETAIL, at.level.h * ART_DETAIL);
@@ -1396,6 +1583,12 @@ export class ProfileDashboardScene extends PixelScene {
     return { call: this.errandCall()?.kind ?? null, saying: this.carrierLine?.text ?? null, asking: this.carrierLine?.ask ?? false, sheet: this.sheetOpen };
   }
 
+  /** Test handle: the carriers that come to the door instead of calling (ft_Y_17.AC19); the room is drawn again. */
+  doorCarriersForTest(door: readonly string[]): void {
+    this.doorCarriers = door;
+    this.redraw();
+  }
+
   /** Test and demo handle: the carrier pressed, as a press on it does. */
   pressCarrierNow(): Promise<void> {
     return this.pressCarrier();
@@ -1422,16 +1615,25 @@ export class ProfileDashboardScene extends PixelScene {
     if (call?.kind === 'deliver' && this.carrierLine?.ask) this.playForCarrier(call.list);
   }
 
-  /** The telephone's call now (ft_1_34): the teacher's piece it is about and whether it rings; null when it is quiet. */
-  private call(curriculum: Curriculum | null = this.curriculum): PhoneCall | null {
+  /**
+   * The telephone's call now (ft_1_34, core_16 rule 6): the teacher's piece or an assigned lesson it is about and whether it
+   * rings; null when it is quiet. The assigned lessons are read from the road (empty until it is read).
+   */
+  private call(curriculum: Curriculum | null = this.curriculum): TelephoneCall | null {
     if (curriculum === null) return null;
     const { pieces, profiles } = contextOf(this);
     const chart = (id: string) => pieces.find(id)?.chart;
-    return phoneCall(curriculum, {
+    return telephoneCall(curriculum, {
       known: (id) => chart(id) !== undefined,
       learned: (id) => pieceLearned(chart(id)!, profiles.learnProgressOf(id), profiles.learnSettings),
       begun: (id) => profiles.learnProgressOf(id).lastDay !== null,
-    });
+    }, { assigned: this.road?.assigned ?? [], roads: this.road ? roadMap(this.road) : new Map() });
+  }
+
+  /** Test handle: what the telephone's call is about now, or null. */
+  get phoneNow(): { kind: 'piece' | 'lesson'; id: string; ringing: boolean } | null {
+    const call = this.call();
+    return call === null ? null : { kind: call.kind, id: call.kind === 'lesson' ? call.lesson : call.piece, ringing: call.ringing };
   }
 
   /**
@@ -1442,7 +1644,8 @@ export class ProfileDashboardScene extends PixelScene {
    */
   private phone(at: Rect, place: Rect): void {
     const call = this.call();
-    if (call?.ringing) {
+    const errand = this.errandRing !== null || this.phoneErrand() !== null;
+    if (call?.ringing || errand) {
       const looks = phoneRinging();
       const x = (at.x + place.x) * ART_DETAIL + Math.floor((place.w * ART_DETAIL - looks[0].width) / 2);
       const y = (at.y + place.y) * ART_DETAIL + RING_DROP;
@@ -1451,11 +1654,18 @@ export class ProfileDashboardScene extends PixelScene {
     const r = { x: at.x + place.x, y: at.y + place.y, w: place.w, h: place.h };
     this.phoneTop = { x: r.x + Math.round(r.w / 2), y: r.y };
     this.button({
-      ...rectCentre(r), label: t(call?.ringing ? 'room.phone.ringing' : 'room.phone'), picture: createBitmap(r.w, r.h),
+      ...rectCentre(r), label: t(errand ? 'room.phone.ringing.errand' : call?.ringing ? (call.kind === 'lesson' ? 'room.phone.ringing.lesson' : 'room.phone.ringing') : 'room.phone'), picture: createBitmap(r.w, r.h),
       onClick: () => {
         if (this.tug || this.talk || this.cardOpen || this.standOpen || this.kiurOpen || this.leaveOpen || this.introStage) return;
+        // ringing for a new errand: the press answers it and opens the desk, where the errands lie (ft_Y_17.AC18)
+        if (this.errandRing || this.phoneErrand()) {
+          void this.answerPhone();
+          return;
+        }
         const now = this.call();
-        if (now) startScene(this, 'practice', { chartId: now.piece, learn: true });
+        // a lesson's call opens the lesson, a piece's its learning bar by bar
+        if (now?.kind === 'lesson') startScene(this, 'lesson', { id: now.lesson });
+        else if (now) startScene(this, 'practice', { chartId: now.piece, learn: true });
         else {
           this.openTalk([{ who: 'kiur', text: t('room.phone.quiet'), from: 'phone' }]);
           this.redraw();
@@ -1505,7 +1715,7 @@ export class ProfileDashboardScene extends PixelScene {
   private keepIntro(player: string, event: 'started' | 'done'): void {
     if (!this.world) return;
     this.world = { ...this.world, flags: introFlags(this.world.flags, event) };
-    if (this.worldSaves) void contextOf(this).profiles.saveWorld(player, this.world);
+    if (this.worldSaves) void this.watchSave(`world:${player}`, contextOf(this).profiles.saveWorld(player, this.world));
   }
 
   /**
@@ -1714,6 +1924,48 @@ export class ProfileDashboardScene extends PixelScene {
   }
 
   /**
+   * The player's road (ft_1_45), read once a visit, and the prizes its milestones have earned put into the backpack
+   * (core_16 rule 4), kept in the world in the same write as any other item.
+   */
+  private async readRoad(visit: number): Promise<void> {
+    const road = await loadRoad(contextOf(this)).catch(() => null);
+    if (visit !== this.worldVisit || road === null || this.world === null) return;
+    this.road = road;
+    const items = itemsWithPrizes(road.roads, this.world.items);
+    if (items !== this.world.items) {
+      this.world = { ...this.world, items: [...items] };
+      const player = contextOf(this).profiles.profile.id;
+      if (this.worldSaves) void this.watchSave(`world:${player}`, contextOf(this).profiles.saveWorld(player, this.world));
+    }
+    // drawn again only when the chart has a road to show (a redraw under the pointer drops its hover)
+    if (road.roads.length > 0 && this.sys.isActive()) this.redraw();
+  }
+
+  /**
+   * The chart of the road on the wall right of the shield (ft_1_45 rule 1, AC4): the first plan drawn small, a press opens
+   * the road full screen; the gold mark at its corner opens the suggested node at once (AC2). With no plan it hangs blank
+   * and opens nothing. AX-3 provisional: where it hangs and its plain frame; TODO(painter, R3) in ft_1_45.
+   */
+  private roadChart(shield: Rect): void {
+    const chart = { x: shield.x + shield.w + ROAD_CHART.gap, y: shield.y, w: ROAD_CHART.w, h: ROAD_CHART.h };
+    const paper = { width: chart.w, height: chart.h, parts: [rect(0, 0, chart.w, chart.h, C.cream, 1), loop([pt(0.5, 0.5), pt(chart.w - 0.5, 0.5), pt(chart.w - 0.5, chart.h - 0.5), pt(0.5, chart.h - 0.5)], 1, C.umberDark)] };
+    this.root.add(new SharpImage(this, chart.x, chart.y, paper, new Map(), this.root.scaleX).setName('roadChart'));
+    const first = this.road?.roads[0];
+    if (first === undefined) return;
+    const box = { w: (chart.w - 2) * ROAD_CHART.zoom, h: (chart.h - 2) * ROAD_CHART.zoom };
+    const layout = roadLayout(first.plan, first.road, box);
+    this.root.add(new SharpImage(this, chart.x + 1, chart.y + 1, roadPicture(layout, box.w, box.h), new Map([[C.night, 0], [C.white, C.ink], [C.dim, C.umber], [C.cream, C.umberDark]]), this.root.scaleX, 1 / ROAD_CHART.zoom));
+    this.button({ ...rectCentre(chart), label: t('room.roadChart'), tooltip: t('room.roadChart'), picture: createBitmap(chart.w, chart.h), onClick: () => startScene(this, 'road') });
+    // the step to take next: the suggested node, or the test on a link when that comes first
+    if (first.road.suggested === null && first.road.suggestedTest === null) return;
+    // the mark is a target of 11 art pixels, larger than it is drawn, for a young hand (the ergonomics review)
+    const mark = { x: chart.x + chart.w - 5, y: chart.y - 5, w: 11, h: 11 };
+    const pointer = { width: mark.w, height: mark.h, parts: [polygon([pt(2, 1.5), pt(9, 5.5), pt(2, 9.5)], C.gold)] };
+    this.root.add(new SharpImage(this, mark.x, mark.y, pointer, new Map(), this.root.scaleX));
+    this.button({ ...rectCentre(mark), label: t('room.roadNext'), tooltip: t('room.roadNext'), picture: createBitmap(mark.w, mark.h), onClick: () => openSuggested(this, first.road, 'profile', first.plan) });
+  }
+
+  /**
    * The player's name in gold letters on the shield, drawn on the fine grid of the shield's own pixels (d110), so it reads as
    * painted on it; `shield` is in fine pixels of the main area.
    */
@@ -1755,7 +2007,10 @@ export class ProfileDashboardScene extends PixelScene {
     ];
     // the bar's block: the bar, then its words on a line of their own
     const barBlock = toNext === null ? 0 : CARD_BAR_ROWS + CARD_LINE;
-    const h = 2 * CARD_PAD + CARD_LINE + barBlock + CARD_STATS_GAP + CARD_LINE * lines.length + 2;
+    // the skill chart (ft_1_47) stands to the right of the stats, estimated from what the save counts today
+    const chart = this.skillCard ?? skillChart(context.profiles.profile, context.profiles.progress);
+    const view = skillChartView(chart, CARD_CHART_RADIUS);
+    const h = 2 * CARD_PAD + CARD_LINE + barBlock + CARD_STATS_GAP + Math.max(CARD_LINE * lines.length + 2, view.layout.h);
     const { width, height } = this.px;
     const x = Math.floor((width - CARD_WIDTH) / 2);
     const y = Math.max(0, Math.floor((this.mainRows - h) / 2));
@@ -1765,23 +2020,45 @@ export class ProfileDashboardScene extends PixelScene {
     this.root.add(shade);
     // the card itself takes its presses, so only a press beside it closes it
     this.root.add(new PixelImage(this, x, y, panelBitmap(CARD_WIDTH, h, 'panel')).setInteractive());
-    const name = this.label(x + CARD_PAD, y + CARD_PAD, context.profiles.profile.name, C.gold);
-    const level = this.label(name.x + name.width + 6, y + CARD_PAD, t('menu.level', { level: stats.level }), C.white);
-    this.label(level.x + level.width + 8, y + CARD_PAD, xp, C.white);
+    const name = this.label(x + CARD_PAD, y + CARD_PAD, context.profiles.profile.name, C.gold, { sharp: true });
+    const level = this.label(name.x + name.width + 6, y + CARD_PAD, t('menu.level', { level: stats.level }), C.white, { sharp: true });
+    this.label(level.x + level.width + 8, y + CARD_PAD, xp, C.white, { sharp: true });
     if (toNext !== null && stats.xpForLevel !== null) {
       const barY = y + CARD_PAD + CARD_LINE + 1;
       this.root.add(new PixelBar(this, x + CARD_PAD, barY, CARD_WIDTH - 2 * CARD_PAD, 5, stats.xpIntoLevel / stats.xpForLevel));
-      this.label(x + CARD_PAD, barY + CARD_BAR_ROWS, toNext, C.white);
+      this.label(x + CARD_PAD, barY + CARD_BAR_ROWS, toNext, C.white, { sharp: true });
     }
     const statsTop = y + CARD_PAD + CARD_LINE + barBlock + CARD_STATS_GAP;
     lines.forEach(([label, value], i) => {
       const lineY = statsTop + CARD_LINE * i + 2;
-      this.label(x + CARD_PAD, lineY, label, C.dim);
-      const shown = this.label(0, lineY, value, C.white);
-      shown.x = x + CARD_WIDTH - CARD_PAD - shown.width;
+      this.label(x + CARD_PAD, lineY, label, C.dim, { sharp: true });
+      const shown = this.label(0, lineY, value, C.white, { sharp: true });
+      shown.x = x + CARD_PAD + CARD_STATS_WIDTH - shown.width;
     });
-    const close = this.button({ x: x + CARD_WIDTH - CARD_PAD - CLOSE.width / 2 + 2, y: y + CARD_PAD + 2, ...CLOSE, label: t('card.close'), icon: TOOL_ICONS.close, iconOnly: true, tooltip: t('card.close'), onClick: () => this.showCard(false) });
-    return [close];
+    // the chart and its numbers, no words (d312): the number by a symbol is the best value of the axis, "~" says they are estimates
+    const chartX = x + CARD_WIDTH - CARD_PAD - view.layout.w;
+    this.root.add(new PixelImage(this, chartX, statsTop, view.bitmap));
+    if (chart.estimated) {
+      const estimated = this.label(0, statsTop, '~', C.dim, { sharp: true });
+      estimated.x = chartX + view.layout.w - estimated.width;
+    }
+    for (const n of view.numbers) {
+      const text = this.label(0, statsTop + n.box.y + 2, n.text, n.best === null ? C.dim : C.white, { sharp: true });
+      text.x = n.side === 'right' ? chartX + n.box.x + n.box.w + 2 : chartX + n.box.x - 2 - text.width;
+    }
+    // rule 4: a press on an axis's symbol opens what feeds it; its name is only in the tooltip (d312)
+    const feeders = chart.axes.flatMap((axis, i) => {
+      const scene = feederScene(axis.opens);
+      const box = view.numbers[i]!.box;
+      // rule 4: an axis whose topics have cards due opens Kiur's asking with them, else its trainer
+      const due = this.dueNow.filter((c) => feedsAxis(KNOWLEDGE_RULES.skills, axis.axis, c.topic));
+      if (scene === null && due.length === 0) return [];
+      const key = `skill.${axis.axis}`;
+      const name = isTextKey(key) ? t(key) : axis.axis;
+      return [this.button({ x: chartX + box.x + box.w / 2, y: statsTop + box.y + box.h / 2, width: box.w + 2, height: box.h + 2, label: name, sharp: true, tooltip: name, picture: createBitmap(box.w + 2, box.h + 2), onClick: () => (due.length > 0 ? startScene(this, 'kiurAsks', { cards: due }) : scene !== null && startScene(this, scene)) })];
+    });
+    const close = this.button({ x: x + CARD_WIDTH - CARD_PAD - CLOSE.width / 2 + 2, y: y + CARD_PAD + 2, ...CLOSE, label: t('card.close'), sharp: true, icon: TOOL_ICONS.close, iconOnly: true, tooltip: t('card.close'), onClick: () => this.showCard(false) });
+    return [close, ...feeders];
   }
 
   /**
@@ -1791,16 +2068,16 @@ export class ProfileDashboardScene extends PixelScene {
   private leaveQuestion(): PixelButton[] {
     const { width, height } = this.px;
     const ask = t('room.leave.ask');
-    const w = Math.max(LEAVE.width, measure(drawnText(ask)) + 2 * CARD_PAD), h = LEAVE.height;
+    const w = Math.max(LEAVE.width, this.textWidth(ask, true) + 2 * CARD_PAD), h = LEAVE.height;
     const x = Math.floor((width - w) / 2), y = Math.max(0, Math.floor((this.mainRows - h) / 2));
     const shade = this.add.rectangle(0, 0, width, height, 0x000000, 0.5).setOrigin(0, 0).setInteractive();
     shade.on('pointerup', () => this.showLeave(false));
     this.root.add(shade);
     this.root.add(new PixelImage(this, x, y, panelBitmap(w, h, 'panel')).setInteractive().setName('leavePanel'));
-    this.label(0, y + CARD_PAD + 2, ask, C.white).centerAt(x + w / 2);
+    this.label(0, y + CARD_PAD + 2, ask, C.white, { sharp: true }).centerAt(x + w / 2);
     const row = y + h - CARD_PAD - BAR_BUTTON_HEIGHT / 2;
     const answer = (dx: number, key: TextKey, quiet: boolean, onClick: () => void) =>
-      this.button({ x: x + w / 2 + dx, y: row, width: LEAVE.answer, height: BAR_BUTTON_HEIGHT, label: t(key), ...(quiet ? { look: 'card' as const } : {}), onClick });
+      this.button({ x: x + w / 2 + dx, y: row, width: LEAVE.answer, height: BAR_BUTTON_HEIGHT, label: t(key), sharp: true, ...(quiet ? { look: 'card' as const } : {}), onClick });
     // No on the left and first, so the keyboard starts on staying; Yes is the quieter dark card
     const no = answer(-LEAVE.answer / 2 - 4, 'room.leave.no', false, () => this.showLeave(false));
     const yes = answer(LEAVE.answer / 2 + 4, 'room.leave.yes', true, () => startScene(this, 'profiles'));

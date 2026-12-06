@@ -1,3 +1,4 @@
+import type { CoverSpan } from '../../../core/layout/sightCover';
 import Phaser from 'phaser';
 import { strokePolyline } from './polyline';
 import type { NoteProgress, NoteTiming } from '../../../core/judge/types';
@@ -154,7 +155,7 @@ export const SCROLL_NUMBERS_MS = 5000;
 
 /**
  * How long a scroll by hand holds the sheet against the Tempo mode playhead (ft_0_16 rule 12), so the clock does not pull it
- * back under the finger. A key judged brings the awaited notes back at once. AX-3 provisional: 3 s; TODO(architect, R2) in ft_0_16.
+ * back under the finger. A key judged brings the awaited notes back at once. AX-3 provisional: 3 s; TODO(R2) in ft_0_16.
  */
 export const HAND_HOLD_MS = 3000;
 const SCROLL_NUMBERS_FADE_MS = 400;
@@ -176,6 +177,9 @@ export class StaffView {
   private readonly sheet: { image: Phaser.GameObjects.Image; release: () => void; edges: { top: number; bottom: number } };
   /** Copies of the sheet laid over the bars drawn very faint (`veil`), one per line, with the line they cover. */
   private veils: { image: Phaser.GameObjects.Image | Phaser.GameObjects.Graphics; system: number }[] = [];
+  /** First sight's cover (ft_1_49 rule 5): opaque copies of the sheet over the notes played. */
+  private covers: { image: Phaser.GameObjects.Image | Phaser.GameObjects.Graphics; system: number }[] = [];
+  private coverNow: readonly CoverSpan[] = [];
   /** The coloured bars on the sheet (a section being chosen), under the highlight boxes and the staff lines. */
   private readonly paperBg: Phaser.GameObjects.Graphics;
   private readonly paper: Phaser.GameObjects.Graphics;
@@ -356,6 +360,7 @@ export class StaffView {
     if (this.chipValues.length > 0) this.drawChips();
     for (const slur of this.slurTexts) slur.text.setVisible(this.onPage(slur.system) && hints.noteNames);
     for (const v of this.veils) v.image.setVisible(this.onPage(v.system));
+    for (const v of this.covers) v.image.setVisible(this.onPage(v.system));
   }
 
   /** The bars drawn very faint (`veil`), as inclusive ranges (read by the tests). */
@@ -394,8 +399,26 @@ export class StaffView {
     }
   }
 
+  /**
+   * First sight's cover (ft_1_49 rule 5): the sheet itself laid over each span (layout x, from `coverSpans`), so the notes
+   * under it are gone and the paper looks untouched. None with an empty list. Laid again only when the spans change.
+   */
+  cover(spans: readonly CoverSpan[]): void {
+    const same = spans.length === this.coverNow.length && spans.every((c, i) => c.system === this.coverNow[i]!.system && c.left === this.coverNow[i]!.left && c.right === this.coverNow[i]!.right);
+    if (same) return;
+    for (const c of this.covers) c.image.destroy();
+    this.covers = [];
+    this.coverNow = spans;
+    for (const c of spans) this.veilOver(c.system, c.left, c.right, 1, this.covers);
+  }
+
+  /** The cover's spans now (read by the tests). */
+  get coverSpans(): readonly CoverSpan[] {
+    return this.coverNow;
+  }
+
   /** One copy of the sheet over line `system` from `left` to `right` (layout x), between the middles of the gaps to its neighbours. */
-  private veilOver(system: number, left: number, right: number): void {
+  private veilOver(system: number, left: number, right: number, alpha = VEIL_ALPHA, into = this.veils): void {
     const { layout } = this;
     const sheet = this.sheet.image;
     const fine = sheet.scaleX;
@@ -408,15 +431,15 @@ export class StaffView {
     if (this.strip) {
       // the sheet under a strip is only the window's: the strip's lines are veiled by the paper's own colour
       const box = this.own(this.scene.add.graphics());
-      box.fillStyle(VEIL_PAPER, VEIL_ALPHA).fillRect(x0, this.origin.y + top, right - left, bottom - top);
-      this.veils.push({ image: box, system });
+      box.fillStyle(VEIL_PAPER, alpha).fillRect(x0, this.origin.y + top, right - left, bottom - top);
+      into.push({ image: box, system });
       return;
     }
     const crop = { x: Math.floor((x0 - sheet.x) / fine), y: Math.floor((this.origin.y + top - sheet.y) / fine) };
-    const image = this.scene.add.image(sheet.x, sheet.y, sheet.texture.key).setOrigin(0, 0).setScale(fine).setAlpha(VEIL_ALPHA)
+    const image = this.scene.add.image(sheet.x, sheet.y, sheet.texture.key).setOrigin(0, 0).setScale(fine).setAlpha(alpha)
       .setCrop(crop.x, crop.y, Math.ceil((right - left) / fine) + 1, Math.ceil((bottom - top) / fine) + 1);
     image.setVisible(this.onPage(system));
-    this.veils.push({ image, system });
+    into.push({ image, system });
   }
 
   /**
@@ -995,6 +1018,7 @@ export class StaffView {
     for (const o of this.chipObjects) o.destroy();
     this.breath?.remove();
     for (const v of this.veils) v.image.destroy();
+    for (const v of this.covers) v.image.destroy();
     this.numbersTimer?.remove();
     this.numbersFade?.remove();
     this.numbersGfx?.destroy();

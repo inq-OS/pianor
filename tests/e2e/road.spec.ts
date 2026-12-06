@@ -1,0 +1,120 @@
+import type { Page } from '@playwright/test';
+import { clickButton, expectNoErrors, openGame, sceneButton, waitForScene } from './helpers';
+import { expect, test } from './fixtures';
+
+/**
+ * The student's road (ft_1_45): the chart on the room's wall, the road full screen, and the suggested node one press from
+ * the room. The teacher's pieces are the default plan, so a curriculum with two pieces gives a road of two nodes.
+ */
+
+async function toRoom(page: Page) {
+  const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
+  await clickButton(page, 'profiles', 0);
+  await waitForScene(page, 'profile');
+  return errors;
+}
+
+/** Gives the active player two curriculum pieces and opens the room again, so it reads the road. */
+async function withPieces(page: Page) {
+  await page.evaluate(async () => {
+    const context = window.__game.registry.get('context') as { profiles: { profile: { id: string }; curriculumOf(id: string): Promise<{ pieces: unknown[] } | null>; saveCurriculum(id: string, c: unknown): Promise<boolean> } };
+    const id = context.profiles.profile.id;
+    const curriculum = (await context.profiles.curriculumOf(id)) ?? { pieces: [] };
+    await context.profiles.saveCurriculum(id, { ...curriculum, pieces: [
+      { piece: 'au-clair-de-la-lune', deadline: '2999-01-02', priority: 5 },
+      { piece: 'breeze-run', deadline: '2999-01-01', priority: 5 },
+    ] });
+    (window.__game.scene.getScene('profile') as unknown as { scene: { restart(): void } }).scene.restart();
+  });
+  await waitForScene(page, 'profile');
+}
+
+const roadButton = async (page: Page) => (await sceneButton(page, 'profile', 'Your road')) >= 0;
+
+test.describe('the student\'s road (ft_1_45)', () => {
+  test('ft_1_45.AC4 a player with no plan sees the chart blank: it opens nothing, and the stand\'s lesson book is as before', async ({ page }) => {
+    const errors = await toRoom(page);
+    await page.waitForTimeout(500);
+    // the chart hangs on the wall, blank
+    expect(await page.evaluate(() => (window.__game.scene.getScene('profile') as unknown as { root: { getByName(n: string): unknown } }).root.getByName('roadChart') !== null)).toBe(true);
+    expect(await roadButton(page)).toBe(false);
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_45.AC1 ft_1_45.AC4 the wall chart opens the road full screen, every node drawn with its kind and state', async ({ page }) => {
+    const errors = await toRoom(page);
+    await withPieces(page);
+    await expect.poll(() => roadButton(page)).toBe(true);
+    await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Your road'));
+    await waitForScene(page, 'road');
+    const shown = () => page.evaluate(() => (window.__game.scene.getScene('road') as unknown as { shown: { nodes: { id: string; kind: string; state: string }[] } | null }).shown);
+    await expect.poll(async () => (await shown())?.nodes.length).toBe(2);
+    // the earlier deadline first, and suggested
+    expect((await shown())!.nodes).toEqual([
+      expect.objectContaining({ id: 'breeze-run', kind: 'piece', state: 'suggested' }),
+      expect.objectContaining({ id: 'au-clair-de-la-lune', kind: 'piece', state: 'ready' }),
+    ]);
+    // ft_1_45.AC1: every node opens with one press: the second piece opens its practice
+    const second = await sceneButton(page, 'road', 'Au Clair de la Lune');
+    await clickButton(page, 'road', second);
+    await waitForScene(page, 'practice');
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_45.AC2 the suggested node is one press from the room: the mark on the wall chart opens it', async ({ page }) => {
+    const errors = await toRoom(page);
+    await withPieces(page);
+    await expect.poll(() => roadButton(page)).toBe(true);
+    await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Next on your road'));
+    await waitForScene(page, 'practice');
+    expect(await page.evaluate(() => (window.__game.scene.getScene('practice') as unknown as { chart: { id: string } }).chart.id)).toBe('breeze-run');
+    expectNoErrors(errors);
+  });
+
+  test('core_16.AC8 a milestone done puts its prize in the backpack, whose tooltip names what was played to earn it', async ({ page }) => {
+    const errors = await toRoom(page);
+    // the teacher's own plan: a milestone that needs one lesson, and the player has the lesson's medal
+    await page.evaluate(async () => {
+      const context = window.__game.registry.get('context') as { profiles: { profile: { id: string }; curriculumOf(id: string): Promise<{ pieces: unknown[] } | null>; saveCurriculum(id: string, c: unknown): Promise<boolean>; keepLessonMedal(lesson: string, medal: string): Promise<string> } };
+      const id = context.profiles.profile.id;
+      const curriculum = (await context.profiles.curriculumOf(id)) ?? { pieces: [] };
+      await context.profiles.saveCurriculum(id, { ...curriculum, plans: [{ plan: 'own-steps', own: { schemaVersion: 1, id: 'own-steps', nodes: [
+        { id: 'half-step', kind: 'lesson', ref: 'half-step' },
+        { id: 'done', kind: 'milestone', prize: 'road-compass' },
+      ], links: [{ from: 'half-step', to: 'done', kind: 'needs' }] } }] });
+      await context.profiles.keepLessonMedal('half-step', 'gold');
+      (window.__game.scene.getScene('profile') as unknown as { scene: { restart(): void } }).scene.restart();
+    });
+    await waitForScene(page, 'profile');
+    const bag = () => page.evaluate(() => (window.__game.scene.getScene('profile') as unknown as { backpackItems(): { label: string; tooltip?: string }[] }).backpackItems().map((i) => i.tooltip ?? i.label));
+    await expect.poll(bag, { timeout: 15_000 }).toContain('Compass: for Half steps');
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_45.AC1 a review node opens Kiur\'s asking with the due cards of its topics, and leaving goes back to the road', async ({ page }) => {
+    const errors = await toRoom(page);
+    await page.evaluate(async () => {
+      const context = window.__game.registry.get('context') as { profiles: { profile: { id: string }; curriculumOf(id: string): Promise<{ pieces: unknown[] } | null>; saveCurriculum(id: string, c: unknown): Promise<boolean>; keepLessonMedal(lesson: string, medal: string, cards: unknown[]): Promise<string> } };
+      const id = context.profiles.profile.id;
+      const curriculum = (await context.profiles.curriculumOf(id)) ?? { pieces: [] };
+      await context.profiles.saveCurriculum(id, { ...curriculum, plans: [{ plan: 'own-review', own: { schemaVersion: 1, id: 'own-review', nodes: [
+        { id: 'half-step', kind: 'lesson', ref: 'half-step' },
+        { id: 'look-back', kind: 'review' },
+      ], links: [{ from: 'half-step', to: 'look-back', kind: 'needs' }] } }] });
+      await context.profiles.keepLessonMedal('half-step', 'gold', [{
+        id: 'half-step#check', topic: 'D1', ask: { kind: 'name', generator: 'step', args: { semitones: 1, direction: 'up' } },
+        fsrs: { due: '1999-01-02T00:00:00.000Z', stability: 0, difficulty: 0, reps: 0, lapses: 0 },
+      }]);
+      window.__game.scene.stop('profile');
+      window.__game.scene.start('road');
+    });
+    await waitForScene(page, 'road');
+    await expect.poll(async () => (await sceneButton(page, 'road', 'Review')) >= 0).toBe(true);
+    await clickButton(page, 'road', await sceneButton(page, 'road', 'Review'));
+    await waitForScene(page, 'kiurAsks');
+    expect(await page.evaluate(() => (window.__game.scene.getScene('kiurAsks') as unknown as { run: { total(): number } }).run.total())).toBe(1);
+    await page.keyboard.press('Escape');
+    await waitForScene(page, 'road');
+    expectNoErrors(errors);
+  });
+});

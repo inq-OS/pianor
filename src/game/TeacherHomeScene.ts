@@ -1,4 +1,5 @@
 import { setPlayers } from '../core/errands/errands';
+import { PAUSE_SECONDS, RING_COUNTS, RING_SECONDS, nextStep, ringNotes, type RingPattern } from '../core/errands/phoneRing';
 import { REGISTER } from '../core/layout/register';
 import { language } from '../core/text/language';
 import { t } from '../core/text/strings';
@@ -13,10 +14,10 @@ import { fixAskOf, type FixAnswer, type FixAsk, type FixState } from '../manager
 import { markManagerOpen } from '../manager/gate';
 import { fixRow } from './teacher/sheetFix';
 import { homeAddress, qrBitmap } from './teacher/homeQr';
-import { drawnText, measure } from './ui/pixel/font';
 import { C } from './ui/pixel/palette';
 import { PixelImage } from './ui/pixel/PixelObjects';
-import { PixelScene, type ToolbarItem } from './ui/pixel/PixelScene';
+import { type ToolbarItem } from './ui/pixel/PixelScene';
+import { TeacherPage } from './TeacherPage';
 import { LOCK } from './ui/pixel/sprites';
 
 /** The manager's pages this game opened (ft_Y_19): only their messages are taken. */
@@ -25,7 +26,6 @@ let listening = false;
 
 /** An ink button on a ruled line: as wide as its label and a margin, as high as the line. */
 const BUTTON = { margin: 12, h: REGISTER.row - 2 } as const;
-const buttonWidth = (label: string) => measure(drawnText(label)) + BUTTON.margin;
 
 /**
  * The errand manager (ft_Y_17 step 3, AC1): the helper's switch, a pairing code drawn as a QR code for the parent's phone,
@@ -33,7 +33,7 @@ const buttonWidth = (label: string) => measure(drawnText(label)) + BUTTON.margin
  * d317), so the port on the home network is never turned on by a player without one (AC9); a new code unpairs every phone,
  * so it is asked first. Written in her register (d145). The players are told to the book as the page opens, so the parent can pick one.
  */
-export class TeacherHomeScene extends PixelScene {
+export class TeacherHomeScene extends TeacherPage {
   protected override keepsToolbar = true;
   protected override toolbarPlayer = false;
   protected override keyboardNavigation = true;
@@ -44,6 +44,8 @@ export class TeacherHomeScene extends PixelScene {
   private key: string | null = null;
   /** The new code waits for the teacher's yes (it unpairs every phone). */
   private askingCode = false;
+  /** The telephone's ring is being set (ft_Y_17.AC18): its buttons take the page's lines instead of the helper's notes. */
+  private ringOpen = false;
   private fetched = false;
   /** The first ruled line under the title, which the right page's writing keeps to as well. */
   private firstRow = 0;
@@ -190,14 +192,14 @@ export class TeacherHomeScene extends PixelScene {
     const { left, right } = book;
     let y = this.registerTitle(left, book.top, t('teacherHome.title')) + 4;
     this.firstRow = y;
-    const lines = (text: string, color: number = C.ink) => {
-      y += this.ruledText(left, y, text, color) * REGISTER.row;
+    const lines = (text: string, color: number = C.ink, small = false) => {
+      y += (small ? this.note(left, y, text, color) : this.ruledText(left, y, text, color)) * REGISTER.row;
     };
     /** Ink buttons side by side on one ruled line. */
     const presses = (...buttons: { label: string; onClick: () => void }[]) => {
       let x = left.x;
       for (const { label, onClick } of buttons) {
-        const width = buttonWidth(label);
+        const width = this.textWidth(label) + BUTTON.margin;
         this.button({ x: x + width / 2, y: y + 3, width, height: BUTTON.h, look: 'ink', inkBox: true, label, onClick, labelWidth: width });
         x += width + 16;
       }
@@ -209,12 +211,47 @@ export class TeacherHomeScene extends PixelScene {
     const status = this.status;
     if (status) this.drawHelper(status, lines, presses);
     // the manager's piece maker (ft_Y_19) needs no helper: it reads sheets on this laptop
-    if (!this.askingCode) presses({ label: t('teacherHome.sheets'), onClick: () => this.openSheets() });
+    // (with the helper on view it stands under the helper's buttons, above the notes, so a long language's notes never push it off the page)
+    if (!this.askingCode && !status) presses({ label: t('teacherHome.sheets'), onClick: () => this.openSheets() });
     if (status) this.drawCode(right, status);
   }
 
+  /**
+   * How the room's telephone rings for errands from home (ft_Y_17.AC18): each button steps its number round (the count to
+   * ringing until answered, then on), and Try plays one ring of the set length here, so the power user hears it before a
+   * list is sent (d286).
+   */
+  private drawRing(lines: (text: string, color?: number, small?: boolean) => void, presses: (...buttons: { label: string; onClick: () => void }[]) => void): void {
+    const ring = contextOf(this).adminSettings.phoneRing;
+    lines(t('teacherHome.ring'), C.umberDark, true);
+    presses({ label: t('teacherHome.ring.seconds', { n: ring.ringSeconds }), onClick: () => void this.setRing({ ...ring, ringSeconds: nextStep(RING_SECONDS, ring.ringSeconds) }) });
+    presses({ label: t('teacherHome.ring.pause', { n: ring.pauseSeconds }), onClick: () => void this.setRing({ ...ring, pauseSeconds: nextStep(PAUSE_SECONDS, ring.pauseSeconds) }) });
+    presses({ label: ring.rings === 0 ? t('teacherHome.ring.untilAnswered') : t('teacherHome.ring.count', { n: ring.rings }), onClick: () => void this.setRing({ ...ring, rings: nextStep(RING_COUNTS, ring.rings) }) });
+    presses(
+      { label: t('teacherHome.ring.try'), onClick: () => { contextOf(this).soundEffects?.playNotes(ringNotes({ ...ring, rings: 1 })); } },
+      { label: t('teacherHome.ring.done'), onClick: () => { this.ringOpen = false; this.redraw(); } },
+    );
+  }
+
+  /** Keeps the telephone's new ring on this laptop (the device's admin settings) and shows it. */
+  private async setRing(phoneRing: RingPattern): Promise<void> {
+    const context = contextOf(this);
+    try {
+      await context.admin.setPhoneRing(phoneRing);
+      context.adminSettings = { ...context.adminSettings, phoneRing };
+    } catch {
+      this.trouble = t('admin.failed');
+    }
+    if (this.sys.isActive()) this.redraw();
+  }
+
   /** The helper's switch, the pairing code's button and the security log. */
-  private drawHelper(status: HomeStatus, lines: (text: string, color?: number) => void, presses: (...buttons: { label: string; onClick: () => void }[]) => void): void {
+  private drawHelper(status: HomeStatus, lines: (text: string, color?: number, small?: boolean) => void, presses: (...buttons: { label: string; onClick: () => void }[]) => void): void {
+    // the telephone's ring takes the page while it is set
+    if (this.ringOpen) {
+      this.drawRing(lines, presses);
+      return;
+    }
     lines(status.on ? t('teacherHome.on') : t('teacherHome.off'), status.on ? C.ink : C.redDark);
     presses({ label: status.on ? t('teacherHome.turnOff') : t('teacherHome.turnOn'), onClick: () => void this.setHelper(!status.on) });
     if (this.askingCode) {
@@ -229,11 +266,14 @@ export class TeacherHomeScene extends PixelScene {
         } else void this.newCode();
       } });
     }
-    // the question takes the note's lines (a long language would run off the page)
-    if (!this.askingCode) lines(t('teacherHome.plainHttp'), C.umberDark);
+    // the manager's piece maker (ft_Y_19) needs no helper: it reads sheets on this laptop
+    if (!this.askingCode) presses({ label: t('teacherHome.sheets'), onClick: () => this.openSheets() });
+    if (!this.askingCode) presses({ label: t('teacherHome.ring.open'), onClick: () => { this.ringOpen = true; this.redraw(); } });
+    // the question takes the note's lines (a long language would run off the page); the notes are drawn small (`HOME_NOTE_ROWS`)
+    if (!this.askingCode) lines(t('teacherHome.plainHttp'), C.umberDark, true);
     // the security log since the last look (SEC-15): many refused calls mean a device on the network is trying keys
     const look = this.look;
-    if (look && !this.askingCode) lines(t('teacherHome.log', { refused: look.refused, paired: look.paired }), look.refused > 0 ? C.redDark : C.umberDark);
+    if (look && !this.askingCode) lines(t('teacherHome.log', { refused: look.refused, paired: look.paired }), look.refused > 0 ? C.redDark : C.umberDark, true);
   }
 
   /** The right page: the pairing code for the phone, its address under it, and the page opened here. */
@@ -259,7 +299,7 @@ export class TeacherHomeScene extends PixelScene {
       y += this.ruledText(page, y, t('teacherHome.noNetwork'), C.redDark) * REGISTER.row;
     }
     const label = t('teacherHome.openHere');
-    const width = buttonWidth(label);
+    const width = this.textWidth(label) + BUTTON.margin;
     this.button({ x: page.x + width / 2, y: y + 3, width, height: BUTTON.h, look: 'ink', inkBox: true, label, labelWidth: width, onClick: () => this.openHere() });
   }
 

@@ -1,7 +1,7 @@
 // Covers ft_0_02.AC2.
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { MS_PER_MINUTE, NOTE_TICKS, PPQ, barIndexAtTick, buildBars, firstPrintedBar, fullBarTicks, printedBar, msPerBeat, pickupTicks, msToTick, noteLengthOf, tickToMs, ticksPerBar } from './time';
+import { METERS, MS_PER_MINUTE, NOTE_TICKS, PPQ, barIndexAtTick, beamTicks, beatQuarters, pulseTicks, pulsesPerBar, meterName, buildBars, firstPrintedBar, fullBarTicks, printedBar, msPerBeat, pickupTicks, msToTick, noteLengthOf, tickToMs, ticksPerBar } from './time';
 
 describe('ticksPerBar', () => {
   it('computes common meters at 480 ppq', () => {
@@ -9,6 +9,37 @@ describe('ticksPerBar', () => {
     expect(ticksPerBar({ num: 3, den: 4 })).toBe(1440);
     expect(ticksPerBar({ num: 2, den: 4 })).toBe(960);
     expect(ticksPerBar({ num: 6, den: 8 })).toBe(1440);
+  });
+});
+
+describe('pulse and beam group (d332)', () => {
+  it('core_09.AC68 counts the quarter in x/4, the half in 2/2, the eighth in 3/8 and the dotted quarter in compound meters', () => {
+    expect(pulseTicks({ num: 4, den: 4 })).toBe(PPQ);
+    expect(pulseTicks({ num: 3, den: 4 })).toBe(PPQ);
+    expect(pulseTicks({ num: 2, den: 4 })).toBe(PPQ);
+    expect(pulseTicks({ num: 2, den: 2 })).toBe(2 * PPQ);
+    expect(pulseTicks({ num: 3, den: 8 })).toBe(PPQ / 2);
+    expect(pulseTicks({ num: 6, den: 8 })).toBe(1.5 * PPQ);
+    expect(pulseTicks({ num: 9, den: 8 })).toBe(1.5 * PPQ);
+    expect(pulseTicks({ num: 12, den: 8 })).toBe(1.5 * PPQ);
+    expect([2, 3, 2, 3, 4].map((_, i) => pulsesPerBar([{ num: 2, den: 2 }, { num: 3, den: 8 }, { num: 6, den: 8 }, { num: 9, den: 8 }, { num: 12, den: 8 }][i]!))).toEqual([2, 3, 2, 3, 4]);
+    expect(beatQuarters({ num: 6, den: 8 })).toBe(1.5);
+    expect(beatQuarters({ num: 4, den: 4 })).toBe(1);
+  });
+
+  it('core_09.AC68 beams by the quarter in x/4 and 2/2 and by three eighths in x/8', () => {
+    expect(beamTicks({ num: 4, den: 4 })).toBe(PPQ);
+    expect(beamTicks({ num: 2, den: 2 })).toBe(PPQ);
+    for (const num of [3, 6, 9, 12]) expect(beamTicks({ num, den: 8 })).toBe(1.5 * PPQ);
+  });
+
+  it('core_09.AC68 every supported meter holds a whole number of pulses and beam groups in a bar', () => {
+    expect(METERS.map(meterName)).toEqual(['4/4', '3/4', '2/4', '2/2', '3/8', '6/8', '9/8', '12/8']);
+    for (const meter of METERS) {
+      expect(Number.isInteger(ticksPerBar(meter) / pulseTicks(meter))).toBe(true);
+      expect(Number.isInteger(ticksPerBar(meter) / beamTicks(meter))).toBe(true);
+      expect(Number.isInteger(pulseTicks(meter) / (PPQ / 8))).toBe(true);
+    }
   });
 });
 

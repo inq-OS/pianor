@@ -83,7 +83,7 @@ A **1920x1080** screen at **125%** display scaling, the common laptop setting on
 - The sustain pedal (CC 64) arrives over USB (manual: yes; not tried).
 - Edge behaves like Chrome (not tried).
 - **Channel 2 sounds without lighting keys**: remembered from the run, not written down at the time. The game's own notes go out on channel 2 when the admin screen's piano switch is on "EZ-220" (ft_0_07.AC4), so confirm it: with that setting, play a piece preview and check that the keys stay dark and the notes sound, and whether they come late. Needs human.
-- Notes the game sends at a channel volume of 0 (CC 7, which the manual lists as accepted) would light keys without sounding. Untried; it matters for key-light hints (ft_Y_06), see below.
+- Notes the game sends at a channel volume of 0 (CC 7, which the manual lists as accepted) would light keys without sounding. Untried in the notes, though the maintainer recalls the spike page's volume 0 button silencing a lit key (ft_Y_06, slice 5); it matters for key-light hints (ft_Y_06), see below.
 
 ## What the results mean for the design
 
@@ -101,5 +101,5 @@ Measured on the reference laptop in Chrome (tap test, four runs, table above): *
 
 ## Go / no-go for the browser stack
 
-**Proposed: go for Wait mode; the maintainer decides.** Against the proposal in `docs/hardware-test-checklist.md`: Chrome on the reference laptop sees the keyboard (met), every press and release arrives with velocity (met, 158 of 158), it recovers from unplugging without a reload (met), the tap test is steady inside each run (met, spread under 20 ms), and the median is under about 100 ms in three of four runs (one run 129 ms). Edge is not tried. Tempo mode needs calibration (above) before its timing counts.
+**Go** ([d334](decisions/play.md#d334)): the maintainer tested the real keyboard and gave the go. Against the proposal in `docs/hardware-test-checklist.md`: Chrome on the reference laptop sees the keyboard (met), every press and release arrives with velocity (met, 158 of 158), it recovers from unplugging without a reload (met), the tap test is steady inside each run (met, spread under 20 ms), and the median is under about 100 ms in three of four runs (one run 129 ms). Edge is not tried. Tempo mode needs calibration (above) before its timing counts.
 

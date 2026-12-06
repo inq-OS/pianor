@@ -1,0 +1,62 @@
+# How we work (d153)
+
+The measure of all work is what the student plays, not what the process produces (AX-0). Pianor is built by one Claude project, which does everything: engine, core rules, content, a plain first version of every screen, tests, tools, CI, docs and direction. A separate painter project is called in for artwork only ([painter-project.md](architect/painter-project.md)); it repaints how a screen looks, never what it does, and nothing waits on it.
+
+## The barrel
+
+1. **Raise the shortest stave:** every area of the game is kept at a similar level, and the next work is the area that lags most in play, picked with the maintainer when they feel it, not a fixed weekly goal. The levels are at the top of [roadmap.md](architect/roadmap.md). When the maintainer pivots to another area, the work follows; nothing queued is pushed as the current focus.
+2. **Playtest notes show which stave is short:** three lines, what worked, what bored, what broke, kept in the gitignored `private/playtests/` (never committed).
+3. **Process is added only when it hurts:** a step, doc, routine or label only after the same thing broke twice, and then as a test or a script when it can be. A line about how work is done stays only if the painter must know it or it changes what is built or checked. Once a day a sweep runs: one rotating focus (smells and dead content, cost, ergonomics of what was built since), small fixes merged on green CI, game questions to the maintainer; what nobody read or used is deleted, git keeps it.
+
+## Work tags
+
+GitHub issues are for people: the maintainer files bugs, features and change requests there, and the plan for one goes into the docs, never into issue comments; its pull request says `Closes #N`. An agent opens an issue only when told, or for a bug whose fix is not trivial and cannot be done in the work at hand ([file-issue skill](../.claude/skills/file-issue/SKILL.md)). Everything else lives **once**, as a tag in the doc the work belongs to (d116):
+
+```
+TAG[(<release>)]: <what to do, in one or two sentences>. <why, or a link>
+TAG(painter[, <release>]): the same, for how a screen looks
+```
+
+| Tag | Meaning | Taken |
+|---|---|---|
+| `ASAP` | Breaks something now (main is red, the student is stuck, a wrong rule spreads) | Before anything else, issues included |
+| `TODO` | Planned work: a slice of a feature, a bug, a chore, a follow-up | In release order, after the issues of the same release |
+| `NEEDS-HUMAN` | Waits on the maintainer: the real EZ-220, a verdict on a picture, a product answer the axioms do not settle | Never by an agent |
+| `IDEA` | Not planned; worth keeping | Only once it is turned into a `TODO` |
+
+- `<release>` is `R1` to `R5` or `Later`, the same as the issue milestones ([roadmap.md](architect/roadmap.md)); left out, the item takes the release of the doc it sits in. A part of a feature is named by its feature id and slice.
+- Two more tags: `KERI-TODO` (a fact about Keri only the maintainer can tell; never invent it) and `AX-3 provisional:` (a choice made under AX-3, to be reviewed; [axioms.md](axioms.md)).
+- **Where:** a feature's work in its file in `docs/features/` under `## TODO`; a bug or chore in its area's doc (`docs/architecture.md`, `docs/testing.md`, `docs/art-direction.md`, ...); anything else in the closest doc or [roadmap.md](architect/roadmap.md); plans across features in `projects/architect/plans/`, the painter's own notes in `projects/painter/`. A code comment only points at the doc (`TODO(painter, R2) in ft_1_32`).
+- **Done:** the pull request that does the work deletes the tag line and updates the feature's `status`, `completeness` and criteria; never a struck-through line or a "done" note.
+
+```
+- TODO(R2): the following clock's waits kept per bar in the practice log.
+- NEEDS-HUMAN: does a key lit with channel volume 0 stay silent on the EZ-220? Spike button: `npm run spike`.
+```
+
+### Finding work
+
+At the start of a session: the area the maintainer is raising now (the barrel), its `ASAP` tags, the maintainer's open issues, then the `TODO` tags in release order.
+
+```
+git grep -n -E "\b(ASAP|TODO|IDEA)\b[(:]|\bNEEDS-HUMAN:" -- docs projects   # every tag
+git grep -n -E "\bASAP\b[(:]" -- docs projects                       # what is burning
+git grep -n -E "\b(ASAP|TODO)\([^)]*\bR2\)" -- docs projects   # one release
+git grep -n -E "\b(ASAP|TODO)\(painter" -- docs projects              # the painter's work
+```
+
+The `NEEDS-HUMAN` items on one page: `npm run human:board` groups them by what they need and writes `test-logs/board/human.html`, published to the same private Artifact whenever a tag is added or removed. The board is only a view; the tag stays the one place the item lives.
+
+## Merging
+
+A pull request merges once its checks pass; none waits for the maintainer's approval (d166), and the thread that opened it sets `gh pr merge --auto --squash` at creation, package files included. The only labels that do something are `ci:e2e` and `ci:visual`, which ask CI for the end-to-end tests of the affected areas or the screenshot tests.
+
+- **Docs only** (`docs/`, `projects/`; no code, content, `.github/`, `.claude/`, `CLAUDE.md` or package files): once `npm run docs:check` passes; the maintainer is told in one line.
+- **Code:** one fresh `reviewer` agent (`.claude/agents/reviewer.md`) runs on the head and what it finds is fixed (a new head gets a new run); it merges once the last run says `VERDICT: APPROVE`, CI is green on that head and no review thread is open.
+- **Save changes** (`[save]` in the title, the `save-format-bump` skill): as code, and CI green with the end-to-end tests (`ci:e2e`) too.
+- **Pictures** (a painter pull request): once CI is green and the art review has run (`art-review` skill); the maintainer's taste comes back as a later pull request, not as a gate.
+- **Sensitive paths** (`.github/`, `.claude/`, `CLAUDE.md`, `package.json`, `package-lock.json`, `.npmrc`): as code; the maintainer is told in one line what changed.
+
+## TODO
+
+- TODO(R2): a `todo` script in `package.json` that lists the tags by release.

@@ -1,7 +1,7 @@
-// Covers ft_Y_06.AC1, ft_Y_06.AC2, ft_Y_06.AC3, ft_Y_06.AC5: the key-light hint, its two settings and its cost.
+// Covers ft_Y_06.AC1, ft_Y_06.AC2, ft_Y_06.AC3, ft_Y_06.AC5, ft_Y_06.AC10, ft_Y_06.AC14: the key-light hint, its two settings and its cost.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { LITTLE_STEPS, addPlayer, clickAndRedraw, clickButton, clickToolbar, expectNoErrors, goToMainMenu, leaveRoom, openGame, openPiece, openSettings, pickProfile, playWithVirtualPiano, playerName, sceneButton, toScoreScreen, waitForScene } from './helpers';
+import { LITTLE_STEPS, addPlayer, clickAndRedraw, profileButton, sceneTexts, clickButton, clickToolbar, expectNoErrors, goToMainMenu, leaveRoom, openGame, openPiece, openSettings, pickProfile, playWithVirtualPiano, playerName, sceneButton, toScoreScreen, waitForScene } from './helpers';
 
 /** The settings screen's buttons in the order it makes them: the key lights are the fifth row of the first page. */
 const KEY_LIGHTS = 8;
@@ -96,6 +96,171 @@ test.describe('key-light hints (ft_Y_06)', () => {
     });
     expect(last).toMatchObject({ helps: ['litKey'], litKeyLate: true });
     await expect.poll(() => litKeys(page)).toEqual([]);
+    expectNoErrors(errors);
+  });
+
+  test('ft_Y_06.AC10 with an acoustic piano chosen the settings have no key-light rows and no key is lit, whatever the player switched on', async ({ page }) => {
+    const errors = await openGame(page);
+    const buttonCount = async () => page.evaluate(() => (window.__game.scene.getScene('settings').buttons as unknown[]).length);
+    await openSettings(page);
+    const withLights = await buttonCount();
+    await page.evaluate(() => { window.__game.registry.get('context').adminSettings = { ...window.__game.registry.get('context').adminSettings, keyboard: 'acoustic' }; });
+    await page.evaluate(() => (window.__game.scene.getScene('settings') as unknown as { scene: { restart(): void } }).scene.restart());
+    await expect.poll(buttonCount).toBe(withLights - 2);
+    // the switch is the player's own, and stays on; the device still lights nothing
+    await openGame(page);
+    await page.evaluate(() => { window.__game.registry.get('context').adminSettings = { ...window.__game.registry.get('context').adminSettings, keyboard: 'acoustic' }; });
+    await practiseWithLights(page, 0);
+    await press(page, 61);
+    expect(await litKeys(page)).toEqual([]);
+    expectNoErrors(errors);
+  });
+
+  test('ft_Y_06.AC7 ft_Y_06.AC8 a learning run lights no key until the teacher offers it, and a standalone run always does', async ({ page }) => {
+    test.slow();
+    const errors = await openGame(page, '?learn=1');
+    await page.evaluate(() => window.__game.registry.get('context').profiles.updateKeyLights({ enabled: true, afterWrong: 0 }));
+    await page.evaluate(() => window.__game.registry.get('context').keyboardSwitch.toggle());
+    const learning = () => page.evaluate(() => (window.__game.scene.getScenes(true)[0] as unknown as { scene: { start(key: string, data: unknown): void } }).scene.start('practice', { chartId: 'little-steps', learn: true }));
+    await learning();
+    await waitForScene(page, 'practice');
+    await page.waitForTimeout(600);
+    expect(await litKeys(page)).toEqual([]); // no policy: not offered
+    await page.evaluate(async () => {
+      const profiles = window.__game.registry.get('context').profiles;
+      const curriculum = await profiles.curriculumOf(profiles.profile.id);
+      await profiles.saveCurriculum(profiles.profile.id, { ...(curriculum ?? { base: 85, pieces: [], calendar: [] }), keyLights: { allow: true } });
+    });
+    await learning();
+    await expect.poll(() => litKeys(page)).toEqual([LITTLE_STEPS[0]]);
+    expectNoErrors(errors);
+  });
+
+  test('ft_Y_06.AC9 the sanctuary offers the light after the wrong presses in the bar, carried across the run a wrong key ends', async ({ page }) => {
+    test.slow();
+    const errors = await openGame(page, '?learn=1&device=virtual');
+    await page.evaluate(() => window.__game.registry.get('context').profiles.updateKeyLights({ enabled: true, afterWrong: 0 }));
+    await page.evaluate(() => window.__game.registry.get('context').keyboardSwitch.toggle());
+    await page.evaluate(async () => {
+      const profiles = window.__game.registry.get('context').profiles;
+      const curriculum = await profiles.curriculumOf(profiles.profile.id);
+      await profiles.saveCurriculum(profiles.profile.id, { ...(curriculum ?? { base: 85, pieces: [], calendar: [] }), keyLights: { sanctuary: { after: 2, unit: 'bar' } } });
+    });
+    await page.evaluate(() => (window.__game.scene.getScenes(true)[0] as unknown as { scene: { start(key: string, data: unknown): void } }).scene.start('practice', { chartId: 'little-steps', learn: true }));
+    await waitForScene(page, 'practice');
+    await page.waitForTimeout(600);
+    expect(await litKeys(page)).toEqual([]);
+    await press(page, 61);
+    // a wrong key stops a learning run, which starts again with the count carried
+    await expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('practice') as unknown as { startData: { sanctuary?: { wrong: number } } }).startData.sanctuary?.wrong)).toBe(1);
+    expect(await litKeys(page)).toEqual([]);
+    await press(page, 61);
+    await expect.poll(() => litKeys(page)).toEqual([LITTLE_STEPS[0]]);
+    expectNoErrors(errors);
+  });
+
+  test('ft_Y_06.AC13 the practice bubble carries a key-light switch that turns the hint off and on, and none with an acoustic piano', async ({ page }) => {
+    const errors = await openGame(page, '?device=virtual');
+    await practiseWithLights(page, 0);
+    const item = () => page.evaluate(() => {
+      const options = (window.__game.scene.getScene('practice') as unknown as { bubbleOptions(): ({ label: string; active?: boolean; menu?: { items(): { label: string }[] } } | null)[] }).bubbleOptions();
+      const hit = options.flatMap((o) => (o?.menu ? o.menu.items() : [o])).find((o) => o?.label === 'Light the next key') ?? null;
+      return hit === null ? null : { active: (hit as { active?: boolean }).active === true };
+    });
+    const press = () => page.evaluate(() => {
+      const options = (window.__game.scene.getScene('practice') as unknown as { bubbleOptions(): ({ label: string; onClick?: () => void; onPick?: () => void; menu?: { items(): { label: string; onPick?: () => void }[] } } | null)[] }).bubbleOptions();
+      const hit = options.flatMap((o) => (o?.menu ? o.menu.items() : [o])).find((o) => o?.label === 'Light the next key');
+      const fire = hit as { onPick?: () => void; onClick?: () => void } | undefined;
+      (fire?.onPick ?? fire?.onClick)?.();
+    });
+    await expect.poll(() => litKeys(page)).toEqual([LITTLE_STEPS[0]]);
+    expect(await item()).toEqual({ active: true });
+    await press();
+    await expect.poll(() => litKeys(page)).toEqual([]);
+    expect(await item()).toEqual({ active: false });
+    await press();
+    await expect.poll(() => litKeys(page)).toEqual([LITTLE_STEPS[0]]);
+    expect(await item()).toEqual({ active: true });
+    // with an acoustic piano chosen the switch is not there
+    await page.evaluate(() => { window.__game.registry.get('context').adminSettings = { ...window.__game.registry.get('context').adminSettings, keyboard: 'acoustic' }; });
+    expect(await item()).toBeNull();
+    expectNoErrors(errors);
+  });
+});
+
+/** The teacher's screen for the active player, behind her password (pianor by default). */
+async function openTeacher(page: Page): Promise<void> {
+  await goToMainMenu(page);
+  await clickButton(page, 'profiles', await profileButton(page, 'Teacher'));
+  await waitForScene(page, 'teacherGate');
+  await page.keyboard.type('pianor');
+  await page.keyboard.press('Enter');
+  await waitForScene(page, 'teacher');
+}
+
+test.describe("the teacher's key-light page (ft_Y_06 slice 4)", () => {
+  test('ft_Y_06.AC14 the teacher offers the light, narrows it, sets the sanctuary and marks a piece: every press shows, Save keeps it', async ({ page }) => {
+    const errors = await openGame(page);
+    // two pieces on the player's curriculum, for the pieces' list
+    const ids = await page.evaluate(async () => {
+      const { profiles, pieces } = window.__game.registry.get('context');
+      const two = (pieces.list() as { chart: { id: string } }[]).slice(0, 2).map((p) => p.chart.id);
+      await profiles.saveCurriculum(profiles.profile.id, { base: 85, pieces: two.map((piece: string) => ({ piece, deadline: '2999-01-01', priority: 5 })), calendar: [] });
+      return two;
+    });
+    await openTeacher(page);
+    await expect.poll(() => sceneButton(page, 'teacher', 'Key lights')).toBeGreaterThan(-1);
+    await clickButton(page, 'teacher', await sceneButton(page, 'teacher', 'Key lights'));
+    await waitForScene(page, 'teacherKeyLights');
+    // nothing set: not offered, every character, any level, no sanctuary, no piece marked
+    await expect.poll(() => sceneTexts(page, 'teacherKeyLights')).toEqual(expect.arrayContaining(['Offered', 'no', 'all', 'any, now 1', 'off', 'none set']));
+    const saved = () => page.evaluate(async () => {
+      const { profiles } = window.__game.registry.get('context');
+      return ((await profiles.curriculumOf(profiles.profile.id)) as { keyLights?: unknown }).keyLights;
+    });
+    const press = async (label: string) => clickButton(page, 'teacherKeyLights', await sceneButton(page, 'teacherKeyLights', label));
+    await press('Yes');
+    await press('Fisherman');
+    await press('-1');
+    await expect.poll(() => sceneTexts(page, 'teacherKeyLights')).toEqual(expect.arrayContaining(['yes', 'Oak spirit', '1, now 1', 'Not saved yet']));
+    expect(await saved()).toBeUndefined();
+    // the sanctuary's -1 is the second on the page: the level's comes first
+    const sanctuaryUp = await page.evaluate(() => (window.__game.scene.getScene('teacherKeyLights').buttons as { options: { label: string } }[])
+      .flatMap((b, i) => (b.options.label === '+1' ? [i] : []))[1]!);
+    await clickButton(page, 'teacherKeyLights', sanctuaryUp);
+    await clickButton(page, 'teacherKeyLights', sanctuaryUp);
+    await press('Piece');
+    await expect.poll(() => sceneTexts(page, 'teacherKeyLights')).toContain('2 ✗ a piece');
+    await page.screenshot({ path: 'test-results/teacher-key-lights.png' });
+    // the pieces: the first allowed
+    await press('Choose');
+    await expect.poll(() => sceneTexts(page, 'teacherKeyLights')).toContain('Key lights per piece');
+    await press('✓');
+    // the first piece's mark: a ✓ written as its value as well as on its button
+    await expect.poll(async () => (await sceneTexts(page, 'teacherKeyLights')).filter((text) => text === '✓').length).toBe(3);
+    await page.screenshot({ path: 'test-results/teacher-key-lights-pieces.png' });
+    await clickToolbar(page, 'back');
+    await expect.poll(() => sceneTexts(page, 'teacherKeyLights')).toContain('1 ✓ 0 ✗');
+    await press('Save');
+    await expect.poll(saved).toEqual({ allow: true, characters: ['puuvaim'], maxLevel: 1, pieces: { [ids[0]!]: 'allow' }, sanctuary: { after: 2, unit: 'piece' } });
+    // Back with something not saved says so first, and leaves without saving on a second press
+    await press('No');
+    await clickToolbar(page, 'back');
+    await expect.poll(() => sceneTexts(page, 'teacherKeyLights')).toContain('Not saved. Back again leaves without saving.');
+    await clickToolbar(page, 'back');
+    await waitForScene(page, 'teacher');
+    expect(await saved()).toMatchObject({ allow: true });
+    expectNoErrors(errors);
+  });
+
+  test('ft_Y_06.AC10 with an acoustic piano chosen the teacher has no key-light button and the page cannot open', async ({ page }) => {
+    const errors = await openGame(page);
+    await page.evaluate(() => { window.__game.registry.get('context').adminSettings = { ...window.__game.registry.get('context').adminSettings, keyboard: 'acoustic' }; });
+    await openTeacher(page);
+    await expect.poll(() => sceneButton(page, 'teacher', 'Characters')).toBeGreaterThan(-1);
+    expect(await sceneButton(page, 'teacher', 'Key lights')).toBe(-1);
+    await page.evaluate(() => (window.__game.scene.getScene('teacher') as unknown as { scene: { start(key: string, data: unknown): void } }).scene.start('teacherKeyLights', { player: window.__game.registry.get('context').profiles.profile.id }));
+    await waitForScene(page, 'teacher');
     expectNoErrors(errors);
   });
 });

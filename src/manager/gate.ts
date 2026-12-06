@@ -3,7 +3,7 @@
  * marks its own browser tab just before it opens the page, and the new tab starts with a copy of that tab's session
  * storage. A tab opened any other way (a bookmark, a typed address) has no mark and shows only where to open the page from.
  * AX-3 provisional: the mark keeps a student from stumbling on the page; the queue's calls stay on the laptop itself
- * (loopback only) whatever the page shows. TODO(architect, Later) in ft_Y_19.
+ * (loopback only) whatever the page shows. TODO(Later) in ft_Y_19.
  */
 export const MANAGER_OPEN = 'pianor.manager.open';
 /** How long a mark lasts: a long evening of photographing a book. */

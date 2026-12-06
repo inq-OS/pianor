@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "id": "first-steps",
+  "version": 1,
+  "fit": { "ages": [5, 12], "levels": [1, 3], "weeks": 4, "goal": "reading" },
+  "nodes": [
+    { "id": "stage-1", "kind": "group" },
+    { "id": "stage-2", "kind": "group" },
+    { "id": "pebble-hop", "kind": "piece", "ref": "pebble-hop", "group": "stage-1" },
+    { "id": "chord-steps", "kind": "piece", "ref": "chord-steps", "group": "stage-1" },
+    { "id": "half-step", "kind": "lesson", "ref": "half-step", "group": "stage-1" },
+    { "id": "whole-step", "kind": "lesson", "ref": "whole-step", "group": "stage-2" },
+    { "id": "cave-rumble", "kind": "piece", "ref": "cave-rumble", "group": "stage-2" },
+    { "id": "steps-review", "kind": "review", "group": "stage-2" },
+    { "id": "first-month", "kind": "milestone", "prize": "road-compass" }
+  ],
+  "links": [
+    { "from": "pebble-hop", "to": "chord-steps", "kind": "needs" },
+    { "from": "stage-1", "to": "stage-2", "kind": "needs" },
+    { "from": "whole-step", "to": "cave-rumble", "kind": "needs", "test": "steps-test" },
+    { "from": "stage-2", "to": "first-month", "kind": "needs" }
+  ]
+}

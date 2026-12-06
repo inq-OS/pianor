@@ -2,7 +2,7 @@
  * `npm run piece:board`: the review board page for the draft pieces (ft_0_11.AC3). Only wiring: the arguments, the files and
  * the terminal; the board itself is `board.ts`, tested on its own.
  *
- *   npm run piece:board                       write test-logs/board/index.html (the page a thread publishes)
+ *   npm run piece:board                       write test-logs/board/index.html (the page that is published)
  *   npm run piece:board -- --out <file>       write it elsewhere
  *   npm run piece:board -- --apply <picks>    record the maintainer's picks (a JSON file read from the board)
  */

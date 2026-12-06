@@ -1,8 +1,6 @@
 # The painter project: instructions
 
-For the painter role (d153), which paints Pianor's screens in the agreed MI2-like style. These instructions live in the architect's folder because the architect keeps this page true.
-
-**Status: running.** Nothing here gives a label, a routine or a right to merge.
+The painter is called in for artwork (d153): it paints Pianor's screens in the agreed MI2-like style, and nothing else waits on it.
 
 ## 1. What the project is for
 
@@ -18,7 +16,7 @@ One project for the look of the game: every screen painted in one manner, the on
 | the build step `tools/vite-keri.ts` and the tool `tools/art/` | the save format, content schemas, dependencies |
 | the world model's looks (roof, wall, landmark entries in `content/world/keri.json`) | the world model's places and its schema (d108): measured, never moved to suit a picture |
 
-A change on the right side goes to the builder or the architect as a tag in the feature file (d153).
+A change on the right side is a `TODO` tag in the feature file (d222).
 
 ## 3. Read first, in this order
 
@@ -42,7 +40,7 @@ For a small change (one thing in a picture already shown: `paint-a-scene` sectio
 7. **No shadow or vignette laid over a picture**, in any scene.
 8. **Look and measure before you show:** `npm run art:render` writes a picture to a PNG without starting the game; `npm run art:check` measures it against the rules that have numbers (colour runs, clouds) and draws the stage-set lines over it; a browser screenshot shows it in the game. Nobody can judge a picture from its code, and the numbers do not say whether it is good.
 9. **Checks:** `npm run check` before a push (CI runs `check:ci`); the end-to-end areas of the screen (`npm run test:e2e:affected`). A repainted screen changes its screenshot baseline: make the new one (`--update-snapshots` on the visual area, or the "Update screenshot baselines" workflow) and say so in the pull request, where the maintainer looks at it.
-10. **Merge:** only on the maintainer's word. Art is taste; a green check is not a verdict.
+10. **Merge:** by [how-we-work.md](../how-we-work.md#merging) (Pictures): the art review runs first, and the maintainer's taste comes back as a later pull request.
 11. **Helpers:** subagents are allowed; choose each one's model by how hard its task is, never the largest by habit.
 12. **Explain app and web matters briefly** (what, why, where). The game is laid out for a modest laptop at 1920 x 1080.
 
@@ -50,21 +48,13 @@ For a small change (one thing in a picture already shown: `paint-a-scene` sectio
 
 The painter's material stays outside git by design, studied locally in the gitignored `private/painter/`: the MI2 and MI3 reference atlas that `refcat.py` reads, the reference photographs of Keri and the photo map, every scene's sketches, passes and review sheets, and the kit sheets.
 
-From the maintainer, in the project's chat: a screen to paint, a verdict on a picture, photographs. The painter has no dispatch label and no routine today; other projects hand it work as `TODO(painter)` tags in the docs ([todo-tags.md](../automation/todo-tags.md), d116) or a line in a pull request; there are no mailboxes (d153). If the maintainer's issues should reach it later, the architect proposes a label (`agent:painter`) and the maintainer decides; until then an art issue stays with the project that has it, with a `TODO(painter)` tag.
+From the maintainer, in the project's chat: a screen to paint, a verdict on a picture, photographs; the rest is the `TODO(painter)` tags (`git grep -n -E "\b(ASAP|TODO)\(painter" -- docs projects`, [how-we-work.md](../how-we-work.md)). Follow-ups and findings are tag lines too, never a GitHub issue unless the maintainer says so.
 
-The painter's notes are in `projects/painter/` ([README](../../projects/painter/README.md)).
+The painter's notes are in `projects/painter/`: the [artist's notes](../../projects/painter/artists-notes/README.md), the house recipe for each thing that turns up in more than one picture, read before painting the thing (the `artists-notes` skill), and the [vocabulary](../../projects/painter/vocabulary/README.md), where each picture the maintainer drops is written down in words (the `study-a-picture` skill; pictures never enter git). Any reference picture is found by a word: [atlas-words.md](../../projects/painter/vocabulary/atlas-words.md).
 
-## 6. Setting the project up (the maintainer, by hand)
+Screenshots of a scene: run the dev server on a fixed port (`npx vite --port 5181 --strictPort`), wait until the piano samples have loaded, start a scene by its key with its data (as `tests/e2e/helpers.ts` does) and take the screenshot.
 
-1. Create the Claude project "Pianor - painter" with the Pianor repository.
-2. **Project instructions**, to paste:
-
-   > You are the painter of Pianor. Read `CLAUDE.md`, then `docs/architect/painter-project.md` and `docs/art-direction.md`, before any work. You own how screens look, never what they do. Scaffold and wait for the maintainer's input; never invent what must come from the maintainer. Every picture is shown to the maintainer before it is done. Reference pictures stay out of git. Notes go through a docs-only pull request, never straight to `main`.
-
-3. **Network:** the environment must allow `kenney.nl` and `opengameart.org` for free packs, and the Maa- ja Ruumiamet hosts for the orthophoto.
-4. **References:** the painter needs the reference pictures in `private/painter/` (studied locally, never committed). Without them the painter has the rules but not the pictures they came from.
-
-## 7. The first job: every existing screen in the agreed manner
+## 6. The first job: every existing screen in the agreed manner
 
 The next work is to overhaul all existing screens to the agreed MI2-like style. It is its own work.
 
@@ -79,27 +69,27 @@ The next work is to overhaul all existing screens to the agreed MI2-like style. 
 | Admin | `admin`, `adminGate`, `adminPassword` | plain | probably none: a parent's tool, not the student's world |
 | Dev only | `staff-demo`, `art-demo` | plain | none |
 
-The groups are the architect's reading of the code, not a decision. **The painter's first step is its own inventory:** a screenshot of every screen as it is today, in one sheet, with a proposal per group, for the maintainer to mark.
+The groups are a reading of the code, not a decision. **The painter's first step is its own inventory:** a screenshot of every screen as it is today, in one sheet, with a proposal per group, for the maintainer to mark.
 
 ### To ask the maintainer before painting
 
-Question 3 (the actions) is answered: [ft_1_20](../features/ft_1_20-action-and-inventory-strip.md), [d282](../decisions/game.md#d282); the painter draws the bubble, the strip, the backpack and their pictures, the builder their functions. Question 5 is being answered scene by scene (the docks, the crossroads, the garden). The painter's time goes to new scenes and their kit; the staff screens and the lists have only the warm wood (d118).
+Question 3 (the actions) is answered: [ft_1_20](../features/ft_1_20-action-and-inventory-strip.md), [d282](../decisions/game.md#d282); the painter draws the bubble, the strip, the backpack and their pictures, the architect their functions. Question 5 is being answered scene by scene (the docks, the crossroads, the garden). The painter's time goes to new scenes and their kit; the staff screens and the lists have only the warm wood (d118).
 
-- TODO(painter, R2): the inventory sheet (a screenshot of every screen as it is today, with a proposal per group), then the maintainer's answers to: (1) which groups get a painted picture and which only a painted frame, ground and buttons; (2) the manner of the next interior (one small trial of each side by side, art-direction.md section 3); (6) the order. The architect's proposal for the order: the kit every screen shares on one trial screen (the menu); then the screens the student sees most, by play order (profiles, menu, pieces, practice's frame, results); then places; then the rest.
+- TODO(painter, R2): the inventory sheet (a screenshot of every screen as it is today, with a proposal per group), then the maintainer's answers to: (1) which groups get a painted picture and which only a painted frame, ground and buttons; (2) the manner of the next interior (one small trial of each side by side, art-direction.md section 3); (6) the order. The proposed order: the kit every screen shares on one trial screen (the menu); then the screens the student sees most, by play order (profiles, menu, pieces, practice's frame, results); then places; then the rest.
 
 ### What the code needs before many screens are painted
 
-| Need | State (architect) |
+| Need | State |
 |---|---|
-| One drawing, four palettes, packed once | Not possible as hoped: the hours differ in their pixels (shadows, lit sides), not only in palette. Five pictures now take 6.6 MB of a 7.1 MB game file, all loaded at start-up. The cut is to load them per picture and hour instead: `TODO(builder, R2)` in ft_1_24 |
+| One drawing, four palettes, packed once | Not possible as hoped: the hours differ in their pixels (shadows, lit sides), not only in palette. Five pictures now take 6.6 MB of a 7.1 MB game file, all loaded at start-up. The cut is to load them per picture and hour instead: `TODO(R2)` in ft_1_24 |
 | `art:render`, `art:check` and the rules' test learn each new picture | Holds: `tools/art/pictureRules.test.ts` fails for a picture the build paints that is not in `tools/art/pictures.ts` |
-| A lint rule that keeps painting code free of Phaser and the DOM | TODO(builder, R2): a `no-restricted-imports` and `no-restricted-globals` block in `eslint.config.js` for `src/game/ui/pixel/paint/`, `src/game/ui/pixel/keri/` and `src/core/layout/` (no `phaser`, no DOM globals), as `src/core/` has. They hold today by convention (none imports either) and are 13,500 lines and growing; the build paints them in Node, where a slip only shows as a failed build |
+| A lint rule that keeps painting code free of Phaser and the DOM | TODO(R2): a `no-restricted-imports` and `no-restricted-globals` block in `eslint.config.js` for `src/game/ui/pixel/paint/`, `src/game/ui/pixel/keri/` and `src/core/layout/` (no `phaser`, no DOM globals), as `src/core/` has. They hold today by convention (none imports either) and are 13,500 lines and growing; the build paints them in Node, where a slip only shows as a failed build |
 | Screenshot baselines for each repainted screen | The maintainer's look in the pull request: `projects/painter/notes/interface.md` |
 | A shared palette for interfaces | Done: one warm palette for every screen (d118); outdoors `keriPalette.ts` (d123) |
 
 A URL switch that opens a scene directly is not needed: `npm run art:render` shows any picture outside the game.
 
-## 8. Known open ends handed over
+## 7. Open ends
 
 - TODO(painter, R2): the maintainer's verdict on the clean-sheet clouds (d111), if the scenes painted since do not already carry it.
 - TODO(painter, R2): try the MIT library pixelfx (github.com/patch-gg/pixelfx: 244 pixel effects written as code, among them fireflies, rain, fog, snow, ripples, drips, a candle and a campfire, birds, butterflies and a fish school) for the moving life of a place (`keri/roomLife.ts`, `keri/portBoats.ts`): one effect ported to the shared palette (rule 9) and the 640 x 360 grid, held to the art rules, a row in `docs/assets.md` for the credit; keep it only if it beats what the painter draws and adds no light laid over the picture. Its loop (render a contact sheet, look, refine) is ours already.

@@ -1,9 +1,27 @@
+import lessonBookJson from '../../content/curricula/lesson-book.json';
+import testsJson from '../../content/curricula/tests.json';
 import catalogJson from '../../content/lessons/catalog.json';
+import recallJson from '../../content/curriculum/recall.json';
+import knowledgeJson from '../../content/curriculum/knowledge.json';
+import skillsJson from '../../content/curriculum/skills.json';
+import trainerTopicsJson from '../../content/curriculum/trainer-topics.json';
+import pieceTopicsJson from '../../content/curriculum/piece-topics.json';
 import halfStep from '../../content/lessons/half-step.json';
 import majorScale from '../../content/lessons/major-scale.json';
 import wholeStep from '../../content/lessons/whole-step.json';
 import { loadCatalog } from '../core/lessons/catalog';
-import { loadLessons } from '../core/lessons/lesson';
+import { lessonTopicGraph, loadLessons } from '../core/lessons/lesson';
+import { lessonSourceSchema } from '../core/lessons/source';
+import { resolveLesson, shortForm } from '../core/lessons/variant';
+import { isTeacherCard } from '../core/recall/teacherCards';
+import type { RecallCard } from '../core/recall/cards';
+import { loadKnowledgeRules } from '../core/knowledge/skills';
+import { loadTrainerTopics } from '../core/knowledge/trainerTopics';
+import { loadPieceTopics, PieceTopicCache } from '../core/knowledge/pieceTopics';
+import { loadPlan, loadTestSpecs } from '../core/plans/plan';
+import { lessonGenerators } from '../core/plans/testRun';
+import { recallCredit } from '../core/recall/credit';
+import { loadRecallConfig } from '../core/recall/recall';
 import { isStringKey } from '../core/text/strings';
 
 /**
@@ -12,3 +30,41 @@ import { isStringKey } from '../core/text/strings';
  */
 export const LESSON_CATALOG = loadCatalog(catalogJson);
 export const LESSONS = loadLessons([halfStep, wholeStep, majorScale], LESSON_CATALOG, isStringKey);
+/** The shipped lessons' sources in format 2 (core_17), by id. */
+export const LESSON_SOURCES = new Map([halfStep, wholeStep, majorScale].map((json) => {
+  const source = lessonSourceSchema.parse(json);
+  return [source.id, source] as const;
+}));
+
+/**
+ * The notes of the short form of a card's lesson (core_17 rule 6), as a student sees it: what Kiur plays after a missed
+ * card (ft_1_46 rule 3). A lesson card is named `<lesson>#...`; a teacher's card has no lesson, so none (its words would be
+ * the teacher's, never Kiur's, d326).
+ */
+export function shortFormNotes(card: RecallCard): readonly number[] | null {
+  if (isTeacherCard(card)) return null;
+  const source = LESSON_SOURCES.get(card.id.split('#')[0] ?? '');
+  if (!source) return null;
+  const notes = shortForm(resolveLesson(source, [], { role: 'student' })).flatMap((b) => (b.type === 'staff' ? b.notes : []));
+  return notes.length > 0 ? notes : null;
+}
+
+/** The topic graph of the catalog and the lessons (core_14 rule 1), checked for loops and unknown ids as the lessons load. */
+export const TOPIC_GRAPH = lessonTopicGraph(LESSON_CATALOG, LESSONS);
+/** The topics a trainer round counts for, by its setting (core_14 rule 2). */
+export const TRAINER_TOPICS = loadTrainerTopics(trainerTopicsJson, TOPIC_GRAPH.topics);
+/** The topics a piece's bars count for, by what the piece analysis finds in them (core_14 rule 2), found once per piece version. */
+export const PIECE_TOPICS = loadPieceTopics(pieceTopicsJson, TOPIC_GRAPH.topics);
+export const PIECE_BAR_TOPICS = new PieceTopicCache(PIECE_TOPICS);
+/** The lesson book's tree as a plan (core_16, d305): the road over it suggests the next lesson. Every lesson it names is written. */
+/** The shipped test specs (core_16 slice 3), each drawing from topics the graph knows. */
+export const TEST_SPECS = loadTestSpecs(testsJson, TOPIC_GRAPH.topics);
+/** Each topic's item generator for a test: the check items of the lesson that teaches it. */
+export const TEST_GENERATORS = lessonGenerators(LESSONS);
+export const LESSON_BOOK_PLAN = loadPlan(lessonBookJson, { lessons: new Set(LESSONS.map((l) => l.id)), tests: new Set(TEST_SPECS.map((t) => t.id)) });
+/** The recall numbers (core_15): cards a day, the recall target, the first review's delay and the rating's factors. */
+export const RECALL_CONFIG = loadRecallConfig(recallJson);
+/** The credit a record gives the recall cards its topics encompass (core_15 rule 4), from the graph's links. */
+export const RECALL_CREDIT = recallCredit(TOPIC_GRAPH.encompasses, RECALL_CONFIG);
+/** The mastery ladder and the skill axes (core_14 rules 3 and 5): what the knowledge document keeps raised as evidence comes. */
+export const KNOWLEDGE_RULES = loadKnowledgeRules(knowledgeJson, skillsJson, [...TOPIC_GRAPH.topics], LESSONS);

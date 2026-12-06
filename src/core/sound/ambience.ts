@@ -34,7 +34,7 @@ export function ambientPlace(sceneKey: string): AmbientPlace | null {
   return null;
 }
 
-// AX-3 provisional: the levels below are the agent's and wait for the maintainer's ear (ft_1_40 AC6). TODO(architect, R2) in ft_1_40
+// AX-3 provisional: the levels below are the agent's and wait for the maintainer's ear (ft_1_40 AC6). TODO(R2) in ft_1_40
 /** The wind's loudness out in the open at each wind of the day (calm, breeze, wind, storm). */
 const OPEN_WIND: readonly number[] = [0.15, 0.4, 0.7, 1];
 /** The far sea from the knoll at each wind: barely there on a calm day. */

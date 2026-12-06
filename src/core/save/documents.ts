@@ -1,23 +1,28 @@
 /**
- * The four save documents of a player (core_11; d136; contract A.2): `profile`, `practiceLog`, `world` and
- * `curriculum`, each with its own `schemaVersion` (starting at 1), its own frozen migration steps and golden fixtures
+ * The five save documents of a player (core_11; d136; contract A.2): `profile`, `practiceLog`, `world`, `curriculum` and
+ * `knowledge` (core_14, d325), each with its own `schemaVersion` (starting at 1), its own frozen migration steps and golden fixtures
  * (`tests/fixtures/saves/documents/`). The repository (`src/core/progression/repository.ts`) reads and writes them, one
  * key each, through `KeyValueStore`. Pure: no storage here.
  */
 import { z } from 'zod';
+import { storedDaySchema } from '../contracts';
 import type { Curriculum } from '../curriculum/curriculum';
 import type { WorldState } from '../island/worldState';
 import { formatIssues } from '../issues';
+import { SANCTUARY_AFTER } from '../lighting/keyLightPolicy';
+import { emptyKnowledge, knowledgeSchema, type Knowledge } from '../knowledge/knowledge';
+import { assignmentSchema, curriculumPlanSchema } from '../plans/assignment';
 import { profileAfterRecord17, validateProfile } from '../progression/migrate';
 import { practiceLogSchema, type PracticeLog } from '../progression/practiceLog';
 import { PROFILE_SCHEMA_VERSION, type ProfileData } from '../progression/profile';
 import { upgradeToCurrent } from '../upgrade';
-import type { SaveDocument, SaveDocumentName } from './document';
+import { emptyStudio, studioSchema, type Studio } from '../studio/studio';
+import type { InstallDocumentName, SaveDocument, SaveDocumentName } from './document';
 
 export type { SaveDocument, SaveDocumentName } from './document';
 
 /** Every document, in the order they are written and exported. */
-export const SAVE_DOCUMENT_NAMES: readonly SaveDocumentName[] = ['profile', 'practiceLog', 'world', 'curriculum'];
+export const SAVE_DOCUMENT_NAMES: readonly SaveDocumentName[] = ['profile', 'practiceLog', 'world', 'curriculum', 'knowledge'];
 
 /** A stored document that cannot be read: not JSON, not valid, or from a newer game. Old data never throws. */
 export class SaveDocumentError extends Error {}
@@ -27,7 +32,7 @@ type Migration = SaveDocument<unknown>['migrations'][number];
 
 /** Builds a document from its version, its steps and a validator of the current shape. */
 function document<T>(
-  name: SaveDocumentName,
+  name: SaveDocumentName | InstallDocumentName,
   schemaVersion: number,
   migrations: readonly Migration[],
   empty: () => T,
@@ -63,7 +68,7 @@ function document<T>(
   return self;
 }
 
-function check<S extends z.ZodType>(name: SaveDocumentName, schema: S, value: unknown): z.infer<S> {
+function check<S extends z.ZodType>(name: SaveDocumentName | InstallDocumentName, schema: S, value: unknown): z.infer<S> {
   const result = schema.safeParse(value);
   if (!result.success) throw new SaveDocumentError(`${name}: ${formatIssues(result.error).join('; ')}`);
   return result.data;
@@ -109,7 +114,7 @@ export const practiceLogDocument: SaveDocument<PracticeLog> = document<PracticeL
   'practiceLog', 1, [], () => ({ bars: [] }), (value) => check('practiceLog', practiceLogSchema, value),
 );
 
-const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'a day is YYYY-MM-DD');
+const day = storedDaySchema;
 
 const worldStateSchema = z.object({
   flags: z.array(z.string().min(1)),
@@ -169,12 +174,39 @@ const curriculumSchema = z.object({
     })).exactOptional(),
     sent: z.array(z.object({ wanderer: z.string().min(1), day, piece: z.string().min(1).exactOptional() })).exactOptional(),
   }).exactOptional(),
+  // ft_Y_06 rule 6: added without a version step (d069.3); absent, no key light is offered in a teaching run
+  keyLights: z.object({
+    allow: z.boolean().exactOptional(),
+    characters: z.array(z.string().min(1)).exactOptional(),
+    maxLevel: z.int().min(1).exactOptional(),
+    pieces: z.record(z.string().min(1), z.enum(['allow', 'deny'])).exactOptional(),
+    sanctuary: z.object({ after: z.int().min(SANCTUARY_AFTER.min).max(SANCTUARY_AFTER.max), unit: z.enum(['bar', 'piece']) }).exactOptional(),
+  }).exactOptional(),
+  // core_16 rule 8: added without a version step (d069.3); absent, the default plan of the pieces only and no assignments
+  plans: z.array(curriculumPlanSchema).exactOptional(),
+  assignments: z.array(assignmentSchema).exactOptional(),
 });
 
 /** The curriculum document: `Curriculum` (core_12; contract A.12). Base 85 by d139. */
 export const curriculumDocument: SaveDocument<Curriculum> = document<Curriculum>(
   'curriculum', 1, [], () => ({ base: 85, pieces: [], calendar: [] }), (value) => check('curriculum', curriculumSchema, value),
 );
+
+/** The knowledge document: evidence per topic, the lesson medals, and (optional, d069.3) the ladder and the axes' best values (core_14 rule 6, d325). New at version 1 with nothing to move. */
+export const knowledgeDocument: SaveDocument<Knowledge> = document<Knowledge>(
+  'knowledge', 1, [], emptyKnowledge, (value) => check('knowledge', knowledgeSchema, value),
+);
+
+/**
+ * The studio document, one per install (core_17 slice 3, rule 9; d325): the teacher's own lessons and their variants. New at
+ * version 1 with nothing to move. Stored under `STUDIO_KEY`, beside the players, never inside one.
+ */
+export const studioDocument: SaveDocument<Studio> = document<Studio>(
+  'studio', 1, [], emptyStudio, (value) => check('studio', studioSchema, value),
+);
+
+/** Where the studio document is kept in the save store. */
+export const STUDIO_KEY = 'pianor/v1/studio';
 
 /** The profile as the game holds it, split into what the profile and practice-log documents store. */
 export function splitProfile(profile: ProfileData): { core: ProfileCore; practiceLog: PracticeLog } {

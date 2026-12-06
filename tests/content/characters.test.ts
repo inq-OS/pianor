@@ -72,6 +72,6 @@ describe('every character keeps the character rules (content/characters)', () =>
     expect(castProblems(characters)).toEqual([]);
   });
 
-  // The final tug of the whole song waits for the song levels: TODO(builder, R2) in ft_1_32 slice 4.
+  // The final tug of the whole song waits for the song levels: TODO(R2) in ft_1_32 slice 4.
   it.todo('the final level is the whole song as a tug (ft_1_32 slice 4, not built yet)');
 });

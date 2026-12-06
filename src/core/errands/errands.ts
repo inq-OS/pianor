@@ -2,9 +2,9 @@
  * Errands from home (ft_Y_17, d313): a parent's list of real-life errands, the states each errand goes through, the carrier who
  * brings the list, the prize a finished list pays, cash-in requests and the history of errand coins. The game and the parent's
  * page both change the book only through these rules; the local servers only store it (`homeFile.ts`). Errands never give XP
- * and touch nothing in play (AX-0, d267). Pure.
+ * and touch nothing in play (AX-0, d098). Pure.
  * AX-3 provisional: at most 8 errands a list, one open list per player, an errand coin worth 50 cents by default
- * (TODO(architect, R3) in ft_Y_17).
+ * (TODO(R3) in ft_Y_17).
  */
 import { z } from 'zod';
 import { MAX_WEEKS, weekSchema } from './week';
@@ -23,7 +23,7 @@ export const DEFAULT_COIN_CENTS = 50;
 export const COIN_PRESETS = [50, 100, 150, 200] as const;
 /**
  * Ready lines the parent picks at the moment of a reminder or a send-back, beside the line written with the list (string
- * keys `errands.ready.<id>`, said by the carrier in the game's language). AX-3 provisional (TODO(architect) in ft_Y_17).
+ * keys `errands.ready.<id>`, said by the carrier in the game's language). AX-3 provisional (TODO in ft_Y_17).
  */
 export const READY_LINES = ['not-yet', 'today', 'help'] as const;
 export type ReadyLine = (typeof READY_LINES)[number];
@@ -139,7 +139,7 @@ export type Ledger = z.infer<typeof ledgerSchema>;
 export const playerSchema = z.strictObject({ id: z.string().min(1).max(64), name: z.string().min(1).max(40) });
 export type Player = z.infer<typeof playerSchema>;
 
-/** At most this many errands kept for later lists. AX-3 provisional (TODO(architect) in ft_Y_17). */
+/** At most this many errands kept for later lists. AX-3 provisional (TODO in ft_Y_17). */
 export const MAX_SAVED = 16;
 
 /** An errand the parent saved to pick again for a later list: shown on the page as one more tile. */

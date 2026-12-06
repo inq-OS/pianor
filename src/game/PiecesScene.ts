@@ -6,12 +6,14 @@ import { t } from '../core/text/strings';
 import { contextOf } from './context';
 import { songChartId } from './songCatalogue';
 import { C } from './ui/pixel/palette';
-import { drawnText, LINE_GAP, LINE_HEIGHT, wrap } from './ui/pixel/font';
+import { CAP_HEIGHT, LINE_GAP, LINE_HEIGHT, sharpMeasure } from './ui/pixel/font';
+import { plateLabel } from '../core/text/clip';
 import { createBitmap, recolor } from './ui/pixel/bitmap';
 import { ART_DETAIL } from '../core/layout/frame';
 import { PixelImage } from './ui/pixel/PixelObjects';
 import { TOOL_ICONS } from './ui/pixel/toolArt';
 import { PixelScene } from './ui/pixel/PixelScene';
+import type { SceneText } from './ui/pixel/SharpText';
 import { CABINET_PALETTE, drawerLabelBox, paintCabinet, paintDrawerFront, paintDrawerInside, paintIndexCard } from './ui/pixel/paint/cabinet';
 import { paintedOnce } from './ui/pixel/paintedOnce';
 import { startScene } from './scenes';
@@ -27,6 +29,8 @@ const TITLE_Y = 8;
 const NOTICE_Y = 26;
 /** The on/off word at a card's right end: this far in from the edge, in cells. */
 const STATE_INSET = 6;
+/** The room a drawer's letters leave free on its label, in cells: a cell each side inside the brass rim. */
+const DRAWER_LABEL_INSET = 4;
 
 /** `back`: the catalogue was opened from the book (ft_1_02c.AC9), and Back goes to that book again, not to Settings. */
 export interface PiecesData {
@@ -54,6 +58,11 @@ export class PiecesScene extends PixelScene {
   private notice: 'hint' | 'lastOne' | 'saveFailed' = 'hint';
 
   protected override keyboardNavigation = true;
+  /**
+   * A screen of the application layer painted as a picture (d338): the cabinet and its drawers stay painted, the words on
+   * them are sharp: the drawers' labels, the cards' titles and the screen's title on the wood.
+   */
+  protected override sharpText = true;
 
   constructor() {
     super('pieces');
@@ -109,7 +118,7 @@ export class PiecesScene extends PixelScene {
     const noticeWidth = width - 2 * MARGIN;
     this.label(MARGIN, NOTICE_Y, notices[this.notice], this.notice === 'hint' ? C.dim : C.gold, { maxWidth: noticeWidth });
     // the cabinet starts under the longest notice, so it stays in place when a tap changes the notice (a wrapped Estonian hint)
-    const noticeLines = Math.max(...Object.values(notices).map((n) => wrap(drawnText(n), noticeWidth).length));
+    const noticeLines = Math.max(...Object.values(notices).map((n) => this.textLines(n, noticeWidth).length));
     const top = Math.max(LIST_TOP, NOTICE_Y + noticeLines * LINE_HEIGHT - LINE_GAP + LIST_GAP);
     const drawers = this.drawers();
     const open = this.open === null ? undefined : drawers[this.open];
@@ -145,10 +154,11 @@ export class PiecesScene extends PixelScene {
       const pulled = paintedOnce(`front-pulled-${seed}:${front.w * ART_DETAIL}x${front.h * ART_DETAIL}`, () => paintDrawerFront(front.w * ART_DETAIL, front.h * ART_DETAIL, true, true, seed));
       const rest = paintedOnce(`front-${seed}:${front.w * ART_DETAIL}x${front.h * ART_DETAIL}`, () => paintDrawerFront(front.w * ART_DETAIL, front.h * ART_DETAIL, true, false, seed));
       const box = drawerLabelBox(front.w * ART_DETAIL, seed);
-      this.inkWriting = true;
-      const label = this.label(0, front.y + Math.floor(box.y / ART_DETAIL) + 2, drawer.label, C.white, { maxWidth: Math.floor(box.w / ART_DETAIL) });
-      label.centerAt(front.x + (box.x + box.w / 2) / ART_DETAIL);
-      this.inkWriting = false;
+      // the drawer's label in the sharp text (d338); a long range (an Estonian "Sõ-Sä") is shrunk onto its label
+      const room = Math.floor(box.w / ART_DETAIL) - DRAWER_LABEL_INSET;
+      const capTop = front.y + Math.floor(box.y / ART_DETAIL) + 2;
+      const centre = front.x + (box.x + box.w / 2) / ART_DETAIL;
+      const label = this.sharpLabel(drawer.label, room, capTop, centre);
       const button = this.button({
         ...rectCentre(front), width: front.w, height: front.h, label: drawer.label, picture: createBitmap(front.w, front.h),
         onHover: (over) => image.setBitmap(over ? pulled : rest, CABINET_PALETTE),
@@ -169,6 +179,16 @@ export class PiecesScene extends PixelScene {
     }
   }
 
+  /** A drawer's label in the sharp text, shrunk onto its plate when the sharp letters are too wide for it (d338). */
+  private sharpLabel(text: string, room: number, capTop: number, centre: number): SceneText {
+    this.inkWriting = true;
+    const fit = plateLabel(text, room, 1, sharpMeasure);
+    const label = this.label(0, capTop + ((1 - fit.scale) * CAP_HEIGHT) / 2, fit.text, C.white).setScale(fit.scale);
+    label.x = Math.floor(centre - (label.width * fit.scale) / 2);
+    this.inkWriting = false;
+    return label;
+  }
+
   /** An open drawer: its index cards, each with the piece's title over the red rule and its state; a tap turns the piece on or off. */
   private drawOpen(drawer: Drawer<Filed>, width: number, height: number, top: number): void {
     const profiles = contextOf(this).profiles;
@@ -182,17 +202,23 @@ export class PiecesScene extends PixelScene {
       const state = this.label(0, 0, on ? t('pieces.on') : t('pieces.off'), on ? C.gold : C.lock);
       state.setPosition(card.x + card.w - STATE_INSET - state.width, card.y + Math.max(1, Math.round(card.h * 0.62) - state.height - 1));
       // a song's card carries the songs bookmark's picture, so it is not taken for one piece (ft_1_36 rule 13)
-      const mark = filed.song ? new PixelImage(this, card.x + STATE_INSET, state.y, recolor(TOOL_ICONS.songs, { [C.white]: C.umberDark })).setName('songMark') : null;
-      if (mark) this.root.add(mark);
-      const nameX = card.x + STATE_INSET + (mark ? mark.width + 3 : 0);
-      const name = this.label(nameX, state.y, filed.title, C.white, { maxWidth: card.x + card.w - 2 * STATE_INSET - state.width - nameX });
+      const markIcon = recolor(TOOL_ICONS.songs, { [C.white]: C.umberDark });
+      const mark = filed.song ? this.iconImage(card.x + STATE_INSET, state.y, markIcon).setName('songMark') : null;
+      const nameX = card.x + STATE_INSET + (mark ? markIcon.width + 3 : 0);
+      const nameRoom = card.x + card.w - 2 * STATE_INSET - state.width - nameX;
+      // the piece's title written on its card in the sharp text (d338)
+      const name = this.label(nameX, state.y, filed.title, C.white, { maxWidth: nameRoom });
       this.inkWriting = false;
       const button = this.button({
         ...rectCentre(card), width: card.w, height: card.h, label: filed.title, keepCase: true, picture: createBitmap(card.w, card.h),
         onClick: () => {
-          void profiles.setPieceOn(filed.id, !on).then(({ changed, saved }) => {
+          // a switch that threw is a switch not saved: the screen says so, as for a refused save
+          void profiles.setPieceOn(filed.id, !on).catch((error: unknown) => {
+            console.warn('setPieceOn failed', error);
+            return { changed: false, saved: false };
+          }).then(({ changed, saved }) => {
             this.notice = !saved ? 'saveFailed' : !changed && on ? 'lastOne' : 'hint';
-            this.redraw();
+            if (this.sys.isActive()) this.redraw();
           });
         },
       });

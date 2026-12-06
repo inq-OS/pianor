@@ -6,6 +6,7 @@ Add an entry before adding any dependency: what it is for, licence, and why the 
 |---|---|---|---|
 | phaser | ^4.2.1 | MIT | Game framework: scenes, sprites, pixel-art scaling. See decision log: v4 chosen over v3 (latest stable line) |
 | zod | ^4.6.5 | MIT | Schemas for chart, meta, save data and content |
+| fsrs-rs `parameter_initialization.rs` (crate `fsrs` 5.2) | ported, not installed | BSD-3-Clause | The pretrain step of core_15 slice 4 (`src/core/recall/fit.ts`), ported to TypeScript with its licence notice in the file: `ts-fsrs` 5.x has no optimizer, and the packages that fit FSRS need Node 24 or follow FSRS-7 |
 | typescript | ^6.0.3 (dev) | Apache-2.0 | Strict typing |
 | typescript-native (npm alias of typescript 7) | ^7.0.2 (dev) | Apache-2.0 | `npm run typecheck`: the native compiler checks the project in about 4 seconds instead of 19 on four cores. TypeScript 6 stays for ESLint (typescript-eslint) and knip, which use its library. Both ship a `tsc` command, so the script names the native one by path |
 | vite | ^8.3.3 (dev) | MIT | Dev server and bundler |
@@ -25,6 +26,8 @@ Add an entry before adding any dependency: what it is for, licence, and why the 
 | @noble/hashes | 2.4.0 | MIT | SHA-256 and HMAC-SHA256 for the signed calls of the home port (SEC-07, `src/io/home/sign.ts`): the phone page runs on plain HTTP, where browsers give no `crypto.subtle`; audited, no dependencies, and the Node server uses the same module so both sides sign alike |
 | @noble/ciphers | 2.4.0 | MIT | AES-256-CBC for the sealed bodies of the home port (SEC-08, `src/io/home/seal.ts`): a page on plain HTTP has no `crypto.subtle`; audited, by the author of @noble/hashes, no dependencies, and the Node server uses the same module so both sides seal alike |
 | uqr | 0.1.3 | MIT | Encodes the pairing code of errands from home (ft_Y_17) as a QR code the teacher's Home page draws (`src/game/teacher/homeQr.ts`); no dependencies, about 10 KB, and its encoder is Project Nayuki's well-tested one. A browser has no QR encoder, and writing one (Reed-Solomon, masks) is more to test than to import |
+| ts-fsrs | 5.4.2 | MIT | The FSRS schedule of the recall cards (core_15, d327): each card's stability and difficulty at a 90 percent recall target, from the rating and the days since the last review. The platform has no scheduler, and FSRS's formulas and fitted default parameters are a model to import, not to rewrite and test by hand; no dependencies. Only `src/core/recall/fsrs.ts` imports it (a test keeps that). The 5 line, since 6 needs Node 24 |
+| onnxruntime-web | ^1.31.1 (dev) | MIT | Runs the Basic Pitch model in the browser for the audio source of the import studio (ft_Y_23, ft_Y_24): `src/io/audio/transcribe.ts`, imported only by the audio import utility (`npm run audio-import`, `tools/audio-import/`), so its WebAssembly (about 15 MB) is in no production build or release zip. The platform has no neural-network runtime |
 | Audiveris (Java program, optional, not in package.json; installed separately by hand) | 5.11 | AGPL-3.0 | Optical music recognition for `npm run piece:photo` (ft_Y_04 slice 3): a separate program the menu starts and whose MusicXML it reads; never bundled, linked or copied, so the AGPL does not reach this repo. |
 | abcjs (not in package.json; loaded by the review board page from the jsdelivr CDN, pinned) | 6.7.2 | MIT | Draws a draft piece's ABC as a sheet on the phone review board (`npm run piece:board`, au10); the game's own staff needs Phaser and a build, too much for a page in the Claude app. Never used by the game |
 
@@ -34,6 +37,6 @@ Licence of Pianor itself: MIT (code). Original pieces: CC0 or CC-BY, recorded pe
 
 ## TODO
 
-Work tags ([todo-tags.md](automation/todo-tags.md)); the closed issue in brackets keeps the earlier discussion.
+Work tags ([how-we-work.md](how-we-work.md)); the closed issue in brackets keeps the earlier discussion.
 
-- TODO(builder, R2): clear the 18 moderate `npm audit` advisories in the dev tooling (eslint, `@eslint/js`, typescript-eslint, remark-validate-links and their `minimatch` and `glob`) by upgrading one at a time with `npm run check` green after each; decide on any without a fix; never `npm audit fix --force`, and no TypeScript major. Package files: the maintainer merges.
+- TODO(R2): clear the 18 moderate `npm audit` advisories in the dev tooling (eslint, `@eslint/js`, typescript-eslint, remark-validate-links and their `minimatch` and `glob`) by upgrading one at a time with `npm run check` green after each; decide on any without a fix; never `npm audit fix --force`, and no TypeScript major.

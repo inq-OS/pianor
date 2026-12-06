@@ -16,6 +16,8 @@ export interface Stroke {
   readonly taper?: 'both' | 'in' | 'out' | 'none';
   /** The pen's width for this stroke as a share of its full width: a hairline ornament is thinner. */
   readonly weight?: number;
+  /** Written with a round tip as wide as the pen (times `weight`), not the flat nib: the dots over ä ö ü. */
+  readonly round?: boolean;
 }
 export interface Glyph {
   readonly strokes: readonly Stroke[];
@@ -43,6 +45,13 @@ const ticked = (x: number, top: number, bottom: number, foot = true): Stroke => 
 const flick = (x: number, from = 0.9): Stroke => ({ ...S([x, from + 0.6], [x, from], [x + 0.2, 0.08], [x + 0.6, 0], [x + 1.1, 0.55]), taper: 'out' });
 /** A dot: a very short pen stroke, which the broad pen makes a small lozenge. */
 const dot = (x: number, y: number): Stroke => L([x + 0.17, y - 0.27], [x - 0.17, y + 0.27]);
+/** A round dot's size, as a share of the pen's width: its tip's width. */
+const ROUND_DOT = 0.8;
+/**
+ * A round dot of the two over ä ö ü, written with a round tip: it reads as a dot from every side and never joins its
+ * neighbour into a stroke (a broad pen's short stroke is a lozenge, and two lozenges close together read as a ~).
+ */
+const roundDot = (x: number, y: number): Stroke => ({ pts: [[x - 0.05, y], [x + 0.05, y]], smooth: false, taper: 'none', weight: ROUND_DOT, round: true });
 
 /** The bowl of a, d, g and q: round on the left, open where the stem closes it. */
 const bowlA: Stroke = S([2.7, 4.1], [2.0, 5], [0.9, 4.8], [0.15, 3.3], [0.05, 1.4], [0.65, 0.1], [1.6, 0.15], [2.7, 1.8]);
@@ -202,11 +211,16 @@ const MARKED: Readonly<Record<string, readonly [string, 'dots' | 'tilde' | 'caro
   Ž: ['Z', 'caron'],
 };
 
+/** How far apart the two dots' centres stand, in units: wider than the broad pen, so they never close up. */
+const DOTS_APART = 2.95;
+
 /** The mark's strokes over a letter whose ink is centred on `c` and stands `h` tall. */
 function mark(kind: 'dots' | 'tilde' | 'caron', c: number, h: number): Stroke[] {
   const y = h + 1.3;
-  if (kind === 'dots') return [dot(c - 0.75, y + 0.15), dot(c + 0.75, y + 0.15)];
-  if (kind === 'tilde') return [S([c - 1.3, y - 0.1], [c - 0.65, y + 0.6], [c + 0.5, y - 0.1], [c + 1.2, y + 0.6])];
+  // the two dots wide apart, more than a nib's width between them, so ä never reads as ã (an Estonian name's marks must read)
+  if (kind === 'dots') return [roundDot(c - DOTS_APART / 2, y), roundDot(c + DOTS_APART / 2, y)];
+  // the tilde a deep wave, down, up and down again, so õ never reads as ö
+  if (kind === 'tilde') return [{ ...S([c - 1.45, y - 0.3], [c - 0.85, y + 0.95], [c + 0.35, y - 0.65], [c + 1.35, y + 0.75]), weight: 0.8 }];
   return [L([c - 1.0, y + 1.0], [c, y - 0.1], [c + 1.0, y + 1.0])];
 }
 
@@ -230,11 +244,8 @@ function build(strokes: readonly Stroke[]): Glyph {
   const moved =
     shift === 0
       ? strokes
-      : strokes.map((s) => ({
-          smooth: s.smooth,
-          pts: s.pts.map(([x, y]) => [x + shift, y] as Pt),
-          ...(s.taper ? { taper: s.taper } : {}),
-        }));
+      : // every stroke keeps its own taper and weight, only moved
+        strokes.map((s) => ({ ...s, pts: s.pts.map(([x, y]) => [x + shift, y] as Pt) }));
   return { strokes: moved, advance: maxX + shift + SIDE };
 }
 

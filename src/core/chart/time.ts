@@ -62,6 +62,66 @@ export function ticksPerBar(meter: Meter, ppq = PPQ): number {
   return (ppq * 4 * meter.num) / meter.den;
 }
 
+/** The meters the game reads (d332), in the order they are offered: the one list the compiler, linter and importers use. */
+export const METERS: readonly Meter[] = [
+  { num: 4, den: 4 }, { num: 3, den: 4 }, { num: 2, den: 4 }, { num: 2, den: 2 },
+  { num: 3, den: 8 }, { num: 6, den: 8 }, { num: 9, den: 8 }, { num: 12, den: 8 },
+];
+
+/** "6/8". */
+export function meterName(meter: Meter): string {
+  return `${meter.num}/${meter.den}`;
+}
+
+/** A compound meter: its beat is three of its notes (6/8, 9/8, 12/8), never 3/8, which counts its three eighths (d332). */
+export function isCompound(meter: Meter): boolean {
+  return meter.num > 3 && meter.num % 3 === 0 && meter.den >= 8;
+}
+
+/**
+ * The pulse of a meter in ticks (d332): the beat the click, the count-in, the beat lane and a learning run's pace count. The
+ * time signature's own note (a quarter in x/4, a half in 2/2, an eighth in 3/8), or three of them in a compound meter (a
+ * dotted quarter in 6/8, 9/8 and 12/8). AX-3 provisional: 3/8 counts eighths, 2/2 halves.
+ */
+export function pulseTicks(meter: Meter, ppq = PPQ): number {
+  const note = (ppq * 4) / meter.den;
+  return isCompound(meter) ? 3 * note : note;
+}
+
+/** The pulses of a whole bar: 4 in 4/4, 2 in 2/2 and 6/8, 3 in 3/8 and 9/8. */
+export function pulsesPerBar(meter: Meter, ppq = PPQ): number {
+  return Math.max(1, Math.round(ticksPerBar(meter, ppq) / pulseTicks(meter, ppq)));
+}
+
+/** One pulse in quarter notes, the metronome's `beatQuarters`: 1 in x/4, 2 in 2/2, 0.5 in 3/8, 1.5 in 6/8 (d332). */
+export function beatQuarters(meter: Meter, ppq = PPQ): number {
+  return pulseTicks(meter, ppq) / ppq;
+}
+
+const METER_NOTE: Readonly<Record<number, readonly [string, string]>> = {
+  1: ['whole', 'wholes'], 2: ['half', 'halves'], 4: ['beat', 'beats'], 8: ['eighth', 'eighths'], 16: ['sixteenth', 'sixteenths'],
+};
+
+/** How many of the time signature's own note `ticks` is: quarters in x/4, eighths in x/8, halves in 2/2 (for authors' messages). */
+export function meterNotes(ticks: number, meter: Meter, ppq = PPQ): number {
+  return Math.round((ticks / ((ppq * 4) / meter.den)) * 1000) / 1000;
+}
+
+/** `ticks` counted in the time signature's own note, for an author: "3 beats" in 4/4, "5 eighths" in 6/8, "1 half" in 2/2. */
+export function inMeterNotes(ticks: number, meter: Meter, ppq = PPQ): string {
+  const count = meterNotes(ticks, meter, ppq);
+  const [one, many] = METER_NOTE[meter.den] ?? ['note', 'notes'];
+  return `${count} ${count === 1 ? one : many}`;
+}
+
+/**
+ * The beam group of a meter in ticks (d332, core_09.AC71): eighths and shorter notes are beamed inside it. The quarter in x/4
+ * and in 2/2 (AX-3 provisional), three eighths in x/8 (3/8, 6/8, 9/8, 12/8), as printed music beams them.
+ */
+export function beamTicks(meter: Meter, ppq = PPQ): number {
+  return meter.den >= 8 && meter.num % 3 === 0 ? (ppq * 4 * 3) / meter.den : meter.den <= 4 ? ppq : (ppq * 4) / meter.den;
+}
+
 /**
  * The length of one whole bar of a piece, from its (first) meter, never from `bars[0]`, which is short when the piece starts
  * with a pick-up (d120, core_09.AC22).

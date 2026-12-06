@@ -62,7 +62,7 @@ describe('stoppedBarPlay', () => {
     if (wrong.state !== 'stopped') throw new Error('expected a stop');
     expect(stoppedBarPlay(chart, events, wrong.wrong, info)).toEqual({
       at: info.at, pieceId: 'p', bar: 4, notes: 3, firstTry: 1, timing: null, mode: 'wait', tempoPercent: 100, section: info.section,
-      misses: [{ tick: 480, track: 'rh', midi: 62 }],
+      misses: [{ tick: 480, track: 'rh', midi: 62 }], reasons: { 'neighbour-key': 1 },
     });
   });
 
@@ -72,6 +72,9 @@ describe('stoppedBarPlay', () => {
     const wrong = events.find((e) => e.type === 'NoteJudged' && e.verdict === 'wrong' && e.midi === 65);
     if (wrong?.type !== 'NoteJudged' || wrong.verdict !== 'wrong') throw new Error('expected a wrong key');
     expect(stoppedBarPlay(chart, events, wrong, { ...info, section: null })!.misses).toEqual([{ tick: 0, track: 'rh', midi: 60 }, { tick: 480, track: 'rh', midi: 62 }]);
+    // core_14 slice 2: the bar's wrong keys by reason, the one that ended the run counted once
+    expect(stoppedBarPlay(chart, events, wrong, { ...info, section: null })!.reasons).toEqual({ 'neighbour-key': 1, 'wrong-letter': 1 });
+    expect(stoppedBarPlay(chart, events.filter((e) => e !== wrong), wrong, { ...info, section: null })!.reasons).toEqual({ 'neighbour-key': 1, 'wrong-letter': 1 });
   });
 });
 

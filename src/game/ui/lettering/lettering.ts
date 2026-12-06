@@ -7,7 +7,7 @@ import { hasLetteringGlyph, letteringGlyph, SPACE, X_HEIGHT, type Hand, type Pt,
  * of the computer (d288), so the same letters come out on every machine.
  *
  * Two sets of one lettering, both broad-pen hands in the manner of the 1991 game's hand lettering:
- * - `front`, the page seen face on: a round upright uncial, as on its drawer labels, for books, menus and page numbers;
+ * - `front`, the page seen face on: a round upright uncial, as on the 1991 game's drawer labels, for book titles;
  * - `angled`, names written on the shared scroll, which rolls about 13 degrees: a spiky italic, as on its island
  *   scrolls, the line rising `SETS.angled.turn` degrees and the letters leaning `SETS.angled.lean` on it.
  */
@@ -86,7 +86,7 @@ export const SMALL_CAPS = 0.72;
 
 /** The characters `text` is written with and the size of each: every one full size, or in capitals (a word's first
  * letter full height, the rest `SMALL_CAPS`). */
-function sized(text: string, caps: boolean): { ch: string; size: number }[] {
+export function sized(text: string, caps: boolean): { ch: string; size: number }[] {
   if (!caps) return [...text].map((ch) => ({ ch, size: 1 }));
   let first = true;
   return [...text.toUpperCase()].map((ch) => {
@@ -297,8 +297,8 @@ export function layered(
  * end swells from a point (the pen put down or lifted off); an end that meets another stroke's end is joined at full width. */
 function penShapes(strokes: readonly Stroke[], pen: Pen, turn: (p: Pt) => Pt, step: number): Pt[][] {
   const a = (pen.angle * Math.PI) / 180;
-  const nib = (p: Pt, f: number): Pt[] => {
-    if (pen.round) {
+  const nib = (p: Pt, f: number, round = pen.round === true): Pt[] => {
+    if (round) {
       const r = (pen.width * f) / 2;
       return Array.from({ length: 10 }, (_, j) => [p[0] + r * Math.cos((j * Math.PI) / 5), p[1] + r * Math.sin((j * Math.PI) / 5)] as Pt);
     }
@@ -324,7 +324,7 @@ function penShapes(strokes: readonly Stroke[], pen: Pen, turn: (p: Pt) => Pt, st
   for (const stroke of strokes) {
     const pts = sample(stroke, step);
     if (pts.length === 1) {
-      shapes.push(hull(nib(pts[0]!, 1).map(turn)));
+      shapes.push(hull(nib(pts[0]!, stroke.weight ?? 1, stroke.round).map(turn)));
       continue;
     }
     const mode = stroke.taper ?? 'both';
@@ -340,7 +340,7 @@ function penShapes(strokes: readonly Stroke[], pen: Pen, turn: (p: Pt) => Pt, st
     const total = run[run.length - 1]!;
     const w = stroke.weight ?? 1;
     const f = (i: number) => w * Math.min(tin ? swell(run[i]!) : 1, tout ? swell(total - run[i]!) : 1);
-    for (let i = 0; i < pts.length - 1; i++) shapes.push(hull([...nib(pts[i]!, f(i)), ...nib(pts[i + 1]!, f(i + 1))].map(turn)));
+    for (let i = 0; i < pts.length - 1; i++) shapes.push(hull([...nib(pts[i]!, f(i), stroke.round), ...nib(pts[i + 1]!, f(i + 1), stroke.round)].map(turn)));
   }
   return shapes;
 }

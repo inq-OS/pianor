@@ -1,3 +1,4 @@
+import type { LessonSource } from '../core/lessons/source';
 import type { AdminSettings } from '../core/admin/adminSettings';
 import type { GameAudio } from '../io/audio';
 import type { PlaceSounds } from './placeSounds';
@@ -8,7 +9,7 @@ import type { PasswordLock } from '../io/admin/passwordLock';
 import type { TeacherDesk } from '../io/teacher/teacherDesk';
 import type { ProfileLockAccess } from '../io/admin/profileLocks';
 import type { TextFiles } from '../io/files';
-import type { KeyboardInput, KeyLightOutput } from '../io/keyboard';
+import type { KeyboardInput, KeyLightOutput, MicrophoneInput } from '../io/keyboard';
 import type { OwnPieces } from './editor/OwnPieces';
 import type { OwnSongs } from './OwnSongs';
 import type { PieceCatalogue } from './pieceCatalogue';
@@ -16,6 +17,7 @@ import type { SongCatalogue } from './songCatalogue';
 import type { ProfileService } from './profile/ProfileService';
 import type { SkyPhase } from '../core/sky/skyPhase';
 import type { Wind } from '../core/sky/wind';
+import type { SaveSign } from './saveSign';
 
 /** How the dev staff demo (`?demo=staff`) lays out: a number left out is null and the scene uses its own. */
 export interface StaffDemoView {
@@ -75,6 +77,8 @@ export interface GameContext {
   keyboard: KeyboardInput;
   /** Where "show the next key" goes. */
   lights: KeyLightOutput;
+  /** The microphone that hears an acoustic piano (ft_Y_25): on while the admin page's keyboard is `acoustic`; absent without one. */
+  microphone?: MicrophoneInput | null;
   /** The real piano's connection, once MIDI is open; null before that or when there is none. */
   midi: KeyboardInput | null;
   /** Sound and the song clock. */
@@ -105,12 +109,18 @@ export interface GameContext {
   powerLock: PasswordLock;
   /** The teacher's desk behind the academic hat (ft_1_26, d140): her own password, the curricula and their statuses. */
   teacher: TeacherDesk;
+  /** Play this step (ft_1_43): the studio's lesson and step this tab was opened to play, saving nothing; null as usual. */
+  lessonPreview?: { source: LessonSource; step: number } | null;
   /** The device's admin settings, read once at start; the admin hub updates it when it saves a change. */
   adminSettings: AdminSettings;
+  /** Whether the connected keyboard is known to light keys (true), known not to (false), or unknown or none (undefined; ft_Y_06 rule 8). */
+  connectedLights?: () => boolean | undefined;
   /** Text files to and from the player's device (piece files in the editor). */
   files: TextFiles;
   /** False when the browser blocks storage, so progress is lost when the page closes. */
   savesPersist: boolean;
+  /** The lost-save sign left of the gear: a save whose result a screen does not show itself goes through it. */
+  saveSign: SaveSign;
   /** The on-screen keyboard switch on the settings screen's toolbar (d099). */
   keyboardSwitch: KeyboardSwitch;
 }

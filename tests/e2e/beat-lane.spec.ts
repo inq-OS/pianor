@@ -239,9 +239,13 @@ test.describe('tuning the beat lanes (core_13 rule 10)', () => {
     await page.mouse.up();
     await expect.poll(async () => (await saved(page))?.[0]?.wave.height).toBe(1.5);
     expect(await bubbleOpen(page, 'beat-lanes')).toBe(true); // the slider stays open for another try
+    // the value shows as a number beside the knob
+    expect(await sceneTexts(page, 'beat-lanes')).toContain('1.5');
+    await page.screenshot({ path: 'test-results/beat-lanes-slider-number.png' });
     // the arrow keys move it a step at a time
     await page.keyboard.press('ArrowLeft');
     await expect.poll(async () => (await saved(page))?.[0]?.wave.height).toBe(1.4);
+    await expect.poll(() => sceneTexts(page, 'beat-lanes')).toContain('1.4');
     await page.keyboard.press('Escape');
     await expect.poll(() => bubbleOpen(page, 'beat-lanes')).toBe(false);
     // the blink, on the lane's bubble
@@ -251,6 +255,47 @@ test.describe('tuning the beat lanes (core_13 rule 10)', () => {
     await clickButton(page, 'beat-lanes', await lastButton(page, 'beat-lanes', 'Notes light up as the wave passes'));
     await expect.poll(async () => (await saved(page))?.[0]?.blink).toBe(true);
     await expect.poll(async () => (await lanesScene(page)).shown?.blinking ?? 0).toBeGreaterThan(0);
+    expectNoErrors(errors);
+  });
+
+  test('core_13.AC8 a row taken away comes back with Undo in the staff\'s bubble, shown before it is kept, or with Ctrl+Z', async ({ page }) => {
+    const errors = await openGame(page);
+    await page.evaluate(() => { window.__game.scene.stop('menu'); window.__game.scene.start('settings', { page: 1 }); });
+    await waitForScene(page, 'settings');
+    await clickButton(page, 'settings', await sceneButton(page, 'settings', 'Tune the beat dots: which dots, the wave, and where they run'));
+    await waitForScene(page, 'beat-lanes');
+    await expect.poll(async () => (await lanesScene(page)).shown?.lanes).toBe(1);
+    const at = await toPage(page);
+    const takeAway = async () => {
+      const [between] = (await lanesScene(page)).ys;
+      const lane = at(500, between!);
+      await page.mouse.click(lane.x, lane.y, { button: 'right' });
+      await expect.poll(() => bubbleOpen(page, 'beat-lanes')).toBe(true);
+      await clickButton(page, 'beat-lanes', await lastButton(page, 'beat-lanes', 'Where the row runs'));
+      await expect.poll(() => lastButton(page, 'beat-lanes', 'Take this row away')).toBeGreaterThanOrEqual(0);
+      await clickButton(page, 'beat-lanes', await lastButton(page, 'beat-lanes', 'Take this row away'));
+      await expect.poll(async () => (await saved(page))?.length).toBe(0);
+    };
+    await takeAway();
+    // a right click on the staff: add a row, or bring back the one taken away
+    const { top, S } = await staffTop(page);
+    const empty = at(400, top - 2 * S);
+    await page.mouse.click(empty.x, empty.y, { button: 'right' });
+    await expect.poll(() => bubbleOpen(page, 'beat-lanes')).toBe(true);
+    const undo = await lastButton(page, 'beat-lanes', 'Bring back the row taken away');
+    expect(undo).toBeGreaterThanOrEqual(0);
+    const undoAt = await buttonPoint(page, 'beat-lanes', undo);
+    await page.mouse.move(undoAt.x, undoAt.y);
+    await expect.poll(async () => (await lanesScene(page)).shown?.lanes).toBe(1); // the row shows again before it is kept
+    await page.screenshot({ path: 'test-results/beat-lanes-undo.png' });
+    await clickButton(page, 'beat-lanes', undo);
+    await expect.poll(async () => (await saved(page))?.map((l) => l.place)).toEqual(['between']);
+    await page.mouse.move(5, 5); // off the staff, where no faint row to add shows
+    await expect.poll(async () => (await lanesScene(page)).shown?.lanes).toBe(1);
+    // and from the keyboard
+    await takeAway();
+    await page.keyboard.press('Control+z');
+    await expect.poll(async () => (await saved(page))?.map((l) => l.place)).toEqual(['between']);
     expectNoErrors(errors);
   });
 

@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "base": 85,
+  "pieces": [],
+  "calendar": [],
+  "plans": [
+    {
+      "plan": "mias-plan",
+      "own": {
+        "schemaVersion": 1,
+        "id": "mias-plan",
+        "nodes": [
+          {
+            "id": "stage-1",
+            "kind": "group"
+          },
+          {
+            "id": "half-step",
+            "kind": "lesson",
+            "ref": "half-step",
+            "group": "stage-1"
+          }
+        ],
+        "links": [],
+        "template": "lesson-book",
+        "templateVersion": 1
+      }
+    }
+  ]
+}

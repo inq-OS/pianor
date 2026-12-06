@@ -643,6 +643,19 @@ describe('sixteenths and beams of a beat (core_09.AC40, core_09.AC41)', () => {
     expect(dotted.notes[1]).toMatchObject({ flags: 1 });
   });
 
+  it('core_09.AC71 draws a 6/8 staff with its time signature and eighths beamed in threes, a dotted quarter alone', () => {
+    const out = compilePiece({
+      abc: 'X:1\nT:Six\nM:6/8\nL:1/8\nQ:3/8=60\nK:C\nc d e f g a | b3 c\'3 | d/ e/ f/ g/ a/ b/ c\'3 |]',
+      meta: JSON.stringify({ id: 'six', title: 'Six', level: 7, status: 'draft', hands: ['RH'], phrases: [], source: 'test', license: 'CC0-1.0', generator: { kind: 'hand' } }),
+    });
+    expect(out.diagnostics.filter((d) => d.severity === 'error')).toEqual([]);
+    const layout = layoutStaff(out.chart!, { viewport: { width: 1366, height: 600 } });
+    expect(layout.timeSignatures[0]).toMatchObject({ num: 6, den: 8 });
+    expect(layout.beams.map((b) => b.notes)).toEqual([[0, 1, 2], [3, 4, 5], [8, 9, 10, 11, 12, 13]]);
+    expect(layout.beams[2]!.secondary).toHaveLength(5); // six sixteenths: the second beam joins each one to the next
+    expect(layout.notes[6]).toMatchObject({ flags: 0 });
+  });
+
   it('core_09.AC41 draws a sixteenth rest and a dotted eighth rest', () => {
     // a sixteenth, then a dotted eighth rest from tick 120 to 480, then a dotted half
     const layout = lay(chartOf({ bars: 1, events: [{ tick: 0, dur: 120, step: 'C', octave: 5 }, { tick: 120, dur: 360, step: 'C', octave: 4, rest: true }, { tick: 480, dur: 1440, step: 'D', octave: 5 }] }));

@@ -1,10 +1,10 @@
 # Characters, the teacher and the curriculum: parts and contracts
 
-The plan for characters, the teacher and the curriculum (d129, d132, d135, d139). Its parts are named by their features (d275) and taken when their area is the shortest stave (d283) ([roadmap.md](roadmap.md)). The contracts in the appendix are the source of the shared types.
+The plan for characters, the teacher and the curriculum (d129, d132, d135, d139). Its parts are named by their features and taken when their area is the shortest stave (d153) ([roadmap.md](roadmap.md)). The contracts in the appendix are the source of the shared types.
 
 ## Rules that stay
 
-- **Contracts before code.** A part needing a contract change writes a `TODO(architect)` tag and goes on with an `AX-3 provisional:` stub behind the existing contract.
+- **Contracts before code.** A part needing a contract change writes a `TODO` tag and goes on with an `AX-3 provisional:` stub behind the existing contract.
 - **One save round per stage** (d069 per document).
 - **Placeholders keep work moving.** Code never waits for art: an actor without its sprite is a labelled box; a character without its phrases plays a generated draft.
 - **The demo is the integration test.** A part that lands adds or extends an `npm run demo` scenario.
@@ -27,7 +27,7 @@ The plan for characters, the teacher and the curriculum (d129, d132, d135, d139)
 
 ## 2. Contracts
 
-The shared seams, written as types and schemas in this page's appendix and built as code in `src/core/` (A.13, `src/core/contracts.ts`). A contract changes only through a `TODO(architect)` tag.
+The shared seams, written as types and schemas in this page's appendix and built as code in `src/core/` (A.13, `src/core/contracts.ts`). A contract changes only through a `TODO` tag.
 
 | Contract | Used by | Shape (summary) |
 |---|---|---|
@@ -52,7 +52,7 @@ The parts of the programme are named by their features; what is done is in each 
 
 ## Appendix: contracts
 
-Written by the architect. This appendix is the source: the code in `src/core/` follows it, and a contract changes only through the architect (a `TODO(architect)` tag). The names, fields and meanings are binding; file paths, helper functions and the zod spelling are the builder's. Decisions: [d136](../decisions/saves.md#d136) (the save as documents), [d137](../decisions/stack.md#d137) (scenes as data, walkers on the map), [d138](../decisions/game.md#d138) (the difficulty scale), [d139](../decisions/game.md#d139) (the curriculum model), [d140](../decisions/game.md#d140) (the teacher's role, gate and requests).
+This appendix is the source: the code in `src/core/` follows it, and a contract changes here first (a `TODO` tag). The names, fields and meanings are binding; file paths, helper functions and the zod spelling are free to choose. Decisions: [d136](../decisions/saves.md#d136) (the save as documents), [d137](../decisions/stack.md#d137) (scenes as data, walkers on the map), [d138](../decisions/game.md#d138) (the difficulty scale), [d139](../decisions/game.md#d139) (the curriculum model), [d140](../decisions/game.md#d140) (the teacher's role, gate and requests).
 
 ### A.1 Rules for every contract
 
@@ -258,7 +258,7 @@ interface MetRecord {
 }
 ```
 
-- Proposed (the builder; a scaffold with the architect's review on its pull request): `taughtOn`, optional, so saves from before it load unchanged and the `world` document stays version 1 (d069.3); a phrase without a day counts from the character's `lastDay` (AX-1: no clean play from before its teaching counts).
+- Proposed (an AX-3 scaffold): `taughtOn`, optional, so saves from before it load unchanged and the `world` document stays version 1 (d069.3); a phrase without a day counts from the character's `lastDay` (AX-1: no clean play from before its teaching counts).
 
 ### A.9 `Presence` (ft_1_25, ft_1_24, ft_1_27)
 
@@ -396,7 +396,7 @@ interface CalendarEntry {
 }
 ```
 
-### A.13 Where the code goes (the builder may adjust inside `src/core/`)
+### A.13 Where the code goes (may be adjusted inside `src/core/`)
 
 | Contract | Module | Content |
 |---|---|---|

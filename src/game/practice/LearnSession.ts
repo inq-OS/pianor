@@ -23,7 +23,7 @@ export interface LearnProfile {
 }
 
 /**
- * AX-3 provisional (TODO(architect) in ft_1_32): a piece played to the end this many times before learning came counts as
+ * AX-3 provisional (TODO in ft_1_32): a piece played to the end this many times before learning came counts as
  * learned, so a student who already plays it is not sent back to bar 1.
  */
 export const KNOWN_COMPLETIONS = 3;
@@ -228,7 +228,7 @@ export class LearnSession {
     });
   }
 
-  /** The run ended: keep where the student is now, and save it (a failed save is reported, never shown to the player). */
+  /** The run ended: keep where the student is now, and save it (a failed save resolves false; the screen puts up the lost-save sign). */
   finish(outcome: RunOutcome, bpm?: number): Promise<boolean> {
     const kept = this.measured ? withTest(this.progress, this.measured, this.today, { kind: this.run.step.kind, firstBar: this.run.firstBar }) : this.progress;
     this.progress = afterRun(this.plan, kept, outcome, this.today, bpm, this.now().toISOString());

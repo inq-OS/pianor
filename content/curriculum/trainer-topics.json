@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "note": "The catalog topics a finished trainer round counts for, by the trainer's setting (core_14 rule 2). AX-3 provisional: a first mapping from docs/theory/learning-catalog.md; every note-name step and chord step must have a row, and every id must be in the catalog (a test keeps both).",
+  "noteNames": {
+    "t1": ["A2", "B1", "B2"],
+    "t2": ["A2", "B1", "B2"],
+    "t3": ["A2", "B1", "B2", "B3", "B5", "D3"],
+    "t4": ["A2", "B1", "B2", "B3", "B5", "D3"]
+  },
+  "ear": {
+    "single": ["O1"],
+    "two": ["O2"]
+  },
+  "chords": {
+    "c1": ["G1", "G4"],
+    "c2": ["G1", "G4"],
+    "c3": ["G4", "G5", "G6", "G7"],
+    "c4": ["G1", "G4"]
+  },
+  "shapes": {
+    "scale-major": ["E1", "E2"],
+    "scale-minor": ["E9"],
+    "triad-major": ["G1"],
+    "triad-minor": ["G1"]
+  },
+  "switcher": ["E2"]
+}

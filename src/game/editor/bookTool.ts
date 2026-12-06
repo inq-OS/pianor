@@ -18,6 +18,7 @@ import { barsToFill } from './photoImport';
 import { bookStatus, readBook, sendBook, sendPage, stopBook, type BarPlace, type BookStatus } from './bookImport';
 import { jpegOf, openPdf, PAGE_WIDTH, type PdfPages } from './pdfPages';
 import { titleOfName } from './photoTool';
+import { STAFF_FONT } from '../ui/staff/staffFont';
 
 /** What the tool needs from the piece maker. */
 export interface BookToolHost {
@@ -94,7 +95,7 @@ export class BookTool {
   };
 
   constructor(private readonly host: BookToolHost, first: { name: string; bytes: Uint8Array }) {
-    this.root = el('div', { id: 'book-tool', style: 'position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;background:#f4f4f2;color:#111;font:15px system-ui,sans-serif' });
+    this.root = el('div', { id: 'book-tool', style: `position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;background:#f4f4f2;color:#111;font:bold 15px ${STAFF_FONT}` });
     this.note = el('div', { id: 'book-tool-note', style: 'padding:8px 12px;min-height:1.4em' });
     this.stage = el('div', { style: 'flex:1;position:relative;overflow:auto;padding:0 12px 12px' });
     this.bar = el('div', { style: 'padding:10px 12px;border-top:1px solid #ccc;display:flex;flex-wrap:wrap;align-items:center;gap:6px 0' });
@@ -474,7 +475,7 @@ export class BookTool {
         }
         if (!labelled && b === part.firstBar) {
           g.fillStyle = PART_INK[i % PART_INK.length]!;
-          g.font = 'bold 22px system-ui,sans-serif';
+          g.font = `bold 22px ${STAFF_FONT}`;
           g.fillText(String(i + 1), place.x1 * scale + 2, (top - 10) * scale);
           labelled = true;
         }

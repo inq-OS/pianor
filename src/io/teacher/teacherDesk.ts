@@ -3,6 +3,8 @@ import type { KeyValueStore } from '../../core/progression';
 import { DEFAULT_TEACHER_RECORD, TEACHER_RECORD_KEY } from '../../core/admin/teacherRecord';
 import { createPasswordLock, type PasswordLock } from '../admin/passwordLock';
 import { createHomeClient, type Fetch, type HomeClient } from '../home/homeClient';
+import type { LessonSource } from '../../core/lessons/source';
+import { readStudio } from '../../core/studio/studioStore';
 
 /** Where an older Pianor kept the last pairing key; it is removed, as the laptop keeps no key (SEC-11). */
 export const HOME_KEY_KEY = 'pianor-teacher/home-key';
@@ -15,6 +17,11 @@ export interface TeacherDesk {
   readonly lock: PasswordLock;
   /** Errands from home (ft_Y_17): the game's calls to its own server. */
   readonly home: HomeClient;
+  /**
+   * The lessons the teacher wrote in the studio (ft_1_43), read fresh from the studio document at each call, so a lesson
+   * written in the studio's tab is there without a reload; none when the document cannot be read.
+   */
+  lessons(): Promise<readonly LessonSource[]>;
 }
 
 /** The teacher's desk on the device's store, where her password record is kept (d140). `now` is the clock, for tests. */
@@ -23,6 +30,10 @@ export function createTeacherDesk(store: KeyValueStore, now?: () => number, fetc
   return {
     lock: createPasswordLock(store, TEACHER_RECORD_KEY, DEFAULT_TEACHER_RECORD, now),
     home: createHomeClient({ kind: 'game' }, fetch),
+    lessons: async () => {
+      const read = await readStudio(store).catch(() => null);
+      return read?.ok ? read.studio.lessons.map((l) => l.source) : [];
+    },
   };
 }
 

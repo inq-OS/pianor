@@ -47,9 +47,9 @@ All AX-3 provisional until tried; numbers are content, not code.
 
 ## Parts
 
-- TODO(builder, R3): a demo scenario with a wanderer (`npm run demo`), when the demo week is next extended.
-- TODO(builder, R3): the tug choice in a talk waits for the character's own piece to be taught; with a teacher's pick, learning that piece does not yet open the tug choice.
+- TODO(R3): a demo scenario with a wanderer (`npm run demo`), when the demo week is next extended.
+- TODO(R3): the tug choice in a talk waits for the character's own piece to be taught; with a teacher's pick, learning that piece does not yet open the tug choice.
 - TODO(painter, R3): the wanderer's figure on the template (d142) and the keepsakes' pictures; the traveler is a template figure for now, and a keepsake with no picture shows its name in the backpack.
-- TODO(architect, R3): AX-3 provisional: the `Curriculum` contract (A.12) gains `cast` and `WorldState` (A.8) `wandererGifts`, as the maintainer asked (d298); confirm the shapes.
-- TODO(architect, R3): AX-3 provisional: the wanderer's board shows its two choices as pictures with their words under them (Play it, Not now); settle the look with the painter.
+- TODO(R3): AX-3 provisional: the `Curriculum` contract (A.12) gains `cast` and `WorldState` (A.8) `wandererGifts`, as the maintainer asked (d298); confirm the shapes.
+- TODO(R3): AX-3 provisional: the wanderer's board shows its two choices as pictures with their words under them (Play it, Not now); settle the look with the painter.
 - Tests: `src/core/island/cast.test.ts`, `src/core/island/wanderer.test.ts`, `src/core/island/castToday.test.ts`, `src/core/item/item.test.ts` (AC9), `src/game/teacher/castForm.test.ts`, `tests/e2e/player-screens.spec.ts` (AC10), `tests/e2e/wanderer.spec.ts` (AC1, AC6, AC7, AC9).

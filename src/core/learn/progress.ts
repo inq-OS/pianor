@@ -23,6 +23,11 @@ export interface LearnProgress {
   misses: number;
   /** The medal of every finished step, by step index. */
   medals: Medal[];
+  /**
+   * The day each medal of `medals` was won, by the same step index, so the trend of a step can be read back (d069.3: absent in
+   * progress kept before the field; a medal won before it has null).
+   */
+  medalDays?: (DayString | null)[];
   /** The day of the last run, or null before the first. */
   lastDay: DayString | null;
   /**
@@ -113,6 +118,7 @@ export const learnProgressSchema = z.object({
   confirm: z.boolean(),
   misses: z.int().nonnegative(),
   medals: z.array(medalSchema),
+  medalDays: z.array(z.string().min(1).nullable()).exactOptional(),
   lastDay: z.string().min(1).nullable(),
   bpm: z.array(z.number().positive()).exactOptional(),
   unsteady: z.int().nonnegative().exactOptional(),
@@ -264,7 +270,7 @@ export function isLearned(plan: readonly LearnStep[], progress: LearnProgress): 
 }
 
 /**
- * What the recall check of plan step `index` plays (left to the builder). AX-3 provisional: at most
+ * What the recall check of plan step `index` plays. AX-3 provisional: at most
  * one chunk. After a join it is the last chunk joined, by that chunk's confirmation step: a check on a later day is a
  * warm-up of what was learned last, never 8 or 16 bars in one perfect run before anything new.
  */
@@ -320,8 +326,11 @@ function countPlay(plan: readonly LearnStep[], counted: LearnProgress, progress:
   const advanced: LearnProgress = { ...counted };
   delete advanced.unsteady;
   const step = progress.step + 1;
+  // the day of every medal before the field is unknown (null); the new one is won today, the day of the run
+  const days = progress.medals.map((_, i) => progress.medalDays?.[i] ?? null);
   return {
     ...advanced, step, wholeStreak: 0, misses: 0, medals: [...progress.medals, medalOf(progress.misses + (progress.unsteady ?? 0))],
+    medalDays: [...days, counted.lastDay],
     ...(step >= plan.length ? { learnedAt: at } : {}),
   };
 }

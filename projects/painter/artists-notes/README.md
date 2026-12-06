@@ -11,7 +11,7 @@ How this differs from its neighbours:
 | [vocabulary/](../vocabulary/README.md) | what the pictures we studied do (the 1991 game, Keri's photographs): the pattern book |
 | **artists-notes/** (here) | what **we** do: one agreed recipe per thing, with its model scene and code |
 | [docs/art-direction.md](../../../docs/art-direction.md) | the rules of the whole look; where a note and a rule disagree, the rule stands until the maintainer changes it |
-| `painter/keri-map/departures.json`, with its readable copy in `docs/keri.md` (the section on departures) | where the painted island departs from the real one on purpose (kept by the photo-map thread; one list, add rows there). `refcat.py about <scene>` prints a scene's rows, with the place, the code and the photographs that feed it ([atlas-words.md](../vocabulary/atlas-words.md) section 5) |
+| `painter/keri-map/departures.json`, with its readable copy in `docs/keri.md` (the section on departures) | where the painted island departs from the real one on purpose (one list, add rows there). `refcat.py about <scene>` prints a scene's rows, with the place, the code and the photographs that feed it ([atlas-words.md](../vocabulary/atlas-words.md) section 5) |
 
 ## The kit
 

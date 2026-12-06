@@ -20,6 +20,10 @@ A new format gets a row in `PERSISTED_FORMATS` in `tools/docs/schemaVersions.ts`
 | Level modifiers | `content/curriculum/modifiers.json` | 1 | `modifierTableSchema` in `src/core/progression/modifiers.ts` | none yet | none yet |
 | XP bank | `content/curriculum/xpBank.json` | 1 | `xpBankConfigSchema` in `src/core/scoring/xpBankContent.ts` | none yet | none yet |
 | Trainer steps | `content/trainer/steps.json` | 1 | `trainerStepsSchema` in `src/core/trainer/steps.ts` | none yet | none yet |
+| Trainer topics | `content/curriculum/trainer-topics.json` | 1 | `trainerTopicsSchema` in `src/core/knowledge/trainerTopics.ts` | none yet | none yet |
+| Piece topics | `content/curriculum/piece-topics.json` | 1 | `pieceTopicsSchema` in `src/core/knowledge/pieceTopics.ts` | none yet | none yet |
+| Mastery ladder | `content/curriculum/knowledge.json` | 1 | `ladderRulesSchema` in `src/core/knowledge/ladder.ts` | none yet | none yet |
+| Skill axes | `content/curriculum/skills.json` | 1 | `skillTableSchema` in `src/core/knowledge/skills.ts` | none yet | none yet |
 | Ear levels | `content/trainer/ear-levels.json` | 1 | `earLevelsSchema` in `src/core/trainer/earLevels.ts` | none yet | none yet |
 | Piece styles | `content/pieces/styles.json` | 1 | `styleListSchema` in `src/core/properties/styles.ts` | none yet | none yet |
 | World model of Keri | `content/world/keri.json` | 1 | `worldSchema` in `src/core/world/world.ts` | none yet | none yet |

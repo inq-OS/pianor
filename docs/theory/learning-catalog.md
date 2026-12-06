@@ -143,8 +143,8 @@ Ids are `<area letter><number>` and stay fixed once given; a lesson in the conte
 
 | Id | Topic | Status | Where |
 |---|---|---|---|
-| H1 | Chords of a key and Roman numerals | drawn | |
-| H2 | The primary chords I, IV, V | drawn | |
+| H1 | Chords of a key and Roman numerals | drawn | chord wheel on the circle of fifths (ft_1_48), shown, not trained |
+| H2 | The primary chords I, IV, V | drawn | chord wheel on the circle of fifths (ft_1_48), shown, not trained |
 | H3 | Cadences (perfect, plagal, imperfect, interrupted) | drawn | |
 | H4 | The dominant seventh and where it goes | drawn | |
 | H5 | Common progressions (I V vi IV, ii V I) | drawn | |
@@ -264,7 +264,7 @@ Ids are `<area letter><number>` and stay fixed once given; a lesson in the conte
 |---|---|---|---|
 | Q1 | Learning a piece bar by bar | trained | learn bar by bar (ft_1_32) |
 | Q2 | Practising a hard spot slowly | trained | section repeat and tempo (core_03), practice analysis (core_10) |
-| Q3 | Sight-reading | drawn | |
+| Q3 | Sight-reading | trained | first sight (ft_1_49) |
 | Q4 | Playing from memory | trained | recall check (ft_1_32) |
 | Q5 | Writing music | trained | piece maker (ft_1_02) |
 | Q6 | Improvising over chords | needs a feature | |
