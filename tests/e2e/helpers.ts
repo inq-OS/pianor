@@ -157,7 +157,7 @@ export async function sceneButton(page: Page, sceneKey: string, label: string): 
   if (!opened) return -1;
   const inRing = await find();
   if (inRing >= 0) return inRing;
-  // the rare options of a ring are grouped under one slot (d324): open each group in turn
+  // the rare options of a ring are grouped under one slot (d282): open each group in turn
   for (const group of BUBBLE_GROUPS) {
     const slot = await lastButton(page, sceneKey, group);
     if (slot < 0) continue;
@@ -168,7 +168,7 @@ export async function sceneButton(page: Page, sceneKey: string, label: string): 
   return -1;
 }
 
-/** The last button `label` on the scene, opening the open bubble's groups in turn when it is not shown (d324); -1 when it is nowhere. */
+/** The last button `label` on the scene, opening the open bubble's groups in turn when it is not shown (d282); -1 when it is nowhere. */
 async function inGroups(page: Page, key: string, label: string): Promise<number> {
   const shown = await lastButton(page, key, label);
   if (shown >= 0) return shown;
@@ -182,7 +182,7 @@ async function inGroups(page: Page, key: string, label: string): Promise<number>
   return -1;
 }
 
-/** The names of the bubble's group slots (d324): the practice ring's rare tools, its staff's look and how a piece is learned. */
+/** The names of the bubble's group slots (d282): the practice ring's rare tools, its staff's look and how a piece is learned. */
 const BUBBLE_GROUPS = ['Tools', 'Staff', 'Learning'];
 
 /** The index of the last button with this word, label or tooltip on a scene (an open menu's choices come after the screen's buttons), or -1. */

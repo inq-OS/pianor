@@ -1,6 +1,6 @@
 # The base curriculum: a three-year beginner course
 
-The first shipped plan of [core_16](../features/core_16-curriculum-plans.md) ([d330](../decisions/game.md#d330)), the MVP goal of the curriculum programme ([program-curriculum.md](program-curriculum.md)). The order and kinds of skill follow a public music-school piano curriculum; the words, the pieces and the tests are ours. A syllabus is a list of topics and their order; we copy no text, no chart and no repertoire list. Pieces in every node are our own or public domain and pass `piece:lint`; only the maintainer approves one.
+The first shipped plan of [core_16](../features/core_16-curriculum-plans.md) ([d325](../decisions/game.md#d325)), the MVP goal of the curriculum programme ([program-curriculum.md](program-curriculum.md)). The order and kinds of skill follow a public music-school piano curriculum; the words, the pieces and the tests are ours. A syllabus is a list of topics and their order; we copy no text, no chart and no repertoire list. Pieces in every node are our own or public domain and pass `piece:lint`; only the maintainer approves one.
 
 **The frame of reference.** The course is how the whole curriculum feature is judged: it must run in the game end to end, from the teacher's editing to the student's recall, and each part is built for what the course needs of it. A part the course never uses is questioned (AX-0, d151).
 

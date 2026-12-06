@@ -11,7 +11,7 @@ depends_on: ["ft_1_39", "core_11", "ft_1_02b"]
 
 Stage 1 of the [curriculum programme](../architect/program-curriculum.md) ([d325](../decisions/game.md#d325)). Index: [FEATURES.md](FEATURES.md). A beginner's chord lesson may keep the same steps and goals for a child and an adult and differ only in its words, or one student may understand a different explanation. The teacher keeps one master lesson as the source of truth and builds variants from it, the way a technical writer filters one source for several readers.
 
-AX-0: a variant can change words, pictures and help, never take away the playing: every variant keeps at least one played step and the check. AX-2: student-facing words keep the limits of d304 and d312.
+AX-0: a variant can change words, pictures and help, never take away the playing: every variant keeps at least one played step and the check. AX-2: student-facing words keep the limits of d326 and d312.
 
 ## Rules
 
@@ -59,4 +59,4 @@ AX-0: a variant can change words, pictures and help, never take away the playing
 
 - TODO(R3): slice 4, guided steps and the flow (rule 11), after the lessons desk (ft_1_43 slice 1).
 
-- TODO(R3): the word limits of d304 are checked on the student's resolved result, not the master.
+- TODO(R3): the word limits of d326 are checked on the student's resolved result, not the master.

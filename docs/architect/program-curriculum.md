@@ -35,7 +35,7 @@ Stage 1 is the pure core and the documents (no screen depends on a guess); stage
 ### What changes in what exists
 
 - **The lesson book** ([ft_1_39](../features/ft_1_39-theory-lessons.md)): its lessons become master lessons in the format of core_17 (a version step of `content/lessons/`, migrated, the six steps kept as the default template); its skill tree (d305) is the first shipped plan of core_16; its planned reviews after 1, 3, 7 and 21 days become core_15's schedule; its medals are kept in core_14's store.
-- **Who teaches** ([d304](../decisions/game.md#d304), [d326](../decisions/game.md#d326)): Kiur teaches the shipped lessons, word for word as shipped; words the teacher writes show on a plain card with the teacher's academic hat, spoken by no character (AX-4: what Kiur says about music is always right, and the game cannot check the teacher's words).
+- **Who teaches** ([d326](../decisions/game.md#d326)): Kiur teaches the shipped lessons, word for word as shipped; words the teacher writes show on a plain card with the teacher's academic hat, spoken by no character (AX-4: what Kiur says about music is always right, and the game cannot check the teacher's words).
 - **The curriculum document** ([core_12](../features/core_12-evaluation-and-curriculum.md).AC9): gains plans and assignments as optional fields (d069.3); the pieces with deadline and priority stay as they are and become one kind of node.
 - **The teacher's screen** ([ft_1_26](../features/ft_1_26-teachers-screen.md)): gains Plans, the report per topic and the skill chart; the studio opens from it behind the same gate.
 - **The evaluator and the logs** (core_10, core_12): the gaps of section 5 are fixed as evidence for core_14.
@@ -121,9 +121,9 @@ A review of the judge, the practice log, the evaluator, the learning stats and t
 
 ## 6. Shipped templates and curricula
 
-The first plan follows a public school curriculum: [base-curriculum.md](base-curriculum.md) ([d330](../decisions/game.md#d330)).
+The first plan follows a public school curriculum: [base-curriculum.md](base-curriculum.md) ([d325](../decisions/game.md#d325)).
 
-Content in a new content/curricula/ folder and `content/lessons/`, our own words only; the order of graded syllabi may be followed, never their text ([d304](../decisions/game.md#d304)).
+Content in a new content/curricula/ folder and `content/lessons/`, our own words only; the order of graded syllabi may be followed, never their text ([d326](../decisions/game.md#d326)).
 
 - **Lesson templates:** concept (the six steps), chord progression (recap, listen, one chord at a time with fading marks, the progression played, check), piece study (listen, hands apart by section, together, check), listening and history (listen, spot, play a motif, check), style study (a motif across eras).
 - **Plans:** the lesson book's tree (d305) as the first; a first year for a young beginner; an adult beginner; chords and accompaniment; ear and rhythm. Each a stage plan the teacher copies and changes.

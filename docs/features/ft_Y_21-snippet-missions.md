@@ -11,7 +11,7 @@ depends_on: ["ft_Y_17", "ft_1_26", "core_03", "core_01"]
 
 Decision: [d318](../decisions/game.md#d318). Index: [FEATURES.md](FEATURES.md). Builds on errands from home ([ft_Y_17](ft_Y_17-errands-from-home.md), [d313](../decisions/game.md#d313)): the list, its carrier, the list sheet and the student's board; on the section, the tempo ramp and the clean lap of [core_03](core_03-section-repeat-and-tempo-percent.md) (`sliceChart`, `rampAfterLap`, `cleanLap`); on Tempo mode (core_01); and on the teacher's screen ([ft_1_26](ft_1_26-teachers-screen.md)).
 
-AX-0: a snippet mission is nothing but reading and playing a few bars, many times, faster each time. AX-1: the goal is clean laps in a row at the goal tempo, and the tempo rises only on clean laps. AX-1.1: a lap that is not clean takes nothing away; it only starts the run of clean laps at the goal tempo again. AX-2: what the student sees is the lap count, the tempo and the goal, as symbols on the staff (d312), never praise. Snippets earn no XP, as a section earns none (core_03 rule 4, d267); a finished snippet is a confirmed errand, and the list's prize pays as every list does.
+AX-0: a snippet mission is nothing but reading and playing a few bars, many times, faster each time. AX-1: the goal is clean laps in a row at the goal tempo, and the tempo rises only on clean laps. AX-1.1: a lap that is not clean takes nothing away; it only starts the run of clean laps at the goal tempo again. AX-2: what the student sees is the lap count, the tempo and the goal, as symbols on the staff (d312), never praise. Snippets earn no XP, as a section earns none (core_03 rule 4, d098); a finished snippet is a confirmed errand, and the list's prize pays as every list does.
 
 ## Rules
 

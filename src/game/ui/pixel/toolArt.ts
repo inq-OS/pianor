@@ -278,7 +278,7 @@ const VALUE_GLYPHS: Readonly<Record<string, readonly string[]>> = {
 export const VALUE_GLYPH_IDS: readonly string[] = Object.keys(VALUE_GLYPHS);
 
 /**
- * A setting's picture with its current value written under it (d324): one plate of a group of settings in the bubble shows
+ * A setting's picture with its current value written under it (d282): one plate of a group of settings in the bubble shows
  * which setting it is and what it is set to, a press moves it to the next value. `value` is one glyph of `VALUE_GLYPHS`.
  * Named `<icon>.value.<glyph>` after a named icon (`iconId.ts`), so a sharp screen draws its sharp picture (d338).
  */

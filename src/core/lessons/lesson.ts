@@ -1,7 +1,7 @@
 /**
  * A theory lesson as content (ft_1_39): the catalog topic it teaches, the topics it needs (d305), and its six steps. Show
  * is what Kiur plays (Copy asks the same notes back), Pitfall the classic mistake played once, Try and Check items made by a
- * generator, Play-along a short tune with the idea marked. Every line is a string key (d304: at most twelve words, naming and
+ * generator, Play-along a short tune with the idea marked. Every line is a string key (d326: at most twelve words, naming and
  * pointing; while the student plays a mark or a number, d312). Show has no line: the ear icon says it (d312). A mark ties two of a step's notes and names what lies between them (a half or a whole step). Pure: no DOM, no
  * engine. Never saved.
  */
