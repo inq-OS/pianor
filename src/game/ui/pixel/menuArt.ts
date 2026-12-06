@@ -76,41 +76,19 @@ function pageCorner({ W, H, put, right, foot, fold }: Page): void {
  * The next free line (the next empty slot is the outline of a button with a plus): a place not
  * yet written, only marked out in a broken line of ink, with a plus in its middle. Its last row is left clear.
  */
-export function addPlate(width: number, height: number): Bitmap {
-  const plate = createBitmap(width, height);
+export function addPlate(width: number, height: number, rise = 0): Bitmap {
+  // drawn on a sheet whose lines rise `rise` rows from its left end to its right, the box leans with them: its top and
+  // foot rise, its sides stay upright, and the picture is taller by the rise, its foot's left corner at the bottom left
+  const plate = createBitmap(width, height + rise);
   const w = width, h = height - 1;
-  const put = (x: number, y: number, colour: number) => { plate.pixels[y * width + x] = colour; };
+  const lift = (x: number) => rise - Math.round((x * rise) / Math.max(1, w - 1));
+  const put = (x: number, y: number, colour: number) => { plate.pixels[(y + lift(x)) * width + x] = colour; };
   const dash = (i: number) => i % 5 < 3;
   for (let x = 1; x < w - 1; x++) if (dash(x)) { put(x, 0, C.umberDark); put(x, h - 1, C.umberDark); }
   for (let y = 1; y < h - 1; y++) if (dash(y + 1)) { put(0, y, C.umberDark); put(w - 1, y, C.umberDark); }
   const cx = w >> 1, cy = h >> 1, arm = Math.max(2, Math.min(3, (h >> 1) - 3));
   for (let k = -arm; k <= arm; k++) { put(cx + k, cy, C.featherStreak); put(cx, cy + k, C.featherStreak); }
   return plate;
-}
-
-/**
- * The keyboard of the bare piano (a button with a picture of a keyboard): `keys` white keys
- * from a C, the black keys in their twos and threes. White and ink: on the sheet its lines take the ink's colour.
- */
-export function keyboardPicture(keys = 7, height = 10): Bitmap {
-  const KEY = 5;
-  const picture = createBitmap(keys * (KEY + 1) + 1, height);
-  const { width } = picture;
-  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) picture.pixels[y * width + x] = y === 0 || y === height - 1 || x % (KEY + 1) === 0 ? C.ink : C.white;
-  // a black key sits on the line after every white key but E and B
-  for (let k = 0; k < keys - 1; k++) {
-    if (k % 7 === 2 || k % 7 === 6) continue;
-    const x = (k + 1) * (KEY + 1);
-    for (let y = 1; y < Math.round(height * 0.6); y++) for (let dx = -1; dx <= 1; dx++) picture.pixels[y * width + x + dx] = C.ink;
-  }
-  return picture;
-}
-
-/** A picture as one flat shape of ink (every pixel of it `C.ink`), for a written line to draw in its ink's colour: the gear on the sheet. */
-export function inked(picture: Bitmap): Bitmap {
-  const out = createBitmap(picture.width, picture.height);
-  picture.pixels.forEach((index, i) => { if (index !== 0) out.pixels[i] = C.ink; });
-  return out;
 }
 
 /**

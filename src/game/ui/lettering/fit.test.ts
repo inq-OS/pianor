@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { fitLettering, keptLettering, letteringClimb, letteringKey, letteringWidth, letteredPicture, LETTERING_CUT } from './fit';
-import { letteringCoverage } from './lettering';
+import { letteringAdvance, letteringCoverage, SETS } from './lettering';
+import { X_HEIGHT } from './glyphs';
 import { INKS } from './lettering';
 
 describe('a name or title fitted to its room in the display lettering (d321)', () => {
@@ -60,12 +61,13 @@ describe('a name or title fitted to its room in the display lettering (d321)', (
     expect(fitLettering('Laulud…', { set: 'front', xHeight: 24, least: 16, room: 1000 })).toBeNull();
   });
 
-  it("the angled set's width is measured along the screen, its line turned 13 degrees", () => {
+  it("the angled set's width is measured along the screen, its line turned", () => {
     const front = letteringWidth('Kaspar', { set: 'front', xHeight: 30 });
     const angled = letteringWidth('Kaspar', { set: 'angled', xHeight: 30 });
-    expect(front).toBeGreaterThan(0);
-    // the same advance would be shorter by cos 13 on the screen; the italic is narrower besides
-    expect(angled).toBeLessThan(front);
+    expect(front).toBeCloseTo(letteringAdvance('Kaspar', 'front') * (30 / X_HEIGHT), 5);
+    // the same advance is shorter by the turn's cosine on the screen
+    expect(angled).toBeCloseTo(letteringAdvance('Kaspar', 'angled') * (30 / X_HEIGHT) * Math.cos((SETS.angled.turn * Math.PI) / 180), 5);
+    expect(SETS.angled.turn).toBeGreaterThan(0);
   });
 
   it('paints a text once per size and ink: drawing it again takes the kept picture', () => {

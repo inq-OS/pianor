@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { PARCHMENT_SCROLL_TURN } from '../pixel/paint/parchmentScroll';
 import { LETTERING_CHARS, hasLetteringGlyph, letteringGlyph, X_HEIGHT } from './glyphs';
 import { canLetter, INKS, letteringAdvance, letteringCoverage, renderLettering, SETS as SET_STYLES, SMALL_CAPS, type LetteringSet } from './lettering';
 
@@ -114,19 +115,19 @@ describe('the display lettering (d321)', () => {
     }
   });
 
-  it("the angled set's line rises 13 degrees with the scroll", () => {
+  it("the angled set's line rises with the scroll's lines", () => {
     const front = letteringCoverage('Kaspar', { set: 'front', xHeight: 30 });
     expect(front.end.y).toBeCloseTo(front.origin.y, 5);
     const angled = letteringCoverage('Kaspar', { set: 'angled', xHeight: 30 });
     const rise = Math.atan2(angled.origin.y - angled.end.y, angled.end.x - angled.origin.x) * (180 / Math.PI);
-    expect(rise).toBeCloseTo(13, 5);
+    expect(rise).toBeCloseTo(PARCHMENT_SCROLL_TURN, 5);
   });
 
   it("the angled set's stems lean right on the screen, the front set's stand upright", () => {
     const front = leftEdges(letteringCoverage('l', { set: 'front', xHeight: 40 })).slice(6, -6);
     expect(Math.max(...front) - Math.min(...front)).toBeLessThan(8);
     const angled = leftEdges(letteringCoverage('l', { set: 'angled', xHeight: 40 })).slice(6, -6);
-    // even after the line's 13-degree turn the stem's top stands right of its foot
+    // even after the line's turn the stem's top stands right of its foot
     expect(angled[0]!).toBeGreaterThan(angled[angled.length - 1]! + 10);
   });
 
@@ -148,9 +149,11 @@ describe('the display lettering (d321)', () => {
       // the letters after it are smaller capitals: 'lae' is narrower than 'LAE' set full size, wider than 'Lae'
       const small = letteringAdvance('lae', set, true);
       expect(small, set).toBeLessThan(letteringAdvance('LAE', set));
-      expect(small, set).toBeCloseTo(letteringAdvance('L', set) + SMALL_CAPS * letteringAdvance('AE', set), 5);
+      // the room between letters (`tracking`) stays the same whatever a letter's size
+      const smaller = (text: string) => SMALL_CAPS * (letteringAdvance(text, set) - text.length * SET_STYLES[set].tracking) + text.length * SET_STYLES[set].tracking;
+      expect(small, set).toBeCloseTo(letteringAdvance('L', set) + smaller('AE'), 5);
       // a new word starts full height again, after a space or a hyphen
-      expect(letteringAdvance('õie-liis', set, true)).toBeCloseTo(letteringAdvance('Õ-L', set) + SMALL_CAPS * letteringAdvance('IEIIS', set), 5);
+      expect(letteringAdvance('õie-liis', set, true)).toBeCloseTo(letteringAdvance('Õ-L', set) + smaller('IEIIS'), 5);
     }
   });
 

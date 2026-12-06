@@ -18,7 +18,7 @@ export interface LetteringMeasure {
 
 /**
  * How far `text` reaches across the screen, in screen pixels: its pen's run along the line, turned by the set's rise (the
- * angled set's line climbs 13 degrees, so it is a little shorter across than along).
+ * angled set's line climbs `SETS.angled.turn` degrees, so it is a little shorter across than along).
  */
 export function letteringWidth(text: string, m: LetteringMeasure): number {
   const along = letteringAdvance(text, m.set, m.caps === true) * (m.xHeight / X_HEIGHT);
@@ -34,10 +34,10 @@ export interface LetteringFit {
 
 /**
  * How far `text`'s ink climbs above the start of its line, in screen pixels: the top of each letter, carried up by the
- * set's lean and the line's rise (the angled set's line climbs 13 degrees, so its last letters stand highest).
+ * set's lean and the line's rise (the angled set's line climbs, so its last letters stand highest).
  */
 export function letteringClimb(text: string, m: LetteringMeasure): number {
-  const { hand, lean, turn } = SETS[m.set];
+  const { hand, lean, turn, tracking } = SETS[m.set];
   const t = Math.tan((lean * Math.PI) / 180),
     c = Math.cos((turn * Math.PI) / 180),
     s = Math.sin((turn * Math.PI) / 180);
@@ -50,7 +50,7 @@ export function letteringClimb(text: string, m: LetteringMeasure): number {
     for (const st of glyph?.strokes ?? []) for (const [, y] of st.pts) top = Math.max(top, y * size);
     // the letter's top at the far end of its place on the line, after the lean and the line's turn
     most = Math.max(most, (x + advance + t * top) * s + top * c);
-    x += advance;
+    x += advance + tracking;
   }
   return most * (m.xHeight / X_HEIGHT);
 }
