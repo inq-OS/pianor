@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { midiToSpelling, type Spelling } from '../chart/pitch';
-import { chordNotesLabel, defaultNoteNaming, noteLabel } from './noteName';
+import { chordNotesLabel, defaultNoteNaming, noteLabel, pitchSign } from './noteName';
 
 const sp = (step: Spelling['step'], alter: number, octave = 4): Spelling => ({ step, alter, octave });
 
@@ -96,5 +96,21 @@ describe('chordNotesLabel: the names of a chord in one label (core_09.AC6)', () 
     expect(chordNotesLabel([sp('C', 1), sp('E', 0), sp('G', 1)], 'B')).toBe('C# E G#');
     expect(chordNotesLabel([sp('B', -1), sp('D', 0), sp('F', 0)], 'H')).toBe('B D F');
     expect(chordNotesLabel([sp('C', 0)], 'B')).toBe('C');
+  });
+});
+
+describe('pitchSign: the note a bubble acts on, written in its centre (ft_1_20.AC29)', () => {
+  it('ft_1_20.AC29 writes the letter, the music sign and the octave', () => {
+    expect(pitchSign(sp('C', 0), 'B')).toBe('C4');
+    expect(pitchSign(sp('F', 1, 5), 'B')).toBe('F♯5');
+    expect(pitchSign(sp('E', -1, 3), 'B')).toBe('E♭3');
+    expect(pitchSign(sp('G', 2), 'B')).toBe('G♯♯4');
+    expect(pitchSign(sp('A', -2), 'B')).toBe('A♭♭4');
+  });
+
+  it('ft_1_20.AC29 follows the player\'s letter naming: a natural B is H in H mode', () => {
+    expect(pitchSign(sp('B', 0), 'H')).toBe('H4');
+    expect(pitchSign(sp('B', -1), 'H')).toBe('B4');
+    expect(pitchSign(sp('B', -1), 'B')).toBe('B♭4');
   });
 });

@@ -1191,7 +1191,6 @@ export const strings = {
   // the action and inventory band (ft_1_20): the cell that turns the grid to the next actions, and the inventory's arrows
   'bubble.close': 'Close',
   'band.more': 'More',
-  'band.close': 'Close',
   'band.backpack': 'Backpack',
   'band.backpackEmpty': 'Nothing in the backpack yet',
   'band.itemsUp': 'Items before',

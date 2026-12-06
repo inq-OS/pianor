@@ -41,7 +41,7 @@ import { chordLabel, loadChordContent } from '../core/trainer/chordTrainer';
 import {
   BARS_DEFAULT, BPM_MAX, soundingMidi, EDITOR_LENGTHS, cycleLength, emptyPiece, findNote, lengthen, lengthenRest, lengthsFor, stepChord, placeNote, placeRest, placedRests, removeNote, removeRest, setAlter, nextAlter, longestFit, setDynamic, nextDynamic, setBeats, setPickup, onBothStaves, setKey, setFinger, bpmOf, setBpm, stepBpm, setLength, setTitle, shorten, shortenRest, stepBars,
   type Edit, type EditorHand, type EditorLength, type EditorPiece, type NoteRef, type RestRef,
-  midiOf,
+  midiOf, keyAlterOf,
 } from '../core/editor/model';
 import type { Alter } from '../core/chart/key';
 import { DYNAMICS, type Dynamic } from '../core/chart/dynamics';
@@ -49,6 +49,7 @@ import { row } from '../core/layout/row';
 import { SHEET } from '../core/layout/sheet';
 import type { StaffLayout } from '../core/layout/staff';
 import { fitsLabel, problemLabel } from '../core/text/labels';
+import { pitchSign } from '../core/text/noteName';
 import { nextFixBar } from '../manager/fix';
 import { strings, t, type StringKey } from '../core/text/strings';
 import { contextOf } from './context';
@@ -3523,6 +3524,22 @@ export class EditorScene extends PixelScene {
     const x1 = (this.staffLeft + box.x - box.rx - this.root.x) / scale;
     const y1 = (this.staffTop + box.y - box.ry - this.root.y) / scale;
     return { x: Math.floor(x1), y: Math.floor(y1), w: Math.ceil((2 * box.rx) / scale), h: Math.ceil((2 * box.ry) / scale) };
+  }
+
+  /**
+   * What the bubble acts on, in its centre (ft_1_20.AC29): the selected note's name ("F♯4"), the selected bars ("3–5"), or
+   * the pitch of the empty place pressed, where a note would go. Read after `bubbleOptions`, which selected it.
+   */
+  protected override bubbleTarget(at: { x: number; y: number } | null): string | null {
+    const naming = contextOf(this).profiles.noteNaming;
+    const note = this.selected ? findNote(this.piece, this.selected) : undefined;
+    if (note) return pitchSign({ step: note.step, alter: note.alter, octave: note.octave }, naming);
+    const sel = this.barSel;
+    if (sel) return sel.from === sel.to ? `${sel.from + 1}` : `${sel.from + 1}–${sel.to + 1}`;
+    const hit = at ? this.hit({ x: this.root.x + at.x * this.px.scale, y: this.root.y + at.y * this.px.scale }) : null;
+    if (hit?.kind !== 'place') return null;
+    if (this.restAt({ hand: this.handOf(hit.trackId), bar: hit.bar, start: hit.start })) return null;
+    return pitchSign({ step: hit.step, alter: keyAlterOf(this.piece, hit.step), octave: hit.octave }, naming);
   }
 
   protected override bubbleOptions(at: { x: number; y: number } | null): (ToolbarItem | null)[] | null {

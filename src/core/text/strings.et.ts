@@ -1171,7 +1171,6 @@ export const stringsEt: Record<StringKey, string> = {
   'ui.back': 'Tagasi',
   'bubble.close': 'Sulge',
   'band.more': 'Veel',
-  'band.close': 'Sulge',
   'band.backpack': 'Seljakott',
   'band.backpackEmpty': 'Seljakotis pole veel midagi',
   'band.itemsUp': 'Eelmised asjad',
