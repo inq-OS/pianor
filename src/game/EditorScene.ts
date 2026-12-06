@@ -3945,7 +3945,7 @@ export class EditorScene extends PixelScene {
 
   /**
    * The tie and slur menu (core_09.AC13, AC30; one item for both), only the items that would do something (ft_1_02d.AC35).
-   * On a note: the curve on it (a tie to the same key right after, else a slur; a second press takes it away), pick the note
+   * On a note: the struck-through curve when one touches it (ft_1_02d.AC57), a curve onward (a tie to the same key right after, else a slur), pick the note
    * it goes to, tie every repeat. With bars selected (ft_1_02d.AC36): a slur over them for each hand and a tie of every
    * repeat in them, no first note to pick; each drawn faint on the staff while the pointer rests on it (d286).
    */
