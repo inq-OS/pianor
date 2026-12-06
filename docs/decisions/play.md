@@ -129,7 +129,7 @@ Check: `tests/e2e/spike.spec.ts` "logs key presses and releases with note, veloc
 
 **Key lighting exists in the game only where the chosen keyboard can light keys: with an acoustic piano (a microphone) or a keyboard without lights, no screen, text, cost or teacher row mentions it.** Features: ft_Y_06, ft_0_06.
 
-The admin page's Device row has a button that cycles the keyboards, EZ-220 (the default) and acoustic piano, and a "Request device support" button that opens the project's issue form for the model, carrying no player data. A keyboard whose lights are not verified lights nothing. On the EZ-220 a key is lit as a note-on on channel 0 (counted from 0) at velocity 0, which lights it with no sound, so a light never gives the answer by ear; Listen lights the keys of the notes sounding. The player can also switch lighting off for good, whatever the teacher offered (d336).
+The admin page's Device row has a button that cycles the keyboards, EZ-220 (the default) and acoustic piano, and a "Request device support" button that opens the project's issue form for the model, carrying no player data. A keyboard whose lights are not verified lights nothing. On the EZ-220 a key is lit as a note-on on channel 0 (counted from 0) at velocity 1, which lights it with no sound, so a light never gives the answer by ear; Listen lights the keys of the notes sounding. The player can also switch lighting off for good, whatever the teacher offered (d336).
 
 Check: `src/game/keyLightsOnDevice.test.ts` "ft_Y_06.AC10 no lights with an acoustic piano chosen or with a connected keyboard known not to light keys"
 

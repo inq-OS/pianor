@@ -49,7 +49,7 @@ What this settles (read from the numbers above):
 - **Releases are note-on with velocity 0**, never note-off (0x80), as the manual says. The parser already treats that as a release (ft_0_06.AC2).
 - **Velocity seen: 20 to 72.** Whether the keys were pressed as hard as possible is not recorded; the full range (and the keyboard's Touch setting) is untested. Anything that ever uses velocity should be relative to this range, not to 1 to 127.
 - **Active sensing about every 200 ms**, and **a MIDI timing clock (0xF8) all the time**: 26548 clocks during the session (about 9 minutes of clock at 120 BPM, against about 10 minutes of active sensing: a clock running for most of the run); what the 4 other messages were is not in the summary. Whether the keyboard's metronome or a style was on is not recorded, so "the clock is always sent" is not yet known (section 10). The parser drops both (`src/io/midi/parse.ts`, tested), so the game ignores them.
-- **Key lights work from the computer on channel 0**, and the lit note sounds at its velocity: **velocity 0 lights the key with no sound** (checked by the maintainer on the keyboard). **Channel 1 is the plain piano.** How a key goes dark again and channels 2 and 3 are not recorded.
+- **Key lights work from the computer on channel 0**, and the lit note sounds at its velocity: **velocity 1 lights the key with no sound**, and velocity 0 is a release that lights nothing (checked by the maintainer on the keyboard). **Channel 1 is the plain piano.** A lit key goes dark on a note-off (0x80) and on a note-on at velocity 0 (checked by the maintainer). Channels 2 and 3 are not recorded.
 - **Local Control (CC 122) works as the manual says:** off, the keyboard is silent but still sends the key; echoing the key back sounds it. Whether the echo felt late is not recorded.
 - **Hot-plug works without a reload.**
 - **Browser delivery delay, median 28 ms:** a message reaches the page about 28 ms after its own MIDI timestamp. The game judges on the timestamp (`MIDIMessageEvent.timeStamp`, mapped to the audio clock in `src/io/midi/WebMidiKeyboard.ts`), so this delay does not count against the student; code that used the arrival time instead would add it.
@@ -88,7 +88,7 @@ A **1920x1080** screen at **125%** display scaling, the common laptop setting on
 
 ## What the results mean for the design
 
-- **Key-light hints are silent (ft_Y_06).** The game lights a key as a note-on on channel 0 at velocity 0, so a hint never tells the answer by ear (AX-0). Whether the key goes dark on a note-off or only on All Notes Off is not recorded; the game sends both.
+- **Key-light hints are silent (ft_Y_06).** The game lights a key as a note-on on channel 0 at velocity 1, so a hint never tells the answer by ear (AX-0). A note-off darkens it.
 - **Tempo mode needs latency calibration, and it may need it per session, not once per device (core_01 slice d).** The offset (77 to 129 ms) is larger than the provisional perfect window (60 ms either side, d038), so an uncalibrated Tempo mode would grade presses that sound on time as late. The four runs differ by up to 52 ms, more than the 10 ms the checklist calls steady, while each run is steady in itself; so a short tap-along before a Tempo session (or a re-check) fits the numbers better than one stored value. Window sizes stay provisional until slice d. Wait mode is not affected.
 - **Durations need no calibration** (core_01 slice f): press and release take the same path, confirmed by the matching press and release counts.
 

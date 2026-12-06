@@ -81,9 +81,9 @@ test.describe('key-light hints (ft_Y_06)', () => {
     const errors = await openGame(page);
     await page.evaluate(() => window.__game.registry.get('context').profiles.updateKeyLights({ enabled: true, afterWrong: 0 }));
     await openPiece(page, 'Little Steps');
-    await expect.poll(() => lightsSent(page)).toEqual([[0x90, LITTLE_STEPS[0], 0]]);
+    await expect.poll(() => lightsSent(page)).toEqual([[0x90, LITTLE_STEPS[0], 1]]);
     await press(page, LITTLE_STEPS[0]!);
-    await expect.poll(() => lightsSent(page)).toEqual([[0x90, LITTLE_STEPS[0], 0], [0x80, LITTLE_STEPS[0], 0], [0x90, LITTLE_STEPS[1], 0]]);
+    await expect.poll(() => lightsSent(page)).toEqual([[0x90, LITTLE_STEPS[0], 1], [0x80, LITTLE_STEPS[0], 0], [0x90, LITTLE_STEPS[1], 1]]);
     expectNoErrors(errors);
   });
 
@@ -92,7 +92,7 @@ test.describe('key-light hints (ft_Y_06)', () => {
     await openPiece(page, 'Little Steps');
     expect(await lightsSent(page)).toEqual([]);
     await clickButton(page, 'practice', await sceneButton(page, 'practice', 'Listen'));
-    await expect.poll(() => lightsSent(page), { timeout: 10_000 }).toContainEqual([0x90, LITTLE_STEPS[0], 0]);
+    await expect.poll(() => lightsSent(page), { timeout: 10_000 }).toContainEqual([0x90, LITTLE_STEPS[0], 1]);
     expectNoErrors(errors);
   });
 

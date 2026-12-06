@@ -36,7 +36,7 @@ Done so far: sections 1 to 6 in Chrome (results in `docs/hardware-notes.md`; not
 1. Choose the output under "Send to". Channel 1, note 60 (C4), velocity 64, length 1000: "Send note". Does the C4 key light up? For how long? Does the keyboard also sound the note?
 2. Try velocity 1 and 127. Try "Light C4 to C5".
 3. Try channels 2, 3 and 4 (some keyboards light keys for a lesson part on another channel). Note which channel works, if any.
-4. Silent key lights (the page counts channels from 1, as the keyboard's menu does; the game's channel 0 is the page's channel 1): channel 1, velocity 0, "Hold note". Write down whether the C4 key lights and whether the keyboard sounds it. Then "All notes off": does the light go out?
+4. Silent key lights (the page counts channels from 1, as the keyboard's menu does; the game's channel 0 is the page's channel 1): channel 1, velocity 1, "Hold note". Write down whether the C4 key lights and whether the keyboard sounds it. Then "All notes off": does the light go out?
 5. End with "All notes off".
 
 ## 5. Local Control

@@ -238,7 +238,7 @@ root.append(el('section', {}, el('h2', {}, 'Key lights and Local Control'),
     // does a key still light when its channel is silent? If so, a key-light hint need not give the note away by ear
     button('Volume 0 (CC 7)', () => send([0xb0 | channel(), 7, 0]), true), button('Volume 100 (CC 7)', () => send([0xb0 | channel(), 7, 100]), true),
     el('label', {}, echoBox, ' Echo every key back to the keyboard on this channel')),
-  el('p', { className: 'hint' }, 'Channels here count from 1, as on the keyboard: channel 1 is the light channel the game calls channel 0. On the EZ-220 its velocity is the volume of the lit note: velocity 0 lights the key with no sound (how the game lights keys). Try a few velocities, including 0 and 1. Local Control off should stop the keyboard sounding its own keys while it still sends them; check whether the keyboard accepts the message or needs its own menu. Volume 0 (CC 7) silences the chosen channel: send a note after it to see whether its key still lights without a sound, then set Volume 100 again.'),
+  el('p', { className: 'hint' }, 'Channels here count from 1, as on the keyboard: channel 1 is the light channel the game calls channel 0. On the EZ-220 its velocity is the volume of the lit note: velocity 1 lights the key with no sound (how the game lights keys) and velocity 0 is a release. Try a few velocities, including 0 and 1. Local Control off should stop the keyboard sounding its own keys while it still sends them; check whether the keyboard accepts the message or needs its own menu. Volume 0 (CC 7) silences the chosen channel: send a note after it to see whether its key still lights without a sound, then set Volume 100 again.'),
   sendStatus));
 
 // ---- tap test

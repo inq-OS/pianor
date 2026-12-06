@@ -49,9 +49,9 @@ describe('createKeyboardInputs', () => {
     sent.length = 0;
     created.lights.setLitKeys([60]);
     expect(created.lights.onDevice?.()).toBe(true);
-    expect(sent.map((m) => m.data)).toEqual([[0x90, 60, 0]]);
+    expect(sent.map((m) => m.data)).toEqual([[0x90, 60, 1]]);
     created.dispose();
-    expect(sent.map((m) => m.data)).toEqual([[0x90, 60, 0], [0x80, 60, 0], [0xb0, 123, 0]]);
+    expect(sent.map((m) => m.data)).toEqual([[0x90, 60, 1], [0x80, 60, 0]]);
   });
 
   it('dispose removes the on-screen keyboard and stops listening to the computer keyboard', () => {

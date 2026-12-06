@@ -51,7 +51,7 @@ From the MIDI implementation chart (MR p. 2). "Sends" means the keyboard transmi
 |---|---|---|---|
 | Channel | 1 to 16 | 1 to 16 | Mode 3 (omni off, poly), not changeable. The manual does not say which channel your own key presses go out on: they go out on **channel 0** (the manual's channel 1; this file counts from 0 like the code), **verified** (`docs/hardware-notes.md`) |
 | Note on | yes, velocity 1 to 127 | yes, velocity 1 to 127 | seen 20 to 72 (hardest press not recorded) |
-| Note off (0x8n) | **no** | no | the keyboard ends a note with a note on of velocity 0 (0x9n, v = 0). The judge must treat that as a release. **verified** (`docs/hardware-notes.md`): 158 of 158 releases |
+| Note off (0x8n) | **no** | yes, on the light channel 0 it darkens a lit key (verified; the manual says no) | the keyboard ends a note with a note on of velocity 0 (0x9n, v = 0). The judge must treat that as a release. **verified** (`docs/hardware-notes.md`): 158 of 158 releases |
 | Note numbers | 0 to 127 | 0 to 127 | |
 | Aftertouch (key or channel) | no | no | |
 | Pitch bend | no | yes | |
@@ -92,7 +92,7 @@ From the MIDI implementation chart (MR p. 2). "Sends" means the keyboard transmi
 | Hardware | every one of the 61 keys has its own light | OM p. 23 | per manual |
 | Lighting from the computer | a note received on **MIDI channel 0** (the manual's channel 1) lights the matching key; meant for practising along with song data whose melody is on that channel | OM p. 41 | **verified** (`docs/hardware-notes.md`) in Chrome 157 |
 | Other channels | not documented; the manual names that one channel only | | channel 1 is the plain piano (maintainer's check); others open |
-| Does a lit note also sound | not documented | OM p. 41, MR note 1 | **at its velocity**: velocity 0 lights the key with no sound, **verified** by the maintainer (`docs/hardware-notes.md`); the game lights keys that way |
+| Does a lit note also sound | not documented | OM p. 41, MR note 1 | **at its velocity**: velocity 1 lights the key with no sound and velocity 0 lights nothing, **verified** by the maintainer (`docs/hardware-notes.md`); the game lights keys that way |
 | Light Guide switch | the [LIGHT ON/OFF] button turns the lights on and off; on by default | OM p. 9, 23 | per manual; whether it also blocks lights from the computer is not documented |
 | Velocity, duration | not documented (the light presumably follows note on and its matching velocity-0 note on) | | open; spike section 4 step 2 |
 | Rest advice | Yamaha advises a ten-minute break after an hour of play with the lights on | OM p. 23 | per manual (product note, not a MIDI fact) |
@@ -330,9 +330,9 @@ Possible gameplay sounds played by the keyboard, per OM p. 48. Each is a normal 
 
 On the real keyboard, with `docs/hardware-test-checklist.md`:
 
-Done: channel 0 lights keys and velocity 0 lights them silently, CC 122 switches Local Control, presses go out on channel 0 (`docs/hardware-notes.md`).
+Done: channel 0 lights keys and velocity 1 lights them silently, CC 122 switches Local Control, presses go out on channel 0 (`docs/hardware-notes.md`).
 
-- Section 4: whether other channels light keys; whether a light goes out on a note-off or only on All Notes Off; what the Light Guide button does to lights from the computer.
+- Section 4: whether other channels light keys; what the Light Guide button does to lights from the computer.
 - Section 10: whether the clock the keyboard sends depends on its metronome or a style running; External Clock with a clock from the game.
 - Section 11: drums on channel 10 or on a channel set to a kit by bank and program; the sound effect voices; latency of sounds sent to the keyboard.
 - Not in any section yet: which of the two USB ports ("[0]" and "[1]") carries the keys; what the keyboard sends with Keyboard Octave or Transpose set; the drum rows marked "(?)" above, against OM p. 49.

@@ -36,11 +36,11 @@ export interface KeyboardProfile {
 
 /**
  * Yamaha EZ-220. Port "Digital Keyboard" on Windows (verified). Channel 0 lights keys and its velocity is the lit note's
- * volume, so velocity 0 lights a key with no sound (verified by the maintainer); the game's own notes go on channel 1, the
+ * volume: velocity 1 lights a key with no sound, velocity 0 is a release and lights nothing (verified by the maintainer); the game's own notes go on channel 1, the
  * plain piano. Grand Piano 1 is bank 0/112, program 1 per Yamaha's manual (`docs/hardware/ez-220-reference.md`), unverified.
  */
 export const EZ220_PROFILE: KeyboardProfile = {
-  id: 'ez-220', lightsKeys: true, light: { channel: 0, velocity: 0 }, soundChannel: 1, voice: { msb: 0, lsb: 112, program: 0 },
+  id: 'ez-220', lightsKeys: true, light: { channel: 0, velocity: 1 }, soundChannel: 1, voice: { msb: 0, lsb: 112, program: 0 },
 };
 
 /**

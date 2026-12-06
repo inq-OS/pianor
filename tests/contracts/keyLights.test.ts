@@ -8,10 +8,10 @@ import { fakeDocument } from '../helpers/fakeDom';
 keyLightContract('MidiKeyLights on the EZ-220 (synthetic: a model of its 61 lit keys on channel 0)', () => {
   const shown = new Set<number>();
   const keyboard = {
-    send([status, key]: number[]) {
-      if (status === 0x90 && key! >= 36 && key! <= 96) shown.add(key!);
-      if (status === 0x80) shown.delete(key!);
-      if (status === 0xb0 && key === 123) shown.clear();
+    send([status, key, velocity]: number[]) {
+      // a note-on at velocity 0 is a release, as a note-off is (verified)
+      if (status === 0x90 && velocity! > 0 && key! >= 36 && key! <= 96) shown.add(key!);
+      if (status === 0x80 || (status === 0x90 && velocity === 0)) shown.delete(key!);
     },
   };
   const lights = new MidiKeyLights();
