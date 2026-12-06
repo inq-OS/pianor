@@ -1747,7 +1747,7 @@ export const stringsEt: Record<StringKey, string> = {
   'studio.addStep': 'Samm selle järel',
   'studio.removeStep': 'Eemalda samm',
   'studio.playStep': 'Mängi seda sammu',
-  'studio.playStep.help': 'Avab tunni ekraani selle sammu juurest, nagu õpilane seda näeb; seal midagi ei salvestata',
+  'studio.playStep.help': 'Avab tunni ekraani sammust {n}, nagu õpilane seda näeb; seal midagi ei salvestata',
   'studio.blockCount': '{n} {n|plokk|plokki} selles sammus',
   'studio.undoBrings': 'Ctrl+Z toob tagasi',
   'studio.removeStep.undo': 'Eemalda samm (Ctrl+Z toob tagasi)',

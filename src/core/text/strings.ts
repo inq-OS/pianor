@@ -1769,7 +1769,7 @@ export const strings = {
   'studio.addStep': 'Step after this',
   'studio.removeStep': 'Remove the step',
   'studio.playStep': 'Play this step',
-  'studio.playStep.help': 'Opens the lesson screen at this step, as the student sees it; nothing is saved there',
+  'studio.playStep.help': 'Opens the lesson screen at step {n}, as the student sees it; nothing is saved there',
   'studio.blockCount': '{n} {n|block|blocks} on this step',
   'studio.undoBrings': 'Ctrl+Z brings it back',
   'studio.removeStep.undo': 'Remove the step (Ctrl+Z brings it back)',

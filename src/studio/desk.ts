@@ -173,6 +173,6 @@ export function drawDesk(h: H, lesson: LessonSource, state: DeskState, edit: (ne
 
   return h('div', { class: 'desk', 'data-part': 'desk', 'data-lesson-open': lesson.id },
     h('div', { class: 'deskHead' }, h('button', { onclick: leave }, '⇤ ', t('studio.mine')), h('h2', {}, name),
-      h('button', { class: 'main', 'data-action': 'play-step', title: t('studio.playStep.help'), onclick: () => play(at) }, '▶ ', t('studio.playStep'))),
+      h('button', { class: 'main', 'data-action': 'play-step', title: t('studio.playStep.help', { n: at + 1 }), onclick: () => play(at) }, '▶ ', t('studio.playStep'))),
     rail, h('div', { class: 'stageWrap' }, stage), side, strip);
 }

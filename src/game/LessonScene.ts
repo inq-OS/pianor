@@ -344,8 +344,7 @@ export class LessonScene extends PixelScene {
   }
 
   /**
-   * The step's line as marks and icons (d312): Show the ear, Copy listen again, a scale's items the scale icon first, a
-   * watched step ▶ (go on). A shipped lesson's words are string keys; a teacher's words show by the academic hat (d326).
+   * The step's line as marks and icons (d312): Show the ear, Copy listen again, a scale's items the scale icon first. A shipped lesson's words are string keys; a teacher's words show by the academic hat (d326).
    */
   private lineParts(step: LessonStep): (string | Bitmap)[] {
     const playing = this.run.playing();
@@ -356,7 +355,8 @@ export class LessonScene extends PixelScene {
     const scale = this.run.itemsKind() === 'majorScale' ? [TOOL_ICONS.scale] : [];
     if (playing.say !== null) return [...scale, ...words];
     if (step === 'playAlong') return [t('lessons.line.playAlong')];
-    return playing.task ? scale : [TOOL_ICONS.play];
+    // a watched step's way on is the ▶ press at the foot (the ergonomics review: a ▶ in the line read as a button)
+    return scale;
   }
 
   private lineParams(): Record<string, number> {
@@ -390,6 +390,11 @@ export class LessonScene extends PixelScene {
   /** A watched step is over (Kiur's show cut short with it): the next one begins. */
   private goOn(): void {
     this.silenceShow();
+    // the step's sound stops with it
+    for (const timer of this.timers) timer.remove();
+    this.timers = [];
+    const { piano } = contextOf(this).audio;
+    for (const midi of this.run.playing()?.sound?.notes ?? []) piano.noteOff(midi);
     this.run.next();
     this.enterStep();
     this.redraw();
