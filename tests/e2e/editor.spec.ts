@@ -1,4 +1,4 @@
-// Covers ft_1_02d.AC56, ft_Y_04.AC27, ft_Y_04.AC29, ft_Y_04.AC30, ft_1_02e.AC1, ft_1_02e.AC2, ft_1_02e.AC3, ft_1_02e.AC4, ft_1_02e.AC5, ft_1_02e.AC6, ft_1_02e.AC7, ft_1_02e.AC8, ft_1_02d.AC25, ft_1_02d.AC34, ft_1_02d.AC35, ft_1_02d.AC36, ft_1_02d.AC37, ft_1_02d.AC38, ft_1_02d.AC39, ft_1_02d.AC31, ft_1_02d.AC32, ft_1_02d.AC33, ft_1_29.AC4, ft_1_02d.AC24, ft_1_33.AC1, ft_1_33.AC3, ft_Y_04.AC16, ft_Y_04.AC17, ft_Y_04.AC26, ft_1_02d.AC19, ft_1_02d.AC14, ft_1_02d.AC15, ft_1_02d.AC16, ft_1_02d.AC17, ft_1_02d.AC18, ft_1_02a.AC3, ft_1_02a.AC10, ft_1_02a.AC11, ft_1_02a.AC12, ft_1_02b.AC4, ft_1_02d.AC3, ft_1_02d.AC8, ft_1_02d.AC9, ft_1_02d.AC10, ft_1_02d.AC11, ft_1_02d.AC12, core_09.AC8, core_09.AC35, core_09.AC36, core_09.AC30, ft_1_02a.AC14.
+// Covers ft_1_02d.AC56, ft_1_02d.AC57, ft_Y_04.AC27, ft_Y_04.AC29, ft_Y_04.AC30, ft_1_02e.AC1, ft_1_02e.AC2, ft_1_02e.AC3, ft_1_02e.AC4, ft_1_02e.AC5, ft_1_02e.AC6, ft_1_02e.AC7, ft_1_02e.AC8, ft_1_02d.AC25, ft_1_02d.AC34, ft_1_02d.AC35, ft_1_02d.AC36, ft_1_02d.AC37, ft_1_02d.AC38, ft_1_02d.AC39, ft_1_02d.AC31, ft_1_02d.AC32, ft_1_02d.AC33, ft_1_29.AC4, ft_1_02d.AC24, ft_1_33.AC1, ft_1_33.AC3, ft_Y_04.AC16, ft_Y_04.AC17, ft_Y_04.AC26, ft_1_02d.AC19, ft_1_02d.AC14, ft_1_02d.AC15, ft_1_02d.AC16, ft_1_02d.AC17, ft_1_02d.AC18, ft_1_02a.AC3, ft_1_02a.AC10, ft_1_02a.AC11, ft_1_02a.AC12, ft_1_02b.AC4, ft_1_02d.AC3, ft_1_02d.AC8, ft_1_02d.AC9, ft_1_02d.AC10, ft_1_02d.AC11, ft_1_02d.AC12, core_09.AC8, core_09.AC35, core_09.AC36, core_09.AC30, ft_1_02a.AC14.
 import { readFileSync } from 'node:fs';
 import { musicXmlToChart } from '../../src/core/import/musicxml';
 import { encode as encodePng } from 'fast-png';
@@ -273,6 +273,36 @@ test.describe('piece editor (preliminary)', () => {
     await page.keyboard.press('Escape');
     await expect.poll(() => sceneTexts(page, 'editor')).not.toContain('66%');
     expect((await piece()).beats).toBe(4);
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_02d.AC57 a tie is taken away from its second note with the crossed-out curve, the notes kept', async ({ page }) => {
+    const errors = await openGame(page, EDITOR);
+    await openEditor(page);
+    await clickNote(page, 0, 0, 'C');
+    await clickNote(page, 0, 480, 'C');
+    await clickNote(page, 0, 960, 'E');
+    const state = () => page.evaluate(() => {
+      const present = (window.__game.scene.getScene('editor') as unknown as { history: { present: { notes: { start: number; tieNext?: boolean }[] } } }).history.present;
+      return { notes: present.notes.length, ties: present.notes.filter((n) => n.tieNext).map((n) => n.start) };
+    });
+    await selectNote(page, 0, 0, 'C');
+    await clickButton(page, 'editor', (await openTieMenu(page)).findIndex((l) => l === 'Tie or slur'));
+    expect(await state()).toEqual({ notes: 3, ties: [0] });
+    // the second note of the tie: the crossed-out curve first, the curve onward still offered
+    await selectNote(page, 0, 480, 'C');
+    const labels = await openTieMenu(page);
+    const remove = labels.findIndex((l) => l === 'Take the curve away');
+    expect(remove).toBeGreaterThanOrEqual(0);
+    expect(labels.findIndex((l) => l === 'Tie or slur')).toBeGreaterThan(remove);
+    if (process.env.ARC_REMOVE_SHOT) {
+      const point = await buttonPoint(page, 'editor', remove);
+      await page.mouse.move(point.x, point.y);
+      await page.waitForTimeout(300);
+      await page.screenshot({ path: process.env.ARC_REMOVE_SHOT });
+    }
+    await clickButton(page, 'editor', remove);
+    expect(await state()).toEqual({ notes: 3, ties: [] });
     expectNoErrors(errors);
   });
 
@@ -1497,9 +1527,9 @@ test.describe('slurs (core_09.AC30)', () => {
     expect(await piece()).toEqual([{ hand: 'RH', from: { bar: 0, start: 0 }, to: { bar: 0, start: 960 } }]);
     expect(await notes(page)).toEqual(fourNotes);
 
-    // the tie-or-slur choice on the selected C takes the slur away (a second press), and the staff draws no curve
+    // the crossed-out curve on the selected C takes the slur away (ft_1_02d.AC57), and the staff draws no curve
     await clickNote(page, 0, 0, 'C');
-    const slurAt = (await openTieMenu(page)).findIndex((l) => l === 'Tie or slur');
+    const slurAt = (await openTieMenu(page)).findIndex((l) => l === 'Take the curve away');
     expect(slurAt).toBeGreaterThanOrEqual(0);
     await clickButton(page, 'editor', slurAt);
     expect(await piece()).toEqual([]);

@@ -26,6 +26,7 @@ export type ItemSign =
   | 'natural'
   | 'tie'
   | 'tieTo'
+  | 'tieOff'
   | `dynamic.${Dynamic}`
   | 'repeatStart'
   | 'repeatEnd'
@@ -51,6 +52,7 @@ export const ITEM_SIGNS: readonly ItemSign[] = [
   'blank',
   // after the others, so their scraps keep their tears (each is torn by its place here)
   'repeat',
+  'tieOff',
 ];
 
 /** The skin of a scrap, dark to light: its torn rim, the grain and the pale body (the sheet's own pale pick). */
@@ -199,6 +201,8 @@ function sign(name: ItemSign): Shape {
     case 'natural': return NATURAL;
     case 'tie': return tie(false);
     case 'tieTo': return tie(true);
+    // the curve struck through: the item that takes a tie or slur away (ft_1_02d.AC57)
+    case 'tieOff': return union(tie(false), stroke([[14, 36], [42, 6]], 2));
     case 'repeatStart': return repeat(false);
     case 'repeatEnd': return repeat(true);
     case 'repeat': {

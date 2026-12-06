@@ -12,7 +12,7 @@ import { chordKeyPress, moveNoteKeepingLegato, repeatTied } from '../core/editor
 import { changedBar, clearBars, copyBars, cutBars, insertBars, insertBlankBars, moveBars, pasteAt, pasteOverwrites, pasteSpan, replaceBars, type BarRange, type Clip } from '../core/editor/bars';
 import { deleteNotes, eraseBefore, nearestPitch, pitchAbove, snapToNote, stepsTo, VIM_START, vimKey, vimMotion, vimShowCmd, type VimCommand, type VimState } from '../core/editor/vim';
 import { samePitchNotAdjacent, tieAll } from '../core/editor/ties';
-import { arcInto, toggleArc } from '../core/editor/arcs';
+import { addArc, arcInto, curveOn, removeArc } from '../core/editor/arcs';
 import { slurBars, tieBars } from '../core/editor/rangeArcs';
 import { graceFromKey, graceFromPlace, graceItem } from '../core/editor/graces';
 import { barNumbersToShow } from '../core/layout/barNumbers';
@@ -829,9 +829,8 @@ export class EditorScene extends PixelScene {
   }
 
   /** The ties, slurs and fingers an edit would add, faint in the cursor's blue on the page shown (d286). */
-  private drawMarks(g: Phaser.GameObjects.Graphics, layout: StaffLayout, marks: AddedMarks): void {
+  private drawMarks(g: Phaser.GameObjects.Graphics, layout: StaffLayout, marks: AddedMarks, ink: number = DEFAULT_THEME.cursor): void {
     const S = layout.staffSpace;
-    const ink = DEFAULT_THEME.cursor;
     const onPage = (system: number) => layout.systems[system]?.page === this.page;
     const arcs = [...marks.ties.filter((m) => onPage(m.system)).map(tiePoints), ...marks.slurs.filter((m) => onPage(m.system)).map(slurPoints)];
     for (const arc of arcs) strokePolyline(g.lineStyle(Math.max(2, S * 0.16), ink, 0.85), arc.map((pt) => ({ x: pt.x, y: this.staffTop + pt.y })));
@@ -855,6 +854,21 @@ export class EditorScene extends PixelScene {
       const g = this.itemGhostGraphics();
       g.clear();
       if (on && this.layout) this.drawMarks(g, this.layout, this.marksOf(key, edit));
+    };
+  }
+
+  /**
+   * The preview of an item that takes curves away (ft_1_02d.AC57, d286): while the pointer rests on it, the ties and slurs
+   * it would take away are drawn over in red.
+   */
+  private removalPreview(edit: () => Edit): (on: boolean) => void {
+    return (on) => {
+      const g = this.itemGhostGraphics();
+      g.clear();
+      const made = on ? edit() : null;
+      if (!made?.ok || !this.layout) return;
+      const after = editorStaff(made.piece, toChart(made.piece, { id: this.id ?? DRAFT_ID }), this.staffViewport());
+      this.drawMarks(g, this.layout, addedMarks(after, this.layout), DEFAULT_THEME.wrong);
     };
   }
 
@@ -2190,10 +2204,10 @@ export class EditorScene extends PixelScene {
     this.hover(this.input.activePointer);
   }
 
-  /** The tie or slur on the selected note (core_09.AC13, AC30): a tie to the same key right after, else a slur; a second press takes it away. */
-  private toggleArcOnSelected(): void {
+  /** An edit of the curves on the selected note: every curve on it taken away, or one added onward (ft_1_02d.AC57). */
+  private applyArc(edit: (piece: EditorPiece, ref: NoteRef) => Edit): void {
     if (!this.selected) return this.say(t('editor.arc.none'), MESSAGE_MS);
-    this.apply(toggleArc(this.piece, this.selected), this.selected);
+    this.apply(edit(this.piece, this.selected), this.selected);
   }
 
   /**
@@ -3931,7 +3945,7 @@ export class EditorScene extends PixelScene {
 
   /**
    * The tie and slur menu (core_09.AC13, AC30; one item for both), only the items that would do something (ft_1_02d.AC35).
-   * On a note: the curve on it (a tie to the same key right after, else a slur; a second press takes it away), pick the note
+   * On a note: the struck-through curve when one touches it (ft_1_02d.AC57), a curve onward (a tie to the same key right after, else a slur), pick the note
    * it goes to, tie every repeat. With bars selected (ft_1_02d.AC36): a slur over them for each hand and a tie of every
    * repeat in them, no first note to pick; each drawn faint on the staff while the pointer rests on it (d286).
    */
@@ -3948,9 +3962,11 @@ export class EditorScene extends PixelScene {
     }
     const ref = this.selected;
     const items: MenuItem[] = [];
-    if (ref && toggleArc(this.piece, ref).ok) items.push({ label: t('editor.arc'), icon: itemPicture('tie'), fineIcon: true, shortcut: '1', tooltip: t('editor.arc.tip'), preview: this.itemPreview(`arc:${ref.bar}:${ref.start}:${ref.step}${ref.octave}`, () => toggleArc(this.piece, ref)), onPick: () => this.toggleArcOnSelected() });
-    if (ref && hasLaterNote(this.piece, ref)) items.push({ label: t('editor.arc.pick.button'), icon: itemPicture('tieTo'), fineIcon: true, shortcut: '2', tooltip: t('editor.arc.pick.tip'), onPick: () => this.armArc() });
-    if (tieAll(this.piece).ok) items.push({ label: t('editor.tie.all'), icon: TOOL_ICONS.tieAll, shortcut: '3', tooltip: t('editor.tie.all.tip'), preview: this.itemPreview('tieAll', () => tieAll(this.piece)), onPick: () => this.tieEverything() });
+    // a curve on the note, at either end: the first item takes it away (ft_1_02d.AC57)
+    if (ref && curveOn(this.piece, ref)) items.push({ label: t('editor.arc.remove'), icon: itemPicture('tieOff'), fineIcon: true, tooltip: t('editor.arc.remove.tip'), preview: this.removalPreview(() => removeArc(this.piece, ref)), onPick: () => this.applyArc(removeArc) });
+    if (ref && addArc(this.piece, ref).ok) items.push({ label: t('editor.arc'), icon: itemPicture('tie'), fineIcon: true, tooltip: t('editor.arc.tip'), preview: this.itemPreview(`arc:${ref.bar}:${ref.start}:${ref.step}${ref.octave}`, () => addArc(this.piece, ref)), onPick: () => this.applyArc(addArc) });
+    if (ref && hasLaterNote(this.piece, ref)) items.push({ label: t('editor.arc.pick.button'), icon: itemPicture('tieTo'), fineIcon: true, tooltip: t('editor.arc.pick.tip'), onPick: () => this.armArc() });
+    if (tieAll(this.piece).ok) items.push({ label: t('editor.tie.all'), icon: TOOL_ICONS.tieAll, tooltip: t('editor.tie.all.tip'), preview: this.itemPreview('tieAll', () => tieAll(this.piece)), onPick: () => this.tieEverything() });
     return items;
   }
 
@@ -4217,7 +4233,7 @@ export class EditorScene extends PixelScene {
     const copyRow = row(BAR_EDGE, CHOICE_GAP);
     this.markKey(iconButton(copyRow.take(ICON_BUTTON_WIDTH), COPY_ROW_Y, t('editor.copy'), TOOL_ICONS.copy, () => this.copyBar()), EDITOR_KEYS.copy.label);
     const paste: PixelButton = iconButton(copyRow.take(ICON_BUTTON_WIDTH), COPY_ROW_Y, t('editor.paste'), TOOL_ICONS.paste, () => this.openMenu(paste, this.pasteItems(), { cell: { w: PASTE_ITEM_WIDTH, h: BAR_BUTTON_HEIGHT }, columns: 3 }));
-    const ties: PixelButton = iconButton(copyRow.take(ICON_BUTTON_WIDTH), COPY_ROW_Y, t('editor.arc.menu'), TOOL_ICONS.tie, () => this.openMenu(ties, this.arcItems(), { cell: { w: ICON_BUTTON_WIDTH, h: BAR_BUTTON_HEIGHT }, columns: 3 }));
+    const ties: PixelButton = iconButton(copyRow.take(ICON_BUTTON_WIDTH), COPY_ROW_Y, t('editor.arc.menu'), TOOL_ICONS.tie, () => { const items = this.arcItems(); this.openMenu(ties, items, { cell: { w: ICON_BUTTON_WIDTH, h: BAR_BUTTON_HEIGHT }, columns: Math.max(1, items.length) }); });
     this.markKey(paste, EDITOR_KEYS.paste.label);
     this.markKey(ties, EDITOR_KEYS.ties.label);
     // the pre-note (core_09.AC35, d121): arms the pick on the selected note, or takes its pre-note away
