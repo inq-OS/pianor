@@ -75,17 +75,21 @@ export class MicrophoneKeyboard implements KeyboardInput, MicrophoneInput {
   }
 
   setOn(on: boolean): void {
+    // already on or asking: a second "on" changes nothing (it must not make the open under way stale)
+    if (on && (this.capture || this.current === 'starting')) return;
     const turn = ++this.turn;
     if (!on) {
       this.close();
       this.setState('off');
       return;
     }
-    if (this.capture || this.current === 'starting') return;
     this.setState('starting');
     this.listener = new NoteListener({ sampleRate: this.options.sampleRate });
     this.listener.setAwaited(this.awaited);
-    this.options.open((samples, startMs) => this.hear(samples, startMs))
+    // samples of a capture from an earlier turn (off, then on again before it closed) never reach the new listener
+    this.options.open((samples, startMs) => {
+      if (turn === this.turn) this.hear(samples, startMs);
+    })
       .then((capture) => {
         if (turn !== this.turn) {
           capture.stop();

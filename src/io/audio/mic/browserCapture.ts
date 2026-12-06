@@ -63,14 +63,22 @@ export async function openBrowserMicrophone(context: AudioContext, onSamples: (s
     stream.getTracks().forEach((track) => track.stop());
     throw new CaptureError('failed');
   }
-  const source = context.createMediaStreamSource(stream);
-  const node = new AudioWorkletNode(context, 'pianor-capture', { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [1] });
-  // a node is only run while it leads to the speakers: through a silent gain, so nothing of the microphone is heard
-  const silent = context.createGain();
-  silent.gain.value = 0;
-  source.connect(node);
-  node.connect(silent);
-  silent.connect(context.destination);
+  let source: MediaStreamAudioSourceNode;
+  let node: AudioWorkletNode;
+  let silent: GainNode;
+  try {
+    source = context.createMediaStreamSource(stream);
+    node = new AudioWorkletNode(context, 'pianor-capture', { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [1] });
+    // a node is only run while it leads to the speakers: through a silent gain, so nothing of the microphone is heard
+    silent = context.createGain();
+    silent.gain.value = 0;
+    source.connect(node);
+    node.connect(silent);
+    silent.connect(context.destination);
+  } catch {
+    stream.getTracks().forEach((track) => track.stop());
+    throw new CaptureError('failed');
+  }
   node.port.onmessage = (event: MessageEvent<{ samples: Float32Array; time: number }>) => onSamples(event.data.samples, event.data.time * MS_PER_SECOND);
   return {
     label: stream.getAudioTracks()[0]?.label || 'microphone',

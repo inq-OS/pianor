@@ -68,6 +68,10 @@ listener that calls a right note wrong teaches the wrong thing, so being sure co
    USB one (AC7).
 1b. TODO(R3): settle the listener's provisional numbers on the spike's recordings: `ONSET_RULES`, `PITCH_RULES` and the
    inharmonicity curve (`keys.ts`, fitted per key from "every key once" once calibration has it).
+1c. TODO(R3): while the acoustic piano is chosen and the microphone is not on (refused, none, failed), the practice and
+   trainer screens show a crossed-microphone symbol (d312), so a student is never left playing to a game that cannot
+   hear (ergonomics review of slice 1). A new visual: sketch it for the maintainer first (d282). Until then only the admin
+   page says it.
 2. TODO(R3): the calibration page (rule 5) after its sketch; the game's own sound (rule 6).
 3. TODO(R3): Tempo mode through a listener (rule 4), holds out of the score (rule 7).
 4. IDEA(Later): per-piano key templates from "every key once", for chords and two hands.

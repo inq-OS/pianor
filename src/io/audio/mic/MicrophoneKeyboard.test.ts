@@ -58,6 +58,22 @@ describe('the microphone as a keyboard (ft_Y_25)', () => {
     expect(mic.state()).toBe('off');
   });
 
+  it('asks once when turned on twice while the browser is still answering', async () => {
+    let opened = 0;
+    const stopped = { count: 0 };
+    const open: OpenCapture = (onSamples) => {
+      opened++;
+      return playing(new Float32Array(0), stopped)(onSamples);
+    };
+    const mic = new MicrophoneKeyboard({ open, sampleRate: RATE });
+    mic.setOn(true);
+    mic.setOn(true);
+    await settle();
+    expect(opened).toBe(1);
+    expect(stopped.count).toBe(0);
+    expect(mic.state()).toBe('on');
+  });
+
   it('says when the browser refused the microphone or has none', async () => {
     const refused = new MicrophoneKeyboard({ open: () => Promise.reject(new CaptureError('denied')), sampleRate: RATE });
     refused.setOn(true);

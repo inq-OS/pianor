@@ -41,9 +41,9 @@ const DEV_PAGES = [
   { key: 'adminPages.profile', query: '?demo=profile' },
 ] as const;
 
-/** What the admin page says when the microphone of an acoustic piano answers (ft_Y_25); nothing while it starts or is off. */
+/** What the admin page says while the microphone of an acoustic piano is asked for and once it answers (ft_Y_25); nothing when off. */
 const MICROPHONE_NOTES: Record<MicrophoneState, StringKey | null> = {
-  off: null, starting: null, on: 'adminPages.microphoneOn', unsupported: 'adminPages.microphoneMissing', denied: 'adminPages.microphoneDenied', failed: 'adminPages.microphoneFailed',
+  off: null, starting: 'adminPages.microphoneAsking', on: 'adminPages.microphoneOn', unsupported: 'adminPages.microphoneMissing', denied: 'adminPages.microphoneDenied', failed: 'adminPages.microphoneFailed',
 };
 
 /**
