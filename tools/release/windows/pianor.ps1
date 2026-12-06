@@ -25,6 +25,7 @@ $HomeFile = Join-Path $DataDir 'home.json'
 $SecurityLogFile = Join-Path $DataDir 'home-security.log'
 $SecurityLogMax = 1048576
 $script:BrokenLogged = $false
+$script:Quit = $false
 $MaxBody = 1572864
 $Url = "http://localhost:$Port/"
 if ($Lang -ne '') { $Url = $Url + '?lang=' + $Lang }
@@ -497,6 +498,8 @@ function Invoke-Local($req) {
   }
   if ($req.Path -eq '/home-api/book') { return (Invoke-Book $req) }
   if ($req.Method -ne 'POST' -and $req.Path -ne '/home-api/status') { return (New-Answer 405 $null) }
+  # the main menu's door (leave the game): answer, then the loop below ends the script, which closes this window and both ports
+  if ($req.Path -eq '/home-api/quit') { $script:Quit = $true; return (New-Answer 200 $null) }
   if ($req.Path -eq '/home-api/helper') {
     $on = $null
     if ($null -ne $req.Body) { try { $on = ([System.Text.Encoding]::UTF8.GetString($req.Body) | ConvertFrom-Json).on } catch { } }
@@ -770,6 +773,7 @@ function Serve-All {
       $script:HomeTask = $script:HomeListener.AcceptTcpClientAsync()
       if ($null -ne $client) { Serve-Tcp $client ${function:Invoke-Home} }
     }
+    if ($script:Quit) { Set-HomePort $false | Out-Null; exit 0 }
   }
 }
 

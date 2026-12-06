@@ -77,9 +77,25 @@ test.describe('main menu (ft_1_07.AC2)', () => {
     // Credits and Admin are under the gear, and nothing else
     expect(await profileButton(page, 'Credits')).toBe(-1);
     await clickButton(page, 'profiles', 7);
-    expect(await profileButton(page, 'Credits')).toBe(8);
-    expect(await profileButton(page, 'Admin')).toBe(9);
+    expect(await profileButton(page, 'Credits')).toBe(9);
+    expect(await profileButton(page, 'Admin')).toBe(10);
     expect(await profileButton(page, 'Teacher')).toBe(6);
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_07.AC16 the door in the top right corner leaves the game: the window is told to close, and a goodbye shows where it stays open', async ({ page }) => {
+    await page.addInitScript(() => {
+      (window as unknown as { closed: number }).closed = 0;
+      window.close = () => void ((window as unknown as { closed: number }).closed += 1);
+    });
+    const errors = await openGame(page);
+    await openProfiles(page);
+    const door = await profileButton(page, 'Leave the game');
+    expect(door).toBe(8);
+    await clickButton(page, 'profiles', door);
+    await waitForScene(page, 'goodbye');
+    expect(await page.evaluate(() => (window as unknown as { closed: number }).closed)).toBe(1);
+    expect(await sceneTexts(page, 'goodbye')).toEqual(['You can close this window.']);
     expectNoErrors(errors);
   });
 

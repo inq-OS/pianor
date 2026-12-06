@@ -66,7 +66,7 @@ async function freePort(): Promise<number> {
 }
 
 /** `gameHost`: the name the game's port answers to (the release's HttpListener listens on `localhost` only). */
-interface Running { gamePort: number; gameHost: string; homePort: number; dataFile: string; stop: () => Promise<void>; said?: () => string }
+interface Running { gamePort: number; gameHost: string; homePort: number; dataFile: string; stop: () => Promise<void>; said?: () => string; left?: () => Promise<boolean> }
 
 /** A call on the game's port, by the name it answers to. */
 const onGame = (s: Running, method: string, path: string, headers: Record<string, string> = {}, body?: string) => call(s.gamePort, method, path, headers, body, s.gameHost);
@@ -83,11 +83,11 @@ function gameFolder(): { root: string; data: string } {
   return { root, data: join(dir, 'data') };
 }
 
-async function startNode(): Promise<Running> {
+async function startNode(quit?: () => void): Promise<Running> {
   const { root, data } = gameFolder();
   const [gamePort, homePort] = [await freePort(), await freePort()];
   const dataFile = join(data, 'home.json');
-  const home = new HomeServer({ dataFile, pageDir: join(root, 'home'), localPort: gamePort, homePort, listenHost: '127.0.0.1' });
+  const home = new HomeServer({ dataFile, pageDir: join(root, 'home'), localPort: gamePort, homePort, listenHost: '127.0.0.1', ...(quit ? { quit } : {}) });
   const game: Server = createServer((req, res) => void home.local(req, res, () => {
     res.statusCode = 404;
     res.end();
@@ -105,10 +105,12 @@ async function startNode(): Promise<Running> {
 }
 
 async function startPowerShell(): Promise<Running> {
+  let gone = false;
   const { root, data } = gameFolder();
   const [gamePort, homePort] = [await freePort(), await freePort()];
   const child: ChildProcess = spawn('pwsh', ['-NoProfile', '-NonInteractive', '-File', PS1, '-Root', root, '-DataDir', data, '-Port', String(gamePort), '-HomePort', String(homePort), '-NoBrowser'], { stdio: ['ignore', 'pipe', 'pipe'] });
   let said = '';
+  child.on('exit', () => (gone = true));
   child.stdout?.on('data', (c: Buffer) => (said += c.toString()));
   child.stderr?.on('data', (c: Buffer) => (said += c.toString()));
   let up = false;
@@ -120,6 +122,11 @@ async function startPowerShell(): Promise<Running> {
   if (!up) throw new Error(`pianor.ps1 did not start: ${said}`);
   return {
     gamePort, gameHost: 'localhost', homePort, dataFile: join(data, 'home.json'), said: () => said,
+    // the launcher ends itself once the door's call is answered
+    left: async () => {
+      for (let i = 0; i < 30 && !gone; i++) await new Promise((r) => setTimeout(r, 100));
+      return gone;
+    },
     stop: async () => {
       child.kill();
       await new Promise((r) => setTimeout(r, 200));
@@ -422,6 +429,34 @@ function protocol(name: string, start: () => Promise<Running>, skip: boolean) {
 }
 
 protocol('Node (npm run start:local)', startNode, false);
+
+/** The main menu's door: a call from the game's own page stops the server; anything else does not. */
+function door(name: string, start: (quit: () => void) => Promise<Running>, skip: boolean) {
+  describe.skipIf(skip)(`the door (leave the game): ${name}`, () => {
+    it('stops the server only for the game\'s own POST', async () => {
+      let stopped = 0;
+      const s = await start(() => stopped++);
+      try {
+        expect((await onGame(s, 'POST', '/home-api/quit')).status).toBe(403);
+        expect((await onGame(s, 'GET', '/home-api/quit', LOCAL)).status).toBe(405);
+        expect((await onGame(s, 'POST', '/home-api/quit', { ...LOCAL, Host: `evil.example:${s.gamePort}` })).status).not.toBe(200);
+        await new Promise((r) => setTimeout(r, 400));
+        expect(stopped).toBe(0);
+        if (s.left) expect(await s.left()).toBe(false);
+        expect((await onGame(s, 'POST', '/home-api/quit', LOCAL)).status).toBe(200);
+        if (s.left) expect(await s.left()).toBe(true);
+        else {
+          await new Promise((r) => setTimeout(r, 400));
+          expect(stopped).toBe(1);
+        }
+      } finally {
+        await s.stop();
+      }
+    }, 30_000);
+  });
+}
+door('Node', startNode, false);
+door('PowerShell', () => startPowerShell(), !hasPwsh);
 protocol('PowerShell (the Windows release)', startPowerShell, !hasPwsh);
 
 describe.skipIf(!hasPwsh)('the address and key rules in PowerShell', () => {

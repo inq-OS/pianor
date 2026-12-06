@@ -560,6 +560,8 @@ export const stringsEt: Record<StringKey, string> = {
   'circle.alsoTip': 'Näita sama helistikku teise nimega: {key}',
   'door.back': 'Tagasi loo juurde',
   'door.leave': 'Uksest välja',
+  'menu.leaveGame': 'Lahku mängust',
+  'goodbye.close': 'Selle akna võib sulgeda.',
   'practice.rampStep': '+{n}',
   'practice.rampEvery': 'iga {n}',
   'practice.rampClean': 'Puhas',

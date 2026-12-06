@@ -108,4 +108,11 @@ describe('the main menu: the lantern over Keri on the whole screen, the players 
     expect(tiny.gear.h).toBe(MAIN_MENU.tools.h);
     expect(tiny.picture.y).toBe(0);
   });
+
+  it('ft_1_07.AC16 the door that leaves the game is in the top right corner, clear of the sheet and the pictures', () => {
+    const { door, sheet, gear, hat } = mainMenuLayout({ ...SCREEN, players: MAX_PLAYERS, canAdd: false, piano: true });
+    expect(door.y).toBeLessThanOrEqual(2);
+    expect(rectRight(door)).toBeGreaterThan(SCREEN.width - 20);
+    for (const other of [sheet, gear, hat]) expect(overlap(door, other)).toBe(false);
+  });
 });

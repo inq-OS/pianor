@@ -87,6 +87,8 @@ export interface GameContext {
   placeSounds?: PlaceSounds;
   /** The sound effects of the room (ft_1_42); none in a test that builds no sound. */
   soundEffects?: SoundEffects;
+  /** The main menu's door: stops the local server and closes the window; resolves only if the window stayed open (`io/leave.ts`). */
+  leave: () => Promise<'stayed'>;
   /** Players, XP and levels. */
   profiles: ProfileService;
   /** The page settings scenes act on. */

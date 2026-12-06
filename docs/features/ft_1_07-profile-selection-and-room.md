@@ -44,6 +44,7 @@ The game opens on a main menu of players; choosing one opens that player's room.
 - **ft_1_07.AC13** A player with a password opens from the main menu only after it is typed right; a wrong one stays at the gate with no lockout, and Back returns to the main menu.
 - **ft_1_07.AC14** A player's password can be reset to none without knowing it (the admin's Clear password on the player's page, `profileLocks.reset`), and deleting a player removes theirs.
 - **ft_1_07.AC15** The admin menu opens Players and holds what was under Pages; Players lists every player, and each player's own page holds every action on them and none on another player; import, rename, delete, the power user tick and the password reset each ask Yes or No first, and No changes nothing.
+- **ft_1_07.AC16** The main menu has a door in its top right corner (the quit picture, no words) that leaves the game: it stops the local server (`start:local` and the Windows zip answer `/home-api/quit`, from the game's own page only; the dev server has no such door) and closes the window (`io/leave.ts`); where the browser keeps the window open, a goodbye screen (a big door and "You can close this window.") shows, and Back returns to the main menu. No confirmation (`AX-3 provisional:` nothing is lost, the game starts again with a double-click). Needs human: that Edge/Chrome in app mode closes the window and the Windows launcher's console ends.
 
 ## TODO
 
