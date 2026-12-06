@@ -235,8 +235,8 @@ describe('names, hidden letters and history (d165)', () => {
     expect(found('a.onnx', model(field(11, field(3, 'a note'))))).toBe('the ONNX graph input field 3');
     expect(found('a.onnx', model(field(13, field(2, field(1, field(2, field(1, field(3, 'a note'))))))))).toBe('the ONNX dimension field 3');
     // a listed field with the wrong wire type is refused, so a number field cannot carry text
-    const text31 = 'Anna_Smith_born_2015_lives_in_X';
-    expect(found('a.onnx', field(1, 'my child is eight') + graph(''))).toBe('an ONNX IR version that is not a number');
+    const text31 = 'a_free_sentence_joined_by_underscores';
+    expect(found('a.onnx', field(1, 'some free text') + graph(''))).toBe('an ONNX IR version that is not a number');
     expect(found('a.onnx', varint(1, 8) + graph(''))).toBeNull();
     expect(found('a.onnx', graph('') + varint(8, 1))).toBe('an ONNX operator set that is not a message');
     expect(found('a.onnx', model(field(1, field(5, field(3, 'a free note')))))).toBe('an ONNX attribute number that is not a number');
@@ -248,7 +248,7 @@ describe('names, hidden letters and history (d165)', () => {
     // weights are a byte block of exactly dims times element size (3 floats = 12 bytes), nothing else carries them
     const weights = (bytes: string, dims = 3, type = 1): string => field(5, tag(1, 0) + String.fromCharCode(dims) + varint(2, type) + field(9, bytes));
     expect(found('a.onnx', model(weights('\u0000'.repeat(12))))).toBeNull();
-    expect(found('a.onnx', model(weights('my child is eight.')))).toBe('an ONNX tensor whose weights are not dims times element size');
+    expect(found('a.onnx', model(weights('some free text here.')))).toBe('an ONNX tensor whose weights are not dims times element size');
     expect(found('a.onnx', model(weights('\u0000'.repeat(12), 3, 8)))).toBe('an ONNX tensor of a type that has no size');
     expect(found('a.onnx', model(field(5, field(4, '\u0000'.repeat(12)))))).toBe('the ONNX tensor field 4');
     expect(found('a.onnx', model(field(5, field(7, 'a free note'))))).toBe('the ONNX tensor field 7');
