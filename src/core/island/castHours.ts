@@ -28,8 +28,10 @@ export function windowsToday(setting: Pick<ResolvedCastSetting, 'weekdays' | 'ho
     if (setting.jitter <= 0) return { from, to };
     const draw = Random.derive('presence-hours', character, dayNumber(day), i);
     const shortest = Math.min(SHORTEST_WINDOW, to - from);
-    const start = Math.min(DAY_HOURS * 60 - shortest, Math.max(0, from + draw.int(-setting.jitter, setting.jitter)));
-    const end = Math.min(DAY_HOURS * 60, Math.max(start + shortest, to + draw.int(-setting.jitter, setting.jitter)));
+    // an edge at the day's start or end stays there: a character that comes all day is not away at midnight
+    const moveFrom = draw.int(-setting.jitter, setting.jitter), moveTo = draw.int(-setting.jitter, setting.jitter);
+    const start = from === 0 ? 0 : Math.min(DAY_HOURS * 60 - shortest, Math.max(0, from + moveFrom));
+    const end = to === DAY_HOURS * 60 ? to : Math.min(DAY_HOURS * 60, Math.max(start + shortest, to + moveTo));
     return { from: start, to: end };
   });
 }

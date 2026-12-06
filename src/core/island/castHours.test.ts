@@ -65,4 +65,13 @@ describe('the variance of the windows (ft_1_50.AC9)', () => {
       }
     }
   });
+
+  it('ft_1_50.AC9 keeps an edge at the day\'s start or end where it is: a character that comes all day is never away', () => {
+    const allDay = resolved({ jitter: 120 });
+    const evening = resolved({ hours: { 1: [[18, 24]] }, jitter: 120 });
+    for (const d of month.filter((day) => weekdayOf(day) === 1)) {
+      expect(windowsToday(allDay, 'puuvaim', d)).toEqual([{ from: 0, to: 24 * 60 }]);
+      expect(windowsToday(evening, 'puuvaim', d)[0]?.to).toBe(24 * 60);
+    }
+  });
 });
