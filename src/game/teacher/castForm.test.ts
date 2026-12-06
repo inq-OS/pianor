@@ -81,5 +81,9 @@ describe("the same form over the admin's defaults (ft_1_50)", () => {
     expect(stepNeediness(stepNeediness(plain, 'puuvaim', -1, base), 'puuvaim', 1, base).cast?.characters).toEqual({});
     expect(withPiece(plain, 'puuvaim', 'twinkle', base).cast?.characters).toEqual({});
     expect(withPiece(plain, 'puuvaim', 'other', base).cast?.characters?.['puuvaim']).toEqual({ piece: 'other' });
+    // her Own takes her pick away, back to the admin's piece; it cannot go under the admin's pick (TODO in ft_1_50)
+    const back = withPiece(withPiece(plain, 'puuvaim', 'other', base), 'puuvaim', undefined, base);
+    expect(back.cast?.characters).toEqual({});
+    expect(castValues(back, 'puuvaim', 'character', today, rules, base).piece).toBe('twinkle');
   });
 });

@@ -18,7 +18,7 @@ The maintainer asked for a screen in the admin's pages that shows every characte
 - **A character's settings**: headed by its name; where it stands and its own pieces by level with their points, then the teacher's lines (`CastPage`, shared with `TeacherCastScene`): Comes, Days, How often, Piece (Pick, Own), How hard (Easier, Harder), Neediness. Easier and Harder give it the nearest piece below or above the one it plays now (its pick, else its own level 1 piece) in the order of the offered pieces by points (`castTable.ts`), greyed at either end. Pick lists the pieces easiest first with their points, opening on the page of the piece it plays now. A wanderer has Comes, Piece and Neediness; only the teacher sends one.
 - **Saving**: every press changes the draft and shows it (d286); "Not saved yet" on the right of the heading; Save on the toolbar keeps the whole draft in `pianor-admin/cast` (`core/admin/castDefaults.ts`, `io/admin/castDefaults.ts`) and stays. Back from a character's settings returns to the table; Back from the table with something not saved says so and leaves without saving on a second press (d293).
 - **The game plays them** (`withCastDefaults`, read with the player's curriculum in `AdventureScene`): presence, the piece taught and tugged, and the neediness use the device's defaults with the teacher's cast for the player over them, field by field (`layeredCast`). Nothing of the merge is saved.
-- **The teacher's page** shows the device's defaults as its values where she set nothing; a value she turns back to the default is dropped from her cast, so a later change of the default reaches the player.
+- **The teacher's page** shows the device's defaults as its values where she set nothing; a value she turns back to the default is dropped from her cast, so a later change of the default reaches the player. Own (Learned for a wanderer) takes her pick away, back to the piece under it (the admin's pick, else its own), and is greyed while she picked none.
 - AX-3 provisional: one piece replaces the character's own at every level (level 1 its first half, ft_1_37.AC4), as the teacher's pick; a piece per level is ft_Y_26's.
 
 ## Acceptance criteria
@@ -34,5 +34,6 @@ The maintainer asked for a screen in the admin's pages that shows every characte
 ## Parts
 
 - IDEA: the table marks a character whose settings a teacher changed for some player (who and which field), so the admin sees why a default does not reach that player.
+- TODO(R3): AX-3 provisional: where the admin picked a piece, the teacher cannot give one player the character's own pieces back (she can Pick one of them); an explicit own mark in the cast setting would.
 - IDEA: previous and next character on a character's settings, once the cast is longer than a screen's table.
 - Tests: `src/core/admin/castDefaults.test.ts`, `src/io/admin/castDefaults.test.ts`, `src/core/island/cast.test.ts`, `src/game/teacher/castForm.test.ts`, `src/game/teacher/castTable.test.ts`, `tests/e2e/player-screens.spec.ts` (AC1, AC2, AC4), `tests/e2e/button-fit.spec.ts`.

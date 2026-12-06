@@ -246,7 +246,9 @@ export abstract class CastPage<T extends CastHolder> extends TeacherPage {
       if (line === 'needy') [-1, 1].forEach((by, i) => box(i, by > 0 ? '+1' : '-1', () => change(stepNeediness(draft, id, by, base))));
       if (line === 'piece') {
         box(0, t('teacher.cast.pick'), () => { this.picking = -1; this.redraw(); }, 40);
-        box(1, t(member.kind === 'character' ? 'teacher.cast.ownPiece' : 'teacher.cast.learnedPiece'), () => change(withPiece(draft, id, undefined, base)), 40);
+        // Own takes this page's pick away, back to the piece under it (the device's pick, else its own): greyed while there is none
+        const ownPick = draft.cast?.characters?.[id]?.piece;
+        box(1, t(member.kind === 'character' ? 'teacher.cast.ownPiece' : 'teacher.cast.learnedPiece'), () => change(withPiece(draft, id, undefined, base)), 40, ownPick === undefined);
       }
       if (line === 'hard') this.hardButtons(draft, member, (i, label, onClick, w, disabled) => { box(i, label, onClick, w, disabled); }, change);
       // a wanderer switched off does not come: nothing to send until it is on again
