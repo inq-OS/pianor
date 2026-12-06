@@ -4,7 +4,7 @@ import { makeRepo } from './testRepo';
 
 const run = (files: Record<string, string>) => lintTags(makeRepo(files)).map((i) => `${i.file}:${i.line}`);
 
-describe('work tags (d214)', () => {
+describe('work tags (d116)', () => {
   it('takes a tag of the right form in a doc and an example in a code span or a fenced block', () => {
     expect(run({ 'docs/a.md': '- TODO(R2): x\n- IDEA(painter): y\n- TODO(painter, Later): w\n`TODO(<who>, R2)`\n```\nTODO(who, when)\n```' })).toEqual([]);
   });

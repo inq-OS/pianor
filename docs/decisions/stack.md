@@ -97,7 +97,7 @@ Check: `src/game/ui/pixel/pack.test.ts` "ft_1_18.AC3 every picture comes back as
 
 **A dependency is added only when the platform API cannot do the job, with a permissive licence and a row in `docs/dependencies.md` giving the reason; MIDI stays the raw Web MIDI API with no wrapper library.** Features: none.
 
-MIT, BSD or Apache preferred, GPL only if the project were GPL (CLAUDE.md Stack and Working agreements, d006, d068).
+MIT, BSD or Apache preferred, GPL only if the project were GPL (CLAUDE.md Stack and Working agreements, d026, d068).
 
 Check: untestable: a review rule for dependencies, checked against docs/dependencies.md by the reviewer and the maintainer
 
@@ -129,7 +129,7 @@ Check: `tools/home/protocol.test.ts` "ft_Y_17.AC2 the home port serves nothing o
 
 **The teacher's lesson studio is a plain DOM and SVG page of the game with ordinary controls in the colours of the teacher's register, drawing the staff and keyboard from the core's own layouts, with perfect-freehand for strokes and dagre for laying out a plan; no framework.** Features: ft_1_43, ft_1_44.
 
-An editor of boxes, links, text and strokes is far simpler on the page than in Phaser, and the core layouts keep it showing what the game shows. Both libraries are MIT and small; tldraw (not a free licence), JointJS (MPL) and elkjs (EPL) are left out by d006.
+An editor of boxes, links, text and strokes is far simpler on the page than in Phaser, and the core layouts keep it showing what the game shows. Both libraries are MIT and small; tldraw (not a free licence), JointJS (MPL) and elkjs (EPL) are left out by d026.
 
 Check: untestable: no studio yet; ft_1_43.AC2 tests the preview against the lesson screen when slice 1 is built.
 

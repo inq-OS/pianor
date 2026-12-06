@@ -1,6 +1,6 @@
 # Architect
 
-The game's direction: the barrel (every area at a similar level, d283), the plans across features, the cast and the painter's instructions. How the work runs: [how-we-work.md](../how-we-work.md).
+The game's direction: the barrel (every area at a similar level, d153), the plans across features, the cast and the painter's instructions. How the work runs: [how-we-work.md](../how-we-work.md).
 
 | File | What |
 |---|---|

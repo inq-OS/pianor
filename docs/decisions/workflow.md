@@ -3,13 +3,13 @@ title: "Decisions: Workflow"
 ---
 # Decisions: Workflow
 
-Docs, tests, CI, issues, projects and process. One entry per decision, oldest first. Index: [DECISIONS.md](DECISIONS.md).
+Docs, tests, CI, issues and process. One entry per decision, oldest first. Index: [DECISIONS.md](DECISIONS.md).
 
 ## d000
 
-**Four axioms (AX-0 to AX-3) rank above every decision, and AX-0 (learning music) decides every conflict.** Features: none.
+**Five axioms (AX-0 to AX-4) rank above every decision, and AX-0 (learning music) decides every conflict.** Features: none.
 
-`docs/axioms.md` holds AX-0 The Core, AX-1 The Grind (prefer the harder option), AX-2 The Attraction (just enough game, objective feedback) and AX-3 The Scaffold (build the simplest modular thing and mark it); `CLAUDE.md` repeats them. The player is called the student; feedback is objective (what happened, no unearned praise, no shaming). Every answer the maintainer gives to a product question is logged with an axiom gap (`missed`, `new rule`, `taste`) so the axioms can grow. AX-4 The Master was added by d161.
+`docs/axioms.md` holds AX-0 The Core, AX-1 The Grind, AX-2 The Attraction, AX-3 The Scaffold and AX-4 The Master (Kiur is secretly the absolute master of music, never shown in full, and what he says about music is always right; a tug is still decided by what the student played). A question the axioms do not settle is decided under AX-3 and never waited on, except a step that cannot be undone (a save-format bump, a deletion, anything outside the repository): it is written `AX-3 provisional: <question>; chose <option> because <axioms>` in the pull request and as a one-line code comment, with a `TODO` tag in the feature file (`git grep "AX-3 provisional:"` finds each), and a question passed to the maintainer names the axioms checked (`axiom-call` skill). Only the maintainer approves a change to `docs/axioms.md`, and each change gets a ledger entry; an answer that generalises is first proposed as a corollary in a `TODO` tag there (escalation loop, `docs/axioms.md`).
 
 Check: untestable: the axioms are a ranking the maintainer and reviewers apply, no code decides it
 
@@ -21,43 +21,19 @@ A virtual EZ-220 (fake `MIDIAccess`), virtual player and replay player exist (`d
 
 Check: `src/io/mock/VirtualEz220.test.ts` "exposes a connected input and output through a MIDIAccess-shaped object"
 
-## d006
-
-**Code is MIT, original pieces are CC0 or CC-BY, dependencies must be permissive.** Features: ft_0_00.
-
-GPL code may be used only privately, under d026. Each piece records its own licence.
-
-Check: untestable: licence choice, reviewed with docs/dependencies.md by the maintainer and reviewers
-
-## d017
-
-**End-to-end tests use Playwright on port 5180, driving the game like a student would.** Features: ft_0_09.
-
-Config in `playwright.config.ts`: own dev server, viewport 1366x768, 2 workers, traces on failure. Tests use computer keys, the virtual EZ-220 bytes, real clicks on Phaser buttons and on-screen keys via `window.__game` and `window.__virtualDevice`, read canvas text from scene text objects, and assert no page or console errors. Screenshot baselines are one file per screen for every machine (d289); a screen without a baseline skips. The staff rooms are computed from the notes in the piece so switching hints never moves the staff.
-
-Check: `playwright.config.ts` "Number(process.env.PW_PORT) || 5180"
-
-## d024
-
-**Before building a new subsystem, look briefly for permissively licensed code to use; the sampler and the staff renderer are our own.** Features: ft_0_11, core_09, ft_Y_04.
-
-The search is short and bounded; what is taken is recorded in `docs/dependencies.md`, and what is not taken is not written down.
-
-Check: untestable: process rule for agents (a bounded prior-art search before a new subsystem)
-
 ## d026
 
-**The gitignored `private/` folder may hold code and output under any licence, and nothing committed may import it.** Features: all.
+**Code is MIT, original pieces are CC0 or CC-BY and dependencies are permissive; the gitignored `private/` folder may hold anything, and nothing committed imports it.** Features: all.
 
-A lint rule makes any import of `private/` an error everywhere else, so the repository and bundle stay MIT; private code may call into the project, and third-party output stays inside `private/`. Licences such as the GPL bind when copies are shared or the game is hosted for others.
+Each piece records its own licence; before a new subsystem a short, bounded look for permissively licensed code is made, and what is taken goes into `docs/dependencies.md`. GPL code and third-party output stay inside `private/`, which may call into the project; a lint rule makes any import of `private/` an error elsewhere, so the repository and bundle stay MIT.
 
 Check: `eslint.config.js` "Nothing outside private/ may import private/"
 
 ## d037
 
-**Feature ids are `core_XX` for core behaviour and `ft_Y_XX` for features, Y being the iteration.** Features: all.
+**Feature ids are `core_XX` for core behaviour and `ft_Y_XX` for features, Y being the iteration, and nothing is built without a file in `docs/features/`.** Features: all.
 
-Iteration 0 is the MVP; an undecided iteration keeps the letter Y (`ft_Y_04`); parts keep a letter (`ft_1_02a`); files are `<id>-name.md`. Effort ratings (trivial, simple, medium, large, high friction) are a column in `FEATURES.md` for unbuilt features. Playing with key lighting disabled is a 1.10x XP modifier (core_07), resting on key lighting verified in ft_0_01.
+Iteration 0 is the MVP; an undecided iteration keeps the letter Y (`ft_Y_04`); parts keep a letter (`ft_1_02a`); files are `<id>-name.md`, and unbuilt features carry an effort rating in `FEATURES.md`. No seam or abstraction is added that is not in `docs/futureproofing.md` section 2 or a feature file (YAGNI); `npm run docs:check` fails on a feature id in code with no file.
 
 Check: `tools/docs/lint.test.ts` "flags ids with no file in docs and in code"
 
@@ -65,39 +41,31 @@ Check: `tools/docs/lint.test.ts` "flags ids with no file in docs and in code"
 
 **Docs are checked and generated from front matter: one source per fact, `docs:check` in CI.** Features: none.
 
-Every feature, decision, authoring and playtest file has front matter (`key: <JSON value>`, zod schemas in `tools/docs/schemas.ts`); index tables and `docs:levels`, `docs:schema`, `docs:usage`, `docs:include` blocks are generated by `npm run docs:index` and never edited by hand. `docs:check` (CI) validates front matter, ids (`ft_`, `core_`, `dNNN`, `auNN`), links, anchors, inline-code paths, `npm run` commands and generated blocks; a done feature lists `ft_X_YY.ACn` criteria, each named by a test or marked `[human]` (`docs:criteria`). `docs:touched` fails a PR changing `src/core`, `tools` or `content/curriculum` without a doc unless it says `docs: n/a`; the Stop hook `.claude/hooks/stop-check.mjs` runs typecheck, lint and docs check.
+Every feature, decision, authoring and playtest file has front matter (`key: <JSON value>`, zod schemas in `tools/docs/schemas.ts`); index tables and `docs:levels`, `docs:schema`, `docs:usage`, `docs:include` blocks are generated by `npm run docs:index` and never edited by hand. `docs:check` (CI) validates front matter, ids, links, anchors, inline-code paths, `npm run` commands and generated blocks; a done feature lists `ft_X_YY.ACn` criteria, each named by a test or marked `[human]` (`docs:criteria`). `docs:touched` fails a PR changing `src/core`, `tools` or `content/curriculum` without a doc unless it says `docs: n/a`; the Stop hook `.claude/hooks/stop-check.mjs` runs typecheck, lint and docs check.
 
 Check: `tools/docs/lint.test.ts` "passes its own docs check"; `tools/docs/frontmatter.test.ts` "reads JSON values and returns the body"; `tools/docs/criteria.test.ts` "fails a done feature with a criterion that has neither a test nor [human]"
 
 ## d042
 
-**Trunk-based git on short branches with a fast `check` gate and a browser `e2e` job in CI.** Features: none.
+**Trunk-based git: short branches named `claude/<domain>/<role>/<feature code>-<topic>` return to an always releasable `main` by squash-merged pull request.** Features: none.
 
-`main` is always releasable; short branches return by squash-merged pull request after `npm run check`; agents work in their own worktree. An agent's branch is `claude/<domain>/<role>/<feature code>-<topic>` (e.g. `claude/piece-maker/painter/ft_1_32-staff-colors`): the area, the role or project doing the work, the feature id only when one applies, then readable kebab-case words, no random characters, always three levels below `claude/` so a branch is never also a folder; an auto-named branch is renamed before its first push (the pre-push hook judges a new branch, CI a pull request when it opens). CI (GitHub Actions, Ubuntu, Node 22): `check` (typecheck, lint, tests with 90% coverage on `src/core` and `tools`, `docs:check`, `piece:build`, `piece:lint`, build) and `e2e` (Playwright Chromium) in parallel; a new push cancels the run; Dependabot weekly npm (two groups), monthly Actions. Screenshot tests and baselines: d288, d289.
+The name gives the area, the role or project doing the work, the feature id only when one applies, then readable kebab-case words, no random characters, always three levels below `claude/` so a branch is never also a folder; an auto-named branch is renamed before its first push (the pre-push hook judges a new branch, CI a pull request when it opens). CI is d090.
 
-Check: `tools/ci/workflows.test.ts` "runs check and art rules on Ubuntu with Node 22 on every pull request push, never on a push to main"; `tools/ci/branchName.test.ts` "takes claude/<domain>/<role>/<feature code>-<topic>, the feature code left out when none applies"; `tools/ci/workflows.test.ts` "checks the branch name of every pull request opened, and git checks it before every push"
+Check: `tools/ci/branchName.test.ts` "takes claude/<domain>/<role>/<feature code>-<topic>, the feature code left out when none applies"; `tools/ci/workflows.test.ts` "checks the branch name of every pull request opened, and git checks it before every push"
 
 ## d048
 
 **Every feature file carries a `completeness` percentage rated by a rule and rolled up by the generator.** Features: none.
 
-`completeness: N` (0 to 100) is the share of the feature's own scope built and verified by agent-checkable means (`[human]` criteria do not lower it); with slices it is built slices weighted by effort (trivial 1, simple 2, medium 4, large 8), else the share of built scope items. `docs:check` requires the field, `effort: done` means 100, and 100 needs a test per non-`[human]` criterion; a split parent (`effort: split`) has no field and gets the effort-weighted mean of its parts; the summary block in `FEATURES.md` is written by `docs:index` (a done feature weighs 2).
+`completeness: N` (0 to 100) is the share of the feature's own scope built and verified by agent-checkable means (`[human]` criteria do not lower it); with slices it is built slices weighted by effort (trivial 1, simple 2, medium 4, large 8), else the share of built scope items. `effort: done` means 100, and 100 needs a test per non-`[human]` criterion; a split parent gets the effort-weighted mean of its parts; the summary in `FEATURES.md` is written by `docs:index` (a done feature weighs 2).
 
 Check: `tools/docs/completeness.test.ts` "makes a done feature 100, and 100 only for a done one"; `tools/docs/completeness.test.ts` "weighs trivial 1, simple 2, medium 4, large 8, and a done feature like a simple one"
-
-## d056
-
-**End-to-end tests are split into areas; pull requests run the areas they touch and every run writes a log.** Features: none.
-
-`tools/e2e/areas.ts` puts every spec in one area (practice, staff, menu, editor, preview, dev, visual), each a Playwright project with the source paths it guards; shared paths and unnamed paths run every area, docs and unit tests none. `npm run test:e2e:affected` runs the touched areas plus smoke; `main` runs every area. A reporter writes `test-logs/runs/<start>_<areas>/` and `test-logs/history.jsonl`; baselines keep `-chromium` names via `snapshotPathTemplate`.
-
-Check: `tools/e2e/areas.test.ts` "puts every spec file in exactly one area"; `tools/e2e/affected.test.ts` "runs the area whose source changed"; `tools/e2e/runLog.test.ts` "writes a summary with a table per area"
 
 ## d063
 
 **Static analysis: `npm run analyze` runs type-aware ESLint, knip and jscpd in CI.** Features: none.
 
-`analyze` runs ESLint with type information (`eslint.analyze.config.js`), knip (`knip.json`) and jscpd (`.jscpd.json`, fails above 1%) in the CI `check` job, not the Stop hook; `lint` limits complexity to 30 and nesting depth to 5 in `src/` and `tools/`. Dev dependencies `knip` (ISC) and `jscpd` (MIT); detail in `docs/architecture/static-analysis.md`.
+It runs in the CI `check` job, not the Stop hook (jscpd fails above 1%); `lint` limits complexity to 30 and nesting depth to 5 in `src/` and `tools/`. Detail in `docs/architecture/static-analysis.md`.
 
 Check: `eslint.config.js` "complexity: ['error', 30], 'max-depth': ['error', 5]"; `.jscpd.json` "threshold"
 
@@ -105,23 +73,23 @@ Check: `eslint.config.js` "complexity: ['error', 30], 'max-depth': ['error', 5]"
 
 **CI runs on GitHub's hosted runners: `check` and `art rules` on every pull request push, the browser jobs on a label or weekly.** Features: none.
 
-A pull request push runs `check` (with the changes and docs-touched steps folded in) and `art rules` on `ubuntu-latest`; e2e runs only with the `ci:e2e` label and the screenshot job only with `ci:visual` (d289). A push to `main` runs only the privacy workflow (d165); `check` runs on `main` daily, everything every week and by hand. Labels and description edits are handled in `.github/workflows/pr-events.yml`; the browser jobs are the reusable `.github/workflows/browser-tests.yml`. Changes d042.
+`check` (Ubuntu, Node 22: typecheck, lint, tests with coverage, `docs:check`, `analyze`, `piece:build`, `piece:lint`, build; the changes and docs-touched steps folded in) and `art rules` run on every pull request push, and a new push cancels the run; e2e runs only with the `ci:e2e` label and the screenshot job only with `ci:visual` (d289). `npm run test:coverage` fails below 90% of lines, branches, functions or statements in `src/core`, `src/io` and `tools/` (exclusions in `docs/testing.md` section 5). A push to `main` runs only the privacy workflow (d165); `check` runs on `main` daily, everything weekly and by hand; Dependabot runs weekly for npm (two groups), monthly for Actions.
 
-Check: `tools/ci/workflows.test.ts` "runs check and art rules on Ubuntu with Node 22 on every pull request push, never on a push to main"; `tools/ci/workflows.test.ts` "runs the browser tests only on a label, by hand or on the schedule"
+Check: `tools/ci/workflows.test.ts` "runs check and art rules on Ubuntu with Node 22 on every pull request push, never on a push to main"; `tools/ci/workflows.test.ts` "runs the browser tests only on a label, by hand or on the schedule"; `vite.config.ts` "thresholds: { lines: 90, branches: 90, functions: 90, statements: 90 }"
 
 ## d116
 
-**GitHub issues are for people; agents track their own work as tags in the docs.** Features: all.
+**GitHub issues are for people; agents track their own work as tags, each living once in the doc closest to the work.** Features: all.
 
-Issues are the maintainer's (bugs, features, change requests); an agent opens one only when told to or for a non-trivial bug it cannot fix in the work at hand. Everything else is a tag, `ASAP`, `TODO`, `NEEDS-HUMAN` or `IDEA`, written `TAG(<role>[, <release>]): <what>. <why>` in the doc the work belongs to (rules and grep: `docs/how-we-work.md`); the pull request that does the item deletes its tag. Plans live once, in the feature file, and an issue keeps only the request and the closing pull request. Milestones and regression tests stay.
+An agent opens an issue only when told to or for a non-trivial bug it cannot fix in the work at hand. Everything else is `ASAP` (first), `TODO(<release>)` (in release order, after that release's issues), `NEEDS-HUMAN` (never by an agent) or `IDEA` (only once made a `TODO`); a tag names no one but `painter`, lives under `docs/` or `projects/`, and a code comment only points at the doc that holds it. The pull request that does the work deletes the line (forms and grep: `docs/how-we-work.md`).
 
-Check: untestable: process rule for agents about issues and tags
+Check: `tools/docs/tags.test.ts` "fails a tag that names anyone but the painter, or a made-up release"; `tools/docs/tags.test.ts` "lets code only point at the doc that holds the tag"
 
 ## d147
 
 **Unfinished work merges early behind a flag that is off by default instead of waiting on a long branch.** Features: none.
 
-A sound but unfinished pull request merges with the behaviour behind a flag in `AppConfig.flags` (`src/config.ts`), off by default, with its URL switch in `docs/url-switches.md`; a screen or content kind nobody reaches needs none. A pull request should not stay open over three working days; the flag's pull request writes a `TODO(<release>)` tag to remove it, and the WP is not done while the flag exists. Never behind a flag: a save-format change, or anything the player would meet half-built in `npm run start:local`.
+The flag lives in `AppConfig.flags` (`src/config.ts`) with its URL switch in `docs/url-switches.md`; a screen or content kind nobody reaches needs none. The flag's pull request writes a `TODO(<release>)` tag to remove it, and the feature is not done while the flag exists. Never behind a flag: a save-format change, or anything the player would meet half-built in `npm run start:local`.
 
 Check: `src/config.test.ts` "is off unless ?autoplay=1, also in a dev build"
 
@@ -137,25 +105,17 @@ Check: untestable: process rule for agents (what a doc may say)
 
 **Decisions are kept as one short entry each in seven ledgers by area, not one file each.** Features: none.
 
-Ledgers give one coherent source of truth with no redundancy. An entry is `## dNNN`, a first line `**Title.** Features: ids.`, and one to four sentences of what holds today; `tools/docs` reads them as decision items (`readLedger`), so ids, the index and links (`ledger.md#dNNN`) are checked as before. Feature files stay one per feature.
+An entry is `## dNNN`, a first line `**Title.** Features: ids.`, one to four sentences of what holds today and one `Check:` line; `tools/docs` reads them as decision items (`readLedger`), so ids, the index and links (`ledger.md#dNNN`) are checked. Related rules share one entry.
 
 Check: `tools/docs/ledger.test.ts` "reads one item per entry with its id, title and features"
 
 ## d153
 
-**One project builds everything; the painter is called in for artwork only, and nothing waits on it.** Features: none.
+**One project builds everything, raising whichever area of the game lags most in play; the painter is called in for artwork only, and nothing waits on it.** Features: none.
 
-How the work runs is in [how-we-work.md](../how-we-work.md). The process is the axioms, CLAUDE.md, feature files, tests and CI, the decision ledgers and flags over long branches (d147); new process only after the same thing broke twice.
+How the work runs is in [how-we-work.md](../how-we-work.md): every area is kept at a similar level (the levels at the top of `docs/architect/roadmap.md`), the work follows the area the maintainer turns to, queued items are not pushed as the current focus, and there is no weekly goal. A small sweep runs once a day on one rotating focus (smells and dead content, token and speed cost, ergonomics of what was built since); clear fixes merge on green CI, game questions go to the maintainer briefly with a picture, and what it finds twice becomes a check. New process only after the same thing broke twice.
 
 Check: untestable: work model and process rule for agents and the maintainer
-
-## d161
-
-**AX-4: Kiur is secretly the absolute master of music.** Features: none.
-
-Kiur is secretly the absolute master of music: he never displays it in full, and everything musical is effortless to him. It is written in `docs/axioms.md` as AX-4 with its corollaries: he plays without fault, his play is never a struggle (a tug is still decided by what the student played), he never shows his mastery in full, and what he says about music is always right. AX-0 still decides. It adds a fifth axiom to the four of d000.
-
-Check: untestable: character and tone rule in docs/axioms.md, judged by the maintainer and reviewers
 
 ## d165
 
@@ -167,19 +127,11 @@ Check: `tools/docs/privacy.test.ts` "reports an entry in any committed file with
 
 ## d166
 
-**A pull request merges once its checks pass; none waits for the maintainer, who tries things once they are on main.** Features: none.
+**A pull request is pushed once `npm run check` passes, and merges once its checks pass; none waits for the maintainer, who tries things once they are on main.** Features: none.
 
-The checks for each kind of pull request (docs, code, save format, pictures, sensitive paths) are in [how-we-work.md](../how-we-work.md). The `main` ruleset requires no approving review, only the `check` and `privacy` checks.
+Before a push the branch is up to date with `main`, `npm run test:e2e:affected` ran if the game changed, and the body follows `.github/pull_request_template.md` (what was not verified, every `AX-3 provisional:` choice, `[save]` for a save bump, changed baselines named; `before-pr` skill); a PR changing `src/core`, `tools` or `content/curriculum` touches a doc or says `docs: n/a` and why. The checks for each kind of pull request (docs, code, save format, pictures, sensitive paths) are in [how-we-work.md](../how-we-work.md); the `main` ruleset requires no approving review, only the `check` and `privacy` checks.
 
-Check: untestable: a merge rule and a repository setting
-
-## d167
-
-**A slow test is made cheaper before any timeout is raised.** Features: none.
-
-Raising a timeout is the last resort, after the test does less work.
-
-Check: untestable: process rule for agents about test timeouts
+Check: `tools/docs/misc.test.ts` "asks for a doc, or for"
 
 ## d181
 
@@ -189,133 +141,29 @@ An automated request names a generic client (`reference-reader/1.0`), never the 
 
 Check: untestable: process rule for agents (outside requests, no personal data in files; the privacy check covers only part of it)
 
-## d182
-
-**After a green CI run and the merge word, a later commit that only touches docs merges without a new run.** Features: none.
-
-A pull request whose only change since its green check is a note in the docs is safe to merge; a broken main is fixed after. The merger checks that `git diff --stat <green sha>..HEAD` holds only docs or `projects/` files (a merge from main bringing in no code) and names the green commit in the merge message; any code change waits for CI.
-
-Check: untestable: merge process rule for agents
-
-## d183
-
-**The painter works in big chunks, one scene or one overhaul per pull request, and shows the maintainer pictures to pick from.** Features: none.
-
-One big pull request rather than many small ones: one scene or one major overhaul per pull request, never one table or stick at a time, planned as sketches, about 80% with previews, refining, final touches, with documents synced at the end. The maintainer picks from pictures, so a pass offers real alternatives with a recommendation; merging follows `docs/how-we-work.md` (d166).
-
-Check: untestable: painter work style, judged by the maintainer
-
-## d200
-
-**A question the axioms do not settle is decided under AX-3 and marked, never waited on, except a step that cannot be undone.** Features: none.
-
-The choice is written `AX-3 provisional: <question>; chose <option> because <axioms>` in the pull request body and as a one-line code comment where it sits, with a `TODO` tag in the feature file; a save-format bump, a deletion or anything outside the repository waits for the maintainer. Agents do not ask the maintainer a question the axioms answer; a question passed on names the axioms checked and why none decided it (`docs/axioms.md` AX-3 and the escalation loop, `axiom-call` skill). Pass: `git grep "AX-3 provisional:"` finds every such choice and each has its `TODO` tag.
-
-Check: untestable: a judgement rule for agents, checked by the reviewer on each pull request
-
-## d201
-
-**Only the maintainer approves a change to `docs/axioms.md`, and each change gets a ledger entry.** Features: none.
-
-A lasting answer of the maintainer that generalises becomes a corollary proposed in a `TODO` tag in `docs/axioms.md`, never written straight into the axioms (`docs/axioms.md`, escalation loop step 4; `log-decision` skill step 4).
-
-Check: untestable: an approval rule for the maintainer
-
-## d203
-
-**`npm run test:coverage` fails below 90% of lines, branches, functions or statements in `src/core`, `src/io` and `tools/`.** Features: none.
-
-The gate is set in `vite.config.ts` and runs in CI's `check` job; scene code in `src/game`, the command-line entry points, the two Vite plugins, the art rules' test and the painters' picture tests are left out (`docs/testing.md` section 5). It extends d042, which named only `src/core` and `tools`.
-
-Check: `vite.config.ts` "thresholds: { lines: 90, branches: 90, functions: 90, statements: 90 }"
-
-## d204
-
-**Nothing is built that has no file in `docs/features/`, and no seam or abstraction is added that is not on the table of `docs/futureproofing.md` section 2 or in a feature file.** Features: none.
-
-A later idea, such as the sprite extensions of `docs/sprites.md` section 7, gets its own feature file before any code; everything else is YAGNI (`docs/futureproofing.md` section 3). `npm run docs:check` fails on a feature id in code with no file.
-
-Check: `tools/docs/lint.test.ts` "flags ids with no file in docs and in code"
-
-## d206
-
-**A task is done only when the feature's acceptance criteria are met, `npm run check` passes, the docs it touched are updated and a short note says what was done and what was not verified.** Features: none.
-
-The Stop hook (`.claude/hooks/stop-check.mjs`) runs typecheck, lint and the docs check on a changed tree and sends the agent back on a failure; a failure that is not the agent's own is said plainly. A feature is never marked done on a manual run alone when a unit or replay test can cover it (`docs/testing.md` section 6, CLAUDE.md Definition of done).
-
-Check: `tools/docs/criteria.test.ts` "fails a done feature with a criterion that has neither a test nor [human]"
-
 ## d208
 
-**For `src/core` and `tools` the failing test is written first, a bug a person found gets a test that reproduces it before the fix, and every GitHub issue that changes behaviour leaves a test, named for the behaviour and never for the issue number, that is never deleted, skipped or loosened without the maintainer's agreement.** Features: none.
+**Tests come first and assert what the student sees: for `src/core` and `tools` the failing test is written first, a bug a person found gets a reproducing test before the fix, and a behaviour test is never deleted, skipped or loosened without the maintainer's agreement.** Features: none.
 
-The issue test is a unit test or replay fixture where the decision can live in a pure function, an end-to-end test only for drawing or wiring, never a screenshot baseline alone; for a bug it is seen failing on the unfixed code; a bug an agent notes as a tag gets the same kind of test named after the feature's criterion; a change with no behaviour (docs, CI, config) says so in its pull request (`docs/testing.md` sections 6 and 9).
-
-Check: untestable: the order in which tests and fixes were written is seen only on the diff, so the reviewer agent checks it
-
-## d209
-
-**A test of a screen asserts what is drawn and runs the reporter's exact flow, not only the model data or a shorter path.** Features: none.
-
-From the post-mortems in `docs/testing.md` section 11: assert the drawn result; repeat the reported steps in order; check note positions after every simulated click; add each new notation feature to the chart-versus-compiled comparison; for a "nothing happens" report confirm what is on screen first; look at a screenshot of a visual feature.
-
-Check: untestable: a rule for how tests are written, judged in review
-
-## d214
-
-**A work tag lives once, in the doc closest to the work, and is taken in a fixed order: `ASAP` first, `TODO` in release order after the issues of that release, `NEEDS-HUMAN` never by an agent, `IDEA` only once it is made a `TODO`.** Features: none.
-
-A `TODO` names its release (`R1` to `R5` or `Later`; left out, it takes the release of the doc it sits in); a tag names no one except `painter` for how a screen looks; tags live under `docs/` or `projects/`, never in an issue or only a pull request body, and a code comment only points at the doc that holds one (`TODO(painter, R2) in ft_1_32`); the pull request that does the work deletes the line and never strikes it through (`docs/how-we-work.md`, d116).
-
-Check: `tools/docs/tags.test.ts` "fails a tag that names anyone but the painter, or a made-up release"; `tools/docs/tags.test.ts` "lets code only point at the doc that holds the tag"
-
-## d215
-
-**A flaky test is fixed or quarantined with a `TODO` tag in `docs/testing.md`; an end-to-end test that passed only on its retry is not a pass.** Features: none.
-
-CI retries a failed end-to-end test once; the run log lists a test that passed on the retry as flaky, and it needs a fix or a tag (`docs/testing.md` section 5).
+A bug's test is a unit test or replay fixture where the decision can live in a pure function, an end-to-end test only for drawing or wiring, never a screenshot baseline alone, named for the behaviour and seen failing on the unfixed code; a change with no behaviour says so in its pull request. A screen's test asserts what is drawn and repeats the reported steps in order (post-mortems in `docs/testing.md` section 11). A slow test is made cheaper before any timeout is raised; an end-to-end test that passed only on CI's one retry is flaky, not a pass, and is fixed or quarantined with a `TODO` tag in `docs/testing.md`.
 
 Check: `tools/e2e/runLog.test.ts` "writes a summary with a table per area, the selection, failures and flaky tests"
 
-## d217
-
-**Before a push the branch is up to date with `main`, `npm run check` passes, `npm run test:e2e:affected` ran if the game changed, and the pull request body says what was not verified; `npm run check:ci` is left to CI, which runs it on every push and must be green before a merge.** Features: none.
-
-The body follows `.github/pull_request_template.md`: `Closes #N` or `Part of #N`, every `AX-3 provisional:` choice, `[save]` in the title for a save bump, real EZ-220 behaviour as needs human, changed screenshot baselines named, and a changed screen checked against the baselines first (`before-pr` skill). A pull request changing `src/core`, `tools` or `content/curriculum` touches a doc or says `docs: n/a` and why.
-
-Check: `tools/docs/misc.test.ts` "asks for a doc, or for"
-
 ## d222
 
-**The painter owns how a screen looks and never what it does; a wish on the other side goes to the architect as a tag.** Features: none.
+**The painter works in big passes and owns how a screen looks, never what it does; a wish on the other side is a tag.** Features: none.
 
-The painter may change `docs/art-direction.md`, `docs/sprites.md`, `docs/assets.md`, `docs/keri/`, painting code (`src/game/ui/pixel/paint/`, `src/game/ui/pixel/keri/`), a scene's `draw()`, `tools/vite-keri.ts`, `tools/art/` and the looks in `content/world/keri.json`; never the axioms, `CLAUDE.md`, acceptance criteria, rules in `src/core/` other than a picture's plan in `src/core/layout/`, a screen's buttons, order or text, the save format, content schemas, dependencies or the world model's places. A repaint changes no behaviour (`docs/architect/painter-project.md` sections 2 and 4).
+One scene or one overhaul per pull request (sketches, about 80% with previews, refining, final touches, docs synced at the end), offering the maintainer real alternatives with a recommendation; when the maintainer picks a lettered sketch the painter says its reading back in one line and builds on it while waiting. What the painter owns and may not change is the table in `docs/architect/painter-project.md` section 2; a repaint changes no behaviour.
 
-Check: untestable: an ownership rule, checked by the reviewer on the diff
-
-## d257
-
-**When the maintainer picks a lettered sketch, the painter confirms which parts of it are meant before building.** Features: none.
-
-A letter can name only part of a sketch, so the painter says its reading back in one line and builds on that reading while waiting.
-
-Check: untestable: how the painter confirms a pick
+Check: untestable: an ownership and work-style rule, checked by the reviewer on the diff
 
 ## d262
 
-**Content drafts (a tune, a name, a picture) go to the maintainer on a tap-to-play pick board in the Claude app, and the option picked is the maintainer's approval of that draft.** Features: none.
+**Content drafts (a tune, a name, a picture) go to the maintainer on a tap-to-play pick board, and the option picked is the maintainer's approval of that draft.** Features: none.
 
-A board offers a few options to play or look at; the pick is recorded (for a piece, its `status` becomes `approved` and the pull request names the board), and the preview tool (d025) stays the other way to approve. An agent never approves on its own. Draft tunes, a character's too, never play in the student build: a production build holds approved pieces only.
+The pick is recorded (for a piece, its `status` becomes `approved` and the pull request names the board); the preview tool (d025) stays the other way to approve, and an agent never approves on its own. Draft tunes, a character's too, never play in the student build: a production build holds approved pieces only.
 
 Check: untestable: how drafts are offered; the build side is held by d025
-
-## d283
-
-**Work raises the shortest stave: every area of the game is kept at a similar level, and the next work is the area that lags most in play, chosen with the maintainer; there is no weekly goal.** Features: none.
-
-Adds to d153. The top of `docs/architect/roadmap.md` lists each area of the game with its level (the mean `completeness` of its features, lowest first) and what holds it back; the maintainer may rank an area lower by how it feels in play. When the maintainer turns to another area the work follows it, and queued items are not pushed as the current focus.
-
-Check: untestable: how work is chosen
 
 ## d288
 
@@ -329,11 +177,11 @@ Check: `src/game/ui/staff/staffFont.test.ts` "every text of the game in a screen
 
 ## d289
 
-**Screenshot tests and baselines make no difference between Windows and Linux: every job runs on Linux, a baseline is made by the baseline workflow or any local run, and the screenshot area always draws in software.** Features: none.
+**End-to-end tests drive the game like a student on Playwright, split into areas, and screenshot tests make no difference between Windows and Linux.** Features: ft_0_09.
 
-The `visual` job (label `ci:visual`, weekly and by hand) and the workflow "Update screenshot baselines" (`update-snapshots.yml`, by hand, commits to the branch it ran on, never to main) run on `ubuntu-latest`; a cloud session may make baselines with `--update-snapshots` too. The Playwright project `visual` starts Chrome without GPU flags, so a local GPU run elsewhere makes the same pixels; new baselines are shown to the maintainer when they change.
+`playwright.config.ts` (port 5180, a development bundle, viewport 1366x768) drives computer keys, the virtual EZ-220's bytes and real clicks, reads canvas text from scene objects and asserts no page or console errors. `tools/e2e/areas.ts` puts every spec in one area with the source paths it guards; `npm run test:e2e:affected` runs the touched areas plus smoke, and each run writes a log under `test-logs/`. Every screenshot job runs on Linux and the `visual` project draws without a GPU, so one baseline per screen serves every machine; baselines come from the workflow "Update screenshot baselines" (by hand, to the branch it ran on, never `main`) or a local `--update-snapshots`, and changed ones are shown to the maintainer.
 
-Check: `tools/ci/workflows.test.ts` "runs every screenshot job on Linux, the baselines committed to the branch, never to main"; `tools/ci/workflows.test.ts` "draws the screenshot area without a GPU on every machine"
+Check: `playwright.config.ts` "Number(process.env.PW_PORT) || 5180"; `tools/e2e/areas.test.ts` "puts every spec file in exactly one area"; `tools/e2e/affected.test.ts` "runs the area whose source changed"; `tools/ci/workflows.test.ts` "runs every screenshot job on Linux, the baselines committed to the branch, never to main"; `tools/ci/workflows.test.ts` "draws the screenshot area without a GPU on every machine"
 
 ## d293
 
@@ -343,21 +191,13 @@ A fresh reviewer agent, bounded in words, weighs how often each action is used a
 
 Check: untestable: a review step of the work
 
-## d322
-
-**A sweep runs once a day, small and rotating.** Features: none.
-
-Each day's sweep takes one focus from the rotation: code and doc smells and dead content (what nobody used is deleted, d151), token and speed cost (the size of `CLAUDE.md` and the read-first lists, hooks, CI time, model and effort fit of agents), and a targeted ergonomics review of the screens built since the last sweep (cheap, word-bounded reviewer agents, one per feature, d293). Clear small engineering fixes go in a pull request that merges on green CI; game, look and control questions go to the maintainer, briefly, with a picture. A sweep that finds nothing says so in one line. The sweep's own cost stays small: no sweep reads a whole area, and what a daily sweep keeps finding twice becomes a test or a check.
-
-Check: untestable: a daily routine
-
 ## d339
 
-**A feature is done only when a student can reach it from the menu, proven by an end-to-end test that starts at the menu.** Features: none.
+**A feature is done only when a student can reach it from the menu, proven by an end-to-end test that starts at the menu, with its criteria met, `npm run check` passing and its docs updated.** Features: none.
 
-Merged is not done: "done" is reported only once the end-to-end test walks from the main menu to the feature and its criteria hold there. Until then the report says "merged, not yet reachable" and names what is missing.
+Merged is not done: until the end-to-end test walks from the main menu to the feature, the report says "merged, not yet reachable" and names what is missing. A feature is never marked done on a manual run alone when a unit or replay test can cover it; the closing note says what was done and what was not verified, and the Stop hook (`.claude/hooks/stop-check.mjs`) sends the agent back on a failing typecheck, lint or docs check (a failure not the agent's own is said plainly).
 
-Check: untestable: a rule of the work (the end-to-end tests of each feature start at the menu)
+Check: `tools/docs/criteria.test.ts` "fails a done feature with a criterion that has neither a test nor [human]"
 
 ## d340
 
