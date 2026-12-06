@@ -131,9 +131,20 @@ export function shippedWorld(): World {
   return loadWorld(JSON.parse(readFileSync(WORLD, 'utf8')) as unknown);
 }
 
+/**
+ * The pictures of the scenes still `closed` (d113: nobody can enter them), left out of a release build (`VITE_PIANOR_RELEASE`,
+ * `tools/release/pack.sh`): not painted and not shipped, which is about 4.5 MB of the game's files. Every build for development
+ * and the tests keeps them. A scene that opens loses its `closed` mark and is in the next release.
+ */
+export function closedPictures(release = process.env.VITE_PIANOR_RELEASE === '1'): string[] {
+  if (!release) return [];
+  const closed = new Set((shippedWorld().scenes ?? []).filter((scene) => scene.closed).map((scene) => scene.id));
+  return KERI_PICTURES.filter((name) => closed.has(name));
+}
+
 /** Each picture painted for every hour of the sky, here, one after the other. */
-function paintAll(sources: Sources): Record<string, unknown> {
-  return Object.fromEntries(KERI_PICTURES.map((name) => [name, Object.fromEntries(SKY_PHASES.map((phase) => [phase, paintOne(name, phase, sources)]))]));
+function paintAll(sources: Sources, left: readonly string[]): Record<string, unknown> {
+  return Object.fromEntries(KERI_PICTURES.filter((name) => !left.includes(name)).map((name) => [name, Object.fromEntries(SKY_PHASES.map((phase) => [phase, paintOne(name, phase, sources)]))]));
 }
 
 /** The worker that paints one picture at one hour (`vite-keri-worker.ts`), run through tsx as the tools are. */
@@ -145,8 +156,8 @@ const WORKER = 'tools/vite-keri-worker.ts';
  * the same order as `paintAll`, so the cache file is the same either way. Where a worker cannot start or stops, here
  * instead. Every worker is stopped when the painting ends, fails or is called off (`stop`, when the art changed meanwhile).
  */
-async function paintAllAtOnce(portrait: unknown, stop: AbortSignal): Promise<Record<string, unknown>> {
-  const jobs = KERI_PICTURES.flatMap((name) => SKY_PHASES.map((phase) => ({ name, phase })));
+async function paintAllAtOnce(portrait: unknown, stop: AbortSignal, left: readonly string[]): Promise<Record<string, unknown>> {
+  const jobs = KERI_PICTURES.filter((name) => !left.includes(name)).flatMap((name) => SKY_PHASES.map((phase) => ({ name, phase })));
   // the room takes longest: started first, it does not leave one worker painting it alone at the end
   jobs.sort((a, b) => Number(b.name === 'room') - Number(a.name === 'room'));
   const count = Math.max(1, Math.min(jobs.length, availableParallelism() - 1));
@@ -182,7 +193,7 @@ async function paintAllAtOnce(portrait: unknown, stop: AbortSignal): Promise<Rec
   } finally {
     await Promise.all(workers.map((worker) => worker.terminate()));
   }
-  return Object.fromEntries(KERI_PICTURES.map((name) => [name, Object.fromEntries(SKY_PHASES.map((phase) => [phase, done.get(`${name}-${phase}`)]))]));
+  return Object.fromEntries(KERI_PICTURES.filter((name) => !left.includes(name)).map((name) => [name, Object.fromEntries(SKY_PHASES.map((phase) => [phase, done.get(`${name}-${phase}`)]))]));
 }
 
 /** Keeps the newest few paintings in the cache: every change to the art leaves one more, about 2 MB each. */
@@ -223,6 +234,8 @@ export function keriPlugin(): Plugin {
     for (const file of files) hash.update(file).update(readFileSync(file));
     const portrait = privatePortraitFile();
     hash.update(JSON.stringify(portrait));
+    const left = closedPictures();
+    hash.update(left.join(','));
     const key = hash.digest('hex').slice(0, 24);
     if (painted?.key === key) return painted.all;
     // the art changed while it was painted: the old painting is called off, and whoever waits for it gets the new one
@@ -233,13 +246,13 @@ export function keriPlugin(): Plugin {
       if (existsSync(cached)) return JSON.parse(readFileSync(cached, 'utf8')) as Record<string, Record<string, unknown>>;
       let fresh: Record<string, unknown>;
       try {
-        fresh = await paintAllAtOnce(portrait, stop.signal);
+        fresh = await paintAllAtOnce(portrait, stop.signal, left);
       } catch (error) {
         if (stop.signal.aborted) return pictures();
         // a worker could not start (tsx missing, say), stopped, or threw (a painter's bug): painted again in this
         // process, where a painter's bug throws once more, now with its own stack
         console.warn(`pianor-keri: the painting workers failed, painting in this process instead (${String(error)})`);
-        fresh = paintAll({ portrait, world: shippedWorld() });
+        fresh = paintAll({ portrait, world: shippedWorld() }, left);
       }
       const text = JSON.stringify(fresh);
       mkdirSync(CACHE, { recursive: true });
@@ -266,7 +279,8 @@ export function keriPlugin(): Plugin {
     async load(id) {
       if (id === RESOLVED_ID) {
         // the table of loaders: a dynamic import for every picture and hour, so the build splits each into its own file
-        const table = KERI_PICTURES.map((name) => `${jsLiteral(name)}: {${SKY_PHASES.map((phase) => `${phase}: () => import(${jsLiteral(`${VIRTUAL_ID}/${name}-${phase}`)})`).join(', ')}}`);
+        const left = closedPictures();
+        const table = KERI_PICTURES.map((name) => `${jsLiteral(name)}: {${SKY_PHASES.map((phase) => left.includes(name) ? `${phase}: () => Promise.reject(new Error('a closed scene is not in this build'))` : `${phase}: () => import(${jsLiteral(`${VIRTUAL_ID}/${name}-${phase}`)})`).join(', ')}}`);
         return `export default {\n  ${table.join(',\n  ')}\n};`;
       }
       const one = pictureHour(id);
