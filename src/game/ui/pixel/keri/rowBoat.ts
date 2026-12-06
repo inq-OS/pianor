@@ -403,14 +403,43 @@ class BoatPainter {
 }
 
 /**
- * The fisherman's rowing boat as an overlay whose (x, y) is from its berth's point (the stern at the water): one look, the
- * game rides it on the swell (`bobAt`). Nothing on it flies on the wind, so it is painted whole.
+ * A picture drawn smaller by `k` (under 1), a cell of the old one for each pixel of the new: the ink line wins where it
+ * fills a third of the cell (a thin line stays a line), else the colour most of the cell holds, and nothing where less
+ * than half of it is painted.
  */
-export function paintRowBoat(runs: BoatRuns): Overlay {
+function shrink(src: Bitmap, k: number, ink: number): Bitmap {
+  const out = createBitmap(Math.ceil(src.width * k), Math.ceil(src.height * k));
+  for (let y = 0; y < out.height; y++) {
+    for (let x = 0; x < out.width; x++) {
+      const x0 = Math.floor(x / k), x1 = Math.min(src.width, Math.floor((x + 1) / k)), y0 = Math.floor(y / k), y1 = Math.min(src.height, Math.floor((y + 1) / k));
+      const count = new Map<number, number>();
+      let painted = 0, cells = 0;
+      for (let sy = y0; sy < y1; sy++) for (let sx = x0; sx < x1; sx++) {
+        cells++;
+        const c = src.pixels[sy * src.width + sx]!;
+        if (c === 0) continue;
+        painted++;
+        count.set(c, (count.get(c) ?? 0) + 1);
+      }
+      if (cells === 0 || painted * 2 < cells) continue;
+      if ((count.get(ink) ?? 0) * 3 >= cells) { out.pixels[y * out.width + x] = ink; continue; }
+      let best = 0, most = 0;
+      for (const [c, n] of count) if (n > most) { best = c; most = n; }
+      out.pixels[y * out.width + x] = best;
+    }
+  }
+  return out;
+}
+
+/**
+ * The fisherman's rowing boat as an overlay whose (x, y) is from its berth's point (the stern at the water), drawn
+ * `k` times the size it is painted at (the painter's hand is made for the near water, 26 pixels to the metre).
+ */
+export function paintRowBoat(runs: BoatRuns, k = 1): Overlay {
   const p = new BoatPainter(runs);
   p.moor();
   p.paint();
   p.outline();
   p.reflect();
-  return { x: -p.stern, y: -REACH, frames: [p.bitmap] };
+  return { x: Math.round(-p.stern * k), y: Math.round(-REACH * k), frames: [k === 1 ? p.bitmap : shrink(p.bitmap, k, runs.ink)] };
 }

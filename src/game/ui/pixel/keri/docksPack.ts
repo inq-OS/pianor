@@ -6,7 +6,6 @@ export interface PackedDocks extends PackedFrames {
   fore: PackedOverlay;
   clouds: PackedOverlay[];
   lamp: PackedOverlay;
-  boat: PackedOverlay;
   water: PackedLiveWater;
   gull: number;
 }
@@ -17,7 +16,6 @@ export function packDocks(picture: DocksPicture): PackedDocks {
     fore: packOverlay(picture.fore),
     clouds: picture.clouds.map((c) => packOverlay({ x: c.x, y: c.y, frames: [c.bitmap] })),
     lamp: packOverlay(picture.lamp),
-    boat: packOverlay(picture.boat),
     water: packLiveWater(picture.water),
     gull: picture.gull,
   };
@@ -32,7 +30,6 @@ export function unpackDocks(packed: PackedDocks): DocksPicture {
       return { x, y, bitmap: frames[0]! };
     }),
     lamp: unpackOverlay(packed.lamp),
-    boat: unpackOverlay(packed.boat),
     water: unpackLiveWater(packed.water),
     gull: packed.gull,
   };
