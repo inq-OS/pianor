@@ -85,8 +85,7 @@ export class LessonBookScene extends PixelScene {
     const areas = LESSON_CATALOG.areas;
     const area = areas[this.area]!;
     const layout = lessonBookLayout(this.px.width, this.mainRows, area.topics.length, areas.length);
-    this.openBook(layout.register.book);
-    this.inkWriting = true;
+    this.register();
     const suggested = suggestedLesson(LESSON_BOOK_PLAN, LESSONS, this.medals);
     // the heading starts right of the door when the door sits in the book's corner
     const headingX = Math.max(layout.heading.x, this.titleX(layout.heading.x));
