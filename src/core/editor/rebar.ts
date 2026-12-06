@@ -101,11 +101,13 @@ export function rebar(piece: EditorPiece, beats: Beats): Rebarred {
     }
     if (parts.length === 1 && parts[0]!.length === note.length) report.kept++;
     else report.split++;
+    // a note cut at the last bar keeps no tie out: what it tied into is lost
+    const cutShort = parts.reduce((sum, p) => sum + LENGTH_TICKS[p.length], 0) < LENGTH_TICKS[note.length];
     parts.forEach((part, i) => {
       // the first part keeps what is written on the note's head; the tie out of the note stays on its last part
       const made: EditorNote = i === 0 ? { ...note, ...part } : { hand: note.hand, step: note.step, octave: note.octave, alter: note.alter, ...part };
       delete made.tieNext;
-      if (i < parts.length - 1 || note.tieNext) made.tieNext = true;
+      if (i < parts.length - 1 || (note.tieNext && !cutShort)) made.tieNext = true;
       notes.push(made);
     });
   }

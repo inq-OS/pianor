@@ -70,6 +70,14 @@ describe('changing the time of a written piece (ft_1_02d.AC56)', () => {
     expect(pieceProblem(result.piece)).toBeNull();
   });
 
+  it('ft_1_02d.AC56 a note cut at the last bar keeps no tie into the lost note', () => {
+    // in 3/4 the 32 bars end on beat 96: the tied half note on beat 95 is cut there and its tie's note is lost
+    const before = piece(4, 32, [{ ...q(23, 1440, 'C', 'half'), tieNext: true }, q(24, 0, 'C', 'half')]);
+    const result = rebar(before, 3);
+    expect(result.report).toEqual({ notes: 2, kept: 0, split: 1, lost: 1 });
+    expect(result.piece.notes.map((n) => `${n.bar}:${n.start}:${n.length}:${!!n.tieNext}`)).toEqual(['31:960:quarter:false']);
+  });
+
   it('ft_1_02d.AC56 the piece keeps its length in bars of the new time, a pick-up stays where it sounds', () => {
     const before = { ...piece(4, 8, [q(0, 0, 'G'), q(1, 0, 'C', 'whole')]), pickup: 1 };
     const result = rebar(before, 3);
