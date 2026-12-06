@@ -580,7 +580,7 @@ test.describe('admin gate, pages and password', () => {
     expectNoErrors(errors);
   });
 
-  test('ft_0_07.AC4 the piano switch on EZ-220 plays the notes of the game on the attached keyboard, on channel 2', async ({ page }) => {
+  test('ft_0_07.AC4 the piano switch on EZ-220 plays the notes of the game on the attached keyboard, on channel 1 (0-based)', async ({ page }) => {
     const errors = await openGame(page);
     await openProfiles(page);
     await openAdminPage(page);
@@ -588,7 +588,7 @@ test.describe('admin gate, pages and password', () => {
     await expect.poll(() => sceneTexts(page, 'admin')).toContain('Piano: light');
     await clickButton(page, 'admin', await buttonIndex(page, 'admin', 'Piano: light'));
     await expect.poll(() => sceneTexts(page, 'admin')).toContain('Piano: keyboard');
-    // the virtual EZ-220 is attached: a note the game plays goes to it on channel 2 (0x91), and none on channel 1
+    // the virtual EZ-220 is attached: a note the game plays goes to it on channel 1 (0x91), and none on the light channel 0
     const sent = await page.evaluate(() => {
       const w = window as unknown as { __virtualDevice: { output: { sent: { data: number[] }[] } }; __game: { registry: { get(k: string): { audio: { piano: { noteOn(m: number, v: number): void; noteOff(m: number): void; playsOnKeyboard: boolean } } } } } };
       const piano = w.__game.registry.get('context').audio.piano;

@@ -632,7 +632,7 @@ export class PracticeScene extends PixelScene {
     if (!keyLightsOnDevice(context)) return {};
     const data = this.startData;
     const kind = runKindOf({ learning: this.learn !== null, characterTeach: data.teacher !== undefined, intro: this.intro !== null, checkup: data.checkup !== undefined, snippet: data.snippet !== undefined });
-    const output = { settings: () => context.profiles.keyLights, output: context.lights, seen: () => context.keyboardSwitch.shown() };
+    const output = { settings: () => context.profiles.keyLights, output: context.lights, seen: () => context.keyboardSwitch.shown() || context.lights.onDevice?.() === true };
     if (kind === 'standalone') return { keyLights: output };
     // a teaching run is lit only as the teacher offers it, the sanctuary included; until her policy is read, not at all
     const run: LightRun = { kind, playerLevel: context.profiles.progress.level.level, ...(data.chartId ? { piece: data.chartId } : {}), ...(data.teacher?.character ? { character: data.teacher.character } : {}) };
@@ -847,6 +847,7 @@ export class PracticeScene extends PixelScene {
       this.playSession.destroy();
       this.guarded.dispose();
       this.listenAlong?.stop();
+      if (this.listening) this.lightListened([]);
       if (!this.wrapping) this.stopMetronome();
     });
     super.create();
@@ -995,6 +996,17 @@ export class PracticeScene extends PixelScene {
     this.playSession.stop();
     this.listenAlong = new ListenAlong(context.audio.piano, context.audio.clock);
     this.listenAlong.start(this.playSession.chart, this.percent, () => this.restartForPlay());
+  }
+
+  /**
+   * Kuula lights the keys of the notes sounding now, on the keyboard that lights keys and on the on-screen one (ft_Y_06
+   * rule 11): nothing is judged while the game plays, so a light gives no answer away and costs nothing. None where the
+   * device cannot light keys (rule 8).
+   */
+  private lightListened(chartNotes: readonly number[]): void {
+    const context = contextOf(this);
+    if (!keyLightsOnDevice(context)) return;
+    context.lights.setLitKeys(chartNotes.map((i) => this.playSession.chart.notes[i]!.midi));
   }
 
   /**
@@ -1242,7 +1254,10 @@ export class PracticeScene extends PixelScene {
     this.moveLane(contextOf(this).audio.clock.nowMs());
     if (this.listening) {
       const lit = this.listenAlong?.changed();
-      if (lit !== undefined) this.playSession.staffView?.setCursor(writtenNotes(this.playSession.play, lit)); // Kuula plays the play chart
+      if (lit !== undefined) {
+        this.playSession.staffView?.setCursor(writtenNotes(this.playSession.play, lit)); // Kuula plays the play chart
+        this.lightListened(lit);
+      }
       return;
     }
     const context = contextOf(this);
@@ -1533,7 +1548,10 @@ export class PracticeScene extends PixelScene {
       this.loopTimer = null;
     }
     // the game playing the piece stops; Back has the piece ready to play
-    if (this.listening) this.listenAlong?.stop();
+    if (this.listening) {
+      this.listenAlong?.stop();
+      this.lightListened([]);
+    }
     this.atDoor = true;
     this.guarded.setMuted(true);
     this.stopMetronome();

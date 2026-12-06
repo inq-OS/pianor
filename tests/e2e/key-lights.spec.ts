@@ -1,4 +1,4 @@
-// Covers ft_Y_06.AC1, ft_Y_06.AC2, ft_Y_06.AC3, ft_Y_06.AC5, ft_Y_06.AC10, ft_Y_06.AC14: the key-light hint, its two settings and its cost.
+// Covers ft_Y_06.AC1, ft_Y_06.AC2, ft_Y_06.AC3, ft_Y_06.AC5, ft_Y_06.AC10, ft_Y_06.AC14, ft_Y_06.AC4: the key-light hint, its two settings and its cost.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { LITTLE_STEPS, addPlayer, clickAndRedraw, profileButton, sceneTexts, clickButton, clickToolbar, expectNoErrors, goToMainMenu, leaveRoom, openGame, openPiece, openSettings, pickProfile, playWithVirtualPiano, playerName, sceneButton, toScoreScreen, waitForScene } from './helpers';
@@ -11,6 +11,8 @@ const keyLights = (page: Page) => page.evaluate(() => window.__game.registry.get
 /** The keys lit on the on-screen piano now, by MIDI number. */
 const litKeys = (page: Page) => page.evaluate(() => [...document.querySelectorAll('[data-lit="true"]')].map((el) => Number(el.getAttribute('data-midi'))));
 const press = (page: Page, midi: number) => playWithVirtualPiano(page, [midi]);
+/** The light messages sent to the virtual EZ-220 so far: note-ons and note-offs on channel 0, the light channel. */
+const lightsSent = (page: Page) => page.evaluate(() => (window as unknown as { __virtualDevice: { output: { sent: { data: number[] }[] } } }).__virtualDevice.output.sent.map((m) => m.data).filter((d) => d[0] === 0x90 || d[0] === 0x80));
 
 /** Turn the key lights on with `afterWrong` for the active player, show the on-screen piano, and open Little Steps. */
 async function practiseWithLights(page: Page, afterWrong: number): Promise<void> {
@@ -72,6 +74,25 @@ test.describe('key-light hints (ft_Y_06)', () => {
     await expect.poll(() => litKeys(page)).toEqual([LITTLE_STEPS[0]]);
     await press(page, LITTLE_STEPS[0]!);
     await expect.poll(() => litKeys(page)).toEqual([LITTLE_STEPS[1]]);
+    expectNoErrors(errors);
+  });
+
+  test('ft_Y_06.AC4 the EZ-220 lights the awaited key silently on channel 0 while the on-screen piano is hidden, and darkens it when it is played', async ({ page }) => {
+    const errors = await openGame(page);
+    await page.evaluate(() => window.__game.registry.get('context').profiles.updateKeyLights({ enabled: true, afterWrong: 0 }));
+    await openPiece(page, 'Little Steps');
+    await expect.poll(() => lightsSent(page)).toEqual([[0x90, LITTLE_STEPS[0], 0]]);
+    await press(page, LITTLE_STEPS[0]!);
+    await expect.poll(() => lightsSent(page)).toEqual([[0x90, LITTLE_STEPS[0], 0], [0x80, LITTLE_STEPS[0], 0], [0x90, LITTLE_STEPS[1], 0]]);
+    expectNoErrors(errors);
+  });
+
+  test('ft_Y_06.AC4 Listen lights the keys of the notes as the game plays them, with the hint switched off', async ({ page }) => {
+    const errors = await openGame(page);
+    await openPiece(page, 'Little Steps');
+    expect(await lightsSent(page)).toEqual([]);
+    await clickButton(page, 'practice', await sceneButton(page, 'practice', 'Listen'));
+    await expect.poll(() => lightsSent(page), { timeout: 10_000 }).toContainEqual([0x90, LITTLE_STEPS[0], 0]);
     expectNoErrors(errors);
   });
 

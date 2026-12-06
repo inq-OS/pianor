@@ -27,12 +27,14 @@ export interface KeyboardInput {
   dispose(): void;
 }
 
-/** Lights keys to show the next note. Real EZ-220 lighting is unverified until the hardware spike. */
+/** Lights keys to show the next note: on the on-screen keyboard, and on a real keyboard that lights keys (ft_Y_06 rule 10). */
 export interface KeyLightOutput {
   /** False when lighting does nothing on this output. */
   readonly supported: boolean;
   /** Replace the set of lit keys. */
   setLitKeys(midis: readonly number[]): void;
+  /** True while a real keyboard shows the lit keys, so a light is seen even with the on-screen keyboard hidden. */
+  onDevice?(): boolean;
 }
 
 /** The `source` of the events the microphone listener hears from an acoustic piano (ft_Y_25); the monitor never sounds them. */

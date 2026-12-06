@@ -9,7 +9,7 @@ A piano-learning game for students using a Yamaha EZ-220 over USB-MIDI. MVP: tra
 
 The EZ-220 facts that matter:
 - 61 velocity-sensitive keys with USB-to-host. It is a MIDI input device, with no MIDI DIN ports.
-- It has lighted keys. Per the manual, notes sent from a computer on MIDI channel 1 light the matching keys. This is a possible "show the next note" feature, **needs hands-on verification**.
+- It has lighted keys. Notes sent from a computer on MIDI channel 0 (counted from 0; the manual's channel 1) light the matching keys, and at velocity 0 they light with no sound (verified, `docs/hardware-notes.md`); the key-light hints use it (ft_Y_06).
 - Yamaha's USB-MIDI driver is mentioned for some OS versions; recent OSes should treat it as class-compliant. Verify on the actual machine.
 
 ## 1b. Decisions
