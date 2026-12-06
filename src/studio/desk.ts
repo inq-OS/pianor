@@ -55,8 +55,11 @@ function svg(tag: string, attrs: Record<string, string | number>, ...children: (
   return node;
 }
 
-/** The desk for `lesson` at `state`; `edit` keeps a changed lesson, `choose` moves to another step or block, `leave` goes back. */
-export function drawDesk(h: H, lesson: LessonSource, state: DeskState, edit: (next: LessonSource, then?: Partial<DeskState>) => void, choose: (next: Partial<DeskState>) => void, leave: () => void, name: string): HTMLElement {
+/**
+ * The desk for `lesson` at `state`; `edit` keeps a changed lesson, `choose` moves to another step or block, `leave` goes back,
+ * `play` plays the lesson from a step in the lesson screen.
+ */
+export function drawDesk(h: H, lesson: LessonSource, state: DeskState, edit: (next: LessonSource, then?: Partial<DeskState>) => void, choose: (next: Partial<DeskState>) => void, leave: () => void, name: string, play: (step: number) => void): HTMLElement {
   const step = lesson.steps[state.step] ?? lesson.steps[0]!;
   const at = lesson.steps.indexOf(step);
   const blocks = step.blocks;
@@ -169,6 +172,7 @@ export function drawDesk(h: H, lesson: LessonSource, state: DeskState, edit: (ne
   );
 
   return h('div', { class: 'desk', 'data-part': 'desk', 'data-lesson-open': lesson.id },
-    h('div', { class: 'deskHead' }, h('button', { onclick: leave }, '⇤ ', t('studio.mine')), h('h2', {}, name)),
+    h('div', { class: 'deskHead' }, h('button', { onclick: leave }, '⇤ ', t('studio.mine')), h('h2', {}, name),
+      h('button', { class: 'main', 'data-action': 'play-step', title: t('studio.playStep.help', { n: at + 1 }), onclick: () => play(at) }, '▶ ', t('studio.playStep'))),
     rail, h('div', { class: 'stageWrap' }, stage), side, strip);
 }
