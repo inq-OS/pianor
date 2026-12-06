@@ -62,6 +62,7 @@ export interface SceneData {
   'admin': AdminData | undefined;
   'adminGate': undefined;
   'adminPlayers': AdminPlayersData | undefined;
+  'adminCast': undefined;
   'adminPlayer': AdminPlayerData;
   'adminPassword': undefined;
   'teacher': TeacherData | undefined;

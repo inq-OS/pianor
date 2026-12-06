@@ -37,7 +37,7 @@ import { scriptInk, spokenLine, spokenPages, talkColour } from '../ui/pixel/talk
 import type { ScriptView } from '../../core/scene/scriptRunner';
 import { ACTORS, CHARACTERS, CONVERSATIONS, ITEMS, SCRIPTS, TUG_RULES, WANDERER_RULES } from './scenesData';
 import type { Curriculum } from '../../core/curriculum/curriculum';
-import { castCharacter, castSettingOf, castTeachPiece, teachablePieces, tugRulesFor } from '../../core/island/cast';
+import { castCharacter, castSettingOf, castTeachPiece, teachablePieces, tugRulesFor, withCastDefaults } from '../../core/island/cast';
 import { castToday, wandererPlay, type CastToday } from '../../core/island/castToday';
 import { DEFAULT_PRESENCE_RULES } from '../../core/island/presenceRules';
 import { giveKeepsake, keptToday, wandererVerdict } from '../../core/island/wanderer';
@@ -865,10 +865,12 @@ export class AdventureScene extends PixelScene {
    * characters presence picks and the wanderers sent; then a wanderer's play is heard when the student comes back from it.
    */
   private async readCast(visit: number): Promise<void> {
-    const { profiles, pieces } = contextOf(this);
+    const { profiles, pieces, castDefaults } = contextOf(this);
     const player = profiles.profile.id;
-    const [curriculum, log] = await Promise.all([profiles.curriculumOf(player).catch(() => null), profiles.practiceLogOf(player).catch(() => null)]);
+    const [own, log, defaults] = await Promise.all([profiles.curriculumOf(player).catch(() => null), profiles.practiceLogOf(player).catch(() => null), castDefaults.read()]);
     if (visit !== this.talkVisit || !this.world) return;
+    // the admin's defaults for the device under the teacher's cast for this player (ft_1_50): played, never saved
+    const curriculum = own === null ? null : withCastDefaults(own, defaults.cast);
     this.curriculum = curriculum;
     if (curriculum === null || log === null) return;
     const barCount = (piece: string) => pieces.find(piece)?.chart.bars.length;

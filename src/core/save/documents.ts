@@ -141,6 +141,15 @@ export const worldDocument: SaveDocument<WorldState> = document<WorldState>(
 /** A time of day, `HH:MM` (24 h). */
 const clock = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'a time of day is HH:MM');
 
+/** One character's or wanderer's cast setting (ft_1_37): the teacher's per player, the admin's for the device (ft_1_50). */
+export const castSettingSchema = z.object({
+  on: z.boolean().exactOptional(),
+  weekdays: z.array(z.int().min(0).max(6)).exactOptional(),
+  chance: z.number().min(0).max(1).exactOptional(),
+  piece: z.string().min(1).exactOptional(),
+  neediness: z.int().min(1).max(5).exactOptional(),
+});
+
 const curriculumSchema = z.object({
   base: z.number().min(0).max(100),
   pieces: z.array(z.object({
@@ -165,13 +174,7 @@ const curriculumSchema = z.object({
   testTime: clock.exactOptional(),
   // ft_1_37: added without a version step (d069.3); absent, every character as before
   cast: z.object({
-    characters: z.record(z.string().min(1), z.object({
-      on: z.boolean().exactOptional(),
-      weekdays: z.array(z.int().min(0).max(6)).exactOptional(),
-      chance: z.number().min(0).max(1).exactOptional(),
-      piece: z.string().min(1).exactOptional(),
-      neediness: z.int().min(1).max(5).exactOptional(),
-    })).exactOptional(),
+    characters: z.record(z.string().min(1), castSettingSchema).exactOptional(),
     sent: z.array(z.object({ wanderer: z.string().min(1), day, piece: z.string().min(1).exactOptional() })).exactOptional(),
   }).exactOptional(),
   // ft_Y_06 rule 6: added without a version step (d069.3); absent, no key light is offered in a teaching run

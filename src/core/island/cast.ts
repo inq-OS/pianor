@@ -1,7 +1,9 @@
 /**
  * The teacher runs the cast (ft_1_37): per player, each character on or off, the weekdays it may come, how often it comes
  * on them, the piece it teaches in place of its own, and how needy it is (the share of a played phrase it needs). Kept in
- * the player's `curriculum` document as the optional `cast` (d069.3: absent reads as today's behaviour). Pure.
+ * the player's `curriculum` document as the optional `cast` (d069.3: absent reads as today's behaviour). Under it lie the
+ * admin's defaults for every player of the device (ft_1_50, d342): a player meets the layers merged field by field, the
+ * teacher's on top (`layeredCast`). Pure.
  */
 import type { CharacterDef } from '../character/character';
 import type { CharacterId, DayString, PieceId } from '../contracts';
@@ -35,6 +37,11 @@ export interface Cast {
   readonly sent?: readonly SentWanderer[];
 }
 
+/** What holds a cast: a player's curriculum (the teacher's, ft_1_37) or the device's cast defaults (the admin's, ft_1_50). */
+export interface CastHolder {
+  readonly cast?: Cast;
+}
+
 export const ALL_WEEKDAYS: readonly number[] = [0, 1, 2, 3, 4, 5, 6];
 export const DEFAULT_NEEDINESS = 3;
 export const NEEDINESS = { min: 1, max: 5 } as const;
@@ -49,9 +56,12 @@ export interface ResolvedCastSetting {
   readonly neediness: number;
 }
 
-/** A character's setting for this player with every default filled in. */
-export function castSettingOf(curriculum: Curriculum, character: CharacterId, rules: Pick<PresenceRules, 'appearChance'>): ResolvedCastSetting {
-  const set = curriculum.cast?.characters?.[character] ?? {};
+/**
+ * A character's setting with every default filled in: `holder`'s own fields over `base` (the setting under it, such as the
+ * admin's default under the teacher's, ft_1_50), then the content's defaults.
+ */
+export function castSettingOf(holder: CastHolder, character: CharacterId, rules: Pick<PresenceRules, 'appearChance'>, base: CastSetting = {}): ResolvedCastSetting {
+  const set = layeredSetting(base, holder.cast?.characters?.[character]);
   const resolved: ResolvedCastSetting = {
     on: set.on ?? true,
     weekdays: [...new Set(set.weekdays ?? ALL_WEEKDAYS)].sort((a, b) => a - b),
@@ -66,8 +76,8 @@ export function mayComeOn(setting: Pick<ResolvedCastSetting, 'on' | 'weekdays'>,
   return setting.on && setting.weekdays.includes(weekdayOf(day));
 }
 
-/** The curriculum with a character's setting changed: `patch` fields replace, an `undefined` one returns to the default. */
-export function setCast(curriculum: Curriculum, character: CharacterId, patch: { readonly [K in keyof CastSetting]?: CastSetting[K] | undefined }): Curriculum {
+/** The holder with a character's setting changed: `patch` fields replace, an `undefined` one returns to the default. */
+export function setCast<T extends CastHolder>(curriculum: T, character: CharacterId, patch: { readonly [K in keyof CastSetting]?: CastSetting[K] | undefined }): T {
   const merged: Record<string, unknown> = { ...(curriculum.cast?.characters?.[character] ?? {}) };
   for (const [key, value] of Object.entries(patch)) {
     if (value === undefined) delete merged[key];
@@ -118,4 +128,31 @@ export function teachablePieces(def: Pick<CharacterDef, 'id' | 'phrases'>, curri
     const status = offer(castTeachPiece(curriculum, def.id, piece));
     return status === 'approved' || (picked !== undefined && status !== undefined);
   });
+}
+
+/** `own`'s fields over `base`'s, field by field: a field `own` leaves out is `base`'s. */
+export function layeredSetting(base: CastSetting | undefined, own: CastSetting | undefined): CastSetting {
+  const merged: Record<string, unknown> = { ...(base ?? {}) };
+  for (const [key, value] of Object.entries(own ?? {})) if (value !== undefined) merged[key] = value;
+  return merged;
+}
+
+/**
+ * The cast a player meets (ft_1_50, d342): each layer's settings over the one before, field by field, bottom first: the
+ * device's defaults, then the teacher's for the player. ft_Y_26's piece set of a player goes between the two. The wanderers
+ * sent are only the top layer's (only the teacher sends one).
+ */
+export function layeredCast(...layers: readonly (Cast | undefined)[]): Cast {
+  const characters: Record<CharacterId, CastSetting> = {};
+  for (const layer of layers) {
+    for (const [id, own] of Object.entries(layer?.characters ?? {})) characters[id] = layeredSetting(characters[id], own);
+  }
+  const sent = layers[layers.length - 1]?.sent;
+  return { characters, ...(sent === undefined ? {} : { sent }) };
+}
+
+/** The player's curriculum as the game plays it: the device's cast defaults under the teacher's cast (ft_1_50). Never saved. */
+export function withCastDefaults(curriculum: Curriculum, defaults: Cast | undefined): Curriculum {
+  if (defaults?.characters === undefined || Object.keys(defaults.characters).length === 0) return curriculum;
+  return { ...curriculum, cast: layeredCast(defaults, curriculum.cast) };
 }

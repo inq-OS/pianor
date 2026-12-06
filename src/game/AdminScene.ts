@@ -95,7 +95,11 @@ export class AdminScene extends AdminAskScene {
       this.label(MARGIN, top + SECTION_GAP + 2, t(key), C.gold);
       return top + SECTION_GAP + HEAD_HEIGHT;
     };
-    let top = this.flow([{ label: t('admin.players'), icon: TOOL_ICONS.head, onClick: () => startScene(this, 'adminPlayers') }], area(FIRST_Y), ROW_HEIGHT, GAP);
+    let top = this.flow([
+      { label: t('admin.players'), icon: TOOL_ICONS.head, onClick: () => startScene(this, 'adminPlayers') },
+      // the character dashboard (ft_1_50): every character's defaults for all the players of this device
+      { label: t('admin.cast'), icon: TOOL_ICONS.steps, onClick: () => startScene(this, 'adminCast') },
+    ], area(FIRST_Y), ROW_HEIGHT, GAP);
 
     const sound = contextOf(this).adminSettings.pianoSound;
     const late = contextOf(this).adminSettings.lateLightShare;

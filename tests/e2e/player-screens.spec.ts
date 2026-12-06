@@ -861,6 +861,61 @@ test.describe("the teacher's screen behind the academic hat (ft_1_26)", () => {
     expectNoErrors(errors);
   });
 
+  test("ft_1_50.AC1 ft_1_50.AC2 ft_1_50.AC4 the admin's character dashboard: a table of the cast, a character's settings, Save keeps them for every player under the teacher's", async ({ page }) => {
+    const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
+    await waitForScene(page, 'profiles');
+    await openAdminPage(page);
+    await clickButton(page, 'admin', await sceneButton(page, 'admin', 'Characters'));
+    await waitForScene(page, 'adminCast');
+    const texts = () => sceneTexts(page, 'adminCast');
+    const press = async (label: string) => clickButton(page, 'adminCast', await sceneButton(page, 'adminCast', label));
+    const stored = () => page.evaluate(async () => ((await window.__game.registry.get('context').castDefaults.read()) as { cast: unknown }).cast);
+    // the table: a row each, with what it is set to for every player
+    await expect.poll(texts).toEqual(expect.arrayContaining(['Character', 'Comes', 'Days', 'How often', 'Piece', 'How hard', 'Neediness', 'Oak spirit', 'every day', '50%', '3: 60 80 95%', 'when sent']));
+    await page.screenshot({ path: 'test-results/admin-cast-table.png' });
+    // a name opens its settings, where it stands and its own pieces over them
+    await press('Oak spirit');
+    await expect.poll(texts).toEqual(expect.arrayContaining(['Where', 'Grassy knoll', 'Level 1', 'Comes', 'yes', 'How hard']));
+    await press('Off');
+    await press('+1');
+    await press('Harder');
+    await expect.poll(texts).toEqual(expect.arrayContaining(['no', '4: 70 90 100%', 'Not saved yet']));
+    // shown on the page, nothing kept until Save (d286)
+    expect(await stored()).toEqual({});
+    await press('Save');
+    await expect.poll(stored).toEqual({ characters: { puuvaim: expect.objectContaining({ on: false, neediness: 4, piece: expect.any(String) }) } });
+    await page.screenshot({ path: 'test-results/admin-cast-form.png' });
+    // Back returns to the table, which shows the change
+    await clickToolbar(page, 'back');
+    await expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('adminCast') as unknown as { showsTable: boolean }).showsTable)).toBe(true);
+    await expect.poll(texts).toEqual(expect.arrayContaining(['no', '4: 70 90 100%']));
+    // something not saved: Back from the table says so first, then leaves without saving
+    await press('Oak spirit');
+    await press('-1');
+    await clickToolbar(page, 'back');
+    await clickToolbar(page, 'back');
+    // written on the right of the heading, in as many lines as it takes
+    await expect.poll(async () => (await texts()).join(' ')).toContain('Back again leaves without saving.');
+    await clickToolbar(page, 'back');
+    await waitForScene(page, 'admin');
+    expect(await stored()).toEqual({ characters: { puuvaim: expect.objectContaining({ neediness: 4 }) } });
+    // the teacher's page shows the admin's values where she set nothing for the player
+    await clickToolbar(page, 'back');
+    await waitForScene(page, 'profiles');
+    await clickButton(page, 'profiles', await profileButton(page, 'Teacher'));
+    await waitForScene(page, 'teacherGate');
+    await page.keyboard.type('pianor');
+    await page.keyboard.press('Enter');
+    await waitForScene(page, 'teacher');
+    await expect.poll(() => sceneButton(page, 'teacher', 'Characters')).toBeGreaterThan(-1);
+    await clickButton(page, 'teacher', await sceneButton(page, 'teacher', 'Characters'));
+    await waitForScene(page, 'teacherCast');
+    await expect.poll(() => sceneButton(page, 'teacherCast', 'Oak spirit')).toBeGreaterThan(-1);
+    await clickButton(page, 'teacherCast', await sceneButton(page, 'teacherCast', 'Oak spirit'));
+    await expect.poll(() => sceneTexts(page, 'teacherCast')).toEqual(expect.arrayContaining(['no', '4: 70 90 100%']));
+    expectNoErrors(errors);
+  });
+
   test('ft_1_37.AC10 the teacher sets a character and sends a wanderer: every press shows on the page, Save keeps them', async ({ page }) => {
     const errors = await openGame(page);
     await openProfiles(page);
