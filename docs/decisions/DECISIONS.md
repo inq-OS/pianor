@@ -39,7 +39,6 @@ An entry says only what holds now (d151): a later decision that changes one rewr
 | [d025](notation.md#d025) | The piece preview tool runs at `/?demo=preview` and only a human approves pieces | ft_0_11 |
 | [d026](workflow.md#d026) | Code is MIT, original pieces are CC0 or CC-BY and dependencies are permissive; the gitignored `private/` folder may hold anything, and nothing committed imports it | all |
 | [d027](notation.md#d027) | Generators in `tools/generate/` write ABC plus meta and only output what the real linter accepts | ft_0_12 |
-| [d028](art.md#d028) | The pixel kit is a 21-colour palette, a pixel font and pictures as rows of letters, drawn at a whole-number zoom | ft_0_13 |
 | [d029](game.md#d029) | The staff shows one line of the piece at a time, so the notes stay big | ft_0_16 |
 | [d032](play.md#d032) | The staff shows one line at a time by default, with per-player settings in the save (profile v2) | ft_0_16 |
 | [d033](play.md#d033) | The hardware spike page `spike.html` is standalone raw Web MIDI and Web Audio, built into production too | ft_0_01, core_01 |
@@ -88,7 +87,7 @@ An entry says only what holds now (d151): a later decision that changes one rewr
 | [d106](notation.md#d106) | Multi-choice tools of the piece maker open a drop-down menu; a new piece opens on its staff, with no start screen | ft_1_02a, ft_1_02d |
 | [d107](art.md#d107) | Private room art reaches the game only at build time; the repository ships only its own drawn picture | ft_1_08 |
 | [d108](game.md#d108) | One world model of Keri in real metres; every scene is a projection of it and art never hardcodes where a real thing is | ft_1_18, ft_1_14, ft_1_17, ft_Y_14 |
-| [d110](art.md#d110) | The art canvas is a 640x360 fine grid under layout cells of 2 x 2 fine pixels | ft_0_13, ft_1_08 |
+| [d110](art.md#d110) | The pixel kit is a 79-colour palette, a pixel font and pictures as rows of letters on a 640x360 fine grid, drawn at a whole-number zoom under layout cells of 2 x 2 fine pixels | ft_0_13, ft_1_08 |
 | [d111](art.md#d111) | The room and the map of Keri are painted pictures made at build time; outdoor scenes are pixel art in shared flat-tone runs | ft_1_18, ft_1_19, ft_1_08, ft_1_09, ft_1_14 |
 | [d112](game.md#d112) | Keri's places are painted scenes, each one picture opened from the map, and nothing about Keri that the maintainer must tell is invented | ft_1_19, ft_1_18, ft_1_14, ft_1_17 |
 | [d113](game.md#d113) | A scene opens only once the maintainer confirms it; levels open and lock nothing | ft_1_19, ft_1_18 |
@@ -96,19 +95,19 @@ An entry says only what holds now (d151): a later decision that changes one rewr
 | [d115](game.md#d115) | Actions and items share one model, and a painted place is used in its picture | ft_1_20, ft_0_13, ft_1_18, core_09 |
 | [d116](workflow.md#d116) | GitHub issues are for people; agents track their own work as tags, each living once in the doc closest to the work | all |
 | [d117](game.md#d117) | After two idle minutes in the room a screensaver visits the open scenes | ft_1_17, ft_1_18, ft_1_19, ft_1_14 |
-| [d118](art.md#d118) | Every screen is warm wood; the cold tones stay in the palette as paints | ft_1_20 |
+| [d118](art.md#d118) | Every screen is warm wood; the cold tones stay in the palette as paints, and every ramp stands out from the ink, backdrop and wood | ft_1_20 |
 | [d119](notation.md#d119) | Every staff lies on a sheet of parchment painted in the game for the staff's size | ft_0_05, ft_1_02a |
 | [d120](notation.md#d120) | Pick-up bars are a short first bar and slurs are drawn and graded as legato | core_09, core_01, core_02, core_10 |
 | [d121](notation.md#d121) | Grace notes (pre-notes) are drawn, heard and played, but never scored or required | core_09, ft_1_02, core_01, core_02 |
-| [d122](art.md#d122) | Painted pictures get an advisory art review by a fresh reviewer against the MI2 atlas; nothing blocks, and a near match to a reference is reported as a trace check |  |
+| [d122](art.md#d122) | Painted pictures get an advisory art review by a fresh reviewer against the MI2 atlas, and a picture is done only after the maintainer has seen it; nothing blocks, and a near match to a reference is reported as a trace check |  |
 | [d123](art.md#d123) | Hours move a material's lightness along a curve and tint it instead of multiplying, so the night keeps MI2's light range | ft_1_19 |
-| [d124](art.md#d124) | Recurring things in Keri's pictures are painted by one shared kit of families, types and variants | ft_1_19 |
+| [d124](art.md#d124) | Recurring things in Keri's pictures are painted by one shared kit of families, types and variants, each material after one model picture | ft_1_19 |
 | [d125](game.md#d125) | The map draws a caricature of Keri, 1.45 times as wide and turned 8 degrees, with places and rocks larger than to scale; a pass on the map changes only the places it was asked to change | ft_1_18, ft_1_19 |
 | [d126](game.md#d126) | The main menu is the lantern over Keri filling the screen, with the players down a parchment sheet, and paints every row itself | ft_1_07, ft_1_20 |
 | [d127](stack.md#d127) | The scenery moves whatever the operating system says; only the game's own switch stands it still | ft_1_08, ft_1_17, ft_1_19 |
 | [d128](art.md#d128) | The room stays a lit set but is drawn as the 1991 rooms are: a bent view, leaning things, light in pools, flat island in the windows | ft_1_18, ft_1_20, ft_1_08 |
 | [d129](game.md#d129) | A character challenges the student in a scene, and the two trade the phrases of the student's piece; a lost challenge still earns XP and never takes any away | ft_1_21, ft_1_19, ft_0_10 |
-| [d130](art.md#d130) | Screens that are not painted places lie on the warden's walnut desk, with parchment card, open book, card catalogue, scroll and door in place of the felt and vine | ft_1_08, ft_1_02c, ft_1_07, ft_1_15, ft_1_10, core_06 |
+| [d130](art.md#d130) | Screens that are not painted places lie on the warden's walnut desk, with parchment card, open book, card catalogue, scroll and door | ft_1_08, ft_1_02c, ft_1_07, ft_1_15, ft_1_10, core_06 |
 | [d132](game.md#d132) | Characters are met by practising, talked to first, teach phrases for a phrase book, and give an item for a won tug; every character ties to music | ft_1_21, ft_1_22, ft_1_23, ft_1_19, ft_1_20, ft_1_07 |
 | [d135](game.md#d135) | A character's piece goes learn, practise, show, and the characters are built in order: the tree spirit, then the Prangli fisherman, then the border guard | ft_1_21, ft_1_22 |
 | [d136](saves.md#d136) | A player's save is five documents (profile, practiceLog, world, curriculum, knowledge), each with its own version and migrations | core_11, core_14 |
@@ -124,9 +123,9 @@ An entry says only what holds now (d151): a later decision that changes one rewr
 | [d151](workflow.md#d151) | Docs say only what is relevant: the current state, what is planned or partly built, and future or shelved ideas still wanted; anything else is deleted with no trace |  |
 | [d152](workflow.md#d152) | Decisions are kept as one short entry each in seven ledgers by area, not one file each |  |
 | [d153](workflow.md#d153) | One project builds everything, raising whichever area of the game lags most in play; the painter is called in for artwork only, and nothing waits on it |  |
-| [d154](art.md#d154) | The student is drawn as a child of about three heads on the template: pick A | ft_1_24, ft_1_22 |
+| [d154](art.md#d154) | The student is drawn as a child of about three heads on the template | ft_1_24, ft_1_22 |
 | [d155](notation.md#d155) | Beams and sixteenths are drawn by our own staff renderer, by the common engraving rules | core_09, ft_Y_04 |
-| [d156](art.md#d156) | What is organic in a painted place moves live, seeded by the day, on one wind: water, fire, beam, fish, gulls, sparks, fireflies and spray | ft_1_19, ft_1_18, ft_1_07 |
+| [d156](art.md#d156) | What is organic in a painted place moves live, seeded by the day, on one wind, and scenery moves smoothly, never stepped | ft_1_19, ft_1_18, ft_1_07 |
 | [d157](game.md#d157) | Difficulty is 0 to 100 points in five grades of 20 (Beginner, Intermediate, Advanced, Expert, Master), each shown as five stars of 4 points that fill partly; a confirmed `difficulty` counts half stars, 1 to 50 | core_08, core_05 |
 | [d158](saves.md#d158) | A damaged save never hides a player without a word | core_11 |
 | [d159](saves.md#d159) | One player in one window at a time | core_11 |
@@ -136,12 +135,10 @@ An entry says only what holds now (d151): a later decision that changes one rewr
 | [d166](workflow.md#d166) | A pull request is pushed once `npm run check` passes, and merges once its checks pass; none waits for the maintainer, who tries things once they are on main |  |
 | [d168](play.md#d168) | Learning a piece is perfect runs: bar by bar in 4-bar chunks, each chunk tested, then the joins, then the whole piece | ft_1_32 |
 | [d169](game.md#d169) | Every character in `content/characters/` keeps the character rules, checked by one pure function: its name hidden until asked, levels from 1 that each teach 4 to 16 bars of a real public-domain or approved piece told in one line, a lesson of its specialty, and a new prize rung for every level | ft_1_21, ft_1_22 |
-| [d171](art.md#d171) | Painted places aim at least at 70% of the 1991 Monkey Island 2 manner and as close as a picture needs, never realistic; figures go as close to MI2's people as can be | ft_1_18, ft_1_19, ft_1_24 |
 | [d172](art.md#d172) | Every picture that shows the lighthouse draws it big and grand | ft_1_18, ft_1_19, ft_1_07 |
-| [d173](art.md#d173) | Each material has one model scene or MI2 picture that every scene follows, checked against the atlas from time to time | ft_1_19 |
 | [d174](art.md#d174) | Sky and background are butter smooth; grain and pixel-art crispness lie only on things | ft_1_19 |
 | [d175](art.md#d175) | The southern harbour is a big heavy stone quay seen from west to east, with only the pier, water and visitors' boats, and a world under the water | ft_1_19 |
-| [d176](art.md#d176) | The terrace is the village plaza: a deck on piles over the beach with wooden rails and a small watchtower, no boat, and torches lit at night | ft_1_19 |
+| [d176](art.md#d176) | The terrace is the village plaza: a deck on piles over the beach with wooden rails and a small watchtower, no boat, and torches lit at night; the rest of the house and the garden are scenes of their own | ft_1_19 |
 | [d177](art.md#d177) | Meeting a character: the line floats over the speaker's head in their own colour, the tug is a rope board along the screen's foot, and Puuvaim is a burl face only there when available | ft_1_21, ft_1_22 |
 | [d178](art.md#d178) | The circle of fifths is a ship's helm whose rim is the ring of counts | ft_1_28 |
 | [d179](game.md#d179) | Keri's place words: the north jetty is for the warden and special characters, most visitors and the teacher land at the southern docks; the terrace is before the main door, the garden at the house's south-east end; walkers show on the map only while they move | ft_1_19, ft_1_27, ft_1_24, ft_1_25 |
@@ -154,14 +151,7 @@ An entry says only what holds now (d151): a later decision that changes one rewr
 | [d197](play.md#d197) | An admin setting picks the piano sound: full, light or the EZ-220 itself; full stays the default until the maintainer has listened |  |
 | [d208](workflow.md#d208) | Tests come first and assert what the student sees: for `src/core` and `tools` the failing test is written first, a bug a person found gets a reproducing test before the fix, and a behaviour test is never deleted, skipped or loosened without the maintainer's agreement |  |
 | [d222](workflow.md#d222) | The painter works in big passes and owns how a screen looks, never what it does; a wish on the other side is a tag |  |
-| [d223](art.md#d223) | Reference pictures (photographs of Keri, screenshots of other games, review and comparison sheets) never go into git, a pull request or an issue; git keeps only words about them |  |
-| [d224](art.md#d224) | Painting code imports neither Phaser nor the DOM, and unit tests call the painters directly and never load `virtual:keri-pictures` |  |
-| [d225](art.md#d225) | Every reference picture is studied beyond what was asked, and what it teaches is written in words in the scene's file under `docs/keri/` or the painter's vocabulary |  |
-| [d226](art.md#d226) | A painted place is composed as a stage set, with no golden ratio and no rule of thirds, after studying ten or more real examples of what it shows |  |
-| [d227](art.md#d227) | What `docs/art-direction.md` section 8 lists as tried and turned down is not tried again unless the maintainer asks |  |
-| [d228](art.md#d228) | A picture counts as done only after the maintainer has seen it at the laptop's screen size, at every hour it has, beside the picture it replaces, with the art review and the beside-MI2 sheet next to it |  |
-| [d229](art.md#d229) | No label reaches past its button's frame and no pixel-font text runs off the screen, in either language |  |
-| [d230](art.md#d230) | Every colour ramp of the game palette lightens in order, and its mid shade stands out from the ink outline, the backdrop and the wood of the screens |  |
+| [d223](art.md#d223) | Reference pictures (photographs of Keri, screenshots of other games, review and comparison sheets) never go into git, a pull request or an issue; git keeps only words about them, and each is studied beyond what was asked |  |
 | [d231](art.md#d231) | Where a piece is read and played, no picture makes the notes harder to read: a frame may be painted round the staff, nothing over the notes, and the parchment under them stays pale and quiet | ft_0_05 |
 | [d234](notation.md#d234) | Every committed piece is original or public domain, records its `source` and an open `license` in its meta, and copies no copyrighted music or third-party chart; anything else stays in the gitignored `private/` with licence `NaN` | ft_0_04, ft_Y_04, ft_1_02b |
 | [d235](notation.md#d235) | MIDI note 60 is middle C (C4), and a chart stays inside the EZ-220's range, MIDI 36 to 96, and its level's range |  |
@@ -174,18 +164,10 @@ An entry says only what holds now (d151): a later decision that changes one rewr
 | [d242](saves.md#d242) | Player data stays on the device with no accounts, exports and imports as JSON, and any sync is treated first as a children's-data privacy question |  |
 | [d243](saves.md#d243) | The hand-zone setting is a list of zones, so another instrument later needs no save change |  |
 | [d244](saves.md#d244) | Saves belong to the browser and the address the game is served from, so each address keeps its own players; a player moves between them only by the admin page's export and import, and missing players are first a question of address | ft_1_07, core_11 |
-| [d245](art.md#d245) | When grain is asked for, the painter first asks which is meant before changing a picture |  |
-| [d246](art.md#d246) | The house on Keri is painted as several scenes, in order: first the right wing looking east toward the lighthouse, then the facade | ft_1_19 |
 | [d247](game.md#d247) | Characters on Keri carry names from folklore, and asking one who it is is a short lesson of its own; the teacher alone keeps the generic name Õpetaja | ft_1_21, ft_1_22 |
-| [d251](art.md#d251) | Scenery motion is smooth, never stepped: sky and sea move without extra painted frames, the ground stays still and plants sway only a little | ft_1_19 |
-| [d252](art.md#d252) | The garden scene is paused; its next round is a full rework that starts by asking the maintainer what to change | ft_1_19 |
-| [d253](art.md#d253) | The north docks' lookout has no legs and sits directly on the rock; its floor is meant to become a later scene of its own | ft_1_19 |
-| [d254](art.md#d254) | No scene paints a woodpile, and the knoll has no ledge face | ft_1_19 |
-| [d255](art.md#d255) | Kiur gets an outline only in the interface, never inside a painted picture | ft_0_13, ft_1_15, ft_1_08, ft_1_18 |
-| [d256](art.md#d256) | New live-motion candidates are kept only after the maintainer has looked at them on the machine the game is played on | ft_1_19 |
+| [d254](art.md#d254) | No scene paints a woodpile, the knoll has no ledge face, and the north docks' lookout has no legs | ft_1_19 |
 | [d262](workflow.md#d262) | Content drafts (a tune, a name, a picture) go to the maintainer on a tap-to-play pick board, and the option picked is the maintainer's approval of that draft |  |
 | [d263](game.md#d263) | The knoll's tree spirit is Tammehaldjas, a folk spirit whose tunes are a runo-manner line, the first half of Frère Jacques and the opening of Greensleeves; the node that teaches a phrase piece first says that piece's about line | ft_1_22 |
-| [d266](art.md#d266) | A gauge score is never a reason to add something the eye did not ask for |  |
 | [d269](notation.md#d269) | First and second endings: ABC `\|1` and `:\|2` are read into the repeat's optional `endings`, played first ending on the first pass and second ending in its place on the second, and drawn as numbered brackets | core_09 |
 | [d277](game.md#d277) | A device holds at most eight players, each with a unique name; a new instance of the game starts with none, the first screen asks for the first player's name, and players are only ever added by the person | ft_1_07 |
 | [d278](game.md#d278) | The piano is a sandbox: a piece picked there plays in full with no learning gate, except a character's piece, which is still learned bar by bar first; learning and tugging go through Kiur, and a tug needs a learned piece | ft_1_32, ft_1_21 |
@@ -222,7 +204,7 @@ An entry says only what holds now (d151): a later decision that changes one rewr
 | [d317](game.md#d317) | A power user is a player the admin marked who has their own password on; only then do they see every closed and in-development part of the game and run the errand manager | ft_Y_20, ft_1_19, ft_Y_17 |
 | [d318](game.md#d318) | A snippet mission is written and sent on the laptop, from the teacher's screen, as an errand list of its own carrier and prize; the parent's page only shows its goal and progress, and confirms it or sends it back | ft_Y_21, ft_Y_17, ft_1_26 |
 | [d319](game.md#d319) | How loud the game's sounds are is a player's own preference, set on the settings book's Sound page, not with how a piece is learned | ft_1_40 |
-| [d320](art.md#d320) | A picture may match its reference as closely as it needs, a single element up to about 95 of 100; only the reference files and their pixels stay out | ft_1_18, ft_1_19, ft_1_24 |
+| [d320](art.md#d320) | A picture may match its reference as closely as it needs, a single element up to about 95 of 100, and painted places stand at least at 70 of 100 on MI2's quirk, never realistic; only the reference files and their pixels stay out | ft_1_18, ft_1_19, ft_1_24 |
 | [d321](art.md#d321) | A few names and titles are set in a display lettering of our own, smooth rather than pixel and painted with depth, in two sets of one broad-pen lettering; the game's name is drawn by hand | ft_1_07, ft_1_08, ft_1_20 |
 | [d323](game.md#d323) | The choices a student feels in the middle of play are changed where the play is, not on the Settings screen; a two-hand piece is learned with both hands together and the live tempo is off unless the player chooses otherwise | ft_1_20, ft_1_32, ft_0_16 |
 | [d325](game.md#d325) | The curriculum is a core system of four pure models (knowledge and evidence per topic, spaced recall, plans of nodes and links, lessons as a master with variants) that structures and suggests but locks nothing; its first shipped plan is a three-year beginner course | core_14, core_15, core_16, core_17, ft_1_43, ft_1_44, ft_1_45, ft_1_46, ft_1_47, ft_Y_22, ft_1_39 |
