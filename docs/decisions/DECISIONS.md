@@ -128,8 +128,7 @@ An entry says only what holds now (d151): a later decision that changes one rewr
 | [d169](game.md#d169) | Every character in `content/characters/` keeps the character rules, checked by one pure function: its name hidden until asked, levels from 1 that each teach 4 to 16 bars of a real public-domain or approved piece told in one line, a lesson of its specialty, and a new prize rung for every level | ft_1_21, ft_1_22 |
 | [d172](art.md#d172) | Every picture that shows the lighthouse draws it big and grand | ft_1_18, ft_1_19, ft_1_07 |
 | [d174](art.md#d174) | Sky and background are butter smooth; grain and pixel-art crispness lie only on things | ft_1_19 |
-| [d175](art.md#d175) | The southern harbour is a big heavy stone quay seen from west to east, with only the pier, water and visitors' boats, and a world under the water | ft_1_19 |
-| [d176](art.md#d176) | The terrace is the village plaza: a deck on piles over the beach with wooden rails and a small watchtower, no boat, and torches lit at night; the rest of the house and the garden are scenes of their own | ft_1_19 |
+| [d176](art.md#d176) | The garden scene is paused: no passes or pushes on it until the maintainer reopens it | ft_1_19 |
 | [d177](art.md#d177) | Meeting a character: the line floats over the speaker's head in their own colour, the tug is a rope board along the screen's foot, and Puuvaim is a burl face only there when available | ft_1_21, ft_1_22 |
 | [d178](art.md#d178) | The circle of fifths is a ship's helm whose rim is the ring of counts | ft_1_28 |
 | [d179](game.md#d179) | Keri's place words: the north jetty is for the warden and special characters, most visitors and the teacher land at the southern docks; the terrace is before the main door, the garden at the house's south-east end; walkers show on the map only while they move | ft_1_19, ft_1_27, ft_1_24, ft_1_25 |
