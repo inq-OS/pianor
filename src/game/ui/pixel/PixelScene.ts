@@ -309,6 +309,8 @@ export abstract class PixelScene extends Phaser.Scene {
   private longPress: { x: number; y: number; timer: Phaser.Time.TimerEvent; ring: Phaser.GameObjects.Graphics } | null = null;
   /** The bubble was just opened by a long press: the lift of that finger must not close it or pick anything. */
   private bubbleFreshTouch = false;
+  /** The press (its `downTime`) whose right button opened the bubble: its release, wherever the bubble stands, picks nothing and never closes it. */
+  private bubbleOpeningPress: number | null = null;
   /** The fingers on a touch screen now, where and when each landed, for the two-finger tap (ft_1_20.AC25). */
   private touches = new Map<number, { x: number; y: number; t: number; palm: boolean }>();
   /** The two fingers that opened the bubble, where they landed: sliding apart is a pinch, which closes it again. */
@@ -1703,7 +1705,10 @@ export abstract class PixelScene extends Phaser.Scene {
     if (this.isBubblePress(p)) {
       if (this.menuOpen) return;
       const at = this.artPoint(p);
-      if (this.hasBubbleAt(at) || this.stripOverflow.length > 0) this.openBubble(at, { page: 0 });
+      if (this.hasBubbleAt(at) || this.stripOverflow.length > 0) {
+        this.openBubble(at, { page: 0 });
+        if (this.bubbleIsOpen) this.bubbleOpeningPress = p.downTime;
+      }
       return;
     }
     if (!p.wasTouch || this.menuOpen || this.pointerOnButton(p)) return;
@@ -1930,6 +1935,12 @@ export abstract class PixelScene extends Phaser.Scene {
       }
       if (this.bubbleFreshTouch) {
         this.bubbleFreshTouch = false;
+        return;
+      }
+      // the release of the right press that opened the bubble: the bubble may stand beside the thing pressed (ft_1_02d.AC52),
+      // so that release can fall outside it or on a slice of its ring
+      if (this.bubbleOpeningPress !== null && this.bubbleOpeningPress === p.downTime) {
+        this.bubbleOpeningPress = null;
         return;
       }
       // the lifts of the two fingers that opened the bubble

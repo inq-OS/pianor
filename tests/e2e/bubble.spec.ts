@@ -153,6 +153,42 @@ test.describe('the bubble and the strip (ft_1_20, d282)', () => {
     expectNoErrors(errors);
   });
 
+  test('ft_1_20.AC19 the release of the right click that opened the bubble on a note leaves it open, wherever the bubble stands beside the note', async ({ page }) => {
+    const errors = await openGame(page, '?device=virtual');
+    await startScene(page, 'editor', {});
+    await waitForScene(page, 'editor');
+    const notes = () => page.evaluate(() => (window.__game.scene.getScene('editor') as unknown as { history: { present: { notes: object[] } } }).history.present.notes.length);
+    // a line of notes, low to high, so the bubble opens beside each at another height and side
+    for (const midi of [60, 62, 64, 65, 67, 69, 71, 72, 74, 76, 77, 79]) {
+      await page.evaluate((m) => {
+        const d = window.__virtualDevice!;
+        d.press(m, 80);
+        d.release(m);
+      }, midi);
+    }
+    await expect.poll(notes).toBe(12);
+    const heads = await page.evaluate(() => {
+      const s = window.__game.scene.getScene('editor') as unknown as { layout: { notes: { x: number; y: number; system: number }[]; systems: { page: number }[] }; staffLeft: number; staffTop: number; page: number };
+      const canvas = document.querySelector('canvas')!;
+      const rect = canvas.getBoundingClientRect();
+      return s.layout.notes.filter((n) => s.layout.systems[n.system]?.page === s.page).map((n) => ({ x: rect.left + ((s.staffLeft + n.x) / canvas.width) * rect.width, y: rect.top + ((s.staffTop + n.y) / canvas.height) * rect.height }));
+    });
+    for (const [i, head] of heads.entries()) {
+      await page.mouse.move(head.x, head.y);
+      await page.mouse.down({ button: 'right' });
+      await page.waitForTimeout(120);
+      await page.mouse.up({ button: 'right' });
+      await page.waitForTimeout(120);
+      expect(await bubbleOpen(page, 'editor'), `note ${i}`).toBe(true);
+      // the release picked nothing either: no pick waits and the notes are as they were
+      expect(await page.evaluate(() => { const s = window.__game.scene.getScene('editor') as unknown as { arcFrom: unknown; graceFor: unknown; repeatPick: unknown }; return s.arcFrom === null && s.graceFor === null && s.repeatPick === null; }), `note ${i}`).toBe(true);
+      expect(await notes()).toBe(12);
+      await page.keyboard.press('Escape');
+      await expect.poll(() => bubbleOpen(page, 'editor')).toBe(false);
+    }
+    expectNoErrors(errors);
+  });
+
   /** Whether practice was started over (the space-bar reset), and the label of the focused button. */
   const restarted = (page: Page) => page.evaluate(() => (window.__game.scene.getScene('practice') as unknown as { startData: { reset?: boolean } }).startData.reset === true);
   const focusedLabel = (page: Page, key = 'practice') => page.evaluate((k) => (window.__game.scene.getScene(k) as unknown as { focusedButton?: { options: { label: string } } }).focusedButton?.options.label ?? null, key);
