@@ -45,7 +45,7 @@ The studio page (ft_1_43, d328: a plain DOM and SVG page), the studio document a
 
 Pieces 1 to 11 are merged, each reached from the menu in its end-to-end test (11, Kiur's second visit in a scene, by the door and the map).
 
-- TODO(R3): phase 3: pieces 12 to 14 are built; piece 14b, Play this step, is next.
+- TODO(R3): phase 3: pieces 12 to 14b are built; piece 15 (marks) or the flow view's sketch (ft_1_43 rule 10) is next.
 - TODO(R3): `room.spec.ts` was red once (the teacher expected, Kiur got) and passes in repeats; see docs/testing.md. The menu-titles test was red because a long title is cut with an ellipsis (whole in its tooltip); its helper now reads the whole title.
 - TODO(R3): left from the reviews, none blocking: the road's test gate button is 12 by 14 art pixels; `migrateLesson` casts a format 1 lesson without parsing it; `roadsOf` on a day other than today has no unit test; the paging of the Plans page's given list has no test; the first steps' review has no link into it, so it asks every lesson's topic and the compass waits on both lessons' cards. A day that does not exist in a saved due day or piece deadline is ft_1_27's tag.
 

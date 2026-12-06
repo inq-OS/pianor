@@ -21,6 +21,7 @@ import { isStringKey, t, type StringKey } from '../core/text/strings';
 import { loadStaffFont } from '../game/ui/staff/staffFont';
 import { chooseStore } from '../profileSetup';
 import { STUDIO_OPEN, markStudioOpen, studioOpen } from './gate';
+import { previewAddress } from './preview';
 import { History, STEP_SYMBOL, myRows, shippedRows, type LessonRow } from './view';
 
 const TOPICS = loadCatalog(catalogJson).areas.flatMap((a) => a.topics.map((topic) => topic.id));
@@ -131,7 +132,9 @@ async function start(): Promise<void> {
       page.replaceChildren(drawDesk(h, held.source, { ...desk, step: at },
         (next, then) => { if (open) open.desk = { ...open.desk, ...then }; keep(draftLesson(history.current, next)); },
         (next) => { if (open) open.desk = { ...open.desk, ...next }; draw(); },
-        leaveLesson, topicName(held.source.topic)));
+        leaveLesson, topicName(held.source.topic),
+        // Play this step: the game in a new tab, at this step of the lesson as kept (the tab takes this one's gate mark)
+        (step) => { markStudioOpen(sessionStorage, Date.now()); window.open(previewAddress(held.source.id, step, lang), '_blank'); }));
       return;
     }
     open = null;

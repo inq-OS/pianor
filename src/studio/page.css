@@ -62,3 +62,4 @@ button.ghost { background: transparent; color: var(--paper); border-color: var(-
 .stage .chosenTag { font: 700 7px system-ui, sans-serif; fill: #fff; }
 .stepTools button:disabled { opacity: 0.4; cursor: default; }
 .stepCard .count { color: var(--ink2); }
+.deskHead .main { margin-left: auto; background: var(--brass); font-weight: 700; }
