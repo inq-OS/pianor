@@ -1,8 +1,8 @@
 import Phaser from 'phaser';
 import { blit, createBitmap, recolor, toRgba, type Bitmap } from './bitmap';
 import { FOCUS_RING, barBitmap, focusRingBitmap, inkBarBitmap, inkStar, labelOverflow, panelBitmap, tinted, trayBitmap, type BarColors, type PanelKind, type TrayKind } from './frames';
-import { bagPatch, BUBBLE_ALPHA, choicePatch, goldChip, OPTION_PLATE, OPTION_SIZE, optionFocus, optionPlate, stripCell, wornInk, type PlateLook } from './bubbleArt';
-import { C } from './palette';
+import { bagPatch, BUBBLE_ALPHA, choicePatch, goldChip, CHOICE_SIZE, OPTION_PLATE, OPTION_SIZE, optionFocus, optionPlate, plateColours, stripCell, wornInk, type PlateLook } from './bubbleArt';
+import { C, PALETTE } from './palette';
 import { drawnText, letterBoxOf, LINE_GAP, LINE_HEIGHT, renderText, sharpButtonLabel, TAIL, type TextOptions } from './font';
 import { MASCOT, STAR_EMPTY, STAR_FULL, type MascotFrame } from './sprites';
 import { ART_DETAIL } from '../../../core/layout/frame';
@@ -313,6 +313,8 @@ export class PixelButton {
   private iconArt: Bitmap | null;
   /** The icon drawn sharp over the pixel one, which is then hidden (`sharpIcon`): null while the icon has no sharp shape. */
   private sharpImage: SharpImage | null = null;
+  /** A round option of a bubble on an application screen (d338), drawn sharp in place of its pixel plate; null elsewhere. */
+  private sharpPlate: Phaser.GameObjects.Graphics | null = null;
   private tip: (PixelImage | SceneText)[] = [];
   private tipTimer: Phaser.Time.TimerEvent | null = null;
 
@@ -330,6 +332,7 @@ export class PixelButton {
     const over = this.overhang();
     this.panel = new PixelImage(scene, left - over, top - over, this.face());
     if (this.isBubble()) this.panel.setAlpha(BUBBLE_ALPHA);
+    if (this.roundSharp()) this.sharpPlate = scene.add.graphics().setAlpha(BUBBLE_ALPHA);
     const iconScale = options.fineIcon ? 1 / ART_DETAIL : 1;
     this.maxLabelWidth = 0; // set by fitLabel
     this.label = this.text(scene, this.fitLabel(options.label), this.labelStyle());
@@ -339,10 +342,11 @@ export class PixelButton {
     this.iconArt = options.icon ?? null;
     this.icon = options.icon ? new PixelImage(scene, 0, 0, this.iconShown(options.icon)).setScale(iconScale) : null;
     this.sublabel = options.sublabel === undefined ? null : this.text(scene, options.sublabel, this.subStyle());
-    const drawn: Phaser.GameObjects.GameObject[] = [this.panel, ...(this.icon ? [this.icon] : []), this.label, ...(this.sublabel ? [this.sublabel] : [])];
+    const drawn: Phaser.GameObjects.GameObject[] = [this.panel, ...(this.sharpPlate ? [this.sharpPlate] : []), ...(this.icon ? [this.icon] : []), this.label, ...(this.sublabel ? [this.sublabel] : [])];
     parent.add(drawn);
     this.objects = drawn;
     this.drawSharpIcon();
+    this.drawSharpPlate();
     this.layout();
 
     // A disabled button takes no press and no hover look; its tooltip still explains why it is off (when it has one).
@@ -625,10 +629,12 @@ export class PixelButton {
     const picture = this.options.picture;
     if (!picture && this.look === 'ink') return this.inkFace();
     const plate = width + 2 * this.overhang();
-    if (!picture && this.look === 'bubble') return optionPlate(this.plateLook(), plate);
+    // on an application screen the round plate is drawn sharp (`drawSharpPlate`): the pixel face is left empty
+    if (!picture && this.look === 'bubble') return this.roundSharp() ? createBitmap(plate, plate) : optionPlate(this.plateLook(), plate);
     // a choice lies on the sausage the scene draws under the row: only a patch under the one in use or the pointer, and a sunk
     // dark one under a greyed one, so its picture still reads
     if (!picture && this.look === 'bubbleChoice') {
+      if (this.roundSharp()) return createBitmap(width, height);
       const look = this.plateLook();
       return look === 'plain' ? createBitmap(width, height) : choicePatch(look);
     }
@@ -723,8 +729,38 @@ export class PixelButton {
     this.paint();
   }
 
+  /** Whether this is a round option of a bubble on an application screen (d338): its plate is then drawn sharp. */
+  private roundSharp(): boolean {
+    return this.isBubble() && this.options.sharpIcon === true && !this.options.picture;
+  }
+
+  /**
+   * The round plate of an option drawn sharp (d338): a disc in the plate's fill with a thin rim, light on its upper left and
+   * shaded on its lower right, as the pixel plate (`optionPlate`) is, in the same colours for each look.
+   */
+  private drawSharpPlate(): void {
+    const g = this.sharpPlate;
+    if (!g) return;
+    const look = this.plateLook();
+    const colours = plateColours(look);
+    const choice = this.look === 'bubbleChoice';
+    const r = (choice ? CHOICE_SIZE : OPTION_PLATE) / 2;
+    const cx = this.box.x + this.box.width / 2, cy = this.box.y + this.box.height / 2;
+    const rgb = (c: number) => PALETTE[c] ?? 0;
+    g.clear();
+    // a choice lies on its sausage: a patch under it only when lit, pressed, in use or greyed (`choicePatch`)
+    if (choice && look === 'plain') return;
+    g.fillStyle(rgb(colours.fill), 1).fillCircle(cx, cy, r);
+    const rim = 1;
+    g.lineStyle(rim, rgb(colours.shade), 1).beginPath().arc(cx, cy, r - rim / 2, -Math.PI / 4, (3 * Math.PI) / 4).strokePath();
+    g.lineStyle(rim, rgb(colours.light), 1).beginPath().arc(cx, cy, r - rim / 2, (3 * Math.PI) / 4, (7 * Math.PI) / 4).strokePath();
+    // a greyed choice is struck through corner to corner, as the pixel patch is
+    if (choice && look === 'off') g.lineStyle(1, rgb(C.honeyDark), 1).lineBetween(cx + r * 0.6, cy - r * 0.6, cx - r * 0.6, cy + r * 0.6);
+  }
+
   private paint(): void {
     this.panel.setBitmap(this.face());
+    this.drawSharpPlate();
     if (this.icon && this.iconArt && (this.look === 'bandCell' || this.isBubble() || this.look === 'ink')) {
       this.icon.setBitmap(this.iconShown(this.iconArt));
       this.drawSharpIcon();

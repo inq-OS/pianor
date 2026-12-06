@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { LIST_BOTTOM_MARGIN, pagerBoxes } from '../../../core/layout/cardGrid';
 import type { PageSlice } from '../../../core/layout/paging';
 import { ART_DETAIL, FRAME_ROWS, VINE_ROWS, frameCorners, frameView, toolbarLayout, type FrameView } from '../../../core/layout/frame';
-import { BUBBLE_SLOTS, SLIDER_CELLS, bubbleLayout, crosshairLines, bubblePage, bubbleTooltipBox, cellSpan, keyBadgeBox, pinFlow, pinRows, sliderArc, sliderFraction, sliderPoint, sliderStep, twoFingerTap, twoFingersSlid, wheelChoice, type BubbleLayout, type SliderArc } from '../../../core/layout/bubble';
+import { BUBBLE_SLOTS, SLIDER_CELLS, bubbleLayout, crosshairLines, sausageOutline, bubblePage, bubbleTooltipBox, cellSpan, keyBadgeBox, pinFlow, pinRows, sliderArc, sliderFraction, sliderPoint, sliderStep, twoFingerTap, twoFingersSlid, wheelChoice, type BubbleLayout, type SliderArc } from '../../../core/layout/bubble';
 import type { PixelView } from '../../../core/layout/pixelView';
 import { rectCentre, type Rect } from '../../../core/layout/rect';
 import { dropMenuLayout } from '../../../core/layout/dropMenu';
@@ -18,7 +18,7 @@ import { signOnly } from './itemArt';
 import { PALETTE, C } from './palette';
 import { createBitmap, flipX, fromAscii, recolor, type Bitmap } from './bitmap';
 import { LiveImage, PixelBar, PixelButton, PixelImage, PixelText, type PixelButtonOptions, type RgbaArt } from './PixelObjects';
-import { BACKPACK, bagPaper, bagSide, BAG_CELL, BAG_PAD, BUBBLE_ALPHA, choicePatch, choicesSausage, CHOICE_SIZE, stripBitmap, wornChip } from './bubbleArt';
+import { BACKPACK, bagPaper, bagSide, BAG_CELL, BAG_PAD, BUBBLE_ALPHA, choicePatch, choicesSausage, CHOICE_SIZE, plateColours, stripBitmap, wornChip } from './bubbleArt';
 import { LiveWaterPlayer } from './liveWater';
 import type { LiveWater } from './paint/live';
 import { TITLE_X, TOP_BAR } from './playBars';
@@ -1476,18 +1476,33 @@ export abstract class PixelScene extends Phaser.Scene {
   }
 
   /**
-   * The bubble's crosshair at `at` (ft_1_20.AC29), drawn as sharp lines (d338) in the container's layout cells: a light ring
-   * and ticks, each over a dark line a little wider, so it reads on the paper and on a dark scene.
+   * The bubble's crosshair at `at` (ft_1_20.AC29), drawn as sharp lines (d338) in the container's layout cells: a faint light
+   * ring and short ticks, each over a faint dark line a little wider, so it reads on the paper and on a dark scene.
    */
   private crosshair(at: { x: number; y: number }): Phaser.GameObjects.Graphics {
     const { ring, ticks } = crosshairLines();
     const g = this.add.graphics();
-    for (const [width, colour] of [[1.6, PALETTE[C.groove] ?? 0x2b1d14], [0.7, PALETTE[C.cream] ?? 0xfdf0c8]] as const) {
-      g.lineStyle(width, colour, 1);
+    // quiet (the maintainer asked for it less prominent): hairlines, half see-through, so the note itself is what stands out
+    for (const [width, colour, alpha] of [[0.9, PALETTE[C.groove] ?? 0x2b1d14, 0.35], [0.4, PALETTE[C.cream] ?? 0xfdf0c8, 0.7]] as const) {
+      g.lineStyle(width, colour, alpha);
       g.strokeCircle(at.x, at.y, ring);
       for (const t of ticks) g.lineBetween(at.x + t.from.x, at.y + t.from.y, at.x + t.to.x, at.y + t.to.y);
     }
     return g;
+  }
+
+  /**
+   * The sausage an option's choices lie in, as see-through as the bubble: sharp on an application screen (d338), one filled
+   * outline in the plain plate's wood; the pixel one on an adventure screen.
+   */
+  private choicesGround(layout: BubbleLayout): Phaser.GameObjects.GameObject {
+    if (this.sharpMenu().sharpIcon) {
+      const g = this.add.graphics().setAlpha(BUBBLE_ALPHA);
+      g.fillStyle(PALETTE[plateColours('plain').fill] ?? 0, 1).fillPoints(sausageOutline(layout.centre, layout.choices) as unknown as Phaser.Math.Vector2[], true);
+      return g;
+    }
+    const sausage = choicesSausage(layout.centre, layout.choices);
+    return new PixelImage(this, sausage.x, sausage.y, sausage.picture).setAlpha(BUBBLE_ALPHA);
   }
 
   /**
@@ -1980,10 +1995,7 @@ export abstract class PixelScene extends Phaser.Scene {
     // nothing behind the ring: the staff reads between the plates, and faintly through them (ft_1_20 look)
     container.add(catcher);
     // an option's choices lie in one sausage curved along the outer ring, under their patches and pictures
-    if (layout.choices.length > 0) {
-      const sausage = choicesSausage(layout.centre, layout.choices);
-      container.add(new PixelImage(this, sausage.x, sausage.y, sausage.picture).setAlpha(BUBBLE_ALPHA));
-    }
+    if (layout.choices.length > 0) container.add(this.choicesGround(layout));
     const buttons: PixelButton[] = [];
     // the options in slot order, for the arrows
     const ring: PixelButton[] = [];

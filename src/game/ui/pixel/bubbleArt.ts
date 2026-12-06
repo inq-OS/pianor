@@ -39,6 +39,11 @@ const PLATES: Readonly<Record<PlateLook, PlateColours>> = {
   main: { fill: C.panelLit, light: C.honey, shade: C.honeyDark, outline: C.groove },
 };
 
+/** A plate's colours for a look (`PLATES`), for a plate drawn sharp on an application screen (d338). */
+export function plateColours(look: PlateLook): PlateColours {
+  return PLATES[look];
+}
+
 /** The size of an option's box in `bubble.ts`, where a press counts: the boxes never touch. */
 export const OPTION_SIZE = 20;
 /** The round plate drawn for an option, centred on its box: larger than the box, so neighbours may overlap a little and the picture has room round it. */

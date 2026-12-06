@@ -119,11 +119,43 @@ export function bubbleLayout(input: { at: { x: number; y: number }; options: num
 }
 
 /**
+ * The outline of the sausage an option's choices lie in, drawn sharp on an application screen (d338): a band `SAUSAGE_REACH`
+ * cells round the choices along the arc through their middles, round at both ends, as points to fill in one go.
+ */
+export function sausageOutline(centre: { x: number; y: number }, choices: readonly Rect[]): { x: number; y: number }[] {
+  if (choices.length === 0) return [];
+  const mid = (r: Rect) => ({ x: r.x + r.w / 2 - centre.x, y: r.y + r.h / 2 - centre.y });
+  const radius = choices.reduce((sum, r) => sum + Math.hypot(mid(r).x, mid(r).y), 0) / choices.length;
+  const turn = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
+  const angles = choices.map((r) => Math.atan2(mid(r).y, mid(r).x));
+  const base = angles[0]!;
+  const spread = angles.map((a) => turn(a - base));
+  const [from, to] = [base + Math.min(...spread), base + Math.max(...spread)];
+  const reach = Math.max(...choices.map((r) => r.w)) / 2 + SAUSAGE_REACH;
+  const steps = Math.max(8, Math.ceil(((to - from) * radius) / 2));
+  const along = (r: number, a: number) => ({ x: centre.x + r * Math.cos(a), y: centre.y + r * Math.sin(a) });
+  const points: { x: number; y: number }[] = [];
+  for (let i = 0; i <= steps; i++) points.push(along(radius + reach, from + ((to - from) * i) / steps));
+  // the round end at `to`, then back along the inside, and the round end at `from`
+  const cap = (a: number, start: number) => {
+    const c = along(radius, a);
+    for (let i = 1; i < 12; i++) {
+      const t = start + (Math.PI * i) / 12;
+      points.push({ x: c.x + reach * Math.cos(t), y: c.y + reach * Math.sin(t) });
+    }
+  };
+  cap(to, to);
+  for (let i = steps; i >= 0; i--) points.push(along(radius - reach, from + ((to - from) * i) / steps));
+  cap(from, from + Math.PI);
+  return points;
+}
+
+/**
  * The crosshair in the bubble's centre (ft_1_20.AC29), round (0, 0) in layout cells: a thin ring and four ticks pointing in,
  * nothing within `clear` of the middle, so a note head under it shows whole, and all of it inside the ring's hollow.
  */
 export function crosshairLines(): { ring: number; clear: number; ticks: { from: { x: number; y: number }; to: { x: number; y: number } }[] } {
-  const ring = 10, clear = 6;
+  const ring = 10, clear = 7.5;
   const ticks = [[0, -1], [1, 0], [0, 1], [-1, 0]].map(([x, y]) => ({ from: { x: x! * ring, y: y! * ring }, to: { x: x! * clear, y: y! * clear } }));
   return { ring, clear, ticks };
 }

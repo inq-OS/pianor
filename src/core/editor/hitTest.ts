@@ -32,15 +32,27 @@ export type Hit =
 const LOWEST = -9;
 const HIGHEST = 17;
 
-export function hitTest(layout: StaffLayout, chart: Chart, point: { x: number; y: number }, page = 0): Hit | null {
+/**
+ * How far a note head reaches for a click: `exact`, the head itself (the middle button, Alt + left and the picks: a click on
+ * the next line or space is that place, so a second goes in as a chord, ft_1_02d.AC51); `near`, a step above and below it
+ * too (the plain left click, the hover and the bubble: a near miss selects the note and never writes beside it,
+ * ft_1_02d.AC58).
+ */
+export type HitReach = 'exact' | 'near';
+
+export function hitTest(layout: StaffLayout, chart: Chart, point: { x: number; y: number }, page = 0, reach: HitReach = 'exact'): Hit | null {
   const S = layout.staffSpace;
   const shown = layout.systems.filter((s) => s.page === page);
-  // a note head first, a little wider than drawn so a student's click finds it, but never taller than half a step: a
-  // click nearer the next line or space is that place, so a second goes in as a chord (ft_1_02d.AC51)
+  // a note head first, a little wider than drawn so a student's click finds it; exact, never taller than half a step, near
+  // up to half way to the second step; the nearest head wins
+  const tall = reach === 'near' ? (3 * S) / 4 : S / 4;
+  let best: { index: number; d: number } | null = null;
   for (const n of layout.notes) {
     if (layout.systems[n.system]?.page !== page) continue;
-    if (Math.abs(point.x - n.x) <= n.headRx * 1.3 && Math.abs(point.y - n.y) < S / 4) return { kind: 'note', noteIndex: n.index };
+    const dy = Math.abs(point.y - n.y);
+    if (Math.abs(point.x - n.x) <= n.headRx * 1.3 && dy < tall && (!best || dy < best.d)) best = { index: n.index, d: dy };
   }
+  if (best) return { kind: 'note', noteIndex: best.index };
   // the system: each owns the band half-way to its neighbours
   const system = shown.find((s, i) => {
     const top = i === 0 ? -Infinity : (shown[i - 1]!.bottomLineY + s.topLineY) / 2;

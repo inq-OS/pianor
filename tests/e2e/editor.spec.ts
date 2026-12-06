@@ -1335,7 +1335,7 @@ test.describe('piece maker: the left click, the bubble on a note or a rest, and 
     await expect.poll(() => bubbleOpen(page, 'editor')).toBe(true);
   }
 
-  test('ft_1_02d.AC50 ft_1_02d.AC51 a left click on an empty place writes a note, on the note selects it, and on the space above makes a chord', async ({ page }) => {
+  test('ft_1_02d.AC50 ft_1_02d.AC51 ft_1_02d.AC58 a left click on an empty place writes a note, on the note or a step off it selects it, and Alt + left on the space above makes a chord', async ({ page }) => {
     const errors = await openGame(page, EDITOR);
     await openEditor(page);
     await selectNote(page, 0, 0, 'G');
@@ -1344,8 +1344,12 @@ test.describe('piece maker: the left click, the bubble on a note or a rest, and 
     await selectNote(page, 0, 0, 'G');
     expect(await notes(page)).toEqual(['0:0:G:quarter']);
     expect(await page.evaluate(() => (window.__game.scene.getScene('editor') as unknown as { selected: { step: string } | null }).selected?.step)).toBe('G');
-    // the A a step above the G joins it as a chord, it does not lengthen the G
+    // a left click a step above the G is a near miss: it selects the G and writes nothing beside it
     await selectNote(page, 0, 0, 'A');
+    expect(await notes(page)).toEqual(['0:0:G:quarter']);
+    expect(await page.evaluate(() => (window.__game.scene.getScene('editor') as unknown as { selected: { step: string } | null }).selected?.step)).toBe('G');
+    // Alt + left there aims exactly: the A joins the G as a chord, it does not lengthen the G
+    await selectNote(page, 0, 0, 'A', 4, ['Alt']);
     expect((await notes(page)).sort()).toEqual(['0:0:A:quarter', '0:0:G:quarter']);
     // the middle button still writes too
     await clickNote(page, 0, 480, 'E');
