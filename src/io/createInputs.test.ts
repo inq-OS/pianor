@@ -20,7 +20,7 @@ describe('createKeyboardInputs', () => {
   it('is playable at once with the on-screen and computer keyboards, before MIDI is ready', () => {
     const { created, parent, keyListeners } = inputs(false);
     expect(parent.children).toHaveLength(1);
-    expect(created.lights).toBe(created.onScreen);
+    expect(created.lights.onDevice?.()).toBe(false);
     expect(created.midi).toBeNull();
     expect(keyListeners.get('keydown')).toHaveLength(1);
   });
@@ -40,6 +40,18 @@ describe('createKeyboardInputs', () => {
     expect(created.midi).not.toBeNull();
     created.virtualDevice!.press(60);
     expect(notes.map((n) => [n.kind, n.midi])).toEqual([['on', 60]]);
+  });
+
+  it('ft_Y_06.AC4 lights the virtual EZ-220\'s keys silently on channel 0 and on the on-screen keyboard at once', async () => {
+    const { created } = inputs(true);
+    await created.ready;
+    const sent = created.virtualDevice!.output.sent;
+    sent.length = 0;
+    created.lights.setLitKeys([60]);
+    expect(created.lights.onDevice?.()).toBe(true);
+    expect(sent.map((m) => m.data)).toEqual([[0x90, 60, 1]]);
+    created.dispose();
+    expect(sent.map((m) => m.data)).toEqual([[0x90, 60, 1], [0x80, 60, 0]]);
   });
 
   it('dispose removes the on-screen keyboard and stops listening to the computer keyboard', () => {

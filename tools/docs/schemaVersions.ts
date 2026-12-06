@@ -14,6 +14,10 @@ import { PROFILE_SCHEMA_VERSION } from '../../src/core/progression/profile.ts';
 import { styleListSchema } from '../../src/core/properties/styles.ts';
 import { xpBankConfigSchema } from '../../src/core/scoring/xpBankContent.ts';
 import { trainerStepsSchema } from '../../src/core/trainer/steps.ts';
+import { trainerTopicsSchema } from '../../src/core/knowledge/trainerTopics.ts';
+import { pieceTopicsSchema } from '../../src/core/knowledge/pieceTopics.ts';
+import { ladderRulesSchema } from '../../src/core/knowledge/ladder.ts';
+import { skillTableSchema } from '../../src/core/knowledge/skills.ts';
 import { worldSchema } from '../../src/core/world/world.ts';
 import { earLevelsSchema } from '../../src/core/trainer/earLevels.ts';
 import { characterDefSchema } from '../../src/core/character/character.ts';
@@ -78,6 +82,10 @@ export const PERSISTED_FORMATS: readonly PersistedFormat[] = [
   { format: 'Level modifiers', where: '`content/curriculum/modifiers.json`', file: 'content/curriculum/modifiers.json', ...fromSchema('modifierTableSchema', modifierTableSchema), source: 'src/core/progression/modifiers.ts' },
   { format: 'XP bank', where: '`content/curriculum/xpBank.json`', file: 'content/curriculum/xpBank.json', ...fromSchema('xpBankConfigSchema', xpBankConfigSchema), source: 'src/core/scoring/xpBankContent.ts' },
   { format: 'Trainer steps', where: '`content/trainer/steps.json`', file: 'content/trainer/steps.json', ...fromSchema('trainerStepsSchema', trainerStepsSchema), source: 'src/core/trainer/steps.ts' },
+  { format: 'Trainer topics', where: '`content/curriculum/trainer-topics.json`', file: 'content/curriculum/trainer-topics.json', ...fromSchema('trainerTopicsSchema', trainerTopicsSchema), source: 'src/core/knowledge/trainerTopics.ts' },
+  { format: 'Piece topics', where: '`content/curriculum/piece-topics.json`', file: 'content/curriculum/piece-topics.json', ...fromSchema('pieceTopicsSchema', pieceTopicsSchema), source: 'src/core/knowledge/pieceTopics.ts' },
+  { format: 'Mastery ladder', where: '`content/curriculum/knowledge.json`', file: 'content/curriculum/knowledge.json', ...fromSchema('ladderRulesSchema', ladderRulesSchema), source: 'src/core/knowledge/ladder.ts' },
+  { format: 'Skill axes', where: '`content/curriculum/skills.json`', file: 'content/curriculum/skills.json', ...fromSchema('skillTableSchema', skillTableSchema), source: 'src/core/knowledge/skills.ts' },
   { format: 'Ear levels', where: '`content/trainer/ear-levels.json`', file: 'content/trainer/ear-levels.json', ...fromSchema('earLevelsSchema', earLevelsSchema), source: 'src/core/trainer/earLevels.ts' },
   { format: 'Piece styles', where: '`content/pieces/styles.json`', file: 'content/pieces/styles.json', ...fromSchema('styleListSchema', styleListSchema), source: 'src/core/properties/styles.ts' },
   { format: 'World model of Keri', where: '`content/world/keri.json`', file: 'content/world/keri.json', ...fromSchema('worldSchema', worldSchema), source: 'src/core/world/world.ts' },

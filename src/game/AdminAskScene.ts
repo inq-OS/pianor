@@ -1,9 +1,7 @@
 import { t } from '../core/text/strings';
 import { C } from './ui/pixel/palette';
 import { PixelScene } from './ui/pixel/PixelScene';
-import { PixelImage } from './ui/pixel/PixelObjects';
 import { guardAdmin } from './adminGuard';
-import { drawnText, measure } from './ui/pixel/font';
 import type { Bitmap } from './ui/pixel/bitmap';
 
 const MARGIN = 6;
@@ -33,6 +31,8 @@ export abstract class AdminAskScene extends PixelScene {
   /** No player here yet (d088): the toolbar shows no name, rank, XP or settings. */
   protected override toolbarPlayer = false;
   protected override keyboardNavigation = true;
+  /** An administrative screen: the application layer, its words and icons sharp (d338). */
+  protected override sharpText = true;
   /** What last happened (exported, deleted, why an import failed). */
   protected status = '';
   private asking: { question: string; yes: () => void } | null = null;
@@ -65,14 +65,13 @@ export abstract class AdminAskScene extends PixelScene {
 
   /** A symbol on its own, not on a button (an indicator: power user, password), its top-left at `x`, `y`. */
   protected symbol(x: number, y: number, bitmap: Bitmap, tooltip?: string): void {
-    const image = new PixelImage(this, x, y, bitmap);
+    const image = this.iconImage(x, y, bitmap);
     if (tooltip) image.setName(tooltip);
-    this.root.add(image);
   }
 
   /** How wide a button must be to hold `label` and the action's symbol in front of it: no wider. */
   protected fit(label: string, icon?: Bitmap): number {
-    return measure(drawnText(label)) + 2 * SIDE_ROOM + (icon ? icon.width + ICON_PAD : 0);
+    return this.textWidth(label) + 2 * SIDE_ROOM + (icon ? icon.width + ICON_PAD : 0);
   }
 
   /**

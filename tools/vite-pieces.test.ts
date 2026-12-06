@@ -113,7 +113,13 @@ describe('virtual:pieces with the private folder (ft_Y_04.AC14)', () => {
     expect(dev.pieces.filter((p) => p.meta.id === 'twinkle-twinkle').map((p) => p.meta.source)).not.toContain('synthetic');
     expect(warnings.some((w) => w.includes('broken/piece.abc'))).toBe(true);
     expect(warnings.some((w) => w.includes('content/pieces has a piece "twinkle-twinkle" too'))).toBe(true);
+    // the dev server lists every piece's advice
+    expect(warnings.some((w) => /\[(no-cadence|identical-bars|repeated-bars|fingering-unchecked|difficulty)\]/.test(w))).toBe(true);
+    warnings.length = 0;
     const build = load('build');
+    // the build a student starts from counts authoring advice on shipped pieces in one line (the list is `npm run piece:lint`)
+    expect(warnings.filter((w) => /\[(no-cadence|identical-bars|repeated-bars|fingering-unchecked|difficulty)\]/.test(w))).toEqual([]);
+    expect(warnings.some((w) => /piece advice warnings?: `npm run piece:lint` lists them/.test(w))).toBe(true);
     expect(build.pieces.map((p) => p.meta.id)).toContain('wish-chords');
     expect(build.omittedIds).toContain('wish-draft');
     rmSync(root, { recursive: true, force: true });

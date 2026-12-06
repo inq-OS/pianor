@@ -1,4 +1,4 @@
-import { solarElevation } from './sun';
+import { solarElevation } from './sun.ts';
 
 /**
  * The sky's phase from the sun's height over a place (ft_1_14 scope item 2, d097). Thresholds and the place are

@@ -1,5 +1,5 @@
-import { packFrames, packLiveWater, packOverlay, unpackFrames, unpackLiveWater, unpackOverlay, type PackedFrames, type PackedLiveWater, type PackedOverlay } from '../pack';
-import type { DocksPicture } from './docksPicture';
+import { packFrames, packLiveWater, packOverlay, unpackFrames, unpackLiveWater, unpackOverlay, type PackedFrames, type PackedLiveWater, type PackedOverlay } from '../pack.ts';
+import type { DocksPicture } from './docksPicture.ts';
 
 /** The painted docks as they travel from the build to the game (`virtual:keri-pictures`), like the knoll (`knollPack.ts`). */
 export interface PackedDocks extends PackedFrames {

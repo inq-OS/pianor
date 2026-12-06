@@ -1,5 +1,5 @@
-import type { World, WorldPoint } from '../world/world';
-import { ART_DETAIL } from './frame';
+import type { World, WorldPoint } from '../world/world.ts';
+import { ART_DETAIL } from './frame.ts';
 
 /**
  * The lantern over Keri: the picture of the main menu (ft_1_07, the first screen), after the reference

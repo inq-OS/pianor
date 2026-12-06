@@ -1,8 +1,6 @@
-/* The parent's page (ft_Y_17) in the teacher's register (d145): bottle-green cloth round a ruled paper page, written in
-   ink, the chosen thing ringed in red ink. Phone first; big touch targets. */
+/* The parent's page (ft_Y_17): a plain, compact page (d145), written in ink, the chosen thing ringed in red ink.
+   Phone first; big touch targets. */
 :root {
-  --cloth: #1f4632;
-  --cloth-dark: #14301f;
   --paper: #f1e8cf;
   --paper-dark: #e3d6b2;
   --rule: #b9c4cf;
@@ -10,19 +8,16 @@
   --ink-soft: #5a6475;
   --red: #a3302a;
   --green-ink: #2f6b3a;
-  --brass: #b08a3c;
 }
 * { box-sizing: border-box; }
-html { background: var(--cloth); }
+html { background: var(--paper); }
 body {
-  margin: 0; padding: 10px; min-height: 100vh; color: var(--ink);
-  font: 17px/1.45 Georgia, 'Times New Roman', serif;
-  background: var(--cloth) repeating-linear-gradient(45deg, transparent 0 3px, rgba(0, 0, 0, 0.06) 3px 4px);
+  margin: 0; padding: 6px; min-height: 100vh; color: var(--ink);
+  font: 17px/1.45 system-ui, sans-serif;
+  background: var(--paper);
 }
 #page {
-  max-width: 560px; margin: 0 auto; padding: 14px 14px 22px; border-radius: 4px;
-  background: var(--paper) repeating-linear-gradient(to bottom, transparent 0 31px, var(--rule) 31px 32px);
-  box-shadow: 0 0 0 3px var(--brass), 0 0 0 6px var(--cloth-dark);
+  max-width: 560px; margin: 0 auto; padding: 4px 4px 22px;
 }
 h1 { margin: 0 0 6px; font-size: 24px; text-align: center; letter-spacing: 0.02em; }
 h2 { margin: 18px 0 6px; font-size: 19px; border-bottom: 2px solid var(--ink); }

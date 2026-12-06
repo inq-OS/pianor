@@ -2,8 +2,8 @@
  * From the notes of one hand to the slices the search works on (ft_1_30): notes struck at the same tick make one slice,
  * lowest key first. Keeps where each note went, so the found fingers can be written back. Pure.
  */
-import type { Finger } from './costs';
-import type { FingerSlice } from './search';
+import type { Finger } from './costs.ts';
+import type { FingerSlice } from './search.ts';
 
 /** A note of one hand, in absolute ticks. */
 export interface HandNote {

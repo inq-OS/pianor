@@ -1,12 +1,18 @@
+import Phaser from 'phaser';
+import { nextLateLightShare, type LateLightShare } from '../core/admin/adminSettings';
 import { nextPianoSound, type PianoSoundKind } from '../core/sound/pianoSound';
 import { t, type StringKey } from '../core/text/strings';
+import { DEVICE_SUPPORT_URL, nextKeyboardChoice, type KeyboardChoice } from '../core/lighting/keyLightPolicy';
+import type { MicrophoneState } from '../io/keyboard';
 import { contextOf } from './context';
+import { keyLightsOnDevice } from './keyLightsOnDevice';
 import { C } from './ui/pixel/palette';
 import { type ToolbarItem } from './ui/pixel/PixelScene';
 import { startScene } from './scenes';
 import { LOCK } from './ui/pixel/sprites';
 import { ICONS } from './ui/pixel/iconArt';
 import { TOOL_ICONS } from './ui/pixel/toolArt';
+import { keyLightsAfterSymbol } from './ui/pixel/settingArt';
 import { AdminAskScene, type FlowCell } from './AdminAskScene';
 
 /** What the admin screen shows on arrival: what last happened (a device note, a failure). */
@@ -22,6 +28,8 @@ const HEAD_HEIGHT = 11;
 const SECTION_GAP = 4;
 
 const PIANO_LABELS: Record<PianoSoundKind, StringKey> = { full: 'adminPages.pianoFull', light: 'adminPages.pianoLight', keyboard: 'adminPages.pianoKeyboard' };
+const KEYBOARD_LABELS: Record<KeyboardChoice, StringKey> = { 'ez-220': 'adminPages.keyboardEz220', acoustic: 'adminPages.keyboardAcoustic' };
+const LATE_LABELS: Record<LateLightShare, StringKey> = { 0.25: 'adminPages.lateLight25', 0.5: 'adminPages.lateLight50', 0.75: 'adminPages.lateLight75', 1: 'adminPages.lateLight100' };
 const PIANO_NOTES: Record<PianoSoundKind, StringKey> = { full: 'adminPages.pianoFullNote', light: 'adminPages.pianoLightNote', keyboard: 'adminPages.pianoKeyboardNote' };
 
 /** The dev pages (`?demo=…`, `?autoplay=1`) open only in a dev server, so they are left out of a production build. */
@@ -32,6 +40,11 @@ const DEV_PAGES = [
   { key: 'adminPages.audio', query: '?demo=audio' },
   { key: 'adminPages.profile', query: '?demo=profile' },
 ] as const;
+
+/** What the admin page says while the microphone of an acoustic piano is asked for and once it answers (ft_Y_25); nothing when off. */
+const MICROPHONE_NOTES: Record<MicrophoneState, StringKey | null> = {
+  off: null, starting: 'adminPages.microphoneAsking', on: 'adminPages.microphoneOn', unsupported: 'adminPages.microphoneMissing', denied: 'adminPages.microphoneDenied', failed: 'adminPages.microphoneFailed',
+};
 
 /**
  * The admin's main menu (ft_1_07, ft_1_07.AC15): Players first (the list, then each player's own page with every action on
@@ -51,6 +64,15 @@ export class AdminScene extends AdminAskScene {
 
   override create(): void {
     super.create();
+    // the microphone's answer comes after the press that asked for it (ft_Y_25): the page says it once it is known
+    const microphone = contextOf(this).microphone;
+    if (microphone) {
+      const off = microphone.onState((state) => {
+        const status = MICROPHONE_NOTES[state];
+        if (status && this.scene.isActive()) this.scene.restart({ status: t(status) });
+      });
+      this.events.once(Phaser.Scenes.Events.SHUTDOWN, off);
+    }
     void contextOf(this).admin.drafts().then((on) => {
       this.drafts = on;
       if (this.scene.isActive()) this.redraw();
@@ -76,6 +98,8 @@ export class AdminScene extends AdminAskScene {
     let top = this.flow([{ label: t('admin.players'), icon: TOOL_ICONS.head, onClick: () => startScene(this, 'adminPlayers') }], area(FIRST_Y), ROW_HEIGHT, GAP);
 
     const sound = contextOf(this).adminSettings.pianoSound;
+    const late = contextOf(this).adminSettings.lateLightShare;
+    const { keyboard } = contextOf(this).adminSettings;
     const device: FlowCell[] = [
       { label: t('adminPages.spike'), icon: ICONS.freePlay, onClick: () => this.open('spike.html') },
       { label: t('admin.password'), icon: ICONS.admin, onClick: () => startScene(this, 'adminPassword') },
@@ -93,7 +117,44 @@ export class AdminScene extends AdminAskScene {
             .catch(() => this.scene.restart({ status: t('admin.failed') }));
         },
       },
+      // the keyboard this computer plays (ft_Y_06 rule 8): EZ-220, or an acoustic piano, where no screen mentions key lighting
+      {
+        label: t(KEYBOARD_LABELS[keyboard]), icon: ICONS.freePlay,
+        onClick: () => {
+          const to = nextKeyboardChoice(keyboard);
+          // the acoustic piano is heard through the microphone (ft_Y_25); asked for now, in the press, as browsers want
+          contextOf(this).microphone?.setOn(to === 'acoustic');
+          void admin.setKeyboard(to)
+            .then(() => {
+              contextOf(this).adminSettings = { ...contextOf(this).adminSettings, keyboard: to };
+              // the microphone may have answered first: its answer stays the page's word
+              const heard = to === 'acoustic' ? MICROPHONE_NOTES[contextOf(this).microphone?.state() ?? 'off'] : null;
+              this.scene.restart({ status: t(heard ?? KEYBOARD_LABELS[to]) });
+            })
+            .catch(() => this.scene.restart({ status: t('admin.failed') }));
+        },
+      },
     ];
+    // what a key lit only after wrong presses costs (ft_Y_06.AC6): the picture is the keyboard with the key lit after two misses;
+    // not drawn where the keyboard cannot light keys
+    if (keyLightsOnDevice(contextOf(this))) {
+      device.push({
+        label: t(LATE_LABELS[late]), icon: keyLightsAfterSymbol(2),
+        onClick: () => {
+          const to = nextLateLightShare(late);
+          void admin.setLateLightShare(to)
+            .then(() => {
+              contextOf(this).adminSettings = { ...contextOf(this).adminSettings, lateLightShare: to };
+              contextOf(this).profiles.setLateLightShare(to);
+              this.scene.restart({ status: t('adminPages.lateLightNote') });
+            })
+            .catch(() => this.scene.restart({ status: t('admin.failed') }));
+        },
+      });
+    }
+    // a keyboard this list lacks: the project's issue form in the browser, where the model is written (ft_Y_06 rule 9); nothing is
+    // sent from here; last, apart from the keyboard button, and its own arrow-out icon says it leaves the game
+    device.push({ label: t('adminPages.requestDevice'), icon: TOOL_ICONS.external, onClick: () => { window.open(DEVICE_SUPPORT_URL, '_blank', 'noopener'); } });
     top = this.flow(device, area(heading(top, 'admin.device')), ROW_HEIGHT, GAP);
 
     if (!flags.devTools) return;

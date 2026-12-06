@@ -1,9 +1,11 @@
 /**
  * `Curriculum` (core_12, ft_1_26, ft_1_25; the `curriculum` save document; contract A.12): the pieces a teacher or a
- * parent set, with deadlines and priorities, and the calendar. Only the types are here.
+ * parent set, with deadlines and priorities, the calendar, and the plans and assignments (core_16). Only the types are here.
  */
 import type { DayString, PieceId } from '../contracts';
 import type { Cast } from '../island/cast';
+import type { TeacherKeyLights } from '../lighting/keyLightPolicy';
+import type { Assignment, CurriculumPlan } from '../plans/assignment';
 
 export interface Curriculum {
   /** The expected level before priority, default 85. */
@@ -26,6 +28,21 @@ export interface Curriculum {
    * piece and neediness, and the wanderers sent. Absent in older saves and by default: every character as before.
    */
   readonly cast?: Cast;
+  /**
+   * The teacher's policy for key lighting in this player's teaching runs (ft_Y_06 rule 6, d336). Absent in older saves and
+   * by default: not offered in any teaching run; standalone pieces are never limited.
+   */
+  readonly keyLights?: TeacherKeyLights;
+  /**
+   * The plans on this player's road beside the default plan, whose piece nodes are `pieces` (core_16 rule 8). Absent in
+   * older saves and by default: the default plan only.
+   */
+  readonly plans?: readonly CurriculumPlan[];
+  /**
+   * The plans and plan nodes given to players, with the day each opens, its due day, priority and grading (core_16 rule 6).
+   * Absent in older saves and by default: none.
+   */
+  readonly assignments?: readonly Assignment[];
 }
 export interface CurriculumPiece {
   readonly piece: PieceId;

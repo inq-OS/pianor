@@ -21,12 +21,22 @@ export const DEFAULT_TEMPO_WINDOWS: TempoWindows = { perfectMs: 60, goodMs: 150,
  */
 export const GRACE_EARLY_MS = 250;
 
-/** How a press `errorMs` off its time (positive is late) counts: its verdict and a score from 100 down to 0. */
-export function timingOf(errorMs: number, windows: TempoWindows = DEFAULT_TEMPO_WINDOWS): NoteTiming {
+/**
+ * How a press `errorMs` off its time (positive is late) counts: its verdict and a score from 100 down to 0.
+ * `sideMs` is how far the note's window really reaches on that side (cut to half the gap to its neighbour at speed). The
+ * score falls to 0 at that edge, and the bands keep their size in ms but fit inside it: the perfect band takes at most
+ * half of it, the on-time band at most halfway from there to the edge. AX-3 provisional: the bands stay in ms, not a
+ * share of the gap, until the latency is calibrated (slice d), since an uncalibrated delay of about 100 ms is not the
+ * student's.
+ */
+export function timingOf(errorMs: number, windows: TempoWindows = DEFAULT_TEMPO_WINDOWS, sideMs: number = windows.windowMs): NoteTiming {
+  const edge = Math.max(1, Math.min(windows.windowMs, sideMs));
+  const perfect = Math.min(windows.perfectMs, edge / 2);
+  const good = Math.min(windows.goodMs, (perfect + edge) / 2);
   const distance = Math.abs(errorMs);
-  const verdict = distance <= windows.goodMs ? 'on-time' : errorMs < 0 ? 'early' : 'late';
-  const span = Math.max(1, windows.windowMs - windows.perfectMs);
-  const score = distance <= windows.perfectMs ? 100 : Math.max(0, Math.round(100 * (1 - (distance - windows.perfectMs) / span)));
+  const verdict = distance <= good ? 'on-time' : errorMs < 0 ? 'early' : 'late';
+  const span = Math.max(1, edge - perfect);
+  const score = distance <= perfect ? 100 : Math.max(0, Math.round(100 * (1 - (distance - perfect) / span)));
   return { errorMs, verdict, score };
 }
 

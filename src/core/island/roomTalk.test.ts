@@ -11,7 +11,7 @@ import type { WorldState } from './worldState';
 const empty: WorldState = { flags: [], items: [], met: {}, teacherVisits: [] };
 const curriculum: Curriculum = { base: 85, pieces: [{ piece: 'a', deadline: '1998-11-25', priority: 5 }], calendar: [], testWeekdays: [] };
 const status = (over: Partial<PieceStatus> = {}): PieceStatus => ({
-  piece: 'a', plays: 5, level: 80, spread: 2, histogram: [], retained: false, expected: 90, predicted: 87, band: null, delta: 3, urgency: 1, colour: 'green', ...over,
+  piece: 'a', plays: 5, mode: 'wait', level: 80, spread: 2, histogram: [], retained: false, expected: 90, predicted: 87, band: null, delta: 3, urgency: 1, colour: 'green', ...over,
 });
 const input = (over: Partial<RoomTalkInput> = {}): RoomTalkInput => ({
   occasion: 'room', day: '1998-11-20', minutes: 12 * 60, curriculum, statuses: [status()], world: empty, remindedToday: false, visit: 0,
@@ -115,5 +115,22 @@ describe("the check-up's play (ft_1_27.AC2)", () => {
     const notYet = holdCheckup(empty, '1998-11-25', { piece: 'a', score: 70, barsWithMistakes: [3] }, 90);
     expect(notYet.verdict.lines.map((l) => l.line)).toEqual(['teacherSays.result', 'teacherSays.notYet.bar']);
     expect(notYet.world.teacherVisits[0]!.result).toBe('notYet');
+  });
+});
+
+describe('Kiur reminds of an assigned lesson, test or review (core_16 rule 6, ft_1_27)', () => {
+  const due = (days: number) => ({ plan: 'lesson-book', node: 'half-step', kind: 'lesson' as const, ref: 'half-step', due: '1998-11-25', days });
+  const quiet = [status({ delta: 0 })];
+
+  it('ft_1_27.AC3 core_16.AC4 Kiur names the assigned node and the days to its due day, after the piece\'s reminder, once a day', () => {
+    expect(roomTalk(input({ statuses: quiet, day: '1998-11-01', assigned: due(5) })).kiur).toEqual([{ line: 'kiur.remind.assigned', assigned: { plan: 'lesson-book', node: 'half-step' }, params: { days: 5 } }]);
+    expect(roomTalk(input({ statuses: quiet, day: '1998-11-01', assigned: due(5), remindedToday: true })).kiur).toEqual([]);
+    expect(roomTalk(input({ occasion: 'open', assigned: due(5) })).kiur.map((l) => l.line)).toEqual(['kiur.remind.trend', 'kiur.remind.assigned']);
+  });
+
+  it('ft_1_27.AC3 core_16.AC4 on its due day and after it Kiur says so, with the days past (AX-2.1: the fact, no blame)', () => {
+    expect(roomTalk(input({ statuses: quiet, day: '1998-11-01', assigned: due(0) })).kiur[0]).toEqual({ line: 'kiur.remind.assignedToday', assigned: { plan: 'lesson-book', node: 'half-step' }, params: {} });
+    expect(roomTalk(input({ statuses: quiet, day: '1998-11-01', assigned: due(-3) })).kiur[0]).toEqual({ line: 'kiur.remind.assignedPast', assigned: { plan: 'lesson-book', node: 'half-step' }, params: { days: 3 } });
+    expect(remindsIn(roomTalk(input({ statuses: quiet, day: '1998-11-01', assigned: due(2) })).kiur)).toBe(true);
   });
 });

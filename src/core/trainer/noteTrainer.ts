@@ -7,11 +7,10 @@
 import { PIECE_HIGH, PIECE_LOW, isWhiteKey } from '../chart/pitch';
 import { classifyWrongNote } from '../judge/classify';
 import type { WrongReason } from '../judge/types';
+import { flatPay, type TrainerPay } from '../progression/trainerReward';
 import { Random } from '../random';
 
 export const NOTE_TRAINER_LIVES = 3;
-/** Provisional: XP for one right name. Tune after playtests. */
-export const NOTE_TRAINER_XP_PER_NOTE = 10;
 /**
  * AX-3 provisional: keys pressed within this many ms of a press's first key are one press (a slipped finger, a chord):
  * right if any key is right, else one miss (ft_0_17.AC8).
@@ -48,6 +47,8 @@ export interface TrainerRound {
   readonly named: boolean;
   /** The last press's first key, for joining keys pressed together (AC8); null when presses carry no time. */
   readonly press: OpenPress | null;
+  /** Pays a right name (`note:<midi>`, one note): by the step and how new the note is (ft_0_10 reward signals). */
+  readonly pay: TrainerPay;
 }
 
 /** `joined`: a key pressed together with the last press, which was already judged; it changes nothing. */
@@ -61,6 +62,8 @@ export interface PressResult {
   direction?: 'higher' | 'lower';
   /** The XP this press earned: a right name read without help, else 0. */
   earned: number;
+  /** A right name read without help (none given away): the knowledge record's first try, whatever the pay (core_14). */
+  firstTry: boolean;
   round: TrainerRound;
 }
 
@@ -94,7 +97,7 @@ function targetFor(range: TrainerRange, seed: string, step: number, previous: nu
 }
 
 /** A new round with three lives, no XP and the first target. The same seed gives the same targets. */
-export function createRound(range: TrainerRange, seed: string): TrainerRound {
+export function createRound(range: TrainerRange, seed: string, pay: TrainerPay = flatPay): TrainerRound {
   checkRange(range);
   return {
     range,
@@ -107,16 +110,18 @@ export function createRound(range: TrainerRange, seed: string): TrainerRound {
     over: false,
     named: false,
     press: null,
+    pay,
   };
 }
 
 /** The shown note is found: the next one comes; XP only when its name was not given away. */
 function found(round: TrainerRound, press: OpenPress | null): PressResult {
   const step = round.step + 1;
-  const earned = round.named ? 0 : NOTE_TRAINER_XP_PER_NOTE;
+  const earned = round.named ? 0 : round.pay(`note:${round.target}`, 1);
   return {
     verdict: 'correct',
     earned,
+    firstTry: !round.named,
     round: { ...round, step, found: step, target: targetFor(round.range, round.seed, step, round.target), xp: round.xp + earned, named: false, press },
   };
 }
@@ -132,12 +137,12 @@ export function pressKey(round: TrainerRound, midi: number, atMs?: number): Pres
   if (atMs !== undefined && open && atMs >= open.atMs && atMs - open.atMs <= NOTE_TRAINER_CHORD_WINDOW_MS) {
     // the press was wrong and this key is the right one: the press is right, as if the wrong key had not been played
     if (open.before && midi === open.before.target) return found(open.before, { atMs: open.atMs, before: null });
-    return { verdict: 'joined', earned: 0, round };
+    return { verdict: 'joined', earned: 0, firstTry: false, round };
   }
-  if (round.over) return { verdict: 'over', earned: 0, round };
+  if (round.over) return { verdict: 'over', earned: 0, firstTry: false, round };
   if (midi === round.target) return found(round, atMs === undefined ? null : { atMs, before: null });
   const { reason, direction } = classifyWrongNote(midi, [round.target]);
   const lives = round.lives - 1;
   const press = atMs === undefined ? null : { atMs, before: { ...round, press: null } };
-  return { verdict: 'wrong', reason, direction, earned: 0, round: { ...round, lives, over: lives === 0, named: true, press } };
+  return { verdict: 'wrong', reason, direction, earned: 0, firstTry: false, round: { ...round, lives, over: lives === 0, named: true, press } };
 }

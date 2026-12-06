@@ -58,6 +58,15 @@ describe('monitorKeyboard', () => {
     expect(calls).toEqual(['on 62 80', 'off 62']);
   });
 
+  it('never sounds an acoustic piano heard through the microphone, even with MIDI monitored (ft_Y_25 rule 6)', () => {
+    const keyboard = new FakeKeyboard();
+    const { piano, calls } = fakePiano();
+    monitorKeyboard(keyboard, piano, { monitorMidi: true });
+    keyboard.play('microphone', 'on', 62);
+    keyboard.play('microphone', 'off', 62);
+    expect(calls).toEqual([]);
+  });
+
   it('stops when unsubscribed', () => {
     const keyboard = new FakeKeyboard();
     const { piano, calls } = fakePiano();

@@ -1,4 +1,4 @@
-// Covers ft_0_03.AC2.
+// Covers ft_0_03.AC2, core_09.AC75.
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { parseAbc, readKey } from './abc';
@@ -42,6 +42,35 @@ describe('headers', () => {
     expect(parse('C D |]', HEADER.replace('M:4/4', 'M:2/4')).meter).toEqual({ num: 2, den: 4 });
   });
 
+  it('core_09.AC67 reads 2/2 (and C|), 3/8, 6/8, 9/8 and 12/8 with their whole bars', () => {
+    const bar = (meter: string, body: string) => {
+      const out = compilePiece({ abc: `X:1\nT:M\nM:${meter}\nL:1/8\nQ:1/4=100\nK:C\n${body}`, meta: JSON.stringify({ id: 'm', title: 'M', level: 7, status: 'draft', hands: ['RH'], phrases: [], source: 'test', license: 'CC0-1.0', generator: { kind: 'hand' } }) });
+      expect(out.diagnostics.filter((d) => d.severity === 'error')).toEqual([]);
+      return { meter: out.chart!.meterMap[0], bars: out.chart!.bars.map((b) => b.endTick - b.startTick) };
+    };
+    expect(bar('2/2', 'C4 D4 | E8 |]')).toEqual({ meter: { tick: 0, num: 2, den: 2 }, bars: [1920, 1920] });
+    expect(bar('C|', 'C4 D4 |]').meter).toEqual({ tick: 0, num: 2, den: 2 });
+    expect(bar('3/8', 'C D E | F3 |]')).toEqual({ meter: { tick: 0, num: 3, den: 8 }, bars: [720, 720] });
+    expect(bar('6/8', 'C D E F G A | c6 |]')).toEqual({ meter: { tick: 0, num: 6, den: 8 }, bars: [1440, 1440] });
+    expect(bar('9/8', 'C3 D3 E3 | F6- F3 |]')).toEqual({ meter: { tick: 0, num: 9, den: 8 }, bars: [2160, 2160] });
+    expect(bar('12/8', 'C3 D3 E3 F3 | G6- G6 |]')).toEqual({ meter: { tick: 0, num: 12, den: 8 }, bars: [2880, 2880] });
+  });
+
+  it('core_09.AC67 a pick-up of one eighth in 6/8 and a last bar that completes it', () => {
+    const header = HEADER.replace('M:4/4', 'M:6/8').replace('L:1/4', 'L:1/8');
+    expect(errors('G | C3 D3 | E5 |]', header)).toEqual([]);
+    expect(errors('G | C3 D3 | E3 |]', header)[0]).toMatchObject({ message: expect.stringContaining('the last bar needs 5 eighths, so the two make one 6/8 bar (it has 3)') });
+  });
+
+  it('core_09.AC67 counts a wrong bar in the meter\'s own note: eighths in x/8, halves in 2/2', () => {
+    expect(only('C D E F G A | B c d e f |]', HEADER.replace('M:4/4', 'M:6/8').replace('L:1/4', 'L:1/8'))).toMatchObject({ message: expect.stringContaining('bar 2 has 5 eighths but 6/8 needs 6') });
+    expect(only('C2 D2 | E2 |]', HEADER.replace('M:4/4', 'M:2/2'))).toMatchObject({ message: expect.stringContaining('bar 2 has 1 half but 2/2 needs 2') });
+  });
+
+  it('core_09.AC67 keeps a tempo given in dotted quarters as quarter beats a minute', () => {
+    expect(parse('C6 |]', HEADER.replace('M:4/4', 'M:6/8').replace('Q:1/4=100', 'Q:3/8=60')).bpm).toBe(90);
+  });
+
   it('uses the ABC default note length when L: is missing: an eighth for 4/4 and 3/4, a sixteenth for 2/4', () => {
     const noL = HEADER.replace('L:1/4\n', '');
     expect(durs('C D E F G A B c |]', noL)).toEqual(Array(8).fill(240));
@@ -54,7 +83,7 @@ describe('headers', () => {
   });
 
   it('refuses unsupported meters, keys and changes inside the piece, with the line', () => {
-    expect(only('C4 |]', HEADER.replace('M:4/4', 'M:6/8'))).toMatchObject({ line: 3, message: expect.stringContaining('meter "6/8" is not supported yet') });
+    expect(only('C4 |]', HEADER.replace('M:4/4', 'M:5/4'))).toMatchObject({ line: 3, message: expect.stringContaining('meter "5/4" is not supported yet (use 4/4, 3/4, 2/4, 2/2, 3/8, 6/8, 9/8, 12/8)') });
     expect(only('C4 |]', HEADER.replace('K:C', 'K:Dor'))).toMatchObject({ line: 6, message: expect.stringContaining('key "Dor" is not supported yet') });
     expect(only('C4 |]\nM:3/4\n')).toMatchObject({ line: 8, message: expect.stringContaining('meter changes') });
     expect(only('C4 |]\nK:G\n')).toMatchObject({ line: 8, message: expect.stringContaining('needs music after it') }); // core_09.AC56
@@ -152,9 +181,9 @@ describe('bars', () => {
 
   it('core_09.AC21 the pick-up and the last bar make one whole bar (d120)', () => {
     expect(errors('G | C D E F | G4 |]').map((e) => e.message)).toEqual([
-      expect.stringContaining('with a pick-up of 1 beats the last bar needs 3 beats, so the two make one 4/4 bar (it has 4)'),
+      expect.stringContaining('with a pick-up of 1 beat the last bar needs 3 beats, so the two make one 4/4 bar (it has 4)'),
       // a first bar short by mistake is named too, at its own bar line
-      expect.stringContaining('bar 1 has 1 beats: if it is not a pick-up, 4/4 needs 4'),
+      expect.stringContaining('bar 1 has 1 beat: if it is not a pick-up, 4/4 needs 4'),
     ]);
     expect(errors('C D E | C D E F | C D E F |]')[1]).toMatchObject({ column: 7, message: expect.stringContaining('bar 1 has 3 beats') });
     expect(errors('G | C D E F | G2 |]')[0]).toMatchObject({ message: expect.stringContaining('last bar needs 3 beats') });
@@ -261,6 +290,14 @@ describe('fingerings, chords and ties', () => {
     const list = items('C2 E2- | E2 C2 |]');
     const tied = list.flatMap((i) => (i.kind === 'notes' ? i.notes.filter((n) => n.tieNext).map((n) => n.midi) : []));
     expect(tied).toEqual([64]);
+  });
+
+  it('core_09.AC75 a tie inside a chord ties only its key, and that key must come again', () => {
+    const list = items('C2 [C-E]2 | [CG]2 C2 |]');
+    const tied = list.flatMap((i) => (i.kind === 'notes' ? i.notes.filter((n) => n.tieNext).map((n) => n.midi) : []));
+    expect(tied).toEqual([60]);
+    expect(errors('C2 [C-E]2 | [CG]2 C2 |]')).toEqual([]);
+    expect(only('C2 [CE-]2 | [CG]2 C2 |]')).toMatchObject({ message: expect.stringContaining('same pitch') });
   });
 
   it('core_09.AC11 a tie carries its accidental into the next bar', () => {

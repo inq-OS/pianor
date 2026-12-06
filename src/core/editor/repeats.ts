@@ -2,7 +2,7 @@
  * Repeats in the editor (core_09.AC20): a parent sets "repeat starts here" and "repeat ends here" on the selected bar.
  * Repeats are kept as written pairs of bars that never overlap, so the ABC and the chart are always valid. Pure.
  */
-import type { EditorPiece } from './model';
+import type { EditorPiece } from './model.ts';
 
 export type EditorRepeat = { startBar: number; endBar: number };
 

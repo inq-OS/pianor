@@ -1,6 +1,6 @@
-import { PORTRAIT_MAX } from '../../core/layout/room';
-import { fromAscii, type Bitmap } from '../ui/pixel/bitmap';
-import { C } from '../ui/pixel/palette';
+import { PORTRAIT_MAX } from '../../core/layout/room.ts';
+import { fromAscii, type Bitmap } from '../ui/pixel/bitmap.ts';
+import { C } from '../ui/pixel/palette.ts';
 
 const PORTRAIT_MIN = 16;
 

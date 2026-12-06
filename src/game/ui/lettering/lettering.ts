@@ -7,9 +7,10 @@ import { hasLetteringGlyph, letteringGlyph, SPACE, X_HEIGHT, type Hand, type Pt,
  * of the computer (d288), so the same letters come out on every machine.
  *
  * Two sets of one lettering, both broad-pen hands in the manner of the 1991 game's hand lettering:
- * - `front`, the page seen face on: a round upright uncial, as on its drawer labels, for books, menus and page numbers;
- * - `angled`, names written on the shared scroll, which rolls about 13 degrees: a spiky italic, as on its island
- *   scrolls, the line rising `SETS.angled.turn` degrees and the letters leaning `SETS.angled.lean` on it.
+ * - `front`, the page seen face on: a round upright uncial, as on the 1991 game's drawer labels, for book titles;
+ * - `angled`, names written on the shared scroll: a spiky italic, as on its island scrolls, the line rising
+ *   `SETS.angled.turn` degrees with the scroll's lines (`PARCHMENT_SCROLL_TURN`, measured on the painted sheet), the
+ *   letters leaning `SETS.angled.lean` on it and spread `SETS.angled.tracking` apart.
  */
 
 export type LetteringSet = 'front' | 'angled';
@@ -27,10 +28,13 @@ export interface Pen {
   readonly tip?: number;
 }
 
-/** Each set's hand and pen, its lean, and how much the hand lets each letter wander off the line. */
-export const SETS: Readonly<Record<LetteringSet, { hand: Hand; pen: Pen; lean: number; turn: number; wander: number }>> = {
-  front: { hand: 'uncial', pen: { width: 1.45, thickness: 0.16, angle: 22, taper: 0.7 }, lean: 0, turn: 0, wander: 0.25 },
-  angled: { hand: 'italic', pen: { width: 1.55, thickness: 0.16, angle: 32, taper: 1.1 }, lean: 28, turn: 13, wander: 0.6 },
+/**
+ * Each set's hand and pen, its lean, how many degrees its line rises, how much the hand lets each letter wander off the
+ * line, and the room added after each letter (`tracking`, in units: `X_HEIGHT` is 5), so names spread on a line with room.
+ */
+export const SETS: Readonly<Record<LetteringSet, { hand: Hand; pen: Pen; lean: number; turn: number; wander: number; tracking: number }>> = {
+  front: { hand: 'uncial', pen: { width: 1.45, thickness: 0.16, angle: 22, taper: 0.7 }, lean: 0, turn: 0, wander: 0.25, tracking: 0 },
+  angled: { hand: 'italic', pen: { width: 1.55, thickness: 0.16, angle: 32, taper: 1.1 }, lean: 28, turn: 8, wander: 0.6, tracking: 2 },
 };
 
 /**
@@ -60,10 +64,6 @@ export interface LetteringOptions {
   readonly ink: Ink;
   /** Capitals throughout, the first letter of each word full height and the rest smaller (`SMALL_CAPS`). */
   readonly caps?: boolean;
-  /** How many degrees the line rises, where it is written on a sheet turned otherwise than the set's own (`SETS`). */
-  readonly turn?: number;
-  /** Room added after each letter, in units (`X_HEIGHT` is 5): letters spread out on a line with room to spare. */
-  readonly tracking?: number;
 }
 
 export interface LetteringPicture {
@@ -90,7 +90,7 @@ export const SMALL_CAPS = 0.72;
 
 /** The characters `text` is written with and the size of each: every one full size, or in capitals (a word's first
  * letter full height, the rest `SMALL_CAPS`). */
-function sized(text: string, caps: boolean): { ch: string; size: number }[] {
+export function sized(text: string, caps: boolean): { ch: string; size: number }[] {
   if (!caps) return [...text].map((ch) => ({ ch, size: 1 }));
   let first = true;
   return [...text.toUpperCase()].map((ch) => {
@@ -103,15 +103,16 @@ function sized(text: string, caps: boolean): { ch: string; size: number }[] {
 }
 
 /** How far the pen moves for `text` in `set`, in units (multiply by `xHeight / X_HEIGHT` for pixels on the line). */
-export function letteringAdvance(text: string, set: LetteringSet = 'angled', caps = false, tracking = 0): number {
+export function letteringAdvance(text: string, set: LetteringSet = 'angled', caps = false): number {
+  const { tracking } = SETS[set];
   let x = 0;
   for (const { ch, size } of sized(text, caps)) x += size * (ch === ' ' ? SPACE : (letteringGlyph(ch, SETS[set].hand)?.advance ?? SPACE)) + tracking;
   return x;
 }
 
 /** The strokes of `text` in `set`, placed along the line. */
-function placed(text: string, set: LetteringSet, caps = false, tracking = 0): Stroke[] {
-  const { hand, wander } = SETS[set];
+function placed(text: string, set: LetteringSet, caps = false): Stroke[] {
+  const { hand, wander, tracking } = SETS[set];
   const out: Stroke[] = [];
   let x = 0,
     i = 0;
@@ -139,13 +140,13 @@ function setTransform(lean: number, turn: number): (p: Pt) => Pt {
 }
 
 /** The coverage of `text` (0 to 1 per pixel), with where its line starts and ends, before it is painted. */
-export function letteringCoverage(text: string, opts: Pick<LetteringOptions, 'set' | 'xHeight' | 'caps' | 'turn' | 'tracking'>, margin = 0): Coverage {
+export function letteringCoverage(text: string, opts: Pick<LetteringOptions, 'set' | 'xHeight' | 'caps'>, margin = 0): Coverage {
   const set = SETS[opts.set];
-  return strokeCoverage(placed(text, opts.set, opts.caps, opts.tracking), {
+  return strokeCoverage(placed(text, opts.set, opts.caps), {
     unit: opts.xHeight / X_HEIGHT,
     pen: set.pen,
-    turn: setTransform(set.lean, opts.turn ?? set.turn),
-    endUnits: [letteringAdvance(text, opts.set, opts.caps, opts.tracking), 0],
+    turn: setTransform(set.lean, set.turn),
+    endUnits: [letteringAdvance(text, opts.set, opts.caps), 0],
     margin,
   });
 }
@@ -153,11 +154,11 @@ export function letteringCoverage(text: string, opts: Pick<LetteringOptions, 'se
 /** `text` in the display lettering, painted, as an RGBA picture with a clear background. */
 export function renderLettering(text: string, opts: LetteringOptions): LetteringPicture {
   const set = SETS[opts.set];
-  return paintStrokes(placed(text, opts.set, opts.caps, opts.tracking), {
+  return paintStrokes(placed(text, opts.set, opts.caps), {
     unit: opts.xHeight / X_HEIGHT,
     pen: set.pen,
-    turn: setTransform(set.lean, opts.turn ?? set.turn),
-    endUnits: [letteringAdvance(text, opts.set, opts.caps, opts.tracking), 0],
+    turn: setTransform(set.lean, set.turn),
+    endUnits: [letteringAdvance(text, opts.set, opts.caps), 0],
     ink: opts.ink,
   });
 }
@@ -301,8 +302,8 @@ export function layered(
  * end swells from a point (the pen put down or lifted off); an end that meets another stroke's end is joined at full width. */
 function penShapes(strokes: readonly Stroke[], pen: Pen, turn: (p: Pt) => Pt, step: number): Pt[][] {
   const a = (pen.angle * Math.PI) / 180;
-  const nib = (p: Pt, f: number): Pt[] => {
-    if (pen.round) {
+  const nib = (p: Pt, f: number, round = pen.round === true): Pt[] => {
+    if (round) {
       const r = (pen.width * f) / 2;
       return Array.from({ length: 10 }, (_, j) => [p[0] + r * Math.cos((j * Math.PI) / 5), p[1] + r * Math.sin((j * Math.PI) / 5)] as Pt);
     }
@@ -328,7 +329,7 @@ function penShapes(strokes: readonly Stroke[], pen: Pen, turn: (p: Pt) => Pt, st
   for (const stroke of strokes) {
     const pts = sample(stroke, step);
     if (pts.length === 1) {
-      shapes.push(hull(nib(pts[0]!, 1).map(turn)));
+      shapes.push(hull(nib(pts[0]!, stroke.weight ?? 1, stroke.round).map(turn)));
       continue;
     }
     const mode = stroke.taper ?? 'both';
@@ -344,7 +345,7 @@ function penShapes(strokes: readonly Stroke[], pen: Pen, turn: (p: Pt) => Pt, st
     const total = run[run.length - 1]!;
     const w = stroke.weight ?? 1;
     const f = (i: number) => w * Math.min(tin ? swell(run[i]!) : 1, tout ? swell(total - run[i]!) : 1);
-    for (let i = 0; i < pts.length - 1; i++) shapes.push(hull([...nib(pts[i]!, f(i)), ...nib(pts[i + 1]!, f(i + 1))].map(turn)));
+    for (let i = 0; i < pts.length - 1; i++) shapes.push(hull([...nib(pts[i]!, f(i), stroke.round), ...nib(pts[i + 1]!, f(i + 1), stroke.round)].map(turn)));
   }
   return shapes;
 }

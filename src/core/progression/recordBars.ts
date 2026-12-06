@@ -1,6 +1,7 @@
 import { msToTick, tickToMs, type Chart } from '../chart';
-import type { BarCompleted, CorrectNoteJudged, JudgeEvent, NoteMissed } from '../judge';
-import { MAX_BAR_PLAYS_PER_PIECE, type BarMiss, type BarPlay, type HandBar, type PracticeLog } from './practiceLog';
+import type { BarCompleted, CorrectNoteJudged, JudgeEvent, NoteMissed, WrongNoteJudged } from '../judge';
+import { barRuns, summarize } from './playRuns';
+import { MAX_BAR_PLAYS_PER_PIECE, MAX_PLAY_SUMMARIES_PER_PIECE, type BarMiss, type BarPlay, type BarReasons, type HandBar, type PlaySummary, type PracticeLog } from './practiceLog';
 
 /** What a play is, for the bar plays it makes (core_10). */
 export interface BarPlayInfo {
@@ -32,17 +33,29 @@ type NoteEvent = CorrectNoteJudged | NoteMissed;
 export function barPlaysFromEvents(events: readonly JudgeEvent[], chart: Chart, info: BarPlayInfo): BarPlay[] {
   const plays: BarPlay[] = [];
   let pending: NoteEvent[] = [];
+  let wrongs: WrongNoteJudged[] = [];
 
   for (const event of events) {
     if (event.type === 'NoteMissed' || (event.type === 'NoteJudged' && event.verdict === 'correct')) {
       pending.push(event);
+    } else if (event.type === 'NoteJudged') {
+      wrongs.push(event);
     } else if (event.type === 'BarCompleted') {
-      plays.push(barPlayOf(event, pending, chart, info));
+      const reasons = reasonsOf(wrongs, event.result.bar);
+      plays.push({ ...barPlayOf(event, pending, chart, info), ...(reasons ? { reasons } : {}) });
       // Notes of this bar and of earlier bars are used up; the rest belong to later bars.
       pending = pending.filter((note) => note.bar > event.result.bar);
+      wrongs = wrongs.filter((wrong) => wrong.bar > event.result.bar);
     }
   }
   return plays;
+}
+
+/** The wrong keys of bar `bar` (of the played chart) by their reason (core_14 slice 2); undefined with none. */
+export function reasonsOf(wrongs: readonly WrongNoteJudged[], bar: number): BarReasons | undefined {
+  const counts: { -readonly [K in keyof BarReasons]: number } = {};
+  for (const w of wrongs) if (w.bar === bar) counts[w.reason] = (counts[w.reason] ?? 0) + 1;
+  return Object.keys(counts).length > 0 ? counts : undefined;
 }
 
 const isMiss = (e: NoteEvent): e is MissEvent => e.type === 'NoteMissed' || !e.firstTry;
@@ -50,7 +63,7 @@ const isMiss = (e: NoteEvent): e is MissEvent => e.type === 'NoteMissed' || !e.f
 /**
  * The bar's notes per hand (core_12.AC2), by the hand of each note's track. In Tempo mode also the notes on time and the
  * onset deviation of every note pressed in time, turned from played milliseconds into ticks at the written tempo (the
- * played clock runs at `tempoPercent`), rounded to whole ticks.
+ * played clock runs at `tempoPercent`), rounded to whole ticks. In Wait mode the interval error of each step's first key.
  */
 function handsOf(notes: readonly NoteEvent[], chart: Chart, info: BarPlayInfo): NonNullable<BarPlay['hands']> {
   const hands: { LH?: HandBar; RH?: HandBar } = {};
@@ -67,17 +80,25 @@ function handsOf(notes: readonly NoteEvent[], chart: Chart, info: BarPlayInfo): 
     const timing = e.type === 'NoteJudged' ? e.timing : undefined;
     let onTime = h.onTime;
     let onsets = h.onsets;
+    let intervals = h.intervals;
     if (info.mode === 'tempo' && timing !== undefined && onsets !== undefined) {
       const at = tickToMs(chart.tempoMap, note.tick, chart.ppq);
       const ticks = Math.round(msToTick(chart.tempoMap, at + timing.errorMs * speed, chart.ppq) - note.tick);
       onsets = { n: onsets.n + 1, sum: onsets.sum + ticks, sumSq: onsets.sumSq + ticks * ticks };
       if (timing.verdict === 'on-time') onTime = (onTime ?? 0) + 1;
     }
+    // Wait mode (d069.3): the judge's interval error of the step's first key, kept per hand in whole milliseconds
+    if (info.mode === 'wait' && e.type === 'NoteJudged' && e.intervalErrorMs !== null) {
+      const ms = Math.round(e.intervalErrorMs);
+      const was = intervals ?? { n: 0, sum: 0, sumSq: 0 };
+      intervals = { n: was.n + 1, sum: was.sum + ms, sumSq: was.sumSq + ms * ms };
+    }
     hands[hand] = {
       notes: h.notes + 1,
       firstTry: h.firstTry + (isMiss(e) ? 0 : 1),
       ...(onTime !== undefined ? { onTime } : {}),
       ...(onsets !== undefined ? { onsets } : {}),
+      ...(intervals !== undefined ? { intervals } : {}),
     };
   }
   return hands;
@@ -119,18 +140,43 @@ function barPlayOf(event: BarCompleted, pending: readonly NoteEvent[], chart: Ch
 
 /**
  * The log with `plays` added at the end. Returns a new log and never changes the given one. Then each piece keeps only its
- * newest `MAX_BAR_PLAYS_PER_PIECE` plays (the oldest go first); the order of what is kept is unchanged.
+ * newest `MAX_BAR_PLAYS_PER_PIECE` plays (the oldest go first); the order of what is kept is unchanged. A run of bars that began
+ * at the first bar and loses its first bar to the cap is kept as one play summary first (`wholePlays`, core_12), at most
+ * `MAX_PLAY_SUMMARIES_PER_PIECE` per piece, so the evaluator never loses a whole play to the cap.
  */
 export function appendBarPlays(log: PracticeLog, plays: readonly BarPlay[]): PracticeLog {
   const all = [...log.bars, ...plays];
-  const kept: BarPlay[] = [];
+  const kept = new Set<BarPlay>();
   const keptPerPiece = new Map<string, number>();
   for (let i = all.length - 1; i >= 0; i--) {
     const play = all[i]!;
     const count = keptPerPiece.get(play.pieceId) ?? 0;
     if (count >= MAX_BAR_PLAYS_PER_PIECE) continue;
     keptPerPiece.set(play.pieceId, count + 1);
-    kept.push(play);
+    kept.add(play);
   }
-  return { bars: kept.reverse() };
+  const dropped = new Set(all.filter((play) => !kept.has(play)).map((play) => play.pieceId));
+  const summaries: PlaySummary[] = [];
+  for (const piece of dropped) {
+    for (const run of barRuns(all, piece)) {
+      if (!kept.has(run.bars[0]!) && run.bars[0]!.bar === 0) summaries.push(summarize(run));
+    }
+  }
+  const bars = all.filter((play) => kept.has(play));
+  if (summaries.length === 0 && log.wholePlays === undefined) return { bars };
+  return { bars, wholePlays: capSummaries([...(log.wholePlays ?? []), ...summaries]) };
+}
+
+/** The newest `MAX_PLAY_SUMMARIES_PER_PIECE` summaries of each piece, in the order they were kept. */
+function capSummaries(summaries: readonly PlaySummary[]): PlaySummary[] {
+  const keptPerPiece = new Map<string, number>();
+  const kept: PlaySummary[] = [];
+  for (let i = summaries.length - 1; i >= 0; i--) {
+    const s = summaries[i]!;
+    const count = keptPerPiece.get(s.pieceId) ?? 0;
+    if (count >= MAX_PLAY_SUMMARIES_PER_PIECE) continue;
+    keptPerPiece.set(s.pieceId, count + 1);
+    kept.push(s);
+  }
+  return kept.reverse();
 }

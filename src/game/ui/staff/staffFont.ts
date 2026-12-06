@@ -1,7 +1,8 @@
 /**
  * The font of the text on and around the staff (note names, fingers, dynamics, section letters, the piece maker's ghost
  * letter): JetBrains Mono Bold, shipped with the game (SIL OFL, `public/assets/jetbrains-mono/`), so no computer draws it in
- * a font of its own (d288). Every other text is the pixel font. `monospace` is only the fallback while nothing has loaded.
+ * a font of its own (d288), and the words of the application layer (`SharpText`, d338); the adventure's words are the pixel font.
+ * `monospace` is only the fallback while nothing has loaded.
  */
 export const STAFF_FONT = '"Pianor Mono", monospace';
 

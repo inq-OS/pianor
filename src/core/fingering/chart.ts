@@ -2,10 +2,10 @@
  * Fingering on a compiled chart (ft_1_30): each play track with a hand is searched on its own, so the linter can compare a
  * written finger with the best one and the difficulty estimator can read the hand's cost per note. Pure.
  */
-import { noteName, type Chart, type LevelDefinition } from '../chart';
-import type { Finger, FingerHand } from './costs';
-import { bestFingering, type FingerSlice } from './search';
-import { handSlices, type HandSlices } from './slices';
+import { noteName, type Chart, type LevelDefinition } from '../chart/index.ts';
+import type { Finger, FingerHand } from './costs.ts';
+import { bestFingering, type FingerSlice } from './search.ts';
+import { handSlices, type HandSlices } from './slices.ts';
 
 export interface ChartHand {
   track: string;

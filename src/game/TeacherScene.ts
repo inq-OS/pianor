@@ -4,18 +4,22 @@ import type { Medal, PieceStatus, StatusColour } from '../core/curriculum/play';
 import { clipToWidth } from '../core/text/clip';
 import type { Curriculum, CurriculumPiece } from '../core/curriculum/curriculum';
 import { pieceTitle } from '../core/text/pieceTitle';
+import { language } from '../core/text/language';
 import { t } from '../core/text/strings';
+import { markStudioOpen } from '../studio/gate';
 import { EMPTY_PRACTICE_LOG } from '../core/progression';
 import { dayString } from '../io/teacher/teacherDesk';
 import { teacherStatuses } from './teacher/teacherStatuses';
 import { guardTeacher } from './adminGuard';
 import { contextOf } from './context';
 import { giving } from './teacher/giving';
+import { keyLightsOnDevice } from './keyLightsOnDevice';
 import { startScene } from './scenes';
-import { drawnText, measure } from './ui/pixel/font';
 import { C } from './ui/pixel/palette';
 import { inkDot, inkRing, RING_PAD } from './ui/pixel/paint/register';
 import { PixelScene, type ToolbarItem } from './ui/pixel/PixelScene';
+import { ICONS } from './ui/pixel/iconArt';
+import { TOOL_ICONS } from './ui/pixel/toolArt';
 import { LOCK } from './ui/pixel/sprites';
 
 /** Which player the teacher is looking at, and the page of their list. */
@@ -48,7 +52,6 @@ const SWATCH_COLOUR: Readonly<Record<StatusColour, number>> = { purple: C.purple
 
 /** A number of a status, or a dash when there is none yet. */
 const shown = (value: number | null): string => (value === null ? '-' : String(Math.round(value)));
-const width = (value: string): number => measure(drawnText(value));
 
 /**
  * The teacher's screen behind the academic hat (ft_1_26): the players down the left, and the chosen player's
@@ -67,6 +70,8 @@ export class TeacherScene extends PixelScene {
   /** No player here (d088): the toolbar shows no name, rank, XP or settings. */
   protected override toolbarPlayer = false;
   protected override keyboardNavigation = true;
+  /** An administrative screen: the application layer, its words and icons sharp (d338). */
+  protected override sharpText = true;
   private player = '';
   private page = 0;
   /** The chosen player's curriculum and its statuses, most urgent first; null while they are read (or when they cannot be). */
@@ -116,6 +121,10 @@ export class TeacherScene extends PixelScene {
     const book = this.register();
     const { left } = book;
     let below = this.drawPlayers(this.registerTitle(left, book.top, t('teacher.title')), left);
+    // the lesson studio, for every player at once, at the head of the right page (the toolbar holds the player's pages, ft_1_43 rule 2)
+    const studio = t('teacher.studio');
+    const studioWidth = this.textWidth(studio) + 12;
+    this.button({ x: book.right.x + book.right.w - studioWidth / 2, y: book.top + 6, width: studioWidth, height: REGISTER.row - 2, look: 'ink', inkBox: true, label: studio, labelWidth: studioWidth - 6, onClick: () => this.openStudio() });
     below = this.drawGiving(below, left);
     if (this.failed) this.label(left.x, below, t('admin.failed'), C.dim, { maxWidth: left.w });
     const { statuses, curriculum } = this;
@@ -138,18 +147,18 @@ export class TeacherScene extends PixelScene {
     const lines = slice.paged ? fit.paged : fit.single;
     const rules = Array.from({ length: lines + 1 }, (_, i) => first + i * REGISTER.row - 2);
     // the red margin runs between the status dots and the names, clear of both
-    this.ruling(book, rules, [at.deadline - COLUMN.rule, ...at.rules, at.end + COLUMN.rule - 1], at.piece - 2, below, first + lines * REGISTER.row - 2);
+    this.ruling(book, rules, [at.deadline - COLUMN.rule, ...at.rules, at.end + COLUMN.rule - 1], below, first + lines * REGISTER.row - 2);
     rows.forEach(({ status, cells }, i) => {
       const y = first + i * REGISTER.row;
       this.fineImage((left.x - 1) * 2, y * 2, inkDot(SWATCH_COLOUR[status.colour], DOT.fine));
       const room = at.deadline - at.piece - NAME_ROOM - (status.medal ? MEDAL.cells : 0);
-      const name = clipToWidth(cells.piece, room, width);
+      const name = clipToWidth(cells.piece, room, (v) => this.textWidth(v));
       // the piece's name opens it for setting (ft_1_26.AC3)
       this.button({
-        x: at.piece - INK_INDENT + (room + INK_INDENT) / 2, y: y + 4, width: room + INK_INDENT, height: REGISTER.row - 2, look: 'ink', align: 'left',
+        x: at.piece - INK_INDENT + (room + INK_INDENT) / 2, y: y + 4, width: room + INK_INDENT, height: REGISTER.row + 2, look: 'ink', align: 'left',
         label: name, labelWidth: room, onClick: () => startScene(this, 'teacherPiece', { player: this.player, piece: status.piece }),
       });
-      if (status.medal) this.fineImage((at.piece + width(name) + 3) * 2, y * 2 + 1, inkDot(MEDAL_COLOUR[status.medal], MEDAL.fine));
+      if (status.medal) this.fineImage((at.piece + this.textWidth(name) + 3) * 2, y * 2 + 1, inkDot(MEDAL_COLOUR[status.medal], MEDAL.fine));
       this.label(at.deadline, y, cells.deadline, C.ink);
       for (const key of MARKS) this.label(at[key], y, cells[key], key === 'delta' && cells.delta.startsWith('-') && cells.delta !== '-' ? C.redDark : C.ink);
     });
@@ -162,7 +171,7 @@ export class TeacherScene extends PixelScene {
     const chart = given ? contextOf(this).pieces.find(given)?.chart : undefined;
     if (!given || !chart || this.curriculum === null) return top;
     const name = contextOf(this).profiles.profiles.find((p) => p.id === this.player)?.name ?? '';
-    const clip = (v: string) => clipToWidth(v, page.w, (x) => measure(drawnText(x)));
+    const clip = (v: string) => clipToWidth(v, page.w, (x) => this.textWidth(x));
     // the piece's name on a line of its own, then what to do with it: the name is never cut to make room for the buttons
     this.label(page.x, top + 2, clip(t('teacher.give.piece', { title: pieceTitle(chart) })), C.ink, { maxWidth: page.w });
     const y = top + REGISTER.row + 2;
@@ -179,15 +188,15 @@ export class TeacherScene extends PixelScene {
         this.redraw();
       }],
     ];
-    if (on) x = page.x + Math.min(page.w - 60, measure(drawnText(t('teacher.give.already', { name }))) + 16);
+    if (on) x = page.x + Math.min(page.w - 60, this.textWidth(t('teacher.give.already', { name })) + 16);
     for (const [label, onClick] of buttons) {
-      const width = Math.min(page.w, measure(drawnText(label)) + 12);
+      const width = Math.min(page.w, this.textWidth(label) + 12);
       // a button that would run off the page goes on the next line
       if (x > page.x && x + width > page.x + page.w) {
         x = page.x;
         row += REGISTER.row;
       }
-      this.button({ x: x + width / 2, y: row + 4, width, height: REGISTER.row - 2, look: 'ink', inkBox: true, label: clipToWidth(label, width - 6, (v) => measure(drawnText(v))), labelWidth: width - 6, onClick });
+      this.button({ x: x + width / 2, y: row + 4, width, height: REGISTER.row - 2, look: 'ink', inkBox: true, label, labelWidth: width - 6, onClick });
       x += width + 12;
     }
     return row + REGISTER.row + 2;
@@ -197,7 +206,7 @@ export class TeacherScene extends PixelScene {
   private drawPlayers(top: number, page: { x: number; w: number }): number {
     const { profiles } = contextOf(this);
     const players = profiles.profiles;
-    const widths = players.map((p) => width(p.name));
+    const widths = players.map((p) => this.textWidth(p.name));
     const flow = flowLine(widths, page.w, NAME.gap);
     players.forEach((player, i) => {
       const { x, line } = flow[i]!;
@@ -205,7 +214,7 @@ export class TeacherScene extends PixelScene {
       const chosen = player.id === this.player;
       if (chosen) this.fineImage(left * 2 - RING_PAD - 4, y * 2 - RING_PAD - 1, inkRing(widths[i]! * 2 + 8, (NAME.h - 2) * 2));
       this.button({
-        x: left + widths[i]! / 2, y: y + 4, width: widths[i]! + 4, height: NAME.h - 1, look: 'ink', label: player.name,
+        x: left + widths[i]! / 2, y: y + 4, width: widths[i]! + 4, height: REGISTER.row + 2, look: 'ink', label: player.name,
         onClick: () => startScene(this, 'teacher', { player: player.id }),
       }).setActive(chosen);
     });
@@ -219,7 +228,7 @@ export class TeacherScene extends PixelScene {
    * words stay clear of it when the room narrows to fit the page.
    */
   private columnsOf(book: RegisterLayout, rows: readonly Record<Column, string>[]): Record<Column, number> & { end: number; rules: number[] } {
-    const widest = (key: Exclude<Column, 'piece'>) => Math.max(width(t(`teacher.col.${key}` as const)), ...rows.map((r) => width(r[key])));
+    const widest = (key: Exclude<Column, 'piece'>) => Math.max(this.textWidth(t(`teacher.col.${key}` as const)), ...rows.map((r) => this.textWidth(r[key])));
     const widths = MARKS.map((key) => widest(key));
     const placed = placeColumns(widths, book.right.w - COLUMN.rule, COLUMN.gap);
     const xs = placed.x.map((x) => book.right.x + x);
@@ -229,18 +238,36 @@ export class TeacherScene extends PixelScene {
     return at;
   }
 
+  /** The lesson studio in a new tab of this browser, marked as opened through the teacher's gate (ft_1_43.AC1; the new tab copies the mark). */
+  private openStudio(): void {
+    markStudioOpen(sessionStorage, Date.now());
+    window.open(`${new URL('studio.html', contextOf(this).flags.pageBase).href}?lang=${language()}`, '_blank');
+  }
+
   /** Adding a piece (ft_1_26.AC3), her own password, and the lock (ft_1_07.AC8's lock, for her screen): the lock closes it and returns to the main menu. */
   protected override toolbarItems(): ToolbarItem[] {
     const { teacher } = contextOf(this);
     return [
-      { label: t('teacher.add'), disabled: this.curriculum === null, onClick: () => startScene(this, 'teacherPiece', { player: this.player }) },
+      { label: t('teacher.add'), icon: TOOL_ICONS.add, disabled: this.curriculum === null, onClick: () => startScene(this, 'teacherPiece', { player: this.player }) },
       // when she comes to test: the weekly days, the time, a test ordered for later (ft_1_26.AC9)
-      { label: t('teacher.tests'), disabled: this.curriculum === null, onClick: () => startScene(this, 'teacherTests', { player: this.player }) },
+      { label: t('teacher.tests'), icon: TOOL_ICONS.tick, disabled: this.curriculum === null, onClick: () => startScene(this, 'teacherTests', { player: this.player }) },
+      // the plans given to this player, and a shipped plan to give, with its road shown first (core_16 rule 6)
+      { label: t('teacher.plans'), icon: TOOL_ICONS.steps, disabled: this.curriculum === null, onClick: () => startScene(this, 'teacherPlans', { player: this.player }) },
+      // per topic of the player's plans: the rung, the last results and a mark for what the game cannot hear (ft_1_43 rule 6)
+      { label: t('teacher.marks'), icon: TOOL_ICONS.scoreNumber, onClick: () => startScene(this, 'teacherMarks', { player: this.player }) },
+      // the teacher's own recall cards for the player, Kiur asks them as the lessons' (core_15 rule 1)
+      { label: t('teacher.cards'), icon: TOOL_ICONS.orderBook, onClick: () => startScene(this, 'teacherCards', { player: this.player }) },
+      // a radar of what the player can do, estimated from what the save counts (ft_1_47)
+      { label: t('teacher.skills'), icon: TOOL_ICONS.learnGraph, onClick: () => startScene(this, 'teacherSkills', { player: this.player }) },
       // a snippet mission for this player, sent as a list of its own (ft_Y_21, d318)
-      { label: t('teacher.snippet'), onClick: () => startScene(this, 'teacherSnippet', { player: this.player }) },
+      { label: t('teacher.snippet'), icon: TOOL_ICONS.section, onClick: () => startScene(this, 'teacherSnippet', { player: this.player }) },
       // the characters for this player: on, days, how often, piece, neediness; the wanderers sent (ft_1_37)
-      { label: t('teacher.cast'), disabled: this.curriculum === null, onClick: () => startScene(this, 'teacherCast', { player: this.player }) },
-      { label: t('teacher.password'), onClick: () => startScene(this, 'teacherPassword') },
+      { label: t('teacher.cast'), icon: TOOL_ICONS.head, disabled: this.curriculum === null, onClick: () => startScene(this, 'teacherCast', { player: this.player }) },
+      // the key-light policy for this player's teaching runs (ft_Y_06 rule 6), only where the device lights keys (rule 8)
+      ...(keyLightsOnDevice(contextOf(this))
+        ? [{ label: t('teacher.keys'), icon: TOOL_ICONS.keyLight, disabled: this.curriculum === null, onClick: () => startScene(this, 'teacherKeyLights', { player: this.player }) }]
+        : []),
+      { label: t('teacher.password'), icon: ICONS.admin, onClick: () => startScene(this, 'teacherPassword') },
       { label: t('admin.lock'), icon: LOCK, iconOnly: true, tooltip: t('admin.lock'), onClick: () => { teacher.lock.lock(); giving.piece = null; startScene(this, 'profiles'); } },
     ];
   }

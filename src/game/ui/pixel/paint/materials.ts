@@ -1,6 +1,6 @@
-import { fbm, hash2, noise2 } from './noise';
-import type { Dab, Material } from './trace';
-import { smoothstep as step } from './ease';
+import { fbm, hash2, noise2 } from './noise.ts';
+import type { Dab, Material } from './trace.ts';
+import { smoothstep as step } from './ease.ts';
 
 /** Painted surfaces: each gives a point its own colour, in metres on the thing's skin, before any light. */
 

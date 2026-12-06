@@ -1,8 +1,8 @@
-import { PPQ, spellingToMidi, type Spelling } from '../chart';
-import { keyAlters } from '../chart/key';
-import { isDynamic, type Dynamic } from '../chart/dynamics';
-import { ABC_ORNAMENTS, neighbourLetter, usesLower, usesUpper, type OrnamentKind } from '../chart/ornaments';
-import { MAX_GRACE_GROUP } from '../chart/schema';
+import { METERS, PPQ, inMeterNotes, meterName, meterNotes, spellingToMidi, type Meter, type Spelling } from '../chart/index.ts';
+import { keyAlters } from '../chart/key.ts';
+import { isDynamic, type Dynamic } from '../chart/dynamics.ts';
+import { ABC_ORNAMENTS, neighbourLetter, usesLower, usesUpper, type OrnamentKind } from '../chart/ornaments.ts';
+import { MAX_GRACE_GROUP } from '../chart/schema.ts';
 
 /** Key signatures by name, for K: lines. Major keys: C G D A E B F# C# F Bb Eb Ab Db Gb Cb. */
 const MAJOR_KEYS: Record<string, number> = { C: 0, G: 1, D: 2, A: 3, E: 4, B: 5, 'F#': 6, 'C#': 7, F: -1, Bb: -2, Eb: -3, Ab: -4, Db: -5, Gb: -6, Cb: -7 };
@@ -25,7 +25,7 @@ const readAccidental = (s: string, from: number): { alter: number | undefined; n
   if (s[from] === '=') return { alter: 0, next: from + 1 };
   return { alter: undefined, next: from };
 };
-import type { Diagnostic } from './diagnostics';
+import type { Diagnostic } from './diagnostics.ts';
 
 /**
  * A strict reader for the beginner subset of ABC notation (docs/authoring/au02-abc-subset.md).
@@ -34,7 +34,8 @@ import type { Diagnostic } from './diagnostics';
  * It turns text into notes and rests on a tick timeline; checking against a level is the linter's job.
  */
 
-export const SUPPORTED_METERS = ['4/4', '3/4', '2/4'] as const;
+/** The meters the compiler reads (d332), by name. */
+export const SUPPORTED_METERS: readonly string[] = METERS.map(meterName);
 const WHOLE_NOTE_TICKS = PPQ * 4;
 
 export interface AbcNote {
@@ -536,6 +537,11 @@ class MusicLine {
           lengthInChord = true;
           while (/[0-9/]/.test(s[this.i] ?? '')) this.i++;
         }
+        // `[C-EG]`: a tie on one key of the chord only, the keys that repeat in the next chord (core_09.AC75)
+        if (s[this.i] === '-') {
+          this.i++;
+          note.tieNext = true;
+        }
         if (notes.some((n) => n.midi === note.midi)) this.error(column, 'the same note appears twice in the chord');
         notes.push(note);
       }
@@ -705,8 +711,10 @@ class MusicLine {
     if (s[this.i] === '-') {
       this.i++;
       for (const n of notes) n.tieNext = true;
-      tie = { midis: notes.map((n) => n.midi), pitches: notes.map((n) => `${n.spelling.step}${n.spelling.octave}`), line, column: this.i };
     }
+    // a tie after the chord ties every key; one inside it only its own key (core_09.AC75)
+    const tied = notes.filter((n) => n.tieNext);
+    if (tied.length > 0) tie = { midis: tied.map((n) => n.midi), pitches: tied.map((n) => `${n.spelling.step}${n.spelling.octave}`), line, column: this.i };
     if (dur === null) {
       voice.barErrored = true;
       return;
@@ -726,7 +734,7 @@ class MusicLine {
 
   /**
    * The sign on a single note with its neighbours (core_09.AC60, d306): the letter a step above or below, with the alter
-   * the key and the bar's accidentals give it. Refused on the second note of a tie. AX-3 provisional: TODO(architect, R2) in core_09:
+   * the key and the bar's accidentals give it. Refused on the second note of a tie. AX-3 provisional: TODO(R2) in core_09:
    * an accidental written over the sign (a turn with a sharp below) is not in the subset yet.
    */
   private ornamentOn(mark: OrnamentMark, notes: AbcNote[]): AbcOrnament | undefined {
@@ -829,8 +837,8 @@ export function parseAbc(text: string, file = 'piece.abc'): ParsedAbc {
 
   const readMeterField = (value: string, line: number, column: number): void => {
     if (keySeen) return error(line, column, 'meter changes inside the piece are not supported');
-    const normalised = value === 'C' ? '4/4' : value;
-    if (!(SUPPORTED_METERS as readonly string[]).includes(normalised)) {
+    const normalised = value === 'C' ? '4/4' : value === 'C|' ? '2/2' : value;
+    if (!SUPPORTED_METERS.includes(normalised)) {
       meterBroken = true;
       return error(line, column, `meter "${value}" is not supported yet (use ${SUPPORTED_METERS.join(', ')})`);
     }
@@ -1126,7 +1134,7 @@ export function parseAbc(text: string, file = 'piece.abc'): ParsedAbc {
     if (voice.tick !== voice.barStart || voice.layer === 2) closeBar(voice, lastLine, 1);
     dropVoiceTwo(voice);
     checkUnisons(voice, error);
-    if (meter) checkBarLengths(voice, barTicks, `${meter.num}/${meter.den}`, error); // no meter: already reported, no music was read
+    if (meter) checkBarLengths(voice, barTicks, meter, error); // no meter: already reported, no music was read
     if (voice.pendingTie) error(voice.pendingTie.line, voice.pendingTie.column, 'a tie must join two notes of the same pitch');
     if (voice.repeatOpen !== null) error(lastLine, 1, `the repeat that starts at bar ${voice.repeatOpen + 1} needs a :| where it ends`);
     if (voice.awaitSecond) error(voice.awaitSecond.line, voice.awaitSecond.column, 'a first ending needs a second ending (:|2) right after its :|');
@@ -1195,19 +1203,22 @@ function checkUnisons(voice: VoiceState, error: (line: number, column: number, m
  * d120: the first bar may be a short pick-up, and then the last bar holds the rest of
  * that whole bar; without a pick-up every bar, the last too, is whole. Sets `voice.pickup`.
  */
-function checkBarLengths(voice: VoiceState, barTicks: number, meter: string, error: (line: number, column: number, message: string) => void): void {
+function checkBarLengths(voice: VoiceState, barTicks: number, meter: Meter, error: (line: number, column: number, message: string) => void): void {
   const pickupBar = voice.shortBars.find((sb) => sb.bar === 0 && voice.bars > 1);
   if (pickupBar) voice.pickup = pickupBar.filled;
   const lastIndex = voice.bars - 1;
+  // counted in the time signature's own note: beats (quarters) in x/4, eighths in x/8, halves in 2/2 (core_09.AC67)
+  const name = meterName(meter);
+  const needs = meterNotes(barTicks, meter);
   for (const sb of voice.shortBars) {
     if (sb === pickupBar || (sb.bar === lastIndex && voice.pickup > 0)) continue;
-    error(sb.line, sb.column, `bar ${sb.bar + 1} has ${sb.filled / PPQ} beats but ${meter} needs ${barTicks / PPQ}`);
+    error(sb.line, sb.column, `bar ${sb.bar + 1} has ${inMeterNotes(sb.filled, meter)} but ${name} needs ${needs}`);
   }
   const last = voice.lastBar;
   if (voice.pickup > 0 && last && !last.errored && last.filled !== barTicks - voice.pickup) {
-    error(last.line, last.column, `with a pick-up of ${voice.pickup / PPQ} beats the last bar needs ${(barTicks - voice.pickup) / PPQ} beats, so the two make one ${meter} bar (it has ${last.filled / PPQ})`);
+    error(last.line, last.column, `with a pick-up of ${inMeterNotes(voice.pickup, meter)} the last bar needs ${inMeterNotes(barTicks - voice.pickup, meter)}, so the two make one ${name} bar (it has ${meterNotes(last.filled, meter)})`);
     // the first bar may be a mistake rather than a pick-up: say so where it is
-    error(pickupBar!.line, pickupBar!.column, `bar 1 has ${pickupBar!.filled / PPQ} beats: if it is not a pick-up, ${meter} needs ${barTicks / PPQ}`);
+    error(pickupBar!.line, pickupBar!.column, `bar 1 has ${inMeterNotes(pickupBar!.filled, meter)}: if it is not a pick-up, ${name} needs ${needs}`);
   }
 }
 

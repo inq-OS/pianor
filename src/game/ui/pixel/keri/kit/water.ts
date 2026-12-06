@@ -1,8 +1,8 @@
-import { clamp01, smoothstep as smooth } from '../../paint/ease';
-import { fbm, hash2, noise2 } from '../../paint/noise';
-import { tone } from '../keriPalette';
-import { runOf, type KitBrush, type KitFill, type KitItem } from './kit';
-import { beside } from './shape';
+import { clamp01, smoothstep as smooth } from '../../paint/ease.ts';
+import { fbm, hash2, noise2 } from '../../paint/noise.ts';
+import { tone } from '../keriPalette.ts';
+import { runOf, type KitBrush, type KitFill, type KitItem } from './kit.ts';
+import { beside } from './shape.ts';
 
 /**
  * Water: the sea, the pale bands that curl round what stands in it, and the dark reflections under a post. The look is

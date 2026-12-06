@@ -20,6 +20,7 @@ import { SYMBOL_HEIGHT, SYMBOL_WIDTH, ambienceSymbol, effectsSymbol, musicSymbol
 import { freshData, startScene } from './scenes';
 import { TOOL_ICONS } from './ui/pixel/toolArt';
 import { ICONS } from './ui/pixel/iconArt';
+import { keyLightsOnDevice } from './keyLightsOnDevice';
 
 const MARGIN = 12;
 /** The tooltip of each step of the place sounds. */
@@ -104,6 +105,8 @@ export class SettingsScene extends PixelScene {
   /** The player has their own password or PIN (ft_1_07.AC12): the key on the toolbar is lit. Read on every visit. */
   private locked = false;
 
+  /** The application layer (d338): its words in the sharp text, not the pixel font. */
+  protected override sharpText = true;
   protected override keyboardNavigation = true;
   /** The on-screen keyboard switch lives on this screen's toolbar only (d099). */
   protected override toolbarKeys = true;
@@ -299,6 +302,8 @@ export class SettingsScene extends PixelScene {
     }
     // the next key lit on the keyboard as a hint (ft_Y_06.AC3): on or off, and after how many misses on the note; a light
     // costs the piece some XP, half when it waits for the misses (rule 4)
+    // where the device cannot light keys, the two rows are not drawn at all (ft_Y_06 rule 8)
+    if (!keyLightsOnDevice(contextOf(this))) return;
     const lights = profiles.keyLights;
     const onOff = ([[false, t('settings.keyLightsOff')], [true, t('settings.keyLightsOn')]] as const)
       .map(([value, label]): Choice<boolean> => ({ value, label, symbol: keyLightsSymbol(value) }));
@@ -347,7 +352,7 @@ export class SettingsScene extends PixelScene {
       .map(([value, label]): Choice<ChordLabels> => ({ value, label, symbol: chordLabelsSymbol(value) }));
     this.setting(0, 4, t('settings.chordLabels'), chordLabels, profiles.chordLabels, (value) => profiles.updateChordLabels(value));
     // when the practice sheet glides on (ft_0_16 rule 11): as the line played leaves the window, or 1 to 3 lines under it
-    // kept in sight. AX-3 provisional: on this page, the first page is full. TODO(architect, R2) in ft_0_16: its place.
+    // kept in sight. AX-3 provisional: on this page, the first page is full. TODO(R2) in ft_0_16: its place.
     type Follow = NonNullable<StaffSettings['follow']>;
     const follows = (['hidden', 1, 2, 3] as const).map((value): Choice<Follow> => ({
       value, label: value === 'hidden' ? t('settings.followHidden') : t('settings.followAhead', { n: value }), symbol: followSymbol(value),

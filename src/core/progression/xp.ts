@@ -1,5 +1,6 @@
 import type { KeyLightUse } from '../judge/keyLightHint';
 import type { PieceResult } from '../judge/types';
+import { passGrade } from '../scoring/grade';
 import { bothHandsMultiplier } from '../scoring/handsBonus';
 import { starsFor, type Stars } from '../scoring/stars';
 import type { ProgressionConfig } from './config';
@@ -35,21 +36,39 @@ export interface XpBreakdown {
 const clamp01 = (n: number) => Math.min(1, Math.max(0, n));
 
 /**
- * XP for finishing a piece. Pure and deterministic.
+ * XP for finishing a piece by the rules before the reward signals (ft_0_10): stars and the accuracy part from the first-try
+ * share, a first pass paying completion and the first-time bonus whatever its accuracy. Frozen: a v0 save's migration and the
+ * attempts saved before each carried its own piece XP read it (`legacyPieceXp`). Pure and deterministic.
  * - First time: completion + accuracy + first-time bonus. Better stars than before: completion + accuracy + a bonus per extra star.
  *   Otherwise (a plain repeat): the base reduced by the replay factor, so grinding one piece pays little.
  * - Hints cost reward in proportion to how many notes were played with them, never more than half of it.
  * - Playing both hands together multiplies the reward (up to +50%).
  * - There is no way to lose XP, and finishing always earns at least 1.
  */
-export function computeXp(result: PieceResult, previous: PieceHistory, config: ProgressionConfig): XpBreakdown {
-  const stars = starsFor(result.accuracy);
-  const completion = config.xp.completion;
-  const accuracy = Math.round(config.xp.accuracy * clamp01(result.accuracy));
+export function computeXp(result: PieceResult, previous: PieceHistory, config: Pick<ProgressionConfig, 'xp'>, starsOf: (grade: number) => Stars = starsFor): XpBreakdown {
+  return xpFrom(result, previous, config, result.accuracy, 1, starsOf);
+}
+
+/**
+ * XP for finishing a piece, today's rules (ft_0_10 reward signals; AX-1): as `computeXp`, except
+ * - the stars and the accuracy part read the pass's grade (`passGrade`): in Tempo mode core_12's play score, so timing and
+ *   tempo count; in Wait mode the first-try share as before;
+ * - a first pass's completion and first-time bonus scale by the first-try share, so a piece finished by sweeping keys pays
+ *   little. Finishing still always earns at least 1.
+ */
+export function computePassXp(result: PieceResult, previous: PieceHistory, config: Pick<ProgressionConfig, 'xp'>, tempoPercent: number): XpBreakdown {
+  const first = previous.completions === 0;
+  return xpFrom(result, previous, config, passGrade(result, tempoPercent), first ? clamp01(result.accuracy) : 1, starsFor);
+}
+
+function xpFrom(result: PieceResult, previous: PieceHistory, config: Pick<ProgressionConfig, 'xp'>, grade: number, firstShare: number, starsOf: (grade: number) => Stars): XpBreakdown {
+  const stars = starsOf(grade);
+  const accuracy = Math.round(config.xp.accuracy * clamp01(grade));
 
   const kind: XpKind = previous.completions === 0 ? 'first' : stars > previous.bestStars ? 'improved' : 'replay';
+  const completion = kind === 'first' ? Math.round(config.xp.completion * firstShare) : config.xp.completion;
   const bonus =
-    kind === 'first' ? config.xp.firstTimeBonus : kind === 'improved' ? config.xp.improvementPerStar * (stars - previous.bestStars) : 0;
+    kind === 'first' ? Math.round(config.xp.firstTimeBonus * firstShare) : kind === 'improved' ? config.xp.improvementPerStar * (stars - previous.bestStars) : 0;
   const replayFactor = kind === 'replay' ? config.xp.replayFactor : 1;
 
   const notes = Math.max(1, result.notes);
@@ -66,8 +85,8 @@ export function computeXp(result: PieceResult, previous: PieceHistory, config: P
  * XP of a play after the helps in force (core_07). Pure.
  * - The base is multiplied by factorFor(table, helps) and floored, so a help reduces XP and never zeroes it:
  *   a play that earned XP keeps at least 1. A base of 0 stays 0. No helps leaves the base unchanged.
- * - A key lit only after wrong presses (`litKeyLate`, ft_Y_06 rule 4) costs half of `litKey`'s cost: its factor is
- *   1 - (1 - f) / 2, since the student tried first.
+ * - A key lit only after wrong presses (`litKeyLate`, ft_Y_06 rule 4) costs a share of `litKey`'s cost (half unless the table's
+ *   `lateLightShare` says otherwise): its factor is 1 - (1 - f) x share, since the student tried first.
  * The small epsilon keeps a product that is exact in maths (e.g. 19.9999999999 for 19) from flooring one lower.
  */
 export function applyHelpFactors(baseXp: number, helps: Iterable<HelpId>, table: ModifierTable, litKeyLate: boolean): number {
@@ -75,7 +94,7 @@ export function applyHelpFactors(baseXp: number, helps: Iterable<HelpId>, table:
   const ids = new Set(helps);
   const halved = litKeyLate && ids.has('litKey');
   if (halved) ids.delete('litKey');
-  const factor = factorFor(table, ids) * (halved ? 1 - (1 - table.helps.litKey.factor) / 2 : 1);
+  const factor = factorFor(table, ids) * (halved ? 1 - (1 - table.helps.litKey.factor) * (table.lateLightShare ?? 0.5) : 1);
   const reduced = Math.floor(baseXp * factor + 1e-9);
   return Math.max(1, reduced);
 }

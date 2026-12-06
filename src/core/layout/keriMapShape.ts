@@ -1,4 +1,4 @@
-import type { World, WorldPoint } from '../world/world';
+import type { World, WorldPoint } from '../world/world.ts';
 
 /**
  * The map's caricature of Keri (ft_1_18.AC2): an illustrated map draws its places larger than to scale, and so that they

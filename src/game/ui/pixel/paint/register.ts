@@ -1,16 +1,14 @@
 import { createBitmap, type Bitmap } from '../bitmap';
 import { C } from '../palette';
-import { hash2 } from './noise';
 
 /**
- * What is ruled and inked in the teacher's register (d145): the faint blue-grey lines of an old register's
- * ruling, its red margin, the red ring round the chosen player's name and the coloured dot of a piece's status, all
- * drawn by hand on the fine grid. Pure: imports neither Phaser nor the DOM.
+ * What is ruled and inked on the teacher's plain pages (d145): the faint blue-grey table rules, the red ring round the
+ * chosen player's name and the coloured dot of a piece's status, on the fine grid. Pure: imports neither Phaser nor the DOM.
  */
 
-/** The ruling's own colours: place 0 is never painted, then the blue-grey rule and the red margin. */
-export const RULING_PALETTE: readonly number[] = [0x000000, 0x8c9aa8, 0xb04a3a];
-const RULE = 1, MARGIN = 2;
+/** The ruling's own colours: place 0 is never painted, then the blue-grey rule. */
+export const RULING_PALETTE: readonly number[] = [0x000000, 0x8c9aa8];
+const RULE = 1;
 
 export interface Ruling {
   /** The rows ruled across both pages, each a y in fine pixels. */
@@ -19,36 +17,21 @@ export interface Ruling {
   readonly from: number;
   readonly to: number;
   readonly gutter: readonly [number, number];
-  /** The red margin's x, if any, and the column rules' x; both run from `top` to `bottom`. */
-  readonly margin: number | null;
+  /** The column rules' x; they run from `top` to `bottom`. */
   readonly columns: readonly number[];
   readonly top: number;
   readonly bottom: number;
 }
 
-/** How near the gutter, in fine pixels, a ruled row starts to sink with the page as it bows down into the fold, and how far it sinks. */
-const DIP = { reach: 20, depth: 3 } as const;
-
-/** How far a row sinks at `x`, the gutter running from `g0` to `g1`: nothing a hand's width away, the most at the fold's edge. */
-function dip(x: number, g0: number, g1: number): number {
-  const d = x < g0 ? g0 - x : x - g1;
-  return d >= DIP.reach ? 0 : Math.round(DIP.depth * ((DIP.reach - d) / DIP.reach) ** 2);
-}
-
-/**
- * The ruling over a page `width` by `height` fine pixels: drawn with a pen that skips here and there, as ink on old paper
- * does, the rows sinking with the pages where they bow down into the gutter.
- */
+/** The ruling over a page `width` by `height` fine pixels: plain straight table rules, the gap between the columns left bare. */
 export function paintRuling(width: number, height: number, ruling: Ruling): Bitmap {
   const out = createBitmap(width, height);
-  const put = (x: number, y: number, place: number, seed: number) => {
-    if (x < 0 || y < 0 || x >= width || y >= height || hash2(x, y, seed) < 0.12) return;
-    out.pixels[y * width + x] = place;
+  const put = (x: number, y: number) => {
+    if (x >= 0 && y >= 0 && x < width && y < height) out.pixels[y * width + x] = RULE;
   };
   const [g0, g1] = ruling.gutter;
-  for (const y of ruling.rows) for (let x = ruling.from; x <= ruling.to; x++) if (x < g0 || x > g1) put(x, y + dip(x, g0, g1), RULE, 7);
-  for (const x of ruling.columns) for (let y = ruling.top; y <= ruling.bottom; y++) put(x, y, RULE, 8);
-  if (ruling.margin !== null) for (let y = ruling.top; y <= ruling.bottom; y++) put(ruling.margin, y, MARGIN, 9);
+  for (const y of ruling.rows) for (let x = ruling.from; x <= ruling.to; x++) if (x < g0 || x > g1) put(x, y);
+  for (const x of ruling.columns) for (let y = ruling.top; y <= ruling.bottom; y++) put(x, y);
   return out;
 }
 

@@ -8,7 +8,7 @@
  * - its name shows as "???" until its known flag (`knownFlag`) is set, and only a node reached through a choice (asking
  *   who it is) sets it: opening and closing a talk is not enough;
  * - every level beaten gives a new, drawn rung of its prize ladder (ft_1_21.AC18), no rung shared with another character;
- * - its words are Estonian (shown in capitals, d170) with no label word such as VÄLJAKUTSE (Q5 to Q7), its figure exists.
+ * - its words are Estonian (shown in capitals, d081) with no label word such as VÄLJAKUTSE (Q5 to Q7), its figure exists.
  * Pure: the test hands it what the content holds.
  */
 import type { Conversation } from '../dialogue/conversation';
@@ -80,7 +80,7 @@ function levelProblems(def: CharacterDef, facts: CharacterFacts, say: Say): numb
       if (meta.bars < LEVEL_BARS.min || meta.bars > LEVEL_BARS.max) say(`level ${level}: piece ${piece} has ${meta.bars} bars, not ${LEVEL_BARS.min} to ${LEVEL_BARS.max}`);
       const real = meta.license === 'public-domain' && !MADE_HERE.test(meta.source);
       const manner = OPEN_LICENCES.includes(meta.license) && IN_THE_MANNER.test(meta.source);
-      // an original piece of ours the maintainer approved may be taught too (d272)
+      // an original piece of ours the maintainer approved may be taught too (d169)
       const approvedOwn = OPEN_LICENCES.includes(meta.license) && meta.status === 'approved';
       if (!real && !manner && !approvedOwn) say(`level ${level}: piece ${piece} is not a real public-domain piece (source "${meta.source}", licence ${meta.license})`);
     }

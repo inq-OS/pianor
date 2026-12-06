@@ -1,5 +1,5 @@
-import { skyPhaseAt, KERI, type SkyOptions, type SkyPhase } from './skyPhase';
-import { windOfDay, type Wind } from './wind';
+import { skyPhaseAt, KERI, type SkyOptions, type SkyPhase } from './skyPhase.ts';
+import { windOfDay, type Wind } from './wind.ts';
 
 /**
  * Everything that changes how a scene and the room's window look, resolved in one place (d097). The scene reads

@@ -1,0 +1,40 @@
+{
+  "id": "rowing-home",
+  "title": "Rowing Home",
+  "titles": {
+    "et": "Sõudes koju"
+  },
+  "level": 5,
+  "status": "draft",
+  "hands": [
+    "RH"
+  ],
+  "phrases": [
+    {
+      "name": "Out",
+      "bars": [
+        0,
+        4
+      ]
+    },
+    {
+      "name": "Back",
+      "bars": [
+        5,
+        8
+      ]
+    }
+  ],
+  "styles": [
+    "original"
+  ],
+  "tags": [
+    "six-eight",
+    "pick-up"
+  ],
+  "source": "original",
+  "license": "CC0-1.0",
+  "generator": {
+    "kind": "manual"
+  }
+}

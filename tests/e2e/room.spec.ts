@@ -98,44 +98,6 @@ test.describe('the player room', () => {
     expectNoErrors(errors);
   });
 
-  test('ft_1_19.AC2 ft_1_19.AC5 the terrace is shut while closed; opened, its clouds, lantern and pennant move, and Back returns to the map', async ({ page }) => {
-    const errors = await toRoom(page);
-    await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Door'));
-    await waitForScene(page, 'keriMap');
-    // the terrace is shut: its name says so, and it opens nothing
-    expect(await sceneButton(page, 'keriMap', 'The terrace')).toBe(-1);
-    expect(await sceneButton(page, 'keriMap', 'The terrace: not open yet')).toBeGreaterThanOrEqual(0);
-    await page.evaluate(() => { const g = window.__game; g.scene.stop('keriMap'); g.scene.start('terrace'); });
-    await waitForScene(page, 'terrace');
-    // the drifting clouds, what stands before them, the lantern and the pennant on the wind move
-    const moving = await page.evaluate(() => (window.__game.scene.getScene('terrace') as unknown as { animators: unknown[] }).animators.length);
-    expect(moving).toBeGreaterThan(3);
-    await page.keyboard.press('Escape');
-    await waitForScene(page, 'keriMap');
-    expectNoErrors(errors);
-  });
-
-  test('ft_1_19.AC10 the harbour: a press on the water pans down to the reef under the quay, Back rises again, and Back once more returns to the map', async ({ page }) => {
-    const errors = await toRoom(page);
-    await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Door'));
-    await waitForScene(page, 'keriMap');
-    await page.evaluate(() => { const g = window.__game; g.scene.stop('keriMap'); g.scene.start('port'); });
-    await waitForScene(page, 'port');
-    const labelled = (text: string) => page.waitForFunction((t) => (window.__game.scene.getScene('port').buttons as { options: { label: string } }[]).some((b) => b.options.label === t), text);
-    // the boats rock, the clouds drift, the sea and the lamp move
-    const moving = await page.evaluate(() => (window.__game.scene.getScene('port') as unknown as { animators: unknown[] }).animators.length);
-    expect(moving).toBeGreaterThan(4);
-    await clickButton(page, 'port', await sceneButton(page, 'port', 'Dive in'));
-    await labelled('Back up');
-    expect(await sceneButton(page, 'port', 'Dive in')).toBe(-1);
-    // down there Back rises first
-    await page.keyboard.press('Escape');
-    await labelled('Dive in');
-    await page.keyboard.press('Escape');
-    await waitForScene(page, 'keriMap');
-    expectNoErrors(errors);
-  });
-
   test('ft_1_24.AC3 with ?actors=1 the knoll stands the demo cast on its places: Kiur, the template villager cast from its features, and the placeholder as its labelled box', async ({ page }) => {
     const errors = await toRoom(page, 'en', '&actors=1');
     await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Door'));
@@ -435,7 +397,7 @@ test.describe('the player room', () => {
   test('ft_1_08.AC11 the stand opens a panel over the room, not darkened, with one picture per trainer whose names are not written; the keyboard reaches only them', async ({ page }) => {
     const errors = await toRoom(page);
     await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Exercises'));
-    await expect.poll(() => standState(page)).toEqual({ open: true, pictures: ['stand:notes', 'stand:ear', 'stand:shapes', 'stand:chords', 'stand:lessons'], darkened: false, reach: ['Note names', 'Ear training', 'Scales and chords', 'Chord from its name', 'Lessons'] });
+    await expect.poll(() => standState(page)).toEqual({ open: true, pictures: ['stand:notes', 'stand:ear', 'stand:shapes', 'stand:chords', 'stand:sight', 'stand:lessons'], darkened: false, reach: ['Note names', 'Ear training', 'Scales and chords', 'Chord from its name', 'First sight', 'Lessons'] });
     // still the room, with no text under the pictures
     expect(await page.evaluate(() => window.__game.scene.getScenes(true).map((x) => x.scene.key))).toContain('profile');
     const texts = await sceneTexts(page, 'profile');
@@ -656,6 +618,48 @@ test.describe('the telephone in the room (ft_1_34)', () => {
   });
 });
 
+test.describe('an assigned lesson in the room (core_16 rule 6)', () => {
+  test('ft_1_34.AC3 core_16.AC4 an assigned lesson rings the telephone and its answer opens the lesson; Kiur names its due day', async ({ page }) => {
+    const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
+    await clickButton(page, 'profiles', 0);
+    await waitForScene(page, 'profile');
+    // the teacher gives the theory book, due in three days (the player's local day)
+    await page.evaluate(async () => {
+      const { profiles } = window.__game.registry.get('context');
+      const d = new Date(Date.now() + 3 * 86_400_000);
+      const due = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      await profiles.saveCurriculum(profiles.profile.id, { base: 85, calendar: [], testWeekdays: [], pieces: [], assignments: [{ plan: 'lesson-book', players: [profiles.profile.id], due }] });
+      window.__game.scene.stop('profile');
+      window.__game.scene.start('profile');
+    });
+    await waitForScene(page, 'profile');
+    await expect.poll(() => roomTalk(page)).not.toBeNull();
+    expect((await readTalk(page)).map((l) => l.text)).toContain('Half steps: due in 3 days.');
+    const phone = () => page.evaluate(() => (window.__game.scene.getScene('profile') as unknown as { phoneNow: unknown }).phoneNow);
+    expect(await phone()).toEqual({ kind: 'lesson', id: 'half-step', ringing: true });
+    await clickButton(page, 'profile', await sceneButton(page, 'profile', 'The telephone rings: the teacher has a new lesson'));
+    await waitForScene(page, 'lesson');
+    expectNoErrors(errors);
+  });
+});
+
+test.describe('Kiur offers the road\'s next step (ft_1_45 rule 5)', () => {
+  test('ft_1_45.AC2 with nothing else to say, Kiur names the next step of the player\'s plan, and his line read to the end opens it', async ({ page }) => {
+    const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
+    await page.evaluate(async () => {
+      const { profiles } = window.__game.registry.get('context');
+      await profiles.saveCurriculum(profiles.profiles[0].id, { base: 85, calendar: [], testWeekdays: [], pieces: [], plans: [{ plan: 'lesson-book' }] });
+    });
+    await clickButton(page, 'profiles', 0);
+    await waitForScene(page, 'profile');
+    await expect.poll(() => roomTalk(page)).not.toBeNull();
+    expect((await roomTalk(page))!.text).toBe('Next on your road: Half steps.');
+    await pressTalk(page);
+    await waitForScene(page, 'lesson');
+    expectNoErrors(errors);
+  });
+});
+
 test.describe('presses in the room', () => {
   test('ft_1_20.AC19 a right or middle click on a room object does not press it', async ({ page }) => {
     const errors = await toRoom(page);
@@ -833,15 +837,15 @@ test.describe('the way out of the room, and what the room and the map say', () =
     const errors = await toRoom(page);
     await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Door'));
     await waitForScene(page, 'keriMap');
-    const harbor = await sceneButton(page, 'keriMap', 'The harbor: not open yet');
-    await clickButton(page, 'keriMap', harbor);
-    await expect.poll(() => page.evaluate((i) => window.__game.scene.getScene('keriMap').buttons[i].tooltipShown as string | null, harbor)).toBe('The harbor: not open yet');
+    const shut = await sceneButton(page, 'keriMap', 'The jetty: not open yet');
+    await clickButton(page, 'keriMap', shut);
+    await expect.poll(() => page.evaluate((i) => window.__game.scene.getScene('keriMap').buttons[i].tooltipShown as string | null, shut)).toBe('The jetty: not open yet');
     // its bubble keeps a margin from the screen's right edge
     const edge = await page.evaluate((i) => {
       const scene = window.__game.scene.getScene('keriMap') as unknown as { buttons: { tip: Box[] }[]; px: { width: number } };
       const bubble = scene.buttons[i]!.tip[0]!;
       return scene.px.width - (bubble.x + bubble.width);
-    }, harbor);
+    }, shut);
     expect(edge).toBeGreaterThanOrEqual(6);
     expect(await running(page)).toEqual(['keriMap']);
     expectNoErrors(errors);

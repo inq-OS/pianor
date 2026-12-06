@@ -165,34 +165,38 @@ function nearestTone(r: number, g: number, b: number, rgb: Float32Array): number
   return best;
 }
 
+/** The swash's shape: how far along the sheet its right curl stands (a share of its width), and the pen's widest stroke in fine pixels. */
+const SWASH = { reach: 0.9, pen: 5 } as const;
+
 /**
- * The red swash under the pictures at the scroll's head, as the 1991 game's scrolls flourish under a title: a pen stroke
- * that leaves a small curl at its left, dips a little and sweeps up to the right, where (seven tenths of `width` fine
- * pixels along) it rolls up and over into a larger curl; thin at its ends, swelling where it sweeps. Points along it, y
- * up from its line, each with the pen's half width there; it keeps within about 6 pixels under its line and 9 over it.
+ * The red swash under the pictures at the scroll's head, as the 1991 game's scrolls flourish under a title: a broad pen
+ * stroke that leaves a small curl at its left, dips a little and sweeps up across nearly the whole sheet to its right,
+ * where (`SWASH.reach` of `width` fine pixels along, under the gear) it rolls up and over into a larger curl; thin at its
+ * ends, swelling to `SWASH.pen` fine pixels across where it sweeps. Points along it, y up from its line, each with the
+ * pen's half width there; it keeps within about 7 pixels under its line and 10 over it.
  */
 function swash(width: number): { x: number; y: number; r: number }[] {
   const out: { x: number; y: number; r: number }[] = [];
-  // the right curl stands in the gap between the hat and the gear at the sheet's head, so it may rise over the line
-  const ax = 8, ay = 2, bx = Math.round(width * 0.72), by = -1.5;
+  // the right curl stands under the gear at the sheet's head, clear of it, so it may rise a little over the line
+  const ax = 8, ay = 2, bx = Math.round(width * SWASH.reach), by = -1.5;
   // the sweep: a curve from the left curl to the right one, lowest about a third of the way, swelling in its middle
   for (let i = 0; i <= 240; i++) {
     const t = i / 240, u = 1 - t;
     const x = u * u * u * ax + 3 * u * u * t * (ax + (bx - ax) * 0.3) + 3 * u * t * t * (ax + (bx - ax) * 0.7) + t * t * t * bx;
     const yy = u * u * u * ay + 3 * u * u * t * -3 + 3 * u * t * t * -3 + t * t * t * by;
-    out.push({ x, y: yy, r: 0.45 + 1.15 * Math.sin(Math.PI * t) ** 0.8 });
+    out.push({ x, y: yy, r: 0.55 + (SWASH.pen / 2 - 0.55) * Math.sin(Math.PI * t) ** 0.8 });
   }
   // the right curl: from the sweep's end it rolls up, over to the left and down into its eye
-  const R = 4.2;
+  const R = 4.6;
   for (let i = 0; i <= 100; i++) {
     const t = i / 100, a = -Math.PI / 2 + t * 1.6 * Math.PI, rr = R * (1 - 0.42 * t);
-    out.push({ x: bx + rr * Math.cos(a), y: by + R + rr * Math.sin(a), r: 0.45 + 0.45 * Math.sin(Math.PI * Math.min(1, t * 1.4)) });
+    out.push({ x: bx + rr * Math.cos(a), y: by + R + rr * Math.sin(a), r: 0.55 + 0.75 * Math.sin(Math.PI * Math.min(1, t * 1.4)) });
   }
   // the left curl: from the sweep's start it rolls down to the left and round into its eye
   const r0 = 3;
   for (let i = 0; i <= 80; i++) {
     const t = i / 80, a = Math.PI / 2 + t * 1.55 * Math.PI, rr = r0 * (1 - 0.45 * t);
-    out.push({ x: ax + rr * Math.cos(a), y: ay - r0 + rr * Math.sin(a), r: 0.45 + 0.35 * Math.sin(Math.PI * Math.min(1, t * 1.4)) });
+    out.push({ x: ax + rr * Math.cos(a), y: ay - r0 + rr * Math.sin(a), r: 0.55 + 0.55 * Math.sin(Math.PI * Math.min(1, t * 1.4)) });
   }
   return out;
 }

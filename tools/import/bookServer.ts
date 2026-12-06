@@ -13,14 +13,14 @@
  * - `POST /<book>/parts` with `[{ id, movement, firstBar, lastBar }]`: each part's strip and bar map under its piece's id.
  */
 import { join } from 'node:path';
-import type { PhotoLayout } from '../../src/core/editor/photoOverlay';
-import type { MusicXmlResult, ScoreMarks } from '../../src/core/import/musicxml';
-import type { Chart } from '../../src/core/chart/schema';
-import type { BookRun } from './audiveris';
-import { matchBars, partStrip, type BarPlace } from './bookPhoto';
-import type { Gray } from './clean';
-import { pageLayout } from './page';
-import { PHOTO_MAP, sheetOfLine, type PhotoMap } from './photo';
+import type { PhotoLayout } from '../../src/core/editor/photoOverlay.ts';
+import type { MusicXmlResult, ScoreMarks } from '../../src/core/import/musicxml.ts';
+import type { Chart } from '../../src/core/chart/schema.ts';
+import type { BookRun } from './audiveris.ts';
+import { matchBars, partStrip, type BarPlace } from './bookPhoto.ts';
+import type { Gray } from './clean.ts';
+import { pageLayout } from './page.ts';
+import { PHOTO_MAP, sheetOfLine, type PhotoMap } from './photo.ts';
 
 export const BOOK_PATH = '/book';
 /** The most pages one book may have. */

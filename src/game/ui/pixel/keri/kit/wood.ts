@@ -1,6 +1,6 @@
-import { hash2 } from '../../paint/noise';
-import { runOf, type KitBrush, type KitFill, type KitItem } from './kit';
-import { beside } from './shape';
+import { hash2 } from '../../paint/noise.ts';
+import { runOf, type KitBrush, type KitFill, type KitItem } from './kit.ts';
+import { beside } from './shape.ts';
 
 /**
  * Wood: the planks of a deck and the posts and legs that carry it. The look is the picked one, both

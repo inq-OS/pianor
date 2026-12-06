@@ -34,6 +34,14 @@ describe('the student\'s board on the desk (ft_Y_17 step 6)', () => {
     expect(studentBoard(book, 'p2', play)).toBeNull();
   });
 
+  it('ft_Y_21 carries a snippet\'s goal and where it stands to its box, so the desk can write the count', () => {
+    const snippet = { piece: 'au-clair-de-la-lune', from: 3, to: 4, startBpm: 53, stepBpm: 5, goalBpm: 66, goalLaps: 8 };
+    const book = ok(deliverList(ok(sendList(base, { ...draft('l1', { kind: 'none' }), errands: [{ picture: 'bed', words: 'bed' }, { picture: 'snippet', words: 'Au Clair', snippet }] })), 'l1'));
+    const open = studentBoard(book, 'p1', play)!.open!;
+    expect(open[0]).toEqual({ picture: 'bed', state: 'open' });
+    expect(open[1]).toMatchObject({ picture: 'snippet', snippet, progress: { bpm: 53, streak: 0 } });
+  });
+
   it('ft_Y_17.AC12 a list still at the carrier is not on the desk; with none open the desk holds no list', () => {
     const sent = ok(sendList(base, draft('l1', { kind: 'none' })));
     expect(studentBoard(sent, 'p1', play)?.open).toBeNull();

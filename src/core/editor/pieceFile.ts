@@ -5,10 +5,10 @@
  * message (string keys, like all text). The format is persisted, so it has a `schemaVersion` (docs/decisions/notation.md#d050).
  */
 import { z } from 'zod';
-import { OWN_PIECE_LICENSE } from '../chart/schema';
-import { t, type StringKey } from '../text/strings';
-import { editorPieceSchema, pieceProblem, type EditorPiece } from './model';
-import { editorPieceV1Schema, migrateEditorPieceV1 } from './migrate';
+import { OWN_PIECE_LICENSE } from '../chart/schema.ts';
+import { t, type StringKey } from '../text/strings.ts';
+import { editorPieceSchema, pieceProblem, type EditorPiece } from './model.ts';
+import { editorPieceV1Schema, migrateEditorPieceV1 } from './migrate.ts';
 
 /** Marks the file as a Pianor piece file, so another JSON file is told apart from a damaged piece file. */
 export const PIECE_FILE_KIND = 'pianor-piece';

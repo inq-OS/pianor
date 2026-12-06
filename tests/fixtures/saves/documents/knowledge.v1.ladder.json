@@ -1,0 +1,81 @@
+{
+  "schemaVersion": 1,
+  "evidence": [
+    {
+      "at": "1998-11-17T10:04:00.000Z",
+      "topics": [
+        "D1"
+      ],
+      "source": "lesson",
+      "ref": "half-step#try",
+      "items": 7,
+      "firstTry": 5,
+      "latencyMs": 1830
+    },
+    {
+      "at": "1998-11-17T10:06:00.000Z",
+      "topics": [
+        "D1"
+      ],
+      "source": "lesson",
+      "ref": "half-step#check",
+      "items": 8,
+      "firstTry": 7,
+      "latencyMs": 1420
+    },
+    {
+      "at": "1998-11-17T10:20:00.000Z",
+      "topics": [
+        "A2",
+        "B1",
+        "B2"
+      ],
+      "source": "trainer",
+      "ref": "noteNames:t1",
+      "items": 15,
+      "firstTry": 12,
+      "latencyMs": 2210
+    },
+    {
+      "at": "1998-11-18T16:00:00.000Z",
+      "topics": [
+        "O1"
+      ],
+      "source": "trainer",
+      "ref": "ear:single",
+      "items": 5,
+      "firstTry": 3,
+      "latencyMs": 3100
+    }
+  ],
+  "summaries": {
+    "B2": {
+      "trainer": {
+        "records": 3,
+        "items": 40,
+        "firstTry": 30,
+        "from": "1998-11-10T10:00:00.000Z",
+        "to": "1998-11-12T10:00:00.000Z",
+        "bestShare": 0.8
+      }
+    }
+  },
+  "medals": {
+    "half-step": "silver"
+  },
+  "ladder": {
+    "B2": "seen",
+    "D1": "practised",
+    "A2": "seen",
+    "B1": "seen",
+    "O1": "seen"
+  },
+  "skillBest": {
+    "reading": 27,
+    "rhythm": 0,
+    "technique": 0,
+    "ear": 1.5,
+    "theory": 0.5,
+    "repertoire": 0
+  }
+}

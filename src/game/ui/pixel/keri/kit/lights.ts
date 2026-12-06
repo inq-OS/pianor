@@ -1,5 +1,5 @@
-import { hash2 } from '../../paint/noise';
-import { runOf, type KitBrush, type KitItem } from './kit';
+import { hash2 } from '../../paint/noise.ts';
+import { runOf, type KitBrush, type KitItem } from './kit.ts';
 
 /**
  * Lights: what glows by its own light at dusk and night and warms what is round it. The model is the docks' lantern

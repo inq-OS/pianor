@@ -10,7 +10,6 @@ import { contextOf } from './context';
 import { giving } from './teacher/giving';
 import { startScene } from './scenes';
 import { FIELDS, MAIN_FIELDS, STEPS, fieldValues, newCurriculumPiece, stepField, withPiece, withoutPiece, type Field } from './teacher/curriculumForm';
-import { drawnText, measure } from './ui/pixel/font';
 import { C } from './ui/pixel/palette';
 import { PixelScene, type ToolbarItem } from './ui/pixel/PixelScene';
 
@@ -41,6 +40,8 @@ export class TeacherPieceScene extends PixelScene {
   /** No player here (d088): the toolbar shows no name, rank, XP or settings. */
   protected override toolbarPlayer = false;
   protected override keyboardNavigation = true;
+  /** An administrative screen: the application layer, its words and icons sharp (d338). */
+  protected override sharpText = true;
   private start: TeacherPieceData = { player: '' };
   /** The player's curriculum as saved; null while it is read, or when it cannot be. */
   private curriculum: Curriculum | null = null;
@@ -104,18 +105,18 @@ export class TeacherPieceScene extends PixelScene {
     // the right page has the heading's room too, so both pages hold the same number of lines
     const slice = pageOf(free.length, this.start.page ?? 0, { singlePageMax: 2 * fit.single, perPage: 2 * fit.paged });
     const lines = slice.paged ? fit.paged : fit.single;
-    const width = (value: string) => measure(drawnText(value));
+    const width = (value: string) => this.textWidth(value);
     free.slice(slice.first, slice.first + slice.count).forEach((piece, i) => {
       const page = i < lines ? book.left : book.right;
       const y = first + (i % lines) * REGISTER.row;
       this.button({
-        x: page.x + page.w / 2, y: y + 4, width: page.w, height: REGISTER.row - 2, look: 'ink', align: 'left',
+        x: page.x + page.w / 2, y: y + 4, width: page.w, height: REGISTER.row + 2, look: 'ink', align: 'left',
         label: clipToWidth(pieceTitle(piece.chart), page.w - 6, width), labelWidth: page.w - 6,
         onClick: () => startScene(this, 'teacherPiece', { player: this.start.player, piece: piece.chart.id }),
       });
     });
     const rules = Array.from({ length: lines + 1 }, (_, i) => first + i * REGISTER.row - 2);
-    this.ruling(book, rules, [], null, first - 2, first + lines * REGISTER.row - 2);
+    this.ruling(book, rules, [], first - 2, first + lines * REGISTER.row - 2);
     if (slice.paged) this.pager(slice, (page) => startScene(this, 'teacherPiece', { player: this.start.player, page }));
   }
 
@@ -128,7 +129,7 @@ export class TeacherPieceScene extends PixelScene {
     const values = fieldValues(draft, curriculum);
     const today = dayString(new Date());
     const fields = this.more ? FIELDS : MAIN_FIELDS;
-    const width = (value: string) => measure(drawnText(value));
+    const width = (value: string) => this.textWidth(value);
     fields.forEach((field, i) => {
       const y = first + i * REGISTER.row;
       const value = field === 'deadline' ? draft.deadline : String(values[field]);

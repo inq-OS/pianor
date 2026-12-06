@@ -8,7 +8,7 @@ updates:
     open-pull-requests-limit: 5
     ignore:
       # TypeScript 7 breaks the install: typescript-eslint 8.x accepts TypeScript below 6.1 only.
-      # Moving to 7 is a stack decision (architect:review); remove this when typescript-eslint supports it.
+      # Moving to 7 is a stack decision; remove this when typescript-eslint supports it.
       - dependency-name: typescript
         update-types: ["version-update:semver-major"]
     groups:

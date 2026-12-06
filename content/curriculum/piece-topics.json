@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "note": "The catalog topics a bar of a piece counts for, by what the piece analysis finds in the bar (core_14 rule 2). AX-3 provisional: a first mapping from docs/theory/learning-catalog.md. Every id must be in the catalog (a test keeps it). tempoOnly: topics that only a Tempo play writes, as Wait mode does not judge rhythm (program-curriculum section 5).",
+  "tempoOnly": { "areas": ["C"], "topics": ["P7"] },
+  "facts": {
+    "notes": ["B1", "C1", "C2", "P7"],
+    "treble": ["B2"],
+    "bass": ["B3"],
+    "bothClefs": ["B4"],
+    "ledger": ["B5"],
+    "leaps": ["B7"],
+    "chords": ["B8"],
+    "twoVoices": ["B9"],
+    "accidentals": ["D3"],
+    "sharpKey": ["E3"],
+    "flatKey": ["E4"],
+    "shifts": ["A6"],
+    "handsTogether": ["P6"],
+    "graces": ["J1"],
+    "rests": ["C3"],
+    "dotted": ["C4"],
+    "ties": ["C6"],
+    "simpleMeter": ["C8"],
+    "cutTime": ["C9"],
+    "compoundMeter": ["C10"],
+    "pickup": ["C12"],
+    "tuplets": ["C14"]
+  }
+}

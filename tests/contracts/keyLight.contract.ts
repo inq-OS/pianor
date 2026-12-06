@@ -9,8 +9,7 @@ export interface KeyLightHarness {
 }
 
 /**
- * Behaviour every `KeyLightOutput` must have: the null output of the real keyboard (until the hardware spike), the on-screen
- * keyboard, and later a Web MIDI lighting output (ft_Y_06). A new output passes this suite before the game uses it.
+ * Behaviour every `KeyLightOutput` must have: the on-screen keyboard and the real keyboard's lights (ft_Y_06). A new output passes this suite before the game uses it.
  */
 export function keyLightContract(name: string, create: () => KeyLightHarness): void {
   describe(`KeyLightOutput contract: ${name}`, () => {

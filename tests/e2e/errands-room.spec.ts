@@ -42,6 +42,25 @@ async function parent(page: Page, change: string, list: string): Promise<void> {
   }, { change, list });
 }
 
+/**
+ * A press on the desk where the telephone does not stand: the telephone on the round table stands in front of the desk's
+ * left part and takes the presses there.
+ */
+async function clickDesk(page: Page, label = 'Your desk'): Promise<void> {
+  const point = await page.evaluate((label) => {
+    const scene = window.__game.scene.getScene('profile') as unknown as { buttons: { options: { label: string; width: number }; screenCenter(): { x: number; y: number } }[] };
+    const desk = scene.buttons.find((b) => b.options.label === label)!;
+    const centre = desk.screenCenter();
+    const canvas = document.querySelector('canvas')!;
+    const rect = canvas.getBoundingClientRect();
+    const cell = canvas.width / 320;
+    return { x: rect.left + ((centre.x + (desk.options.width / 2 - 4) * cell) / canvas.width) * rect.width, y: rect.top + (centre.y / canvas.height) * rect.height };
+  }, label);
+  const frame = await page.evaluate(() => window.__game.loop.frame);
+  await page.mouse.click(point.x, point.y);
+  await page.waitForFunction((f) => window.__game.loop.frame >= f + 2, frame);
+}
+
 const errandState = (page: Page, list: string) => page.evaluate(async (list) => {
   const read = await window.__game.registry.get('context').teacher.home.readBook();
   return read.ok ? (read.book as Book).lists.find((l) => l.id === list)?.errands.map((e) => e.state) : null;
@@ -54,6 +73,8 @@ test.describe('errands from home in the room (ft_Y_17)', () => {
     const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
     await clickButton(page, 'profiles', 0);
     await waitForScene(page, 'profile');
+    // this test plays the door's way: the ice cream seller counts as painted for the doorway (none is yet: they call, AC19)
+    await page.evaluate(() => (window.__game.scene.getScene('profile') as unknown as { doorCarriersForTest(door: string[]): void }).doorCarriersForTest(['ice-cream-seller']));
     // ft_Y_17.AC7: no list yet, nothing in the doorway
     await letGameRun(page, 5, 200);
     expect((await room(page)).call).toBeNull();
@@ -225,12 +246,12 @@ test.describe('errands from home in the room (ft_Y_17)', () => {
       return weeks?.find((w) => w.player === profiles.profile.id)?.written ?? null;
     });
     const opened = await page.evaluate(() => (window.__game.registry.get('context').flags.sky.now as number | null) ?? Date.now());
-    await expect.poll(written, { timeout: 15_000 }).toBeGreaterThanOrEqual(opened - 60_000);
-    const first = await written();
-    // ft_Y_17.AC7: before the first list the desk is only a desk
+    // ft_Y_17.AC7: before the first list the desk is only a desk; the book now lists the player, so the room writes its week
     await write(null);
     await expect.poll(desk, { timeout: 15_000 }).toMatchObject({ busy: false, board: false });
     expect(await deskButton()).toBe(false);
+    await expect.poll(written, { timeout: 15_000 }).toBeGreaterThanOrEqual(opened - 60_000);
+    const first = await written();
     // a finished list and an open one: the desk is at work, and a board to press
     await write(Date.now().toString(16));
     await expect.poll(desk, { timeout: 15_000 }).toMatchObject({ busy: true, board: true, closeUp: null });
@@ -238,17 +259,18 @@ test.describe('errands from home in the room (ft_Y_17)', () => {
     expect(await written()).toBe(first);
     await letGameRun(page, 5, 200);
     await page.screenshot({ path: 'test-results/errands-desk-busy.png' });
-    await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Your desk'));
+    await clickDesk(page);
     await expect.poll(async () => (await desk()).closeUp).toMatchObject({ open: [{ state: 'ticked' }, { state: 'open' }], finished: 1, errandCoins: 2 });
     await letGameRun(page, 5, 200);
     await page.screenshot({ path: 'test-results/errands-desk-close-up.png' });
     await page.keyboard.press('Escape');
     await expect.poll(async () => (await desk()).closeUp).toBeNull();
-    // the door in the sheet's corner closes it too
-    await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Your desk'));
+    // the room's corner door closes it too, and asks nothing else
+    await clickDesk(page);
     await expect.poll(async () => (await desk()).closeUp).not.toBeNull();
     await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Back'));
     await expect.poll(async () => (await desk()).closeUp).toBeNull();
+    expect(await page.evaluate(() => (window.__game.scene.getScene('profile') as unknown as { leaveOpen: boolean }).leaveOpen)).toBe(false);
     await write(null);
     expectNoErrors(errors);
   });
@@ -282,7 +304,7 @@ test.describe('errands from home in the room (ft_Y_17)', () => {
     await letGameRun(page, 5, 200);
     await page.screenshot({ path: 'test-results/errands-desk-power-user.png' });
     // they gave their password to play as themselves: the desk asks none again
-    await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Errands'));
+    await clickDesk(page, 'Errands');
     await waitForScene(page, 'teacherHome');
     await letGameRun(page, 5, 200);
     expect(await page.evaluate(() => window.__game.scene.getScenes(true).map((s) => s.sys.settings.key))).not.toContain('powerUserGate');
@@ -290,6 +312,186 @@ test.describe('errands from home in the room (ft_Y_17)', () => {
     await clickToolbar(page, 'back');
     await waitForScene(page, 'profile');
     expect(await page.evaluate(() => window.__game.registry.get('context').powerLock.unlockedFor())).toBe(0);
+    expectNoErrors(errors);
+  });
+
+  test('ft_Y_17.AC19 ft_Y_17.AC4 the phone, the desk and the list: the parent\'s words shown with a capital, a row ticks on the desk, presses beside keep it, the corner door closes the sheet and then the desk', async ({ page }) => {
+    const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
+    await clickButton(page, 'profiles', 0);
+    await waitForScene(page, 'profile');
+    type Desk = { open: { state: string }[] } | null;
+    const desk = () => page.evaluate(() => (window.__game.scene.getScene('profile') as unknown as { deskShown: { closeUp: Desk } }).deskShown.closeUp);
+    const ringing = () => page.evaluate(() => (window.__game.scene.getScene('profile') as unknown as { errandRinging: boolean }).errandRinging);
+    const leaveOpen = () => page.evaluate(() => (window.__game.scene.getScene('profile') as unknown as { leaveOpen: boolean }).leaveOpen);
+    // a list typed in lowercase on the phone, Kiur carrying it with no prize (Kiur has no doorway figure: it calls)
+    const list = `p-${Date.now().toString(16)}`;
+    await page.evaluate(async (list) => {
+      const { teacher, profiles } = window.__game.registry.get('context');
+      const player = profiles.profile.id as string;
+      const done = await teacher.home.change((book: Book) => ({ ok: true, book: {
+        ...book,
+        players: [...book.players.filter((p) => p.id !== player).slice(-8), { id: player, name: 'A' }],
+        lists: [...book.lists.filter((l) => l.player !== player), {
+          id: list, player, carrier: { kind: 'kiur' }, prize: { kind: 'none' }, state: 'sent',
+          errands: [
+            { id: 'e1', picture: 'bed', words: 'make the bed', state: 'open', lineOwed: false },
+            { id: 'e2', picture: 'dishes', words: 'wash the dishes', state: 'open', lineOwed: false },
+          ],
+        }],
+      } }));
+      if (!done.ok) throw new Error(`the book was not written: ${done.why}`);
+    }, list);
+    await expect.poll(ringing, { timeout: 15_000 }).toBe(true);
+    const talking = () => page.evaluate(() => (window.__game.scene.getScene('profile') as unknown as { talkState: unknown }).talkState !== null);
+    for (let i = 0; i < 10 && (await talking()); i++) await page.keyboard.press('Space');
+    await clickButton(page, 'profile', await sceneButton(page, 'profile', 'The telephone rings: a call from home'));
+    // answered: the desk opens with the list lying open on it, the parent's words starting with a capital
+    await expect.poll(desk).toMatchObject({ open: [{ state: 'open' }, { state: 'open' }] });
+    await expect.poll(async () => (await room(page)).sheet).toBe(true);
+    await letGameRun(page, 5, 200);
+    await page.screenshot({ path: 'test-results/errands-phone-desk-list.png' });
+    const row = await sceneButton(page, 'profile', 'Make the bed');
+    expect(row).toBeGreaterThanOrEqual(0);
+    expect(await sceneButton(page, 'profile', 'Wash the dishes')).toBeGreaterThanOrEqual(0);
+    // the stored words stay as typed
+    const words = await page.evaluate(async (list) => {
+      const read = await window.__game.registry.get('context').teacher.home.readBook();
+      return read.ok ? (read.book as Book).lists.find((l) => l.id === list)?.errands.map((e) => e.words) : null;
+    }, list);
+    expect(words).toEqual(['make the bed', 'wash the dishes']);
+    // a press on the row ticks it: the book and the desk's box under the sheet both show it
+    await clickButton(page, 'profile', row);
+    await expect.poll(() => errandState(page, list)).toEqual(['ticked', 'open']);
+    await expect.poll(desk).toMatchObject({ open: [{ state: 'ticked' }, { state: 'open' }] });
+    // the corner door closes the sheet: the desk stays, its ticked box seen
+    await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Back'));
+    await expect.poll(async () => (await room(page)).sheet).toBe(false);
+    expect(await desk()).not.toBeNull();
+    expect(await leaveOpen()).toBe(false);
+    await letGameRun(page, 5, 200);
+    await page.screenshot({ path: 'test-results/errands-desk-ticked.png' });
+    // a press on the desk away from its papers keeps it open
+    const frame = await page.evaluate(() => window.__game.loop.frame);
+    const canvas = await page.locator('canvas').boundingBox();
+    await page.mouse.click(canvas!.x + canvas!.width * 0.97, canvas!.y + canvas!.height * 0.6);
+    await page.waitForFunction((f) => window.__game.loop.frame >= f + 2, frame);
+    expect(await desk()).not.toBeNull();
+    // the list on the desk opens the sheet again, the corner door closes it and then the desk, asking nothing
+    await clickButton(page, 'profile', await sceneButton(page, 'profile', 'List from home'));
+    await expect.poll(async () => (await room(page)).sheet).toBe(true);
+    await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Back'));
+    await expect.poll(async () => (await room(page)).sheet).toBe(false);
+    await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Back'));
+    await expect.poll(desk).toBeNull();
+    expect(await leaveOpen()).toBe(false);
+    // back in the room the corner door asks before the player list, as always
+    await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Back'));
+    await expect.poll(leaveOpen).toBe(true);
+    expectNoErrors(errors);
+  });
+
+  test('ft_Y_17.AC18 ft_Y_17.AC19 a list from home calls on the telephone until answered; answered, it is in the backpack and the desk opens; a line comes by phone; the errand manager sets the ring', async ({ page }) => {
+    const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
+    await clickButton(page, 'profiles', 0);
+    await waitForScene(page, 'profile');
+    const ringing = () => page.evaluate(() => (window.__game.scene.getScene('profile') as unknown as { errandRinging: boolean }).errandRinging);
+    const desk = () => page.evaluate(() => (window.__game.scene.getScene('profile') as unknown as { deskShown: { closeUp: unknown } }).deskShown.closeUp);
+    const clear = () => page.evaluate(async () => {
+      const { teacher, profiles } = window.__game.registry.get('context');
+      const player = profiles.profile.id as string;
+      const done = await teacher.home.change((book: Book) => ({ ok: true, book: { ...book, lists: book.lists.filter((l) => l.player !== player) } }));
+      if (!done.ok) throw new Error(`the book was not written: ${done.why}`);
+    });
+    await clear();
+    await letGameRun(page, 5, 200);
+    expect(await ringing()).toBe(false);
+    // a list sent from home: no carrier is painted for the doorway, so it calls; the telephone rings until answered
+    const list = `r-${Date.now().toString(16)}`;
+    await parent(page, 'send', list);
+    await expect.poll(ringing, { timeout: 15_000 }).toBe(true);
+    expect((await room(page)).call).toBe('deliver');
+    expect(await page.evaluate(() => window.__game.scene.getScene('profile').children.getByName('carrier'))).toBeNull();
+    await letGameRun(page, 40, 200);
+    expect(await ringing()).toBe(true);
+    await page.screenshot({ path: 'test-results/errands-phone-rings.png' });
+    // what Kiur says on the visit is read first; pressed, the telephone stops at once and opens the desk
+    const talking = () => page.evaluate(() => (window.__game.scene.getScene('profile') as unknown as { talkState: unknown }).talkState !== null);
+    for (let i = 0; i < 10 && (await talking()); i++) await page.keyboard.press('Space');
+    expect(await ringing()).toBe(true);
+    await clickButton(page, 'profile', await sceneButton(page, 'profile', 'The telephone rings: a call from home'));
+    expect(await ringing()).toBe(false);
+    // no play asked: the list is in the backpack and on the desk, open as its sheet
+    await expect.poll(desk).toMatchObject({ open: [{ state: 'open' }, { state: 'open' }] });
+    expect((await room(page)).call).toBeNull();
+    await expect.poll(async () => (await room(page)).sheet).toBe(true);
+    // Esc closes the sheet, then the desk
+    await page.keyboard.press('Escape');
+    await expect.poll(async () => (await room(page)).sheet).toBe(false);
+    expect(await desk()).not.toBeNull();
+    await page.keyboard.press('Escape');
+    await expect.poll(desk).toBeNull();
+    // a send-back's line comes by phone too, said from the telephone
+    await parent(page, 'send-back-e1', list);
+    await expect.poll(ringing, { timeout: 15_000 }).toBe(true);
+    await clickButton(page, 'profile', await sceneButton(page, 'profile', 'The telephone rings: a call from home'));
+    await expect.poll(async () => (await room(page)).saying).toBe('The pillow too, please.');
+    expect(await ringing()).toBe(false);
+    await letGameRun(page, 5, 200);
+    await page.screenshot({ path: 'test-results/errands-phone-line.png' });
+    // an errand added to the list rings again; one short ring in a pattern of one stops by itself
+    await page.evaluate(() => {
+      const ctx = window.__game.registry.get('context');
+      ctx.adminSettings = { ...ctx.adminSettings, phoneRing: { ringSeconds: 1, pauseSeconds: 1, rings: 1 } };
+    });
+    await page.evaluate(async (list) => {
+      const { teacher } = window.__game.registry.get('context');
+      const done = await teacher.home.change((book: Book) => ({ ok: true, book: { ...book, lists: book.lists.map((l) => (l.id !== list ? l : {
+        ...l, errands: [...l.errands, { id: 'e3', picture: 'trash', words: 'Trash', state: 'open', lineOwed: false }],
+      })) } }));
+      if (!done.ok) throw new Error(`the book was not written: ${done.why}`);
+    }, list);
+    await expect.poll(ringing, { timeout: 15_000 }).toBe(true);
+    await expect.poll(ringing, { timeout: 5_000 }).toBe(false);
+    await clear();
+    // the power user sets the ring on the errand manager, from the room's desk
+    await page.evaluate(async () => {
+      const ctx = window.__game.registry.get('context');
+      const id = ctx.profiles.profile.id as string;
+      await ctx.profileLocks.setPassword(id, '', 'kodu', 'kodu');
+      await ctx.powerUsers.setMarked(id, true);
+      window.__game.scene.start('profile');
+    });
+    const labels = () => page.evaluate(() => (window.__game.scene.getScene('profile').buttons as { options: { label: string } }[]).map((b) => b.options.label));
+    await expect.poll(labels, { timeout: 15_000 }).toContain('Errands');
+    await clickDesk(page, 'Errands');
+    await waitForScene(page, 'teacherHome');
+    const homeLabels = () => page.evaluate(() => (window.__game.scene.getScene('teacherHome').buttons as { options: { label: string } }[]).map((b) => b.options.label));
+    await expect.poll(homeLabels, { timeout: 15_000 }).toContain('Phone ring');
+    await clickButton(page, 'teacherHome', await sceneButton(page, 'teacherHome', 'Phone ring'));
+    await expect.poll(homeLabels).toContain('Ring 1 s');
+    await letGameRun(page, 5, 200);
+    await page.screenshot({ path: 'test-results/errands-manager-ring-open.png' });
+    expect(await homeLabels()).toEqual(expect.arrayContaining(['Pause 1 s', '1 ring', 'Try']));
+    // the count goes round to ringing until answered and on
+    await letGameRun(page, 5, 200);
+    await page.screenshot({ path: 'test-results/errands-manager-ring.png' });
+    await clickButton(page, 'teacherHome', await sceneButton(page, 'teacherHome', 'Ring 1 s'));
+    await expect.poll(homeLabels).toContain('Ring 2 s');
+    await clickButton(page, 'teacherHome', await sceneButton(page, 'teacherHome', '1 ring'));
+    await expect.poll(homeLabels).toContain('2 rings');
+    expect(await page.evaluate(async () => (await window.__game.registry.get('context').admin.settings()).phoneRing)).toEqual({ ringSeconds: 2, pauseSeconds: 1, rings: 2 });
+    await page.evaluate(() => {
+      const ctx = window.__game.registry.get('context');
+      ctx.adminSettings = { ...ctx.adminSettings, phoneRing: { ringSeconds: 2, pauseSeconds: 3, rings: 10 } };
+      (window.__game.scene.getScene('teacherHome') as unknown as { redraw(): void }).redraw();
+    });
+    await expect.poll(homeLabels, { timeout: 15_000 }).toContain('10 rings');
+    await clickButton(page, 'teacherHome', await sceneButton(page, 'teacherHome', '10 rings'));
+    await expect.poll(homeLabels).toContain('Until answered');
+    await clickButton(page, 'teacherHome', await sceneButton(page, 'teacherHome', 'Try'));
+    await clickButton(page, 'teacherHome', await sceneButton(page, 'teacherHome', 'Done'));
+    await expect.poll(homeLabels).toContain('Phone ring');
+    expect(await homeLabels()).not.toContain('Try');
     expectNoErrors(errors);
   });
 });

@@ -1,0 +1,140 @@
+{
+  "schemaVersion": 1,
+  "evidence": [
+    {
+      "at": "1998-11-17T10:04:00.000Z",
+      "topics": [
+        "D1"
+      ],
+      "source": "lesson",
+      "ref": "half-step#try",
+      "items": 7,
+      "firstTry": 5,
+      "latencyMs": 1830
+    },
+    {
+      "at": "1998-11-17T10:06:00.000Z",
+      "topics": [
+        "D1"
+      ],
+      "source": "lesson",
+      "ref": "half-step#check",
+      "items": 8,
+      "firstTry": 7,
+      "latencyMs": 1420
+    },
+    {
+      "at": "1998-11-17T10:20:00.000Z",
+      "topics": [
+        "A2",
+        "B1",
+        "B2"
+      ],
+      "source": "trainer",
+      "ref": "noteNames:t1",
+      "items": 15,
+      "firstTry": 12,
+      "latencyMs": 2210
+    },
+    {
+      "at": "1998-11-18T16:00:00.000Z",
+      "topics": [
+        "O1"
+      ],
+      "source": "trainer",
+      "ref": "ear:single",
+      "items": 5,
+      "firstTry": 3,
+      "latencyMs": 3100
+    },
+    {
+      "at": "1998-11-18T17:00:00.000Z",
+      "topics": [
+        "D1"
+      ],
+      "source": "recall",
+      "ref": "half-step#check",
+      "items": 1,
+      "firstTry": 1,
+      "latencyMs": 1650
+    },
+    {
+      "at": "1998-11-21T09:15:00.000Z",
+      "topics": [
+        "D1"
+      ],
+      "source": "recall",
+      "ref": "half-step#check",
+      "items": 1,
+      "firstTry": 0,
+      "latencyMs": 4200
+    }
+  ],
+  "summaries": {
+    "B2": {
+      "trainer": {
+        "records": 3,
+        "items": 40,
+        "firstTry": 30,
+        "from": "1998-11-10T10:00:00.000Z",
+        "to": "1998-11-12T10:00:00.000Z",
+        "bestShare": 0.8
+      }
+    }
+  },
+  "medals": {
+    "half-step": "silver",
+    "major-scale": "gold"
+  },
+  "cards": [
+    {
+      "id": "half-step#check",
+      "topic": "D1",
+      "ask": {
+        "kind": "name",
+        "generator": "step",
+        "args": {
+          "semitones": 1,
+          "direction": "up"
+        }
+      },
+      "fsrs": {
+        "due": "1998-11-22T09:15:00.000Z",
+        "stability": 0.63685069,
+        "difficulty": 7.39450274,
+        "reps": 2,
+        "lapses": 1,
+        "last": "1998-11-21T09:15:00.000Z"
+      }
+    },
+    {
+      "id": "major-scale#check",
+      "topic": "E1",
+      "ask": {
+        "kind": "name",
+        "generator": "majorScale"
+      },
+      "fsrs": {
+        "due": "1998-11-19T16:30:00.000Z",
+        "stability": 0,
+        "difficulty": 0,
+        "reps": 0,
+        "lapses": 0
+      }
+    }
+  ],
+  "reviews": [
+    {
+      "card": "half-step#check",
+      "at": "1998-11-18T17:00:00.000Z",
+      "rating": 3,
+      "latencyMs": 1650
+    },
+    {
+      "card": "half-step#check",
+      "at": "1998-11-21T09:15:00.000Z",
+      "rating": 1,
+      "latencyMs": 4200
+    }
+  ]
+}

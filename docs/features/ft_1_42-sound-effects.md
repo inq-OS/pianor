@@ -25,7 +25,7 @@ The notes, their weights and the setting's picture are AX-3 provisional.
 
 ## TODO
 
-- TODO(architect, R2): AX-3 provisional: the figures' notes and weights (`effects.ts`) and the setting's picture; settle them once the maintainer has heard them in the game (AC5).
+- TODO(R2): AX-3 provisional: the figures' notes and weights (`effects.ts`) and the setting's picture; settle them once the maintainer has heard them in the game (AC5).
 - NEEDS-HUMAN: hear the effects in the game (AC5); with the keyboard's own sound, check that the EZ-220 does not send the effect's notes back as if the student played them.
 - IDEA: light the effect's keys on the EZ-220 as it plays, once key lighting is verified on the real keyboard (`docs/hardware-notes.md`).
 - IDEA: a soft sound when the carrier speaks or a list is handed over (previewed, not picked in the first round).

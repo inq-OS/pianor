@@ -6,12 +6,12 @@
  * rest (`restsFor`), so a piece is always made of whole bars.
  */
 import { z } from 'zod';
-import { keyAlters, type Alter } from '../chart/key';
-import { PIECE_HIGH, PIECE_LOW, STEPS, STEP_SEMITONES, type Step } from '../chart/pitch';
-import { NOTE_TICKS, PIECE_BPM, PPQ } from '../chart/time';
-import { DYNAMICS, type Dynamic } from '../chart/dynamics';
-import type { KeyMode } from './key';
-import { fittedSlurs, slurShapeProblem, sortSlurs } from './slurRules';
+import { keyAlters, type Alter } from '../chart/key.ts';
+import { PIECE_HIGH, PIECE_LOW, STEPS, STEP_SEMITONES, type Step } from '../chart/pitch.ts';
+import { NOTE_TICKS, PIECE_BPM, PPQ } from '../chart/time.ts';
+import { DYNAMICS, type Dynamic } from '../chart/dynamics.ts';
+import type { KeyMode } from './key.ts';
+import { fittedSlurs, slurShapeProblem, sortSlurs } from './slurRules.ts';
 
 export type EditorHand = 'RH' | 'LH';
 export type EditorHands = EditorHand | 'both';
@@ -715,7 +715,7 @@ export function playedPiece(piece: EditorPiece): EditorPiece {
   return { ...piece, hands: withNotes.length === 2 ? 'both' : withNotes[0]! };
 }
 
-/** The meter changes only while there are no notes: changing it under notes would move them across bar lines. */
+/** The meter of an empty piece; a written piece changes its meter by `rebar` (ft_1_02d.AC56), tried before it is taken. */
 export function setBeats(piece: EditorPiece, beats: 2 | 3 | 4): Edit {
   if ((piece.notes.length > 0 || placedRests(piece).length > 0) && beats !== piece.beats) return refuse('not-empty');
   // a pick-up is shorter than its bar: one as long as the new bar goes (core_09.AC30)

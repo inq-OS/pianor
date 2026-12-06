@@ -27,10 +27,34 @@ export interface KeyboardInput {
   dispose(): void;
 }
 
-/** Lights keys to show the next note. Real EZ-220 lighting is unverified until the hardware spike. */
+/** Lights keys to show the next note: on the on-screen keyboard, and on a real keyboard that lights keys (ft_Y_06 rule 10). */
 export interface KeyLightOutput {
   /** False when lighting does nothing on this output. */
   readonly supported: boolean;
   /** Replace the set of lit keys. */
   setLitKeys(midis: readonly number[]): void;
+  /** True while a real keyboard shows the lit keys, so a light is seen even with the on-screen keyboard hidden. */
+  onDevice?(): boolean;
+}
+
+/** The `source` of the events the microphone listener hears from an acoustic piano (ft_Y_25); the monitor never sounds them. */
+export const MICROPHONE_SOURCE = 'microphone';
+
+/** Where the microphone stands: off, asking the browser, listening, or why it cannot (no support, refused, failed). */
+export type MicrophoneState = 'off' | 'starting' | 'on' | 'unsupported' | 'denied' | 'failed';
+
+/**
+ * The microphone that hears an acoustic piano (ft_Y_25, d341). Its key events come through the merged `KeyboardInput` like
+ * any keyboard's; this is the part a screen may steer: on and off with the admin page's keyboard, and the keys the judge
+ * awaits, which guide the listener's ear but never decide right or wrong (rule 3).
+ */
+export interface MicrophoneInput {
+  /** Start or stop listening. Starting asks the browser for the microphone; the answer is the state. */
+  setOn(on: boolean): void;
+  state(): MicrophoneState;
+  onState(listener: (state: MicrophoneState) => void): Unsubscribe;
+  /** The keys the game awaits now, empty for none. */
+  setAwaited(midis: readonly number[]): void;
+  /** How late a key event arrives after the strike it carries the time of (ms). */
+  readonly lagMs: number;
 }

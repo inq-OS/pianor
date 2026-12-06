@@ -1,8 +1,8 @@
-import { clamp01 } from '../../paint/ease';
-import { fbm, hash2 } from '../../paint/noise';
-import { tone } from '../keriPalette';
-import { runOf, type KitBrush, type KitItem } from './kit';
-import { lump } from './shape';
+import { clamp01 } from '../../paint/ease.ts';
+import { fbm, hash2 } from '../../paint/noise.ts';
+import { tone } from '../keriPalette.ts';
+import { runOf, type KitBrush, type KitItem } from './kit.ts';
+import { lump } from './shape.ts';
 
 /**
  * Stones: the family's types. The model is the docks (picked for stones);

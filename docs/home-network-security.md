@@ -54,7 +54,7 @@ Status: **built** (in main, with its test), **planned** (step named in the plan 
 
 ## Steps
 
-Each step is one PR with its tests, in both servers where it touches the port.
+Each step comes with its tests, in both servers where it touches the port.
 
 - **S1a** (built): the home file checked (SEC-10), the security log (SEC-15), the no-HTML test (SEC-13), the audit job (SEC-17).
 - **S1b** (built): signed calls (SEC-07) and the fuzz pass (SEC-18). HMAC and SHA-256 on the phone come from `@noble/hashes` (MIT, audited), because a page on plain HTTP has no `crypto.subtle`; PowerShell uses .NET's own HMACSHA256.
@@ -65,7 +65,7 @@ Each step is one PR with its tests, in both servers where it touches the port.
 
 ## Operations
 
-- **Weekly**, in the architect's sweep: Dependabot and CodeQL alerts on the repository; `npm audit` on main.
+- **Weekly**, in the sweep: Dependabot and CodeQL alerts on the repository; `npm audit` on main.
 - **In the errand manager** the parent sees whether the helper is on and the security log's counts since the last look (refused calls, new codes). Many refused calls mean a device on the network is trying keys; a new code the parent did not make means someone at the laptop made one.
 - **Once after the update that stopped the laptop keeping the key (SEC-11):** make a new code, so no copy of the old key is left in the laptop's browser.
 - **If a phone is lost or something looks wrong:** make a new code for that role (every phone of the role is unpaired at once), change the teacher password, and turn the helper off until it is clear. The coin history on the phone (SEC-12) shows whether the book was changed.

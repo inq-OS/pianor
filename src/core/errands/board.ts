@@ -8,6 +8,7 @@ import type { CurriculumPiece } from '../curriculum/curriculum';
 import { dayNumber } from '../curriculum/evaluate';
 import type { PieceStatus } from '../curriculum/play';
 import { coinBalance, openListOf, type ErrandBook, type ErrandState } from './errands';
+import type { Snippet, SnippetProgress } from './snippet';
 import { everSent } from './visit';
 
 /** What the game knows of the player besides the book: the copper coins, the level and its share filled, the week's minutes. */
@@ -51,8 +52,8 @@ export function boardNotices(
 }
 
 export interface StudentBoard extends BoardPlay {
-  /** The open list's errands as boxes (its picture and its state), or null when no list lies on the desk. */
-  readonly open: readonly { readonly picture: string; readonly state: ErrandState }[] | null;
+  /** The open list's errands as boxes (its picture and its state; a snippet with its goal and where it stands, ft_Y_21), or null when no list lies on the desk. */
+  readonly open: readonly { readonly picture: string; readonly state: ErrandState; readonly snippet?: Snippet; readonly progress?: SnippetProgress }[] | null;
   /** Lists done to the end (their prize given). */
   readonly finished: number;
   readonly errandCoins: number;
@@ -63,7 +64,7 @@ export function studentBoard(book: ErrandBook, player: string, play: BoardPlay):
   if (!everSent(book, player)) return null;
   const list = openListOf(book, player);
   return {
-    open: list && list.state !== 'sent' ? list.errands.map((e) => ({ picture: e.picture, state: e.state })) : null,
+    open: list && list.state !== 'sent' ? list.errands.map((e) => ({ picture: e.picture, state: e.state, ...(e.snippet && e.progress ? { snippet: e.snippet, progress: e.progress } : {}) })) : null,
     finished: book.lists.filter((l) => l.player === player && l.state === 'prized').length,
     errandCoins: coinBalance(book, player),
     ...play,

@@ -1,3 +1,4 @@
+import { EMPTY_SIGHT_LOG, type SightLog } from '../../core/sight/log';
 import { DEFAULT_AMBIENCE_VOLUME, type AmbienceVolume } from '../../core/sound/ambience';
 import { DEFAULT_MUSIC_VOLUME, type MusicVolume } from '../../core/sound/music';
 import { DEFAULT_EFFECTS_VOLUME, type EffectsVolume } from '../../core/sound/effects';
@@ -7,16 +8,35 @@ import { t } from '../../core/text/strings';
 import type { PlayerLock } from '../../core/progression/repository';
 import type { KeyLightSettings, KeyLightUse, PieceResult } from '../../core/judge';
 import { keyLightHelps } from '../../core/progression/xp';
+import type { TrainerPay } from '../../core/progression/trainerReward';
+import { dayString } from '../../io/teacher/teacherDesk';
+import { knowledgeSkillChart, skillChart, type SkillChart } from '../../core/progression/skillChart';
 import { playSettingsSchema, type PlaySettings } from '../../core/judge/playSettings';
 import { barNumberSettingsSchema, type BarNumberSettings } from '../../core/layout/barNumbers';
 import { keyboardSettingsSchema, type KeyboardSettings } from '../../core/layout/keyboardSettings';
 import type { NoteNaming } from '../../core/text/noteName';
 import type { Curriculum } from '../../core/curriculum/curriculum';
 import type { WorldState } from '../../core/island/worldState';
+import type { Evidence } from '../../core/knowledge/evidence';
+import { addEvidence, emptyKnowledge, KNOWLEDGE_CAP, keepMedal, type Knowledge } from '../../core/knowledge/knowledge';
+import { raiseKnowledge, skillBest } from '../../core/knowledge/skills';
+import { currentSkills } from '../../core/recall/strength';
+import { keepTestResult, teacherMarkEvidence, type TeacherMark, type TestResult } from '../../core/knowledge/assessment';
+import type { TestSpec } from '../../core/plans/plan';
+import type { RecallCard } from '../../core/recall/cards';
+import { addCards, dailyQueue, reviewCard, type RecallAnswer } from '../../core/recall/recall';
+import { fitDue, fitRecall } from '../../core/recall/fit';
+import { addTeacherCards, removeTeacherCards } from '../../core/recall/teacherCards';
+import { KNOWLEDGE_RULES, PIECE_BAR_TOPICS, PIECE_TOPICS, RECALL_CONFIG, RECALL_CREDIT, TOPIC_GRAPH } from '../lessonContent';
+import { marksRetained, pieceEvidence } from '../../core/knowledge/pieceEvidence';
+import { DEFAULT_EVALUATION_RULES } from '../../core/curriculum/evaluate';
+import { playResultsFromLog } from '../../core/curriculum/fromLog';
+import type { Chart } from '../../core/chart';
+import type { Medal } from '../../core/learn/progress';
 import { staffSettingsSchema, type StaffSettings } from '../../core/layout/staffSettings';
 import { DEFAULT_DURATION_HELP, durationHelpSchema, type DurationHelp } from '../../core/layout/durationHelp';
 import {
-  DEFAULT_PLAY_INFO, addEarPoints, keyLightSettingsSchema, addTrainerXp, canTurnOff, deriveProgress, profileSettingsSchema, isPieceOn, pieceHistory, pieceStats, recordAttempt, addTugRecord, setPieceOn, songPartsOff, startPercent, withSongPartsOff,
+  DEFAULT_PLAY_INFO, addEarPoints, keyLightSettingsSchema, addTrainerXp, payTrainerAnswer, canTurnOff, deriveProgress, profileSettingsSchema, isPieceOn, pieceHistory, pieceStats, recordAttempt, addTugRecord, setPieceOn, songPartsOff, startPercent, withSongPartsOff,
   type BarPlay, type PracticeLog, type TugInput, type HistoryPoint, type PieceStats, type PlayInfo, appendBarPlays, piecePlays,
   type PieceRecord, type ProfileData, type ProfileRepository, type ProfileSummary, type ProgressEvent, type ProgressionConfig,
   type ProgressSummary,
@@ -61,6 +81,9 @@ export interface ProfileServiceOptions {
 }
 
 
+/** What keeps the knowledge document's ladder and skill axes raised as evidence and medals come (core_14.AC4, AC5). */
+const RAISE = raiseKnowledge(KNOWLEDGE_RULES);
+
 /** What opening a player did: opened, held by another window, or its save could not be read. */
 export type SwitchResult = 'ok' | 'busy' | 'unreadable';
 
@@ -85,6 +108,9 @@ export class ProfileService {
   private readonly activeListeners: ((id: string) => void)[] = [];
   /** True while the active player is the unsaved stand-in of a new install (ft_1_07.AC1): nothing of it is ever written. */
   private standIn = false;
+  /** The knowledge document (core_14) of the player last asked for, loaded once; its writes go one after another. */
+  private knowledgeCache: { id: string; value: Promise<Knowledge> } | null = null;
+  private knowledgeWrites: Promise<unknown> = Promise.resolve();
 
   private constructor(private readonly options: ProfileServiceOptions, active: ProfileData, summaries: ProfileSummary[], damaged: readonly { id: string; name: string }[]) {
     this.active = active;
@@ -214,6 +240,45 @@ export class ProfileService {
     return { saved: await this.persist(), levelUp: outcome.levelUp };
   }
 
+  /** The First sight log (ft_1_49): counted passages, the staircase's frame and the baselines; empty for a new player. */
+  get sightLog(): SightLog {
+    return this.active.sight ?? EMPTY_SIGHT_LOG;
+  }
+
+  /**
+   * Keep the First sight log and add a counted passage's XP to the trainer XP (ft_1_49 rule 12), in one save. `levelUp` is
+   * the player level the XP reached, null when none; `saved` whether it was stored.
+   */
+  async saveSight(log: SightLog, xp = 0): Promise<{ saved: boolean; levelUp: number | null }> {
+    this.active = { ...this.active, sight: log };
+    let levelUp: number | null = null;
+    if (xp > 0) {
+      const outcome = addTrainerXp(this.active, xp, this.options.config);
+      this.active = outcome.profile;
+      this.derived = outcome.after;
+      levelUp = outcome.levelUp;
+    }
+    return { saved: await this.persist(), levelUp };
+  }
+
+  /**
+   * How a trainer round at a step of `difficulty` (`stepDifficulty`) pays a right answer (ft_0_10 reward signals): priced by
+   * how new or due its item is today, added to the trainer XP and the item recorded at once, so a lost round cannot take it
+   * away; saved in the background, and `saving` (when given) follows that save (whether it was stored).
+   */
+  trainerPay(difficulty: number, saving?: (saved: Promise<boolean>) => void): TrainerPay {
+    return (key, notes) => {
+      const now = this.options.now?.() ?? new Date();
+      const outcome = payTrainerAnswer(this.active, { key, notes, difficulty }, dayString(now), this.options.config);
+      this.active = outcome.profile;
+      this.derived = deriveProgress(this.active, this.options.config);
+      const saved = this.persist();
+      if (saving) saving(saved);
+      else void saved;
+      return outcome.xp;
+    };
+  }
+
   /** The pitch trainer by ear's points (ft_1_10, version 16): whole points that only grow; not XP. */
   get earPoints(): number {
     return this.active.earPoints;
@@ -298,6 +363,11 @@ export class ProfileService {
     const learn = learnSettingsSchema.parse({ ...this.learnSettings, ...change });
     this.active = { ...this.active, settings: { ...this.active.settings, learn } };
     return this.persist();
+  }
+
+  /** The active player's learning records by piece id (ft_1_32), read only: First sight finds the piece being learned (d335). */
+  get learningRecords(): Readonly<Record<string, LearnProgress>> {
+    return this.active.learning ?? {};
   }
 
   /** Where the active player is in learning a piece (ft_1_32); a piece never started is at its start. */
@@ -462,8 +532,20 @@ export class ProfileService {
   async completePiece(result: PieceResult, play: PlayInfo = DEFAULT_PLAY_INFO, keyLight: KeyLightUse = 'none'): Promise<CompletionOutcome> {
     const now = this.options.now?.() ?? new Date();
     const { helps, litKeyLate } = keyLightHelps(keyLight);
-    const outcome = recordAttempt(this.active, result, this.options.config, now, play, [], helps, litKeyLate);
+    const outcome = recordAttempt(this.active, result, this.configWithLightShare(), now, play, [], helps, litKeyLate, (iso) => dayString(new Date(iso)));
     return { ...(await this.commit(outcome)), stats: this.statsFor(result.chartId) };
+  }
+
+  /** The share of the key light's cost a late light pays (ft_Y_06.AC6), set from the admin settings; half until then. */
+  setLateLightShare(share: number): void {
+    this.lateLightShare = share;
+  }
+
+  private lateLightShare = 0.5;
+
+  private configWithLightShare(): ProgressionConfig {
+    const { config } = this.options;
+    return config.modifiers ? { ...config, modifiers: { ...config.modifiers, lateLightShare: this.lateLightShare } } : config;
   }
 
   /** What the history says about a piece: proficiency, accuracy, timing and speed (core_04). */
@@ -515,6 +597,27 @@ export class ProfileService {
     return profile ? (profile.learning?.[pieceId] ?? START_PROGRESS) : null;
   }
 
+  /**
+   * Any player's skill chart (ft_1_47, the card and the teacher's screen): one axis per entry of the skills table, read
+   * from the player's knowledge document (core_14) at `at`, an axis it has not measured yet estimated from their save
+   * (rule 6). The active player's from memory, another's from its save; null when that save cannot be read. A knowledge
+   * document that cannot be read leaves every axis estimated.
+   */
+  async skillChartOf(id: string, at: string = new Date().toISOString()): Promise<SkillChart | null> {
+    const profile = id === this.active.id ? this.active : await this.loadOk(id);
+    if (!profile) return null;
+    const estimate = skillChart(profile, deriveProgress(profile, this.options.config));
+    const knowledge = await (id === this.active.id ? this.knowledgeFor(id) : this.options.repository.loadKnowledge(id)).catch(() => emptyKnowledge());
+    return knowledgeSkillChart(KNOWLEDGE_RULES.skills, skillBest(knowledge, KNOWLEDGE_RULES), currentSkills(knowledge, KNOWLEDGE_RULES, at), estimate);
+  }
+
+  /** Any player's level (the teacher's key-light page, ft_Y_06): the active player's from memory, another's from its save; null when that save cannot be read. */
+  async levelOf(id: string): Promise<number | null> {
+    if (id === this.active.id) return this.progress.level.level;
+    const profile = await this.loadOk(id);
+    return profile ? deriveProgress(profile, this.options.config).level.level : null;
+  }
+
   /** A player's curriculum (the teacher's screen, ft_1_26; the `curriculum` save document, d136); null when it cannot be read. */
   async curriculumOf(id: string): Promise<Curriculum | null> {
     const loaded = await this.options.repository.loadDocument(id, 'curriculum').catch(() => null);
@@ -537,6 +640,167 @@ export class ProfileService {
   async saveCurriculum(id: string, curriculum: Curriculum): Promise<boolean> {
     if (this.standIn && id === this.active.id) return false;
     return this.options.repository.saveDocument(id, 'curriculum', curriculum).then(() => true).catch(() => false);
+  }
+
+  /** The active player's knowledge (core_14): evidence per topic and the lesson medals; empty when it cannot be read. */
+  knowledge(): Promise<Knowledge> {
+    return this.knowledgeFor(this.active.id).catch(() => emptyKnowledge());
+  }
+
+  /** Any player's knowledge (the teacher's pages): the active player's as `knowledge`, another's from its save; empty when it cannot be read. */
+  knowledgeOf(id: string): Promise<Knowledge> {
+    return (id === this.active.id ? this.knowledgeFor(id) : this.options.repository.loadKnowledge(id)).catch(() => emptyKnowledge());
+  }
+
+  /** A player's knowledge, read once; a read the store refused is not kept, so the next call reads again. */
+  private knowledgeFor(id: string): Promise<Knowledge> {
+    if (this.knowledgeCache?.id !== id) {
+      const value = this.options.repository.loadKnowledge(id);
+      const cache = { id, value };
+      this.knowledgeCache = cache;
+      value.catch(() => {
+        if (this.knowledgeCache === cache) this.knowledgeCache = null;
+      });
+    }
+    return this.knowledgeCache.value;
+  }
+
+  /** After a player's documents were written or removed by others (an import, a delete): the knowledge is read again. */
+  private async forgetKnowledge(): Promise<void> {
+    await this.knowledgeWrites;
+    this.knowledgeCache = null;
+  }
+
+  /**
+   * Keep finished evidence records (core_14 rule 2) for the active player, with the ladder and the skill axes' best values
+   * raised (core_14.AC4, AC5) and the recall cards they encompass pushed back (core_15.AC3), in one write; false when the
+   * save failed (they still count for this session).
+   */
+  async addEvidence(records: readonly Evidence[]): Promise<boolean> {
+    if (records.length === 0) return true;
+    return (await this.updateKnowledge((k) => addEvidence(k, records, KNOWLEDGE_CAP, RAISE, RECALL_CREDIT))).saved;
+  }
+
+  /**
+   * Keep a finished play of a piece as evidence (core_14.AC3): `bars` are the play's bars, whole piece or section, already in
+   * the practice log; its topics are those of the bars played, found once per piece version. The first whole play kept while
+   * core_12 says the piece is retained (the player's curriculum's expected level, else core_12's base) is marked so, read in
+   * the same write as the knowledge it is added to. False when the save failed.
+   */
+  async addPlayEvidence(chart: Chart, bars: readonly BarPlay[]): Promise<boolean> {
+    const last = bars.at(-1);
+    if (!last) return true;
+    const id = this.active.id;
+    const barTopics = PIECE_BAR_TOPICS.of(chart);
+    if (!pieceEvidence(bars, barTopics, PIECE_TOPICS)) return true;
+    const plays = last.section === null
+      ? playResultsFromLog(this.active.practice, chart.id, chart.bars.length, (iso) => dayString(new Date(iso)), DEFAULT_EVALUATION_RULES)
+      : [];
+    // the plays are read now, before the curriculum: a play kept meanwhile is not this one
+    const isThis = plays.at(-1)?.at === Date.parse(last.at);
+    const curriculum = isThis ? await this.curriculumOf(id) : null;
+    // another player was opened meanwhile: the play was not theirs
+    if (this.active.id !== id) return false;
+    return (await this.updateKnowledge((k) => {
+      const retained = isThis && marksRetained(plays, chart.id, DEFAULT_EVALUATION_RULES, k, curriculum);
+      const record = pieceEvidence(bars, barTopics, PIECE_TOPICS, { retained });
+      return record ? addEvidence(k, [record], KNOWLEDGE_CAP, RAISE, RECALL_CREDIT) : k;
+    })).saved;
+  }
+
+  /**
+   * Keep a test's sitting for the active player (core_14 slice 4, core_16.AC5): a test answered whole writes its record, with
+   * the ladder and the axes raised and the recall cards it encompasses pushed back, and keeps its best first-try share, never
+   * lowered; one left halfway keeps nothing. False when the save failed. No screen asks a test yet.
+   */
+  async addTestResult(spec: TestSpec, result: TestResult): Promise<boolean> {
+    return (await this.updateKnowledge((k) => keepTestResult(k, spec, result, (x, records) => addEvidence(x, records, KNOWLEDGE_CAP, RAISE, RECALL_CREDIT)))).saved;
+  }
+
+  /**
+   * Keep teacher's marks 1 to 4 as evidence (core_14 slice 4), for the player by id (the teacher's Marks page), the active
+   * player when none is named; false when the save failed.
+   */
+  async addTeacherMarks(marks: readonly TeacherMark[], id: string = this.active.id): Promise<boolean> {
+    const records = marks.map(teacherMarkEvidence);
+    return (await this.updateKnowledge((k) => addEvidence(k, records, KNOWLEDGE_CAP, RAISE, RECALL_CREDIT), id)).saved;
+  }
+
+  /**
+   * Keep a lesson's medal for the active player, raised and never lowered (ft_1_39.AC5), the ladder with it, and in the same
+   * write the recall cards it makes (core_15 rule 1; a card held already keeps its schedule); returns the medal now kept.
+   */
+  async keepLessonMedal(lesson: string, medal: Medal, cards: readonly RecallCard[] = []): Promise<Medal> {
+    const { knowledge } = await this.updateKnowledge((k) => addCards(keepMedal(k, lesson, medal, RAISE), cards));
+    return knowledge.medals[lesson] ?? medal;
+  }
+
+  /**
+   * Keep the cards a teacher wrote for the player by id, the active one when none is named (core_15 rule 1, slice 3; the
+   * teacher's Cards page), first due `due`; a card held already keeps its schedule. Throws, naming the card, when one is
+   * invalid (nothing is written then); false when the save failed.
+   */
+  async keepTeacherCards(defs: readonly unknown[], due: string, id: string = this.active.id): Promise<boolean> {
+    addTeacherCards(emptyKnowledge(), defs, TOPIC_GRAPH, due);
+    return (await this.updateKnowledge((k) => addTeacherCards(k, defs, TOPIC_GRAPH, due), id)).saved;
+  }
+
+  /** Remove the teacher's cards named by id from the player by id, the active one when none is named (lesson cards stay; the review log stays). */
+  async removeTeacherCards(ids: readonly string[], id: string = this.active.id): Promise<boolean> {
+    return (await this.updateKnowledge((k) => removeTeacherCards(k, ids), id)).saved;
+  }
+
+  /** The active player's recall cards due today (core_15's daily queue), most overdue first; none when the knowledge cannot be read. */
+  async dueCards(now: Date = new Date()): Promise<RecallCard[]> {
+    return dailyQueue(await this.knowledge(), now.toISOString(), RECALL_CONFIG, (iso) => dayString(new Date(iso)));
+  }
+
+  /**
+   * Answers to recall cards (ft_1_46), each reviewed (rated, rescheduled, kept in the log and as evidence, with the ladder
+   * raised and the cards it encompasses credited), then the initial stabilities fitted again when the log is due a fit
+   * (core_15 slice 4), all in one write. A card no longer held is passed over. False when the save failed.
+   */
+  async reviewRecall(answers: readonly { readonly card: string; readonly answer: RecallAnswer }[]): Promise<boolean> {
+    if (answers.length === 0) return true;
+    return (await this.updateKnowledge((k) => {
+      let next = k;
+      for (const { card, answer } of answers) {
+        if (!(next.cards ?? []).some((c) => c.id === card)) continue;
+        next = reviewCard(next, card, answer, RECALL_CONFIG, { raise: RAISE, ...(RECALL_CREDIT ? { credit: RECALL_CREDIT } : {}) }).knowledge;
+      }
+      return fitDue(next, RECALL_CONFIG) ? fitRecall(next, TOPIC_GRAPH.encompasses, RECALL_CONFIG) : next;
+    })).saved;
+  }
+
+  /** Change the active player's knowledge and write it; changes run one after another, so none is lost to another. */
+  private updateKnowledge(change: (k: Knowledge) => Knowledge, id: string = this.active.id): Promise<{ saved: boolean; knowledge: Knowledge }> {
+    if (id !== this.active.id) return this.updateOthersKnowledge(id, change);
+    const standIn = this.standIn;
+    const next = this.knowledgeWrites.then(async () => {
+      // a document the store cannot read is never written over: what this change adds is not kept
+      const before = await this.knowledgeFor(id).catch(() => null);
+      if (before === null) return { saved: false, knowledge: change(emptyKnowledge()) };
+      const knowledge = change(before);
+      this.knowledgeCache = { id, value: Promise.resolve(knowledge) };
+      if (standIn || !(await this.claim(id))) return { saved: false, knowledge };
+      const saved = await this.options.repository.saveDocument(id, 'knowledge', knowledge).then(() => true).catch(() => false);
+      return { saved, knowledge };
+    });
+    this.knowledgeWrites = next.catch(() => undefined);
+    return next;
+  }
+
+  /** Another player's knowledge changed and saved (the teacher's pages), as their curriculum is: read from its save, never a cache. */
+  private updateOthersKnowledge(id: string, change: (k: Knowledge) => Knowledge): Promise<{ saved: boolean; knowledge: Knowledge }> {
+    const next = this.knowledgeWrites.then(async () => {
+      const before = await this.options.repository.loadKnowledge(id).catch(() => null);
+      if (before === null) return { saved: false, knowledge: change(emptyKnowledge()) };
+      const knowledge = change(before);
+      const saved = await this.options.repository.saveDocument(id, 'knowledge', knowledge).then(() => true).catch(() => false);
+      return { saved, knowledge };
+    });
+    this.knowledgeWrites = next.catch(() => undefined);
+    return next;
   }
 
   /**
@@ -631,6 +895,7 @@ export class ProfileService {
   async deletePlayer(id: string): Promise<boolean> {
     if (this.summaries.length < 2) return false;
     if (this.active.id === id && !(await this.switchToAnyBut(id))) return false;
+    await this.forgetKnowledge();
     await this.options.repository.deleteProfile(id);
     await this.adopt(this.active);
     return true;
@@ -657,8 +922,11 @@ export class ProfileService {
   async importPlayer(text: string, mode: 'new' | 'replace'): Promise<{ ok: true } | { ok: false; errors: string[]; full?: true }> {
     // a new player needs room on the device (ft_1_07.AC10); replacing one does not
     if (mode === 'new' && !this.canAddPlayer) return { ok: false, errors: [`At most ${MAX_PLAYERS} players.`], full: true };
+    // a knowledge write still on its way must not land over the imported document
+    await this.knowledgeWrites;
     const result = await this.options.repository.importProfile(text, mode);
     if (!result.ok) return result;
+    await this.forgetKnowledge();
     await this.claim(result.profile.id);
     await this.options.repository.setActiveId(result.profile.id);
     await this.adopt(result.profile);

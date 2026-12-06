@@ -2,8 +2,8 @@
  * Ties in the editor (core_09.AC13): a parent ties the selected note to the next note of the same pitch, also across a bar
  * line, or takes the tie away with a second press. A chord is tied as a whole, note by note to the same pitches. Pure.
  */
-import { LENGTH_TICKS, findNote, placeAfter, tickOf, soundingMidi, type Edit, type EditorNote, type EditorPiece, type NoteRef } from './model';
-import { repeatsOf } from './repeats';
+import { LENGTH_TICKS, findNote, placeAfter, tickOf, soundingMidi, type Edit, type EditorNote, type EditorPiece, type NoteRef } from './model.ts';
+import { repeatsOf } from './repeats.ts';
 
 /**
  * The note a tie from `note` enters: same hand, same sounding pitch, starting where `note` ends. Null when there is none, or
@@ -22,28 +22,28 @@ function chordOf(piece: EditorPiece, note: EditorNote): EditorNote[] {
 }
 
 /**
- * The tie targets of a whole chord: every note of it must have a note of the same pitch right after it, and those notes must
- * be one chord (so the ABC can tie the chord as a whole). Null when any head has no target.
+ * The heads of a chord that can be tied (core_09.AC75): those with a note of their pitch right after them. A chord ties
+ * only the keys that repeat, so C+E then C+G ties the C alone. Empty when no head has a target.
  */
-function chordTargets(piece: EditorPiece, chord: readonly EditorNote[]): EditorNote[] | null {
-  const targets = chord.map((n) => tieTargetOf(piece, n));
-  if (targets.some((t) => t === null)) return null;
-  const first = targets[0]!;
-  const sameChord = targets.every((t) => t!.bar === first.bar && t!.start === first.start);
-  return sameChord ? (targets as EditorNote[]) : null;
+const sameOnset = (a: EditorNote, b: EditorNote) => a.bar === b.bar && a.start === b.start;
+
+function tiedHeads(piece: EditorPiece, chord: readonly EditorNote[]): EditorNote[] {
+  return chord.filter((n) => tieTargetOf(piece, n) !== null);
 }
 
 /**
- * "Tie" on the selected note or chord (core_09.AC13): every note of the chord is tied to the same pitch right after it, so
- * a C/G chord ties to the next C/G. A second press takes the tie away from the whole chord. Pure.
+ * "Tie" on the selected note or chord (core_09.AC13): every key of the chord that is there again right after it is tied,
+ * so a C/G chord ties to the next C/G, and C/E to C/G ties the C alone (core_09.AC75). A second press takes the ties away
+ * from the whole chord. Pure.
  */
 export function toggleTie(piece: EditorPiece, ref: NoteRef): Edit {
   const note = findNote(piece, ref);
   if (!note) return { ok: false, reason: 'no-note' };
   const chord = chordOf(piece, note);
   if (chord.some((n) => n.tieNext)) return { ok: true, piece: withTies(piece, chord, false) };
-  if (!chordTargets(piece, chord)) return { ok: false, reason: 'tie-none' };
-  return { ok: true, piece: withTies(piece, chord, true) };
+  const heads = tiedHeads(piece, chord);
+  if (heads.length === 0) return { ok: false, reason: 'tie-none' };
+  return { ok: true, piece: withTies(piece, heads, true) };
 }
 
 /** Whether the note's chord is tied (any head of it): a press of tie then takes the tie away. */
@@ -62,19 +62,20 @@ export function tieAll(piece: EditorPiece): Edit {
     if (n.tieNext) continue;
     const chord = chordOf(piece, n);
     if (chord.some((c) => c.tieNext)) continue;
-    if (chordTargets(piece, chord)) chord.forEach((c) => todo.add(c));
+    // a whole repeated chord only: a key that repeats in a changing chord is often struck again
+    const heads = tiedHeads(piece, chord);
+    if (heads.length === chord.length && heads.every((h) => sameOnset(tieTargetOf(piece, h)!, tieTargetOf(piece, heads[0]!)!))) heads.forEach((c) => todo.add(c));
   }
   if (todo.size === 0) return { ok: false, reason: 'tie-none' };
   return { ok: true, piece: { ...piece, notes: piece.notes.map((n) => (todo.has(n) ? { ...n, tieNext: true } : n)) } };
 }
 
 /**
- * Whether the ABC writes a tie for this note: its whole chord is tied and every head has its target, so the tie mark can
- * go after the chord. The ABC and the chart both use this one rule. Pure.
+ * Whether the ABC writes a tie for this note: it is tied and its target is there (a whole chord after the chord, a key
+ * alone inside the brackets, core_09.AC75). The ABC and the chart both use this one rule. Pure.
  */
 export function tieWritten(piece: EditorPiece, note: EditorNote): boolean {
-  const chord = chordOf(piece, note);
-  return chord.every((n) => n.tieNext) && chord.every((n) => tieTargetOf(piece, n));
+  return note.tieNext === true && tieTargetOf(piece, note) !== null;
 }
 
 /**
@@ -102,17 +103,19 @@ function withTies(piece: EditorPiece, chord: readonly EditorNote[], tied: boolea
 }
 
 /**
- * Pick two notes (core_09.AC13): the chord of `from` ties into the chord of `into`, but only when `into` is the chord the tie
- * would enter (the next note of each pitch) and every head of `from` has its pitch there. Pure.
+ * Pick two notes (core_09.AC13): the chord of `from` ties into the chord of `into` where `into` is the chord the tie would
+ * enter; only the keys of `from` that are there again are tied (core_09.AC75). Pure.
  */
 export function tieInto(piece: EditorPiece, from: NoteRef, into: NoteRef): Edit {
   const note = findNote(piece, from);
   const target = findNote(piece, into);
   if (!note || !target) return { ok: false, reason: 'no-note' };
-  const chord = chordOf(piece, note);
-  const targets = chord.map((n) => tieTargetOf(piece, n));
-  // every head must reach the clicked chord at its time, in the same hand (tieTargetOf already matches the pitch)
-  const ok = target.hand === note.hand && targets.every((t) => t !== null && t.bar === target.bar && t.start === target.start);
-  if (!ok) return { ok: false, reason: 'tie-none' };
-  return { ok: true, piece: withTies(piece, chord, true) };
+  // the heads that reach the clicked chord at its time, in the same hand (tieTargetOf already matches the pitch): the keys
+  // that repeat there are tied, the others not (core_09.AC75)
+  const heads = tiedHeads(piece, chordOf(piece, note)).filter((n) => {
+    const t = tieTargetOf(piece, n)!;
+    return target.hand === note.hand && t.bar === target.bar && t.start === target.start;
+  });
+  if (heads.length === 0) return { ok: false, reason: 'tie-none' };
+  return { ok: true, piece: withTies(piece, heads, true) };
 }

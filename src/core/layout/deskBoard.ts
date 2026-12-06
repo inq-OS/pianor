@@ -3,18 +3,18 @@
  * seen from the chair at a slight slant: the open list lies on the left as its tall sheet (each errand's picture beside its
  * tick box); in the middle, small, the counts each with its number on a paper slip (finished lists, errand coins, copper
  * coins, the level with its XP bar under it) and the week's card under them (a bar of minutes for each day from Monday, its
- * number over it and the day's mark under it); on the right a notice for each of the teacher's pieces. The door that closes it is in the top right corner. The view only draws it;
+ * number over it and the day's mark under it); on the right a notice for each of the teacher's pieces. It has no door of its own: the room's corner door closes it. The view only draws it;
  * the picture under it is `deskCloseUpPicture` (`deskArt.ts`).
  */
 import { rectRight, type Rect } from './rect';
 
 /** The parts' sizes in cells: an errand's picture (24 fine pixels) and its tick box (28), a count's picture (56 by 40), a day's bar. */
 export const DESK_BOARD = {
-  errand: 12, box: 14, row: 14, sheetW: 76, sheetPad: 5,
+  errand: 12, box: 14, row: 14, sheetW: 112, spine: 14, sheetPad: 5,
   countW: 28, countH: 20, countStep: 26, countCol: 52, slipW: 20, label: 9, xpW: 46, gap: 8,
   dayW: 12, dayGap: 2, dayH: 24, mark: 6, cardPad: 5,
   noticeH: 34, daysW: 14,
-  doorW: 11, doorH: 10, lip: 6, margin: 8,
+  lip: 6, margin: 8,
 } as const;
 /** How far above the desk's far edge its lines meet, in desk depths: 4 makes the far edge four fifths as wide as the near. */
 const SLANT = 4;
@@ -35,14 +35,12 @@ export interface DeskBoardLayout {
   readonly sheet: Rect;
   readonly card: Rect;
   readonly slips: readonly Rect[];
-  /** Per errand of the open list: its picture and its tick box beside it. */
-  readonly errands: readonly { readonly picture: Rect; readonly box: Rect }[];
+  /** Per errand of the open list: its picture and its tick box beside it, and between them the cell a snippet's goal is written in (ft_Y_21). */
+  readonly errands: readonly { readonly picture: Rect; readonly box: Rect; readonly goal: Rect }[];
   /** Finished lists, errand coins, copper coins, the level: each its picture, its number right of it on its slip. */
   readonly counts: readonly { readonly picture: Rect; readonly number: Rect }[];
   /** The level's XP bar, under the level. */
   readonly xp: Rect;
-  /** The door that closes the close-up, in its top right corner (the quit icon's size). */
-  readonly close: Rect;
   /** Per day from Monday: the bar's full height, the number over it and the day's mark under it. */
   readonly days: readonly { readonly bar: Rect; readonly number: Rect; readonly mark: Rect }[];
   /**
@@ -66,11 +64,14 @@ export function deskBoardLayout(area: { w: number; h: number }, top: number): De
   const middle = (height: number) => far + 2 + Math.max(0, Math.floor((room - height) / 2));
 
   const sheetH = ROWS * d.row + 2 * d.sheetPad;
-  const sheet = { x: d.margin + 4, y: middle(sheetH), w: d.sheetW, h: sheetH };
+  const sheet = { x: d.margin + 10, y: middle(sheetH), w: d.sheetW, h: sheetH };
   const errands = Array.from({ length: ROWS }, (_, i) => {
     const y = sheet.y + d.sheetPad + i * d.row;
     const mid = sheet.y + sheet.h / 2;
-    return { picture: slant({ x: sheet.x + 8, y: y + 1, w: d.errand, h: d.errand }, mid), box: slant({ x: rectRight(sheet) - 8 - d.box, y, w: d.box, h: d.box }, mid) };
+    return {
+      picture: slant({ x: sheet.x + 8 + d.spine, y: y + 1, w: d.errand, h: d.errand }, mid), box: slant({ x: rectRight(sheet) - 8 - d.box, y, w: d.box, h: d.box }, mid),
+      goal: slant({ x: sheet.x + 8 + d.spine + d.errand + 6, y: y + 2, w: d.sheetW - 16 - d.spine - d.errand - d.box - 20, h: d.row - 4 }, mid),
+    };
   });
 
   // the counts are small things beside the list: a 2 x 2 block, each picture with its number on a slip, the level's XP bar
@@ -110,6 +111,5 @@ export function deskBoardLayout(area: { w: number; h: number }, top: number): De
       days: slant({ x: rectRight(paper) - 6 - d.daysW, y: paper.y + 18, w: d.daysW, h: d.label }, mid),
     };
   });
-  const close = { x: area.w - d.margin - d.doorW, y: top, w: d.doorW, h: d.doorH };
-  return { panel, far, near, vanish, sheet, card, slips, errands, counts, xp, close, days, notices };
+  return { panel, far, near, vanish, sheet, card, slips, errands, counts, xp, days, notices };
 }

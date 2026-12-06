@@ -60,7 +60,7 @@ The model is `src/game/ui/pixel/kiur/kiurModel.ts` (the painter) and `kiurFrames
 
 ## TODO
 
-The later refinements of Kiur as work tags (d116, `docs/automation/todo-tags.md`). No release is named: `Later` until the architect says otherwise. The pull request that does a line deletes it.
+The later refinements of Kiur as work tags (d116, `docs/how-we-work.md`). No release is named: `Later` until the architect says otherwise. The pull request that does a line deletes it.
 
 - TODO(painter, Later): flight wings that bend and overlap like feathers instead of three stiff striped boards (`openWing` in `kiurModel.ts`, frames `KIUR_FLIGHT`). Waits on the photographs below.
 - TODO(painter, Later): a "thinks" pose that reads at a glance (a tilted head, a foot at the bill), not only a look aside (`KIUR_MOODS.hmm`).

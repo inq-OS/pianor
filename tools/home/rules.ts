@@ -9,7 +9,7 @@ import { SIGN_WINDOW_MS, isNonce, requestBase, sign } from '../../src/io/home/si
 
 /**
  * Largest request body the home port and the game's home calls take (SEC-05: 1.5 MB, so 1 MB of JSON fits once sealed).
- * A write carries the whole book, which keeps every list, cash-in and coin line: about 380 KB after a year of daily lists. AX-3 provisional (TODO(architect) in ft_Y_17).
+ * A write carries the whole book, which keeps every list, cash-in and coin line: about 380 KB after a year of daily lists. AX-3 provisional (TODO in ft_Y_17).
  */
 export const MAX_BODY = 1536 * 1024;
 /** Wrong keys in a row that pause the port, and for how long. */

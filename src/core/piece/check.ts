@@ -1,9 +1,9 @@
-import type { LevelDefinition } from '../chart';
-import type { StyleList } from '../properties/styles';
-import { compilePiece, type CompileResult } from './compile';
-import { difficultyOf, type Difficulty } from './difficulty';
-import { hasErrors, type Diagnostic } from './diagnostics';
-import { lintPiece } from './lintRules';
+import type { LevelDefinition } from '../chart/index.ts';
+import type { StyleList } from '../properties/styles.ts';
+import { compilePiece, type CompileResult } from './compile.ts';
+import { difficultyOf, type Difficulty } from './difficulty.ts';
+import { hasErrors, type Diagnostic } from './diagnostics.ts';
+import { lintPiece } from './lintRules.ts';
 
 /** Half stars (d157; in the Beginner grade the steps of d138) between a confirmed difficulty and the estimator's proposal that earn a warning (core_08.AC4). */
 export const DIFFICULTY_MISMATCH = 2;

@@ -1,6 +1,6 @@
-import { blit, createBitmap, fromAscii, type Bitmap } from '../bitmap';
-import { C } from '../palette';
-import { KIUR_SIZE, paintKiur, type KiurPose } from './kiurModel';
+import { blit, createBitmap, fromAscii, type Bitmap } from '../bitmap.ts';
+import { C } from '../palette.ts';
+import { KIUR_SIZE, paintKiur, type KiurPose } from './kiurModel.ts';
 
 /**
  * Kiur's pictures, each a pose of the one model (`kiurModel.ts`, d114): his three moods, the turn-around (front, sides,

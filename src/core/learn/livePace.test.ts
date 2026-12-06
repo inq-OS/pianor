@@ -69,3 +69,26 @@ describe('waveQuarterMs', () => {
     expect(waveQuarterMs(null, null)).toBeNull();
   });
 });
+
+describe('the pulse of the meter (core_09.AC69, d332)', () => {
+  // two bars of 6/8 in eighths at quarter 90 (a dotted quarter a second): C D E F G A | B c d e f g
+  const eighths = [60, 62, 64, 65, 67, 69, 71, 72, 74, 76, 77, 79];
+  const sixEight = chartWith(eighths.map((midi, i) => ({ tick: i * 240, dur: 240, midi })), { tempoMap: [{ tick: 0, bpm: 90 }], meterMap: [{ tick: 0, num: 6, den: 8 }] });
+  const keys = (times: readonly number[]): JudgeEvent[] => {
+    const mode = new WaitMode(sixEight);
+    return times.flatMap((timeMs, i) => mode.handle({ kind: 'on', midi: eighths[i]!, velocity: 80, timeMs, source: 'test' }));
+  };
+
+  it('core_09.AC69 counts a 6/8 bar in two dotted-quarter beats and places a key in them', () => {
+    const pace = learnPace(sixEight, keys([0, 333, 667, 1000]), null);
+    expect(pace).toMatchObject({ beats: 2, beatQuarters: 1.5 });
+    expect(pace.press!.place).toBeCloseTo(1); // the fourth eighth is the second beat
+    expect(pace.beatMs).toBeCloseTo(666.7, 0); // a quarter at the student's pace: an eighth every 333 ms
+  });
+
+  it('core_09.AC69 the learning click at the student\'s pace clicks dotted quarters from the next one', () => {
+    const plan = paceClick(learnPace(sixEight, keys([0, 333, 667, 1000, 1333]), null))!;
+    expect(plan).toMatchObject({ beatsPerBar: 2, beatQuarters: 1.5, firstBeat: 0 });
+    expect(plan.startAtMs).toBeCloseTo(2000, -1); // the next bar's first beat
+  });
+});

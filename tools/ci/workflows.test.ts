@@ -17,12 +17,12 @@ const job = (name: string, id: string): string => block(block(`\n${file(name)}`,
 const triggers = (name: string): string => block(`\n${file(name)}`, 'on', 0);
 
 describe('the CI workflows (d042, d090)', () => {
-  it('runs check and art rules on Ubuntu with Node 22 on every pull request push, never on a push to main', () => {
+  it('runs check and art rules on Ubuntu with Node 24 on every pull request push, never on a push to main', () => {
     expect(triggers('ci.yml')).toMatch(/pull_request:[\s\S]*workflow_dispatch:[\s\S]*schedule:/);
     expect(triggers('ci.yml')).not.toMatch(/\n {2}push:/);
     for (const id of ['check', 'art']) {
       expect(job('ci.yml', id)).toContain('runs-on: ubuntu-latest');
-      expect(job('ci.yml', id)).toContain('node-version: 22');
+      expect(job('ci.yml', id)).toContain('node-version: 24');
     }
     expect(job('ci.yml', 'check')).toContain('npm ci --ignore-scripts');
   });

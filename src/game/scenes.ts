@@ -17,8 +17,14 @@ import type { CircleKey } from '../core/layout/circleOfFifths';
 import type { TeacherData } from './TeacherScene';
 import type { TeacherPieceData } from './TeacherPieceScene';
 import type { TeacherTestsData } from './TeacherTestsScene';
+import type { TeacherSkillsData } from './TeacherSkillsScene';
+import type { TeacherPlansData } from './TeacherPlansScene';
+import type { TeacherMarksData } from './TeacherMarksScene';
+import type { TeacherCardsData } from './TeacherCardsScene';
+import type { TestSceneData } from './TestScene';
 import type { TeacherSnippetData } from './TeacherSnippetScene';
 import type { TeacherCastData } from './TeacherCastScene';
+import type { TeacherKeyLightsData } from './TeacherKeyLightsScene';
 import type { CircleData } from './CircleOfFifthsScene';
 import type { MenuData } from './MenuScene';
 import type { VisitData } from './visit/islandVisit';
@@ -26,7 +32,9 @@ import type { RoomData } from './ProfileDashboardScene';
 import type { IntroData } from './IntroScene';
 import type { MapData } from './KeriMapScene';
 import type { LessonBookData } from './LessonBookScene';
+import type { RoadSceneData } from './RoadScene';
 import type { LessonData } from './LessonScene';
+import type { KiurAsksData } from './KiurAsksScene';
 import type { ProfilesData } from './ProfilesScene';
 import type { ProfileGateData } from './ProfileGateScene';
 import type { ProfilePasswordData } from './ProfilePasswordScene';
@@ -46,8 +54,11 @@ export interface SceneData {
   'earTrainer': undefined;
   'shapeTrainer': undefined;
   'chordTrainer': undefined;
+  'firstSight': undefined;
   'lessonBook': LessonBookData | undefined;
+  'road': RoadSceneData | undefined;
   'lesson': LessonData;
+  'kiurAsks': KiurAsksData;
   'admin': AdminData | undefined;
   'adminGate': undefined;
   'adminPlayers': AdminPlayersData | undefined;
@@ -58,14 +69,21 @@ export interface SceneData {
   'powerUserGate': PowerUserData | undefined;
   'teacherPiece': TeacherPieceData;
   'teacherTests': TeacherTestsData;
+  'teacherSkills': TeacherSkillsData;
+  'teacherPlans': TeacherPlansData;
+  'teacherMarks': TeacherMarksData;
+  'teacherCards': TeacherCardsData;
+  'test': TestSceneData;
   'teacherSnippet': TeacherSnippetData;
   'teacherCast': TeacherCastData;
+  'teacherKeyLights': TeacherKeyLightsData;
   'teacherPassword': undefined;
   'teacherHome': PowerUserData | undefined;
   'name': NameData;
   'song': SongData;
   'songs': undefined;
   'credits': undefined;
+  'goodbye': undefined;
   'settings': SettingsData | undefined;
   'beat-lanes': BeatLanesData | undefined;
   'pieces': PiecesData | undefined;
@@ -87,8 +105,6 @@ export interface SceneData {
   'knoll': VisitData | undefined;
   'crossroads': VisitData | undefined;
   'docks': VisitData | undefined;
-  'port': VisitData | undefined;
-  'terrace': VisitData | undefined;
 }
 
 export type SceneKey = keyof SceneData;
@@ -114,6 +130,11 @@ export function startScene<K extends SceneKey>(from: Phaser.Scene, key: K, ...da
 
 /** The screens that asked `startScene` for a move that has not happened yet. */
 const leaving = new WeakSet<Phaser.Scene>();
+
+/** Whether `scene` asked for a move that has not happened yet: it is on its way out (an exit pressed, Esc). */
+export function isLeaving(scene: Phaser.Scene): boolean {
+  return leaving.has(scene);
+}
 
 /**
  * The data a scene is started with, never `undefined`: Phaser keeps a scene's last data when it is started again without

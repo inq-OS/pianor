@@ -49,8 +49,8 @@ describe('the glyphs', () => {
   });
 
   it('show a block for a character it does not have', () => {
-    expect(hasGlyph('♪')).toBe(false);
-    expect(glyphFor('♪').rows).toEqual(['#####', '#...#', '#...#', '#...#', '#...#', '#...#', '#####']);
+    expect(hasGlyph('¤')).toBe(false);
+    expect(glyphFor('¤').rows).toEqual(['#####', '#...#', '#...#', '#...#', '#...#', '#...#', '#####']);
   });
 });
 

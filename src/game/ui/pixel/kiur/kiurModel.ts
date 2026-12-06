@@ -1,5 +1,5 @@
-import { createBitmap, type Bitmap } from '../bitmap';
-import { C } from '../palette';
+import { createBitmap, type Bitmap } from '../bitmap.ts';
+import { C } from '../palette.ts';
 
 /**
  * Kiur, drawn after the real bird (metskiur, the tree pipit *Anthus trivialis*; d114): one small model looked at from any

@@ -3,18 +3,27 @@ import { suggestedLesson } from '../core/lessons/path';
 import { lessonBookLayout } from '../core/layout/lessonBook';
 import { rectCentre } from '../core/layout/rect';
 import { t, type StringKey } from '../core/text/strings';
-import { LESSON_CATALOG, LESSONS } from './lessonContent';
+import { LESSON_BOOK_PLAN, LESSON_CATALOG, LESSONS } from './lessonContent';
 import { startScene } from './scenes';
 import { watchKeyBash } from './practice/bashDoor';
 import { contextOf } from './context';
 import { createBitmap } from './ui/pixel/bitmap';
-import { fitLine } from './ui/pixel/font';
+import { CAP_HEIGHT } from './ui/pixel/font';
+import { INKS } from './ui/lettering/lettering';
 import { C } from './ui/pixel/palette';
 import { PixelScene } from './ui/pixel/PixelScene';
-import type { PixelText } from './ui/pixel/PixelObjects';
+import type { SceneText } from './ui/pixel/SharpText';
 
 /** How long "not written yet" stays beside a placeholder that was pressed (ms of wall time). */
 const NOT_YET_MS = 1500;
+/**
+ * The book's title in the display lettering (d321), in layout cells: its small letters' height, the least it is written at
+ * before it is cut, and its baseline under the heading's top, so its capitals and their marks stay on the page.
+ * AX-3 provisional: the sizes; TODO(R2) in ft_1_48.
+ */
+const HEADING = { xHeight: 4.5, least: 3.5, baseline: 8.5 } as const;
+/** The smallest a line of the book is written in the sharp text before it is cut: four fifths. */
+const ROW_SHRINK = 0.8;
 
 export interface LessonBookData {
   /** The area to open the book at (its index in the catalog); the suggested lesson's area when left out. */
@@ -27,20 +36,25 @@ export interface LessonBookData {
  * Left and Right turn the spread, Enter opens the suggested lesson, Esc leaves; a tab per area at the foot.
  */
 export class LessonBookScene extends PixelScene {
+  /** A screen of the application layer (d338): its words and icons sharp, Kiur, the frame and the prizes pixel. */
+  protected override sharpText = true;
   /** The area the book is open at (its index in the catalog), one a spread. */
   private area = 0;
   /** The placeholder pressed last, saying "not written yet" for a moment. */
   private notYet: string | null = null;
   private notYetTimer: Phaser.Time.TimerEvent | null = null;
+  /** Each lesson's medal by lesson id, read from the knowledge document (ft_1_39 slice 2); empty until it is read. */
+  private medals: Readonly<Record<string, unknown>> = {};
+  /** The book was opened at an area, or the student turned the page: the suggestion no longer moves it. */
+  private areaFixed = false;
 
   constructor() {
     super('lessonBook');
   }
 
   init(data: LessonBookData | undefined): void {
-    const suggested = suggestedLesson(LESSONS, new Set());
-    const area = data?.area ?? LESSON_CATALOG.areas.findIndex((a) => a.id === suggested?.topic[0]);
-    this.area = Math.max(0, area);
+    this.areaFixed = data?.area !== undefined;
+    this.area = Math.max(0, data?.area ?? this.suggestedArea());
     this.notYet = null;
   }
 
@@ -48,6 +62,18 @@ export class LessonBookScene extends PixelScene {
     this.onWindowKey((event) => this.key(event));
     watchKeyBash(this, contextOf(this).keyboard, () => this.leave());
     super.create();
+    // the medals kept come back from the knowledge document: the suggestion moves past the lessons that have one
+    void contextOf(this).profiles.knowledge().then((knowledge) => {
+      this.medals = knowledge.medals;
+      if (!this.areaFixed) this.area = Math.max(0, this.suggestedArea());
+      if (this.scene.isActive()) this.redraw();
+    });
+  }
+
+  /** The area of the suggested lesson (its index in the catalog), or -1 when every lesson has a medal. */
+  private suggestedArea(): number {
+    const suggested = suggestedLesson(LESSON_BOOK_PLAN, LESSONS, this.medals);
+    return LESSON_CATALOG.areas.findIndex((a) => a.id === suggested?.topic[0]);
   }
 
   protected override back(): void {
@@ -61,20 +87,25 @@ export class LessonBookScene extends PixelScene {
     const layout = lessonBookLayout(this.px.width, this.mainRows, area.topics.length, areas.length);
     this.openBook(layout.register.book);
     this.inkWriting = true;
-    const suggested = suggestedLesson(LESSONS, new Set());
+    const suggested = suggestedLesson(LESSON_BOOK_PLAN, LESSONS, this.medals);
     // the heading starts right of the door when the door sits in the book's corner
     const headingX = Math.max(layout.heading.x, this.titleX(layout.heading.x));
-    this.label(headingX, layout.heading.y, fitLine([`${area.id} ${t(areaNameKey(area.id) as StringKey)}`, t(areaNameKey(area.id) as StringKey)], layout.heading.x + layout.heading.w - headingX), C.umberDark);
+    const headings = [`${area.id} ${t(areaNameKey(area.id) as StringKey)}`, t(areaNameKey(area.id) as StringKey)];
+    const headingRoom = layout.heading.x + layout.heading.w - headingX;
+    // the book's title in the display lettering's front set, in the book's black ink (d321, d338); the sharp text when it lacks a letter
+    const lettered = this.lettering(headingX, layout.heading.y + HEADING.baseline, headings, { set: 'front', ink: INKS.book, xHeight: HEADING.xHeight, least: HEADING.least, room: headingRoom });
+    if (!lettered) this.bookLine(headingX, layout.heading.y, headings, headingRoom, C.umberDark);
     area.topics.forEach((topic, k) => {
       const lesson = LESSONS.find((l) => l.topic === topic.id);
       const name = t(topicNameKey(topic.id) as StringKey);
       const row = layout.rows[k]!;
       // a written lesson in ink, the suggested one in red ink; a placeholder ghosted
       const colour = lesson === undefined ? C.umberLight : lesson === suggested ? C.gold : C.white;
-      const text = this.label(row.x, row.y, fitLine([name], row.w), colour);
+      const text = this.bookLine(row.x, row.y, [name], row.w, colour);
+      const shown = Math.ceil(text.width * text.scaleX);
       const after = lesson === suggested ? t('lessons.next') : this.notYet === topic.id ? t('lessons.notYet') : null;
-      const note: PixelText | null = after ? this.label(row.x + text.width + 4, row.y, after, lesson ? C.gold : C.umber) : null;
-      const box = { x: row.x - 1, y: row.y - 1, w: Math.min(row.w, text.width + 2), h: text.height + 2 };
+      const note: SceneText | null = after ? this.label(row.x + shown + 4, row.y, after, lesson ? C.gold : C.umber) : null;
+      const box = { x: row.x - 1, y: row.y - 1, w: Math.min(row.w, shown + 2), h: text.height + 2 };
       const button = this.button({
         ...rectCentre(box), width: box.w, height: box.h, label: name, keepCase: true, picture: createBitmap(box.w, box.h),
         onClick: () => (lesson ? this.open(lesson.id) : this.sayNotYet(topic.id)),
@@ -103,12 +134,26 @@ export class LessonBookScene extends PixelScene {
     this.inkWriting = false;
   }
 
+  /**
+   * A line of the book `room` wide: the first of `candidates` that fits. In the sharp text (d338), which is wider than the
+   * pixel font, a line a little too long is written smaller, down to `ROW_SHRINK`, before a shorter one is taken or the last
+   * is cut. AX-3 provisional: the smallest size; TODO(R2) in ft_1_48.
+   */
+  private bookLine(x: number, y: number, candidates: readonly string[], room: number, colour: number): SceneText {
+    if (!this.sharp) return this.label(x, y, this.fitLabel(candidates, room), colour);
+    const chosen = candidates.find((c) => this.textWidth(c) * ROW_SHRINK <= room) ?? candidates[candidates.length - 1] ?? '';
+    const scale = Math.max(ROW_SHRINK, Math.min(1, room / this.textWidth(chosen)));
+    const text = this.label(x, y + Math.round(((1 - scale) * CAP_HEIGHT) / 2), this.fitLabel([chosen], Math.floor(room / scale)), colour);
+    if (scale < 1) text.setScale(scale);
+    return text;
+  }
+
   private key(event: KeyboardEvent): void {
     const last = LESSON_CATALOG.areas.length - 1;
     if (event.key === 'ArrowLeft') this.turnTo(Math.max(0, this.area - 1));
     else if (event.key === 'ArrowRight') this.turnTo(Math.min(last, this.area + 1));
     else if (event.key === 'Enter') {
-      const suggested = suggestedLesson(LESSONS, new Set());
+      const suggested = suggestedLesson(LESSON_BOOK_PLAN, LESSONS, this.medals);
       if (suggested) this.open(suggested.id);
     } else if (event.key === 'Escape') this.leave();
     else return;
@@ -119,6 +164,7 @@ export class LessonBookScene extends PixelScene {
   private turnTo(area: number): void {
     if (area === this.area) return;
     this.area = area;
+    this.areaFixed = true;
     this.notYet = null;
     this.redraw();
   }

@@ -1,4 +1,6 @@
-import type { KeyboardInput, KeyLightOutput } from './keyboard';
+import { MicrophoneKeyboard, type OpenCapture } from './audio/mic/MicrophoneKeyboard';
+import type { KeyboardInput, KeyLightOutput, MicrophoneInput } from './keyboard';
+import { bothKeyLights, MidiKeyLights } from './midi/MidiKeyLights';
 import { KNOWN_KEYBOARD_NAME, UNKNOWN_PROFILE, type KeyboardProfile } from './midi/keyboardProfiles';
 import { MidiUnavailableError, WebMidiKeyboard } from './midi/WebMidiKeyboard';
 import { CompositeKeyboard } from './mock/CompositeKeyboard';
@@ -9,7 +11,7 @@ import { VirtualEz220 } from './mock/VirtualEz220';
 export interface KeyboardInputs {
   /** Everything the student or developer can play with, merged. Usable immediately; real MIDI joins when ready. */
   keyboard: KeyboardInput;
-  /** Where "show me the next key" goes. Only the on-screen keyboard can show it until the hardware spike verifies real lighting. */
+  /** Where "show me the next key" goes: the on-screen keyboard and, on a keyboard that lights keys, its own keys (ft_Y_06 rule 10). */
   lights: KeyLightOutput;
   onScreen: OnScreenKeyboard;
   /** Present with `virtual: true`: drive it from tests, demos and the virtual player. */
@@ -24,6 +26,8 @@ export interface KeyboardInputs {
   keyboardProfile(): KeyboardProfile;
   /** Resolves when the attempt to open MIDI has finished, whether or not it worked. Never rejects. */
   ready: Promise<void>;
+  /** The microphone that hears an acoustic piano (ft_Y_25), off until the admin page's keyboard turns it on; null without one. */
+  microphone: MicrophoneInput | null;
   /** While true, no key press reaches the game from any keyboard (the window is too small to play, d105). */
   hold(held: boolean): void;
   dispose(): void;
@@ -40,6 +44,8 @@ export interface CreateInputsOptions {
   now?: () => number;
   /** Maps real MIDI timestamps (DOM clock) onto song time. Defaults to the identity. */
   toSongTimeMs?: (domTimeStampMs: number) => number;
+  /** How to open a microphone, and its sample rate, for an acoustic piano (ft_Y_25); none without it. */
+  microphone?: { open: OpenCapture; sampleRate: number };
 }
 
 /**
@@ -56,11 +62,19 @@ export function createKeyboardInputs(options: CreateInputsOptions): KeyboardInpu
   };
   const composite = new CompositeKeyboard([onScreen, new QwertyKeyboard(keyTarget, now)]);
   const virtualDevice = options.virtual ? new VirtualEz220() : null;
+  // the microphone joins the merged keyboard at once and sends nothing until it is turned on
+  const microphone = options.microphone ? new MicrophoneKeyboard(options.microphone) : null;
+  if (microphone) composite.add(microphone);
 
+  const deviceLights = new MidiKeyLights();
   const inputs: KeyboardInputs = {
-    keyboard: composite, lights: onScreen, onScreen, virtualDevice, midi: null, midiProblem: null, keyboardOutput: () => null,
-    keyboardProfile: () => UNKNOWN_PROFILE,
-    ready: Promise.resolve(), hold: (held) => composite.setHeld(held), dispose: () => composite.dispose(),
+    keyboard: composite, lights: bothKeyLights(onScreen, deviceLights), onScreen, virtualDevice, midi: null, midiProblem: null, keyboardOutput: () => null,
+    keyboardProfile: () => UNKNOWN_PROFILE, microphone,
+    ready: Promise.resolve(), hold: (held) => composite.setHeld(held),
+    dispose: () => {
+      deviceLights.setLitKeys([]);
+      composite.dispose();
+    },
   };
   inputs.ready = WebMidiKeyboard.create({
     ...(virtualDevice ? { requestAccess: () => Promise.resolve(virtualDevice.access) } : {}),
@@ -71,6 +85,10 @@ export function createKeyboardInputs(options: CreateInputsOptions): KeyboardInpu
     inputs.keyboardOutput = () => midi.output();
     inputs.keyboardProfile = () => midi.profile();
     composite.add(midi);
+    // the real keys light on the keyboard being played, and go dark when it goes or another takes its place
+    const follow = () => deviceLights.attach(midi.output(), midi.profile());
+    follow();
+    midi.onStatus(follow);
   }).catch(
     (error: unknown) => {
       inputs.midiProblem = error instanceof MidiUnavailableError ? error.reason : 'failed';

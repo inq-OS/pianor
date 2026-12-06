@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "note": "Spaced recall (core_15). AX-3 provisional: every number here. dailyCards: the most due cards asked in one day. retention: the recall FSRS aims at. firstReviewDays: a lesson's cards are first due this many days after its medal. rating: an answer right the first time is hard when slower than hardAbove times the player's median for that card kind, and easy when faster than easyBelow times it. credit (rule 4): evidence on a topic gives each reviewed card it encompasses the link's weight (multiplied down the chain) times its share right of a good review, and a card on its own topic sameTopic times it; the part is scaled by the share of the card's interval gone, to the power earlyPower. fit (slice 4): once the review log holds minReviews reviews, the four initial stabilities (a card's first review) are fitted to the player's own answers; the rest of FSRS stays at its defaults.",
+  "dailyCards": 6,
+  "retention": 0.9,
+  "firstReviewDays": 1,
+  "rating": { "hardAbove": 2, "easyBelow": 0.5 },
+  "credit": { "sameTopic": 1, "earlyPower": 1 },
+  "fit": { "minReviews": 300 }
+}

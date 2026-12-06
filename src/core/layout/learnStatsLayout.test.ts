@@ -27,6 +27,15 @@ describe('learnStatsLayout', () => {
     expect(layout.summary.x).toBeGreaterThanOrEqual(rectRight(layout.days));
   });
 
+  it('makes the buttons tall enough for a sharp label\'s tails (d338): capitals 7 rows centred, 2 tail rows, inside the 2-pixel frame', () => {
+    const layout = learnStatsLayout(320, 124, 6);
+    for (const rect of [...layout.measures, layout.kind, layout.days]) {
+      const capsTop = Math.floor((rect.h - 7) / 2);
+      expect(capsTop).toBeGreaterThanOrEqual(2);
+      expect(capsTop + 7 + 2).toBeLessThanOrEqual(rect.h - 2);
+    }
+  });
+
   it('gives a taller screen\'s rows to the graph', () => {
     expect(learnStatsLayout(320, 180, 6).plot.h).toBe(learnStatsLayout(320, 124, 6).plot.h + 56);
   });

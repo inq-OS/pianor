@@ -63,7 +63,7 @@ class FakeOutput {
 
 /**
  * A fake keyboard behind a fake `MIDIAccess`, so the real Web MIDI wrapper runs unchanged without hardware.
- * Traits modelled: raw MIDI bytes on channel 1, 61-key range (MIDI 36 to 96), note-off as velocity 0 or a real note-off,
+ * Traits modelled: raw MIDI bytes on channel 0 (counted from 0), 61-key range (MIDI 36 to 96), note-off as velocity 0 or a real note-off,
  * active sensing, hot-plug. Not modelled (unverified until the hardware spike): real latency, key lighting, driver quirks, port names.
  */
 export class VirtualEz220 {
@@ -99,7 +99,7 @@ export class VirtualEz220 {
     return this.input.state === 'connected';
   }
 
-  /** Press a key (channel 1). Throws outside the EZ-220's 61 keys or while unplugged. */
+  /** Press a key (channel 0). Throws outside the EZ-220's 61 keys or while unplugged. */
   press(midi: number, velocity = 80, timeStamp = this.now()): void {
     this.assertKey(midi);
     if (velocity < MIDI_VELOCITY_MIN || velocity > MIDI_MAX) throw new RangeError(`Velocity must be ${MIDI_VELOCITY_MIN}..${MIDI_MAX}, got ${velocity}`);

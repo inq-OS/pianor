@@ -56,10 +56,13 @@ describe('ties in the editor (core_09.AC13)', () => {
     expect(toAbc(r.piece)).toMatch(/\]4-/);
   });
 
-  it('refuses a chord tie when one head has no note to tie into (core_09.AC13)', () => {
+  it('core_09.AC75 a chord ties only the keys that come again right after it, and the ABC ties that key inside the brackets', () => {
     const piece = chordBars();
     const missing = { ...piece, notes: piece.notes.filter((n) => !(n.bar === 1 && n.step === 'G')) };
-    expect(toggleTie(missing, at(0, 960))).toEqual({ ok: false, reason: 'tie-none' });
+    const r = toggleTie(missing, at(0, 960));
+    if (!r.ok) throw new Error(r.reason);
+    expect(r.piece.notes.filter((n) => n.tieNext).map((n) => `${n.bar}:${n.start}:${n.step}`)).toEqual(['0:960:C']);
+    expect(toAbc(r.piece)).toContain('[G,C-]');
   });
 
   it('tie all ties every repeated chord that has its match after it, in one press (core_09.AC13)', () => {
@@ -90,10 +93,11 @@ describe('pick two notes (core_09.AC13 follow-up)', () => {
     expect(r.ok && r.piece.notes.filter((n) => n.bar === 0 && n.start === 960 && n.tieNext)).toHaveLength(2);
   });
 
-  it('refuses a pick when one head of the chord has no note to go to', () => {
+  it('core_09.AC75 a pick into the next chord ties the keys of the chord that are there again, the others not', () => {
     const piece = chordBars();
     const missing = { ...piece, notes: piece.notes.filter((n) => !(n.bar === 1 && n.step === 'G')) };
-    expect(tieInto(missing, at(0, 960), { hand: 'RH', bar: 1, start: 0, step: 'C', octave: 4 })).toEqual({ ok: false, reason: 'tie-none' });
+    const r = tieInto(missing, at(0, 960), { hand: 'RH', bar: 1, start: 0, step: 'C', octave: 4 });
+    expect(r.ok && r.piece.notes.filter((n) => n.tieNext).map((n) => n.step)).toEqual(['C']);
   });
 
   it('refuses a pick into the other hand', () => {

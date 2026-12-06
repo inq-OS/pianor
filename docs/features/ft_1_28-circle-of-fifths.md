@@ -25,6 +25,8 @@ A theory helper the student opens while reading or writing a piece (easily acces
 
 8. **Sets the piece maker's key.** In the piece maker the circle opens from the wheel action and from a press on the clef or key signature, opened to choose: on the row under the key's name, after the spelling switch and away from Close (so no button covers the name and no tick stands by Close; `circlePanelLayout`), a tick with the key signature (a plain tick for C major and a minor; its tooltip names the key) sets the chosen key as the piece's, an edit Undo takes back, and closes the circle. A step with two spellings (5, 6 or 7 signs either way: B or C flat, F sharp or G flat, C sharp or D flat) has a tick for each, so all fifteen signatures can be set. Esc or Close leaves the key as it was. Practice and the note-name trainer open it only to show.
 
+The hub (the helm's boss) switches the same wheel to the chord wheel of [ft_1_48](ft_1_48-chord-wheel.md).
+
 Not now: key signatures drawn on small staves at each step; a trainer on the circle (ft_1_29 takes the scales).
 
 ## Acceptance criteria
@@ -40,6 +42,6 @@ Not now: key signatures drawn on small staves at each step; a trainer on the cir
 ## TODO
 
 - The wheel is a ship's helm (picked of three sketches, with the difficulty of fitting all elements because of the rim's girth): the names' two rings on paper, and the ring of counts is the helm's rim itself, warm wood with each count on an upright brass plate (C's plate says 0), so the rim adds no girth; two-pixel wooden spokes, a brass boss in the hub, twelve turned handles past the rim. The piece's key: its plate polished pale and a red bow tied on the rim (a shape as well as a colour); the chosen key: its cell and its plate gold (a chosen minor lights the plate it shares with its major). Flats in the names are written with the flat sign (B♭, b♭) as on the staff. The icon is a small helm. The rings were rebalanced in `circleLayout`. (`paintWheel` in `src/game/ui/pixel/circleArt.ts`; `TOOL_ICONS.circle`; the flat glyph in `font.ts`.)
-- TODO(builder, R2): on the scale's staff beside the wheel the key signature runs into the time signature (D major's two sharps over the 4/4, F major's flat on the top 4); the signature needs its width before the time signature, as on the practice staff.
-- TODO(architect, R2): AX-3 provisional: both names of a two-spelling step in its cell, upper and lower half, the switch by the name and a second click or arrow switching the spelling (rule 7); the plates beside the bottom one keep one count, as two would run into it.
-- IDEA(architect, Later): key signatures drawn on a small staff at each step, and a trainer on the circle (later).
+- TODO(R2): on the scale's staff beside the wheel the key signature runs into the time signature (D major's two sharps over the 4/4, F major's flat on the top 4); the signature needs its width before the time signature, as on the practice staff.
+- TODO(R2): AX-3 provisional: both names of a two-spelling step in its cell, upper and lower half, the switch by the name and a second click or arrow switching the spelling (rule 7); the plates beside the bottom one keep one count, as two would run into it.
+- IDEA(Later): key signatures drawn on a small staff at each step, and a trainer on the circle (later).

@@ -7,7 +7,7 @@ import { homePlugin } from './tools/home/vitePlugin.ts';
 // a sheet photo sent from the parent's phone (ft_Y_18) goes from the home port into the photo plugin's queue
 const phoneInbox: PhoneInbox = { target: null };
 
-export default defineConfig({
+export default defineConfig(({ command, mode }) => ({
   // `virtual:pieces` gives the game every compiled and linted piece from content/pieces/; `virtual:keri-pictures` the painted
   // warden's room (with the private portrait where this machine has one, d107) and the painted map of Keri (d111).
   // PIANOR_NO_PRIVATE_PIECES: the end-to-end tests' server leaves out the machine's private pieces (playwright.config.ts)
@@ -15,17 +15,22 @@ export default defineConfig({
   // The dev server never serves the gitignored private folder (the private list, private pieces, photos); the plugins read it
   // in Node. Vite's own defaults are kept beside it.
   server: { fs: { deny: ['.env', '.env.*', '*.{crt,pem}', '**/.git/**', '**/private/**'] } },
-  // Two pages: the game, and the hardware spike page (ft_0_01) so it can be hosted and opened on the target device too.
+  // The game, the hardware spike page (ft_0_01) so it can be hosted and opened on the target device too, the manager's page
+  // (ft_Y_19) and the teacher's lesson studio (ft_1_43).
   build: {
     rolldownOptions: {
-      input: { main: 'index.html', spike: 'spike.html', manager: 'manager.html' },
+      // the plugin timings block prints whenever the painting runs (a cold start): in the build a student starts from
+      // (`start:local`) that is the known cost, not news; the dev server and the tests' builds keep it
+      checks: { pluginTimings: command !== 'build' || mode === 'development' },
+      input: { main: 'index.html', spike: 'spike.html', manager: 'manager.html', studio: 'studio.html' },
       // Phaser (about 1.3 MB, four fifths of the game's code) changes only with a dependency update: in its own chunk it stays
       // in the browser cache when only the game's code changes (docs/architecture/performance.md).
       output: { codeSplitting: { groups: [{ name: 'phaser', test: /node_modules[\\/]phaser[\\/]/ }] } },
     },
-    // Phaser's chunk alone is over the 500 kB default: the warning is set just above it, so it still fires when the game's
-    // own code or a new dependency grows a chunk past that size.
-    chunkSizeWarningLimit: 1400,
+    // The game is played from the player's own machine or network, never over the internet (d068), so a big file costs no
+    // loading time worth splitting for; the warning is set just above the two big chunks (Phaser, 1.37 MB; the game's code,
+    // 1.86 MB), so it still fires when either grows past that or a new dependency adds a third.
+    chunkSizeWarningLimit: 2000,
   },
   test: {
     include: ['src/**/*.test.ts', 'tools/**/*.test.ts', 'tests/**/*.test.ts'],
@@ -51,4 +56,4 @@ export default defineConfig({
       thresholds: { lines: 90, branches: 90, functions: 90, statements: 90 },
     },
   },
-});
+}));

@@ -1,10 +1,13 @@
-// Covers ft_1_32.AC6, ft_1_11.AC1, ft_0_10.AC6, ft_1_02c.AC1, ft_1_02c.AC3, ft_1_02c.AC4.
+// Covers ft_Y_06.AC6, ft_1_32.AC6, ft_1_11.AC1, ft_0_10.AC6, ft_1_02c.AC1, ft_1_02c.AC3, ft_1_02c.AC4, core_14.AC2, ft_1_39.AC5, core_15.AC3.
 import { describe, expect, it } from 'vitest';
 import progressionJson from '../../content/curriculum/progression.json';
 import type { PieceResult } from '../../src/core/judge';
 import { ProfileRepository, parseProgressionConfig, type BarPlay, type KeyValueStore } from '../../src/core/progression';
+import modifiersJson from '../../content/curriculum/modifiers.json';
+import { loadModifierTable } from '../../src/core/progression/modifiers';
 import { ProfileService } from '../../src/game/profile/ProfileService';
 import { MemoryStore } from '../../src/io/storage/MemoryStore';
+import { chartWith } from '../helpers/charts';
 
 const config = parseProgressionConfig(progressionJson);
 const CATALOGUE = [{ id: 'a' }, { id: 'b' }, { id: 'c' }];
@@ -95,7 +98,7 @@ describe('ProfileService', () => {
     await first.completePiece(result('a', 0.8));
     const second = (await setup(store)).service;
     expect(second.profile.id).toBe(first.profile.id);
-    expect(second.recordFor('a')?.xp).toBe(64);
+    expect(second.recordFor('a')?.xp).toBe(56); // a first pass at 80 %: (20 + 20) x 0.8 + 24
     expect(second.recordFor('a')?.bestStars).toBe(2);
   });
 
@@ -701,5 +704,215 @@ describe('one player in one window at a time (found 1998-11-21: a second tab ove
     expect(await a.switchTo(p1!)).toBe('ok');
     expect(await a.switchTo(sam!)).toBe('ok');
     expect(await b.switchTo(p1!)).toBe('ok');
+  });
+});
+
+describe('ProfileService and the knowledge document (core_14, ft_1_39 slice 2)', () => {
+  const record = (n: number) => ({ at: `1998-10-05T12:0${n}:00.000Z`, topics: ['O1'], source: 'trainer' as const, ref: 'ear:single', items: 1, firstTry: 1, latencyMs: 900 });
+
+  it('core_14.AC2 keeps evidence for the active player, written alone and read back on the next start', async () => {
+    const { service, store, repository } = await setup();
+    const profileText = await store.get(`pianor/v1/player/${service.profile.id}/profile`);
+    // written together, kept in order: one write never loses another
+    const writes = [service.addEvidence([record(1)]), service.addEvidence([record(2)])];
+    expect(await Promise.all(writes)).toEqual([true, true]);
+    expect((await repository.loadKnowledge(service.profile.id)).evidence.map((e) => e.at)).toEqual([record(1).at, record(2).at]);
+    expect(await store.get(`pianor/v1/player/${service.profile.id}/profile`)).toBe(profileText);
+    const again = await ProfileService.create({ repository, config, catalogue: () => CATALOGUE });
+    expect((await again.knowledge()).evidence).toHaveLength(2);
+  });
+
+  it('core_15 rule 1: keeps the teacher\'s cards for the player, a held one keeps its schedule, and removes only theirs', async () => {
+    const { service, repository } = await setup();
+    const def = { slug: 'up-a-half', topic: 'D1', kind: 'play', ask: { kind: 'step', semitones: 1, direction: 'up' } };
+    await expect(service.keepTeacherCards([{ ...def, topic: 'Z99' }], '1998-11-17T10:00:00.000Z')).rejects.toThrow(/unknown topic/);
+    expect((await repository.loadKnowledge(service.profile.id)).cards).toBeUndefined();
+    await service.keepTeacherCards([def], '1998-11-17T10:00:00.000Z');
+    await service.keepTeacherCards([def], '1998-12-01T10:00:00.000Z');
+    const held = (await repository.loadKnowledge(service.profile.id)).cards!;
+    expect(held.map((c) => [c.id, c.fsrs.due])).toEqual([['teacher#up-a-half', '1998-11-17T10:00:00.000Z']]);
+    await service.removeTeacherCards(['teacher#up-a-half']);
+    expect((await repository.loadKnowledge(service.profile.id)).cards).toEqual([]);
+  });
+
+  it('core_15 rule 1: the teacher keeps and removes cards for another player by id, the active player\'s untouched', async () => {
+    const { service, repository } = await setup();
+    const first = service.profile.id;
+    expect(await service.createPlayer('ANNA')).toBe('ok');
+    const anna = service.profile.id;
+    await service.switchTo(first);
+    const def = { slug: 'up-a-half', topic: 'D1', kind: 'play', ask: { kind: 'step', semitones: 1, direction: 'up' } };
+    expect(await service.keepTeacherCards([def], '1998-11-17T10:00:00.000Z', anna)).toBe(true);
+    expect((await repository.loadKnowledge(anna)).cards!.map((c) => c.id)).toEqual(['teacher#up-a-half']);
+    expect((await service.knowledge()).cards).toBeUndefined();
+    expect(await service.removeTeacherCards(['teacher#up-a-half'], anna)).toBe(true);
+    expect((await repository.loadKnowledge(anna)).cards).toEqual([]);
+  });
+
+  it('ft_1_39.AC5 keeps a lesson medal raised and never lowered, and says which one is kept', async () => {
+    const { service, repository } = await setup();
+    expect(await service.keepLessonMedal('half-step', 'silver')).toBe('silver');
+    expect(await service.keepLessonMedal('half-step', 'bronze')).toBe('silver');
+    expect(await service.keepLessonMedal('half-step', 'gold')).toBe('gold');
+    expect((await repository.loadKnowledge(service.profile.id)).medals).toEqual({ 'half-step': 'gold' });
+  });
+
+  it('core_15 rule 1: the medal\'s write keeps the lesson\'s recall cards; a later medal keeps the cards as they were', async () => {
+    const { service, repository } = await setup();
+    const card = (due: string) => ({ id: 'half-step#check', topic: 'D1', ask: { kind: 'name' as const, generator: 'step', args: { semitones: 1, direction: 'up' } }, fsrs: { due, stability: 0, difficulty: 0, reps: 0, lapses: 0 } });
+    await service.keepLessonMedal('half-step', 'bronze', [card('1998-10-06T12:00:00.000Z')]);
+    await service.keepLessonMedal('half-step', 'gold', [card('1998-10-09T12:00:00.000Z')]);
+    const kept = await repository.loadKnowledge(service.profile.id);
+    expect([kept.medals, kept.cards?.map((c) => c.fsrs.due)]).toEqual([{ 'half-step': 'gold' }, ['1998-10-06T12:00:00.000Z']]);
+  });
+
+  it('core_15.AC3 a round on the major scale, in the write that keeps it, pushes back the half step\'s card it encompasses', async () => {
+    const { service, repository } = await setup();
+    // reviewed good on its first day, so due three days later
+    const fsrs = { due: '1998-10-08T12:00:00.000Z', stability: 3.17, difficulty: 5.28, reps: 1, lapses: 0, last: '1998-10-05T12:00:00.000Z' };
+    const card = { id: 'half-step#check', topic: 'D1', ask: { kind: 'name' as const, generator: 'step', args: { semitones: 1, direction: 'up' } }, fsrs };
+    await service.keepLessonMedal('half-step', 'gold', [card]);
+    expect(await service.addEvidence([{ at: '1998-10-08T12:00:00.000Z', topics: ['E1'], source: 'trainer', ref: 'scales:major', items: 8, firstTry: 8 }])).toBe(true);
+    const kept = (await repository.loadKnowledge(service.profile.id)).cards![0]!.fsrs;
+    expect(Date.parse(kept.due)).toBeGreaterThan(Date.parse(fsrs.due));
+    expect([kept.reps, kept.last]).toEqual([1, fsrs.last]);
+    expect((await repository.loadKnowledge(service.profile.id)).reviews).toBeUndefined();
+  });
+
+  it('core_14.AC4 core_14.AC5 keeps the ladder and the skill axes\' best values raised as evidence and medals come', async () => {
+    const { service, repository } = await setup();
+    await service.addEvidence([record(1)]);
+    await service.keepLessonMedal('half-step', 'bronze');
+    const kept = await repository.loadKnowledge(service.profile.id);
+    expect(kept.ladder).toEqual({ O1: 'seen', D1: 'practised' });
+    expect(kept.skillBest?.ear).toBeGreaterThan(0);
+    expect(kept.skillBest?.theory).toBeGreaterThan(0);
+  });
+
+  it('core_14.AC7 core_16.AC5 keeps a test\'s sitting and a teacher\'s mark as evidence, the test\'s best share never lowered', async () => {
+    const { service, repository } = await setup();
+    const spec = { id: 'steps-test', topics: ['D1', 'D2'], items: 10 };
+    expect(await service.addTestResult(spec, { at: '1998-10-05T12:00:00.000Z', items: 10, firstTry: 10 })).toBe(true);
+    expect(await service.addTestResult(spec, { at: '1998-10-06T12:00:00.000Z', items: 10, firstTry: 3 })).toBe(true);
+    expect(await service.addTestResult(spec, { at: '1998-10-07T12:00:00.000Z', items: 2, firstTry: 2 })).toBe(true);
+    expect(await service.addTeacherMarks([{ at: '1998-10-07T13:00:00.000Z', topics: ['P1'], ref: 'touch', mark: 4 }])).toBe(true);
+    const kept = await repository.loadKnowledge(service.profile.id);
+    expect(kept.tests).toEqual({ 'steps-test': 1 });
+    expect(kept.evidence.map((e) => [e.source, e.firstTry])).toEqual([['test', 10], ['test', 3], ['teacher', 0]]);
+    expect(kept.ladder).toEqual({ D1: 'mastered', D2: 'mastered', P1: 'mastered' });
+  });
+
+  it('core_14.AC7 the teacher marks another player: the marks go into that player\'s knowledge, the active player\'s untouched', async () => {
+    const { service, repository } = await setup();
+    const first = service.profile.id;
+    expect(await service.createPlayer('ANNA')).toBe('ok');
+    const anna = service.profile.id;
+    await service.switchTo(first);
+    expect(await service.addTeacherMarks([
+      { at: '1998-10-07T13:00:00.000Z', topics: ['D1'], ref: 'touch', mark: 3 },
+      { at: '1998-10-07T13:00:00.000Z', topics: ['D1'], ref: 'expression', mark: 2 },
+    ], anna)).toBe(true);
+    expect((await repository.loadKnowledge(anna)).evidence.map((e) => [e.ref, e.teacherMark])).toEqual([['touch', 3], ['expression', 2]]);
+    expect((await service.knowledge()).evidence).toEqual([]);
+  });
+
+  it('core_14.AC6 an import over the active player brings its knowledge, and the next evidence is added to it, not to what was there', async () => {
+    const { service, repository } = await setup();
+    await service.keepLessonMedal('half-step', 'bronze');
+    const backup = await service.exportActive();
+    await service.keepLessonMedal('half-step', 'gold');
+    await service.addEvidence([record(1)]);
+    expect(await service.importPlayer(backup, 'replace')).toEqual({ ok: true });
+    expect((await service.knowledge()).medals).toEqual({ 'half-step': 'bronze' });
+    await service.addEvidence([record(2)]);
+    const kept = await repository.loadKnowledge(service.profile.id);
+    expect([kept.medals, kept.evidence.map((e) => e.at)]).toEqual([{ 'half-step': 'bronze' }, [record(2).at]]);
+  });
+
+  it('core_14.AC6 a knowledge document the store cannot read is never written over: a record made meanwhile is not kept, the document is', async () => {
+    const store = new MemoryStore();
+    const { service, repository } = await setup(store);
+    const id = service.profile.id;
+    await service.addEvidence([record(1)]);
+    const fresh = await ProfileService.create({ repository, config, catalogue: () => CATALOGUE });
+    const get = store.get.bind(store);
+    store.get = async (key: string) => { if (key.endsWith('/knowledge')) throw new Error('blocked'); return get(key); };
+    expect((await fresh.knowledge()).evidence).toEqual([]);
+    expect(await fresh.addEvidence([record(2)])).toBe(false);
+    store.get = get;
+    expect((await repository.loadKnowledge(id)).evidence.map((e) => e.at)).toEqual([record(1).at]);
+    // once the store reads again, the next record joins the ones kept
+    expect(await fresh.addEvidence([record(3)])).toBe(true);
+    expect((await repository.loadKnowledge(id)).evidence.map((e) => e.at)).toEqual([record(1).at, record(3).at]);
+  });
+
+  it('core_14.AC3 a finished play of a piece writes one record for its bars\' topics, and the play that first makes it retained is marked', async () => {
+    const { service, repository } = await setup();
+    // two bars of quarter notes in the treble clef; the second with a dotted half
+    const chart = chartWith([60, 62, 64, 65].map((midi, i) => ({ tick: i * 480, dur: 480, midi })).concat([{ tick: 1920, dur: 1440, midi: 67 }, { tick: 3360, dur: 480, midi: 65 }]));
+    const play = async (day: number, mode: 'wait' | 'tempo' = 'wait', section: { first: number; last: number } | null = null) => {
+      const bars: BarPlay[] = [0, 1].filter((b) => !section || (b >= section.first && b <= section.last)).map((bar) => ({
+        at: `1998-10-${day}T16:00:0${bar}.000Z`, pieceId: chart.id, bar, notes: bar === 0 ? 4 : 2, firstTry: bar === 0 ? 4 : 2, timing: mode === 'tempo' ? 90 : null, mode, tempoPercent: 100, section, misses: [],
+      }));
+      await service.recordBarPlays(bars);
+      return service.addPlayEvidence(chart, bars);
+    };
+    expect(await play(10)).toBe(true);
+    expect(await play(11, 'tempo', { first: 1, last: 1 })).toBe(true);
+    expect(await play(12)).toBe(true);
+    expect(await play(13)).toBe(true);
+    expect(await play(14)).toBe(true);
+    const kept = (await repository.loadKnowledge(service.profile.id)).evidence;
+    expect(kept.map((e) => [e.ref, e.items, e.firstTry])).toEqual([['test', 6, 6], ['test:1-1', 2, 2], ['test', 6, 6], ['test#retained', 6, 6], ['test', 6, 6]]);
+    // a Wait play has no rhythm topics; the Tempo section has its own bar's, the dotted note among them
+    expect(kept[0]!.topics).toEqual(['B1', 'B2', 'B5']);
+    expect(kept[1]!.topics).toEqual(expect.arrayContaining(['C1', 'C4', 'P7']));
+    expect(kept.every((e) => e.source === 'piece' && e.latencyMs === undefined)).toBe(true);
+    expect((await service.knowledge()).ladder?.B2).toBe('proficient');
+  });
+
+  it('core_14.AC3 a retained piece whose first retained play kept no record is marked by the next play kept, and only once', async () => {
+    const { service, repository } = await setup();
+    const chart = chartWith([60, 62, 64, 65].map((midi, i) => ({ tick: i * 480, dur: 480, midi })));
+    const bars = (day: number): BarPlay[] => [{ at: `1998-10-${day}T16:00:00.000Z`, pieceId: chart.id, bar: 0, notes: 4, firstTry: 4, timing: null, mode: 'wait', tempoPercent: 100, section: null, misses: [] }];
+    for (const day of [10, 12, 13, 14, 15]) {
+      await service.recordBarPlays(bars(day));
+      // the play of the 13th, the first retained, is logged but writes no record (note names shown)
+      if (day !== 13) expect(await service.addPlayEvidence(chart, bars(day))).toBe(true);
+    }
+    const kept = (await repository.loadKnowledge(service.profile.id)).evidence;
+    expect(kept.map((e) => e.ref)).toEqual(['test', 'test', 'test#retained', 'test']);
+  });
+
+  it('ft_1_07.AC1: the stand-in of a new install writes no knowledge', async () => {
+    const store = new MemoryStore();
+    const repository = new ProfileRepository(store, config, { idFactory: () => 'id-1' });
+    const service = await ProfileService.create({ repository, config, catalogue: () => CATALOGUE, askFirstPlayer: true });
+    expect(await service.addEvidence([record(1)])).toBe(false);
+    expect(await service.keepLessonMedal('half-step', 'gold')).toBe('gold');
+    expect(await store.keys('')).toEqual([]);
+  });
+});
+
+describe('the late key light share (ft_Y_06.AC6)', () => {
+  async function pieceXpWith(share: number | null, use: 'none' | 'late' | 'atOnce'): Promise<number> {
+    const withTable = { ...config, modifiers: loadModifierTable(modifiersJson) };
+    const repository = new ProfileRepository(new MemoryStore(), withTable, { idFactory: () => 'id-1' });
+    const service = await ProfileService.create({ repository, config: withTable, catalogue: () => CATALOGUE, now: () => new Date('1998-10-05T12:00:00.000Z') });
+    if (share !== null) service.setLateLightShare(share);
+    await service.completePiece(result('a'), undefined, use);
+    return service.profile.attempts.at(-1)!.pieceXp!;
+  }
+
+  it('ft_Y_06.AC6 a late light pays half the light\'s cost by default and the share the parent chose after it, and a full share costs what a light from the start does', async () => {
+    const none = await pieceXpWith(null, 'none');
+    const half = await pieceXpWith(null, 'late');
+    const quarter = await pieceXpWith(0.25, 'late');
+    const whole = await pieceXpWith(1, 'late');
+    const start = await pieceXpWith(1, 'atOnce');
+    expect(none).toBeGreaterThan(quarter);
+    expect(quarter).toBeGreaterThan(half);
+    expect(half).toBeGreaterThan(whole);
+    expect(whole).toBe(start);
   });
 });

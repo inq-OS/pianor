@@ -1,4 +1,4 @@
-// Covers core_07 : the helps in force are kept with every attempt (profile v13, d060).
+// Covers core_07 : the helps in force are kept with every attempt (profile v13, d059).
 import { describe, expect, it } from 'vitest';
 import progressionJson from '../../../content/curriculum/progression.json';
 import v12 from '../../../tests/fixtures/saves/profile.v12.json';

@@ -1,8 +1,8 @@
 # Cast, difficulty scale, phrase plan and first lines (ft_1_22)
 
-Written by the architect: the ft_1_22 part of the [programme](program-characters-teacher.md). It follows the answers to Q5 to Q7 and Q10: a character's piece goes learn, practise, show ([d135](../decisions/game.md#d135)); no label word such as VÄLJAKUTSE or TEGELANE on screen, a character's own line invites the tug; a character has a name, a generic name or a generated one. Characters come from Keri's own world (d132, ft_1_21): folk spirits and belief, visitors who really come to the island, ghosts of its past; never a real person and nothing from a copyrighted novel.
+The ft_1_22 part of the [programme](program-characters-teacher.md). It follows the answers to Q5 to Q7 and Q10: a character's piece goes learn, practise, show ([d135](../decisions/game.md#d135)); no label word such as VÄLJAKUTSE or TEGELANE on screen, a character's own line invites the tug; a character has a name, a generic name or a generated one. Characters come from Keri's own world (d132, ft_1_21): folk spirits and belief, visitors who really come to the island, ghosts of its past; never a real person and nothing from a copyrighted novel.
 
-**The cast (Q10):** for now a border guard, a Prangli fisherman and a tree spirit (puuvaim). The style of each and the one built first are the architect's (AX-3 provisional: the maintainer may swap them): the tree spirit (classical) first, then the Prangli fisherman (folk) and the border guard (jazz).
+**The cast (Q10):** for now a border guard, a Prangli fisherman and a tree spirit (puuvaim). The style of each and the one built first are AX-3 provisional (the maintainer may swap them): the tree spirit (classical) first, then the Prangli fisherman (folk) and the border guard (jazz).
 
 ## 1. The cast
 
@@ -12,7 +12,7 @@ Every sheet: who it is, the name the student sees (`named`, `generic` or `genera
 
 ### Folk: the oak spirit (built first, ft_1_22)
 
-**Tammehaldjas** (*Oak spirit* in English; its ids stay `puuvaim`, and it was named *Puuvaim* before; d263). The spirit of the low, twisted tree that overhangs the knoll from the left (painted on purpose, [scene-knoll.md](../keri/scene-knoll.md)). Keri has no real trees ([keri.md](../keri.md)), so this one is old and alone, and has listened for a long time to whatever music the wind and the lighthouse's people brought. Generic name: *Tammehaldjas*, a folklore name (d247), shown as "???" until the student asks who it is (ft_1_22.AC10, d249). Met on the knoll at dusk and at night. Music tie: the old songs nobody wrote down, learned by ear. Phrases: a line in the runo song (regilaul) manner (written for Pianor, CC0: no documented runo tune transcribed yet), the first half of the round Frère Jacques, the opening of Greensleeves, each told about before it is taught (`piece.<id>.about`). Invites: "Mina mängin ette, sina mängid järele. No näita, mida sa oskad!" Prizes, one per level beaten (ft_1_21.AC18): a plain oak leaf (*tammeleht*), an acorn (*tõru*), a golden leaf (*kuldne leht*), a singing branch (*laulev oks*), the seed of life (*eluseeme*). Look: no walking figure: a face in the bark that opens its eyes, and branches that sway with the notes (states: asleep, awake, listening, playing). Why first: no walking, on the knoll that already runs and that ft_1_24 moved first, and call and response is the whole tie; the shortest path to a playtest of the loop.
+**Tammehaldjas** (*Oak spirit* in English; its ids stay `puuvaim`, and it was named *Puuvaim* before; d263). The spirit of the low, twisted tree that overhangs the knoll from the left (painted on purpose, [scene-knoll.md](../keri/scene-knoll.md)). Keri has no real trees ([keri.md](../keri.md)), so this one is old and alone, and has listened for a long time to whatever music the wind and the lighthouse's people brought. Generic name: *Tammehaldjas*, a folklore name (d247), shown as "???" until the student asks who it is (ft_1_22.AC10, d247). Met on the knoll at dusk and at night. Music tie: the old songs nobody wrote down, learned by ear. Phrases: a line in the runo song (regilaul) manner (written for Pianor, CC0: no documented runo tune transcribed yet), the first half of the round Frère Jacques, the opening of Greensleeves, each told about before it is taught (`piece.<id>.about`). Invites: "Mina mängin ette, sina mängid järele. No näita, mida sa oskad!" Prizes, one per level beaten (ft_1_21.AC18): a plain oak leaf (*tammeleht*), an acorn (*tõru*), a golden leaf (*kuldne leht*), a singing branch (*laulev oks*), the seed of life (*eluseeme*). Look: no walking figure: a face in the bark that opens its eyes, and branches that sway with the notes (states: asleep, awake, listening, playing). Why first: no walking, on the knoll that already runs and that ft_1_24 moved first, and call and response is the whole tie; the shortest path to a playtest of the loop.
 
 ### Folk: the Prangli fisherman (ft_1_22)
 
@@ -62,11 +62,11 @@ One scale for phrases and pieces. Since [d157](../decisions/game.md#d157) these 
 | 9 | A section of a real classic in its own texture | both | a section | the real thing |
 | 10 | A whole piece in its full complexity | both | the whole piece | everything |
 
-The MVP's phrases are 1 to 3, one per tug level. Changed (the architect, from a question in ft_1_22): steps 1 and 2 were 1 to 2 and 2 to 4 bars, but every curriculum level asks at least 4 bars of a piece (`bars.min` in `content/curriculum/levels.json`) and the tug trades two-bar turns anyway (ft_1_21.AC3), so a phrase is never shorter than 4 bars and the linter stays as it is (AX-1: more correct bars for the same reward; AX-3: no special case). Curriculum levels (`content/curriculum/levels.json`) stay what the player has met; difficulty is how hard a phrase or piece is.
+The MVP's phrases are 1 to 3, one per tug level. Changed (from a question in ft_1_22): steps 1 and 2 were 1 to 2 and 2 to 4 bars, but every curriculum level asks at least 4 bars of a piece (`bars.min` in `content/curriculum/levels.json`) and the tug trades two-bar turns anyway (ft_1_21.AC3), so a phrase is never shorter than 4 bars and the linter stays as it is (AX-1: more correct bars for the same reward; AX-3: no special case). Curriculum levels (`content/curriculum/levels.json`) stay what the player has met; difficulty is how hard a phrase or piece is.
 
 ## 3. The phrase plan: 3 styles × 3 levels
 
-Nine phrases for the MVP, three per character, **public-domain tunes** or original, written as pieces (ABC plus meta with `style` and `difficulty`), generated or composed by the builder in ft_1_22, passing `piece:lint`, approved by a person in the piece preview. Range inside the student's current level; the tug splits each into two-bar turns (ft_1_21.AC3).
+Nine phrases for the MVP, three per character, **public-domain tunes** or original, written as pieces (ABC plus meta with `style` and `difficulty`), generated or composed in ft_1_22, passing `piece:lint`, approved by a person in the piece preview. Range inside the student's current level; the tug splits each into two-bar turns (ft_1_21.AC3).
 
 | Style (character) | Level 1 (difficulty 1) | Level 2 (difficulty 2) | Level 3 (difficulty 3) |
 |---|---|---|---|
@@ -122,4 +122,4 @@ Plain text level (ft_1_23's MVP), shown in capitals by the game (the rule for ga
 
 ## TODO
 
-- TODO(architect, R3): ft_1_22 the maintainer reads the lines of section 5 (on the weekly list, rule 11); Puuvaim's final lines go to ft_1_22, the other two's to ft_1_22.
+- TODO(R3): ft_1_22 the maintainer reads the lines of section 5 (on the weekly list, rule 11); Puuvaim's final lines go to ft_1_22, the other two's to ft_1_22.

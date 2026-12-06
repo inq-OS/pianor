@@ -2,7 +2,8 @@ import { keyName } from '../core/editor/key';
 import type { WrongReason } from '../core/judge/types';
 import { layoutForSettings } from '../core/layout/staffSettings';
 import { staffSpaceLimits } from '../core/layout/canvasSize';
-import { SHAPE_LIVES, SHAPE_XP_PER_NOTE, ShapeRound, shapeChart, type ShapeChoice } from '../core/trainer/shapeTrainer';
+import { SHAPE_LIVES, ShapeRound, shapeChart, type ShapeChoice } from '../core/trainer/shapeTrainer';
+import { stepDifficulty } from '../core/progression/trainerReward';
 import { playedMark } from '../core/layout/playedMark';
 import { noteLabel } from '../core/text/noteName';
 import { rankBadge } from './ui/pixel/rankArt';
@@ -15,6 +16,7 @@ import { displayText } from '../core/text/language';
 import { t } from '../core/text/strings';
 import { CANCELLED, openOverlay, startScene } from './scenes';
 import { contextOf } from './context';
+import { RoundEvidence } from './trainerEvidence';
 import { C } from './ui/pixel/palette';
 import { heartRow } from './ui/pixel/hearts';
 import { PixelScene, type ToolbarItem } from './ui/pixel/PixelScene';
@@ -47,7 +49,12 @@ const CHORDS = loadChordContent(chordsJson);
  * (slice C, `core/trainer/scaleSwitcher.ts`): a scale a bar, the key changing every bar, its name above the staff. The
  * chord the keys held make is named live at the left (slice D, `core/trainer/chordNamer.ts`).
  */
+/** The most sharps or flats a key has: the shape trainer's hardest key. */
+const MOST_SHARPS = 7;
+
 export class ShapeTrainerScene extends PixelScene {
+  /** A screen of the application layer (d338): its words and icons sharp, Kiur, the frame and the prizes pixel. */
+  protected override sharpText = true;
   protected override keyboardNavigation = false;
 
   private choice: ShapeChoice = { fifths: 0, mode: 'major', shape: 'scale', hand: 'RH' };
@@ -56,6 +63,8 @@ export class ShapeTrainerScene extends PixelScene {
   /** The switcher's key of every bar, as fifths; empty for a shape. */
   private barKeys: number[] = [];
   private roundCount = 0;
+  /** The round's answers, kept as evidence when it ends or is left (core_14.AC2). */
+  private evidence: RoundEvidence | null = null;
   /** The chord the keys held make, named live at the left (ft_1_29 slice D); null when they make none. */
   private held: Chord | null = null;
   private round!: ShapeRound;
@@ -78,7 +87,10 @@ export class ShapeTrainerScene extends PixelScene {
 
   override create(): void {
     this.input.keyboard?.on('keydown-ESC', () => this.leave());
-    this.events.once('shutdown', () => this.stopListening());
+    this.events.once('shutdown', () => {
+      this.stopListening();
+      this.evidence?.keep();
+    });
     // key bashing brings Kiur to the door here too (ft_1_15.AC8); the door is the way out
     watchKeyBash(this, contextOf(this).keyboard, () => this.leave());
     this.input.on('pointerdown', (_pointer: Phaser.Input.Pointer, over: Phaser.GameObjects.GameObject[]) => {
@@ -137,12 +149,18 @@ export class ShapeTrainerScene extends PixelScene {
     this.roundCount += 1;
     this.held = null;
     this.level = null;
+    this.evidence?.keep();
+    const { fifths, mode, shape, hand } = this.choice;
+    const evidence = new RoundEvidence(contextOf(this).profiles, this.switcher ? { kind: 'switcher', hand } : { kind: 'shape', shape, mode, fifths, hand });
+    this.evidence = evidence;
     if (this.switcher) {
       const { chart, keys } = switcherChart(`${Date.now()}-${this.roundCount}`, this.choice.hand);
-      this.round = new ShapeRound(chart);
+      // each right note is paid by the key's difficulty and how new it is, and saved at once (ft_0_10 reward signals); a
+      // switcher changes key, so it pays as the hardest key. AX-3 provisional: the more sharps or flats, the harder
+      this.round = new ShapeRound(chart, `shape:switcher:${this.choice.hand}`, this.trainerPay(1));
       this.barKeys = keys;
     } else {
-      this.round = new ShapeRound(shapeChart(this.choice));
+      this.round = new ShapeRound(shapeChart(this.choice), `shape:${fifths}:${mode}:${shape}:${hand}`, this.trainerPay(stepDifficulty(Math.abs(fifths), MOST_SHARPS + 1)));
       this.barKeys = [];
     }
     this.unsubscribe = contextOf(this).keyboard.onNote((event) => {
@@ -157,6 +175,7 @@ export class ShapeTrainerScene extends PixelScene {
         if (event.kind === 'on' && event.velocity > 0) this.againIfOver();
         return;
       }
+      const levelBefore = contextOf(this).profiles.progress.level.level;
       const result = this.round.press(event);
       const held = nameChord(CHORDS, this.round.play().heldKeys, { fifths: this.keyOnScreen() });
       const heldChanged = held?.name !== this.held?.name;
@@ -170,12 +189,17 @@ export class ShapeTrainerScene extends PixelScene {
       if (result.verdict === 'wrong') {
         this.wrong = { reason: result.reason, direction: result.direction };
         this.playedWrong = { midi: result.midi, reason: result.reason };
+        evidence.miss();
       } else if (result.verdict === 'correct') {
         this.playedWrong = null;
-        // the XP of a right note is saved at once, so a lost round cannot take it away
-        this.addXp(SHAPE_XP_PER_NOTE);
+        evidence.right();
+        // the round's pay saved the XP of a right note at once, so a lost round cannot take it away
+        this.level = levelReached(levelBefore, contextOf(this).profiles.progress.level.level) ?? this.level;
       }
-      if (this.round.state().outcome !== 'playing') this.overAtMs = performance.now();
+      if (this.round.state().outcome !== 'playing') {
+        this.overAtMs = performance.now();
+        evidence.keep();
+      }
       this.redraw();
       if (result.verdict === 'wrong') this.flash();
     });
@@ -187,14 +211,6 @@ export class ShapeTrainerScene extends PixelScene {
     if (!this.switcher) return this.choice.fifths;
     const bar = this.round.chart.notes[this.round.play().awaiting[0] ?? 0]?.bar ?? 0;
     return this.barKeys[bar] ?? this.choice.fifths;
-  }
-
-  /** Save `xp` to the player's trainer XP; a level it reaches is shown until the next round. */
-  private addXp(xp: number): void {
-    const { profiles } = contextOf(this);
-    const before = profiles.progress.level.level;
-    void profiles.addTrainerXp(xp);
-    this.level = levelReached(before, profiles.progress.level.level) ?? this.level;
   }
 
   /** The awaited notes flash red for a moment after a wrong key. */

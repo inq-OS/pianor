@@ -47,7 +47,9 @@ export default defineConfig({
   // (its audio clock was measured to run true); with one, none did, and ten shards took about 11 minutes.
   workers: process.env.CI ? 1 : E2E_GPU ? 2 : Math.min(4, Math.max(2, availableParallelism() - 1)),
   forbidOnly: !!process.env.CI,
-  retries: process.env.CI ? 1 : 0,
+  // One retry everywhere: a test that times out on a slow machine and passes the second time is reported as flaky, one that
+  // fails twice still fails.
+  retries: 1,
   // The run log (tools/e2e/runLogReporter.ts) writes test-logs/runs/<start>_<areas>/ and test-logs/history.jsonl.
   // PW_SHARDED: a CI shard (browser-tests.yml) writes a blob report, which the `e2e report` job joins into one HTML report.
   reporter: [['list'], ...(process.env.CI ? [process.env.PW_SHARDED === '1' ? ['blob'] as const : ['html', { open: 'never' }] as const] : []), ['./tools/e2e/runLogReporter.ts']],

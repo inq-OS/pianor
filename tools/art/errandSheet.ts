@@ -24,7 +24,7 @@ import { steamAt } from '../../src/game/ui/pixel/wisps.ts';
  * `desk` the same room with the list shut, so the open list on the desk (the student's board) shows;
  * `kit` every picture of the feature at the size the game draws it, the visitors at the hallway's size.
  * And `errandExports`: the errand pictures, the coin and the tokens as PNG files for the parent's phone page.
- * The look only: where the list opens and what a press does is the builder's.
+ * The look only: where the list opens and what a press does is the architect's.
  */
 
 export type ErrandMock = 'room' | 'desk' | 'kit' | 'board';

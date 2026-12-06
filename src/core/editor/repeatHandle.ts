@@ -55,3 +55,25 @@ export function repeatCopies(layout: StaffLayout, range: BarRange, page: number,
   const past = bar - range.to;
   return past > 0 ? Math.ceil(past / length) : 0;
 }
+
+/**
+ * The ghost bars of a drag that asks for `copies` copies of `range`, on `page` (d286: the drag shows what it will do before
+ * it does it): every bar the copies take after the selection. Bars the piece does not have yet (the copies grow it) go on
+ * after the last bar by its width, the way `repeatCopies` counts them.
+ */
+export function repeatGhostBoxes(layout: StaffLayout, range: BarRange, copies: number, page: number): Array<Box & { page: number }> {
+  if (copies <= 0) return [];
+  const length = range.to - range.from + 1;
+  const from = range.to + 1;
+  const to = range.to + copies * length;
+  const boxes = barBoxes(layout, { from, to }).filter((b) => b.page === page);
+  const lastIndex = layout.bars.length - 1;
+  const last = barBoxes(layout, { from: lastIndex, to: lastIndex })[0];
+  if (!last || last.page !== page) return boxes;
+  const width = last.x2 - last.x1;
+  for (let bar = Math.max(from, lastIndex + 1); bar <= to; bar += 1) {
+    const x1 = last.x2 + (bar - lastIndex - 1) * width;
+    boxes.push({ x1, x2: x1 + width, y1: last.y1, y2: last.y2, page });
+  }
+  return boxes;
+}

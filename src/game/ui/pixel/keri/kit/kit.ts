@@ -1,7 +1,7 @@
-import type { SkyPhase } from '../../../../../core/sky/skyPhase';
-import type { Bitmap } from '../../bitmap';
-import type { LiveRecorder } from '../../paint/live';
-import { KERI_HOURS, type Hour, type Material } from '../keriPalette';
+import type { SkyPhase } from '../../../../../core/sky/skyPhase.ts';
+import type { Bitmap } from '../../bitmap.ts';
+import type { LiveRecorder } from '../../paint/live.ts';
+import { KERI_HOURS, type Hour, type Material } from '../keriPalette.ts';
 
 /**
  * The painter's kit: the things that turn up in more than one picture of Keri (a boulder, a pebble, a tuft of grass,

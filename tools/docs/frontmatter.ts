@@ -49,11 +49,3 @@ export function serializeFrontMatter(data: Record<string, unknown>): string {
     .map(([key, value]) => `${key}: ${JSON.stringify(value)}`);
   return [FENCE, ...lines, FENCE, ''].join('\n');
 }
-
-/** The text with its front matter replaced (or added); the body and the line ending stay as they were. */
-export function withFrontMatter(raw: string, data: Record<string, unknown>): string {
-  const eol = detectEol(raw);
-  const { body } = parseFrontMatter(raw);
-  const text = serializeFrontMatter(data) + body;
-  return eol === '\n' ? text : text.replace(/\n/g, eol);
-}

@@ -41,5 +41,5 @@ Largest CI saving first.
    affected"). A `--json` or `--github-output` flag would make the contract explicit; the unit test in
    `tools/e2e/affected.test.ts` covers that the script runs without `node_modules`, not the wording.
 7. **`piece:generate` and `docs:*` have their own argument parsing.** `piece:generate` already prints a usage and refuses
-   bad input; `docs:verify` and `docs:touched` print a short usage; an unknown `docs` sub-command prints the list. They
+   bad input; `docs:touched` prints a short usage; an unknown `docs` sub-command prints the list. They
    are fine as they are; if they grow, the `util.parseArgs` pattern in `tools/piece/cliArgs.ts` is the one to copy.

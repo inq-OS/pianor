@@ -7,7 +7,7 @@ describe('the name of a branch an agent makes (d042)', () => {
       'claude/piece-maker/painter/ft_1_32-staff-colors',
       'claude/home-port/architect/ft_Y_18-signed-requests',
       'claude/ci/architect/vulnerability-scan',
-      'claude/practice/builder/core_01-follow-clock',
+      'claude/practice/architect/core_01-follow-clock',
       'claude/release/architect/pack-0-1b',
     ]) expect(branchNameProblem(name), name).toBeNull();
   });

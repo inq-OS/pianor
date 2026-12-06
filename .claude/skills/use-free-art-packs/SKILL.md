@@ -37,4 +37,3 @@ CC0 first; CC BY and CC BY-SA with a credit; SIL OFL for fonts. **Never** NC, ND
 3. Bigger files loaded as images: `public/assets/<pack>/` with the pack's `LICENSE` beside them.
 4. Never scale by a fraction; mixed styles on one screen are a defect. If it cannot be mapped cleanly, redraw it or leave it out.
 5. Add a row to `docs/assets.md` (what, where, source URL and author, licence, credit). CC BY or CC BY-SA also goes on the credits screen through a string key.
-6. Say in the PR which pack you used, or why none fit.

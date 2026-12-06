@@ -1,0 +1,68 @@
+/* The lesson studio (ft_1_43, d328): a plain page in the teacher's colours (green bar, cream paper); no ruled paper (d145). */
+:root {
+  --cloth0: #061208; --cloth2: #1a4222; --cloth3: #2a5c30; --cloth4: #3e7842;
+  --paper: #f6daa8; --paper2: #eec484; --paper3: #e4ac64; --ink: #381a0a; --ink2: #683212;
+  --rule: #9fb6d8; --margin: #b8302a; --brass: #e8b848; --card: #fffaf0;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; min-height: 100%; }
+body { font: 16px/1.45 system-ui, sans-serif; color: var(--ink); background: var(--paper); }
+h1, h2, button, .chip { font-family: 'Pianor Mono', monospace; font-weight: 700; }
+.top { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: 10px; padding: 8px 14px; background: linear-gradient(var(--cloth3), var(--cloth2)); border-bottom: 3px solid var(--cloth0); color: var(--paper); }
+.top h1 { margin: 0 auto 0 4px; font-size: 20px; color: var(--brass); }
+.saved { color: #b4dc84; font-size: 14px; }
+button { min-height: 44px; padding: 4px 14px; font-size: 15px; color: var(--ink); background: linear-gradient(var(--paper), var(--paper2)); border: 2px solid var(--ink2); border-radius: 6px; cursor: pointer; }
+button:disabled { opacity: 0.25; cursor: default; }
+button.ghost { font-size: 20px; min-width: 48px; }
+button.ghost { background: transparent; color: var(--paper); border-color: var(--cloth4); }
+#page { padding: 28px 24px 40px 90px; max-width: 1100px; display: flex; flex-direction: column; gap: 24px; }
+.card { background: var(--card); border: 2px solid var(--ink2); border-radius: 8px; box-shadow: 0 2px 0 var(--paper3); padding: 14px 18px; }
+.card h2 { margin: 0 0 8px; font-size: 18px; }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px dashed var(--paper3); }
+.row:first-of-type { border-top: 0; }
+.name { font-weight: 700; min-width: 220px; }
+.steps { display: flex; flex-wrap: wrap; gap: 6px; flex: 1; }
+.chip { display: inline-flex; gap: 4px; align-items: center; padding: 2px 6px; font-size: 13px; color: var(--ink2); background: var(--paper); border-radius: 3px; }
+/* the lesson just added: tinted until the next edit */
+.row.new { background: #ffe39a; outline: 2px solid var(--brass); border-radius: 4px; }
+.note { color: var(--ink2); }
+.trouble { padding: 8px 12px; border: 2px solid var(--margin); color: var(--margin); border-radius: 6px; background: var(--card); }
+
+.primary { background: linear-gradient(#ffe39a, var(--brass)); border-color: var(--ink); }
+.newLesson select, .stepTools select { min-height: 44px; font: inherit; padding: 4px 8px; border: 2px solid var(--ink2); border-radius: 6px; background: var(--card); color: var(--ink); max-width: 360px; }
+#page:has(.desk) { max-width: none; padding: 12px 14px 12px 70px; }
+.desk { display: grid; grid-template-columns: 96px 1fr 300px; grid-template-rows: auto 1fr auto; gap: 12px; min-height: calc(100vh - 90px); }
+.deskHead { grid-column: 1 / 4; display: flex; align-items: center; gap: 14px; }
+.deskHead h2 { margin: 0; font-size: 20px; }
+.rail { display: flex; flex-direction: column; gap: 8px; }
+.railItem { display: flex; flex-direction: column; align-items: center; padding: 6px 4px; font-size: 12px; min-height: 60px; }
+.railItem .sym { font-size: 22px; }
+.stageWrap { border: 3px solid var(--ink); border-radius: 6px; background: #2b1d12; align-self: start; }
+.stage { display: block; width: 100%; height: auto; }
+.stage .stageTitle { font: 700 9px 'Pianor Mono', monospace; fill: #f6daa8; }
+.stage .stageSteps { font: 700 8px 'Pianor Mono', monospace; fill: #e8b848; }
+.stage .clef { font-size: 40px; fill: #1d1b2a; }
+.stage .acc { font-size: 10px; fill: #1d1b2a; }
+.stage .card { font: 8px system-ui, sans-serif; fill: #381a0a; }
+.stage .finger { font-family: 'Pianor Mono', monospace; font-weight: 700; fill: #1d1b2a; }
+.stage .fingerStep { font-family: 'Pianor Mono', monospace; fill: #1d1b2a; }
+.fingerRow { display: flex; align-items: center; gap: 6px; margin: 4px 0; }
+.fingerDot { display: inline-block; width: 18px; height: 18px; border-radius: 50%; border: 1px solid #1d1b2a; text-align: center; font: 700 12px/18px 'Pianor Mono', monospace; }
+.stage .hit, .stage .key, .stage .blk { cursor: pointer; }
+.side { display: flex; flex-direction: column; gap: 12px; }
+.side h3 { margin: 0 0 8px; font: 700 15px 'Pianor Mono', monospace; }
+.side textarea { width: 100%; min-height: 70px; font: 15px system-ui, sans-serif; padding: 6px; border: 1px solid var(--paper3); border-radius: 4px; }
+.side .tools { display: flex; flex-direction: column; gap: 8px; }
+.teacherOnly { border-color: var(--cloth3); background: #eef5ea; }
+.teacherOnly h3 { color: var(--cloth2); }
+.danger { border-color: var(--margin); }
+.strip { grid-column: 1 / 4; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.stepCard { min-height: 56px; font-size: 13px; }
+.stepCard.on { outline: 3px solid var(--brass); background: #ffe39a; }
+.stepCard .num { font-size: 18px; }
+.stepTools { display: flex; gap: 6px; margin-left: auto; }
+.stage .chosenTag { font: 700 7px system-ui, sans-serif; fill: #fff; }
+.stepTools button:disabled { opacity: 0.4; cursor: default; }
+.stepCard .count { color: var(--ink2); }
+.deskHead .main { margin-left: auto; background: var(--brass); font-weight: 700; }

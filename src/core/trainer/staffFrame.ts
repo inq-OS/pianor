@@ -12,6 +12,8 @@ import type { KeyMode } from '../editor/key.ts';
 import { layoutStaff } from '../layout/staff.ts';
 import { trainerChart } from './noteChart.ts';
 import { scaleChart } from './scaleChart.ts';
+import { keyChordChart, keyChords } from './keyChords.ts';
+import { pitchClass } from '../chart/pitch.ts';
 import type { TrainerRange } from './noteTrainer.ts';
 
 /** Middle C: below it a note is drawn in the bass clef, from it up in the treble clef. */
@@ -74,4 +76,27 @@ export function circleScaleLayout(fifths: number, mode: KeyMode, options: StaffL
   const reserve: StaffReserve = { shortestTicks: PPQ, low: Math.min(...positions), high: Math.max(...positions), widestChord: 0 };
   const staffSpace = Math.min(...scales.map((chart) => layoutStaff(chart, { ...options, reserve }).staffSpace));
   return layoutStaff(scaleChart(fifths, mode), { ...options, reserve, staffSpace });
+}
+
+/**
+ * The chord wheel's chords of `fifths` and `mode` (`keyChordChart`, ft_1_48) on one staff for every key, as the scale's
+ * (`circleScaleLayout`): room for every key's chords, at the size of the one that takes the most, so turning the wheel
+ * changes the chords and the signature, never where the staff stands. Each chord is named by its Roman numeral under it.
+ */
+export function circleChordLayout(fifths: number, mode: KeyMode, options: StaffLayoutOptions): StaffLayout {
+  const charts = CIRCLE_KEYS.map((key) => keyChordChart(key.fifths, key.mode));
+  const positions = charts.flatMap((chart) => chart.notes.map((n) => staffPosition(n.spelling, 'treble')));
+  // a third lower than the lowest head: the numeral under a chord whose stem points down stands below its stem's tip, lower
+  // than any head the reserve plans, and every key needs that room so none moves the staff
+  const reserve: StaffReserve = { shortestTicks: PPQ, low: Math.min(...positions) - 2, high: Math.max(...positions), widestChord: 3 };
+  const named = (key: { fifths: number; mode: KeyMode }): StaffLayoutOptions => {
+    const chords = keyChords(key.fifths, key.mode);
+    const name = (keys: readonly number[]) => {
+      const held = new Set(keys.map(pitchClass));
+      return chords.find((c) => c.midi.every((m) => held.has(pitchClass(m))) && held.size === 3)?.numeral ?? null;
+    };
+    return { ...options, reserve, chordNames: { show: 'name', name } };
+  };
+  const staffSpace = Math.min(...CIRCLE_KEYS.map((key, i) => layoutStaff(charts[i]!, named(key)).staffSpace));
+  return layoutStaff(keyChordChart(fifths, mode), { ...named({ fifths, mode }), staffSpace });
 }

@@ -125,7 +125,7 @@ test.describe('the strip and the corners (ft_1_20, d282)', () => {
     const errors = await openGame(page, '?device=virtual');
     await startScene(page, 'profile');
     await waitForScene(page, 'profile');
-    const texts = () => page.evaluate(() => (window.__game.scene.getScene('profile') as unknown as { root: { list: { pixelText?: boolean; text: string }[] } }).root.list.filter((o) => o.pixelText === true).map((o) => o.text));
+    const texts = () => page.evaluate(() => (window.__game.scene.getScene('profile') as unknown as { root: { list: { pixelText?: boolean; sharpText?: boolean; text: string }[] } }).root.list.filter((o) => o.pixelText === true || o.sharpText === true).map((o) => o.text));
     // the name is written into the shield (part of the shield, not a separate bubble): a picture on its grid, no loose text
     expect(await texts()).not.toContain('TUVI');
     expect(await page.evaluate(() => (window.__game.scene.getScene('profile') as unknown as { root: { list: { name: string }[] } }).root.list.some((o) => o.name === 'shieldName'))).toBe(true);

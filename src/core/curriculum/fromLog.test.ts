@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { BarPlay, PracticeLog } from '../progression/practiceLog';
-import { DEFAULT_EVALUATION_RULES } from './evaluate';
-import { cleanPlayDays, cleanPlaysSince, playResultsFromLog } from './fromLog';
+import { DEFAULT_EVALUATION_RULES, playScore } from './evaluate';
+import { appendBarPlays } from '../progression/recordBars';
+import { cleanPlayDays, cleanPlaysSince, playResultsFromLog, runScore } from './fromLog';
 
 function bar(b: number, extra: Partial<BarPlay> = {}): BarPlay {
   return {
@@ -117,5 +118,83 @@ describe('cleanPlayDays: the days a piece was played clean (ft_1_22.AC5)', () =>
     ] };
     expect(cleanPlayDays(log, 'p', 3, dayOf)).toEqual(['1998-11-18', '1998-11-23']);
     expect(cleanPlayDays({ bars: [] }, 'p', 3, dayOf)).toEqual([]);
+  });
+});
+
+describe('one meaning of timing in the play score (core_12.AC1)', () => {
+  // a Tempo-mode bar whose hands hold every note: 2 of 4 on time, though the graded timing score of the bar is 90
+  const timed = (b: number) => bar(b, {
+    mode: 'tempo', timing: 90, notes: 4, firstTry: 4,
+    hands: { RH: { notes: 3, firstTry: 3, onTime: 2 }, LH: { notes: 1, firstTry: 1, onTime: 0 } },
+  });
+
+  it('the log and the hands give the same score from the same data: notes on time, not the graded timing score', () => {
+    const log: PracticeLog = { bars: [timed(0), timed(1)] };
+    const [p] = playResultsFromLog(log, 'p', 2, dayOf, DEFAULT_EVALUATION_RULES);
+    // pitch 1, timing 4 of 8 on time, tempo 1: 60 + 15 + 10
+    expect(p!.score).toBe(85);
+    expect(playScore(p!.mode, p!.tempoPercent, p!.hands, DEFAULT_EVALUATION_RULES)).toBe(p!.score);
+    expect(runScore(log.bars, DEFAULT_EVALUATION_RULES)).toBe(p!.score);
+  });
+
+  it('a bar kept before the hands falls back to its timing score over its notes', () => {
+    const log: PracticeLog = { bars: [bar(0, { mode: 'tempo', timing: 50, notes: 4, firstTry: 4 })] };
+    // pitch 1, timing 2 of 4, tempo 1: 60 + 15 + 10
+    expect(playResultsFromLog(log, 'p', 1, dayOf, DEFAULT_EVALUATION_RULES)[0]!.score).toBe(85);
+  });
+});
+
+describe('a whole play that went back to a bar (core_12)', () => {
+  it('counts as one play, keeps how often it went back, and scores every bar played, the ones played again too', () => {
+    const log: PracticeLog = { bars: [bar(0), bar(1, { firstTry: 0 }), bar(1), bar(2)] };
+    const [p, ...rest] = playResultsFromLog(log, 'p', 3, dayOf, DEFAULT_EVALUATION_RULES);
+    expect(rest).toEqual([]);
+    expect(p).toMatchObject({ restarts: 1, score: 75 }); // 12 of 16 right first try
+  });
+
+  it('a play started again from the first bar, or one that skips a bar, is no play of the whole', () => {
+    expect(playResultsFromLog({ bars: [bar(0), bar(1), bar(0), bar(1), bar(2)] }, 'p', 3, dayOf, DEFAULT_EVALUATION_RULES).map((p) => p.restarts)).toEqual([undefined]);
+    expect(playResultsFromLog({ bars: [bar(0), bar(2)] }, 'p', 3, dayOf, DEFAULT_EVALUATION_RULES)).toEqual([]);
+  });
+
+  it('a whole play followed at once by a play started again from a later bar stays a whole play', () => {
+    const plays = playResultsFromLog({ bars: [bar(0), bar(1), bar(2), bar(1), bar(2)] }, 'p', 3, dayOf, DEFAULT_EVALUATION_RULES);
+    expect(plays).toHaveLength(1);
+    expect(plays[0]!.restarts).toBeUndefined();
+  });
+
+  it('a clean play that went back is still clean', () => {
+    expect(cleanPlaysSince({ bars: [bar(0), bar(1), bar(1), bar(2)] }, 'p', 3, '1998-11-01T00:00:00.000Z')).toBe(1);
+  });
+});
+
+describe('Wait timing per hand in a play (core_12.AC2)', () => {
+  it('gives the mean and spread of the interval errors per hand', () => {
+    const log: PracticeLog = {
+      bars: [
+        bar(0, { hands: { RH: { notes: 4, firstTry: 4, intervals: { n: 2, sum: 40, sumSq: 1000 } } } }),
+        bar(1, { hands: { RH: { notes: 4, firstTry: 4, intervals: { n: 2, sum: 0, sumSq: 600 } } } }),
+      ],
+    };
+    const hand = playResultsFromLog(log, 'p', 2, dayOf, DEFAULT_EVALUATION_RULES)[0]!.hands.right!;
+    expect(hand.intervalMeanMs).toBe(10);
+    expect(hand.intervalSpreadMs).toBeCloseTo(Math.sqrt(1600 / 4 - 100), 10);
+  });
+});
+
+describe('whole plays past the bar cap (core_12)', () => {
+  it('a piece played far past the cap still gives every whole play to the evaluator, the clean ones too', () => {
+    // 200 plays of a 4-bar piece: 800 bars, of which the log keeps 600
+    let log: PracticeLog = { bars: [] };
+    for (let i = 0; i < 200; i++) {
+      const at = (b: number) => new Date(Date.UTC(1998, 10, 1) + (i * 4 + b) * 1000).toISOString();
+      log = appendBarPlays(log, [0, 1, 2, 3].map((b) => bar(b, { at: at(b), firstTry: i % 2 === 0 ? 4 : 3 })));
+    }
+    expect(log.bars).toHaveLength(600);
+    const plays = playResultsFromLog(log, 'p', 4, dayOf, DEFAULT_EVALUATION_RULES);
+    expect(plays).toHaveLength(200);
+    expect(plays.map((p) => p.at)).toEqual([...plays.map((p) => p.at)].sort((a, b) => a - b));
+    expect(cleanPlayDays(log, 'p', 4, dayOf)).toHaveLength(100);
+    expect(plays.slice(0, 2).map((p) => p.score)).toEqual([100, 75]);
   });
 });

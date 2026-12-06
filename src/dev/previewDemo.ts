@@ -30,6 +30,7 @@ import {
   PreviewScene, type PreviewStatus,
 } from '../game/PreviewScene';
 import { createMemoryProfileService } from '../profileSetup';
+import { SaveSign } from '../game/saveSign';
 import { contentStyles } from '../../tools/piece/styles.ts';
 
 /** What `GET /__pianor/pieces` answers (see `tools/piece/previewApi.ts`). */
@@ -88,8 +89,9 @@ export async function startPreview(): Promise<void> {
   const songs = new SongCatalogue({ files: [], showDrafts: true, piece: (id) => pieces.find(id), partsOff: () => [] });
   const { actors, editor, learn, demo, staffDemo, sky } = appConfig.flags;
   const context: GameContext = {
+    leave: async () => 'stayed',
     keyboard: inputs.keyboard, lights: inputs.lights, midi: null, audio, profiles, flags: { actors, editor, learn, demo, staffDemo, sky, devTools: true, autoplay: false, draftsShown: true, pageBase: window.location.href, intro: 'off' as const }, pieces, songs, ownPieces, ownSongs: await OwnSongs.load(new MemoryStore()),
-    files: browserTextFiles, savesPersist: false, admin: createAdminAccess(new MemoryStore()), profileLocks: createProfileLocks(new MemoryStore()), powerUsers: createPowerUsers(new MemoryStore(), { hasActivePassword: () => Promise.resolve(false) }), powerLock: createPasswordLock(new MemoryStore(), 'k', DEFAULT_ADMIN_RECORD), teacher: createTeacherDesk(new MemoryStore()), adminSettings: { ...DEFAULT_ADMIN_SETTINGS },
+    files: browserTextFiles, savesPersist: false, saveSign: new SaveSign(), admin: createAdminAccess(new MemoryStore()), profileLocks: createProfileLocks(new MemoryStore()), powerUsers: createPowerUsers(new MemoryStore(), { hasActivePassword: () => Promise.resolve(false) }), powerLock: createPasswordLock(new MemoryStore(), 'k', DEFAULT_ADMIN_RECORD), teacher: createTeacherDesk(new MemoryStore()), adminSettings: { ...DEFAULT_ADMIN_SETTINGS },
     // the preview page shows no toolbar: a switch that does nothing
     keyboardSwitch: { shown: () => true, toggle: () => {}, enabled: () => true, onChange: () => () => {} },
   };

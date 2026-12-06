@@ -16,7 +16,7 @@ import { EDITOR_LENGTHS } from '../../src/core/editor/model.ts';
  * 320 x 180 layout cells, the size of the smallest screen (d110), so a zoom of 6 is 1920 x 1080. The practice mock shows
  * the strip with every cell of ft_1_20's table and the bubble opened with a row of choices; the scene mock the door,
  * the gear and the backpack with its page open; the kit every plate in every look and every picture in a strip cell.
- * The positions come from `src/core/layout/bubble.ts`, as in the game. The look only: what a press does is the builder's.
+ * The positions come from `src/core/layout/bubble.ts`, as in the game. The look only: what a press does is the architect's.
  */
 
 const W = 320, H = 180;

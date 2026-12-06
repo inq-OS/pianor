@@ -10,7 +10,10 @@ import type { SceneLook } from '../../core/sky/sceneLook';
 import { t, type StringKey } from '../../core/text/strings';
 import { contextOf } from '../context';
 import { motionAllowed } from '../motion';
-import { startScene } from '../scenes';
+import { isLeaving, startScene } from '../scenes';
+import { askedInSceneOn, askedInSceneToday } from '../room/kiurDay';
+import { kiurComesInScene } from '../../core/recall/shoulder';
+import type { ShoulderBack } from '../KiurAsksScene';
 import { SCENE_SCREENS, watchVisit, type VisitData } from '../visit/islandVisit';
 import { blit, createBitmap, type Bitmap } from '../ui/pixel/bitmap';
 import { stripArt } from '../ui/pixel/keri/stripArt';
@@ -207,6 +210,9 @@ export class AdventureScene extends PixelScene {
     this.wandererLineImage = null;
     this.talkVisit += 1;
     this.worldRead = this.readWorld(this.talkVisit);
+    // Kiur once more with the cards still due, once the scene has read who stands here (ft_1_46 rule 1)
+    const visit = this.talkVisit;
+    void this.worldRead.then(() => this.askOnShoulder(visit));
     // while a conversation is open its keys are its own, ahead of the screen's keyboard navigation
     this.onWindowKey((e) => {
       if (!(this.talk?.key(e) ?? this.tug?.key(e) ?? this.teach?.key(e))) return;
@@ -237,6 +243,26 @@ export class AdventureScene extends PixelScene {
       });
     }
     super.create();
+  }
+
+  /**
+   * Kiur comes to the shoulder once more in a scene with recall cards still due (ft_1_46 rule 1): at most once a day, never
+   * while a script, a talk, a tug, a teaching or a wanderer's line is on, nor in a visit the screensaver shows; leaving his
+   * asking comes back here.
+   */
+  private async askOnShoulder(visit: number): Promise<void> {
+    const { profiles, flags } = contextOf(this);
+    if (this.visiting || flags.autoplay) return;
+    const due = await profiles.dueCards().catch(() => []);
+    if (visit !== this.talkVisit || !this.sys.isActive()) return;
+    const busy = this.talk !== null || this.tug !== null || this.teach !== null || this.opening || this.wandererLine !== null || (this.scripted !== null && !this.scripted.done)
+      // nor while the view pans, or once an exit was pressed and the scene is on its way out
+      || this.panning || isLeaving(this);
+    const player = profiles.profile.id;
+    const day = this.todayString();
+    if (!kiurComesInScene({ askedInSceneToday: askedInSceneToday(player, day), due: due.length, busy })) return;
+    askedInSceneOn(player, day);
+    startScene(this, 'kiurAsks', { cards: due, back: this.sceneData.id as ShoulderBack });
   }
 
   /** Today on Keri: the real day, or the one `?now=` sets in a dev build, as the room reads it, so who stands here follows the switch too. */
@@ -752,7 +778,7 @@ export class AdventureScene extends PixelScene {
     if (!this.sys.isActive() || this.talk || this.tug || this.teach || !this.world || this.panning || this.deep) return false;
     const before = this.world;
     const facts = { ...talkFactsOf(meetCharacter(before, def.id, this.todayString()), false), teachable: this.teachable(def) };
-    const save = () => { if (this.world && this.worldSaves) void profiles.saveWorld(id, this.world); };
+    const save = () => { if (this.world && this.worldSaves) void this.watchSave(`world:${id}`, profiles.saveWorld(id, this.world)); };
     this.talkLayer ??= this.overlayLayer();
     this.talk = TalkView.open(this, this.talkLayer, conversation, def, facts, { area: { w: this.px.width, h: this.mainRows }, head }, {
       effects: (effects) => {
@@ -766,7 +792,7 @@ export class AdventureScene extends PixelScene {
         if (named && this.sys.isActive()) this.redraw();
       },
       speaking: (on) => this.figures.get(def.id)?.(on ? 'talk' : 'idle'),
-      // TODO(builder, R3) in ft_1_22: `checkup` starts playing here
+      // TODO(R3) in ft_1_22: `checkup` starts playing here
       ended: (outcome) => {
         this.talk = null;
         if (outcome && 'tug' in outcome && this.openTug(def, head, outcome)) return;
@@ -813,7 +839,7 @@ export class AdventureScene extends PixelScene {
     if (this.world.items.length === before) return;
     const { profiles } = contextOf(this);
     if (this.sys.isActive()) this.redraw();
-    await profiles.saveWorld(profiles.profile.id, this.world);
+    await this.watchSave(`world:${profiles.profile.id}`, profiles.saveWorld(profiles.profile.id, this.world));
   }
 
   /**
@@ -863,7 +889,7 @@ export class AdventureScene extends PixelScene {
         this.world = giveKeepsake(this.world, back.id, day, WANDERER_RULES);
         const item = ITEMS.get(this.world.items[this.world.items.length - 1] ?? '');
         text = t('wanderer.kept', { right: play.right, notes: play.notes, item: item ? t(item.name as StringKey) : '' });
-        if (this.worldSaves) await profiles.saveWorld(player, this.world);
+        if (this.worldSaves) await this.watchSave(`world:${player}`, profiles.saveWorld(player, this.world));
       } else if (verdict.kept) text = t('wanderer.again', { right: play.right, notes: play.notes });
       this.sayWanderer(back.id, text, false);
     }
@@ -1009,7 +1035,7 @@ export class AdventureScene extends PixelScene {
     const next = learnedTaught(this.world, CHARACTERS.values(), learned, this.todayString());
     if (next === this.world) return;
     this.world = next;
-    if (this.worldSaves) void profiles.saveWorld(profiles.profile.id, next);
+    if (this.worldSaves) void this.watchSave(`world:${profiles.profile.id}`, profiles.saveWorld(profiles.profile.id, next));
   }
 
   /** The student's items, in the backpack in the top right corner (ft_1_21.AC15, ft_1_20, d282). */
@@ -1087,7 +1113,7 @@ export class AdventureScene extends PixelScene {
     // learned piece is kept as taught. With learning off (`?learn=0`, the self-playing demo) the three tries stay
     const screen = SCENE_SCREENS[this.sceneData.id]?.scene;
     if (context.flags.learn && screen) {
-      startScene(this, 'practice', { chartId: piece, learn: true, teacher: { scene: screen } });
+      startScene(this, 'practice', { chartId: piece, learn: true, teacher: { scene: screen, character: def.id } });
       return true;
     }
     const player = context.profiles.profile.id;
@@ -1112,7 +1138,7 @@ export class AdventureScene extends PixelScene {
         const next = teachAfter(this.world, def.id, state, this.todayString());
         if (next === this.world) return;
         this.world = next;
-        void context.profiles.saveWorld(player, next);
+        void this.watchSave(`world:${player}`, context.profiles.saveWorld(player, next));
       },
     });
     return true;
@@ -1145,7 +1171,7 @@ export class AdventureScene extends PixelScene {
       this.world = tugAfter(this.world, def.id, state, prizeFor(def, state.setup.level), at);
       // the prize shows in the band at once
       if (this.world.items.length !== before && this.sys.isActive()) this.redraw();
-      await profiles.saveWorld(player, this.world);
+      await this.watchSave(`world:${player}`, profiles.saveWorld(player, this.world));
     }
   }
 
@@ -1210,8 +1236,8 @@ export class AdventureScene extends PixelScene {
 }
 
 /** A scene an exit can lead to: one of the adventure scenes the game registers. */
-function isAdventureScene(id: string): id is 'knoll' | 'crossroads' | 'docks' | 'terrace' {
-  return id === 'knoll' || id === 'crossroads' || id === 'docks' || id === 'terrace';
+function isAdventureScene(id: string): id is 'knoll' | 'crossroads' | 'docks' {
+  return id === 'knoll' || id === 'crossroads' || id === 'docks';
 }
 
 /** Where actor `id` stands in the view's back-to-front order; one off the stage sorts first (it is hidden). */

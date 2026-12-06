@@ -31,7 +31,7 @@ export function homePlugin(photos?: { target: PhotoInbox | null }): Plugin {
   let home: HomeServer | null = null;
   const dataFile = process.env['PIANOR_HOME_FILE'] ?? resolve('node_modules/.cache/pianor-home/home.json');
   /** Once the game's server listens: its real port names the home port. */
-  const begin = async (http: Server) => {
+  const begin = async (http: Server, quit?: () => void) => {
     const port = (http.address() as { port: number }).port;
     const homePort = port === 4173 ? 4174 : port + 1000;
     http.once('close', () => void home?.close());
@@ -45,7 +45,7 @@ export function homePlugin(photos?: { target: PhotoInbox | null }): Plugin {
       }
     }
     home = new HomeServer({
-      dataFile, pageDir, localPort: port, homePort,
+      dataFile, pageDir, localPort: port, homePort, ...(quit ? { quit } : {}),
       ...(photos ? { photos: { add: (name: string, title: string, bytes: Uint8Array) => photos.target?.add(name, title, bytes) ?? false, waiting: () => photos.target?.waiting() ?? 0 } } : {}),
     });
     try {
@@ -77,7 +77,8 @@ export function homePlugin(photos?: { target: PhotoInbox | null }): Plugin {
     configurePreviewServer(preview) {
       preview.middlewares.use(handler);
       const http = preview.httpServer as Server;
-      http.once('listening', () => void begin(http));
+      // `start:local` is the whole program: the main menu's door ends it (the dev server never does)
+      http.once('listening', () => void begin(http, () => process.exit(0)));
     },
   };
 }

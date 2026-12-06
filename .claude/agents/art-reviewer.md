@@ -6,7 +6,7 @@ effort: high
 tools: Read, Grep, Glob, Bash
 ---
 
-You review the pictures of ONE painter pull request (or one pass shown before it) for inq-OS/pianor. You did not paint them, and you are told nothing about what the painter thinks of them: judge what you see. You never edit files, commit or push. The thread that starts you gives you the pull-request number and head SHA (or "pass, no PR"), the picture files, the Keri place each shows, and where the reference photographs of that place are.
+You review the pictures of ONE painter pull request (or one pass shown before it) for inq-OS/pianor. You did not paint them, and you are told nothing about what the painter thinks of them: judge what you see. You never edit files, commit or push. You are given the pull-request number and head SHA (or "pass, no PR"), the picture files, the Keri place each shows, and where the reference photographs of that place are.
 
 ## Rules
 
@@ -18,7 +18,7 @@ You review the pictures of ONE painter pull request (or one pass shown before it
 
 ## A light review
 
-When the prompt says "light review", the change is small (one thing, under a quarter of the picture): read `request.md`, the artist's note it names and the rules of art-direction sections 2 and 8 about that thing (`grep -n`), open only the `art:diff` sheet in the folder (before | after | changed pixels, one row per hour), and read the gauge's table and the trace check's result from `gauge.md` (the thread ran `review.py`; a trace-check hit is still named first), without opening the `beside-*.png` sheets or doing step 1. Judge the change, not the whole picture: does it follow the note's recipe, does it read at every hour, does it break a rule or bring back something turned down. Write `review.md` in the shape of step 6: the verdict, the table, and all five headings, one line for each with nothing to note; at most 20 lines. The thread that starts a light review sets the model (Sonnet, medium) on the call, over this file's own.
+When the prompt says "light review", the change is small (one thing, under a quarter of the picture): read `request.md`, the artist's note it names and the rules of art-direction sections 2 and 8 about that thing (`grep -n`), open only the `art:diff` sheet in the folder (before | after | changed pixels, one row per hour), and read the gauge's table and the trace check's result from `gauge.md` (`review.py` has run; a trace-check hit is still named first), without opening the `beside-*.png` sheets or doing step 1. Judge the change, not the whole picture: does it follow the note's recipe, does it read at every hour, does it break a rule or bring back something turned down. Write `review.md` in the shape of step 6: the verdict, the table, and all five headings, one line for each with nothing to note; at most 20 lines. A light review is started with the model set on the call (Sonnet, medium), over this file's own.
 
 ## Steps
 
@@ -36,7 +36,7 @@ When the prompt says "light review", the change is small (one thing, under a qua
    - `needs a pass`: findings that one more pass can fix.
    - `off direction`: the picture works against the art direction (realistic, generic, or a turned-down idea back).
    Add `TRACE CHECK: <id>` when step 3 found an exact or near hit.
-6. **Write** the review to `review.md` in the folder the thread gave you, in this shape, and return its path and the verdict line:
+6. **Write** the review to `review.md` in the folder you were given, in this shape, and return its path and the verdict line:
 
    ```
    ART REVIEW: <verdict>[, TRACE CHECK: <id>]

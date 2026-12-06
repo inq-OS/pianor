@@ -23,7 +23,8 @@ AX-0: the call leads straight to reading and playing the teacher's piece. AX-2: 
 
 - **ft_1_34.AC1** The telephone rings while a curriculum piece's learning has not begun, and is quiet with no curriculum or once every piece in it is learned.
 - **ft_1_34.AC2** The call is about the new piece due first (the higher priority on the same day); with none new, the most urgent piece being learned, without a ring; a piece the game does not have never calls.
-- **ft_1_34.AC3** The telephone stands on the room's round table in its place and shows a ringing look; a press opens the call's piece in learning.
+- **ft_1_34.AC3** The telephone stands on the room's round table in its place and shows a ringing look; a press opens the call's piece in learning, or the assigned lesson when the call is a lesson's.
 
 ## TODO
 
+- The room rings for an assigned lesson as for a new piece (`telephoneCall`, [core_16](core_16-curriculum-plans.md) slice 2): the ringing label says a lesson, and the answer opens the lesson.

@@ -1,11 +1,11 @@
-import type { Rect } from '../../../../core/layout/rect';
-import type { SkyPhase } from '../../../../core/sky/skyPhase';
-import { blit, createBitmap, type Bitmap } from '../bitmap';
-import { clamp01 } from '../paint/ease';
-import { fbm, hash2, noise2 } from '../paint/noise';
-import { STAR_SKY, starField } from '../paint/stars';
-import { tintedCloud, type CurlSpec } from './curlCloud';
-import { KERI_HOURS, scenePalette, tone } from './keriPalette';
+import type { Rect } from '../../../../core/layout/rect.ts';
+import type { SkyPhase } from '../../../../core/sky/skyPhase.ts';
+import { blit, createBitmap, type Bitmap } from '../bitmap.ts';
+import { clamp01 } from '../paint/ease.ts';
+import { fbm, hash2, noise2 } from '../paint/noise.ts';
+import { STAR_SKY, starField } from '../paint/stars.ts';
+import { tintedCloud, type CurlSpec } from './curlCloud.ts';
+import { KERI_HOURS, scenePalette, tone } from './keriPalette.ts';
 
 /**
  * What the room's three windows show: Keri as every outdoor scene paints it (d111), flat pixel art from the

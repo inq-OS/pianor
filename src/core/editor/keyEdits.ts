@@ -128,16 +128,18 @@ function startingAfter(piece: EditorPiece, note: EditorNote): EditorNote | null 
 function tieToSlur(piece: EditorPiece, from: NoteRef, into: NoteRef): EditorPiece {
   const note = findNote(piece, from);
   if (!note || tieWritten(piece, note)) return piece;
-  const untied = tied(piece, chordOf(piece, note), false);
+  // only the keys of the chord whose tie lost its note are untied; a key that still repeats stays tied (core_09.AC75)
+  const untied = tied(piece, chordOf(piece, note).filter((n) => n.tieNext && !tieWritten(piece, n)), false);
   const slur = slurInto(untied, from, into);
-  return slur.ok ? slur.piece : piece;
+  return slur.ok ? slur.piece : untied;
 }
 
 /** A slur over exactly the onsets of `from` and `into` whose pitches now match becomes a tie again. */
 function slurToTie(piece: EditorPiece, from: EditorNote, into: EditorNote): EditorPiece {
   const exact = (piece.slurs ?? []).find((s) => s.hand === from.hand && s.from.bar === from.bar && s.from.start === from.start && s.to.bar === into.bar && s.to.start === into.start);
   if (!exact) return piece;
-  const tiedPiece = tied(piece, chordOf(piece, from), true);
+  // the keys of the chord that come again right after it are tied, the others not (core_09.AC75)
+  const tiedPiece = tied(piece, chordOf(piece, from).filter((n) => tieTargetOf(piece, n) !== null), true);
   if (!tieWritten(tiedPiece, findNote(tiedPiece, refOf(from))!)) return piece;
   return withSlurs(tiedPiece, (piece.slurs ?? []).filter((s) => !(s.hand === exact.hand && s.from.bar === exact.from.bar && s.from.start === exact.from.start && s.to.bar === exact.to.bar && s.to.start === exact.to.start)));
 }

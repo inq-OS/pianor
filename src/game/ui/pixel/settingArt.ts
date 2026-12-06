@@ -3,6 +3,7 @@ import { barNumbersToShow, type BarNumberMode } from '../../../core/layout/barNu
 import type { DurationMark } from '../../../core/layout/durationHelp';
 import type { StaffSettings } from '../../../core/layout/staffSettings';
 import { createBitmap, type Bitmap } from './bitmap';
+import { nameIcon } from './iconId';
 import { C } from './palette';
 
 /**
@@ -16,6 +17,8 @@ export const SYMBOL_HEIGHT = 22;
 type Canvas = { width: number; height: number; pixels: Uint8Array };
 
 const INK = C.ink;
+/** The picture named `setting.<setting>.<choice>` (`iconId.ts`): a sharp screen draws its sharp picture of that name (d338). */
+const named = (b: Bitmap, ...key: readonly (string | number | boolean)[]): Bitmap => nameIcon(b, ['setting', ...key].join('.'));
 const put = (b: Canvas, x: number, y: number, c: number) => {
   if (x >= 0 && y >= 0 && x < b.width && y < b.height) b.pixels[y * b.width + x] = c;
 };
@@ -61,7 +64,7 @@ export function scoreSymbol(view: PlaySettings['scoreView']): Bitmap {
     note(b, x, top + 9 - 3 * i, colours[i]);
     if (view === 'number') digits(b, x, 0, scores[i]!);
   });
-  return b;
+  return named(b, 'score', view);
 }
 
 /** Space between the two staves of a two-hand piece: the grand staff with its brace, close together or far apart. */
@@ -75,7 +78,7 @@ export function staffGapSymbol(gap: 'short' | 'wide'): Bitmap {
   staff(b, lower, { x0: 5, gap: 2 });
   vline(b, 4, upper, lower + 8);
   for (let y = upper; y <= lower + 8; y++) put(b, 2 + (Math.abs(y - middle) < 2 ? -1 : y === upper || y === lower + 8 ? 1 : 0), y, INK);
-  return b;
+  return named(b, 'staffGap', gap);
 }
 
 /**
@@ -110,7 +113,7 @@ export function linesSymbol(lines: StaffSettings['lines']): Bitmap {
       }
     }
   }
-  return b;
+  return named(b, 'lines', lines);
 }
 
 /**
@@ -134,12 +137,12 @@ export function followSymbol(follow: 'hidden' | 1 | 2 | 3): Bitmap {
       put(b, x - d, 19 - d, C.blue);
       put(b, x + d, 19 - d, C.blue);
     }
-    return b;
+    return named(b, 'follow', follow);
   }
   scrap(2, C.blue);
   for (let k = 1; k <= follow; k++) scrap(2 + 5 * k, INK);
   digits(b, SYMBOL_WIDTH - 6, Math.floor((SYMBOL_HEIGHT - 5) / 2), String(follow));
-  return b;
+  return named(b, 'follow', follow);
 }
 
 /**
@@ -160,7 +163,7 @@ export function durationSymbol(mark: DurationMark, forHand: 'RH' | 'LH'): Bitmap
     // a quarter rest on beat 3
     for (const [dx, dy] of [[0, 0], [1, 1], [0, 2], [1, 3], [0, 4]] as const) put(b, 26 + dx, top + 1 + dy, INK);
   }
-  return b;
+  return named(b, 'duration', forHand, mark);
 }
 
 /** A bar line from row `top` down a staff of `gap` 3. */
@@ -185,7 +188,7 @@ export function learnStepSymbol(bars: 1 | 2): Bitmap {
     note(b, 15, top + 9);
     note(b, 19, top + 6);
   }
-  return b;
+  return named(b, 'learnStep', bars);
 }
 
 /** A small ring over a note head at (x, y), as the practice staff marks a note missed again (ft_1_32 rule 6). */
@@ -201,7 +204,7 @@ export function markersSymbol(on: boolean): Bitmap {
   note(b, 10, top + 9);
   note(b, 22, top + 6);
   if (on) ring(b, 23, top - 5, C.red);
-  return b;
+  return named(b, 'markers', on);
 }
 
 /** The miss a ring comes at (1 to 5): that many red crosses, the misses, then the ring over a note. */
@@ -218,7 +221,7 @@ export function markersFromSymbol(misses: number): Bitmap {
       put(b, x + 3 - d, y + d, C.red);
     }
   }
-  return b;
+  return named(b, 'markersFrom', misses);
 }
 
 /**
@@ -236,7 +239,7 @@ export function learnHandsSymbol(apart: boolean): Bitmap {
     if (hands !== 'LH') note(b, x, upper + 5, INK, 4);
     if (hands !== 'RH') note(b, x, lower + 5, INK, 4);
   }
-  return b;
+  return named(b, 'learnHands', apart);
 }
 
 /** Letters 3 x 5 for the note naming picture. */
@@ -255,7 +258,7 @@ export function namingSymbol(naming: 'B' | 'H'): Bitmap {
     if (bit !== '#') return;
     for (const [ex, ey] of [[0, 0], [1, 0], [0, 1], [1, 1]] as const) put(b, 20 + dx * 2 + ex, 11 + dy * 2 + ey, C.blue);
   }));
-  return b;
+  return named(b, 'naming', naming);
 }
 
 /** The go-on and start-over pictures are larger than a setting's, alone on the screen for a young reader. */
@@ -294,7 +297,8 @@ const ARROW_BACK_HEAD = ['########', '.######.', '..####..', '...##...'];
 /**
  * Reopening a half-learned piece (ft_1_32.AC16, d285): two pictures a young reader tells apart at a glance. Go on: the
  * learned bar's notes in gold, a red bookmark where the learning stopped and a thick arrow onward into the next bar. Start
- * over: every note still in ink and an arrow from the end of the music arching back down onto its first note.
+ * over: every note still in ink and an arrow from the end of the music arching back down onto its first note. Named
+ * `resume.<choice>` (`iconId.ts`): a sharp screen draws the sharp picture (d338).
  */
 export function resumeSymbol(choice: 'continue' | 'over'): Bitmap {
   const b = createBitmap(RESUME_WIDTH, RESUME_HEIGHT);
@@ -316,7 +320,7 @@ export function resumeSymbol(choice: 'continue' | 'over'): Bitmap {
     put(b, middle + 1, 15, C.cream);
     vline(b, middle + 2, 0, 13, C.redDark);
     shape(b, middle + 5, top + 1, ARROW_ON, C.blue);
-    return b;
+    return nameIcon(b, 'resume.continue');
   }
   note(b, 30, top + 6);
   note(b, 36, top + 9);
@@ -327,7 +331,7 @@ export function resumeSymbol(choice: 'continue' | 'over'): Bitmap {
   shape(b, 1, 9, ARROW_BACK_HEAD, C.blue);
   barLine(b, right, top);
   hline(b, right - 3, right, top);
-  return b;
+  return nameIcon(b, 'resume.over');
 }
 
 /** A finger number at (x, y) on a cream patch, so the staff lines do not run through it. */
@@ -350,7 +354,7 @@ export function fingersSymbol(shown: 'off' | 'top' | 'all'): Bitmap {
     if (shown !== 'off') finger(b, x + 5, high - 2, highFinger);
     if (shown === 'all') finger(b, x + 5, low - 2, lowFinger);
   }
-  return b;
+  return named(b, 'fingers', shown);
 }
 
 /** Small letters 3 x 5, for the note names under a chord. */
@@ -375,7 +379,7 @@ export function chordLabelsSymbol(shown: 'notes' | 'name' | 'both'): Bitmap {
   if (shown !== 'name') letters(b, 11, 11, 'CEG');
   if (shown === 'name') letters(b, 15, 11, 'C');
   if (shown === 'both') letters(b, 15, 17, 'C');
-  return b;
+  return named(b, 'chordLabels', shown);
 }
 
 /** Bar numbers: five bars of a staff, and over a bar's start the numbers the setting shows (none, 1, 1 to 5, 1 3 5, 1 5). */
@@ -385,7 +389,7 @@ export function barNumbersSymbol(mode: BarNumberMode): Bitmap {
   staff(b, top, { x0: 1, x1: 1 + width * bars, gap: 2 });
   for (let i = 0; i <= bars; i++) vline(b, 1 + width * i, top, top + 8);
   for (const { index, number } of barNumbersToShow(mode, bars)) digits(b, 2 + width * index, 3, String(number), C.blue);
-  return b;
+  return named(b, 'barNumbers', mode);
 }
 
 /**
@@ -399,7 +403,7 @@ export function liveTempoSymbol(on: boolean): Bitmap {
   staff(b, 10, { gap: 3, lines: 4 });
   note(b, 8, 16);
   note(b, 20, 13);
-  return b;
+  return named(b, 'liveTempo', on);
 }
 
 /** A red cross over a box from (x0, y0), `size` wide: the thing under it is off. */
@@ -434,7 +438,7 @@ export function beatLaneSymbol(place: 'above' | 'between' | 'off'): Bitmap {
     }
   }
   if (place === 'off') for (let x = 1; x <= SYMBOL_WIDTH - 2; x++) put(b, x, y + (x % 4 < 2 ? 0 : 1), C.red);
-  return b;
+  return named(b, 'beatLane', place);
 }
 
 /** The click at the student's pace in learning (core_13 rule 6): a loudspeaker with sound waves going out; off, struck through with no waves. */
@@ -446,7 +450,7 @@ export function paceClickSymbol(on: boolean): Bitmap {
   if (on) {
     for (const r of [3, 6, 9]) for (let y = -r; y <= r; y++) put(b, 17 + r - Math.round(Math.abs(y) / 2), 11 + y, C.blue);
   } else struck(b, 6, 3, 17);
-  return b;
+  return named(b, 'paceClick', on);
 }
 
 /** A kind of dot of a tuned beat lane (core_13 rule 10): the dotted line, the click's beats, the top staff's notes, the bottom staff's. */
@@ -463,7 +467,7 @@ export function barsSymbol(bars: StaffSettings['barsPerLine']): Bitmap {
   for (let i = 0; i <= count; i++) vline(b, left + Math.round(((right - left) * i) / count), top, top + 8);
   if (bars !== 'auto') {
     digits(b, Math.floor(SYMBOL_WIDTH / 2) - 1, 2, String(bars), C.blue);
-    return b;
+    return named(b, 'bars', bars);
   }
   const y = 4;
   hline(b, left, right, y, C.blue);
@@ -473,7 +477,7 @@ export function barsSymbol(bars: StaffSettings['barsPerLine']): Bitmap {
       put(b, x, y + d, C.blue);
     }
   }
-  return b;
+  return named(b, 'bars', bars);
 }
 
 /**
@@ -503,7 +507,7 @@ const keys = (b: Canvas, left: number, lit: boolean) => {
 export function keyLightsSymbol(on: boolean): Bitmap {
   const b = paper();
   keys(b, 1, on);
-  return b;
+  return named(b, 'keyLights', on);
 }
 
 /** The miss a key lights at (0 to 3): that many red crosses, the misses, then the keyboard with the key lit; none at once. */
@@ -518,7 +522,7 @@ export function keyLightsAfterSymbol(misses: number): Bitmap {
       put(b, x + 3 - d, y + d, C.red);
     }
   }
-  return b;
+  return named(b, 'keyLightsAfter', misses);
 }
 
 /**
@@ -536,7 +540,7 @@ export function effectsSymbol(volume: 0 | 1 | 2 | 3): Bitmap {
     for (let y = -5; y <= 5; y++) for (let w = 0; w < 2; w++) put(b, 20 + i * 4 + 2 - Math.round((y * y) / 12) + w, 11 + y, C.blue);
   }
   if (volume === 0) struck(b, 6, 3, 17);
-  return b;
+  return named(b, 'effects', volume);
 }
 
 export function musicSymbol(volume: 0 | 1 | 2 | 3): Bitmap {
@@ -551,7 +555,7 @@ export function musicSymbol(volume: 0 | 1 | 2 | 3): Bitmap {
     for (let y = -5; y <= 5; y++) for (let w = 0; w < 2; w++) put(b, 20 + i * 4 + 2 - Math.round((y * y) / 12) + w, 11 + y, C.blue);
   }
   if (volume === 0) struck(b, 6, 3, 17);
-  return b;
+  return named(b, 'music', volume);
 }
 
 export function ambienceSymbol(volume: 0 | 1 | 2 | 3): Bitmap {
@@ -570,5 +574,5 @@ export function ambienceSymbol(volume: 0 | 1 | 2 | 3): Bitmap {
     for (let y = -5; y <= 5; y++) for (let w = 0; w < 2; w++) put(b, 20 + i * 4 + 2 - Math.round((y * y) / 12) + w, 11 + y, C.blue);
   }
   if (volume === 0) struck(b, 6, 3, 17);
-  return b;
+  return named(b, 'ambience', volume);
 }

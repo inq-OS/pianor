@@ -1,4 +1,4 @@
-import { hash2 } from './noise';
+import { hash2 } from './noise.ts';
 
 /**
  * The stars of a night sky, as the 1991 game scatters them (projects/painter/vocabulary/sky.md, "Stars"): about one

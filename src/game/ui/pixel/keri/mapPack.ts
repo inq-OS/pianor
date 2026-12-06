@@ -1,6 +1,6 @@
-import { packFrames, packOverlay, unpackFrames, unpackOverlay, type PackedFrames, type PackedOverlay } from '../pack';
-import type { MapPicture } from './mapPicture';
-import type { MapBeam } from './beam';
+import { packFrames, packOverlay, unpackFrames, unpackOverlay, type PackedFrames, type PackedOverlay } from '../pack.ts';
+import type { MapPicture } from './mapPicture.ts';
+import type { MapBeam } from './beam.ts';
 
 /** The painted map of Keri as it travels from the build to the game (`virtual:keri-pictures`), like the room (`roomPack.ts`). */
 export interface PackedMap extends PackedFrames {

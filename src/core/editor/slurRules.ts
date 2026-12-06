@@ -4,10 +4,10 @@
  * chord is slurred as a whole, and two slurs of one hand never share a stretch of time. Pure: it imports only types from
  * model.ts, so model.ts can use these rules without a runtime cycle.
  */
-import { STEP_SEMITONES } from '../chart/pitch';
-import { PPQ } from '../chart/time';
-import type { EditorPiece, EditorSlur, Refusal, SlurOnset } from './model';
-import { repeatsOf } from './repeats';
+import { STEP_SEMITONES } from '../chart/pitch.ts';
+import { PPQ } from '../chart/time.ts';
+import type { EditorPiece, EditorSlur, Refusal, SlurOnset } from './model.ts';
+import { repeatsOf } from './repeats.ts';
 
 type SlurPiece = Pick<EditorPiece, 'beats' | 'bars' | 'notes' | 'repeats' | 'slurs'>;
 

@@ -1,5 +1,6 @@
 import { ART_DETAIL } from '../../../core/layout/frame';
 import { fromAscii, type Bitmap } from './bitmap';
+import { nameIcon } from './iconId';
 import { KIUR_MOODS } from './kiur/kiurFrames';
 import { paintKiur } from './kiur/kiurModel';
 import { C } from './palette';
@@ -45,8 +46,8 @@ export const STAR_FULL: Bitmap = fromAscii(STAR_ROWS, { k: C.ink, g: C.gold, h: 
 /** A star not earned yet: dark, never a cross or a gap that says "missed". */
 export const STAR_EMPTY: Bitmap = fromAscii(STAR_ROWS, { k: C.ink, g: C.lock, h: C.lock });
 
-/** A padlock: the button that locks the admin and teacher pages again. */
-export const LOCK: Bitmap = fromAscii(
+/** A padlock: the button that locks the admin and teacher pages again. Named `sprite.lock` (`iconId.ts`): a sharp screen draws it sharp (d338). */
+export const LOCK: Bitmap = nameIcon(fromAscii(
   [
     '..kkkkk..',
     '.kk...kk.',
@@ -60,7 +61,7 @@ export const LOCK: Bitmap = fromAscii(
     'kkkkkkkkk',
   ],
   { k: C.ink, D: C.dim },
-);
+), 'sprite.lock');
 
 /** A little sparkle, for a level-up. */
 export const SPARKLE: Bitmap = fromAscii(['..g..', '.ggg.', 'ggggg', '.ggg.', '..g..'], { g: C.goldLight });

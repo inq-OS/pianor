@@ -1,5 +1,5 @@
-import { ART_DETAIL } from './frame';
-import type { Rect } from './rect';
+import { ART_DETAIL } from './frame.ts';
+import type { Rect } from './rect.ts';
 
 /**
  * The warden's living room on Keri (ft_1_18.AC3) as a plan in metres, and the camera that looks at it. The picture is a
@@ -187,11 +187,6 @@ export interface RoomCamera {
 const EYE = { x: 0.22, y: 1.5, z: 5.4, yaw: -0.035 } as const;
 /** Fine pixels per radian: about 68 fine pixels per metre in the middle of the back wall, so a portrait of 66 pixels hangs over the piano. */
 const LENS = 367;
-/**
- * The low wide band a place's picture had over the band of every screen: the size of a place not yet painted tall
- * (the terrace), which stands in the middle of the rows it gets.
- */
-export const LOW_PICTURE = { w: 320, h: 124 } as const;
 /** The room's picture in layout cells: the whole main area of the target screen (d282), with nothing kept free under it. */
 export const ROOM_PICTURE = { w: 320, h: 180 } as const;
 /** The horizon's row in the picture, in fine pixels. */

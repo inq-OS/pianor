@@ -1,5 +1,5 @@
-import { pickupTicks, sectionHasNotes, type Chart } from '../chart';
-import { chartSchema } from '../chart/schema';
+import { pickupTicks, sectionHasNotes, type Chart } from '../chart/index.ts';
+import { chartSchema } from '../chart/schema.ts';
 
 /**
  * The step plan of learning a piece bar by bar (ft_1_32). Pure.

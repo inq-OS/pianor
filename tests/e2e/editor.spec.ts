@@ -1,4 +1,4 @@
-// Covers ft_Y_04.AC27, ft_Y_04.AC29, ft_Y_04.AC30, ft_1_02e.AC1, ft_1_02e.AC2, ft_1_02e.AC3, ft_1_02e.AC4, ft_1_02e.AC5, ft_1_02e.AC6, ft_1_02e.AC7, ft_1_02e.AC8, ft_1_02d.AC25, ft_1_02d.AC34, ft_1_02d.AC35, ft_1_02d.AC36, ft_1_02d.AC37, ft_1_02d.AC38, ft_1_02d.AC39, ft_1_02d.AC31, ft_1_02d.AC32, ft_1_02d.AC33, ft_1_29.AC4, ft_1_02d.AC24, ft_1_33.AC1, ft_1_33.AC3, ft_Y_04.AC16, ft_Y_04.AC17, ft_Y_04.AC26, ft_1_02d.AC19, ft_1_02d.AC14, ft_1_02d.AC15, ft_1_02d.AC16, ft_1_02d.AC17, ft_1_02d.AC18, ft_1_02a.AC3, ft_1_02a.AC10, ft_1_02a.AC11, ft_1_02a.AC12, ft_1_02b.AC4, ft_1_02d.AC3, ft_1_02d.AC8, ft_1_02d.AC9, ft_1_02d.AC10, ft_1_02d.AC11, ft_1_02d.AC12, core_09.AC8, core_09.AC35, core_09.AC36, core_09.AC30, ft_1_02a.AC14.
+// Covers ft_1_02d.AC56, ft_1_02d.AC57, ft_Y_04.AC27, ft_Y_04.AC29, ft_Y_04.AC30, ft_1_02e.AC1, ft_1_02e.AC2, ft_1_02e.AC3, ft_1_02e.AC4, ft_1_02e.AC5, ft_1_02e.AC6, ft_1_02e.AC7, ft_1_02e.AC8, ft_1_02d.AC25, ft_1_02d.AC34, ft_1_02d.AC35, ft_1_02d.AC36, ft_1_02d.AC37, ft_1_02d.AC38, ft_1_02d.AC39, ft_1_02d.AC31, ft_1_02d.AC32, ft_1_02d.AC33, ft_1_29.AC4, ft_1_02d.AC24, ft_1_33.AC1, ft_1_33.AC3, ft_Y_04.AC16, ft_Y_04.AC17, ft_Y_04.AC26, ft_1_02d.AC19, ft_1_02d.AC14, ft_1_02d.AC15, ft_1_02d.AC16, ft_1_02d.AC17, ft_1_02d.AC18, ft_1_02a.AC3, ft_1_02a.AC10, ft_1_02a.AC11, ft_1_02a.AC12, ft_1_02b.AC4, ft_1_02d.AC3, ft_1_02d.AC8, ft_1_02d.AC9, ft_1_02d.AC10, ft_1_02d.AC11, ft_1_02d.AC12, core_09.AC8, core_09.AC35, core_09.AC36, core_09.AC30, ft_1_02a.AC14.
 import { readFileSync } from 'node:fs';
 import { musicXmlToChart } from '../../src/core/import/musicxml';
 import { encode as encodePng } from 'fast-png';
@@ -239,6 +239,73 @@ test.describe('piece editor (preliminary)', () => {
     expectNoErrors(errors);
   });
 
+  test('ft_1_02d.AC56 the time of a written piece is tried on the staff with what it keeps, taken with the tick and undone with Ctrl+Z', async ({ page }) => {
+    const errors = await openGame(page, EDITOR);
+    await openEditor(page);
+    type Note = { bar: number; start: number; length: string; step: string; tieNext?: boolean };
+    const piece = () => page.evaluate(() => { const p = window.__game.scene.getScene('editor').history.present as { beats: number; notes: Note[] }; return { beats: p.beats, notes: p.notes.map((n) => `${n.bar}:${n.start}:${n.length}:${n.step}${n.tieNext ? '-' : ''}`) }; });
+    // a half note on beat 3 of 4/4: a 3/4 bar line cuts it
+    await clickNote(page, 0, 0, 'C');
+    await clickNote(page, 0, 480, 'D');
+    await page.evaluate(() => {
+      // the E is written as a half note through the model, as the length item would
+      const scene = window.__game.scene.getScene('editor') as unknown as { history: { present: { notes: object[] } }; apply(edit: object, select: null): void };
+      const p = scene.history.present;
+      scene.apply({ ok: true, piece: { ...p, notes: [...p.notes, { hand: 'RH', bar: 0, start: 960, length: 'half', step: 'E', octave: 4, alter: 0 }] } }, null);
+    });
+    await expect.poll(async () => (await piece()).notes).toEqual(['0:0:quarter:C', '0:480:quarter:D', '0:960:half:E']);
+    await openTime(page);
+    await clickButton(page, 'editor', await timeStep(page, 'meter', '-'));
+    // tried, not taken: the staff shows 3/4 and what came through, the piece is still in 4/4
+    await expect.poll(() => sceneTexts(page, 'editor')).toContain('3/4');
+    expect(await sceneTexts(page, 'editor')).toContain('66%');
+    expect((await piece()).beats).toBe(4);
+    if (process.env.METER_TRY_SHOT) await page.screenshot({ path: process.env.METER_TRY_SHOT });
+    await clickButton(page, 'editor', await sceneButton(page, 'editor', 'Take this time'));
+    await expect.poll(piece).toEqual({ beats: 3, notes: ['0:0:quarter:C', '0:480:quarter:D', '0:960:quarter:E-', '1:0:quarter:E'] });
+    if (process.env.METER_TAKEN_SHOT) await page.screenshot({ path: process.env.METER_TAKEN_SHOT });
+    await page.keyboard.press('Control+KeyZ');
+    await expect.poll(async () => (await piece()).beats).toBe(4);
+    // Esc drops a try: the piece keeps its time
+    await openTime(page);
+    await clickButton(page, 'editor', await timeStep(page, 'meter', '-'));
+    await expect.poll(() => sceneTexts(page, 'editor')).toContain('66%');
+    await page.keyboard.press('Escape');
+    await expect.poll(() => sceneTexts(page, 'editor')).not.toContain('66%');
+    expect((await piece()).beats).toBe(4);
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_02d.AC57 a tie is taken away from its second note with the crossed-out curve, the notes kept', async ({ page }) => {
+    const errors = await openGame(page, EDITOR);
+    await openEditor(page);
+    await clickNote(page, 0, 0, 'C');
+    await clickNote(page, 0, 480, 'C');
+    await clickNote(page, 0, 960, 'E');
+    const state = () => page.evaluate(() => {
+      const present = (window.__game.scene.getScene('editor') as unknown as { history: { present: { notes: { start: number; tieNext?: boolean }[] } } }).history.present;
+      return { notes: present.notes.length, ties: present.notes.filter((n) => n.tieNext).map((n) => n.start) };
+    });
+    await selectNote(page, 0, 0, 'C');
+    await clickButton(page, 'editor', (await openTieMenu(page)).findIndex((l) => l === 'Tie or slur'));
+    expect(await state()).toEqual({ notes: 3, ties: [0] });
+    // the second note of the tie: the crossed-out curve first, the curve onward still offered
+    await selectNote(page, 0, 480, 'C');
+    const labels = await openTieMenu(page);
+    const remove = labels.findIndex((l) => l === 'Take the curve away');
+    expect(remove).toBeGreaterThanOrEqual(0);
+    expect(labels.findIndex((l) => l === 'Tie or slur')).toBeGreaterThan(remove);
+    if (process.env.ARC_REMOVE_SHOT) {
+      const point = await buttonPoint(page, 'editor', remove);
+      await page.mouse.move(point.x, point.y);
+      await page.waitForTimeout(300);
+      await page.screenshot({ path: process.env.ARC_REMOVE_SHOT });
+    }
+    await clickButton(page, 'editor', remove);
+    expect(await state()).toEqual({ notes: 3, ties: [] });
+    expectNoErrors(errors);
+  });
+
   test('ft_1_29.AC4 a note selected in a column of C, E and G names the chord, C', async ({ page }) => {
     const errors = await openGame(page, EDITOR);
     await openEditor(page);
@@ -354,7 +421,7 @@ test.describe('piece editor (preliminary)', () => {
         const scene = window.__game.scene.getScene('editor') as unknown as {
           px: { scale: number; width: number }; scale: { height: number }; mainRows: number; staffTop: number; staffHeight: number; mainTop: number;
           layout: { fits: boolean; staffSpace: number }; buttons: { rect: Box; objects: { text?: string }[]; options: { tooltip?: string } }[];
-          root: { list: { pixelText?: boolean; visible: boolean; text: string; x: number; y: number; width: number; height: number }[] };
+          root: { list: { pixelText?: boolean; sharpText?: boolean; visible: boolean; text: string; x: number; y: number; width: number; height: number }[] };
         };
         const s = scene.px.scale;
         // the staff's rows in the main area; the band's cells lie under it
@@ -365,7 +432,7 @@ test.describe('piece editor (preliminary)', () => {
         const barStep = (b: { options: { tooltip?: string } }) => /^(Four bars|Neli takti)/.test(b.options.tooltip ?? '');
         const boxes: { name: string; box: Box }[] = [
           ...scene.buttons.filter((b) => !barStep(b)).map((b, i) => ({ name: name(b, i), box: b.rect })),
-          ...scene.root.list.filter((o) => o.pixelText === true && o.visible && o.text !== '').map((o) => ({ name: `"${o.text}"`, box: { x: o.x, y: o.y, width: o.width, height: o.height } })),
+          ...scene.root.list.filter((o) => (o.pixelText === true || o.sharpText === true) && o.visible && o.text !== '').map((o) => ({ name: `"${o.text}"`, box: { x: o.x, y: o.y, width: o.width, height: o.height } })),
         ].filter((b) => b.box.y >= 0);
         const problems: string[] = [];
         const overlaps = (a: Box, b: Box) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
@@ -748,6 +815,55 @@ test.describe('piece editor (preliminary)', () => {
     expect(await page.evaluate(() => (window.__game.scene.getScene('editor') as unknown as { barSel: unknown }).barSel)).toEqual({ from: 0, to: 1 });
     await letGameRun(page, 3);
     expect((await page.screenshot({ clip: area })).equals(before)).toBe(false);
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_02d.AC24 dragging the grip right shows the ghost bars and the count first, and letting go puts the copies in as one undo step', async ({ page }) => {
+    const errors = await openGame(page, EDITOR);
+    await openEditor(page);
+    await clickNote(page, 0, 0, 'E');
+    await selectNote(page, 0, 0, 'E', 4, ['Shift']);
+    const scene = <T,>(read: (s: { barSel: unknown; repeatDrag: { copies: number } | null }) => T) => page.evaluate<T>(`(${read.toString()})(window.__game.scene.getScene('editor'))`);
+    expect(await scene((s) => s.barSel)).toEqual({ from: 0, to: 0 });
+    // the page point of a bar's right edge, half way down its staves (where the grip sits), and of the middle of a later bar
+    const spot = (bar: number, edge: boolean) =>
+      page.evaluate(
+        ({ bar, edge }) => {
+          const s = window.__game.scene.getScene('editor') as unknown as { layout: { bars: { x: number; width: number; system: number }[]; systems: { staves: { topLineY: number; bottomLineY: number }[] }[] }; staffLeft: number; staffTop: number };
+          const b = s.layout.bars[bar]!;
+          const sys = s.layout.systems[b.system]!;
+          const top = Math.min(...sys.staves.map((t) => t.topLineY));
+          const bottom = Math.max(...sys.staves.map((t) => t.bottomLineY));
+          const at = { x: s.staffLeft + b.x + (edge ? b.width : b.width / 2), y: s.staffTop + (top + bottom) / 2 };
+          const canvas = document.querySelector('canvas')!;
+          const r = canvas.getBoundingClientRect();
+          return { x: r.left + (at.x / canvas.width) * r.width, y: r.top + (at.y / canvas.height) * r.height };
+        },
+        { bar, edge },
+      );
+    const grip = await spot(0, true);
+    const barsBefore = await page.evaluate(() => window.__game.scene.getScene('editor').history.present.bars as number);
+    await page.mouse.move(grip.x, grip.y);
+    await page.mouse.down();
+    const into = await spot(2, false);
+    await page.mouse.move(into.x, into.y, { steps: 8 });
+    // the drag asks for two copies (bars 1 and 2) and says so, before anything is written
+    expect(await scene((s) => s.repeatDrag?.copies)).toBe(2);
+    await expect.poll(() => status(page)).toContain('2 copies');
+    expect(await notes(page)).toEqual(['0:0:E:quarter']);
+    await page.mouse.up();
+    expect(await notes(page)).toEqual(['0:0:E:quarter', '1:0:E:quarter', '2:0:E:quarter']);
+    expect(await page.evaluate(() => window.__game.scene.getScene('editor').history.present.bars as number)).toBeGreaterThanOrEqual(barsBefore);
+    await page.keyboard.press('Control+z');
+    expect(await notes(page)).toEqual(['0:0:E:quarter']);
+    // dragged back onto the selection, nothing goes in
+    await selectNote(page, 0, 0, 'E', 4, ['Shift']);
+    await page.mouse.move(grip.x, grip.y);
+    await page.mouse.down();
+    await page.mouse.move(into.x, into.y, { steps: 4 });
+    await page.mouse.move(grip.x - 20, grip.y, { steps: 4 });
+    await page.mouse.up();
+    expect(await notes(page)).toEqual(['0:0:E:quarter']);
     expectNoErrors(errors);
   });
 
@@ -1411,9 +1527,9 @@ test.describe('slurs (core_09.AC30)', () => {
     expect(await piece()).toEqual([{ hand: 'RH', from: { bar: 0, start: 0 }, to: { bar: 0, start: 960 } }]);
     expect(await notes(page)).toEqual(fourNotes);
 
-    // the tie-or-slur choice on the selected C takes the slur away (a second press), and the staff draws no curve
+    // the crossed-out curve on the selected C takes the slur away (ft_1_02d.AC57), and the staff draws no curve
     await clickNote(page, 0, 0, 'C');
-    const slurAt = (await openTieMenu(page)).findIndex((l) => l === 'Tie or slur');
+    const slurAt = (await openTieMenu(page)).findIndex((l) => l === 'Take the curve away');
     expect(slurAt).toBeGreaterThanOrEqual(0);
     await clickButton(page, 'editor', slurAt);
     expect(await piece()).toEqual([]);

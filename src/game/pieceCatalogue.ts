@@ -1,4 +1,5 @@
 import { parseChart, type Chart, type PieceMeta } from '../core/chart';
+import { GENERATOR_KINDS } from '../core/generate/generators';
 import { offeredPieces, type Piece } from './pieceList';
 
 /** One compiled piece file as `virtual:pieces` gives it (`tools/vite-pieces.ts`). */
@@ -35,6 +36,7 @@ const samePieces = (a: readonly Piece[], b: readonly Piece[]): boolean =>
 export class PieceCatalogue {
   private readonly sources: PieceCatalogueSources;
   private samples: Chart[] | null = null;
+  private handWritten: Chart[] | null = null;
   private offered: { own: readonly Piece[]; list: Piece[]; byId: Map<string, Piece> } | null = null;
 
   constructor(sources: PieceCatalogueSources) {
@@ -57,6 +59,12 @@ export class PieceCatalogue {
   /** Ids of the pieces that come with the game (not the player's own), shipped or not: a piece file must not claim one. */
   bundledIds(): string[] {
     return [...this.sources.files.map(({ meta }) => meta.id), ...this.sources.omittedIds, ...this.devSamples().map((chart) => chart.id)];
+  }
+
+  /** The charts of the bundled pieces no generator made: what a passage of First sight must not repeat eight notes of (ft_1_49 rule 1). */
+  handWrittenCharts(): Chart[] {
+    this.handWritten ??= this.sources.files.filter(({ meta }) => !(GENERATOR_KINDS as readonly string[]).includes(meta.generator?.kind ?? '')).map(({ chart }) => chart);
+    return this.handWritten;
   }
 
   /** The hand-written dev samples that parse, parsed once (empty in a production build). */

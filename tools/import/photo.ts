@@ -9,12 +9,12 @@
  * wires it to the terminal, the file system and the Audiveris process.
  */
 import { basename, extname, join } from 'node:path';
-import type { MusicXmlResult } from '../../src/core/import/musicxml';
-import { fromChart, problemLabel, type ImportProblem } from '../../src/core/editor/fromChart';
-import { toAbc, toMeta } from '../../src/core/editor/abc';
-import { exportPieceFile, ownIdFor, pieceFileName } from '../../src/core/editor/pieceFile';
-import type { EditorPiece } from '../../src/core/editor/model';
-import { photoLayout, type Cleaned } from './clean';
+import type { MusicXmlResult } from '../../src/core/import/musicxml.ts';
+import { fromChart, problemLabel, type ImportProblem } from '../../src/core/editor/fromChart.ts';
+import { ownIdFor } from '../../src/core/editor/pieceFile.ts';
+import { ownPieceFile } from '../../src/core/import/studio.ts';
+import type { EditorPiece } from '../../src/core/editor/model.ts';
+import { photoLayout, type Cleaned } from './clean.ts';
 
 /** Where the sheets are looked for and where the results go (both under the gitignored `private/`). */
 export const PHOTO_IN = join('private', 'photo', 'in');
@@ -144,11 +144,8 @@ export function importScore(read: MusicXmlResult, title: string): { ok: true; im
   if (!read.ok) return { ok: false, reason: read.reason };
   const made = fromChart(read.chart, { title });
   if (!made.ok) return { ok: false, reason: made.reason };
-  const id = ownIdFor(made.piece.title);
-  const author = 'photo import';
-  const meta = toMeta(made.piece, { id, level: 1, author });
-  const file = exportPieceFile({ id, author, contentVersion: 1, piece: made.piece, abc: toAbc(made.piece), meta: `${JSON.stringify(meta, null, 2)}\n` });
-  return { ok: true, imported: { id, piece: made.piece, file, fileName: pieceFileName(id), problems: made.problems, warnings: [...read.warnings, ...made.warnings] } };
+  const own = ownPieceFile(made.piece, 'photo import');
+  return { ok: true, imported: { id: own.id, piece: made.piece, file: own.text, fileName: own.fileName, problems: made.problems, warnings: [...read.warnings, ...made.warnings] } };
 }
 
 const KEY_NAMES = ['Cb', 'Gb', 'Db', 'Ab', 'Eb', 'Bb', 'F', 'C', 'G', 'D', 'A', 'E', 'B', 'F#', 'C#'];

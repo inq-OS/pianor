@@ -1,4 +1,4 @@
-import { hash2 } from './noise';
+import { hash2 } from './noise.ts';
 
 /**
  * The grain of scanned paint. The 1991 pictures were painted by hand and scanned down to a palette: every area is a

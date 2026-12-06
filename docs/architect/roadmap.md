@@ -2,7 +2,7 @@
 
 ## The barrel
 
-The game is a barrel: it holds only as much as its shortest stave (d283). Each area of the game has a level, the mean `completeness` of its features (`docs/features/FEATURES.md`), lowest first; how it feels in play can rank an area lower than its number. What comes next is raising the shortest stave the maintainer feels in play, chosen with the maintainer, never a fixed goal for a week.
+The game is a barrel: it holds only as much as its shortest stave (d153). Each area of the game has a level, the mean `completeness` of its features (`docs/features/FEATURES.md`), lowest first; how it feels in play can rank an area lower than its number. What comes next is raising the shortest stave the maintainer feels in play, chosen with the maintainer, never a fixed goal for a week.
 
 | Area | Features | Level | What holds it back |
 |---|---|---|---|
@@ -10,7 +10,7 @@ The game is a barrel: it holds only as much as its shortest stave (d283). Each a
 | Pieces to play | content, core_08, core_09, ft_Y_04 | low | 35 pieces, all approved, but only 7 at levels 1 to 4; the other 28 are parts of two level 5 and 6 songs; the character songs (R3) not written |
 | Home and family | ft_1_07, ft_Y_17, ft_Y_18, ft_Y_19, ft_Y_20 | 58 | the teacher's phone not started (waits on the maintainer's test photo); errands from home not tried on a real phone or behind the Windows firewall; the bare piano |
 | Characters and challenges | ft_1_21, ft_1_22, ft_1_37 | 63 | one character tugs end to end; the phrase book, the other characters, the piece pick |
-| The teacher and the curriculum | core_12, ft_1_26, ft_1_27, ft_1_34 | 64 | statistics, calendar and requests held; the teacher's figure |
+| The teacher and the curriculum | core_12, ft_1_26, ft_1_27, ft_1_34, core_14 to core_17, ft_1_43 to ft_1_47 | 64 | statistics, calendar and requests held; the teacher's figure; the curriculum programme ([program-curriculum.md](program-curriculum.md)) designed, nothing built |
 | Learning a new piece | ft_1_32, ft_1_36 | 65 | ft_1_32 slices 5 and 6; a song taught in levels; the songs' changes of tempo, key and meter inside a song |
 | The world of Keri | ft_1_17, ft_1_18, ft_1_19, ft_1_24, ft_1_25 | 72 | the walkers on the map held; the next places wait on the maintainer (d113); the close-ups (ft_1_38) planned |
 | The EZ-220 | ft_0_01, ft_Y_06, core_01 | 76 | key-light hints built on the screen, the real lights wait on the silent-light test; Tempo latency calibration |
@@ -20,25 +20,25 @@ The game is a barrel: it holds only as much as its shortest stave (d283). Each a
 | Reading and playing | ft_0_05 to ft_0_09, ft_0_11 to ft_0_13, ft_0_15, ft_0_16, core_01, core_03, core_10, core_13, ft_1_11, ft_1_12, ft_1_35 | 86 | rhythm practice (the v18 save round); the autotrainer and the beat helpers designed, held for the maintainer's word |
 | Progress and rewards | ft_0_10, ft_1_09, ft_1_13 | 97 | earned trophies (Later) |
 
-The architect's working tool (roadmap questions are the architect's to decide). Each release is a GitHub milestone (R1 to R5, `Later pool`); when a grouping changes, change this file and the milestone together. Tracking rules: [labels.md](labels.md).
+The working tool for the roadmap (roadmap questions are decided under AX-3). Each release is a GitHub milestone (R1 to R5, `Later pool`); when a grouping changes, change this file and the milestone together. Tracking rules: [how-we-work.md](../how-we-work.md#merging).
 
-A release's work is the open issues in its milestone plus every doc tag carrying its release, `TODO(<project>, R2)` and the like (d116, [todo-tags.md](../automation/todo-tags.md#finding-work)); the release is the roadmap tag on a tag. Each release lists its content (feature ids), its gate in, its exit and what only the maintainer can do (the real EZ-220, playtests, approvals). **One release = at most one profile save bump** (d069). No dates: order and gates matter, the calendar does not. Order: R1, R2, R3, R4, R5; the Later pool takes items any time after their gate. Three tracks feed the releases: hardware (EZ-220 spike, key lights, EZ-220 sounds), art (sprite toolkit, characters, tiles) and groundwork (refactors that keep the code from working against the next release).
+A release's work is the open issues in its milestone plus every doc tag carrying its release, `TODO(R2)` and the like (d116, [how-we-work.md](../how-we-work.md#finding-work)); the release is the roadmap tag on a tag. Each release lists its content (feature ids), its gate in, its exit and what only the maintainer can do (the real EZ-220, playtests, approvals). **One release = at most one profile save bump** (d069). No dates: order and gates matter, the calendar does not. Order: R1, R2, R3, R4, R5; the Later pool takes items any time after their gate. Three tracks feed the releases: hardware (EZ-220 spike, key lights, EZ-220 sounds), art (sprite toolkit, characters, tiles) and groundwork (refactors that keep the code from working against the next release).
 
 **R0 (done):** MVP features ft_0_00 to ft_0_16 except ft_0_01's measurements and ft_0_17, plus the piece editor (ft_1_02a, c), Tempo mode a to c (core_01), core_02 to core_05, sharps and flats (all slices), keyboard menus ft_Y_13, demo director ft_Y_09, the shared play session and the scene and core groundwork.
 
 ## Status
 
-Open work is a doc tag (d116). Count a release's work with the grep in [todo-tags.md](../automation/todo-tags.md#finding-work).
+Open work is a doc tag (d116). Count a release's work with the grep in [how-we-work.md](../how-we-work.md#finding-work).
 
 | Release | Open |
 |---|---|
 | R1 | **Done** |
-| R2 | **Open now.** About 190 tags (builder, painter and architect); count them with the grep above. The open work, by area, is the R2 table below |
+| R2 | **Open now.** About 190 tags (the painter's among them); count them with the grep above. The open work, by area, is the R2 table below |
 | R3 | ft_1_21 (challenges with characters, d129), each character's learn, practise, show in the scenes of ft_1_19, the admin settings page, four character songs, harder challenge defaults, EZ-220 sounds; per-piece XP built, try-out open |
 | R4 | "Living characters" (d132): the phrase book, the knowledge layer, question and answer, the birth month (ft_1_22, ft_1_23) |
 | R5 | the cold start (the pictures' weight), the world (open, d112) |
 | Later | the trainers' two-player split (ft_1_29), the rhythm clock, earned trophies, seasonal looks (ft_Y_14, now with the motion kit's weather seam), EZ-220 command keys |
-| Keri (maintainer-driven, R2) | ft_1_18 and ft_1_19: the room, the map (a caricature of Keri, d125), the knoll, the docks, the crossroads, the harbour and the terrace are painted on one painter's kit (d124) and one motion kit; the garden is paused (d252); a scene opens only once the maintainer confirms it (d113) |
+| Keri (maintainer-driven, R2) | ft_1_18 and ft_1_19: the room, the map (a caricature of Keri, d125), the knoll, the docks and the crossroads are painted on one painter's kit (d124) and one motion kit; the garden is paused (d176); the harbour, terrace and plaza are shelved (`shelf/README.md`); a scene opens only once the maintainer confirms it (d113) |
 
 ## R1 "First lessons": the MVP at the laptop (done)
 
@@ -71,10 +71,10 @@ Built in R2 so far: practice analysis (core_10), Tempo note lengths and the foll
 | ft_1_20 | Held items on the pointer (AC4); waits on the painter's cursor that carries an item | medium |
 | – | The v18 save round: rhythm practice (core_01), the opacity steps of helper marks, the piece maker's wheel setting, the text settings (capitals or normal text, Estonian or English, per player) | large |
 | core_01 slice d | Tempo latency calibration: a short tap-along at the start of each Tempo session (spike: 77 to 129 ms between runs, steady inside a run; `docs/hardware-notes.md`) | simple |
-| ft_Y_06 | The real key lights, after the maintainer's silent-light test (does channel 1 at volume 0 still light the key?) | simple |
+| ft_Y_06 | The real key lights are built (channel 0, velocity 1): the maintainer checks them on the keyboard | simple |
 | ft_1_07 | The bare piano (AC11) | medium |
 | ft_1_02b, ft_1_02d | The dev-server save of own pieces; per-player helper-mark strength and touch | simple |
-| painter | The painter's R2 tags: the staff screens and the inventory sheet ([painter-project.md](painter-project.md) section 7) | medium |
+| painter | The painter's R2 tags: the staff screens and the inventory sheet ([painter-project.md](painter-project.md) section 6) | medium |
 
 **Gate in:** R1 done and the first playtest written. Met: R1 is done, because the game is already played and watched for bugs; playtest notes follow as they come.
 
@@ -140,7 +140,7 @@ Built in R2 so far: practice analysis (core_10), Tempo note lengths and the foll
 | rhythm clock, USB drum kit | rhythm practice done; a drum kit tested (needs human) | Zones as a list (R2) make the kit cheap |
 | ft_Y_14 seasonal and holiday looks for Keri's scenes | ft_1_14 built | Layers on the day phase through `sceneLook` (d097); weigh a seasonal public-domain piece first (AX-0) |
 | EZ-220 command keys (hold an edge key, [key] labels on buttons, mode indicator), record in tempo | recording by playing done; a spec with the maintainer | the vim keys (ft_1_02e) can read its latched mode |
-| earned trophies, medals, paintings in the room; piano upgrades with rank | the rank diploma done; an architect design pass (earned only, AX-2) | Awards as content, derived from progress so no save bump if possible |
+| earned trophies, medals, paintings in the room; piano upgrades with rank | the rank diploma done; a design pass (earned only, AX-2) | Awards as content, derived from progress so no save bump if possible |
 | Android tablets | the maintainer decides | Reopens hosting: Web MIDI needs a secure context, a tablet on the LAN is not `localhost` (HTTPS, PWA) |
 | ft_Y_07 content packs | none | Drops cloud sync (d068); file-based packs and save export/import only; the feature file changes when it is planned |
 
@@ -152,4 +152,4 @@ Built in R2 so far: practice analysis (core_10), Tempo note lengths and the foll
 | Playtest after each release | the next release's priorities | the maintainer |
 | The 0.1b zip run once on a Windows PC | the 0.1b draft release ([release.md](../release.md)) | the maintainer |
 | One photo of a printed sheet read through Import (ft_Y_18 step 0) | the teacher's phone (R3) | the maintainer |
-| One save bump per release (d069) | parallel save work in each release | architect watches |
+| One save bump per release (d069) | parallel save work in each release | each `[save]` pull request |

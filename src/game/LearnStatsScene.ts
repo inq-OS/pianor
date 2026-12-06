@@ -54,6 +54,8 @@ const next = <T,>(all: readonly T[], now: T): T => all[(all.indexOf(now) + 1) % 
  * means and what to aim for. All numbers come from the pure functions in `core/learn/stats`.
  */
 export class LearnStatsScene extends PixelScene {
+  /** A screen of the application layer (d338): its words and icons sharp, Kiur, the frame and the prizes pixel. */
+  protected override sharpText = true;
   private chartId = '';
   private filter: StatsFilter = DEFAULT_STATS_FILTER;
   /** The help page shown (0: what to work on, then the meanings), or null for the graph. */

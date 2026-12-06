@@ -55,7 +55,7 @@ AX-0: every lap is read from the staff and played; a mistake is fixed at once, s
 
 Building waits for the maintainer's word, given once the core features are polished; no slice starts before it.
 
-- TODO(builder, Later): slice 1, the pure core (a new src/core/autotrain), test first.
-- TODO(builder, Later): slices 2 to 5 in order, after slice 1; the button takes its place in the practice screen's strip or bubble (ft_1_20).
-- TODO(architect, Later): set `AUTOTRAIN_RULES` from the student's first runs, with the learning numbers of ft_1_32.
+- TODO(Later): slice 1, the pure core (a new src/core/autotrain), test first.
+- TODO(Later): slices 2 to 5 in order, after slice 1; the button takes its place in the practice screen's strip or bubble (ft_1_20).
+- TODO(Later): set `AUTOTRAIN_RULES` from the student's first runs, with the learning numbers of ft_1_32.
 - NEEDS-HUMAN: try the autotrainer on one learned piece on the real keyboard: does the fix feel short enough, and does the walk come in when it should?

@@ -1,5 +1,6 @@
 import type { StringKey } from '../../core/text/strings';
 import type { Bitmap } from '../ui/pixel/bitmap';
+import { eyeOverStaff } from '../ui/pixel/sightArt';
 import { chordBoard, lessonKeys, listeningEar, noteInSight, scaleSteps } from '../ui/pixel/standArt';
 
 /**
@@ -11,7 +12,7 @@ import { chordBoard, lessonKeys, listeningEar, noteInSight, scaleSteps } from '.
 export interface StandChoice {
   readonly id: string;
   /** The scene the picture opens. */
-  readonly scene: 'noteTrainer' | 'earTrainer' | 'shapeTrainer' | 'chordTrainer' | 'lessonBook';
+  readonly scene: 'noteTrainer' | 'earTrainer' | 'shapeTrainer' | 'chordTrainer' | 'firstSight' | 'lessonBook';
   /** The trainer's name, shown in the delayed bubble of its picture and never written under it. */
   readonly name: StringKey;
   /** Its picture on the fine grid, `STAND_ART` in size. */
@@ -27,6 +28,17 @@ export const STAND_CHOICES: readonly StandChoice[] = [
   { id: 'shapes', scene: 'shapeTrainer', name: 'room.shapes', picture: scaleSteps },
   // chord from its name (ft_1_29 slice B): three notes stacked on one stem, on a board
   { id: 'chords', scene: 'chordTrainer', name: 'room.chords', picture: chordBoard },
+  // First sight (ft_1_49 rule 13): an eye over a staff
+  { id: 'sight', scene: 'firstSight', name: 'room.sight', picture: eyeOverStaff },
   // the lesson book (ft_1_39): a page with two keys side by side and a bracket over them, a half step
   { id: 'lessons', scene: 'lessonBook', name: 'room.lessons', picture: lessonKeys },
 ];
+
+/**
+ * The screen a skill axis opens (ft_1_47 rule 4, the `opens` of `content/curriculum/skills.json`): a stand choice by its
+ * id, or `piano` for the piece list behind the piano; null for an id it does not know, so content never opens a blank screen.
+ */
+export function feederScene(opens: string | undefined): StandChoice['scene'] | 'menu' | null {
+  if (opens === 'piano') return 'menu';
+  return STAND_CHOICES.find((c) => c.id === opens)?.scene ?? null;
+}

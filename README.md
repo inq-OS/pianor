@@ -102,13 +102,13 @@ Each player has their own room, progress and settings, saved in the browser on y
 
 - **A USB-MIDI keyboard.** The reference keyboard is the Yamaha EZ-220 (61 keys). Other keyboards that send MIDI over USB should work the same way. You can also try Pianor without one, with the on-screen piano or your computer's keyboard.
 - **A computer with Chrome or Microsoft Edge.** Pianor uses Web MIDI to hear the keyboard, which only Chromium-based browsers support. The target is an ordinary laptop with a 1920x1080 screen.
-- **Node.js 22.12 or newer** to build and start the game (until a ready-made download is available).
+- **Node.js 24 or newer** to build and start the game (until a ready-made download is available).
 
 ## Start playing
 
 A ready-to-run Windows download (unzip and double-click, no installation) is being prepared. Until then, you start Pianor from its source:
 
-1. Install [Node.js](https://nodejs.org/) 22.12 or newer and [Git](https://git-scm.com/).
+1. Install [Node.js](https://nodejs.org/) 24 or newer and [Git](https://git-scm.com/).
 2. Get the game and its parts:
    ```
    git clone https://github.com/inq-OS/pianor.git

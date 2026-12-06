@@ -1,8 +1,8 @@
-import { SKY_PHASES, type SkyPhase } from '../../../../core/sky/skyPhase';
-import { PALETTE } from '../palette';
-import { between, hexOf, lchOf } from '../paint/lab';
-import { bayer } from '../paint/noise';
-import { clamp01 } from '../paint/ease';
+import { SKY_PHASES, type SkyPhase } from '../../../../core/sky/skyPhase.ts';
+import { PALETTE } from '../palette.ts';
+import { between, hexOf, lchOf } from '../paint/lab.ts';
+import { bayer } from '../paint/noise.ts';
+import { clamp01 } from '../paint/ease.ts';
 
 /**
  * The one palette of Keri's outdoor scenes (d111). A scene is painted in the names of this file (a run of

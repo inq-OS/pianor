@@ -1,9 +1,9 @@
 /**
  * The shared names of the characters and teacher programme's contracts (docs/architect/program-characters-teacher.md,
- * appendix A.1). The appendix is the source: a change here goes through the architect. Pure: no Phaser, DOM, MIDI or audio.
+ * appendix A.1). The appendix is the source: a change here goes through the appendix first. Pure: no Phaser, DOM, MIDI or audio.
  */
 import { z } from 'zod';
-import type { Rect } from './layout/rect';
+import type { Rect } from './layout/rect.ts';
 
 /**
  * A key in the strings tables (write-ui-text). In content it is any non-empty key; the content's linter checks that the key
@@ -12,6 +12,36 @@ import type { Rect } from './layout/rect';
 export type StringKey = string;
 /** The player's local calendar day, 'YYYY-MM-DD'; the seeded daily random keys on it. */
 export type DayString = string;
+
+const DAY_SHAPE = /^(\d{4})-(\d{2})-(\d{2})$/;
+
+/** Whether `day` is a 'YYYY-MM-DD' that exists on the calendar (no 31st in a 30-day month, no leap day outside a leap year). */
+export function isCalendarDay(day: string): boolean {
+  const m = DAY_SHAPE.exec(day);
+  if (!m) return false;
+  const [y, mo, d] = [Number(m[1]), Number(m[2]), Number(m[3])];
+  return mo >= 1 && mo <= 12 && d >= 1 && d <= daysInMonth(y, mo);
+}
+
+/**
+ * A 'YYYY-MM-DD' moved onto the calendar: the month into 1 to 12, the day into the month (the 31st of a 30-day month is
+ * its 30th). A stored day written by hand is read this way, so the save still opens (ft_1_27); the game writes real days.
+ */
+export function nearestCalendarDay(day: string): DayString {
+  const m = DAY_SHAPE.exec(day);
+  if (!m) return day;
+  const y = Number(m[1]);
+  const mo = Math.min(12, Math.max(1, Number(m[2])));
+  const d = Math.min(daysInMonth(y, mo), Math.max(1, Number(m[3])));
+  return `${m[1]}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+}
+
+function daysInMonth(year: number, month: number): number {
+  return new Date(Date.UTC(year, month, 0)).getUTCDate();
+}
+
+/** A stored day: 'YYYY-MM-DD', read onto the calendar (`nearestCalendarDay`). */
+export const storedDaySchema = z.string().regex(DAY_SHAPE, 'a day is YYYY-MM-DD').transform(nearestCalendarDay);
 export type SceneId = string;
 export type PlaceId = string;
 export type ActorId = string;

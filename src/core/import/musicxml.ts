@@ -9,12 +9,12 @@
  * order they appear. Divisions become ticks (480 a quarter). A measure lasts as long as its longest voice and at least its
  * time signature, unless it is a pick-up (`implicit="yes"`, or a first measure shorter than its time signature).
  */
-import { PPQ } from '../chart/time';
-import { spellingToMidi, type Spelling, type Step, STEPS } from '../chart/pitch';
-import { chartSchema, type Chart, CHART_SCHEMA_VERSION } from '../chart/schema';
-import { isDynamic } from '../chart/dynamics';
-import { child, childAt, childrenOf, parseXml, textOf, XmlError, type XmlElement } from './xml';
-import type { ZipEntry } from './zip';
+import { PPQ } from '../chart/time.ts';
+import { spellingToMidi, type Spelling, type Step, STEPS } from '../chart/pitch.ts';
+import { chartSchema, type Chart, CHART_SCHEMA_VERSION } from '../chart/schema.ts';
+import { isDynamic } from '../chart/dynamics.ts';
+import { child, childAt, childrenOf, parseXml, textOf, XmlError, type XmlElement } from './xml.ts';
+import type { ZipEntry } from './zip.ts';
 
 /**
  * Where the printed score breaks and marks its sections, by bar (0-based, as the chart's bars), from the first part: the bars
@@ -32,7 +32,7 @@ export type MusicXmlResult = { ok: true; chart: Chart; warnings: string[]; marks
 
 /**
  * Tempo words to quarter notes per minute, for a score that gives no number. AX-3 provisional: about the middle of the
- * usual metronome ranges, the beat taken as a quarter whatever the meter (TODO(builder, R3) in ft_Y_04).
+ * usual metronome ranges, the beat taken as a quarter whatever the meter (TODO(R3) in ft_Y_04).
  */
 export const TEMPO_WORDS: Readonly<Record<string, number>> = {
   prestissimo: 200,

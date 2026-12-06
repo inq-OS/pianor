@@ -48,20 +48,6 @@ export const SCENE_LIVING: Readonly<Record<string, Living>> = {
     birds: 'two gulls fly as a flock by day and in the half light',
     small: 'fireflies light up and fade over the grass from dusk to dawn',
   },
-  port: {
-    fire: 'the beacon\'s light wanders in strength at dusk and night',
-    water: 'strokes, glints and rings are lit live; the moored boats ride the swell smoothly, each in its own time; a fish jumps now and then and leaves a ring; below, kelp sways and fish, a school, jellyfish and bubbles go their own ways',
-    wind: 'the boats\' pennants and washing fly on the gusts; clouds surge with them',
-    birds: 'three gulls fly as a flock by day and in the half light',
-    small: 'moths circle the beacon while it is lit',
-  },
-  terrace: {
-    fire: 'the lantern at the watchtower\'s corner on the walk\'s head wanders in strength at dusk and night; the grill\'s coals glow then and throw a spark now and then; the seven torches round the deck and down the walk burn then, each flame licking on its own beat, the two nearest throwing sparks; a thread of smoke rises from the grill by day and in the half light',
-    water: 'strokes, glints, the rings round the boulders and the surf along the shingle are lit live',
-    wind: 'the pennant on the watchtower\'s staff flaps on the gusts and the smoke leans with them; clouds surge with the gusts; the grass tufts stand still',
-    birds: 'three gulls fly as a flock over the sea by day and in the half light',
-    small: 'moths circle the lantern while it is lit',
-  },
 };
 
 /** What is wrong with a place's list: an answer missing, too short to say anything, or a `none:` with no reason. Empty when it is in order. */

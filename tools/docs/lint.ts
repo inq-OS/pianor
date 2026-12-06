@@ -1,5 +1,5 @@
 import { posix } from 'node:path';
-import { lintPlainDocs } from './stale.ts';
+import { lintPlainDocs } from './plainDocs.ts';
 import { lintCriteria } from './criteria.ts';
 import { lintCompleteness } from './completeness.ts';
 import { lintLocalLinks } from './remarkLinks.ts';

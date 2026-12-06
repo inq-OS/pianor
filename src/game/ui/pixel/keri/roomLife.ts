@@ -1,8 +1,8 @@
-import { blit, createBitmap, fromAscii, scale2x, type Bitmap } from '../bitmap';
-import { kiurAsleep, kiurWoken } from '../kiur/kiurFrames';
-import { C } from '../palette';
-import { RANK_COUNT, rankBadge } from '../rankArt';
-import type { RoomArt } from './roomPicture';
+import { blit, createBitmap, fromAscii, scale2x, type Bitmap } from '../bitmap.ts';
+import { kiurAsleep, kiurWoken } from '../kiur/kiurFrames.ts';
+import { C } from '../palette.ts';
+import { RANK_COUNT, rankBadge } from '../rankArt.ts';
+import type { RoomArt } from './roomPicture.ts';
 
 /**
  * The sprites laid into the painted warden's room (ft_1_18.AC3, `roomPicture.ts`): the portrait over the piano, Kiur asleep

@@ -26,6 +26,9 @@ export const IN_PLAY_KEYS: readonly StringKey[] = [
   'practice.paneLatest',
   // the ear trainer's note length
   'ear.length',
+  // First sight's numbers after a passage (ft_1_49.AC8): a count and the XP
+  'sight.count',
+  'sight.xp',
 ];
 
 const DYNAMICS = 'shown with the note-name hints, the word teaches the sign beside it (core_09.AC15)';
@@ -33,7 +36,7 @@ const PICKING = 'picking a section is a tool, not play';
 
 /**
  * The words still shown in play, each for its reason. AX-3 provisional: kept until a mark says the same as plainly;
- * TODO(architect) in ft_1_20, ft_1_39 and core_09.
+ * TODO in ft_1_20, ft_1_39 and core_09.
  */
 export const IN_PLAY_WORDS: Readonly<Partial<Record<StringKey, string>>> = {
   'lessons.mark.half': 'the step that teaches the term names it',

@@ -1,9 +1,9 @@
-import { OWN_PIECE_LICENSE, PPQ, pickupTicks, ticksPerBar, noteLengthOf, tupletOf, writtenDurOf, diatonicIndex, midiToSpelling, noteName, type Chart, type ChartNote, type ChartRest, type LevelDefinition, type PieceMeta } from '../chart';
-import type { StyleList } from '../properties/styles';
-import { keyAlters, keyAt, tonicStep } from '../chart/key';
-import type { SourceLocation } from './compile';
-import type { Diagnostic } from './diagnostics';
-import { costlyFingers, searchedFingerAt } from '../fingering/chart';
+import { OWN_PIECE_LICENSE, PPQ, inMeterNotes, meterName, meterNotes, pickupTicks, ticksPerBar, noteLengthOf, tupletOf, writtenDurOf, diatonicIndex, midiToSpelling, noteName, type Chart, type ChartNote, type ChartRest, type LevelDefinition, type PieceMeta } from '../chart/index.ts';
+import type { StyleList } from '../properties/styles.ts';
+import { keyAlters, keyAt, tonicStep } from '../chart/key.ts';
+import type { SourceLocation } from './compile.ts';
+import type { Diagnostic } from './diagnostics.ts';
+import { costlyFingers, searchedFingerAt } from '../fingering/chart.ts';
 
 const ALLOWED_LENGTHS = ['whole', 'dottedHalf', 'half', 'dottedQuarter', 'quarter', 'dottedEighth', 'eighth', 'sixteenth'] as const;
 /** The licences a committed piece may have (anything else is a warning a person reviews). */
@@ -82,13 +82,14 @@ function checkBarsFilled({ chart, error }: LintContext): void {
   for (const bar of chart.bars) {
     const m = [...chart.meterMap].reverse().find((c) => c.tick <= bar.startTick) ?? chart.meterMap[0]!;
     const full = ticksPerBar(m, chart.ppq);
-    const meter = `${m.num}/${m.den}`;
+    const meter = meterName(m);
     const last = bar.index === chart.bars.length - 1 && bar.index > 0;
     const expected = bar.index === 0 && pickup > 0 ? pickup : last && pickup > 0 ? full - pickup : full;
     const length = barLength(chart, bar.index);
     if (length === expected) continue;
-    const why = last && pickup > 0 ? `with a pick-up of ${fmt(pickup / PPQ)} beats the last bar needs ${fmt(expected / PPQ)}, so the two make one ${meter} bar` : `${meter} needs ${fmt(expected / PPQ)}`;
-    error('bar-length', `this bar is ${fmt(length / PPQ)} beats long but ${why}`, { bar: bar.index });
+    // counted in the time signature's own note: beats in x/4, eighths in x/8, halves in 2/2 (core_09.AC72)
+    const why = last && pickup > 0 ? `with a pick-up of ${inMeterNotes(pickup, m)} the last bar needs ${fmt(meterNotes(expected, m))}, so the two make one ${meter} bar` : `${meter} needs ${fmt(meterNotes(expected, m))}`;
+    error('bar-length', `this bar is ${inMeterNotes(length, m)} long but ${why}`, { bar: bar.index });
   }
   const voices = groupBy<ChartNote | ChartRest>([...chart.notes, ...chart.rests], (e) => `${e.track}|${e.voice}`);
   for (const [key, events] of voices) {
@@ -106,7 +107,8 @@ function checkBarsFilled({ chart, error }: LintContext): void {
         cursor = tick + lengths.get(tick)!;
       }
       if (cursor !== bar.endTick || !filled) {
-        error('bar-length', `${key.split('|')[0]} does not fill the ${fmt(barLength(chart, bar.index) / PPQ)} beats exactly`, { bar: bar.index });
+        const m = [...chart.meterMap].reverse().find((c) => c.tick <= bar.startTick) ?? chart.meterMap[0]!;
+        error('bar-length', `${key.split('|')[0]} does not fill the ${inMeterNotes(barLength(chart, bar.index), m)} exactly`, { bar: bar.index });
       }
     }
   }
@@ -286,10 +288,12 @@ function checkMeta({ input, meta, metaFile, error, warn }: LintContext): void {
 }
 
 /** Warnings for a human to review: the ending, repeated bars, one rhythm throughout. */
-function checkMusicality({ chart, playTracks, playNotes, warn }: LintContext): void {
+function checkMusicality({ chart, meta, playTracks, playNotes, warn }: LintContext): void {
   const key = chart.keyMap.at(-1)!;
   const tonic = tonicStep(key.fifths, key.mode);
-  for (const track of playTracks.values()) {
+  // a part of a song (a phrase of a call and answer, an excerpt) is meant to end open: the ending is the whole song's to judge
+  const ends = !meta.tags.includes('song-part');
+  for (const track of ends ? playTracks.values() : []) {
     const last = playNotes.filter((e) => e.note.track === track.id).sort((a, b) => a.note.tick - b.note.tick || a.note.midi - b.note.midi).at(-1);
     // a part that ends on a chord ends on the tonic when any key of that chord is the tonic (core_09.AC58)
     const ending = playNotes.filter((e) => e.note.track === track.id && e.note.tick === last?.note.tick);

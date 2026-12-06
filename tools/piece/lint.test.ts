@@ -53,7 +53,7 @@ describe('levels.json', () => {
   it('loads the provisional starter table without problems, in order', () => {
     const loaded = loadLevelsFile(LEVELS_PATH);
     expect(loaded.diagnostics).toEqual([]);
-    expect(loaded.levels.map((l) => l.level)).toEqual([1, 2, 3, 4, 5, 6]);
+    expect(loaded.levels.map((l) => l.level)).toEqual([1, 2, 3, 4, 5, 6, 7]);
     expect(JSON.parse(readFileSync(LEVELS_PATH, 'utf-8')).note).toMatch(/PROVISIONAL/);
   });
 
@@ -157,6 +157,14 @@ describe('every hard rule has a failing and a passing piece', () => {
     const noEighths = { ...level(5), noteValues: level(5).noteValues.filter((v) => v !== 'eighth') };
     const lintedNoEighths = lintPiece({ chart, meta, level: noEighths, styles: contentStyles });
     expect(lintedNoEighths.map((d) => d.message).join('\n')).toMatch(/eighth notes are not allowed at level 5/);
+  });
+
+  it('core_09.AC72 levels 5 to 7 allow 2/2, 3/8, 6/8, 9/8 and 12/8, and a level without eighths does not', () => {
+    const named = (n: number) => level(n).meters.map((m) => `${m.num}/${m.den}`);
+    for (const n of [5, 6, 7]) expect(named(n), `level ${n}`).toEqual(expect.arrayContaining(['2/2', '3/8', '6/8', '9/8', '12/8']));
+    for (const n of [1, 2, 3, 4]) expect(named(n), `level ${n}`).not.toContain('6/8');
+    expect(rules(lint('C3/2 D3/2 | E3 |]', { meter: '6/8', level: 5, meta: { level: 5, phrases: [] } }).diagnostics)).not.toContain('meter');
+    expect(rules(lint('C3/2 D3/2 | E3 |]', { meter: '6/8', level: 4, meta: { level: 4, phrases: [] } }).diagnostics)).toContain('meter');
   });
 
   it('core_09.AC12 a tie across a bar line draws no tie error at any level', () => {
@@ -288,7 +296,7 @@ describe('every hard rule has a failing and a passing piece', () => {
     const whole = structuredClone(up.chart);
     whole.bars = [...whole.bars.slice(0, -1), { index: 2, startTick: 2400, endTick: 4320 }];
     const lastBar = lintPiece({ styles: contentStyles, chart: whole, meta: compilePiece({ abc: `X:1\nM:4/4\nL:1/4\nK:C\nG | C D E F | G3 |]\n`, meta: JSON.stringify({ ...META, phrases: [{ name: 'All', bars: [0, 2] }] }) }).meta!, level: level(1) }).filter((d) => d.rule === 'bar-length');
-    expect(lastBar.map((d) => d.message)).toEqual(expect.arrayContaining([expect.stringContaining('with a pick-up of 1 beats the last bar needs 3, so the two make one 4/4 bar')]));
+    expect(lastBar.map((d) => d.message)).toEqual(expect.arrayContaining([expect.stringContaining('with a pick-up of 1 beat the last bar needs 3, so the two make one 4/4 bar')]));
   });
 
   it('hands-together: the two-hand piece fails where hands play one at a time and passes where they may play together', () => {
@@ -397,6 +405,10 @@ describe('warnings for a human to review', () => {
 
   it('no cadence on the tonic', () => {
     expect(warnings('C D E F | G2 F2 | F E D C | D4 |]')).toContain('no-cadence');
+  });
+
+  it('a part of a song may end open: no cadence is asked of a piece tagged song-part', () => {
+    expect(warnings('C D E F | G2 F2 | F E D C | D4 |]', { level: 1, meta: { tags: ['song-part'] } })).not.toContain('no-cadence');
   });
 
   it("the tonic is the key's own: D in D minor, A in A minor", () => {
@@ -512,10 +524,10 @@ describe('linting folders of pieces', () => {
   it('lints against the meta level, scores difficulty and lists the levels the piece fits', () => {
     const report = lintPieces(join(root, 'tests/fixtures/pieces'), levels);
     const little = report.linted.find((p) => p.id === 'little-steps')!;
-    expect(little).toMatchObject({ level: 1, fitsLevels: [1, 3, 4, 5, 6], diagnostics: [] });
+    expect(little).toMatchObject({ level: 1, fitsLevels: [1, 3, 4, 5, 6, 7], diagnostics: [] });
     expect(little.difficulty.scale).toBe(1);
     const hands = report.linted.find((p) => p.id === 'hands-together')!;
-    expect(hands.fitsLevels).toEqual([5, 6]);
+    expect(hands.fitsLevels).toEqual([5, 6, 7]);
     expect(report.diagnostics).toEqual([]);
   });
 

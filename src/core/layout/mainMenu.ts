@@ -1,4 +1,5 @@
 import { LANTERN_PICTURE } from './lantern';
+import { frameCorners } from './frame';
 import type { Rect } from './rect';
 
 /**
@@ -61,6 +62,8 @@ export interface MainMenuLayout {
   piano: Rect | null;
   hat: Rect;
   gear: Rect;
+  /** The door that leaves the game: in the screen's top right corner, where other screens keep the gear (the screen's own Back is the top left). */
+  door: Rect;
 }
 
 export function mainMenuLayout(input: MainMenuInput): MainMenuLayout {
@@ -83,5 +86,6 @@ export function mainMenuLayout(input: MainMenuInput): MainMenuLayout {
     piano: input.piano ? { x: left, y: toolsY, w: tools.piano, h: tools.h } : null,
     hat: { x: left + tools.piano + Math.floor((line.w - tools.piano - tools.hat - tools.gear) / 2), y: toolsY, w: tools.hat, h: tools.h },
     gear: { x: left + line.w - tools.gear, y: toolsY, w: tools.gear, h: tools.h },
+    door: frameCorners(input.width).settings,
   };
 }

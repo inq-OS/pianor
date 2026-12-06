@@ -1,7 +1,7 @@
 /**
  * The XP bank of a practice run. A run starts with a bank equal to its base XP and the bank only goes down:
  * - a miss bites N x the base bite, where N counts the misses on the same note (restarts on each new note);
- * - miss bites switch off once the bank is at or below a floor (a share of the base XP);
+ * - miss bites switch off once the bank is at or below a floor (a share of the base XP), and a bite stops at the floor;
  * - an idle click (the player does not press a key for more than a bar) bites the base bite and ignores the floor;
  * - at 0 the run is stopped.
  * The bank is pure data: the caller decides when a miss or an idle click happens.
@@ -57,7 +57,8 @@ export class XpBank {
       this.missesOnNote = 1;
     }
     if (this.remaining <= this.floor) return;
-    this.take(this.missesOnNote * this.bite);
+    // a bite stops at the floor, so many misses on one note cannot drain the bank and stop the run
+    this.remaining = Math.max(Math.ceil(this.floor), this.remaining - this.missesOnNote * this.bite);
   }
 
   /** One click of an idle player (more than a bar without a key press). Ignores the floor. */

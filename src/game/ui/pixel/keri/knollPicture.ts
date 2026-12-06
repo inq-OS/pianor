@@ -1,21 +1,21 @@
-import { KNOLL_CLEARING, KNOLL_FIRE, KNOLL_MOON, KNOLL_PLATEAU, knollCrest, knollShore, type KnollPlan, type KnollShore } from '../../../../core/layout/knoll';
-import type { SkyPhase } from '../../../../core/sky/skyPhase';
-import type { World } from '../../../../core/world/world';
-import { createBitmap, type Bitmap } from '../bitmap';
-import { fbm, hash2, noise2 } from '../paint/noise';
-import { STAR_SKY, starField } from '../paint/stars';
-import { clamp01, smoothstep as smooth } from '../paint/ease';
-import { cropTogether, type Overlay } from '../pack';
-import { lean, paintLooks, SkyMask, StillPart } from '../paint/motion';
-import { LiveRecorder, type LiveWater } from '../paint/live';
-import { moonlitFoot } from '../paint/moonlit';
-import type { SmokeTones } from '../paint/smoke';
-import { tintedCloud, type CurlSpec } from './curlCloud';
-import { KERI_HOURS, scenePalette, type Hour } from './keriPalette';
-import { bushAt, rose, stem } from './kit/bushes';
-import { blades, blooms, clump, grassDryness, gravel, meadow, moss, swells, type ClumpDepth } from './kit/grass';
-import { optionsOf, type KitBrush, type KitGround } from './kit/kit';
-import { beside, lump, part, scatter } from './kit/shape';
+import { KNOLL_CLEARING, KNOLL_FIRE, KNOLL_MOON, KNOLL_PLATEAU, knollCrest, knollShore, type KnollPlan, type KnollShore } from '../../../../core/layout/knoll.ts';
+import type { SkyPhase } from '../../../../core/sky/skyPhase.ts';
+import type { World } from '../../../../core/world/world.ts';
+import { createBitmap, type Bitmap } from '../bitmap.ts';
+import { fbm, hash2, noise2 } from '../paint/noise.ts';
+import { STAR_SKY, starField } from '../paint/stars.ts';
+import { clamp01, smoothstep as smooth } from '../paint/ease.ts';
+import { cropTogether, type Overlay } from '../pack.ts';
+import { lean, paintLooks, SkyMask, StillPart } from '../paint/motion.ts';
+import { LiveRecorder, type LiveWater } from '../paint/live.ts';
+import { moonlitFoot } from '../paint/moonlit.ts';
+import type { SmokeTones } from '../paint/smoke.ts';
+import { tintedCloud, type CurlSpec } from './curlCloud.ts';
+import { KERI_HOURS, scenePalette, type Hour } from './keriPalette.ts';
+import { bushAt, rose, stem } from './kit/bushes.ts';
+import { blades, blooms, clump, grassDryness, gravel, meadow, moss, swells, type ClumpDepth } from './kit/grass.ts';
+import { optionsOf, type KitBrush, type KitGround } from './kit/kit.ts';
+import { beside, lump, part, scatter } from './kit/shape.ts';
 
 /**
  * The picture of the grassy knoll (ft_1_19.AC9), painted as pixel art and not as a lit set: 2D pixel art with

@@ -1,34 +1,32 @@
 /**
  * A theory lesson as content (ft_1_39): the catalog topic it teaches, the topics it needs (d305), and its six steps. Show
  * is what Kiur plays (Copy asks the same notes back), Pitfall the classic mistake played once, Try and Check items made by a
- * generator, Play-along a short tune with the idea marked. Every line is a string key (d304: at most twelve words, naming and
+ * generator, Play-along a short tune with the idea marked. Every line is a string key (d326: at most twelve words, naming and
  * pointing; while the student plays a mark or a number, d312). Show has no line: the ear icon says it (d312). A mark ties two of a step's notes and names what lies between them (a half or a whole step). Pure: no DOM, no
  * engine. Never saved.
  */
 import { z } from 'zod';
 import { Random } from '../random';
+import { topicGraph, type TopicGraph } from '../knowledge/topics';
 import { catalogTopicIds, type Catalog } from './catalog';
 
-/** The lowest and highest key a lesson may write: the EZ-220's range. */
-const KEY_RANGE = { low: 36, high: 96 } as const;
+import { encompassesSchema, itemsSchema, keySchema, markSchema, PITFALL_REASONS } from './parts';
+import { lessonFromSource, lessonSourceSchema } from './source';
 
-const keySchema = z.number().int().min(KEY_RANGE.low).max(KEY_RANGE.high);
-const markSchema = z.object({ from: z.number().int().min(0), to: z.number().int().min(0), kind: z.enum(['half', 'whole']) });
+export { itemsSchema };
+
 const notesStep = z.object({ line: z.string().min(1), notes: z.array(keySchema).min(1), marks: z.array(markSchema) });
 
-const itemsSchema = z.discriminatedUnion('kind', [
-  z.object({ kind: z.literal('step'), semitones: z.union([z.literal(1), z.literal(2)]), direction: z.enum(['up', 'down']) }),
-  z.object({ kind: z.literal('majorScale') }),
-]);
 
-const lessonSchema = z
+export const lessonSchema = z
   .object({
     schemaVersion: z.literal(1),
     id: z.string().regex(/^[a-z0-9-]+$/),
     topic: z.string().min(1),
     needs: z.array(z.string().min(1)),
+    encompasses: z.array(encompassesSchema).optional(),
     show: notesStep.extend({ line: z.string().min(1).optional() }),
-    pitfall: notesStep.extend({ reason: z.enum(['wrong-octave', 'neighbour-key', 'wrong-letter']) }),
+    pitfall: notesStep.extend({ reason: z.enum(PITFALL_REASONS) }),
     try: z.object({ line: z.string().min(1), items: itemsSchema }),
     playAlong: notesStep,
     check: z.object({ line: z.string().min(1), items: itemsSchema, count: z.number().int().min(1).max(20) }),
@@ -50,14 +48,19 @@ export const MAJOR_SCALE = [0, 2, 4, 5, 7, 9, 11, 12] as const;
 
 /**
  * Validate lessons against the catalog: each lesson's shape, a topic and needs the catalog knows, one lesson per topic,
- * every line a known string key (`isKey`), and every mark between two of its step's notes.
+ * every line a known string key (`isKey`), every mark between two of its step's notes, and the topic graph they make with
+ * the catalog (no loop of needs or of encompassing links, core_14.AC1).
  */
 export function loadLessons(jsons: readonly unknown[], catalog: Catalog, isKey: (key: string) => boolean): Lesson[] {
   const topics = new Set(catalogTopicIds(catalog));
   const taught = new Set<string>();
-  return jsons.map((json) => {
-    const lesson = lessonSchema.parse(json);
-    for (const id of [lesson.topic, ...lesson.needs]) if (!topics.has(id)) throw new Error(`lesson ${lesson.id}: ${id} is not in the catalog`);
+  const lessons = jsons.map((json) => {
+    // format 2 (core_17) reads back as the runner's steps; format 1 as it is
+    const version = (json as { schemaVersion?: unknown } | null)?.schemaVersion;
+    const lesson = lessonSchema.parse(version === 2 ? lessonFromSource(lessonSourceSchema.parse(json)) : json);
+    const linked = (lesson.encompasses ?? []).flatMap((e) => [e.from, e.to]);
+    for (const id of [lesson.topic, ...lesson.needs, ...linked]) if (!topics.has(id)) throw new Error(`lesson ${lesson.id}: ${id} is not in the catalog`);
+    for (const e of lesson.encompasses ?? []) if (e.from !== lesson.topic) throw new Error(`lesson ${lesson.id}: encompasses only from its own topic ${lesson.topic}, not ${e.from}`);
     if (taught.has(lesson.topic)) throw new Error(`lesson ${lesson.id}: a lesson for ${lesson.topic} exists already`);
     taught.add(lesson.topic);
     for (const line of [lesson.show.line, lesson.pitfall.line, lesson.try.line, lesson.playAlong.line, lesson.check.line]) {
@@ -72,6 +75,17 @@ export function loadLessons(jsons: readonly unknown[], catalog: Catalog, isKey: 
     }
     return lesson;
   });
+  lessonTopicGraph(catalog, lessons);
+  return lessons;
+}
+
+/** The topic graph of the catalog and these lessons' needs and encompassing links (core_14 rule 1); throws on a loop. */
+export function lessonTopicGraph(catalog: Catalog, lessons: readonly Lesson[]): TopicGraph {
+  return topicGraph(
+    catalogTopicIds(catalog),
+    lessons.map((l) => ({ topic: l.topic, needs: l.needs })),
+    lessons.flatMap((l) => l.encompasses ?? []),
+  );
 }
 
 /**
@@ -81,7 +95,7 @@ export function loadLessons(jsons: readonly unknown[], catalog: Catalog, isKey: 
 const STEP_STARTS = { up: { low: 60, high: 72 }, down: { low: 62, high: 74 } } as const;
 /**
  * `AX-3 provisional:` the major scales asked, one octave up from the tonic in the right hand (up to A5): only the sharp keys
- * C, G, D, A and E for now, since lesson notes are bare MIDI and read with sharps (TODO(builder, R2) in ft_1_39).
+ * C, G, D, A and E for now, since lesson notes are bare MIDI and read with sharps (TODO(R2) in ft_1_39).
  */
 const SCALE_TONICS = [60, 67, 62, 69, 64] as const;
 

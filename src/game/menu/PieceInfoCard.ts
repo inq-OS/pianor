@@ -1,6 +1,8 @@
 import type Phaser from 'phaser';
 import { pieceTitle } from '../../core/text/pieceTitle';
 import { tempoLabel } from '../../core/chart/tempoLabel';
+import { beatQuarters } from '../../core/chart/time';
+import { tempoNote } from '../../core/text/marks';
 import { COMPLEXITY_STARS } from '../../core/properties/complexity';
 import { pieceInfo } from '../../core/properties/info';
 import { t } from '../../core/text/strings';
@@ -9,7 +11,8 @@ import { createBitmap } from '../ui/pixel/bitmap';
 import { LINE_HEIGHT } from '../ui/pixel/font';
 import { panelBitmap } from '../ui/pixel/frames';
 import { C } from '../ui/pixel/palette';
-import { PixelButton, PixelImage, PixelText, pixelStars } from '../ui/pixel/PixelObjects';
+import { PixelButton, PixelImage, pixelStars } from '../ui/pixel/PixelObjects';
+import { SharpText } from '../ui/pixel/SharpText';
 import { pieceStyles } from './pieceStyles';
 
 /** What the card needs from the scene it is drawn in. */
@@ -38,6 +41,7 @@ function dither(width: number, height: number) {
 /**
  * The info card of one piece, over the whole menu: its title, how hard it is (stars), its styles and what the chart
  * says about it (`pieceInfo`). A tap anywhere outside the card, or on Close, closes it. Drawn in art pixels like the rest.
+ * Of the application layer (d338): its words and numbers sharp on its pixel plate, the stars pixel.
  * Returns the Close button, which the scene must destroy when it draws again (`own`).
  */
 export function drawPieceInfo(host: InfoCardHost, piece: Piece, kind: 'piece' | 'song' = 'piece'): PixelButton {
@@ -58,7 +62,7 @@ export function drawPieceInfo(host: InfoCardHost, piece: Piece, kind: 'piece' | 
   // Everything is laid out from y = 0 and moved down once the card's height is known.
   const placed: { y: number }[] = [];
   const text = (px: number, y: number, value: string, color: number, maxWidth: number) => {
-    const object = new PixelText(scene, px, y, value, { color, maxWidth });
+    const object = new SharpText(scene, px, y, value, { color, maxWidth }, root.scaleX);
     root.add(object);
     placed.push(object);
     return object;
@@ -73,7 +77,10 @@ export function drawPieceInfo(host: InfoCardHost, piece: Piece, kind: 'piece' | 
     placed.push(...stars);
     y += 12;
   }
-  y += text(x, y, t('info.tempo', { tempo: tempoLabel(info.bpm) }), C.panelDark, inner).height + 5;
+  // a meter counted in another note than the quarter names it before the number (core_09.AC74: ♩· 60 BPM in 6/8)
+  const beat = beatQuarters(piece.chart.meterMap[0]!, piece.chart.ppq);
+  const tempo = beat === 1 ? tempoLabel(info.bpm) : `${tempoNote(beat)} ${tempoLabel(info.bpm)}`;
+  y += text(x, y, t('info.tempo', { tempo }), C.panelDark, inner).height + 5;
   if (info.styles.length > 0) {
     const styles = info.styles.map((key) => t(key)).join(', ');
     y += text(x, y, t('info.styles', { styles }), C.panelDark, inner).height + 5;
@@ -104,6 +111,6 @@ export function drawPieceInfo(host: InfoCardHost, piece: Piece, kind: 'piece' | 
   panel.removeInteractive().setInteractive(); // the hit area follows the new size
   for (const object of placed) object.y += top;
   return new PixelButton(scene, root, {
-    x: left + panelWidth / 2, y: top + y + CLOSE.height / 2, width: CLOSE.width, height: CLOSE.height, label: t('info.close'), onClick: () => host.close(),
+    x: left + panelWidth / 2, y: top + y + CLOSE.height / 2, width: CLOSE.width, height: CLOSE.height, label: t('info.close'), sharp: true, onClick: () => host.close(),
   });
 }

@@ -5,10 +5,11 @@ import { t, type StringKey } from '../core/text/strings';
 import { guardTeacher } from './adminGuard';
 import { contextOf } from './context';
 import { startScene } from './scenes';
-import { DEFAULT_DELAY, DELAY_STEPS, TIME_STEPS, WEEK_ORDER, orderIn, orderedTests, stepDelay, stepTestTime, toggleWeekday } from './teacher/testsForm';
-import { drawnText, measure } from './ui/pixel/font';
+import { DEFAULT_DELAY, DELAY_STEPS, TIME_STEPS, WEEK_ORDER, orderIn, orderedTests, stepDelay, stepLabel, stepTestTime, STEP_BUTTON, toggleWeekday } from './teacher/testsForm';
 import { C } from './ui/pixel/palette';
-import { PixelScene, type ToolbarItem } from './ui/pixel/PixelScene';
+import { type ToolbarItem } from './ui/pixel/PixelScene';
+import { TeacherPage } from './TeacherPage';
+import { fitScale, SMALLEST_BUTTON_SCALE } from '../core/text/fitText';
 
 /** Whose tests. */
 export interface TeacherTestsData {
@@ -16,15 +17,7 @@ export interface TeacherTestsData {
 }
 
 /** A step or day button's width and the room between two (an inked box each, d130). */
-const STEP = { w: 26, gap: 3 } as const;
 const DAY = { w: 16, gap: 2 } as const;
-
-/** A step of minutes as its button says it: hours when whole. */
-function stepLabel(by: number): string {
-  const sign = by > 0 ? '+' : '-';
-  const n = Math.abs(by);
-  return sign + (n % 60 === 0 ? t('teacher.tests.h', { n: n / 60 }) : t('teacher.tests.min', { n }));
-}
 
 /**
  * When the teacher comes to test (ft_1_26.AC9): the weekly test days (Sunday and Wednesday unless
@@ -35,7 +28,7 @@ function stepLabel(by: number): string {
  * Written in her register (d145), as the piece form: a ruled line a setting, its value at the left page's edge and its
  * buttons in inked boxes on the right page.
  */
-export class TeacherTestsScene extends PixelScene {
+export class TeacherTestsScene extends TeacherPage {
   /** An administrative screen, no gameplay: the toolbar, no band. */
   protected override keepsToolbar = true;
   protected override toolbarPlayer = false;
@@ -94,11 +87,9 @@ export class TeacherTestsScene extends PixelScene {
       if (this.status) this.label(left.x, first, this.status, C.redDark, { maxWidth: left.w });
       return;
     }
-    const width = (value: string) => measure(drawnText(value));
     const line = (row: number, key: StringKey, value: string) => {
       const y = first + row * REGISTER.row;
-      this.label(left.x + left.w - width(value), y, value, C.ink);
-      this.label(left.x, y, t(key), C.umberDark, { maxWidth: left.w - width(value) - 6 });
+      this.valueLine(left, y, t(key), C.umberDark, value, C.ink);
       return y;
     };
     // the test days: their short names, Monday first, and a box a weekday, ringed while it is one
@@ -132,11 +123,15 @@ export class TeacherTestsScene extends PixelScene {
   }
 
   private steps(x: number, y: number, steps: readonly number[], press: (by: number) => void): void {
+    // one size for the row's words, the smallest any needs
+    const scale = Math.min(...steps.map((by) => fitScale(this.textWidth(stepLabel(by)), STEP_BUTTON.w - 4, SMALLEST_BUTTON_SCALE)));
     steps.forEach((by, j) => {
-      this.button({
-        x: x + j * (STEP.w + STEP.gap) + STEP.w / 2, y: y + 3, width: STEP.w, height: REGISTER.row - 2, look: 'ink', inkBox: true,
-        label: stepLabel(by), onClick: () => press(by),
-      });
+      const label = stepLabel(by);
+      const cx = x + j * (STEP_BUTTON.w + STEP_BUTTON.gap) + STEP_BUTTON.w / 2;
+      // the button keeps its word for the screen reader and the tests; the word is drawn smaller, so "-10 min" stays on one line in its box
+      const button = this.button({ x: cx, y: y + 3, width: STEP_BUTTON.w, height: REGISTER.row - 2, look: 'ink', inkBox: true, iconOnly: true, label, onClick: () => press(by) });
+      // the word belongs to the button: it goes with it, and is no stray text over it
+      button.attach(this.scaled(cx - (this.textWidth(label) * scale) / 2, y + 3 - 3.5, label, C.ink, scale));
     });
   }
 

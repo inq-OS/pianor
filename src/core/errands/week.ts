@@ -32,10 +32,23 @@ export type Week = z.infer<typeof weekSchema>;
 /** At most one week a player, for at most this many players. */
 export const MAX_WEEKS = 16;
 
-/** The weeks with this player's put in (in place of an older one); a week that does not pass its shape is left out. */
-export function withWeek<T extends { weeks?: Week[] }>(book: T, week: Week): T {
+type WeekBook = { weeks?: Week[]; players: readonly { id: string }[] };
+
+/**
+ * Whether the book wants this player's week: only a player the phone page lists (the book's players, which the teacher's
+ * Home page sets), so a player the parent never set up, or the stand-in of a new install, writes nothing.
+ */
+export function weekWanted(book: Pick<WeekBook, 'players'>, player: string): boolean {
+  return book.players.some((p) => p.id === player);
+}
+
+/**
+ * The weeks with this player's put in (in place of an older one); a week that does not pass its shape, or of a player the
+ * book does not list (`weekWanted`), is left out.
+ */
+export function withWeek<T extends WeekBook>(book: T, week: Week): T {
   const parsed = weekSchema.safeParse(week);
-  if (!parsed.success) return book;
+  if (!parsed.success || !weekWanted(book, week.player)) return book;
   const others = (book.weeks ?? []).filter((w) => w.player !== week.player);
   return { ...book, weeks: [...others, parsed.data].slice(-MAX_WEEKS) };
 }

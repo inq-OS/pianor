@@ -1,12 +1,12 @@
-import { ROOM, SUN_BY_DAY, TEA_TABLE, leanMatrix, leantPoint, onWall, wallFrame, type Block, type Lean, type LeanMatrix, type RoomObject, type WallName, type WallPiece } from '../../../../core/layout/room';
-import type { SkyPhase } from '../../../../core/sky/skyPhase';
-import { bricks, colour, mix, plain, planks, plaster, stripes, tint, wood, type Colour } from '../paint/materials';
-import { fbm, hash2, noise2 } from '../paint/noise';
-import type { Lamp } from '../paint/painter';
-import { Bent, Blob, Box, Cone, Flat, Leant, Scene, type Dab, type Material, type Shape, type Split } from '../paint/trace';
-import { smoothstep as step } from '../paint/ease';
-import { KERI_HOURS } from './keriPalette';
-import { bookBack, bookBoard, bookPages, COVERS, looseSheet, musicRolls, musicStacks, LARGE_HAND, paperRoll, sagging, sheaf, sheetLift, worn, SHEET, type Hang } from './roomPapers';
+import { ROOM, SUN_BY_DAY, TEA_TABLE, leanMatrix, leantPoint, onWall, wallFrame, type Block, type Lean, type LeanMatrix, type RoomObject, type WallName, type WallPiece } from '../../../../core/layout/room.ts';
+import type { SkyPhase } from '../../../../core/sky/skyPhase.ts';
+import { bricks, colour, mix, plain, planks, plaster, stripes, tint, wood, type Colour } from '../paint/materials.ts';
+import { fbm, hash2, noise2 } from '../paint/noise.ts';
+import type { Lamp } from '../paint/painter.ts';
+import { Bent, Blob, Box, Cone, Flat, Leant, Scene, type Dab, type Material, type Shape, type Split } from '../paint/trace.ts';
+import { smoothstep as step } from '../paint/ease.ts';
+import { KERI_HOURS } from './keriPalette.ts';
+import { bookBack, bookBoard, bookPages, COVERS, looseSheet, musicRolls, musicStacks, LARGE_HAND, paperRoll, sagging, sheaf, sheetLift, worn, SHEET, type Hang } from './roomPapers.ts';
 
 /**
  * The warden's living room as a set of shapes in metres (ft_1_18.AC3), built from the plan in `core/layout/room.ts` and the

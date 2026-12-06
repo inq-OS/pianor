@@ -6,8 +6,8 @@
  * staff's width, five such rows evenly spaced are a staff, staves joined by a line at their left end are a system, and a
  * line that runs from the system's top line to its bottom line is a bar line. Pure, so it is tested on synthetic pages.
  */
-import type { PhotoLayout, PhotoSystem } from '../../src/core/editor/photoOverlay';
-import type { Gray } from './clean';
+import type { PhotoLayout, PhotoSystem } from '../../src/core/editor/photoOverlay.ts';
+import type { Gray } from './clean.ts';
 
 /** A staff of the page: its five line rows, where its lines start and end, its staff space. */
 export interface PageStaff {

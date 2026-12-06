@@ -5,7 +5,7 @@
  * for a chord), the branch metric is `transitionCost` plus `sliceCost`, and the survivor path is the fingering. Linear in
  * the number of onsets. Pure.
  */
-import { FINGERS, sliceCost, transitionCost, type Finger, type FingerHand } from './costs';
+import { FINGERS, sliceCost, transitionCost, type Finger, type FingerHand } from './costs.ts';
 
 /** One onset of one hand: the keys struck together, lowest first. Times in ticks. */
 export interface FingerSlice {

@@ -24,6 +24,8 @@ const FIELD_WIDTH = 110;
  */
 export abstract class PasswordChangeScene extends PixelScene {
   /** No player here yet (d088): the toolbar shows no name, rank, XP or settings. */
+  /** The application layer (d338): its words in the sharp text, not the pixel font. */
+  protected override sharpText = true;
   protected override toolbarPlayer = false;
   /** Written in the teacher's register (d145): the boxes on the left page, the hint and what went wrong on the right. */
   protected inRegister = false;

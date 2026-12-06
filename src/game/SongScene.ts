@@ -4,21 +4,23 @@ import { pageOf } from '../core/layout/paging';
 import { rectCentre } from '../core/layout/rect';
 import { keyName, meterName, pieceOutline, rowPlay, shownRows, startFolded, type ShownRow } from '../core/song/outline';
 import { pieceFactsOf, type ResolvedSong, type RowValue, type SongRow } from '../core/song/resolve';
-import { walkSong, type Song, type SongNode, type SongValues } from '../core/song/schema';
+import { walkSong, type Song, type SongMeter, type SongNode, type SongValues } from '../core/song/schema';
+import { beatQuarters } from '../core/chart/time';
+import { beatTempo, tempoNote } from '../core/text/marks';
 import { addNode, canAdd, freeNodeId, freeNodeName, moveNode, removeNode, renameNode, setValue, linkTargets, NEW_BLANK_BARS, type MoveKind, type Place } from '../core/song/edit';
 import { canRedo, canUndo, push, redo, startHistory, undo, type History } from '../core/editor/history';
 import { openTextField } from './ui/textField';
 import { keepOnePartOn, keepsLastPartOn, labelOn, setLabelOn, setPartOn } from '../core/song/switches';
-import { clipToWidth, wholeIfCut } from '../core/text/clip';
+import { CUT_MARK, clipToWidth, plateLabel, wholeIfCut } from '../core/text/clip';
 import { pieceTitle } from '../core/text/pieceTitle';
 import { strings, t, type StringKey } from '../core/text/strings';
 import { contextOf } from './context';
 import { songChartId } from './songCatalogue';
 import { startScene } from './scenes';
 import { createBitmap, type Bitmap } from './ui/pixel/bitmap';
-import { drawnText, measure } from './ui/pixel/font';
+import { CAP_HEIGHT, sharpMeasure } from './ui/pixel/font';
 import { C } from './ui/pixel/palette';
-import { PixelImage, PixelText, pixelStars, type PixelButton } from './ui/pixel/PixelObjects';
+import { PixelImage, pixelStars, type PixelButton } from './ui/pixel/PixelObjects';
 import { PixelScene, type MenuItem, type ToolbarItem } from './ui/pixel/PixelScene';
 import { TOOL_ICONS } from './ui/pixel/toolArt';
 import { STAR_FULL } from './ui/pixel/sprites';
@@ -109,6 +111,8 @@ export class SongScene extends PixelScene {
   private perPage = 6;
 
   protected override keyboardNavigation = true;
+  /** A screen of the application layer (d338): its words and icons sharp on the book's picture, the stars and the frame pixel. */
+  protected override sharpText = true;
 
   constructor() {
     super('song');
@@ -365,7 +369,7 @@ export class SongScene extends PixelScene {
     this.closeField = null;
     const song = this.history.present;
     const { ownSongs, profiles } = contextOf(this);
-    void ownSongs.save(song);
+    void this.watchSave(`song:${song.id}`, ownSongs.save(song), 'pieces.saveFailed');
     const ids = new Set(walkSong(song.nodes).map(({ node }) => node.id));
     if (this.selected !== null && !ids.has(this.selected)) this.selected = null;
     // the player's switches forget rows that left the song, so a row put back or made again comes back on
@@ -433,7 +437,7 @@ export class SongScene extends PixelScene {
     return [
       { label: t('song.add'), icon: TOOL_ICONS.add, onClick: () => this.choicesUnderRow(this.addChoices(song, node), 2, VALUE_CELL) },
       { label: t('song.rename'), icon: TOOL_ICONS.rename, onClick: () => this.rename(song, node) },
-      value('song.tempoOption', TOOL_ICONS.tempo, 'bpm', TEMPOS, (v) => t('song.tempo', { bpm: v })),
+      value('song.tempoOption', TOOL_ICONS.tempo, 'bpm', TEMPOS, (v) => tempoText(v, this.meterOf(song, node))),
       value('song.keyOption', TOOL_ICONS.circle, 'key', KEYS, keyName),
       value('song.meterOption', TOOL_ICONS.meter, 'meter', METERS, meterName),
       this.writeOption(song, node),
@@ -447,6 +451,12 @@ export class SongScene extends PixelScene {
     const r = this.rowRects.get(this.selected ?? '');
     if (!r) return;
     this.openMenu({ rect: { x: r.left, y: r.top, width: r.width, height: CARD_HEIGHT - 4 } }, items, { cell, columns: Math.min(columns, items.length), open: 'below' });
+  }
+
+  /** The meter a node takes (its own or its parent's), or the song's for the whole song. */
+  private meterOf(song: Song, node: SongNode | undefined): SongMeter {
+    const row = node ? contextOf(this).songs.resolved(song).rows.find((r) => r.id === node.id) : undefined;
+    return row?.meter.value ?? song.meter;
   }
 
   /**
@@ -749,7 +759,7 @@ export class SongScene extends PixelScene {
     const title = song ? song.title : piece ? pieceTitle(piece.chart) : outline.title;
     this.lit(left, top, width, this.selected === null);
     const chartId = song ? songChartId(song.id) : 'chartId' in this.opened ? this.opened.chartId : '';
-    const shown = clipToWidth(title, width - SMALL - 16, fits);
+    const shown = plateLabel(title, width - SMALL - 16, 1, fits).text;
     const name = this.button({
       x: left + (width - SMALL - GAP) / 2, y: top + CARD_HEIGHT / 4, width: width - SMALL - GAP, height: CARD_HEIGHT / 2, look: 'ink', align: 'left',
       label: shown, labelWidth: width - SMALL - 12, ...wholeIfCut(shown, title), onClick: () => this.pressRow(null),
@@ -758,14 +768,14 @@ export class SongScene extends PixelScene {
     this.playButton(left + width - SMALL / 2 - 2, top + CARD_HEIGHT / 4, t('song.play', { name: title }), true, () => this.play(outline, undefined));
     const line = top + 19;
     if (this.notice && this.noticeRow === null) {
-      this.root.add(new PixelText(this, left + 6, line, this.notice, { color: C.redDark }).setName('songNotice'));
+      this.root.add(this.sceneText(left + 6, line, this.notice, { color: C.redDark }).setName('songNotice'));
       return;
     }
     let x = left + 6;
     x = this.text(x, line, t('song.barRange', { first: 1, last: outline.bars }), C.umberDark) + 5;
     // the tempo, key and meter as far as they fit before the stars
     const starsLeft = left + width - 2 - STARS;
-    const words = [t('song.tempo', { bpm: outline.values.bpm }), keyName(outline.values.key), meterName(outline.values.meter)];
+    const words = [tempoText(outline.values.bpm, outline.values.meter), keyName(outline.values.key), meterName(outline.values.meter)];
     // whole words only: the meter, then the key, give way before the stars rather than end in a cut
     while (words.length > 1 && fits(words.join(' ')) > starsLeft - 4 - x) words.pop();
     this.text(x, line, words.join(' '), C.umberDark);
@@ -774,7 +784,9 @@ export class SongScene extends PixelScene {
 
   /** A notice on a row, from under its switch so a whole sentence fits the row. */
   private rowNotice(notice: string, line: number, left: number, width: number): void {
-    this.root.add(new PixelText(this, left + 2, line, clipToWidth(notice, width - 2, fits), { color: this.tickHint ? C.umberDark : C.redDark }).setName('songNotice'));
+    // the sharp letters are wider than the pixel font's: the sentence is shrunk before it is cut (d338)
+    const fit = plateLabel(notice, width - 2, 1, fits);
+    this.root.add(this.sceneText(left + 2, line + ((1 - fit.scale) * CAP_HEIGHT) / 2, fit.text, { color: this.tickHint ? C.umberDark : C.redDark }).setScale(fit.scale).setName('songNotice'));
   }
 
   /** One row of the outline (rule 10). */
@@ -805,18 +817,19 @@ export class SongScene extends PixelScene {
     const nameRight = right - SMALL - PLAY_GAP;
     // a folded row's count of the rows it hides, in pale ink apart from the name, so it never reads as part of it
     const hidden = item.hidden > 0 ? t('song.hidden', { count: item.hidden }) : '';
-    const room = nameRight - x - 8 - (mark ? mark.width + 2 : 0) - (hidden ? fits(hidden) + 5 : 0);
-    const label = clipToWidth(`${row.number} ${row.name}`, room, fits);
+    // the letters start 6 in, after the mark and its 3 of room, and stop 2 short of the plate's edge
+    const room = nameRight - x - 8 - (mark ? mark.width + 3 : 0) - (hidden ? fits(hidden) + 5 : 0);
+    const { text: label, scale } = rowLabel(row.number, row.name, room);
     const nameButton = this.button({
       x: (x + nameRight) / 2, y: mid, width: nameRight - x, height: CARD_HEIGHT / 2, look: 'ink', align: 'left',
-      label, labelWidth: nameRight - x - 6, ...(mark ? { icon: mark } : {}),
+      label, labelWidth: room, ...(mark ? { icon: mark } : {}),
       // a name cut short is read whole in its tooltip (ft_1_36.AC23)
       ...wholeIfCut(label, `${row.number} ${row.name}`),
       onClick: () => this.pressRow(row.id),
     });
     nameButton.setActive(this.selected === row.id);
     faded.push(nameButton);
-    let tx = x + 6 + (mark ? mark.width + 2 : 0) + fits(label) + 4;
+    let tx = x + 6 + (mark ? mark.width + 3 : 0) + Math.ceil(fits(label) * scale) + 4;
     if (hidden) tx = this.text(tx + 1, top + 4, hidden, C.umberLight, faded) + 5;
     // the labels, as small tabs after the name while they fit
     for (const word of row.labels) {
@@ -837,7 +850,7 @@ export class SongScene extends PixelScene {
     let vx = x + 4;
     if (row.bars > 0) vx = this.text(vx, line, t('song.barRange', { first: row.startBar, last: row.endBar }), C.umberDark, faded) + 5;
     if (row.kind !== 'phrase') {
-      const tempo = (v: number) => t('song.tempo', { bpm: v });
+      const tempo = (v: number) => tempoText(v, row.meter.value);
       // own values that do not all fit with the values they replace drop the crossed-out ones: the chips alone
       const compact = vx + valueWidth(row.bpm, tempo) + valueWidth(row.key, keyName) + valueWidth(row.meter, meterName) > right;
       vx = this.value(vx, line, row.bpm, tempo, faded, right, compact);
@@ -893,7 +906,7 @@ export class SongScene extends PixelScene {
 
   /** Text at (x, y); returns where it ends. */
   private text(x: number, y: number, value: string, color: number, faded?: { setAlpha(a: number): unknown }[]): number {
-    const text = new PixelText(this, x, y, value, { color });
+    const text = this.sceneText(x, y, value, { color });
     this.root.add(text);
     faded?.push(text);
     return x + text.width;
@@ -918,7 +931,7 @@ export class SongScene extends PixelScene {
 
   /** A small chip with red ink (an own value). */
   private chip(x: number, y: number, value: string, faded: { setAlpha(a: number): unknown }[]): number {
-    const text = new PixelText(this, x + 2, y, value, { color: C.redDark }).setName('ownValue');
+    const text = this.sceneText(x + 2, y, value, { color: C.redDark }).setName('ownValue');
     const box = outlineBox(text.width + 4, 11, C.redDark);
     const image = new PixelImage(this, x, y - 2, box);
     this.root.add(image);
@@ -929,7 +942,7 @@ export class SongScene extends PixelScene {
 
   /** A label as a small tab (rule 16). */
   private tab(x: number, y: number, value: string, faded: { setAlpha(a: number): unknown }[]): number {
-    const text = new PixelText(this, x + 2, y, value, { color: C.umberDark }).setName('labelTab');
+    const text = this.sceneText(x + 2, y, value, { color: C.umberDark }).setName('labelTab');
     const box = outlineBox(text.width + 4, 11, C.umberLight);
     const image = new PixelImage(this, x, y - 2, box);
     this.root.add(image);
@@ -939,7 +952,19 @@ export class SongScene extends PixelScene {
   }
 }
 
-const fits = (text: string): number => measure(drawnText(text));
+/** How wide a text of the page is drawn: the page is of the application layer, its words sharp (d338). */
+const fits = (text: string): number => sharpMeasure(text);
+
+/**
+ * A row's number and name in `room` art pixels: the sharp letters are wider than the pixel font's, so a long name is shrunk
+ * before it is cut (d338), and the number is never cut while it fits alone: a deep row keeps its place in the outline.
+ */
+function rowLabel(number: string, name: string, room: number): { text: string; scale: number } {
+  const whole = plateLabel(`${number} ${name}`, room, 1, fits);
+  if (whole.text.startsWith(`${number} `)) return whole;
+  const marked = plateLabel(`${number} ${CUT_MARK}`, room, 1, fits);
+  return marked.text.startsWith(`${number} `) ? marked : plateLabel(number, room, 1, fits);
+}
 
 /** The nearest group above `row` that is switched off, which takes the row out of the song with it; undefined when none is. */
 function offGroup(rows: readonly SongRow[], row: SongRow): SongRow | undefined {
@@ -950,6 +975,12 @@ function offGroup(rows: readonly SongRow[], row: SongRow): SongRow | undefined {
     id = parent.parent;
   }
   return undefined;
+}
+
+/** A tempo kept in quarter BPM, in the note of the beat of `meter` (d332, core_09.AC74): "♩·60" in 6/8 for 90. */
+function tempoText(bpm: number, meter: SongMeter): string {
+  const quarters = beatQuarters(meter);
+  return t('song.tempo', { note: tempoNote(quarters), bpm: beatTempo(bpm, quarters) });
 }
 
 /** How wide a row's value is drawn: an own value with the crossed-out one it replaces, a follower's alone. */
