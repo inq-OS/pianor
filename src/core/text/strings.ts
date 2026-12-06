@@ -1721,7 +1721,7 @@ export const strings = {
   // the manager's piece maker (ft_Y_19): its button in the errand manager and its own page (manager.*)
   'teacherHome.sheets': 'Sheets into pieces',
   // the telephone's ring for a new errand (ft_Y_17.AC18): how long a ring, the pause, how many, and a try
-  'teacherHome.ring': 'Phone rings for errands from home',
+  'teacherHome.ring': 'Ring for errands',
   'teacherHome.ring.seconds': 'Ring {n} s',
   'teacherHome.ring.pause': 'Pause {n} s',
   'teacherHome.ring.count': '{n} {n|ring|rings}',

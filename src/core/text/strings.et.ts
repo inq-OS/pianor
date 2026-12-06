@@ -1698,7 +1698,7 @@ export const stringsEt: Record<StringKey, string> = {
   'teacherHome.plainHttp': 'Krüpteeritud. Seotud telefon on lapsevanem.',
   // the manager's piece maker (ft_Y_19): its button in the errand manager and its own page (manager.*)
   'teacherHome.sheets': 'Noodilehed paladeks',
-  'teacherHome.ring': 'Telefon heliseb kodu ülesannete korral',
+  'teacherHome.ring': 'Helin ülesannete jaoks',
   'teacherHome.ring.seconds': 'Helin {n} s',
   'teacherHome.ring.pause': 'Paus {n} s',
   'teacherHome.ring.count': '{n} {n|helin|helinat}',
