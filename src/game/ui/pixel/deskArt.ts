@@ -9,6 +9,7 @@ import type { DeskBoardLayout } from '../../../core/layout/deskBoard';
 import { rectRight, type Rect } from '../../../core/layout/rect';
 import { createBitmap, type Bitmap } from './bitmap';
 import { fbm, hash2, noise2 } from './paint/noise';
+import { notebookTone } from './notebookArt';
 import { C } from './palette';
 
 /** Fine pixels per layout cell. */
@@ -80,7 +81,7 @@ export function deskCloseUpPicture(l: DeskBoardLayout, atWork = true, notices = 
   frontLip(b, near);
   inkwell(b, b.w - 22, near - 8);
   pencil(b, (l.sheet.x + l.sheet.w) * F + 14, near - 5, l.card.x * F + 20, near - 13);
-  paper(b, eye, l.sheet, -0.012, 11, { lines: l.errands.map((e) => (e.box.y + e.box.h) * F + 1), curl: true });
+  paper(b, eye, l.sheet, -0.012, 11, { lines: l.errands.map((e) => (e.box.y + e.box.h) * F + 1), curl: true, notebook: true });
   l.slips.forEach((s, i) => paper(b, eye, s, [0.03, -0.04, 0.02, -0.025][i]!, 20 + i, { lines: [], curl: false }));
   paper(b, eye, l.card, 0.01, 31, { lines: [], curl: false, card: true });
   // the level's XP bar lies on a strip of paper of its own, so its frame is seen on the dark wood
@@ -313,7 +314,7 @@ function frontLip(b: Brush, near: number): void {
  * flat: a lifted part catches the light along its top and left edges and dims along its right and low ones, and its shade
  * on the wood grows wider under it. Ruled lines at `lines` (fine rows); the list's corner curled right over.
  */
-function paper(b: Brush, eye: View, r: Rect, turn: number, seed: number, o: { lines: readonly number[]; curl: boolean; card?: boolean }): void {
+function paper(b: Brush, eye: View, r: Rect, turn: number, seed: number, o: { lines: readonly number[]; curl: boolean; card?: boolean; notebook?: boolean }): void {
   const cx = (r.x + r.w / 2) * F, cy = (r.y + r.h / 2) * F, hw = (r.w * F) / 2, hh = (r.h * F) / 2;
   const cos = Math.cos(turn), sin = Math.sin(turn), sc = eye.scale(cy);
   // the sheet lies on the desk at its slant: its sides run toward the desk's far point, so it narrows away from the viewer
@@ -368,6 +369,9 @@ function paper(b: Brush, eye: View, r: Rect, turn: number, seed: number, o: { li
     const rim = !inside(x + 1, y) || !inside(x, y + 1) ? 'shadow' : !inside(x - 1, y) || !inside(x, y - 1) ? 'lit' : null;
     if (rim === 'shadow') { b.put(x, y, C.brownDark); return; }
     const toU = hw - Math.abs(u), toV = hh - Math.abs(v), toEdge = Math.min(toU, toV);
+    // the list is a notebook with its cover folded back: the cover, the spine and the stacked page edges are its own (`notebookArt.ts`)
+    const own = o.notebook ? notebookTone(Math.floor(u + hw), Math.floor(v + hh), Math.round(2 * hw), Math.round(2 * hh), seed) : null;
+    if (own !== null) { b.put(x, y, own); return; }
     // warm and mottled, a shade more ochre in the last few pixels; a 1 px pale rim along the lit top and left
     let p = 0.74 + 0.2 * (fbm(u / 34, v / 26, 2, seed + 2) - 0.5) - (toEdge < 3 ? 0.06 : 0) + (rim === 'lit' ? 0.3 : 0);
     // a lifted part bends up: it faces the light from the top left more, so it is brighter, and dimmer on the far side

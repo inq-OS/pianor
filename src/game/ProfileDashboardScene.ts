@@ -48,6 +48,7 @@ import { weekWanted, withWeek } from '../core/errands/week';
 import { practiceMinutesOn, weekOf } from '../core/progression/practiceTime';
 import { ERRAND_PICTURES, coinPicture, errandListPicture, snippetPicture, tickBox as paintedTickBox, type ErrandId, type TickState } from './ui/pixel/errandArt';
 import { rankBadge } from './ui/pixel/rankArt';
+import { notebookSheet, PAGE_FROM } from './ui/pixel/notebookArt';
 import { wandererPlay } from '../core/island/castToday';
 import { lineSpot } from '../core/layout/talk';
 import { readingMs } from '../core/scene/scriptRunner';
@@ -1443,16 +1444,15 @@ export class ProfileDashboardScene extends PixelScene {
 
   /**
    * A snippet's goal on the desk's list (ft_Y_21 rule 6): in a slab of its own between the picture and the tick box, as the list
-   * sheet has it, gold once reached. The cell is narrow, so a goal too long for it drops its arrow, then its tempo.
+   * sheet has it, gold once reached.
    */
   private deskGoal(snippet: Snippet, progress: SnippetProgress, cell: Rect, i: number): void {
     const reached = goalReached(snippet, progress);
-    const long = snippetGoalMark(snippet, progress);
-    const tries = [long, long.replace('→', ''), long.replace(/^→?♩\d+ /u, '')];
-    const text = tries.find((s) => measure(drawnText(s)) + 6 <= cell.w) ?? tries[2]!;
-    const w = Math.min(cell.w, measure(drawnText(text)) + 6), x = cell.x + Math.floor((cell.w - w) / 2);
+    // the goal as the list sheet writes it, whole: the slab grows leftward from the cell's right edge, over the row's empty middle
+    const text = snippetGoalMark(snippet, progress);
+    const w = measure(drawnText(text)) + 8, x = cell.x + cell.w + 12 - w;
     this.fineImage(x * ART_DETAIL, cell.y * ART_DETAIL, goalPlate(w, cell.h, reached, ART_DETAIL)).setName(`desk:goal:${i}:${reached ? 'reached' : 'open'}`);
-    this.label(x + 3, cell.y + Math.floor((cell.h - CAP_HEIGHT) / 2), text, reached ? C.gold : C.cream, { shadow: false }).setName(`desk:goalText:${i}:${text}`);
+    this.label(x + 4, cell.y + Math.floor((cell.h - CAP_HEIGHT) / 2), text, reached ? C.gold : C.cream, { shadow: false }).setName(`desk:goalText:${i}:${text}`);
   }
 
   /**
@@ -1526,12 +1526,15 @@ export class ProfileDashboardScene extends PixelScene {
       return [];
     }
     const w = SHEET.w, h = SHEET.pad * 2 + list.errands.length * SHEET.row;
-    const x = Math.floor((this.px.width - w) / 2), y = Math.max(this.cornerStrip.rows + 2, Math.floor((this.mainRows - h) / 2));
+    // the sheet is the desk's notebook with its cover folded back: the cover and spine take the left, the rows lie on the page
+    const spine = Math.ceil(PAGE_FROM / ART_DETAIL), x0 = Math.floor((this.px.width - w - spine) / 2), x = x0 + spine;
+    const y = Math.max(this.cornerStrip.rows + 2, Math.floor((this.mainRows - h) / 2));
     const outside = this.add.rectangle(0, 0, this.px.width, this.px.height, 0x000000, 0).setOrigin(0, 0).setInteractive();
     // the press that opened it, or a bounce of it, does not close it again
     outside.on('pointerup', () => { if (this.time.now - this.sheetOpenedAt >= DOUBLE_TAP_MS) this.showSheet(false); });
     this.root.add(outside);
-    this.root.add(new PixelImage(this, x, y, panelBitmap(w, h, 'bubble')).setInteractive().setName('errandSheet'));
+    const rules = list.errands.slice(1).map((_, i) => (SHEET.pad + (i + 1) * SHEET.row) * ART_DETAIL - 1);
+    this.fineImage(x0 * ART_DETAIL, y * ART_DETAIL, notebookSheet((w + spine) * ART_DETAIL, h * ART_DETAIL, rules)).setInteractive().setName('errandSheet');
     const words = w - SHEET.pad * 2 - SHEET.picture - SHEET.box - 10;
     const buttons = list.errands.map((e, i) => {
       const top = y + SHEET.pad + i * SHEET.row;
