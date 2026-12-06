@@ -1,6 +1,6 @@
 // Covers ft_1_20 (actions in a bubble, a pinned strip and a backpack, d282).
 import { describe, expect, it } from 'vitest';
-import { BUBBLE_SLOTS, PLATE_REACH, SAUSAGE_REACH, SLIDER_CELLS, PIN_COLUMNS, sliderArc, sliderFraction, sliderPoint, sliderStep, PINCH_SLIDE, PIN_ROWS, TAP_SLIP, TWO_FINGER_TOGETHER_MS, bubbleLayout, bubblePage, bubbleTooltipBox, cellSpan, crosshairLines, keyBadgeBox, pinFlow, pinRows, twoFingerTap, twoFingersSlid, wheelChoice } from './bubble';
+import { BUBBLE_SLOTS, PLATE_REACH, SAUSAGE_REACH, SLIDER_CELLS, PIN_COLUMNS, sliderArc, sliderFraction, sliderPoint, sliderStep, PINCH_SLIDE, PIN_ROWS, TAP_SLIP, TWO_FINGER_TOGETHER_MS, bubbleLayout, bubblePage, bubbleTooltipBox, cellSpan, crosshairLines, sausageOutline, keyBadgeBox, pinFlow, pinRows, twoFingerTap, twoFingersSlid, wheelChoice } from './bubble';
 import { rectBottom, rectRight, type Rect } from './rect';
 
 const SCREEN = { w: 320, h: 180 };
@@ -369,5 +369,23 @@ describe('the bubble\'s centre (ft_1_20.AC29)', () => {
     // inside the hollow the options leave round the centre
     const layout = bubbleLayout({ at: { x: 160, y: 90 }, options: BUBBLE_SLOTS, screen: SCREEN });
     for (const r of layout.options) expect(Math.hypot(r.x + r.w / 2 - 160, r.y + r.h / 2 - 90) - r.w / 2).toBeGreaterThan(ring);
+  });
+});
+
+describe('the choices\' sausage drawn sharp (d338)', () => {
+  it('ft_1_20.AC20 wraps every choice: each choice\'s box lies inside the outline, and the outline stays near them', () => {
+    const layout = bubbleLayout({ at: { x: 160, y: 100 }, options: BUBBLE_SLOTS, screen: SCREEN, open: { option: 2, choices: 5 } });
+    const outline = sausageOutline(layout.centre, layout.choices);
+    // inside by the winding of the polygon round the point
+    const inside = (p: { x: number; y: number }) => {
+      let wind = 0;
+      for (let i = 0; i < outline.length; i++) {
+        const a = outline[i]!, b = outline[(i + 1) % outline.length]!;
+        wind += Math.atan2((a.x - p.x) * (b.y - p.y) - (a.y - p.y) * (b.x - p.x), (a.x - p.x) * (b.x - p.x) + (a.y - p.y) * (b.y - p.y));
+      }
+      return Math.abs(wind) > Math.PI;
+    };
+    for (const r of layout.choices) for (const p of [{ x: r.x + 1, y: r.y + r.h / 2 }, { x: r.x + r.w - 1, y: r.y + r.h / 2 }, { x: r.x + r.w / 2, y: r.y + 1 }, { x: r.x + r.w / 2, y: r.y + r.h - 1 }]) expect(inside(p)).toBe(true);
+    expect(inside(layout.centre)).toBe(false);
   });
 });
