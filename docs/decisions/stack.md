@@ -7,33 +7,17 @@ Platform, libraries, build, hosting, performance and code structure. One entry p
 
 ## d001
 
-**The game is a browser app on Web MIDI, Chrome or Edge only.** Features: ft_0_00, ft_0_01.
+**The game is a browser app on Web MIDI (Chrome or Edge only), built on Phaser 4 and strict TypeScript, with import boundaries as lint rules.** Features: ft_0_00, ft_0_01.
 
-Web MIDI gives input and output (key lighting), runs on laptop and Android tablet, and needs no install. The game engine is Phaser 4 (d007).
+Web MIDI gives input and output (key lighting), runs on laptop and Android tablet, and needs no install. Versions are those in `package.json` (Phaser 4, Vite, Vitest, ESLint flat config; strict TypeScript typechecked by the native TypeScript 7 compiler, with `noUncheckedIndexedAccess` and `exactOptionalPropertyTypes`). Phaser stays confined to `src/game`, so a switch only touches that folder; check v4 docs, not Phaser 3 tutorials. `src/core` may not import Phaser, io, game, tools or DOM/Web MIDI/Web Audio globals; `src/game` may not import io implementations. The canvas size is set by d105 and d110.
 
-Check: untestable: platform choice (Chrome or Edge only); real Web MIDI needs a human on the EZ-220 (`docs/hardware-notes.md`)
-
-## d007
-
-**The game runs on Phaser 4.** Features: ft_0_00.
-
-Phaser 4.x (MIT) was npm `latest` at scaffold time; Phaser stays confined to `src/game`, so a switch only touches that folder. Check v4 docs, not Phaser 3 tutorials.
-
-Check: `eslint.config.js` "src/core must not import Phaser."; `eslint.config.js` "src/io must not import Phaser."
-
-## d008
-
-**TypeScript 6 strict, Vite 8, Vitest 5, ESLint 10 flat config, with import boundaries as lint rules.** Features: ft_0_00.
-
-TypeScript adds `noUncheckedIndexedAccess` and `exactOptionalPropertyTypes`. `src/core` may not import Phaser, io, game, tools or DOM/Web MIDI/Web Audio globals; `src/game` may not import io implementations. The canvas size is set by d105 and d110.
-
-Check: `tsconfig.json` "noUncheckedIndexedAccess"; `tsconfig.json` "exactOptionalPropertyTypes"; `eslint.config.js` "src/core must not import io, game or tools."; `eslint.config.js` "src/game may import io interfaces only, not implementations."
+Check: untestable: platform choice (Chrome or Edge only); real Web MIDI needs a human on the EZ-220 (`docs/hardware-notes.md`); `eslint.config.js` "src/core must not import Phaser."; `eslint.config.js` "src/io must not import Phaser."; `tsconfig.json` "noUncheckedIndexedAccess"; `tsconfig.json` "exactOptionalPropertyTypes"; `eslint.config.js` "src/core must not import io, game or tools."; `eslint.config.js` "src/game may import io interfaces only, not implementations."
 
 ## d065
 
 **Flags and the piece catalogue reach scenes through `GameContext`; a production build ships approved pieces only.** Features: none.
 
-`src/config.ts` is the one config object and only code reading the page address; `src/main.ts` copies flags into `GameContext.flags` and lint keeps `src/game` from importing root files or reading `location`. `PieceCatalogue` (`src/game/pieceCatalogue.ts`) in `GameContext.pieces` replaces the module piece functions; `virtual:pieces` omits unapproved pieces in a build, keeps their ids reserved (`omittedIds`, `bundledIds`), and dev pages sit behind `import.meta.env.DEV`.
+`src/config.ts` is the one config object and only code reading the page address; `src/main.ts` copies flags into `GameContext.flags` and lint keeps `src/game` from importing root files or reading `location`. `PieceCatalogue` (`src/game/pieceCatalogue.ts`) in `GameContext.pieces` serves the pieces; `virtual:pieces` omits unapproved pieces in a build but keeps their ids reserved, and dev pages sit behind `import.meta.env.DEV`.
 
 Check: `tools/vite-pieces.test.ts` "a production build leaves out the drafts and lists their ids"; `src/game/pieceCatalogue.test.ts` "still reserves the ids of the pieces the build left out, and those of the dev samples"; `src/game/pieceCatalogue.test.ts` "offers drafts and the dev samples only when built to show drafts"; `src/config.test.ts` "is off in a production build, whatever the address says"
 
@@ -57,7 +41,7 @@ Check: `src/game/scenes.test.ts` "ft_1_15.AC3 launches the overlay, pauses the c
 
 **The pure piece compiler and linter live in src/core/piece; tools/piece keeps the CLIs and file access.** Features: ft_0_03, ft_0_04, core_08, ft_1_02b.
 
-`abc.ts`, `compile.ts`, `lintRules.ts`, `difficulty.ts`, `diagnostics.ts`, `levelsTable.ts`, `status.ts` and `check.ts` are in `src/core/piece/`, under core's rules (no Phaser, DOM, io, game, tools or Node APIs) and coverage gate. Core reads no content files: callers pass the closed style list (`contentStyles` from `tools/piece/styles.ts`, `pieceStyles` from `src/game/menu/pieceStyles.ts`) and the level table. `tools/piece/` keeps the CLIs (`build.ts`, `lint.ts`), file access, the preview server API and the disk-reading tests; the browser already runs the compiler (editor, preview page).
+The compiler, linter, difficulty, diagnostics, level table, status and check modules sit in `src/core/piece/` under core's rules (no Phaser, DOM, io, game, tools or Node APIs) and coverage gate. Core reads no content files: callers pass the closed style list and the level table. `tools/piece/` keeps the CLIs, file access, the preview server API and the disk-reading tests; the browser already runs the compiler (editor, preview page).
 
 Check: `eslint.config.js` "src/core is pure: no Node APIs. File access belongs in tools/ (the piece CLIs) or src/io."; `eslint.config.js` "src/core must stay pure: no DOM, Web MIDI or Web Audio."
 
@@ -132,4 +116,3 @@ Check: `tools/home/protocol.test.ts` "ft_Y_17.AC2 the home port serves nothing o
 An editor of boxes, links, text and strokes is far simpler on the page than in Phaser, and the core layouts keep it showing what the game shows. Both libraries are MIT and small; tldraw (not a free licence), JointJS (MPL) and elkjs (EPL) are left out by d026.
 
 Check: untestable: no studio yet; ft_1_43.AC2 tests the preview against the lesson screen when slice 1 is built.
-
