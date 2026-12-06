@@ -5,6 +5,7 @@
 import { z } from 'zod';
 import type { KeyboardChoice } from '../lighting/keyLightPolicy';
 import type { PianoSoundKind } from '../sound/pianoSound';
+import { DEFAULT_RING_PATTERN, ringPatternSchema, type RingPattern } from '../errands/phoneRing';
 
 /** Version of the stored settings; a change needs a migration step here. */
 export const ADMIN_SETTINGS_SCHEMA_VERSION = 1;
@@ -28,14 +29,16 @@ export interface AdminSettings {
   lateLightShare: LateLightShare;
   /** The keyboard this computer plays (ft_Y_06 rule 8, d337): where it cannot light keys, no screen mentions lighting. */
   keyboard: KeyboardChoice;
+  /** How the room's telephone rings for a new errand (ft_Y_17.AC18), set by a power user on the errand manager. */
+  phoneRing: RingPattern;
 }
 
 /** The settings a fresh device uses. */
-export const DEFAULT_ADMIN_SETTINGS: AdminSettings = { pianoSound: 'full', lateLightShare: 0.5, keyboard: 'ez-220' };
+export const DEFAULT_ADMIN_SETTINGS: AdminSettings = { pianoSound: 'full', lateLightShare: 0.5, keyboard: 'ez-220', phoneRing: DEFAULT_RING_PATTERN };
 
 /**
  * The stored JSON. A missing field takes its default, so a record written before a field existed reads as before and needs
- * no new schema version (`pianoSound`, then its `keyboard` value). A field no longer kept (the note-length switch, d093) is
+ * no new schema version (`pianoSound`, then its `keyboard` value, then `phoneRing`). A field no longer kept (the note-length switch, d093) is
  * dropped when read.
  */
 const storedSettings = z.object({
@@ -43,11 +46,12 @@ const storedSettings = z.object({
   pianoSound: z.enum(['full', 'light', 'keyboard']).optional(),
   lateLightShare: z.union([z.literal(0.25), z.literal(0.5), z.literal(0.75), z.literal(1)]).optional(),
   keyboard: z.enum(['ez-220', 'acoustic']).optional(),
+  phoneRing: ringPatternSchema.optional(),
 });
 
 /** The settings as stored (JSON). */
 export function serializeAdminSettings(settings: AdminSettings): string {
-  return JSON.stringify({ schemaVersion: ADMIN_SETTINGS_SCHEMA_VERSION, pianoSound: settings.pianoSound, lateLightShare: settings.lateLightShare, keyboard: settings.keyboard });
+  return JSON.stringify({ schemaVersion: ADMIN_SETTINGS_SCHEMA_VERSION, pianoSound: settings.pianoSound, lateLightShare: settings.lateLightShare, keyboard: settings.keyboard, phoneRing: settings.phoneRing });
 }
 
 /**
@@ -68,5 +72,6 @@ export function parseAdminSettings(raw: string | null): AdminSettings {
     pianoSound: parsed.data.pianoSound ?? DEFAULT_ADMIN_SETTINGS.pianoSound,
     lateLightShare: parsed.data.lateLightShare ?? DEFAULT_ADMIN_SETTINGS.lateLightShare,
     keyboard: parsed.data.keyboard ?? DEFAULT_ADMIN_SETTINGS.keyboard,
+    phoneRing: parsed.data.phoneRing ?? DEFAULT_ADMIN_SETTINGS.phoneRing,
   };
 }

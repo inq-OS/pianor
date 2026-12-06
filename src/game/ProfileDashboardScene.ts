@@ -37,6 +37,7 @@ import { STAND_GAP, STAND_ROW, WORDED_GAP, standPanel } from '../core/layout/sta
 import { pieceLearned } from '../core/learn/route';
 import { deliverList, lineSaid, prizeGiven, tickErrand, untickErrand, type Carrier, type ErrandBook, type Step } from '../core/errands/errands';
 import { snippetGoalMark, snippetPractice } from '../core/errands/snippet';
+import { DOOR_CARRIERS, byPhone, phoneCall, phoneRings, ringNotes, ringingSeconds } from '../core/errands/phoneRing';
 import { askToCashIn, carrierCall, errandPiece, errandsInBackpack, errandVerdict, everSent, type CarrierCall } from '../core/errands/visit';
 import { errandCues } from '../core/sound/effects';
 import { boardNotices, studentBoard, type StudentBoard } from '../core/errands/board';
@@ -180,6 +181,8 @@ const INTRO_SKIP = { pad: 10, margin: 4 } as const;
  */
 /** How long the ringing telephone shows each look of its shaken bells (ft_1_34). */
 const RING_MS = 120;
+/** How often the telephone's ring for a new errand plays its next notes: a press stops it within this (ft_Y_17.AC18). */
+const ERRAND_RING_STEP_MS = 100;
 
 export class ProfileDashboardScene extends PixelScene {
   protected override keyboardNavigation = true;
@@ -263,6 +266,10 @@ export class ProfileDashboardScene extends PixelScene {
   /** Errands from home (ft_Y_17): the book as last read (null before, or with no helper on this server) and its rev. */
   private errandBook: ErrandBook | null = null;
   private errandRev = -1;
+  /** The telephone ringing for a new errand (ft_Y_17.AC18): the timer that plays it, until its rings are done or it is pressed. */
+  private errandRing: Phaser.Time.TimerEvent | null = null;
+  /** The carriers that come to the door rather than calling on the telephone (ft_Y_17.AC19); a test may name its own. */
+  private doorCarriers: readonly string[] = DOOR_CARRIERS;
   /** Back from the carrier's play (`RoomData.errand`), heard once the book is read; and the last one heard, so it is heard once. */
   private errandBack: RoomData['errand'] | null = null;
   private errandHeardSince: string | null = null;
@@ -423,6 +430,7 @@ export class ProfileDashboardScene extends PixelScene {
     this.spots = {};
     this.errandBook = null;
     this.errandRev = -1;
+    this.errandRing = null;
     this.carrierLine = null;
     this.carrierTimer = null;
     this.sheetOpen = false;
@@ -608,10 +616,11 @@ export class ProfileDashboardScene extends PixelScene {
       asleep.forEach((frame) => frame.setAlpha(over ? 0 : 1));
       letters.setAlpha(over ? 0 : 1);
     });
+    // the desk is the student's board from the first list on (ft_Y_17 step 6); before that it is only a desk (AC7);
+    // made before the telephone, which stands in front of it, so a press on the telephone is the telephone's
+    this.deskButton(at, plan.desk);
     this.phone(at, plan.phone);
     this.roadChart(shield);
-    // the desk is the student's board from the first list on (ft_Y_17 step 6); before that it is only a desk (AC7)
-    this.deskButton(at, plan.desk);
     const teacher = this.teacherHere ? this.teacher(at, plan.objects.door) : null;
     this.teacherHead = teacher;
     // the carrier of errands from home waits in the doorway after the teacher (ft_Y_17.AC3)
@@ -962,6 +971,17 @@ export class ProfileDashboardScene extends PixelScene {
     return this.errandBook ? carrierCall(this.errandBook, contextOf(this).profiles.profile.id) : null;
   }
 
+  /** Why the carrier waits in the doorway: its call, when it comes to the door rather than calling (ft_Y_17.AC19). */
+  private doorCall(): CarrierCall | null {
+    const call = this.errandCall();
+    return call && !byPhone(call.carrier, this.doorCarriers) ? call : null;
+  }
+
+  /** The carrier's call the telephone answers now (ft_Y_17.AC19), or null. */
+  private phoneErrand(): CarrierCall | null {
+    return this.errandBook ? phoneCall(this.errandBook, contextOf(this).profiles.profile.id, this.doorCarriers) : null;
+  }
+
   /** What the room shows of the errands, so a read redraws only when it changed (an open backpack then stays open). */
   private errandShown(): string {
     const book = this.errandBook;
@@ -977,6 +997,8 @@ export class ProfileDashboardScene extends PixelScene {
     const before = this.errandShown();
     // the knock of a carrier come to the door, a cash-in answered on the phone (ft_1_42)
     for (const cue of errandCues(this.errandBook, read.book, contextOf(this).profiles.profile.id)) contextOf(this).soundEffects?.play(cue);
+    // and the telephone rings for a new errand, in the power user's pattern (ft_Y_17.AC18)
+    const ring = phoneRings(this.errandBook, read.book, contextOf(this).profiles.profile.id, this.doorCarriers);
     this.errandBook = read.book;
     this.errandRev = read.rev;
     if (!this.weekWritten && weekWanted(read.book, contextOf(this).profiles.profile.id)) {
@@ -990,7 +1012,51 @@ export class ProfileDashboardScene extends PixelScene {
       await this.hearErrandPlay(back, visit);
       return;
     }
-    if (this.errandShown() !== before && !this.tug) this.redraw();
+    if (ring) this.ringForErrand();
+    // ringing for nothing any more (the parent took the list back): it stops
+    else if (this.errandRing && !this.phoneErrand() && !errandsInBackpack(read.book, contextOf(this).profiles.profile.id).list) this.stopErrandRing();
+    else if (this.errandShown() !== before && !this.tug) this.redraw();
+  }
+
+  /**
+   * Rings the telephone for a new errand (ft_Y_17.AC18): rings and pauses in the pattern set on the errand manager, played a
+   * tenth of a second at a time so a press on the telephone stops it at once; the telephone shows its ringing look all along.
+   */
+  private ringForErrand(): void {
+    this.errandRing?.remove();
+    const pattern = contextOf(this).adminSettings.phoneRing;
+    // ringing until answered repeats its first ring and pause
+    const notes = ringNotes(pattern), total = ringingSeconds(pattern), step = ERRAND_RING_STEP_MS / 1000;
+    const cycle = pattern.ringSeconds + pattern.pauseSeconds;
+    let from = 0;
+    const timer = this.time.addEvent({
+      delay: ERRAND_RING_STEP_MS, loop: true, startAt: ERRAND_RING_STEP_MS,
+      callback: () => {
+        if (from >= total) {
+          this.stopErrandRing();
+          return;
+        }
+        const local = pattern.rings === 0 ? from % cycle : from;
+        const now = notes.filter((n) => n.at >= local && n.at < local + step);
+        if (now.length > 0) contextOf(this).soundEffects?.playNotes(now, local);
+        from += step;
+      },
+    });
+    this.errandRing = timer;
+    if (!this.tug && this.sys.isActive()) this.redraw();
+  }
+
+  /** The telephone stops ringing for the errand: its rings are done, or it was pressed. */
+  private stopErrandRing(): void {
+    if (!this.errandRing) return;
+    this.errandRing.remove();
+    this.errandRing = null;
+    if (!this.tug && this.sys.isActive()) this.redraw();
+  }
+
+  /** Test handle: whether the telephone rings for a new errand now. */
+  get errandRinging(): boolean {
+    return this.errandRing !== null;
   }
 
   /**
@@ -1050,7 +1116,7 @@ export class ProfileDashboardScene extends PixelScene {
    * answers it); with a sent-back errand it says the parent's line once; with every errand confirmed it gives the prize.
    */
   private async pressCarrier(): Promise<void> {
-    const call = this.errandCall();
+    const call = this.doorCall();
     if (!call || this.talk || this.tug || this.carrierLine?.ask) return;
     const visit = this.worldVisit;
     const { profiles, pieces } = contextOf(this);
@@ -1065,9 +1131,34 @@ export class ProfileDashboardScene extends PixelScene {
         this.carrierPiece = piece;
         this.sayCarrier(call.carrier, t('errands.carrier.ask', { piece: chart ? pieceTitle(chart) : piece }), true);
       }
-    } else if (call.kind === 'line') {
+    } else await this.carrierOwes(call, visit);
+    if (this.sys.isActive() && visit === this.worldVisit) this.redraw();
+  }
+
+  /**
+   * The telephone answered (ft_Y_17.AC19): it stops ringing. A list on the line goes straight into the backpack with no play
+   * and the desk opens with it, as an errand added to the list opens the desk; a line or the prize is said on the telephone.
+   */
+  private async answerPhone(): Promise<void> {
+    this.errandRing?.remove();
+    this.errandRing = null;
+    const call = this.phoneErrand();
+    const visit = this.worldVisit;
+    if (call?.kind === 'deliver') {
+      if (!(await this.changeErrands((b) => deliverList(b, call.list), visit))) return;
+    } else if (call) {
+      await this.carrierOwes(call, visit);
+      if (this.sys.isActive() && visit === this.worldVisit) this.redraw();
+      return;
+    }
+    if (this.sys.isActive() && visit === this.worldVisit) await this.openDesk();
+  }
+
+  /** What a carrier owes beside the list: the parent's line once, or the prize (ft_Y_17.AC4, AC5), at the door or on the telephone. */
+  private async carrierOwes(call: CarrierCall, visit: number): Promise<void> {
+    if (call.kind === 'line') {
       if (await this.changeErrands((b) => lineSaid(b, call.list, call.errand), visit)) this.sayCarrier(call.carrier, call.ready ? t(`errands.ready.${call.ready}`) : call.line ?? t('errands.carrier.defaultLine'), false);
-    } else {
+    } else if (call.kind === 'prize') {
       const list = this.errandBook?.lists.find((l) => l.id === call.list);
       // game coins need a world that keeps them: else the carrier waits with the prize, and nothing is marked given
       if (!list || (list.prize.kind === 'game-coins' && (!this.world || !this.worldSaves))) return;
@@ -1076,7 +1167,6 @@ export class ProfileDashboardScene extends PixelScene {
       if (list.prize.kind === 'game-coins') await this.giveGameCoins(list.prize.count);
       this.sayCarrier(call.carrier, list.prize.kind === 'none' ? t('errands.carrier.done') : t('errands.carrier.prize', { prize: prizeLabel(list.prize) }), false);
     }
-    if (this.sys.isActive() && visit === this.worldVisit) this.redraw();
   }
 
   /** Game coins of a prize: copper coins into the backpack, kept with the world (they only pile up for now). */
@@ -1124,8 +1214,15 @@ export class ProfileDashboardScene extends PixelScene {
    * painted (TODO(painter, R3) in ft_Y_17); it stays while it says its last line. Returns the ask board's buttons.
    */
   private carrier(at: Rect, door: Rect): PixelButton[] {
-    const call = this.errandCall();
-    const who = call?.carrier ?? this.carrierLine?.carrier;
+    // a carrier calling by phone says its line from the telephone and stands nowhere (ft_Y_17.AC19)
+    const said = this.carrierLine;
+    if (said && byPhone(said.carrier, this.doorCarriers) && this.phoneTop && !this.sheetOpen) {
+      const words = spokenLine(spokenPages(said.text)[0] ?? [], talkColour('character', said.carrier.kind === 'kiur' ? 'kiur' : said.carrier.id));
+      const placed = lineSpot({ head: { x: this.phoneTop.x - at.x, y: this.phoneTop.y - at.y }, size: { w: words.width, h: words.height }, area: { w: at.w, h: at.h } });
+      this.root.add(new PixelImage(this, at.x + placed.x, at.y + placed.y, words).setName('carrierLine'));
+    }
+    const call = this.doorCall();
+    const who = call?.carrier ?? (said && !byPhone(said.carrier, this.doorCarriers) ? said.carrier : undefined);
     if (!who) return [];
     const figure = doorwayFigure(door);
     const r = { ...figure, x: at.x + figure.x, y: at.y + figure.y };
@@ -1459,6 +1556,12 @@ export class ProfileDashboardScene extends PixelScene {
     return { call: this.errandCall()?.kind ?? null, saying: this.carrierLine?.text ?? null, asking: this.carrierLine?.ask ?? false, sheet: this.sheetOpen };
   }
 
+  /** Test handle: the carriers that come to the door instead of calling (ft_Y_17.AC19); the room is drawn again. */
+  doorCarriersForTest(door: readonly string[]): void {
+    this.doorCarriers = door;
+    this.redraw();
+  }
+
   /** Test and demo handle: the carrier pressed, as a press on it does. */
   pressCarrierNow(): Promise<void> {
     return this.pressCarrier();
@@ -1514,7 +1617,8 @@ export class ProfileDashboardScene extends PixelScene {
    */
   private phone(at: Rect, place: Rect): void {
     const call = this.call();
-    if (call?.ringing) {
+    const errand = this.errandRing !== null || this.phoneErrand() !== null;
+    if (call?.ringing || errand) {
       const looks = phoneRinging();
       const x = (at.x + place.x) * ART_DETAIL + Math.floor((place.w * ART_DETAIL - looks[0].width) / 2);
       const y = (at.y + place.y) * ART_DETAIL + RING_DROP;
@@ -1523,9 +1627,14 @@ export class ProfileDashboardScene extends PixelScene {
     const r = { x: at.x + place.x, y: at.y + place.y, w: place.w, h: place.h };
     this.phoneTop = { x: r.x + Math.round(r.w / 2), y: r.y };
     this.button({
-      ...rectCentre(r), label: t(call?.ringing ? (call.kind === 'lesson' ? 'room.phone.ringing.lesson' : 'room.phone.ringing') : 'room.phone'), picture: createBitmap(r.w, r.h),
+      ...rectCentre(r), label: t(errand ? 'room.phone.ringing.errand' : call?.ringing ? (call.kind === 'lesson' ? 'room.phone.ringing.lesson' : 'room.phone.ringing') : 'room.phone'), picture: createBitmap(r.w, r.h),
       onClick: () => {
         if (this.tug || this.talk || this.cardOpen || this.standOpen || this.kiurOpen || this.leaveOpen || this.introStage) return;
+        // ringing for a new errand: the press answers it and opens the desk, where the errands lie (ft_Y_17.AC18)
+        if (this.errandRing || this.phoneErrand()) {
+          void this.answerPhone();
+          return;
+        }
         const now = this.call();
         // a lesson's call opens the lesson, a piece's its learning bar by bar
         if (now?.kind === 'lesson') startScene(this, 'lesson', { id: now.lesson });

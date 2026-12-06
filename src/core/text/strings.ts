@@ -55,6 +55,7 @@ export const strings = {
   'room.phone': 'Telephone',
   'room.phone.ringing': 'The telephone rings: the teacher has a new piece',
   'room.phone.ringing.lesson': 'The telephone rings: the teacher has a new lesson',
+  'room.phone.ringing.errand': 'The telephone rings: a call from home',
   'room.phone.quiet': 'The telephone is quiet: no new piece from the teacher.',
   'room.kiur': 'Kiur',
   // Kiur's question in the room (ft_1_32 rule 14): learn a song bar by bar, or tug one; a tug waits for the song to be learned
@@ -1719,6 +1720,15 @@ export const strings = {
   'teacherHome.plainHttp': 'Encrypted on home Wi-Fi. A paired phone is the parent.',
   // the manager's piece maker (ft_Y_19): its button in the errand manager and its own page (manager.*)
   'teacherHome.sheets': 'Sheets into pieces',
+  // the telephone's ring for a new errand (ft_Y_17.AC18): how long a ring, the pause, how many, and a try
+  'teacherHome.ring': 'Phone rings for errands from home',
+  'teacherHome.ring.seconds': 'Ring {n} s',
+  'teacherHome.ring.pause': 'Pause {n} s',
+  'teacherHome.ring.count': '{n} {n|ring|rings}',
+  'teacherHome.ring.try': 'Try',
+  'teacherHome.ring.open': 'Phone ring',
+  'teacherHome.ring.done': 'Done',
+  'teacherHome.ring.untilAnswered': 'Until answered',
   'manager.title': 'Sheets into pieces',
   'studio.title': 'Lesson studio',
   'studio.closed': "Open the studio from the teacher's register in Pianor: the academic hat, then Studio.",
