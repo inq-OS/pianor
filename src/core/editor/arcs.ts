@@ -15,13 +15,53 @@ function repeatsNext(piece: EditorPiece, ref: NoteRef): boolean {
 }
 
 /**
- * One press on the selected note: a tie or a slur on it goes (the tie first); otherwise, when the same key comes right after
- * it, it is tied (with the other keys of its chord that repeat, core_09.AC75), else slurred to the next note of its hand.
+ * One press on the selected note: every curve on it goes (`removeArc`, either end); otherwise, when the same key comes right
+ * after it, it is tied (with the other keys of its chord that repeat, core_09.AC75), else slurred to the next note of its hand.
  */
 export function toggleArc(piece: EditorPiece, ref: NoteRef): Edit {
-  if (chordTied(piece, ref)) return toggleTie(piece, ref);
-  if (slurHolds(piece, ref)) return removeSlur(piece, ref);
+  return curveOn(piece, ref) ? removeArc(piece, ref) : addArc(piece, ref);
+}
+
+/**
+ * A curve from the note onward: a tie to the same key right after it, else a slur to the next note of its hand. Refused
+ * while a tie leaves its chord or a slur holds it; a tie into it does not stop a curve onward (ft_1_02d.AC57).
+ */
+export function addArc(piece: EditorPiece, ref: NoteRef): Edit {
+  if (chordTied(piece, ref) || slurHolds(piece, ref)) return { ok: false, reason: 'slur-overlap' };
   return repeatsNext(piece, ref) ? toggleTie(piece, ref) : toggleSlur(piece, ref);
+}
+
+/** The ties into the note's chord: the heads of the chord before whose tie enters one of its keys. */
+function tiesInto(piece: EditorPiece, note: EditorNote): EditorNote[] {
+  const chord = piece.notes.filter((n) => n.hand === note.hand && n.bar === note.bar && n.start === note.start);
+  return piece.notes.filter((p) => p.tieNext && chord.includes(tieTargetOf(piece, p)!));
+}
+
+/** Whether a curve touches the note (ft_1_02d.AC57): a tie out of its chord or into it, or a slur over it. */
+export function curveOn(piece: EditorPiece, ref: NoteRef): boolean {
+  const note = findNote(piece, ref);
+  return !!note && (chordTied(piece, ref) || tiesInto(piece, note).length > 0 || slurHolds(piece, ref));
+}
+
+/**
+ * Takes away every curve on the note, from either end (ft_1_02d.AC57): the ties out of its chord and into it, and the slur
+ * over it. The notes stay. Refused when no curve touches it.
+ */
+export function removeArc(piece: EditorPiece, ref: NoteRef): Edit {
+  const note = findNote(piece, ref);
+  if (!note || !curveOn(piece, ref)) return { ok: false, reason: 'slur-none' };
+  let next = chordTied(piece, ref) ? toggleTie(piece, ref) : { ok: true as const, piece };
+  if (!next.ok) return next;
+  const into = new Set(tiesInto(next.piece, findNote(next.piece, ref)!));
+  if (into.size > 0) {
+    next = { ok: true, piece: { ...next.piece, notes: next.piece.notes.map((n) => {
+      if (!into.has(n)) return n;
+      const untied = { ...n };
+      delete untied.tieNext;
+      return untied;
+    }) } };
+  }
+  return slurHolds(next.piece, ref) ? removeSlur(next.piece, ref) : next;
 }
 
 /**

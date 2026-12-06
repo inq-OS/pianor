@@ -111,6 +111,7 @@ function sign(name: ItemSign): Parts {
     case 'natural': return staffSign('natural', 28, 20, 11);
     case 'tie': return tie(false);
     case 'tieTo': return tie(true);
+    case 'tieOff': return [...tie(false), line([pt(14, 36), pt(42, 6)], 3.6, INK)];
     case 'repeatStart': return repeat(false);
     case 'repeatEnd': return repeat(true);
     case 'repeat': return [...repeat(false, -10), ...repeat(true, 10)];

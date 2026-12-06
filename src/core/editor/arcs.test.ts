@@ -1,6 +1,6 @@
 // Covers core_09.AC13 and core_09.AC30 as one tool (ties and slurs merged into one item).
 import { describe, expect, it } from 'vitest';
-import { arcInto, toggleArc } from './arcs';
+import { arcInto, curveOn, removeArc, toggleArc } from './arcs';
 import { emptyPiece, type Edit, type EditorHand, type EditorNote, type EditorPiece, type NoteRef } from './model';
 import { slursOf } from './slurRules';
 import { toAbc } from './abc';
@@ -69,5 +69,21 @@ describe('one tool for ties and slurs (core_09.AC13, core_09.AC30)', () => {
     const across: EditorPiece = { ...piece, notes: [n('RH', 0, 1440, 'C'), n('RH', 1, 480, 'C')], repeats: [{ startBar: 1, endBar: 1 }] };
     const r = arcInto(across, at(1440, 'C'), { hand: 'RH', bar: 1, start: 480, step: 'C', octave: 4 });
     expect(r.ok && r.piece.notes.some((x) => x.tieNext)).toBe(false);
+  });
+
+  it('ft_1_02d.AC57 a curve is taken away from either of its notes, the notes kept', () => {
+    const tiedPiece = made(toggleArc(piece, at(0, 'C')));
+    // from the second note of the tie
+    expect(curveOn(tiedPiece, at(480, 'C'))).toBe(true);
+    const untied = made(removeArc(tiedPiece, at(480, 'C')));
+    expect(tied(untied)).toEqual([]);
+    expect(untied.notes).toHaveLength(4);
+    // a slur from its last note, and a press of the curve item there takes it away too
+    const slurred = made(arcInto(piece, at(480, 'C'), at(1440, 'G')));
+    expect(curveOn(slurred, at(1440, 'G'))).toBe(true);
+    expect(slursOf(made(toggleArc(slurred, at(1440, 'G'))))).toEqual([]);
+    // a note with no curve: nothing to take away
+    expect(curveOn(piece, at(960, 'E'))).toBe(false);
+    expect(removeArc(piece, at(960, 'E')).ok).toBe(false);
   });
 });

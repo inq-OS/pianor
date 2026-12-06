@@ -776,6 +776,8 @@ export const strings = {
   'editor.arc.menu': 'Ties and slurs',
   'editor.arc': 'Tie or slur',
   'editor.arc.tip': 'Ties to the same key next, else slurs to the next note; a second press takes it away',
+  'editor.arc.remove': 'Take the curve away',
+  'editor.arc.remove.tip': 'Takes the tie or slur away; the notes stay',
   'editor.arc.none': 'Select a note first.',
   'editor.arc.pick.button': 'Pick',
   'editor.arc.pick.tip': 'Ties or slurs the selected note to the note you click next',

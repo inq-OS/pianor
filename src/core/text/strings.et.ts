@@ -759,6 +759,8 @@ export const stringsEt: Record<StringKey, string> = {
   'editor.arc.menu': 'Pidekaared ja kaared',
   'editor.arc': 'Kaar',
   'editor.arc.tip': 'Sama heli järgmisena: pidekaar, muidu kaar järgmise noodini; teine vajutus eemaldab',
+  'editor.arc.remove': 'Eemalda kaar',
+  'editor.arc.remove.tip': 'Eemaldab pideme või legatokaare; noodid jäävad',
   'editor.arc.none': 'Vali enne noot.',
   'editor.arc.pick.button': 'Vali',
   'editor.arc.pick.tip': 'Seob valitud noodi sellega, millele klõpsad järgmisena',
