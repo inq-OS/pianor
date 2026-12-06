@@ -54,7 +54,21 @@ describe('createKeyboardInputs', () => {
     expect(sent.map((m) => m.data)).toEqual([[0x90, 60, 1], [0x80, 60, 0]]);
   });
 
-  it('dispose removes the on-screen keyboard and stops listening to the computer keyboard', () => {
+  it('ft_Y_06.AC12 lights the keys again when the keyboard is switched off and on, its output coming back after its keys', async () => {
+    const { created } = inputs(true);
+    await created.ready;
+    const device = created.virtualDevice!;
+    created.lights.setLitKeys([60]);
+    device.disconnect();
+    expect(created.lights.onDevice?.()).toBe(false);
+    device.output.sent.length = 0;
+    device.connect();
+    expect(created.lights.onDevice?.()).toBe(true);
+    expect(device.output.sent.map((m) => m.data)).toEqual([[0x90, 60, 1]]);
+    expect(created.keyboardOutput()).toBe(device.access.outputs.get('virtual-ez220-out'));
+  });
+
+    it('dispose removes the on-screen keyboard and stops listening to the computer keyboard', () => {
     const { created, parent, keyListeners } = inputs(false);
     created.dispose();
     expect(parent.children).toEqual([]);

@@ -1,5 +1,6 @@
 import { MicrophoneKeyboard, type OpenCapture } from './audio/mic/MicrophoneKeyboard';
-import type { KeyboardInput, KeyLightOutput, MicrophoneInput } from './keyboard';
+import { Emitter } from './emitter';
+import type { KeyboardInput, KeyLightOutput, MicrophoneInput, Unsubscribe } from './keyboard';
 import { bothKeyLights, MidiKeyLights } from './midi/MidiKeyLights';
 import { KNOWN_KEYBOARD_NAME, UNKNOWN_PROFILE, type KeyboardProfile } from './midi/keyboardProfiles';
 import { MidiUnavailableError, WebMidiKeyboard } from './midi/WebMidiKeyboard';
@@ -24,6 +25,8 @@ export interface KeyboardInputs {
   keyboardOutput(): MIDIOutput | null;
   /** The profile of the keyboard being played (ft_0_06.AC5), for the output only. Changes with the input like `keyboardOutput`. */
   keyboardProfile(): KeyboardProfile;
+  /** The keyboard being played, its output or its profile changed (plugged, unplugged, switched off and on): read them again. */
+  onKeyboardChange(listener: () => void): Unsubscribe;
   /** Resolves when the attempt to open MIDI has finished, whether or not it worked. Never rejects. */
   ready: Promise<void>;
   /** The microphone that hears an acoustic piano (ft_Y_25), off until the admin page's keyboard turns it on; null without one. */
@@ -67,9 +70,10 @@ export function createKeyboardInputs(options: CreateInputsOptions): KeyboardInpu
   if (microphone) composite.add(microphone);
 
   const deviceLights = new MidiKeyLights();
+  const keyboardChanges = new Emitter<void>();
   const inputs: KeyboardInputs = {
     keyboard: composite, lights: bothKeyLights(onScreen, deviceLights), onScreen, virtualDevice, midi: null, midiProblem: null, keyboardOutput: () => null,
-    keyboardProfile: () => UNKNOWN_PROFILE, microphone,
+    keyboardProfile: () => UNKNOWN_PROFILE, microphone, onKeyboardChange: (listener) => keyboardChanges.on(listener),
     ready: Promise.resolve(), hold: (held) => composite.setHeld(held),
     dispose: () => {
       deviceLights.setLitKeys([]);
@@ -86,9 +90,14 @@ export function createKeyboardInputs(options: CreateInputsOptions): KeyboardInpu
     inputs.keyboardProfile = () => midi.profile();
     composite.add(midi);
     // the real keys light on the keyboard being played, and go dark when it goes or another takes its place
-    const follow = () => deviceLights.attach(midi.output(), midi.profile());
+    const follow = () => {
+      deviceLights.attach(midi.output(), midi.profile());
+      keyboardChanges.emit();
+    };
     follow();
     midi.onStatus(follow);
+    // a keyboard switched on again announces its output after its keys, with the status already connected
+    midi.onOutput(follow);
   }).catch(
     (error: unknown) => {
       inputs.midiProblem = error instanceof MidiUnavailableError ? error.reason : 'failed';
