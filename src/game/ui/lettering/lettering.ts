@@ -8,8 +8,9 @@ import { hasLetteringGlyph, letteringGlyph, SPACE, X_HEIGHT, type Hand, type Pt,
  *
  * Two sets of one lettering, both broad-pen hands in the manner of the 1991 game's hand lettering:
  * - `front`, the page seen face on: a round upright uncial, as on the 1991 game's drawer labels, for book titles;
- * - `angled`, names written on the shared scroll, which rolls about 13 degrees: a spiky italic, as on its island
- *   scrolls, the line rising `SETS.angled.turn` degrees and the letters leaning `SETS.angled.lean` on it.
+ * - `angled`, names written on the shared scroll: a spiky italic, as on its island scrolls, the line rising
+ *   `SETS.angled.turn` degrees with the scroll's lines (`PARCHMENT_SCROLL_TURN`, measured on the painted sheet), the
+ *   letters leaning `SETS.angled.lean` on it and spread `SETS.angled.tracking` apart.
  */
 
 export type LetteringSet = 'front' | 'angled';
@@ -27,10 +28,13 @@ export interface Pen {
   readonly tip?: number;
 }
 
-/** Each set's hand and pen, its lean, and how much the hand lets each letter wander off the line. */
-export const SETS: Readonly<Record<LetteringSet, { hand: Hand; pen: Pen; lean: number; turn: number; wander: number }>> = {
-  front: { hand: 'uncial', pen: { width: 1.45, thickness: 0.16, angle: 22, taper: 0.7 }, lean: 0, turn: 0, wander: 0.25 },
-  angled: { hand: 'italic', pen: { width: 1.55, thickness: 0.16, angle: 32, taper: 1.1 }, lean: 28, turn: 13, wander: 0.6 },
+/**
+ * Each set's hand and pen, its lean, how many degrees its line rises, how much the hand lets each letter wander off the
+ * line, and the room added after each letter (`tracking`, in units: `X_HEIGHT` is 5), so names spread on a line with room.
+ */
+export const SETS: Readonly<Record<LetteringSet, { hand: Hand; pen: Pen; lean: number; turn: number; wander: number; tracking: number }>> = {
+  front: { hand: 'uncial', pen: { width: 1.45, thickness: 0.16, angle: 22, taper: 0.7 }, lean: 0, turn: 0, wander: 0.25, tracking: 0 },
+  angled: { hand: 'italic', pen: { width: 1.55, thickness: 0.16, angle: 32, taper: 1.1 }, lean: 28, turn: 8, wander: 0.6, tracking: 2 },
 };
 
 /**
@@ -100,14 +104,15 @@ export function sized(text: string, caps: boolean): { ch: string; size: number }
 
 /** How far the pen moves for `text` in `set`, in units (multiply by `xHeight / X_HEIGHT` for pixels on the line). */
 export function letteringAdvance(text: string, set: LetteringSet = 'angled', caps = false): number {
+  const { tracking } = SETS[set];
   let x = 0;
-  for (const { ch, size } of sized(text, caps)) x += size * (ch === ' ' ? SPACE : (letteringGlyph(ch, SETS[set].hand)?.advance ?? SPACE));
+  for (const { ch, size } of sized(text, caps)) x += size * (ch === ' ' ? SPACE : (letteringGlyph(ch, SETS[set].hand)?.advance ?? SPACE)) + tracking;
   return x;
 }
 
 /** The strokes of `text` in `set`, placed along the line. */
 function placed(text: string, set: LetteringSet, caps = false): Stroke[] {
-  const { hand, wander } = SETS[set];
+  const { hand, wander, tracking } = SETS[set];
   const out: Stroke[] = [];
   let x = 0,
     i = 0;
@@ -118,7 +123,7 @@ function placed(text: string, set: LetteringSet, caps = false): Stroke[] {
       k = size * (1 + (hash(i * 131 + 17) - 0.5) * wander * 0.17);
     i++;
     if (glyph) for (const s of glyph.strokes) out.push({ ...s, pts: s.pts.map(([px, py]) => [px * k + x, py * k + dy] as Pt) });
-    x += size * (ch === ' ' ? SPACE : (glyph?.advance ?? SPACE));
+    x += size * (ch === ' ' ? SPACE : (glyph?.advance ?? SPACE)) + tracking;
   }
   return out;
 }

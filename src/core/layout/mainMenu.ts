@@ -25,12 +25,12 @@ export const MAIN_MENU = {
    * A line of the list: a player's name, or the outlined free place; `margin` is the room the button keeps round its name.
    * The line holds the longest name the name box takes in its widest letters whole, never cut (`nameFit.test.ts`).
    */
-  line: { w: 80, h: 12, margin: 8 },
+  line: { w: 80, h: 13, margin: 8 },
   /**
    * The row of pictures at the sheet's head: its height, the parchment between it and the first line (a flourish is drawn
    * there), and the width of the piano (a keyboard of five keys), the academic hat (d145) and the gear.
    */
-  tools: { gap: 3, h: 14, piano: 32, hat: 16, gear: 20 },
+  tools: { gap: 5, h: 14, piano: 32, hat: 16, gear: 20 },
   /** The curled foot of the scroll under the last line. */
   foot: 5,
 } as const;

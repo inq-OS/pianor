@@ -160,9 +160,9 @@ test.describe('main menu (ft_1_07.AC2)', () => {
       type Text = { lettering?: boolean; sharpText?: boolean; visible: boolean; text: string; x: number; y: number; letterBox: Box };
       type Button = { objects: unknown[]; rect: { x: number; y: number; width: number; height: number } };
       const scene = window.__game.scene.getScene('profiles') as unknown as { root: { list: Text[] }; buttons: Button[] };
-      // the pictures at the sheet's head (the piano, the hat, the gear) are 14 cells tall, a line 12 and as wide as the sheet's lines
+      // the pictures at the sheet's head (the piano, the hat, the gear) are 14 cells tall, a line 13 and as wide as the sheet's lines
       const head = Math.max(...scene.buttons.filter((b) => b.rect.height === 14).map((b) => b.rect.y + b.rect.height));
-      const lines = scene.buttons.filter((b) => b.rect.height === 12 && b.rect.width === 80);
+      const lines = scene.buttons.filter((b) => b.rect.height === 13 && b.rect.width === 80);
       const foot = Math.max(...lines.map((b) => b.rect.y + b.rect.height));
       return scene.root.list.filter((o) => o.sharpText === true && o.visible).map((o) => {
         const line = lines.find((b) => b.objects.includes(o));

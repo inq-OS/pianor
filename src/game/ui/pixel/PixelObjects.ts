@@ -252,6 +252,12 @@ export interface PixelButtonOptions {
    * Its label shows in a bubble above it after the pointer rests on it, and at once while it has the keyboard focus.
    */
   picture?: Bitmap;
+  /**
+   * A line on a slanted sheet (the menu scroll's): how many art pixels the box rises from its left end to its right. It
+   * is then pressed on that slanted box, not the upright one, so lines rising side by side never take each other's press,
+   * and its focus ring leans with it.
+   */
+  rise?: number;
   /** The least row its name bubble starts at above it (`tooltipBox`'s `top`): under the corner buttons' strip (ft_1_20). */
   tooltipTop?: number;
   /**
@@ -267,6 +273,18 @@ export interface PixelButtonOptions {
 
 /** Space between a button's frame and its icon, and between the icon and the label, in art pixels. */
 const ICON_PAD = 3;
+
+/** `bitmap` leaned with a slanted line (`PixelButtonOptions.rise`): each column raised by the rise up to it across `width`
+ * from the box's left side (`FOCUS_RING` in), sides upright, the picture taller by `rise`. */
+function leaning(bitmap: Bitmap, rise: number, width: number): Bitmap {
+  if (rise === 0) return bitmap;
+  const out = createBitmap(bitmap.width, bitmap.height + rise);
+  for (let x = 0; x < bitmap.width; x++) {
+    const lift = Math.max(0, Math.min(rise, Math.round(((x - FOCUS_RING) * rise) / width)));
+    for (let y = 0; y < bitmap.height; y++) out.pixels[(y + rise - lift) * out.width + x] = bitmap.pixels[y * bitmap.width + x]!;
+  }
+  return out;
+}
 
 /** A tappable panel with a label. Fires on release, so the tap that started a new scene cannot press a button there. */
 export class PixelButton {
@@ -328,7 +346,9 @@ export class PixelButton {
     this.layout();
 
     // A disabled button takes no press and no hover look; its tooltip still explains why it is off (when it has one).
-    if (over > 0) this.panel.setInteractive({ hitArea: new Phaser.Geom.Rectangle(over, over, width, height), hitAreaCallback: Phaser.Geom.Rectangle.Contains, useHandCursor: !this.disabled });
+    const rise = options.rise ?? 0;
+    if (rise !== 0) this.panel.setInteractive({ hitArea: new Phaser.Geom.Polygon([0, 0, width, -rise, width, height - rise, 0, height]), hitAreaCallback: Phaser.Geom.Polygon.Contains, useHandCursor: !this.disabled });
+    else if (over > 0) this.panel.setInteractive({ hitArea: new Phaser.Geom.Rectangle(over, over, width, height), hitAreaCallback: Phaser.Geom.Rectangle.Contains, useHandCursor: !this.disabled });
     else this.panel.setInteractive({ useHandCursor: !this.disabled });
     this.panel.on('pointerover', (pointer: Phaser.Input.Pointer) => {
       // the press that began here and slid off shows pressed again when it comes back, as its release here fires it
@@ -432,7 +452,10 @@ export class PixelButton {
     }
     const { x, y, width, height } = this.box;
     const over = this.overhang();
-    this.ring = this.isBubble() ? new PixelImage(this.panel.scene, x - over - 2, y - over - 2, optionFocus(width + 2 * over)) : new PixelImage(this.panel.scene, x - FOCUS_RING, y - FOCUS_RING, focusRingBitmap(width, height));
+    const rise = Math.round(this.options.rise ?? 0);
+    this.ring = this.isBubble()
+      ? new PixelImage(this.panel.scene, x - over - 2, y - over - 2, optionFocus(width + 2 * over))
+      : new PixelImage(this.panel.scene, x - FOCUS_RING, y - FOCUS_RING - rise, leaning(focusRingBitmap(width, height), rise, width));
     this.panel.parentContainer?.add(this.ring);
     // a picture (or a button of only its icon, as the settings' choices) has no label on it: the keyboard shows its name at once
     if (this.unlabelled()) {
@@ -506,7 +529,9 @@ export class PixelButton {
     const m = this.panel.getWorldTransformMatrix();
     const width = this.box.width * Math.abs(m.scaleX);
     const height = this.box.height * Math.abs(m.scaleY);
-    return { x: m.tx + width / 2, y: m.ty + height / 2 };
+    // a line on a slanted sheet (`rise`) is pressed on its slanted box: the middle of that, half its rise over the upright one's
+    const rise = (this.options.rise ?? 0) * Math.abs(m.scaleY);
+    return { x: m.tx + width / 2, y: m.ty + (height - rise) / 2 };
   }
 
   /** The button's rectangle on the screen, in pixels. */
