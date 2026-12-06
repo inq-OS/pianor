@@ -1,6 +1,6 @@
 // Covers ft_1_20 (actions in a bubble, a pinned strip and a backpack, d282).
 import { describe, expect, it } from 'vitest';
-import { BUBBLE_SLOTS, PLATE_REACH, SAUSAGE_REACH, SLIDER_CELLS, PIN_COLUMNS, sliderArc, sliderFraction, sliderPoint, sliderStep, PINCH_SLIDE, PIN_ROWS, TAP_SLIP, TWO_FINGER_TOGETHER_MS, bubbleLayout, bubblePage, bubbleTooltipBox, cellSpan, keyBadgeBox, pinFlow, pinRows, twoFingerTap, twoFingersSlid, wheelChoice } from './bubble';
+import { BUBBLE_SLOTS, PLATE_REACH, SAUSAGE_REACH, SLIDER_CELLS, PIN_COLUMNS, sliderArc, sliderFraction, sliderPoint, sliderStep, PINCH_SLIDE, PIN_ROWS, TAP_SLIP, TWO_FINGER_TOGETHER_MS, bubbleLayout, bubblePage, bubbleTooltipBox, cellSpan, crosshairLines, keyBadgeBox, pinFlow, pinRows, twoFingerTap, twoFingersSlid, wheelChoice } from './bubble';
 import { rectBottom, rectRight, type Rect } from './rect';
 
 const SCREEN = { w: 320, h: 180 };
@@ -350,21 +350,24 @@ describe('an option\'s name on the bubble (ft_1_20)', () => {
 });
 
 describe('a bubble opened on a thing it acts on', () => {
-  it('ft_1_02d.AC52 opens beside the thing, never over it, and stays on the screen', () => {
-    for (const x of [20, 100, 160, 300]) {
-      const note = { x, y: 80, w: 4, h: 4 };
-      const b = bubbleLayout({ at: { x: x + 2, y: 82 }, options: BUBBLE_SLOTS, screen: SCREEN, beside: note });
-      expect(overlap(b.area, note)).toBe(false);
+  it('ft_1_02d.AC52 centres on the thing, in its hollow centre where no option lies, wherever the screen has room', () => {
+    for (const x of [60, 100, 160, 250]) {
+      const b = bubbleLayout({ at: { x, y: 82 }, options: BUBBLE_SLOTS, screen: SCREEN });
+      expect(b.centre).toEqual({ x, y: 82 });
       expect(inside(b.area)).toBe(true);
-      // level with it, so the hand moves sideways only
-      expect(b.centre.y).toBe(82);
+      for (const r of b.options) expect(overlap(r, { x: x - 2, y: 80, w: 4, h: 4 })).toBe(false);
     }
   });
+});
 
-  it('ft_1_02d.AC52 opens on the right of the thing where there is room, on its left otherwise', () => {
-    const note = { x: 100, y: 80, w: 4, h: 4 };
-    expect(bubbleLayout({ at: { x: 102, y: 82 }, options: BUBBLE_SLOTS, screen: SCREEN, beside: note }).centre.x).toBeGreaterThan(104);
-    const late = { x: 290, y: 80, w: 4, h: 4 };
-    expect(bubbleLayout({ at: { x: 292, y: 82 }, options: BUBBLE_SLOTS, screen: SCREEN, beside: late }).centre.x).toBeLessThan(290);
+describe('the bubble\'s centre (ft_1_20.AC29)', () => {
+  it('ft_1_20.AC29 is a hollow crosshair: nothing near its middle, so the note under it shows, and all of it inside the ring\'s hollow', () => {
+    const { ring, clear, ticks } = crosshairLines();
+    expect(clear).toBeGreaterThanOrEqual(5);
+    expect(ticks).toHaveLength(4);
+    for (const t of ticks) for (const p of [t.from, t.to]) expect(Math.hypot(p.x, p.y)).toBeGreaterThanOrEqual(clear);
+    // inside the hollow the options leave round the centre
+    const layout = bubbleLayout({ at: { x: 160, y: 90 }, options: BUBBLE_SLOTS, screen: SCREEN });
+    for (const r of layout.options) expect(Math.hypot(r.x + r.w / 2 - 160, r.y + r.h / 2 - 90) - r.w / 2).toBeGreaterThan(ring);
   });
 });

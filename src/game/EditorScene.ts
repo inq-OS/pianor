@@ -41,7 +41,7 @@ import { chordLabel, loadChordContent } from '../core/trainer/chordTrainer';
 import {
   BARS_DEFAULT, BPM_MAX, soundingMidi, EDITOR_LENGTHS, cycleLength, emptyPiece, findNote, lengthen, lengthenRest, lengthsFor, stepChord, placeNote, placeRest, placedRests, removeNote, removeRest, setAlter, nextAlter, longestFit, setDynamic, nextDynamic, setBeats, setPickup, onBothStaves, setKey, setFinger, bpmOf, setBpm, stepBpm, setLength, setTitle, shorten, shortenRest, stepBars,
   type Edit, type EditorHand, type EditorLength, type EditorPiece, type NoteRef, type RestRef,
-  midiOf, keyAlterOf,
+  midiOf,
 } from '../core/editor/model';
 import type { Alter } from '../core/chart/key';
 import { DYNAMICS, type Dynamic } from '../core/chart/dynamics';
@@ -49,7 +49,6 @@ import { row } from '../core/layout/row';
 import { SHEET } from '../core/layout/sheet';
 import type { StaffLayout } from '../core/layout/staff';
 import { fitsLabel, problemLabel } from '../core/text/labels';
-import { pitchSign } from '../core/text/noteName';
 import { nextFixBar } from '../manager/fix';
 import { strings, t, type StringKey } from '../core/text/strings';
 import { contextOf } from './context';
@@ -3504,42 +3503,22 @@ export class EditorScene extends PixelScene {
     return !this.meterModal();
   }
 
-  /** A bubble on a note or a placed rest opens beside it, so what it acts on stays in view (ft_1_02d.AC52). */
-  protected override bubbleBeside(at: { x: number; y: number }): Rect | null {
-    const hit = this.hit({ x: this.root.x + at.x * this.px.scale, y: this.root.y + at.y * this.px.scale });
-    if (!this.layout || !this.chart || !hit) return null;
-    const S = this.layout.staffSpace;
-    let box: { x: number; y: number; rx: number; ry: number } | null = null;
-    if (hit.kind === 'note') {
-      const head = this.layout.notes.find((n) => n.index === hit.noteIndex);
-      // the head and a head's width round it
-      if (head) box = { x: head.x, y: head.y, rx: 2 * head.headRx, ry: head.headRy };
-    } else if (hit.kind === 'place' && this.restAt({ hand: this.handOf(hit.trackId), bar: hit.bar, start: hit.start })) {
-      // a rest stands round the staff's middle line
-      const middle = pointOf(this.layout, this.chart, { bar: hit.bar, start: hit.start, staff: hit.staff, position: 4 });
-      if (middle) box = { x: middle.x, y: middle.y, rx: S, ry: 1.5 * S };
-    }
-    if (!box) return null;
-    const scale = this.px.scale;
-    const x1 = (this.staffLeft + box.x - box.rx - this.root.x) / scale;
-    const y1 = (this.staffTop + box.y - box.ry - this.root.y) / scale;
-    return { x: Math.floor(x1), y: Math.floor(y1), w: Math.ceil((2 * box.rx) / scale), h: Math.ceil((2 * box.ry) / scale) };
-  }
-
   /**
-   * What the bubble acts on, in its centre (ft_1_20.AC29): the selected note's name ("F♯4"), the selected bars ("3–5"), or
-   * the pitch of the empty place pressed, where a note would go. Read after `bubbleOptions`, which selected it.
+   * A bubble on a note, a placed rest or an empty place centres on it, so the thing itself lies in the crosshair
+   * (ft_1_02d.AC52, ft_1_20.AC29): a note's head, a rest round the staff's middle line, the spot where a note would go.
    */
-  protected override bubbleTarget(at: { x: number; y: number } | null): string | null {
-    const naming = contextOf(this).profiles.noteNaming;
-    const note = this.selected ? findNote(this.piece, this.selected) : undefined;
-    if (note) return pitchSign({ step: note.step, alter: note.alter, octave: note.octave }, naming);
-    const sel = this.barSel;
-    if (sel) return sel.from === sel.to ? `${sel.from + 1}` : `${sel.from + 1}–${sel.to + 1}`;
-    const hit = at ? this.hit({ x: this.root.x + at.x * this.px.scale, y: this.root.y + at.y * this.px.scale }) : null;
-    if (hit?.kind !== 'place') return null;
-    if (this.restAt({ hand: this.handOf(hit.trackId), bar: hit.bar, start: hit.start })) return null;
-    return pitchSign({ step: hit.step, alter: keyAlterOf(this.piece, hit.step), octave: hit.octave }, naming);
+  protected override bubbleAim(at: { x: number; y: number }): { x: number; y: number } {
+    const hit = this.hit({ x: this.root.x + at.x * this.px.scale, y: this.root.y + at.y * this.px.scale });
+    if (!this.layout || !this.chart || !hit) return at;
+    let point: { x: number; y: number } | null = null;
+    if (hit.kind === 'note') point = this.layout.notes.find((n) => n.index === hit.noteIndex) ?? null;
+    else if (hit.kind === 'place') {
+      const rest = this.restAt({ hand: this.handOf(hit.trackId), bar: hit.bar, start: hit.start });
+      point = pointOf(this.layout, this.chart, rest ? { bar: hit.bar, start: hit.start, staff: hit.staff, position: 4 } : hit);
+    }
+    if (!point) return at;
+    const scale = this.px.scale;
+    return { x: (this.staffLeft + point.x - this.root.x) / scale, y: (this.staffTop + point.y - this.root.y) / scale };
   }
 
   protected override bubbleOptions(at: { x: number; y: number } | null): (ToolbarItem | null)[] | null {
