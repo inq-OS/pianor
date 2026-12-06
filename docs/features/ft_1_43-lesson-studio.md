@@ -47,4 +47,5 @@ AX-0: the studio's measure is how fast a teacher turns an idea into something th
 
 ## TODO
 
-- TODO(R3): slice 0, previews and the ergonomics review, before any code.
+- NEEDS-HUMAN: slice 0's previews (start, the lessons desk two ways, variants, plans, give, live; reviewed for ergonomics) are shown: is the lessons desk a form of blocks (A) or edited on a picture of the student's lesson screen (B, recommended)?
+- TODO(R3): slice 1 waits on that answer; the studio document it writes is built (core_17 slice 3).

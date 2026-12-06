@@ -1,0 +1,55 @@
+// Covers core_17 rule 5, rule 9.
+import { describe, expect, it } from 'vitest';
+import halfStep from '../../../content/lessons/half-step.json';
+import { lessonSourceSchema, type LessonSource } from '../lessons/source';
+import { copyShippedLesson, emptyStudio, newLesson, saveLesson, studioLesson } from './studio';
+
+const shipped = lessonSourceSchema.parse(halfStep);
+const words = (key: string) => `words of ${key}`;
+
+describe('the studio document (core_17 slice 3)', () => {
+  it('core_17 rule 9: a copy of a shipped lesson is a master of its own, naming the lesson and version it came from, in the teacher\'s words', () => {
+    const studio = copyShippedLesson(emptyStudio(), shipped, words);
+    expect(studio.lessons).toHaveLength(1);
+    const [copy] = studio.lessons;
+    expect(copy!.from).toEqual({ lesson: 'half-step', version: shipped.version });
+    expect(copy!.source.id).not.toBe('half-step');
+    expect(copy!.source.version).toBe(1);
+    const said = copy!.source.steps.flatMap((s) => s.blocks).filter((b) => b.type === 'say').map((b) => b.text);
+    expect(said.length).toBeGreaterThan(0);
+    // a string key of a shipped lesson becomes words the teacher can change (never a key in the teacher's own lesson)
+    for (const text of said) expect(text.startsWith('words of lessons.')).toBe(true);
+    // the steps and their notes are the shipped lesson's
+    expect(copy!.source.steps.map((s) => s.kind)).toEqual(shipped.steps.map((s) => s.kind));
+  });
+
+  it('core_17 rule 9: a second copy of the same lesson gets an id of its own', () => {
+    const twice = copyShippedLesson(copyShippedLesson(emptyStudio(), shipped, words), shipped, words);
+    const ids = twice.lessons.map((l) => l.source.id);
+    expect(new Set(ids).size).toBe(2);
+  });
+
+  it('core_17 rule 5: each save of a master is a new version; the document itself is never changed in place', () => {
+    const studio = newLesson(emptyStudio(), 'C1');
+    const id = studio.lessons[0]!.source.id;
+    const before = structuredClone(studio);
+    const edited: LessonSource = { ...studio.lessons[0]!.source, steps: [{ kind: 'show', blocks: [{ type: 'keys', notes: [60] }] }] };
+    const saved = saveLesson(studio, edited);
+    expect(studio).toEqual(before);
+    expect(studioLesson(saved, id)!.source.version).toBe(2);
+    expect(studioLesson(saved, id)!.source.steps[0]!.blocks).toEqual([{ type: 'keys', notes: [60] }]);
+  });
+
+  it('a new lesson starts as one Show step on its topic, and passes the lesson format', () => {
+    const studio = newLesson(emptyStudio(), 'C1');
+    const lesson = studio.lessons[0]!.source;
+    expect(lesson.topic).toBe('C1');
+    expect(lesson.steps.map((s) => s.kind)).toEqual(['show']);
+    expect(lessonSourceSchema.safeParse(lesson).success).toBe(true);
+  });
+
+  it('a save of a lesson the document does not hold is refused', () => {
+    const studio = emptyStudio();
+    expect(() => saveLesson(studio, shipped)).toThrow(/half-step/);
+  });
+});
