@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import halfStep from '../../../content/lessons/half-step.json';
 import { lessonSourceSchema, type LessonSource } from '../lessons/source';
-import { copyShippedLesson, emptyStudio, newLesson, saveLesson, studioLesson } from './studio';
+import { copyShippedLesson, draftLesson, emptyStudio, newLesson, saveLesson, studioLesson } from './studio';
 
 const shipped = lessonSourceSchema.parse(halfStep);
 const words = (key: string) => `words of ${key}`;
@@ -40,12 +40,20 @@ describe('the studio document (core_17 slice 3)', () => {
     expect(studioLesson(saved, id)!.source.steps[0]!.blocks).toEqual([{ type: 'keys', notes: [60] }]);
   });
 
-  it('a new lesson starts as one Show step on its topic, and passes the lesson format', () => {
+  it('core_17 rule 7: a new lesson starts as the six steps of the default template on its topic, and passes the lesson format', () => {
     const studio = newLesson(emptyStudio(), 'C1');
     const lesson = studio.lessons[0]!.source;
     expect(lesson.topic).toBe('C1');
-    expect(lesson.steps.map((s) => s.kind)).toEqual(['show']);
+    expect(lesson.steps.map((s) => s.kind)).toEqual(['show', 'copy', 'pitfall', 'try', 'playAlong', 'check']);
     expect(lessonSourceSchema.safeParse(lesson).success).toBe(true);
+  });
+
+  it('a draft keeps the lesson\'s version while the teacher writes; leaving it saves the next version', () => {
+    const studio = newLesson(emptyStudio(), 'C1');
+    const lesson = studio.lessons[0]!.source;
+    const drafted = draftLesson(studio, { ...lesson, needs: ['A1'] });
+    expect(drafted.lessons[0]!.source).toMatchObject({ version: 1, needs: ['A1'] });
+    expect(saveLesson(drafted, drafted.lessons[0]!.source).lessons[0]!.source.version).toBe(2);
   });
 
   it('a save of a lesson the document does not hold is refused', () => {

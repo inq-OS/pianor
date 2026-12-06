@@ -4,7 +4,9 @@ import type { Medal, PieceStatus, StatusColour } from '../core/curriculum/play';
 import { clipToWidth } from '../core/text/clip';
 import type { Curriculum, CurriculumPiece } from '../core/curriculum/curriculum';
 import { pieceTitle } from '../core/text/pieceTitle';
+import { language } from '../core/text/language';
 import { t } from '../core/text/strings';
+import { markStudioOpen } from '../studio/gate';
 import { EMPTY_PRACTICE_LOG } from '../core/progression';
 import { dayString } from '../io/teacher/teacherDesk';
 import { teacherStatuses } from './teacher/teacherStatuses';
@@ -119,6 +121,10 @@ export class TeacherScene extends PixelScene {
     const book = this.register();
     const { left } = book;
     let below = this.drawPlayers(this.registerTitle(left, book.top, t('teacher.title')), left);
+    // the lesson studio, for every player at once, at the head of the right page (the toolbar holds the player's pages, ft_1_43 rule 2)
+    const studio = t('teacher.studio');
+    const studioWidth = this.textWidth(studio) + 12;
+    this.button({ x: book.right.x + book.right.w - studioWidth / 2, y: book.top + 6, width: studioWidth, height: REGISTER.row - 2, look: 'ink', inkBox: true, label: studio, labelWidth: studioWidth - 6, onClick: () => this.openStudio() });
     below = this.drawGiving(below, left);
     if (this.failed) this.label(left.x, below, t('admin.failed'), C.dim, { maxWidth: left.w });
     const { statuses, curriculum } = this;
@@ -230,6 +236,12 @@ export class TeacherScene extends PixelScene {
     const at = { piece: book.left.x + DOT.cells, deadline: book.left.x + book.left.w - widest('deadline'), end: book.right.x + placed.end, rules } as Record<Column, number> & { end: number; rules: number[] };
     MARKS.forEach((key, i) => { at[key] = xs[i]!; });
     return at;
+  }
+
+  /** The lesson studio in a new tab of this browser, marked as opened through the teacher's gate (ft_1_43.AC1; the new tab copies the mark). */
+  private openStudio(): void {
+    markStudioOpen(sessionStorage, Date.now());
+    window.open(`${new URL('studio.html', contextOf(this).flags.pageBase).href}?lang=${language()}`, '_blank');
   }
 
   /** Adding a piece (ft_1_26.AC3), her own password, and the lock (ft_1_07.AC8's lock, for her screen): the lock closes it and returns to the main menu. */
