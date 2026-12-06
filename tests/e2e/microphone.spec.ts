@@ -58,7 +58,9 @@ test.describe('an acoustic piano through the microphone (ft_Y_25)', () => {
     const heard: string[] = [];
     await page.exposeFunction('__heardKey', (line: string) => { heard.push(line); });
     await page.evaluate(() => (window.__game.registry.get('context') as { keyboard: { onNote(l: (e: { kind: string; midi: number; source: string }) => void): void } })
-      .keyboard.onNote((e) => void (window as unknown as { __heardKey(l: string): void }).__heardKey(`${e.source} ${e.kind} ${e.midi}`)));
+      .keyboard.onNote((e) => {
+        (window as unknown as { __heardKey(l: string): void }).__heardKey(`${e.source} ${e.kind} ${e.midi}`);
+      }));
     expect(await microphoneState(page)).toBe('off');
 
     // the admin page's keyboard button: EZ-220 to acoustic piano, and the page says the microphone listens
