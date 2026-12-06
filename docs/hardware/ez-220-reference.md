@@ -23,9 +23,9 @@ Yamaha's manuals call MIDI note 60 **C3**; this project calls it **C4** (CLAUDE.
 | Fact | Value | Source | Status |
 |---|---|---|---|
 | Keys | 61, touch sensitive | OM p. 54 | per manual |
-| Range sent with Keyboard Octave 0 | MIDI 36 to 96 (C2 to C7 our names, C1 to C6 Yamaha's) | the game's virtual EZ-220 and the 61-key count | assumption (not printed in the manual) |
-| Keyboard Octave function | -2 to +2 octaves | OM p. 15 | per manual; whether it shifts the notes sent over USB is not documented |
-| Transpose | -12 to +12 semitones | OM p. 15, 30 | per manual; effect on notes sent over USB not documented |
+| Range sent with Keyboard Octave 0 | MIDI 36 to 96 (C2 to C7 our names, C1 to C6 Yamaha's) | the game's virtual EZ-220 and the 61-key count | **verified** (Live check, `docs/hardware-notes.md`) |
+| Keyboard Octave function | -2 to +2 octaves | OM p. 15 | per manual; it **shifts the notes sent over USB** (+1 sent C4 as 72), **verified** |
+| Transpose | -12 to +12 semitones | OM p. 15, 30 | per manual; it **shifts the notes sent over USB** (+1 sent C4 as 61), **verified** |
 | Touch sensitivity | 4 settings, default 2 | OM p. 31 | per manual |
 | Polyphony | 32 notes at most, shared with style and song playback | OM p. 45, 54 | per manual |
 | Sound set | 392 voices: 1 stereo grand piano, 361 XGlite voices, 17 XGlite option voices, 12 drum kits, 1 sound effect kit; GM and XGlite compatible | OM p. 54 | per manual |
@@ -91,10 +91,10 @@ From the MIDI implementation chart (MR p. 2). "Sends" means the keyboard transmi
 |---|---|---|---|
 | Hardware | every one of the 61 keys has its own light | OM p. 23 | per manual |
 | Lighting from the computer | a note received on **MIDI channel 0** (the manual's channel 1) lights the matching key; meant for practising along with song data whose melody is on that channel | OM p. 41 | **verified** (`docs/hardware-notes.md`) in Chrome 157 |
-| Other channels | not documented; the manual names that one channel only | | channel 1 is the plain piano (maintainer's check); others open |
+| Other channels | not documented; the manual names that one channel only | | channels 1 to 3 light nothing, **verified**; others open |
 | Does a lit note also sound | not documented | OM p. 41, MR note 1 | **at its velocity**: velocity 1 lights the key with no sound and velocity 0 lights nothing, **verified** by the maintainer (`docs/hardware-notes.md`); the game lights keys that way |
-| Light Guide switch | the [LIGHT ON/OFF] button turns the lights on and off; on by default | OM p. 9, 23 | per manual; whether it also blocks lights from the computer is not documented |
-| Velocity, duration | not documented (the light presumably follows note on and its matching velocity-0 note on) | | open; spike section 4 step 2 |
+| Light Guide switch | the [LIGHT ON/OFF] button turns the lights on and off; on by default | OM p. 9, 23 | per manual; it **also switches off the computer's lights** and on again, **verified** |
+| Velocity, duration | not documented | | the light stays from a note-on (velocity 1 or more) until a note-off or a velocity-0 note-on, **verified** |
 | Rest advice | Yamaha advises a ten-minute break after an hour of play with the lights on | OM p. 23 | per manual (product note, not a MIDI fact) |
 
 The keyboard's own lesson modes (Listen and Learn, Timing, Waiting; OM p. 24 and 25) work only on its built-in songs and are not controllable over MIDI per the documents. In its own lessons the left-hand part uses a fixed split at MIDI 59 (B3 our names) and the left-hand chord part one at MIDI 54 (OM p. 25). Nothing in pianor uses them.
@@ -191,7 +191,7 @@ Voices pianor is likely to use:
 | 152 | SFX Kit 2 | 126 | 0 | 2 |
 | 153 | Sound Effect Kit | 126 | 0 | 113 |
 
-**Channel 10.** Neither document says in words that channel 10 holds a drum kit, but the keyboard is GM compatible, and General MIDI puts drums on channel 10 after GM System On. Treat "drums on channel 10" as an assumption until spike section 11 step 1; a safer path is to select a kit on a free channel with the bank and program above.
+**Channel 10.** Neither document says in words that channel 10 holds a drum kit, but the keyboard is GM compatible, and General MIDI puts drums on channel 10 after GM System On. Drums on channel 10 (channel 9 counted from 0) are **verified** (notes 36 and 38 sounded as drums).
 
 ### Drum key map, Standard Kit 1
 
@@ -332,9 +332,8 @@ On the real keyboard, with `docs/hardware-test-checklist.md`:
 
 Done: channel 0 lights keys and velocity 1 lights them silently, CC 122 switches Local Control, presses go out on channel 0 (`docs/hardware-notes.md`).
 
-- Section 4: whether other channels light keys; what the Light Guide button does to lights from the computer.
-- Section 10: whether the clock the keyboard sends depends on its metronome or a style running; External Clock with a clock from the game.
-- Section 11: drums on channel 10 or on a channel set to a kit by bank and program; the sound effect voices; latency of sounds sent to the keyboard.
-- Not in any section yet: which of the two USB ports ("[0]" and "[1]") carries the keys; what the keyboard sends with Keyboard Octave or Transpose set; the drum rows marked "(?)" above, against OM p. 49.
+- Section 10: External Clock with a clock from the game (the keyboard's own clock runs at its tempo all the time, verified).
+- Section 11: the sound effect voices; latency of sounds sent to the keyboard.
+- Not in any section yet: which of the two USB ports ("[0]" and "[1]") carries the keys; the drum rows marked "(?)" above, against OM p. 49.
 
 - IDEA(Later): a research pass found three pieces of the EZ-220 support worth giving upstream to the open projects they came from or would help; the rest is not worth it now. Pick them up when the hardware spike (ft_0_01) has confirmed them.

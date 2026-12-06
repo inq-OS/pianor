@@ -55,7 +55,21 @@ What this settles (read from the numbers above):
 - **Browser delivery delay, median 28 ms:** a message reaches the page about 28 ms after its own MIDI timestamp. The game judges on the timestamp (`MIDIMessageEvent.timeStamp`, mapped to the audio clock in `src/io/midi/WebMidiKeyboard.ts`), so this delay does not count against the student; code that used the arrival time instead would add it.
 - **Tap test: steady inside a run (spread 8 to 15 ms), not between runs (median 77 to 129 ms).** The number is everything between "the browser schedules the click" and "the key's timestamp": the computer's audio output delay (Chrome reported about 40 ms in an earlier browser-pane check, d016, not on this laptop), the person's anticipation and reaction, and the USB-MIDI path. It cannot be split into those parts from this test.
 
-Not done in this run: the lowest and highest keys (C2, C7), the sustain pedal (section 2 step 4), switching the keyboard off and on with the page open (section 3 steps 2 and 3), section 4 steps 2 and 3, the other browser (section 7, Edge), the recordings for replay fixtures (section 8), the keyboard's metronome (section 10), sounds from the computer (section 11, needs human).
+Not done in this run (the keys at both ends, the pedal, section 4 and the drums since done in the Live check): switching the keyboard off and on with the page open (section 3 steps 2 and 3), the other browser (section 7, Edge), the recordings for replay fixtures (section 8), the keyboard's metronome (section 10), sounds from the computer (section 11, needs human).
+
+### Live check with an agent
+
+The maintainer at the keyboard (Windows, Brave with Web MIDI, port "Digital Keyboard"), an agent sending and logging raw MIDI from the game's page. Channels count from 0.
+
+- **Key lights:** only channel 0 lights keys. On channel 0 a note-on at **velocity 1 lights the key with no sound**, at 64 it lights and sounds, at **0 it is a release and lights nothing**. A note-off (0x80) or a note-on at velocity 0 darkens a lit key. Channels 1, 2 and 3 light nothing.
+- **Light Guide button:** it turns the computer's lights off, and on again (a lit key comes back).
+- **Voices:** channel 1 plays piano; channels 2 and 3 play an organ-like voice. Bank 0/112, program 0 on channel 1 plays piano (the game's voice choice works).
+- **Drums:** channel 9 (General MIDI's "channel 10") plays drums: notes 36 and 38 gave two drum sounds.
+- **Range:** the lowest key sends MIDI 36, the highest 96.
+- **Velocity:** 7 (softest) to 119 (hardest) at the default Touch setting.
+- **Sustain pedal:** sent over USB as CC 64, 127 down and 0 up.
+- **Transpose and Keyboard Octave shift the notes sent:** Transpose +1 sent middle C as 61, Octave +1 as 72.
+- **Clock:** the keyboard sends a MIDI clock all the time at its own tempo (112 BPM as found, 119 after setting 119), with no style or metronome started.
 
 ### First check
 
@@ -84,17 +98,18 @@ A **1920x1080** screen at **125%** display scaling, the common laptop setting on
 - The keys at the ends of the range (MIDI 36 and 96) arrive like the others (only MIDI 52 to 81 were played).
 - The sustain pedal (CC 64) arrives over USB (manual: yes; not tried).
 - Edge behaves like Chrome (not tried).
-- **Channel 1 lights no key**: it is the plain piano (the maintainer's check), but that its keys stay dark is not written down. The game's own notes go out on channel 1 when the admin screen's piano switch is on "EZ-220" (ft_0_07.AC4), so confirm it: with that setting, play a piece preview and check that the keys stay dark and the notes sound, and whether they come late. Needs human.
+- **Channel 1 sounds without lighting keys**: verified (Live check above). The game's own notes go out on channel 1 when the admin screen's piano switch is on "EZ-220" (ft_0_07.AC4), so confirm it: with that setting, play a piece preview and check that the keys stay dark and the notes sound, and whether they come late. Needs human.
 
 ## What the results mean for the design
 
+- **Transpose or Keyboard Octave left on makes right notes wrong.** The keyboard sends the shifted note, so a student who set Transpose +1 plays C and the game hears C#. TODO(R2): ft_0_06 decides how the game notices it (for example: every note wrong by the same interval) and what symbol says so.
 - **Key-light hints are silent (ft_Y_06).** The game lights a key as a note-on on channel 0 at velocity 1, so a hint never tells the answer by ear (AX-0). A note-off darkens it.
 - **Tempo mode needs latency calibration, and it may need it per session, not once per device (core_01 slice d).** The offset (77 to 129 ms) is larger than the provisional perfect window (60 ms either side, d038), so an uncalibrated Tempo mode would grade presses that sound on time as late. The four runs differ by up to 52 ms, more than the 10 ms the checklist calls steady, while each run is steady in itself; so a short tap-along before a Tempo session (or a re-check) fits the numbers better than one stored value. Window sizes stay provisional until slice d. Wait mode is not affected.
 - **Durations need no calibration** (core_01 slice f): press and release take the same path, confirmed by the matching press and release counts.
 
 ## Metronome of the keyboard (core_02): **open, unverified**
 
-Whether the EZ-220's own metronome can be switched, set or read over USB-MIDI is **not known**. Do not assume it. The questions (does a note, a system-exclusive message or the Start and Stop messages start it; does the keyboard send a MIDI clock) are in section 10 of `docs/hardware-test-checklist.md` and need a person with the keyboard. The run saw a MIDI clock all session long (26548 clocks), with the state of the keyboard's metronome not recorded, so the first question is half answered: the keyboard does send a clock over USB, but whether it follows its own metronome is still open. Yamaha's published MIDI data format is summarised in `docs/hardware/ez-220-reference.md` (per manual, unverified): the keyboard's metronome can only follow an external clock after External Clock is switched on at the keyboard, and no message to start it is documented. Until this is answered the browser click (Web Audio, on the audio clock) is the only metronome the game uses.
+The keyboard sends a MIDI clock at its own tempo all the time (verified, Live check). Whether its own metronome can be switched, set or read over USB-MIDI is **not known**. Do not assume it. The questions (does a note, a system-exclusive message or the Start and Stop messages start it; does the keyboard send a MIDI clock) are in section 10 of `docs/hardware-test-checklist.md` and need a person with the keyboard. The run saw a MIDI clock all session long (26548 clocks), with the state of the keyboard's metronome not recorded, so the first question is half answered: the keyboard does send a clock over USB, but whether it follows its own metronome is still open. Yamaha's published MIDI data format is summarised in `docs/hardware/ez-220-reference.md` (per manual, unverified): the keyboard's metronome can only follow an external clock after External Clock is switched on at the keyboard, and no message to start it is documented. Until this is answered the browser click (Web Audio, on the audio clock) is the only metronome the game uses.
 
 ## Latency numbers
 
