@@ -1,4 +1,5 @@
 import { setPlayers } from '../core/errands/errands';
+import { PAUSE_SECONDS, RING_COUNTS, RING_SECONDS, nextStep, ringNotes, type RingPattern } from '../core/errands/phoneRing';
 import { REGISTER } from '../core/layout/register';
 import { language } from '../core/text/language';
 import { t } from '../core/text/strings';
@@ -43,6 +44,8 @@ export class TeacherHomeScene extends TeacherPage {
   private key: string | null = null;
   /** The new code waits for the teacher's yes (it unpairs every phone). */
   private askingCode = false;
+  /** The telephone's ring is being set (ft_Y_17.AC18): its buttons take the page's lines instead of the helper's notes. */
+  private ringOpen = false;
   private fetched = false;
   /** The first ruled line under the title, which the right page's writing keeps to as well. */
   private firstRow = 0;
@@ -213,8 +216,42 @@ export class TeacherHomeScene extends TeacherPage {
     if (status) this.drawCode(right, status);
   }
 
+  /**
+   * How the room's telephone rings for errands from home (ft_Y_17.AC18): each button steps its number round (the count to
+   * ringing until answered, then on), and Try plays one ring of the set length here, so the power user hears it before a
+   * list is sent (d286).
+   */
+  private drawRing(lines: (text: string, color?: number, small?: boolean) => void, presses: (...buttons: { label: string; onClick: () => void }[]) => void): void {
+    const ring = contextOf(this).adminSettings.phoneRing;
+    lines(t('teacherHome.ring'), C.umberDark, true);
+    presses({ label: t('teacherHome.ring.seconds', { n: ring.ringSeconds }), onClick: () => void this.setRing({ ...ring, ringSeconds: nextStep(RING_SECONDS, ring.ringSeconds) }) });
+    presses({ label: t('teacherHome.ring.pause', { n: ring.pauseSeconds }), onClick: () => void this.setRing({ ...ring, pauseSeconds: nextStep(PAUSE_SECONDS, ring.pauseSeconds) }) });
+    presses({ label: ring.rings === 0 ? t('teacherHome.ring.untilAnswered') : t('teacherHome.ring.count', { n: ring.rings }), onClick: () => void this.setRing({ ...ring, rings: nextStep(RING_COUNTS, ring.rings) }) });
+    presses(
+      { label: t('teacherHome.ring.try'), onClick: () => { contextOf(this).soundEffects?.playNotes(ringNotes({ ...ring, rings: 1 })); } },
+      { label: t('teacherHome.ring.done'), onClick: () => { this.ringOpen = false; this.redraw(); } },
+    );
+  }
+
+  /** Keeps the telephone's new ring on this laptop (the device's admin settings) and shows it. */
+  private async setRing(phoneRing: RingPattern): Promise<void> {
+    const context = contextOf(this);
+    try {
+      await context.admin.setPhoneRing(phoneRing);
+      context.adminSettings = { ...context.adminSettings, phoneRing };
+    } catch {
+      this.trouble = t('admin.failed');
+    }
+    if (this.sys.isActive()) this.redraw();
+  }
+
   /** The helper's switch, the pairing code's button and the security log. */
   private drawHelper(status: HomeStatus, lines: (text: string, color?: number, small?: boolean) => void, presses: (...buttons: { label: string; onClick: () => void }[]) => void): void {
+    // the telephone's ring takes the page while it is set
+    if (this.ringOpen) {
+      this.drawRing(lines, presses);
+      return;
+    }
     lines(status.on ? t('teacherHome.on') : t('teacherHome.off'), status.on ? C.ink : C.redDark);
     presses({ label: status.on ? t('teacherHome.turnOff') : t('teacherHome.turnOn'), onClick: () => void this.setHelper(!status.on) });
     if (this.askingCode) {
@@ -231,6 +268,7 @@ export class TeacherHomeScene extends TeacherPage {
     }
     // the manager's piece maker (ft_Y_19) needs no helper: it reads sheets on this laptop
     if (!this.askingCode) presses({ label: t('teacherHome.sheets'), onClick: () => this.openSheets() });
+    if (!this.askingCode) presses({ label: t('teacherHome.ring.open'), onClick: () => { this.ringOpen = true; this.redraw(); } });
     // the question takes the note's lines (a long language would run off the page); the notes are drawn small (`HOME_NOTE_ROWS`)
     if (!this.askingCode) lines(t('teacherHome.plainHttp'), C.umberDark, true);
     // the security log since the last look (SEC-15): many refused calls mean a device on the network is trying keys
