@@ -1,5 +1,5 @@
-import { packFrames, packLiveWater, packOverlay, unpackFrames, unpackLiveWater, unpackOverlay, type PackedFrames, type PackedLiveWater, type PackedOverlay } from '../pack';
-import type { LanternPicture } from './lanternPicture';
+import { packFrames, packLiveWater, packOverlay, unpackFrames, unpackLiveWater, unpackOverlay, type PackedFrames, type PackedLiveWater, type PackedOverlay } from '../pack.ts';
+import type { LanternPicture } from './lanternPicture.ts';
 
 /** The painted lantern over Keri (the main menu's picture, ft_1_07) as it travels from the build to the game (`virtual:keri-pictures`), like the docks (`docksPack.ts`). */
 export interface PackedLantern extends PackedFrames {

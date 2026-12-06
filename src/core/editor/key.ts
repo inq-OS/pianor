@@ -3,9 +3,9 @@
  * writes, the name the player reads, and the key choice's order. Pure. A key is always a standard key, so the stored value
  * stays a fifths count (-7..7) and a mode (major or minor).
  */
-import { language, type Language } from '../text/language';
-import type { NoteNaming } from '../text/noteName';
-import { t } from '../text/strings';
+import { language, type Language } from '../text/language.ts';
+import type { NoteNaming } from '../text/noteName.ts';
+import { t } from '../text/strings.ts';
 
 export type KeyMode = 'major' | 'minor';
 

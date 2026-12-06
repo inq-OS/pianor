@@ -1,7 +1,7 @@
-import { clamp01, smoothstep as smooth } from '../../paint/ease';
-import { fbm, hash2 } from '../../paint/noise';
-import { runOf, type KitBrush, type KitItem } from './kit';
-import { lump, scatter, stroke } from './shape';
+import { clamp01, smoothstep as smooth } from '../../paint/ease.ts';
+import { fbm, hash2 } from '../../paint/noise.ts';
+import { runOf, type KitBrush, type KitItem } from './kit.ts';
+import { lump, scatter, stroke } from './shape.ts';
 
 /**
  * Bushes: the family's types. The model is the knoll (picked for grass, bushes and foliage); each

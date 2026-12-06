@@ -5,8 +5,8 @@
 import { readFileSync } from 'node:fs';
 import { basename, extname } from 'node:path';
 import { inflateRawSync } from 'node:zlib';
-import { musicXmlToChart, mxlScoreText, scoreText, type MusicXmlResult } from '../../src/core/import/musicxml';
-import { MAX_ENTRY_BYTES, zipEntries, type ZipEntry } from '../../src/core/import/zip';
+import { musicXmlToChart, mxlScoreText, scoreText, type MusicXmlResult } from '../../src/core/import/musicxml.ts';
+import { MAX_ENTRY_BYTES, zipEntries, type ZipEntry } from '../../src/core/import/zip.ts';
 
 function entryBytes(entry: ZipEntry): Uint8Array {
   if (entry.method === 0) return entry.data;

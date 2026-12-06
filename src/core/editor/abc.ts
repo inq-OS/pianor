@@ -2,15 +2,15 @@
  * The editor's output: the ABC text and the meta file a person would write for the same piece, so an own piece takes the
  * same path as every other one (compiler, linter, the game's loader). Pure.
  */
-import { abcBarLine, repeatsOf } from './repeats';
-import { tieWritten } from './ties';
-import { graceWritten } from './graces';
-import { slursOf } from './slurRules';
-import { abcPitch } from '../chart/pitch';
-import { OWN_PIECE_LICENSE } from '../chart/schema';
-import type { Alter } from '../chart/key';
-import { bpmOf, handsOf, keyAlterOf, restsFor, soundingMidi, type EditorHand, type EditorLength, type EditorPiece } from './model';
-import { abcKey } from './key';
+import { abcBarLine, repeatsOf } from './repeats.ts';
+import { tieWritten } from './ties.ts';
+import { graceWritten } from './graces.ts';
+import { slursOf } from './slurRules.ts';
+import { abcPitch } from '../chart/pitch.ts';
+import { OWN_PIECE_LICENSE } from '../chart/schema.ts';
+import type { Alter } from '../chart/key.ts';
+import { bpmOf, handsOf, keyAlterOf, restsFor, soundingMidi, type EditorHand, type EditorLength, type EditorPiece } from './model.ts';
+import { abcKey } from './key.ts';
 
 /** ABC lengths with `L:1/8`: an eighth is the unit. */
 const ABC_LENGTH: Readonly<Record<EditorLength, string>> = { sixteenth: '/2', eighth: '', dottedEighth: '3/2', quarter: '2', dottedQuarter: '3', half: '4', dottedHalf: '6', whole: '8' };

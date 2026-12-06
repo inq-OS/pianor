@@ -5,11 +5,11 @@
  * proposes; a person confirms the `difficulty` in the meta file, counted in half stars (1 to 50). Pure: it reads only ticks, spelled pitches and the chart's maps, so dotted notes,
  * triplets, a second voice in one hand and imported pieces are scored the day the compiler can make them.
  */
-import { barIndexAtTick, diatonicIndex, pickupTicks, PPQ, tickToMs, type Chart, type ChartNote } from '../chart';
-import { keyAlters } from '../chart/key';
-import { tieLinks } from '../chart/ties';
-import { sliceChart } from '../chart/section';
-import { complexityOf } from '../properties/complexity';
+import { barIndexAtTick, diatonicIndex, pickupTicks, PPQ, tickToMs, type Chart, type ChartNote } from '../chart/index.ts';
+import { keyAlters } from '../chart/key.ts';
+import { tieLinks } from '../chart/ties.ts';
+import { sliceChart } from '../chart/section.ts';
+import { complexityOf } from '../properties/complexity.ts';
 
 /** What makes one bar hard, measured over the notes the student plays (play tracks; accompaniment is not counted). */
 export interface BarFeatures {

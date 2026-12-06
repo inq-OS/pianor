@@ -1,6 +1,6 @@
-import { buildingCorners, type World, type WorldPoint } from '../world/world';
-import { ART_DETAIL } from './frame';
-import { pictureView } from './room';
+import { buildingCorners, type World, type WorldPoint } from '../world/world.ts';
+import { ART_DETAIL } from './frame.ts';
+import { pictureView } from './room.ts';
 
 /**
  * The crossroads (d113): the concrete path's Y fork west of the lighthouse, where the track from the warden's house

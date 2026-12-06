@@ -1,4 +1,4 @@
-import { bayer } from '../paint/noise';
+import { bayer } from '../paint/noise.ts';
 
 /**
  * The lighthouse's turning beam on the map of Keri, drawn while the game runs (a lighthouse cycle: before, the beam stepped through four looks and blinked instead of sweeping). The painter gives the beam's box, the lamp

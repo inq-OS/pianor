@@ -1,7 +1,7 @@
-import type { World, WorldPoint } from '../world/world';
-import { ART_DETAIL } from './frame';
-import { toRing } from './knoll';
-import { pictureView } from './room';
+import type { World, WorldPoint } from '../world/world.ts';
+import { ART_DETAIL } from './frame.ts';
+import { toRing } from './knoll.ts';
+import { pictureView } from './room.ts';
 
 /**
  * The docks (ft_1_19, d113): the jetty on the north shore behind the warden's house (the reference aerial photograph,

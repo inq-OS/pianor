@@ -2,8 +2,8 @@
  * Ties in the editor (core_09.AC13): a parent ties the selected note to the next note of the same pitch, also across a bar
  * line, or takes the tie away with a second press. A chord is tied as a whole, note by note to the same pitches. Pure.
  */
-import { LENGTH_TICKS, findNote, placeAfter, tickOf, soundingMidi, type Edit, type EditorNote, type EditorPiece, type NoteRef } from './model';
-import { repeatsOf } from './repeats';
+import { LENGTH_TICKS, findNote, placeAfter, tickOf, soundingMidi, type Edit, type EditorNote, type EditorPiece, type NoteRef } from './model.ts';
+import { repeatsOf } from './repeats.ts';
 
 /**
  * The note a tie from `note` enters: same hand, same sounding pitch, starting where `note` ends. Null when there is none, or

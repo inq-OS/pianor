@@ -113,6 +113,9 @@ describe('virtual:pieces with the private folder (ft_Y_04.AC14)', () => {
     expect(dev.pieces.filter((p) => p.meta.id === 'twinkle-twinkle').map((p) => p.meta.source)).not.toContain('synthetic');
     expect(warnings.some((w) => w.includes('broken/piece.abc'))).toBe(true);
     expect(warnings.some((w) => w.includes('content/pieces has a piece "twinkle-twinkle" too'))).toBe(true);
+    // authoring advice on shipped pieces is one counted line, not a line each (the list is `npm run piece:lint`)
+    expect(warnings.filter((w) => /\[(no-cadence|identical-bars|repeated-bars|fingering-unchecked|difficulty)\]/.test(w))).toEqual([]);
+    expect(warnings.some((w) => /piece advice warnings?: `npm run piece:lint` lists them/.test(w))).toBe(true);
     const build = load('build');
     expect(build.pieces.map((p) => p.meta.id)).toContain('wish-chords');
     expect(build.omittedIds).toContain('wish-draft');

@@ -13,8 +13,8 @@
  * AX-3 provisional: the point values are the paper's where kept; the extras are first guesses, to be fitted
  * (TODO(R3) in ft_1_30).
  */
-import { isBlackKey } from '../chart/pitch';
-import { PPQ } from '../chart/time';
+import { isBlackKey } from '../chart/pitch.ts';
+import { PPQ } from '../chart/time.ts';
 
 export type Finger = 1 | 2 | 3 | 4 | 5;
 export type FingerHand = 'RH' | 'LH';

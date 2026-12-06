@@ -1,20 +1,20 @@
-import { beyondCut, LANDMARK, LIGHTHOUSE_DRAWN, LIGHTHOUSE_METRES, type KeriMapPlan } from '../../../../core/layout/keriMap';
-import { longSide } from '../../../../core/layout/keriMapShape';
-import type { Rect } from '../../../../core/layout/rect';
-import type { SkyPhase } from '../../../../core/sky/skyPhase';
-import { buildingCorners, insideRing, type World, type WorldPoint } from '../../../../core/world/world';
-import { createBitmap, type Bitmap } from '../bitmap';
-import { fineRun } from '../paint/lab';
-import { colour, mix, type Colour } from '../paint/materials';
-import { grain } from '../paint/grain';
-import { fbm, hash2, noise2 } from '../paint/noise';
-import { clamp01 } from '../paint/ease';
-import { Reducer } from '../paint/reduce';
-import { C, PALETTE } from '../palette';
-import { tintedCloud, type CurlSpec } from './curlCloud';
-import type { MapBeam } from './beam';
-import { MAX_STEP } from './keriPalette';
-import { lump } from './kit/shape';
+import { beyondCut, LANDMARK, LIGHTHOUSE_DRAWN, LIGHTHOUSE_METRES, type KeriMapPlan } from '../../../../core/layout/keriMap.ts';
+import { longSide } from '../../../../core/layout/keriMapShape.ts';
+import type { Rect } from '../../../../core/layout/rect.ts';
+import type { SkyPhase } from '../../../../core/sky/skyPhase.ts';
+import { buildingCorners, insideRing, type World, type WorldPoint } from '../../../../core/world/world.ts';
+import { createBitmap, type Bitmap } from '../bitmap.ts';
+import { fineRun } from '../paint/lab.ts';
+import { colour, mix, type Colour } from '../paint/materials.ts';
+import { grain } from '../paint/grain.ts';
+import { fbm, hash2, noise2 } from '../paint/noise.ts';
+import { clamp01 } from '../paint/ease.ts';
+import { Reducer } from '../paint/reduce.ts';
+import { C, PALETTE } from '../palette.ts';
+import { tintedCloud, type CurlSpec } from './curlCloud.ts';
+import type { MapBeam } from './beam.ts';
+import { MAX_STEP } from './keriPalette.ts';
+import { lump } from './kit/shape.ts';
 
 /**
  * The map of Keri as a painted picture (ft_1_18.AC2, d111), in the manner of the island maps of the painted adventure

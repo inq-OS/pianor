@@ -1,7 +1,7 @@
-import { fitMap, type MapView, type World, type WorldPoint } from '../world/world';
-import { caricature, type MapShape, type MapWorld } from './keriMapShape';
-import { ART_DETAIL } from './frame';
-import type { Rect } from './rect';
+import { fitMap, type MapView, type World, type WorldPoint } from '../world/world.ts';
+import { caricature, type MapShape, type MapWorld } from './keriMapShape.ts';
+import { ART_DETAIL } from './frame.ts';
+import type { Rect } from './rect.ts';
 
 /**
  * The map of Keri as a painted picture (ft_1_18.AC2, d111): the island seen at a tilt in its sea, its painted name in the

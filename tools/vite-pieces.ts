@@ -101,11 +101,16 @@ export function piecesPlugin(piecesDir = 'content/pieces', levelsPath = 'content
     load(id) {
       if (id !== RESOLVED_ID) return null;
       const { pieces, omittedIds, diagnostics } = collect();
+      let advice = 0;
       for (const d of diagnostics) {
         const text = formatDiagnostic(d);
         if (d.severity === 'error' && approvedOnly) this.error(text);
+        // the authoring advice on shipped pieces (no cadence, fingering not checked, ...) is for the piece author: counted here,
+        // listed by `npm run piece:lint`. Errors, and anything about the machine's own private pieces, stay loud.
+        else if (d.severity === 'warning' && !d.file.startsWith(`${privateDir}/`)) advice++;
         else this.warn(text);
       }
+      if (advice > 0) this.warn(`${advice} piece advice warning${advice === 1 ? '' : 's'}: \`npm run piece:lint\` lists them`);
       this.addWatchFile(levelsFile);
       return `export default ${JSON.stringify(pieces)};\nexport const omittedIds = ${JSON.stringify(omittedIds)};`;
     },

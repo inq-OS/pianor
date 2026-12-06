@@ -1,5 +1,5 @@
-import { bayer, noise2 } from './noise';
-import type { Dab, Paint, Scene, Shape } from './trace';
+import { bayer, noise2 } from './noise.ts';
+import type { Dab, Paint, Scene, Shape } from './trace.ts';
 
 /**
  * Paints a scene of shapes the way the hand-painted adventure backgrounds look (ft_1_18): a few strong warm lights and

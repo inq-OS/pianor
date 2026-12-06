@@ -1,22 +1,22 @@
-import { BOULDER, DOCKS_ROCKS, JETTY, LAMP, LANDING, TOWER, TOWER_EAVES, TOWER_FLOOR, docksGround, docksHorizon, docksProject, docksShore, jettyAt, towerCorner, type DocksPlan, type DocksShore } from '../../../../core/layout/docks';
-import type { SkyPhase } from '../../../../core/sky/skyPhase';
-import type { World } from '../../../../core/world/world';
-import { createBitmap, type Bitmap } from '../bitmap';
-import { cropTogether, type Overlay } from '../pack';
-import { clamp01, smoothstep as smooth } from '../paint/ease';
-import { lean, paintLooks, SkyMask, swing, type WindWay } from '../paint/motion';
-import { grain } from '../paint/grain';
-import { LiveRecorder, type LiveWater } from '../paint/live';
-import { moonlitFoot } from '../paint/moonlit';
-import { fbm, hash2, noise2 } from '../paint/noise';
-import { STAR_SKY, starField } from '../paint/stars';
-import { tintedCloud, type CurlSpec } from './curlCloud';
-import { KERI_HOURS, scenePalette, tone, type Hour } from './keriPalette';
-import { optionsOf, type KitBrush } from './kit/kit';
-import { reflection, rings, sea, type SeaGround, type SeaOptions, type SeaStand } from './kit/water';
-import { fillQuad, KIT_WOOD, planks, post, type Plank, type PostStep } from './kit/wood';
-import { lamp, lampLit, lantern } from './kit/lights';
-import { boulder, pebble } from './kit/stones';
+import { BOULDER, DOCKS_ROCKS, JETTY, LAMP, LANDING, TOWER, TOWER_EAVES, TOWER_FLOOR, docksGround, docksHorizon, docksProject, docksShore, jettyAt, towerCorner, type DocksPlan, type DocksShore } from '../../../../core/layout/docks.ts';
+import type { SkyPhase } from '../../../../core/sky/skyPhase.ts';
+import type { World } from '../../../../core/world/world.ts';
+import { createBitmap, type Bitmap } from '../bitmap.ts';
+import { cropTogether, type Overlay } from '../pack.ts';
+import { clamp01, smoothstep as smooth } from '../paint/ease.ts';
+import { lean, paintLooks, SkyMask, swing, type WindWay } from '../paint/motion.ts';
+import { grain } from '../paint/grain.ts';
+import { LiveRecorder, type LiveWater } from '../paint/live.ts';
+import { moonlitFoot } from '../paint/moonlit.ts';
+import { fbm, hash2, noise2 } from '../paint/noise.ts';
+import { STAR_SKY, starField } from '../paint/stars.ts';
+import { tintedCloud, type CurlSpec } from './curlCloud.ts';
+import { KERI_HOURS, scenePalette, tone, type Hour } from './keriPalette.ts';
+import { optionsOf, type KitBrush } from './kit/kit.ts';
+import { reflection, rings, sea, type SeaGround, type SeaOptions, type SeaStand } from './kit/water.ts';
+import { fillQuad, KIT_WOOD, planks, post, type Plank, type PostStep } from './kit/wood.ts';
+import { lamp, lampLit, lantern } from './kit/lights.ts';
+import { boulder, pebble } from './kit/stones.ts';
 
 /**
  * The picture of the docks (ft_1_19): the jetty on the north shore behind the warden's house, painted as pixel art as

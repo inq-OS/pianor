@@ -407,6 +407,10 @@ describe('warnings for a human to review', () => {
     expect(warnings('C D E F | G2 F2 | F E D C | D4 |]')).toContain('no-cadence');
   });
 
+  it('a part of a song may end open: no cadence is asked of a piece tagged song-part', () => {
+    expect(warnings('C D E F | G2 F2 | F E D C | D4 |]', { level: 1, meta: { tags: ['song-part'] } })).not.toContain('no-cadence');
+  });
+
   it("the tonic is the key's own: D in D minor, A in A minor", () => {
     expect(warnings('C D E F | G2 F2 | F E D C | D4 |]', { level: 1, key: 'Dm' })).not.toContain('no-cadence');
     const inA = lint('C D E F | G2 F2 | F E D C | C4 |]', { level: 1, key: 'Am' }).diagnostics.find((d) => d.rule === 'no-cadence');

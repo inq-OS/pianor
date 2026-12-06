@@ -1,8 +1,8 @@
-import { METERS, PPQ, inMeterNotes, meterName, meterNotes, spellingToMidi, type Meter, type Spelling } from '../chart';
-import { keyAlters } from '../chart/key';
-import { isDynamic, type Dynamic } from '../chart/dynamics';
-import { ABC_ORNAMENTS, neighbourLetter, usesLower, usesUpper, type OrnamentKind } from '../chart/ornaments';
-import { MAX_GRACE_GROUP } from '../chart/schema';
+import { METERS, PPQ, inMeterNotes, meterName, meterNotes, spellingToMidi, type Meter, type Spelling } from '../chart/index.ts';
+import { keyAlters } from '../chart/key.ts';
+import { isDynamic, type Dynamic } from '../chart/dynamics.ts';
+import { ABC_ORNAMENTS, neighbourLetter, usesLower, usesUpper, type OrnamentKind } from '../chart/ornaments.ts';
+import { MAX_GRACE_GROUP } from '../chart/schema.ts';
 
 /** Key signatures by name, for K: lines. Major keys: C G D A E B F# C# F Bb Eb Ab Db Gb Cb. */
 const MAJOR_KEYS: Record<string, number> = { C: 0, G: 1, D: 2, A: 3, E: 4, B: 5, 'F#': 6, 'C#': 7, F: -1, Bb: -2, Eb: -3, Ab: -4, Db: -5, Gb: -6, Cb: -7 };
@@ -25,7 +25,7 @@ const readAccidental = (s: string, from: number): { alter: number | undefined; n
   if (s[from] === '=') return { alter: 0, next: from + 1 };
   return { alter: undefined, next: from };
 };
-import type { Diagnostic } from './diagnostics';
+import type { Diagnostic } from './diagnostics.ts';
 
 /**
  * A strict reader for the beginner subset of ABC notation (docs/authoring/au02-abc-subset.md).

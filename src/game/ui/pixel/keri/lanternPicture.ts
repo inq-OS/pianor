@@ -1,23 +1,23 @@
-import { LANTERN, LANTERN_SHAPE, lanternEye, lanternProject, lanternSight, type LanternPlan } from '../../../../core/layout/lantern';
-import type { SkyPhase } from '../../../../core/sky/skyPhase';
-import { insideRing, type World, type WorldPoint } from '../../../../core/world/world';
-import { createBitmap, type Bitmap } from '../bitmap';
-import { cropTogether, type Overlay } from '../pack';
-import { clamp01, smoothstep as smooth } from '../paint/ease';
-import { paintLooks, SkyMask, swing, type WindWay } from '../paint/motion';
-import { LiveRecorder, type LiveWater } from '../paint/live';
-import { grain } from '../paint/grain';
-import { fbm, hash2, noise2 } from '../paint/noise';
-import { STAR_SKY, starField } from '../paint/stars';
-import { tintedCloud, type CurlSpec } from './curlCloud';
-import { KERI_HOURS, scenePalette, tone, type Hour } from './keriPalette';
-import { bushAt, roseFlower, roseRun } from './kit/bushes';
-import { optionsOf, type KitBrush } from './kit/kit';
-import { lamp, lampLit } from './kit/lights';
-import { part } from './kit/shape';
-import { boulder } from './kit/stones';
-import { rings, sea, type SeaGround, type SeaOptions, type SeaStand } from './kit/water';
-import { fillQuad, KIT_WOOD } from './kit/wood';
+import { LANTERN, LANTERN_SHAPE, lanternEye, lanternProject, lanternSight, type LanternPlan } from '../../../../core/layout/lantern.ts';
+import type { SkyPhase } from '../../../../core/sky/skyPhase.ts';
+import { insideRing, type World, type WorldPoint } from '../../../../core/world/world.ts';
+import { createBitmap, type Bitmap } from '../bitmap.ts';
+import { cropTogether, type Overlay } from '../pack.ts';
+import { clamp01, smoothstep as smooth } from '../paint/ease.ts';
+import { paintLooks, SkyMask, swing, type WindWay } from '../paint/motion.ts';
+import { LiveRecorder, type LiveWater } from '../paint/live.ts';
+import { grain } from '../paint/grain.ts';
+import { fbm, hash2, noise2 } from '../paint/noise.ts';
+import { STAR_SKY, starField } from '../paint/stars.ts';
+import { tintedCloud, type CurlSpec } from './curlCloud.ts';
+import { KERI_HOURS, scenePalette, tone, type Hour } from './keriPalette.ts';
+import { bushAt, roseFlower, roseRun } from './kit/bushes.ts';
+import { optionsOf, type KitBrush } from './kit/kit.ts';
+import { lamp, lampLit } from './kit/lights.ts';
+import { part } from './kit/shape.ts';
+import { boulder } from './kit/stones.ts';
+import { rings, sea, type SeaGround, type SeaOptions, type SeaStand } from './kit/water.ts';
+import { fillQuad, KIT_WOOD } from './kit/wood.ts';
 
 /**
  * The picture of the main menu (ft_1_07): the lantern of Keri's lighthouse with the island under it, after the

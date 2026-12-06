@@ -38,7 +38,7 @@ manager screens (41 kB), zod, `ts-fsrs`, `uqr` and the crypto packages (together
   they come out 5% (port), 17% (knoll), 21% (map) and 41% (room) smaller after gzip, about 1 MB of the 5.5 MB in all.
   Not worth a new loader and a second format (the game needs raw palette indexes, not canvas pixels). Reconsider only if
   the release zip size becomes a problem.
-- **Painting cost.** The painted pictures are cached in `node_modules/.cache/pianor-keri` (keyed on the painters' code)
+- **Painting cost.** The painted pictures are cached in `node_modules/.cache/pianor-keri` (one file for each picture, keyed on the files that picture is painted from, `PICTURE_ENTRIES` in `tools/vite-keri.ts`: a change to one scene's art paints that scene only)
   and in CI (`ci.yml`, paint cache). Only a clean clone or a changed painter pays the cold 65 s.
 
 ## Proposals and issues

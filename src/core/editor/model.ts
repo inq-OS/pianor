@@ -6,12 +6,12 @@
  * rest (`restsFor`), so a piece is always made of whole bars.
  */
 import { z } from 'zod';
-import { keyAlters, type Alter } from '../chart/key';
-import { PIECE_HIGH, PIECE_LOW, STEPS, STEP_SEMITONES, type Step } from '../chart/pitch';
-import { NOTE_TICKS, PIECE_BPM, PPQ } from '../chart/time';
-import { DYNAMICS, type Dynamic } from '../chart/dynamics';
-import type { KeyMode } from './key';
-import { fittedSlurs, slurShapeProblem, sortSlurs } from './slurRules';
+import { keyAlters, type Alter } from '../chart/key.ts';
+import { PIECE_HIGH, PIECE_LOW, STEPS, STEP_SEMITONES, type Step } from '../chart/pitch.ts';
+import { NOTE_TICKS, PIECE_BPM, PPQ } from '../chart/time.ts';
+import { DYNAMICS, type Dynamic } from '../chart/dynamics.ts';
+import type { KeyMode } from './key.ts';
+import { fittedSlurs, slurShapeProblem, sortSlurs } from './slurRules.ts';
 
 export type EditorHand = 'RH' | 'LH';
 export type EditorHands = EditorHand | 'both';

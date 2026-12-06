@@ -1,4 +1,4 @@
-import type { StringKey } from './strings';
+import type { StringKey } from './strings.ts';
 
 /**
  * The Estonian catalog (ft_0_18, d081). Every key of the English catalog must be here: the typecheck fails on a missing one.

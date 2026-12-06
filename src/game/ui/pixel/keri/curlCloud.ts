@@ -1,4 +1,4 @@
-import { createBitmap, type Bitmap } from '../bitmap';
+import { createBitmap, type Bitmap } from '../bitmap.ts';
 
 /**
  * The clouds of Keri's pictures (d111), drawn from a clean sheet after the skies of The Curse of Monkey Island

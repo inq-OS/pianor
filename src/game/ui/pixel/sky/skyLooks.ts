@@ -1,8 +1,8 @@
-import { C, PALETTE } from '../palette';
-import { sceneLook, type SceneLook } from '../../../../core/sky/sceneLook';
-import type { SkyPhase } from '../../../../core/sky/skyPhase';
-import type { Wind } from '../../../../core/sky/wind';
-import { KERI } from '../../../../core/sky/skyPhase';
+import { C, PALETTE } from '../palette.ts';
+import { sceneLook, type SceneLook } from '../../../../core/sky/sceneLook.ts';
+import type { SkyPhase } from '../../../../core/sky/skyPhase.ts';
+import type { Wind } from '../../../../core/sky/wind.ts';
+import { KERI } from '../../../../core/sky/skyPhase.ts';
 
 /**
  * The phase colours of the sky (ft_1_14 scope item 4, d097), the base of the

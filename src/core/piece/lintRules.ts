@@ -1,9 +1,9 @@
-import { OWN_PIECE_LICENSE, PPQ, inMeterNotes, meterName, meterNotes, pickupTicks, ticksPerBar, noteLengthOf, tupletOf, writtenDurOf, diatonicIndex, midiToSpelling, noteName, type Chart, type ChartNote, type ChartRest, type LevelDefinition, type PieceMeta } from '../chart';
-import type { StyleList } from '../properties/styles';
-import { keyAlters, keyAt, tonicStep } from '../chart/key';
-import type { SourceLocation } from './compile';
-import type { Diagnostic } from './diagnostics';
-import { costlyFingers, searchedFingerAt } from '../fingering/chart';
+import { OWN_PIECE_LICENSE, PPQ, inMeterNotes, meterName, meterNotes, pickupTicks, ticksPerBar, noteLengthOf, tupletOf, writtenDurOf, diatonicIndex, midiToSpelling, noteName, type Chart, type ChartNote, type ChartRest, type LevelDefinition, type PieceMeta } from '../chart/index.ts';
+import type { StyleList } from '../properties/styles.ts';
+import { keyAlters, keyAt, tonicStep } from '../chart/key.ts';
+import type { SourceLocation } from './compile.ts';
+import type { Diagnostic } from './diagnostics.ts';
+import { costlyFingers, searchedFingerAt } from '../fingering/chart.ts';
 
 const ALLOWED_LENGTHS = ['whole', 'dottedHalf', 'half', 'dottedQuarter', 'quarter', 'dottedEighth', 'eighth', 'sixteenth'] as const;
 /** The licences a committed piece may have (anything else is a warning a person reviews). */
@@ -288,10 +288,12 @@ function checkMeta({ input, meta, metaFile, error, warn }: LintContext): void {
 }
 
 /** Warnings for a human to review: the ending, repeated bars, one rhythm throughout. */
-function checkMusicality({ chart, playTracks, playNotes, warn }: LintContext): void {
+function checkMusicality({ chart, meta, playTracks, playNotes, warn }: LintContext): void {
   const key = chart.keyMap.at(-1)!;
   const tonic = tonicStep(key.fifths, key.mode);
-  for (const track of playTracks.values()) {
+  // a part of a song (a phrase of a call and answer, an excerpt) is meant to end open: the ending is the whole song's to judge
+  const ends = !meta.tags.includes('song-part');
+  for (const track of ends ? playTracks.values() : []) {
     const last = playNotes.filter((e) => e.note.track === track.id).sort((a, b) => a.note.tick - b.note.tick || a.note.midi - b.note.midi).at(-1);
     // a part that ends on a chord ends on the tonic when any key of that chord is the tonic (core_09.AC58)
     const ending = playNotes.filter((e) => e.note.track === track.id && e.note.tick === last?.note.tick);

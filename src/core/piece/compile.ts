@@ -1,7 +1,7 @@
-import { PPQ, barIndexAtTick, chartSchema, crossingParts, ticksPerBar, pieceMetaSchema, type BarSpan, type Chart, type PieceMeta, type Spelling } from '../chart';
-import { formatIssues } from '../issues';
-import { parseAbc, type AbcVoice } from './abc';
-import { hasErrors, type Diagnostic } from './diagnostics';
+import { PPQ, barIndexAtTick, chartSchema, crossingParts, ticksPerBar, pieceMetaSchema, type BarSpan, type Chart, type PieceMeta, type Spelling } from '../chart/index.ts';
+import { formatIssues } from '../issues.ts';
+import { parseAbc, type AbcVoice } from './abc.ts';
+import { hasErrors, type Diagnostic } from './diagnostics.ts';
 
 export interface CompileInput {
   /** Contents of `piece.abc`. */

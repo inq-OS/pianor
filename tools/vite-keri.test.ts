@@ -17,3 +17,14 @@ describe('a release build leaves out the closed scenes', () => {
     expect(closedPictures(true).sort()).toEqual(['docks']);
   });
 });
+
+describe('each picture is cached on the files it is painted from', () => {
+  it('lists an entry for every picture, and every painted file belongs to some picture', async () => {
+    const { KERI_PICTURES, PICTURE_ENTRIES } = await import('./vite-keri.ts');
+    const { inSources, PAINT_SOURCES, paintedFrom } = await import('./art/paintSources.ts');
+    expect(Object.keys(PICTURE_ENTRIES).sort()).toEqual([...KERI_PICTURES].sort());
+    const owned = new Set(Object.values(PICTURE_ENTRIES).flatMap((entries) => paintedFrom(entries)));
+    const painted = paintedFrom(['tools/vite-keri.ts']).filter((file) => inSources(file, PAINT_SOURCES));
+    expect(painted.filter((file) => !owned.has(file) && !file.endsWith('.test.ts'))).toEqual([]);
+  });
+});

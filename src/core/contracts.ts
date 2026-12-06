@@ -3,7 +3,7 @@
  * appendix A.1). The appendix is the source: a change here goes through the appendix first. Pure: no Phaser, DOM, MIDI or audio.
  */
 import { z } from 'zod';
-import type { Rect } from './layout/rect';
+import type { Rect } from './layout/rect.ts';
 
 /**
  * A key in the strings tables (write-ui-text). In content it is any non-empty key; the content's linter checks that the key

@@ -1,6 +1,6 @@
-import { packLooks, packOverlay, unpackLooks, unpackOverlay, type Overlay, type PackedOverlay } from '../pack';
-import { ROOM_OBJECTS, type RoomObject } from '../../../../core/layout/room';
-import type { RoomPicture } from './roomPicture';
+import { packLooks, packOverlay, unpackLooks, unpackOverlay, type Overlay, type PackedOverlay } from '../pack.ts';
+import { ROOM_OBJECTS, type RoomObject } from '../../../../core/layout/room.ts';
+import type { RoomPicture } from './roomPicture.ts';
 
 /**
  * The painted room as it travels from the build to the game (`tools/vite-keri.ts` gives it in `virtual:keri-pictures`):

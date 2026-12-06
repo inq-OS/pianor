@@ -1,7 +1,7 @@
-import { clamp01, smoothstep as smooth } from '../../paint/ease';
-import { fbm, hash2, noise2 } from '../../paint/noise';
-import { runOf, type KitBrush, type KitFill } from './kit';
-import { fleck } from './shape';
+import { clamp01, smoothstep as smooth } from '../../paint/ease.ts';
+import { fbm, hash2, noise2 } from '../../paint/noise.ts';
+import { runOf, type KitBrush, type KitFill } from './kit.ts';
+import { fleck } from './shape.ts';
 
 /**
  * Paths: the family's types, both fills (a path lies on the scene's ground and the grass grows up to it). The looks are

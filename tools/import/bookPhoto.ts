@@ -4,9 +4,9 @@
  * its bars, in the format the piece maker's photo overlay already reads (`photo.json`, ft_Y_04.AC16). So the G key, comma
  * and full stop work for a part as for one photo. Pure: pictures in, pictures and maps out.
  */
-import type { PhotoLayout, PhotoSystem } from '../../src/core/editor/photoOverlay';
-import type { ScoreMarks } from '../../src/core/import/musicxml';
-import { blank, type Gray } from './clean';
+import type { PhotoLayout, PhotoSystem } from '../../src/core/editor/photoOverlay.ts';
+import type { ScoreMarks } from '../../src/core/import/musicxml.ts';
+import { blank, type Gray } from './clean.ts';
 
 /** Where a bar of the score is on the pages: the page (its index in the pages read), the system on it, its columns. */
 export interface BarPlace {

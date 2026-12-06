@@ -1,5 +1,5 @@
-import { clamp01 } from './ease';
-import { hash2 } from './noise';
+import { clamp01 } from './ease.ts';
+import { hash2 } from './noise.ts';
 
 /**
  * The near ground at night as a moonlit plane (art-direction rule 9): the 1991 nights keep the ground nearest the eye a

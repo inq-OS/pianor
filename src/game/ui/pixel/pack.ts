@@ -1,5 +1,5 @@
-import { createBitmap, inkBounds, type Bitmap } from './bitmap';
-import type { LiveWater } from './paint/live';
+import { createBitmap, inkBounds, type Bitmap } from './bitmap.ts';
+import type { LiveWater } from './paint/live.ts';
 
 /**
  * Packs a picture's palette indexes into a short text and back. The painted room (ft_1_18) is made when the game is built

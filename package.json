@@ -12,7 +12,7 @@
     "dev": "vite",
     "start": "vite --mode start --host 127.0.0.1 --open",
     "build": "npm run typecheck && vite build",
-    "start:local": "vite build && tsx tools/start-local/cli.ts",
+    "start:local": "vite build --logLevel warn && tsx tools/start-local/cli.ts",
     "test": "vitest run",
     "test:changed": "vitest run --changed origin/main --passWithNoTests",
     "test:coverage": "vitest run --coverage --exclude tools/art/pictureRules.test.ts --exclude \"src/game/ui/pixel/keri/*Picture.test.ts\" --exclude src/game/ui/pixel/keri/puuvaim.test.ts",

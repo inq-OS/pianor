@@ -5,7 +5,7 @@
  * The shapes below are frozen copies of version 1, for reading saved records and piece files.
  */
 import { z } from 'zod';
-import type { EditorPiece } from './model';
+import type { EditorPiece } from './model.ts';
 
 const noteV1 = z.object({
   hand: z.enum(['RH', 'LH']),

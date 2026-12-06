@@ -1,5 +1,5 @@
-import { pixelView } from './pixelView';
-import { rectRight, type Rect } from './rect';
+import { pixelView } from './pixelView.ts';
+import { rectRight, type Rect } from './rect.ts';
 
 /**
  * The frame of every screen (d088), top to bottom: the toolbar, one vine line across the screen, the main area

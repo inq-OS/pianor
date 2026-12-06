@@ -1,4 +1,4 @@
-import { hash2, noise2 } from '../../paint/noise';
+import { hash2, noise2 } from '../../paint/noise.ts';
 
 /** Shapes the kit's items are built from. */
 

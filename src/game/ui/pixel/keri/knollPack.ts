@@ -1,6 +1,6 @@
-import { packFrames, packLiveWater, packOverlay, unpackFrames, unpackLiveWater, unpackOverlay, type PackedFrames, type PackedLiveWater, type PackedOverlay } from '../pack';
-import type { KnollPicture } from './knollPicture';
-import type { SmokeTones } from '../paint/smoke';
+import { packFrames, packLiveWater, packOverlay, unpackFrames, unpackLiveWater, unpackOverlay, type PackedFrames, type PackedLiveWater, type PackedOverlay } from '../pack.ts';
+import type { KnollPicture } from './knollPicture.ts';
+import type { SmokeTones } from '../paint/smoke.ts';
 
 /** The painted knoll as it travels from the build to the game (`virtual:keri-pictures`), like the room (`roomPack.ts`). */
 export interface PackedKnoll extends PackedFrames {

@@ -1,6 +1,6 @@
-import { PIECE_HIGH, PIECE_LOW, levelsFileSchema, parseNoteName, type LevelDefinition } from '../chart';
-import { formatIssues } from '../issues';
-import type { Diagnostic } from './diagnostics';
+import { PIECE_HIGH, PIECE_LOW, levelsFileSchema, parseNoteName, type LevelDefinition } from '../chart/index.ts';
+import { formatIssues } from '../issues.ts';
+import type { Diagnostic } from './diagnostics.ts';
 
 const KEYBOARD_LOW = PIECE_LOW;
 const KEYBOARD_HIGH = PIECE_HIGH;

@@ -7,8 +7,8 @@
 import { spawn } from 'node:child_process';
 import { createWriteStream, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { basename, extname, join } from 'node:path';
-import { cleanImageFile, type Cleaned } from './clean';
-import { audiverisArgs, audiverisBookArgs, audiverisCandidates, audiverisHint, exportOf, exportsOf, pickAudiveris, staleScores, type Recognised } from './photo';
+import { cleanImageFile, type Cleaned } from './clean.ts';
+import { audiverisArgs, audiverisBookArgs, audiverisCandidates, audiverisHint, exportOf, exportsOf, pickAudiveris, staleScores, type Recognised } from './photo.ts';
 
 /** Where the lines about the run go: the terminal, or the server's log. */
 type Say = (line: string) => void;

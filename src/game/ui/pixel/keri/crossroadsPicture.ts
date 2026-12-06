@@ -1,21 +1,21 @@
-import { CROSSROADS, crossroadsEye, crossroadsHouses, crossroadsPaths, crossroadsShore, depthOfRow, onPicture, toCrossroads, type CrossroadsHouse, type CrossroadsPath, type CrossroadsPlan, type Ground } from '../../../../core/layout/crossroads';
-import type { SkyPhase } from '../../../../core/sky/skyPhase';
-import type { World } from '../../../../core/world/world';
-import { createBitmap, type Bitmap } from '../bitmap';
-import { fbm, hash2, noise2 } from '../paint/noise';
-import { STAR_SKY, starField } from '../paint/stars';
-import { clamp01, smoothstep as smooth } from '../paint/ease';
-import type { Overlay } from '../pack';
-import { groundLook, lean, paintLooks, SkyMask, StillPart, swing } from '../paint/motion';
-import { LiveRecorder, type LiveWater } from '../paint/live';
-import { tintedCloud, type CurlSpec } from './curlCloud';
-import { KERI_HOURS, scenePalette, tone, type Hour } from './keriPalette';
-import { optionsOf, type KitBrush } from './kit/kit';
-import { boulder } from './kit/stones';
-import { roseFlower, roseRun, roseTone } from './kit/bushes';
-import { lamp as lampLight } from './kit/lights';
-import { slabs, trail, type SlabGround, type TrailGround } from './kit/paths';
-import { beside, fleck as grain, lump, scatter } from './kit/shape';
+import { CROSSROADS, crossroadsEye, crossroadsHouses, crossroadsPaths, crossroadsShore, depthOfRow, onPicture, toCrossroads, type CrossroadsHouse, type CrossroadsPath, type CrossroadsPlan, type Ground } from '../../../../core/layout/crossroads.ts';
+import type { SkyPhase } from '../../../../core/sky/skyPhase.ts';
+import type { World } from '../../../../core/world/world.ts';
+import { createBitmap, type Bitmap } from '../bitmap.ts';
+import { fbm, hash2, noise2 } from '../paint/noise.ts';
+import { STAR_SKY, starField } from '../paint/stars.ts';
+import { clamp01, smoothstep as smooth } from '../paint/ease.ts';
+import type { Overlay } from '../pack.ts';
+import { groundLook, lean, paintLooks, SkyMask, StillPart, swing } from '../paint/motion.ts';
+import { LiveRecorder, type LiveWater } from '../paint/live.ts';
+import { tintedCloud, type CurlSpec } from './curlCloud.ts';
+import { KERI_HOURS, scenePalette, tone, type Hour } from './keriPalette.ts';
+import { optionsOf, type KitBrush } from './kit/kit.ts';
+import { boulder } from './kit/stones.ts';
+import { roseFlower, roseRun, roseTone } from './kit/bushes.ts';
+import { lamp as lampLight } from './kit/lights.ts';
+import { slabs, trail, type SlabGround, type TrailGround } from './kit/paths.ts';
+import { beside, fleck as grain, lump, scatter } from './kit/shape.ts';
 
 /**
  * The picture of the crossroads (d113): the concrete path's Y fork in tall grass, the green board hut with its chimney
