@@ -151,6 +151,47 @@ test.describe('snippet missions: the student practises one (ft_Y_21)', () => {
     expectNoErrors(errors);
   });
 
+  test('ft_Y_21.AC5 a snippet at its goal writes the count after A on its own, in gold, and the list sheet\'s goal slab turns gold', async ({ page }) => {
+    const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
+    await clickButton(page, 'profiles', 0);
+    await waitForScene(page, 'profile');
+    const list = `l-gold-${Date.now().toString(36)}`;
+    await page.evaluate(async (list) => {
+      const { teacher, profiles } = window.__game.registry.get('context');
+      const player = profiles.profile.id as string;
+      const done = await teacher.home.change((book: { players: { id: string; name: string }[]; lists: List[] }) => {
+        const players = [...book.players.filter((p) => p.id !== player).slice(-8), { id: player, name: 'A' }];
+        const lists = book.lists.map((l) => (l.player === player && ['sent', 'delivered', 'complete'].includes(l.state) ? { ...l, state: 'withdrawn' } : l));
+        const snippet = { piece: 'au-clair-de-la-lune', from: 3, to: 4, startBpm: 53, stepBpm: 5, goalBpm: 66, goalLaps: 2 };
+        const sent = {
+          id: list, player, carrier: { kind: 'kiur' }, prize: { kind: 'none' }, state: 'delivered',
+          errands: [{ id: 'e1', picture: 'snippet', words: 'Au Clair de la Lune', state: 'ticked', lineOwed: false, snippet, progress: { bpm: 66, streak: 2 } }],
+        };
+        return { ok: true, book: { ...book, players, lists: [...lists, sent] } };
+      });
+      if (!done.ok) throw new Error(`the book was not written: ${done.why}`);
+    }, list);
+    await expect.poll(() => page.evaluate(() => {
+      const room = window.__game.scene.getScene('profile') as unknown as { errandBook: { lists: List[] } | null; openErrandSheet(): void; errandsShown: { sheet: boolean } };
+      if (room.errandBook?.lists.some((l) => l.errands.some((e) => e.picture === 'snippet') && l.state === 'delivered')) room.openErrandSheet();
+      return room.errandsShown.sheet;
+    }), { timeout: 15_000 }).toBe(true);
+    // the goal's slab is gold, with the count written in a cell of its own
+    const names = () => page.evaluate(() => (window.__game.scene.getScene('profile') as unknown as { root: { list: { name: string }[] } }).root.list.map((o) => o.name));
+    await expect.poll(names).toEqual(expect.arrayContaining(['snippetGoal:reached', 'snippetGoalText:✓2/2']));
+    const row = await page.evaluate(() => (window.__game.scene.getScene('profile').buttons as { options: { label: string } }[]).findIndex((b) => b.options.label.startsWith('Au Clair de la Lune 3-4')));
+    await clickButton(page, 'profile', row);
+    await waitForScene(page, 'practice');
+    const marks = () => page.evaluate(() => (window.__game.scene.getScene('practice') as unknown as { playSession: { staffView: { sectionMarksShown: string[] } } }).playSession.staffView.sectionMarksShown);
+    await expect.poll(async () => (await marks())[0] ?? '').toMatch(/^A ♩66 ↻1 ✓2\/2$/u);
+    await page.keyboard.press('Escape');
+    await waitForScene(page, 'profile');
+    await page.evaluate(async (list) => {
+      await window.__game.registry.get('context').teacher.home.change((book: { lists: List[] }) => ({ ok: true, book: { ...book, lists: book.lists.map((l) => (l.id === list ? { ...l, state: 'withdrawn' } : l)) } }));
+    }, list);
+    expectNoErrors(errors);
+  });
+
   test('ft_Y_21.AC5 a snippet for the right hand awaits the right hand only, the left hand resting grey on its staff', async ({ page }) => {
     const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
     await clickButton(page, 'profiles', 0);

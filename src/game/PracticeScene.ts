@@ -21,7 +21,7 @@ import { passStarsFor } from '../core/scoring/stars';
 import { passNumbers, type PassNumbers } from '../core/text/rundown';
 import { barsMark, lapMark, MARK, sectionLogChips, tempoMark } from '../core/text/marks';
 import { snippetLap } from '../core/errands/errands';
-import { snippetAfterLap, snippetChart, snippetGoalMark, snippetPractice, snippetResting, type Snippet, type SnippetProgress } from '../core/errands/snippet';
+import { goalReached, snippetAfterLap, snippetChart, snippetGoalMark, snippetPractice, snippetResting, type Snippet, type SnippetProgress } from '../core/errands/snippet';
 import { LOCK } from './ui/pixel/sprites';
 import { MODE_LABEL, modeTooltip } from './practice/modeText';
 import { STATS_PANE_COUNT_HEIGHT, statsPane, type StatsPane } from '../core/layout/statsPane';
@@ -2437,9 +2437,11 @@ export class PracticeScene extends PixelScene {
       const last = this.chart.bars.length - 1;
       // A carries the tempo and the lap, so a rising ramp is seen where the section begins: "A ♩77▲ ↻3" (d312)
       const mission = this.startData.snippet;
-      const goal = mission ? ` ${snippetGoalMark(mission.snippet, mission.progress)}` : '';
-      const start = `${t('practice.markStart')} ${tempoMark(this.bpmNow, this.rampedUp, this.beatQuarters)} ${lapMark((this.startData.lap ?? 0) + 1)}${goal}`;
-      return { tint: [], letters: [{ bar: 0, text: start }, { bar: last, text: t('practice.markEnd') }] };
+      // a snippet's goal reached turns its count gold, written apart after the mark (ft_Y_21 rule 6)
+      const goal = mission ? snippetGoalMark(mission.snippet, mission.progress) : '';
+      const gold = mission !== undefined && goalReached(mission.snippet, mission.progress);
+      const start = `${t('practice.markStart')} ${tempoMark(this.bpmNow, this.rampedUp, this.beatQuarters)} ${lapMark((this.startData.lap ?? 0) + 1)}${goal && !gold ? ` ${goal}` : ''}`;
+      return { tint: [], letters: [{ bar: 0, text: start, ...(gold ? { goal } : {}) }, { bar: last, text: t('practice.markEnd') }] };
     } else if (this.startedOver) {
       // the play starts again from bar 1: ↻ over it a while (d312)
       return { tint: [], letters: [{ bar: 0, text: MARK.lap }] };
