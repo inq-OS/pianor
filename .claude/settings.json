@@ -1,5 +1,8 @@
 {
   "permissions": {
+    "allow": [
+      "Bash(gh api -X PUT repos/inq-OS/pianor/pulls/*/merge:*)"
+    ],
     "deny": [
       "mcp__github__push_files",
       "mcp__github__create_or_update_file",

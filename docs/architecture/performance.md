@@ -14,16 +14,32 @@ and timestamped at the source, the main loop is idle, and the image is mostly th
 
 ## Build output
 
-`npm run build`:
+`npm run build` (18 MB `dist`, 6.4 MB gzipped; a cold paint of the pictures takes about 65 s, a warm one a few seconds):
 
-| Chunk | Size | Gzipped | What it is |
+| Part | Size | Gzipped | What it is |
 | --- | --- | --- | --- |
-| `main` | 1,653 kB | 433 kB | Phaser (1,341 kB) and the game (272 kB) |
-| `VirtualEz220` | 104 kB | 31 kB | zod (89 kB) and the virtual keyboard, shared with the spike page |
-| `spike` | 21 kB | 8 kB | the hardware spike page |
+| `main` | 1,848 kB | 530 kB | the game, zod and the other libraries |
+| `phaser` | 1,367 kB | 357 kB | the engine, its own chunk so it stays cached |
+| 32 picture chunks | about 11 MB | about 5.5 MB | 8 places at 4 hours of the sky, each loaded when a scene shows it (d143) |
+| `pdf` + `pdf.worker` | 1.7 MB | about 0.45 MB | pdf.js, fetched only when a PDF is chosen in the piece maker |
+| `studio`, `manager`, `spike` | 41 kB | 15 kB | small pages of their own (the spike page is left out of the release zip) |
 | piano samples | 1.4 MB | (mp3) | 21 Salamander samples, fetched in parallel after start |
 
-Sizes per source come from the build's source map (a script that sums mapped bytes per file; not committed).
+The dev demos and autoplay are `import.meta.env.DEV` only and are not in the production build.
+
+## What runs as a separate program
+
+A feature is a separate program (the game's server starts it when asked) when it is heavy, rarely used and works on
+files, not on the live game: Audiveris reads sheet music, the audio import turns a recording into a piece. A
+feature stays in the game when it is small or needed while playing. Measured, and left in: the page, studio and
+manager screens (41 kB), zod, `ts-fsrs`, `uqr` and the crypto packages (together under 150 kB in the bundle).
+
+- **Picture format.** Pictures are LZ-packed palette indexes in base64, inside JS modules. Stored as indexed PNG instead
+  they come out 5% (port), 17% (knoll), 21% (map) and 41% (room) smaller after gzip, about 1 MB of the 5.5 MB in all.
+  Not worth a new loader and a second format (the game needs raw palette indexes, not canvas pixels). Reconsider only if
+  the release zip size becomes a problem.
+- **Painting cost.** The painted pictures are cached in `node_modules/.cache/pianor-keri` (keyed on the painters' code)
+  and in CI (`ci.yml`, paint cache). Only a clean clone or a changed painter pays the cold 65 s.
 
 ## Proposals and issues
 
@@ -64,5 +80,6 @@ session (a heap snapshot after an hour of play would show texture leaks if any).
 
 Work tags ([how-we-work.md](../how-we-work.md)); the closed issue in brackets keeps the earlier discussion.
 
+- NEEDS-HUMAN (maintainer): may PDF import require the separate helper? If yes, pdf.js (1.7 MB, two dependencies) can leave the game: Audiveris already reads the PDF, and the helper would draw the page pictures.
 - TODO(R5): a small static splash in `index.html`, a title and a "loading" line shown before Phaser parses (no Phaser, no dependency).
 - NEEDS-HUMAN: the cold time to the menu on a modest laptop at 1920x1080. A trimmed Phaser build is reconsidered only if it is over about 3 seconds. The painted pictures weigh far more than Phaser (6.6 MB of a 7.1 MB game file), so measure with them; they load per picture and hour (d143), and the game's own file is 0.63 MB.

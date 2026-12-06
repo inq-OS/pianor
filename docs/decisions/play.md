@@ -132,3 +132,11 @@ Check: `tests/e2e/spike.spec.ts` "logs key presses and releases with note, veloc
 The admin page's Device row has a button that cycles the keyboards, EZ-220 (the default) and acoustic piano, and a "Request device support" button that opens the project's issue form for the model, carrying no player data. A keyboard whose lights are not verified lights nothing. The player can also switch lighting off for good, whatever the teacher offered (d336).
 
 Check: `src/game/keyLightsOnDevice.test.ts` "ft_Y_06.AC10 no lights with an acoustic piano chosen or with a connected keyboard known not to light keys"
+
+## d341
+
+**An acoustic piano is a keyboard heard through the microphone: `MicrophoneKeyboard` joins the merged `KeyboardInput` and sends ordinary key events from `microphone`, and a screen steers it only through `MicrophoneInput` (on and off, the awaited keys).** Features: ft_Y_25, ft_0_06.
+
+The listener's rules are pure and live in `src/core/listen/`; the browser part (getUserMedia with voice processing off, a capture worklet) is in `src/io/audio/mic/`. The microphone is on while the admin page's keyboard is `acoustic`. The awaited keys come from the judge's play state and lower the evidence a key needs, never to none; the judge alone decides right and wrong. The game's piano never sounds a key the microphone heard.
+
+Check: `src/core/listen/pitch.test.ts` "ft_Y_25.AC2 reports the chord played, never the awaited one"

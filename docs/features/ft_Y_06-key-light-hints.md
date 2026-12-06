@@ -25,7 +25,7 @@ Key lighting is an **option**, off by default, with two settings per player (set
 
 A lit key is a hint and costs reward like the other hints (ft_0_10, core_07); a light that comes after the N-th wrong press costs **half** the cost of lighting from the start, because the student tried first; the share is adjustable in the admin settings (AC6).
 
-3. **The cost.** A pass where a key was lit where it could be seen saves `litKey` in its `helps` (core_07, d060), and `litKeyLate: true` when N was 1 or more (an optional attempt field, so no save bump, d069). The piece's XP is `applyHelpFactors` on it: litKey's factor (0.6), or half its cost when late (1 - (1 - 0.6) / 2 = 0.8). A pass with a lit key is not "played well" in the piece stats, like one with note names (core_04). A light the student could not see (the on-screen keyboard hidden) is not lit and costs nothing.
+3. **The cost.** A pass where a key was lit where it could be seen saves `litKey` in its `helps` (core_07, d059), and `litKeyLate: true` when N was 1 or more (an optional attempt field, so no save bump, d069). The piece's XP is `applyHelpFactors` on it: litKey's factor (0.6), or half its cost when late (1 - (1 - 0.6) / 2 = 0.8). A pass with a lit key is not "played well" in the piece stats, like one with note names (core_04). A light the student could not see (the on-screen keyboard hidden) is not lit and costs nothing.
 
 ## Where lighting is allowed ([d336](../decisions/game.md#d336), [d337](../decisions/play.md#d337))
 

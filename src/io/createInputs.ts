@@ -1,4 +1,5 @@
-import type { KeyboardInput, KeyLightOutput } from './keyboard';
+import { MicrophoneKeyboard, type OpenCapture } from './audio/mic/MicrophoneKeyboard';
+import type { KeyboardInput, KeyLightOutput, MicrophoneInput } from './keyboard';
 import { KNOWN_KEYBOARD_NAME, UNKNOWN_PROFILE, type KeyboardProfile } from './midi/keyboardProfiles';
 import { MidiUnavailableError, WebMidiKeyboard } from './midi/WebMidiKeyboard';
 import { CompositeKeyboard } from './mock/CompositeKeyboard';
@@ -24,6 +25,8 @@ export interface KeyboardInputs {
   keyboardProfile(): KeyboardProfile;
   /** Resolves when the attempt to open MIDI has finished, whether or not it worked. Never rejects. */
   ready: Promise<void>;
+  /** The microphone that hears an acoustic piano (ft_Y_25), off until the admin page's keyboard turns it on; null without one. */
+  microphone: MicrophoneInput | null;
   /** While true, no key press reaches the game from any keyboard (the window is too small to play, d105). */
   hold(held: boolean): void;
   dispose(): void;
@@ -40,6 +43,8 @@ export interface CreateInputsOptions {
   now?: () => number;
   /** Maps real MIDI timestamps (DOM clock) onto song time. Defaults to the identity. */
   toSongTimeMs?: (domTimeStampMs: number) => number;
+  /** How to open a microphone, and its sample rate, for an acoustic piano (ft_Y_25); none without it. */
+  microphone?: { open: OpenCapture; sampleRate: number };
 }
 
 /**
@@ -56,10 +61,13 @@ export function createKeyboardInputs(options: CreateInputsOptions): KeyboardInpu
   };
   const composite = new CompositeKeyboard([onScreen, new QwertyKeyboard(keyTarget, now)]);
   const virtualDevice = options.virtual ? new VirtualEz220() : null;
+  // the microphone joins the merged keyboard at once and sends nothing until it is turned on
+  const microphone = options.microphone ? new MicrophoneKeyboard(options.microphone) : null;
+  if (microphone) composite.add(microphone);
 
   const inputs: KeyboardInputs = {
     keyboard: composite, lights: onScreen, onScreen, virtualDevice, midi: null, midiProblem: null, keyboardOutput: () => null,
-    keyboardProfile: () => UNKNOWN_PROFILE,
+    keyboardProfile: () => UNKNOWN_PROFILE, microphone,
     ready: Promise.resolve(), hold: (held) => composite.setHeld(held), dispose: () => composite.dispose(),
   };
   inputs.ready = WebMidiKeyboard.create({

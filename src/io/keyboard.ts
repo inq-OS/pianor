@@ -34,3 +34,25 @@ export interface KeyLightOutput {
   /** Replace the set of lit keys. */
   setLitKeys(midis: readonly number[]): void;
 }
+
+/** The `source` of the events the microphone listener hears from an acoustic piano (ft_Y_25); the monitor never sounds them. */
+export const MICROPHONE_SOURCE = 'microphone';
+
+/** Where the microphone stands: off, asking the browser, listening, or why it cannot (no support, refused, failed). */
+export type MicrophoneState = 'off' | 'starting' | 'on' | 'unsupported' | 'denied' | 'failed';
+
+/**
+ * The microphone that hears an acoustic piano (ft_Y_25, d341). Its key events come through the merged `KeyboardInput` like
+ * any keyboard's; this is the part a screen may steer: on and off with the admin page's keyboard, and the keys the judge
+ * awaits, which guide the listener's ear but never decide right or wrong (rule 3).
+ */
+export interface MicrophoneInput {
+  /** Start or stop listening. Starting asks the browser for the microphone; the answer is the state. */
+  setOn(on: boolean): void;
+  state(): MicrophoneState;
+  onState(listener: (state: MicrophoneState) => void): Unsubscribe;
+  /** The keys the game awaits now, empty for none. */
+  setAwaited(midis: readonly number[]): void;
+  /** How late a key event arrives after the strike it carries the time of (ms). */
+  readonly lagMs: number;
+}

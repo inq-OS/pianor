@@ -27,8 +27,8 @@ import { passGrade } from '../scoring/grade';
  * 9 (ft_Y_12) added `settings.keyboard`: whether the on-screen piano is shown on the practice screen; 10 added
  * `settings.barNumbers`: which bars of the staff carry a number; 11 (ft_0_17, ft_Y_06, ft_0_16) added `settings.noteNaming`,
  * `settings.staffGap` and `settings.keyLights` (d058); 12 (core_01e) added `noteTimings` to every attempt (d059); 13 (core_07)
- * added `helps` to every attempt: the help ids in force, not their factor (d060); 14 added `campaign`: the monster
- * campaign's state, per profile; 15 (ft_0_17, AC3) added `trainerXp`: the XP of right names in the note-name trainer (d083);
+ * added `helps` to every attempt: the help ids in force, not their factor (d059); 14 added `campaign`: the monster
+ * campaign's state, per profile; 15 (ft_0_17, AC3) added `trainerXp`: the XP of right names in the note-name trainer (d021);
  * 16 (core_10, d092) added `practice`: one entry per bar of every play;
  * 17 (ft_1_10, slice B) added `earPoints`, the pitch trainer by ear's points (never XP), and `settings.earTrainer`.
  * Version 17 is the last record version: since the split into save documents (core_11, d136) a change to the profile is a
@@ -203,7 +203,7 @@ export const profileSchema = z
     attempts: z.array(attemptSchema),
     /** The finished tugs (profile document version 2 on). */
     tugs: z.array(tugRecordSchema),
-    /** The note-name trainer's XP (version 15 on): whole XP that only grows; it counts towards the level like a tug's (d083). */
+    /** The note-name trainer's XP (version 15 on): whole XP that only grows; it counts towards the level like a tug's (d021). */
     trainerXp: count,
     /** The practice log (version 16 on): one entry per bar of every play (core_10, d092). */
     practice: practiceLogSchema,
