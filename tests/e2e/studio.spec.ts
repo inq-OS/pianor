@@ -146,6 +146,65 @@ test.describe('the lesson studio (ft_1_43)', () => {
     expectNoErrors(errors);
   });
 
+  test('ft_1_43.AC7 a lesson of the teacher\'s is given on the Plans page, shows on the student\'s road, plays there and keeps its medal', async ({ page }) => {
+    const { errors, studio } = await toStudio(page);
+    await studio.locator('[data-shipped="half-step"]').getByRole('button', { name: /Copy to mine/ }).click();
+    await expect(studio.locator('[data-saved="yes"]')).toHaveCount(1);
+    await studio.close();
+
+    // the register's Plans page lists it under the plans to give; its form draws the road before Give keeps it (d286)
+    await clickButton(page, 'teacher', await sceneButton(page, 'teacher', 'Plans'));
+    await waitForScene(page, 'teacherPlans');
+    const row = 'Half steps  6 steps';
+    await expect.poll(async () => (await sceneButton(page, 'teacherPlans', row)) >= 0).toBe(true);
+    await clickButton(page, 'teacherPlans', await sceneButton(page, 'teacherPlans', row));
+    await expect.poll(async () => (await page.evaluate(() => (window.__game.scene.getScene('teacherPlans') as unknown as { preview: { nodes: { id: string }[] } | null }).preview?.nodes.map((n) => n.id)))).toEqual(['my-half-step']);
+    await clickButton(page, 'teacherPlans', await sceneButton(page, 'teacherPlans', 'Give'));
+    await expect.poll(async () => page.evaluate(() => (window.__game.scene.getScene('teacherPlans') as unknown as { given: { plan: string; node?: string }[] }).given.map((a) => [a.plan, a.node]))).toEqual([['my-lessons', 'my-half-step']]);
+    // given: ticked among the lessons to give, and listed on the left page by its name
+    await expect.poll(async () => (await sceneButton(page, 'teacherPlans', `✓ ${row}`)) >= 0).toBe(true);
+    expect(await sceneButton(page, 'teacherPlans', 'Half steps  Due -')).toBeGreaterThanOrEqual(0);
+
+    // the student's room: the wall chart opens the road, and the lesson's node opens it
+    await page.evaluate(() => (window.__game.scene.getScene('teacherPlans') as unknown as { scene: { start(k: string): void } }).scene.start('profiles'));
+    await waitForScene(page, 'profiles');
+    await clickButton(page, 'profiles', 0);
+    await waitForScene(page, 'profile');
+    await expect.poll(async () => (await sceneButton(page, 'profile', 'Your road')) >= 0).toBe(true);
+    await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Your road'));
+    await waitForScene(page, 'road');
+    await expect.poll(async () => (await sceneButton(page, 'road', 'Half steps')) >= 0).toBe(true);
+    await clickButton(page, 'road', await sceneButton(page, 'road', 'Half steps'));
+    await waitForScene(page, 'lesson');
+
+    // played on the keys to its medal, as a shipped lesson
+    const run = () => page.evaluate(() => {
+      const r = (window.__game.scene.getScene('lesson') as unknown as { run: { step(): string; current(): { answer: number[]; played: number } | null; medal(): string | null } }).run;
+      return { step: r.step(), current: r.current(), medal: r.medal() };
+    });
+    const press = (midi: number) => page.evaluate((m) => { window.__virtualDevice!.press(m, 80); window.__virtualDevice!.release(m); }, midi);
+    const playItem = async () => { const { current } = await run(); for (const midi of current!.answer.slice(current!.played)) await press(midi); };
+    await expect.poll(async () => (await run()).step, { timeout: 10_000 }).toBe('copy');
+    for (const kind of ['copy', 'pitfall']) {
+      expect((await run()).step).toBe(kind);
+      await playItem();
+      await expect.poll(async () => (await run()).step).not.toBe(kind);
+    }
+    while ((await run()).step === 'try') await playItem();
+    await playItem();
+    await expect.poll(async () => (await run()).step).toBe('check');
+    while ((await run()).step === 'check') await playItem();
+    await expect.poll(async () => (await run()).medal).toBe('gold');
+    const medals = () => page.evaluate(async () => (await (window.__game.registry.get('context').profiles.knowledge() as Promise<{ medals: Record<string, string> }>)).medals);
+    await expect.poll(medals).toEqual({ 'my-half-step': 'gold' });
+    // leaving goes back to the road, where the node now wears its medal
+    await page.keyboard.press('Escape');
+    await waitForScene(page, 'road');
+    const state = () => page.evaluate(() => (window.__game.scene.getScene('road') as unknown as { shown: { nodes: { id: string; state: string }[] } | null }).shown?.nodes.map((n) => [n.id, n.state]));
+    await expect.poll(state).toEqual([['my-half-step', 'done']]);
+    expectNoErrors(errors);
+  });
+
   test('ft_1_43.AC1 a studio tab not opened through the teacher\'s gate stays shut', async ({ page }) => {
     await page.goto('/studio.html?lang=en');
     await expect(page.locator('body')).toContainText('Open the studio from the teacher\'s register');

@@ -393,7 +393,7 @@ export class ProfileDashboardScene extends PixelScene {
 
   /** The student's items, in the backpack in the top right corner (ft_1_21.AC15, ft_1_20, d282). */
   protected override backpackItems(): ToolbarItem[] {
-    return [...backpackOf(this.world, this.road ? prizesEarnedBy(this.road.roads, contextOf(this).pieces) : undefined), ...this.errandItems()];
+    return [...backpackOf(this.world, this.road ? prizesEarnedBy(this.road.roads, contextOf(this).pieces, this.road.ownLessons) : undefined), ...this.errandItems()];
   }
 
   /** A scene object is reused on every visit: each visit to the room decides its sky again (ft_1_14 AC8). */
@@ -750,7 +750,7 @@ export class ProfileDashboardScene extends PixelScene {
     this.waitForTeacher(talk.next, now);
     const lines: RoomLine[] = (late ? talk.kiur.filter((l) => !remindsIn([l])) : talk.kiur).map((l) => ({ who: 'kiur', text: this.lineText(l) }));
     // with nothing else to say on the day's first visit, Kiur offers the road's next step (ft_1_45 rule 5)
-    const offer = !late && lines.length === 0 && talk.checkup === null && this.moment.visit === 0 && this.dueNow.length === 0 && this.road ? roadOffer(this.road.roads, contextOf(this).pieces) : null;
+    const offer = !late && lines.length === 0 && talk.checkup === null && this.moment.visit === 0 && this.dueNow.length === 0 && this.road ? roadOffer(this.road.roads, contextOf(this).pieces, this.road.ownLessons) : null;
     this.offerRoad = offer?.road ?? null;
     if (offer) lines.push({ who: 'kiur', text: t('kiur.offer.road', { name: offer.name }) });
     if (talk.checkup) lines.push({ who: 'teacher', text: this.lineText(talk.checkup.arrival) });
@@ -797,7 +797,7 @@ export class ProfileDashboardScene extends PixelScene {
     // a key the game does not have shows as itself (content is checked in its tests)
     if (!(l.line in strings)) return l.line;
     const assigned = 'assigned' in l && l.assigned !== undefined ? this.road?.roads.find((r) => r.plan.id === l.assigned!.plan) : undefined;
-    const name = assigned && 'assigned' in l && l.assigned ? { name: nodeName(assigned.plan, l.assigned.node, contextOf(this).pieces) } : {};
+    const name = assigned && 'assigned' in l && l.assigned ? { name: nodeName(assigned.plan, l.assigned.node, contextOf(this).pieces, this.road?.ownLessons) } : {};
     return t(l.line as TextKey, { ...l.params, ...name, ...(l.piece === undefined ? {} : { piece: chart ? pieceTitle(chart) : l.piece }) });
   }
 

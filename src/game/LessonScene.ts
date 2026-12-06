@@ -32,6 +32,11 @@ export interface LessonData {
   id: string;
   /** Play this step (ft_1_43): a lesson from the studio, played from its step `step`, saving nothing. */
   preview?: LessonPreview;
+  /**
+   * A teacher's own lesson given to the student (ft_1_43.AC7), opened from the road: played and kept as a shipped one (its
+   * evidence, its medal, its XP), with no recall cards yet (TODO(R3) in ft_1_43); leaving goes back to the road.
+   */
+  own?: LessonSource;
 }
 
 export interface LessonPreview {
@@ -80,6 +85,8 @@ export class LessonScene extends PixelScene {
   private lesson: Lesson | null = null;
   private source!: LessonSource;
   private preview: LessonPreview | null = null;
+  /** A teacher's own lesson given to the student, kept as a shipped one; null otherwise. */
+  private ownLesson: LessonSource | null = null;
   private run!: LessonRun;
   private staff: StaffView | null = null;
   private unsubscribe: (() => void) | null = null;
@@ -103,13 +110,16 @@ export class LessonScene extends PixelScene {
 
   init(data: LessonData): void {
     this.preview = data.preview ?? null;
-    const master = this.preview?.source ?? LESSON_SOURCES.get(data.id) ?? LESSON_SOURCES.get(LESSONS[0]!.id)!;
+    this.ownLesson = this.preview ? null : data.own ?? null;
+    const master = this.preview?.source ?? this.ownLesson ?? LESSON_SOURCES.get(data.id) ?? LESSON_SOURCES.get(LESSONS[0]!.id)!;
     this.source = resolveLesson(master, [], { role: 'student' });
-    const lesson = this.preview ? null : LESSONS.find((l) => l.id === master.id) ?? null;
+    const lesson = this.preview || this.ownLesson ? null : LESSONS.find((l) => l.id === master.id) ?? null;
     this.lesson = lesson;
     // a right note is paid by the lesson's place in the list and how new the note is, and saved at once (ft_0_10 reward
-    // signals); a lesson played from the studio pays nothing
-    const pay = lesson ? this.trainerPay(stepDifficulty(LESSONS.indexOf(lesson), LESSONS.length)) : flatPay;
+    // signals); a lesson played from the studio pays nothing. `AX-3 provisional:` a teacher's own lesson pays as the
+    // shipped lesson on its topic, else as the middle of the list (TODO(R3) in ft_1_43)
+    const like = lesson ?? (this.ownLesson ? LESSONS.find((l) => l.topic === master.topic) ?? LESSONS[Math.floor(LESSONS.length / 2)] : undefined);
+    const pay = like && !this.preview ? this.trainerPay(stepDifficulty(LESSONS.indexOf(like), LESSONS.length)) : flatPay;
     this.run = new LessonRun(this.source, `${master.id}-${Date.now()}`, pay, () => performance.now());
     if (this.preview) this.run.startAt(this.preview.step);
     this.keptMedal = null;
@@ -141,14 +151,15 @@ export class LessonScene extends PixelScene {
       // the pitfall card stays until the next key (the ergonomics review)
       if (!(result.verdict === 'wrong' && result.pitfall)) this.cardUntil = 0;
       if (result.verdict === 'right' && result.stepDone) this.later(0, () => this.enterStep());
-      if (result.verdict === 'right' && !this.preview && this.lesson) {
-        const { lesson } = this;
+      if (result.verdict === 'right' && !this.preview && (this.lesson || this.ownLesson)) {
+        const { lesson, source } = this;
         const { profiles } = contextOf(this);
         // a finished step is kept as evidence, and the check's medal and the lesson's recall cards in the knowledge document (core_14, core_15, ft_1_39 slice 2)
         if (result.stepDone) void profiles.addEvidence(this.run.takeEvidence(new Date().toISOString()));
         const medal = this.run.medal();
         if (result.stepDone && medal) {
-          void profiles.keepLessonMedal(lesson.id, medal, lessonCards(lesson, new Date().toISOString(), RECALL_CONFIG.firstReviewDays)).then((kept) => {
+          const cards = lesson ? lessonCards(lesson, new Date().toISOString(), RECALL_CONFIG.firstReviewDays) : [];
+          void profiles.keepLessonMedal(source.id, medal, cards).then((kept) => {
             this.keptMedal = kept;
             if (this.scene.isActive()) this.redraw();
           });
@@ -456,8 +467,9 @@ export class LessonScene extends PixelScene {
     const items: ToolbarItem[] = [{ label: t('ear.playAgain'), icon: ICONS.ear, iconOnly: true, tooltip: t('ear.playAgain'), onClick: () => this.listenAgain() }];
     if (this.watched() && this.run.step() !== 'show') items.push({ label: t('lessons.next'), icon: TOOL_ICONS.play, iconOnly: true, tooltip: t('lessons.next'), main: true, onClick: () => this.goOn() });
     if (this.run.step() === 'done') {
+      // a teacher's own lesson is not in the lesson book: the back arrow takes it to the road
+      if (!this.ownLesson) items.push({ label: t('room.lessons'), icon: TOOL_ICONS.bookOpen, iconOnly: true, tooltip: t('room.lessons'), onClick: () => this.leave() });
       items.push(
-        { label: t('room.lessons'), icon: TOOL_ICONS.bookOpen, iconOnly: true, tooltip: t('room.lessons'), onClick: () => this.leave() },
         { label: t('theory.again'), icon: TOOL_ICONS.repeat, iconOnly: true, tooltip: t('theory.again'), main: true, onClick: () => this.again() },
       );
     }
@@ -469,7 +481,7 @@ export class LessonScene extends PixelScene {
   }
 
   private again(): void {
-    this.init({ id: this.source.id, ...(this.preview ? { preview: this.preview } : {}) });
+    this.init({ id: this.source.id, ...(this.preview ? { preview: this.preview } : {}), ...(this.ownLesson ? { own: this.ownLesson } : {}) });
     this.redraw();
     this.enterStep();
   }
@@ -497,6 +509,11 @@ export class LessonScene extends PixelScene {
     if (this.preview) {
       window.close();
       startScene(this, 'profiles');
+      return;
+    }
+    // a teacher's own lesson is not in the lesson book: back to the road it was opened from
+    if (this.ownLesson) {
+      startScene(this, 'road', undefined);
       return;
     }
     const area = LESSON_CATALOG.areas.findIndex((a) => a.topics.some((topic) => topic.id === this.source.topic));
