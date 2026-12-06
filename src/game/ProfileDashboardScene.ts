@@ -84,6 +84,7 @@ import type { KiurLine } from '../core/island/kiur';
 import type { DayString } from '../core/contracts';
 import { pieceTitle } from '../core/text/pieceTitle';
 import { dayString } from '../io/teacher/teacherDesk';
+import { parentText } from '../core/text/parentText';
 import { roadLayout } from '../core/layout/road';
 import { itemsWithPrizes, loadRoad, prizesEarnedBy, roadMap, roadOffer, type RoadData } from './road/roadData';
 import type { PlayerRoad } from '../core/plans/playerRoad';
@@ -292,7 +293,6 @@ export class ProfileDashboardScene extends PixelScene {
   /** The desk's close-up, the student's board (ft_Y_17 step 6): what it shows while open, else null. */
   private deskBoard: StudentBoard | null = null;
   private deskButtons: PixelButton[] = [];
-  private deskOpenedAt = 0;
 
   constructor() {
     super('profile');
@@ -340,7 +340,8 @@ export class ProfileDashboardScene extends PixelScene {
    * before going to the player list.
    */
   private askLeave(): void {
-    if (this.tug || this.talk || this.introStage || this.cardOpen || this.standOpen || this.kiurOpen) return this.back();
+    // the list sheet, the carrier's ask, a cash-in and the desk too: the door a child knows closes what they look at
+    if (this.tug || this.talk || this.introStage || this.cardOpen || this.standOpen || this.kiurOpen || this.sheetOpen || this.carrierLine?.ask || this.cashIn || this.deskBoard) return this.back();
     if (!this.leaveOpen) this.showLeave(true);
   }
 
@@ -644,9 +645,10 @@ export class ProfileDashboardScene extends PixelScene {
     this.kiurButtons = this.kiurOpen ? this.kiurAsks(at) : [];
     this.cardButtons = this.cardOpen ? this.card() : [];
     this.leaveButtons = this.leaveOpen ? this.leaveQuestion() : [];
-    this.sheetButtons = this.sheetOpen ? this.errandSheet() : [];
     this.cashInButtons = this.cashIn ? this.cashInBoard(at) : [];
     this.deskButtons = this.deskCloseUp();
+    // the list sheet lies over the desk, which opens it (ft_Y_17.AC19)
+    this.sheetButtons = this.sheetOpen ? this.errandSheet() : [];
     if (this.tug) {
       this.tugLayer = this.overlayLayer();
       this.tug.redrawIn(this.tugLayer);
@@ -1091,6 +1093,8 @@ export class ProfileDashboardScene extends PixelScene {
   private async changeErrands(rule: (book: ErrandBook) => Step, visit = this.worldVisit): Promise<boolean> {
     const done = await contextOf(this).teacher.home.change(rule);
     if (done.ok) await this.readErrands(visit);
+    // the desk's boxes follow a tick on the sheet over it
+    if (done.ok && this.deskBoard && visit === this.worldVisit) await this.openDesk();
     return done.ok;
   }
 
@@ -1153,13 +1157,16 @@ export class ProfileDashboardScene extends PixelScene {
       if (this.sys.isActive() && visit === this.worldVisit) this.redraw();
       return;
     }
-    if (this.sys.isActive() && visit === this.worldVisit) await this.openDesk();
+    if (!this.sys.isActive() || visit !== this.worldVisit) return;
+    await this.openDesk();
+    // the list lies open on the desk: its words and its boxes to tick, the first thing the child sees
+    if (this.deskBoard) this.showSheet(true);
   }
 
   /** What a carrier owes beside the list: the parent's line once, or the prize (ft_Y_17.AC4, AC5), at the door or on the telephone. */
   private async carrierOwes(call: CarrierCall, visit: number): Promise<void> {
     if (call.kind === 'line') {
-      if (await this.changeErrands((b) => lineSaid(b, call.list, call.errand), visit)) this.sayCarrier(call.carrier, call.ready ? t(`errands.ready.${call.ready}`) : call.line ?? t('errands.carrier.defaultLine'), false);
+      if (await this.changeErrands((b) => lineSaid(b, call.list, call.errand), visit)) this.sayCarrier(call.carrier, call.ready ? t(`errands.ready.${call.ready}`) : call.line ? parentText(call.line) : t('errands.carrier.defaultLine'), false);
     } else if (call.kind === 'prize') {
       const list = this.errandBook?.lists.find((l) => l.id === call.list);
       // game coins need a world that keeps them: else the carrier waits with the prize, and nothing is marked given
@@ -1370,7 +1377,6 @@ export class ProfileDashboardScene extends PixelScene {
       level: Math.floor(level.level), progress: level.progress,
       minutes: practiceMinutesOn(log ?? EMPTY_PRACTICE_LOG, week, (iso) => dayString(new Date(iso))), today: week.indexOf(today),
     });
-    this.deskOpenedAt = this.time.now;
     this.redraw();
   }
 
@@ -1390,9 +1396,8 @@ export class ProfileDashboardScene extends PixelScene {
     const board = this.deskBoard;
     if (!board) return [];
     const l = deskBoardLayout({ w: this.px.width, h: this.mainRows }, this.cornerStrip.rows + 2);
-    const close = this.add.rectangle(0, 0, this.px.width, this.px.height, 0x000000, 0).setOrigin(0, 0).setInteractive();
-    close.on('pointerup', () => { if (this.time.now - this.deskOpenedAt >= DOUBLE_TAP_MS) this.closeDesk(); });
-    this.root.add(close);
+    // a press beside the papers does nothing, so a child pressing about the desk never loses it; the corner door and Esc close it
+    this.root.add(this.add.rectangle(0, 0, this.px.width, this.px.height, 0x000000, 0).setOrigin(0, 0).setInteractive());
     this.fineImage(l.panel.x * ART_DETAIL, l.panel.y * ART_DETAIL, deskPicture(l, board.open !== null, board.notices.length)).setName('deskBoard');
     const centred = (r: Rect, b: Bitmap, name: string) => this.fineImage(r.x * ART_DETAIL + Math.floor((r.w * ART_DETAIL - b.width) / 2), r.y * ART_DETAIL + Math.floor((r.h * ART_DETAIL - b.height) / 2), b).setName(name);
     const state: Record<string, TickState> = { open: 'open', ticked: 'ticked', confirmed: 'confirmed', 'sent-back': 'sentBack' };
@@ -1438,8 +1443,9 @@ export class ProfileDashboardScene extends PixelScene {
       if (i === board.today) centred(day.mark, dayMark(i, C.goldDark), `desk:today:${i}`);
     });
     this.deskNotices(board, l);
-    // the door in the sheet's corner closes it too, seen and in the keyboard's order (Enter)
-    return [this.button({ ...rectCentre(l.close), label: t('ui.back'), picture: ICONS.quit, tooltip: t('ui.back'), onClick: () => this.closeDesk() })];
+    // the list on the desk opens it as the sheet: the parent's words, and a whole row to tick (ft_Y_17.AC12)
+    if (!board.open) return [];
+    return [this.button({ ...rectCentre(l.sheet), label: t('errands.backpack.list'), tooltip: t('errands.backpack.list'), picture: createBitmap(l.sheet.w, l.sheet.h), onClick: () => this.showSheet(true) })];
   }
 
   /**
@@ -1535,7 +1541,7 @@ export class ProfileDashboardScene extends PixelScene {
     this.root.add(outside);
     const rules = list.errands.slice(1).map((_, i) => (SHEET.pad + (i + 1) * SHEET.row) * ART_DETAIL - 1);
     this.fineImage(x0 * ART_DETAIL, y * ART_DETAIL, notebookSheet((w + spine) * ART_DETAIL, h * ART_DETAIL, rules)).setInteractive().setName('errandSheet');
-    const words = w - SHEET.pad * 2 - SHEET.picture - SHEET.box - 10;
+    const room = w - SHEET.pad * 2 - SHEET.picture - SHEET.box - 10;
     const buttons = list.errands.map((e, i) => {
       const top = y + SHEET.pad + i * SHEET.row;
       // its painted picture in the picture's cell (24 fine pixels in 26)
@@ -1545,9 +1551,11 @@ export class ProfileDashboardScene extends PixelScene {
       // once the goal is reached; the row opens it to practise
       const mission = e.snippet && e.progress ? { snippet: e.snippet, progress: e.progress } : null;
       const goal = mission ? snippetGoalMark(mission.snippet, mission.progress) : '';
-      const shown = mission ? `${e.words} ${mission.snippet.from}-${mission.snippet.to} ${goal}` : e.words;
+      // the parent's words start with a capital, as the game's own lines do, however they were typed
+      const words = parentText(e.words);
+      const shown = mission ? `${words} ${mission.snippet.from}-${mission.snippet.to} ${goal}` : words;
       const plateW = mission ? measure(drawnText(goal)) + 8 : 0;
-      this.label(x + SHEET.pad + SHEET.picture + 4, top + 3, mission ? `${e.words} ${mission.snippet.from}-${mission.snippet.to}` : e.words, C.ink, { maxWidth: words - (mission ? plateW + 4 : 0), shadow: false });
+      this.label(x + SHEET.pad + SHEET.picture + 4, top + 3, mission ? `${words} ${mission.snippet.from}-${mission.snippet.to}` : words, C.ink, { maxWidth: room - (mission ? plateW + 4 : 0), shadow: false });
       if (mission) {
         const reached = goalReached(mission.snippet, mission.progress);
         const px = x + w - SHEET.pad - SHEET.box - 4 - plateW;
@@ -1574,7 +1582,7 @@ export class ProfileDashboardScene extends PixelScene {
       const row = createBitmap(w - SHEET.pad * 2, SHEET.box);
       blit(row, tickBox(e.state), row.width - SHEET.box, 0);
       return this.button({
-        x: x + SHEET.pad + row.width / 2, y: top + SHEET.box / 2, width: row.width, height: SHEET.box, label: e.words, picture: row, disabled: toggle === null,
+        x: x + SHEET.pad + row.width / 2, y: top + SHEET.box / 2, width: row.width, height: SHEET.box, label: words, picture: row, disabled: toggle === null,
         onClick: () => { if (toggle) void this.changeErrands((b) => toggle(b, list.id, e.id)); },
       });
     });

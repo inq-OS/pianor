@@ -3,7 +3,7 @@
  * seen from the chair at a slight slant: the open list lies on the left as its tall sheet (each errand's picture beside its
  * tick box); in the middle, small, the counts each with its number on a paper slip (finished lists, errand coins, copper
  * coins, the level with its XP bar under it) and the week's card under them (a bar of minutes for each day from Monday, its
- * number over it and the day's mark under it); on the right a notice for each of the teacher's pieces. The door that closes it is in the top right corner. The view only draws it;
+ * number over it and the day's mark under it); on the right a notice for each of the teacher's pieces. It has no door of its own: the room's corner door closes it. The view only draws it;
  * the picture under it is `deskCloseUpPicture` (`deskArt.ts`).
  */
 import { rectRight, type Rect } from './rect';
@@ -14,7 +14,7 @@ export const DESK_BOARD = {
   countW: 28, countH: 20, countStep: 26, countCol: 52, slipW: 20, label: 9, xpW: 46, gap: 8,
   dayW: 12, dayGap: 2, dayH: 24, mark: 6, cardPad: 5,
   noticeH: 34, daysW: 14,
-  doorW: 11, doorH: 10, lip: 6, margin: 8,
+  lip: 6, margin: 8,
 } as const;
 /** How far above the desk's far edge its lines meet, in desk depths: 4 makes the far edge four fifths as wide as the near. */
 const SLANT = 4;
@@ -41,8 +41,6 @@ export interface DeskBoardLayout {
   readonly counts: readonly { readonly picture: Rect; readonly number: Rect }[];
   /** The level's XP bar, under the level. */
   readonly xp: Rect;
-  /** The door that closes the close-up, in its top right corner (the quit icon's size). */
-  readonly close: Rect;
   /** Per day from Monday: the bar's full height, the number over it and the day's mark under it. */
   readonly days: readonly { readonly bar: Rect; readonly number: Rect; readonly mark: Rect }[];
   /**
@@ -113,6 +111,5 @@ export function deskBoardLayout(area: { w: number; h: number }, top: number): De
       days: slant({ x: rectRight(paper) - 6 - d.daysW, y: paper.y + 18, w: d.daysW, h: d.label }, mid),
     };
   });
-  const close = { x: area.w - d.margin - d.doorW, y: top, w: d.doorW, h: d.doorH };
-  return { panel, far, near, vanish, sheet, card, slips, errands, counts, xp, close, days, notices };
+  return { panel, far, near, vanish, sheet, card, slips, errands, counts, xp, days, notices };
 }
