@@ -16,6 +16,7 @@ import { SoundEffects } from './game/soundEffects';
 import { isOpenOverlay } from './game/scenes';
 import { currentLook } from './game/ui/pixel/sky/skyLooks';
 import { createPowerUsers } from './io/admin/powerUsers';
+import { createCastDefaults } from './io/admin/castDefaults';
 import { createPowerUserLock } from './io/admin/powerUserLock';
 import { setSceneryStill } from './game/motion';
 import { MenuScene } from './game/MenuScene';
@@ -76,6 +77,7 @@ import { RoadScene } from './game/RoadScene';
 import { TeacherSnippetScene } from './game/TeacherSnippetScene';
 import { TeacherHomeScene } from './game/TeacherHomeScene';
 import { TeacherCastScene } from './game/TeacherCastScene';
+import { AdminCastScene } from './game/AdminCastScene';
 import { TeacherKeyLightsScene } from './game/TeacherKeyLightsScene';
 import { createTeacherDesk } from './io/teacher/teacherDesk';
 import { createAdminAccess } from './io/admin/adminAccess';
@@ -144,7 +146,7 @@ async function startGame(): Promise<void> {
   const context: GameContext = {
     leave: () => leaveGame(browserLeaving()),
     lessonPreview,
-    keyboard: inputs.keyboard, lights: inputs.lights, microphone: inputs.microphone, midi: null, audio, profiles, flags: { actors, editor, learn, demo, staffDemo, sky, devTools: import.meta.env.DEV, autoplay: autoplay !== null, draftsShown: appConfig.flags.showDraftContent, pageBase: window.location.href, intro: appConfig.flags.intro }, pieces, songs, ownPieces, ownSongs, files: browserTextFiles, savesPersist: persistent, saveSign: new SaveSign(), admin, profileLocks, powerUsers, powerLock, teacher: createTeacherDesk(store), adminSettings, connectedLights: () => (context.midi === null || inputs.keyboardProfile().id === 'unknown' ? undefined : inputs.keyboardProfile().lightsKeys),
+    keyboard: inputs.keyboard, lights: inputs.lights, microphone: inputs.microphone, midi: null, audio, profiles, flags: { actors, editor, learn, demo, staffDemo, sky, devTools: import.meta.env.DEV, autoplay: autoplay !== null, draftsShown: appConfig.flags.showDraftContent, pageBase: window.location.href, intro: appConfig.flags.intro }, pieces, songs, ownPieces, ownSongs, files: browserTextFiles, savesPersist: persistent, saveSign: new SaveSign(), admin, profileLocks, powerUsers, powerLock, castDefaults: createCastDefaults(store), teacher: createTeacherDesk(store), adminSettings, connectedLights: () => (context.midi === null || inputs.keyboardProfile().id === 'unknown' ? undefined : inputs.keyboardProfile().lightsKeys),
     keyboardSwitch: {
       shown: () => keyboardHost.style.display !== 'none',
       toggle: () => toggleKeyboard(),
@@ -167,7 +169,7 @@ async function startGame(): Promise<void> {
     fps: gameLoopConfig(appConfig.flags.timerLoop),
     // sized by `fitGame` below in physical pixels, not by Phaser's RESIZE mode (which uses CSS pixels)
     scale: { mode: Phaser.Scale.NONE },
-    scene: [BootScene, MenuScene, ProfilesScene, ProfileDashboardScene, NoteTrainerScene, EarTrainerScene, ShapeTrainerScene, ChordTrainerScene, FirstSightScene, LessonBookScene, RoadScene, TestScene, LessonScene, KiurAsksScene, AdminScene, AdminPlayersScene, AdminPlayerScene, AdminGateScene, AdminPasswordScene, ProfileGateScene, ProfilePasswordScene, TeacherScene, TeacherPieceScene, TeacherTestsScene, TeacherSkillsScene, TeacherPlansScene, TeacherMarksScene, TeacherCardsScene, TeacherSnippetScene, TeacherCastScene, TeacherKeyLightsScene, TeacherHomeScene, TeacherGateScene, PowerUserGateScene, TeacherPasswordScene, NameScene, SongScene, SongsScene, CreditsScene, GoodbyeScene, SettingsScene, BeatLanesScene, PiecesScene, AnalyzeScene, LearnStatsScene, PracticeScene, ResultsScene, EditorScene, StaffDemoScene, ArtDemoScene, KiurDoorScene, LearnResumeScene, EditorLeaveScene, IntroScene, CircleOfFifthsScene, KeriMapScene, ...adventureScenes()],
+    scene: [BootScene, MenuScene, ProfilesScene, ProfileDashboardScene, NoteTrainerScene, EarTrainerScene, ShapeTrainerScene, ChordTrainerScene, FirstSightScene, LessonBookScene, RoadScene, TestScene, LessonScene, KiurAsksScene, AdminScene, AdminPlayersScene, AdminPlayerScene, AdminCastScene, AdminGateScene, AdminPasswordScene, ProfileGateScene, ProfilePasswordScene, TeacherScene, TeacherPieceScene, TeacherTestsScene, TeacherSkillsScene, TeacherPlansScene, TeacherMarksScene, TeacherCardsScene, TeacherSnippetScene, TeacherCastScene, TeacherKeyLightsScene, TeacherHomeScene, TeacherGateScene, PowerUserGateScene, TeacherPasswordScene, NameScene, SongScene, SongsScene, CreditsScene, GoodbyeScene, SettingsScene, BeatLanesScene, PiecesScene, AnalyzeScene, LearnStatsScene, PracticeScene, ResultsScene, EditorScene, StaffDemoScene, ArtDemoScene, KiurDoorScene, LearnResumeScene, EditorLeaveScene, IntroScene, CircleOfFifthsScene, KeriMapScene, ...adventureScenes()],
   });
   game.registry.set(CONTEXT_KEY, context);
   // the place sounds (ft_1_40) follow the screen shown: each screen's start, and the screen under an overlay when it closes

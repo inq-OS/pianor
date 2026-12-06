@@ -161,7 +161,7 @@ test.describe('sharp labels on the admin, teacher and name screens (d338)', () =
       });
       const found: string[] = [];
       const screens: [string, object][] = [
-        ['name', {}], ['admin', {}], ['adminPlayers', {}], ['adminPlayer', { id }],
+        ['name', {}], ['admin', {}], ['adminPlayers', {}], ['adminPlayer', { id }], ['adminCast', {}],
         ['teacher', {}], ['teacherPiece', { player: id }], ['teacherTests', { player: id }], ['teacherSkills', { player: id }],
         ['teacherSnippet', { player: id }], ['teacherCast', { player: id }], ['teacherKeyLights', { player: id }],
       ];

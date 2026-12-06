@@ -5,6 +5,7 @@ import type { PlaceSounds } from './placeSounds';
 import type { SoundEffects } from './soundEffects';
 import type { AdminAccess } from '../io/admin/adminAccess';
 import type { PowerUsers } from '../io/admin/powerUsers';
+import type { CastDefaultsAccess } from '../io/admin/castDefaults';
 import type { PasswordLock } from '../io/admin/passwordLock';
 import type { TeacherDesk } from '../io/teacher/teacherDesk';
 import type { ProfileLockAccess } from '../io/admin/profileLocks';
@@ -109,6 +110,8 @@ export interface GameContext {
   powerUsers: PowerUsers;
   /** The lock in front of a power user's tools (the errand manager): the active power user's own password, 30 minutes (ft_Y_20). */
   powerLock: PasswordLock;
+  /** The cast's defaults for every player of this device, set on the admin's character dashboard (ft_1_50, d342). */
+  castDefaults: CastDefaultsAccess;
   /** The teacher's desk behind the academic hat (ft_1_26, d140): her own password, the curricula and their statuses. */
   teacher: TeacherDesk;
   /** Play this step (ft_1_43): the studio's lesson and step this tab was opened to play, saving nothing; null as usual. */

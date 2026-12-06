@@ -65,3 +65,25 @@ describe("the teacher's cast page (ft_1_37)", () => {
     expect(changedMembers(changed, changed)).toEqual([]);
   });
 });
+
+describe("the same form over the admin's defaults (ft_1_50)", () => {
+  const base = { on: false, weekdays: [1, 3], chance: 0.3, neediness: 4, piece: 'twinkle' };
+
+  it("ft_1_50.AC4 the teacher's page shows the admin's values where she set nothing, and a value turned back to them is dropped", () => {
+    expect(castValues(plain, 'puuvaim', 'character', today, rules, base)).toMatchObject({ on: false, days: [1, 3], often: 30, piece: 'twinkle', needy: 4 });
+    // on over the admin's off is kept as hers; off again is the admin's and leaves nothing of hers
+    const on = toggleOn(plain, 'puuvaim', base);
+    expect(on.cast?.characters?.['puuvaim']).toEqual({ on: true });
+    expect(toggleOn(on, 'puuvaim', base).cast?.characters).toEqual({});
+    expect(toggleCastDay(toggleCastDay(plain, 'puuvaim', 5, base), 'puuvaim', 5, base).cast?.characters).toEqual({});
+    expect(toggleCastDay(plain, 'puuvaim', 5, base).cast?.characters?.['puuvaim']?.weekdays).toEqual([1, 3, 5]);
+    expect(stepChance(stepChance(plain, 'puuvaim', 10, rules.presence, base), 'puuvaim', -10, rules.presence, base).cast?.characters).toEqual({});
+    expect(stepNeediness(stepNeediness(plain, 'puuvaim', -1, base), 'puuvaim', 1, base).cast?.characters).toEqual({});
+    expect(withPiece(plain, 'puuvaim', 'twinkle', base).cast?.characters).toEqual({});
+    expect(withPiece(plain, 'puuvaim', 'other', base).cast?.characters?.['puuvaim']).toEqual({ piece: 'other' });
+    // her Own takes her pick away, back to the admin's piece; it cannot go under the admin's pick (TODO in ft_1_50)
+    const back = withPiece(withPiece(plain, 'puuvaim', 'other', base), 'puuvaim', undefined, base);
+    expect(back.cast?.characters).toEqual({});
+    expect(castValues(back, 'puuvaim', 'character', today, rules, base).piece).toBe('twinkle');
+  });
+});

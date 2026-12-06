@@ -208,4 +208,5 @@ An entry says only what holds now (d151): a later decision that changes one rewr
 | [d339](workflow.md#d339) | A feature is done only when a student can reach it from the menu, proven by an end-to-end test that starts at the menu, with its criteria met, `npm run check` passing and its docs updated |  |
 | [d340](workflow.md#d340) | Threads are sized to the job and restarted after five failed tries; every agent is named and every completion marked |  |
 | [d341](play.md#d341) | An acoustic piano is a keyboard heard through the microphone: `MicrophoneKeyboard` joins the merged `KeyboardInput` and sends ordinary key events from `microphone`, and a screen steers it only through `MicrophoneInput` (on and off, the awaited keys) | ft_Y_25, ft_0_06 |
+| [d342](game.md#d342) | The admin's character dashboard sets each character's defaults for every player of the device; a player's teacher's cast lies over them field by field | ft_1_50, ft_1_37, ft_Y_26 |
 <!-- /docs:index -->

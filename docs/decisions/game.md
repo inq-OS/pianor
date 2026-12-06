@@ -516,3 +516,11 @@ Check: untestable: a statement of purpose, held by the feature files and the rev
 A teaching run is one a teacher's tool starts or governs (a learning run, a character's teach or tug, the autotrainer's walk, a plan node); a standalone piece is never limited, at any level. The teacher's policy is per player: offer it or not, per character, up to a player level, per piece (both ways), and a sanctuary that offers it after N wrong presses in a bar or a piece. The teacher only offers; the light is the student's own switch. The levels' rule (nothing is locked) stands: a limit is the teacher's setting, never a default.
 
 Check: untestable: no policy yet; ft_Y_06.AC7 to AC9 test it when slice 1 is built.
+
+## d342
+
+**The admin's character dashboard sets each character's defaults for every player of the device; a player's teacher's cast lies over them field by field.** Features: ft_1_50, ft_1_37, ft_Y_26.
+
+The defaults have the shape of the teacher's `cast` (on, weekdays, chance, piece, neediness) and are kept in a per-device record outside every profile (`pianor-admin/cast`, own `schemaVersion: 1`), so an export never carries them; a missing or damaged record is no defaults. The game plays the layers merged (`layeredCast`: the device's, then ft_Y_26's piece set of the player, then the teacher's), never saving the merge; a setting turned back to the layer under it is dropped, so a layer keeps only what differs. Only the teacher sends a wanderer.
+
+Check: `src/core/island/cast.test.ts` "ft_1_50.AC4 the teacher's setting for a player goes over the admin's field by field, and her sendings stay hers"

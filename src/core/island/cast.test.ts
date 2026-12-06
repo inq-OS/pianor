@@ -6,8 +6,10 @@ import { dayNumber } from '../curriculum/evaluate';
 import { DEFAULT_TUG_RULES } from '../exchange/tug';
 import { curriculumDocument } from '../save/documents';
 import {
-  DEFAULT_NEEDINESS, castCharacter, castTeachPiece, teachablePieces, castSettingOf, mayComeOn, neededShare, setCast, tugRulesFor,
+  DEFAULT_NEEDINESS, castCharacter, castTeachPiece, teachablePieces, castSettingOf, layeredCast, mayComeOn, neededShare, setCast, tugRulesFor,
+  withCastDefaults, type Cast, type CastSetting,
 } from './cast';
+import { sendWanderer } from './wanderer';
 import type { PresenceInput } from './presence';
 import { DEFAULT_PRESENCE_RULES, daysBetween, longestWait, presence } from './presenceRules';
 import { weekdayOf } from './teacher';
@@ -101,5 +103,35 @@ describe('the teacher sets each character per player (ft_1_37)', () => {
     expect(teachablePieces(puuvaim, picked, offer({}))).toEqual([]);
     expect(castTeachPiece(picked, 'puuvaim', own[0]!)).toBe('mine');
     expect(castTeachPiece(plain, 'puuvaim', own[0]!)).toBe(own[0]);
+  });
+});
+
+describe("the admin's defaults under the teacher's cast (ft_1_50)", () => {
+  const defaults = (characters: Record<string, CastSetting>): Cast => ({ characters });
+
+  it('ft_1_50.AC3 a character the admin switched off never stands in a scene for a player the teacher left alone', () => {
+    const played = withCastDefaults(plain, defaults({ puuvaim: { on: false } }));
+    expect(month.every((d) => where(played, d) === 'away')).toBe(true);
+    expect(castSettingOf(played, 'puuvaim', rules)).toEqual({ ...castSettingOf(plain, 'puuvaim', rules), on: false });
+    // the admin's piece and neediness are the character's for that player
+    const given = withCastDefaults(plain, defaults({ puuvaim: { piece: 'twinkle', neediness: 5 } }));
+    expect(castCharacter(puuvaim, given).phrases[1]).toEqual(['twinkle']);
+    expect(castSettingOf(given, 'puuvaim', rules).neediness).toBe(5);
+  });
+
+  it("ft_1_50.AC4 the teacher's setting for a player goes over the admin's field by field, and her sendings stay hers", () => {
+    const teacher = setCast(sendWanderer(plain, 'traveller', '1998-11-02'), 'puuvaim', { on: true, chance: 1 });
+    const played = withCastDefaults(teacher, defaults({ puuvaim: { on: false, weekdays: [0], neediness: 4 } }));
+    expect(castSettingOf(played, 'puuvaim', rules)).toEqual({ on: true, weekdays: [0], chance: 1, neediness: 4 });
+    expect(played.cast?.sent).toEqual(teacher.cast?.sent);
+    expect(month.filter((d) => where(played, d) === 'scene').every((d) => weekdayOf(d) === 0)).toBe(true);
+    // the base under a holder's own fields: the teacher's page shows the admin's values where she set nothing
+    expect(castSettingOf(plain, 'puuvaim', rules, { on: false, chance: 0.2 })).toMatchObject({ on: false, chance: 0.2 });
+  });
+
+  it('ft_1_50.AC6 no defaults leave the curriculum as it is', () => {
+    expect(withCastDefaults(plain, undefined)).toBe(plain);
+    expect(withCastDefaults(plain, {})).toBe(plain);
+    expect(layeredCast(undefined, plain.cast)).toEqual({ characters: {} });
   });
 });
