@@ -4,6 +4,8 @@
  *   - PNG: only the chunks that describe pixels and colour, ending at IEND with nothing after it
  *   - WebP: a RIFF file without EXIF or XMP chunks
  *   - MP3: ID3v2.3 or v2.4 at the start with only the encoder's own frames, no extended header, no tag at the end
+ *   - ONNX: a model whose own fields hold only short technical names (the converter's name and version, operator sets, node
+ *     and tensor names, a graph's "converted from" line); no other doc string, no metadata properties, no domain, no training info, no functions anywhere
  *   - WOFF2: a font with no extended metadata and no private data block, its length the file's; the font's own name table
  *     (its authors and licence, upstream text like the licence file beside it) is compressed and not read
  * Returns what was found, or null when the file is clean.
@@ -73,10 +75,85 @@ function woff2(bytes: Uint8Array): string | null {
   return null;
 }
 
+/** One protobuf field: its number, its wire type, and for a length-delimited field its bytes. */
+interface Field {
+  number: number;
+  wire: number;
+  bytes: Uint8Array;
+}
+
+/** The fields of a protobuf message, or null when it cannot be followed to its end. */
+function fields(bytes: Uint8Array): Field[] | null {
+  const out: Field[] = [];
+  let at = 0;
+  const varint = (): number | null => {
+    let value = 0;
+    for (let shift = 0; shift < 35; shift += 7) {
+      const b = bytes[at++];
+      if (b === undefined) return null;
+      value += (b & 0x7f) * 2 ** shift;
+      if (b < 0x80) return value;
+    }
+    return null;
+  };
+  while (at < bytes.length) {
+    const key = varint();
+    if (key === null) return null;
+    const number = Math.floor(key / 8);
+    const wire = key % 8;
+    if (wire === 0) {
+      if (varint() === null) return null;
+      out.push({ number, wire, bytes: new Uint8Array(0) });
+    } else if (wire === 2) {
+      const length = varint();
+      if (length === null || at + length > bytes.length) return null;
+      out.push({ number, wire, bytes: bytes.subarray(at, at + length) });
+      at += length;
+    } else if (wire === 1 || wire === 5) {
+      const size = wire === 1 ? 8 : 4;
+      if (at + size > bytes.length) return null;
+      out.push({ number, wire, bytes: new Uint8Array(0) });
+      at += size;
+    } else return null;
+  }
+  return out;
+}
+
+/** ONNX field numbers that carry free text: a doc string, metadata properties, a domain, training info, functions. */
+const ONNX_MODEL_TEXT = new Set([4, 6, 14, 20, 25]);
+/** The converter's own doc string of a graph (`converted from <name>`) is the one text a graph may carry. */
+const ONNX_CONVERTER_NOTE = /^converted from [\w.-]{1,40}$/;
+const ONNX_GRAPH_TEXT = new Set([15]);
+const ONNX_NODE_TEXT = new Set([6, 9]);
+const ONNX_TENSOR_TEXT = new Set([12, 16]);
+const TECHNICAL_NAME = /^[\w. +-]{0,40}$/;
+
+function onnx(bytes: Uint8Array): string | null {
+  const model = fields(bytes);
+  if (model === null || model.length === 0) return 'not an ONNX file';
+  for (const f of model) {
+    if (ONNX_MODEL_TEXT.has(f.number)) return `the ONNX model field ${f.number}`;
+    if ((f.number === 2 || f.number === 3) && !TECHNICAL_NAME.test(ascii(f.bytes, 0, f.bytes.length))) return 'a producer name that is not a technical name';
+  }
+  const graph = model.find((f) => f.number === 7);
+  const graphFields = graph ? fields(graph.bytes) : null;
+  if (graphFields === null) return 'an ONNX model with no graph that can be read';
+  for (const f of graphFields) {
+    if (ONNX_GRAPH_TEXT.has(f.number) || (f.number === 10 && !ONNX_CONVERTER_NOTE.test(ascii(f.bytes, 0, f.bytes.length)))) return `the ONNX graph field ${f.number}`;
+    const inner = f.number === 1 ? ONNX_NODE_TEXT : f.number === 5 ? ONNX_TENSOR_TEXT : null;
+    if (inner === null) continue;
+    const parts = fields(f.bytes);
+    if (parts === null) return 'an ONNX node or tensor that cannot be read';
+    if (parts.some((p) => inner.has(p.number))) return `ONNX text in a ${f.number === 1 ? 'node' : 'tensor'}`;
+  }
+  return null;
+}
+
 export function binaryMetadata(file: string, bytes: Uint8Array): string | null {
   if (/\.png$/i.test(file)) return png(bytes);
   if (/\.webp$/i.test(file)) return webp(bytes);
   if (/\.mp3$/i.test(file)) return mp3(bytes);
   if (/\.woff2$/i.test(file)) return woff2(bytes);
+  if (/\.onnx$/i.test(file)) return onnx(bytes);
   return `a ${file.split('.').pop() ?? ''} file, which the check cannot read`;
 }

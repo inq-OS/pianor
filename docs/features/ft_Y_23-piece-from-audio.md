@@ -3,13 +3,13 @@ id: "ft_Y_23"
 title: "A piece from a recording"
 scope: "Import a piece from an audio file (mp3, wav, ogg, m4a: a solo piano, or the tune of a band recording) into the piece maker: a model finds the notes, a quantiser puts them in bars, and the person fixes the rest by hand with the recording playing beside the staff"
 effort: "large"
-status: "idea, shelved: evaluated, nothing built; the MIDI reader of ft_Y_04 comes first"
-completeness: 0
-depends_on: ["ft_Y_04", "ft_1_02b", "ft_Y_19"]
+status: "experimental: the audio source of the import studio is built as a dev page (`?demo=audio-import`): model in the browser, lead line, quantiser, preview, piece file download; not in the piece maker yet, and the MIDI reader is open"
+completeness: 45
+depends_on: ["ft_Y_04", "ft_1_02b", "ft_Y_19", "ft_Y_24"]
 ---
 # ft_Y_23: A piece from a recording
 
-Index: [FEATURES.md](FEATURES.md). Builds on piece import ([ft_Y_04](ft_Y_04-piece-import.md): the chart, `fromChart`, the list of bars to fill by hand), the piece maker ([ft_1_02b](ft_1_02b-own-pieces-as-files.md)) and the manager's piece maker ([ft_Y_19](ft_Y_19-managers-piece-maker.md): the queue and the readiness number).
+Index: [FEATURES.md](FEATURES.md). The audio source of the [import studio](ft_Y_24-import-studio.md). Builds on piece import ([ft_Y_04](ft_Y_04-piece-import.md): the chart, `fromChart`, the list of bars to fill by hand), the piece maker ([ft_1_02b](ft_1_02b-own-pieces-as-files.md)) and the manager's piece maker ([ft_Y_19](ft_Y_19-managers-piece-maker.md): the queue and the readiness number).
 
 AX-0: students want to play what they hear, and a score from a recording is one more way to put it on the staff. The same rules as a photo: the piece is an own piece (licence `NaN`, private, never committed, d165), a person checks it against the original, and the save is the approval. Audio files and the pieces made from them never enter the repository.
 
@@ -46,26 +46,27 @@ MAESTRO is a set of concert-grand recordings made on a player piano; a phone in 
 
 Typical errors: extra notes (precision 0.54 to 0.74), mostly echoes and overtones read as notes. Read it as a floor for a generic model on easy material; a piano-trained model should do better, a real phone recording worse. It means even the best case needs a person to fix notes, and a recording with an echo needs many fixes.
 
-## MVP design (AX-3 provisional until tried)
+## What is built (experimental, AX-3 provisional)
 
-**Where it runs.** The game runs on the player's own machine and is never hosted (d068), so nothing is sent away. The MVP uses basic-pitch's ONNX model **in the browser** through `onnxruntime-web` (MIT): 230 KB of model, no server, no Python, works in the release zip too (unlike photo import, which needs Audiveris and the dev server). The browser decodes mp3, wav, ogg and m4a itself (Web Audio `decodeAudioData`, then resample to 22.05 kHz mono). The note-building step after the model (peaks to notes) is a small port of its published algorithm, in pure TypeScript in `src/core/import/` (no Phaser, DOM or Web Audio there; the model call stays in `src/io/`). Only `onnxruntime-web` is a new dependency (to record in `docs/dependencies.md`). The later piano-specific model (below) is an optional local program found like Audiveris, never bundled.
+A dev page, `?demo=audio-import` (only on the dev server, nowhere in the game or the release zip: `src/dev/audioImportDemo.ts`). Drop a recording; it is read in the browser, nothing leaves the computer. The page draws the notes the model heard (grey), the lead line chosen (blue) and the draft as it would be written (orange outlines on the bar lines), with the tempo, the first beat, the meter, swing, the pitch range, the onset strictness, the lead share and the key to put right (the first six are guessed); Play recording and Play draft to compare by ear; **Download the piece file** writes an own piece (licence `NaN`, private) that the piece maker's Import takes. The preview comes before anything is saved (d286).
 
-**Slice 0 (prerequisite, useful alone): MIDI to chart.** A pure standard MIDI file reader and the quantiser below, so a `.mid` file imports as a draft piece (ft_Y_04 "MIDI open"). It is measured on exact notes, so the quantiser's errors are separated from the model's.
+- **The model** ([Basic Pitch](https://github.com/spotify/basic-pitch), Apache-2.0, 230 KB ONNX in `src/io/audio/basicPitch/` with its licence and notice) runs in the browser through `onnxruntime-web` (MIT, one thread, so no cross-origin isolation is needed; `src/io/audio/transcribe.ts`). The browser decodes the file (mp3, wav, ogg, m4a, flac). The runtime is a dev dependency about 15 MB of WebAssembly and is not in the production build.
+- **Notes** (`src/core/import/audioNotes.ts`, pure): the windows, the join and the note picking are a port of Basic Pitch's own, without its second "melodia" pass (fewer false notes, AX-0). Checked against the Python original on the same answers (a constructed matrix in the test) and on a rendered piano passage run in Chromium: 43 notes of 43, starts within 8 ms.
+- **Lead line** (`src/core/import/melody.ts`): the highest of a moment's strong notes (at least 0.8 of the strongest), a lower note starting under a sounding lead is accompaniment, the pitch range G3 to C7 by default. The other notes of a moment stay in the preview as `others`.
+- **Quantiser** (`src/core/import/audioPiece.ts`): the grid from a guessed tempo (the notes' starts line up best, 60 to 260 beats a minute) and first beat, the person's meter and swing (a swung pair, two thirds of a beat apart, as two straight eighths), starts and ends to the sixteenth, a gap of an eighth or less after a note closed by lengthening the note, notes across bar lines as ties, the key by the scale that holds most of the notes, right hand only, everything that did not fit listed (before the first bar, past the last, off the keyboard, no room).
+- **Measured** on a rendered two-hand passage (synthetic piano from the game's samples, 80 beats a minute, human timing): tempo found exactly, 14 lead notes for the 14 melody notes, about 9 to 10 of them the right pitch: the model missed some notes (about the same as the Python original), and a left-hand note near the tune's pitch is sometimes taken as the tune. A real band recording is not measured (NEEDS-HUMAN below).
 
-**Slice 1: the quantiser** (a new pure module in `src/core/import/`, tests first). Input: notes in seconds (from MIDI or from the model). Steps:
-1. Tempo and bar line: the person gives the tempo and meter in the check step (a tap, a typed BPM, or "use the guess"); the guess takes the grid whose beat positions leave the smallest total error, with the first beat chosen the same way. The guess is shown with its error and is never used silently (d286). AX-3 provisional: asking is simpler and more reliable than a neural beat tracker, and the piece maker already asks for meter (`meterGuess`).
-2. Starts snap to the nearest sixteenth of that beat; ends snap to the lengths the piece maker holds (`fromChart` already lists what it cannot: triplets, thirty-seconds, off-grid starts). A start with no close grid point is listed, not moved far.
-3. Key: the key signature with the best fit to the pitch classes; spelling follows the key (a wrong spelling is a one-key fix in the piece maker).
-4. Hands: pitches split at a point that moves with the music (a gap rule, middle C as the default); notes the rule cannot place are listed, as `fromChart` lists notes on no hand.
-5. Out comes a chart, so `fromChart`, the readiness number of ft_Y_19 and the list of bars to fix work unchanged.
+## Plan (the slices)
 
-**Slice 2: audio to notes.** The decode, the model, thresholds that favour fewer false notes (an extra note costs the student more than a missing one, AX-0: every shown note must be playable and right), and a piano-roll **preview picture before anything is saved** (d286): the notes found, the bar lines the quantiser chose, and the notes dropped as too short or too quiet.
+**Slice 0 (prerequisite, useful alone, not built): MIDI to chart.** A pure standard MIDI file reader that gives the same lead-line input, so a `.mid` file imports as a draft piece (ft_Y_04 "MIDI open") and the quantiser is measured on exact notes. Built on the studio's `midi` source.
 
-**Slice 3: the recording behind the staff.** Where the photo lies behind the staff (ft_Y_04 slice 4), the recording plays beside it: the import writes a bar map (the second where each bar starts), and a key plays the original from the bar under the cursor, as Listen plays the piece, so the person hears the difference and fixes it. Bars are fixed in the piece maker as for a photo (the list of bars to fill, B to the next).
+**Slices 1 and 2 (built):** the quantiser and audio to notes, above.
+
+**Slice 3 (partly built): the recording beside the staff.** The dev page plays the recording and the draft; in the piece maker the import should write a bar map (the second where each bar starts) so a key plays the original from the bar under the cursor, as the photo lies behind the staff (ft_Y_04 slice 4). Needs the studio in the piece maker (ft_Y_24 steps 2 and 3).
 
 **Slice 4 (later, only for solo piano recordings, and only if the measured readiness is too low): a piano-trained model** (Kong or Transkun) as an optional local program like Audiveris, giving the same notes list. Needs its checkpoint licence and size checked first (above), and a decision on whether a 170 MB download fits (d068).
 
-**Out of scope for the MVP:** full songs with voice and drums (a melody-only mode that keeps the top line would be the first thing to try, AX-0: a beginner plays the tune); source separation; pedal; velocity as dynamics; tempo changes and meter changes inside the piece (the piece maker refuses them already); a recording from the teacher's phone (ft_Y_18, after the file version works); ornaments.
+**Out of scope for now:** full songs with voice and drums beyond the lead line; source separation; pedal; velocity as dynamics; tempo and meter changes inside the piece (the piece maker refuses them already); a pick-up (set the first beat a bar early and the pick-up falls in a bar of rests); half-time (enter half the tempo); chord symbols from the other notes (the idea of the section below); a recording from the teacher's phone (ft_Y_18); ornaments.
 
 ## Effort
 
@@ -95,16 +96,23 @@ What that changes (AX-3 provisional):
 
 The technical ones (model, runtime, quantiser) are decided above.
 
-- NEEDS-HUMAN: two or three real recordings (kept local in `private/`, never committed), the "Minor Swing" one first, so that the model can be run on them in a spike before any slice is built: how many of the tune's notes come out right?
+- NEEDS-HUMAN: try the dev page on a real band recording (`npm run dev`, open `/?demo=audio-import`, drop the file; the recording stays on the computer and is never committed) and say how many of the tune's notes came out right, and what the draft got wrong first (the tempo, the lead picked, the rhythm).
 - NEEDS-HUMAN: is a **melody plus chord symbols** draft the right result, or should the draft carry a left-hand part too?
 
 ## Acceptance criteria
 
-None until planned.
+- **ft_Y_23.AC1** The notes picked from the model's answers equal those of Basic Pitch's own picking (inferred onsets on, melodia pass off): a note starts at a peak of a pitch's onset curve and lasts while its frames stay lit; too-short notes, weak onsets and pitches outside the range are left out; a later note cuts an earlier one of the same pitch (`src/core/import/audioNotes.test.ts`).
+- **ft_Y_23.AC2** The recording is cut into the model's windows (silence in front, an overlap) and the answers are joined by dropping the frames at the windows' edges, cut to the recording's length (`src/core/import/audioNotes.test.ts`).
+- **ft_Y_23.AC3** The lead line is the highest strong note of each moment; a lower note under a sounding lead does not cut it, a higher or near one does; a lead ends where the next begins; notes outside the range and leads too short are dropped (`src/core/import/melody.test.ts`).
+- **ft_Y_23.AC4** A lead line on a grid becomes a right-hand piece: starts and ends on the sixteenth, small gaps closed, bar lines crossed by ties in the lengths the piece maker has, a swung pair as two straight eighths when swing is on, black keys spelled by the key, the tempo rounded into the piece maker's, and the notes before the first bar, past the last bar or off the keyboard listed (`src/core/import/audioPiece.test.ts`).
+- **ft_Y_23.AC5** The tempo and first beat are guessed from where the notes start (none for fewer than four notes), and the key from the scale that holds most of the notes, major or minor (`src/core/import/audioPiece.test.ts`).
+- **ft_Y_23.AC6** On the dev page a dropped recording is read in the browser, the draft is shown and downloaded as an own piece file (licence `NaN`) starting on the tune's first note, and a changed tempo changes the draft (`tests/e2e/audio-import.spec.ts`, a synthetic recording made in the test). A real band recording: needs human.
 
 ## TODO
 
 Work tags ([how-we-work.md](../how-we-work.md)).
 
-- IDEA(Later): slice 0 first, the MIDI reader and quantiser of ft_Y_04, then slices 1 to 3 as above; take the criteria from this file when the maintainer unshelves it.
-- IDEA(Later): ask the maintainer the questions above once, when it is unshelved; record the answers as plain rules (d165).
+- TODO(R3): slice 0, the MIDI reader, as the `midi` source of [ft_Y_24](ft_Y_24-import-studio.md).
+- TODO(R3): the audio source in the piece maker's Import (ft_Y_24 step 3), after the maintainer sees a sketch of its control (d282).
+- IDEA(Later): chord symbols over the draft from the pitch classes under the tune, so the harmony shows as symbols and never as invented left-hand notes.
+- IDEA(Later): a pick-up and a half-time choice in the grid; a swing guess from the notes' spacing.

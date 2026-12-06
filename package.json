@@ -68,6 +68,7 @@
     "jpeg-js": "^0.4.4",
     "jscpd": "^5.4.3",
     "knip": "^6.46.1",
+    "onnxruntime-web": "^1.31.1",
     "remark": "^15.0.1",
     "remark-frontmatter": "^5.0.0",
     "remark-validate-links": "^13.1.0",
