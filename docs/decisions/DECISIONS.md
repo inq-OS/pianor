@@ -40,7 +40,7 @@ An entry says only what holds now (d151): a later decision that changes one rewr
 | [d029](game.md#d029) | The staff shows one line of the piece at a time, so the notes stay big | ft_0_16 |
 | [d032](play.md#d032) | The staff shows one line at a time by default, with per-player settings in the save | ft_0_16 |
 | [d035](game.md#d035) | The piece editor has no limits, its own pieces get `license: "NaN"` and stay private, and every edit is a pure function that returns a piece or a refusal reason | ft_1_02, ft_1_02a, ft_1_02b, ft_1_02c, ft_1_02d, core_08 |
-| [d036](game.md#d036) | The mascot is Kiur, a songbird, and the main menu offers the editor as a tab | ft_1_02a, ft_0_13 |
+| [d036](game.md#d036) | The mascot is Kiur, a songbird, and the piece maker is on unless the address says `?editor=0` | ft_1_02a, ft_0_13 |
 | [d037](workflow.md#d037) | Feature ids are `core_XX` for core behaviour and `ft_Y_XX` for features, Y being the iteration, and nothing is built without a file in `docs/features/` | all |
 | [d038](play.md#d038) | Tempo mode runs on a pure Transport class, with press windows that partition time and a missed note as its own event, and is a per-player setting, not a second screen | core_01 |
 | [d041](workflow.md#d041) | Docs are checked and generated from front matter: one source per fact, `docs:check` in CI |  |
@@ -67,7 +67,7 @@ An entry says only what holds now (d151): a later decision that changes one rewr
 | [d084](art.md#d084) | Free third-party assets are welcome and preferred over redrawing standard symbols | ft_0_13 |
 | [d086](art.md#d086) | Estonian text is drawn in small capitals, with Õ Ä Ö Ü Š Ž inside the capital height | ft_0_18 |
 | [d087](game.md#d087) | Every letter name the student sees follows the player's note naming: H for B natural, B for B flat | core_09, ft_0_17, ft_0_18, ft_1_02 |
-| [d088](game.md#d088) | Every screen has one frame of main area and keyboard, drawn by PixelScene, with the top toolbar when its flag is on | ft_Y_12, ft_0_16 |
+| [d088](game.md#d088) | Every screen has one frame of main area and keyboard drawn by PixelScene; the toolbar is kept only on the teacher's screens and overlays | ft_Y_12, ft_0_16, ft_1_20 |
 | [d090](workflow.md#d090) | CI runs on GitHub's hosted runners: `check` and `art rules` on every pull request push, the browser jobs on a label or weekly |  |
 | [d092](saves.md#d092) | Profile v16 adds the practice log, one list of per-bar plays | core_10 |
 | [d093](play.md#d093) | Tempo mode grades how long each note is held | core_01 |
