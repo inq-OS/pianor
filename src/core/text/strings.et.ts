@@ -758,7 +758,7 @@ export const stringsEt: Record<StringKey, string> = {
   'editor.tie.all.gap': 'Pole midagi siduda: sama helikõrgusega noot peab tulema otse siduva noodi järele, ilma pausi ja kordusmärgita.',
   'editor.arc.menu': 'Pidekaared ja kaared',
   'editor.arc': 'Kaar',
-  'editor.arc.tip': 'Sama heli järgmisena: pidekaar, muidu kaar järgmise noodini; teine vajutus eemaldab',
+  'editor.arc.tip': 'Sama heli järgmisena: pidekaar, muidu kaar järgmise noodini',
   'editor.arc.remove': 'Eemalda kaar',
   'editor.arc.remove.tip': 'Eemaldab pideme või legatokaare; noodid jäävad',
   'editor.arc.none': 'Vali enne noot.',
