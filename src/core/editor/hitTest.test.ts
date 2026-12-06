@@ -130,7 +130,7 @@ describe('a click next to a note head', () => {
     const edit = placeNote(emptyPiece({ title: 'T', hands: 'RH', beats: 4, bars: 1 }), { hand: 'RH', bar: 0, start: 0, length: 'quarter', step: 'G', octave: 4 });
     if (!edit.ok) throw new Error(edit.reason);
     const chart = toChart(edit.piece, { id: 'draft' });
-    return { chart, layout: layoutStaff(chart, { viewport, allPlayTracks: true }) };
+    return { piece: edit.piece, chart, layout: layoutStaff(chart, { viewport, allPlayTracks: true }) };
   };
 
   it('ft_1_02d.AC51 a click on the line or space a step from a note is that place, so a second can be written as a chord', () => {
@@ -169,5 +169,18 @@ describe('a click next to a note head', () => {
     }
     const later = pointOf(layout, chart, { bar: 0, start: 480, staff: 0, position: 3 })!;
     expect(hitTest(layout, chart, later, 0, 'near')).toMatchObject({ kind: 'place', start: 480, position: 3 });
+  });
+
+  it('ft_1_02d.AC58 aimed near: the reach ends three quarters of a staff space from the head, and in a chord a click on a head is that head', () => {
+    const { chart, layout } = withG();
+    const head = layout.notes[0]!;
+    const S = layout.staffSpace;
+    expect(hitTest(layout, chart, { x: head.x, y: head.y - 0.74 * S }, 0, 'near')).toEqual({ kind: 'note', noteIndex: head.index });
+    expect(hitTest(layout, chart, { x: head.x, y: head.y - 0.76 * S }, 0, 'near')).toMatchObject({ kind: 'place' });
+    const two = placeNote(withG().piece, { hand: 'RH', bar: 0, start: 0, length: 'quarter', step: 'A', octave: 4 });
+    if (!two.ok) throw new Error(two.reason);
+    const chord = toChart(two.piece, { id: 'draft' });
+    const staff = layoutStaff(chord, { viewport, allPlayTracks: true });
+    for (const n of staff.notes) expect(hitTest(staff, chord, { x: n.x, y: n.y }, 0, 'near')).toEqual({ kind: 'note', noteIndex: n.index });
   });
 });

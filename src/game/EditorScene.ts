@@ -738,7 +738,9 @@ export class EditorScene extends PixelScene {
     // an open menu covers the staff: no shadow note under it; a tried time (ft_1_02d.AC56) is only looked at
     // while a pick waits, the click under the pointer makes the pick's mark, not a note: that mark is what shows (d286)
     const picking = this.arcFrom !== null || this.graceFor !== null || this.repeatPick !== null;
-    const hit = this.menuOpen || this.meterTry ? null : this.hit(p, picking ? 'exact' : 'near');
+    // Alt held aims exactly as Alt + left click does, so the shadow shows the second it would write (ft_1_02d.AC58)
+    const exact = picking || !!(p.event as MouseEvent | undefined)?.altKey;
+    const hit = this.menuOpen || this.meterTry ? null : this.hit(p, exact ? 'exact' : 'near');
     this.ghost?.clear();
     this.ghostLabel?.setVisible(false);
     this.drawTarget(picking ? null : this.targetAt(hit));
