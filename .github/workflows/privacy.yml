@@ -65,7 +65,8 @@ jobs:
         run: |
           if [ -n "$PR" ]; then
             PR_TITLE="$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR" --jq '.title // ""')"
-            PR_BODY="$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR" --jq '.body // ""')"
+            # a Dependabot description is the release notes of other people's packages, with their dates: not ours to check
+            PR_BODY="$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR" --jq 'if .user.login == "dependabot[bot]" then "" else .body // "" end')"
             export PR_TITLE PR_BODY
           fi
           base="$BASE"
