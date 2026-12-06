@@ -26,36 +26,32 @@ An entry says only what holds now (d151): a later decision that changes one rewr
 | [d005](workflow.md#d005) | Everything must be testable without the EZ-220 | ft_0_06 |
 | [d007](stack.md#d007) | The game runs on Phaser 4 | ft_0_00 |
 | [d008](stack.md#d008) | TypeScript 6 strict, Vite 8, Vitest 5, ESLint 10 flat config, with import boundaries as lint rules | ft_0_00 |
-| [d009](notation.md#d009) | Chart format v1 is 0-based, with explicit rests and cross-field schema checks | ft_0_02 |
+| [d009](notation.md#d009) | The chart is 0-based with explicit rests, a structured key `{ tick, fifths, mode }` and spelled pitches where MIDI 60 is middle C (C4), inside the EZ-220's range, MIDI 36 to 96 | ft_0_02, core_09 |
 | [d010](notation.md#d010) | The staff layout is a pure function in `src/core/layout/staff.ts` and `StaffView` only draws it | ft_0_05 |
 | [d011](play.md#d011) | `PlayMode` is a small interface (`handle(NoteEvent) -> JudgeEvent[]`, `getState()`) and `WaitMode` is the first mode | ft_0_08 |
 | [d012](play.md#d012) | Input is `KeyboardInput` events merged by `CompositeKeyboard`, with a virtual EZ-220 for tests | ft_0_06 |
 | [d013](play.md#d013) | The practice slice is a menu, a Practice scene and results, with scenes that only draw and forward | ft_0_09 |
 | [d015](game.md#d015) | Grand staff and two-hand play are in the MVP, with a bonus of up to +50% for notes pressed within 300 ms | ft_0_15 |
-| [d016](play.md#d016) | Audio is the Salamander Grand Piano samples on one `AudioContext` song clock | ft_0_07 |
+| [d016](play.md#d016) | Audio is a sampled grand piano on one `AudioContext` song clock, and an admin setting picks the piano sound: full, light or the EZ-220 itself, full staying the default until the maintainer has listened | ft_0_07 |
 | [d018](notation.md#d018) | The ABC parser is our own, strict and dependency-free (`src/core/piece/abc.ts`) | ft_0_03 |
 | [d019](game.md#d019) | The linter checks a compiled chart against the level table `content/curriculum/levels.json`, which is provisional | ft_0_04 |
 | [d020](notation.md#d020) | Pieces in `content/pieces/<id>/` reach the game through `virtual:pieces`, compiled and linted by `tools/vite-pieces.ts` | ft_0_11, ft_0_04 |
 | [d021](saves.md#d021) | Progression is an event-sourced attempt log with XP numbers in `content/curriculum/progression.json` | ft_0_10, ft_0_15 |
 | [d022](notation.md#d022) | `layoutStaff` draws a grand staff for two played tracks, with one time axis and the cursor on the outer side | ft_0_15 |
-| [d023](notation.md#d023) | Importers will emit ABC plus a draft meta file, not chart JSON | ft_Y_04 |
-| [d025](notation.md#d025) | The piece preview tool runs at `/?demo=preview` and only a human approves pieces | ft_0_11 |
+| [d025](notation.md#d025) | Pieces arrive as ABC plus a draft meta file, from a person, a generator or an importer, pass the real linter, and only a human approves one, in the preview tool at `/?demo=preview` | ft_0_11, ft_0_12, ft_Y_04 |
 | [d026](workflow.md#d026) | Code is MIT, original pieces are CC0 or CC-BY and dependencies are permissive; the gitignored `private/` folder may hold anything, and nothing committed imports it | all |
-| [d027](notation.md#d027) | Generators in `tools/generate/` write ABC plus meta and only output what the real linter accepts | ft_0_12 |
 | [d028](art.md#d028) | The pixel kit is a 21-colour palette, a pixel font and pictures as rows of letters, drawn at a whole-number zoom | ft_0_13 |
 | [d029](game.md#d029) | The MVP gains a one-line staff (ft_0_16), with the piece editor planned after it | ft_0_16, ft_1_02 |
 | [d030](game.md#d030) | The editor has no limits, and own pieces get `license: "NaN"` and stay private | ft_1_02, core_08 |
-| [d032](play.md#d032) | The staff shows one line at a time by default, with per-player settings in the save (profile v2) | ft_0_16 |
-| [d033](play.md#d033) | The hardware spike page `spike.html` is standalone raw Web MIDI and Web Audio, built into production too | ft_0_01, core_01 |
+| [d032](play.md#d032) | The staff shows one line at a time by default, with per-player settings in the save | ft_0_16 |
 | [d035](game.md#d035) | The piece editor is built in parts a to d, and every edit is a pure function that returns a piece or a refusal reason | ft_1_02, ft_1_02a, ft_1_02b, ft_1_02c, ft_1_02d |
 | [d036](game.md#d036) | The mascot is Kiur, a songbird, and the main menu offers the editor as a tab | ft_1_02a, ft_0_13 |
 | [d037](workflow.md#d037) | Feature ids are `core_XX` for core behaviour and `ft_Y_XX` for features, Y being the iteration, and nothing is built without a file in `docs/features/` | all |
-| [d038](play.md#d038) | Tempo mode runs on a pure Transport class, with press windows that partition time and a missed note as its own event | core_01 |
-| [d039](play.md#d039) | Tempo mode is a per-player setting, not a second screen; the save went to v4 | core_01 |
+| [d038](play.md#d038) | Tempo mode runs on a pure Transport class, with press windows that partition time and a missed note as its own event, and is a per-player setting, not a second screen | core_01 |
 | [d041](workflow.md#d041) | Docs are checked and generated from front matter: one source per fact, `docs:check` in CI |  |
 | [d042](workflow.md#d042) | Trunk-based git: short branches named `claude/<domain>/<role>/<feature code>-<topic>` return to an always releasable `main` by squash-merged pull request |  |
 | [d043](play.md#d043) | A practice section is a chart cut from the piece; the tempo percent and click are toggles of the practice screen | core_02, core_03 |
-| [d044](play.md#d044) | Piece stats are derived from the attempt history, not stored; save v5 records how each attempt was played | core_04, core_03 |
+| [d044](play.md#d044) | Piece stats are derived from the attempt history, not stored, and each attempt records how it was played | core_04, core_03 |
 | [d045](saves.md#d045) | The list of pieces turned off lives in `settings.pieces.hidden`; save v6 | ft_1_02c |
 | [d048](workflow.md#d048) | Every feature file carries a `completeness` percentage rated by a rule and rolled up by the generator |  |
 | [d050](notation.md#d050) | An own piece is one versioned `<id>.pianor-piece.json` file, and licence `NaN` is allowed only for private pieces | ft_1_02b |
@@ -68,13 +64,12 @@ An entry says only what holds now (d151): a later decision that changes one rewr
 | [d064](saves.md#d064) | Save migration steps write frozen literals, never today's defaults |  |
 | [d065](stack.md#d065) | Flags and the piece catalogue reach scenes through `GameContext`; a production build ships approved pieces only |  |
 | [d066](notation.md#d066) | Piece styles are a closed list in `content/pieces/styles.json` and a `styles` field in the meta file | core_05 |
-| [d067](notation.md#d067) | The chart key is a structured signature `{ tick, fifths, mode }`; chart schema version 2 | core_09 |
 | [d068](stack.md#d068) | Pianor is never hosted: it runs locally, every third-party part is FOSS-licensed, laptops are the target | ft_0_14 |
 | [d069](saves.md#d069) | One shared save-format bump per round: the first pull request to land owns the version | core_04 |
 | [d070](stack.md#d070) | Scene flow: screens are modules, start switches, overlays push and return a typed result, input goes through intents | ft_Y_13 |
 | [d073](notation.md#d073) | Editor pieces carry a key and a per-note alter, stored as own-piece record 2 and piece file 2 | core_09 |
 | [d077](stack.md#d077) | The pure piece compiler and linter live in src/core/piece; tools/piece keeps the CLIs and file access | ft_0_03, ft_0_04, core_08, ft_1_02b |
-| [d078](notation.md#d078) | The editor writes notes in order on shadow notes, with bars as wide as their notes and a staff that never resizes | ft_1_02a, ft_1_02d |
+| [d078](notation.md#d078) | The piece maker writes notes in order on shadow notes, on a staff that never resizes; a new piece opens on its staff, multi-choice tools open a drop-down, and entry items stay few, each cycling | ft_1_02a, ft_1_02d |
 | [d080](saves.md#d080) | Saves live in IndexedDB behind KeyValueStore, copied once from localStorage |  |
 | [d081](game.md#d081) | UI text is kept per language in typed catalogs, the letter case is applied where text is drawn, and Estonian is the default | ft_0_18 |
 | [d082](game.md#d082) | The admin password is a salted SHA-256 hash in one per-device record, outside every profile | ft_1_07, ft_0_14 |
@@ -92,9 +87,7 @@ An entry says only what holds now (d151): a later decision that changes one rewr
 | [d099](game.md#d099) | The on-screen keyboard is hidden at first and its switch is on the settings screen only | ft_Y_12, ft_0_16 |
 | [d100](play.md#d100) | The tug is played from memory with no staff, harder at each level | ft_1_21, core_01 |
 | [d101](notation.md#d101) | Ties are drawn and allowed at every level; dynamic marks are shown, not judged | core_09, core_01 |
-| [d102](notation.md#d102) | Repeats stay written once in the chart and are unrolled for playing, so the student reads the repeat sign | core_09, core_03, core_10 |
 | [d105](stack.md#d105) | A browser window plays; the size line shows only when the window cannot hold the tested layout | ft_0_13, ft_0_14 |
-| [d106](notation.md#d106) | Multi-choice tools of the piece maker open a drop-down menu; a new piece opens on its staff, with no start screen | ft_1_02a, ft_1_02d |
 | [d107](art.md#d107) | Private room art reaches the game only at build time; the repository ships only its own drawn picture | ft_1_08 |
 | [d108](game.md#d108) | One world model of Keri in real metres; every scene is a projection of it and art never hardcodes where a real thing is | ft_1_18, ft_1_14, ft_1_17, ft_Y_14 |
 | [d110](art.md#d110) | The art canvas is a 640x360 fine grid under layout cells of 2 x 2 fine pixels | ft_0_13, ft_1_08 |
@@ -134,7 +127,6 @@ An entry says only what holds now (d151): a later decision that changes one rewr
 | [d152](workflow.md#d152) | Decisions are kept as one short entry each in seven ledgers by area, not one file each |  |
 | [d153](workflow.md#d153) | One project builds everything, raising whichever area of the game lags most in play; the painter is called in for artwork only, and nothing waits on it |  |
 | [d154](art.md#d154) | The student is drawn as a child of about three heads on the template: pick A | ft_1_24, ft_1_22 |
-| [d155](notation.md#d155) | Beams and sixteenths are drawn by our own staff renderer, by the common engraving rules | core_09, ft_Y_04 |
 | [d156](art.md#d156) | What is organic in a painted place moves live, seeded by the day, on one wind: water, fire, beam, fish, gulls, sparks, fireflies and spray | ft_1_19, ft_1_18, ft_1_07 |
 | [d157](game.md#d157) | Difficulty is 0 to 100 points in five grades of 20 (Beginner, Intermediate, Advanced, Expert, Master), each shown as five stars of 4 points that fill partly; a confirmed `difficulty` counts half stars, 1 to 50 | core_08, core_05 |
 | [d158](saves.md#d158) | A damaged save never hides a player without a word | core_11 |
@@ -144,7 +136,6 @@ An entry says only what holds now (d151): a later decision that changes one rewr
 | [d164](notation.md#d164) | Two voices in one hand: ABC `&` overlay to voice 2, stems by voice, one step per tick | core_09, core_01, core_02 |
 | [d165](workflow.md#d165) | Requirements live in the repo: whatever the maintainer decides is written there as a plain rule in the same session, so every later session sees it |  |
 | [d166](workflow.md#d166) | A pull request is pushed once `npm run check` passes, and merges once its checks pass; none waits for the maintainer, who tries things once they are on main |  |
-| [d168](play.md#d168) | Learning a piece is perfect runs: bar by bar in 4-bar chunks, each chunk tested, then the joins, then the whole piece | ft_1_32 |
 | [d169](game.md#d169) | Every character in `content/characters/` keeps the character rules of d270 to d274, checked by one pure function | ft_1_21, ft_1_22 |
 | [d170](game.md#d170) | Game text is Estonian in capitals by default | ft_0_18 |
 | [d171](art.md#d171) | Painted places aim at least at 70% of the 1991 Monkey Island 2 manner and as close as a picture needs, never realistic; figures go as close to MI2's people as can be | ft_1_18, ft_1_19, ft_1_24 |
@@ -163,9 +154,7 @@ An entry says only what holds now (d151): a later decision that changes one rewr
 | [d191](game.md#d191) | The book in the player's room stays hidden; everything goes through the piano |  |
 | [d193](game.md#d193) | A student's curriculum level is not tracked; a piece's `level` is only the rule set it is linted against |  |
 | [d194](game.md#d194) | The teacher lands at the southern port; walkers show on the map only while they move, each with its own visiting days, along the paths or the coast | ft_1_24, ft_1_25, ft_1_27 |
-| [d195](notation.md#d195) | The piece maker's entry: few items that each cycle, a guessed next length, an Auto time and quick keys | ft_1_02a, ft_1_02d |
 | [d196](notation.md#d196) | The note-length helper is a ghost head on each held beat (A) and a thin band to the end of the sound (B), switched per hand | ft_1_11 |
-| [d197](play.md#d197) | An admin setting picks the piano sound: full, light or the EZ-220 itself; full stays the default until the maintainer has listened |  |
 | [d208](workflow.md#d208) | Tests come first and assert what the student sees: for `src/core` and `tools` the failing test is written first, a bug a person found gets a reproducing test before the fix, and a behaviour test is never deleted, skipped or loosened without the maintainer's agreement |  |
 | [d222](workflow.md#d222) | The painter works in big passes and owns how a screen looks, never what it does; a wish on the other side is a tag |  |
 | [d223](art.md#d223) | Reference pictures (photographs of Keri, screenshots of other games, review and comparison sheets) never go into git, a pull request or an issue; git keeps only words about them |  |
@@ -180,9 +169,7 @@ An entry says only what holds now (d151): a later decision that changes one rewr
 | [d232](game.md#d232) | Nothing about Keri that the maintainer must tell is invented: a place, house, path, landmark or which place a photograph shows is written `KERI-TODO` and asked | ft_1_18, ft_1_19 |
 | [d233](game.md#d233) | A challenge can be lost, but a loss still earns XP and never takes any away | ft_1_21, ft_0_10 |
 | [d234](notation.md#d234) | Every committed piece is original or public domain, records its `source` and an open `license` in its meta, and copies no copyrighted music or third-party chart; anything else stays in the gitignored `private/` with licence `NaN` | ft_0_04, ft_Y_04, ft_1_02b |
-| [d235](notation.md#d235) | MIDI note 60 is middle C (C4), and a chart stays inside the EZ-220's range, MIDI 36 to 96, and its level's range |  |
 | [d236](play.md#d236) | Time inside the core is song time on the audio clock in ticks, 480 to a quarter note, never frames, through an injectable clock, and no test uses real timers or sleeps | core_01 |
-| [d237](play.md#d237) | Real EZ-220 behaviour is never claimed from a virtual run: it stays needs human until a person tests it, and when the real keyboard contradicts the virtual one, the virtual device is fixed first, with a regression test, before the code | ft_0_01 |
 | [d238](stack.md#d238) | A dependency is added only when the platform API cannot do the job, with a permissive licence and a row in `docs/dependencies.md` giving the reason; MIDI stays the raw Web MIDI API with no wrapper library |  |
 | [d239](stack.md#d239) | Content (pieces, characters, conversations, the curriculum, rules) is JSON or ABC data in `content/`, validated by zod schemas, and adding content needs no engine code change |  |
 | [d240](stack.md#d240) | A release is a Windows zip made from a clean clone with no `private/` folder, holding the production build with approved pieces only and no personal data; the maintainer publishes it | ft_0_14 |
@@ -208,7 +195,7 @@ An entry says only what holds now (d151): a later decision that changes one rewr
 | [d266](art.md#d266) | A gauge score is never a reason to add something the eye did not ask for |  |
 | [d267](game.md#d267) | XP stays as it is built: the toolbar, the rank shield and the note plant; no new place earns or shows XP | ft_0_10, ft_1_09, ft_1_13 |
 | [d268](game.md#d268) | Characters are built in order: the tree spirit, then the Prangli fisherman, then the border guard; each is learn, practise, show (d135) and its final level is a tug | ft_1_21, ft_1_22 |
-| [d269](notation.md#d269) | First and second endings: ABC `\|1` and `:\|2` are read into the repeat's optional `endings`, played first ending on the first pass and second ending in its place on the second, and drawn as numbered brackets | core_09 |
+| [d269](notation.md#d269) | Repeats and their first and second endings stay written once in the chart and are unrolled for playing, so the student reads the repeat sign and the endings' brackets | core_09, core_03, core_10 |
 | [d270](game.md#d270) | A character's name stays hidden until the student asks who it is | ft_1_22 |
 | [d271](game.md#d271) | A character's levels run from 1 with none skipped, and each teaches 4 to 16 bars of a piece | ft_1_21, ft_1_22 |
 | [d272](game.md#d272) | Each level's piece is a real public-domain piece, an open-licence line in the manner of a named folk tradition, or an open-licence piece made for the game that the maintainer approved | ft_1_21, ft_1_22 |
@@ -217,7 +204,7 @@ An entry says only what holds now (d151): a later decision that changes one rewr
 | [d277](game.md#d277) | A new instance of the game starts with no players; the first screen asks for the first player's name, and players are only ever added by the person | ft_1_07 |
 | [d278](game.md#d278) | The piano is a sandbox: a piece picked there plays in full with no learning gate, except a character's piece, which is still learned bar by bar first; learning and tugging go through Kiur, and a tug needs a learned piece | ft_1_32, ft_1_21 |
 | [d279](game.md#d279) | An old telephone on the room's round table rings while the teacher's curriculum holds a piece whose learning has not begun, and a press on it opens that piece in bar-by-bar learning | ft_1_34 |
-| [d281](play.md#d281) | A learning run with every note right counts for its pace unless it was clearly uneven; a beginner's wobble passes, and an uneven run is asked again at most once | ft_1_32 |
+| [d281](play.md#d281) | Learning a piece is perfect runs, bar by bar in 4-bar chunks, each chunk tested, then the joins, then the whole piece; a run with every note right counts for its pace unless it was clearly uneven | ft_1_32 |
 | [d282](game.md#d282) | Actions open in a bubble round the pointer on a right click, a screen pins its few most-used actions in one slim strip, and the items a student keeps are in a backpack | ft_1_20 |
 | [d284](game.md#d284) | A two-hand piece is learned with both hands together by default; hands apart is a learning setting the player chooses | ft_1_32 |
 | [d285](art.md#d285) | Every choice the player picks from shows a picture, never a word; its words are in the tooltip | ft_1_32, ft_0_16 |
@@ -265,9 +252,9 @@ An entry says only what holds now (d151): a later decision that changes one rewr
 | [d328](stack.md#d328) | The teacher's lesson studio is a plain DOM and SVG page of the game with ordinary controls in the colours of the teacher's register, drawing the staff and keyboard from the core's own layouts, with perfect-freehand for strokes and dagre for laying out a plan; no framework | ft_1_43, ft_1_44 |
 | [d329](game.md#d329) | The student's road hangs as a chart on the wall of the student's room, drawn small from the plan, and opens full screen with one press | ft_1_45, ft_1_18 |
 | [d330](game.md#d330) | The first shipped plan of the curriculum is a three-year beginner course that follows the order of topics and skills of a public music-school piano curriculum, written in our own words, with our own or public-domain pieces in every node | core_16, ft_1_39 |
-| [d332](notation.md#d332) | Every meter has a pulse that is counted and a beam group that beams, and a tempo stays kept in quarter beats a minute | core_09, core_13, core_01 |
+| [d332](notation.md#d332) | Every meter has a pulse that is counted and a beam group that our own renderer beams by the common engraving rules, and a tempo stays kept in quarter beats a minute | core_09, core_13, core_01, ft_Y_04 |
 | [d333](art.md#d333) | The look and feel of the game rank with its teaching: art is never cut or parked as non-essential, and fine tuning a picture is worth the time it takes | ft_0_13, ft_1_18, ft_1_19 |
-| [d334](play.md#d334) | The browser stack is a go on the EZ-220: Web MIDI and Web Audio in Chrome on the reference laptop | ft_0_01 |
+| [d334](play.md#d334) | The browser stack is a go on the EZ-220, judged with the standalone spike page `spike.html`; real EZ-220 behaviour is never claimed from a virtual run | ft_0_01, core_01 |
 | [d335](game.md#d335) | The game's goal is playing the piano and getting better at it; reading at sight is a supporting tool | ft_1_49, ft_1_32 |
 | [d336](game.md#d336) | Key lighting is a help the teacher governs in teaching runs and the player alone governs on standalone pieces; it is off in a teaching run until the teacher offers it, and the student can always switch it off | ft_Y_06, ft_1_32, ft_1_21, core_16 |
 | [d337](play.md#d337) | Key lighting exists in the game only where the chosen keyboard can light keys: with an acoustic piano (a microphone) or a keyboard without lights, no screen, text, cost or teacher row mentions it | ft_Y_06, ft_0_06 |
