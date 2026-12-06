@@ -1027,19 +1027,20 @@ export class ProfileDashboardScene extends PixelScene {
     const pattern = contextOf(this).adminSettings.phoneRing;
     // ringing until answered repeats its first ring and pause
     const notes = ringNotes(pattern), total = ringingSeconds(pattern), step = ERRAND_RING_STEP_MS / 1000;
-    const cycle = pattern.ringSeconds + pattern.pauseSeconds;
-    let from = 0;
+    // counted in whole ticks, so a repeat starts exactly at its ring's first note
+    const ticksPerCycle = Math.round(((pattern.ringSeconds + pattern.pauseSeconds) * 1000) / ERRAND_RING_STEP_MS);
+    let tick = 0;
     const timer = this.time.addEvent({
       delay: ERRAND_RING_STEP_MS, loop: true, startAt: ERRAND_RING_STEP_MS,
       callback: () => {
-        if (from >= total) {
+        if (tick * step >= total) {
           this.stopErrandRing();
           return;
         }
-        const local = pattern.rings === 0 ? from % cycle : from;
-        const now = notes.filter((n) => n.at >= local && n.at < local + step);
+        const local = (pattern.rings === 0 ? tick % ticksPerCycle : tick) * step;
+        const now = notes.filter((n) => n.at >= local - 1e-9 && n.at < local + step - 1e-9);
         if (now.length > 0) contextOf(this).soundEffects?.playNotes(now, local);
-        from += step;
+        tick += 1;
       },
     });
     this.errandRing = timer;

@@ -97,6 +97,8 @@ describe('the late-light share (ft_Y_06 rule 3)', () => {
     const ring = { ringSeconds: 4, pauseSeconds: 8, rings: 5 };
     expect(parseAdminSettings(serializeAdminSettings({ ...DEFAULT_ADMIN_SETTINGS, phoneRing: ring })).phoneRing).toEqual(ring);
     expect(parseAdminSettings(JSON.stringify({ schemaVersion: 1, pianoSound: 'light' })).phoneRing).toEqual({ ringSeconds: 2, pauseSeconds: 3, rings: 0 });
-    expect(parseAdminSettings(JSON.stringify({ schemaVersion: 1, phoneRing: { ringSeconds: 99, pauseSeconds: 3, rings: 3 } })).phoneRing).toEqual(DEFAULT_RING_PATTERN);
+    const wrong = parseAdminSettings(JSON.stringify({ schemaVersion: 1, pianoSound: 'light', phoneRing: { ringSeconds: 99, pauseSeconds: 3, rings: 3 } }));
+    expect(wrong.phoneRing).toEqual(DEFAULT_RING_PATTERN);
+    expect(wrong.pianoSound).toBe('light');
   });
 });

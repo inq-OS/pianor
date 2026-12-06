@@ -46,7 +46,8 @@ const storedSettings = z.object({
   pianoSound: z.enum(['full', 'light', 'keyboard']).optional(),
   lateLightShare: z.union([z.literal(0.25), z.literal(0.5), z.literal(0.75), z.literal(1)]).optional(),
   keyboard: z.enum(['ez-220', 'acoustic']).optional(),
-  phoneRing: ringPatternSchema.optional(),
+  // a wrong ring alone falls back to its default, keeping the other settings
+  phoneRing: ringPatternSchema.optional().catch(DEFAULT_RING_PATTERN),
 });
 
 /** The settings as stored (JSON). */
