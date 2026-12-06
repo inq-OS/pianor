@@ -11,5 +11,5 @@
   "prizes": ["net-float", "net-needle", "gull-feather", "holed-stone", "ships-bell"],
   "lessons": ["talk.fisherman.who"],
   "meet": { "practiceMinutes": 30, "cooldownCleanPlays": 3 },
-  "scenes": ["port"]
+  "scenes": ["docks"]
 }

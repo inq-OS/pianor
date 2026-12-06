@@ -18,7 +18,9 @@
       "feetColour": "black",
       "build": "stout",
       "height": "short",
-      "belly": "belly"
+      "belly": "belly",
+      "held": "rod",
+      "heldColour": "oak"
     }
   },
   "size": {

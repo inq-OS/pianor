@@ -1301,7 +1301,7 @@ export const strings = {
   'wanderer.thanks': 'I gave you something already today. Come again another day.',
   'piece.fisherman-1.about': 'This is "Row, Row, Row Your Boat", a round from America, first printed in 1881. In a round everyone sings the same tune, each starting a little later, like oars dipping one after another.',
   'piece.fisherman-3.about': 'This is a sea shanty. About 200 years ago sailors sang it while they hauled ropes together: one sang the line, and on the strong beat everyone pulled.',
-  'kiur.headsUp.fisherman.port': 'A rowing boat is tied up at the docks. Someone from Prangli?',
+  'kiur.headsUp.fisherman.docks': 'A fisherman stands at the docks. Someone from Prangli?',
   'kiur.headsUp.teacher.boat': "A boat is coming from far away. I think it is the teacher.",
   'kiur.headsUp.teacher.landed': "The teacher's boat has landed. She is waiting for you at the piano.",
   'kiur.remind.trend': "{piece}: at this pace it will be {gap} under the goal by the deadline.",
