@@ -123,7 +123,9 @@ describe('the mastery ladder (core_14 rule 3)', () => {
       kept = add(kept, [r], { perTopic: 10_000, total: 10_000 });
       folded = add(folded, [r], { perTopic: 20, total: 50 });
     }
-    expect(folded.evidence.length).toBeLessThanOrEqual(50);
+    const retained = (e: Evidence) => e.ref.endsWith('#retained');
+    expect(folded.evidence.filter((e) => !retained(e)).length).toBeLessThanOrEqual(50);
+    expect(folded.evidence.filter(retained)).toEqual(kept.evidence.filter(retained));
     for (const topic of topics) expect([topic, rungOf(folded, topic, ctx)]).toEqual([topic, rungOf(kept, topic, ctx)]);
     expect(folded.ladder).toEqual(kept.ladder);
   });

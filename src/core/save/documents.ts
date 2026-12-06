@@ -5,6 +5,7 @@
  * key each, through `KeyValueStore`. Pure: no storage here.
  */
 import { z } from 'zod';
+import { storedDaySchema } from '../contracts';
 import type { Curriculum } from '../curriculum/curriculum';
 import type { WorldState } from '../island/worldState';
 import { formatIssues } from '../issues';
@@ -113,7 +114,7 @@ export const practiceLogDocument: SaveDocument<PracticeLog> = document<PracticeL
   'practiceLog', 1, [], () => ({ bars: [] }), (value) => check('practiceLog', practiceLogSchema, value),
 );
 
-const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'a day is YYYY-MM-DD');
+const day = storedDaySchema;
 
 const worldStateSchema = z.object({
   flags: z.array(z.string().min(1)),

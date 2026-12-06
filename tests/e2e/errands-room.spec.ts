@@ -225,12 +225,12 @@ test.describe('errands from home in the room (ft_Y_17)', () => {
       return weeks?.find((w) => w.player === profiles.profile.id)?.written ?? null;
     });
     const opened = await page.evaluate(() => (window.__game.registry.get('context').flags.sky.now as number | null) ?? Date.now());
-    await expect.poll(written, { timeout: 15_000 }).toBeGreaterThanOrEqual(opened - 60_000);
-    const first = await written();
-    // ft_Y_17.AC7: before the first list the desk is only a desk
+    // ft_Y_17.AC7: before the first list the desk is only a desk; the book now lists the player, so the room writes its week
     await write(null);
     await expect.poll(desk, { timeout: 15_000 }).toMatchObject({ busy: false, board: false });
     expect(await deskButton()).toBe(false);
+    await expect.poll(written, { timeout: 15_000 }).toBeGreaterThanOrEqual(opened - 60_000);
+    const first = await written();
     // a finished list and an open one: the desk is at work, and a board to press
     await write(Date.now().toString(16));
     await expect.poll(desk, { timeout: 15_000 }).toMatchObject({ busy: true, board: true, closeUp: null });

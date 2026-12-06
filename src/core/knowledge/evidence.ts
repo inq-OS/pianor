@@ -70,3 +70,9 @@ export function asStatement(player: string, e: Evidence): LearningStatement {
     timestamp: e.at,
   };
 }
+
+/** Ends the ref of a piece's first whole play kept while core_12 says it is retained (`marksRetained`). */
+export const RETAINED_MARK = '#retained';
+
+/** Whether a record marks its piece retained: such a record is never folded (core_14.AC6), so the mark and what reads it stay. */
+export const marksPieceRetained = (e: Pick<Evidence, 'source' | 'ref'>): boolean => e.source === 'piece' && e.ref.endsWith(RETAINED_MARK);

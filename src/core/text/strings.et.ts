@@ -932,6 +932,7 @@ export const stringsEt: Record<StringKey, string> = {
   'lanes.hint': 'Klõpsa noodireal, et lisada täpirida. Lohista rida, et seda liigutada. Paremklõpsa seda, et häälestada.',
   'lanes.add': 'Lisa täpirida',
   'lanes.remove': 'Võta see rida ära',
+  'lanes.undo': 'Too äravõetud rida tagasi',
   'lanes.ghost': 'Punktiirjoon',
   'lanes.beat': 'Löögitäpid',
   'lanes.top': 'Ülemise noodirea nootide täpid',
