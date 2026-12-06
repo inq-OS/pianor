@@ -31,6 +31,7 @@
     "piece:lint": "tsx tools/piece/lint.ts",
     "piece:build": "tsx tools/piece/build.ts",
     "piece:generate": "tsx tools/generate/cli.ts",
+    "audio-import": "vite --config tools/audio-import/vite.config.ts",
     "piece:photo": "tsx tools/import/photo-cli.ts",
     "piece:import": "tsx tools/import/piece-cli.ts",
     "docs:index": "tsx tools/docs/cli.ts index",

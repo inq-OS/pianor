@@ -309,9 +309,6 @@ if (demo === 'keys') {
 } else if (demo === 'analyse') {
   // Dev page to score MusicXML files for difficulty (ft_Y_04 slice 1, core_08): plain DOM.
   void import('./dev/analyseDemo').then((m) => m.startAnalyseDemo());
-} else if (demo === 'audio-import') {
-  // Dev page for the import studio's audio source (ft_Y_23, ft_Y_24): a recording to a draft piece file, plain DOM.
-  void import('./dev/audioImportDemo').then((m) => m.startAudioImportDemo());
 } else if (demo === 'profile') {
   // Dev page to export and import a player's progress as JSON: plain DOM.
   void import('./dev/profileDemo').then((m) => m.startProfileDemo());

@@ -3,7 +3,7 @@ id: "ft_Y_23"
 title: "A piece from a recording"
 scope: "Import a piece from an audio file (mp3, wav, ogg, m4a: a solo piano, or the tune of a band recording) into the piece maker: a model finds the notes, a quantiser puts them in bars, and the person fixes the rest by hand with the recording playing beside the staff"
 effort: "large"
-status: "experimental: the audio source of the import studio is built as a dev page (`?demo=audio-import`): model in the browser, lead line, quantiser, preview, piece file download; not in the piece maker yet, and the MIDI reader is open"
+status: "experimental: the audio source of the import studio is built as a utility of its own (`npm run audio-import`, a program beside the game): model in the browser, lead line, quantiser, preview, piece file download; not in the piece maker yet, and the MIDI reader is open"
 completeness: 45
 depends_on: ["ft_Y_04", "ft_1_02b", "ft_Y_19", "ft_Y_24"]
 ---
@@ -48,7 +48,7 @@ Typical errors: extra notes (precision 0.54 to 0.74), mostly echoes and overtone
 
 ## What is built (experimental, AX-3 provisional)
 
-A dev page, `?demo=audio-import` (only on the dev server, nowhere in the game or the release zip: `src/dev/audioImportDemo.ts`). Drop a recording; it is read in the browser, nothing leaves the computer. The page draws the notes the model heard (grey), the lead line chosen (blue) and the draft as it would be written (orange outlines on the bar lines), with the tempo, the first beat, the meter, swing, the pitch range, the onset strictness, the lead share and the key to put right (the first six are guessed); Play recording and Play draft to compare by ear; **Download the piece file** writes an own piece (licence `NaN`, private) that the piece maker's Import takes. The preview comes before anything is saved (d286).
+A program of its own, `npm run audio-import` (its page at `tools/audio-import/`, on its own port; nothing of it is in the game's code, bundle or release zip). The piece maker opens its output through the ordinary Import. Drop a recording; it is read in the browser, nothing leaves the computer. The page draws the notes the model heard (grey), the lead line chosen (blue) and the draft as it would be written (orange outlines on the bar lines), with the tempo, the first beat, the meter, swing, the pitch range, the onset strictness, the lead share and the key to put right (the first six are guessed); Play recording and Play draft to compare by ear; **Download the piece file** writes an own piece (licence `NaN`, private) that the piece maker's Import takes. The preview comes before anything is saved (d286).
 
 - **The model** ([Basic Pitch](https://github.com/spotify/basic-pitch), Apache-2.0, 230 KB ONNX in `src/io/audio/basicPitch/` with its licence and notice) runs in the browser through `onnxruntime-web` (MIT, one thread, so no cross-origin isolation is needed; `src/io/audio/transcribe.ts`). The browser decodes the file (mp3, wav, ogg, m4a, flac). The runtime is a dev dependency about 15 MB of WebAssembly and is not in the production build.
 - **Notes** (`src/core/import/audioNotes.ts`, pure): the windows, the join and the note picking are a port of Basic Pitch's own, without its second "melodia" pass (fewer false notes, AX-0). Checked against the Python original on the same answers (a constructed matrix in the test) and on a rendered piano passage run in Chromium: 43 notes of 43, starts within 8 ms.
@@ -62,7 +62,7 @@ A dev page, `?demo=audio-import` (only on the dev server, nowhere in the game or
 
 **Slices 1 and 2 (built):** the quantiser and audio to notes, above.
 
-**Slice 3 (partly built): the recording beside the staff.** The dev page plays the recording and the draft; in the piece maker the import should write a bar map (the second where each bar starts) so a key plays the original from the bar under the cursor, as the photo lies behind the staff (ft_Y_04 slice 4). Needs the studio in the piece maker (ft_Y_24 steps 2 and 3).
+**Slice 3 (partly built): the recording beside the staff.** The utility plays the recording and the draft; in the piece maker the import should write a bar map (the second where each bar starts) so a key plays the original from the bar under the cursor, as the photo lies behind the staff (ft_Y_04 slice 4). Needs the studio in the piece maker (ft_Y_24 steps 2 and 3).
 
 **Slice 4 (later, only for solo piano recordings, and only if the measured readiness is too low): a piano-trained model** (Kong or Transkun) as an optional local program like Audiveris, giving the same notes list. Needs its checkpoint licence and size checked first (above), and a decision on whether a 170 MB download fits (d068).
 
@@ -96,7 +96,7 @@ What that changes (AX-3 provisional):
 
 The technical ones (model, runtime, quantiser) are decided above.
 
-- NEEDS-HUMAN: try the dev page on a real band recording (`npm run dev`, open `/?demo=audio-import`, drop the file; the recording stays on the computer and is never committed) and say how many of the tune's notes came out right, and what the draft got wrong first (the tempo, the lead picked, the rhythm).
+- NEEDS-HUMAN: try the utility on a real band recording (`npm run audio-import`, open the address it prints, drop the file; the recording stays on the computer and is never committed) and say how many of the tune's notes came out right, and what the draft got wrong first (the tempo, the lead picked, the rhythm).
 - NEEDS-HUMAN: is a **melody plus chord symbols** draft the right result, or should the draft carry a left-hand part too?
 
 ## Acceptance criteria
@@ -106,7 +106,7 @@ The technical ones (model, runtime, quantiser) are decided above.
 - **ft_Y_23.AC3** The lead line is the highest strong note of each moment; a lower note under a sounding lead does not cut it, a higher or near one does; a lead ends where the next begins; notes outside the range and leads too short are dropped (`src/core/import/melody.test.ts`).
 - **ft_Y_23.AC4** A lead line on a grid becomes a right-hand piece: starts and ends on the sixteenth, small gaps closed, bar lines crossed by ties in the lengths the piece maker has, a swung pair as two straight eighths when swing is on, black keys spelled by the key, the tempo rounded into the piece maker's, and the notes before the first bar, past the last bar or off the keyboard listed (`src/core/import/audioPiece.test.ts`).
 - **ft_Y_23.AC5** The tempo and first beat are guessed from where the notes start (none for fewer than four notes), and the key from the scale that holds most of the notes, major or minor (`src/core/import/audioPiece.test.ts`).
-- **ft_Y_23.AC6** On the dev page a dropped recording is read in the browser, the draft is shown and downloaded as an own piece file (licence `NaN`) starting on the tune's first note, and a changed tempo changes the draft (`tests/e2e/audio-import.spec.ts`, a synthetic recording made in the test). A real band recording: needs human.
+- **ft_Y_23.AC6** In the utility a dropped recording is read in the browser, the draft is shown and downloaded as an own piece file (licence `NaN`) starting on the tune's first note, and a changed tempo changes the draft (`tests/e2e/audio-import.spec.ts`, a synthetic recording made in the test). A real band recording: needs human.
 
 ## TODO
 

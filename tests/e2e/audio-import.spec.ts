@@ -1,8 +1,9 @@
 // Covers ft_Y_23.AC6.
 import { readFileSync } from 'node:fs';
+import { createServer, type ViteDevServer } from 'vite';
 import { expect, test } from './fixtures';
 
-/** The audio import page (`?demo=audio-import`): a recording read in the browser to a draft piece file. */
+/** The audio import utility (`npm run audio-import`, a program beside the game, started here on its own port): a recording read in the browser to a draft piece file. */
 const RATE = 22050;
 
 /** A WAV of one note after another, each a few harmonics that fade like a struck string (`synthetic`: no real recording is committed). */
@@ -37,11 +38,20 @@ function melodyWav(midis: readonly number[], seconds: number, lead: number): Buf
   return wav;
 }
 
-test.describe('audio import page', () => {
+test.describe('audio import utility', () => {
+  let server: ViteDevServer;
+  test.beforeAll(async () => {
+    server = await createServer({ configFile: 'tools/audio-import/vite.config.ts', logLevel: 'error', server: { port: 5192, strictPort: true } });
+    await server.listen();
+  });
+  test.afterAll(async () => {
+    await server.close();
+  });
+
   test('ft_Y_23.AC6 reads a recording in the browser and downloads the draft as an own piece file', async ({ page }) => {
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message));
-    await page.goto('/?demo=audio-import');
+    await page.goto('http://localhost:5192/');
     const tune = [60, 62, 64, 65, 67, 65, 64, 62];
     await page.getByTestId('audio-file').setInputFiles({ name: 'rising tune.wav', mimeType: 'audio/wav', buffer: melodyWav(tune, 0.6, 0.8) });
     await expect(page.getByTestId('audio-summary')).toContainText('notes written', { timeout: 60_000 });

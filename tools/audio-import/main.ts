@@ -1,14 +1,14 @@
-import { pickNotes, SAMPLE_RATE, type AudioNote } from '../core/import/audioNotes';
-import { beatsAt, draftFrom, guessGrid, guessKey, secondsAt, studioDraft, type AudioDraft, type Grid } from '../core/import/audioPiece';
-import { leadLine, LEAD_DEFAULTS, type LeadNote } from '../core/import/melody';
-import { checkOf, ownPieceFile, SOURCES } from '../core/import/studio';
-import { midiToSpelling } from '../core/chart/pitch';
-import { keyName } from '../core/editor/key';
-import { noteLabel } from '../core/text/noteName';
-import { decodeAudio, readAudio, type Reading } from '../io/audio/transcribe';
+import { pickNotes, SAMPLE_RATE, type AudioNote } from '../../src/core/import/audioNotes';
+import { beatsAt, draftFrom, guessGrid, guessKey, secondsAt, studioDraft, type AudioDraft, type Grid } from '../../src/core/import/audioPiece';
+import { leadLine, LEAD_DEFAULTS, type LeadNote } from '../../src/core/import/melody';
+import { checkOf, ownPieceFile, SOURCES } from '../../src/core/import/studio';
+import { midiToSpelling } from '../../src/core/chart/pitch';
+import { keyName } from '../../src/core/editor/key';
+import { noteLabel } from '../../src/core/text/noteName';
+import { decodeAudio, readAudio, type Reading } from '../../src/io/audio/transcribe';
 
 /**
- * Dev-only page (`?demo=audio-import`, ft_Y_23, experimental): the import studio's audio source. Drop a recording, see the
+ * The audio import utility (`npm run audio-import`, ft_Y_23, experimental), a program of its own beside the game: the import studio's audio source. Drop a recording, see the
  * notes the model heard, the lead line chosen from them and the draft as it would be written (bar lines drawn over the
  * recording, d286), correct the tempo, the first beat, the meter, swing, the range and the key, listen to the recording and the
  * draft, and download an own piece file for the piece maker's Import. The file is read in this browser and never leaves the
@@ -52,7 +52,7 @@ interface State {
   grid: Grid;
 }
 
-export async function startAudioImportDemo(): Promise<void> {
+async function start(): Promise<void> {
   document.title = 'Pianor: a piece from a recording';
   document.body.style.cssText = 'margin:0;background:#1b1b2f;color:#eee;font:13px monospace;padding:16px';
   const hint = el('div', `color:${DIM}`, 'Experimental. Drop a recording (mp3, wav, ogg, m4a or flac). It is read in this browser with the Basic Pitch model and never leaves the computer. The draft is the lead line only (the tune), in the right hand; check it against the recording before you keep it.');
@@ -271,3 +271,5 @@ export async function startAudioImportDemo(): Promise<void> {
   }
   file.addEventListener('change', () => void readFile());
 }
+
+void start();

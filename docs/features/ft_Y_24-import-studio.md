@@ -3,7 +3,7 @@ id: "ft_Y_24"
 title: "The import studio"
 scope: "One place between the piece maker and the readers that turn a photo, a PDF, a score file, a MIDI file or a recording into notes: every source goes through the same steps (choose, prepare, read, check, open), ends as the same draft, and shares the check (key, clefs, how much came in whole) and the own piece file"
 effort: "large"
-status: "started: the shared model (sources, steps, draft, check, own piece file) is built and the audio source uses it on a dev page; the photo and PDF tools, the manager's queue and the piece maker's Import are not moved onto it yet"
+status: "started: the shared model (sources, steps, draft, check, own piece file) is built and the audio source uses it in a utility of its own (`npm run audio-import`); the photo and PDF tools, the manager's queue and the piece maker's Import are not moved onto it yet"
 completeness: 25
 depends_on: ["ft_Y_04", "ft_Y_19", "ft_1_02b"]
 ---
@@ -28,7 +28,7 @@ AX-0: the student gets pieces to play sooner when bringing one in is the same fe
 2. TODO(R3): one plain page frame (the header, the steps, the foot message, Esc and Close) that the photo tool, the PDF tool and the audio tool all sit in, instead of three copies; move the photo and PDF tools onto it with their end-to-end tests unchanged (`src/game/editor/photoTool.ts`, `bookTool.ts`).
 3. TODO(R3): the audio source in the piece maker's Import where the game's local server offers the model and the runtime (about 15 MB, kept out of the release zip: d068, size). Needs a sketch of the control for the maintainer first (d282).
 4. TODO(R3): the MIDI source (ft_Y_23 slice 0), and audio and MIDI rows in the manager's queue.
-5. TODO(R3): the text of the studio's pages goes through string keys (write-ui-text) when it moves into the piece maker; the audio dev page is English, as the other dev pages are.
+5. TODO(R3): the text of the studio's pages goes through string keys (write-ui-text) when it moves into the piece maker; the audio utility is English, as the other tools are.
 6. IDEA(Later): the readiness of a draft counts a recording's uncertain notes (low strength, others at the same moment) as places to check, so the same Fix goes to them.
 
 ## Acceptance criteria
