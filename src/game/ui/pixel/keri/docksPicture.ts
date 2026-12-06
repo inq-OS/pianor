@@ -16,6 +16,7 @@ import { optionsOf, type KitBrush } from './kit/kit.ts';
 import { reflection, rings, sea, type SeaGround, type SeaOptions, type SeaStand } from './kit/water.ts';
 import { fillQuad, KIT_WOOD, planks, post, type Plank, type PostStep } from './kit/wood.ts';
 import { lamp, lampLit, lantern } from './kit/lights.ts';
+import { paintRowBoat } from './rowBoat.ts';
 import { boulder, pebble } from './kit/stones.ts';
 
 /**
@@ -115,9 +116,14 @@ export interface DocksPicture {
   lamp: Overlay;
   /** What moves on the water (its strokes, the bands round the legs, the glints, the surf), lit as the game runs (`paint/live.ts`). */
   water: LiveWater;
+  /** The fisherman's rowing boat afloat at `DOCKS_BOAT`: the game rides it on the swell. */
+  boat: Overlay;
   /** The gulls' colour, a place of the palette (`flock.ts`); the game flies them by day. */
   gull: number;
 }
+
+/** Where the rowing boat's stern meets the water (fine pixels): off the shingle at the left of the walk's root, bow to the right. */
+export const DOCKS_BOAT = { x: 70, y: 205 } as const;
 
 /** The side of the walk its rope rail runs on: its left, the outer side round the boulder. */
 const RAIL_SIDE = -1;
@@ -986,6 +992,12 @@ class DocksPainter {
       return bitmap;
     }));
   }
+
+  /** The rowing boat, painted from the docks' runs of the hour (no lamp is lit on it), laid at `DOCKS_BOAT`. */
+  boat(): Overlay {
+    const boat = paintRowBoat({ ink: R.ink, hull: F.shingle, red: F.rose, wood: F.wood, stone: F.stone, shingle: F.shingle, sponge: F.dry, dry: F.dry, sea: F.sea, tar: F.wood, lit: null });
+    return { x: boat.x + DOCKS_BOAT.x, y: boat.y + DOCKS_BOAT.y, frames: boat.frames };
+  }
 }
 
 /** Paints the docks of `world` as planned, for one hour of the sky. */
@@ -993,5 +1005,5 @@ export function paintDocks(world: World, plan: DocksPlan, phase: SkyPhase): Dock
   const p = new DocksPainter(world, plan, phase);
   const clouds = DOCKS_CLOUDS.map(({ at, spec }) => ({ x: at[0], y: at[1], bitmap: p.cloud(spec) }));
   const { frames, fore } = p.frames(Math.max(...clouds.map((c) => c.y + c.bitmap.height)));
-  return { palette: p.palette, frames, fore, clouds, lamp: p.lamp(), water: p.water!, gull: p.gullTone() };
+  return { palette: p.palette, frames, fore, clouds, lamp: p.lamp(), water: p.water!, boat: p.boat(), gull: p.gullTone() };
 }
