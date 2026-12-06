@@ -41,7 +41,7 @@ jobs:
           fetch-depth: 0 # the code and docs-touched steps compare with the base branch
       - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version: 24
       - name: Did code change? (a docs-only pull request skips the code steps)
         env:
           PR_BASE: ${{ github.base_ref }}
@@ -97,7 +97,7 @@ jobs:
           fetch-depth: 0
       - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version: 24
       - name: Did code change? (a docs-only pull request skips the painting)
         env:
           PR_BASE: ${{ github.base_ref }}

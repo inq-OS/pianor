@@ -5,7 +5,7 @@
   "type": "module",
   "license": "MIT",
   "engines": {
-    "node": ">=22.12.0"
+    "node": ">=24.0.0"
   },
   "scripts": {
     "prepare": "git config core.hooksPath .githooks && git config merge.docs-index.name \"generated docs blocks\" && git config merge.docs-index.driver \"node --experimental-strip-types --no-warnings tools/docs/merge-driver-cli.ts %O %A %B\" || true",
