@@ -32,7 +32,7 @@ import { entryBackspace, entryDown, entryTick, entryUp, moveCursor, nextEntryPla
 import { DEFAULT_ENTRY_PREFS, ENTRY_PREFS_KEY, parseEntryPrefs, serializeEntryPrefs, type EntryPrefs } from '../core/editor/entryPrefs';
 import { cursorAfter, cursorOf, type StaffMode } from '../core/editor/playEntry';
 import type { NoteEvent } from '../core/judge/types';
-import { hitTest, placeClick, pointOf, targetOf, type ActionTarget, type EntryMode, type Hit } from '../core/editor/hitTest';
+import { hitTest, placeClick, pointOf, targetOf, type ActionTarget, type EntryMode, type Hit, type HitReach } from '../core/editor/hitTest';
 import { barBoxes, barsInRect, drawnWhileWriting, editorStaff, firstBarOfPage, keyNameSpot, pageOfBar, repeatPreview, shadowsFor, snapBar, targetBox } from '../core/editor/staff';
 import { onRepeatHandle, repeatCopies, repeatGhostBoxes, repeatHandleBox } from '../core/editor/repeatHandle';
 import chordsJson from '../../content/trainer/chords.json';
@@ -689,11 +689,16 @@ export class EditorScene extends PixelScene {
 
   // ------------------------------------------------------------------------------------------------------------ input
 
-  private hit(p: { x: number; y: number }): Hit | null {
+  /**
+   * What is under `p` on the staff. `near` (the plain left click, the hover, the wheel and the bubble) takes a click a step
+   * off a note head as the note, so a near miss never writes beside it (ft_1_02d.AC58); `exact` (the middle button,
+   * Alt + left, the picks) is the head itself, so a second can be written there (ft_1_02d.AC51).
+   */
+  private hit(p: { x: number; y: number }, reach: HitReach = 'exact'): Hit | null {
     if (!this.layout || !this.chart) return null;
     const y = p.y - this.staffTop;
     if (y < 0 || y > this.staffHeight) return null;
-    return hitTest(this.layout, this.chart, { x: p.x - this.staffLeft, y }, this.page);
+    return hitTest(this.layout, this.chart, { x: p.x - this.staffLeft, y }, this.page, reach);
   }
 
   private handOf(trackId: string): EditorHand {
@@ -714,7 +719,7 @@ export class EditorScene extends PixelScene {
    */
   private followPointer(p: Phaser.Input.Pointer): void {
     if (!this.followOn || p.isDown || this.menuOpen || this.meterModal() || this.arcFrom || this.graceFor || this.repeatPick || this.repeatDrag || this.overStaffControls(p)) return;
-    const hit = this.hit(p);
+    const hit = this.hit(p, 'near');
     const c = hit?.kind === 'note' ? this.refOf(hit.noteIndex) : hit?.kind === 'place' ? this.cursorAtHit(hit) : null;
     // only a move onto another note or place counts: a jitter of the hand on the same one leaves an arrow key's move alone
     const last = this.pointerAt;
@@ -731,14 +736,20 @@ export class EditorScene extends PixelScene {
 
   private hover(p: Phaser.Input.Pointer): void {
     // an open menu covers the staff: no shadow note under it; a tried time (ft_1_02d.AC56) is only looked at
-    const hit = this.menuOpen || this.meterTry ? null : this.hit(p);
-    this.ghost?.clear();
-    this.ghostLabel?.setVisible(false);
     // while a pick waits, the click under the pointer makes the pick's mark, not a note: that mark is what shows (d286)
     const picking = this.arcFrom !== null || this.graceFor !== null || this.repeatPick !== null;
+    const hit = this.menuOpen || this.meterTry ? null : this.hit(p, picking ? 'exact' : 'near');
+    this.ghost?.clear();
+    this.ghostLabel?.setVisible(false);
     this.drawTarget(picking ? null : this.targetAt(hit));
     if (picking) return this.previewPick(p, hit);
     if (hit?.kind === 'key') return this.showKeyName(hit.system);
+    // over a note, or a step off it, a ring round its head: a click there selects it and writes nothing (ft_1_02d.AC58)
+    if (hit?.kind === 'note' && this.layout && this.ghost) {
+      const head = this.layout.notes.find((n) => n.index === hit.noteIndex);
+      if (head) this.ghost.lineStyle(Math.max(2, this.px.scale / 2), DEFAULT_THEME.cursor, 0.9).strokeEllipse(head.x, this.staffTop + head.y, 4 * head.headRx, 2.6 * head.headRy);
+      return;
+    }
     if (!hit || hit.kind !== 'place' || !this.layout || !this.chart || !this.ghost || !this.ghostLabel) return;
     const at = pointOf(this.layout, this.chart, hit)!;
     const S = this.layout.staffSpace;
@@ -958,7 +969,8 @@ export class EditorScene extends PixelScene {
     // every press starts afresh; only a left press on the staff can become a lasso
     this.endLassoState();
     if (action === 'select' && this.grabRepeatHandle(p)) return;
-    const hit = this.hit(p);
+    // a plain left click aims near: a step off a note head is the note, never a new note beside it (ft_1_02d.AC58)
+    const hit = this.hit(p, action === 'select' && !this.pickWaits() && !this.graceFor && !this.repeatPick ? 'near' : 'exact');
     if (!hit || action === 'none' || this.meterModal()) return;
     // a press on the staff is another action: a warned paste asks again (ft_1_02d.AC37)
     this.forgetPasteWarning();
@@ -1385,7 +1397,7 @@ export class EditorScene extends PixelScene {
     // over the band's inventory the wheel is the band's (ft_1_20.AC16), the notes' and the rests' items too
     if (this.menuOpen || this.pointerOnInventory(p)) return;
     if (this.wheelOverControls(p, dy)) return;
-    const target = this.targetAt(this.hit(p));
+    const target = this.targetAt(this.hit(p, 'near'));
     const ref = target?.notes[0] ?? null;
     const ctrl = p.event.ctrlKey || p.event.metaKey;
     // a placed rest under the pointer: Ctrl + wheel changes its length as on a note; it has no pitch to move
@@ -3508,7 +3520,7 @@ export class EditorScene extends PixelScene {
    * (ft_1_02d.AC52, ft_1_20.AC29): a note's head, a rest round the staff's middle line, the spot where a note would go.
    */
   protected override bubbleAim(at: { x: number; y: number }): { x: number; y: number } {
-    const hit = this.hit({ x: this.root.x + at.x * this.px.scale, y: this.root.y + at.y * this.px.scale });
+    const hit = this.hit({ x: this.root.x + at.x * this.px.scale, y: this.root.y + at.y * this.px.scale }, 'near');
     if (!this.layout || !this.chart || !hit) return at;
     let point: { x: number; y: number } | null = null;
     if (hit.kind === 'note') point = this.layout.notes.find((n) => n.index === hit.noteIndex) ?? null;
@@ -3523,7 +3535,7 @@ export class EditorScene extends PixelScene {
 
   protected override bubbleOptions(at: { x: number; y: number } | null): (ToolbarItem | null)[] | null {
     if (this.meterModal()) return null;
-    const hit = at ? this.hit({ x: this.root.x + at.x * this.px.scale, y: this.root.y + at.y * this.px.scale }) : null;
+    const hit = at ? this.hit({ x: this.root.x + at.x * this.px.scale, y: this.root.y + at.y * this.px.scale }, 'near') : null;
     if (hit?.kind === 'time') return [{ label: t('editor.timePanel'), icon: TOOL_ICONS.timePanel, onClick: () => this.openPanel('time') }];
     // the key is changed where it is written: the circle only on the clef or the key signature (ft_1_02d.AC39)
     if (hit?.kind === 'key') return [circleItem(() => this.openCircle())];

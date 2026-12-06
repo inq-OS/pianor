@@ -149,4 +149,25 @@ describe('a click next to a note head', () => {
       expect(hitTest(layout, chart, { x: head.x + head.headRx / 2, y: head.y + dy })).toEqual({ kind: 'note', noteIndex: head.index });
     }
   });
+
+  it('ft_1_02d.AC58 aimed near: a click a step above or below a note head, in its column, is the note, so a near miss selects and never writes beside it', () => {
+    const { chart, layout } = withG();
+    const head = layout.notes[0]!;
+    for (const position of [1, 3]) {
+      const at = pointOf(layout, chart, { bar: 0, start: 0, staff: 0, position })!;
+      expect(hitTest(layout, chart, at, 0, 'near')).toEqual({ kind: 'note', noteIndex: head.index });
+    }
+    // a little wide of the head still finds it
+    expect(hitTest(layout, chart, { x: head.x + head.headRx * 1.2, y: head.y - layout.staffSpace / 3 }, 0, 'near')).toEqual({ kind: 'note', noteIndex: head.index });
+  });
+
+  it('ft_1_02d.AC58 aimed near: two steps from the head, or in another column, is still the place', () => {
+    const { chart, layout } = withG();
+    for (const position of [0, 4]) {
+      const at = pointOf(layout, chart, { bar: 0, start: 0, staff: 0, position })!;
+      expect(hitTest(layout, chart, at, 0, 'near')).toMatchObject({ kind: 'place', start: 0, position });
+    }
+    const later = pointOf(layout, chart, { bar: 0, start: 480, staff: 0, position: 3 })!;
+    expect(hitTest(layout, chart, later, 0, 'near')).toMatchObject({ kind: 'place', start: 480, position: 3 });
+  });
 });
