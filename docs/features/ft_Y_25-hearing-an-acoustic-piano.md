@@ -1,0 +1,83 @@
+---
+id: "ft_Y_25"
+title: "Hearing an acoustic piano"
+scope: "An acoustic piano plays the game through a microphone (built-in or USB) or a pickup on the soundboard: the game hears which keys were struck and when, tested against the keys it awaits, and sends them as ordinary note events; a key sensor strip under the keys (bought or built) needs no game change because it is a USB-MIDI keyboard"
+effort: "large"
+status: "idea, Later pool; designed (signal chain, detector, latency, calibration, sensors) in docs/hardware/acoustic-piano-input.md; nothing built"
+completeness: 0
+depends_on: ["ft_0_06", "ft_0_08", "core_01", "ft_Y_06"]
+---
+# ft_Y_25: Hearing an acoustic piano
+
+Later pool. Index: [FEATURES.md](FEATURES.md). The design study, with the physics, the electronics and the sources, is
+[acoustic-piano-input.md](../hardware/acoustic-piano-input.md); this file holds the rules and the plan. It fills the
+"Audio input" row of [futureproofing.md](../futureproofing.md) behind `KeyboardInput` and `NoteEvent`.
+
+AX-0: a student with a real piano practises on it, and the game must read that playing as surely as a MIDI key. A
+listener that calls a right note wrong teaches the wrong thing, so being sure comes before being quick.
+
+## Rules
+
+1. **One more keyboard.** A listener is a `KeyboardInput` (`MicrophoneKeyboard`, `source: 'microphone'`) and sends the
+   same `NoteEvent`s as MIDI. It is used when the admin page's keyboard is `acoustic` (the choice exists, d337). Nothing
+   in the judge, the trainers or the screens changes for it except rules 3, 4 and 6.
+2. **Inputs.** Any audio input the browser offers: the laptop's built-in microphone, a USB microphone, or a pickup
+   through a USB audio interface (a Hi-Z input for piezo discs). One input at a time; two are not combined (the study,
+   section 3.2: triangulation, Doppler and two-device beamforming do not help). The browser's voice processing is off.
+3. **The awaited keys guide the ear, never the verdict.** The screen gives the listener the keys the judge awaits (from
+   the play state, where the key-light hint is fed) and the listener tests those and their likely mistakes first. It
+   reports only what it heard; the judge decides. A key the sound does not support is never reported, awaited or not.
+4. **Late events, true times.** An event carries the corrected time of the key's strike, not the time it was recognised.
+   The listener reports how late its events arrive (`lagMs`); in Tempo mode the judge's clock runs that far behind the
+   playhead, so no window closes before its notes can arrive.
+5. **Calibration** on a plain application page (d338), per computer in the admin settings: choose the input and see its
+   level; three seconds of silence for the noise floor; a few keys for the piano's tuning (pianos sit at 440 to 442 Hz
+   or below); the input's latency, measured by a click the microphone hears, or by eight taps with headphones; and, by
+   choice, every key once for the piano's own sound (better chords). `AX-3 provisional:` this order and these steps.
+   TODO(R3): sketch the page for the maintainer before building it (d282).
+6. **The game's own sound.** With a listener the game's piano voice is silent for the student's keys; the listener
+   ignores the time the game sounds notes (phrases, demos, questions) and the metronome's clicks; place sounds and music
+   are turned down while it listens. Accompaniment under the student's own notes asks for headphones.
+7. **What is not measured is not scored.** A listener cannot hear every release (pedal, undamped top), so holds are left
+   out of the score for a run played through it, neither given nor taken (AX-2), and the pedal is not judged.
+   `AX-3 provisional:` holds out rather than judged where a release was heard. TODO(R3): settle on
+   recordings.
+8. **Unsure is shown, not guessed.** An onset whose keys the listener cannot settle is reported as nothing, and the
+   staff shows a small mark by the awaited note so the student knows the sound was heard but not read (d312: a symbol,
+   no words). `AX-3 provisional:` the mark and its place; sketch first (d282).
+9. **Key sensors are MIDI.** A key sensor strip (QRS PNOscan or one built from the study's section 5.2) appears as a
+   USB-MIDI keyboard and goes through `WebMidiKeyboard` with no rule of this file; its keyboard profile says whether it
+   lights keys.
+
+## Plan
+
+0. NEEDS-HUMAN: recordings for the spike, kept in `private/` (never committed): the EZ-220 played through its own
+   speakers while its MIDI is recorded (exact labels for free), then an acoustic piano: every key once, slow scales,
+   the level 1 pieces, chords, each with the laptop's microphone and a USB microphone on the music desk. With
+   them, measure the detector offline: keys right, keys missed, keys invented, octave mistakes, timestamp error.
+1. TODO(R3): the detector in src/core/listen (new) (onset, inharmonic key templates, the awaited-keys test, a full key
+   fit for the rest), tested on chords rendered from the shipped piano samples (`synthetic`) and on the spike's
+   recordings; `MicrophoneKeyboard` with its AudioWorklet and Worker in src/io/audio/mic (new); Wait mode and the note
+   trainer only. A ledger entry for the widened `KeyboardInput` (capabilities, `lagMs`, awaited keys).
+2. TODO(R3): the calibration page (rule 5) after its sketch; the game's own sound (rule 6).
+3. TODO(R3): Tempo mode through a listener (rule 4), holds out of the score (rule 7).
+4. IDEA(Later): per-piano key templates from "every key once", for chords and two hands.
+5. IDEA(Later): playing freely with nothing awaited (writing a piece by playing) through a streaming transcription
+   model, loaded only from the game's local server.
+6. IDEA(Later): a home-built key sensor strip with an LED strip for key-light hints (study, section 5.2).
+
+## Acceptance criteria
+
+- **ft_Y_25.AC1** A note struck on the piano reaches the judge as a `NoteEvent` from `microphone` with its MIDI number, a
+  note-on, and a time within 15 ms of the strike, on rendered and on recorded test sound.
+- **ft_Y_25.AC2** With an awaited chord given, a different chord played is reported as the keys played, never as the
+  awaited ones; with nothing played, nothing is reported (no key invented from the expectation).
+- **ft_Y_25.AC3** A note played an octave above or below the awaited one is reported in its own octave, so the judge
+  gives "wrong octave".
+- **ft_Y_25.AC4** In Tempo mode with a listener whose `lagMs` is 150, a note struck on time and delivered 140 ms late is
+  judged on time, not missed.
+- **ft_Y_25.AC5** A run played through a listener has no hold in its score, and its results neither add nor take away
+  for holds.
+- **ft_Y_25.AC6** Notes the game sounds itself (a phrase, a demo, a click) are not reported as the student's.
+- **ft_Y_25.AC7** On a real acoustic piano in a quiet room, a level 1 piece in Wait mode is played through to the end
+  with the built-in microphone and with a USB microphone, with no right note marked wrong [human].
