@@ -4,6 +4,7 @@ import { ADMIN_SETTINGS_KEY, parseAdminSettings, serializeAdminSettings, type Ad
 import { createPasswordLock, type PasswordLock } from './passwordLock';
 import type { KeyboardChoice } from '../../core/lighting/keyLightPolicy';
 import type { PianoSoundKind } from '../../core/sound/pianoSound';
+import type { RingPattern } from '../../core/errands/phoneRing';
 
 /** Key of the device's draft-pieces setting (`npm run start` only): present with '1' when on. Own key, outside the record. */
 export const ADMIN_DRAFTS_KEY = 'pianor-admin/drafts';
@@ -16,6 +17,7 @@ export interface AdminAccess extends PasswordLock {
   setPianoSound: (sound: PianoSoundKind) => Promise<void>;
   setLateLightShare: (share: LateLightShare) => Promise<void>;
   setKeyboard: (keyboard: KeyboardChoice) => Promise<void>;
+  setPhoneRing: (phoneRing: RingPattern) => Promise<void>;
 }
 
 /**
@@ -40,6 +42,9 @@ export function createAdminAccess(store: KeyValueStore, now: () => number = Date
     },
     setKeyboard: async (keyboard) => {
       await store.set(ADMIN_SETTINGS_KEY, serializeAdminSettings({ ...(await readSettings()), keyboard }));
+    },
+    setPhoneRing: async (phoneRing) => {
+      await store.set(ADMIN_SETTINGS_KEY, serializeAdminSettings({ ...(await readSettings()), phoneRing }));
     },
   };
 }
