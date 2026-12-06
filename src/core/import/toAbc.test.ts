@@ -222,7 +222,7 @@ describe('marks the game piece cannot hold where they stand (ft_Y_04.AC11)', () 
     const notes = chart.notes.map((n, i) => (i === 0 || i === 4 || i === 5 ? { ...n, tieNext: true } : n));
     const out = write({ ...chart, notes });
     expect(out.warnings).toEqual([
-      'bar 1, beat 1 (right hand): a tie on some notes of a chord is left out (the game ties a whole chord)',
+      'bar 1, beat 1 (right hand): a tie on some notes of a chord is left out (the importer ties whole chords only)',
       'bar 1, beat 3 (right hand): a tie with no note of the same pitch after it is left out',
       'bar 1, beat 4 (right hand): a tie across a repeat sign is left out',
     ]);

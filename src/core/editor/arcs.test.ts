@@ -64,4 +64,10 @@ describe('one tool for ties and slurs (core_09.AC13, core_09.AC30)', () => {
     expect(made(arcInto(across, { ...at(1440, 'C') }, { hand: 'RH', bar: 1, start: 480, step: 'C', octave: 4 })).notes.map((x) => `${x.bar}:${x.start}:${x.length}:${!!x.tieNext}`))
       .toEqual(['0:1440:quarter:true', '1:0:quarter:true', '1:480:quarter:false']);
   });
+
+  it('core_09.AC75 a curve across a rest and a repeat sign stays a slur attempt: the note is not held through the sign', () => {
+    const across: EditorPiece = { ...piece, notes: [n('RH', 0, 1440, 'C'), n('RH', 1, 480, 'C')], repeats: [{ startBar: 1, endBar: 1 }] };
+    const r = arcInto(across, at(1440, 'C'), { hand: 'RH', bar: 1, start: 480, step: 'C', octave: 4 });
+    expect(r.ok && r.piece.notes.some((x) => x.tieNext)).toBe(false);
+  });
 });
