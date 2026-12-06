@@ -4,9 +4,13 @@
  * teacher-only note never goes on the picture but in a green box beside it; the steps are small cards along the bottom. Every
  * change goes through `edit`, which keeps it (rule 8). The rules of the edits are in `src/core/studio/edit.ts`.
  */
-import type { Block, LessonSource, StepKind } from '../core/lessons/source';
-import { STEP_KINDS } from '../core/lessons/source';
-import { addBlock, addStep, moveStep, removeBlock, removeStep, setBlock, toggleNote } from '../core/studio/edit';
+import type { Block, FingerMarkBlock, LessonSource, StepKind } from '../core/lessons/source';
+import { MARKS_MODES, STEP_KINDS } from '../core/lessons/source';
+import { addBlock, addStep, moveStep, pressFingerKey, removeBlock, removeStep, setBlock, toggleNote } from '../core/studio/edit';
+import { FINGER_COLOURS, fingerView } from '../core/layout/fingerMarks';
+import { lessonKeyRange, lessonKeys } from '../core/layout/lessonKeys';
+import { presetFingers } from '../core/fingering/preset';
+import { midiToSpelling, noteName } from '../core/chart/pitch';
 import { t, type StringKey } from '../core/text/strings';
 import { KEYS, STAFF, STAGE, noteAt, stagedKeys, stagedNotes } from './stage';
 import { STEP_SYMBOL } from './view';
@@ -14,15 +18,19 @@ import { STEP_SYMBOL } from './view';
 type Child = Node | string | null | false;
 export type H = <K extends keyof HTMLElementTagNameMap>(tag: K, props?: Record<string, string | boolean | undefined | ((e: Event) => void)>, ...children: Child[]) => HTMLElementTagNameMap[K];
 
-/** The blocks on the rail, in its order; `marks` come with ft_1_44. */
+/** The blocks on the rail, in its order; staff marks and free strokes come with ft_1_44's later slices. */
 const RAIL: readonly { type: Block['type']; symbol: string }[] = [
-  { type: 'say', symbol: '💬' }, { type: 'note', symbol: '📝' }, { type: 'staff', symbol: '𝄞' }, { type: 'keys', symbol: '🎹' }, { type: 'sound', symbol: '🔊' }, { type: 'task', symbol: '▶' },
+  { type: 'say', symbol: '💬' }, { type: 'note', symbol: '📝' }, { type: 'staff', symbol: '𝄞' }, { type: 'keys', symbol: '🎹' }, { type: 'fingers', symbol: '🖐' }, { type: 'sound', symbol: '🔊' }, { type: 'task', symbol: '▶' },
 ];
+type Fingers = Extract<Block, { type: 'fingers' }>;
+const fingersOf = (blocks: readonly Block[]): Fingers | undefined => blocks.find((b): b is Fingers => b.type === 'fingers' && !b.teacherOnly);
 const blockName = (type: Block['type']) => t(`studio.block.${type}` as StringKey);
 const stepName = (kind: StepKind) => t(`studio.step.${kind}` as StringKey);
 
-function emptyBlock(type: Block['type'], notes: readonly number[]): Block {
+/** A new block of `type` on a step whose staff holds `notes`; finger marks are filled from the auto-fingering after the chords `before` (ft_1_44 rule 2). */
+function emptyBlock(type: Block['type'], notes: readonly number[], before: readonly (readonly FingerMarkBlock[])[]): Block {
   switch (type) {
+    case 'fingers': return { type, marks: notes.length ? presetFingers(notes, 'R', before) : [{ midi: 60, finger: 1 }] };
     case 'say': return { type, text: '…' };
     case 'note': return { type, text: '…', teacherOnly: true };
     case 'staff': return { type, notes: notes.length ? [...notes] : [60], marks: [] };
@@ -64,6 +72,12 @@ export function drawDesk(h: H, lesson: LessonSource, state: DeskState, edit: (ne
   const at = lesson.steps.indexOf(step);
   const blocks = step.blocks;
   const notesHere = blocks.find((b): b is Extract<Block, { type: 'staff' }> => b.type === 'staff')?.notes ?? [];
+  // the finger marks as the student sees them at this step (ft_1_44): every step's marks a chord, those up to here drawn
+  const placed = lesson.steps.map((s) => fingersOf(s.blocks));
+  const chords = placed.flatMap((f) => (f ? [f.marks] : []));
+  const chordsBefore = placed.slice(0, at).flatMap((f) => (f ? [f.marks] : []));
+  const focus = placed.slice(0, at + 1).filter((f) => f !== undefined).length;
+  const lastFingers = placed.slice(0, at + 1).filter((f) => f !== undefined).at(-1);
   const chosen = state.chosen === null ? null : blocks[state.chosen] ?? null;
   // the teacher's cards have a band of their own under the keyboard, so they never cover the staff or the keys
   const cards = blocks.filter((b) => b.type === 'say').length;
@@ -75,7 +89,7 @@ export function drawDesk(h: H, lesson: LessonSource, state: DeskState, edit: (ne
     onclick: () => {
       const held = blocks.findIndex((b) => b.type === type);
       if (held >= 0 && type !== 'say' && type !== 'note') return choose({ chosen: held });
-      edit(addBlock(lesson, at, emptyBlock(type, notesHere)), { chosen: blocks.length });
+      edit(addBlock(lesson, at, emptyBlock(type, notesHere, chordsBefore)), { chosen: blocks.length });
     },
   }, h('span', { class: 'sym' }, symbol), blockName(type))));
 
@@ -124,6 +138,12 @@ export function drawDesk(h: H, lesson: LessonSource, state: DeskState, edit: (ne
       if (isChosen) g.append(chosenOutline(KEYS.x - 3, KEYS.y - 3, KEYS.w + 6, 48));
       stage.append(g);
     }
+    if (block.type === 'fingers' && block === fingersOf(blocks)) {
+      const g = svg('g', { class: isChosen ? 'blk chosen' : 'blk', 'data-block': i });
+      drawFingers(g, (midi, shown, slots) => edit(setBlock(lesson, at, i, { ...block, marks: pressFingerKey(block.marks, midi, shown, slots) }), { chosen: i }));
+      if (isChosen) g.append(chosenOutline(KEYS.x - 3, KEYS.y - 3, KEYS.w + 6, 48));
+      stage.append(g);
+    }
     if (block.type === 'say') {
       const g = svg('g', { class: isChosen ? 'blk chosen' : 'blk', 'data-block': i });
       const y = CARD_BAND + CARD_ROW * says++;
@@ -135,6 +155,44 @@ export function drawDesk(h: H, lesson: LessonSource, state: DeskState, edit: (ne
     }
   });
 
+  if (lastFingers && !fingersOf(blocks)) {
+    const g = svg('g', { class: 'blk', 'data-fingers-before': 'yes' });
+    drawFingers(g, null);
+    stage.append(g);
+  }
+
+  /**
+   * The keyboard with the finger marks of the steps up to this one, laid out as the lesson screen lays them (`lessonKeys`):
+   * a disc in the finger's colour with its number, a left hand's a rounded square, older steps fading, ties and rings; a
+   * click on a key goes to `press` with the slot its mark is drawn at and the key's count of slots.
+   */
+  function drawFingers(g: SVGElement, press: ((midi: number, shown: number, slots: number) => void) | null): void {
+    const view = fingerView(chords, focus, lastFingers?.mode ?? 'fade');
+    const laid = lessonKeys(view, lessonKeyRange(chords), { x: KEYS.x, y: KEYS.y, w: KEYS.w, h: 42 });
+    const lit = blocks.find((b): b is Extract<Block, { type: 'keys' }> => b.type === 'keys')?.notes ?? [];
+    for (const k of [...laid.keys.filter((k) => !k.black), ...laid.keys.filter((k) => k.black)]) {
+      const rect = svg('rect', { x: k.x, y: k.y, width: k.w, height: k.h, fill: lit.includes(k.midi) ? '#e8b848' : k.black ? '#222' : '#fbf6ea', stroke: '#555', 'stroke-width': 0.5, 'data-finger-key': k.midi, class: 'key' });
+      if (press) {
+        rect.addEventListener('click', () => {
+          const mark = view.marks.find((m) => m.midi === k.midi && m.chord === focus);
+          press(k.midi, mark?.slot ?? 0, k.black ? 3 : 5);
+        });
+      }
+      g.append(rect);
+    }
+    for (const tie of laid.ties) {
+      g.append(svg('line', { x1: tie.x1, y1: tie.y1, x2: tie.x2, y2: tie.y2, stroke: '#1d1b2a', 'stroke-width': 1.8, opacity: tie.opacity * 0.6, 'pointer-events': 'none' }));
+      g.append(svg('line', { x1: tie.x1, y1: tie.y1, x2: tie.x2, y2: tie.y2, stroke: hex(FINGER_COLOURS[tie.finger]!), 'stroke-width': 1.1, opacity: tie.opacity, 'pointer-events': 'none' }));
+    }
+    for (const m of [...laid.marks].sort((a, b) => a.chord - b.chord)) {
+      const attrs = { fill: hex(FINGER_COLOURS[m.finger]!), stroke: '#1d1b2a', 'stroke-width': 0.5, opacity: m.opacity, 'pointer-events': 'none', 'data-mark': `${m.midi}:${m.finger}:${m.chord}` };
+      g.append(m.hand === 'L' ? svg('rect', { ...attrs, x: m.x - m.r, y: m.y - m.r, width: 2 * m.r, height: 2 * m.r, rx: m.r / 3 }) : svg('circle', { ...attrs, cx: m.x, cy: m.y, r: m.r }));
+      if (m.ring) g.append(svg('circle', { cx: m.x, cy: m.y, r: m.r + 1.2, fill: 'none', stroke: '#1d1b2a', 'stroke-width': 0.5, opacity: m.opacity, 'pointer-events': 'none' }));
+      g.append(svg('text', { x: m.x, y: m.y + m.r * 0.45, 'text-anchor': 'middle', class: 'finger', 'font-size': m.r * 1.3, 'pointer-events': 'none' }, String(m.finger)));
+      g.append(svg('text', { x: m.x + m.r * 1.1, y: m.y + m.r * 1.1, class: 'fingerStep', 'font-size': m.r * 0.8, 'pointer-events': 'none' }, String(m.chord)));
+    }
+  }
+
   // the chosen block's tools, the step's kind, and the teacher's own notes beside the stage
   const tools: Child[] = [];
   if (chosen && state.chosen !== null) {
@@ -144,6 +202,28 @@ export function drawDesk(h: H, lesson: LessonSource, state: DeskState, edit: (ne
     if (chosen.type === 'staff' || chosen.type === 'keys' || chosen.type === 'sound') {
       tools.push(h('p', { class: 'note' }, t(chosen.type === 'staff' ? 'studio.staff.help' : 'studio.keys.help')));
       tools.push(h('button', { disabled: chosen.notes.length <= 1, onclick: () => edit(setBlock(lesson, at, i, { ...chosen, notes: chosen.notes.slice(0, -1) }), { chosen: i }) }, '⌫ ', t('studio.lastNote')));
+    }
+    if (chosen.type === 'fingers') {
+      const block = chosen;
+      const put = (marks: FingerMarkBlock[]) => edit(setBlock(lesson, at, i, { ...block, marks }), { chosen: i });
+      tools.push(h('p', { class: 'note' }, t('studio.fingers.help')));
+      // each mark: its key, its finger 1 to 5, its hand, and a press that takes it off (the last one stays)
+      for (const [n, mark] of block.marks.entries()) {
+        const note = noteName(midiToSpelling(mark.midi));
+        tools.push(h('div', { class: 'fingerRow', 'data-finger-row': String(mark.midi) },
+          h('span', { class: 'fingerDot', style: `background:${hex(FINGER_COLOURS[mark.finger]!)}` }, String(mark.finger)), ` ${note} `,
+          h('select', { 'aria-label': t('studio.fingers.finger', { note }), onchange: (e) => put(block.marks.map((m, j) => (j === n ? { ...m, finger: Number((e.target as HTMLSelectElement).value) } : m))) },
+            ...[1, 2, 3, 4, 5].map((f) => h('option', { value: String(f), selected: f === mark.finger }, String(f)))),
+          h('button', { title: t(`studio.fingers.hand.${mark.hand ?? 'R'}`), 'aria-label': t(`studio.fingers.hand.${mark.hand ?? 'R'}`), onclick: () => put(block.marks.map((m, j) => (j === n ? { ...m, hand: (m.hand ?? 'R') === 'R' ? 'L' as const : 'R' as const } : m))) }, mark.hand === 'L' ? `◧ ${t('studio.fingers.hand.L')}` : `● ${t('studio.fingers.hand.R')}`),
+          h('button', { title: t('studio.fingers.remove', { note }), 'aria-label': t('studio.fingers.remove', { note }), disabled: block.marks.length <= 1, onclick: () => put(block.marks.filter((_, j) => j !== n)) }, '✕')));
+      }
+      // how the marks before this step show: fading (the default), staying, or gone
+      tools.push(h('label', {}, `${t('studio.fingers.mode')} `, h('select', { 'aria-label': t('studio.fingers.mode'), onchange: (e) => edit(setBlock(lesson, at, i, { ...block, mode: (e.target as HTMLSelectElement).value as Fingers['mode'] & string }), { chosen: i }) },
+        ...MARKS_MODES.map((mode) => h('option', { value: mode, selected: (block.mode ?? 'fade') === mode }, t(`studio.fingers.mode.${mode}`))))));
+      // the preset (rule 2): the fingers the auto-fingering gives the staff's notes, after the chords before
+      const staffNotes = blocks.find((b): b is Extract<Block, { type: 'staff' }> => b.type === 'staff')?.notes ?? [];
+      tools.push(h('button', { 'data-action': 'fingers-preset', disabled: staffNotes.length === 0, title: staffNotes.length === 0 ? t('studio.fingers.preset.none') : t('studio.fingers.preset'), onclick: () => put(presetFingers(staffNotes, block.marks[0]?.hand ?? 'R', chordsBefore)) }, '🖐 ', t('studio.fingers.preset')));
+      if (staffNotes.length === 0) tools.push(h('p', { class: 'note' }, t('studio.fingers.preset.none')));
     }
     if (chosen.type === 'sound') tools.push(h('button', { 'aria-pressed': chosen.shown ? 'true' : 'false', onclick: () => edit(setBlock(lesson, at, i, { ...chosen, shown: !chosen.shown }), { chosen: i }) }, chosen.shown ? '👁 ' : '🙈 ', t(chosen.shown ? 'studio.sound.shown' : 'studio.sound.hidden')));
     tools.push(h('button', { class: 'danger', title: t('studio.undoBrings'), onclick: () => edit(removeBlock(lesson, at, i), { chosen: null }) }, '🗑 ', t('studio.removeBlock')));
@@ -175,4 +255,9 @@ export function drawDesk(h: H, lesson: LessonSource, state: DeskState, edit: (ne
     h('div', { class: 'deskHead' }, h('button', { onclick: leave }, '⇤ ', t('studio.mine')), h('h2', {}, name),
       h('button', { class: 'main', 'data-action': 'play-step', title: t('studio.playStep.help', { n: at + 1 }), onclick: () => play(at) }, '▶ ', t('studio.playStep'))),
     rail, h('div', { class: 'stageWrap' }, stage), side, strip);
+}
+
+/** A colour as CSS hex. */
+function hex(colour: number): string {
+  return `#${colour.toString(16).padStart(6, '0')}`;
 }

@@ -9,7 +9,7 @@ import { TOOL_ICONS } from './ui/pixel/toolArt';
 import { KIUR_ZZZ_FROM, plantStage } from './ui/pixel/keri/roomLife';
 import { panelBitmap } from './ui/pixel/frames';
 import { C } from './ui/pixel/palette';
-import { drawnText, measure, renderText } from './ui/pixel/font';
+import { CAP_HEIGHT, drawnText, measure, renderText } from './ui/pixel/font';
 import { BAR_BUTTON_HEIGHT } from './ui/pixel/playBars';
 import { nameRibbon } from './ui/pixel/rankArt';
 import { playerStats } from '../core/progression/playerStats';
@@ -36,7 +36,7 @@ import { KNOWLEDGE_RULES } from './lessonContent';
 import { STAND_GAP, STAND_ROW, WORDED_GAP, standPanel } from '../core/layout/standPanel';
 import { pieceLearned } from '../core/learn/route';
 import { deliverList, lineSaid, prizeGiven, tickErrand, untickErrand, type Carrier, type ErrandBook, type Step } from '../core/errands/errands';
-import { snippetGoalMark, snippetPractice } from '../core/errands/snippet';
+import { goalReached, snippetGoalMark, snippetPractice, type Snippet, type SnippetProgress } from '../core/errands/snippet';
 import { DOOR_CARRIERS, byPhone, phoneCall, phoneRings, ringNotes, ringingSeconds } from '../core/errands/phoneRing';
 import { askToCashIn, carrierCall, errandPiece, errandsInBackpack, errandVerdict, everSent, type CarrierCall } from '../core/errands/visit';
 import { errandCues } from '../core/sound/effects';
@@ -46,14 +46,15 @@ import { dayMark, deskCloseUpPicture } from './ui/pixel/deskArt';
 import { deskBoardLayout, NOTICES, type DeskBoardLayout } from '../core/layout/deskBoard';
 import { weekWanted, withWeek } from '../core/errands/week';
 import { practiceMinutesOn, weekOf } from '../core/progression/practiceTime';
-import { ERRAND_PICTURES, coinPicture, errandListPicture, tickBox as paintedTickBox, type ErrandId, type TickState } from './ui/pixel/errandArt';
+import { ERRAND_PICTURES, coinPicture, errandListPicture, snippetPicture, tickBox as paintedTickBox, type ErrandId, type TickState } from './ui/pixel/errandArt';
 import { rankBadge } from './ui/pixel/rankArt';
+import { notebookSheet, PAGE_FROM } from './ui/pixel/notebookArt';
 import { wandererPlay } from '../core/island/castToday';
 import { lineSpot } from '../core/layout/talk';
 import { readingMs } from '../core/scene/scriptRunner';
 import { spokenLine, spokenPages, talkColour } from './ui/pixel/talkArt';
 import { ICONS } from './ui/pixel/iconArt';
-import { SHEET, carrierBox, carrierLabel, errandCoinPicture, pictureCell, playBox, prizeLabel, tickBox, tokenPicture, withHome } from './room/errandsArt';
+import { SHEET, carrierBox, carrierLabel, errandCoinPicture, goalPlate, playBox, prizeLabel, tickBox, tokenPicture, withHome } from './room/errandsArt';
 import { telephoneCall, type TelephoneCall } from '../core/curriculum/phoneCall';
 import { assignedReminder } from '../core/island/kiur';
 import { nodeName } from './road/nodeName';
@@ -1398,7 +1399,8 @@ export class ProfileDashboardScene extends PixelScene {
     (board.open ?? []).forEach((e, i) => {
       const cell = l.errands[i];
       if (!cell) return;
-      centred(cell.picture, (ERRAND_PICTURES[e.picture as ErrandId] ?? ERRAND_PICTURES.other)(), `desk:errand:${i}`);
+      centred(cell.picture, e.picture === 'snippet' ? snippetPicture() : (ERRAND_PICTURES[e.picture as ErrandId] ?? ERRAND_PICTURES.other)(), `desk:errand:${i}`);
+      if (e.snippet && e.progress) this.deskGoal(e.snippet, e.progress, cell.goal, i);
       centred(cell.box, paintedTickBox(state[e.state] ?? 'open'), `desk:box:${i}:${e.state}`);
     });
     const counts: [Bitmap, number, string][] = [
@@ -1438,6 +1440,19 @@ export class ProfileDashboardScene extends PixelScene {
     this.deskNotices(board, l);
     // the door in the sheet's corner closes it too, seen and in the keyboard's order (Enter)
     return [this.button({ ...rectCentre(l.close), label: t('ui.back'), picture: ICONS.quit, tooltip: t('ui.back'), onClick: () => this.closeDesk() })];
+  }
+
+  /**
+   * A snippet's goal on the desk's list (ft_Y_21 rule 6): in a slab of its own between the picture and the tick box, as the list
+   * sheet has it, gold once reached.
+   */
+  private deskGoal(snippet: Snippet, progress: SnippetProgress, cell: Rect, i: number): void {
+    const reached = goalReached(snippet, progress);
+    // the goal as the list sheet writes it, whole: the slab grows leftward from the cell's right edge, over the row's empty middle
+    const text = snippetGoalMark(snippet, progress);
+    const w = measure(drawnText(text)) + 8, x = cell.x + cell.w + 12 - w;
+    this.fineImage(x * ART_DETAIL, cell.y * ART_DETAIL, goalPlate(w, cell.h, reached, ART_DETAIL)).setName(`desk:goal:${i}:${reached ? 'reached' : 'open'}`);
+    this.label(x + 4, cell.y + Math.floor((cell.h - CAP_HEIGHT) / 2), text, reached ? C.gold : C.cream, { shadow: false }).setName(`desk:goalText:${i}:${text}`);
   }
 
   /**
@@ -1511,20 +1526,34 @@ export class ProfileDashboardScene extends PixelScene {
       return [];
     }
     const w = SHEET.w, h = SHEET.pad * 2 + list.errands.length * SHEET.row;
-    const x = Math.floor((this.px.width - w) / 2), y = Math.max(this.cornerStrip.rows + 2, Math.floor((this.mainRows - h) / 2));
+    // the sheet is the desk's notebook with its cover folded back: the cover and spine take the left, the rows lie on the page
+    const spine = Math.ceil(PAGE_FROM / ART_DETAIL), x0 = Math.floor((this.px.width - w - spine) / 2), x = x0 + spine;
+    const y = Math.max(this.cornerStrip.rows + 2, Math.floor((this.mainRows - h) / 2));
     const outside = this.add.rectangle(0, 0, this.px.width, this.px.height, 0x000000, 0).setOrigin(0, 0).setInteractive();
     // the press that opened it, or a bounce of it, does not close it again
     outside.on('pointerup', () => { if (this.time.now - this.sheetOpenedAt >= DOUBLE_TAP_MS) this.showSheet(false); });
     this.root.add(outside);
-    this.root.add(new PixelImage(this, x, y, panelBitmap(w, h, 'bubble')).setInteractive().setName('errandSheet'));
+    const rules = list.errands.slice(1).map((_, i) => (SHEET.pad + (i + 1) * SHEET.row) * ART_DETAIL - 1);
+    this.fineImage(x0 * ART_DETAIL, y * ART_DETAIL, notebookSheet((w + spine) * ART_DETAIL, h * ART_DETAIL, rules)).setInteractive().setName('errandSheet');
     const words = w - SHEET.pad * 2 - SHEET.picture - SHEET.box - 10;
     const buttons = list.errands.map((e, i) => {
       const top = y + SHEET.pad + i * SHEET.row;
-      this.root.add(new PixelImage(this, x + SHEET.pad, top, pictureCell()).setName(`errandPicture:${e.picture}`));
-      // a snippet mission (ft_Y_21): its bars and goal in symbols after the piece's name; the row opens it to practise
+      // its painted picture in the picture's cell (24 fine pixels in 26)
+      const picture = e.picture === 'snippet' ? snippetPicture() : (ERRAND_PICTURES[e.picture] ?? ERRAND_PICTURES.other)();
+      this.fineImage((x + SHEET.pad) * ART_DETAIL + 1, top * ART_DETAIL + 1, picture).setName(`errandPicture:${e.picture}`);
+      // a snippet mission (ft_Y_21): its bars after the piece's name and its goal in a cell of its own, the count in gold
+      // once the goal is reached; the row opens it to practise
       const mission = e.snippet && e.progress ? { snippet: e.snippet, progress: e.progress } : null;
-      const shown = mission ? `${e.words} ${mission.snippet.from}-${mission.snippet.to} ${snippetGoalMark(mission.snippet, mission.progress)}` : e.words;
-      this.label(x + SHEET.pad + SHEET.picture + 4, top + 3, shown, C.ink, { maxWidth: words, shadow: false });
+      const goal = mission ? snippetGoalMark(mission.snippet, mission.progress) : '';
+      const shown = mission ? `${e.words} ${mission.snippet.from}-${mission.snippet.to} ${goal}` : e.words;
+      const plateW = mission ? measure(drawnText(goal)) + 8 : 0;
+      this.label(x + SHEET.pad + SHEET.picture + 4, top + 3, mission ? `${e.words} ${mission.snippet.from}-${mission.snippet.to}` : e.words, C.ink, { maxWidth: words - (mission ? plateW + 4 : 0), shadow: false });
+      if (mission) {
+        const reached = goalReached(mission.snippet, mission.progress);
+        const px = x + w - SHEET.pad - SHEET.box - 4 - plateW;
+        this.fineImage(px * ART_DETAIL, top * ART_DETAIL, goalPlate(plateW, SHEET.box, reached, ART_DETAIL)).setName(`snippetGoal:${reached ? 'reached' : 'open'}`);
+        this.label(px + 4, top + 4, goal, reached ? C.gold : C.cream, { shadow: false }).setName(`snippetGoalText:${goal}`);
+      }
       if (mission) {
         const row = createBitmap(w - SHEET.pad * 2, SHEET.box);
         blit(row, playBox(e.state), row.width - SHEET.box, 0);

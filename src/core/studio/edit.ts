@@ -3,7 +3,7 @@
  * blocks added, changed and removed, notes put on a staff and taken off. Each returns a new lesson (undo keeps the old one,
  * rule 8) and leaves it valid in format 2; an edit that cannot apply returns the lesson as it was. Pure: no DOM.
  */
-import type { Block, LessonSource, LessonStep, StepKind } from '../lessons/source';
+import type { Block, FingerMarkBlock, LessonSource, LessonStep, StepKind } from '../lessons/source';
 
 const withSteps = (lesson: LessonSource, steps: LessonStep[]): LessonSource => ({ ...lesson, steps });
 const withBlocks = (lesson: LessonSource, step: number, blocks: (blocks: readonly Block[]) => Block[]): LessonSource =>
@@ -49,4 +49,18 @@ export function removeBlock(lesson: LessonSource, step: number, at: number): Les
 /** A note clicked on a staff: added after the others, or taken off when it is there. */
 export function toggleNote(notes: readonly number[], midi: number): number[] {
   return notes.includes(midi) ? notes.filter((n) => n !== midi) : [...notes, midi];
+}
+
+/**
+ * A press on a key of the stage's keyboard while a step's finger marks are chosen (ft_1_44 rule 2): a key with a mark of
+ * the step steps it to the key's next slot (`shown` is the slot it is drawn at, `slots` the key's count), round to the
+ * front; a key with none gets the lowest finger the marks do not use yet, in their hand. Five marks are a hand's all.
+ */
+export function pressFingerKey(marks: readonly FingerMarkBlock[], midi: number, shown: number, slots: number): FingerMarkBlock[] {
+  const at = marks.findIndex((m) => m.midi === midi);
+  if (at >= 0) return marks.map((m, i) => (i === at ? { ...m, slot: (shown + 1) % slots } : m));
+  const finger = [1, 2, 3, 4, 5].find((f) => !marks.some((m) => m.finger === f));
+  if (finger === undefined) return [...marks];
+  const hand = marks[0]?.hand;
+  return [...marks, { midi, finger, ...(hand === undefined ? {} : { hand }) }];
 }

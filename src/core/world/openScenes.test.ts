@@ -27,6 +27,6 @@ describe('Keri as shipped', () => {
     const { loadWorld } = await import('./world');
     const keri = loadWorld((await import('../../../content/world/keri.json')).default);
     expect(openScenes(keri.scenes ?? [])).toEqual(['knoll', 'crossroads']);
-    expect(openScenes(keri.scenes ?? [], true)).toContain('terrace');
+    expect(openScenes(keri.scenes ?? [], true)).toEqual(['knoll', 'docks', 'crossroads']);
   });
 });

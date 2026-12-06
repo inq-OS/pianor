@@ -205,6 +205,48 @@ test.describe('the lesson studio (ft_1_43)', () => {
     expectNoErrors(errors);
   });
 
+  test('ft_1_44.AC2 ft_1_44.AC3 finger marks put on the keys in the studio fade step by step in the lesson screen, each finger that moves tied', async ({ page }) => {
+    const { errors, studio } = await toStudio(page);
+    await studio.locator('#topic').selectOption('D1');
+    await studio.getByRole('button', { name: /New lesson/ }).click();
+    // step 1: C, E and G under fingers 1, 2 and 3 (a press on a key puts the next finger on it)
+    await studio.locator('[data-block-type="fingers"]').click();
+    await expect(studio.locator('svg.stage [data-mark="60:1:1"]')).toHaveCount(1);
+    await studio.locator('svg.stage [data-finger-key="64"]').click();
+    await studio.locator('svg.stage [data-finger-key="67"]').click();
+    await expect(studio.locator('[data-finger-row]')).toHaveCount(3);
+    // the third mark changed to finger 5
+    await studio.locator('[data-finger-row="67"] select').selectOption('5');
+    await expect(studio.locator('svg.stage [data-mark="67:5:1"]')).toHaveCount(1);
+    // step 2: C, F and A; the first step's marks are drawn too, fainter
+    await studio.locator('[data-step="1"]').click();
+    await expect(studio.locator('svg.stage [data-fingers-before]')).toHaveCount(1);
+    await studio.locator('[data-block-type="fingers"]').click();
+    await studio.locator('svg.stage [data-finger-key="65"]').click();
+    await studio.locator('svg.stage [data-finger-key="69"]').click();
+    await studio.locator('[data-finger-row="69"] select').selectOption('5');
+    await expect(studio.locator('svg.stage [data-mark]')).toHaveCount(6);
+    await expect(studio.locator('[data-saved="yes"]')).toHaveCount(1);
+
+    // played from step 2 in the lesson screen: both chords on its keyboard, the first one faded, fingers 2 and 5 tied, finger 1 ringed
+    const opened = studio.waitForEvent('popup');
+    await studio.locator('[data-action="play-step"]').click();
+    const game = await opened;
+    await game.waitForLoadState();
+    await game.goto(`${game.url()}&device=virtual&loop=timer&players=test&intro=0&learn=0`);
+    await game.waitForFunction(() => (window as { __game?: unknown }).__game !== undefined);
+    await waitForScene(game, 'lesson');
+    type Shown = { marks: { midi: number; finger: number; chord: number; opacity: number; ring: boolean }[]; ties: { finger: number }[] } | null;
+    const shown = () => game.evaluate(() => (window.__game.scene.getScene('lesson') as unknown as { shownFingers: Shown }).shownFingers);
+    await expect.poll(async () => (await shown())?.marks.length).toBe(6);
+    const laid = (await shown())!;
+    expect(laid.marks.filter((m) => m.chord === 1).map((m) => m.opacity)).toEqual([0.7, 0.7, 0.7]);
+    expect(laid.marks.filter((m) => m.chord === 2).map((m) => m.opacity)).toEqual([1, 1, 1]);
+    expect(laid.ties.map((t) => t.finger)).toEqual([2, 5]);
+    expect(laid.marks.filter((m) => m.ring).map((m) => [m.midi, m.finger])).toEqual([[60, 1]]);
+    expectNoErrors(errors);
+  });
+
   test('ft_1_43.AC1 a studio tab not opened through the teacher\'s gate stays shut', async ({ page }) => {
     await page.goto('/studio.html?lang=en');
     await expect(page.locator('body')).toContainText('Open the studio from the teacher\'s register');

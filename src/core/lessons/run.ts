@@ -15,7 +15,8 @@ import { AnswerTally } from '../knowledge/tally';
 import { medalOf, type Medal } from '../learn/progress';
 import { flatPay, type TrainerPay } from '../progression/trainerReward';
 import { lessonItems, type LessonItem, type LessonItems, type LessonMark } from './lesson';
-import type { Block, LessonSource, StepKind } from './source';
+import type { Block, FingerMarkBlock, LessonSource, StepKind } from './source';
+import type { MarksMode } from '../layout/fingerMarks';
 
 export type LessonStep = StepKind | 'done';
 
@@ -32,6 +33,8 @@ export interface PlayedStep {
   ownStaff: boolean;
   keys: number[];
   sound: { notes: number[]; shown: boolean } | null;
+  /** The step's own finger marks (ft_1_44) and how they treat the marks before them; null when it places none. */
+  fingers: { marks: FingerMarkBlock[]; mode: MarksMode } | null;
   task: Task | null;
 }
 
@@ -45,11 +48,13 @@ export function playedSteps(source: LessonSource): PlayedStep[] {
     if (own) staff = { notes: [...own.notes], marks: [...own.marks] };
     const keys = first('keys')?.notes ?? [];
     const sound = first('sound');
+    const fingers = first('fingers');
     const task = first('task') ?? null;
     const playable = task !== null && (task.items !== undefined || staff !== null || keys.length > 0 || sound !== undefined);
     return {
       kind: step.kind, ref: step.id ?? step.kind, say: first('say')?.text ?? null, staff, ownStaff: own !== undefined, keys: [...keys],
       sound: sound ? { notes: [...sound.notes], shown: sound.shown } : null, task: playable ? task : null,
+      fingers: fingers ? { marks: [...fingers.marks], mode: fingers.mode ?? 'fade' } : null,
     };
   });
 }
@@ -128,6 +133,20 @@ export class LessonRun {
 
   count(): number {
     return this.steps.length;
+  }
+
+  /**
+   * The finger marks to draw now (ft_1_44 rules 3 to 6): every step's marks as one chord of the progression, the number of
+   * chords placed up to this step (the focus, shown as its index) and the mode of the last step that placed one; a step
+   * with no marks of its own keeps that picture. Null before the first marks and when the lesson is done.
+   * `AX-3 provisional:` a step's marks fade the ones before by default (TODO(R3) in ft_1_44).
+   */
+  fingers(): { chords: FingerMarkBlock[][]; focus: number; mode: MarksMode } | null {
+    if (this.stepIndex >= this.steps.length) return null;
+    const placed = this.steps.slice(0, this.stepIndex + 1).filter((s) => s.fingers !== null);
+    const last = placed.at(-1)?.fingers;
+    if (!last) return null;
+    return { chords: this.steps.flatMap((s) => (s.fingers ? [s.fingers.marks] : [])), focus: placed.length, mode: last.mode };
   }
 
   /** The first step of the pitfall kind, for its card. */

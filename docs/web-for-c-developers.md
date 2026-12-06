@@ -8,7 +8,7 @@ how one key press travels from the keyboard to the screen. The rules themselves 
 
 | Here | Closest C/C++ equivalent | What it does in this repo |
 |---|---|---|
-| Node.js (22.12 or newer) | The host toolchain | Runs the build, the tests and the `tools/` scripts on your PC. The game itself runs in the browser, not in Node |
+| Node.js (24 or newer) | The host toolchain | Runs the build, the tests and the `tools/` scripts on your PC. The game itself runs in the browser, not in Node |
 | `npm`, `package.json`, `package-lock.json` | A package manager plus a pinned manifest (like a west manifest or a vendored SDK version) | `npm ci` installs exactly the versions in the lock file into `node_modules/` (never committed). The `scripts` section of `package.json` is the list of `npm run <name>` commands, like make targets |
 | TypeScript (`tsc`, `npm run typecheck`) | The compiler's type checking, with `-Wall -Werror` | Types exist only at build time; the browser runs plain JavaScript. Strict mode is on, so a type error fails the build |
 | Vite (`npm run dev`, `npm run build`) | The build system and linker | `npm run dev` serves the source to the browser and reloads it on save (no flash step); `npm run build` bundles everything into `dist/`, the "firmware image" a web server hosts |

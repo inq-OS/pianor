@@ -60,9 +60,23 @@ export function playBox(state: ErrandState): Bitmap {
   return b;
 }
 
-/** The errand's picture cell: an empty card until the painter's pictures come. */
-export function pictureCell(): Bitmap {
-  return framed(SHEET.picture, SHEET.picture, C.umberDark, C.cream);
+/**
+ * A snippet's goal in a cell of its own, so a long title never crowds it (ft_Y_21 rule 6): a dark slab with a pale inner
+ * line, the goal's symbols written over it by the scene. Reached, the slab's rim and line turn gold and the scene writes
+ * the count in gold. `unit` fine pixels to each of its pixels (the art grid's `ART_DETAIL`), so its rim stays one art pixel thick.
+ */
+export function goalPlate(w: number, h: number, reached: boolean, unit = 1): Bitmap {
+  const out = createBitmap(w * unit, h * unit);
+  const rim = reached ? C.goldDark : C.ink, fill = reached ? C.umberDeep : C.umberDark, line = reached ? C.gold : C.umberLight;
+  for (let y = 0; y < out.height; y++) {
+    for (let x = 0; x < out.width; x++) {
+      const edge = Math.min(x, y, out.width - 1 - x, out.height - 1 - y);
+      // the four corner pixels stay off, so the slab is a little rounded
+      const corner = Math.min(x, out.width - 1 - x) < unit && Math.min(y, out.height - 1 - y) < unit;
+      out.pixels[y * out.width + x] = corner ? C.clear : edge < unit ? rim : edge < 2 * unit ? line : fill;
+    }
+  }
+  return out;
 }
 
 /** The carrier's name as the room says it. */
