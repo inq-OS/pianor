@@ -13,10 +13,21 @@ export interface KeyboardVoice {
   program: number;
 }
 
+/**
+ * How a keyboard lights a key from the computer (ft_Y_06 rule 10): a note-on on `channel` at `velocity` lights it, a note-off
+ * darkens it. Channels here are 0-based (the status byte's low nibble); a keyboard's menu shows channel 0 as "channel 1".
+ */
+export interface KeyLightNotes {
+  readonly channel: number;
+  readonly velocity: number;
+}
+
 export interface KeyboardProfile {
   readonly id: 'ez-220' | 'ydp-166' | 'unknown';
-  /** True when a note the computer sends on channel 1 may light a key, which would give the answer away (AX-0). */
+  /** True when a note the computer sends on the light channel may light a key, which would give the answer away (AX-0). */
   readonly lightsKeys: boolean;
+  /** How the game lights a key on this keyboard, or null where it never does. */
+  readonly light: KeyLightNotes | null;
   /** The channel (0-based, the low nibble of a status byte) the game's own notes go out on. */
   readonly soundChannel: number;
   /** The voice to pick before the first note, or null to keep the one chosen on the keyboard's panel. */
@@ -24,20 +35,23 @@ export interface KeyboardProfile {
 }
 
 /**
- * Yamaha EZ-220. Port "Digital Keyboard" on Windows (verified). Channel 1 lights keys (verified), so the game's notes go on
- * channel 2; Grand Piano 1 is bank 0/112, program 1 per Yamaha's manual (`docs/hardware/ez-220-reference.md`), unverified.
+ * Yamaha EZ-220. Port "Digital Keyboard" on Windows (verified). Channel 0 lights keys and its velocity is the lit note's
+ * volume, so velocity 0 lights a key with no sound (verified by the maintainer); the game's own notes go on channel 1, the
+ * plain piano. Grand Piano 1 is bank 0/112, program 1 per Yamaha's manual (`docs/hardware/ez-220-reference.md`), unverified.
  */
-export const EZ220_PROFILE: KeyboardProfile = { id: 'ez-220', lightsKeys: true, soundChannel: 1, voice: { msb: 0, lsb: 112, program: 0 } };
+export const EZ220_PROFILE: KeyboardProfile = {
+  id: 'ez-220', lightsKeys: true, light: { channel: 0, velocity: 0 }, soundChannel: 1, voice: { msb: 0, lsb: 112, program: 0 },
+};
 
 /**
  * Yamaha YDP-166 (Arius), 88 keys, no key lights. Assumptions until a person runs the spike on it: the port is named like
- * Yamaha's other digital pianos ("Digital Piano") or carries the model; channel 1 plays the panel's voice. No voice is sent,
+ * Yamaha's other digital pianos ("Digital Piano") or carries the model; channel 0 plays the panel's voice. No voice is sent,
  * because its bank numbers are not checked against its MIDI reference: whatever voice is set on the panel plays.
  */
-export const YDP166_PROFILE: KeyboardProfile = { id: 'ydp-166', lightsKeys: false, soundChannel: 0, voice: null };
+export const YDP166_PROFILE: KeyboardProfile = { id: 'ydp-166', lightsKeys: false, light: null, soundChannel: 0, voice: null };
 
-/** Any other keyboard: lights are never assumed (ft_Y_06 rule 8), so none; its notes go on channel 2 all the same, and no voice is sent, since its bank numbers are unknown. */
-export const UNKNOWN_PROFILE: KeyboardProfile = { id: 'unknown', lightsKeys: false, soundChannel: 1, voice: null };
+/** Any other keyboard: lights are never assumed (ft_Y_06 rule 8), so none; its notes go on channel 1 (0-based) all the same, and no voice is sent, since its bank numbers are unknown. */
+export const UNKNOWN_PROFILE: KeyboardProfile = { id: 'unknown', lightsKeys: false, light: null, soundChannel: 1, voice: null };
 
 const BY_NAME: readonly [RegExp, KeyboardProfile][] = [
   [/EZ-?220|^Digital Keyboard/i, EZ220_PROFILE],

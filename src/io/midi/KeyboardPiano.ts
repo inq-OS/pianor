@@ -4,8 +4,8 @@ import { EZ220_PROFILE, type KeyboardProfile } from './keyboardProfiles';
  * The game's own notes played by the attached keyboard (ft_0_07.AC4): the piece preview, the ear trainer, the count-in's grace
  * note and the on-screen keys go out as MIDI notes, so no piano samples need to be in memory while the keyboard is there.
  *
- * The channel and the voice come from the keyboard's profile (`keyboardProfiles.ts`): on a keyboard whose channel 1 lights
- * keys (the EZ-220, verified) the notes go on channel 2, because a lit key would give the answer away by light (AX-0).
+ * The channel and the voice come from the keyboard's profile (`keyboardProfiles.ts`; channels 0-based): on a keyboard whose
+ * channel 0 lights keys (the EZ-220, verified) the notes go on channel 1, because a lit key would give the answer away by light (AX-0).
  */
 
 const NOTE_ON = 0x90;

@@ -71,7 +71,7 @@ Built in R2 so far: practice analysis (core_10), Tempo note lengths and the foll
 | ft_1_20 | Held items on the pointer (AC4); waits on the painter's cursor that carries an item | medium |
 | – | The v18 save round: rhythm practice (core_01), the opacity steps of helper marks, the piece maker's wheel setting, the text settings (capitals or normal text, Estonian or English, per player) | large |
 | core_01 slice d | Tempo latency calibration: a short tap-along at the start of each Tempo session (spike: 77 to 129 ms between runs, steady inside a run; `docs/hardware-notes.md`) | simple |
-| ft_Y_06 | The real key lights, after the maintainer's silent-light test (does channel 1 at volume 0 still light the key?) | simple |
+| ft_Y_06 | The real key lights are built (channel 0, velocity 0): the maintainer checks them on the keyboard | simple |
 | ft_1_07 | The bare piano (AC11) | medium |
 | ft_1_02b, ft_1_02d | The dev-server save of own pieces; per-player helper-mark strength and touch | simple |
 | painter | The painter's R2 tags: the staff screens and the inventory sheet ([painter-project.md](painter-project.md) section 6) | medium |

@@ -17,7 +17,7 @@ describe('keyboard profiles by port name', () => {
     expect(profileOfPort(null)).toBe(UNKNOWN_PROFILE);
   });
 
-  it('ft_0_06.AC5 sends notes on channel 2 to any keyboard that may light keys, so a light never gives the answer away', () => {
+  it('ft_0_06.AC5 sends notes on channel 1 (0-based), never the light channel 0, to any keyboard that may light keys, so a light never gives the answer away', () => {
     for (const profile of [EZ220_PROFILE, YDP166_PROFILE, UNKNOWN_PROFILE]) {
       if (profile.lightsKeys) expect(profile.soundChannel).not.toBe(0);
     }

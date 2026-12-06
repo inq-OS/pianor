@@ -158,7 +158,7 @@ async function openMidi(): Promise<void> {
 // ---- sending: key lights, Local Control, echo
 const channelInput = numberInput(1, 1, 16);
 const noteInput = numberInput(60, 0, 127);
-const velocityInput = numberInput(64, 1, 127);
+const velocityInput = numberInput(64, 0, 127);
 const lengthInput = numberInput(1000, 50, 10000);
 const echoBox = el('input', { type: 'checkbox', id: 'echo' });
 const sendStatus = el('p', { className: 'hint', id: 'send-status' });
@@ -204,14 +204,14 @@ function noteOff(note: number, ch = channel()): void {
 function sendNote(): void {
   const note = clampInt(noteInput, 0, 127);
   const ch = channel();
-  noteOn(note, clampInt(velocityInput, 1, 127), ch);
+  noteOn(note, clampInt(velocityInput, 0, 127), ch);
   setTimeout(() => noteOff(note, ch), clampInt(lengthInput, 50, 10000));
   sendStatus.textContent = `Sent ${noteName(note)} on channel ${ch + 1}. Did its key light up? Did the keyboard sound it?`;
 }
 
 function sendScale(): void {
   const ch = channel();
-  const velocity = clampInt(velocityInput, 1, 127);
+  const velocity = clampInt(velocityInput, 0, 127);
   [60, 62, 64, 65, 67, 69, 71, 72].forEach((note, i) => {
     setTimeout(() => noteOn(note, velocity, ch), i * 450);
     setTimeout(() => noteOff(note, ch), i * 450 + 400);
@@ -232,13 +232,13 @@ root.append(el('section', {}, el('h2', {}, 'Key lights and Local Control'),
   el('div', { className: 'row' }, field('Send to', outputSelect), field('Channel', channelInput), el('label', {}, 'Note ', noteInput, ' ', noteLabel), field('Velocity', velocityInput), field('Length (ms)', lengthInput)),
   el('div', { className: 'row' },
     button('Send note', sendNote), button('Light C4 to C5', sendScale),
-    button('Hold note', () => noteOn(clampInt(noteInput, 0, 127), clampInt(velocityInput, 1, 127))), button('All notes off', allNotesOff, true)),
+    button('Hold note', () => noteOn(clampInt(noteInput, 0, 127), clampInt(velocityInput, 0, 127))), button('All notes off', allNotesOff, true)),
   el('div', { className: 'row' },
     button('Local Control off (CC 122)', () => send([0xb0 | channel(), 122, 0]), true), button('Local Control on', () => send([0xb0 | channel(), 122, 127]), true),
     // does a key still light when its channel is silent? If so, a key-light hint need not give the note away by ear
     button('Volume 0 (CC 7)', () => send([0xb0 | channel(), 7, 0]), true), button('Volume 100 (CC 7)', () => send([0xb0 | channel(), 7, 100]), true),
     el('label', {}, echoBox, ' Echo every key back to the keyboard on this channel')),
-  el('p', { className: 'hint' }, 'The EZ-220 manual says notes on channel 1 light the keys. Try a few velocities, including 1. Local Control off should stop the keyboard sounding its own keys while it still sends them; check whether the keyboard accepts the message or needs its own menu. Volume 0 (CC 7) silences the chosen channel: send a note after it to see whether its key still lights without a sound, then set Volume 100 again.'),
+  el('p', { className: 'hint' }, 'Channels here count from 1, as on the keyboard: channel 1 is the light channel the game calls channel 0. On the EZ-220 its velocity is the volume of the lit note: velocity 0 lights the key with no sound (how the game lights keys). Try a few velocities, including 0 and 1. Local Control off should stop the keyboard sounding its own keys while it still sends them; check whether the keyboard accepts the message or needs its own menu. Volume 0 (CC 7) silences the chosen channel: send a note after it to see whether its key still lights without a sound, then set Volume 100 again.'),
   sendStatus));
 
 // ---- tap test

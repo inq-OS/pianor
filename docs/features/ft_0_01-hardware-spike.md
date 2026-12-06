@@ -19,7 +19,7 @@ A standalone page, no game code (lint-enforced), for the EZ-220: MIDI in and out
 - "Download the log" keeps everything plus a replay draft (marked synthetic for the simulated keyboard); "Make the summary" writes what the page saw and the person answered for `docs/hardware-notes.md`.
 - `?device=virtual` runs it against the virtual EZ-220 of ft_0_06 with a small panel to drive it. Virtual runs prove the page works, never how the real keyboard behaves. Tests: 23 unit tests (`src/spike/`), 8 end-to-end (`tests/e2e/spike.spec.ts`).
 - Steps for the person and a proposed go/no-go: `docs/hardware-test-checklist.md`. Decision: d334.
-- Real results (a person on the real keyboard): the EZ-220 is a class-compliant device with no Yamaha driver and the game is playable on Windows; on the target laptop in Chrome: ports, presses and releases on channel 1, key lights on channel 1 (the lit note also sounds), Local Control, hot-plug and four tap tests (median 77 to 129 ms) are in `docs/hardware-notes.md`, which meets AC1.
+- Real results (a person on the real keyboard): the EZ-220 is a class-compliant device with no Yamaha driver and the game is playable on Windows; on the target laptop in Chrome: ports, presses and releases on channel 0, key lights on channel 0 (silent at velocity 0; channels counted from 0, the page's channel 1), Local Control, hot-plug and four tap tests (median 77 to 129 ms) are in `docs/hardware-notes.md`, which meets AC1.
 - The go for the browser stack is given ([d334](../decisions/play.md#d334), AC2).
 - Needs human: Edge, recordings for replay fixtures, the keyboard's metronome (section 10), sounds from the computer (section 11).
 

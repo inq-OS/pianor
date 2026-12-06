@@ -20,7 +20,7 @@ function setup(songNow = 1000, domNow = 50_000) {
 }
 
 describe('the game\'s notes on the EZ-220 (ft_0_07.AC4)', () => {
-  it('ft_0_07.AC4 picks the grand piano on channel 2 and sets its volume when attached', () => {
+  it('ft_0_07.AC4 picks the grand piano on channel 1 (0-based) and sets its volume when attached', () => {
     const piano = new KeyboardPiano({ songNowMs: () => 0 });
     const out = new FakeOut();
     piano.setVolume(0.5);
@@ -28,7 +28,7 @@ describe('the game\'s notes on the EZ-220 (ft_0_07.AC4)', () => {
     expect(out.sent.map((m) => m.data)).toEqual([[0xb1, 0, 0], [0xb1, 32, 112], [0xc1, 0], [0xb1, 7, 64]]);
   });
 
-  it('ft_0_07.AC4 plays notes on channel 2, never on channel 1 that lights the keys', () => {
+  it('ft_0_07.AC4 plays notes on channel 1 (0-based), never on channel 0 that lights the keys', () => {
     const { piano, out } = setup();
     piano.noteOn(60, 90);
     piano.noteOff(60);
@@ -74,7 +74,7 @@ describe('the game\'s notes on the EZ-220 (ft_0_07.AC4)', () => {
 });
 
 describe('the game\'s notes on a keyboard other than the EZ-220 (ft_0_06.AC5)', () => {
-  it('ft_0_06.AC5 plays on channel 1 of the YDP-166, which has no key lights, and keeps the voice set on its panel', () => {
+  it('ft_0_06.AC5 plays on channel 0 of the YDP-166, which has no key lights, and keeps the voice set on its panel', () => {
     const piano = new KeyboardPiano({ songNowMs: () => 0 });
     const out = new FakeOut();
     piano.setVolume(1);
@@ -84,7 +84,7 @@ describe('the game\'s notes on a keyboard other than the EZ-220 (ft_0_06.AC5)', 
     expect(out.sent.map((m) => m.data)).toEqual([[0xb0, 7, 127], [0x90, 21, 80], [0x80, 108, 0]]);
   });
 
-  it('ft_0_06.AC5 plays on channel 2 of an unknown keyboard and sends it no voice', () => {
+  it('ft_0_06.AC5 plays on channel 1 (0-based) of an unknown keyboard and sends it no voice', () => {
     const piano = new KeyboardPiano({ songNowMs: () => 0 });
     const out = new FakeOut();
     piano.attach(out, UNKNOWN_PROFILE);
