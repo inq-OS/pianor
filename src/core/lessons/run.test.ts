@@ -261,3 +261,54 @@ describe('a lesson a teacher wrote plays as written (ft_1_43.AC2)', () => {
     expect(run.checkScore()).toEqual({ firstTry: 0, of: 0 });
   });
 });
+
+describe('finger marks step by step (ft_1_44 slice 1)', () => {
+  const chord = (notes: [number, number][], mode?: 'add' | 'replace' | 'fade') => ({ type: 'fingers' as const, marks: notes.map(([midi, finger]) => ({ midi, finger })), ...(mode ? { mode } : {}) });
+  const chords = lessonSourceSchema.parse({
+    schemaVersion: 2, id: 'my-chords', version: 1, topic: 'C1', needs: [],
+    steps: [
+      { kind: 'explain', blocks: [{ type: 'say', text: 'Look.' }] },
+      { kind: 'show', blocks: [chord([[60, 1], [64, 3], [67, 5]])] },
+      { kind: 'show', blocks: [chord([[60, 1], [65, 2], [69, 5]], 'fade')] },
+      { kind: 'show', blocks: [chord([[59, 1], [62, 2], [67, 5]], 'replace')] },
+      { kind: 'explain', blocks: [{ type: 'say', text: 'Again.' }] },
+    ],
+  });
+
+  it('ft_1_44.AC2 each step with marks is one chord of the progression; the step in focus counts the chords so far and sets the mode', () => {
+    const run = new LessonRun(chords, 'seed');
+    expect(run.fingers()).toBeNull();
+    run.next();
+    expect(run.fingers()).toMatchObject({ focus: 1, mode: 'fade' });
+    expect(run.fingers()!.chords).toHaveLength(3);
+    run.next();
+    expect(run.fingers()).toMatchObject({ focus: 2, mode: 'fade' });
+    run.next();
+    expect(run.fingers()).toMatchObject({ focus: 3, mode: 'replace' });
+    // a step with no marks of its own keeps the picture of the last one
+    run.next();
+    expect(run.fingers()).toMatchObject({ focus: 3, mode: 'replace' });
+    run.next();
+    expect(run.step()).toBe('done');
+    expect(run.fingers()).toBeNull();
+  });
+
+  it('a teacher-only fingers block is not shown to the student', () => {
+    const hidden = lessonSourceSchema.parse({ ...chords, steps: [{ kind: 'show', blocks: [{ ...chord([[60, 1]]), teacherOnly: true }] }] });
+    expect(new LessonRun(hidden, 'seed').fingers()).toBeNull();
+  });
+});
+
+describe('a sound heard, not shown (ft_1_44 rule 8)', () => {
+  it('ft_1_44.AC5 a hidden sound is asked back by ear: nothing on the staff, no key lit, no finger mark', () => {
+    const ear = lessonSourceSchema.parse({
+      schemaVersion: 2, id: 'my-ear', version: 1, topic: 'D1', needs: [],
+      steps: [{ kind: 'listen', blocks: [{ type: 'sound', notes: [60, 64, 67], shown: false }, { type: 'task' }] }],
+    });
+    const run = new LessonRun(ear, 's');
+    expect(run.playing()!.sound).toEqual({ notes: [60, 64, 67], shown: false });
+    expect(run.current()).toMatchObject({ shown: [], answer: [60, 64, 67] });
+    expect(run.lit()).toEqual([]);
+    expect(run.fingers()).toBeNull();
+  });
+});

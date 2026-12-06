@@ -22,6 +22,8 @@ import { createBitmap, type Bitmap } from './ui/pixel/bitmap';
 import { keyPictogram, type KeyPictogram } from '../core/layout/keyPictogram';
 import { MARK } from '../core/text/marks';
 import { markLabelX, markSides } from '../core/layout/lessonMarks';
+import { FINGER_COLOURS, fingerView } from '../core/layout/fingerMarks';
+import { lessonKeyRange, lessonKeys, type LessonKeys } from '../core/layout/lessonKeys';
 import { PixelScene, type ToolbarItem } from './ui/pixel/PixelScene';
 import { ICONS } from './ui/pixel/iconArt';
 import { TOOL_ICONS } from './ui/pixel/toolArt';
@@ -64,6 +66,9 @@ const WRONG_FILL = 0xf4c7c3;
 const WRONG_RUN_FILL = 0xc0392b;
 const RUN_FILL = 0x2f7d32;
 const INK = 0x1a1a2a;
+/** The keyboard with the finger marks (ft_1_44): this many rows at the foot of the main area, when the lesson has marks. */
+const KEYS_ROWS = 62;
+const KEY_INK = { white: 0xfbf6ea, black: 0x22222c, edge: 0x6a6258, index: 0xffffff } as const;
 /** Over the desk and the staff, as the frame's layer over the staff. */
 const OVER_DEPTH = 20;
 
@@ -101,6 +106,8 @@ export class LessonScene extends PixelScene {
   private lostRun = 0;
   private pulse: Phaser.Tweens.Tween | null = null;
   private timers: Phaser.Time.TimerEvent[] = [];
+  /** The finger marks laid out on the keyboard at the foot as last drawn (ft_1_44), for the tests; null with none. */
+  private laidFingers: LessonKeys | null = null;
   /** The lesson's medal as kept in the knowledge document (the better of this check's and the one held, ft_1_39.AC5); null until kept. */
   private keptMedal: Medal | null = null;
 
@@ -180,6 +187,11 @@ export class LessonScene extends PixelScene {
     this.leave();
   }
 
+  /** The finger marks on the keyboard at the foot as drawn now (ft_1_44), for the tests. */
+  get shownFingers(): LessonKeys | null {
+    return this.laidFingers;
+  }
+
   protected override clear(): void {
     this.pulse?.remove();
     this.pulse = null;
@@ -201,6 +213,11 @@ export class LessonScene extends PixelScene {
       this.drawDone();
       return;
     }
+    // the finger marks of the steps so far, on a keyboard at the foot (ft_1_44); the staff keeps the room above it
+    const fingers = this.run.fingers();
+    this.laidFingers = null;
+    if (fingers) this.drawFingerKeys(fingers);
+    const keysRows = fingers ? KEYS_ROWS : 0;
     const asked = this.run.asked();
     const watched = this.watched();
     // a watched step draws only its own staff (a staff before it is the one its task would ask)
@@ -210,7 +227,7 @@ export class LessonScene extends PixelScene {
     if (!now || now.shown.length === 0) return;
     const chart = lessonChart(now, asked);
     const top = this.mainTop + STAFF_TOP * scale;
-    const height = Math.max(1, (this.mainRows - STAFF_TOP - 4) * scale);
+    const height = Math.max(1, (this.mainRows - STAFF_TOP - 4 - keysRows) * scale);
     const options = { viewport: { width: this.scale.width, height }, ...staffSpaceLimits(this.scale.zoom), staffGap: profiles.staffGap, noteNaming: profiles.noteNaming };
     const layout = layoutForSettings(chart, options, profiles.staffSettings);
     this.staff = new StaffView(this, layout, undefined, { noteNames: false, fingers: false }, { x: 0, y: top }, []);
@@ -226,6 +243,61 @@ export class LessonScene extends PixelScene {
       this.drawMarks(layout, top, now.marks, watched);
     }
     if (performance.now() < this.cardUntil) this.drawPitfallCard();
+  }
+
+  /**
+   * The keyboard at the foot with the finger marks of the steps so far (ft_1_44 rules 1 to 5): a mark is a disc in its
+   * finger's colour with the finger's number, a left hand's a rounded square; older steps' marks fade, a tie joins a
+   * finger's marks in two steps, a ring shows a finger that stays, and a small number by each mark is its step in the
+   * progression. A mark off the keyboard is an arrow at that edge with its fingers' numbers (d312). Laid out by `lessonKeys`.
+   */
+  private drawFingerKeys(fingers: NonNullable<ReturnType<LessonRun['fingers']>>): void {
+    const layer = this.overStaff();
+    const box = { x: 16, y: this.mainRows - KEYS_ROWS, w: this.px.width - 32, h: KEYS_ROWS - 4 };
+    const laid = lessonKeys(fingerView(fingers.chords, fingers.focus, fingers.mode), lessonKeyRange(fingers.chords), box);
+    this.laidFingers = laid;
+    const g = this.add.graphics();
+    layer.add(g);
+    for (const k of [...laid.keys.filter((k) => !k.black), ...laid.keys.filter((k) => k.black)]) {
+      g.fillStyle(KEY_INK.edge, 1).fillRect(k.x, k.y, k.w, k.h);
+      g.fillStyle(k.black ? KEY_INK.black : KEY_INK.white, 1).fillRect(k.x + (k.black ? 0 : 0.25), k.y, k.w - (k.black ? 0 : 0.5), k.h - (k.black ? 0 : 0.5));
+    }
+    // a tie: the finger's colour over a dark edge, so it reads on the white keys
+    for (const tie of laid.ties) {
+      g.lineStyle(2.2, INK, tie.opacity * 0.6).lineBetween(tie.x1, tie.y1, tie.x2, tie.y2);
+      g.lineStyle(1.4, FINGER_COLOURS[tie.finger]!, tie.opacity).lineBetween(tie.x1, tie.y1, tie.x2, tie.y2);
+    }
+    for (const m of [...laid.marks].sort((a, b) => a.chord - b.chord)) {
+      g.fillStyle(FINGER_COLOURS[m.finger]!, m.opacity);
+      g.lineStyle(0.5, INK, m.opacity);
+      if (m.hand === 'L') g.fillRoundedRect(m.x - m.r, m.y - m.r, 2 * m.r, 2 * m.r, m.r / 3).strokeRoundedRect(m.x - m.r, m.y - m.r, 2 * m.r, 2 * m.r, m.r / 3);
+      else g.fillCircle(m.x, m.y, m.r).strokeCircle(m.x, m.y, m.r);
+      if (m.ring) g.lineStyle(0.5, INK, m.opacity).strokeCircle(m.x, m.y, m.r + 1.2);
+      // the finger's number fills the mark; the step's index, small on a white tag, at its lower right
+      const number = this.sceneText(0, 0, String(m.finger), { color: C.ink });
+      const big = Math.min(1, (m.r * 1.5) / number.height);
+      number.setScale(big).setPosition(m.x - (number.width * big) / 2, m.y - (number.height * big) / 2).setAlpha(Math.max(m.opacity, 0.6));
+      layer.add(number);
+      const index = this.sceneText(0, 0, String(m.chord), { color: C.ink });
+      const small = Math.min(1, m.r / index.height);
+      const tag = { x: m.x + m.r * 0.6, y: m.y + m.r * 0.25, w: index.width * small + 0.8, h: index.height * small + 0.4 };
+      g.fillStyle(KEY_INK.index, 0.9 * m.opacity).fillRect(tag.x, tag.y, tag.w, tag.h);
+      index.setScale(small).setPosition(tag.x + 0.4, tag.y + 0.2);
+      layer.add(index);
+    }
+    // marks off the keyboard: an arrow at that edge and their fingers' numbers
+    for (const [side, list] of [['below', laid.off.below], ['above', laid.off.above]] as const) {
+      if (list.length === 0) continue;
+      const x = side === 'below' ? box.x - 2 : box.x + box.w + 2;
+      const dir = side === 'below' ? -1 : 1;
+      const y = box.y + box.h * 0.75;
+      g.fillStyle(INK, 1).fillTriangle(x + dir * 6, y, x, y - 4, x, y + 4);
+      list.forEach((finger, i) => {
+        const number = this.sceneText(0, 0, String(finger), { color: C.white });
+        number.setPosition(Math.round(x + dir * 3 - number.width / 2), Math.round(y - 10 - i * 8 - number.height / 2));
+        layer.add(number);
+      });
+    }
   }
 
   /** The numbered steps at the top right: done steps in green, the current one in gold, the rest dim. */

@@ -49,3 +49,19 @@ describe('lessons in format 2 (core_17 slice 1)', () => {
     expect(() => loadLessons([{ ...halfStep, schemaVersion: 3 }], catalog, known)).toThrow();
   });
 });
+
+describe('finger marks in a lesson (ft_1_44 slice 1)', () => {
+  const base = { schemaVersion: 2, id: 'my-chords', version: 1, topic: 'C1', needs: [] };
+  it('ft_1_44.AC1 a fingers block holds marks (key, finger 1 to 5, hand, slot) and how it treats the marks before it', () => {
+    const block = { type: 'fingers', marks: [{ midi: 60, finger: 1 }, { midi: 64, finger: 3, hand: 'L', slot: 2 }], mode: 'fade' };
+    expect(lessonSourceSchema.parse({ ...base, steps: [{ kind: 'show', blocks: [block] }] }).steps[0]!.blocks[0]).toEqual(block);
+  });
+
+  it('a finger out of 1 to 5, a slot past a white key\'s five, a key off the keyboard or no mark at all is refused', () => {
+    const steps = (marks: unknown[]) => ({ ...base, steps: [{ kind: 'show', blocks: [{ type: 'fingers', marks }] }] });
+    expect(() => lessonSourceSchema.parse(steps([{ midi: 60, finger: 6 }]))).toThrow();
+    expect(() => lessonSourceSchema.parse(steps([{ midi: 60, finger: 1, slot: 5 }]))).toThrow();
+    expect(() => lessonSourceSchema.parse(steps([{ midi: 20, finger: 1 }]))).toThrow();
+    expect(() => lessonSourceSchema.parse(steps([]))).toThrow();
+  });
+});

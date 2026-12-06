@@ -1,6 +1,6 @@
 /**
  * A lesson's source in format 2 (core_17 slice 1, rule 2 and rule 10): ordered steps, each a list of blocks (`say`, `note`,
- * `staff`, `keys`, `sound`, `task`), every block with an optional condition (audience, levels, groups, players) and the flags
+ * `staff`, `keys`, `fingers`, `sound`, `task`), every block with an optional condition (audience, levels, groups, players) and the flags
  * `short` (in the short form) and `teacherOnly`. The shipped lessons are kept in it; format 1 migrates to it
  * (`migrateLesson`), and a source reads back as the runner's six steps (`lessonFromSource`), so a lesson plays step for step
  * as before. Variants, resolution by the conditions and the short form come with slice 2. Pure: no DOM, no engine.
@@ -28,10 +28,25 @@ const flags = { short: z.boolean().optional(), teacherOnly: z.boolean().optional
 export type BlockWhen = z.infer<typeof whenSchema>;
 const notes = z.array(keySchema).min(1);
 
+/** How a step's finger marks treat the marks of the steps before (ft_1_44 rule 6): kept bright, gone, or dimmed by age. */
+export const MARKS_MODES = ['add', 'replace', 'fade'] as const;
+
+/**
+ * A finger mark on a key (ft_1_44 rule 1): the key, the finger 1 (thumb) to 5, the hand (the right when left out) and the slot
+ * along the key, 0 at the front edge (the first free one when left out; a black key has three, `fingerView` keeps it on the key).
+ */
+export const fingerMarkSchema = z.object({
+  midi: keySchema,
+  finger: z.number().int().min(1).max(5),
+  hand: z.enum(['R', 'L']).exactOptional(),
+  slot: z.number().int().min(0).max(4).exactOptional(),
+}).strict();
+export type FingerMarkBlock = z.infer<typeof fingerMarkSchema>;
+
 /**
  * A step's blocks: words said (a string key in a shipped lesson, d326), the teacher's own notes, notes drawn with their marks,
- * keys lit, notes sounded (drawn or not), and the task the student plays (items made by a generator, how many, or the
- * pitfall's reason; a task with neither plays the step's notes). `AX-3 provisional:` ft_1_44's marks join with that feature.
+ * keys lit, finger marks on the keys (ft_1_44), notes sounded (drawn or not), and the task the student plays (items made by
+ * a generator, how many, or the pitfall's reason; a task with neither plays the step's notes).
  */
 export const blockSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('say'), text: z.string().min(1), ...flags }).strict(),
@@ -39,6 +54,7 @@ export const blockSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('staff'), notes, marks: z.array(markSchema), ...flags }).strict(),
   z.object({ type: z.literal('keys'), notes, ...flags }).strict(),
   z.object({ type: z.literal('sound'), notes, shown: z.boolean(), ...flags }).strict(),
+  z.object({ type: z.literal('fingers'), marks: z.array(fingerMarkSchema).min(1), mode: z.enum(MARKS_MODES).optional(), ...flags }).strict(),
   z.object({ type: z.literal('task'), items: itemsSchema.optional(), count: z.number().int().min(1).max(20).optional(), reason: z.enum(PITFALL_REASONS).optional(), ...flags }).strict(),
 ]);
 export type Block = z.infer<typeof blockSchema>;
