@@ -89,17 +89,5 @@ describe('the painted docks (ft_1_19)', () => {
     expect(back.frames.map((f) => [...f.pixels])).toEqual(pictures.night.frames.map((f) => [...f.pixels]));
     expect(back.clouds.map((c) => [c.x, c.y, c.bitmap.width])).toEqual(pictures.night.clouds.map((c) => [c.x, c.y, c.bitmap.width]));
     expect(back.lamp.frames.map((f) => [...f.pixels])).toEqual(pictures.night.lamp.frames.map((f) => [...f.pixels]));
-    expect([back.boat.x, back.boat.y, [...back.boat.frames[0]!.pixels]]).toEqual([pictures.night.boat.x, pictures.night.boat.y, [...pictures.night.boat.frames[0]!.pixels]]);
-  });
-
-  it('ft_1_21 the fisherman\'s rowing boat lies afloat off the shingle: painted, its stern at the water on the picture, wholly inside it', () => {
-    for (const phase of ['day', 'night'] as const) {
-      const boat = pictures[phase].boat, frame = boat.frames[0]!;
-      expect(frame.pixels.filter((p) => p !== 0).length).toBeGreaterThan(2000);
-      expect(boat.x).toBeGreaterThanOrEqual(0);
-      expect(boat.y).toBeGreaterThanOrEqual(0);
-      expect(boat.x + frame.width).toBeLessThanOrEqual(W);
-      expect(boat.y + frame.height).toBeLessThanOrEqual(H);
-    }
   });
 });

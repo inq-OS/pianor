@@ -116,14 +116,15 @@ export interface DocksPicture {
   lamp: Overlay;
   /** What moves on the water (its strokes, the bands round the legs, the glints, the surf), lit as the game runs (`paint/live.ts`). */
   water: LiveWater;
-  /** The fisherman's rowing boat afloat at `DOCKS_BOAT`: the game rides it on the swell. */
-  boat: Overlay;
   /** The gulls' colour, a place of the palette (`flock.ts`); the game flies them by day. */
   gull: number;
 }
 
-/** Where the rowing boat's stern meets the water (fine pixels): off the shingle at the left of the walk's root, bow to the right. */
-export const DOCKS_BOAT = { x: 70, y: 205 } as const;
+/**
+ * Where the fisherman's rowing boat is moored: its stern at the water (fine pixels) off the walk's root before the landing, bow
+ * to the right, `far` metres ahead (the walk alongside it and behind it), drawn `size` times the size it is painted at.
+ */
+const DOCKS_BOAT = { x: 208, y: 182, far: 24, size: 0.56 } as const;
 
 /** The side of the walk its rope rail runs on: its left, the outer side round the boulder. */
 const RAIL_SIDE = -1;
@@ -144,6 +145,8 @@ class DocksPainter {
   private readonly w: number;
   private readonly h: number;
   private readonly hz: number;
+  /** The rowing boat as painted for this hour, once (`layBoat`). */
+  private rowBoat: Overlay | undefined;
   private readonly shore: DocksShore[];
   private px: Uint8Array = new Uint8Array(0);
   /** Which thing painted each pixel (0 the sky, the sea and the shingle; then each thing in the order it was painted): the ink outlines go where things meet. */
@@ -557,6 +560,8 @@ class DocksPainter {
     parts.push({ far: barrel[2] - 0.3, draw: () => this.as(() => this.barrel(barrel, 0.3, 0.82, 401)) });
     parts.push({ far: crate[2] - 0.3, draw: () => this.as(() => this.crate(crate, 0.32, 404)) });
     parts.push({ far: LANDING.z0, draw: () => this.as(() => this.landing(look)) });
+    // the fisherman's rowing boat lies off the walk's root, the landing behind it
+    parts.push({ far: DOCKS_BOAT.far, draw: () => this.as(() => this.layBoat()) });
     parts.filter((p) => DocksPainter.behind(p.far) === behind).sort((p, q) => q.far - p.far).forEach((p) => p.draw());
   }
 
@@ -993,10 +998,14 @@ class DocksPainter {
     }));
   }
 
-  /** The rowing boat, painted from the docks' runs of the hour (no lamp is lit on it), laid at `DOCKS_BOAT`. */
-  boat(): Overlay {
-    const boat = paintRowBoat({ ink: R.ink, hull: F.shingle, red: F.rose, wood: F.wood, stone: F.stone, shingle: F.shingle, sponge: F.dry, dry: F.dry, sea: F.sea, tar: F.wood, lit: null });
-    return { x: boat.x + DOCKS_BOAT.x, y: boat.y + DOCKS_BOAT.y, frames: boat.frames };
+  /** The rowing boat, painted from the docks' runs of the hour (no lamp is lit on it) once, laid in the picture at `DOCKS_BOAT`. */
+  private layBoat(): void {
+    this.rowBoat ??= paintRowBoat({ ink: R.ink, hull: F.shingle, red: F.rose, wood: F.wood, stone: F.stone, shingle: F.shingle, sponge: F.dry, dry: F.dry, sea: F.sea, tar: F.wood, lit: null }, DOCKS_BOAT.size);
+    const { x, y, frames } = this.rowBoat, boat = frames[0]!;
+    for (let by = 0; by < boat.height; by++) for (let bx = 0; bx < boat.width; bx++) {
+      const c = boat.pixels[by * boat.width + bx]!;
+      if (c !== 0) this.put(DOCKS_BOAT.x + x + bx, DOCKS_BOAT.y + y + by, c);
+    }
   }
 }
 
@@ -1005,5 +1014,5 @@ export function paintDocks(world: World, plan: DocksPlan, phase: SkyPhase): Dock
   const p = new DocksPainter(world, plan, phase);
   const clouds = DOCKS_CLOUDS.map(({ at, spec }) => ({ x: at[0], y: at[1], bitmap: p.cloud(spec) }));
   const { frames, fore } = p.frames(Math.max(...clouds.map((c) => c.y + c.bitmap.height)));
-  return { palette: p.palette, frames, fore, clouds, lamp: p.lamp(), water: p.water!, boat: p.boat(), gull: p.gullTone() };
+  return { palette: p.palette, frames, fore, clouds, lamp: p.lamp(), water: p.water!, gull: p.gullTone() };
 }

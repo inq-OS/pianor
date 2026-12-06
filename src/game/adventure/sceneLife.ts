@@ -15,7 +15,7 @@ import { THREAD, smokeThread, type SmokeTones } from '../ui/pixel/paint/smoke';
 import { glowAt } from '../ui/pixel/flicker';
 import type { LiveLayer } from '../ui/pixel/PixelScene';
 import { firefliesAt, mothsAt, sparksAt, type Mote } from '../ui/pixel/motes';
-import { bobAt, type Blown } from '../ui/pixel/sway';
+import type { Blown } from '../ui/pixel/sway';
 import type { Air } from '../ui/pixel/windField';
 import { SCENE_LIVING, type Living } from './sceneLiving';
 
@@ -186,11 +186,7 @@ const DOCKS_LIFE: SceneLife<NonNullable<ReturnType<typeof PAINTED.docks.ready>>>
   horizon: docks.horizon,
   way: DOCKS_WAY,
   leastClouds: 4,
-  layers: (picture, look, seed) => [
-    // the fisherman's rowing boat rides the swell off the shingle
-    { overlay: picture.boat, ms: 0, bob: (time) => bobAt(time, 0, look.wind, seed) },
-    { overlay: picture.lamp, ms: 0, level: (time) => glowAt(time, picture.lamp.frames.length, 5) },
-  ],
+  layers: (picture) => [{ overlay: picture.lamp, ms: 0, level: (time) => glowAt(time, picture.lamp.frames.length, 5) }],
   // moths round the lantern while it is lit
   motes: (_picture, look, _air, seed) => (lampLitAt(look.phase) ? [{ source: (time) => mothsAt(time, docks.lamp, 4, seed), most: 4 }] : []),
   gulls: { n: 3, span: 3, box: { x: 60, y: 44, w: 500, h: 56 } },
