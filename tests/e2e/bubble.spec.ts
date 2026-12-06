@@ -1,6 +1,6 @@
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { activeScene, bubbleOpen, buttonPoint, clickButton, expectNoErrors, lastButton, openBubble, openGame, pressInBubble, sceneButton, waitForScene } from './helpers';
+import { activeScene, bubbleOpen, sceneTexts, buttonPoint, clickButton, expectNoErrors, lastButton, openBubble, openGame, pressInBubble, sceneButton, waitForScene } from './helpers';
 
 /**
  * The bubble and the strip in place of the band (ft_1_20, d282) on practice and the piece maker: the strip holds the most
@@ -135,6 +135,8 @@ test.describe('the bubble and the strip (ft_1_20, d282)', () => {
     });
     await page.mouse.click(head.x, head.y, { button: 'right' });
     await expect.poll(() => bubbleOpen(page, 'editor')).toBe(true);
+    // its centre names the note it acts on, where the Close cross was (ft_1_20.AC29)
+    expect(await sceneTexts(page, 'editor')).toContain('C4');
     // the right click removes nothing itself and selects the note
     expect((await notes()).length).toBe(1);
     expect(await page.evaluate(() => (window.__game.scene.getScene('editor') as unknown as { selected: object | null }).selected !== null)).toBe(true);
@@ -369,7 +371,9 @@ test.describe('the bubble and the strip (ft_1_20, d282)', () => {
       return s.menu.buttons.every((b) => b.rect.x >= 0 && b.rect.y >= 0 && b.rect.x + b.rect.width <= s.px.width && b.rect.y + b.rect.height <= s.mainRows + 17);
     });
     expect(inside).toBe(true);
-    const point = await buttonPoint(page, 'practice', await sceneButton(page, 'practice', 'Close'));
+    // a press on the centre closes it, as a press outside does (ft_1_20.AC29)
+    const middle = await page.evaluate(() => (window.__game.scene.getScene('practice') as unknown as { menu: { centre: { x: number; y: number } } }).menu.centre);
+    const point = await artPoint(page, 'practice', middle.x, middle.y);
     await page.mouse.click(point.x, point.y);
     await expect.poll(() => bubbleOpen(page, 'practice')).toBe(false);
     expectNoErrors(errors);
@@ -403,11 +407,7 @@ test.describe('the two-finger tap on a touch screen (ft_1_20.AC25)', () => {
     await twoFingers(page, await artPoint(page, 'practice', 140, 80), await artPoint(page, 'practice', 180, 80));
     await expect.poll(() => bubbleOpen(page, 'practice')).toBe(true);
     // the bubble's centre is midway between the fingers (clamped only to stay whole on the screen)
-    const centre = await page.evaluate(() => {
-      const s = window.__game.scene.getScene('practice') as unknown as { menu: { buttons: { options: { label: string }; rect: { x: number; y: number; width: number; height: number } }[] } };
-      const close = s.menu.buttons.find((b) => b.options.label === 'Close')!.rect;
-      return { x: close.x + close.width / 2, y: close.y + close.height / 2 };
-    });
+    const centre = await page.evaluate(() => (window.__game.scene.getScene('practice') as unknown as { menu: { centre: { x: number; y: number } } }).menu.centre);
     expect(Math.abs(centre.x - 160)).toBeLessThanOrEqual(1);
     expect(Math.abs(centre.y - 80)).toBeLessThanOrEqual(1);
     expect(await hints()).toEqual(before);

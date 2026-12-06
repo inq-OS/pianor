@@ -18,7 +18,7 @@ import { signOnly } from './itemArt';
 import { PALETTE, C } from './palette';
 import { createBitmap, flipX, fromAscii, recolor, type Bitmap } from './bitmap';
 import { LiveImage, PixelBar, PixelButton, PixelImage, PixelText, type PixelButtonOptions, type RgbaArt } from './PixelObjects';
-import { BACKPACK, bagPaper, bagSide, BAG_CELL, BAG_PAD, BUBBLE_ALPHA, choicePatch, choicesSausage, CHOICE_SIZE, stripBitmap, wornChip } from './bubbleArt';
+import { BACKPACK, bagPaper, bagSide, BAG_CELL, BAG_PAD, BUBBLE_ALPHA, choicePatch, choicesSausage, CHOICE_SIZE, centrePlate, OPTION_PLATE, stripBitmap, wornChip } from './bubbleArt';
 import { LiveWaterPlayer } from './liveWater';
 import type { LiveWater } from './paint/live';
 import { TITLE_X, TOP_BAR } from './playBars';
@@ -343,7 +343,7 @@ export abstract class PixelScene extends Phaser.Scene {
   private visit = 0;
   /** The open drop-down menu, if any: its container and its choices (which are also in `buttons` while it is open). */
   /** The open menu; `previews` are its choices' previews, taken away when it closes (a closing menu sends no pointer-out). */
-  private menu: { container: Phaser.GameObjects.Container; buttons: PixelButton[]; focusBefore: FocusBefore; bubble?: boolean; reopen?: (focus: string | undefined) => void; ring?: PixelButton[]; previews?: ((on: boolean) => void)[]; slider?: OpenSlider } | null = null;
+  private menu: { container: Phaser.GameObjects.Container; buttons: PixelButton[]; focusBefore: FocusBefore; bubble?: boolean; centre?: { x: number; y: number }; reopen?: (focus: string | undefined) => void; ring?: PixelButton[]; previews?: ((on: boolean) => void)[]; slider?: OpenSlider } | null = null;
   /** F1 in the piece maker: every band item with a key shows it in its corner. */
   protected shortcutsShown = false;
   /**
@@ -1475,6 +1475,28 @@ export abstract class PixelScene extends Phaser.Scene {
     return [];
   }
 
+  /**
+   * What the bubble opened at `at` acts on, written short in its centre (ft_1_20.AC29): a note's name, a bar's number. Asked
+   * after `bubbleOptions`, so it reads what that selected. None by default: the centre is then an empty sunk plate.
+   */
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  protected bubbleTarget(at: { x: number; y: number } | null): string | null {
+    return null;
+  }
+
+  /** The bubble's centre (ft_1_20.AC29): a sunk plate, the target written on it, shrunk to fit inside its rim. */
+  private bubbleCentre(r: Rect, target: string | null): Phaser.GameObjects.GameObject[] {
+    const plate = new PixelImage(this, r.x + (r.w - OPTION_PLATE) / 2, r.y + (r.h - OPTION_PLATE) / 2, centrePlate()).setAlpha(BUBBLE_ALPHA);
+    if (!target) return [plate];
+    // light on the sunk plate, as the options' pictures are; shrunk only past the rim, so a usual name stays sharp
+    const text = this.sceneText(0, 0, target, { color: C.cream }, this.sharpMenu().sharp === true);
+    const room = OPTION_PLATE - 2;
+    const zoom = Math.min(1, room / Math.max(1, text.width));
+    text.setScale(zoom * text.scaleX);
+    text.setPosition(Math.round(r.x + r.w / 2 - (text.width * zoom) / 2), Math.round(r.y + r.h / 2 - (text.height * zoom) / 2));
+    return [plate, text];
+  }
+
   /** What a bubble opened at `at` acts on and must leave in view (art pixels): it then opens beside it (ft_1_02d.AC52). None by default. */
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   protected bubbleBeside(_at: { x: number; y: number }): Rect | null {
@@ -1973,7 +1995,7 @@ export abstract class PixelScene extends Phaser.Scene {
     const ring: PixelButton[] = [];
     // the options' keys are drawn last, over every plate, so a neighbour drawn after never covers one
     const badges: ((layer: Phaser.GameObjects.Container) => void)[] = [];
-    const make = (r: Rect, item: ToolbarItem, onClick: () => void, onHover?: (over: boolean) => void, look: 'bubble' | 'bubbleClose' | 'bubbleChoice' = 'bubble'): PixelButton => {
+    const make = (r: Rect, item: ToolbarItem, onClick: () => void, onHover?: (over: boolean) => void, look: 'bubble' | 'bubbleChoice' = 'bubble'): PixelButton => {
       // opened from the keyboard, the bubble shows each option's key on its plate's lower right (a choice's in its corner);
       // for the mouse the key is in the tooltip; not while an option's choices are open on the outer ring
       const keyShown = item.shortcut !== undefined && (options.keyboard || this.shortcutsShown) && (look !== 'bubble' || layout.choices.length === 0);
@@ -2041,7 +2063,8 @@ export abstract class PixelScene extends Phaser.Scene {
       }, choice.preview, 'bubbleChoice');
       if (choice.active) button.setActive(true);
     });
-    make(layout.close, { label: t('band.close'), icon: TOOL_ICONS.close, onClick: () => undefined }, () => this.closeMenu(), undefined, 'bubbleClose');
+    // the centre shows what the bubble acts on (ft_1_20.AC29); it is no button: a press there, as anywhere off an option, closes
+    container.add(this.bubbleCentre(layout.close, this.bubbleTarget(at)));
     // the keys on a layer of their own over the bubble, so the focus ring and an option's name never cover one
     if (badges.length > 0) {
       const keys = this.add.container(this.root.x, this.root.y).setScale(this.px.scale).setDepth(MENU_DEPTH + 1);
@@ -2050,7 +2073,7 @@ export abstract class PixelScene extends Phaser.Scene {
     }
     const optionPreviews = paging.slots.flatMap((slot) => (typeof slot === 'number' && listed[slot]?.preview ? [listed[slot].preview] : []));
     const reopen = (focus: string | undefined) => this.openBubble(at, { ...options, ...(focus !== undefined ? { focus } : {}) });
-    this.menu = { container, buttons, focusBefore: this.focusNow(), bubble: true, reopen, ring, previews: [...optionPreviews, ...choices.flatMap((choice) => (choice?.preview ? [choice.preview] : []))], ...(held.slider ? { slider: held.slider } : {}) };
+    this.menu = { container, buttons, focusBefore: this.focusNow(), bubble: true, centre: layout.centre, reopen, ring, previews: [...optionPreviews, ...choices.flatMap((choice) => (choice?.preview ? [choice.preview] : []))], ...(held.slider ? { slider: held.slider } : {}) };
     this.buttons.push(...buttons);
     if (options.keyboard || this.keyboardNavigation) this.focusOn(ring.find((b) => !b.disabled && options.focus !== undefined && b.labelText === options.focus) ?? ring.find((b) => !b.disabled) ?? buttons[0]);
   }

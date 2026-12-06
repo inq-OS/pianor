@@ -122,15 +122,10 @@ export function optionFocus(plate: number = OPTION_PLATE): Bitmap {
   return b;
 }
 
-/** A small cross for the Close target in the ring's centre (original; the 1-Bit Pack's cross is too heavy at 7 cells). */
-const CROSS = fromAscii(['kk...kk', 'kwk.kwk', '.kwkwk.', '..kwk..', '.kwkwk.', 'kwk.kwk', 'kk...kk'], { k: C.groove, w: C.dim });
-
-/** The Close target in the ring's centre: a sunk round plate with a cross, so it reads as the way out and not as an option. */
-export function closePlate(look: 'plain' | 'hover' = 'plain', size: number = OPTION_PLATE, cross = true): Bitmap {
-  const sunk = look === 'hover' ? PLATES.hover : PLATES.plain;
-  const b = barePlate(size, size, disc(size), { ...sunk, light: sunk.shade, shade: sunk.light });
-  if (cross) blit(b, CROSS, (size - CROSS.width) >> 1, (size - CROSS.height) >> 1);
-  return b;
+/** The ring's centre (ft_1_20.AC29): a sunk round plate, so it reads as the thing acted on and not as an option; what that is is written on it. */
+export function centrePlate(size: number = OPTION_PLATE): Bitmap {
+  const sunk = PLATES.plain;
+  return barePlate(size, size, disc(size), { ...sunk, light: sunk.shade, shade: sunk.light });
 }
 
 /** How far the sausage reaches round its choices, in cells. */
