@@ -35,7 +35,8 @@ The studio page (ft_1_43, d328: a plain DOM and SVG page), the studio document a
 |---|---|---|---|---|---|
 | 12 | **The studio document.** The per-install `studio` save document: the teacher's lessons as masters with versions, copies of shipped lessons, variants. | core_17 slice 3 | - | Opus, high | (core only; its unit and golden tests) |
 | 13 | **The studio opens.** `studio.html` from a Studio press on the teacher's register, behind the teacher's gate with a 30-minute window renewed by each edit; the start page with its two doors and the teacher's lessons; a shipped lesson copied. | ft_1_43 slice 1 | 12 | Opus, high | the teacher opens the studio from the register, copies a shipped lesson and sees it listed |
-| 14 | **The lessons desk**, edited on the picture of the student's lesson screen (the maintainer's pick, ft_1_43 rule 3): steps, blocks (words on the teacher's card, teacher note, staff, keys, task), saved as made, undo; Play this step in the lesson screen. | ft_1_43 slice 1, ft_1_43.AC2 | 13 | Opus, high | a lesson written in the studio plays in the lesson screen as written |
+| 14 | **The lessons desk**, edited on the picture of the student's lesson screen (the maintainer's pick, ft_1_43 rule 3): steps, blocks (words on the teacher's card, teacher note, staff, keys, task), saved as made, undo. | ft_1_43 slice 1 | 13 | Opus, high | the teacher writes a lesson on the desk and finds it kept as a new version |
+| 14b | **Play this step**: the lesson runner takes any steps a teacher wrote, and the desk opens the lesson screen at the chosen step. | ft_1_43.AC2, core_17 | 14 | Opus, high | a lesson written in the studio plays in the lesson screen as written |
 | 15 | **Marks on keys and staff** drawn in the lesson screen and the desk (finger marks, fade, ties). | ft_1_44 slice 1 and 2 | 14 | Opus, high | a three-chord lesson shows its fingers fading step by step |
 | 16 | **Variants**, See it as, stale texts. | ft_1_43 slice 2 | 14 | Sonnet, medium | a player's variant plays without its hidden block |
 | 17 | **The plans desk**, then the give desk, then live mode. | ft_1_43 slices 3 to 5 | 14 | Opus, high | per slice |
@@ -44,7 +45,7 @@ The studio page (ft_1_43, d328: a plain DOM and SVG page), the studio document a
 
 Pieces 1 to 11 are merged, each reached from the menu in its end-to-end test (11, Kiur's second visit in a scene, by the door and the map).
 
-- TODO(R3): phase 3: pieces 12 and 13 are built; piece 14, the lessons desk, is next.
+- TODO(R3): phase 3: pieces 12 to 14 are built; piece 14b, Play this step, is next.
 - TODO(R3): `room.spec.ts` was red once (the teacher expected, Kiur got) and passes in repeats; see docs/testing.md. The menu-titles test was red because a long title is cut with an ellipsis (whole in its tooltip); its helper now reads the whole title.
 - TODO(R3): left from the reviews, none blocking: the road's test gate button is 12 by 14 art pixels; `migrateLesson` casts a format 1 lesson without parsing it; `roadsOf` on a day other than today has no unit test; the paging of the Plans page's given list has no test; the first steps' review has no link into it, so it asks every lesson's topic and the compass waits on both lessons' cards. A day that does not exist in a saved due day or piece deadline is ft_1_27's tag.
 

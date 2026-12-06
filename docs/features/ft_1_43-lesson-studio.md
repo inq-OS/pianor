@@ -3,8 +3,8 @@ id: "ft_1_43"
 title: "The lesson studio: the teacher writes lessons, variants and plans"
 scope: "A page for the teacher, behind the teacher's gate, with three desks: lessons (steps and blocks, marks drawn on the staff and keyboard, variants with a preview of what a chosen student sees), plans (boxes and links dragged on a board, groups, a live loop check, templates and the starter), and assigning (players, dates, grading, reports per topic); a live mode that steps through a lesson at the laptop with the student and lets the teacher draw on the screen"
 effort: "large"
-status: "partly built: the page opens from the register behind the teacher's gate with the teacher's lessons and the shipped ones to copy; the desks are next"
-completeness: 10
+status: "partly built: the page opens from the register behind the teacher's gate; the lessons desk writes a lesson's steps and blocks on the picture of the student's screen; playing it in the lesson screen, marks, variants and the other desks are next"
+completeness: 20
 depends_on: ["core_16", "core_17", "ft_1_44", "ft_1_26"]
 ---
 # ft_1_43: The lesson studio
@@ -51,9 +51,11 @@ AX-0: the studio's measure is how fast a teacher turns an idea into something th
 
 - The page (`studio.html`, `src/studio/main.ts`, plain DOM in the register's colours, `STAFF_FONT` for headings and buttons): opened by the Studio press at the head of the register's right page (the toolbar keeps the player's own pages), which marks the tab for 30 minutes (`src/studio/gate.ts`); every edit renews the window, the lock ends it, and a tab not marked shows only where to open the studio from (AC1).
 - The start page (rule 1): the teacher's lessons and the shipped lessons, each with its steps as symbols and words (`src/studio/view.ts`); a shipped lesson is copied to the teacher's own (core_17 rule 9). Every edit is kept in the studio document as it is made, Saved shows only once it is in the store, and undo and redo (buttons, Ctrl+Z, Ctrl+Shift+Z) go back and forth (rule 8, AC4).
-- Tests: `src/studio/gate.test.ts`, `src/studio/view.test.ts`, `tests/e2e/studio.spec.ts` (from the menu through the teacher's gate).
+- The lessons desk (rule 3, `src/studio/desk.ts`): a new lesson on a catalog topic starts with the six steps of the default shape; a lesson opens from its row. Blocks come from the rail (words, teacher note, staff, keys, sound, task) onto a picture of the step (`src/studio/stage.ts`): a click on a staff line or space puts a natural note there or takes it off, a click on a key lights it, the teacher's cards have a band of their own under the keyboard, and the chosen block wears a dashed outline and a ✎ tag. Its tools sit on the right; teacher-only notes sit in a green box beside the picture, never on it. The steps along the foot show their symbol and block count; one is moved earlier or later, added after the chosen one by kind, or removed (Ctrl+Z brings it back). The edits are pure (`src/core/studio/edit.ts`); leaving a changed lesson keeps it as a new version.
+- Tests: `src/studio/gate.test.ts`, `src/studio/view.test.ts`, `src/studio/stage.test.ts`, `src/core/studio/edit.test.ts`, `tests/e2e/studio.spec.ts` (from the menu through the teacher's gate).
 
 ## TODO
 
+- TODO(R3): a lesson left open on the desk when the tab is closed keeps its edits as a draft of the same version (the lock makes the new version); the desk should make it on the next start.
 - TODO(R3): slice 6, the flow view (rule 10): its sketch to the maintainer before code.
-- TODO(R3): slice 1's lessons desk (rule 3): a new lesson, opening a lesson, its steps and blocks, Play this step in the lesson screen (AC2). The start page's second door, the starter, comes with the plans desk (slice 3).
+- TODO(R3): slice 1's rest: Play this step in the lesson screen and a lesson written here played as written (AC2), which needs the lesson runner to take any steps, not only the six of the default shape; blocks dragged from the rail and steps dragged to reorder (now presses); the steps as small pictures; who sees a block and its tags; sharps and flats on the staff (the stage stores pitches as MIDI and spells them sharp, so the core's staff layout and spelled pitches take over, with the bass clef). The start page's second door, the starter, comes with the plans desk (slice 3).

@@ -7,7 +7,10 @@
  * each as an optional field (d069.3). TODO(R3) in core_17. Pure: no DOM, no storage.
  */
 import { z } from 'zod';
-import { lessonSourceSchema, type LessonSource } from '../lessons/source';
+import { lessonSourceSchema, type LessonSource, type StepKind } from '../lessons/source';
+
+/** The default template's steps (core_17 rule 7, ft_1_39). */
+const DEFAULT_STEPS: readonly StepKind[] = ['show', 'copy', 'pitfall', 'try', 'playAlong', 'check'];
 import { variantSchema } from '../lessons/variant';
 
 const fromSchema = z.object({ lesson: z.string().min(1), version: z.number().int().min(1) }).strict();
@@ -54,9 +57,9 @@ export function copyShippedLesson(studio: Studio, shipped: LessonSource, words: 
   return { ...studio, lessons: [...studio.lessons, { source, from: { lesson: shipped.id, version: shipped.version } }] };
 }
 
-/** A new lesson of the teacher's on `topic`: one Show step with nothing in it yet. */
+/** A new lesson of the teacher's on `topic`: the six steps of the default template (core_17 rule 7), nothing in them yet. */
 export function newLesson(studio: Studio, topic: string): Studio {
-  const source = lessonSourceSchema.parse({ schemaVersion: 2, id: freeId(studio, 'my-lesson'), version: 1, topic, needs: [], steps: [{ kind: 'show', blocks: [] }] });
+  const source = lessonSourceSchema.parse({ schemaVersion: 2, id: freeId(studio, 'my-lesson'), version: 1, topic, needs: [], steps: DEFAULT_STEPS.map((kind) => ({ kind, blocks: [] })) });
   return { ...studio, lessons: [...studio.lessons, { source }] };
 }
 
@@ -65,5 +68,17 @@ export function saveLesson(studio: Studio, lesson: LessonSource): Studio {
   const held = studioLesson(studio, lesson.id);
   if (!held) throw new Error(`the studio holds no lesson ${lesson.id}`);
   const source = lessonSourceSchema.parse({ ...lesson, version: held.source.version + 1 });
+  return { ...studio, lessons: studio.lessons.map((l) => (l === held ? { ...l, source } : l)) };
+}
+
+/**
+ * The lesson as the teacher is writing it, kept without a new version (each edit is saved as it is made, rule 8 of ft_1_43);
+ * `saveLesson` makes the version when the teacher leaves the lesson. `AX-3 provisional:` a version per visit to the lesson,
+ * not per keystroke. TODO(R3) in core_17.
+ */
+export function draftLesson(studio: Studio, lesson: LessonSource): Studio {
+  const held = studioLesson(studio, lesson.id);
+  if (!held) throw new Error(`the studio holds no lesson ${lesson.id}`);
+  const source = lessonSourceSchema.parse({ ...lesson, version: held.source.version });
   return { ...studio, lessons: studio.lessons.map((l) => (l === held ? { ...l, source } : l)) };
 }
