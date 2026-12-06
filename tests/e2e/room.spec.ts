@@ -837,15 +837,15 @@ test.describe('the way out of the room, and what the room and the map say', () =
     const errors = await toRoom(page);
     await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Door'));
     await waitForScene(page, 'keriMap');
-    const harbor = await sceneButton(page, 'keriMap', 'The harbor: not open yet');
-    await clickButton(page, 'keriMap', harbor);
-    await expect.poll(() => page.evaluate((i) => window.__game.scene.getScene('keriMap').buttons[i].tooltipShown as string | null, harbor)).toBe('The harbor: not open yet');
+    const shut = await sceneButton(page, 'keriMap', 'The jetty: not open yet');
+    await clickButton(page, 'keriMap', shut);
+    await expect.poll(() => page.evaluate((i) => window.__game.scene.getScene('keriMap').buttons[i].tooltipShown as string | null, shut)).toBe('The jetty: not open yet');
     // its bubble keeps a margin from the screen's right edge
     const edge = await page.evaluate((i) => {
       const scene = window.__game.scene.getScene('keriMap') as unknown as { buttons: { tip: Box[] }[]; px: { width: number } };
       const bubble = scene.buttons[i]!.tip[0]!;
       return scene.px.width - (bubble.x + bubble.width);
-    }, harbor);
+    }, shut);
     expect(edge).toBeGreaterThanOrEqual(6);
     expect(await running(page)).toEqual(['keriMap']);
     expectNoErrors(errors);
