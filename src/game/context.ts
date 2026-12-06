@@ -1,3 +1,4 @@
+import type { LessonSource } from '../core/lessons/source';
 import type { AdminSettings } from '../core/admin/adminSettings';
 import type { GameAudio } from '../io/audio';
 import type { PlaceSounds } from './placeSounds';
@@ -106,6 +107,8 @@ export interface GameContext {
   powerLock: PasswordLock;
   /** The teacher's desk behind the academic hat (ft_1_26, d140): her own password, the curricula and their statuses. */
   teacher: TeacherDesk;
+  /** Play this step (ft_1_43): the studio's lesson and step this tab was opened to play, saving nothing; null as usual. */
+  lessonPreview?: { source: LessonSource; step: number } | null;
   /** The device's admin settings, read once at start; the admin hub updates it when it saves a change. */
   adminSettings: AdminSettings;
   /** Whether the connected keyboard is known to light keys (true), known not to (false), or unknown or none (undefined; ft_Y_06 rule 8). */

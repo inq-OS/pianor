@@ -1,8 +1,12 @@
 /**
- * One play of a theory lesson (ft_1_39): its six steps in order, what is awaited, which keys are lit, the clean run of Try,
- * the check's first tries and its medal, and the theory XP earned. The scene draws it and plays Kiur's show; this decides.
- * Each finished step with a play becomes one evidence record (`takeEvidence`, core_14 rule 2); the scene keeps them and the
- * medal in the knowledge document (ft_1_39 slice 2). Time is the injected clock's, in ms. Pure: no DOM, no engine. Never saved.
+ * One play of a lesson (ft_1_39, core_17): its steps in the order written, whatever their kinds and number (ft_1_43.AC2: a
+ * teacher's lesson plays as written). A step with a task asks the student to play: the step's notes (its own staff, keys
+ * or sound, else the last staff before it), or items made by a generator, so many of them or, with no count, until a clean
+ * run. A step without one is watched (Kiur plays a show's notes) and the student goes on (`next`). The light is the kind's:
+ * lit in Copy and the pitfall, fading in Try, none elsewhere; a keys block lights its keys too. The step with a counted task
+ * (the check) gives the medal. Each finished step with a play becomes one evidence record (`takeEvidence`, core_14 rule 2).
+ * The scene draws it and plays Kiur's show; this decides. Time is the injected clock's, in ms. Pure: no DOM, no engine.
+ * Never saved.
  */
 import { classifyWrongNote } from '../judge/classify';
 import type { NoteEvent, WrongReason } from '../judge/types';
@@ -10,10 +14,45 @@ import type { Evidence } from '../knowledge/evidence';
 import { AnswerTally } from '../knowledge/tally';
 import { medalOf, type Medal } from '../learn/progress';
 import { flatPay, type TrainerPay } from '../progression/trainerReward';
-import { lessonItems, type Lesson, type LessonItem, type LessonMark } from './lesson';
+import { lessonItems, type LessonItem, type LessonItems, type LessonMark } from './lesson';
+import type { Block, LessonSource, StepKind } from './source';
 
-export type LessonStep = 'show' | 'copy' | 'pitfall' | 'try' | 'playAlong' | 'check' | 'done';
-const ORDER: readonly LessonStep[] = ['show', 'copy', 'pitfall', 'try', 'playAlong', 'check', 'done'];
+export type LessonStep = StepKind | 'done';
+
+type Task = Extract<Block, { type: 'task' }>;
+/** A step as the runner plays it: its kind, words, notes (its own staff, or the last one before it), lit keys, sound and task. */
+export interface PlayedStep {
+  kind: StepKind;
+  /** The evidence's name for the step: its id, else its kind. */
+  ref: string;
+  /** The first words said (a string key in a shipped lesson, the teacher's own words otherwise, d326). */
+  say: string | null;
+  staff: { notes: number[]; marks: LessonMark[] } | null;
+  /** True when the staff is the step's own, not the one before it. */
+  ownStaff: boolean;
+  keys: number[];
+  sound: { notes: number[]; shown: boolean } | null;
+  task: Task | null;
+}
+
+/** The steps of a source as played: teacher-only blocks and the teacher's notes left out; a task with nothing to play is none. */
+export function playedSteps(source: LessonSource): PlayedStep[] {
+  let staff: PlayedStep['staff'] = null;
+  return source.steps.map((step) => {
+    const blocks = step.blocks.filter((b) => !b.teacherOnly && b.type !== 'note');
+    const first = <T extends Block['type']>(type: T) => blocks.find((b): b is Extract<Block, { type: T }> => b.type === type);
+    const own = first('staff');
+    if (own) staff = { notes: [...own.notes], marks: [...own.marks] };
+    const keys = first('keys')?.notes ?? [];
+    const sound = first('sound');
+    const task = first('task') ?? null;
+    const playable = task !== null && (task.items !== undefined || staff !== null || keys.length > 0 || sound !== undefined);
+    return {
+      kind: step.kind, ref: step.id ?? step.kind, say: first('say')?.text ?? null, staff, ownStaff: own !== undefined, keys: [...keys],
+      sound: sound ? { notes: [...sound.notes], shown: sound.shown } : null, task: playable ? task : null,
+    };
+  });
+}
 
 export const LESSON_RULES = {
   /** `AX-3 provisional:` clean items in a row that finish Try (AX-1: a run, not a total). */
@@ -38,6 +77,11 @@ export type LessonPress =
   | { verdict: 'wrong'; midi: number; reason: WrongReason; pitfall: boolean };
 
 export class LessonRun {
+  private readonly steps: PlayedStep[];
+  /** The step whose counted task gives the medal (the last one), or -1. */
+  private readonly medalStep: number;
+  /** The reason of the lesson's pitfall: a wrong key with it in an asked step brings the pitfall card back. */
+  private readonly pitfallReason: WrongReason | null;
   private stepIndex = 0;
   private items: LessonItem[] = [];
   private itemIndex = 0;
@@ -51,26 +95,64 @@ export class LessonRun {
   private tryRound = 0;
   /** The answers of the step being played, and the steps finished since `takeEvidence` was last asked. */
   private tally: AnswerTally | null = null;
-  private finished: { step: LessonStep; tally: AnswerTally }[] = [];
+  private finished: { ref: string; tally: AnswerTally }[] = [];
 
   /**
    * `pay` pays a right note (`lesson:<id>:<midi>`) by the lesson's place and how new the note is (ft_0_10 reward signals);
    * `clock` times the answers for the evidence (ms).
    */
   constructor(
-    private readonly lesson: Lesson,
+    private readonly lesson: LessonSource,
     private readonly seed: string,
     private readonly pay: TrainerPay = flatPay,
     private readonly clock: () => number = () => 0,
-  ) {}
-
-  step(): LessonStep {
-    return ORDER[this.stepIndex]!;
+  ) {
+    this.steps = playedSteps(lesson);
+    this.medalStep = this.steps.map((s) => s.task?.count !== undefined).lastIndexOf(true);
+    this.pitfallReason = this.steps.find((s) => s.task?.reason !== undefined)?.task?.reason ?? null;
+    this.enter(0);
   }
 
-  /** Kiur has played the show: the student copies it. */
-  showDone(): void {
-    if (this.step() === 'show') this.enter(1);
+  step(): LessonStep {
+    return this.steps[this.stepIndex]?.kind ?? 'done';
+  }
+
+  /** The step being played (null when the lesson is done), its place, and how many steps there are. */
+  playing(): PlayedStep | null {
+    return this.steps[this.stepIndex] ?? null;
+  }
+
+  at(): number {
+    return this.stepIndex;
+  }
+
+  count(): number {
+    return this.steps.length;
+  }
+
+  /** The first step of the pitfall kind, for its card. */
+  pitfall(): PlayedStep | null {
+    return this.steps.find((s) => s.kind === 'pitfall') ?? null;
+  }
+
+  /** True when the step asks items (a question at a time, read from the staff with no help on the notes). */
+  asked(): boolean {
+    return this.playing()?.task?.items !== undefined;
+  }
+
+  /** The generator of the step's items, if it asks some. */
+  itemsKind(): LessonItems['kind'] | null {
+    return this.playing()?.task?.items?.kind ?? null;
+  }
+
+  /** A step with nothing to play is watched: the student goes on (Kiur's show is over, or the step was read). */
+  next(): void {
+    if (this.stepIndex < this.steps.length && !this.playing()!.task) this.enter(this.stepIndex + 1);
+  }
+
+  /** Starts at `index` (Play this step, ft_1_43): the steps before it count as not played. */
+  startAt(index: number): void {
+    this.enter(Math.max(0, Math.min(index, this.steps.length - 1)));
   }
 
   /** The item on the staff now, or null in the show and when the lesson is done. */
@@ -80,17 +162,26 @@ export class LessonRun {
     return { ...item, played: this.played, marks: this.marksOf() };
   }
 
-  /** The keys to light now: the awaited one in Copy and the pitfall, in Try as the help fades, never in the play-along or the check. */
+  /**
+   * The keys to light now: a keys block's keys, and the awaited one in Copy and the pitfall, in Try as the help fades, never
+   * in the play-along or the check.
+   */
   lit(): number[] {
+    const keys = this.playing()?.keys ?? [];
+    const help = this.help();
+    return help === null || keys.includes(help) ? keys : [...keys, help];
+  }
+
+  private help(): number | null {
     const awaited = this.items[this.itemIndex]?.answer[this.played];
-    if (awaited === undefined) return [];
+    if (awaited === undefined) return null;
     const step = this.step();
-    if (step === 'copy' || step === 'pitfall') return [awaited];
-    if (step !== 'try') return [];
+    if (step === 'copy' || step === 'pitfall') return awaited;
+    if (step !== 'try') return null;
     const { litUntil, afterWrongUntil, afterWrong } = LESSON_RULES.fade;
-    if (this.finishedInStep < litUntil) return [awaited];
-    if (this.finishedInStep < afterWrongUntil && this.wrongOnItem >= afterWrong) return [awaited];
-    return [];
+    if (this.finishedInStep < litUntil) return awaited;
+    if (this.finishedInStep < afterWrongUntil && this.wrongOnItem >= afterWrong) return awaited;
+    return null;
   }
 
   press(event: NoteEvent): LessonPress {
@@ -101,10 +192,9 @@ export class LessonRun {
     if (event.midi !== awaited) {
       this.wrongOnItem += 1;
       this.tally?.miss();
-      if (this.step() === 'try') this.run = 0;
+      if (this.untilRun()) this.run = 0;
       const { reason } = classifyWrongNote(event.midi, [awaited]);
-      const asked = this.step() === 'try' || this.step() === 'check';
-      return { verdict: 'wrong', midi: event.midi, reason, pitfall: asked && reason === this.lesson.pitfall.reason };
+      return { verdict: 'wrong', midi: event.midi, reason, pitfall: this.asked() && reason === this.pitfallReason };
     }
     this.played += 1;
     this.earned += this.pay(`lesson:${this.lesson.id}:${awaited}`, 1);
@@ -117,9 +207,9 @@ export class LessonRun {
     return this.run;
   }
 
-  /** The check's items right the first time, of all its items so far. */
+  /** The check's items right the first time, of all its items (0 of 0 in a lesson with no check). */
   checkScore(): { firstTry: number; of: number } {
-    return { firstTry: this.firstTry, of: this.lesson.check.count };
+    return { firstTry: this.firstTry, of: this.steps[this.medalStep]?.task?.count ?? 0 };
   }
 
   /** The lesson's medal once the check is played (gold, silver or bronze by its items not right the first time), else null. */
@@ -136,7 +226,7 @@ export class LessonRun {
    * first tries and its median answer time; the check's record is the medal's. A step left halfway gives none.
    */
   takeEvidence(at: string): Evidence[] {
-    const records = this.finished.flatMap(({ step, tally }) => tally.evidence({ at, topics: [this.lesson.topic], source: 'lesson', ref: `${this.lesson.id}#${step}` }) ?? []);
+    const records = this.finished.flatMap(({ ref, tally }) => tally.evidence({ at, topics: [this.lesson.topic], source: 'lesson', ref: `${this.lesson.id}#${ref}` }) ?? []);
     this.finished = [];
     return records;
   }
@@ -144,24 +234,30 @@ export class LessonRun {
   /** Ends the current item; true when that ends the step too. */
   private finishItem(): boolean {
     const clean = this.wrongOnItem === 0;
-    const step = this.step();
+    const untilRun = this.untilRun();
     this.tally?.right(this.clock());
     this.finishedInStep += 1;
-    if (step === 'try') this.run = clean ? this.run + 1 : 0;
-    if (step === 'check' && clean) this.firstTry += 1;
-    const stepDone =
-      step === 'try' ? this.run >= LESSON_RULES.tryRun : this.itemIndex + 1 >= this.items.length;
+    if (untilRun) this.run = clean ? this.run + 1 : 0;
+    const medal = this.stepIndex === this.medalStep;
+    if (medal && clean) this.firstTry += 1;
+    const stepDone = untilRun ? this.run >= LESSON_RULES.tryRun : this.itemIndex + 1 >= this.items.length;
     if (stepDone) {
-      if (this.tally) this.finished.push({ step, tally: this.tally });
-      if (step === 'check') this.result = medalOf(this.lesson.check.count - this.firstTry);
+      if (this.tally) this.finished.push({ ref: this.playing()!.ref, tally: this.tally });
+      if (medal) this.result = medalOf(this.checkScore().of - this.firstTry);
       this.enter(this.stepIndex + 1);
     } else {
       this.itemIndex += 1;
-      if (step === 'try' && this.itemIndex >= this.items.length) this.moreTryItems();
+      if (untilRun && this.itemIndex >= this.items.length) this.moreItems();
       this.played = 0;
       this.wrongOnItem = 0;
     }
     return stepDone;
+  }
+
+  /** True when the step's items go on until a clean run (items with no count, as Try). */
+  private untilRun(): boolean {
+    const task = this.playing()?.task;
+    return task?.items !== undefined && task.count === undefined;
   }
 
   private enter(index: number): void {
@@ -170,32 +266,34 @@ export class LessonRun {
     this.played = 0;
     this.wrongOnItem = 0;
     this.finishedInStep = 0;
-    const { lesson } = this;
-    const step = this.step();
-    this.tally = step === 'show' || step === 'done' ? null : new AnswerTally(this.clock());
-    if (step === 'copy') this.items = [{ shown: lesson.show.notes, answer: lesson.show.notes }];
-    else if (step === 'pitfall') this.items = [{ shown: lesson.pitfall.notes, answer: lesson.pitfall.notes }];
-    else if (step === 'playAlong') this.items = [{ shown: lesson.playAlong.notes, answer: lesson.playAlong.notes }];
-    else if (step === 'check') this.items = lessonItems(lesson.check.items, `${this.seed}#check`, lesson.check.count);
-    else if (step === 'try') {
-      this.items = [];
-      this.moreTryItems();
-    } else this.items = [];
+    this.run = 0;
+    const step = this.playing();
+    const task = step?.task ?? null;
+    this.tally = task ? new AnswerTally(this.clock()) : null;
+    this.items = [];
+    if (!step || !task) return;
+    if (task.items && task.count !== undefined) this.items = lessonItems(task.items, `${this.seed}#${step.ref}`, task.count);
+    else if (task.items) this.moreItems();
+    else {
+      // the step's own notes: its staff, else its lit keys, else its sound (not on the staff when it is not shown); else the last staff before it
+      if (step.staff && step.ownStaff) this.items = [{ shown: step.staff.notes, answer: step.staff.notes }];
+      else if (step.keys.length > 0) this.items = [{ shown: step.keys, answer: step.keys }];
+      else if (step.sound) this.items = [{ shown: step.sound.shown ? step.sound.notes : [], answer: step.sound.notes }];
+      else if (step.staff) this.items = [{ shown: step.staff.notes, answer: step.staff.notes }];
+    }
   }
 
-  /** Try goes on until the clean run: items come in batches, each from its own seed. */
-  private moreTryItems(): void {
+  /** Items with no count go on until the clean run: they come in batches, each from its own seed. */
+  private moreItems(): void {
+    const step = this.playing()!;
     this.tryRound += 1;
     const last = this.items.at(-1)?.shown[0] ?? null;
-    this.items = lessonItems(this.lesson.try.items, `${this.seed}#try#${this.tryRound}`, LESSON_RULES.tryRun * 2, last);
+    this.items = lessonItems(step.task!.items!, `${this.seed}#${step.ref}#${this.tryRound}`, LESSON_RULES.tryRun * 2, last);
     this.itemIndex = 0;
   }
 
   private marksOf(): readonly LessonMark[] {
-    const step = this.step();
-    if (step === 'copy') return this.lesson.show.marks;
-    if (step === 'pitfall') return this.lesson.pitfall.marks;
-    if (step === 'playAlong') return this.lesson.playAlong.marks;
-    return [];
+    if (this.asked()) return [];
+    return this.playing()?.staff?.marks ?? [];
   }
 }

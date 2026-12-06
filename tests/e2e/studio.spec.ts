@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { clickButton, expectNoErrors, openGame, profileButton, sceneButton, waitForScene } from './helpers';
+import { clickButton, expectNoErrors, openGame, profileButton, sceneButton, sceneTexts, waitForScene } from './helpers';
 import { expect, test } from './fixtures';
 
 /**
@@ -91,6 +91,58 @@ test.describe('the lesson studio (ft_1_43)', () => {
     await expect(studio.locator('[data-saved="yes"]')).toHaveCount(1);
     await studio.getByRole('button', { name: /My lessons/ }).click();
     await expect(studio.locator('[data-part="mine"] [data-lesson]')).toContainText('version 2');
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_43.AC2 a lesson written in the studio plays in the lesson screen as written, from Play this step, and saves nothing', async ({ page }) => {
+    const { errors, studio } = await toStudio(page);
+    await studio.locator('#topic').selectOption('D1');
+    await studio.getByRole('button', { name: /New lesson/ }).click();
+    // step 1 (Show): the teacher's words and a staff of two notes, C and G
+    await studio.locator('[data-block-type="say"]').click();
+    await studio.locator('[data-part="tools"] textarea').fill('Count the keys.');
+    await studio.locator('[data-part="tools"] textarea').press('Tab');
+    await studio.locator('[data-block-type="staff"]').click();
+    const box = (await studio.locator('svg.stage').boundingBox())!;
+    const [, , vw, vh] = (await studio.locator('svg.stage').getAttribute('viewBox'))!.split(' ').map(Number);
+    await studio.mouse.click(box.x + box.width * (150 / vw!), box.y + box.height * (76 / vh!));
+    await expect(studio.locator('svg.stage [data-note="67"]')).toHaveCount(1);
+    // step 2 (Copy): a task, which plays the staff before it
+    await studio.locator('[data-step="1"]').click();
+    await studio.locator('[data-block-type="task"]').click();
+    await expect(studio.locator('[data-saved="yes"]')).toHaveCount(1);
+    await studio.locator('[data-step="0"]').click();
+
+    const opened = studio.waitForEvent('popup');
+    await studio.locator('[data-action="play-step"]').click();
+    const game = await opened;
+    // the virtual keyboard and the timer loop of the tests (as openGame); the tab keeps its gate mark across the reload
+    await game.waitForLoadState();
+    await game.goto(`${game.url()}&device=virtual&loop=timer&players=test&intro=0&learn=0`);
+    await game.waitForFunction(() => (window as { __game?: unknown }).__game !== undefined);
+    await waitForScene(game, 'lesson');
+    const run = () => game.evaluate(() => {
+      const r = (window.__game.scene.getScene('lesson') as unknown as { run: { step(): string; current(): { answer: number[]; played: number } | null } }).run;
+      return { step: r.step(), current: r.current() };
+    });
+    const press = (midi: number) => game.evaluate((m) => { window.__virtualDevice!.press(m, 80); window.__virtualDevice!.release(m); }, midi);
+    expect(await run()).toMatchObject({ step: 'show' });
+    // the teacher's words on the lesson screen, by the hat (d326)
+    expect(await sceneTexts(game, 'lesson')).toContain('Count the keys.');
+    // Kiur plays the two notes, then Copy asks them back
+    await expect.poll(async () => (await run()).step, { timeout: 10_000 }).toBe('copy');
+    expect((await run()).current!.answer).toEqual([60, 67]);
+    await press(60);
+    await press(67);
+    // the four steps with nothing to play are watched: a key goes on through each
+    for (const kind of ['pitfall', 'try', 'playAlong', 'check']) {
+      await expect.poll(async () => (await run()).step).toBe(kind);
+      await press(60);
+    }
+    await expect.poll(async () => (await run()).step).toBe('done');
+    // nothing is kept from a lesson played from the studio
+    const evidence = await game.evaluate(async () => (await (window.__game.registry.get('context').profiles.knowledge() as Promise<{ evidence: unknown[] }>)).evidence.length);
+    expect(evidence).toBe(0);
     expectNoErrors(errors);
   });
 
