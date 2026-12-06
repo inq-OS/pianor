@@ -19,12 +19,13 @@ import { INKS, SETS } from './ui/lettering/lettering';
 import { ICONS } from './ui/pixel/iconArt';
 import { LANTERN_WAY } from './ui/pixel/keri/lanternPicture';
 import { tinted } from './ui/pixel/frames';
-import { activeMark, addPlate, hatPicture, inked, keyboardPicture, parchment } from './ui/pixel/menuArt';
+import { activeMark, addPlate, parchment } from './ui/pixel/menuArt';
 import { C } from './ui/pixel/palette';
 import { PixelImage, type PixelButton } from './ui/pixel/PixelObjects';
 import { PixelScene } from './ui/pixel/PixelScene';
 import { PAINTED } from './ui/pixel/keri/keriPictures';
 import { SCROLL_SLOPE } from './ui/pixel/paint/parchmentScroll';
+import { onSheet, scrollGear, scrollHat, scrollPiano } from './ui/pixel/scrollTools';
 import { currentLook } from './ui/pixel/sky/skyLooks';
 import { GUST_MS, cloudCourses, daySky, lookMs } from './ui/pixel/windMotion';
 import { airOf } from './ui/pixel/windField';
@@ -146,22 +147,31 @@ export class ProfilesScene extends PixelScene {
       this.root.add(plate);
       plus.attach(plate);
     }
-    // the pictures at the sheet's head stand on its slanted line: each raised by the rise from the line's left end to its middle
-    const raised = (r: Rect): Rect => ({ ...r, y: r.y - Math.round((r.x + r.w / 2 - layout.gear.x - layout.gear.w + MAIN_MENU.line.w) * SCROLL_SLOPE) });
+    // the things at the sheet's head (`scrollTools`), painted as things set on the scroll and standing on its slanted line:
+    // each pressed on its box raised by the rise from the line's left end to its middle
+    const lineLeft = layout.gear.x + layout.gear.w - MAIN_MENU.line.w;
+    const thing = (r: Rect, art: Bitmap, label: string, onClick: () => void): PixelButton => {
+      const button = this.button({ ...rectCentre({ ...r, y: r.y - Math.round((r.x + r.w / 2 - lineLeft) * SCROLL_SLOPE) }), label, picture: createBitmap(r.w, r.h), onClick });
+      // its foot's left corner on the line where it runs under the picture's left side, in the box's middle
+      const left = r.x * ART_DETAIL + Math.floor((r.w * ART_DETAIL - art.width) / 2);
+      const stood = onSheet(art, SCROLL_SLOPE);
+      const foot = (r.y + r.h) * ART_DETAIL - Math.round((left - lineLeft * ART_DETAIL) * SCROLL_SLOPE);
+      button.attach(this.fineImage(left, foot - stood.height, stood));
+      return button;
+    };
     // the bare piano: the list of own pieces straight from here, with no player's room in between; saves no progress
-    if (layout.piano) this.button({ ...rectCentre(raised(layout.piano)), label: t('menu.pieceMaker'), icon: keyboardPicture(5), iconOnly: true, look: 'ink', onClick: () => { this.registry.set(MAKER_KEY, true); startScene(this, 'menu'); } });
+    if (layout.piano) thing(layout.piano, scrollPiano(), t('menu.pieceMaker'), () => { this.registry.set(MAKER_KEY, true); startScene(this, 'menu'); });
     // the academic hat: the teacher's screen, behind her own password (ft_1_26.AC1, d140, d145)
-    this.button({ ...rectCentre(raised(layout.hat)), label: t('teacher.open'), picture: hatPicture(), onClick: () => startScene(this, teacherEntry(this)) });
-    const gear: PixelButton = this.button({
-      ...rectCentre(raised(layout.gear)), label: t('menu.creditsAdmin'), icon: inked(ICONS.settings), iconOnly: true, look: 'ink',
-      onClick: () => this.openMenu(gear, [
+    thing(layout.hat, scrollHat(), t('teacher.open'), () => startScene(this, teacherEntry(this)));
+    const gear: PixelButton = thing(layout.gear, scrollGear(), t('menu.creditsAdmin'), () =>
+      this.openMenu(gear, [
         { label: t('menu.creditsButton'), onPick: () => startScene(this, 'credits') },
         // straight in while the admin features are open (30 minutes after the password, ft_1_07.AC8)
         { label: t('admin.open'), onPick: () => startScene(this, adminEntry(this)) },
         // the errand manager, only for the active player while a power user, behind their own password (ft_Y_20.AC6)
         ...(fullAccess(this) ? [{ label: t('menu.errands'), onPick: () => startScene(this, powerUserEntry(this), { back: 'profiles' }) }] : []),
       ], { cell: GEAR_ITEM, columns: 1, paper: (w, h) => parchment(w, h) }),
-    });
+    );
     // the door in the top right corner leaves the game (the server stops, the window closes); if the window would not close,
     // a goodbye picture says so. AX-3 provisional: no "are you sure" (nothing is lost, the game starts again with a double-click).
     this.button({ ...rectCentre(layout.door), label: t('menu.leaveGame'), icon: ICONS.quit, iconOnly: true, onClick: () => void contextOf(this).leave().then(() => startScene(this, 'goodbye')) });
