@@ -1,7 +1,7 @@
-// Covers ft_1_02c.AC3.
+// Covers ft_1_02c.AC3, ft_1_12.AC13.
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_PIECES_SETTINGS, canTurnOff, isPieceOn, piecesSettingsSchema, pressHide, HIDE_SECOND_PRESS_MS, bookPieces, setPieceOn, songPartsOff, withSongPartsOff, type PiecesSettings } from './pieceSwitch';
+import { DEFAULT_PIECES_SETTINGS, canTurnOff, isPieceOn, piecesSettingsSchema, pressHide, HIDE_SECOND_PRESS_MS, bookPieces, pinnedFirst, pinnedPieces, withPiecePinned, setPieceOn, songPartsOff, withSongPartsOff, type PiecesSettings } from './pieceSwitch';
 
 const hiding = (hidden: string[]): PiecesSettings => ({ hidden });
 const OFFERED = ['a', 'b', 'c'];
@@ -127,5 +127,25 @@ describe('songs in the library (ft_1_36 rules 10 and 13)', () => {
   it('ft_1_36.AC11 a save from before the tick hint reads as not yet told, and a told one keeps it', () => {
     expect(piecesSettingsSchema.parse({ hidden: [] }).songTickTold).toBeUndefined();
     expect(piecesSettingsSchema.parse({ hidden: [], songTickTold: true }).songTickTold).toBe(true);
+  });
+});
+
+describe('pieces bumped to the top (ft_1_12.AC13)', () => {
+  it('puts the latest bump first and keeps the rest in their order', () => {
+    let s = DEFAULT_PIECES_SETTINGS;
+    s = withPiecePinned(s, 'b', true);
+    s = withPiecePinned(s, 'c', true);
+    expect(pinnedPieces(s)).toEqual(['c', 'b']);
+    expect(pinnedFirst(['a', 'b', 'c', 'd'], (x) => x, pinnedPieces(s))).toEqual(['c', 'b', 'a', 'd']);
+  });
+  it('bumping a pinned piece again moves it to the front; letting go restores its place', () => {
+    let s = withPiecePinned(withPiecePinned(DEFAULT_PIECES_SETTINGS, 'a', true), 'b', true);
+    s = withPiecePinned(s, 'a', true);
+    expect(pinnedPieces(s)).toEqual(['a', 'b']);
+    s = withPiecePinned(withPiecePinned(s, 'a', false), 'b', false);
+    expect(s).toEqual(DEFAULT_PIECES_SETTINGS);
+  });
+  it('ignores pinned ids that are not in the list', () => {
+    expect(pinnedFirst(['a', 'b'], (x) => x, ['gone', 'b'])).toEqual(['b', 'a']);
   });
 });

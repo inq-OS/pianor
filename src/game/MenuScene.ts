@@ -43,7 +43,7 @@ import { clefSpaceFor, drawMedalClef } from './practice/prizeGlyphs';
 import type { Medal as LearnMedal } from '../core/learn/progress';
 import type { KeriScreen } from './visit/islandVisit';
 import { motionAllowed } from './motion';
-import { pressHide, type ArmedHide } from '../core/progression/pieceSwitch';
+import { pinnedFirst, pressHide, type ArmedHide } from '../core/progression/pieceSwitch';
 import { TOOL_ICONS } from './ui/pixel/toolArt';
 
 /** Piece maker (from the main menu): the Make list opens directly, with Back to the main menu. Saves no progress. */
@@ -187,6 +187,8 @@ export class MenuScene extends PixelScene {
   protected editButtons = new Map<string, PixelButton>();
   /** The hide button of each piece that may be taken out of the book (ft_1_02c.AC8), by piece id. */
   protected hideButtons = new Map<string, PixelButton>();
+  /** Each card's pin (ft_1_12.AC13), by piece id. */
+  protected pinButtons = new Map<string, PixelButton>();
   /** The piece whose hide was pressed once (armed): a second press takes it out of the book. */
   protected armedHide: ArmedHide | null = null;
   private disarmHide: Phaser.Time.TimerEvent | null = null;
@@ -268,7 +270,7 @@ export class MenuScene extends PixelScene {
   /** While the info card is open only its Close button is reachable; otherwise the cards and their info buttons. */
   protected override focusables(): PixelButton[] {
     if (this.infoId !== null) return this.infoClose ? [this.infoClose] : [];
-    return [...this.buttons, ...this.partsButtons.values(), ...this.editButtons.values(), ...this.statsButtons.values(), ...this.infoButtons.values(), ...this.hideButtons.values(), ...this.bookmarkButtons.values()];
+    return [...this.buttons, ...this.partsButtons.values(), ...this.editButtons.values(), ...this.statsButtons.values(), ...this.infoButtons.values(), ...this.hideButtons.values(), ...this.pinButtons.values(), ...this.bookmarkButtons.values()];
   }
 
   /** Esc and the toolbar's Back: close a piece's info, or go back to the player's room, or to the main menu from the piece maker. */
@@ -391,7 +393,7 @@ export class MenuScene extends PixelScene {
     for (const o of this.orderPreview) if (o.scene) o.destroy();
     this.orderPreview = [];
     const fade = order === null || order === this.order ? 1 : PREVIEW_FADE;
-    for (const { card, id } of this.slots) for (const b of [card, this.infoButtons.get(id), this.statsButtons.get(id), this.partsButtons.get(id), this.editButtons.get(id), this.hideButtons.get(id)]) b?.setAlpha(fade);
+    for (const { card, id } of this.slots) for (const b of [card, this.infoButtons.get(id), this.statsButtons.get(id), this.partsButtons.get(id), this.editButtons.get(id), this.hideButtons.get(id), this.pinButtons.get(id)]) b?.setAlpha(fade);
     if (order === null || order === this.order) return;
     const saved = this.order;
     this.order = order;
@@ -436,7 +438,8 @@ export class MenuScene extends PixelScene {
       const mark = this.curriculumMarks.get(piece.chart.id);
       return { piece, id: piece.chart.id, title: pieceTitle(piece.chart), level: piece.level, stars: record?.bestGrade ?? 0, daysLeft: mark && !mark.finished ? mark.daysLeft : null, lastPlayedAt: record?.lastPlayedAt ?? null };
     });
-    return orderBook(entries, this.order).map((e) => e.piece);
+    // pieces the player bumped stand first, whatever the order (ft_1_12.AC13)
+    return pinnedFirst(orderBook(entries, this.order), (e) => e.id, profiles.pinnedPieceIds).map((e) => e.piece);
   }
 
   /**
@@ -480,6 +483,7 @@ export class MenuScene extends PixelScene {
     this.editButtons.clear();
     this.partsButtons.clear();
     this.hideButtons.clear();
+    this.pinButtons.clear();
     this.bookmarkButtons.clear();
     this.pieceButtons = [];
     this.slots = [];
@@ -696,7 +700,7 @@ export class MenuScene extends PixelScene {
   /** A piece whose hide is armed is drawn faint, all but its hide: the book as it will be without it (ft_1_02c.AC8). */
   private fadeIfArmed(id: string, ...buttons: PixelButton[]): void {
     if (this.armedHide?.piece !== id) return;
-    for (const b of [...buttons, this.partsButtons.get(id), this.editButtons.get(id)]) b?.setAlpha(HIDE_FADE);
+    for (const b of [...buttons, this.partsButtons.get(id), this.editButtons.get(id), this.pinButtons.get(id)]) b?.setAlpha(HIDE_FADE);
   }
 
   /** A press on a piece's hide: arms it, or (the second press) takes the piece out of the book and draws the book without it. */
@@ -771,6 +775,20 @@ export class MenuScene extends PixelScene {
     if (!this.maker && pieceOutline(piece.chart.id, pieceFactsOf(piece.chart)).rows.length > 0) {
       this.partsButtons.set(piece.chart.id, small(place(0), t('parts.button'), () => startScene(this, 'song', { chartId: piece.chart.id })));
     }
+    // the pin stands next to the stars, one place before the others: put the piece first in the book, a second press lets it go (ft_1_12.AC13)
+    if (!this.maker && this.forKiur === null) {
+      const pinned = contextOf(this).profiles.pinnedPieceIds.includes(piece.chart.id);
+      const pin = this.own(new PixelButton(this, this.root, {
+        ...at(-1), width: INFO_SIZE, height: INFO_SIZE, label: t(pinned ? 'menu.unpin' : 'menu.pin'), look: 'ink', inkBox: true, icon: TOOL_ICONS.pin, iconOnly: true,
+        onClick: this.orGoOn(() => {
+          void contextOf(this).profiles.setPiecePinned(piece.chart.id, !pinned).then(() => {
+            if (this.scene.isActive()) this.redraw();
+          });
+        }),
+      }));
+      pin.setActive(pinned);
+      this.pinButtons.set(piece.chart.id, pin);
+    }
     // at the outer end, a gap past the others: take the piece out of the book, in two presses (ft_1_02c.AC8); never the last piece in it
     if (!this.maker && contextOf(this).profiles.canTurnOff(piece.chart.id)) this.hideButton(piece.chart.id, button, at(3));
     return { info, stats };
@@ -790,7 +808,7 @@ export class MenuScene extends PixelScene {
     const top = y - this.cardRow / 4 - CARD_HEIGHT / 4;
     const line = CARD_HEIGHT / 2;
     // the small buttons in a row on the second line, one button's width past the stars; `at` is a place's centre
-    const firstButton = left + 6 + GRADE_WIDTH + INFO_SIZE + INFO_SIZE / 2;
+    const firstButton = left + 6 + GRADE_WIDTH + INFO_SIZE + INFO_SIZE / 2 + STATS_OFFSET;
     const at = (place: number) => ({ x: flip(firstButton + place * STATS_OFFSET + (place === 3 ? HIDE_GAP : 0)), y: top + 23 });
     const lineEnd = left + width - 5;
     // written in the book: the title on the first line with its signs at the line's outer end, the line under it the stars and the

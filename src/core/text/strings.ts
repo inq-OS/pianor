@@ -208,6 +208,8 @@ export const strings = {
   'menu.edit': 'Edit',
   'menu.hide': 'Take out of the book',
   'menu.hideAgain': 'Press again to take it out',
+  'menu.pin': 'Put first in the book',
+  'menu.unpin': 'Back to its place',
   'menu.allPieces': 'All pieces',
   'menu.order': 'Order',
   'menu.order.book': 'As listed',

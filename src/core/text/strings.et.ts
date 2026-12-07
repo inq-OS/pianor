@@ -193,6 +193,8 @@ export const stringsEt: Record<StringKey, string> = {
   'menu.edit': 'Muuda',
   'menu.hide': 'Võta raamatust välja',
   'menu.hideAgain': 'Vajuta uuesti, et välja võtta',
+  'menu.pin': 'Pane raamatus esimeseks',
+  'menu.unpin': 'Tagasi oma kohale',
   'menu.allPieces': 'Kõik lood',
   'menu.order': 'Järjestus',
   'menu.order.book': 'Nagu loetelus',
