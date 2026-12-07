@@ -74,6 +74,12 @@ function send(res: ServerResponse, status: number, body: unknown, type = 'applic
   res.end(type === 'application/json' ? JSON.stringify(body) : (body as Buffer));
 }
 
+/** A call that failed in a way nobody planned: answered 500 if nothing was sent yet; never an unhandled rejection (that ends the server). */
+function failed(res: ServerResponse): void {
+  if (res.headersSent) res.destroy();
+  else send(res, 500, { ok: false, reason: 'the server could not do that' });
+}
+
 function bodyOf(req: IncomingMessage): Promise<Buffer | null> {
   return new Promise((resolve) => {
     const chunks: Buffer[] = [];
@@ -158,7 +164,7 @@ export function photoHandler(
     if (url.pathname !== PHOTO_API && !url.pathname.startsWith(`${PHOTO_API}/`)) return next();
     const bookAt = `${PHOTO_API}${BOOK_PATH}`;
     if (url.pathname === bookAt || url.pathname.startsWith(`${bookAt}/`)) {
-      void bookRequest(book, req, url, url.pathname.slice(bookAt.length), lock.held).then((answer) => send(res, answer.status, answer.body));
+      void bookRequest(book, req, url, url.pathname.slice(bookAt.length), lock.held).then((answer) => send(res, answer.status, answer.body)).catch(() => failed(res));
       return;
     }
     void (async () => {
@@ -199,7 +205,7 @@ export function photoHandler(
       const image = what === 'image' ? server.readFile(join(dir, safeName(map.image))) : null;
       if (!image) return send(res, 404, { ok: false, reason: 'no such file' });
       return send(res, 200, image, 'image/png');
-    })();
+    })().catch(() => failed(res));
   };
 }
 

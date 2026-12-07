@@ -102,6 +102,24 @@ describe('the PDF import on the game server (ft_Y_04.AC25)', () => {
     expect(f.files.has('out/own-waltz-p02/strip.png')).toBe(true);
   });
 
+  it('a reading that cannot start, or a score that cannot be taken, fails the book and never throws out of the server', async () => {
+    const f = fake();
+    const server = new BookServer({ ...f.io, read: () => { throw new Error('EBUSY: the log file is held'); } });
+    server.create('Waltz', PDF);
+    server.page('book-waltz', 1, JPEG);
+    expect(body(server.read('book-waltz', [1], false)).reason).toMatch(/EBUSY/);
+    expect(server.busy()).toBe(false);
+    const g = fake();
+    const second = new BookServer({ ...g.io, readScore: () => { throw new Error('a bar that cannot be read'); } });
+    second.create('Waltz', PDF);
+    second.page('book-waltz', 1, JPEG);
+    second.read('book-waltz', [1], false);
+    g.finish({ ok: true, scores: ['out/waltz.mxl'] });
+    await settle();
+    expect(body(second.status('book-waltz'))).toEqual({ state: 'failed', reason: 'Not taken: a bar that cannot be read' });
+    expect(second.busy()).toBe(false);
+  });
+
   it('a failed reading says why', async () => {
     const f = fake();
     const server = new BookServer(f.io);

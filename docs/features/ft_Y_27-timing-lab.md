@@ -3,7 +3,7 @@ id: "ft_Y_27"
 title: "Timing lab"
 scope: "A page for the maintainer, from the admin menu or a power user's errand manager, that measures how late the keyboard and the computer are: a MIDI timing log kept while pieces are played (raw bytes, the browser's stamp, when the game handled it, what the judge awaited), microphone tests with no one's timing in them, a metronome match and the keyboard against the speakers by ear, and the results kept on the device with an offset for Tempo mode that is proposed and never applied"
 effort: "medium"
-status: "built: the log, its CSV, the page with all five tests and the two ways in; never run on the real keyboard (AC8)"
+status: "built: the log, its CSV, the page with all five tests and the two ways in; microphone tests run on the EZ-220 (numbers in hardware notes); the matches by ear not yet (AC4, AC8)"
 completeness: 90
 depends_on: ["ft_0_01", "ft_0_06", "core_01", "ft_Y_25"]
 ---
@@ -27,7 +27,8 @@ mixes that delay with the player's own timing (`docs/hardware-notes.md`). Fair t
    never from a player's screens. Plain and compact, sharp text (d338). `AX-3 provisional:` English only, like the hardware
    check page; TODO(R2): string keys and Estonian if anyone but the maintainer uses it.
 3. **The metronome match.** A metronome outside the game ticks beside the computer. The game takes its beat from taps on any
-   key (8 or more; two quiet beats end the taps) or from the microphone (8 seconds of listening). The period is fitted over all
+   key (8 or more; two quiet beats end the taps) or from the microphone (8 seconds of listening; a click's echo heard as a second onset is dropped by raising the least gap
+   between onsets until the rest fall on a steady beat, `fitHeardBeat`). The period is fitted over all
    taps, slips left out, and rounded to a whole BPM (`src/core/timing/beat.ts`), with −1 and +1 BPM buttons. The game clicks
    on the beat; the player moves its click with a slider, piano keys (middle C in sync, below earlier, above later, 2 ms within
    an octave and 10 ms further out) or the arrow keys and Enter, until one click is heard. Then the click jumps by 30 to 80 ms
@@ -48,7 +49,7 @@ mixes that delay with the player's own timing (`docs/hardware-notes.md`). Fair t
    the judge's windows stay as they are until the maintainer decides (core_01 slice d). The keyboard's own key-to-sound time is
    not in 1 + 3; no test here can see it.
 7. `AX-3 provisional:` the tries, gaps, windows and onset thresholds (`MIC` in `src/timing/main.ts`, `ONSET_RULES`,
-   `MIN_BEAT_TAPS`, `MIN_FOUND_SHARE`, `MATCH_AGREE_MS`) are first guesses. TODO(R2): settle them on the maintainer's runs.
+   `MIN_BEAT_TAPS`, `MIN_FOUND_SHARE`, `MATCH_AGREE_MS`) are first guesses; the first real runs set test 3's least gap between presses to 1.5 s (ringing notes hid the onsets). TODO(R2): settle the rest on the maintainer's runs, and find why the keyboard tests move about 15 ms between sessions.
 
 ## Acceptance criteria
 

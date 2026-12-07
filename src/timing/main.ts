@@ -13,7 +13,7 @@
  */
 import { MS_PER_SECOND } from '../core/chart';
 import type { KeyValueStore } from '../core/progression';
-import { fitBeat, nextBeat, refitBeat, type BeatFit } from '../core/timing/beat';
+import { fitBeat, fitHeardBeat, HEARD_GAPS_MS, nextBeat, refitBeat, type BeatFit } from '../core/timing/beat';
 import { deriveDelays, latestRuns, matchResult, measure, proposedOffset, type DelayKind, type DelayRun, type Measurement } from '../core/timing/delays';
 import { logCsv, summarizeSession } from '../core/timing/logFile';
 import { checkStart, clampMatch, MATCH_RANGE_MS, nudgeForKey, COARSE_STEP_MS, FINE_STEP_MS } from '../core/timing/match';
@@ -35,12 +35,11 @@ const device = params.get('device') === 'virtual' ? new VirtualEz220() : null;
 
 /** The microphone tests' tries, gaps and windows (ms). `AX-3 provisional:` TODO(R2) in ft_Y_27: settle on the maintainer's runs. */
 const MIC = {
-  speakerClicks: 20, clickGap: 600, keyboardNotes: 30, noteGap: 900, jitter: 150, keyPresses: 20, minPressGap: 700,
+  speakerClicks: 20, clickGap: 600, keyboardNotes: 30, noteGap: 900, jitter: 150, keyPresses: 20, minPressGap: 1500,
   note: 72, velocity: 100, noteLength: 150, lead: 400,
 } as const;
-/** How long the microphone listens to a metronome (ms) and the least gap between two of its clicks. */
+/** How long the microphone listens to a metronome (ms). */
 const HEAR_MS = 8000;
-const HEAR_GAP_MS = 150;
 /** Taps stop counting as taps once none came for this many beats: the beat locks. */
 const LOCK_AFTER_BEATS = 2.5;
 const SCHEDULE_AHEAD_MS = 150;
@@ -334,11 +333,11 @@ const micButtons: HTMLButtonElement[] = [];
 let micBusy = false;
 root.append(el('section', {},
   el('h2', {}, 'Microphone tests (no one\'s timing in them)'),
-  el('p', { className: 'hint' }, 'Put the laptop on the keyboard, both turned up, in a quiet room. The browser\'s voice processing is off. The microphone\'s own delay cancels out of every number below. MIDI in cannot be measured without a key press: the keyboard sends nothing by itself.'),
+  el('p', { className: 'hint' }, 'Put the laptop on the keyboard, both turned up (the laptop\'s own volume too), reverb off on the keyboard, in a quiet room. The browser\'s voice processing is off. The microphone\'s own delay cancels out of every number below. MIDI in cannot be measured without a key press: the keyboard sends nothing by itself.'),
   el('div', { className: 'row' },
     ...[
       button('1. Speakers', () => void micTest('speakers')), button('2. Keyboard out', () => void micTest('keyboardOut')),
-      button('3. Keys (press any key, one at a time)', () => void micTest('keyIn')),
+      button('3. Keys (tap a key, let go, every 2 seconds)', () => void micTest('keyIn')),
     ].map((b) => {
       micButtons.push(b);
       return b;
@@ -451,7 +450,7 @@ async function keyInTest(): Promise<(number | null)[] | null> {
         micStatus.textContent = 'Stopped.';
         return null;
       }
-      micStatus.textContent = `Press any key firmly, one at a time, about once a second: ${presses.length} of ${MIC.keyPresses}. Your timing does not matter.`;
+      micStatus.textContent = `Tap any key firmly and let go at once, about every 2 seconds, so each note has died away before the next: ${presses.length} of ${MIC.keyPresses}. Your timing does not matter.`;
       await wait(150);
     }
   } finally {
@@ -652,8 +651,10 @@ async function hearMetronome(): Promise<void> {
   recorder.stop();
   renderStatus();
   const rec = recorder.between(from, from + HEAR_MS);
-  metronome.taps = rec ? findOnsets(rec, HEAR_GAP_MS).filter((t) => t >= from) : [];
-  metronome.fit = fitBeat(metronome.taps);
+  // a click's echo or ring is a second onset: the least gap grows until the onsets left fall on a steady beat
+  const heard = rec ? fitHeardBeat((gap) => findOnsets(rec, gap).filter((t) => t >= from)) : null;
+  metronome.taps = heard?.onsets ?? (rec ? findOnsets(rec, HEARD_GAPS_MS[0]).filter((t) => t >= from) : []);
+  metronome.fit = heard?.fit ?? null;
   if (!metronome.fit) {
     beatLine.textContent = `Heard ${metronome.taps.length} clicks, no steady beat: turn the metronome up or move it closer.`;
     metronome.state = 'idle';

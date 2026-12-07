@@ -11,6 +11,7 @@ import { readFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import type { Server } from 'node:http';
 import { build, type Plugin } from 'vite';
+import { note } from '../start-local/serverLog.ts';
 import { HomeServer, type PhotoInbox } from './server.ts';
 
 /** Builds the parent's page into `outDir`: `index.html`, `page.js`, `page.css`. */
@@ -69,7 +70,8 @@ export function homePlugin(photos?: { target: PhotoInbox | null }): Plugin {
       }
     }
     if (!home) return next();
-    void home.local(req, res, next);
+    // `local` answers its own errors; a failure of that answer (a connection gone) must not become an unhandled rejection
+    home.local(req, res, next).catch(() => res.destroy());
   };
   return {
     name: 'pianor-home',
@@ -85,13 +87,16 @@ export function homePlugin(photos?: { target: PhotoInbox | null }): Plugin {
       dev = true;
       server.middlewares.use(handler);
       const http = server.httpServer as Server | null;
-      http?.once('listening', () => void begin(http));
+      http?.once('listening', () => void begin(http).catch((e: unknown) => note('home-error', e instanceof Error ? e.message : String(e))));
     },
     configurePreviewServer(preview) {
       preview.middlewares.use(handler);
       const http = preview.httpServer as Server;
       // `start:local` is the whole program: the main menu's door ends it (the dev server never does)
-      http.once('listening', () => void begin(http, () => process.exit(0)));
+      http.once('listening', () => void begin(http, () => {
+        note('quit', 'the main menu door asked the server to stop');
+        process.exit(0);
+      }).catch((e: unknown) => note('home-error', e instanceof Error ? e.message : String(e))));
     },
   };
 }
