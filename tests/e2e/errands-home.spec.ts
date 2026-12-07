@@ -108,7 +108,7 @@ test.describe('the errand manager of a power user (ft_Y_17, ft_Y_20)', () => {
     expect(shown.code || (await words(page)).includes('No home network')).toBe(true);
     const parent = await context.newPage();
     await parent.goto(`http://127.0.0.1:${shown.status!.homePort}/?lang=en#k=${shown.key!}`);
-    await expect(parent.getByRole('heading', { name: 'Errands from home' })).toBeVisible();
+    await expect(parent.getByRole('heading', { name: 'Pianor' })).toBeVisible();
     await expect(parent.getByRole('button', { name: '+ New list' })).toBeVisible();
     // the key left the address, and the laptop's own browser keeps nothing (SEC-11)
     expect(new URL(parent.url()).hash).toBe('');
