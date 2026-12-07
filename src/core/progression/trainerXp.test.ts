@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import progressionJson from '../../../content/curriculum/progression.json';
 import { parseProgressionConfig } from './config';
-import { addTrainerXp, deriveProgress, emptyProfile, payTrainerAnswer } from './profile';
+import { addTrainerSession, addTrainerXp, deriveProgress, emptyProfile, payTrainerAnswer, payTrainerRun, profileSchema, TRAINER_SESSIONS_KEPT } from './profile';
 
 const config = parseProgressionConfig(progressionJson);
 const profile = () => emptyProfile('p1', 'Test', '1998-10-27T09:00:00.000Z');
@@ -53,5 +53,45 @@ describe('a right answer is paid by difficulty and how new or due its item is (f
     let p = profile();
     for (let i = 0; i < 30; i++) p = payTrainerAnswer(p, { key: 'note:60', notes: 1, difficulty: 0.3 }, DAY, config).profile;
     expect(deriveProgress(p, config).totalXp).toBeLessThan(15);
+  });
+});
+
+describe('a scale or triad round is paid once, by how new or due its shape is (ft_1_29.AC9)', () => {
+  const DAY = '1998-10-27';
+
+  it('records the shape and adds its XP: three full runs while it is new, then less', () => {
+    let p = profile();
+    const paid: number[] = [];
+    for (let i = 0; i < 4; i++) {
+      const out = payTrainerRun(p, { key: 'shape:0:major:scale:RH', base: 10.4 }, DAY, config);
+      paid.push(out.xp);
+      p = out.profile;
+    }
+    expect(paid).toEqual([10, 10, 10, 3]);
+    expect(p.trainerItems?.['shape:0:major:scale:RH']).toMatchObject({ n: 4, day: DAY, today: 4 });
+    expect(deriveProgress(p, config).totalXp).toBe(33);
+  });
+
+  it('two clean C major scales no longer reach level 2 (the level needs 100 XP)', () => {
+    let p = profile();
+    for (let i = 0; i < 2; i++) p = payTrainerRun(p, { key: 'shape:0:major:scale:RH', base: 10 }, DAY, config).profile;
+    expect(deriveProgress(p, config).level.level).toBe(1);
+  });
+});
+
+describe('finished trainer sessions are kept on the profile (no save version bump)', () => {
+  const record = { trainer: 'note', at: '1998-10-27T10:00:00.000Z', ms: 1000, items: 9, firstTry: 8, xp: 20, best: 6 } as const;
+
+  it('keeps the latest last and drops the oldest past the limit', () => {
+    let p = profile();
+    for (let i = 0; i < TRAINER_SESSIONS_KEPT + 3; i++) p = addTrainerSession(p, { ...record, xp: i });
+    expect(p.trainerSessions).toHaveLength(TRAINER_SESSIONS_KEPT);
+    expect(p.trainerSessions!.at(-1)!.xp).toBe(TRAINER_SESSIONS_KEPT + 2);
+    expect(p.trainerSessions![0]!.xp).toBe(3);
+  });
+
+  it('a profile without sessions is valid, and one with them survives the profile schema', () => {
+    expect(profileSchema.safeParse(profile()).success).toBe(true);
+    expect(profileSchema.safeParse(addTrainerSession(profile(), record)).success).toBe(true);
   });
 });

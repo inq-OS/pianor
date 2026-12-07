@@ -58,6 +58,7 @@ Key names in Estonian follow the way Estonian music teaching writes them (C-duur
 - **ft_1_29.AC4** Slice D: `nameChord` names every triad and seventh chord of the dictionary in every inversion (property test), and says nothing for a set it does not know.
 - **ft_1_29.AC5** Steps and the dictionary are validated content; adding a step needs no code change; no save change beyond the trainer XP of ft_0_17.
 - **ft_1_29.AC6** Slice B's staff-note step: each chord shows one of its notes on the staff, and the chord counts only once that key, in that octave, is held with the others.
+- **ft_1_29.AC9** A scale or triad round pays once, when it ends or is left, for the notes played right: core_08's difficulty score of its chart times 3 (so more sharps or flats pay more), by how even the beat was (full to a spread of 0.1, a quarter from 0.5, never nothing) and by how new or due the shape is; a clean even C major scale pays about 10 XP, the hardest key about 18, and two C major scales in a row no longer reach player level 2 (d343). Leaving shows the session's summary with the tempo evenness (ft_0_10.AC7).
 
 ## TODO
 

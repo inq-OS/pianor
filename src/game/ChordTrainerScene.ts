@@ -9,11 +9,12 @@ import { t } from '../core/text/strings';
 import { rankBadge } from './ui/pixel/rankArt';
 import { contextOf } from './context';
 import { RoundEvidence } from './trainerEvidence';
+import { SessionKeeper } from './trainerSessionKeeper';
 import { C } from './ui/pixel/palette';
 import { heartRow } from './ui/pixel/hearts';
 import { PixelScene, type ToolbarItem } from './ui/pixel/PixelScene';
 import { TOOL_ICONS } from './ui/pixel/toolArt';
-import { startScene } from './scenes';
+import { openOverlay, startScene } from './scenes';
 import { watchKeyBash } from './practice/bashDoor';
 import { StaffView } from './ui/staff/StaffView';
 import { noteTrainerLayout } from '../core/trainer/staffFrame';
@@ -53,6 +54,9 @@ export class ChordTrainerScene extends PixelScene {
   private roundCount = 0;
   /** The round's answers, kept as evidence when it ends or is left (core_14.AC2). */
   private evidence: RoundEvidence | null = null;
+  /** The visit as a session: kept when the student leaves, summed up for the summary screen (ft_0_10 reward signals). */
+  private keeper!: SessionKeeper;
+  private leaving = false;
   /** The last key outside the chord, named under the hearts; null after a right chord. */
   private wrong: number | null = null;
   /** The key not in the chord as its chip shows it ("C#✗"), for tests; null with none. */
@@ -69,9 +73,11 @@ export class ChordTrainerScene extends PixelScene {
 
   override create(): void {
     this.input.keyboard?.on('keydown-ESC', () => this.leave());
+    this.keeper = new SessionKeeper(contextOf(this).profiles, 'chord');
     this.events.once('shutdown', () => {
       this.stopListening();
       this.evidence?.keep();
+      this.keeper.finish();
     });
     // key bashing brings Kiur to the door here too (ft_1_15.AC8); the door is the way out
     watchKeyBash(this, contextOf(this).keyboard, () => this.leave());
@@ -144,6 +150,7 @@ export class ChordTrainerScene extends PixelScene {
     this.level = null;
     this.stopListening();
     this.evidence?.keep();
+    this.keeper.session.nextItem();
     // a right chord is paid by the step and how new the chord is, and saved at once (ft_0_10 reward signals)
     this.round = new ChordRound(content, index, `${Date.now()}-${this.roundCount}`, this.trainerPay(stepDifficulty(index, content.steps.length)));
     const evidence = new RoundEvidence(contextOf(this).profiles, { kind: 'chords', step: content.steps[index]!.id });
@@ -155,10 +162,12 @@ export class ChordTrainerScene extends PixelScene {
         return;
       }
       const levelBefore = contextOf(this).profiles.progress.level.level;
+      const xpBefore = this.round.state().xp;
       const result = this.round.press(event);
       if (result.verdict === 'wrong') {
         this.wrong = result.midi;
         evidence.miss();
+        this.keeper.session.miss();
         if (this.round.state().over) {
           this.overAtMs = performance.now();
           evidence.keep();
@@ -166,6 +175,7 @@ export class ChordTrainerScene extends PixelScene {
       } else if (result.verdict === 'correct') {
         this.wrong = null;
         evidence.right();
+        this.keeper.session.right(this.round.state().xp - xpBefore);
         // the round's pay saved the XP of a right chord at once, so a lost round cannot take it away
         this.level = levelReached(levelBefore, contextOf(this).profiles.progress.level.level) ?? this.level;
       } else {
@@ -199,8 +209,14 @@ export class ChordTrainerScene extends PixelScene {
     this.unsubscribe = null;
   }
 
+  /** Leave for the room: the session is kept and, when it was one, its summary is read first (ft_0_10 reward signals). */
   private leave(): void {
+    if (this.leaving) return;
+    this.leaving = true;
     this.stopListening();
-    startScene(this, 'profile');
+    this.evidence?.keep();
+    const summary = this.keeper.finish();
+    if (summary) void openOverlay(this, 'trainerSummary', { summary }).then(() => startScene(this, 'profile'));
+    else startScene(this, 'profile');
   }
 }

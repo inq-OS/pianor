@@ -17,9 +17,11 @@ import { learnProgressSchema, learnSettingsSchema } from '../learn/progress';
 import { applyHelpFactors, computePassXp, levelForXp, type LevelInfo, type XpBreakdown } from './xp';
 import { legacyPieceXp } from './legacyPieceXp';
 import { firstReachesConsistency } from './consistency';
-import { recordTrainerItem, trainerItemSeenSchema, trainerItemXp } from './trainerReward';
+import { recordTrainerItem, runItemXp, trainerItemSeenSchema, trainerItemXp } from './trainerReward';
+import { trainerSessionSchema } from '../trainer/session';
 import type { DayString } from '../contracts';
 import { passGrade } from '../scoring/grade';
+import type { TrainerSessionRecord } from '../trainer/session';
 
 /**
  * The save format version. 5 (core_04) records how each piece was played; 6 (ft_1_02c) added `settings.pieces`; 7
@@ -224,6 +226,11 @@ export const profileSchema = z
      * answer falls for an item answered right many times today. Optional, no version bump (d069): absent reads as none.
      */
     trainerItems: z.record(z.string().min(1), trainerItemSeenSchema).optional(),
+    /**
+     * The trainers' finished sessions, the latest last (ft_0_10 reward signals): what the end-of-session summary compares a
+     * session with. Optional, no version bump (d069): absent reads as none.
+     */
+    trainerSessions: z.array(trainerSessionSchema).optional(),
   })
   .superRefine((profile, ctx) => {
     profile.tugs.forEach((b, i) => {
@@ -351,6 +358,26 @@ export function payTrainerAnswer(profile: ProfileData, answer: TrainerAnswer, to
   const recorded: ProfileData = { ...profile, trainerItems: recordTrainerItem(items, answer.key, today) };
   const { profile: next, levelUp } = addTrainerXp(recorded, xp, config);
   return { profile: next, xp, levelUp };
+}
+
+/**
+ * Pay a round of a trainer that pays once for the whole round (the scales and triads): its XP before familiarity by how new
+ * or due the item is on `today`, added to the trainer XP, and the item recorded. Never lowers XP.
+ */
+export function payTrainerRun(profile: ProfileData, run: { key: string; base: number }, today: DayString, config: ProgressionConfig): { profile: ProfileData; xp: number; levelUp: number | null } {
+  const items = profile.trainerItems ?? {};
+  const xp = runItemXp(run.base, items[run.key], today);
+  const recorded: ProfileData = { ...profile, trainerItems: recordTrainerItem(items, run.key, today) };
+  const { profile: next, levelUp } = addTrainerXp(recorded, xp, config);
+  return { profile: next, xp, levelUp };
+}
+
+/** How many finished sessions a profile keeps, the oldest dropped first (more than the comparison reads). */
+export const TRAINER_SESSIONS_KEPT = 120;
+
+/** Keep a finished trainer session, the latest last. */
+export function addTrainerSession(profile: ProfileData, record: TrainerSessionRecord): ProfileData {
+  return { ...profile, trainerSessions: [...(profile.trainerSessions ?? []), record].slice(-TRAINER_SESSIONS_KEPT) };
 }
 
 /**

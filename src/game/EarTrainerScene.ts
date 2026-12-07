@@ -1,10 +1,11 @@
 import earLevelsJson from '../../content/trainer/ear-levels.json';
 import { earAnswerChart } from '../core/trainer/earChart';
 import {
-  EAR_NEXT_PAUSE_MS, EAR_ROUND_STARS, chooseEarStep, earKeyAction, earLevelOf, earRowFor, earStepOf, isRepeatDue, pickQuestion, pointsForMisses, pressEar, roundStars,
+  EAR_NEXT_PAUSE_MS, EAR_ROUND_STARS, chooseEarStep, earKeyAction, earQuestionXp, earLevelOf, earRowFor, earStepOf, isRepeatDue, pickQuestion, pointsForMisses, pressEar, roundStars,
   startQuestion, starsNeeded, EAR_STAR_POINTS, type EarQuestion,
 } from '../core/trainer/earTrainer';
 import { loadEarLevels } from '../core/trainer/earLevels';
+import type { XpPay } from '../core/progression/trainerReward';
 import { earAnswerLayout } from '../core/trainer/staffFrame';
 import { displayText } from '../core/text/language';
 import { t } from '../core/text/strings';
@@ -21,7 +22,8 @@ import { TOOL_ICONS } from './ui/pixel/toolArt';
 import { C } from './ui/pixel/palette';
 import { PixelScene, type MenuItem, type ToolbarItem } from './ui/pixel/PixelScene';
 import { StaffView } from './ui/staff/StaffView';
-import { startScene } from './scenes';
+import { openOverlay, startScene } from './scenes';
+import { SessionKeeper } from './trainerSessionKeeper';
 import { watchKeyBash } from './practice/bashDoor';
 import { markTipFor } from './markTip';
 
@@ -119,6 +121,14 @@ export class EarTrainerScene extends PixelScene {
   private staff: StaffView | null = null;
   /** The question's answers, kept as evidence when it is found or left (core_14.AC2): a question is the ear trainer's round. */
   private evidence: RoundEvidence | null = null;
+  /** The visit as a session: kept when the student leaves, summed up for the summary screen (ft_0_10 reward signals). */
+  private keeper!: SessionKeeper;
+  /** The questions found with no wrong key in a row, this visit: the next pays `streakXp` of it plus one (ft_1_10.AC14). */
+  private streak = 0;
+  /** The XP the question just found paid, written by the stars until the next question; 0 with none. */
+  private earned = 0;
+  private pay!: XpPay;
+  private leaving = false;
 
   constructor() {
     super('earTrainer');
@@ -126,9 +136,12 @@ export class EarTrainerScene extends PixelScene {
 
   override create(): void {
     this.input.keyboard?.on('keydown-ESC', () => this.leave());
+    this.keeper = new SessionKeeper(contextOf(this).profiles, 'ear');
+    this.pay = this.streakPay();
     this.events.once('shutdown', () => {
       this.stopListening();
       this.evidence?.keep();
+      this.keeper.finish();
     });
     // key bashing brings Kiur to the door here too (ft_1_15.AC8); the door is the way out
     watchKeyBash(this, contextOf(this).keyboard, () => this.leave());
@@ -250,6 +263,11 @@ export class EarTrainerScene extends PixelScene {
     this.shownStars = { lit: roundStars(this.question.misses), total: EAR_ROUND_STARS };
     const starsWidth = (EAR_ROUND_STARS * (STAR_FULL.width + STAR_GAP) - STAR_GAP) * STARS_ZOOM;
     pixelStars(this, this.root, Math.round((width - starsWidth) / 2), STARS_Y, this.shownStars.lit, { total: EAR_ROUND_STARS, gap: STAR_GAP, zoom: STARS_ZOOM, ink: true });
+    // the XP a question found with no wrong key paid, a number left of the stars (ft_1_10.AC14)
+    if (this.question.done && this.earned > 0) {
+      const paid = this.label(0, STARS_Y + 3, `+${this.earned}`, C.gold);
+      paid.setPosition(Math.round((width - starsWidth) / 2) - paid.displayWidth - 6, paid.y);
+    }
     // a two-note question: one slot per note under the stars, filled as each is found, with no name (the answer comes after)
     this.shownSlots = this.notes.length > 1 ? this.notes.map((_, i) => i < this.question.index) : [];
     const slotsWidth = this.shownSlots.length * (SLOT_EMPTY.width + SLOT_GAP) - SLOT_GAP;
@@ -311,6 +329,8 @@ export class EarTrainerScene extends PixelScene {
     this.levelUp = false;
     this.levelUpUntil = 0;
     this.wrongOctave = null;
+    this.earned = 0;
+    this.keeper.session.nextItem();
     this.doneAtMs = null;
     this.soundsAtMs = keyClock() + pauseMs;
     this.evidence?.keep();
@@ -380,14 +400,21 @@ export class EarTrainerScene extends PixelScene {
     this.wrongOctave = result.verdict === 'miss' && result.reason === 'wrong-octave' && result.direction ? { midi, expectedMidi: midi, reason: result.reason, direction: result.direction } : null;
     // the 8 is named in words the first time this player sees it (d312)
     this.markTip = this.wrongOctave ? markTipFor(this, 'octave') : null;
-    if (result.verdict === 'miss') this.evidence?.miss();
-    else if (result.verdict === 'next' || result.verdict === 'done') this.evidence?.right();
+    if (result.verdict === 'miss') {
+      this.evidence?.miss();
+      this.keeper.session.miss();
+    } else if (result.verdict === 'next' || result.verdict === 'done') this.evidence?.right();
     if (result.verdict === 'done') {
       this.evidence?.keep();
       this.doneAtMs = keyClock();
       const before = this.level;
       const { profiles } = contextOf(this);
       void this.watchSave(`profile:${profiles.profile.id}`, profiles.addEarPoints(pointsForMisses(result.question.misses)));
+      // the player's XP: a question found with no wrong key pays by its place in a run of such questions (ft_1_10.AC14)
+      const paid = earQuestionXp(this.streak, result.question.misses);
+      this.streak = paid.streak;
+      this.earned = paid.xp > 0 ? this.pay(paid.xp) : 0;
+      this.keeper.session.right(this.earned);
       this.levelUp = this.level > before;
       if (this.levelUp) {
         this.levelUpUntil = this.time.now + LEVEL_UP_MS;
@@ -414,9 +441,15 @@ export class EarTrainerScene extends PixelScene {
     this.stopSounding();
   }
 
+  /** Leave for the room: the session is kept and, when it was one, its summary is read first (ft_0_10 reward signals). */
   private leave(): void {
+    if (this.leaving) return;
+    this.leaving = true;
     this.stopListening();
     contextOf(this).audio.piano.allNotesOff();
-    startScene(this, 'profile');
+    this.evidence?.keep();
+    const summary = this.keeper.finish();
+    if (summary) void openOverlay(this, 'trainerSummary', { summary }).then(() => startScene(this, 'profile'));
+    else startScene(this, 'profile');
   }
 }

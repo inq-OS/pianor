@@ -8,6 +8,7 @@ import {
   EAR_ROUND_STARS,
   EAR_STAR_POINTS,
   earKeyAction,
+  earQuestionXp,
   earLevelOf,
   chooseEarStep,
   earRowFor,
@@ -234,5 +235,29 @@ describe('any key continues; that key is never an answer (ft_1_10.AC11)', () => 
     const continuedAt = 2000;
     const next = { done: false, doneAtMs: null, soundsAtMs: continuedAt + EAR_NEXT_PAUSE_MS };
     expect(earKeyAction(next, continuedAt)).toBe('ignore');
+  });
+});
+
+describe('earQuestionXp (ft_1_10.AC14)', () => {
+  it('pays 1 XP for the first question found with no wrong key, one more each in a row, and 10 at most', () => {
+    let streak = 0;
+    const paid: number[] = [];
+    for (let i = 0; i < 12; i++) {
+      const next = earQuestionXp(streak, 0);
+      paid.push(next.xp);
+      streak = next.streak;
+    }
+    expect(paid).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 10, 10]);
+  });
+
+  it('pays nothing for a question with a wrong key and starts the run again', () => {
+    expect(earQuestionXp(6, 1)).toEqual({ xp: 0, streak: 0 });
+    expect(earQuestionXp(6, 4)).toEqual({ xp: 0, streak: 0 });
+    expect(earQuestionXp(0, 0)).toEqual({ xp: 1, streak: 1 });
+  });
+
+  it('refuses a made-up miss count', () => {
+    expect(() => earQuestionXp(0, -1)).toThrow(RangeError);
+    expect(() => earQuestionXp(0, 1.5)).toThrow(RangeError);
   });
 });

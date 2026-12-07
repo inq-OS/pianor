@@ -1,7 +1,6 @@
 import stepsJson from '../../content/trainer/steps.json';
 import { createRound, NOTE_TRAINER_LIVES, pressKey, type PressVerdict, type TrainerRound } from '../core/trainer/noteTrainer';
 import { levelReached, roundResultLine } from '../core/trainer/trainerResult';
-import { stepDifficulty } from '../core/progression/trainerReward';
 import { loadTrainerSteps, rangeOf } from '../core/trainer/steps';
 import { noteTrainerLayout } from '../core/trainer/staffFrame';
 import { displayText } from '../core/text/language';
@@ -13,6 +12,7 @@ import { rankBadge } from './ui/pixel/rankArt';
 import { SPARKLE } from './ui/pixel/sprites';
 import { contextOf } from './context';
 import { RoundEvidence } from './trainerEvidence';
+import { SessionKeeper } from './trainerSessionKeeper';
 import { C } from './ui/pixel/palette';
 import { PixelScene, type ToolbarItem } from './ui/pixel/PixelScene';
 import { heartRow } from './ui/pixel/hearts';
@@ -62,6 +62,11 @@ export class NoteTrainerScene extends PixelScene {
   private roundCount = 0;
   /** The round's answers, kept as evidence when it ends or is left (core_14.AC2). */
   private evidence: RoundEvidence | null = null;
+  /** The visit as a session: kept when the student leaves, summed up for the summary screen (ft_0_10 reward signals). */
+  private keeper!: SessionKeeper;
+  /** The XP the last right name paid, shown under the hearts until the next press; 0 with none. */
+  private lastEarned = 0;
+  private leaving = false;
   /** The player level the trainer's XP reached in this round, shown under the hearts (ft_0_17.AC12); null when none. */
   private levelUp: number | null = null;
   /** The lives as last drawn, lit of total (read by the end-to-end test). */
@@ -73,9 +78,11 @@ export class NoteTrainerScene extends PixelScene {
 
   override create(): void {
     this.input.keyboard?.on('keydown-ESC', () => this.leave());
+    this.keeper = new SessionKeeper(contextOf(this).profiles, 'note');
     this.events.once('shutdown', () => {
       this.stopListening();
       this.evidence?.keep();
+      this.keeper.finish();
     });
     // key bashing brings Kiur to the door here too (ft_1_15.AC8); the door is the way out
     watchKeyBash(this, contextOf(this).keyboard, () => this.leave());
@@ -111,6 +118,8 @@ export class NoteTrainerScene extends PixelScene {
     if (this.round.over) this.label(0, LINE_Y, roundResultLine({ unit: 'notes', right: this.round.found, xp: this.round.xp }), C.white).centerAt(width / 2);
     else if (this.levelUp !== null) this.markLine(width / 2, LINE_Y, [SPARKLE, { fine: rankBadge(this.levelUp) }, String(this.levelUp), SPARKLE], C.gold);
     else if (this.markTip !== null) this.markTipAt(width / 2, LINE_Y, this.markTip);
+    // the XP the last name paid, a number only: it grows with the run of right names (ft_0_17.AC13)
+    else if (this.lastEarned > 0) this.label(0, LINE_Y, `+${this.lastEarned}`, C.gold).centerAt(width / 2);
 
     this.drawStaff(profiles);
   }
@@ -139,11 +148,13 @@ export class NoteTrainerScene extends PixelScene {
     this.roundCount += 1;
     this.wrong = null;
     this.levelUp = null;
+    this.lastEarned = 0;
     this.overAtMs = null;
     this.stopListening();
     this.evidence?.keep();
-    // a right name is paid by the step and how new the note is, and saved at once (ft_0_10 reward signals, ft_0_17.AC3)
-    this.round = createRound(rangeOf(steps[index]!), `${Date.now()}-${this.roundCount}`, this.trainerPay(stepDifficulty(index, steps.length)));
+    this.keeper.session.nextItem();
+    // a right name pays by its place in a run of names read right: 1 XP, 2, up to 10, saved at once (ft_0_17.AC13, AC3)
+    this.round = createRound(rangeOf(steps[index]!), `${Date.now()}-${this.roundCount}`, this.streakPay());
     this.evidence = new RoundEvidence(contextOf(this).profiles, { kind: 'noteNames', step: steps[index]!.id });
     this.unsubscribe = contextOf(this).keyboard.onNote((event) => {
       // nothing is judged while the circle of fifths is open over the trainer (ft_1_28)
@@ -202,10 +213,14 @@ export class NoteTrainerScene extends PixelScene {
     if (result.verdict === 'wrong' && result.reason) {
       this.wrong = { reason: result.reason, midi };
       this.evidence?.miss();
+      this.keeper.session.miss();
+      this.lastEarned = 0;
     } else if (result.verdict === 'correct') {
       this.wrong = null;
       // a name read without help is a first try (a key pressed with a wrong one takes the miss back, AC8)
       this.evidence?.right(result.firstTry);
+      this.keeper.session.right(result.earned, result.firstTry);
+      this.lastEarned = result.earned;
       // the round's pay saved the XP of a right name at once (ft_0_17.AC3); a name given away earns none (AC9)
       this.showLevel(levelReached(levelBefore, contextOf(this).profiles.progress.level.level));
     }
@@ -230,8 +245,14 @@ export class NoteTrainerScene extends PixelScene {
     contextOf(this).microphone?.setAwaited([]);
   }
 
+  /** Leave for the room: the session is kept and, when it was one, its summary is read first (ft_0_10 reward signals). */
   private leave(): void {
+    if (this.leaving) return;
+    this.leaving = true;
     this.stopListening();
-    startScene(this, 'profile');
+    this.evidence?.keep();
+    const summary = this.keeper.finish();
+    if (summary) void openOverlay(this, 'trainerSummary', { summary }).then(() => startScene(this, 'profile'));
+    else startScene(this, 'profile');
   }
 }
