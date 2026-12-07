@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { accuracyOf, SESSION_RULES, summarise, TrainerSession, trainerSessionSchema, type TrainerSessionRecord } from './session';
 
-const AT = '2026-12-07T12:00:00.000Z';
+const AT = '1999-12-07T12:00:00.000Z';
 
 describe('TrainerSession', () => {
   it('counts items, first tries, XP and the longest run of first tries in a row', () => {
