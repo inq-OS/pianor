@@ -106,7 +106,7 @@ describe('the turn strip (ft_1_21 bar map, first slice)', () => {
     expect(wide).toBe(TUG.stripCellMax);
     const many = turnStrip(320, Array.from({ length: 12 }, (_, i) => (i % 2 === 0 ? 'character' : 'student')), 0);
     expect(many[0]!.w).toBeLessThan(wide);
-    expect(many[0]!.w).toBeGreaterThanOrEqual(TUG.stripSymbol);
+    expect(many[0]!.w).toBeGreaterThanOrEqual(TUG.stripCellMin);
     many.slice(1).forEach((c, i) => expect(c.x).toBeGreaterThanOrEqual(many[i]!.x + many[i]!.w + TUG.stripGap));
   });
 
@@ -117,6 +117,6 @@ describe('the turn strip (ft_1_21 bar map, first slice)', () => {
 
   it('the strip clears the rope and the board\'s frame', () => {
     expect(TUG.stripY).toBeGreaterThanOrEqual(3);
-    expect(TUG.stripY + TUG.stripH).toBeLessThan(TUG.ropeY - 1);
+    expect(TUG.stripY + 2 * TUG.stripLane + 1).toBeLessThan(TUG.ropeY - 1);
   });
 });
