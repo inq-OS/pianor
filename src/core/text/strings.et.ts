@@ -1689,7 +1689,7 @@ export const stringsEt: Record<StringKey, string> = {
   'home.desk.off': 'Sülearvuti laud münte ei muuda: müntidega nimekirja lõpetamine ja väljamakse jäävad telefonidele.',
   'home.desk.on': 'Sülearvuti laud muudab ka münte.',
   'home.desk.let': 'Luba laual münte muuta',
-  'home.desk.let.ask': 'Kas lubada sülearvuti laual ka münte muuta? Keegi, kes sülearvutit hästi tunneb, võiks siis endale märkamatult münte anda.',
+  'home.desk.let.ask': 'Kas lubada sülearvuti laual ka münte muuta? Sinu laps võiks siis selles sülearvutis endale münte anda, ilma et sa seda näeksid.',
   'home.desk.stop': 'Keela mündid laual',
   'home.desk.stop.ask': 'Kas keelata laual münte muuta? Mündid muutuvad siis ainult telefonides.',
   'home.cashIn.paid': 'Märgi makstuks',

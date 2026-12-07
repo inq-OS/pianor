@@ -854,7 +854,8 @@ function recordWarning(book: ErrandBook, player: string): HTMLElement | null {
 /** A phone that lacks the parents' coin check (SEC-12): what to do, said once above the player's errands. */
 function recordMissing(): HTMLElement | null {
   if (stand.kind !== 'missing') return null;
-  return h('p', { class: 'mismatch', role: 'status' }, t(desk ? 'home.record.desk.missing' : 'home.record.missing'));
+  // at the desk it is no trouble, only how things stand: a plain note
+  return h('p', { class: desk ? 'note' : 'mismatch', role: 'status' }, t(desk ? 'home.record.desk.missing' : 'home.record.missing'));
 }
 
 /** The QR code of `text`, drawn as one SVG path (no picture to load: the page's CSP allows none from elsewhere). */
@@ -912,8 +913,9 @@ function deskSection(book: ErrandBook, signer: string): HTMLElement {
     h('p', { class: 'note' }, t(on ? 'home.desk.on' : 'home.desk.off')),
     !asking && h('div', { class: 'bar' }, h('button', { onclick: () => { state.pending = { kind: 'desk' }; render(); } }, t(on ? 'home.desk.stop' : 'home.desk.let'))),
     asking && h('div', { class: 'ask' }, h('p', {}, t(on ? 'home.desk.stop.ask' : 'home.desk.let.ask')), h('div', { class: 'bar' },
-      h('button', { class: 'primary', onclick: () => void apply((b) => setDeskSigner(b, on ? null : signer)) }, t('home.yes')),
-      h('button', { onclick: () => { state.pending = null; render(); } }, t('home.cancel')))));
+      // letting the desk is the risky way: Cancel is the main button then, as when the record is started again
+      h('button', { ...(on ? { class: 'primary' } : {}), onclick: () => void apply((b) => setDeskSigner(b, on ? null : signer)) }, t('home.yes')),
+      h('button', { ...(on ? {} : { class: 'primary' }), onclick: () => { state.pending = null; render(); } }, t('home.cancel')))));
 }
 
 function coinValue(book: ErrandBook): HTMLElement {

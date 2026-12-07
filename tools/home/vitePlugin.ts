@@ -65,6 +65,10 @@ export function homePlugin(photos?: { target: PhotoInbox | null }): Plugin {
       if (file) {
         res.setHeader('Content-Type', file.endsWith('.js') ? 'text/javascript; charset=utf-8' : file.endsWith('.css') ? 'text/css; charset=utf-8' : 'text/html; charset=utf-8');
         res.setHeader('Cache-Control', 'no-store');
+        res.setHeader('X-Content-Type-Options', 'nosniff');
+        res.setHeader('Referrer-Policy', 'no-referrer');
+        // as the home port serves it (SEC-13)
+        if (file === 'index.html') res.setHeader('Content-Security-Policy', "default-src 'self'; img-src 'self' data:; frame-ancestors 'self'");
         void readFile(join(devPage, file)).then((bytes) => res.end(bytes)).catch(() => next());
         return;
       }
