@@ -213,7 +213,7 @@ export class TeacherHomeScene extends TeacherPage {
     // the manager's piece maker (ft_Y_19) needs no helper: it reads sheets on this laptop
     // (with the helper on view it stands under the helper's buttons, above the notes, so a long language's notes never push it off the page)
     if (!this.askingCode && !status) presses(this.sheetsPress());
-    if (!this.askingCode && !status) presses(this.charactersPress());
+    if (!this.askingCode && !status) presses(this.charactersPress(), this.timingPress());
     if (status) this.drawCode(right, status);
   }
 
@@ -270,7 +270,7 @@ export class TeacherHomeScene extends TeacherPage {
     // the manager's piece maker (ft_Y_19) needs no helper: it reads sheets on this laptop
     if (!this.askingCode) presses(this.sheetsPress());
     // on a line of its own: the right page's pairing code stands beside these lines
-    if (!this.askingCode) presses(this.charactersPress());
+    if (!this.askingCode) presses(this.charactersPress(), this.timingPress());
     if (!this.askingCode) presses({ label: t('teacherHome.ring.open'), onClick: () => { this.ringOpen = true; this.redraw(); } });
     // the question takes the note's lines (a long language would run off the page); the notes are drawn small (`HOME_NOTE_ROWS`)
     if (!this.askingCode) lines(t('teacherHome.plainHttp'), C.umberDark, true);
@@ -286,6 +286,14 @@ export class TeacherHomeScene extends TeacherPage {
   /** The admin's character dashboard for every player of this laptop (ft_1_50.AC10): only a power user's errand manager has it. */
   private charactersPress(): { label: string; onClick: () => void } {
     return { label: t('admin.cast'), onClick: () => startScene(this, 'adminCast', { from: 'teacherHome', room: this.from === 'profile' }) };
+  }
+
+  /**
+   * The timing lab (ft_Y_27.AC7), on the characters' line so the notes keep their room: like the characters, among the
+   * players' screens only a power user's errand manager has it. It leaves the game for its own page in this tab.
+   */
+  private timingPress(): { label: string; onClick: () => void } {
+    return { label: t('adminPages.timing'), onClick: () => window.open(new URL('timing.html', contextOf(this).flags.pageBase).href, '_self') };
   }
 
   /** The right page: the pairing code for the phone, its address under it, and the page opened here. */

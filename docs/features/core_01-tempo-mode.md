@@ -71,5 +71,5 @@ Work tags ([how-we-work.md](../how-we-work.md)); the closed issue in brackets ke
 - TODO(R2): a pass is saved at the set tempo percent though the following clock may run up to 15% off it; decide whether the record should name the pace actually played.
 - TODO(R2): a key that bounces on a repeated note is taken as the next note, played early; guard the following clock against it.
 - TODO(R2): `scoreColour` fades a mistimed note by its distance against the full windows, while the score is scaled to the cut window, so at speed a low-scoring late note can still look pale yellow; fade by the score instead.
-- The measured latency offset (`estimateLatencyOffset` in `src/core/transport/latency.ts`) is not applied to any press yet: it waits for slice d and the real keyboard.
+- The measured latency offset (`estimateLatencyOffset` in `src/core/transport/latency.ts`) is not applied to any press yet: it waits for slice d and the real keyboard. The timing lab (ft_Y_27, d344) measures it without the player's timing (microphone tests) and proposes it; NEEDS-HUMAN: run the lab on the EZ-220, then decide whether Tempo mode takes the proposed offset.
 - TODO(R2): two end-to-end tests in `tests/e2e/player-screens.spec.ts` (once expected removed players) and two in `tests/e2e/intro.spec.ts` time out in full runs and pass alone; verify whether that is still true.

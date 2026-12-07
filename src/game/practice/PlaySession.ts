@@ -37,6 +37,8 @@ import chordsJson from '../../../content/trainer/chords.json';
 import { loadChordContent } from '../../core/trainer/chordTrainer';
 import { nameChord, staffChordName } from '../../core/trainer/chordNamer';
 import { markTipFor } from '../markTip';
+import { contextOf } from '../context';
+import type { PlayTimingLog } from '../../core/timing/midiLog';
 
 
 /** The levels' hand positions, which the hand-shift arrows prefer (ft_1_30.AC10). */
@@ -216,6 +218,7 @@ export class PlaySession {
   private keysOfPass: NoteEvent[] = [];
   /** The pass was picked up where it was left (`resume`). */
   resumed = false;
+  private readonly timingLog: PlayTimingLog | null;
 
   constructor(private readonly scene: Phaser.Scene, private readonly options: PlaySessionOptions) {
     this.written = options.chart;
@@ -231,6 +234,9 @@ export class PlaySession {
     const noCountIn = tempo !== undefined && (tempo.startAtMs !== undefined || tempo.start === 'firstNote');
     this.transport = tempo ? new Transport(this.chart, { tempoPercent: tempo.percent, ...(noCountIn ? { countInBars: 0 } : {}) }) : null;
     if (tempo?.startAtMs !== undefined) this.transport!.start(tempo.startAtMs);
+    // the MIDI timing log (ft_Y_27): one session per piece played, saved when it ends (off, every call returns at once)
+    this.timingLog = (scene.registry as Phaser.Data.DataManager | undefined) ? contextOf(scene)?.timingLog ?? null : null;
+    this.timingLog?.begin(`${tempo ? 'tempo' : 'wait'}:${options.chart.id}`);
     this.startJudge(options.resume);
   }
 
@@ -325,7 +331,11 @@ export class PlaySession {
         callbacks.onJudged(event, state);
       },
       onCompleted: (result) => callbacks.onCompleted(result),
-      ...(callbacks.onEvents ? { onEvents: (events: readonly JudgeEvent[], state: PlayState) => callbacks.onEvents!(events, state) } : {}),
+      onEvents: (events: readonly JudgeEvent[], state: PlayState) => {
+        // every judge event, missed notes and the piece's end too, goes to the MIDI timing log (ft_Y_27)
+        if (this.timingLog) for (const event of events) this.timingLog.judged(event);
+        callbacks.onEvents?.(events, state);
+      },
     }, this.hints, mode);
     this.lightAwaited(this.controllerNow.getState());
     this.tellAwaited(this.controllerNow.getState());
@@ -740,6 +750,7 @@ export class PlaySession {
   /** On shutdown: the judge stops listening, the timers stop and the staff goes. */
   destroy(): void {
     this.destroyed = true;
+    this.timingLog?.end();
     this.controllerNow.dispose();
     this.options.keyLights?.output.setLitKeys([]);
     this.options.awaitedKeys?.([]);

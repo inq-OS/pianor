@@ -48,6 +48,12 @@ With `demo=staff`, `src/game/StaffDemoScene.ts` also reads `piece=<n>` (the nth 
 | `device=virtual` | Runs the page against the simulated EZ-220 | `src/spike/main.ts` |
 | `clicks=<n>` | Number of clicks in the tap test (4 to 64, default 16) | `src/spike/main.ts` |
 
+## The timing lab (`timing.html`, ft_Y_27)
+
+| Switch | What it does | Read in |
+|---|---|---|
+| `device=virtual` | Runs the page against the simulated EZ-220 | `src/timing/main.ts` |
+
 ## Adding a switch
 
 Read it in `createConfig` (`src/config.ts`) into `AppConfig.flags` and test it in `src/config.test.ts`, rather than

@@ -106,6 +106,8 @@ export class AdminScene extends AdminAskScene {
     const { keyboard } = contextOf(this).adminSettings;
     const device: FlowCell[] = [
       { label: t('adminPages.spike'), icon: ICONS.freePlay, onClick: () => this.open('spike.html') },
+      // how late the keyboard and the computer are, and the MIDI timing log's switch (ft_Y_27): grown-ups only
+      { label: t('adminPages.timing'), icon: ICONS.ear, onClick: () => this.open('timing.html') },
       { label: t('admin.password'), icon: ICONS.admin, onClick: () => startScene(this, 'adminPassword') },
       // the piano (ft_0_07.AC3, AC4): full samples, light ones (short and mono), or the attached EZ-220; switched while the game runs
       {

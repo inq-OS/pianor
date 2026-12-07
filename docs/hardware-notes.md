@@ -113,6 +113,8 @@ The keyboard sends a MIDI clock at its own tempo all the time (verified, Live ch
 
 ## Latency numbers
 
+The timing lab (`timing.html`, ft_Y_27) measures the parts of the delay without the player's timing: speakers to microphone, MIDI out to the keyboard's sound, and a key's MIDI time against its own sound (the microphone's delay cancels when they are added up). Its results go below once the maintainer has run it on the EZ-220.
+
 Measured on the reference laptop in Chrome (tap test, four runs, table above): **median 77 to 129 ms, spread 8 to 15 ms per run**; browser delivery delay after the MIDI timestamp, median 28 ms (not part of the judged time). Not yet measured: Edge, the tablet, the delay of sounds sent to the keyboard (section 11), whether the echo with Local Control off feels late.
 
 ## Go / no-go for the browser stack

@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Pianor timing lab</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <style>
+      :root { --ink: #1b1b2f; --paper: #f7f7f4; --card: #ffffff; --line: #d8d8d0; --accent: #2b6cff; --good: #1f9d55; --bad: #c0392b; --quiet: #5b5b70; }
+      html, body { margin: 0; background: var(--paper); color: var(--ink); font: 15px/1.4 system-ui, sans-serif; }
+      main { max-width: 980px; margin: 0 auto; padding: 10px 14px; }
+      header { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
+      h1 { font-size: 1.35rem; margin: 0.2rem 0; }
+      h2 { font-size: 1.05rem; margin: 0 0 0.35rem; }
+      section { background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 8px 12px; margin: 8px 0; }
+      button { font: inherit; padding: 4px 10px; margin: 2px 4px 2px 0; border-radius: 5px; border: 1px solid #1d4fc4; background: var(--accent); color: #fff; cursor: pointer; }
+      button:disabled { background: #a9b6d3; border-color: #a9b6d3; cursor: default; }
+      button.quiet { background: #fff; color: var(--ink); border-color: var(--line); }
+      label { margin-right: 12px; white-space: nowrap; }
+      input[type=range] { width: 420px; vertical-align: middle; }
+      table { border-collapse: collapse; font: 13px/1.35 ui-monospace, monospace; }
+      th, td { text-align: left; padding: 1px 12px 1px 0; border-bottom: 1px solid #ecece6; }
+      td.num, th.num { text-align: right; }
+      .hint { color: var(--quiet); font-size: 0.9rem; margin: 2px 0 6px; }
+      .row { margin: 4px 0; }
+      .value { font: 600 1.1rem ui-monospace, monospace; min-width: 6em; display: inline-block; }
+      .good { color: var(--good); }
+      .bad { color: var(--bad); }
+      .status { font: 13px ui-monospace, monospace; color: var(--quiet); }
+    </style>
+  </head>
+  <body>
+    <main id="timing"></main>
+    <script type="module" src="/src/timing/main.ts"></script>
+  </body>
+</html>

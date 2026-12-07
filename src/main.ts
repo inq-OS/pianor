@@ -49,6 +49,8 @@ import { PiecesScene } from './game/PiecesScene';
 import { SettingsScene } from './game/SettingsScene';
 import { BeatLanesScene } from './game/BeatLanesScene';
 import { createSoundAndInput } from './compose';
+import { createTimingStore } from './io/debug/timingStore';
+import type { PlayTimingLog } from './core/timing/midiLog';
 import { startDebug } from './debugSetup';
 import { chooseStore, createMemoryProfileService, createProfileService } from './profileSetup';
 import { MemoryStore } from './io/storage/MemoryStore';
@@ -105,7 +107,7 @@ async function startGame(): Promise<void> {
   setSceneryStill(appConfig.theme.reducedMotion);
 
   // Composition root: inputs exist at once (on-screen + computer keyboard); real MIDI joins when the browser allows it.
-  const { audio, inputs } = createSoundAndInput(keyboardHost, { waitForSound: true });
+  const { audio, inputs, midiLog } = createSoundAndInput(keyboardHost, { waitForSound: true });
   // Autoplay (ft_Y_09, dev only) plays with a player and pieces that live in memory only: nothing real is read or written.
   const autoplay = import.meta.env.DEV ? appConfig.flags.autoplay : null;
   const store = autoplay ? new MemoryStore() : (await chooseStore()).store;
@@ -114,6 +116,29 @@ async function startGame(): Promise<void> {
   // Drafts: on in a dev server (not `npm run start`), and in `npm run start` only when the admin page turned them on.
   const admin = createAdminAccess(store);
   const adminSettings = await admin.settings();
+  // the MIDI timing log (ft_Y_27 rule 1): recorded only when switched on on the timing page; each piece played is saved as it ends
+  const timing = createTimingStore(store);
+  if (!autoplay && (await timing.logOn())) midiLog.enable();
+  // a session is one pass: saved when the piece is completed (it may loop on) and when its screen closes
+  let label = '';
+  const saveSession = () => {
+    const session = midiLog.end();
+    // a pass left before a key was played leaves nothing to read
+    if (session && session.rows.length > 0) void timing.saveSession(session).catch(() => undefined);
+  };
+  const timingLog: PlayTimingLog = {
+    begin: (name) => {
+      label = name;
+      midiLog.begin(name);
+    },
+    judged: (event) => {
+      midiLog.judged(event);
+      if (event.type !== 'PieceCompleted') return;
+      saveSession();
+      midiLog.begin(label);
+    },
+    end: saveSession,
+  };
   // the piano this computer plays (ft_0_07.AC3, AC4): full unless the admin pages chose light or the keyboard; no sample loads before this
   void audio.piano.setSound(adminSettings.pianoSound);
   const showDrafts = appConfig.flags.showDraftContent || (import.meta.env.DEV && (await admin.drafts()));
@@ -147,7 +172,7 @@ async function startGame(): Promise<void> {
   const context: GameContext = {
     leave: () => leaveGame(browserLeaving()),
     lessonPreview,
-    keyboard: inputs.keyboard, lights: inputs.lights, microphone: inputs.microphone, midi: null, audio, profiles, flags: { actors, editor, learn, demo, staffDemo, sky, devTools: import.meta.env.DEV, autoplay: autoplay !== null, draftsShown: appConfig.flags.showDraftContent, pageBase: window.location.href, intro: appConfig.flags.intro }, pieces, songs, ownPieces, ownSongs, files: browserTextFiles, savesPersist: persistent, saveSign: new SaveSign(), admin, profileLocks, powerUsers, powerLock, castDefaults: createCastDefaults(store), teacher: createTeacherDesk(store), adminSettings, connectedLights: () => (context.midi === null || inputs.keyboardProfile().id === 'unknown' ? undefined : inputs.keyboardProfile().lightsKeys),
+    keyboard: inputs.keyboard, lights: inputs.lights, microphone: inputs.microphone, midi: null, audio, profiles, flags: { actors, editor, learn, demo, staffDemo, sky, devTools: import.meta.env.DEV, autoplay: autoplay !== null, draftsShown: appConfig.flags.showDraftContent, pageBase: window.location.href, intro: appConfig.flags.intro }, pieces, songs, ownPieces, ownSongs, files: browserTextFiles, savesPersist: persistent, saveSign: new SaveSign(), admin, profileLocks, powerUsers, powerLock, castDefaults: createCastDefaults(store), teacher: createTeacherDesk(store), adminSettings, timingLog, connectedLights: () => (context.midi === null || inputs.keyboardProfile().id === 'unknown' ? undefined : inputs.keyboardProfile().lightsKeys),
     keyboardSwitch: {
       shown: () => keyboardHost.style.display !== 'none',
       toggle: () => toggleKeyboard(),
