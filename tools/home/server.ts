@@ -166,7 +166,8 @@ export class HomeServer {
 
   private async open(): Promise<void> {
     if (this.port) return;
-    const server = createServer((req, res) => void this.onHome(req, res));
+    // the answer to an error is itself a call on a connection that may be gone: never an unhandled rejection
+    const server = createServer((req, res) => void this.onHome(req, res).catch(() => res.destroy()));
     await new Promise<void>((resolve, reject) => {
       server.once('error', reject);
       server.listen(this.options.homePort, this.options.listenHost ?? '0.0.0.0', () => resolve());

@@ -114,6 +114,11 @@ describe('the photo import server (ft_Y_04.AC17)', () => {
     expect(await ask(handler, request('GET', `${PHOTO_API}/own-sheet/map`))).toMatchObject({ body: { ok: false } });
   });
 
+  it('answers 500 when a file cannot be read, instead of ending the server with an unhandled rejection', async () => {
+    const handler = photoHandler(fakeServer({ readFile: () => { throw new Error('EPERM: the file is held by another program'); } }).server);
+    expect(await ask(handler, request('GET', `${PHOTO_API}/own-x/map`))).toMatchObject({ status: 500, body: { ok: false } });
+  });
+
   it('ft_Y_04.AC17 says when the staves do not split evenly into systems', async () => {
     const { server } = fakeServer({ read: () => Promise.resolve({ ok: true, imported: { id: 'own-s', piece: { hands: 'both' } as never, file: '{}', fileName: 'f', problems: [], warnings: [] }, lines: [], saved: 's', stavesUneven: true }) });
     expect(await ask(photoHandler(server), request('POST', `${PHOTO_API}?name=a.jpg`, Buffer.from([1])))).toMatchObject({ body: { ok: true, stavesUneven: true } });
