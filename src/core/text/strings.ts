@@ -1711,7 +1711,7 @@ export const strings = {
   'home.desk.off': 'The desk on the laptop changes no coins: finishing a coin list and paying a cash-in stay on the phones.',
   'home.desk.on': 'The desk on the laptop changes coins too.',
   'home.desk.let': 'Let the desk change coins',
-  'home.desk.let.ask': 'Let the desk on the laptop change coins too? Someone who knows their way around the laptop could then give themselves coins unseen.',
+  'home.desk.let.ask': 'Let the desk on the laptop change coins too? Your child, at this laptop, could then give themselves coins without you seeing it.',
   'home.desk.stop': 'Stop coins on the desk',
   'home.desk.stop.ask': 'Stop the desk changing coins? Coins then change only on the phones.',
   'home.cashIn.paid': 'Mark paid',

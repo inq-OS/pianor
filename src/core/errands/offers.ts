@@ -39,9 +39,11 @@ export function setOffer(book: ErrandBook, offer: Offer): Step {
   const parsed = offerSchema.safeParse(offer);
   if (!parsed.success) return refuse('bad-value');
   if (!book.players.some((p) => p.id === offer.player)) return refuse('no-player');
-  const others = book.offers.filter((o) => !(o.player === offer.player && o.deliverer === offer.deliverer));
+  const was = book.offers.find((o) => o.player === offer.player && o.deliverer === offer.deliverer);
+  const others = book.offers.filter((o) => o !== was);
   if (others.length >= 64) return refuse('full');
-  return done({ ...book, offers: [...others, parsed.data] });
+  // a change keeps the stamp of the power user who made the offer (ft_Y_17.AC28)
+  return done({ ...book, offers: [...others, was?.by ? { ...parsed.data, by: was.by } : parsed.data] });
 }
 
 /** The parent takes a deliverer back from a player. */

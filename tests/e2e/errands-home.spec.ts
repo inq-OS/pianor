@@ -633,7 +633,7 @@ test.describe('the errand manager of a power user (ft_Y_17, ft_Y_20)', () => {
     await mine.goto(`http://${PHONE_HOST}:${shown.status!.homePort}/?lang=en#k=${shown.key!}`);
     await mine.getByRole('button', { name: 'Dee' }).click();
     await mine.getByRole('button', { name: 'Let the desk change coins' }).click();
-    await expect(mine.getByText('could then give themselves coins unseen', { exact: false })).toBeVisible();
+    await expect(mine.getByText('could then give themselves coins without you seeing it', { exact: false })).toBeVisible();
     await mine.getByRole('button', { name: 'Yes' }).click();
     await expect(mine.getByText('The desk on the laptop changes coins too.')).toBeVisible();
     await expect.poll(async () => (await read())?.desk).toMatch(/^[0-9a-f]{64}$/u);

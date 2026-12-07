@@ -60,7 +60,7 @@ All AX-3 provisional until built and tried.
 - **ft_Y_17.AC25** The parent offers a deliverer to a player with errands as its price; pressed while quiet, the telephone opens a bubble of the deliverers offered (head, treat, name); one called puts its errands in the backpack as a list whose prize is its treat, and is used.
 - **ft_Y_17.AC26** A deliverer's list on a clock shows the time left on the sheet and the parent's page, then each grace period; when it is up it closes by itself if the parent set auto-reject, else it waits for the parent; a list whose every line is ticked never lapses.
 - **ft_Y_17.AC27** Errands here on the errand manager opens the parent's page at the desk on the game's own port, with no key made, and every control of the phone works there; coins change there only once a phone with the coin check lets the desk (asked first, taken back the same way), and Unpair all takes that back with the record (d345).
-- **ft_Y_17.AC28** An errand or an offer is stamped with the power user who set it, from their phone or the desk; a change keeps the stamp; the page shows an item another power user set with their name and a blue edge (d345).
+- **ft_Y_17.AC28** An errand or an offer is stamped with the power user who set it, from their phone or the desk; a change keeps the stamp (an offer's too); the page shows an item another power user set with their name and a blue edge (d345).
 - **ft_Y_17.AC8** [human] On the real laptop and an Android phone on the home Wi-Fi: one list sent, ticked, sent back, confirmed and cashed in.
 
 ## Plan

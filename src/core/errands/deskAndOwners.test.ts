@@ -28,6 +28,9 @@ describe('errands from home: who set an item (ft_Y_17.AC28)', () => {
 
   it('ft_Y_17.AC28 a deliverer offered by one power user brings errands stamped as theirs', () => {
     let book = ok(setOffer(base, { player: 'p1', deliverer: 'pizza-courier', errands: [{ words: 'Hoover' }], by: dad }));
+    // changed by the other power user, the offer keeps the stamp of the one who made it
+    book = ok(setOffer(book, { player: 'p1', deliverer: 'pizza-courier', errands: [{ words: 'Hoover the hall' }], by: mum }));
+    expect(book.offers[0]!.by).toEqual(dad);
     book = ok(callDeliverer(book, 'p1', 'pizza-courier', 'l9', T0));
     expect(openListOf(book, 'p1')!.errands[0]!.by).toEqual(dad);
   });
