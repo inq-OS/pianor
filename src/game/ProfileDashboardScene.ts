@@ -43,7 +43,7 @@ import { errandCues } from '../core/sound/effects';
 import { boardNotices, boardOn, studentBoard, type StudentBoard } from '../core/errands/board';
 import { applySchedules, dueSchedules, repeatId, todayOf } from '../core/errands/schedules';
 import { clipToWidth } from '../core/text/clip';
-import { clockFace, dayMark, deskCloseUpPicture, repeatDot } from './ui/pixel/deskArt';
+import { clockFace, dayMark, deskCloseUpPicture, repeatTile } from './ui/pixel/deskArt';
 import { deskBoardLayout, NOTICES, type DeskBoardLayout } from '../core/layout/deskBoard';
 import { weekWanted, withWeek } from '../core/errands/week';
 import { waitingAsks, withPieceChoices } from '../core/errands/lessons';
@@ -1470,10 +1470,10 @@ export class ProfileDashboardScene extends PixelScene {
     (board.open ?? []).forEach((e, i) => {
       const cell = l.errands[i];
       if (!cell) return;
+      if (e.colour !== undefined) centred(cell.picture, repeatTile(e.colour, cell.picture.w * ART_DETAIL + 6), `desk:colour:${i}:${e.colour}`);
       centred(cell.picture, e.picture === 'snippet' ? snippetPicture() : (ERRAND_PICTURES[e.picture as ErrandId] ?? ERRAND_PICTURES.other)(), `desk:errand:${i}`);
       if (e.snippet && e.progress) this.deskGoal(e.snippet, e.progress, cell.goal, i);
       centred(cell.box, paintedTickBox(state[e.state] ?? 'open'), `desk:box:${i}:${e.state}`);
-      if (e.colour !== undefined) this.fineImage((cell.picture.x - 5) * ART_DETAIL, (cell.picture.y + 4) * ART_DETAIL, repeatDot(e.colour)).setName(`desk:colour:${i}:${e.colour}`);
     });
     // the clock with the day's repeating errands on its dial (ft_Y_17.AC31), its quarters numbered; the level beside it
     centred(l.clock, clockFace(l.clock.w * ART_DETAIL, board.clock.minute, board.marks), `desk:clock:${board.marks.map((m) => `${m.minute}${m.done ? '+' : '-'}${m.colour}`).join(',')}`);
@@ -1624,8 +1624,8 @@ export class ProfileDashboardScene extends PixelScene {
         this.label(indent + 6, top + 3, words, C.ink, { maxWidth: room - 6, shadow: false });
         return [this.tickRow(list.id, e.id, step.id, step, words, indent, top, x + w - SHEET.pad - indent)];
       }
-      // an errand of a repeating list has its list's colour in the margin, as its mark on the desk's clock (ft_Y_17.AC31)
-      if (e.colour !== undefined) this.fineImage((x + 1) * ART_DETAIL, (top + 4) * ART_DETAIL, repeatDot(e.colour)).setName(`errandColour:${e.id}:${e.colour}`);
+      // an errand of a repeating list has its list's colour as a square behind its picture, as its mark on the desk's clock (ft_Y_17.AC31)
+      if (e.colour !== undefined) this.fineImage((x + SHEET.pad) * ART_DETAIL - 2, top * ART_DETAIL - 2, repeatTile(e.colour, SHEET.picture * ART_DETAIL + 4)).setName(`errandColour:${e.id}:${e.colour}`);
       // its painted picture in the picture's cell (24 fine pixels in 26), or the cell left empty: a picture is attached or not
       if (e.picture) {
         const picture = e.picture === 'snippet' ? snippetPicture() : (ERRAND_PICTURES[e.picture] ?? ERRAND_PICTURES.other)();

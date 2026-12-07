@@ -148,20 +148,23 @@ button.piece.tap .chev { font-size: 16px; }
 svg.qr { display: block; width: 100%; max-width: 18rem; margin: 0.5rem auto; }
 p.me { margin-top: -0.5rem; font-weight: 600; }
 
-/* a repeating list's colour (ft_Y_17.AC31): the same dot the student sees on the desk's clock and by its errands */
-.swatch {
-  display: inline-block;
+/* a repeating list's colour (ft_Y_17.AC31): the square the student sees behind each errand's picture it brings */
+.tile {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   flex: none;
-  width: 0.9rem;
-  height: 0.9rem;
-  border: 2px solid;
-  border-radius: 50%;
+  min-width: 44px;
+  height: 44px;
+  border: 3px solid;
+  border-radius: 3px;
+  box-sizing: border-box;
 }
-
-/* the game's REPEAT_PAINT, light and dark (palette.ts); a test holds them equal */
-.swatch.c0 { background: #d7263d; border-color: #8e1830; }
-.swatch.c1 { background: #2b6cff; border-color: #1a47b8; }
-.swatch.c2 { background: #7b4fd6; border-color: #4b2a8c; }
-.swatch.c3 { background: #37c6b6; border-color: #1f8f8a; }
-.swatch.c4 { background: #f2862e; border-color: #b3501b; }
-.swatch.c5 { background: #3fb55a; border-color: #1f7a3f; }
+.tile .pic { width: 38px; height: 38px; }
+/* the game's REPEAT_PAINT, its colour round a pale tint (palette.ts); a test holds them equal */
+.tile.c0 { background: #ff6b6b; border-color: #d7263d; }
+.tile.c1 { background: #7aa5ff; border-color: #2b6cff; }
+.tile.c2 { background: #b795ff; border-color: #7b4fd6; }
+.tile.c3 { background: #37c6b6; border-color: #37c6b6; }
+.tile.c4 { background: #ffbe73; border-color: #f2862e; }
+.tile.c5 { background: #9be36a; border-color: #3fb55a; }
