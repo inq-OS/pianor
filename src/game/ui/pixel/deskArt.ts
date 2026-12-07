@@ -570,14 +570,16 @@ export interface DialMark {
   readonly colour: number;
 }
 
-/** The dot of a repeating list's colour by each errand it brought (ft_Y_17.AC31), `size` fine pixels across: as on the clock. */
-export function repeatDot(colour: number, size = 8): Bitmap {
+/**
+ * The square behind the picture of an errand a repeating list brought (ft_Y_17.AC31), `size` fine pixels across: a pale tint
+ * of the list's colour, framed in that colour (as its mark on the clock) and a dark edge, so the picture stays easy to read.
+ */
+export function repeatTile(colour: number, size: number): Bitmap {
   const out = createBitmap(size, size);
-  const [light, dark] = REPEAT_PAINT[colour] ?? REPEAT_PAINT[0]!;
-  const c = (size - 1) / 2;
+  const [main, dark, tint] = REPEAT_PAINT[colour] ?? REPEAT_PAINT[0]!;
   for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
-    const r = Math.hypot(x - c, y - c);
-    if (r <= size / 2) out.pixels[y * size + x] = r > size / 2 - 1.2 ? dark : light;
+    const edge = Math.min(x, y, size - 1 - x, size - 1 - y);
+    out.pixels[y * size + x] = edge === 0 ? dark : edge < 3 ? main : tint;
   }
   return out;
 }

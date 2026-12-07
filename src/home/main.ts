@@ -477,8 +477,8 @@ function openList(book: ErrandBook, list: ErrandList): HTMLElement {
       return h('div', { class: tag ? 'item theirs' : 'item' },
         h('div', { class: 'errand' },
           box(shown, pending !== null && pending.kind !== 'rule'),
-          e.colour !== undefined && swatch(e.colour),
-          e.picture ? pic(e.picture) : null,
+          // an errand of a repeating list: its picture on a square of the list's colour, as the student sees it (ft_Y_17.AC31)
+          e.colour !== undefined ? tile(e.colour, e.picture ? pic(e.picture) : null) : e.picture ? pic(e.picture) : null,
           h('span', { class: 'words' }, e.words),
           tag,
           snippetText(e),
@@ -862,9 +862,9 @@ function offersSection(book: ErrandBook, player: string): HTMLElement {
     }));
 }
 
-/** A repeating list's colour (ft_Y_17.AC31), as the student sees it on the desk's clock and by the errands it brings. */
-function swatch(colour: number): HTMLElement {
-  return h('span', { class: `swatch c${colour}`, 'aria-hidden': 'true' });
+/** A repeating list's colour (ft_Y_17.AC31) as a square, with an errand's picture on it: as the student sees it on the sheet. */
+function tile(colour: number, picture: HTMLElement | null = null): HTMLElement {
+  return h('span', { class: `tile c${colour}`, 'aria-hidden': 'true' }, picture);
 }
 
 /** hh:mm of a minute of the day. */
@@ -949,7 +949,7 @@ function repeatSection(book: ErrandBook, player: string): HTMLElement {
       const asking = state.pending?.kind === 'unrepeat' && state.pending.saved === s.id;
       const tag = theirs(s.by);
       return h('div', { class: tag ? 'card theirs' : 'card' },
-        h('div', { class: 'row' }, s.colour !== undefined && swatch(s.colour), h('span', { class: 'grow what' }, `⏰ ${hhmm(s.at)} · ${daysText(s.days)}`), pic(s.carrier.kind === 'kiur' ? 'kiur' : s.carrier.id), pic(prizePicture(s.prize)), tag,
+        h('div', { class: 'row' }, s.colour !== undefined && tile(s.colour), h('span', { class: 'grow what' }, `⏰ ${hhmm(s.at)} · ${daysText(s.days)}`), pic(s.carrier.kind === 'kiur' ? 'kiur' : s.carrier.id), pic(prizePicture(s.prize)), tag,
           s.last === today && h('span', { class: 'done' }, t('home.repeat.sentToday'))),
         h('p', { class: 'note' }, s.errands.map((e) => e.words).join(' · ')),
         !asking && h('div', { class: 'bar' },

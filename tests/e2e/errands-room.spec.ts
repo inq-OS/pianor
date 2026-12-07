@@ -401,7 +401,7 @@ test.describe('errands from home in the room (ft_Y_17)', () => {
     expectNoErrors(errors);
   });
 
-  test("ft_Y_17.AC30 ft_Y_17.AC31 a list set to repeat comes by telephone once its time has come, and the desk's clock marks it sent in the colour its errand has on the sheet", async ({ page }) => {
+  test("ft_Y_17.AC30 ft_Y_17.AC31 a list set to repeat comes by telephone once its time has come, and the desk's clock marks it sent in the colour of the square behind its errand's picture", async ({ page }) => {
     const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
     await clickButton(page, 'profiles', 0);
     await waitForScene(page, 'profile');
@@ -416,7 +416,7 @@ test.describe('errands from home in the room (ft_Y_17)', () => {
       const done = await teacher.home.change((book: Book) => ({ ok: true, book: {
         ...book, players: [...book.players.filter((p) => p.id !== player).slice(-8), { id: player, name: 'A' }],
         lists: book.lists.filter((l) => l.player !== player),
-        schedules: [...(book.schedules ?? []).filter((r) => r.player !== player), ...(on ? [{ id: `s-${Date.now().toString(16)}`, player, errands: [{ words: 'Make the bed' }], carrier: { kind: 'kiur' }, prize: { kind: 'none' }, at, days: [0, 1, 2, 3, 4, 5, 6], colour: 2 }] : [])],
+        schedules: [...(book.schedules ?? []).filter((r) => r.player !== player), ...(on ? [{ id: `s-${Date.now().toString(16)}`, player, errands: [{ picture: 'bed', words: 'Make the bed' }], carrier: { kind: 'kiur' }, prize: { kind: 'none' }, at, days: [0, 1, 2, 3, 4, 5, 6], colour: 2 }] : [])],
       } }));
       if (!done.ok) throw new Error(`the book was not written: ${done.why}`);
       return at;
@@ -436,10 +436,12 @@ test.describe('errands from home in the room (ft_Y_17)', () => {
     await clickButton(page, 'profile', await sceneButton(page, 'profile', 'The telephone rings: a call from home'));
     // answered, the desk opens with the clock: today's list, sent, is a green dot at its time
     await expect.poll(async () => (await desk()).closeUp?.marks).toEqual([{ minute: at, done: true, colour: 2 }]);
-    // the errand it brought has the list's colour beside it on the sheet, as the clock's dot has
+    // the errand it brought has its picture on a square of the list's colour on the sheet and the desk, as the clock's mark has
     const named = (name: string) => page.evaluate((name) => (window.__game.scene.getScene('profile') as unknown as { root: { getByName(n: string): unknown } }).root.getByName(name) !== null, name);
     await expect.poll(() => named('errandColour:e1:2')).toBe(true);
     expect(await named('desk:colour:0:2')).toBe(true);
+    await letGameRun(page, 5, 200);
+    await page.screenshot({ path: 'test-results/errands-sheet-colour.png' });
     await page.keyboard.press('Escape');
     await letGameRun(page, 5, 200);
     await page.screenshot({ path: 'test-results/errands-desk-clock.png' });

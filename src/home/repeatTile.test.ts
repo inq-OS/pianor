@@ -4,10 +4,10 @@ import { REPEAT_COLOURS } from '../core/errands/errands';
 import { PALETTE, REPEAT_PAINT } from '../game/ui/pixel/palette';
 
 describe("a repeating list's colour on the parent's page (ft_Y_17.AC31)", () => {
-  it('ft_Y_17.AC31 the page paints each colour as the game does, light inside and dark round it', () => {
+  it('ft_Y_17.AC31 the page paints each colour as the game does, its pale tint inside and the colour round it', () => {
     const css = readFileSync(new URL('./page.css', import.meta.url), 'utf8');
     const hex = (i: number) => `#${PALETTE[i]!.toString(16).padStart(6, '0')}`;
     expect(REPEAT_PAINT).toHaveLength(REPEAT_COLOURS);
-    REPEAT_PAINT.forEach(([light, dark], c) => expect(css).toContain(`.swatch.c${c} { background: ${hex(light)}; border-color: ${hex(dark)}; }`));
+    REPEAT_PAINT.forEach(([main, , tint], c) => expect(css).toContain(`.tile.c${c} { background: ${hex(tint)}; border-color: ${hex(main)}; }`));
   });
 });
