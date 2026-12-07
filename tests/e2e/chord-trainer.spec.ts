@@ -96,27 +96,31 @@ test.describe('chord from its name (ft_1_29)', () => {
     expectNoErrors(errors);
   });
 
-  test('ft_1_29.AC11 a progression step asks two chords, shows the time the change may take, and pays a bonus for a quick change', async ({ page }) => {
+  test('ft_1_29.AC11 a progression step asks two chords, shows the time the change may take as a bar, and pays a bonus for a quick change', async ({ page }) => {
     const errors = await openTrainer(page);
     // White triads, All triads, Triads with a note, Sevenths, then Two chords, slow
     for (let i = 0; i < 4; i++) await clickButton(page, SCENE, await sceneButton(page, SCENE, 'Step: which chords come'));
     await expect.poll(() => stepLabel(page)).toBe('Two chords, slow');
     const pair = () => page.evaluate((key) => (window.__game.scene.getScene(key) as unknown as { round: { pair(): { first: { name: string; pitchClasses: number[] }; second: { name: string; pitchClasses: number[] }; phase: number } | null } }).round.pair(), SCENE);
-    const shown = () => page.evaluate((key) => (window.__game.scene.getScene(key) as unknown as { transitionShown: string[] | null }).transitionShown, SCENE);
+    const bar = () => page.evaluate((key) => (window.__game.scene.getScene(key) as unknown as { timerBar: { state: string; fraction: number } | null }).timerBar, SCENE);
     const first = (await pair())!;
     expect(first.phase).toBe(0);
-    expect(await shown()).toEqual(['4.0']); // the time a change may take, in seconds
+    expect(await bar()).toEqual({ state: 'idle', fraction: 0 }); // the empty track: the time a change may take
     const texts = await sceneTexts(page, SCENE);
     expect(texts).toContain(first.first.name);
     expect(texts).toContain(first.second.name);
     const before = await totalXp(page);
     await holdTogether(page, first.first.pitchClasses.map((pc) => 60 + pc));
     await expect.poll(async () => (await pair())?.phase).toBe(1);
+    // the bar runs from the first chord being complete
+    await expect.poll(async () => (await bar())?.state).toBe('running');
     await holdTogether(page, first.second.pitchClasses.map((pc) => 60 + pc));
     await expect.poll(() => state(page)).toMatchObject({ solved: 2, lives: 3 });
     // two new white triads, 1 XP each, and 1 XP for a change inside 4 s
     await expect.poll(() => totalXp(page)).toBe(before + 3);
-    expect((await shown())!.slice(1)).toEqual(['✓', '+1']);
+    expect(await bar()).toMatchObject({ state: 'in' }); // the bar stays at the time the change took, gold
+    expect((await bar())!.fraction).toBeGreaterThan(0);
+    expect((await bar())!.fraction).toBeLessThan(1);
     expect((await pair())!.phase).toBe(0);
     expectNoErrors(errors);
   });
