@@ -1,9 +1,9 @@
-// Covers ft_Y_17.AC1, ft_Y_17.AC9, ft_Y_17.AC13, ft_Y_17.AC14, ft_Y_17.AC15, ft_Y_18.AC3, ft_Y_18.AC4, ft_Y_18.AC6, ft_Y_19.AC1, ft_Y_19.AC2, ft_Y_19.AC3, ft_Y_19.AC4, ft_Y_19.AC5, ft_Y_20.AC6, ft_1_50.AC10.
+// Covers ft_Y_17.AC1, ft_Y_17.AC9, ft_Y_17.AC13, ft_Y_17.AC14, ft_Y_17.AC15, ft_Y_18.AC3, ft_Y_18.AC4, ft_Y_18.AC6, ft_Y_19.AC1, ft_Y_19.AC2, ft_Y_19.AC3, ft_Y_19.AC4, ft_Y_19.AC5, ft_Y_20.AC6, ft_1_50.AC10, ft_Y_27.AC7.
 import { readFileSync } from 'node:fs';
 import { encode as encodeJpeg } from 'jpeg-js';
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { clickButton, clickToolbar, expectNoErrors, openGame, pickUnderGear, profileButton, sceneButton, sceneTexts, waitForScene } from './helpers';
+import { buttonPoint, clickButton, clickToolbar, expectNoErrors, openGame, pickUnderGear, profileButton, sceneButton, sceneTexts, waitForScene } from './helpers';
 
 /** Makes the active player a power user (d317): their own password `kodu`, and the admin's mark. */
 async function makePowerUser(page: Page): Promise<void> {
@@ -60,6 +60,19 @@ test.describe('the errand manager of a power user (ft_Y_17, ft_Y_20)', () => {
     await page.evaluate(() => window.__game.scene.start('adminCast', { from: 'teacherHome', room: true }));
     await waitForScene(page, 'profiles');
     expect(await page.evaluate(() => window.__game.scene.getScenes(true).some((s) => s.sys.settings.key === 'adminCast'))).toBe(false);
+    expectNoErrors(errors);
+  });
+
+  test('ft_Y_27.AC7 a power user opens the timing lab from the errand manager', async ({ page }) => {
+    const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
+    await openErrands(page);
+    // the page draws its buttons once the helper's status has come
+    await expect.poll(() => sceneButton(page, 'teacherHome', 'Timing lab')).toBeGreaterThanOrEqual(0);
+    // the page leaves the game: a plain click, with no wait for the game's next frames
+    const point = await buttonPoint(page, 'teacherHome', await sceneButton(page, 'teacherHome', 'Timing lab'));
+    await page.mouse.click(point.x, point.y);
+    await page.waitForURL(/timing\.html/);
+    await expect(page.getByRole('heading', { name: 'Timing lab' })).toBeVisible();
     expectNoErrors(errors);
   });
 

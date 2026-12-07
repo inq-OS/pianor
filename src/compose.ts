@@ -7,6 +7,7 @@ import { monitorKeyboard } from './io/audio/monitor';
 import { RoutedPiano } from './io/audio/RoutedPiano';
 import { createKeyboardInputs } from './io/createInputs';
 import { KeyboardPiano } from './io/midi/KeyboardPiano';
+import { MidiTimingLog } from './core/timing/midiLog';
 
 export interface SoundAndInputOptions {
   /** Load no piano samples until `audio.piano.setSound` gives this computer's sound (the game, from its admin settings). */
@@ -22,9 +23,14 @@ export function createSoundAndInput(keyboardHost: HTMLElement, options: SoundAnd
   const system = createAudio({ baseUrl: `${import.meta.env.BASE_URL}audio/salamander/`, deferLoad: true, fireUrl: `${import.meta.env.BASE_URL}audio/ambience/fireplace.mp3`, tunes: tunesFileSchema.parse(tunesJson).tunes });
   system.unlock(window);
   const { clock } = system;
+  // the MIDI timing log (ft_Y_27): off until the game reads the admin setting; off, a message costs one test
+  const midiLog = new MidiTimingLog();
   const inputs = createKeyboardInputs({
     virtual: appConfig.flags.virtualDevice, parent: keyboardHost, keyTarget: window,
     now: () => clock.fromDomTime(performance.now()), toSongTimeMs: (t) => clock.fromDomTime(t),
+    onRawMidi: (data, stampMs) => {
+      if (midiLog.on) midiLog.midi(data[0] ?? 0, data[1] ?? 0, data[2] ?? 0, stampMs, performance.now(), clock.fromDomTime(stampMs));
+    },
     // an acoustic piano (ft_Y_25): heard through the microphone into the game's own audio context, on its clock
     microphone: { open: (onSamples) => openBrowserMicrophone(system.context, onSamples), sampleRate: system.context.sampleRate },
   });
@@ -36,5 +42,5 @@ export function createSoundAndInput(keyboardHost: HTMLElement, options: SoundAnd
   });
   const audio = { ...system, piano, samples: system.piano };
   monitorKeyboard(inputs.keyboard, audio.piano, { monitorMidi: appConfig.flags.monitorMidi });
-  return { audio, inputs };
+  return { audio, inputs, midiLog };
 }

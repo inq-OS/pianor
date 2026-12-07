@@ -47,6 +47,8 @@ export interface CreateInputsOptions {
   now?: () => number;
   /** Maps real MIDI timestamps (DOM clock) onto song time. Defaults to the identity. */
   toSongTimeMs?: (domTimeStampMs: number) => number;
+  /** Every raw MIDI message with the browser's stamp (DOM clock), for the MIDI timing log (ft_Y_27). */
+  onRawMidi?: (data: Uint8Array, stampMs: number) => void;
   /** How to open a microphone, and its sample rate, for an acoustic piano (ft_Y_25); none without it. */
   microphone?: { open: OpenCapture; sampleRate: number };
 }
@@ -84,6 +86,7 @@ export function createKeyboardInputs(options: CreateInputsOptions): KeyboardInpu
     ...(virtualDevice ? { requestAccess: () => Promise.resolve(virtualDevice.access) } : {}),
     ...(options.toSongTimeMs ? { toSongTimeMs: options.toSongTimeMs } : {}),
     preferName: KNOWN_KEYBOARD_NAME,
+    ...(options.onRawMidi ? { onRaw: options.onRawMidi } : {}),
   }).then((midi) => {
     inputs.midi = midi;
     inputs.keyboardOutput = () => midi.output();

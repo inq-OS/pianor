@@ -49,7 +49,7 @@ export default tseslint.config(
           PRIVATE,
           { group: ['phaser', 'phaser/*'], message: 'src/core must not import Phaser.' },
           { group: ['**/io/**', '**/game/**', '**/tools/**'], message: 'src/core must not import io, game or tools.' },
-          { regex: String.raw`^(\.\./)+(dev|spike)(/|$)`, message: 'src/core must not import the dev pages or the spike page.' },
+          { regex: String.raw`^(\.\./)+(dev|spike|timing)(/|$)`, message: 'src/core must not import the dev pages, the spike page or the timing lab.' },
           { group: ['node:*', 'fs', 'path'], message: 'src/core is pure: no Node APIs. File access belongs in tools/ (the piece CLIs) or src/io.' },
           { regex: String.raw`^(\.\./)+(appConfig|config|compose|profileSetup|main)$`, message: 'src/core gets its settings as arguments, never from the composition root (src/*.ts).' },
         ],
@@ -90,7 +90,7 @@ export default tseslint.config(
         patterns: [
           PRIVATE,
           { group: ['**/io/midi/**', '**/io/audio/**', '**/io/storage/**', '**/io/mock/**', '**/io/files/**'], message: 'src/game may import io interfaces only, not implementations.' },
-          { regex: String.raw`^(\.\./)+(dev|spike)(/|$)`, message: 'src/game must not import the dev pages or the spike page: they build on the game, not the other way.' },
+          { regex: String.raw`^(\.\./)+(dev|spike|timing)(/|$)`, message: 'src/game must not import the dev pages, the spike page or the timing lab: they build on the game, not the other way.' },
           { regex: String.raw`^(\.\./)+(appConfig|config|compose|profileSetup|main)$`, message: 'src/game gets page settings and pieces from GameContext, never from the composition root (src/*.ts).' },
         ],
       }],
@@ -104,7 +104,7 @@ export default tseslint.config(
         patterns: [
           PRIVATE,
           { group: ['phaser', 'phaser/*'], message: 'src/io must not import Phaser.' },
-          { regex: String.raw`^(\.\./)+(game|dev|spike|tools)(/|$)`, message: 'src/io must not import game, dev, spike or tools: put what both need in src/core or in an io interface.' },
+          { regex: String.raw`^(\.\./)+(game|dev|spike|timing|tools)(/|$)`, message: 'src/io must not import game, dev, spike, timing or tools: put what both need in src/core or in an io interface.' },
           { regex: String.raw`^(\.\./)+(appConfig|compose|profileSetup|main)$`, message: 'src/io gets its settings as arguments from the composition root, never by importing it.' },
         ],
       }],
