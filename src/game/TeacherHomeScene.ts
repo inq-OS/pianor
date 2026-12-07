@@ -32,8 +32,9 @@ const BUTTON = { margin: 12, h: REGISTER.row - 2 } as const;
 /**
  * The errand manager (ft_Y_17 step 3, AC1): the helper's switch, a pairing code drawn as a QR code for the parent's phone,
  * and the parent's page opened here too. It belongs to a power user and opens only after their own password (ft_Y_20.AC6,
- * d317), so the port on the home network is never turned on by a player without one (AC9); a new code unpairs every phone,
- * so it is asked first. Written in her register (d145). The players are told to the book as the page opens, so the parent can pick one.
+ * d317), so the port on the home network is never turned on by a player without one (AC9). Pair my phone pairs one more
+ * phone for the power user at the screen and unpairs nobody (ft_Y_17.AC20, SEC-09); the right page lists the paired phones,
+ * each unpaired alone, or all of them, asked first. Written in her register (d145). The players are told to the book as the page opens, so the parent can pick one.
  */
 export class TeacherHomeScene extends TeacherPage {
   protected override keepsToolbar = true;
@@ -44,8 +45,8 @@ export class TeacherHomeScene extends TeacherPage {
   /** The security log since the last look, read once as the screen opens (SEC-15). */
   private look: { refused: number; paired: number } | null = null;
   private key: string | null = null;
-  /** The new code waits for the teacher's yes (it unpairs every phone). */
-  private askingCode = false;
+  /** An unpairing that waits for the power user's yes: one phone (its id and how it is named) or every phone. */
+  private asking: { readonly id: string; readonly label: string } | 'all' | null = null;
   /** The telephone's ring is being set (ft_Y_17.AC18): its buttons take the page's lines instead of the helper's notes. */
   private ringOpen = false;
   private fetched = false;
@@ -65,7 +66,8 @@ export class TeacherHomeScene extends TeacherPage {
     if (data?.back) this.from = data.back;
     this.status = null;
     this.trouble = '';
-    this.askingCode = false;
+    this.asking = null;
+    this.key = null;
     this.fetched = false;
   }
 
@@ -151,8 +153,8 @@ export class TeacherHomeScene extends TeacherPage {
   }
 
   /** What the scene shows, for the tests. */
-  get shown(): { status: HomeStatus | null; key: string | null; askingCode: boolean; code: boolean } {
-    return { status: this.status, key: this.key, askingCode: this.askingCode, code: this.codeDrawn };
+  get shown(): { status: HomeStatus | null; key: string | null; asking: boolean; code: boolean } {
+    return { status: this.status, key: this.key, asking: this.asking !== null, code: this.codeDrawn };
   }
 
   private async setHelper(on: boolean): Promise<void> {
@@ -163,18 +165,42 @@ export class TeacherHomeScene extends TeacherPage {
     this.redraw();
   }
 
-  private async newCode(): Promise<void> {
-    const desk = contextOf(this).teacher;
-    const got = await desk.home.pair();
+  /** A phone for the power user at the screen (the active player, d317); the phones paired before stay paired (SEC-09). */
+  private async pairMine(): Promise<void> {
+    const ctx = contextOf(this);
+    const got = await ctx.teacher.home.pair({ owner: ctx.profiles.profile.id, name: ctx.profiles.profile.name.slice(0, 40) || '?' });
     if (!this.scene.isActive()) return;
-    this.askingCode = false;
     if (got.ok) {
       // kept in this screen's memory only, while it is open (SEC-11): the laptop never keeps the key
       this.key = got.value;
-      const status = await desk.home.status();
+      const status = await ctx.teacher.home.status();
       if (status.ok) this.status = status.value;
-    } else this.trouble = t('admin.failed');
+    } else this.trouble = t(got.why === 'busy' ? 'teacherHome.full' : 'admin.failed');
     this.redraw();
+  }
+
+  /** The unpairing asked for: one phone, or every phone and the coin record. */
+  private async unpair(): Promise<void> {
+    const asking = this.asking;
+    this.asking = null;
+    if (!asking) return;
+    const got = await contextOf(this).teacher.home.unpair(asking === 'all' ? { all: true } : { id: asking.id });
+    if (!this.scene.isActive()) return;
+    if (got.ok) this.status = got.value;
+    else this.trouble = t('admin.failed');
+    if (asking === 'all') this.key = null;
+    this.redraw();
+  }
+
+  /** When a phone was paired, to the minute: two phones of one day are told apart. */
+  private pairedAt(added: number): string {
+    const at = new Date(added);
+    return `${at.toLocaleDateString(language(), { day: 'numeric', month: 'short' })} ${at.toLocaleTimeString(language(), { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })}`;
+  }
+
+  /** A paired phone named whole, for the question to unpair it; one paired before owners has no owner or day. */
+  private phoneLabel(phone: { owner: string; name: string; added: number }): string {
+    return phone.owner ? t('teacherHome.phone.ask', { name: phone.name, day: this.pairedAt(phone.added) }) : t('teacherHome.phone.earlier.ask');
   }
 
   /** The parent's page on this laptop: the home port on the loopback address; the key is handed over, never put in the address (SEC-11). */
@@ -220,8 +246,8 @@ export class TeacherHomeScene extends TeacherPage {
     if (status) this.drawHelper(status, lines, presses);
     // the manager's piece maker (ft_Y_19) needs no helper: it reads sheets on this laptop
     // (with the helper on view it stands under the helper's buttons, above the notes, so a long language's notes never push it off the page)
-    if (!this.askingCode && !status) presses(this.sheetsPress());
-    if (!this.askingCode && !status) presses(this.charactersPress(), this.timingPress());
+    if (!this.asking && !status) presses(this.sheetsPress());
+    if (!this.asking && !status) presses(this.charactersPress(), this.timingPress());
     if (status) this.drawCode(right, status);
   }
 
@@ -263,28 +289,24 @@ export class TeacherHomeScene extends TeacherPage {
     }
     lines(status.on ? t('teacherHome.on') : t('teacherHome.off'), status.on ? C.ink : C.redDark);
     presses({ label: status.on ? t('teacherHome.turnOff') : t('teacherHome.turnOn'), onClick: () => void this.setHelper(!status.on) });
-    if (this.askingCode) {
-      lines(t('teacherHome.newCode.ask'), C.redDark);
-      presses({ label: t('home.yes'), onClick: () => void this.newCode() }, { label: t('home.cancel'), onClick: () => { this.askingCode = false; this.redraw(); } });
-    } else {
-      // a first code unpairs nobody: no question
-      presses({ label: t('teacherHome.newCode'), onClick: () => {
-        if (status.paired) {
-          this.askingCode = true;
-          this.redraw();
-        } else void this.newCode();
-      } });
+    if (this.asking) {
+      const asking = this.asking;
+      lines(asking === 'all' ? t('teacherHome.unpairAll.ask') : t('teacherHome.unpair.ask', { phone: asking.label }), C.redDark);
+      presses({ label: t('home.yes'), onClick: () => void this.unpair() }, { label: t('home.cancel'), onClick: () => { this.asking = null; this.redraw(); } });
+      return;
     }
+    // one more phone for the power user at the screen: nobody is unpaired, so nothing to ask (SEC-09)
+    presses({ label: t('teacherHome.pairMine', { name: contextOf(this).profiles.profile.name }), onClick: () => void this.pairMine() });
     // the manager's piece maker (ft_Y_19) needs no helper: it reads sheets on this laptop
-    if (!this.askingCode) presses(this.sheetsPress());
+    presses(this.sheetsPress());
     // on a line of its own: the right page's pairing code stands beside these lines
-    if (!this.askingCode) presses(this.charactersPress(), this.timingPress());
-    if (!this.askingCode) presses({ label: t('teacherHome.ring.open'), onClick: () => { this.ringOpen = true; this.redraw(); } });
-    // the question takes the note's lines (a long language would run off the page); the notes are drawn small (`HOME_NOTE_ROWS`)
-    if (!this.askingCode) lines(t('teacherHome.plainHttp'), C.umberDark, true);
+    presses(this.charactersPress(), this.timingPress());
+    presses({ label: t('teacherHome.ring.open'), onClick: () => { this.ringOpen = true; this.redraw(); } });
+    // the notes are drawn small (`HOME_NOTE_ROWS`)
+    lines(t('teacherHome.plainHttp'), C.umberDark, true);
     // the security log since the last look (SEC-15): many refused calls mean a device on the network is trying keys
     const look = this.look;
-    if (look && !this.askingCode) lines(t('teacherHome.log', { refused: look.refused, paired: look.paired }), look.refused > 0 ? C.redDark : C.umberDark, true);
+    if (look) lines(t('teacherHome.log', { refused: look.refused, paired: look.paired }), look.refused > 0 ? C.redDark : C.umberDark, true);
   }
 
   private sheetsPress(): { label: string; onClick: () => void } {
@@ -304,31 +326,59 @@ export class TeacherHomeScene extends TeacherPage {
     return { label: t('adminPages.timing'), onClick: () => window.open(new URL('timing.html', contextOf(this).flags.pageBase).href, '_self') };
   }
 
-  /** The right page: the pairing code for the phone, its address under it, and the page opened here. */
+  /**
+   * The right page: the code of a phone just paired (until Done), else the paired phones, each with Unpair, and Unpair all.
+   * The code is shown only while the helper is on; the list always.
+   */
   private drawCode(page: { x: number; w: number }, status: HomeStatus): void {
     let y = this.firstRow;
     const key = this.key;
-    if (!status.on) return;
-    if (!key || !status.paired) {
-      this.ruledText(page, y, status.paired ? t('teacherHome.codeHidden') : t('teacherHome.noCode'), C.umberDark);
+    const press = (x: number, label: string, onClick: () => void, at = y) => {
+      const width = this.textWidth(label) + BUTTON.margin;
+      this.button({ x: x + width / 2, y: at + 3, width, height: BUTTON.h, look: 'ink', inkBox: true, label, labelWidth: width, onClick });
+      return width;
+    };
+    if (key && status.on) {
+      const host = status.addresses[0];
+      if (host) {
+        y += this.ruledText(page, y, t('teacherHome.scan'), C.ink) * REGISTER.row;
+        const url = homeAddress(host, status.homePort, key, language());
+        const code = qrBitmap(url);
+        this.root.add(new PixelImage(this, Math.round(page.x + (page.w - code.width) / 2), y, code));
+        this.codeDrawn = true;
+        y += Math.ceil((code.height + 2) / REGISTER.row) * REGISTER.row;
+        this.label(page.x, y, `${host}:${status.homePort}`, C.ink, { maxWidth: page.w });
+        y += REGISTER.row;
+      } else {
+        y += this.ruledText(page, y, t('teacherHome.noNetwork'), C.redDark) * REGISTER.row;
+      }
+      const opened = press(page.x, t('teacherHome.openHere'), () => this.openHere());
+      press(page.x + opened + 16, t('teacherHome.codeDone'), () => { this.key = null; this.redraw(); });
       return;
     }
-    const host = status.addresses[0];
-    if (host) {
-      y += this.ruledText(page, y, t('teacherHome.scan'), C.ink) * REGISTER.row;
-      const url = homeAddress(host, status.homePort, key, language());
-      const code = qrBitmap(url);
-      this.root.add(new PixelImage(this, Math.round(page.x + (page.w - code.width) / 2), y, code));
-      this.codeDrawn = true;
-      y += Math.ceil((code.height + 2) / REGISTER.row) * REGISTER.row;
-      this.label(page.x, y, `${host}:${status.homePort}`, C.ink, { maxWidth: page.w });
-      y += REGISTER.row;
-    } else {
-      y += this.ruledText(page, y, t('teacherHome.noNetwork'), C.redDark) * REGISTER.row;
+    const phones = status.phones ?? [];
+    y += this.ruledText(page, y, t('teacherHome.phones'), C.ink) * REGISTER.row;
+    if (phones.length === 0) {
+      this.ruledText(page, y, t('teacherHome.noPhones'), C.umberDark);
+      return;
     }
-    const label = t('teacherHome.openHere');
-    const width = this.textWidth(label) + BUTTON.margin;
-    this.button({ x: page.x + width / 2, y: y + 3, width, height: BUTTON.h, look: 'ink', inkBox: true, label, labelWidth: width, onClick: () => this.openHere() });
+    // while an unpairing is asked (its Yes and Cancel on the left page), the phone asked about is red and nothing here is pressed
+    const asked = this.asking;
+    for (const phone of phones) {
+      const unpair = t('teacherHome.unpair');
+      const width = this.textWidth(unpair) + BUTTON.margin;
+
+      const marked = asked === 'all' || (asked !== null && asked.id === phone.id);
+      // on its own ruled line in the room the button leaves: whose it is at the left, when it was paired at the right (smaller where it must be)
+      const color = marked ? C.redDark : C.ink;
+      const name = phone.owner ? phone.name : t('teacherHome.phone.earlier');
+      this.valueLine({ x: page.x, w: page.w - width - 16 }, y, name, color, phone.owner ? this.pairedAt(phone.added) : '', marked ? C.redDark : C.umberDark);
+      if (!asked) press(page.x + page.w - width, unpair, () => { this.asking = { id: phone.id, label: this.phoneLabel(phone) }; this.redraw(); });
+      y += REGISTER.row;
+    }
+    // Unpair all a line below the list, away from the last Unpair (where 8 phones leave room)
+    if (phones.length < 7) y += REGISTER.row;
+    if (!asked) press(page.x, t('teacherHome.unpairAll'), () => { this.asking = 'all'; this.redraw(); });
   }
 
   /** The lock: shuts the power user's tools before their 30 minutes are up and returns to the main menu. */

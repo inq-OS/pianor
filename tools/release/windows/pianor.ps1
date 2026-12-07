@@ -358,7 +358,7 @@ function Read-Home {
 function Test-HomeState($state) {
   if (-not ($state -is [System.Management.Automation.PSCustomObject])) { return $false }
   $names = @($state.PSObject.Properties | ForEach-Object { $_.Name })
-  foreach ($name in $names) { if (@('schemaVersion', 'rev', 'helper', 'keyHash', 'errands') -cnotcontains $name) { return $false } }
+  foreach ($name in $names) { if (@('schemaVersion', 'rev', 'helper', 'keyHash', 'keys', 'errands') -cnotcontains $name) { return $false } }
   $version = Get-Field $state 'schemaVersion'
   if (-not (($version -is [int] -or $version -is [long]) -and $version -eq 1)) { return $false }
   $rev = Get-Field $state 'rev'
@@ -371,8 +371,46 @@ function Test-HomeState($state) {
     $hash = Get-Field $state 'keyHash'
     if (-not ($hash -is [string]) -or $hash -cnotmatch '^[0-9a-f]{64}$') { return $false }
   }
+  # each phone paired since phones had owners (SEC-09): its key hash, the power user it was paired for, and when
+  if ($names -ccontains 'keys') {
+    $keys = Get-Field $state 'keys'
+    if (-not ($keys -is [array]) -or $keys.Count -gt 8) { return $false }
+    foreach ($entry in $keys) { if (-not (Test-PhoneKey $entry)) { return $false } }
+  }
+  if (@(Get-PhoneHashes $state).Count -gt 8) { return $false }
   $errands = Get-Field $state 'errands'
   return (($errands -is [System.Management.Automation.PSCustomObject]) -and (Test-Book $errands))
+}
+
+# One paired phone of the home file (src/core/errands/homeFile.ts phoneKeySchema): exactly hash, owner, name, added.
+function Test-PhoneKey($entry) {
+  if (-not ($entry -is [System.Management.Automation.PSCustomObject])) { return $false }
+  $entryNames = @($entry.PSObject.Properties | ForEach-Object { $_.Name })
+  if ($entryNames.Count -ne 4) { return $false }
+  foreach ($name in $entryNames) { if (@('hash', 'owner', 'name', 'added') -cnotcontains $name) { return $false } }
+  if (-not ($entry.hash -is [string]) -or $entry.hash -cnotmatch '^[0-9a-f]{64}$') { return $false }
+  if (-not ($entry.owner -is [string]) -or $entry.owner.Length -gt 64) { return $false }
+  if (-not ($entry.name -is [string]) -or $entry.name.Length -gt 40) { return $false }
+  return (($entry.added -is [int] -or $entry.added -is [long]) -and $entry.added -ge 0)
+}
+
+# Every paired phone's key hash: the one paired before owners (keyHash), then the others (keys).
+function Get-PhoneHashes($state) {
+  $hashes = @()
+  if ($null -ne $state.PSObject.Properties['keyHash']) { $hashes += [string]$state.keyHash }
+  if ($null -ne $state.PSObject.Properties['keys']) { foreach ($entry in @($state.keys)) { $hashes += [string]$entry.hash } }
+  # each hash goes out on its own: callers gather them with @(...), so none, one and many all come back as an array
+  return $hashes
+}
+
+# The paired phones as the errand manager lists them: an id (the first 16 hex digits of the hash) and whose it is.
+function Get-PairedPhones($state) {
+  $phones = @()
+  if ($null -ne $state.PSObject.Properties['keyHash']) { $phones += [pscustomobject]@{ id = $state.keyHash.Substring(0, 16); owner = ''; name = ''; added = 0 } }
+  if ($null -ne $state.PSObject.Properties['keys']) {
+    foreach ($entry in @($state.keys)) { $phones += [pscustomobject]@{ id = $entry.hash.Substring(0, 16); owner = $entry.owner; name = $entry.name; added = $entry.added } }
+  }
+  return $phones
 }
 
 function Write-Home($state) {
@@ -384,8 +422,8 @@ function Write-Home($state) {
 }
 
 function Get-Status($state) {
-  $paired = $null -ne $state.PSObject.Properties['keyHash']
-  return [pscustomobject]@{ on = [bool]$state.helper.on; paired = $paired; homePort = $HomePort; addresses = (Get-OwnAddresses) }
+  $phones = @(Get-PairedPhones $state)
+  return [pscustomobject]@{ on = [bool]$state.helper.on; paired = ($phones.Count -gt 0); phones = $phones; homePort = $HomePort; addresses = (Get-OwnAddresses) }
 }
 
 # ---- Answers: @{ Code; Type; Body (bytes); Headers }; $null drops the connection ----
@@ -416,7 +454,7 @@ function Get-Field($object, [string]$name) {
 function Test-Words($errand) {
   if (-not ($errand -is [System.Management.Automation.PSCustomObject])) { return $false }
   if (-not ((Test-Text (Get-Field $errand 'words') 60 $false) -and (Test-Text (Get-Field $errand 'line') 120 $true))) { return $false }
-  # an errand's steps (ft_Y_17.AC22): at most 6, each a few words
+  # an errand's steps (ft_Y_17.AC23): at most 6, each a few words
   $steps = Get-Field $errand 'steps'
   if ($null -eq $steps) { return $true }
   if (-not ($steps -is [array]) -or $steps.Count -lt 1 -or $steps.Count -gt 6) { return $false }
@@ -478,9 +516,17 @@ function Test-Book($book) {
   return $true
 }
 
-function Invoke-Book($req) {
+function Invoke-Book($req, $signer = $null) {
   $state = Read-Home
-  if ($req.Method -eq 'GET') { return (New-Answer 200 ([pscustomobject]@{ rev = $state.rev; errands = $state.errands })) }
+  if ($req.Method -eq 'GET') {
+    if ($null -eq $signer) { return (New-Answer 200 ([pscustomobject]@{ rev = $state.rev; errands = $state.errands })) }
+    # a phone is told whose it is (SEC-09): the power user it was paired for, none for one paired before owners
+    $me = [pscustomobject]@{ owner = ''; name = '' }
+    if ($null -ne $state.PSObject.Properties['keys']) {
+      foreach ($entry in @($state.keys)) { if ($entry.hash -ceq $signer) { $me = [pscustomobject]@{ owner = $entry.owner; name = $entry.name } } }
+    }
+    return (New-Answer 200 ([pscustomobject]@{ rev = $state.rev; errands = $state.errands; me = $me }))
+  }
   if ($req.Method -ne 'PUT') { return (New-Answer 405 $null) }
   if ($null -eq $req.Body) { Write-SecurityLog 'too-big' $req.Remote $req.Path; return (New-Answer 413 $null) }
   $change = $null
@@ -529,14 +575,45 @@ function Invoke-Local($req) {
   if ($req.Path -eq '/home-api/look') { return (New-Answer 200 (Get-LogLook)) }
   $state = Read-Home
   if ($req.Path -eq '/home-api/status' -and $req.Method -eq 'GET') { return (New-Answer 200 (Get-Status $state)) }
+  # a phone for the power user who asks (SEC-09): the others stay paired
   if ($req.Path -eq '/home-api/pair') {
+    $ask = $null
+    if ($null -ne $req.Body) { try { $ask = [System.Text.Encoding]::UTF8.GetString($req.Body) | ConvertFrom-Json } catch { } }
+    if (-not ($ask -is [System.Management.Automation.PSCustomObject]) -or -not (Test-Text (Get-Field $ask 'owner') 64 $false) -or -not (Test-Text (Get-Field $ask 'name') 40 $false)) { return (New-Answer 400 $null) }
+    if (@(Get-PhoneHashes $state).Count -ge 8) { return (New-Answer 409 $null) }
     $key = New-Key
-    $state | Add-Member -NotePropertyName keyHash -NotePropertyValue (Get-KeyHash $key) -Force
-    # the phones' coin record was signed under the old key: the new key's phones start one (SEC-12)
-    if ($null -ne $state.errands.PSObject.Properties['ledger']) { $state.errands.PSObject.Properties.Remove('ledger') }
+    $entry = [pscustomobject]@{ hash = (Get-KeyHash $key); owner = [string]$ask.owner; name = [string]$ask.name; added = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds() }
+    $keys = @()
+    if ($null -ne $state.PSObject.Properties['keys']) { $keys = @($state.keys) }
+    $state | Add-Member -NotePropertyName keys -NotePropertyValue (@($keys) + @($entry)) -Force
     Write-Home $state
     Write-SecurityLog 'paired'
     return (New-Answer 200 ([pscustomobject]@{ key = $key }))
+  }
+  # one phone unpaired by its id, or every phone (and the coin record, SEC-12) with all
+  if ($req.Path -eq '/home-api/unpair') {
+    $ask = $null
+    if ($null -ne $req.Body) { try { $ask = [System.Text.Encoding]::UTF8.GetString($req.Body) | ConvertFrom-Json } catch { } }
+    if (-not ($ask -is [System.Management.Automation.PSCustomObject])) { return (New-Answer 400 $null) }
+    $all = Get-Field $ask 'all'
+    $id = Get-Field $ask 'id'
+    if ($all -is [bool] -and $all) {
+      if ($null -ne $state.PSObject.Properties['keyHash']) { $state.PSObject.Properties.Remove('keyHash') }
+      if ($null -ne $state.PSObject.Properties['keys']) { $state.PSObject.Properties.Remove('keys') }
+      if ($null -ne $state.errands.PSObject.Properties['ledger']) { $state.errands.PSObject.Properties.Remove('ledger') }
+    } elseif ($id -is [string]) {
+      $found = $false
+      if ($null -ne $state.PSObject.Properties['keyHash'] -and $state.keyHash.Substring(0, 16) -ceq $id) { $state.PSObject.Properties.Remove('keyHash'); $found = $true }
+      if ($null -ne $state.PSObject.Properties['keys']) {
+        $kept = @(@($state.keys) | Where-Object { $_.hash.Substring(0, 16) -cne $id })
+        if ($kept.Count -ne @($state.keys).Count) { $found = $true }
+        $state | Add-Member -NotePropertyName keys -NotePropertyValue $kept -Force
+      }
+      if (-not $found) { return (New-Answer 404 $null) }
+    } else { return (New-Answer 400 $null) }
+    Write-Home $state
+    Write-SecurityLog 'unpaired'
+    return (New-Answer 200 (Get-Status $state))
   }
   return (New-Answer 404 $null)
 }
@@ -552,9 +629,13 @@ function Invoke-Home($req) {
     if ((Test-CallShaped $req.Headers) -and $null -eq $req.Body) { Write-SecurityLog 'too-big' $req.Remote $req.Path; return (New-Answer 413 $null) }
     $state = Read-Home
     $stored = $null
-    if ($null -ne $state.PSObject.Properties['keyHash']) { $stored = $state.keyHash }
     $nowMs = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()
-    $check = Test-Signature $req $stored $nowMs
+    # every paired phone's key (SEC-09): the first whose signature holds decides; one that does not never takes the nonce
+    $check = 'bad-sig'
+    foreach ($hash in @(Get-PhoneHashes $state)) {
+      $check = Test-Signature $req $hash $nowMs
+      if ($check -ne 'bad-sig') { $stored = $hash; break }
+    }
     if ($check -ne 'ok') {
       $kinds = @{ 'bad-sig' = 'wrong-key'; 'stale' = 'stale-call'; 'replay' = 'replayed-call' }
       Write-SecurityLog $kinds[$check] $req.Remote $req.Path
@@ -572,7 +653,7 @@ function Invoke-Home($req) {
       $plain = Unprotect-Body $sealKey $req.Body
       if ($null -eq $plain) { $answer = New-Answer 400 $null } else { $req.Body = $plain }
     }
-    if ($null -eq $answer) { $answer = Invoke-Book $req }
+    if ($null -eq $answer) { $answer = Invoke-Book $req $stored }
     if ($answer.Body.Length -gt 0) { $answer.Body = Protect-Body $sealKey $answer.Body }
     $answer.Type = 'text/plain'
     $answer.Headers['X-Pianor-Answer-Sig'] = Get-Hmac $stored (Get-AnswerBase $answer.Code $req.Headers['x-pianor-nonce'] $answer.Body)

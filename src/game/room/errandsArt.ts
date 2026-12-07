@@ -25,9 +25,9 @@ export function carrierBox(carrier: Carrier, w: number, h: number): Bitmap {
   return framed(w, h, edge);
 }
 
-/** A question mark, 6 wide and 8 high: a tick waiting for the parent (ft_Y_17.AC21). */
+/** A question mark, 6 wide and 8 high: a tick waiting for the parent (ft_Y_17.AC22). */
 const QUESTION = ['.xxxx.', 'xx..xx', '....xx', '...xx.', '..xx..', '..xx..', '......', '..xx..'] as const;
-/** A padlock, 7 wide and 8 high: the student cannot tick this yet (ft_Y_17.AC21). */
+/** A padlock, 7 wide and 8 high: the student cannot tick this yet (ft_Y_17.AC22). */
 const PADLOCK = ['..xxx..', '.x...x.', '.x...x.', 'xxxxxxx', 'xxx.xxx', 'xxx.xxx', 'xxxxxxx', 'xxxxxxx'] as const;
 
 function stamp(b: Bitmap, rows: readonly string[], colour: number): void {
@@ -154,7 +154,7 @@ const CAPS: Readonly<Record<string, number>> = { 'pizza-courier': C.red, 'ice-cr
 
 /**
  * A deliverer's head with a small picture of the treat it brings on its lower right, 22 by 22, for the telephone's bubble
- * (ft_Y_17.AC24). A placeholder: a face under a cap in the deliverer's colour.
+ * (ft_Y_17.AC25). A placeholder: a face under a cap in the deliverer's colour.
  */
 export function delivererHead(deliverer: string, treat: string): Bitmap {
   const n = 22, b = createBitmap(n, n);
@@ -176,7 +176,7 @@ export function delivererHead(deliverer: string, treat: string): Bitmap {
   return b;
 }
 
-/** A small clock face, 9 by 9: the time a deliverer's list runs (ft_Y_17.AC25). */
+/** A small clock face, 9 by 9: the time a deliverer's list runs (ft_Y_17.AC26). */
 const CLOCK = ['..kkkkk..', '.kwwwwwk.', 'kwwwkwwwk', 'kwwwkwwwk', 'kwwwkkkwk', 'kwwwwwwwk', 'kwwwwwwwk', '.kwwwwwk.', '..kkkkk..'] as const;
 
 export function clockPicture(lateColour?: number): Bitmap {

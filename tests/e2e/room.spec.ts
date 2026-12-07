@@ -288,7 +288,7 @@ test.describe('the player room', () => {
     expect(shown).toBeGreaterThanOrEqual(1);
     expect(shown).toBeLessThanOrEqual(2);
     const picture = { x: looks[0]!.x, y: looks[0]!.y, w: 320, h: 180 };
-    // with no strip (nothing pinned, ft_1_20.AC21) the tall picture fills the screen's main rows (d111)
+    // with no strip (nothing pinned, ft_1_20.AC22) the tall picture fills the screen's main rows (d111)
     expect(picture.y).toBe(Math.floor((height - picture.h) / 2));
     // piano, door, stand, the shield, which opens the player's card (ft_1_20.AC13), Kiur the trainer (ft_1_21.AC14) and
     // the telephone on the round table (ft_1_34); the window is no button since d117
@@ -781,7 +781,7 @@ test.describe('the way out of the room, and what the room and the map say', () =
     expectNoErrors(errors);
   });
 
-  test('ft_Y_17.AC24 the quiet telephone with no deliverer offered and no call says nothing and opens nothing', async ({ page }) => {
+  test('ft_Y_17.AC25 the quiet telephone with no deliverer offered and no call says nothing and opens nothing', async ({ page }) => {
     const errors = await toRoom(page);
     const phone = await sceneButton(page, 'profile', 'Telephone');
     await clickButton(page, 'profile', phone);

@@ -288,9 +288,9 @@ export class ProfileDashboardScene extends PixelScene {
   private sheetOpenedAt = 0;
   /** The list sheet is open over the room (from the backpack), and its buttons. */
   private sheetOpen = false;
-  /** The telephone's bubble is being opened (ft_Y_17.AC24): `bubbleOptions` gives the deliverers while it is. */
+  /** The telephone's bubble is being opened (ft_Y_17.AC25): `bubbleOptions` gives the deliverers while it is. */
   private phoneBubbleAt: { x: number; y: number } | null = null;
-  /** Draws the sheet again each second while a deliverer's list runs on its clock (ft_Y_17.AC25). */
+  /** Draws the sheet again each second while a deliverer's list runs on its clock (ft_Y_17.AC26). */
   private clockTick: Phaser.Time.TimerEvent | null = null;
   private sheetButtons: PixelButton[] = [];
   /** The carrier's ask board's two buttons while it shows. */
@@ -1013,7 +1013,7 @@ export class ProfileDashboardScene extends PixelScene {
     const ring = phoneRings(this.errandBook, read.book, contextOf(this).profiles.profile.id, this.doorCarriers);
     this.errandBook = read.book;
     this.errandRev = read.rev;
-    // a deliverer's list whose time and grace are over closes by itself when the parent said so (ft_Y_17.AC25)
+    // a deliverer's list whose time and grace are over closes by itself when the parent said so (ft_Y_17.AC26)
     if (lapseLists(read.book, Date.now()) !== read.book) void this.changeErrands((b) => ({ ok: true, book: lapseLists(b, Date.now()) }), visit);
     if (waitingAsks(read.book).length > 0) void this.settleAsks(visit, read.book);
     if (!this.weekWritten && weekWanted(read.book, contextOf(this).profiles.profile.id)) {
@@ -1566,7 +1566,7 @@ export class ProfileDashboardScene extends PixelScene {
       this.sheetOpen = false;
       return [];
     }
-    // one line for each errand and, under it, one for each of its steps (ft_Y_17.AC22)
+    // one line for each errand and, under it, one for each of its steps (ft_Y_17.AC23)
     const lines = list.errands.flatMap((e) => [{ e, step: undefined as ErrandStep | undefined }, ...(e.steps ?? []).map((step) => ({ e, step }))]);
     const w = SHEET.w, h = SHEET.pad * 2 + lines.length * SHEET.row;
     // the sheet is the desk's notebook with its cover folded back: the cover and spine take the left, the rows lie on the page
@@ -1638,7 +1638,7 @@ export class ProfileDashboardScene extends PixelScene {
   }
 
   /**
-   * A deliverer's list on its clock (ft_Y_17.AC25): a clock face and the minutes and seconds left over the sheet's top right,
+   * A deliverer's list on its clock (ft_Y_17.AC26): a clock face and the minutes and seconds left over the sheet's top right,
    * in orange with the grace period's number once the time itself is over, red at time's end. Numbers only (d312). The
    * sheet is drawn again each second while it is open.
    */
@@ -1659,7 +1659,7 @@ export class ProfileDashboardScene extends PixelScene {
   }
 
   /**
-   * One line of the list sheet the student ticks (ft_Y_17.AC4, AC21, AC22): an errand with no steps, or a step. The whole
+   * One line of the list sheet the student ticks (ft_Y_17.AC4, AC22, AC23): an errand with no steps, or a step. The whole
    * line is the press (picture, words and box), so a small hand cannot miss the box at the line's far end. A tick waits for
    * the parent (`?`), counts at once (a free one), or, locked, cannot be made: the box holds a padlock and the press does nothing.
    */
@@ -1760,7 +1760,7 @@ export class ProfileDashboardScene extends PixelScene {
           return;
         }
         const now = this.call();
-        // the deliverers the parent offered, as bubbles to call (ft_Y_17.AC24), with the teacher's call among them
+        // the deliverers the parent offered, as bubbles to call (ft_Y_17.AC25), with the teacher's call among them
         if (!now?.ringing && this.offered().length > 0) {
           this.phoneBubbleAt = { x: r.x + r.w / 2, y: r.y + r.h / 2 };
           this.openBubble(this.phoneBubbleAt, { page: 0 });
@@ -1779,14 +1779,14 @@ export class ProfileDashboardScene extends PixelScene {
     else startScene(this, 'practice', { chartId: now.piece, learn: true });
   }
 
-  /** The deliverers the parent offered to this player (ft_Y_17.AC24). */
+  /** The deliverers the parent offered to this player (ft_Y_17.AC25). */
   private offered(): { deliverer: string; treat: string }[] {
     if (!this.errandBook) return [];
     return offersFor(this.errandBook, contextOf(this).profiles.profile.id).map((o) => ({ deliverer: o.deliverer, treat: treatOf(o.deliverer) ?? '' }));
   }
 
   /**
-   * The telephone's bubble (ft_Y_17.AC24): each deliverer offered as its head with its treat, named; the teacher's call
+   * The telephone's bubble (ft_Y_17.AC25): each deliverer offered as its head with its treat, named; the teacher's call
    * too when there is one. A deliverer cannot be called while a list is open (dim).
    */
   protected override bubbleOptions(): (ToolbarItem | null)[] | null {
@@ -1802,7 +1802,7 @@ export class ProfileDashboardScene extends PixelScene {
   }
 
   /**
-   * A deliverer called (ft_Y_17.AC24): its errands come into the backpack as the treat's price, it says so on the
+   * A deliverer called (ft_Y_17.AC25): its errands come into the backpack as the treat's price, it says so on the
    * telephone, and the desk opens with the list on it.
    */
   private async callDeliverer(deliverer: string): Promise<void> {

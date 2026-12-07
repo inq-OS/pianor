@@ -1,7 +1,8 @@
-// Covers ft_Y_17.AC1, ft_Y_17.AC9, ft_Y_17.AC13, ft_Y_17.AC14, ft_Y_17.AC15, ft_Y_17.AC20, ft_Y_17.AC21, ft_Y_17.AC22, ft_Y_17.AC23, ft_Y_17.AC24, ft_Y_17.AC25, ft_Y_18.AC3, ft_Y_18.AC4, ft_Y_18.AC6, ft_Y_19.AC1, ft_Y_19.AC2, ft_Y_19.AC3, ft_Y_19.AC4, ft_Y_19.AC5, ft_Y_18.AC8, ft_Y_18.AC9, ft_Y_18.AC10, ft_Y_18.AC11, ft_Y_20.AC6, ft_1_50.AC10, ft_Y_27.AC7.
+// Covers ft_1_50.AC10, ft_Y_17.AC1, ft_Y_17.AC9, ft_Y_17.AC13, ft_Y_17.AC14, ft_Y_17.AC15, ft_Y_17.AC20, ft_Y_17.AC21, ft_Y_17.AC22, ft_Y_17.AC23, ft_Y_17.AC24, ft_Y_17.AC25, ft_Y_17.AC26, ft_Y_18.AC3, ft_Y_18.AC4, ft_Y_18.AC6, ft_Y_18.AC8, ft_Y_18.AC9, ft_Y_18.AC10, ft_Y_18.AC11, ft_Y_19.AC1, ft_Y_19.AC2, ft_Y_19.AC3, ft_Y_19.AC4, ft_Y_19.AC5, ft_Y_20.AC6, ft_Y_27.AC7.
+import { hkdfSync } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { encode as encodeJpeg } from 'jpeg-js';
-import { type Page } from '@playwright/test';
+import { type Browser, type BrowserContext, type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { buttonPoint, clickButton, clickToolbar, expectNoErrors, openGame, pickUnderGear, profileButton, sceneButton, sceneTexts, waitForScene } from './helpers';
 
@@ -31,6 +32,42 @@ async function openErrands(page: Page): Promise<void> {
 }
 
 const words = async (page: Page) => (await sceneTexts(page, 'teacherHome')).join(' ');
+
+/** A name for the laptop that is not a loopback one: the page there keeps what a phone keeps (on the laptop it keeps nothing, SEC-11). */
+const PHONE_HOST = 'pianor-phone.test';
+
+/** A phone's browser of its own: its calls to `PHONE_HOST` go to the home port on this machine, as the home Wi-Fi would take them. */
+async function phone(browser: Browser, port: number): Promise<BrowserContext> {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  await context.route(`http://${PHONE_HOST}:${port}/**`, async (route) => {
+    const request = route.request();
+    const headers = { ...request.headers() };
+    // the home port answers its own name only (Host and Origin, SEC-03): the name the phone used is this machine's
+    if (headers['origin']) headers['origin'] = `http://127.0.0.1:${port}`;
+    const url = request.url().replace(`http://${PHONE_HOST}:${port}`, `http://127.0.0.1:${port}`);
+    await route.fulfill({ response: await route.fetch({ url, headers }) });
+  });
+  return context;
+}
+
+/**
+ * Pairs a phone for the power user at the screen (ft_Y_17.AC20) and waits for its key. The test server's home file outlives a
+ * run, so a file near its 8 phones (or any, with `fresh`: no coin record of an earlier run's phone) is first emptied with Unpair all.
+ */
+async function pairMine(page: Page, fresh = false): Promise<void> {
+  const shown = () => page.evaluate(() => window.__game.scene.getScene('teacherHome').shown);
+  if (((await shown()).status?.phones ?? []).length >= (fresh ? 1 : 6)) {
+    // the code of a phone just paired stands where the list is: Done shows the list
+    if ((await shown()).key) await clickButton(page, 'teacherHome', await sceneButton(page, 'teacherHome', 'Done'));
+    await clickButton(page, 'teacherHome', await sceneButton(page, 'teacherHome', 'Unpair all'));
+    await expect.poll(async () => (await shown()).asking).toBe(true);
+    await clickButton(page, 'teacherHome', await sceneButton(page, 'teacherHome', 'Yes'));
+    await expect.poll(async () => (await shown()).status?.phones?.length).toBe(0);
+  }
+  const name = await page.evaluate(() => (window.__game.registry.get('context') as { profiles: { profile: { name: string } } }).profiles.profile.name);
+  await clickButton(page, 'teacherHome', await sceneButton(page, 'teacherHome', `Pair ${name}'s phone`));
+  await expect.poll(async () => (await shown()).key).toMatch(/^[0-9a-f]{32}$/);
+}
 
 test.describe('the errand manager of a power user (ft_Y_17, ft_Y_20)', () => {
   // one home file on the test server for every page: a test that turns the helper on must not run beside one in a room
@@ -87,7 +124,7 @@ test.describe('the errand manager of a power user (ft_Y_17, ft_Y_20)', () => {
     expectNoErrors(errors);
   });
 
-  test('ft_Y_17.AC1 the helper turns on, a pairing code opens the parent\'s page with the players, and it turns off', async ({ page, context }) => {
+  test('ft_Y_17.AC1 ft_Y_17.AC20 the helper turns on, a phone paired for the power user opens the parent\'s page with the players, one phone is unpaired alone, and it turns off', async ({ page, context }) => {
     const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
     await openErrands(page);
     await expect.poll(() => words(page)).toContain('Turn');
@@ -97,12 +134,7 @@ test.describe('the errand manager of a power user (ft_Y_17, ft_Y_20)', () => {
     }
     await clickButton(page, 'teacherHome', await sceneButton(page, 'teacherHome', 'Turn on'));
     await expect.poll(() => words(page)).toContain('Helper on');
-    await clickButton(page, 'teacherHome', await sceneButton(page, 'teacherHome', 'New pairing code'));
-    // a code made before (an earlier run) unpairs every phone: asked first
-    if (await page.evaluate(() => window.__game.scene.getScene('teacherHome').shown.askingCode)) {
-      await clickButton(page, 'teacherHome', await sceneButton(page, 'teacherHome', 'Yes'));
-    }
-    await expect.poll(() => page.evaluate(() => window.__game.scene.getScene('teacherHome').shown.key)).toMatch(/^[0-9a-f]{32}$/);
+    await pairMine(page);
     const shown = await page.evaluate(() => window.__game.scene.getScene('teacherHome').shown);
     // the code on the page, or (a machine with no home network) the words that say so
     expect(shown.code || (await words(page)).includes('No home network')).toBe(true);
@@ -119,6 +151,18 @@ test.describe('the errand manager of a power user (ft_Y_17, ft_Y_20)', () => {
     await expect(here.getByRole('button', { name: '+ New list' })).toBeVisible();
     expect(here.url()).not.toContain(shown.key);
     await here.close();
+    // ft_Y_17.AC20: Done hides the code; the phones are listed by whose they are, and one is unpaired alone, asked first
+    await clickButton(page, 'teacherHome', await sceneButton(page, 'teacherHome', 'Done'));
+    const listed = await page.evaluate(() => window.__game.scene.getScene('teacherHome').shown.status?.phones?.length ?? 0);
+    expect(listed).toBeGreaterThan(0);
+    await expect.poll(() => words(page)).toContain('Paired phones:');
+    expect(await words(page)).toContain('Unpair all');
+    await page.screenshot({ path: 'test-results/errands-manager-phones.png' });
+    await clickButton(page, 'teacherHome', await sceneButton(page, 'teacherHome', 'Unpair'));
+    await expect.poll(() => words(page)).toContain('It reaches nothing more');
+    await page.screenshot({ path: 'test-results/errands-manager-unpair.png' });
+    await clickButton(page, 'teacherHome', await sceneButton(page, 'teacherHome', 'Yes'));
+    await expect.poll(() => page.evaluate(() => window.__game.scene.getScene('teacherHome').shown.status?.phones?.length)).toBe(listed - 1);
     await clickButton(page, 'teacherHome', await sceneButton(page, 'teacherHome', 'Turn off'));
     await expect.poll(() => words(page)).toContain('Helper off');
     // Back shuts it: the next visit asks for the password again (ft_Y_20.AC6)
@@ -196,17 +240,13 @@ test.describe('the errand manager of a power user (ft_Y_17, ft_Y_20)', () => {
     expectNoErrors(errors);
   });
 
-  test('ft_Y_17.AC13 ft_Y_17.AC14 ft_Y_17.AC15 ft_Y_18.AC6 on the parent\'s page: the week shows; remind an errand with a ready line, decline a cash-in, change and take back a list; coins written on the laptop show (SEC-12)', async ({ page, context }) => {
+  test('ft_Y_17.AC13 ft_Y_17.AC14 ft_Y_17.AC15 ft_Y_18.AC6 ft_Y_17.AC20 on the parent\'s page: the week shows; remind an errand with a ready line, decline a cash-in, change and take back a list; coins written on the laptop show (SEC-12); the other parent\'s phone takes the coin check by a scan', async ({ page, context, browser }) => {
     const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
     await openErrands(page);
     await expect.poll(() => words(page)).toContain('Turn');
     if ((await words(page)).includes('Turn on')) await clickButton(page, 'teacherHome', await sceneButton(page, 'teacherHome', 'Turn on'));
     await expect.poll(() => words(page)).toContain('Helper on');
-    await clickButton(page, 'teacherHome', await sceneButton(page, 'teacherHome', 'New pairing code'));
-    if (await page.evaluate(() => window.__game.scene.getScene('teacherHome').shown.askingCode)) {
-      await clickButton(page, 'teacherHome', await sceneButton(page, 'teacherHome', 'Yes'));
-    }
-    await expect.poll(() => page.evaluate(() => window.__game.scene.getScene('teacherHome').shown.key)).toMatch(/^[0-9a-f]{32}$/);
+    await pairMine(page, true);
     const shown = await page.evaluate(() => window.__game.scene.getScene('teacherHome').shown);
     // a player of its own with a delivered list (one errand to do, one ticked) and a cash-in of more coins than were given
     const list = `l-${Date.now().toString(16)}`;
@@ -315,6 +355,37 @@ test.describe('the errand manager of a power user (ft_Y_17, ft_Y_20)', () => {
     await parent.getByRole('button', { name: 'Yes, accept' }).click();
     await expect(record).toHaveCount(0);
     await parent.close();
+    // ft_Y_17.AC20: two parents' phones (browsers of their own, reaching the laptop by a name that is not this machine's, so
+    // each keeps what a phone keeps): the second lacks the coin check, and changes no coins, until it scans the first one's
+    const first = shown.key!;
+    await clickButton(page, 'teacherHome', await sceneButton(page, 'teacherHome', 'Done'));
+    await pairMine(page);
+    const second = (await page.evaluate(() => window.__game.scene.getScene('teacherHome').shown)).key!;
+    expect(second).not.toBe(first);
+    const port = shown.status!.homePort;
+    const [mine, theirs] = [await phone(browser, port), await phone(browser, port)];
+    const one = await mine.newPage();
+    await one.goto(`http://${PHONE_HOST}:${port}/?lang=en#k=${first}`);
+    await expect(one.getByRole('button', { name: 'Share the coin check' })).toBeVisible();
+    const other = await theirs.newPage();
+    await other.goto(`http://${PHONE_HOST}:${port}/?lang=en#k=${second}`);
+    const lacking = other.getByText('No coin check on this phone yet');
+    await expect(lacking).toBeVisible();
+    await expect(other.getByRole('button', { name: 'Share the coin check' })).toHaveCount(0);
+    await other.screenshot({ path: 'test-results/errands-phone-record-missing.png' });
+    await one.getByRole('button', { name: 'Share the coin check' }).click();
+    await expect(one.getByRole('img', { name: 'Share the coin check' })).toBeVisible();
+    await one.screenshot({ path: 'test-results/errands-phone-record-share.png' });
+    // the code holds the page's address with the shared signing key after #: the one derived from the first phone's key
+    // (it started the record), never that key itself
+    const shared = Buffer.from(hkdfSync('sha256', Buffer.from(first, 'hex'), 'pianor-home', 'ledger-1', 32)).toString('hex');
+    await other.goto(`http://${PHONE_HOST}:${port}/?lang=en#r=${shared}`);
+    await expect(other.getByRole('button', { name: 'Share the coin check' })).toBeVisible();
+    await expect(lacking).toHaveCount(0);
+    expect(new URL(other.url()).hash).toBe('');
+    await one.getByRole('button', { name: 'Done', exact: true }).click();
+    await mine.close();
+    await theirs.close();
     await clickButton(page, 'teacherHome', await sceneButton(page, 'teacherHome', 'Turn off'));
     await expect.poll(() => words(page)).toContain('Helper off');
     expectNoErrors(errors);
@@ -325,11 +396,7 @@ test.describe('the errand manager of a power user (ft_Y_17, ft_Y_20)', () => {
     await expect.poll(() => words(page)).toContain('Turn');
     if ((await words(page)).includes('Turn on')) await clickButton(page, 'teacherHome', await sceneButton(page, 'teacherHome', 'Turn on'));
     await expect.poll(() => words(page)).toContain('Helper on');
-    await clickButton(page, 'teacherHome', await sceneButton(page, 'teacherHome', 'New pairing code'));
-    if (await page.evaluate(() => window.__game.scene.getScene('teacherHome').shown.askingCode)) {
-      await clickButton(page, 'teacherHome', await sceneButton(page, 'teacherHome', 'Yes'));
-    }
-    await expect.poll(() => page.evaluate(() => window.__game.scene.getScene('teacherHome').shown.key)).toMatch(/^[0-9a-f]{32}$/);
+    await pairMine(page);
     const shown = await page.evaluate(() => window.__game.scene.getScene('teacherHome').shown);
     // ft_Y_18.AC10: the errand manager lists the pieces a teacher can give
     type Book = { players: { id: string; name: string }[]; pieces?: { id: string; title: string }[]; asks?: unknown[]; now?: { player: string }[]; weeks?: { player: string }[] };
@@ -411,7 +478,7 @@ test.describe('the errand manager of a power user (ft_Y_17, ft_Y_20)', () => {
     await parent.close();
     expectNoErrors(errors);
   });
-  test('ft_Y_17.AC20 ft_Y_17.AC21 ft_Y_17.AC22 ft_Y_17.AC23 on the parent\'s page: pictures without words, more errands for the open list, steps and who may tick', async ({ page, context }) => {
+  test('ft_Y_17.AC21 ft_Y_17.AC22 ft_Y_17.AC23 ft_Y_17.AC24 on the parent\'s page: pictures without words, more errands for the open list, steps and who may tick', async ({ page, context }) => {
     const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
     await openErrands(page);
     await expect.poll(() => words(page)).toContain('Turn');
@@ -441,7 +508,7 @@ test.describe('the errand manager of a power user (ft_Y_17, ft_Y_20)', () => {
     await parent.goto(`http://127.0.0.1:${shown.status!.homePort}/?lang=en#k=${shown.key!}`);
     await parent.getByRole('button', { name: 'Yen' }).click();
     await parent.getByRole('button', { name: '+ New list' }).click();
-    // ft_Y_17.AC20: the pictures carry no words; one is attached, and pressed again it comes off; words alone are enough
+    // ft_Y_17.AC21: the pictures carry no words; one is attached, and pressed again it comes off; words alone are enough
     const bed = parent.getByRole('button', { name: 'Bed', exact: true });
     await expect(bed).toHaveText(/^\S+$/u);
     await bed.click();
@@ -449,7 +516,7 @@ test.describe('the errand manager of a power user (ft_Y_17, ft_Y_20)', () => {
     await bed.click();
     await expect(bed).toHaveAttribute('aria-pressed', 'false');
     await parent.getByLabel('A few words').fill('Tidy up');
-    // ft_Y_17.AC22: split into steps, each with its own rule of who ticks
+    // ft_Y_17.AC23: split into steps, each with its own rule of who ticks
     await parent.getByRole('button', { name: '+ Split into steps' }).click();
     await parent.getByRole('button', { name: '+ Split into steps' }).click();
     await parent.getByRole('textbox', { name: 'Step 1' }).fill('Toys');
@@ -461,7 +528,7 @@ test.describe('the errand manager of a power user (ft_Y_17, ft_Y_20)', () => {
     await parent.getByRole('button', { name: 'Send' }).click();
     await expect.poll(async () => (await list())?.errands[0]).toMatchObject({ state: 'open', steps: [{ id: 'p1', words: 'Toys', state: 'open' }, { id: 'p2', words: 'Books', state: 'open', tick: 'locked' }] });
     expect((await list())?.errands[0]?.picture).toBeUndefined();
-    // ft_Y_17.AC23: more errands for the open list, the others staying as they are
+    // ft_Y_17.AC24: more errands for the open list, the others staying as they are
     await parent.getByRole('button', { name: '+ More errands' }).click();
     await parent.getByLabel('A few words').fill('Feed the cat');
     await parent.getByRole('radio', { name: 'the tick counts' }).click();
@@ -469,7 +536,7 @@ test.describe('the errand manager of a power user (ft_Y_17, ft_Y_20)', () => {
     await expect(parent.getByText('new', { exact: true })).toBeVisible();
     await parent.getByRole('button', { name: 'Send the new errands' }).click();
     await expect.poll(async () => (await list())?.errands.map((e) => [e.id, e.tick ?? 'ask'])).toEqual([['e1', 'ask'], ['e2', 'free']]);
-    // ft_Y_17.AC21: on the open list a step is allowed to be ticked, asked before it is kept
+    // ft_Y_17.AC22: on the open list a step is allowed to be ticked, asked before it is kept
     await parent.getByRole('radiogroup', { name: 'Who ticks' }).nth(1).getByRole('radio', { name: 'the tick counts' }).click();
     await expect(parent.getByText('From now on your child\'s tick counts at once. Keep this?')).toBeVisible();
     await parent.screenshot({ path: 'test-results/errands-phone-open-list.png', fullPage: true });
@@ -478,7 +545,7 @@ test.describe('the errand manager of a power user (ft_Y_17, ft_Y_20)', () => {
     await parent.getByRole('button', { name: 'Take back' }).first().click();
     await parent.getByRole('button', { name: 'Yes' }).click();
     await expect.poll(async () => list()).toBeNull();
-    // ft_Y_17.AC24 ft_Y_17.AC25: a deliverer offered with its errands, a time limit, grace and auto-reject, previewed first
+    // ft_Y_17.AC25 ft_Y_17.AC26: a deliverer offered with its errands, a time limit, grace and auto-reject, previewed first
     await parent.getByRole('button', { name: 'Offer', exact: true }).first().click();
     await parent.getByLabel('A few words').fill('Hoover the hall');
     await parent.getByRole('button', { name: '30 min' }).click();

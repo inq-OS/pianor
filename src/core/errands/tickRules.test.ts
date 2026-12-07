@@ -17,8 +17,8 @@ function delivered(errands: ListDraft['errands']): ErrandBook {
 
 const errand = (book: ErrandBook, i: number) => openListOf(book, 'p1')!.errands[i]!;
 
-describe('errands from home: a picture is attached, never needed (ft_Y_17.AC20)', () => {
-  it('ft_Y_17.AC20 an errand is sent with words and no picture, and a saved errand may have none', () => {
+describe('errands from home: a picture is attached, never needed (ft_Y_17.AC21)', () => {
+  it('ft_Y_17.AC21 an errand is sent with words and no picture, and a saved errand may have none', () => {
     const book = delivered([{ words: 'feed the cat' }, { picture: 'bed', words: 'bed' }]);
     expect(errand(book, 0).picture).toBeUndefined();
     expect(errand(book, 1).picture).toBe('bed');
@@ -26,8 +26,8 @@ describe('errands from home: a picture is attached, never needed (ft_Y_17.AC20)'
   });
 });
 
-describe('errands from home: who may tick (ft_Y_17.AC21)', () => {
-  it('ft_Y_17.AC21 by default a tick waits for the parent (ticked, shown as a question); confirmed, it is done', () => {
+describe('errands from home: who may tick (ft_Y_17.AC22)', () => {
+  it('ft_Y_17.AC22 by default a tick waits for the parent (ticked, shown as a question); confirmed, it is done', () => {
     let book = delivered([{ words: 'a' }]);
     expect(errand(book, 0).tick).toBeUndefined();
     book = ok(tickErrand(book, 'l1', 'e1'));
@@ -36,7 +36,7 @@ describe('errands from home: who may tick (ft_Y_17.AC21)', () => {
     expect(openListOf(book, 'p1')!.state).toBe('complete');
   });
 
-  it('ft_Y_17.AC21 a free errand is done at the student\'s tick, and the student may untick it while the list is open', () => {
+  it('ft_Y_17.AC22 a free errand is done at the student\'s tick, and the student may untick it while the list is open', () => {
     let book = delivered([{ words: 'a', tick: 'free' }, { words: 'b' }]);
     book = ok(tickErrand(book, 'l1', 'e1'));
     expect(errand(book, 0).state).toBe('confirmed');
@@ -48,7 +48,7 @@ describe('errands from home: who may tick (ft_Y_17.AC21)', () => {
     expect(openListOf(book, 'p1')!.state).toBe('complete');
   });
 
-  it('ft_Y_17.AC21 a locked errand cannot be ticked until the parent allows it; a confirmed one is sealed for good', () => {
+  it('ft_Y_17.AC22 a locked errand cannot be ticked until the parent allows it; a confirmed one is sealed for good', () => {
     let book = delivered([{ words: 'a', tick: 'locked' }]);
     expect(tickErrand(book, 'l1', 'e1')).toEqual({ ok: false, why: 'locked' });
     book = ok(setTickRule(book, 'l1', 'e1', undefined, 'free'));
@@ -75,16 +75,16 @@ describe('errands from home: who may tick (ft_Y_17.AC21)', () => {
   });
 });
 
-describe('errands from home: an errand split into steps (ft_Y_17.AC22)', () => {
+describe('errands from home: an errand split into steps (ft_Y_17.AC23)', () => {
   const split = () => delivered([{ picture: 'tidy-room', words: 'tidy up', steps: [{ words: 'toys' }, { words: 'books', tick: 'free' }, { words: 'bed', tick: 'locked' }] }, { words: 'b' }]);
 
-  it('ft_Y_17.AC22 steps get ids p1, p2, ... and start open; each takes its own rule of who may tick', () => {
+  it('ft_Y_17.AC23 steps get ids p1, p2, ... and start open; each takes its own rule of who may tick', () => {
     const e = errand(split(), 0);
     expect(e.steps!.map((s) => [s.id, s.state, s.tick])).toEqual([['p1', 'open', undefined], ['p2', 'open', 'free'], ['p3', 'open', 'locked']]);
     expect(e.state).toBe('open');
   });
 
-  it('ft_Y_17.AC22 the student ticks steps one by one; the errand is done by itself once every step is', () => {
+  it('ft_Y_17.AC23 the student ticks steps one by one; the errand is done by itself once every step is', () => {
     let book = split();
     // the errand itself is not ticked: its steps are
     expect(tickErrand(book, 'l1', 'e1')).toEqual({ ok: false, why: 'wrong-state' });
@@ -146,8 +146,8 @@ describe('errands from home: an errand split into steps (ft_Y_17.AC22)', () => {
   });
 });
 
-describe('errands from home: more errands for the open list (ft_Y_17.AC23)', () => {
-  it('ft_Y_17.AC23 the parent adds errands to the open list: they come open with the next ids, the others as they were', () => {
+describe('errands from home: more errands for the open list (ft_Y_17.AC24)', () => {
+  it('ft_Y_17.AC24 the parent adds errands to the open list: they come open with the next ids, the others as they were', () => {
     let book = ok(tickErrand(delivered([{ words: 'a' }]), 'l1', 'e1'));
     book = ok(addErrands(book, 'l1', [{ words: 'b', tick: 'free' }, { picture: 'pet', words: 'c', steps: [{ words: 'water' }, { words: 'food' }] }]));
     const list = openListOf(book, 'p1')!;

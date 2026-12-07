@@ -15,8 +15,8 @@ function offer(over: Partial<Offer> = {}): Offer {
   return { player: 'p1', deliverer: 'pizza-courier', errands: [{ words: 'tidy up' }, { words: 'dishes', tick: 'free' }], ...over };
 }
 
-describe('errands from home: deliverers the student calls (ft_Y_17.AC24)', () => {
-  it('ft_Y_17.AC24 each deliverer brings its own treat; the parent makes one available to a player with its errands', () => {
+describe('errands from home: deliverers the student calls (ft_Y_17.AC25)', () => {
+  it('ft_Y_17.AC25 each deliverer brings its own treat; the parent makes one available to a player with its errands', () => {
     expect(DELIVERERS.map((d) => [d.id, d.treat])).toEqual([['pizza-courier', 'pizza'], ['ice-cream-seller', 'ice-cream'], ['cinema-operator', 'movie-cassette']]);
     const book = ok(setOffer(base, offer()));
     expect(offersFor(book, 'p1').map((o) => o.deliverer)).toEqual(['pizza-courier']);
@@ -29,7 +29,7 @@ describe('errands from home: deliverers the student calls (ft_Y_17.AC24)', () =>
     expect(setOffer(base, offer({ errands: [] }))).toEqual({ ok: false, why: 'bad-value' });
   });
 
-  it('ft_Y_17.AC24 the student calls a deliverer: its errands come straight into the backpack as a list priced in them, and the offer is used', () => {
+  it('ft_Y_17.AC25 the student calls a deliverer: its errands come straight into the backpack as a list priced in them, and the offer is used', () => {
     const book = ok(callDeliverer(ok(setOffer(base, offer())), 'p1', 'pizza-courier', 'l1', T0));
     const list = openListOf(book, 'p1')!;
     expect(list).toMatchObject({ id: 'l1', state: 'delivered', carrier: { kind: 'visitor', id: 'pizza-courier' }, prize: { kind: 'token', token: 'pizza' } });
@@ -46,10 +46,10 @@ describe('errands from home: deliverers the student calls (ft_Y_17.AC24)', () =>
   });
 });
 
-describe('errands from home: an offer\'s time and its grace (ft_Y_17.AC25)', () => {
+describe('errands from home: an offer\'s time and its grace (ft_Y_17.AC26)', () => {
   const timed = (over: Partial<Offer> = {}) => ok(callDeliverer(ok(setOffer(base, offer({ minutes: 30, grace: { count: 2, minutes: 10 }, ...over }))), 'p1', 'pizza-courier', 'l1', T0));
 
-  it('ft_Y_17.AC25 the time runs from the call; then each grace period in turn; then it is over', () => {
+  it('ft_Y_17.AC26 the time runs from the call; then each grace period in turn; then it is over', () => {
     const list = openListOf(timed(), 'p1')!;
     expect(clockOf(list, T0)).toEqual({ left: 30 * MIN, grace: 0, over: false });
     expect(clockOf(list, T0 + 29 * MIN)).toEqual({ left: MIN, grace: 0, over: false });
@@ -59,7 +59,7 @@ describe('errands from home: an offer\'s time and its grace (ft_Y_17.AC25)', () 
     expect(GRACE_PRESETS.length).toBeGreaterThan(1);
   });
 
-  it('ft_Y_17.AC25 over, an auto-reject list closes by itself with nothing granted; otherwise it waits for the parent, who may take it back', () => {
+  it('ft_Y_17.AC26 over, an auto-reject list closes by itself with nothing granted; otherwise it waits for the parent, who may take it back', () => {
     const auto = timed({ autoReject: true });
     expect(lapseLists(auto, T0 + 49 * MIN).lists[0]!.state).toBe('delivered');
     expect(lapseLists(auto, T0 + 50 * MIN).lists[0]!.state).toBe('withdrawn');

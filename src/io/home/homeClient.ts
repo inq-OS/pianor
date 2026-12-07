@@ -1,4 +1,5 @@
 import type { ErrandBook, Refusal, Step } from '../../core/errands/errands';
+import type { PairedPhone } from '../../core/errands/homeFile';
 import { errandBookSchema } from '../../core/errands/errands';
 import { encKey, open, seal } from './seal';
 import { ANSWER_SIG_HEADER, NONCE_HEADER, PRE_SIG_HEADER, SIGN_WINDOW_MS, SIG_HEADER, TIME_HEADER, answerBase, macKey, newNonce, requestBase, sign } from './sign';
@@ -19,7 +20,9 @@ export type Who = { readonly kind: 'game' } | { readonly kind: 'parent'; readonl
 /** Why a call gave nothing: Pianor not running or the network gone, a phone not (or no longer) paired, the port paused, a server without the helper. */
 export type Trouble = 'offline' | 'not-paired' | 'paused' | 'unavailable' | 'busy' | 'public-network';
 export type Got<T> = { readonly ok: true; readonly value: T } | { readonly ok: false; readonly why: Trouble };
-export type BookRead = { readonly ok: true; readonly rev: number; readonly book: ErrandBook } | { readonly ok: false; readonly why: Trouble | 'broken' };
+/** Whose phone this is, as the laptop says (SEC-09): the power user it was paired for; empty for one paired before owners. */
+export interface PhoneOwner { readonly owner: string; readonly name: string }
+export type BookRead = { readonly ok: true; readonly rev: number; readonly book: ErrandBook; readonly me?: PhoneOwner } | { readonly ok: false; readonly why: Trouble | 'broken' };
 export type Changed = { readonly ok: true } | { readonly ok: false; readonly why: Trouble | Refusal | 'broken' };
 
 export interface HomeStatus {
@@ -28,6 +31,8 @@ export interface HomeStatus {
   readonly homePort: number;
   /** The laptop's private addresses: the pairing code points the phone at the first. */
   readonly addresses: readonly string[];
+  /** The paired phones, each with its owner (SEC-09); an older server sends none. */
+  readonly phones?: readonly PairedPhone[];
 }
 
 /** What the laptop did with a sheet photo (ft_Y_18 step 2): queued, with how many from the phone wait, or why not. */
@@ -40,8 +45,10 @@ export interface HomeClient {
   /** The game only. */
   status(): Promise<Got<HomeStatus>>;
   setHelper(on: boolean): Promise<Got<HomeStatus>>;
-  /** A new pairing key: every phone paired before is unpaired. */
-  pair(): Promise<Got<string>>;
+  /** A new pairing key for a phone of this power user; the phones paired before stay paired (SEC-09). */
+  pair(owner: { readonly owner: string; readonly name: string }): Promise<Got<string>>;
+  /** One phone unpaired by its id, or every phone (and the coin record) with `all`. */
+  unpair(which: { readonly id: string } | { readonly all: true }): Promise<Got<HomeStatus>>;
   /** The parent's page only: a sheet photo (base64 JPEG or PNG) for the manager's queue; a laptop that reads no photos answers `unavailable`. */
   sendPhoto(title: string, data: string): Promise<Got<PhotoAnswer>>;
   /** The security log since the errand manager last looked: refused calls and new codes (SEC-15); this is a look. */
@@ -115,10 +122,13 @@ export function createHomeClient(who: Who, fetch: Fetch = globalThis.fetch.bind(
   }
 
   async function readBook(): Promise<BookRead> {
-    const got = await call<{ rev: number; errands: unknown }>(bookPath);
+    const got = await call<{ rev: number; errands: unknown; me?: { owner?: unknown; name?: unknown } }>(bookPath);
     if (!got.ok) return got;
     const parsed = errandBookSchema.safeParse(got.value.errands);
-    return parsed.success ? { ok: true, rev: got.value.rev, book: parsed.data } : { ok: false, why: 'broken' };
+    if (!parsed.success) return { ok: false, why: 'broken' };
+    const me = got.value.me;
+    const owner = typeof me?.owner === 'string' && typeof me.name === 'string' ? { owner: me.owner.slice(0, 64), name: me.name.slice(0, 40) } : undefined;
+    return { ok: true, rev: got.value.rev, book: parsed.data, ...(owner ? { me: owner } : {}) };
   }
 
   const json = (body: unknown): RequestInit => ({ method: 'POST', body: JSON.stringify(body), headers: { 'Content-Type': 'application/json' } });
@@ -141,8 +151,9 @@ export function createHomeClient(who: Who, fetch: Fetch = globalThis.fetch.bind(
     status: () => call<HomeStatus>('/home-api/status'),
     setHelper: (on) => call<HomeStatus>('/home-api/helper', json({ on })),
     look: () => call<{ refused: number; paired: number }>('/home-api/look', json({})),
-    async pair() {
-      const got = await call<{ key: string }>('/home-api/pair', json({}));
+    unpair: (which) => call<HomeStatus>('/home-api/unpair', json(which)),
+    async pair(owner) {
+      const got = await call<{ key: string }>('/home-api/pair', json({ owner: owner.owner, name: owner.name }));
       return got.ok ? { ok: true, value: got.value.key } : got;
     },
   };

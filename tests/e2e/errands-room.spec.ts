@@ -502,7 +502,7 @@ test.describe('errands from home in the room (ft_Y_17)', () => {
     expect(await homeLabels()).not.toContain('Try');
     expectNoErrors(errors);
   });
-  test('ft_Y_17.AC20 ft_Y_17.AC21 ft_Y_17.AC22 on the sheet: an errand with no picture, its steps under it ticked one by one, a locked one that cannot be ticked, a free one done at once', async ({ page }) => {
+  test('ft_Y_17.AC21 ft_Y_17.AC22 ft_Y_17.AC23 on the sheet: an errand with no picture, its steps under it ticked one by one, a locked one that cannot be ticked, a free one done at once', async ({ page }) => {
     const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
     await clickButton(page, 'profiles', 0);
     await waitForScene(page, 'profile');
@@ -555,7 +555,7 @@ test.describe('errands from home in the room (ft_Y_17)', () => {
     await page.screenshot({ path: 'test-results/errands-sheet-steps.png' });
     expectNoErrors(errors);
   });
-  test('ft_Y_17.AC24 ft_Y_17.AC25 the quiet telephone opens the deliverers offered as a bubble; one called puts its errands in the backpack on a clock', async ({ page }) => {
+  test('ft_Y_17.AC25 ft_Y_17.AC26 the quiet telephone opens the deliverers offered as a bubble; one called puts its errands in the backpack on a clock', async ({ page }) => {
     const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
     await clickButton(page, 'profiles', 0);
     await waitForScene(page, 'profile');

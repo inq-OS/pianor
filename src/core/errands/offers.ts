@@ -1,5 +1,5 @@
 /**
- * Deliverers the student calls (ft_Y_17.AC24, AC25, the maintainer's rules): the parent makes a deliverer available to a
+ * Deliverers the student calls (ft_Y_17.AC25, AC26, the maintainer's rules): the parent makes a deliverer available to a
  * player with errands prefilled as the treat's price; the student presses the room's idle telephone, picks the deliverer
  * and gets those errands as a list priced in them, its prize the deliverer's treat. A list may run on a clock with grace
  * periods; over, it closes by itself if the parent said so (auto-reject), else it waits for the parent, who may take it

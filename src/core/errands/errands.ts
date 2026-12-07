@@ -14,7 +14,7 @@ import { idSchema } from '../contracts.ts';
 import { goalReached, snippetAfterLap, snippetProgressSchema, snippetSchema, startProgress, type Snippet } from './snippet.ts';
 
 export const MAX_ERRANDS = 8;
-/** At most this many steps an errand is split into (ft_Y_17.AC22). AX-3 provisional (TODO in ft_Y_17). */
+/** At most this many steps an errand is split into (ft_Y_17.AC23). AX-3 provisional (TODO in ft_Y_17). */
 export const MAX_STEPS = 6;
 /** At most this many lines a list (an errand and each of its steps a line), so the student's sheet fits the screen. AX-3 provisional. */
 export const MAX_LINES = 12;
@@ -44,7 +44,7 @@ export const errandStateSchema = z.enum(['open', 'ticked', 'confirmed', 'sent-ba
 export type ErrandState = z.infer<typeof errandStateSchema>;
 
 /**
- * Who may tick an errand or a step (ft_Y_17.AC21), the parent's pick: `ask` the student's tick waits for the parent (shown
+ * Who may tick an errand or a step (ft_Y_17.AC22), the parent's pick: `ask` the student's tick waits for the parent (shown
  * as a question until confirmed; the default, kept as no field), `free` the tick counts at once, `locked` the student
  * cannot tick it until the parent allows it.
  */
@@ -52,7 +52,7 @@ export const TICK_RULES = ['ask', 'free', 'locked'] as const;
 export type TickRule = (typeof TICK_RULES)[number];
 const storedTickSchema = z.enum(['free', 'locked']);
 
-/** One step of an errand split into steps (ft_Y_17.AC22): the student ticks the steps, the errand follows them. */
+/** One step of an errand split into steps (ft_Y_17.AC23): the student ticks the steps, the errand follows them. */
 export const errandStepSchema = z.strictObject({
   /** `p1`, `p2`, ... in the errand's order. */
   id: idSchema,
@@ -87,7 +87,7 @@ export const errandSchema = z.strictObject({
   progress: z.exactOptional(snippetProgressSchema),
   /** Who may tick it (none: `ask`); an errand split into steps has none of its own, each step has its own. */
   tick: z.exactOptional(storedTickSchema),
-  /** The steps it is split into (ft_Y_17.AC22); its state then follows theirs (`stepsState`). */
+  /** The steps it is split into (ft_Y_17.AC23); its state then follows theirs (`stepsState`). */
   steps: z.exactOptional(z.array(errandStepSchema).min(1).max(MAX_STEPS)),
 }).refine((e) => (e.picture === SNIPPET_PICTURE) === (e.snippet !== undefined) && (e.snippet !== undefined) === (e.progress !== undefined), 'a snippet has its picture and its progress')
   .refine((e) => !e.steps || (e.snippet === undefined && e.tick === undefined && e.state === stepsState(e.steps)), 'an errand of steps is no snippet, has no rule of its own and follows its steps');
@@ -118,7 +118,7 @@ export type Prize = z.infer<typeof prizeSchema>;
 export const listStateSchema = z.enum(['sent', 'delivered', 'complete', 'prized', 'withdrawn']);
 
 /**
- * The time a deliverer's list runs (ft_Y_17.AC25): from `start` (ms since 1970) `minutes`, then `grace.count` periods of
+ * The time a deliverer's list runs (ft_Y_17.AC26): from `start` (ms since 1970) `minutes`, then `grace.count` periods of
  * `grace.minutes` each; over, with `autoReject` it closes by itself, else it waits for the parent.
  */
 export const clockSchema = z.strictObject({
@@ -137,7 +137,7 @@ export const errandListSchema = z.strictObject({
   prize: prizeSchema,
   errands: z.array(errandSchema).min(1).max(MAX_ERRANDS).refine((errands) => errands.reduce((n, e) => n + 1 + (e.steps?.length ?? 0), 0) <= MAX_LINES, 'at most MAX_LINES lines'),
   state: listStateSchema,
-  /** A deliverer's list the student called may run on a clock (ft_Y_17.AC25). */
+  /** A deliverer's list the student called may run on a clock (ft_Y_17.AC26). */
   clock: z.exactOptional(clockSchema),
 });
 export type ErrandList = z.infer<typeof errandListSchema>;
@@ -213,7 +213,7 @@ export const offerErrandSchema = z.strictObject({
 });
 
 /**
- * A deliverer the parent made available to a player (ft_Y_17.AC24): its errands are the treat's price, and its time limit,
+ * A deliverer the parent made available to a player (ft_Y_17.AC25): its errands are the treat's price, and its time limit,
  * grace and auto-reject go with the list the student calls.
  */
 export const offerSchema = z.strictObject({
@@ -236,7 +236,7 @@ export const errandBookSchema = z.strictObject({
   history: z.array(historyEntrySchema),
   /** Errands saved for later lists (none in a book written before they existed). */
   saved: z.array(savedErrandSchema).max(MAX_SAVED).default([]),
-  /** The deliverers each player may call (ft_Y_17.AC24); none in a book written before them. */
+  /** The deliverers each player may call (ft_Y_17.AC25); none in a book written before them. */
   offers: z.array(offerSchema).max(64).default([]),
   /** The phones' signed record (SEC-12); none until a phone first changes the book. */
   ledger: z.exactOptional(ledgerSchema),
@@ -428,7 +428,7 @@ function isSnippet(book: ErrandBook, listId: string, errandId: string): boolean 
 }
 
 /**
- * The student ticks an open or sent-back errand, or a step of one (ft_Y_17.AC21, AC22): by its rule the tick waits for the
+ * The student ticks an open or sent-back errand, or a step of one (ft_Y_17.AC22, AC23): by its rule the tick waits for the
  * parent (`ticked`), counts at once (`confirmed`), or is refused (`locked`). A snippet only ticks itself, by its laps (ft_Y_21.AC7).
  */
 export function tickErrand(book: ErrandBook, listId: string, errandId: string, stepId?: string): Step {
@@ -452,7 +452,7 @@ export function untickErrand(book: ErrandBook, listId: string, errandId: string,
 }
 
 /**
- * The parent sets who may tick an errand with no steps or one step (ft_Y_17.AC21), while the list is not yet complete and
+ * The parent sets who may tick an errand with no steps or one step (ft_Y_17.AC22), while the list is not yet complete and
  * the thing not confirmed. It changes no state: a tick waiting stays waiting for the parent.
  */
 export function setTickRule(book: ErrandBook, listId: string, errandId: string, stepId: string | undefined, rule: TickRule): Step {
@@ -579,7 +579,7 @@ export function changeList(book: ErrandBook, listId: string, change: ListChange)
 }
 
 /**
- * The parent sends more errands for the open list (ft_Y_17.AC23): they come open with the next ids, after the others,
+ * The parent sends more errands for the open list (ft_Y_17.AC24): they come open with the next ids, after the others,
  * which stay as they are; within the list's limit, while it is not yet complete.
  */
 export function addErrands(book: ErrandBook, listId: string, errands: readonly ErrandDraft[]): Step {

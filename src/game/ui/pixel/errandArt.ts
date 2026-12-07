@@ -279,7 +279,7 @@ const box = (out: Bitmap) => {
 
 /**
  * An errand's tick box in one of its states: `open` an empty box; `ticked` the student's pencil question mark, the tick
- * waiting for the parent (ft_Y_17.AC21); `confirmed` the
+ * waiting for the parent (ft_Y_17.AC22); `confirmed` the
  * tick sealed with the parent's red wax seal over the box's corner; `sentBack` empty again, the rubbed-out tick still
  * faint in it and an orange arrow turning back over its corner, so the student sees it came back.
  */
