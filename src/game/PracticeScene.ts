@@ -31,6 +31,7 @@ import { mergeOutcomes } from './profile/sessionOutcome';
 import { contextOf, MIDI_CHANGED } from './context';
 import { BarRecorder } from './practice/BarRecorder';
 import type { BarPlay } from '../core/progression/practiceLog';
+import { NowPlayingWriter, playFor } from './teacher/nowPlayingWriter';
 import { ListenAlong } from './practice/ListenAlong';
 import { MESSAGE_MS, PlaySession, type PlaySessionOptions, type WrongKey } from './practice/PlaySession';
 import { HOTKEYS, IDLE, actionForCode, chordStep, hotkeyLabel, typedBarRange, type Chord, type ChordContext, type ChordInput } from './practice/hotkeys';
@@ -371,6 +372,8 @@ export class PracticeScene extends PixelScene {
   private paceClickFrom: number | null = null;
   /** Turns the judge's events into the practice log's bar plays; null for a draft preview. */
   private barRecorder: BarRecorder | null = null;
+  /** The play written for the phone's playing-now line (ft_Y_18 step 10); none for a draft's preview. */
+  private nowPlaying: NowPlayingWriter | null = null;
   /** The bars of this play as logged, for its evidence when it ends (core_14.AC3). */
   private playBars: BarPlay[] = [];
   private session: FreePlaySession = emptyFreePlay();
@@ -840,6 +843,12 @@ export class PracticeScene extends PixelScene {
       if (this.metronomeOn) this.heardBeat = { beatInBar: beat.beatInBar, atMs: beat.atMs };
     });
     this.events.once('shutdown', offBeat);
+    // the phone's playing-now line (ft_Y_18 step 10): this play, or the same piece's going on; ended on leaving
+    const nowWriter = this.preview ? null : new NowPlayingWriter(context.teacher.home, playFor({
+      player: context.profiles.profile.id, title: pieceTitle(this.fullChart), mode: play.mode, at: Date.now(),
+    }));
+    this.nowPlaying = nowWriter;
+    this.events.once('shutdown', () => void nowWriter?.end());
     this.events.once('shutdown', () => {
       this.game.events.off(MIDI_CHANGED, midiChanged);
       offBubbleKey();
@@ -1310,6 +1319,7 @@ export class PracticeScene extends PixelScene {
     const plays = this.barRecorder?.push(events) ?? [];
     if (plays.length === 0) return;
     this.playBars.push(...plays);
+    this.nowPlaying?.bars(plays);
     this.barsSaved = contextOf(this).profiles.recordBarPlays(plays).catch((error: unknown) => console.error('recordBarPlays failed', error));
   }
 

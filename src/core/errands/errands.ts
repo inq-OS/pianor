@@ -8,6 +8,8 @@
  */
 import { z } from 'zod';
 import { MAX_WEEKS, weekSchema } from './week.ts';
+import { lessonAsksSchema, pieceChoicesSchema } from './lessons.ts';
+import { nowListSchema } from './nowPlaying.ts';
 import { idSchema } from '../contracts.ts';
 import { goalReached, snippetAfterLap, snippetProgressSchema, snippetSchema, startProgress, type Snippet } from './snippet.ts';
 
@@ -240,6 +242,12 @@ export const errandBookSchema = z.strictObject({
   ledger: z.exactOptional(ledgerSchema),
   /** Each player's week for the phone page (ft_Y_18.AC6), written by the game; none until the first. */
   weeks: z.exactOptional(z.array(weekSchema).max(MAX_WEEKS)),
+  /** The pieces a teacher can give from the phone (ft_Y_18 step 9), written by the game; none until the first. */
+  pieces: z.exactOptional(pieceChoicesSchema),
+  /** The teacher's asks from the phone that wait for the game, or that it refused (ft_Y_18 step 9). */
+  asks: z.exactOptional(lessonAsksSchema),
+  /** Each player's play now or last, written by the game while they practice (ft_Y_18 step 10). */
+  now: z.exactOptional(nowListSchema),
 });
 export type ErrandBook = z.infer<typeof errandBookSchema>;
 

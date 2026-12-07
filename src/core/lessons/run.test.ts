@@ -1,6 +1,6 @@
 // Covers ft_1_39.AC3, ft_1_39.AC4, ft_1_39.AC5.
 import { describe, expect, it } from 'vitest';
-import { TRAINER_REWARD, flatPay } from '../progression/trainerReward';
+import { LESSON_REWARD, flatPay } from '../progression/trainerReward';
 import catalogJson from '../../../content/lessons/catalog.json';
 import halfStep from '../../../content/lessons/half-step.json';
 import type { NoteEvent } from '../judge/types.ts';
@@ -81,7 +81,7 @@ describe('a lesson runs its six steps in order (ft_1_39.AC3)', () => {
     run.next();
     expect(run.xp()).toBe(0);
     playRight(run);
-    expect(run.xp()).toBe(TRAINER_REWARD.xpPerNote * lesson.show.notes.length);
+    expect(run.xp()).toBe(LESSON_REWARD.newNote * lesson.show.notes.length);
   });
 
   it('each right note is paid by the pay of the run, by the lesson and the note (ft_0_10 reward signals)', () => {

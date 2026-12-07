@@ -106,9 +106,37 @@ img.sheet { display: block; width: 100%; max-height: 60vh; object-fit: contain; 
 .rules { display: inline-flex; gap: 3px; flex: none; }
 .rules button { min-width: 40px; min-height: 40px; padding: 2px 6px; font-size: 19px; line-height: 1; }
 .rules button[aria-pressed='true'] { border-color: var(--red); box-shadow: 0 0 0 2px var(--red); background: #fff; }
-.rules.preview button[aria-pressed='true'] { border-style: dashed; }
+.rules.pending button[aria-pressed='true'] { border-style: dashed; }
 .rulemark { font-size: 18px; color: var(--ink-soft); flex: none; }
 .legend { margin: 2px 0 6px; }
 /* pictures to attach: the picture alone, smaller tiles */
 .grid.pictures { grid-template-columns: repeat(auto-fill, minmax(48px, 1fr)); }
 .grid.pictures button { min-height: 48px; padding: 2px; }
+/* the page's two parts, lessons and errands (ft_Y_18 step 9): a wide switch under the title */
+.views { display: flex; gap: 0; margin: 4px 0 8px; border: 2px solid var(--ink); border-radius: 8px; overflow: hidden; }
+.views button { flex: 1; border: 0; border-radius: 0; min-height: 50px; font-size: 18px; background: #fbf6e6; }
+.views button + button { border-left: 2px solid var(--ink); }
+.views button[aria-pressed='true'] { background: var(--ink); color: #fff; font-weight: bold; }
+/* a curriculum piece that can be changed: the whole line is the button */
+button.piece.tap { width: 100%; text-align: left; border: 0; border-bottom: 1px dashed var(--rule); border-radius: 0; background: transparent; padding: 8px 28px 8px 0; position: relative; min-height: 64px; }
+button.piece.tap .chev { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); font-size: 28px; color: var(--ink-soft); }
+.piece .gone { text-decoration: line-through; color: var(--ink-soft); }
+.piece .waiting { font-size: 14px; color: var(--ink-soft); }
+.choices { display: flex; flex-direction: column; gap: 6px; max-height: 50vh; overflow-y: auto; margin: 8px 0; }
+.choices button { text-align: left; }
+input[type='search'] { width: 100%; min-height: 44px; padding: 6px 10px; border: 2px solid var(--ink-soft); border-radius: 4px; font: inherit; background: #fffdf4; color: var(--ink); }
+.big { font-size: 20px; font-weight: bold; margin: 2px 0 6px; }
+.preview { margin-top: 10px; padding: 8px 10px; border: 2px dashed var(--ink-soft); border-radius: 6px; background: #fffdf4; }
+.preview p { margin: 2px 0; }
+/* playing now (ft_Y_18 step 10): green rim while live */
+.now .words { font-size: 19px; font-weight: bold; margin: 0; }
+.now.live { border-color: var(--green-ink); box-shadow: 0 0 0 2px var(--green-ink); }
+.now.live > .what { color: var(--green-ink); font-weight: bold; }
+.card .head { display: flex; align-items: center; gap: 8px; }
+.card .head h2 { flex: 1; margin: 0; }
+.card > h2:first-child { margin-top: 0; }
+.choices { position: relative; }
+.pickDay { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+.pickDay input { flex: 1; min-height: 44px; padding: 4px 8px; border: 2px solid var(--ink-soft); border-radius: 4px; font: inherit; background: #fffdf4; color: var(--ink); }
+.lessons .stepper output { font-size: 22px; font-weight: bold; }
+button.piece.tap .chev { font-size: 16px; }
