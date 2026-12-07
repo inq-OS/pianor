@@ -484,11 +484,7 @@ test.describe('the errand manager of a power user (ft_Y_17, ft_Y_20)', () => {
     await expect.poll(() => words(page)).toContain('Turn');
     if ((await words(page)).includes('Turn on')) await clickButton(page, 'teacherHome', await sceneButton(page, 'teacherHome', 'Turn on'));
     await expect.poll(() => words(page)).toContain('Helper on');
-    await clickButton(page, 'teacherHome', await sceneButton(page, 'teacherHome', 'New pairing code'));
-    if (await page.evaluate(() => window.__game.scene.getScene('teacherHome').shown.askingCode)) {
-      await clickButton(page, 'teacherHome', await sceneButton(page, 'teacherHome', 'Yes'));
-    }
-    await expect.poll(() => page.evaluate(() => window.__game.scene.getScene('teacherHome').shown.key)).toMatch(/^[0-9a-f]{32}$/);
+    await pairMine(page);
     const shown = await page.evaluate(() => window.__game.scene.getScene('teacherHome').shown);
     const player = 'e2e-steps';
     await page.evaluate(async (player) => {
@@ -518,7 +514,7 @@ test.describe('the errand manager of a power user (ft_Y_17, ft_Y_20)', () => {
     await parent.getByLabel('A few words').fill('Tidy up');
     // ft_Y_17.AC23: split into steps, each with its own rule of who ticks
     await parent.getByRole('button', { name: '+ Split into steps' }).click();
-    await parent.getByRole('button', { name: '+ Split into steps' }).click();
+    await parent.getByRole('button', { name: '+ Add a step' }).click();
     await parent.getByRole('textbox', { name: 'Step 1' }).fill('Toys');
     await parent.getByRole('textbox', { name: 'Step 2' }).fill('Books');
     await parent.getByRole('radiogroup', { name: 'Who ticks' }).nth(1).getByRole('radio', { name: 'your child cannot tick yet' }).click();

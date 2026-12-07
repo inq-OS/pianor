@@ -591,8 +591,12 @@ test.describe('errands from home in the room (ft_Y_17)', () => {
       return b && l ? { carrier: l.carrier, prize: l.prize, minutes: l.clock?.minutes, offers: (b.offers ?? []).filter((o) => o.player === player).length } : null;
     }, player);
     await expect.poll(book).toEqual({ carrier: { kind: 'visitor', id: 'pizza-courier' }, prize: { kind: 'token', token: 'pizza' }, minutes: 30, offers: 0 });
-    await expect.poll(async () => (await room(page)).sheet).toBe(true);
-    expect((await room(page)).saying).toBe('Pizza costs these errands. The list is in your backpack.');
+    // the price is said from the telephone first, the sheet still closed; read, the desk opens with the list on it
+    expect(await room(page)).toMatchObject({ saying: 'Pizza costs these errands. The list is in your backpack.', sheet: false });
+    await letGameRun(page, 3, 200);
+    await page.screenshot({ path: 'test-results/errands-phone-price.png' });
+    await expect.poll(async () => (await room(page)).sheet, { timeout: 15_000 }).toBe(true);
+    expect((await room(page)).saying).toBeNull();
     await expect.poll(() => page.evaluate(() => {
       type Node = { name: string; list?: Node[] };
       const names = (n: Node): string[] => [n.name, ...(n.list ?? []).flatMap(names)];

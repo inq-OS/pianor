@@ -1222,7 +1222,7 @@ export class ProfileDashboardScene extends PixelScene {
   }
 
   /** The carrier says `text` over its head: an ask until it is answered, any other line for its reading time. */
-  private sayCarrier(carrier: Carrier, text: string, ask: boolean): void {
+  private sayCarrier(carrier: Carrier, text: string, ask: boolean, after?: () => void): void {
     this.carrierTimer?.remove();
     this.carrierTimer = null;
     this.carrierLine = { carrier, text, ask };
@@ -1233,7 +1233,9 @@ export class ProfileDashboardScene extends PixelScene {
     this.carrierTimer = this.time.delayedCall(readingMs(text), () => {
       this.carrierTimer = null;
       this.carrierLine = null;
-      if (this.sys.isActive()) this.redraw();
+      if (!this.sys.isActive()) return;
+      if (after) after();
+      else this.redraw();
     });
   }
 
@@ -1803,7 +1805,7 @@ export class ProfileDashboardScene extends PixelScene {
 
   /**
    * A deliverer called (ft_Y_17.AC25): its errands come into the backpack as the treat's price, it says so on the
-   * telephone, and the desk opens with the list on it.
+   * telephone, and once that is read the desk opens with the list on it.
    */
   private async callDeliverer(deliverer: string): Promise<void> {
     const visit = this.worldVisit;
@@ -1812,7 +1814,14 @@ export class ProfileDashboardScene extends PixelScene {
     if (!(await this.changeErrands((b) => callDeliverer(b, player, deliverer, id, Date.now()), visit))) return;
     if (!this.sys.isActive() || visit !== this.worldVisit) return;
     const treat = treatOf(deliverer);
-    this.sayCarrier({ kind: 'visitor', id: deliverer as 'pizza-courier' }, t('errands.offer.price', { treat: treat ? t(`errands.token.${treat}` as TextKey) : '' }), false);
+    // the price is said from the telephone first, read in full; then the desk opens with the list on it
+    this.sayCarrier({ kind: 'visitor', id: deliverer as 'pizza-courier' }, t('errands.offer.price', { treat: treat ? t(`errands.token.${treat}` as TextKey) : '' }), false, () => void this.openListAfterCall(visit));
+    this.redraw();
+  }
+
+  /** The called deliverer's list on the desk, open as its sheet, unless the room was left or something else opened meanwhile. */
+  private async openListAfterCall(visit: number): Promise<void> {
+    if (visit !== this.worldVisit || this.deskBoard || this.tug || this.talk || this.cashIn) return this.redraw();
     await this.openDesk();
     if (this.deskBoard) this.showSheet(true);
   }

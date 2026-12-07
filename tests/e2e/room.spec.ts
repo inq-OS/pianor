@@ -791,6 +791,47 @@ test.describe('the way out of the room, and what the room and the map say', () =
     expectNoErrors(errors);
   });
 
+  test("the telephone's message is said on a plate beside the telephone", async ({ page }) => {
+    const errors = await toRoom(page);
+    // a deliverer offered and called: what it says comes from the telephone
+    await page.evaluate(async () => {
+      const { teacher, profiles } = window.__game.registry.get('context');
+      const player = profiles.profile.id as string;
+      type Book = { players: { id: string }[]; lists: { player: string }[]; offers?: { player: string }[] };
+      const done = await teacher.home.change((book: Book) => ({ ok: true, book: {
+        ...book,
+        players: [...book.players.filter((p) => p.id !== player).slice(-8), { id: player, name: 'A' }],
+        lists: book.lists.filter((l) => l.player !== player),
+        offers: [...(book.offers ?? []).filter((o) => o.player !== player), { player, deliverer: 'ice-cream-seller', errands: [{ words: 'tidy the shelf' }] }],
+      } }));
+      if (!done.ok) throw new Error(`the book was not written: ${done.why}`);
+    });
+    for (let i = 0; i < 10 && (await roomTalk(page)) !== null; i++) await page.keyboard.press('Space');
+    const phone = await sceneButton(page, 'profile', 'Telephone');
+    const bubbleOpen = () => page.evaluate(() => (window.__game.scene.getScene('profile') as unknown as { bubbleIsOpen: boolean }).bubbleIsOpen);
+    await expect.poll(async () => {
+      if (!(await bubbleOpen())) await clickButton(page, 'profile', phone);
+      return bubbleOpen();
+    }, { timeout: 15_000 }).toBe(true);
+    const seller = await page.evaluate(() => (window.__game.scene.getScene('profile').buttons as { options: { label: string } }[]).map((b) => b.options.label).lastIndexOf('Ice cream seller'));
+    expect(seller).toBeGreaterThanOrEqual(0);
+    await clickButton(page, 'profile', seller);
+    await expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('profile') as unknown as { errandsShown: { saying: string | null } }).errandsShown.saying)).not.toBeNull();
+    const at = await page.evaluate((i) => {
+      type Node = { name: string; x: number; y: number; width: number; height: number; list?: Node[] };
+      const all = (n: Node): Node[] => [n, ...(n.list ?? []).flatMap(all)];
+      const scene = window.__game.scene.getScene('profile') as unknown as { buttons: { rect: Box }[]; children: { list: Node[] } };
+      const line = scene.children.list.flatMap(all).find((o) => o.name === 'carrierLine')!;
+      return { line: { x: line.x, y: line.y, width: line.width, height: line.height }, phone: scene.buttons[i]!.rect };
+    }, phone);
+    // by it on the round table: the plate stands over the telephone, its span across the telephone's middle and its foot near the telephone's top
+    const middle = at.phone.x + at.phone.width / 2;
+    expect(at.line.x).toBeLessThanOrEqual(middle);
+    expect(at.line.x + at.line.width).toBeGreaterThanOrEqual(middle);
+    expect(Math.abs(at.line.y + at.line.height - at.phone.y)).toBeLessThan(at.line.height + at.phone.height);
+    expectNoErrors(errors);
+  });
+
   test('ft_Y_13.AC1 the arrow keys reach every object and corner of the room, and every place and corner of the map', async ({ page }) => {
     const errors = await toRoom(page);
     // every thing on the screen is reached by the arrows alone: from the first focus, following each arrow from each thing reached
