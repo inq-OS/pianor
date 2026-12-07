@@ -8,7 +8,8 @@ import { t } from '../../core/text/strings';
 import type { PlayerLock } from '../../core/progression/repository';
 import type { KeyLightSettings, KeyLightUse, PieceResult } from '../../core/judge';
 import { keyLightHelps } from '../../core/progression/xp';
-import type { TrainerPay } from '../../core/progression/trainerReward';
+import type { RunPay, TrainerPay, XpPay } from '../../core/progression/trainerReward';
+import type { TrainerSessionRecord } from '../../core/trainer/session';
 import { dayString } from '../../io/teacher/teacherDesk';
 import { knowledgeSkillChart, skillChart, type SkillChart } from '../../core/progression/skillChart';
 import { playSettingsSchema, type PlaySettings } from '../../core/judge/playSettings';
@@ -36,7 +37,7 @@ import type { Medal } from '../../core/learn/progress';
 import { staffSettingsSchema, type StaffSettings } from '../../core/layout/staffSettings';
 import { DEFAULT_DURATION_HELP, durationHelpSchema, type DurationHelp } from '../../core/layout/durationHelp';
 import {
-  DEFAULT_PLAY_INFO, addEarPoints, keyLightSettingsSchema, addTrainerXp, payTrainerAnswer, canTurnOff, deriveProgress, profileSettingsSchema, isPieceOn, pieceHistory, pieceStats, recordAttempt, addTugRecord, setPieceOn, songPartsOff, startPercent, withSongPartsOff,
+  DEFAULT_PLAY_INFO, addEarPoints, keyLightSettingsSchema, addTrainerXp, addTrainerSession, payTrainerAnswer, payTrainerRun, canTurnOff, deriveProgress, profileSettingsSchema, isPieceOn, pieceHistory, pieceStats, recordAttempt, addTugRecord, setPieceOn, songPartsOff, startPercent, withSongPartsOff,
   type BarPlay, type PracticeLog, type TugInput, type HistoryPoint, type PieceStats, type PlayInfo, appendBarPlays, piecePlays,
   type PieceRecord, type ProfileData, type ProfileRepository, type ProfileSummary, type ProgressEvent, type ProgressionConfig,
   type ProgressSummary,
@@ -277,6 +278,50 @@ export class ProfileService {
       else void saved;
       return outcome.xp;
     };
+  }
+
+  /**
+   * How a streak trainer pays a right answer (ft_0_17.AC13, ft_1_10.AC14): the XP it is given, whole, added to the trainer XP
+   * and saved at once, so a lost round cannot take it away; `saving` (when given) follows that save.
+   */
+  streakPay(saving?: (saved: Promise<boolean>) => void): XpPay {
+    return (xp) => {
+      const outcome = addTrainerXp(this.active, xp, this.options.config);
+      this.active = outcome.profile;
+      this.derived = outcome.after;
+      const saved = this.persist();
+      if (saving) saving(saved);
+      else void saved;
+      return Math.max(0, Math.round(xp));
+    };
+  }
+
+  /**
+   * How a scale or triad round pays (ft_1_29, ft_0_10 reward signals): the XP it earned before its shape's newness, priced by
+   * how new or due the shape is today, added to the trainer XP with the shape recorded, saved at once; `saving` follows the save.
+   */
+  runPay(saving?: (saved: Promise<boolean>) => void): RunPay {
+    return (key, base) => {
+      const now = this.options.now?.() ?? new Date();
+      const outcome = payTrainerRun(this.active, { key, base }, dayString(now), this.options.config);
+      this.active = outcome.profile;
+      this.derived = deriveProgress(this.active, this.options.config);
+      const saved = this.persist();
+      if (saving) saving(saved);
+      else void saved;
+      return outcome.xp;
+    };
+  }
+
+  /** The trainers' finished sessions, the latest last. */
+  get trainerSessions(): readonly TrainerSessionRecord[] {
+    return this.active.trainerSessions ?? [];
+  }
+
+  /** Keep a finished trainer session and save. */
+  async addTrainerSession(record: TrainerSessionRecord): Promise<boolean> {
+    this.active = addTrainerSession(this.active, record);
+    return this.persist();
   }
 
   /** The pitch trainer by ear's points (ft_1_10, version 16): whole points that only grow; not XP. */

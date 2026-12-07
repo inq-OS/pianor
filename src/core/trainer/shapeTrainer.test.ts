@@ -1,6 +1,7 @@
 // Covers ft_1_29.AC1.
 import { describe, expect, it } from 'vitest';
-import { TRAINER_REWARD } from '../progression/trainerReward.ts';
+import { SHAPE_REWARD } from '../progression/trainerReward.ts';
+import { difficultyOf } from '../piece/difficulty.ts';
 import { chartSchema } from '../chart/schema.ts';
 import { noteName } from '../chart/pitch.ts';
 import { buildSteps } from '../judge/steps.ts';
@@ -73,40 +74,97 @@ describe('nextShapeKey', () => {
   });
 });
 
+/** The keys of C major's scale up and down, each pressed and let go `gapMs` after the last. */
+const playScale = (round: ShapeRound, keys: readonly number[], gapMs = 500) => {
+  for (const key of keys) {
+    clock += gapMs;
+    round.press({ kind: 'on', midi: key, velocity: 90, timeMs: clock, source: 'test' });
+    round.press(off(key));
+  }
+};
+const C_SCALE = [60, 62, 64, 65, 67, 69, 71, 72, 71, 69, 67, 65, 64, 62, 60];
+
 describe('ShapeRound (ft_1_29.AC1)', () => {
-  it('waits for each note, gives XP for each right one, and is won at the last note', () => {
+  it('waits for each note and is won at the last note; its XP comes when it is settled', () => {
     const round = new ShapeRound(shapeChart(C_MAJOR));
-    for (const key of [60, 62, 64, 65, 67, 69, 71, 72, 71, 69, 67, 65, 64, 62]) {
-      round.press(on(key));
-      round.press(off(key));
-    }
+    playScale(round, C_SCALE.slice(0, -1));
     expect(round.state().outcome).toBe('playing');
     const last = round.press(on(60));
-    expect(last.verdict).toBe('correct');
-    expect(round.state()).toMatchObject({ outcome: 'won', lives: SHAPE_LIVES, xp: 15 * TRAINER_REWARD.xpPerNote, right: 15 });
+    expect(last).toEqual({ verdict: 'correct', firstTry: true });
+    expect(round.state()).toMatchObject({ outcome: 'won', lives: SHAPE_LIVES, xp: 0, right: 15 });
+    expect(round.settle()).toBe(round.state().xp);
+    expect(round.state().xp).toBeGreaterThan(0);
   });
 
-  it('each right note of a shape is paid by the pay of the round as an item of its own (ft_0_10 reward signals)', () => {
+  it('ft_1_29.AC9: a clean, even C major scale pays about 10 XP, not 45; the hardest key pays about twice that', () => {
+    const c = new ShapeRound(shapeChart(C_MAJOR));
+    playScale(c, C_SCALE);
+    expect(c.settle()).toBe(Math.round(SHAPE_REWARD.perScore * difficultyOf(shapeChart(C_MAJOR)).score));
+    expect(c.state().xp).toBeGreaterThanOrEqual(9);
+    expect(c.state().xp).toBeLessThanOrEqual(11);
+    expect(c.state().even).toBe(100);
+    const hard = shapeChart({ ...C_MAJOR, fifths: 7 });
+    const sharp = new ShapeRound(hard);
+    playScale(sharp, hard.notes.map((n) => n.midi));
+    expect(sharp.settle()).toBeGreaterThan(1.6 * c.state().xp);
+  });
+
+  it('ft_1_29.AC9: more sharps or flats pay more, one step at a time', () => {
+    const paid = [0, 1, 2, 3, 4, 5, 6, 7].map((fifths) => {
+      const chart = shapeChart({ ...C_MAJOR, fifths });
+      const round = new ShapeRound(chart);
+      playScale(round, chart.notes.map((n) => n.midi));
+      return round.settle();
+    });
+    for (let i = 1; i < paid.length; i++) expect(paid[i]!).toBeGreaterThanOrEqual(paid[i - 1]!);
+    expect(paid[7]!).toBeGreaterThan(paid[0]!);
+  });
+
+  it('ft_1_29.AC9: an uneven tempo pays less, never nothing: stopping and starting pays the floor share', () => {
+    const even = new ShapeRound(shapeChart(C_MAJOR));
+    playScale(even, C_SCALE);
+    const uneven = new ShapeRound(shapeChart(C_MAJOR));
+    C_SCALE.forEach((key, i) => playScale(uneven, [key], i % 2 === 0 ? 200 : 1400));
+    expect(uneven.state().even).toBeLessThan(60);
+    expect(uneven.settle()).toBeLessThan(even.settle());
+    expect(uneven.state().xp).toBeGreaterThanOrEqual(Math.round(even.state().xp * SHAPE_REWARD.evenFloor) - 1);
+    expect(uneven.state().xp).toBeGreaterThan(0);
+  });
+
+  it('ft_1_29.AC9: the round is one answer of its item, paid once by the pay of the round with its XP before newness', () => {
+    const asked: [string, number][] = [];
+    const round = new ShapeRound(shapeChart(C_MAJOR), 'shape:C', (key, base) => { asked.push([key, base]); return 7; });
+    playScale(round, [60, 62]);
+    expect(asked).toEqual([]);
+    expect(round.settle()).toBe(7);
+    expect(round.settle()).toBe(0);
+    expect(asked).toHaveLength(1);
+    expect(asked[0]![0]).toBe('shape:C');
+    expect(asked[0]![1]).toBeGreaterThan(0);
+    expect(round.state().xp).toBe(7);
+  });
+
+  it('a round with no right note pays nothing and asks no pay', () => {
     const asked: string[] = [];
-    const round = new ShapeRound(shapeChart(C_MAJOR), 'shape:C', (key) => { asked.push(key); return 2; });
-    for (const key of [60, 62]) { round.press(on(key)); round.press(off(key)); }
-    expect(asked).toEqual(['shape:C:0', 'shape:C:1']);
-    expect(round.state().xp).toBe(4);
+    const round = new ShapeRound(shapeChart(C_MAJOR), 'shape:C', (key) => { asked.push(key); return 7; });
+    round.press(on(63));
+    expect(round.settle()).toBe(0);
+    expect(asked).toEqual([]);
   });
 
-  it('a wrong key costs a life, says why, and the cursor stays; the third ends the round and keeps the XP', () => {
+  it('a wrong key costs a life, says why, and the cursor stays; the third ends the round, and the notes played right keep their XP', () => {
     const round = new ShapeRound(shapeChart(C_MAJOR));
     round.press(on(60));
     const wrong = round.press(on(63));
     expect(wrong).toMatchObject({ verdict: 'wrong', reason: expect.any(String) });
-    expect(round.state()).toMatchObject({ lives: SHAPE_LIVES - 1, outcome: 'playing', xp: TRAINER_REWARD.xpPerNote });
+    expect(round.state()).toMatchObject({ lives: SHAPE_LIVES - 1, outcome: 'playing', right: 1 });
     expect(round.play().awaiting).toHaveLength(1);
     round.press(on(48)); // C3 for D4: a wrong letter one octave off
     round.press(on(61));
-    expect(round.state()).toMatchObject({ lives: 0, outcome: 'lost', xp: TRAINER_REWARD.xpPerNote, right: 1 });
+    expect(round.state()).toMatchObject({ lives: 0, outcome: 'lost', right: 1 });
+    expect(round.settle()).toBeGreaterThan(0);
     // after the round nothing is judged
     expect(round.press(on(62)).verdict).toBe('over');
-    expect(round.state().xp).toBe(TRAINER_REWARD.xpPerNote);
   });
 
   it('a wrong octave of the awaited note says so', () => {
@@ -138,7 +196,7 @@ describe('ShapeRound (ft_1_29.AC1)', () => {
     expect(round.press(on(60)).verdict).toBe('ignored');
     expect(round.state().outcome).toBe('playing');
     round.press(on(64));
-    expect(round.state()).toMatchObject({ outcome: 'won', lives: SHAPE_LIVES, xp: 6 * TRAINER_REWARD.xpPerNote });
+    expect(round.state()).toMatchObject({ outcome: 'won', lives: SHAPE_LIVES, right: 6 });
   });
 
   it('a key let go judges nothing', () => {

@@ -26,6 +26,7 @@ import type { TeacherSnippetData } from './TeacherSnippetScene';
 import type { TeacherCastData } from './TeacherCastScene';
 import type { TeacherKeyLightsData } from './TeacherKeyLightsScene';
 import type { CircleData } from './CircleOfFifthsScene';
+import type { TrainerSummaryData } from './TrainerSummaryScene';
 import type { MenuData } from './MenuScene';
 import type { VisitData } from './visit/islandVisit';
 import type { RoomData } from './ProfileDashboardScene';
@@ -100,6 +101,7 @@ export interface SceneData {
   'art-demo': undefined;
   'kiurDoor': undefined;
   'learnResume': undefined;
+  'trainerSummary': TrainerSummaryData;
   'editorLeave': undefined;
   'intro': IntroData;
   'circle': CircleData | undefined;
@@ -155,6 +157,8 @@ export interface SceneResult {
   'kiurDoor': 'back' | 'door';
   /** Reopening a half-learned piece (ft_1_32.AC16): go on where it stopped, or start over from the first bar. */
   'learnResume': 'continue' | 'over';
+  /** The end-of-session summary of a trainer (ft_0_10 reward signals): read, and the trainer is left. */
+  'trainerSummary': 'closed';
   /** Leaving the piece maker with unsaved work (ft_1_02a.AC16): save and leave, leave without saving, or stay. */
   'editorLeave': 'save' | 'leave' | 'stay';
   /** The first-run intro's spotlight (ft_1_31): Kiur's steps were all read (Esc gives `cancelled`: skip the intro). */

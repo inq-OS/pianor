@@ -13,7 +13,7 @@ import { panelBitmap } from './frames';
 import { ICONS } from './iconArt';
 import { TOOL_ICONS } from './toolArt';
 import { settle } from '../../saveSign';
-import type { TrainerPay } from '../../../core/progression/trainerReward';
+import type { RunPay, TrainerPay, XpPay } from '../../../core/progression/trainerReward';
 import { signOnly } from './itemArt';
 import { PALETTE, C } from './palette';
 import { createBitmap, flipX, fromAscii, recolor, type Bitmap } from './bitmap';
@@ -1553,6 +1553,18 @@ export abstract class PixelScene extends Phaser.Scene {
   protected trainerPay(difficulty: number): TrainerPay {
     const { profiles } = contextOf(this);
     return profiles.trainerPay(difficulty, (saving) => void this.watchSave(`profile:${profiles.profile.id}`, saving));
+  }
+
+  /** How a streak trainer pays a right answer (`ProfileService.streakPay`), each save followed by the lost-save sign. */
+  protected streakPay(): XpPay {
+    const { profiles } = contextOf(this);
+    return profiles.streakPay((saving) => void this.watchSave(`profile:${profiles.profile.id}`, saving));
+  }
+
+  /** How a scale or triad round pays when it ends (`ProfileService.runPay`), each save followed by the lost-save sign. */
+  protected runPay(): RunPay {
+    const { profiles } = contextOf(this);
+    return profiles.runPay((saving) => void this.watchSave(`profile:${profiles.profile.id}`, saving));
   }
 
   /** The strip's rows on this screen (none without a strip). */

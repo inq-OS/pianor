@@ -34,6 +34,52 @@ export type TrainerItems = Readonly<Record<string, TrainerItemSeen>>;
 export type TrainerPay = (key: string, notes: number) => number;
 export const flatPay: TrainerPay = (_key, notes) => notes * TRAINER_REWARD.xpPerNote;
 
+/**
+ * Streak XP (the note-name and ear trainers, ft_0_17 and ft_1_10): the first right answer pays 1 XP, each next one in a row
+ * one more, up to `max`; a wrong answer ends the run, and the next right one pays 1 again. Drilling pays by how long the
+ * student keeps reading right, not by how easy the step is (AX-1: more correct answers for the same reward, never a
+ * punishment: XP earned stays).
+ */
+export const STREAK_REWARD = { first: 1, max: 10 } as const;
+
+/** The XP of the right answer that is number `streak` (1 is the first) in a row of right answers. */
+export function streakXp(streak: number): number {
+  return Math.min(STREAK_REWARD.max, Math.max(STREAK_REWARD.first, Math.floor(streak)));
+}
+
+/** How a streak trainer pays: the XP of an answer in, the whole XP saved out (`ProfileService.streakPay`). */
+export type XpPay = (xp: number) => number;
+export const flatXpPay: XpPay = (xp) => xp;
+
+/**
+ * Scale and triad XP (ft_1_29, slice A): a round pays once, when it ends or is left, for the notes played right, by how
+ * hard its chart is (core_08's score: more sharps or flats, more leaps and shifts, a longer chart), by how even the tempo
+ * was (`evennessFactor`) and by how new or due the shape is (`familiarity`, a run counts as one answer of the shape).
+ * AX-3 provisional: `perScore` is chosen so a clean, even C major scale pays about 10 XP (a tenth of player level 2) and the
+ * hardest scale about 18; `evenFine`, `evenWorst`, `evenFloor` are the spread of the beat-to-beat time (its standard
+ * deviation over its mean) that still pays in full, that pays the least, and the share paid then (never 0: no punishment).
+ * TODO(R2) in ft_1_29.
+ */
+export const SHAPE_REWARD = { perScore: 3, evenFine: 0.1, evenWorst: 0.5, evenFloor: 0.25 } as const;
+
+/** The share of a round's XP that its tempo earns: 1 for an even tempo, down to `evenFloor`; 1 when no tempo was measured (null). */
+export function evennessFactor(spread: number | null): number {
+  if (spread === null) return 1;
+  const { evenFine, evenWorst, evenFloor } = SHAPE_REWARD;
+  if (spread <= evenFine) return 1;
+  if (spread >= evenWorst) return evenFloor;
+  return 1 - ((1 - evenFloor) * (spread - evenFine)) / (evenWorst - evenFine);
+}
+
+/** The XP of a shape round before its item's familiarity: the chart's `score`, the share of its notes played right, the tempo's spread. */
+export function shapeRunBase(score: number, share: number, spread: number | null): number {
+  return SHAPE_REWARD.perScore * Math.max(0, score) * Math.min(1, Math.max(0, share)) * evennessFactor(spread);
+}
+
+/** How a shape round pays: its item's key and its XP before familiarity in, the whole XP saved out (`ProfileService.runPay`). */
+export type RunPay = (key: string, base: number) => number;
+export const flatRunPay: RunPay = (_key, base) => Math.round(base);
+
 /** The difficulty of step `index` of `count`, from `easiest` at the first to 1 at the last. */
 export function stepDifficulty(index: number, count: number): number {
   if (count <= 1) return 1;
@@ -54,6 +100,11 @@ export function familiarity(seen: TrainerItemSeen | undefined, today: DayString)
 /** The XP of a right answer of `notes` notes, at a step of `difficulty`, for an item seen so: whole XP, 0 or more. */
 export function trainerItemXp(notes: number, difficulty: number, seen: TrainerItemSeen | undefined, today: DayString): number {
   return Math.max(0, Math.round(TRAINER_REWARD.xpPerNote * notes * difficulty * familiarity(seen, today)));
+}
+
+/** The XP of a shape round: its base by how new or due the item is. */
+export function runItemXp(base: number, seen: TrainerItemSeen | undefined, today: DayString): number {
+  return Math.max(0, Math.round(base * familiarity(seen, today)));
 }
 
 /** The items with one more right answer of `key` on `today`. */

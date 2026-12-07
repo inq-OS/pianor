@@ -2,12 +2,13 @@
  * Note-name trainer rules (ft_0_17). Pure: no DOM, no Phaser, no io.
  * The student names the shown note on the keyboard. A wrong press costs one life and says why (classifyWrongNote);
  * the third lost life ends the round. XP already earned is kept. Keys pressed together are one press (AC8), and a note
- * whose name was shown after a wrong press earns no XP when it is then found (AC9).
+ * whose name was shown after a wrong press earns no XP when it is then found (AC9). A right name pays by its place in a run
+ * of names read right without help: 1 XP, then 2, up to 10, and a wrong press starts the run again (`streakXp`).
  */
 import { PIECE_HIGH, PIECE_LOW, isWhiteKey } from '../chart/pitch';
 import { classifyWrongNote } from '../judge/classify';
 import type { WrongReason } from '../judge/types';
-import { flatPay, type TrainerPay } from '../progression/trainerReward';
+import { flatXpPay, streakXp, type XpPay } from '../progression/trainerReward';
 import { Random } from '../random';
 
 export const NOTE_TRAINER_LIVES = 3;
@@ -47,8 +48,10 @@ export interface TrainerRound {
   readonly named: boolean;
   /** The last press's first key, for joining keys pressed together (AC8); null when presses carry no time. */
   readonly press: OpenPress | null;
-  /** Pays a right name (`note:<midi>`, one note): by the step and how new the note is (ft_0_10 reward signals). */
-  readonly pay: TrainerPay;
+  /** The names read right without help in a row, up to now: the next one pays `streakXp(streak + 1)`. A wrong press ends the run. */
+  readonly streak: number;
+  /** Pays a right name by its place in the run (ft_0_17.AC13). */
+  readonly pay: XpPay;
 }
 
 /** `joined`: a key pressed together with the last press, which was already judged; it changes nothing. */
@@ -97,7 +100,7 @@ function targetFor(range: TrainerRange, seed: string, step: number, previous: nu
 }
 
 /** A new round with three lives, no XP and the first target. The same seed gives the same targets. */
-export function createRound(range: TrainerRange, seed: string, pay: TrainerPay = flatPay): TrainerRound {
+export function createRound(range: TrainerRange, seed: string, pay: XpPay = flatXpPay): TrainerRound {
   checkRange(range);
   return {
     range,
@@ -110,6 +113,7 @@ export function createRound(range: TrainerRange, seed: string, pay: TrainerPay =
     over: false,
     named: false,
     press: null,
+    streak: 0,
     pay,
   };
 }
@@ -117,12 +121,13 @@ export function createRound(range: TrainerRange, seed: string, pay: TrainerPay =
 /** The shown note is found: the next one comes; XP only when its name was not given away. */
 function found(round: TrainerRound, press: OpenPress | null): PressResult {
   const step = round.step + 1;
-  const earned = round.named ? 0 : round.pay(`note:${round.target}`, 1);
+  const streak = round.named ? 0 : round.streak + 1;
+  const earned = round.named ? 0 : round.pay(streakXp(streak));
   return {
     verdict: 'correct',
     earned,
     firstTry: !round.named,
-    round: { ...round, step, found: step, target: targetFor(round.range, round.seed, step, round.target), xp: round.xp + earned, named: false, press },
+    round: { ...round, step, found: step, target: targetFor(round.range, round.seed, step, round.target), xp: round.xp + earned, named: false, streak, press },
   };
 }
 
@@ -144,5 +149,5 @@ export function pressKey(round: TrainerRound, midi: number, atMs?: number): Pres
   const { reason, direction } = classifyWrongNote(midi, [round.target]);
   const lives = round.lives - 1;
   const press = atMs === undefined ? null : { atMs, before: { ...round, press: null } };
-  return { verdict: 'wrong', reason, direction, earned: 0, firstTry: false, round: { ...round, lives, over: lives === 0, named: true, press } };
+  return { verdict: 'wrong', reason, direction, earned: 0, firstTry: false, round: { ...round, lives, over: lives === 0, named: true, streak: 0, press } };
 }

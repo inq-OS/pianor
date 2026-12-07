@@ -524,3 +524,11 @@ Check: untestable: no policy yet; ft_Y_06.AC7 to AC9 test it when slice 1 is bui
 The defaults have the shape of the teacher's `cast` (on, weekdays, hours per weekday, chance, variance of the hours, piece, neediness) and are kept in a per-device record outside every profile (`pianor-admin/cast`, own `schemaVersion: 1`), so an export never carries them; a missing or damaged record is no defaults. The game plays the layers merged (`layeredCast`: the device's, then ft_Y_26's piece set of the player, then the teacher's), never saving the merge; a setting turned back to the layer under it is dropped, so a layer keeps only what differs. Only the teacher sends a wanderer.
 
 Check: `src/core/island/cast.test.ts` "ft_1_50.AC4 the teacher's setting for a player goes over the admin's field by field, and her sendings stay hers"
+
+## d343
+
+**Trainer XP rewards what the trainer asks: a run of right names, the difficulty and evenness of a scale; every session ends in a summary.** Features: ft_0_10, ft_0_17, ft_1_10, ft_1_29.
+
+The note-name and ear trainers pay a right answer by its place in a run of right answers: 1 XP, then 2, up to 10; a wrong answer pays nothing and starts the run again, and the XP earned stays (`streakXp`). A scale or triad pays once, when the round ends or is left, for the notes played right: core_08's difficulty score of its chart times 3 (more sharps or flats, more leaps and shifts, more XP), by how even the beat was (the spread of the beat-to-beat time; full to a spread of 0.1, a quarter from 0.5) and by how new or due the shape is; a clean even C major scale pays about 10 XP, the hardest key about 18. Leaving a note-name, ear, scale or chord trainer after five or more items shows one summary in symbols and numbers (XP, items, share right the first time, longest run, tempo evenness of a scale), each beside the average of the player's latest ten sessions in that trainer once there are two (`summarise`). The chord trainer and lessons keep the step difficulty and newness of ft_0_10.
+
+Check: `src/core/progression/trainerReward.test.ts` "ft_0_17.AC13 pays 1 XP for the first right answer, one more each in a row, and 10 at most"; `src/core/trainer/shapeTrainer.test.ts` "ft_1_29.AC9: more sharps or flats pay more, one step at a time"

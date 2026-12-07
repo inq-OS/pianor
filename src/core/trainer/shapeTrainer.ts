@@ -1,8 +1,9 @@
 /**
  * Play a scale or a chord (ft_1_29 slice A). The student picks a key, a shape and a hand; the shape is drawn as a chart
  * and played in Wait mode, as a piece is: the cursor waits for the right key. Around Wait mode the trainer's rules of
- * ft_0_17: three lives, a wrong key costs one and says why, every right note's XP is kept when the round is lost.
- * Pure: no DOM, no engine. Never saved.
+ * ft_0_17: three lives, a wrong key costs one and says why. The round pays once, when it ends or is left (`settle`): for the
+ * notes played right, by the chart's difficulty (core_08's score, which counts the key's sharps or flats) and by how even the
+ * tempo was (`core/trainer/evenness.ts`), so a lost round keeps the XP of the notes it got. Pure: no DOM, no engine. Never saved.
  */
 import type { Chart, ChartNote } from '../chart/schema.ts';
 import { spellingToMidi, type Spelling } from '../chart/pitch.ts';
@@ -11,7 +12,9 @@ import type { KeyMode } from '../editor/key.ts';
 import { WaitMode } from '../judge/wait.ts';
 import type { NoteEvent, PlayState, WrongReason } from '../judge/types.ts';
 import { scaleSpellings } from './scaleChart.ts';
-import { flatPay, type TrainerPay } from '../progression/trainerReward.ts';
+import { flatRunPay, shapeRunBase, type RunPay } from '../progression/trainerReward.ts';
+import { difficultyOf } from '../piece/difficulty.ts';
+import { beatSpread, evenPercent, type Onset } from './evenness.ts';
 
 export const SHAPE_LIVES = 3;
 
@@ -96,14 +99,17 @@ export type ShapeOutcome = 'playing' | 'won' | 'lost';
 
 export interface ShapeRoundState {
   lives: number;
+  /** The XP the round paid: 0 until it is settled. */
   xp: number;
   /** The notes played right this round. */
   right: number;
   outcome: ShapeOutcome;
+  /** How even the tempo was, whole percent; null when too few times were measured. */
+  even: number | null;
 }
 
 export type ShapePress =
-  | { verdict: 'correct' }
+  | { verdict: 'correct'; firstTry: boolean }
   /** Why the key was wrong and the key played, for its mark on the staff (ft_1_29.AC1, d312). */
   | { verdict: 'wrong'; reason: WrongReason; direction: 'higher' | 'lower'; midi: number }
   /** A key let go, or a key of the chord pressed again: nothing is judged. */
@@ -117,10 +123,14 @@ export class ShapeRound {
   private xp = 0;
   private right = 0;
   private outcome: ShapeOutcome = 'playing';
+  private isSettled = false;
+  private readonly onsets: Onset[] = [];
+  private readonly score: number;
 
-  /** `item` names the shape (`shape:...`): each note of it is an item of its own, paid by `pay` (ft_0_10 reward signals). */
-  constructor(readonly chart: Chart, private readonly item = 'shape', private readonly pay: TrainerPay = flatPay) {
+  /** `item` names the shape (`shape:...`): the round is one answer of it, paid by `pay` when settled (ft_0_10 reward signals). */
+  constructor(readonly chart: Chart, private readonly item = 'shape', private readonly pay: RunPay = flatRunPay) {
     this.wait = new WaitMode(chart);
+    this.score = difficultyOf(chart).score;
   }
 
   press(event: NoteEvent): ShapePress {
@@ -130,9 +140,11 @@ export class ShapeRound {
       if (judged.type === 'PieceCompleted') this.outcome = 'won';
       if (judged.type !== 'NoteJudged') continue;
       if (judged.verdict === 'correct') {
-        this.xp += this.pay(`${this.item}:${this.right}`, 1);
         this.right += 1;
-        result = { verdict: 'correct' };
+        // the time of each moment of the chart, the first key of a chord: how even the tempo was is read from them
+        const beats = this.chart.notes[judged.noteIndex]!.tick / PPQ;
+        if (this.onsets.length === 0 || this.onsets.at(-1)!.beats !== beats) this.onsets.push({ ms: event.timeMs, beats });
+        result = { verdict: 'correct', firstTry: judged.firstTry };
       } else {
         this.lives -= 1;
         if (this.lives === 0) this.outcome = 'lost';
@@ -142,12 +154,30 @@ export class ShapeRound {
     return result;
   }
 
+  /**
+   * Pay the round, once: the chart's score by the share of its notes played right and by the tempo's evenness, then its item's
+   * newness (`pay`). Called when the round is over or left; a round with no right note pays nothing. Returns the XP paid.
+   */
+  settle(): number {
+    if (this.isSettled) return 0;
+    this.isSettled = true;
+    if (this.right === 0) return 0;
+    const share = this.right / this.chart.notes.length;
+    this.xp = this.pay(this.item, shapeRunBase(this.score, share, beatSpread(this.onsets)));
+    return this.xp;
+  }
+
+  /** Whether the round was settled (paid or found to have nothing to pay). */
+  get settled(): boolean {
+    return this.isSettled;
+  }
+
   /** The judge's state, for the staff: the notes played and the ones awaited. */
   play(): PlayState {
     return this.wait.getState();
   }
 
   state(): ShapeRoundState {
-    return { lives: this.lives, xp: this.xp, right: this.right, outcome: this.outcome };
+    return { lives: this.lives, xp: this.xp, right: this.right, outcome: this.outcome, even: evenPercent(beatSpread(this.onsets)) };
   }
 }

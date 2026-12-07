@@ -1,4 +1,4 @@
-// Covers ft_1_29.AC1, ft_1_29.AC3, ft_1_29.AC4.
+// Covers ft_1_29.AC1, ft_1_29.AC3, ft_1_29.AC4, ft_1_29.AC9.
 // The stand's panel opens the scales and chords trainer (ft_1_29 slice A): the scale of the chosen key on the staff, played
 // in Wait mode with three lives; a wrong key costs a heart and says why, the names come on the notes, and the XP of the
 // right notes is kept after a lost round. The key comes from the circle of fifths, the shape and the hand from the toolbar.
@@ -22,7 +22,7 @@ const openTrainer = async (page: Page) => {
 };
 
 test.describe('scales and chords trainer (ft_1_29)', () => {
-  test('ft_1_29.AC1 the C major scale is played up and down in Wait mode, and every right note earns XP', async ({ page }) => {
+  test('ft_1_29.AC1 the C major scale is played up and down in Wait mode, and the round earns XP by its difficulty, not 45 (AC9)', async ({ page }) => {
     const errors = await openTrainer(page);
     expect(await choice(page)).toMatchObject({ shape: 'scale', hand: 'RH', fifths: 0 });
     const scale = await keys(page);
@@ -30,8 +30,12 @@ test.describe('scales and chords trainer (ft_1_29)', () => {
     const before = await totalXp(page);
     await playWithVirtualPiano(page, scale);
     await expect.poll(() => state(page)).toMatchObject({ outcome: 'won', lives: 3 });
-    await expect.poll(() => totalXp(page)).toBe(before + 45); // 15 new notes in C, the easiest key: 15 x 10 x 0.3
-    await expect.poll(() => sceneTexts(page, SCENE)).toContain('15/15  +45 XP');
+    // the round pays once, when it ends: 3 x the chart's difficulty score (3.33) is 10 XP at an even tempo, less for an uneven one (AC9)
+    const paid = (await state(page)).xp;
+    expect(paid).toBeGreaterThanOrEqual(3);
+    expect(paid).toBeLessThanOrEqual(10);
+    await expect.poll(() => totalXp(page)).toBe(before + paid);
+    await expect.poll(() => sceneTexts(page, SCENE)).toContain(`15/15  +${paid} XP`);
     expectNoErrors(errors);
   });
 
@@ -46,10 +50,10 @@ test.describe('scales and chords trainer (ft_1_29)', () => {
     await playWithVirtualPiano(page, [74]);
     await expect.poll(() => page.evaluate((key) => (window.__game.scene.getScene(key) as unknown as View).wrong, SCENE)).toMatchObject({ reason: 'wrong-octave' });
     await playWithVirtualPiano(page, [61]);
-    await expect.poll(() => state(page)).toMatchObject({ lives: 0, outcome: 'lost', xp: 3 });
-    await expect.poll(() => totalXp(page)).toBe(before + 3);
+    await expect.poll(() => state(page)).toMatchObject({ lives: 0, outcome: 'lost', xp: 1 });
+    await expect.poll(() => totalXp(page)).toBe(before + 1);
     // the round's result in one objective line
-    expect(await sceneTexts(page, SCENE)).toContain('1/15  +3 XP');
+    expect(await sceneTexts(page, SCENE)).toContain('1/15  +1 XP');
     // the toolbar's loop starts a new round with three lives
     await clickButton(page, SCENE, await sceneButton(page, SCENE, 'New round'));
     await expect.poll(() => state(page)).toMatchObject({ lives: 3, outcome: 'playing', xp: 0 });
@@ -84,7 +88,7 @@ test.describe('scales and chords trainer (ft_1_29)', () => {
     await playWithVirtualPiano(page, [79, 77]);
     await expect.poll(() => state(page)).toMatchObject({ lives: 2, outcome: 'playing' });
     await playWithVirtualPiano(page, [78]);
-    await expect.poll(() => state(page)).toMatchObject({ xp: 100 });
+    await expect.poll(() => state(page)).toMatchObject({ right: 10 });
     expectNoErrors(errors);
   });
 

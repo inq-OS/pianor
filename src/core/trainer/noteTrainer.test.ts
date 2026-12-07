@@ -1,6 +1,5 @@
 // Covers ft_0_17.AC2 (a wrong press costs a life and gives a reason), ft_0_17.AC3 (three lives; the third loss ends the round; XP kept).
 import { describe, expect, it } from 'vitest';
-import { TRAINER_REWARD } from '../progression/trainerReward';
 import { Random } from '../random';
 import { NOTE_TRAINER_CHORD_WINDOW_MS, NOTE_TRAINER_LIVES, createRound, pickTarget, pressKey } from './noteTrainer';
 
@@ -100,18 +99,55 @@ describe('a slipped chord is one press (ft_0_17.AC8)', () => {
     const second = pressKey(first.round, round.target, 1000 + NOTE_TRAINER_CHORD_WINDOW_MS);
     expect(second.verdict).toBe('correct');
     expect(second.round.lives).toBe(3);
-    expect(second.round.xp).toBe(TRAINER_REWARD.xpPerNote);
-    expect(second.earned).toBe(TRAINER_REWARD.xpPerNote);
+    expect(second.round.xp).toBe(1);
+    expect(second.earned).toBe(1);
     expect(second.round.found).toBe(1);
   });
 
-  it('a right name is paid by the pay of the round, for the note it found (ft_0_10 reward signals)', () => {
-    const asked: string[] = [];
-    const round = createRound(RANGE, 'pay-1', (key, notes) => { asked.push(`${key}x${notes}`); return 3; });
+  it('ft_0_17.AC13: a right name is paid by the pay of the round, by its place in a run of names read right', () => {
+    const asked: number[] = [];
+    let round = createRound(RANGE, 'pay-1', (xp) => { asked.push(xp); return xp + 100; });
     const right = pressKey(round, round.target);
-    expect(asked).toEqual([`note:${round.target}x1`]);
-    expect(right.earned).toBe(3);
-    expect(right.round.xp).toBe(3);
+    expect(asked).toEqual([1]);
+    expect(right.earned).toBe(101);
+    expect(right.round.xp).toBe(101);
+    round = right.round;
+    expect(round.streak).toBe(1);
+  });
+
+  it('ft_0_17.AC13: the run pays 1 XP, then 2, and so on up to 10, and stays at 10', () => {
+    let round = createRound(RANGE, 'streak-1');
+    const earned: number[] = [];
+    for (let i = 0; i < 13; i++) {
+      const press = pressKey(round, round.target);
+      earned.push(press.earned);
+      round = press.round;
+    }
+    expect(earned).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 10, 10, 10]);
+    expect(round.xp).toBe(45 + 40);
+  });
+
+  it('ft_0_17.AC13: a wrong press ends the run: the name given away pays 0 and the next one pays 1 again', () => {
+    let round = createRound(RANGE, 'streak-2');
+    for (let i = 0; i < 4; i++) round = pressKey(round, round.target).round; // 1 + 2 + 3 + 4
+    const wrong = pressKey(round, wrongOf(round.target));
+    expect(wrong.round.streak).toBe(0);
+    const given = pressKey(wrong.round, round.target);
+    expect(given.earned).toBe(0);
+    const next = pressKey(given.round, given.round.target);
+    expect(next.earned).toBe(1);
+    expect(pressKey(next.round, next.round.target).earned).toBe(2);
+    expect(round.xp).toBe(10);
+    expect(next.round.xp).toBe(10 + 1);
+  });
+
+  it('ft_0_17.AC13: keys pressed together that take a wrong key back keep the run (AC8)', () => {
+    let round = createRound(RANGE, 'streak-3');
+    for (let i = 0; i < 3; i++) round = pressKey(round, round.target, 1000 * (i + 1)).round;
+    const first = pressKey(round, wrongOf(round.target), 5000);
+    const second = pressKey(first.round, round.target, 5000 + NOTE_TRAINER_CHORD_WINDOW_MS);
+    expect(second.earned).toBe(4);
+    expect(second.round.streak).toBe(4);
   });
 
   it('a right name read without help is a first try even when its pay is 0 XP', () => {
@@ -187,8 +223,8 @@ describe('a named note earns no XP (ft_0_17.AC9)', () => {
     round = pressKey(round, round.target + 12, 0).round;
     round = pressKey(round, round.target, 1000).round;
     const next = pressKey(round, round.target, 2000);
-    expect(next.earned).toBe(TRAINER_REWARD.xpPerNote);
-    expect(next.round.xp).toBe(TRAINER_REWARD.xpPerNote);
+    expect(next.earned).toBe(1);
+    expect(next.round.xp).toBe(1);
     expect(next.round.found).toBe(2);
   });
 });

@@ -1,4 +1,4 @@
-// Covers ft_0_17.AC1, ft_0_17.AC2, ft_0_17.AC3, ft_0_17.AC4, ft_0_17.AC6, ft_0_17.AC8, ft_0_17.AC9, ft_0_17.AC11, ft_0_17.AC12.
+// Covers ft_0_17.AC1, ft_0_17.AC2, ft_0_17.AC3, ft_0_17.AC4, ft_0_17.AC6, ft_0_17.AC8, ft_0_17.AC9, ft_0_17.AC11, ft_0_17.AC12, ft_0_17.AC13.
 // The player's room opens the note-name trainer from the stand's panel (ft_1_08.AC11): one note on the staff with its name hidden, a wrong press costs a life
 // (a heart goes grey) and puts the name on the note, three lost lives end the round (a key or the toolbar's loop starts a new
 // one), and the B/H letter setting. Almost no text on the screen: hearts, not "Lives: 3"; no hints.
@@ -77,7 +77,7 @@ test.describe('note-name trainer (ft_0_17)', () => {
     expect(await totalXp(page)).toBe(before);
     await playWithVirtualPiano(page, [await target(page)]);
     // a right name read alone is saved to the profile at once (AC3)
-    expect(await totalXp(page)).toBe(before + 3); // a new note of the first step: 10 x 0.3 (ft_0_10 reward signals)
+    expect(await totalXp(page)).toBe(before + 1); // the first right name of a run pays 1 XP (ft_0_17.AC13)
     expectNoErrors(errors);
   });
 
@@ -87,7 +87,7 @@ test.describe('note-name trainer (ft_0_17)', () => {
     const midi = await target(page);
     await playTogether(page, [wrongKey(midi), midi]);
     expect(await lives(page)).toBe(3);
-    expect(await totalXp(page)).toBe(before + 3); // a new note of the first step: 10 x 0.3 (ft_0_10 reward signals)
+    expect(await totalXp(page)).toBe(before + 1); // the first right name of a run pays 1 XP (ft_0_17.AC13)
     expect(await target(page)).not.toBe(midi);
     expectNoErrors(errors);
   });
@@ -138,10 +138,10 @@ test.describe('note-name trainer (ft_0_17)', () => {
     expect(await totalXp(page)).toBe(earned);
     expect(await hearts(page)).toEqual({ lit: 0, total: 3 });
     // the round's result in one objective line until the next round (AC11)
-    expect(await sceneTexts(page, 'noteTrainer')).toContain('✓1  +3 XP');
+    expect(await sceneTexts(page, 'noteTrainer')).toContain('✓1  +1 XP');
     await clickButton(page, 'noteTrainer', await bandAction(page, 1));
     expect(await lives(page)).toBe(3);
-    expect(await sceneTexts(page, 'noteTrainer')).not.toContain('✓1  +3 XP');
+    expect(await sceneTexts(page, 'noteTrainer')).not.toContain('✓1  +1 XP');
     // Again keeps the XP already saved (AC3)
     expect(await totalXp(page)).toBe(earned);
     expectNoErrors(errors);
