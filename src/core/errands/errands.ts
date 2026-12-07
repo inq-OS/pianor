@@ -127,7 +127,6 @@ export const clockSchema = z.strictObject({
   grace: z.exactOptional(z.strictObject({ count: z.int().min(1).max(5), minutes: z.int().min(1).max(120) })),
   autoReject: z.exactOptional(z.literal(true)),
 });
-export type ListClock = z.infer<typeof clockSchema>;
 
 export const errandListSchema = z.strictObject({
   id: idSchema,
