@@ -9,7 +9,7 @@ function ok(step: Step): ErrandBook {
 
 const base = ok(setPlayers(emptyBook(), [{ id: 'p1', name: 'A' }, { id: 'p2', name: 'B' }]));
 const MIN = 60_000;
-const T0 = Date.UTC(2026, 11, 7, 15, 0);
+const T0 = Date.UTC(2000, 0, 3, 15, 0);
 
 function offer(over: Partial<Offer> = {}): Offer {
   return { player: 'p1', deliverer: 'pizza-courier', errands: [{ words: 'tidy up' }, { words: 'dishes', tick: 'free' }], ...over };
