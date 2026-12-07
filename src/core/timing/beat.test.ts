@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fitBeat, nextBeat, refitBeat, wrapToBeat } from './beat';
+import { fitBeat, fitHeardBeat, nextBeat, refitBeat, wrapToBeat } from './beat';
 
 /** Taps on a beat of `bpm` from `phase`, each moved by the jitter given. */
 const taps = (bpm: number, phase: number, jitter: readonly number[]) => jitter.map((j, k) => phase + k * (60_000 / bpm) + j);
@@ -35,5 +35,38 @@ describe('the metronome match beat', () => {
     expect(wrapToBeat(590, 600)).toBe(-10);
     expect(nextBeat(1001, 400, 600)).toBe(1600);
     expect(nextBeat(1000, 400, 600)).toBe(1000);
+  });
+});
+
+/** Onsets as `findOnsets` gives them: one closer than the least gap to the one kept before it is left out. */
+function withGap(onsets: readonly number[]): (minGapMs: number) => number[] {
+  return (minGapMs) => {
+    const out: number[] = [];
+    for (const t of onsets) if (out.length === 0 || t - out.at(-1)! >= minGapMs) out.push(t);
+    return out;
+  };
+}
+
+describe('the beat of a metronome heard by the microphone (ft_Y_27 rule 3)', () => {
+  it('a metronome heard with an echo of each click still gives its beat (synthetic)', () => {
+    // 120 BPM from 1000 ms, each click heard again 180 ms later: 32 onsets in 8 s, as the first real run heard
+    const clicks = Array.from({ length: 16 }, (_, i) => 1000 + i * 500 + (i % 3) * 0.5);
+    const onsets = clicks.flatMap((t) => [t, t + 180]);
+    expect(fitBeat(withGap(onsets)(150))).toBeNull();
+    const heard = fitHeardBeat(withGap(onsets));
+    expect(heard?.fit.bpm).toBe(120);
+    expect(Math.abs(wrapToBeat(heard!.fit.phaseMs - 1000, 500))).toBeLessThan(2);
+    expect(heard?.onsets).toHaveLength(16);
+  });
+
+  it('clean clicks keep the least gap and every click (synthetic)', () => {
+    const clicks = Array.from({ length: 12 }, (_, i) => 200 + i * 600);
+    expect(fitHeardBeat(withGap(clicks))?.onsets).toHaveLength(12);
+    expect(fitHeardBeat(withGap(clicks))?.fit.bpm).toBe(100);
+  });
+
+  it('noise with no beat gives none (synthetic)', () => {
+    const noise = [0, 130, 410, 700, 760, 1300, 1490, 2100, 2240, 2900, 3010, 3700, 4150, 4300, 5000, 5333];
+    expect(fitHeardBeat(withGap(noise))).toBeNull();
   });
 });
