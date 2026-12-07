@@ -1019,6 +1019,32 @@ test.describe("the teacher's screen behind the academic hat (ft_1_26)", () => {
     expectNoErrors(errors);
   });
 
+  test('ft_1_12.AC13 the pin puts a piece first in the book, the latest pin before an earlier one, and a second press lets it go', async ({ page }) => {
+    const errors = await openGame(page);
+    const before = await allMenuTitles(page);
+    const press = async (title: string) => {
+      await showMenuPageWith(page, title);
+      const point = await page.evaluate((t) => {
+        const menu = window.__game.scene.getScene('menu') as unknown as { pinButtons: Map<string, { screenCenter(): { x: number; y: number } }> };
+        const piece = window.__game.registry.get('context').pieces.list().find((p: { chart: { title: string } }) => p.chart.title === t);
+        const c = menu.pinButtons.get(piece.chart.id)!.screenCenter();
+        const canvas = document.querySelector('canvas')!;
+        const r = canvas.getBoundingClientRect();
+        return { x: r.left + (c.x / canvas.width) * r.width, y: r.top + (c.y / canvas.height) * r.height };
+      }, title);
+      await page.mouse.click(point.x, point.y);
+    };
+    // two pieces on the first page that are not first, pinned one after the other
+    const [one, two] = before.slice(1, 3);
+    await press(one!);
+    await expect.poll(async () => (await allMenuTitles(page))[0]).toBe(one);
+    await press(two!);
+    await expect.poll(async () => (await allMenuTitles(page)).slice(0, 2)).toEqual([two, one]);
+    await press(two!); // a second press lets it go back to its place
+    await expect.poll(async () => (await allMenuTitles(page)).slice(0, 2)).toEqual([one, before[0] === one ? before[1] : before[0]]);
+    expectNoErrors(errors);
+  });
+
   test("ft_1_12.AC10 ft_1_12.AC11 the teacher's bookmark shows only the teacher's pieces; the order button puts the nearest deadline first", async ({ page }) => {
     const errors = await openGame(page);
     // the last piece of the book, so that ordering by deadline visibly moves it to the front (a song's part is in no book page);

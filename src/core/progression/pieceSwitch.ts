@@ -15,6 +15,8 @@ export const piecesSettingsSchema = z.object({
   songs: z.record(z.string(), z.array(z.string().min(1))).optional(),
   /** Whether the player was told, on a first visit to a song page, what a tick does (ft_1_36 rule 10). Optional, no version bump (d069.3): absent reads as not yet. */
   songTickTold: z.boolean().optional(),
+  /** Ids of the pieces the player bumped to the top of the book, the latest bump first (ft_1_12.AC13). Optional, no version bump (d069.3). */
+  pinned: z.array(z.string().min(1)).optional(),
 });
 
 export type PiecesSettings = z.infer<typeof piecesSettingsSchema>;
@@ -79,4 +81,27 @@ export function withSongPartsOff(settings: PiecesSettings, songId: string, off: 
   const songs = { ...settings.songs, [songId]: [...off] };
   if (off.length === 0) delete songs[songId];
   return { ...settings, songs };
+}
+
+/** The piece ids bumped to the top of the book, latest bump first (ft_1_12.AC13). */
+export function pinnedPieces(settings: PiecesSettings): readonly string[] {
+  return settings.pinned ?? [];
+}
+
+/** The settings with a piece bumped to the top (`pinned` true: it becomes the first) or let go of (false). */
+export function withPiecePinned(settings: PiecesSettings, pieceId: string, pinned: boolean): PiecesSettings {
+  const rest = pinnedPieces(settings).filter((id) => id !== pieceId);
+  const next = pinned ? [pieceId, ...rest] : rest;
+  const others: PiecesSettings = { ...settings };
+  delete others.pinned;
+  return next.length === 0 ? others : { ...others, pinned: next };
+}
+
+/** `items` with the ones whose id is in `pinned` first, in the order of `pinned`; the rest keep their order. Ids not in `items` are ignored. */
+export function pinnedFirst<T>(items: readonly T[], idOf: (item: T) => string, pinned: readonly string[]): T[] {
+  const rank = (item: T): number => {
+    const at = pinned.indexOf(idOf(item));
+    return at < 0 ? pinned.length : at;
+  };
+  return [...items].sort((a, b) => rank(a) - rank(b));
 }

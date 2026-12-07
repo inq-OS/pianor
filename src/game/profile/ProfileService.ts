@@ -37,7 +37,7 @@ import type { Medal } from '../../core/learn/progress';
 import { staffSettingsSchema, type StaffSettings } from '../../core/layout/staffSettings';
 import { DEFAULT_DURATION_HELP, durationHelpSchema, type DurationHelp } from '../../core/layout/durationHelp';
 import {
-  DEFAULT_PLAY_INFO, addEarPoints, keyLightSettingsSchema, addTrainerXp, addTrainerSession, payLessonNote, payTrainerRun, canTurnOff, deriveProgress, profileSettingsSchema, isPieceOn, pieceHistory, pieceStats, recordAttempt, addTugRecord, setPieceOn, songPartsOff, startPercent, withSongPartsOff,
+  DEFAULT_PLAY_INFO, addEarPoints, keyLightSettingsSchema, addTrainerXp, addTrainerSession, payLessonNote, payTrainerRun, canTurnOff, deriveProgress, pinnedPieces, withPiecePinned, profileSettingsSchema, isPieceOn, pieceHistory, pieceStats, recordAttempt, addTugRecord, setPieceOn, songPartsOff, startPercent, withSongPartsOff,
   type BarPlay, type PracticeLog, type TugInput, type HistoryPoint, type PieceStats, type PlayInfo, appendBarPlays, piecePlays,
   type PieceRecord, type ProfileData, type ProfileRepository, type ProfileSummary, type ProgressEvent, type ProgressionConfig,
   type ProgressSummary,
@@ -512,6 +512,17 @@ export class ProfileService {
     } catch {
       return { changed: true, saved: false };
     }
+  }
+
+  /** The ids of the pieces the active player bumped to the top of the book, latest first (ft_1_12.AC13). */
+  get pinnedPieceIds(): readonly string[] {
+    return pinnedPieces(this.active.settings.pieces);
+  }
+
+  /** Bump a piece to the top of the book for the active player, or let it go back to its place; false when the save failed (the change still holds for this session). */
+  setPiecePinned(pieceId: string, pinned: boolean): Promise<boolean> {
+    this.active = { ...this.active, settings: { ...this.active.settings, pieces: withPiecePinned(this.active.settings.pieces, pieceId, pinned) } };
+    return this.persist();
   }
 
   /** The node ids of a song the active player turned off (ft_1_36 rule 5); ids the song no longer has are ignored where it is read. */
