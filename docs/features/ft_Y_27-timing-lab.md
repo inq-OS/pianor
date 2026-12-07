@@ -27,7 +27,8 @@ mixes that delay with the player's own timing (`docs/hardware-notes.md`). Fair t
    never from a player's screens. Plain and compact, sharp text (d338). `AX-3 provisional:` English only, like the hardware
    check page; TODO(R2): string keys and Estonian if anyone but the maintainer uses it.
 3. **The metronome match.** A metronome outside the game ticks beside the computer. The game takes its beat from taps on any
-   key (8 or more; two quiet beats end the taps) or from the microphone (8 seconds of listening). The period is fitted over all
+   key (8 or more; two quiet beats end the taps) or from the microphone (8 seconds of listening; a click's echo heard as a second onset is dropped by raising the least gap
+   between onsets until the rest fall on a steady beat, `fitHeardBeat`). The period is fitted over all
    taps, slips left out, and rounded to a whole BPM (`src/core/timing/beat.ts`), with −1 and +1 BPM buttons. The game clicks
    on the beat; the player moves its click with a slider, piano keys (middle C in sync, below earlier, above later, 2 ms within
    an octave and 10 ms further out) or the arrow keys and Enter, until one click is heard. Then the click jumps by 30 to 80 ms

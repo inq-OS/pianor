@@ -96,3 +96,25 @@ export function wrapToBeat(x: number, periodMs: number): number {
 export function nextBeat(fromMs: number, phaseMs: number, periodMs: number): number {
   return phaseMs + Math.ceil((fromMs - phaseMs) / periodMs) * periodMs;
 }
+
+/**
+ * The least gaps between two clicks tried, in order, when the microphone hears a metronome: a click's echo or ring is heard as
+ * a second onset, so the gap grows until the onsets left fall on a steady beat. `AX-3 provisional:` TODO(R2) in ft_Y_27.
+ */
+export const HEARD_GAPS_MS = [150, 200, 250, 300, 350, 400, 500, 600, 700, 800] as const;
+
+/** A heard metronome is steady to a few ms; a fit spread wider than this is not its beat. */
+export const HEARD_MAX_SD_MS = 15;
+
+/** Share of the onsets left at a gap that the fit must use: echoes left in make slips. */
+export const HEARD_MIN_USED = 0.9;
+
+/** The beat of a metronome heard by the microphone, from its onsets at a given least gap; the smallest gap that fits wins. */
+export function fitHeardBeat(onsetsWithGap: (minGapMs: number) => readonly number[]): { fit: BeatFit; onsets: number[] } | null {
+  for (const gap of HEARD_GAPS_MS) {
+    const onsets = [...onsetsWithGap(gap)];
+    const fit = fitBeat(onsets);
+    if (fit && fit.periodMs > gap && fit.used >= HEARD_MIN_USED * onsets.length && fit.sdMs <= HEARD_MAX_SD_MS) return { fit, onsets };
+  }
+  return null;
+}
