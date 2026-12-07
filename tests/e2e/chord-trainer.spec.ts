@@ -1,4 +1,4 @@
-// Covers ft_1_29.AC2, ft_1_29.AC6.
+// Covers ft_1_29.AC2, ft_1_29.AC6, ft_1_29.AC10, ft_1_29.AC11.
 // The stand's panel opens chord from its name (ft_1_29 slice B): the chord's name stands large, the student plays it in any
 // inversion and octave with all its notes held together, and a key outside the chord costs a heart and is named.
 import { type Page } from '@playwright/test';
@@ -38,7 +38,7 @@ test.describe('chord from its name (ft_1_29)', () => {
     const [root, ...rest] = first.pitchClasses;
     await holdTogether(page, [...rest.map((pc) => 60 + pc), 72 + root!]);
     await expect.poll(() => state(page)).toMatchObject({ solved: 1, lives: 3 });
-    await expect.poll(() => totalXp(page)).toBe(before + 9); // a new triad of the first step: 3 x 10 x 0.3
+    await expect.poll(() => totalXp(page)).toBe(before + 1); // a new triad on white keys: 1 XP (ft_1_29.AC10)
     const second = await target(page);
     const outside = [61, 63, 66, 68, 70].find((k) => !second.pitchClasses.includes(k % 12))!;
     await holdTogether(page, [outside]);
@@ -49,7 +49,7 @@ test.describe('chord from its name (ft_1_29)', () => {
     await holdTogether(page, [outside]);
     await holdTogether(page, [outside]);
     await expect.poll(() => state(page)).toMatchObject({ lives: 0, over: true });
-    expect(await sceneTexts(page, SCENE)).toContain('1  +9 XP');
+    expect(await sceneTexts(page, SCENE)).toContain('1  +1 XP');
     // the step button names the step and goes on to the next one, a new round
     expect(await stepLabel(page)).toBe('White triads');
     await clickButton(page, SCENE, await sceneButton(page, SCENE, 'Step: which chords come'));
@@ -93,6 +93,31 @@ test.describe('chord from its name (ft_1_29)', () => {
     expect(await state(page)).toMatchObject({ solved: 0, lives: 3 });
     await holdTogether(page, [...chord.pitchClasses.filter((pc) => pc !== note! % 12).map((pc) => 48 + pc), note!]);
     await expect.poll(() => state(page)).toMatchObject({ solved: 1, lives: 3 });
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_29.AC11 a progression step asks two chords, shows the time the change may take, and pays a bonus for a quick change', async ({ page }) => {
+    const errors = await openTrainer(page);
+    // White triads, All triads, Triads with a note, Sevenths, then Two chords, slow
+    for (let i = 0; i < 4; i++) await clickButton(page, SCENE, await sceneButton(page, SCENE, 'Step: which chords come'));
+    await expect.poll(() => stepLabel(page)).toBe('Two chords, slow');
+    const pair = () => page.evaluate((key) => (window.__game.scene.getScene(key) as unknown as { round: { pair(): { first: { name: string; pitchClasses: number[] }; second: { name: string; pitchClasses: number[] }; phase: number } | null } }).round.pair(), SCENE);
+    const shown = () => page.evaluate((key) => (window.__game.scene.getScene(key) as unknown as { transitionShown: string[] | null }).transitionShown, SCENE);
+    const first = (await pair())!;
+    expect(first.phase).toBe(0);
+    expect(await shown()).toEqual(['4.0']); // the time a change may take, in seconds
+    const texts = await sceneTexts(page, SCENE);
+    expect(texts).toContain(first.first.name);
+    expect(texts).toContain(first.second.name);
+    const before = await totalXp(page);
+    await holdTogether(page, first.first.pitchClasses.map((pc) => 60 + pc));
+    await expect.poll(async () => (await pair())?.phase).toBe(1);
+    await holdTogether(page, first.second.pitchClasses.map((pc) => 60 + pc));
+    await expect.poll(() => state(page)).toMatchObject({ solved: 2, lives: 3 });
+    // two new white triads, 1 XP each, and 1 XP for a change inside 4 s
+    await expect.poll(() => totalXp(page)).toBe(before + 3);
+    expect((await shown())!.slice(1)).toEqual(['✓', '+1']);
+    expect((await pair())!.phase).toBe(0);
     expectNoErrors(errors);
   });
 });

@@ -7,12 +7,27 @@
 import { z } from 'zod';
 import { midiToSpelling, STEP_SEMITONES, type Spelling, type Step } from '../chart/pitch';
 import type { NoteEvent } from '../judge/types';
-import { flatPay, type TrainerPay } from '../progression/trainerReward';
+import { flatRunPay, type RunPay } from '../progression/trainerReward';
 import { Random } from '../random';
 import { noteLabel, type NoteNaming } from '../text/noteName';
 import { strings, type StringKey } from '../text/strings';
 
 export const CHORD_LIVES = 3;
+
+/**
+ * What a right chord pays before how new or due it is (ft_0_10 reward signals): 1 XP for a triad on white keys only, 2 when a
+ * black key is among its notes, 3 for a chord of four notes. AX-3 provisional: a seventh on black keys pays 3 as well.
+ */
+export const CHORD_REWARD = { triad: 1, black: 2, four: 3 } as const;
+
+/** The pitch classes of the black keys. */
+const BLACK_PITCH_CLASSES: ReadonlySet<number> = new Set([1, 3, 6, 8, 10]);
+
+/** The XP of a right `chord` before familiarity: by its notes (four), else by a black key among them, else a plain triad. */
+export function chordXp(chord: Pick<Chord, 'pitchClasses'>): number {
+  if (chord.pitchClasses.length >= 4) return CHORD_REWARD.four;
+  return chord.pitchClasses.some((pc) => BLACK_PITCH_CLASSES.has(pc)) ? CHORD_REWARD.black : CHORD_REWARD.triad;
+}
 
 const qualitySchema = z.object({
   id: z.string().min(1),
@@ -25,7 +40,17 @@ const qualitySchema = z.object({
  * A step's name is a string key, so the step button names it in the player's language. `staffNote`: each chord also shows one
  * of its notes on the staff, and that key itself must be held (ft_1_29.AC6); optional, so the file keeps its version.
  */
-const stepSchema = z.object({ id: z.string().min(1), nameKey: z.string().min(1), chords: z.array(z.string().min(1)).min(1), staffNote: z.boolean().optional() });
+const stepSchema = z.object({
+  id: z.string().min(1),
+  nameKey: z.string().min(1),
+  chords: z.array(z.string().min(1)).min(1),
+  staffNote: z.boolean().optional(),
+  /**
+   * A step of two chords in a row (ft_1_29.AC11): the second must follow the first within `limitMs` of the first being
+   * complete to earn `bonus` XP more; a slower change still counts, with no more than the chords' own XP. Optional, so the file keeps its version.
+   */
+  progression: z.object({ limitMs: z.int().positive(), bonus: z.int().nonnegative() }).optional(),
+});
 
 export const CHORD_CONTENT_VERSION = 2;
 
@@ -50,7 +75,10 @@ const v1Schema = z.object({
   steps: z.array(z.object({ id: z.string(), name: z.string(), chords: z.array(z.string()) })),
 });
 
-export type ChordContent = Omit<z.infer<typeof contentSchema>, 'steps'> & { steps: { id: string; nameKey: StringKey; chords: string[]; staffNote?: boolean | undefined }[] };
+export type ChordProgression = { limitMs: number; bonus: number };
+export type ChordContent = Omit<z.infer<typeof contentSchema>, 'steps'> & {
+  steps: { id: string; nameKey: StringKey; chords: string[]; staffNote?: boolean | undefined; progression?: ChordProgression | undefined }[];
+};
 
 /**
  * A version 1 file as version 2 (frozen: never change a step once released). A minor quality's suffix gets an `m` in front
@@ -142,11 +170,19 @@ export function wrongKeySpelling(chord: Chord, midi: number): Spelling {
 
 export type ChordPress =
   | { verdict: 'held' }
-  | { verdict: 'correct'; chord: Chord }
+  /** `transition` is set when this chord completed a pair: how long the change took and what it paid. */
+  | { verdict: 'correct'; chord: Chord; transition?: ChordTransition }
   | { verdict: 'wrong'; midi: number }
   /** A key let go, or one that changes nothing. */
   | { verdict: 'ignored' }
   | { verdict: 'over' };
+
+/** The change from the first chord of a pair to the second: its time from the first chord being complete, whether it made the step's limit, and the bonus XP it paid (0 when late or already known). */
+export interface ChordTransition {
+  ms: number;
+  inTime: boolean;
+  bonus: number;
+}
 
 export interface ChordRoundState {
   lives: number;
@@ -154,6 +190,17 @@ export interface ChordRoundState {
   /** Chords played right this round. */
   solved: number;
   over: boolean;
+  /** The last pair's change (a progression step only); null before the first pair is done. */
+  transition: ChordTransition | null;
+}
+
+/** The pair a progression step asks: both chords, and which one is to be played now (0 the first, 1 the second). */
+export interface ChordPair {
+  first: Chord;
+  second: Chord;
+  phase: 0 | 1;
+  /** The time the change may take, in ms. */
+  limitMs: number;
 }
 
 /**
@@ -179,14 +226,29 @@ export class ChordRound {
   private lives = CHORD_LIVES;
   private xp = 0;
   private solved = 0;
+  private readonly progression: ChordProgression | undefined;
+  /** In a progression step: the pair's second chord while the first is asked, and the first with the time it was completed while the second is. */
+  private second: Chord | null = null;
+  private opened: { chord: Chord; atMs: number } | null = null;
+  private transition: ChordTransition | null = null;
 
-  /** `pay` pays a right chord (`chord:<name>`, its notes) by the step and how new the chord is (ft_0_10 reward signals). */
-  constructor(content: ChordContent, stepIndex: number, private readonly seed: string, private readonly pay: TrainerPay = flatPay) {
+  /** `pay` pays a right chord (`chord:<name>`, its XP by `chordXp`) by how new the chord is, and a pair's change in time (`pair:<a>><b>`; ft_0_10 reward signals). */
+  constructor(content: ChordContent, stepIndex: number, private readonly seed: string, private readonly pay: RunPay = flatRunPay) {
     const step = content.steps[stepIndex];
     if (!step) throw new RangeError(`no chord step ${stepIndex}`);
     this.chords = step.chords.map((name) => parseChord(content, name));
     this.withStaffNote = step.staffNote === true;
+    this.progression = step.progression;
     this.current = this.pick(null);
+    if (this.progression) this.second = this.partnerOf(this.current);
+  }
+
+  /** The pair of a progression step, else null. */
+  pair(): ChordPair | null {
+    if (!this.progression) return null;
+    return this.opened
+      ? { first: this.opened.chord, second: this.current, phase: 1, limitMs: this.progression.limitMs }
+      : { first: this.current, second: this.second!, phase: 0, limitMs: this.progression.limitMs };
   }
 
   /** The note of the current chord shown on the staff, whose key must be held; null on a step without one. */
@@ -199,7 +261,7 @@ export class ChordRound {
   }
 
   state(): ChordRoundState {
-    return { lives: this.lives, xp: this.xp, solved: this.solved, over: this.lives === 0 };
+    return { lives: this.lives, xp: this.xp, solved: this.solved, over: this.lives === 0, transition: this.transition };
   }
 
   press(event: NoteEvent): ChordPress {
@@ -218,13 +280,40 @@ export class ChordRound {
     if (!chord.pitchClasses.every((pc) => held.has(pc))) return { verdict: 'held' };
     // the note on the staff is read, so its own key counts, not the same letter in another octave (AX-0.1)
     if (this.note && !this.fresh.has(this.note.midi)) return { verdict: 'held' };
-    this.xp += this.pay(`chord:${chord.name}`, chord.pitchClasses.length);
+    this.xp += this.pay(`chord:${chord.name}`, chordXp(chord));
     this.solved += 1;
-    this.current = this.pick(chord);
+    let transition: ChordTransition | undefined;
+    if (this.progression && this.second) {
+      // the first chord of a pair is done: the second is asked, and the clock of the change runs from now
+      this.opened = { chord, atMs: event.timeMs };
+      this.current = this.second;
+      this.second = null;
+    } else {
+      if (this.progression && this.opened) transition = this.finishPair(this.opened, chord, event.timeMs, this.progression);
+      this.opened = null;
+      this.current = this.pick(chord);
+      if (this.progression) this.second = this.partnerOf(this.current);
+    }
     // a key still down that is in the next chord counts for it too: keeping a common tone is good technique; the others
     // count for nothing and cost nothing until they are let go and pressed again
     for (const key of [...this.fresh]) if (!this.current.pitchClasses.includes(key % 12)) this.fresh.delete(key);
-    return { verdict: 'correct', chord };
+    return transition ? { verdict: 'correct', chord, transition } : { verdict: 'correct', chord };
+  }
+
+  /** The change between the pair's chords: its time against the limit, and the bonus paid when it was in time. */
+  private finishPair(opened: { chord: Chord; atMs: number }, chord: Chord, atMs: number, progression: ChordProgression): ChordTransition {
+    const ms = Math.max(0, atMs - opened.atMs);
+    const inTime = ms <= progression.limitMs;
+    const bonus = inTime && progression.bonus > 0 ? this.pay(`pair:${opened.chord.name}>${chord.name}`, progression.bonus) : 0;
+    this.xp += bonus;
+    this.transition = { ms, inTime, bonus };
+    return this.transition;
+  }
+
+  /** The chord that follows `first` in its pair: another one of the step when it has one. */
+  private partnerOf(first: Chord): Chord {
+    const others = this.chords.filter((c) => c !== first);
+    return Random.derive(this.seed, this.solved, 'pair').pick(others.length > 0 ? others : this.chords);
   }
 
   private pick(previous: Chord | null): Chord {

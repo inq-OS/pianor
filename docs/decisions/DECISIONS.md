@@ -209,5 +209,5 @@ An entry says only what holds now (d151): a later decision that changes one rewr
 | [d340](workflow.md#d340) | Threads are sized to the job and restarted after five failed tries; every agent is named and every completion marked |  |
 | [d341](play.md#d341) | An acoustic piano is a keyboard heard through the microphone: `MicrophoneKeyboard` joins the merged `KeyboardInput` and sends ordinary key events from `microphone`, and a screen steers it only through `MicrophoneInput` (on and off, the awaited keys) | ft_Y_25, ft_0_06 |
 | [d342](game.md#d342) | The admin's character dashboard sets each character's defaults for every player of the device; a player's teacher's cast lies over them field by field | ft_1_50, ft_1_37, ft_Y_26 |
-| [d343](game.md#d343) | Trainer XP rewards what the trainer asks: a run of right names, the difficulty and evenness of a scale; every session ends in a summary | ft_0_10, ft_0_17, ft_1_10, ft_1_29 |
+| [d343](game.md#d343) | Trainer XP rewards what the trainer asks: a run of right names, the difficulty and evenness of a scale, the size of a chord and the speed of a change; every session ends in a summary | ft_0_10, ft_0_17, ft_1_10, ft_1_29 |
 <!-- /docs:index -->
