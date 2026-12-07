@@ -1629,9 +1629,11 @@ export class ProfileDashboardScene extends PixelScene {
           },
         })];
       }
-      // an errand split into steps: its box follows its steps and is not pressed itself
+      // an errand split into steps is not pressed itself: until it is done it shows how many of its steps are, as a count
+      // and not a box, so it does not look pressable (ft_Y_17.AC23)
       if (e.steps) {
-        this.root.add(new PixelImage(this, x + w - SHEET.pad - SHEET.box, top, tickBox(e.state)).setName(`errandBox:${e.id}:${e.state}`));
+        if (e.state === 'confirmed') this.root.add(new PixelImage(this, x + w - SHEET.pad - SHEET.box, top, tickBox(e.state)).setName(`errandBox:${e.id}:${e.state}`));
+        else this.label(0, top + 1, `${e.steps.filter((p) => p.state === 'confirmed').length}/${e.steps.length}`, C.ink, { shadow: false }).setName(`errandBox:${e.id}:${e.state}`).centerAt(x + w - SHEET.pad - SHEET.box / 2);
         return [];
       }
       return [this.tickRow(list.id, e.id, undefined, e, words, x + SHEET.pad, top, w - SHEET.pad * 2)];

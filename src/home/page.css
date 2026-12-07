@@ -104,7 +104,7 @@ img.sheet { display: block; width: 100%; max-height: 60vh; object-fit: contain; 
 .row.step > button { min-width: 44px; padding: 4px 8px; }
 /* who may tick (ft_Y_17.AC22): three symbols, the one in force ringed */
 .rules { display: inline-flex; gap: 3px; flex: none; }
-.rules button { min-width: 40px; min-height: 40px; padding: 2px 6px; font-size: 19px; line-height: 1; }
+.rules button { min-width: 44px; min-height: 44px; padding: 2px 6px; font-size: 19px; line-height: 1; }
 .rules button[aria-pressed='true'] { border-color: var(--red); box-shadow: 0 0 0 2px var(--red); background: #fff; }
 .rules.pending button[aria-pressed='true'] { border-style: dashed; }
 .rulemark { font-size: 18px; color: var(--ink-soft); flex: none; }

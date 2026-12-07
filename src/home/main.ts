@@ -383,9 +383,12 @@ function pendingAsk(list: ErrandList, e: Errand, pending: Pending, step?: Errand
   const ask = pending.kind === 'send-back' || pending.kind === 'remind'
     ? lineAsk(list, e, pending as Pending & { kind: 'send-back' | 'remind' })
     : [h('p', {}, pending.kind === 'rule' ? t(`home.rule.ask.${pending.rule ?? 'ask'}` as StringKey) : t(step ? 'home.confirm.askStep' : 'home.confirm.ask'))];
-  return h('div', { class: 'ask' }, ...ask, h('div', { class: 'bar' },
+  const box = h('div', { class: 'ask' }, ...ask, h('div', { class: 'bar' },
     h('button', { class: 'primary', onclick: yes }, t('home.yes')),
     h('button', { onclick: () => { state.pending = null; render(); } }, t('home.cancel'))));
+  // asked under the row pressed, it is brought into view so the parent sees the question at once
+  requestAnimationFrame(() => box.scrollIntoView({ block: 'nearest' }));
+  return box;
 }
 
 /** Confirm and send back for a tick waiting for the parent (an errand with no steps, or a step). */
