@@ -300,6 +300,7 @@ export class PixelButton {
   private armed = false;
   private ring: PixelImage | null = null;
   private hover = false;
+  private pointerIn = false;
   private down = false;
   /** When the primary press now on this button began (the pointer's down time), or null: a release fires only that press. */
   private pressedAt: number | null = null;
@@ -358,11 +359,14 @@ export class PixelButton {
       // the press that began here and slid off shows pressed again when it comes back, as its release here fires it
       const back = pointer.primaryDown && this.pressedAt === pointer.downTime;
       if (!this.disabled) this.set({ hover: true, ...(back ? { down: true } : {}) });
+      this.pointerIn = true;
       options.onHover?.(true);
       this.scheduleTooltip();
     });
     this.panel.on('pointerout', () => {
-      options.onHover?.(false);
+      this.pointerIn = false;
+      // the keyboard focus keeps what the pointer woke lit (Kiur, a lamp, a door)
+      if (!this.focused) options.onHover?.(false);
       this.hideTooltip();
       // a picture keeps its name up while it has the keyboard focus
       if (options.picture && this.focused) this.showTooltip();
@@ -452,8 +456,10 @@ export class PixelButton {
       this.ring?.destroy();
       this.ring = null;
       if (this.unlabelled()) this.hideTooltip();
+      if (!this.pointerIn) this.options.onHover?.(false);
       return;
     }
+    this.options.onHover?.(true);
     const { x, y, width, height } = this.box;
     const over = this.overhang();
     const rise = Math.round(this.options.rise ?? 0);

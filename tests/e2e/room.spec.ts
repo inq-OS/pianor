@@ -758,6 +758,24 @@ test.describe('the way out of the room, and what the room and the map say', () =
     expectNoErrors(errors);
   });
 
+  test('the keyboard focus wakes what the pointer wakes: Kiur and the room objects', async ({ page }) => {
+    const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
+    await clickButton(page, 'profiles', 0);
+    await waitForScene(page, 'profile');
+    const kiur = await sceneButton(page, 'profile', 'Kiur');
+    const log = await page.evaluate((i) => {
+      const b = window.__game.scene.getScene('profile').buttons[i] as unknown as { options: { onHover: (o: boolean) => void }; setFocused(f: boolean): void };
+      const seen: boolean[] = [];
+      const orig = b.options.onHover;
+      b.options.onHover = (o) => { seen.push(o); orig(o); };
+      b.setFocused(true);
+      b.setFocused(false);
+      return seen;
+    }, kiur);
+    expect(log).toEqual([true, false]);
+    expectNoErrors(errors);
+  });
+
   test('a press on the door while Kiur speaks closes his line and opens the map, and a press beside the objects turns the line', async ({ page }) => {
     const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
     await onCurriculum(page, 0);
