@@ -260,6 +260,8 @@ export const errandBookSchema = z.strictObject({
    * desk on the laptop then signs coin changes too. Anyone at the laptop who can read the book can then too (SEC-12).
    */
   desk: z.exactOptional(z.string().regex(/^[0-9a-f]{64}$/u)),
+  /** The players whose new errands ring even while they play (ft_Y_17.AC29); by default an errand waits for the room. */
+  ringOverPlay: z.exactOptional(z.array(z.string().min(1).max(64)).min(1).max(16)),
 });
 export type ErrandBook = z.infer<typeof errandBookSchema>;
 
@@ -615,6 +617,16 @@ export function setDeskSigner(book: ErrandBook, signer: string | null): Step {
   }
   if (!/^[0-9a-f]{64}$/u.test(signer)) return refuse('bad-value');
   return done({ ...book, desk: signer });
+}
+
+/** The parent lets a player's new errands ring while they play (`on`), or has them wait for the end of play (ft_Y_17.AC29). */
+export function setRingOverPlay(book: ErrandBook, player: string, on: boolean): Step {
+  if (!book.players.some((p) => p.id === player)) return refuse('no-player');
+  const others = (book.ringOverPlay ?? []).filter((p) => p !== player);
+  const next = on ? [...others, player] : others;
+  const rest = { ...book };
+  delete rest.ringOverPlay;
+  return done(next.length > 0 ? { ...rest, ringOverPlay: next } : rest);
 }
 
 /** The carrier came and said the follow-up line. */

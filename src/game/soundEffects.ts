@@ -26,11 +26,12 @@ export class SoundEffects {
 
   /**
    * Plays `notes` (times from now, in seconds, less `fromSeconds`) under the same rules: the telephone's ring for a new
-   * errand (ft_Y_17.AC18) is played a short piece at a time this way, so a press stops it at once.
+   * errand (ft_Y_17.AC18) is played a short piece at a time this way, so a press stops it at once. `overPlay`: heard even
+   * while the student plays, for an errand the parent let ring over play (ft_Y_17.AC29).
    */
-  playNotes(notes: readonly EffectNote[], fromSeconds = 0): boolean {
+  playNotes(notes: readonly EffectNote[], fromSeconds = 0, overPlay = false): boolean {
     const volume = this.options.volume();
-    if (volume === 0 || this.options.quiet()) return false;
+    if (volume === 0 || (!overPlay && this.options.quiet())) return false;
     const start = this.clock.nowMs() + LEAD_MS - fromSeconds * 1000;
     for (const note of notes) {
       const on = start + note.at * 1000;

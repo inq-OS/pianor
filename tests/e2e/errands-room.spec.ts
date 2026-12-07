@@ -606,4 +606,46 @@ test.describe('errands from home in the room (ft_Y_17)', () => {
     await page.screenshot({ path: 'test-results/errands-sheet-clock.png' });
     expectNoErrors(errors);
   });
+
+  test('ft_Y_17.AC29 an errand that comes during a tug with Kiur waits, and the telephone rings once the tug is over', async ({ page }) => {
+    const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
+    await clickButton(page, 'profiles', 0);
+    await waitForScene(page, 'profile');
+    const player = await page.evaluate(async () => {
+      const { teacher, profiles } = window.__game.registry.get('context');
+      const player = profiles.profile.id as string;
+      const done = await teacher.home.change((book: Book & { ringOverPlay?: string[] }) => {
+        const rest = { ...book, players: [...book.players.filter((p) => p.id !== player).slice(-8), { id: player, name: 'A' }], lists: book.lists.filter((l) => l.player !== player) };
+        delete rest.ringOverPlay;
+        return { ok: true, book: rest };
+      });
+      if (!done.ok) throw new Error(`the book was not written: ${done.why}`);
+      return player;
+    });
+    const talking = () => page.evaluate(() => (window.__game.scene.getScene('profile') as unknown as { talkState: unknown }).talkState !== null);
+    for (let i = 0; i < 10 && (await talking()); i++) await page.keyboard.press('Space');
+    // a tug with Kiur over the room
+    await page.evaluate(() => {
+      const piece = window.__game.registry.get('context').pieces.list()[0].chart.id as string;
+      (window.__game.scene.getScene('profile') as unknown as { openPractice: (head: { x: number; y: number }, piece: string) => void }).openPractice({ x: 100, y: 40 }, piece);
+    });
+    const room = () => page.evaluate(() => {
+      const scene = window.__game.scene.getScene('profile') as unknown as { errandRinging: boolean; errandRingHeld: boolean; tug: unknown };
+      return { ringing: scene.errandRinging, held: scene.errandRingHeld, tug: scene.tug !== null };
+    });
+    expect((await room()).tug).toBe(true);
+    // a list comes while the tug is on: no ring, it waits
+    await page.evaluate(async (player) => {
+      const done = await window.__game.registry.get('context').teacher.home.change((book: Book) => ({ ok: true, book: { ...book, lists: [...book.lists, {
+        id: `l-play-${Date.now().toString(16)}`, player, carrier: { kind: 'kiur' }, prize: { kind: 'none' }, state: 'sent',
+        errands: [{ id: 'e1', words: 'Make the bed', state: 'open', lineOwed: false }],
+      }] } }));
+      if (!done.ok) throw new Error(`the book was not written: ${done.why}`);
+    }, player);
+    await expect.poll(room, { timeout: 15_000 }).toEqual({ ringing: false, held: true, tug: true });
+    // the tug is left: the telephone rings now
+    await page.keyboard.press('Escape');
+    await expect.poll(room, { timeout: 15_000 }).toMatchObject({ ringing: true, held: false, tug: false });
+    expectNoErrors(errors);
+  });
 });
