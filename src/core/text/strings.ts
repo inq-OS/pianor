@@ -118,6 +118,10 @@ export const strings = {
   'chords.step.c2': 'All triads',
   'chords.step.c4': 'Triads with a note',
   'chords.step.c3': 'Sevenths',
+  'chords.step.p1': 'Two chords, slow',
+  'chords.step.p2': 'Two chords',
+  'chords.step.p3': 'Two chords, fast',
+  'chords.step.p4': 'Two chords, more keys',
   // the result of a round in the shape and chord trainers (core/trainer/trainerResult.ts)
   'trainerResult.withXp': '{result}  +{xp} XP',
   'chords.stepTip': 'Step: which chords come',

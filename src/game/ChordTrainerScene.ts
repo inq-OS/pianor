@@ -1,9 +1,8 @@
 import chordsJson from '../../content/trainer/chords.json';
-import { CHORD_LIVES, ChordRound, chordLabel, loadChordContent, wrongKeySpelling } from '../core/trainer/chordTrainer';
+import { CHORD_LIVES, ChordRound, chordLabel, loadChordContent, wrongKeySpelling, type ChordPair, type ChordTransition } from '../core/trainer/chordTrainer';
 import { levelReached, roundResultLine } from '../core/trainer/trainerResult';
-import { stepDifficulty } from '../core/progression/trainerReward';
 import { displayText } from '../core/text/language';
-import { noteLabel } from '../core/text/noteName';
+import { noteLabel, type NoteNaming } from '../core/text/noteName';
 import { notInMark } from '../core/text/marks';
 import { t } from '../core/text/strings';
 import { rankBadge } from './ui/pixel/rankArt';
@@ -13,6 +12,7 @@ import { SessionKeeper } from './trainerSessionKeeper';
 import { C } from './ui/pixel/palette';
 import { heartRow } from './ui/pixel/hearts';
 import { PixelScene, type ToolbarItem } from './ui/pixel/PixelScene';
+import type { SceneText } from './ui/pixel/SharpText';
 import { TOOL_ICONS } from './ui/pixel/toolArt';
 import { openOverlay, startScene } from './scenes';
 import { watchKeyBash } from './practice/bashDoor';
@@ -23,6 +23,8 @@ import { staffSpaceLimits } from '../core/layout/canvasSize';
 /** The chord's name: big, in the middle of the main area (art pixels: its top, and how many times the font size). */
 const NAME_Y = 40;
 const NAME_ZOOM = 5;
+/** A pair's two names and the arrow between them are a size smaller, to fit side by side. */
+const PAIR_ZOOM = 4;
 /** The words under the hearts: the wrong note named, or how many chords were played. */
 const WORDS_Y = 26;
 /** After the round, its result under the chord's name, and a new level under that (art pixels). */
@@ -61,6 +63,8 @@ export class ChordTrainerScene extends PixelScene {
   private wrong: number | null = null;
   /** The key not in the chord as its chip shows it ("C#✗"), for tests; null with none. */
   notInShown: string | null = null;
+  /** The time line under a pair's names (seconds, with a tick and the bonus when in time), for tests; null with none. */
+  transitionShown: string[] | null = null;
   private overAtMs: number | null = null;
   /** The level this round's XP took the player up to, shown until the next round; null when it stayed. */
   private level: number | null = null;
@@ -105,9 +109,11 @@ export class ChordTrainerScene extends PixelScene {
     for (const heart of heartRow(this, width, state.lives, CHORD_LIVES)) this.root.add(heart);
     this.notInShown = null;
     if (this.wrong === null && state.solved > 0) this.markLine(width / 2, WORDS_Y, [TOOL_ICONS.triad, String(state.solved)]);
+    const pair = this.round.pair();
     const name = this.label(0, NAME_Y, chordLabel(this.round.target(), naming), state.over ? C.lock : C.white, { shadow: false });
     name.setScale(NAME_ZOOM);
     name.x = Math.floor(width / 2 - name.displayWidth / 2);
+    if (pair) this.drawPair(name, pair, state.over, naming);
     if (this.wrong !== null) {
       // the wrong key spelled on the side of the chord's key: with flats for F or c
       const chord = this.round.target();
@@ -118,10 +124,48 @@ export class ChordTrainerScene extends PixelScene {
       const left = Math.min(width - chip.width - 2, name.x + name.displayWidth + 6);
       this.markChip(left + chip.width / 2, Math.round(NAME_Y + (7 * NAME_ZOOM - chip.height) / 2), this.notInShown);
     }
+    if (pair && !state.over) this.drawTransition(width / 2, RESULT_Y, pair.limitMs, state.transition);
     if (!state.over) this.drawStaffNote();
     if (state.over) this.markLine(width / 2, RESULT_Y, [TOOL_ICONS.triad, roundResultLine({ unit: 'chords', right: state.solved, xp: state.xp })]);
     // a new level: its rank shield and number (d312)
     if (this.level !== null) this.markLine(width / 2, state.over ? LEVEL_Y : RESULT_Y, [{ fine: rankBadge(this.level) }, String(this.level)], C.gold);
+  }
+
+  /**
+   * A pair (ft_1_29.AC11): the first chord, an arrow and the second side by side at the chord name's size; the one to play
+   * now is white, the other dim (gold stays for a change made in time). `name` (the current chord's text) is moved into its place.
+   */
+  private drawPair(name: SceneText, pair: ChordPair, over: boolean, naming: NoteNaming): void {
+    const { width } = this.px;
+    const first = pair.phase === 0 ? name : this.label(0, NAME_Y, chordLabel(pair.first, naming), C.dim, { shadow: false });
+    const second = pair.phase === 1 ? name : this.label(0, NAME_Y, chordLabel(pair.second, naming), over ? C.lock : C.dim, { shadow: false });
+    const arrow = this.label(0, NAME_Y, '→', C.dim, { shadow: false });
+    const parts = [first, arrow, second];
+    for (const text of parts) text.setScale(PAIR_ZOOM);
+    const gap = 5 * PAIR_ZOOM;
+    const total = parts.reduce((sum, text) => sum + text.displayWidth, 0) + gap * (parts.length - 1);
+    let x = Math.floor(width / 2 - total / 2);
+    for (const text of parts) {
+      text.x = x;
+      x += text.displayWidth + gap;
+    }
+  }
+
+  /**
+   * How fast the change was, under a pair (ft_1_29.AC11): the hourglass and the time the change may take, in seconds; after a
+   * pair the time it took, gold with a tick and its bonus when it was in time, white when it was late.
+   */
+  private drawTransition(cx: number, y: number, limitMs: number, last: ChordTransition | null): void {
+    const seconds = (ms: number) => (ms / 1000).toFixed(1);
+    this.transitionShown = null;
+    if (!last) {
+      this.transitionShown = [seconds(limitMs)];
+      this.markLine(cx, y, [TOOL_ICONS.wait, ...this.transitionShown], C.dim);
+      return;
+    }
+    const parts = last.inTime ? [seconds(last.ms), '✓', ...(last.bonus > 0 ? [`+${last.bonus}`] : [])] : [seconds(last.ms), `/ ${seconds(limitMs)}`];
+    this.transitionShown = parts;
+    this.markLine(cx, y, [TOOL_ICONS.wait, ...parts], last.inTime ? C.gold : C.white);
   }
 
   /**
@@ -151,8 +195,8 @@ export class ChordTrainerScene extends PixelScene {
     this.stopListening();
     this.evidence?.keep();
     this.keeper.session.nextItem();
-    // a right chord is paid by the step and how new the chord is, and saved at once (ft_0_10 reward signals)
-    this.round = new ChordRound(content, index, `${Date.now()}-${this.roundCount}`, this.trainerPay(stepDifficulty(index, content.steps.length)));
+    // a right chord is paid by its notes and how new the chord is (a pair's quick change also), and saved at once (ft_0_10 reward signals)
+    this.round = new ChordRound(content, index, `${Date.now()}-${this.roundCount}`, this.runPay());
     const evidence = new RoundEvidence(contextOf(this).profiles, { kind: 'chords', step: content.steps[index]!.id });
     this.evidence = evidence;
     this.unsubscribe = contextOf(this).keyboard.onNote((event) => {

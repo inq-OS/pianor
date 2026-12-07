@@ -1,10 +1,9 @@
-// Covers ft_1_29.AC2, ft_1_29.AC5, ft_1_29.AC6.
+// Covers ft_1_29.AC2, ft_1_29.AC5, ft_1_29.AC6, ft_1_29.AC10, ft_1_29.AC11.
 import { describe, expect, it } from 'vitest';
-import { TRAINER_REWARD } from '../progression/trainerReward.ts';
 import chordsJson from '../../../content/trainer/chords.json';
 import chordsV1 from '../../../tests/fixtures/content/chords.v1.json';
 import type { NoteEvent } from '../judge/types.ts';
-import { CHORD_LIVES, ChordRound, chordLabel, loadChordContent, migrateChordContent, parseChord, wrongKeySpelling, type ChordContent } from './chordTrainer.ts';
+import { CHORD_LIVES, CHORD_REWARD, ChordRound, chordLabel, chordXp, loadChordContent, migrateChordContent, parseChord, wrongKeySpelling, type ChordContent } from './chordTrainer.ts';
 
 const content: ChordContent = loadChordContent(chordsJson);
 const on = (midi: number): NoteEvent => ({ kind: 'on', midi, velocity: 90, timeMs: 0, source: 'test' });
@@ -23,7 +22,7 @@ const press = (round: ChordRound, keys: number[]) => keys.map((k) => round.press
 describe('chord content (ft_1_29.AC5)', () => {
   it('loads and checks the dictionary and the steps; every chord of every step is a name the dictionary knows', () => {
     for (const step of content.steps) for (const name of step.chords) expect(() => parseChord(content, name)).not.toThrow();
-    expect(content.steps.map((s) => s.id)).toEqual(['c1', 'c2', 'c4', 'c3']);
+    expect(content.steps.map((s) => s.id)).toEqual(['c1', 'c2', 'c4', 'c3', 'p1', 'p2', 'p3', 'p4']);
   });
 
   it('refuses a step with a chord the dictionary does not know, a step name that is no string key, and a file of another version', () => {
@@ -33,7 +32,7 @@ describe('chord content (ft_1_29.AC5)', () => {
   });
 
   it('every step is named by a string key, so its name is in the player language', () => {
-    expect(content.steps.map((s) => s.nameKey)).toEqual(['chords.step.c1', 'chords.step.c2', 'chords.step.c4', 'chords.step.c3']);
+    expect(content.steps.map((s) => s.nameKey)).toEqual(['chords.step.c1', 'chords.step.c2', 'chords.step.c4', 'chords.step.c3', 'chords.step.p1', 'chords.step.p2', 'chords.step.p3', 'chords.step.p4']);
   });
 
   it('reads a version 1 file (small letters for minor, step names as text): minor chords become root and m, step names keys', () => {
@@ -45,7 +44,7 @@ describe('chord content (ft_1_29.AC5)', () => {
     expect(migrated.steps[2]!.chords).toContain('Am7');
     // the file as shipped is the version 1 file migrated, but for its note and the step added since (the staff note, AC6)
     const loaded = loadChordContent(chordsV1);
-    expect({ qualities: loaded.qualities, steps: loaded.steps }).toEqual({ qualities: content.qualities, steps: content.steps.filter((s) => s.staffNote !== true) });
+    expect({ qualities: loaded.qualities, steps: loaded.steps }).toEqual({ qualities: content.qualities, steps: content.steps.filter((s) => s.staffNote !== true && s.progression === undefined) });
   });
 });
 
@@ -85,15 +84,15 @@ describe('ChordRound (ft_1_29.AC2)', () => {
       const results = press(round, keys);
       expect(results.slice(0, -1).map((r) => r.verdict)).toEqual(['held', 'held']);
       expect(results.at(-1)!.verdict).toBe('correct');
-      expect(round.state()).toMatchObject({ solved: 1, xp: 3 * TRAINER_REWARD.xpPerNote, lives: CHORD_LIVES });
+      expect(round.state()).toMatchObject({ solved: 1, xp: CHORD_REWARD.triad, lives: CHORD_LIVES });
     }
   });
 
-  it('a right chord is paid by the pay of the round, by its name and its notes (ft_0_10 reward signals)', () => {
+  it('ft_1_29.AC10 a right chord is paid by the pay of the round, by its name and its XP before familiarity (ft_0_10 reward signals)', () => {
     const asked: string[] = [];
-    const round = new ChordRound({ ...content, steps: [{ id: 'one', nameKey: 'chords.step.c1', chords: ['C'] }] }, 0, 's', (key, notes) => { asked.push(`${key}x${notes}`); return 7; });
+    const round = new ChordRound({ ...content, steps: [{ id: 'one', nameKey: 'chords.step.c1', chords: ['C'] }] }, 0, 's', (key, base) => { asked.push(`${key}x${base}`); return 7; });
     press(round, [60, 64, 67]);
-    expect(asked).toEqual(['chord:Cx3']);
+    expect(asked).toEqual(['chord:Cx1']);
     expect(round.state().xp).toBe(7);
   });
 
@@ -122,7 +121,7 @@ describe('ChordRound (ft_1_29.AC2)', () => {
     round.press(on(outside));
     round.press(off(outside));
     round.press(on(outside));
-    expect(round.state()).toMatchObject({ lives: 0, over: true, xp: 3 * TRAINER_REWARD.xpPerNote });
+    expect(round.state()).toMatchObject({ lives: 0, over: true, xp: CHORD_REWARD.triad });
     expect(round.press(on(target.pitchClasses[0]! + 60)).verdict).toBe('over');
   });
 
@@ -241,5 +240,99 @@ describe('a chord with one of its notes on the staff (ft_1_29.AC6)', () => {
     const step = content.steps.find((s) => s.staffNote === true);
     expect(step).toBeDefined();
     expect(content.steps.indexOf(step!)).toBeGreaterThan(content.steps.findIndex((s) => s.id === 'c2'));
+  });
+});
+
+describe('what a chord pays (ft_1_29.AC10)', () => {
+  const xp = (name: string) => chordXp(parseChord(content, name));
+
+  it('ft_1_29.AC10 a triad on white keys pays 1, a triad with a black key 2, a chord of four notes 3', () => {
+    expect(['C', 'F', 'G', 'Am', 'Dm', 'Em', 'Bdim'].map(xp)).toEqual([1, 1, 1, 1, 1, 1, 1]);
+    expect(['Bb', 'D', 'E', 'A', 'Cm', 'Fm', 'F#m', 'Db'].map(xp)).toEqual([2, 2, 2, 2, 2, 2, 2, 2]);
+    expect(['G7', 'Am7', 'Cmaj7', 'Fmaj7', 'Bm7b5', 'Cdim7', 'C6'].map(xp)).toEqual([3, 3, 3, 3, 3, 3, 3]);
+  });
+
+  it('ft_1_29.AC10 the shipped steps keep their order of difficulty: the first step is white triads, so it pays 1 a chord', () => {
+    const step = content.steps[0]!;
+    expect(step.chords.map(xp)).toEqual(step.chords.map(() => CHORD_REWARD.triad));
+  });
+});
+
+describe('two chords in a row (ft_1_29.AC11)', () => {
+  const step = (limitMs: number, bonus: number, names = ['C', 'G']) => ({ id: 'p', nameKey: 'chords.step.p1' as const, chords: names, progression: { limitMs, bonus } });
+  const pairRound = (limitMs: number, bonus: number, pay?: ConstructorParameters<typeof ChordRound>[3]) => new ChordRound({ ...content, steps: [step(limitMs, bonus)] }, 0, 's', pay);
+  /** Press the whole chord at `timeMs` and let it go. */
+  const play = (round: ChordRound, chord: { pitchClasses: number[] }, timeMs: number) => {
+    const keys = chord.pitchClasses.map((pc) => 60 + pc);
+    const results = keys.map((midi) => round.press({ ...on(midi), timeMs }));
+    for (const midi of keys) round.press({ ...off(midi), timeMs });
+    return results.at(-1)!;
+  };
+
+  it('ft_1_29.AC11 asks the first and the second chord of a pair, the second a chord other than the first', () => {
+    for (let i = 0; i < 20; i++) {
+      const round = new ChordRound({ ...content, steps: [step(2000, 1, ['C', 'F', 'G'])] }, 0, `s${i}`);
+      const pair = round.pair()!;
+      expect(pair).toMatchObject({ phase: 0, limitMs: 2000 });
+      expect(pair.second.name).not.toBe(pair.first.name);
+      expect(round.target().name).toBe(pair.first.name);
+      play(round, pair.first, 0);
+      expect(round.pair()).toMatchObject({ phase: 1 });
+      expect(round.pair()!.first.name).toBe(pair.first.name);
+      expect(round.target().name).toBe(pair.second.name);
+    }
+  });
+
+  it('ft_1_29.AC11 a step without a progression has no pair', () => {
+    expect(roundOf(['C', 'G']).pair()).toBeNull();
+  });
+
+  it('ft_1_29.AC11 a change within the limit counts from the first chord being complete and pays the bonus on top of the chords', () => {
+    const round = pairRound(2000, 2);
+    const { first, second } = round.pair()!;
+    play(round, first, 1000);
+    const done = play(round, second, 2900);
+    expect(done).toMatchObject({ verdict: 'correct', transition: { ms: 1900, inTime: true, bonus: 2 } });
+    expect(round.state()).toMatchObject({ solved: 2, xp: 2 * CHORD_REWARD.triad + 2, transition: { ms: 1900, inTime: true, bonus: 2 } });
+  });
+
+  it('ft_1_29.AC11 a change that is too slow still counts and still pays its chords, but no bonus, and costs no life', () => {
+    const round = pairRound(2000, 2);
+    const { first, second } = round.pair()!;
+    play(round, first, 0);
+    const done = play(round, second, 2001);
+    expect(done).toMatchObject({ verdict: 'correct', transition: { ms: 2001, inTime: false, bonus: 0 } });
+    expect(round.state()).toMatchObject({ solved: 2, xp: 2 * CHORD_REWARD.triad, lives: CHORD_LIVES });
+  });
+
+  it('ft_1_29.AC11 the bonus is paid by the pair\'s own item key, so how new or due the pair is can price it', () => {
+    const asked: string[] = [];
+    const round = pairRound(5000, 3, (key, base) => { asked.push(`${key}x${base}`); return base; });
+    const { first, second } = round.pair()!;
+    play(round, first, 0);
+    play(round, second, 100);
+    expect(asked).toEqual([`chord:${first.name}x1`, `chord:${second.name}x1`, `pair:${first.name}>${second.name}x3`]);
+  });
+
+  it('ft_1_29.AC11 after a pair a new pair starts whose first chord is not the last one played; a wrong key costs a life but not the clock', () => {
+    const round = pairRound(2000, 1);
+    const { first, second } = round.pair()!;
+    play(round, first, 0);
+    const outside = [61, 63, 66, 68, 70].find((k) => !second.pitchClasses.includes(k % 12))!;
+    expect(round.press({ ...on(outside), timeMs: 500 }).verdict).toBe('wrong');
+    round.press({ ...off(outside), timeMs: 500 });
+    expect(play(round, second, 1500)).toMatchObject({ transition: { ms: 1500, inTime: true } });
+    expect(round.state().lives).toBe(CHORD_LIVES - 1);
+    expect(round.pair()).toMatchObject({ phase: 0 });
+    expect(round.target().name).not.toBe(second.name);
+  });
+
+  it('ft_1_29.AC11 the shipped progression steps get faster, and pay more for it, step by step', () => {
+    const steps = content.steps.filter((s) => s.progression);
+    expect(steps.map((s) => s.id)).toEqual(['p1', 'p2', 'p3', 'p4']);
+    const white = steps.slice(0, 3).map((s) => s.progression!);
+    expect(white.map((p) => p.limitMs)).toEqual([...white.map((p) => p.limitMs)].sort((a, b) => b - a));
+    expect(white.map((p) => p.bonus)).toEqual([...white.map((p) => p.bonus)].sort((a, b) => a - b));
+    expect(content.steps.indexOf(steps[0]!)).toBeGreaterThan(content.steps.findIndex((s) => s.id === 'c3'));
   });
 });
