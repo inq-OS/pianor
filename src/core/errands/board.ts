@@ -1,19 +1,21 @@
 /**
- * The student's board (ft_Y_17 step 6): the desk left of the piano, from the first list on. Its close-up shows, in pictures
- * and numbers only, the open list's boxes, the finished lists, the coins, the level and the minutes played on each day of
- * this week. Pure; the scene draws it.
+ * The student's board (ft_Y_17 step 6): the desk left of the piano, from the first list or repeating list on. Its close-up
+ * shows, in pictures and numbers only, the open list's boxes, the clock with the repeating errands of the day (AC31), the
+ * level and the minutes played on each day of this week; the coins and prizes are in the backpack. Pure; the scene draws it.
  */
 import type { DayString, PieceId } from '../contracts';
 import type { CurriculumPiece } from '../curriculum/curriculum';
 import { dayNumber } from '../curriculum/evaluate';
 import type { PieceStatus } from '../curriculum/play';
-import { coinBalance, openListOf, type ErrandBook, type ErrandState } from './errands';
+import { openListOf, type ErrandBook, type ErrandState } from './errands';
+import { clockMarks, type ClockMark, type Today } from './schedules';
 import type { Snippet, SnippetProgress } from './snippet';
 import { everSent } from './visit';
 
-/** What the game knows of the player besides the book: the copper coins, the level and its share filled, the week's minutes. */
+/** What the game knows of the player besides the book: the laptop's clock, the level and its share filled, the week's minutes. */
 export interface BoardPlay {
-  readonly gameCoins: number;
+  /** Now, for the clock's hands and the day's repeating errands. */
+  readonly clock: Today;
   readonly level: number;
   /** The share of the level's XP filled, 0 to 1. */
   readonly progress: number;
@@ -53,20 +55,23 @@ export function boardNotices(
 
 export interface StudentBoard extends BoardPlay {
   /** The open list's errands as boxes (its picture and its state; a snippet with its goal and where it stands, ft_Y_21), or null when no list lies on the desk. */
-  readonly open: readonly { readonly picture?: string; readonly state: ErrandState; readonly snippet?: Snippet; readonly progress?: SnippetProgress }[] | null;
-  /** Lists done to the end (their prize given). */
-  readonly finished: number;
-  readonly errandCoins: number;
+  readonly open: readonly { readonly picture?: string; readonly state: ErrandState; readonly snippet?: Snippet; readonly progress?: SnippetProgress; readonly colour?: number }[] | null;
+  /** The player's repeating errands of the day on the clock's dial, around now (`clockMarks`). */
+  readonly marks: readonly ClockMark[];
+}
+
+/** Whether the desk is the player's board: from the first list sent, or once a list repeats for them (ft_Y_17.AC7, AC31). */
+export function boardOn(book: ErrandBook, player: string): boolean {
+  return everSent(book, player) || book.schedules.some((s) => s.player === player);
 }
 
 /** The board of `player`, or null before the first list (ft_Y_17.AC7: then the desk is only a desk). */
 export function studentBoard(book: ErrandBook, player: string, play: BoardPlay): StudentBoard | null {
-  if (!everSent(book, player)) return null;
+  if (!boardOn(book, player)) return null;
   const list = openListOf(book, player);
   return {
-    open: list && list.state !== 'sent' ? list.errands.map((e) => ({ ...(e.picture ? { picture: e.picture } : {}), state: e.state, ...(e.snippet && e.progress ? { snippet: e.snippet, progress: e.progress } : {}) })) : null,
-    finished: book.lists.filter((l) => l.player === player && l.state === 'prized').length,
-    errandCoins: coinBalance(book, player),
+    open: list && list.state !== 'sent' ? list.errands.map((e) => ({ ...(e.picture ? { picture: e.picture } : {}), state: e.state, ...(e.snippet && e.progress ? { snippet: e.snippet, progress: e.progress } : {}), ...(e.colour !== undefined ? { colour: e.colour } : {}) })) : null,
+    marks: clockMarks(book, player, play.clock),
     ...play,
   };
 }

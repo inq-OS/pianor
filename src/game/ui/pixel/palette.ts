@@ -94,6 +94,14 @@ export const C = {
 } as const;
 
 /** Index to 0xRRGGBB. Index 0 is never drawn. */
+/**
+ * The colours repeating errand lists take turns in (ft_Y_17.AC31), each light and dark: a list's mark on the desk's clock and
+ * the dot by each errand it brings, on the sheet, the desk and the parent's page. As many as `REPEAT_COLOURS`.
+ */
+export const REPEAT_PAINT: readonly (readonly [number, number])[] = [
+  [C.red, C.redDark], [C.blue, C.blueDark], [C.purple, C.purpleDark], [C.teal, C.tealDark], [C.orange, C.orangeDark], [C.leaf, C.leafDark],
+];
+
 export const PALETTE: readonly number[] = [
   0x000000, // clear
   0x14142a, // ink

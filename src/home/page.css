@@ -147,3 +147,21 @@ button.piece.tap .chev { font-size: 16px; }
 /* the parents' coin check shared to the other parent's phone (SEC-12): big enough for a camera across a table */
 svg.qr { display: block; width: 100%; max-width: 18rem; margin: 0.5rem auto; }
 p.me { margin-top: -0.5rem; font-weight: 600; }
+
+/* a repeating list's colour (ft_Y_17.AC31): the same dot the student sees on the desk's clock and by its errands */
+.swatch {
+  display: inline-block;
+  flex: none;
+  width: 0.9rem;
+  height: 0.9rem;
+  border: 2px solid;
+  border-radius: 50%;
+}
+
+/* the game's REPEAT_PAINT, light and dark (palette.ts); a test holds them equal */
+.swatch.c0 { background: #d7263d; border-color: #8e1830; }
+.swatch.c1 { background: #2b6cff; border-color: #1a47b8; }
+.swatch.c2 { background: #7b4fd6; border-color: #4b2a8c; }
+.swatch.c3 { background: #37c6b6; border-color: #1f8f8a; }
+.swatch.c4 { background: #f2862e; border-color: #b3501b; }
+.swatch.c5 { background: #3fb55a; border-color: #1f7a3f; }

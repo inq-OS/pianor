@@ -213,4 +213,5 @@ An entry says only what holds now (d151): a later decision that changes one rewr
 | [d344](play.md#d344) | The keyboard's and the computer's delays are measured on the timing lab page, and a measured offset is only proposed: the judge takes none until the maintainer decides | ft_Y_27, core_01 |
 | [d345](game.md#d345) | Every errand control works at the power user's desk too, coins included once a parent's phone lets the desk sign them; items a power user sets carry their name, and another's show as theirs | ft_Y_17 |
 | [d346](game.md#d346) | A new errand never rings while the student plays, unless a parent turns on ringing over play for that player | ft_Y_17, ft_1_42 |
+| [d347](game.md#d347) | Errand lists can repeat at a time on chosen weekdays, and the desk shows the day's on a clock; the coins and prizes live only in the backpack | ft_Y_17 |
 <!-- /docs:index -->

@@ -73,6 +73,10 @@ export function stepsState(steps: readonly Pick<ErrandStep, 'state'>[]): ErrandS
   return steps.every((s) => s.state === 'ticked' || s.state === 'confirmed') ? 'ticked' : 'open';
 }
 
+/** How many colours repeating lists take turns in (ft_Y_17.AC31): a list's mark on the clock and its errands share one. */
+export const REPEAT_COLOURS = 6;
+const colourSchema = z.int().min(0).max(REPEAT_COLOURS - 1);
+
 export const errandSchema = z.strictObject({
   /** `e1`, `e2`, ... in the list's order. */
   id: idSchema,
@@ -95,6 +99,8 @@ export const errandSchema = z.strictObject({
   steps: z.exactOptional(z.array(errandStepSchema).min(1).max(MAX_STEPS)),
   /** Who set it (ft_Y_17.AC28); none for one set before stamps or by the game. A change keeps it. */
   by: z.exactOptional(setBySchema),
+  /** The colour of the repeating list it came from (ft_Y_17.AC31), matching that list's mark on the desk's clock. */
+  colour: z.exactOptional(colourSchema),
 }).refine((e) => (e.picture === SNIPPET_PICTURE) === (e.snippet !== undefined) && (e.snippet !== undefined) === (e.progress !== undefined), 'a snippet has its picture and its progress')
   .refine((e) => !e.steps || (e.snippet === undefined && e.tick === undefined && e.state === stepsState(e.steps)), 'an errand of steps is no snippet, has no rule of its own and follows its steps');
 export type Errand = z.infer<typeof errandSchema>;
@@ -233,6 +239,25 @@ export const offerSchema = z.strictObject({
 });
 export type Offer = z.infer<typeof offerSchema>;
 
+/**
+ * An errand list that repeats (ft_Y_17.AC30): sent to `player` at `at` (minutes after the laptop's midnight) on each of
+ * `days` (0 Monday to 6 Sunday); `last` the day it was last sent (the laptop's date, `YYYY-MM-DD`).
+ */
+export const scheduleSchema = z.strictObject({
+  id: idSchema,
+  player: z.string().min(1).max(64),
+  errands: z.array(offerErrandSchema).min(1).max(MAX_ERRANDS),
+  carrier: carrierSchema,
+  prize: prizeSchema,
+  at: z.int().min(0).max(1439),
+  days: z.array(z.int().min(0).max(6)).min(1).max(7).refine((d) => new Set(d).size === d.length, 'each day once'),
+  last: z.exactOptional(z.string().regex(/^\d{4}-\d{2}-\d{2}$/u)),
+  by: z.exactOptional(setBySchema),
+  /** Its colour (ft_Y_17.AC31): its mark on the desk's clock and the errands it brings; given when it is first set, kept after. */
+  colour: z.exactOptional(colourSchema),
+});
+export type Schedule = z.infer<typeof scheduleSchema>;
+
 export const errandBookSchema = z.strictObject({
   /** The players the game told about (`setPlayers`), so the parent can pick one. */
   players: z.array(playerSchema).max(16),
@@ -243,6 +268,8 @@ export const errandBookSchema = z.strictObject({
   history: z.array(historyEntrySchema),
   /** Errands saved for later lists (none in a book written before they existed). */
   saved: z.array(savedErrandSchema).max(MAX_SAVED).default([]),
+  /** The errand lists that repeat (ft_Y_17.AC30); none in a book written before them. */
+  schedules: z.array(scheduleSchema).max(32).default([]),
   /** The deliverers each player may call (ft_Y_17.AC25); none in a book written before them. */
   offers: z.array(offerSchema).max(64).default([]),
   /** The phones' signed record (SEC-12); none until a phone first changes the book. */
@@ -274,7 +301,7 @@ export const refuse = (why: Refusal): Step => ({ ok: false, why });
 export const done = (book: ErrandBook): Step => ({ ok: true, book });
 
 export function emptyBook(): ErrandBook {
-  return { players: [], coinCents: DEFAULT_COIN_CENTS, lists: [], cashIns: [], history: [], saved: [], offers: [] };
+  return { players: [], coinCents: DEFAULT_COIN_CENTS, lists: [], cashIns: [], history: [], saved: [], schedules: [], offers: [] };
 }
 
 /** The parent saves an errand for later lists; the same picture and words are kept once. */
@@ -321,6 +348,8 @@ export interface ErrandDraft {
   readonly snippet?: Snippet;
   /** Who writes it (ft_Y_17.AC28); a change keeps the stamp the errand has. */
   readonly by?: SetBy;
+  /** A repeating list's colour (ft_Y_17.AC31), given by the game when it sends one. */
+  readonly colour?: number;
 }
 
 /** What the parent's page sends: the errands without ids or states. */
