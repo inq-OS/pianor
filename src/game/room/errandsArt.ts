@@ -123,7 +123,7 @@ export function errandCoinPicture(): Bitmap {
 
 /** A real-life token in the backpack and on the cash-in board: a framed card in the token's colour, until it is painted. */
 export function tokenPicture(token: (typeof TOKENS)[number]): Bitmap {
-  const fill = token === 'ice-cream' ? C.pink : token === 'movie-cassette' ? C.ink : C.cream;
+  const fill = token === 'ice-cream' ? C.pink : token === 'movie-cassette' ? C.ink : token === 'pizza' ? C.orange : C.cream;
   return framed(16, 16, C.umberDark, fill);
 }
 
@@ -140,4 +140,49 @@ export function withHome(picture: Bitmap): Bitmap {
     if (c !== '.') out.pixels[(h - HOUSE.length + y) * w + (w - row.length + x)] = colour[c as keyof typeof colour];
   }));
   return out;
+}
+
+/** The small treat on a deliverer's head (8 by 8): a pizza slice, an ice cream cone, a film cassette. */
+const TREATS: Readonly<Record<string, readonly string[]>> = {
+  pizza: ['oooooooo', '.yryyry.', '.yyyyyy.', '..yryy..', '..yyyr..', '...yy...', '...yy...', '........'],
+  'ice-cream': ['..pppp..', '.pppppp.', '.pwpppp.', '.pppppp.', '..oooo..', '..oboo..', '...oo...', '...oo...'],
+  'movie-cassette': ['kkkkkkkk', 'kwwkkwwk', 'kwkkkkwk', 'kwwkkwwk', 'kkkkkkkk', 'kkbbbbkk', 'kkkkkkkk', '........'],
+};
+
+/** Each deliverer's cap colour, so the heads tell apart until the painter draws them (TODO(painter, R3) in ft_Y_17). */
+const CAPS: Readonly<Record<string, number>> = { 'pizza-courier': C.red, 'ice-cream-seller': C.blue, 'cinema-operator': C.purple };
+
+/**
+ * A deliverer's head with a small picture of the treat it brings on its lower right, 22 by 22, for the telephone's bubble
+ * (ft_Y_17.AC24). A placeholder: a face under a cap in the deliverer's colour.
+ */
+export function delivererHead(deliverer: string, treat: string): Bitmap {
+  const n = 22, b = createBitmap(n, n);
+  const cx = 10, cy = 11, r = 7;
+  for (let y = 0; y < n; y++) {
+    for (let x = 0; x < n; x++) {
+      const d = Math.hypot(x - cx, y - cy);
+      if (d <= r) b.pixels[y * n + x] = d > r - 1 ? C.skinShade : C.skin;
+      // the cap over the top of the head, its peak to the right
+      if ((y >= 3 && y <= 6 && Math.hypot(x - cx, y - cy) <= r + 1 && y < cy - 3) || (y === 7 && x >= cx && x <= cx + 9)) b.pixels[y * n + x] = CAPS[deliverer] ?? C.orange;
+    }
+  }
+  for (const [x, y] of [[8, 11], [12, 11]] as const) b.pixels[y * n + x] = C.ink;
+  for (let x = 9; x <= 11; x++) b.pixels[14 * n + x] = C.redDark;
+  const colour: Record<string, number> = { o: C.orangeDark, y: C.goldLight, r: C.red, p: C.pink, w: C.white, b: C.brown, k: C.ink };
+  (TREATS[treat] ?? []).forEach((row, y) => [...row].forEach((c, x) => {
+    if (c !== '.') b.pixels[(n - 8 + y) * n + (n - 8 + x)] = colour[c]!;
+  }));
+  return b;
+}
+
+/** A small clock face, 9 by 9: the time a deliverer's list runs (ft_Y_17.AC25). */
+const CLOCK = ['..kkkkk..', '.kwwwwwk.', 'kwwwkwwwk', 'kwwwkwwwk', 'kwwwkkkwk', 'kwwwwwwwk', 'kwwwwwwwk', '.kwwwwwk.', '..kkkkk..'] as const;
+
+export function clockPicture(lateColour?: number): Bitmap {
+  const b = createBitmap(9, 9);
+  CLOCK.forEach((row, y) => [...row].forEach((c, x) => {
+    if (c !== '.') b.pixels[y * 9 + x] = c === 'k' ? (lateColour ?? C.ink) : C.white;
+  }));
+  return b;
 }

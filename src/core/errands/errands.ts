@@ -20,8 +20,8 @@ export const MAX_LINES = 12;
 export const ERRAND_PICTURES = ['bed', 'dishes', 'teeth', 'tidy-room', 'trash', 'homework', 'pet', 'shoes', 'laundry', 'clothes', 'table', 'plants', 'other'] as const;
 /** The picture of a snippet mission (ft_Y_21): sent from the teacher's screen on the laptop, never picked on the parent's page. */
 export const SNIPPET_PICTURE = 'snippet';
-export const TOKENS = ['movie-cassette', 'ice-cream', 'ticket'] as const;
-export const VISITORS = ['cinema-operator', 'ice-cream-seller'] as const;
+export const TOKENS = ['movie-cassette', 'ice-cream', 'ticket', 'pizza'] as const;
+export const VISITORS = ['cinema-operator', 'ice-cream-seller', 'pizza-courier'] as const;
 export const DEFAULT_COIN_CENTS = 50;
 /** The values the parent picks an errand coin's worth from, in cents (the parent's page offers only these). */
 export const COIN_PRESETS = [50, 100, 150, 200] as const;
@@ -115,6 +115,18 @@ export type Prize = z.infer<typeof prizeSchema>;
  */
 export const listStateSchema = z.enum(['sent', 'delivered', 'complete', 'prized', 'withdrawn']);
 
+/**
+ * The time a deliverer's list runs (ft_Y_17.AC25): from `start` (ms since 1970) `minutes`, then `grace.count` periods of
+ * `grace.minutes` each; over, with `autoReject` it closes by itself, else it waits for the parent.
+ */
+export const clockSchema = z.strictObject({
+  start: z.int().min(0),
+  minutes: z.int().min(1).max(1440),
+  grace: z.exactOptional(z.strictObject({ count: z.int().min(1).max(5), minutes: z.int().min(1).max(120) })),
+  autoReject: z.exactOptional(z.literal(true)),
+});
+export type ListClock = z.infer<typeof clockSchema>;
+
 export const errandListSchema = z.strictObject({
   id: idSchema,
   /** The player's profile id. */
@@ -123,6 +135,8 @@ export const errandListSchema = z.strictObject({
   prize: prizeSchema,
   errands: z.array(errandSchema).min(1).max(MAX_ERRANDS).refine((errands) => errands.reduce((n, e) => n + 1 + (e.steps?.length ?? 0), 0) <= MAX_LINES, 'at most MAX_LINES lines'),
   state: listStateSchema,
+  /** A deliverer's list the student called may run on a clock (ft_Y_17.AC25). */
+  clock: z.exactOptional(clockSchema),
 });
 export type ErrandList = z.infer<typeof errandListSchema>;
 
@@ -187,6 +201,29 @@ export const savedErrandSchema = z.strictObject({
 });
 export type SavedErrand = z.infer<typeof savedErrandSchema>;
 
+/** An errand of a deliverer's offer, kept as the parent wrote it: it becomes an errand of the list when the student calls. */
+export const offerErrandSchema = z.strictObject({
+  picture: z.exactOptional(z.enum(ERRAND_PICTURES)),
+  words: parentText(60),
+  line: z.exactOptional(parentText(120)),
+  tick: z.exactOptional(storedTickSchema),
+  steps: z.exactOptional(z.array(z.strictObject({ words: parentText(60), tick: z.exactOptional(storedTickSchema) })).min(1).max(MAX_STEPS)),
+});
+
+/**
+ * A deliverer the parent made available to a player (ft_Y_17.AC24): its errands are the treat's price, and its time limit,
+ * grace and auto-reject go with the list the student calls.
+ */
+export const offerSchema = z.strictObject({
+  player: z.string().min(1).max(64),
+  deliverer: z.enum(VISITORS),
+  errands: z.array(offerErrandSchema).min(1).max(MAX_ERRANDS),
+  minutes: z.exactOptional(clockSchema.shape.minutes),
+  grace: z.exactOptional(clockSchema.shape.grace.unwrap()),
+  autoReject: z.exactOptional(z.literal(true)),
+});
+export type Offer = z.infer<typeof offerSchema>;
+
 export const errandBookSchema = z.strictObject({
   /** The players the game told about (`setPlayers`), so the parent can pick one. */
   players: z.array(playerSchema).max(16),
@@ -197,6 +234,8 @@ export const errandBookSchema = z.strictObject({
   history: z.array(historyEntrySchema),
   /** Errands saved for later lists (none in a book written before they existed). */
   saved: z.array(savedErrandSchema).max(MAX_SAVED).default([]),
+  /** The deliverers each player may call (ft_Y_17.AC24); none in a book written before them. */
+  offers: z.array(offerSchema).max(64).default([]),
   /** The phones' signed record (SEC-12); none until a phone first changes the book. */
   ledger: z.exactOptional(ledgerSchema),
   /** Each player's week for the phone page (ft_Y_18.AC6), written by the game; none until the first. */
@@ -209,11 +248,11 @@ export type Refusal =
   | 'no-cash-in' | 'mismatch' | 'full' | 'locked';
 export type Step = { readonly ok: true; readonly book: ErrandBook } | { readonly ok: false; readonly why: Refusal };
 
-const refuse = (why: Refusal): Step => ({ ok: false, why });
-const done = (book: ErrandBook): Step => ({ ok: true, book });
+export const refuse = (why: Refusal): Step => ({ ok: false, why });
+export const done = (book: ErrandBook): Step => ({ ok: true, book });
 
 export function emptyBook(): ErrandBook {
-  return { players: [], coinCents: DEFAULT_COIN_CENTS, lists: [], cashIns: [], history: [], saved: [] };
+  return { players: [], coinCents: DEFAULT_COIN_CENTS, lists: [], cashIns: [], history: [], saved: [], offers: [] };
 }
 
 /** The parent saves an errand for later lists; the same picture and words are kept once. */

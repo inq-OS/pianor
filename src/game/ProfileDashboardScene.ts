@@ -35,7 +35,7 @@ import { feedsAxis } from '../core/knowledge/skills';
 import { KNOWLEDGE_RULES } from './lessonContent';
 import { STAND_GAP, STAND_ROW, WORDED_GAP, standPanel } from '../core/layout/standPanel';
 import { pieceLearned } from '../core/learn/route';
-import { deliverList, lineSaid, prizeGiven, tickErrand, untickErrand, type Carrier, type ErrandBook, type ErrandStep, type Step } from '../core/errands/errands';
+import { deliverList, lineSaid, prizeGiven, tickErrand, untickErrand, type Carrier, type ErrandBook, type ErrandList, type ErrandStep, type Step } from '../core/errands/errands';
 import { goalReached, snippetGoalMark, snippetPractice, type Snippet, type SnippetProgress } from '../core/errands/snippet';
 import { DOOR_CARRIERS, byPhone, phoneCall, phoneRings, ringNotes, ringingSeconds } from '../core/errands/phoneRing';
 import { askToCashIn, carrierCall, errandPiece, errandsInBackpack, errandVerdict, everSent, type CarrierCall } from '../core/errands/visit';
@@ -54,7 +54,8 @@ import { lineSpot } from '../core/layout/talk';
 import { readingMs } from '../core/scene/scriptRunner';
 import { spokenLine, spokenPages, talkColour } from './ui/pixel/talkArt';
 import { ICONS } from './ui/pixel/iconArt';
-import { SHEET, carrierBox, carrierLabel, errandCoinPicture, goalPlate, playBox, prizeLabel, tickBox, tokenPicture, withHome } from './room/errandsArt';
+import { SHEET, carrierBox, carrierLabel, clockPicture, delivererHead, errandCoinPicture, goalPlate, playBox, prizeLabel, tickBox, tokenPicture, withHome } from './room/errandsArt';
+import { callDeliverer, clockOf, lapseLists, offersFor, treatOf } from '../core/errands/offers';
 import { telephoneCall, type TelephoneCall } from '../core/curriculum/phoneCall';
 import { assignedReminder } from '../core/island/kiur';
 import { nodeName } from './road/nodeName';
@@ -284,6 +285,10 @@ export class ProfileDashboardScene extends PixelScene {
   private sheetOpenedAt = 0;
   /** The list sheet is open over the room (from the backpack), and its buttons. */
   private sheetOpen = false;
+  /** The telephone's bubble is being opened (ft_Y_17.AC24): `bubbleOptions` gives the deliverers while it is. */
+  private phoneBubbleAt: { x: number; y: number } | null = null;
+  /** Draws the sheet again each second while a deliverer's list runs on its clock (ft_Y_17.AC25). */
+  private clockTick: Phaser.Time.TimerEvent | null = null;
   private sheetButtons: PixelButton[] = [];
   /** The carrier's ask board's two buttons while it shows. */
   private carrierButtons: PixelButton[] = [];
@@ -444,6 +449,7 @@ export class ProfileDashboardScene extends PixelScene {
     this.opened = { at: context.flags.sky.now ?? Date.now(), real: Date.now() };
     this.day = dayString(this.now());
     this.teacherTimer = null;
+    this.clockTick = null;
     this.moment = roomVisit(context.profiles.profile.id, this.day);
     void this.readWorld(this.worldVisit);
     // errands from home: read now and every few seconds while the room is open (ft_Y_17)
@@ -1004,6 +1010,11 @@ export class ProfileDashboardScene extends PixelScene {
     const ring = phoneRings(this.errandBook, read.book, contextOf(this).profiles.profile.id, this.doorCarriers);
     this.errandBook = read.book;
     this.errandRev = read.rev;
+    // a deliverer's list whose time and grace are over closes by itself when the parent said so (ft_Y_17.AC25)
+    if (lapseLists(read.book, Date.now()) !== read.book) {
+      void this.changeErrands((b) => ({ ok: true, book: lapseLists(b, Date.now()) }), visit);
+      return;
+    }
     if (!this.weekWritten && weekWanted(read.book, contextOf(this).profiles.profile.id)) {
       this.weekWritten = true;
       void this.writeWeek(visit);
@@ -1543,6 +1554,7 @@ export class ProfileDashboardScene extends PixelScene {
     this.root.add(outside);
     const rules = lines.slice(1).map((_, i) => (SHEET.pad + (i + 1) * SHEET.row) * ART_DETAIL - 1);
     this.fineImage(x0 * ART_DETAIL, y * ART_DETAIL, notebookSheet((w + spine) * ART_DETAIL, h * ART_DETAIL, rules)).setInteractive().setName('errandSheet');
+    this.sheetClock(list, x + w, y);
     const room = w - SHEET.pad * 2 - SHEET.picture - SHEET.box - 10;
     const buttons = lines.flatMap(({ e, step }, i) => {
       const top = y + SHEET.pad + i * SHEET.row;
@@ -1599,6 +1611,27 @@ export class ProfileDashboardScene extends PixelScene {
       return [this.tickRow(list.id, e.id, undefined, e, words, x + SHEET.pad, top, w - SHEET.pad * 2)];
     });
     return buttons;
+  }
+
+  /**
+   * A deliverer's list on its clock (ft_Y_17.AC25): a clock face and the minutes and seconds left over the sheet's top right,
+   * in orange with the grace period's number once the time itself is over, red at time's end. Numbers only (d312). The
+   * sheet is drawn again each second while it is open.
+   */
+  private sheetClock(list: ErrandList, right: number, top: number): void {
+    const clock = clockOf(list, Date.now());
+    if (!clock) {
+      this.clockTick?.remove();
+      this.clockTick = null;
+      return;
+    }
+    const secs = Math.ceil(clock.left / 1000);
+    const text = `${clock.grace > 0 ? `+${clock.grace} ` : ''}${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`;
+    const colour = clock.over ? C.red : clock.grace > 0 ? C.orange : C.cream;
+    const width = measure(drawnText(text)) + 14;
+    this.root.add(new PixelImage(this, right - width, top - 11, clockPicture(clock.over ? C.red : undefined)).setName(`errandClock:${clock.over ? 'over' : clock.grace}`));
+    this.label(right - width + 12, top - 11, text, colour).setName('errandClockText');
+    this.clockTick ??= this.time.addEvent({ delay: 1000, loop: true, callback: () => { if (this.sheetOpen && this.sys.isActive()) this.redraw(); } });
   }
 
   /**
@@ -1703,15 +1736,61 @@ export class ProfileDashboardScene extends PixelScene {
           return;
         }
         const now = this.call();
-        // a lesson's call opens the lesson, a piece's its learning bar by bar
-        if (now?.kind === 'lesson') startScene(this, 'lesson', { id: now.lesson });
-        else if (now) startScene(this, 'practice', { chartId: now.piece, learn: true });
-        else {
-          this.openTalk([{ who: 'kiur', text: t('room.phone.quiet'), from: 'phone' }]);
-          this.redraw();
+        // the deliverers the parent offered, as bubbles to call (ft_Y_17.AC24), with the teacher's call among them
+        if (!now?.ringing && this.offered().length > 0) {
+          this.phoneBubbleAt = { x: r.x + r.w / 2, y: r.y + r.h / 2 };
+          this.openBubble(this.phoneBubbleAt, { page: 0 });
+          this.phoneBubbleAt = null;
+          return;
         }
+        // a lesson's call opens the lesson, a piece's its learning bar by bar; with no call and no deliverer it does nothing
+        if (now) this.answerTeacher(now);
       },
     });
+  }
+
+  /** The teacher's call answered: a lesson opens, a piece's learning bar by bar. */
+  private answerTeacher(now: TelephoneCall): void {
+    if (now.kind === 'lesson') startScene(this, 'lesson', { id: now.lesson });
+    else startScene(this, 'practice', { chartId: now.piece, learn: true });
+  }
+
+  /** The deliverers the parent offered to this player (ft_Y_17.AC24). */
+  private offered(): { deliverer: string; treat: string }[] {
+    if (!this.errandBook) return [];
+    return offersFor(this.errandBook, contextOf(this).profiles.profile.id).map((o) => ({ deliverer: o.deliverer, treat: treatOf(o.deliverer) ?? '' }));
+  }
+
+  /**
+   * The telephone's bubble (ft_Y_17.AC24): each deliverer offered as its head with its treat, named; the teacher's call
+   * too when there is one. A deliverer cannot be called while a list is open (dim).
+   */
+  protected override bubbleOptions(): (ToolbarItem | null)[] | null {
+    if (!this.phoneBubbleAt || !this.errandBook) return null;
+    const busy = errandsInBackpack(this.errandBook, contextOf(this).profiles.profile.id).list !== null || this.phoneErrand() !== null;
+    const items: ToolbarItem[] = this.offered().map(({ deliverer, treat }) => {
+      const name = t(`errands.visitor.${deliverer}` as TextKey);
+      return { label: name, tooltip: name, icon: delivererHead(deliverer, treat), disabled: busy, onClick: () => void this.callDeliverer(deliverer) };
+    });
+    const now = this.call();
+    if (now) items.push({ label: t('room.phone.teacher'), tooltip: t('room.phone.teacher'), icon: ICONS.freePlay, onClick: () => this.answerTeacher(now) });
+    return items;
+  }
+
+  /**
+   * A deliverer called (ft_Y_17.AC24): its errands come into the backpack as the treat's price, it says so on the
+   * telephone, and the desk opens with the list on it.
+   */
+  private async callDeliverer(deliverer: string): Promise<void> {
+    const visit = this.worldVisit;
+    const player = contextOf(this).profiles.profile.id;
+    const id = `l-${Array.from(crypto.getRandomValues(new Uint8Array(6)), (b) => b.toString(16).padStart(2, '0')).join('')}`;
+    if (!(await this.changeErrands((b) => callDeliverer(b, player, deliverer, id, Date.now()), visit))) return;
+    if (!this.sys.isActive() || visit !== this.worldVisit) return;
+    const treat = treatOf(deliverer);
+    this.sayCarrier({ kind: 'visitor', id: deliverer as 'pizza-courier' }, t('errands.offer.price', { treat: treat ? t(`errands.token.${treat}` as TextKey) : '' }), false);
+    await this.openDesk();
+    if (this.deskBoard) this.showSheet(true);
   }
 
   /**
