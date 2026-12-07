@@ -539,7 +539,7 @@ test.describe('errands from home in the room (ft_Y_17)', () => {
     expect(await page.evaluate(() => {
       type Node = { name: string; list?: Node[] };
       const names = (n: Node): string[] => [n.name, ...(n.list ?? []).flatMap(names)];
-      return names({ name: '', list: window.__game.scene.getScene('profile').children.list as unknown as Node[] }).filter((n) => n.startsWith('errandPicture:'));
+      return names({ name: '', list: window.__game.scene.getScene('profile').children.list }).filter((n) => n.startsWith('errandPicture:'));
     })).toEqual(['errandPicture:pet']);
     expect(await sceneButton(page, 'profile', 'Tidy up')).toBe(-1);
     // a step ticks: it waits for the parent as a question; the locked step cannot be ticked
@@ -596,7 +596,7 @@ test.describe('errands from home in the room (ft_Y_17)', () => {
     await expect.poll(() => page.evaluate(() => {
       type Node = { name: string; list?: Node[] };
       const names = (n: Node): string[] => [n.name, ...(n.list ?? []).flatMap(names)];
-      return names({ name: '', list: window.__game.scene.getScene('profile').children.list as unknown as Node[] }).some((n) => n === 'errandClock:0');
+      return names({ name: '', list: window.__game.scene.getScene('profile').children.list }).some((n) => n === 'errandClock:0');
     })).toBe(true);
     await letGameRun(page, 5, 200);
     await page.screenshot({ path: 'test-results/errands-sheet-clock.png' });

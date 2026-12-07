@@ -236,13 +236,13 @@ function prizePicture(prize: Prize): string {
   return prize.kind === 'token' ? prize.token : prize.kind;
 }
 
-/** A box as the child's sheet shows it: `?` a tick waiting for the parent, ✓ done, ↩ sent back. */
+/** A box as the student's sheet shows it: `?` a tick waiting for the parent, ✓ done, ↩ sent back. */
 function box(errandState: string, preview = false): HTMLElement {
   const mark: Record<string, string> = { open: '', ticked: '?', confirmed: '✓', 'sent-back': '↩' };
   return h('span', { class: `box ${errandState}${preview ? ' pending' : ''}`, 'aria-label': t(`home.state.${errandState}` as StringKey) }, mark[errandState] ?? '');
 }
 
-/** The rules of who ticks as their symbols: ✓ the tick counts at once, ? the parent confirms it, 🔒 the child cannot tick yet. */
+/** The rules of who ticks as their symbols: ✓ the tick counts at once, ? the parent confirms it, 🔒 the student cannot tick yet. */
 const RULE_MARK: Record<TickRule, string> = { free: '✓', ask: '?', locked: '🔒' };
 const RULE_ORDER: readonly TickRule[] = ['free', 'ask', 'locked'];
 
@@ -704,7 +704,7 @@ function offerForm(book: ErrandBook, d: OfferDraft): HTMLElement {
       } }, t('home.new.preview'))));
 }
 
-/** The offer as the child will be told it: the deliverer, the treat, its errands, and its time (d286). */
+/** The offer as the student will be told it: the deliverer, the treat, its errands, and its time (d286). */
 function offerPreview(player: string, d: OfferDraft): HTMLElement {
   const treat = treatOf(d.deliverer)!;
   const who = t(`home.visitor.${d.deliverer}` as StringKey);
@@ -725,7 +725,7 @@ function offerPreview(player: string, d: OfferDraft): HTMLElement {
 }
 
 /**
- * The deliverers the child can call from the room's telephone (ft_Y_17.AC24): each offered or not, offered with its errands
+ * The deliverers the student can call from the room's telephone (ft_Y_17.AC24): each offered or not, offered with its errands
  * and time; offered, changed or taken back (asked first).
  */
 function offersSection(book: ErrandBook, player: string): HTMLElement {
