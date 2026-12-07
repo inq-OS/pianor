@@ -369,7 +369,7 @@ export class TeacherHomeScene extends TeacherPage {
       const width = this.textWidth(unpair) + BUTTON.margin;
 
       const marked = asked === 'all' || (asked !== null && asked.id === phone.id);
-      // on its own ruled line in the room the button leaves: the owner at the left, when it was paired at the right (smaller where it must be)
+      // on its own ruled line in the room the button leaves: whose it is at the left, when it was paired at the right (smaller where it must be)
       const color = marked ? C.redDark : C.ink;
       const name = phone.owner ? phone.name : t('teacherHome.phone.earlier');
       this.valueLine({ x: page.x, w: page.w - width - 16 }, y, name, color, phone.owner ? this.pairedAt(phone.added) : '', marked ? C.redDark : C.umberDark);

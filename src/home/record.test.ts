@@ -11,18 +11,18 @@ const SHARED = bytesToHex(ledgerKey(FIRST));
 const entries = [{ kind: 'granted' as const, player: 'p1', ref: 'l1', coins: 3 }];
 
 describe('the parents\' coin check shared phone to phone (SEC-12, ft_Y_17.AC20)', () => {
-  it('ft_Y_17.AC20 a phone that keeps the secret uses it; the first phone is sure of its own key once the record holds under it', () => {
+  it('ft_Y_17.AC20 a phone that keeps the signer uses it; the first phone is sure of its own key once the record holds under it', () => {
     const record = signLedger(ledgerKey(FIRST), 2, entries);
-    expect(recordStand(SECOND, SHARED, record)).toEqual({ kind: 'kept', secret: SHARED, keep: false });
-    expect(recordStand(FIRST, null, record)).toEqual({ kind: 'kept', secret: SHARED, keep: true });
+    expect(recordStand(SECOND, SHARED, record)).toEqual({ kind: 'kept', signer: SHARED, keep: false });
+    expect(recordStand(FIRST, null, record)).toEqual({ kind: 'kept', signer: SHARED, keep: true });
     // the pairing key itself is never the secret shared
     expect(SHARED).not.toContain(FIRST);
   });
 
-  it('ft_Y_17.AC20 a second parent\'s phone without the secret is missing it while a record exists, and would start one with its own key while none does', () => {
+  it('ft_Y_17.AC20 a second parent\'s phone without the signer is missing it while a record exists, and would start one with its own key while none does', () => {
     const record = signLedger(ledgerKey(FIRST), 2, entries);
     expect(recordStand(SECOND, null, record)).toEqual({ kind: 'missing' });
-    expect(recordStand(SECOND, null, undefined)).toEqual({ kind: 'own', secret: bytesToHex(ledgerKey(SECOND)) });
+    expect(recordStand(SECOND, null, undefined)).toEqual({ kind: 'own', signer: bytesToHex(ledgerKey(SECOND)) });
     expect(recordStand('', null, undefined)).toEqual({ kind: 'missing' });
   });
 
@@ -34,7 +34,7 @@ describe('the parents\' coin check shared phone to phone (SEC-12, ft_Y_17.AC20)'
     expect(touchesCoins(book, { ...book, players: [{ id: 'p1', name: 'A' }] })).toBe(false);
   });
 
-  it('ft_Y_17.AC20 the secret travels after # in the address the other phone scans, never in its request', () => {
+  it('ft_Y_17.AC20 the signer travels after # in the address the other phone scans, never in its request', () => {
     const address = shareAddress('http://192.168.1.5:4174', '/', 'et', SHARED);
     expect(address).toBe(`http://192.168.1.5:4174/?lang=et#r=${SHARED}`);
     expect(recordFromHash(new URL(address).hash)).toBe(SHARED);

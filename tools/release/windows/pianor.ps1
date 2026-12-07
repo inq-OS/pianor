@@ -403,7 +403,7 @@ function Get-PhoneHashes($state) {
   return $hashes
 }
 
-# The paired phones as the errand manager lists them: an id (the first 16 hex digits of the hash) and the owner.
+# The paired phones as the errand manager lists them: an id (the first 16 hex digits of the hash) and whose it is.
 function Get-PairedPhones($state) {
   $phones = @()
   if ($null -ne $state.PSObject.Properties['keyHash']) { $phones += [pscustomobject]@{ id = $state.keyHash.Substring(0, 16); owner = ''; name = ''; added = 0 } }

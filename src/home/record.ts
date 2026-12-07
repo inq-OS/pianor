@@ -19,8 +19,8 @@ export const RECORD_STORE = 'pianor-home-record';
  * or `missing` (a record signed with a secret this phone does not have: the other parent's phone shares it).
  */
 export type RecordStand =
-  | { readonly kind: 'kept'; readonly secret: string; readonly keep: boolean }
-  | { readonly kind: 'own'; readonly secret: string }
+  | { readonly kind: 'kept'; readonly signer: string; readonly keep: boolean }
+  | { readonly kind: 'own'; readonly signer: string }
   | { readonly kind: 'missing' };
 
 /**
@@ -28,16 +28,16 @@ export type RecordStand =
  * own key signed the record (the first phone, or one that started the record) is sure of it from then on (`keep`).
  */
 export function recordStand(own: string, kept: string | null, ledger: Ledger | undefined): RecordStand {
-  if (kept && /^[0-9a-f]{64}$/u.test(kept)) return { kind: 'kept', secret: kept, keep: false };
+  if (kept && /^[0-9a-f]{64}$/u.test(kept)) return { kind: 'kept', signer: kept, keep: false };
   if (!own) return { kind: 'missing' };
   const mine = bytesToHex(ledgerKey(own));
-  if (!ledger) return { kind: 'own', secret: mine };
-  return checkLedger(hexToBytes(mine), ledger, 0).ok ? { kind: 'kept', secret: mine, keep: true } : { kind: 'missing' };
+  if (!ledger) return { kind: 'own', signer: mine };
+  return checkLedger(hexToBytes(mine), ledger, 0).ok ? { kind: 'kept', signer: mine, keep: true } : { kind: 'missing' };
 }
 
 /** The signing key of a stand's secret. */
-export function recordKeyOf(secret: string): Uint8Array {
-  return hexToBytes(secret);
+export function recordKeyOf(signer: string): Uint8Array {
+  return hexToBytes(signer);
 }
 
 /** Whether a change touches the coins the record holds: a phone without the secret may not make it. */
@@ -51,6 +51,6 @@ export function recordFromHash(hash: string): string | null {
 }
 
 /** The address the other parent's phone scans: this page, its language, and the secret after `#` (never sent in a request). */
-export function shareAddress(origin: string, path: string, lang: 'et' | 'en', secret: string): string {
-  return `${origin}${path}?lang=${lang}#r=${secret}`;
+export function shareAddress(origin: string, path: string, lang: 'et' | 'en', signer: string): string {
+  return `${origin}${path}?lang=${lang}#r=${signer}`;
 }

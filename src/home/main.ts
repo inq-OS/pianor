@@ -129,17 +129,17 @@ let sharing = false;
 
 /** Takes the stand the book's record gives: the signing key, and the last record number seen under its secret. */
 function takeStand(next: RecordStand): void {
-  const secret = next.kind === 'missing' ? '' : next.secret;
-  if (next.kind === 'kept' && next.keep) store(RECORD_STORE, next.secret);
+  const signer = next.kind === 'missing' ? '' : next.signer;
+  if (next.kind === 'kept' && next.keep) store(RECORD_STORE, next.signer);
   stand = next;
   // the first phone's record seen so far was kept under its own key's fingerprint: it stays so
-  const own = ownKey && secret === bytesToHex(ledgerKey(ownKey));
-  const print = !secret ? '' : bytesToHex(macKey(own ? ownKey : secret)).slice(0, 16);
+  const own = ownKey && signer === bytesToHex(ledgerKey(ownKey));
+  const print = !signer ? '' : bytesToHex(macKey(own ? ownKey : signer)).slice(0, 16);
   if (print === fingerprint) return;
   fingerprint = print;
-  recordKey = secret ? recordKeyOf(secret) : null;
+  recordKey = signer ? recordKeyOf(signer) : null;
   const [was, number] = (stored(SEEN_STORE) ?? '').split(':');
-  seen = secret && was === fingerprint ? Number(number) || 0 : 0;
+  seen = signer && was === fingerprint ? Number(number) || 0 : 0;
 }
 
 /** The book's coin record as this phone sees it. */
@@ -544,13 +544,13 @@ function qrSvg(text: string): SVGSVGElement {
  */
 function shareSection(): HTMLElement | null {
   if (stand.kind !== 'kept' || !keeps) return null;
-  const secret = stand.secret;
+  const signer = stand.signer;
   if (!sharing) return h('div', { class: 'bar' }, h('button', { onclick: () => { sharing = true; render(); } }, t('home.record.share')));
   const lang = document.documentElement.lang === 'en' ? 'en' : 'et';
   return h('section', { class: 'card' },
     h('h2', {}, t('home.record.share')),
     h('p', { class: 'mismatch' }, t('home.record.share.note')),
-    qrSvg(shareAddress(location.origin, location.pathname, lang, secret)),
+    qrSvg(shareAddress(location.origin, location.pathname, lang, signer)),
     h('div', { class: 'bar' }, h('button', { class: 'primary', onclick: () => { sharing = false; render(); } }, t('home.record.share.done'))));
 }
 

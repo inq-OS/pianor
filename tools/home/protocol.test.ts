@@ -135,7 +135,7 @@ async function startPowerShell(): Promise<Running> {
 }
 
 const LOCAL = { 'X-Pianor-Home': '1' };
-/** A pairing for a power user (SEC-09): the game sends the owner's profile id and name. */
+/** A pairing for a power user (SEC-09): the game sends the profile id and name of whose it is. */
 const pairFor = (s: Running, owner = 'p1', name = 'Ema') => onGame(s, 'POST', '/home-api/pair', { ...LOCAL, 'Content-Type': 'application/json' }, JSON.stringify({ owner, name }));
 const json = (r: Reply) => JSON.parse(r.body) as Record<string, unknown>;
 
