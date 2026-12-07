@@ -502,4 +502,108 @@ test.describe('errands from home in the room (ft_Y_17)', () => {
     expect(await homeLabels()).not.toContain('Try');
     expectNoErrors(errors);
   });
+  test('ft_Y_17.AC21 ft_Y_17.AC22 ft_Y_17.AC23 on the sheet: an errand with no picture, its steps under it ticked one by one, a locked one that cannot be ticked, a free one done at once', async ({ page }) => {
+    const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
+    await clickButton(page, 'profiles', 0);
+    await waitForScene(page, 'profile');
+    const list = `s-${Date.now().toString(16)}`;
+    await page.evaluate(async (list) => {
+      const { teacher, profiles } = window.__game.registry.get('context');
+      const player = profiles.profile.id as string;
+      const done = await teacher.home.change((book: Book) => ({ ok: true, book: {
+        ...book,
+        players: [...book.players.filter((p) => p.id !== player).slice(-8), { id: player, name: 'A' }],
+        lists: [...book.lists.filter((l) => l.player !== player), {
+          id: list, player, carrier: { kind: 'kiur' }, prize: { kind: 'none' }, state: 'delivered',
+          errands: [
+            { id: 'e1', words: 'tidy up', state: 'open', lineOwed: false, steps: [
+              { id: 'p1', words: 'toys', state: 'open' }, { id: 'p2', words: 'books', state: 'open', tick: 'locked' },
+            ] },
+            { id: 'e2', picture: 'pet', words: 'feed the cat', state: 'open', lineOwed: false, tick: 'free' },
+          ],
+        }],
+      } }));
+      if (!done.ok) throw new Error(`the book was not written: ${done.why}`);
+    }, list);
+    const steps = () => page.evaluate(async (list) => {
+      const read = await window.__game.registry.get('context').teacher.home.readBook();
+      const l = read.ok ? (read.book as unknown as { lists: { id: string; errands: { state: string; steps?: { state: string }[] }[] }[] }).lists.find((x) => x.id === list) : null;
+      return l ? l.errands.map((e) => [e.state, ...(e.steps ?? []).map((st) => st.state)]) : null;
+    }, list);
+    const talking = () => page.evaluate(() => (window.__game.scene.getScene('profile') as unknown as { talkState: unknown }).talkState !== null);
+    for (let i = 0; i < 10 && (await talking()); i++) await page.keyboard.press('Space');
+    await expect.poll(async () => page.evaluate((list) => ((window.__game.scene.getScene('profile') as unknown as { errandBook: Book | null }).errandBook?.lists ?? []).some((l) => l.id === list), list), { timeout: 15_000 }).toBe(true);
+    await page.evaluate(() => (window.__game.scene.getScene('profile') as unknown as Room).openErrandSheet());
+    await expect.poll(async () => (await room(page)).sheet).toBe(true);
+    // the errand with no picture leaves its cell empty; its own box follows its steps and is no press
+    expect(await page.evaluate(() => {
+      type Node = { name: string; list?: Node[] };
+      const names = (n: Node): string[] => [n.name, ...(n.list ?? []).flatMap(names)];
+      return names({ name: '', list: window.__game.scene.getScene('profile').children.list }).filter((n) => n.startsWith('errandPicture:'));
+    })).toEqual(['errandPicture:pet']);
+    expect(await sceneButton(page, 'profile', 'Tidy up')).toBe(-1);
+    // a step ticks: it waits for the parent as a question; the locked step cannot be ticked
+    await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Toys'));
+    await expect.poll(steps).toEqual([['open', 'ticked', 'open'], ['open']]);
+    await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Books'));
+    await letGameRun(page, 5, 200);
+    expect(await steps()).toEqual([['open', 'ticked', 'open'], ['open']]);
+    // a free errand is done at the tick
+    await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Feed the cat'));
+    await expect.poll(steps).toEqual([['open', 'ticked', 'open'], ['confirmed']]);
+    await letGameRun(page, 5, 200);
+    await page.screenshot({ path: 'test-results/errands-sheet-steps.png' });
+    expectNoErrors(errors);
+  });
+  test('ft_Y_17.AC25 ft_Y_17.AC26 the quiet telephone opens the deliverers offered as a bubble; one called puts its errands in the backpack on a clock', async ({ page }) => {
+    const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
+    await clickButton(page, 'profiles', 0);
+    await waitForScene(page, 'profile');
+    const player = await page.evaluate(async () => {
+      const { teacher, profiles } = window.__game.registry.get('context');
+      const player = profiles.profile.id as string;
+      const done = await teacher.home.change((book: Book & { offers?: { player: string }[] }) => ({ ok: true, book: {
+        ...book,
+        players: [...book.players.filter((p) => p.id !== player).slice(-8), { id: player, name: 'A' }],
+        lists: book.lists.filter((l) => l.player !== player),
+        offers: [...(book.offers ?? []).filter((o) => o.player !== player), { player, deliverer: 'pizza-courier', errands: [{ words: 'hoover the hall' }, { words: 'feed the cat', tick: 'free' }], minutes: 30, grace: { count: 2, minutes: 10 } }],
+      } }));
+      if (!done.ok) throw new Error(`the book was not written: ${done.why}`);
+      return player;
+    });
+    const talking = () => page.evaluate(() => (window.__game.scene.getScene('profile') as unknown as { talkState: unknown }).talkState !== null);
+    for (let i = 0; i < 10 && (await talking()); i++) await page.keyboard.press('Space');
+    await expect.poll(async () => page.evaluate((player) => (((window.__game.scene.getScene('profile') as unknown as { errandBook: { offers?: { player: string }[] } | null }).errandBook?.offers) ?? []).some((o) => o.player === player), player), { timeout: 15_000 }).toBe(true);
+    // the telephone does not ring: a press opens the bubble of deliverers, no words from Kiur
+    await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Telephone'));
+    await expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('profile') as unknown as { bubbleIsOpen: boolean }).bubbleIsOpen)).toBe(true);
+    expect(await talking()).toBe(false);
+    await letGameRun(page, 5, 200);
+    await page.screenshot({ path: 'test-results/errands-phone-deliverers.png' });
+    const courier = await page.evaluate(() => (window.__game.scene.getScene('profile').buttons as { options: { label: string } }[]).map((b) => b.options.label).lastIndexOf('Pizza courier'));
+    expect(courier).toBeGreaterThanOrEqual(0);
+    await clickButton(page, 'profile', courier);
+    // called: the list is in the backpack, priced in the errands, its prize the pizza, on its clock; the offer is used
+    const book = () => page.evaluate(async (player) => {
+      const read = await window.__game.registry.get('context').teacher.home.readBook();
+      const b = read.ok ? read.book as unknown as { lists: { player: string; state: string; carrier: unknown; prize: unknown; clock?: { minutes: number } }[]; offers?: { player: string }[] } : null;
+      const l = b?.lists.find((x) => x.player === player && x.state === 'delivered');
+      return b && l ? { carrier: l.carrier, prize: l.prize, minutes: l.clock?.minutes, offers: (b.offers ?? []).filter((o) => o.player === player).length } : null;
+    }, player);
+    await expect.poll(book).toEqual({ carrier: { kind: 'visitor', id: 'pizza-courier' }, prize: { kind: 'token', token: 'pizza' }, minutes: 30, offers: 0 });
+    // the price is said from the telephone first, the sheet still closed; read, the desk opens with the list on it
+    expect(await room(page)).toMatchObject({ saying: 'Pizza costs these errands. The list is in your backpack.', sheet: false });
+    await letGameRun(page, 3, 200);
+    await page.screenshot({ path: 'test-results/errands-phone-price.png' });
+    await expect.poll(async () => (await room(page)).sheet, { timeout: 15_000 }).toBe(true);
+    expect((await room(page)).saying).toBeNull();
+    await expect.poll(() => page.evaluate(() => {
+      type Node = { name: string; list?: Node[] };
+      const names = (n: Node): string[] => [n.name, ...(n.list ?? []).flatMap(names)];
+      return names({ name: '', list: window.__game.scene.getScene('profile').children.list }).some((n) => n === 'errandClock:0');
+    })).toBe(true);
+    await letGameRun(page, 5, 200);
+    await page.screenshot({ path: 'test-results/errands-sheet-clock.png' });
+    expectNoErrors(errors);
+  });
 });

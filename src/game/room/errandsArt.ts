@@ -25,22 +25,37 @@ export function carrierBox(carrier: Carrier, w: number, h: number): Bitmap {
   return framed(w, h, edge);
 }
 
-/** A tick box in its state: empty, ticked (an ink tick), confirmed (sealed green with a white tick), sent back (red, empty). */
-export function tickBox(state: ErrandState): Bitmap {
+/** A question mark, 6 wide and 8 high: a tick waiting for the parent (ft_Y_17.AC22). */
+const QUESTION = ['.xxxx.', 'xx..xx', '....xx', '...xx.', '..xx..', '..xx..', '......', '..xx..'] as const;
+/** A padlock, 7 wide and 8 high: the student cannot tick this yet (ft_Y_17.AC22). */
+const PADLOCK = ['..xxx..', '.x...x.', '.x...x.', 'xxxxxxx', 'xxx.xxx', 'xxx.xxx', 'xxxxxxx', 'xxxxxxx'] as const;
+
+function stamp(b: Bitmap, rows: readonly string[], colour: number): void {
+  const n = b.width, x0 = Math.floor((n - rows[0]!.length) / 2), y0 = Math.floor((b.height - rows.length) / 2);
+  rows.forEach((row, y) => [...row].forEach((c, x) => {
+    if (c === 'x') b.pixels[(y0 + y) * n + x0 + x] = colour;
+  }));
+}
+
+/**
+ * A tick box in its state: empty, ticked (a question mark: the tick waits for the parent), confirmed (sealed green with a
+ * white tick), sent back (red, empty); `locked`, an open one the student cannot tick yet, holds a padlock.
+ */
+export function tickBox(state: ErrandState, locked = false): Bitmap {
   const n = SHEET.box;
   const edge = state === 'sent-back' ? C.red : state === 'confirmed' ? C.leafDark : C.ink;
   const b = framed(n, n, edge, state === 'confirmed' ? C.leaf : C.white);
-  if (state === 'ticked' || state === 'confirmed') {
-    const ink = state === 'confirmed' ? C.white : C.ink;
+  if (state === 'ticked') stamp(b, QUESTION, C.ink);
+  else if (state === 'confirmed') {
     // a tick: down from the left, then up to the right, two pixels thick
     const points: [number, number][] = [];
     for (let i = 0; i < 3; i++) points.push([3 + i, 6 + i]);
     for (let i = 0; i < 6; i++) points.push([5 + i, 8 - i]);
     for (const [x, y] of points) {
-      b.pixels[y * n + x] = ink;
-      b.pixels[(y + 1) * n + x] = ink;
+      b.pixels[y * n + x] = C.white;
+      b.pixels[(y + 1) * n + x] = C.white;
     }
-  }
+  } else if (locked) stamp(b, PADLOCK, C.umberDark);
   return b;
 }
 
@@ -108,7 +123,7 @@ export function errandCoinPicture(): Bitmap {
 
 /** A real-life token in the backpack and on the cash-in board: a framed card in the token's colour, until it is painted. */
 export function tokenPicture(token: (typeof TOKENS)[number]): Bitmap {
-  const fill = token === 'ice-cream' ? C.pink : token === 'movie-cassette' ? C.ink : C.cream;
+  const fill = token === 'ice-cream' ? C.pink : token === 'movie-cassette' ? C.ink : token === 'pizza' ? C.orange : C.cream;
   return framed(16, 16, C.umberDark, fill);
 }
 
@@ -125,4 +140,49 @@ export function withHome(picture: Bitmap): Bitmap {
     if (c !== '.') out.pixels[(h - HOUSE.length + y) * w + (w - row.length + x)] = colour[c as keyof typeof colour];
   }));
   return out;
+}
+
+/** The small treat on a deliverer's head (8 by 8): a pizza slice, an ice cream cone, a film cassette. */
+const TREATS: Readonly<Record<string, readonly string[]>> = {
+  pizza: ['oooooooo', '.yryyry.', '.yyyyyy.', '..yryy..', '..yyyr..', '...yy...', '...yy...', '........'],
+  'ice-cream': ['..pppp..', '.pppppp.', '.pwpppp.', '.pppppp.', '..oooo..', '..oboo..', '...oo...', '...oo...'],
+  'movie-cassette': ['kkkkkkkk', 'kwwkkwwk', 'kwkkkkwk', 'kwwkkwwk', 'kkkkkkkk', 'kkbbbbkk', 'kkkkkkkk', '........'],
+};
+
+/** Each deliverer's cap colour, so the heads tell apart until the painter draws them (TODO(painter, R3) in ft_Y_17). */
+const CAPS: Readonly<Record<string, number>> = { 'pizza-courier': C.red, 'ice-cream-seller': C.blue, 'cinema-operator': C.purple };
+
+/**
+ * A deliverer's head with a small picture of the treat it brings on its lower right, 22 by 22, for the telephone's bubble
+ * (ft_Y_17.AC25). A placeholder: a face under a cap in the deliverer's colour.
+ */
+export function delivererHead(deliverer: string, treat: string): Bitmap {
+  const n = 22, b = createBitmap(n, n);
+  const cx = 10, cy = 11, r = 7;
+  for (let y = 0; y < n; y++) {
+    for (let x = 0; x < n; x++) {
+      const d = Math.hypot(x - cx, y - cy);
+      if (d <= r) b.pixels[y * n + x] = d > r - 1 ? C.skinShade : C.skin;
+      // the cap over the top of the head, its peak to the right
+      if ((y >= 3 && y <= 6 && Math.hypot(x - cx, y - cy) <= r + 1 && y < cy - 3) || (y === 7 && x >= cx && x <= cx + 9)) b.pixels[y * n + x] = CAPS[deliverer] ?? C.orange;
+    }
+  }
+  for (const [x, y] of [[8, 11], [12, 11]] as const) b.pixels[y * n + x] = C.ink;
+  for (let x = 9; x <= 11; x++) b.pixels[14 * n + x] = C.redDark;
+  const colour: Record<string, number> = { o: C.orangeDark, y: C.goldLight, r: C.red, p: C.pink, w: C.white, b: C.brown, k: C.ink };
+  (TREATS[treat] ?? []).forEach((row, y) => [...row].forEach((c, x) => {
+    if (c !== '.') b.pixels[(n - 8 + y) * n + (n - 8 + x)] = colour[c]!;
+  }));
+  return b;
+}
+
+/** A small clock face, 9 by 9: the time a deliverer's list runs (ft_Y_17.AC26). */
+const CLOCK = ['..kkkkk..', '.kwwwwwk.', 'kwwwkwwwk', 'kwwwkwwwk', 'kwwwkkkwk', 'kwwwwwwwk', 'kwwwwwwwk', '.kwwwwwk.', '..kkkkk..'] as const;
+
+export function clockPicture(lateColour?: number): Bitmap {
+  const b = createBitmap(9, 9);
+  CLOCK.forEach((row, y) => [...row].forEach((c, x) => {
+    if (c !== '.') b.pixels[y * 9 + x] = c === 'k' ? (lateColour ?? C.ink) : C.white;
+  }));
+  return b;
 }

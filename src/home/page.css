@@ -94,6 +94,24 @@ input[type='number'] { width: 110px; }
 /* the sheet photo as it will be sent (ft_Y_18) */
 img.sheet { display: block; width: 100%; max-height: 60vh; object-fit: contain; border: 2px solid var(--ink); border-radius: 4px; background: #fff; }
 .bar button.wide { flex: 2; }
+/* an errand's steps under it, set in from its box (ft_Y_17.AC23) */
+.item { border-bottom: 1px dashed var(--rule); }
+.item > .errand { border-bottom: none; }
+.errand.step { padding: 2px 0 4px 26px; gap: 8px; }
+.errand.step .box { width: 30px; height: 30px; font-size: 20px; }
+.row.step { flex-wrap: nowrap; margin: 4px 0; }
+.row.step input { flex: 1; min-width: 0; }
+.row.step > button { min-width: 44px; padding: 4px 8px; }
+/* who may tick (ft_Y_17.AC22): three symbols, the one in force ringed */
+.rules { display: inline-flex; gap: 3px; flex: none; }
+.rules button { min-width: 44px; min-height: 44px; padding: 2px 6px; font-size: 19px; line-height: 1; }
+.rules button[aria-pressed='true'] { border-color: var(--red); box-shadow: 0 0 0 2px var(--red); background: #fff; }
+.rules.pending button[aria-pressed='true'] { border-style: dashed; }
+.rulemark { font-size: 18px; color: var(--ink-soft); flex: none; }
+.legend { margin: 2px 0 6px; }
+/* pictures to attach: the picture alone, smaller tiles */
+.grid.pictures { grid-template-columns: repeat(auto-fill, minmax(48px, 1fr)); }
+.grid.pictures button { min-height: 48px; padding: 2px; }
 /* the page's two parts, lessons and errands (ft_Y_18 step 9): a wide switch under the title */
 .views { display: flex; gap: 0; margin: 4px 0 8px; border: 2px solid var(--ink); border-radius: 8px; overflow: hidden; }
 .views button { flex: 1; border: 0; border-radius: 0; min-height: 50px; font-size: 18px; background: #fbf6e6; }

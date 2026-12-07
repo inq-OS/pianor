@@ -223,6 +223,10 @@ function protocol(name: string, start: () => Promise<Running>, skip: boolean) {
       // both servers hold a written book to the rules' limits: words longer than the page allows are refused
       const bad = { ...sent.book, lists: [{ ...sent.book.lists[0]!, errands: [{ ...sent.book.lists[0]!.errands[0]!, words: 'x'.repeat(61) }] }] };
       expect((await phone(s.homePort, key, 'PUT', JSON.stringify({ rev: 1, errands: bad }))).status).toBe(400);
+      // and a step's words (ft_Y_17.AC23) the same way
+      const step = { id: 'p1', words: 'x'.repeat(61), state: 'open' };
+      const badStep = { ...sent.book, lists: [{ ...sent.book.lists[0]!, errands: [{ ...sent.book.lists[0]!.errands[0]!, steps: [step] }] }] };
+      expect((await phone(s.homePort, key, 'PUT', JSON.stringify({ rev: 1, errands: badStep }))).status).toBe(400);
       expect(json(await onGame(s, 'GET', '/home-api/book', LOCAL))).toEqual({ rev: 1, errands: sent.book });
       const file = parseHomeFile(JSON.parse(readFileSync(s.dataFile, 'utf8')));
       expect(file.ok && file.file.errands).toEqual(sent.book);

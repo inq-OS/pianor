@@ -15,7 +15,7 @@ AX-0: the call leads straight to reading and playing the teacher's piece. AX-2: 
 
 ## Rules
 
-1. **The call** (`phoneCall` in `src/core/curriculum/phoneCall.ts`): the telephone rings while the curriculum holds a piece the game has, not learned and whose learning has not begun; the call is about the one due first, the higher priority on the same day. With no new piece it does not ring, and a press picks up the most urgent piece still being learned. With every curriculum piece learned it is quiet: a press makes Kiur say so.
+1. **The call** (`phoneCall` in `src/core/curriculum/phoneCall.ts`): the telephone rings while the curriculum holds a piece the game has, not learned and whose learning has not begun; the call is about the one due first, the higher priority on the same day. With no new piece it does not ring, and a press picks up the most urgent piece still being learned. With every curriculum piece learned it is quiet. While it does not ring, a press opens the deliverers a parent offered as a bubble, the teacher's call among them (ft_Y_17.AC24); with no deliverer it answers the teacher's call, and with none of either it does nothing.
 2. **The press** opens the call's piece on the practice screen in learning (`PracticeData.learn`), as Kiur's Learn does.
 3. **Where it stands:** a brass and black candlestick telephone on the small round table by the bed, painted into the room's picture (`telephone` in `roomSet.ts`; its box `ROOM.phone`, `roomPlan().phone`). While it rings, arcs of sound beside its mouthpiece, near then far, are laid over it in turn (`phoneArt.ts`); a short ring is heard as it starts ringing ([ft_1_42](ft_1_42-sound-effects.md)).
 

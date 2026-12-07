@@ -35,7 +35,7 @@ import { feedsAxis } from '../core/knowledge/skills';
 import { KNOWLEDGE_RULES } from './lessonContent';
 import { STAND_GAP, STAND_ROW, WORDED_GAP, standPanel } from '../core/layout/standPanel';
 import { pieceLearned } from '../core/learn/route';
-import { deliverList, lineSaid, prizeGiven, tickErrand, untickErrand, type Carrier, type ErrandBook, type Step } from '../core/errands/errands';
+import { deliverList, lineSaid, prizeGiven, tickErrand, untickErrand, type Carrier, type ErrandBook, type ErrandList, type ErrandStep, type Step } from '../core/errands/errands';
 import { goalReached, snippetGoalMark, snippetPractice, type Snippet, type SnippetProgress } from '../core/errands/snippet';
 import { DOOR_CARRIERS, byPhone, phoneCall, phoneRings, ringNotes, ringingSeconds } from '../core/errands/phoneRing';
 import { askToCashIn, carrierCall, errandPiece, errandsInBackpack, errandVerdict, everSent, type CarrierCall } from '../core/errands/visit';
@@ -55,7 +55,8 @@ import { lineSpot } from '../core/layout/talk';
 import { readingMs } from '../core/scene/scriptRunner';
 import { spokenLine, spokenPages, talkColour } from './ui/pixel/talkArt';
 import { ICONS } from './ui/pixel/iconArt';
-import { SHEET, carrierBox, carrierLabel, errandCoinPicture, goalPlate, playBox, prizeLabel, tickBox, tokenPicture, withHome } from './room/errandsArt';
+import { SHEET, carrierBox, carrierLabel, clockPicture, delivererHead, errandCoinPicture, goalPlate, playBox, prizeLabel, tickBox, tokenPicture, withHome } from './room/errandsArt';
+import { callDeliverer, clockOf, lapseLists, offersFor, treatOf } from '../core/errands/offers';
 import { telephoneCall, type TelephoneCall } from '../core/curriculum/phoneCall';
 import { assignedReminder } from '../core/island/kiur';
 import { nodeName } from './road/nodeName';
@@ -287,6 +288,10 @@ export class ProfileDashboardScene extends PixelScene {
   private sheetOpenedAt = 0;
   /** The list sheet is open over the room (from the backpack), and its buttons. */
   private sheetOpen = false;
+  /** The telephone's bubble is being opened (ft_Y_17.AC25): `bubbleOptions` gives the deliverers while it is. */
+  private phoneBubbleAt: { x: number; y: number } | null = null;
+  /** Draws the sheet again each second while a deliverer's list runs on its clock (ft_Y_17.AC26). */
+  private clockTick: Phaser.Time.TimerEvent | null = null;
   private sheetButtons: PixelButton[] = [];
   /** The carrier's ask board's two buttons while it shows. */
   private carrierButtons: PixelButton[] = [];
@@ -447,6 +452,7 @@ export class ProfileDashboardScene extends PixelScene {
     this.opened = { at: context.flags.sky.now ?? Date.now(), real: Date.now() };
     this.day = dayString(this.now());
     this.teacherTimer = null;
+    this.clockTick = null;
     this.moment = roomVisit(context.profiles.profile.id, this.day);
     void this.readWorld(this.worldVisit);
     // errands from home: read now and every few seconds while the room is open (ft_Y_17)
@@ -1007,6 +1013,8 @@ export class ProfileDashboardScene extends PixelScene {
     const ring = phoneRings(this.errandBook, read.book, contextOf(this).profiles.profile.id, this.doorCarriers);
     this.errandBook = read.book;
     this.errandRev = read.rev;
+    // a deliverer's list whose time and grace are over closes by itself when the parent said so (ft_Y_17.AC26)
+    if (lapseLists(read.book, Date.now()) !== read.book) void this.changeErrands((b) => ({ ok: true, book: lapseLists(b, Date.now()) }), visit);
     if (waitingAsks(read.book).length > 0) void this.settleAsks(visit, read.book);
     if (!this.weekWritten && weekWanted(read.book, contextOf(this).profiles.profile.id)) {
       this.weekWritten = true;
@@ -1214,7 +1222,7 @@ export class ProfileDashboardScene extends PixelScene {
   }
 
   /** The carrier says `text` over its head: an ask until it is answered, any other line for its reading time. */
-  private sayCarrier(carrier: Carrier, text: string, ask: boolean): void {
+  private sayCarrier(carrier: Carrier, text: string, ask: boolean, after?: () => void): void {
     this.carrierTimer?.remove();
     this.carrierTimer = null;
     this.carrierLine = { carrier, text, ask };
@@ -1225,7 +1233,9 @@ export class ProfileDashboardScene extends PixelScene {
     this.carrierTimer = this.time.delayedCall(readingMs(text), () => {
       this.carrierTimer = null;
       this.carrierLine = null;
-      if (this.sys.isActive()) this.redraw();
+      if (!this.sys.isActive()) return;
+      if (after) after();
+      else this.redraw();
     });
   }
 
@@ -1558,7 +1568,9 @@ export class ProfileDashboardScene extends PixelScene {
       this.sheetOpen = false;
       return [];
     }
-    const w = SHEET.w, h = SHEET.pad * 2 + list.errands.length * SHEET.row;
+    // one line for each errand and, under it, one for each of its steps (ft_Y_17.AC23)
+    const lines = list.errands.flatMap((e) => [{ e, step: undefined as ErrandStep | undefined }, ...(e.steps ?? []).map((step) => ({ e, step }))]);
+    const w = SHEET.w, h = SHEET.pad * 2 + lines.length * SHEET.row;
     // the sheet is the desk's notebook with its cover folded back: the cover and spine take the left, the rows lie on the page
     const spine = Math.ceil(PAGE_FROM / ART_DETAIL), x0 = Math.floor((this.px.width - w - spine) / 2), x = x0 + spine;
     const y = Math.max(this.cornerStrip.rows + 2, Math.floor((this.mainRows - h) / 2));
@@ -1566,14 +1578,27 @@ export class ProfileDashboardScene extends PixelScene {
     // the press that opened it, or a bounce of it, does not close it again
     outside.on('pointerup', () => { if (this.time.now - this.sheetOpenedAt >= DOUBLE_TAP_MS) this.showSheet(false); });
     this.root.add(outside);
-    const rules = list.errands.slice(1).map((_, i) => (SHEET.pad + (i + 1) * SHEET.row) * ART_DETAIL - 1);
+    const rules = lines.slice(1).map((_, i) => (SHEET.pad + (i + 1) * SHEET.row) * ART_DETAIL - 1);
     this.fineImage(x0 * ART_DETAIL, y * ART_DETAIL, notebookSheet((w + spine) * ART_DETAIL, h * ART_DETAIL, rules)).setInteractive().setName('errandSheet');
+    this.sheetClock(list, x + w, y);
     const room = w - SHEET.pad * 2 - SHEET.picture - SHEET.box - 10;
-    const buttons = list.errands.map((e, i) => {
+    const buttons = lines.flatMap(({ e, step }, i) => {
       const top = y + SHEET.pad + i * SHEET.row;
-      // its painted picture in the picture's cell (24 fine pixels in 26)
-      const picture = e.picture === 'snippet' ? snippetPicture() : (ERRAND_PICTURES[e.picture] ?? ERRAND_PICTURES.other)();
-      this.fineImage((x + SHEET.pad) * ART_DETAIL + 1, top * ART_DETAIL + 1, picture).setName(`errandPicture:${e.picture}`);
+      // a step stands under its errand's words, a small ink dash before it
+      if (step) {
+        const indent = x + SHEET.pad + SHEET.picture + 4;
+        const dash = createBitmap(3, 1);
+        dash.pixels.fill(C.ink);
+        this.root.add(new PixelImage(this, indent, top + 6, dash).setName('errandStepDash'));
+        const words = parentText(step.words);
+        this.label(indent + 6, top + 3, words, C.ink, { maxWidth: room - 6, shadow: false });
+        return [this.tickRow(list.id, e.id, step.id, step, words, indent, top, x + w - SHEET.pad - indent)];
+      }
+      // its painted picture in the picture's cell (24 fine pixels in 26), or the cell left empty: a picture is attached or not
+      if (e.picture) {
+        const picture = e.picture === 'snippet' ? snippetPicture() : (ERRAND_PICTURES[e.picture] ?? ERRAND_PICTURES.other)();
+        this.fineImage((x + SHEET.pad) * ART_DETAIL + 1, top * ART_DETAIL + 1, picture).setName(`errandPicture:${e.picture}`);
+      }
       // a snippet mission (ft_Y_21): its bars after the piece's name and its goal in a cell of its own, the count in gold
       // once the goal is reached; the row opens it to practise
       const mission = e.snippet && e.progress ? { snippet: e.snippet, progress: e.progress } : null;
@@ -1593,7 +1618,7 @@ export class ProfileDashboardScene extends PixelScene {
         const row = createBitmap(w - SHEET.pad * 2, SHEET.box);
         blit(row, playBox(e.state), row.width - SHEET.box, 0);
         const chart = contextOf(this).pieces.find(mission.snippet.piece)?.chart;
-        return this.button({
+        return [this.button({
           x: x + SHEET.pad + row.width / 2, y: top + SHEET.box / 2, width: row.width, height: SHEET.box, label: shown, picture: row,
           // a confirmed snippet is done; a piece no longer here cannot be opened
           disabled: e.state === 'confirmed' || !chart,
@@ -1602,18 +1627,56 @@ export class ProfileDashboardScene extends PixelScene {
             const at = snippetPractice(mission.snippet, mission.progress, chart.tempoMap[0]!.bpm);
             startScene(this, 'practice', { chartId: chart.id, section: at.section, percent: at.percent, snippet: { list: list.id, errand: e.id, ...mission } });
           },
-        });
+        })];
       }
-      const toggle = e.state === 'ticked' ? untickErrand : e.state === 'confirmed' ? null : tickErrand;
-      // the whole row is the press (picture, words and box), so a small hand cannot miss the box at the row's far end
-      const row = createBitmap(w - SHEET.pad * 2, SHEET.box);
-      blit(row, tickBox(e.state), row.width - SHEET.box, 0);
-      return this.button({
-        x: x + SHEET.pad + row.width / 2, y: top + SHEET.box / 2, width: row.width, height: SHEET.box, label: words, picture: row, disabled: toggle === null,
-        onClick: () => { if (toggle) void this.changeErrands((b) => toggle(b, list.id, e.id)); },
-      });
+      // an errand split into steps is not pressed itself: until it is done it shows how many of its steps are, as a count
+      // and not a box, so it does not look pressable (ft_Y_17.AC23)
+      if (e.steps) {
+        if (e.state === 'confirmed') this.root.add(new PixelImage(this, x + w - SHEET.pad - SHEET.box, top, tickBox(e.state)).setName(`errandBox:${e.id}:${e.state}`));
+        else this.label(0, top + 1, `${e.steps.filter((p) => p.state === 'confirmed').length}/${e.steps.length}`, C.ink, { shadow: false }).setName(`errandBox:${e.id}:${e.state}`).centerAt(x + w - SHEET.pad - SHEET.box / 2);
+        return [];
+      }
+      return [this.tickRow(list.id, e.id, undefined, e, words, x + SHEET.pad, top, w - SHEET.pad * 2)];
     });
     return buttons;
+  }
+
+  /**
+   * A deliverer's list on its clock (ft_Y_17.AC26): a clock face and the minutes and seconds left over the sheet's top right,
+   * in orange with the grace period's number once the time itself is over, red at time's end. Numbers only (d312). The
+   * sheet is drawn again each second while it is open.
+   */
+  private sheetClock(list: ErrandList, right: number, top: number): void {
+    const clock = clockOf(list, Date.now());
+    if (!clock) {
+      this.clockTick?.remove();
+      this.clockTick = null;
+      return;
+    }
+    const secs = Math.ceil(clock.left / 1000);
+    const text = `${clock.grace > 0 ? `+${clock.grace} ` : ''}${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`;
+    const colour = clock.over ? C.red : clock.grace > 0 ? C.orange : C.cream;
+    const width = measure(drawnText(text)) + 14;
+    this.root.add(new PixelImage(this, right - width, top - 11, clockPicture(clock.over ? C.red : undefined)).setName(`errandClock:${clock.over ? 'over' : clock.grace}`));
+    this.label(right - width + 12, top - 11, text, colour).setName('errandClockText');
+    this.clockTick ??= this.time.addEvent({ delay: 1000, loop: true, callback: () => { if (this.sheetOpen && this.sys.isActive()) this.redraw(); } });
+  }
+
+  /**
+   * One line of the list sheet the student ticks (ft_Y_17.AC4, AC22, AC23): an errand with no steps, or a step. The whole
+   * line is the press (picture, words and box), so a small hand cannot miss the box at the line's far end. A tick waits for
+   * the parent (`?`), counts at once (a free one), or, locked, cannot be made: the box holds a padlock and the press does nothing.
+   */
+  private tickRow(listId: string, errandId: string, stepId: string | undefined, item: Pick<ErrandStep, 'state' | 'tick'>, words: string, left: number, top: number, width: number): PixelButton {
+    const locked = item.tick === 'locked';
+    const untickable = item.state === 'ticked' || (item.state === 'confirmed' && item.tick === 'free');
+    const toggle = locked ? null : untickable ? untickErrand : item.state === 'confirmed' ? null : tickErrand;
+    const row = createBitmap(width, SHEET.box);
+    blit(row, tickBox(item.state, locked && item.state !== 'confirmed'), row.width - SHEET.box, 0);
+    return this.button({
+      x: left + row.width / 2, y: top + SHEET.box / 2, width: row.width, height: SHEET.box, label: words, picture: row, disabled: toggle === null,
+      onClick: () => { if (toggle) void this.changeErrands((b) => toggle(b, listId, errandId, stepId)); },
+    });
   }
 
   /** The errands as the room shows them now, for the tests and the demo. */
@@ -1701,15 +1764,68 @@ export class ProfileDashboardScene extends PixelScene {
           return;
         }
         const now = this.call();
-        // a lesson's call opens the lesson, a piece's its learning bar by bar
-        if (now?.kind === 'lesson') startScene(this, 'lesson', { id: now.lesson });
-        else if (now) startScene(this, 'practice', { chartId: now.piece, learn: true });
-        else {
-          this.openTalk([{ who: 'kiur', text: t('room.phone.quiet'), from: 'phone' }]);
-          this.redraw();
+        // the deliverers the parent offered, as bubbles to call (ft_Y_17.AC25), with the teacher's call among them
+        if (!now?.ringing && this.offered().length > 0) {
+          this.phoneBubbleAt = { x: r.x + r.w / 2, y: r.y + r.h / 2 };
+          this.openBubble(this.phoneBubbleAt, { page: 0 });
+          this.phoneBubbleAt = null;
+          return;
         }
+        // a lesson's call opens the lesson, a piece's its learning bar by bar; with no call and no deliverer it does nothing
+        if (now) this.answerTeacher(now);
       },
     });
+  }
+
+  /** The teacher's call answered: a lesson opens, a piece's learning bar by bar. */
+  private answerTeacher(now: TelephoneCall): void {
+    if (now.kind === 'lesson') startScene(this, 'lesson', { id: now.lesson });
+    else startScene(this, 'practice', { chartId: now.piece, learn: true });
+  }
+
+  /** The deliverers the parent offered to this player (ft_Y_17.AC25). */
+  private offered(): { deliverer: string; treat: string }[] {
+    if (!this.errandBook) return [];
+    return offersFor(this.errandBook, contextOf(this).profiles.profile.id).map((o) => ({ deliverer: o.deliverer, treat: treatOf(o.deliverer) ?? '' }));
+  }
+
+  /**
+   * The telephone's bubble (ft_Y_17.AC25): each deliverer offered as its head with its treat, named; the teacher's call
+   * too when there is one. A deliverer cannot be called while a list is open (dim).
+   */
+  protected override bubbleOptions(): (ToolbarItem | null)[] | null {
+    if (!this.phoneBubbleAt || !this.errandBook) return null;
+    const busy = errandsInBackpack(this.errandBook, contextOf(this).profiles.profile.id).list !== null || this.phoneErrand() !== null;
+    const items: ToolbarItem[] = this.offered().map(({ deliverer, treat }) => {
+      const name = t(`errands.visitor.${deliverer}` as TextKey);
+      return { label: name, tooltip: name, icon: delivererHead(deliverer, treat), disabled: busy, onClick: () => void this.callDeliverer(deliverer) };
+    });
+    const now = this.call();
+    if (now) items.push({ label: t('room.phone.teacher'), tooltip: t('room.phone.teacher'), icon: ICONS.freePlay, onClick: () => this.answerTeacher(now) });
+    return items;
+  }
+
+  /**
+   * A deliverer called (ft_Y_17.AC25): its errands come into the backpack as the treat's price, it says so on the
+   * telephone, and once that is read the desk opens with the list on it.
+   */
+  private async callDeliverer(deliverer: string): Promise<void> {
+    const visit = this.worldVisit;
+    const player = contextOf(this).profiles.profile.id;
+    const id = `l-${Array.from(crypto.getRandomValues(new Uint8Array(6)), (b) => b.toString(16).padStart(2, '0')).join('')}`;
+    if (!(await this.changeErrands((b) => callDeliverer(b, player, deliverer, id, Date.now()), visit))) return;
+    if (!this.sys.isActive() || visit !== this.worldVisit) return;
+    const treat = treatOf(deliverer);
+    // the price is said from the telephone first, read in full; then the desk opens with the list on it
+    this.sayCarrier({ kind: 'visitor', id: deliverer as 'pizza-courier' }, t('errands.offer.price', { treat: treat ? t(`errands.token.${treat}` as TextKey) : '' }), false, () => void this.openListAfterCall(visit));
+    this.redraw();
+  }
+
+  /** The called deliverer's list on the desk, open as its sheet, unless the room was left or something else opened meanwhile. */
+  private async openListAfterCall(visit: number): Promise<void> {
+    if (visit !== this.worldVisit || this.deskBoard || this.tug || this.talk || this.cashIn) return this.redraw();
+    await this.openDesk();
+    if (this.deskBoard) this.showSheet(true);
   }
 
   /**

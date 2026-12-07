@@ -1,4 +1,4 @@
-// Covers ft_Y_17.AC1, ft_Y_17.AC20, ft_Y_17.AC9, ft_Y_17.AC13, ft_Y_17.AC14, ft_Y_17.AC15, ft_Y_18.AC3, ft_Y_18.AC4, ft_Y_18.AC6, ft_Y_19.AC1, ft_Y_19.AC2, ft_Y_19.AC3, ft_Y_19.AC4, ft_Y_19.AC5, ft_Y_18.AC8, ft_Y_18.AC9, ft_Y_18.AC10, ft_Y_18.AC11, ft_Y_20.AC6, ft_1_50.AC10, ft_Y_27.AC7.
+// Covers ft_1_50.AC10, ft_Y_17.AC1, ft_Y_17.AC9, ft_Y_17.AC13, ft_Y_17.AC14, ft_Y_17.AC15, ft_Y_17.AC20, ft_Y_17.AC21, ft_Y_17.AC22, ft_Y_17.AC23, ft_Y_17.AC24, ft_Y_17.AC25, ft_Y_17.AC26, ft_Y_18.AC3, ft_Y_18.AC4, ft_Y_18.AC6, ft_Y_18.AC8, ft_Y_18.AC9, ft_Y_18.AC10, ft_Y_18.AC11, ft_Y_19.AC1, ft_Y_19.AC2, ft_Y_19.AC3, ft_Y_19.AC4, ft_Y_19.AC5, ft_Y_20.AC6, ft_Y_27.AC7.
 import { hkdfSync } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { encode as encodeJpeg } from 'jpeg-js';
@@ -476,6 +476,94 @@ test.describe('the errand manager of a power user (ft_Y_17, ft_Y_20)', () => {
     await parent.screenshot({ path: 'test-results/phone-lessons-5-remove.png' });
     await parent.getByRole('button', { name: 'Keep it' }).click();
     await parent.close();
+    expectNoErrors(errors);
+  });
+  test('ft_Y_17.AC21 ft_Y_17.AC22 ft_Y_17.AC23 ft_Y_17.AC24 on the parent\'s page: pictures without words, more errands for the open list, steps and who may tick', async ({ page, context }) => {
+    const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
+    await openErrands(page);
+    await expect.poll(() => words(page)).toContain('Turn');
+    if ((await words(page)).includes('Turn on')) await clickButton(page, 'teacherHome', await sceneButton(page, 'teacherHome', 'Turn on'));
+    await expect.poll(() => words(page)).toContain('Helper on');
+    await pairMine(page);
+    const shown = await page.evaluate(() => window.__game.scene.getScene('teacherHome').shown);
+    const player = 'e2e-steps';
+    await page.evaluate(async (player) => {
+      type Book = { players: { id: string }[]; lists: { player: string }[] };
+      await window.__game.registry.get('context').teacher.home.change((book: Book) => ({
+        ok: true, book: { ...book, players: [...book.players.filter((p) => p.id !== player).slice(-8), { id: player, name: 'Yen' }], lists: book.lists.filter((l) => l.player !== player) },
+      }));
+    }, player);
+    const list = () => page.evaluate(async (player) => {
+      const read = await window.__game.registry.get('context').teacher.home.readBook();
+      type E = { id: string; state: string; picture?: string; tick?: string; steps?: { id: string; state: string; tick?: string; words: string }[] };
+      return read.ok ? (read.book as { lists: { player: string; state: string; errands: E[] }[] }).lists.find((l) => l.player === player && l.state !== 'withdrawn') ?? null : null;
+    }, player);
+
+    const parent = await context.newPage();
+    await parent.setViewportSize({ width: 390, height: 844 });
+    await parent.goto(`http://127.0.0.1:${shown.status!.homePort}/?lang=en#k=${shown.key!}`);
+    await parent.getByRole('button', { name: 'Yen' }).click();
+    await parent.getByRole('button', { name: '+ New list' }).click();
+    // ft_Y_17.AC21: the pictures carry no words; one is attached, and pressed again it comes off; words alone are enough
+    const bed = parent.getByRole('button', { name: 'Bed', exact: true });
+    await expect(bed).toHaveText(/^\S+$/u);
+    await bed.click();
+    await expect(bed).toHaveAttribute('aria-pressed', 'true');
+    await bed.click();
+    await expect(bed).toHaveAttribute('aria-pressed', 'false');
+    await parent.getByLabel('A few words').fill('Tidy up');
+    // ft_Y_17.AC23: split into steps, each with its own rule of who ticks
+    await parent.getByRole('button', { name: '+ Split into steps' }).click();
+    await parent.getByRole('button', { name: '+ Add a step' }).click();
+    await parent.getByRole('textbox', { name: 'Step 1' }).fill('Toys');
+    await parent.getByRole('textbox', { name: 'Step 2' }).fill('Books');
+    await parent.getByRole('radiogroup', { name: 'Who ticks' }).nth(1).getByRole('radio', { name: 'your child cannot tick yet' }).click();
+    await parent.screenshot({ path: 'test-results/errands-phone-steps-form.png', fullPage: true });
+    await parent.getByRole('button', { name: 'Preview' }).click();
+    await parent.screenshot({ path: 'test-results/errands-phone-steps-preview.png', fullPage: true });
+    await parent.getByRole('button', { name: 'Send' }).click();
+    await expect.poll(async () => (await list())?.errands[0]).toMatchObject({ state: 'open', steps: [{ id: 'p1', words: 'Toys', state: 'open' }, { id: 'p2', words: 'Books', state: 'open', tick: 'locked' }] });
+    expect((await list())?.errands[0]?.picture).toBeUndefined();
+    // ft_Y_17.AC24: more errands for the open list, the others staying as they are
+    await parent.getByRole('button', { name: '+ More errands' }).click();
+    await parent.getByLabel('A few words').fill('Feed the cat');
+    await parent.getByRole('radio', { name: 'the tick counts' }).click();
+    await parent.getByRole('button', { name: 'Preview' }).click();
+    await expect(parent.getByText('new', { exact: true })).toBeVisible();
+    await parent.getByRole('button', { name: 'Send the new errands' }).click();
+    await expect.poll(async () => (await list())?.errands.map((e) => [e.id, e.tick ?? 'ask'])).toEqual([['e1', 'ask'], ['e2', 'free']]);
+    // ft_Y_17.AC22: on the open list a step is allowed to be ticked, asked before it is kept
+    await parent.getByRole('radiogroup', { name: 'Who ticks' }).nth(1).getByRole('radio', { name: 'the tick counts' }).click();
+    await expect(parent.getByText('From now on your child\'s tick counts at once. Keep this?')).toBeVisible();
+    await parent.screenshot({ path: 'test-results/errands-phone-open-list.png', fullPage: true });
+    await parent.getByRole('button', { name: 'Yes' }).click();
+    await expect.poll(async () => (await list())?.errands[0]?.steps?.[1]?.tick).toBe('free');
+    await parent.getByRole('button', { name: 'Take back' }).first().click();
+    await parent.getByRole('button', { name: 'Yes' }).click();
+    await expect.poll(async () => list()).toBeNull();
+    // ft_Y_17.AC25 ft_Y_17.AC26: a deliverer offered with its errands, a time limit, grace and auto-reject, previewed first
+    await parent.getByRole('button', { name: 'Offer', exact: true }).first().click();
+    await parent.getByLabel('A few words').fill('Hoover the hall');
+    await parent.getByRole('button', { name: '30 min' }).click();
+    await parent.getByRole('button', { name: '2 × 10 min' }).click();
+    await parent.getByRole('button', { name: 'It closes by itself' }).click();
+    await parent.getByRole('button', { name: 'Preview' }).click();
+    await expect(parent.getByRole('heading', { name: 'Preview: what Pizza courier asks for Pizza' })).toBeVisible();
+    await parent.screenshot({ path: 'test-results/errands-phone-offer-preview.png', fullPage: true });
+    await parent.getByRole('button', { name: 'Offer it' }).click();
+    const offers = () => page.evaluate(async (player) => {
+      const read = await window.__game.registry.get('context').teacher.home.readBook();
+      return read.ok ? (read.book as { offers?: { player: string }[] }).offers?.filter((o) => o.player === player) ?? [] : null;
+    }, player);
+    await expect.poll(offers).toEqual([{ player, deliverer: 'pizza-courier', errands: [{ words: 'Hoover the hall' }], minutes: 30, grace: { count: 2, minutes: 10 }, autoReject: true }]);
+    await expect(parent.getByText('Offered', { exact: true })).toBeVisible();
+    await parent.screenshot({ path: 'test-results/errands-phone-offers.png', fullPage: true });
+    await parent.getByRole('button', { name: 'Take back' }).first().click();
+    await parent.getByRole('button', { name: 'Yes' }).click();
+    await expect.poll(offers).toEqual([]);
+    await parent.close();
+    await clickButton(page, 'teacherHome', await sceneButton(page, 'teacherHome', 'Turn off'));
+    await expect.poll(() => words(page)).toContain('Helper off');
     expectNoErrors(errors);
   });
 });
