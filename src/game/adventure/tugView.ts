@@ -8,7 +8,7 @@ import { Transport, clickIntervalMs } from '../../core/transport/transport';
 import { BOARD_ROWS } from '../../core/layout/frame';
 import { lineSpot } from '../../core/layout/talk';
 import type { Rect } from '../../core/layout/rect';
-import { ragPlace, risingNotes, TUG, tugBoard, turnNoteBob } from '../../core/layout/tug';
+import { ragPlace, risingNotes, TUG, tugBoard, turnNoteBob, turnStrip } from '../../core/layout/tug';
 import { taughtMarkOf, type Miss } from '../../core/text/marks';
 import type { NoteNaming } from '../../core/text/noteName';
 import { strings, t, type StringKey } from '../../core/text/strings';
@@ -21,7 +21,7 @@ import { motionAllowed } from '../motion';
 import { markChipBitmap, markTipBitmap } from '../ui/pixel/markChip';
 import { markTipFor } from '../markTip';
 import { spokenLine, spokenPages, talkColour } from '../ui/pixel/talkArt';
-import { outlinedNote, RAG_KNOT, TOKEN_SIZE, tugBoardPicture, tugRag, tugToken } from '../ui/pixel/tugArt';
+import { outlinedNote, RAG_KNOT, TOKEN_SIZE, tugBoardPicture, tugRag, tugStripCell, tugToken } from '../ui/pixel/tugArt';
 import type { TalkPlace } from './talkView';
 import { NUDGE_MS, overlayCatcher } from './overlayExit';
 
@@ -481,6 +481,7 @@ export class TugView {
       const image = this.add(new PixelImage(this.scene, x, y, note).setName(token.name));
       this.movers.push((ms) => image.setY(y + turnNoteBob(ms)));
     }
+    this.drawTurns(top);
     const rag = ragPlace(board, this.state.standing);
     const looks = [tugRag(0), tugRag(1)].map((look) => this.add(new PixelImage(this.scene, rag.x - RAG_KNOT.x, top + rag.y - RAG_KNOT.y, look).setName('tugMarker')));
     looks[1]!.setVisible(false);
@@ -489,6 +490,26 @@ export class TugView {
       looks[0]!.setVisible(!flap);
       looks[1]!.setVisible(flap);
     });
+  }
+
+  /**
+   * The turn strip along the board's top: a cell for each phrase of this pass, the student's a hand and the character's
+   * a head, the ones played dimmed and the one being played now filled and bobbing, so the student sees whose bars
+   * come next (no words, d312). A finished tug has all played.
+   */
+  private drawTurns(top: number): void {
+    const { area } = this.place;
+    const { plan, pass, turn, outcome } = this.state;
+    const perPass = plan.turns.length / (pass + 1);
+    const turns = plan.turns.slice(pass * perPass, (pass + 1) * perPass);
+    const current = outcome === undefined ? turn - pass * perPass : turns.length;
+    const of = { character: this.character.id };
+    for (const [i, cell] of turnStrip(area.w, turns.map((x) => x.who), current).entries()) {
+      const image = this.add(new PixelImage(this.scene, cell.x, top + TUG.stripY, tugStripCell(cell.who === 'student' ? 'student' : of, cell.state, cell.w)).setName(`tugTurn-${cell.who}-${cell.state}-${i}`));
+      if (cell.state !== 'now') continue;
+      const y = top + TUG.stripY;
+      this.movers.push((ms) => image.setY(y + turnNoteBob(ms)));
+    }
   }
 
   /** While the character plays, notes in its colour rise from its head, one after another. */

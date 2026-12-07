@@ -371,3 +371,29 @@ test.describe('Kiur the trainer in the room (ft_1_21.AC14)', () => {
     expectNoErrors(errors);
   });
 });
+
+/** The turn strip's cells now on screen, left to right: `<who>-<state>`, as the tug names them. */
+const turnCells = (page: Page) => page.evaluate((k) => {
+  const found: { name: string; x: number }[] = [];
+  type Node = { name: string; x: number; list?: Node[] };
+  const walk = (list: Node[]) => list.forEach((o) => {
+    if (o.name.startsWith('tugTurn-')) found.push({ name: o.name.split('-').slice(1, 3).join('-'), x: o.x });
+    if (o.list) walk(o.list);
+  });
+  walk((window.__game.scene.getScene(k) as unknown as { children: { list: Node[] } }).children.list);
+  return found.sort((a, b) => a.x - b.x).map((c) => c.name);
+}, knoll);
+
+test('ft_1_21.AC7 the turn strip shows whose phrase is whose: the character\'s head and the student\'s hand, the turn now lit, the played ones dimmed', async ({ page }) => {
+  await openTug(page);
+  // Both Hands at level 1: two phrases, the character's first
+  await expect.poll(() => turnCells(page)).toEqual(['character-now', 'student-coming']);
+  await endPhrase(page);
+  await expect.poll(async () => (await tug(page))?.who).toBe('student');
+  expect(await turnCells(page)).toEqual(['character-played', 'student-now']);
+  await playWithVirtualPiano(page, await studentKeys(page, knoll, PHRASE));
+  await expect.poll(async () => (await tug(page))?.saying ?? null).not.toBeNull();
+  // the pass is over undecided: the roles swap and the strip shows the new pass, the student's phrase first
+  await expect.poll(async () => { const v = await tug(page); return v !== null && v.who !== null && v.saying === null; }).toBe(true);
+  expect(await turnCells(page)).toEqual(['student-now', 'character-coming']);
+});
