@@ -1,6 +1,5 @@
 import { lessonChart } from '../core/lessons/chart';
 import { passShare } from '../core/knowledge/assessment';
-import { stepDifficulty } from '../core/progression/trainerReward';
 import { layoutForSettings } from '../core/layout/staffSettings';
 import { staffSpaceLimits } from '../core/layout/canvasSize';
 import type { StaffLayout } from '../core/layout/staffTypes';
@@ -79,7 +78,7 @@ export class TestScene extends PixelScene {
   override create(): void {
     this.input.keyboard?.on('keydown-ESC', () => this.back());
     this.events.once('shutdown', () => this.stop());
-    const pay = this.trainerPay(stepDifficulty(Math.floor(LESSONS.length / 2), Math.max(1, LESSONS.length)));
+    const pay = this.lessonPay();
     this.unsubscribe = contextOf(this).keyboard.onNote((event) => {
       const run = this.run;
       if (!this.scene.isActive() || !run || this.result) return;

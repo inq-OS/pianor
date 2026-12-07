@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import progressionJson from '../../../content/curriculum/progression.json';
 import { parseProgressionConfig } from './config';
-import { addTrainerSession, addTrainerXp, deriveProgress, emptyProfile, payTrainerAnswer, payTrainerRun, profileSchema, TRAINER_SESSIONS_KEPT } from './profile';
+import { addTrainerSession, addTrainerXp, deriveProgress, emptyProfile, payLessonNote, payTrainerRun, profileSchema, TRAINER_SESSIONS_KEPT } from './profile';
 
 const config = parseProgressionConfig(progressionJson);
 const profile = () => emptyProfile('p1', 'Test', '1998-10-27T09:00:00.000Z');
@@ -38,21 +38,31 @@ describe('trainer XP (ft_0_17.AC3)', () => {
   });
 });
 
-describe('a right answer is paid by difficulty and how new or due its item is (ft_0_10 reward signals)', () => {
+describe('a right lesson note is paid by how new or due its item is (ft_0_10 reward signals)', () => {
   const DAY = '1998-10-27';
 
-  it('records the item and adds its XP: a new note of the hardest step pays 10, of the easiest 3', () => {
-    const hard = payTrainerAnswer(profile(), { key: 'note:60', notes: 1, difficulty: 1 }, DAY, config);
-    expect(hard.xp).toBe(10);
-    expect(hard.profile.trainerItems?.['note:60']).toEqual({ n: 1, day: DAY, today: 1 });
-    expect(deriveProgress(hard.profile, config).totalXp).toBe(10);
-    expect(payTrainerAnswer(profile(), { key: 'note:60', notes: 1, difficulty: 0.3 }, DAY, config).xp).toBe(3);
+  it('records the item and adds its XP: a new note pays 2, then a quarter of 1 rounds to nothing the same day', () => {
+    const first = payLessonNote(profile(), 'lesson:x:60', DAY, config);
+    expect(first.xp).toBe(2);
+    expect(first.profile.trainerItems?.['lesson:x:60']).toEqual({ n: 1, day: DAY, today: 1 });
+    expect(deriveProgress(first.profile, config).totalXp).toBe(2);
+    let p = first.profile;
+    const paid: number[] = [first.xp];
+    for (let i = 0; i < 3; i++) {
+      const out = payLessonNote(p, 'lesson:x:60', DAY, config);
+      paid.push(out.xp);
+      p = out.profile;
+    }
+    expect(paid).toEqual([2, 2, 2, 0]);
   });
 
-  it('three right names of the easiest step no longer pay a won tug: thirty names of one note pay under 15', () => {
+  it('thirty right answers of one note pay under 15, and a whole lesson of new notes pays far less than a won tug', () => {
     let p = profile();
-    for (let i = 0; i < 30; i++) p = payTrainerAnswer(p, { key: 'note:60', notes: 1, difficulty: 0.3 }, DAY, config).profile;
+    for (let i = 0; i < 30; i++) p = payLessonNote(p, 'lesson:x:60', DAY, config).profile;
     expect(deriveProgress(p, config).totalXp).toBeLessThan(15);
+    let q = profile();
+    for (let i = 0; i < 8; i++) q = payLessonNote(q, `lesson:y:${i}`, DAY, config).profile;
+    expect(deriveProgress(q, config).totalXp).toBe(16);
   });
 });
 
