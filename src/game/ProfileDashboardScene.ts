@@ -1014,10 +1014,7 @@ export class ProfileDashboardScene extends PixelScene {
     this.errandBook = read.book;
     this.errandRev = read.rev;
     // a deliverer's list whose time and grace are over closes by itself when the parent said so (ft_Y_17.AC25)
-    if (lapseLists(read.book, Date.now()) !== read.book) {
-      void this.changeErrands((b) => ({ ok: true, book: lapseLists(b, Date.now()) }), visit);
-      return;
-    }
+    if (lapseLists(read.book, Date.now()) !== read.book) void this.changeErrands((b) => ({ ok: true, book: lapseLists(b, Date.now()) }), visit);
     if (waitingAsks(read.book).length > 0) void this.settleAsks(visit, read.book);
     if (!this.weekWritten && weekWanted(read.book, contextOf(this).profiles.profile.id)) {
       this.weekWritten = true;

@@ -489,7 +489,13 @@ export function snippetLap(book: ErrandBook, listId: string, errandId: string, c
 
 /** The parent confirms a ticked errand or step: sealed. The last one confirmed makes the list complete. */
 export function confirmErrand(book: ErrandBook, listId: string, errandId: string, stepId?: string): Step {
-  return tickStep(book, listId, errandId, stepId, (t) => (t.state === 'ticked' ? 'confirmed' : 'wrong-state'));
+  const step = tickStep(book, listId, errandId, stepId, (t) => (t.state === 'ticked' ? 'confirmed' : 'wrong-state'));
+  if (!step.ok) return step;
+  // sealed by the parent: its rule goes, so a free rule set after the tick never lets the student untick it
+  return withList(step.book, listId, (list) => ({
+    ...list,
+    errands: list.errands.map((e) => (e.id !== errandId ? e : stepId === undefined || !e.steps ? withTick(e, undefined) : { ...e, steps: e.steps.map((s) => (s.id === stepId ? withTick(s, undefined) : s)) })),
+  }));
 }
 
 /** The owed line: the ready one picked, or (none picked) the written one. */
@@ -551,10 +557,16 @@ export function changeList(book: ErrandBook, listId: string, change: ListChange)
         delete kept.steps;
         // an errand no longer split: done if all its steps were, else open as its own rule says
         if (old.steps) kept.state = old.state === 'confirmed' ? 'confirmed' : 'open';
-        return withTick(kept, e.tick);
+        // a change that names no rule keeps the errand's own
+        return e.tick === undefined ? kept : withTick(kept, e.tick);
       }
       let last = Math.max(0, ...(old.steps ?? []).map((s) => Number(s.id.slice(1)) || 0));
-      const steps = e.steps.map((s) => stepOf(s, old.steps ?? [], () => `p${++last}`));
+      // an errand done before it was split stays done: its new steps come done too
+      const sealed = !old.steps && old.state === 'confirmed';
+      const steps = e.steps.map((s) => {
+        const step = stepOf(s, old.steps ?? [], () => `p${++last}`);
+        return sealed && s.keep === undefined ? { ...step, state: 'confirmed' as const } : step;
+      });
       // an errand newly split starts its steps open; one confirmed before stays done
       return { ...withTick(kept, undefined), steps, state: stepsState(steps) };
     });

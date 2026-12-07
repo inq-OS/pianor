@@ -59,6 +59,12 @@ describe('errands from home: who may tick (ft_Y_17.AC21)', () => {
     expect(setTickRule(book, 'l1', 'e1', undefined, 'locked')).toEqual({ ok: false, why: 'wrong-state' });
   });
 
+  it('a tick the parent confirmed is sealed even when its rule was set to free after the tick', () => {
+    let book = ok(tickErrand(delivered([{ words: 'a' }, { words: 'b' }]), 'l1', 'e1'));
+    book = ok(confirmErrand(ok(setTickRule(book, 'l1', 'e1', undefined, 'free')), 'l1', 'e1'));
+    expect(untickErrand(book, 'l1', 'e1')).toEqual({ ok: false, why: 'wrong-state' });
+  });
+
   it('a change of who may tick leaves a waiting tick waiting, and is set while the carrier still has the list', () => {
     let book = ok(tickErrand(delivered([{ words: 'a' }]), 'l1', 'e1'));
     book = ok(setTickRule(book, 'l1', 'e1', undefined, 'locked'));
@@ -118,6 +124,16 @@ describe('errands from home: an errand split into steps (ft_Y_17.AC22)', () => {
     expect(two).toEqual({ ok: false, why: 'bad-list' });
     const book = split();
     expect(errandBookSchema.parse(JSON.parse(JSON.stringify(book)))).toEqual(book);
+  });
+
+  it('a change that names no rule keeps the errand\'s own; an errand done before it is split stays done', () => {
+    let book = delivered([{ words: 'a', tick: 'locked' }, { words: 'b' }, { words: 'c' }]);
+    book = ok(confirmErrand(ok(tickErrand(book, 'l1', 'e2')), 'l1', 'e2'));
+    book = ok(changeList(book, 'l1', { carrier: { kind: 'kiur' }, prize: { kind: 'none' }, errands: [
+      { keep: 'e1', words: 'a' }, { keep: 'e2', words: 'b', steps: [{ words: 'x' }, { words: 'y' }] }, { keep: 'e3', words: 'c' },
+    ] }));
+    expect(errand(book, 0).tick).toBe('locked');
+    expect(errand(book, 1)).toMatchObject({ state: 'confirmed', steps: [{ state: 'confirmed' }, { state: 'confirmed' }] });
   });
 
   it('a changed list keeps the steps it keeps (state and all) and adds new ones open', () => {
