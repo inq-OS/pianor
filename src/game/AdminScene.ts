@@ -99,6 +99,9 @@ export class AdminScene extends AdminAskScene {
       { label: t('admin.players'), icon: TOOL_ICONS.head, onClick: () => startScene(this, 'adminPlayers') },
       // the character dashboard (ft_1_50): every character's defaults for all the players of this device
       { label: t('admin.cast'), icon: TOOL_ICONS.steps, onClick: () => startScene(this, 'adminCast') },
+      // how late the keyboard and the computer are, and the MIDI timing log's switch (ft_Y_27): grown-ups only; beside Characters,
+      // as on the power user's errand manager, so the device list keeps its rows and the dev pages stay on the screen
+      { label: t('adminPages.timing'), icon: ICONS.ear, onClick: () => this.open('timing.html') },
     ], area(FIRST_Y), ROW_HEIGHT, GAP);
 
     const sound = contextOf(this).adminSettings.pianoSound;
@@ -106,8 +109,6 @@ export class AdminScene extends AdminAskScene {
     const { keyboard } = contextOf(this).adminSettings;
     const device: FlowCell[] = [
       { label: t('adminPages.spike'), icon: ICONS.freePlay, onClick: () => this.open('spike.html') },
-      // how late the keyboard and the computer are, and the MIDI timing log's switch (ft_Y_27): grown-ups only
-      { label: t('adminPages.timing'), icon: ICONS.ear, onClick: () => this.open('timing.html') },
       { label: t('admin.password'), icon: ICONS.admin, onClick: () => startScene(this, 'adminPassword') },
       // the piano (ft_0_07.AC3, AC4): full samples, light ones (short and mono), or the attached EZ-220; switched while the game runs
       {
