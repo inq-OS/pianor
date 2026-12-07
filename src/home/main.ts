@@ -11,8 +11,9 @@ import wanderers from '../../content/world/wanderers.json';
 import {
   ERRAND_PICTURES, MAX_ERRANDS, MAX_STEPS, SNIPPET_PICTURE, READY_LINES, TOKENS, VISITORS, addErrands, cashInCents, cashInMismatch, changeList, coinBalance, confirmErrand, declineCashIn,
   COIN_PRESETS, MAX_SAVED, forgetErrand, markPaid, remindErrand, saveErrand, openListOf, sendBack, sendList, setCoinCents, setTickRule, takeBack,
-  type Carrier, type Errand, type ErrandBook, type ErrandDraft, type ErrandList, type ErrandState, type ErrandStep, type Prize, type ReadyLine, type SavedErrand, type Step, type TickRule,
+  type Carrier, type Errand, type ErrandBook, type ErrandDraft, type ErrandList, type ErrandState, type ErrandStep, type Offer, type Prize, type ReadyLine, type SavedErrand, type Step, type TickRule,
 } from '../core/errands/errands';
+import { DELIVERERS, GRACE_PRESETS, TIME_PRESETS, clockOf, offersFor, removeOffer, setOffer, treatOf } from '../core/errands/offers';
 import { ledgerTroubles, restartLedger, withLedger, type LedgerCheck } from '../core/errands/ledger';
 import { setLanguage } from '../core/text/language';
 import { t, type StringKey } from '../core/text/strings';
@@ -134,7 +135,7 @@ interface Draft { errands: DraftErrand[]; carrier: Carrier; prize: Prize; previe
  * (null: the written one); `step` the step it is about; `rule` the rule of who ticks picked.
  */
 interface Pending {
-  kind: 'confirm' | 'send-back' | 'remind' | 'take-back' | 'paid' | 'decline' | 'coin-value' | 'forget' | 'restart-record' | 'rule';
+  kind: 'confirm' | 'send-back' | 'remind' | 'take-back' | 'paid' | 'decline' | 'coin-value' | 'forget' | 'restart-record' | 'rule' | 'unoffer';
   list?: string; errand?: string; step?: string; cashIn?: string; cents?: number; saved?: string; ready?: ReadyLine | null; rule?: TickRule;
 }
 
@@ -147,8 +148,19 @@ let photoLine: { text: string; done: boolean } | null = null;
 type View = 'errands' | 'lessons';
 const VIEW_STORE = 'pianor-home-view';
 
-const state: { read: BookRead | null; player: string | null; draft: Draft | null; pending: Pending | null; notice: string; photo: PhotoDraft | null; view: View; lessons: LessonState } = {
-  read: null, player: null, draft: null, pending: null, notice: '', photo: null, view: 'errands', lessons: { draft: null, picking: null },
+/** A deliverer's offer being written (ft_Y_17.AC24): its errands, its time limit (null: none), its grace and auto-reject. */
+interface OfferDraft {
+  deliverer: Offer['deliverer'];
+  errands: DraftErrand[];
+  minutes: number | null;
+  grace: { count: number; minutes: number } | null;
+  autoReject: boolean;
+  previewing: boolean;
+  missing: boolean;
+}
+
+const state: { read: BookRead | null; player: string | null; draft: Draft | null; offer: OfferDraft | null; pending: Pending | null; notice: string; photo: PhotoDraft | null; view: View; lessons: LessonState } = {
+  read: null, player: null, draft: null, offer: null, pending: null, notice: '', photo: null, view: 'errands', lessons: { draft: null, picking: null },
 };
 
 // ---- building elements: text is only ever text ----
@@ -361,6 +373,7 @@ function openList(book: ErrandBook, list: ErrandList): HTMLElement {
     h('h2', {}, t('home.list')),
     h('div', { class: 'row' }, pic(list.carrier.kind === 'kiur' ? 'kiur' : list.carrier.id), h('span', { class: 'grow' }, h('span', { class: 'what' }, `${t('home.new.carrier')}: `), carrierName(list.carrier)), h('span', { class: list.state === 'complete' ? 'done' : 'note' }, t(stateKey[list.state] ?? 'home.list.sent'))),
     h('div', { class: 'row' }, pic(prizePicture(list.prize)), h('span', { class: 'grow' }, h('span', { class: 'what' }, `${t('home.new.prize')}: `), prizeText(book, list.prize))),
+    clockLine(list),
     (list.state === 'sent' || list.state === 'delivered') && ruleLegend(),
     ...list.errands.map((e) => {
       const pending = state.pending?.list === list.id && state.pending.errand === e.id && state.pending.step === undefined ? state.pending : null;
@@ -611,6 +624,134 @@ function cashIns(book: ErrandBook, player: string): HTMLElement {
     }));
 }
 
+/** m:ss of a time left. */
+function minSec(ms: number): string {
+  const secs = Math.ceil(ms / 1000);
+  return `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`;
+}
+
+/** A deliverer's list on its clock (ft_Y_17.AC25): the time left, the grace period it is in, or that it is up. */
+function clockLine(list: ErrandList): HTMLElement | false {
+  const clock = clockOf(list, Date.now());
+  if (!clock) return false;
+  const text = clock.over ? t('home.clock.over') : clock.grace > 0 ? t('home.clock.grace', { n: clock.grace, time: minSec(clock.left) }) : t('home.clock.left', { time: minSec(clock.left) });
+  return h('p', { class: clock.over ? 'mismatch' : 'note' }, text);
+}
+
+/** An offer's errands as the form edits them. */
+function offerDraftOf(deliverer: Offer['deliverer'], offer?: Offer): OfferDraft {
+  return {
+    deliverer,
+    errands: offer ? offer.errands.map((e) => ({
+      picture: e.picture ?? null, words: e.words, line: e.line ?? '', tick: e.tick ?? 'ask', steps: (e.steps ?? []).map((s) => ({ words: s.words, tick: s.tick ?? 'ask' })),
+    })) : [blankErrand()],
+    minutes: offer?.minutes ?? null, grace: offer?.grace ?? null, autoReject: offer?.autoReject === true, previewing: false, missing: false,
+  };
+}
+
+/** The offer a draft makes, as the rules take it. */
+function offerOut(player: string, d: OfferDraft): Offer {
+  const errands = d.errands.map((e) => {
+    const out = errandOut(e);
+    const steps = out.steps?.map((st) => ({ words: st.words, ...(st.tick && st.tick !== 'ask' ? { tick: st.tick } : {}) }));
+    return {
+      ...(out.picture ? { picture: out.picture as NonNullable<Offer['errands'][number]['picture']> } : {}), words: out.words, ...(out.line ? { line: out.line } : {}),
+      ...(steps ? { steps } : out.tick && out.tick !== 'ask' ? { tick: out.tick } : {}),
+    };
+  });
+  return {
+    player, deliverer: d.deliverer, errands,
+    ...(d.minutes !== null ? { minutes: d.minutes, ...(d.grace ? { grace: d.grace } : {}), ...(d.autoReject ? { autoReject: true as const } : {}) } : {}),
+  };
+}
+
+/** One choice of a row of choices (a time limit, a grace), ringed when picked. */
+function pick(label: string, pressed: boolean, onClick: () => void, disabled = false): HTMLElement {
+  return h('button', { 'aria-pressed': String(pressed), disabled, onclick: onClick }, label);
+}
+
+/** The form of a deliverer's offer: the errands that are the treat's price, then its time limit, grace and what happens at the end. */
+function offerForm(book: ErrandBook, d: OfferDraft): HTMLElement {
+  const who = t(`home.visitor.${d.deliverer}` as StringKey);
+  const asDraft: Draft = { errands: d.errands, carrier: { kind: 'visitor', id: d.deliverer }, prize: { kind: 'none' }, previewing: false, missing: false };
+  const timed = d.minutes !== null;
+  return h('section', {},
+    h('h2', {}, `${placeholderPicture(d.deliverer)} ${who}`),
+    h('h3', {}, t('home.new.errands')),
+    ruleLegend(),
+    ...d.errands.map((e, i) => draftErrand(book, asDraft, e, i)),
+    d.errands.length < MAX_ERRANDS && h('div', { class: 'bar' }, h('button', { onclick: () => { d.errands.push(blankErrand()); render(); } }, `+ ${t('home.new.add')}`)),
+    h('h3', {}, t('home.offer.time')),
+    h('div', { class: 'tabs scale' },
+      pick(t('home.offer.time.none'), !timed, () => { d.minutes = null; render(); }),
+      ...TIME_PRESETS.map((m) => pick(t('home.offer.minutes', { n: m }), d.minutes === m, () => { d.minutes = m; render(); }))),
+    timed && h('h3', {}, t('home.offer.grace')),
+    timed && h('div', { class: 'tabs scale' }, ...GRACE_PRESETS.map((g) => pick(
+      g ? t('home.offer.grace.preset', { count: g.count, minutes: g.minutes }) : t('home.offer.time.none'),
+      g === null ? d.grace === null : d.grace?.count === g.count && d.grace.minutes === g.minutes,
+      () => { d.grace = g ? { ...g } : null; render(); }))),
+    timed && h('h3', {}, t('home.offer.autoReject')),
+    timed && h('div', { class: 'tabs scale' },
+      pick(t('home.offer.autoReject.off'), !d.autoReject, () => { d.autoReject = false; render(); }),
+      pick(t('home.offer.autoReject.on'), d.autoReject, () => { d.autoReject = true; render(); })),
+    d.missing && h('p', { class: 'trouble' }, t('home.new.missing')),
+    h('div', { class: 'bar sticky' },
+      h('button', { onclick: () => { state.offer = null; render(); } }, t('home.cancel')),
+      h('button', { class: 'primary', onclick: () => {
+        d.missing = d.errands.some((e) => e.words.trim() === '' || e.steps.some((s) => s.words.trim() === ''));
+        d.previewing = !d.missing;
+        render();
+      } }, t('home.new.preview'))));
+}
+
+/** The offer as the child will be told it: the deliverer, the treat, its errands, and its time (d286). */
+function offerPreview(player: string, d: OfferDraft): HTMLElement {
+  const treat = treatOf(d.deliverer)!;
+  const who = t(`home.visitor.${d.deliverer}` as StringKey);
+  const time = d.minutes === null ? null : [
+    t('home.offer.minutes', { n: d.minutes }),
+    d.grace ? `+ ${t('home.offer.grace.preset', { count: d.grace.count, minutes: d.grace.minutes })}` : '',
+    d.autoReject ? `· ${t('home.offer.autoReject.on')}` : `· ${t('home.offer.autoReject.off')}`,
+  ].filter(Boolean).join(' ');
+  return h('section', {},
+    h('h2', {}, t('home.offer.previewTitle', { who, treat: t(`home.token.${treat}` as StringKey) })),
+    h('div', { class: 'card' },
+      h('div', { class: 'row' }, pic(d.deliverer), h('span', { class: 'grow' }, who), pic(treat)),
+      ...d.errands.map((e) => previewErrand(e, false)),
+      time !== null && h('p', { class: 'note' }, `⏱ ${time}`)),
+    h('div', { class: 'bar' },
+      h('button', { onclick: () => { d.previewing = false; render(); } }, t('home.new.edit')),
+      h('button', { class: 'primary', onclick: () => void apply((b) => setOffer(b, offerOut(player, d))).then((ok) => { if (ok) state.offer = null; render(); }) }, t('home.offer.save'))));
+}
+
+/**
+ * The deliverers the child can call from the room's telephone (ft_Y_17.AC24): each offered or not, offered with its errands
+ * and time; offered, changed or taken back (asked first).
+ */
+function offersSection(book: ErrandBook, player: string): HTMLElement {
+  if (state.offer) return state.offer.previewing ? offerPreview(player, state.offer) : offerForm(book, state.offer);
+  const offers = offersFor(book, player);
+  return h('section', {},
+    h('h2', {}, t('home.offers')),
+    h('p', { class: 'note' }, t('home.offers.note')),
+    ...DELIVERERS.map((dl) => {
+      const offer = offers.find((o) => o.deliverer === dl.id);
+      const who = t(`home.visitor.${dl.id}` as StringKey);
+      const asking = state.pending?.kind === 'unoffer' && state.pending.saved === dl.id;
+      return h('div', { class: 'card' },
+        h('div', { class: 'row' }, pic(dl.id), h('span', { class: 'grow' }, who, ' · ', t(`home.token.${dl.treat}` as StringKey)), pic(dl.treat),
+          h('span', { class: offer ? 'done' : 'note' }, t(offer ? 'home.offer.on' : 'home.offer.off'))),
+        offer !== undefined && h('p', { class: 'note' }, offer.errands.map((e) => e.words).join(' · ')),
+        offer?.minutes !== undefined && h('p', { class: 'note' }, `⏱ ${t('home.offer.minutes', { n: offer.minutes })}${offer.grace ? ` + ${t('home.offer.grace.preset', { count: offer.grace.count, minutes: offer.grace.minutes })}` : ''}`),
+        !asking && h('div', { class: 'bar' },
+          h('button', { ...(offer ? {} : { class: 'primary' }), onclick: () => { state.offer = offerDraftOf(dl.id, offer); state.pending = null; render(); } }, t(offer ? 'home.offer.edit' : 'home.offer.add')),
+          offer !== undefined && h('button', { class: 'danger', onclick: () => { state.pending = { kind: 'unoffer', saved: dl.id }; render(); } }, t('home.offer.remove'))),
+        asking && h('div', { class: 'ask' }, h('p', {}, t('home.offer.remove.ask', { who })), h('div', { class: 'bar' },
+          h('button', { class: 'danger', onclick: () => void apply((b) => removeOffer(b, player, dl.id)) }, t('home.yes')),
+          h('button', { onclick: () => { state.pending = null; render(); } }, t('home.cancel')))));
+    }));
+}
+
 /** The parents' own coin record does not back this player's history (SEC-12): said once, with the way to start it again. */
 function recordWarning(book: ErrandBook, player: string): HTMLElement | null {
   if (!ledgerTrouble(book).has(player) || !recordKey) return null;
@@ -812,7 +953,7 @@ function render(): void {
         else if (list) parts.push(openList(book, list));
         else if (state.draft && !state.draft.editing && !state.draft.adding) parts.push(state.draft.previewing ? draftPreview(book, state.draft) : draftForm(book, state.draft));
         else parts.push(h('div', { class: 'bar' }, h('button', { class: 'primary', onclick: () => { state.draft = newDraft(); render(); } }, `+ ${t('home.new')}`)));
-        parts.push(cashIns(book, player));
+        parts.push(cashIns(book, player), offersSection(book, player));
       }
       // the rarely changed coin value last
       parts.push(coinValue(book));
@@ -834,5 +975,5 @@ void takeKey().then((key) => {
 });
 // the student's ticks show up while the page is open; not while the parent is in the middle of something
 setInterval(() => {
-  if (!state.draft && !state.pending && !state.photo && !state.lessons.draft && !state.lessons.picking && !document.hidden) void refresh();
+  if (!state.draft && !state.offer && !state.pending && !state.photo && !state.lessons.draft && !state.lessons.picking && !document.hidden) void refresh();
 }, 5000);

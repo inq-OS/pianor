@@ -1,4 +1,4 @@
-// Covers ft_Y_17.AC1, ft_Y_17.AC9, ft_Y_17.AC13, ft_Y_17.AC14, ft_Y_17.AC15, ft_Y_17.AC20, ft_Y_17.AC21, ft_Y_17.AC22, ft_Y_17.AC23, ft_Y_18.AC3, ft_Y_18.AC4, ft_Y_18.AC6, ft_Y_19.AC1, ft_Y_19.AC2, ft_Y_19.AC3, ft_Y_19.AC4, ft_Y_19.AC5, ft_Y_18.AC8, ft_Y_18.AC9, ft_Y_18.AC10, ft_Y_18.AC11, ft_Y_20.AC6, ft_1_50.AC10, ft_Y_27.AC7.
+// Covers ft_Y_17.AC1, ft_Y_17.AC9, ft_Y_17.AC13, ft_Y_17.AC14, ft_Y_17.AC15, ft_Y_17.AC20, ft_Y_17.AC21, ft_Y_17.AC22, ft_Y_17.AC23, ft_Y_17.AC24, ft_Y_17.AC25, ft_Y_18.AC3, ft_Y_18.AC4, ft_Y_18.AC6, ft_Y_19.AC1, ft_Y_19.AC2, ft_Y_19.AC3, ft_Y_19.AC4, ft_Y_19.AC5, ft_Y_18.AC8, ft_Y_18.AC9, ft_Y_18.AC10, ft_Y_18.AC11, ft_Y_20.AC6, ft_1_50.AC10, ft_Y_27.AC7.
 import { readFileSync } from 'node:fs';
 import { encode as encodeJpeg } from 'jpeg-js';
 import { type Page } from '@playwright/test';
@@ -475,9 +475,29 @@ test.describe('the errand manager of a power user (ft_Y_17, ft_Y_20)', () => {
     await parent.screenshot({ path: 'test-results/errands-phone-open-list.png', fullPage: true });
     await parent.getByRole('button', { name: 'Yes' }).click();
     await expect.poll(async () => (await list())?.errands[0]?.steps?.[1]?.tick).toBe('free');
-    await parent.getByRole('button', { name: 'Take back' }).click();
+    await parent.getByRole('button', { name: 'Take back' }).first().click();
     await parent.getByRole('button', { name: 'Yes' }).click();
     await expect.poll(async () => list()).toBeNull();
+    // ft_Y_17.AC24 ft_Y_17.AC25: a deliverer offered with its errands, a time limit, grace and auto-reject, previewed first
+    await parent.getByRole('button', { name: 'Offer', exact: true }).first().click();
+    await parent.getByLabel('A few words').fill('Hoover the hall');
+    await parent.getByRole('button', { name: '30 min' }).click();
+    await parent.getByRole('button', { name: '2 × 10 min' }).click();
+    await parent.getByRole('button', { name: 'It closes by itself' }).click();
+    await parent.getByRole('button', { name: 'Preview' }).click();
+    await expect(parent.getByRole('heading', { name: 'Preview: what Pizza courier asks for Pizza' })).toBeVisible();
+    await parent.screenshot({ path: 'test-results/errands-phone-offer-preview.png', fullPage: true });
+    await parent.getByRole('button', { name: 'Offer it' }).click();
+    const offers = () => page.evaluate(async (player) => {
+      const read = await window.__game.registry.get('context').teacher.home.readBook();
+      return read.ok ? (read.book as { offers?: { player: string }[] }).offers?.filter((o) => o.player === player) ?? [] : null;
+    }, player);
+    await expect.poll(offers).toEqual([{ player, deliverer: 'pizza-courier', errands: [{ words: 'Hoover the hall' }], minutes: 30, grace: { count: 2, minutes: 10 }, autoReject: true }]);
+    await expect(parent.getByText('Offered', { exact: true })).toBeVisible();
+    await parent.screenshot({ path: 'test-results/errands-phone-offers.png', fullPage: true });
+    await parent.getByRole('button', { name: 'Take back' }).first().click();
+    await parent.getByRole('button', { name: 'Yes' }).click();
+    await expect.poll(offers).toEqual([]);
     await parent.close();
     await clickButton(page, 'teacherHome', await sceneButton(page, 'teacherHome', 'Turn off'));
     await expect.poll(() => words(page)).toContain('Helper off');
