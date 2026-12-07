@@ -16,13 +16,13 @@ export default defineConfig(({ command, mode }) => ({
   // in Node. Vite's own defaults are kept beside it.
   server: { fs: { deny: ['.env', '.env.*', '*.{crt,pem}', '**/.git/**', '**/private/**'] } },
   // The game, the hardware spike page (ft_0_01) so it can be hosted and opened on the target device too, the manager's page
-  // (ft_Y_19) and the teacher's lesson studio (ft_1_43).
+  // (ft_Y_19), the teacher's lesson studio (ft_1_43) and the timing lab (ft_Y_27).
   build: {
     rolldownOptions: {
       // the plugin timings block prints whenever the painting runs (a cold start): in the build a student starts from
       // (`start:local`) that is the known cost, not news; the dev server and the tests' builds keep it
       checks: { pluginTimings: command !== 'build' || mode === 'development' },
-      input: { main: 'index.html', spike: 'spike.html', manager: 'manager.html', studio: 'studio.html' },
+      input: { main: 'index.html', spike: 'spike.html', manager: 'manager.html', studio: 'studio.html', timing: 'timing.html' },
       // Phaser (about 1.3 MB, four fifths of the game's code) changes only with a dependency update: in its own chunk it stays
       // in the browser cache when only the game's code changes (docs/architecture/performance.md).
       output: { codeSplitting: { groups: [{ name: 'phaser', test: /node_modules[\\/]phaser[\\/]/ }] } },

@@ -525,6 +525,7 @@ export const strings = {
   'adminPages.demo': 'Demo',
   'adminPages.preview': 'Piece review',
   'adminPages.spike': 'Hardware test',
+  'adminPages.timing': 'Timing lab',
   'adminPages.keys': 'Keys',
   'adminPages.audio': 'Sound',
   'adminPages.profile': 'Player data',

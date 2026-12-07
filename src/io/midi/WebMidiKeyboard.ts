@@ -30,6 +30,11 @@ export interface WebMidiOptions {
   /** Auto-selection prefers an input whose name matches. */
   preferName?: RegExp;
   source?: string;
+  /**
+   * Every raw message as it arrives, before it is parsed: its bytes and the browser's stamp (DOM clock). The MIDI timing
+   * log (ft_Y_27) listens here; it tests its own switch first, so an unused listener costs one call.
+   */
+  onRaw?: (data: Uint8Array, stampMs: number) => void;
 }
 
 async function defaultRequestAccess(): Promise<MIDIAccess> {
@@ -62,12 +67,14 @@ export class WebMidiKeyboard implements KeyboardInput {
   private readonly toSongTimeMs: (domTimeStampMs: number) => number;
   private readonly source: string;
   private readonly preferName: RegExp | undefined;
+  private readonly onRaw: ((data: Uint8Array, stampMs: number) => void) | undefined;
 
   private constructor(private readonly access: MIDIAccess, options: WebMidiOptions) {
     this.now = options.now ?? (() => performance.now());
     this.toSongTimeMs = options.toSongTimeMs ?? ((t) => t);
     this.source = options.source ?? MIDI_SOURCE;
     this.preferName = options.preferName;
+    this.onRaw = options.onRaw;
   }
 
   static async create(options: WebMidiOptions = {}): Promise<WebMidiKeyboard> {
@@ -195,6 +202,7 @@ export class WebMidiKeyboard implements KeyboardInput {
 
   private onMessage(event: MIDIMessageEvent): void {
     if (!event.data) return;
+    this.onRaw?.(event.data, event.timeStamp);
     const note = parseMidiMessage(event.data, this.toSongTimeMs(event.timeStamp), this.source);
     if (!note) return;
     if (note.kind === 'on') this.held.add(note.midi);
