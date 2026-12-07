@@ -113,7 +113,23 @@ The keyboard sends a MIDI clock at its own tempo all the time (verified, Live ch
 
 ## Latency numbers
 
-The timing lab (`timing.html`, ft_Y_27) measures the parts of the delay without the player's timing: speakers to microphone, MIDI out to the keyboard's sound, and a key's MIDI time against its own sound (the microphone's delay cancels when they are added up). Its results go below once the maintainer has run it on the EZ-220.
+The timing lab (`timing.html`, ft_Y_27) measures the parts of the delay without the player's timing: speakers to microphone, MIDI out to the keyboard's sound, and a key's MIDI time against its own sound (the microphone's delay cancels when they are added up). Run on the reference laptop (Windows, Brave, its built-in microphone array, 48 kHz), two sessions, keyboard reverb on in the first and off in the second:
+
+| Test | First session | Second session |
+|---|---|---|
+| 1. Speakers to microphone | 136.7 ms ± 0.9 | 136.5 ms ± 0.7 |
+| 2. MIDI out to the keyboard's sound at the microphone | 79.5 ms ± 4.8 | 92.2 ms ± 5.4, then 83.5 ms ± 5.7 |
+| 3. A key's MIDI time minus its sound at the microphone | −60.8 ms ± 1.0 | −45.2 ms ± 3.4 |
+| Keyboard sounds later than the speakers by (2 − 1) | −57.2 ms | −53.0 ms |
+| MIDI there and back (2 + 3) | 18.8 ms | 38.3 ms |
+| **A press exactly on the click is judged late by (1 + 3)** | **76.0 ms** | **91.3 ms** |
+
+- **The speakers are the big delay.** The browser reports 30 to 41 ms of output delay; the laptop's speakers are about 65 to 70 ms later than that. The EZ-220 sounds a note sent over MIDI more than 50 ms before the laptop sounds the same note.
+- **The keyboard tests move about 15 ms between sessions** while each session is steady in itself; the speaker test does not move. Not yet known why (how hard the key is struck changes how fast the note rises; the Windows MIDI driver's stamps may also wander). It agrees with the tap test's spread between runs (above).
+- **The judged-late delay (76 to 91 ms) explains the tap test's 77 to 129 ms:** the system delay plus the player's own tapping habit. It is larger than the perfect window (60 ms either side), so Tempo mode needs the offset (core_01 slice d).
+- **Test 3 needs short taps, let go, about 2 seconds apart.** Held or quickly repeated notes (or reverb) still ring when the next press comes, and the microphone then misses most onsets. Test 1 hears nothing when the laptop's own volume is low.
+- Not yet run: the metronome match and the keyboard against the speakers by ear.
+
 
 Measured on the reference laptop in Chrome (tap test, four runs, table above): **median 77 to 129 ms, spread 8 to 15 ms per run**; browser delivery delay after the MIDI timestamp, median 28 ms (not part of the judged time). Not yet measured: Edge, the tablet, the delay of sounds sent to the keyboard (section 11), whether the echo with Local Control off feels late.
 
