@@ -135,6 +135,8 @@ async function startPowerShell(): Promise<Running> {
 }
 
 const LOCAL = { 'X-Pianor-Home': '1' };
+/** A pairing for a power user (SEC-09): the game sends the profile id and name of whose it is. */
+const pairFor = (s: Running, owner = 'p1', name = 'Ema') => onGame(s, 'POST', '/home-api/pair', { ...LOCAL, 'Content-Type': 'application/json' }, JSON.stringify({ owner, name }));
 const json = (r: Reply) => JSON.parse(r.body) as Record<string, unknown>;
 
 function protocol(name: string, start: () => Promise<Running>, skip: boolean) {
@@ -151,7 +153,7 @@ function protocol(name: string, start: () => Promise<Running>, skip: boolean) {
     // Covers ft_Y_17.AC2.
     it('ft_Y_17.AC2 the home port is closed while the helper is off, and starts unpaired', async () => {
       expect((await call(s.homePort, 'GET', '/')).status).toBe(0);
-      expect(json(await onGame(s, 'GET', '/home-api/status', LOCAL))).toMatchObject({ on: false, paired: false, homePort: s.homePort });
+      expect(json(await onGame(s, 'GET', '/home-api/status', LOCAL))).toMatchObject({ on: false, paired: false, phones: [], homePort: s.homePort });
     });
 
     // Covers ft_Y_17.AC9.
@@ -176,7 +178,8 @@ function protocol(name: string, start: () => Promise<Running>, skip: boolean) {
 
     // Covers ft_Y_17.AC1.
     it('ft_Y_17.AC1 a pairing code gives a 128-bit key; the helper turned on opens the home port with the parent\'s page', async () => {
-      key = String(json(await onGame(s, 'POST', '/home-api/pair', LOCAL)).key);
+      expect((await onGame(s, 'POST', '/home-api/pair', LOCAL)).status).toBe(400);
+      key = String(json(await pairFor(s)).key);
       expect(key).toMatch(/^[0-9a-f]{32}$/);
       expect(json(await onGame(s, 'POST', '/home-api/helper', LOCAL, '{"on":true}'))).toMatchObject({ on: true, paired: true });
       const page = await call(s.homePort, 'GET', '/');
@@ -233,12 +236,20 @@ function protocol(name: string, start: () => Promise<Running>, skip: boolean) {
       expect((await call(s.homePort, 'GET', '/', { ...opened, Origin: 'http://evil.example' })).status).toBe(403);
     });
 
-    // Covers ft_Y_17.AC1.
-    it('ft_Y_17.AC1 a new pairing code unpairs the old key', async () => {
-      const next = String(json(await onGame(s, 'POST', '/home-api/pair', LOCAL)).key);
-      expect((await call(s.homePort, 'GET', '/api/book', signed(key, 'GET', '/api/book'))).status).toBe(401);
-      key = next;
+    // Covers ft_Y_17.AC20.
+    it('ft_Y_17.AC20 a second phone is paired beside the first; each is told whose it is; one is unpaired alone', async () => {
+      const dad = String(json(await pairFor(s, 'p2', 'Isa')).key);
       expect((await call(s.homePort, 'GET', '/api/book', signed(key, 'GET', '/api/book'))).status).toBe(200);
+      expect(json(await phone(s.homePort, dad, 'GET'))).toMatchObject({ me: { owner: 'p2', name: 'Isa' } });
+      expect(json(await phone(s.homePort, key, 'GET'))).toMatchObject({ me: { owner: 'p1', name: 'Ema' } });
+      const phones = json(await onGame(s, 'GET', '/home-api/status', LOCAL)).phones as { id: string; owner: string; name: string }[];
+      expect(phones.map((p) => [p.owner, p.name])).toEqual([['p1', 'Ema'], ['p2', 'Isa']]);
+      const unpaired = await onGame(s, 'POST', '/home-api/unpair', { ...LOCAL, 'Content-Type': 'application/json' }, JSON.stringify({ id: phones[1]!.id }));
+      expect((json(unpaired).phones as unknown[]).length).toBe(1);
+      expect((await call(s.homePort, 'GET', '/api/book', signed(dad, 'GET', '/api/book'))).status).toBe(401);
+      expect((await call(s.homePort, 'GET', '/api/book', signed(key, 'GET', '/api/book'))).status).toBe(200);
+      expect((await onGame(s, 'POST', '/home-api/unpair', { ...LOCAL, 'Content-Type': 'application/json' }, JSON.stringify({ id: phones[1]!.id }))).status).toBe(404);
+      expect((await onGame(s, 'POST', '/home-api/unpair', { ...LOCAL, 'Content-Type': 'application/json' }, '{}')).status).toBe(400);
     });
 
     it('SEC-07 the key itself gets nothing; a replayed, stale or changed call gets 401; the answer is signed by the laptop', async () => {
@@ -270,8 +281,12 @@ function protocol(name: string, start: () => Promise<Running>, skip: boolean) {
       const rev = (JSON.parse(wrote.body) as { rev: number }).rev;
       expect((await phone(s.homePort, key, 'PUT', JSON.stringify({ rev, errands: { ...read.errands, ledger: { ...ledger, mac: 'not hex' } } }))).status).toBe(400);
       expect((await phone(s.homePort, key, 'PUT', JSON.stringify({ rev, errands: { ...read.errands, ledger: { ...ledger, entries: [{ ...ledger.entries[0], coins: 0 }] } } }))).status).toBe(400);
-      // a new code starts a new record: the old one was signed under the old key
-      key = String(json(await onGame(s, 'POST', '/home-api/pair', LOCAL)).key);
+      // a phone paired beside keeps the record; unpairing every phone drops it, and the old key with it
+      const next = String(json(await pairFor(s, 'p2', 'Isa')).key);
+      expect((JSON.parse((await phone(s.homePort, next, 'GET')).body) as { errands: Record<string, unknown> }).errands).toHaveProperty('ledger');
+      expect(json(await onGame(s, 'POST', '/home-api/unpair', { ...LOCAL, 'Content-Type': 'application/json' }, '{"all":true}'))).toMatchObject({ paired: false, phones: [] });
+      expect((await call(s.homePort, 'GET', '/api/book', signed(next, 'GET', '/api/book'))).status).toBe(401);
+      key = String(json(await pairFor(s)).key);
       expect((JSON.parse((await phone(s.homePort, key, 'GET')).body) as { errands: Record<string, unknown> }).errands).not.toHaveProperty('ledger');
     });
 
@@ -368,7 +383,7 @@ function protocol(name: string, start: () => Promise<Running>, skip: boolean) {
     it('SEC-15 refused calls, pairings and the switch go into the security log, never a key', async () => {
       const log = readFileSync(logPath(s.dataFile), 'utf8');
       const events = log.trim().split(/\r?\n/).map((l) => (JSON.parse(l) as { event: string }).event);
-      for (const event of ['paired', 'helper-on', 'wrong-key', 'paused', 'bad-host', 'cross-origin', 'too-big', 'refused-local']) expect(events).toContain(event);
+      for (const event of ['paired', 'unpaired', 'helper-on', 'wrong-key', 'paused', 'bad-host', 'cross-origin', 'too-big', 'refused-local']) expect(events).toContain(event);
       expect(log).not.toContain(key);
       expect(log).not.toContain('f'.repeat(32));
     });
@@ -382,6 +397,8 @@ function protocol(name: string, start: () => Promise<Running>, skip: boolean) {
         '{"schemaVersion":1,',
         JSON.stringify({ ...good, extra: true }),
         JSON.stringify({ ...good, keyHash: 'not-a-hash' }),
+        JSON.stringify({ ...good, keys: [{ hash: 'not-a-hash', owner: 'p1', name: 'Ema', added: 1 }] }),
+        JSON.stringify({ ...good, keys: Array.from({ length: 9 }, (_, i) => ({ hash: String(i).repeat(64), owner: 'p1', name: 'Ema', added: 1 })) }),
         JSON.stringify({ ...good, helper: { on: 'yes' } }),
       ];
       try {
@@ -389,7 +406,7 @@ function protocol(name: string, start: () => Promise<Running>, skip: boolean) {
           writeFileSync(s.dataFile, text);
           expect((await onGame(s, 'GET', '/home-api/book', LOCAL)).status, text).toBe(500);
           expect((await onGame(s, 'PUT', '/home-api/book', LOCAL, JSON.stringify({ rev: 1, errands: emptyBook() }))).status, text).toBe(500);
-          expect((await onGame(s, 'POST', '/home-api/pair', LOCAL)).status, text).toBe(500);
+          expect((await pairFor(s)).status, text).toBe(500);
           expect(readFileSync(s.dataFile, 'utf8'), text).toBe(text);
         }
         // turned off while the file is broken: the port closes all the same, and the file is kept

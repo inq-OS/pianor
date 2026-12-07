@@ -122,3 +122,7 @@ input[type='search'] { width: 100%; min-height: 44px; padding: 6px 10px; border:
 .pickDay input { flex: 1; min-height: 44px; padding: 4px 8px; border: 2px solid var(--ink-soft); border-radius: 4px; font: inherit; background: #fffdf4; color: var(--ink); }
 .lessons .stepper output { font-size: 22px; font-weight: bold; }
 button.piece.tap .chev { font-size: 16px; }
+
+/* the parents' coin check shared to the other parent's phone (SEC-12): big enough for a camera across a table */
+svg.qr { display: block; width: 100%; max-width: 18rem; margin: 0.5rem auto; }
+p.me { margin-top: -0.5rem; font-weight: 600; }

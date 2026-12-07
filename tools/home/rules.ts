@@ -115,6 +115,36 @@ export function verifyCall(headers: Record<string, string | string[] | undefined
 }
 
 /**
+ * A call against every paired phone's key hash (SEC-09): the first hash whose signature holds decides (time window, nonce);
+ * a signature that holds under none is `bad-sig`. A hash that does not sign the call never touches the nonce book.
+ */
+export function verifyAny(headers: Record<string, string | string[] | undefined>, method: string, path: string, body: Uint8Array, hashes: readonly string[], now: number, nonces: NonceBook): { check: CallCheck; hash?: string } {
+  for (const hash of hashes) {
+    const check = verifyCall(headers, method, path, body, hash, now, nonces);
+    if (check !== 'bad-sig') return { check, hash };
+  }
+  return { check: 'bad-sig' };
+}
+
+/** `preSigned` under any paired phone's key hash. */
+export function preSignedAny(headers: Record<string, string | string[] | undefined>, method: string, path: string, hashes: readonly string[], now: number): boolean {
+  return hashes.some((hash) => preSigned(headers, method, path, hash, now));
+}
+
+/** A pairing's owner as the game sends it: the power user's profile id and name, plain text. */
+export function parsePairAsk(text: string | null): { owner: string; name: string } | null {
+  let value: unknown;
+  try {
+    value = JSON.parse(text ?? '');
+  } catch {
+    return null;
+  }
+  const { owner, name } = (value ?? {}) as { owner?: unknown; name?: unknown };
+  const plain = (v: unknown, max: number) => typeof v === 'string' && v.length >= 1 && v.length <= max && ![...v].some((c) => c < ' ' || c === '\u007f');
+  return plain(owner, 64) && plain(name, 40) ? { owner: owner as string, name: name as string } : null;
+}
+
+/**
  * Before a large body is read (a photo, SEC-14): the `X-Pianor-Pre` signature over an empty body, under the stored key and
  * in the time window. A device without the key never gets the laptop to hold more than `MAX_BODY`; `verifyCall` still
  * checks the whole call and its nonce once the body is in.

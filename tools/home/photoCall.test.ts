@@ -89,7 +89,7 @@ describe('a sheet photo sent from the phone (ft_Y_18.AC3, ft_Y_18.AC4, SEC-14)',
     await new Promise<void>((r) => game.listen(gamePort, '127.0.0.1', () => r()));
     await home.start();
     const local = (path: string, body: string) => call(gamePort, 'POST', path, { 'X-Pianor-Home': '1', Host: `127.0.0.1:${gamePort}` }, body);
-    key = String((JSON.parse((await local('/home-api/pair', '{}')).body) as { key: string }).key);
+    key = String((JSON.parse((await local('/home-api/pair', '{"owner":"p1","name":"Ema"}')).body) as { key: string }).key);
     await local('/home-api/helper', '{"on":true}');
   });
   afterAll(async () => {

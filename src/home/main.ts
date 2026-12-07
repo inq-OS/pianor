@@ -21,8 +21,10 @@ import { HOME_READY, isLoopback } from '../io/home/handover';
 import { checkLedger, ledgerKey, signLedger } from '../io/home/ledgerSeal';
 import { macKey } from '../io/home/sign';
 import { bytesToHex } from '@noble/hashes/utils.js';
+import { encode as qrEncode } from 'uqr';
 import { carrierName, euros, newListId, placeholderPicture } from './view';
 import { lessonsSection, nowCard, type LessonState } from './lessons';
+import { RECORD_STORE, recordFromHash, recordKeyOf, recordStand, shareAddress, touchesCoins, type RecordStand } from './record';
 
 const KEY_STORE = 'pianor-home-key';
 /** The last record number this phone saw (SEC-12): an older record put back on the laptop then shows. */
@@ -45,6 +47,14 @@ function stored(name: string): string | null {
     return keeps ? localStorage.getItem(name) : null;
   } catch {
     return null;
+  }
+}
+
+function forget(name: string): void {
+  try {
+    if (keeps) localStorage.removeItem(name);
+  } catch {
+    // nothing kept
   }
 }
 
@@ -86,10 +96,13 @@ function handedKey(): Promise<string> {
 
 async function takeKey(): Promise<string> {
   const fromHash = /(?:^#|&)k=([0-9a-f]{32})(?:&|$)/u.exec(location.hash)?.[1];
-  if (fromHash) {
-    store(KEY_STORE, fromHash);
-    history.replaceState(null, '', location.pathname + location.search);
-  }
+  // the coin check another parent's phone shared (SEC-12): kept like the key, and dropped from the address too
+  const record = recordFromHash(location.hash);
+  // a phone paired again (after Unpair all, say) takes the coin check anew: the one it kept may be a record no phone keeps now
+  if (fromHash && fromHash !== stored(KEY_STORE)) forget(RECORD_STORE);
+  if (fromHash) store(KEY_STORE, fromHash);
+  if (record) store(RECORD_STORE, record);
+  if (fromHash || record) history.replaceState(null, '', location.pathname + location.search);
   if (!keeps) {
     // a key an older Pianor kept on the laptop goes
     try {
@@ -102,11 +115,32 @@ async function takeKey(): Promise<string> {
 }
 
 let client: HomeClient = createHomeClient({ kind: 'parent', key: '' });
-/** The key the phones sign their coin record with (SEC-12); null without a key. */
+/** This phone's own pairing key (SEC-07); '' without one. */
+let ownKey = '';
+/** How this phone stands with the parents' coin check (`./record.ts`); missing until the book is read. */
+let stand: RecordStand = { kind: 'missing' };
+/** The key the phones sign their coin record with (SEC-12): from the shared secret; null while this phone lacks it. */
 let recordKey: Uint8Array | null = null;
-/** The last record number seen under this key: kept as `<key's fingerprint>:<number>`, so a new code starts at 0. */
+/** The last record number seen under this secret: kept as `<secret's fingerprint>:<number>`, so a new secret starts at 0. */
 let seen = 0;
 let fingerprint = '';
+/** The share code is on screen (`shareSection`). */
+let sharing = false;
+
+/** Takes the stand the book's record gives: the signing key, and the last record number seen under its secret. */
+function takeStand(next: RecordStand): void {
+  const signer = next.kind === 'missing' ? '' : next.signer;
+  if (next.kind === 'kept' && next.keep) store(RECORD_STORE, next.signer);
+  stand = next;
+  // the first phone's record seen so far was kept under its own key's fingerprint: it stays so
+  const own = ownKey && signer === bytesToHex(ledgerKey(ownKey));
+  const print = !signer ? '' : bytesToHex(macKey(own ? ownKey : signer)).slice(0, 16);
+  if (print === fingerprint) return;
+  fingerprint = print;
+  recordKey = signer ? recordKeyOf(signer) : null;
+  const [was, number] = (stored(SEEN_STORE) ?? '').split(':');
+  seen = signer && was === fingerprint ? Number(number) || 0 : 0;
+}
 
 /** The book's coin record as this phone sees it. */
 function ledgerCheck(book: ErrandBook): LedgerCheck {
@@ -164,14 +198,20 @@ const pic = (id: string) => h('span', { class: 'pic', 'aria-hidden': 'true' }, p
 /** Applies a rule and reads the book again; true when it was written. */
 async function apply(rule: (book: ErrandBook) => Step): Promise<boolean> {
   // the phone's own coin record goes with every change (SEC-12)
+  let noRecord = false;
   const result = await client.change((book) => {
     const step = rule(book);
+    // a phone without the parents' coin check changes no coins: its record would not be the other phones' (SEC-12)
+    if (step.ok && stand.kind === 'missing' && touchesCoins(book, step.book)) {
+      noRecord = true;
+      return { ok: false, why: 'mismatch' };
+    }
     if (!step.ok || !recordKey) return step;
     const key = recordKey;
     return { ok: true, book: withLedger(book, step.book, ledgerCheck(book), (seq, entries) => signLedger(key, seq, entries)) };
   });
   state.pending = null;
-  state.notice = result.ok ? t('home.saved') : t('home.refused', { why: result.why });
+  state.notice = result.ok ? t('home.saved') : noRecord ? t('home.record.needed') : t('home.refused', { why: result.why });
   await refresh();
   return result.ok;
 }
@@ -179,6 +219,7 @@ async function apply(rule: (book: ErrandBook) => Step): Promise<boolean> {
 async function refresh(): Promise<void> {
   state.read = await client.readBook();
   if (state.read.ok) {
+    takeStand(recordStand(ownKey, stored(RECORD_STORE), state.read.book.ledger));
     const check = ledgerCheck(state.read.book);
     if (check.ok && check.seq > seen) {
       seen = check.seq;
@@ -466,6 +507,53 @@ function recordWarning(book: ErrandBook, player: string): HTMLElement | null {
       h('button', { onclick: () => void apply((b) => ({ ok: true, book: restartLedger(b, seq, (n, entries) => signLedger(key, n, entries)) })) }, t('home.record.restart.yes')))));
 }
 
+/** A phone that lacks the parents' coin check (SEC-12): what to do, said once above the player's errands. */
+function recordMissing(): HTMLElement | null {
+  if (stand.kind !== 'missing') return null;
+  return h('p', { class: 'mismatch', role: 'status' }, t('home.record.missing'));
+}
+
+/** The QR code of `text`, drawn as one SVG path (no picture to load: the page's CSP allows none from elsewhere). */
+function qrSvg(text: string): SVGSVGElement {
+  const { data, size } = qrEncode(text, { ecc: 'M', border: 4 });
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('viewBox', `0 0 ${size} ${size}`);
+  svg.setAttribute('class', 'qr');
+  svg.setAttribute('role', 'img');
+  svg.setAttribute('aria-label', t('home.record.share'));
+  svg.setAttribute('shape-rendering', 'crispEdges');
+  const back = document.createElementNS(ns, 'rect');
+  back.setAttribute('width', String(size));
+  back.setAttribute('height', String(size));
+  back.setAttribute('fill', '#fff');
+  const dots = document.createElementNS(ns, 'path');
+  let d = '';
+  data.forEach((row, y) => row.forEach((dark, x) => {
+    if (dark) d += `M${x} ${y}h1v1h-1z`;
+  }));
+  dots.setAttribute('d', d);
+  dots.setAttribute('fill', '#000');
+  svg.append(back, dots);
+  return svg;
+}
+
+/**
+ * The parents' coin check handed to the other parent's phone (SEC-12, ft_Y_17.AC20): a code that phone scans, opening this
+ * page with the secret after `#`. Only on a phone sure of the secret, and shown only when asked for.
+ */
+function shareSection(): HTMLElement | null {
+  if (stand.kind !== 'kept' || !keeps) return null;
+  const signer = stand.signer;
+  if (!sharing) return h('div', { class: 'bar' }, h('button', { onclick: () => { sharing = true; render(); } }, t('home.record.share')));
+  const lang = document.documentElement.lang === 'en' ? 'en' : 'et';
+  return h('section', { class: 'card' },
+    h('h2', {}, t('home.record.share')),
+    h('p', { class: 'mismatch' }, t('home.record.share.note')),
+    qrSvg(shareAddress(location.origin, location.pathname, lang, signer)),
+    h('div', { class: 'bar' }, h('button', { class: 'primary', onclick: () => { sharing = false; render(); } }, t('home.record.share.done'))));
+}
+
 function coinValue(book: ErrandBook): HTMLElement {
   const pending = state.pending?.kind === 'coin-value' ? state.pending : null;
   // a scale of four values: the one picked is ringed, a new pick is asked before it is kept
@@ -629,6 +717,9 @@ function render(): void {
   const parts: Child[] = [h('h1', {}, t('home.page')), trouble()];
   if (state.read?.ok) {
     const book = state.read.book;
+    // whose phone this is (SEC-09): the power user it was paired for; none for one paired before phones had owners
+    const me = state.read.me?.name;
+    if (me) parts.push(h('p', { class: 'note me' }, t('home.me', { name: me })));
     parts.push(views(), tabs(book));
     const player = state.player;
     if (state.view === 'lessons') {
@@ -643,7 +734,7 @@ function render(): void {
     } else {
       if (!player) parts.push(h('p', { class: 'note' }, t('home.noPlayers')));
       else {
-        parts.push(recordWarning(book, player));
+        parts.push(recordMissing(), recordWarning(book, player));
         const list = openListOf(book, player);
         // the list being changed was closed meanwhile (taken back elsewhere, or its last errand confirmed and its prize given)
         if (state.draft?.editing && state.draft.editing !== list?.id) state.draft = null;
@@ -654,7 +745,7 @@ function render(): void {
         parts.push(cashIns(book, player));
       }
       // the rarely changed coin value last
-      parts.push(coinValue(book));
+      parts.push(coinValue(book), shareSection());
     }
   }
   if (state.notice && state.view === 'errands') parts.push(h('p', { class: 'note', role: 'status' }, state.notice));
@@ -664,14 +755,19 @@ function render(): void {
 
 void takeKey().then((key) => {
   client = createHomeClient({ kind: 'parent', key });
-  recordKey = key ? ledgerKey(key) : null;
-  fingerprint = key ? bytesToHex(macKey(key)).slice(0, 16) : '';
+  ownKey = key;
   state.view = stored(VIEW_STORE) === 'lessons' ? 'lessons' : 'errands';
-  const [was, number] = (stored(SEEN_STORE) ?? '').split(':');
-  seen = key && was === fingerprint ? Number(number) || 0 : 0;
   return refresh();
+});
+// the other parent's code scanned while this page is already open: the browser only changes the address's # part
+window.addEventListener('hashchange', () => {
+  const record = recordFromHash(location.hash);
+  if (!record) return;
+  store(RECORD_STORE, record);
+  history.replaceState(null, '', location.pathname + location.search);
+  void refresh();
 });
 // the student's ticks show up while the page is open; not while the parent is in the middle of something
 setInterval(() => {
-  if (!state.draft && !state.pending && !state.photo && !state.lessons.draft && !state.lessons.picking && !document.hidden) void refresh();
+  if (!state.draft && !state.pending && !state.photo && !sharing && !state.lessons.draft && !state.lessons.picking && !document.hidden) void refresh();
 }, 5000);
