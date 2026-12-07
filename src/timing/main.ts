@@ -598,7 +598,7 @@ root.append(el('section', {},
   el('h2', {}, 'Metronome match (by ear)'),
   el('p', { className: 'hint' }, 'Start a metronome of your own beside the computer. Either tap along on any key (8 taps or more, then stop: after two quiet beats the game takes the beat), or let the microphone hear it. The game then clicks on that beat; move its click until you hear one click. With taps, the result is your keys\' delay including your own tapping habit; heard, it is the speakers plus the microphone, a check of test 1 by ear.'),
   el('div', { className: 'row' },
-    button('Tap along', () => startMetronome('taps')), button('Hear it', () => void startMetronome('heard')),
+    button('Tap along', () => void startMetronome('taps')), button('Hear it', () => void startMetronome('heard')),
     button('Stop', () => stopMetronome(), true), ...bpmButtons),
   beatLine, metronomePanel.node));
 

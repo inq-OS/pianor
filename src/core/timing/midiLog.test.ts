@@ -45,10 +45,10 @@ describe('MidiTimingLog', () => {
     log.enable();
     log.begin('p');
     const events: JudgeEvent[] = [
-      { v: 2, type: 'NoteJudged', verdict: 'correct', midi: 60, noteIndex: 0, stepIndex: 0, bar: 0, firstTry: true, intervalErrorMs: null, timing: { errorMs: 30, verdict: 'on-time', score: 90 }, hints, timeMs: 1030 } as JudgeEvent,
-      { v: 2, type: 'NoteJudged', verdict: 'wrong', midi: 61, expectedMidi: 62, reason: 'neighbour-key', direction: 'lower', stepIndex: 1, bar: 0, hints, timeMs: 1500 } as JudgeEvent,
-      { v: 2, type: 'NoteMissed', midi: 64, noteIndex: 2, stepIndex: 2, bar: 0, hints, timeMs: 2000 } as JudgeEvent,
-      { v: 2, type: 'NoteJudged', verdict: 'correct', midi: 62, noteIndex: 1, stepIndex: 1, bar: 0, firstTry: false, intervalErrorMs: null, hints, timeMs: 2100 } as JudgeEvent,
+      { v: 2, type: 'NoteJudged', verdict: 'correct', midi: 60, noteIndex: 0, stepIndex: 0, bar: 0, firstTry: true, intervalErrorMs: null, timing: { errorMs: 30, verdict: 'on-time', score: 90 }, hints, timeMs: 1030 },
+      { v: 2, type: 'NoteJudged', verdict: 'wrong', midi: 61, expectedMidi: 62, reason: 'neighbour-key', direction: 'lower', stepIndex: 1, bar: 0, hints, timeMs: 1500 },
+      { v: 2, type: 'NoteMissed', midi: 64, noteIndex: 2, stepIndex: 2, bar: 0, hints, timeMs: 2000 },
+      { v: 2, type: 'NoteJudged', verdict: 'correct', midi: 62, noteIndex: 1, stepIndex: 1, bar: 0, firstTry: false, intervalErrorMs: null, hints, timeMs: 2100 },
     ];
     events.forEach((e) => log.judged(e));
     const rows = log.end()!.rows;
