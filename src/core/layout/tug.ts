@@ -32,6 +32,16 @@ export const TUG = {
   chalkLong: 6,
   /** The note that bobs over the token whose turn it is: its foot this far over the token's top. */
   noteOver: 3,
+  /** The turn strip along the board's top (the bars of the pass, whose each is): its top, its cells' height, the gap between cells. */
+  stripY: 4,
+  stripH: 13,
+  stripGap: 2,
+  /** The widest a cell grows, and the least it shrinks to (a cell of fewer cells wide than `stripSymbol` shows no symbol). */
+  stripCellMax: 24,
+  stripCellMin: 6,
+  stripSymbol: 12,
+  /** The strip keeps this far from the tokens' bobbing notes, each side. */
+  stripMargin: 3,
 } as const;
 
 export interface TugBoard {
@@ -100,4 +110,33 @@ export function risingNotes(ms: number, drift = 0, count = 3, periodMs = 1500, r
 /** The note over the token whose turn it is bobs one cell up and down. */
 export function turnNoteBob(ms: number, periodMs = 800): number {
   return Math.floor(((ms % periodMs) + periodMs) % periodMs / (periodMs / 2)) === 0 ? 0 : -1;
+}
+
+/** Where a turn of the pass stands: played, the one being played now, or coming. */
+export type StripState = 'played' | 'now' | 'coming';
+
+export interface StripCell {
+  readonly x: number;
+  readonly w: number;
+  readonly who: 'student' | 'character';
+  readonly state: StripState;
+}
+
+/**
+ * The turn strip (the bar map of ft_1_21, its first slice): one cell for each turn of the pass being played, in order from
+ * the left, between the two tokens, each cell the student's or the character's, so the student sees before it plays whose
+ * bars come next and which are theirs. `current` is the turn being played (or about to be); cells before it are played, after it
+ * coming. A cell holds a whole phrase (two bars). Pure: the view only draws it. Layout cells, from the band's left.
+ */
+export function turnStrip(width: number, whos: readonly ('student' | 'character')[], current: number): StripCell[] {
+  const n = whos.length;
+  if (n === 0) return [];
+  const board = tugBoard(width, 1);
+  const left = board.student.x + TUG.tokenRadius + TUG.stripMargin;
+  const right = board.character.x - TUG.tokenRadius - TUG.stripMargin;
+  const room = right - left - (n - 1) * TUG.stripGap;
+  const w = Math.max(TUG.stripCellMin, Math.min(TUG.stripCellMax, Math.floor(room / n)));
+  const total = n * w + (n - 1) * TUG.stripGap;
+  const x0 = Math.round((width - total) / 2);
+  return whos.map((who, i) => ({ x: x0 + i * (w + TUG.stripGap), w, who, state: i < current ? 'played' : i === current ? 'now' : 'coming' }));
 }

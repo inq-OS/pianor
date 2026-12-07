@@ -7,7 +7,7 @@
  * while it plays. Where it all goes is `core/layout/tug.ts`; `tugView.ts` draws it. Art pixels (layout cells), palette
  * indices; painted in MI2's manner: flat bands, a dark line round each thing, no gradients.
  */
-import { chalkOf, ropeTop, TUG, tugBoard, type TugBoard } from '../../../core/layout/tug';
+import { chalkOf, ropeTop, TUG, tugBoard, type StripState, type TugBoard } from '../../../core/layout/tug';
 import { blit, createBitmap, fromAscii, type Bitmap } from './bitmap';
 import { hash2 } from './paint/noise';
 import { C } from './palette';
@@ -190,3 +190,35 @@ export const CHARACTER_FACES: Readonly<Record<string, Bitmap>> = {
     '...#g#g#...',
   ], { '#': C.umberDeep, h: C.umberLight, l: C.umber, d: C.umberDark, w: C.cream, k: C.ink, n: C.brownLight, N: C.buffLight, g: C.moonDark, G: C.moon }),
 };
+
+/** The student's mark in the turn strip: a raised hand, seven wide (the same hand for every student). */
+const HAND = ['..#.#.#.', '..#.#.#.', '#.#.#.#.', '######.#', '.#######', '..######', '...####.', '....###.'] as const;
+
+/** A character's mark in the turn strip: a round head over its shoulders, in the character's own colour (one for all, so a strip reads at a glance). */
+const HEAD = ['..####..', '.######.', '.######.', '.######.', '..####..', '.######.', '########'] as const;
+
+/**
+ * One cell of the turn strip (`turnStrip`): a phrase of the pass, the student's (a raised hand) or `of`'s character (a
+ * head), `w` wide. Coming: outlined in the player's colour, the mark in it; the one being played now: filled in the
+ * player's colour with a light edge (the view bobs it); played: dimmed. A cell narrower than `TUG.stripSymbol` shows
+ * its colour only. Painted in the tug's own manner: flat, a dark line round it, the corners cut as the tokens are round.
+ */
+export function tugStripCell(of: TokenOf, state: StripState, w: number): Bitmap {
+  const h = TUG.stripH;
+  const out = createBitmap(w, h);
+  const colour = of === 'student' ? talkColour('student') : talkColour('character', of.character);
+  const fill = state === 'now' ? colour : state === 'played' ? C.panelDark : C.night;
+  const edge = state === 'now' ? C.cream : state === 'played' ? C.panelLit : colour;
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const border = x === 0 || y === 0 || x === w - 1 || y === h - 1;
+      if ((x === 0 || x === w - 1) && (y === 0 || y === h - 1)) continue;
+      out.pixels[y * w + x] = border ? edge : fill;
+    }
+  }
+  if (w < TUG.stripSymbol) return out;
+  const mark = state === 'now' ? C.ink : state === 'played' ? C.panelLit : colour;
+  const picture = fromAscii(of === 'student' ? HAND : HEAD, { '#': mark });
+  blit(out, picture, Math.round((w - picture.width) / 2), Math.round((h - picture.height) / 2));
+  return out;
+}

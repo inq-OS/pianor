@@ -1,7 +1,7 @@
 // Covers ft_1_21.AC7 (the standing is shown at all times as one marker between the two; the look is the painter's).
 import { describe, expect, it } from 'vitest';
 import { BOARD_ROWS } from './frame';
-import { chalkOf, ragPlace, risingNotes, ropeTop, TUG, tugBoard, turnNoteBob } from './tug';
+import { chalkOf, ragPlace, risingNotes, ropeTop, TUG, tugBoard, turnNoteBob, turnStrip } from './tug';
 
 const BOARD = tugBoard(320, 3);
 
@@ -76,5 +76,47 @@ describe('what moves on the tug', () => {
 
   it('the turn\'s note bobs one cell', () => {
     expect([0, 200, 400, 600].map((ms) => turnNoteBob(ms))).toEqual([0, 0, -1, -1]);
+  });
+});
+
+describe('the turn strip (ft_1_21 bar map, first slice)', () => {
+  const pass = ['character', 'student', 'character', 'student'] as const;
+
+  it('ft_1_21.AC7 a cell for every turn of the pass, in order, each its player\'s, played before the current one and coming after it', () => {
+    const cells = turnStrip(320, pass, 1);
+    expect(cells.map((c) => c.who)).toEqual([...pass]);
+    expect(cells.map((c) => c.state)).toEqual(['played', 'now', 'coming', 'coming']);
+    const xs = cells.map((c) => c.x);
+    expect([...xs].sort((a, b) => a - b)).toEqual(xs);
+  });
+
+  it('ft_1_21.AC7 the strip stands between the two tokens, centred, whatever the number of turns', () => {
+    const board = tugBoard(320, 3);
+    for (const n of [1, 2, 4, 8, 16, 27]) {
+      const cells = turnStrip(320, Array.from({ length: n }, (_, i) => (i % 2 === 0 ? 'character' : 'student')), 0);
+      const first = cells[0]!, last = cells[n - 1]!;
+      expect(first.x).toBeGreaterThan(board.student.x + 9);
+      expect(last.x + last.w).toBeLessThan(board.character.x - 9);
+      expect(Math.abs(first.x + (last.x + last.w - first.x) / 2 - 160)).toBeLessThanOrEqual(1);
+    }
+  });
+
+  it('ft_1_21.AC7 cells shrink as turns grow, never past the least, and never overlap', () => {
+    const wide = turnStrip(320, ['character', 'student'], 0)[0]!.w;
+    expect(wide).toBe(TUG.stripCellMax);
+    const many = turnStrip(320, Array.from({ length: 12 }, (_, i) => (i % 2 === 0 ? 'character' : 'student')), 0);
+    expect(many[0]!.w).toBeLessThan(wide);
+    expect(many[0]!.w).toBeGreaterThanOrEqual(TUG.stripSymbol);
+    many.slice(1).forEach((c, i) => expect(c.x).toBeGreaterThanOrEqual(many[i]!.x + many[i]!.w + TUG.stripGap));
+  });
+
+  it('ft_1_21.AC7 a turn past the last (a decided tug) leaves every cell played; no turns, no strip', () => {
+    expect(turnStrip(320, pass, 4).map((c) => c.state)).toEqual(['played', 'played', 'played', 'played']);
+    expect(turnStrip(320, [], 0)).toEqual([]);
+  });
+
+  it('the strip clears the rope and the board\'s frame', () => {
+    expect(TUG.stripY).toBeGreaterThanOrEqual(3);
+    expect(TUG.stripY + TUG.stripH).toBeLessThan(TUG.ropeY - 1);
   });
 });

@@ -5,7 +5,7 @@ import { ropeTop, TUG, tugBoard } from '../../../core/layout/tug';
 import { inkCount } from './bitmap';
 import { C } from './palette';
 import { talkColour } from './talkArt';
-import { CHARACTER_FACES, outlinedNote, RAG_INK, ROPE_INK, TOKEN_SIZE, tugBoardPicture, tugRag, tugToken } from './tugArt';
+import { CHARACTER_FACES, outlinedNote, RAG_INK, ROPE_INK, TOKEN_SIZE, tugBoardPicture, tugRag, tugStripCell, tugToken } from './tugArt';
 
 const ENDS = { student: C.white, character: C.leafLight };
 const at = (b: { width: number; pixels: Uint8Array }, x: number, y: number) => b.pixels[y * b.width + x]!;
@@ -61,5 +61,23 @@ describe('the tug\'s look (ft_1_21.AC7, CT-P6)', () => {
     expect(inkCount(note)).toBeGreaterThan(20);
     expect([...note.pixels]).toContain(C.ink);
     expect(at(note, 0, 0)).toBe(0);
+  });
+
+  it('ft_1_21.AC7 a strip cell shows its player by colour and mark: the student\'s hand, a character\'s head, the one now filled', () => {
+    const w = 20;
+    for (const state of ['coming', 'now', 'played'] as const) {
+      const hand = tugStripCell('student', state, w), head = tugStripCell({ character: 'puuvaim' }, state, w);
+      expect([hand.width, hand.height]).toEqual([w, TUG.stripH]);
+      expect(hand.pixels).not.toEqual(head.pixels);
+    }
+    expect(at(tugStripCell('student', 'now', w), 3, 3)).toBe(talkColour('student'));
+    expect(at(tugStripCell({ character: 'puuvaim' }, 'now', w), 3, 3)).toBe(talkColour('character', 'puuvaim'));
+    expect(at(tugStripCell({ character: 'puuvaim' }, 'coming', w), 5, 0)).toBe(talkColour('character', 'puuvaim'));
+    expect(tugStripCell('student', 'played', w).pixels).not.toEqual(tugStripCell('student', 'coming', w).pixels);
+  });
+
+  it('a cell too narrow for a mark is its colour alone', () => {
+    const narrow = tugStripCell('student', 'coming', TUG.stripSymbol - 1);
+    expect(new Set(narrow.pixels)).toEqual(new Set([0, C.night, talkColour('student')]));
   });
 });
