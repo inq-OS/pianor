@@ -40,7 +40,7 @@ The room's piano is training only: it plays pieces and improves each piece; play
 - **ft_1_12.AC10** The piece book marks each piece's groups beside its title on the side away from the spine (an own piece's pencil, a character's speech bubble in its colour, the teacher's hat, ft_1_26.AC8), every title is lined up to the spine (right-aligned on the left page), and its bookmarks (All, own, the teacher's, the characters') each show that group's pieces only, All every piece.
 - **ft_1_12.AC12** The book has no words for its pages: each page's number at its foot, and a turned-up corner on each side that can turn, which turns the page.
 - **ft_1_12.AC11** The book's order button opens its choices as pictures, and each puts the pieces in its order (as listed, most stars, nearest deadline, easiest, A to Z, last played), ties in the listed order.
-- **ft_1_12.AC13** A small pin on each card (an arrow up to a bar, next to the stars) puts that piece first in the book at every order and bookmark; the latest pin is the first, a second press lets it go back to its place. Kept per player.
+- **ft_1_12.AC13** A small pin on each card (an arrow up to a bar, beside the hide button) puts that piece first in the book at every order and bookmark; the latest pin is the first, a second press lets it go back to its place. Kept per player.
 
 ## TODO
 

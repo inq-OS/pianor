@@ -775,11 +775,11 @@ export class MenuScene extends PixelScene {
     if (!this.maker && pieceOutline(piece.chart.id, pieceFactsOf(piece.chart)).rows.length > 0) {
       this.partsButtons.set(piece.chart.id, small(place(0), t('parts.button'), () => startScene(this, 'song', { chartId: piece.chart.id })));
     }
-    // the pin stands next to the stars, one place before the others: put the piece first in the book, a second press lets it go (ft_1_12.AC13)
+    // the pin stands beside the hide button, just inside it: put the piece first in the book, a second press lets it go (ft_1_12.AC13)
     if (!this.maker && this.forKiur === null) {
       const pinned = contextOf(this).profiles.pinnedPieceIds.includes(piece.chart.id);
       const pin = this.own(new PixelButton(this, this.root, {
-        ...at(-1), width: INFO_SIZE, height: INFO_SIZE, label: t(pinned ? 'menu.unpin' : 'menu.pin'), look: 'ink', inkBox: true, icon: TOOL_ICONS.pin, iconOnly: true,
+        ...at(3), width: INFO_SIZE, height: INFO_SIZE, label: t(pinned ? 'menu.unpin' : 'menu.pin'), look: 'ink', inkBox: true, icon: TOOL_ICONS.pin, iconOnly: true,
         onClick: this.orGoOn(() => {
           void contextOf(this).profiles.setPiecePinned(piece.chart.id, !pinned).then(() => {
             if (this.scene.isActive()) this.redraw();
@@ -790,7 +790,7 @@ export class MenuScene extends PixelScene {
       this.pinButtons.set(piece.chart.id, pin);
     }
     // at the outer end, a gap past the others: take the piece out of the book, in two presses (ft_1_02c.AC8); never the last piece in it
-    if (!this.maker && contextOf(this).profiles.canTurnOff(piece.chart.id)) this.hideButton(piece.chart.id, button, at(3));
+    if (!this.maker && contextOf(this).profiles.canTurnOff(piece.chart.id)) this.hideButton(piece.chart.id, button, at(4));
     return { info, stats };
   }
 
@@ -808,8 +808,8 @@ export class MenuScene extends PixelScene {
     const top = y - this.cardRow / 4 - CARD_HEIGHT / 4;
     const line = CARD_HEIGHT / 2;
     // the small buttons in a row on the second line, one button's width past the stars; `at` is a place's centre
-    const firstButton = left + 6 + GRADE_WIDTH + INFO_SIZE + INFO_SIZE / 2 + STATS_OFFSET;
-    const at = (place: number) => ({ x: flip(firstButton + place * STATS_OFFSET + (place === 3 ? HIDE_GAP : 0)), y: top + 23 });
+    const firstButton = left + 6 + GRADE_WIDTH + INFO_SIZE + INFO_SIZE / 2;
+    const at = (place: number) => ({ x: flip(firstButton + place * STATS_OFFSET + (place >= 3 ? HIDE_GAP : 0)), y: top + 23 });
     const lineEnd = left + width - 5;
     // written in the book: the title on the first line with its signs at the line's outer end, the line under it the stars and the
     // piece's level; the title is what plays the piece
@@ -829,7 +829,7 @@ export class MenuScene extends PixelScene {
     const signsStart = lineEnd - 6 - signs.reduce((a, b) => a + b + SIGN_GAP, 0) + SIGN_GAP;
     // with no signs the title has its line to the end; a title too long for that is cut too. Either way it stops at the small
     // buttons' outer edge, so every title keeps the margin the buttons keep and none runs onto the page's edge
-    const buttonsEnd = firstButton + 3 * STATS_OFFSET + HIDE_GAP + INFO_SIZE / 2;
+    const buttonsEnd = firstButton + 4 * STATS_OFFSET + HIDE_GAP + INFO_SIZE / 2;
     const lineRoomEnd = signs.length === 0 ? lineEnd : signsStart - 4;
     const room = Math.min(lineRoomEnd, buttonsEnd) - (left + 6);
     const title = clipToWidth(pieceTitle(piece.chart), room, (text) => this.textWidth(text));
@@ -876,7 +876,7 @@ export class MenuScene extends PixelScene {
     // past the small buttons, else at the title line's outer end, well apart from the title so it never reads as part of it
     const outer = this.outerEnd(left, width, mirrored);
     const levelPlaces = [
-      { x: firstButton + 3 * STATS_OFFSET + HIDE_GAP + INFO_SIZE / 2 + 4, y: top + 20, limit: outer },
+      { x: firstButton + 4 * STATS_OFFSET + HIDE_GAP + INFO_SIZE / 2 + 4, y: top + 20, limit: outer },
       // the title stops at the small buttons' edge, but the short level may stand at the line's own end, before the signs
       { x: titleEnd + LEVEL_GAP, y: top + 4, limit: Math.min(lineRoomEnd, outer), end: true },
     ];
