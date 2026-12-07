@@ -106,10 +106,14 @@ export function withoutPhone(file: HomeFile, id: string): HomeFile | null {
   return next;
 }
 
-/** Every phone unpaired (a phone lost, a fresh start): the coin record goes too, as its phones are gone (SEC-12). */
+/**
+ * Every phone unpaired (a phone lost, a fresh start): the coin record goes too, as its phones are gone (SEC-12), and so does
+ * the check handed to the desk (ft_Y_17.AC27): a phone paired anew hands it again.
+ */
 export function withoutPhones(file: HomeFile): HomeFile {
   const errands = { ...file.errands };
   delete errands.ledger;
+  delete errands.desk;
   const next: HomeFile = { ...file, errands };
   delete next.keyHash;
   delete next.keys;

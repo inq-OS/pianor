@@ -1,4 +1,4 @@
-// Covers ft_1_50.AC10, ft_Y_17.AC1, ft_Y_17.AC9, ft_Y_17.AC13, ft_Y_17.AC14, ft_Y_17.AC15, ft_Y_17.AC20, ft_Y_17.AC21, ft_Y_17.AC22, ft_Y_17.AC23, ft_Y_17.AC24, ft_Y_17.AC25, ft_Y_17.AC26, ft_Y_18.AC3, ft_Y_18.AC4, ft_Y_18.AC6, ft_Y_18.AC8, ft_Y_18.AC9, ft_Y_18.AC10, ft_Y_18.AC11, ft_Y_19.AC1, ft_Y_19.AC2, ft_Y_19.AC3, ft_Y_19.AC4, ft_Y_19.AC5, ft_Y_20.AC6, ft_Y_27.AC7.
+// Covers ft_1_50.AC10, ft_Y_17.AC1, ft_Y_17.AC9, ft_Y_17.AC13, ft_Y_17.AC14, ft_Y_17.AC15, ft_Y_17.AC20, ft_Y_17.AC21, ft_Y_17.AC22, ft_Y_17.AC23, ft_Y_17.AC24, ft_Y_17.AC25, ft_Y_17.AC26, ft_Y_17.AC27, ft_Y_17.AC28, ft_Y_18.AC3, ft_Y_18.AC4, ft_Y_18.AC6, ft_Y_18.AC8, ft_Y_18.AC9, ft_Y_18.AC10, ft_Y_18.AC11, ft_Y_19.AC1, ft_Y_19.AC2, ft_Y_19.AC3, ft_Y_19.AC4, ft_Y_19.AC5, ft_Y_20.AC6, ft_Y_27.AC7.
 import { hkdfSync } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { encode as encodeJpeg } from 'jpeg-js';
@@ -488,9 +488,10 @@ test.describe('the errand manager of a power user (ft_Y_17, ft_Y_20)', () => {
     const shown = await page.evaluate(() => window.__game.scene.getScene('teacherHome').shown);
     const player = 'e2e-steps';
     await page.evaluate(async (player) => {
-      type Book = { players: { id: string }[]; lists: { player: string }[] };
+      type Book = { players: { id: string }[]; lists: { player: string }[]; offers?: { player: string }[] };
+      // the test server's file outlives a run: this player's lists and offers of an earlier run go
       await window.__game.registry.get('context').teacher.home.change((book: Book) => ({
-        ok: true, book: { ...book, players: [...book.players.filter((p) => p.id !== player).slice(-8), { id: player, name: 'Yen' }], lists: book.lists.filter((l) => l.player !== player) },
+        ok: true, book: { ...book, players: [...book.players.filter((p) => p.id !== player).slice(-8), { id: player, name: 'Yen' }], lists: book.lists.filter((l) => l.player !== player), offers: (book.offers ?? []).filter((o) => o.player !== player) },
       }));
     }, player);
     const list = () => page.evaluate(async (player) => {
@@ -555,7 +556,7 @@ test.describe('the errand manager of a power user (ft_Y_17, ft_Y_20)', () => {
       const read = await window.__game.registry.get('context').teacher.home.readBook();
       return read.ok ? (read.book as { offers?: { player: string }[] }).offers?.filter((o) => o.player === player) ?? [] : null;
     }, player);
-    await expect.poll(offers).toEqual([{ player, deliverer: 'pizza-courier', errands: [{ words: 'Hoover the hall' }], minutes: 30, grace: { count: 2, minutes: 10 }, autoReject: true }]);
+    await expect.poll(offers).toEqual([{ player, deliverer: 'pizza-courier', errands: [{ words: 'Hoover the hall' }], minutes: 30, grace: { count: 2, minutes: 10 }, autoReject: true, by: { owner: expect.any(String), name: expect.any(String) } }]);
     await expect(parent.getByText('Offered', { exact: true })).toBeVisible();
     await parent.screenshot({ path: 'test-results/errands-phone-offers.png', fullPage: true });
     await parent.getByRole('button', { name: 'Take back' }).first().click();
@@ -564,6 +565,94 @@ test.describe('the errand manager of a power user (ft_Y_17, ft_Y_20)', () => {
     await parent.close();
     await clickButton(page, 'teacherHome', await sceneButton(page, 'teacherHome', 'Turn off'));
     await expect.poll(() => words(page)).toContain('Helper off');
+    expectNoErrors(errors);
+  });
+
+  test("ft_Y_17.AC27 ft_Y_17.AC28 the errand manager opens the parent's page at the desk, with coins once a phone lets it, and items another power user set show as theirs", async ({ page, context, browser }) => {
+    const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
+    await openErrands(page);
+    await expect.poll(() => words(page)).toContain('Turn');
+    if ((await words(page)).includes('Turn on')) await clickButton(page, 'teacherHome', await sceneButton(page, 'teacherHome', 'Turn on'));
+    await expect.poll(() => words(page)).toContain('Helper on');
+    await pairMine(page, true);
+    const shown = await page.evaluate(() => window.__game.scene.getScene('teacherHome').shown);
+    const me = await page.evaluate(() => {
+      const { profile } = (window.__game.registry.get('context') as { profiles: { profile: { id: string; name: string } } }).profiles;
+      return { owner: profile.id, name: profile.name };
+    });
+    // a player whose open list has an errand the other power user set
+    const player = 'e2e-desk';
+    await page.evaluate(async (player) => {
+      type Book = { players: { id: string }[]; lists: { player: string }[]; offers?: { player: string }[] };
+      const done = await window.__game.registry.get('context').teacher.home.change((book: Book) => ({ ok: true, book: {
+        ...book,
+        players: [...book.players.filter((p) => p.id !== player).slice(-8), { id: player, name: 'Dee' }],
+        lists: [...book.lists.filter((l) => l.player !== player), {
+          id: `l-desk-${Date.now().toString(16)}`, player, carrier: { kind: 'kiur' }, prize: { kind: 'game-coins', count: 2 }, state: 'delivered',
+          errands: [{ id: 'e1', words: 'Water the plants', state: 'open', lineOwed: false, by: { owner: 'e2e-other', name: 'Jaan' } }],
+        }],
+        offers: (book.offers ?? []).filter((o) => o.player !== player),
+      } }));
+      if (!done.ok) throw new Error(`the book was not written: ${done.why}`);
+    }, player);
+    const read = () => page.evaluate(async (player) => {
+      const got = await window.__game.registry.get('context').teacher.home.readBook();
+      type E = { words: string; by?: { owner: string; name: string } };
+      const b = got.ok ? got.book as { coinCents: number; desk?: string; lists: { player: string; state: string; errands: E[] }[] } : null;
+      return b ? { coinCents: b.coinCents, desk: b.desk ?? null, errands: b.lists.find((l) => l.player === player && (l.state === 'sent' || l.state === 'delivered'))?.errands ?? [] } : null;
+    }, player);
+
+    // the desk: the parent's page in a window of its own on the game's port, with no key; the power user goes with it
+    const [deskPage] = await Promise.all([context.waitForEvent('page'), clickButton(page, 'teacherHome', await sceneButton(page, 'teacherHome', 'Errands here'))]);
+    await deskPage.waitForLoadState();
+    expect(new URL(deskPage.url()).port).toBe(new URL(page.url()).port);
+    await expect(deskPage.getByText(`${me.name} at the desk`)).toBeVisible();
+    await deskPage.getByRole('button', { name: 'Dee' }).click();
+    // ft_Y_17.AC28: the other power user's errand carries their name and its own look; one added here is stamped as mine
+    await expect(deskPage.locator('.item.theirs')).toHaveCount(1);
+    await expect(deskPage.locator('.item.theirs .by')).toHaveText(/Jaan$/u);
+    await deskPage.getByRole('button', { name: '+ More errands' }).click();
+    await deskPage.getByLabel('A few words').fill('Feed the cat');
+    await deskPage.getByRole('button', { name: 'Preview' }).click();
+    await deskPage.getByRole('button', { name: 'Send the new errands' }).click();
+    await expect.poll(async () => (await read())?.errands.map((e) => [e.words, e.by?.owner])).toEqual([['Water the plants', 'e2e-other'], ['Feed the cat', me.owner]]);
+    await expect(deskPage.locator('.item.theirs')).toHaveCount(1);
+    await deskPage.screenshot({ path: 'test-results/errands-desk-theirs.png', fullPage: true });
+
+    // ft_Y_17.AC27: no coins at the desk until a phone lets it
+    await expect(deskPage.getByText('The desk changes no coins yet.', { exact: false })).toBeVisible();
+    const before = (await read())!.coinCents;
+    const other = before === 100 ? '1.50 €' : '1.00 €';
+    await deskPage.getByRole('button', { name: other }).click();
+    await deskPage.getByRole('button', { name: 'Yes' }).click();
+    await expect(deskPage.getByText('Not saved: the desk changes coins only', { exact: false })).toBeVisible();
+    expect((await read())!.coinCents).toBe(before);
+    // the phone with the coin check lets it, asked first
+    const phoneContext = await phone(browser, shown.status!.homePort);
+    const mine = await phoneContext.newPage();
+    await mine.goto(`http://${PHONE_HOST}:${shown.status!.homePort}/?lang=en#k=${shown.key!}`);
+    await mine.getByRole('button', { name: 'Dee' }).click();
+    await mine.getByRole('button', { name: 'Let the desk change coins' }).click();
+    await expect(mine.getByText('could then give themselves coins unseen', { exact: false })).toBeVisible();
+    await mine.getByRole('button', { name: 'Yes' }).click();
+    await expect(mine.getByText('The desk on the laptop changes coins too.')).toBeVisible();
+    await expect.poll(async () => (await read())?.desk).toMatch(/^[0-9a-f]{64}$/u);
+    // now the desk changes coins, and the phone's record still holds
+    await deskPage.reload();
+    await deskPage.getByRole('button', { name: 'Dee' }).click();
+    await expect(deskPage.getByText('The desk changes no coins yet.', { exact: false })).toHaveCount(0);
+    await deskPage.getByRole('button', { name: other }).click();
+    await deskPage.getByRole('button', { name: 'Yes' }).click();
+    await expect.poll(async () => (await read())?.coinCents).not.toBe(before);
+    await mine.reload();
+    await mine.getByRole('button', { name: 'Dee' }).click();
+    await expect(mine.locator('.mismatch')).toHaveCount(0);
+    // and stopped from the phone, the desk changes none again
+    await mine.getByRole('button', { name: 'Stop coins on the desk' }).click();
+    await mine.getByRole('button', { name: 'Yes' }).click();
+    await expect.poll(async () => (await read())?.desk).toBeNull();
+    await phoneContext.close();
+    await deskPage.close();
     expectNoErrors(errors);
   });
 });

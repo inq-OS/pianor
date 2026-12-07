@@ -97,6 +97,9 @@ img.sheet { display: block; width: 100%; max-height: 60vh; object-fit: contain; 
 /* an errand's steps under it, set in from its box (ft_Y_17.AC23) */
 .item { border-bottom: 1px dashed var(--rule); }
 .item > .errand { border-bottom: none; }
+/* an item another power user set (ft_Y_17.AC28): a blue edge at the left and their name in a tag */
+.item.theirs, .card.theirs { border-left: 4px solid #3c6ea8; padding-left: 6px; }
+.by { flex: none; font-size: 13px; padding: 1px 6px; border-radius: 10px; background: #dbe7f5; color: #1f3d63; white-space: nowrap; }
 .errand.step { padding: 2px 0 4px 26px; gap: 8px; }
 .errand.step .box { width: 30px; height: 30px; font-size: 20px; }
 .row.step { flex-wrap: nowrap; margin: 4px 0; }

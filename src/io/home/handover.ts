@@ -4,6 +4,12 @@
  * one window the manager opened, at the home port's own origin, after that page says it is ready.
  */
 
+/**
+ * Where the errand manager leaves the power user at the desk (ft_Y_17.AC27), in this browser's session: the parent's page it
+ * opens on the game's own port gets a copy and stamps what they set with it (ft_Y_17.AC28). A name and id, no key.
+ */
+export const DESK_ME_STORE = 'pianor-desk-me';
+
 /** What the parent's page opened on the laptop sends its opener when it is ready for the key. */
 export const HOME_READY = 'pianor-home-ready';
 
