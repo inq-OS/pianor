@@ -59,6 +59,8 @@ export function recognise(original: string, outDir: string, say: Say = console.l
     // Audiveris on Windows is a windowed program whose console output is lost, so its output goes to a log file as well
     const log = join(outDir, 'audiveris.log');
     const out = createWriteStream(log);
+    // a log file that cannot be opened or written (Windows keeps a file another program holds) is an 'error' event, which ends the whole program if nobody listens
+    out.on('error', () => undefined);
     const child = spawn(exe, audiverisArgs(image, outDir), { stdio: ['ignore', 'pipe', 'pipe'] });
     const said: string[] = [];
     child.stdout.on('data', (d: Buffer) => { out.write(d); said.push(d.toString()); progress(); });
@@ -95,6 +97,7 @@ export function readBook(pdf: string, sheets: readonly number[], outDir: string,
   const exe = picked.exe;
   const log = join(outDir, 'audiveris.log');
   const out = createWriteStream(log);
+  out.on('error', () => undefined);
   const child = spawn(exe, audiverisBookArgs(pdf, outDir, sheets), { stdio: ['ignore', 'pipe', 'pipe'] });
   let stopped = false;
   const said: string[] = [];

@@ -136,11 +136,18 @@ export class BookServer {
     const status: Extract<BookStatus, { state: 'reading' }> = { state: 'reading', pages: sorted, seconds: 0 };
     book.status = status;
     this.reading = book;
-    book.run = this.io.read(book.pdf, sorted, join(book.dir, 'audiveris'), (line) => {
-      // Audiveris numbers the sheets of the whole PDF
-      const sheet = sheetOfLine(line);
-      if (sheet !== undefined && sorted.includes(sheet)) status.page = sheet;
-    });
+    try {
+      book.run = this.io.read(book.pdf, sorted, join(book.dir, 'audiveris'), (line) => {
+        // Audiveris numbers the sheets of the whole PDF
+        const sheet = sheetOfLine(line);
+        if (sheet !== undefined && sorted.includes(sheet)) status.page = sheet;
+      });
+    } catch (e) {
+      // a disk that cannot be written: the book fails, the server stays
+      this.reading = null;
+      book.status = { state: 'failed', reason: `Audiveris could not start: ${e instanceof Error ? e.message : String(e)}` };
+      return no(book.status.reason);
+    }
     void book.run.done.then((run) => {
       this.reading = null;
       if (!run.ok) {
@@ -164,6 +171,10 @@ export class BookServer {
       book.places = matched.places;
       // the layouts and places let the piece maker draw each proposed part over the pages it chose
       book.status = { state: 'done', movements, pages: sorted, uneven: matched.uneven.map((i) => sorted[i] ?? 0), layouts: book.layouts, places: matched.places };
+    }).catch((e: unknown) => {
+      // a page that cannot be decoded or matched fails the book; it must never end the server as an unhandled rejection
+      this.reading = null;
+      book.status = { state: 'failed', reason: `Not taken: ${e instanceof Error ? e.message : String(e)}` };
     });
     return ok({ ok: true });
   }
