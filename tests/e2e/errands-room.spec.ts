@@ -5,7 +5,7 @@ import { LITTLE_STEPS, clickButton, clickToolbar, expectNoErrors, letGameRun, op
 type Shown = { call: string | null; saying: string | null; asking: boolean; sheet: boolean };
 type Errand = { id: string; picture: string; words: string; line?: string; state: string; lineOwed: boolean };
 type List = { id: string; player: string; state: string; errands: Errand[] };
-type Book = { players: { id: string; name: string }[]; lists: List[] };
+type Book = { players: { id: string; name: string }[]; lists: List[]; schedules?: { player: string }[] };
 type Room = { errandsShown: Shown; pressCarrierNow(): Promise<void>; openErrandSheet(): void };
 
 const room = (page: Page) => page.evaluate(() => (window.__game.scene.getScene('profile') as unknown as Room).errandsShown);
@@ -215,7 +215,7 @@ test.describe('errands from home in the room (ft_Y_17)', () => {
     const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
     await clickButton(page, 'profiles', 0);
     await waitForScene(page, 'profile');
-    type Desk = { busy: boolean; board: boolean; closeUp: { open: { state: string }[] | null; finished: number; errandCoins: number } | null };
+    type Desk = { busy: boolean; board: boolean; closeUp: { open: { state: string }[] | null; marks: unknown[] } | null };
     const desk = () => page.evaluate(() => (window.__game.scene.getScene('profile') as unknown as { deskShown: Desk }).deskShown);
     const deskButton = () => page.evaluate(() => (window.__game.scene.getScene('profile').buttons as { options: { label: string } }[]).some((b) => b.options.label === 'Your desk'));
     // the book is the local server's file, kept between runs: this player's lists, asks and coins are cleared first
@@ -233,6 +233,7 @@ test.describe('errands from home in the room (ft_Y_17)', () => {
           ...book, players: [...book.players.filter((p) => p.id !== player).slice(-8), { id: player, name: 'A' }],
           cashIns: book.cashIns.filter((c) => c.player !== player),
           lists: [...book.lists.filter((l) => l.player !== player), ...mine],
+          schedules: (book.schedules ?? []).filter((r) => r.player !== player),
           history: [...book.history.filter((h) => h.player !== player), ...(stamp === null ? [] : [{ kind: 'granted', player, ref: `f-${stamp}`, coins: 2, balance: 2 }])],
         } };
       });
@@ -260,7 +261,9 @@ test.describe('errands from home in the room (ft_Y_17)', () => {
     await letGameRun(page, 5, 200);
     await page.screenshot({ path: 'test-results/errands-desk-busy.png' });
     await clickDesk(page);
-    await expect.poll(async () => (await desk()).closeUp).toMatchObject({ open: [{ state: 'ticked' }, { state: 'open' }], finished: 1, errandCoins: 2 });
+    // the coins are in the backpack, not on the desk; with no list repeating, the clock has no dots
+    await expect.poll(async () => (await desk()).closeUp).toMatchObject({ open: [{ state: 'ticked' }, { state: 'open' }], marks: [] });
+    expect(await desk()).not.toHaveProperty('closeUp.errandCoins');
     await letGameRun(page, 5, 200);
     await page.screenshot({ path: 'test-results/errands-desk-close-up.png' });
     await page.keyboard.press('Escape');
@@ -395,6 +398,55 @@ test.describe('errands from home in the room (ft_Y_17)', () => {
     // back in the room the corner door asks before the player list, as always
     await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Back'));
     await expect.poll(leaveOpen).toBe(true);
+    expectNoErrors(errors);
+  });
+
+  test("ft_Y_17.AC30 ft_Y_17.AC31 a list set to repeat comes by telephone once its time has come, and the desk's clock marks it sent in the colour its errand has on the sheet", async ({ page }) => {
+    const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
+    await clickButton(page, 'profiles', 0);
+    await waitForScene(page, 'profile');
+    const ringing = () => page.evaluate(() => (window.__game.scene.getScene('profile') as unknown as { errandRinging: boolean }).errandRinging);
+    const desk = () => page.evaluate(() => (window.__game.scene.getScene('profile') as unknown as { deskShown: { board: boolean; closeUp: { marks: { minute: number; done: boolean }[] } | null } }).deskShown);
+    // the parent's page sets a list for this player every day, its time half an hour ago (or midnight): due at once
+    const set = (on: boolean) => page.evaluate(async (on) => {
+      const { teacher, profiles, flags } = window.__game.registry.get('context');
+      const player = profiles.profile.id as string;
+      const now = new Date((flags.sky.now as number | null) ?? Date.now());
+      const at = Math.max(0, now.getHours() * 60 + now.getMinutes() - 30);
+      const done = await teacher.home.change((book: Book) => ({ ok: true, book: {
+        ...book, players: [...book.players.filter((p) => p.id !== player).slice(-8), { id: player, name: 'A' }],
+        lists: book.lists.filter((l) => l.player !== player),
+        schedules: [...(book.schedules ?? []).filter((r) => r.player !== player), ...(on ? [{ id: `s-${Date.now().toString(16)}`, player, errands: [{ words: 'Make the bed' }], carrier: { kind: 'kiur' }, prize: { kind: 'none' }, at, days: [0, 1, 2, 3, 4, 5, 6], colour: 2 }] : [])],
+      } }));
+      if (!done.ok) throw new Error(`the book was not written: ${done.why}`);
+      return at;
+    }, on);
+    const lists = () => page.evaluate(async () => {
+      const { teacher, profiles } = window.__game.registry.get('context');
+      const read = await teacher.home.readBook();
+      return read.ok ? (read.book as Book).lists.filter((l) => l.player === profiles.profile.id).map((l) => l.state) : null;
+    });
+    await set(false);
+    const at = await set(true);
+    // the room sends it once and the telephone rings for it
+    await expect.poll(ringing, { timeout: 15_000 }).toBe(true);
+    expect(await lists()).toEqual(['sent']);
+    const talking = () => page.evaluate(() => (window.__game.scene.getScene('profile') as unknown as { talkState: unknown }).talkState !== null);
+    for (let i = 0; i < 10 && (await talking()); i++) await page.keyboard.press('Space');
+    await clickButton(page, 'profile', await sceneButton(page, 'profile', 'The telephone rings: a call from home'));
+    // answered, the desk opens with the clock: today's list, sent, is a green dot at its time
+    await expect.poll(async () => (await desk()).closeUp?.marks).toEqual([{ minute: at, done: true, colour: 2 }]);
+    // the errand it brought has the list's colour beside it on the sheet, as the clock's dot has
+    const named = (name: string) => page.evaluate((name) => (window.__game.scene.getScene('profile') as unknown as { root: { getByName(n: string): unknown } }).root.getByName(name) !== null, name);
+    await expect.poll(() => named('errandColour:e1:2')).toBe(true);
+    expect(await named('desk:colour:0:2')).toBe(true);
+    await page.keyboard.press('Escape');
+    await letGameRun(page, 5, 200);
+    await page.screenshot({ path: 'test-results/errands-desk-clock.png' });
+    // read again and again, it is not sent twice the same day
+    await letGameRun(page, 40, 200);
+    expect(await lists()).toEqual(['delivered']);
+    await set(false);
     expectNoErrors(errors);
   });
 

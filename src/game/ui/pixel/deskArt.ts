@@ -10,7 +10,7 @@ import { rectRight, type Rect } from '../../../core/layout/rect';
 import { createBitmap, type Bitmap } from './bitmap';
 import { fbm, hash2, noise2 } from './paint/noise';
 import { notebookTone } from './notebookArt';
-import { C } from './palette';
+import { C, REPEAT_PAINT } from './palette';
 
 /** Fine pixels per layout cell. */
 const F = 2;
@@ -563,16 +563,29 @@ function clockStand(b: Brush, r: Rect): void {
   }
 }
 
-/** A repeating errand's mark on the clock: its minute of the day, and whether it was sent today. */
+/** A repeating errand's mark on the clock: its minute of the day, whether it was sent today, and its colour (`REPEAT_PAINT`). */
 export interface DialMark {
   readonly minute: number;
   readonly done: boolean;
+  readonly colour: number;
+}
+
+/** The dot of a repeating list's colour by each errand it brought (ft_Y_17.AC31), `size` fine pixels across: as on the clock. */
+export function repeatDot(colour: number, size = 8): Bitmap {
+  const out = createBitmap(size, size);
+  const [light, dark] = REPEAT_PAINT[colour] ?? REPEAT_PAINT[0]!;
+  const c = (size - 1) / 2;
+  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+    const r = Math.hypot(x - c, y - c);
+    if (r <= size / 2) out.pixels[y * size + x] = r > size / 2 - 1.2 ? dark : light;
+  }
+  return out;
 }
 
 /**
  * The clock standing on the desk (ft_Y_17.AC31), `size` fine pixels across: a brass rim round a cream face, twelve ticks (the
- * quarters long), the hands at `minute` of the day, and a dot on the tick ring at each repeating errand's time: red while it
- * is to come, green once sent. The numbers 12, 3, 6 and 9 the scene writes over it (no text in art).
+ * quarters long), the hands at `minute` of the day, and a mark on the tick ring at each repeating errand's time in its list's
+ * colour: a ring while it is to come, a full dot once sent. The numbers 12, 3, 6 and 9 the scene writes over it (no text in art).
  */
 export function clockFace(size: number, minute: number, marks: readonly DialMark[]): Bitmap {
   const out = createBitmap(size, size);
@@ -600,9 +613,12 @@ export function clockFace(size: number, minute: number, marks: readonly DialMark
   // the day's repeating errands, each on the ring at its time: red to come, green once sent
   for (const m of marks) {
     const p = at((m.minute % 720) / 720, ring - 2);
-    dot(p, 5, m.done ? C.leafDark : C.redDark);
-    dot(p, 3.8, m.done ? C.leaf : C.red);
-    b.put(Math.round(p.x - 1.5), Math.round(p.y - 1.5), m.done ? C.leafLight : C.redLight);
+    // in the list's own colour, as the dots by its errands are; a shape tells the rest: a list to come is a ring, open in the
+    // middle, a sent one a full dot
+    const [light, dark] = REPEAT_PAINT[m.colour] ?? REPEAT_PAINT[0]!;
+    dot(p, 5.5, dark);
+    dot(p, 4.3, light);
+    if (!m.done) { dot(p, 2.4, dark); dot(p, 1.6, C.cream); }
   }
   // the hands: the hour hand short and thick, the minute hand long and thin, and the brass pin over them
   line((minute % 720) / 720, -3, ring * 0.55, 3.4, C.ink);

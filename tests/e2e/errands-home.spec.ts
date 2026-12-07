@@ -478,7 +478,7 @@ test.describe('the errand manager of a power user (ft_Y_17, ft_Y_20)', () => {
     await parent.close();
     expectNoErrors(errors);
   });
-  test('ft_Y_17.AC21 ft_Y_17.AC22 ft_Y_17.AC23 ft_Y_17.AC24 on the parent\'s page: pictures without words, more errands for the open list, steps and who may tick', async ({ page, context }) => {
+  test("ft_Y_17.AC21 ft_Y_17.AC22 ft_Y_17.AC23 ft_Y_17.AC24 ft_Y_17.AC30 on the parent's page: pictures without words, more errands for the open list, steps and who may tick, lists that repeat", async ({ page, context }) => {
     const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
     await openErrands(page);
     await expect.poll(() => words(page)).toContain('Turn');
@@ -488,10 +488,13 @@ test.describe('the errand manager of a power user (ft_Y_17, ft_Y_20)', () => {
     const shown = await page.evaluate(() => window.__game.scene.getScene('teacherHome').shown);
     const player = 'e2e-steps';
     await page.evaluate(async (player) => {
-      type Book = { players: { id: string }[]; lists: { player: string }[]; offers?: { player: string }[] };
-      // the test server's file outlives a run: this player's lists and offers of an earlier run go
+      type Book = { players: { id: string }[]; lists: { player: string }[]; offers?: { player: string }[]; schedules?: { player: string }[] };
+      // the test server's file outlives a run: this player's lists, offers and repeating lists of an earlier run go
       await window.__game.registry.get('context').teacher.home.change((book: Book) => ({
-        ok: true, book: { ...book, players: [...book.players.filter((p) => p.id !== player).slice(-8), { id: player, name: 'Yen' }], lists: book.lists.filter((l) => l.player !== player), offers: (book.offers ?? []).filter((o) => o.player !== player) },
+        ok: true, book: {
+          ...book, players: [...book.players.filter((p) => p.id !== player).slice(-8), { id: player, name: 'Yen' }], lists: book.lists.filter((l) => l.player !== player),
+          offers: (book.offers ?? []).filter((o) => o.player !== player), schedules: (book.schedules ?? []).filter((r) => r.player !== player),
+        },
       }));
     }, player);
     const list = () => page.evaluate(async (player) => {
@@ -562,6 +565,26 @@ test.describe('the errand manager of a power user (ft_Y_17, ft_Y_20)', () => {
     await parent.getByRole('button', { name: 'Take back' }).first().click();
     await parent.getByRole('button', { name: 'Yes' }).click();
     await expect.poll(offers).toEqual([]);
+    // ft_Y_17.AC30: a list that repeats at a time on chosen weekdays, previewed first, then stopped (asked first)
+    await parent.getByRole('button', { name: '+ New repeating list' }).click();
+    await parent.getByLabel('A few words').fill('Water the plants');
+    await parent.getByLabel('Time').fill('18:30');
+    await parent.getByRole('button', { name: 'Sa', exact: true }).click();
+    await parent.getByRole('button', { name: 'Su', exact: true }).click();
+    await parent.screenshot({ path: 'test-results/errands-phone-repeat-form.png', fullPage: true });
+    await parent.getByRole('button', { name: 'Preview' }).click();
+    await expect(parent.getByText('⏰ 18:30 · Mo Tu We Th Fr')).toBeVisible();
+    await parent.screenshot({ path: 'test-results/errands-phone-repeat-preview.png', fullPage: true });
+    await parent.getByRole('button', { name: 'Repeat it' }).click();
+    const repeating = () => page.evaluate(async (player) => {
+      const read = await window.__game.registry.get('context').teacher.home.readBook();
+      return read.ok ? (read.book as { schedules?: { player: string }[] }).schedules?.filter((r) => r.player === player) ?? [] : null;
+    }, player);
+    await expect.poll(repeating).toEqual([{ id: expect.any(String), player, errands: [{ words: 'Water the plants' }], carrier: { kind: 'kiur' }, prize: { kind: 'game-coins', count: 3 }, at: 18 * 60 + 30, days: [0, 1, 2, 3, 4], colour: 0, by: { owner: expect.any(String), name: expect.any(String) } }]);
+    await parent.screenshot({ path: 'test-results/errands-phone-repeats.png', fullPage: true });
+    await parent.getByRole('button', { name: 'Stop', exact: true }).click();
+    await parent.getByRole('button', { name: 'Yes' }).click();
+    await expect.poll(repeating).toEqual([]);
     await parent.close();
     await clickButton(page, 'teacherHome', await sceneButton(page, 'teacherHome', 'Turn off'));
     await expect.poll(() => words(page)).toContain('Helper off');

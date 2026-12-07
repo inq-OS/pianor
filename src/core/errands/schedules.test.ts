@@ -21,7 +21,7 @@ const ids = () => {
 describe('errands that repeat (ft_Y_17.AC30)', () => {
   it('ft_Y_17.AC30 the parent sets a repeating errand for a player at a time on chosen weekdays, changes it and takes it off', () => {
     let book = ok(setSchedule(base, bed));
-    expect(book.schedules).toEqual([bed]);
+    expect(book.schedules).toEqual([{ ...bed, colour: 0 }]);
     book = ok(setSchedule(book, { ...bed, at: 9 * 60 }));
     expect(book.schedules.map((s) => s.at)).toEqual([540]);
     expect(setSchedule(base, { ...bed, player: 'nobody' }).ok).toBe(false);
@@ -30,7 +30,7 @@ describe('errands that repeat (ft_Y_17.AC30)', () => {
     expect(ok(removeSchedule(book, 's1')).schedules).toEqual([]);
   });
 
-  it('ft_Y_17.AC30 a schedule is due once on its day from its time on; not on another weekday, not before its time, not twice', () => {
+  it('ft_Y_17.AC30 a schedule is due once on its day from its time on, not on another weekday, not before its time, not twice', () => {
     const book = ok(setSchedule(base, bed));
     expect(dueSchedules(book, at(MONDAY, 479))).toEqual([]);
     expect(dueSchedules(book, at(MONDAY, 480)).map((s) => s.id)).toEqual(['s1']);
@@ -61,15 +61,29 @@ describe('errands that repeat (ft_Y_17.AC30)', () => {
 });
 
 describe('the clock on the desk (ft_Y_17.AC31)', () => {
-  it('ft_Y_17.AC31 the clock marks the player\'s repeating errands of today from an hour ago to eleven hours ahead, done or still to come', () => {
+  it("ft_Y_17.AC31 the clock marks the player's repeating errands of today from an hour ago to eleven hours ahead, done or still to come", () => {
     const evening = { ...bed, id: 's2', at: 19 * 60, days: [0] };
     const tomorrow = { ...bed, id: 's3', at: 7 * 60, days: [1] };
     const other = { ...bed, id: 's4', player: 'p2', at: 17 * 60 };
     let book = [bed, evening, tomorrow, other].reduce((b, s) => ok(setSchedule(b, s)), base);
     book = ok(applySchedules(book, at(MONDAY, 9 * 60), ids()));
     // in the afternoon the dial shows an hour back to eleven ahead: the evening's is to come; the morning's is gone from it, and tomorrow's is not today's
-    expect(clockMarks(book, 'p1', MONDAY)).toEqual([{ minute: 19 * 60, done: false }]);
+    expect(clockMarks(book, 'p1', MONDAY)).toEqual([{ minute: 19 * 60, done: false, colour: 1 }]);
     // an hour after the morning's, the dial shows it, sent, as done
-    expect(clockMarks(book, 'p1', at(MONDAY, 9 * 60))).toEqual([{ minute: 8 * 60, done: true }, { minute: 19 * 60, done: false }]);
+    expect(clockMarks(book, 'p1', at(MONDAY, 9 * 60))).toEqual([{ minute: 8 * 60, done: true, colour: 0 }, { minute: 19 * 60, done: false, colour: 1 }]);
+  });
+
+  it("ft_Y_17.AC31 each repeating list of a player has a colour of its own, kept when it changes, and the errands it brings carry it", () => {
+    const evening = { ...bed, id: 's2', at: 19 * 60, days: [0] };
+    const other = { ...bed, id: 's3', player: 'p2' };
+    let book = [bed, evening, other].reduce((b, s) => ok(setSchedule(b, s)), base);
+    expect(book.schedules.map((s) => [s.id, s.colour])).toEqual([['s1', 0], ['s2', 1], ['s3', 0]]);
+    // changed, it keeps its colour; taken off, its colour is free for the next
+    book = ok(setSchedule(book, { ...evening, at: 20 * 60 }));
+    expect(book.schedules.find((s) => s.id === 's2')?.colour).toBe(1);
+    book = ok(setSchedule(ok(removeSchedule(book, 's1')), { ...bed, id: 's4' }));
+    expect(book.schedules.find((s) => s.id === 's4')?.colour).toBe(0);
+    book = ok(applySchedules(book, at(MONDAY, 21 * 60), ids()));
+    expect(openListOf(book, 'p1')!.errands.map((e) => e.colour)).toEqual([1, 0]);
   });
 });

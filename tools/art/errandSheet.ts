@@ -177,7 +177,7 @@ function boardMock(): Canvas {
     centred(cell.box, tickBox(row[2]));
   });
   // the clock at a quarter past four, a repeating list sent at three and one to come at six (its numbers the game writes)
-  centred(l.clock, clockFace(l.clock.w * 2, 16 * 60 + 15, [{ minute: 15 * 60, done: true }, { minute: 18 * 60, done: false }]));
+  centred(l.clock, clockFace(l.clock.w * 2, 16 * 60 + 15, [{ minute: 15 * 60, done: true, colour: 0 }, { minute: 18 * 60, done: false, colour: 1 }]));
   const hub = { x: l.clock.x + l.clock.w / 2, y: l.clock.y + l.clock.h / 2 }, reach = l.clock.w / 2 - 12;
   ['12', '3', '6', '9'].forEach((n, k) => {
     const x = hub.x + Math.sin((k * Math.PI) / 2) * reach, y = hub.y - Math.cos((k * Math.PI) / 2) * reach;

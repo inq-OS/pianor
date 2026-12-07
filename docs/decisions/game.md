@@ -548,3 +548,11 @@ Check: `src/core/errands/deskAndOwners.test.ts` "ft_Y_17.AC27 a phone with the c
 By default an errand that comes during a tug waits and the telephone rings when the tug ends, and one that comes while the student is on practice, a trainer or a lesson rings in the room on their return (AX-0: play is not broken). A parent may turn Ring even while playing on for a player, from the phone or the desk; a new errand then rings at once, heard through the silence that keeps other effects quiet during play.
 
 Check: `src/core/errands/ringOverPlay.test.ts` "ft_Y_17.AC29 by default a new errand never rings while the student plays and waits for the room"; `src/game/errandsOverPlay.test.ts` "ft_Y_17.AC29 a new errand rings once over play when the parent let it, heard though the student plays"; `tests/e2e/errands-room.spec.ts` "ft_Y_17.AC29 an errand that comes during a tug with Kiur waits, and the telephone rings once the tug is over"
+
+## d347
+
+**Errand lists can repeat at a time on chosen weekdays, and the desk shows the day's on a clock; the coins and prizes live only in the backpack.** Features: ft_Y_17.
+
+A parent sets a repeating list for a player (errands, carrier, prize, a time, weekdays) on the phone or the desk; from its time on that day the game sends it once, or adds its errands to the open list. The desk's close-up shows a clock in the place of the counts, with a mark at each of the day's repeating lists in that list's own colour, a ring to come and a full dot sent, and each errand the list brings has a dot of the same colour by it; coins, errand coins and tokens are shown only in the backpack, where they were already.
+
+Check: `src/core/errands/schedules.test.ts` "ft_Y_17.AC30 a schedule is due once on its day from its time on, not on another weekday, not before its time, not twice"; `src/core/errands/schedules.test.ts` "ft_Y_17.AC31 the clock marks the player's repeating errands of today from an hour ago to eleven hours ahead, done or still to come"

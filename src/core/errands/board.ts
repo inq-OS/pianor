@@ -55,7 +55,7 @@ export function boardNotices(
 
 export interface StudentBoard extends BoardPlay {
   /** The open list's errands as boxes (its picture and its state; a snippet with its goal and where it stands, ft_Y_21), or null when no list lies on the desk. */
-  readonly open: readonly { readonly picture?: string; readonly state: ErrandState; readonly snippet?: Snippet; readonly progress?: SnippetProgress }[] | null;
+  readonly open: readonly { readonly picture?: string; readonly state: ErrandState; readonly snippet?: Snippet; readonly progress?: SnippetProgress; readonly colour?: number }[] | null;
   /** The player's repeating errands of the day on the clock's dial, around now (`clockMarks`). */
   readonly marks: readonly ClockMark[];
 }
@@ -70,7 +70,7 @@ export function studentBoard(book: ErrandBook, player: string, play: BoardPlay):
   if (!boardOn(book, player)) return null;
   const list = openListOf(book, player);
   return {
-    open: list && list.state !== 'sent' ? list.errands.map((e) => ({ ...(e.picture ? { picture: e.picture } : {}), state: e.state, ...(e.snippet && e.progress ? { snippet: e.snippet, progress: e.progress } : {}) })) : null,
+    open: list && list.state !== 'sent' ? list.errands.map((e) => ({ ...(e.picture ? { picture: e.picture } : {}), state: e.state, ...(e.snippet && e.progress ? { snippet: e.snippet, progress: e.progress } : {}), ...(e.colour !== undefined ? { colour: e.colour } : {}) })) : null,
     marks: clockMarks(book, player, play.clock),
     ...play,
   };

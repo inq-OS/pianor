@@ -43,7 +43,7 @@ import { errandCues } from '../core/sound/effects';
 import { boardNotices, boardOn, studentBoard, type StudentBoard } from '../core/errands/board';
 import { applySchedules, dueSchedules, repeatId, todayOf } from '../core/errands/schedules';
 import { clipToWidth } from '../core/text/clip';
-import { clockFace, dayMark, deskCloseUpPicture } from './ui/pixel/deskArt';
+import { clockFace, dayMark, deskCloseUpPicture, repeatDot } from './ui/pixel/deskArt';
 import { deskBoardLayout, NOTICES, type DeskBoardLayout } from '../core/layout/deskBoard';
 import { weekWanted, withWeek } from '../core/errands/week';
 import { waitingAsks, withPieceChoices } from '../core/errands/lessons';
@@ -1473,9 +1473,10 @@ export class ProfileDashboardScene extends PixelScene {
       centred(cell.picture, e.picture === 'snippet' ? snippetPicture() : (ERRAND_PICTURES[e.picture as ErrandId] ?? ERRAND_PICTURES.other)(), `desk:errand:${i}`);
       if (e.snippet && e.progress) this.deskGoal(e.snippet, e.progress, cell.goal, i);
       centred(cell.box, paintedTickBox(state[e.state] ?? 'open'), `desk:box:${i}:${e.state}`);
+      if (e.colour !== undefined) this.fineImage((cell.picture.x - 5) * ART_DETAIL, (cell.picture.y + 4) * ART_DETAIL, repeatDot(e.colour)).setName(`desk:colour:${i}:${e.colour}`);
     });
     // the clock with the day's repeating errands on its dial (ft_Y_17.AC31), its quarters numbered; the level beside it
-    centred(l.clock, clockFace(l.clock.w * ART_DETAIL, board.clock.minute, board.marks), `desk:clock:${board.marks.map((m) => `${m.minute}${m.done ? '+' : '-'}`).join(',')}`);
+    centred(l.clock, clockFace(l.clock.w * ART_DETAIL, board.clock.minute, board.marks), `desk:clock:${board.marks.map((m) => `${m.minute}${m.done ? '+' : '-'}${m.colour}`).join(',')}`);
     const hub = { x: l.clock.x + l.clock.w / 2, y: l.clock.y + l.clock.h / 2 }, reach = l.clock.w / 2 - 12;
     ['12', '3', '6', '9'].forEach((n, k) => {
       const x = hub.x + Math.sin((k * Math.PI) / 2) * reach, y = hub.y - Math.cos((k * Math.PI) / 2) * reach;
@@ -1623,6 +1624,8 @@ export class ProfileDashboardScene extends PixelScene {
         this.label(indent + 6, top + 3, words, C.ink, { maxWidth: room - 6, shadow: false });
         return [this.tickRow(list.id, e.id, step.id, step, words, indent, top, x + w - SHEET.pad - indent)];
       }
+      // an errand of a repeating list has its list's colour in the margin, as its mark on the desk's clock (ft_Y_17.AC31)
+      if (e.colour !== undefined) this.fineImage((x + 1) * ART_DETAIL, (top + 4) * ART_DETAIL, repeatDot(e.colour)).setName(`errandColour:${e.id}:${e.colour}`);
       // its painted picture in the picture's cell (24 fine pixels in 26), or the cell left empty: a picture is attached or not
       if (e.picture) {
         const picture = e.picture === 'snippet' ? snippetPicture() : (ERRAND_PICTURES[e.picture] ?? ERRAND_PICTURES.other)();

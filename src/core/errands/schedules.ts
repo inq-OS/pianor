@@ -6,7 +6,7 @@
  * AX-3 provisional: a day the game was not running is not made up; a full open list takes none that time; the dial shows
  * from an hour ago to eleven hours ahead (TODO(R3) in ft_Y_17).
  */
-import { addErrands, done, openListOf, refuse, scheduleSchema, sendList, MAX_ERRANDS, type ErrandBook, type Schedule, type Step } from './errands';
+import { addErrands, done, openListOf, refuse, scheduleSchema, sendList, MAX_ERRANDS, REPEAT_COLOURS, type ErrandBook, type Schedule, type Step } from './errands';
 
 /** The laptop's day as the schedules read it: its date (`YYYY-MM-DD`), weekday (0 Monday) and minute after midnight. */
 export interface Today {
@@ -31,7 +31,10 @@ export function repeatId(now = Date.now()): () => string {
   return () => `rep-${now.toString(36)}-${n++}`;
 }
 
-/** The parent sets a repeating errand list, or changes one (by its id; it keeps when it was last sent and who set it). */
+/**
+ * The parent sets a repeating errand list, or changes one (by its id; it keeps when it was last sent, who set it and its
+ * colour). A new one takes the colour the player's other repeating lists use least, the first of them on a tie.
+ */
 export function setSchedule(book: ErrandBook, schedule: Schedule): Step {
   const parsed = scheduleSchema.safeParse(schedule);
   if (!parsed.success) return refuse('bad-value');
@@ -39,7 +42,9 @@ export function setSchedule(book: ErrandBook, schedule: Schedule): Step {
   const was = book.schedules.find((s) => s.id === schedule.id);
   const others = book.schedules.filter((s) => s !== was);
   if (others.length >= 32) return refuse('full');
-  const kept = { ...parsed.data, ...(was?.last ? { last: was.last } : {}), ...(was?.by ? { by: was.by } : {}) };
+  const used = (c: number) => others.filter((s) => s.player === schedule.player && s.colour === c).length;
+  const colour = was?.colour ?? Array.from({ length: REPEAT_COLOURS }, (_, c) => c).reduce((best, c) => (used(c) < used(best) ? c : best), 0);
+  const kept = { ...parsed.data, ...(was?.last ? { last: was.last } : {}), ...(was?.by ? { by: was.by } : {}), colour };
   return done({ ...book, schedules: [...others, kept] });
 }
 
@@ -61,7 +66,7 @@ export function dueSchedules(book: ErrandBook, today: Today): Schedule[] {
 export function applySchedules(book: ErrandBook, today: Today, newId: () => string): Step {
   let next = book;
   for (const s of dueSchedules(book, today)) {
-    const errands = s.errands.map((e) => (s.by ? { ...e, by: s.by } : e));
+    const errands = s.errands.map((e) => ({ ...e, ...(s.by ? { by: s.by } : {}), colour: s.colour ?? 0 }));
     const open = openListOf(next, s.player);
     const step = !open
       ? sendList(next, { id: newId(), player: s.player, carrier: s.carrier, prize: s.prize, errands })
@@ -72,16 +77,17 @@ export function applySchedules(book: ErrandBook, today: Today, newId: () => stri
   return done(next);
 }
 
-/** A mark on the desk's clock: a repeating errand's minute of the day, and whether it was sent today. */
+/** A mark on the desk's clock: a repeating errand's minute of the day, whether it was sent today, and its colour. */
 export interface ClockMark {
   readonly minute: number;
   readonly done: boolean;
+  readonly colour: number;
 }
 
 /** The player's repeating errands of today on the dial, from an hour ago to eleven hours ahead, in time order. */
 export function clockMarks(book: ErrandBook, player: string, today: Today): ClockMark[] {
   return book.schedules
     .filter((s) => s.player === player && s.days.includes(today.weekday) && s.at >= today.minute - 60 && s.at < today.minute + 11 * 60)
-    .map((s) => ({ minute: s.at, done: s.last === today.day }))
+    .map((s) => ({ minute: s.at, done: s.last === today.day, colour: s.colour ?? 0 }))
     .sort((a, b) => a.minute - b.minute);
 }

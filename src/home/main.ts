@@ -477,6 +477,7 @@ function openList(book: ErrandBook, list: ErrandList): HTMLElement {
       return h('div', { class: tag ? 'item theirs' : 'item' },
         h('div', { class: 'errand' },
           box(shown, pending !== null && pending.kind !== 'rule'),
+          e.colour !== undefined && swatch(e.colour),
           e.picture ? pic(e.picture) : null,
           h('span', { class: 'words' }, e.words),
           tag,
@@ -861,6 +862,11 @@ function offersSection(book: ErrandBook, player: string): HTMLElement {
     }));
 }
 
+/** A repeating list's colour (ft_Y_17.AC31), as the student sees it on the desk's clock and by the errands it brings. */
+function swatch(colour: number): HTMLElement {
+  return h('span', { class: `swatch c${colour}`, 'aria-hidden': 'true' });
+}
+
 /** hh:mm of a minute of the day. */
 function hhmm(minute: number): string {
   return `${String(Math.floor(minute / 60)).padStart(2, '0')}:${String(minute % 60).padStart(2, '0')}`;
@@ -943,7 +949,7 @@ function repeatSection(book: ErrandBook, player: string): HTMLElement {
       const asking = state.pending?.kind === 'unrepeat' && state.pending.saved === s.id;
       const tag = theirs(s.by);
       return h('div', { class: tag ? 'card theirs' : 'card' },
-        h('div', { class: 'row' }, h('span', { class: 'grow what' }, `⏰ ${hhmm(s.at)} · ${daysText(s.days)}`), pic(s.carrier.kind === 'kiur' ? 'kiur' : s.carrier.id), pic(prizePicture(s.prize)), tag,
+        h('div', { class: 'row' }, s.colour !== undefined && swatch(s.colour), h('span', { class: 'grow what' }, `⏰ ${hhmm(s.at)} · ${daysText(s.days)}`), pic(s.carrier.kind === 'kiur' ? 'kiur' : s.carrier.id), pic(prizePicture(s.prize)), tag,
           s.last === today && h('span', { class: 'done' }, t('home.repeat.sentToday'))),
         h('p', { class: 'note' }, s.errands.map((e) => e.words).join(' · ')),
         !asking && h('div', { class: 'bar' },
@@ -1216,6 +1222,21 @@ function views(): HTMLElement {
   }, t(view === 'lessons' ? 'home.view.lessons' : 'home.view.errands'))));
 }
 
+/** A player's errands on the page: their list (or the form of one), cash-ins, repeating lists, deliverers and ringing. */
+function errandParts(book: ErrandBook, player: string): Child[] {
+  // a repeating list being written is the page's one task: the rest comes back with Cancel or the save
+  if (state.repeat) return [repeatSection(book, player)];
+  const list = openListOf(book, player);
+  // the list being changed was closed meanwhile (taken back elsewhere, or its last errand confirmed and its prize given)
+  const open = state.draft?.editing ?? state.draft?.adding;
+  if (open && open !== list?.id) state.draft = null;
+  const first = list && state.draft && (state.draft.editing ?? state.draft.adding) === list.id ? (state.draft.previewing ? draftPreview(book, state.draft, list) : draftForm(book, state.draft, list))
+    : list ? openList(book, list)
+    : state.draft && !state.draft.editing && !state.draft.adding ? (state.draft.previewing ? draftPreview(book, state.draft) : draftForm(book, state.draft))
+    : h('div', { class: 'bar' }, h('button', { class: 'primary', onclick: () => { state.draft = newDraft(); render(); } }, `+ ${t('home.new')}`));
+  return [first, cashIns(book, player), repeatSection(book, player), offersSection(book, player), ringSection(book, player)];
+}
+
 function render(): void {
   const page = document.getElementById('page')!;
   const parts: Child[] = [h('h1', {}, t('home.page')), trouble()];
@@ -1238,16 +1259,7 @@ function render(): void {
     } else {
       if (!player) parts.push(h('p', { class: 'note' }, t('home.noPlayers')));
       else {
-        parts.push(recordMissing(), recordWarning(book, player));
-        const list = openListOf(book, player);
-        // the list being changed was closed meanwhile (taken back elsewhere, or its last errand confirmed and its prize given)
-        const open = state.draft?.editing ?? state.draft?.adding;
-        if (open && open !== list?.id) state.draft = null;
-        if (list && state.draft && (state.draft.editing ?? state.draft.adding) === list.id) parts.push(state.draft.previewing ? draftPreview(book, state.draft, list) : draftForm(book, state.draft, list));
-        else if (list) parts.push(openList(book, list));
-        else if (state.draft && !state.draft.editing && !state.draft.adding) parts.push(state.draft.previewing ? draftPreview(book, state.draft) : draftForm(book, state.draft));
-        else parts.push(h('div', { class: 'bar' }, h('button', { class: 'primary', onclick: () => { state.draft = newDraft(); render(); } }, `+ ${t('home.new')}`)));
-        parts.push(cashIns(book, player), repeatSection(book, player), offersSection(book, player), ringSection(book, player));
+        parts.push(recordMissing(), recordWarning(book, player), ...errandParts(book, player));
       }
       // the rarely changed coin value last
       parts.push(coinValue(book), shareSection(book));
