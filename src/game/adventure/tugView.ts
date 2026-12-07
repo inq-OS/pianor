@@ -493,8 +493,8 @@ export class TugView {
   }
 
   /**
-   * The turn strip along the board's top: a cell for each phrase of this pass, the student's a hand and the character's
-   * a head, the ones played dimmed and the one being played now filled and bobbing, so the student sees whose bars
+   * The turn strip along the board's top: a block for each phrase of this pass, the character's in a lane above the student's,
+   * each in its player's colour, the ones played dimmed and the one being played now filled and bobbing, so the student sees whose bars
    * come next (no words, d312). A finished tug has all played.
    */
   private drawTurns(top: number): void {
@@ -505,9 +505,10 @@ export class TugView {
     const current = outcome === undefined ? turn - pass * perPass : turns.length;
     const of = { character: this.character.id };
     for (const [i, cell] of turnStrip(area.w, turns.map((x) => x.who), current).entries()) {
-      const image = this.add(new PixelImage(this.scene, cell.x, top + TUG.stripY, tugStripCell(cell.who === 'student' ? 'student' : of, cell.state, cell.w)).setName(`tugTurn-${cell.who}-${cell.state}-${i}`));
+      // two lanes: the character's blocks above, the student's below
+      const y = top + TUG.stripY + (cell.who === 'student' ? TUG.stripLane + 1 : 0);
+      const image = this.add(new PixelImage(this.scene, cell.x, y, tugStripCell(cell.who === 'student' ? 'student' : of, cell.state, cell.w)).setName(`tugTurn-${cell.who}-${cell.state}-${i}`));
       if (cell.state !== 'now') continue;
-      const y = top + TUG.stripY;
       this.movers.push((ms) => image.setY(y + turnNoteBob(ms)));
     }
   }

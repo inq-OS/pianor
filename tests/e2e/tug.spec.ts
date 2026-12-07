@@ -384,7 +384,7 @@ const turnCells = (page: Page) => page.evaluate((k) => {
   return found.sort((a, b) => a.x - b.x).map((c) => c.name);
 }, knoll);
 
-test('ft_1_21.AC7 the turn strip shows whose phrase is whose: the character\'s head and the student\'s hand, the turn now lit, the played ones dimmed', async ({ page }) => {
+test('ft_1_21.AC7 the turn strip shows whose phrase is whose: the character\'s blocks in one lane and the student\'s in another, the turn now lit, the played ones dimmed', async ({ page }) => {
   await openTug(page);
   // Both Hands at level 1: two phrases, the character's first
   await expect.poll(() => turnCells(page)).toEqual(['character-now', 'student-coming']);

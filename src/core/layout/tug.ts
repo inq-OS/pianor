@@ -32,14 +32,13 @@ export const TUG = {
   chalkLong: 6,
   /** The note that bobs over the token whose turn it is: its foot this far over the token's top. */
   noteOver: 3,
-  /** The turn strip along the board's top (the bars of the pass, whose each is): its top, its cells' height, the gap between cells. */
+  /** The turn strip along the board's top: two lanes, the character's above the student's, a block in a lane for each phrase the player plays. */
   stripY: 4,
-  stripH: 13,
+  stripLane: 7,
   stripGap: 2,
-  /** The widest a cell grows, and the least it shrinks to (a cell of fewer cells wide than `stripSymbol` shows no symbol). */
+  /** The widest a block grows, and the least it shrinks to. */
   stripCellMax: 24,
-  stripCellMin: 6,
-  stripSymbol: 12,
+  stripCellMin: 4,
   /** The strip keeps this far from the tokens' bobbing notes, each side. */
   stripMargin: 3,
 } as const;

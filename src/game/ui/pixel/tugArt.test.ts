@@ -63,21 +63,16 @@ describe('the tug\'s look (ft_1_21.AC7, CT-P6)', () => {
     expect(at(note, 0, 0)).toBe(0);
   });
 
-  it('ft_1_21.AC7 a strip cell shows its player by colour and mark: the student\'s hand, a character\'s head, the one now filled', () => {
+  it('ft_1_21.AC7 a strip block is in its player\'s colour: the one now filled, one coming outlined, one played dim', () => {
     const w = 20;
-    for (const state of ['coming', 'now', 'played'] as const) {
-      const hand = tugStripCell('student', state, w), head = tugStripCell({ character: 'puuvaim' }, state, w);
-      expect([hand.width, hand.height]).toEqual([w, TUG.stripH]);
-      expect(hand.pixels).not.toEqual(head.pixels);
-    }
-    expect(at(tugStripCell('student', 'now', w), 3, 3)).toBe(talkColour('student'));
-    expect(at(tugStripCell({ character: 'puuvaim' }, 'now', w), 3, 3)).toBe(talkColour('character', 'puuvaim'));
-    expect(at(tugStripCell({ character: 'puuvaim' }, 'coming', w), 5, 0)).toBe(talkColour('character', 'puuvaim'));
-    expect(tugStripCell('student', 'played', w).pixels).not.toEqual(tugStripCell('student', 'coming', w).pixels);
-  });
-
-  it('a cell too narrow for a mark is its colour alone', () => {
-    const narrow = tugStripCell('student', 'coming', TUG.stripSymbol - 1);
-    expect(new Set(narrow.pixels)).toEqual(new Set([0, C.night, talkColour('student')]));
+    const student = (state: 'coming' | 'now' | 'played') => tugStripCell('student', state, w);
+    const puuvaim = (state: 'coming' | 'now' | 'played') => tugStripCell({ character: 'puuvaim' }, state, w);
+    expect([student('now').width, student('now').height]).toEqual([w, TUG.stripLane]);
+    expect(at(student('now'), 3, 3)).toBe(talkColour('student'));
+    expect(at(puuvaim('now'), 3, 3)).toBe(talkColour('character', 'puuvaim'));
+    expect(at(puuvaim('coming'), 5, 0)).toBe(talkColour('character', 'puuvaim'));
+    expect(at(puuvaim('coming'), 5, 3)).toBe(C.night);
+    expect(student('played').pixels).not.toEqual(student('coming').pixels);
+    expect(student('now').pixels).not.toEqual(puuvaim('now').pixels);
   });
 });
