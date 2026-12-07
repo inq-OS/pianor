@@ -14,6 +14,7 @@ import { CONTEXT_KEY, MIDI_CHANGED, type GameContext } from './game/context';
 import { STAFF_FONT } from './game/ui/staff/staffFont';
 import { PlaceSounds } from './game/placeSounds';
 import { SoundEffects } from './game/soundEffects';
+import { watchErrandsOverPlay } from './game/errandsOverPlay';
 import { isOpenOverlay } from './game/scenes';
 import { currentLook } from './game/ui/pixel/sky/skyLooks';
 import { createPowerUsers } from './io/admin/powerUsers';
@@ -207,6 +208,8 @@ async function startGame(): Promise<void> {
   });
   context.placeSounds = placeSounds;
   context.soundEffects = new SoundEffects(audio.piano, audio.clock, { volume: () => profiles.effectsVolume, quiet: () => placeSounds.quiet });
+  // a new errand rings away from the room only when the parent let it ring over play (ft_Y_17.AC29)
+  watchErrandsOverPlay(context, () => game.scene.isActive('profile'));
   game.events.once(Phaser.Core.Events.READY, () => {
     for (const scene of game.scene.scenes) {
       const key = scene.scene.key;

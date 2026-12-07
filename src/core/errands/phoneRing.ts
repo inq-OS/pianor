@@ -94,6 +94,14 @@ export function phoneCall(book: ErrandBook, player: string, door: readonly strin
 }
 
 /**
+ * Whether a new errand rings for `player` while they play (ft_Y_17.AC29): never, unless the parent let it
+ * (`ringOverPlay`); then as `phoneRings` says, with no first read (play began after the room had read the book).
+ */
+export function ringsOverPlay(before: ErrandBook, after: ErrandBook, player: string, door: readonly string[] = DOOR_CARRIERS): boolean {
+  return (after.ringOverPlay ?? []).includes(player) && phoneRings(before, after, player, door);
+}
+
+/**
  * Whether a new read of the errand book rings the telephone for `player`: a call by phone that was not there (a list, a line
  * or the prize), a list sent to them that was not there (a carrier at the door too), or an errand added to their open list.
  * On the visit's first read (`before` null) a call by phone, or a list still waiting at the door, counts as new, so what came

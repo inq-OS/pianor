@@ -540,3 +540,11 @@ Check: `src/core/progression/trainerReward.test.ts` "ft_0_17.AC13 pays 1 XP for 
 Errands here on the errand manager opens the parent's page on the game's own port, calling the game's server as the game does, so the laptop still holds no pairing key (SEC-11). A phone with the coin check may hand it to the desk (`desk` in the book), asked first with what it costs: anyone who can read the book on the laptop can then change coins unseen, which the maintainer accepted for the convenience (SEC-12); Unpair all drops it with the record. An errand or offer is stamped with the power user who wrote it, a change keeps the stamp, and the page shows another's with their name and a blue edge.
 
 Check: `src/core/errands/deskAndOwners.test.ts` "ft_Y_17.AC27 a phone with the coin check hands it to the desk, and takes it back"; `src/home/record.test.ts` "ft_Y_17.AC27 the desk signs with the check a phone handed it while the record holds under it, or starts the record with it"; `tests/e2e/errands-home.spec.ts` "ft_Y_17.AC27 ft_Y_17.AC28 the errand manager opens the parent's page at the desk, with coins once a phone lets it, and items another power user set show as theirs"
+
+## d346
+
+**A new errand never rings while the student plays, unless a parent turns on ringing over play for that player.** Features: ft_Y_17, ft_1_42.
+
+By default an errand that comes during a tug waits and the telephone rings when the tug ends, and one that comes while the student is on practice, a trainer or a lesson rings in the room on their return (AX-0: play is not broken). A parent may turn Ring even while playing on for a player, from the phone or the desk; a new errand then rings at once, heard through the silence that keeps other effects quiet during play.
+
+Check: `src/core/errands/ringOverPlay.test.ts` "ft_Y_17.AC29 by default a new errand never rings while the student plays and waits for the room"; `src/game/errandsOverPlay.test.ts` "ft_Y_17.AC29 a new errand rings once over play when the parent let it, heard though the student plays"; `tests/e2e/errands-room.spec.ts` "ft_Y_17.AC29 an errand that comes during a tug with Kiur waits, and the telephone rings once the tug is over"

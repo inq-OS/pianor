@@ -274,6 +274,8 @@ export class ProfileDashboardScene extends PixelScene {
   private errandRev = -1;
   /** The telephone ringing for a new errand (ft_Y_17.AC18): the timer that plays it, until its rings are done or it is pressed. */
   private errandRing: Phaser.Time.TimerEvent | null = null;
+  /** An errand came during a tug: the telephone rings once the tug is over (ft_Y_17.AC29). */
+  private ringHeld = false;
   /** The carriers that come to the door rather than calling on the telephone (ft_Y_17.AC19); a test may name its own. */
   private doorCarriers: readonly string[] = DOOR_CARRIERS;
   /** Back from the carrier's play (`RoomData.errand`), heard once the book is read; and the last one heard, so it is heard once. */
@@ -441,6 +443,7 @@ export class ProfileDashboardScene extends PixelScene {
     this.errandBook = null;
     this.errandRev = -1;
     this.errandRing = null;
+    this.ringHeld = false;
     this.carrierLine = null;
     this.carrierTimer = null;
     this.sheetOpen = false;
@@ -1027,7 +1030,12 @@ export class ProfileDashboardScene extends PixelScene {
       await this.hearErrandPlay(back, visit);
       return;
     }
-    if (ring) this.ringForErrand();
+    if (ring) {
+      // a new errand waits for the end of a tug, unless the parent let it ring over play (ft_Y_17.AC29)
+      const overPlay = (read.book.ringOverPlay ?? []).includes(contextOf(this).profiles.profile.id);
+      if (this.tug && !overPlay) this.ringHeld = true;
+      else this.ringForErrand(this.tug !== null);
+    }
     // ringing for nothing any more (the parent took the list back): it stops
     else if (this.errandRing && !this.phoneErrand() && !errandsInBackpack(read.book, contextOf(this).profiles.profile.id).list) this.stopErrandRing();
     else if (this.errandShown() !== before && !this.tug) this.redraw();
@@ -1037,7 +1045,7 @@ export class ProfileDashboardScene extends PixelScene {
    * Rings the telephone for a new errand (ft_Y_17.AC18): rings and pauses in the pattern set on the errand manager, played a
    * tenth of a second at a time so a press on the telephone stops it at once; the telephone shows its ringing look all along.
    */
-  private ringForErrand(): void {
+  private ringForErrand(overPlay = false): void {
     this.errandRing?.remove();
     const pattern = contextOf(this).adminSettings.phoneRing;
     // ringing until answered repeats its first ring and pause
@@ -1054,12 +1062,24 @@ export class ProfileDashboardScene extends PixelScene {
         }
         const local = (pattern.rings === 0 ? tick % ticksPerCycle : tick) * step;
         const now = notes.filter((n) => n.at >= local - 1e-9 && n.at < local + step - 1e-9);
-        if (now.length > 0) contextOf(this).soundEffects?.playNotes(now, local);
+        if (now.length > 0) contextOf(this).soundEffects?.playNotes(now, local, overPlay);
         tick += 1;
       },
     });
     this.errandRing = timer;
     if (!this.tug && this.sys.isActive()) this.redraw();
+  }
+
+  /** A tug is over: an errand that came during it rings now (ft_Y_17.AC29). */
+  private afterTug(): void {
+    if (!this.ringHeld || !this.sys.isActive()) return;
+    this.ringHeld = false;
+    this.ringForErrand();
+  }
+
+  /** Test handle: an errand came during a tug and waits for its end. */
+  get errandRingHeld(): boolean {
+    return this.ringHeld;
   }
 
   /** The telephone stops ringing for the errand: its rings are done, or it was pressed. */
@@ -1960,6 +1980,7 @@ export class ProfileDashboardScene extends PixelScene {
         this.tug = null;
         context.placeSounds?.setPlaying(false);
         if (visit !== this.worldVisit || !this.sys.isActive()) return;
+        this.afterTug();
         if (this.introSkipped) this.endIntro(player);
         else void this.runIntro(player, 'end', visit);
       },
@@ -2008,7 +2029,9 @@ export class ProfileDashboardScene extends PixelScene {
       ended: () => {
         this.tug = null;
         context.placeSounds?.setPlaying(false);
-        if (this.sys.isActive()) this.redraw();
+        if (!this.sys.isActive()) return;
+        this.afterTug();
+        this.redraw();
       },
     });
     this.redraw();

@@ -11,7 +11,7 @@ import wanderers from '../../content/world/wanderers.json';
 import {
   ERRAND_PICTURES, MAX_ERRANDS, MAX_STEPS, SNIPPET_PICTURE, READY_LINES, TOKENS, VISITORS, addErrands, cashInCents, cashInMismatch, changeList, coinBalance, confirmErrand, declineCashIn,
   COIN_PRESETS, MAX_SAVED, forgetErrand, markPaid, remindErrand, saveErrand, openListOf, sendBack, sendList, setCoinCents, setTickRule, takeBack,
-  setDeskSigner, setBySchema,
+  setDeskSigner, setBySchema, setRingOverPlay,
   type Carrier, type Errand, type ErrandBook, type SetBy, type ErrandDraft, type ErrandList, type ErrandState, type ErrandStep, type Offer, type Prize, type ReadyLine, type SavedErrand, type Step, type TickRule,
 } from '../core/errands/errands';
 import { DELIVERERS, GRACE_PRESETS, TIME_PRESETS, clockOf, offersFor, removeOffer, setOffer, treatOf } from '../core/errands/offers';
@@ -186,7 +186,7 @@ interface Draft { errands: DraftErrand[]; carrier: Carrier; prize: Prize; previe
  * (null: the written one); `step` the step it is about; `rule` the rule of who ticks picked.
  */
 interface Pending {
-  kind: 'confirm' | 'send-back' | 'remind' | 'take-back' | 'paid' | 'decline' | 'coin-value' | 'forget' | 'restart-record' | 'rule' | 'unoffer' | 'desk';
+  kind: 'confirm' | 'send-back' | 'remind' | 'take-back' | 'paid' | 'decline' | 'coin-value' | 'forget' | 'restart-record' | 'rule' | 'unoffer' | 'desk' | 'ring-play';
   list?: string; errand?: string; step?: string; cashIn?: string; cents?: number; saved?: string; ready?: ReadyLine | null; rule?: TickRule;
 }
 
@@ -902,6 +902,23 @@ function shareSection(book: ErrandBook): HTMLElement | null {
 }
 
 /**
+ * Whether the player's new errands ring while they play (ft_Y_17.AC29): by default they wait for the end of play and ring in
+ * the room; turned on, one rings over practice, a trainer or a tug at once. Asked before it is kept.
+ */
+function ringSection(book: ErrandBook, player: string): HTMLElement {
+  const on = (book.ringOverPlay ?? []).includes(player);
+  const name = book.players.find((p) => p.id === player)?.name ?? '';
+  const asking = state.pending?.kind === 'ring-play';
+  return h('section', {},
+    h('h2', {}, t('home.ringPlay')),
+    h('p', { class: 'note' }, t(on ? 'home.ringPlay.on' : 'home.ringPlay.off', { name })),
+    !asking && h('div', { class: 'bar' }, h('button', { onclick: () => { state.pending = { kind: 'ring-play' }; render(); } }, t(on ? 'home.ringPlay.stop' : 'home.ringPlay.let'))),
+    asking && h('div', { class: 'ask' }, h('p', {}, t(on ? 'home.ringPlay.stop.ask' : 'home.ringPlay.let.ask', { name })), h('div', { class: 'bar' },
+      h('button', { class: 'primary', onclick: () => void apply((b) => setRingOverPlay(b, player, !on)) }, t('home.yes')),
+      h('button', { onclick: () => { state.pending = null; render(); } }, t('home.cancel')))));
+}
+
+/**
  * Coins on the desk too (ft_Y_17.AC27, the maintainer's choice): a phone with the coin check hands it to the power user's desk
  * on the laptop, asked first with what it means, or takes it back.
  */
@@ -1107,7 +1124,7 @@ function render(): void {
         else if (list) parts.push(openList(book, list));
         else if (state.draft && !state.draft.editing && !state.draft.adding) parts.push(state.draft.previewing ? draftPreview(book, state.draft) : draftForm(book, state.draft));
         else parts.push(h('div', { class: 'bar' }, h('button', { class: 'primary', onclick: () => { state.draft = newDraft(); render(); } }, `+ ${t('home.new')}`)));
-        parts.push(cashIns(book, player), offersSection(book, player));
+        parts.push(cashIns(book, player), offersSection(book, player), ringSection(book, player));
       }
       // the rarely changed coin value last
       parts.push(coinValue(book), shareSection(book));
