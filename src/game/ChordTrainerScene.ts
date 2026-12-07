@@ -9,7 +9,8 @@ import { rankBadge } from './ui/pixel/rankArt';
 import { contextOf } from './context';
 import { RoundEvidence } from './trainerEvidence';
 import { SessionKeeper } from './trainerSessionKeeper';
-import { C } from './ui/pixel/palette';
+import { C, PALETTE } from './ui/pixel/palette';
+import { motionAllowed } from './motion';
 import { heartRow } from './ui/pixel/hearts';
 import { PixelScene, type ToolbarItem } from './ui/pixel/PixelScene';
 import type { SceneText } from './ui/pixel/SharpText';
@@ -30,6 +31,9 @@ const WORDS_Y = 26;
 /** After the round, its result under the chord's name, and a new level under that (art pixels). */
 const RESULT_Y = NAME_Y + 7 * NAME_ZOOM + 8;
 const LEVEL_Y = RESULT_Y + 12;
+/** The faint timer bar under a pair, below where a new level shows, and its height (art pixels). */
+const BAR_Y = RESULT_Y + 14;
+const BAR_H = 3;
 /** After the last life a key starts a new round, but not the key that lost it (ms of wall time). */
 const AGAIN_PAUSE_MS = 1000;
 
@@ -63,8 +67,10 @@ export class ChordTrainerScene extends PixelScene {
   private wrong: number | null = null;
   /** The key not in the chord as its chip shows it ("C#✗"), for tests; null with none. */
   notInShown: string | null = null;
-  /** The time line under a pair's names (seconds, with a tick and the bonus when in time), for tests; null with none. */
-  transitionShown: string[] | null = null;
+  /** The faint bar under a pair's names (its state and how full it is, 0 to 1), for tests; null with none. */
+  timerBar: { state: 'idle' | 'running' | 'in' | 'late'; fraction: number } | null = null;
+  /** When the first chord of the pair was completed (`performance.now()`), the start of the bar's run; null before it. */
+  private barStartedAt: number | null = null;
   private overAtMs: number | null = null;
   /** The level this round's XP took the player up to, shown until the next round; null when it stayed. */
   private level: number | null = null;
@@ -124,7 +130,8 @@ export class ChordTrainerScene extends PixelScene {
       const left = Math.min(width - chip.width - 2, name.x + name.displayWidth + 6);
       this.markChip(left + chip.width / 2, Math.round(NAME_Y + (7 * NAME_ZOOM - chip.height) / 2), this.notInShown);
     }
-    if (pair && !state.over) this.drawTransition(width / 2, RESULT_Y, pair.limitMs, state.transition);
+    this.timerBar = null;
+    if (pair && !state.over) this.drawTimerBar(width / 2, BAR_Y, pair, state.transition);
     if (!state.over) this.drawStaffNote();
     if (state.over) this.markLine(width / 2, RESULT_Y, [TOOL_ICONS.triad, roundResultLine({ unit: 'chords', right: state.solved, xp: state.xp })]);
     // a new level: its rank shield and number (d312)
@@ -152,20 +159,35 @@ export class ChordTrainerScene extends PixelScene {
   }
 
   /**
-   * How fast the change was, under a pair (ft_1_29.AC11): the hourglass and the time the change may take, in seconds; after a
-   * pair the time it took, gold with a tick and its bonus when it was in time, white when it was late.
+   * The time of a change, under a pair (ft_1_29.AC11), as a faint bar and no number: the empty track is the time the step
+   * allows; once the first chord is complete the bar fills from the left at the clock's pace, so its end is the limit.
+   * After the pair it stays at the time the change took, gold with a tick and the bonus when it was in time, white and full
+   * when it was late, until the next pair's first chord is complete.
    */
-  private drawTransition(cx: number, y: number, limitMs: number, last: ChordTransition | null): void {
-    const seconds = (ms: number) => (ms / 1000).toFixed(1);
-    this.transitionShown = null;
-    if (!last) {
-      this.transitionShown = [seconds(limitMs)];
-      this.markLine(cx, y, [TOOL_ICONS.wait, ...this.transitionShown], C.dim);
+  private drawTimerBar(cx: number, y: number, pair: ChordPair, last: ChordTransition | null): void {
+    const w = Math.min(this.px.width * 0.4, 120);
+    const left = Math.round(cx - w / 2);
+    const track = this.add.rectangle(left, y, w, BAR_H, PALETTE[C.dim], 0.25).setOrigin(0, 0);
+    const fill = this.add.rectangle(left, y, 0, BAR_H, PALETTE[C.white], 0.5).setOrigin(0, 0);
+    this.root.add([track, fill]);
+    const show = (fraction: number, state: 'idle' | 'running' | 'in' | 'late'): void => {
+      const f = Math.min(1, Math.max(0, fraction));
+      fill.width = Math.round(w * f);
+      this.timerBar = { state, fraction: f };
+    };
+    if (pair.phase === 1 && this.barStartedAt !== null) {
+      const started = this.barStartedAt;
+      const run = (): void => show((performance.now() - started) / pair.limitMs, 'running');
+      run();
+      if (motionAllowed()) this.animators.push(run);
       return;
     }
-    const parts = last.inTime ? [seconds(last.ms), '✓', ...(last.bonus > 0 ? [`+${last.bonus}`] : [])] : [seconds(last.ms), `/ ${seconds(limitMs)}`];
-    this.transitionShown = parts;
-    this.markLine(cx, y, [TOOL_ICONS.wait, ...parts], last.inTime ? C.gold : C.white);
+    if (!last) return show(0, 'idle');
+    show(last.ms / pair.limitMs, last.inTime ? 'in' : 'late');
+    if (last.inTime) {
+      fill.setFillStyle(PALETTE[C.gold], 0.6);
+      this.markLine(cx, y + BAR_H + 3, ['✓', ...(last.bonus > 0 ? [`+${last.bonus}`] : [])], C.gold);
+    }
   }
 
   /**
@@ -192,6 +214,7 @@ export class ChordTrainerScene extends PixelScene {
     this.wrong = null;
     this.overAtMs = null;
     this.level = null;
+    this.barStartedAt = null;
     this.stopListening();
     this.evidence?.keep();
     this.keeper.session.nextItem();
@@ -218,6 +241,8 @@ export class ChordTrainerScene extends PixelScene {
         }
       } else if (result.verdict === 'correct') {
         this.wrong = null;
+        // the first chord of a pair starts the bar's clock; the second ends it (the round's own clock is the keys')
+        this.barStartedAt = this.round.pair()?.phase === 1 ? performance.now() : null;
         evidence.right();
         this.keeper.session.right(this.round.state().xp - xpBefore);
         // the round's pay saved the XP of a right chord at once, so a lost round cannot take it away
