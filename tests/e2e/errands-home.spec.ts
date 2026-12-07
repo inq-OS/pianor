@@ -488,9 +488,10 @@ test.describe('the errand manager of a power user (ft_Y_17, ft_Y_20)', () => {
     const shown = await page.evaluate(() => window.__game.scene.getScene('teacherHome').shown);
     const player = 'e2e-steps';
     await page.evaluate(async (player) => {
-      type Book = { players: { id: string }[]; lists: { player: string }[] };
+      type Book = { players: { id: string }[]; lists: { player: string }[]; offers?: { player: string }[] };
+      // the test server's file outlives a run: this player's lists and offers of an earlier run go
       await window.__game.registry.get('context').teacher.home.change((book: Book) => ({
-        ok: true, book: { ...book, players: [...book.players.filter((p) => p.id !== player).slice(-8), { id: player, name: 'Yen' }], lists: book.lists.filter((l) => l.player !== player) },
+        ok: true, book: { ...book, players: [...book.players.filter((p) => p.id !== player).slice(-8), { id: player, name: 'Yen' }], lists: book.lists.filter((l) => l.player !== player), offers: (book.offers ?? []).filter((o) => o.player !== player) },
       }));
     }, player);
     const list = () => page.evaluate(async (player) => {
@@ -555,7 +556,7 @@ test.describe('the errand manager of a power user (ft_Y_17, ft_Y_20)', () => {
       const read = await window.__game.registry.get('context').teacher.home.readBook();
       return read.ok ? (read.book as { offers?: { player: string }[] }).offers?.filter((o) => o.player === player) ?? [] : null;
     }, player);
-    await expect.poll(offers).toEqual([{ player, deliverer: 'pizza-courier', errands: [{ words: 'Hoover the hall' }], minutes: 30, grace: { count: 2, minutes: 10 }, autoReject: true }]);
+    await expect.poll(offers).toEqual([{ player, deliverer: 'pizza-courier', errands: [{ words: 'Hoover the hall' }], minutes: 30, grace: { count: 2, minutes: 10 }, autoReject: true, by: { owner: expect.any(String), name: expect.any(String) } }]);
     await expect(parent.getByText('Offered', { exact: true })).toBeVisible();
     await parent.screenshot({ path: 'test-results/errands-phone-offers.png', fullPage: true });
     await parent.getByRole('button', { name: 'Take back' }).first().click();
