@@ -3,8 +3,8 @@
  * brings the list, the prize a finished list pays, cash-in requests and the history of errand coins. The game and the parent's
  * page both change the book only through these rules; the local servers only store it (`homeFile.ts`). Errands never give XP
  * and touch nothing in play (AX-0, d098). Pure.
- * AX-3 provisional: at most 8 errands a list, one open list per player, an errand coin worth 50 cents by default
- * (TODO(R3) in ft_Y_17).
+ * AX-3 provisional: at most 8 errands a list and 6 steps an errand, one open list per player, an errand coin worth 50 cents
+ * by default, a tick waiting for the parent unless the parent lets it count at once (TODO(R3) in ft_Y_17).
  */
 import { z } from 'zod';
 import { MAX_WEEKS, weekSchema } from './week.ts';
@@ -12,6 +12,10 @@ import { idSchema } from '../contracts.ts';
 import { goalReached, snippetAfterLap, snippetProgressSchema, snippetSchema, startProgress, type Snippet } from './snippet.ts';
 
 export const MAX_ERRANDS = 8;
+/** At most this many steps an errand is split into (ft_Y_17.AC22). AX-3 provisional (TODO in ft_Y_17). */
+export const MAX_STEPS = 6;
+/** At most this many lines a list (an errand and each of its steps a line), so the student's sheet fits the screen. AX-3 provisional. */
+export const MAX_LINES = 12;
 /** The pictures a parent picks an errand by, the treats a token stands for, and the custom visitors (ids of the painter's pictures). */
 export const ERRAND_PICTURES = ['bed', 'dishes', 'teeth', 'tidy-room', 'trash', 'homework', 'pet', 'shoes', 'laundry', 'clothes', 'table', 'plants', 'other'] as const;
 /** The picture of a snippet mission (ft_Y_21): sent from the teacher's screen on the laptop, never picked on the parent's page. */
@@ -37,11 +41,37 @@ function parentText(max: number) {
 export const errandStateSchema = z.enum(['open', 'ticked', 'confirmed', 'sent-back']);
 export type ErrandState = z.infer<typeof errandStateSchema>;
 
+/**
+ * Who may tick an errand or a step (ft_Y_17.AC21), the parent's pick: `ask` the student's tick waits for the parent (shown
+ * as a question until confirmed; the default, kept as no field), `free` the tick counts at once, `locked` the student
+ * cannot tick it until the parent allows it.
+ */
+export const TICK_RULES = ['ask', 'free', 'locked'] as const;
+export type TickRule = (typeof TICK_RULES)[number];
+const storedTickSchema = z.enum(['free', 'locked']);
+
+/** One step of an errand split into steps (ft_Y_17.AC22): the student ticks the steps, the errand follows them. */
+export const errandStepSchema = z.strictObject({
+  /** `p1`, `p2`, ... in the errand's order. */
+  id: idSchema,
+  words: parentText(60),
+  state: errandStateSchema,
+  tick: z.exactOptional(storedTickSchema),
+});
+export type ErrandStep = z.infer<typeof errandStepSchema>;
+
+/** An errand's state from its steps: done when all are, sent back when one is, ticked when all wait or are done, else open. */
+export function stepsState(steps: readonly Pick<ErrandStep, 'state'>[]): ErrandState {
+  if (steps.every((s) => s.state === 'confirmed')) return 'confirmed';
+  if (steps.some((s) => s.state === 'sent-back')) return 'sent-back';
+  return steps.every((s) => s.state === 'ticked' || s.state === 'confirmed') ? 'ticked' : 'open';
+}
+
 export const errandSchema = z.strictObject({
   /** `e1`, `e2`, ... in the list's order. */
   id: idSchema,
-  /** The errand's picture (the painter draws them; TODO(painter) in ft_Y_17); `snippet` for a snippet mission. */
-  picture: z.enum([...ERRAND_PICTURES, SNIPPET_PICTURE]),
+  /** The errand's picture, attached by the parent or none (the painter draws them; TODO(painter) in ft_Y_17); `snippet` for a snippet mission. */
+  picture: z.exactOptional(z.enum([...ERRAND_PICTURES, SNIPPET_PICTURE])),
   words: parentText(60),
   /** The follow-up line the carrier says once after a send-back; a plain default when the parent wrote none. */
   line: z.exactOptional(parentText(120)),
@@ -53,7 +83,12 @@ export const errandSchema = z.strictObject({
   /** A snippet mission (ft_Y_21): the bars and the goal, and where the student is; only under the snippet picture. */
   snippet: z.exactOptional(snippetSchema),
   progress: z.exactOptional(snippetProgressSchema),
-}).refine((e) => (e.picture === SNIPPET_PICTURE) === (e.snippet !== undefined) && (e.snippet !== undefined) === (e.progress !== undefined), 'a snippet has its picture and its progress');
+  /** Who may tick it (none: `ask`); an errand split into steps has none of its own, each step has its own. */
+  tick: z.exactOptional(storedTickSchema),
+  /** The steps it is split into (ft_Y_17.AC22); its state then follows theirs (`stepsState`). */
+  steps: z.exactOptional(z.array(errandStepSchema).min(1).max(MAX_STEPS)),
+}).refine((e) => (e.picture === SNIPPET_PICTURE) === (e.snippet !== undefined) && (e.snippet !== undefined) === (e.progress !== undefined), 'a snippet has its picture and its progress')
+  .refine((e) => !e.steps || (e.snippet === undefined && e.tick === undefined && e.state === stepsState(e.steps)), 'an errand of steps is no snippet, has no rule of its own and follows its steps');
 export type Errand = z.infer<typeof errandSchema>;
 
 /** Who brings the list, its follow-ups and its prize: Kiur, a wanderer (ft_1_37), or a custom visitor drawn for a treat. */
@@ -86,7 +121,7 @@ export const errandListSchema = z.strictObject({
   player: z.string().min(1).max(64),
   carrier: carrierSchema,
   prize: prizeSchema,
-  errands: z.array(errandSchema).min(1).max(MAX_ERRANDS),
+  errands: z.array(errandSchema).min(1).max(MAX_ERRANDS).refine((errands) => errands.reduce((n, e) => n + 1 + (e.steps?.length ?? 0), 0) <= MAX_LINES, 'at most MAX_LINES lines'),
   state: listStateSchema,
 });
 export type ErrandList = z.infer<typeof errandListSchema>;
@@ -146,7 +181,7 @@ export const MAX_SAVED = 16;
 export const savedErrandSchema = z.strictObject({
   /** `s1`, `s2`, ... */
   id: idSchema,
-  picture: z.enum(ERRAND_PICTURES),
+  picture: z.exactOptional(z.enum(ERRAND_PICTURES)),
   words: parentText(60),
   line: z.exactOptional(parentText(120)),
 });
@@ -171,7 +206,7 @@ export type ErrandBook = z.infer<typeof errandBookSchema>;
 
 export type Refusal =
   | 'bad-list' | 'bad-value' | 'list-open' | 'no-player' | 'same-id' | 'no-list' | 'no-errand' | 'wrong-state' | 'no-token'
-  | 'no-cash-in' | 'mismatch' | 'full';
+  | 'no-cash-in' | 'mismatch' | 'full' | 'locked';
 export type Step = { readonly ok: true; readonly book: ErrandBook } | { readonly ok: false; readonly why: Refusal };
 
 const refuse = (why: Refusal): Step => ({ ok: false, why });
@@ -188,7 +223,7 @@ export function saveErrand(book: ErrandBook, errand: Omit<SavedErrand, 'id'>): S
   if (book.saved.length >= MAX_SAVED) return refuse('full');
   const next = Math.max(0, ...book.saved.map((s) => Number(s.id.slice(1)) || 0)) + 1;
   const line = errand.line?.trim();
-  const parsed = savedErrandSchema.safeParse({ id: `s${next}`, picture: errand.picture, words, ...(line ? { line } : {}) });
+  const parsed = savedErrandSchema.safeParse({ id: `s${next}`, ...(errand.picture ? { picture: errand.picture } : {}), words, ...(line ? { line } : {}) });
   return parsed.success ? done({ ...book, saved: [...book.saved, parsed.data] }) : refuse('bad-value');
 }
 
@@ -212,6 +247,19 @@ export function openListOf(book: ErrandBook, player: string): ErrandList | undef
   return book.lists.find((l) => l.player === player && l.state !== 'prized' && l.state !== 'withdrawn');
 }
 
+/** A step as the parent's page sends it; `keep` (a change only): the step of the errand it is, which keeps its state. */
+export interface StepDraft { readonly keep?: string; readonly words: string; readonly tick?: TickRule }
+
+/** An errand as the parent's page sends it, without id or state; no picture attached, none. */
+export interface ErrandDraft {
+  readonly picture?: string;
+  readonly words: string;
+  readonly line?: string;
+  readonly tick?: TickRule;
+  readonly steps?: readonly StepDraft[];
+  readonly snippet?: Snippet;
+}
+
 /** What the parent's page sends: the errands without ids or states. */
 export interface ListDraft {
   readonly id: string;
@@ -219,15 +267,43 @@ export interface ListDraft {
   readonly carrier: Carrier;
   readonly prize: Prize;
   /** A snippet mission comes only from the teacher's screen on the laptop (ft_Y_21), never from the parent's page. */
-  readonly errands: readonly { readonly picture: string; readonly words: string; readonly line?: string; readonly snippet?: Snippet }[];
+  readonly errands: readonly ErrandDraft[];
+}
+
+/** A stored rule of who may tick: `ask`, the default, is kept as no field. */
+function withTick<T extends { tick?: 'free' | 'locked' }>(item: T, rule: TickRule | undefined): T {
+  const next = { ...item };
+  if (rule === 'free' || rule === 'locked') next.tick = rule;
+  else delete next.tick;
+  return next;
+}
+
+/**
+ * A step of a draft as stored: a kept one (`keep` naming one of `old`) keeps its id and state, a new one comes open with
+ * the id `next` gives.
+ */
+function stepOf(s: StepDraft, old: readonly ErrandStep[], next: () => string): ErrandStep {
+  const kept = old.find((o) => o.id === s.keep);
+  const step: ErrandStep = kept ? { ...kept, words: s.words } : { id: next(), words: s.words, state: 'open' };
+  return withTick(step, s.tick);
+}
+
+/** A new errand of a draft, open, with id `id`; its steps p1, p2, ... */
+function newErrand(e: ErrandDraft, id: string): unknown {
+  const { steps, tick, snippet, ...rest } = e;
+  let n = 0;
+  const stored = steps?.map((s) => stepOf({ words: s.words, ...(s.tick ? { tick: s.tick } : {}) }, [], () => `p${++n}`));
+  return withTick({
+    ...rest, id, state: 'open', lineOwed: false,
+    ...(snippet ? { snippet, progress: startProgress(snippet) } : {}),
+    ...(stored ? { steps: stored } : {}),
+  } as { tick?: 'free' | 'locked' }, stored ? undefined : tick);
 }
 
 export function sendList(book: ErrandBook, draft: ListDraft): Step {
   const parsed = errandListSchema.safeParse({
     id: draft.id, player: draft.player, carrier: draft.carrier, prize: draft.prize, state: 'sent',
-    errands: draft.errands.map((e, i) => ({
-      ...e, id: `e${i + 1}`, state: 'open', lineOwed: false, ...(e.snippet ? { progress: startProgress(e.snippet) } : {}),
-    })),
+    errands: draft.errands.map((e, i) => newErrand(e, `e${i + 1}`)),
   });
   if (!parsed.success) return refuse('bad-list');
   if (!book.players.some((p) => p.id === draft.player)) return refuse('no-player');
@@ -249,6 +325,11 @@ export function deliverList(book: ErrandBook, listId: string): Step {
   return withList(book, listId, (list) => (list.state === 'sent' ? { ...list, state: 'delivered' } : 'wrong-state'));
 }
 
+/** A list whose errands changed: a delivered one with every errand confirmed is complete. */
+function settled(list: ErrandList, errands: Errand[]): ErrandList {
+  return { ...list, errands, state: list.state === 'delivered' && errands.every((e) => e.state === 'confirmed') ? 'complete' : list.state };
+}
+
 /** Change one errand of a delivered list, if its state is one of `from`. */
 function errandStep(book: ErrandBook, listId: string, errandId: string, from: readonly ErrandState[], change: (e: Errand) => Errand): Step {
   return withList(book, listId, (list) => {
@@ -256,8 +337,41 @@ function errandStep(book: ErrandBook, listId: string, errandId: string, from: re
     const errand = list.errands.find((e) => e.id === errandId);
     if (!errand) return 'no-errand';
     if (!from.includes(errand.state)) return 'wrong-state';
-    const errands = list.errands.map((e) => (e === errand ? change(e) : e));
-    return { ...list, errands, state: errands.every((e) => e.state === 'confirmed') ? 'complete' : 'delivered' };
+    return settled(list, list.errands.map((e) => (e === errand ? change(e) : e)));
+  });
+}
+
+/** What the student or the parent ticks, confirms or sends back: an errand with no steps, or one step of an errand. */
+type Tickable = Pick<Errand, 'state' | 'tick'>;
+
+/**
+ * Change one tickable thing of a delivered list: the errand (`stepId` none; refused for an errand of steps) or its step
+ * (the errand then follows its steps). `change` gets the thing and gives its new state, or a refusal; `after` changes the
+ * errand around it (a line owed).
+ */
+function tickStep(
+  book: ErrandBook, listId: string, errandId: string, stepId: string | undefined,
+  change: (t: Tickable) => ErrandState | Refusal, after: (e: Errand) => Errand = (e) => e,
+): Step {
+  return withList(book, listId, (list) => {
+    if (list.state !== 'delivered') return 'wrong-state';
+    const errand = list.errands.find((e) => e.id === errandId);
+    if (!errand) return 'no-errand';
+    let next: Errand;
+    if (stepId === undefined) {
+      if (errand.steps) return 'wrong-state';
+      const state = change(errand);
+      if (!errandStateSchema.safeParse(state).success) return state as Refusal;
+      next = { ...errand, state: state as ErrandState };
+    } else {
+      const step = errand.steps?.find((s) => s.id === stepId);
+      if (!step) return 'no-errand';
+      const state = change(step);
+      if (!errandStateSchema.safeParse(state).success) return state as Refusal;
+      const steps = errand.steps!.map((s) => (s === step ? { ...s, state: state as ErrandState } : s));
+      next = { ...errand, steps, state: stepsState(steps) };
+    }
+    return settled(list, list.errands.map((e) => (e === errand ? after(next) : e)));
   });
 }
 
@@ -266,16 +380,52 @@ function isSnippet(book: ErrandBook, listId: string, errandId: string): boolean 
   return book.lists.find((l) => l.id === listId)?.errands.find((e) => e.id === errandId)?.snippet !== undefined;
 }
 
-/** The student ticks an open or sent-back errand; a snippet only ticks itself, by its laps (ft_Y_21.AC7). */
-export function tickErrand(book: ErrandBook, listId: string, errandId: string): Step {
+/**
+ * The student ticks an open or sent-back errand, or a step of one (ft_Y_17.AC21, AC22): by its rule the tick waits for the
+ * parent (`ticked`), counts at once (`confirmed`), or is refused (`locked`). A snippet only ticks itself, by its laps (ft_Y_21.AC7).
+ */
+export function tickErrand(book: ErrandBook, listId: string, errandId: string, stepId?: string): Step {
   if (isSnippet(book, listId, errandId)) return refuse('wrong-state');
-  return errandStep(book, listId, errandId, ['open', 'sent-back'], (e) => ({ ...e, state: 'ticked' }));
+  return tickStep(book, listId, errandId, stepId, (t) => {
+    if (t.state !== 'open' && t.state !== 'sent-back') return 'wrong-state';
+    return t.tick === 'locked' ? 'locked' : t.tick === 'free' ? 'confirmed' : 'ticked';
+  });
 }
 
-/** The student unticks: it is open again. A snippet cannot be unticked. */
-export function untickErrand(book: ErrandBook, listId: string, errandId: string): Step {
+/**
+ * The student unticks: it is open again. A tick waiting for the parent, or a free one while the list is open (it was the
+ * student's own); never a locked one, nor one the parent confirmed. A snippet cannot be unticked.
+ */
+export function untickErrand(book: ErrandBook, listId: string, errandId: string, stepId?: string): Step {
   if (isSnippet(book, listId, errandId)) return refuse('wrong-state');
-  return errandStep(book, listId, errandId, ['ticked'], (e) => ({ ...e, state: 'open' }));
+  return tickStep(book, listId, errandId, stepId, (t) => {
+    if (t.tick === 'locked') return 'locked';
+    return t.state === 'ticked' || (t.state === 'confirmed' && t.tick === 'free') ? 'open' : 'wrong-state';
+  });
+}
+
+/**
+ * The parent sets who may tick an errand with no steps or one step (ft_Y_17.AC21), while the list is not yet complete and
+ * the thing not confirmed. It changes no state: a tick waiting stays waiting for the parent.
+ */
+export function setTickRule(book: ErrandBook, listId: string, errandId: string, stepId: string | undefined, rule: TickRule): Step {
+  return withList(book, listId, (list) => {
+    if (list.state !== 'sent' && list.state !== 'delivered') return 'wrong-state';
+    const errand = list.errands.find((e) => e.id === errandId);
+    if (!errand) return 'no-errand';
+    if (errand.snippet) return 'wrong-state';
+    let next: Errand;
+    if (stepId === undefined) {
+      if (errand.steps || errand.state === 'confirmed') return 'wrong-state';
+      next = withTick(errand, rule);
+    } else {
+      const step = errand.steps?.find((s) => s.id === stepId);
+      if (!step) return 'no-errand';
+      if (step.state === 'confirmed') return 'wrong-state';
+      next = { ...errand, steps: errand.steps!.map((s) => (s === step ? withTick(s, rule) : s)) };
+    }
+    return { ...list, errands: list.errands.map((e) => (e === errand ? next : e)) };
+  });
 }
 
 /**
@@ -290,9 +440,9 @@ export function snippetLap(book: ErrandBook, listId: string, errandId: string, c
   });
 }
 
-/** The parent confirms a ticked errand: sealed. The last one confirmed makes the list complete. */
-export function confirmErrand(book: ErrandBook, listId: string, errandId: string): Step {
-  return errandStep(book, listId, errandId, ['ticked'], (e) => ({ ...e, state: 'confirmed' }));
+/** The parent confirms a ticked errand or step: sealed. The last one confirmed makes the list complete. */
+export function confirmErrand(book: ErrandBook, listId: string, errandId: string, stepId?: string): Step {
+  return tickStep(book, listId, errandId, stepId, (t) => (t.state === 'ticked' ? 'confirmed' : 'wrong-state'));
 }
 
 /** The owed line: the ready one picked, or (none picked) the written one. */
@@ -305,11 +455,11 @@ function owe(errand: Errand, ready: ReadyLine | undefined): Errand {
 
 /**
  * The parent sends a ticked errand back: open again, and the carrier owes the follow-up line once (or the ready one picked).
- * A snippet starts again from its start tempo (ft_Y_21.AC6).
+ * A snippet starts again from its start tempo (ft_Y_21.AC6). A step (`stepId`) sent back sends its errand back with it.
  */
-export function sendBack(book: ErrandBook, listId: string, errandId: string, ready?: ReadyLine): Step {
-  return errandStep(book, listId, errandId, ['ticked'], (e) => ({
-    ...owe(e, ready), state: 'sent-back', ...(e.snippet ? { progress: startProgress(e.snippet) } : {}),
+export function sendBack(book: ErrandBook, listId: string, errandId: string, ready?: ReadyLine, stepId?: string): Step {
+  return tickStep(book, listId, errandId, stepId, (t) => (t.state === 'ticked' ? 'sent-back' : 'wrong-state'), (e) => ({
+    ...owe(e, ready), ...(e.snippet ? { progress: startProgress(e.snippet) } : {}),
   }));
 }
 
@@ -327,7 +477,7 @@ export function takeBack(book: ErrandBook, listId: string): Step {
 export interface ListChange {
   readonly carrier: Carrier;
   readonly prize: Prize;
-  readonly errands: readonly { readonly keep?: string; readonly picture: string; readonly words: string; readonly line?: string }[];
+  readonly errands: readonly (Omit<ErrandDraft, 'snippet'> & { readonly keep?: string })[];
 }
 
 /**
@@ -342,14 +492,43 @@ export function changeList(book: ErrandBook, listId: string, change: ListChange)
     let next = Math.max(0, ...list.errands.map((e) => Number(e.id.slice(1)) || 0));
     const errands = change.errands.map(({ keep, ...e }) => {
       const old = list.errands.find((o) => o.id === keep);
-      if (!old) return { ...e, id: `e${++next}`, state: 'open', lineOwed: false };
-      const kept: Errand = { ...old, picture: e.picture as Errand['picture'], words: e.words };
+      if (!old) return newErrand(e, `e${++next}`) as Errand;
+      // a kept errand takes the new picture (or none), words, line and steps; a snippet keeps its picture or is refused
+      const kept: Errand = { ...old, words: e.words };
+      if (e.picture === undefined) delete kept.picture;
+      else kept.picture = e.picture as NonNullable<Errand['picture']>;
       if (e.line === undefined) delete kept.line;
       else kept.line = e.line;
-      return kept;
+      if (old.snippet) return kept;
+      if (!e.steps || e.steps.length === 0) {
+        delete kept.steps;
+        // an errand no longer split: done if all its steps were, else open as its own rule says
+        if (old.steps) kept.state = old.state === 'confirmed' ? 'confirmed' : 'open';
+        return withTick(kept, e.tick);
+      }
+      let last = Math.max(0, ...(old.steps ?? []).map((s) => Number(s.id.slice(1)) || 0));
+      const steps = e.steps.map((s) => stepOf(s, old.steps ?? [], () => `p${++last}`));
+      // an errand newly split starts its steps open; one confirmed before stays done
+      return { ...withTick(kept, undefined), steps, state: stepsState(steps) };
     });
+    const keptSteps = change.errands.flatMap((e) => (e.steps ?? []).flatMap((s) => (s.keep === undefined ? [] : [`${e.keep}:${s.keep}`])));
+    if (new Set(keptSteps).size !== keptSteps.length) return 'bad-list';
     const state = list.state === 'delivered' && errands.length > 0 && errands.every((e) => e.state === 'confirmed') ? 'complete' : list.state;
     const parsed = errandListSchema.safeParse({ ...list, carrier: change.carrier, prize: change.prize, errands, state });
+    return parsed.success ? parsed.data : 'bad-list';
+  });
+}
+
+/**
+ * The parent sends more errands for the open list (ft_Y_17.AC23): they come open with the next ids, after the others,
+ * which stay as they are; within the list's limit, while it is not yet complete.
+ */
+export function addErrands(book: ErrandBook, listId: string, errands: readonly ErrandDraft[]): Step {
+  if (errands.length === 0) return refuse('bad-list');
+  return withList(book, listId, (list) => {
+    if (list.state !== 'sent' && list.state !== 'delivered') return 'wrong-state';
+    let next = Math.max(0, ...list.errands.map((e) => Number(e.id.slice(1)) || 0));
+    const parsed = errandListSchema.safeParse({ ...list, errands: [...list.errands, ...errands.map((e) => newErrand(e, `e${++next}`))] });
     return parsed.success ? parsed.data : 'bad-list';
   });
 }

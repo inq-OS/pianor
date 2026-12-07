@@ -35,7 +35,7 @@ import { feedsAxis } from '../core/knowledge/skills';
 import { KNOWLEDGE_RULES } from './lessonContent';
 import { STAND_GAP, STAND_ROW, WORDED_GAP, standPanel } from '../core/layout/standPanel';
 import { pieceLearned } from '../core/learn/route';
-import { deliverList, lineSaid, prizeGiven, tickErrand, untickErrand, type Carrier, type ErrandBook, type Step } from '../core/errands/errands';
+import { deliverList, lineSaid, prizeGiven, tickErrand, untickErrand, type Carrier, type ErrandBook, type ErrandStep, type Step } from '../core/errands/errands';
 import { goalReached, snippetGoalMark, snippetPractice, type Snippet, type SnippetProgress } from '../core/errands/snippet';
 import { DOOR_CARRIERS, byPhone, phoneCall, phoneRings, ringNotes, ringingSeconds } from '../core/errands/phoneRing';
 import { askToCashIn, carrierCall, errandPiece, errandsInBackpack, errandVerdict, everSent, type CarrierCall } from '../core/errands/visit';
@@ -1531,7 +1531,9 @@ export class ProfileDashboardScene extends PixelScene {
       this.sheetOpen = false;
       return [];
     }
-    const w = SHEET.w, h = SHEET.pad * 2 + list.errands.length * SHEET.row;
+    // one line for each errand and, under it, one for each of its steps (ft_Y_17.AC22)
+    const lines = list.errands.flatMap((e) => [{ e, step: undefined as ErrandStep | undefined }, ...(e.steps ?? []).map((step) => ({ e, step }))]);
+    const w = SHEET.w, h = SHEET.pad * 2 + lines.length * SHEET.row;
     // the sheet is the desk's notebook with its cover folded back: the cover and spine take the left, the rows lie on the page
     const spine = Math.ceil(PAGE_FROM / ART_DETAIL), x0 = Math.floor((this.px.width - w - spine) / 2), x = x0 + spine;
     const y = Math.max(this.cornerStrip.rows + 2, Math.floor((this.mainRows - h) / 2));
@@ -1539,14 +1541,26 @@ export class ProfileDashboardScene extends PixelScene {
     // the press that opened it, or a bounce of it, does not close it again
     outside.on('pointerup', () => { if (this.time.now - this.sheetOpenedAt >= DOUBLE_TAP_MS) this.showSheet(false); });
     this.root.add(outside);
-    const rules = list.errands.slice(1).map((_, i) => (SHEET.pad + (i + 1) * SHEET.row) * ART_DETAIL - 1);
+    const rules = lines.slice(1).map((_, i) => (SHEET.pad + (i + 1) * SHEET.row) * ART_DETAIL - 1);
     this.fineImage(x0 * ART_DETAIL, y * ART_DETAIL, notebookSheet((w + spine) * ART_DETAIL, h * ART_DETAIL, rules)).setInteractive().setName('errandSheet');
     const room = w - SHEET.pad * 2 - SHEET.picture - SHEET.box - 10;
-    const buttons = list.errands.map((e, i) => {
+    const buttons = lines.flatMap(({ e, step }, i) => {
       const top = y + SHEET.pad + i * SHEET.row;
-      // its painted picture in the picture's cell (24 fine pixels in 26)
-      const picture = e.picture === 'snippet' ? snippetPicture() : (ERRAND_PICTURES[e.picture] ?? ERRAND_PICTURES.other)();
-      this.fineImage((x + SHEET.pad) * ART_DETAIL + 1, top * ART_DETAIL + 1, picture).setName(`errandPicture:${e.picture}`);
+      // a step stands under its errand's words, a small ink dash before it
+      if (step) {
+        const indent = x + SHEET.pad + SHEET.picture + 4;
+        const dash = createBitmap(3, 1);
+        dash.pixels.fill(C.ink);
+        this.root.add(new PixelImage(this, indent, top + 6, dash).setName('errandStepDash'));
+        const words = parentText(step.words);
+        this.label(indent + 6, top + 3, words, C.ink, { maxWidth: room - 6, shadow: false });
+        return [this.tickRow(list.id, e.id, step.id, step, words, indent, top, x + w - SHEET.pad - indent)];
+      }
+      // its painted picture in the picture's cell (24 fine pixels in 26), or the cell left empty: a picture is attached or not
+      if (e.picture) {
+        const picture = e.picture === 'snippet' ? snippetPicture() : (ERRAND_PICTURES[e.picture] ?? ERRAND_PICTURES.other)();
+        this.fineImage((x + SHEET.pad) * ART_DETAIL + 1, top * ART_DETAIL + 1, picture).setName(`errandPicture:${e.picture}`);
+      }
       // a snippet mission (ft_Y_21): its bars after the piece's name and its goal in a cell of its own, the count in gold
       // once the goal is reached; the row opens it to practise
       const mission = e.snippet && e.progress ? { snippet: e.snippet, progress: e.progress } : null;
@@ -1566,7 +1580,7 @@ export class ProfileDashboardScene extends PixelScene {
         const row = createBitmap(w - SHEET.pad * 2, SHEET.box);
         blit(row, playBox(e.state), row.width - SHEET.box, 0);
         const chart = contextOf(this).pieces.find(mission.snippet.piece)?.chart;
-        return this.button({
+        return [this.button({
           x: x + SHEET.pad + row.width / 2, y: top + SHEET.box / 2, width: row.width, height: SHEET.box, label: shown, picture: row,
           // a confirmed snippet is done; a piece no longer here cannot be opened
           disabled: e.state === 'confirmed' || !chart,
@@ -1575,18 +1589,33 @@ export class ProfileDashboardScene extends PixelScene {
             const at = snippetPractice(mission.snippet, mission.progress, chart.tempoMap[0]!.bpm);
             startScene(this, 'practice', { chartId: chart.id, section: at.section, percent: at.percent, snippet: { list: list.id, errand: e.id, ...mission } });
           },
-        });
+        })];
       }
-      const toggle = e.state === 'ticked' ? untickErrand : e.state === 'confirmed' ? null : tickErrand;
-      // the whole row is the press (picture, words and box), so a small hand cannot miss the box at the row's far end
-      const row = createBitmap(w - SHEET.pad * 2, SHEET.box);
-      blit(row, tickBox(e.state), row.width - SHEET.box, 0);
-      return this.button({
-        x: x + SHEET.pad + row.width / 2, y: top + SHEET.box / 2, width: row.width, height: SHEET.box, label: words, picture: row, disabled: toggle === null,
-        onClick: () => { if (toggle) void this.changeErrands((b) => toggle(b, list.id, e.id)); },
-      });
+      // an errand split into steps: its box follows its steps and is not pressed itself
+      if (e.steps) {
+        this.root.add(new PixelImage(this, x + w - SHEET.pad - SHEET.box, top, tickBox(e.state)).setName(`errandBox:${e.id}:${e.state}`));
+        return [];
+      }
+      return [this.tickRow(list.id, e.id, undefined, e, words, x + SHEET.pad, top, w - SHEET.pad * 2)];
     });
     return buttons;
+  }
+
+  /**
+   * One line of the list sheet the student ticks (ft_Y_17.AC4, AC21, AC22): an errand with no steps, or a step. The whole
+   * line is the press (picture, words and box), so a small hand cannot miss the box at the line's far end. A tick waits for
+   * the parent (`?`), counts at once (a free one), or, locked, cannot be made: the box holds a padlock and the press does nothing.
+   */
+  private tickRow(listId: string, errandId: string, stepId: string | undefined, item: Pick<ErrandStep, 'state' | 'tick'>, words: string, left: number, top: number, width: number): PixelButton {
+    const locked = item.tick === 'locked';
+    const untickable = item.state === 'ticked' || (item.state === 'confirmed' && item.tick === 'free');
+    const toggle = locked ? null : untickable ? untickErrand : item.state === 'confirmed' ? null : tickErrand;
+    const row = createBitmap(width, SHEET.box);
+    blit(row, tickBox(item.state, locked && item.state !== 'confirmed'), row.width - SHEET.box, 0);
+    return this.button({
+      x: left + row.width / 2, y: top + SHEET.box / 2, width: row.width, height: SHEET.box, label: words, picture: row, disabled: toggle === null,
+      onClick: () => { if (toggle) void this.changeErrands((b) => toggle(b, listId, errandId, stepId)); },
+    });
   }
 
   /** The errands as the room shows them now, for the tests and the demo. */

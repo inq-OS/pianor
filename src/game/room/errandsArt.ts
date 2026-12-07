@@ -25,22 +25,37 @@ export function carrierBox(carrier: Carrier, w: number, h: number): Bitmap {
   return framed(w, h, edge);
 }
 
-/** A tick box in its state: empty, ticked (an ink tick), confirmed (sealed green with a white tick), sent back (red, empty). */
-export function tickBox(state: ErrandState): Bitmap {
+/** A question mark, 6 wide and 8 high: a tick waiting for the parent (ft_Y_17.AC21). */
+const QUESTION = ['.xxxx.', 'xx..xx', '....xx', '...xx.', '..xx..', '..xx..', '......', '..xx..'] as const;
+/** A padlock, 7 wide and 8 high: the student cannot tick this yet (ft_Y_17.AC21). */
+const PADLOCK = ['..xxx..', '.x...x.', '.x...x.', 'xxxxxxx', 'xxx.xxx', 'xxx.xxx', 'xxxxxxx', 'xxxxxxx'] as const;
+
+function stamp(b: Bitmap, rows: readonly string[], colour: number): void {
+  const n = b.width, x0 = Math.floor((n - rows[0]!.length) / 2), y0 = Math.floor((b.height - rows.length) / 2);
+  rows.forEach((row, y) => [...row].forEach((c, x) => {
+    if (c === 'x') b.pixels[(y0 + y) * n + x0 + x] = colour;
+  }));
+}
+
+/**
+ * A tick box in its state: empty, ticked (a question mark: the tick waits for the parent), confirmed (sealed green with a
+ * white tick), sent back (red, empty); `locked`, an open one the student cannot tick yet, holds a padlock.
+ */
+export function tickBox(state: ErrandState, locked = false): Bitmap {
   const n = SHEET.box;
   const edge = state === 'sent-back' ? C.red : state === 'confirmed' ? C.leafDark : C.ink;
   const b = framed(n, n, edge, state === 'confirmed' ? C.leaf : C.white);
-  if (state === 'ticked' || state === 'confirmed') {
-    const ink = state === 'confirmed' ? C.white : C.ink;
+  if (state === 'ticked') stamp(b, QUESTION, C.ink);
+  else if (state === 'confirmed') {
     // a tick: down from the left, then up to the right, two pixels thick
     const points: [number, number][] = [];
     for (let i = 0; i < 3; i++) points.push([3 + i, 6 + i]);
     for (let i = 0; i < 6; i++) points.push([5 + i, 8 - i]);
     for (const [x, y] of points) {
-      b.pixels[y * n + x] = ink;
-      b.pixels[(y + 1) * n + x] = ink;
+      b.pixels[y * n + x] = C.white;
+      b.pixels[(y + 1) * n + x] = C.white;
     }
-  }
+  } else if (locked) stamp(b, PADLOCK, C.umberDark);
   return b;
 }
 

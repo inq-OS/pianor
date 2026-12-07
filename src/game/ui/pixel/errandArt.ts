@@ -270,20 +270,27 @@ export const ERRAND_PICTURES: Readonly<Record<ErrandId, () => Bitmap>> = {
 // --- the tick box ---------------------------------------------------------------------------------------------------
 
 const TICK: readonly (readonly [number, number])[] = [[5, 17], [10, 22], [20, 9]];
+/** A pencil question mark's stroke (its dot is drawn apart). */
+const QUESTION: readonly (readonly [number, number])[] = [[7, 12], [8, 9], [11, 7.5], [14.5, 8], [16.5, 10.5], [16, 13.5], [13, 15.5], [12, 17], [12, 19.5]];
 const box = (out: Bitmap) => {
   const { x, y, w, h } = TICK_BOX;
   paint(out, rect(x, y, x + w, y + h), C.duskDeep, (_u, _v, px, py) => (px === x + 1 || px === x + 2 || py === y + 1 || py === y + 2 ? C.duskDeep : px === x + 3 || py === y + 3 ? C.buff : C.buffLight));
 };
 
 /**
- * An errand's tick box in one of its states: `open` an empty box; `ticked` the student's pencil tick; `confirmed` the
+ * An errand's tick box in one of its states: `open` an empty box; `ticked` the student's pencil question mark, the tick
+ * waiting for the parent (ft_Y_17.AC21); `confirmed` the
  * tick sealed with the parent's red wax seal over the box's corner; `sentBack` empty again, the rubbed-out tick still
  * faint in it and an orange arrow turning back over its corner, so the student sees it came back.
  */
 export function tickBox(state: TickState): Bitmap {
   const out = createBitmap(TICK_BOX_SIZE, TICK_BOX_SIZE);
   box(out);
-  if (state === 'ticked' || state === 'confirmed') paint(out, path(TICK, 1.7), C.duskDeep, C.duskDark);
+  if (state === 'confirmed') paint(out, path(TICK, 1.7), C.duskDeep, C.duskDark);
+  if (state === 'ticked') {
+    paint(out, path(QUESTION, 1.6), C.duskDeep, C.duskDark);
+    paint(out, ell(12, 23.5, 1.8, 1.8), C.duskDeep, C.duskDark);
+  }
   if (state === 'sentBack') paint(out, path(TICK, 1.2), undefined, C.buff);
   if (state === 'confirmed') {
     paint(out, union(ell(20.5, 20.5, 7, 7), ell(26.5, 16.5, 1.6, 1.6), ell(15.5, 26.5, 1.6, 1.4)), C.redDark, lit(C.redDark, C.red, C.redLight, 0.6));
