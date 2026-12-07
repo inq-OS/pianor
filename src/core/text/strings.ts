@@ -1718,6 +1718,7 @@ export const strings = {
   'home.new.steps': 'Steps (the errand is done when every step is)',
   'home.new.step': 'Step {n}',
   'home.new.addStep': 'Split into steps',
+  'home.new.anotherStep': 'Add a step',
   'home.new.removeStep': 'Remove this step',
   'home.new.picture': 'Picture (optional; tap again to take it off)',
   'home.change.send': 'Save changes',

@@ -455,7 +455,7 @@ function draftSteps(e: DraftErrand): (HTMLElement | false)[] {
       // the first split carries the errand's own rule to its steps
       e.steps.push({ words: '', tick: e.steps.at(-1)?.tick ?? e.tick });
       render();
-    } }, `+ ${t('home.new.addStep')}`)),
+    } }, `+ ${t(e.steps.length === 0 ? 'home.new.addStep' : 'home.new.anotherStep')}`)),
   ];
 }
 
@@ -532,6 +532,13 @@ function errandOut(e: DraftErrand): ErrandDraft & { keep?: string } {
   };
 }
 
+/** A new errand as the rules take it: no errand of a list to keep. */
+function withoutKeep(e: ErrandDraft & { keep?: string }): ErrandDraft {
+  const out = { ...e };
+  delete out.keep;
+  return out;
+}
+
 /** A draft errand as the preview shows it: its box, its picture if attached, its words, its rule; its steps under it. */
 function previewErrand(e: DraftErrand, isNew: boolean): HTMLElement {
   return h('div', { class: 'item' },
@@ -549,9 +556,9 @@ function draftPreview(book: ErrandBook, draft: Draft, list?: ErrandList): HTMLEl
     const errands = draft.errands.map(errandOut);
     const { editing, adding } = draft;
     void apply((b) => {
-      if (adding) return addErrands(b, adding, errands.map(({ keep: _, ...e }) => e));
+      if (adding) return addErrands(b, adding, errands.map(withoutKeep));
       if (editing) return changeList(b, editing, { carrier: draft.carrier, prize: draft.prize, errands });
-      return sendList(b, { id: newListId(), player, carrier: draft.carrier, prize: draft.prize, errands: errands.map(({ keep: _, ...e }) => e) });
+      return sendList(b, { id: newListId(), player, carrier: draft.carrier, prize: draft.prize, errands: errands.map(withoutKeep) });
     }).then((ok) => {
       if (ok) state.draft = null;
       render();

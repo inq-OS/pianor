@@ -1696,6 +1696,7 @@ export const stringsEt: Record<StringKey, string> = {
   'home.new.steps': 'Sammud (ülesanne on tehtud, kui kõik sammud on)',
   'home.new.step': 'Samm {n}',
   'home.new.addStep': 'Jaga sammudeks',
+  'home.new.anotherStep': 'Lisa samm',
   'home.new.removeStep': 'Eemalda see samm',
   'home.new.picture': 'Pilt (valikuline; uus puudutus võtab selle ära)',
   'home.change.send': 'Salvesta muudatused',

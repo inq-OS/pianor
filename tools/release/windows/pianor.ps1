@@ -415,7 +415,15 @@ function Get-Field($object, [string]$name) {
 
 function Test-Words($errand) {
   if (-not ($errand -is [System.Management.Automation.PSCustomObject])) { return $false }
-  return (Test-Text (Get-Field $errand 'words') 60 $false) -and (Test-Text (Get-Field $errand 'line') 120 $true)
+  if (-not ((Test-Text (Get-Field $errand 'words') 60 $false) -and (Test-Text (Get-Field $errand 'line') 120 $true))) { return $false }
+  # an errand's steps (ft_Y_17.AC22): at most 6, each a few words
+  $steps = Get-Field $errand 'steps'
+  if ($null -eq $steps) { return $true }
+  if (-not ($steps -is [array]) -or $steps.Count -lt 1 -or $steps.Count -gt 6) { return $false }
+  foreach ($step in $steps) {
+    if (-not ($step -is [System.Management.Automation.PSCustomObject]) -or -not (Test-Text (Get-Field $step 'words') 60 $false)) { return $false }
+  }
+  return $true
 }
 
 function Test-Book($book) {
