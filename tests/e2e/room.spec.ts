@@ -781,21 +781,13 @@ test.describe('the way out of the room, and what the room and the map say', () =
     expectNoErrors(errors);
   });
 
-  test("the telephone's message is said on a plate beside the telephone", async ({ page }) => {
+  test('ft_Y_17.AC24 the quiet telephone with no deliverer offered and no call says nothing and opens nothing', async ({ page }) => {
     const errors = await toRoom(page);
     const phone = await sceneButton(page, 'profile', 'Telephone');
     await clickButton(page, 'profile', phone);
-    await expect.poll(() => roomTalk(page)).not.toBeNull();
-    const at = await page.evaluate((i) => {
-      const scene = window.__game.scene.getScene('profile') as unknown as { buttons: { rect: Box }[]; children: { list: { list?: { name: string; x: number; y: number; width: number; height: number }[] }[] } };
-      const line = scene.children.list.flatMap((o) => o.list ?? []).find((o) => o.name === 'roomLine')!;
-      return { line: { x: line.x, y: line.y, width: line.width, height: line.height }, phone: scene.buttons[i]!.rect };
-    }, phone);
-    // by it on the round table: the plate stands over the telephone, its span across the telephone's middle and its foot near the telephone's top
-    const middle = at.phone.x + at.phone.width / 2;
-    expect(at.line.x).toBeLessThanOrEqual(middle);
-    expect(at.line.x + at.line.width).toBeGreaterThanOrEqual(middle);
-    expect(Math.abs(at.line.y + at.line.height - at.phone.y)).toBeLessThan(at.line.height + at.phone.height);
+    await letGameRun(page, 5, 200);
+    expect(await roomTalk(page)).toBeNull();
+    expect(await page.evaluate(() => (window.__game.scene.getScene('profile') as unknown as { bubbleIsOpen: boolean }).bubbleIsOpen)).toBe(false);
     expectNoErrors(errors);
   });
 
