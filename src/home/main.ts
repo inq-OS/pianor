@@ -911,11 +911,12 @@ function ringSection(book: ErrandBook, player: string): HTMLElement {
   const asking = state.pending?.kind === 'ring-play';
   return h('section', {},
     h('h2', {}, t('home.ringPlay')),
-    h('p', { class: 'note' }, t(on ? 'home.ringPlay.on' : 'home.ringPlay.off', { name })),
+    !asking && h('p', { class: 'note' }, t(on ? 'home.ringPlay.on' : 'home.ringPlay.off', { name })),
     !asking && h('div', { class: 'bar' }, h('button', { onclick: () => { state.pending = { kind: 'ring-play' }; render(); } }, t(on ? 'home.ringPlay.stop' : 'home.ringPlay.let'))),
+    // ringing over play is the way that breaks play: Cancel is the main button then, as for coins on the desk
     asking && h('div', { class: 'ask' }, h('p', {}, t(on ? 'home.ringPlay.stop.ask' : 'home.ringPlay.let.ask', { name })), h('div', { class: 'bar' },
-      h('button', { class: 'primary', onclick: () => void apply((b) => setRingOverPlay(b, player, !on)) }, t('home.yes')),
-      h('button', { onclick: () => { state.pending = null; render(); } }, t('home.cancel')))));
+      h('button', { ...(on ? { class: 'primary' } : {}), onclick: () => void apply((b) => setRingOverPlay(b, player, !on)) }, t('home.yes')),
+      h('button', { ...(on ? {} : { class: 'primary' }), onclick: () => { state.pending = null; render(); } }, t('home.cancel')))));
 }
 
 /**
