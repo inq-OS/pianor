@@ -1,13 +1,14 @@
 import type { ErrandBook, Ledger } from '../core/errands/errands';
 import { ledgerAdds } from '../core/errands/ledger';
+import { bytesToHex, hexToBytes } from '@noble/hashes/utils.js';
 import { checkLedger, ledgerKey } from '../io/home/ledgerSeal';
 
 /**
- * The parents' coin check on a phone (SEC-12, ft_Y_17.AC20): the secret the phones sign their coin record with. Every parent
- * has a phone of their own with a key of its own (SEC-09), and the laptop knows each key's hash, so the record cannot be
- * signed with anything the laptop could work out: the phones share one secret, handed phone to phone by a code the other
- * phone scans (`#r=` in the page's address), never through the laptop. The first phone's secret is its own pairing key, so
- * a record kept before phones had owners still holds.
+ * The parents' coin check on a phone (SEC-12, ft_Y_17.AC20): the key the phones sign their coin record with, as hex. Every
+ * parent has a phone of their own with a key of its own (SEC-09), and the laptop knows each key's hash, so the record cannot
+ * be signed with anything the laptop could work out: the phones share one signing key, handed phone to phone by a code the
+ * other phone scans (`#r=` in the page's address), never through the laptop. It is the one derived from the first phone's
+ * pairing key (`ledgerKey`), so a record kept before phones had owners still holds, and the pairing key itself never travels.
  */
 
 /** Where the phone keeps the secret once it is sure of it. */
@@ -27,10 +28,16 @@ export type RecordStand =
  * own key signed the record (the first phone, or one that started the record) is sure of it from then on (`keep`).
  */
 export function recordStand(own: string, kept: string | null, ledger: Ledger | undefined): RecordStand {
-  if (kept) return { kind: 'kept', secret: kept, keep: false };
+  if (kept && /^[0-9a-f]{64}$/u.test(kept)) return { kind: 'kept', secret: kept, keep: false };
   if (!own) return { kind: 'missing' };
-  if (!ledger) return { kind: 'own', secret: own };
-  return checkLedger(ledgerKey(own), ledger, 0).ok ? { kind: 'kept', secret: own, keep: true } : { kind: 'missing' };
+  const mine = bytesToHex(ledgerKey(own));
+  if (!ledger) return { kind: 'own', secret: mine };
+  return checkLedger(hexToBytes(mine), ledger, 0).ok ? { kind: 'kept', secret: mine, keep: true } : { kind: 'missing' };
+}
+
+/** The signing key of a stand's secret. */
+export function recordKeyOf(secret: string): Uint8Array {
+  return hexToBytes(secret);
 }
 
 /** Whether a change touches the coins the record holds: a phone without the secret may not make it. */
@@ -40,7 +47,7 @@ export function touchesCoins(before: ErrandBook, after: ErrandBook): boolean {
 
 /** The secret handed over in the address (`#r=`), if any. */
 export function recordFromHash(hash: string): string | null {
-  return /(?:^#|&)r=([0-9a-f]{32})(?:&|$)/u.exec(hash)?.[1] ?? null;
+  return /(?:^#|&)r=([0-9a-f]{64})(?:&|$)/u.exec(hash)?.[1] ?? null;
 }
 
 /** The address the other parent's phone scans: this page, its language, and the secret after `#` (never sent in a request). */

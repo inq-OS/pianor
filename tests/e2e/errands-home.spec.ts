@@ -1,4 +1,5 @@
 // Covers ft_Y_17.AC1, ft_Y_17.AC20, ft_Y_17.AC9, ft_Y_17.AC13, ft_Y_17.AC14, ft_Y_17.AC15, ft_Y_18.AC3, ft_Y_18.AC4, ft_Y_18.AC6, ft_Y_19.AC1, ft_Y_19.AC2, ft_Y_19.AC3, ft_Y_19.AC4, ft_Y_19.AC5, ft_Y_18.AC8, ft_Y_18.AC9, ft_Y_18.AC10, ft_Y_18.AC11, ft_Y_20.AC6, ft_1_50.AC10, ft_Y_27.AC7.
+import { hkdfSync } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { encode as encodeJpeg } from 'jpeg-js';
 import { type Browser, type BrowserContext, type Page } from '@playwright/test';
@@ -375,8 +376,10 @@ test.describe('the errand manager of a power user (ft_Y_17, ft_Y_20)', () => {
     await one.getByRole('button', { name: 'Share the coin check' }).click();
     await expect(one.getByRole('img', { name: 'Share the coin check' })).toBeVisible();
     await one.screenshot({ path: 'test-results/errands-phone-record-share.png' });
-    // the code holds the page's address with the first phone's secret after # (its own key: it started the record)
-    await other.goto(`http://${PHONE_HOST}:${port}/?lang=en#r=${first}`);
+    // the code holds the page's address with the shared signing key after #: the one derived from the first phone's key
+    // (it started the record), never that key itself
+    const shared = Buffer.from(hkdfSync('sha256', Buffer.from(first, 'hex'), 'pianor-home', 'ledger-1', 32)).toString('hex');
+    await other.goto(`http://${PHONE_HOST}:${port}/?lang=en#r=${shared}`);
     await expect(other.getByRole('button', { name: 'Share the coin check' })).toBeVisible();
     await expect(lacking).toHaveCount(0);
     expect(new URL(other.url()).hash).toBe('');

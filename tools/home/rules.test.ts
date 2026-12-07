@@ -129,6 +129,8 @@ describe('signed calls on the home port (SEC-07)', () => {
     expect(verifyAny(headers({}, '{"a":1}'), 'PUT', '/api/book', Buffer.from('{"a":1}'), [...others, stored], T, nonces)).toEqual({ check: 'replay', hash: stored });
     expect(verifyAny(headers({}, '{"a":1}', T, 'b'.repeat(32)), 'PUT', '/api/book', Buffer.from('{"a":1}'), others, T, nonces)).toEqual({ check: 'bad-sig' });
     expect(verifyAny(headers({}, '{"a":1}', T, 'c'.repeat(32)), 'PUT', '/api/book', Buffer.from('{"a":1}'), [], T, nonces)).toEqual({ check: 'bad-sig' });
+    // a call refused for its key takes no nonce: the same call under the right key is still taken
+    expect(verifyAny(headers({}, '{"a":1}', T, 'b'.repeat(32)), 'PUT', '/api/book', Buffer.from('{"a":1}'), [stored], T, nonces)).toEqual({ check: 'ok', hash: stored });
     const pre = { ...headers({}, '', T, 'd'.repeat(32), 'POST', '/api/photo'), 'x-pianor-pre': sign(macKey(key), requestBase('POST', '/api/photo', T, 'd'.repeat(32), '')) };
     expect(preSignedAny(pre, 'POST', '/api/photo', [...others, stored], T)).toBe(true);
     expect(preSignedAny(pre, 'POST', '/api/photo', others, T)).toBe(false);

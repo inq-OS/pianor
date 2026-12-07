@@ -1,23 +1,28 @@
 import { describe, expect, it } from 'vitest';
 import { COIN_PRESETS, emptyBook, setCoinCents } from '../core/errands/errands';
+import { bytesToHex } from '@noble/hashes/utils.js';
 import { ledgerKey, signLedger } from '../io/home/ledgerSeal';
 import { recordFromHash, recordStand, shareAddress, touchesCoins } from './record';
 
 const FIRST = '0123456789abcdef0123456789abcdef';
 const SECOND = 'fedcba9876543210fedcba9876543210';
+/** The signing key the phones share: the one derived from the first phone's key, never that key itself. */
+const SHARED = bytesToHex(ledgerKey(FIRST));
 const entries = [{ kind: 'granted' as const, player: 'p1', ref: 'l1', coins: 3 }];
 
 describe('the parents\' coin check shared phone to phone (SEC-12, ft_Y_17.AC20)', () => {
   it('ft_Y_17.AC20 a phone that keeps the secret uses it; the first phone is sure of its own key once the record holds under it', () => {
     const record = signLedger(ledgerKey(FIRST), 2, entries);
-    expect(recordStand(SECOND, FIRST, record)).toEqual({ kind: 'kept', secret: FIRST, keep: false });
-    expect(recordStand(FIRST, null, record)).toEqual({ kind: 'kept', secret: FIRST, keep: true });
+    expect(recordStand(SECOND, SHARED, record)).toEqual({ kind: 'kept', secret: SHARED, keep: false });
+    expect(recordStand(FIRST, null, record)).toEqual({ kind: 'kept', secret: SHARED, keep: true });
+    // the pairing key itself is never the secret shared
+    expect(SHARED).not.toContain(FIRST);
   });
 
   it('ft_Y_17.AC20 a second parent\'s phone without the secret is missing it while a record exists, and would start one with its own key while none does', () => {
     const record = signLedger(ledgerKey(FIRST), 2, entries);
     expect(recordStand(SECOND, null, record)).toEqual({ kind: 'missing' });
-    expect(recordStand(SECOND, null, undefined)).toEqual({ kind: 'own', secret: SECOND });
+    expect(recordStand(SECOND, null, undefined)).toEqual({ kind: 'own', secret: bytesToHex(ledgerKey(SECOND)) });
     expect(recordStand('', null, undefined)).toEqual({ kind: 'missing' });
   });
 
@@ -30,10 +35,11 @@ describe('the parents\' coin check shared phone to phone (SEC-12, ft_Y_17.AC20)'
   });
 
   it('ft_Y_17.AC20 the secret travels after # in the address the other phone scans, never in its request', () => {
-    const address = shareAddress('http://192.168.1.5:4174', '/', 'et', FIRST);
-    expect(address).toBe(`http://192.168.1.5:4174/?lang=et#r=${FIRST}`);
-    expect(recordFromHash(new URL(address).hash)).toBe(FIRST);
+    const address = shareAddress('http://192.168.1.5:4174', '/', 'et', SHARED);
+    expect(address).toBe(`http://192.168.1.5:4174/?lang=et#r=${SHARED}`);
+    expect(recordFromHash(new URL(address).hash)).toBe(SHARED);
     expect(recordFromHash('#k=' + SECOND)).toBeNull();
+    expect(recordFromHash('#r=' + FIRST)).toBeNull();
     expect(recordFromHash('#r=xyz')).toBeNull();
   });
 });

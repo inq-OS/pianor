@@ -24,7 +24,7 @@ import { bytesToHex } from '@noble/hashes/utils.js';
 import { encode as qrEncode } from 'uqr';
 import { carrierName, euros, newListId, placeholderPicture } from './view';
 import { lessonsSection, nowCard, type LessonState } from './lessons';
-import { RECORD_STORE, recordFromHash, recordStand, shareAddress, touchesCoins, type RecordStand } from './record';
+import { RECORD_STORE, recordFromHash, recordKeyOf, recordStand, shareAddress, touchesCoins, type RecordStand } from './record';
 
 const KEY_STORE = 'pianor-home-key';
 /** The last record number this phone saw (SEC-12): an older record put back on the laptop then shows. */
@@ -47,6 +47,14 @@ function stored(name: string): string | null {
     return keeps ? localStorage.getItem(name) : null;
   } catch {
     return null;
+  }
+}
+
+function forget(name: string): void {
+  try {
+    if (keeps) localStorage.removeItem(name);
+  } catch {
+    // nothing kept
   }
 }
 
@@ -90,6 +98,8 @@ async function takeKey(): Promise<string> {
   const fromHash = /(?:^#|&)k=([0-9a-f]{32})(?:&|$)/u.exec(location.hash)?.[1];
   // the coin check another parent's phone shared (SEC-12): kept like the key, and dropped from the address too
   const record = recordFromHash(location.hash);
+  // a phone paired again (after Unpair all, say) takes the coin check anew: the one it kept may be a record no phone keeps now
+  if (fromHash && fromHash !== stored(KEY_STORE)) forget(RECORD_STORE);
   if (fromHash) store(KEY_STORE, fromHash);
   if (record) store(RECORD_STORE, record);
   if (fromHash || record) history.replaceState(null, '', location.pathname + location.search);
@@ -122,10 +132,12 @@ function takeStand(next: RecordStand): void {
   const secret = next.kind === 'missing' ? '' : next.secret;
   if (next.kind === 'kept' && next.keep) store(RECORD_STORE, next.secret);
   stand = next;
-  const print = secret ? bytesToHex(macKey(secret)).slice(0, 16) : '';
+  // the first phone's record seen so far was kept under its own key's fingerprint: it stays so
+  const own = ownKey && secret === bytesToHex(ledgerKey(ownKey));
+  const print = !secret ? '' : bytesToHex(macKey(own ? ownKey : secret)).slice(0, 16);
   if (print === fingerprint) return;
   fingerprint = print;
-  recordKey = secret ? ledgerKey(secret) : null;
+  recordKey = secret ? recordKeyOf(secret) : null;
   const [was, number] = (stored(SEEN_STORE) ?? '').split(':');
   seen = secret && was === fingerprint ? Number(number) || 0 : 0;
 }
