@@ -22,6 +22,7 @@ import { checkLedger, ledgerKey, signLedger } from '../io/home/ledgerSeal';
 import { macKey } from '../io/home/sign';
 import { bytesToHex } from '@noble/hashes/utils.js';
 import { carrierName, euros, newListId, placeholderPicture } from './view';
+import { lessonsSection, nowCard, type LessonState } from './lessons';
 
 const KEY_STORE = 'pianor-home-key';
 /** The last record number this phone saw (SEC-12): an older record put back on the laptop then shows. */
@@ -134,8 +135,12 @@ interface PhotoDraft { url: string; title: string; sending: boolean }
 /** The photo section's own line: opening a photo, or what became of the last one sent (shown under its button). */
 let photoLine: { text: string; done: boolean } | null = null;
 
-const state: { read: BookRead | null; player: string | null; draft: Draft | null; pending: Pending | null; notice: string; photo: PhotoDraft | null } = {
-  read: null, player: null, draft: null, pending: null, notice: '', photo: null,
+/** Which part of the page shows: the parent's errands or the teacher's lessons (ft_Y_18 step 9); kept on the phone. */
+type View = 'errands' | 'lessons';
+const VIEW_STORE = 'pianor-home-view';
+
+const state: { read: BookRead | null; player: string | null; draft: Draft | null; pending: Pending | null; notice: string; photo: PhotoDraft | null; view: View; lessons: LessonState } = {
+  read: null, player: null, draft: null, pending: null, notice: '', photo: null, view: 'errands', lessons: { draft: null, picking: null },
 };
 
 // ---- building elements: text is only ever text ----
@@ -196,7 +201,7 @@ function trouble(): HTMLElement | null {
 function tabs(book: ErrandBook): HTMLElement | null {
   if (book.players.length < 2) return null;
   return h('div', { class: 'tabs', role: 'tablist' }, ...book.players.map((p) => h('button', {
-    'aria-pressed': String(p.id === state.player), onclick: () => { state.player = p.id; state.draft = null; state.pending = null; render(); },
+    'aria-pressed': String(p.id === state.player), onclick: () => { state.player = p.id; state.draft = null; state.pending = null; state.lessons = { draft: null, picking: null }; render(); },
   }, p.name)));
 }
 
@@ -483,7 +488,7 @@ const A_MONDAY = 19_723 * 86_400_000;
  * The player's week (ft_Y_18.AC6), as the game last wrote it: a bar of minutes for each day from Monday with today's
  * ringed, the level with its XP filled, and each curriculum piece's deadline, level and expected level. Numbers only.
  */
-function weekBlock(book: ErrandBook, player: string): HTMLElement {
+function weekBlock(book: ErrandBook, player: string, withPieces = true): HTMLElement {
   const week = book.weeks?.find((w) => w.player === player);
   const name = book.players.find((p) => p.id === player)?.name ?? '';
   const lang = document.documentElement.lang;
@@ -510,9 +515,9 @@ function weekBlock(book: ErrandBook, player: string): HTMLElement {
     h('h2', {}, t('home.week'), ' ', h('span', { class: 'total' }, t('home.week.total', { minutes: week.minutes.reduce((a, b) => a + b, 0) }))),
     h('div', { class: 'days', role: 'img', 'aria-label': t('home.week.minutes', { minutes: week.minutes.join(', ') }) }, ...days),
     h('div', { class: 'row level' }, h('span', {}, t('home.week.level', { level: week.level })), xp),
-    week.pieces.length === 0 && h('p', { class: 'note' }, t('home.week.noPieces')),
-    week.pieces.length > 0 && h('p', { class: 'note' }, t('home.week.scale')),
-    ...week.pieces.map((p) => h('div', { class: 'piece' },
+    withPieces && week.pieces.length === 0 && h('p', { class: 'note' }, t('home.week.noPieces')),
+    withPieces && week.pieces.length > 0 && h('p', { class: 'note' }, t('home.week.scale')),
+    ...(withPieces ? week.pieces : []).map((p) => h('div', { class: 'piece' },
       h('span', { class: 'words' }, p.title),
       meter(p.level, p.expected),
       h('span', { class: 'what' }, p.level === null
@@ -604,29 +609,55 @@ function photoSection(): HTMLElement {
 
 // ---- the page ----
 
+/** The two parts of the page: errands (the parent's) and lessons (the teacher's, ft_Y_18 step 9). */
+function views(): HTMLElement {
+  const pick = (view: View) => {
+    state.view = view;
+    state.draft = null;
+    state.pending = null;
+    state.lessons = { draft: null, picking: null };
+    store(VIEW_STORE, view);
+    render();
+  };
+  return h('div', { class: 'views', role: 'tablist' }, ...(['lessons', 'errands'] as const).map((view) => h('button', {
+    role: 'tab', 'aria-selected': String(state.view === view), 'aria-pressed': String(state.view === view), onclick: () => pick(view),
+  }, t(view === 'lessons' ? 'home.view.lessons' : 'home.view.errands'))));
+}
+
 function render(): void {
   const page = document.getElementById('page')!;
-  const parts: Child[] = [h('h1', {}, t('home.title')), trouble()];
+  const parts: Child[] = [h('h1', {}, t('home.page')), trouble()];
   if (state.read?.ok) {
     const book = state.read.book;
-    parts.push(tabs(book));
+    parts.push(views(), tabs(book));
     const player = state.player;
-    if (!player) parts.push(h('p', { class: 'note' }, t('home.noPlayers')));
-    else {
-      parts.push(recordWarning(book, player));
-      const list = openListOf(book, player);
-      // the list being changed was closed meanwhile (taken back elsewhere, or its last errand confirmed and its prize given)
-      if (state.draft?.editing && state.draft.editing !== list?.id) state.draft = null;
-      if (list && state.draft?.editing === list.id) parts.push(state.draft.previewing ? draftPreview(book, state.draft) : draftForm(book, state.draft));
-      else if (list) parts.push(openList(book, list));
-      else if (state.draft && !state.draft.editing) parts.push(state.draft.previewing ? draftPreview(book, state.draft) : draftForm(book, state.draft));
-      else parts.push(h('div', { class: 'bar' }, h('button', { class: 'primary', onclick: () => { state.draft = newDraft(); render(); } }, `+ ${t('home.new')}`)));
-      parts.push(cashIns(book, player), weekBlock(book, player));
+    if (state.view === 'lessons') {
+      if (!player) parts.push(h('p', { class: 'note' }, t('home.noPlayers')));
+      else {
+        const notice = state.notice ? h('p', { class: 'note', role: 'status' }, state.notice) : null;
+        const page = { h, render, apply, state: state.lessons, notice };
+        parts.push(nowCard(page, book, player), lessonsSection(page, book, player), weekBlock(book, player, false));
+      }
+      // a sheet photo is for the whole family, not one player
+      parts.push(photoSection());
+    } else {
+      if (!player) parts.push(h('p', { class: 'note' }, t('home.noPlayers')));
+      else {
+        parts.push(recordWarning(book, player));
+        const list = openListOf(book, player);
+        // the list being changed was closed meanwhile (taken back elsewhere, or its last errand confirmed and its prize given)
+        if (state.draft?.editing && state.draft.editing !== list?.id) state.draft = null;
+        if (list && state.draft?.editing === list.id) parts.push(state.draft.previewing ? draftPreview(book, state.draft) : draftForm(book, state.draft));
+        else if (list) parts.push(openList(book, list));
+        else if (state.draft && !state.draft.editing) parts.push(state.draft.previewing ? draftPreview(book, state.draft) : draftForm(book, state.draft));
+        else parts.push(h('div', { class: 'bar' }, h('button', { class: 'primary', onclick: () => { state.draft = newDraft(); render(); } }, `+ ${t('home.new')}`)));
+        parts.push(cashIns(book, player));
+      }
+      // the rarely changed coin value last
+      parts.push(coinValue(book));
     }
-    // a sheet photo is for the whole family, not one player; the rarely changed coin value comes after it
-    parts.push(photoSection(), coinValue(book));
   }
-  if (state.notice) parts.push(h('p', { class: 'note', role: 'status' }, state.notice));
+  if (state.notice && state.view === 'errands') parts.push(h('p', { class: 'note', role: 'status' }, state.notice));
   parts.push(h('p', { class: 'note' }, t('home.plainHttp')));
   page.replaceChildren(...parts.filter((p): p is Node | string => p !== null && p !== false));
 }
@@ -635,11 +666,12 @@ void takeKey().then((key) => {
   client = createHomeClient({ kind: 'parent', key });
   recordKey = key ? ledgerKey(key) : null;
   fingerprint = key ? bytesToHex(macKey(key)).slice(0, 16) : '';
+  state.view = stored(VIEW_STORE) === 'lessons' ? 'lessons' : 'errands';
   const [was, number] = (stored(SEEN_STORE) ?? '').split(':');
   seen = key && was === fingerprint ? Number(number) || 0 : 0;
   return refresh();
 });
 // the student's ticks show up while the page is open; not while the parent is in the middle of something
 setInterval(() => {
-  if (!state.draft && !state.pending && !state.photo && !document.hidden) void refresh();
+  if (!state.draft && !state.pending && !state.photo && !state.lessons.draft && !state.lessons.picking && !document.hidden) void refresh();
 }, 5000);

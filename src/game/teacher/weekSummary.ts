@@ -29,7 +29,7 @@ export interface WeekInput {
 export function weekSummary(input: WeekInput): Week {
   const days = weekOf(input.today);
   const statuses = input.curriculum ? teacherStatuses(input.curriculum, input.log, input.barsOf, input.today, input.dayOf) : [];
-  const deadlines = new Map((input.curriculum?.pieces ?? []).map((p) => [p.piece, p.deadline]));
+  const set = new Map((input.curriculum?.pieces ?? []).map((p) => [p.piece, p]));
   return {
     player: input.player,
     written: input.now.getTime(),
@@ -37,9 +37,12 @@ export function weekSummary(input: WeekInput): Week {
     today: Math.max(0, days.indexOf(input.today)),
     level: Math.max(1, Math.floor(input.level)),
     progress: Math.min(1, Math.max(0, input.progress)),
+    // with the piece's id and priority, so the phone can change it (ft_Y_18 step 9)
     pieces: statuses.slice(0, MAX_WEEK_PIECES).map((s) => ({
+      ...(s.piece.length <= 120 ? { piece: s.piece } : {}),
       title: (input.titleOf(s.piece) ?? s.piece).slice(0, 80) || s.piece.slice(0, 80),
-      deadline: deadlines.get(s.piece) ?? input.today,
+      deadline: set.get(s.piece)?.deadline ?? input.today,
+      ...(set.has(s.piece) ? { priority: set.get(s.piece)!.priority } : {}),
       level: s.level === null ? null : Math.min(100, Math.max(0, Math.round(s.level))),
       expected: Math.min(200, Math.max(0, Math.round(s.expected))),
     })),

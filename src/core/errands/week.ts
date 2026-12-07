@@ -20,11 +20,15 @@ export const weekSchema = z.strictObject({
   /** The share of the level's XP filled, 0 to 1. */
   progress: z.number().min(0).max(1),
   pieces: z.array(z.strictObject({
+    /** The piece's id, so the phone can change it (none in a week an older game wrote). */
+    piece: z.exactOptional(z.string().min(1).max(120)),
     title: z.string().min(1).max(80),
     deadline: z.string().regex(/^\d{4}-\d{2}-\d{2}$/u),
     /** The level of the last plays (0 to 100), none under three plays; and what the teacher expects at the deadline. */
     level: z.int().min(0).max(100).nullable(),
     expected: z.int().min(0).max(200),
+    /** The teacher's priority, 1 to 10 (none in a week an older game wrote). */
+    priority: z.exactOptional(z.int().min(1).max(10)),
   })).max(MAX_WEEK_PIECES),
 });
 export type Week = z.infer<typeof weekSchema>;

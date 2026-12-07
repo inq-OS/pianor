@@ -1,0 +1,69 @@
+import { describe, expect, it } from 'vitest';
+import type { Curriculum } from '../../core/curriculum/curriculum';
+import { emptyBook, errandBookSchema, type ErrandBook, type Step } from '../../core/errands/errands';
+import type { LessonAsk } from '../../core/errands/lessons';
+import { settlePhoneAsks, type PhoneLessonsDeps } from './phoneLessons';
+
+const chart = (id: string, title: string) => ({ chart: { id, title, bars: [{}, {}] } }) as unknown as { chart: never };
+
+/** A pretend game: two players' curricula in memory, two pieces, and the home book. */
+function game(curricula: Record<string, Curriculum | null>, book: ErrandBook, saves = true) {
+  const pieces = [chart('polka', 'Polka'), chart('waltz', 'Waltz')];
+  let current = book;
+  const deps: PhoneLessonsDeps = {
+    profiles: {
+      curriculumOf: (id) => Promise.resolve(curricula[id] ?? null),
+      saveCurriculum: (id, c) => {
+        if (saves) curricula[id] = c;
+        return Promise.resolve(saves);
+      },
+      practiceLogOf: () => Promise.resolve({ bars: [] }),
+      levelInfoOf: () => Promise.resolve({ level: 2, progress: 0.5 }),
+    },
+    pieces: { list: () => pieces, find: (id) => pieces.find((p) => (p.chart as { id: string }).id === id) },
+    home: {
+      change: (rule: (b: ErrandBook) => Step) => {
+        const step = rule(current);
+        if (step.ok) current = step.book;
+        return Promise.resolve({ ok: step.ok });
+      },
+    },
+    now: new Date('1999-03-01T10:00:00Z'),
+  };
+  return { deps, book: () => current, curricula };
+}
+
+const ask = (over: Partial<LessonAsk>): LessonAsk => ({ id: 'a-000000000001', player: 'mia', piece: 'polka', kind: 'set', deadline: '1999-03-14', priority: 7, sent: 1, ...over });
+const players = [{ id: 'mia', name: 'M' }, { id: 'ott', name: 'O' }];
+
+describe('the game applies the teacher\'s asks from the phone (ft_Y_18 step 9)', () => {
+  it('ft_Y_18.AC9 waiting asks go into each player\'s curriculum, leave the book, and the player\'s week shows the result', async () => {
+    const asks = [ask({}), ask({ id: 'a-000000000002', player: 'ott', piece: 'waltz', priority: 3, sent: 2 }), ask({ id: 'a-000000000003', player: 'ott', piece: 'polka', kind: 'remove', sent: 3 })];
+    for (const a of asks) if (a.kind === 'remove') { delete (a as { deadline?: string }).deadline; delete (a as { priority?: number }).priority; }
+    const ott: Curriculum = { base: 85, calendar: [], pieces: [{ piece: 'polka', deadline: '1999-03-02', priority: 5 }] };
+    const g = game({ mia: { base: 85, calendar: [], pieces: [] }, ott }, { ...emptyBook(), players, asks });
+    expect(await settlePhoneAsks(g.deps, g.book())).toEqual(['mia', 'ott']);
+    expect(g.curricula.mia!.pieces).toEqual([{ piece: 'polka', deadline: '1999-03-14', priority: 7 }]);
+    expect(g.curricula.ott!.pieces).toEqual([{ piece: 'waltz', deadline: '1999-03-14', priority: 3 }]);
+    expect(g.book().asks).toEqual([]);
+    expect(g.book().weeks?.find((w) => w.player === 'ott')?.pieces.map((p) => [p.piece, p.priority])).toEqual([['waltz', 3]]);
+    // the pieces a teacher can give are offered to the phone
+    expect(g.book().pieces).toEqual([{ id: 'polka', title: 'Polka' }, { id: 'waltz', title: 'Waltz' }]);
+    expect(errandBookSchema.safeParse(g.book()).success).toBe(true);
+  });
+
+  it('ft_Y_18.AC9 an ask for a piece this game lacks, or a curriculum that cannot be read or saved, is refused and nothing changes', async () => {
+    const lacking = game({ mia: { base: 85, calendar: [], pieces: [] } }, { ...emptyBook(), players, asks: [ask({ piece: 'menuet' })] });
+    expect(await settlePhoneAsks(lacking.deps, lacking.book())).toEqual([]);
+    expect(lacking.book().asks?.map((a) => a.refused)).toEqual(['no-piece']);
+    expect(lacking.curricula.mia!.pieces).toEqual([]);
+
+    const unread = game({ mia: null }, { ...emptyBook(), players, asks: [ask({})] });
+    await settlePhoneAsks(unread.deps, unread.book());
+    expect(unread.book().asks?.map((a) => a.refused)).toEqual(['failed']);
+
+    const unsaved = game({ mia: { base: 85, calendar: [], pieces: [] } }, { ...emptyBook(), players, asks: [ask({})] }, false);
+    expect(await settlePhoneAsks(unsaved.deps, unsaved.book())).toEqual([]);
+    expect(unsaved.book().asks?.map((a) => a.refused)).toEqual(['failed']);
+  });
+});

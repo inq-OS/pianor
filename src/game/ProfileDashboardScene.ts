@@ -45,6 +45,7 @@ import { clipToWidth } from '../core/text/clip';
 import { dayMark, deskCloseUpPicture } from './ui/pixel/deskArt';
 import { deskBoardLayout, NOTICES, type DeskBoardLayout } from '../core/layout/deskBoard';
 import { weekWanted, withWeek } from '../core/errands/week';
+import { waitingAsks, withPieceChoices } from '../core/errands/lessons';
 import { practiceMinutesOn, weekOf } from '../core/progression/practiceTime';
 import { ERRAND_PICTURES, coinPicture, errandListPicture, snippetPicture, tickBox as paintedTickBox, type ErrandId, type TickState } from './ui/pixel/errandArt';
 import { rankBadge } from './ui/pixel/rankArt';
@@ -94,7 +95,7 @@ import { SharpImage } from './ui/sharp/SharpImage';
 import { loop, polygon, pt, rect } from './ui/sharp/shapes';
 import { fullAccess } from './fullAccess';
 import { teacherStatuses } from './teacher/teacherStatuses';
-import { weekSummary } from './teacher/weekSummary';
+import { pieceChoices, playerWeek, settlePhoneAsks, type PhoneLessonsDeps } from './teacher/phoneLessons';
 import { remindedOn, roomVisit } from './room/kiurDay';
 import { RoomTalkView, type RoomLine } from './room/roomTalkView';
 import kiurRulesJson from '../../content/world/kiur.json';
@@ -225,6 +226,8 @@ export class ProfileDashboardScene extends PixelScene {
   private worldVisit = 0;
   /** True once this visit wrote the player's week into the home book (ft_Y_18.AC6). */
   private weekWritten = false;
+  /** True while the phone's asks are being applied, so a read meanwhile does not apply them twice (ft_Y_18.AC9). */
+  private settling = false;
   /** Kiur's practice tug over the room (ft_1_21.AC14), and the layer it draws on. */
   private tug: TugView | null = null;
   private tugLayer: Phaser.GameObjects.Container | null = null;
@@ -1004,6 +1007,7 @@ export class ProfileDashboardScene extends PixelScene {
     const ring = phoneRings(this.errandBook, read.book, contextOf(this).profiles.profile.id, this.doorCarriers);
     this.errandBook = read.book;
     this.errandRev = read.rev;
+    if (waitingAsks(read.book).length > 0) void this.settleAsks(visit, read.book);
     if (!this.weekWritten && weekWanted(read.book, contextOf(this).profiles.profile.id)) {
       this.weekWritten = true;
       void this.writeWeek(visit);
@@ -1070,23 +1074,46 @@ export class ProfileDashboardScene extends PixelScene {
    * made meanwhile; a write that still fails is tried again at the book's next change or the next visit.
    */
   private async writeWeek(visit: number): Promise<void> {
-    const { profiles, pieces, flags, teacher } = contextOf(this);
-    const player = profiles.profile.id;
-    const [log, curriculum] = await Promise.all([profiles.practiceLogOf(player).catch(() => null), profiles.curriculumOf(player).catch(() => null)]);
+    const deps = this.phoneLessonsDeps();
+    const player = contextOf(this).profiles.profile.id;
+    const week = await playerWeek(deps, player);
     if (visit !== this.worldVisit || !this.sys.isActive()) return;
-    const now = new Date(flags.sky.now ?? Date.now());
-    const level = profiles.progress.level;
-    const week = weekSummary({
-      player, now, today: dayString(now), log: log ?? EMPTY_PRACTICE_LOG, curriculum, level: level.level, progress: level.progress,
-      titleOf: (id) => {
-        const chart = pieces.find(id)?.chart;
-        return chart ? pieceTitle(chart) : undefined;
-      },
-      barsOf: (id) => pieces.find(id)?.chart.bars.length,
-      dayOf: (iso) => dayString(new Date(iso)),
-    });
-    const done = await teacher.home.change((book) => ({ ok: true, book: withWeek(book, week) })).catch(() => null);
+    // and the pieces a teacher can give from the phone (ft_Y_18 step 9), written only when they changed
+    const choices = pieceChoices(deps.pieces);
+    const done = await deps.home.change((book) => ({ ok: true, book: withPieceChoices(week ? withWeek(book, week) : book, choices) })).catch(() => null);
     if (!done?.ok && visit === this.worldVisit) this.weekWritten = false;
+  }
+
+  /** What the phone's lessons need of the game, on the room's clock. */
+  private phoneLessonsDeps(): PhoneLessonsDeps {
+    const { profiles, pieces, flags, teacher } = contextOf(this);
+    return { profiles, pieces, home: teacher.home, now: new Date(flags.sky.now ?? Date.now()) };
+  }
+
+  /**
+   * The teacher's asks from the phone (ft_Y_18.AC9), applied to the players' curricula one read at a time; when the room's
+   * own player's changed, the room reads it again, so the telephone rings for a new piece (ft_1_34).
+   */
+  private async settleAsks(visit: number, book: ErrandBook): Promise<void> {
+    if (this.settling) return;
+    this.settling = true;
+    try {
+      const changed = await settlePhoneAsks(this.phoneLessonsDeps(), book);
+      if (visit === this.worldVisit && this.sys.isActive() && changed.includes(contextOf(this).profiles.profile.id)) await this.rereadCurriculum(visit);
+    } finally {
+      this.settling = false;
+    }
+  }
+
+  /** The curriculum read again after the phone changed it: the telephone starts or stops ringing (ft_1_34). */
+  private async rereadCurriculum(visit: number): Promise<void> {
+    const curriculum = await contextOf(this).profiles.curriculumOf(contextOf(this).profiles.profile.id).catch(() => null);
+    if (visit !== this.worldVisit || !this.sys.isActive() || curriculum === null) return;
+    const rings = (c: Curriculum | null) => this.call(c)?.ringing === true;
+    const changed = rings(curriculum) !== rings(this.curriculum);
+    this.curriculum = curriculum;
+    if (changed && rings(curriculum)) contextOf(this).soundEffects?.play('phoneRings');
+    if (changed && !this.talk && !this.tug) this.redraw();
   }
 
   /** Applies a rule of `core/errands` to the book, then reads it again. True when it was written. */

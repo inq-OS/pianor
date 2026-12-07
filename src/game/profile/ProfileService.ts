@@ -663,6 +663,15 @@ export class ProfileService {
     return profile ? deriveProgress(profile, this.options.config).level.level : null;
   }
 
+  /** Any player's level with its fraction and the share of its XP filled (the week on the phone page, ft_Y_18.AC6); null when unread. */
+  async levelInfoOf(id: string): Promise<{ readonly level: number; readonly progress: number } | null> {
+    if (id === this.active.id) return { level: this.progress.level.level, progress: this.progress.level.progress };
+    const profile = await this.loadOk(id);
+    if (!profile) return null;
+    const level = deriveProgress(profile, this.options.config).level;
+    return { level: level.level, progress: level.progress };
+  }
+
   /** A player's curriculum (the teacher's screen, ft_1_26; the `curriculum` save document, d136); null when it cannot be read. */
   async curriculumOf(id: string): Promise<Curriculum | null> {
     const loaded = await this.options.repository.loadDocument(id, 'curriculum').catch(() => null);

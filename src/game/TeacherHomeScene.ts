@@ -1,4 +1,6 @@
 import { setPlayers } from '../core/errands/errands';
+import { withPieceChoices } from '../core/errands/lessons';
+import { pieceChoices } from './teacher/phoneLessons';
 import { PAUSE_SECONDS, RING_COUNTS, RING_SECONDS, nextStep, ringNotes, type RingPattern } from '../core/errands/phoneRing';
 import { REGISTER } from '../core/layout/register';
 import { language } from '../core/text/language';
@@ -132,7 +134,13 @@ export class TeacherHomeScene extends TeacherPage {
     this.status = status.ok ? status.value : null;
     this.trouble = status.ok ? '' : t('teacherHome.unavailable');
     this.fetched = true;
-    if (status.ok) void desk.home.change((book) => setPlayers(book, ctx.profiles.profiles.map((p) => ({ id: p.id, name: p.name.slice(0, 40) }))));
+    // the players and the pieces a teacher can give from the phone (ft_Y_18 step 9)
+    if (status.ok) {
+      void desk.home.change((book) => {
+        const named = setPlayers(book, ctx.profiles.profiles.map((p) => ({ id: p.id, name: p.name.slice(0, 40) })));
+        return named.ok ? { ok: true, book: withPieceChoices(named.book, pieceChoices(ctx.pieces)) } : named;
+      });
+    }
     this.redraw();
   }
 
