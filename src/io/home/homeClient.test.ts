@@ -137,7 +137,8 @@ describe('the home client (ft_Y_17)', () => {
     const server = fakeServer();
     const client = createHomeClient({ kind: 'game' }, server.fetch);
     expect(await client.status()).toEqual({ ok: true, value: { on: false, paired: false, homePort: 4174, addresses: ['192.168.1.5'] } });
-    expect(await client.pair()).toEqual({ ok: true, value: 'a'.repeat(32) });
+    expect(await client.pair({ owner: 'p1', name: 'Mom' })).toEqual({ ok: true, value: 'a'.repeat(32) });
+    expect(server.state.calls.at(-1)).toMatchObject({ url: '/home-api/pair', method: 'POST' });
     await client.setHelper(true);
     expect(server.state.calls.at(-1)).toMatchObject({ url: '/home-api/helper', method: 'POST' });
   });

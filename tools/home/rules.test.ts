@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { emptyBook, setPlayers, type ErrandBook } from '../../src/core/errands/errands';
 import { macKey, requestBase, sign } from '../../src/io/home/sign';
-import { MAX_BODY, NonceBook, PAUSE_MS, WrongKeyGate, hostAllowed, isPrivateAddress, keyHash, rankAddresses, pageOpened, parseBookWrite, sameOrigin, verifyCall } from './rules';
+import { MAX_BODY, NonceBook, PAUSE_MS, WrongKeyGate, hostAllowed, isPrivateAddress, keyHash, parsePairAsk, rankAddresses, pageOpened, parseBookWrite, preSignedAny, sameOrigin, verifyAny, verifyCall } from './rules';
 
 describe('the home port rules (ft_Y_17 Security)', () => {
   // Covers ft_Y_17.AC2.
@@ -120,6 +120,25 @@ describe('signed calls on the home port (SEC-07)', () => {
     expect(v({ 'x-pianor-time': String(T), 'x-pianor-nonce': 'a'.repeat(32) })).toBe('bad-sig');
     expect(v(headers({}, '{"a":1}'), '{"a":1}', 'PUT', '/api/book', T + 60_001)).toBe('stale');
     expect(verifyCall(headers({}, '{"a":1}'), 'PUT', '/api/book', Buffer.from('{"a":1}'), undefined, T, new NonceBook())).toBe('bad-sig');
+  });
+
+  it('ft_Y_17.AC20 with several phones paired, a call signed by any one passes and names its key; none of them, bad-sig', () => {
+    const others = [keyHash('f'.repeat(32)), keyHash('e'.repeat(32))];
+    const nonces = new NonceBook();
+    expect(verifyAny(headers({}, '{"a":1}'), 'PUT', '/api/book', Buffer.from('{"a":1}'), [...others, stored], T, nonces)).toEqual({ check: 'ok', hash: stored });
+    expect(verifyAny(headers({}, '{"a":1}'), 'PUT', '/api/book', Buffer.from('{"a":1}'), [...others, stored], T, nonces)).toEqual({ check: 'replay', hash: stored });
+    expect(verifyAny(headers({}, '{"a":1}', T, 'b'.repeat(32)), 'PUT', '/api/book', Buffer.from('{"a":1}'), others, T, nonces)).toEqual({ check: 'bad-sig' });
+    expect(verifyAny(headers({}, '{"a":1}', T, 'c'.repeat(32)), 'PUT', '/api/book', Buffer.from('{"a":1}'), [], T, nonces)).toEqual({ check: 'bad-sig' });
+    const pre = { ...headers({}, '', T, 'd'.repeat(32), 'POST', '/api/photo'), 'x-pianor-pre': sign(macKey(key), requestBase('POST', '/api/photo', T, 'd'.repeat(32), '')) };
+    expect(preSignedAny(pre, 'POST', '/api/photo', [...others, stored], T)).toBe(true);
+    expect(preSignedAny(pre, 'POST', '/api/photo', others, T)).toBe(false);
+  });
+
+  it('ft_Y_17.AC20 a pairing names its owner: a profile id and a name, plain text of their lengths', () => {
+    expect(parsePairAsk('{"owner":"p1","name":"Mom"}')).toEqual({ owner: 'p1', name: 'Mom' });
+    for (const bad of [null, '', 'x', '{}', '{"owner":"","name":"M"}', '{"owner":"p1","name":"a\\nb"}', `{"owner":"p1","name":"${'n'.repeat(41)}"}`, '{"owner":1,"name":"M"}']) {
+      expect(parsePairAsk(bad), String(bad)).toBeNull();
+    }
   });
 
   it('the nonce book forgets nonces older than the window and refuses when full', () => {

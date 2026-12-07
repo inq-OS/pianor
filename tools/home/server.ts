@@ -4,13 +4,13 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 import { networkInterfaces } from 'node:os';
 import { dirname, extname, join } from 'node:path';
 import { errandBookSchema } from '../../src/core/errands/errands.ts';
-import { emptyHomeFile, homeFileSchema, parseHomeFile, type HomeFile } from '../../src/core/errands/homeFile.ts';
+import { emptyHomeFile, homeFileSchema, pairedPhones, parseHomeFile, phoneHashes, withPhone, withoutPhone, withoutPhones, type HomeFile } from '../../src/core/errands/homeFile.ts';
 import { z } from 'zod';
 import { MAX_PHOTO_BYTES, MAX_PHOTOS_WAITING, checkPhoto } from './photoCheck.ts';
 import { SecurityLog, logPath } from './securityLog.ts';
 import { encKey, open, seal } from '../../src/io/home/seal.ts';
 import { ANSWER_SIG_HEADER, TIME_HEADER, answerBase, sign } from '../../src/io/home/sign.ts';
-import { MAX_BODY, NonceBook, WrongKeyGate, callShaped, hostAllowed, isPrivateAddress, keyHash, rankAddresses, pageOpened, parseBookWrite, preSigned, sameOrigin, verifyCall } from './rules.ts';
+import { MAX_BODY, NonceBook, WrongKeyGate, callShaped, hostAllowed, isPrivateAddress, keyHash, parsePairAsk, rankAddresses, pageOpened, parseBookWrite, preSignedAny, sameOrigin, verifyAny } from './rules.ts';
 
 /**
  * The home helper of `npm run start:local` and the dev server (ft_Y_17 step 2): the game's own calls under `/home-api/` on the
@@ -161,7 +161,7 @@ export class HomeServer {
   }
 
   private status(file: HomeFile) {
-    return { on: file.helper.on, paired: file.keyHash !== undefined, homePort: this.options.homePort, addresses: ownAddresses() };
+    return { on: file.helper.on, paired: phoneHashes(file).length > 0, phones: pairedPhones(file), homePort: this.options.homePort, addresses: ownAddresses() };
   }
 
   private async open(): Promise<void> {
@@ -183,10 +183,12 @@ export class HomeServer {
   }
 
   /** Reads or writes the book: `{ rev, errands }`; a write names the `rev` it read, else 409 with the current one. */
-  private book(method: string | undefined, body: Buffer, answer: Answer): void {
+  private book(method: string | undefined, body: Buffer, answer: Answer, signer?: string): void {
     if (method === 'GET') {
       const file = this.read();
-      return answer(200, { rev: file.rev, errands: file.errands });
+      // a phone is told whose it is (SEC-09): the power user it was paired for, none for one paired before owners
+      const me = signer === undefined ? undefined : (file.keys ?? []).find((k) => k.hash === signer);
+      return answer(200, { rev: file.rev, errands: file.errands, ...(signer === undefined ? {} : { me: { owner: me?.owner ?? '', name: me?.name ?? '' } }) });
     }
     if (method !== 'PUT') return answer(405);
     const change = parseBookWrite(body.toString('utf8'));
@@ -240,43 +242,59 @@ export class HomeServer {
         send(res, 200);
         return void setTimeout(stop, 200);
       }
-      if (path === '/home-api/helper') {
-        let on: unknown;
-        try {
-          on = (JSON.parse(body ?? '') as { on?: unknown }).on;
-        } catch {
-          on = undefined;
-        }
-        if (typeof on !== 'boolean') return send(res, 400);
-        // on: the file is checked first (a broken file opens nothing), then the port (one that cannot open leaves the file
-        // off, an error, 500); off: the port closes first, so it closes even while the file is broken (SEC-10)
-        if (on) {
-          this.read();
-          await this.open();
-        } else await this.shut();
-        const next = { ...this.read(), helper: { on } };
-        this.write(next);
-        this.log.write(on ? 'helper-on' : 'helper-off', {});
-        return send(res, 200, this.status(next));
-      }
+      if (path === '/home-api/helper') return await this.helper(body, (code, value) => send(res, code, value));
       // the security log's counts since the manager last looked (SEC-15): the log only, not the home file
       if (path === '/home-api/look') return send(res, 200, this.log.look());
       const file = this.read();
       if (path === '/home-api/status' && req.method === 'GET') return send(res, 200, this.status(file));
-      if (path === '/home-api/pair') {
-        const key = randomBytes(16).toString('hex');
-        // the phones' coin record was signed under the old key: the new key's phones start one (SEC-12)
-        const errands = { ...file.errands };
-        delete errands.ledger;
-        this.write({ ...file, keyHash: keyHash(key), errands });
-        this.log.write('paired', {});
-        return send(res, 200, { key });
-      }
+      if (path === '/home-api/pair' || path === '/home-api/unpair') return this.phones(path, body, file, (code, value) => send(res, code, value));
       return send(res, 404);
     } catch {
       return send(res, 500);
     }
   };
+
+  /** Turns the home port on or off (ft_Y_17 step 2). */
+  private async helper(body: string | null, answer: Answer): Promise<void> {
+    let on: unknown;
+    try {
+      on = (JSON.parse(body ?? '') as { on?: unknown }).on;
+    } catch {
+      on = undefined;
+    }
+    if (typeof on !== 'boolean') return answer(400);
+    // on: the file is checked first (a broken file opens nothing), then the port (one that cannot open leaves the file
+    // off, an error, 500); off: the port closes first, so it closes even while the file is broken (SEC-10)
+    if (on) {
+      this.read();
+      await this.open();
+    } else await this.shut();
+    const next = { ...this.read(), helper: { on } };
+    this.write(next);
+    this.log.write(on ? 'helper-on' : 'helper-off', {});
+    return answer(200, this.status(next));
+  }
+
+  /** Pairs a phone for the power user who asks (SEC-09: the others stay paired), or unpairs one by its id, or every phone with `all`. */
+  private phones(path: string, body: string | null, file: HomeFile, answer: Answer): void {
+    if (path === '/home-api/pair') {
+      const ask = parsePairAsk(body);
+      if (!ask) return answer(400);
+      const key = randomBytes(16).toString('hex');
+      const next = withPhone(file, { hash: keyHash(key), owner: ask.owner, name: ask.name, added: Date.now() });
+      if (!next) return answer(409);
+      this.write(next);
+      this.log.write('paired', {});
+      return answer(200, { key });
+    }
+    // every phone takes the coin record with it (SEC-12); one phone leaves it to the others
+    const ask = tryJson(body ?? '') as { id?: unknown; all?: unknown } | null;
+    const next = ask?.all === true ? withoutPhones(file) : typeof ask?.id === 'string' ? withoutPhone(file, ask.id) : null;
+    if (!next) return answer(ask?.all === true || typeof ask?.id === 'string' ? 404 : 400);
+    this.write(next);
+    this.log.write('unpaired', {});
+    return answer(200, this.status(next));
+  }
 
   /** The home port: the parent's page and the book, for private addresses with the paired key. */
   private async onHome(req: IncomingMessage, res: ServerResponse): Promise<void> {
@@ -303,10 +321,10 @@ export class HomeServer {
       const photo = path === '/api/photo' && this.options.photos !== undefined && req.method === 'POST';
       if (path === '/api/book' || photo) {
         const now = (this.options.now ?? Date.now)();
-        const stored = this.read().keyHash;
+        const stored = phoneHashes(this.read());
         // a photo's large body only for a call already signed with the key, and one photo at a time (SEC-14): a device
         // without the key gets the book's limit, and the signature check below refuses it
-        const large = photo && preSigned(req.headers, req.method ?? '', path, stored, now);
+        const large = photo && preSignedAny(req.headers, req.method ?? '', path, stored, now);
         if (large && this.photoArriving) return send(res, 409);
         if (large) {
           this.photoArriving = true;
@@ -320,7 +338,7 @@ export class HomeServer {
           if (large) this.photoArriving = false;
         }
         if (body === null) return;
-        const check = verifyCall(req.headers, req.method ?? '', path, body, stored, now, this.nonces);
+        const { check, hash } = verifyAny(req.headers, req.method ?? '', path, body, stored, now, this.nonces);
         if (check !== 'ok') {
           this.log.write(check === 'bad-sig' ? 'wrong-key' : check === 'stale' ? 'stale-call' : 'replayed-call', { address, path });
           this.gate.miss();
@@ -328,13 +346,13 @@ export class HomeServer {
           return send(res, 401, undefined, undefined, { [TIME_HEADER]: String(now) });
         }
         this.gate.hit();
-        const mac = Buffer.from(stored!, 'hex');
+        const mac = Buffer.from(hash!, 'hex');
         const signer = { key: mac, nonce: String(req.headers['x-pianor-nonce']), seal: encKey(mac) };
         // the body is sealed under the key (SEC-08); one that does not open is refused, though its signature was right
         const plain = body.length === 0 ? '' : open(signer.seal, body.toString('latin1'));
         if (plain === null) return send(res, 400, undefined, signer);
         if (photo) return this.photo(Buffer.from(plain, 'utf8'), { address, path }, (code, value) => send(res, code, value, signer));
-        return this.book(req.method, Buffer.from(plain, 'utf8'), (code, value) => send(res, code, value, signer));
+        return this.book(req.method, Buffer.from(plain, 'utf8'), (code, value) => send(res, code, value, signer), hash);
       }
       return this.page(req, res, path);
     } catch {
