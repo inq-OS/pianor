@@ -35,7 +35,7 @@ try {
   process.exit(1);
 }
 server.httpServer.on('close', () => log.write('http-closed'));
-server.httpServer.on('error', (e) => log.write('http-error', { message: e.message }));
+server.httpServer.on('error', (e: Error) => log.write('http-error', { message: e.message }));
 server.printUrls();
 console.log(`Server log: ${log.file}`);
 
