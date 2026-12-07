@@ -1706,6 +1706,7 @@ export const strings = {
   'home.me.desk': '{name} at the desk',
   'home.by': 'Set by {name}',
   'home.record.desk.missing': 'The desk changes no coins yet. On a parent\'s phone with the coin check: Errands, Coins on the desk, at the bottom.',
+  'home.record.desk.needed': 'Not saved: the desk changes coins only once a parent\'s phone lets it (Coins on the desk).',
   'home.desk': 'Coins on the desk',
   'home.desk.off': 'The desk on the laptop changes no coins: finishing a coin list and paying a cash-in stay on the phones.',
   'home.desk.on': 'The desk on the laptop changes coins too.',

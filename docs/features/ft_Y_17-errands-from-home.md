@@ -3,7 +3,7 @@ id: "ft_Y_17"
 title: "Errands from home"
 scope: "A parent writes a short list of real-life errands on a phone page served by the laptop over the home network, and a character the parent picks brings it into the room as a backpack item after one short play; the student ticks errands, the parent confirms or sends one back with a prepared line the character says, and a finished list pays game coins, errand coins the parent trades for real money, or a real-life token"
 effort: "large"
-status: "in progress; steps 1 to 11 built (the rules in src/core/errands/, the home port in tools/home/ and pianor.ps1, the parent's page in src/home/, the errand manager of a power user (ft_Y_20), and the carrier, the short play, the list sheet, the follow-up line, the prize and the cash-in from the backpack in the room, and the student's board on the desk; the parent's follow-ups, take back and change, declining a cash-in, the telephone, a phone for each parent, steps, who ticks, more errands and deliverers); the Windows firewall prompt and a real phone not verified"
+status: "in progress; steps 1 to 12 built (the rules in src/core/errands/, the home port in tools/home/ and pianor.ps1, the parent's page in src/home/, the errand manager of a power user (ft_Y_20), and the carrier, the short play, the list sheet, the follow-up line, the prize and the cash-in from the backpack in the room, and the student's board on the desk; the parent's follow-ups, take back and change, declining a cash-in, the telephone, a phone for each parent, steps, who ticks, more errands, deliverers, the desk and who set what); the Windows firewall prompt and a real phone not verified"
 completeness: 85
 depends_on: ["ft_1_26", "ft_1_37", "ft_1_20", "ft_1_27", "ft_0_14"]
 ---
@@ -59,6 +59,8 @@ All AX-3 provisional until built and tried.
 - **ft_Y_17.AC24** The parent adds errands to the open list from the page; they come open after the others, which keep their states.
 - **ft_Y_17.AC25** The parent offers a deliverer to a player with errands as its price; pressed while quiet, the telephone opens a bubble of the deliverers offered (head, treat, name); one called puts its errands in the backpack as a list whose prize is its treat, and is used.
 - **ft_Y_17.AC26** A deliverer's list on a clock shows the time left on the sheet and the parent's page, then each grace period; when it is up it closes by itself if the parent set auto-reject, else it waits for the parent; a list whose every line is ticked never lapses.
+- **ft_Y_17.AC27** Errands here on the errand manager opens the parent's page at the desk on the game's own port, with no key made, and every control of the phone works there; coins change there only once a phone with the coin check lets the desk (asked first, taken back the same way), and Unpair all takes that back with the record (d345).
+- **ft_Y_17.AC28** An errand or an offer is stamped with the power user who set it, from their phone or the desk; a change keeps the stamp; the page shows an item another power user set with their name and a blue edge (d345).
 - **ft_Y_17.AC8** [human] On the real laptop and an Android phone on the home Wi-Fi: one list sent, ticked, sent back, confirmed and cashed in.
 
 ## Plan
@@ -78,10 +80,12 @@ All AX-3 provisional until built and tried.
 
 11. Built: deliverers (AC25, AC26): `src/core/errands/offers.ts` (`DELIVERERS`, `setOffer`, `callDeliverer`, `clockOf`, `lapseLists`); the book gained optional `offers` and a list's `clock` (version 1 kept, d069.3); the telephone's bubble and the sheet's clock in `ProfileDashboardScene`, the placeholders `delivererHead` and `clockPicture` in `src/game/room/errandsArt.ts`; Deliverers on the parent's page.
 
+12. Built: the desk and who set what (AC27, AC28): Errands here in `TeacherHomeScene` opens `home/index.html?desk=1` on the game's port (the dev server serves the page from its cache, `tools/home/vitePlugin.ts`); the page then calls `/home-api/book` as the game does and takes the power user from this session (`DESK_ME_STORE`); `setDeskSigner` and `desk` in the book, `deskStand` in `src/home/record.ts`; `by` (`setBySchema`) on errands and offers, kept by `changeList`, given by `callDeliverer` from its offer.
+
 ## TODO
 - TODO(R3): AX-3 provisional: deliverers: an offer is used once; time limits 15, 30, 60 or 120 minutes; grace none, 1 x 5, 2 x 10 or 3 x 15 minutes; the game applies auto-reject while the room is open (the page shows the time up); the teacher's call stands among the deliverers in the bubble.
 - TODO(painter, R3): the deliverers' heads with their treat for the telephone's bubble (placeholders in `delivererHead`), the pizza courier's figure and a painted pizza token.
-- TODO(R3): every errand control on the power user's desk in the game too (the maintainer's rule: all of it from the desk and the phone); and items another power user set shown as theirs (the phone's `me`).
+- TODO(R3): AX-3 provisional: the desk is the parent's page in a window of its own on the laptop (not drawn in the game's own look, d145); a step changed keeps its errand's stamp, steps carry none of their own; the Windows server checks a stamp's shape less than the Node one.
 - TODO(R3): AX-3 provisional: at most 6 steps an errand and 12 lines a list (an errand and each of its steps a line, so the sheet fits the screen); a free tick may be unticked while the list is open; a step sent back owes its errand's line; a new errand's rule is ? (the parent checks), as before the rule existed.
 
 - IDEA: game coins buy upgrades in the game (things for the room, looks for the figures); decided once the rest is built.

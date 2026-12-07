@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { addErrands, changeList, deliverList, emptyBook, errandBookSchema, openListOf, sendList, setDeskSigner, setPlayers, type ErrandBook, type Step } from './errands';
 import { callDeliverer, setOffer } from './offers';
+import { emptyHomeFile, withoutPhones } from './homeFile';
 
 function ok(step: Step): ErrandBook {
   if (!step.ok) throw new Error(`refused: ${step.why}`);
@@ -46,5 +47,10 @@ describe('errands from home: coins on the desk too (ft_Y_17.AC27)', () => {
     const off = ok(setDeskSigner(on, null));
     expect(off.desk).toBeUndefined();
     expect(setDeskSigner(base, 'not a key').ok).toBe(false);
+  });
+
+  it('ft_Y_17.AC27 Unpair all drops the check handed to the desk with the coin record', () => {
+    const file = { ...emptyHomeFile(), errands: ok(setDeskSigner(emptyHomeFile().errands, signer)) };
+    expect(withoutPhones(file).errands.desk).toBeUndefined();
   });
 });

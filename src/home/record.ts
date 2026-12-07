@@ -37,11 +37,12 @@ export function recordStand(own: string, kept: string | null, ledger: Ledger | u
 
 /**
  * How the power user's desk on the laptop stands with the coin check (ft_Y_17.AC27): it signs with the check a phone handed
- * it in the book (`desk`), only while the record holds under it; it never starts a record (a phone does), and with none
- * handed it changes no coins.
+ * it in the book (`desk`) while the record holds under it, or would start the record with it while there is none (as the
+ * phone that handed it would: Unpair all drops both); a check the record no longer holds, or none handed, changes no coins.
  */
 export function deskStand(desk: string | undefined, ledger: Ledger | undefined): RecordStand {
-  if (!desk || !/^[0-9a-f]{64}$/u.test(desk) || !ledger) return { kind: 'missing' };
+  if (!desk || !/^[0-9a-f]{64}$/u.test(desk)) return { kind: 'missing' };
+  if (!ledger) return { kind: 'own', signer: desk };
   return checkLedger(hexToBytes(desk), ledger, 0).ok ? { kind: 'kept', signer: desk, keep: false } : { kind: 'missing' };
 }
 

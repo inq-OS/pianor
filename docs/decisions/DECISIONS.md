@@ -211,4 +211,5 @@ An entry says only what holds now (d151): a later decision that changes one rewr
 | [d342](game.md#d342) | The admin's character dashboard sets each character's defaults for every player of the device; a player's teacher's cast lies over them field by field | ft_1_50, ft_1_37, ft_Y_26 |
 | [d343](game.md#d343) | Trainer XP rewards what the trainer asks: a run of right names, the difficulty and evenness of a scale, the size of a chord and the speed of a change; every session ends in a summary | ft_0_10, ft_0_17, ft_1_10, ft_1_29 |
 | [d344](play.md#d344) | The keyboard's and the computer's delays are measured on the timing lab page, and a measured offset is only proposed: the judge takes none until the maintainer decides | ft_Y_27, core_01 |
+| [d345](game.md#d345) | Every errand control works at the power user's desk too, coins included once a parent's phone lets the desk sign them; items a power user sets carry their name, and another's show as theirs | ft_Y_17 |
 <!-- /docs:index -->

@@ -601,6 +601,8 @@ function Invoke-Local($req) {
       if ($null -ne $state.PSObject.Properties['keyHash']) { $state.PSObject.Properties.Remove('keyHash') }
       if ($null -ne $state.PSObject.Properties['keys']) { $state.PSObject.Properties.Remove('keys') }
       if ($null -ne $state.errands.PSObject.Properties['ledger']) { $state.errands.PSObject.Properties.Remove('ledger') }
+      # the coin check handed to the desk goes with the record (ft_Y_17.AC27)
+      if ($null -ne $state.errands.PSObject.Properties['desk']) { $state.errands.PSObject.Properties.Remove('desk') }
     } elseif ($id -is [string]) {
       $found = $false
       if ($null -ne $state.PSObject.Properties['keyHash'] -and $state.keyHash.Substring(0, 16) -ceq $id) { $state.PSObject.Properties.Remove('keyHash'); $found = $true }

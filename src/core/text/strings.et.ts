@@ -1684,6 +1684,7 @@ export const stringsEt: Record<StringKey, string> = {
   'home.me.desk': '{name} laua taga',
   'home.by': 'Lisas {name}',
   'home.record.desk.missing': 'Laud ei muuda veel münte. Müntide kontrolliga vanema telefonis: Ülesanded, all „Mündid laual“.',
+  'home.record.desk.needed': 'Ei salvestatud: laud muudab münte alles siis, kui vanema telefon seda lubab („Mündid laual“).',
   'home.desk': 'Mündid laual',
   'home.desk.off': 'Sülearvuti laud münte ei muuda: müntidega nimekirja lõpetamine ja väljamakse jäävad telefonidele.',
   'home.desk.on': 'Sülearvuti laud muudab ka münte.',

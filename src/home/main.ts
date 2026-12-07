@@ -248,7 +248,7 @@ async function apply(rule: (book: ErrandBook) => Step): Promise<boolean> {
     return { ok: true, book: withLedger(book, step.book, ledgerCheck(book), (seq, entries) => signLedger(key, seq, entries)) };
   });
   state.pending = null;
-  state.notice = result.ok ? t('home.saved') : noRecord ? t('home.record.needed') : t('home.refused', { why: result.why });
+  state.notice = result.ok ? t('home.saved') : noRecord ? t(desk ? 'home.record.desk.needed' : 'home.record.needed') : t('home.refused', { why: result.why });
   await refresh();
   return result.ok;
 }
@@ -887,8 +887,10 @@ function qrSvg(text: string): SVGSVGElement {
  * page with the secret after `#`. Only on a phone sure of the secret, and shown only when asked for.
  */
 function shareSection(book: ErrandBook): HTMLElement | null {
-  if (stand.kind !== 'kept' || !keeps) return null;
+  if (stand.kind === 'missing' || !keeps) return null;
   const signer = stand.signer;
+  // a phone whose own key would start the record shares nothing yet, but may hand the check to the desk (starting the record)
+  if (stand.kind === 'own') return deskSection(book, signer);
   if (!sharing) return h('div', {}, h('div', { class: 'bar' }, h('button', { onclick: () => { sharing = true; render(); } }, t('home.record.share'))), deskSection(book, signer));
   const lang = document.documentElement.lang === 'en' ? 'en' : 'et';
   return h('section', { class: 'card' },

@@ -45,13 +45,13 @@ describe('the parents\' coin check shared phone to phone (SEC-12, ft_Y_17.AC20)'
 });
 
 describe('the coin check on the desk (ft_Y_17.AC27)', () => {
-  it('ft_Y_17.AC27 the desk signs with the check a phone handed it, only while the record holds under it', () => {
+  it('ft_Y_17.AC27 the desk signs with the check a phone handed it while the record holds under it, or starts the record with it', () => {
     const record = signLedger(ledgerKey(FIRST), 2, entries);
     expect(deskStand(SHARED, record)).toEqual({ kind: 'kept', signer: SHARED, keep: false });
     // none handed, or a check no longer the record's (all phones unpaired, a new record begun): the desk changes no coins
     expect(deskStand(undefined, record)).toEqual({ kind: 'missing' });
     expect(deskStand(bytesToHex(ledgerKey(SECOND)), record)).toEqual({ kind: 'missing' });
-    // and it never starts a record: a phone does
-    expect(deskStand(SHARED, undefined)).toEqual({ kind: 'missing' });
+    // with no record yet it would start one with the check handed, as the phone that handed it would
+    expect(deskStand(SHARED, undefined)).toEqual({ kind: 'own', signer: SHARED });
   });
 });
