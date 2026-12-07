@@ -35,6 +35,16 @@ export function recordStand(own: string, kept: string | null, ledger: Ledger | u
   return checkLedger(hexToBytes(mine), ledger, 0).ok ? { kind: 'kept', signer: mine, keep: true } : { kind: 'missing' };
 }
 
+/**
+ * How the power user's desk on the laptop stands with the coin check (ft_Y_17.AC27): it signs with the check a phone handed
+ * it in the book (`desk`), only while the record holds under it; it never starts a record (a phone does), and with none
+ * handed it changes no coins.
+ */
+export function deskStand(desk: string | undefined, ledger: Ledger | undefined): RecordStand {
+  if (!desk || !/^[0-9a-f]{64}$/u.test(desk) || !ledger) return { kind: 'missing' };
+  return checkLedger(hexToBytes(desk), ledger, 0).ok ? { kind: 'kept', signer: desk, keep: false } : { kind: 'missing' };
+}
+
 /** The signing key of a stand's secret. */
 export function recordKeyOf(signer: string): Uint8Array {
   return hexToBytes(signer);

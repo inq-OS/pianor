@@ -39,6 +39,10 @@ function parentText(max: number) {
   return z.string().min(1).max(max).refine((text) => ![...text].some((c) => c.charCodeAt(0) < 0x20 || c.charCodeAt(0) === 0x7f), 'no control characters');
 }
 
+/** The power user who set an item (ft_Y_17.AC28): their profile id and name, as their phone or the desk says. */
+export const setBySchema = z.strictObject({ owner: z.string().min(1).max(64), name: parentText(40) });
+export type SetBy = z.infer<typeof setBySchema>;
+
 /** The student ticks (and may untick), the parent confirms (sealed) or sends back (open again). */
 export const errandStateSchema = z.enum(['open', 'ticked', 'confirmed', 'sent-back']);
 export type ErrandState = z.infer<typeof errandStateSchema>;
@@ -89,6 +93,8 @@ export const errandSchema = z.strictObject({
   tick: z.exactOptional(storedTickSchema),
   /** The steps it is split into (ft_Y_17.AC23); its state then follows theirs (`stepsState`). */
   steps: z.exactOptional(z.array(errandStepSchema).min(1).max(MAX_STEPS)),
+  /** Who set it (ft_Y_17.AC28); none for one set before stamps or by the game. A change keeps it. */
+  by: z.exactOptional(setBySchema),
 }).refine((e) => (e.picture === SNIPPET_PICTURE) === (e.snippet !== undefined) && (e.snippet !== undefined) === (e.progress !== undefined), 'a snippet has its picture and its progress')
   .refine((e) => !e.steps || (e.snippet === undefined && e.tick === undefined && e.state === stepsState(e.steps)), 'an errand of steps is no snippet, has no rule of its own and follows its steps');
 export type Errand = z.infer<typeof errandSchema>;
@@ -222,6 +228,8 @@ export const offerSchema = z.strictObject({
   minutes: z.exactOptional(clockSchema.shape.minutes),
   grace: z.exactOptional(clockSchema.shape.grace.unwrap()),
   autoReject: z.exactOptional(z.literal(true)),
+  /** Who offered it (ft_Y_17.AC28): the errands it brings are theirs. */
+  by: z.exactOptional(setBySchema),
 });
 export type Offer = z.infer<typeof offerSchema>;
 
@@ -247,6 +255,11 @@ export const errandBookSchema = z.strictObject({
   asks: z.exactOptional(lessonAsksSchema),
   /** Each player's play now or last, written by the game while they practice (ft_Y_18 step 10). */
   now: z.exactOptional(nowListSchema),
+  /**
+   * The coin check handed to the desk by a phone that has it (ft_Y_17.AC27, the maintainer's choice): the power user's
+   * desk on the laptop then signs coin changes too. Anyone at the laptop who can read the book can then too (SEC-12).
+   */
+  desk: z.exactOptional(z.string().regex(/^[0-9a-f]{64}$/u)),
 });
 export type ErrandBook = z.infer<typeof errandBookSchema>;
 
@@ -304,6 +317,8 @@ export interface ErrandDraft {
   readonly tick?: TickRule;
   readonly steps?: readonly StepDraft[];
   readonly snippet?: Snippet;
+  /** Who writes it (ft_Y_17.AC28); a change keeps the stamp the errand has. */
+  readonly by?: SetBy;
 }
 
 /** What the parent's page sends: the errands without ids or states. */
@@ -589,6 +604,17 @@ export function addErrands(book: ErrandBook, listId: string, errands: readonly E
     const parsed = errandListSchema.safeParse({ ...list, errands: [...list.errands, ...errands.map((e) => newErrand(e, `e${++next}`))] });
     return parsed.success ? parsed.data : 'bad-list';
   });
+}
+
+/** A phone with the coin check hands it to the desk (`signer`, the check's 64 hex), or takes it back (null) (ft_Y_17.AC27). */
+export function setDeskSigner(book: ErrandBook, signer: string | null): Step {
+  if (signer === null) {
+    const rest = { ...book };
+    delete rest.desk;
+    return done(rest);
+  }
+  if (!/^[0-9a-f]{64}$/u.test(signer)) return refuse('bad-value');
+  return done({ ...book, desk: signer });
 }
 
 /** The carrier came and said the follow-up line. */

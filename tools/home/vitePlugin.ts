@@ -7,6 +7,7 @@
  * The parent's page (`src/home/`) is built on its own into the build's `home/` folder, one script and one stylesheet, so the
  * home port can serve that folder and nothing of the game; the dev server builds it into the cache once as it starts.
  */
+import { readFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import type { Server } from 'node:http';
 import { build, type Plugin } from 'vite';
@@ -40,6 +41,7 @@ export function homePlugin(photos?: { target: PhotoInbox | null }): Plugin {
       pageDir = resolve('node_modules/.cache/pianor-home/page');
       try {
         await buildHomePage(pageDir);
+        devPage = pageDir;
       } catch (e) {
         console.warn(`errands from home: the parent's page did not build (${(e as Error).message})`);
       }
@@ -54,7 +56,18 @@ export function homePlugin(photos?: { target: PhotoInbox | null }): Plugin {
       console.warn(`errands from home: the home port ${homePort} did not open (${(e as Error).message})`);
     }
   };
+  /** The dev server's copy of the parent's page, for the power user's desk (ft_Y_17.AC27); the preview and the release serve `home/` from the build. */
+  let devPage = '';
   const handler = (req: Parameters<HomeServer['local']>[0], res: Parameters<HomeServer['local']>[1], next: () => void) => {
+    if (devPage && req.method === 'GET') {
+      const file = /^\/home\/(index\.html|page\.js|page\.css)(?:\?|$)/u.exec(req.url ?? '')?.[1];
+      if (file) {
+        res.setHeader('Content-Type', file.endsWith('.js') ? 'text/javascript; charset=utf-8' : file.endsWith('.css') ? 'text/css; charset=utf-8' : 'text/html; charset=utf-8');
+        res.setHeader('Cache-Control', 'no-store');
+        void readFile(join(devPage, file)).then((bytes) => res.end(bytes)).catch(() => next());
+        return;
+      }
+    }
     if (!home) return next();
     void home.local(req, res, next);
   };

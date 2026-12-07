@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { COIN_PRESETS, emptyBook, setCoinCents } from '../core/errands/errands';
 import { bytesToHex } from '@noble/hashes/utils.js';
 import { ledgerKey, signLedger } from '../io/home/ledgerSeal';
-import { recordFromHash, recordStand, shareAddress, touchesCoins } from './record';
+import { deskStand, recordFromHash, recordStand, shareAddress, touchesCoins } from './record';
 
 const FIRST = '0123456789abcdef0123456789abcdef';
 const SECOND = 'fedcba9876543210fedcba9876543210';
@@ -41,5 +41,17 @@ describe('the parents\' coin check shared phone to phone (SEC-12, ft_Y_17.AC20)'
     expect(recordFromHash('#k=' + SECOND)).toBeNull();
     expect(recordFromHash('#r=' + FIRST)).toBeNull();
     expect(recordFromHash('#r=xyz')).toBeNull();
+  });
+});
+
+describe('the coin check on the desk (ft_Y_17.AC27)', () => {
+  it('ft_Y_17.AC27 the desk signs with the check a phone handed it, only while the record holds under it', () => {
+    const record = signLedger(ledgerKey(FIRST), 2, entries);
+    expect(deskStand(SHARED, record)).toEqual({ kind: 'kept', signer: SHARED, keep: false });
+    // none handed, or a check no longer the record's (all phones unpaired, a new record begun): the desk changes no coins
+    expect(deskStand(undefined, record)).toEqual({ kind: 'missing' });
+    expect(deskStand(bytesToHex(ledgerKey(SECOND)), record)).toEqual({ kind: 'missing' });
+    // and it never starts a record: a phone does
+    expect(deskStand(SHARED, undefined)).toEqual({ kind: 'missing' });
   });
 });

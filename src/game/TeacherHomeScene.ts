@@ -11,7 +11,7 @@ import { contextOf } from './context';
 import { giving } from './teacher/giving';
 import { startScene } from './scenes';
 import type { PowerUserData } from './PowerUserGateScene';
-import { handKeyOver } from '../io/home/handover';
+import { DESK_ME_STORE, handKeyOver } from '../io/home/handover';
 import { fixAskOf, type FixAnswer, type FixAsk, type FixState } from '../manager/fix';
 import { markManagerOpen } from '../manager/gate';
 import { fixRow } from './teacher/sheetFix';
@@ -211,6 +211,20 @@ export class TeacherHomeScene extends TeacherPage {
     if (child) handKeyOver(child, origin, this.key);
   }
 
+  /**
+   * The parent's page at the power user's desk (ft_Y_17.AC27): on the game's own port, calling the game's server as the game
+   * does, so no key is made or handed (SEC-11); the power user goes with it in this session, to stamp what they set (AC28).
+   */
+  private openDesk(): void {
+    const { profile } = contextOf(this).profiles;
+    try {
+      sessionStorage.setItem(DESK_ME_STORE, JSON.stringify({ owner: profile.id, name: profile.name }));
+    } catch {
+      // a browser that keeps nothing: the page stamps nothing
+    }
+    window.open(`${new URL('home/index.html', contextOf(this).flags.pageBase).href}?desk=1&lang=${language()}`, '_blank');
+  }
+
   /** The manager's page in a new tab of this browser, marked as opened from here (ft_Y_19.AC1; the new tab copies the mark). */
   private openSheets(): void {
     markManagerOpen(sessionStorage, Date.now());
@@ -301,7 +315,8 @@ export class TeacherHomeScene extends TeacherPage {
     presses(this.sheetsPress());
     // on a line of its own: the right page's pairing code stands beside these lines
     presses(this.charactersPress(), this.timingPress());
-    presses({ label: t('teacherHome.ring.open'), onClick: () => { this.ringOpen = true; this.redraw(); } });
+    // every errand control here too (ft_Y_17.AC27): the parent's page at the desk, beside the telephone's ring
+    presses({ label: t('teacherHome.errandsHere'), onClick: () => this.openDesk() }, { label: t('teacherHome.ring.open'), onClick: () => { this.ringOpen = true; this.redraw(); } });
     // the notes are drawn small (`HOME_NOTE_ROWS`)
     lines(t('teacherHome.plainHttp'), C.umberDark, true);
     // the security log since the last look (SEC-15): many refused calls mean a device on the network is trying keys

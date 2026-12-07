@@ -11,21 +11,22 @@ import wanderers from '../../content/world/wanderers.json';
 import {
   ERRAND_PICTURES, MAX_ERRANDS, MAX_STEPS, SNIPPET_PICTURE, READY_LINES, TOKENS, VISITORS, addErrands, cashInCents, cashInMismatch, changeList, coinBalance, confirmErrand, declineCashIn,
   COIN_PRESETS, MAX_SAVED, forgetErrand, markPaid, remindErrand, saveErrand, openListOf, sendBack, sendList, setCoinCents, setTickRule, takeBack,
-  type Carrier, type Errand, type ErrandBook, type ErrandDraft, type ErrandList, type ErrandState, type ErrandStep, type Offer, type Prize, type ReadyLine, type SavedErrand, type Step, type TickRule,
+  setDeskSigner, setBySchema,
+  type Carrier, type Errand, type ErrandBook, type SetBy, type ErrandDraft, type ErrandList, type ErrandState, type ErrandStep, type Offer, type Prize, type ReadyLine, type SavedErrand, type Step, type TickRule,
 } from '../core/errands/errands';
 import { DELIVERERS, GRACE_PRESETS, TIME_PRESETS, clockOf, offersFor, removeOffer, setOffer, treatOf } from '../core/errands/offers';
 import { ledgerTroubles, restartLedger, withLedger, type LedgerCheck } from '../core/errands/ledger';
 import { setLanguage } from '../core/text/language';
 import { t, type StringKey } from '../core/text/strings';
 import { createHomeClient, type BookRead, type HomeClient } from '../io/home/homeClient';
-import { HOME_READY, isLoopback } from '../io/home/handover';
+import { DESK_ME_STORE, HOME_READY, isLoopback } from '../io/home/handover';
 import { checkLedger, ledgerKey, signLedger } from '../io/home/ledgerSeal';
 import { macKey } from '../io/home/sign';
 import { bytesToHex } from '@noble/hashes/utils.js';
 import { encode as qrEncode } from 'uqr';
 import { carrierName, euros, newListId, placeholderPicture } from './view';
 import { lessonsSection, nowCard, type LessonState } from './lessons';
-import { RECORD_STORE, recordFromHash, recordKeyOf, recordStand, shareAddress, touchesCoins, type RecordStand } from './record';
+import { RECORD_STORE, deskStand, recordFromHash, recordKeyOf, recordStand, shareAddress, touchesCoins, type RecordStand } from './record';
 
 const KEY_STORE = 'pianor-home-key';
 /** The last record number this phone saw (SEC-12): an older record put back on the laptop then shows. */
@@ -42,6 +43,22 @@ document.title = t('home.title');
 
 /** Whether this page may keep things: on a phone yes (if the browser lets it), on the laptop itself never (SEC-11). */
 const keeps = !isLoopback(location.hostname);
+
+/**
+ * The power user's desk (ft_Y_17.AC27): this page opened by the errand manager in the game's own window on the laptop, on
+ * the game's port, calling the game's server as the game does (no key: the laptop holds none, SEC-11). Every control of the
+ * phone works here; coins only once a phone handed the desk the coin check (`deskStand`).
+ */
+const desk = params.get('desk') === '1' && isLoopback(location.hostname);
+/** The power user at the desk, as the errand manager left them; none if it left nobody. */
+function deskMe(): SetBy | undefined {
+  try {
+    const parsed = setBySchema.safeParse(JSON.parse(sessionStorage.getItem(DESK_ME_STORE) ?? 'null'));
+    return parsed.success ? parsed.data : undefined;
+  } catch {
+    return undefined;
+  }
+}
 
 function stored(name: string): string | null {
   try {
@@ -169,7 +186,7 @@ interface Draft { errands: DraftErrand[]; carrier: Carrier; prize: Prize; previe
  * (null: the written one); `step` the step it is about; `rule` the rule of who ticks picked.
  */
 interface Pending {
-  kind: 'confirm' | 'send-back' | 'remind' | 'take-back' | 'paid' | 'decline' | 'coin-value' | 'forget' | 'restart-record' | 'rule' | 'unoffer';
+  kind: 'confirm' | 'send-back' | 'remind' | 'take-back' | 'paid' | 'decline' | 'coin-value' | 'forget' | 'restart-record' | 'rule' | 'unoffer' | 'desk';
   list?: string; errand?: string; step?: string; cashIn?: string; cents?: number; saved?: string; ready?: ReadyLine | null; rule?: TickRule;
 }
 
@@ -236,10 +253,30 @@ async function apply(rule: (book: ErrandBook) => Step): Promise<boolean> {
   return result.ok;
 }
 
+/** Who is at this page: the phone's owner as the laptop says, or the power user at the desk (ft_Y_17.AC28). */
+function whoAmI(): SetBy | undefined {
+  if (desk) return deskMe();
+  const me = state.read?.ok ? state.read.me : undefined;
+  return me?.owner ? { owner: me.owner, name: me.name } : undefined;
+}
+
+/** Stamps an item as set by whoever is at this page, when known (ft_Y_17.AC28). */
+function stamped<T extends object>(item: T): T & { by?: SetBy } {
+  const by = whoAmI();
+  return by ? { ...item, by } : item;
+}
+
+/** An item another power user set (ft_Y_17.AC28): its tag with their name, and its own look; none for one of mine or of nobody's. */
+function theirs(by: SetBy | undefined): HTMLElement | null {
+  const me = whoAmI();
+  if (!by || !me || by.owner === me.owner) return null;
+  return h('span', { class: 'by', title: t('home.by', { name: by.name }) }, `👤 ${by.name}`);
+}
+
 async function refresh(): Promise<void> {
   state.read = await client.readBook();
   if (state.read.ok) {
-    takeStand(recordStand(ownKey, stored(RECORD_STORE), state.read.book.ledger));
+    takeStand(desk ? deskStand(state.read.book.desk, state.read.book.ledger) : recordStand(ownKey, stored(RECORD_STORE), state.read.book.ledger));
     const check = ledgerCheck(state.read.book);
     if (check.ok && check.seq > seen) {
       seen = check.seq;
@@ -423,11 +460,13 @@ function openList(book: ErrandBook, list: ErrandList): HTMLElement {
       const pending = state.pending?.list === list.id && state.pending.errand === e.id && state.pending.step === undefined ? state.pending : null;
       const shown = pending && pending.kind !== 'rule' ? ({ confirm: 'confirmed', 'send-back': 'sent-back' } as Record<string, ErrandState>)[pending.kind] ?? e.state : e.state;
       const remind = () => { state.pending = { kind: 'remind', list: list.id, errand: e.id, ready: e.line ? null : READY_LINES[0] }; render(); };
-      return h('div', { class: 'item' },
+      const tag = theirs(e.by);
+      return h('div', { class: tag ? 'item theirs' : 'item' },
         h('div', { class: 'errand' },
           box(shown, pending !== null && pending.kind !== 'rule'),
           e.picture ? pic(e.picture) : null,
           h('span', { class: 'words' }, e.words),
+          tag,
           snippetText(e),
           !pending && h('span', { class: 'state' }, t(`home.state.${e.state}` as StringKey)),
           !pending && e.lineOwed && h('span', { class: 'note' }, t('home.lineOwed')),
@@ -588,10 +627,10 @@ function draftForm(book: ErrandBook, draft: Draft, list?: ErrandList): HTMLEleme
 function errandOut(e: DraftErrand): ErrandDraft & { keep?: string } {
   const line = e.line.trim();
   const steps = e.steps.map((s) => ({ words: s.words.trim(), tick: s.tick, ...(s.keep ? { keep: s.keep } : {}) }));
-  return {
+  return stamped({
     ...(e.picture ? { picture: e.picture } : {}), words: e.words.trim(), ...(line ? { line } : {}),
     ...(steps.length > 0 ? { steps } : { tick: e.tick }), ...(e.keep ? { keep: e.keep } : {}),
-  };
+  });
 }
 
 /** A new errand as the rules take it: no errand of a list to keep. */
@@ -703,10 +742,10 @@ function offerOut(player: string, d: OfferDraft): Offer {
       ...(steps ? { steps } : out.tick && out.tick !== 'ask' ? { tick: out.tick } : {}),
     };
   });
-  return {
+  return stamped({
     player, deliverer: d.deliverer, errands,
     ...(d.minutes !== null ? { minutes: d.minutes, ...(d.grace ? { grace: d.grace } : {}), ...(d.autoReject ? { autoReject: true as const } : {}) } : {}),
-  };
+  });
 }
 
 /** One choice of a row of choices (a time limit, a grace), ringed when picked. */
@@ -782,8 +821,9 @@ function offersSection(book: ErrandBook, player: string): HTMLElement {
       const offer = offers.find((o) => o.deliverer === dl.id);
       const who = t(`home.visitor.${dl.id}` as StringKey);
       const asking = state.pending?.kind === 'unoffer' && state.pending.saved === dl.id;
-      return h('div', { class: 'card' },
-        h('div', { class: 'row' }, pic(dl.id), h('span', { class: 'grow' }, who, ' · ', t(`home.token.${dl.treat}` as StringKey)), pic(dl.treat),
+      const tag = offer ? theirs(offer.by) : null;
+      return h('div', { class: tag ? 'card theirs' : 'card' },
+        h('div', { class: 'row' }, pic(dl.id), h('span', { class: 'grow' }, who, ' · ', t(`home.token.${dl.treat}` as StringKey)), pic(dl.treat), tag,
           h('span', { class: offer ? 'done' : 'note' }, t(offer ? 'home.offer.on' : 'home.offer.off'))),
         offer !== undefined && h('p', { class: 'note' }, offer.errands.map((e) => e.words).join(' · ')),
         offer?.minutes !== undefined && h('p', { class: 'note' }, `⏱ ${t('home.offer.minutes', { n: offer.minutes })}${offer.grace ? ` + ${t('home.offer.grace.preset', { count: offer.grace.count, minutes: offer.grace.minutes })}` : ''}`),
@@ -814,7 +854,7 @@ function recordWarning(book: ErrandBook, player: string): HTMLElement | null {
 /** A phone that lacks the parents' coin check (SEC-12): what to do, said once above the player's errands. */
 function recordMissing(): HTMLElement | null {
   if (stand.kind !== 'missing') return null;
-  return h('p', { class: 'mismatch', role: 'status' }, t('home.record.missing'));
+  return h('p', { class: 'mismatch', role: 'status' }, t(desk ? 'home.record.desk.missing' : 'home.record.missing'));
 }
 
 /** The QR code of `text`, drawn as one SVG path (no picture to load: the page's CSP allows none from elsewhere). */
@@ -846,16 +886,32 @@ function qrSvg(text: string): SVGSVGElement {
  * The parents' coin check handed to the other parent's phone (SEC-12, ft_Y_17.AC20): a code that phone scans, opening this
  * page with the secret after `#`. Only on a phone sure of the secret, and shown only when asked for.
  */
-function shareSection(): HTMLElement | null {
+function shareSection(book: ErrandBook): HTMLElement | null {
   if (stand.kind !== 'kept' || !keeps) return null;
   const signer = stand.signer;
-  if (!sharing) return h('div', { class: 'bar' }, h('button', { onclick: () => { sharing = true; render(); } }, t('home.record.share')));
+  if (!sharing) return h('div', {}, h('div', { class: 'bar' }, h('button', { onclick: () => { sharing = true; render(); } }, t('home.record.share'))), deskSection(book, signer));
   const lang = document.documentElement.lang === 'en' ? 'en' : 'et';
   return h('section', { class: 'card' },
     h('h2', {}, t('home.record.share')),
     h('p', { class: 'mismatch' }, t('home.record.share.note')),
     qrSvg(shareAddress(location.origin, location.pathname, lang, signer)),
     h('div', { class: 'bar' }, h('button', { class: 'primary', onclick: () => { sharing = false; render(); } }, t('home.record.share.done'))));
+}
+
+/**
+ * Coins on the desk too (ft_Y_17.AC27, the maintainer's choice): a phone with the coin check hands it to the power user's desk
+ * on the laptop, asked first with what it means, or takes it back.
+ */
+function deskSection(book: ErrandBook, signer: string): HTMLElement {
+  const on = book.desk === signer;
+  const asking = state.pending?.kind === 'desk';
+  return h('section', {},
+    h('h2', {}, t('home.desk')),
+    h('p', { class: 'note' }, t(on ? 'home.desk.on' : 'home.desk.off')),
+    !asking && h('div', { class: 'bar' }, h('button', { onclick: () => { state.pending = { kind: 'desk' }; render(); } }, t(on ? 'home.desk.stop' : 'home.desk.let'))),
+    asking && h('div', { class: 'ask' }, h('p', {}, t(on ? 'home.desk.stop.ask' : 'home.desk.let.ask')), h('div', { class: 'bar' },
+      h('button', { class: 'primary', onclick: () => void apply((b) => setDeskSigner(b, on ? null : signer)) }, t('home.yes')),
+      h('button', { onclick: () => { state.pending = null; render(); } }, t('home.cancel')))));
 }
 
 function coinValue(book: ErrandBook): HTMLElement {
@@ -1022,8 +1078,8 @@ function render(): void {
   if (state.read?.ok) {
     const book = state.read.book;
     // whose phone this is (SEC-09): the power user it was paired for; none for one paired before phones had owners
-    const me = state.read.me?.name;
-    if (me) parts.push(h('p', { class: 'note me' }, t('home.me', { name: me })));
+    const me = whoAmI()?.name;
+    if (me) parts.push(h('p', { class: 'note me' }, t(desk ? 'home.me.desk' : 'home.me', { name: me })));
     parts.push(views(), tabs(book));
     const player = state.player;
     if (state.view === 'lessons') {
@@ -1033,8 +1089,8 @@ function render(): void {
         const page = { h, render, apply, state: state.lessons, notice };
         parts.push(nowCard(page, book, player), lessonsSection(page, book, player), weekBlock(book, player, false));
       }
-      // a sheet photo is for the whole family, not one player
-      parts.push(photoSection());
+      // a sheet photo is for the whole family, not one player; at the desk the manager's own piece maker reads sheets
+      if (!desk) parts.push(photoSection());
     } else {
       if (!player) parts.push(h('p', { class: 'note' }, t('home.noPlayers')));
       else {
@@ -1050,16 +1106,20 @@ function render(): void {
         parts.push(cashIns(book, player), offersSection(book, player));
       }
       // the rarely changed coin value last
-      parts.push(coinValue(book), shareSection());
+      parts.push(coinValue(book), shareSection(book));
     }
   }
   if (state.notice && state.view === 'errands') parts.push(h('p', { class: 'note', role: 'status' }, state.notice));
-  parts.push(h('p', { class: 'note' }, t('home.plainHttp')));
+  if (!desk) parts.push(h('p', { class: 'note' }, t('home.plainHttp')));
   page.replaceChildren(...parts.filter((p): p is Node | string => p !== null && p !== false));
 }
 
-void takeKey().then((key) => {
-  client = createHomeClient({ kind: 'parent', key });
+void (desk ? Promise.resolve(null) : takeKey()).then((key) => {
+  client = key === null ? createHomeClient({ kind: 'game' }) : createHomeClient({ kind: 'parent', key });
+  if (key === null) {
+    state.view = stored(VIEW_STORE) === 'lessons' ? 'lessons' : 'errands';
+    return refresh();
+  }
   ownKey = key;
   state.view = stored(VIEW_STORE) === 'lessons' ? 'lessons' : 'errands';
   return refresh();

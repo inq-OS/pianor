@@ -59,7 +59,7 @@ export function callDeliverer(book: ErrandBook, player: string, deliverer: strin
   const treat = treatOf(deliverer);
   if (!offer || !treat) return refuse('no-list');
   if (openListOf(book, player)) return refuse('list-open');
-  const sent = sendList(book, { id: listId, player, carrier: { kind: 'visitor', id: offer.deliverer }, prize: { kind: 'token', token: treat }, errands: offer.errands });
+  const sent = sendList(book, { id: listId, player, carrier: { kind: 'visitor', id: offer.deliverer }, prize: { kind: 'token', token: treat }, errands: offer.errands.map((e) => (offer.by ? { ...e, by: offer.by } : e)) });
   if (!sent.ok) return sent;
   const delivered = deliverList(sent.book, listId);
   if (!delivered.ok) return delivered;
