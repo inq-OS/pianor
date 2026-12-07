@@ -12,9 +12,10 @@ import {
   ERRAND_PICTURES, MAX_ERRANDS, MAX_STEPS, SNIPPET_PICTURE, READY_LINES, TOKENS, VISITORS, addErrands, cashInCents, cashInMismatch, changeList, coinBalance, confirmErrand, declineCashIn,
   COIN_PRESETS, MAX_SAVED, forgetErrand, markPaid, remindErrand, saveErrand, openListOf, sendBack, sendList, setCoinCents, setTickRule, takeBack,
   setDeskSigner, setBySchema, setRingOverPlay,
-  type Carrier, type Errand, type ErrandBook, type SetBy, type ErrandDraft, type ErrandList, type ErrandState, type ErrandStep, type Offer, type Prize, type ReadyLine, type SavedErrand, type Step, type TickRule,
+  type Carrier, type Errand, type Schedule, type ErrandBook, type SetBy, type ErrandDraft, type ErrandList, type ErrandState, type ErrandStep, type Offer, type Prize, type ReadyLine, type SavedErrand, type Step, type TickRule,
 } from '../core/errands/errands';
 import { DELIVERERS, GRACE_PRESETS, TIME_PRESETS, clockOf, offersFor, removeOffer, setOffer, treatOf } from '../core/errands/offers';
+import { removeSchedule, setSchedule, todayOf } from '../core/errands/schedules';
 import { ledgerTroubles, restartLedger, withLedger, type LedgerCheck } from '../core/errands/ledger';
 import { setLanguage } from '../core/text/language';
 import { t, type StringKey } from '../core/text/strings';
@@ -186,7 +187,7 @@ interface Draft { errands: DraftErrand[]; carrier: Carrier; prize: Prize; previe
  * (null: the written one); `step` the step it is about; `rule` the rule of who ticks picked.
  */
 interface Pending {
-  kind: 'confirm' | 'send-back' | 'remind' | 'take-back' | 'paid' | 'decline' | 'coin-value' | 'forget' | 'restart-record' | 'rule' | 'unoffer' | 'desk' | 'ring-play';
+  kind: 'confirm' | 'send-back' | 'remind' | 'take-back' | 'paid' | 'decline' | 'coin-value' | 'forget' | 'restart-record' | 'rule' | 'unoffer' | 'desk' | 'ring-play' | 'unrepeat';
   list?: string; errand?: string; step?: string; cashIn?: string; cents?: number; saved?: string; ready?: ReadyLine | null; rule?: TickRule;
 }
 
@@ -210,8 +211,20 @@ interface OfferDraft {
   missing: boolean;
 }
 
-const state: { read: BookRead | null; player: string | null; draft: Draft | null; offer: OfferDraft | null; pending: Pending | null; notice: string; photo: PhotoDraft | null; view: View; lessons: LessonState } = {
-  read: null, player: null, draft: null, offer: null, pending: null, notice: '', photo: null, view: 'errands', lessons: { draft: null, picking: null },
+/** A repeating list being written (ft_Y_17.AC30): its errands, carrier and prize, the minute of the day and the weekdays (0 Monday). */
+interface RepeatDraft {
+  id?: string;
+  errands: DraftErrand[];
+  carrier: Carrier;
+  prize: Prize;
+  at: number;
+  days: number[];
+  previewing: boolean;
+  missing: boolean;
+}
+
+const state: { read: BookRead | null; player: string | null; draft: Draft | null; offer: OfferDraft | null; repeat: RepeatDraft | null; pending: Pending | null; notice: string; photo: PhotoDraft | null; view: View; lessons: LessonState } = {
+  read: null, player: null, draft: null, offer: null, repeat: null, pending: null, notice: '', photo: null, view: 'errands', lessons: { draft: null, picking: null },
 };
 
 // ---- building elements: text is only ever text ----
@@ -299,7 +312,7 @@ function trouble(): HTMLElement | null {
 function tabs(book: ErrandBook): HTMLElement | null {
   if (book.players.length < 2) return null;
   return h('div', { class: 'tabs', role: 'tablist' }, ...book.players.map((p) => h('button', {
-    'aria-pressed': String(p.id === state.player), onclick: () => { state.player = p.id; state.draft = null; state.pending = null; state.lessons = { draft: null, picking: null }; render(); },
+    'aria-pressed': String(p.id === state.player), onclick: () => { state.player = p.id; state.draft = null; state.offer = null; state.repeat = null; state.pending = null; state.lessons = { draft: null, picking: null }; render(); },
   }, p.name)));
 }
 
@@ -587,31 +600,37 @@ function roomFor(draft: Draft, list: ErrandList | undefined): number {
   return MAX_ERRANDS - (draft.adding && list ? list.errands.length : 0);
 }
 
-function draftForm(book: ErrandBook, draft: Draft, list?: ErrandList): HTMLElement {
+/** The carrier and the prize of a list (or of a repeating list) being written: picked from rows of choices. */
+function carrierAndPrize(book: ErrandBook, draft: { carrier: Carrier; prize: Prize }): (HTMLElement | false)[] {
   const carriers: Carrier[] = [{ kind: 'kiur' }, ...wanderers.wanderers.map((w): Carrier => ({ kind: 'wanderer', id: w.id })), ...VISITORS.map((id): Carrier => ({ kind: 'visitor', id }))];
   const sameCarrier = (c: Carrier) => c.kind === draft.carrier.kind && (c.kind === 'kiur' || (draft.carrier.kind !== 'kiur' && c.id === draft.carrier.id));
   const prize = draft.prize;
-  const whole = !draft.adding;
+  return [
+    h('h3', {}, t('home.new.carrier')),
+    h('div', { class: 'grid' }, ...carriers.map((c) => choice(c.kind === 'kiur' ? 'kiur' : c.id, carrierName(c), sameCarrier(c), () => { draft.carrier = c; render(); }))),
+    h('h3', {}, t('home.new.prize')),
+    h('div', { class: 'grid' },
+      choice('game-coins', t('home.prize.game-coins'), prize.kind === 'game-coins', () => { draft.prize = { kind: 'game-coins', count: 3 }; render(); }),
+      choice('errand-coins', t('home.prize.errand-coins'), prize.kind === 'errand-coins', () => { draft.prize = { kind: 'errand-coins', count: 2 }; render(); }),
+      ...TOKENS.map((id) => choice(id, t(`home.token.${id}` as StringKey), prize.kind === 'token' && prize.token === id, () => { draft.prize = { kind: 'token', token: id }; render(); })),
+      choice('none', t('home.prize.none'), prize.kind === 'none', () => { draft.prize = { kind: 'none' }; render(); })),
+    (prize.kind === 'game-coins' || prize.kind === 'errand-coins') && h('div', { class: 'row' }, stepper(prize.count, (n) => { draft.prize = { ...prize, count: n }; render(); }),
+      prize.kind === 'errand-coins' && h('span', {}, t('home.prize.sum', { euros: euros(prize.count * book.coinCents) }))),
+    prize.kind === 'token' && h('label', {}, t('home.new.tokenWords'), h('input', { type: 'text', maxlength: 60, value: prize.words ?? '', oninput: (ev: Event) => {
+      const words = (ev.target as HTMLInputElement).value.trim();
+      draft.prize = words ? { kind: 'token', token: prize.token, words } : { kind: 'token', token: prize.token };
+    } })),
+  ];
+}
+
+function draftForm(book: ErrandBook, draft: Draft, list?: ErrandList): HTMLElement {
   return h('section', {},
     h('h2', {}, t(draft.adding ? 'home.list.add' : draft.editing ? 'home.list.change' : 'home.new')),
     h('h3', {}, t('home.new.errands')),
     ruleLegend(),
     ...draft.errands.map((e, i) => draftErrand(book, draft, e, i)),
     draft.errands.length < roomFor(draft, list) && h('div', { class: 'bar' }, h('button', { onclick: () => { draft.errands.push(blankErrand()); render(); } }, `+ ${t('home.new.add')}`)),
-    whole && h('h3', {}, t('home.new.carrier')),
-    whole && h('div', { class: 'grid' }, ...carriers.map((c) => choice(c.kind === 'kiur' ? 'kiur' : c.id, carrierName(c), sameCarrier(c), () => { draft.carrier = c; render(); }))),
-    whole && h('h3', {}, t('home.new.prize')),
-    whole && h('div', { class: 'grid' },
-      choice('game-coins', t('home.prize.game-coins'), prize.kind === 'game-coins', () => { draft.prize = { kind: 'game-coins', count: 3 }; render(); }),
-      choice('errand-coins', t('home.prize.errand-coins'), prize.kind === 'errand-coins', () => { draft.prize = { kind: 'errand-coins', count: 2 }; render(); }),
-      ...TOKENS.map((id) => choice(id, t(`home.token.${id}` as StringKey), prize.kind === 'token' && prize.token === id, () => { draft.prize = { kind: 'token', token: id }; render(); })),
-      choice('none', t('home.prize.none'), prize.kind === 'none', () => { draft.prize = { kind: 'none' }; render(); })),
-    whole && (prize.kind === 'game-coins' || prize.kind === 'errand-coins') && h('div', { class: 'row' }, stepper(prize.count, (n) => { draft.prize = { ...prize, count: n }; render(); }),
-      prize.kind === 'errand-coins' && h('span', {}, t('home.prize.sum', { euros: euros(prize.count * book.coinCents) }))),
-    whole && prize.kind === 'token' && h('label', {}, t('home.new.tokenWords'), h('input', { type: 'text', maxlength: 60, value: prize.words ?? '', oninput: (ev: Event) => {
-      const words = (ev.target as HTMLInputElement).value.trim();
-      draft.prize = words ? { kind: 'token', token: prize.token, words } : { kind: 'token', token: prize.token };
-    } })),
+    ...(draft.adding ? [] : carrierAndPrize(book, draft)),
     draft.missing && h('p', { class: 'trouble' }, t('home.new.missing')),
     // always in reach at the foot of the screen, however long the form
     h('div', { class: 'bar sticky' },
@@ -725,23 +744,29 @@ function clockLine(list: ErrandList): HTMLElement | false {
 function offerDraftOf(deliverer: Offer['deliverer'], offer?: Offer): OfferDraft {
   return {
     deliverer,
-    errands: offer ? offer.errands.map((e) => ({
-      picture: e.picture ?? null, words: e.words, line: e.line ?? '', tick: e.tick ?? 'ask', steps: (e.steps ?? []).map((s) => ({ words: s.words, tick: s.tick ?? 'ask' })),
-    })) : [blankErrand()],
+    errands: offer ? offer.errands.map(laterErrandDraft) : [blankErrand()],
     minutes: offer?.minutes ?? null, grace: offer?.grace ?? null, autoReject: offer?.autoReject === true, previewing: false, missing: false,
   };
 }
 
+/** An errand of an offer or a repeating list as the rules take it: written down once, to be copied onto lists later. */
+function laterErrandOut(e: DraftErrand): Offer['errands'][number] {
+  const out = errandOut(e);
+  const steps = out.steps?.map((st) => ({ words: st.words, ...(st.tick && st.tick !== 'ask' ? { tick: st.tick } : {}) }));
+  return {
+    ...(out.picture ? { picture: out.picture as NonNullable<Offer['errands'][number]['picture']> } : {}), words: out.words, ...(out.line ? { line: out.line } : {}),
+    ...(steps ? { steps } : out.tick && out.tick !== 'ask' ? { tick: out.tick } : {}),
+  };
+}
+
+/** A written-down errand back in the form. */
+function laterErrandDraft(e: Offer['errands'][number]): DraftErrand {
+  return { picture: e.picture ?? null, words: e.words, line: e.line ?? '', tick: e.tick ?? 'ask', steps: (e.steps ?? []).map((s) => ({ words: s.words, tick: s.tick ?? 'ask' })) };
+}
+
 /** The offer a draft makes, as the rules take it. */
 function offerOut(player: string, d: OfferDraft): Offer {
-  const errands = d.errands.map((e) => {
-    const out = errandOut(e);
-    const steps = out.steps?.map((st) => ({ words: st.words, ...(st.tick && st.tick !== 'ask' ? { tick: st.tick } : {}) }));
-    return {
-      ...(out.picture ? { picture: out.picture as NonNullable<Offer['errands'][number]['picture']> } : {}), words: out.words, ...(out.line ? { line: out.line } : {}),
-      ...(steps ? { steps } : out.tick && out.tick !== 'ask' ? { tick: out.tick } : {}),
-    };
-  });
+  const errands = d.errands.map(laterErrandOut);
   return stamped({
     player, deliverer: d.deliverer, errands,
     ...(d.minutes !== null ? { minutes: d.minutes, ...(d.grace ? { grace: d.grace } : {}), ...(d.autoReject ? { autoReject: true as const } : {}) } : {}),
@@ -834,6 +859,101 @@ function offersSection(book: ErrandBook, player: string): HTMLElement {
           h('button', { class: 'danger', onclick: () => void apply((b) => removeOffer(b, player, dl.id)) }, t('home.yes')),
           h('button', { onclick: () => { state.pending = null; render(); } }, t('home.cancel')))));
     }));
+}
+
+/** hh:mm of a minute of the day. */
+function hhmm(minute: number): string {
+  return `${String(Math.floor(minute / 60)).padStart(2, '0')}:${String(minute % 60).padStart(2, '0')}`;
+}
+
+/** The weekdays of a repeating list, short, Monday first; every day said as such. */
+function daysText(days: readonly number[]): string {
+  return days.length === 7 ? t('home.repeat.everyDay') : [...days].sort((a, b) => a - b).map((d) => t(`weekday.${(d + 1) % 7}` as StringKey)).join(' ');
+}
+
+function repeatDraftOf(schedule?: Schedule): RepeatDraft {
+  return schedule
+    ? { id: schedule.id, errands: schedule.errands.map(laterErrandDraft), carrier: schedule.carrier, prize: schedule.prize, at: schedule.at, days: [...schedule.days], previewing: false, missing: false }
+    : { errands: [blankErrand()], carrier: { kind: 'kiur' }, prize: { kind: 'game-coins', count: 3 }, at: 17 * 60, days: [0, 1, 2, 3, 4, 5, 6], previewing: false, missing: false };
+}
+
+/** The form of a repeating list: its errands, the time and the weekdays, the carrier and the prize. */
+function repeatForm(book: ErrandBook, d: RepeatDraft): HTMLElement {
+  const asDraft: Draft = { errands: d.errands, carrier: d.carrier, prize: d.prize, previewing: false, missing: false };
+  return h('section', {},
+    h('h2', {}, t(d.id ? 'home.repeat.change' : 'home.repeat.new')),
+    h('h3', {}, t('home.new.errands')),
+    ruleLegend(),
+    ...d.errands.map((e, i) => draftErrand(book, asDraft, e, i)),
+    d.errands.length < MAX_ERRANDS && h('div', { class: 'bar' }, h('button', { onclick: () => { d.errands.push(blankErrand()); render(); } }, `+ ${t('home.new.add')}`)),
+    h('h3', {}, t('home.repeat.time')),
+    h('input', { type: 'time', value: hhmm(d.at), 'aria-label': t('home.repeat.time'), oninput: (ev: Event) => {
+      const [hh, mm] = (ev.target as HTMLInputElement).value.split(':').map(Number);
+      if (Number.isInteger(hh) && Number.isInteger(mm)) d.at = hh! * 60 + mm!;
+    } }),
+    h('h3', {}, t('home.repeat.days')),
+    h('div', { class: 'tabs scale' }, ...[0, 1, 2, 3, 4, 5, 6].map((day) => pick(t(`weekday.${(day + 1) % 7}` as StringKey), d.days.includes(day), () => {
+      // at least one day stays picked
+      if (!d.days.includes(day)) d.days.push(day);
+      else if (d.days.length > 1) d.days = d.days.filter((x) => x !== day);
+      render();
+    }))),
+    ...carrierAndPrize(book, d),
+    d.missing && h('p', { class: 'trouble' }, t('home.new.missing')),
+    h('div', { class: 'bar sticky' },
+      h('button', { onclick: () => { state.repeat = null; render(); } }, t('home.cancel')),
+      h('button', { class: 'primary', onclick: () => {
+        d.missing = d.errands.some((e) => e.words.trim() === '' || e.steps.some((s) => s.words.trim() === ''));
+        d.previewing = !d.missing;
+        render();
+      } }, t('home.new.preview'))));
+}
+
+/** The repeating list as it will come (d286): when, by whom, its errands and its prize; saved on the parent's yes. */
+function repeatPreview(book: ErrandBook, player: string, d: RepeatDraft): HTMLElement {
+  const save = () => {
+    const schedule = stamped({ id: d.id ?? `r-${newListId().slice(2)}`, player, errands: d.errands.map(laterErrandOut), carrier: d.carrier, prize: d.prize, at: d.at, days: [...d.days].sort((a, b) => a - b) });
+    void apply((b) => setSchedule(b, schedule)).then((ok) => { if (ok) state.repeat = null; render(); });
+  };
+  return h('section', {},
+    h('h2', {}, t('home.repeat.previewTitle')),
+    h('div', { class: 'card' },
+      h('p', { class: 'what' }, `⏰ ${hhmm(d.at)} · ${daysText(d.days)}`),
+      h('div', { class: 'row' }, pic(d.carrier.kind === 'kiur' ? 'kiur' : d.carrier.id), h('span', { class: 'grow' }, carrierName(d.carrier))),
+      ...d.errands.map((e) => previewErrand(e, false)),
+      h('div', { class: 'row' }, pic(prizePicture(d.prize)), h('span', { class: 'grow' }, prizeText(book, d.prize))),
+      h('p', { class: 'note' }, t('home.repeat.how'))),
+    h('div', { class: 'bar' },
+      h('button', { onclick: () => { d.previewing = false; render(); } }, t('home.new.edit')),
+      h('button', { class: 'primary', onclick: save }, t('home.repeat.save'))));
+}
+
+/**
+ * Errand lists that repeat (ft_Y_17.AC30): each at its time on its weekdays, the game sends it once that day, or adds its
+ * errands to the open list; the student sees the day's on the desk's clock (AC31). Set, changed or taken off (asked first).
+ */
+function repeatSection(book: ErrandBook, player: string): HTMLElement {
+  if (state.repeat) return state.repeat.previewing ? repeatPreview(book, player, state.repeat) : repeatForm(book, state.repeat);
+  const mine = book.schedules.filter((s) => s.player === player).sort((a, b) => a.at - b.at);
+  const today = todayOf(new Date()).day;
+  return h('section', {},
+    h('h2', {}, t('home.repeat')),
+    h('p', { class: 'note' }, t('home.repeat.note')),
+    ...mine.map((s) => {
+      const asking = state.pending?.kind === 'unrepeat' && state.pending.saved === s.id;
+      const tag = theirs(s.by);
+      return h('div', { class: tag ? 'card theirs' : 'card' },
+        h('div', { class: 'row' }, h('span', { class: 'grow what' }, `⏰ ${hhmm(s.at)} · ${daysText(s.days)}`), pic(s.carrier.kind === 'kiur' ? 'kiur' : s.carrier.id), pic(prizePicture(s.prize)), tag,
+          s.last === today && h('span', { class: 'done' }, t('home.repeat.sentToday'))),
+        h('p', { class: 'note' }, s.errands.map((e) => e.words).join(' · ')),
+        !asking && h('div', { class: 'bar' },
+          h('button', { onclick: () => { state.repeat = repeatDraftOf(s); state.pending = null; render(); } }, t('home.offer.edit')),
+          h('button', { class: 'danger', onclick: () => { state.pending = { kind: 'unrepeat', saved: s.id }; render(); } }, t('home.repeat.remove'))),
+        asking && h('div', { class: 'ask' }, h('p', {}, t('home.repeat.remove.ask', { time: hhmm(s.at) })), h('div', { class: 'bar' },
+          h('button', { class: 'danger', onclick: () => void apply((b) => removeSchedule(b, s.id)) }, t('home.yes')),
+          h('button', { onclick: () => { state.pending = null; render(); } }, t('home.cancel')))));
+    }),
+    mine.length < 32 && h('div', { class: 'bar' }, h('button', { onclick: () => { state.repeat = repeatDraftOf(); state.pending = null; render(); } }, `+ ${t('home.repeat.new')}`)));
 }
 
 /** The parents' own coin record does not back this player's history (SEC-12): said once, with the way to start it again. */
@@ -1084,6 +1204,8 @@ function views(): HTMLElement {
   const pick = (view: View) => {
     state.view = view;
     state.draft = null;
+    state.offer = null;
+    state.repeat = null;
     state.pending = null;
     state.lessons = { draft: null, picking: null };
     store(VIEW_STORE, view);
@@ -1125,7 +1247,7 @@ function render(): void {
         else if (list) parts.push(openList(book, list));
         else if (state.draft && !state.draft.editing && !state.draft.adding) parts.push(state.draft.previewing ? draftPreview(book, state.draft) : draftForm(book, state.draft));
         else parts.push(h('div', { class: 'bar' }, h('button', { class: 'primary', onclick: () => { state.draft = newDraft(); render(); } }, `+ ${t('home.new')}`)));
-        parts.push(cashIns(book, player), offersSection(book, player), ringSection(book, player));
+        parts.push(cashIns(book, player), repeatSection(book, player), offersSection(book, player), ringSection(book, player));
       }
       // the rarely changed coin value last
       parts.push(coinValue(book), shareSection(book));
@@ -1156,5 +1278,5 @@ window.addEventListener('hashchange', () => {
 });
 // the student's ticks show up while the page is open; not while the parent is in the middle of something
 setInterval(() => {
-  if (!state.draft && !state.offer && !state.pending && !state.photo && !sharing && !state.lessons.draft && !state.lessons.picking && !document.hidden) void refresh();
+  if (!state.draft && !state.offer && !state.repeat && !state.pending && !state.photo && !sharing && !state.lessons.draft && !state.lessons.picking && !document.hidden) void refresh();
 }, 5000);

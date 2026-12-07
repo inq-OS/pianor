@@ -233,6 +233,23 @@ export const offerSchema = z.strictObject({
 });
 export type Offer = z.infer<typeof offerSchema>;
 
+/**
+ * An errand list that repeats (ft_Y_17.AC30): sent to `player` at `at` (minutes after the laptop's midnight) on each of
+ * `days` (0 Monday to 6 Sunday); `last` the day it was last sent (the laptop's date, `YYYY-MM-DD`).
+ */
+export const scheduleSchema = z.strictObject({
+  id: idSchema,
+  player: z.string().min(1).max(64),
+  errands: z.array(offerErrandSchema).min(1).max(MAX_ERRANDS),
+  carrier: carrierSchema,
+  prize: prizeSchema,
+  at: z.int().min(0).max(1439),
+  days: z.array(z.int().min(0).max(6)).min(1).max(7).refine((d) => new Set(d).size === d.length, 'each day once'),
+  last: z.exactOptional(z.string().regex(/^\d{4}-\d{2}-\d{2}$/u)),
+  by: z.exactOptional(setBySchema),
+});
+export type Schedule = z.infer<typeof scheduleSchema>;
+
 export const errandBookSchema = z.strictObject({
   /** The players the game told about (`setPlayers`), so the parent can pick one. */
   players: z.array(playerSchema).max(16),
@@ -243,6 +260,8 @@ export const errandBookSchema = z.strictObject({
   history: z.array(historyEntrySchema),
   /** Errands saved for later lists (none in a book written before they existed). */
   saved: z.array(savedErrandSchema).max(MAX_SAVED).default([]),
+  /** The errand lists that repeat (ft_Y_17.AC30); none in a book written before them. */
+  schedules: z.array(scheduleSchema).max(32).default([]),
   /** The deliverers each player may call (ft_Y_17.AC25); none in a book written before them. */
   offers: z.array(offerSchema).max(64).default([]),
   /** The phones' signed record (SEC-12); none until a phone first changes the book. */
@@ -274,7 +293,7 @@ export const refuse = (why: Refusal): Step => ({ ok: false, why });
 export const done = (book: ErrandBook): Step => ({ ok: true, book });
 
 export function emptyBook(): ErrandBook {
-  return { players: [], coinCents: DEFAULT_COIN_CENTS, lists: [], cashIns: [], history: [], saved: [], offers: [] };
+  return { players: [], coinCents: DEFAULT_COIN_CENTS, lists: [], cashIns: [], history: [], saved: [], schedules: [], offers: [] };
 }
 
 /** The parent saves an errand for later lists; the same picture and words are kept once. */

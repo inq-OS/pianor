@@ -12,7 +12,7 @@ describe('the desk\'s close-up (ft_Y_17 step 6)', () => {
       const top = 22;
       const l = deskBoardLayout(area, top);
       expect(inside(l.panel, { x: 0, y: 0, w: area.w, h: area.h })).toBe(true);
-      const parts = [...l.errands.flatMap((e) => [e.picture, e.box, e.goal]), ...l.counts.flatMap((c) => [c.picture, c.number]), l.xp, ...l.days.flatMap((d) => [d.number, d.bar, d.mark]), ...l.notices.flatMap((n) => [n.title, n.level, n.calendar, n.days])];
+      const parts = [...l.errands.flatMap((e) => [e.picture, e.box, e.goal]), l.clock, l.level.picture, l.level.number, l.xp, ...l.days.flatMap((d) => [d.number, d.bar, d.mark]), ...l.notices.flatMap((n) => [n.title, n.level, n.calendar, n.days])];
       for (const p of parts) expect(inside(p, l.panel), JSON.stringify(p)).toBe(true);
       for (let i = 0; i < parts.length; i++) for (let j = i + 1; j < parts.length; j++) expect(overlap(parts[i]!, parts[j]!), `${i} ${j}`).toBe(false);
       // the list's rows lie on its sheet, the week on its card, each number on its slip, all on the desk below the corners
@@ -28,14 +28,17 @@ describe('the desk\'s close-up (ft_Y_17 step 6)', () => {
       // each of the teacher's pieces has its notice on the right: its name, its level bar, the calendar leaf and the days left
       for (const n of l.notices) expect([n.title, n.level, n.calendar, n.days].every((r) => onPaper(r, n.paper))).toBe(true);
       expect(l.vanish.y).toBeLessThan(l.far);
-      l.counts.forEach((c, i) => expect(inside(c.number, l.slips[i]!)).toBe(true));
-      for (const paper of [l.sheet, l.card, ...l.slips, ...l.notices.map((n) => n.paper)]) {
+      expect(inside(l.level.number, l.slip)).toBe(true);
+      // the clock is round: its face a square, as big as the level and its bar beside it are tall
+      expect(l.clock.w).toBe(l.clock.h);
+      expect(rectBottom(l.xp)).toBeLessThanOrEqual(rectBottom(l.clock));
+      for (const paper of [l.sheet, l.card, l.slip, ...l.notices.map((n) => n.paper)]) {
         expect(paper.y).toBeGreaterThan(l.far);
         expect(rectBottom(paper)).toBeLessThanOrEqual(l.near);
         expect(inside(paper, l.panel)).toBe(true);
       }
-      expect(overlap(l.sheet, l.card) || l.slips.some((s) => overlap(s, l.sheet) || overlap(s, l.card))).toBe(false);
-      const papers = [l.sheet, l.card, ...l.slips, ...l.notices.map((n) => n.paper)];
+      expect(overlap(l.sheet, l.card) || [l.slip, l.clock].some((s) => overlap(s, l.sheet) || overlap(s, l.card))).toBe(false);
+      const papers = [l.sheet, l.card, l.slip, ...l.notices.map((n) => n.paper)];
       for (let i = 0; i < papers.length; i++) for (let j = i + 1; j < papers.length; j++) expect(overlap(papers[i]!, papers[j]!), `paper ${i} ${j}`).toBe(false);
       expect(l.notices).toHaveLength(3);
       // the close-up fills the main area; it has no door of its own: the room's corner door closes it (one door on the screen)

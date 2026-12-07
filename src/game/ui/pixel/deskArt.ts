@@ -1,7 +1,7 @@
 /**
  * The desk's close-up (ft_Y_17 step 6), painted: the student's desk top seen from the chair at a slight slant, in the manner
  * of the 1991 game's close-ups. Dark walnut planks under the window's light, the bottom of the window and its sill at the
- * top, the list's tall sheet on the left, a paper slip for each count's number, the week's card on the right, and an inkwell
+ * top, the list's tall sheet on the left, the clock's shadow and feet and the level's paper slip beside it, the week's card, and an inkwell
  * and a pencil near the viewer. Only the places: the scene lays the errand pictures, the tick boxes, the counts, the numbers
  * and the bars on them (`deskBoardLayout`). Pictures and numbers only; no word is painted.
  */
@@ -82,7 +82,8 @@ export function deskCloseUpPicture(l: DeskBoardLayout, atWork = true, notices = 
   inkwell(b, b.w - 22, near - 8);
   pencil(b, (l.sheet.x + l.sheet.w) * F + 14, near - 5, l.card.x * F + 20, near - 13);
   paper(b, eye, l.sheet, -0.012, 11, { lines: l.errands.map((e) => (e.box.y + e.box.h) * F + 1), curl: true, notebook: true });
-  l.slips.forEach((s, i) => paper(b, eye, s, [0.03, -0.04, 0.02, -0.025][i]!, 20 + i, { lines: [], curl: false }));
+  paper(b, eye, l.slip, -0.025, 23, { lines: [], curl: false });
+  clockStand(b, l.clock);
   paper(b, eye, l.card, 0.01, 31, { lines: [], curl: false, card: true });
   // the level's XP bar lies on a strip of paper of its own, so its frame is seen on the dark wood
   paper(b, eye, { x: l.xp.x - 2, y: l.xp.y - 2, w: l.xp.w + 4, h: l.xp.h + 4 }, -0.01, 41, { lines: [], curl: false, card: true });
@@ -548,4 +549,65 @@ function footRing(b: Brush, cx: number, ring: number, foot: number): void {
     }
   }
   for (let x = cx - 42; x <= cx + 46; x++) { b.put(x, foot + 1, C.groove); if (x > cx - 30) b.put(x + 3, foot + 2, C.featherStreak); }
+}
+
+/** Where the clock stands (cells): its shadow cast to the lower right on the wood, and two brass feet under its rim. */
+function clockStand(b: Brush, r: Rect): void {
+  const cx = (r.x + r.w / 2) * F, cy = (r.y + r.h / 2) * F, R = (r.w * F) / 2;
+  for (let y = Math.floor(cy - R); y <= cy + R + 6; y++) for (let x = Math.floor(cx - R); x <= cx + R + 6; x++) {
+    if (Math.hypot(x - cx - 4, (y - cy - 5) * 1.05) <= R) b.put(x, y, C.groove);
+  }
+  for (const side of [-1, 1]) {
+    const fx = Math.round(cx + side * R * 0.55), fy = Math.round(cy + R * 0.8);
+    for (let y = fy; y < fy + 7; y++) for (let x = fx - 3; x <= fx + 3; x++) b.put(x, y, y === fy + 6 || Math.abs(x - fx) === 3 ? C.brownDark : x < fx ? C.goldLight : C.goldDark);
+  }
+}
+
+/** A repeating errand's mark on the clock: its minute of the day, and whether it was sent today. */
+export interface DialMark {
+  readonly minute: number;
+  readonly done: boolean;
+}
+
+/**
+ * The clock standing on the desk (ft_Y_17.AC31), `size` fine pixels across: a brass rim round a cream face, twelve ticks (the
+ * quarters long), the hands at `minute` of the day, and a dot on the tick ring at each repeating errand's time: red while it
+ * is to come, green once sent. The numbers 12, 3, 6 and 9 the scene writes over it (no text in art).
+ */
+export function clockFace(size: number, minute: number, marks: readonly DialMark[]): Bitmap {
+  const out = createBitmap(size, size);
+  const b = brush(out);
+  const c = (size - 1) / 2, R = size / 2;
+  const rim = R - 4.5, ring = rim - 4;
+  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+    const dx = x - c, dy = y - c, r = Math.hypot(dx, dy);
+    if (r > R - 0.5) continue;
+    // the brass catches the window's light on its upper left, the face is a shade darker toward the lower right
+    const lit = (-dx - dy) / (2 * R);
+    if (r > R - 1.5) b.put(x, y, C.ink);
+    else if (r > rim) b.put(x, y, lit > 0.15 ? C.goldLight : lit > -0.2 ? C.gold : C.goldDark);
+    else if (r > rim - 1) b.put(x, y, C.brownDark);
+    else b.put(x, y, lit < -0.25 && hash2(x, y, 771) < 0.5 ? C.buffLight : C.cream);
+  }
+  const at = (turn: number, r: number) => ({ x: c + Math.sin(turn * 2 * Math.PI) * r, y: c - Math.cos(turn * 2 * Math.PI) * r });
+  const dot = (p: { x: number; y: number }, radius: number, colour: number) => {
+    for (let y = Math.floor(p.y - radius); y <= Math.ceil(p.y + radius); y++) for (let x = Math.floor(p.x - radius); x <= Math.ceil(p.x + radius); x++) if (Math.hypot(x - p.x, y - p.y) <= radius) b.put(x, y, colour);
+  };
+  const line = (turn: number, from: number, to: number, width: number, colour: number) => {
+    for (let r = from; r <= to; r += 0.5) dot(at(turn, r), width / 2, colour);
+  };
+  for (let k = 0; k < 12; k++) line(k / 12, k % 3 === 0 ? ring - 7 : ring - 3, ring + 1, k % 3 === 0 ? 2.4 : 1.4, C.ink);
+  // the day's repeating errands, each on the ring at its time: red to come, green once sent
+  for (const m of marks) {
+    const p = at((m.minute % 720) / 720, ring - 2);
+    dot(p, 5, m.done ? C.leafDark : C.redDark);
+    dot(p, 3.8, m.done ? C.leaf : C.red);
+    b.put(Math.round(p.x - 1.5), Math.round(p.y - 1.5), m.done ? C.leafLight : C.redLight);
+  }
+  // the hands: the hour hand short and thick, the minute hand long and thin, and the brass pin over them
+  line((minute % 720) / 720, -3, ring * 0.55, 3.4, C.ink);
+  line((minute % 60) / 60, -4, ring - 4, 2.2, C.ink);
+  dot({ x: c, y: c }, 2.6, C.goldDark);
+  dot({ x: c - 0.5, y: c - 0.5 }, 1.2, C.goldLight);
+  return out;
 }

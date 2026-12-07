@@ -38,16 +38,17 @@ import { pieceLearned } from '../core/learn/route';
 import { deliverList, lineSaid, prizeGiven, tickErrand, untickErrand, type Carrier, type ErrandBook, type ErrandList, type ErrandStep, type Step } from '../core/errands/errands';
 import { goalReached, snippetGoalMark, snippetPractice, type Snippet, type SnippetProgress } from '../core/errands/snippet';
 import { DOOR_CARRIERS, byPhone, phoneCall, phoneRings, ringNotes, ringingSeconds } from '../core/errands/phoneRing';
-import { askToCashIn, carrierCall, errandPiece, errandsInBackpack, errandVerdict, everSent, type CarrierCall } from '../core/errands/visit';
+import { askToCashIn, carrierCall, errandPiece, errandsInBackpack, errandVerdict, type CarrierCall } from '../core/errands/visit';
 import { errandCues } from '../core/sound/effects';
-import { boardNotices, studentBoard, type StudentBoard } from '../core/errands/board';
+import { boardNotices, boardOn, studentBoard, type StudentBoard } from '../core/errands/board';
+import { applySchedules, dueSchedules, repeatId, todayOf } from '../core/errands/schedules';
 import { clipToWidth } from '../core/text/clip';
-import { dayMark, deskCloseUpPicture } from './ui/pixel/deskArt';
+import { clockFace, dayMark, deskCloseUpPicture } from './ui/pixel/deskArt';
 import { deskBoardLayout, NOTICES, type DeskBoardLayout } from '../core/layout/deskBoard';
 import { weekWanted, withWeek } from '../core/errands/week';
 import { waitingAsks, withPieceChoices } from '../core/errands/lessons';
 import { practiceMinutesOn, weekOf } from '../core/progression/practiceTime';
-import { ERRAND_PICTURES, coinPicture, errandListPicture, snippetPicture, tickBox as paintedTickBox, type ErrandId, type TickState } from './ui/pixel/errandArt';
+import { ERRAND_PICTURES, snippetPicture, tickBox as paintedTickBox, type ErrandId, type TickState } from './ui/pixel/errandArt';
 import { rankBadge } from './ui/pixel/rankArt';
 import { notebookSheet, PAGE_FROM } from './ui/pixel/notebookArt';
 import { wandererPlay } from '../core/island/castToday';
@@ -461,7 +462,12 @@ export class ProfileDashboardScene extends PixelScene {
     // errands from home: read now and every few seconds while the room is open (ft_Y_17)
     const errandVisit = this.worldVisit;
     void this.readErrands(errandVisit);
-    this.time.addEvent({ delay: ERRANDS_POLL_MS, loop: true, callback: () => void this.readErrands(errandVisit) });
+    this.time.addEvent({ delay: ERRANDS_POLL_MS, loop: true, callback: () => {
+      void this.readErrands(errandVisit);
+      // the desk's clock keeps the time while its close-up is open (ft_Y_17.AC31)
+      const board = this.deskBoard;
+      if (board && todayOf(new Date(contextOf(this).flags.sky.now ?? Date.now())).minute !== board.clock.minute) void this.openDesk();
+    } });
     // while the practice tug plays, or Kiur or the teacher speaks, the keys are theirs, ahead of the room's keyboard navigation
     this.onWindowKey((e) => {
       if (!this.tug?.key(e) && !this.talk?.key(e)) return;
@@ -1018,6 +1024,9 @@ export class ProfileDashboardScene extends PixelScene {
     this.errandRev = read.rev;
     // a deliverer's list whose time and grace are over closes by itself when the parent said so (ft_Y_17.AC26)
     if (lapseLists(read.book, Date.now()) !== read.book) void this.changeErrands((b) => ({ ok: true, book: lapseLists(b, Date.now()) }), visit);
+    // a repeating list whose time has come today is sent, once (ft_Y_17.AC30)
+    const today = todayOf(new Date(contextOf(this).flags.sky.now ?? Date.now()));
+    if (dueSchedules(read.book, today).length > 0) void this.changeErrands((b) => applySchedules(b, today, repeatId()), visit);
     if (waitingAsks(read.book).length > 0) void this.settleAsks(visit, read.book);
     if (!this.weekWritten && weekWanted(read.book, contextOf(this).profiles.profile.id)) {
       this.weekWritten = true;
@@ -1409,7 +1418,7 @@ export class ProfileDashboardScene extends PixelScene {
   /** Whether the desk is the student's board: from the first list on (ft_Y_17.AC7). */
   private boardHere(): boolean {
     const book = this.errandBook;
-    return book !== null && everSent(book, contextOf(this).profiles.profile.id);
+    return book !== null && boardOn(book, contextOf(this).profiles.profile.id);
   }
 
   /** A press on the desk: its close-up, with the week's minutes read from the practice log. */
@@ -1430,7 +1439,7 @@ export class ProfileDashboardScene extends PixelScene {
     this.deskBoard = studentBoard(book, player, {
       // a piece this build does not have gets no notice (it has no name or plays here)
       notices: curriculum ? boardNotices(statuses.filter((s) => pieces.find(s.piece)), curriculum, today, NOTICES) : [],
-      gameCoins: (this.world?.items ?? []).filter((i) => i === 'copper-coin').length,
+      clock: todayOf(new Date(flags.sky.now ?? Date.now())),
       level: Math.floor(level.level), progress: level.progress,
       minutes: practiceMinutesOn(log ?? EMPTY_PRACTICE_LOG, week, (iso) => dayString(new Date(iso))), today: week.indexOf(today),
     });
@@ -1465,15 +1474,15 @@ export class ProfileDashboardScene extends PixelScene {
       if (e.snippet && e.progress) this.deskGoal(e.snippet, e.progress, cell.goal, i);
       centred(cell.box, paintedTickBox(state[e.state] ?? 'open'), `desk:box:${i}:${e.state}`);
     });
-    const counts: [Bitmap, number, string][] = [
-      [errandListPicture(1, 1), board.finished, 'finished'], [coinPicture('errand', 1), board.errandCoins, 'errandCoins'],
-      [coinPicture('copper', 1), board.gameCoins, 'gameCoins'], [rankBadge(board.level), board.level, 'level'],
-    ];
-    counts.forEach(([picture, n, name], i) => {
-      const cell = l.counts[i]!;
-      centred(cell.picture, picture, `desk:${name}`);
-      this.label(cell.number.x, cell.number.y, String(n), C.ink, { shadow: false }).setName(`desk:${name}:${n}`);
+    // the clock with the day's repeating errands on its dial (ft_Y_17.AC31), its quarters numbered; the level beside it
+    centred(l.clock, clockFace(l.clock.w * ART_DETAIL, board.clock.minute, board.marks), `desk:clock:${board.marks.map((m) => `${m.minute}${m.done ? '+' : '-'}`).join(',')}`);
+    const hub = { x: l.clock.x + l.clock.w / 2, y: l.clock.y + l.clock.h / 2 }, reach = l.clock.w / 2 - 12;
+    ['12', '3', '6', '9'].forEach((n, k) => {
+      const x = hub.x + Math.sin((k * Math.PI) / 2) * reach, y = hub.y - Math.cos((k * Math.PI) / 2) * reach;
+      this.label(0, Math.round(y - CAP_HEIGHT / 2), n, C.ink, { shadow: false }).centerAt(x);
     });
+    centred(l.level.picture, rankBadge(board.level), 'desk:level');
+    this.label(l.level.number.x, l.level.number.y, String(board.level), C.ink, { shadow: false }).setName(`desk:level:${board.level}`);
     const bar = (r: Rect, share: number, fill: number, name: string) => {
       const b = createBitmap(r.w, r.h);
       const full = Math.round(Math.max(0, Math.min(1, share)) * r.w);

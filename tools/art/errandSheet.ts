@@ -5,9 +5,9 @@ import type { FigureFrame } from '../../src/game/ui/pixel/actors/figure.ts';
 import { hallwayFrames, hallwayScale, VISITOR_IDS, type VisitorId } from '../../src/game/ui/pixel/actors/visitors.ts';
 import { createBitmap, toRgba, type Bitmap } from '../../src/game/ui/pixel/bitmap.ts';
 import { deskBoardLayout } from '../../src/core/layout/deskBoard.ts';
-import { dayMark, deskCloseUpPicture } from '../../src/game/ui/pixel/deskArt.ts';
+import { clockFace, dayMark, deskCloseUpPicture } from '../../src/game/ui/pixel/deskArt.ts';
 import { rankBadge } from '../../src/game/ui/pixel/rankArt.ts';
-import { coinPicture, errandListPicture, ERRAND_IDS, ERRAND_ITEM_PICTURES, ERRAND_PICTURES, errandSheet, ticketPicture, TICK_STATES, tickBox, TOKEN_IDS, type ErrandId, type TickState } from '../../src/game/ui/pixel/errandArt.ts';
+import { coinPicture, ERRAND_IDS, ERRAND_ITEM_PICTURES, ERRAND_PICTURES, errandSheet, ticketPicture, TICK_STATES, tickBox, TOKEN_IDS, type ErrandId, type TickState } from '../../src/game/ui/pixel/errandArt.ts';
 import { renderText } from '../../src/game/ui/pixel/font.ts';
 import { C, PALETTE } from '../../src/game/ui/pixel/palette.ts';
 import { lensPlace } from '../../src/game/ui/pixel/paint/painter.ts';
@@ -163,7 +163,7 @@ function kitMock(hour: SkyPhase): Canvas {
 
 /**
  * The desk's close-up (ft_Y_17 step 6) as the room lays it out: the painted desk, and on it a list of eight errands in
- * every state, the counts, the level and a week of minutes, today Thursday. The main area with the strip, under the corners.
+ * every state, the clock with the day's repeating errands, the level and a week of minutes, today Thursday. The main area with the strip, under the corners.
  */
 function boardMock(): Canvas {
   const c = new Canvas();
@@ -176,12 +176,15 @@ function boardMock(): Canvas {
     centred(cell.picture, ERRAND_PICTURES[row[0]]());
     centred(cell.box, tickBox(row[2]));
   });
-  const counts: [Bitmap, number][] = [[errandListPicture(1, 1), 12], [coinPicture('errand', 1), 5], [coinPicture('copper', 1), 23], [rankBadge(4), 4]];
-  counts.forEach(([picture, n], i) => {
-    const cell = l.counts[i]!;
-    centred(cell.picture, picture);
-    c.text(String(n), cell.number.x * 2, cell.number.y * 2, PALETTE[C.ink]!);
+  // the clock at a quarter past four, a repeating list sent at three and one to come at six (its numbers the game writes)
+  centred(l.clock, clockFace(l.clock.w * 2, 16 * 60 + 15, [{ minute: 15 * 60, done: true }, { minute: 18 * 60, done: false }]));
+  const hub = { x: l.clock.x + l.clock.w / 2, y: l.clock.y + l.clock.h / 2 }, reach = l.clock.w / 2 - 12;
+  ['12', '3', '6', '9'].forEach((n, k) => {
+    const x = hub.x + Math.sin((k * Math.PI) / 2) * reach, y = hub.y - Math.cos((k * Math.PI) / 2) * reach;
+    c.text(n, Math.round(x * 2 - n.length * 6), Math.round(y * 2 - 7), PALETTE[C.ink]!);
   });
+  centred(l.level.picture, rankBadge(4));
+  c.text('4', l.level.number.x * 2, l.level.number.y * 2, PALETTE[C.ink]!);
   c.fill(PALETTE[C.umberDark]!, l.xp.x * 2, l.xp.y * 2, l.xp.w * 2, l.xp.h * 2);
   c.fill(PALETTE[C.gold]!, l.xp.x * 2 + 2, l.xp.y * 2 + 2, Math.round((l.xp.w * 2 - 4) * 0.6), l.xp.h * 2 - 4);
   const minutes = [20, 35, 0, 50, 15, 8, 0], today = 3;
