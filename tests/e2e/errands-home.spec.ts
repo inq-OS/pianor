@@ -567,7 +567,7 @@ test.describe('the errand manager of a power user (ft_Y_17, ft_Y_20)', () => {
     expectNoErrors(errors);
   });
 
-  test('ft_Y_17.AC27 ft_Y_17.AC28 the errand manager opens the parent\'s page at the desk, with coins once a phone lets it, and items another power user set show as theirs', async ({ page, context, browser }) => {
+  test("ft_Y_17.AC27 ft_Y_17.AC28 the errand manager opens the parent's page at the desk, with coins once a phone lets it, and items another power user set show as theirs", async ({ page, context, browser }) => {
     const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
     await openErrands(page);
     await expect.poll(() => words(page)).toContain('Turn');
