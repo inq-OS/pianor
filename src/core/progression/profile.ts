@@ -17,7 +17,7 @@ import { learnProgressSchema, learnSettingsSchema } from '../learn/progress';
 import { applyHelpFactors, computePassXp, levelForXp, type LevelInfo, type XpBreakdown } from './xp';
 import { legacyPieceXp } from './legacyPieceXp';
 import { firstReachesConsistency } from './consistency';
-import { recordTrainerItem, runItemXp, trainerItemSeenSchema, trainerItemXp } from './trainerReward';
+import { lessonNoteXp, recordTrainerItem, runItemXp, trainerItemSeenSchema } from './trainerReward';
 import { trainerSessionSchema } from '../trainer/session';
 import type { DayString } from '../contracts';
 import { passGrade } from '../scoring/grade';
@@ -341,21 +341,14 @@ export function addTrainerXp(profile: ProfileData, xp: number, config: Progressi
   return { profile: next, before, after, levelUp: up?.type === 'LevelUp' ? up.to : null };
 }
 
-/** A right answer in a trainer or lesson: its item, its notes and its step's difficulty (`stepDifficulty`). */
-export interface TrainerAnswer {
-  key: string;
-  notes: number;
-  difficulty: number;
-}
-
 /**
- * Pay one right answer of a trainer or lesson (ft_0_10 reward signals): its XP by the step's difficulty and how new or due
- * the item is on `today` (`trainerItemXp`), added to the trainer XP, and the item recorded. Never lowers XP.
+ * Pay one right note of a lesson or a question (ft_0_10 reward signals): its XP by how new or due the item is on `today`
+ * (`lessonNoteXp`), added to the trainer XP, and the item recorded. Never lowers XP.
  */
-export function payTrainerAnswer(profile: ProfileData, answer: TrainerAnswer, today: DayString, config: ProgressionConfig): { profile: ProfileData; xp: number; levelUp: number | null } {
+export function payLessonNote(profile: ProfileData, key: string, today: DayString, config: ProgressionConfig): { profile: ProfileData; xp: number; levelUp: number | null } {
   const items = profile.trainerItems ?? {};
-  const xp = trainerItemXp(answer.notes, answer.difficulty, items[answer.key], today);
-  const recorded: ProfileData = { ...profile, trainerItems: recordTrainerItem(items, answer.key, today) };
+  const xp = lessonNoteXp(items[key], today);
+  const recorded: ProfileData = { ...profile, trainerItems: recordTrainerItem(items, key, today) };
   const { profile: next, levelUp } = addTrainerXp(recorded, xp, config);
   return { profile: next, xp, levelUp };
 }

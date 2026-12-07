@@ -1,23 +1,9 @@
 // Covers the ft_0_10 reward signals: trainer and lesson XP by the step's difficulty and by how new or due an item is.
 import { describe, expect, it } from 'vitest';
-import { SHAPE_REWARD, STREAK_REWARD, TRAINER_REWARD, evennessFactor, familiarity, recordTrainerItem, runItemXp, shapeRunBase, stepDifficulty, streakXp, trainerItemXp, type TrainerItems } from './trainerReward';
+import { LESSON_REWARD, SHAPE_REWARD, STREAK_REWARD, TRAINER_REWARD, evennessFactor, familiarity, lessonNoteXp, recordTrainerItem, runItemXp, shapeRunBase, streakXp, type TrainerItems } from './trainerReward';
 
 const DAY = '1998-10-03';
 const NEXT = '1998-10-04';
-
-describe('stepDifficulty', () => {
-  it('runs from the easiest share at the first step to 1 at the last', () => {
-    expect(stepDifficulty(0, 5)).toBe(TRAINER_REWARD.easiest);
-    expect(stepDifficulty(4, 5)).toBe(1);
-    expect(stepDifficulty(2, 5)).toBeCloseTo((TRAINER_REWARD.easiest + 1) / 2);
-  });
-
-  it('a trainer with one step pays it in full; an index out of range is clamped', () => {
-    expect(stepDifficulty(0, 1)).toBe(1);
-    expect(stepDifficulty(9, 3)).toBe(1);
-    expect(stepDifficulty(-1, 3)).toBe(TRAINER_REWARD.easiest);
-  });
-});
 
 describe('familiarity', () => {
   it('a new item pays in full', () => {
@@ -48,24 +34,22 @@ describe('familiarity', () => {
   });
 });
 
-describe('trainerItemXp', () => {
-  it('a new note of the hardest step pays the full 10, of the easiest 3', () => {
-    expect(trainerItemXp(1, 1, undefined, DAY)).toBe(10);
-    expect(trainerItemXp(1, TRAINER_REWARD.easiest, undefined, DAY)).toBe(3);
+describe('lessonNoteXp (ft_0_10 reward signals)', () => {
+  it('a new note pays 2 and a known one 1', () => {
+    expect(lessonNoteXp(undefined, DAY)).toBe(LESSON_REWARD.newNote);
+    let items: TrainerItems = {};
+    for (let i = 0; i < TRAINER_REWARD.newUntil; i++) items = recordTrainerItem(items, 'lesson:x:60', NEXT);
+    expect(lessonNoteXp(items['lesson:x:60'], NEXT.replace('04', '05'))).toBe(LESSON_REWARD.note);
   });
 
-  it('a chord pays per note', () => {
-    expect(trainerItemXp(3, 1, undefined, DAY)).toBe(30);
-  });
-
-  it('drilling one easy known note all day soon pays nothing, and never less than 0', () => {
+  it('drilling one known note all day soon pays nothing, and never less than 0', () => {
     let items: TrainerItems = {};
     let total = 0;
     for (let i = 0; i < 100; i++) {
-      const xp = trainerItemXp(1, TRAINER_REWARD.easiest, items['note:60'], DAY);
+      const xp = lessonNoteXp(items['lesson:x:60'], DAY);
       expect(xp).toBeGreaterThanOrEqual(0);
       total += xp;
-      items = recordTrainerItem(items, 'note:60', DAY);
+      items = recordTrainerItem(items, 'lesson:x:60', DAY);
     }
     expect(total).toBeLessThan(15); // the flat rule paid 1000
   });

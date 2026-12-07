@@ -37,7 +37,7 @@ import type { Medal } from '../../core/learn/progress';
 import { staffSettingsSchema, type StaffSettings } from '../../core/layout/staffSettings';
 import { DEFAULT_DURATION_HELP, durationHelpSchema, type DurationHelp } from '../../core/layout/durationHelp';
 import {
-  DEFAULT_PLAY_INFO, addEarPoints, keyLightSettingsSchema, addTrainerXp, addTrainerSession, payTrainerAnswer, payTrainerRun, canTurnOff, deriveProgress, profileSettingsSchema, isPieceOn, pieceHistory, pieceStats, recordAttempt, addTugRecord, setPieceOn, songPartsOff, startPercent, withSongPartsOff,
+  DEFAULT_PLAY_INFO, addEarPoints, keyLightSettingsSchema, addTrainerXp, addTrainerSession, payLessonNote, payTrainerRun, canTurnOff, deriveProgress, profileSettingsSchema, isPieceOn, pieceHistory, pieceStats, recordAttempt, addTugRecord, setPieceOn, songPartsOff, startPercent, withSongPartsOff,
   type BarPlay, type PracticeLog, type TugInput, type HistoryPoint, type PieceStats, type PlayInfo, appendBarPlays, piecePlays,
   type PieceRecord, type ProfileData, type ProfileRepository, type ProfileSummary, type ProgressEvent, type ProgressionConfig,
   type ProgressSummary,
@@ -263,14 +263,14 @@ export class ProfileService {
   }
 
   /**
-   * How a trainer round at a step of `difficulty` (`stepDifficulty`) pays a right answer (ft_0_10 reward signals): priced by
-   * how new or due its item is today, added to the trainer XP and the item recorded at once, so a lost round cannot take it
-   * away; saved in the background, and `saving` (when given) follows that save (whether it was stored).
+   * How a lesson or a question pays a right note (ft_0_10 reward signals): 1 XP, 2 while the note is new, priced by how new or
+   * due its item is today, added to the trainer XP and the item recorded at once, so a lost round cannot take it away; saved in
+   * the background, and `saving` (when given) follows that save (whether it was stored).
    */
-  trainerPay(difficulty: number, saving?: (saved: Promise<boolean>) => void): TrainerPay {
-    return (key, notes) => {
+  lessonPay(saving?: (saved: Promise<boolean>) => void): TrainerPay {
+    return (key) => {
       const now = this.options.now?.() ?? new Date();
-      const outcome = payTrainerAnswer(this.active, { key, notes, difficulty }, dayString(now), this.options.config);
+      const outcome = payLessonNote(this.active, key, dayString(now), this.options.config);
       this.active = outcome.profile;
       this.derived = deriveProgress(this.active, this.options.config);
       const saved = this.persist();

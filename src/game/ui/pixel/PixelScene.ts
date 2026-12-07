@@ -1549,10 +1549,10 @@ export abstract class PixelScene extends Phaser.Scene {
     return contextOf(this).saveSign.watch(what, saving, failedKey);
   }
 
-  /** How a trainer round at `difficulty` pays a right answer (`ProfileService.trainerPay`), each save followed by the lost-save sign (`watchSave`). */
-  protected trainerPay(difficulty: number): TrainerPay {
+  /** How a lesson or a question pays a right note (`ProfileService.lessonPay`), each save followed by the lost-save sign (`watchSave`). */
+  protected lessonPay(): TrainerPay {
     const { profiles } = contextOf(this);
-    return profiles.trainerPay(difficulty, (saving) => void this.watchSave(`profile:${profiles.profile.id}`, saving));
+    return profiles.lessonPay((saving) => void this.watchSave(`profile:${profiles.profile.id}`, saving));
   }
 
   /** How a streak trainer pays a right answer (`ProfileService.streakPay`), each save followed by the lost-save sign. */

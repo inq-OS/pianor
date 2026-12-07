@@ -4,7 +4,6 @@ import type { LessonSource } from '../core/lessons/source';
 import { resolveLesson } from '../core/lessons/variant';
 import { flatPay } from '../core/progression/trainerReward';
 import { lessonCards } from '../core/recall/cards';
-import { stepDifficulty } from '../core/progression/trainerReward';
 import type { Lesson } from '../core/lessons/lesson';
 import type { Medal } from '../core/learn/progress';
 import { layoutForSettings } from '../core/layout/staffSettings';
@@ -126,7 +125,7 @@ export class LessonScene extends PixelScene {
     // signals); a lesson played from the studio pays nothing. `AX-3 provisional:` a teacher's own lesson pays as the
     // shipped lesson on its topic, else as the middle of the list (TODO(R3) in ft_1_43)
     const like = lesson ?? (this.ownLesson ? LESSONS.find((l) => l.topic === master.topic) ?? LESSONS[Math.floor(LESSONS.length / 2)] : undefined);
-    const pay = like && !this.preview ? this.trainerPay(stepDifficulty(LESSONS.indexOf(like), LESSONS.length)) : flatPay;
+    const pay = like && !this.preview ? this.lessonPay() : flatPay;
     this.run = new LessonRun(this.source, `${master.id}-${Date.now()}`, pay, () => performance.now());
     if (this.preview) this.run.startAt(this.preview.step);
     this.keptMedal = null;

@@ -1,7 +1,6 @@
 import { lessonChart } from '../core/lessons/chart';
 import { ShoulderRun, type ShoulderDot } from '../core/recall/shoulder';
 import type { RecallCard } from '../core/recall/cards';
-import { stepDifficulty } from '../core/progression/trainerReward';
 import { layoutForSettings } from '../core/layout/staffSettings';
 import { staffSpaceLimits } from '../core/layout/canvasSize';
 import type { StaffLayout } from '../core/layout/staffTypes';
@@ -83,7 +82,7 @@ export class KiurAsksScene extends PixelScene {
 
   init(data: KiurAsksData): void {
     // a right note pays as the theory trainer's notes do (ft_0_17), at the lessons' middle difficulty
-    const pay = this.trainerPay(stepDifficulty(Math.floor(LESSONS.length / 2), Math.max(1, LESSONS.length)));
+    const pay = this.lessonPay();
     // a miss plays the card's lesson's short form (core_17 rule 6)
     this.run = new ShoulderRun(data.cards ?? [], `shoulder-${Date.now()}`, pay, () => performance.now(), () => new Date().toISOString(), shortFormNotes);
     this.saved = 0;
