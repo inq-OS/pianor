@@ -1,0 +1,147 @@
+# Concept characters and the exchange: plan, parts and contracts
+
+The plan for the world of concept characters ([d351](../decisions/game.md#d351), [d352](../decisions/game.md#d352), [d353](../decisions/game.md#d353)): the student's learned pieces are the vocabulary; talking with a character is an exchange of question and answer phrases cut from them; each character, or family of characters, stands for one musical concept and asks the student's phrases changed by it, harder with each level; the world grows through who arrives and what they ask, never through new painted places. The teacher's layer stays as it is and gains helpers the teacher sends. Its parts are named by their features and taken in the order of section 6. Index: [FEATURES.md](../features/FEATURES.md).
+
+AX-0: every exchange is reading and playing; at least half of its questions come from the piece the student is working on, and every note played counts as practice. AX-1: a wrong key never ends a phrase, only cracks a token; more right answers win more, and nothing earned is taken away. AX-2: the token, the count and the staff say what happened, never praise. AX-3: what the maintainer has not answered is marked `AX-3 provisional` with a `TODO` tag in section 8.
+
+## 1. What the system does
+
+| For the student | For the teacher and the parent |
+|---|---|
+| A visitor plays a question phrase from the student's own pieces; the student reads the answer from the staff and plays it; first to three tokens | Pairs are found in every piece by rule; a printed sheet per piece shows them on the staff, and one line in the piece's file overrules a wrong cut |
+| A phrase book of pairs, heard and mine, opened from the backpack; any pair played like a short piece | Half the questions come from the week's piece, so exchange time is school time |
+| Concept characters that ask known pairs changed their own way, over three to eight levels, opened by what was played | A page of the concepts found in each bar of each piece, and the list of concept packages a piece on the plan still lacks |
+| Visitors that come as things fall due, allies that join, a guest book and sails on the map | Helpers the teacher sends with two taps, each asking for a few bars of a plan piece |
+
+## 2. Parts
+
+| Feature | What | Stage |
+|---|---|---|
+| [core_18](../features/core_18-phrases-pairs-and-concepts.md) | Phrases and pairs: every piece cut into phrases, question and answer pairs, equal phrases marked, a confidence per finding, an override in the piece's file, a printed sheet; later the concept map | 1 (pairs), 2 (concepts) |
+| [ft_1_22](../features/ft_1_22-conversations-and-phrase-book.md) | The phrase book gains pairs: heard and mine, the student's learned pieces already in it, the book in the backpack | 1 |
+| [ft_1_21](../features/ft_1_21-challenges-with-characters.md) | The exchange: its rules as pure core, the question picker, the exchange screen with one visitor; the tug is deleted once the exchange passes the home trial | 1 |
+
+Reserved ids, no file yet; each file is written by the slice that starts it:
+
+- **core_19 Variation engine** (stage 2): a change is a small rule, a phrase in and a changed phrase or a refusal with its reason out; a gate checks the keyboard's range and the student's, a small hand's span, the leap, whether the staff can draw it, the difficulty (core_08) and the fingering cost (ft_1_30); fingering printed on every changed phrase; the sample board of twenty per change and level. First change: the octave. <!-- docs:ignore: reserved ids -->
+- **ft_1_52 Concept character** (stage 2): levels three to eight per concept, opened on what was played over at least two days; the three forms (read, sign, improvise); warm-up and finale that cannot be lost; the package contract; the oak spirit as register is the model package. <!-- docs:ignore: reserved ids -->
+- **ft_1_53 Visitors** (stage 3): families as data on the template figure, two places filled a day after a few minutes of practice (need first, then pleasure), at most three callers a day, a visitor held back while the book is too thin, the guest book, a sail per family on the map. <!-- docs:ignore: reserved ids -->
+- **ft_1_54 Allies and parties** (stage 4): an ally plays its layer under the student and asks one question with its change; two characters combine their changes, written out, into a variation kept as a recipe. <!-- docs:ignore: reserved ids -->
+- **ft_1_55 The teacher's helpers** (side track A; written by the helpers' thread): a helper asks for chosen bars of a plan piece, a number of clean plays, by a day; it extends the wanderer the teacher can already send ([ft_1_37](../features/ft_1_37-teacher-runs-the-cast.md)). <!-- docs:ignore: reserved ids -->
+- **core_20 Rhythm without a clock** (side track B): long and short judged from the ratio of the student's own notes in Wait mode; research first, section 7. <!-- docs:ignore: reserved ids -->
+- **core_21 Generator to a target** (side track C): candidates generated under hard rules and scored by the difficulty estimator (core_08); research first, section 7. <!-- docs:ignore: reserved ids -->
+- **ft_1_56 Improvised form** (side track C, after stage 2): the student plays an answer of their own under a character's rules shown as symbols, written on the staff as played, judged by the concept rules. <!-- docs:ignore: reserved ids -->
+- **ft_Y_28 onward: concept packages**, one file each, written when a package is ordered (section 5). <!-- docs:ignore: reserved ids -->
+
+### What changes in what exists
+
+- **The tug** (ft_1_21): stays for the oak spirit until the exchange passes the home trial (gate 1); then slice 1.6 deletes its rules, screen, tests and its ledger entries' tug parts (d100, d129, d132, d135, d278) in one change, each rewrite on the maintainer's word at gate 1. Kiur's practice tug goes with it.
+- **Teaching** (ft_1_22.AC3, `core/exchange/teach.ts`): stays; a taught phrase still enters the book as heard. In stage 2 a new pair taught inside an exchange uses the same echo.
+- **The shared exchange shape** (`TurnPlan`, `ExchangeResult` in `core/exchange/exchange.ts`, contract A.10): the exchange is one more `ExchangeKind`; the tug's kinds leave in 1.6.
+- **Presence** ([ft_1_25](../features/ft_1_25-world-state-and-presence.md)) and the teacher's cast (ft_1_37, ft_1_50): decide who stands where today, unchanged in stage 1; visitors (ft_1_53) add to the draw in stage 3. <!-- docs:ignore: reserved ids -->
+- **Evidence and recall** (core_14, core_15, ft_1_51): notes answered in an exchange write evidence, problem notes and recall credit like any other play.
+- **The prize ladders** ([cast-and-phrases.md](cast-and-phrases.md) section 1): stay; a won exchange gives the rung the won tug gave.
+
+## 3. The exchange in stage 1
+
+Three rules, all a student holds in the first week. Kiur shows each rule once, playing both sides.
+
+1. **It plays, I answer from the staff.** The visitor plays the question; it shows on the staff in the visitor's colour. The answer then shows in the student's colour, and the student reads and plays it. Every key sounds at once and the game waits for the right key, as Learn does; rhythm is not judged in stage 1.
+2. **Two wrong keys and the token goes to the visitor.** A token sits by the cursor. The first wrong key cracks it; the second sends it to the visitor. An answer with no wrong key, or one, gives the token to the student (cracked if one). The answer is always played to its end.
+3. **First to three tokens.** At most five turns, about a minute; no question twice in one exchange.
+
+Kept on a loss: every pair heard, XP for each note right first try (the lesson rule: 1 XP a note), and no wait before trying again: no practice gate, no cool-down. Nothing is taken away. At least half the questions come from the week's piece. Feedback is the token, the cursor and a count ("3/4"), never a sentence (d312).
+
+Rules that come later, one at a time with a character (ft_1_21 TODO tags): the lead after a clean answer, a new pair taught for free, two answers to choose from (picked by the first two notes), the fork at the cadence, an accent from a concept already won.
+
+## 4. Phrases and pairs
+
+- A piece is cut into phrases of two or four bars (a pick-up joined to the first, d120). A cut falls at a marked part (a song's part, ft_1_36), a rest, or a long note; never inside a tie.
+- Two consecutive phrases of equal length form a pair only where the first ends away from the home note and the second ends on it. Phrases that do not pair are left out.
+- Equal phrases (the same pitches and lengths) share a letter, and a pair repeated in a piece counts once.
+- Every pair carries a confidence: sure or unsure. An unsure pair is never used in play; it only shows on the sheet.
+- The piece's own meta file may overrule the rule with an optional `pairs` field (the pairs given, or an empty list for none); found pairs are then ignored for that piece.
+- Which pairs exist is worked out from the piece each time, like a cache rebuilt at start-up (keyed by the piece's version, as `PieceTopicCache` is); nothing about a piece's pairs is saved.
+- A printed sheet per piece shows each pair on the staff with its letters and confidence, for the maintainer or the teacher to look over (d286).
+
+## 5. Contracts
+
+Pure types in `src/core/` (no Phaser, DOM, Web MIDI or Web Audio), each content and save format with `schemaVersion` and a zod schema. Names and meanings bind; file paths and helpers are free to choose. A contract changes only through a `TODO` tag.
+
+```ts
+// core_18: phrases and pairs (derived, never saved)
+type BarSpan = { from: number; to: number };   // chart bars, a pick-up is bar 0 (d120), inclusive
+type Phrase = { piece: PieceId; bars: BarSpan; letter: string; endsHome: boolean };   // equal phrases share a letter
+type Confidence = 'sure' | 'unsure';
+type Pair = { id: string; piece: PieceId; question: Phrase; answer: Phrase; confidence: Confidence; because: readonly CutReason[] };
+type CutReason = 'part' | 'rest' | 'longNote' | 'override';
+type PairOverride = { question: BarSpan; answer: BarSpan };   // in a piece's meta: `pairs?: PairOverride[]`, optional (no version step, d069.3)
+
+// ft_1_22: the book of pairs (derived from the world, the learning record and exchange records)
+type PairState = 'heard' | 'mine';
+type BookPair = { pair: string; state: PairState; heardOn: DayString; mineOn?: DayString };
+
+// ft_1_21: the exchange
+type ExchangeRules = { schemaVersion: 1; tokensToWin: number; wrongToLose: number; weekShare: number; minPairs: number };   // content/exchange/rules.json, planned
+type Token = 'whole' | 'cracked';
+type ExchangeTurn = { pair: string; wrong: number; firstTry: number; notes: number; token: 'student' | 'visitor'; cracked: boolean };
+type ExchangeState = { visitor: string; seed: string; questions: readonly string[]; turns: readonly ExchangeTurn[]; student: number; visitorTokens: number; done?: 'won' | 'lost' | 'left' };
+type ExchangeRecord = { at: string; visitor: string; outcome: 'won' | 'lost'; turns: readonly ExchangeTurn[]; xp: number };   // profile: `exchanges?`, optional
+```
+
+Save documents (core_11): no version step in stage 1. The `world` document gains an optional record of the days each pair was heard and answered clean (beside `MetRecord.taughtOn`); the profile gains optional `exchanges` beside the tug records (d069.3). A pair of a piece the student has learned (ft_1_32's `learning` record) is mine from the day it was learned, so a save of today starts with its learned pieces in the book and needs no migration.
+
+Content: `content/exchange/rules.json`, planned (the numbers of section 8). Stage 2 adds one file per concept, stage 3 one file per visitor family; each is checked when loaded, and a contract test in CI rejects a file that breaks the package rules.
+
+**A concept package** (ft_Y_28 onward) is one data file, one finding rule and at most one change rule; it may not touch the judge, the staff, the exchange or a scene. Its **N half** (so the piece can be learned): what the staff must draw and the judge must judge, the finding rule with bars where it must and must not fire, tester runs. Its **C half** (the character): the change rule with every refusal case, its levels and forms, the family that carries it, what it does as an ally, the lesson and trainer it leans on, a sample board per level, a check that each level yields enough playable pairs, and an end-to-end test that reaches it from the menu, loses once, learns an answer and wins. <!-- docs:ignore: reserved ids -->
+
+## 6. Stages and gates
+
+Each slice is one thread and one pull request; each leaves the game working. Sizes: S under a day of an agent's work, M a day or two, L several days in two or three pull requests. Models and effort per d340.
+
+| Stage | Slices | The student can at the end | Gate |
+|---|---|---|---|
+| 0 Paper | 0.1 this plan and the stage 1 feature files; 0.2 three sketches of the exchange screen | nothing new | gate 0: the maintainer looks at the sketches; no control is coded before |
+| 1 First exchange | 1.1 phrases and pairs with sheets (core_18, S); 1.2 owned pairs (ft_1_22, S); 1.3 exchange rules and picker (ft_1_21, M); 1.4 exchange screen with one visitor (ft_1_21, L); 1.5 the book in the backpack (ft_1_22, M); after gate 1, 1.6 the tug goes (M) | exchange phrases of their own learned pieces with one visitor; the tug is gone | gate 1: the home trial, three exchanges with nobody explaining |
+| 2 First concept character | 2.1 the lead and a new pair taught; 2.2 concept map (core_18); 2.3 variation engine (core_19); 2.4 concept character (ft_1_52) with the oak spirit as register; 2.5 steps and skips as a package | meet a character that asks known phrases changed its own way, over several levels | gate 2: the maintainer approves the octave sample boards before 2.4 shows a variation; 2.5 measures whether a package needed engine code <!-- docs:ignore: reserved ids --> |
+| 3 The world fills | 3.1 visitors (ft_1_53); 3.2 guest book and sails; 3.3 two answers and the fork; 3.4 a third concept | meet different visitors on different days | names for the families (KERI-TODO) <!-- docs:ignore: reserved ids --> |
+| 4 Depth | allies, parties, the sign form (ft_1_54); concept packages on order | win with an ally, face a pair | packages ordered <!-- docs:ignore: reserved ids --> |
+
+Slices 1.1 to 1.3 are pure logic and start once this plan merges; 1.4 and 1.5 wait for gate 0. Side tracks run beside the main track, one at a time: **A** the teacher's helpers (ft_1_55; A.3 needs stage 1), **B** rhythm without a clock (core_20), **C** the generator (core_21) and the improvised form (ft_1_56, after stage 2). <!-- docs:ignore: reserved ids -->
+
+## 7. Checks, spikes and stop conditions
+
+A slice is done when every check that applies has passed and the student reaches it from the menu (d339).
+
+| Check | Applies to |
+|---|---|
+| Unit tests written before the code | every rule in the core |
+| Contract test over content files | every concept and visitor file |
+| The four simulated players | exchange rules, every concept level |
+| An end-to-end test from the menu, and screenshot comparison | every screen |
+| Ergonomics review by a fresh reviewer (d293) | every change to controls |
+| Tester runs over the likely play scenarios | everything that changes what is played or judged |
+| Playtest by a simulated young non-reader, against what failed in the tug | 1.4, 2.4, each new exchange rule |
+| Sample board | every change and level |
+
+The simulated players, as fixed tests: the perfect player always wins three to nothing; the player who slips on the first note of every answer loses tokens, never a whole phrase, and always finishes; the player who echoes the visitor's question loses, is never stuck, and leaves with XP for every right note and every pair heard; the random player cannot make an exchange run forever or crash it. The echoing player is the lasting regression test for the tug's failure.
+
+**Spike B.1, rhythm without a clock.** Judge dotted pairs, even pairs and triplets from the ratio between the student's own consecutive notes, as the scale trainer measures evenness; synthetic plays first (labelled `synthetic`), then the maintainer's from the timing lab. Pass: a dotted pair told from an even pair in nine plays of ten, for a careful player and an uneven beginner. If it fails: rhythm concepts use Learn's following clock in place of waiting on each key, and no other concept is affected.
+
+**Spike C.1, the generator to a target.** Learn note-to-note habits from the shipped public-domain pieces, generate two hundred phrases at three target profiles, score them with core_08, print a sample board of the best. Pass: half the kept phrases within half a point of the target, and the maintainer would accept one in five as music. If it fails: questions keep coming from the variation engine and first sight keeps its composer; the improvised form does not need it.
+
+## 8. Choices made under the axioms
+
+Each is `AX-3 provisional` until the maintainer or the home trial says otherwise.
+
+1. **The word.** "Exchange" in the repo; the characters call it whatever their line says, through string keys. TODO(R2): the maintainer's word.
+2. **The numbers** (`content/exchange/rules.json`, planned): `tokensToWin` 3, `wrongToLose` 2, `weekShare` 0.5, `minPairs` 5 (an exchange is at most five turns and asks no pair twice, so a visitor is held back below five usable pairs). TODO(R2): tune at the home trial.
+3. **The week's piece** is the assigned piece with the nearest due day (core_16), else the piece learned or practised most recently. TODO(R2): settle with the home trial.
+4. **The stage 1 visitor** is whichever character stands in a scene open to the student: the fisherman once the docks are open, until then the wanderer the teacher can send (ft_1_37). TODO(R2): the maintainer's pick at gate 0.
+5. **First concepts:** register, note values, steps and skips, all read straight off the staff. TODO(R2): the maintainer's word before stage 2.
+6. **The cast:** the oak spirit register, the fisherman note values, the border guard syncopation, the teacher scales and evenness, Kiur none (he shows every change first and plays the other side), every other concept a family. TODO(R2): the maintainer's word before stage 2.
+7. **Approving variations: open question, not a rule.** Today every generated piece waits for the maintainer's approval (d262). The proposal is one sample board of twenty per change and level, approved once, after which that level's variations show without a per-item yes. Until the maintainer answers, variations stay off and concept characters ask plain pairs. NEEDS-HUMAN: the maintainer's word before 2.4.
+8. **Helpers and errands:** one mechanism underneath, two faces: helpers for music, errands for chores, never sharing a carrier. TODO(R2): the maintainer's word before A.2.
+9. **Family names and homes:** none invented. KERI-TODO: a family shows its concept's symbol until the maintainer names it.
+10. **The tug** stays until the exchange passes the home trial, then goes in one change (slice 1.6). TODO(R2): the maintainer's say at gate 1.
+11. **Hands:** an answer is asked in the hands the student last learned that piece in (ft_1_32), both when unknown.
