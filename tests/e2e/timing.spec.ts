@@ -51,6 +51,7 @@ test.describe('the timing lab (ft_Y_27)', () => {
     // ft_Y_27.AC9: the pass's review, every note right
     await expect(row.locator('td').nth(2)).toHaveText(`${LITTLE_STEPS.length} / 0 / 0`);
     await expect(page.locator('#log-review details').first()).toContainText('0 marked wrong or missed');
+    await expect(page.locator('#log-spots')).toContainText('No note was marked in more than one pass');
     const download = page.waitForEvent('download');
     await page.getByRole('button', { name: 'Download CSV' }).click();
     const csv = await (await download).createReadStream().then(async (stream) => {

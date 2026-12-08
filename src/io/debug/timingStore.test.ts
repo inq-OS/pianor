@@ -26,7 +26,7 @@ describe('the timing store', () => {
 
   it('ft_Y_27.AC2 keeps the newest sessions, oldest first, and clears them', async () => {
     const timing = createTimingStore(new MemoryStore());
-    expect(KEPT_SESSIONS).toBe(10);
+    expect(KEPT_SESSIONS).toBe(30);
     for (let i = 1; i <= KEPT_SESSIONS + 3; i++) await timing.saveSession(session(i * 1000));
     const kept = await timing.sessions();
     expect(kept).toHaveLength(KEPT_SESSIONS);

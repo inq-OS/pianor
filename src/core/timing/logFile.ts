@@ -4,14 +4,17 @@
  */
 import { z } from 'zod';
 import { median } from '../median';
-import { describeFinding, reviewSession } from './review';
+import { describeFinding, describeSpot, repeatedSpots, reviewSession } from './review';
 import { ROW_KIND, type IntervalStats, type LogSession, type RowKind } from './midiLog';
 
 /** Version of a saved session; a change needs a migration step here. 2: the session's context (version 1 reads with none). */
 export const LOG_SESSION_SCHEMA_VERSION = 2;
 
-/** A row on disk: `[kind, b0, b1, b2, stampMs, handledMs, songMs, expectedMs]`, a time not known as null (JSON has no NaN). */
-const rowSchema = z.tuple([z.number().int().min(0).max(3), z.number().int(), z.number().int(), z.number().int(), z.number().nullable(), z.number().nullable(), z.number().nullable(), z.number().nullable()]);
+/**
+ * A row on disk: `[kind, b0, b1, b2, stampMs, handledMs, songMs, expectedMs, bar]`, a time not known as null (JSON has no
+ * NaN); version 1 rows have no bar.
+ */
+const rowSchema = z.tuple([z.number().int().min(0).max(3), z.number().int(), z.number().int(), z.number().int(), z.number().nullable(), z.number().nullable(), z.number().nullable(), z.number().nullable()], z.number().nullable());
 const statsSchema = z.object({
   count: z.number(), intervals: z.number(), meanMs: z.number().nullable(), sdMs: z.number().nullable(), minMs: z.number().nullable(), maxMs: z.number().nullable(),
 });
@@ -33,7 +36,7 @@ export function serializeLogSession(session: LogSession): string {
   return JSON.stringify({
     schemaVersion: LOG_SESSION_SCHEMA_VERSION, label: session.label, context: session.context, startedAt: session.startedAt, lost: session.lost,
     clock: session.clock, activeSensing: session.activeSensing,
-    rows: session.rows.map((r) => [r.kind, r.b0, r.b1, r.b2, orNull(r.stampMs), orNull(r.handledMs), orNull(r.songMs), orNull(r.expectedMs)]),
+    rows: session.rows.map((r) => [r.kind, r.b0, r.b1, r.b2, orNull(r.stampMs), orNull(r.handledMs), orNull(r.songMs), orNull(r.expectedMs), orNull(r.bar)]),
   });
 }
 
@@ -52,8 +55,8 @@ export function parseLogSession(text: string | null): LogSession | null {
   return {
     // version 1 had no context: it migrates to none
     label: s.label, context: s.context ?? {}, startedAt: s.startedAt, lost: s.lost, clock: s.clock, activeSensing: s.activeSensing,
-    rows: s.rows.map(([kind, b0, b1, b2, stamp, handled, song, expected]) => ({
-      kind: kind as RowKind, b0, b1, b2, stampMs: orNaN(stamp), handledMs: orNaN(handled), songMs: orNaN(song), expectedMs: orNaN(expected),
+    rows: s.rows.map(([kind, b0, b1, b2, stamp, handled, song, expected, bar]) => ({
+      kind: kind as RowKind, b0, b1, b2, stampMs: orNaN(stamp), handledMs: orNaN(handled), songMs: orNaN(song), expectedMs: orNaN(expected), bar: orNaN(bar ?? null),
     })),
   };
 }
@@ -115,13 +118,15 @@ export function logCsv(sessions: readonly LogSession[]): string {
     lines.push(`# session ${i + 1} review: ${review.counts.correct} right, ${review.counts.wrong} wrong, ${review.counts.missed} missed; ${review.misjudged} pressed but not counted right`);
     for (const f of review.findings) lines.push(`# session ${i + 1} at ${f.songMs.toFixed(0)} ms: ${describeFinding(f)}`);
   });
-  lines.push('session,kind,status,data1,data2,stamp_ms,handled_ms,song_ms,due_ms,delivery_ms,offset_ms');
+  for (const spot of repeatedSpots(sessions)) lines.push(`# repeated: ${describeSpot(spot)}`);
+  lines.push('session,kind,status,data1,data2,stamp_ms,handled_ms,song_ms,due_ms,delivery_ms,offset_ms,bar');
   sessions.forEach((s, i) => {
     for (const r of s.rows) {
       const midi = r.kind === ROW_KIND.midi;
       lines.push([
         i + 1, KIND_NAMES[r.kind], midi ? `0x${r.b0.toString(16).toUpperCase().padStart(2, '0')}` : '', r.b1, r.b2,
         fixed(r.stampMs), fixed(r.handledMs), fixed(r.songMs), fixed(r.expectedMs), fixed(r.handledMs - r.stampMs), fixed(r.songMs - r.expectedMs),
+        Number.isFinite(r.bar) ? r.bar + 1 : '',
       ].join(','));
     }
   });

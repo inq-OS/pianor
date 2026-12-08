@@ -14,13 +14,15 @@ import type { JudgeEvent } from '../judge/types';
 export const ROW_KIND = { midi: 0, correct: 1, wrong: 2, missed: 3 } as const;
 export type RowKind = (typeof ROW_KIND)[keyof typeof ROW_KIND];
 
-/** How many rows the ring keeps: about 290 KB, a long session of play (a busy minute is a few hundred keys). */
+/** How many rows the ring keeps: about 360 KB, a long session of play (a busy minute is a few hundred keys). */
 export const MIDI_LOG_CAPACITY = 8192;
 
 /** A MIDI clock interval longer than this means the clock stopped: the next interval starts a fresh run. */
 export const CLOCK_GAP_MS = 100;
 
 const MIDI_CLOCK = 0xf8;
+/** Float columns of a row: stamp, handled, song, expected, bar. */
+const TIME_COLUMNS = 5;
 const ACTIVE_SENSING = 0xfe;
 
 /**
@@ -37,6 +39,8 @@ export interface LogRow {
   handledMs: number;
   songMs: number;
   expectedMs: number;
+  /** On a judge row, the bar of the note (0-based, of the chart played); NaN on a MIDI row. */
+  bar: number;
 }
 
 /** Running numbers of a stream of evenly spaced messages (Welford's mean and variance, no storage). */
@@ -133,7 +137,7 @@ export class MidiTimingLog {
     if (this.kind.length === 0) {
       this.kind = new Uint8Array(this.capacity);
       this.bytes = new Uint8Array(this.capacity * 3);
-      this.times = new Float64Array(this.capacity * 4);
+      this.times = new Float64Array(this.capacity * TIME_COLUMNS);
     }
     this.on = true;
   }
@@ -149,7 +153,7 @@ export class MidiTimingLog {
       this.sensing.add(stampMs);
       return;
     }
-    this.put(ROW_KIND.midi, b0, b1, b2, stampMs, handledMs, songMs, NaN);
+    this.put(ROW_KIND.midi, b0, b1, b2, stampMs, handledMs, songMs, NaN, NaN);
   }
 
   /** What the judge made of a key: right (with its due time in Tempo mode), wrong (with the key awaited), or a note missed. */
@@ -158,9 +162,9 @@ export class MidiTimingLog {
     if (event.type === 'NoteJudged') {
       if (event.verdict === 'correct') {
         const due = event.timing ? event.timeMs - event.timing.errorMs : NaN;
-        this.put(ROW_KIND.correct, 0, event.midi, event.midi, NaN, NaN, event.timeMs, due);
-      } else this.put(ROW_KIND.wrong, 0, event.midi, event.expectedMidi, NaN, NaN, event.timeMs, NaN);
-    } else if (event.type === 'NoteMissed') this.put(ROW_KIND.missed, 0, 0, event.midi, NaN, NaN, event.timeMs, NaN);
+        this.put(ROW_KIND.correct, 0, event.midi, event.midi, NaN, NaN, event.timeMs, due, event.bar);
+      } else this.put(ROW_KIND.wrong, 0, event.midi, event.expectedMidi, NaN, NaN, event.timeMs, NaN, event.bar);
+    } else if (event.type === 'NoteMissed') this.put(ROW_KIND.missed, 0, 0, event.midi, NaN, NaN, event.timeMs, NaN, event.bar);
   }
 
   /** A session starts (a piece is played): an open one ends first, unsaved. */
@@ -197,22 +201,25 @@ export class MidiTimingLog {
       const i = n % this.capacity;
       out.push({
         kind: this.kind[i] as RowKind, b0: this.bytes[i * 3]!, b1: this.bytes[i * 3 + 1]!, b2: this.bytes[i * 3 + 2]!,
-        stampMs: this.times[i * 4]!, handledMs: this.times[i * 4 + 1]!, songMs: this.times[i * 4 + 2]!, expectedMs: this.times[i * 4 + 3]!,
+        stampMs: this.times[i * TIME_COLUMNS]!, handledMs: this.times[i * TIME_COLUMNS + 1]!, songMs: this.times[i * TIME_COLUMNS + 2]!,
+        expectedMs: this.times[i * TIME_COLUMNS + 3]!, bar: this.times[i * TIME_COLUMNS + 4]!,
       });
     }
     return out;
   }
 
-  private put(kind: RowKind, b0: number, b1: number, b2: number, stampMs: number, handledMs: number, songMs: number, expectedMs: number): void {
+  private put(kind: RowKind, b0: number, b1: number, b2: number, stampMs: number, handledMs: number, songMs: number, expectedMs: number, bar: number): void {
     const i = this.written % this.capacity;
     this.kind[i] = kind;
     this.bytes[i * 3] = b0;
     this.bytes[i * 3 + 1] = b1;
     this.bytes[i * 3 + 2] = b2;
-    this.times[i * 4] = stampMs;
-    this.times[i * 4 + 1] = handledMs;
-    this.times[i * 4 + 2] = songMs;
-    this.times[i * 4 + 3] = expectedMs;
+    const t = i * TIME_COLUMNS;
+    this.times[t] = stampMs;
+    this.times[t + 1] = handledMs;
+    this.times[t + 2] = songMs;
+    this.times[t + 3] = expectedMs;
+    this.times[t + 4] = bar;
     this.written++;
   }
 }

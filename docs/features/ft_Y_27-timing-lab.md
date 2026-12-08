@@ -24,7 +24,7 @@ mixes that delay with the player's own timing (`docs/hardware-notes.md`). Fair t
    as rows. A session is a pass of a piece (saved when it is completed or its screen closes) or, outside a piece, a screen's
    own keys (`screen:<key>`, saved when the screen closes or a piece starts); a session with no key is not saved. Each session
    keeps its context: the screen, the game's version (the commit it was built from), the keyboard's name, and for a piece its
-   id, mode, tempo, start, loop, hints and bars. The newest 10 are kept. The page exports them as one CSV file, with `#` lines
+   id, mode, tempo, start, loop, hints and bars; a judge row keeps its bar. The newest 30 are kept. The page exports them as one CSV file, with `#` lines
    of numbers and context for each session.
 2. **Where it is.** The page `timing.html` opens from the admin menu (Device) and from a power user's errand manager (ft_Y_20),
    never from a player's screens. Plain and compact, sharp text (d338). `AX-3 provisional:` English only, like the hardware
@@ -58,7 +58,9 @@ mixes that delay with the player's own timing (`docs/hardware-notes.md`). Fair t
    marked missed or wrong, read against the MIDI rows: a missed note whose key came after its window closed (late) or before it
    opened (early), a late key taken as a wrong key of the next note, a key sent twice within 150 ms, else a note not played or
    another key. The count of notes pressed but not counted right is shown per pass. It finds why a pass that sounded right was
-   judged otherwise. `AX-3 provisional:` the look-around times (`LATE_LOOK_MS`, `EARLY_LOOK_MS`, `DOUBLE_MS`); TODO(R2): settle on
+   judged otherwise. Above them, the repeated spots: every note (bar and key) marked in two passes of a piece or more, with how
+   many passes and in how many its key was pressed after all (`repeatedSpots`), so a spot that keeps going wrong shows with no
+   one having to say where. `AX-3 provisional:` the look-around times (`LATE_LOOK_MS`, `EARLY_LOOK_MS`, `DOUBLE_MS`); TODO(R2): settle on
    the maintainer's logs.
 
 ## Acceptance criteria
@@ -77,7 +79,8 @@ mixes that delay with the player's own timing (`docs/hardware-notes.md`). Fair t
 - **ft_Y_27.AC7** The admin opens the page from the admin menu and a power user from the errand manager; a player's screens have no way there.
 - **ft_Y_27.AC8** [human] The maintainer runs the three microphone tests and the metronome match on the EZ-220 and writes the
   numbers in `docs/hardware-notes.md`.
-- **ft_Y_27.AC10** The log is on until switched off, keeps the newest 10 sessions, and each session carries its context
+- **ft_Y_27.AC10** The log is on until switched off, keeps the newest 30 sessions, and each session carries its context
   (screen, version, keyboard; a piece's mode and settings), which the CSV shows; a session saved before the context still reads.
 - **ft_Y_27.AC9** A logged pass's review finds a missed note's key pressed late or early by how much, a late key taken as a wrong
-  key of the next note, and a key sent twice, apart from notes not played and other keys; the page and the CSV show it.
+  key of the next note, and a key sent twice, apart from notes not played and other keys; the page and the CSV show it, and
+  the notes marked in two passes of a piece or more as repeated spots.

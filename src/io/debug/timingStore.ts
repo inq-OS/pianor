@@ -9,8 +9,8 @@ export const MIDI_LOG_ON_KEY = 'pianor-admin/midi-log-on';
 /** Where each saved session lies, under its start time, so the keys sort oldest first. */
 export const MIDI_LOG_PREFIX = 'pianor-admin/midi-log/';
 
-/** Sessions kept: older ones are deleted as new ones are saved (a few passes and the screens around them, under 1 MB). */
-export const KEPT_SESSIONS = 10;
+/** Sessions kept: older ones are deleted as new ones are saved (many passes of a piece and the screens around them, a few MB). */
+export const KEPT_SESSIONS = 30;
 
 /**
  * The MIDI timing log and the delay tests' results on this device (ft_Y_27): outside every profile (`pianor-admin/`), so
