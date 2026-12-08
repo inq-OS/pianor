@@ -935,6 +935,10 @@ export abstract class PixelScene extends Phaser.Scene {
   create(): void {
     this.screenOpenedAt = performance.now();
     const visit = ++this.visit;
+    // the MIDI timing log keeps each screen's keys as a session of its own (ft_Y_27 rule 1)
+    const timingLog = (this.registry as Phaser.Data.DataManager | undefined) ? contextOf(this)?.timingLog : undefined;
+    timingLog?.screen?.(this.scene.key);
+    this.events.once('shutdown', () => timingLog?.leave?.(this.scene.key));
     this.events.once('shutdown', () => { if (this.visit === visit) this.visit++; });
     // the display lettering's new pictures, one a frame (`lettering`); a screen left drops what it had not painted
     const paintLettering = () => this.paintLettering();

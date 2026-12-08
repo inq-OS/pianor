@@ -7,6 +7,7 @@ import type { NoteJudged, PieceResult, PlayState } from '../../core/judge';
 import { lineSpot, studentHead } from '../../core/layout/talk';
 import type { Rect } from '../../core/layout/rect';
 import { strings, t, type StringKey } from '../../core/text/strings';
+import { contextOf } from '../context';
 import { PracticeController } from '../practice/PracticeController';
 import { ChartPlayer } from '../preview/ChartPlayer';
 import { PixelImage } from '../ui/pixel/PixelObjects';
@@ -202,6 +203,11 @@ export class TeachView {
         if (event.verdict === 'wrong') reasons.push(event.reason);
       },
       onCompleted: (result: PieceResult) => this.afterStudent(result, reasons),
+      // every judge event goes to the MIDI timing log's open session, the screen's own (ft_Y_27 rule 1)
+      onEvents: (events) => {
+        const log = (this.scene.registry as Phaser.Data.DataManager | undefined) ? contextOf(this.scene)?.timingLog : undefined;
+        if (log) for (const event of events) log.judged(event);
+      },
     });
     this.draw();
     if (this.nudged) return;

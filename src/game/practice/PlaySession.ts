@@ -236,7 +236,11 @@ export class PlaySession {
     if (tempo?.startAtMs !== undefined) this.transport!.start(tempo.startAtMs);
     // the MIDI timing log (ft_Y_27): one session per piece played, saved when it ends (off, every call returns at once)
     this.timingLog = (scene.registry as Phaser.Data.DataManager | undefined) ? contextOf(scene)?.timingLog ?? null : null;
-    this.timingLog?.begin(`${tempo ? (tempo.follow ? 'tempo-follow' : 'tempo') : 'wait'}:${options.chart.id}`);
+    const mode = tempo ? (tempo.follow ? 'tempo-follow' : 'tempo') : 'wait';
+    this.timingLog?.begin(`${mode}:${options.chart.id}`, {
+      screen: scene.scene.key, piece: options.chart.id, mode, ...(tempo ? { tempo: `${tempo.percent}%`, loop: String(tempo.loop === true), start: tempo.start ?? 'anyKey' } : {}),
+      hints: `names ${this.hints.noteNames ? 'on' : 'off'}, fingers ${this.hints.fingers ? 'on' : 'off'}`, bars: `${options.chart.bars.length}`,
+    });
     this.startJudge(options.resume);
   }
 

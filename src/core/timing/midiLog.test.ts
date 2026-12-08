@@ -19,7 +19,7 @@ describe('MidiTimingLog', () => {
     log.enable();
     for (let i = 0; i < 5; i++) log.midi(0x90, 60 + i, 70, i, i + 1, 100 + i);
     expect(log.rows().map((r) => r.b1)).toEqual([62, 63, 64]);
-    expect(log.rows()[0]).toEqual({ kind: ROW_KIND.midi, b0: 0x90, b1: 62, b2: 70, stampMs: 2, handledMs: 3, songMs: 102, expectedMs: NaN });
+    expect(log.rows()[0]).toEqual({ kind: ROW_KIND.midi, b0: 0x90, b1: 62, b2: 70, stampMs: 2, handledMs: 3, songMs: 102, expectedMs: NaN, bar: NaN });
   });
 
   it('ft_Y_27.AC1 counts the MIDI clock and active sensing without keeping them, with the spread of their intervals', () => {

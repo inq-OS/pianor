@@ -51,7 +51,7 @@ import { SettingsScene } from './game/SettingsScene';
 import { BeatLanesScene } from './game/BeatLanesScene';
 import { createSoundAndInput } from './compose';
 import { createTimingStore } from './io/debug/timingStore';
-import type { PlayTimingLog } from './core/timing/midiLog';
+import { ROW_KIND, type PlayTimingLog } from './core/timing/midiLog';
 import { startDebug } from './debugSetup';
 import { chooseStore, createMemoryProfileService, createProfileService } from './profileSetup';
 import { MemoryStore } from './io/storage/MemoryStore';
@@ -117,28 +117,52 @@ async function startGame(): Promise<void> {
   // Drafts: on in a dev server (not `npm run start`), and in `npm run start` only when the admin page turned them on.
   const admin = createAdminAccess(store);
   const adminSettings = await admin.settings();
-  // the MIDI timing log (ft_Y_27 rule 1): recorded only when switched on on the timing page; each piece played is saved as it ends
+  // the MIDI timing log (ft_Y_27 rule 1): on unless the timing page switched it off; every screen's keys and each piece played
+  // are saved as sessions, the newest few kept, each with what it was played in
   const timing = createTimingStore(store);
   if (!autoplay && (await timing.logOn())) midiLog.enable();
-  // a session is one pass: saved when the piece is completed (it may loop on) and when its screen closes
+  const baseContext = (): Record<string, string> => ({
+    version: import.meta.env.VITE_PIANOR_COMMIT ?? 'dev',
+    keyboard: inputs.midi?.getStatus().name ?? 'none',
+  });
   let label = '';
+  let logContext: Record<string, string> = {};
+  /** What is open: a screen's own session (its key), a piece's, or none. */
+  let open: { screen: string } | 'piece' | null = null;
   const saveSession = () => {
     const session = midiLog.end();
-    // a pass left before a key was played leaves nothing to read
-    if (session && session.rows.length > 0) void timing.saveSession(session).catch(() => undefined);
+    // a session where no key was played leaves nothing to read
+    if (session && session.rows.some((r) => r.kind !== ROW_KIND.midi || (r.b0 & 0xf0) === 0x90)) void timing.saveSession(session).catch(() => undefined);
   };
   const timingLog: PlayTimingLog = {
-    begin: (name) => {
+    begin: (name, playContext = {}) => {
+      saveSession();
       label = name;
-      midiLog.begin(name);
+      logContext = { ...baseContext(), ...playContext };
+      open = 'piece';
+      midiLog.begin(name, logContext);
     },
     judged: (event) => {
       midiLog.judged(event);
-      if (event.type !== 'PieceCompleted') return;
+      if (event.type !== 'PieceCompleted' || open !== 'piece') return;
       saveSession();
-      midiLog.begin(label);
+      midiLog.begin(label, logContext);
     },
-    end: saveSession,
+    end: () => {
+      saveSession();
+      open = null;
+    },
+    screen: (key) => {
+      if (open === 'piece') return;
+      saveSession();
+      open = { screen: key };
+      midiLog.begin(`screen:${key}`, { ...baseContext(), screen: key });
+    },
+    leave: (key) => {
+      if (open === null || open === 'piece' || open.screen !== key) return;
+      saveSession();
+      open = null;
+    },
   };
   // the piano this computer plays (ft_0_07.AC3, AC4): full unless the admin pages chose light or the keyboard; no sample loads before this
   void audio.piano.setSound(adminSettings.pianoSound);

@@ -14,6 +14,7 @@ import type { NoteNaming } from '../../core/text/noteName';
 import { strings, t, type StringKey } from '../../core/text/strings';
 import type { MetronomeSound, PianoSound, SongClock } from '../../io/audio';
 import type { KeyboardInput } from '../../io/keyboard';
+import { contextOf } from '../context';
 import { PracticeController } from '../practice/PracticeController';
 import { ChartPlayer } from '../preview/ChartPlayer';
 import { PixelImage } from '../ui/pixel/PixelObjects';
@@ -299,6 +300,11 @@ export class TugView {
         miss ??= { midi: event.midi, expectedMidi: event.expectedMidi, reason: event.reason, direction: event.direction };
       },
       onCompleted: (result: PieceResult) => this.afterStudent(result, reasons, miss),
+      // every judge event goes to the MIDI timing log's open session, the screen's own (ft_Y_27 rule 1)
+      onEvents: (events) => {
+        const log = (this.scene.registry as Phaser.Data.DataManager | undefined) ? contextOf(this.scene)?.timingLog : undefined;
+        if (log) for (const event of events) log.judged(event);
+      },
     }, undefined, mode);
     // Wait mode waits for the student for ever: after a while with no note, the student's token pulses (no line, d312)
     if (mode instanceof WaitMode && !this.nudged) {

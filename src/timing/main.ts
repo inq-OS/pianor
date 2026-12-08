@@ -16,7 +16,7 @@ import type { KeyValueStore } from '../core/progression';
 import { fitBeat, fitHeardBeat, HEARD_GAPS_MS, nextBeat, refitBeat, type BeatFit } from '../core/timing/beat';
 import { deriveDelays, latestRuns, matchResult, measure, proposedOffset, type DelayKind, type DelayRun, type Measurement } from '../core/timing/delays';
 import { logCsv, summarizeSession } from '../core/timing/logFile';
-import { describeFinding, reviewSession } from '../core/timing/review';
+import { describeFinding, describeSpot, repeatedSpots, reviewSession } from '../core/timing/review';
 import { checkStart, clampMatch, MATCH_RANGE_MS, nudgeForKey, COARSE_STEP_MS, FINE_STEP_MS } from '../core/timing/match';
 import { findOnset, findOnsets, type Recording } from '../core/timing/onset';
 import type { NoteEvent } from '../core/judge/types';
@@ -288,7 +288,7 @@ const logSwitch = el('input', { type: 'checkbox', id: 'log-on' });
 const logInfo = el('div');
 root.append(el('section', {},
   el('h2', {}, 'MIDI timing log'),
-  el('p', { className: 'hint' }, 'While on, the game keeps every MIDI message from the keyboard (its bytes, the browser\'s time stamp, when the game handled it) beside what the judge made of each key, and saves one session per piece played (the newest 20). It takes effect when the game opens next. Off by default; off, it costs nothing. Each pass below lists every note the judge marked wrong or missed, and whether its key was pressed after all (too late, too early, or sent twice).'),
+  el('p', { className: 'hint' }, 'While on, the game keeps every MIDI message from the keyboard (its bytes, the browser\'s time stamp, when the game handled it) beside what the judge made of each key, and saves each screen\'s keys and each piece played as a session, with the screen, piece, mode, settings, game version and keyboard (the newest 30). It takes effect when the game opens next. On by default: it costs a few memory writes a key; off, it costs nothing. Each pass below lists every note the judge marked wrong or missed, and whether its key was pressed after all (too late, too early, or sent twice).'),
   el('div', { className: 'row' }, el('label', {}, logSwitch, ' Record the MIDI timing log'),
     button('Download CSV', () => void downloadLog()), button('Delete saved sessions', () => void clearLog(), true)),
   logInfo));
@@ -303,7 +303,13 @@ async function renderLog(): Promise<void> {
     return;
   }
   const newest = sessions.slice(-10).reverse();
-  logInfo.replaceChildren(el('table', { id: 'log-sessions' },
+  // rule 8: the notes marked in more than one pass of a piece, where to look first
+  const spots = repeatedSpots(sessions);
+  logInfo.replaceChildren(
+    el('div', { id: 'log-spots' }, el('h3', {}, 'Repeated spots'), spots.length > 0
+      ? el('ul', {}, ...spots.map((spot) => el('li', {}, describeSpot(spot))))
+      : el('p', { className: 'hint' }, 'No note was marked in more than one pass of a piece.')),
+    el('table', { id: 'log-sessions' },
     el('tr', {}, el('th', {}, 'Session'), el('th', { className: 'num' }, 'presses'), el('th', { className: 'num' }, 'right / wrong / missed'), el('th', { className: 'num' }, 'pressed, not counted'), el('th', { className: 'num' }, 'browser delivery'), el('th', { className: 'num' }, 'Tempo offset'), el('th', { className: 'num' }, 'clock jitter (sd)')),
     ...newest.map((s) => {
       const sum = summarizeSession(s);
@@ -315,7 +321,7 @@ async function renderLog(): Promise<void> {
   // rule 8: every note marked wrong or missed, and whether its key was pressed after all
   el('div', { id: 'log-review' }, ...newest.map((s, i) => {
     const review = reviewSession(s);
-    const items = review.findings.map((f) => el('li', {}, `${(f.songMs / 1000).toFixed(2)} s: ${describeFinding(f)}`));
+    const items = review.findings.map((f) => el('li', {}, `${f.bar === null ? '' : `bar ${f.bar + 1}, `}${(f.songMs / 1000).toFixed(2)} s: ${describeFinding(f)}`));
     return el('details', i === 0 ? { open: true } : {}, el('summary', {}, `${s.label}: ${review.findings.length} marked wrong or missed, ${review.misjudged} of them pressed after all`),
       items.length > 0 ? el('ul', {}, ...items) : el('p', { className: 'hint' }, 'Every note right.'));
   })));

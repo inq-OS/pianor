@@ -14,6 +14,23 @@ function session(): LogSession {
 }
 
 describe('the saved MIDI log', () => {
+  it('ft_Y_27.AC10 a session keeps what it was played in (screen, piece, mode, settings, version) and the CSV heads it with that', () => {
+    const log = new MidiTimingLog(16, () => 1);
+    log.enable();
+    log.begin('tempo:twinkle', { screen: 'practice', tempo: '80%', keyboard: 'Digital Keyboard' });
+    log.midi(0x90, 60, 70, 100, 128, 1010);
+    const s = log.end()!;
+    expect(s.context).toEqual({ screen: 'practice', tempo: '80%', keyboard: 'Digital Keyboard' });
+    expect(parseLogSession(serializeLogSession(s))).toEqual(s);
+    expect(logCsv([s])).toContain('# session 1 context: screen=practice; tempo=80%; keyboard=Digital Keyboard');
+  });
+
+  it('ft_Y_27.AC10 a session saved before the context (version 1) still reads, with none', () => {
+    const v1 = { ...JSON.parse(serializeLogSession(session())), schemaVersion: 1 };
+    delete v1.context;
+    expect(parseLogSession(JSON.stringify(v1))).toEqual({ ...session(), context: {} });
+  });
+
   it('ft_Y_27.AC2 a session is saved and read back the same, NaN times included', () => {
     const s = session();
     expect(parseLogSession(serializeLogSession(s))).toEqual(s);
@@ -22,7 +39,7 @@ describe('the saved MIDI log', () => {
   it('ft_Y_27.AC2 a broken record or another version reads as nothing', () => {
     expect(parseLogSession(null)).toBeNull();
     expect(parseLogSession('{')).toBeNull();
-    expect(parseLogSession(JSON.stringify({ ...JSON.parse(serializeLogSession(session())), schemaVersion: 2 }))).toBeNull();
+    expect(parseLogSession(JSON.stringify({ ...JSON.parse(serializeLogSession(session())), schemaVersion: 3 }))).toBeNull();
   });
 
   it('ft_Y_27.AC2 the summary reads the presses, the browser delivery delay and the Tempo-mode offset', () => {
@@ -33,9 +50,9 @@ describe('the saved MIDI log', () => {
     const csv = logCsv([session()]).split('\n');
     expect(csv[1]).toContain('session 1 "twinkle": 4 rows, 1 key presses, 0 rows lost, delivery median 28.00 ms, Tempo offset median 10.00 ms');
     expect(csv).toContain('# session 1 review: 1 right, 0 wrong, 0 missed; 0 pressed but not counted right');
-    expect(csv).toContain('session,kind,status,data1,data2,stamp_ms,handled_ms,song_ms,due_ms,delivery_ms,offset_ms');
-    expect(csv).toContain('1,midi,0x90,60,70,100.000,128.000,1010.000,,28.000,');
-    expect(csv).toContain('1,correct,,60,60,,,1010.000,1000.000,,10.000');
+    expect(csv).toContain('session,kind,status,data1,data2,stamp_ms,handled_ms,song_ms,due_ms,delivery_ms,offset_ms,bar');
+    expect(csv).toContain('1,midi,0x90,60,70,100.000,128.000,1010.000,,28.000,,');
+    expect(csv).toContain('1,correct,,60,60,,,1010.000,1000.000,,10.000,1');
     expect(session().rows.filter((r) => r.kind === ROW_KIND.midi)).toHaveLength(3);
   });
 
