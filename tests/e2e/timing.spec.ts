@@ -32,7 +32,7 @@ test.describe('the timing lab (ft_Y_27)', () => {
     expectNoErrors(errors);
   });
 
-  test('ft_Y_27.AC1 ft_Y_27.AC2 ft_Y_27.AC9 with the log on, a piece played is saved as a session and comes out in the CSV', async ({ page }) => {
+  test('ft_Y_27.AC1 ft_Y_27.AC2 ft_Y_27.AC9 ft_Y_27.AC10 with the log on, a piece played is saved as a session and comes out in the CSV', async ({ page }) => {
     await page.goto('/timing.html?device=virtual');
     await expect(page.locator('#log-sessions')).toHaveText('No sessions saved.');
     await page.locator('#log-on').check();
@@ -59,6 +59,8 @@ test.describe('the timing lab (ft_Y_27)', () => {
       return text;
     });
     expect(csv).toContain('session 1 "wait:little-steps"');
+    // ft_Y_27.AC10: the session says what it was played in
+    expect(csv).toMatch(/# session 1 context: version=[^;]+; keyboard=[^;]+; screen=practice; piece=little-steps; mode=wait/);
     expect(csv.split('\n').filter((l) => l.startsWith('1,correct,')).length).toBe(LITTLE_STEPS.length);
   });
 

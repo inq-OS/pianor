@@ -14,6 +14,23 @@ function session(): LogSession {
 }
 
 describe('the saved MIDI log', () => {
+  it('ft_Y_27.AC10 a session keeps what it was played in (screen, piece, mode, settings, version) and the CSV heads it with that', () => {
+    const log = new MidiTimingLog(16, () => 1);
+    log.enable();
+    log.begin('tempo:twinkle', { screen: 'practice', tempo: '80%', keyboard: 'Digital Keyboard' });
+    log.midi(0x90, 60, 70, 100, 128, 1010);
+    const s = log.end()!;
+    expect(s.context).toEqual({ screen: 'practice', tempo: '80%', keyboard: 'Digital Keyboard' });
+    expect(parseLogSession(serializeLogSession(s))).toEqual(s);
+    expect(logCsv([s])).toContain('# session 1 context: screen=practice; tempo=80%; keyboard=Digital Keyboard');
+  });
+
+  it('ft_Y_27.AC10 a session saved before the context (version 1) still reads, with none', () => {
+    const v1 = { ...JSON.parse(serializeLogSession(session())), schemaVersion: 1 };
+    delete v1.context;
+    expect(parseLogSession(JSON.stringify(v1))).toEqual({ ...session(), context: {} });
+  });
+
   it('ft_Y_27.AC2 a session is saved and read back the same, NaN times included', () => {
     const s = session();
     expect(parseLogSession(serializeLogSession(s))).toEqual(s);
@@ -22,7 +39,7 @@ describe('the saved MIDI log', () => {
   it('ft_Y_27.AC2 a broken record or another version reads as nothing', () => {
     expect(parseLogSession(null)).toBeNull();
     expect(parseLogSession('{')).toBeNull();
-    expect(parseLogSession(JSON.stringify({ ...JSON.parse(serializeLogSession(session())), schemaVersion: 2 }))).toBeNull();
+    expect(parseLogSession(JSON.stringify({ ...JSON.parse(serializeLogSession(session())), schemaVersion: 3 }))).toBeNull();
   });
 
   it('ft_Y_27.AC2 the summary reads the presses, the browser delivery delay and the Tempo-mode offset', () => {

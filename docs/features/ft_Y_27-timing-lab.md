@@ -15,14 +15,17 @@ mixes that delay with the player's own timing (`docs/hardware-notes.md`). Fair t
 
 ## Rules
 
-1. **The MIDI timing log** (`src/core/timing/midiLog.ts`, saved by `src/io/debug/timingStore.ts`). Off by default; a switch on
-   the timing page turns it on for this computer, and the game reads it when it opens. While on, every MIDI message from the
+1. **The MIDI timing log** (`src/core/timing/midiLog.ts`, saved by `src/io/debug/timingStore.ts`). On by default; a switch on
+   the timing page turns it off for this computer, and the game reads it when it opens. While on, every MIDI message from the
    keyboard is kept with its bytes, the browser's stamp (`MIDIMessageEvent.timeStamp`), when the game's handler ran
-   (`performance.now()`) and its song time, and every judge event of a piece with the key played, the key awaited and, in
-   Tempo mode, when it was due. Rows go into typed arrays allocated once (8192 rows, a ring); off, a message costs one test.
-   The MIDI clock and active sensing are counted with the spread of their intervals, not kept as rows. A pass of a piece is a
-   session, saved when the piece is completed or its screen closes; the newest 20 are kept. The page exports them as one CSV
-   file, with a `#` line of numbers for each session.
+   (`performance.now()`) and its song time, and every judge event (practice, learning, the tug, Kiur's teaching) with the key
+   played, the key awaited and, in Tempo mode, when it was due. Rows go into typed arrays allocated once (8192 rows, a ring);
+   off, a message costs one test. The MIDI clock and active sensing are counted with the spread of their intervals, not kept
+   as rows. A session is a pass of a piece (saved when it is completed or its screen closes) or, outside a piece, a screen's
+   own keys (`screen:<key>`, saved when the screen closes or a piece starts); a session with no key is not saved. Each session
+   keeps its context: the screen, the game's version (the commit it was built from), the keyboard's name, and for a piece its
+   id, mode, tempo, start, loop, hints and bars. The newest 10 are kept. The page exports them as one CSV file, with `#` lines
+   of numbers and context for each session.
 2. **Where it is.** The page `timing.html` opens from the admin menu (Device) and from a power user's errand manager (ft_Y_20),
    never from a player's screens. Plain and compact, sharp text (d338). `AX-3 provisional:` English only, like the hardware
    check page; TODO(R2): string keys and Estonian if anyone but the maintainer uses it.
@@ -60,7 +63,7 @@ mixes that delay with the player's own timing (`docs/hardware-notes.md`). Fair t
 
 ## Acceptance criteria
 
-- **ft_Y_27.AC1** Off, the log records nothing and takes no memory; on, it keeps the newest rows in a fixed ring, and counts the
+- **ft_Y_27.AC1** Switched off, the log records nothing and takes no memory; on, it keeps the newest rows in a fixed ring, and counts the
   MIDI clock and active sensing with the spread of their intervals without keeping them.
 - **ft_Y_27.AC2** With the log on, a piece played is saved as a session with its MIDI rows and the judge's rows (the key awaited,
   the time due in Tempo mode) and comes out in the CSV with its numbers.
@@ -74,5 +77,7 @@ mixes that delay with the player's own timing (`docs/hardware-notes.md`). Fair t
 - **ft_Y_27.AC7** The admin opens the page from the admin menu and a power user from the errand manager; a player's screens have no way there.
 - **ft_Y_27.AC8** [human] The maintainer runs the three microphone tests and the metronome match on the EZ-220 and writes the
   numbers in `docs/hardware-notes.md`.
+- **ft_Y_27.AC10** The log is on until switched off, keeps the newest 10 sessions, and each session carries its context
+  (screen, version, keyboard; a piece's mode and settings), which the CSV shows; a session saved before the context still reads.
 - **ft_Y_27.AC9** A logged pass's review finds a missed note's key pressed late or early by how much, a late key taken as a wrong
   key of the next note, and a key sent twice, apart from notes not played and other keys; the page and the CSV show it.

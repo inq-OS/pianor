@@ -12,19 +12,21 @@ function session(startedAt: number) {
 }
 
 describe('the timing store', () => {
-  it('ft_Y_27.AC1 the log is off until the switch is set, and the switch is its own key', async () => {
+  it('ft_Y_27.AC10 the log is on until the switch turns it off, and the switch is its own key', async () => {
     const store = new MemoryStore();
     const timing = createTimingStore(store);
-    expect(await timing.logOn()).toBe(false);
-    await timing.setLogOn(true);
-    expect(await store.get(MIDI_LOG_ON_KEY)).toBe('1');
     expect(await timing.logOn()).toBe(true);
     await timing.setLogOn(false);
+    expect(await store.get(MIDI_LOG_ON_KEY)).toBe('0');
+    expect(await timing.logOn()).toBe(false);
+    await timing.setLogOn(true);
     expect(await store.get(MIDI_LOG_ON_KEY)).toBeNull();
+    expect(await timing.logOn()).toBe(true);
   });
 
   it('ft_Y_27.AC2 keeps the newest sessions, oldest first, and clears them', async () => {
     const timing = createTimingStore(new MemoryStore());
+    expect(KEPT_SESSIONS).toBe(10);
     for (let i = 1; i <= KEPT_SESSIONS + 3; i++) await timing.saveSession(session(i * 1000));
     const kept = await timing.sessions();
     expect(kept).toHaveLength(KEPT_SESSIONS);

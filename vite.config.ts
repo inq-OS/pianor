@@ -3,6 +3,16 @@ import { piecesPlugin } from './tools/vite-pieces.ts';
 import { keriPlugin } from './tools/vite-keri.ts';
 import { photoPlugin, type PhoneInbox } from './tools/vite-photo.ts';
 import { homePlugin } from './tools/home/vitePlugin.ts';
+import { execSync } from 'node:child_process';
+
+/** The commit the game is built from, short; 'unknown' outside a git clone (a release zip is built from one). */
+function commit(): string {
+  try {
+    return execSync('git rev-parse --short HEAD', { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim();
+  } catch {
+    return 'unknown';
+  }
+}
 
 // a sheet photo sent from the parent's phone (ft_Y_18) goes from the home port into the photo plugin's queue
 const phoneInbox: PhoneInbox = { target: null };
@@ -14,6 +24,8 @@ export default defineConfig(({ command, mode }) => ({
   plugins: [piecesPlugin(undefined, undefined, process.env['PIANOR_NO_PRIVATE_PIECES'] ? null : 'private/pieces'), keriPlugin(), photoPlugin(undefined, phoneInbox), homePlugin(phoneInbox)],
   // The dev server never serves the gitignored private folder (the private list, private pieces, photos); the plugins read it
   // in Node. Vite's own defaults are kept beside it.
+  // the MIDI timing log heads each session with the game's version (ft_Y_27 rule 1)
+  define: { 'import.meta.env.VITE_PIANOR_COMMIT': JSON.stringify(commit()) },
   server: { fs: { deny: ['.env', '.env.*', '*.{crt,pem}', '**/.git/**', '**/private/**'] } },
   // The game, the hardware spike page (ft_0_01) so it can be hosted and opened on the target device too, the manager's page
   // (ft_Y_19), the teacher's lesson studio (ft_1_43) and the timing lab (ft_Y_27).

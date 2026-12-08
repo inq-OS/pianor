@@ -3,14 +3,14 @@ import { DELAY_RUNS_KEY, parseDelayRuns, serializeDelayRuns, type DelayRun } fro
 import { parseLogSession, serializeLogSession } from '../../core/timing/logFile';
 import type { LogSession } from '../../core/timing/midiLog';
 
-/** Key of the MIDI timing log's switch (ft_Y_27 rule 1): present with '1' when on. Own key, like the drafts switch. */
+/** Key of the MIDI timing log's switch (ft_Y_27 rule 1): on unless it holds '0'. Own key, like the drafts switch. */
 export const MIDI_LOG_ON_KEY = 'pianor-admin/midi-log-on';
 
 /** Where each saved session lies, under its start time, so the keys sort oldest first. */
 export const MIDI_LOG_PREFIX = 'pianor-admin/midi-log/';
 
-/** Sessions kept: older ones are deleted as new ones are saved. */
-export const KEPT_SESSIONS = 20;
+/** Sessions kept: older ones are deleted as new ones are saved (a few passes and the screens around them, under 1 MB). */
+export const KEPT_SESSIONS = 10;
 
 /**
  * The MIDI timing log and the delay tests' results on this device (ft_Y_27): outside every profile (`pianor-admin/`), so
@@ -32,10 +32,10 @@ export function createTimingStore(store: KeyValueStore): TimingStore {
   const keys = async () => (await store.keys(MIDI_LOG_PREFIX).catch(() => [])).sort();
   let saved = 0;
   return {
-    logOn: async () => (await store.get(MIDI_LOG_ON_KEY).catch(() => null)) === '1',
+    logOn: async () => (await store.get(MIDI_LOG_ON_KEY).catch(() => null)) !== '0',
     setLogOn: async (on) => {
-      if (on) await store.set(MIDI_LOG_ON_KEY, '1');
-      else await store.remove(MIDI_LOG_ON_KEY);
+      if (on) await store.remove(MIDI_LOG_ON_KEY);
+      else await store.set(MIDI_LOG_ON_KEY, '0');
     },
     saveSession: async (session) => {
       await store.set(sessionKey(session, saved++), serializeLogSession(session));

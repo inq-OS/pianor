@@ -7,8 +7,8 @@ import { median } from '../median';
 import { describeFinding, reviewSession } from './review';
 import { ROW_KIND, type IntervalStats, type LogSession, type RowKind } from './midiLog';
 
-/** Version of a saved session; a change needs a migration step here. */
-export const LOG_SESSION_SCHEMA_VERSION = 1;
+/** Version of a saved session; a change needs a migration step here. 2: the session's context (version 1 reads with none). */
+export const LOG_SESSION_SCHEMA_VERSION = 2;
 
 /** A row on disk: `[kind, b0, b1, b2, stampMs, handledMs, songMs, expectedMs]`, a time not known as null (JSON has no NaN). */
 const rowSchema = z.tuple([z.number().int().min(0).max(3), z.number().int(), z.number().int(), z.number().int(), z.number().nullable(), z.number().nullable(), z.number().nullable(), z.number().nullable()]);
@@ -16,8 +16,9 @@ const statsSchema = z.object({
   count: z.number(), intervals: z.number(), meanMs: z.number().nullable(), sdMs: z.number().nullable(), minMs: z.number().nullable(), maxMs: z.number().nullable(),
 });
 const sessionSchema = z.object({
-  schemaVersion: z.literal(LOG_SESSION_SCHEMA_VERSION),
+  schemaVersion: z.union([z.literal(1), z.literal(LOG_SESSION_SCHEMA_VERSION)]),
   label: z.string(),
+  context: z.record(z.string(), z.string()).optional(),
   startedAt: z.number(),
   rows: z.array(rowSchema),
   lost: z.number(),
@@ -30,7 +31,7 @@ const orNaN = (t: number | null) => (t === null ? NaN : t);
 
 export function serializeLogSession(session: LogSession): string {
   return JSON.stringify({
-    schemaVersion: LOG_SESSION_SCHEMA_VERSION, label: session.label, startedAt: session.startedAt, lost: session.lost,
+    schemaVersion: LOG_SESSION_SCHEMA_VERSION, label: session.label, context: session.context, startedAt: session.startedAt, lost: session.lost,
     clock: session.clock, activeSensing: session.activeSensing,
     rows: session.rows.map((r) => [r.kind, r.b0, r.b1, r.b2, orNull(r.stampMs), orNull(r.handledMs), orNull(r.songMs), orNull(r.expectedMs)]),
   });
@@ -49,7 +50,8 @@ export function parseLogSession(text: string | null): LogSession | null {
   if (!parsed.success) return null;
   const s = parsed.data;
   return {
-    label: s.label, startedAt: s.startedAt, lost: s.lost, clock: s.clock, activeSensing: s.activeSensing,
+    // version 1 had no context: it migrates to none
+    label: s.label, context: s.context ?? {}, startedAt: s.startedAt, lost: s.lost, clock: s.clock, activeSensing: s.activeSensing,
     rows: s.rows.map(([kind, b0, b1, b2, stamp, handled, song, expected]) => ({
       kind: kind as RowKind, b0, b1, b2, stampMs: orNaN(stamp), handledMs: orNaN(handled), songMs: orNaN(song), expectedMs: orNaN(expected),
     })),
@@ -106,6 +108,8 @@ export function logCsv(sessions: readonly LogSession[]): string {
   sessions.forEach((s, i) => {
     const sum = summarizeSession(s);
     lines.push(`# session ${i + 1} "${s.label.replace(/["\n]/g, ' ')}": ${s.rows.length} rows, ${sum.keys} key presses, ${s.lost} rows lost, delivery median ${sum.deliveryMedianMs?.toFixed(2) ?? '-'} ms, Tempo offset median ${sum.offsetMedianMs?.toFixed(2) ?? '-'} ms spread ${sum.offsetSpreadMs?.toFixed(2) ?? '-'} ms`);
+    const context = Object.entries(s.context).map(([k, v]) => `${k}=${v.replace(/[;\n]/g, ' ')}`).join('; ');
+    if (context) lines.push(`# session ${i + 1} context: ${context}`);
     lines.push(statLine(`session ${i + 1} MIDI clock`, s.clock), statLine(`session ${i + 1} active sensing`, s.activeSensing));
     const review = reviewSession(s);
     lines.push(`# session ${i + 1} review: ${review.counts.correct} right, ${review.counts.wrong} wrong, ${review.counts.missed} missed; ${review.misjudged} pressed but not counted right`);

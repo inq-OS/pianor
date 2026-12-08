@@ -52,6 +52,11 @@ export interface IntervalStats {
 /** One session (one piece played, start to end) as it is saved and exported. */
 export interface LogSession {
   label: string;
+  /**
+   * What the session was played in, as short text: the screen, the piece, the mode and its settings, the game's version, the
+   * keyboard's name (ft_Y_27 rule 1), so a log read later needs nothing beside it.
+   */
+  context: Record<string, string>;
   /** Wall-clock start, ms since the epoch: only to order and name sessions. */
   startedAt: number;
   rows: LogRow[];
@@ -97,9 +102,13 @@ class Intervals {
 
 /** What a play session tells the log (`PlaySession`): its start, each judge event and its end. */
 export interface PlayTimingLog {
-  begin(label: string): void;
+  begin(label: string, context?: Record<string, string>): void;
   judged(event: JudgeEvent): void;
   end(): void;
+  /** A screen opens (`key`): its keys are kept as a session of their own until it closes or a piece starts on it. */
+  screen?(key: string): void;
+  /** The screen `key` closes. */
+  leave?(key: string): void;
 }
 
 export class MidiTimingLog {
@@ -112,6 +121,7 @@ export class MidiTimingLog {
   private written = 0;
   private sessionStart: number | null = null;
   private sessionLabel = '';
+  private sessionContext: Record<string, string> = {};
   private sessionStartedAt = 0;
   private clock = new Intervals(CLOCK_GAP_MS);
   private sensing = new Intervals(Number.POSITIVE_INFINITY);
@@ -154,10 +164,11 @@ export class MidiTimingLog {
   }
 
   /** A session starts (a piece is played): an open one ends first, unsaved. */
-  begin(label: string): void {
+  begin(label: string, context: Record<string, string> = {}): void {
     if (!this.on) return;
     this.sessionStart = this.written;
     this.sessionLabel = label;
+    this.sessionContext = { ...context };
     this.sessionStartedAt = this.wallNow();
     this.clock = new Intervals(CLOCK_GAP_MS);
     this.sensing = new Intervals(Number.POSITIVE_INFINITY);
@@ -168,7 +179,7 @@ export class MidiTimingLog {
     if (!this.on || this.sessionStart === null) return null;
     const from = Math.max(this.sessionStart, this.written - this.capacity);
     const session: LogSession = {
-      label: this.sessionLabel, startedAt: this.sessionStartedAt, rows: this.rowsFrom(from),
+      label: this.sessionLabel, context: this.sessionContext, startedAt: this.sessionStartedAt, rows: this.rowsFrom(from),
       lost: from - this.sessionStart, clock: this.clock.stats(), activeSensing: this.sensing.stats(),
     };
     this.sessionStart = null;

@@ -288,7 +288,7 @@ const logSwitch = el('input', { type: 'checkbox', id: 'log-on' });
 const logInfo = el('div');
 root.append(el('section', {},
   el('h2', {}, 'MIDI timing log'),
-  el('p', { className: 'hint' }, 'While on, the game keeps every MIDI message from the keyboard (its bytes, the browser\'s time stamp, when the game handled it) beside what the judge made of each key, and saves one session per piece played (the newest 20). It takes effect when the game opens next. Off by default; off, it costs nothing. Each pass below lists every note the judge marked wrong or missed, and whether its key was pressed after all (too late, too early, or sent twice).'),
+  el('p', { className: 'hint' }, 'While on, the game keeps every MIDI message from the keyboard (its bytes, the browser\'s time stamp, when the game handled it) beside what the judge made of each key, and saves each screen\'s keys and each piece played as a session, with the screen, piece, mode, settings, game version and keyboard (the newest 10). It takes effect when the game opens next. On by default: it costs a few memory writes a key; off, it costs nothing. Each pass below lists every note the judge marked wrong or missed, and whether its key was pressed after all (too late, too early, or sent twice).'),
   el('div', { className: 'row' }, el('label', {}, logSwitch, ' Record the MIDI timing log'),
     button('Download CSV', () => void downloadLog()), button('Delete saved sessions', () => void clearLog(), true)),
   logInfo));
