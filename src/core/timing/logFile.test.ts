@@ -32,6 +32,7 @@ describe('the saved MIDI log', () => {
   it('ft_Y_27.AC2 the CSV has a summary line per session and a line per row', () => {
     const csv = logCsv([session()]).split('\n');
     expect(csv[1]).toContain('session 1 "twinkle": 4 rows, 1 key presses, 0 rows lost, delivery median 28.00 ms, Tempo offset median 10.00 ms');
+    expect(csv).toContain('# session 1 review: 1 right, 0 wrong, 0 missed; 0 pressed but not counted right');
     expect(csv).toContain('session,kind,status,data1,data2,stamp_ms,handled_ms,song_ms,due_ms,delivery_ms,offset_ms');
     expect(csv).toContain('1,midi,0x90,60,70,100.000,128.000,1010.000,,28.000,');
     expect(csv).toContain('1,correct,,60,60,,,1010.000,1000.000,,10.000');

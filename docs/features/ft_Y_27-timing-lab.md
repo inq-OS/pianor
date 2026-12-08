@@ -3,7 +3,7 @@ id: "ft_Y_27"
 title: "Timing lab"
 scope: "A page for the maintainer, from the admin menu or a power user's errand manager, that measures how late the keyboard and the computer are: a MIDI timing log kept while pieces are played (raw bytes, the browser's stamp, when the game handled it, what the judge awaited), microphone tests with no one's timing in them, a metronome match and the keyboard against the speakers by ear, and the results kept on the device with an offset for Tempo mode that is proposed and never applied"
 effort: "medium"
-status: "built: the log, its CSV, the page with all five tests and the two ways in; microphone tests run on the EZ-220 (numbers in hardware notes); the matches by ear not yet (AC4, AC8)"
+status: "built: the log, its CSV, the review of a pass, the page with all five tests and the two ways in; microphone tests run on the EZ-220 (numbers in hardware notes); the matches by ear not yet (AC4, AC8)"
 completeness: 90
 depends_on: ["ft_0_01", "ft_0_06", "core_01", "ft_Y_25"]
 ---
@@ -51,6 +51,13 @@ mixes that delay with the player's own timing (`docs/hardware-notes.md`). Fair t
 7. `AX-3 provisional:` the tries, gaps, windows and onset thresholds (`MIC` in `src/timing/main.ts`, `ONSET_RULES`,
    `MIN_BEAT_TAPS`, `MIN_FOUND_SHARE`, `MATCH_AGREE_MS`) are first guesses; the first real runs set test 3's least gap between presses to 1.5 s (ringing notes hid the onsets). TODO(R2): settle the rest on the maintainer's runs, and find why the keyboard tests move about 15 ms between sessions.
 
+8. **The review of a pass** (`src/core/timing/review.ts`). For each saved session the page and the CSV list every note the judge
+   marked missed or wrong, read against the MIDI rows: a missed note whose key came after its window closed (late) or before it
+   opened (early), a late key taken as a wrong key of the next note, a key sent twice within 150 ms, else a note not played or
+   another key. The count of notes pressed but not counted right is shown per pass. It finds why a pass that sounded right was
+   judged otherwise. `AX-3 provisional:` the look-around times (`LATE_LOOK_MS`, `EARLY_LOOK_MS`, `DOUBLE_MS`); TODO(R2): settle on
+   the maintainer's logs.
+
 ## Acceptance criteria
 
 - **ft_Y_27.AC1** Off, the log records nothing and takes no memory; on, it keeps the newest rows in a fixed ring, and counts the
@@ -67,3 +74,5 @@ mixes that delay with the player's own timing (`docs/hardware-notes.md`). Fair t
 - **ft_Y_27.AC7** The admin opens the page from the admin menu and a power user from the errand manager; a player's screens have no way there.
 - **ft_Y_27.AC8** [human] The maintainer runs the three microphone tests and the metronome match on the EZ-220 and writes the
   numbers in `docs/hardware-notes.md`.
+- **ft_Y_27.AC9** A logged pass's review finds a missed note's key pressed late or early by how much, a late key taken as a wrong
+  key of the next note, and a key sent twice, apart from notes not played and other keys; the page and the CSV show it.

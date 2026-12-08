@@ -4,6 +4,7 @@
  */
 import { z } from 'zod';
 import { median } from '../median';
+import { describeFinding, reviewSession } from './review';
 import { ROW_KIND, type IntervalStats, type LogSession, type RowKind } from './midiLog';
 
 /** Version of a saved session; a change needs a migration step here. */
@@ -106,6 +107,9 @@ export function logCsv(sessions: readonly LogSession[]): string {
     const sum = summarizeSession(s);
     lines.push(`# session ${i + 1} "${s.label.replace(/["\n]/g, ' ')}": ${s.rows.length} rows, ${sum.keys} key presses, ${s.lost} rows lost, delivery median ${sum.deliveryMedianMs?.toFixed(2) ?? '-'} ms, Tempo offset median ${sum.offsetMedianMs?.toFixed(2) ?? '-'} ms spread ${sum.offsetSpreadMs?.toFixed(2) ?? '-'} ms`);
     lines.push(statLine(`session ${i + 1} MIDI clock`, s.clock), statLine(`session ${i + 1} active sensing`, s.activeSensing));
+    const review = reviewSession(s);
+    lines.push(`# session ${i + 1} review: ${review.counts.correct} right, ${review.counts.wrong} wrong, ${review.counts.missed} missed; ${review.misjudged} pressed but not counted right`);
+    for (const f of review.findings) lines.push(`# session ${i + 1} at ${f.songMs.toFixed(0)} ms: ${describeFinding(f)}`);
   });
   lines.push('session,kind,status,data1,data2,stamp_ms,handled_ms,song_ms,due_ms,delivery_ms,offset_ms');
   sessions.forEach((s, i) => {
