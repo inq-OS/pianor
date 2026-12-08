@@ -32,7 +32,7 @@ test.describe('the timing lab (ft_Y_27)', () => {
     expectNoErrors(errors);
   });
 
-  test('ft_Y_27.AC1 ft_Y_27.AC2 with the log on, a piece played is saved as a session and comes out in the CSV', async ({ page }) => {
+  test('ft_Y_27.AC1 ft_Y_27.AC2 ft_Y_27.AC9 with the log on, a piece played is saved as a session and comes out in the CSV', async ({ page }) => {
     await page.goto('/timing.html?device=virtual');
     await expect(page.locator('#log-sessions')).toHaveText('No sessions saved.');
     await page.locator('#log-on').check();
@@ -48,6 +48,9 @@ test.describe('the timing lab (ft_Y_27)', () => {
     const row = page.locator('#log-sessions tr').nth(1);
     await expect(row).toContainText('wait:little-steps');
     await expect(row.locator('td').nth(1)).toHaveText(String(LITTLE_STEPS.length));
+    // ft_Y_27.AC9: the pass's review, every note right
+    await expect(row.locator('td').nth(2)).toHaveText(`${LITTLE_STEPS.length} / 0 / 0`);
+    await expect(page.locator('#log-review details').first()).toContainText('0 marked wrong or missed');
     const download = page.waitForEvent('download');
     await page.getByRole('button', { name: 'Download CSV' }).click();
     const csv = await (await download).createReadStream().then(async (stream) => {

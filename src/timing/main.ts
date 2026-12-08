@@ -16,6 +16,7 @@ import type { KeyValueStore } from '../core/progression';
 import { fitBeat, fitHeardBeat, HEARD_GAPS_MS, nextBeat, refitBeat, type BeatFit } from '../core/timing/beat';
 import { deriveDelays, latestRuns, matchResult, measure, proposedOffset, type DelayKind, type DelayRun, type Measurement } from '../core/timing/delays';
 import { logCsv, summarizeSession } from '../core/timing/logFile';
+import { describeFinding, reviewSession } from '../core/timing/review';
 import { checkStart, clampMatch, MATCH_RANGE_MS, nudgeForKey, COARSE_STEP_MS, FINE_STEP_MS } from '../core/timing/match';
 import { findOnset, findOnsets, type Recording } from '../core/timing/onset';
 import type { NoteEvent } from '../core/judge/types';
@@ -287,7 +288,7 @@ const logSwitch = el('input', { type: 'checkbox', id: 'log-on' });
 const logInfo = el('div');
 root.append(el('section', {},
   el('h2', {}, 'MIDI timing log'),
-  el('p', { className: 'hint' }, 'While on, the game keeps every MIDI message from the keyboard (its bytes, the browser\'s time stamp, when the game handled it) beside what the judge made of each key, and saves one session per piece played. It takes effect when the game opens next. Off by default; off, it costs nothing.'),
+  el('p', { className: 'hint' }, 'While on, the game keeps every MIDI message from the keyboard (its bytes, the browser\'s time stamp, when the game handled it) beside what the judge made of each key, and saves one session per piece played (the newest 20). It takes effect when the game opens next. Off by default; off, it costs nothing. Each pass below lists every note the judge marked wrong or missed, and whether its key was pressed after all (too late, too early, or sent twice).'),
   el('div', { className: 'row' }, el('label', {}, logSwitch, ' Record the MIDI timing log'),
     button('Download CSV', () => void downloadLog()), button('Delete saved sessions', () => void clearLog(), true)),
   logInfo));
@@ -301,13 +302,23 @@ async function renderLog(): Promise<void> {
     logInfo.replaceChildren(el('p', { className: 'hint', id: 'log-sessions' }, 'No sessions saved.'));
     return;
   }
+  const newest = sessions.slice(-10).reverse();
   logInfo.replaceChildren(el('table', { id: 'log-sessions' },
-    el('tr', {}, el('th', {}, 'Session'), el('th', { className: 'num' }, 'presses'), el('th', { className: 'num' }, 'browser delivery'), el('th', { className: 'num' }, 'Tempo offset'), el('th', { className: 'num' }, 'clock jitter (sd)')),
-    ...sessions.slice(-10).reverse().map((s) => {
+    el('tr', {}, el('th', {}, 'Session'), el('th', { className: 'num' }, 'presses'), el('th', { className: 'num' }, 'right / wrong / missed'), el('th', { className: 'num' }, 'pressed, not counted'), el('th', { className: 'num' }, 'browser delivery'), el('th', { className: 'num' }, 'Tempo offset'), el('th', { className: 'num' }, 'clock jitter (sd)')),
+    ...newest.map((s) => {
       const sum = summarizeSession(s);
-      return el('tr', {}, el('td', {}, s.label), el('td', { className: 'num' }, String(sum.keys)), el('td', { className: 'num' }, ms(sum.deliveryMedianMs)),
+      const { counts, misjudged } = reviewSession(s);
+      return el('tr', {}, el('td', {}, s.label), el('td', { className: 'num' }, String(sum.keys)), el('td', { className: 'num' }, `${counts.correct} / ${counts.wrong} / ${counts.missed}`),
+        el('td', { className: 'num' }, String(misjudged)), el('td', { className: 'num' }, ms(sum.deliveryMedianMs)),
         el('td', { className: 'num' }, sum.offsetMedianMs === null ? '–' : `${ms(sum.offsetMedianMs)} ± ${ms(sum.offsetSpreadMs)}`), el('td', { className: 'num' }, ms(s.clock.sdMs, 2)));
-    })));
+    })),
+  // rule 8: every note marked wrong or missed, and whether its key was pressed after all
+  el('div', { id: 'log-review' }, ...newest.map((s, i) => {
+    const review = reviewSession(s);
+    const items = review.findings.map((f) => el('li', {}, `${(f.songMs / 1000).toFixed(2)} s: ${describeFinding(f)}`));
+    return el('details', i === 0 ? { open: true } : {}, el('summary', {}, `${s.label}: ${review.findings.length} marked wrong or missed, ${review.misjudged} of them pressed after all`),
+      items.length > 0 ? el('ul', {}, ...items) : el('p', { className: 'hint' }, 'Every note right.'));
+  })));
 }
 
 async function downloadLog(): Promise<void> {
