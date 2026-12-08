@@ -114,7 +114,7 @@ test.describe('problem notes and the note drill (ft_1_51)', () => {
     const items = await page.evaluate(async () => {
       const { profiles } = window.__game.registry.get('context') as { profiles: { practiceRecordOf(): Promise<{ items: Record<string, { days: Record<string, [number, number]> }> }> } };
       const record = await profiles.practiceRecordOf();
-      return Object.fromEntries(Object.entries(record.items).filter(([k]) => k.startsWith('chord:')).map(([k, s]) => [k, Object.values(s.days).reduce((n, [a, m]) => [n[0]! + a, n[1]! + m], [0, 0])]));
+      return Object.fromEntries(Object.entries(record.items).filter(([k]) => k.startsWith('chord:')).map(([k, s]) => [k, Object.values(s.days).reduce((n, [a, m]) => [n[0] + a, n[1] + m], [0, 0])]));
     });
     expect(items).toEqual({
       'chord:C-major': [3, 0], 'chord:D-minor': [1, 0], 'chord:F-major': [2, 0], 'chord:G-major': [1, 0], 'chord:C-half-diminished': [1, 0],
