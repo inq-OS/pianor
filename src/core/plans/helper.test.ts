@@ -7,17 +7,17 @@ import { HELPERS_PLAN_ID, type HelperAsk, canSendHelper, helperPlay, helperPropo
 
 const empty: Curriculum = { base: 85, pieces: [], calendar: [] };
 const ask: HelperAsk = { piece: 'twinkle', from: 1, to: 2 };
-const send = (c: Curriculum, today = '2030-01-10', a = ask) => sendHelper(c, 'p1', a, 8, today);
+const send = (c: Curriculum, today = '2000-01-10', a = ask) => sendHelper(c, 'p1', a, 8, today);
 
 describe('the teacher\'s helpers', () => {
   it('ft_1_55.AC1 a helper validates and an old plan reads unchanged', () => {
-    const c = send(empty, '2030-01-10', { ...ask, hand: 'left', plays: 4 });
+    const c = send(empty, '2000-01-10', { ...ask, hand: 'left', plays: 4 });
     const [h] = helpersOf(c, 'p1');
-    expect(h).toMatchObject({ piece: 'twinkle', from: 1, to: 2, hand: 'left', plays: 4, clean: 0, opens: '2030-01-10', due: '2030-01-17' });
-    expect(() => send(empty, '2030-01-10', { ...ask, to: 9 })).toThrow(/not in the piece/);
-    expect(() => send(empty, '2030-01-10', { ...ask, to: 1 })).toThrow(/2 to 4 bars/);
-    expect(() => send(empty, '2030-01-10', { ...ask, to: 6 })).toThrow(/2 to 4 bars/);
-    expect(() => send(empty, '2030-01-10', { ...ask, plays: 11 })).toThrow(/plays/);
+    expect(h).toMatchObject({ piece: 'twinkle', from: 1, to: 2, hand: 'left', plays: 4, clean: 0, opens: '2000-01-10', due: '2000-01-17' });
+    expect(() => send(empty, '2000-01-10', { ...ask, to: 9 })).toThrow(/not in the piece/);
+    expect(() => send(empty, '2000-01-10', { ...ask, to: 1 })).toThrow(/2 to 4 bars/);
+    expect(() => send(empty, '2000-01-10', { ...ask, to: 6 })).toThrow(/2 to 4 bars/);
+    expect(() => send(empty, '2000-01-10', { ...ask, plays: 11 })).toThrow(/plays/);
     expect(curriculumDocument.parse(curriculumDocument.serialize(c)).helpers).toEqual(c.helpers);
     expect(curriculumDocument.parse(curriculumDocument.serialize(c)).plans).toEqual(c.plans);
     expect(helpersOf(empty, 'p1')).toEqual([]);
@@ -40,29 +40,29 @@ describe('the teacher\'s helpers', () => {
 
   it('ft_1_55.AC3 two open at most, one arrives a day, a free place lets a third be sent', () => {
     let c = send(empty);
-    c = send(c, '2030-01-10', { ...ask, from: 3, to: 4 });
+    c = send(c, '2000-01-10', { ...ask, from: 3, to: 4 });
     const [a, b] = helpersOf(c, 'p1');
-    expect([a!.opens, b!.opens]).toEqual(['2030-01-10', '2030-01-11']);
-    expect(helperState(b!, '2030-01-10')).toBe('waiting');
-    expect(canSendHelper(c, 'p1', '2030-01-10')).toBe(false);
-    expect(() => send(c, '2030-01-10', { ...ask, from: 5, to: 6 })).toThrow(/open already/);
+    expect([a!.opens, b!.opens]).toEqual(['2000-01-10', '2000-01-11']);
+    expect(helperState(b!, '2000-01-10')).toBe('waiting');
+    expect(canSendHelper(c, 'p1', '2000-01-10')).toBe(false);
+    expect(() => send(c, '2000-01-10', { ...ask, from: 5, to: 6 })).toThrow(/open already/);
     for (let i = 0; i < 3; i += 1) c = helperPlay(c, a!.id, true, 3);
-    expect(canSendHelper(c, 'p1', '2030-01-10')).toBe(true);
+    expect(canSendHelper(c, 'p1', '2000-01-10')).toBe(true);
   });
 
   it('ft_1_55.AC4 a helper past its day is home with its fact and goes again with the plays kept', () => {
     let c = send(empty);
     const h = helpersOf(c, 'p1')[0]!;
     c = helperPlay(c, h.id, true, 3);
-    expect(helperState(helpersOf(c, 'p1')[0]!, '2030-01-17')).toBe('open');
+    expect(helperState(helpersOf(c, 'p1')[0]!, '2000-01-17')).toBe('open');
     const home = helpersOf(c, 'p1')[0]!;
-    expect(helperState(home, '2030-01-18')).toBe('home');
+    expect(helperState(home, '2000-01-18')).toBe('home');
     expect(homeFact(home)).toEqual({ made: 1, asked: 3 });
-    expect(canSendHelper(c, 'p1', '2030-01-18')).toBe(true);
-    const again = sendHelperAgain(c, 'p1', h.id, '2030-01-18');
-    expect(helpersOf(again, 'p1')[0]).toMatchObject({ clean: 1, opens: '2030-01-18', due: '2030-01-25' });
-    expect(helperState(helpersOf(again, 'p1')[0]!, '2030-01-19')).toBe('open');
-    expect(sendHelperAgain(c, 'p1', h.id, '2030-01-12')).toBe(c);
+    expect(canSendHelper(c, 'p1', '2000-01-18')).toBe(true);
+    const again = sendHelperAgain(c, 'p1', h.id, '2000-01-18');
+    expect(helpersOf(again, 'p1')[0]).toMatchObject({ clean: 1, opens: '2000-01-18', due: '2000-01-25' });
+    expect(helperState(helpersOf(again, 'p1')[0]!, '2000-01-19')).toBe('open');
+    expect(sendHelperAgain(c, 'p1', h.id, '2000-01-12')).toBe(c);
   });
 
   it('ft_1_55.AC5 proposes up to three windows of the worst bars, with the hand when most misses are in one', () => {
