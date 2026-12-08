@@ -1,4 +1,4 @@
-// Covers ft_1_51.AC3, ft_1_51.AC6, ft_1_51.AC8, ft_1_51.AC9.
+// Covers ft_1_51.AC3, ft_1_51.AC6, ft_1_51.AC8, ft_1_51.AC9, ft_1_51.AC10.
 // The teacher's Notes page lists the notes a player reads worst and, switched, the chords they play worst, from the trainers
 // and played pieces; Add puts the worst into the drill, and the note or chord trainer then shows the drill's button, whose
 // drill asks those items with no lives.
@@ -24,6 +24,8 @@ async function seedNotes(page: Page): Promise<string> {
 /** The drill's cell shows the cards due; its tooltip names it. */
 const CARDS = 'Note cards: the notes to practice, due today';
 const CHORD_CARDS = 'Chord cards: the chords to practice, due today';
+const EAR_CARDS = 'Ear cards: the notes and intervals to practice, due today';
+const SCALE_CARDS = 'Scale cards: the scales and triads to practice, due today';
 
 /** Evening Chords (level 6): a tune over left-hand chords (as `chords.spec.ts` plays it). */
 const EVENING_CHORDS: number[][] = [
@@ -183,6 +185,87 @@ test.describe('problem notes and the note drill (ft_1_51)', () => {
     // the drill's chords were reviewed today: Again finds none due, so the cards cell counts 0
     await expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('chordTrainer') as unknown as { book: { drill: { fsrs: { reps: number } }[] } | null }).book?.drill.map((c) => c.fsrs.reps))).toEqual([1, 1]);
     expect(await sceneTexts(page, 'chordTrainer')).toContain('0');
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_51.AC10 the ear trainer\'s drill asks its cards: an interval from a key of the step, and back later when missed', async ({ page }) => {
+    const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
+    await clickButton(page, 'profiles', await profileButton(page, 'TUVI'));
+    await waitForScene(page, 'profile');
+    await page.evaluate(() => window.__game.scene.start('earTrainer'));
+    await waitForScene(page, 'earTrainer');
+    expect(await sceneButton(page, 'earTrainer', EAR_CARDS)).toBe(-1);
+    await page.evaluate(async () => {
+      const { profiles } = window.__game.registry.get('context') as { profiles: { addDrillItems(m: string[]): Promise<boolean> } };
+      await profiles.addDrillItems(['ear:up7', 'ear:65']);
+    });
+    await page.evaluate(() => (window.__game.scene.getScene('earTrainer') as unknown as { scene: { restart(): void } }).scene.restart());
+    await waitForScene(page, 'earTrainer');
+    await expect.poll(() => sceneButton(page, 'earTrainer', EAR_CARDS)).toBeGreaterThan(-1);
+    await clickButton(page, 'earTrainer', await sceneButton(page, 'earTrainer', EAR_CARDS));
+    type EarView = { notes: number[]; question: { done: boolean }; drill: { queue: string[] } | null };
+    const ear = () => page.evaluate(() => {
+      const scene = window.__game.scene.getScene('earTrainer') as unknown as EarView;
+      return { notes: scene.notes, done: scene.question.done, queue: scene.drill?.queue ?? null };
+    });
+    await expect.poll(async () => (await ear()).queue).toEqual(['ear:up7', 'ear:65']);
+    const { notes } = await ear();
+    expect(notes[1]! - notes[0]!).toBe(7);
+    // a wrong key first: the interval comes back after the note
+    await playWithVirtualPiano(page, [notes[0]! + 1]);
+    await playWithVirtualPiano(page, notes);
+    await expect.poll(async () => (await ear()).queue).toEqual(['ear:65', 'ear:up7']);
+    const asked = () => page.evaluate(async () => {
+      const { profiles } = window.__game.registry.get('context') as { profiles: { practiceRecordOf(): Promise<{ items: Record<string, { days: Record<string, [number, number]> }> }> } };
+      return Object.values((await profiles.practiceRecordOf()).items['ear:up7']?.days ?? {});
+    });
+    await expect.poll(asked).toEqual([[1, 1]]);
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_51.AC10 the scale trainer\'s drill plays its card\'s scale, and the teacher\'s page lists ear and scale items', async ({ page }) => {
+    const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
+    await clickButton(page, 'profiles', await profileButton(page, 'TUVI'));
+    await waitForScene(page, 'profile');
+    await openFromStand(page, 'Scales and chords');
+    await waitForScene(page, 'shapeTrainer');
+    await page.evaluate(async () => {
+      const { profiles } = window.__game.registry.get('context') as { profiles: { addDrillItems(m: string[]): Promise<boolean> } };
+      await profiles.addDrillItems(['shape:2_major_scale_RH']);
+    });
+    await page.evaluate(() => (window.__game.scene.getScene('shapeTrainer') as unknown as { scene: { restart(): void } }).scene.restart());
+    await waitForScene(page, 'shapeTrainer');
+    await expect.poll(() => sceneButton(page, 'shapeTrainer', SCALE_CARDS)).toBeGreaterThan(-1);
+    await clickButton(page, 'shapeTrainer', await sceneButton(page, 'shapeTrainer', SCALE_CARDS));
+    type ShapeView = { choice: { fifths: number }; drill: { queue: string[] } | null; round: { chart: { notes: { midi: number }[] }; state(): { outcome: string } } };
+    const shape = () => page.evaluate(() => {
+      const scene = window.__game.scene.getScene('shapeTrainer') as unknown as ShapeView;
+      return { fifths: scene.choice.fifths, queue: scene.drill?.queue ?? null, keys: scene.round.chart.notes.map((n) => n.midi), outcome: scene.round.state().outcome };
+    });
+    await expect.poll(async () => (await shape()).fifths).toBe(2);
+    await playWithVirtualPiano(page, (await shape()).keys);
+    await expect.poll(shape).toMatchObject({ outcome: 'won', queue: null });
+    const reps = () => page.evaluate(async () => {
+      const { profiles } = window.__game.registry.get('context') as { profiles: { practiceRecordOf(): Promise<{ drill: { item: string; fsrs: { reps: number } }[] }> } };
+      return (await profiles.practiceRecordOf()).drill.map((c) => [c.item, c.fsrs.reps]);
+    });
+    await expect.poll(reps).toEqual([['shape:2_major_scale_RH', 1]]);
+    // the teacher's page: the Ear and Scales kinds list them by name
+    const id = await page.evaluate(async () => {
+      const context = window.__game.registry.get('context');
+      await context.teacher.lock.check('pianor');
+      await context.profiles.keepAnswers([{ item: 'ear:up7', firstTry: false }], false);
+      return context.profiles.profile.id as string;
+    });
+    await page.evaluate((player) => {
+      const running = window.__game.scene.getScenes(true)[0] as unknown as { scene: { start(key: string, data: unknown): void } };
+      running.scene.start('teacherNotes', { player });
+    }, id);
+    await waitForScene(page, 'teacherNotes');
+    await clickButton(page, 'teacherNotes', await sceneButton(page, 'teacherNotes', 'Ear'));
+    await expect.poll(() => sceneTexts(page, 'teacherNotes')).toContain('+P5');
+    await clickButton(page, 'teacherNotes', await sceneButton(page, 'teacherNotes', 'Scales'));
+    await expect.poll(() => sceneTexts(page, 'teacherNotes')).toContain('* D scale R');
     expectNoErrors(errors);
   });
 });

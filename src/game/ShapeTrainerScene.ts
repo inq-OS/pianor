@@ -24,6 +24,12 @@ import { TOOL_ICONS } from './ui/pixel/toolArt';
 import { StaffView } from './ui/staff/StaffView';
 import { watchKeyBash } from './practice/bashDoor';
 import { markTipFor } from './markTip';
+import { createQueue, drillItems, dueCount, ItemTally, nextInDrill, type DrillQueue, type PracticeRecord } from '../core/trainer/practiceRecord';
+import { shapeItem, shapeOfItem } from '../core/trainer/trainerItems';
+import { dayString } from '../io/teacher/teacherDesk';
+
+/** The student's local day of an ISO time, as the drill's cards count days (ft_1_51). */
+const dayOf = (iso: string): string => dayString(new Date(iso));
 
 /** The line under the hearts: the switcher's key, or the round's result (a wrong key is shown on the staff, d312). */
 const WORDS_Y = 26;
@@ -55,6 +61,15 @@ export class ShapeTrainerScene extends PixelScene {
   protected override keyboardNavigation = false;
 
   private choice: ShapeChoice = { fifths: 0, mode: 'major', shape: 'scale', hand: 'RH' };
+  /** The shapes played and how, for the player's practice record (ft_1_51 rule 1): a round is one ask of its shape. */
+  private readonly asked = new ItemTally();
+  /** The player's record and drill as last read; null before it is read. */
+  private book: PracticeRecord | null = null;
+  /** The scale drill being played (ft_1_51 rule 5): the shapes still to play; null outside a drill. */
+  private drill: DrillQueue<string> | null = null;
+  /** The round being played is the drill's: its end moves the drill on. */
+  private drillRound = false;
+  private drillPending = false;
   /** The scale switcher instead of the chosen shape (slice C). */
   private switcher = false;
   /** The switcher's key of every bar, as fifths; empty for a shape. */
@@ -92,8 +107,12 @@ export class ShapeTrainerScene extends PixelScene {
       this.stopListening();
       this.evidence?.keep();
       this.settle();
+      void this.keepAsked();
       this.keeper.finish();
     });
+    this.book = null;
+    this.drill = null;
+    void this.readBook();
     // key bashing brings Kiur to the door here too (ft_1_15.AC8); the door is the way out
     watchKeyBash(this, contextOf(this).keyboard, () => this.leave());
     this.input.on('pointerdown', (_pointer: Phaser.Input.Pointer, over: Phaser.GameObjects.GameObject[]) => {
@@ -154,7 +173,17 @@ export class ShapeTrainerScene extends PixelScene {
     this.level = null;
     this.evidence?.keep();
     this.settle();
+    void this.keepAsked();
+    this.asked.hide();
     this.keeper.session.nextItem();
+    // in a drill its head is played (ft_1_51 rule 5)
+    const head = this.drill?.queue[0];
+    const drilled = head === undefined ? null : shapeOfItem(head);
+    this.drillRound = drilled !== null;
+    if (drilled) {
+      this.choice = drilled;
+      this.switcher = false;
+    }
     const { fifths, mode, shape, hand } = this.choice;
     const evidence = new RoundEvidence(contextOf(this).profiles, this.switcher ? { kind: 'switcher', hand } : { kind: 'shape', shape, mode, fifths, hand });
     this.evidence = evidence;
@@ -167,6 +196,7 @@ export class ShapeTrainerScene extends PixelScene {
     } else {
       this.round = new ShapeRound(shapeChart(this.choice), `shape:${fifths}:${mode}:${shape}:${hand}`, this.runPay());
       this.barKeys = [];
+      this.asked.show(shapeItem(this.choice), performance.now());
     }
     this.unsubscribe = contextOf(this).keyboard.onNote((event) => {
       // nothing is judged while the circle of fifths is open over the trainer
@@ -194,6 +224,7 @@ export class ShapeTrainerScene extends PixelScene {
         this.wrong = { reason: result.reason, direction: result.direction };
         this.playedWrong = { midi: result.midi, reason: result.reason };
         evidence.miss();
+        this.asked.miss();
         this.keeper.session.miss();
       } else if (result.verdict === 'correct') {
         this.playedWrong = null;
@@ -203,6 +234,7 @@ export class ShapeTrainerScene extends PixelScene {
       if (this.round.state().outcome !== 'playing') {
         this.overAtMs = performance.now();
         evidence.keep();
+        this.endOfShape();
         // the round pays now, for the notes played right, so a lost round keeps their XP
         this.level = this.settle() ?? this.level;
       }
@@ -240,6 +272,54 @@ export class ShapeTrainerScene extends PixelScene {
     this.flashTimer = this.time.delayedCall(WRONG_FLASH_MS, () => this.staff?.flashWrong(null));
   }
 
+  /**
+   * The round is over: its shape into the record (ft_1_51 rule 1); in a drill, played with no wrong key it leaves the drill,
+   * else it comes back a few shapes later, and an empty drill ends (rule 5).
+   */
+  private endOfShape(): void {
+    if (this.round.state().outcome === 'won') this.asked.right(performance.now());
+    const drill = this.drillRound;
+    if (this.drill && this.drillRound) {
+      this.drill = nextInDrill(this.drill, this.round.state().lives === SHAPE_LIVES);
+      if (this.drill.queue.length === 0) this.drill = null;
+    }
+    void this.keepAsked(drill);
+  }
+
+  private hasDrill(): boolean {
+    return this.book !== null && drillItems(this.book, 'shape').length > 0;
+  }
+
+  /** The player's record and drill, read again: the drill's button and its count follow it. */
+  private readBook(): Promise<void> {
+    return contextOf(this).profiles.practiceRecordOf().then((book) => {
+      if (!this.scene.isActive()) return;
+      this.book = book;
+      this.redraw();
+    });
+  }
+
+  /** The shapes played so far into the player's practice record, a drill's as its cards' reviews (ft_1_51 rules 1, 4). */
+  private keepAsked(drill = this.drillRound): Promise<void> {
+    const answers = this.asked.take();
+    if (answers.length === 0) return Promise.resolve();
+    return contextOf(this).profiles.keepAnswers(answers, drill).then(() => this.readBook());
+  }
+
+  /** A new scale drill (ft_1_51 rule 5): the due cards, then the weakest, each a round of its own. */
+  private startDrill(): void {
+    if (this.drillPending) return;
+    this.drillPending = true;
+    void this.keepAsked().then(() => this.readBook()).then(() => {
+      this.drillPending = false;
+      if (!this.scene.isActive() || !this.book) return;
+      const queue = createQueue(this.book, 'shape', new Date().toISOString(), dayOf);
+      if (queue.queue.length === 0) return;
+      this.drill = queue;
+      this.startRound();
+    });
+  }
+
   /** A key or a click after the round starts a new one, once the pause is over. */
   private againIfOver(): void {
     if (this.overAtMs !== null && performance.now() - this.overAtMs >= AGAIN_PAUSE_MS) this.startRound();
@@ -247,6 +327,8 @@ export class ShapeTrainerScene extends PixelScene {
 
   /** Change the choice and start over with it. */
   private choose(change: Partial<ShapeChoice>, switcher = this.switcher): void {
+    // a choice of the student's own ends the drill
+    this.drill = null;
     this.choice = { ...this.choice, ...change };
     this.switcher = switcher;
     this.startRound();
@@ -272,6 +354,13 @@ export class ShapeTrainerScene extends PixelScene {
       // the hand's picture before its word, so the button reads as a hand
       { label: displayText(t(choice.hand === 'RH' ? 'shapes.rh' : 'shapes.lh')), value: displayText(t(choice.hand === 'RH' ? 'shapes.rh' : 'shapes.lh')), icon: choice.hand === 'RH' ? TOOL_ICONS.handRight : TOOL_ICONS.handLeft, tooltip: t('shapes.handTip'), onClick: () => this.choose({ hand: choice.hand === 'RH' ? 'LH' : 'RH' }) },
     ];
+    // the scale drill, with the cards due today (the ones left while it runs), once the drill holds a shape (ft_1_51 rule 5)
+    if (this.hasDrill()) {
+      items.push({
+        label: t('theory.drill'), value: String(this.drill ? this.drill.queue.length : dueCount(this.book!, 'shape', new Date().toISOString(), dayOf)), icon: TOOL_ICONS.drill,
+        tooltip: t('shapes.drillTip'), active: this.drill !== null, onClick: () => this.startDrill(),
+      });
+    }
     if (this.round.state().outcome !== 'playing') items.push({ label: displayText(t('theory.again')), icon: TOOL_ICONS.repeat, iconOnly: true, tooltip: t('theory.again'), main: true, onClick: () => this.startRound() });
     return items;
   }
