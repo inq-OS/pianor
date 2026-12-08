@@ -572,3 +572,19 @@ Check: untestable: a rule of look; the book's end-to-end tests reach the tools t
 No two characters hold the same contest: beside the shared base each character has at least one move of its own (the fisherman's repeated run, the oak spirit's note found by ear), announced without words and made of what the game already teaches (the note, ear, scale and chord trainers, first sight, section loops), so each character trains something different (AX-0) and none is a copy of another.
 
 Check: untestable: no signature move is built yet; the character rules test takes it with the first one
+
+## d352
+
+**Each character, or family of characters, stands for one musical concept, and its level is a gradual rise of that concept.** Features: ft_1_21, ft_1_22.
+
+A concept is something music is made of (chords, arpeggios, triplets, a rhythm, a meter, a key, ornaments), and what a character asks of the student is always its concept, harder with each level (AX-0, AX-1). Characters of different concepts may stand together, and what they ask then joins their concepts in one phrase; a character may stand against the student or on the student's side. A new concept that turns up in a school piece is added as a package (a character or family, its detector in the piece's bars, its questions), with no change to the engine.
+
+Check: untestable: no concept character is built yet; the character rules test takes it with the first one
+
+## d353
+
+**The world grows through who arrives and what they ask, never through new painted places.** Features: ft_1_18, ft_1_21, ft_1_22.
+
+A painted place is the scarcest thing the game has, so more to do never needs a new scene: the same few places are visited by more characters, families and levels, and their questions come from the student's own growing repertoire and from rule-made variations of it. A new place is painted only when the maintainer asks for one.
+
+Check: untestable: a rule for what is designed, not for what the code does
