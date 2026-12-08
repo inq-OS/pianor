@@ -237,6 +237,11 @@ export class ItemTally {
     this.answers.push({ item: s.item, firstTry: false });
   }
 
+  /** Nothing is shown any more (a round of something the record does not keep): later presses are no one's. */
+  hide(): void {
+    this.shown = null;
+  }
+
   right(atMs: number): void {
     const s = this.shown;
     if (!s) return;

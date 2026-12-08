@@ -7,6 +7,9 @@ import chordsJson from '../../content/trainer/chords.json';
 import { chordOfItem } from '../core/trainer/chordRecord';
 import { chordLabel, loadChordContent } from '../core/trainer/chordTrainer';
 import { itemMidi } from '../core/trainer/noteDrill';
+import { earItemOf, intervalLabel, shapeOfItem } from '../core/trainer/trainerItems';
+import { keyTonic } from '../core/editor/key';
+import { language } from '../core/text/language';
 import { daysBefore, drillItems, dueCount, itemTrouble, RECORD_WINDOWS, worstItems, type ItemRow, type PracticeRecord, type RecordWindow } from '../core/trainer/practiceRecord';
 import type { StringKey } from '../core/text/strings';
 import { dayString } from '../io/teacher/teacherDesk';
@@ -17,7 +20,7 @@ import { C, PALETTE } from './ui/pixel/palette';
 import { TeacherPage } from './TeacherPage';
 
 /** The kinds of item the page shows, in the order of its switch (ft_1_51 slices). */
-export const RECORD_KINDS = ['note', 'chord'] as const;
+export const RECORD_KINDS = ['note', 'chord', 'ear', 'shape'] as const;
 export type RecordKind = (typeof RECORD_KINDS)[number];
 
 /** Whose record, and which kind first (notes when left out). */
@@ -36,6 +39,28 @@ const KINDS: Record<RecordKind, { title: StringKey; none: StringKey; nothingNext
     name: (item, naming) => {
       const chord = chordOfItem(CHORDS, item);
       return chord ? chordLabel(chord, naming) : item.slice(item.indexOf(':') + 1);
+    },
+  },
+  // a note heard by its name, an interval by its short name and way, + up, - down (ft_1_51 slice 3)
+  ear: {
+    title: 'teacher.ear', none: 'teacher.ear.none', nothingNext: 'teacher.ear.nothingNext',
+    name: (item, naming) => {
+      const asked = earItemOf(item);
+      if (asked === null) return item;
+      return 'midi' in asked ? noteName(asked.midi, naming) : intervalLabel(asked.semitones);
+    },
+  },
+  // a scale or triad: its key's tonic (small for minor), the shape and the hand
+  shape: {
+    title: 'teacher.shapes', none: 'teacher.shapes.none', nothingNext: 'teacher.shapes.nothingNext',
+    name: (item, naming) => {
+      const choice = shapeOfItem(item);
+      if (choice === null) return item;
+      return t('teacher.shapes.name', {
+        key: keyTonic(choice.fifths, choice.mode, naming, language()),
+        shape: t(choice.shape === 'scale' ? 'teacher.shapes.scale' : 'teacher.shapes.triad'),
+        hand: t(choice.hand === 'RH' ? 'teacher.shapes.rh' : 'teacher.shapes.lh'),
+      });
     },
   },
 };
@@ -60,6 +85,8 @@ export function noteCells(row: Omit<ItemRow, 'item'>): { asked: string; missed: 
 const HEAD_SCALE = 0.6;
 /** A button's height on the page (art pixels): its sharp label and its box. */
 const BUTTON_H = REGISTER.row + 2;
+/** The space between the last kind and the left page's edge (art pixels). */
+const KINDS_GAP = 6;
 /** The bar under the chosen kind and days: its height (art pixels). */
 const CHOSEN_H = 2;
 /** The columns' right edges as shares of the page's width; the note's name stands at the left. */
@@ -152,14 +179,16 @@ export class TeacherNotesScene extends TeacherPage {
     const nameOf = (item: string) => kind.name(item, naming);
     const below = this.registerTitle(left, layout.top, t(kind.title)) + 4;
     // the kind shown, a mode of the whole page: on the left page's name line, at its right end, apart from the days' filter
-    const kindW = Math.floor((left.w * 0.55 - 4) / 2);
+    // the kinds on the name line, at its right end: a mode of the whole page, apart from the days' filter on the right page
+    // a gap at the page's edge, so the kinds do not read as one row with the days beyond the gutter
+    const kindW = Math.floor((left.w * 0.8 - KINDS_GAP - (RECORD_KINDS.length - 1) * 4) / RECORD_KINDS.length);
     RECORD_KINDS.forEach((k, i) => {
-      const x = left.x + left.w - kindW / 2 - (RECORD_KINDS.length - 1 - i) * (kindW + 4);
+      const x = left.x + left.w - KINDS_GAP - kindW / 2 - (RECORD_KINDS.length - 1 - i) * (kindW + 4);
       this.button({ x, y: below + 4, width: kindW, height: BUTTON_H, look: 'ink', inkBox: true, label: t(KINDS[k].title), labelWidth: kindW - 6, onClick: () => { this.kind = k; this.redraw(); } })
         .setActive(this.kind === k);
       if (this.kind === k) this.chosenBar(x, below + 4, kindW);
     });
-    this.label(left.x, below, name, C.umberDark, { maxWidth: left.w - RECORD_KINDS.length * (kindW + 4) - 4 });
+    this.label(left.x, below, name, C.umberDark, { maxWidth: left.w - KINDS_GAP - RECORD_KINDS.length * (kindW + 4) - 4 });
     const book = this.book;
     if (book === null) return;
     const day = (iso: string) => dayString(new Date(iso));
