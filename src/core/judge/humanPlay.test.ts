@@ -8,8 +8,8 @@ import { DEFAULT_FOLLOW_RULES } from './timing';
 import type { JudgeEvent, NoteEvent, NoteJudged, NoteMissed, PlayMode } from './types';
 import { WaitMode } from './wait';
 
-const abcs = import.meta.glob('../../../content/pieces/*/piece.abc', { eager: true, query: '?raw', import: 'default' }) as Record<string, string>;
-const metas = import.meta.glob('../../../content/pieces/*/piece.meta.json', { eager: true, query: '?raw', import: 'default' }) as Record<string, string>;
+const abcs = import.meta.glob<string>('../../../content/pieces/*/piece.abc', { eager: true, query: '?raw', import: 'default' });
+const metas = import.meta.glob<string>('../../../content/pieces/*/piece.meta.json', { eager: true, query: '?raw', import: 'default' });
 const pieces = Object.entries(abcs).map(([path, abc]) => {
   const { chart } = compilePiece({ abc, meta: metas[path.replace('piece.abc', 'piece.meta.json')]! });
   return { id: path.split('/').at(-2)!, chart: chart! };

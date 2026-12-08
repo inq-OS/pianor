@@ -113,7 +113,7 @@ describe('a person playing a meter right is judged right', () => {
           for (const [style, change] of Object.entries(mode.styles)) {
             for (const seed of [1, 2, 3]) {
               const events = humanPerformance(chart, { ...STEADY, ...change }, seeded(seed * 7919));
-              const fault = firstFault(judge(mode.make(chart) as PlayMode & { advance?(nowMs: number): JudgeEvent[] }, events));
+              const fault = firstFault(judge(mode.make(chart), events));
               if (fault) faults.push(`${style} (seed ${seed}): ${fault}`);
             }
           }
