@@ -221,7 +221,8 @@ export function learnStepBars(progress: LearnProgress, settings: LearnSettings):
  * unset), else as its learning began, so a change of the setting applies to the next piece.
  */
 export function learnHands(progress: LearnProgress, settings: LearnSettings): LearnHands {
-  if (progress.lastDay === null) return settingHands(settings);
+  // nothing done yet (also a one-hand-only learning begun again after its last step): the player's setting now
+  if (progress.lastDay === null || progress.step === 0) return settingHands(settings);
   return progress.hands ?? (progress.handsApart === true ? 'bar' : 'together');
 }
 

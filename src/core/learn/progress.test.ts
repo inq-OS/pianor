@@ -376,6 +376,9 @@ describe('hands apart in a piece begun', () => {
     expect(isLearned(right, progress)).toBe(false);
     // a hand step is never measured: its pace is not kept for the piece
     expect(progress.bpm).toBeUndefined();
+    // begun again, it takes the player's setting now: the right hand done, the piece can go on with both hands
+    expect(learnHands({ ...progress, hands: 'RH' }, { ...DEFAULT_LEARN_SETTINGS, hands: 'together' })).toBe('together');
+    expect(learnHands({ ...progress, hands: 'RH' }, { ...DEFAULT_LEARN_SETTINGS, hands: 'RH' })).toBe('RH');
   });
 });
 
