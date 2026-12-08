@@ -30,7 +30,7 @@ sign begun on its neighbour key (a turn) in its note's window plays that note.
 Every bundled piece is played right by a simulated person (`tests/helpers/humanPlay.ts`: hands up to 60 ms apart, uneven
 presses, legato, rolled chords, keys sent twice; in Tempo mode at the written tempo hands within 30 ms) and must be judged
 right in Wait mode and both Tempo clocks (AC5); each musical element has its own small charts in
-`src/core/judge/elements.*.test.ts` (d348). A new piece is covered by being in `content/pieces/`.
+`src/core/judge/elements.*.test.ts` (d349). A new piece is covered by being in `content/pieces/`.
 
 ## Acceptance criteria
 

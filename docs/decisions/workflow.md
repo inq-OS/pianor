@@ -207,7 +207,7 @@ The model and effort fit the job: Haiku low for mechanical work (renames, doc ti
 
 Check: untestable: a rule of the work
 
-## d348
+## d349
 
 **A new musical element, or a change to how notes are judged or drawn, is checked by simulated players over the likely ways of playing it right before it merges.** Features: ft_0_08.
 
