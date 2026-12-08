@@ -1,11 +1,12 @@
 import { firstPrintedBar, isSection, sectionHasNotes, sliceChart, writtenNotes, type Chart } from '../core/chart';
 import { pieceTitle } from '../core/text/pieceTitle';
 import { MissedBars, type Hints, type NoteEvent, type JudgeEvent, type NoteJudged, type PieceResult, type PlayState, type WrongNoteJudged } from '../core/judge';
-import { learnBeatLanes, learnLiveTempo, learnPaceClick, type LearnProgress, type LearnRewards } from '../core/learn/progress';
+import { learnBeatLanes, learnLiveTempo, learnPaceClick, settingHands, type LearnProgress, type LearnRewards } from '../core/learn/progress';
 import { learnPace, paceClick, waveQuarterMs, type LearnPace } from '../core/learn/livePace';
 import type { PaceMark } from '../core/layout/beat';
 import type { LaneLook } from '../core/layout/beatLane';
-import { handsOf, oneHand, type Hand } from '../core/learn/plan';
+import { handsOf, LEARN_HANDS, oneHand, type Hand, type LearnHands } from '../core/learn/plan';
+import { LEARN_HANDS_LABEL } from './practice/learnHandsText';
 import { learnsOnOpen } from '../core/learn/route';
 import { baselinePercent } from '../core/learn/tempo';
 import { CHARACTER_PIECES } from './adventure/scenesData';
@@ -100,6 +101,19 @@ const STATS_PANE = 40;
 /** The live tempo's two half-size lines in the strip at the foot (ft_1_32.AC17), this many rows apart. */
 const LIVE_TEMPO_LINE = 6;
 export const STATS_PANE_KEY = 'statsPane';
+
+/**
+ * The learning bubble's hands setting (ft_1_32 rule 13): both hands, a hand with how often the other comes in written under
+ * it (1 every bar, 4 every chunk of four bars, about a line; A the whole piece), or one hand alone. `AX-3 provisional:` the pictures.
+ */
+const LEARN_HANDS_ICON: Readonly<Record<LearnHands, Bitmap>> = {
+  together: TOOL_ICONS.handsPair,
+  bar: valueIcon(TOOL_ICONS.handsPair, '1'),
+  line: valueIcon(TOOL_ICONS.handsPair, '4'),
+  piece: valueIcon(TOOL_ICONS.handsPair, 'A'),
+  RH: TOOL_ICONS.handRight,
+  LH: TOOL_ICONS.handLeft,
+};
 
 /** The mode menu's columns: the four ways to play and the auto restart. */
 const MODE_COLUMNS = 5;
@@ -2074,7 +2088,7 @@ export class PracticeScene extends PixelScene {
     return [
       this.settingStep(t('settings.learnStep'), ([1, 2] as const).map((value) => ({ value, icon: valueIcon(TOOL_ICONS.steps, String(value)), tip: t(value === 1 ? 'settings.learnStepOne' : 'settings.learnStepTwo') })), learn.stepBars, (stepBars) => profiles.updateLearnSettings({ stepBars })),
       this.settingStep(t('settings.learnMarkers'), rings.map((n) => ({ value: n, icon: valueIcon(TOOL_ICONS.markers, n === 0 ? 'x' : String(n)), tip: t(n === 0 ? 'settings.learnMarkersOff' : n === 1 ? 'settings.learnMarkersFromOne' : 'settings.learnMarkersFromN', { n }) })), learn.markers ? learn.markersFrom : 0, (n) => profiles.updateLearnSettings(n === 0 ? { markers: false } : { markers: true, markersFrom: n })),
-      this.settingStep(t('settings.learnHands'), [{ value: false, icon: TOOL_ICONS.handsBoth, tip: t('settings.learnHandsTogether') }, { value: true, icon: TOOL_ICONS.handRight, tip: t('settings.learnHandsApart') }], learn.handsApart ?? false, (handsApart) => profiles.updateLearnSettings({ handsApart })),
+      this.settingStep(t('settings.learnHands'), LEARN_HANDS.map((value) => ({ value, icon: LEARN_HANDS_ICON[value], tip: t(LEARN_HANDS_LABEL[value]) })), settingHands(learn), (hands) => profiles.updateLearnSettings({ hands })),
       onOff(t('settings.learnLiveTempo'), TOOL_ICONS.speed, learnLiveTempo(learn), [t('settings.learnLiveTempoOn'), t('settings.learnLiveTempoOff')], (liveTempo) => profiles.updateLearnSettings({ liveTempo })),
       onOff(t('settings.paceClick'), TOOL_ICONS.click, learnPaceClick(learn), [t('settings.paceClickOn'), t('settings.paceClickOff')], (paceClick) => profiles.updateLearnSettings({ paceClick })),
     ];

@@ -1,7 +1,7 @@
 // Covers ft_1_32.AC4, ft_1_32.AC5, ft_1_32.AC6, ft_1_32.AC11, ft_1_32.AC12, ft_1_32.AC13, ft_1_32.AC14, ft_1_32.AC16, ft_1_32.AC17, ft_1_32.AC18, ft_1_32.AC22, ft_1_32.AC23.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { activeScenes, clickButton, clickToolbar, expectNoErrors, sceneTexts, isPieceLabel, menuLabels, letGameRun, menuButton, openGame, openPiece, pieceXp, playWithKeys, sceneButton, showMenuPageWith, waitForScene } from './helpers';
+import { activeScenes, clickButton, clickToolbar, expectNoErrors, sceneTexts, isPieceLabel, menuLabels, letGameRun, menuButton, openGame, openPiece, pieceXp, playWithKeys, playWithVirtualPiano, sceneButton, showMenuPageWith, waitForScene } from './helpers';
 
 /** The bars the practice screen shows now (0-based, of the whole piece), and the notes to play in them in order. */
 async function shown(page: Page): Promise<{ bars: number; first: number; midis: number[] }> {
@@ -203,6 +203,29 @@ test('ft_1_32.AC12 ft_1_32.AC18 with hands apart chosen, the right hand is learn
   await playWithKeys(page, (await shown(page)).midis);
   await expect.poll(() => playStaves(page), { timeout: 10_000 }).toEqual(['LH']);
   expect(await kiurSays(page)).toBe('');
+  expectNoErrors(errors);
+});
+
+test('ft_1_32.AC26 hands apart by the line: the right hand grows its chunk alone, a bar more after each run', async ({ page }) => {
+  const errors = await openGame(page, '?device=virtual&learn=1');
+  await page.evaluate(() => window.__game.registry.get('context').profiles.updateLearnSettings({ hands: 'line' }));
+  await learnPiece(page, 'Both Hands');
+  expect(await playStaves(page)).toEqual(['RH']);
+  await playWithKeys(page, (await shown(page)).midis);
+  // still the right hand, now two bars: the left hand comes in after the chunk
+  await expect.poll(async () => (await shown(page)).bars, { timeout: 10_000 }).toBe(2);
+  expect(await playStaves(page)).toEqual(['RH']);
+  expectNoErrors(errors);
+});
+
+test('ft_1_32.AC26 one hand only: the left hand learns the piece alone, the right hand grey all the way', async ({ page }) => {
+  const errors = await openGame(page, '?device=virtual&learn=1');
+  await page.evaluate(() => window.__game.registry.get('context').profiles.updateLearnSettings({ hands: 'LH' }));
+  await learnPiece(page, 'Both Hands');
+  expect(await playStaves(page)).toEqual(['LH']);
+  await playWithVirtualPiano(page, (await shown(page)).midis);
+  await expect.poll(async () => (await shown(page)).bars, { timeout: 10_000 }).toBe(2);
+  expect(await playStaves(page)).toEqual(['LH']);
   expectNoErrors(errors);
 });
 

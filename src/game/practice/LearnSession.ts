@@ -5,7 +5,7 @@ import { markersByNote, mistakeMarkers } from '../../core/learn/markers';
 import { PRIZE } from '../../core/layout/learnPrizes';
 import { handChart, learnPlan, type LearnStep } from '../../core/learn/plan';
 import {
-  afterRun, best, currentRun, goldenBars, halfLearned, isLearned, isMeasured, learnHandsApart, learnRewards, learnStepBars, measuredOutcome, playsOn, relearn, sitDown, startOver, withTest, type LearnProgress, type LearnRewards, type LearnRun, type LearnSettings, type RunOutcome,
+  afterRun, best, currentRun, goldenBars, halfLearned, isLearned, isMeasured, learnHands, learnRewards, learnStepBars, measuredOutcome, playsOn, relearn, sitDown, startOver, withTest, type LearnProgress, type LearnRewards, type LearnRun, type LearnSettings, type RunOutcome,
 } from '../../core/learn/progress';
 import { LearnRunJudge, type LearnRunVerdict } from '../../core/learn/run';
 import { prizeFocus, shownWithPiece, type PrizeFocus } from '../../core/learn/view';
@@ -59,7 +59,7 @@ export class LearnSession {
    */
   static open(profile: LearnProfile, piece: Chart, today: string, now: () => Date = () => new Date(), asked = false): LearnSession | null {
     let kept = profile.learnProgressOf(piece.id);
-    const learnedPlan = learnPlan(piece, learnStepBars(kept, profile.learnSettings), learnHandsApart(kept, profile.learnSettings));
+    const learnedPlan = learnPlan(piece, learnStepBars(kept, profile.learnSettings), learnHands(kept, profile.learnSettings));
     if (learnedPlan.length > 0 && isLearned(learnedPlan, kept)) {
       // a learned piece Kiur is asked for is learned again from the first step, and stays learned (ft_1_32.AC24)
       if (!asked) return null;
@@ -67,9 +67,9 @@ export class LearnSession {
       kept = relearn(kept, clef, profile.learnSettings, today);
     }
     const stepBars = learnStepBars(kept, profile.learnSettings);
-    const handsApart = learnHandsApart(kept, profile.learnSettings);
-    const plan = learnPlan(piece, stepBars, handsApart);
-    const saved = { ...kept, stepBars, handsApart };
+    const hands = learnHands(kept, profile.learnSettings);
+    const plan = learnPlan(piece, stepBars, hands);
+    const saved = { ...kept, stepBars, hands };
     if (plan.length === 0 || isLearned(plan, saved)) return null;
     const started = saved.lastDay !== null;
     if (!asked && !started && (profile.recordFor(piece.id)?.completions ?? 0) >= KNOWN_COMPLETIONS) return null;

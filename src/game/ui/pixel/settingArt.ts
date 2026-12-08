@@ -4,6 +4,7 @@ import type { DurationMark } from '../../../core/layout/durationHelp';
 import type { StaffSettings } from '../../../core/layout/staffSettings';
 import { createBitmap, type Bitmap } from './bitmap';
 import { nameIcon } from './iconId';
+import type { LearnHands } from '../../../core/learn/plan';
 import { C } from './palette';
 
 /**
@@ -228,19 +229,36 @@ export function markersFromSymbol(misses: number): Bitmap {
  * A two-hand piece learned (ft_1_32 rule 13): the grand staff with three chords of both hands, played together; or hands
  * apart, the right hand alone, then the left hand alone, then both.
  */
-export function learnHandsSymbol(apart: boolean): Bitmap {
+/**
+ * How the hands come in while a piece is learned (ft_1_32 rule 13): a grand staff with three columns of notes, the right
+ * hand's on the upper staff, the left's on the lower, both on both; bar lines between the columns for hands apart by the line,
+ * double bar lines for hands apart by the whole piece. `AX-3 provisional:` the pictures.
+ */
+export function learnHandsSymbol(mode: LearnHands): Bitmap {
   const b = paper();
   const upper = 1, lower = 12;
   staff(b, upper, { x0: 5, gap: 2 });
   staff(b, lower, { x0: 5, gap: 2 });
   vline(b, 4, upper, lower + 8);
-  const columns: readonly ['both' | 'RH' | 'LH', number][] = apart ? [['RH', 9], ['LH', 18], ['both', 27]] : [['both', 9], ['both', 18], ['both', 27]];
-  for (const [hands, x] of columns) {
+  const { columns, bars } = LEARN_HANDS_PICTURE[mode];
+  columns.forEach((hands, i) => {
+    const x = 9 + 9 * i;
     if (hands !== 'LH') note(b, x, upper + 5, INK, 4);
     if (hands !== 'RH') note(b, x, lower + 5, INK, 4);
-  }
-  return named(b, 'learnHands', apart);
+  });
+  for (const x of [13, 22]) for (let k = 0; k < bars; k++) vline(b, x + 2 * k, upper, lower + 8);
+  return named(b, 'learnHands', mode);
 }
+
+/** The columns of the hands picture and the bar lines between them (0, 1 single, 2 double), shared with the sharp picture. */
+export const LEARN_HANDS_PICTURE: Readonly<Record<LearnHands, { columns: readonly ('both' | 'RH' | 'LH')[]; bars: 0 | 1 | 2 }>> = {
+  together: { columns: ['both', 'both', 'both'], bars: 0 },
+  bar: { columns: ['RH', 'LH', 'both'], bars: 0 },
+  line: { columns: ['RH', 'LH', 'both'], bars: 1 },
+  piece: { columns: ['RH', 'LH', 'both'], bars: 2 },
+  RH: { columns: ['RH', 'RH', 'RH'], bars: 0 },
+  LH: { columns: ['LH', 'LH', 'LH'], bars: 0 },
+};
 
 /** Letters 3 x 5 for the note naming picture. */
 const LETTERS: Readonly<Record<'B' | 'H', readonly string[]>> = {

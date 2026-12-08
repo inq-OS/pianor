@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { chartWith } from '../../../tests/helpers/charts';
 import type { Chart } from '../chart';
 import { buildSteps } from '../judge/steps';
-import { handChart, handsOf, learnPlan, learnUnits, oneHand, type LearnStep } from './plan';
+import { handChart, handsOf, learnPlan, learnUnits, oneHand, oneHandOnly, type LearnStep } from './plan';
 
 /** A chart of `bars` 4/4 bars with one quarter note at the start of each bar listed in `played` (default every bar). */
 function piece(bars: number, played?: readonly number[]): Chart {
@@ -142,6 +142,58 @@ describe('hands apart', () => {
     expect(right.tracks.filter((t) => t.role === 'play').map((t) => t.hand)).toEqual(['RH']);
     expect(buildSteps(right).flatMap((s) => s.noteIndices.map((i) => right.notes[i]!.midi))).toEqual([64, 64]);
     expect(handChart(chart, undefined)).toBe(chart);
+  });
+});
+
+describe('when the other hand comes in (ft_1_32 rule 13)', () => {
+  /** `bars` bars, each with a right-hand quarter and a left-hand one, except the left hand's bars in `lhRests`. */
+  function twoHands(bars: number, lhRests: readonly number[] = []): Chart {
+    return chartWith(Array.from({ length: bars }, (_, bar) => [
+      { tick: bar * 1920, dur: 480, midi: 64, track: 'rh' },
+      ...(lhRests.includes(bar) ? [] : [{ tick: bar * 1920, dur: 480, midi: 48, track: 'lh' }]),
+    ]).flat());
+  }
+
+  it('ft_1_32.AC12 every bar: the old hands-apart setting (true) plans the same as bar', () => {
+    expect(show(learnPlan(twoHands(2), 1, 'bar'))).toEqual(show(learnPlan(twoHands(2), 1, true)));
+  });
+
+  it('ft_1_32.AC26 every line: each chunk is grown and confirmed by the right hand, then the left, then both', () => {
+    expect(show(learnPlan(twoHands(2), 1, 'line'))).toEqual([
+      'grow:1-1 RH', 'grow:1-2 RH', 'confirm:1-2x3 RH',
+      'grow:1-1 LH', 'grow:1-2 LH', 'confirm:1-2x3 LH',
+      'grow:1-1', 'grow:1-2', 'confirm:1-2x3',
+    ]);
+    const long = show(learnPlan(twoHands(8), 1, 'line'));
+    // the second chunk starts with the right hand after the first chunk is done with both
+    expect(long.slice(long.indexOf('confirm:1-4') + 1, long.indexOf('confirm:1-4') + 2)).toEqual(['grow:5-5 RH']);
+    expect(long.at(-1)).toBe('whole:1-8x3');
+  });
+
+  it('ft_1_32.AC26 whole piece: the whole plan by the right hand, by the left, then by both', () => {
+    const together = show(learnPlan(twoHands(8), 1, 'together'));
+    const plan = show(learnPlan(twoHands(8), 1, 'piece'));
+    expect(plan).toEqual([...together.map((s) => `${s} RH`), ...together.map((s) => `${s} LH`), ...together]);
+  });
+
+  it('ft_1_32.AC26 hands apart plays a step alone only where its bars hold both hands', () => {
+    // bar 1 has the right hand only: no hand steps of bar 1 alone in any mode
+    for (const mode of ['bar', 'line', 'piece'] as const) {
+      expect(show(learnPlan(twoHands(2, [0]), 1, mode)).filter((s) => s.startsWith('grow:1-1 '))).toEqual([]);
+    }
+  });
+
+  it('ft_1_32.AC26 one hand only: every step with that hand\'s notes by that hand alone, so the plan has no both-hands step', () => {
+    const right = learnPlan(twoHands(2), 1, 'RH');
+    expect(show(right)).toEqual(['grow:1-1 RH', 'grow:1-2 RH', 'confirm:1-2x3 RH']);
+    expect(oneHandOnly(right)).toBe(true);
+    expect(oneHandOnly(learnPlan(twoHands(2), 1, 'line'))).toBe(false);
+    // the left hand rests in bar 2: a step there still has the left hand's bar 1
+    expect(show(learnPlan(twoHands(2, [1]), 1, 'LH'))).toEqual(['grow:1-1 LH', 'grow:1-2 LH', 'confirm:1-2x3 LH']);
+  });
+
+  it('ft_1_32.AC26 a piece for one hand is learned as written in every mode', () => {
+    for (const mode of ['bar', 'line', 'piece', 'RH', 'LH'] as const) expect(show(learnPlan(piece(2), 1, mode))).toEqual(['grow:1-1', 'grow:1-2', 'confirm:1-2x3']);
   });
 });
 

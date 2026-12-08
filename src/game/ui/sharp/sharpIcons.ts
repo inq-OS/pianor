@@ -10,6 +10,7 @@ import {
   keyLightsShape, learnHandsShape, learnStepShape, linesShape, liveTempoShape, markersFromShape, markersShape, musicShape, namingShape, paceClickShape, scoreShape,
   signatureShape, staffGapShape,
 } from './settingShapes';
+import { LEARN_HANDS } from '../../../core/learn/plan';
 import type { SharpIcon } from './shapes';
 
 /**
@@ -37,7 +38,7 @@ const SHAPES: ReadonlyMap<string, () => SharpIcon> = new Map<string, () => Sharp
   ...family('learnStep', [1, 2] as const, learnStepShape),
   ...family('markers', [true, false], markersShape),
   ...family('markersFrom', [1, 2, 3, 4, 5], markersFromShape),
-  ...family('learnHands', [true, false], learnHandsShape),
+  ...family('learnHands', LEARN_HANDS, learnHandsShape),
   ...family('naming', ['B', 'H'] as const, namingShape),
   ...family('fingers', ['off', 'top', 'all'] as const, fingersShape),
   ...family('chordLabels', ['notes', 'name', 'both'] as const, chordLabelsShape),

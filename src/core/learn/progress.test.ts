@@ -5,7 +5,7 @@ import type { BarPlay } from '../progression/practiceLog';
 import { learnPlan } from './plan';
 import { defaultLaneLook } from '../layout/beatLane';
 import {
-  afterRun, currentRun, DEFAULT_LEARN_SETTINGS, halfLearned, relearn, startOver, goldenBars, isLearned, learnProgressSchema, learnRewards, learnSettingsSchema, MAX_LEARN_TESTS, learnBeatLane, learnBeatLanes, learnHandsApart, learnLiveTempo, learnPaceClick, learnStepBars, measuredOutcome, medalOf, playsOn, sitDown, START_PROGRESS, withTest,
+  afterRun, currentRun, DEFAULT_LEARN_SETTINGS, halfLearned, relearn, startOver, goldenBars, isLearned, learnProgressSchema, learnRewards, learnSettingsSchema, MAX_LEARN_TESTS, learnBeatLane, learnBeatLanes, learnHands, learnLiveTempo, learnPaceClick, learnStepBars, measuredOutcome, medalOf, playsOn, sitDown, START_PROGRESS, withTest,
   type LearnProgress, type RunOutcome,
 } from './progress';
 
@@ -344,15 +344,38 @@ describe('tuned beat lanes', () => {
 describe('hands apart in a piece begun', () => {
   it('ft_1_32.AC12 a new piece is learned with both hands together unless the player chose hands apart, and a piece begun keeps the plan it began with', () => {
     expect(DEFAULT_LEARN_SETTINGS.handsApart).toBe(false);
-    expect(learnHandsApart(START_PROGRESS, DEFAULT_LEARN_SETTINGS)).toBe(false);
-    expect(learnHandsApart(START_PROGRESS, { ...DEFAULT_LEARN_SETTINGS, handsApart: true })).toBe(true);
+    expect(learnHands(START_PROGRESS, DEFAULT_LEARN_SETTINGS)).toBe('together');
+    expect(learnHands(START_PROGRESS, { ...DEFAULT_LEARN_SETTINGS, handsApart: true })).toBe('bar');
     // saved before the setting: both hands together
-    expect(learnHandsApart(START_PROGRESS, learnSettingsSchema.parse({ stepBars: 1, markers: true, markersFrom: 2 }))).toBe(false);
+    expect(learnHands(START_PROGRESS, learnSettingsSchema.parse({ stepBars: 1, markers: true, markersFrom: 2 }))).toBe('together');
     const begun = afterRun(plan, START_PROGRESS, 'perfect', '1998-11-22');
-    expect(learnHandsApart({ ...begun, handsApart: true }, DEFAULT_LEARN_SETTINGS)).toBe(true);
-    expect(learnHandsApart({ ...begun, handsApart: false }, { ...DEFAULT_LEARN_SETTINGS, handsApart: true })).toBe(false);
-    expect(learnHandsApart(begun, { ...DEFAULT_LEARN_SETTINGS, handsApart: true })).toBe(false); // kept before the field: its plan had no hand steps
+    expect(learnHands({ ...begun, handsApart: true }, DEFAULT_LEARN_SETTINGS)).toBe('bar');
+    expect(learnHands({ ...begun, handsApart: false }, { ...DEFAULT_LEARN_SETTINGS, handsApart: true })).toBe('together');
+    expect(learnHands(begun, { ...DEFAULT_LEARN_SETTINGS, handsApart: true })).toBe('together'); // kept before the field: its plan had no hand steps
     expect(learnProgressSchema.parse({ ...begun, handsApart: true }).handsApart).toBe(true);
+  });
+
+  it('ft_1_32.AC26 the hands setting takes over from hands apart, and a piece keeps the way it began with', () => {
+    const settings = { ...DEFAULT_LEARN_SETTINGS, handsApart: true, hands: 'line' as const };
+    expect(learnHands(START_PROGRESS, settings)).toBe('line');
+    const begun = { ...afterRun(plan, START_PROGRESS, 'perfect', '1998-11-22'), hands: 'piece' as const };
+    expect(learnHands(begun, settings)).toBe('piece');
+    expect(learnProgressSchema.parse(begun).hands).toBe('piece');
+    expect(learnSettingsSchema.parse(settings).hands).toBe('line');
+    expect(() => learnSettingsSchema.parse({ ...settings, hands: 'feet' })).toThrow();
+  });
+
+  it('ft_1_32.AC26 one hand only never makes the piece learned: after its last step the learning begins again with no medals', () => {
+    const twoHands = chartWith([0, 1].flatMap((bar) => [{ tick: bar * 1920, dur: 480, midi: 64, track: 'rh' }, { tick: bar * 1920, dur: 480, midi: 48, track: 'lh' }]));
+    const right = learnPlan(twoHands, 1, 'RH');
+    let progress: LearnProgress = START_PROGRESS;
+    for (let run = 0; run < 5; run++) progress = afterRun(right, progress, 'perfect', '1998-11-22');
+    expect(progress.step).toBe(0);
+    expect(progress.medals).toEqual([]);
+    expect(progress.learnedAt).toBeUndefined();
+    expect(isLearned(right, progress)).toBe(false);
+    // a hand step is never measured: its pace is not kept for the piece
+    expect(progress.bpm).toBeUndefined();
   });
 });
 
@@ -362,7 +385,7 @@ describe('starting a half-learned piece over (ft_1_32.AC16)', () => {
     const begun = { ...play(START_PROGRESS, all(5)), bpm: [80, 84], tests: [], stepBars: 1 as const, handsApart: true };
     expect(begun.step).toBeGreaterThan(0);
     const over = startOver(begun, { ...DEFAULT_LEARN_SETTINGS, stepBars: 2, handsApart: false }, '1998-11-23');
-    expect(over).toEqual({ ...START_PROGRESS, lastDay: '1998-11-23', stepBars: 2, handsApart: false, bpm: [80, 84], tests: [] });
+    expect(over).toEqual({ ...START_PROGRESS, lastDay: '1998-11-23', stepBars: 2, hands: 'together', bpm: [80, 84], tests: [] });
     // no recall check on that day: nothing is done yet
     expect(sitDown(plan, over, '1998-11-23').recall).toBe(false);
     expect(halfLearned(begun)).toBe(true);
@@ -377,7 +400,7 @@ describe('learning a learned piece again (ft_1_32.AC24)', () => {
   it('ft_1_32.AC24 begins at the first step on the settings now, and the piece stays learned with its clef', () => {
     expect(isLearned(plan, learned)).toBe(true);
     const again = relearn(learned, 'silver', { ...DEFAULT_LEARN_SETTINGS, stepBars: 2, handsApart: true }, '1998-11-23');
-    expect(again).toMatchObject({ step: 0, medals: [], lastDay: '1998-11-23', stepBars: 2, handsApart: true, learnedAt: learned.learnedAt, clef: 'silver' });
+    expect(again).toMatchObject({ step: 0, medals: [], lastDay: '1998-11-23', stepBars: 2, hands: 'bar', learnedAt: learned.learnedAt, clef: 'silver' });
     expect(isLearned(plan, again)).toBe(false);
     expect(halfLearned(again)).toBe(false);
     expect(learnProgressSchema.parse(again).clef).toBe('silver');
