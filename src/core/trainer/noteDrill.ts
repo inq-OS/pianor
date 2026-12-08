@@ -12,7 +12,7 @@ import { newSchedule, nextSchedule, retrievability } from '../recall/fsrs';
 import type { JudgeEvent } from '../judge/types';
 import type { DayTime, DrillCard, ItemStat, NoteAnswer, PracticeRecord } from './noteBook';
 
-export { practiceRecordSchema, type DrillCard, type ItemStat, type NoteAnswer, type PracticeRecord } from './noteBook';
+export { practiceRecordSchema, type NoteAnswer, type PracticeRecord } from './noteBook';
 
 /** `AX-3 provisional:` every number (ft_1_51 rule 6; TODO(R2) in ft_1_51). */
 export const NOTE_RULES = {
