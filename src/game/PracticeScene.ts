@@ -101,7 +101,10 @@ const STATS_PANE = 40;
 const LIVE_TEMPO_LINE = 6;
 export const STATS_PANE_KEY = 'statsPane';
 
-/** The hand cell's choices (ft_0_15 rule 6) as the hands lie on the keys: the left alone, both, the right alone. `AX-3 provisional:` the order. */
+/** The mode menu's columns: the four ways to play and the auto restart. */
+const MODE_COLUMNS = 5;
+
+/** The hand choices of the mode menu (ft_0_15 rule 6) as the hands lie on the keys: the left alone, both, the right alone. `AX-3 provisional:` the order. */
 const HAND_CHOICES = [
   { hand: 'LH', icon: 'handLeft', tip: 'practice.handLeft' },
   { hand: undefined, icon: 'handsPair', tip: 'practice.handsBoth' },
@@ -635,7 +638,7 @@ export class PracticeScene extends PixelScene {
   private handResting: string[] = [];
 
   /**
-   * Whether the hand cell is offered (ft_0_15 rule 6): a piece with notes for both hands, played freely; the check-up and
+   * Whether the hand choices are offered (ft_0_15 rule 6): a piece with notes for both hands, played freely; the check-up and
    * the intro play as written, learning has its own hands apart, a snippet its teacher's hand.
    */
   private get handOffered(): boolean {
@@ -658,21 +661,10 @@ export class PracticeScene extends PixelScene {
     this.scene.restart(data);
   }
 
-  /** The hand cell's choices, lit on the one that plays now. */
+  /** The hand choices, lit on the one that plays now. */
   private handChoices(): MenuItem[] {
     const now = this.startData.hand;
     return HAND_CHOICES.map(({ hand, icon, tip }) => ({ label: t(tip), icon: TOOL_ICONS[icon], tooltip: t(tip), active: hand === now, onPick: () => this.setHand(hand) }));
-  }
-
-  /** The hand cell in the strip (ft_0_15 rule 6): its picture the hand that plays now; a press takes the next, its menu all three. */
-  private handAction(): ToolbarItem {
-    const at = Math.max(0, HAND_CHOICES.findIndex((c) => c.hand === this.startData.hand));
-    const shown = HAND_CHOICES[at]!;
-    const next = HAND_CHOICES[(at + 1) % HAND_CHOICES.length]!;
-    return {
-      label: t(shown.tip), icon: TOOL_ICONS[shown.icon], tooltip: t(shown.tip), onClick: () => this.setHand(next.hand),
-      menu: { items: () => this.handChoices(), cell: { w: 22, h: 22 }, columns: HAND_CHOICES.length }, wheel: false,
-    };
   }
 
   /** Tempo mode's options for the session: the percent, the score view, a section's loop and wrap, the hold grading and the start. */
@@ -1967,9 +1959,8 @@ export class PracticeScene extends PixelScene {
       {
         label: t(MODE_LABEL[choice]), icon: TOOL_ICONS[choice], tooltip: modeTooltip(choice), onClick: () => this.switchMode(),
         // a stray scroll never changes how the student plays: the wheel leaves the mode alone
-        menu: { items: () => this.modeChoices(), cell: { w: 22, h: 22 }, columns: 5 }, wheel: false,
+        menu: { items: () => this.modeChoices(), cell: { w: 22, h: 22 }, columns: MODE_COLUMNS }, wheel: false,
       },
-      ...(this.handOffered ? [this.handAction()] : []),
       { label: '-', icon: TOOL_ICONS.slower, tooltip: t('practice.slower'), disabled: this.percent <= TEMPO_PERCENT.min, onClick: () => this.setPercent(this.percent - TEMPO_PERCENT.step), wheel: tempoWheel },
       { label: t('practice.percent', { n: Math.round(this.percent) }), tooltip: bpm, keepCase: true, onClick: () => this.setPercent(100), wheel: tempoWheel },
       { label: '+', icon: TOOL_ICONS.faster, tooltip: t('practice.faster'), disabled: this.percent >= TEMPO_PERCENT.max, onClick: () => this.setPercent(this.percent + TEMPO_PERCENT.step), wheel: tempoWheel },
@@ -1977,13 +1968,18 @@ export class PracticeScene extends PixelScene {
     ];
   }
 
-  /** The mode cell's choices: the four ways to play in the order the button cycles them, and in Tempo mode the auto restart (core_01.AC11), lit while on. */
-  private modeChoices(): MenuItem[] {
+  /**
+   * The mode cell's choices: the four ways to play in the order the button cycles them, and in Tempo mode the auto restart
+   * (core_01.AC11), lit while on; on a two-hand piece a second row of the hands, left alone, both, right alone (ft_0_15 rule 6).
+   */
+  private modeChoices(): (MenuItem | null)[] {
     const play = contextOf(this).profiles.playSettings;
     const now = playChoiceOf(play);
     const choices: MenuItem[] = PLAY_CHOICES.map((choice) => ({ label: t(MODE_LABEL[choice]), icon: TOOL_ICONS[choice], tooltip: modeTooltip(choice), active: choice === now, onPick: () => this.setMode(choice) }));
     if (play.mode === 'tempo') choices.push({ label: t('practice.autoReset'), icon: TOOL_ICONS.autoReset, active: play.autoReset === true, onPick: () => this.toggleAutoReset() });
-    return choices;
+    if (!this.handOffered) return choices;
+    // the hands on a row of their own, under the middle of the modes' row (a row is MODE_COLUMNS wide)
+    return [...choices, ...Array<null>(MODE_COLUMNS - choices.length).fill(null), null, ...this.handChoices(), null];
   }
 
   /**
