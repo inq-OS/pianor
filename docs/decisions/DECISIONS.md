@@ -218,4 +218,6 @@ An entry says only what holds now (d151): a later decision that changes one rewr
 | [d349](workflow.md#d349) | A new musical element, or a change to how notes are judged or drawn, is checked by simulated players over the likely ways of playing it right before it merges | ft_0_08 |
 | [d350](game.md#d350) | The piece book is taller than the screen and has no strip: its pages run off the screen's foot, and its order, all pieces and songs are one bookmark that draws out to the right | ft_1_12, ft_1_36 |
 | [d351](game.md#d351) | Every character's challenge has something unique to that character, a signature move, and it is built from the game's own trainers and curriculum | ft_1_21, ft_1_22 |
+| [d352](game.md#d352) | Each character, or family of characters, stands for one musical concept, and its level is a gradual rise of that concept | ft_1_21, ft_1_22 |
+| [d353](game.md#d353) | The world grows through who arrives and what they ask, never through new painted places | ft_1_18, ft_1_21, ft_1_22 |
 <!-- /docs:index -->
