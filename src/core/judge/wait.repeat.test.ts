@@ -1,8 +1,11 @@
-// Covers ft_0_08.AC4: a repeated note played before the other hand's key of its step came in.
+// Covers ft_0_08.AC4: a repeated note played before the other hand's key of its step came in, a key sent twice, and a
+// key written for both hands at once.
 import { describe, expect, it } from 'vitest';
 import { chartWith } from '../../../tests/helpers/charts';
 import type { JudgeEvent, NoteJudged } from './types';
-import { CARRY_REPEAT_AFTER_MS, WaitMode } from './wait';
+import { Transport } from '../transport';
+import { TempoMode } from './tempo';
+import { DOUBLE_PRESS_MS, WaitMode } from './wait';
 
 // RH: B4 B4 G4(8th) G4(8th) F4; LH: C3 half, E3 quarter under the first eighth
 const chart = chartWith([
@@ -29,7 +32,7 @@ describe('Wait mode: a repeated note before the other hand', () => {
   });
 
   it('ft_0_08.AC4 a key sent twice within a moment is still one press', () => {
-    const verdicts = play([[71, 0], [48, 10], [71, 500], [67, 1000], [67, 1000 + CARRY_REPEAT_AFTER_MS - 1], [52, 1100], [67, 1300], [65, 1500]]);
+    const verdicts = play([[71, 0], [48, 10], [71, 500], [67, 1000], [67, 1000 + DOUBLE_PRESS_MS - 1], [52, 1100], [67, 1300], [65, 1500]]);
     expect(verdicts.every((v) => v.verdict === 'correct')).toBe(true);
     expect(verdicts.map((v) => v.midi)).toEqual([71, 48, 71, 67, 52, 67, 65]);
   });
@@ -40,5 +43,27 @@ describe('Wait mode: a repeated note before the other hand', () => {
     expect(kept.map((v) => v.verdict)).toEqual(Array(7).fill('correct'));
     const notKept = play([[48, 0], [48, 300], [71, 350], [71, 500], [67, 1000], [52, 1010], [67, 1200], [65, 1500]]);
     expect(notKept.map((v) => v.verdict)).toEqual(Array(7).fill('correct'));
+  });
+});
+
+describe('one key, one press', () => {
+  it('ft_0_08.AC4 a key sent twice within a moment is one press, also when the next note is another key', () => {
+    // B4 bounced: before, the second press was judged a wrong key for B4's next step
+    const verdicts = play([[71, 0], [48, 10], [71, 20], [71, 500], [67, 1000], [52, 1010], [67, 1200], [65, 1500]]);
+    expect(verdicts.map((v) => v.verdict)).toEqual(Array(7).fill('correct'));
+  });
+
+  it('ft_0_08.AC4 a key written for both hands at once needs one press, in Wait and Tempo mode', () => {
+    const unison = chartWith([{ tick: 0, dur: 480, midi: 65 }, { tick: 0, dur: 480, midi: 65, track: 'lh' }, { tick: 480, dur: 480, midi: 67 }]);
+    const wait = new WaitMode(unison);
+    const waited = [...wait.handle({ kind: 'on', midi: 65, velocity: 80, timeMs: 0, source: 'test' }), ...wait.handle({ kind: 'on', midi: 67, velocity: 80, timeMs: 500, source: 'test' })];
+    expect(waited.some((e) => e.type === 'PieceCompleted')).toBe(true);
+    expect(wait.getState().done).toBe(true);
+    const transport = new Transport(unison, { tempoPercent: 100, countInBars: 0 });
+    transport.start(0);
+    const tempo = new TempoMode(unison, transport, { gradeHold: false });
+    const timed = [...tempo.handle({ kind: 'on', midi: 65, velocity: 80, timeMs: 0, source: 'test' }), ...tempo.handle({ kind: 'on', midi: 67, velocity: 80, timeMs: transport.timeOfTick(480)!, source: 'test' }), ...tempo.advance(1e9)];
+    expect(timed.filter((e) => e.type === 'NoteMissed')).toEqual([]);
+    expect(timed.some((e) => e.type === 'PieceCompleted')).toBe(true);
   });
 });

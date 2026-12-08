@@ -129,8 +129,9 @@ describe('WaitMode: cursor and wrong notes', () => {
 
   it('mashing wrong keys never drops accuracy below the first-try count', () => {
     const mode = new WaitMode(chart);
-    for (let i = 0; i < 50; i++) mode.handle(on(90, i));
-    const events = [...mode.handle(on(60, 100)), ...drive(mode, chart.notes.slice(1).map((n) => on(n.midi, 200 + n.tick)))];
+    // presses 100 ms apart: sooner, the same key is one press sent twice (DOUBLE_PRESS_MS)
+    for (let i = 0; i < 50; i++) mode.handle(on(90, i * 100));
+    const events = [...mode.handle(on(60, 5000)), ...drive(mode, chart.notes.slice(1).map((n) => on(n.midi, 6000 + n.tick * 100)))];
     const result = piece(events)!.result;
     expect(result.mistakes).toBe(50);
     expect(result.firstTryCorrect).toBe(10);
@@ -297,7 +298,7 @@ describe('WaitMode: hints are recorded for the reward', () => {
     mode.setHints({ noteNames: true, fingers: true });
     const rest = drive(mode, chart.notes.slice(1, 5).map((n) => on(n.midi, 100 * n.tick)));
     mode.setHints({ noteNames: false, fingers: false });
-    const events = [...first, ...rest, ...drive(mode, chart.notes.slice(5).map((n) => on(n.midi, 100000 + n.tick)))];
+    const events = [...first, ...rest, ...drive(mode, chart.notes.slice(5).map((n) => on(n.midi, 1_000_000 + 100 * n.tick)))];
     expect(piece(events)!.result.hints).toEqual({ noteNames: 5, fingers: 4 });
   });
 });
@@ -318,9 +319,9 @@ describe('WaitMode: invariants (property)', () => {
           for (const [key, isOn] of noise.filter((_, k) => k % midis.length === i)) {
             // Noise must not accidentally be the awaited key, or it would be a correct press.
             if (key === midi) continue;
-            events.push(...mode.handle(isOn ? on(key, t++) : off(key, t++)));
+            events.push(...mode.handle(isOn ? on(key, (t += 100)) : off(key, (t += 100))));
           }
-          events.push(...mode.handle(on(midi, t++)));
+          events.push(...mode.handle(on(midi, (t += 100))));
         }
         expect(mode.getState().done).toBe(true);
         expect(piece(events)).toBeDefined();
@@ -345,7 +346,7 @@ describe('WaitMode: invariants (property)', () => {
     fc.assert(
       fc.property(melody, fc.array(fc.integer({ min: 40, max: 90 }), { maxLength: 60 }), (midis, presses) => {
         const mode = new WaitMode(chartFor(midis));
-        const events = drive(mode, [...presses.map((m, i) => on(m, i)), ...midis.map((m, i) => on(m, 1000 + i))]);
+        const events = drive(mode, [...presses.map((m, i) => on(m, i * 100)), ...midis.map((m, i) => on(m, 100_000 + i * 100))]);
         const result = piece(events)!.result;
         expect(result.notes).toBe(midis.length);
         expect(result.firstTryCorrect).toBeLessThanOrEqual(result.notes);

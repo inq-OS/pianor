@@ -16,16 +16,28 @@ Index: [FEATURES.md](FEATURES.md).
 
 On the staff a note right at the first try turns green; one right only after a wrong key in its step stays orange (the mistimed orange of Tempo mode), so a pass with misses never looks perfect (AX-2.1). The judge marks it in `PlayState.retried`; `StaffView` draws `theme.retried`. A tied note goes with the note it is tied from: right when that key was pressed, missed when a wrong key ended the step first (`moveOnWrong`).
 
-A key the open step already has, pressed again while another key of the step (often the other hand's) is still awaited, is
-no mistake. When the next step has that key and the repeat came at least `CARRY_REPEAT_AFTER_MS` after the first press, it is
-kept and judged as the next step's note, at its own time, once the open step is played: a repeated note played before the other
-hand came in still counts. A repeat sooner than that is a key sent twice and stays ignored. `AX-3 provisional:` the 80 ms;
-TODO(R2): settle it on logged passes (ft_Y_27 rule 8).
+One key, one press. A press of a key sooner than `DOUBLE_PRESS_MS` (80 ms) after its last press is that press sent twice
+(a bounce, a light second touch) and is ignored, in Wait and Tempo mode. A key written in two voices or hands at once is
+pressed once (`PlayStep.unisons`). A key the open step already has, pressed again later while another key of the step (often
+the other hand's) is still awaited, is no mistake: when the next step has that key it is kept and judged as the next step's
+note at its own time, once the open step is played, so a repeated note played before the other hand came in still counts.
+`AX-3 provisional:` the 80 ms; TODO(R2): settle it on logged passes (ft_Y_27 rule 8).
+
+An ornament sign played as written (d306) is never wrong: its keys stay open after its note until a right key outside them,
+so the return to the main note after a neighbour that is also the next note is ignored (`openOrnament`); in Tempo mode a
+sign begun on its neighbour key (a turn) in its note's window plays that note.
+
+Every bundled piece is played right by a simulated person (`tests/helpers/humanPlay.ts`: hands up to 60 ms apart, uneven
+presses, legato, rolled chords, keys sent twice; in Tempo mode at the written tempo hands within 30 ms) and must be judged
+right in Wait mode and both Tempo clocks (AC5); each musical element has its own small charts in
+`src/core/judge/elements.*.test.ts` (d349). A new piece is covered by being in `content/pieces/`.
 
 ## Acceptance criteria
 
 - **ft_0_08.AC1** Deterministic unit, property and replay tests with scripted and recorded event sequences, including chords in any press order, repeated notes, wrong-then-right, and note-off handling.
 - **ft_0_08.AC2** A second dummy `PlayMode` in tests proves the interface is not Wait-specific.
 - **ft_0_08.AC4** A repeated note pressed before the other hand's key of its step came in counts for the next step at its own
-  time; a key sent twice within 80 ms is one press; a repeat is kept only for a next step that has its key.
+  time; a key sent twice within 80 ms is one press; a repeat is kept only for a next step that has its key; a key written for both hands at once needs one press.
+- **ft_0_08.AC5** Every bundled piece played right by the simulated person is judged with no wrong or missed note and
+  completes, in Wait mode and in Tempo mode with either clock.
 - **ft_0_08.AC3** The judge has no import of any UI or io code (enforced by the lint boundary for `src/core`).

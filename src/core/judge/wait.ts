@@ -4,7 +4,7 @@ import { classifyWrongNote } from './classify';
 import { ResultTracker } from './results';
 import { buildSteps, stepGraces, stepOrnaments } from './steps';
 import {
-  JUDGE_EVENT_VERSION, type Hints, type JudgeEvent, type NoteEvent, type NoteJudged, type NoteProgress, type PlayMode, type PlayState,
+  EXACT_SOURCES, JUDGE_EVENT_VERSION, type Hints, type JudgeEvent, type NoteEvent, type NoteJudged, type NoteProgress, type PlayMode, type PlayState,
 } from './types';
 import { playStateOf } from './playState';
 
@@ -22,11 +22,22 @@ export interface WaitModeOptions {
 export const DEFAULT_TOGETHER_WINDOW_MS = 300;
 
 /**
- * A repeat of a key the open step already has, pressed at least this long after it, is kept for the next step when that
- * step has the same key (ft_0_08, Rules): one hand plays a repeated note before the other hand's key of the step
- * came in. A repeat sooner than this is a key sent twice and is ignored. AX-3 provisional: TODO(R2) in ft_0_08.
+ * A press of a key sooner than this after its last press is the same press sent twice (a bounce, a light second touch) and
+ * is ignored (ft_0_08, Rules). A repeat of a key the open step already has, pressed this long after it or later, is kept for
+ * the next step when that step has the same key: one hand plays a repeated note before the other hand's key of the step
+ * came in. AX-3 provisional: TODO(R2) in ft_0_08.
  */
-export const CARRY_REPEAT_AFTER_MS = 80;
+export const DOUBLE_PRESS_MS = 80;
+
+/**
+ * The keys of an ornament sign stay open after its note, so a sign played as written (main, neighbour, main) is never wrong
+ * when its neighbour is also the next note (d306): a right key of an ornamented step opens its keys, a right key outside the
+ * open keys closes them.
+ */
+export function openOrnament(open: ReadonlySet<number>, stepKeys: ReadonlySet<number>, midi: number): ReadonlySet<number> {
+  if (stepKeys.size > 0) return stepKeys;
+  return open.has(midi) ? open : new Set();
+}
 
 /**
  * Wait mode: the cursor stays on the current note (or chord) until the right keys are pressed.
@@ -66,7 +77,11 @@ export class WaitMode implements PlayMode {
   private lastJudged: NoteJudged | null = null;
   /** When each key of the open step was pressed right, for telling a key sent twice from a repeated note. */
   private pressedAt = new Map<number, number>();
-  /** A repeat kept for the next step (`CARRY_REPEAT_AFTER_MS`), judged there once the open step is played. */
+  /** When each key was last pressed, for a key sent twice. */
+  private readonly lastOn = new Map<number, number>();
+  /** The keys of the last ornament sign played, open until a right key outside them (d306): its return to the main note may come after its neighbour moved the cursor on. */
+  private ornamentOpen: ReadonlySet<number> = new Set();
+  /** A repeat kept for the next step (`DOUBLE_PRESS_MS`), judged there once the open step is played. */
   private carried: NoteEvent | null = null;
 
   constructor(private readonly chart: Chart, options: WaitModeOptions = {}) {
@@ -92,6 +107,15 @@ export class WaitMode implements PlayMode {
       return [];
     }
     this.held.add(event.midi);
+    // the same key again within a moment is one press sent twice: never a second note, never a wrong one
+    const before = this.lastOn.get(event.midi);
+    this.lastOn.set(event.midi, event.timeMs);
+    if (before !== undefined && event.timeMs - before < DOUBLE_PRESS_MS && !EXACT_SOURCES.has(event.source)) return [];
+    return this.press(event);
+  }
+
+  /** A press that is a note: right, wrong, or nothing (a repeat, a grace, an ornament). */
+  private press(event: NoteEvent): JudgeEvent[] {
     const step = this.steps[this.stepIndex];
     if (!step) return [];
 
@@ -105,7 +129,7 @@ export class WaitMode implements PlayMode {
       if (step.noteIndices.some((i) => this.chart.notes[i]!.midi === event.midi)) {
         const next = this.steps[this.stepIndex + 1];
         const firstAt = this.pressedAt.get(event.midi);
-        if (next && firstAt !== undefined && event.timeMs - firstAt >= CARRY_REPEAT_AFTER_MS && next.noteIndices.some((i) => this.chart.notes[i]!.midi === event.midi)) {
+        if (next && firstAt !== undefined && event.timeMs - firstAt >= DOUBLE_PRESS_MS && next.noteIndices.some((i) => this.chart.notes[i]!.midi === event.midi)) {
           this.carried = event;
         }
         return [];
@@ -115,6 +139,7 @@ export class WaitMode implements PlayMode {
       // An ornament is played or not, as the student likes (d306): its notes before the main note, and after it until the next step starts.
       if (this.ornaments[step.index]!.has(event.midi)) return [];
       if (step.index > 0 && this.pressed.size === 0 && this.ornaments[step.index - 1]!.has(event.midi)) return [];
+      if (this.ornamentOpen.has(event.midi)) return [];
       const diagnosis = classifyWrongNote(event.midi, awaiting.map((i) => this.chart.notes[i]!.midi));
       this.wrongsInStep++;
       this.tracker.recordMistake(step.index);
@@ -124,6 +149,7 @@ export class WaitMode implements PlayMode {
       for (const i of awaiting) this.progress[i] = 'missed';
       // a tied note goes with the note it is tied from: right when that key was pressed, missed when not
       for (const root of step.noteIndices) for (const tied of tieChain(this.links, root)) this.progress[tied] = this.progress[root]!;
+      for (const { index, root } of step.unisons) this.progress[index] = this.progress[root]!;
       return [judged, ...this.finishStep(step, event.timeMs)];
     }
 
@@ -139,6 +165,7 @@ export class WaitMode implements PlayMode {
     this.stepLastPressMs = event.timeMs;
     this.pressed.add(match);
     this.pressedAt.set(event.midi, event.timeMs);
+    this.ornamentOpen = openOrnament(this.ornamentOpen, this.ornaments[step.index]!, event.midi);
     this.progress[match] = 'correct';
     this.retried[match] = !firstTry;
     this.tracker.recordCorrect(step.index, firstTry, intervalErrorMs, this.hints);
@@ -149,7 +176,7 @@ export class WaitMode implements PlayMode {
     const events: JudgeEvent[] = [judged];
 
     if (this.pressed.size === step.noteIndices.length) {
-      for (const tied of step.tiedNoteIndices) {
+      for (const tied of [...step.tiedNoteIndices, ...step.unisons.map((u) => u.index)]) {
         this.progress[tied] = 'correct';
         this.retried[tied] = this.wrongsInStep > 0;
       }
@@ -160,7 +187,7 @@ export class WaitMode implements PlayMode {
       // a repeat kept for the next step: judged there, at the time it was pressed
       const carried = this.carried;
       events.push(...this.finishStep(step, event.timeMs));
-      if (carried) events.push(...this.handle(carried));
+      if (carried) events.push(...this.press(carried));
     }
     return events;
   }

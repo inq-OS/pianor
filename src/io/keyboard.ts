@@ -16,6 +16,12 @@ export interface KeyboardStatus {
 /** The `source` of the events from a real MIDI keyboard (`WebMidiKeyboard`); the monitor leaves them silent by default. */
 export const MIDI_SOURCE = 'midi';
 
+/**
+ * The `source` of the events from the virtual EZ-220 (tests, demos, the virtual player): MIDI like the real one, but pressed
+ * by a machine, so a key pressed again at once is meant (`VIRTUAL_SOURCE` in the judge, ft_0_08).
+ */
+export { VIRTUAL_SOURCE } from '../core/judge/types';
+
 /** A source of key events. Emits `NoteEvent`s only: never a Web MIDI object, never a DOM event. */
 export interface KeyboardInput {
   readonly id: string;
