@@ -9,6 +9,11 @@ export interface PlayStep {
   noteIndices: number[];
   /** Notes tied from these, which need no new press and finish with the step. */
   tiedNoteIndices: number[];
+  /**
+   * Notes of the same key as a note of `noteIndices` (`root`), written in two voices or hands at once: one key, one press. They
+   * need no press of their own and go with their root.
+   */
+  unisons: { index: number; root: number }[];
   /** Which hands play in this step, from the tracks' `hand`. A step with both RH and LH is a two-hand step. */
   hands: ('RH' | 'LH')[];
 }
@@ -29,12 +34,20 @@ export function buildSteps(chart: Chart): PlayStep[] {
 
   return [...byTick.entries()]
     .sort(([a], [b]) => a - b)
-    .map(([tick, noteIndices], index) => {
+    .map(([tick, written], index) => {
+      // one key pressed once, however many voices write it (a unison of the two hands)
+      const noteIndices: number[] = [];
+      const unisons: { index: number; root: number }[] = [];
+      for (const i of written) {
+        const root = noteIndices.find((r) => chart.notes[r]!.midi === chart.notes[i]!.midi);
+        if (root === undefined) noteIndices.push(i);
+        else unisons.push({ index: i, root });
+      }
       const tied = noteIndices.flatMap((root) => tieChain(links, root));
       const hands = (['RH', 'LH'] as const).filter((hand) =>
-        noteIndices.some((i) => chart.tracks.find((t) => t.id === chart.notes[i]!.track)?.hand === hand),
+        written.some((i) => chart.tracks.find((t) => t.id === chart.notes[i]!.track)?.hand === hand),
       );
-      return { index, tick, bar: chart.notes[noteIndices[0]!]!.bar, noteIndices, tiedNoteIndices: tied, hands };
+      return { index, tick, bar: chart.notes[noteIndices[0]!]!.bar, noteIndices, tiedNoteIndices: tied, unisons, hands };
     });
 }
 

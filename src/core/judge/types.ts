@@ -25,6 +25,15 @@ export interface NoteEvent {
   source: string;
 }
 
+/** The `source` of key events pressed by a machine (the virtual EZ-220). */
+export const VIRTUAL_SOURCE = 'virtual';
+
+/**
+ * Sources that never send a key twice (ft_0_08): the virtual EZ-220 and the computer's own keys and screen (the browser
+ * filters their bounce and key repeat). A key pressed again at once on them is meant; on a MIDI keyboard it is one press.
+ */
+export const EXACT_SOURCES: ReadonlySet<string> = new Set([VIRTUAL_SOURCE, 'qwerty', 'on-screen']);
+
 export interface Hints {
   noteNames: boolean;
   fingers: boolean;
