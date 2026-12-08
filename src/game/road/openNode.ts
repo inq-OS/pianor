@@ -32,6 +32,9 @@ export function openRoadNode(scene: Phaser.Scene, node: Pick<RoadNode, 'kind' | 
       if (plan === undefined) startScene(scene, 'lessonBook', undefined);
       else void openReview(scene, plan, node.id, back);
       return true;
+    case 'helper':
+      // TODO(R2): ft_1_55 slice 2 opens the helper's bars in practice
+      return false;
     case 'milestone':
     case 'group':
       return false;
