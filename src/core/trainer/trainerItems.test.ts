@@ -25,7 +25,7 @@ describe('ear and scale items (ft_1_51.AC10)', () => {
   });
 
   it('ft_1_51.AC10: intervals are named short, with their way', () => {
-    expect([intervalLabel(7), intervalLabel(-3), intervalLabel(12), intervalLabel(14)]).toEqual(['+P5', '-m3', '+P8', '+P8+M2']);
+    expect([intervalLabel(7), intervalLabel(-3), intervalLabel(12), intervalLabel(14), intervalLabel(24), intervalLabel(-27)]).toEqual(['+P5', '-m3', '+P8', '+P8+M2', '+P8+P8', '-P8+P8+m3']);
   });
 
   it('ft_1_51.AC10: a scale or triad is its key, mode, shape and hand, and back', () => {

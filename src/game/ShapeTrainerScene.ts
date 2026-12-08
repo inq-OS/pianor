@@ -310,8 +310,9 @@ export class ShapeTrainerScene extends PixelScene {
   private startDrill(): void {
     if (this.drillPending) return;
     this.drillPending = true;
-    void this.keepAsked().then(() => this.readBook()).then(() => {
+    void this.keepAsked().then(() => this.readBook()).finally(() => {
       this.drillPending = false;
+    }).then(() => {
       if (!this.scene.isActive() || !this.book) return;
       const queue = createQueue(this.book, 'shape', new Date().toISOString(), dayOf);
       if (queue.queue.length === 0) return;

@@ -44,12 +44,15 @@ export function earNotesOf(item: string, keys: readonly number[], seed: string):
 
 const INTERVAL_NAMES = ['P1', 'm2', 'M2', 'm3', 'M3', 'P4', 'TT', 'P5', 'm6', 'M6', 'm7', 'M7', 'P8'] as const;
 
-/** An interval's short name with its way, + up and - down (the fonts have no arrows): `+P5`, `-m3`; past an octave, the octave and the rest (`+P8+M2`). */
+/** An interval's short name with its way, + up and - down (the fonts have no arrows): `+P5`, `-m3`; past an octave, the octaves and the rest (`+P8+M2`, `+P8+P8`). */
 export function intervalLabel(semitones: number): string {
   const way = semitones > 0 ? '+' : '-';
   const size = Math.abs(semitones);
   if (size <= 12) return `${way}${INTERVAL_NAMES[size]}`;
-  return `${way}P8+${INTERVAL_NAMES[size % 12] ?? ''}`;
+  // past an octave: the octaves, then what is left over (none when it is whole octaves)
+  const octaves = Array.from({ length: Math.floor(size / 12) }, () => 'P8');
+  const rest = size % 12;
+  return `${way}${[...octaves, ...(rest > 0 ? [INTERVAL_NAMES[rest]!] : [])].join('+')}`;
 }
 
 /** The item of a scale or triad of the scale trainer. */

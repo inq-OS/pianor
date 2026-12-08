@@ -266,8 +266,11 @@ export class EarTrainerScene extends PixelScene {
   private startDrill(): void {
     if (this.drillPending) return;
     this.drillPending = true;
-    void this.readBook().then(() => {
+    // the question left for the drill is the step's: what it holds is kept as such, and later presses are no one's
+    this.asked.hide();
+    void this.keepAsked(false).then(() => this.readBook()).finally(() => {
       this.drillPending = false;
+    }).then(() => {
       if (!this.scene.isActive() || !this.book) return;
       const queue = createQueue(this.book, 'ear', new Date().toISOString(), dayOf);
       if (queue.queue.length === 0) return;
