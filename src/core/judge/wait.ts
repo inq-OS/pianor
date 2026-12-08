@@ -22,11 +22,12 @@ export interface WaitModeOptions {
 export const DEFAULT_TOGETHER_WINDOW_MS = 300;
 
 /**
- * A repeat of a key the open step already has, pressed at least this long after it, is kept for the next step when that
- * step has the same key (ft_0_08, Rules): one hand plays a repeated note before the other hand's key of the step
- * came in. A repeat sooner than this is a key sent twice and is ignored. AX-3 provisional: TODO(R2) in ft_0_08.
+ * A press of a key sooner than this after its last press is the same press sent twice (a bounce, a light second touch) and
+ * is ignored (ft_0_08, Rules). A repeat of a key the open step already has, pressed this long after it or later, is kept for
+ * the next step when that step has the same key: one hand plays a repeated note before the other hand's key of the step
+ * came in. AX-3 provisional: TODO(R2) in ft_0_08.
  */
-export const CARRY_REPEAT_AFTER_MS = 80;
+export const DOUBLE_PRESS_MS = 80;
 
 /**
  * Wait mode: the cursor stays on the current note (or chord) until the right keys are pressed.
@@ -66,7 +67,9 @@ export class WaitMode implements PlayMode {
   private lastJudged: NoteJudged | null = null;
   /** When each key of the open step was pressed right, for telling a key sent twice from a repeated note. */
   private pressedAt = new Map<number, number>();
-  /** A repeat kept for the next step (`CARRY_REPEAT_AFTER_MS`), judged there once the open step is played. */
+  /** When each key was last pressed, for a key sent twice. */
+  private readonly lastOn = new Map<number, number>();
+  /** A repeat kept for the next step (`DOUBLE_PRESS_MS`), judged there once the open step is played. */
   private carried: NoteEvent | null = null;
 
   constructor(private readonly chart: Chart, options: WaitModeOptions = {}) {
@@ -92,6 +95,15 @@ export class WaitMode implements PlayMode {
       return [];
     }
     this.held.add(event.midi);
+    // the same key again within a moment is one press sent twice: never a second note, never a wrong one
+    const before = this.lastOn.get(event.midi);
+    this.lastOn.set(event.midi, event.timeMs);
+    if (before !== undefined && event.timeMs - before < DOUBLE_PRESS_MS) return [];
+    return this.press(event);
+  }
+
+  /** A press that is a note: right, wrong, or nothing (a repeat, a grace, an ornament). */
+  private press(event: NoteEvent): JudgeEvent[] {
     const step = this.steps[this.stepIndex];
     if (!step) return [];
 
@@ -105,7 +117,7 @@ export class WaitMode implements PlayMode {
       if (step.noteIndices.some((i) => this.chart.notes[i]!.midi === event.midi)) {
         const next = this.steps[this.stepIndex + 1];
         const firstAt = this.pressedAt.get(event.midi);
-        if (next && firstAt !== undefined && event.timeMs - firstAt >= CARRY_REPEAT_AFTER_MS && next.noteIndices.some((i) => this.chart.notes[i]!.midi === event.midi)) {
+        if (next && firstAt !== undefined && event.timeMs - firstAt >= DOUBLE_PRESS_MS && next.noteIndices.some((i) => this.chart.notes[i]!.midi === event.midi)) {
           this.carried = event;
         }
         return [];
@@ -124,6 +136,7 @@ export class WaitMode implements PlayMode {
       for (const i of awaiting) this.progress[i] = 'missed';
       // a tied note goes with the note it is tied from: right when that key was pressed, missed when not
       for (const root of step.noteIndices) for (const tied of tieChain(this.links, root)) this.progress[tied] = this.progress[root]!;
+      for (const { index, root } of step.unisons) this.progress[index] = this.progress[root]!;
       return [judged, ...this.finishStep(step, event.timeMs)];
     }
 
@@ -149,7 +162,7 @@ export class WaitMode implements PlayMode {
     const events: JudgeEvent[] = [judged];
 
     if (this.pressed.size === step.noteIndices.length) {
-      for (const tied of step.tiedNoteIndices) {
+      for (const tied of [...step.tiedNoteIndices, ...step.unisons.map((u) => u.index)]) {
         this.progress[tied] = 'correct';
         this.retried[tied] = this.wrongsInStep > 0;
       }
@@ -160,7 +173,7 @@ export class WaitMode implements PlayMode {
       // a repeat kept for the next step: judged there, at the time it was pressed
       const carried = this.carried;
       events.push(...this.finishStep(step, event.timeMs));
-      if (carried) events.push(...this.handle(carried));
+      if (carried) events.push(...this.press(carried));
     }
     return events;
   }

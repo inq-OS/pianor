@@ -4,7 +4,7 @@ import { classifyWrongNote } from './classify';
 import { ResultTracker } from './results';
 import { buildSteps, stepGraces, stepOrnaments, type PlayStep } from './steps';
 import { DEFAULT_HOLD_RULES, DEFAULT_TEMPO_WINDOWS, GRACE_EARLY_MS, followRate, fullHoldMs, holdAgainst, timingOf, type FollowRules, type HoldRules, type TempoWindows } from './timing';
-import { DEFAULT_TOGETHER_WINDOW_MS } from './wait';
+import { DEFAULT_TOGETHER_WINDOW_MS, DOUBLE_PRESS_MS } from './wait';
 import {
   JUDGE_EVENT_VERSION, type Hints, type JudgeEvent, type NoteEvent, type NoteJudged, type NoteMissed, type NoteProgress, type NoteTiming,
   type PlayMode, type PlayState,
@@ -43,6 +43,9 @@ export interface TempoModeOptions {
 
 /** How Tempo mode starts: any key starts the count-in, or the first note itself starts the piece (core_01.AC10). */
 export type TempoStart = 'anyKey' | 'firstNote';
+
+/** The source of the presses `startWith` hands back to `handle`: no key sent twice. */
+const START_REPLAY = 'first-step';
 
 /** A looped section decides its last holds this long (ms) before the next lap's first window opens. */
 const LOOP_WRAP_SLACK_MS = 50;
@@ -122,6 +125,8 @@ export class TempoMode implements PlayMode {
   private wrongsInStep = 0;
   private missedInStep = 0;
   private lastJudged: NoteJudged | null = null;
+  /** When each key was last pressed, for a key sent twice (`DOUBLE_PRESS_MS`). */
+  private readonly lastOn = new Map<number, number>();
 
   constructor(private readonly chart: Chart, private readonly transport: Transport, options: TempoModeOptions = {}) {
     this.steps = buildSteps(chart);
@@ -267,6 +272,11 @@ export class TempoMode implements PlayMode {
   private finishStep(step: PlayStep, timeMs: number): JudgeEvent[] {
     // a tied note goes with the note it is tied from: right when that key was pressed, missed when not
     for (const root of step.noteIndices) for (const tied of tieChain(this.links, root)) this.progress[tied] = this.progress[root]!;
+    // a key written in two voices at once goes with its pressed note
+    for (const { index, root } of step.unisons) {
+      this.progress[index] = this.progress[root]!;
+      this.timings[index] = this.timings[root]!;
+    }
     if (step.hands.length === 2) {
       const spread = this.pressTimes.length > 0 ? Math.max(...this.pressTimes) - Math.min(...this.pressTimes) : 0;
       const together = this.wrongsInStep === 0 && this.missedInStep === 0 && spread <= this.togetherWindowMs;
@@ -290,6 +300,7 @@ export class TempoMode implements PlayMode {
       return open ? events.concat(this.decideHold(open, event.timeMs, false)) : events;
     }
     this.held.add(event.midi);
+    if (this.sentTwice(event)) return [];
     if (!this.transport.started) return this.startWith(event);
     const events = this.advance(event.timeMs);
     // a key pressed again with no note-off between (a lost one): its last note was held until now
@@ -353,6 +364,13 @@ export class TempoMode implements PlayMode {
     return events;
   }
 
+  /** The same key again within a moment is one press sent twice, as in Wait mode (ft_0_08). */
+  private sentTwice(event: NoteEvent): boolean {
+    const before = this.lastOn.get(event.midi);
+    this.lastOn.set(event.midi, event.timeMs);
+    return before !== undefined && event.timeMs - before < DOUBLE_PRESS_MS && event.source !== START_REPLAY;
+  }
+
   /**
    * A key press before the start. `anyKey`: it starts the count-in and is not a note. `firstNote`: once every key of the
    * first step is down, the clock starts with that step at this press, and each of its keys is judged as pressed now (they
@@ -368,7 +386,7 @@ export class TempoMode implements PlayMode {
     const keys = [...new Set(first.noteIndices.map((i) => this.chart.notes[i]!.midi))];
     if (!keys.every((midi) => this.held.has(midi))) return [];
     this.transport.startAtTick(first.tick, event.timeMs);
-    return keys.flatMap((midi) => this.handle({ ...event, kind: 'on', midi }));
+    return keys.flatMap((midi) => this.handle({ ...event, kind: 'on', midi, source: START_REPLAY }));
   }
 
   /**
