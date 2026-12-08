@@ -9,7 +9,7 @@ The game is a barrel: it holds only as much as its shortest stave (d153). Each a
 | Getting it to a player | ft_0_14, [release.md](../release.md) | low | the Windows zip never run on a real PC, so 0.1b is not released |
 | Pieces to play | content, core_08, core_09, ft_Y_04 | low | 35 pieces, all approved, but only 7 at levels 1 to 4; the other 28 are parts of two level 5 and 6 songs; the character songs (R3) not written |
 | Home and family | ft_1_07, ft_Y_17, ft_Y_18, ft_Y_19, ft_Y_20 | 58 | the teacher's phone not started (waits on the maintainer's test photo); errands from home not tried on a real phone or behind the Windows firewall; the bare piano |
-| Characters and challenges | ft_1_21, ft_1_22, ft_1_37 | 63 | one character tugs end to end; the phrase book, the other characters, the piece pick |
+| Characters and challenges | ft_1_21, ft_1_22, ft_1_37 | 63 | one character tugs end to end; the exchange that replaces the tug ([program-concepts.md](program-concepts.md)) planned, nothing built; the phrase book, the other characters |
 | The teacher and the curriculum | core_12, ft_1_26, ft_1_27, ft_1_34, core_14 to core_17, ft_1_43 to ft_1_47 | 64 | statistics, calendar and requests held; the teacher's figure; the curriculum programme ([program-curriculum.md](program-curriculum.md)) designed, nothing built |
 | Learning a new piece | ft_1_32, ft_1_36 | 65 | ft_1_32 slices 5 and 6; a song taught in levels; the songs' changes of tempo, key and meter inside a song |
 | The world of Keri | ft_1_17, ft_1_18, ft_1_19, ft_1_24, ft_1_25 | 72 | the walkers on the map held; the next places wait on the maintainer (d113); the close-ups (ft_1_38) planned |
