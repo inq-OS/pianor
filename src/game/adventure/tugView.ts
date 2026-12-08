@@ -15,6 +15,7 @@ import { strings, t, type StringKey } from '../../core/text/strings';
 import type { MetronomeSound, PianoSound, SongClock } from '../../io/audio';
 import type { KeyboardInput } from '../../io/keyboard';
 import { contextOf } from '../context';
+import { notesReadInto } from '../practice/notesRead';
 import { PracticeController } from '../practice/PracticeController';
 import { ChartPlayer } from '../preview/ChartPlayer';
 import { PixelImage } from '../ui/pixel/PixelObjects';
@@ -291,6 +292,7 @@ export class TugView {
     this.listeningTo = phrase;
     const reasons: string[] = [];
     let miss: Miss | undefined;
+    const notesRead = notesReadInto(this.scene);
     this.controller = new PracticeController(phrase, this.devices.keyboard, {
       onChange: () => undefined,
       onJudged: (event: NoteJudged) => {
@@ -304,6 +306,8 @@ export class TugView {
       onEvents: (events) => {
         const log = (this.scene.registry as Phaser.Data.DataManager | undefined) ? contextOf(this.scene)?.timingLog : undefined;
         if (log) for (const event of events) log.judged(event);
+        // the notes read go to the player's note record (ft_1_51 rule 1)
+        notesRead(events);
       },
     }, undefined, mode);
     // Wait mode waits for the student for ever: after a while with no note, the student's token pulses (no line, d312)

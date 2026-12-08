@@ -247,6 +247,8 @@ export class FirstSightScene extends PixelScene {
       chart: this.passage.chart,
       keyboard: contextOf(this).keyboard,
       hints: { noteNames: false, fingers: false },
+      // the notes read go to the player's note record (ft_1_51 rule 1)
+      noteAnswers: (answers) => void contextOf(this).profiles.keepNoteAnswers(answers, false),
       tempo: { percent: 100, scoreView: 'colour', start: 'anyKey' },
       callbacks: {
         onJudged: (event, state) => this.session?.feedback(event, state),

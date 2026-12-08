@@ -1,0 +1,56 @@
+{
+  "schemaVersion": 1,
+  "evidence": [],
+  "summaries": {},
+  "medals": {},
+  "notes": {
+    "stats": {
+      "60": {
+        "asked": 12,
+        "missed": 1,
+        "times": [
+          900,
+          1100,
+          850
+        ],
+        "lates": [
+          0,
+          120,
+          40
+        ]
+      },
+      "65": {
+        "asked": 6,
+        "missed": 4,
+        "times": [
+          2600,
+          3100
+        ],
+        "lates": []
+      }
+    },
+    "drill": [
+      {
+        "midi": 65,
+        "fsrs": {
+          "due": "1999-03-02T10:00:00.000Z",
+          "stability": 2.3065,
+          "difficulty": 2.1181,
+          "reps": 1,
+          "lapses": 0,
+          "last": "1999-02-28T10:00:00.000Z"
+        }
+      },
+      {
+        "midi": 62,
+        "fsrs": {
+          "due": "1999-02-28T10:00:00.000Z",
+          "stability": 0,
+          "difficulty": 0,
+          "reps": 0,
+          "lapses": 0
+        }
+      }
+    ]
+  }
+}

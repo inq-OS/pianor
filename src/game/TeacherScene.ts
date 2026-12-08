@@ -259,6 +259,8 @@ export class TeacherScene extends PixelScene {
       { label: t('teacher.cards'), icon: TOOL_ICONS.orderBook, onClick: () => startScene(this, 'teacherCards', { player: this.player }) },
       // a radar of what the player can do, estimated from what the save counts (ft_1_47)
       { label: t('teacher.skills'), icon: TOOL_ICONS.learnGraph, onClick: () => startScene(this, 'teacherSkills', { player: this.player }) },
+      // the notes the player reads worst, from the trainer and played pieces, and their note drill (ft_1_51)
+      { label: t('teacher.notes'), icon: TOOL_ICONS.drill, onClick: () => startScene(this, 'teacherNotes', { player: this.player }) },
       // a snippet mission for this player, sent as a list of its own (ft_Y_21, d318)
       { label: t('teacher.snippet'), icon: TOOL_ICONS.section, onClick: () => startScene(this, 'teacherSnippet', { player: this.player }) },
       // the characters for this player: on, days, how often, piece, neediness; the wanderers sent (ft_1_37)

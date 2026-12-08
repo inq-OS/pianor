@@ -10,6 +10,7 @@ import { z } from 'zod';
 import type { Medal } from '../learn/progress';
 import { recallCardSchema, recallReviewSchema, type RecallCard, type RecallReview } from '../recall/cards';
 import { recallFitSchema, type RecallFit } from '../recall/fit';
+import { noteBookSchema, type NoteBook } from '../trainer/noteBook';
 import { EVIDENCE_SOURCES, evidenceSchema, marksPieceRetained, topicIdSchema, type Evidence, type EvidenceSource } from './evidence';
 import type { TopicId } from './topics';
 
@@ -48,6 +49,8 @@ export interface Knowledge {
   readonly reviews?: readonly RecallReview[];
   /** The player's initial stabilities fitted from the review log (core_15 slice 4); absent until the log holds enough reviews. */
   readonly recallFit?: RecallFit;
+  /** Each note's record in the note trainer and the note drill's cards (ft_1_51); absent before the first note is kept. */
+  readonly notes?: NoteBook;
   /** Each topic's highest rung reached, by topic; never lowered (core_14.AC4). Absent in a document from before the ladder. */
   readonly ladder?: Readonly<Record<TopicId, ReachedRung>>;
   /** Each skill axis's best value 0..100, by axis id; never lowered (core_14.AC5). Absent before the axes. */
@@ -81,6 +84,7 @@ export const knowledgeSchema = z.object({
   cards: z.array(recallCardSchema).exactOptional(),
   reviews: z.array(recallReviewSchema).exactOptional(),
   recallFit: recallFitSchema.exactOptional(),
+  notes: noteBookSchema.exactOptional(),
   ladder: z.record(topicIdSchema, z.enum(['seen', 'practised', 'proficient', 'mastered'])).exactOptional(),
   skillBest: z.record(z.string().min(1), z.number().min(0).max(100)).exactOptional(),
   tests: z.record(z.string().min(1), z.number().min(0).max(1)).exactOptional(),
