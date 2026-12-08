@@ -206,6 +206,12 @@ describe('notes from played pieces (ft_1_51.AC1)', () => {
     expect(tally.take().map((a) => [a.midi, a.firstTry])).toEqual([[60, true], [64, true], [67, false]]);
   });
 
+  it('ft_1_51.AC1: a wrong press nearest another note of the step is not this note\'s miss', () => {
+    const tally = new PieceNoteTally();
+    for (const e of [wrong(0, 74, 72), right(0, 72, false), right(0, 48, false)]) tally.judged(e);
+    expect(tally.take().map((a) => [a.midi, a.firstTry])).toEqual([[72, false], [48, true]]);
+  });
+
   it('ft_1_51.AC1: a new pass asks every note again', () => {
     const tally = new PieceNoteTally();
     for (const e of [right(0, 60), right(1, 62), right(0, 60), right(1, 62)]) tally.judged(e);

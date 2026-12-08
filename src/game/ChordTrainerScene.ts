@@ -292,7 +292,7 @@ export class ChordTrainerScene extends PixelScene {
 
   /** The round is the chord drill's (ft_1_51 rule 5), not a step's. */
   private get drilling(): boolean {
-    return this.round?.drillLeft() !== null;
+    return (this.round?.drillLeft() ?? null) !== null;
   }
 
   private hasDrill(): boolean {

@@ -63,7 +63,8 @@ export function pieceChords(chart: Chart, steps: readonly PlayStep[], qualities:
 
 /**
  * The chords the student played in pieces (ft_1_51 rule 1), from the judge's events: each chord of a step is asked once a
- * pass; it is missed when a press meant for one of its keys was wrong, came after a wrong one or ran out; played through
+ * pass; it is missed when a press meant for one of its keys was wrong or one of its keys ran out (a wrong press meant for another
+ * part of the step is not its miss); played through
  * right at once it keeps how late its last key came (0 when on time or early). A chord read off its notes' shown names is
  * not kept, and one left halfway with no miss is not kept either. Never saved.
  */
@@ -96,7 +97,9 @@ export class PieceChordTally {
         entry = { item: chord.item, left: new Set(chord.midis), missed: false, late: null };
         this.open.set(key, entry);
       }
-      if (event.type === 'NoteJudged' && event.verdict === 'correct' && event.firstTry) {
+      // the judge's firstTry is the whole step's: a wrong press meant for another part does not blame this chord, so only a
+      // wrong press nearest one of its own keys (or one of them running out) is its miss
+      if (event.type === 'NoteJudged' && event.verdict === 'correct') {
         entry.left.delete(midi);
         if (event.intervalErrorMs !== null) entry.late = Math.max(entry.late ?? 0, Math.round(event.intervalErrorMs), 0);
       } else {

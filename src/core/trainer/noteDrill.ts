@@ -91,7 +91,9 @@ export class PieceNoteTally {
     const key = `${event.stepIndex}:${midi}`;
     if (this.seen.has(key)) return;
     this.seen.add(key);
-    if (event.type === 'NoteJudged' && event.verdict === 'correct' && event.firstTry) {
+    // the judge's firstTry is the whole step's: a wrong press was already this note's miss when it was nearest this note,
+    // and another note's when not, so a right press here is right
+    if (event.type === 'NoteJudged' && event.verdict === 'correct') {
       const late = event.intervalErrorMs;
       this.answers.push(late === null ? { midi, firstTry: true } : { midi, firstTry: true, lateMs: Math.max(0, Math.round(late)) });
     } else this.answers.push({ midi, firstTry: false });

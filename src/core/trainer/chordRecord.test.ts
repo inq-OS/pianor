@@ -78,6 +78,15 @@ describe('chords from played pieces (ft_1_51.AC8)', () => {
     expect(named.take()).toEqual([]);
   });
 
+  it('ft_1_51.AC8: a wrong press meant for the other hand\'s note is not the chord\'s miss', () => {
+    const tally = new PieceChordTally(new Map([[0, [{ item: 'chord:C-major', midis: [48, 52, 55] }]]]));
+    const hints = { noteNames: false, fingers: false };
+    const wrong: JudgeEvent = { type: 'NoteJudged', v: 2, timeMs: 0, verdict: 'wrong', midi: 74, expectedMidi: 72, reason: 'wrong-letter', direction: 'higher', stepIndex: 0, bar: 1, hints };
+    const right = (midi: number): JudgeEvent => ({ type: 'NoteJudged', v: 2, timeMs: 0, verdict: 'correct', midi, noteIndex: 0, stepIndex: 0, bar: 1, firstTry: false, intervalErrorMs: null, hints });
+    for (const e of [wrong, right(72), right(48), right(52), right(55)]) tally.judged(e);
+    expect(tally.take()).toEqual([{ item: 'chord:C-major', firstTry: true }]);
+  });
+
   it('ft_1_51.AC8: a chord is asked once a pass and again in the next', () => {
     const chart = chartOf('[CEG] c z2 |]');
     const tally = new PieceChordTally(pieceChords(chart, buildSteps(chart), content.qualities));
