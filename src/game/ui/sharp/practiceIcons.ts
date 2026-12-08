@@ -158,6 +158,8 @@ export const PRACTICE_ICON_SHAPES: Readonly<Record<string, () => SharpIcon>> = {
   ]),
   'tool.handRight': () => icon(10, 10, handRight()),
   'tool.handLeft': () => icon(10, 10, mirrored(10, handRight())),
+  // the left hand and the right side by side, each as big as one alone
+  'tool.handsPair': () => icon(20, 10, [...mirrored(10, handRight()), ...mirrored(20, mirrored(10, handRight()))]),
   // two small hands side by side
   'tool.handsBoth': () => icon(12, 4, [
     rect(1.2, 0.9, 3.8, 3.1, W, 1), line([pt(0.6, 0.6), pt(1.1, 2)], 0.9, W), line([pt(2.5, 0.5), pt(2.5, 1.5)], 0.9, W), line([pt(4, 0.5), pt(4, 1.5)], 0.9, W),

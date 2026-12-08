@@ -5,6 +5,7 @@ import { learnBeatLanes, learnLiveTempo, learnPaceClick, type LearnProgress, typ
 import { learnPace, paceClick, waveQuarterMs, type LearnPace } from '../core/learn/livePace';
 import type { PaceMark } from '../core/layout/beat';
 import type { LaneLook } from '../core/layout/beatLane';
+import { handsOf, oneHand, type Hand } from '../core/learn/plan';
 import { learnsOnOpen } from '../core/learn/route';
 import { baselinePercent } from '../core/learn/tempo';
 import { CHARACTER_PIECES } from './adventure/scenesData';
@@ -49,7 +50,7 @@ import { BAR_NUMBER_MODES, type BarNumberMode } from '../core/layout/barNumbers'
 import { FOLLOW_DEFAULT } from '../core/layout/staffSettings';
 import { BAR_BUTTON_HEIGHT, BAR_EDGE, BAR_GAP, BUBBLE_X, TITLE_X, TOP_BAR } from './ui/pixel/playBars';
 import { PixelScene, type MenuItem, type ToolbarItem } from './ui/pixel/PixelScene';
-import { TOOL_ICONS, valueIcon } from './ui/pixel/toolArt';
+import { TOOL_ICONS, valueIcon, type ToolIconId } from './ui/pixel/toolArt';
 import { LANE_ICONS } from './ui/pixel/laneArt';
 import { beatQuarters, msPerBeat } from '../core/chart/time';
 import { openOverlay, startScene, type OverlayOutcome } from './scenes';
@@ -99,6 +100,16 @@ const STATS_PANE = 40;
 /** The live tempo's two half-size lines in the strip at the foot (ft_1_32.AC17), this many rows apart. */
 const LIVE_TEMPO_LINE = 6;
 export const STATS_PANE_KEY = 'statsPane';
+
+/** The mode menu's columns: the four ways to play and the auto restart. */
+const MODE_COLUMNS = 5;
+
+/** The hand choices of the mode menu (ft_0_15 rule 6) as the hands lie on the keys: the left alone, both, the right alone. `AX-3 provisional:` the order. */
+const HAND_CHOICES = [
+  { hand: 'LH', icon: 'handLeft', tip: 'practice.handLeft' },
+  { hand: undefined, icon: 'handsPair', tip: 'practice.handsBoth' },
+  { hand: 'RH', icon: 'handRight', tip: 'practice.handRight' },
+] as const satisfies readonly { hand: Hand | undefined; icon: ToolIconId; tip: string }[];
 
 /** Typing a bar number: how long a number that could still grow waits before it is taken (Enter takes it at once). */
 const BAR_TYPING_MS = 1200;
@@ -195,6 +206,8 @@ export interface PracticeData {
   resumeAsked?: boolean;
   /** The staff alone on the screen (ft_0_09 rule 1): kept from one restart of this visit to the next, never saved. */
   focus?: boolean;
+  /** One hand in practice (ft_0_15 rule 6): the hand that plays, the other resting grey; absent: both. Kept through the restarts of this visit, never saved. */
+  hand?: Hand;
   /**
    * Practise bars `first` to `last` (0-based, inclusive) of the piece as a loop that earns no XP. `from`: started by a tap on
    * bar `first`, so it runs to the piece's end and carries a start mark instead of A and B.
@@ -508,6 +521,10 @@ export class PracticeScene extends PixelScene {
     this.chart = this.learn ? this.learn.chart
       : data.snippet ? snippetChart(this.fullChart, data.snippet.snippet)
       : data.section ? sliceChart(this.fullChart, data.section.first, data.section.last) : this.fullChart;
+    // one hand (ft_0_15 rule 6): the other hand rests grey on its own staff and is never awaited
+    const hands = oneHand(this.chart, this.handOffered ? data.hand : undefined);
+    this.chart = hands.chart;
+    this.handResting = hands.resting;
     // a new start is where this player last played the piece (100 when never, and for a piece that is not in the menu)
     const profiles = (contextOf(this)).profiles;
     // the following clock starts from the tempo the player's own learning runs measured, when there is one (core_01.AC13)
@@ -617,10 +634,43 @@ export class PracticeScene extends PixelScene {
     return this.asWritten || this.learn !== null;
   }
 
+  /** The other hand's tracks while one hand plays (ft_0_15 rule 6); none with both hands. */
+  private handResting: string[] = [];
+
+  /**
+   * Whether the hand choices are offered (ft_0_15 rule 6): a piece with notes for both hands, played freely; the check-up and
+   * the intro play as written, learning has its own hands apart, a snippet its teacher's hand.
+   */
+  private get handOffered(): boolean {
+    return !this.locked && this.startData.snippet === undefined && handsOf(this.fullChart).length === 2;
+  }
+
+  /** The hand that plays now: the one picked, when it plays alone. */
+  private get handNow(): Hand | undefined {
+    return this.handResting.length > 0 ? this.startData.hand : undefined;
+  }
+
+  /** Play from now on with `hand` alone, or both hands (undefined): the pass starts again from its first bar. */
+  private setHand(hand: Hand | undefined): void {
+    if (!this.handOffered || this.startData.hand === hand) return;
+    this.stopMetronome();
+    this.loopTimer?.remove();
+    const data: PracticeData = { ...this.startData, ...this.carry(), lap: 0 };
+    if (hand) data.hand = hand;
+    else delete data.hand;
+    this.scene.restart(data);
+  }
+
+  /** The hand choices, lit on the one that plays now. */
+  private handChoices(): MenuItem[] {
+    const now = this.startData.hand;
+    return HAND_CHOICES.map(({ hand, icon, tip }) => ({ label: t(tip), icon: TOOL_ICONS[icon], tooltip: t(tip), active: hand === now, onPick: () => this.setHand(hand) }));
+  }
+
   /** Tempo mode's options for the session: the percent, the score view, a section's loop and wrap, the hold grading and the start. */
   private tempoOptions(play: PlaySettings): NonNullable<PlaySessionOptions['tempo']> {
     return {
-      percent: this.percent, scoreView: play.scoreView, loop: this.startData.section !== undefined,
+      percent: this.percent, scoreView: play.scoreView, loop: this.startData.section !== undefined || this.handNow !== undefined,
       start: play.tempoStart ?? 'anyKey', ...(this.wrap ? { startAtMs: this.wrap.atMs } : {}), ...(followsPlayer(play) ? { follow: true } : {}),
     };
   }
@@ -1240,8 +1290,9 @@ export class PracticeScene extends PixelScene {
       // the score screen (ft_1_12.AC4) once a key was played; nothing played: straight back to the piece list
       const summary = summarizeFreePlay(this.session, contextOf(this).audio.clock.nowMs());
       const pending = this.pendingPass;
-      // a section gives no score screen either (core_03 rule 4): only a whole pass of the piece played before it does
-      const sectionOnly = isSection(this.chart) && this.passes.length === 0 && this.lastResult === null;
+      // a section gives no score screen either (core_03 rule 4), nor one hand alone (ft_0_15 rule 6): only a whole pass of
+      // the piece played before it does
+      const sectionOnly = (isSection(this.chart) || this.handNow !== undefined) && this.passes.length === 0 && this.lastResult === null;
       if ((!summary.played || sectionOnly) && !pending) {
         goBackFrom(this, this.startData.fromSong);
         return;
@@ -1331,7 +1382,8 @@ export class PracticeScene extends PixelScene {
    * wrong key writes none (as a lesson step left halfway).
    */
   private keepPlayEvidence(result: PieceResult): void {
-    if (this.preview || !playedToTheEnd(result) || result.hints.noteNames > 0) return;
+    // one hand alone read half of each bar: no evidence (ft_0_15 rule 6)
+    if (this.preview || !playedToTheEnd(result) || result.hints.noteNames > 0 || this.handNow !== undefined) return;
     const bars = this.playBars;
     this.playBars = [];
     void contextOf(this).profiles.addPlayEvidence(this.fullChart, bars).catch((error: unknown) => console.error('addPlayEvidence failed', error));
@@ -1472,9 +1524,10 @@ export class PracticeScene extends PixelScene {
       return;
     }
     const lap = (this.startData.lap ?? 0) + 1;
-    if (isSection(this.chart)) {
+    if (isSection(this.chart) || this.handNow !== undefined) {
       // A section is practice, not the piece: no XP and no score, also when it holds the last bar (ft_1_12.AC3); it wraps
-      // over to its first bar at once, on the beat, and the click keeps ticking
+      // over to its first bar at once, on the beat, and the click keeps ticking. One hand alone is practice too
+      // (ft_0_15 rule 6): only both hands play the piece. `AX-3 provisional:` no XP or score for one hand
       const now = contextOf(this).audio.clock.nowMs();
       const wrap = { atMs: Math.max(now, this.transport?.endMs ?? now) };
       this.wrapping = this.metronomeOn;
@@ -1489,7 +1542,8 @@ export class PracticeScene extends PixelScene {
       }
       const ramp = mission && progress
         ? { percent: snippetPractice(mission.snippet, progress, base).percent, laps: 0 }
-        : rampAfterLap(this.startData.ramp ?? DEFAULT_RAMP, base, this.percent, this.startData.rampLaps ?? 0, clean);
+        : this.startData.section ? rampAfterLap(this.startData.ramp ?? DEFAULT_RAMP, base, this.percent, this.startData.rampLaps ?? 0, clean)
+        : { percent: this.percent, laps: 0 };
       const log = this.startData.sectionLog ?? { laps: 0, clean: 0, fromBpm: this.bpmNow };
       const sectionLog = { ...log, laps: log.laps + 1, clean: log.clean + (clean ? 1 : 0) };
       // the intro's play is over after its laps: once its bars are kept, the room's next stage (ft_1_31.AC4)
@@ -1907,7 +1961,7 @@ export class PracticeScene extends PixelScene {
       {
         label: t(MODE_LABEL[choice]), icon: TOOL_ICONS[choice], tooltip: modeTooltip(choice), onClick: () => this.switchMode(),
         // a stray scroll never changes how the student plays: the wheel leaves the mode alone
-        menu: { items: () => this.modeChoices(), cell: { w: 22, h: 22 }, columns: 5 }, wheel: false,
+        menu: { items: () => this.modeChoices(), cell: { w: 22, h: 22 }, columns: MODE_COLUMNS }, wheel: false,
       },
       { label: '-', icon: TOOL_ICONS.slower, tooltip: t('practice.slower'), disabled: this.percent <= TEMPO_PERCENT.min, onClick: () => this.setPercent(this.percent - TEMPO_PERCENT.step), wheel: tempoWheel },
       { label: t('practice.percent', { n: Math.round(this.percent) }), tooltip: bpm, keepCase: true, onClick: () => this.setPercent(100), wheel: tempoWheel },
@@ -1916,13 +1970,18 @@ export class PracticeScene extends PixelScene {
     ];
   }
 
-  /** The mode cell's choices: the four ways to play in the order the button cycles them, and in Tempo mode the auto restart (core_01.AC11), lit while on. */
-  private modeChoices(): MenuItem[] {
+  /**
+   * The mode cell's choices: the four ways to play in the order the button cycles them, and in Tempo mode the auto restart
+   * (core_01.AC11), lit while on; on a two-hand piece a second row of the hands, left alone, both, right alone (ft_0_15 rule 6).
+   */
+  private modeChoices(): (MenuItem | null)[] {
     const play = contextOf(this).profiles.playSettings;
     const now = playChoiceOf(play);
     const choices: MenuItem[] = PLAY_CHOICES.map((choice) => ({ label: t(MODE_LABEL[choice]), icon: TOOL_ICONS[choice], tooltip: modeTooltip(choice), active: choice === now, onPick: () => this.setMode(choice) }));
     if (play.mode === 'tempo') choices.push({ label: t('practice.autoReset'), icon: TOOL_ICONS.autoReset, active: play.autoReset === true, onPick: () => this.toggleAutoReset() });
-    return choices;
+    if (!this.handOffered) return choices;
+    // the hands on a row of their own, under the middle of the modes' row (a row is MODE_COLUMNS wide)
+    return [...choices, ...Array<null>(MODE_COLUMNS - choices.length).fill(null), null, ...this.handChoices(), null];
   }
 
   /**
@@ -2098,7 +2157,7 @@ export class PracticeScene extends PixelScene {
   private learnViewOptions(): Pick<PlaySessionOptions, 'restingTracks' | 'shown' | 'roomRight' | 'wrongKey'> {
     // a one-hand snippet's other hand rests as a hand step's does: grey on its own staff, read but never awaited (ft_Y_21)
     const mission = this.startData.snippet;
-    const resting = this.learn?.restingTracks ?? (mission ? snippetResting(this.fullChart, mission.snippet) : []);
+    const resting = this.learn?.restingTracks ?? (mission ? snippetResting(this.fullChart, mission.snippet) : this.handResting);
     // only on the same bars: the indices of the awaited notes are of the run that ended
     const wrong = this.carriedWrong;
     const same = wrong && this.learn && this.learn.run.firstBar === wrong.firstBar && this.learn.run.lastBar === wrong.lastBar;

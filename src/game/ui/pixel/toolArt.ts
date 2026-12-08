@@ -8,7 +8,7 @@ import { C } from './palette';
  * hints; for the editor's toolbar (d088) a floppy disk for Save and an arrow into or out of a tray for Import and
  * Export; a loop for start over and the trainers' new round, an ear with a loop for the ear trainer's repeat, stairs for the note trainer's step, and undo, redo, a bin, play, stop, backspace and a tick for the piece maker and the name box. Original, drawn for this project (the Kenney pack page refused the download, and these are a few pixels each). Each fits inside a 14 pixel bar button with its frame (10 rows at most).
  */
-export type ToolIconId = 'wait' | 'follow' | 'tempo' | 'tempoFirstNote' | 'autoReset' | 'click' | 'section' | 'noteNames' | 'noteNamesOn' | 'fingers' | 'save' | 'importFile' | 'exportFile' | 'repeat' | 'listenRepeat' | 'steps' | 'statsPane' | 'undo' | 'redo' | 'trash' | 'play' | 'stop' | 'backspace' | 'tick' | 'pieces' | 'copy' | 'paste' | 'tie' | 'tiePick' | 'tieAll' | 'slur' | 'slurPick' | 'grace' | 'circle' | 'more' | 'close' | 'analyse' | 'staff' | 'shortTap' | 'timePanel' | 'speed' | 'spread' | 'wobble' | 'scale' | 'triad' | 'handLeft' | 'handRight' | 'bug' | 'learn' | 'sectionShort' | 'hide' | 'pin' | 'pointerFollow' | 'pointerStill' | 'orderBook' | 'orderAchieved' | 'orderDeadline' | 'orderTitle' | 'orderRecent' | 'order' | 'teacherHat' | 'bookOpen' | 'head' | 'songs' | 'folded' | 'unfolded' | 'link' | 'external' | 'keyLight' | 'blank' | 'add' | 'slower' | 'faster' | 'rename' | 'move' | 'meter' | 'write' | 'learnGraph' | 'sound' | 'focus' | 'focusOut' | 'pageUp' | 'pageDown' | 'markers' | 'handsBoth' | 'gapShort' | 'gapWide' | 'barNumbers' | 'scoreColour' | 'scoreNumber' | 'drill';
+export type ToolIconId = 'wait' | 'follow' | 'tempo' | 'tempoFirstNote' | 'autoReset' | 'click' | 'section' | 'noteNames' | 'noteNamesOn' | 'fingers' | 'save' | 'importFile' | 'exportFile' | 'repeat' | 'listenRepeat' | 'steps' | 'statsPane' | 'undo' | 'redo' | 'trash' | 'play' | 'stop' | 'backspace' | 'tick' | 'pieces' | 'copy' | 'paste' | 'tie' | 'tiePick' | 'tieAll' | 'slur' | 'slurPick' | 'grace' | 'circle' | 'more' | 'close' | 'analyse' | 'staff' | 'shortTap' | 'timePanel' | 'speed' | 'spread' | 'wobble' | 'scale' | 'triad' | 'handLeft' | 'handRight' | 'bug' | 'learn' | 'sectionShort' | 'hide' | 'pin' | 'pointerFollow' | 'pointerStill' | 'orderBook' | 'orderAchieved' | 'orderDeadline' | 'orderTitle' | 'orderRecent' | 'order' | 'teacherHat' | 'bookOpen' | 'head' | 'songs' | 'folded' | 'unfolded' | 'link' | 'external' | 'keyLight' | 'blank' | 'add' | 'slower' | 'faster' | 'rename' | 'move' | 'meter' | 'write' | 'learnGraph' | 'sound' | 'focus' | 'focusOut' | 'pageUp' | 'pageDown' | 'markers' | 'handsBoth' | 'handsPair' | 'gapShort' | 'gapWide' | 'barNumbers' | 'scoreColour' | 'scoreNumber' | 'drill';
 
 const LEGEND = { k: C.ink, w: C.white, g: C.gold, G: C.goldDark, s: C.skin } as const;
 
@@ -36,6 +36,9 @@ const art = (rows: readonly string[]) => fromAscii(rows, LEGEND);
 /** An arrow that turns back to the left: undo. Redo is its mirror. */
 const UNDO = ['..w.......', '.ww.......', 'wwwwwwww..', '.ww.....w.', '..w......w', '.........w', '........w.', '....wwww..'];
 const mirror = (rows: readonly string[]) => rows.map((r) => [...r].reverse().join(''));
+
+/** A right hand from the back, 10 x 10, its thumb at the left. */
+const HAND = ['...w.w.w..', '...w.w.w.w', '...w.w.w.w', '.w.w.w.w.w', '.w.wwwwwww', '.wwwwwwwww', '..wwwwwwww', '...wwwwwww', '...wwwwww.', '...wwwwww.'];
 
 /** A quarter note in white, 5 x 10: the stem on the right of the head. */
 const NOTE = ['....w', '....w', '....w', '....w', '....w', '....w', '....w', '.wwww', 'wwwww', '.www.'];
@@ -261,6 +264,8 @@ export const TOOL_ICONS: Readonly<Record<ToolIconId, Bitmap>> = nameIcons('tool'
   /** The shape trainer's hands, seen from above, palm down: the right hand's thumb on the left. */
   handRight: art(['...w.w.w..', '...w.w.w.w', '...w.w.w.w', '.w.w.w.w.w', '.w.wwwwwww', '.wwwwwwwww', '..wwwwwwww', '...wwwwwww', '...wwwwww.', '...wwwwww.']),
   handLeft: art(mirror(['...w.w.w..', '...w.w.w.w', '...w.w.w.w', '.w.w.w.w.w', '.w.wwwwwww', '.wwwwwwwww', '..wwwwwwww', '...wwwwwww', '...wwwwww.', '...wwwwww.'])),
+  /** Both hands as big as one (ft_0_15 rule 6): the left hand and the right side by side. */
+  handsPair: art(HAND.map((r, i) => `${mirror(HAND)[i]}${r}`)),
   /** Report a bug: a beetle (after the Kenney 1-Bit Pack's beetle, CC0). */
   bug: art(['.w......w.', 'w........w', 'ww......ww', 'www.ww.www', '.ww.ww.ww.', '...wwww...', '..w.ww.w..', '.w..ww..w.', '...w..w...', '...w..w...']),
   /** The settings' Learning page: a book (after the Kenney 1-Bit Pack's book, CC0). */

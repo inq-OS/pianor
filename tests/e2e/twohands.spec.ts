@@ -1,6 +1,6 @@
-// Covers ft_0_15.AC1, ft_0_15.AC2, ft_0_15.AC5.
+// Covers ft_0_15.AC1, ft_0_15.AC2, ft_0_15.AC5, ft_0_15.AC8.
 import { expect, test } from './fixtures';
-import { expectNoErrors, openGame, openPiece, playStepsWithKeys, playStepsWithVirtualPiano, results, sceneTexts, showMenuPageWith, toScoreScreen, useOneLine } from './helpers';
+import { clickButton, expectNoErrors, openGame, openPiece, pickChoice, playStepsWithKeys, playStepsWithVirtualPiano, results, sceneButton, sceneTexts, showMenuPageWith, toScoreScreen, totalXp, useOneLine, waitForScene } from './helpers';
 import { TARGET_VIEW } from './targetView';
 
 /** Level-4 and level-5 pieces are open to every player: levels lock no piece (ft_1_13.AC3). */
@@ -128,6 +128,70 @@ test.describe('two hands on a grand staff', () => {
       const index = await showMenuPageWith(page, title);
       expect(await page.evaluate((i) => window.__game.scene.getScene('menu').buttons[i].disabled, index), `${title} is open`).toBe(false);
     }
+    expectNoErrors(errors);
+  });
+});
+
+test.describe('one hand in practice (ft_0_15 rule 6)', () => {
+  /** The piece's tracks of the right and the left hand. */
+  const RH = 'rh', LH = 'lh';
+  const hand = (steps: number[][], right: boolean) => steps.map((s) => s.filter((m) => (right ? m >= 60 : m < 60))).filter((s) => s.length > 0);
+  /** The pass of this visit, and whether the staff's resting (grey, never awaited) staves are the left hand's or the right's. */
+  const oneHandState = (page: import('@playwright/test').Page) =>
+    page.evaluate(() => {
+      const scene = window.__game.scene.getScene('practice');
+      const staves = scene.playSession.staffView.layout.systems[0].staves as { trackId: string; resting?: true }[];
+      return { lap: (scene.startData.lap ?? 0) as number, resting: staves.filter((s) => s.resting).map((s) => s.trackId) };
+    });
+
+  test('ft_0_15.AC8 the right hand alone: the left rests grey, only the right is awaited, and a pass loops with no score or XP', async ({ page }) => {
+    const errors = await openGame(page, OPEN);
+    await openPiece(page, 'Both Hands');
+    await pickChoice(page, 'practice', 'Wait', 'Right hand alone');
+    await expect.poll(async () => (await practice(page)).awaitingMidi).toEqual([60]);
+    expect(await oneHandState(page)).toEqual({ lap: 0, resting: [LH] });
+    const xp = await totalXp(page);
+    await playStepsWithVirtualPiano(page, hand(BOTH_HANDS, true));
+    // the pass wraps over to bar 1 as a section's lap does: still one hand, no score screen, nothing earned
+    await expect.poll(async () => (await oneHandState(page)).lap).toBe(1);
+    expect(await oneHandState(page)).toEqual({ lap: 1, resting: [LH] });
+    expect(await totalXp(page)).toBe(xp);
+    await page.screenshot({ path: 'test-results/one-hand-right.png' });
+    expectNoErrors(errors);
+  });
+
+  test('ft_0_15.AC8 the left hand alone awaits the left hand, and both hands again plays the piece as written', async ({ page }) => {
+    const errors = await openGame(page, OPEN);
+    await openPiece(page, 'Both Hands');
+    await pickChoice(page, 'practice', 'Wait', 'Left hand alone');
+    await expect.poll(async () => (await practice(page)).awaitingMidi).toEqual([48]);
+    expect((await oneHandState(page)).resting).toEqual([RH]);
+    await playStepsWithVirtualPiano(page, hand(BOTH_HANDS, false).slice(0, 2));
+    await page.screenshot({ path: 'test-results/one-hand-left.png' });
+    await pickChoice(page, 'practice', 'Wait', 'Both hands');
+    await expect.poll(async () => (await practice(page)).awaitingMidi).toEqual([48, 60]);
+    expect((await oneHandState(page)).resting).toEqual([]);
+    expectNoErrors(errors);
+  });
+
+  test('ft_0_15.AC8 a two-hand piece keeps More in the strip, and its mode menu has the hand row', async ({ page }) => {
+    const errors = await openGame(page, OPEN);
+    await openPiece(page, 'Both Hands');
+    await waitForScene(page, 'practice');
+    expect(await sceneButton(page, 'practice', 'More')).toBeGreaterThanOrEqual(0);
+    await clickButton(page, 'practice', await sceneButton(page, 'practice', 'Wait'));
+    await expect.poll(() => sceneButton(page, 'practice', 'Left hand alone')).toBeGreaterThanOrEqual(0);
+    await page.screenshot({ path: 'test-results/one-hand-menu.png' });
+    expectNoErrors(errors);
+  });
+
+  test('ft_0_15.AC8 a piece for one hand has no hand row in its mode menu', async ({ page }) => {
+    const errors = await openGame(page, OPEN);
+    await openPiece(page, 'Little Steps');
+    await waitForScene(page, 'practice');
+    await clickButton(page, 'practice', await sceneButton(page, 'practice', 'Wait'));
+    await expect.poll(() => sceneButton(page, 'practice', 'Tempo')).toBeGreaterThanOrEqual(0);
+    expect(await sceneButton(page, 'practice', 'Both hands')).toBe(-1);
     expectNoErrors(errors);
   });
 });

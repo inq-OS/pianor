@@ -1,6 +1,8 @@
-// Covers ft_0_08.AC5: every bundled piece played right the way a person plays it is judged right in every mode.
+// Covers ft_0_08.AC5: every bundled piece played right the way a person plays it is judged right in every mode; ft_0_15.AC7: so is
+// each hand of every two-hand piece played alone (d349).
 import { describe, expect, it } from 'vitest';
 import { humanPerformance, seeded, STEADY, type HumanStyle } from '../../../tests/helpers/humanPlay';
+import { handsOf, oneHand } from '../learn/plan';
 import { compilePiece } from '../piece/compile';
 import { Transport } from '../transport';
 import { TempoMode } from './tempo';
@@ -61,6 +63,32 @@ describe('a person playing every piece right is judged right', () => {
           for (const seed of [1, 2, 3]) {
             const fault = firstFault(judge(make(chart), humanPerformance(chart, { ...STEADY, ...change }, seeded(seed * 7919))));
             if (fault) faults.push(`${id} (seed ${seed}): ${fault}`);
+          }
+        }
+        expect(faults).toEqual([]);
+      });
+    }
+  }
+});
+
+describe('a person playing one hand of every two-hand piece right is judged right (ft_0_15 rule 6)', () => {
+  const twoHand = pieces.filter((p) => handsOf(p.chart).length === 2);
+
+  it('ft_0_15.AC7 the bundled pieces include two-hand pieces to sweep', () => {
+    expect(twoHand.length).toBeGreaterThan(5);
+  });
+
+  for (const [mode, { styles, make }] of Object.entries(modes)) {
+    for (const [style, change] of Object.entries(styles).filter(([name]) => !name.startsWith('left hand'))) {
+      it(`ft_0_15.AC7 ${mode}: ${style}, each hand alone`, () => {
+        const faults: string[] = [];
+        for (const { id, chart: piece } of twoHand) {
+          for (const hand of ['RH', 'LH'] as const) {
+            const { chart } = oneHand(piece, hand);
+            for (const seed of [1, 2]) {
+              const fault = firstFault(judge(make(chart), humanPerformance(chart, { ...STEADY, ...change }, seeded(seed * 7919))));
+              if (fault) faults.push(`${id} ${hand} (seed ${seed}): ${fault}`);
+            }
           }
         }
         expect(faults).toEqual([]);
