@@ -52,6 +52,8 @@ Three rules, all a student holds in the first week. Kiur shows each rule once, p
 
 Kept on a loss: every pair heard, XP for each note right first try (the lesson rule: 1 XP a note), and no wait before trying again: no practice gate, no cool-down. Nothing is taken away. At least half the questions come from the week's piece. Feedback is the token, the cursor and a count ("3/4"), never a sentence (d312).
 
+**The screen** (the maintainer chose the sketched look at gate 0): the scene above and the parchment staff below, as teaching draws it today. The question's notes are in the visitor's colour with a box of that colour on the note it plays; the answer's bars stay empty until the student's turn. The answer's notes are blue; a note right the first time turns green and a wrong key shows faint red with its name, as in Learn; the cursor and its blue arrow are Learn's. The token is a pixel coin over the cursor box, whole, then cracked. The tally sits in the parchment's bottom right corner: three rings in the visitor's colour above three blue rings, a won token as a coin in its ring. A visitor's note colour on the staff is never green, red, orange or blue, which already mean right, wrong, right after a wrong key and the student. AX-3 provisional: violet for a visitor with no ink of its own; sizes and places, until the home trial.
+
 Rules that come later, one at a time with a character (ft_1_21 TODO tags): the lead after a clean answer, a new pair taught for free, two answers to choose from (picked by the first two notes), the fork at the cadence, an accent from a concept already won.
 
 ## 4. Phrases and pairs
@@ -101,13 +103,13 @@ Each slice is one thread and one pull request; each leaves the game working. Siz
 
 | Stage | Slices | The student can at the end | Gate |
 |---|---|---|---|
-| 0 Paper | 0.1 this plan and the stage 1 feature files; 0.2 three sketches of the exchange screen | nothing new | gate 0: the maintainer looks at the sketches; no control is coded before |
+| 0 Paper | 0.1 this plan and the stage 1 feature files; 0.2 three sketches of the exchange screen | nothing new | gate 0, passed: the maintainer chose the sketched look (section 3) |
 | 1 First exchange | 1.1 phrases and pairs with sheets (core_18, S); 1.2 owned pairs (ft_1_22, S); 1.3 exchange rules and picker (ft_1_21, M); 1.4 exchange screen with one visitor (ft_1_21, L); 1.5 the book in the backpack (ft_1_22, M); after gate 1, 1.6 the tug goes (M) | exchange phrases of their own learned pieces with one visitor; the tug is gone | gate 1: the home trial, three exchanges with nobody explaining |
 | 2 First concept character | 2.1 the lead and a new pair taught; 2.2 concept map (core_18); 2.3 variation engine (core_19); 2.4 concept character (ft_1_52) with the oak spirit as register; 2.5 steps and skips as a package | meet a character that asks known phrases changed its own way, over several levels | gate 2: the maintainer approves the octave sample boards before 2.4 shows a variation; 2.5 measures whether a package needed engine code <!-- docs:ignore: reserved ids --> |
 | 3 The world fills | 3.1 visitors (ft_1_53); 3.2 guest book and sails; 3.3 two answers and the fork; 3.4 a third concept | meet different visitors on different days | names for the families (KERI-TODO) <!-- docs:ignore: reserved ids --> |
 | 4 Depth | allies, parties, the sign form (ft_1_54); concept packages on order | win with an ally, face a pair | packages ordered <!-- docs:ignore: reserved ids --> |
 
-Slices 1.1 to 1.3 are pure logic and start once this plan merges; 1.4 and 1.5 wait for gate 0. Side tracks run beside the main track, one at a time: **A** the teacher's helpers (ft_1_55; A.3 needs stage 1), **B** rhythm without a clock (core_20), **C** the generator (core_21) and the improvised form (ft_1_56, after stage 2). <!-- docs:ignore: reserved ids -->
+Slices 1.1 to 1.3 are pure logic; 1.4 and 1.5 follow them on the look of section 3. Side tracks run beside the main track, one at a time: **A** the teacher's helpers (ft_1_55; A.3 needs stage 1), **B** rhythm without a clock (core_20), **C** the generator (core_21) and the improvised form (ft_1_56, after stage 2). <!-- docs:ignore: reserved ids -->
 
 ## 7. Checks, spikes and stop conditions
 
