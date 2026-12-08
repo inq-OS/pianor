@@ -85,6 +85,21 @@ function handsIn(chart: Chart, first: number, last: number): Hand[] {
   return (['RH', 'LH'] as const).filter((h) => hands.has(h));
 }
 
+/** The hands with notes to play anywhere in `chart`. */
+export function handsOf(chart: Chart): Hand[] {
+  return handsIn(chart, 0, chart.bars.length - 1);
+}
+
+/**
+ * One hand in practice (ft_0_15 rule 6): `chart` played by `hand` alone, with the other hand's tracks that rest (drawn grey on
+ * their own staff, never awaited), as a hand step of learning is. The chart as written, nothing resting, when no hand is
+ * picked or when its bars do not hold notes of both hands, so there is always something to play.
+ */
+export function oneHand(chart: Chart, hand: Hand | undefined): { chart: Chart; resting: string[] } {
+  if (hand === undefined || handsOf(chart).length < 2) return { chart, resting: [] };
+  return { chart: handChart(chart, hand), resting: chart.tracks.filter((t) => t.role === 'play' && t.hand !== hand).map((t) => t.id) };
+}
+
 /**
  * `handsApart` (ft_1_32 rule 13): in a piece for both hands each growing step is played first by the right hand alone, then
  * by the left hand alone, then by both; a step whose bars have only one hand's notes is played once. `AX-3 provisional`: hands apart in

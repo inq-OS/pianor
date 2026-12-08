@@ -568,6 +568,9 @@ export const strings = {
   'practice.restart': 'Start again',
   // the staff alone on the screen (ft_0_09 rule 1); the tooltip says how to come back
   'practice.focus': 'Focus',
+  'practice.handsBoth': 'Both hands',
+  'practice.handRight': 'Right hand alone',
+  'practice.handLeft': 'Left hand alone',
   'practice.focusTip': 'The staff alone; a click anywhere or Esc brings the rest back',
   'practice.slower': 'Slower',
   'practice.faster': 'Faster',
