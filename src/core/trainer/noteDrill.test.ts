@@ -2,8 +2,8 @@
 import { describe, expect, it } from 'vitest';
 import type { JudgeEvent } from '../judge/types';
 import {
-  addToDrill, createDrillQueue, PieceNoteTally, drillDue, emptyDrill, emptyNoteBook, keepNoteAnswers, nextInDrill, NOTE_RULES, NoteTally, noteBookSchema,
-  noteTrouble, worstNotes, type DrillQueue, type NoteAnswer, type NoteBook,
+  addToDrill, createDrillQueue, PieceNoteTally, drillDue, emptyDrill, emptyRecord, keepNoteAnswers, nextInDrill, NOTE_RULES, NoteTally, practiceRecordSchema,
+  noteTrouble, worstNotes, type DrillQueue, type NoteAnswer, type PracticeRecord,
 } from './noteDrill';
 
 const dayOf = (iso: string) => iso.slice(0, 10);
@@ -45,15 +45,24 @@ describe('the note record (ft_1_51.AC1)', () => {
 
   it('ft_1_51.AC1: asks, misses and the last answer times are kept per key', () => {
     const many = Array.from({ length: NOTE_RULES.timesKept + 3 }, (_, i) => ({ midi: 60, firstTry: true as const, latencyMs: 100 * (i + 1) }));
-    const book = keepNoteAnswers(emptyNoteBook(), [...many, { midi: 60, firstTry: false }, { midi: 61, firstTry: false }], T0, dayOf);
-    expect(book.stats['60']).toEqual({ asked: many.length + 1, missed: 1, times: many.slice(-NOTE_RULES.timesKept).map((a) => a.latencyMs), lates: [] });
-    expect(book.stats['61']).toEqual({ asked: 1, missed: 1, times: [], lates: [] });
-    expect(noteBookSchema.parse(book)).toEqual(book);
+    const book = keepNoteAnswers(emptyRecord(), [...many, { midi: 60, firstTry: false }, { midi: 61, firstTry: false }], T0, dayOf);
+    const day = '2000-01-10';
+    expect(book.items['note:60']).toEqual({ days: { [day]: [many.length + 1, 1] }, times: many.slice(-NOTE_RULES.timesKept).map((a) => [day, a.latencyMs]), lates: [] });
+    expect(book.items['note:61']).toEqual({ days: { [day]: [1, 1] }, times: [], lates: [] });
+    expect(practiceRecordSchema.parse(book)).toEqual(book);
+  });
+
+  it('ft_1_51.AC1: each day is counted on its own, and days older than daysKept are dropped when the record is written', () => {
+    const first = keepNoteAnswers(emptyRecord(), [{ midi: 60, firstTry: false }], T0, dayOf);
+    const second = keepNoteAnswers(first, [{ midi: 60, firstTry: true, latencyMs: 700 }], later(1), dayOf);
+    expect(second.items['note:60']!.days).toEqual({ '2000-01-10': [1, 1], '2000-01-11': [1, 0] });
+    const much = keepNoteAnswers(second, [{ midi: 62, firstTry: true, latencyMs: 700 }], later(NOTE_RULES.daysKept + 2), dayOf);
+    expect(Object.keys(much.items)).toEqual(['note:62']);
   });
 });
 
 describe('trouble (ft_1_51.AC2)', () => {
-  const book = keepNoteAnswers(emptyNoteBook(), [
+  const book = keepNoteAnswers(emptyRecord(), [
     ...answers(60, 10, 0, 1000), // read well
     ...answers(62, 10, 0, 3000), // right but slow
     ...answers(64, 5, 5, 1000), // half missed
@@ -66,6 +75,15 @@ describe('trouble (ft_1_51.AC2)', () => {
     expect(rows.map((r) => r.midi)).toEqual([65, 62, 64, 60, 67]);
     expect(rows[0]).toMatchObject({ midi: 65, asked: 4, missed: 4, missShare: 1, medianMs: null });
     expect(rows.find((r) => r.midi === 60)!.trouble).toBe(0);
+  });
+
+  it('ft_1_51.AC2: the last days only: a note missed long ago and read well since ranks by the days read', () => {
+    const old = keepNoteAnswers(emptyRecord(), [...answers(60, 0, 5), ...answers(62, 5, 0)], T0, dayOf);
+    const now = keepNoteAnswers(old, [...answers(60, 5, 0), ...answers(62, 3, 2)], later(20), dayOf);
+    expect(noteTrouble(now).map((r) => r.midi)).toEqual([60, 62]);
+    const since = dayOf(later(14));
+    expect(noteTrouble(now, since).map((r) => [r.midi, r.asked, r.missed])).toEqual([[62, 5, 2], [60, 5, 0]]);
+    expect(worstNotes(now, 8, since)).toEqual([62]);
   });
 
   it('ft_1_51.AC2: a note asked fewer than minAsked times is listed but not ranked', () => {
@@ -81,18 +99,18 @@ describe('trouble (ft_1_51.AC2)', () => {
 
 describe('the drill deck (ft_1_51.AC3, AC5)', () => {
   it('ft_1_51.AC3: add puts new cards in, due at once; a card held keeps its schedule; empty takes them out and keeps the record', () => {
-    const book = keepNoteAnswers(emptyNoteBook(), answers(60, 3, 3), T0, dayOf);
+    const book = keepNoteAnswers(emptyRecord(), answers(60, 3, 3), T0, dayOf);
     const one = addToDrill(book, [60, 62], T0);
-    expect(one.drill.map((c) => [c.midi, c.fsrs.due, c.fsrs.reps])).toEqual([[60, T0, 0], [62, T0, 0]]);
+    expect(one.drill.map((c) => [c.item, c.fsrs.due, c.fsrs.reps])).toEqual([['note:60', T0, 0], ['note:62', T0, 0]]);
     const reviewed = keepNoteAnswers(one, [{ midi: 60, firstTry: true, latencyMs: 900 }], T0, dayOf, { drill: true });
-    expect(addToDrill(reviewed, [60], later(1)).drill.find((c) => c.midi === 60)).toEqual(reviewed.drill.find((c) => c.midi === 60));
+    expect(addToDrill(reviewed, [60], later(1)).drill.find((c) => c.item === 'note:60')).toEqual(reviewed.drill.find((c) => c.item === 'note:60'));
     const emptied = emptyDrill(reviewed);
     expect(emptied.drill).toEqual([]);
-    expect(emptied.stats).toEqual(reviewed.stats);
+    expect(emptied.items).toEqual(reviewed.items);
   });
 
   it('ft_1_51.AC5: a due card\'s first answer of the day reschedules it; a second one that day does not', () => {
-    const book = addToDrill(emptyNoteBook(), [60], T0);
+    const book = addToDrill(emptyRecord(), [60], T0);
     const first = keepNoteAnswers(book, [{ midi: 60, firstTry: true, latencyMs: 900 }], T0, dayOf, { drill: true });
     const card = first.drill[0]!;
     expect(card.fsrs.reps).toBe(1);
@@ -102,7 +120,7 @@ describe('the drill deck (ft_1_51.AC3, AC5)', () => {
   });
 
   it('ft_1_51.AC5: a wrong first answer is rated again and comes back sooner than a right one', () => {
-    const book = addToDrill(emptyNoteBook(), [60, 62], T0);
+    const book = addToDrill(emptyRecord(), [60, 62], T0);
     const kept = keepNoteAnswers(book, [{ midi: 60, firstTry: false }, { midi: 62, firstTry: true, latencyMs: 900 }], T0, dayOf, { drill: true });
     const [missed, right] = kept.drill;
     expect(Date.parse(missed!.fsrs.due)).toBeLessThan(Date.parse(right!.fsrs.due));
@@ -110,26 +128,26 @@ describe('the drill deck (ft_1_51.AC3, AC5)', () => {
   });
 
   it('ft_1_51.AC5: an answer to a card not due changes no schedule, but counts in the record', () => {
-    const book = keepNoteAnswers(addToDrill(emptyNoteBook(), [60], T0), [{ midi: 60, firstTry: true, latencyMs: 900 }], T0, dayOf, { drill: true });
+    const book = keepNoteAnswers(addToDrill(emptyRecord(), [60], T0), [{ midi: 60, firstTry: true, latencyMs: 900 }], T0, dayOf, { drill: true });
     const next = keepNoteAnswers(book, [{ midi: 60, firstTry: false }], later(1), dayOf, { drill: true });
     expect(next.drill).toEqual(book.drill);
-    expect(next.stats['60']).toMatchObject({ asked: 2, missed: 1 });
+    expect(noteTrouble(next).find((r) => r.midi === 60)).toMatchObject({ asked: 2, missed: 1 });
   });
 
   it('ft_1_51.AC5: answers in the plain trainer review no card', () => {
-    const book = addToDrill(emptyNoteBook(), [60], T0);
+    const book = addToDrill(emptyRecord(), [60], T0);
     expect(keepNoteAnswers(book, [{ midi: 60, firstTry: true, latencyMs: 900 }], T0, dayOf).drill).toEqual(book.drill);
   });
 
   it('counts the cards due today', () => {
-    const book: NoteBook = keepNoteAnswers(addToDrill(emptyNoteBook(), [60, 62, 64], T0), [{ midi: 60, firstTry: true, latencyMs: 900 }], T0, dayOf, { drill: true });
+    const book: PracticeRecord = keepNoteAnswers(addToDrill(emptyRecord(), [60, 62, 64], T0), [{ midi: 60, firstTry: true, latencyMs: 900 }], T0, dayOf, { drill: true });
     expect(drillDue(book, T0, dayOf)).toBe(2);
   });
 });
 
 describe('the drill queue (ft_1_51.AC4)', () => {
   it('ft_1_51.AC4: due cards first, most overdue first, then the weakest, up to drillSize', () => {
-    let book = addToDrill(emptyNoteBook(), [64], T0);
+    let book = addToDrill(emptyRecord(), [64], T0);
     book = addToDrill(book, [60], later(-2));
     book = addToDrill(book, [62], later(-1));
     // none reviewed yet: all due, the one added first is the most overdue
@@ -137,7 +155,7 @@ describe('the drill queue (ft_1_51.AC4)', () => {
     // 60 reviewed today is no longer due: it comes after the due ones, as the weakest
     const reviewed = keepNoteAnswers(book, [{ midi: 60, firstTry: true, latencyMs: 900 }], T0, dayOf, { drill: true });
     expect(createDrillQueue(reviewed, T0, dayOf).queue).toEqual([62, 64, 60]);
-    const many = addToDrill(emptyNoteBook(), Array.from({ length: 20 }, (_, i) => 48 + i), T0);
+    const many = addToDrill(emptyRecord(), Array.from({ length: 20 }, (_, i) => 48 + i), T0);
     expect(createDrillQueue(many, T0, dayOf).queue).toHaveLength(NOTE_RULES.drillSize);
   });
 
@@ -195,7 +213,7 @@ describe('notes from played pieces (ft_1_51.AC1)', () => {
   });
 
   it('ft_1_51.AC2: a note that comes late in pieces ranks above one on time', () => {
-    const book = keepNoteAnswers(emptyNoteBook(), [
+    const book = keepNoteAnswers(emptyRecord(), [
       ...Array.from({ length: 5 }, (): NoteAnswer => ({ midi: 60, firstTry: true, lateMs: 0 })),
       ...Array.from({ length: 5 }, (): NoteAnswer => ({ midi: 62, firstTry: true, lateMs: 0 })),
       ...Array.from({ length: 5 }, (): NoteAnswer => ({ midi: 65, firstTry: true, lateMs: 900 })),

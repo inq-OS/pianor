@@ -1,6 +1,6 @@
 import stepsJson from '../../content/trainer/steps.json';
 import { createDrillRound, createRound, NOTE_TRAINER_LIVES, pressKey, type PressVerdict, type TrainerRound } from '../core/trainer/noteTrainer';
-import { createDrillQueue, drillDue, NoteTally, type NoteBook } from '../core/trainer/noteDrill';
+import { createDrillQueue, drillDue, drillNotes, NoteTally, type PracticeRecord } from '../core/trainer/noteDrill';
 import { dayString } from '../io/teacher/teacherDesk';
 import { levelReached, roundResultLine } from '../core/trainer/trainerResult';
 import { loadTrainerSteps, rangeOf } from '../core/trainer/steps';
@@ -89,7 +89,7 @@ export class NoteTrainerScene extends PixelScene {
   /** A drill's staff: the step that holds all its notes (ft_1_51 rule 5); the step's own outside a drill. */
   private drillStep = 0;
   /** The player's note record and drill as last read; null before it is read. */
-  private book: NoteBook | null = null;
+  private book: PracticeRecord | null = null;
 
   constructor() {
     super('noteTrainer');
@@ -227,12 +227,12 @@ export class NoteTrainerScene extends PixelScene {
   }
 
   private hasDrill(): boolean {
-    return (this.book?.drill.length ?? 0) > 0;
+    return this.book !== null && drillNotes(this.book).length > 0;
   }
 
   /** The player's note record and drill, read again (after a round's answers were kept): the drill's button and its count follow it. */
   private readBook(): void {
-    void contextOf(this).profiles.noteBookOf().then((book) => {
+    void contextOf(this).profiles.practiceRecordOf().then((book) => {
       if (!this.scene.isActive()) return;
       this.book = book;
       this.redraw();
@@ -249,7 +249,7 @@ export class NoteTrainerScene extends PixelScene {
 
   /** A new drill (ft_1_51 rule 5): the due cards, then the weakest, on the staff of the smallest step that holds them all. */
   private startDrill(): void {
-    if (!this.book || this.book.drill.length === 0) return;
+    if (!this.book || drillNotes(this.book).length === 0) return;
     const queue = createDrillQueue(this.book, new Date().toISOString(), dayOf);
     this.keepNotes();
     this.drillStep = drillStepIndex(queue.queue);

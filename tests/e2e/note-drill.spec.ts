@@ -24,8 +24,8 @@ async function seedNotes(page: Page): Promise<string> {
 const CARDS = 'Note cards: the notes to practice, due today';
 
 const drillOf = (page: Page, key: string) => page.evaluate((k) => {
-  const scene = window.__game.scene.getScene(k) as unknown as { shown?: { drill: { midi: number }[] } | null; book?: { drill: { midi: number }[] } | null };
-  return (scene.shown ?? scene.book)?.drill.map((c) => c.midi) ?? null;
+  const scene = window.__game.scene.getScene(k) as unknown as { shown?: { drill: { item: string }[] } | null; book?: { drill: { item: string }[] } | null };
+  return (scene.shown ?? scene.book)?.drill.map((c) => Number(c.item.replace('note:', ''))) ?? null;
 }, key);
 
 test.describe('problem notes and the note drill (ft_1_51)', () => {

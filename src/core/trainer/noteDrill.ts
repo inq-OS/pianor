@@ -1,23 +1,26 @@
 /**
- * Problem notes and the note drill (ft_1_51). The note trainer keeps each note's asks, first-try misses and answer times (rule 1,
- * `NoteTally`, `keepNoteAnswers`); the notes are ranked by trouble (rule 2, `noteTrouble`); the worst go into a drill of note
- * cards on core_15's FSRS schedule (rule 4, `addToDrill`), asked by the trainer as a queue in which a missed note comes back a
- * few notes later (rule 5, `createDrillQueue`, `nextInDrill`). Kept in the knowledge document as the optional field `notes`.
- * Time is the caller's (ISO strings, ms). Pure: no DOM, no engine.
+ * Problem notes and the note drill (ft_1_51). The note trainer and played pieces keep each note's asks and first-try misses per
+ * day, its answer times and lateness (rule 1, `NoteTally`, `PieceNoteTally`, `keepNoteAnswers`); the notes are ranked by
+ * trouble over all days or the last few (rule 2, `noteTrouble`); the worst go into a drill of cards on core_15's FSRS schedule
+ * (rule 4, `addToDrill`), asked by the trainer as a queue in which a missed note comes back a few notes later (rule 5,
+ * `createDrillQueue`, `nextInDrill`). Kept in the knowledge document as the optional field `record`, whose items are keyed by
+ * kind (`note:65`), so chords and the rest come by the same shape. Time is the caller's (ISO strings, ms). Pure: no DOM, no engine.
  */
 import { median } from '../median';
 import { rateAnswer } from '../recall/recall';
 import { newSchedule, nextSchedule, retrievability } from '../recall/fsrs';
 import type { JudgeEvent } from '../judge/types';
-import type { NoteAnswer, NoteBook, NoteCard, NoteStat } from './noteBook';
+import type { DayTime, DrillCard, ItemStat, NoteAnswer, PracticeRecord } from './noteBook';
 
-export { noteBookSchema, type NoteAnswer, type NoteBook, type NoteCard, type NoteStat } from './noteBook';
+export { practiceRecordSchema, type DrillCard, type ItemStat, type NoteAnswer, type PracticeRecord } from './noteBook';
 
-/** `AX-3 provisional:` every number (ft_1_51 rule 6). TODO(R2): set them from the first weeks of the child's drill. */
+/** `AX-3 provisional:` every number (ft_1_51 rule 6; TODO(R2) in ft_1_51). */
 export const NOTE_RULES = {
-  /** The answer times kept per note: its last names read right at once. */
+  /** The answer times kept per note: its last names read right at once, and its last lateness in pieces. */
   timesKept: 9,
-  /** A note is ranked once it was asked this many times. */
+  /** The days a record keeps; older days are dropped when the record is written. */
+  daysKept: 120,
+  /** A note is ranked once it was asked this many times (in the days read). */
   minAsked: 3,
   /** The weight of slowness (how many times the student's median, less one) against the miss share. */
   slowWeight: 0.5,
@@ -36,7 +39,24 @@ export const NOTE_RULES = {
   rating: { hardAbove: 2, easyBelow: 0.5 },
 } as const;
 
-export const emptyNoteBook = (): NoteBook => ({ stats: {}, drill: [] });
+/** The days the Notes page offers: the last 7, the last 30, or every day kept (null). */
+export const NOTE_WINDOWS = [7, 30, null] as const;
+export type NoteWindow = (typeof NOTE_WINDOWS)[number];
+
+/** A note's item key: `note:` and its MIDI number. */
+export const noteItem = (midi: number): string => `note:${midi}`;
+/** The MIDI number of a note's item key; null for an item of another kind. */
+export function itemMidi(item: string): number | null {
+  const m = /^note:(\d{1,3})$/u.exec(item);
+  return m ? Number(m[1]) : null;
+}
+
+export const emptyRecord = (): PracticeRecord => ({ items: {}, drill: [] });
+
+/** The day `days` before `day` (both `YYYY-MM-DD`). */
+export function daysBefore(day: string, days: number): string {
+  return new Date(Date.parse(`${day}T00:00:00Z`) - days * 86_400_000).toISOString().slice(0, 10);
+}
 
 /**
  * The answers of one round, as the screen sees them (ft_1_51.AC1): a note shown, a wrong press (one miss per showing), a right
@@ -121,51 +141,78 @@ export class PieceNoteTally {
   }
 }
 
-const noteMedian = (s: NoteStat): number | null => median(s.times);
-const lateMedian = (s: NoteStat): number | null => median(s.lates);
-const medianOf = (book: NoteBook, of: (s: NoteStat) => number | null): number | null =>
-  median(Object.values(book.stats).map(of).filter((m): m is number => m !== null));
+/** An item's asks and misses on the days from `since` (every day with null). */
+function counted(s: ItemStat, since: string | null): { asked: number; missed: number } {
+  let asked = 0;
+  let missed = 0;
+  for (const [d, [a, m]] of Object.entries(s.days)) {
+    if (since !== null && d < since) continue;
+    asked += a;
+    missed += m;
+  }
+  return { asked, missed };
+}
+
+const within = (list: readonly DayTime[], since: string | null): number[] => list.filter(([d]) => since === null || d >= since).map(([, ms]) => ms);
+const noteStats = (record: PracticeRecord): [number, ItemStat][] =>
+  Object.entries(record.items).flatMap(([key, s]) => {
+    const midi = itemMidi(key);
+    return midi === null ? [] : [[midi, s] as [number, ItemStat]];
+  });
+const medianOf = (values: readonly (number | null)[]): number | null => median(values.filter((m): m is number => m !== null));
 
 /** The student's own answer time in the trainer: the median of the notes' medians; null before any note was named right at once. */
-export function studentMedian(book: NoteBook): number | null {
-  return medianOf(book, noteMedian);
+export function studentMedian(record: PracticeRecord, since: string | null = null): number | null {
+  return medianOf(noteStats(record).map(([, s]) => median(within(s.times, since))));
 }
+
+const notCard = (c: DrillCard) => itemMidi(c.item) === null;
+const noteCards = (record: PracticeRecord): DrillCard[] => record.drill.filter((c) => !notCard(c));
 
 /** Whether `iso`'s day is on or before `now`'s day. */
 const dueBy = (iso: string, now: string, dayOf: (iso: string) => string) => dayOf(iso) <= dayOf(now);
 
 /**
- * The answers added to the record (rule 1). With `drill`, each drill card's first answer here is its review when the card is
- * due on `at`'s day and was not reviewed that day (rule 4, ft_1_51.AC5), rated by core_15 rule 3 against the student's median.
+ * The answers added to the record on `at`'s day (rule 1); days older than `daysKept` are dropped. With `drill`, each drill
+ * card's first answer here is its review when the card is due on `at`'s day and was not reviewed that day (rule 4,
+ * ft_1_51.AC5), rated by core_15 rule 3 against the student's median.
  */
-export function keepNoteAnswers(book: NoteBook, answers: readonly NoteAnswer[], at: string, dayOf: (iso: string) => string, options: { drill?: boolean } = {}): NoteBook {
-  if (answers.length === 0) return book;
-  const before = studentMedian(book);
-  const stats: Record<string, NoteStat> = { ...book.stats };
+export function keepNoteAnswers(record: PracticeRecord, answers: readonly NoteAnswer[], at: string, dayOf: (iso: string) => string, options: { drill?: boolean } = {}): PracticeRecord {
+  if (answers.length === 0) return record;
+  const today = dayOf(at);
+  const oldest = daysBefore(today, NOTE_RULES.daysKept);
+  const before = studentMedian(record);
+  const items: Record<string, ItemStat> = {};
+  // every item's old days dropped, so the record stays small
+  for (const [key, s] of Object.entries(record.items)) {
+    const days = Object.fromEntries(Object.entries(s.days).filter(([d]) => d >= oldest));
+    if (Object.keys(days).length > 0) items[key] = { days, times: s.times.filter(([d]) => d >= oldest), lates: s.lates.filter(([d]) => d >= oldest) };
+  }
   for (const a of answers) {
-    const s = stats[String(a.midi)] ?? { asked: 0, missed: 0, times: [], lates: [] };
-    stats[String(a.midi)] = {
-      asked: s.asked + 1,
-      missed: s.missed + (a.firstTry ? 0 : 1),
-      times: a.firstTry && a.latencyMs !== undefined ? [...s.times, a.latencyMs].slice(-NOTE_RULES.timesKept) : s.times,
-      lates: a.firstTry && a.lateMs !== undefined ? [...s.lates, a.lateMs].slice(-NOTE_RULES.timesKept) : s.lates,
+    const key = noteItem(a.midi);
+    const s = items[key] ?? { days: {}, times: [], lates: [] };
+    const [asked, missed] = s.days[today] ?? [0, 0];
+    items[key] = {
+      days: { ...s.days, [today]: [asked + 1, missed + (a.firstTry ? 0 : 1)] },
+      times: a.firstTry && a.latencyMs !== undefined ? [...s.times, [today, a.latencyMs] as const].slice(-NOTE_RULES.timesKept) : s.times,
+      lates: a.firstTry && a.lateMs !== undefined ? [...s.lates, [today, a.lateMs] as const].slice(-NOTE_RULES.timesKept) : s.lates,
     };
   }
-  let drill = book.drill;
+  let drill = record.drill;
   if (options.drill) {
     const seen = new Set<number>();
     const firsts = answers.filter((a) => !seen.has(a.midi) && seen.add(a.midi));
     drill = drill.map((card) => {
-      const a = firsts.find((x) => x.midi === card.midi);
-      if (!a || !dueBy(card.fsrs.due, at, dayOf) || (card.fsrs.last !== undefined && dayOf(card.fsrs.last) === dayOf(at))) return card;
+      const a = firsts.find((x) => noteItem(x.midi) === card.item);
+      if (!a || !dueBy(card.fsrs.due, at, dayOf) || (card.fsrs.last !== undefined && dayOf(card.fsrs.last) === today)) return card;
       const rating = rateAnswer({ firstTry: a.firstTry, hint: false, latencyMs: a.latencyMs ?? 0 }, a.latencyMs === undefined ? null : before, NOTE_RULES.rating);
       return { ...card, fsrs: nextSchedule(card.fsrs, rating, at, NOTE_RULES.retention) };
     });
   }
-  return { stats, drill };
+  return { items, drill };
 }
 
-/** One line of the Notes page: a note's record and its trouble (null: asked too few times to rank). */
+/** One line of the Notes page: a note's record in the days read, and its trouble (null: asked too few times to rank). */
 export interface NoteRow {
   readonly midi: number;
   readonly asked: number;
@@ -179,24 +226,25 @@ export interface NoteRow {
 }
 
 /**
- * Every note in the record, worst first (rule 2, ft_1_51.AC2): the ranked ones by trouble, the miss share plus `slowWeight`
- * times its slowness: in the trainer how many times the student's median answer time, less one; in played pieces how much
- * later than the student's median lateness, in `lateScaleMs`; the larger of the two. A note never right at once counts as
- * twice as slow. Then the unranked by asks. Ties by key, low first.
+ * Every note asked on the days from `since` (every day kept with null), worst first (rule 2, ft_1_51.AC2): the ranked ones by
+ * trouble, the miss share plus `slowWeight` times its slowness: in the trainer how many times the student's median answer
+ * time, less one; in played pieces how much later than the student's median lateness, in `lateScaleMs`; the larger of the
+ * two. A note never right at once counts as twice as slow. Then the unranked by asks. Ties by key, low first.
  */
-export function noteTrouble(book: NoteBook): NoteRow[] {
-  const own = studentMedian(book);
-  const ownLate = medianOf(book, lateMedian) ?? 0;
-  const rows = Object.entries(book.stats).map(([key, s]): NoteRow => {
-    const m = noteMedian(s);
-    const late = lateMedian(s);
-    const missShare = s.asked === 0 ? 0 : s.missed / s.asked;
+export function noteTrouble(record: PracticeRecord, since: string | null = null): NoteRow[] {
+  const own = studentMedian(record, since);
+  const ownLate = medianOf(noteStats(record).map(([, s]) => median(within(s.lates, since)))) ?? 0;
+  const rows = noteStats(record).flatMap(([midi, s]): NoteRow[] => {
+    const { asked, missed } = counted(s, since);
+    if (asked === 0) return [];
+    const m = median(within(s.times, since));
+    const late = median(within(s.lates, since));
+    const missShare = missed / asked;
     const trainerSlow = m === null || own === null || own === 0 ? 0 : m / own - 1;
     const pieceSlow = late === null ? 0 : (late - ownLate) / NOTE_RULES.lateScaleMs;
-    const neverRight = s.asked > 0 && s.missed === s.asked;
-    const slow = neverRight ? 1 : Math.max(0, trainerSlow, pieceSlow);
-    const trouble = s.asked < NOTE_RULES.minAsked ? null : missShare + NOTE_RULES.slowWeight * slow;
-    return { midi: Number(key), asked: s.asked, missed: s.missed, missShare, medianMs: m, lateMs: late, trouble };
+    const slow = missed === asked ? 1 : Math.max(0, trainerSlow, pieceSlow);
+    const trouble = asked < NOTE_RULES.minAsked ? null : missShare + NOTE_RULES.slowWeight * slow;
+    return [{ midi, asked, missed, missShare, medianMs: m, lateMs: late, trouble }];
   });
   return rows.sort((a, b) => {
     if (a.trouble !== null && b.trouble !== null) return b.trouble - a.trouble || a.midi - b.midi;
@@ -206,43 +254,49 @@ export function noteTrouble(book: NoteBook): NoteRow[] {
   });
 }
 
-/** The `count` worst notes with some trouble that are not in the drill yet: what Add puts in (rule 3). */
-export function worstNotes(book: NoteBook, count: number = NOTE_RULES.drillAdd): number[] {
-  const held = new Set(book.drill.map((c) => c.midi));
-  return noteTrouble(book).filter((r) => r.trouble !== null && r.trouble > 0 && !held.has(r.midi)).slice(0, count).map((r) => r.midi);
+/** The `count` worst notes with some trouble, on the days from `since`, that are not in the drill yet: what Add puts in (rule 3). */
+export function worstNotes(record: PracticeRecord, count: number = NOTE_RULES.drillAdd, since: string | null = null): number[] {
+  const held = new Set(record.drill.map((c) => c.item));
+  return noteTrouble(record, since).filter((r) => r.trouble !== null && r.trouble > 0 && !held.has(noteItem(r.midi))).slice(0, count).map((r) => r.midi);
 }
 
 /** The notes added to the drill, each first due at `at`; a note held already keeps its schedule (ft_1_51.AC3). */
-export function addToDrill(book: NoteBook, midis: readonly number[], at: string): NoteBook {
-  const held = new Set(book.drill.map((c) => c.midi));
-  const added = [...new Set(midis)].filter((m) => !held.has(m)).map((m): NoteCard => ({ midi: m, fsrs: newSchedule(at) }));
-  return added.length === 0 ? book : { ...book, drill: [...book.drill, ...added] };
+export function addToDrill(record: PracticeRecord, midis: readonly number[], at: string): PracticeRecord {
+  const held = new Set(record.drill.map((c) => c.item));
+  const added = [...new Set(midis)].filter((m) => !held.has(noteItem(m))).map((m): DrillCard => ({ item: noteItem(m), fsrs: newSchedule(at) }));
+  return added.length === 0 ? record : { ...record, drill: [...record.drill, ...added] };
 }
 
-/** Every card out of the drill; the record stays (ft_1_51.AC3). */
-export function emptyDrill(book: NoteBook): NoteBook {
-  return { ...book, drill: [] };
+/** Every note card out of the drill; the record and other kinds' cards stay (ft_1_51.AC3). */
+export function emptyDrill(record: PracticeRecord): PracticeRecord {
+  return { ...record, drill: record.drill.filter(notCard) };
 }
 
-/** How many of the drill's cards are due on `now`'s day. */
-export function drillDue(book: NoteBook, now: string, dayOf: (iso: string) => string): number {
-  return book.drill.filter((c) => dueBy(c.fsrs.due, now, dayOf)).length;
+/** The drill's notes, in the order they were added. */
+export function drillNotes(record: PracticeRecord): number[] {
+  return noteCards(record).map((c) => itemMidi(c.item)!);
+}
+
+/** How many of the drill's note cards are due on `now`'s day. */
+export function drillDue(record: PracticeRecord, now: string, dayOf: (iso: string) => string): number {
+  return noteCards(record).filter((c) => dueBy(c.fsrs.due, now, dayOf)).length;
+}
+
+/**
+ * A new drill (rule 5, ft_1_51.AC4): the due note cards, most overdue first, then the cards with the weakest recall, up to
+ * `drillSize`. Empty when the drill holds no note.
+ */
+export function createDrillQueue(record: PracticeRecord, now: string, dayOf: (iso: string) => string): DrillQueue {
+  const cards = noteCards(record);
+  const due = cards.filter((c) => dueBy(c.fsrs.due, now, dayOf)).sort((a, b) => Date.parse(a.fsrs.due) - Date.parse(b.fsrs.due));
+  const rest = cards.filter((c) => !dueBy(c.fsrs.due, now, dayOf)).sort((a, b) => retrievability(a.fsrs, now) - retrievability(b.fsrs, now));
+  return { queue: [...due, ...rest].slice(0, NOTE_RULES.drillSize).map((c) => itemMidi(c.item)!), returns: {} };
 }
 
 /** A drill being played: the notes still to name, the head shown now, and how often each missed note came back. */
 export interface DrillQueue {
   readonly queue: readonly number[];
   readonly returns: Readonly<Record<string, number>>;
-}
-
-/**
- * A new drill (rule 5, ft_1_51.AC4): the due cards, most overdue first, then the cards with the weakest recall, up to
- * `drillSize`. Empty when the drill holds no card.
- */
-export function createDrillQueue(book: NoteBook, now: string, dayOf: (iso: string) => string): DrillQueue {
-  const due = book.drill.filter((c) => dueBy(c.fsrs.due, now, dayOf)).sort((a, b) => Date.parse(a.fsrs.due) - Date.parse(b.fsrs.due));
-  const rest = book.drill.filter((c) => !dueBy(c.fsrs.due, now, dayOf)).sort((a, b) => retrievability(a.fsrs, now) - retrievability(b.fsrs, now));
-  return { queue: [...due, ...rest].slice(0, NOTE_RULES.drillSize).map((c) => c.midi), returns: {} };
 }
 
 /** The drill after its head was named: right at once, it leaves; missed, it comes back `returnGap` notes later, at most `maxReturns` times. */

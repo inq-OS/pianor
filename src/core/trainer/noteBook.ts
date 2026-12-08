@@ -1,31 +1,37 @@
 /**
- * The saved shape of ft_1_51's note record and drill (the knowledge document's optional field `notes`, core_14), apart from
- * the rules in `noteDrill.ts` so the document's schema reads it without them. Pure: no DOM, no engine.
+ * The saved shape of ft_1_51's record and drill (the knowledge document's optional field `record`, core_14), apart from the
+ * rules in `noteDrill.ts` so the document's schema reads it without them. An item is one thing the student is asked, keyed by
+ * its kind and id (`note:65` is the key F4, MIDI 65); notes are the first kind, chords and the rest come by the same shape.
+ * Each item keeps its asks and misses per day, so a page can read the last days only. Pure: no DOM, no engine.
  */
 import { z } from 'zod';
 import type { CardSchedule } from '../recall/fsrs';
 
+/** One day's asks and first-try misses of an item. */
+export type DayCount = readonly [asked: number, missed: number];
+/** A measured time (ms) and the day it was measured. */
+export type DayTime = readonly [day: string, ms: number];
+
 /**
- * One note's record: asks, first presses that were wrong, the answer times (ms) of its last names read right at once in the
- * trainer, and how late (ms, 0 on time or early) its last right first presses came in played pieces.
+ * One item's record: asks and first presses that were wrong, per day; the answer times (ms) of its last answers right at once
+ * in a trainer; how late (ms, 0 on time or early) its last right first presses came in played pieces.
  */
-export interface NoteStat {
-  readonly asked: number;
-  readonly missed: number;
-  readonly times: readonly number[];
-  readonly lates: readonly number[];
+export interface ItemStat {
+  readonly days: Readonly<Record<string, DayCount>>;
+  readonly times: readonly DayTime[];
+  readonly lates: readonly DayTime[];
 }
 
-/** One note of the drill: its key and its FSRS schedule. */
-export interface NoteCard {
-  readonly midi: number;
+/** One item of the drill: its key and its FSRS schedule. */
+export interface DrillCard {
+  readonly item: string;
   readonly fsrs: CardSchedule;
 }
 
-/** The record per key (the MIDI number as a string) and the drill's cards, in the order they were added. */
-export interface NoteBook {
-  readonly stats: Readonly<Record<string, NoteStat>>;
-  readonly drill: readonly NoteCard[];
+/** The record per item key, and the drill's cards in the order they were added. */
+export interface PracticeRecord {
+  readonly items: Readonly<Record<string, ItemStat>>;
+  readonly drill: readonly DrillCard[];
 }
 
 /**
@@ -39,11 +45,17 @@ export interface NoteAnswer {
   readonly lateMs?: number;
 }
 
-const midi = z.int().min(0).max(127);
-export const noteBookSchema = z.object({
-  stats: z.record(z.string().regex(/^\d{1,3}$/u), z.object({ asked: z.int().min(0), missed: z.int().min(0), times: z.array(z.int().min(0)), lates: z.array(z.int().min(0)) }).strict()),
+const itemKey = z.string().regex(/^[a-z]+:[A-Za-z0-9#_-]{1,24}$/u);
+const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/u);
+const dayTime = z.tuple([day, z.int().min(0)]);
+export const practiceRecordSchema = z.object({
+  items: z.record(itemKey, z.object({
+    days: z.record(day, z.tuple([z.int().min(0), z.int().min(0)])),
+    times: z.array(dayTime),
+    lates: z.array(dayTime),
+  }).strict()),
   drill: z.array(z.object({
-    midi,
+    item: itemKey,
     fsrs: z.object({
       due: z.string().datetime(),
       stability: z.number().min(0),
