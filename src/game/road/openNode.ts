@@ -33,7 +33,7 @@ export function openRoadNode(scene: Phaser.Scene, node: Pick<RoadNode, 'kind' | 
       else void openReview(scene, plan, node.id, back);
       return true;
     case 'helper':
-      // TODO(R2): ft_1_55 slice 2 opens the helper's bars in practice
+      // a helper opens the practice on its bars in ft_1_55 slice 2 (TODO(R2) in ft_1_55)
       return false;
     case 'milestone':
     case 'group':
