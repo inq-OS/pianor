@@ -83,6 +83,12 @@ test.describe('problem notes and the note drill (ft_1_51)', () => {
       await playWithVirtualPiano(page, [midi]);
     }
     await expect.poll(async () => (await round()).over).toBe(true);
+    // Again builds the next drill from the cards as just reviewed: both were answered today, so none is due any more
+    await clickButton(page, 'noteTrainer', await sceneButton(page, 'noteTrainer', 'New round'));
+    await expect.poll(async () => (await round()).over).toBe(false);
+    const reps = await page.evaluate(() => (window.__game.scene.getScene('noteTrainer') as unknown as { book: { drill: { fsrs: { reps: number } }[] } }).book.drill.map((c) => c.fsrs.reps));
+    expect(reps).toEqual([1, 1]);
+    expect(await sceneTexts(page, 'noteTrainer')).toContain('0');
     expectNoErrors(errors);
   });
 });

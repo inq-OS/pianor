@@ -101,11 +101,11 @@ export class NoteTrainerScene extends PixelScene {
     this.events.once('shutdown', () => {
       this.stopListening();
       this.evidence?.keep();
-      this.keepNotes();
+      void this.keepNotes();
       this.keeper.finish();
     });
     this.book = null;
-    this.readBook();
+    void this.readBook();
     // key bashing brings Kiur to the door here too (ft_1_15.AC8); the door is the way out
     watchKeyBash(this, contextOf(this).keyboard, () => this.leave());
     // a click or touch on the screen (not on a button) after the round is over starts a new one, for a mouse or a tablet
@@ -195,7 +195,7 @@ export class NoteTrainerScene extends PixelScene {
     this.evidence?.keep();
     this.keeper.session.nextItem();
     // a right name pays by its place in a run of names read right: 1 XP, 2, up to 10, saved at once (ft_0_17.AC13, AC3)
-    this.keepNotes();
+    void this.keepNotes();
     this.round = drill ?? createRound(rangeOf(steps[index]!), `${Date.now()}-${this.roundCount}`, this.streakPay());
     this.notes.show(this.round.target, performance.now());
     this.evidence = new RoundEvidence(contextOf(this).profiles, { kind: 'noteNames', step: steps[this.staffStep]!.id });
@@ -231,29 +231,42 @@ export class NoteTrainerScene extends PixelScene {
   }
 
   /** The player's note record and drill, read again (after a round's answers were kept): the drill's button and its count follow it. */
-  private readBook(): void {
-    void contextOf(this).profiles.practiceRecordOf().then((book) => {
+  private readBook(): Promise<void> {
+    return contextOf(this).profiles.practiceRecordOf().then((book) => {
       if (!this.scene.isActive()) return;
       this.book = book;
       this.redraw();
     });
   }
 
-  /** The round's answers so far into the player's note record (ft_1_51 rule 1), a drill's as its cards' reviews (rule 4). */
-  private keepNotes(): void {
+  /**
+   * The round's answers so far into the player's note record (ft_1_51 rule 1), a drill's as its cards' reviews (rule 4); the
+   * record is read again once they are written. Resolves then.
+   */
+  private keepNotes(): Promise<void> {
     const answers = this.notes.take();
-    if (answers.length === 0) return;
+    if (answers.length === 0) return Promise.resolve();
     const drill = this.round?.drill !== undefined;
-    void contextOf(this).profiles.keepNoteAnswers(answers, drill).then(() => this.readBook());
+    return contextOf(this).profiles.keepNoteAnswers(answers, drill).then(() => this.readBook());
   }
 
-  /** A new drill (ft_1_51 rule 5): the due cards, then the weakest, on the staff of the smallest step that holds them all. */
+  /** A drill being made: a second press while the last round's answers are written makes none. */
+  private drillPending = false;
+
+  /**
+   * A new drill (ft_1_51 rule 5): the due cards, then the weakest, on the staff of the smallest step that holds them all. The
+   * last round's answers are written and the record read first, so a card just named is not asked again as if still due.
+   */
   private startDrill(): void {
-    if (!this.book || drillNotes(this.book).length === 0) return;
-    const queue = createDrillQueue(this.book, new Date().toISOString(), dayOf);
-    this.keepNotes();
-    this.drillStep = drillStepIndex(queue.queue);
-    this.startRound(this.stepIndex, createDrillRound(rangeOf(steps[this.drillStep]!), queue, this.streakPay()));
+    if (this.drillPending) return;
+    this.drillPending = true;
+    void this.keepNotes().then(() => {
+      this.drillPending = false;
+      if (!this.scene.isActive() || !this.book || drillNotes(this.book).length === 0) return;
+      const queue = createDrillQueue(this.book, new Date().toISOString(), dayOf);
+      this.drillStep = drillStepIndex(queue.queue);
+      this.startRound(this.stepIndex, createDrillRound(rangeOf(steps[this.drillStep]!), queue, this.streakPay()));
+    });
   }
 
   /** After the round: the same kind again, a drill or the step. */
@@ -337,7 +350,7 @@ export class NoteTrainerScene extends PixelScene {
     this.leaving = true;
     this.stopListening();
     this.evidence?.keep();
-    this.keepNotes();
+    void this.keepNotes();
     const summary = this.keeper.finish();
     if (summary) void openOverlay(this, 'trainerSummary', { summary }).then(() => startScene(this, 'profile'));
     else startScene(this, 'profile');
