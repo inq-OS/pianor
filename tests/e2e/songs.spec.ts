@@ -1,7 +1,7 @@
 // Covers ft_1_36.AC1, ft_1_36.AC14, ft_1_36.AC15, ft_1_36.AC21, ft_1_36.AC6, ft_1_36.AC7, ft_1_36.AC8, ft_1_36.AC9, ft_1_36.AC10, ft_1_36.AC11, ft_1_36.AC12, ft_1_36.AC20, ft_1_36.AC22, ft_1_36.AC23, ft_1_36.AC24.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { activeScenes, allMenuTitles, clickButton, clickToolbar, expectNoErrors, lastButton, menuButton, openBubbleFromMore, openGame, pressInBubble, sceneButton, sceneTexts, waitForScene } from './helpers';
+import { activeScenes, allMenuTitles, bookTool, clickButton, clickToolbar, expectNoErrors, lastButton, menuButton, openBubbleFromMore, openGame, pressInBubble, sceneButton, sceneTexts, waitForScene } from './helpers';
 
 const partsOff = (page: Page) => page.evaluate(() => [...window.__game.registry.get('context').profiles.songPartsOff('morning-song')] as string[]);
 const rowLabels = (page: Page) => page.evaluate(() => (window.__game.scene.getScene('song').buttons as { options: { label: string; align?: string } }[]).filter((b) => b.options.align === 'left').map((b) => b.options.label));
@@ -39,7 +39,7 @@ const songMap = (page: Page) => page.evaluate(() => {
 });
 
 async function openSongPage(page: Page): Promise<void> {
-  await clickButton(page, 'menu', await sceneButton(page, 'menu', 'Songs'));
+  await clickButton(page, 'menu', await bookTool(page, 'Songs'));
   await waitForScene(page, 'songs');
   await clickButton(page, 'songs', await sceneButton(page, 'songs', 'Morning Song'));
   await waitForScene(page, 'song');
@@ -50,7 +50,7 @@ test.describe('songs made of pieces', () => {
     const errors = await openGame(page);
     const titles = await allMenuTitles(page);
     expect(titles.some((t) => t.startsWith('Morning Song'))).toBe(false);
-    await clickButton(page, 'menu', await sceneButton(page, 'menu', 'Songs'));
+    await clickButton(page, 'menu', await bookTool(page, 'Songs'));
     await waitForScene(page, 'songs');
     const texts = await sceneTexts(page, 'songs');
     expect(texts).toEqual(expect.arrayContaining(['24 of 82 bars, 3 parts', '♩80 C']));
@@ -205,7 +205,7 @@ test.describe('songs made of pieces', () => {
 
   test('ft_1_36.AC10 a song of many parts writes a name on its map block only where it fits on one line, and keeps it as the block\'s tooltip', async ({ page }) => {
     const errors = await openGame(page);
-    await clickButton(page, 'menu', await sceneButton(page, 'menu', 'Songs'));
+    await clickButton(page, 'menu', await bookTool(page, 'Songs'));
     await waitForScene(page, 'songs');
     await clickButton(page, 'songs', await sceneButton(page, 'songs', 'Ständchen'));
     await waitForScene(page, 'song');
@@ -233,7 +233,7 @@ test.describe('songs made of pieces', () => {
   test('ft_1_36.AC6 the library files a song by its title, never its pieces, and turns it off as one; the songs list then leaves it out; its i button opens its info card', async ({ page }) => {
     const errors = await openGame(page);
     // the info card from the songs list: the song's title, closed by Escape
-    await clickButton(page, 'menu', await sceneButton(page, 'menu', 'Songs'));
+    await clickButton(page, 'menu', await bookTool(page, 'Songs'));
     await waitForScene(page, 'songs');
     await clickButton(page, 'songs', await sceneButton(page, 'songs', 'i'));
     await expect.poll(() => sceneTexts(page, 'songs')).toContain('Close');
@@ -289,7 +289,7 @@ test.describe('songs made of pieces', () => {
 
   test('ft_1_36.AC14 a new song takes its title and one blank; rows are added, moved, renamed and removed through the bubble, each undoable, and kept after a reload', async ({ page }) => {
     const errors = await openGame(page);
-    await clickButton(page, 'menu', await sceneButton(page, 'menu', 'Songs'));
+    await clickButton(page, 'menu', await bookTool(page, 'Songs'));
     await waitForScene(page, 'songs');
     await clickButton(page, 'songs', await sceneButton(page, 'songs', '+ New song'));
     await expect(page.locator('#text-field')).toBeFocused();
@@ -324,7 +324,7 @@ test.describe('songs made of pieces', () => {
     expect(await sceneTexts(page, 'song')).toContain('Removed Group 1.');
     // kept on this device
     await openGame(page);
-    await clickButton(page, 'menu', await sceneButton(page, 'menu', 'Songs'));
+    await clickButton(page, 'menu', await bookTool(page, 'Songs'));
     await waitForScene(page, 'songs');
     await clickButton(page, 'songs', await sceneButton(page, 'songs', 'Evening Tune'));
     await waitForScene(page, 'song');
@@ -334,7 +334,7 @@ test.describe('songs made of pieces', () => {
 
   test('ft_1_36.AC22 every row of the song page answers its own press on every page, none under the door or the gear', async ({ page }) => {
     const errors = await openGame(page);
-    await clickButton(page, 'menu', await sceneButton(page, 'menu', 'Songs'));
+    await clickButton(page, 'menu', await bookTool(page, 'Songs'));
     await waitForScene(page, 'songs');
     await clickButton(page, 'songs', await sceneButton(page, 'songs', '+ New song'));
     await page.keyboard.type('Long Song');
@@ -375,7 +375,7 @@ test.describe('songs made of pieces', () => {
 
   test('ft_1_36.AC23 Add on a group offers a part after it and one inside it, a row inside a group a part after its group; a name cut short is whole in its tooltip', async ({ page }) => {
     const errors = await openGame(page);
-    await clickButton(page, 'menu', await sceneButton(page, 'menu', 'Songs'));
+    await clickButton(page, 'menu', await bookTool(page, 'Songs'));
     await waitForScene(page, 'songs');
     await clickButton(page, 'songs', await sceneButton(page, 'songs', '+ New song'));
     await page.keyboard.type('Beside Song');
@@ -412,7 +412,7 @@ test.describe('songs made of pieces', () => {
 
   test('ft_1_36.AC1 ft_1_36.AC7 a fifth level of groups is greyed, new rows never repeat a name, and a press on a row gives the keys back to the rows', async ({ page }) => {
     const errors = await openGame(page);
-    await clickButton(page, 'menu', await sceneButton(page, 'menu', 'Songs'));
+    await clickButton(page, 'menu', await bookTool(page, 'Songs'));
     await waitForScene(page, 'songs');
     await clickButton(page, 'songs', await sceneButton(page, 'songs', '+ New song'));
     await expect(page.locator('#text-field')).toBeFocused();
@@ -465,7 +465,7 @@ test.describe('songs made of pieces', () => {
 
   test('ft_1_36.AC14 ft_1_36.AC15 a part takes its own tempo and follows the song again; a blank is written in the piece maker and takes its place', async ({ page }) => {
     const errors = await openGame(page);
-    await clickButton(page, 'menu', await sceneButton(page, 'menu', 'Songs'));
+    await clickButton(page, 'menu', await bookTool(page, 'Songs'));
     await waitForScene(page, 'songs');
     await clickButton(page, 'songs', await sceneButton(page, 'songs', '+ New song'));
     await expect(page.locator('#text-field')).toBeFocused();
@@ -524,7 +524,7 @@ test.describe('songs made of pieces', () => {
 
   test('ft_1_36.AC21 saving a new piece asks where it goes: into an own song at a picked place, in a new group, or on its own and added later from the song page', async ({ page }) => {
     const errors = await openGame(page);
-    await clickButton(page, 'menu', await sceneButton(page, 'menu', 'Songs'));
+    await clickButton(page, 'menu', await bookTool(page, 'Songs'));
     await waitForScene(page, 'songs');
     await clickButton(page, 'songs', await sceneButton(page, 'songs', '+ New song'));
     await expect(page.locator('#text-field')).toBeFocused();
@@ -647,7 +647,7 @@ test.describe('songs made of pieces', () => {
 
   test('ft_1_36.AC12 the song\'s stats from the songs list go back to the songs list, also by way of its learning page', async ({ page }) => {
     const errors = await openGame(page);
-    await clickButton(page, 'menu', await sceneButton(page, 'menu', 'Songs'));
+    await clickButton(page, 'menu', await bookTool(page, 'Songs'));
     await waitForScene(page, 'songs');
     await clickButton(page, 'songs', await sceneButton(page, 'songs', 'S'));
     await waitForScene(page, 'results');

@@ -4,7 +4,7 @@
 // buttons and the paths it did not reach.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { activeScene, addPlayer, adminConfirmed, openAdminPlayer, allMenuTitles, showMenuPageWith, bandAction, buttonPoint, clickButton, clickToolbar, expectNoErrors, lastButton, goToMainMenu, letteredTexts, letteringPainted, menuButton, nameDone, openAdminPage, openGame, openPiece, pickUnderGear, playerName, profileButton, sceneButton, sceneTexts, typeName, waitForScene, leaveRoom } from './helpers';
+import { activeScene, addPlayer, adminConfirmed, openAdminPlayer, allMenuTitles, showMenuPageWith, bookTool, buttonPoint, clickButton, clickToolbar, expectNoErrors, lastButton, goToMainMenu, letteredTexts, letteringPainted, menuButton, nameDone, openAdminPage, openGame, openPiece, pickUnderGear, playerName, profileButton, sceneButton, sceneTexts, typeName, waitForScene, leaveRoom } from './helpers';
 
 /** The main menu: from the piece list, the room's Quit goes there (`goToMainMenu`). */
 const openProfiles = async (page: Page) => {
@@ -1091,7 +1091,7 @@ test.describe("the teacher's screen behind the academic hat (ft_1_26)", () => {
     await expect.poll(() => allMenuTitles(page)).toEqual(all);
     // the order button opens its choices as pictures; the nearest deadline first brings the teacher's piece to the front
     await showMenuPageWith(page, all[0]!);
-    await clickButton(page, 'menu', await bandAction(page, 'menu', 0));
+    await clickButton(page, 'menu', await bookTool(page, 'Order'));
     // under the pointer a choice shows the titles it would put on the page, faintly, before it is picked (d286)
     const choice = await lastButton(page, 'menu', 'Nearest deadline first');
     const point = await buttonPoint(page, 'menu', choice);

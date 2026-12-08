@@ -216,4 +216,5 @@ An entry says only what holds now (d151): a later decision that changes one rewr
 | [d347](game.md#d347) | Errand lists can repeat at a time on chosen weekdays, and the desk shows the day's on a clock; the coins and prizes live only in the backpack | ft_Y_17 |
 | [d348](play.md#d348) | The metronome is a setting on the admin page with three values: browser click (default), keyboard follows the game, game follows the keyboard; the game-led one is built first | core_02, core_01 |
 | [d349](workflow.md#d349) | A new musical element, or a change to how notes are judged or drawn, is checked by simulated players over the likely ways of playing it right before it merges | ft_0_08 |
+| [d350](game.md#d350) | The piece book is taller than the screen and has no strip: its pages run off the screen's foot, and its order, all pieces and songs are one bookmark that draws out to the right | ft_1_12, ft_1_36 |
 <!-- /docs:index -->

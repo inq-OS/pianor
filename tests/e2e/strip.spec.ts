@@ -200,7 +200,8 @@ test.describe('the strip and the corners (ft_1_20, d282)', () => {
     const errors = await openGame(page, '?device=virtual');
     await startScene(page, 'menu');
     await waitForScene(page, 'menu');
-    expect((await frame(page)).rows).toBe(163);
+    // the piece book pins nothing (d350): its tools are a bookmark, and the main area runs to the screen's foot
+    expect((await frame(page)).rows).toBe(180);
     await page.evaluate(() => window.__game.registry.get('context').teacher.lock.check('pianor')); // her password (ft_1_26.AC1)
     await startScene(page, 'teacher', {});
     await waitForScene(page, 'teacher');

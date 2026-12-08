@@ -498,6 +498,15 @@ export class PixelButton {
     return this.ring !== null;
   }
 
+  /** Show or hide the whole button; a hidden one takes no pointer (a drawer that opens on hover keeps its buttons shut until then). */
+  setShown(shown: boolean): void {
+    if (!shown) this.leave();
+    // the label of a picture or icon-only button is kept for tests and readers but never drawn
+    const unseen = this.options.iconOnly || this.options.picture || this.options.ownLabel ? this.label : null;
+    for (const o of this.objects) (o as unknown as { setVisible(v: boolean): void }).setVisible(shown && o !== unseen);
+    if (this.panel.input) this.panel.input.enabled = shown;
+  }
+
   /** Lock or unlock the button (the keyboard switch with no piano to switch for). */
   setDisabled(disabled: boolean): void {
     if (this.disabled === disabled) return;

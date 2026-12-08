@@ -1,7 +1,7 @@
 // Covers ft_1_02c.AC1, ft_1_02c.AC5, ft_1_02c.AC7, ft_1_02c.AC8, ft_1_02c.AC9, core_06.AC4, ft_1_36.AC13.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { allMenuTitles, addPlayer, bandAction, clickButton, expectNoErrors, goToMainMenu, letteredTexts, menuButton, openGame, pickProfile, sceneButton, sceneTexts, showMenuPageWith, waitForScene, playerName } from './helpers';
+import { allMenuTitles, addPlayer, bookTool, clickButton, expectNoErrors, goToMainMenu, letteredTexts, menuButton, openGame, pickProfile, sceneButton, sceneTexts, showMenuPageWith, waitForScene, playerName } from './helpers';
 
 const PIECE = 'Cave Rumble';
 
@@ -158,7 +158,7 @@ test.describe('taking a piece out of the book (ft_1_02c.AC8, AC9)', () => {
     expect(await hidden(page)).toEqual(['cave-rumble']);
 
     // the book's strip opens every piece; the hidden one is put back, and Back goes to the book
-    await clickButton(page, 'menu', await bandAction(page, 'menu', 1));
+    await clickButton(page, 'menu', await bookTool(page, 'All pieces'));
     await waitForScene(page, 'pieces');
     const card = await openDrawerWith(page, PIECE);
     expect(await sceneTexts(page, 'pieces')).toContain('Off');
