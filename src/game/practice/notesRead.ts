@@ -1,6 +1,6 @@
 import type Phaser from 'phaser';
 import type { JudgeEvent } from '../../core/judge/types';
-import { PieceNoteTally } from '../../core/trainer/noteDrill';
+import { noteAnswerItem, PieceNoteTally } from '../../core/trainer/noteDrill';
 import { contextOf } from '../context';
 
 /**
@@ -15,6 +15,6 @@ export function notesReadInto(scene: Phaser.Scene): (events: readonly JudgeEvent
     if (!events.some((e) => e.type === 'PieceCompleted')) return;
     const answers = tally.take();
     const context = (scene.registry as Phaser.Data.DataManager | undefined) ? contextOf(scene) : undefined;
-    if (answers.length > 0) void context?.profiles.keepNoteAnswers(answers, false);
+    if (answers.length > 0) void context?.profiles.keepAnswers(answers.map(noteAnswerItem), false);
   };
 }

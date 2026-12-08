@@ -1,27 +1,41 @@
-// Covers ft_1_51.AC3, ft_1_51.AC6.
-// The teacher's Notes page lists the notes a player reads worst, from the trainer and played pieces; Add puts the worst into
-// the note drill, and the note trainer then shows the drill's button, whose drill asks those notes with no lives.
+// Covers ft_1_51.AC3, ft_1_51.AC6, ft_1_51.AC8, ft_1_51.AC9.
+// The teacher's Notes page lists the notes a player reads worst and, switched, the chords they play worst, from the trainers
+// and played pieces; Add puts the worst into the drill, and the note or chord trainer then shows the drill's button, whose
+// drill asks those items with no lives.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { clickButton, expectNoErrors, openFromStand, openGame, playWithVirtualPiano, profileButton, sceneButton, sceneTexts, waitForScene } from './helpers';
+import { clickButton, expectNoErrors, openFromStand, openGame, openPiece, playStepsWithVirtualPiano, playWithVirtualPiano, profileButton, sceneButton, sceneTexts, toScoreScreen, waitForScene } from './helpers';
 
 /** Answers kept for the active player as the trainer and played pieces keep them: F4 missed often, A4 slow, C4 read well. */
 async function seedNotes(page: Page): Promise<string> {
   return page.evaluate(async () => {
-    const { profiles } = window.__game.registry.get('context') as { profiles: { profile: { id: string }; keepNoteAnswers(a: unknown[], drill: boolean): Promise<boolean> } };
+    const { profiles } = window.__game.registry.get('context') as { profiles: { profile: { id: string }; keepAnswers(a: unknown[], drill: boolean): Promise<boolean> } };
     const answers = [
-      ...Array.from({ length: 8 }, () => ({ midi: 60, firstTry: true, latencyMs: 900 })),
-      ...Array.from({ length: 4 }, () => ({ midi: 65, firstTry: false })),
-      ...Array.from({ length: 2 }, () => ({ midi: 65, firstTry: true, lateMs: 300 })),
-      ...Array.from({ length: 5 }, () => ({ midi: 69, firstTry: true, latencyMs: 2800 })),
+      ...Array.from({ length: 8 }, () => ({ item: 'note:60', firstTry: true, latencyMs: 900 })),
+      ...Array.from({ length: 4 }, () => ({ item: 'note:65', firstTry: false })),
+      ...Array.from({ length: 2 }, () => ({ item: 'note:65', firstTry: true, lateMs: 300 })),
+      ...Array.from({ length: 5 }, () => ({ item: 'note:69', firstTry: true, latencyMs: 2800 })),
     ];
-    await profiles.keepNoteAnswers(answers, false);
+    await profiles.keepAnswers(answers, false);
     return profiles.profile.id;
   });
 }
 
 /** The drill's cell shows the cards due; its tooltip names it. */
 const CARDS = 'Note cards: the notes to practice, due today';
+const CHORD_CARDS = 'Chord cards: the chords to practice, due today';
+
+/** Evening Chords (level 6): a tune over left-hand chords (as `chords.spec.ts` plays it). */
+const EVENING_CHORDS: number[][] = [
+  [64, 48, 52, 55], [67], [65, 50, 53, 57], [64], [62], [64, 48, 53, 57], [69], [67, 50, 55, 59],
+  [69, 48, 53, 57], [67], [65], [64, 48, 52, 55], [62], [60], [63, 48, 51, 54, 58], [62], [60, 48, 52, 55],
+];
+
+/** Keys down together on the virtual EZ-220, then all let go. */
+const holdTogether = (page: Page, keys: number[]) => page.evaluate((notes) => {
+  for (const midi of notes) window.__virtualDevice!.press(midi, 80);
+  for (const midi of notes) window.__virtualDevice!.release(midi);
+}, keys);
 
 const drillOf = (page: Page, key: string) => page.evaluate((k) => {
   const scene = window.__game.scene.getScene(k) as unknown as { shown?: { drill: { item: string }[] } | null; book?: { drill: { item: string }[] } | null };
@@ -63,8 +77,8 @@ test.describe('problem notes and the note drill (ft_1_51)', () => {
     await waitForScene(page, 'noteTrainer');
     expect(await sceneButton(page, 'noteTrainer', CARDS)).toBe(-1);
     await page.evaluate(async () => {
-      const { profiles } = window.__game.registry.get('context') as { profiles: { addDrillNotes(m: number[]): Promise<boolean> } };
-      await profiles.addDrillNotes([65, 69]);
+      const { profiles } = window.__game.registry.get('context') as { profiles: { addDrillItems(m: string[]): Promise<boolean> } };
+      await profiles.addDrillItems(['note:65', 'note:69']);
     });
     // the trainer reads the drill when it opens
     await page.evaluate(() => (window.__game.scene.getScene('noteTrainer') as unknown as { scene: { restart(): void } }).scene.restart());
@@ -91,4 +105,85 @@ test.describe('problem notes and the note drill (ft_1_51)', () => {
     expect(await sceneTexts(page, 'noteTrainer')).toContain('0');
     expectNoErrors(errors);
   });
+
+  test('ft_1_51.AC8 the chords of a played piece go into the record, each hand\'s chord once', async ({ page }) => {
+    const errors = await openGame(page, '?device=virtual');
+    await openPiece(page, 'Evening Chords');
+    await playStepsWithVirtualPiano(page, EVENING_CHORDS);
+    await toScoreScreen(page);
+    const items = await page.evaluate(async () => {
+      const { profiles } = window.__game.registry.get('context') as { profiles: { practiceRecordOf(): Promise<{ items: Record<string, { days: Record<string, [number, number]> }> }> } };
+      const record = await profiles.practiceRecordOf();
+      return Object.fromEntries(Object.entries(record.items).filter(([k]) => k.startsWith('chord:')).map(([k, s]) => [k, Object.values(s.days).reduce((n, [a, m]) => [n[0] + a, n[1] + m], [0, 0])]));
+    });
+    expect(items).toEqual({
+      'chord:C-major': [3, 0], 'chord:D-minor': [1, 0], 'chord:F-major': [2, 0], 'chord:G-major': [1, 0], 'chord:C-half-diminished': [1, 0],
+    });
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_51.AC9 the teacher\'s page switches to Chords, and Add puts the worst chord into the drill', async ({ page }) => {
+    const errors = await openGame(page, '?device=virtual', 'en');
+    await page.evaluate(async () => {
+      const context = window.__game.registry.get('context');
+      await context.teacher.lock.check('pianor');
+    });
+    const id = await page.evaluate(async () => {
+      const { profiles } = window.__game.registry.get('context') as { profiles: { profile: { id: string }; keepAnswers(a: unknown[], drill: boolean): Promise<boolean> } };
+      await profiles.keepAnswers([
+        ...Array.from({ length: 5 }, () => ({ item: 'chord:C-major', firstTry: true, latencyMs: 1200 })),
+        ...Array.from({ length: 4 }, () => ({ item: 'chord:A-minor', firstTry: false })),
+      ], false);
+      return profiles.profile.id;
+    });
+    await page.evaluate((player) => {
+      const running = window.__game.scene.getScenes(true)[0] as unknown as { scene: { start(key: string, data: unknown): void } };
+      running.scene.start('teacherNotes', { player });
+    }, id);
+    await waitForScene(page, 'teacherNotes');
+    await clickButton(page, 'teacherNotes', await sceneButton(page, 'teacherNotes', 'Chords'));
+    await expect.poll(async () => (await sceneTexts(page, 'teacherNotes')).includes('Am')).toBe(true);
+    const texts = await sceneTexts(page, 'teacherNotes');
+    expect(texts.indexOf('Am')).toBeLessThan(texts.indexOf('C'));
+    await clickButton(page, 'teacherNotes', await sceneButton(page, 'teacherNotes', 'Add 1'));
+    await expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('teacherNotes') as unknown as { shown: { drill: { item: string }[] } | null }).shown?.drill.map((c) => c.item))).toEqual(['chord:A-minor']);
+    expect(await sceneTexts(page, 'teacherNotes')).toContain('* Am');
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_51.AC9 the chord trainer shows the chord drill once it holds a chord, and asks those chords with no lives', async ({ page }) => {
+    const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
+    await clickButton(page, 'profiles', await profileButton(page, 'TUVI'));
+    await waitForScene(page, 'profile');
+    await openFromStand(page, 'Chord from its name');
+    await waitForScene(page, 'chordTrainer');
+    expect(await sceneButton(page, 'chordTrainer', CHORD_CARDS)).toBe(-1);
+    await page.evaluate(async () => {
+      const { profiles } = window.__game.registry.get('context') as { profiles: { addDrillItems(m: string[]): Promise<boolean> } };
+      await profiles.addDrillItems(['chord:A-minor', 'chord:F-major']);
+    });
+    await page.evaluate(() => (window.__game.scene.getScene('chordTrainer') as unknown as { scene: { restart(): void } }).scene.restart());
+    await waitForScene(page, 'chordTrainer');
+    await expect.poll(() => sceneButton(page, 'chordTrainer', CHORD_CARDS)).toBeGreaterThan(-1);
+    await clickButton(page, 'chordTrainer', await sceneButton(page, 'chordTrainer', CHORD_CARDS));
+    type ChordView = { round: { target(): { name: string }; state(): { lives: number; over: boolean }; drillLeft(): number | null } };
+    const round = () => page.evaluate(() => {
+      const r = (window.__game.scene.getScene('chordTrainer') as unknown as ChordView).round;
+      return { name: r.target().name, left: r.drillLeft(), ...r.state() };
+    });
+    await expect.poll(round).toMatchObject({ name: 'Am', left: 2 });
+    // a wrong key costs no life; the chord missed comes back after the other
+    await holdTogether(page, [61]);
+    await expect.poll(round).toMatchObject({ lives: 3, name: 'Am' });
+    for (const [name, keys] of [['Am', [57, 60, 64]], ['F', [53, 57, 60]], ['Am', [57, 60, 64]]] as const) {
+      await expect.poll(round).toMatchObject({ name });
+      await holdTogether(page, [...keys]);
+    }
+    await expect.poll(round).toMatchObject({ over: true, left: 0 });
+    // the drill's chords were reviewed today: Again finds none due, so the cards cell counts 0
+    await expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('chordTrainer') as unknown as { book: { drill: { fsrs: { reps: number } }[] } | null }).book?.drill.map((c) => c.fsrs.reps))).toEqual([1, 1]);
+    expect(await sceneTexts(page, 'chordTrainer')).toContain('0');
+    expectNoErrors(errors);
+  });
 });
+

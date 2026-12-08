@@ -11,7 +11,8 @@ import { keyLightHelps } from '../../core/progression/xp';
 import type { RunPay, TrainerPay, XpPay } from '../../core/progression/trainerReward';
 import type { TrainerSessionRecord } from '../../core/trainer/session';
 import { dayString } from '../../io/teacher/teacherDesk';
-import { addToDrill, emptyDrill, emptyRecord, keepNoteAnswers, type NoteAnswer, type PracticeRecord } from '../../core/trainer/noteDrill';
+import { addItems, emptyKind, emptyRecord, keepAnswers, type PracticeRecord } from '../../core/trainer/practiceRecord';
+import type { ItemAnswer } from '../../core/trainer/noteBook';
 
 import { knowledgeSkillChart, skillChart, type SkillChart } from '../../core/progression/skillChart';
 import { playSettingsSchema, type PlaySettings } from '../../core/judge/playSettings';
@@ -843,12 +844,12 @@ export class ProfileService {
   }
 
   /**
-   * The note trainer's answers kept in the active player's note record (ft_1_51 rule 1); with `drill`, a due card's first
-   * answer of the day is its review (rule 4). One write; false when the save failed.
+   * Answers kept in the active player's practice record (ft_1_51 rule 1): notes, chords and the other kinds. With `drill`, a due
+   * card's first answer of the day is its review (ft_1_51.AC5). False when the save failed.
    */
-  async keepNoteAnswers(answers: readonly NoteAnswer[], drill: boolean, now: Date = new Date()): Promise<boolean> {
+  async keepAnswers(answers: readonly ItemAnswer[], drill: boolean, now: Date = new Date()): Promise<boolean> {
     if (answers.length === 0) return true;
-    return (await this.updateKnowledge((k) => ({ ...k, record: keepNoteAnswers(k.record ?? emptyRecord(), answers, now.toISOString(), dayOf, { drill }) }))).saved;
+    return (await this.updateKnowledge((k) => ({ ...k, record: keepAnswers(k.record ?? emptyRecord(), answers, now.toISOString(), dayOf, { drill }) }))).saved;
   }
 
   /** A player's record and drill (ft_1_51), the active one when none is named; empty before the first answer or when it cannot be read. */
@@ -856,14 +857,14 @@ export class ProfileService {
     return (await this.knowledgeOf(id)).record ?? emptyRecord();
   }
 
-  /** Notes put into the drill of the player by id, first due `now` (ft_1_51.AC3); a note held keeps its schedule. False when the save failed. */
-  async addDrillNotes(midis: readonly number[], id: string = this.active.id, now: Date = new Date()): Promise<boolean> {
-    return (await this.updateKnowledge((k) => ({ ...k, record: addToDrill(k.record ?? emptyRecord(), midis, now.toISOString()) }), id)).saved;
+  /** Items (`note:65`, `chord:A-minor`) put into the drill of the player by id, first due `now` (ft_1_51.AC3); an item held keeps its schedule. False when the save failed. */
+  async addDrillItems(items: readonly string[], id: string = this.active.id, now: Date = new Date()): Promise<boolean> {
+    return (await this.updateKnowledge((k) => ({ ...k, record: addItems(k.record ?? emptyRecord(), items, now.toISOString()) }), id)).saved;
   }
 
-  /** Every card out of the drill of the player by id; the note record stays (ft_1_51.AC3). False when the save failed. */
-  async emptyNoteDrill(id: string = this.active.id): Promise<boolean> {
-    return (await this.updateKnowledge((k) => (k.record ? { ...k, record: emptyDrill(k.record) } : k), id)).saved;
+  /** Every card of `kind` out of the drill of the player by id; the record stays (ft_1_51.AC3). False when the save failed. */
+  async emptyDrillKind(kind: string, id: string = this.active.id): Promise<boolean> {
+    return (await this.updateKnowledge((k) => (k.record ? { ...k, record: emptyKind(k.record, kind) } : k), id)).saved;
   }
 
   /** Change the active player's knowledge and write it; changes run one after another, so none is lost to another. */

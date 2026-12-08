@@ -1,5 +1,7 @@
 import levelsJson from '../../../content/curriculum/levels.json';
-import { PieceNoteTally, type NoteAnswer } from '../../core/trainer/noteDrill';
+import { buildSteps } from '../../core/judge/steps';
+import { PieceChordTally, pieceChords } from '../../core/trainer/chordRecord';
+import { noteAnswerItem, PieceNoteTally, type ItemAnswer } from '../../core/trainer/noteDrill';
 import { levelsFileSchema } from '../../core/chart';
 import { handShiftMap } from '../../core/fingering/shifts';
 import type Phaser from 'phaser';
@@ -143,10 +145,10 @@ export interface PlaySessionOptions {
    */
   awaitedKeys?: (midis: readonly number[]) => void;
   /**
-   * Told the notes the student read in this run (ft_1_51 rule 1), each asked once a pass, when the run ends, starts over or
-   * is left; the player's note record keeps them. Left out: nothing is kept.
+   * Told the notes the student read and the chords they played in this run (ft_1_51 rule 1), each asked once a pass, when the
+   * run ends, starts over or is left; the player's practice record keeps them. Left out: nothing is kept.
    */
-  noteAnswers?: (answers: NoteAnswer[]) => void;
+  answers?: (answers: ItemAnswer[]) => void;
 }
 
 /** Things that stand at the sheet's corner over a strip of lines go over the staff's window (`StaffStrip`). */
@@ -216,8 +218,9 @@ export class PlaySession {
     return this.sanctuaryCount;
   }
 
-  /** The notes read in this run, for the player's note record (ft_1_51 rule 1). */
+  /** The notes read and the chords played in this run, for the player's practice record (ft_1_51 rule 1). */
   private readonly notesRead = new PieceNoteTally();
+  private readonly chordsPlayed: PieceChordTally;
   /** `destroy()` ran: nothing may light a key after it (a policy read that came in late). */
   private destroyed = false;
   private wrongTimer: Phaser.Time.TimerEvent | null = null;
@@ -232,6 +235,7 @@ export class PlaySession {
     this.written = options.chart;
     this.play = unrollRepeats(options.chart);
     this.chart = this.play.chart;
+    this.chordsPlayed = new PieceChordTally(options.answers ? pieceChords(this.chart, buildSteps(this.chart), CHORDS.qualities) : new Map());
     this.hints = options.hints ?? { noteNames: false, fingers: false };
     this.lastWrong = options.wrongKey ?? null;
     this.sanctuaryCount = options.sanctuaryCount ?? startSanctuaryCount();
@@ -296,8 +300,9 @@ export class PlaySession {
   restart(): void {
     if (this.transport) throw new Error('PlaySession.restart: Tempo mode starts over with a new scene');
     this.controllerNow.dispose();
-    this.keepNotesRead();
+    this.keepAnswers();
     this.notesRead.newPass();
+    this.chordsPlayed.newPass();
     this.startJudge();
   }
 
@@ -348,8 +353,11 @@ export class PlaySession {
       onEvents: (events: readonly JudgeEvent[], state: PlayState) => {
         // every judge event, missed notes and the piece's end too, goes to the MIDI timing log (ft_Y_27)
         if (this.timingLog) for (const event of events) this.timingLog.judged(event);
-        for (const event of events) this.notesRead.judged(event);
-        if (events.some((e) => e.type === 'PieceCompleted')) this.keepNotesRead();
+        for (const event of events) {
+          this.notesRead.judged(event);
+          this.chordsPlayed.judged(event);
+        }
+        if (events.some((e) => e.type === 'PieceCompleted')) this.keepAnswers();
         callbacks.onEvents?.(events, state);
       },
     }, this.hints, mode);
@@ -357,10 +365,10 @@ export class PlaySession {
     this.tellAwaited(this.controllerNow.getState());
   }
 
-  /** The notes read so far to the note record (ft_1_51 rule 1), each once. */
-  private keepNotesRead(): void {
-    const answers = this.notesRead.take();
-    if (answers.length > 0) this.options.noteAnswers?.(answers);
+  /** The notes read and chords played so far to the practice record (ft_1_51 rule 1), each once. */
+  private keepAnswers(): void {
+    const answers = [...this.notesRead.take().map(noteAnswerItem), ...this.chordsPlayed.take()];
+    if (answers.length > 0) this.options.answers?.(answers);
   }
 
   /** The awaited keys to whoever listens for them (ft_Y_25): the keys of the step awaited, none once the run is over. */
@@ -479,7 +487,7 @@ export class PlaySession {
   /** Stop listening to the keyboard (the piece or the tug is over); what is on screen stays. */
   stop(): void {
     this.controllerNow.dispose();
-    this.keepNotesRead();
+    this.keepAnswers();
     this.options.keyLights?.output.setLitKeys([]);
   }
 
@@ -775,7 +783,7 @@ export class PlaySession {
     this.destroyed = true;
     this.timingLog?.end();
     this.controllerNow.dispose();
-    this.keepNotesRead();
+    this.keepAnswers();
     this.options.keyLights?.output.setLitKeys([]);
     this.options.awaitedKeys?.([]);
     this.wrongTimer?.remove();
