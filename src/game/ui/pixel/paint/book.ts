@@ -22,6 +22,8 @@ const SILK_TONES = [
   [0x0a2008, 0x1a4214, 0x2e6a22, 0x4a9234, 0x78b850, 0xb4dc84],
   [0x1a0e2e, 0x2e1c4e, 0x48307a, 0x6a4ca0, 0x9478c4, 0xc4ace0],
   [0x062424, 0x0e4040, 0x1a6462, 0x2a8a84, 0x4cb2a8, 0x8cdccc],
+  // the tools' bookmark (the order, all pieces, the songs): dark brass silk, so the white pictures lying on it read
+  [0x1c1204, 0x3a2808, 0x62440e, 0x8c6416, 0xb8902a, 0xe0bc58],
 ] as const;
 const COVER = fineRun(COVER_TONES, 4);
 const BRASS = fineRun(BRASS_TONES, 4);

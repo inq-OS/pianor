@@ -556,3 +556,11 @@ Check: `src/core/errands/ringOverPlay.test.ts` "ft_Y_17.AC29 by default a new er
 A parent sets a repeating list for a player (errands, carrier, prize, a time, weekdays) on the phone or the desk; from its time on that day the game sends it once, or adds its errands to the open list. The desk's close-up shows a clock in the place of the counts, with a mark at each of the day's repeating lists in that list's own colour, a ring to come and a full dot sent, and each errand the list brings has its picture on a square of the same colour; coins, errand coins and tokens are shown only in the backpack, where they were already.
 
 Check: `src/core/errands/schedules.test.ts` "ft_Y_17.AC30 a schedule is due once on its day from its time on, not on another weekday, not before its time, not twice"; `src/core/errands/schedules.test.ts` "ft_Y_17.AC31 the clock marks the player's repeating errands of today from an hour ago to eleven hours ahead, done or still to come"
+
+## d350
+
+**The piece book is taller than the screen and has no strip: its pages run off the screen's foot, and its order, all pieces and songs are one bookmark that draws out to the right.** Features: ft_1_12, ft_1_36.
+
+The open book's foot (the leaves, the cover, the desk) is never seen: the pages end at the last rows with the page numbers on them, and the room won gives each page one more row of pieces (five). The tools bookmark is the first ribbon of the left margin's column, over the others; the pointer on it, or the keyboard on one of its buttons, draws its silk out to the right over the page with the order (its choices open under it), all pieces and, when there are songs and Kiur is not asking for a piece, the songs; it shuts a moment after the pointer and the keyboard have left, and not while an order choice is open. The songs list keeps its strip for now.
+
+Check: untestable: a rule of look; the book's end-to-end tests reach the tools through the drawer (`bookTool` in `tests/e2e/helpers.ts`).

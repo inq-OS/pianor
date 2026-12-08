@@ -9,6 +9,7 @@ import type { Piece } from './content';
 import { drawPieceInfo } from './menu/PieceInfoCard';
 import { BOOKMARKS, groupsOf, piecesUnderBookmark, piecesThatAreOn, type Bookmark, type PieceGroup } from './pieceList';
 import { BOOK_ORDERS, orderBook, type BookOrder } from '../core/layout/bookOrder';
+import { BOOK_PAGE } from '../core/layout/bookPages';
 import type { MenuItem } from './ui/pixel/PixelScene';
 import { curriculumMark, type CurriculumMark } from '../core/curriculum/bookMark';
 import { dayNumber } from '../core/curriculum/evaluate';
@@ -109,6 +110,20 @@ const LEFT_SHIFT = 7;
 const TAB = { shut: 16, open: 30, h: 19, gap: 3, out: 5 } as const;
 /** The bookmarks start this far under the book's top, clear of the door in the screen's top left corner. */
 const TAB_TOP = 22;
+/**
+ * The tools bookmark's drawer, in cells: it opens from the first ribbon in the column, over the page's margin, with the
+ * order, all pieces and the songs as pictures `button` wide and `gap` apart, and `fork` of silk beyond the last. Its silk is
+ * `TOOLS_SILK` of the book's palette. AX-3 provisional: opens on hover and on keyboard focus, shuts `shutMs` after both leave.
+ */
+const TOOLS = { button: { w: 16, h: 15 }, gap: 1, fork: 10, shutMs: 260 } as const;
+const TOOLS_SILK = 4;
+/**
+ * The book runs off the screen's foot: its pages end at the screen's last row, and the leaves under them, the cover and
+ * the desk are never seen. The page numbers sit in the foot's reserve, which the grid counts as room for a row of cards.
+ */
+const FOOT_ROOM = 4;
+/** How far the book's foot is lifted, so the page numbers stand on the screen's last rows. */
+const FOOT_UP = 7;
 /** Each order's picture in the order button's choices (ft_1_12.AC11). */
 const ORDER_ICON: Readonly<Record<BookOrder, Bitmap>> = {
   book: TOOL_ICONS.orderBook, achieved: TOOL_ICONS.orderAchieved, deadline: TOOL_ICONS.orderDeadline, difficulty: TOOL_ICONS.steps, title: TOOL_ICONS.orderTitle, recent: TOOL_ICONS.orderRecent,
@@ -119,8 +134,12 @@ const PREVIEW_FADE = 0.12;
 
 /** A bookmark's picture, at its ribbon's outer end where every ribbon shows it, open or shut; the ribbon itself is painted (`paintBookmark`). */
 function bookmarkPicture(mark: Bookmark, width: number, height: number): Bitmap {
+  return ribbonPicture(BOOKMARK_ICON[mark](), width, height);
+}
+
+/** A picture at a ribbon's outer end. */
+function ribbonPicture(icon: Bitmap, width: number, height: number): Bitmap {
   const out = createBitmap(width, height);
-  const icon = BOOKMARK_ICON[mark]();
   blit(out, icon, 4 + Math.max(0, Math.floor((TAB.shut - 6 - icon.width) / 2)), Math.floor((height - icon.height) / 2));
   return out;
 }
@@ -352,25 +371,6 @@ export class MenuScene extends PixelScene {
     return groupsOf(piece, new Set(this.curriculumMarks.keys()), CHARACTER_PIECES);
   }
 
-  /**
-   * The strip of the book (ft_1_12.AC11, ft_1_02c.AC9): the order, one button whose choices open as pictures from it, and
-   * All pieces, the catalogue of every piece. Not in the piece maker.
-   */
-  protected override bandActions(): ToolbarItem[] {
-    if (this.maker) return [];
-    const order: ToolbarItem = {
-      label: t('menu.order'), tooltip: t(`menu.order.${this.order}`), icon: TOOL_ICONS.order, iconOnly: true, onClick: () => undefined,
-      menu: { items: () => this.orderItems(), cell: ORDER_CELL, columns: BOOK_ORDERS.length },
-    };
-    // every piece there is, hidden ones too, where a piece is put back in the book (ft_1_02c.AC9)
-    const all: ToolbarItem = { label: t('menu.allPieces'), icon: TOOL_ICONS.pieces, iconOnly: true, onClick: () => startScene(this, 'pieces', { back: this.forKiur ? { forKiur: this.forKiur } : {} }) };
-    // the song bookmark (ft_1_36 rule 13): at the strip's other end, apart from the filter; never while picking for Kiur
-    const songs: ToolbarItem[] = this.forKiur === null && contextOf(this).songs.list().length > 0
-      ? [{ label: t('menu.songs'), icon: TOOL_ICONS.songs, iconOnly: true, main: true, onClick: () => startScene(this, 'songs') }]
-      : [];
-    return [order, all, ...songs];
-  }
-
   /** The order button's choices, each a picture with its name in the tooltip; the one in use lit. */
   private orderItems(): MenuItem[] {
     return BOOK_ORDERS.map((order) => ({
@@ -443,6 +443,98 @@ export class MenuScene extends PixelScene {
   }
 
   /**
+   * What the tools bookmark holds (ft_1_12.AC11, ft_1_02c.AC9): the order, one button whose choices open as pictures under it,
+   * all pieces (the catalogue of every piece, hidden ones too) and, with songs and not while picking for Kiur, the songs.
+   */
+  private toolItems(): ToolbarItem[] {
+    const order: ToolbarItem = {
+      label: t('menu.order'), tooltip: t(`menu.order.${this.order}`), icon: TOOL_ICONS.order, iconOnly: true, onClick: () => undefined,
+      menu: { items: () => this.orderItems(), cell: ORDER_CELL, columns: BOOK_ORDERS.length },
+    };
+    const all: ToolbarItem = { label: t('menu.allPieces'), icon: TOOL_ICONS.pieces, iconOnly: true, onClick: () => startScene(this, 'pieces', { back: this.forKiur ? { forKiur: this.forKiur } : {} }) };
+    const songs: ToolbarItem[] = this.forKiur === null && contextOf(this).songs.list().length > 0
+      ? [{ label: t('menu.songs'), icon: TOOL_ICONS.songs, iconOnly: true, onClick: () => startScene(this, 'songs') }]
+      : [];
+    return [order, all, ...songs];
+  }
+
+  /** The tools bookmark's drawn things, raised over the cards once these are drawn (the pointer reaches the topmost). */
+  private toolsObjects: Phaser.GameObjects.GameObject[] = [];
+
+  private raiseTools(): void {
+    for (const o of this.toolsObjects) if (o.scene) this.root.bringToTop(o);
+  }
+
+  /** The tools bookmark's timer to shut its drawer. */
+  private toolsShut: Phaser.Time.TimerEvent | null = null;
+
+  /**
+   * The tools bookmark (the book's one ribbon for what the strip held): a closed ribbon at the top of the column; the
+   * pointer on it, or the keyboard on one of its buttons, draws the silk out to the right over the page's margin, the
+   * buttons lying on it. It shuts when both have left (and no order choice is open).
+   */
+  private tools(top: number): void {
+    this.toolsShut?.remove();
+    this.toolsShut = null;
+    this.toolsObjects = [];
+    const items = this.toolItems();
+    const { button: size, gap, fork } = TOOLS;
+    const first = TAB.out + TAB.shut + 1;
+    const wide = first + items.length * (size.w + gap) - gap + fork;
+    const shut = paintBookmark(TOOLS_SILK, TAB.shut * ART_DETAIL, TAB.h * ART_DETAIL, false);
+    const drawn = paintBookmark(TOOLS_SILK, wide * ART_DETAIL, TAB.h * ART_DETAIL, true);
+    const silk = this.fineImage(TAB.out * ART_DETAIL, top * ART_DETAIL, shut, BOOK_PALETTE).setName('bookmark:tools');
+    const buttons: PixelButton[] = [];
+    const inside = new Set<string>();
+    let out = false;
+    const draw = (open: boolean) => {
+      if (open === out) return;
+      out = open;
+      silk.setPosition(open ? 0 : TAB.out, top);
+      silk.setBitmap(open ? drawn : shut, BOOK_PALETTE);
+      for (const b of buttons) b.setShown(open);
+    };
+    const hover = (name: string) => (over: boolean) => {
+      if (over) {
+        inside.add(name);
+        this.toolsShut?.remove();
+        this.toolsShut = null;
+        draw(true);
+        return;
+      }
+      inside.delete(name);
+      if (this.toolsShut) return;
+      const check = (): void => {
+        this.toolsShut = null;
+        if (inside.size > 0 || this.menuOpen) this.toolsShut = this.time.delayedCall(TOOLS.shutMs, check);
+        else draw(false);
+      };
+      this.toolsShut = this.time.delayedCall(TOOLS.shutMs, check);
+    };
+    // the closed ribbon's own picture and press area: the drawer's handle, which stays where it was
+    const handle = this.own(new PixelButton(this, this.root, {
+      x: TAB.out + TAB.shut / 2, y: top + TAB.h / 2, width: TAB.shut, height: TAB.h, label: t('band.more'), tooltip: t('band.more'), tooltipTop: this.cornerStrip.rows, iconOnly: true,
+      picture: ribbonPicture(TOOL_ICONS.more, TAB.shut, TAB.h), onClick: () => draw(!out), onHover: hover('handle'),
+    }));
+    handle.attach(silk);
+    // the silk first, so the handle's picture lies on it
+    this.toolsObjects.push(silk, ...handle.objects.filter((o) => o !== silk));
+    items.forEach((item, i) => {
+      const x = first + i * (size.w + gap);
+      const picture = createBitmap(size.w, size.h);
+      blit(picture, item.icon!, Math.floor((size.w - item.icon!.width) / 2), Math.floor((size.h - item.icon!.height) / 2));
+      const button: PixelButton = this.button({
+        x: x + size.w / 2, y: top + TAB.h / 2, width: size.w, height: size.h, label: item.label, tooltip: item.tooltip ?? item.label, iconOnly: true, picture,
+        onClick: item.menu ? () => this.openMenu(button, item.menu!.items(), { cell: item.menu!.cell, columns: item.menu!.columns, open: 'below' }) : item.onClick,
+        onHover: hover(item.label),
+      });
+      this.toolsObjects.push(...button.objects);
+      button.setShown(false);
+      buttons.push(button);
+    });
+  }
+
+  /**
    * The bookmarks (ft_1_12.AC10) in the left page's outer margin, one under another: All, Own, the teacher's, the
    * characters'. The one the book is open at reaches out past the book's edge in full colour; a press on another opens the book there.
    */
@@ -451,7 +543,7 @@ export class MenuScene extends PixelScene {
       const open = mark === this.bookmark;
       const x = open ? 0 : TAB.out;
       const w = open ? TAB.open : TAB.shut;
-      const y = top + i * (TAB.h + TAB.gap);
+      const y = top + (i + 1) * (TAB.h + TAB.gap);
       const silk = this.fineImage(x * ART_DETAIL, y * ART_DETAIL, paintBookmark(BOOKMARK_SILK[mark], w * ART_DETAIL, TAB.h * ART_DETAIL, open), BOOK_PALETTE).setName(`bookmark:${mark}`);
       // not one of the screen's `buttons`: those are the pieces and the pager, which the tests and the wheel walk
       const button = this.own(new PixelButton(this, this.root, {
@@ -525,9 +617,12 @@ export class MenuScene extends PixelScene {
     // the cards: two columns, as many rows as fit; a pager row only when there are more pieces than fit
     const top = context.savesPersist ? listTop : listTop + NO_SAVE_ROOM;
     // the list is written in an open book on the desk, a column on each page
-    const book = { x: BOOK_SIDE, y: top - 2, w: width - 2 * BOOK_SIDE, h: height - top + 1 };
+    const book = { x: BOOK_SIDE, y: top - 2, w: width - 2 * BOOK_SIDE, h: height - top + 2 + BOOK_PAGE.foot - FOOT_UP };
     this.openBook(book);
-    if (!this.maker) this.bookmarks(top + TAB_TOP);
+    if (!this.maker) {
+      this.tools(top + TAB_TOP);
+      this.bookmarks(top + TAB_TOP);
+    }
     const bookRows = this.bookGrid(book);
     const { margin, columnGap } = bookRows;
     const shift = this.maker ? 0 : LEFT_SHIFT;
@@ -538,11 +633,12 @@ export class MenuScene extends PixelScene {
     this.inkWriting = false;
     if (pieces.length === 0) {
       this.emptyPage(margin + shift + 6, top + kiurRoom, width / 2 - margin - shift - columnGap / 2 - 6);
+      this.raiseTools();
       return;
     }
     this.inkWriting = true;
     // under Kiur's title the rows end where they would without it, above the page numbers: a row fewer when it does not fit
-    const grid = cardGrid({ width, ...bookRows, top: bookRows.top + kiurRoom, height: bookRows.height - kiurRoom, rowHeight: this.bandShown ? BAND_CARD_ROW : CARD_HEIGHT, rowGap: CARD_GAP });
+    const grid = cardGrid({ width, ...bookRows, top: bookRows.top + kiurRoom, height: bookRows.height + FOOT_ROOM + FOOT_UP - kiurRoom, rowHeight: this.bandShown ? BAND_CARD_ROW : CARD_HEIGHT, rowGap: CARD_GAP });
     const { cardWidth } = grid;
     if (this.page === Number.POSITIVE_INFINITY) {
       const at = pieces.findIndex((p) => p !== 'new' && p.chart.id === this.flight?.chartId);
@@ -579,7 +675,7 @@ export class MenuScene extends PixelScene {
     });
 
     if (slice.paged) {
-      this.bookPager(slice, { x: BOOK_SIDE, y: top - 2, w: width - 2 * BOOK_SIDE, h: height - top + 1 }, (page) => {
+      this.bookPager(slice, book, (page) => {
         this.page = page;
         this.armedHide = null;
         this.scene.restart();
@@ -589,6 +685,7 @@ export class MenuScene extends PixelScene {
     this.inkWriting = false;
     const open = this.infoId === null ? undefined : contextOf(this).pieces.find(this.infoId);
     if (open) this.infoClose = this.own(drawPieceInfo({ scene: this, root: this.root, width, height, close: () => this.showInfo(null) }, open));
+    this.raiseTools();
     this.startFlight();
   }
 

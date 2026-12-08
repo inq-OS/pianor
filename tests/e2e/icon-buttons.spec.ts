@@ -65,8 +65,9 @@ test.describe('icon buttons', () => {
       await page.evaluate(({ k, d }) => (window.__game.scene.getScenes(true)[0] as unknown as { scene: { start(key: string, data: unknown): void } }).scene.start(k, d), { k: key, d: data });
       await waitForScene(page, key);
       return page.evaluate((k) => {
-        const scene = window.__game.scene.getScene(k) as unknown as { stripActions(): { label: string; icon?: { width: number; height: number; pixels: ArrayLike<number> } }[] };
-        return Object.fromEntries(scene.stripActions().filter((a) => a.icon).map((a) => [a.label, `${a.icon!.width}x${a.icon!.height}:${Array.from(a.icon!.pixels).join('')}`]));
+        const scene = window.__game.scene.getScene(k) as unknown as { stripActions(): { label: string; icon?: { width: number; height: number; pixels: ArrayLike<number> } }[]; toolItems?(): { label: string; icon?: { width: number; height: number; pixels: ArrayLike<number> } }[] };
+        // the piece book pins nothing: its tools are in its bookmark (d350)
+        return Object.fromEntries((scene.toolItems ? scene.toolItems() : scene.stripActions()).filter((a) => a.icon).map((a) => [a.label, `${a.icon!.width}x${a.icon!.height}:${Array.from(a.icon!.pixels).join('')}`]));
       }, key);
     };
     const practice = await pictures('practice', { chartId: 'little-steps' });

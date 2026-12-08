@@ -442,6 +442,26 @@ export function buttonPoint(page: Page, sceneKey: string, index: number): Promis
   );
 }
 
+/**
+ * The index in `buttons` of one of the piece book's tools (its order, 'All pieces', 'Songs'), after the pointer has been put on the tools
+ * bookmark at the top of the book's left margin so that it draws its drawer out: until then the buttons are shut and take no press.
+ */
+export async function bookTool(page: Page, label: string): Promise<number> {
+  const index = await sceneButton(page, 'menu', label);
+  const handle = await page.evaluate(({ i }) => {
+    const scene = window.__game.scene.getScene('menu') as unknown as { buttons: { rect: { x: number; y: number; width: number; height: number }; screenCenter(): { x: number; y: number } }[]; root: { scaleX: number } };
+    const canvas = document.querySelector('canvas')!;
+    const r = canvas.getBoundingClientRect();
+    const k = scene.root.scaleX * r.width / canvas.width;
+    const b = scene.buttons[i]!, c = b.screenCenter();
+    // the handle's middle is 13 cells in, on the tool's row
+    return { x: r.left + (c.x / canvas.width) * r.width - (b.rect.x + b.rect.width / 2 - 13) * k, y: r.top + (c.y / canvas.height) * r.height };
+  }, { i: index });
+  await page.mouse.move(handle.x, handle.y);
+  await expect.poll(() => page.evaluate(({ i }) => (window.__game.scene.getScene('menu') as unknown as { buttons: { objects: { visible: boolean }[] }[] }).buttons[i]!.objects[0]!.visible, { i: index })).toBe(true);
+  return index;
+}
+
 export async function clickButton(page: Page, sceneKey: string, index: number): Promise<void> {
   const point = await buttonPoint(page, sceneKey, index);
   const frame = await page.evaluate(() => window.__game.loop.frame);
@@ -668,8 +688,9 @@ export async function openPiece(page: Page, title: string): Promise<void> {
 
 /** The menu's labels as `menuLabels`, but a title cut with an ellipsis comes whole from its tooltip (`wholeIfCut`). */
 async function wholeMenuLabels(page: Page): Promise<string[]> {
-  return page.evaluate(() => (window.__game.scene.getScene('menu').buttons as { objects: { text?: string }[]; options: { tooltip?: string } }[]).map((b) => {
-    const shown = b.objects[1]?.text ?? '';
+  return page.evaluate(() => (window.__game.scene.getScene('menu').buttons as { objects: { text?: string }[]; options: { tooltip?: string; picture?: unknown } }[]).map((b) => {
+    // a picture alone (the book's tools bookmark) carries no title
+    const shown = b.options.picture ? '' : b.objects[1]?.text ?? '';
     return shown.endsWith('…') && b.options.tooltip !== undefined ? b.options.tooltip : shown;
   }));
 }
