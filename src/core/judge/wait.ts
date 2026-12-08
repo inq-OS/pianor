@@ -4,7 +4,7 @@ import { classifyWrongNote } from './classify';
 import { ResultTracker } from './results';
 import { buildSteps, stepGraces, stepOrnaments } from './steps';
 import {
-  JUDGE_EVENT_VERSION, type Hints, type JudgeEvent, type NoteEvent, type NoteJudged, type NoteProgress, type PlayMode, type PlayState,
+  EXACT_SOURCES, JUDGE_EVENT_VERSION, type Hints, type JudgeEvent, type NoteEvent, type NoteJudged, type NoteProgress, type PlayMode, type PlayState,
 } from './types';
 import { playStateOf } from './playState';
 
@@ -28,6 +28,16 @@ export const DEFAULT_TOGETHER_WINDOW_MS = 300;
  * came in. AX-3 provisional: TODO(R2) in ft_0_08.
  */
 export const DOUBLE_PRESS_MS = 80;
+
+/**
+ * The keys of an ornament sign stay open after its note, so a sign played as written (main, neighbour, main) is never wrong
+ * when its neighbour is also the next note (d306): a right key of an ornamented step opens its keys, a right key outside the
+ * open keys closes them.
+ */
+export function openOrnament(open: ReadonlySet<number>, stepKeys: ReadonlySet<number>, midi: number): ReadonlySet<number> {
+  if (stepKeys.size > 0) return stepKeys;
+  return open.has(midi) ? open : new Set();
+}
 
 /**
  * Wait mode: the cursor stays on the current note (or chord) until the right keys are pressed.
@@ -69,6 +79,8 @@ export class WaitMode implements PlayMode {
   private pressedAt = new Map<number, number>();
   /** When each key was last pressed, for a key sent twice. */
   private readonly lastOn = new Map<number, number>();
+  /** The keys of the last ornament sign played, open until a right key outside them (d306): its return to the main note may come after its neighbour moved the cursor on. */
+  private ornamentOpen: ReadonlySet<number> = new Set();
   /** A repeat kept for the next step (`DOUBLE_PRESS_MS`), judged there once the open step is played. */
   private carried: NoteEvent | null = null;
 
@@ -98,7 +110,7 @@ export class WaitMode implements PlayMode {
     // the same key again within a moment is one press sent twice: never a second note, never a wrong one
     const before = this.lastOn.get(event.midi);
     this.lastOn.set(event.midi, event.timeMs);
-    if (before !== undefined && event.timeMs - before < DOUBLE_PRESS_MS) return [];
+    if (before !== undefined && event.timeMs - before < DOUBLE_PRESS_MS && !EXACT_SOURCES.has(event.source)) return [];
     return this.press(event);
   }
 
@@ -127,6 +139,7 @@ export class WaitMode implements PlayMode {
       // An ornament is played or not, as the student likes (d306): its notes before the main note, and after it until the next step starts.
       if (this.ornaments[step.index]!.has(event.midi)) return [];
       if (step.index > 0 && this.pressed.size === 0 && this.ornaments[step.index - 1]!.has(event.midi)) return [];
+      if (this.ornamentOpen.has(event.midi)) return [];
       const diagnosis = classifyWrongNote(event.midi, awaiting.map((i) => this.chart.notes[i]!.midi));
       this.wrongsInStep++;
       this.tracker.recordMistake(step.index);
@@ -152,6 +165,7 @@ export class WaitMode implements PlayMode {
     this.stepLastPressMs = event.timeMs;
     this.pressed.add(match);
     this.pressedAt.set(event.midi, event.timeMs);
+    this.ornamentOpen = openOrnament(this.ornamentOpen, this.ornaments[step.index]!, event.midi);
     this.progress[match] = 'correct';
     this.retried[match] = !firstTry;
     this.tracker.recordCorrect(step.index, firstTry, intervalErrorMs, this.hints);

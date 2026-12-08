@@ -214,4 +214,5 @@ An entry says only what holds now (d151): a later decision that changes one rewr
 | [d345](game.md#d345) | Every errand control works at the power user's desk too, coins included once a parent's phone lets the desk sign them; items a power user sets carry their name, and another's show as theirs | ft_Y_17 |
 | [d346](game.md#d346) | A new errand never rings while the student plays, unless a parent turns on ringing over play for that player | ft_Y_17, ft_1_42 |
 | [d347](game.md#d347) | Errand lists can repeat at a time on chosen weekdays, and the desk shows the day's on a clock; the coins and prizes live only in the backpack | ft_Y_17 |
+| [d348](workflow.md#d348) | A new musical element, or a change to how notes are judged or drawn, is checked by simulated players over the likely ways of playing it right before it merges | ft_0_08 |
 <!-- /docs:index -->

@@ -46,6 +46,8 @@ Run on every change: typecheck, lint (including boundary rules and size limits),
 ## 6. Rules for agents
 
 - Write the failing test first for any `core` or `tools` feature; commit tests with the code.
+- A new musical element, or a change to judging or drawing notes, is played right by the simulated players of
+  `tests/helpers/humanPlay.ts` in every play mode before it merges (d348): add cases to `src/core/judge/elements.*.test.ts`.
 - Name the acceptance criterion a test covers (`ft_0_08.AC1`, in a comment or the test title) when the feature file tags its criteria; a feature cannot be marked done with an untagged-and-untested criterion (`npm run docs:criteria`).
 - Never mark a feature done on the strength of a manual run alone when a replay or unit test can cover it.
 - Do not claim hardware results. Hardware and student-facing checks are listed as "needs human" with the exact steps in the checklist.

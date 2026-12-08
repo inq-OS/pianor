@@ -1,5 +1,5 @@
 import type { PianoSound } from '../audio';
-import { MICROPHONE_SOURCE, MIDI_SOURCE, type KeyboardInput, type Unsubscribe } from '../keyboard';
+import { MICROPHONE_SOURCE, MIDI_SOURCE, VIRTUAL_SOURCE, type KeyboardInput, type Unsubscribe } from '../keyboard';
 
 export interface MonitorOptions {
   /**
@@ -18,7 +18,7 @@ export interface MonitorOptions {
 export function monitorKeyboard(keyboard: KeyboardInput, piano: PianoSound, options: MonitorOptions): Unsubscribe {
   return keyboard.onNote((event) => {
     if (event.source === MICROPHONE_SOURCE) return;
-    if (event.source === MIDI_SOURCE && !options.monitorMidi) return;
+    if ((event.source === MIDI_SOURCE || event.source === VIRTUAL_SOURCE) && !options.monitorMidi) return;
     if (event.kind === 'on' && event.velocity > 0) piano.noteOn(event.midi, event.velocity);
     else piano.noteOff(event.midi);
   });

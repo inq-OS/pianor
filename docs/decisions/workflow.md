@@ -206,3 +206,12 @@ Check: `tools/docs/criteria.test.ts` "fails a done feature with a criterion that
 The model and effort fit the job: Haiku low for mechanical work (renames, doc tidying, lookups), Sonnet medium for ordinary features, tests, reviews and investigations, Opus high for multi-file design or refactors, hard bugs, architecture and planning; Fable for the hardest high-level brainstorming and concept-design sessions, only when the maintainer asks; max only when the maintainer asks. A running thread is never resized: it is restarted from a short handoff. After about five failed tries on the same detail, work stops and the handoff is written (goal, what failed, what was ruled out, branch state) and a fresh thread takes over, one size up if the model was the limit. A big ask goes to a planner thread (Opus, high) that writes the pieces, their order, dependencies and sizing. Every subagent call names its model and effort in the report, and every completion is a short reply with a ticked checklist line, never silent progress. A thread merges its own pull request (`gh pr merge --auto --squash` at creation, so GitHub merges it when the checks pass); it never asks the maintainer to merge, and package files are no exception. A merge blocked by the tool's permissions is reported once in one line with the exact allow rule, and the thread moves on.
 
 Check: untestable: a rule of the work
+
+## d348
+
+**A new musical element, or a change to how notes are judged or drawn, is checked by simulated players over the likely ways of playing it right before it merges.** Features: ft_0_08.
+
+The likely ways cover about four in five real performances: steady, the hands up to 60 ms apart (30 ms in Tempo mode at the written tempo), uneven presses, legato, rolled chords, keys sent twice, and optional notes (graces, ornaments) played and not played, in Wait mode and both Tempo clocks, plus the staff drawing every note. The players are `tests/helpers/humanPlay.ts`, run over every bundled piece (`src/core/judge/humanPlay.test.ts`) and over small charts per element (`src/core/judge/elements.*.test.ts`); a new element gets its own file or cases in one. A change that these tests already guard needs no new sweep. Cheap tester agents (Haiku) may write the cases, one element each.
+
+Check: `src/core/judge/humanPlay.test.ts` "ft_0_08.AC5 every piece compiles"
+

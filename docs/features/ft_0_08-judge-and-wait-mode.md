@@ -23,9 +23,14 @@ the other hand's) is still awaited, is no mistake: when the next step has that k
 note at its own time, once the open step is played, so a repeated note played before the other hand came in still counts.
 `AX-3 provisional:` the 80 ms; TODO(R2): settle it on logged passes (ft_Y_27 rule 8).
 
+An ornament sign played as written (d306) is never wrong: its keys stay open after its note until a right key outside them,
+so the return to the main note after a neighbour that is also the next note is ignored (`openOrnament`); in Tempo mode a
+sign begun on its neighbour key (a turn) in its note's window plays that note.
+
 Every bundled piece is played right by a simulated person (`tests/helpers/humanPlay.ts`: hands up to 60 ms apart, uneven
 presses, legato, rolled chords, keys sent twice; in Tempo mode at the written tempo hands within 30 ms) and must be judged
-right in Wait mode and both Tempo clocks (AC5). A new piece is covered by being in `content/pieces/`.
+right in Wait mode and both Tempo clocks (AC5); each musical element has its own small charts in
+`src/core/judge/elements.*.test.ts` (d348). A new piece is covered by being in `content/pieces/`.
 
 ## Acceptance criteria
 

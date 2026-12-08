@@ -4,9 +4,9 @@ import { classifyWrongNote } from './classify';
 import { ResultTracker } from './results';
 import { buildSteps, stepGraces, stepOrnaments, type PlayStep } from './steps';
 import { DEFAULT_HOLD_RULES, DEFAULT_TEMPO_WINDOWS, GRACE_EARLY_MS, followRate, fullHoldMs, holdAgainst, timingOf, type FollowRules, type HoldRules, type TempoWindows } from './timing';
-import { DEFAULT_TOGETHER_WINDOW_MS, DOUBLE_PRESS_MS } from './wait';
+import { DEFAULT_TOGETHER_WINDOW_MS, DOUBLE_PRESS_MS, openOrnament } from './wait';
 import {
-  JUDGE_EVENT_VERSION, type Hints, type JudgeEvent, type NoteEvent, type NoteJudged, type NoteMissed, type NoteProgress, type NoteTiming,
+  EXACT_SOURCES, JUDGE_EVENT_VERSION, type Hints, type JudgeEvent, type NoteEvent, type NoteJudged, type NoteMissed, type NoteProgress, type NoteTiming,
   type PlayMode, type PlayState,
 } from './types';
 import { playStateOf } from './playState';
@@ -125,6 +125,8 @@ export class TempoMode implements PlayMode {
   private wrongsInStep = 0;
   private missedInStep = 0;
   private lastJudged: NoteJudged | null = null;
+  /** The keys of the last ornament sign played, open until a right key outside them (`openOrnament`). */
+  private ornamentOpen: ReadonlySet<number> = new Set();
   /** When each key was last pressed, for a key sent twice (`DOUBLE_PRESS_MS`). */
   private readonly lastOn = new Map<number, number>();
 
@@ -320,7 +322,9 @@ export class TempoMode implements PlayMode {
     if (early || (event.timeMs > to && !this.follow)) return events;
 
     const awaiting = step.noteIndices.filter((i) => !this.pressed.has(i));
-    const match = awaiting.find((i) => this.chart.notes[i]!.midi === event.midi);
+    // an ornament sign begun in its note's window plays that note (d306): a turn starts on its upper key, so the written key
+    // itself may come only after the window closed
+    const match = awaiting.find((i) => this.chart.notes[i]!.midi === event.midi) ?? this.ornamentedNote(step, awaiting, event.midi);
     const base = { v: JUDGE_EVENT_VERSION, timeMs: event.timeMs, stepIndex: step.index, bar: step.bar, hints: { ...this.hints } } as const;
 
     if (match === undefined) {
@@ -343,6 +347,7 @@ export class TempoMode implements PlayMode {
     const firstTry = this.wrongsInStep === 0;
     this.pressed.add(match);
     this.pressTimes.push(event.timeMs);
+    this.ornamentOpen = openOrnament(this.ornamentOpen, this.ornaments[step.index]!, event.midi);
     this.progress[match] = 'correct';
     this.tracker.recordCorrect(step.index, firstTry, errorMs, this.hints);
     if (this.gradeHold) {
@@ -368,7 +373,7 @@ export class TempoMode implements PlayMode {
   private sentTwice(event: NoteEvent): boolean {
     const before = this.lastOn.get(event.midi);
     this.lastOn.set(event.midi, event.timeMs);
-    return before !== undefined && event.timeMs - before < DOUBLE_PRESS_MS && event.source !== START_REPLAY;
+    return before !== undefined && event.timeMs - before < DOUBLE_PRESS_MS && event.source !== START_REPLAY && !EXACT_SOURCES.has(event.source);
   }
 
   /**
@@ -426,7 +431,18 @@ export class TempoMode implements PlayMode {
    * A press of `midi` at `timeMs` is a note of an ornament sign (core_09.AC65, d306): a pitch the sign uses, from
    * `GRACE_EARLY_MS` before its note's time to the next step's time, on the step before the open one or the open one.
    */
+  /** The awaited note of `step` whose ornament sign uses `midi`, if any (`ornamentNotes` of d306). */
+  private ornamentedNote(step: PlayStep, awaiting: readonly number[], midi: number): number | undefined {
+    if (!this.ornaments[step.index]!.has(midi)) return undefined;
+    return awaiting.find((i) => {
+      const n = this.chart.notes[i]!;
+      const sign = (this.chart.ornaments ?? []).find((o) => o.track === n.track && o.voice === n.voice && o.tick === n.tick);
+      return sign !== undefined && (sign.upper?.midi === midi || sign.lower?.midi === midi);
+    });
+  }
+
   private isOrnamentPress(midi: number, timeMs: number): boolean {
+    if (this.ornamentOpen.has(midi)) return true;
     for (let i = Math.max(0, this.stepIndex - 1); i <= this.stepIndex && i < this.steps.length; i++) {
       if (!this.ornaments[i]!.has(midi)) continue;
       const end = i + 1 < this.steps.length ? this.timeOf(i + 1) : Infinity;

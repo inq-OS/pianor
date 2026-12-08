@@ -1,3 +1,4 @@
+import { VIRTUAL_SOURCE } from './keyboard';
 import { MicrophoneKeyboard, type OpenCapture } from './audio/mic/MicrophoneKeyboard';
 import { Emitter } from './emitter';
 import type { KeyboardInput, KeyLightOutput, MicrophoneInput, Unsubscribe } from './keyboard';
@@ -83,7 +84,7 @@ export function createKeyboardInputs(options: CreateInputsOptions): KeyboardInpu
     },
   };
   inputs.ready = WebMidiKeyboard.create({
-    ...(virtualDevice ? { requestAccess: () => Promise.resolve(virtualDevice.access) } : {}),
+    ...(virtualDevice ? { requestAccess: () => Promise.resolve(virtualDevice.access), source: VIRTUAL_SOURCE } : {}),
     ...(options.toSongTimeMs ? { toSongTimeMs: options.toSongTimeMs } : {}),
     preferName: KNOWN_KEYBOARD_NAME,
     ...(options.onRawMidi ? { onRaw: options.onRawMidi } : {}),
