@@ -1,0 +1,68 @@
+/**
+ * The saved shape of ft_1_51's record and drill (the knowledge document's optional field `record`, core_14), apart from the
+ * rules in `noteDrill.ts` so the document's schema reads it without them. An item is one thing the student is asked, keyed by
+ * its kind and id (`note:65` is the key F4, MIDI 65); notes are the first kind, chords and the rest come by the same shape.
+ * Each item keeps its asks and misses per day, so a page can read the last days only. Pure: no DOM, no engine.
+ */
+import { z } from 'zod';
+import type { CardSchedule } from '../recall/fsrs';
+
+/** One day's asks and first-try misses of an item. */
+export type DayCount = readonly [asked: number, missed: number];
+/** A measured time (ms) and the day it was measured. */
+export type DayTime = readonly [day: string, ms: number];
+
+/**
+ * One item's record: asks and first presses that were wrong, per day; the answer times (ms) of its last answers right at once
+ * in a trainer; how late (ms, 0 on time or early) its last right first presses came in played pieces.
+ */
+export interface ItemStat {
+  readonly days: Readonly<Record<string, DayCount>>;
+  readonly times: readonly DayTime[];
+  readonly lates: readonly DayTime[];
+}
+
+/** One item of the drill: its key and its FSRS schedule. */
+export interface DrillCard {
+  readonly item: string;
+  readonly fsrs: CardSchedule;
+}
+
+/** The record per item key, and the drill's cards in the order they were added. */
+export interface PracticeRecord {
+  readonly items: Readonly<Record<string, ItemStat>>;
+  readonly drill: readonly DrillCard[];
+}
+
+/**
+ * One showing of a note, answered: right at once or missed on the first press. A right one in the trainer carries its answer
+ * time (`latencyMs`), one in a played piece how late it came against the beat (`lateMs`, 0 on time or early), when known.
+ */
+export interface NoteAnswer {
+  readonly midi: number;
+  readonly firstTry: boolean;
+  readonly latencyMs?: number;
+  readonly lateMs?: number;
+}
+
+const itemKey = z.string().regex(/^[a-z]+:[A-Za-z0-9#_-]{1,24}$/u);
+const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/u);
+const dayTime = z.tuple([day, z.int().min(0)]);
+export const practiceRecordSchema = z.object({
+  items: z.record(itemKey, z.object({
+    days: z.record(day, z.tuple([z.int().min(0), z.int().min(0)])),
+    times: z.array(dayTime),
+    lates: z.array(dayTime),
+  }).strict()),
+  drill: z.array(z.object({
+    item: itemKey,
+    fsrs: z.object({
+      due: z.string().datetime(),
+      stability: z.number().min(0),
+      difficulty: z.number().min(0),
+      reps: z.int().min(0),
+      lapses: z.int().min(0),
+      last: z.string().datetime().exactOptional(),
+    }).strict(),
+  }).strict()),
+}).strict();

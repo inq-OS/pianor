@@ -1,5 +1,7 @@
 import stepsJson from '../../content/trainer/steps.json';
-import { createRound, NOTE_TRAINER_LIVES, pressKey, type PressVerdict, type TrainerRound } from '../core/trainer/noteTrainer';
+import { createDrillRound, createRound, NOTE_TRAINER_LIVES, pressKey, type PressVerdict, type TrainerRound } from '../core/trainer/noteTrainer';
+import { createDrillQueue, drillDue, drillNotes, NoteTally, type PracticeRecord } from '../core/trainer/noteDrill';
+import { dayString } from '../io/teacher/teacherDesk';
 import { levelReached, roundResultLine } from '../core/trainer/trainerResult';
 import { loadTrainerSteps, rangeOf } from '../core/trainer/steps';
 import { noteTrainerLayout } from '../core/trainer/staffFrame';
@@ -36,6 +38,17 @@ const AGAIN_PAUSE_MS = 1000;
 
 const steps = loadTrainerSteps(stepsJson).steps;
 
+/** The student's local day of an ISO time, as the drill's cards count days (ft_1_51). */
+const dayOf = (iso: string): string => dayString(new Date(iso));
+
+/** The step whose staff a drill is drawn on: the first whose keys (white or not) hold every note of the drill, else the widest (ft_1_51 rule 5). */
+export function drillStepIndex(midis: readonly number[]): number {
+  const low = Math.min(...midis);
+  const high = Math.max(...midis);
+  const at = steps.findIndex((s) => s.range.low <= low && s.range.high >= high);
+  return at < 0 ? steps.length - 1 : at;
+}
+
 /**
  * The note-name trainer (ft_0_17): one note on the staff, and the student presses its key. The name stays hidden until a wrong
  * press, which costs one life and puts the name on the note. The third lost life ends the round; a key, a click on the screen
@@ -71,6 +84,12 @@ export class NoteTrainerScene extends PixelScene {
   private levelUp: number | null = null;
   /** The lives as last drawn, lit of total (read by the end-to-end test). */
   private shownHearts: { lit: number; total: number } | null = null;
+  /** Each shown note's answer, kept in the player's note record when a round ends or is left (ft_1_51 rule 1). */
+  private notes = new NoteTally();
+  /** A drill's staff: the step that holds all its notes (ft_1_51 rule 5); the step's own outside a drill. */
+  private drillStep = 0;
+  /** The player's note record and drill as last read; null before it is read. */
+  private book: PracticeRecord | null = null;
 
   constructor() {
     super('noteTrainer');
@@ -82,8 +101,11 @@ export class NoteTrainerScene extends PixelScene {
     this.events.once('shutdown', () => {
       this.stopListening();
       this.evidence?.keep();
+      void this.keepNotes();
       this.keeper.finish();
     });
+    this.book = null;
+    void this.readBook();
     // key bashing brings Kiur to the door here too (ft_1_15.AC8); the door is the way out
     watchKeyBash(this, contextOf(this).keyboard, () => this.leave());
     // a click or touch on the screen (not on a button) after the round is over starts a new one, for a mouse or a tablet
@@ -110,8 +132,14 @@ export class NoteTrainerScene extends PixelScene {
 
     // the lives as hearts in the middle above the staff, a lost one grey (AC3)
     const total = NOTE_TRAINER_LIVES;
-    this.shownHearts = { lit: this.round.lives, total };
-    for (const heart of heartRow(this, width, this.round.lives, total)) this.root.add(heart);
+    // a drill has no lives: the cards still to name stand where the hearts are (ft_1_51 rule 5)
+    if (this.round.drill) {
+      this.shownHearts = null;
+      this.markLine(width / 2, 8, [TOOL_ICONS.drill, String(this.round.drill.queue.length)], C.white);
+    } else {
+      this.shownHearts = { lit: this.round.lives, total };
+      for (const heart of heartRow(this, width, this.round.lives, total)) this.root.add(heart);
+    }
 
     // one line under the hearts: the round's result once it is over (AC11), else a new level (AC12): the rank shield with
     // its number and a sparkle (d312: no sentence; a wrong key is shown on the staff)
@@ -131,19 +159,32 @@ export class NoteTrainerScene extends PixelScene {
     const height = Math.max(1, (this.mainRows - STAFF_TOP - 4) * scale);
     const options = { viewport: { width: this.scale.width, height }, ...staffSpaceLimits(this.scale.zoom), staffGap: profiles.staffGap, noteNaming: profiles.noteNaming };
     // the same staff for every note and for the steps of the same size, so it never moves under the student (ft_0_17.AC7)
-    const layout = noteTrainerLayout(this.round.target, steps.map(rangeOf), this.stepIndex, options, profiles.staffSettings);
+    const layout = noteTrainerLayout(this.round.target, steps.map(rangeOf), this.staffStep, options, profiles.staffSettings);
     // the note shown is the key the microphone of an acoustic piano listens for first (ft_Y_25 rule 3)
     contextOf(this).microphone?.setAwaited(this.round.over ? [] : [this.round.target]);
     this.staff = new StaffView(this, layout, undefined, { noteNames: this.wrong !== null, fingers: false }, { x: 0, y: top }, []);
     // a wrong key stands beside the note as practice shows it (d312): the played key's ghost with its name, an 8 for an octave off
     if (this.wrong) {
-      const mark = playedMark(layout, trainerChart(this.round.target, rangeOf(steps[this.stepIndex]!)), [0], this.wrong.midi);
+      const mark = playedMark(layout, trainerChart(this.round.target, rangeOf(steps[this.staffStep]!)), [0], this.wrong.midi);
       this.staff.setPlayed(mark, mark ? noteLabel(mark.spelling, profiles.noteNaming) : '', this.wrong.reason === 'wrong-octave');
     }
   }
 
-  /** A new round on step `index`: three lives, no XP and a fresh seed. Choosing the step again starts over too. */
-  private startRound(index: number): void {
+  /** A drill is drawn on its own step's staff; a step's round on the step's. */
+  private get staffStep(): number {
+    return this.drilling ? this.drillStep : this.stepIndex;
+  }
+
+  /** The round is the note drill's (ft_1_51 rule 5), not a step's. */
+  private get drilling(): boolean {
+    return this.round?.drill !== undefined;
+  }
+
+  /**
+   * A new round on step `index`: three lives, no XP and a fresh seed. Choosing the step again starts over too. With `drill`,
+   * the drill's round instead (ft_1_51 rule 5); the step stays the one to go back to.
+   */
+  private startRound(index: number, drill: TrainerRound | null = null): void {
     this.stepIndex = index;
     this.roundCount += 1;
     this.wrong = null;
@@ -154,8 +195,10 @@ export class NoteTrainerScene extends PixelScene {
     this.evidence?.keep();
     this.keeper.session.nextItem();
     // a right name pays by its place in a run of names read right: 1 XP, 2, up to 10, saved at once (ft_0_17.AC13, AC3)
-    this.round = createRound(rangeOf(steps[index]!), `${Date.now()}-${this.roundCount}`, this.streakPay());
-    this.evidence = new RoundEvidence(contextOf(this).profiles, { kind: 'noteNames', step: steps[index]!.id });
+    void this.keepNotes();
+    this.round = drill ?? createRound(rangeOf(steps[index]!), `${Date.now()}-${this.roundCount}`, this.streakPay());
+    this.notes.show(this.round.target, performance.now());
+    this.evidence = new RoundEvidence(contextOf(this).profiles, { kind: 'noteNames', step: steps[this.staffStep]!.id });
     this.unsubscribe = contextOf(this).keyboard.onNote((event) => {
       // nothing is judged while the circle of fifths is open over the trainer (ft_1_28)
       if (event.kind !== 'on' || event.velocity === 0 || !this.scene.isActive()) return;
@@ -170,14 +213,66 @@ export class NoteTrainerScene extends PixelScene {
    * a new round), the letter naming (B or H), and after the last life the loop that starts a new round.
    */
   protected override toolbarItems(): ToolbarItem[] {
+    // in a drill the step button goes back to the step it left, unchanged (ft_1_51 rule 5)
     const items: ToolbarItem[] = [
-      { label: displayText(t('theory.step', { n: this.stepIndex + 1 })), value: String(this.stepIndex + 1), icon: TOOL_ICONS.steps, tooltip: t('theory.stepTip'), onClick: () => this.startRound((this.stepIndex + 1) % steps.length) },
+      { label: displayText(t('theory.step', { n: this.stepIndex + 1 })), value: String(this.stepIndex + 1), icon: TOOL_ICONS.steps, tooltip: t('theory.stepTip'), active: !this.drilling && this.hasDrill(), onClick: () => this.startRound(this.drilling ? this.stepIndex : (this.stepIndex + 1) % steps.length) },
       { label: displayText(t('theory.naming', { n: contextOf(this).profiles.noteNaming })), tooltip: t('theory.namingTip'), onClick: () => this.toggleNaming() },
       // the circle of fifths, with no key marked (ft_1_28 rule 3)
       circleItem(() => void openOverlay(this, 'circle', { key: null }).then(() => this.redraw())),
     ];
-    if (this.round.over) items.push({ label: displayText(t('theory.again')), icon: TOOL_ICONS.repeat, iconOnly: true, tooltip: t('theory.again'), main: true, onClick: () => this.startRound(this.stepIndex) });
+    // the note drill, with the cards due today, once the drill holds a note (ft_1_51 rule 5)
+    if (this.hasDrill()) items.push({ label: t('theory.drill'), value: String(drillDue(this.book!, new Date().toISOString(), dayOf)), icon: TOOL_ICONS.drill, tooltip: t('theory.drillTip'), active: this.drilling, onClick: () => this.startDrill() });
+    if (this.round.over) items.push({ label: displayText(t('theory.again')), icon: TOOL_ICONS.repeat, iconOnly: true, tooltip: t('theory.again'), main: true, onClick: () => this.again() });
     return items;
+  }
+
+  private hasDrill(): boolean {
+    return this.book !== null && drillNotes(this.book).length > 0;
+  }
+
+  /** The player's note record and drill, read again (after a round's answers were kept): the drill's button and its count follow it. */
+  private readBook(): Promise<void> {
+    return contextOf(this).profiles.practiceRecordOf().then((book) => {
+      if (!this.scene.isActive()) return;
+      this.book = book;
+      this.redraw();
+    });
+  }
+
+  /**
+   * The round's answers so far into the player's note record (ft_1_51 rule 1), a drill's as its cards' reviews (rule 4); the
+   * record is read again once they are written. Resolves then.
+   */
+  private keepNotes(): Promise<void> {
+    const answers = this.notes.take();
+    if (answers.length === 0) return Promise.resolve();
+    const drill = this.round?.drill !== undefined;
+    return contextOf(this).profiles.keepNoteAnswers(answers, drill).then(() => this.readBook());
+  }
+
+  /** A drill being made: a second press while the last round's answers are written makes none. */
+  private drillPending = false;
+
+  /**
+   * A new drill (ft_1_51 rule 5): the due cards, then the weakest, on the staff of the smallest step that holds them all. The
+   * last round's answers are written and the record read first, so a card just named is not asked again as if still due.
+   */
+  private startDrill(): void {
+    if (this.drillPending) return;
+    this.drillPending = true;
+    void this.keepNotes().then(() => {
+      this.drillPending = false;
+      if (!this.scene.isActive() || !this.book || drillNotes(this.book).length === 0) return;
+      const queue = createDrillQueue(this.book, new Date().toISOString(), dayOf);
+      this.drillStep = drillStepIndex(queue.queue);
+      this.startRound(this.stepIndex, createDrillRound(rangeOf(steps[this.drillStep]!), queue, this.streakPay()));
+    });
+  }
+
+  /** After the round: the same kind again, a drill or the step. */
+  private again(): void {
+    if (this.drilling) this.startDrill();
+    else this.startRound(this.stepIndex);
   }
 
   /** With the band (ft_1_20): the step and, after the last life, Again are actions; the letter naming and the circle of fifths are items (they stay as set). */
@@ -191,7 +286,7 @@ export class NoteTrainerScene extends PixelScene {
 
   /** A key or a click after the last life starts a new round, once the pause is over (AC3: the student can retry at once). */
   private againIfOver(): void {
-    if (this.overAtMs !== null && performance.now() - this.overAtMs >= AGAIN_PAUSE_MS) this.startRound(this.stepIndex);
+    if (this.overAtMs !== null && performance.now() - this.overAtMs >= AGAIN_PAUSE_MS) this.again();
   }
 
   /** The letter naming, B or H (ft_0_17.AC4): saved to the active player, and the name on the note after a wrong press follows it. */
@@ -213,18 +308,22 @@ export class NoteTrainerScene extends PixelScene {
     if (result.verdict === 'wrong' && result.reason) {
       this.wrong = { reason: result.reason, midi };
       this.evidence?.miss();
+      this.notes.miss();
       this.keeper.session.miss();
       this.lastEarned = 0;
     } else if (result.verdict === 'correct') {
       this.wrong = null;
       // a name read without help is a first try (a key pressed with a wrong one takes the miss back, AC8)
       this.evidence?.right(result.firstTry);
+      this.notes.right(result.firstTry, performance.now());
       this.keeper.session.right(result.earned, result.firstTry);
       this.lastEarned = result.earned;
       // the round's pay saved the XP of a right name at once (ft_0_17.AC3); a name given away earns none (AC9)
       this.showLevel(levelReached(levelBefore, contextOf(this).profiles.progress.level.level));
     }
     this.round = result.round;
+    // the next note is shown: its answer time runs from now (ft_1_51 rule 1)
+    if (result.verdict === 'correct' && !this.round.over) this.notes.show(this.round.target, performance.now());
     // a right key pressed with the last life's wrong one takes the end back (AC8)
     this.overAtMs = this.round.over ? (this.overAtMs ?? performance.now()) : null;
     if (this.round.over) this.evidence?.keep();
@@ -251,6 +350,7 @@ export class NoteTrainerScene extends PixelScene {
     this.leaving = true;
     this.stopListening();
     this.evidence?.keep();
+    void this.keepNotes();
     const summary = this.keeper.finish();
     if (summary) void openOverlay(this, 'trainerSummary', { summary }).then(() => startScene(this, 'profile'));
     else startScene(this, 'profile');

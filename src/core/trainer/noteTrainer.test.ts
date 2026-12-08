@@ -1,7 +1,8 @@
 // Covers ft_0_17.AC2 (a wrong press costs a life and gives a reason), ft_0_17.AC3 (three lives; the third loss ends the round; XP kept).
 import { describe, expect, it } from 'vitest';
 import { Random } from '../random';
-import { NOTE_TRAINER_CHORD_WINDOW_MS, NOTE_TRAINER_LIVES, createRound, pickTarget, pressKey } from './noteTrainer';
+import { NOTE_TRAINER_CHORD_WINDOW_MS, NOTE_TRAINER_LIVES, createDrillRound, createRound, pickTarget, pressKey } from './noteTrainer';
+import { NOTE_RULES } from './noteDrill';
 
 const RANGE = { low: 60, high: 72 };
 
@@ -256,5 +257,38 @@ describe('white keys only (ft_0_17.AC10)', () => {
 
   it('ft_0_17.AC10: a white-key range with no white key is rejected', () => {
     expect(() => createRound({ low: 61, high: 61, whiteKeys: true }, 'x')).toThrow(RangeError);
+  });
+
+  it('ft_1_51.AC4: a drill asks its queue in order, a wrong press costs no life and the missed note comes back', () => {
+    let round = createDrillRound({ low: 48, high: 72 }, { queue: [60, 62, 64, 65, 67], returns: {} });
+    expect(round.target).toBe(60);
+    const wrong = pressKey(round, 61);
+    expect(wrong.verdict).toBe('wrong');
+    expect(wrong.round.lives).toBe(NOTE_TRAINER_LIVES);
+    round = pressKey(wrong.round, 60).round;
+    expect(round.target).toBe(62);
+    expect(round.drill!.queue).toEqual([62, 64, 65, 60, 67]);
+    for (const m of [62, 64, 65]) round = pressKey(round, m).round;
+    expect(round.target).toBe(60);
+    for (const m of [60, 67]) round = pressKey(round, m).round;
+    expect(round.over).toBe(true);
+    expect(round.found).toBe(6);
+  });
+
+  it('ft_1_51.AC4: many wrong presses never end a drill; it ends when every note has left the queue', () => {
+    let round = createDrillRound({ low: 48, high: 72 }, { queue: [60], returns: {} });
+    for (let i = 0; i <= NOTE_RULES.maxReturns; i++) {
+      for (let w = 0; w < 5; w++) round = pressKey(round, 61).round;
+      expect(round.over).toBe(false);
+      round = pressKey(round, 60).round;
+    }
+    expect(round.over).toBe(true);
+  });
+
+  it('ft_1_51.AC4: a right key slipped with a wrong one in a drill is right at once (ft_0_17.AC8)', () => {
+    const round = createDrillRound({ low: 48, high: 72 }, { queue: [60, 62], returns: {} });
+    const after = pressKey(pressKey(round, 61, 1000).round, 60, 1010);
+    expect(after.firstTry).toBe(true);
+    expect(after.round.drill!.queue).toEqual([62]);
   });
 });

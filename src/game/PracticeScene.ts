@@ -764,6 +764,8 @@ export class PracticeScene extends PixelScene {
       ...this.resumeOption(play),
       ...this.keyLightOption(),
       awaitedKeys: (midis) => contextOf(this).microphone?.setAwaited(midis),
+      // the notes read go to the player's note record (ft_1_51 rule 1)
+      noteAnswers: (answers) => void contextOf(this).profiles.keepNoteAnswers(answers, false),
       ...(this.startData.sanctuary ? { sanctuaryCount: this.startData.sanctuary } : {}),
       callbacks: {
         onJudged: (event, state) => this.onJudged(event, state),

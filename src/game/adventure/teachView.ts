@@ -8,6 +8,7 @@ import { lineSpot, studentHead } from '../../core/layout/talk';
 import type { Rect } from '../../core/layout/rect';
 import { strings, t, type StringKey } from '../../core/text/strings';
 import { contextOf } from '../context';
+import { notesReadInto } from '../practice/notesRead';
 import { PracticeController } from '../practice/PracticeController';
 import { ChartPlayer } from '../preview/ChartPlayer';
 import { PixelImage } from '../ui/pixel/PixelObjects';
@@ -193,6 +194,7 @@ export class TeachView {
   private listen(): void {
     this.playingNow = 'student';
     const reasons: string[] = [];
+    const notesRead = notesReadInto(this.scene);
     this.controller = new PracticeController(this.chart, this.devices.keyboard, {
       onChange: (state: PlayState) => {
         this.played = state;
@@ -207,6 +209,8 @@ export class TeachView {
       onEvents: (events) => {
         const log = (this.scene.registry as Phaser.Data.DataManager | undefined) ? contextOf(this.scene)?.timingLog : undefined;
         if (log) for (const event of events) log.judged(event);
+        // the notes read go to the player's note record (ft_1_51 rule 1)
+        notesRead(events);
       },
     });
     this.draw();

@@ -123,6 +123,12 @@ export const PRACTICE_ICON_SHAPES: Readonly<Record<string, () => SharpIcon>> = {
   'tool.section': () => icon(18, 9, [letter('A', 1.9, 2.2, 4.6), column(4, 0, 8, 1), ...arrowRight(6, 11.2, 4.5, 1.6), column(13, 0, 8, 1), letter('B', 16.1, 2.2, 4.6)]),
   'tool.sectionShort': () => icon(13, 5, [letter('A', 1.75, 0.4, 4.2), ...arrowRight(4.4, 9.2, 2.5, 1.5), letter('B', 11.25, 0.4, 4.2)]),
   'tool.noteNames': () => icon(5, 10, quarterNote(2.1, 8.4, 0)),
+  // the note drill (ft_1_51): a card with a note head, a second card behind it
+  'tool.drill': () => icon(9, 9, [
+    line([pt(3.5, 2), pt(3.5, 0.5), pt(8.5, 0.5), pt(8.5, 6.5), pt(6, 6.5)], THIN, W, 'butt'),
+    loop([pt(0.5, 2.5), pt(5.5, 2.5), pt(5.5, 8.5), pt(0.5, 8.5)], THIN, W),
+    ellipse(3, 5.8, 1.5, 1.1, { fill: W }),
+  ]),
   'tool.noteNamesOn': () => icon(10, 10, [...quarterNote(2.1, 8.4, 0), letter('C', 8.25, 5.2, 4.2)]),
   // three fingers in skin with their numbers, outlined in ink
   'tool.fingers': () => icon(13, 10, [

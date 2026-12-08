@@ -10,6 +10,7 @@ import { classifyWrongNote } from '../judge/classify';
 import type { WrongReason } from '../judge/types';
 import { flatXpPay, streakXp, type XpPay } from '../progression/trainerReward';
 import { Random } from '../random';
+import { nextInDrill, type DrillQueue } from './noteDrill';
 
 export const NOTE_TRAINER_LIVES = 3;
 /**
@@ -52,6 +53,11 @@ export interface TrainerRound {
   readonly streak: number;
   /** Pays a right name by its place in the run (ft_0_17.AC13). */
   readonly pay: XpPay;
+  /**
+   * A drill (ft_1_51 rule 5): the targets come from its queue, not the seed; a wrong press costs no life, and the round is over
+   * when the queue is empty. Absent in the plain trainer.
+   */
+  readonly drill?: DrillQueue;
 }
 
 /** `joined`: a key pressed together with the last press, which was already judged; it changes nothing. */
@@ -118,17 +124,29 @@ export function createRound(range: TrainerRange, seed: string, pay: XpPay = flat
   };
 }
 
+/**
+ * A drill's round (ft_1_51 rule 5): the queue's notes in its order, shown on `range`'s staff, no lives lost. The queue must
+ * hold a note.
+ */
+export function createDrillRound(range: TrainerRange, drill: DrillQueue, pay: XpPay = flatXpPay): TrainerRound {
+  checkRange(range);
+  const target = drill.queue[0];
+  if (target === undefined) throw new RangeError('a drill needs a note');
+  return { ...createRound(range, 'drill', pay), target, drill };
+}
+
 /** The shown note is found: the next one comes; XP only when its name was not given away. */
 function found(round: TrainerRound, press: OpenPress | null): PressResult {
   const step = round.step + 1;
   const streak = round.named ? 0 : round.streak + 1;
   const earned = round.named ? 0 : round.pay(streakXp(streak));
-  return {
-    verdict: 'correct',
-    earned,
-    firstTry: !round.named,
-    round: { ...round, step, found: step, target: targetFor(round.range, round.seed, step, round.target), xp: round.xp + earned, named: false, streak, press },
-  };
+  const next = { ...round, step, found: step, xp: round.xp + earned, named: false, streak, press };
+  if (round.drill) {
+    // a drill's next note is its queue's head: a note named right at once leaves, a missed one comes back later (ft_1_51.AC4)
+    const drill = nextInDrill(round.drill, !round.named);
+    return { verdict: 'correct', earned, firstTry: !round.named, round: { ...next, drill, target: drill.queue[0] ?? round.target, over: drill.queue.length === 0 } };
+  }
+  return { verdict: 'correct', earned, firstTry: !round.named, round: { ...next, target: targetFor(round.range, round.seed, step, round.target) } };
 }
 
 /**
@@ -147,7 +165,8 @@ export function pressKey(round: TrainerRound, midi: number, atMs?: number): Pres
   if (round.over) return { verdict: 'over', earned: 0, firstTry: false, round };
   if (midi === round.target) return found(round, atMs === undefined ? null : { atMs, before: null });
   const { reason, direction } = classifyWrongNote(midi, [round.target]);
-  const lives = round.lives - 1;
+  // a drill has no lives: a wrong press shows the name and the note comes back later (ft_1_51 rule 5)
+  const lives = round.drill ? round.lives : round.lives - 1;
   const press = atMs === undefined ? null : { atMs, before: { ...round, press: null } };
   return { verdict: 'wrong', reason, direction, earned: 0, firstTry: false, round: { ...round, lives, over: lives === 0, named: true, streak: 0, press } };
 }
