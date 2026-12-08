@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { chartWith } from '../../../tests/helpers/charts';
 import type { Chart } from '../chart';
 import { buildSteps } from '../judge/steps';
-import { handChart, learnPlan, learnUnits, type LearnStep } from './plan';
+import { handChart, handsOf, learnPlan, learnUnits, oneHand, type LearnStep } from './plan';
 
 /** A chart of `bars` 4/4 bars with one quarter note at the start of each bar listed in `played` (default every bar). */
 function piece(bars: number, played?: readonly number[]): Chart {
@@ -145,3 +145,38 @@ describe('hands apart', () => {
   });
 });
 
+describe('one hand in practice', () => {
+  /** `bars` bars of a right-hand quarter and a left-hand quarter each; the left hand rests in `lhRests`, the right in `rhRests`. */
+  function twoHands(bars: number, lhRests: readonly number[] = [], rhRests: readonly number[] = []): Chart {
+    return chartWith(Array.from({ length: bars }, (_, bar) => [
+      ...(rhRests.includes(bar) ? [] : [{ tick: bar * 1920, dur: 480, midi: 64, track: 'rh' }]),
+      ...(lhRests.includes(bar) ? [] : [{ tick: bar * 1920, dur: 480, midi: 48, track: 'lh' }]),
+    ]).flat());
+  }
+  const awaited = (chart: Chart) => buildSteps(chart).flatMap((s) => s.noteIndices.map((i) => chart.notes[i]!.midi));
+
+  it('ft_0_15.AC7 the right hand alone awaits only the right hand, and the left hand rests on its own staff', () => {
+    const { chart, resting } = oneHand(twoHands(3), 'RH');
+    expect(awaited(chart)).toEqual([64, 64, 64]);
+    expect(resting).toEqual(['lh']);
+  });
+
+  it('ft_0_15.AC7 the left hand alone awaits only the left hand, and the right hand rests', () => {
+    const { chart, resting } = oneHand(twoHands(3), 'LH');
+    expect(awaited(chart)).toEqual([48, 48, 48]);
+    expect(resting).toEqual(['rh']);
+  });
+
+  it('ft_0_15.AC7 a hand whose bars are rests still waits through them, and both hands play as written when no hand is picked', () => {
+    const piece = twoHands(3, [1]);
+    expect(awaited(oneHand(piece, 'LH').chart)).toEqual([48, 48]);
+    expect(oneHand(piece, undefined)).toEqual({ chart: piece, resting: [] });
+  });
+
+  it('ft_0_15.AC7 bars with one hand only play as written, so there is always a note to play', () => {
+    const rightOnly = twoHands(2, [0, 1]);
+    expect(handsOf(rightOnly)).toEqual(['RH']);
+    expect(oneHand(rightOnly, 'LH')).toEqual({ chart: rightOnly, resting: [] });
+    expect(handsOf(twoHands(2))).toEqual(['RH', 'LH']);
+  });
+});
