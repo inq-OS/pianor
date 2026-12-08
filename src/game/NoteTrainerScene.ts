@@ -1,6 +1,6 @@
 import stepsJson from '../../content/trainer/steps.json';
 import { createDrillRound, createRound, NOTE_TRAINER_LIVES, pressKey, type PressVerdict, type TrainerRound } from '../core/trainer/noteTrainer';
-import { createDrillQueue, drillDue, drillNotes, NoteTally, type PracticeRecord } from '../core/trainer/noteDrill';
+import { createDrillQueue, drillDue, drillNotes, noteAnswerItem, NoteTally, type PracticeRecord } from '../core/trainer/noteDrill';
 import { dayString } from '../io/teacher/teacherDesk';
 import { levelReached, roundResultLine } from '../core/trainer/trainerResult';
 import { loadTrainerSteps, rangeOf } from '../core/trainer/steps';
@@ -247,7 +247,7 @@ export class NoteTrainerScene extends PixelScene {
     const answers = this.notes.take();
     if (answers.length === 0) return Promise.resolve();
     const drill = this.round?.drill !== undefined;
-    return contextOf(this).profiles.keepNoteAnswers(answers, drill).then(() => this.readBook());
+    return contextOf(this).profiles.keepAnswers(answers.map(noteAnswerItem), drill).then(() => this.readBook());
   }
 
   /** A drill being made: a second press while the last round's answers are written makes none. */

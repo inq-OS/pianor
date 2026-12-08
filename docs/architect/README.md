@@ -7,5 +7,6 @@ The game's direction: the barrel (every area at a similar level, d153), the plan
 | [roadmap.md](roadmap.md) | The barrel at the top (each area's level), then the releases |
 | [program-characters-teacher.md](program-characters-teacher.md) | The plan for the characters, the teacher and the curriculum |
 | [program-curriculum.md](program-curriculum.md) | The plan for the teacher's curriculum: knowledge, recall, plans, lessons and variants |
+| [program-concepts.md](program-concepts.md) | The plan for concept characters and the exchange: phrases and pairs, the exchange, concept characters, visitors, the teacher's helpers |
 | [cast-and-phrases.md](cast-and-phrases.md) | The characters and their phrases |
 | [painter-project.md](painter-project.md) | What the painter owns, when it is called in |

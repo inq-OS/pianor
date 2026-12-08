@@ -126,6 +126,7 @@ export const strings = {
   'chords.step.p4': 'Two chords, more keys',
   // the result of a round in the shape and chord trainers (core/trainer/trainerResult.ts)
   'trainerResult.withXp': '{result}  +{xp} XP',
+  'chords.drillTip': 'Chord cards: the chords to practice, due today',
   'chords.stepTip': 'Step: which chords come',
   'ear.playAgain': 'Listen again',
   'ear.repeatOn': 'Repeat: on',
@@ -339,6 +340,9 @@ export const strings = {
   'teacher.skills.estimated': '~ Estimated. Solid: best. Dotted: now.',
   'teacher.skills.head': 'now / best',
   'teacher.notes': 'Notes',
+  'teacher.chords': 'Chords',
+  'teacher.chords.none': 'No chords played yet.',
+  'teacher.chords.nothingNext': 'Every chord with trouble is on the cards.',
   'teacher.notes.none': 'No notes read yet.',
   'teacher.notes.asked': 'Asked',
   'teacher.notes.missed': 'Missed',

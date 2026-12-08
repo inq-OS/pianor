@@ -45,6 +45,14 @@ export interface NoteAnswer {
   readonly lateMs?: number;
 }
 
+/** One answer to any item (`note:65`, `chord:Bb-minor`), as `NoteAnswer` is for a note. */
+export interface ItemAnswer {
+  readonly item: string;
+  readonly firstTry: boolean;
+  readonly latencyMs?: number;
+  readonly lateMs?: number;
+}
+
 const itemKey = z.string().regex(/^[a-z]+:[A-Za-z0-9#_-]{1,24}$/u);
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/u);
 const dayTime = z.tuple([day, z.int().min(0)]);
