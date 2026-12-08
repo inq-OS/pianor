@@ -564,3 +564,11 @@ Check: `src/core/errands/schedules.test.ts` "ft_Y_17.AC30 a schedule is due once
 The open book's foot (the leaves, the cover, the desk) is never seen: the pages end at the last rows with the page numbers on them, and the room won gives each page one more row of pieces (five). The tools bookmark is the first ribbon of the left margin's column, over the others; the pointer on it, or the keyboard on one of its buttons, draws its silk out to the right over the page with the order (its choices open under it), all pieces and, when there are songs and Kiur is not asking for a piece, the songs; it shuts a moment after the pointer and the keyboard have left, and not while an order choice is open. The songs list keeps its strip for now.
 
 Check: untestable: a rule of look; the book's end-to-end tests reach the tools through the drawer (`bookTool` in `tests/e2e/helpers.ts`).
+
+## d351
+
+**Every character's challenge has something unique to that character, a signature move, and it is built from the game's own trainers and curriculum.** Features: ft_1_21, ft_1_22.
+
+No two characters hold the same contest: beside the shared base each character has at least one move of its own (the fisherman's repeated run, the oak spirit's note found by ear), announced without words and made of what the game already teaches (the note, ear, scale and chord trainers, first sight, section loops), so each character trains something different (AX-0) and none is a copy of another.
+
+Check: untestable: no signature move is built yet; the character rules test takes it with the first one
