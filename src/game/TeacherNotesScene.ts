@@ -13,7 +13,7 @@ import { dayString } from '../io/teacher/teacherDesk';
 import { guardTeacher } from './adminGuard';
 import { contextOf } from './context';
 import { startScene } from './scenes';
-import { C } from './ui/pixel/palette';
+import { C, PALETTE } from './ui/pixel/palette';
 import { TeacherPage } from './TeacherPage';
 
 /** The kinds of item the page shows, in the order of its switch (ft_1_51 slices). */
@@ -60,6 +60,8 @@ export function noteCells(row: Omit<ItemRow, 'item'>): { asked: string; missed: 
 const HEAD_SCALE = 0.6;
 /** A button's height on the page (art pixels): its sharp label and its box. */
 const BUTTON_H = REGISTER.row + 2;
+/** The bar under the chosen kind and days: its height (art pixels). */
+const CHOSEN_H = 2;
 /** The columns' right edges as shares of the page's width; the note's name stands at the left. */
 const COLUMNS = { asked: 0.42, missed: 0.6, time: 0.8, late: 1 } as const;
 
@@ -67,7 +69,7 @@ const COLUMNS = { asked: 0.42, missed: 0.6, time: 0.8, late: 1 } as const;
  * The notes a player reads worst and the chords they play worst, and their drill (ft_1_51 rule 3): a grown-up's page, plain
  * (d145, d338). The left page lists every item of the kind shown, kept from the trainers and from played pieces, worst first,
  * a ruled line an item: its name, asked, missed share, the trainer's median answer time and the pieces' median lateness, a *
- * before an item on the drill's cards. The right page switches between notes and chords, reads the last 7 or 30 days or all,
+ * before an item on the drill's cards, and the switch between notes and chords on the name line. The right page reads the last 7 or 30 days or all,
  * and shows the kind's cards (how many are due today), the items Add would put in (the preview, d286), Add and Empty.
  */
 export class TeacherNotesScene extends TeacherPage {
@@ -133,6 +135,12 @@ export class TeacherNotesScene extends TeacherPage {
     });
   }
 
+  /** A solid bar under the chosen button of a row (centred at `cx`, top `top`), so the choice reads at a glance. */
+  private chosenBar(cx: number, top: number, width: number): void {
+    const bar = this.add.rectangle(Math.round(cx - width / 2 + 2), top + BUTTON_H / 2 + 1, width - 4, CHOSEN_H, PALETTE[C.ink]).setOrigin(0, 0);
+    this.root.add(bar);
+  }
+
   protected draw(): void {
     this.sky();
     const layout = this.register();
@@ -143,7 +151,15 @@ export class TeacherNotesScene extends TeacherPage {
     const kind = KINDS[this.kind];
     const nameOf = (item: string) => kind.name(item, naming);
     const below = this.registerTitle(left, layout.top, t(kind.title)) + 4;
-    this.label(left.x, below, name, C.umberDark, { maxWidth: left.w });
+    // the kind shown, a mode of the whole page: on the left page's name line, at its right end, apart from the days' filter
+    const kindW = Math.floor((left.w * 0.55 - 4) / 2);
+    RECORD_KINDS.forEach((k, i) => {
+      const x = left.x + left.w - kindW / 2 - (RECORD_KINDS.length - 1 - i) * (kindW + 4);
+      this.button({ x, y: below + 4, width: kindW, height: BUTTON_H, look: 'ink', inkBox: true, label: t(KINDS[k].title), labelWidth: kindW - 6, onClick: () => { this.kind = k; this.redraw(); } })
+        .setActive(this.kind === k);
+      if (this.kind === k) this.chosenBar(x, below + 4, kindW);
+    });
+    this.label(left.x, below, name, C.umberDark, { maxWidth: left.w - RECORD_KINDS.length * (kindW + 4) - 4 });
     const book = this.book;
     if (book === null) return;
     const day = (iso: string) => dayString(new Date(iso));
@@ -155,7 +171,8 @@ export class TeacherNotesScene extends TeacherPage {
     const held = new Set(drilled);
 
     // the left page: the column heads, then a line a note, worst first, as many as the page holds
-    const head = below + REGISTER.row;
+    // the heads under the kind switch and the bar under its chosen button
+    const head = below + REGISTER.row + CHOSEN_H + 2;
     const at = (share: number) => left.x + Math.round(left.w * share);
     const right_ = (x: number, y: number, value: string, color: number) => this.label(x - this.textWidth(value), y, value, color);
     // the heads smaller than the values, so the four fit over their columns
@@ -179,18 +196,15 @@ export class TeacherNotesScene extends TeacherPage {
     });
     if (rows.length > room && room > 0) this.label(left.x + left.w - this.textWidth(`+${rows.length - room}`), head + (room + 1) * REGISTER.row, `+${rows.length - room}`, C.umber);
 
-    // the right page: the kind, the days read, the drill's cards, the items Add puts in, Add and Empty
+    // the right page: the days read, the drill's cards, the items Add puts in, Add and Empty
     let y = below;
     const third = Math.floor((right.w - 8) / 3);
-    RECORD_KINDS.forEach((k, i) => {
-      this.button({ x: right.x + third / 2 + i * (third + 4), y: y + 4, width: third, height: BUTTON_H, look: 'ink', inkBox: true, label: t(KINDS[k].title), labelWidth: third - 6, onClick: () => { this.kind = k; this.redraw(); } })
-        .setActive(this.kind === k);
-    });
-    y += REGISTER.row + 4;
     RECORD_WINDOWS.forEach((w, i) => {
       const label = w === null ? t('teacher.notes.all') : t('teacher.notes.days', { n: w });
-      this.button({ x: right.x + third / 2 + i * (third + 4), y: y + 4, width: third, height: BUTTON_H, look: 'ink', inkBox: true, label, labelWidth: third - 6, onClick: () => { this.window = w; this.redraw(); } })
+      const x = right.x + third / 2 + i * (third + 4);
+      this.button({ x, y: y + 4, width: third, height: BUTTON_H, look: 'ink', inkBox: true, label, labelWidth: third - 6, onClick: () => { this.window = w; this.redraw(); } })
         .setActive(this.window === w);
+      if (this.window === w) this.chosenBar(x, y + 4, third);
     });
     y += REGISTER.row + 4;
     this.label(right.x, y, t('teacher.notes.cards', { n: drilled.length, due: dueCount(book, this.kind, now, day) }), C.ink, { maxWidth: right.w });
