@@ -8,6 +8,7 @@ import { z } from 'zod';
 import { midiToSpelling, STEP_SEMITONES, type Spelling, type Step } from '../chart/pitch';
 import type { NoteEvent } from '../judge/types';
 import { flatRunPay, type RunPay } from '../progression/trainerReward';
+import { nextInDrill, type DrillQueue } from './practiceRecord';
 import { Random } from '../random';
 import { noteLabel, type NoteNaming } from '../text/noteName';
 import { strings, type StringKey } from '../text/strings';
@@ -155,6 +156,30 @@ export function chordLabel(chord: Chord, naming: NoteNaming): string {
   return noteLabel(chord.root, naming).replace('b', '♭') + chord.suffix.replace('b', '♭');
 }
 
+const MAJOR_ROOTS = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'] as const;
+const MINOR_ROOTS = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'G#', 'A', 'Bb', 'B'] as const;
+
+/**
+ * The practice record's key of the chord on `rootPc` (0 is C) of `quality` (ft_1_51 slice 2): one key whatever the spelling,
+ * the root named as the content writes it (flats, and sharps for C#, F# and G# minor): `chord:Bb-minor`.
+ */
+export function chordItem(rootPc: number, quality: Pick<ChordContent['qualities'][number], 'id' | 'intervals'>): string {
+  const roots = quality.intervals.includes(3) ? MINOR_ROOTS : MAJOR_ROOTS;
+  return `chord:${roots[((rootPc % 12) + 12) % 12]}-${quality.id}`;
+}
+
+/** The practice record's key of a chord. */
+export function itemOfChord(content: Pick<ChordContent, 'qualities'>, chord: Chord): string {
+  return chordItem(chord.pitchClasses[0]!, content.qualities.find((q) => q.id === chord.quality)!);
+}
+
+/** The chord a record key stands for, named in the content's dictionary; null for an item of another kind or a quality it lacks. */
+export function chordOfItem(content: Pick<ChordContent, 'qualities'>, item: string): Chord | null {
+  const m = /^chord:([A-G](?:b|#)?)-(.+)$/u.exec(item);
+  const quality = m ? content.qualities.find((q) => q.id === m[2]) : undefined;
+  return m && quality ? parseChord(content, `${m[1]}${quality.suffix}`) : null;
+}
+
 /** Each letter's place on the circle of fifths, C at 0: its major key's sharps, or flats when below 0. */
 const LETTER_FIFTHS: Readonly<Record<Step, number>> = { F: -1, C: 0, G: 1, D: 2, A: 3, E: 4, B: 5 };
 
@@ -232,8 +257,30 @@ export class ChordRound {
   private opened: { chord: Chord; atMs: number } | null = null;
   private transition: ChordTransition | null = null;
 
-  /** `pay` pays a right chord (`chord:<name>`, its XP by `chordXp`) by how new the chord is, and a pair's change in time (`pair:<a>><b>`; ft_0_10 reward signals). */
-  constructor(content: ChordContent, stepIndex: number, private readonly seed: string, private readonly pay: RunPay = flatRunPay) {
+  /** A drill being played (ft_1_51 rule 5): the chords still to play; null in a step's round. */
+  private drill: DrillQueue<string> | null = null;
+  /** In a drill: a key outside the current chord was pressed, so it comes back later. */
+  private missedNow = false;
+  private readonly content: ChordContent;
+
+  /**
+   * `pay` pays a right chord (`chord:<name>`, its XP by `chordXp`) by how new the chord is, and a pair's change in time
+   * (`pair:<a>><b>`; ft_0_10 reward signals). Given a drill's queue of chord keys instead of a step (ft_1_51 rule 5), the
+   * round asks them in order with no lives: a chord with a wrong key comes back a few chords later, and the round is over
+   * when the queue is empty.
+   */
+  constructor(content: ChordContent, stepIndex: number | DrillQueue<string>, private readonly seed: string, private readonly pay: RunPay = flatRunPay) {
+    this.content = content;
+    if (typeof stepIndex !== 'number') {
+      const chords = stepIndex.queue.flatMap((item) => chordOfItem(content, item) ?? []);
+      if (chords.length !== stepIndex.queue.length || chords.length === 0) throw new RangeError('a chord drill needs chords the content knows');
+      this.drill = stepIndex;
+      this.chords = chords;
+      this.withStaffNote = false;
+      this.progression = undefined;
+      this.current = chords[0]!;
+      return;
+    }
     const step = content.steps[stepIndex];
     if (!step) throw new RangeError(`no chord step ${stepIndex}`);
     this.chords = step.chords.map((name) => parseChord(content, name));
@@ -241,6 +288,11 @@ export class ChordRound {
     this.progression = step.progression;
     this.current = this.pick(null);
     if (this.progression) this.second = this.partnerOf(this.current);
+  }
+
+  /** In a drill, how many chords are still to play (the current one with them); null in a step's round. */
+  drillLeft(): number | null {
+    return this.drill === null ? null : this.drill.queue.length;
   }
 
   /** The pair of a progression step, else null. */
@@ -261,7 +313,8 @@ export class ChordRound {
   }
 
   state(): ChordRoundState {
-    return { lives: this.lives, xp: this.xp, solved: this.solved, over: this.lives === 0, transition: this.transition };
+    const over = this.drill === null ? this.lives === 0 : this.drill.queue.length === 0;
+    return { lives: this.lives, xp: this.xp, solved: this.solved, over, transition: this.transition };
   }
 
   press(event: NoteEvent): ChordPress {
@@ -269,10 +322,12 @@ export class ChordRound {
       this.fresh.delete(event.midi);
       return { verdict: 'ignored' };
     }
-    if (this.lives === 0) return { verdict: 'over' };
+    if (this.state().over) return { verdict: 'over' };
     const chord = this.current;
     if (!chord.pitchClasses.includes(event.midi % 12)) {
-      this.lives -= 1;
+      // a drill takes no life: the chord comes back later instead (ft_1_51 rule 5)
+      if (this.drill) this.missedNow = true;
+      else this.lives -= 1;
       return { verdict: 'wrong', midi: event.midi };
     }
     this.fresh.add(event.midi);
@@ -283,7 +338,12 @@ export class ChordRound {
     this.xp += this.pay(`chord:${chord.name}`, chordXp(chord));
     this.solved += 1;
     let transition: ChordTransition | undefined;
-    if (this.progression && this.second) {
+    if (this.drill) {
+      this.drill = nextInDrill(this.drill, !this.missedNow);
+      this.missedNow = false;
+      const head = this.drill.queue[0];
+      if (head !== undefined) this.current = chordOfItem(this.content, head)!;
+    } else if (this.progression && this.second) {
       // the first chord of a pair is done: the second is asked, and the clock of the change runs from now
       this.opened = { chord, atMs: event.timeMs };
       this.current = this.second;

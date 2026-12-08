@@ -1,5 +1,7 @@
 import chordsJson from '../../content/trainer/chords.json';
-import { CHORD_LIVES, ChordRound, chordLabel, loadChordContent, wrongKeySpelling, type ChordPair, type ChordTransition } from '../core/trainer/chordTrainer';
+import { CHORD_LIVES, ChordRound, chordLabel, itemOfChord, loadChordContent, wrongKeySpelling, type ChordPair, type ChordTransition } from '../core/trainer/chordTrainer';
+import { createQueue, drillItems, dueCount, ItemTally, type PracticeRecord } from '../core/trainer/practiceRecord';
+import { dayString } from '../io/teacher/teacherDesk';
 import { levelReached, roundResultLine } from '../core/trainer/trainerResult';
 import { displayText } from '../core/text/language';
 import { noteLabel, type NoteNaming } from '../core/text/noteName';
@@ -44,6 +46,9 @@ const STAFF_FOOT = 4;
 
 const content = loadChordContent(chordsJson);
 
+/** The student's local day of an ISO time, as the drill's cards count days (ft_1_51). */
+const dayOf = (iso: string): string => dayString(new Date(iso));
+
 /**
  * Chord from its name (ft_1_29 slice B): the name stands large, and the student plays the chord, any inversion, any octave,
  * all its notes held together. A key outside the chord costs one of three lives and is named; every right chord's XP is saved
@@ -76,6 +81,12 @@ export class ChordTrainerScene extends PixelScene {
   private level: number | null = null;
   private unsubscribe: (() => void) | null = null;
   private staff: StaffView | null = null;
+  /** The chords asked and how they were played, for the player's practice record (ft_1_51 rule 1). */
+  private readonly chords = new ItemTally();
+  /** The player's record and drill as last read; null before it is read. */
+  private book: PracticeRecord | null = null;
+  /** A drill being made: a second press while the last round's answers are written makes none. */
+  private drillPending = false;
 
   constructor() {
     super('chordTrainer');
@@ -87,8 +98,11 @@ export class ChordTrainerScene extends PixelScene {
     this.events.once('shutdown', () => {
       this.stopListening();
       this.evidence?.keep();
+      void this.keepChords();
       this.keeper.finish();
     });
+    this.book = null;
+    void this.readBook();
     // key bashing brings Kiur to the door here too (ft_1_15.AC8); the door is the way out
     watchKeyBash(this, contextOf(this).keyboard, () => this.leave());
     this.input.on('pointerdown', (_pointer: Phaser.Input.Pointer, over: Phaser.GameObjects.GameObject[]) => {
@@ -112,7 +126,10 @@ export class ChordTrainerScene extends PixelScene {
     const naming = contextOf(this).profiles.noteNaming;
     this.sky();
     const state = this.round.state();
-    for (const heart of heartRow(this, width, state.lives, CHORD_LIVES)) this.root.add(heart);
+    // a drill has no lives: the chords still to play stand where the hearts are (ft_1_51 rule 5)
+    const left = this.round.drillLeft();
+    if (left === null) for (const heart of heartRow(this, width, state.lives, CHORD_LIVES)) this.root.add(heart);
+    else this.markLine(width / 2, 8, [TOOL_ICONS.drill, String(left)], C.white);
     this.notInShown = null;
     if (this.wrong === null && state.solved > 0) this.markLine(width / 2, WORDS_Y, [TOOL_ICONS.triad, String(state.solved)]);
     const pair = this.round.pair();
@@ -207,8 +224,11 @@ export class ChordTrainerScene extends PixelScene {
     this.staff = new StaffView(this, layout, undefined, { noteNames: false, fingers: false }, { x: 0, y: top }, []);
   }
 
-  /** A new round on step `index`: three lives, no XP and a fresh seed. */
-  private startRound(index: number): void {
+  /**
+   * A new round on step `index`: three lives, no XP and a fresh seed. With `drill`, the chord drill's queue instead (ft_1_51
+   * rule 5); the step stays the one to go back to.
+   */
+  private startRound(index: number, drill: string[] | null = null): void {
     this.stepIndex = index;
     this.roundCount += 1;
     this.wrong = null;
@@ -217,10 +237,14 @@ export class ChordTrainerScene extends PixelScene {
     this.barStartedAt = null;
     this.stopListening();
     this.evidence?.keep();
+    void this.keepChords();
     this.keeper.session.nextItem();
     // a right chord is paid by its notes and how new the chord is (a pair's quick change also), and saved at once (ft_0_10 reward signals)
-    this.round = new ChordRound(content, index, `${Date.now()}-${this.roundCount}`, this.runPay());
-    const evidence = new RoundEvidence(contextOf(this).profiles, { kind: 'chords', step: content.steps[index]!.id });
+    const seed = `${Date.now()}-${this.roundCount}`;
+    this.round = drill ? new ChordRound(content, { queue: drill, returns: {} }, seed, this.runPay()) : new ChordRound(content, index, seed, this.runPay());
+    this.chords.show(itemOfChord(content, this.round.target()), performance.now());
+    // a drill's answers are its cards' reviews; a step's round is the step's evidence (core_14.AC2)
+    const evidence = drill ? null : new RoundEvidence(contextOf(this).profiles, { kind: 'chords', step: content.steps[index]!.id });
     this.evidence = evidence;
     this.unsubscribe = contextOf(this).keyboard.onNote((event) => {
       if (!this.scene.isActive()) return;
@@ -233,17 +257,24 @@ export class ChordTrainerScene extends PixelScene {
       const result = this.round.press(event);
       if (result.verdict === 'wrong') {
         this.wrong = result.midi;
-        evidence.miss();
+        evidence?.miss();
+        this.chords.miss();
         this.keeper.session.miss();
         if (this.round.state().over) {
           this.overAtMs = performance.now();
-          evidence.keep();
+          evidence?.keep();
         }
       } else if (result.verdict === 'correct') {
         this.wrong = null;
         // the first chord of a pair starts the bar's clock; the second ends it (the round's own clock is the keys')
         this.barStartedAt = this.round.pair()?.phase === 1 ? performance.now() : null;
-        evidence.right();
+        evidence?.right();
+        this.chords.right(performance.now());
+        if (this.round.state().over) {
+          // a drill played through: its answers kept, so the cards' count is right for Again
+          this.overAtMs = performance.now();
+          void this.keepChords();
+        } else this.chords.show(itemOfChord(content, this.round.target()), performance.now());
         this.keeper.session.right(this.round.state().xp - xpBefore);
         // the round's pay saved the XP of a right chord at once, so a lost round cannot take it away
         this.level = levelReached(levelBefore, contextOf(this).profiles.progress.level.level) ?? this.level;
@@ -256,16 +287,68 @@ export class ChordTrainerScene extends PixelScene {
   }
 
   private againIfOver(): void {
-    if (this.overAtMs !== null && performance.now() - this.overAtMs >= AGAIN_PAUSE_MS) this.startRound(this.stepIndex);
+    if (this.overAtMs !== null && performance.now() - this.overAtMs >= AGAIN_PAUSE_MS) this.again();
+  }
+
+  /** The round is the chord drill's (ft_1_51 rule 5), not a step's. */
+  private get drilling(): boolean {
+    return this.round?.drillLeft() !== null;
+  }
+
+  private hasDrill(): boolean {
+    return this.book !== null && drillItems(this.book, 'chord').length > 0;
+  }
+
+  /** After the round: the same kind again, a drill or the step. */
+  private again(): void {
+    if (this.drilling) this.startDrill();
+    else this.startRound(this.stepIndex);
+  }
+
+  /** The player's record and drill, read again (after a round's answers were kept): the drill's button and its count follow it. */
+  private readBook(): Promise<void> {
+    return contextOf(this).profiles.practiceRecordOf().then((book) => {
+      if (!this.scene.isActive()) return;
+      this.book = book;
+      this.redraw();
+    });
+  }
+
+  /**
+   * The round's chords so far into the player's practice record (ft_1_51 rule 1), a drill's as its cards' reviews (rule 4);
+   * the record is read again once they are written. Resolves then.
+   */
+  private keepChords(): Promise<void> {
+    const answers = this.chords.take();
+    if (answers.length === 0) return Promise.resolve();
+    return contextOf(this).profiles.keepAnswers(answers, this.drilling).then(() => this.readBook());
+  }
+
+  /**
+   * A new chord drill (ft_1_51 rule 5): the due cards, then the weakest. The last round's answers are written and the record
+   * read first, so a card just played is not asked again as if still due.
+   */
+  private startDrill(): void {
+    if (this.drillPending) return;
+    this.drillPending = true;
+    void this.keepChords().then(() => {
+      this.drillPending = false;
+      if (!this.scene.isActive() || !this.book) return;
+      const queue = createQueue(this.book, 'chord', new Date().toISOString(), dayOf).queue;
+      if (queue.length > 0) this.startRound(this.stepIndex, [...queue]);
+    });
   }
 
   /** The step, named (cycling through the content's steps, each press a new round) and, after the last life, the loop. */
   protected override toolbarItems(): ToolbarItem[] {
     const items: ToolbarItem[] = [
       // the stairs and the step's name, as every trainer's step reads (the note and ear trainers' stairs and number)
-      { label: displayText(t(content.steps[this.stepIndex]!.nameKey)), value: displayText(t(content.steps[this.stepIndex]!.nameKey)), icon: TOOL_ICONS.steps, tooltip: t('chords.stepTip'), onClick: () => this.startRound((this.stepIndex + 1) % content.steps.length) },
+      // in a drill the step button goes back to the step it left, unchanged (ft_1_51 rule 5)
+      { label: displayText(t(content.steps[this.stepIndex]!.nameKey)), value: displayText(t(content.steps[this.stepIndex]!.nameKey)), icon: TOOL_ICONS.steps, tooltip: t('chords.stepTip'), active: !this.drilling && this.hasDrill(), onClick: () => this.startRound(this.drilling ? this.stepIndex : (this.stepIndex + 1) % content.steps.length) },
     ];
-    if (this.round.state().over) items.push({ label: displayText(t('theory.again')), icon: TOOL_ICONS.repeat, iconOnly: true, tooltip: t('theory.again'), main: true, onClick: () => this.startRound(this.stepIndex) });
+    // the chord drill, with the cards due today, once the drill holds a chord (ft_1_51 rule 5)
+    if (this.hasDrill()) items.push({ label: t('theory.drill'), value: String(dueCount(this.book!, 'chord', new Date().toISOString(), dayOf)), icon: TOOL_ICONS.drill, tooltip: t('chords.drillTip'), active: this.drilling, onClick: () => this.startDrill() });
+    if (this.round.state().over) items.push({ label: displayText(t('theory.again')), icon: TOOL_ICONS.repeat, iconOnly: true, tooltip: t('theory.again'), main: true, onClick: () => this.again() });
     return items;
   }
 
@@ -284,6 +367,7 @@ export class ChordTrainerScene extends PixelScene {
     this.leaving = true;
     this.stopListening();
     this.evidence?.keep();
+    void this.keepChords();
     const summary = this.keeper.finish();
     if (summary) void openOverlay(this, 'trainerSummary', { summary }).then(() => startScene(this, 'profile'));
     else startScene(this, 'profile');
