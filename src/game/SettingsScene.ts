@@ -1,5 +1,5 @@
 import type { PlaySettings } from '../core/judge/playSettings';
-import { learnBeatLanes, learnLiveTempo, learnPaceClick, type LearnSettings } from '../core/learn/progress';
+import { learnBeatLanes, learnLiveTempo, learnPaceClick, settingHands, type LearnSettings } from '../core/learn/progress';
 import { BAR_NUMBER_MODES, type BarNumberMode } from '../core/layout/barNumbers';
 import type { DurationMark } from '../core/layout/durationHelp';
 import { FOLLOW_DEFAULT, type StaffSettings } from '../core/layout/staffSettings';
@@ -20,6 +20,8 @@ import { SYMBOL_HEIGHT, SYMBOL_WIDTH, ambienceSymbol, effectsSymbol, musicSymbol
 import { freshData, startScene } from './scenes';
 import { TOOL_ICONS } from './ui/pixel/toolArt';
 import { ICONS } from './ui/pixel/iconArt';
+import { LEARN_HANDS, type LearnHands } from '../core/learn/plan';
+import { LEARN_HANDS_LABEL } from './practice/learnHandsText';
 import { keyLightsOnDevice } from './keyLightsOnDevice';
 
 const MARGIN = 12;
@@ -317,7 +319,7 @@ export class SettingsScene extends PixelScene {
   /**
    * The second page: how a piece is learned bar by bar (ft_1_32 rules 2 and 6): the bars a step adds, which applies to the
    * next piece begun (a piece in progress keeps its own, `learnStepBars`), the mistake markers with the miss they come at, and
-   * both hands together or hands apart for the next two-hand piece begun (`learnHandsApart`).
+   * how the hands come in for the next two-hand piece begun (`learnHands`).
    */
   private learnPage(profiles: ProfileService): void {
     const learn = profiles.learnSettings;
@@ -329,10 +331,9 @@ export class SettingsScene extends PixelScene {
     this.setting(1, 0, t('settings.learnMarkers'), markers, learn.markers, (value) => profiles.updateLearnSettings({ markers: value }));
     const from = ([1, 2, 3, 4, 5] as const).map((n): Choice<number> => ({ value: n, label: n === 1 ? t('settings.learnMarkersFromOne') : t('settings.learnMarkersFromN', { n }), symbol: markersFromSymbol(n) }));
     this.setting(0, 1, t('settings.learnMarkersFrom'), from, learn.markersFrom, (value) => profiles.updateLearnSettings({ markersFrom: value }));
-    // a two-hand piece: both hands together (the default) or each step by one hand, then the other, then both (rule 13)
-    const hands = ([[false, t('settings.learnHandsTogether')], [true, t('settings.learnHandsApart')]] as const)
-      .map(([value, label]): Choice<boolean> => ({ value, label, symbol: learnHandsSymbol(value) }));
-    this.setting(1, 1, t('settings.learnHands'), hands, learn.handsApart ?? false, (value) => profiles.updateLearnSettings({ handsApart: value }));
+    // a two-hand piece: both hands together (the default), hands apart by the bar, the line or the whole piece, or one hand only (rule 13)
+    const hands = LEARN_HANDS.map((value): Choice<LearnHands> => ({ value, label: t(LEARN_HANDS_LABEL[value]), symbol: learnHandsSymbol(value) }));
+    this.setting(1, 1, t('settings.learnHands'), hands, settingHands(learn), (value) => profiles.updateLearnSettings({ hands: value }));
     // the run's live tempo in the top bar: a parent's or teacher's tool, off unless turned on (rule 18)
     const live = ([[false, t('settings.learnLiveTempoOff')], [true, t('settings.learnLiveTempoOn')]] as const)
       .map(([value, label]): Choice<boolean> => ({ value, label, symbol: liveTempoSymbol(value) }));

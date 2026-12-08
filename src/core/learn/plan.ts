@@ -101,11 +101,48 @@ export function oneHand(chart: Chart, hand: Hand | undefined): { chart: Chart; r
 }
 
 /**
- * `handsApart` (ft_1_32 rule 13): in a piece for both hands each growing step is played first by the right hand alone, then
- * by the left hand alone, then by both; a step whose bars have only one hand's notes is played once. `AX-3 provisional`: hands apart in
- * every growing step; confirmation plays, joins and the whole run are always both hands.
+ * How a two-hand piece is learned (ft_1_32 rule 13): `together` both hands at every step; hands apart, each hand alone and then
+ * both, at every growing step (`bar`), for each chunk of bars, about a line of the staff (`line`), or for the whole plan
+ * (`piece`); or one hand only (`RH`, `LH`), which earns no prize (rule 13) and never makes the piece learned.
  */
-export function learnPlan(chart: Chart, stepSize: LearnStepSize = 1, handsApart = false): LearnStep[] {
+export type LearnHands = 'together' | 'bar' | 'line' | 'piece' | Hand;
+export const LEARN_HANDS: readonly LearnHands[] = ['together', 'bar', 'line', 'piece', 'RH', 'LH'];
+
+/** Whether a plan is played by one hand only: no step with both hands (`LearnHands` `RH` or `LH`). */
+export function oneHandOnly(plan: readonly LearnStep[]): boolean {
+  return plan.length > 0 && plan.every((s) => s.hand !== undefined);
+}
+
+/**
+ * The steps played by `hand` alone: a step whose bars hold notes of both hands becomes a hand step; a step with only this
+ * hand's notes is kept as that hand's (`solo`) or left out (the both-hands pass plays it); a step without its notes is left out.
+ */
+function handPass(steps: readonly LearnStep[], chart: Chart, hand: Hand, solo: boolean): LearnStep[] {
+  return steps.flatMap((s) => {
+    const hands = handsIn(chart, s.firstBar, s.lastBar);
+    if (!hands.includes(hand) || (hands.length === 1 && !solo)) return [];
+    return [{ ...s, hand }];
+  });
+}
+
+/**
+ * The plan's steps (above) for `hands` (rule 13). `bar`: each growing step by the right hand alone, the left alone, then both;
+ * `line`: each chunk grown and confirmed by the right hand, by the left, then by both; `piece`: the whole plan by the right
+ * hand, by the left, then by both. Hands apart plays a step alone only where its bars hold both hands' notes. `RH`, `LH`:
+ * every step with notes of that hand by that hand alone. A piece for one hand is always learned as written. `AX-3
+ * provisional`: in `bar` mode confirmation plays, joins and the whole run are both hands.
+ */
+export function learnPlan(chart: Chart, stepSize: LearnStepSize = 1, hands: LearnHands | boolean = 'together'): LearnStep[] {
+  const mode: LearnHands = hands === true ? 'bar' : hands === false ? 'together' : hands;
+  const bothHands = handsIn(chart, 0, chart.bars.length - 1).length === 2;
+  if (!bothHands) return basePlan(chart, stepSize, 'together');
+  if (mode === 'together' || mode === 'bar' || mode === 'line') return basePlan(chart, stepSize, mode);
+  const together = basePlan(chart, stepSize, 'together');
+  if (mode === 'piece') return [...handPass(together, chart, 'RH', false), ...handPass(together, chart, 'LH', false), ...together];
+  return handPass(together, chart, mode, true);
+}
+
+function basePlan(chart: Chart, stepSize: LearnStepSize, mode: 'together' | 'bar' | 'line'): LearnStep[] {
   const rules = LEARN_RULES;
   const units = learnUnits(chart);
   const count = units.length;
@@ -115,28 +152,28 @@ export function learnPlan(chart: Chart, stepSize: LearnStepSize = 1, handsApart 
     kind, firstUnit, lastUnit, firstBar: units[firstUnit]!.first, lastBar: units[lastUnit]!.last, runs,
   });
   const steps: LearnStep[] = [];
-  const bothHands = handsIn(chart, 0, chart.bars.length - 1).length === 2;
   const chunks = Math.ceil(count / rules.chunkUnits);
   for (let chunk = 0; chunk < chunks; chunk++) {
     const start = chunk * rules.chunkUnits;
     const end = Math.min(start + rules.chunkUnits, count) - 1;
     if (!hasNotes(start, end)) continue; // a chunk of rests is never played on its own
+    const chunkSteps: LearnStep[] = [];
     let shown = start - 1; // the last unit of the last step kept in this chunk
     for (let last = start + stepSize - 1; ; last += stepSize) {
       const upTo = Math.min(last, end);
       // a step that adds only bars with nothing to play is left out; the chunk's last bars then come with the confirmation
       if (hasNotes(shown + 1, upTo)) {
         const grow = step('grow', start, upTo);
-        const hands = handsApart && bothHands ? handsIn(chart, grow.firstBar, grow.lastBar) : [];
-        // a step with one hand's notes only is that hand alone already
-        if (hands.length === 2) steps.push(...hands.map((hand) => ({ ...grow, hand })));
-        steps.push(grow);
+        if (mode === 'bar') chunkSteps.push(...handPass([grow], chart, 'RH', false), ...handPass([grow], chart, 'LH', false));
+        chunkSteps.push(grow);
         shown = upTo;
       }
       if (upTo === end) break;
     }
     // the confirmation play of a piece of one chunk is the whole piece: it is asked as often as the whole run
-    steps.push(step('confirm', start, end, chunks === 1 ? rules.wholeRuns : 1));
+    chunkSteps.push(step('confirm', start, end, chunks === 1 ? rules.wholeRuns : 1));
+    if (mode === 'line') steps.push(...handPass(chunkSteps, chart, 'RH', false), ...handPass(chunkSteps, chart, 'LH', false));
+    steps.push(...chunkSteps);
   }
   // after every second chunk the pair is joined, then pairs of pairs, while shorter than the piece: each join comes right
   // after the confirmation play of its last chunk

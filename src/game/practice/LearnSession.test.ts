@@ -262,7 +262,7 @@ describe('LearnSession', () => {
     // ft_1_32.AC18 the left hand rests: its staff is drawn grey and not awaited
     expect(session.restingTracks).toEqual(both.tracks.filter((t) => t.hand === 'LH').map((t) => t.id));
     await session.finish('perfect');
-    expect(kept.progress.handsApart).toBe(true);
+    expect(kept.progress.hands).toBe('bar');
     expect(LearnSession.open(profileOf, both, '1998-11-22')!.run.step.hand).toBe('LH');
   });
 });

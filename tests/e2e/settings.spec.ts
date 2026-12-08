@@ -95,7 +95,7 @@ test.describe('settings', () => {
     await clickAndRedraw(page, 'settings', 1);
     await clickAndRedraw(page, 'settings', 2);
     await clickAndRedraw(page, 'settings', 3);
-    await expect.poll(learn).toEqual({ stepBars: 2, markers: false, markersFrom: 3, handsApart: true });
+    await expect.poll(learn).toEqual({ stepBars: 2, markers: false, markersFrom: 3, handsApart: false, hands: 'bar' });
     // the ring after one miss is said in the singular
     for (let press = 0; press < 3; press++) await clickAndRedraw(page, 'settings', 2);
     expect(await shows(page, 2)).toBe('After 1 miss');

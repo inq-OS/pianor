@@ -5,6 +5,8 @@ import type { StaffSettings } from '../../../core/layout/staffSettings';
 import { keySignaturePositions } from '../../../core/layout/staff';
 import { C } from '../pixel/palette';
 import { ACCIDENTAL_STROKES, BRACE_PATH, QUARTER_REST_STROKE, smoothPath, type Pt } from '../staff/glyphs';
+import type { LearnHands } from '../../../core/learn/plan';
+import { LEARN_HANDS_PICTURE } from '../pixel/settingArt';
 import { arc, ellipse, line, polygon, pt, rect, text, type SharpIcon, type SharpPart } from './shapes';
 
 /**
@@ -161,14 +163,15 @@ export function markersFromShape(misses: number): SharpIcon {
   ]);
 }
 
-export function learnHandsShape(apart: boolean): SharpIcon {
+export function learnHandsShape(mode: LearnHands): SharpIcon {
   const upper = 1, lower = 12;
-  const columns: readonly ['both' | 'RH' | 'LH', number][] = apart ? [['RH', 9], ['LH', 18], ['both', 27]] : [['both', 9], ['both', 18], ['both', 27]];
+  const { columns, bars } = LEARN_HANDS_PICTURE[mode];
   return picture([
     ...staff(upper, { x0: 5, gap: 2 }),
     ...staff(lower, { x0: 5, gap: 2 }),
     vline(4, upper, lower + 8),
-    ...columns.flatMap(([hands, x]) => [...(hands !== 'LH' ? note(x, upper + 5, INK, 4, true) : []), ...(hands !== 'RH' ? note(x, lower + 5, INK, 4, true) : [])]),
+    ...columns.flatMap((hands, i) => [...(hands !== 'LH' ? note(9 + 9 * i, upper + 5, INK, 4, true) : []), ...(hands !== 'RH' ? note(9 + 9 * i, lower + 5, INK, 4, true) : [])]),
+    ...[13, 22].flatMap((x) => Array.from({ length: bars }, (_, k) => vline(x + 2 * k, upper, lower + 8))),
   ]);
 }
 

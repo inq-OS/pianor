@@ -2,7 +2,8 @@
 // each hand of every two-hand piece played alone (d349).
 import { describe, expect, it } from 'vitest';
 import { humanPerformance, seeded, STEADY, type HumanStyle } from '../../../tests/helpers/humanPlay';
-import { handsOf, oneHand } from '../learn/plan';
+import { handChart, handsOf, LEARN_HANDS, learnPlan, oneHand } from '../learn/plan';
+import { sliceChart } from '../chart/section';
 import { compilePiece } from '../piece/compile';
 import { Transport } from '../transport';
 import { TempoMode } from './tempo';
@@ -94,5 +95,22 @@ describe('a person playing one hand of every two-hand piece right is judged righ
         expect(faults).toEqual([]);
       });
     }
+  }
+});
+
+describe('every learning step of every two-hand piece, in every way the hands come in, is played right (ft_1_32 rule 13)', () => {
+  const twoHand = pieces.filter((p) => handsOf(p.chart).length === 2);
+  for (const hands of LEARN_HANDS) {
+    it(`ft_1_32.AC26 ${hands}: every step has notes to play and a steady player is judged right in Wait mode`, () => {
+      const faults: string[] = [];
+      for (const { id, chart: piece } of twoHand) {
+        learnPlan(piece, 1, hands).forEach((step, i) => {
+          const chart = handChart(sliceChart(piece, step.firstBar, step.lastBar), step.hand);
+          const fault = firstFault(judge(new WaitMode(chart), humanPerformance(chart, STEADY, seeded(7919))));
+          if (fault) faults.push(`${id} step ${i} (${step.kind} ${step.firstBar + 1}-${step.lastBar + 1} ${step.hand ?? 'both'}): ${fault}`);
+        });
+      }
+      expect(faults).toEqual([]);
+    });
   }
 });

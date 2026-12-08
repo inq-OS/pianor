@@ -2,7 +2,7 @@ import type { DayString } from '../contracts';
 import type { BarPlay } from '../progression/practiceLog';
 import { z } from 'zod';
 import type { Chart } from '../chart';
-import { LEARN_RULES, learnUnits, type LearnStep, type LearnStepKind, type LearnStepSize } from './plan';
+import { LEARN_HANDS, LEARN_RULES, learnUnits, oneHandOnly, type LearnHands, type LearnStep, type LearnStepKind, type LearnStepSize } from './plan';
 import { TEMPO_RULES, type RunTempo } from './tempo';
 import { defaultLaneLook, LANE_LIMITS, type LaneLook } from '../layout/beatLane';
 
@@ -53,6 +53,11 @@ export interface LearnProgress {
    * piece begun before the field, so its step index keeps pointing at the same steps.
    */
   handsApart?: boolean;
+  /**
+   * How the hands come in, as this piece's learning began (`LearnHands`, rule 13). Absent: as `handsApart` says (bar or
+   * together), as in every piece begun before the field. An optional field, no version bump (d069.3).
+   */
+  hands?: LearnHands;
   /** When the piece was learned (ISO 8601): only plays after it raise a bar to gold (`goldenBars`). Absent before, and in progress kept before the field. */
   learnedAt?: string;
   /**
@@ -126,6 +131,7 @@ export const learnProgressSchema = z.object({
   stepBars: z.union([z.literal(1), z.literal(2)]).exactOptional(),
   learnedAt: z.string().min(1).exactOptional(),
   handsApart: z.boolean().exactOptional(),
+  hands: z.enum(LEARN_HANDS as [LearnHands, ...LearnHands[]]).exactOptional(),
   clef: medalSchema.exactOptional(),
 });
 
@@ -142,6 +148,11 @@ export const learnSettingsSchema = z.object({
    * Absent (saved before it) or false: both hands together, the default. An optional field, no version bump (d069.3).
    */
   handsApart: z.boolean().optional(),
+  /**
+   * How the hands come in for a new two-hand piece (`LearnHands`, rule 13): it takes over from `handsApart` once set. Absent:
+   * `handsApart` true is `bar`, else `together`. An optional field, no version bump (d069.3).
+   */
+  hands: z.enum(LEARN_HANDS as [LearnHands, ...LearnHands[]]).optional(),
   /**
    * The run's live tempo, spread and wobble in the slim strip at the foot while a piece is learned (ft_1_32 rule 18): a parent's or
    * teacher's tool, off unless turned on. Absent or false: off. An optional field, no version bump (d069.3).
@@ -209,8 +220,15 @@ export function learnStepBars(progress: LearnProgress, settings: LearnSettings):
  * Whether to plan a piece with hands-apart steps: the player's setting for a piece not begun yet (both hands together when
  * unset), else as its learning began, so a change of the setting applies to the next piece.
  */
-export function learnHandsApart(progress: LearnProgress, settings: LearnSettings): boolean {
-  return progress.lastDay === null ? (settings.handsApart ?? false) : (progress.handsApart ?? false);
+export function learnHands(progress: LearnProgress, settings: LearnSettings): LearnHands {
+  // nothing done yet (also a one-hand-only learning begun again after its last step): the player's setting now
+  if (progress.lastDay === null || progress.step === 0) return settingHands(settings);
+  return progress.hands ?? (progress.handsApart === true ? 'bar' : 'together');
+}
+
+/** How the hands come in for the next piece begun, by the player's setting (rule 13). */
+export function settingHands(settings: LearnSettings): LearnHands {
+  return settings.hands ?? (settings.handsApart === true ? 'bar' : 'together');
 }
 
 export const START_PROGRESS: LearnProgress = { step: 0, wholeStreak: 0, recall: false, confirm: false, misses: 0, medals: [], lastDay: null };
@@ -229,7 +247,8 @@ export type RunOutcome = 'perfect' | 'hinted' | 'unsteady' | 'stopped' | 'flawed
 export const playsOn = (step: LearnStep, progress: LearnProgress): boolean => step.runs > 1 && progress.wholeStreak < step.runs - 1;
 
 /** Whether a run of `step` is measured: its tempo is kept, and it must be played evenly to count. */
-export const isMeasured = (run: LearnRun): boolean => run.kind === 'step' && run.step.kind !== 'grow';
+// a hand step is never measured: the pace of one hand is not the piece's (rule 13, `AX-3 provisional`)
+export const isMeasured = (run: LearnRun): boolean => run.kind === 'step' && run.step.kind !== 'grow' && run.step.hand === undefined;
 
 /** What the player plays next: a step, the recall check of the step before, or nothing once the piece is learned. */
 export type LearnRun = { kind: 'step' | 'recall'; firstBar: number; lastBar: number; step: LearnStep; noteNames: 'allowed' | 'hidden' };
@@ -314,7 +333,7 @@ export function afterRun(plan: readonly LearnStep[], progress: LearnProgress, ou
   // a play of a step asked several times, with mistakes: it counts as a play, and lowers the step's medal (d300)
   if (outcome === 'flawed') return countPlay(plan, { ...next, confirm: false }, { ...progress, misses: progress.misses + 1 }, at);
   if (progress.recall) return { ...next, confirm: false, recall: false };
-  const measured = bpm !== undefined && plan[progress.step]!.kind !== 'grow';
+  const measured = bpm !== undefined && plan[progress.step]!.kind !== 'grow' && plan[progress.step]!.hand === undefined;
   const counted = { ...next, confirm: false, ...(measured ? { bpm: [...(progress.bpm ?? []), bpm] } : {}) };
   return countPlay(plan, counted, progress, at);
 }
@@ -326,6 +345,8 @@ function countPlay(plan: readonly LearnStep[], counted: LearnProgress, progress:
   const advanced: LearnProgress = { ...counted };
   delete advanced.unsteady;
   const step = progress.step + 1;
+  // one hand only never makes the piece learned (rule 13): after its last step it begins again from the first, with no medals
+  if (step >= plan.length && oneHandOnly(plan)) return { ...advanced, step: 0, wholeStreak: 0, misses: 0, medals: [], medalDays: [] };
   // the day of every medal before the field is unknown (null); the new one is won today, the day of the run
   const days = progress.medals.map((_, i) => progress.medalDays?.[i] ?? null);
   return {
@@ -458,7 +479,7 @@ export function halfLearned(progress: LearnProgress): boolean {
  */
 export function startOver(progress: LearnProgress, settings: LearnSettings, today: DayString): LearnProgress {
   return {
-    ...START_PROGRESS, lastDay: today, stepBars: settings.stepBars, handsApart: settings.handsApart ?? false,
+    ...START_PROGRESS, lastDay: today, stepBars: settings.stepBars, hands: settingHands(settings),
     ...(progress.bpm ? { bpm: progress.bpm } : {}), ...(progress.tests ? { tests: progress.tests } : {}),
     // a piece learned before and being learned again stays learned, with its clef (ft_1_32.AC24)
     ...(progress.learnedAt === undefined ? {} : { learnedAt: progress.learnedAt }), ...(progress.clef ? { clef: progress.clef } : {}),

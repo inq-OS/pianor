@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { Bitmap } from './bitmap';
 import { C } from './palette';
 import { BAR_NUMBER_MODES } from '../../../core/layout/barNumbers';
+import { LEARN_HANDS } from '../../../core/learn/plan';
 import { RESUME_HEIGHT, RESUME_WIDTH, SYMBOL_HEIGHT, SYMBOL_WIDTH, barNumbersSymbol, barsSymbol, beatLaneSymbol, chordLabelsSymbol, durationSymbol, fingersSymbol, liveTempoSymbol, learnHandsSymbol, learnStepSymbol, linesSymbol, markersFromSymbol, markersSymbol, namingSymbol, paceClickSymbol, resumeSymbol, scoreSymbol, staffGapSymbol } from './settingArt';
 
 const same = (a: Bitmap, b: Bitmap) => a.pixels.every((p, i) => p === b.pixels[i]);
@@ -17,7 +18,7 @@ const SETTINGS: Record<string, Bitmap[]> = {
   learnStep: ([1, 2] as const).map(learnStepSymbol),
   markers: [true, false].map(markersSymbol),
   markersFrom: [1, 2, 3, 4, 5].map(markersFromSymbol),
-  learnHands: [false, true].map(learnHandsSymbol),
+  learnHands: LEARN_HANDS.map(learnHandsSymbol),
   naming: (['B', 'H'] as const).map(namingSymbol),
   fingers: (['off', 'top', 'all'] as const).map(fingersSymbol),
   chordLabels: (['notes', 'name', 'both'] as const).map(chordLabelsSymbol),
@@ -79,7 +80,7 @@ describe('settings button pictures', () => {
   it('ft_1_32.AC12 the hands picture: together has both staves in every column, apart has the right hand alone first', () => {
     const notesIn = (b: Bitmap, y0: number, y1: number) => [...b.pixels.keys()].filter((i) => b.pixels[i] === C.ink && Math.floor(i / b.width) >= y0 && Math.floor(i / b.width) <= y1 && i % b.width >= 7 && i % b.width <= 12).length;
     // the first column: lower staff notes only when both hands play
-    expect(notesIn(learnHandsSymbol(false), 15, 19)).toBeGreaterThan(notesIn(learnHandsSymbol(true), 15, 19));
+    expect(notesIn(learnHandsSymbol('together'), 15, 19)).toBeGreaterThan(notesIn(learnHandsSymbol('bar'), 15, 19));
   });
 
   it('core_09.AC59 chord labels: a chord on a staff, under it its three letters, its one name letter, or both lines', () => {

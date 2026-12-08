@@ -19,6 +19,7 @@ import { ADMIN_ICONS } from './adminIcons';
 import { EDITOR_ICONS } from './editorIcons';
 import { ITEM_ICONS } from './itemShapes';
 import { SHARP_ICON_IDS, sharpIcon } from './sharpIcons';
+import { LEARN_HANDS } from '../../../core/learn/plan';
 import { iconColours, partBounds, shapeColours, sharpIconFont } from './shapes';
 
 const VOLUMES = [0, 1, 2, 3] as const;
@@ -32,7 +33,7 @@ const PRACTICE_TOOLS: readonly ToolIconId[] = [
   'slower', 'faster', 'pageDown', 'pageUp', 'focus', 'focusOut', 'orderDeadline', 'link', 'learnGraph',
 ];
 /** The practice bubble's settings that show their value under their picture (`valueIcon`). */
-const VALUED: readonly ToolIconId[] = ['staff', 'barNumbers', 'scoreNumber', 'follow', 'steps', 'markers', 'speed', 'click'];
+const VALUED: readonly ToolIconId[] = ['handsPair', 'staff', 'barNumbers', 'scoreNumber', 'follow', 'steps', 'markers', 'speed', 'click'];
 
 /**
  * The pixel icons the screens of the application layer show today (settings, credits, the password screens, the circle of
@@ -52,7 +53,7 @@ const SWITCHED: readonly Bitmap[] = [
   ...([1, 2] as const).map(learnStepSymbol),
   ...[true, false].map(markersSymbol),
   ...[1, 2, 3, 4, 5].map(markersFromSymbol),
-  ...[true, false].map(learnHandsSymbol),
+  ...LEARN_HANDS.map(learnHandsSymbol),
   ...(['B', 'H'] as const).map(namingSymbol),
   ...(['off', 'top', 'all'] as const).map(fingersSymbol),
   ...(['notes', 'name', 'both'] as const).map(chordLabelsSymbol),
