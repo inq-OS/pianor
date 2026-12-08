@@ -22,6 +22,13 @@ export interface WaitModeOptions {
 export const DEFAULT_TOGETHER_WINDOW_MS = 300;
 
 /**
+ * A repeat of a key the open step already has, pressed at least this long after it, is kept for the next step when that
+ * step has the same key (ft_0_08, Rules): one hand plays a repeated note before the other hand's key of the step
+ * came in. A repeat sooner than this is a key sent twice and is ignored. AX-3 provisional: TODO(R2) in ft_0_08.
+ */
+export const CARRY_REPEAT_AFTER_MS = 80;
+
+/**
  * Wait mode: the cursor stays on the current note (or chord) until the right keys are pressed.
  * - A wrong key never advances and never ends the piece; it carries a reason for gentle feedback.
  * - Chords: keys in any order, a released key still counts, a repeated press of a satisfied key is ignored.
@@ -57,6 +64,10 @@ export class WaitMode implements PlayMode {
   private readonly moveOnWrong: boolean;
   private readonly links: TieLinks;
   private lastJudged: NoteJudged | null = null;
+  /** When each key of the open step was pressed right, for telling a key sent twice from a repeated note. */
+  private pressedAt = new Map<number, number>();
+  /** A repeat kept for the next step (`CARRY_REPEAT_AFTER_MS`), judged there once the open step is played. */
+  private carried: NoteEvent | null = null;
 
   constructor(private readonly chart: Chart, options: WaitModeOptions = {}) {
     this.steps = buildSteps(chart);
@@ -89,8 +100,16 @@ export class WaitMode implements PlayMode {
     const base = { v: JUDGE_EVENT_VERSION, timeMs: event.timeMs, stepIndex: step.index, bar: step.bar, hints: { ...this.hints } } as const;
 
     if (match === undefined) {
-      // A key the chord already has is a harmless repeat, not a mistake.
-      if (step.noteIndices.some((i) => this.chart.notes[i]!.midi === event.midi)) return [];
+      // A key the chord already has is a harmless repeat, not a mistake. Pressed again a moment later while the other hand's
+      // key is still awaited, it is the next step's note when that step has the key: kept and judged there (ft_0_08).
+      if (step.noteIndices.some((i) => this.chart.notes[i]!.midi === event.midi)) {
+        const next = this.steps[this.stepIndex + 1];
+        const firstAt = this.pressedAt.get(event.midi);
+        if (next && firstAt !== undefined && event.timeMs - firstAt >= CARRY_REPEAT_AFTER_MS && next.noteIndices.some((i) => this.chart.notes[i]!.midi === event.midi)) {
+          this.carried = event;
+        }
+        return [];
+      }
       // The grace note before the awaited note is played or not, as the student likes: never wrong, never needed (d121).
       if (this.graces[step.index]!.has(event.midi)) return [];
       // An ornament is played or not, as the student likes (d306): its notes before the main note, and after it until the next step starts.
@@ -119,6 +138,7 @@ export class WaitMode implements PlayMode {
     const firstTry = this.wrongsInStep === 0;
     this.stepLastPressMs = event.timeMs;
     this.pressed.add(match);
+    this.pressedAt.set(event.midi, event.timeMs);
     this.progress[match] = 'correct';
     this.retried[match] = !firstTry;
     this.tracker.recordCorrect(step.index, firstTry, intervalErrorMs, this.hints);
@@ -137,7 +157,10 @@ export class WaitMode implements PlayMode {
         const together = this.wrongsInStep === 0 && this.stepLastPressMs - this.stepOnsetMs <= this.togetherWindowMs;
         this.tracker.recordBothHands(step.index, step.noteIndices.length, together);
       }
+      // a repeat kept for the next step: judged there, at the time it was pressed
+      const carried = this.carried;
       events.push(...this.finishStep(step, event.timeMs));
+      if (carried) events.push(...this.handle(carried));
     }
     return events;
   }
@@ -149,6 +172,8 @@ export class WaitMode implements PlayMode {
     this.lastExpectedMs = this.stepOnsetMs === null ? null : tickToMs(this.chart.tempoMap, step.tick, this.chart.ppq);
     this.stepOnsetMs = null;
     this.pressed = new Set();
+    this.pressedAt = new Map();
+    this.carried = null;
     this.wrongsInStep = 0;
     this.stepIndex++;
     return this.tracker.completeStep(step.index, timeMs);

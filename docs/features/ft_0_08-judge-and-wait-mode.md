@@ -16,8 +16,16 @@ Index: [FEATURES.md](FEATURES.md).
 
 On the staff a note right at the first try turns green; one right only after a wrong key in its step stays orange (the mistimed orange of Tempo mode), so a pass with misses never looks perfect (AX-2.1). The judge marks it in `PlayState.retried`; `StaffView` draws `theme.retried`. A tied note goes with the note it is tied from: right when that key was pressed, missed when a wrong key ended the step first (`moveOnWrong`).
 
+A key the open step already has, pressed again while another key of the step (often the other hand's) is still awaited, is
+no mistake. When the next step has that key and the repeat came at least `CARRY_REPEAT_AFTER_MS` after the first press, it is
+kept and judged as the next step's note, at its own time, once the open step is played: a repeated note played before the other
+hand came in still counts. A repeat sooner than that is a key sent twice and stays ignored. `AX-3 provisional:` the 80 ms;
+TODO(R2): settle it on logged passes (ft_Y_27 rule 8).
+
 ## Acceptance criteria
 
 - **ft_0_08.AC1** Deterministic unit, property and replay tests with scripted and recorded event sequences, including chords in any press order, repeated notes, wrong-then-right, and note-off handling.
 - **ft_0_08.AC2** A second dummy `PlayMode` in tests proves the interface is not Wait-specific.
+- **ft_0_08.AC4** A repeated note pressed before the other hand's key of its step came in counts for the next step at its own
+  time; a key sent twice within 80 ms is one press; a repeat is kept only for a next step that has its key.
 - **ft_0_08.AC3** The judge has no import of any UI or io code (enforced by the lint boundary for `src/core`).
