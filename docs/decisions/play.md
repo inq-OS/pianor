@@ -148,3 +148,11 @@ Check: `src/core/listen/pitch.test.ts` "ft_Y_25.AC2 reports the chord played, ne
 The page opens from the admin menu and a power user's errand manager, never from a player's screens. Microphone tests are preferred to tests by ear or by taps, because the press and its sound share one moment and the player's timing cancels; MIDI in alone needs a key press, so it is measured against the keyboard's own sound. The MIDI timing log is off unless switched on, and while off a message costs one test.
 
 Check: `src/core/timing/delays.test.ts` "ft_Y_27.AC6 proposes the judge offset from the newest microphone results, else the metronome match"
+
+## d348
+
+**When the EZ-220's own metronome is used, the game leads it: the keyboard's External Clock is on and the game sends the clock at the piece's tempo.** Features: core_02, core_01.
+
+The game sends timing clock (`F8`, 24 per quarter) at the piece's tempo times the tempo percent, scheduled with Web MIDI send timestamps, and Start and Stop (`FA`, `FC`) with play and stop; the keyboard follows only with External Clock switched on in its Function menu. Game-led keeps the piece's tempo, tempo changes and count-in exact and moves the click to the keyboard's faster sound path; the time signature and the metronome button stay on the keyboard, because no message sets them. Not built until the live hardware check in `docs/hardware-notes.md` confirms the keyboard follows; the browser click stays for every other keyboard.
+
+Check: untestable: needs the real keyboard; the live check in `docs/hardware-notes.md` stands in until the clock sender has its unit test
