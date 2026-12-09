@@ -23,7 +23,7 @@ AX-0 holds in every pillar: each one is reading and playing from the staff, and 
 
 **Never.** Waits on another pillar, asks the student for anything, or hides a feature.
 
-**The room is private.** Only two kinds of visit enter it: the teacher who reviews the student's progress, and the deliveries of errands from home. Every other character stands in the scenes; the rest of the warden's house is to be painted for them later. Kiur lives in the room and is not a visitor.
+**The room is private.** Only two kinds of visit enter it: the teacher who reviews the student's progress, and the deliveries of errands from home. Every other character stands in the scenes; the rest of the warden's house is to be painted for them later. Kiur lives in the room and is not a visitor. For now the teacher's helpers do not come in person: a helper is a note left behind, on the window sill or the doorstep, which the student finds and opens.
 
 **Code and docs.** `src/game/` room, practice, learn, song, trainer, lesson and editor scenes (`room/`, `practice/`, `editor/`, `*TrainerScene.ts`, `LessonScene.ts`); `src/core/learn`, `trainer`, `sight`, `lessons`, `editor`, `song`; `docs/notation.md`, `docs/authoring/`, `docs/theory/`.
 
@@ -68,7 +68,7 @@ The engine (chart, judge, play modes, staff, clock, audio, MIDI: `src/core/chart
 | **Pieces**, one library | the sandbox learns and practises them; the teacher assigns and brings them | concept characters cut their pairs from the learned ones; a close-up's job may run a section of one |
 | **Evidence** of every note (core_14) | every pillar | the teacher (road, marks, skill chart); concept characters (levels, section 5); the adventure (lore by player level) |
 | **XP and the player level** | every pillar, by the same rule: XP for a note played right, never twice for one note (d343) | the rank shield; the island's lore layers |
-| **One cast** | the teacher turns characters on and off and sends helpers; concept characters add visitors | one presence function (ft_1_25) puts each in a scene; only the teacher's review and errand deliveries come into the room |
+| **One cast** | the teacher turns characters on and off and sends helpers; concept characters add visitors | one presence function (ft_1_25) puts each in a scene; only the teacher's review and errand deliveries come into the room, and a helper is a note left behind |
 | **Scenes** | the adventure paints them | concept characters stand in them |
 | **The backpack** | keepsakes (teacher), the phrase book (characters), things from places (adventure), coins (errands) | the student, from every screen |
 
