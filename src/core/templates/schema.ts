@@ -1,7 +1,7 @@
 /**
  * The template repository's content (core_21, program-difficulty section 4.6): one file per kind in content/templates/,
  * each with a `schemaVersion`. The kinds so far are rhythm cells (the lengths of one bar), figures (a shape in steps of
- * the scale from the first note), question-and-answer forms and cadences. A template enters only with the places in real music it was read from.
+ * the scale from the first note, of a whole bar or of one beat), question-and-answer forms and cadences. A template enters only with the places in real music it was read from.
  */
 import { z } from 'zod';
 import { cellIdOf, figureIdOf } from './shape.ts';
@@ -47,6 +47,7 @@ export const cadenceSchema = z.object({
 export const templateFileSchema = z.discriminatedUnion('kind', [
   z.object({ schemaVersion: z.literal(TEMPLATES_SCHEMA_VERSION), kind: z.literal('rhythm-cells'), templates: z.array(rhythmCellSchema) }).strict(),
   z.object({ schemaVersion: z.literal(TEMPLATES_SCHEMA_VERSION), kind: z.literal('figures'), templates: z.array(figureSchema) }).strict(),
+  z.object({ schemaVersion: z.literal(TEMPLATES_SCHEMA_VERSION), kind: z.literal('beat-figures'), templates: z.array(figureSchema) }).strict(),
   z.object({ schemaVersion: z.literal(TEMPLATES_SCHEMA_VERSION), kind: z.literal('forms'), templates: z.array(formSchema) }).strict(),
   z.object({ schemaVersion: z.literal(TEMPLATES_SCHEMA_VERSION), kind: z.literal('cadences'), templates: z.array(cadenceSchema) }).strict(),
 ]);

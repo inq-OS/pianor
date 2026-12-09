@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { compilePiece } from '../piece/compile';
-import { barShapes, cadenceIdOf, cellIdOf, figureIdOf, formIdOf, pairShapes, parseTemplates, reflect, reflectPairs, templateProblems, type TemplateRepository } from './index';
+import { barShapes, beatShapes, cadenceIdOf, cellIdOf, figureIdOf, formIdOf, pairShapes, parseTemplates, reflect, reflectPairs, templateProblems, type TemplateRepository } from './index';
 
 const meta = (hands: string[]) => JSON.stringify({ id: 't', title: 'T', level: 7, status: 'draft', hands, phrases: [{ name: 'a', bars: [1, 1] }], source: 'test', license: 'CC0-1.0', generator: { kind: 'manual' } });
 const chartOf = (abc: string, hands = ['RH'], key = 'C') => {
@@ -111,5 +111,22 @@ describe('the question-and-answer form and its cadences (core_21.AC6)', () => {
     const r = reflectPairs(auClair(), 'au-clair', { forms: [{ id: 'qa-2-new', bars: 2, opening: 'new', from }], cadences: [{ id: 'cad-a-2-1', role: 'answer', degrees: [2, 1], from }] });
     expect(r.pairs).toEqual([{ question: 1, form: 'qa-2-new', cadences: [null, 'cad-a-2-1'] }]);
     expect(r.share).toEqual({ pairs: 1, forms: 1, cadences: 0.5 });
+  });
+});
+
+describe('figures shorter than a bar: one beat (core_21.AC8)', () => {
+  it('core_21.AC8 reads each beat with two notes or more as a figure in steps of the scale, and passes over a beat of one note', () => {
+    const c = chartOf('C/2 D/2 E/2 D/2 F G/4 A/4 B/4 c/4 | C4 |]');
+    expect(beatShapes(c).map((s) => [s.bar, s.beat, s.figure])).toEqual([[1, 1, 'fig-u1'], [1, 2, 'fig-d1'], [1, 4, 'fig-u1-u2-u3']]);
+  });
+
+  it('core_21.AC8 counts the beat of the meter, a dotted quarter in 6/8, and gives a beat with a chord or a rest between notes no figure', () => {
+    const r = compilePiece({ abc: 'X:1\nT:T\nM:6/8\nL:1/8\nK:C\nC D E F E D | [CE]2 G A z B |]', meta: meta(['RH']) });
+    expect(beatShapes(r.chart!).map((s) => [s.bar, s.beat, s.figure])).toEqual([[1, 1, 'fig-u1-u2'], [1, 2, 'fig-d1-d2']]);
+  });
+
+  it('core_21.AC8 keeps beat figures as their own kind in the repository', () => {
+    const from = { pieces: 1, places: [{ piece: 'au-clair', bar: 1 }] };
+    expect(parseTemplates({ schemaVersion: 1, kind: 'beat-figures', templates: [{ id: 'fig-u1', steps: [0, 1], from }] }).kind).toBe('beat-figures');
   });
 });

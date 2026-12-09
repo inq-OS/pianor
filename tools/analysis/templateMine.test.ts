@@ -36,8 +36,8 @@ describe('mining templates from pieces (core_21.AC4)', () => {
   it('core_21.AC4 prints the share of bars matched per group of pieces (a book by its tag, the rest together)', () => {
     const rows = shareByGroup(pieces, mineTemplates(pieces, 3), ['book-a']);
     expect(rows).toEqual([
-      { group: 'book-a', pieces: 2, bars: 5, cells: 3 / 5, figures: 3 / 5, pairs: 0, forms: 0, cadences: 0 },
-      { group: 'other', pieces: 2, bars: 4, cells: 1 / 4, figures: 1 / 4, pairs: 0, forms: 0, cadences: 0 },
+      { group: 'book-a', pieces: 2, bars: 5, cells: 3 / 5, figures: 3 / 5, beats: 0, beatFigures: 0, pairs: 0, forms: 0, cadences: 0 },
+      { group: 'other', pieces: 2, bars: 4, cells: 1 / 4, figures: 1 / 4, beats: 0, beatFigures: 0, pairs: 0, forms: 0, cadences: 0 },
     ]);
   });
 });
@@ -59,5 +59,16 @@ describe('mining forms and cadences from the pairs (core_21.AC7)', () => {
     const [book, other] = shareByGroup(pieces, mineTemplates(pieces, 3), ['book-a']);
     expect(book).toMatchObject({ pairs: 3, forms: 1, cadences: 1 });
     expect(other).toMatchObject({ pairs: 1, forms: 0, cadences: 0.5 });
+  });
+});
+
+describe('mining beat figures (core_21.AC8)', () => {
+  const pieces = [piece('a', 'C/2 D/2 E F G | C4 |]'), piece('b', 'E F/2 G/2 A B | C4 |]'), piece('c', 'G A B c/2 d/2 | c4 |]'), piece('d', 'C/2 B,/2 C D E |]')];
+
+  it('core_21.AC8 keeps a beat figure met in at least MIN_PIECES pieces and prints the share of beats it matches', () => {
+    const mined = mineTemplates(pieces, 3);
+    expect(mined.beatFigures).toEqual([{ id: 'fig-u1', steps: [0, 1], from: { pieces: 3, places: [{ piece: 'a', bar: 1 }, { piece: 'b', bar: 1 }, { piece: 'c', bar: 1 }] } }]);
+    expect(templateProblems({ schemaVersion: 1, kind: 'beat-figures', templates: mined.beatFigures })).toEqual([]);
+    expect(shareByGroup(pieces, mined, [])[0]).toMatchObject({ beats: 4, beatFigures: 3 / 4 });
   });
 });
