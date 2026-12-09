@@ -47,7 +47,7 @@ What a test cannot judge, the reviewer checks on every pull request that adds or
 
 ## 2. Difficulty scale 1 to 10 (d138)
 
-One scale for phrases and pieces. Since [d157](../decisions/game.md#d157) these ten steps are the Beginner grade of the 0 to 100 points (step N is points 2N-1 and 2N); the meta file's `difficulty` keeps them as half stars, 1 to 10 here, up to 50 for Master. Each step has an anchor a person can play to check a number; core_08's estimator proposes, a person confirms.
+One scale for phrases and pieces. Since [d157](../decisions/game.md#d157) these ten steps are the Beginner grade of the 0 to 100 points (step N is points 2N-1 and 2N); the meta file's `difficulty` keeps them as half stars, 1 to 10 here, up to 50 for Master. Each step has an anchor a person can play to hear a number; core_08's estimator proposes, its checks confirm, and a teacher may overrule (d138).
 
 | Step | Anchor | Hands | Length | What is new |
 |---|---|---|---|---|

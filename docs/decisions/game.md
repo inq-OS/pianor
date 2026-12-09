@@ -183,9 +183,9 @@ Check: `src/core/exchange/tugGate.test.ts` "ft_1_21.AC19 it opens when the media
 
 ## d138
 
-**One difficulty scale 1 to 10 for phrases and pieces, proposed by the estimator and confirmed by a person.** Features: ft_1_22, core_08.
+**One difficulty scale 1 to 10 for phrases and pieces, proposed by the estimator and confirmed by its checks, never by a person reading the music; a teacher may overrule any grade.** Features: ft_1_22, core_08.
 
-Every phrase and piece may carry an integer `difficulty` in its meta file, in half stars (d157), whose steps 1 to 10 are this scale (1 a few notes in five-finger position, one hand; 10 a whole piece in full complexity; anchors in `docs/architect/cast-and-phrases.md` section 3). The core_08 estimator proposes it, a person confirms it, and a generated draft carries it marked `proposed`; `piece:lint` checks the range. MVP phrases are 1 to 3, and levels (`content/curriculum/levels.json`) stay a separate field. The ten steps are the Beginner grade of d157.
+Every phrase and piece may carry an integer `difficulty` in its meta file, in half stars (d157), whose steps 1 to 10 are this scale (1 a few notes in five-finger position, one hand; 10 a whole piece in full complexity; anchors in `docs/architect/cast-and-phrases.md` section 3). The core_08 estimator proposes it. A proposal counts as confirmed once the estimator's weights have passed the checks of `docs/architect/program-difficulty.md` section 5 (anchor pieces, books held out of the fit, the property tests); until then a generated draft carries it marked `proposed` and it is never shown as a fact (AX-2). A number a teacher writes in the meta file stands over the estimator's, because nobody else on the project grades music by eye or ear. `piece:lint` checks the range. MVP phrases are 1 to 3, and levels (`content/curriculum/levels.json`) stay a separate field. The ten steps are the Beginner grade of d157.
 
 Check: `src/core/piece/difficulty.test.ts` "core_08.AC2 gives 1 to 100, two points per step of d138 in the Beginner grade"; `src/core/chart/schema.test.ts` "takes an optional difficulty"
 
