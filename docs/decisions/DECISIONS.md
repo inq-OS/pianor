@@ -105,7 +105,7 @@ An entry says only what holds now (d151): a later decision that changes one rewr
 | [d135](game.md#d135) | A character's piece goes learn, practise, show, and the characters are built in order: the tree spirit, then the Prangli fisherman, then the border guard | ft_1_21, ft_1_22 |
 | [d136](saves.md#d136) | A player's save is five documents (profile, practiceLog, world, curriculum, knowledge), each with its own version and migrations | core_11, core_14 |
 | [d137](stack.md#d137) | Scenes are `SceneData` files run by one `AdventureScene` on a world base scene, with actors, scripts and map walkers | ft_1_24, ft_1_19 |
-| [d138](game.md#d138) | One difficulty scale 1 to 10 for phrases and pieces, proposed by the estimator and confirmed by a person | ft_1_22, core_08 |
+| [d138](game.md#d138) | One difficulty scale 1 to 10 for phrases and pieces, proposed by the estimator and confirmed by its checks, never by a person reading the music; a teacher may overrule any grade | ft_1_22, core_08 |
 | [d139](game.md#d139) | The curriculum model: play score, median level, consistency rule, Theil-Sen prediction, urgency, colours and medals | core_12, ft_1_26, ft_1_27 |
 | [d140](game.md#d140) | The teacher's screen sits behind the academic hat with her own password, on the same laptop, with requests through GitHub's form or mail | ft_1_26, ft_1_16 |
 | [d142](art.md#d142) | Figures are built on one template character, a layered body with states, assembled per character or generated from a feature set | ft_1_24, ft_1_22 |
