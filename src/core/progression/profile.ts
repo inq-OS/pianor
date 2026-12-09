@@ -231,6 +231,11 @@ export const profileSchema = z
      * session with. Optional, no version bump (d069): absent reads as none.
      */
     trainerSessions: z.array(trainerSessionSchema).optional(),
+    /**
+     * The trainer XP's buffer (ft_0_10.AC8): the part of an XP the trainers and lessons have paid that is not yet whole, 0 to
+     * below 1; whole XP moves on to `trainerXp`. Optional, no version bump (d069): absent reads as 0.
+     */
+    xpCarry: z.number().min(0).lt(1).optional(),
   })
   .superRefine((profile, ctx) => {
     profile.tugs.forEach((b, i) => {
@@ -333,12 +338,24 @@ export function deriveProgress(profile: ProfileData, config: ProgressionConfig):
  * trainer's rules decided the amount (`core/trainer`). `levelUp` is the player level the XP reached, null when it reached
  * none (ft_0_17.AC12).
  */
-export function addTrainerXp(profile: ProfileData, xp: number, config: ProgressionConfig): { profile: ProfileData; before: ProgressSummary; after: ProgressSummary; levelUp: number | null } {
+export function addTrainerXp(profile: ProfileData, xp: number, config: ProgressionConfig): { profile: ProfileData; before: ProgressSummary; after: ProgressSummary; levelUp: number | null; paid: number } {
   const before = deriveProgress(profile, config);
-  const next: ProfileData = { ...profile, trainerXp: profile.trainerXp + Math.max(0, Math.round(xp)) };
+  const { paid, carry } = throughBuffer(profile.xpCarry ?? 0, xp);
+  const next: ProfileData = { ...profile, trainerXp: profile.trainerXp + paid, xpCarry: carry };
   const after = deriveProgress(next, config);
   const up = levelEvents(before, after)[0];
-  return { profile: next, before, after, levelUp: up?.type === 'LevelUp' ? up.to : null };
+  return { profile: next, before, after, levelUp: up?.type === 'LevelUp' ? up.to : null, paid };
+}
+
+/**
+ * The trainer XP's buffer (ft_0_10.AC8): `xp` (0 or more, a fraction allowed) joins what is waiting; the whole XP in it moves
+ * on and the rest waits, below 1. The small epsilon keeps a sum that is whole in maths (0.1 + 0.9) from waiting a step.
+ */
+export function throughBuffer(carry: number, xp: number): { paid: number; carry: number } {
+  const total = Math.max(0, carry) + Math.max(0, Number.isFinite(xp) ? xp : 0);
+  const paid = Math.floor(total + 1e-9);
+  const rest = Math.round(Math.max(0, total - paid) * 1e6) / 1e6;
+  return rest >= 1 ? { paid: paid + 1, carry: 0 } : { paid, carry: rest };
 }
 
 /**
@@ -347,10 +364,9 @@ export function addTrainerXp(profile: ProfileData, xp: number, config: Progressi
  */
 export function payLessonNote(profile: ProfileData, key: string, today: DayString, config: ProgressionConfig): { profile: ProfileData; xp: number; levelUp: number | null } {
   const items = profile.trainerItems ?? {};
-  const xp = lessonNoteXp(items[key], today);
   const recorded: ProfileData = { ...profile, trainerItems: recordTrainerItem(items, key, today) };
-  const { profile: next, levelUp } = addTrainerXp(recorded, xp, config);
-  return { profile: next, xp, levelUp };
+  const { profile: next, levelUp, paid } = addTrainerXp(recorded, lessonNoteXp(items[key], today), config);
+  return { profile: next, xp: paid, levelUp };
 }
 
 /**
@@ -359,10 +375,9 @@ export function payLessonNote(profile: ProfileData, key: string, today: DayStrin
  */
 export function payTrainerRun(profile: ProfileData, run: { key: string; base: number }, today: DayString, config: ProgressionConfig): { profile: ProfileData; xp: number; levelUp: number | null } {
   const items = profile.trainerItems ?? {};
-  const xp = runItemXp(run.base, items[run.key], today);
   const recorded: ProfileData = { ...profile, trainerItems: recordTrainerItem(items, run.key, today) };
-  const { profile: next, levelUp } = addTrainerXp(recorded, xp, config);
-  return { profile: next, xp, levelUp };
+  const { profile: next, levelUp, paid } = addTrainerXp(recorded, runItemXp(run.base, items[run.key], today), config);
+  return { profile: next, xp: paid, levelUp };
 }
 
 /** How many finished sessions a profile keeps, the oldest dropped first (more than the comparison reads). */

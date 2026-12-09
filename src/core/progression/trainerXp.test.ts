@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import progressionJson from '../../../content/curriculum/progression.json';
 import { parseProgressionConfig } from './config';
-import { addTrainerSession, addTrainerXp, deriveProgress, emptyProfile, payLessonNote, payTrainerRun, profileSchema, TRAINER_SESSIONS_KEPT } from './profile';
+import { addTrainerSession, addTrainerXp, throughBuffer, deriveProgress, emptyProfile, payLessonNote, payTrainerRun, profileSchema, TRAINER_SESSIONS_KEPT } from './profile';
 
 const config = parseProgressionConfig(progressionJson);
 const profile = () => emptyProfile('p1', 'Test', '1998-10-27T09:00:00.000Z');
@@ -31,17 +31,54 @@ describe('trainer XP (ft_0_17.AC3)', () => {
     expect(addTrainerXp(reached.profile, 1, config).levelUp).toBeNull();
   });
 
-  it('ignores negative and fractional amounts: the XP is whole and never taken away', () => {
+  it('ignores negative amounts: XP is never taken away', () => {
     const outcome = addTrainerXp(profile(), -5, config);
     expect(outcome.after.totalXp).toBe(0);
-    expect(addTrainerXp(profile(), 10.6, config).after.totalXp).toBe(11);
+    expect(outcome.paid).toBe(0);
+  });
+});
+
+describe('trainer XP goes through a buffer that keeps fractions (ft_0_10.AC8)', () => {
+  it('ft_0_10.AC8 a fraction waits in the buffer and whole XP moves to the player', () => {
+    const a = addTrainerXp(profile(), 10.6, config);
+    expect(a.paid).toBe(10);
+    expect(a.after.totalXp).toBe(10);
+    expect(a.profile.xpCarry).toBeCloseTo(0.6);
+    const b = addTrainerXp(a.profile, 0.5, config);
+    expect(b.paid).toBe(1);
+    expect(b.after.totalXp).toBe(11);
+    expect(b.profile.xpCarry).toBeCloseTo(0.1);
+  });
+
+  it('ft_0_10.AC8 four quarters make one whole XP, and nothing is lost on the way', () => {
+    let p = profile();
+    const paid: number[] = [];
+    for (let i = 0; i < 4; i++) {
+      const out = addTrainerXp(p, 0.25, config);
+      paid.push(out.paid);
+      p = out.profile;
+    }
+    expect(paid).toEqual([0, 0, 0, 1]);
+    expect(deriveProgress(p, config).totalXp).toBe(1);
+    expect(p.xpCarry ?? 0).toBeCloseTo(0);
+  });
+
+  it('ft_0_10.AC8 a rest a hair below one whole XP moves on as one, never dropped', () => {
+    expect(throughBuffer(0.9999998, 0)).toEqual({ paid: 1, carry: 0 });
+    expect(throughBuffer(0.5, 0.25)).toEqual({ paid: 0, carry: 0.75 });
+  });
+
+  it('ft_0_10.AC8 the buffer is saved with the profile and an old save without it reads as empty', () => {
+    const out = addTrainerXp(profile(), 0.75, config);
+    expect(profileSchema.parse(out.profile).xpCarry).toBeCloseTo(0.75);
+    expect(addTrainerXp(profile(), 0.25, config).profile.xpCarry).toBeCloseTo(0.25);
   });
 });
 
 describe('a right lesson note is paid by how new or due its item is (ft_0_10 reward signals)', () => {
   const DAY = '1998-10-27';
 
-  it('records the item and adds its XP: a new note pays 2, then a quarter of 1 rounds to nothing the same day', () => {
+  it('records the item and adds its XP: a new note pays 2, then a quarter of 1 waits in the buffer', () => {
     const first = payLessonNote(profile(), 'lesson:x:60', DAY, config);
     expect(first.xp).toBe(2);
     expect(first.profile.trainerItems?.['lesson:x:60']).toEqual({ n: 1, day: DAY, today: 1 });
@@ -54,6 +91,7 @@ describe('a right lesson note is paid by how new or due its item is (ft_0_10 rew
       p = out.profile;
     }
     expect(paid).toEqual([2, 2, 2, 0]);
+    expect(p.xpCarry).toBeCloseTo(0.25);
   });
 
   it('thirty right answers of one note pay under 15, and a whole lesson of new notes pays far less than a won tug', () => {
@@ -77,9 +115,10 @@ describe('a scale or triad round is paid once, by how new or due its shape is (f
       paid.push(out.xp);
       p = out.profile;
     }
-    expect(paid).toEqual([10, 10, 10, 3]);
+    expect(paid).toEqual([10, 10, 11, 2]);
     expect(p.trainerItems?.['shape:0:major:scale:RH']).toMatchObject({ n: 4, day: DAY, today: 4 });
     expect(deriveProgress(p, config).totalXp).toBe(33);
+    expect(p.xpCarry).toBeCloseTo(0.8);
   });
 
   it('two clean C major scales no longer reach level 2 (the level needs 100 XP)', () => {

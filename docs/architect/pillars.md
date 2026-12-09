@@ -135,9 +135,9 @@ The maintainer chose a ladder of small levels per concept, shared by every pilla
 
 ### 5.3 What it means for XP
 
-- A level up pays no XP: XP stays a reward for notes played right (d343), and a level is evidence, so nothing is paid twice.
-- AX-3 provisional: d343's difficulty factor reads the concept level where it reads a step today, from 1 at level 1 to at most 2.
-- The player level's curve and the lore layers stay on XP; the curve is checked after a playtest, as ft_0_10 already says.
+- A level up pays no XP: XP stays a reward for what was played right, and a level is evidence, so nothing is paid twice.
+- The player level is the sum of the student's concept levels; XP keeps its own rank on the shield (ft_1_09), the number the student raises by repetition ([d356](../decisions/game.md#d356)).
+- A reward weighs what the student is expected to know: bars above the student's level in their concept pay a bonus for the gap, bars far below it pay less (d356; the rule and the farming map are in [ft_0_10](../features/ft_0_10-progression.md)).
 
 ### 5.4 How it fits the concept characters
 
@@ -152,6 +152,3 @@ The maintainer chose a ladder of small levels per concept, shared by every pilla
 - The topic rungs of core_14 stay: a concept level's answers are evidence on its topics, so the rung says how well a topic is known and the concept level says how far along the concept the student is. The teacher's Skills page shows both.
 - TODO(R3): the piece grade (1 to 7) and the concept levels both say level; once this is decided, the grade gets its own word in docs and screens.
 
-### 5.6 Open
-
-NEEDS-HUMAN: should the player level (the rank shield) stay as total XP, or become the sum of all concept levels? Recommended: stay as XP, since stimulation once given is never taken away (AX-2) and the concept levels are new numbers beside it.

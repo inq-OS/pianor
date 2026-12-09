@@ -8,7 +8,7 @@ import { classifyWrongNote } from '../judge/classify';
 import type { WrongReason } from '../judge/types';
 import { Random } from '../random';
 import { MS_PER_SECOND } from '../chart';
-import { streakXp } from '../progression/trainerReward';
+import { missedXp, streakXp } from '../progression/trainerReward';
 
 /** One star is 100 points (ft_1_10 AC5). */
 export const EAR_STAR_POINTS = 100;
@@ -48,12 +48,13 @@ export function earLevelOf(totalPoints: number): EarLevel {
 
 /**
  * The player's XP for a found question (ft_1_10.AC14): a question found with no wrong key pays by its place in a run of such
- * questions, 1 XP, then 2, up to 10 (`streakXp`); one with a wrong key pays nothing and ends the run. The ear points above
- * are the ear's own level; this is the player's XP, as the note-name trainer's names pay it. `streak` is the run so far.
+ * questions, 1 XP, then 2, up to 10 (`streakXp`); one with a wrong key pays 1 XP halved for each wrong key (`missedXp`: a
+ * half, a quarter, ...) and ends the run. The fraction waits in the trainer XP's buffer (`addTrainerXp`). The ear points
+ * above are the ear's own level; this is the player's XP, as the note-name trainer's names pay it. `streak` is the run so far.
  */
 export function earQuestionXp(streak: number, misses: number): { xp: number; streak: number } {
   if (!Number.isInteger(misses) || misses < 0) throw new RangeError('misses must be a whole number, 0 or more');
-  if (misses > 0) return { xp: 0, streak: 0 };
+  if (misses > 0) return { xp: missedXp(misses), streak: 0 };
   return { xp: streakXp(streak + 1), streak: streak + 1 };
 }
 
