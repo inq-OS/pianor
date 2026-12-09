@@ -221,11 +221,11 @@ Three folders in `src/core`, each pure and with one `index.ts` that is its only 
 
 | Where | Holds |
 |---|---|
-| `src/core/concepts/` | the concepts of 4.6 as parts that combine, the ladders' reader, the finding rules and the demand of a passage |
-| `src/core/difficulty/` | the features of a bar, the load, the scale of d157 and d138, `profileOf`, `stretch`; today's `src/core/piece/difficulty.ts` and `learnedModel.ts` moved and split |
-| `src/core/templates/` | the template kinds and their schemas, instantiation, the sampler, the checks of an instance, its derivation, and the matching half of reflection (the game reads a piece written at home, so matching cannot be a tool); `src/core/generate/` keeps its five kinds until each moves |
-| `content/ladders/`, `content/templates/`, `content/corpus/`, `content/anchors/` | one file per ladder; templates by kind; the old books with their order; anchors with band and sources |
-| `content/difficulty/` | the fitted weights as a file with a `schemaVersion`, written by the fit and changed only by a pull request that carries the acceptance report; `DIFFICULTY_WEIGHTS` in code stays the fallback and the prior the fit is pulled towards |
+| `src/core/concepts/` (planned) | the concepts of 4.6 as parts that combine, the ladders' reader, the finding rules and the demand of a passage |
+| `src/core/difficulty/` (planned) | the features of a bar, the load, the scale of d157 and d138, `profileOf`, `stretch`; today's `src/core/piece/difficulty.ts` and `learnedModel.ts` moved and split |
+| `src/core/templates/` (planned) | the template kinds and their schemas, instantiation, the sampler, the checks of an instance, its derivation, and the matching half of reflection (the game reads a piece written at home, so matching cannot be a tool); `src/core/generate/` keeps its five kinds until each moves |
+| `content/ladders/`, `content/templates/`, `content/corpus/`, `content/anchors/` (planned) | one file per ladder; templates by kind; the old books with their order; anchors with band and sources |
+| `content/difficulty/` (planned) | the fitted weights as a file with a `schemaVersion`, written by the fit and changed only by a pull request that carries the acceptance report; `DIFFICULTY_WEIGHTS` in code stays the fallback and the prior the fit is pulled towards |
 | `tools/analysis/` | the bench: manifests, the fit, the anchor check, the outlier report, the search for new templates, the bank's builder; never built into the game |
 | `private/` | restricted collections, the models and reports made from them |
 
