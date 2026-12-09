@@ -1,14 +1,16 @@
-Audiveris 5.11.0 (Windows installer), batch: -batch -export -output <dir> -sheets N -- <pdf>, one run per page
-Files are the MusicXML inside each .mxl, unzipped (the repo hook refuses binary files); one file per page.
-Common to every run: no Tesseract OCR languages installed (text and lyrics not read)
-czerny-p03: 38s; beam height guessed;
-czerny-p04: 30s; beam height guessed;
-czerny-p05: 34s; beam height guessed;
-beyer-p11: 42s; beam height guessed;
-beyer-p13: 29s; no other warnings
-beyer-p15: 32s; no other warnings
-beyer-p17: 27s; no other warnings
-beyer-p19: 33s; beam height guessed;
-beyer-p21: 30s; beam height guessed; no time signature target for some measures;
-beyer-p23: 30s; no other warnings
-Scrubbed after export: local folder path in <source> and source-file cut to the PDF name; encoding-date removed. Nothing else changed.
+Audiveris 5.11.0 (Windows installer). Second run: each page given to Audiveris alone, as the page image Audiveris itself binarized in the first run (2550x3299 grey PNG), with -batch -export -output <dir> -- <png>.
+Why: with -sheets N on the whole PDF, Audiveris 5.11.0 names every movement mvtnull, each export overwrites the last, and only the last movement survives (its opus export fails on the duplicate name too). The first run's files were those last movements only and are replaced here.
+Files: the MusicXML inside each .mxl, unzipped (the repo hook refuses binary files), named <page>.mvtN.musicxml; a page that gave one movement only is <page>.mvt1.musicxml.
+Scrubbed after export: local folder path in <source> and source-file cut to the file name; encoding-date removed. Nothing else changed.
+Common to every run: no Tesseract OCR languages installed (titles, text and lyrics not read).
+page: seconds; movements (bars each); warnings
+czerny-p03: 45s; 2 movement(s) (bars: 16 32); beam height guessed;
+czerny-p04: 44s; 3 movement(s) (bars: 16 16 16); beam height guessed;
+czerny-p05: 53s; 2 movement(s) (bars: 16 40); beam height guessed;
+beyer-p11: 76s; 1 movement(s) (bars: 56) (one movement only: Audiveris found one score on the page); beam height guessed;
+beyer-p13: 41s; 1 movement(s) (bars: 46) (one movement only: Audiveris found one score on the page); no other warnings
+beyer-p15: 45s; 5 movement(s) (bars: 15 15 15 14 16); no other warnings
+beyer-p17: 43s; 4 movement(s) (bars: 16 16 16 16); no other warnings
+beyer-p19: 49s; 2 movement(s) (bars: 10 36); beam height guessed;
+beyer-p21: 45s; 2 movement(s) (bars: 16 32); beam height guessed; no time signature target for the measures of both systems;
+beyer-p23: 44s; 2 movement(s) (bars: 15 24); no other warnings

@@ -11,10 +11,10 @@
       <supports type="yes" element="stem"></supports>
       <software>ProxyMusic 4.0.3</software>
     </encoding>
-    <source>beyer.pdf</source>
+    <source>C:\Users\admin\Documents\progremine\pianor\.claude\worktrees\suspicious-mayer-d51fa7\private\omr-trial\re\img\beyer-p23.png</source>
     <miscellaneous>
-      <miscellaneous-field name="source-file">beyer.pdf</miscellaneous-field>
-      <miscellaneous-field name="source-sheet-23">4 5 6</miscellaneous-field>
+      <miscellaneous-field name="source-file">C:\Users\admin\Documents\progremine\pianor\.claude\worktrees\suspicious-mayer-d51fa7\private\omr-trial\re\img\beyer-p23.png</miscellaneous-field>
+      <miscellaneous-field name="source-sheet-1">4 5 6</miscellaneous-field>
     </miscellaneous>
   </identification>
   <defaults>
