@@ -13,7 +13,7 @@ const Q = PPQ;
 const BAR = 4 * Q;
 const RUNS = { numRuns: 100 };
 /** A property known to fail needs a fixed seed, so that `it.fails` finds its counterexample on every run. */
-const KNOWN_FAILING = { numRuns: 1000, seed: 20240607 };
+const KNOWN_FAILING = { numRuns: 1000, seed: 4251 };
 
 /** A note of the model: `d` is its letter on the diatonic index (C0 = 0), `rel` its accidental beyond the key signature. */
 interface MNote {
