@@ -9,6 +9,7 @@ import type { Curriculum } from '../curriculum/curriculum';
 import { cleanPlaysSince, wholePiecePlays } from '../curriculum/fromLog';
 import type { PracticeLog } from '../progression/practiceLog';
 import { practiceMinutes } from '../progression/practiceTime';
+import { helperToday, type Helper } from '../plans/helper';
 import { castSettingOf } from './cast';
 import { presentAt } from './castHours';
 import { presence, type PresenceRules } from './presenceRules';
@@ -31,6 +32,8 @@ export interface CastTodayInput {
   readonly learned: readonly PieceId[];
   /** The minute of the player's day now: a character stands in its scene only inside its hours (ft_1_50.AC8); absent, the whole day. */
   readonly minute?: number;
+  /** The player's id: with it the helper the teacher sent (ft_1_55) is placed; absent, none. */
+  readonly player?: string;
 }
 
 export interface CastToday {
@@ -38,6 +41,8 @@ export interface CastToday {
   readonly characters: Readonly<Record<CharacterId, string>>;
   /** Each wanderer sent for today: its scene and the piece it asks for. */
   readonly wanderers: Readonly<Record<string, { readonly scene: string; readonly piece: PieceId }>>;
+  /** The teacher's helper standing in a scene of Keri today (ft_1_55, d354): never in the room. */
+  readonly helper: { readonly helper: Helper; readonly scene: string } | null;
 }
 
 export function castToday(input: CastTodayInput, rules: { readonly presence: PresenceRules; readonly wanderers: WandererRules }): CastToday {
@@ -63,7 +68,8 @@ export function castToday(input: CastTodayInput, rules: { readonly presence: Pre
     const piece = wandererPiece(input.curriculum, id, input.day, input.learned);
     if (piece !== undefined) wanderers[id] = { scene, piece };
   }
-  return { characters, wanderers };
+  const helper = input.player === undefined ? null : helperToday(input.curriculum, input.player, input.day, input.openScenes);
+  return { characters, wanderers, helper };
 }
 
 /** The wanderer hears the first whole play of `piece` after `since` (ft_1_37.AC7): notes right first try of its notes; null before one. */

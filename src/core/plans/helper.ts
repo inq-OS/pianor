@@ -8,6 +8,8 @@
 import { z } from 'zod';
 import { isCalendarDay, storedDaySchema, type DayString } from '../contracts';
 import type { Curriculum } from '../curriculum/curriculum';
+import { dayNumber } from '../curriculum/evaluate';
+import { Random } from '../random';
 import { piecePlays, type PracticeLog } from '../progression/practiceLog';
 import { giveAssignment, keepOwnPlan, shiftDay } from './give';
 import type { Plan, PlanNode } from './plan';
@@ -273,4 +275,18 @@ export function missedPieces(log: PracticeLog, pieces: readonly string[]): Misse
     if (rows.length > 0) out.push({ piece, bars: rows });
   }
   return out;
+}
+
+/** The scenes of Keri a helper may stand in (never the room, d354); an open one is drawn for the day. `AX-3 provisional:` the wanderer's. */
+export const HELPER_SCENES: readonly string[] = ['knoll', 'docks', 'crossroads'];
+
+/**
+ * The helper standing in a scene of Keri today (ft_1_55.AC6, d354): the first one open today, in one of `HELPER_SCENES` that is
+ * open to the player, drawn for the day (the same all day); none when no helper is open or no such scene is.
+ */
+export function helperToday(curriculum: Curriculum, player: string, today: DayString, openScenes: readonly string[]): { helper: Helper; scene: string } | null {
+  const helper = openHelpers(curriculum, player, today).find((h) => helperState(h, today) === 'open');
+  const scenes = HELPER_SCENES.filter((s) => openScenes.includes(s));
+  if (helper === undefined || scenes.length === 0) return null;
+  return { helper, scene: Random.derive('helper-scene', helper.id, dayNumber(today)).pick(scenes) };
 }

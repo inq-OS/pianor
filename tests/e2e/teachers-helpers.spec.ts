@@ -17,7 +17,7 @@ async function tapBar(page: Page, bar: number): Promise<void> {
 }
 
 test.describe("the teacher's helpers (ft_1_55)", () => {
-  test('ft_1_55.AC6 ft_1_55.AC7 a helper sent for today stands in the doorway, asks in symbols, and Play it opens the practice on its bars', async ({ page }) => {
+  test('ft_1_55.AC6 ft_1_55.AC7 a helper sent for today stands in a scene of Keri (never the room), asks in symbols, and Play it opens the practice on its bars', async ({ page }) => {
     const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
     await page.evaluate(async () => {
       const { profiles } = window.__game.registry.get('context');
@@ -37,17 +37,29 @@ test.describe("the teacher's helpers (ft_1_55)", () => {
     });
     await clickButton(page, 'profiles', 0);
     await waitForScene(page, 'profile');
-    // the room is read once the world is, and draws the helper then
-    await page.waitForFunction(() => (window.__game.scene.getScene('profile').buttons as { options: { label: string } }[]).some((b) => b.options.label === 'Helper'));
-    await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Helper'));
+    // it stands in one of the open scenes, drawn for the day: look in each until it is found; the room has none
+    expect(await sceneButton(page, 'profile', 'Helper').catch(() => -1)).toBe(-1);
+    type Here = { here: boolean; asking: boolean };
+    const state = (k: string) => page.evaluate((s) => (window.__game.scene.getScene(s) as unknown as { helperHere: Here }).helperHere, k);
+    let key = '';
+    for (const k of ['knoll', 'crossroads']) {
+      await page.evaluate((s) => { for (const o of ['knoll', 'crossroads']) window.__game.scene.stop(o); window.__game.scene.start(s); }, k);
+      await waitForScene(page, k);
+      await page.waitForFunction((s) => (window.__game.scene.getScene(s) as unknown as { today: unknown }).today !== null, k);
+      if ((await state(k)).here) { key = k; break; }
+    }
+    expect(key).not.toBe('');
+    expect(await page.evaluate((k) => (window.__game.scene.getScene(k) as unknown as { pressHelper(): boolean }).pressHelper(), key)).toBe(true);
     // the ask is symbols only: the bars, then a tick for the play made and a slot for each still to make (d312)
-    await expect.poll(() => sceneTexts(page, 'profile')).toContain('♪1-2  ✓ _ _');
+    await expect.poll(() => sceneTexts(page, key)).toContain('♪1-2  ✓ _ _');
     await page.screenshot({ path: 'test-results/helper-asks.png' });
-    await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Play it'));
+    await page.waitForTimeout(600);
+    await clickButton(page, key, await sceneButton(page, key, 'Play it'));
     await waitForScene(page, 'practice');
     const started = await page.evaluate(() => (window.__game.scene.getScene('practice') as unknown as { startData: { helper?: { id: string; plays: number; clean: number }; section?: { first: number; last: number } } }).startData);
     expect(started.helper).toMatchObject({ id: 'helper-1', plays: 3, clean: 1 });
     expect(started.section).toMatchObject({ first: 0, last: 1 });
+    expect((started.helper as { scene?: string }).scene).toBe(key);
     expectNoErrors(errors);
   });
 
