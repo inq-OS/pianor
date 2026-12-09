@@ -32,6 +32,8 @@ type Stage = 'piece' | 'bars' | 'form' | 'preview' | 'sent';
 
 const STEP = { w: 22, gap: 4 } as const;
 const STAFF_TOP = 18;
+/** A press on Send this soon after the preview showed is a double tap (d293). */
+const DOUBLE_TAP_MS = 600;
 
 /**
  * Sending a teacher's helper (ft_1_55 rule 6, AC8): the game offers up to three proposals from what the student misses
@@ -50,6 +52,8 @@ export class TeacherHelperScene extends PixelScene {
   private staff: { layout: StaffLayout; view: StaffView; top: number } | null = null;
   private status = '';
   private sending = false;
+  /** When the preview showed: a press on Send this soon after is a double tap on Preview, never a send (d293). */
+  private previewAt = 0;
   /** The proposals, read from the player's practice log once; free: whether a place is free for another helper now. */
   private proposals: HelperAsk[] = [];
   private free = true;
@@ -104,6 +108,7 @@ export class TeacherHelperScene extends PixelScene {
   }
 
   private go(stage: Stage): void {
+    if (stage === 'preview') this.previewAt = this.time.now;
     this.stage = stage;
     this.status = '';
     this.redraw();
@@ -143,7 +148,8 @@ export class TeacherHelperScene extends PixelScene {
       this.button({
         x: book.left.x + book.left.w / 2, y: y + 4, width: book.left.w, height: REGISTER.row + 2, look: 'ink', align: 'left', inkBox: true,
         label: clipToWidth(`${i + 1} ${pieceTitle(chart)} ${mark}`, book.left.w - 6, width), labelWidth: book.left.w - 6,
-        onClick: () => { this.draft = draftFromProposal(p, chart.bars.length, this.handsOf(p.piece)); this.go('form'); },
+        // a proposal goes straight to its preview on the staff (d286), with Change for the numbers
+        onClick: () => { this.draft = draftFromProposal(p, chart.bars.length, this.handsOf(p.piece)); this.staffPage = 0; this.go('preview'); },
       });
     });
     first += Math.max(1, this.proposals.length) * REGISTER.row + 4;
@@ -280,7 +286,7 @@ export class TeacherHelperScene extends PixelScene {
   /** Writes the helper into the player's curriculum (`sendHelper`), after the preview. */
   private async send(draft: HelperDraft): Promise<void> {
     const ask = helperAskOf(draft);
-    if (this.sending || ask === null) return;
+    if (this.sending || ask === null || this.time.now - this.previewAt < DOUBLE_TAP_MS) return;
     const { profiles } = contextOf(this);
     this.sending = true;
     const player = this.start.player;
