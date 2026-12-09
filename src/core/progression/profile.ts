@@ -18,6 +18,8 @@ import { applyHelpFactors, computePassXp, helpFactor, levelForXp, type LevelInfo
 import { legacyPieceXp } from './legacyPieceXp';
 import { firstReachesConsistency } from './consistency';
 import { familiarity, recordTrainerItem, runItemXp, trainerItemSeenSchema } from './trainerReward';
+import { riseReading, type Ladder } from '../concepts';
+import type { PracticeRecord } from '../trainer/noteBook';
 import { lineXp, playXp, type PlayedLine, type PlayMeasure } from './playXp';
 import { trainerSessionSchema } from '../trainer/session';
 import type { DayString } from '../contracts';
@@ -237,6 +239,8 @@ export const profileSchema = z
      * below 1; whole XP moves on to `trainerXp`. Optional, no version bump (d069): absent reads as 0.
      */
     xpCarry: z.number().min(0).lt(1).optional(),
+    /** The student's level on each concept ladder, by ladder id (core_22.AC14): raised by what was played, never lowered. */
+    ladderLevels: z.record(z.string().min(1), z.int().min(0)).optional(),
   })
   .superRefine((profile, ctx) => {
     profile.tugs.forEach((b, i) => {
@@ -365,10 +369,17 @@ export function throughBuffer(carry: number, xp: number): { paid: number; carry:
  * keys come back often and soon pay little, while a wider step's keys stay due longer. AX-3 provisional until the gap rule
  * (d356) reads the student's level per ladder. Never lowers XP.
  */
-export function payStreak(profile: ProfileData, xp: number, key: string, today: DayString, config: ProgressionConfig): ReturnType<typeof addTrainerXp> {
+export function payStreak(profile: ProfileData, xp: number, key: string, today: DayString, config: ProgressionConfig, weight = 1): ReturnType<typeof addTrainerXp> {
   const items = profile.trainerItems ?? {};
   const recorded: ProfileData = { ...profile, trainerItems: recordTrainerItem(items, key, today) };
-  return addTrainerXp(recorded, Math.max(0, xp) * familiarity(items[key], today), config);
+  return addTrainerXp(recorded, Math.max(0, xp) * familiarity(items[key], today) * Math.max(0, weight), config);
+}
+
+/** The profile with its reading level raised by the practice record (core_22.AC14, `riseReading`); the same profile when it did not rise. */
+export function withReadingLevel(profile: ProfileData, ladder: Ladder, record: PracticeRecord): ProfileData {
+  const from = profile.ladderLevels?.[ladder.id] ?? 0;
+  const level = riseReading(ladder, record, from);
+  return level === from ? profile : { ...profile, ladderLevels: { ...profile.ladderLevels, [ladder.id]: level } };
 }
 
 /**

@@ -28,6 +28,8 @@ export interface PlayMeasure {
   spread: number | null;
   /** The tempo played over the written tempo, at most 1; 1 when too few notes said. */
   ratio: number;
+  /** The gap rule's factor (`gapFactor`, ft_0_10.AC12): a bonus for a passage above the student's level; 1 when absent. */
+  weight?: number;
 }
 
 /** One onset per moment of the chart (a chord's keys are one), the earliest press, in chart order. */
@@ -68,7 +70,7 @@ export function playMeasure(chart: Chart, onsets: readonly PlayedOnset[]): PlayM
 /** The XP a play earns before how new or due it is: its points by `perPoint`, by its grade (0 to 1) and by its steadiness; 0 or more. */
 export function playXp(measure: PlayMeasure, grade: number): number {
   const share = Math.min(1, Math.max(0, grade));
-  return PLAY_REWARD.perPoint * Math.max(0, measure.points) * share * evennessFactor(measure.spread);
+  return PLAY_REWARD.perPoint * Math.max(0, measure.points) * share * evennessFactor(measure.spread) * Math.max(0, measure.weight ?? 1);
 }
 
 /**

@@ -628,3 +628,11 @@ Check: untestable: until the repository is built; then a template whose stated d
 Anchors sit at every tenth point of d157 and at every step of d138 inside the Beginner grade; each is a public-domain piece with an expected band and its sources, and above Beginner it needs two published graders that agree. In the Beginner grade an anchor outside its band fails a test; above it the count inside is held by a ratchet. The rule and the outlier report are `docs/architect/program-difficulty.md` section 5.4; anchors tie the page orders of the old books to one scale.
 
 Check: untestable: until the first anchors are in content (core_08, the anchor tag in its TODO section)
+
+## d360
+
+**The student's level on a concept ladder rises by what was played and is never lowered; the gap rule weighs a reward by the demand against that level.** Features: core_22, ft_0_10.
+
+A level passes when the latest twenty answers on what it allows are nine in ten right at the first try and a third of them on what it adds; every fifth level also needs a second day. The reading level reads the practice record's notes and is kept on the profile. A reward above the student's level pays a tenth more for each level up to ten; more than five levels below, half for each further five. A trainer note weighs both ways; a practice pass takes only the bonus until its other ladders have student levels.
+
+Check: `src/core/concepts/studentLevel.test.ts` "core_22.AC14 twenty answers on the keys of level 1, nine in ten right, raise the level from 0 to 1"; `src/core/concepts/studentLevel.test.ts` "ft_0_10.AC12 an item far below the level of the student pays less, one above it pays a bonus, capped"

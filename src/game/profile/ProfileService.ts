@@ -42,12 +42,17 @@ import type { Medal } from '../../core/learn/progress';
 import { staffSettingsSchema, type StaffSettings } from '../../core/layout/staffSettings';
 import { DEFAULT_DURATION_HELP, durationHelpSchema, type DurationHelp } from '../../core/layout/durationHelp';
 import {
-  DEFAULT_PLAY_INFO, addEarPoints, keyLightSettingsSchema, addTrainerXp, addTrainerSession, payLine, payStreak, payTrainerRun, canTurnOff, deriveProgress, pinnedPieces, withPiecePinned, profileSettingsSchema, isPieceOn, pieceHistory, pieceStats, recordAttempt, addTugRecord, setPieceOn, songPartsOff, startPercent, withSongPartsOff,
+  DEFAULT_PLAY_INFO, addEarPoints, keyLightSettingsSchema, addTrainerXp, addTrainerSession, payLine, payStreak, payTrainerRun, withReadingLevel, canTurnOff, deriveProgress, pinnedPieces, withPiecePinned, profileSettingsSchema, isPieceOn, pieceHistory, pieceStats, recordAttempt, addTugRecord, setPieceOn, songPartsOff, startPercent, withSongPartsOff,
   type BarPlay, type PracticeLog, type TugInput, type HistoryPoint, type PieceStats, type PlayInfo, appendBarPlays, piecePlays,
   type PieceRecord, type ProfileData, type ProfileRepository, type ProfileSummary, type ProgressEvent, type ProgressionConfig,
   type ProgressSummary,
 } from '../../core/progression';
 import { MAX_PLAYERS, playerNameProblem, type PlayerNameProblem } from '../../core/progression/playerNames';
+import readingLadderJson from '../../../content/ladders/reading.json';
+import { demandOf, gapFactor, keyDemand, parseLadder } from '../../core/concepts';
+
+/** The reading ladder (core_22): the student's reading level is kept on it and the gap rule reads it (ft_0_10.AC12). */
+const READING_LADDER = parseLadder(readingLadderJson);
 
 /** The player's local day of an ISO time, as the recall cards count days. */
 const dayOf = (iso: string): string => dayString(new Date(iso));
@@ -297,7 +302,7 @@ export class ProfileService {
   streakPay(saving?: (saved: Promise<boolean>) => void): XpPay {
     return (xp, key) => {
       const now = this.options.now?.() ?? new Date();
-      const outcome = key === undefined ? addTrainerXp(this.active, xp, this.options.config) : payStreak(this.active, xp, key, dayString(now), this.options.config);
+      const outcome = key === undefined ? addTrainerXp(this.active, xp, this.options.config) : payStreak(this.active, xp, key, dayString(now), this.options.config, this.gapOf(key));
       this.active = outcome.profile;
       this.derived = outcome.after;
       const saved = this.persist();
@@ -597,10 +602,13 @@ export class ProfileService {
    * played and the steadiness (ft_0_10.AC9). The attempt is kept in memory even if the save fails. `keyLight`: how the play
    * used the key light (ft_Y_06), which costs some of the XP.
    */
-  async completePiece(result: PieceResult, play: PlayInfo = DEFAULT_PLAY_INFO, keyLight: KeyLightUse = 'none', measure?: PlayMeasure): Promise<CompletionOutcome> {
+  async completePiece(result: PieceResult, play: PlayInfo = DEFAULT_PLAY_INFO, keyLight: KeyLightUse = 'none', measure?: PlayMeasure, chart?: Chart): Promise<CompletionOutcome> {
     const now = this.options.now?.() ?? new Date();
     const { helps, litKeyLate } = keyLightHelps(keyLight);
-    const outcome = recordAttempt(this.active, result, this.configWithLightShare(), now, play, [], helps, litKeyLate, (iso) => dayString(new Date(iso)), measure);
+    // the gap rule's bonus for a piece above the student's reading level (ft_0_10.AC12); only the bonus, since a piece's
+    // other ladders have no student level yet and a piece easy to read may be hard to play
+    const weight = chart ? Math.max(1, gapFactor(this.readingLevel, demandOf(chart, [READING_LADDER]).demand[READING_LADDER.id] ?? 0)) : 1;
+    const outcome = recordAttempt(this.active, result, this.configWithLightShare(), now, play, [], helps, litKeyLate, (iso) => dayString(new Date(iso)), measure && { ...measure, weight });
     return { ...(await this.commit(outcome)), stats: this.statsFor(result.chartId) };
   }
 
@@ -855,7 +863,28 @@ export class ProfileService {
    */
   async keepAnswers(answers: readonly ItemAnswer[], drill: boolean, now: Date = new Date()): Promise<boolean> {
     if (answers.length === 0) return true;
-    return (await this.updateKnowledge((k) => ({ ...k, record: keepAnswers(k.record ?? emptyRecord(), answers, now.toISOString(), dayOf, { drill }) }))).saved;
+    const id = this.active.id;
+    const { saved, knowledge } = await this.updateKnowledge((k) => ({ ...k, record: keepAnswers(k.record ?? emptyRecord(), answers, now.toISOString(), dayOf, { drill }) }));
+    // the reading level rises by what was played (core_22.AC14), kept on the profile beside the XP it weighs
+    if (this.active.id === id && knowledge.record) {
+      const raised = withReadingLevel(this.active, READING_LADDER, knowledge.record);
+      if (raised !== this.active) {
+        this.active = raised;
+        return (await this.persist()) && saved;
+      }
+    }
+    return saved;
+  }
+
+  /** The student's reading level (core_22.AC14): 0 before the first level. */
+  get readingLevel(): number {
+    return this.active.ladderLevels?.[READING_LADDER.id] ?? 0;
+  }
+
+  /** The gap rule's factor for a trainer item (ft_0_10.AC12): a note's reading demand against the reading level; 1 for other items. */
+  private gapOf(key: string): number {
+    const midi = /^note:(\d+)$/u.exec(key)?.[1];
+    return midi === undefined ? 1 : gapFactor(this.readingLevel, keyDemand(READING_LADDER, Number(midi)));
   }
 
   /** A player's record and drill (ft_1_51), the active one when none is named; empty before the first answer or when it cannot be read. */

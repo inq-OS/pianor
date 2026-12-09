@@ -65,6 +65,12 @@ describe('a play is paid by its difficulty at the tempo played and its steadines
     expect(playXp({ points: 10, spread: null, ratio: 1 }, 1)).toBe(10 * PLAY_REWARD.perPoint);
   });
 
+  it('ft_0_10.AC12 the gap rule\'s weight multiplies a play\'s pay, and never makes it negative', () => {
+    const m = playMeasure(triplets, played(triplets, 90));
+    expect(playXp({ ...m, weight: 1.5 }, 1)).toBeCloseTo(1.5 * playXp(m, 1), 5);
+    expect(playXp({ ...m, weight: -1 }, 1)).toBe(0);
+  });
+
   it('a chord counts once, and too few onsets read the written tempo and no spread', () => {
     expect(playedTempoRatio(quarters, [{ tick: 0, ms: 0 }, { tick: 0, ms: 5 }, { tick: PPQ, ms: 1000 }])).toBeNull();
     const m = playMeasure(quarters, [{ tick: 0, ms: 0 }]);

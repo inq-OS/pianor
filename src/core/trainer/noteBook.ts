@@ -5,7 +5,7 @@
  * Each item keeps its asks and misses per day, so a page can read the last days only. Pure: no DOM, no engine.
  */
 import { z } from 'zod';
-import type { CardSchedule } from '../recall/fsrs';
+import type { CardSchedule } from '../recall/fsrs.ts';
 
 /** One day's asks and first-try misses of an item. */
 export type DayCount = readonly [asked: number, missed: number];

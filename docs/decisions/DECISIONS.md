@@ -226,4 +226,5 @@ An entry says only what holds now (d151): a later decision that changes one rewr
 | [d357](workflow.md#d357) | Every report on finished work says progress against the feature's full roadmap, in two to four short bullets |  |
 | [d358](game.md#d358) | Phrases, drills and made pieces are instances of one repository of templates, constrained by concepts and read back from written music by reflection | core_08, core_18, ft_0_12 |
 | [d359](game.md#d359) | The difficulty scale is pinned by anchor pieces: at every major step a few well-known pieces with an outside grade must land where that grade puts them, and what lands far from its label is examined as an outlier | core_08 |
+| [d360](game.md#d360) | The student's level on a concept ladder rises by what was played and is never lowered; the gap rule weighs a reward by the demand against that level | core_22, ft_0_10 |
 <!-- /docs:index -->
