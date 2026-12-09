@@ -148,3 +148,18 @@ Each is `AX-3 provisional` until the maintainer or the home trial says otherwise
 10. **The tug** stays until the exchange passes the home trial, then goes in one change (slice 1.6). TODO(R2): the maintainer's say at gate 1.
 11. **Hands:** an answer is asked in the hands the student last learned that piece in (ft_1_32), both when unknown.
 12. **How many levels.** A ladder of ten to fifty or more levels per concept, one new thing a level, shared with the trainers (d355, [pillars.md](pillars.md) section 5). A sample board covers a band of ten levels, two phrases a level (choice 7 still waits on the maintainer).
+
+## 9. Ideas from musical games
+
+Not planned. Games that music traditions already play share one shape, a frame that does not move and one plain rule inside it, which is the template rule of [program-difficulty.md](program-difficulty.md) section 4.6 (d358). Each idea is a rule a character could play with the student on the staff the game has; none needs a place.
+
+- IDEA: **the shrinking exchange.** Turns of four bars, then two, then one, then both play the close three times together, ending on the first beat (the question and answer of North Indian concert music). A second form of the exchange; every note is read.
+- IDEA: **the dice table.** A dance dealt from a table of ready bars, one list per position of the form, a new path each day (the dice games of the eighteenth century); later the student picks the bars. Read at sight; the repository of templates shown to the student.
+- IDEA: **the pump and the tune, then swap.** The student plays a left-hand pattern of bass note and chord under the character's tune, then the two change places (the rhythm guitar and the soloist of a swing jam). Needs both parts running in time.
+- IDEA: **sit in or sit out.** When a visitor calls a tune the student has not learned, the student chooses: listen, accompany quietly, or take the tune (the manners of the same jam). One tune at three demands; nothing locks.
+- IDEA: **the last-word chain.** An answer must begin with the last notes of the question, and so on down the chain (the lead singer and chorus of regilaul, the manner the oak spirit and the fisherman already carry, [cast-and-phrases.md](cast-and-phrases.md)). A concept: begins with the other's ending.
+- IDEA: **two halves.** Character and student each hold a part that is incomplete alone and makes the tune only together (the interlocking parts of Balinese music). Needs strict time.
+- IDEA: **tunes that fit.** Two phrases the student knows, found by reflection to share a harmony plan, played at once, one per hand or one each (rounds, partner songs, a new tune on old chords).
+- IDEA: **say it first.** Before a hard rhythm the student taps it on one key (the spoken rhythm of South Indian drumming). Nearer a trainer than a game.
+- IDEA: **a style is a pack of templates.** A visiting family brings its rhythm pattern, its figures and its frames, and playing with it teaches the style ([ft_Y_22](../features/ft_Y_22-style-and-artist-courses.md)); a swing guitarist's solos have been catalogued as a few dozen formulas, so a style's vocabulary is finite. Frames and plain figures are free to use; a named tune or a recorded solo is checked piece by piece before it ships.
+

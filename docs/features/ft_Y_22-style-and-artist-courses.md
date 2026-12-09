@@ -24,3 +24,4 @@ AX-0: every step is played; a history fact is there only when it explains what t
 
 - IDEA: a first course after the studio (ft_1_43) is built; which style or musician first is the maintainer's choice.
 - IDEA: characters on Keri with a style (d129's style tags) could open the course of their style.
+- IDEA: a style as a pack of templates (a rhythm pattern, figures, frames), and the games a style's players already play, in [program-concepts.md](../architect/program-concepts.md) section 9.
