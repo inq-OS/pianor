@@ -1,0 +1,313 @@
+import type Phaser from 'phaser';
+import { defaultPlan } from '../core/plans/assignment';
+import { HELPER_RULES, canSendHelper, helperMark, helperProposals, missedPieces, openHelpers, sendHelper, type HelperAsk } from '../core/plans/helper';
+import { barAtPoint } from '../core/layout/barPick';
+import { staffSpaceLimits } from '../core/layout/canvasSize';
+import { pageOf } from '../core/layout/paging';
+import { REGISTER, registerRows } from '../core/layout/register';
+import type { StaffLayout } from '../core/layout/staff';
+import { layoutForSettings } from '../core/layout/staffSettings';
+import { EMPTY_PRACTICE_LOG } from '../core/progression/practiceLog';
+import { clipToWidth } from '../core/text/clip';
+import { pieceTitle } from '../core/text/pieceTitle';
+import { t } from '../core/text/strings';
+import { dayString } from '../io/teacher/teacherDesk';
+import { guardTeacher } from './adminGuard';
+import { contextOf } from './context';
+import { startScene } from './scenes';
+import { HELPER_FIELDS, draftFromProposal, helperAskOf, newHelperDraft, pickHelperBar, stepHelper, type HelperDraft, type HelperField } from './teacher/helperForm';
+import { handChoices } from './teacher/snippetForm';
+import { C } from './ui/pixel/palette';
+import { PixelScene, type ToolbarItem } from './ui/pixel/PixelScene';
+import { StaffView } from './ui/staff/StaffView';
+
+/** Whose helper: the player chosen on the teacher's list. */
+export interface TeacherHelperData {
+  player: string;
+  page?: number;
+}
+
+/** What the page shows: the proposals and the pieces, the piece's staff to mark the bars on, the numbers, what will be sent, and the result. */
+type Stage = 'piece' | 'bars' | 'form' | 'preview' | 'sent';
+
+const STEP = { w: 22, gap: 4 } as const;
+const STAFF_TOP = 18;
+/** A press on Send this soon after the preview showed is a double tap (d293). */
+const DOUBLE_TAP_MS = 600;
+
+/**
+ * Sending a teacher's helper (ft_1_55 rule 6, AC8): the game offers up to three proposals from what the student misses
+ * most, none sent by itself; the teacher takes one (or picks a piece and marks 2 to 4 bars on its own staff), sets the hand,
+ * the clean plays and the days, sees the helper previewed on the staff (d286) and sends it. A plain, compact page (d338).
+ */
+export class TeacherHelperScene extends PixelScene {
+  protected override keepsToolbar = true;
+  protected override toolbarPlayer = false;
+  protected override keyboardNavigation = true;
+  protected override sharpText = true;
+  private start: TeacherHelperData = { player: '' };
+  private stage: Stage = 'piece';
+  private draft: HelperDraft | null = null;
+  private staffPage = 0;
+  private staff: { layout: StaffLayout; view: StaffView; top: number } | null = null;
+  private status = '';
+  private sending = false;
+  /** When the preview showed: a press on Send this soon after is a double tap on Preview, never a send (d293). */
+  private previewAt = 0;
+  /** The proposals, read from the player's practice log once; free: whether a place is free for another helper now. */
+  private proposals: HelperAsk[] = [];
+  private free = true;
+  private open = 0;
+
+  constructor() {
+    super('teacherHelper');
+  }
+
+  init(data: TeacherHelperData): void {
+    this.start = data;
+    this.stage = 'piece';
+    this.draft = null;
+    this.staffPage = 0;
+    this.staff = null;
+    this.status = '';
+    this.sending = false;
+    this.proposals = [];
+    this.free = true;
+    this.open = 0;
+  }
+
+  override create(): void {
+    super.create();
+    guardTeacher(this);
+    this.input.on('pointerdown', (pointer: Phaser.Input.Pointer) => this.onTap(pointer));
+    void this.read();
+  }
+
+  /** The curriculum and the practice log of the player: the proposals and the places free. */
+  private async read(): Promise<void> {
+    const { profiles } = contextOf(this);
+    const player = this.start.player;
+    const [curriculum, log] = await Promise.all([profiles.curriculumOf(player).catch(() => null), profiles.practiceLogOf(player).catch(() => null)]);
+    if (!this.scene.isActive() || curriculum === null) return;
+    const today = dayString(new Date());
+    const order = defaultPlan(curriculum).nodes.map((n) => n.id);
+    this.proposals = helperProposals(missedPieces(log ?? EMPTY_PRACTICE_LOG, order));
+    this.open = openHelpers(curriculum, player, today).length;
+    this.free = canSendHelper(curriculum, player, today);
+    this.redraw();
+  }
+
+  protected override back(): void {
+    const to: Partial<Record<Stage, Stage>> = { bars: 'piece', form: 'bars', preview: 'form' };
+    const next = to[this.stage];
+    if (next === undefined) {
+      startScene(this, 'teacher', { player: this.start.player });
+      return;
+    }
+    this.go(next);
+  }
+
+  private go(stage: Stage): void {
+    if (stage === 'preview') this.previewAt = this.time.now;
+    this.stage = stage;
+    this.status = '';
+    this.redraw();
+  }
+
+  protected draw(): void {
+    this.sky();
+    this.staff = null;
+    const draft = this.draft;
+    if (this.stage === 'piece' || draft === null) this.drawPicker();
+    else if (this.stage === 'bars') this.drawStaff(draft, t('teacher.snippet.barsHint'), true);
+    else if (this.stage === 'preview') this.drawStaff(draft, '', false);
+    else if (this.stage === 'sent') this.drawSent(draft);
+    else this.drawForm(draft);
+  }
+
+  private chartOf(piece: string) {
+    return contextOf(this).pieces.find(piece)?.chart;
+  }
+
+  private handsOf(piece: string) {
+    return handChoices((this.chartOf(piece)?.tracks ?? []).filter((x) => x.role === 'play').map((x) => x.hand ?? ''));
+  }
+
+  /** The proposals at the top of the left page, then every piece; a press opens the card or the piece's staff. */
+  private drawPicker(): void {
+    const { pieces } = contextOf(this);
+    const book = this.register();
+    let first = this.registerTitle(book.left, book.top, t('teacher.helper.pick')) + 2;
+    first += this.ruledText(book.left, first, t('teacher.helper.open', { n: this.open, max: HELPER_RULES.maxOpen }), this.free ? C.umberDark : C.redDark) * REGISTER.row;
+    const width = (value: string) => this.textWidth(value);
+    this.proposals.forEach((p, i) => {
+      const chart = this.chartOf(p.piece);
+      if (!chart) return;
+      const y = first + i * REGISTER.row;
+      const mark = helperMark({ from: p.from, to: p.to, ...(p.hand === undefined ? {} : { hand: p.hand }), plays: p.plays ?? HELPER_RULES.playsDefault, clean: 0 });
+      this.button({
+        x: book.left.x + book.left.w / 2, y: y + 4, width: book.left.w, height: REGISTER.row + 2, look: 'ink', align: 'left', inkBox: true,
+        label: clipToWidth(`${i + 1} ${pieceTitle(chart)} ${mark}`, book.left.w - 6, width), labelWidth: book.left.w - 6,
+        // a proposal goes straight to its preview on the staff (d286), with Change for the numbers
+        onClick: () => { this.draft = draftFromProposal(p, chart.bars.length, this.handsOf(p.piece)); this.staffPage = 0; this.go('preview'); },
+      });
+    });
+    first += Math.max(1, this.proposals.length) * REGISTER.row + 4;
+    const all = pieces.list();
+    const fit = registerRows(first, book.bottom, REGISTER.row);
+    const slice = pageOf(all.length, this.start.page ?? 0, { singlePageMax: 2 * fit.single, perPage: 2 * fit.paged });
+    const lines = slice.paged ? fit.paged : fit.single;
+    all.slice(slice.first, slice.first + slice.count).forEach((piece, i) => {
+      const page = i < lines ? book.left : book.right;
+      const y = first + (i % lines) * REGISTER.row;
+      this.button({
+        x: page.x + page.w / 2, y: y + 4, width: page.w, height: REGISTER.row + 2, look: 'ink', align: 'left',
+        label: clipToWidth(pieceTitle(piece.chart), page.w - 6, width), labelWidth: page.w - 6,
+        onClick: () => { this.draft = newHelperDraft(piece.chart.id, piece.chart.bars.length, this.handsOf(piece.chart.id)); this.staffPage = 0; this.go('bars'); },
+      });
+    });
+    const rules = Array.from({ length: lines + 1 }, (_, i) => first + i * REGISTER.row - 2);
+    this.ruling(book, rules, [], first - 2, first + lines * REGISTER.row - 2);
+    if (slice.paged) this.pager(slice, (page) => startScene(this, 'teacherHelper', { player: this.start.player, page }));
+  }
+
+  /** The piece's own staff, the marked bars tinted; `marking`: a tap marks a bar, else it is the preview of what will be sent. */
+  private drawStaff(draft: HelperDraft, hint: string, marking: boolean): void {
+    const { profiles } = contextOf(this);
+    const chart = this.chartOf(draft.piece);
+    if (!chart) return;
+    const { width, height, scale } = this.px;
+    const ask = helperAskOf(draft);
+    this.label(8, 1, marking ? `${pieceTitle(chart)}: ${hint}` : t('teacher.helper.previewTitle', { name: this.playerName }), C.gold, { maxWidth: width - 48 });
+    if (!marking && ask) {
+      const mark = helperMark({ from: ask.from, to: ask.to, ...(ask.hand === undefined ? {} : { hand: ask.hand }), plays: ask.plays ?? draft.plays, clean: 0 });
+      this.label(8, 10, `${mark}  ${t('teacher.helper.days', { n: draft.days })}`, C.white, { maxWidth: width - 16 });
+    }
+    const top = this.mainTop + STAFF_TOP * scale;
+    const options = { viewport: { width: this.scale.width, height: (height - STAFF_TOP - 4) * scale }, ...staffSpaceLimits(this.scale.zoom), staffGap: profiles.staffGap, noteNaming: profiles.noteNaming };
+    let layout = layoutForSettings(chart, options, { lines: 'all', barsPerLine: 'auto' });
+    if (!layout.fits) layout = layoutForSettings(chart, options, { lines: 1, barsPerLine: 'auto' });
+    const pages = layout.pageCount;
+    this.staffPage = Math.min(this.staffPage, pages - 1);
+    const view = this.own(new StaffView(this, layout, undefined, { noteNames: false, fingers: false }, { x: 0, y: top }));
+    view.showPage(this.staffPage, false);
+    if (pages > 1) {
+      const turn = (page: number) => { this.staffPage = page; this.redraw(); };
+      this.button({ x: width - 32, y: 6, width: 14, height: 12, label: '<', disabled: this.staffPage === 0, onClick: () => turn(this.staffPage - 1) });
+      this.button({ x: width - 14, y: 6, width: 14, height: 12, label: '>', disabled: this.staffPage === pages - 1, onClick: () => turn(this.staffPage + 1) });
+    }
+    const bars = draft.bars;
+    if (bars) {
+      const last = bars.last ?? bars.first;
+      view.setSectionMarks({ tint: Array.from({ length: last - bars.first + 1 }, (_, i) => bars.first + i), letters: [{ bar: bars.first, text: t('practice.markStart') }, ...(bars.last !== null ? [{ bar: bars.last, text: t('practice.markEnd') }] : [])] });
+    }
+    if (marking) this.staff = { layout, view, top };
+  }
+
+  private onTap(pointer: Phaser.Input.Pointer): void {
+    const staff = this.staff;
+    if (this.stage !== 'bars' || !staff || this.draft === null || this.pointerOnButton(pointer)) return;
+    const bar = barAtPoint(staff.layout, pointer.x, pointer.y - staff.top, staff.view.currentPage);
+    if (bar === null) return;
+    this.draft = pickHelperBar(this.draft, bar);
+    this.redraw();
+  }
+
+  private get playerName(): string {
+    return contextOf(this).profiles.profiles.find((p) => p.id === this.start.player)?.name ?? '';
+  }
+
+  /** The piece's name over the left page, a ruled line a field with its value, and its steps in inked boxes on the right page. */
+  private drawForm(draft: HelperDraft): void {
+    const book = this.register();
+    const { left, right } = book;
+    const chart = this.chartOf(draft.piece);
+    const first = this.registerTitle(left, book.top, chart ? pieceTitle(chart) : draft.piece) + 4;
+    const width = (value: string) => this.textWidth(value);
+    const bars = draft.bars;
+    const rows: [string, string][] = [
+      [t('teacher.snippet.field.bars'), bars && bars.last !== null ? `${bars.first + 1}-${bars.last + 1}` : '-'],
+      ...HELPER_FIELDS.map((field): [string, string] => [t(`teacher.helper.field.${field}`), this.fieldValue(draft, field)]),
+    ];
+    rows.forEach(([name, value], i) => {
+      const y = first + i * REGISTER.row;
+      const fixed = i > 0 && HELPER_FIELDS[i - 1] === 'hand' && draft.hands.length < 2;
+      this.label(left.x + left.w - width(value), y, value, fixed ? C.umberDark : C.ink);
+      this.label(left.x, y, name, C.umberDark, { maxWidth: left.w - width(value) - 6 });
+      if (i === 0) {
+        const label = t('teacher.snippet.bars');
+        const w = width(label) + 12;
+        this.button({ x: right.x + w / 2, y: y + 3, width: w, height: REGISTER.row - 2, look: 'ink', inkBox: true, label, onClick: () => this.go('bars') });
+        return;
+      }
+      const field = HELPER_FIELDS[i - 1]!;
+      if (fixed) return;
+      [-1, 1].forEach((by, j) => {
+        this.button({
+          x: right.x + j * (STEP.w + STEP.gap) + STEP.w / 2, y: y + 3, width: STEP.w, height: REGISTER.row - 2, look: 'ink', inkBox: true,
+          label: field === 'hand' ? (by > 0 ? '>' : '<') : by > 0 ? '+1' : '-1',
+          onClick: () => { this.draft = stepHelper(draft, field, by); this.redraw(); },
+        });
+      });
+    });
+    const under = first + rows.length * REGISTER.row;
+    this.ruleToFoot(book, first);
+    if (this.status) this.ruledText(left, under, this.status, C.redDark);
+  }
+
+  private drawSent(draft: HelperDraft): void {
+    const chart = this.chartOf(draft.piece);
+    const book = this.register();
+    const first = this.registerTitle(book.left, book.top, chart ? pieceTitle(chart) : draft.piece) + 4;
+    this.ruleToFoot(book, first);
+    this.ruledText(book.left, first, this.status, C.ink);
+  }
+
+  private fieldValue(draft: HelperDraft, field: HelperField): string {
+    switch (field) {
+      case 'hand': return t(`teacher.snippet.hand.${draft.hand}`);
+      case 'plays': return `✓${draft.plays}`;
+      case 'days': return t('teacher.helper.days', { n: draft.days });
+    }
+  }
+
+  protected override toolbarItems(): ToolbarItem[] {
+    const draft = this.draft;
+    if (draft === null || this.stage === 'piece' || this.stage === 'sent') return [];
+    const whole = helperAskOf(draft) !== null;
+    if (this.stage === 'bars') return [{ label: t('teacher.snippet.next'), disabled: !whole, onClick: () => this.go('form') }];
+    if (this.stage === 'form') return [{ label: t('teacher.snippet.preview'), disabled: !whole, onClick: () => this.go('preview') }];
+    return [
+      { label: t('teacher.snippet.send'), disabled: this.sending || !this.free, onClick: () => void this.send(draft) },
+      { label: t('teacher.snippet.change'), onClick: () => this.go('form') },
+    ];
+  }
+
+  /** Writes the helper into the player's curriculum (`sendHelper`), after the preview. */
+  private async send(draft: HelperDraft): Promise<void> {
+    const ask = helperAskOf(draft);
+    if (this.sending || ask === null || this.time.now - this.previewAt < DOUBLE_TAP_MS) return;
+    const { profiles } = contextOf(this);
+    this.sending = true;
+    const player = this.start.player;
+    let failed = '';
+    try {
+      const curriculum = await profiles.curriculumOf(player);
+      if (curriculum === null) failed = t('admin.failed');
+      else if (!canSendHelper(curriculum, player, dayString(new Date()))) failed = t('teacher.helper.full', { name: this.playerName });
+      else if (!(await profiles.saveCurriculum(player, sendHelper(curriculum, player, ask, draft.barCount, dayString(new Date()))))) failed = t('admin.failed');
+    } catch {
+      failed = t('admin.failed');
+    }
+    this.sending = false;
+    if (!this.scene.isActive()) return;
+    if (failed === '') {
+      this.stage = 'sent';
+      this.status = t('teacher.helper.sent', { name: this.playerName, from: ask.from, to: ask.to });
+    } else {
+      this.stage = 'form';
+      this.status = failed;
+    }
+    this.redraw();
+  }
+}

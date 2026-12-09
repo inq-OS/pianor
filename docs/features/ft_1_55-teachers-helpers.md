@@ -3,8 +3,8 @@ id: "ft_1_55"
 title: "The teacher's helpers: small visitors who ask for a few bars"
 scope: "The teacher sends her little helpers, who each ask the student for a few bars of a piece on the plan, in one hand or both, a number of clean plays, by a day; a helper is one more kind of step in the teacher's plan, comes to the student as a picture with no sentences, and goes home with a seal on the road when the plays are done; the teacher sends one in two taps from her screen or the phone page, from three proposals the game makes and never sends itself"
 effort: "large"
-status: "slices 1 and 2 built (the core; the helper at the room's doorway with its ask in symbols, and the practice on its bars with each clean play kept); the teacher's card, the phone page, the duet and the seal are planned"
-completeness: 50
+status: "slices 1, 2 and the teacher's half of 3 built (the core; the helper at the room's doorway with its ask in symbols and the practice on its bars; the teacher's Helper page with the game's three proposals, preview and Send); the phone page, the duet and the seal are planned"
+completeness: 70
 depends_on: ["ft_1_37", "ft_1_26", "ft_Y_18", "ft_Y_21", "core_16"]
 ---
 # ft_1_55: The teacher's helpers
@@ -20,7 +20,7 @@ AX-0: a helper asks for the few bars the student misses most, so the time goes w
 3. **Limits.** At most two helpers are open for a player; one arrives a day; a third waits on the teacher's page until one is done or gone home. AX-3 provisional.
 4. **Out of time.** After its due day a helper goes home: it says nothing, keeps the count it had and its due day as a fact on the teacher's page (bars, plays made of plays asked). One tap on the teacher's page sends it again with a new due day and the count kept (nothing earned is taken away).
 5. **How it arrives.** In the doorway of the room, or in the scene the student opens (as the wanderer does), a small figure on the template with the teacher's scarf and folder, no new scene; it asks with a picture and no sentences (d312): the teacher's face, the bars on a small staff, the hand, and the ticks to earn. A press opens the practice on those bars as a section (core_03), in Wait mode, the same screen as a snippet (ft_Y_21 rule 4). The pictures are the painter's (TODO(painter, R3)).
-6. **Sending one** (two taps): Helper on a piece's row, on the teacher's screen and on the phone page (ft_Y_18), opens a card already filled in with the bars marked on the staff; Send writes it. The game offers up to three proposals and never sends one itself (d286): the two to four bars in a row missed most in the most urgent piece of the plan (from the record of ft_1_51 and the practice log), and the hand if most of those misses are in one hand. The card previews the helper before it is kept.
+6. **Sending one** (Helper on her toolbar, a proposal, Send: three taps; a piece of her own choosing adds the bars): Helper on a piece's row, on the teacher's screen and on the phone page (ft_Y_18), opens a card already filled in with the bars marked on the staff; Send writes it. The game offers up to three proposals and never sends one itself (d286): the two to four bars in a row missed most in the most urgent piece of the plan (from the record of ft_1_51 and the practice log), and the hand if most of those misses are in one hand. A proposal opens straight on the preview of its bars on the staff, with Change for the numbers; Send within 600 ms of the preview showing is a double tap and does nothing (d293). The card previews the helper before it is kept.
 7. **Done.** After the last clean play the helper plays the bars once with the student (a short duet, the helper's part from the bars' other hand or the same notes), and a seal stands on that step of the road; a glowing seal when every one of the plays was right at the first try. No coins, no XP beyond the notes played. TODO(R3): the bars returning as a special question in an exchange waits for stage 1 of the concept characters (see `docs/architect/roadmap.md`).
 8. **Replaying the student's last play to the teacher.** The judge's `NoteEvent` (key, velocity, time on the song clock, source) is enough to play a play back, but the game keeps only a play's statistics, never its events; slice 4 keeps the events of a helper's last play (in memory for the sitting, not saved) if the duet or a replay to the teacher is built. Checked in code, not tried.
 9. `AX-3 provisional:` 2 to 4 bars; 2 open, 1 a day; the plays asked 1 to 10 (default 3); the due day 1 to 14 days after sending (default 7); the seal's glow; the proposals' sizes. TODO(R2): tune after the first weeks with a student.
@@ -31,7 +31,7 @@ AX-0: a helper asks for the few bars the student misses most, so the time goes w
 |---|---|---|
 | 1 | Core: the `helper` node kind, the count of clean plays, the limits, going home and sending again, the proposals (pure, tests first): built in `src/core/plans/helper.ts` (`helper.test.ts`) | medium |
 | 2 | The student's side: the helper at the doorway and in scenes, its picture ask, the practice on its bars, the count written back: built for the room's doorway (`ProfileDashboardScene`, `PracticeData.helper`, `tests/e2e/teachers-helpers.spec.ts`); scenes of Keri are TODO(R2) | medium |
-| 3 | Sending: the card on the teacher's screen and the phone page, the three proposals, the preview | medium |
+| 3 | Sending: the card on the teacher's screen and the phone page, the three proposals, the preview: the teacher's screen is built (`TeacherHelperScene`, `teacher/helperForm.ts`, from Helper on her toolbar: the proposals from the practice log, `missedPieces`); the phone page is TODO(R2) | medium |
 | 4 | Done: the duet, the seal on the road | simple |
 
 ## Acceptance criteria
@@ -51,6 +51,6 @@ All AX-3 provisional until tried.
 
 ## Parts
 
-- TODO(R2): slices 2 to 4. The picture ask, the card and the seal are controls and pictures: a sketch for the maintainer and an ergonomics review (d293) come before any is coded. TODO(R2): the ask shows the bars as numbers (`♪1-2 R ✓○○`), not yet as a small staff excerpt; a helper in the scenes of Keri, as a wanderer stands. The road's symbol for a helper (`roadShapes.ts`) is a placeholder figure; `openRoadNode` opens nothing for it yet.
+- TODO(R2): slices 3 (phone page) and 4. AX-3 provisional: the teacher's Helper page is opened from her toolbar, then a proposal or a piece, not from a button on each piece's row, so the piece page stays as it is. The picture ask, the card and the seal are controls and pictures: a sketch for the maintainer and an ergonomics review (d293) come before any is coded. TODO(R2): the ask shows the bars as numbers (`♪1-2 R ✓○○`), not yet as a small staff excerpt; a helper in the scenes of Keri, as a wanderer stands. The road's symbol for a helper (`roadShapes.ts`) is a placeholder figure; `openRoadNode` opens nothing for it yet.
 - TODO(painter, R3): the helper's figure on the template (the teacher's scarf and folder) and the seal.
 - NEEDS-HUMAN: AC10, with a student.

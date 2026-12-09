@@ -1302,9 +1302,15 @@ export class ProfileDashboardScene extends PixelScene {
     this.root.add(new PixelImage(this, r.x, r.y, box).setName('helper'));
     this.button({ ...rectCentre(r), label: t('helper.label'), tooltip: t('helper.label'), picture: createBitmap(r.w, r.h), onClick: () => { this.helperAsk = { id: open.id, at: this.time.now }; this.redraw(); } });
     if (this.helperAsk?.id !== open.id) return [];
-    const mark = this.label(0, Math.max(this.cornerStrip.rows + 4, r.y - 14), helperMark(open), C.white, { shadow: false }).setName('helperAsk');
-    mark.centerAt(r.x + Math.round(r.w / 2));
-    const foot = Math.max(this.cornerStrip.rows + 4, r.y - 14) + 10;
+    // the ask stands over the board, in the middle of the room: at the doorway's edge of the screen it would be cut off
+    const markY = Math.max(this.cornerStrip.rows + 4, Math.floor(at.h / 4));
+    // on a dark plate, so it reads over the busy picture
+    const mark = helperMark(open);
+    const plate = createBitmap(this.textWidth(mark) + 8, 13);
+    plate.pixels.fill(C.night);
+    this.root.add(new PixelImage(this, at.x + Math.round((at.w - plate.width) / 2), markY - 3, plate).setName('helperPlate'));
+    this.label(0, markY, mark, C.white).setName('helperAsk').centerAt(at.x + Math.round(at.w / 2));
+    const foot = markY + 10;
     return this.askBoard(at, foot, this.helperAsk.at, 'helper', [
       { word: t('wanderer.play'), fine: learnBook(), coarse: null, pick: () => this.playForHelper(open) },
       { word: t('wanderer.notNow'), fine: null, coarse: ICONS.quit, pick: () => this.closeHelper() },

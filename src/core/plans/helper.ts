@@ -8,6 +8,7 @@
 import { z } from 'zod';
 import { isCalendarDay, storedDaySchema, type DayString } from '../contracts';
 import type { Curriculum } from '../curriculum/curriculum';
+import { piecePlays, type PracticeLog } from '../progression/practiceLog';
 import { giveAssignment, keepOwnPlan, shiftDay } from './give';
 import type { Plan, PlanNode } from './plan';
 
@@ -193,6 +194,8 @@ export interface BarMisses {
   readonly bar: number;
   readonly left: number;
   readonly right: number;
+  /** Misses of a bar kept without hand shares (older saves); they count towards the bar, not towards a hand. */
+  readonly other?: number;
 }
 
 /** One piece with its bars' misses, the most urgent piece first in the list given. */
@@ -220,7 +223,7 @@ export function helperProposals(pieces: readonly MissedPiece[]): HelperAsk[] {
           if (span.some((b) => !byBar.has(b) || used.has(b))) continue;
           const left = span.reduce((n, b) => n + byBar.get(b)!.left, 0);
           const right = span.reduce((n, b) => n + byBar.get(b)!.right, 0);
-          const sum = left + right;
+          const sum = left + right + span.reduce((n, b) => n + (byBar.get(b)!.other ?? 0), 0);
           const better = best === undefined || sum > best.sum || (sum === best.sum && (len < best.to - best.from + 1 || (len === best.to - best.from + 1 && first < best.from)));
           if (sum > 0 && better) best = { from: first, to: first + len - 1, sum, left, right };
         }
@@ -235,9 +238,39 @@ export function helperProposals(pieces: readonly MissedPiece[]): HelperAsk[] {
   return out;
 }
 
-/** The ask as symbols only (d312, ft_1_55.AC7): the bars, the hand when one, and a tick for each play made and a ring for each still to make. */
+/** The plays as symbols: a ✓ for each clean play made, a _ for each still to make ("✓ _ _"; the pixel font has no ring). */
+export function helperTicks(clean: number, plays: number): string {
+  const made = Math.min(clean, plays);
+  return [...Array.from({ length: made }, () => '✓'), ...Array.from({ length: plays - made }, () => '_')].join(' ');
+}
+
+/** The ask as symbols only (d312, ft_1_55.AC7): the bars, the hand when one, and the ticks to earn. */
 export function helperMark(helper: Pick<Helper, 'from' | 'to' | 'hand' | 'plays' | 'clean'>): string {
   const hand = helper.hand === undefined ? '' : helper.hand === 'left' ? ' L' : ' R';
-  const made = Math.min(helper.clean, helper.plays);
-  return `♪${helper.from}-${helper.to}${hand}  ${'✓'.repeat(made)}${'○'.repeat(helper.plays - made)}`;
+  return `♪${helper.from}-${helper.to}${hand}  ${helperTicks(helper.clean, helper.plays)}`;
+}
+
+/**
+ * The misses per bar of each piece from the practice log, for `helperProposals`: the notes of a bar not right the first
+ * time, by hand, summed over every play kept (section plays too), bars counted from 1. A piece with no miss is left out;
+ * the pieces come in the order given (the most urgent first). A bar kept without hand shares counts as `other`.
+ */
+export function missedPieces(log: PracticeLog, pieces: readonly string[]): MissedPiece[] {
+  const out: MissedPiece[] = [];
+  for (const piece of pieces) {
+    const bars = new Map<number, { left: number; right: number; other: number }>();
+    for (const play of piecePlays(log, piece)) {
+      const row = bars.get(play.bar + 1) ?? { left: 0, right: 0, other: 0 };
+      const missed = (h: { notes: number; firstTry: number } | undefined) => (h === undefined ? 0 : Math.max(0, h.notes - h.firstTry));
+      if (play.hands === undefined) row.other += Math.max(0, play.notes - play.firstTry);
+      else {
+        row.left += missed(play.hands.LH);
+        row.right += missed(play.hands.RH);
+      }
+      bars.set(play.bar + 1, row);
+    }
+    const rows = [...bars].filter(([, r]) => r.left + r.right + r.other > 0).map(([bar, r]) => ({ bar, ...r })).sort((a, b) => a.bar - b.bar);
+    if (rows.length > 0) out.push({ piece, bars: rows });
+  }
+  return out;
 }
