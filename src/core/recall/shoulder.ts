@@ -14,7 +14,7 @@
  */
 import type { NoteEvent } from '../judge/types';
 import type { LessonItem } from '../lessons/lesson';
-import { flatPay, type TrainerPay } from '../progression/trainerReward';
+import { flatPay, type LinePay } from '../progression/playXp';
 import { recallItem, type RecallCard } from './cards';
 import type { RecallAnswer } from './recall';
 
@@ -59,12 +59,15 @@ export class ShoulderRun {
   private readonly given: { card: string; answer: RecallAnswer }[] = [];
   /** The item copied after a miss: the lesson's short form, or the card's own item. */
   private copy: LessonItem | null = null;
+  /** The card's wrong keys and when each right key of the item went down (ms on the key clock), for its pay. */
+  private misses = 0;
+  private rightMs: number[] = [];
 
   /** `clock` gives ms for the answer time; `now` the ISO time an answer is kept at. */
   constructor(
     queue: readonly RecallCard[],
     seed: string,
-    private readonly pay: TrainerPay = flatPay,
+    private readonly pay: LinePay = flatPay,
     private readonly clock: () => number = () => 0,
     private readonly now: () => string = () => new Date(0).toISOString(),
     /** The notes of the short form of a card's lesson, if it has one (core_17 rule 6). */
@@ -102,19 +105,25 @@ export class ShoulderRun {
     const awaited = item?.answer[this.played];
     if (!card || !item || awaited === undefined) return { verdict: 'ignored' };
     if (event.midi !== awaited) {
+      this.misses += 1;
       // a miss is kept at once; the short form follows, its answer to copy from its first note
       if (this.phase === 'ask') {
         this.keep(card, false);
         this.phase = 'copy';
         this.played = 0;
+        this.rightMs = [];
         const notes = this.shortFormOf(card);
         this.copy = notes !== null && notes.length > 0 ? { shown: [], answer: [...notes] } : null;
       }
       return { verdict: 'wrong', midi: event.midi };
     }
     this.played += 1;
-    this.pay(`recall:${card.id}:${awaited}`, 1);
+    this.rightMs.push(event.timeMs);
     if (this.played < item.answer.length) return { verdict: 'right', cardDone: false };
+    // the card pays once, as a line read (ft_0_10.AC10): the copied short form after a miss, with the miss counted
+    this.pay(`recall:${card.id}`, { notes: item.answer, ms: this.rightMs, misses: this.misses });
+    this.misses = 0;
+    this.rightMs = [];
     if (this.phase === 'ask') this.keep(card, true);
     this.index += 1;
     this.played = 0;

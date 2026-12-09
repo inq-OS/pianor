@@ -71,8 +71,17 @@ describe('a test on the keys (core_16 rule 4, slice 3)', () => {
     expect(scale.press({ ...on(60), kind: 'off' })).toEqual({ verdict: 'ignored' });
     const item = scale.current()!.item;
     for (const midi of item.answer.slice(0, -1)) expect(scale.press(on(midi))).toEqual({ verdict: 'right', itemDone: false });
-    expect(scale.press(on(item.answer.at(-1)!))).toEqual({ verdict: 'right', itemDone: true });
+    expect(scale.press(on(item.answer.at(-1)!))).toEqual({ verdict: 'right', itemDone: true, line: { notes: item.answer, ms: item.answer.map(() => 0), misses: 0 } });
     expect(scale.current()).toBeNull();
+  });
+
+  it('ft_0_10.AC10 a finished item carries its line for its pay: its notes, the times of its right keys and its wrong keys', () => {
+    const run = new TestRun({ id: 's', topics: ['E1'], items: 1 }, new Map([['E1', { kind: 'majorScale' }]]), 'seed');
+    const item = run.current()!.item;
+    run.press(on(item.answer[0]! + 1));
+    let press: ReturnType<TestRun['press']> = { verdict: 'ignored' };
+    item.answer.forEach((midi, i) => { press = run.press({ ...on(midi), timeMs: 500 * i }); });
+    expect(press).toEqual({ verdict: 'right', itemDone: true, line: { notes: item.answer, ms: item.answer.map((_, i) => 500 * i), misses: 1 } });
   });
 
   it('the same seed asks the same items', () => {

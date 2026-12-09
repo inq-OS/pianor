@@ -1,4 +1,5 @@
 import type { Chart } from '../chart';
+import { midiToSpelling } from '../chart/pitch';
 import { PPQ, tickToMs } from '../chart/time';
 import { median } from '../median';
 import { difficultyOf } from '../piece/difficulty';
@@ -69,3 +70,55 @@ export function playXp(measure: PlayMeasure, grade: number): number {
   const share = Math.min(1, Math.max(0, grade));
   return PLAY_REWARD.perPoint * Math.max(0, measure.points) * share * evennessFactor(measure.spread);
 }
+
+/**
+ * A lesson's item, one of Kiur's questions or a test item, read and played (ft_0_10.AC10): its notes in order, when each
+ * right key went down (ms on the key clock, one a note), and the wrong keys on the way.
+ */
+export interface PlayedLine {
+  notes: readonly number[];
+  ms: readonly number[];
+  misses: number;
+}
+
+/**
+ * The tempo a line with no rhythm of its own is read at: one note a beat at 60 bpm. AX-3 provisional (TODO(R2) in ft_0_10:
+ * tune after a playtest).
+ */
+export const READING_BPM = 60;
+
+/** A line of notes with no rhythm as a chart: a quarter a note at `READING_BPM`, in 4/4 and C major, on one treble staff. */
+export function readingLine(notes: readonly number[]): Chart {
+  const bar = 4 * PPQ;
+  const bars = Math.max(1, Math.ceil(notes.length / 4));
+  return {
+    schemaVersion: 2, id: 'reading-line', contentVersion: 1, title: 'Reading line', level: 1, ppq: PPQ,
+    tempoMap: [{ tick: 0, bpm: READING_BPM }],
+    meterMap: [{ tick: 0, num: 4, den: 4 }],
+    keyMap: [{ tick: 0, fifths: 0, mode: 'major' }],
+    tracks: [{ id: 'play', role: 'play', hand: null, clef: 'treble' }],
+    notes: notes.map((midi, i) => ({ tick: i * PPQ, dur: PPQ, midi, spelling: midiToSpelling(midi), track: 'play', voice: 1, bar: Math.floor(i / 4) })),
+    rests: [],
+    bars: Array.from({ length: bars }, (_, i) => ({ index: i, startTick: i * bar, endTick: (i + 1) * bar })),
+    phrases: [{ name: 'line', startBar: 0, endBar: bars - 1 }],
+    range: { low: Math.min(...notes), high: Math.max(...notes) },
+  };
+}
+
+/**
+ * What a line read and played pays before how new or due it is (ft_0_10.AC10, d356): its difficulty as a reading line at
+ * the pace played (never above `READING_BPM`), by the steadiness of that pace, halved for each wrong key (as the ear
+ * trainer, d356); never by its notes. 0 or more; nothing to read pays nothing.
+ */
+export function lineXp(line: PlayedLine): number {
+  if (line.notes.length === 0) return 0;
+  const onsets = line.notes.map((_, i) => ({ tick: i * PPQ, ms: line.ms[i] ?? 0 }));
+  return playXp(playMeasure(readingLine(line.notes), onsets), 0.5 ** Math.max(0, line.misses));
+}
+
+/**
+ * How a lesson, Kiur's questions or the test pays a line finished: its item key and the line in, the whole XP moved on out.
+ * The game's pay prices it by how new or due the item is and records it (`ProfileService.linePay`); `flatPay` is new each time.
+ */
+export type LinePay = (key: string, line: PlayedLine) => number;
+export const flatPay: LinePay = (_key, line) => lineXp(line);
