@@ -9,6 +9,7 @@ import type { PlayerLock } from '../../core/progression/repository';
 import type { KeyLightSettings, KeyLightUse, PieceResult } from '../../core/judge';
 import { keyLightHelps } from '../../core/progression/xp';
 import type { RunPay, TrainerPay, XpPay } from '../../core/progression/trainerReward';
+import type { PlayMeasure } from '../../core/progression/playXp';
 import type { TrainerSessionRecord } from '../../core/trainer/session';
 import { dayString } from '../../io/teacher/teacherDesk';
 import { addItems, emptyKind, emptyRecord, keepAnswers, type PracticeRecord } from '../../core/trainer/practiceRecord';
@@ -589,13 +590,14 @@ export class ProfileService {
   }
 
   /**
-   * Save a finished piece: it earns the piece XP, not the player (ft_1_13). The attempt is kept in memory even if the save fails.
-   * `keyLight`: how the play used the key light (ft_Y_06), which costs the piece some of its XP.
+   * Save a finished piece: it earns the piece XP (ft_1_13), and with a `measure` of the play the player XP by the difficulty
+   * played and the steadiness (ft_0_10.AC9). The attempt is kept in memory even if the save fails. `keyLight`: how the play
+   * used the key light (ft_Y_06), which costs some of the XP.
    */
-  async completePiece(result: PieceResult, play: PlayInfo = DEFAULT_PLAY_INFO, keyLight: KeyLightUse = 'none'): Promise<CompletionOutcome> {
+  async completePiece(result: PieceResult, play: PlayInfo = DEFAULT_PLAY_INFO, keyLight: KeyLightUse = 'none', measure?: PlayMeasure): Promise<CompletionOutcome> {
     const now = this.options.now?.() ?? new Date();
     const { helps, litKeyLate } = keyLightHelps(keyLight);
-    const outcome = recordAttempt(this.active, result, this.configWithLightShare(), now, play, [], helps, litKeyLate, (iso) => dayString(new Date(iso)));
+    const outcome = recordAttempt(this.active, result, this.configWithLightShare(), now, play, [], helps, litKeyLate, (iso) => dayString(new Date(iso)), measure);
     return { ...(await this.commit(outcome)), stats: this.statsFor(result.chartId) };
   }
 
