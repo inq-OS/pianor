@@ -32,6 +32,7 @@ XP and levels from results, several players, versioned saves. Levels lock and tu
 - **ft_0_10.AC9** A finished practice pass pays the player XP by the difficulty of the piece at the tempo played (never above the written tempo), times the pass's grade and the steadiness of the beat, less for the same piece played many times a day, through the buffer: four bars of C in quarters at an uneven beat pay about 1 and never above 2, two clean bars of eighth triplets in 3/4 at 90 bpm about 10 (d356).
 - **ft_0_10.AC10** A finished item of a lesson, a card of Kiur's questions or an item of the test pays once, by the difficulty of its notes read as a line (a quarter a note at 60 bpm, at the pace played and never above it), times the steadiness of that pace, halved for each wrong key, times how new or due the item is, through the buffer; never per note: sixteen notes of C, D and E read evenly pay at most 4, a line of wide leaps several times that (d356).
 - **ft_0_10.AC11** A streak answer of the note-name or ear trainer, and a character's tug, are priced by how new or due their item is today (`note:<midi>`, `ear:...`, `tug:<character>:<piece>`, `familiarity`): five keys answered at the top of the streak all day pay under a tenth of the unguarded sum, a wider step pays more for the same answers, and a character's tug won again the same day pays less, a lost one keeping its small pay (d356); the day is the player's own.
+- **ft_0_10.AC12** A note of the note-name trainer pays by the gap between its reading demand and the student's reading level (core_22.AC14): a tenth more for each level above it, up to ten; in full down to five levels below; half for each further five; a practice pass gets the bonus of its reading demand above that level, never less (d360).
 
 ## Where XP is going ([d356](../decisions/game.md#d356))
 
@@ -41,7 +42,8 @@ XP and levels from results, several players, versioned saves. Levels lock and tu
 - **The easiest step is bounded** (built, AC11): a streak answer pays `streakXp` times how new or due its key is today (`payStreak` in the profile), so the few keys of an easy step come back often and soon pay little, while a wider step's keys stay due longer; a character's tug pays its prize the same way. AX-3 provisional: a stopgap until the gap rule below reads the student's level per ladder.
 - TODO(R2): a phrase of an exchange pays as a line (AC10).
 - TODO(R3): with the concept ladders (d355), the player level is the sum of the concept levels, and XP keeps its own rank on the shield (ft_1_09).
-- TODO(R3): a reward weighs what the student is expected to know: bars whose concept level is above the student's level in that concept pay a bonus for the gap (a student at level 4 who plays level 12 bars cleanly, again and again), and an item far below it pays less, so the easiest step is no farm. `stretch` of core_22 gives the gap per ladder; the student's level per ladder is still planned there.
+- **The gap rule** (built for reading, AC12; `gapFactor` in `src/core/concepts/studentLevel.ts`): a reward weighs what the student is expected to know, the demand of the item or the bars against the student's level on that ladder (core_22.AC14). Above it pays a tenth more for each level, up to ten; more than five levels below it pays half for each further five. A note of the note-name trainer weighs both ways (one note is one thing on the reading ladder, exact); a practice pass takes only the bonus, from its reading demand, since its other ladders have no student level yet and a piece easy to read may be hard to play. AX-3 provisional: the numbers (`GAP_RULE`).
+- TODO(R3): the gap rule on the note values and the steps and leaps ladders once they hold a student level (core_22), and on the ear trainer once it has a ladder; then the same-day stopgap of AC11 is weighed again.
 
 ## Farming map
 
@@ -49,7 +51,7 @@ Every way XP could be gathered with little reading or playing, and what guards i
 
 | Source | The cheap way | Guard today | Status |
 |---|---|---|---|
-| Note-name trainer | choose step 1 (five white keys) and run the streak to 10 XP a name, about one second each | each key pays less the more it is answered that day, so five keys bound a day's pay; a name shown after a wrong press pays 0 (AC11) | bounded: the gap rule closes it |
+| Note-name trainer | choose step 1 (five white keys) and run the streak to 10 XP a name, about one second each | each key pays less the more it is answered that day, so five keys bound a day's pay; a name shown after a wrong press pays 0 (AC11) | guarded: a note far below the reading level pays half for each five levels past five (AC12) |
 | Ear trainer | choose row 1 (three keys) and run the streak | a wrong key halves the XP (AC8); each question pays less the more it is answered that day (AC11) | bounded: as the note-name trainer |
 | Lessons, Kiur's questions, the test | play a lesson with many notes; repeat it | an item pays once by its line's difficulty, not its notes, and less each time the same day (AC10) | guarded |
 | Tugs | tug a tiny piece of two bars of C | Kiur's practice tug pays no XP; a character's tug is on its own piece, after it is learned and practised, and pays less when played again the same day (AC11) | guarded |

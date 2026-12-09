@@ -5,3 +5,4 @@
 export { demandOf, findThings } from './find.ts';
 export { ladderProblems, parseLadder, readingAllowed, spelledToMidi, thingsOf } from './ladder.ts';
 export type { Ladder } from './ladder.ts';
+export { gapFactor, keyDemand, riseReading } from './studentLevel.ts';

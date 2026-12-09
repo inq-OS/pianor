@@ -916,3 +916,27 @@ describe('the late key light share (ft_Y_06.AC6)', () => {
     expect(whole).toBe(start);
   });
 });
+
+describe('the reading level and the gap rule in the service (core_22.AC14, ft_0_10.AC12)', () => {
+  const answers = (midi: number, n: number) => Array.from({ length: n }, () => ({ item: `note:${midi}`, firstTry: true }));
+
+  it('core_22.AC14 answers kept raise the reading level, saved on the profile; never lowered', async () => {
+    const { service, repository } = await setup();
+    await service.createPlayer();
+    expect(service.readingLevel).toBe(0);
+    await service.keepAnswers([...answers(60, 10), ...answers(62, 10)], false, new Date('1998-10-05T12:00:00.000Z'));
+    expect(service.readingLevel).toBe(1);
+    const saved = await repository.load(service.profile.id);
+    expect(saved.ok && saved.profile.ladderLevels).toEqual({ reading: 1 });
+  });
+
+  it('ft_0_10.AC12 a trainer note above the reading level pays a bonus', async () => {
+    const { service } = await setup();
+    await service.createPlayer();
+    const pay = service.streakPay();
+    const start = service.progress.totalXp;
+    pay(10, 'note:96'); // C7: far above level 0
+    const above = service.progress.totalXp - start;
+    expect(above).toBeGreaterThan(10);
+  });
+});

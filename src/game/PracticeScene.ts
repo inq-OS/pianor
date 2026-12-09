@@ -1498,7 +1498,7 @@ export class PracticeScene extends PixelScene {
       // the run's chart is a slice of every bar (its id names the bars): the pass is the piece's own
       const pass = { ...result, chartId: this.fullChart.id };
       this.session = recordFreePlayRound(this.session, pass);
-      this.pendingPass = contextOf(this).profiles.completePiece(pass, { mode: 'wait', tempoPercent: this.percent }, 'none', playMeasure(this.playSession.chart, this.onsets))
+      this.pendingPass = contextOf(this).profiles.completePiece(pass, { mode: 'wait', tempoPercent: this.percent }, 'none', playMeasure(this.playSession.chart, this.onsets), this.playSession.chart)
         .catch((error: unknown) => { console.error('completePiece failed', error); return undefined; });
     }
     void this.watchSave(`learn:${learn.piece.id}`, learn.finish(outcome, bpm));
@@ -1626,7 +1626,7 @@ export class PracticeScene extends PixelScene {
     this.session = recordFreePlayRound(this.session, result, this.percent);
     this.lastResult = result;
     // A failed save still reports `saved: false`; a rejection is a bug, and the loop goes on.
-    const saved = contextOf(this).profiles.completePiece(result, { mode: this.transport ? 'tempo' : 'wait', tempoPercent: this.percent }, this.playSession.keyLightUse, playMeasure(this.playSession.chart, this.onsets))
+    const saved = contextOf(this).profiles.completePiece(result, { mode: this.transport ? 'tempo' : 'wait', tempoPercent: this.percent }, this.playSession.keyLightUse, playMeasure(this.playSession.chart, this.onsets), this.playSession.chart)
       .catch((error: unknown) => { console.error('completePiece failed', error); return undefined; });
     this.pendingPass = saved;
     // the grade and its numbers past the last bar: no sentence (d312)
