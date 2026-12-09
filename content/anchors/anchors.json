@@ -1,0 +1,257 @@
+{
+  "schemaVersion": 1,
+  "scales": {
+    "d138": {
+      "name": "the steps of d138, read from what the piece holds (the What is new and Anchor columns of cast-and-phrases section 2); step N is the points 2N-1 and 2N, and an anchor's band is its step and one step either side",
+      "step": 2
+    },
+    "RCM": {
+      "name": "Royal Conservatory of Music, Piano Syllabus, levels 1 to 10 and ARCT",
+      "step": 7,
+      "mapping": "AX-3 provisional: levels 1 to 10 taken as spanning ABRSM grades 1 to 8 (d157), about 7 points a level, Level 1 at 18 and Level 10 at 80; a level's points are its centre and 3 either side"
+    },
+    "Henle": {
+      "name": "G. Henle Verlag difficulty levels 1 to 9",
+      "step": 11,
+      "mapping": "linear onto 10 to 98, as core_08 rule 15"
+    }
+  },
+  "ratchet": 0,
+  "anchors": [
+    {
+      "id": "hot-cross-buns",
+      "title": "Hot Cross Buns",
+      "piece": "content/anchors/hot-cross-buns",
+      "band": {
+        "min": 1,
+        "max": 4
+      },
+      "kind": "one hand, three notes",
+      "sources": [
+        {
+          "grader": "d138",
+          "grade": "step 1",
+          "points": [
+            1,
+            2
+          ],
+          "why": "three notes in the C position, quarters and halves, one hand"
+        }
+      ]
+    },
+    {
+      "id": "ode-to-joy",
+      "title": "Ode to Joy, right hand",
+      "piece": "content/anchors/ode-to-joy",
+      "band": {
+        "min": 1,
+        "max": 4
+      },
+      "kind": "one hand, steps, eight bars",
+      "sources": [
+        {
+          "grader": "d138",
+          "grade": "step 1",
+          "points": [
+            1,
+            2
+          ],
+          "why": "steps only in the C position, quarters and halves, one hand"
+        }
+      ]
+    },
+    {
+      "id": "ode-to-joy-left-hand",
+      "title": "Ode to Joy, left hand",
+      "piece": "content/anchors/ode-to-joy-left-hand",
+      "band": {
+        "min": 1,
+        "max": 4
+      },
+      "kind": "the left hand, bass clef",
+      "sources": [
+        {
+          "grader": "d138",
+          "grade": "step 1",
+          "points": [
+            1,
+            2
+          ],
+          "why": "steps only in the C position, quarters and halves, the left hand"
+        }
+      ]
+    },
+    {
+      "id": "row-your-boat",
+      "title": "Row, Row, Row Your Boat",
+      "piece": "content/anchors/row-your-boat",
+      "band": {
+        "min": 1,
+        "max": 4
+      },
+      "kind": "one hand, steps",
+      "sources": [
+        {
+          "grader": "d138",
+          "grade": "step 1",
+          "points": [
+            1,
+            2
+          ],
+          "why": "steps only in the C position, quarters, halves and a whole note, one hand"
+        }
+      ]
+    },
+    {
+      "id": "au-clair-de-la-lune",
+      "title": "Au Clair de la Lune",
+      "piece": "content/anchors/au-clair-de-la-lune",
+      "band": {
+        "min": 1,
+        "max": 6
+      },
+      "kind": "one hand, a skip",
+      "sources": [
+        {
+          "grader": "d138",
+          "grade": "step 2",
+          "points": [
+            3,
+            4
+          ],
+          "why": "one skip of a third (C to E), quarters, halves and a whole note, one hand"
+        }
+      ]
+    },
+    {
+      "id": "mary-had-a-little-lamb",
+      "title": "Mary Had a Little Lamb",
+      "piece": "content/anchors/mary-had-a-little-lamb",
+      "band": {
+        "min": 1,
+        "max": 6
+      },
+      "kind": "one hand, a skip, eight bars",
+      "sources": [
+        {
+          "grader": "d138",
+          "grade": "step 2",
+          "points": [
+            3,
+            4
+          ],
+          "why": "one skip of a third (E to G), quarters, halves and a whole note, one hand"
+        }
+      ]
+    },
+    {
+      "id": "frere-jacques",
+      "title": "Frere Jacques, first half",
+      "piece": "content/anchors/frere-jacques",
+      "band": {
+        "min": 1,
+        "max": 6
+      },
+      "kind": "one hand, skips, faster",
+      "sources": [
+        {
+          "grader": "d138",
+          "grade": "step 2",
+          "points": [
+            3,
+            4
+          ],
+          "why": "skips of a third (E to C), quarters and halves, one hand"
+        }
+      ]
+    },
+    {
+      "id": "drunken-sailor-chorus",
+      "title": "Hey Ho and Up She Rises",
+      "piece": "content/anchors/drunken-sailor-chorus",
+      "band": {
+        "min": 7,
+        "max": 12
+      },
+      "kind": "one hand, accidentals, shifts",
+      "sources": [
+        {
+          "grader": "d138",
+          "grade": "step 5",
+          "points": [
+            9,
+            10
+          ],
+          "why": "eighth notes (step 3), two accidentals and leaps across an octave that need position shifts (step 5), one hand"
+        }
+      ]
+    },
+    {
+      "id": "ode-to-joy-in-f",
+      "title": "Ode to Joy in F, both hands",
+      "piece": "content/anchors/ode-to-joy-in-f",
+      "band": {
+        "min": 9,
+        "max": 14
+      },
+      "kind": "both hands, a key signature, dotted",
+      "sources": [
+        {
+          "grader": "d138",
+          "grade": "step 6",
+          "points": [
+            11,
+            12
+          ],
+          "why": "the left hand under the tune (step 4), a key of one flat and a dotted quarter (step 6)"
+        }
+      ]
+    },
+    {
+      "id": "burgmuller-op100-02-arabesque",
+      "title": "Burgmuller, Arabesque, Op. 100 No. 2",
+      "piece": "content/anchors/burgmuller-op100-02-arabesque",
+      "band": {
+        "min": 27,
+        "max": 33
+      },
+      "kind": "fast in the left hand, then both, staccato",
+      "sources": [
+        {
+          "grader": "RCM",
+          "grade": "Level 3",
+          "points": [
+            27,
+            33
+          ],
+          "url": "https://rcmusic-production-strapi-media.s3.ca-central-1.amazonaws.com/piano_syllabus_2022_edition_9c6a49bb96.pdf",
+          "page": 31,
+          "why": "Level 3 Etudes list"
+        }
+      ]
+    },
+    {
+      "id": "bach-invention-08-bwv779",
+      "title": "J. S. Bach, Invention No. 8 in F major, BWV 779",
+      "piece": "content/anchors/bach-invention-08-bwv779",
+      "band": {
+        "min": 55,
+        "max": 61
+      },
+      "kind": "two voices of equal weight, imitation, fast",
+      "sources": [
+        {
+          "grader": "RCM",
+          "grade": "Level 7",
+          "points": [
+            55,
+            61
+          ],
+          "url": "https://rcmusic-production-strapi-media.s3.ca-central-1.amazonaws.com/piano_syllabus_2022_edition_9c6a49bb96.pdf",
+          "page": 60,
+          "why": "Level 7 Repertoire, List A"
+        }
+      ]
+    }
+  ]
+}
