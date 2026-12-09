@@ -3,7 +3,7 @@ id: "core_22"
 title: "Concept ladders: small levels per musical concept, one ladder for every pillar"
 scope: "Pure core and content: one ladder file per concept (reading notes, note values and rests, steps and leaps, keys, chords, hands, ...), each level adding one new thing with its sources and a contested mark where the sources disagree; the checks a schema cannot make; what a level allows; the finding rules that give the level a passage needs, the profile of a passage and where it stretches a student; a printed sheet per ladder for a teacher to read; the level-rise rule from what was played"
 effort: "large"
-status: "slices 1.1 to 1.4 built: the content contract and its checks, three ladders drafted from books (reading notes, 54 levels; note values and rests, 17; steps and leaps, 15), the finding rules, the demand of a passage on each ladder and its profile beside the load, printed by piece:lint, a sheet per ladder with an example per level, and where a passage stretches a student; the reading sheet waits on the maintainer; the level-rise rule, the student's level per ladder and the note trainer on the reading ladder are planned"
+status: "slices 1.1 to 1.4 built: the content contract and its checks, three ladders drafted from books (reading notes, 54 levels; note values and rests, 17; steps and leaps, 15), the finding rules, the demand of a passage on each ladder and its profile beside the load, printed by piece:lint, a sheet per ladder with an example per level, and where a passage stretches a student; the maintainer saw the reading sheet and chose to go on without a teacher's reading for now; the level-rise rule, the student's level per ladder and the note trainer on the reading ladder are planned"
 completeness: 55
 depends_on: ["core_08", "core_14", "ft_0_17"]
 ---
@@ -45,13 +45,12 @@ AX-0: a level is true by construction, so a reward for reading above one's level
 - **core_22.AC9** `profileOf` gives a passage's demand beside core_08's load, score and points, `fitted` false; of bar ranges it gives the demand of those bars only, at the bars as written, and a jump across a seam counts.
 - **core_22.AC10** `lintPieces` gives each piece its demand on the ladders it finds beside the pieces folder (none when there are none), and `piece:lint` prints it in one line with what is beyond them.
 - **core_22.AC11** A ladder's sheet holds every level with what it adds, its sources by name, its contested mark and its example (no title or tempo line), loads the pinned abcjs with its fingerprint, and no text of a ladder can end its script; an example writes an accidental only where its bar needs one and puts the new notes between known white keys.
-- **core_22.AC12** [human] The maintainer looks over the reading ladder's sheet and decides whether a teacher is asked to read the sheets (program-difficulty section 7).
+- **core_22.AC12** [human] The maintainer looks over the reading ladder's sheet and decides whether a teacher is asked to read the sheets (program-difficulty section 7). Decided: not now; the ladders stay `drafted` and phase 2's book orders check them.
 - **core_22.AC13** `stretch` lists the ladders a demand is above a student's levels on, by how many, the widest first; nothing for a passage at or below the student, never a ladder of demand 0, and from 0 on a ladder the student has no level on.
 
 ## TODO
 
 - TODO(R2): the demand in the piece preview's difficulty panel (`src/dev/difficultyPanel.ts`), with the thing and bar that set each level.
 - TODO(R3): settle the shapes of the sheet examples (`AX-3 provisional` in `tools/analysis/ladderExamples.ts`) when a teacher reads the sheets.
-- NEEDS-HUMAN: read the reading ladder's sheet (published to the maintainer as a private page; make it again with `npx tsx tools/analysis/ladder-sheet-cli.ts reading`) and decide whether a teacher reads the sheets (AC12).
 - TODO(R3): the level-rise rule of pillars.md section 5.2 rule 3 and the student's level per ladder in the knowledge document (core_14); the note trainer reads the reading ladder in place of its steps.
 - TODO(R3): sources from printed teaching for the reading ladder beyond the game's own docs (piano methods, an exam board's tables), before a teacher reads its sheet.
