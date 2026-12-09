@@ -612,3 +612,19 @@ Check: untestable: nothing of it is built yet; the ladder's core feature brings 
 The player level is the sum of the student's concept levels (d355), and XP keeps its own rank on the shield (ft_1_09). Trainers pay through a buffer that keeps fractions, so small rewards add up and whole XP moves on; an ear question found after wrong keys pays 1 XP halved for each. Every play of written music pays by the difficulty of the bars played, at the tempo actually played, times the steadiness of the beat, and pieces pay the student again; a reward weighs what the student is expected to know, a bonus for playing above their level in a concept and less for items far below it. The slices, the aim numbers and the farming map are in [ft_0_10](../features/ft_0_10-progression.md).
 
 Check: `src/core/progression/trainerXp.test.ts` "ft_0_10.AC8 four quarters make one whole XP, and nothing is lost on the way"; `src/core/trainer/earTrainer.test.ts` "ft_1_10.AC14 four questions each found on the third try earn 1 XP between them"
+
+## d358
+
+**Phrases, drills and made pieces are instances of one repository of templates, constrained by concepts and read back from written music by reflection.** Features: core_08, core_18, ft_0_12.
+
+A concept is a named yes-or-no property of a passage, used three ways: to constrain a template, to find the demand of written music, and to judge what a student plays freely. A template is a pattern with parameters held as content (a rhythm cell, a figure, a cadence, a texture, a form), taking plain values and other templates; an instance keeps its templates, arguments and seed, so it can be made again with one argument changed. Reflection matches written music to templates and arguments, and what matches nothing is used as written. Nothing is written one by one for a level, because dozens of characters with tens of levels cannot be kept consistent by hand; the design is `docs/architect/program-difficulty.md` section 4.6.
+
+Check: untestable: until the repository is built; then a template whose stated demand differs from the demand found on its instance fails a test
+
+## d359
+
+**The difficulty scale is pinned by anchor pieces: at every major step a few well-known pieces with an outside grade must land where that grade puts them, and what lands far from its label is examined as an outlier.** Features: core_08.
+
+Anchors sit at every tenth point of d157 and at every step of d138 inside the Beginner grade; each is a public-domain piece with an expected band and its sources, and above Beginner it needs two published graders that agree. In the Beginner grade an anchor outside its band fails a test; above it the count inside is held by a ratchet. The rule and the outlier report are `docs/architect/program-difficulty.md` section 5.4; anchors tie the page orders of the old books to one scale.
+
+Check: untestable: until the first anchors are in content (core_08, the anchor tag in its TODO section)
