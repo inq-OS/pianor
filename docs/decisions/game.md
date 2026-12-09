@@ -588,3 +588,11 @@ Check: untestable: no concept character is built yet; the character rules test t
 A painted place is the scarcest thing the game has, so more to do never needs a new scene: the same few places are visited by more characters, families and levels, and their questions come from the student's own growing repertoire and from rule-made variations of it. A new place is painted only when the maintainer asks for one.
 
 Check: untestable: a rule for what is designed, not for what the code does
+
+## d354
+
+**The game is four pillars of play on one shared ground: the sandbox, the teacher, concept characters and the adventure, and none needs another to be playable.** Features: ft_1_07, ft_1_18, ft_1_21, ft_1_26.
+
+The sandbox is the room where anything musical may be tried and nothing locks; the teacher brings the school's plan and pieces; concept characters come to the student and grow the game without new places (d352, d353); the adventure takes the student to places, its puzzles solved by reading and playing (d302). Each link between pillars has a fallback, so each can be built and tried alone. The room is private: only the teacher's review of progress and errand deliveries enter it; other characters stand in the scenes. The map, what each pillar owns and shares, is [pillars.md](../architect/pillars.md).
+
+Check: untestable: a rule for what is designed, not for what the code does
