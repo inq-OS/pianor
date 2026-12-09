@@ -1,0 +1,14 @@
+Audiveris 5.11.0 (Windows installer), batch: -batch -export -output <dir> -sheets N -- <pdf>, one run per page
+Files are the MusicXML inside each .mxl, unzipped (the repo hook refuses binary files); one file per page.
+Common to every run: no Tesseract OCR languages installed (text and lyrics not read)
+czerny-p03: 38s; beam height guessed;
+czerny-p04: 30s; beam height guessed;
+czerny-p05: 34s; beam height guessed;
+beyer-p11: 42s; beam height guessed;
+beyer-p13: 29s; no other warnings
+beyer-p15: 32s; no other warnings
+beyer-p17: 27s; no other warnings
+beyer-p19: 33s; beam height guessed;
+beyer-p21: 30s; beam height guessed; no time signature target for some measures;
+beyer-p23: 30s; no other warnings
+Scrubbed after export: local folder path in <source> and source-file cut to the PDF name; encoding-date removed. Nothing else changed.
