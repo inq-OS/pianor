@@ -191,4 +191,14 @@ describe('a character tug won again the same day pays less (ft_0_10.AC11)', () =
     expect(paid).toEqual([60, 60, 60, 15]);
     expect(addTugRecord(p, won, config, new Date('1998-10-28T12:00:00.000Z')).tug.xp).toBe(60);
   });
+
+  it('ft_0_10.AC11 the day is the player\'s own, as for every other item; a lost tug uses up nothing', () => {
+    let p = profile();
+    // late evening in a time zone east of UTC: the UTC day is the day before
+    for (let i = 0; i < 4; i++) p = addTugRecord(p, won, config, new Date('1998-10-26T23:30:00.000Z'), '1998-10-27').profile;
+    expect(addTugRecord(p, won, config, new Date('1998-10-27T00:30:00.000Z'), '1998-10-27').tug.xp).toBeLessThan(60);
+    const lost = addTugRecord(profile(), { ...won, won: false, xp: 10 }, config, NOW);
+    expect(lost.tug.xp).toBe(10);
+    expect(lost.profile.trainerItems?.['tug:puuvaim:p']).toBeUndefined();
+  });
 });

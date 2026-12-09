@@ -543,15 +543,15 @@ export interface TugOutcome {
  * Add a finished tug to the profile (ft_1_21.AC9): its XP counts towards levels like a piece's (the tug's rules decided the
  * XP). Never changes earlier records and never lowers XP. Level-ups are reported.
  */
-export function addTugRecord(profile: ProfileData, input: TugInput, config: ProgressionConfig, now: Date): TugOutcome {
+export function addTugRecord(profile: ProfileData, input: TugInput, config: ProgressionConfig, now: Date, today: DayString = now.toISOString().slice(0, 10)): TugOutcome {
   const before = deriveProgress(profile, config);
-  // a tug won or lost again the same day pays less, as a trainer item (ft_0_10.AC11): `tug:<character>:<piece>`
-  const today = now.toISOString().slice(0, 10);
+  // a tug won again the same day (the player's day, `today`) pays less, as a trainer item (ft_0_10.AC11):
+  // `tug:<character>:<piece>`; a lost tug keeps its small pay and uses up nothing
   const key = `tug:${input.characterId}:${input.pieceId}`;
   const items = profile.trainerItems ?? {};
-  const xp = Math.max(0, Math.round(input.xp * familiarity(items[key], today)));
+  const xp = Math.max(0, Math.round(input.xp * (input.won ? familiarity(items[key], today) : 1)));
   const tug: TugRecord = { n: profile.tugs.length + 1, at: now.toISOString(), ...input, xp };
-  const next: ProfileData = { ...profile, tugs: [...profile.tugs, tug], trainerItems: recordTrainerItem(items, key, today) };
+  const next: ProfileData = { ...profile, tugs: [...profile.tugs, tug], ...(input.won ? { trainerItems: recordTrainerItem(items, key, today) } : {}) };
   const after = deriveProgress(next, config);
   const events: ProgressEvent[] = [
     { type: 'TugFinished', v: EVENT_VERSION, characterId: tug.characterId, pieceId: tug.pieceId, won: tug.won, xp: tug.xp, totalXp: after.totalXp },

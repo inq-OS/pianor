@@ -909,7 +909,7 @@ export class ProfileService {
    */
   async completeTug(input: TugInput): Promise<CompletionOutcome> {
     const now = this.options.now?.() ?? new Date();
-    const outcome = addTugRecord(this.active, input, this.options.config, now);
+    const outcome = addTugRecord(this.active, input, this.options.config, now, dayString(now));
     return this.commit(outcome);
   }
 
