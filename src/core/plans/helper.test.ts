@@ -3,7 +3,7 @@ import type { Curriculum } from '../curriculum/curriculum';
 import { curriculumDocument } from '../save/documents';
 import { loadPlan } from './plan';
 import { road } from './road';
-import { HELPERS_PLAN_ID, type HelperAsk, canSendHelper, helperPlay, helperProposals, helperSeal, helperState, helpersDone, helpersOf, homeFact, sendHelper, sendHelperAgain } from './helper';
+import { HELPERS_PLAN_ID, type HelperAsk, helperMark, helperTicks, canSendHelper, helperPlay, helperProposals, helperSeal, helperState, helpersDone, helpersOf, homeFact, sendHelper, sendHelperAgain } from './helper';
 
 const empty: Curriculum = { base: 85, pieces: [], calendar: [] };
 const ask: HelperAsk = { piece: 'twinkle', from: 1, to: 2 };
@@ -92,5 +92,11 @@ describe('the teacher\'s helpers', () => {
     expect(road(plan, { done: helpersDone(c, 'p1') }).nodes.find((n) => n.id === id)!.state).not.toBe('done');
     for (let i = 0; i < 3; i += 1) c = helperPlay(c, id, true, 3);
     expect(road(plan, { done: helpersDone(c, 'p1') }).nodes.find((n) => n.id === id)!.state).toBe('done');
+  });
+
+  it('ft_1_55.AC7 the ask is symbols only: the bars, the hand, a tick for each play made and a slot for each to make', () => {
+    expect(helperMark({ from: 1, to: 2, plays: 3, clean: 1 })).toBe('♪1-2  ✓ _ _');
+    expect(helperMark({ from: 5, to: 8, hand: 'left', plays: 2, clean: 2 })).toBe('♪5-8 L  ✓ ✓');
+    expect(helperTicks(9, 3)).toBe('✓ ✓ ✓');
   });
 });

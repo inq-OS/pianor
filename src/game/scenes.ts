@@ -23,6 +23,7 @@ import type { TeacherPlansData } from './TeacherPlansScene';
 import type { TeacherMarksData } from './TeacherMarksScene';
 import type { TeacherCardsData } from './TeacherCardsScene';
 import type { TestSceneData } from './TestScene';
+import type { TeacherHelperData } from './TeacherHelperScene';
 import type { TeacherSnippetData } from './TeacherSnippetScene';
 import type { TeacherCastData } from './TeacherCastScene';
 import type { TeacherKeyLightsData } from './TeacherKeyLightsScene';
@@ -80,6 +81,7 @@ export interface SceneData {
   'teacherCards': TeacherCardsData;
   'test': TestSceneData;
   'teacherSnippet': TeacherSnippetData;
+  'teacherHelper': TeacherHelperData;
   'teacherCast': TeacherCastData;
   'teacherKeyLights': TeacherKeyLightsData;
   'teacherPassword': undefined;

@@ -263,6 +263,8 @@ export class TeacherScene extends PixelScene {
       { label: t('teacher.notes'), icon: TOOL_ICONS.drill, onClick: () => startScene(this, 'teacherNotes', { player: this.player }) },
       // a snippet mission for this player, sent as a list of its own (ft_Y_21, d318)
       { label: t('teacher.snippet'), icon: TOOL_ICONS.section, onClick: () => startScene(this, 'teacherSnippet', { player: this.player }) },
+      // a helper for a few bars of a piece, with the game's three proposals (ft_1_55)
+      { label: t('teacher.helper'), icon: TOOL_ICONS.head, disabled: this.curriculum === null, onClick: () => startScene(this, 'teacherHelper', { player: this.player }) },
       // the characters for this player: on, days, how often, piece, neediness; the wanderers sent (ft_1_37)
       { label: t('teacher.cast'), icon: TOOL_ICONS.head, disabled: this.curriculum === null, onClick: () => startScene(this, 'teacherCast', { player: this.player }) },
       // the key-light policy for this player's teaching runs (ft_Y_06 rule 6), only where the device lights keys (rule 8)

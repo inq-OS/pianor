@@ -1,5 +1,20 @@
 import { expect, test } from './fixtures';
-import { clickButton, expectNoErrors, openGame, sceneButton, sceneTexts, waitForScene } from './helpers';
+import { type Page } from '@playwright/test';
+import { clickButton, expectNoErrors, goToMainMenu, openGame, profileButton, sceneButton, sceneTexts, waitForScene } from './helpers';
+
+/** Taps bar `bar` (0-based) of the staff the helper page shows, as a press on it would. */
+async function tapBar(page: Page, bar: number): Promise<void> {
+  await page.evaluate((bar) => {
+    const scene = window.__game.scene.getScene('teacherHelper') as unknown as {
+      staff: { layout: { bars: { index: number; x: number; width: number; system: number }[]; systems: { topLineY: number; bottomLineY: number }[] }; top: number };
+      onTap(pointer: { x: number; y: number }): void;
+    };
+    const { layout, top } = scene.staff;
+    const b = layout.bars[bar]!;
+    const system = layout.systems[b.system]!;
+    scene.onTap({ x: b.x + b.width / 2, y: top + (system.topLineY + system.bottomLineY) / 2 });
+  }, bar);
+}
 
 test.describe("the teacher's helpers (ft_1_55)", () => {
   test('ft_1_55.AC6 ft_1_55.AC7 a helper sent for today stands in the doorway, asks in symbols, and Play it opens the practice on its bars', async ({ page }) => {
@@ -25,14 +40,52 @@ test.describe("the teacher's helpers (ft_1_55)", () => {
     // the room is read once the world is, and draws the helper then
     await page.waitForFunction(() => (window.__game.scene.getScene('profile').buttons as { options: { label: string } }[]).some((b) => b.options.label === 'Helper'));
     await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Helper'));
-    // the ask is symbols only: the bars, then a tick for the play made and a ring for each still to make (d312)
-    await expect.poll(() => sceneTexts(page, 'profile')).toContain('♪1-2  ✓○○');
+    // the ask is symbols only: the bars, then a tick for the play made and a slot for each still to make (d312)
+    await expect.poll(() => sceneTexts(page, 'profile')).toContain('♪1-2  ✓ _ _');
     await page.screenshot({ path: 'test-results/helper-asks.png' });
     await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Play it'));
     await waitForScene(page, 'practice');
     const started = await page.evaluate(() => (window.__game.scene.getScene('practice') as unknown as { startData: { helper?: { id: string; plays: number; clean: number }; section?: { first: number; last: number } } }).startData);
     expect(started.helper).toMatchObject({ id: 'helper-1', plays: 3, clean: 1 });
     expect(started.section).toMatchObject({ first: 0, last: 1 });
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_55.AC8 the teacher picks a piece, marks bars, sets the numbers, previews and sends a helper that lands in the curriculum', async ({ page }) => {
+    const errors = await openGame(page);
+    await goToMainMenu(page);
+    await clickButton(page, 'profiles', await profileButton(page, 'Teacher'));
+    await waitForScene(page, 'teacherGate');
+    await page.keyboard.type('pianor');
+    await page.keyboard.press('Enter');
+    await waitForScene(page, 'teacher');
+    await clickButton(page, 'teacher', await sceneButton(page, 'teacher', 'Helper'));
+    await waitForScene(page, 'teacherHelper');
+    await expect.poll(() => sceneTexts(page, 'teacherHelper')).toContain('Helper: take a proposal or pick a piece');
+    const au = await page.evaluate(() => (window.__game.scene.getScene('teacherHelper').buttons as { options: { label: string } }[]).findIndex((b) => b.options.label.startsWith('Au Clair')));
+    await clickButton(page, 'teacherHelper', au);
+    await expect.poll(async () => (await sceneTexts(page, 'teacherHelper')).join(' ')).toContain('Tap the first bar, then the last');
+    // nothing goes on before 2 to 4 bars are marked (no silent step, d286)
+    const next = await sceneButton(page, 'teacherHelper', 'Next');
+    expect(await page.evaluate((i) => (window.__game.scene.getScene('teacherHelper').buttons as { options: { disabled?: boolean } }[])[i]!.options.disabled, next)).toBe(true);
+    await tapBar(page, 2);
+    await tapBar(page, 3);
+    await page.screenshot({ path: 'test-results/helper-1-bars.png' });
+    await clickButton(page, 'teacherHelper', await sceneButton(page, 'teacherHelper', 'Next'));
+    await expect.poll(() => sceneTexts(page, 'teacherHelper')).toContain('3-4');
+    await page.screenshot({ path: 'test-results/helper-2-card.png' });
+    await clickButton(page, 'teacherHelper', await sceneButton(page, 'teacherHelper', 'Preview'));
+    await expect.poll(async () => (await sceneTexts(page, 'teacherHelper')).join(' ')).toContain('♪3-4');
+    await page.screenshot({ path: 'test-results/helper-3-preview.png' });
+    await clickButton(page, 'teacherHelper', await sceneButton(page, 'teacherHelper', 'Send'));
+    await expect.poll(async () => (await sceneTexts(page, 'teacherHelper')).join(' ')).toContain('Sent:');
+    const kept = await page.evaluate(async () => {
+      const { profiles } = window.__game.registry.get('context');
+      const c = await profiles.curriculumOf(profiles.profile.id) as { helpers?: Record<string, unknown>; plans?: { own?: { nodes: { kind: string; bars: number[]; plays: number }[] } }[] };
+      return { helpers: Object.keys(c.helpers ?? {}).length, node: c.plans?.[0]?.own?.nodes[0] };
+    });
+    expect(kept.helpers).toBe(1);
+    expect(kept.node).toMatchObject({ kind: 'helper', bars: [3, 4], plays: 3 });
     expectNoErrors(errors);
   });
 });

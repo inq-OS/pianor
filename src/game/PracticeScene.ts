@@ -24,7 +24,7 @@ import { passNumbers, type PassNumbers } from '../core/text/rundown';
 import { barsMark, lapMark, MARK, sectionLogChips, tempoMark } from '../core/text/marks';
 import { snippetLap } from '../core/errands/errands';
 import { goalReached, snippetAfterLap, snippetChart, snippetGoalMark, snippetPractice, snippetResting, type Snippet, type SnippetBars, type SnippetProgress } from '../core/errands/snippet';
-import { helperPlay } from '../core/plans/helper';
+import { helperPlay, helperTicks } from '../core/plans/helper';
 import { LOCK } from './ui/pixel/sprites';
 import { MODE_LABEL, modeTooltip } from './practice/modeText';
 import { STATS_PANE_COUNT_HEIGHT, statsPane, type StatsPane } from '../core/layout/statsPane';
@@ -2575,7 +2575,7 @@ export class PracticeScene extends PixelScene {
       // a snippet's goal reached turns its count gold, written apart after the mark (ft_Y_21 rule 6)
       // a helper's ticks to earn: ✓ for each clean play made, then the plays still to make (d312)
       const asked = this.startData.helper;
-      const goal = mission ? snippetGoalMark(mission.snippet, mission.progress) : asked ? `${MARK.right.repeat(asked.clean)}${'○'.repeat(Math.max(0, asked.plays - asked.clean))}` : '';
+      const goal = mission ? snippetGoalMark(mission.snippet, mission.progress) : asked ? helperTicks(asked.clean, asked.plays) : '';
       const gold = mission !== undefined && goalReached(mission.snippet, mission.progress);
       const start = `${t('practice.markStart')} ${tempoMark(this.bpmNow, this.rampedUp, this.beatQuarters)} ${lapMark((this.startData.lap ?? 0) + 1)}${goal && !gold ? ` ${goal}` : ''}`;
       return { tint: [], letters: [{ bar: 0, text: start, ...(gold ? { goal } : {}) }, { bar: last, text: t('practice.markEnd') }] };

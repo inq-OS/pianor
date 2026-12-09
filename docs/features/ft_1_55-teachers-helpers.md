@@ -3,8 +3,8 @@ id: "ft_1_55"
 title: "The teacher's helpers: small visitors who ask for a few bars"
 scope: "The teacher sends her little helpers, who each ask the student for a few bars of a piece on the plan, in one hand or both, a number of clean plays, by a day; a helper is one more kind of step in the teacher's plan, comes to the student as a picture with no sentences, and goes home with a seal on the road when the plays are done; the teacher sends one in two taps from her screen or the phone page, from three proposals the game makes and never sends itself"
 effort: "large"
-status: "slices 1 and 2 built (the core; the helper at the room's doorway with its ask in symbols, and the practice on its bars with each clean play kept); the teacher's card, the phone page, the duet and the seal are planned"
-completeness: 50
+status: "slices 1, 2 and the teacher's half of 3 built (the core; the helper at the room's doorway with its ask in symbols and the practice on its bars; the teacher's Helper page with the game's three proposals, preview and Send); the phone page, the duet and the seal are planned"
+completeness: 70
 depends_on: ["ft_1_37", "ft_1_26", "ft_Y_18", "ft_Y_21", "core_16"]
 ---
 # ft_1_55: The teacher's helpers
@@ -31,7 +31,7 @@ AX-0: a helper asks for the few bars the student misses most, so the time goes w
 |---|---|---|
 | 1 | Core: the `helper` node kind, the count of clean plays, the limits, going home and sending again, the proposals (pure, tests first): built in `src/core/plans/helper.ts` (`helper.test.ts`) | medium |
 | 2 | The student's side: the helper at the doorway and in scenes, its picture ask, the practice on its bars, the count written back: built for the room's doorway (`ProfileDashboardScene`, `PracticeData.helper`, `tests/e2e/teachers-helpers.spec.ts`); scenes of Keri are TODO(R2) | medium |
-| 3 | Sending: the card on the teacher's screen and the phone page, the three proposals, the preview | medium |
+| 3 | Sending: the card on the teacher's screen and the phone page, the three proposals, the preview: the teacher's screen is built (`TeacherHelperScene`, `teacher/helperForm.ts`, from Helper on her toolbar: the proposals from the practice log, `missedPieces`); the phone page is TODO(R2) | medium |
 | 4 | Done: the duet, the seal on the road | simple |
 
 ## Acceptance criteria
@@ -51,6 +51,6 @@ All AX-3 provisional until tried.
 
 ## Parts
 
-- TODO(R2): slices 2 to 4. The picture ask, the card and the seal are controls and pictures: a sketch for the maintainer and an ergonomics review (d293) come before any is coded. TODO(R2): the ask shows the bars as numbers (`♪1-2 R ✓○○`), not yet as a small staff excerpt; a helper in the scenes of Keri, as a wanderer stands. The road's symbol for a helper (`roadShapes.ts`) is a placeholder figure; `openRoadNode` opens nothing for it yet.
+- TODO(R2): slices 3 (phone page) and 4. AX-3 provisional: the teacher's Helper page is opened from her toolbar, then a proposal or a piece, not from a button on each piece's row, so the piece page stays as it is. The picture ask, the card and the seal are controls and pictures: a sketch for the maintainer and an ergonomics review (d293) come before any is coded. TODO(R2): the ask shows the bars as numbers (`♪1-2 R ✓○○`), not yet as a small staff excerpt; a helper in the scenes of Keri, as a wanderer stands. The road's symbol for a helper (`roadShapes.ts`) is a placeholder figure; `openRoadNode` opens nothing for it yet.
 - TODO(painter, R3): the helper's figure on the template (the teacher's scarf and folder) and the seal.
 - NEEDS-HUMAN: AC10, with a student.
