@@ -21,6 +21,7 @@ A trainer under "Practice theory": one note on the staff, the student names it b
 - Steps 1 and 2 ask white keys only (`whiteKeys` in `content/trainer/steps.json`): a beginner meets the letter names first; black keys come in steps 3 and 4.
 - The round's result line is `roundResultLine` in `src/core/trainer/trainerResult.ts`, for every trainer that ends a round.
 - Tests: `tests/e2e/note-trainer.spec.ts` (menu area).
+- TODO(R3): the four steps become the first levels of the note-reading ladder, one new note a level (d355, [pillars.md](../architect/pillars.md) section 5).
 - TODO(R2): the e2e test "the letter naming switches between B and H and is saved (AC4)" fails in the cloud on main since at least the lean pivot (the screen still shows B after the click). Find whether the click misses the B/H button or the screen is read before its redraw. Needs a human look: the room picture and the Windows screenshot baseline of the room.
 
 ## Acceptance criteria

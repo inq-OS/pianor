@@ -596,3 +596,11 @@ Check: untestable: a rule for what is designed, not for what the code does
 The sandbox is the room where anything musical may be tried and nothing locks; the teacher brings the school's plan and pieces; concept characters come to the student and grow the game without new places (d352, d353); the adventure takes the student to places, its puzzles solved by reading and playing (d302). Each link between pillars has a fallback, so each can be built and tried alone. The room is private: only the teacher's review of progress and errand deliveries enter it; other characters stand in the scenes. The map, what each pillar owns and shares, is [pillars.md](../architect/pillars.md).
 
 Check: untestable: a rule for what is designed, not for what the code does
+
+## d355
+
+**Each musical concept has its own ladder of ten to fifty or more small levels, each adding one new thing, shared by the trainers, the concept characters, the teacher's plans and the close-ups.** Features: ft_0_17, ft_1_10, ft_1_21, core_14, core_16.
+
+Note reading, for one, starts with C and D, then adds E, then F, one note a level; small steps make each rise come often, so the game feels like steady progress (AX-2), while each level still asks for clean play. A level rises by what was played on it, never by XP, is never lowered, and locks nothing (d113); a level up pays no XP, since XP already rewards each note played right. The trainers' steps become the first levels of their ladders, and a concept character asks at the student's level in its concept. The rules and their provisional numbers are in [pillars.md](../architect/pillars.md) section 5.
+
+Check: untestable: nothing of it is built yet; the ladder's core feature brings its tests

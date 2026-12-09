@@ -1,6 +1,6 @@
 # The four pillars of play
 
-The game is four kinds of play on one shared ground ([d354](../decisions/game.md#d354)). This page says what each pillar is for, what it owns, what it shares with the others, how they lean on each other, and which code and docs belong to it. A new feature names its pillar; a feature that fits none is questioned (AX-0). Section 5 is a proposal for levels per concept that waits on the maintainer.
+The game is four kinds of play on one shared ground ([d354](../decisions/game.md#d354)). This page says what each pillar is for, what it owns, what it shares with the others, how they lean on each other, and which code and docs belong to it. A new feature names its pillar; a feature that fits none is questioned (AX-0). Section 5 sets the levels per concept (d355).
 
 ## 1. At a glance
 
@@ -93,9 +93,11 @@ Every pillar stands on the shared ground, and **no pillar needs another to be pl
    ═══════════ the shared ground: engine, saves, evidence, XP, Kiur, backpack ═══════════
 ```
 
-## 5. Proposed: levels per concept (NEEDS-HUMAN)
+## 5. Levels per concept
 
-NEEDS-HUMAN: the maintainer's word on this section; until then the plans keep their numbers (three to eight levels in [program-concepts.md](program-concepts.md)).
+The maintainer chose a ladder of small levels per concept, shared by every pillar ([d355](../decisions/game.md#d355)). Nothing of it is built; the numbers below are `AX-3 provisional` until the first ladder is played.
+
+- TODO(R3): a core feature file for the concept ladders (one content contract, the level-rise rule, the reading ladder first, replacing the note-name trainer's steps) before any code.
 
 ### 5.1 The numbers today
 
@@ -108,7 +110,7 @@ NEEDS-HUMAN: the maintainer's word on this section; until then the plans keep th
 | Topic rung (core_14) | how well a topic is known | 5 rungs |
 | Concept character level (planned) | how hard a character asks | 3 to 8 |
 
-### 5.2 The proposal
+### 5.2 The rules
 
 1. **A ladder per concept.** Each concept has its own levels, ten to fifty or more, and each level adds exactly one new thing: a note, a key, an interval, a rhythm cell, a hand. Steps this small make a rise come often, so the game feels like steady small wins.
 2. **One ladder, every pillar.** The concept's trainer asks at the student's level, its concept character asks phrases at it, the teacher's plan may set a target level, and a close-up's job starts at it. Today's trainer steps become the first levels of their concept (note names, ear).
@@ -142,7 +144,7 @@ NEEDS-HUMAN: the maintainer's word on this section; until then the plans keep th
 - A character's level is the student's level in its concept, so a character rises with the student, one small step at a time; a won exchange is evidence toward the next level.
 - In a party, each character asks at its own concept's level, and their changes join in one phrase (d352).
 - A concept package's "levels" become its ladder file, and its check that each level yields enough playable pairs runs per level.
-- Sample boards: twenty per change and level would be a thousand boards for fifty levels, so a board covers a band (two phrases per level, twenty a band). This changes open question 7 of program-concepts.
+- Sample boards: twenty per change and level would be a thousand boards for fifty levels, so a board covers a band (two phrases per level, twenty a band), which open question 7 of program-concepts now asks.
 
 ### 5.5 How it fits the curriculum
 
@@ -150,7 +152,6 @@ NEEDS-HUMAN: the maintainer's word on this section; until then the plans keep th
 - The topic rungs of core_14 stay: a concept level's answers are evidence on its topics, so the rung says how well a topic is known and the concept level says how far along the concept the student is. The teacher's Skills page shows both.
 - TODO(R3): the piece grade (1 to 7) and the concept levels both say level; once this is decided, the grade gets its own word in docs and screens.
 
-### 5.6 Questions for the maintainer
+### 5.6 Open
 
-1. Adopt levels per concept, ten to fifty or more, one new thing a level, replacing the trainer steps and the three to eight levels of the concept characters? Recommended: yes.
-2. Should the player level (the rank shield) stay as total XP, or become the sum of all concept levels? Recommended: stay as XP, since stimulation once given is never taken away (AX-2) and the concept levels are new numbers beside it.
+NEEDS-HUMAN: should the player level (the rank shield) stay as total XP, or become the sum of all concept levels? Recommended: stay as XP, since stimulation once given is never taken away (AX-2) and the concept levels are new numbers beside it.
