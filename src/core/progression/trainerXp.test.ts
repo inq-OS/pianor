@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import progressionJson from '../../../content/curriculum/progression.json';
 import { parseProgressionConfig } from './config';
-import { addTrainerSession, addTrainerXp, throughBuffer, deriveProgress, emptyProfile, payLessonNote, payTrainerRun, profileSchema, TRAINER_SESSIONS_KEPT } from './profile';
+import { lineXp } from './playXp';
+import { addTrainerSession, addTrainerXp, throughBuffer, deriveProgress, emptyProfile, payLine, payTrainerRun, profileSchema, TRAINER_SESSIONS_KEPT } from './profile';
 
 const config = parseProgressionConfig(progressionJson);
 const profile = () => emptyProfile('p1', 'Test', '1998-10-27T09:00:00.000Z');
@@ -75,32 +76,30 @@ describe('trainer XP goes through a buffer that keeps fractions (ft_0_10.AC8)', 
   });
 });
 
-describe('a right lesson note is paid by how new or due its item is (ft_0_10 reward signals)', () => {
+describe('a finished lesson line is paid once by its line and how new or due its item is (ft_0_10.AC10)', () => {
   const DAY = '1998-10-27';
+  const leaps = { notes: [60, 67, 64, 72, 55, 65, 59, 71], ms: [0, 1000, 2000, 3000, 4000, 5000, 6000, 7000], misses: 0 };
+  const steps = { notes: [60, 62, 64, 62], ms: [0, 1000, 2000, 3000], misses: 0 };
 
-  it('records the item and adds its XP: a new note pays 2, then a quarter of 1 waits in the buffer', () => {
-    const first = payLessonNote(profile(), 'lesson:x:60', DAY, config);
-    expect(first.xp).toBe(2);
-    expect(first.profile.trainerItems?.['lesson:x:60']).toEqual({ n: 1, day: DAY, today: 1 });
-    expect(deriveProgress(first.profile, config).totalXp).toBe(2);
+  it('ft_0_10.AC10 records the item and adds the line\'s XP; a line read again and again the same day pays less each time', () => {
+    const first = payLine(profile(), 'lesson:x:leaps', leaps, DAY, config);
+    expect(first.xp).toBe(Math.floor(lineXp(leaps)));
+    expect(first.profile.trainerItems?.['lesson:x:leaps']).toEqual({ n: 1, day: DAY, today: 1 });
     let p = first.profile;
     const paid: number[] = [first.xp];
-    for (let i = 0; i < 3; i++) {
-      const out = payLessonNote(p, 'lesson:x:60', DAY, config);
+    for (let i = 0; i < 5; i++) {
+      const out = payLine(p, 'lesson:x:leaps', leaps, DAY, config);
       paid.push(out.xp);
       p = out.profile;
     }
-    expect(paid).toEqual([2, 2, 2, 0]);
-    expect(p.xpCarry).toBeCloseTo(0.25);
+    expect(paid[5]!).toBeLessThan(paid[0]! / 4);
+    expect(deriveProgress(p, config).totalXp).toBe(paid.reduce((a, b) => a + b, 0));
   });
 
-  it('thirty right answers of one note pay under 15, and a whole lesson of new notes pays far less than a won tug', () => {
+  it('ft_0_10.AC10 thirty reads of an easy line pay little, never per note', () => {
     let p = profile();
-    for (let i = 0; i < 30; i++) p = payLessonNote(p, 'lesson:x:60', DAY, config).profile;
-    expect(deriveProgress(p, config).totalXp).toBeLessThan(15);
-    let q = profile();
-    for (let i = 0; i < 8; i++) q = payLessonNote(q, `lesson:y:${i}`, DAY, config).profile;
-    expect(deriveProgress(q, config).totalXp).toBe(16);
+    for (let i = 0; i < 30; i++) p = payLine(p, 'lesson:x:steps', steps, DAY, config).profile;
+    expect(deriveProgress(p, config).totalXp).toBeLessThan(15); // one XP a note paid 120
   });
 });
 

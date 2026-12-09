@@ -1,6 +1,6 @@
 // Covers ft_1_39.AC3, ft_1_39.AC4, ft_1_39.AC5.
 import { describe, expect, it } from 'vitest';
-import { LESSON_REWARD, flatPay } from '../progression/trainerReward';
+import { flatPay, lineXp } from '../progression/playXp';
 import catalogJson from '../../../content/lessons/catalog.json';
 import halfStep from '../../../content/lessons/half-step.json';
 import type { NoteEvent } from '../judge/types.ts';
@@ -76,21 +76,23 @@ describe('a lesson runs its six steps in order (ft_1_39.AC3)', () => {
     expect(run.press(on(awaited + 7))).toMatchObject({ verdict: 'wrong', pitfall: false });
   });
 
-  it('gives theory XP for every right note after the show, and none for the show', () => {
+  it('ft_0_10.AC10 gives theory XP for the line played after the show, once, and none for the show', () => {
     const run = new LessonRun(source, 'xp');
     run.next();
     expect(run.xp()).toBe(0);
     playRight(run);
-    expect(run.xp()).toBe(LESSON_REWARD.newNote * lesson.show.notes.length);
+    expect(run.xp()).toBe(lineXp({ notes: lesson.show.notes, ms: lesson.show.notes.map(() => 0), misses: 0 }));
+    expect(run.xp()).toBeLessThan(lesson.show.notes.length);
   });
 
-  it('each right note is paid by the pay of the run, by the lesson and the note (ft_0_10 reward signals)', () => {
-    const asked: string[] = [];
-    const run = new LessonRun(source, 'xp', (key) => { asked.push(key); return 1; });
+  it('ft_0_10.AC10 a finished item is paid once by the pay of the run, by the lesson and its notes, with its wrong keys', () => {
+    const asked: { key: string; misses: number; notes: readonly number[] }[] = [];
+    const run = new LessonRun(source, 'xp', (key, line) => { asked.push({ key, misses: line.misses, notes: line.notes }); return 1; });
     run.next();
+    run.press(on(run.current()!.answer[0]! + 1));
     playRight(run);
-    expect(asked).toEqual(lesson.show.notes.map((n) => `lesson:${lesson.id}:${n}`));
-    expect(run.xp()).toBe(lesson.show.notes.length);
+    expect(asked).toEqual([{ key: `lesson:${lesson.id}:${lesson.show.notes.join('-')}`, misses: 1, notes: lesson.show.notes }]);
+    expect(run.xp()).toBe(1);
   });
 });
 

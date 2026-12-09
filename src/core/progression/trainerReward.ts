@@ -16,24 +16,11 @@ export const TRAINER_REWARD = {
   fullPerDay: 2,
 } as const;
 
-/**
- * What a right note of a lesson, of Kiur's questions or of the test pays before familiarity (ft_0_10 reward signals; the
- * maintainer chose 1 XP a note, 2 when it is new). AX-3 provisional.
- */
-export const LESSON_REWARD = { note: 1, newNote: 2 } as const;
-
 /** What the player has answered right of one item: how often in all, and on the last day they did, how often that day. */
 export const trainerItemSeenSchema = z.object({ n: z.int().positive(), day: z.string().min(1), today: z.int().positive() });
 export type TrainerItemSeen = z.infer<typeof trainerItemSeenSchema>;
 /** By item key: `note:60`, `chord:<id>`, `shape:<key>`, `lesson:<id>`. */
 export type TrainerItems = Readonly<Record<string, TrainerItemSeen>>;
-
-/**
- * How a lesson or a question pays a right note: the item's key and its notes in, the XP out. The game's pay prices the note
- * by `lessonNoteXp` and records it on the player (`ProfileService.lessonPay`); `flatPay` is a new note every time.
- */
-export type TrainerPay = (key: string, notes: number) => number;
-export const flatPay: TrainerPay = (_key, notes) => notes * LESSON_REWARD.newNote;
 
 /**
  * Streak XP (the note-name and ear trainers, ft_0_17 and ft_1_10): the first right answer pays 1 XP, each next one in a row
@@ -104,11 +91,6 @@ export function familiarity(seen: TrainerItemSeen | undefined, today: DayString)
 /** Whether an item is new: answered right fewer times than `newUntil`. */
 export function isNewItem(seen: TrainerItemSeen | undefined): boolean {
   return seen === undefined || seen.n < TRAINER_REWARD.newUntil;
-}
-
-/** The XP of a right note of a lesson for an item seen so: 2 while it is new, else 1, times how due it is; 0 or more, a fraction kept for the buffer. */
-export function lessonNoteXp(seen: TrainerItemSeen | undefined, today: DayString): number {
-  return runItemXp(isNewItem(seen) ? LESSON_REWARD.newNote : LESSON_REWARD.note, seen, today);
 }
 
 /** The XP of a shape round: its base by how new or due the item is; 0 or more, a fraction kept for the buffer (`addTrainerXp`). */

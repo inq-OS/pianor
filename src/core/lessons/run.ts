@@ -13,7 +13,7 @@ import type { NoteEvent, WrongReason } from '../judge/types';
 import type { Evidence } from '../knowledge/evidence';
 import { AnswerTally } from '../knowledge/tally';
 import { medalOf, type Medal } from '../learn/progress';
-import { flatPay, type TrainerPay } from '../progression/trainerReward';
+import { flatPay, type LinePay } from '../progression/playXp';
 import { lessonItems, type LessonItem, type LessonItems, type LessonMark } from './lesson';
 import type { Block, FingerMarkBlock, LessonSource, StepKind } from './source';
 import type { MarksMode } from '../layout/fingerMarks';
@@ -100,16 +100,19 @@ export class LessonRun {
   private tryRound = 0;
   /** The answers of the step being played, and the steps finished since `takeEvidence` was last asked. */
   private tally: AnswerTally | null = null;
+  /** When each right key of the item went down (ms on the key clock), for its pay. */
+  private rightMs: number[] = [];
   private finished: { ref: string; tally: AnswerTally }[] = [];
 
   /**
-   * `pay` pays a right note (`lesson:<id>:<midi>`) by the lesson's place and how new the note is (ft_0_10 reward signals);
+   * `pay` pays a finished item once, as a line read (`lesson:<id>:<notes>`, ft_0_10.AC10), by its notes, the times of its right
+   * keys and its wrong ones;
    * `clock` times the answers for the evidence (ms).
    */
   constructor(
     private readonly lesson: LessonSource,
     private readonly seed: string,
-    private readonly pay: TrainerPay = flatPay,
+    private readonly pay: LinePay = flatPay,
     private readonly clock: () => number = () => 0,
   ) {
     this.steps = playedSteps(lesson);
@@ -216,8 +219,9 @@ export class LessonRun {
       return { verdict: 'wrong', midi: event.midi, reason, pitfall: this.asked() && reason === this.pitfallReason };
     }
     this.played += 1;
-    this.earned += this.pay(`lesson:${this.lesson.id}:${awaited}`, 1);
+    this.rightMs.push(event.timeMs);
     if (this.played < item.answer.length) return { verdict: 'right', itemDone: false, stepDone: false };
+    this.earned += this.pay(`lesson:${this.lesson.id}:${item.answer.join('-')}`, { notes: item.answer, ms: this.rightMs, misses: this.wrongOnItem });
     return { verdict: 'right', itemDone: true, stepDone: this.finishItem() };
   }
 
@@ -269,6 +273,7 @@ export class LessonRun {
       if (untilRun && this.itemIndex >= this.items.length) this.moreItems();
       this.played = 0;
       this.wrongOnItem = 0;
+      this.rightMs = [];
     }
     return stepDone;
   }
@@ -284,6 +289,7 @@ export class LessonRun {
     this.itemIndex = 0;
     this.played = 0;
     this.wrongOnItem = 0;
+    this.rightMs = [];
     this.finishedInStep = 0;
     this.run = 0;
     const step = this.playing();

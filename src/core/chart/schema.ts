@@ -274,7 +274,7 @@ export const pieceMetaSchema = z.object({
   status: z.enum(['draft', 'approved']),
   /**
    * How hard it is, in half stars of d157: 1 to 50, two points each, so 1 to 10 is the Beginner grade (the steps of d138).
-   * A person confirms it. Optional and additive: widened from 1 to 10 without a schema version change (d157).
+   * Written by a teacher, it stands over the estimator's proposal (d138). Optional and additive: widened from 1 to 10 without a schema version change (d157).
    */
   difficulty: z.int().min(1).max(50).optional(),
   hands: z.array(z.enum(['RH', 'LH'])).min(1),

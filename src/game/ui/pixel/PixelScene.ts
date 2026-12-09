@@ -13,7 +13,8 @@ import { panelBitmap } from './frames';
 import { ICONS } from './iconArt';
 import { TOOL_ICONS } from './toolArt';
 import { settle } from '../../saveSign';
-import type { RunPay, TrainerPay, XpPay } from '../../../core/progression/trainerReward';
+import type { RunPay, XpPay } from '../../../core/progression/trainerReward';
+import type { LinePay } from '../../../core/progression/playXp';
 import { signOnly } from './itemArt';
 import { PALETTE, C } from './palette';
 import { createBitmap, flipX, fromAscii, recolor, type Bitmap } from './bitmap';
@@ -1553,10 +1554,10 @@ export abstract class PixelScene extends Phaser.Scene {
     return contextOf(this).saveSign.watch(what, saving, failedKey);
   }
 
-  /** How a lesson or a question pays a right note (`ProfileService.lessonPay`), each save followed by the lost-save sign (`watchSave`). */
-  protected lessonPay(): TrainerPay {
+  /** How a lesson, a question or the test pays a finished line (`ProfileService.linePay`), each save followed by the lost-save sign (`watchSave`). */
+  protected linePay(): LinePay {
     const { profiles } = contextOf(this);
-    return profiles.lessonPay((saving) => void this.watchSave(`profile:${profiles.profile.id}`, saving));
+    return profiles.linePay((saving) => void this.watchSave(`profile:${profiles.profile.id}`, saving));
   }
 
   /** How a streak trainer pays a right answer (`ProfileService.streakPay`), each save followed by the lost-save sign. */

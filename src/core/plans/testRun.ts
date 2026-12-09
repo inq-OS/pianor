@@ -12,6 +12,7 @@ import { lessonItems, type Lesson, type LessonItem, type LessonItems } from '../
 import type { TestResult } from '../knowledge/assessment';
 import type { TopicId } from '../knowledge/topics';
 import type { TestSpec } from './plan';
+import type { PlayedLine } from '../progression/playXp';
 
 /** Each topic's item generator: the check items of the lesson that teaches it. */
 export function lessonGenerators(lessons: readonly Lesson[]): Map<TopicId, LessonItems> {
@@ -32,7 +33,8 @@ export interface TestNow {
   readonly played: number;
 }
 
-export type TestPress = { verdict: 'ignored' } | { verdict: 'right'; itemDone: boolean } | { verdict: 'wrong'; midi: number };
+/** A press; a finished item carries its line read, for its pay (ft_0_10.AC10). */
+export type TestPress = { verdict: 'ignored' } | { verdict: 'right'; itemDone: false } | { verdict: 'right'; itemDone: true; line: PlayedLine } | { verdict: 'wrong'; midi: number };
 
 /** An item's dot: right at the first try, missed, or not answered yet. */
 export type TestDot = 'right' | 'miss' | 'open';
@@ -43,6 +45,9 @@ export class TestRun {
   private index = 0;
   private played = 0;
   private wrong = false;
+  /** The item's wrong keys and when each right key went down (ms on the key clock), for its line. */
+  private misses = 0;
+  private rightMs: number[] = [];
   private readonly marks: TestDot[];
   private shownAt: number;
   private readonly times: number[] = [];
@@ -79,16 +84,21 @@ export class TestRun {
     if (this.played === 0 && !this.wrong) this.times.push(Math.max(0, Math.round(this.clock() - this.shownAt)));
     if (event.midi !== awaited) {
       this.wrong = true;
+      this.misses += 1;
       return { verdict: 'wrong', midi: event.midi };
     }
     this.played += 1;
+    this.rightMs.push(event.timeMs);
     if (this.played < item.answer.length) return { verdict: 'right', itemDone: false };
+    const line: PlayedLine = { notes: item.answer, ms: this.rightMs, misses: this.misses };
+    this.misses = 0;
+    this.rightMs = [];
     this.marks[this.index] = this.wrong ? 'miss' : 'right';
     this.index += 1;
     this.played = 0;
     this.wrong = false;
     this.shownAt = this.clock();
-    return { verdict: 'right', itemDone: true };
+    return { verdict: 'right', itemDone: true, line };
   }
 
   dots(): TestDot[] {

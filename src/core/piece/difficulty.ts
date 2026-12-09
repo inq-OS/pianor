@@ -2,7 +2,7 @@
  * The difficulty estimator (core_08): how hard each bar of a piece is and where the whole piece sits on the one scale of
  * d157: 0 to 100 points in five grades of 20, Beginner to Master, five stars a grade. Its Beginner grade is the ten steps of
  * d138 (1 a few notes in five-finger position, 10 a whole first-year piece in full complexity), two points each. It
- * proposes; a person confirms the `difficulty` in the meta file, counted in half stars (1 to 50). Pure: it reads only ticks, spelled pitches and the chart's maps, so dotted notes,
+ * proposes; its checks confirm (d138), and a teacher may overrule with the `difficulty` in the meta file, counted in half stars (1 to 50). Pure: it reads only ticks, spelled pitches and the chart's maps, so dotted notes,
  * triplets, a second voice in one hand and imported pieces are scored the day the compiler can make them.
  */
 import { barIndexAtTick, diatonicIndex, pickupTicks, PPQ, tickToMs, type Chart, type ChartNote } from '../chart/index.ts';
@@ -89,7 +89,7 @@ export interface BarDifficulty {
 }
 
 export interface Difficulty {
-  /** The proposal in half stars, 1 to 50 (d157), as a person confirms it: 1 to 10 is the Beginner grade, the steps of d138. */
+  /** The proposal in half stars, 1 to 50 (d157), as a written `difficulty` counts it: 1 to 10 is the Beginner grade, the steps of d138. */
   scale: number;
   /**
    * The same on the scale of d157, 1 to 100 points: `scale` is always `points` / 2 rounded up, so an odd proposal is one
