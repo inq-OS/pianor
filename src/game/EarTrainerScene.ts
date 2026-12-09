@@ -5,6 +5,9 @@ import {
   startQuestion, starsNeeded, EAR_STAR_POINTS, type EarQuestion,
 } from '../core/trainer/earTrainer';
 import { loadEarLevels } from '../core/trainer/earLevels';
+import { createQueue, drillItems, dueCount, ItemTally, nextInDrill, type DrillQueue, type PracticeRecord } from '../core/trainer/practiceRecord';
+import { earItem, earNotesOf } from '../core/trainer/trainerItems';
+import { dayString } from '../io/teacher/teacherDesk';
 import type { XpPay } from '../core/progression/trainerReward';
 import { earAnswerLayout } from '../core/trainer/staffFrame';
 import { displayText } from '../core/text/language';
@@ -69,6 +72,9 @@ const keyClock = () => performance.now();
 const MODIFIER_KEYS = new Set(['Shift', 'Control', 'Alt', 'AltGraph', 'Meta', 'CapsLock', 'Escape', 'Tab']);
 
 const table = loadEarLevels(earLevelsJson).levels;
+
+/** The student's local day of an ISO time, as the drill's cards count days (ft_1_51). */
+const dayOf = (iso: string): string => dayString(new Date(iso));
 const LENGTHS = [1, 2, 3] as const;
 
 /**
@@ -129,6 +135,14 @@ export class EarTrainerScene extends PixelScene {
   private earned = 0;
   private pay!: XpPay;
   private leaving = false;
+  /** The questions asked and how they were found, for the player's practice record (ft_1_51 rule 1). */
+  private readonly asked = new ItemTally();
+  /** The player's record and drill as last read; null before it is read. */
+  private book: PracticeRecord | null = null;
+  /** The ear drill being played (ft_1_51 rule 5): the notes and intervals still to find; null outside a drill. */
+  private drill: DrillQueue<string> | null = null;
+  /** A drill being made: a second press while the record is read makes none. */
+  private drillPending = false;
 
   constructor() {
     super('earTrainer');
@@ -138,9 +152,14 @@ export class EarTrainerScene extends PixelScene {
     this.input.keyboard?.on('keydown-ESC', () => this.leave());
     this.keeper = new SessionKeeper(contextOf(this).profiles, 'ear');
     this.pay = this.streakPay();
+    this.book = null;
+    this.drill = null;
+    void this.readBook();
     this.events.once('shutdown', () => {
       this.stopListening();
       this.evidence?.keep();
+      // a question left with a wrong key keeps its miss
+      void this.keepAsked(this.drill !== null);
       this.keeper.finish();
     });
     // key bashing brings Kiur to the door here too (ft_1_15.AC8); the door is the way out
@@ -215,7 +234,49 @@ export class EarTrainerScene extends PixelScene {
         label: displayText(t('theory.step', { n: this.step })), value: String(this.step), icon: TOOL_ICONS.steps, tooltip: t('ear.stepTip'), onClick: () => undefined,
         menu: { items: () => this.stepItems(), cell: STEP_CELL, columns: table.length },
       },
+      // the ear drill, with the cards due today (the ones left while it runs), once the drill holds a note or an interval (ft_1_51 rule 5)
+      ...(this.hasDrill() ? [{
+        label: t('theory.drill'), value: String(this.drill ? this.drill.queue.length : dueCount(this.book!, 'ear', new Date().toISOString(), dayOf)), icon: TOOL_ICONS.drill,
+        tooltip: t('ear.drillTip'), active: this.drill !== null, onClick: () => this.startDrill(),
+      }] : []),
     ];
+  }
+
+  private hasDrill(): boolean {
+    return this.book !== null && drillItems(this.book, 'ear').length > 0;
+  }
+
+  /** The player's record and drill, read again: the drill's button and its count follow it. */
+  private readBook(): Promise<void> {
+    return contextOf(this).profiles.practiceRecordOf().then((book) => {
+      if (!this.scene.isActive()) return;
+      this.book = book;
+      this.redraw();
+    });
+  }
+
+  /** The answers so far into the player's practice record (ft_1_51 rule 1), a drill's as its cards' reviews (rule 4). */
+  private keepAsked(drill: boolean): Promise<void> {
+    const answers = this.asked.take();
+    if (answers.length === 0) return Promise.resolve();
+    return contextOf(this).profiles.keepAnswers(answers, drill).then(() => this.readBook());
+  }
+
+  /** A new ear drill (ft_1_51 rule 5): the due cards, then the weakest; its questions come before the step's again. */
+  private startDrill(): void {
+    if (this.drillPending) return;
+    this.drillPending = true;
+    // the question left for the drill is the step's: what it holds is kept as such, and later presses are no one's
+    this.asked.hide();
+    void this.keepAsked(false).then(() => this.readBook()).finally(() => {
+      this.drillPending = false;
+    }).then(() => {
+      if (!this.scene.isActive() || !this.book) return;
+      const queue = createQueue(this.book, 'ear', new Date().toISOString(), dayOf);
+      if (queue.queue.length === 0) return;
+      this.drill = queue;
+      this.nextQuestion();
+    });
   }
 
   /** Every row of the table, up or down: levels never lock one (ft_1_10.AC13). The row in use is lit; the one the ear level earned has a pip. */
@@ -324,7 +385,9 @@ export class EarTrainerScene extends PixelScene {
   private nextQuestion(pauseMs = 0): void {
     this.questionNumber += 1;
     const previous = this.notes.length > 0 ? this.notes : null;
-    this.notes = pickQuestion(this.seed, this.questionNumber, this.row, previous);
+    // in a drill its head is asked, an interval from a key of the step; else the step's own question
+    const head = this.drill?.queue[0];
+    this.notes = (head !== undefined ? earNotesOf(head, this.row.keys, `${this.seed}-${this.questionNumber}`) : null) ?? pickQuestion(this.seed, this.questionNumber, this.row, previous);
     this.question = startQuestion(this.notes);
     this.levelUp = false;
     this.levelUpUntil = 0;
@@ -335,6 +398,8 @@ export class EarTrainerScene extends PixelScene {
     this.soundsAtMs = keyClock() + pauseMs;
     this.evidence?.keep();
     this.evidence = new RoundEvidence(contextOf(this).profiles, { kind: 'ear', mode: this.row.mode }, this.soundsAtMs);
+    // the answer time runs from the last note's sound (ft_1_51 rule 1)
+    this.asked.show(earItem(this.notes), this.soundsAtMs + (this.notes.length - 1) * this.seconds * MS_PER_SECOND);
     this.play(pauseMs);
     this.redraw();
   }
@@ -401,12 +466,21 @@ export class EarTrainerScene extends PixelScene {
     // the 8 is named in words the first time this player sees it (d312)
     this.markTip = this.wrongOctave ? markTipFor(this, 'octave') : null;
     if (result.verdict === 'miss') {
+      this.asked.miss();
       this.evidence?.miss();
       this.keeper.session.miss();
     } else if (result.verdict === 'next' || result.verdict === 'done') this.evidence?.right();
     if (result.verdict === 'done') {
       this.evidence?.keep();
       this.doneAtMs = keyClock();
+      this.asked.right(this.doneAtMs);
+      // a drill's question leaves it when found with no wrong key, else it comes back a few questions later; an empty drill ends
+      const drilled = this.drill !== null;
+      if (this.drill) {
+        this.drill = nextInDrill(this.drill, result.question.misses === 0);
+        if (this.drill.queue.length === 0) this.drill = null;
+      }
+      void this.keepAsked(drilled);
       const before = this.level;
       const { profiles } = contextOf(this);
       void this.watchSave(`profile:${profiles.profile.id}`, profiles.addEarPoints(pointsForMisses(result.question.misses)));
