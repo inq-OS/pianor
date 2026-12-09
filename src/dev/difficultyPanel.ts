@@ -54,7 +54,10 @@ function featureLine(b: BarDifficulty): string {
     f.shifts > 0 ? `shifts ${f.shifts}` : '',
     f.accidentals > 0 ? `accidentals ${f.accidentals}` : '',
     f.chordNotes > 0 ? `chord notes ${f.chordNotes}` : '',
-    f.handsTogether > 0 ? `hands together ${Math.round(f.handsTogether * 100)}%` : '',
+    f.handsParallel > 0 ? `hands parallel ${Math.round(f.handsParallel * 100)}%` : '',
+    f.handsOverHeld > 0 ? `over a held note ${Math.round(f.handsOverHeld * 100)}%` : '',
+    f.handsContrary > 0 ? `hands contrary ${Math.round(f.handsContrary * 100)}%` : '',
+    f.handsTwoRhythms > 0 ? `two rhythms ${Math.round(f.handsTwoRhythms * 100)}%` : '',
     f.extraVoices > 0 ? `voices +${f.extraVoices}` : '',
     f.graces > 0 ? `graces ${f.graces}` : '',
   ].filter(Boolean);

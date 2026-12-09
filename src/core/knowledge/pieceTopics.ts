@@ -66,7 +66,7 @@ export function barFacts(chart: Chart): ReadonlySet<PieceFact>[] {
     if (ft.extraVoices > 0) f.add('twoVoices');
     if (ft.accidentals > 0) f.add('accidentals');
     if (ft.shifts > 0) f.add('shifts');
-    if (ft.handsTogether > 0) f.add('handsTogether');
+    if (ft.handsParallel + ft.handsOverHeld + ft.handsContrary + ft.handsTwoRhythms > 0) f.add('handsTogether');
     if (ft.graces > 0) f.add('graces');
   });
   chart.bars.forEach((bar, i) => {

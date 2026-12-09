@@ -1,4 +1,4 @@
-// Covers core_08.AC1, core_08.AC2, core_08.AC3, core_08.AC6, core_08.AC7, core_08.AC9.
+// Covers core_08.AC18, core_08.AC1, core_08.AC2, core_08.AC3, core_08.AC6, core_08.AC7, core_08.AC9.
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { chartWith, graceAt } from '../../../tests/helpers/charts';
@@ -67,11 +67,45 @@ describe('difficultyOf, per bar', () => {
     const rh = run([60, 62, 64, 65]);
     const alone = bar0(rh);
     const together = bar0([...rh, { tick: 0, dur: BAR, midi: 48, track: 'lh' }]);
-    expect(together.features.handsTogether).toBe(1);
+    expect(together.features.handsOverHeld).toBeGreaterThan(0);
     expect(together.score).toBeGreaterThan(alone.score);
     const chart = chartWith([...rh, { tick: 0, dur: BAR, midi: 55 }]);
     const twoVoices = difficultyOf({ ...chart, notes: chart.notes.map((n) => (n.midi === 55 ? { ...n, voice: 2 } : n)) }).bars[0]!;
     expect(twoVoices.features.extraVoices).toBe(1);
+  });
+
+  it('core_08.AC18 hands by turns cost nothing for how the hands move', () => {
+    const f = bar0([...run([60, 62]), { tick: 2 * Q, dur: Q, midi: 48, track: 'lh' }, { tick: 3 * Q, dur: Q, midi: 47, track: 'lh' }]).features;
+    expect([f.handsParallel, f.handsOverHeld, f.handsContrary, f.handsTwoRhythms]).toEqual([0, 0, 0, 0]);
+  });
+
+  it('core_08.AC18 hands in unison move in parallel', () => {
+    const f = bar0([...run([60, 62, 64, 65]), ...run([48, 50, 52, 53], Q, 0, 'lh')]).features;
+    expect([f.handsParallel, f.handsOverHeld, f.handsContrary, f.handsTwoRhythms]).toEqual([1, 0, 0, 0]);
+  });
+
+  it('core_08.AC18 hands that start together but move apart are in contrary motion, the first press of each in parallel', () => {
+    const f = bar0([...run([60, 62, 64, 65]), ...run([48, 47, 45, 43], Q, 0, 'lh')]).features;
+    expect([f.handsParallel, f.handsContrary]).toEqual([0.25, 0.75]);
+  });
+
+  it('core_08.AC18 a hand moving over a note the other holds moves over a held note', () => {
+    const f = bar0([...run([60, 62, 64, 65]), { tick: 0, dur: BAR, midi: 48, track: 'lh' }]).features;
+    expect([f.handsParallel, f.handsOverHeld, f.handsContrary, f.handsTwoRhythms]).toEqual([0.4, 0.6, 0, 0]);
+  });
+
+  it('core_08.AC18 each hand starting notes while the other holds one is two rhythms', () => {
+    const rh = [{ tick: 0, dur: Q, midi: 64 }, { tick: Q, dur: Q, midi: 65 }, { tick: 2 * Q, dur: 2 * Q, midi: 67 }];
+    const lh = [{ tick: 0, dur: 3 * Q, midi: 48, track: 'lh' }, { tick: 3 * Q, dur: Q, midi: 47, track: 'lh' }];
+    const f = bar0([...rh, ...lh]).features;
+    expect([f.handsParallel, f.handsOverHeld, f.handsContrary, f.handsTwoRhythms]).toEqual([0, 0, 0, 1]);
+  });
+
+  it('core_08.AC18 weighs the ways the hands move in their order: parallel, over a held note, contrary, two rhythms', () => {
+    const w = DIFFICULTY_WEIGHTS.bar;
+    expect(w.handsParallel).toBeLessThan(w.handsOverHeld);
+    expect(w.handsOverHeld).toBeLessThan(w.handsContrary);
+    expect(w.handsContrary).toBeLessThan(w.handsTwoRhythms);
   });
 
   it('a tied-on note is not pressed again; a grace note is', () => {

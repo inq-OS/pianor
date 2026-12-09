@@ -493,7 +493,7 @@ describe('difficulty', () => {
       meta: readFileSync(join(root, 'tests/fixtures/pieces/hands-together/piece.meta.json'), 'utf-8'),
     });
     const two = difficultyOf(compiled.chart!);
-    expect(Math.max(...two.bars.map((b) => b.features.handsTogether))).toBe(1);
+    expect(Math.max(...two.bars.map((b) => b.features.handsParallel + b.features.handsOverHeld + b.features.handsContrary + b.features.handsTwoRhythms))).toBe(1);
     expect(two.score).toBeGreaterThan(steps);
   });
 

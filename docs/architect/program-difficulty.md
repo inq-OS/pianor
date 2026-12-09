@@ -35,7 +35,7 @@ The Rules model of core_08 (`difficultyOf`, the weights as they are) scored the 
 - Limits of this measurement: one composer with a style of its own; scores read by a machine from print, and the importer simplified something in 83 of the 147; a composer's order groups pieces by topic and is not strict; one run, one split. It is a first number, not a verdict, and the refit is not accepted from it.
 
 - The bench prints this table, every feature's own column and the outliers again: `npx tsx tools/analysis/bench-cli.ts --mikrokosmos <folder>` on the set's folder in `private/` (core_08 rule 16). Its numbers differ from the first run's by a hundredth or two (ties now count half). Its first outliers are pieces of the last books that change meter often: the structure part, not a fault of reading.
-- TODO(R2): the hands-together share is replaced by how the hands move (section 4.4) before any weight is refitted.
+- The hands-together share is replaced by how the hands move (section 4.4, core_08 rule 2), weighted by the order of 4.4 and not fitted. On the same set the score's pairwise accuracy rises to 0.72 in book 1 (counting notes 0.67), 0.82 in books 1 and 2, 0.87 over all six books. In book 1 the parallel share runs backwards as the old one did (0.26: unison is where that method starts, so it is weighted least); over a held note, contrary and two rhythms each run forwards (0.72, 0.68, 0.71). The weights stay `AX-3 provisional` until the fit of phase 2.
 
 ## 3. Research
 
