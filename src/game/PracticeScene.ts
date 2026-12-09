@@ -23,7 +23,8 @@ import { passStarsFor } from '../core/scoring/stars';
 import { passNumbers, type PassNumbers } from '../core/text/rundown';
 import { barsMark, lapMark, MARK, sectionLogChips, tempoMark } from '../core/text/marks';
 import { snippetLap } from '../core/errands/errands';
-import { goalReached, snippetAfterLap, snippetChart, snippetGoalMark, snippetPractice, snippetResting, type Snippet, type SnippetProgress } from '../core/errands/snippet';
+import { goalReached, snippetAfterLap, snippetChart, snippetGoalMark, snippetPractice, snippetResting, type Snippet, type SnippetBars, type SnippetProgress } from '../core/errands/snippet';
+import { helperPlay } from '../core/plans/helper';
 import { LOCK } from './ui/pixel/sprites';
 import { MODE_LABEL, modeTooltip } from './practice/modeText';
 import { STATS_PANE_COUNT_HEIGHT, statsPane, type StatsPane } from '../core/layout/statsPane';
@@ -265,6 +266,12 @@ export interface PracticeData {
    * the goal. Back returns to the room.
    */
   snippet?: { list: string; errand: string; snippet: Snippet; progress: SnippetProgress };
+  /**
+   * A teacher's helper's ask (ft_1_55): its bars are the section, played in Wait mode with the teacher's hand when one was
+   * picked; each clean play is kept in the curriculum (`helperPlay`), the plays made so far in `clean`. Back, or the last
+   * play, returns to the room.
+   */
+  helper?: { id: string; ask: SnippetBars; plays: number; clean: number };
   /** The play session so far (ft_1_12): every key judged and every pass to the end, passed on from pass to pass. */
   session?: FreePlaySession;
   /** What each finished pass of this session earned and saved, for the score screen. */
@@ -380,6 +387,8 @@ export class PracticeScene extends PixelScene {
   private barsSaved: Promise<unknown> = Promise.resolve();
   /** A snippet's last lap being written to the book (ft_Y_21); kept across a section's restarts, waited for on Back. */
   private snippetSaved: Promise<unknown> = Promise.resolve();
+  /** A helper's last play being kept in the curriculum (ft_1_55); waited for on Back. */
+  private helperSaved: Promise<unknown> = Promise.resolve();
   /** The looping play (ft_1_12): the session so far, the passes saved, and the pause while a pass's score shows (Back may still leave then). */
   private passes: CompletionOutcome[] = [];
   /** The save of the pass whose score is showing; leaving waits for it. */
@@ -534,6 +543,7 @@ export class PracticeScene extends PixelScene {
     // a snippet mission plays its bars, with only the teacher's hand when one was picked (ft_Y_21 rule 1)
     this.chart = this.learn ? this.learn.chart
       : data.snippet ? snippetChart(this.fullChart, data.snippet.snippet)
+      : data.helper ? snippetChart(this.fullChart, data.helper.ask)
       : data.section ? sliceChart(this.fullChart, data.section.first, data.section.last) : this.fullChart;
     // one hand (ft_0_15 rule 6): the other hand rests grey on its own staff and is never awaited
     const hands = oneHand(this.chart, this.handOffered ? data.hand : undefined);
@@ -656,7 +666,7 @@ export class PracticeScene extends PixelScene {
    * the intro play as written, learning has its own hands apart, a snippet its teacher's hand.
    */
   private get handOffered(): boolean {
-    return !this.locked && this.startData.snippet === undefined && handsOf(this.fullChart).length === 2;
+    return !this.locked && this.startData.snippet === undefined && this.startData.helper === undefined && handsOf(this.fullChart).length === 2;
   }
 
   /** The hand that plays now: the one picked, when it plays alone. */
@@ -698,7 +708,7 @@ export class PracticeScene extends PixelScene {
     const context = contextOf(this);
     if (!keyLightsOnDevice(context)) return {};
     const data = this.startData;
-    const kind = runKindOf({ learning: this.learn !== null, characterTeach: data.teacher !== undefined, intro: this.intro !== null, checkup: data.checkup !== undefined, snippet: data.snippet !== undefined });
+    const kind = runKindOf({ learning: this.learn !== null, characterTeach: data.teacher !== undefined, intro: this.intro !== null, checkup: data.checkup !== undefined, snippet: data.snippet !== undefined || data.helper !== undefined });
     const output = { settings: () => context.profiles.keyLights, output: context.lights, seen: () => context.keyboardSwitch.shown() || context.lights.onDevice?.() === true };
     if (kind === 'standalone') return { keyLights: output };
     // a teaching run is lit only as the teacher offers it, the sanctuary included; until her policy is read, not at all
@@ -965,7 +975,7 @@ export class PracticeScene extends PixelScene {
   /** The player's play settings, in Wait mode whatever their own for a play as written (`checkupPlan`, ft_1_31.AC3). */
   private playSettings(): PlaySettings {
     const own = contextOf(this).profiles.playSettings;
-    if (this.locked) return { ...own, mode: 'wait' };
+    if (this.locked || this.startData.helper) return { ...own, mode: 'wait' };
     // a snippet's goal is in BPM: the clock keeps its tempo (ft_Y_21 rule 1)
     return this.startData.snippet ? { ...own, mode: 'tempo', tempoClock: 'strict' } : own;
   }
@@ -1295,6 +1305,11 @@ export class PracticeScene extends PixelScene {
       void allSettled([this.pendingPass, this.barsSaved]).then(() => goBackFrom(this, this.startData.fromSong));
       return;
     }
+    if (this.startData.helper) {
+      // a helper's ask: back to the room once the last play is kept (ft_1_55)
+      void allSettled([this.helperSaved]).then(() => startScene(this, 'profile'));
+      return;
+    }
     if (this.startData.snippet) {
       // a snippet mission: back to the room it was opened from once the last lap is in the book (ft_Y_21)
       void allSettled([this.snippetSaved]).then(() => startScene(this, 'profile'));
@@ -1554,6 +1569,21 @@ export class PracticeScene extends PixelScene {
         this.snippetSaved = contextOf(this).teacher.home.change((b) => snippetLap(b, mission.list, mission.errand, clean))
           .catch((error: unknown) => console.error('snippetLap failed', error));
       }
+      const asked = this.startData.helper;
+      const made = asked ? asked.clean + (clean ? 1 : 0) : 0;
+      if (asked) {
+        // the play is kept at once and never taken back (ft_1_55.AC2); the last one ends the visit, Back waits for the save
+        const profiles = contextOf(this).profiles;
+        const player = profiles.profile.id;
+        this.helperSaved = profiles.curriculumOf(player)
+          .then((c) => (c === null ? false : profiles.saveCurriculum(player, helperPlay(c, asked.id, clean, asked.plays))))
+          .catch((error: unknown) => console.error('helperPlay failed', error));
+        if (made >= asked.plays) {
+          this.stopMetronome();
+          void this.helperSaved.then(() => { if (this.scene.isActive()) startScene(this, 'profile'); });
+          return;
+        }
+      }
       const ramp = mission && progress
         ? { percent: snippetPractice(mission.snippet, progress, base).percent, laps: 0 }
         : this.startData.section ? rampAfterLap(this.startData.ramp ?? DEFAULT_RAMP, base, this.percent, this.startData.rampLaps ?? 0, clean)
@@ -1570,6 +1600,7 @@ export class PracticeScene extends PixelScene {
       this.scene.restart({
         ...this.startData, ...this.carry(), lap, wrap, percent: ramp.percent, rampLaps: ramp.laps, rampedUp: ramp.percent > this.percent, sectionLog,
         ...(mission && progress ? { snippet: { ...mission, progress } } : {}),
+        ...(asked ? { helper: { ...asked, clean: made } } : {}),
         ...(this.missedBars ? { missedBars: this.missedBars.missed } : {}),
       });
       return;
@@ -2171,7 +2202,8 @@ export class PracticeScene extends PixelScene {
   private learnViewOptions(): Pick<PlaySessionOptions, 'restingTracks' | 'shown' | 'roomRight' | 'wrongKey'> {
     // a one-hand snippet's other hand rests as a hand step's does: grey on its own staff, read but never awaited (ft_Y_21)
     const mission = this.startData.snippet;
-    const resting = this.learn?.restingTracks ?? (mission ? snippetResting(this.fullChart, mission.snippet) : this.handResting);
+    const helper = this.startData.helper;
+    const resting = this.learn?.restingTracks ?? (mission ? snippetResting(this.fullChart, mission.snippet) : helper ? snippetResting(this.fullChart, helper.ask) : this.handResting);
     // only on the same bars: the indices of the awaited notes are of the run that ended
     const wrong = this.carriedWrong;
     const same = wrong && this.learn && this.learn.run.firstBar === wrong.firstBar && this.learn.run.lastBar === wrong.lastBar;
@@ -2327,7 +2359,7 @@ export class PracticeScene extends PixelScene {
   /** The ramp strip is there while a section is played (not while one is being marked). */
   private get rampShown(): boolean {
     // a snippet steps its tempo by its own rule: no ramp to set
-    return this.startData.section !== undefined && this.picking === null && this.startData.snippet === undefined;
+    return this.startData.section !== undefined && this.picking === null && this.startData.snippet === undefined && this.startData.helper === undefined;
   }
 
   /** Art rows of the tools strip, with the ramp strip under it while it is shown. */
@@ -2541,7 +2573,9 @@ export class PracticeScene extends PixelScene {
       // A carries the tempo and the lap, so a rising ramp is seen where the section begins: "A ♩77▲ ↻3" (d312)
       const mission = this.startData.snippet;
       // a snippet's goal reached turns its count gold, written apart after the mark (ft_Y_21 rule 6)
-      const goal = mission ? snippetGoalMark(mission.snippet, mission.progress) : '';
+      // a helper's ticks to earn: ✓ for each clean play made, then the plays still to make (d312)
+      const asked = this.startData.helper;
+      const goal = mission ? snippetGoalMark(mission.snippet, mission.progress) : asked ? `${MARK.right.repeat(asked.clean)}${'○'.repeat(Math.max(0, asked.plays - asked.clean))}` : '';
       const gold = mission !== undefined && goalReached(mission.snippet, mission.progress);
       const start = `${t('practice.markStart')} ${tempoMark(this.bpmNow, this.rampedUp, this.beatQuarters)} ${lapMark((this.startData.lap ?? 0) + 1)}${goal && !gold ? ` ${goal}` : ''}`;
       return { tint: [], letters: [{ bar: 0, text: start, ...(gold ? { goal } : {}) }, { bar: last, text: t('practice.markEnd') }] };

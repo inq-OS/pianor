@@ -36,6 +36,8 @@ export const snippetSchema = z
   .refine((s) => s.to >= s.from, 'the last bar is not before the first')
   .refine((s) => s.goalBpm >= s.startBpm, 'the goal tempo is not below the start');
 export type Snippet = z.infer<typeof snippetSchema>;
+/** The bars and the hand of a snippet; a teacher's helper (ft_1_55) plays its bars the same way. */
+export type SnippetBars = Pick<Snippet, 'from' | 'to' | 'hand'>;
 
 /** Where the student is: the tempo of the next lap, and the clean laps in a row at the goal tempo. */
 export const snippetProgressSchema = z.strictObject({ bpm: bpmSchema, streak: z.int().min(0) });
@@ -75,7 +77,7 @@ export function snippetPractice(snippet: Snippet, progress: SnippetProgress, pie
  * The hand the snippet's bars are played with: the teacher's pick, or none (both hands, as written) when the bars of `piece`
  * hold no note of that hand, so a snippet always has notes to play.
  */
-function handIn(piece: Chart, snippet: Snippet): 'RH' | 'LH' | undefined {
+function handIn(piece: Chart, snippet: SnippetBars): 'RH' | 'LH' | undefined {
   if (snippet.hand === undefined) return undefined;
   const hand = snippet.hand === 'right' ? 'RH' : 'LH';
   const tracks = new Set(piece.tracks.filter((t) => t.role === 'play' && t.hand === hand).map((t) => t.id));
@@ -84,18 +86,18 @@ function handIn(piece: Chart, snippet: Snippet): 'RH' | 'LH' | undefined {
 }
 
 /** The hand that plays the snippet's bars of `piece`: the teacher's pick when the bars hold its notes, else none (both, as written). */
-export function snippetHand(piece: Chart, snippet: Snippet): 'left' | 'right' | undefined {
+export function snippetHand(piece: Chart, snippet: SnippetBars): 'left' | 'right' | undefined {
   const hand = handIn(piece, snippet);
   return hand === undefined ? undefined : hand === 'RH' ? 'right' : 'left';
 }
 
 /** The snippet's bars of `piece`, only its hand's notes to play when the teacher picked one (as learning plays one hand, ft_1_32). */
-export function snippetChart(piece: Chart, snippet: Snippet): Chart {
+export function snippetChart(piece: Chart, snippet: SnippetBars): Chart {
   return handChart(sliceChart(piece, snippet.from - 1, snippet.to - 1), handIn(piece, snippet));
 }
 
 /** The tracks of the hand that rests while the snippet is played with one hand: drawn grey on their own staff and never awaited. */
-export function snippetResting(piece: Chart, snippet: Snippet): string[] {
+export function snippetResting(piece: Chart, snippet: SnippetBars): string[] {
   const hand = handIn(piece, snippet);
   return hand === undefined ? [] : piece.tracks.filter((t) => t.role === 'play' && t.hand !== hand).map((t) => t.id);
 }

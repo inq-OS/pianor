@@ -234,3 +234,10 @@ export function helperProposals(pieces: readonly MissedPiece[]): HelperAsk[] {
   }
   return out;
 }
+
+/** The ask as symbols only (d312, ft_1_55.AC7): the bars, the hand when one, and a tick for each play made and a ring for each still to make. */
+export function helperMark(helper: Pick<Helper, 'from' | 'to' | 'hand' | 'plays' | 'clean'>): string {
+  const hand = helper.hand === undefined ? '' : helper.hand === 'left' ? ' L' : ' R';
+  const made = Math.min(helper.clean, helper.plays);
+  return `♪${helper.from}-${helper.to}${hand}  ${'✓'.repeat(made)}${'○'.repeat(helper.plays - made)}`;
+}

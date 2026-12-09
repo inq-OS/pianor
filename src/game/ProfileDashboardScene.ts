@@ -85,6 +85,7 @@ import { checkupPlay, holdCheckup, remindsIn, roomTalk } from '../core/island/ro
 import type { TeacherLine } from '../core/island/teacher';
 import type { KiurLine } from '../core/island/kiur';
 import type { DayString } from '../core/contracts';
+import { helperMark, helperState, openHelpers, type Helper } from '../core/plans/helper';
 import { pieceTitle } from '../core/text/pieceTitle';
 import { dayString } from '../io/teacher/teacherDesk';
 import { parentText } from '../core/text/parentText';
@@ -298,6 +299,11 @@ export class ProfileDashboardScene extends PixelScene {
   private sheetButtons: PixelButton[] = [];
   /** The carrier's ask board's two buttons while it shows. */
   private carrierButtons: PixelButton[] = [];
+  /** The teacher's helper asking in the doorway now (ft_1_55): its ask board is open, shown at this time. */
+  private helperAsk: { id: string; at: number } | null = null;
+  private helperButtons: PixelButton[] = [];
+  /** The helper the last drawing of the room showed in the doorway, so a read that brings one redraws it. */
+  private helperDrawn: string | null = null;
   /** The cash-in ask from the backpack (ft_Y_17 step 5): what is asked, its picture and the question; null when closed. */
   private cashIn: { what: { kind: 'errand-coins' } | { kind: 'token'; list: string }; picture: Bitmap; question: string; at: number } | null = null;
   private cashInButtons: PixelButton[] = [];
@@ -325,6 +331,7 @@ export class ProfileDashboardScene extends PixelScene {
     // Esc closes the list sheet, and is Not now to the carrier's ask
     if (this.sheetOpen) return this.showSheet(false);
     if (this.carrierLine?.ask) return this.closeCarrier();
+    if (this.helperAsk) return this.closeHelper();
     if (this.cashIn) return this.closeCashIn();
     if (this.deskBoard) return this.closeDesk();
     // between the intro's steps Esc does nothing: its spotlight and talks take it
@@ -366,6 +373,7 @@ export class ProfileDashboardScene extends PixelScene {
     if (this.leaveOpen) return this.leaveButtons;
     if (this.sheetOpen) return this.sheetButtons;
     if (this.carrierLine?.ask) return this.carrierButtons;
+    if (this.helperAsk) return this.helperButtons;
     if (this.cashIn) return this.cashInButtons;
     if (this.deskBoard) return this.deskButtons;
     if (this.cardOpen) return this.cardButtons;
@@ -447,6 +455,8 @@ export class ProfileDashboardScene extends PixelScene {
     this.ringHeld = false;
     this.carrierLine = null;
     this.carrierTimer = null;
+    this.helperAsk = null;
+    this.helperDrawn = null;
     this.sheetOpen = false;
     this.cashIn = null;
     this.deskBoard = null;
@@ -644,7 +654,7 @@ export class ProfileDashboardScene extends PixelScene {
     const teacher = this.teacherHere ? this.teacher(at, plan.objects.door) : null;
     this.teacherHead = teacher;
     // the carrier of errands from home waits in the doorway after the teacher (ft_Y_17.AC3)
-    this.carrierButtons = !teacher && !this.introStage ? this.carrier(at, plan.objects.door) : [];
+    this.doorwayFigures(at, plan.objects.door, teacher !== null);
     const kiurFrame = picture.kiur.frames[0]!;
     this.spots = {
       piano: box(plan.objects.piano), door: box(plan.objects.door), stand: box(plan.objects.easel), shield,
@@ -735,7 +745,7 @@ export class ProfileDashboardScene extends PixelScene {
     }
     // the telephone rings once the curriculum is read (ft_1_34)
     const rings = (c: Curriculum | null) => this.call(c)?.ringing === true;
-    const changed = rings(curriculum) !== rings(this.curriculum);
+    const changed = rings(curriculum) !== rings(this.curriculum) || (this.helperNow(curriculum)?.id ?? null) !== this.helperDrawn;
     this.curriculum = curriculum;
     if (curriculum !== null) this.speak(player, curriculum, log ?? EMPTY_PRACTICE_LOG, late);
     if (!late) void this.askOnShoulder(visit);
@@ -1266,6 +1276,60 @@ export class ProfileDashboardScene extends PixelScene {
       if (after) after();
       else this.redraw();
     });
+  }
+
+  /** Who waits in the doorway after the teacher: the carrier, else a teacher's helper (ft_1_55.AC6). */
+  private doorwayFigures(at: Rect, door: Rect, teacherHere: boolean): void {
+    const free = !teacherHere && !this.introStage;
+    this.carrierButtons = free ? this.carrier(at, door) : [];
+    this.helperButtons = free && !this.carrierLine && this.doorCall() === null ? this.helper(at, door) : [];
+  }
+
+  /**
+   * A teacher's helper in the doorway (ft_1_55.AC6, AC7): the first one open today stands on the door's foot (a placeholder
+   * box until its look is painted, TODO(painter, R3) in ft_1_55); a press shows its ask as symbols, the bars, the hand and
+   * the ticks to earn, over a board of Play it and Not now. Returns the board's buttons.
+   */
+  private helper(at: Rect, door: Rect): PixelButton[] {
+    const open = this.helperNow(this.curriculum);
+    this.helperDrawn = open?.id ?? null;
+    if (!open) return [];
+    const figure = doorwayFigure(door);
+    const r = { ...figure, x: at.x + figure.x, y: at.y + figure.y };
+    const box = createBitmap(r.w, r.h);
+    for (let i = 0; i < r.w; i++) { box.pixels[i] = C.gold; box.pixels[(r.h - 1) * r.w + i] = C.gold; }
+    for (let i = 0; i < r.h; i++) { box.pixels[i * r.w] = C.gold; box.pixels[i * r.w + r.w - 1] = C.gold; }
+    this.root.add(new PixelImage(this, r.x, r.y, box).setName('helper'));
+    this.button({ ...rectCentre(r), label: t('helper.label'), tooltip: t('helper.label'), picture: createBitmap(r.w, r.h), onClick: () => { this.helperAsk = { id: open.id, at: this.time.now }; this.redraw(); } });
+    if (this.helperAsk?.id !== open.id) return [];
+    const mark = this.label(0, Math.max(this.cornerStrip.rows + 4, r.y - 14), helperMark(open), C.white, { shadow: false }).setName('helperAsk');
+    mark.centerAt(r.x + Math.round(r.w / 2));
+    const foot = Math.max(this.cornerStrip.rows + 4, r.y - 14) + 10;
+    return this.askBoard(at, foot, this.helperAsk.at, 'helper', [
+      { word: t('wanderer.play'), fine: learnBook(), coarse: null, pick: () => this.playForHelper(open) },
+      { word: t('wanderer.notNow'), fine: null, coarse: ICONS.quit, pick: () => this.closeHelper() },
+    ]);
+  }
+
+  /** The first helper open today whose piece is in the game, or null. */
+  private helperNow(curriculum: Curriculum | null): Helper | null {
+    if (curriculum === null) return null;
+    const today = dayString(this.now());
+    const open = openHelpers(curriculum, contextOf(this).profiles.profile.id, today).find((h) => helperState(h, today) === 'open');
+    return open && contextOf(this).pieces.find(open.piece) !== undefined ? open : null;
+  }
+
+  /** Not now: the helper's ask closes; it waits in the doorway for another press. */
+  private closeHelper(): void {
+    this.helperAsk = null;
+    if (this.sys.isActive()) this.redraw();
+  }
+
+  /** Play it: the piano on the helper's bars in Wait mode, each clean play kept (ft_1_55.AC6). */
+  private playForHelper(helper: Helper): void {
+    this.helperAsk = null;
+    const ask = { from: helper.from, to: helper.to, ...(helper.hand === undefined ? {} : { hand: helper.hand }) };
+    startScene(this, 'practice', { chartId: helper.piece, section: { first: helper.from - 1, last: helper.to - 1 }, helper: { id: helper.id, ask, plays: helper.plays, clean: helper.clean } });
   }
 
   /** Not now: the ask closes, and the carrier waits for another press. */
