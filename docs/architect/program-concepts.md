@@ -130,7 +130,7 @@ The simulated players, as fixed tests: the perfect player always wins three to n
 
 **Spike B.1, rhythm without a clock.** Judge dotted pairs, even pairs and triplets from the ratio between the student's own consecutive notes, as the scale trainer measures evenness; synthetic plays first (labelled `synthetic`), then the maintainer's from the timing lab. Pass: a dotted pair told from an even pair in nine plays of ten, for a careful player and an uneven beginner. If it fails: rhythm concepts use Learn's following clock in place of waiting on each key, and no other concept is affected.
 
-**Spike C.1, the generator to a target.** Learn note-to-note habits from the shipped public-domain pieces, generate two hundred phrases at three target profiles, score them with core_08, print a sample board of the best. Pass: half the kept phrases within half a point of the target, and the maintainer would accept one in five as music. If it fails: questions keep coming from the variation engine and first sight keeps its composer; the improvised form does not need it.
+**Spike C.1, the generator to a target.** Learn note-to-note habits from the shipped public-domain pieces, generate two hundred phrases at three target profiles, score them with core_08, print a sample board of the best. Pass, as [program-difficulty.md](program-difficulty.md) section 4.6 sets it: half of what is drawn has the asked demand exactly and its load inside the level's band, and on a by-ear board of twenty no more than four are refused. If it fails: questions keep coming from the variation engine and first sight keeps its composer; the improvised form does not need it.
 
 ## 8. Choices made under the axioms
 
