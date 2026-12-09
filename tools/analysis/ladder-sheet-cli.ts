@@ -1,6 +1,6 @@
 /**
  * `npx tsx tools/analysis/ladder-sheet-cli.ts [ladder id ...] [--out <folder>] [--abcjs <url>]`: each ladder's sheet
- * (core_22 rule 12) as one HTML page, by default every ladder in content/ladders into test-logs/ladders/<id>.html. The page
+ * (core_22 rule 11) as one HTML page, by default every ladder in content/ladders into test-logs/ladders/<id>.html. The page
  * loads the pinned abcjs; `--abcjs` points it at a local copy, for a screenshot where the network has no CDN.
  */
 import { mkdirSync, writeFileSync } from 'node:fs';

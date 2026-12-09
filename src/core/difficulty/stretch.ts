@@ -1,5 +1,5 @@
 /**
- * Where a passage is above a student (program-difficulty section 4.2, core_22 rule 13): for each ladder whose demand is
+ * Where a passage is above a student (program-difficulty section 4.2, core_22 rule 12): for each ladder whose demand is
  * higher than the student's level on it, by how many levels. What the gap bonus of ft_0_10 reads (d356): a reward that
  * needs certainty reads the demand, never the load. Pure.
  */

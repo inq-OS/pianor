@@ -1,5 +1,5 @@
 /**
- * A ladder's sheet (core_22 rule 12, program-difficulty section 4.3): one page with every level, what it adds, its example
+ * A ladder's sheet (core_22 rule 11, program-difficulty section 4.3): one page with every level, what it adds, its example
  * on the staff, its sources and its contested marks, for a teacher to read the order. Plain HTML; the staves are drawn on
  * the page by abcjs (the review board's pinned copy), so the page needs no build and opens on a phone.
  */
