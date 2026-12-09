@@ -76,6 +76,7 @@ export function road(plan: Plan, progress: RoadProgress = {}): Road {
         return (progress.done?.has(id) ?? false) || (node.ref !== undefined && (progress.tests?.has(node.ref) ?? false));
       case 'piece':
       case 'review':
+      case 'helper':
         return progress.done?.has(id) ?? false;
       case 'milestone':
       case 'group':

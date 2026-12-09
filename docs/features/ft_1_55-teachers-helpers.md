@@ -1,0 +1,56 @@
+---
+id: "ft_1_55"
+title: "The teacher's helpers: small visitors who ask for a few bars"
+scope: "The teacher sends her little helpers, who each ask the student for a few bars of a piece on the plan, in one hand or both, a number of clean plays, by a day; a helper is one more kind of step in the teacher's plan, comes to the student as a picture with no sentences, and goes home with a seal on the road when the plays are done; the teacher sends one in two taps from her screen or the phone page, from three proposals the game makes and never sends itself"
+effort: "large"
+status: "slice 1 built (the core: the helper step of a plan, the count, the limits, going home, the proposals); the student's side, sending and the seal are planned"
+completeness: 25
+depends_on: ["ft_1_37", "ft_1_26", "ft_Y_18", "ft_Y_21", "core_16"]
+---
+# ft_1_55: The teacher's helpers
+
+Index: [FEATURES.md](FEATURES.md). The maintainer's idea: the teacher sends her little helpers, who ask for small plays of the pieces of the curriculum, as side quests beside the main road. The teacher's own layer stays as it is; helpers extend the wanderer of [ft_1_37](ft_1_37-teacher-runs-the-cast.md) and the plan of [core_16](core_16-curriculum-plans.md), and replace the IDEA(Later) in [ft_1_21](ft_1_21-challenges-with-characters.md). Where the parent is the teacher, the helpers are for music and the errands ([ft_Y_17](ft_Y_17-errands-from-home.md), [ft_Y_21](ft_Y_21-snippet-missions.md)) for chores and tempo ramps: one mechanism each, never sharing a carrier (AX-3 provisional).
+
+AX-0: a helper asks for the few bars the student misses most, so the time goes where playing is weakest. AX-1: clean plays only count up; a slip never takes an earlier clean play away. AX-2: the student sees ticks to earn and a seal, no praise; no coins and no XP beyond the notes played.
+
+## Rules
+
+1. **The ask.** A helper asks for: the bars `from` to `to` of a piece on the plan (2 to 4 bars), a hand (both unless the teacher picks one), a number of clean plays, and a due day. It is stored as one more node kind of a plan, `helper` (`ref` the piece; `bars`, `hand`, `plays`), in the player's own plan, with an assignment for its opening and due day, so the due day, the reminder (`assignedReminder`) and its mark on the road come from what exists (core_16). Done is read from the helper's count, as a piece is read from its retained level. Pure, in `src/core/plans/`, tests first (slice 1).
+2. **A clean play** is one play of all the bars with every note right at the first try, judged as a clean lap is (core_03 `cleanLap`, both hands or the picked one as in ft_Y_21). A play that is not clean takes nothing away and counts nothing (AX-1.1). The count is kept in the curriculum document (`helpers`, optional, d069.3) by the helper's id and survives leaving.
+3. **Limits.** At most two helpers are open for a player; one arrives a day; a third waits on the teacher's page until one is done or gone home. AX-3 provisional.
+4. **Out of time.** After its due day a helper goes home: it says nothing, keeps the count it had and its due day as a fact on the teacher's page (bars, plays made of plays asked). One tap on the teacher's page sends it again with a new due day and the count kept (nothing earned is taken away).
+5. **How it arrives.** In the doorway of the room, or in the scene the student opens (as the wanderer does), a small figure on the template with the teacher's scarf and folder, no new scene; it asks with a picture and no sentences (d312): the teacher's face, the bars on a small staff, the hand, and the ticks to earn. A press opens the practice on those bars as a section (core_03), in Wait mode, the same screen as a snippet (ft_Y_21 rule 4). The pictures are the painter's (TODO(painter, R3)).
+6. **Sending one** (two taps): Helper on a piece's row, on the teacher's screen and on the phone page (ft_Y_18), opens a card already filled in with the bars marked on the staff; Send writes it. The game offers up to three proposals and never sends one itself (d286): the two to four bars in a row missed most in the most urgent piece of the plan (from the record of ft_1_51 and the practice log), and the hand if most of those misses are in one hand. The card previews the helper before it is kept.
+7. **Done.** After the last clean play the helper plays the bars once with the student (a short duet, the helper's part from the bars' other hand or the same notes), and a seal stands on that step of the road; a glowing seal when every one of the plays was right at the first try. No coins, no XP beyond the notes played. TODO(R3): the bars returning as a special question in an exchange waits for stage 1 of the concept characters (see `docs/architect/roadmap.md`).
+8. **Replaying the student's last play to the teacher.** The judge's `NoteEvent` (key, velocity, time on the song clock, source) is enough to play a play back, but the game keeps only a play's statistics, never its events; slice 4 keeps the events of a helper's last play (in memory for the sitting, not saved) if the duet or a replay to the teacher is built. Checked in code, not tried.
+9. `AX-3 provisional:` 2 to 4 bars; 2 open, 1 a day; the plays asked 1 to 10 (default 3); the due day 1 to 14 days after sending (default 7); the seal's glow; the proposals' sizes. TODO(R2): tune after the first weeks with a student.
+
+## Slices
+
+| Slice | What | Effort |
+|---|---|---|
+| 1 | Core: the `helper` node kind, the count of clean plays, the limits, going home and sending again, the proposals (pure, tests first): built in `src/core/plans/helper.ts` (`helper.test.ts`) | medium |
+| 2 | The student's side: the helper at the doorway and in scenes, its picture ask, the practice on its bars, the count written back | medium |
+| 3 | Sending: the card on the teacher's screen and the phone page, the three proposals, the preview | medium |
+| 4 | Done: the duet, the seal on the road | simple |
+
+## Acceptance criteria
+
+All AX-3 provisional until tried.
+
+- **ft_1_55.AC1** A helper with its piece, 2 to 4 bars inside the piece, a hand, plays asked (1 to 10) and a due day validates; bars outside the piece or too many are refused; an old plan reads unchanged.
+- **ft_1_55.AC2** A clean play adds one to the count; a play that is not clean changes nothing; a count never goes down.
+- **ft_1_55.AC3** At most two helpers are open for a player and one arrives a day; a third is held until a place is free.
+- **ft_1_55.AC4** A helper past its due day is home with its fact (plays made of plays asked); sending it again gives a new due day and keeps the count.
+- **ft_1_55.AC5** The proposals are at most three: the two to four bars in a row missed most in the most urgent piece, with the hand when most misses are in one hand; none is sent by the game.
+- **ft_1_55.AC6** A helper sent for a day stands in the doorway or the open scene the student enters; a press opens the practice on its bars (end-to-end).
+- **ft_1_55.AC7** The ask shows pictures and numbers only (no sentence) while it asks.
+- **ft_1_55.AC8** Helper on a row of the teacher's screen and of the phone page opens a filled-in card and Send writes the helper after a preview.
+- **ft_1_55.AC9** The last clean play gives a seal on the road step, glowing only if every play was right at the first try, and no coins and no XP beyond the notes.
+- **ft_1_55.AC10** [human] The maintainer tries a helper with a student and says whether the asks feel small and kind.
+
+## Parts
+
+- TODO(R2): slices 2 to 4. The picture ask, the card and the seal are controls and pictures: a sketch for the maintainer and an ergonomics review (d293) come before any is coded. The road's symbol for a helper (`roadShapes.ts`) is a placeholder figure; `openRoadNode` opens nothing for it yet.
+- TODO(painter, R3): the helper's figure on the template (the teacher's scarf and folder) and the seal.
+- NEEDS-HUMAN: AC10, with a student.

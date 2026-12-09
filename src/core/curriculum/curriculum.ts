@@ -6,6 +6,7 @@ import type { DayString, PieceId } from '../contracts';
 import type { Cast } from '../island/cast';
 import type { TeacherKeyLights } from '../lighting/keyLightPolicy';
 import type { Assignment, CurriculumPlan } from '../plans/assignment';
+import type { HelperRecord } from '../plans/helper';
 
 export interface Curriculum {
   /** The expected level before priority, default 85. */
@@ -43,6 +44,11 @@ export interface Curriculum {
    * Absent in older saves and by default: none.
    */
   readonly assignments?: readonly Assignment[];
+  /**
+   * The teacher's helpers (ft_1_55) by their node id in the plan `helpers`: when each was sent, its due day and the clean
+   * plays made. Absent in older saves and by default: none.
+   */
+  readonly helpers?: Readonly<Record<string, HelperRecord>>;
 }
 export interface CurriculumPiece {
   readonly piece: PieceId;

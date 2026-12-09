@@ -41,6 +41,8 @@ function symbol(kind: NodeKind, x: number, y: number, colour: number): SharpPart
     case 'review': return [{ kind: 'arc', cx: x, cy: y, r: 4, from: -Math.PI * 0.35, to: Math.PI * 1.45, width: 1.3, stroke: colour }, polygon([p(2.2, -5.6), p(5.6, -3.4), p(2, -1.6)], colour)];
     // a chest: a box with a lid
     case 'milestone': return [rect(x - 5, y - 1, 10, 6, colour, 1), polygon([p(-5, -1.5), p(-4, -4.5), p(4, -4.5), p(5, -1.5)], colour), rect(x - 1, y, 2, 2.5, C.night)];
+    // a small figure with a folder: a helper the teacher sent
+    case 'helper': return [ellipse(x, y - 3, 2, 2, { fill: colour }), line([p(0, -1), p(0, 3.5)], 1.3, colour), line([p(-3.5, 0.5), p(3.5, 0.5)], 1.2, colour), line([p(0, 3.5), p(-2.5, 6)], 1.2, colour), line([p(0, 3.5), p(2.5, 6)], 1.2, colour)];
     // a stack of three: the nodes a closed group holds
     case 'group': return [-3, 0, 3].map((dy) => rect(x - 4.5, y + dy - 1, 9, 2, colour, 0.8));
   }

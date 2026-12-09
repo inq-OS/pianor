@@ -12,6 +12,7 @@ import { formatIssues } from '../issues';
 import { SANCTUARY_AFTER } from '../lighting/keyLightPolicy';
 import { emptyKnowledge, knowledgeSchema, type Knowledge } from '../knowledge/knowledge';
 import { assignmentSchema, curriculumPlanSchema } from '../plans/assignment';
+import { helperRecordSchema } from '../plans/helper';
 import { profileAfterRecord17, validateProfile } from '../progression/migrate';
 import { practiceLogSchema, type PracticeLog } from '../progression/practiceLog';
 import { PROFILE_SCHEMA_VERSION, type ProfileData } from '../progression/profile';
@@ -191,6 +192,8 @@ const curriculumSchema = z.object({
   // core_16 rule 8: added without a version step (d069.3); absent, the default plan of the pieces only and no assignments
   plans: z.array(curriculumPlanSchema).exactOptional(),
   assignments: z.array(assignmentSchema).exactOptional(),
+  // ft_1_55: added without a version step (d069.3); absent, no helper
+  helpers: z.record(z.string().min(1), helperRecordSchema).exactOptional(),
 });
 
 /** The curriculum document: `Curriculum` (core_12; contract A.12). Base 85 by d139. */

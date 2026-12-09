@@ -8,11 +8,11 @@
 import { z } from 'zod';
 import { findLoop, type TopicId } from '../knowledge/topics';
 
-export const NODE_KINDS = ['lesson', 'piece', 'test', 'review', 'milestone', 'group'] as const;
+export const NODE_KINDS = ['lesson', 'piece', 'test', 'review', 'milestone', 'group', 'helper'] as const;
 export type NodeKind = (typeof NODE_KINDS)[number];
 
-/** The kinds that name what they are by `ref`: a lesson id, a piece id, a test spec id. */
-const NEEDS_REF: ReadonlySet<NodeKind> = new Set(['lesson', 'piece', 'test']);
+/** The kinds that name what they are by `ref`: a lesson id, a piece id, a test spec id, a helper's piece id. */
+const NEEDS_REF: ReadonlySet<NodeKind> = new Set(['lesson', 'piece', 'test', 'helper']);
 
 const planNodeSchema = z
   .object({
@@ -30,6 +30,12 @@ const planNodeSchema = z
     y: z.number().optional(),
     /** A milestone's prize. */
     prize: z.string().min(1).optional(),
+    /** A helper's bars of its piece, first and last (ft_1_55 rule 1). */
+    bars: z.tuple([z.int().min(1), z.int().min(1)]).refine(([from, to]) => from <= to, 'bars run from low to high').optional(),
+    /** The hand a helper asks for; absent, both. */
+    hand: z.enum(['left', 'right']).optional(),
+    /** The clean plays a helper asks for. */
+    plays: z.int().min(1).optional(),
   })
   .strict();
 
@@ -176,7 +182,11 @@ export function checkPlan(plan: Plan, refs: PlanRefs = {}): Plan {
     if (gone.length > 0) throw new Error(`plan ${plan.id}: unknown ${name}: ${gone.join(', ')}`);
   };
   missing('lessons', refs.lessons, refsOf('lesson'));
-  missing('pieces', refs.pieces, refsOf('piece'));
+  missing('pieces', refs.pieces, [...refsOf('piece'), ...refsOf('helper')]);
+  const unasked = plan.nodes.filter((n) => n.kind === 'helper' && (n.bars === undefined || n.plays === undefined)).map((n) => n.id);
+  if (unasked.length > 0) throw new Error(`plan ${plan.id}: helpers with no bars or plays: ${unasked.join(', ')}`);
+  const stray = plan.nodes.filter((n) => n.kind !== 'helper' && (n.bars !== undefined || n.hand !== undefined || n.plays !== undefined)).map((n) => n.id);
+  if (stray.length > 0) throw new Error(`plan ${plan.id}: bars, hand or plays on a node that is not a helper: ${stray.join(', ')}`);
   missing('tests', refs.tests, [...refsOf('test'), ...plan.links.flatMap((l) => (l.test === undefined ? [] : [l.test]))]);
 
   const prized = plan.nodes.filter((n) => n.prize !== undefined && n.kind !== 'milestone').map((n) => n.id);
