@@ -98,7 +98,7 @@ describe('runItemXp', () => {
       paid.push(runItemXp(10, items['shape:C'], DAY));
       items = recordTrainerItem(items, 'shape:C', DAY);
     }
-    expect(paid).toEqual([10, 10, 10, 3, 1, 1]);
+    expect(paid).toEqual([10, 10, 10, 2.5, 1.25, 0.625]);
     expect(runItemXp(10, items['shape:C'], NEXT)).toBe(10);
   });
 });

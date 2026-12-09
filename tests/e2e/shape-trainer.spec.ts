@@ -50,10 +50,12 @@ test.describe('scales and chords trainer (ft_1_29)', () => {
     await playWithVirtualPiano(page, [74]);
     await expect.poll(() => page.evaluate((key) => (window.__game.scene.getScene(key) as unknown as View).wrong, SCENE)).toMatchObject({ reason: 'wrong-octave' });
     await playWithVirtualPiano(page, [61]);
-    await expect.poll(() => state(page)).toMatchObject({ lives: 0, outcome: 'lost', xp: 1 });
-    await expect.poll(() => totalXp(page)).toBe(before + 1);
+    // one note of fifteen right is worth less than a whole XP: it waits in the trainer XP's buffer (ft_0_10.AC8)
+    await expect.poll(() => state(page)).toMatchObject({ lives: 0, outcome: 'lost', xp: 0 });
+    await expect.poll(() => totalXp(page)).toBe(before);
+    expect(await page.evaluate(() => window.__game.registry.get('context').profiles.profile.xpCarry)).toBeGreaterThan(0);
     // the round's result in one objective line
-    expect(await sceneTexts(page, SCENE)).toContain('1/15  +1 XP');
+    expect(await sceneTexts(page, SCENE)).toContain('1/15  +0 XP');
     // the toolbar's loop starts a new round with three lives
     await clickButton(page, SCENE, await sceneButton(page, SCENE, 'New round'));
     await expect.poll(() => state(page)).toMatchObject({ lives: 3, outcome: 'playing', xp: 0 });

@@ -484,10 +484,11 @@ export class EarTrainerScene extends PixelScene {
       const before = this.level;
       const { profiles } = contextOf(this);
       void this.watchSave(`profile:${profiles.profile.id}`, profiles.addEarPoints(pointsForMisses(result.question.misses)));
-      // the player's XP: a question found with no wrong key pays by its place in a run of such questions (ft_1_10.AC14)
+      // the player's XP: a question found with no wrong key pays by its place in a run of such questions, one with wrong keys
+      // 1 XP halved for each; fractions wait in the buffer and `earned` is the whole XP it moved on (ft_1_10.AC14, ft_0_10.AC8)
       const paid = earQuestionXp(this.streak, result.question.misses);
       this.streak = paid.streak;
-      this.earned = paid.xp > 0 ? this.pay(paid.xp) : 0;
+      this.earned = this.pay(paid.xp);
       this.keeper.session.right(this.earned);
       this.levelUp = this.level > before;
       if (this.levelUp) {
