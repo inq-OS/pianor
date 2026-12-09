@@ -240,8 +240,10 @@ describe('addTugRecord', () => {
 
   it('a tug that crosses a level reports the level-up, and keeps piece records apart', () => {
     let p = fresh();
-    for (let i = 0; i < 3; i++) p = addTugRecord(p, won, config, NOW).profile; // 90 XP
-    const out = addTugRecord(p, won, config, NOW);
+    // on four days: a tug won again the same day pays less (ft_0_10.AC11)
+    const day = (i: number) => new Date(NOW.getTime() + i * 86_400_000);
+    for (let i = 0; i < 3; i++) p = addTugRecord(p, won, config, day(i)).profile; // 90 XP
+    const out = addTugRecord(p, won, config, day(3));
     expect(out.events.map((e) => e.type)).toEqual(['TugFinished', 'LevelUp']);
     expect(out.after.pieces).toEqual({}); // tugs do not change stars or completions
   });

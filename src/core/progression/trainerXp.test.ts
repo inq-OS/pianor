@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import progressionJson from '../../../content/curriculum/progression.json';
 import { parseProgressionConfig } from './config';
 import { lineXp } from './playXp';
-import { addTrainerSession, addTrainerXp, throughBuffer, deriveProgress, emptyProfile, payLine, payTrainerRun, profileSchema, TRAINER_SESSIONS_KEPT } from './profile';
+import { addTrainerSession, addTrainerXp, addTugRecord, payStreak, throughBuffer, deriveProgress, emptyProfile, payLine, payTrainerRun, profileSchema, TRAINER_SESSIONS_KEPT } from './profile';
 
 const config = parseProgressionConfig(progressionJson);
 const profile = () => emptyProfile('p1', 'Test', '1998-10-27T09:00:00.000Z');
@@ -141,5 +141,64 @@ describe('finished trainer sessions are kept on the profile (no save version bum
   it('a profile without sessions is valid, and one with them survives the profile schema', () => {
     expect(profileSchema.safeParse(profile()).success).toBe(true);
     expect(profileSchema.safeParse(addTrainerSession(profile(), record)).success).toBe(true);
+  });
+});
+
+describe('a streak answer is paid by how new or due its item is, so the easiest step is no farm (ft_0_10.AC11)', () => {
+  const DAY = '1998-10-27';
+
+  it('ft_0_10.AC11 five keys answered at the top of the streak all day pay a bounded sum, a tenth of the unguarded pay', () => {
+    let p = profile();
+    let paid = 0;
+    for (let i = 0; i < 500; i++) {
+      const out = payStreak(p, 10, `note:${[60, 62, 64, 65, 67][i % 5]}`, DAY, config);
+      paid += out.paid;
+      p = out.profile;
+    }
+    expect(deriveProgress(p, config).totalXp).toBe(paid);
+    expect(paid).toBeLessThan(500); // unguarded: 5000
+  });
+
+  it('ft_0_10.AC11 a wider step pays more for the same answers, since each key comes back less often', () => {
+    const day = (keys: number) => {
+      let p = profile();
+      for (let i = 0; i < 200; i++) p = payStreak(p, 10, `note:${48 + (i % keys)}`, DAY, config).profile;
+      return deriveProgress(p, config).totalXp;
+    };
+    expect(day(25)).toBeGreaterThan(2 * day(5));
+  });
+
+  it('ft_0_10.AC11 the item is recorded and a new day pays in full again; nothing below 0', () => {
+    const first = payStreak(profile(), 3, 'ear:60', DAY, config);
+    expect(first.paid).toBe(3);
+    expect(first.profile.trainerItems?.['ear:60']).toEqual({ n: 1, day: DAY, today: 1 });
+    expect(payStreak(first.profile, -4, 'ear:60', DAY, config).paid).toBe(0);
+  });
+});
+
+describe('a character tug won again the same day pays less (ft_0_10.AC11)', () => {
+  const NOW = new Date('1998-10-27T12:00:00.000Z');
+  const won = { characterId: 'puuvaim', pieceId: 'p', won: true, potentialXp: 60, exchanges: 4, xp: 60 };
+
+  it('ft_0_10.AC11 the first wins of a day pay the prize while the tug is new, later ones fall fast', () => {
+    let p = profile();
+    const paid: number[] = [];
+    for (let i = 0; i < 4; i++) {
+      const out = addTugRecord(p, won, config, NOW);
+      paid.push(out.tug.xp);
+      p = out.profile;
+    }
+    expect(paid).toEqual([60, 60, 60, 15]);
+    expect(addTugRecord(p, won, config, new Date('1998-10-28T12:00:00.000Z')).tug.xp).toBe(60);
+  });
+
+  it('ft_0_10.AC11 the day is the player\'s own, as for every other item; a lost tug uses up nothing', () => {
+    let p = profile();
+    // late evening in a time zone east of UTC: the UTC day is the day before
+    for (let i = 0; i < 4; i++) p = addTugRecord(p, won, config, new Date('1998-10-26T23:30:00.000Z'), '1998-10-27').profile;
+    expect(addTugRecord(p, won, config, new Date('1998-10-27T00:30:00.000Z'), '1998-10-27').tug.xp).toBeLessThan(60);
+    const lost = addTugRecord(profile(), { ...won, won: false, xp: 10 }, config, NOW);
+    expect(lost.tug.xp).toBe(10);
+    expect(lost.profile.trainerItems?.['tug:puuvaim:p']).toBeUndefined();
   });
 });

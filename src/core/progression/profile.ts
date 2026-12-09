@@ -360,6 +360,18 @@ export function throughBuffer(carry: number, xp: number): { paid: number; carry:
 }
 
 /**
+ * Pay a streak answer of the note-name or ear trainer (ft_0_10.AC11): its streak XP by how new or due its item (`note:<midi>`,
+ * `ear:...`) is on `today`, through the trainer XP's buffer, and the item recorded. So the easiest step is no farm: its few
+ * keys come back often and soon pay little, while a wider step's keys stay due longer. AX-3 provisional until the gap rule
+ * (d356) reads the student's level per ladder. Never lowers XP.
+ */
+export function payStreak(profile: ProfileData, xp: number, key: string, today: DayString, config: ProgressionConfig): ReturnType<typeof addTrainerXp> {
+  const items = profile.trainerItems ?? {};
+  const recorded: ProfileData = { ...profile, trainerItems: recordTrainerItem(items, key, today) };
+  return addTrainerXp(recorded, Math.max(0, xp) * familiarity(items[key], today), config);
+}
+
+/**
  * Pay a finished line of a lesson, of Kiur's questions or of the test (ft_0_10.AC10): its XP (`lineXp`) by how new or due the
  * item is on `today`, through the trainer XP's buffer, and the item recorded. Never lowers XP.
  */
@@ -531,10 +543,15 @@ export interface TugOutcome {
  * Add a finished tug to the profile (ft_1_21.AC9): its XP counts towards levels like a piece's (the tug's rules decided the
  * XP). Never changes earlier records and never lowers XP. Level-ups are reported.
  */
-export function addTugRecord(profile: ProfileData, input: TugInput, config: ProgressionConfig, now: Date): TugOutcome {
+export function addTugRecord(profile: ProfileData, input: TugInput, config: ProgressionConfig, now: Date, today: DayString = now.toISOString().slice(0, 10)): TugOutcome {
   const before = deriveProgress(profile, config);
-  const tug: TugRecord = { n: profile.tugs.length + 1, at: now.toISOString(), ...input, xp: Math.max(0, Math.round(input.xp)) };
-  const next: ProfileData = { ...profile, tugs: [...profile.tugs, tug] };
+  // a tug won again the same day (the player's day, `today`) pays less, as a trainer item (ft_0_10.AC11):
+  // `tug:<character>:<piece>`; a lost tug keeps its small pay and uses up nothing
+  const key = `tug:${input.characterId}:${input.pieceId}`;
+  const items = profile.trainerItems ?? {};
+  const xp = Math.max(0, Math.round(input.xp * (input.won ? familiarity(items[key], today) : 1)));
+  const tug: TugRecord = { n: profile.tugs.length + 1, at: now.toISOString(), ...input, xp };
+  const next: ProfileData = { ...profile, tugs: [...profile.tugs, tug], ...(input.won ? { trainerItems: recordTrainerItem(items, key, today) } : {}) };
   const after = deriveProgress(next, config);
   const events: ProgressEvent[] = [
     { type: 'TugFinished', v: EVENT_VERSION, characterId: tug.characterId, pieceId: tug.pieceId, won: tug.won, xp: tug.xp, totalXp: after.totalXp },
