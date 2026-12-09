@@ -20,11 +20,19 @@ export const manifestSchema = z.object({
   /** May a model fitted on it be committed and built into the game? Only a person sets true, after reading the licence. */
   publishable: z.boolean(),
   label: z.object({ name: z.string().min(1), min: z.number(), max: z.number() }),
+  /**
+   * For a label that is a place in an order (a teaching book's page order): `within-book`, the default, compares pieces
+   * only inside one book, each book its own scale; `across-books` when one order runs through every book (a method in
+   * volumes). The bench (`bench.ts`) reads it; a grade needs neither.
+   */
+  order: z.enum(['within-book', 'across-books']).optional(),
   items: z.array(
     z.object({
       id: z.string().min(1),
       /** Held out together in cross-validation, usually the composer. */
       group: z.string().min(1),
+      /** The book (or volume) the piece is in, for a label that is a place in a book; none: the whole set is one book. */
+      book: z.string().min(1).optional(),
       label: z.number(),
       /** Score files relative to the manifest; several for a work in movements. */
       files: z.array(z.string().min(1)).min(1),
