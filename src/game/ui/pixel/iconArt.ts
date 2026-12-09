@@ -32,6 +32,9 @@ const ROWS: Readonly<Record<Exclude<IconId, 'credits'>, readonly string[]>> = {
   quit: ['kkkkkkk....', 'knnnnnk....', 'knnnnnk..k.', 'knnnnnkkkwk', 'knnngnwwwwk', 'knnnnnkkkwk', 'knnnnnk..k.', 'knnnnnk....', 'knnnnnk....', 'kkkkkkk....'],
 };
 
+/** A folded note left behind, with a few ink lines (a teacher's helper, ft_1_55; own art). */
+export const NOTE: Bitmap = fromAscii(['.kkkkkkkkk.', 'kcccccccccn', 'kckkkkkkckn', 'kcccccccccn', 'kckkkkkcccn', 'kcccccccccn', 'kckkkkkkckn', 'kcccccccccn', '.nnnnnnnnn.'], LEGEND);
+
 /** A small pencil for an 11 pixel button: an own piece's edit button on its card (ft_1_12; own art). */
 export const PENCIL: Bitmap = fromAscii(['.....kk', '....kpk', '...kgk.', '..kgk..', '.kgk...', 'kck....', 'kk.....'], LEGEND);
 
