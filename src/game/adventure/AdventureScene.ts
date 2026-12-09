@@ -18,7 +18,7 @@ import { SCENE_SCREENS, watchVisit, type VisitData } from '../visit/islandVisit'
 import { blit, createBitmap, type Bitmap } from '../ui/pixel/bitmap';
 import { stripArt } from '../ui/pixel/keri/stripArt';
 import { C, PALETTE } from '../ui/pixel/palette';
-import { ICONS } from '../ui/pixel/iconArt';
+import { ICONS, NOTE } from '../ui/pixel/iconArt';
 import { PixelImage, PixelText, type RgbaArt } from '../ui/pixel/PixelObjects';
 import { SCHOOL, bubblesAt, fishAt, jellyAt, schoolAt, type SwimPlace } from '../ui/pixel/swimMotion';
 import { PixelScene } from '../ui/pixel/PixelScene';
@@ -1026,31 +1026,28 @@ export class AdventureScene extends PixelScene {
   }
 
   /**
-   * The teacher's helper standing here today (ft_1_55, d354): a figure on the scene's first place, never in the room. A press
+   * The teacher's helper as a note left behind here today (ft_1_55, d354): on the scene's first place, never a character and never in the room. A press
    * shows its ask as symbols on a dark plate with the board Play it / Not now (the wanderer's board).
    */
   private helperFigure(origin: { x: number; y: number }, at: Rect): void {
     const today = this.today?.helper;
     const place = this.sceneData.places.find((p) => (p.scale ?? 1) === 1) ?? this.sceneData.places[0];
-    const def = WANDERER_RULES.wanderers[0];
-    const actor = def ? ACTORS.get(def.actor) : undefined;
-    if (!today || today.scene !== this.sceneData.id || !place || !actor) return;
-    const spot = placeActor(actor, place);
-    const phase = this.look?.phase ?? 'day';
-    const frames: readonly (Bitmap | RgbaArt)[] = actorFrames(actor, actorStateOf(actor, 'idle'), phase) ?? [boxOf(actor)];
-    const images = frames.map((frame) => this.fineImage(origin.x + spot.x, origin.y + spot.y, frame).setName('helperActor').setScale(spot.scale / ART_DETAIL).setFlipX(spot.mirrored).setVisible(false));
-    const step = (time: number): void => {
-      const frame = motionAllowed() ? actorFrame(actor, actorStateOf(actor, 'idle'), time) : 0;
-      images.forEach((image, i) => image.setVisible(i === frame % images.length));
-    };
-    step(this.time.now);
-    this.animators.push(step);
-    const box: Rect = { x: (origin.x + spot.x) / ART_DETAIL, y: (origin.y + spot.y) / ART_DETAIL, w: (actor.size.w * spot.scale) / ART_DETAIL, h: (actor.size.h * spot.scale) / ART_DETAIL };
-    this.button({ ...rectCentre(box), label: t('helper.label'), picture: createBitmap(Math.max(1, Math.round(box.w)), Math.max(1, Math.round(box.h))), onClick: () => this.pressHelper() });
+    if (!today || today.scene !== this.sceneData.id || !place) return;
+    // a note left behind, not a character: it lies on the scene's first place
+    const scale = 2;
+    const x = Math.round((origin.x + place.x) / ART_DETAIL) - 40 - Math.floor((NOTE.width * scale) / 2);
+    const y = Math.round((origin.y + place.y) / ART_DETAIL) - NOTE.height * scale;
+    this.root.add(new PixelImage(this, x, y, NOTE).setOrigin(0, 0).setScale(scale).setName('helperNote'));
+    const box: Rect = { x, y, w: NOTE.width * scale, h: NOTE.height * scale };
+    this.button({ ...rectCentre(box), label: t('helper.label'), picture: createBitmap(box.w, box.h), onClick: () => this.pressHelper() });
     if (!this.helperAsking) return;
-    const text = this.label(0, at.y + 6, helperMark(today.helper), C.white, { sharp: true }).setName('helperAsk');
+    // what the student finds, then the ask as symbols (d312)
+    const found = this.label(0, at.y + 24, t(today.helper.id.length % 2 === 0 ? 'helper.noteSill' : 'helper.noteStep'), C.white, { maxWidth: Math.floor(at.w / 2) }).setName('helperFound');
+    const text = this.label(0, at.y + 50, helperMark(today.helper), C.white).setName('helperAsk');
+    found.centerAt(at.x + at.w / 2);
     text.centerAt(at.x + at.w / 2);
-    this.root.add(this.add.rectangle(at.x + at.w / 2, at.y + 12, text.width + 8, 16, 0x000000, 0.8).setName('helperPlate'));
+    this.root.add(this.add.rectangle(at.x + at.w / 2, at.y + 44, Math.max(found.width, text.width) + 12, 56, 0x000000, 0.8).setName('helperPlate'));
+    this.root.bringToTop(found);
     this.root.bringToTop(text);
     this.wandererBoard(at, () => this.playForHelper(), () => this.closeHelper());
   }
