@@ -355,7 +355,7 @@ export function throughBuffer(carry: number, xp: number): { paid: number; carry:
   const total = Math.max(0, carry) + Math.max(0, Number.isFinite(xp) ? xp : 0);
   const paid = Math.floor(total + 1e-9);
   const rest = Math.round(Math.max(0, total - paid) * 1e6) / 1e6;
-  return { paid, carry: rest >= 1 ? 0 : rest };
+  return rest >= 1 ? { paid: paid + 1, carry: 0 } : { paid, carry: rest };
 }
 
 /**

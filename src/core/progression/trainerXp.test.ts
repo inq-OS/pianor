@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import progressionJson from '../../../content/curriculum/progression.json';
 import { parseProgressionConfig } from './config';
-import { addTrainerSession, addTrainerXp, deriveProgress, emptyProfile, payLessonNote, payTrainerRun, profileSchema, TRAINER_SESSIONS_KEPT } from './profile';
+import { addTrainerSession, addTrainerXp, throughBuffer, deriveProgress, emptyProfile, payLessonNote, payTrainerRun, profileSchema, TRAINER_SESSIONS_KEPT } from './profile';
 
 const config = parseProgressionConfig(progressionJson);
 const profile = () => emptyProfile('p1', 'Test', '1998-10-27T09:00:00.000Z');
@@ -61,6 +61,11 @@ describe('trainer XP goes through a buffer that keeps fractions (ft_0_10.AC8)', 
     expect(paid).toEqual([0, 0, 0, 1]);
     expect(deriveProgress(p, config).totalXp).toBe(1);
     expect(p.xpCarry ?? 0).toBeCloseTo(0);
+  });
+
+  it('ft_0_10.AC8 a rest a hair below one whole XP moves on as one, never dropped', () => {
+    expect(throughBuffer(0.9999998, 0)).toEqual({ paid: 1, carry: 0 });
+    expect(throughBuffer(0.5, 0.25)).toEqual({ paid: 0, carry: 0.75 });
   });
 
   it('ft_0_10.AC8 the buffer is saved with the profile and an old save without it reads as empty', () => {
