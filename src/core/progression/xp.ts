@@ -91,12 +91,16 @@ function xpFrom(result: PieceResult, previous: PieceHistory, config: Pick<Progre
  */
 export function applyHelpFactors(baseXp: number, helps: Iterable<HelpId>, table: ModifierTable, litKeyLate: boolean): number {
   if (baseXp <= 0) return 0;
+  const reduced = Math.floor(baseXp * helpFactor(helps, table, litKeyLate) + 1e-9);
+  return Math.max(1, reduced);
+}
+
+/** The share of XP the helps in force leave (core_07): their factors multiplied, a late key light costing only its share. */
+export function helpFactor(helps: Iterable<HelpId>, table: ModifierTable, litKeyLate: boolean): number {
   const ids = new Set(helps);
   const halved = litKeyLate && ids.has('litKey');
   if (halved) ids.delete('litKey');
-  const factor = factorFor(table, ids) * (halved ? 1 - (1 - table.helps.litKey.factor) * (table.lateLightShare ?? 0.5) : 1);
-  const reduced = Math.floor(baseXp * factor + 1e-9);
-  return Math.max(1, reduced);
+  return factorFor(table, ids) * (halved ? 1 - (1 - table.helps.litKey.factor) * (table.lateLightShare ?? 0.5) : 1);
 }
 
 /** The help ids and the late mark a play's key light gives its attempt (ft_Y_06): none, or `litKey`, late or not. */

@@ -3,7 +3,7 @@ id: "ft_1_13"
 title: "Piece proficiency"
 scope: "Practice earns each piece its own XP and level per player instead of player XP; player XP and levels come only from the challenges with characters (ft_1_21); pieces are not locked by player level"
 effort: "medium"
-status: "built (piece XP and level, no player XP from practice, no piece locks); the try-out with the student is open"
+status: "built (piece XP and level, the player paid by the play's measure (ft_0_10.AC9), no piece locks); the try-out with the student is open"
 completeness: 90
 depends_on: ["ft_1_12", "core_04", "ft_0_10"]
 ---
@@ -21,7 +21,7 @@ Each piece has its own XP and level for the player; player XP and levels come on
 ## Acceptance criteria
 
 - **ft_1_13.AC1** Piece XP and piece level are pure functions of the history, with tests (`pieceLevel.test.ts`); a piece card shows its level.
-- **ft_1_13.AC2** A practice pass leaves the player's XP unchanged; XP from before the change is kept.
+- **ft_1_13.AC2** A practice pass pays the player only by its measure (ft_0_10.AC9), never by the piece's own XP; XP from before is kept.
 - **ft_1_13.AC3** No piece in the list is locked by player level.
 
 ## TODO

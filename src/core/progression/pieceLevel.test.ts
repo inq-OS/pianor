@@ -47,7 +47,7 @@ describe('piece XP and piece level (ft_1_13)', () => {
     for (const record of Object.values(once)) expect(record.xp).toBeGreaterThan(0);
   });
 
-  it('ft_1_13.AC2: a practice pass leaves the player XP and level as they were, and reports the piece XP it earned', () => {
+  it('ft_1_13.AC2: a pass with no measure of its play pays the player nothing, and reports the piece XP it earned', () => {
     const out = recordAttempt(fresh(), result('a'), config, NOW);
     expect(out.after.totalXp).toBe(0);
     expect(out.attempt.xp.total).toBe(0);
@@ -55,7 +55,7 @@ describe('piece XP and piece level (ft_1_13)', () => {
     expect(out.events[0]).toMatchObject({ piece: { xp: 70, before: { level: 1 }, after: levelForXp(70, config.pieceLevels) } });
   });
 
-  it('ft_1_13.AC2: XP saved before the change is kept, and tugs still add player XP', () => {
+  it('ft_1_13.AC2: XP saved before is kept, and tugs still add player XP', () => {
     const saved = todayOf(fixture);
     const before = deriveProgress(saved, config).totalXp;
     const played = recordAttempt(saved, result('little-steps'), config, NOW);

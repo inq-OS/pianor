@@ -14,10 +14,11 @@ import { passStarsFor, starsFor, type PassStars, type Stars } from '../scoring/s
 import type { ProgressionConfig } from './config';
 import { DEFAULT_PIECES_SETTINGS, piecesSettingsSchema } from './pieceSwitch';
 import { learnProgressSchema, learnSettingsSchema } from '../learn/progress';
-import { applyHelpFactors, computePassXp, levelForXp, type LevelInfo, type XpBreakdown } from './xp';
+import { applyHelpFactors, computePassXp, helpFactor, levelForXp, type LevelInfo, type XpBreakdown } from './xp';
 import { legacyPieceXp } from './legacyPieceXp';
 import { firstReachesConsistency } from './consistency';
-import { lessonNoteXp, recordTrainerItem, runItemXp, trainerItemSeenSchema } from './trainerReward';
+import { familiarity, lessonNoteXp, recordTrainerItem, runItemXp, trainerItemSeenSchema } from './trainerReward';
+import { playXp, type PlayMeasure } from './playXp';
 import { trainerSessionSchema } from '../trainer/session';
 import type { DayString } from '../contracts';
 import { passGrade } from '../scoring/grade';
@@ -441,7 +442,9 @@ export interface AttemptOutcome {
 
 /**
  * Add a finished piece to the profile and report what changed. The pass earns the piece its XP by the rules and the history
- * (ft_0_10's rule, now the piece's: ft_1_13); the player gets none, so the attempt saves 0 XP. Never changes earlier attempts.
+ * (ft_0_10's rule, now the piece's: ft_1_13). With a `measure` of the play, the player is paid by it (ft_0_10.AC9, d356): the
+ * difficulty at the tempo played, by the grade and the steadiness, by how new or due the piece is today (`piece:<id>`), by
+ * the hints and the helps, through the buffer; without one the player gets nothing. Never changes earlier attempts.
  */
 export function recordAttempt(
   profile: ProfileData,
@@ -453,6 +456,7 @@ export function recordAttempt(
   helps: readonly HelpId[] = [],
   litKeyLate = false,
   dayOf: (iso: string) => DayString = (iso) => iso.slice(0, 10),
+  measure?: PlayMeasure,
 ): AttemptOutcome {
   const before = deriveProgress(profile, config);
   const previous = before.pieces[result.chartId];
@@ -466,7 +470,18 @@ export function recordAttempt(
   }));
   const consistency = firstReachesConsistency(passes) ? config.xp.consistencyBonus : 0;
   const xp: XpBreakdown = consistency > 0 ? { ...passXp, bonus: passXp.bonus + consistency, total: passXp.total + consistency } : passXp;
-  const playerXp: XpBreakdown = { ...xp, completion: 0, accuracy: 0, bonus: 0, total: 0 }; // practice gives the player nothing (ft_1_13.AC2)
+  let playerXp: XpBreakdown = { ...xp, completion: 0, accuracy: 0, bonus: 0, total: 0 }; // no measure: the player gets nothing (ft_1_13.AC2)
+  let paidState: Pick<ProfileData, 'xpCarry' | 'trainerItems'> = {};
+  if (measure) {
+    const key = `piece:${result.chartId}`;
+    const items = profile.trainerItems ?? {};
+    const today = dayOf(now.toISOString());
+    const due = familiarity(items[key], today);
+    const helped = config.modifiers && helps.length > 0 ? helpFactor(helps, config.modifiers, late) : 1;
+    const { paid, carry } = throughBuffer(profile.xpCarry ?? 0, playXp(measure, grade) * due * passXp.hintFactor * helped);
+    playerXp = { ...playerXp, replayFactor: due, bothHandsMultiplier: 1, total: paid };
+    paidState = { xpCarry: carry, trainerItems: recordTrainerItem(items, key, today) };
+  }
   const attempt: Attempt = {
     n: profile.attempts.length + 1,
     at: now.toISOString(),
@@ -482,7 +497,7 @@ export function recordAttempt(
     pieceXp: xp.total,
     ...(grade !== result.accuracy ? { grade } : {}),
   };
-  const next: ProfileData = { ...profile, attempts: [...profile.attempts, attempt] };
+  const next: ProfileData = { ...profile, ...paidState, attempts: [...profile.attempts, attempt] };
   const after = deriveProgress(next, config);
 
   const events: ProgressEvent[] = [
@@ -491,6 +506,7 @@ export function recordAttempt(
       newBest: previous !== undefined && passStarsFor(grade) > previous.bestGrade,
       piece: { xp: after.pieces[result.chartId]!.xp, before: previous?.level ?? levelForXp(0, config.pieceLevels), after: after.pieces[result.chartId]!.level },
     },
+    ...levelEvents(before, after),
   ];
   return { profile: next, attempt, before, after, events };
 }
