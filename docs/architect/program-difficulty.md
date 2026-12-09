@@ -162,7 +162,7 @@ type LadderLevel = { level: number; adds: string; rule: unknown };   // one new 
 type Ladder = { schemaVersion: 1; id: LadderId; sources: string[]; levels: LadderLevel[] };   // content, one file per ladder
 type Demand = Readonly<Record<LadderId, number>>;         // 0: nothing of that ladder; a thing beyond the ladder's top is reported, never guessed
 type Profile = { demand: Demand; load: DimensionParts; score: number; points: number; fitted: boolean };
-// profileOf(chart, ranges?) -> Profile                     the estimator's new entry; difficultyOf stays underneath
+// profileOf(chart, ladders, ranges?) -> Profile            the estimator's new entry (built, core_22); difficultyOf stays underneath
 // stretch(demand, levels) -> { ladder: LadderId; by: number }[]   where a passage is above a student's levels
 // poolFor(ladder, level, company) -> phrases                 section 4.5
 ```

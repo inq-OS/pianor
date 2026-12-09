@@ -8,7 +8,7 @@ import type { Chart, LevelDefinition } from '../../src/core/chart';
 import { compilePiece } from '../../src/core/piece/compile';
 import { difficultyOf } from '../../src/core/piece/difficulty';
 import { formatDiagnostic, type Diagnostic } from '../../src/core/piece/diagnostics';
-import { lintPieces } from './lintFiles';
+import { demandLine, lintPieces } from './lintFiles';
 import { lintPiece } from '../../src/core/piece/lintRules';
 import { loadLevelsFile, parseLevels } from './levels';
 import { contentStyles } from './styles';
@@ -247,6 +247,16 @@ describe('every hard rule has a failing and a passing piece', () => {
       const keyOf = (id: string) => compilePiece({ abc: readFileSync(join(root, `tests/fixtures/anchors/${id}/piece.abc`), 'utf-8'), meta: readFileSync(join(root, `tests/fixtures/anchors/${id}/piece.meta.json`), 'utf-8') }).chart!.keyMap[0]!.fifths;
       expect(keyOf('g-major-walk')).toBe(1);
       expect(keyOf('f-major-song')).toBe(-1);
+    });
+
+    it('core_22.AC10 every linted piece carries its demand on the concept ladders, and piece:lint prints it in one line', () => {
+      const report = lintPieces(join(root, 'tests/fixtures/anchors'), levels, undefined, join(root, 'content/ladders'));
+      const buns = report.linted.find((p) => p.id === 'hot-cross-buns')!;
+      expect(buns.demand?.demand).toMatchObject({ reading: 2, values: 2, intervals: 2 });
+      expect(buns.demand?.beyond).toEqual([]);
+      expect(report.linted.every((p) => p.demand !== undefined)).toBe(true);
+      expect(demandLine({ demand: { reading: 52, intervals: 9 }, beyond: [{ ladder: 'intervals', thing: 'interval wider', bar: 12 }] })).toBe('ladders: reading 52, intervals 9; beyond them: interval wider (bar 12)');
+      expect(lintPieces(join(root, 'tests/fixtures/anchors'), levels, undefined, join(root, 'nope')).linted.every((p) => p.demand === undefined)).toBe(true);
     });
 
     it('the anchor pieces with a dotted quarter and with two voices lint with no error and build', () => {

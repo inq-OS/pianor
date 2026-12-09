@@ -2,7 +2,7 @@ import { existsSync } from 'node:fs';
 import { LINT_USAGE, parseLintArgs } from './cliArgs';
 import { difficultySummary } from '../../src/core/piece/difficulty';
 import { formatDiagnostic, hasErrors } from '../../src/core/piece/diagnostics';
-import { lintPieces } from './lintFiles';
+import { demandLine, lintPieces } from './lintFiles';
 import { loadLevelsFile } from './levels';
 
 const args = parseLintArgs(process.argv.slice(2));
@@ -30,6 +30,7 @@ for (const piece of report.linted) {
   const d = piece.difficulty;
   const fits = piece.fitsLevels.length > 0 ? `fits levels ${piece.fitsLevels.join(', ')}` : 'fits no level';
   console.log(`${piece.id}: level ${piece.level}, ${difficultySummary(d, piece.confirmedDifficulty)}, ${fits}`);
+  if (piece.demand) console.log(`  ${demandLine(piece.demand)}`);
   for (const e of piece.diagnostics.filter((x) => x.severity === 'error')) console.log(`  ${formatDiagnostic(e)}`);
   const warnings = piece.diagnostics.filter((x) => x.severity === 'warning');
   if (warnings.length > 0) console.log('  Warnings (for a human to review):');

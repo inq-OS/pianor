@@ -24,7 +24,7 @@ describe('the lint boundary of src/core', () => {
     expect(await rules('src/core/judge/boundaryProbe.ts', "import { x } from '../../game/scenes';\nexport const y = x;\n")).toContain('no-restricted-imports');
   }, 60_000);
 
-  it('core_22.AC3 lets src/core/concepts import neither difficulty nor templates, and the rest of core reach it only by its door', async () => {
+  it('core_22.AC3 lets src/core/concepts import neither difficulty nor templates, difficulty not templates, and the rest of core reach concepts only by its door', async () => {
     const probe = (from: string) => `import { x } from '${from}';\nexport const y = x;\n`;
     expect(await rules('src/core/concepts/boundaryProbe.ts', probe('../difficulty'))).toContain('no-restricted-imports');
     expect(await rules('src/core/concepts/boundaryProbe.ts', probe('../templates/index'))).toContain('no-restricted-imports');
@@ -34,5 +34,7 @@ describe('the lint boundary of src/core', () => {
     expect(await rules('src/core/difficulty/boundaryProbe.ts', probe('../concepts/ladder'))).toContain('no-restricted-imports');
     expect(await rules('src/core/difficulty/boundaryProbe.ts', probe('../concepts'))).not.toContain('no-restricted-imports');
     expect(await rules('src/core/difficulty/boundaryProbe.ts', probe('../concepts/index'))).not.toContain('no-restricted-imports');
+    expect(await rules('src/core/difficulty/boundaryProbe.ts', probe('../templates'))).toContain('no-restricted-imports');
+    expect(await rules('src/core/difficulty/boundaryProbe.ts', probe('phaser'))).toContain('no-restricted-imports');
   }, 60_000);
 });

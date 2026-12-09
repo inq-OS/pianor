@@ -3,8 +3,8 @@ id: "core_22"
 title: "Concept ladders: small levels per musical concept, one ladder for every pillar"
 scope: "Pure core and content: one ladder file per concept (reading notes, note values and rests, steps and leaps, keys, chords, hands, ...), each level adding one new thing with its sources and a contested mark where the sources disagree; the checks a schema cannot make; what a level allows; the finding rules that give the level a passage needs, the profile of a passage and where it stretches a student; a printed sheet per ladder for a teacher to read; the level-rise rule from what was played"
 effort: "large"
-status: "slices 1.1 and 1.2a built: the content contract and its checks, three ladders drafted from books (reading notes, 54 levels; note values and rests, 17; steps and leaps, 15), the finding rules and the demand of a passage on each ladder; the profile with the load (1.2b), the ladder sheets (1.3), the stretch (1.4) and the level-rise rule are planned"
-completeness: 25
+status: "slices 1.1 and 1.2 built: the content contract and its checks, three ladders drafted from books (reading notes, 54 levels; note values and rests, 17; steps and leaps, 15), the finding rules, the demand of a passage on each ladder and its profile beside the load, printed by piece:lint; the ladder sheets (1.3), the stretch (1.4) and the level-rise rule are planned"
+completeness: 35
 depends_on: ["core_08", "core_14", "ft_0_17"]
 ---
 # core_22: Concept ladders
@@ -25,7 +25,8 @@ Each musical concept is a ladder of small levels shared by every pillar ([d355](
    - **Reading:** each note and grace note as spelled on the staff its track is written on; both staves once notes stand on a treble and a bass staff.
    - **Values:** each written length of a note and of a rest; a rest of a whole bar is a whole rest in any meter; a note or rest inside a tuplet is a triplet (three in the time of two) or a named tuplet, never an odd length; a tie; syncopation, a note that starts off the pulse (`pulseTicks`, from the end of a pick-up bar) and sounds, with its ties, past the next pulse.
    - **Intervals:** the distance on the staff from one note to the next in each hand, in the bar it lands in; a chord is no step and the line starts afresh after it, as core_08 counts leaps; a tied-on note is no new note; wider than two octaves is reported.
-10. **Imports run one way:** `src/core/concepts` imports neither the difficulty estimator nor the templates, which build on it; the rest of core reaches it only through its door. The lint holds it.
+10. **The profile of a passage** (`profileOf(chart, ladders, ranges?)` in `src/core/difficulty`, program-difficulty sections 4.1 and 4.2): its demand, the things that set it and what is beyond the ladders, at the bars as written, beside its load (core_08's score split by dimension, its points) and `fitted: false` until phase 2 fits the load. Bar ranges are played one after the other, so a jump across a seam counts (`passageChart`, shared with `difficultyOfPassage`). `piece:lint` prints each piece's demand under its line.
+11. **Imports run one way:** `src/core/concepts` imports neither the difficulty estimator nor the templates, which build on it; `src/core/difficulty` imports concepts through its door and never the templates; the rest of core reaches concepts only through its door. The lint holds it.
 
 AX-0: a level is true by construction, so a reward for reading above one's level pays for real reading. AX-3 provisional: every ladder's order until a teacher has read its sheet, and the size of each step.
 
@@ -39,10 +40,12 @@ AX-0: a level is true by construction, so a reward for reading above one's level
 - **core_22.AC6** The values finder finds note and rest lengths, a whole bar's rest in any meter as a whole rest, a tie, syncopation (and a dotted quarter and eighth as none), and a triplet as one thing.
 - **core_22.AC7** The intervals finder counts the distance on the staff from note to note per hand, never through a chord or across the hands, in the bar the step lands in.
 - **core_22.AC8** Each level of every shipped ladder, made into a tiny passage from its own rule, has a demand of exactly that level on its ladder and nothing beyond it.
+- **core_22.AC9** `profileOf` gives a passage's demand beside core_08's load, score and points, `fitted` false; of bar ranges it gives the demand of those bars only, at the bars as written, and a jump across a seam counts.
+- **core_22.AC10** `lintPieces` gives each piece its demand on the ladders it finds beside the pieces folder (none when there are none), and `piece:lint` prints it in one line with what is beyond them.
 
 ## TODO
 
-- TODO(R2): slice 1.2b, `profileOf(chart, ladders, ranges?)` in a new src/core/difficulty folder (program-difficulty sections 4.2 and 4.9): the demand beside core_08's load, for a passage of bar ranges, and the demand in `piece:lint` and the piece preview's difficulty panel.
+- TODO(R2): the demand in the piece preview's difficulty panel (`src/dev/difficultyPanel.ts`), with the thing and bar that set each level.
 - TODO(R2): slice 1.3, a printed sheet per ladder (every level, what it adds, one example phrase on the staff, its sources, its contested marks); the reading ladder's sheet goes to the maintainer first (program-difficulty section 7).
 - TODO(R2): slice 1.4, `stretch(demand, levels)`: where a passage is above a student's levels, for the gap bonus of ft_0_10.
 - TODO(R3): the level-rise rule of pillars.md section 5.2 rule 3 and the student's level per ladder in the knowledge document (core_14); the note trainer reads the reading ladder in place of its steps.
