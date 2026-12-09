@@ -4,6 +4,7 @@
  * The names are the shapes themselves, so one shape has one name wherever it is read.
  */
 import type { Chart } from '../chart';
+import { pulseTicks } from '../chart/time.ts';
 
 export interface Length {
   readonly ticks: number;
@@ -57,6 +58,42 @@ export function barShapes(chart: Chart): BarShape[] {
       const steps = single ? sounding.map((e) => stepIndex(e.notes[0]!.spelling) - stepIndex(sounding[0]!.notes[0]!.spelling)) : null;
       const meter = meterAt(bar.startTick);
       shapes.push({ hand: track.hand ?? track.id, bar: index + 1, lengths, cell: cellIdOf(meter, lengths), steps, figure: steps ? figureIdOf(steps) : null });
+    });
+  }
+  return shapes;
+}
+
+export interface BeatShape {
+  readonly hand: string;
+  /** The bar as written (1 the first bar of the chart) and the beat of the meter in it (1 the first). */
+  readonly bar: number;
+  readonly beat: number;
+  readonly steps: readonly number[];
+  readonly figure: string;
+}
+
+/**
+ * Figures shorter than a bar (core_21 rule 7): each beat of the meter (a dotted quarter in 6/8) that holds two notes or
+ * more, one at a time with no rest between them, read as steps of the scale from its first note. Voice 1 of each play track.
+ */
+export function beatShapes(chart: Chart): BeatShape[] {
+  const shapes: BeatShape[] = [];
+  const meterAt = (tick: number) => chart.meterMap.filter((m) => m.tick <= tick).at(-1) ?? chart.meterMap[0]!;
+  for (const track of chart.tracks.filter((t) => t.role === 'play')) {
+    chart.bars.forEach((bar, index) => {
+      const pulse = pulseTicks(meterAt(bar.startTick), chart.ppq);
+      const notes = chart.notes.filter((n) => n.track === track.id && n.voice === 1 && n.bar === index);
+      const rests = chart.rests.filter((r) => r.track === track.id && r.voice === 1 && r.bar === index);
+      for (let beat = 0, start = bar.startTick; start < bar.endTick; beat++, start += pulse) {
+        const inBeat = notes.filter((n) => n.tick >= start && n.tick < start + pulse).sort((a, b) => a.tick - b.tick);
+        const onsets = new Set(inBeat.map((n) => n.tick));
+        if (onsets.size < 2 || onsets.size !== inBeat.length) continue;
+        const first = inBeat[0]!.tick;
+        const last = inBeat.at(-1)!.tick;
+        if (rests.some((r) => r.tick > first && r.tick < last)) continue;
+        const steps = inBeat.map((n) => stepIndex(n.spelling) - stepIndex(inBeat[0]!.spelling));
+        shapes.push({ hand: track.hand ?? track.id, bar: index + 1, beat: beat + 1, steps, figure: figureIdOf(steps) });
+      }
     });
   }
   return shapes;
