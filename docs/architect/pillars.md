@@ -97,7 +97,7 @@ Every pillar stands on the shared ground, and **no pillar needs another to be pl
 
 The maintainer chose a ladder of small levels per concept, shared by every pillar ([d355](../decisions/game.md#d355)). Nothing of it is built; the numbers below are `AX-3 provisional` until the first ladder is played.
 
-- TODO(R3): a core feature file for the concept ladders (one content contract, the level-rise rule, the reading ladder first, replacing the note-name trainer's steps) before any code.
+- TODO(R3): a core feature file for the concept ladders (one content contract, the level-rise rule, the reading ladder first, replacing the note-name trainer's steps) before any code. The finding rule per level, the profile of a passage and where a ladder's order comes from are planned in [program-difficulty.md](program-difficulty.md) sections 4.1 to 4.3.
 
 ### 5.1 The numbers today
 

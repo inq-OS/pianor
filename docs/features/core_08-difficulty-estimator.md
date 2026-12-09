@@ -59,6 +59,10 @@ What the published work measures, for the calibration of slice B; the features o
 
 ## TODO
 
+- The plan for what follows is [program-difficulty.md](../architect/program-difficulty.md): a passage's profile of demand (by the concept ladders, d355) and load (this estimator, fitted), the fit to the page order of old teaching books, and the checks that confirm a grade. Its section 2 measured today's weights once against a composer's own order: as good as counting notes over a whole method, and below counting notes in its first book.
+- TODO(R2): property tests of the prior (program-difficulty section 5.1): a thing added never lowers a score; a move to another octave or key changes only the reading part.
+- TODO(R2): the measurement as a tool (program-difficulty section 2): pairwise accuracy and rank correlation of the score, of each feature and of the note count against a book's order.
+- TODO(R2): `handsTogether` runs backwards in a method that starts in unison (program-difficulty section 2); replace it by how the hands move (unison or parallel, contrary, by turns, over a held note, two rhythms) before any refit.
 - TODO(R3): a syncopation feature (Longuet-Higgins and Lee, see References) once dotted notes and ties across beats are common in pieces (core_09).
 - TODO(R3): `otherHandSounds` in `difficultyOf` is O(n^2) over the notes; a sorted sweep before long imported pieces arrive (ft_Y_04).
 - NEEDS-HUMAN: request the CIPI files (zenodo.org/records/8037327, research use only), unpack them into `private/cipi/` and run `npx tsx tools/analysis/train-cli.ts --cipi private/cipi/index.json`; the model stays in `private/models/`.
