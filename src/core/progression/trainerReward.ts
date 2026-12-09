@@ -48,7 +48,17 @@ export function streakXp(streak: number): number {
   return Math.min(STREAK_REWARD.max, Math.max(STREAK_REWARD.first, Math.floor(streak)));
 }
 
-/** How a streak trainer pays: the XP of an answer in, the whole XP saved out (`ProfileService.streakPay`). */
+/**
+ * The XP of an answer found after `misses` wrong tries, where the trainer does not show the answer on a miss (the ear
+ * trainer): the first right answer's XP halved for each wrong try, so four questions each found on the third try make 1 XP
+ * (the maintainer's rule). A run of right answers starts again after it. AX-1: more right answers for the same reward, and
+ * never less than nothing.
+ */
+export function missedXp(misses: number): number {
+  return STREAK_REWARD.first * 0.5 ** Math.max(0, misses);
+}
+
+/** How a streak trainer pays: the XP of an answer in, the whole XP moved out of the buffer out (`ProfileService.streakPay`). */
 export type XpPay = (xp: number) => number;
 export const flatXpPay: XpPay = (xp) => xp;
 
@@ -96,14 +106,14 @@ export function isNewItem(seen: TrainerItemSeen | undefined): boolean {
   return seen === undefined || seen.n < TRAINER_REWARD.newUntil;
 }
 
-/** The XP of a right note of a lesson for an item seen so: 2 while it is new, else 1, times how due it is; whole XP, 0 or more. */
+/** The XP of a right note of a lesson for an item seen so: 2 while it is new, else 1, times how due it is; 0 or more, a fraction kept for the buffer. */
 export function lessonNoteXp(seen: TrainerItemSeen | undefined, today: DayString): number {
   return runItemXp(isNewItem(seen) ? LESSON_REWARD.newNote : LESSON_REWARD.note, seen, today);
 }
 
-/** The XP of a shape round: its base by how new or due the item is. */
+/** The XP of a shape round: its base by how new or due the item is; 0 or more, a fraction kept for the buffer (`addTrainerXp`). */
 export function runItemXp(base: number, seen: TrainerItemSeen | undefined, today: DayString): number {
-  return Math.max(0, Math.round(base * familiarity(seen, today)));
+  return Math.max(0, base * familiarity(seen, today));
 }
 
 /** The items with one more right answer of `key` on `today`. */

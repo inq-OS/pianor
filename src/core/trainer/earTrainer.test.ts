@@ -250,10 +250,17 @@ describe('earQuestionXp (ft_1_10.AC14)', () => {
     expect(paid).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 10, 10]);
   });
 
-  it('pays nothing for a question with a wrong key and starts the run again', () => {
-    expect(earQuestionXp(6, 1)).toEqual({ xp: 0, streak: 0 });
-    expect(earQuestionXp(6, 4)).toEqual({ xp: 0, streak: 0 });
+  it('ft_1_10.AC14 a question with a wrong key pays 1 XP halved for each wrong key and starts the run again', () => {
+    expect(earQuestionXp(6, 1)).toEqual({ xp: 0.5, streak: 0 });
+    expect(earQuestionXp(6, 2)).toEqual({ xp: 0.25, streak: 0 });
+    expect(earQuestionXp(6, 4)).toEqual({ xp: 1 / 16, streak: 0 });
     expect(earQuestionXp(0, 0)).toEqual({ xp: 1, streak: 1 });
+  });
+
+  it('ft_1_10.AC14 four questions each found on the third try earn 1 XP between them', () => {
+    let total = 0;
+    for (let i = 0; i < 4; i++) total += earQuestionXp(0, 2).xp;
+    expect(total).toBe(1);
   });
 
   it('refuses a made-up miss count', () => {

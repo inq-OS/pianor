@@ -287,8 +287,9 @@ export class ProfileService {
   }
 
   /**
-   * How a streak trainer pays a right answer (ft_0_17.AC13, ft_1_10.AC14): the XP it is given, whole, added to the trainer XP
-   * and saved at once, so a lost round cannot take it away; `saving` (when given) follows that save.
+   * How a streak trainer pays a right answer (ft_0_17.AC13, ft_1_10.AC14): the XP it is given, a fraction allowed, through the
+   * trainer XP's buffer (ft_0_10.AC8) and saved at once, so a lost round cannot take it away; it returns the whole XP the
+   * buffer moved on now. `saving` (when given) follows that save.
    */
   streakPay(saving?: (saved: Promise<boolean>) => void): XpPay {
     return (xp) => {
@@ -298,7 +299,7 @@ export class ProfileService {
       const saved = this.persist();
       if (saving) saving(saved);
       else void saved;
-      return Math.max(0, Math.round(xp));
+      return outcome.paid;
     };
   }
 
