@@ -42,7 +42,7 @@ import type { Medal } from '../../core/learn/progress';
 import { staffSettingsSchema, type StaffSettings } from '../../core/layout/staffSettings';
 import { DEFAULT_DURATION_HELP, durationHelpSchema, type DurationHelp } from '../../core/layout/durationHelp';
 import {
-  DEFAULT_PLAY_INFO, addEarPoints, keyLightSettingsSchema, addTrainerXp, addTrainerSession, payLine, payTrainerRun, canTurnOff, deriveProgress, pinnedPieces, withPiecePinned, profileSettingsSchema, isPieceOn, pieceHistory, pieceStats, recordAttempt, addTugRecord, setPieceOn, songPartsOff, startPercent, withSongPartsOff,
+  DEFAULT_PLAY_INFO, addEarPoints, keyLightSettingsSchema, addTrainerXp, addTrainerSession, payLine, payStreak, payTrainerRun, canTurnOff, deriveProgress, pinnedPieces, withPiecePinned, profileSettingsSchema, isPieceOn, pieceHistory, pieceStats, recordAttempt, addTugRecord, setPieceOn, songPartsOff, startPercent, withSongPartsOff,
   type BarPlay, type PracticeLog, type TugInput, type HistoryPoint, type PieceStats, type PlayInfo, appendBarPlays, piecePlays,
   type PieceRecord, type ProfileData, type ProfileRepository, type ProfileSummary, type ProgressEvent, type ProgressionConfig,
   type ProgressSummary,
@@ -291,11 +291,13 @@ export class ProfileService {
   /**
    * How a streak trainer pays a right answer (ft_0_17.AC13, ft_1_10.AC14): the XP it is given, a fraction allowed, through the
    * trainer XP's buffer (ft_0_10.AC8) and saved at once, so a lost round cannot take it away; it returns the whole XP the
-   * buffer moved on now. `saving` (when given) follows that save.
+   * buffer moved on now; an answer with its item's key is priced by how new or due the item is today (ft_0_10.AC11). `saving`
+   * (when given) follows that save.
    */
   streakPay(saving?: (saved: Promise<boolean>) => void): XpPay {
-    return (xp) => {
-      const outcome = addTrainerXp(this.active, xp, this.options.config);
+    return (xp, key) => {
+      const now = this.options.now?.() ?? new Date();
+      const outcome = key === undefined ? addTrainerXp(this.active, xp, this.options.config) : payStreak(this.active, xp, key, dayString(now), this.options.config);
       this.active = outcome.profile;
       this.derived = outcome.after;
       const saved = this.persist();

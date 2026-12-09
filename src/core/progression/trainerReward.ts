@@ -45,8 +45,11 @@ export function missedXp(misses: number): number {
   return STREAK_REWARD.first * 0.5 ** Math.max(0, misses);
 }
 
-/** How a streak trainer pays: the XP of an answer in, the whole XP moved out of the buffer out (`ProfileService.streakPay`). */
-export type XpPay = (xp: number) => number;
+/**
+ * How a streak trainer pays: the XP of an answer and its item's key in, the whole XP moved out of the buffer out
+ * (`ProfileService.streakPay`, which prices the answer by how new or due the item is, ft_0_10.AC11).
+ */
+export type XpPay = (xp: number, key?: string) => number;
 export const flatXpPay: XpPay = (xp) => xp;
 
 /**

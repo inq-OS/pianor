@@ -488,7 +488,7 @@ export class EarTrainerScene extends PixelScene {
       // 1 XP halved for each; fractions wait in the buffer and `earned` is the whole XP it moved on (ft_1_10.AC14, ft_0_10.AC8)
       const paid = earQuestionXp(this.streak, result.question.misses);
       this.streak = paid.streak;
-      this.earned = this.pay(paid.xp);
+      this.earned = this.pay(paid.xp, earItem(this.notes));
       this.keeper.session.right(this.earned);
       this.levelUp = this.level > before;
       if (this.levelUp) {

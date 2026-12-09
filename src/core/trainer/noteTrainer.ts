@@ -139,7 +139,7 @@ export function createDrillRound(range: TrainerRange, drill: DrillQueue, pay: Xp
 function found(round: TrainerRound, press: OpenPress | null): PressResult {
   const step = round.step + 1;
   const streak = round.named ? 0 : round.streak + 1;
-  const earned = round.named ? 0 : round.pay(streakXp(streak));
+  const earned = round.named ? 0 : round.pay(streakXp(streak), `note:${round.target}`);
   const next = { ...round, step, found: step, xp: round.xp + earned, named: false, streak, press };
   if (round.drill) {
     // a drill's next note is its queue's head: a note named right at once leaves, a missed one comes back later (ft_1_51.AC4)
