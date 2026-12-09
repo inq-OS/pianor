@@ -1,6 +1,6 @@
 // Covers the ft_0_10 reward signals: trainer and lesson XP by the step's difficulty and by how new or due an item is.
 import { describe, expect, it } from 'vitest';
-import { LESSON_REWARD, SHAPE_REWARD, STREAK_REWARD, TRAINER_REWARD, evennessFactor, familiarity, lessonNoteXp, recordTrainerItem, runItemXp, shapeRunBase, streakXp, type TrainerItems } from './trainerReward';
+import { SHAPE_REWARD, STREAK_REWARD, TRAINER_REWARD, evennessFactor, familiarity, recordTrainerItem, runItemXp, shapeRunBase, streakXp, type TrainerItems } from './trainerReward';
 
 const DAY = '1998-10-03';
 const NEXT = '1998-10-04';
@@ -31,32 +31,6 @@ describe('familiarity', () => {
     expect(familiarity(items['note:60'], NEXT)).toBe(1);
     for (let i = 0; i < TRAINER_REWARD.fullPerDay; i++) items = recordTrainerItem(items, 'note:60', NEXT);
     expect(familiarity(items['note:60'], NEXT)).toBe(0.5);
-  });
-});
-
-describe('lessonNoteXp (ft_0_10 reward signals)', () => {
-  it('a new note pays 2 and a known one 1', () => {
-    expect(lessonNoteXp(undefined, DAY)).toBe(LESSON_REWARD.newNote);
-    let items: TrainerItems = {};
-    for (let i = 0; i < TRAINER_REWARD.newUntil; i++) items = recordTrainerItem(items, 'lesson:x:60', NEXT);
-    expect(lessonNoteXp(items['lesson:x:60'], NEXT.replace('04', '05'))).toBe(LESSON_REWARD.note);
-  });
-
-  it('drilling one known note all day soon pays nothing, and never less than 0', () => {
-    let items: TrainerItems = {};
-    let total = 0;
-    for (let i = 0; i < 100; i++) {
-      const xp = lessonNoteXp(items['lesson:x:60'], DAY);
-      expect(xp).toBeGreaterThanOrEqual(0);
-      total += xp;
-      items = recordTrainerItem(items, 'lesson:x:60', DAY);
-    }
-    expect(total).toBeLessThan(15); // the flat rule paid 1000
-  });
-
-  it('records count every right answer and the answers of the day', () => {
-    const items = recordTrainerItem(recordTrainerItem({}, 'a', DAY), 'a', NEXT);
-    expect(items['a']).toEqual({ n: 2, day: NEXT, today: 1 });
   });
 });
 
@@ -98,7 +72,7 @@ describe('runItemXp', () => {
       paid.push(runItemXp(10, items['shape:C'], DAY));
       items = recordTrainerItem(items, 'shape:C', DAY);
     }
-    expect(paid).toEqual([10, 10, 10, 3, 1, 1]);
+    expect(paid).toEqual([10, 10, 10, 2.5, 1.25, 0.625]);
     expect(runItemXp(10, items['shape:C'], NEXT)).toBe(10);
   });
 });

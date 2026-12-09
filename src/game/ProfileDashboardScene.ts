@@ -68,7 +68,8 @@ import { BRASS_PALETTE, PLATE_MARGIN, brassCorners, brassPlate } from './ui/pixe
 import { paintedOnce } from './ui/pixel/paintedOnce';
 import { motionAllowed } from './motion';
 import { idleLongEnough } from '../core/visit/islandVisit';
-import { visitNext } from './visit/islandVisit';
+import { visitable, visitNext } from './visit/islandVisit';
+import { helperToday } from '../core/plans/helper';
 import type { WorldState } from '../core/island/worldState';
 import { trainerLevel, trainerRules } from '../core/exchange/tugPlay';
 import { tugGate } from '../core/exchange/tugGate';
@@ -765,6 +766,7 @@ export class ProfileDashboardScene extends PixelScene {
       ...moment, day: this.day, minutes: now.getHours() * 60 + now.getMinutes(), curriculum, statuses, world: this.world!,
       kiurRules: KIUR_RULES, presenceRules: PRESENCE_RULES, minPlays: DEFAULT_EVALUATION_RULES.minPlays,
       assigned: this.road ? assignedReminder(this.road.assigned, roadMap(this.road), this.day) : null,
+      helper: this.helperNote(player, curriculum),
     });
     if (remindsIn(talk.kiur)) remindedOn(player, this.day);
     if (late && talk.checkup === null) return this.waitForTeacher(talk.next, now);
@@ -778,6 +780,12 @@ export class ProfileDashboardScene extends PixelScene {
     this.checkupPiece = talk.checkup?.piece ?? null;
     this.teacherHere = talk.checkup !== null;
     this.openTalk(lines, talk.checkup !== null);
+  }
+
+  /** The teacher's helper lying in a scene today with its piece known to the game, for Kiur to speak of (ft_1_55); null when none. */
+  private helperNote(player: string, curriculum: Curriculum): { piece: string; scene: string } | null {
+    const today = helperToday(curriculum, player, this.day, visitable(this));
+    return today && contextOf(this).pieces.find(today.helper.piece) ? { piece: today.helper.piece, scene: today.scene } : null;
   }
 
   /**

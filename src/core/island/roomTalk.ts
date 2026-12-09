@@ -35,6 +35,8 @@ export interface RoomTalkInput {
   readonly minPlays: number;
   /** The assigned node Kiur reminds of (`assignedReminder`), read from the player's road; none when absent. */
   readonly assigned?: AssignedReminder | null;
+  /** The teacher's helper lying in a scene today (`helperToday`): Kiur asks on its behalf and says where (ft_1_55); none when absent. */
+  readonly helper?: { readonly piece: PieceId; readonly scene: string } | null;
 }
 
 export interface RoomTalk {
@@ -67,7 +69,17 @@ export function roomTalk(input: RoomTalkInput): RoomTalk {
   const heads = headsUps({}, today);
   const said = kiurSays({ occasion: input.occasion, advice, remindedToday: input.remindedToday, headsUps: heads, visit: input.visit, minPlays: input.minPlays });
   const reminder = input.assigned && !input.remindedToday ? [assignedLine(input.assigned)] : [];
-  return { kiur: [...overdue(said, curriculum, day), ...reminder], checkup, next };
+  return { kiur: [...overdue(said, curriculum, day), ...reminder, ...helperLines(input.helper, input.remindedToday)], checkup, next };
+}
+
+/**
+ * Kiur by proxy for the teacher's helper (ft_1_55): once a day he says she kindly asked him to check on the piece, and on
+ * every visit while the helper lies there, where the note is. `AX-3 provisional:` the wording.
+ */
+function helperLines(helper: RoomTalkInput['helper'], remindedToday: boolean): KiurLine[] {
+  if (!helper) return [];
+  const where = `kiur.headsUp.helper.${helper.scene}`;
+  return [...(remindedToday ? [] : [{ line: 'kiur.remind.helper', piece: helper.piece, params: {} }]), { line: where, params: {} }];
 }
 
 /**

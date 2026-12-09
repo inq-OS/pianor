@@ -1,4 +1,5 @@
 import { firstPrintedBar, isSection, sectionHasNotes, sliceChart, writtenNotes, type Chart } from '../core/chart';
+import { playMeasure, type PlayedOnset } from '../core/progression/playXp';
 import { pieceTitle } from '../core/text/pieceTitle';
 import { MissedBars, type Hints, type NoteEvent, type JudgeEvent, type NoteJudged, type PieceResult, type PlayState, type WrongNoteJudged } from '../core/judge';
 import { learnBeatLanes, learnLiveTempo, learnPaceClick, settingHands, type LearnProgress, type LearnRewards } from '../core/learn/progress';
@@ -412,6 +413,8 @@ export class PracticeScene extends PixelScene {
   private nowPlaying: NowPlayingWriter | null = null;
   /** The bars of this play as logged, for its evidence when it ends (core_14.AC3). */
   private playBars: BarPlay[] = [];
+  /** The notes of this pass played right, where they stand and when (ft_0_10.AC9): what the player XP measures. */
+  private onsets: PlayedOnset[] = [];
   private session: FreePlaySession = emptyFreePlay();
   private loopTimer: Phaser.Time.TimerEvent | null = null;
   /** The piece just learned (ft_1_32 rule 5): the reward stays on the paper until a key or a press calls this, once. */
@@ -792,6 +795,7 @@ export class PracticeScene extends PixelScene {
     this.markers = this.markersShown(section);
     // every bar played is logged for the practice analysis (core_10); a draft preview is not
     this.playBars = [];
+    this.onsets = [];
     this.barRecorder = this.preview ? null : new BarRecorder(this.playSession.chart, { pieceId: this.fullChart.id, mode: play.mode, tempoPercent: this.percent, section: logged }, () => new Date(), this.playSession.play.writtenBar);
     // the space bar: Tempo mode counts in at once (the click starts with the count-in in `update`); a start on the first
     // note, and the auto reset, wait for the start instead (core_01.AC10, AC11)
@@ -1392,6 +1396,7 @@ export class PracticeScene extends PixelScene {
 
   private onJudged(event: NoteJudged, state: PlayState): void {
     if (!this.preview) this.session = recordFreePlayNote(this.session, event, contextOf(this).audio.clock.nowMs());
+    if (event.verdict === 'correct') this.onsets.push({ tick: this.playSession.chart.notes[event.noteIndex]!.tick, ms: event.timeMs });
     this.playSession.feedback(event, state);
     this.lightMapPart(event.bar);
   }
@@ -1493,7 +1498,7 @@ export class PracticeScene extends PixelScene {
       // the run's chart is a slice of every bar (its id names the bars): the pass is the piece's own
       const pass = { ...result, chartId: this.fullChart.id };
       this.session = recordFreePlayRound(this.session, pass);
-      this.pendingPass = contextOf(this).profiles.completePiece(pass, { mode: 'wait', tempoPercent: this.percent })
+      this.pendingPass = contextOf(this).profiles.completePiece(pass, { mode: 'wait', tempoPercent: this.percent }, 'none', playMeasure(this.playSession.chart, this.onsets))
         .catch((error: unknown) => { console.error('completePiece failed', error); return undefined; });
     }
     void this.watchSave(`learn:${learn.piece.id}`, learn.finish(outcome, bpm));
@@ -1621,7 +1626,7 @@ export class PracticeScene extends PixelScene {
     this.session = recordFreePlayRound(this.session, result, this.percent);
     this.lastResult = result;
     // A failed save still reports `saved: false`; a rejection is a bug, and the loop goes on.
-    const saved = contextOf(this).profiles.completePiece(result, { mode: this.transport ? 'tempo' : 'wait', tempoPercent: this.percent }, this.playSession.keyLightUse)
+    const saved = contextOf(this).profiles.completePiece(result, { mode: this.transport ? 'tempo' : 'wait', tempoPercent: this.percent }, this.playSession.keyLightUse, playMeasure(this.playSession.chart, this.onsets))
       .catch((error: unknown) => { console.error('completePiece failed', error); return undefined; });
     this.pendingPass = saved;
     // the grade and its numbers past the last bar: no sentence (d312)

@@ -14,10 +14,11 @@ import { passStarsFor, starsFor, type PassStars, type Stars } from '../scoring/s
 import type { ProgressionConfig } from './config';
 import { DEFAULT_PIECES_SETTINGS, piecesSettingsSchema } from './pieceSwitch';
 import { learnProgressSchema, learnSettingsSchema } from '../learn/progress';
-import { applyHelpFactors, computePassXp, levelForXp, type LevelInfo, type XpBreakdown } from './xp';
+import { applyHelpFactors, computePassXp, helpFactor, levelForXp, type LevelInfo, type XpBreakdown } from './xp';
 import { legacyPieceXp } from './legacyPieceXp';
 import { firstReachesConsistency } from './consistency';
-import { lessonNoteXp, recordTrainerItem, runItemXp, trainerItemSeenSchema } from './trainerReward';
+import { familiarity, recordTrainerItem, runItemXp, trainerItemSeenSchema } from './trainerReward';
+import { lineXp, playXp, type PlayedLine, type PlayMeasure } from './playXp';
 import { trainerSessionSchema } from '../trainer/session';
 import type { DayString } from '../contracts';
 import { passGrade } from '../scoring/grade';
@@ -231,6 +232,11 @@ export const profileSchema = z
      * session with. Optional, no version bump (d069): absent reads as none.
      */
     trainerSessions: z.array(trainerSessionSchema).optional(),
+    /**
+     * The trainer XP's buffer (ft_0_10.AC8): the part of an XP the trainers and lessons have paid that is not yet whole, 0 to
+     * below 1; whole XP moves on to `trainerXp`. Optional, no version bump (d069): absent reads as 0.
+     */
+    xpCarry: z.number().min(0).lt(1).optional(),
   })
   .superRefine((profile, ctx) => {
     profile.tugs.forEach((b, i) => {
@@ -333,24 +339,35 @@ export function deriveProgress(profile: ProfileData, config: ProgressionConfig):
  * trainer's rules decided the amount (`core/trainer`). `levelUp` is the player level the XP reached, null when it reached
  * none (ft_0_17.AC12).
  */
-export function addTrainerXp(profile: ProfileData, xp: number, config: ProgressionConfig): { profile: ProfileData; before: ProgressSummary; after: ProgressSummary; levelUp: number | null } {
+export function addTrainerXp(profile: ProfileData, xp: number, config: ProgressionConfig): { profile: ProfileData; before: ProgressSummary; after: ProgressSummary; levelUp: number | null; paid: number } {
   const before = deriveProgress(profile, config);
-  const next: ProfileData = { ...profile, trainerXp: profile.trainerXp + Math.max(0, Math.round(xp)) };
+  const { paid, carry } = throughBuffer(profile.xpCarry ?? 0, xp);
+  const next: ProfileData = { ...profile, trainerXp: profile.trainerXp + paid, xpCarry: carry };
   const after = deriveProgress(next, config);
   const up = levelEvents(before, after)[0];
-  return { profile: next, before, after, levelUp: up?.type === 'LevelUp' ? up.to : null };
+  return { profile: next, before, after, levelUp: up?.type === 'LevelUp' ? up.to : null, paid };
 }
 
 /**
- * Pay one right note of a lesson or a question (ft_0_10 reward signals): its XP by how new or due the item is on `today`
- * (`lessonNoteXp`), added to the trainer XP, and the item recorded. Never lowers XP.
+ * The trainer XP's buffer (ft_0_10.AC8): `xp` (0 or more, a fraction allowed) joins what is waiting; the whole XP in it moves
+ * on and the rest waits, below 1. The small epsilon keeps a sum that is whole in maths (0.1 + 0.9) from waiting a step.
  */
-export function payLessonNote(profile: ProfileData, key: string, today: DayString, config: ProgressionConfig): { profile: ProfileData; xp: number; levelUp: number | null } {
+export function throughBuffer(carry: number, xp: number): { paid: number; carry: number } {
+  const total = Math.max(0, carry) + Math.max(0, Number.isFinite(xp) ? xp : 0);
+  const paid = Math.floor(total + 1e-9);
+  const rest = Math.round(Math.max(0, total - paid) * 1e6) / 1e6;
+  return rest >= 1 ? { paid: paid + 1, carry: 0 } : { paid, carry: rest };
+}
+
+/**
+ * Pay a finished line of a lesson, of Kiur's questions or of the test (ft_0_10.AC10): its XP (`lineXp`) by how new or due the
+ * item is on `today`, through the trainer XP's buffer, and the item recorded. Never lowers XP.
+ */
+export function payLine(profile: ProfileData, key: string, line: PlayedLine, today: DayString, config: ProgressionConfig): { profile: ProfileData; xp: number; levelUp: number | null } {
   const items = profile.trainerItems ?? {};
-  const xp = lessonNoteXp(items[key], today);
   const recorded: ProfileData = { ...profile, trainerItems: recordTrainerItem(items, key, today) };
-  const { profile: next, levelUp } = addTrainerXp(recorded, xp, config);
-  return { profile: next, xp, levelUp };
+  const { profile: next, levelUp, paid } = addTrainerXp(recorded, lineXp(line) * familiarity(items[key], today), config);
+  return { profile: next, xp: paid, levelUp };
 }
 
 /**
@@ -359,10 +376,9 @@ export function payLessonNote(profile: ProfileData, key: string, today: DayStrin
  */
 export function payTrainerRun(profile: ProfileData, run: { key: string; base: number }, today: DayString, config: ProgressionConfig): { profile: ProfileData; xp: number; levelUp: number | null } {
   const items = profile.trainerItems ?? {};
-  const xp = runItemXp(run.base, items[run.key], today);
   const recorded: ProfileData = { ...profile, trainerItems: recordTrainerItem(items, run.key, today) };
-  const { profile: next, levelUp } = addTrainerXp(recorded, xp, config);
-  return { profile: next, xp, levelUp };
+  const { profile: next, levelUp, paid } = addTrainerXp(recorded, runItemXp(run.base, items[run.key], today), config);
+  return { profile: next, xp: paid, levelUp };
 }
 
 /** How many finished sessions a profile keeps, the oldest dropped first (more than the comparison reads). */
@@ -426,7 +442,9 @@ export interface AttemptOutcome {
 
 /**
  * Add a finished piece to the profile and report what changed. The pass earns the piece its XP by the rules and the history
- * (ft_0_10's rule, now the piece's: ft_1_13); the player gets none, so the attempt saves 0 XP. Never changes earlier attempts.
+ * (ft_0_10's rule, now the piece's: ft_1_13). With a `measure` of the play, the player is paid by it (ft_0_10.AC9, d356): the
+ * difficulty at the tempo played, by the grade and the steadiness, by how new or due the piece is today (`piece:<id>`), by
+ * the hints and the helps, through the buffer; without one the player gets nothing. Never changes earlier attempts.
  */
 export function recordAttempt(
   profile: ProfileData,
@@ -438,6 +456,7 @@ export function recordAttempt(
   helps: readonly HelpId[] = [],
   litKeyLate = false,
   dayOf: (iso: string) => DayString = (iso) => iso.slice(0, 10),
+  measure?: PlayMeasure,
 ): AttemptOutcome {
   const before = deriveProgress(profile, config);
   const previous = before.pieces[result.chartId];
@@ -451,7 +470,18 @@ export function recordAttempt(
   }));
   const consistency = firstReachesConsistency(passes) ? config.xp.consistencyBonus : 0;
   const xp: XpBreakdown = consistency > 0 ? { ...passXp, bonus: passXp.bonus + consistency, total: passXp.total + consistency } : passXp;
-  const playerXp: XpBreakdown = { ...xp, completion: 0, accuracy: 0, bonus: 0, total: 0 }; // practice gives the player nothing (ft_1_13.AC2)
+  let playerXp: XpBreakdown = { ...xp, completion: 0, accuracy: 0, bonus: 0, total: 0 }; // no measure: the player gets nothing (ft_1_13.AC2)
+  let paidState: Pick<ProfileData, 'xpCarry' | 'trainerItems'> = {};
+  if (measure) {
+    const key = `piece:${result.chartId}`;
+    const items = profile.trainerItems ?? {};
+    const today = dayOf(now.toISOString());
+    const due = familiarity(items[key], today);
+    const helped = config.modifiers && helps.length > 0 ? helpFactor(helps, config.modifiers, late) : 1;
+    const { paid, carry } = throughBuffer(profile.xpCarry ?? 0, playXp(measure, grade) * due * passXp.hintFactor * helped);
+    playerXp = { ...playerXp, replayFactor: due, bothHandsMultiplier: 1, total: paid };
+    paidState = { xpCarry: carry, trainerItems: recordTrainerItem(items, key, today) };
+  }
   const attempt: Attempt = {
     n: profile.attempts.length + 1,
     at: now.toISOString(),
@@ -467,7 +497,7 @@ export function recordAttempt(
     pieceXp: xp.total,
     ...(grade !== result.accuracy ? { grade } : {}),
   };
-  const next: ProfileData = { ...profile, attempts: [...profile.attempts, attempt] };
+  const next: ProfileData = { ...profile, ...paidState, attempts: [...profile.attempts, attempt] };
   const after = deriveProgress(next, config);
 
   const events: ProgressEvent[] = [
@@ -476,6 +506,7 @@ export function recordAttempt(
       newBest: previous !== undefined && passStarsFor(grade) > previous.bestGrade,
       piece: { xp: after.pieces[result.chartId]!.xp, before: previous?.level ?? levelForXp(0, config.pieceLevels), after: after.pieces[result.chartId]!.level },
     },
+    ...levelEvents(before, after),
   ];
   return { profile: next, attempt, before, after, events };
 }

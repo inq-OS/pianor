@@ -9,5 +9,6 @@ The game's direction: the barrel (every area at a similar level, d153), the plan
 | [program-characters-teacher.md](program-characters-teacher.md) | The plan for the characters, the teacher and the curriculum |
 | [program-curriculum.md](program-curriculum.md) | The plan for the teacher's curriculum: knowledge, recall, plans, lessons and variants |
 | [program-concepts.md](program-concepts.md) | The plan for concept characters and the exchange: phrases and pairs, the exchange, concept characters, visitors, the teacher's helpers |
+| [program-difficulty.md](program-difficulty.md) | The research and plan for difficulty: demand and load, the ladders' finding rules, the fit to old teaching books, the phrase bank and the generator, and the checks that stand in for a grader |
 | [cast-and-phrases.md](cast-and-phrases.md) | The characters and their phrases |
 | [painter-project.md](painter-project.md) | What the painter owns, when it is called in |

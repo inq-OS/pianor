@@ -8,7 +8,9 @@ import { t } from '../../core/text/strings';
 import type { PlayerLock } from '../../core/progression/repository';
 import type { KeyLightSettings, KeyLightUse, PieceResult } from '../../core/judge';
 import { keyLightHelps } from '../../core/progression/xp';
-import type { RunPay, TrainerPay, XpPay } from '../../core/progression/trainerReward';
+import type { RunPay, XpPay } from '../../core/progression/trainerReward';
+import type { LinePay } from '../../core/progression/playXp';
+import type { PlayMeasure } from '../../core/progression/playXp';
 import type { TrainerSessionRecord } from '../../core/trainer/session';
 import { dayString } from '../../io/teacher/teacherDesk';
 import { addItems, emptyKind, emptyRecord, keepAnswers, type PracticeRecord } from '../../core/trainer/practiceRecord';
@@ -40,7 +42,7 @@ import type { Medal } from '../../core/learn/progress';
 import { staffSettingsSchema, type StaffSettings } from '../../core/layout/staffSettings';
 import { DEFAULT_DURATION_HELP, durationHelpSchema, type DurationHelp } from '../../core/layout/durationHelp';
 import {
-  DEFAULT_PLAY_INFO, addEarPoints, keyLightSettingsSchema, addTrainerXp, addTrainerSession, payLessonNote, payTrainerRun, canTurnOff, deriveProgress, pinnedPieces, withPiecePinned, profileSettingsSchema, isPieceOn, pieceHistory, pieceStats, recordAttempt, addTugRecord, setPieceOn, songPartsOff, startPercent, withSongPartsOff,
+  DEFAULT_PLAY_INFO, addEarPoints, keyLightSettingsSchema, addTrainerXp, addTrainerSession, payLine, payTrainerRun, canTurnOff, deriveProgress, pinnedPieces, withPiecePinned, profileSettingsSchema, isPieceOn, pieceHistory, pieceStats, recordAttempt, addTugRecord, setPieceOn, songPartsOff, startPercent, withSongPartsOff,
   type BarPlay, type PracticeLog, type TugInput, type HistoryPoint, type PieceStats, type PlayInfo, appendBarPlays, piecePlays,
   type PieceRecord, type ProfileData, type ProfileRepository, type ProfileSummary, type ProgressEvent, type ProgressionConfig,
   type ProgressSummary,
@@ -269,14 +271,14 @@ export class ProfileService {
   }
 
   /**
-   * How a lesson or a question pays a right note (ft_0_10 reward signals): 1 XP, 2 while the note is new, priced by how new or
-   * due its item is today, added to the trainer XP and the item recorded at once, so a lost round cannot take it away; saved in
-   * the background, and `saving` (when given) follows that save (whether it was stored).
+   * How a lesson, Kiur's questions or the test pays a finished line (ft_0_10.AC10): by `lineXp`, priced by how new or due its
+   * item is today, through the trainer XP's buffer, the item recorded at once, so a lost round cannot take it away; saved in
+   * the background, and `saving` (when given) follows that save (whether it was stored). Returns the whole XP moved on.
    */
-  lessonPay(saving?: (saved: Promise<boolean>) => void): TrainerPay {
-    return (key) => {
+  linePay(saving?: (saved: Promise<boolean>) => void): LinePay {
+    return (key, line) => {
       const now = this.options.now?.() ?? new Date();
-      const outcome = payLessonNote(this.active, key, dayString(now), this.options.config);
+      const outcome = payLine(this.active, key, line, dayString(now), this.options.config);
       this.active = outcome.profile;
       this.derived = deriveProgress(this.active, this.options.config);
       const saved = this.persist();
@@ -287,8 +289,9 @@ export class ProfileService {
   }
 
   /**
-   * How a streak trainer pays a right answer (ft_0_17.AC13, ft_1_10.AC14): the XP it is given, whole, added to the trainer XP
-   * and saved at once, so a lost round cannot take it away; `saving` (when given) follows that save.
+   * How a streak trainer pays a right answer (ft_0_17.AC13, ft_1_10.AC14): the XP it is given, a fraction allowed, through the
+   * trainer XP's buffer (ft_0_10.AC8) and saved at once, so a lost round cannot take it away; it returns the whole XP the
+   * buffer moved on now. `saving` (when given) follows that save.
    */
   streakPay(saving?: (saved: Promise<boolean>) => void): XpPay {
     return (xp) => {
@@ -298,7 +301,7 @@ export class ProfileService {
       const saved = this.persist();
       if (saving) saving(saved);
       else void saved;
-      return Math.max(0, Math.round(xp));
+      return outcome.paid;
     };
   }
 
@@ -588,13 +591,14 @@ export class ProfileService {
   }
 
   /**
-   * Save a finished piece: it earns the piece XP, not the player (ft_1_13). The attempt is kept in memory even if the save fails.
-   * `keyLight`: how the play used the key light (ft_Y_06), which costs the piece some of its XP.
+   * Save a finished piece: it earns the piece XP (ft_1_13), and with a `measure` of the play the player XP by the difficulty
+   * played and the steadiness (ft_0_10.AC9). The attempt is kept in memory even if the save fails. `keyLight`: how the play
+   * used the key light (ft_Y_06), which costs some of the XP.
    */
-  async completePiece(result: PieceResult, play: PlayInfo = DEFAULT_PLAY_INFO, keyLight: KeyLightUse = 'none'): Promise<CompletionOutcome> {
+  async completePiece(result: PieceResult, play: PlayInfo = DEFAULT_PLAY_INFO, keyLight: KeyLightUse = 'none', measure?: PlayMeasure): Promise<CompletionOutcome> {
     const now = this.options.now?.() ?? new Date();
     const { helps, litKeyLate } = keyLightHelps(keyLight);
-    const outcome = recordAttempt(this.active, result, this.configWithLightShare(), now, play, [], helps, litKeyLate, (iso) => dayString(new Date(iso)));
+    const outcome = recordAttempt(this.active, result, this.configWithLightShare(), now, play, [], helps, litKeyLate, (iso) => dayString(new Date(iso)), measure);
     return { ...(await this.commit(outcome)), stats: this.statsFor(result.chartId) };
   }
 

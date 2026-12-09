@@ -19,7 +19,7 @@ AX-0: every card is answered on the keys. AX-1: a miss brings more repetitions, 
 2. **The ask.** Kiur lands on the shoulder; the card's symbol (a note name, an interval sign, a chord symbol), a short staff or an ear icon shows by him; the student answers on the keys. A right first try is a mark and the next card; the count shows as dots.
 3. **A miss** plays the lesson's short form (core_17 rule 6) in place: Kiur plays its notes; words of a shipped lesson he says, words the teacher wrote show on the teacher's card (d326). The card's rating stays the miss (core_15), and it comes back on a later visit, not at once (asking again at once reads as a nag). A `hear` card has a replay press (the ear) before and after the answer.
 4. **Leaving** is one press (or Esc) at any point; unanswered cards stay due; nothing is lost.
-5. **XP:** a right answer earns the theory XP of ft_0_17; a miss earns the short form's notes played (AX-1.1).
+5. **XP:** a card answered pays once, as a line read (ft_0_10.AC10); after a miss the short form copied pays, halved for the miss (AX-1.1).
 
 ## Acceptance criteria
 

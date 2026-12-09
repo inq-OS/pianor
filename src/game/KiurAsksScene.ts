@@ -81,8 +81,8 @@ export class KiurAsksScene extends PixelScene {
   }
 
   init(data: KiurAsksData): void {
-    // a right note pays as the theory trainer's notes do (ft_0_17), at the lessons' middle difficulty
-    const pay = this.lessonPay();
+    // a finished card pays once, as a line read (ft_0_10.AC10)
+    const pay = this.linePay();
     // a miss plays the card's lesson's short form (core_17 rule 6)
     this.run = new ShoulderRun(data.cards ?? [], `shoulder-${Date.now()}`, pay, () => performance.now(), () => new Date().toISOString(), shortFormNotes);
     this.saved = 0;
