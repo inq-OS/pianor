@@ -73,7 +73,7 @@ An entry says only what holds now (d151): a later decision that changes one rewr
 | [d093](play.md#d093) | Tempo mode grades how long each note is held | core_01 |
 | [d095](game.md#d095) | The tug plays the student's piece; a character sets only the level | ft_1_21 |
 | [d097](art.md#d097) | The sky follows the sun over Keri, computed offline; looks are layers | ft_1_14, ft_Y_14 |
-| [d098](game.md#d098) | Practice earns the piece XP and a piece level, not the player; levels lock no piece, and XP stays where it is built | ft_1_13, ft_0_10, ft_1_12, ft_1_09, core_04 |
+| [d098](game.md#d098) | Practice earns the piece its XP and level by its own rule, and the player XP by the difficulty played (d356); levels lock no piece, and XP stays where it is built | ft_1_13, ft_0_10, ft_1_12, ft_1_09, core_04 |
 | [d099](game.md#d099) | The on-screen keyboard is hidden at first and its switch is on the settings screen only | ft_Y_12, ft_0_16 |
 | [d100](play.md#d100) | The tug is played from memory with no staff, harder at each level | ft_1_21, core_01 |
 | [d101](notation.md#d101) | Ties are drawn and allowed at every level; dynamic marks are shown, not judged | core_09, core_01 |
@@ -105,7 +105,7 @@ An entry says only what holds now (d151): a later decision that changes one rewr
 | [d135](game.md#d135) | A character's piece goes learn, practise, show, and the characters are built in order: the tree spirit, then the Prangli fisherman, then the border guard | ft_1_21, ft_1_22 |
 | [d136](saves.md#d136) | A player's save is five documents (profile, practiceLog, world, curriculum, knowledge), each with its own version and migrations | core_11, core_14 |
 | [d137](stack.md#d137) | Scenes are `SceneData` files run by one `AdventureScene` on a world base scene, with actors, scripts and map walkers | ft_1_24, ft_1_19 |
-| [d138](game.md#d138) | One difficulty scale 1 to 10 for phrases and pieces, proposed by the estimator and confirmed by a person | ft_1_22, core_08 |
+| [d138](game.md#d138) | One difficulty scale 1 to 10 for phrases and pieces, proposed by the estimator and confirmed by its checks, never by a person reading the music; a teacher may overrule any grade | ft_1_22, core_08 |
 | [d139](game.md#d139) | The curriculum model: play score, median level, consistency rule, Theil-Sen prediction, urgency, colours and medals | core_12, ft_1_26, ft_1_27 |
 | [d140](game.md#d140) | The teacher's screen sits behind the academic hat with her own password, on the same laptop, with requests through GitHub's form or mail | ft_1_26, ft_1_16 |
 | [d142](art.md#d142) | Figures are built on one template character, a layered body with states, assembled per character or generated from a feature set | ft_1_24, ft_1_22 |
@@ -222,5 +222,8 @@ An entry says only what holds now (d151): a later decision that changes one rewr
 | [d353](game.md#d353) | The world grows through who arrives and what they ask, never through new painted places | ft_1_18, ft_1_21, ft_1_22 |
 | [d354](game.md#d354) | The game is four pillars of play on one shared ground: the sandbox, the teacher, concept characters and the adventure, and none needs another to be playable | ft_1_07, ft_1_18, ft_1_21, ft_1_26 |
 | [d355](game.md#d355) | Each musical concept has its own ladder of ten to fifty or more small levels, each adding one new thing, shared by the trainers, the concept characters, the teacher's plans and the close-ups | ft_0_17, ft_1_10, ft_1_21, core_14, core_16 |
+| [d356](game.md#d356) | XP is the student's own rank, raised by repetition and paid for what was hard, never for how many notes; the player level is the sum of the concept levels | ft_0_10, ft_1_09, ft_1_10, ft_1_13 |
 | [d357](workflow.md#d357) | Every report on finished work says progress against the feature's full roadmap, in two to four short bullets |  |
+| [d358](game.md#d358) | Phrases, drills and made pieces are instances of one repository of templates, constrained by concepts and read back from written music by reflection | core_08, core_18, ft_0_12 |
+| [d359](game.md#d359) | The difficulty scale is pinned by anchor pieces: at every major step a few well-known pieces with an outside grade must land where that grade puts them, and what lands far from its label is examined as an outlier | core_08 |
 <!-- /docs:index -->
