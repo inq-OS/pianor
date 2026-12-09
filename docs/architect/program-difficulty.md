@@ -193,7 +193,7 @@ The maintainer's rule ([d358](../decisions/game.md#d358)): phrases, drills and p
 6. **Derivation.** An instance keeps its templates, its arguments and its seed. So it is made again byte for byte (ft_0_12.AC1), it can say what it is made of and which part is the new thing, and it can be made again with one argument changed: another key, another rhythm cell, the next level. The variation engine is that last use.
 7. **Reflection** is the repository read backwards: a written passage is matched to templates and arguments. Rhythm cells and figures match exactly and come first; textures next; harmony and form coarsely and last. It gives the concept map of every bar ([core_18](../features/core_18-phrases-pairs-and-concepts.md)), turns a found phrase into one that can be varied, and finds new templates: a pattern met in several books becomes a candidate, and the place it first appears in each book is evidence for its level (4.3). What matches nothing stays a found phrase, used as written; the share matched is printed for each book.
 
-- **Where it lives:** the concepts and the instantiation in `src/core/generate/` (pure, seeded), the templates in `content/`, reflection and the search for new templates in `tools/`. Reserved: core_21. <!-- docs:ignore: reserved ids --> None of the five kinds of ft_0_12 is replaced at once; their phrase kind moves first.
+- **Where it lives:** section 4.9. Reserved: core_21. <!-- docs:ignore: reserved ids --> None of the five kinds of ft_0_12 is replaced at once; their phrase kind moves first.
 - **Smallest first** (`AX-3 provisional`): rhythm cells, figures and the question-and-answer form, for three ladders; every other kind when a ladder level needs it. A template enters only with a place in real music it was read from, or a ladder level it exists to show, so the repository cannot fill with patterns nobody plays.
 - **Against sameness:** templates come from real music, free places are filled from real counts, the band of 4.5 holds every instance to the music of its level, and the by-ear board refuses what sounds made by rule.
 - The pass mark of spike C.1 in program-concepts: the asked demand exactly and the load inside the band, for half of what is drawn; by ear, on a board of twenty, no more than four refused.
@@ -214,6 +214,24 @@ For the work on XP ([d343](../decisions/game.md#d343)):
 - The rule of pillars.md section 5.2 (twenty answers on the level, a third on its new thing, nine in ten right at first try) is a count rule of the kind that holds up (3.5). Its pass rates on twenty answers, by the student's true share right: 0.75 passes 9 times in 100, 0.85 passes 40, 0.90 passes 68, 0.95 passes 93. So it rarely lets a level through by luck and often holds back a student who is ready.
 - TODO(R3): the ladders' feature prints this table from its own rule and decides between a fixed twenty and the last twenty answers at any moment; the second passes a ready student sooner without passing an unready one more often (AX-1 keeps nine in ten).
 - **What is served:** phrases whose demand is at the student's level on the asked ladder and at or below it elsewhere, load in the level's band. The share right at first try is logged against the band; the aim is three in four to five in six (`AX-3 provisional`, the harder end by AX-1). No source gives a tested optimum for people.
+
+### 4.9 Where the code lives
+
+Three folders in `src/core`, each pure and with one `index.ts` that is its only door, and a one-way order between them that `tools/lint/boundaries.test.ts` holds: `concepts` imports none of the three, `difficulty` imports `concepts`, `templates` imports both.
+
+| Where | Holds |
+|---|---|
+| `src/core/concepts/` (planned) | the concepts of 4.6 as parts that combine, the ladders' reader, the finding rules and the demand of a passage |
+| `src/core/difficulty/` (planned) | the features of a bar, the load, the scale of d157 and d138, `profileOf`, `stretch`; today's `src/core/piece/difficulty.ts` and `learnedModel.ts` moved and split |
+| `src/core/templates/` (planned) | the template kinds and their schemas, instantiation, the sampler, the checks of an instance, its derivation, and the matching half of reflection (the game reads a piece written at home, so matching cannot be a tool); `src/core/generate/` keeps its five kinds until each moves |
+| `content/ladders/`, `content/templates/`, `content/corpus/`, `content/anchors/` (planned) | one file per ladder; templates by kind; the old books with their order; anchors with band and sources |
+| `content/difficulty/` (planned) | the fitted weights as a file with a `schemaVersion`, written by the fit and changed only by a pull request that carries the acceptance report; `DIFFICULTY_WEIGHTS` in code stays the fallback and the prior the fit is pulled towards |
+| `tools/analysis/` | the bench: manifests, the fit, the anchor check, the outlier report, the search for new templates, the bank's builder; never built into the game |
+| `private/` | restricted collections, the models and reports made from them |
+
+- Consumers (the exchange, First sight, the trainers, progression, `piece:lint`) import the three doors and nothing behind them.
+- The move is its own pull request with no change of behaviour, made after the open work of phase 0 on `src/core/piece/difficulty.ts` has landed; `concepts` is created by slice 1.1.
+- Why three and not one: the exchange judges a free answer with a concept and must not need the scorer for it; the scorer must not need the templates.
 
 ## 5. Trust without a grader
 
@@ -265,7 +283,7 @@ The maintainer's rule ([d359](../decisions/game.md#d359)): the scale is pinned b
 - **The check:** in the Beginner grade an anchor outside its band is a failing test. Above it, where today's rules are known to order poorly (d157), the count of anchors inside their bands is printed and held by a ratchet: no change may lower it.
 - **Outliers:** over every labelled piece (anchors, books, the private collection) the tool prints how far each lands from where its label puts it, in robust deviations, and for the farthest which dimension differs from its neighbours'. An outlier is one of three things, and the report asks which: a feature the scorer lacks, a wrong or disputed label, a fault in reading the score. The first becomes a tagged item on core_08, the second leaves the set, the third is fixed.
 - **Limit:** a few dozen anchors prove the scale's fixed points, not every piece between them; and they prove agreement with graders, who judge for an exam and a grown hand. In the Beginner grade the student's own play (5.2) stays the last word.
-- **Where it lives:** the scorer in `src/core`, the bench (manifests, fit, anchors, reports) in `tools/analysis`, the labelled pieces in `content`, each behind its own contract so the bench and its pieces can later be lifted into a repository of their own. Restricted collections stay in `private/`.
+- **Where it lives:** section 4.9; the bench and its labelled pieces sit behind their own contracts, so they can later be lifted into a repository of their own.
 
 ## 6. Phases
 
