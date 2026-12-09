@@ -17,7 +17,7 @@ export function setFromArgs(args: readonly string[]): SetArgs {
     const order = join(dir, 'metadata', 'bartok_mikrokosmos.json');
     if (!dir || !existsSync(order)) return { ok: false, error: dir ? `no such file: ${order}` : 'no set named' };
     const scores = existsSync(join(dir, 'musicxml')) ? readdirSync(join(dir, 'musicxml')) : [];
-    const fromFolder = mikrokosmosManifest(JSON.parse(readFileSync(order, 'utf-8')), scores);
+    const fromFolder = mikrokosmosManifest(JSON.parse(readFileSync(order, 'utf-8')) as Record<string, number>, scores);
     return { ok: true, manifest: fromFolder.manifest, baseDir: dir, skipped: fromFolder.skipped };
   }
   const cipi = args[0] === '--cipi';

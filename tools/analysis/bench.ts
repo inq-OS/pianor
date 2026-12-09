@@ -163,14 +163,15 @@ export function outliers(items: readonly BenchItem[], options: { acrossBooks: bo
     if (group.length < 4) continue;
     const line = robustLine(group);
     const residuals = group.map((it) => it.measures.score! - line(it.label));
-    const spread = 1.4826 * median(residuals.map((r) => Math.abs(r - median(residuals))));
-    if (!(spread > 0)) continue;
+    const centre = median(residuals);
+    const mad = 1.4826 * median(residuals.map((r) => Math.abs(r - centre)));
+    // more than half the pieces on the line: their mean absolute deviation (scaled to match a normal spread) instead
+    const spread = mad > 0 ? mad : 1.2533 * (residuals.reduce((sum, r) => sum + Math.abs(r - centre), 0) / residuals.length);
+    if (!(spread > 0)) continue; // every piece on the line: none is off it
     group.forEach((it, i) => {
       const deviations = residuals[i]! / spread;
       if (Math.abs(deviations) < options.cutoff) return;
-      const inBook = group.filter((o) => o.book === it.book);
-      const at = inBook.indexOf(it);
-      const near = [...inBook.slice(Math.max(0, at - NEIGHBOURS), at), ...inBook.slice(at + 1, at + 1 + NEIGHBOURS)];
+      const near = [...group.slice(Math.max(0, i - NEIGHBOURS), i), ...group.slice(i + 1, i + 1 + NEIGHBOURS)];
       const sign = Math.sign(deviations);
       const diffs = DIMENSIONS.map((d) => ({ d, by: it.parts[d] - median(near.map((o) => o.parts[d])) }));
       const top = diffs.reduce((best, x) => (x.by * sign > best.by * sign ? x : best));
