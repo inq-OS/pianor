@@ -88,7 +88,7 @@ const addedHandArb = header
       fc.subarray(Array.from({ length: h.bars }, (_, i) => i), { minLength: 1 }),
     ),
   )
-  .chain(([h, [first, second], bars]) => fc.tuple(lineArb(first, h.bars), lineArb(second, h.bars, new Set(bars))).map(([a, b]) => ({ base: { ...h, notes: a } as Spec, added: { ...h, notes: [...a, ...b] } as Spec })));
+  .chain(([h, [first, second], bars]) => fc.tuple(lineArb(first, h.bars), lineArb(second, h.bars, new Set(bars))).map(([a, b]) => ({ base: { ...h, notes: a }, added: { ...h, notes: [...a, ...b] } })));
 
 const parts = (p: DimensionParts, skip?: Dimension) => DIMENSIONS.filter((d) => d !== skip).map((d) => p[d]);
 
@@ -97,7 +97,7 @@ describe('difficultyOf, properties of the prior (core_08.AC15)', () => {
     const naturals = spec.notes.map((n, i) => i).filter((i) => spec.notes[i]!.rel === 0);
     fc.pre(naturals.length > 0);
     const i = naturals[at % naturals.length]!;
-    return fc.constant({ spec, more: { ...spec, notes: spec.notes.map((n, j) => (j === i ? { ...n, rel } : n)) } as Spec });
+    return fc.constant({ spec, more: { ...spec, notes: spec.notes.map((n, j) => (j === i ? { ...n, rel } : n)) } });
   });
 
   it('adding an accidental never lowers a bar score', () => {
