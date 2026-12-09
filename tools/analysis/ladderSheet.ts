@@ -35,7 +35,13 @@ export function sheetData(ladder: Ladder): { title: string; status: string; sour
 /** The whole page. `abcjsUrl` may point at a local copy for a screenshot; the published page loads the pinned one. */
 export function renderLadderSheet(ladder: Ladder, abcjsUrl = ABCJS_URL): string {
   const sri = abcjsUrl === ABCJS_URL ? ` integrity="${ABCJS_SRI}" crossorigin="anonymous"` : '';
-  return SHEET_HTML.replace('__TITLE__', () => escapeHtml(ladder.title)).replace('__ABCJS__', () => `<script src="${abcjsUrl}"${sri}></script>`).replace('__DATA__', () => scriptJson(sheetData(ladder)));
+  const fill: Record<string, string> = {
+    __TITLE__: escapeHtml(ladder.title),
+    __ABCJS__: `<script src="${escapeHtml(abcjsUrl)}"${sri}></script>`,
+    __DATA__: scriptJson(sheetData(ladder)),
+  };
+  // One pass, so a ladder's own text that looks like a placeholder is never filled in turn.
+  return SHEET_HTML.replace(/__TITLE__|__ABCJS__|__DATA__/g, (name) => fill[name]!);
 }
 
 function escapeHtml(text: string): string {

@@ -31,6 +31,11 @@ describe('a ladder sheet (core_22.AC11)', () => {
     expect(page).toContain('<title>Ladder sheet: Reading &lt;notes&gt;</title>');
     expect(page.match(/<\/script>/g)).toHaveLength(3);
     expect(renderLadderSheet(ladder, 'file:///abcjs.js')).toContain('<script src="file:///abcjs.js"></script>');
+    expect(renderLadderSheet(ladder, 'x"><b>')).toContain('<script src="x&quot;&gt;&lt;b&gt;"></script>');
+    const tricky = renderLadderSheet({ ...ladder, title: 'A __DATA__ and __ABCJS__ ladder' });
+    expect(tricky).toContain('<title>Ladder sheet: A __DATA__ and __ABCJS__ ladder</title>');
+    expect(tricky.match(/<script src=/g)).toHaveLength(1);
+    expect(tricky).toContain('"title":"A __DATA__ and __ABCJS__ ladder"');
   });
 });
 

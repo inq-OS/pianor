@@ -49,7 +49,8 @@ AX-0: a level is true by construction, so a reward for reading above one's level
 ## TODO
 
 - TODO(R2): the demand in the piece preview's difficulty panel (`src/dev/difficultyPanel.ts`), with the thing and bar that set each level.
-- NEEDS-HUMAN: read the reading ladder's sheet (published as a private page; make it again with `npx tsx tools/analysis/ladder-sheet-cli.ts reading`) and decide whether a teacher reads the sheets (AC12).
+- TODO(R3): settle the shapes of the sheet examples (`AX-3 provisional` in `tools/analysis/ladderExamples.ts`) when a teacher reads the sheets.
+- NEEDS-HUMAN: read the reading ladder's sheet (published to the maintainer as a private page; make it again with `npx tsx tools/analysis/ladder-sheet-cli.ts reading`) and decide whether a teacher reads the sheets (AC12).
 - TODO(R2): slice 1.4, `stretch(demand, levels)`: where a passage is above a student's levels, for the gap bonus of ft_0_10.
 - TODO(R3): the level-rise rule of pillars.md section 5.2 rule 3 and the student's level per ladder in the knowledge document (core_14); the note trainer reads the reading ladder in place of its steps.
 - TODO(R3): sources from printed teaching for the reading ladder beyond the game's own docs (piano methods, an exam board's tables), before a teacher reads its sheet.
