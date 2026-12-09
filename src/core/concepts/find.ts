@@ -6,7 +6,7 @@
 import { diatonicIndex, noteName } from '../chart/pitch';
 import type { Chart, ChartNote } from '../chart/schema';
 import { tieLinks } from '../chart/ties';
-import { fullBarTicks, noteLengthOf, pulseTicks, type MeterChange } from '../chart/time';
+import { barIndexAtTick, fullBarTicks, noteLengthOf, pulseTicks, ticksPerBar, type MeterChange } from '../chart/time';
 import { MAX_INTERVAL_STEPS, thingsOf, type Ladder } from './ladder';
 
 /** One thing found in a passage and the first bar (0-based, as written) that holds it. */
@@ -81,14 +81,14 @@ function findReading(chart: Chart, notes: readonly ChartNote[], play: Tracks, ad
   }
   for (const g of chart.graces ?? []) {
     const track = play.get(g.track);
-    if (track) add(`${track.clef} ${noteName(g.pitch.spelling)}`, chart.notes.find((n) => n.track === g.track && n.tick === g.tick)?.bar ?? 0);
+    if (track) add(`${track.clef} ${noteName(g.pitch.spelling)}`, barIndexAtTick(chart.bars, g.tick));
   }
   if (clefsAt.has('treble') && clefsAt.has('bass')) add('both staves', Math.max(clefsAt.get('treble')!, clefsAt.get('bass')!));
 }
 
 /**
- * Each written length of a note ("note quarter") and of a rest ("rest half"); a rest of a whole bar is "rest whole" in any
- * meter. A note or rest inside a tuplet is "triplet" (three in the time of two) or "tuplet 5:4", never an odd length. A tie
+ * Each written length of a note ("note quarter") and of a rest ("rest half"); a rest of a whole full-length bar is "rest
+ * whole" in any meter (a short bar's rest, in a pick-up or a short last bar, is named by its length). A note or rest inside a tuplet is "triplet" (three in the time of two) or "tuplet 5:4", never an odd length. A tie
  * is "tie"; a note that starts off the pulse and sounds past the next pulse is "syncopation". A length with no name is
  * reported as its ticks.
  */
@@ -121,7 +121,7 @@ function findValues(chart: Chart, notes: readonly ChartNote[], play: Tracks, add
     const span = chart.bars[r.bar]!;
     const tuplet = inTuplet(r.track, r.voice, r.tick);
     if (tuplet) add(tupletName(tuplet), r.bar);
-    else if (r.tick === span.startTick && r.dur === span.endTick - span.startTick) add('rest whole', r.bar);
+    else if (r.tick === span.startTick && r.dur === span.endTick - span.startTick && r.dur === ticksPerBar(meterAt(r.tick))) add('rest whole', r.bar);
     else add(`rest ${lengthName(r.dur)}`, r.bar);
   }
 }

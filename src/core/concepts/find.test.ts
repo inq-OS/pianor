@@ -54,8 +54,9 @@ describe('the values ladder finds note values, rests, ties, syncopation and trip
     expect(of('C D E/2 F/2 D |').demand.values).toBe(4);
   });
 
-  it('core_22.AC6 a rest of a whole bar is a whole rest in any meter', () => {
+  it('core_22.AC6 a rest of a whole bar is a whole rest in any meter, but the rest of a short bar is named by its length', () => {
     expect(of('C D E | z3 |', { meter: '3/4' }).why.values).toEqual({ level: 8, thing: 'rest whole', bar: 1 });
+    expect(of('z | C D E F | G A B |').why.values).toEqual({ level: 3, thing: 'rest quarter', bar: 0 });
   });
 
   it('core_22.AC6 finds a tie, and a note that starts off the beat and sounds past the next one as syncopation', () => {

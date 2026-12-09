@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { PIECE_HIGH, PIECE_LOW, abcPitch, parseNoteName } from '../../src/core/chart/pitch';
 import { NOTE_TICKS, PPQ, type NoteLength } from '../../src/core/chart/time';
 import type { Chart } from '../../src/core/chart';
-import { demandOf, ladderProblems, parseLadder, readingAllowed } from '../../src/core/concepts';
+import { demandOf, findThings, ladderProblems, parseLadder, readingAllowed, thingsOf } from '../../src/core/concepts';
 import { compilePiece } from '../../src/core/piece/compile';
 import { chartFromAbc, chartWith } from '../helpers/charts';
 
@@ -88,9 +88,12 @@ describe('each level finds its own example (core_22.AC8)', () => {
   const cases = ladders.flatMap(({ ladder }) => ladder.levels.map((level) => ({ ladder, level, name: `${ladder.id} ${level.level}: ${level.adds}` })));
 
   it.each(cases)('core_22.AC8 $name', ({ ladder, level }) => {
-    const report = demandOf(exampleOf(level.rule), [ladder]);
+    const example = exampleOf(level.rule);
+    const report = demandOf(example, [ladder]);
     expect(report.beyond).toEqual([]);
     expect(report.demand[ladder.id]).toBe(level.level);
+    const found = new Set(findThings(example, ladder.kind).map((f) => f.thing));
+    for (const thing of thingsOf(level.rule)) expect(found.has(thing), thing).toBe(true);
   });
 });
 
@@ -103,8 +106,9 @@ describe('the demand of the shipped pieces (core_22.AC4)', () => {
 
   it.each(charts)('core_22.AC4 $folder gets a level on each ladder, and every note it reads is on the reading ladder', ({ chart }) => {
     const report = demandOf(chart, ladders.map((l) => l.ladder));
-    for (const { ladder } of ladders) expect(report.demand[ladder.id]).toBeGreaterThanOrEqual(0);
+    for (const { ladder } of ladders) expect(Object.keys(report.demand)).toContain(ladder.id);
     expect(report.demand.reading).toBeGreaterThan(0);
-    expect(report.beyond.filter((b) => b.ladder === 'reading' && !/##|bb|[EB]#|[CF]b/.test(b.thing)).map((b) => b.thing)).toEqual([]);
+    const rareSpelling = / ([A-G](##|bb)|E#|B#|Cb|Fb)\d$/;
+    expect(report.beyond.filter((b) => b.ladder === 'reading' && !rareSpelling.test(b.thing)).map((b) => b.thing)).toEqual([]);
   });
 });
