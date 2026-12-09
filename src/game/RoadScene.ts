@@ -134,6 +134,9 @@ export class RoadScene extends PixelScene {
     for (const n of layout.nodes) {
       const medal = n.kind === 'lesson' && n.ref !== undefined ? medals[n.ref] : undefined;
       if (medal === 'bronze' || medal === 'silver' || medal === 'gold') out[n.id] = MEDAL_COLOUR[medal];
+      // a done helper's seal: gold when it glows (every play clean), else silver (ft_1_55.AC9)
+      const seal = n.kind === 'helper' ? this.roadData?.roads[this.plan]?.seals?.[n.id] : undefined;
+      if (seal !== undefined) out[n.id] = seal === 'glowing' ? MEDAL_COLOUR.gold : MEDAL_COLOUR.silver;
     }
     return out;
   }
