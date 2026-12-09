@@ -188,10 +188,12 @@ describe('difficultyOf, properties of the prior (core_08.AC15)', () => {
     );
   });
 
-  it('splitting a note whose length the bar keeps never lowers that bar score', () => {
+  // A split that lands on the other hand's onset brings the hands into one rhythm, which is easier (core_08 rule 2): left out.
+  it('splitting a note whose length the bar keeps, off the onsets of the other hand, never lowers that bar score', () => {
     fc.assert(
       fc.property(splitArb, ({ spec, split, n, bar }) => {
         fc.pre(spec.notes.some((m) => m !== n && Math.floor(m.tick / BAR) === bar && m.dur === n.dur));
+        fc.pre(!spec.notes.some((m) => m.track !== n.track && m.tick === n.tick + n.dur / 2));
         expect(difficultyOf(build(split)).bars[bar]!.score).toBeGreaterThanOrEqual(difficultyOf(build(spec)).bars[bar]!.score);
       }),
       RUNS,

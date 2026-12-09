@@ -47,7 +47,7 @@ describe('the measures of a piece (core_08.AC16)', () => {
     expect(m['part.reading']).toBeGreaterThan(0);
     expect(m['bar.accidentals']).toBeGreaterThan(0);
     expect(m['bar.leapPoints']).toBeGreaterThan(0);
-    expect(Object.keys(m)).toContain('bar.handsTogether');
+    expect(Object.keys(m)).toContain('bar.handsTwoRhythms');
   });
 });
 

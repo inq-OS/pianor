@@ -35,6 +35,7 @@ The Rules model of core_08 (`difficultyOf`, the weights as they are) scored the 
 - Limits of this measurement: one composer with a style of its own; scores read by a machine from print, and the importer simplified something in 83 of the 147; a composer's order groups pieces by topic and is not strict; one run, one split. It is a first number, not a verdict, and the refit is not accepted from it.
 
 - The bench prints this table, every feature's own column and the outliers again: `npx tsx tools/analysis/bench-cli.ts --mikrokosmos <folder>` on the set's folder in `private/` (core_08 rule 16). Its numbers differ from the first run's by a hundredth or two (ties now count half). Its first outliers are pieces of the last books that change meter often: the structure part, not a fault of reading.
+- The hands-together share is replaced by how the hands move (section 4.4, core_08 rule 2), weighted by the order of 4.4 and not fitted. On the same set the score's pairwise accuracy rises to 0.72 in book 1 (counting notes 0.67), 0.82 in books 1 and 2, 0.87 over all six books. In book 1 the parallel share runs backwards as the old one did (0.26: unison is where that method starts, so it is weighted least); over a held note, contrary and two rhythms each run forwards (0.72, 0.68, 0.71). The weights stay `AX-3 provisional` until the fit of phase 2.
 
 ### 2.1 Above the Beginner grade
 
@@ -59,7 +60,6 @@ The same Rules model scored the 652 works of the publisher-graded research set (
 - TODO(R2): the bench prints, for a set, how many files carry no tempo and what the scorer assumed for them, and marks doubles.
 - TODO(R3): the outlier kinds above as features tried in the fit of section 4.4: repetition, the hand's cost of stretches and fast changes of position, the independence of voices.
 
-- TODO(R2): the hands-together share is replaced by how the hands move (section 4.4) before any weight is refitted.
 
 ## 3. Research
 
@@ -265,7 +265,7 @@ The checks, each with what it can and cannot show. Only those of 5.3 need a trai
 
 | Check | What it shows |
 |---|---|
-| Properties of the load: adding an accidental, a leap, a second moving hand, a faster tempo or a shorter note value never lowers it; moving a passage to another octave or key inside the range changes only the reading part; a passage's parts add up | the scorer cannot run backwards (section 2 found one feature that does) |
+| Properties of the load: adding an accidental, a leap, a second moving hand, a faster tempo or a shorter note value never lowers it (a shorter value that brings the hands into one rhythm may: that is easier); moving a passage to another octave or key inside the range changes only the reading part; a passage's parts add up | the scorer cannot run backwards (section 2 found one feature that does) |
 | Made ladders: a row of tiny passages, each with one thing more, scores strictly upwards in demand and never downwards in load | the rules find what they claim |
 | Ladder files: each level's rule fires on its example and on none below | a level means what its line says |
 | The bank's report: every level has enough phrases, each inside its band, none a copy | the levels are filled the same way everywhere |
