@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { chartFromAbc } from '../../../tests/helpers/charts';
 import { parseLadder } from '../concepts';
-import { difficultyOf, difficultyOfPassage } from '../piece/difficulty';
+import { difficultyOf, difficultyOfPassage } from './index';
 import { profileOf } from './index';
 
 const source = { id: 'book', name: 'A teaching book', what: 'its order' };

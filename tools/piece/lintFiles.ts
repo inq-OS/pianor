@@ -1,6 +1,6 @@
 import { printedBar, type LevelDefinition } from '../../src/core/chart';
 import { profileOf, type Profile } from '../../src/core/difficulty';
-import type { Difficulty } from '../../src/core/piece/difficulty';
+import type { Difficulty } from '../../src/core/difficulty';
 import type { Diagnostic } from '../../src/core/piece/diagnostics';
 import { dirname, join } from 'node:path';
 import { pieceFactsOf, type PieceFacts } from '../../src/core/song/resolve';

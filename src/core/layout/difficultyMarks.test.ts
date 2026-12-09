@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { chartWith } from '../../../tests/helpers/charts';
 import { PPQ } from '../chart/time';
-import { difficultyOf } from '../piece/difficulty';
+import { difficultyOf } from '../difficulty';
 import { heatColour } from './analyzeLayout';
 import { difficultyMarks } from './difficultyMarks';
 

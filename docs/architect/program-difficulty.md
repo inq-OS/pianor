@@ -246,7 +246,7 @@ Three folders in `src/core`, each pure and with one `index.ts` that is its only 
 | Where | Holds |
 |---|---|
 | `src/core/concepts/` (planned) | the concepts of 4.6 as parts that combine, the ladders' reader, the finding rules and the demand of a passage |
-| `src/core/difficulty/` (planned) | the features of a bar, the load, the scale of d157 and d138, `profileOf`, `stretch`; today's `src/core/piece/difficulty.ts` and `learnedModel.ts` moved and split |
+| `src/core/difficulty/` | the estimator (`estimator.ts`: the features of a bar, the load, the scale of d157 and d138), `profileOf`, `stretch`; `learnedModel.ts` follows when it next changes |
 | `src/core/templates/` (planned) | the template kinds and their schemas, instantiation, the sampler, the checks of an instance, its derivation, and the matching half of reflection (the game reads a piece written at home, so matching cannot be a tool); `src/core/generate/` keeps its five kinds until each moves |
 | `content/ladders/`, `content/templates/`, `content/corpus/`, `content/anchors/` (planned) | one file per ladder; templates by kind; the old books with their order; anchors with band and sources |
 | `content/difficulty/` (planned) | the fitted weights as a file with a `schemaVersion`, written by the fit and changed only by a pull request that carries the acceptance report; `DIFFICULTY_WEIGHTS` in code stays the fallback and the prior the fit is pulled towards |
@@ -254,7 +254,7 @@ Three folders in `src/core`, each pure and with one `index.ts` that is its only 
 | `private/` | restricted collections, the models and reports made from them |
 
 - Consumers (the exchange, First sight, the trainers, progression, `piece:lint`) import the three doors and nothing behind them.
-- The move is its own pull request with no change of behaviour, made after the open work of phase 0 on `src/core/piece/difficulty.ts` has landed; `concepts` is created by slice 1.1.
+- The estimator moved into `src/core/difficulty/estimator.ts` in a pull request of its own with no change of behaviour; its tests stay in `src/core/piece/difficulty.test.ts` and `difficulty.properties.test.ts`, where the ledger's checks name them.
 - Why three and not one: the exchange judges a free answer with a concept and must not need the scorer for it; the scorer must not need the templates.
 
 ## 5. Trust without a grader

@@ -13,7 +13,7 @@ import { WaitMode } from '../judge/wait.ts';
 import type { NoteEvent, PlayState, WrongReason } from '../judge/types.ts';
 import { scaleSpellings } from './scaleChart.ts';
 import { flatRunPay, shapeRunBase, type RunPay } from '../progression/trainerReward.ts';
-import { difficultyOf } from '../piece/difficulty.ts';
+import { difficultyOf } from '../difficulty/index.ts';
 import { beatSpread, evenPercent, type Onset } from './evenness.ts';
 
 export const SHAPE_LIVES = 3;

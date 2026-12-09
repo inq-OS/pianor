@@ -5,7 +5,7 @@
  */
 import { demandOf, type Ladder } from '../concepts';
 import type { Chart } from '../chart/schema';
-import { difficultyOf, passageBars, passageChart, type BarRange, type DimensionParts } from '../piece/difficulty';
+import { difficultyOf, passageBars, passageChart, type BarRange, type DimensionParts } from './estimator';
 
 export interface Profile {
   /** Per ladder id: the highest level whose new thing the passage holds; 0 for a ladder it holds nothing of. */

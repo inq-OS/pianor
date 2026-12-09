@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { FEATURE_NAMES, featureVector, learnedSummary, linearPredict, parseModelFiles, parseLearnedModel, predictLevel, type LearnedModel } from './learnedModel';
-import { difficultyOf, type Difficulty } from './difficulty';
+import { difficultyOf, type Difficulty } from '../difficulty';
 import { chartWith } from '../../../tests/helpers/charts';
 
 const note = (midi: number, tick: number, dur: number) => ({ midi, tick, dur });

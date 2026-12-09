@@ -6,7 +6,7 @@
  * curriculum order and the confirmed numbers (`tests/content/pieceDifficulty.test.ts`). `calibrate-cli.ts` is the command.
  */
 import type { Chart } from '../../src/core/chart';
-import { DIFFICULTY_WEIGHTS, difficultyOf } from '../../src/core/piece/difficulty';
+import { DIFFICULTY_WEIGHTS, difficultyOf } from '../../src/core/difficulty';
 import { measuredDifficulty } from '../../src/core/progression/measuredDifficulty';
 import { practiceLogSchema, type BarPlay, type PracticeLog } from '../../src/core/progression/practiceLog';
 import { fitRidge, spearman } from './fitting';
@@ -94,7 +94,7 @@ export function calibrationReport(fit: WeightFit, bars: number, skipped: readonl
   return [
     `${bars} measured bar(s); how well the weights rank the bars this player found hard (1 is perfect): today ${fit.rankToday.toFixed(2)}, suggested ${fit.rankSuggested.toFixed(2)}`,
     ...WEIGHT_KEYS.map((k, j) => `  ${k.padEnd(16)} ${today[j]!.toFixed(2).padStart(6)} -> ${fit.suggested[j]!.toFixed(2).padStart(6)}${fit.clamped.includes(k) ? '  (fit below 0, set to 0)' : ''}`),
-    '  to accept, write them into DIFFICULTY_WEIGHTS.bar in src/core/piece/difficulty.ts and run npm test (the curriculum order and the confirmed numbers)',
+    '  to accept, write them into DIFFICULTY_WEIGHTS.bar in src/core/difficulty/estimator.ts and run npm test (the curriculum order and the confirmed numbers)',
     ...tail,
   ];
 }

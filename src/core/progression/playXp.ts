@@ -2,7 +2,7 @@ import type { Chart } from '../chart';
 import { midiToSpelling } from '../chart/pitch';
 import { PPQ, tickToMs } from '../chart/time';
 import { median } from '../median';
-import { difficultyOf } from '../piece/difficulty';
+import { difficultyOf } from '../difficulty';
 import { beatSpread, MIN_BEAT_TIMES } from '../trainer/evenness';
 import { evennessFactor } from './trainerReward';
 

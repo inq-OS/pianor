@@ -1,6 +1,6 @@
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { DIFFICULTY_WEIGHTS, difficultyOf } from '../../src/core/piece/difficulty';
+import { DIFFICULTY_WEIGHTS, difficultyOf } from '../../src/core/difficulty';
 import type { BarPlay } from '../../src/core/progression/practiceLog';
 import { WEIGHT_KEYS, barSamples, calibrationReport, fitBarWeights, practiceLogOfExport, type BarSample } from './calibrate';
 import { readScore } from './labelledSet';

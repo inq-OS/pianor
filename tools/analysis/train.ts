@@ -4,7 +4,7 @@
  * publishable goes to the gitignored `private/models/`; `train-cli.ts` is the command.
  */
 import { join } from 'node:path';
-import { difficultyOf } from '../../src/core/piece/difficulty';
+import { difficultyOf } from '../../src/core/difficulty';
 import { FEATURE_NAMES, featureVector, learnedModelSchema, type LearnedModel } from '../../src/core/piece/learnedModel';
 import { crossValidate, fitRidge, type Sample } from './fitting';
 import { readScore, type Manifest, type ReadResult } from './labelledSet';

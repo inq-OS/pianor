@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
-import { DIFFICULTY_WEIGHTS, upperPoints } from '../../src/core/piece/difficulty';
+import { DIFFICULTY_WEIGHTS, upperPoints } from '../../src/core/difficulty';
 import { cipiManifest } from './cipi';
 import { fitTail, gradeFitReport, gradeOf, scoreItems, targetPoints, type GradedScore } from './gradeFit';
 

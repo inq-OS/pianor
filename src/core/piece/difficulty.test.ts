@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { chartWith, graceAt } from '../../../tests/helpers/charts';
 import { PPQ } from '../chart/time';
 import { complexityOf } from '../properties/complexity';
-import { DIFFICULTY_WEIGHTS, DIMENSIONS, confirmedPoints, difficultyOf, shownPoints, difficultyOfPassage, difficultySummary, lengthKind, partDifficulties, pointsOf, scaleOf } from './difficulty';
+import { DIFFICULTY_WEIGHTS, DIMENSIONS, confirmedPoints, difficultyOf, shownPoints, difficultyOfPassage, difficultySummary, lengthKind, partDifficulties, pointsOf, scaleOf } from '../difficulty';
 
 const Q = PPQ;
 const BAR = 4 * Q;
