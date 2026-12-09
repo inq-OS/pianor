@@ -1,4 +1,4 @@
-import type { Difficulty } from '../piece/difficulty';
+import type { Difficulty } from '../difficulty';
 import type { BarPlay } from './practiceLog';
 
 /**

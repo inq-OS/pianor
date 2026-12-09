@@ -3,11 +3,11 @@
  * `thingsOf` gives a level's rule, and from that its demand: for each ladder the highest level whose new thing the passage
  * holds. A thing no level holds is reported, never guessed. Pure: a chart in, words and numbers out.
  */
-import { diatonicIndex, noteName } from '../chart/pitch';
-import type { Chart, ChartNote } from '../chart/schema';
-import { tieLinks } from '../chart/ties';
-import { barIndexAtTick, fullBarTicks, noteLengthOf, pulseTicks, ticksPerBar, type MeterChange } from '../chart/time';
-import { MAX_INTERVAL_STEPS, thingsOf, type Ladder } from './ladder';
+import { diatonicIndex, noteName } from '../chart/pitch.ts';
+import type { Chart, ChartNote } from '../chart/schema.ts';
+import { tieLinks } from '../chart/ties.ts';
+import { barIndexAtTick, fullBarTicks, noteLengthOf, pulseTicks, ticksPerBar, type MeterChange } from '../chart/time.ts';
+import { MAX_INTERVAL_STEPS, thingsOf, type Ladder } from './ladder.ts';
 
 /** One thing found in a passage and the first bar (0-based, as written) that holds it. */
 export interface Found {

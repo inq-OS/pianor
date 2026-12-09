@@ -7,7 +7,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { z } from 'zod';
-import { difficultyOf, DIMENSIONS, type Dimension } from '../../src/core/piece/difficulty';
+import { difficultyOf, DIMENSIONS, type Dimension } from '../../src/core/difficulty';
 import { readScore, type ReadResult } from './labelledSet';
 
 /** The top of the Beginner grade in points (d157). */

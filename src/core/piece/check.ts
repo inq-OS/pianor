@@ -1,7 +1,7 @@
 import type { LevelDefinition } from '../chart/index.ts';
 import type { StyleList } from '../properties/styles.ts';
 import { compilePiece, type CompileResult } from './compile.ts';
-import { difficultyOf, type Difficulty } from './difficulty.ts';
+import { difficultyOf, type Difficulty } from '../difficulty/index.ts';
 import { hasErrors, type Diagnostic } from './diagnostics.ts';
 import { lintPiece } from './lintRules.ts';
 

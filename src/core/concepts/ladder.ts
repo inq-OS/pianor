@@ -5,8 +5,8 @@
  * docs/architect/program-difficulty.md.
  */
 import { z } from 'zod';
-import { parseNoteName, spellingToMidi } from '../chart/pitch';
-import { NOTE_TICKS, type NoteLength } from '../chart/time';
+import { parseNoteName, spellingToMidi } from '../chart/pitch.ts';
+import { NOTE_TICKS, type NoteLength } from '../chart/time.ts';
 
 /** The marks of the values ladder that are not a length: a tie, a note off the beat held past the next, a triplet. */
 export const VALUE_MARKS = ['tie', 'syncopation', 'triplet'] as const;

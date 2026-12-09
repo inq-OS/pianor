@@ -1,6 +1,6 @@
 import { existsSync } from 'node:fs';
 import { LINT_USAGE, parseLintArgs } from './cliArgs';
-import { difficultySummary } from '../../src/core/piece/difficulty';
+import { difficultySummary } from '../../src/core/difficulty';
 import { formatDiagnostic, hasErrors } from '../../src/core/piece/diagnostics';
 import { demandLine, lintPieces } from './lintFiles';
 import { loadLevelsFile } from './levels';

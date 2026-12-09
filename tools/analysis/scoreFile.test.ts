@@ -7,7 +7,7 @@ import { makeZip } from '../../tests/helpers/zip';
 import { musicXmlToChart, scoreText } from '../../src/core/import/musicxml';
 import type { Chart } from '../../src/core/chart';
 import { compilePiece } from '../../src/core/piece/compile';
-import { difficultyOf } from '../../src/core/piece/difficulty';
+import { difficultyOf } from '../../src/core/difficulty';
 import { mxlText, readMusicXmlFile } from './scoreFile';
 
 const tmp = mkdtempSync(join(tmpdir(), 'pianor-score-'));

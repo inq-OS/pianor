@@ -1,5 +1,5 @@
 import { pickupTicks, type Chart } from '../chart';
-import type { BarRange } from './difficulty';
+import type { BarRange } from '../difficulty';
 
 /**
  * Bar lists as people write them, with bars numbered as printed (a pick-up is 0, the first full bar 1; d120): "1-4, 9-12"

@@ -23,6 +23,7 @@ const CORE_PATTERNS = [
   { group: ['node:*', 'fs', 'path'], message: 'src/core is pure: no Node APIs. File access belongs in tools/ (the piece CLIs) or src/io.' },
   { regex: String.raw`^(\.\./)+(appConfig|config|compose|profileSetup|main)$`, message: 'src/core gets its settings as arguments, never from the composition root (src/*.ts).' },
   { group: ['**/concepts/*', '!**/concepts/index', '!**/concepts/index.ts'], message: 'Import src/core/concepts through its door, src/core/concepts/index.ts (program-difficulty section 4.9).' },
+  { group: ['**/difficulty/*', '!**/difficulty/index', '!**/difficulty/index.ts'], message: 'Import src/core/difficulty through its door, src/core/difficulty/index.ts (program-difficulty section 4.9).' },
 ];
 
 export default tseslint.config(
@@ -70,7 +71,7 @@ export default tseslint.config(
       'no-restricted-imports': ['error', {
         patterns: [
           ...CORE_PATTERNS,
-          { regex: String.raw`^(\.\./)+(difficulty|templates|piece/difficulty)(/|$)`, message: 'src/core/concepts imports neither difficulty (today src/core/piece/difficulty) nor templates: they build on it.' },
+          { regex: String.raw`^(\.\./)+(difficulty|templates)(/|$)`, message: 'src/core/concepts imports neither difficulty nor templates: they build on it.' },
         ],
       }],
     },

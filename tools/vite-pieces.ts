@@ -6,7 +6,7 @@ import { checkPieceFolder, listPieceFolders } from './piece/folder.ts';
 import { previewHandler } from './piece/previewApi.ts';
 import { loadLevelsFile } from './piece/levels.ts';
 import { unlimitedLevels } from '../src/core/piece/levelsTable.ts';
-import { shownPoints } from '../src/core/piece/difficulty.ts';
+import { shownPoints } from '../src/core/difficulty/index.ts';
 
 const VIRTUAL_ID = 'virtual:pieces';
 const RESOLVED_ID = `\0${VIRTUAL_ID}`;

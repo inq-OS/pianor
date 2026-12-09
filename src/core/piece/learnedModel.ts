@@ -6,7 +6,7 @@
  * in the gitignored `private/models/` and is never committed or built into a release.
  */
 import { z } from 'zod';
-import { DIMENSIONS, type Difficulty } from './difficulty';
+import { DIMENSIONS, type Difficulty } from '../difficulty';
 
 /** The inputs of the learned model, in order: the eight dimensions, then the shape of the piece. */
 export const FEATURE_NAMES = [

@@ -4,12 +4,12 @@ import { heatColour } from '../core/layout/analyzeLayout';
 import { difficultyMarks } from '../core/layout/difficultyMarks';
 import { formatBarList, parseBarList } from '../core/piece/barList';
 import { learnedSummary, type LearnedModel } from '../core/piece/learnedModel';
-import { DIMENSIONS, difficultyOf, difficultyOfPassage, difficultySummary, partDifficulties, type BarDifficulty, type BarRange, type Difficulty, type DimensionParts } from '../core/piece/difficulty';
+import { DIMENSIONS, difficultyOf, difficultyOfPassage, difficultySummary, partDifficulties, type BarDifficulty, type BarRange, type Difficulty, type DimensionParts } from '../core/difficulty';
 
 /**
  * The piece preview's difficulty panel (core_08.AC8 to AC10): the bars as a strip tinted by how hard each is, any passage
  * chosen by clicking bars or typing "1-4, 9-12", and what makes it hard, by dimension and per bar. The staff shows the
- * same heat through `onMarks`. Numbers come from `core/piece/difficulty`; this file only draws them.
+ * same heat through `onMarks`. Numbers come from `core/difficulty`; this file only draws them.
  */
 export interface DifficultyPanel {
   element: HTMLElement;

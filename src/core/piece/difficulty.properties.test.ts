@@ -7,7 +7,7 @@ import { chartWith } from '../../../tests/helpers/charts';
 import { chartSchema, spellingToMidi, STEPS, type Chart } from '../chart';
 import { keyAlters, tonicStep } from '../chart/key';
 import { PPQ } from '../chart/time';
-import { DIMENSIONS, difficultyOf, difficultyOfPassage, type Dimension, type DimensionParts } from './difficulty';
+import { DIMENSIONS, difficultyOf, difficultyOfPassage, type Dimension, type DimensionParts } from '../difficulty';
 
 const Q = PPQ;
 const BAR = 4 * Q;
