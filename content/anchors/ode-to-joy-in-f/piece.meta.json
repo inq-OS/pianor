@@ -1,0 +1,35 @@
+{
+  "id": "ode-to-joy-in-f",
+  "title": "Ode to Joy in F",
+  "titles": {
+    "et": "Ood rõõmule"
+  },
+  "level": 5,
+  "status": "draft",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Theme",
+      "bars": [
+        1,
+        4
+      ]
+    }
+  ],
+  "styles": [
+    "classical"
+  ],
+  "tags": [
+    "f-major",
+    "two-hands",
+    "dotted-quarter"
+  ],
+  "source": "Beethoven, Symphony No. 9 (1824), theme; public domain. The key, the range and the left hand are our arrangement.",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}
