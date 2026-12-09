@@ -137,7 +137,9 @@ export function phrasesOf(chart: Chart, piece: PieceId): Phrase[] {
     const sig = `${length(bars)}|${signature(chart, bars)}`;
     if (!letters.has(sig)) letters.set(sig, LETTERS[letters.size % LETTERS.length]!);
     const end = ends[bars.to]!;
-    return { piece, bars, letter: letters.get(sig)!, endsHome: end.last ? endsHome(chart, end.last) : false, cut: end.cut! };
+    // The phrase's last note: from the last bar of the span that has one (a phrase may end with a bar of rest).
+    const last = ends.slice(bars.from, bars.to + 1).map((e) => e.last).filter((n) => n !== null).at(-1);
+    return { piece, bars, letter: letters.get(sig)!, endsHome: last ? endsHome(chart, last) : false, cut: end.cut! };
   });
 }
 

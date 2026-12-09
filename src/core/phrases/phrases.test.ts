@@ -74,6 +74,10 @@ describe('pairing phrases as question and answer (core_18 rule 2)', () => {
     expect(pairsOf(chartOf('C C C D | E2 D2 | C E D D | E F G A | B c d e | c4 |]', { parts: [[1, 2], [3, 6]] }), 't')).toEqual([]);
   });
 
+  it('core_18.AC2 reads a phrase end from the last bar that has a note when its last bar is all rest', () => {
+    expect(pairsOf(chartOf('C C C D | z4 | C E D C | z4 |]'), 't')).toMatchObject([{ because: ['rest', 'rest'] }]);
+  });
+
   it('core_18.AC2 reads a phrase end as the top note of its last onset', () => {
     expect(pairsOf(chartOf('C C C D | E2 [DG]2 | C E D D | [Ec]4 |]'), 't')).toHaveLength(1);
   });
