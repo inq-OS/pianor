@@ -35,6 +35,7 @@ describe('a concept ladder file (core_22.AC1)', () => {
     expect(problems).toContain('level 4 names an unknown source nobody');
     expect(problems).toContain('level 5 adds nothing new');
     expect(problems).toContain('level 6 adds nothing new');
+    expect(ladderProblems(parseLadder(reading([])))).toEqual(['the ladder has no levels']);
   });
 });
 

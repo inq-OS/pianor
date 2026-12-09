@@ -127,8 +127,8 @@ The maintainer chose a ladder of small levels per concept, shared by every pilla
 | 1 | C4 and D4, treble clef | 15 | both staves at once |
 | 2 to 7 | E4, F4, G4 (the C position), A4, B4, C5 | 16 to 19 | the black keys from C3 to C5, sharps then flats, treble then bass (contested: the note trainer's order) |
 | 8 | C4 and B3 in the bass clef | 20, 21 | B3 and A3 on the treble staff; D4 and E4 on the bass staff |
-| 9 to 14 | A3, G3, F3, E3, D3, C3, one a level | 22 to 42 | D5 to A5, B2 down to C2, B5 up to C7, one a level |
-| | | 43 to 48 | the black keys beyond the staves, by region |
+| 9 to 14 | A3, G3, F3, E3, D3, C3, one a level | 22 to 42 | one a level: D5 to F5 at the top of the treble staff and G5, A5 above it; B2 to G2 at the bottom of the bass staff and F2 down to C2 below it; B5 up to C7 |
+| | | 43 to 48 | the black keys from C5 to C6, C2 to C3 and C6 to C7, by region |
 
 **Other ladders, estimated sizes:** note values and rests about 25; meters about 12; register about 15; steps, skips and intervals about 25; keys and scales about 40; chords about 40; ear about 30; rhythm cells (dotted, syncopation, triplets) about 20; hands together about 15.
 

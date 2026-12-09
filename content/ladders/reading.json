@@ -247,7 +247,7 @@
         "note-trainer",
         "pillars"
       ],
-      "contested": "pillars.md 5.2 puts the notes above and below the staves (D5 to A5, B2 to C2) before any black key; this draft follows the note trainer, whose third step asks the black keys of C3 to C5 first",
+      "contested": "pillars.md 5.2 put the white keys from D5 to A5 and from B2 down to C2 before any black key; this draft follows the note trainer, whose third step asks the black keys of C3 to C5 first",
       "rule": {
         "kind": "reading",
         "clef": "treble",
@@ -349,7 +349,7 @@
     },
     {
       "level": 22,
-      "adds": "D5 above the treble staff",
+      "adds": "D5 on the treble staff",
       "sources": [
         "pillars",
         "note-trainer"
@@ -364,7 +364,7 @@
     },
     {
       "level": 23,
-      "adds": "E5 above the treble staff",
+      "adds": "E5 on the treble staff",
       "sources": [
         "pillars",
         "note-trainer"
@@ -379,7 +379,7 @@
     },
     {
       "level": 24,
-      "adds": "F5 above the treble staff",
+      "adds": "F5 on the treble staff",
       "sources": [
         "pillars",
         "note-trainer"
@@ -424,12 +424,12 @@
     },
     {
       "level": 27,
-      "adds": "B2 below the bass staff",
+      "adds": "B2 on the bass staff",
       "sources": [
         "pillars",
         "note-trainer"
       ],
-      "contested": "pillars.md 5.2 gives these seven notes five levels (21 to 25); this draft gives one note a level",
+      "contested": "pillars.md 5.2 gave the seven notes from B2 down to C2 five levels; this draft gives one note a level",
       "rule": {
         "kind": "reading",
         "clef": "bass",
@@ -440,7 +440,7 @@
     },
     {
       "level": 28,
-      "adds": "A2 below the bass staff",
+      "adds": "A2 on the bass staff",
       "sources": [
         "pillars",
         "note-trainer"
@@ -455,7 +455,7 @@
     },
     {
       "level": 29,
-      "adds": "G2 below the bass staff",
+      "adds": "G2 on the bass staff",
       "sources": [
         "pillars",
         "note-trainer"

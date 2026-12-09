@@ -89,6 +89,7 @@ export function ladderProblems(ladder: Ladder): string[] {
     if (known.has(source.id)) problems.push(`source ${source.id} is listed twice`);
     known.add(source.id);
   }
+  if (ladder.levels.length === 0) problems.push('the ladder has no levels');
   const seen = new Set<string>();
   ladder.levels.forEach((level, i) => {
     const before = i === 0 ? 0 : ladder.levels[i - 1]!.level;
