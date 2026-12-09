@@ -14,7 +14,8 @@ AX-0: a grade exists so the student reads and plays the right next thing. AX-1: 
 6. **The labels that exist for free are the page order of old teaching books.** Over six hundred pieces by teachers of the nineteenth century, all in the public domain, each book ordered from easy to hard by its author (section 3.2). They can be shipped, fitted on and cut into phrases, so one transcription pays four times: labels, real phrases for the characters, material for the generator, and the measure of what real beginner music looks like.
 7. **Generating to rules and scoring is what works.** The learned generators in print label their own output with a classifier and check the result with the same classifier; shipped sight-reading products describe plain parameters per level. The plan of the generator spike holds, with the level set by hard rules and only the load scored.
 8. **Play data from one home cannot grade items.** Rating an item from answers needs about a hundred players. One student's log can test whether the grades predict where mistakes fall, and it drives that student's own levels.
-9. **Some things only a trained person can check** (section 5.3): the order of a ladder where the books disagree, fingering for a small hand, and whether a made tune is worth practising.
+9. **The scale is pinned by anchor pieces** (section 5.4, the maintainer's rule): at every major step a few well-known pieces whose difficulty is established outside the game must be graded where that knowledge puts them, and whatever lands far from its label is looked at one by one. The books give order inside a book; the anchors tie every book to one scale.
+10. **Some things only a trained person can check** (section 5.3): the order of a ladder where the books disagree, fingering for a small hand, and whether a made tune is worth practising.
 
 ## 2. Today's estimator, measured
 
@@ -81,7 +82,7 @@ What it adds up to: every published scale is coarse (three to eleven steps), sit
 - **Evidence is thin for the first years.** Studies of sight-reading are of adults and students of conservatoires (`unread`, from summaries): there the player (speed of the fingers, years of reading) explains more than the score, and the weight of each skill shifts with the task's difficulty. The one study of second-year students found errors rise with the left hand's complexity and with notes sounding together; its numbers were `unread`.
 - **Rhythm** (`unread`, from summaries): patterns are reproduced best with division in two, two different lengths and long notes on strong beats (adults and young students alike); division in two is easier than in three for the youngest. Measures of syncopation exist, but the reachable studies tie them to hearing and liking, none to learners' mistakes.
 - **The order differs by school.** One exam board's sight-reading goes: a four-note stepwise tune per hand; a tune shared between the hands; four bars in C, G, F and A minor; beyond five fingers; hands together only at its third level. The graded collection of section 2 starts with both hands in unison, has dotted notes as its seventh piece and syncopation as its ninth, and triplets in its second book. Method schools that teach rhythm by ear start from quarter and eighth notes and hold whole notes back; most piano methods start from quarters, halves and wholes. Another exam board puts syncopation at its fifth grade (`unread`).
-- **Keys agree:** C first, then G and F with A minor, then D, D minor and E minor, then B flat. A music school's programme in Estonia names the same first keys.
+- **Keys agree:** C first, then G and F with A minor, then D, D minor and E minor, then B flat.
 - **Fingering:** the classic model sums twelve rule costs over finger pairs with fixed span limits its authors call ad hoc; an open program uses speed of the fingers divided by their strength, with a hand-size factor. Neither was checked on small hands, and no measured hand spans of young students were found. Inside a five-finger position both models cost nothing, so fingering can only matter from the first shift on. The game's own search ([ft_1_30](../features/ft_1_30-auto-fingering.md)) already gives a hand cost per note.
 - **Mistakes of learners:** the open sets are tiny and of adults (the largest names 161 mistakes); wrong notes outnumber added and missed ones. No model of a young beginner's mistakes exists in print.
 
@@ -208,7 +209,7 @@ For the work on XP ([d343](../decisions/game.md#d343)):
 
 ## 5. Trust without a grader
 
-Six checks, each with what it can and cannot show. The first four need nobody's ear.
+The checks, each with what it can and cannot show. Only those of 5.3 need a trained person.
 
 ### 5.1 Built into the tests
 
@@ -245,15 +246,27 @@ A change of weights is accepted by these checks, not by a person's judgement: th
 
 Until a teacher has read a ladder, it is marked as drafted from books, and its `contested` levels say so on the teacher's page.
 
+### 5.4 Anchor pieces and outliers
+
+The maintainer's rule: the scale is pinned by anchor pieces. At every tenth point of d157 (the middle and the top of each grade), and at every step of d138 inside the Beginner grade, a few well-known pieces whose difficulty is established outside the game must be graded where that knowledge puts them. If the anchors land, the pieces between them most likely follow; the ones that do not are found and looked at one by one.
+
+- **What an anchor is:** a public-domain piece, its score in content, an expected band in points, and the sources of that band. Above the Beginner grade a band needs two published graders (exam boards, a publisher's levels) that agree within one of their own grades, mapped as d157 maps them; a piece the graders dispute is never an anchor (3.2: boards agree within one level on little more than half of the pieces they share). Inside the Beginner grade, where boards print little, a band comes from the piece's demand restated as the steps of d138 and from its place in an old book.
+- **Spread:** two to four per point, chosen to be hard in different ways (one fast in one hand, one slow in two voices, one in a far key), so the scale is pinned along every dimension and not along one.
+- **What they add to the books:** a book's page order fixes the order inside that book and leaves each book's scale free (4.4). Anchors tie the books to one scale and the scale to points: the books give the shape between anchors, the anchors give the fixed points.
+- **The check:** in the Beginner grade an anchor outside its band is a failing test. Above it, where today's rules are known to order poorly (d157), the count of anchors inside their bands is printed and held by a ratchet: no change may lower it.
+- **Outliers:** over every labelled piece (anchors, books, the private collection) the tool prints how far each lands from where its label puts it, in robust deviations, and for the farthest which dimension differs from its neighbours'. An outlier is one of three things, and the report asks which: a feature the scorer lacks, a wrong or disputed label, a fault in reading the score. The first becomes a tagged item on core_08, the second leaves the set, the third is fixed.
+- **Limit:** a few dozen anchors prove the scale's fixed points, not every piece between them; and they prove agreement with graders, who judge for an exam and a grown hand. In the Beginner grade the student's own play (5.2) stays the last word.
+- **Where it lives:** the scorer in `src/core`, the bench (manifests, fit, anchors, reports) in `tools/analysis`, the labelled pieces in `content`, each behind its own contract so the bench and its pieces can later be lifted into a repository of their own. Restricted collections stay in `private/`.
+
 ## 6. Phases
 
 Each slice is one thread and one pull request and leaves the game working. Models and effort per d340.
 
 | Phase | Slices | Gives | Gate |
 |---|---|---|---|
-| 0 Ground | 0.1 the property tests of 5.1 on today's estimator; 0.2 the measurement of section 2 as a tool, with the private collection as its first manifest; 0.3 how the hands move as features, replacing the hands-together share | a scorer that cannot run backwards, and its number | none |
+| 0 Ground | 0.1 the property tests of 5.1 on today's estimator; 0.2 the bench: the measurement of section 2 as a tool with manifests, the private collection as its first, and the outlier report of 5.4; 0.3 how the hands move as features, replacing the hands-together share; 0.4 the first anchors: a dozen in the Beginner grade from pieces the game holds, a dozen above it by lookup, each with its sources | a scorer that cannot run backwards, its number, and fixed points to hold it to | none |
 | 1 Demand | 1.1 the ladders' feature file and content contract; 1.2 finding rules and `profileOf` with three ladders: reading notes, note values and rests, steps and leaps; 1.3 the ladder sheets; 1.4 `stretch` for the XP work | levels that are true by construction; the bonus for playing above one's level | the maintainer's answer on who confirms a grade (section 7); a teacher's reading of three sheets if one is at hand |
-| 2 Books | 2.1 a trial of twenty pieces from two books through the score reader, checked against the scans by a tester; 2.2 the four books of 3.2 as a corpus in content with their order; 2.3 the fit, the choice of joining, the acceptance report; 2.4 the scale's cut-offs and the d138 anchors as a test | fitted weights with a held-out number, or a report saying why not | 2.1 decides whether the books are read by machine or typed by agents |
+| 2 Books | 2.1 a trial of twenty pieces from two books through the score reader, checked against the scans by a tester; 2.2 the four books of 3.2 as a corpus in content with their order; 2.3 the fit, the choice of joining, the acceptance report; 2.4 the scale's cut-offs set on the anchors of 5.4, with the d138 anchors as a test | fitted weights with a held-out number, or a report saying why not | 2.1 decides whether the books are read by machine or typed by agents |
 | 3 Bank | 3.1 found phrases with profiles from the corpus and the game's pieces, the bank tool and its report; 3.2 the generator with the two-pass sampler and the gates; 3.3 sample sheets and the by-ear board; 3.4 the first change rule | every level of three ladders filled; a character can ask at any of them | the by-ear board of 4.6 |
 | 4 Loop | 4.1 simulated students on the loop; 4.2 served-phrase logging and the share-right report; 4.3 the log check of 5.2 on the student's exports; 4.4 more ladders, each a package | the grades checked against play | weeks of play |
 
@@ -268,13 +281,14 @@ Each is `AX-3 provisional` until the maintainer or a check says otherwise.
 3. **Found phrases from the old books** are asked by characters when the student's own pieces hold too few at a level, after the student's own. TODO(R2): the maintainer's word before phase 3.
 4. **The books' music in the game:** the corpus is content for fitting and for phrases; a whole piece of it enters the song list only through the usual approval.
 5. **Contested orders** follow the piano methods until a teacher says otherwise (section 4.3).
-6. **Numbers:** twenty phrases a level, the tenth to ninetieth percentile band, pairs three places apart, the acceptance line of 4.4, the aim of 4.8. TODO(R3): settle each when its check first runs.
+6. **Anchors are picked by lookup,** not by taste: a piece enters with its sources and leaves when they turn out to disagree (5.4).
+7. **Numbers:** twenty phrases a level, the tenth to ninetieth percentile band, pairs three places apart, the acceptance line of 4.4, the aim of 4.8. TODO(R3): settle each when its check first runs.
 
 ## 8. Sources
 
 - Graders: [CIPI](https://arxiv.org/abs/2306.08480), [the explainable model](https://arxiv.org/abs/2408.00473), [fingering features and the graded collection](https://arxiv.org/abs/2203.13010), [sheet images](https://arxiv.org/abs/2309.16287), [the syllabus set](https://arxiv.org/abs/2403.03947), [Score Analyzer](https://archives.ismir.net/ismir2012/paper/000571.pdf), [Nakamura and Yoshii](https://arxiv.org/abs/1808.05006), [difficulty-aware generation](https://arxiv.org/abs/2509.16913), [simplification](https://arxiv.org/abs/2511.16228).
 - Data: [the graded collection as files](https://zenodo.org/records/6092709), [the syllabus set](https://zenodo.org/records/14794592), [PDMX](https://arxiv.org/abs/2409.10831); the old books on IMSLP: [Beyer](https://imslp.org/wiki/Vorschule_im_Klavierspiel,_Op.101_(Beyer,_Ferdinand)), [Czerny](https://imslp.org/wiki/Erster_Wiener_Lehrmeister_im_Pianoforte-Spiel,_Op.599_(Czerny,_Carl)), [Gurlitt](https://imslp.org/wiki/Die_ersten_Schritte_des_jungen_Klavierspielers,_Op.82_(Gurlitt,_Cornelius)), [Türk](https://imslp.org/wiki/120_Handst%C3%BCcke_f%C3%BCr_angehende_Klavierspieler_(T%C3%BCrk,_Daniel_Gottlob)), [Mathews](https://imslp.org/wiki/Standard_Graded_Course_of_Studies_for_the_Pianoforte_(Mathews,_William_Smythe_Babcock)).
-- Teaching orders: [an exam board's syllabus](https://teacherportal.rcmusic.com/getattachment/57f3734d-97e5-4777-b67e-4b1111ee31a3/piano-syllabus-2022-edition.pdf), [the graded collection's titles](https://en.wikipedia.org/wiki/Mikrokosmos_(Bart%C3%B3k)), the pattern school on [rhythm](https://giml.org/mlt/lsa-rhythmcontent/) and [tone](https://giml.org/mlt/lsa-tonalcontent/), [the song school](https://en.wikipedia.org/wiki/Kod%C3%A1ly_method), [a music school's piano programme](https://kunstidekool.parnu.ee/wp-content/uploads/2024/09/Klaveri-oppekava.pdf).
+- Teaching orders: [an exam board's syllabus](https://teacherportal.rcmusic.com/getattachment/57f3734d-97e5-4777-b67e-4b1111ee31a3/piano-syllabus-2022-edition.pdf), [the graded collection's titles](https://en.wikipedia.org/wiki/Mikrokosmos_(Bart%C3%B3k)), the pattern school on [rhythm](https://giml.org/mlt/lsa-rhythmcontent/) and [tone](https://giml.org/mlt/lsa-tonalcontent/), [the song school](https://en.wikipedia.org/wiki/Kod%C3%A1ly_method).
 - The player: [the fingering model](https://static.uni-graz.at/fileadmin/_Persoenliche_Webseite/parncutt_richard/Pdfs/PaSlClRaDe97_FingeringModel.pdf), [an open fingering program](https://github.com/marcomusy/pianoplayer), [a set of beginners' mistakes](https://arxiv.org/abs/2510.08580).
 - Generating: [a model of melody](https://archives.ismir.net/ismir2006/paper/000030.pdf), [the period](https://en.wikipedia.org/wiki/Period_(music)), [phrase pairs at three levels](https://archives.ismir.net/ismir2022/paper/000003.pdf).
 - Calibrating: [rating in practice systems](https://www.fi.muni.cz/~xpelanek/publications/CAE-elo.pdf), [the error share for learning machines](https://pmc.ncbi.nlm.nih.gov/articles/PMC6831579/), [language models judging difficulty](https://arxiv.org/abs/2605.18562).
