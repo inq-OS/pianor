@@ -3,9 +3,9 @@
  * rule, beside its load, core_08's dimensions. The load is not fitted yet (phase 2 fits it on the old books), so `fitted` is
  * false and the numbers are `difficultyOf`'s. Pure.
  */
-import { demandOf, type Ladder } from '../concepts';
-import type { Chart } from '../chart/schema';
-import { difficultyOf, passageBars, passageChart, type BarRange, type DimensionParts } from './estimator';
+import { demandOf, type Ladder } from '../concepts/index.ts';
+import type { Chart } from '../chart/schema.ts';
+import { difficultyOf, passageBars, passageChart, type BarRange, type DimensionParts } from './estimator.ts';
 
 export interface Profile {
   /** Per ladder id: the highest level whose new thing the passage holds; 0 for a ladder it holds nothing of. */
