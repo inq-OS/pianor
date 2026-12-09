@@ -134,3 +134,17 @@ describe('Kiur reminds of an assigned lesson, test or review (core_16 rule 6, ft
     expect(remindsIn(roomTalk(input({ statuses: quiet, day: '1998-11-01', assigned: due(2) })).kiur)).toBe(true);
   });
 });
+
+describe("Kiur speaks for the teacher's helper (ft_1_55.AC11)", () => {
+  const quiet = [status({ delta: 0 })];
+  const helper = { piece: 'a', scene: 'knoll' };
+
+  it('ft_1_55.AC11 once a day Kiur says she asked him to check on the piece, and on every visit where the note lies', () => {
+    expect(roomTalk(input({ statuses: quiet, day: '1998-11-01', helper })).kiur).toEqual([
+      { line: 'kiur.remind.helper', piece: 'a', params: {} },
+      { line: 'kiur.headsUp.helper.knoll', params: {} },
+    ]);
+    expect(roomTalk(input({ statuses: quiet, day: '1998-11-01', helper, remindedToday: true })).kiur).toEqual([{ line: 'kiur.headsUp.helper.knoll', params: {} }]);
+    expect(roomTalk(input({ statuses: quiet, day: '1998-11-01', helper: null })).kiur).toEqual([]);
+  });
+});
