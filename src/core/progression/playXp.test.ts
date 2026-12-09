@@ -7,7 +7,7 @@ import type { PieceResult } from '../judge/types';
 import { parseProgressionConfig } from './config';
 import { deriveProgress, emptyProfile, recordAttempt } from './profile';
 import { computePassXp } from './xp';
-import { PLAY_REWARD, playMeasure, playXp, playedTempoRatio, type PlayedOnset } from './playXp';
+import { PLAY_REWARD, READING_BPM, lineXp, playMeasure, playXp, playedTempoRatio, readingLine, type PlayedOnset } from './playXp';
 
 const quarters = chartWith(Array.from({ length: 16 }, (_, i) => ({ tick: i * PPQ, dur: PPQ, midi: 60 })), { tempoMap: [{ tick: 0, bpm: 90 }] });
 const STEPS = [60, 62, 64, 62, 60, 64, 67, 65, 64, 62, 60, 62, 64, 65, 67, 60, 62, 64];
@@ -107,5 +107,41 @@ describe('a practice pass pays the player by its measure, through the buffer (ft
     const full = recordAttempt(fresh(), clean('t'), config, NOW, undefined, [], [], false, undefined, measure).attempt.xp.total;
     const cut = recordAttempt(fresh(), hinted, config, NOW, undefined, [], [], false, undefined, measure).attempt.xp.total;
     expect(cut).toBeLessThan(full);
+  });
+});
+
+describe('a lesson item, a question or a test item pays once by its line, never by its notes (ft_0_10.AC10, d356)', () => {
+  const beat = 60000 / READING_BPM;
+  const atPace = (notes: readonly number[], msPerNote = beat) => notes.map((_, i) => i * msPerNote);
+  const steps = Array.from({ length: 16 }, (_, i) => [60, 62, 64][i % 3]!);
+  const leaps = [60, 67, 64, 72, 55, 65, 59, 71];
+
+  it('ft_0_10.AC10 sixteen notes of C, D and E read evenly pay a few XP, not one a note', () => {
+    const xp = lineXp({ notes: steps, ms: atPace(steps), misses: 0 });
+    expect(xp).toBeGreaterThan(0);
+    expect(xp).toBeLessThanOrEqual(4);
+  });
+
+  it('ft_0_10.AC10 a line of wide leaps pays several times a line of steps', () => {
+    expect(lineXp({ notes: leaps, ms: atPace(leaps), misses: 0 })).toBeGreaterThan(3 * lineXp({ notes: steps, ms: atPace(steps), misses: 0 }));
+  });
+
+  it('ft_0_10.AC10 each wrong key halves the pay, as in the ear trainer', () => {
+    const clean = lineXp({ notes: leaps, ms: atPace(leaps), misses: 0 });
+    expect(lineXp({ notes: leaps, ms: atPace(leaps), misses: 1 })).toBeCloseTo(clean / 2, 5);
+    expect(lineXp({ notes: leaps, ms: atPace(leaps), misses: 2 })).toBeCloseTo(clean / 4, 5);
+  });
+
+  it('ft_0_10.AC10 a halting read pays less than an even one; a single note pays its point', () => {
+    const halting = atPace(leaps).map((ms, i) => ms + (i % 2 === 0 ? 0 : 700) + i * 200);
+    expect(lineXp({ notes: leaps, ms: halting, misses: 0 })).toBeLessThan(lineXp({ notes: leaps, ms: atPace(leaps), misses: 0 }));
+    expect(lineXp({ notes: [60], ms: [0], misses: 0 })).toBe(PLAY_REWARD.perPoint);
+  });
+
+  it('the reading line is quarters at the reading tempo, one a note; nothing to read pays nothing', () => {
+    const chart = readingLine([60, 64]);
+    expect(chart.notes.map((n) => [n.tick, n.midi])).toEqual([[0, 60], [PPQ, 64]]);
+    expect(chart.tempoMap[0]!.bpm).toBe(READING_BPM);
+    expect(lineXp({ notes: [], ms: [], misses: 0 })).toBe(0);
   });
 });

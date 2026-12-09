@@ -17,8 +17,8 @@ import { learnProgressSchema, learnSettingsSchema } from '../learn/progress';
 import { applyHelpFactors, computePassXp, helpFactor, levelForXp, type LevelInfo, type XpBreakdown } from './xp';
 import { legacyPieceXp } from './legacyPieceXp';
 import { firstReachesConsistency } from './consistency';
-import { familiarity, lessonNoteXp, recordTrainerItem, runItemXp, trainerItemSeenSchema } from './trainerReward';
-import { playXp, type PlayMeasure } from './playXp';
+import { familiarity, recordTrainerItem, runItemXp, trainerItemSeenSchema } from './trainerReward';
+import { lineXp, playXp, type PlayedLine, type PlayMeasure } from './playXp';
 import { trainerSessionSchema } from '../trainer/session';
 import type { DayString } from '../contracts';
 import { passGrade } from '../scoring/grade';
@@ -360,13 +360,13 @@ export function throughBuffer(carry: number, xp: number): { paid: number; carry:
 }
 
 /**
- * Pay one right note of a lesson or a question (ft_0_10 reward signals): its XP by how new or due the item is on `today`
- * (`lessonNoteXp`), added to the trainer XP, and the item recorded. Never lowers XP.
+ * Pay a finished line of a lesson, of Kiur's questions or of the test (ft_0_10.AC10): its XP (`lineXp`) by how new or due the
+ * item is on `today`, through the trainer XP's buffer, and the item recorded. Never lowers XP.
  */
-export function payLessonNote(profile: ProfileData, key: string, today: DayString, config: ProgressionConfig): { profile: ProfileData; xp: number; levelUp: number | null } {
+export function payLine(profile: ProfileData, key: string, line: PlayedLine, today: DayString, config: ProgressionConfig): { profile: ProfileData; xp: number; levelUp: number | null } {
   const items = profile.trainerItems ?? {};
   const recorded: ProfileData = { ...profile, trainerItems: recordTrainerItem(items, key, today) };
-  const { profile: next, levelUp, paid } = addTrainerXp(recorded, lessonNoteXp(items[key], today), config);
+  const { profile: next, levelUp, paid } = addTrainerXp(recorded, lineXp(line) * familiarity(items[key], today), config);
   return { profile: next, xp: paid, levelUp };
 }
 

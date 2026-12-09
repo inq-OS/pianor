@@ -79,16 +79,15 @@ describe('Kiur asks on the shoulder (ft_1_46)', () => {
     expect(run.dots()).toEqual(['right', 'open', 'open']);
   });
 
-  it('ft_1_46 an ask lights no key; a right note pays, and the short form pays its notes played (AX-1.1)', () => {
-    const paid: string[] = [];
-    const run = new ShoulderRun([card('a'), card('b', 'D2')], 'seed', (key, notes) => { paid.push(key); return notes; });
+  it('ft_1_46 an ask lights no key; a card pays once as a line, and the short form after a miss pays with the miss counted (ft_0_10.AC10)', () => {
+    const paid: { key: string; misses: number }[] = [];
+    const run = new ShoulderRun([card('a'), card('b', 'D2')], 'seed', (key, line) => { paid.push({ key, misses: line.misses }); return 0; });
     expect(run.lit()).toEqual([]);
     answer(run);
-    const notesOfA = paid.length;
-    expect(notesOfA).toBeGreaterThan(0);
+    expect(paid).toEqual([{ key: 'recall:a', misses: 0 }]);
     run.press(on(run.current()!.item.answer[0]! + 5));
     answer(run);
-    expect(paid.length).toBeGreaterThan(notesOfA);
+    expect(paid).toEqual([{ key: 'recall:a', misses: 0 }, { key: 'recall:b', misses: 1 }]);
   });
 
   it('ft_1_46 the answer time runs from the card shown to its last note', () => {

@@ -78,7 +78,7 @@ export class TestScene extends PixelScene {
   override create(): void {
     this.input.keyboard?.on('keydown-ESC', () => this.back());
     this.events.once('shutdown', () => this.stop());
-    const pay = this.lessonPay();
+    const pay = this.linePay();
     this.unsubscribe = contextOf(this).keyboard.onNote((event) => {
       const run = this.run;
       if (!this.scene.isActive() || !run || this.result) return;
@@ -89,8 +89,8 @@ export class TestScene extends PixelScene {
         this.wrongUntil = performance.now() + WRONG_FLASH_MS;
         this.later(WRONG_FLASH_MS, () => this.redraw());
       } else if (before) {
-        // a right note pays as the theory trainer's notes do (ft_0_17)
-        pay(`test:${run.asked.id}:${before.index}:${event.midi}`, 1);
+        // a finished item pays once, as a line read (ft_0_10.AC10)
+        if (press.itemDone) pay(`test:${run.asked.id}:${before.index}`, press.line);
         if (press.itemDone && run.current() === null) this.finish(run);
       }
       this.redraw();
