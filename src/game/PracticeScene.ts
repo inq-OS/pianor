@@ -271,7 +271,7 @@ export interface PracticeData {
    * picked; each clean play is kept in the curriculum (`helperPlay`), the plays made so far in `clean`. Back, or the last
    * play, returns to the room.
    */
-  helper?: { id: string; ask: SnippetBars; plays: number; clean: number };
+  helper?: { id: string; ask: SnippetBars; plays: number; clean: number; scene?: KeriScreen };
   /** The play session so far (ft_1_12): every key judged and every pass to the end, passed on from pass to pass. */
   session?: FreePlaySession;
   /** What each finished pass of this session earned and saved, for the score screen. */
@@ -1307,7 +1307,7 @@ export class PracticeScene extends PixelScene {
     }
     if (this.startData.helper) {
       // a helper's ask: back to the room once the last play is kept (ft_1_55)
-      void allSettled([this.helperSaved]).then(() => startScene(this, 'profile'));
+      void allSettled([this.helperSaved]).then(() => startScene(this, this.startData.helper?.scene ?? 'profile'));
       return;
     }
     if (this.startData.snippet) {
@@ -1580,7 +1580,7 @@ export class PracticeScene extends PixelScene {
           .catch((error: unknown) => console.error('helperPlay failed', error));
         if (made >= asked.plays) {
           this.stopMetronome();
-          void this.helperSaved.then(() => { if (this.scene.isActive()) startScene(this, 'profile'); });
+          void this.helperSaved.then(() => { if (this.scene.isActive()) startScene(this, asked.scene ?? 'profile'); });
           return;
         }
       }

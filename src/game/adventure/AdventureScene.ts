@@ -40,6 +40,7 @@ import type { Curriculum } from '../../core/curriculum/curriculum';
 import { castCharacter, castSettingOf, castTeachPiece, teachablePieces, tugRulesFor, withCastDefaults } from '../../core/island/cast';
 import { castToday, wandererPlay, type CastToday } from '../../core/island/castToday';
 import { DEFAULT_PRESENCE_RULES } from '../../core/island/presenceRules';
+import { helperMark } from '../../core/plans/helper';
 import { giveKeepsake, keptToday, wandererVerdict } from '../../core/island/wanderer';
 import { pieceTitle } from '../../core/text/pieceTitle';
 import { visitable } from '../visit/islandVisit';
@@ -150,6 +151,8 @@ export class AdventureScene extends PixelScene {
   private wandererLineImage: PixelImage | null = null;
   /** When the ask's board showed (the scene's clock): a press on it this soon after is a double tap, and is ignored. */
   private wandererAskedAt = 0;
+  /** The teacher's helper's ask is open (ft_1_55). */
+  private helperAsking = false;
 
   constructor(private readonly sceneData: SceneData, private readonly life: SceneLife) {
     super(sceneData.id);
@@ -206,6 +209,7 @@ export class AdventureScene extends PixelScene {
     this.curriculum = null;
     this.today = null;
     this.wandererLine = null;
+    this.helperAsking = false;
     this.wandererTimer = null;
     this.wandererLineImage = null;
     this.talkVisit += 1;
@@ -718,6 +722,7 @@ export class AdventureScene extends PixelScene {
     const here = Object.entries(this.today?.characters ?? {}).filter(([, scene]) => scene === this.sceneData.id).map(([id]) => id);
     if (everyone || here.length > 0) this.characters(origin, everyone ? null : new Set(here));
     this.wanderers(origin, at);
+    this.helperFigure(origin, at);
   }
 
   /**
@@ -883,7 +888,7 @@ export class AdventureScene extends PixelScene {
     const learned = pieces.list().map((p) => p.chart).filter((chart) => pieceLearned(chart, profiles.learnProgressOf(chart.id), profiles.learnSettings)).map((c) => c.id);
     this.today = castToday({
       day: this.todayString(), log, dayOf: (iso) => dayString(new Date(iso)), barCount, characters: [...CHARACTERS.values()], world: this.world,
-      curriculum, openScenes: visitable(this), learned, minute: this.minuteOfDay(),
+      curriculum, openScenes: visitable(this), learned, minute: this.minuteOfDay(), player,
     }, { presence: DEFAULT_PRESENCE_RULES, wanderers: WANDERER_RULES });
     const back = this.wandererBack;
     this.wandererBack = null;
@@ -932,7 +937,7 @@ export class AdventureScene extends PixelScene {
         const placed = lineSpot({ head, size: { w: words.width, h: words.height }, area: { w: at.w, h: at.h } });
         this.wandererLineImage = new PixelImage(this, at.x + placed.x, at.y + placed.y, words).setName('wandererLine');
         this.root.add(this.wandererLineImage);
-        if (line.ask) this.wandererBoard(at, id, ask.piece);
+        if (line.ask) this.wandererBoard(at, () => this.playForWanderer(id, ask.piece));
       }
     }
   }
@@ -943,16 +948,16 @@ export class AdventureScene extends PixelScene {
    * (as a press beside the board does). A press on either within `DOUBLE_TAP_MS` of the board showing is a double tap on the
    * wanderer, and is ignored. AX-3 provisional: the words under the pictures.
    */
-  private wandererBoard(at: Rect, id: string, piece: string): void {
+  private wandererBoard(at: Rect, pickPlay: () => unknown, close: () => void = () => this.closeWanderer()): void {
     const { panel, cells } = standPanel(at, 2, WORDED_GAP);
     const answered = () => this.time.now - this.wandererAskedAt >= DOUBLE_TAP_MS;
     const outside = this.add.rectangle(0, 0, this.px.width, this.px.height, 0x000000, 0).setOrigin(0, 0).setInteractive();
-    outside.on('pointerup', () => { if (answered()) this.closeWanderer(); });
+    outside.on('pointerup', () => { if (answered()) close(); });
     this.root.add(outside);
     this.root.add(new PixelImage(this, panel.x, panel.y, panelBitmap(panel.w, panel.h + WANDERER_WORD_ROWS, 'panel')).setInteractive().setName('wandererPanel'));
     const choices = [
-      { cell: cells[0]!, word: t('wanderer.play'), name: 'wanderer:play', fine: learnBook(), coarse: null, pick: () => this.playForWanderer(id, piece) },
-      { cell: cells[1]!, word: t('wanderer.notNow'), name: 'wanderer:notNow', fine: null, coarse: ICONS.quit, pick: () => this.closeWanderer() },
+      { cell: cells[0]!, word: t('wanderer.play'), name: 'wanderer:play', fine: learnBook(), coarse: null, pick: pickPlay },
+      { cell: cells[1]!, word: t('wanderer.notNow'), name: 'wanderer:notNow', fine: null, coarse: ICONS.quit, pick: close },
     ];
     for (const choice of choices) {
       const { cell } = choice;
@@ -1018,6 +1023,65 @@ export class AdventureScene extends PixelScene {
     }
     this.redraw();
     return true;
+  }
+
+  /**
+   * The teacher's helper standing here today (ft_1_55, d354): a figure on the scene's first place, never in the room. A press
+   * shows its ask as symbols on a dark plate with the board Play it / Not now (the wanderer's board).
+   */
+  private helperFigure(origin: { x: number; y: number }, at: Rect): void {
+    const today = this.today?.helper;
+    const place = this.sceneData.places.find((p) => (p.scale ?? 1) === 1) ?? this.sceneData.places[0];
+    const def = WANDERER_RULES.wanderers[0];
+    const actor = def ? ACTORS.get(def.actor) : undefined;
+    if (!today || today.scene !== this.sceneData.id || !place || !actor) return;
+    const spot = placeActor(actor, place);
+    const phase = this.look?.phase ?? 'day';
+    const frames: readonly (Bitmap | RgbaArt)[] = actorFrames(actor, actorStateOf(actor, 'idle'), phase) ?? [boxOf(actor)];
+    const images = frames.map((frame) => this.fineImage(origin.x + spot.x, origin.y + spot.y, frame).setName('helperActor').setScale(spot.scale / ART_DETAIL).setFlipX(spot.mirrored).setVisible(false));
+    const step = (time: number): void => {
+      const frame = motionAllowed() ? actorFrame(actor, actorStateOf(actor, 'idle'), time) : 0;
+      images.forEach((image, i) => image.setVisible(i === frame % images.length));
+    };
+    step(this.time.now);
+    this.animators.push(step);
+    const box: Rect = { x: (origin.x + spot.x) / ART_DETAIL, y: (origin.y + spot.y) / ART_DETAIL, w: (actor.size.w * spot.scale) / ART_DETAIL, h: (actor.size.h * spot.scale) / ART_DETAIL };
+    this.button({ ...rectCentre(box), label: t('helper.label'), picture: createBitmap(Math.max(1, Math.round(box.w)), Math.max(1, Math.round(box.h))), onClick: () => this.pressHelper() });
+    if (!this.helperAsking) return;
+    const text = this.label(0, at.y + 6, helperMark(today.helper), C.white, { sharp: true }).setName('helperAsk');
+    text.centerAt(at.x + at.w / 2);
+    this.root.add(this.add.rectangle(at.x + at.w / 2, at.y + 12, text.width + 8, 16, 0x000000, 0.8).setName('helperPlate'));
+    this.root.bringToTop(text);
+    this.wandererBoard(at, () => this.playForHelper(), () => this.closeHelper());
+  }
+
+  /** A press on the helper: its ask opens (ft_1_55.AC6); a press while it is open does nothing. */
+  pressHelper(): boolean {
+    if (!this.today?.helper || this.today.helper.scene !== this.sceneData.id || this.talk || this.tug || this.teach || this.scripted || this.helperAsking) return false;
+    this.helperAsking = true;
+    this.wandererAskedAt = this.time.now;
+    this.redraw();
+    return true;
+  }
+
+  private closeHelper(): void {
+    this.helperAsking = false;
+    if (this.sys.isActive()) this.redraw();
+  }
+
+  /** Play it: the piano on the helper's bars, back to this scene when the plays are made or on Back (ft_1_55.AC7). */
+  playForHelper(): boolean {
+    const screen = SCENE_SCREENS[this.sceneData.id]?.scene;
+    const helper = this.today?.helper?.helper;
+    if (!screen || !helper || !this.helperAsking) return false;
+    const ask = { from: helper.from, to: helper.to, ...(helper.hand === undefined ? {} : { hand: helper.hand }) };
+    startScene(this, 'practice', { chartId: helper.piece, section: { first: helper.from - 1, last: helper.to - 1 }, helper: { id: helper.id, ask, plays: helper.plays, clean: helper.clean, scene: screen } });
+    return true;
+  }
+
+  /** The helper standing here and whether its ask is open, for the tests. */
+  get helperHere(): { here: boolean; asking: boolean } {
+    return { here: this.today?.helper?.scene === this.sceneData.id, asking: this.helperAsking };
   }
 
   /** The wanderers here today, the line one says and whether it waits for an answer, for the tests and the demo. */
