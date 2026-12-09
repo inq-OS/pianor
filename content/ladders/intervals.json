@@ -1,0 +1,226 @@
+{
+  "schemaVersion": 1,
+  "id": "intervals",
+  "kind": "intervals",
+  "title": "Steps, skips and leaps",
+  "status": "drafted",
+  "sources": [
+    {
+      "id": "curriculum",
+      "name": "the starter level table, content/curriculum/levels.json",
+      "what": "its largest melodic step per level: a step, then a third, then a fifth, then an octave, then any"
+    },
+    {
+      "id": "methods",
+      "name": "docs/architect/program-difficulty.md section 3.3",
+      "what": "an exam board goes from a four-note stepwise tune to music beyond five fingers"
+    },
+    {
+      "id": "pillars",
+      "name": "docs/architect/pillars.md section 5.2",
+      "what": "steps, skips and intervals as one ladder of small levels"
+    }
+  ],
+  "levels": [
+    {
+      "level": 1,
+      "adds": "the same note again",
+      "sources": [
+        "pillars"
+      ],
+      "rule": {
+        "kind": "intervals",
+        "steps": [
+          0
+        ]
+      }
+    },
+    {
+      "level": 2,
+      "adds": "a step: the next line or space (a second)",
+      "sources": [
+        "curriculum",
+        "pillars"
+      ],
+      "rule": {
+        "kind": "intervals",
+        "steps": [
+          1
+        ]
+      }
+    },
+    {
+      "level": 3,
+      "adds": "a skip: line to line or space to space (a third)",
+      "sources": [
+        "curriculum",
+        "pillars"
+      ],
+      "rule": {
+        "kind": "intervals",
+        "steps": [
+          2
+        ]
+      }
+    },
+    {
+      "level": 4,
+      "adds": "a fourth",
+      "sources": [
+        "curriculum"
+      ],
+      "rule": {
+        "kind": "intervals",
+        "steps": [
+          3
+        ]
+      }
+    },
+    {
+      "level": 5,
+      "adds": "a fifth: the whole five-finger position",
+      "sources": [
+        "curriculum",
+        "methods"
+      ],
+      "rule": {
+        "kind": "intervals",
+        "steps": [
+          4
+        ]
+      }
+    },
+    {
+      "level": 6,
+      "adds": "a sixth: beyond five fingers",
+      "sources": [
+        "curriculum",
+        "methods"
+      ],
+      "rule": {
+        "kind": "intervals",
+        "steps": [
+          5
+        ]
+      }
+    },
+    {
+      "level": 7,
+      "adds": "an octave",
+      "sources": [
+        "curriculum"
+      ],
+      "contested": "the starter level table allows the sixth, seventh and octave together; this draft brings the octave before the seventh, as it is the easier one to see and to find on the keys",
+      "rule": {
+        "kind": "intervals",
+        "steps": [
+          7
+        ]
+      }
+    },
+    {
+      "level": 8,
+      "adds": "a seventh",
+      "sources": [
+        "curriculum"
+      ],
+      "rule": {
+        "kind": "intervals",
+        "steps": [
+          6
+        ]
+      }
+    },
+    {
+      "level": 9,
+      "adds": "a ninth",
+      "sources": [
+        "curriculum"
+      ],
+      "rule": {
+        "kind": "intervals",
+        "steps": [
+          8
+        ]
+      }
+    },
+    {
+      "level": 10,
+      "adds": "a tenth",
+      "sources": [
+        "curriculum"
+      ],
+      "rule": {
+        "kind": "intervals",
+        "steps": [
+          9
+        ]
+      }
+    },
+    {
+      "level": 11,
+      "adds": "a eleventh",
+      "sources": [
+        "curriculum"
+      ],
+      "rule": {
+        "kind": "intervals",
+        "steps": [
+          10
+        ]
+      }
+    },
+    {
+      "level": 12,
+      "adds": "a twelfth",
+      "sources": [
+        "curriculum"
+      ],
+      "rule": {
+        "kind": "intervals",
+        "steps": [
+          11
+        ]
+      }
+    },
+    {
+      "level": 13,
+      "adds": "a thirteenth",
+      "sources": [
+        "curriculum"
+      ],
+      "rule": {
+        "kind": "intervals",
+        "steps": [
+          12
+        ]
+      }
+    },
+    {
+      "level": 14,
+      "adds": "a fourteenth",
+      "sources": [
+        "curriculum"
+      ],
+      "rule": {
+        "kind": "intervals",
+        "steps": [
+          13
+        ]
+      }
+    },
+    {
+      "level": 15,
+      "adds": "two octaves",
+      "sources": [
+        "curriculum"
+      ],
+      "rule": {
+        "kind": "intervals",
+        "steps": [
+          14
+        ]
+      }
+    }
+  ]
+}

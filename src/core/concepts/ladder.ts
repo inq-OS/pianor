@@ -6,6 +6,12 @@
  */
 import { z } from 'zod';
 import { parseNoteName, spellingToMidi } from '../chart/pitch';
+import { NOTE_TICKS, type NoteLength } from '../chart/time';
+
+/** The marks of the values ladder that are not a length: a tie, a note off the beat held past the next, a triplet. */
+export const VALUE_MARKS = ['tie', 'syncopation', 'triplet'] as const;
+/** The widest melodic step a ladder may name: two octaves. A wider one is reported beyond every ladder. */
+export const MAX_INTERVAL_STEPS = 14;
 
 /** A spelled note, as content writes it: "C4", "F#4", "Bb4". */
 const spelledNoteSchema = z.string().regex(/^[A-G](#|b)?[0-8]$/, 'a spelled note such as C4, F#4 or Bb4');
@@ -20,8 +26,24 @@ const readingRuleSchema = z
   })
   .refine((rule) => (rule.clef === undefined) === (rule.notes === undefined), 'notes and their clef come together');
 
-/** A level's rule, by the ladder's kind. A new kind is one more member here and one more case in `thingsOf`. */
-const ruleSchema = z.discriminatedUnion('kind', [readingRuleSchema]);
+const lengthSchema = z.enum(Object.keys(NOTE_TICKS) as [NoteLength, ...NoteLength[]]);
+
+/** The rule of a note-values level: note lengths, rest lengths (a whole rest is any bar's full rest) or marks it adds. */
+const valuesRuleSchema = z.strictObject({
+  kind: z.literal('values'),
+  notes: z.array(lengthSchema).min(1).optional(),
+  rests: z.array(lengthSchema).min(1).optional(),
+  marks: z.array(z.enum(VALUE_MARKS)).min(1).optional(),
+});
+
+/** The rule of an intervals level: the melodic steps it adds, as the distance on the staff (0 the same note, 1 a step, 2 a third). */
+const intervalsRuleSchema = z.strictObject({
+  kind: z.literal('intervals'),
+  steps: z.array(z.int().min(0).max(MAX_INTERVAL_STEPS)).min(1),
+});
+
+/** A level's rule, by the ladder's kind. A new kind is one more member here, one more case in `thingsOf` and a finder in find.ts. */
+const ruleSchema = z.discriminatedUnion('kind', [readingRuleSchema, valuesRuleSchema, intervalsRuleSchema]);
 
 const sourceSchema = z.strictObject({
   /** How a level names it. */
@@ -47,7 +69,7 @@ export const ladderSchema = z
   .strictObject({
     schemaVersion: z.literal(1),
     id: z.string().regex(/^[a-z][a-z0-9-]*$/),
-    kind: z.enum(['reading']),
+    kind: z.enum(['reading', 'values', 'intervals']),
     title: z.string().min(1),
     /** `drafted`: ordered from books, no teacher has read it yet; `read`: a teacher has (program-difficulty section 5.3). */
     status: z.enum(['drafted', 'read']),
@@ -73,11 +95,18 @@ export function spelledToMidi(note: string): number {
   return spellingToMidi(parseNoteName(note));
 }
 
-/** The things a rule adds, as keys that are equal when the thing is the same ("treble C4", "both staves"). */
-function thingsOf(rule: LadderLevel['rule']): string[] {
+/**
+ * The things a rule adds, as keys that are equal when the thing is the same: "treble C4", "both staves", "note quarter",
+ * "rest whole", "tie", "interval 2". The finders of find.ts name what they find in a passage by the same keys.
+ */
+export function thingsOf(rule: LadderLevel['rule']): string[] {
   switch (rule.kind) {
     case 'reading':
       return [...(rule.notes ?? []).map((note) => `${rule.clef} ${note}`), ...(rule.bothStaves === true ? ['both staves'] : [])];
+    case 'values':
+      return [...(rule.notes ?? []).map((length) => `note ${length}`), ...(rule.rests ?? []).map((length) => `rest ${length}`), ...(rule.marks ?? [])];
+    case 'intervals':
+      return rule.steps.map((steps) => `interval ${steps}`);
   }
 }
 

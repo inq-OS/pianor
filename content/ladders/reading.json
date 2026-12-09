@@ -11,6 +11,11 @@
       "what": "the example ladder: middle C outward, treble first, then bass, both staves, ledger notes, black keys by region"
     },
     {
+      "id": "pieces",
+      "name": "the pieces in content/pieces",
+      "what": "the notes they write across middle C on the other staff, which a ladder of the two staves alone misses"
+    },
+    {
       "id": "note-trainer",
       "name": "the note trainer steps, content/trainer/steps.json (ft_0_17)",
       "what": "white keys around middle C first, then the black keys from C3 to C5, then the whole keyboard (C2 to C7)"
@@ -349,6 +354,120 @@
     },
     {
       "level": 22,
+      "adds": "F4 and G4 above the bass staff",
+      "sources": [
+        "pillars",
+        "pieces"
+      ],
+      "rule": {
+        "kind": "reading",
+        "clef": "bass",
+        "notes": [
+          "F4",
+          "G4"
+        ]
+      }
+    },
+    {
+      "level": 23,
+      "adds": "A4, B4 and C5 high above the bass staff",
+      "sources": [
+        "pillars",
+        "pieces"
+      ],
+      "rule": {
+        "kind": "reading",
+        "clef": "bass",
+        "notes": [
+          "A4",
+          "B4",
+          "C5"
+        ]
+      }
+    },
+    {
+      "level": 24,
+      "adds": "G3 and F3 below the treble staff",
+      "sources": [
+        "pillars",
+        "pieces"
+      ],
+      "rule": {
+        "kind": "reading",
+        "clef": "treble",
+        "notes": [
+          "G3",
+          "F3"
+        ]
+      }
+    },
+    {
+      "level": 25,
+      "adds": "E3, D3 and C3 low below the treble staff",
+      "sources": [
+        "pillars",
+        "pieces"
+      ],
+      "rule": {
+        "kind": "reading",
+        "clef": "treble",
+        "notes": [
+          "E3",
+          "D3",
+          "C3"
+        ]
+      }
+    },
+    {
+      "level": 26,
+      "adds": "the black keys from C4 to C5 on the bass staff, sharps and flats",
+      "sources": [
+        "pillars",
+        "pieces"
+      ],
+      "rule": {
+        "kind": "reading",
+        "clef": "bass",
+        "notes": [
+          "C#4",
+          "D#4",
+          "F#4",
+          "G#4",
+          "A#4",
+          "Db4",
+          "Eb4",
+          "Gb4",
+          "Ab4",
+          "Bb4"
+        ]
+      }
+    },
+    {
+      "level": 27,
+      "adds": "the black keys from C3 to C4 on the treble staff, sharps and flats",
+      "sources": [
+        "pillars",
+        "pieces"
+      ],
+      "rule": {
+        "kind": "reading",
+        "clef": "treble",
+        "notes": [
+          "C#3",
+          "D#3",
+          "F#3",
+          "G#3",
+          "A#3",
+          "Db3",
+          "Eb3",
+          "Gb3",
+          "Ab3",
+          "Bb3"
+        ]
+      }
+    },
+    {
+      "level": 28,
       "adds": "D5 on the treble staff",
       "sources": [
         "pillars",
@@ -363,7 +482,7 @@
       }
     },
     {
-      "level": 23,
+      "level": 29,
       "adds": "E5 on the treble staff",
       "sources": [
         "pillars",
@@ -378,7 +497,7 @@
       }
     },
     {
-      "level": 24,
+      "level": 30,
       "adds": "F5 on the treble staff",
       "sources": [
         "pillars",
@@ -393,7 +512,7 @@
       }
     },
     {
-      "level": 25,
+      "level": 31,
       "adds": "G5 above the treble staff",
       "sources": [
         "pillars",
@@ -408,7 +527,7 @@
       }
     },
     {
-      "level": 26,
+      "level": 32,
       "adds": "A5 above the treble staff",
       "sources": [
         "pillars",
@@ -423,7 +542,7 @@
       }
     },
     {
-      "level": 27,
+      "level": 33,
       "adds": "B2 on the bass staff",
       "sources": [
         "pillars",
@@ -439,7 +558,7 @@
       }
     },
     {
-      "level": 28,
+      "level": 34,
       "adds": "A2 on the bass staff",
       "sources": [
         "pillars",
@@ -454,7 +573,7 @@
       }
     },
     {
-      "level": 29,
+      "level": 35,
       "adds": "G2 on the bass staff",
       "sources": [
         "pillars",
@@ -469,7 +588,7 @@
       }
     },
     {
-      "level": 30,
+      "level": 36,
       "adds": "F2 below the bass staff",
       "sources": [
         "pillars",
@@ -484,7 +603,7 @@
       }
     },
     {
-      "level": 31,
+      "level": 37,
       "adds": "E2 below the bass staff",
       "sources": [
         "pillars",
@@ -499,7 +618,7 @@
       }
     },
     {
-      "level": 32,
+      "level": 38,
       "adds": "D2 below the bass staff",
       "sources": [
         "pillars",
@@ -514,7 +633,7 @@
       }
     },
     {
-      "level": 33,
+      "level": 39,
       "adds": "C2 below the bass staff",
       "sources": [
         "pillars",
@@ -529,7 +648,7 @@
       }
     },
     {
-      "level": 34,
+      "level": 40,
       "adds": "B5 high above the treble staff",
       "sources": [
         "pillars",
@@ -544,7 +663,7 @@
       }
     },
     {
-      "level": 35,
+      "level": 41,
       "adds": "C6 high above the treble staff",
       "sources": [
         "pillars",
@@ -559,7 +678,7 @@
       }
     },
     {
-      "level": 36,
+      "level": 42,
       "adds": "D6 high above the treble staff",
       "sources": [
         "pillars",
@@ -574,7 +693,7 @@
       }
     },
     {
-      "level": 37,
+      "level": 43,
       "adds": "E6 high above the treble staff",
       "sources": [
         "pillars",
@@ -589,7 +708,7 @@
       }
     },
     {
-      "level": 38,
+      "level": 44,
       "adds": "F6 high above the treble staff",
       "sources": [
         "pillars",
@@ -604,7 +723,7 @@
       }
     },
     {
-      "level": 39,
+      "level": 45,
       "adds": "G6 high above the treble staff",
       "sources": [
         "pillars",
@@ -619,7 +738,7 @@
       }
     },
     {
-      "level": 40,
+      "level": 46,
       "adds": "A6 high above the treble staff",
       "sources": [
         "pillars",
@@ -634,7 +753,7 @@
       }
     },
     {
-      "level": 41,
+      "level": 47,
       "adds": "B6 high above the treble staff",
       "sources": [
         "pillars",
@@ -649,7 +768,7 @@
       }
     },
     {
-      "level": 42,
+      "level": 48,
       "adds": "C7 high above the treble staff",
       "sources": [
         "pillars",
@@ -664,7 +783,7 @@
       }
     },
     {
-      "level": 43,
+      "level": 49,
       "adds": "the black keys from C5 to C6 as sharps, treble staff",
       "sources": [
         "pillars",
@@ -683,7 +802,7 @@
       }
     },
     {
-      "level": 44,
+      "level": 50,
       "adds": "the black keys from C5 to C6 as flats, treble staff",
       "sources": [
         "pillars",
@@ -702,7 +821,7 @@
       }
     },
     {
-      "level": 45,
+      "level": 51,
       "adds": "the black keys from C2 to C3 as sharps, bass staff",
       "sources": [
         "pillars",
@@ -721,7 +840,7 @@
       }
     },
     {
-      "level": 46,
+      "level": 52,
       "adds": "the black keys from C2 to C3 as flats, bass staff",
       "sources": [
         "pillars",
@@ -740,7 +859,7 @@
       }
     },
     {
-      "level": 47,
+      "level": 53,
       "adds": "the black keys from C6 to C7 as sharps, treble staff",
       "sources": [
         "pillars",
@@ -759,7 +878,7 @@
       }
     },
     {
-      "level": 48,
+      "level": 54,
       "adds": "the black keys from C6 to C7 as flats, treble staff",
       "sources": [
         "pillars",
