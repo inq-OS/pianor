@@ -1,0 +1,156 @@
+# The four pillars of play
+
+The game is four kinds of play on one shared ground ([d354](../decisions/game.md#d354)). This page says what each pillar is for, what it owns, what it shares with the others, how they lean on each other, and which code and docs belong to it. A new feature names its pillar; a feature that fits none is questioned (AX-0). Section 5 is a proposal for levels per concept that waits on the maintainer.
+
+## 1. At a glance
+
+| Pillar | The student's question | Direction | Why it exists | It grows by |
+|---|---|---|---|---|
+| **1. The sandbox** (the room) | What can I play? | the student goes to the instrument | free practice and experiment with anything musical; it shows everything the engine can do, which the other pillars then use | engine features: notation, trainers, play modes |
+| **2. The teacher** (the curriculum) | What should I play this week? | the plan comes to the student | makes the school's pieces worth playing through the game; the reason the project began | plans, lessons and pieces the teacher brings |
+| **3. Concept characters** | Who comes today, and what do they ask? | people come to you | teaches music as a whole: each character is a concept that rises by level, and the student's own pieces are the words they trade (d352, d353) | concepts, levels and visitors, never new places |
+| **4. The adventure** | What is over there? | you go to places | makes the world feel bigger and mysterious: an homage to the early point-and-click adventure genre, painted by us, never a copy of any game | places, close-ups and islands, only when the maintainer asks for one |
+
+AX-0 holds in every pillar: each one is reading and playing from the staff, and a note played in any pillar counts as practice everywhere.
+
+## 2. Each pillar
+
+### 2.1 The sandbox
+
+**Purpose.** The student may try anything: a level 1 player may open a nocturne and learn it bar by bar, and a student who already works on several classics at school brings them all in. Nothing is locked by level, plan or story (d113, d305).
+
+**Owns.** The room (ft_1_07), the piece book and the training piano (ft_1_12), practice and results (ft_0_09, ft_0_15, ft_0_16), learning a piece bar by bar (ft_1_32), songs (ft_1_36), the trainers (ft_0_17, ft_1_10, ft_1_29, ft_1_48, ft_1_49, ft_1_51), the circle of fifths (ft_1_28), the lesson book (ft_1_39), the piece maker (ft_1_02a to ft_1_02e, ft_1_30, ft_1_33), import (ft_Y_04), Kiur in the room (ft_1_15), the rank shield (ft_1_09).
+
+**Never.** Waits on another pillar, asks the student for anything, or hides a feature.
+
+**The room is private.** Only two kinds of visit enter it: the teacher who reviews the student's progress, and the deliveries of errands from home. Every other character stands in the scenes; the rest of the warden's house is to be painted for them later. Kiur lives in the room and is not a visitor.
+
+**Code and docs.** `src/game/` room, practice, learn, song, trainer, lesson and editor scenes (`room/`, `practice/`, `editor/`, `*TrainerScene.ts`, `LessonScene.ts`); `src/core/learn`, `trainer`, `sight`, `lessons`, `editor`, `song`; `docs/notation.md`, `docs/authoring/`, `docs/theory/`.
+
+### 2.2 The teacher
+
+**Purpose.** The grown-ups set the direction: a plan of topics and pieces, tests on its links, the week's piece, recall of what fades. The student meets it as the road on the room's wall, Kiur's due cards and the helpers the teacher sends.
+
+**Owns.** Evaluation and the curriculum core (core_12, core_14 to core_17), the teacher's screens (ft_1_26, ft_1_27, ft_1_34, ft_1_43, ft_1_44), the student's road (ft_1_45), Kiur on the shoulder (ft_1_46), the skill chart (ft_1_47), the teacher's cast and wanderers (ft_1_37), the teacher's helpers (ft_1_55), snippet missions (ft_Y_21), style courses (ft_Y_22), the teacher's phone and the manager's piece maker (ft_Y_18, ft_Y_19); [program-curriculum.md](program-curriculum.md), [base-curriculum.md](base-curriculum.md).
+
+**Never.** Puts teacher-written words in a character's mouth (d326); dresses a grown-up's screen in art (d338).
+
+**Code and docs.** `src/core/curriculum`, `knowledge`, `recall`, `plans`, `studio`, `report`; `src/game/Teacher*Scene.ts`, `teacher/`, `RoadScene.ts`, `KiurAsksScene.ts`; `src/studio/`, `src/manager/`.
+
+### 2.3 Concept characters
+
+**Purpose.** Characters come to the student, each standing for one musical concept (register, note values, steps and skips, a key, a rhythm), and trade question and answer phrases cut from the student's learned pieces, changed by their concept and harder with each level. The repertoire is the vocabulary and the concepts are the grammar, so the game keeps growing without new places (d353).
+
+**Owns.** Phrases and pairs (core_18), the exchange (ft_1_21), the phrase book (ft_1_22), text by age (ft_1_23), who stands where today (ft_1_25, shared with the adventure), the admin's character dashboard (ft_1_50), the planned variation engine, concept characters, visitors, allies and concept packages; [program-concepts.md](program-concepts.md), [cast-and-phrases.md](cast-and-phrases.md).
+
+**Never.** Needs a new painted place; rigs an exchange either way (AX-4); takes away what was earned (AX-1.1).
+
+**Code and docs.** `src/core/exchange`, `character`, `dialogue`, `visit`, presence in `src/core/world`; `src/game/adventure/talkView.ts`, `teachView.ts`, `tugView.ts`, `characterTug.ts`, `src/game/visit/`.
+
+### 2.4 The adventure
+
+**Purpose.** The student walks Keri: the map, painted scenes, and close-ups whose painted lines are the staff, where a built trainer runs as a job that changes the island for good (d302). Its minigames and puzzles are solved at the keyboard, by reading and playing, never by combining items; nothing on the island must be solved before the student may play. Later the sea chart takes the student island to island (ft_Y_16). The island's lore opens in layers by player level, and the lighthouse is the summit.
+
+**Owns.** The walk (ft_1_17), Keri and its map (ft_1_18), the scenes (ft_1_19), the scene runtime and walkers (ft_1_24), close-ups (ft_1_38), the sea chart (ft_Y_16), the sky (ft_1_14), place sounds and quiet music (ft_1_40, ft_1_41), seasonal looks (ft_Y_14); [art-direction.md](../art-direction.md), [keri.md](../keri.md), [painter-project.md](painter-project.md).
+
+**Never.** Opens a place the maintainer has not confirmed (d113), or grows faster than the painting allows (d353).
+
+**Code and docs.** `src/core/island`, `scene`, `sky`, the world model in `src/core/world`, the painted plans in `src/core/layout`; `src/game/adventure/AdventureScene.ts`, `sceneScript.ts`, `sceneLife.ts`, `KeriMapScene.ts`; the painters in `src/game/ui/pixel/paint/` and `keri/`, `tools/art/`; `content/world/keri.json`.
+
+### 2.5 The shared ground (no pillar)
+
+The engine (chart, judge, play modes, staff, clock, audio, MIDI: `src/core/chart`, `judge`, `transport`, `layout`, `scoring`, `src/io/`), saves (core_11), XP and the player level (ft_0_10, ft_1_13, d343), evidence (core_14), Kiur (AX-4), the bubble and the backpack (ft_1_20), text and languages (ft_0_18), and the grown-ups' tools: admin, power users, errands from home (ft_Y_17, ft_Y_20). Errands use the adventure's carriers but are not music, so they belong to no pillar and never ring over play (d346).
+
+## 3. What the pillars share
+
+| Shared | Written by | Read by |
+|---|---|---|
+| **Pieces**, one library | the sandbox learns and practises them; the teacher assigns and brings them | concept characters cut their pairs from the learned ones; a close-up's job may run a section of one |
+| **Evidence** of every note (core_14) | every pillar | the teacher (road, marks, skill chart); concept characters (levels, section 5); the adventure (lore by player level) |
+| **XP and the player level** | every pillar, by the same rule: XP for a note played right, never twice for one note (d343) | the rank shield; the island's lore layers |
+| **One cast** | the teacher turns characters on and off and sends helpers; concept characters add visitors | one presence function (ft_1_25) puts each in a scene; only the teacher's review and errand deliveries come into the room |
+| **Scenes** | the adventure paints them | concept characters stand in them |
+| **The backpack** | keepsakes (teacher), the phrase book (characters), things from places (adventure), coins (errands) | the student, from every screen |
+
+## 4. Dependencies
+
+Every pillar stands on the shared ground, and **no pillar needs another to be playable**: each link below is optional and has a fallback, so a pillar can be built, tried or switched off alone (AX-3 provisional: this is the map's own rule; a link without a fallback is a design bug).
+
+| From | To | What it gives | Without it |
+|---|---|---|---|
+| Sandbox | Concept characters | learned pieces, the vocabulary | a visitor waits until the book holds enough pairs |
+| Sandbox | Adventure | the trainers that run inside close-ups | the scene is still walked and its characters met |
+| Teacher | Concept characters | the week's piece for half the questions; the helpers it sends | the piece learned or practised last |
+| Teacher | Adventure | the road on the sea chart (ft_1_45, ft_Y_16) | the road on the room's wall |
+| Concept characters | Adventure | people in the scenes | a close-up still runs its job |
+| Adventure | Concept characters | places to stand | the character waits until a scene is open (the room is private, section 2.1) |
+
+```
+            the sandbox  ──────────────►  concept characters  ◄────►  the adventure
+                 ▲  │                            ▲                        ▲
+                 │  └──── trainers in close-ups ─┼────────────────────────┘
+            the teacher ───── week's piece, helpers ┘
+   ═══════════ the shared ground: engine, saves, evidence, XP, Kiur, backpack ═══════════
+```
+
+## 5. Proposed: levels per concept (NEEDS-HUMAN)
+
+NEEDS-HUMAN: the maintainer's word on this section; until then the plans keep their numbers (three to eight levels in [program-concepts.md](program-concepts.md)).
+
+### 5.1 The numbers today
+
+| Number | What it measures | Range |
+|---|---|---|
+| Player level | all XP; the rank shield | 1 to 20 |
+| Piece level | how well one piece is known (ft_1_13) | 1 to 10 |
+| Piece grade (`level` in `content/curriculum/levels.json`) | how hard a piece is | 1 to 7 |
+| Trainer step | note names 4 steps, ear 9 levels, first sight a staircase | 4 to 9 |
+| Topic rung (core_14) | how well a topic is known | 5 rungs |
+| Concept character level (planned) | how hard a character asks | 3 to 8 |
+
+### 5.2 The proposal
+
+1. **A ladder per concept.** Each concept has its own levels, ten to fifty or more, and each level adds exactly one new thing: a note, a key, an interval, a rhythm cell, a hand. Steps this small make a rise come often, so the game feels like steady small wins.
+2. **One ladder, every pillar.** The concept's trainer asks at the student's level, its concept character asks phrases at it, the teacher's plan may set a target level, and a close-up's job starts at it. Today's trainer steps become the first levels of their concept (note names, ear).
+3. **A level rises by what was played, never by XP.** AX-3 provisional: at least 20 answers on the level's items, at least a third of them on its new item, 90 per cent right first try (AX-1's calibration line); every fifth level also needs a second day, so it holds overnight. A level is never lowered (core_14).
+4. **Each level mixes the old in.** The newest item is asked at least a third of the time, the rest are earlier items, so nothing learned is dropped.
+5. **Nothing locks.** The student may play any level of any concept; the level reached is only where the game starts and what a character asks (d113, d305).
+6. **Bands of ten.** A level up is a small mark (the number ticks up by the concept's symbol, d312); every tenth level closes a band with its own symbol, the bigger moment for a real milestone (AX-2.1).
+7. **Where it shows.** The skill chart's six axes (ft_1_47) group the concepts; pressing an axis shows its concepts and their levels. The player level and the rank shield stay as they are.
+
+**Example: reading notes on the staff** (about 45 levels)
+
+| Level | Adds | Level | Adds |
+|---|---|---|---|
+| 1 | C4 and D4, treble clef | 8 | C4 and B3 in the bass clef |
+| 2 | E4 | 9 to 14 | A3, G3, F3, E3, D3, C3, one a level |
+| 3 | F4 | 15 | both staves at once |
+| 4 | G4 (the C position) | 16 to 20 | D5 to A5 above the staff |
+| 5 to 7 | A4, B4, C5 | 21 to 25 | B2 down to C2 below the bass staff |
+| | | 26 to 45 | black keys by region, ledger lines to the keyboard's ends (C2 to C7) |
+
+**Other ladders, estimated sizes:** note values and rests about 25; meters about 12; register about 15; steps, skips and intervals about 25; keys and scales about 40; chords about 40; ear about 30; rhythm cells (dotted, syncopation, triplets) about 20; hands together about 15.
+
+### 5.3 What it means for XP
+
+- A level up pays no XP: XP stays a reward for notes played right (d343), and a level is evidence, so nothing is paid twice.
+- AX-3 provisional: d343's difficulty factor reads the concept level where it reads a step today, from 1 at level 1 to at most 2.
+- The player level's curve and the lore layers stay on XP; the curve is checked after a playtest, as ft_0_10 already says.
+
+### 5.4 How it fits the concept characters
+
+- A character's level is the student's level in its concept, so a character rises with the student, one small step at a time; a won exchange is evidence toward the next level.
+- In a party, each character asks at its own concept's level, and their changes join in one phrase (d352).
+- A concept package's "levels" become its ladder file, and its check that each level yields enough playable pairs runs per level.
+- Sample boards: twenty per change and level would be a thousand boards for fifty levels, so a board covers a band (two phrases per level, twenty a band). This changes open question 7 of program-concepts.
+
+### 5.5 How it fits the curriculum
+
+- A plan node may name a concept and a target level ("reading notes to 15"); the base curriculum's year 1 becomes a set of such targets.
+- The topic rungs of core_14 stay: a concept level's answers are evidence on its topics, so the rung says how well a topic is known and the concept level says how far along the concept the student is. The teacher's Skills page shows both.
+- TODO(R3): the piece grade (1 to 7) and the concept levels both say level; once this is decided, the grade gets its own word in docs and screens.
+
+### 5.6 Questions for the maintainer
+
+1. Adopt levels per concept, ten to fifty or more, one new thing a level, replacing the trainer steps and the three to eight levels of the concept characters? Recommended: yes.
+2. Should the player level (the rank shield) stay as total XP, or become the sum of all concept levels? Recommended: stay as XP, since stimulation once given is never taken away (AX-2) and the concept levels are new numbers beside it.
