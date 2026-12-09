@@ -1,0 +1,18 @@
+X:1
+T:Beyer, Op. 101 No. 10
+M:4/4
+L:1/4
+Q:1/4=80
+K:C
+V:RH clef=treble
+V:LH clef=treble
+V:RH
+!5!g !3!e e2 | !4!f !2!d d2 | !1!c d e f | g g g2 |
+g e e2 | f d d2 | c e g g | e4 |
+d d d d | d e f2 | e e e e | e f g2 |
+g e e2 | f d d2 | c e g g | c4 |]
+V:LH
+!3!G2 G2 | G2 G2 | G2 G2 | G G G G |
+G2 G2 | G2 G2 | G2 G2 | G G G G |
+G2 G2 | z G G G | G2 G2 | z G G G |
+G2 G2 | G2 G2 | G2 G2 | G4 |]

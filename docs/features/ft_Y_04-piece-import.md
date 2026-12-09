@@ -108,6 +108,8 @@ Bring pieces in from files, MusicXML first, then MIDI. Slice 1 (built) reads Mus
 Work tags ([how-we-work.md](../how-we-work.md)); the closed issue in brackets keeps the earlier discussion.
 
 - TODO(R2): the rest of slice 2: phrases proposed from double bar lines, repeats and rehearsal marks; the preview page listing `private/pieces/` so a person approves there; a synthetic 300-bar budget test, measured once on the target laptop by a human; MIDI after that.
+- TODO(R2): Audiveris 5.11 reading a PDF with `-sheets` (`audiverisBookArgs`) names every movement `mvtnull` and keeps only the last one written, so a page that holds several numbered pieces comes back as its last piece only (seen on the maintainer's PC in the trial of [program-difficulty.md](../architect/program-difficulty.md) section 2.2; reading the page's picture alone gives every movement). Read the page pictures the browser already sends, or refuse a book run whose pages lost movements.
+- TODO(R2): `piece:import` refuses a whole part for one bar longer than its meter (a misread note value); the piece maker's import keeps the rest and names the bar to fill. In the trial of section 2.2 this refused 4 of 24 parts.
 - NEEDS-HUMAN: import two or three wished-for pieces (`npm run piece:import -- <file.mxl>`), play them in `npm run dev`, and set `"status": "approved"` on the ones that are right; what refuses most often decides what core_09 grows next.
 - IDEA(Later): a piece from an audio recording, MIDI first: [ft_Y_23](ft_Y_23-piece-from-audio.md).
 - IDEA(Later): for photo import after a week of use: re-read only the bars the first reading missed, place clef, key and corners by hand, a photo strip that follows the cursor in the import view, and a tablet reading over the local network.

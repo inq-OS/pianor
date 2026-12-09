@@ -1,0 +1,83 @@
+{
+  "id": "beyer-op101-02",
+  "title": "Beyer, Op. 101 No. 2",
+  "level": 7,
+  "status": "draft",
+  "hands": [
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Theme a",
+      "bars": [
+        1,
+        8
+      ]
+    },
+    {
+      "name": "Theme b",
+      "bars": [
+        9,
+        16
+      ]
+    },
+    {
+      "name": "Var. 1 a",
+      "bars": [
+        17,
+        24
+      ]
+    },
+    {
+      "name": "Var. 1 b",
+      "bars": [
+        25,
+        32
+      ]
+    },
+    {
+      "name": "Var. 2 a",
+      "bars": [
+        33,
+        40
+      ]
+    },
+    {
+      "name": "Var. 2 b",
+      "bars": [
+        41,
+        48
+      ]
+    },
+    {
+      "name": "Var. 6 a",
+      "bars": [
+        49,
+        56
+      ]
+    },
+    {
+      "name": "Var. 6 b",
+      "bars": [
+        57,
+        64
+      ]
+    }
+  ],
+  "styles": [
+    "exercise"
+  ],
+  "tags": [
+    "beyer-op101"
+  ],
+  "source": "Ferdinand Beyer, Vorschule im Klavierspiel Op. 101, No. 2, the pupil's part; Edition Peters, ed. Adolf Ruthardt (IMSLP #81208); typed from the scan and checked against it bar by bar. Var. 3, 4, 5 and 8 are in 3/4 or 2/4 and are not included: a piece keeps one meter (theme and Var. 1, 2, 6 here; Var. 7 in beyer-op101-02-part2)",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual",
+    "params": {
+      "book": "beyer-op101",
+      "number": 2,
+      "part": 1
+    }
+  }
+}

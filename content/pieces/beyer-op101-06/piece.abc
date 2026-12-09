@@ -1,0 +1,16 @@
+X:1
+T:Beyer, Op. 101 No. 6
+M:3/4
+L:1/4
+Q:1/4=80
+K:C
+V:RH clef=treble
+V:LH clef=treble
+V:RH
+!1!c2 d | e2 f | g2 f | e2 d |
+c2 d | e2 f | g2 f | e2 d |
+c3 | !5!g3 | c3 | Z |]
+V:LH
+!5!C2 D | E2 F | G2 F | E2 D |
+C2 D | E2 F | G2 F | E2 D |
+C3 | !1!G3 | C3 | Z |]

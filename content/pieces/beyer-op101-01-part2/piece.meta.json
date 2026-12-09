@@ -1,0 +1,55 @@
+{
+  "id": "beyer-op101-01-part2",
+  "title": "Beyer, Op. 101 No. 1 (part 2)",
+  "level": 7,
+  "status": "draft",
+  "hands": [
+    "RH"
+  ],
+  "phrases": [
+    {
+      "name": "Var. 9",
+      "bars": [
+        1,
+        8
+      ]
+    },
+    {
+      "name": "Var. 10",
+      "bars": [
+        9,
+        16
+      ]
+    },
+    {
+      "name": "Var. 11",
+      "bars": [
+        17,
+        24
+      ]
+    },
+    {
+      "name": "Var. 12",
+      "bars": [
+        25,
+        32
+      ]
+    }
+  ],
+  "styles": [
+    "exercise"
+  ],
+  "tags": [
+    "beyer-op101"
+  ],
+  "source": "Ferdinand Beyer, Vorschule im Klavierspiel Op. 101, No. 1, the pupil's part; Edition Peters, ed. Adolf Ruthardt (IMSLP #81208); typed from the scan and checked against it bar by bar. Var. 9 to 12; the theme and earlier variations are in beyer-op101-01",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual",
+    "params": {
+      "book": "beyer-op101",
+      "number": 1,
+      "part": 2
+    }
+  }
+}
