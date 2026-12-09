@@ -95,7 +95,8 @@ const parts = (p: DimensionParts, skip?: Dimension) => DIMENSIONS.filter((d) => 
 describe('difficultyOf, properties of the prior (core_08.AC15)', () => {
   const accidentalArb = fc.tuple(specArb, fc.nat(), fc.constantFrom(-1, 1)).chain(([spec, at, rel]) => {
     const naturals = spec.notes.map((n, i) => i).filter((i) => spec.notes[i]!.rel === 0);
-    fc.pre(naturals.length > 0);
+    // fc.pre is for properties only: a chart with no natural note keeps itself, which holds trivially
+    if (naturals.length === 0) return fc.constant({ spec, more: spec });
     const i = naturals[at % naturals.length]!;
     return fc.constant({ spec, more: { ...spec, notes: spec.notes.map((n, j) => (j === i ? { ...n, rel } : n)) } });
   });
