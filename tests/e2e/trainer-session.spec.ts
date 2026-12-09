@@ -27,6 +27,12 @@ const openTrainer = async (page: Page, stand: string, scene: string) => {
   const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
   await clickButton(page, 'profiles', await profileButton(page, 'TUVI'));
   await waitForScene(page, 'profile');
+  // a reader at level 5 of the reading ladder: the first step's keys (C4 to G4, levels 1 to 4) pay neither the gap rule's
+  // bonus nor its cut (ft_0_10.AC12), so the run's own numbers show
+  await page.evaluate(() => {
+    const profiles = window.__game.registry.get('context').profiles as { active: { ladderLevels?: Record<string, number> } };
+    profiles.active = { ...profiles.active, ladderLevels: { reading: 5 } };
+  });
   await openFromStand(page, stand);
   await waitForScene(page, scene);
   return errors;
