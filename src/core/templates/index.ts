@@ -1,0 +1,4 @@
+/** The template repository (core_21, program-difficulty 4.6 and 4.9): its only door. Builds on concepts and difficulty. */
+export * from './schema.ts';
+export * from './shape.ts';
+export * from './reflect.ts';
