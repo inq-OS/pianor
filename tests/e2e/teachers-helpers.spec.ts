@@ -89,6 +89,8 @@ test.describe("the teacher's helpers (ft_1_55)", () => {
     await clickButton(page, 'teacherHelper', await sceneButton(page, 'teacherHelper', 'Preview'));
     await expect.poll(async () => (await sceneTexts(page, 'teacherHelper')).join(' ')).toContain('♪3-4');
     await page.screenshot({ path: 'test-results/helper-3-preview.png' });
+    // a Send within 600 ms of the preview showing is a double tap and does nothing
+    await page.waitForTimeout(700);
     await clickButton(page, 'teacherHelper', await sceneButton(page, 'teacherHelper', 'Send'));
     await expect.poll(async () => (await sceneTexts(page, 'teacherHelper')).join(' ')).toContain('Sent:');
     const kept = await page.evaluate(async () => {
@@ -98,6 +100,46 @@ test.describe("the teacher's helpers (ft_1_55)", () => {
     });
     expect(kept.helpers).toBe(1);
     expect(kept.node).toMatchObject({ kind: 'helper', bars: [3, 4], plays: 3 });
+    expectNoErrors(errors);
+  });
+  test('ft_1_55.AC4 ft_1_55.AC12 a helper that went home is listed on the teacher\'s page and one press sends it again with its plays kept', async ({ page }) => {
+    const errors = await openGame(page);
+    await goToMainMenu(page);
+    const player = await page.evaluate(async () => {
+      const { profiles } = window.__game.registry.get('context');
+      const id = profiles.profile.id as string;
+      const fmt = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      const now = Date.now();
+      const plan = { schemaVersion: 1, id: 'helpers', nodes: [{ id: 'helper-1', kind: 'helper', ref: 'little-steps', bars: [1, 2], plays: 3 }], links: [] };
+      const ok = await profiles.saveCurriculum(id, {
+        base: 85, pieces: [], calendar: [],
+        plans: [{ plan: 'helpers', own: plan }],
+        assignments: [{ plan: 'helpers', node: 'helper-1', players: [id], opens: fmt(new Date(now - 9 * 86_400_000)), due: fmt(new Date(now - 2 * 86_400_000)) }],
+        helpers: { 'helper-1': { sent: fmt(new Date(now - 9 * 86_400_000)), clean: 1, slips: 0 } },
+      });
+      if (!ok) throw new Error('the curriculum was not saved');
+      return id;
+    });
+    await clickButton(page, 'profiles', await profileButton(page, 'Teacher'));
+    await waitForScene(page, 'teacherGate');
+    await page.keyboard.type('pianor');
+    await page.keyboard.press('Enter');
+    await waitForScene(page, 'teacher');
+    await clickButton(page, 'teacher', await sceneButton(page, 'teacher', 'Helper'));
+    await waitForScene(page, 'teacherHelper');
+    await expect.poll(async () => (await sceneTexts(page, 'teacherHelper')).join(' ')).toContain('Gone home');
+    const row = await page.evaluate(() => (window.__game.scene.getScene('teacherHelper').buttons as { options: { label: string } }[]).findIndex((b) => b.options.label.includes('♪1-2')));
+    await clickButton(page, 'teacherHelper', row);
+    // the row is gone and the helper counts as open again
+    await expect.poll(async () => (await sceneTexts(page, 'teacherHelper')).join(' ')).toContain('Helpers open: 1 of 2');
+    expect((await sceneTexts(page, 'teacherHelper')).join(' ')).not.toContain('Gone home');
+    const kept = await page.evaluate(async (id) => {
+      const { profiles } = window.__game.registry.get('context');
+      const c = await profiles.curriculumOf(id) as { helpers: Record<string, { clean: number }>; assignments: { due: string }[] };
+      return { clean: c.helpers['helper-1']!.clean, due: c.assignments[0]!.due };
+    }, player);
+    expect(kept.clean).toBe(1);
+    expect(new Date(kept.due).getTime()).toBeGreaterThan(Date.now());
     expectNoErrors(errors);
   });
 });

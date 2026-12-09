@@ -309,6 +309,8 @@ export const strings = {
   'teacher.tests': 'Tests',
   'teacher.helper': 'Helper',
   'teacher.helper.pick': 'Helper: take a proposal or pick a piece',
+  'teacher.helper.home': 'Gone home: press one to send it again',
+  'teacher.helper.again': 'Sent again: the helper is back with {name}.',
   'teacher.helper.open': 'Helpers open: {n} of {max}',
   'teacher.helper.previewTitle': 'A helper for {name}',
   'teacher.helper.days': '{n} days',

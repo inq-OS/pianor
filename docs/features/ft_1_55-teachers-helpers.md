@@ -46,6 +46,7 @@ All AX-3 provisional until tried.
 - **ft_1_55.AC5** The proposals are at most three: the two to four bars in a row missed most in the most urgent piece, with the hand when most misses are in one hand; none is sent by the game.
 - **ft_1_55.AC6** A helper sent for a day is a note in an open scene of Keri, never the room (d354); a press opens the practice on its bars (end-to-end).
 - **ft_1_55.AC11** While a helper is open Kiur says in the room that the teacher asked him to check on its piece, once a day, and each visit where the note lies (unit test).
+- **ft_1_55.AC12** A helper that went home with plays left is listed on the teacher's Helper page; one press sends it again with a new due day and its plays kept (end-to-end).
 - **ft_1_55.AC7** The ask shows pictures and numbers only (no sentence) while it asks.
 - **ft_1_55.AC8** Helper on a row of the teacher's screen and of the phone page opens a filled-in card and Send writes the helper after a preview.
 - **ft_1_55.AC9** The last clean play gives a seal on the road step, glowing only if every play was right at the first try, and no coins and no XP beyond the notes.
