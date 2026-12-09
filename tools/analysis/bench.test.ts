@@ -1,0 +1,136 @@
+// Covers core_08.AC16, core_08.AC17.
+import { describe, expect, it } from 'vitest';
+import { chartWith } from '../../tests/helpers/charts';
+import { PPQ } from '../../src/core/chart/time';
+import { difficultyOf } from '../../src/core/piece/difficulty';
+import type { Manifest, ReadResult } from './labelledSet';
+import { benchItems, benchReport, benchRows, measuresOf, outliers, pairwiseAccuracy, type BenchItem } from './bench';
+
+const Q = PPQ;
+/** synthetic: `n` quarter notes climbing a C major scale from C4 by `leap` steps, accidentals on every `sharpEvery`th. */
+function climb(n: number, leap = 1, sharpEvery = 0) {
+  const steps = [0, 2, 4, 5, 7, 9, 11];
+  return chartWith(
+    Array.from({ length: n }, (_, i) => {
+      const k = (i * leap) % 14;
+      const midi = 60 + 12 * Math.floor(k / 7) + steps[k % 7]! + (sharpEvery > 0 && i % sharpEvery === 0 && steps[k % 7] !== 4 && steps[k % 7] !== 11 ? 1 : 0);
+      return { tick: i * Q, dur: Q, midi };
+    }),
+  );
+}
+
+const item = (id: string, book: string, label: number, chart = climb(4 * label)): BenchItem => {
+  const d = difficultyOf(chart);
+  return { id, book, label, measures: measuresOf(d), parts: d.parts, warnings: 0 };
+};
+
+describe('pairwise accuracy against an order (core_08.AC16)', () => {
+  it('core_08.AC16 is 1 for the order itself, 0 reversed, and a tie in the value counts half', () => {
+    expect(pairwiseAccuracy([1, 2, 3, 4], [1, 2, 3, 4])).toEqual({ accuracy: 1, pairs: 6 });
+    expect(pairwiseAccuracy([1, 2, 3, 4], [4, 3, 2, 1]).accuracy).toBe(0);
+    expect(pairwiseAccuracy([1, 2], [5, 5]).accuracy).toBe(0.5);
+  });
+
+  it('core_08.AC16 leaves out pairs with one label and pairs closer than the gap asked', () => {
+    expect(pairwiseAccuracy([1, 1, 2], [1, 2, 3]).pairs).toBe(2);
+    expect(pairwiseAccuracy([1, 2, 3, 4], [1, 2, 3, 4], 3).pairs).toBe(1);
+    expect(pairwiseAccuracy([1], [1])).toEqual({ accuracy: Number.NaN, pairs: 0 });
+  });
+});
+
+describe('the measures of a piece (core_08.AC16)', () => {
+  it('core_08.AC16 gives the score, the notes, the bars, every dimension and every bar feature', () => {
+    const m = measuresOf(difficultyOf(climb(8, 2, 3)));
+    expect(m.notes).toBe(8);
+    expect(m.bars).toBe(2);
+    expect(m.score).toBeGreaterThan(0);
+    expect(m['part.reading']).toBeGreaterThan(0);
+    expect(m['bar.accidentals']).toBeGreaterThan(0);
+    expect(m['bar.leapPoints']).toBeGreaterThan(0);
+    expect(Object.keys(m)).toContain('bar.handsTogether');
+  });
+});
+
+describe('the bench over books (core_08.AC16)', () => {
+  const twoBooks = [1, 2, 3, 4].map((k) => item(`a${k}`, 'A', k)).concat([5, 6, 7, 8].map((k) => item(`b${k}`, 'B', k)));
+
+  it('core_08.AC16 gives each book, each half of a book, and when the order runs across books every stretch from the first', () => {
+    const rows = benchRows(twoBooks, { acrossBooks: true });
+    expect(rows.map((r) => r.name)).toEqual(['A', 'A, first half', 'A, second half', 'B', 'B, first half', 'B, second half', 'A to B']);
+    const all = rows.at(-1)!;
+    expect(all.items).toBe(8);
+    expect(all.measures.notes!.accuracy).toBe(1); // longer is later in this synthetic set
+    expect(all.measures.notes!.rho).toBeCloseTo(1);
+  });
+
+  it('core_08.AC16 pools only pairs inside one book when each book has its own scale', () => {
+    const rows = benchRows(twoBooks, { acrossBooks: false });
+    const pooled = rows.at(-1)!;
+    expect(pooled.name).toBe('every book');
+    expect(pooled.pairs).toBe(12); // 6 in each book, none across
+    expect(pooled.measures.score!.rho).toBeNaN();
+  });
+
+  it('core_08.AC16 reads each item, a work in movements by its hardest movement, and lists what it cannot read', () => {
+    const manifest: Manifest = {
+      schemaVersion: 1, name: 'synthetic', licence: 'ours', publishable: false, label: { name: 'position', min: 1, max: 3 },
+      items: [
+        { id: 'one', group: 'g', book: 'A', label: 1, files: ['short'] },
+        { id: 'two', group: 'g', book: 'A', label: 2, files: ['short', 'long'] },
+        { id: 'bad', group: 'g', book: 'A', label: 3, files: ['missing'] },
+        { id: 'nobook', group: 'g', label: 3, files: ['short'] },
+      ],
+    };
+    const charts: Record<string, ReadResult> = {
+      short: { ok: true, chart: climb(4) },
+      long: { ok: true, chart: climb(16, 3), warnings: ['a tie was simplified'] },
+      missing: { ok: false, reason: 'no such file' },
+    };
+    const read = benchItems(manifest, '.', (path) => charts[path.replace(/^\.\//, '').replace(/^\.\\/, '')] ?? charts[path]!);
+    expect(read.items.map((i) => [i.id, i.book])).toEqual([['one', 'A'], ['two', 'A'], ['nobook', 'synthetic']]);
+    expect(read.items[1]!.measures.notes).toBe(16);
+    expect(read.items[1]!.warnings).toBe(1);
+    expect(read.skipped).toEqual([{ id: 'bad', reason: 'no such file' }]);
+  });
+});
+
+/** synthetic: two bars in five-finger position at a tempo that rises with `k` (a little uneven), sharps on C and F if asked. */
+function paced(k: number, sharps = false) {
+  const tune = [60, 62, 64, 65, 67, 65, 64, 62].map((m) => (sharps && (m === 60 || m === 65) ? m + 1 : m));
+  return chartWith(tune.map((midi, i) => ({ tick: i * Q, dur: Q, midi })), { tempoMap: [{ tick: 0, bpm: 60 + 12 * k + (k % 2 ? 3 : -3) }] });
+}
+
+describe('outliers (core_08.AC17)', () => {
+  const book = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((k) => item(`p${k}`, 'A', k, paced(k)));
+  // one piece placed early whose accidentals make it score far above its neighbours
+  const odd = item('odd', 'A', 2.5, paced(2.5, true));
+
+  it('core_08.AC17 finds a piece far from where its label puts it and names the dimension that differs from its neighbours', () => {
+    const found = outliers([...book, odd], { acrossBooks: false, cutoff: 2.5 });
+    expect(found[0]).toMatchObject({ id: 'odd', dimension: 'reading' });
+    expect(found[0]!.deviations).toBeGreaterThan(2.5);
+    expect(found.map((o) => o.id)).not.toContain('p5');
+  });
+
+  it('core_08.AC17 still finds the odd one when more than half the pieces lie exactly on the line', () => {
+    const even = [1, 2, 3, 4, 5, 6, 7, 8].map((k) => item(`e${k}`, 'A', k, chartWith([60, 62, 64, 65].map((midi, i) => ({ tick: i * Q, dur: Q, midi })), { tempoMap: [{ tick: 0, bpm: 60 + 12 * k }] })));
+    const off = item('off', 'A', 4.5, paced(4.5, true));
+    expect(outliers([...even, off], { acrossBooks: false, cutoff: 2.5 }).map((o) => o.id)).toEqual(['off']);
+  });
+
+  it('core_08.AC17 finds none in a set that follows its order', () => {
+    expect(outliers(book, { acrossBooks: false, cutoff: 2.5 })).toEqual([]);
+  });
+
+  it('core_08.AC17 the report prints both tables, every outlier with its three questions, and says it wrote nothing', () => {
+    const items = [...book, odd];
+    const lines = benchReport('synthetic', benchRows(items, { acrossBooks: false }), outliers(items, { acrossBooks: false, cutoff: 2.5 }), [{ id: 'bad', reason: 'no such file' }]);
+    const text = lines.join('\n');
+    expect(text).toContain('pairwise accuracy');
+    expect(text).toContain('rank correlation');
+    expect(text).toMatch(/odd .*reading/);
+    expect(text).toContain('a feature the scorer lacks, a wrong or disputed label, or a misread score');
+    expect(text).toContain('bad: no such file');
+    expect(text).toContain('nothing written');
+  });
+});

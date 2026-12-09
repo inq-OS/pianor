@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
@@ -24,6 +24,20 @@ describe('the labelled set a command line names (core_08.AC12)', () => {
     writeFileSync(path, JSON.stringify({ schemaVersion: 1, name: 'Own', licence: 'ours', publishable: false, label: { name: 'step', min: 1, max: 10 }, items: [{ id: 'a', group: 'g', label: 2, files: ['a'] }] }));
     const set = setFromArgs([path]);
     expect(set.ok && set.manifest.name).toBe('Own');
+  });
+
+  it('core_08.AC16 reads the private graded collection with --mikrokosmos, from its own folder', () => {
+    const dir = join(tmp, 'mk');
+    mkdirSync(join(dir, 'metadata'), { recursive: true });
+    mkdirSync(join(dir, 'musicxml'), { recursive: true });
+    writeFileSync(join(dir, 'metadata', 'bartok_mikrokosmos.json'), JSON.stringify({ 1: 1, 2: 2 }));
+    writeFileSync(join(dir, 'musicxml', '1.xml'), '<score-partwise/>');
+    const set = setFromArgs(['--mikrokosmos', dir]);
+    expect(set.ok).toBe(true);
+    if (!set.ok) return;
+    expect(set.baseDir).toBe(dir);
+    expect(set.manifest.items.map((i) => i.files)).toEqual([['musicxml/1.xml']]);
+    expect(set.skipped.map((s) => s.id)).toEqual(['2']);
   });
 
   it('core_08.AC12 says when the file is missing or none is named', () => {

@@ -1,0 +1,24 @@
+/**
+ * `npx tsx tools/analysis/bench-cli.ts <manifest.json> | --mikrokosmos <folder> | --cipi <index.json> [--cutoff 2.5]`:
+ * how well the difficulty estimator orders a labelled set, and its outliers (core_08 rule 16). Prints only.
+ */
+import { benchItems, benchReport, benchRows, outliers } from './bench';
+import { setFromArgs } from './setArgs';
+
+const USAGE = 'usage: npx tsx tools/analysis/bench-cli.ts <manifest.json> | --mikrokosmos <folder> | --cipi <index.json> [--cutoff 2.5]';
+const args = process.argv.slice(2);
+if (args.length === 0 || args.includes('--help')) {
+  console.log(USAGE);
+  process.exit(args.length === 0 ? 2 : 0);
+}
+const at = args.indexOf('--cutoff');
+const cutoff = at >= 0 ? Number(args[at + 1]) : 2.5;
+const set = setFromArgs(at >= 0 ? args.filter((_, i) => i !== at && i !== at + 1) : args);
+if (!set.ok || !(cutoff > 0)) {
+  console.error(`${set.ok ? 'the cutoff is a number above 0' : set.error}\n${USAGE}`);
+  process.exit(2);
+}
+const read = benchItems(set.manifest, set.baseDir);
+const acrossBooks = set.manifest.order === 'across-books';
+const report = benchReport(set.manifest.name, benchRows(read.items, { acrossBooks }), outliers(read.items, { acrossBooks, cutoff }), [...set.skipped, ...read.skipped]);
+for (const line of report) console.log(line);

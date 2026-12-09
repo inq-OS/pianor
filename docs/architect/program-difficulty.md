@@ -1,6 +1,6 @@
 # Difficulty, ladders and the phrase bank: research and plan
 
-How the game knows how hard a phrase or a piece is, how it makes phrases for every level of every concept ladder ([d355](../decisions/game.md#d355)), and how both are trusted when nobody on the project grades music by eye or ear. It joins the difficulty estimator ([core_08](../features/core_08-difficulty-estimator.md)), the evaluation of plays ([core_12](../features/core_12-evaluation-and-curriculum.md)), phrases and the concept map ([core_18](../features/core_18-phrases-pairs-and-concepts.md)), the generators ([ft_0_12](../features/ft_0_12-generators.md), [ft_1_49](../features/ft_1_49-first-sight.md)) and the concept characters ([program-concepts.md](program-concepts.md), [pillars.md](pillars.md) section 5). Nothing of the design in section 4 is built; the measurement in section 2 was run once and is not yet a tool. Index: [README.md](README.md).
+How the game knows how hard a phrase or a piece is, how it makes phrases for every level of every concept ladder ([d355](../decisions/game.md#d355)), and how both are trusted when nobody on the project grades music by eye or ear. It joins the difficulty estimator ([core_08](../features/core_08-difficulty-estimator.md)), the evaluation of plays ([core_12](../features/core_12-evaluation-and-curriculum.md)), phrases and the concept map ([core_18](../features/core_18-phrases-pairs-and-concepts.md)), the generators ([ft_0_12](../features/ft_0_12-generators.md), [ft_1_49](../features/ft_1_49-first-sight.md)) and the concept characters ([program-concepts.md](program-concepts.md), [pillars.md](pillars.md) section 5). Nothing of the design in section 4 is built; the measurement of section 2 is the bench (core_08 rule 16). Index: [README.md](README.md).
 
 AX-0: a grade exists so the student reads and plays the right next thing. AX-1: where a number is unsure, the harder reading is served and the reward stays the careful one. AX-2: a grade is a measured fact or it is marked provisional; no grade is shown as a fact on a guess. AX-3: every number below is `AX-3 provisional` until its check in section 5 has run.
 
@@ -29,10 +29,12 @@ The Rules model of core_08 (`difficultyOf`, the weights as they are) scored the 
 | book 1 (36) | 0.64 | 0.67 | 0.65 | 0.81 |
 
 - Over the whole range the rank correlation is 0.90, in line with the 0.86 the set's authors report for a neural model on fingering features. Counting notes reaches 0.89, so the features add almost nothing there: length carries a whole method.
-- In the first book the score does no better than counting notes. The single features that order it are rhythm (0.75 alone) and leaps (0.72). The hands-together share is at 0.22, far below a coin: it runs backwards. Range and position shifts carry nothing there.
+- In the first book the score does no better than counting notes. The single features that order it are rhythm (0.74 alone) and leaps (0.69). The hands-together share is at 0.30, far below a coin: it runs backwards. Range and position shifts carry nothing there.
 - Refitted by the method of section 4.4, on four folds and tested on the fifth, the same features reach 0.81 in book 1. The fit puts position shifts and the hands-together share at or near zero and raises rhythm, leaps, accidentals and chord notes.
 - The first pieces of the collection (eight bars, both hands in unison, five notes) are proposed at 11 to 18 of the Beginner grade's 20 points, steps 6 to 9 of d138. The bottom of the scale is too high for music with both hands.
 - Limits of this measurement: one composer with a style of its own; scores read by a machine from print, and the importer simplified something in 83 of the 147; a composer's order groups pieces by topic and is not strict; one run, one split. It is a first number, not a verdict, and the refit is not accepted from it.
+
+- The bench prints this table, every feature's own column and the outliers again: `npx tsx tools/analysis/bench-cli.ts --mikrokosmos <folder>` on the set's folder in `private/` (core_08 rule 16). Its numbers differ from the first run's by a hundredth or two (ties now count half). Its first outliers are pieces of the last books that change meter often: the structure part, not a fault of reading.
 
 ### 2.1 Above the Beginner grade
 
@@ -57,7 +59,6 @@ The same Rules model scored the 652 works of the publisher-graded research set (
 - TODO(R2): the bench prints, for a set, how many files carry no tempo and what the scorer assumed for them, and marks doubles.
 - TODO(R3): the outlier kinds above as features tried in the fit of section 4.4: repetition, the hand's cost of stretches and fast changes of position, the independence of voices.
 
-- TODO(R2): the measurement as a tool: `tools/analysis` prints, for any manifest whose label is a position in a book, the pairwise accuracy and rank correlation of the score, of each feature and of the note count, per book and per stretch of a book (core_08).
 - TODO(R2): the hands-together share is replaced by how the hands move (section 4.4) before any weight is refitted.
 
 ## 3. Research
