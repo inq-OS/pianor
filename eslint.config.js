@@ -76,6 +76,18 @@ export default tseslint.config(
     },
   },
   {
+    // Boundary: difficulty builds on concepts (through its door) and never on templates, which build on it (program-difficulty 4.9).
+    files: ['src/core/difficulty/**/*.ts'],
+    rules: {
+      'no-restricted-imports': ['error', {
+        patterns: [
+          ...CORE_PATTERNS,
+          { regex: String.raw`^(\.\./)+templates(/|$)`, message: 'src/core/difficulty does not import templates: they build on it.' },
+        ],
+      }],
+    },
+  },
+  {
     // Seam: the generators take a level and a seed and return ABC text, checked by the piece compiler and linter (src/core/piece,
     // which the core block above keeps free of Node APIs). They stay free of Node APIs too (only the CLI touches the file system),
     // so a page in the browser can reuse them later.
