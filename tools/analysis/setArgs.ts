@@ -1,5 +1,6 @@
 /**
- * The labelled set a command line names: `<manifest.json>` (our neutral manifest), `--cipi <index.json>` (CIPI's own
+ * The labelled set a command line names: `<manifest.json>` (our neutral manifest), `--books <pieces folder>` (the old
+ * teaching books in content, by their number), `--cipi <index.json>` (CIPI's own
  * index) or `--mikrokosmos <folder>` (the private graded collection's own folder, `mikrokosmos.ts`). Shared by
  * `train-cli.ts`, `fit-grades-cli.ts` and `bench-cli.ts`; paths in the set are relative to the folder of that file.
  */
@@ -7,11 +8,21 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { cipiManifest } from './cipi';
 import { mikrokosmosManifest } from './mikrokosmos';
+import { booksManifest } from './pairFit';
 import { readManifest, type Manifest } from './labelledSet';
 
 export type SetArgs = { ok: true; manifest: Manifest; baseDir: string; skipped: { id: string; reason: string }[] } | { ok: false; error: string };
 
 export function setFromArgs(args: readonly string[]): SetArgs {
+  if (args[0] === '--books') {
+    // the old teaching books in a pieces folder (content/pieces): the pieces whose meta names a book, by their number
+    const dir = args[1] ?? '';
+    if (!dir || !existsSync(dir)) return { ok: false, error: dir ? `no such folder: ${dir}` : 'no set named' };
+    const metas = readdirSync(dir)
+      .filter((f) => existsSync(join(dir, f, 'piece.meta.json')))
+      .map((f) => JSON.parse(readFileSync(join(dir, f, 'piece.meta.json'), 'utf-8')) as { id: string; generator: { params?: Record<string, unknown> } });
+    return { ok: true, manifest: booksManifest(metas), baseDir: dir, skipped: [] };
+  }
   if (args[0] === '--mikrokosmos') {
     const dir = args[1] ?? '';
     const order = join(dir, 'metadata', 'bartok_mikrokosmos.json');
