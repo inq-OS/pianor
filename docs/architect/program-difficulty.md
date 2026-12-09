@@ -60,6 +60,24 @@ The same Rules model scored the 652 works of the publisher-graded research set (
 - TODO(R2): the bench prints, for a set, how many files carry no tempo and what the scorer assumed for them, and marks doubles.
 - TODO(R3): the outlier kinds above as features tried in the fit of section 4.4: repetition, the hand's cost of stretches and fast changes of position, the independence of voices.
 
+### 2.2 Reading the old books: by machine or by hand
+
+Slice 2.1 put the first ten numbers of Beyer Op. 101 (the pupil's part, Edition Peters) and of Czerny Op. 599 (Schirmer) through both ways, 638 bars as played. The twenty pieces are in `content/pieces/` as drafts (`beyer-op101-01` ... `czerny-op599-10`; Beyer Nos. 1 and 2 are a theme with variations and run past the 64-bar limit, so each has a `-part2`). The book and number are in `generator.params`.
+
+| | Typed by an agent from the scan | Read by Audiveris 5.11, then the game's importer |
+|---|---|---|
+| Where it runs | the cloud | the maintainer's PC (Audiveris cannot be fetched into the cloud) |
+| Time | 16 minutes for all twenty, about 50 seconds a piece | about 45 seconds a page, 8 minutes for ten pages, then correction |
+| Taken whole | all 20 | 16 of 24 parts; 8 refused: a meter change inside a part (the variations in another meter, once a false one) and a bar longer than its meter (a misread note value) |
+| Bars right untouched | about 594 of 638 (93 %) | about 272 of 424 printed bars (64 %); Czerny 58 %, Beyer 68 % |
+| Faults | 42 wrong pitches in about 30 bars (notes on ledger lines, chord notes), a repeat typed twice (16 bars), 4 wrong fingers | of 152 wrong bars: 52 a wrong pitch with a wrong value, 46 only note values (halves and wholes read as quarters or eighths, the bar padded with rests), 38 notes missing or extra (a whole note read as a whole-bar rest, a dotted note as a two-note chord), 15 a staff lost, 1 an octave; parts cut in the wrong place; no fingering read |
+| Correcting | a second agent read every bar against the scan | an agent corrected the 12 pieces the importer took in about 4 minutes (20 seconds a piece, fingering left out) to 326 of 326 bars right |
+
+- **Decision (technical, ours): the books of 2.2 are typed by agents.** Correcting a machine reading is quick per bar, but the machine way needs the maintainer's PC for every page, refuses a third of the parts outright (those are typed anyway), reads no fingering, and the PDF run has the bug below. Typing runs in the cloud with no one's machine and keeps the printed fingering.
+- **One read is not enough either way.** A second read caught most of the typist's wrong bars, but it also moved two right bars and missed two wrong ones (each played twice); all of them showed up where the two ways disagreed and were settled by eye on the scan. So 2.2 types each piece once, has a second agent check and correct it bar by bar, compares the two charts, and looks at the scan only where they differ. Cost measured here: about 15 thousand tokens a piece to type and 13 thousand to check (Sonnet, medium effort), so roughly 12 million for the 430 pieces of 2.2.
+- What the game cannot hold yet decides the shape of the corpus: a variation in another meter is left out (Beyer No. 1 Var. 3 and 8, No. 2 Var. 3, 4, 5 and 8); a printed finger the level's hand position refuses is dropped (Czerny Nos. 3, 6, 8: 27 fingers). TODO(R2): in 2.2 each such variation becomes a piece of its own, numbered after its theme.
+- Machine reading becomes worth a second trial when the importer keeps a bar it cannot take as a bar to fill (as the piece maker's import already does) instead of refusing the whole part, and the PDF bug of [ft_Y_04](../features/ft_Y_04-piece-import.md) is worked around.
+
 
 ## 3. Research
 
@@ -97,7 +115,7 @@ What it adds up to: every published scale is coarse (three to eleven steps), sit
 | A large set of public-domain scores from a score-sharing site (PDMX) | about 250,000 | none that is trusted | stated free to use, one file in eight flagged as doubtful | not needed yet |
 | A large set of folk songs (Essen) | 8,473 | none | unclear, permission given to one project only | not used |
 
-- The old books exist as scans. Printed-score reading is built ([ft_Y_04](../features/ft_Y_04-piece-import.md)); how well it reads these engravings is unmeasured. Engraved files by volunteers exist for parts of some books under mixed licences and are checked one by one.
+- The old books exist as scans. Printed-score reading is built ([ft_Y_04](../features/ft_Y_04-piece-import.md)); on these engravings it read about two bars in three right (section 2.2), so the books are typed. Engraved files by volunteers exist for parts of some books under mixed licences and are checked one by one.
 - A book's order is a teacher's judgement of what comes next, which mixes what is new with how hard it is, and books differ in school and century. That is why several books are used, each only against itself, and why the fit is tested on a book it never saw.
 - The lists of an exam board are its own; a single piece's grade is a fact and may be looked up, a copied list may not be committed.
 
@@ -335,7 +353,7 @@ Each slice is one thread and one pull request and leaves the game working. Model
 |---|---|---|---|
 | 0 Ground | 0.1 the property tests of 5.1 on today's estimator; 0.2 the bench: the measurement of section 2 as a tool with manifests, the private collection as its first, and the outlier report of 5.4; 0.3 how the hands move as features, replacing the hands-together share; 0.4 the first anchors: a dozen in the Beginner grade from pieces the game holds, a dozen above it by lookup, each with its sources | a scorer that cannot run backwards, its number, and fixed points to hold it to | none |
 | 1 Demand | 1.1 the ladders' feature file and content contract; 1.2 the concepts of 4.6 as finding rules, and `profileOf`, with three ladders: reading notes, note values and rests, steps and leaps; 1.3 the ladder sheets; 1.4 `stretch` for the XP work; 1.5 the student's level on a ladder (core_22.AC14, reading first) and the gap rule that reads it (ft_0_10.AC12) | levels that are true by construction; the bonus for playing above one's level | none; the first sheet of 1.3 is shown to the maintainer (section 7) |
-| 2 Books | 2.1 a trial of twenty pieces from two books through the score reader, checked against the scans by a tester; 2.2 the four books of 3.2 as a corpus in content with their order; 2.3 the fit, the choice of joining, the acceptance report; 2.4 the scale's cut-offs set on the anchors of 5.4, with the d138 anchors as a test | fitted weights with a held-out number, or a report saying why not | 2.1 decides whether the books are read by machine or typed by agents |
+| 2 Books | 2.1 a trial of twenty pieces from two books through the score reader, checked against the scans by a tester (built, section 2.2); 2.2 the four books of 3.2 as a corpus in content with their order; 2.3 the fit, the choice of joining, the acceptance report; 2.4 the scale's cut-offs set on the anchors of 5.4, with the d138 anchors as a test | fitted weights with a held-out number, or a report saying why not | 2.1 done: the books are typed by agents and checked by a second (section 2.2) |
 | 3 Bank | 3.1 found phrases with profiles from the corpus and the game's pieces, the bank tool and its report, and the first templates (rhythm cells, figures, the question-and-answer form) read from them by reflection, with the share matched; 3.2 instantiation: requirements, the two-pass sampler and the checks; 3.3 sample sheets and the by-ear board; 3.4 an instance made again with one argument changed, as the first change rule | every level of three ladders filled from one repository of templates; a character can ask at any of them | the by-ear board of 4.6 |
 | 4 Loop | 4.1 simulated students on the loop; 4.2 served-phrase logging and the share-right report; 4.3 the log check of 5.2 on the student's exports; 4.4 more ladders, each a package | the grades checked against play | weeks of play |
 

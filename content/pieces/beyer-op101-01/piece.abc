@@ -1,0 +1,29 @@
+X:1
+T:Beyer, Op. 101 No. 1
+M:4/4
+L:1/4
+Q:1/4=80
+K:C
+V:RH clef=treble
+V:RH
+% Theme
+!1!c4 | !2!d4 | !3!e4 | !2!d4 |
+!4!f4 | !3!e4 | !2!d4 | !1!c4 |
+% Var. 1
+!1!c2 !1!c2 | !2!d2 !2!d2 | !3!e2 !3!e2 | !2!d2 !2!d2 |
+!4!f2 !4!f2 | e2 e2 | d2 d2 | c4 |
+% Var. 2
+!1!c3 !1!c | d3 d | e3 e | d3 d |
+f3 d | e3 c | !2!d2 !3!e !2!d | !1!c4 |
+% Var. 4
+!1!c !1!c !3!e2 | !2!d !2!d !4!f2 | e e c2 | d4 |
+!4!f f d2 | e e c2 | d2 e d | c4 |
+% Var. 5
+!1!c !1!c2 !3!e | !2!d !2!d2 !4!f | e e2 c | d4 |
+!4!f f2 d | e e2 c | d d e d | c4 |
+% Var. 6
+!1!c !2!d !3!e2 | d e f2 | e d c2 | d4 |
+!2!d e f2 | e d c2 | d2 e d | c4 |
+% Var. 7
+z !1!c !2!d !3!e | z !2!d !3!e !4!f | z e d c | d4 |
+z !4!f e d | z e d c | z d e d | c4 |]

@@ -1,0 +1,20 @@
+X:1
+T:Beyer, Op. 101 No. 1 (part 2)
+M:4/4
+L:1/4
+Q:1/4=80
+K:C
+V:RH clef=treble
+V:RH
+% Var. 9
+!1!c !1!c !1!c !5!g | !2!d !2!d !2!d !5!g | e e e c | d d d2 |
+!4!f !2!d d !5!g | !3!e c c e | d !4!f e d | c e c2 |
+% Var. 10
+!1!c !3!e z !1!c | !2!d !4!f z !2!d | !3!e !5!g z !1!c | d4 |
+!4!f d z d | e c z c | d d d g | c e c2 |
+% Var. 11
+!1!c d e !3!e | d e f !4!f | e d c !1!c | !2!d4 |
+!2!d e f f | e d c c | d d e d | c !5!g c2 |
+% Var. 12
+!1!c !2!d !3!e !1!c | !2!d !3!e !4!f !2!d | !3!e !1!c !5!g !3!e | !2!d4 |
+!4!f !3!e !2!d !4!f | !3!e !2!d !1!c !3!e | !2!d !5!g !2!d !3!e | !1!c !3!e !1!c2 |]
