@@ -1,0 +1,28 @@
+# Code scanning, weekly and by hand. It replaces GitHub's "default setup", which ran three analysis jobs (JavaScript/
+# TypeScript, Python, Actions) on every push to a pull request and on every push to main: about 7 runner minutes each, as
+# much as CI itself. The code is checked on every pull request by typecheck, lint and the static analysis in CI, so a
+# weekly scan of main is enough. Python is three helper scripts and is left out.
+name: CodeQL
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 4 * * 1'
+
+permissions:
+  contents: read
+  security-events: write
+
+jobs:
+  analyze:
+    name: Analyze (javascript-typescript)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: github/codeql-action/init@v3
+        with:
+          languages: javascript-typescript
+      - uses: github/codeql-action/analyze@v3
+        with:
+          category: /language:javascript-typescript
