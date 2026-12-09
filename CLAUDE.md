@@ -83,4 +83,4 @@ Load the fitting skill in `.claude/skills/` first: `write-ui-text` (player text)
 
 ## Definition of done (any task)
 
-The feature's criteria are met, tests and checks pass, touched docs are updated, and a note says what was done and what was not verified.
+The feature's criteria are met, tests and checks pass, touched docs are updated, and a note says what was done and what was not verified. **Reports state progress against the whole feature (d357):** 2 to 4 short bullets with rough doneness ("about 5% to 10%, 8 of around 112 slices"), what is next and the big chunks left; never the full roadmap, never "all good" for a part.

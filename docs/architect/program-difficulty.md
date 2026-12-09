@@ -37,6 +37,30 @@ The Rules model of core_08 (`difficultyOf`, the weights as they are) scored the 
 - The bench prints this table, every feature's own column and the outliers again: `npx tsx tools/analysis/bench-cli.ts --mikrokosmos <folder>` on the set's folder in `private/` (core_08 rule 16). Its numbers differ from the first run's by a hundredth or two (ties now count half). Its first outliers are pieces of the last books that change meter often: the structure part, not a fault of reading.
 - The hands-together share is replaced by how the hands move (section 4.4, core_08 rule 2), weighted by the order of 4.4 and not fitted. On the same set the score's pairwise accuracy rises to 0.72 in book 1 (counting notes 0.67), 0.82 in books 1 and 2, 0.87 over all six books. In book 1 the parallel share runs backwards as the old one did (0.26: unison is where that method starts, so it is weighted least); over a held note, contrary and two rhythms each run forwards (0.72, 0.68, 0.71). The weights stay `AX-3 provisional` until the fit of phase 2.
 
+### 2.1 Above the Beginner grade
+
+The same Rules model scored the 652 works of the publisher-graded research set (nine levels; core_08 rules 13 and 15), on the maintainer's machine, where its files stay. Every file was read. A work of several movements counts by its hardest.
+
+| Works | Today's score: rank correlation, pairs right | Notes counted |
+|---|---|---|
+| all nine levels (652) | 0.73, 0.81 | 0.74, 0.82 |
+| levels 1 to 3 (109) | 0.51, 0.76 | 0.49, 0.76 |
+
+| Publisher's level | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 |
+|---|---|---|---|---|---|---|---|---|---|
+| Works | 15 | 42 | 52 | 94 | 129 | 147 | 99 | 45 | 29 |
+| Points, mean | 25 | 34 | 41 | 48 | 54 | 63 | 71 | 76 | 84 |
+| Points, spread (one deviation) | 7 | 11 | 10 | 12 | 12 | 14 | 13 | 14 | 13 |
+
+- Here too the score orders the set as well as counting notes and no better. The means rise level by level without a break, so the scale's shape holds; a single work lands a deviation of 10 to 14 points from its level's mean, more than half a grade, and 56 in 100 land in the right grade. The fitted `tail` is 54.6 against today's 55: nothing to change.
+- A plain learned model on the prior's features (rule 12), with whole composers held out, is within one level for 83 works in 100 and exact for 37, close to what the neural models of 3.1 report on this set (their splits differ, so the two are not the same test). The features hold more than the hand-set weights use, as in section 2. That model is private and stays so.
+- The outliers fall into kinds that name the missing features. Scored far too hard: slow music in broken chords that repeat one figure, in keys of many flats or sharps, and long sets of variations (Bach's Prelude in C major BWV 846, level 2, lands at 62 points; Debussy's Rêverie, Clair de lune and first Arabesque and Ravel's Pavane, levels 4 to 6, at 78 to 96). Scored far too easy: fast music that looks plain on the page, wide broken chords across the keyboard, and fugues (Chopin's Prelude op. 28 no. 24 and Etude op. 10 no. 1, level 9, land at 38 and 62; his Waltz op. 64 no. 1, level 6, at 40). So: how much a passage repeats, the hand's cost of a stretch and a fast change of position (ft_1_30), and the independence of voices are the features to add, and the tempo a file carries must be checked before speed is trusted.
+- Limits: one publisher's levels; scores engraved by many hands; the set holds one work twice; nothing below the top of the Beginner grade.
+
+- TODO(R2): the bench prints, for a set, how many files carry no tempo and what the scorer assumed for them, and marks doubles.
+- TODO(R3): the outlier kinds above as features tried in the fit of section 4.4: repetition, the hand's cost of stretches and fast changes of position, the independence of voices.
+
+
 ## 3. Research
 
 Read at the source unless marked `unread` (section 3.7). Links are in section 8.
@@ -241,7 +265,7 @@ The checks, each with what it can and cannot show. Only those of 5.3 need a trai
 
 | Check | What it shows |
 |---|---|
-| Properties of the load: adding an accidental, a leap, a second moving hand, a faster tempo or a shorter note value never lowers it; moving a passage to another octave or key inside the range changes only the reading part; a passage's parts add up | the scorer cannot run backwards (section 2 found one feature that does) |
+| Properties of the load: adding an accidental, a leap, a second moving hand, a faster tempo or a shorter note value never lowers it (a shorter value that brings the hands into one rhythm may: that is easier); moving a passage to another octave or key inside the range changes only the reading part; a passage's parts add up | the scorer cannot run backwards (section 2 found one feature that does) |
 | Made ladders: a row of tiny passages, each with one thing more, scores strictly upwards in demand and never downwards in load | the rules find what they claim |
 | Ladder files: each level's rule fires on its example and on none below | a level means what its line says |
 | The bank's report: every level has enough phrases, each inside its band, none a copy | the levels are filled the same way everywhere |
@@ -253,7 +277,7 @@ The checks, each with what it can and cannot show. Only those of 5.3 need a trai
 |---|---|---|
 | Each old book left out in turn: pairwise accuracy of the load against its page order, beside counting notes | the scorer agrees with teachers it was not fitted on | a book's order mixes new things with difficulty; old schools differ from today's |
 | The private graded collection, never fitted | no drift from the first measurement | one composer |
-| The publisher-graded research set (core_08 rules 13 and 15), private, once its files are in `private/` | above the Beginner grade the points rise with the publisher's nine levels; its outliers; a shortlist for the anchors of 5.4 | research licence: a check and a fit of the scale above Beginner, its files and models never committed; nothing below the top of Beginner |
+| The publisher-graded research set (core_08 rules 13 and 15), private; first run in section 2.1 | above the Beginner grade the points rise with the publisher's nine levels; its outliers; a shortlist for the anchors of 5.4 | research licence: a check and a fit of the scale above Beginner, its files and models never committed; nothing below the top of Beginner |
 | Titles the game holds that an exam board grades, looked up one by one | the points rise with the grade | coarse; a handful of pieces |
 | The student's log: do demand above the level and load predict which bars are missed at first try, better than the bar's note count | the grades mean something for this student | one player; shown with its margin, never used to change weights by itself |
 | Served phrases: predicted against measured share right, per level | the bands are placed right | needs weeks of play |
