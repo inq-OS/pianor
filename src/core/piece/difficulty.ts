@@ -132,7 +132,7 @@ export const DIFFICULTY_WEIGHTS = {
     shifts: 1.5,
     accidentals: 0.75,
     chordNotes: 0.5,
-    /** AX-3 provisional, in the order of 4.4 until the books are fitted (phase 2): parallel, over a held note, contrary, two rhythms. */
+    /** AX-3 provisional, in the order of core_08 rule 2 until the books are fitted (phase 2): parallel, over a held note, contrary, two rhythms. */
     handsParallel: 0.5,
     handsOverHeld: 1.5,
     handsContrary: 2,

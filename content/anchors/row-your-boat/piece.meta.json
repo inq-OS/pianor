@@ -1,0 +1,39 @@
+{
+  "id": "row-your-boat",
+  "title": "Row, Row, Row Your Boat",
+  "titles": {
+    "et": "Sõua, sõua paati"
+  },
+  "level": 1,
+  "status": "approved",
+  "hands": [
+    "RH"
+  ],
+  "phrases": [
+    {
+      "name": "Row your boat",
+      "bars": [
+        1,
+        3
+      ]
+    },
+    {
+      "name": "Life is but a dream",
+      "bars": [
+        4,
+        5
+      ]
+    }
+  ],
+  "styles": [
+    "folk"
+  ],
+  "tags": [
+    "fisherman"
+  ],
+  "source": "American round (words 1852, tune 1881), public domain; its first and last lines",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}
