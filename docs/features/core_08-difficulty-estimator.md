@@ -46,6 +46,7 @@ Slice A (built):
 - **core_08.AC12** A graded set (our manifest, or CIPI's index) is scored item by item, a work by its hardest movement; its labels map onto the points from 10 to 98; the fitted `tail` recovers the one a synthetic set was made with; the report gives the suggestion, its error, the share in the right grade, the rank correlation and the items scored too low, and nothing is written.
 - **core_08.AC13** `measuredDifficulty` gives each bar its share of notes right first time over its latest plays and its gap from the piece's mean, falls back to the prior for a bar with too few plays and for a piece with fewer than two bars measured, and names at most three hardest bars for the player, in bar order.
 - **core_08.AC14** The calibration tool turns a practice log into one sample per measured bar, its features centred on its piece, lists pieces it cannot find, refuses a fit on too few bars or an export without the practice log, finds the weight that made a synthetic set, and keeps the summed bar score unchanged.
+- **core_08.AC15** The prior's properties of program-difficulty section 5.1 are held by property tests; a property today's estimator breaks is a known failing test until its feature is replaced.
 
 ## References
 
@@ -60,7 +61,8 @@ What the published work measures, for the calibration of slice B; the features o
 ## TODO
 
 - The plan for what follows is [program-difficulty.md](../architect/program-difficulty.md): a passage's profile of demand (by the concept ladders, d355) and load (this estimator, fitted), the fit to the page order of old teaching books, and the checks that confirm a grade. Its section 2 measured today's weights once against a composer's own order: as good as counting notes over a whole method, and below counting notes in its first book.
-- TODO(R2): property tests of the prior (program-difficulty section 5.1): a thing added never lowers a score; a move to another octave or key changes only the reading part.
+- TODO(R2): `rhythm` counts the distinct lengths in a bar, so splitting the only note of its length lowers the bar's score (known failing property test, core_08.AC15); count the notes' own lengths or their variety against the beat instead.
+- TODO(R2): `range` counts semitones, so an accidental that pulls the highest or lowest note inward lowers the piece's score (known failing property test, core_08.AC15); count the span in diatonic steps, as the leaps are.
 - TODO(R2): the measurement as a tool (program-difficulty section 2): pairwise accuracy and rank correlation of the score, of each feature and of the note count against a book's order.
 - TODO(R2): anchor pieces (program-difficulty section 5.4, the maintainer's rule): at every tenth point and every Beginner step a few public-domain pieces with an outside grade and its sources; in the Beginner grade an anchor outside its band fails a test, above it the count inside is held by a ratchet; every labelled piece far from its label is printed as an outlier with the dimension that differs.
 - TODO(R2): `handsTogether` runs backwards in a method that starts in unison (program-difficulty section 2); replace it by how the hands move (unison or parallel, contrary, by turns, over a held note, two rhythms) before any refit.
