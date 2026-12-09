@@ -3,8 +3,8 @@ id: "core_22"
 title: "Concept ladders: small levels per musical concept, one ladder for every pillar"
 scope: "Pure core and content: one ladder file per concept (reading notes, note values and rests, steps and leaps, keys, chords, hands, ...), each level adding one new thing with its sources and a contested mark where the sources disagree; the checks a schema cannot make; what a level allows; the finding rules that give the level a passage needs, the profile of a passage and where it stretches a student; a printed sheet per ladder for a teacher to read; the level-rise rule from what was played"
 effort: "large"
-status: "slice 1.1 built: the content contract, its checks, what a reading level allows, and the reading ladder drafted from books (48 levels); the finding rules and the profile (1.2), the ladder sheets (1.3), the stretch (1.4) and the level-rise rule are planned"
-completeness: 10
+status: "slices 1.1 and 1.2a built: the content contract and its checks, three ladders drafted from books (reading notes, 54 levels; note values and rests, 17; steps and leaps, 15), the finding rules and the demand of a passage on each ladder; the profile with the load (1.2b), the ladder sheets (1.3), the stretch (1.4) and the level-rise rule are planned"
+completeness: 25
 depends_on: ["core_08", "core_14", "ft_0_17"]
 ---
 # core_22: Concept ladders
@@ -18,9 +18,14 @@ Each musical concept is a ladder of small levels shared by every pillar ([d355](
 3. **The checks a schema cannot make** (`ladderProblems`): at least one level, numbered 1, 2, 3 ... with no gap, each adds something no lower level holds, every source it names is listed, no source listed twice. Every ladder in `content/` holds them, in a unit test.
 4. **Where a ladder's order comes from** (program-difficulty section 4.3): drafted from printed teaching, each level naming its sources. Where the sources differ the draft picks one order and marks the level `contested` with the other in words; the sheet prints both. A ladder is `drafted` until a teacher has read its sheet, then `read`.
 5. **What a level allows** is everything of its ladder up to and including it (`readingAllowed` for reading: the notes met on each staff and whether both staves are read). Level 0 allows nothing; past the top, everything the ladder holds.
-6. **The reading ladder first** (`content/ladders/reading.json`, 48 levels, drafted): the white keys around middle C on the treble staff, then the bass staff down to C3, both staves at once, the black keys from C3 to C5 (the note trainer's third step), then the rest of each staff and the notes beyond it out to the keyboard's ends (C2 to C7), and their black keys. At its top it holds every key of the keyboard. It replaces the note trainer's four steps once the trainer reads it ([ft_0_17](ft_0_17-note-trainer.md)).
+6. **The reading ladder first** (`content/ladders/reading.json`, 54 levels, drafted): the white keys around middle C on the treble staff, then the bass staff down to C3, both staves at once, the black keys from C3 to C5 (the note trainer's third step), the notes each staff writes across middle C, then the rest of each staff and the notes beyond it out to the keyboard's ends (C2 to C7), and their black keys. At its top it holds every key of the keyboard. It replaces the note trainer's four steps once the trainer reads it ([ft_0_17](ft_0_17-note-trainer.md)).
 7. **Nothing locks** (d355, d113): a level is where the game starts and what a character asks, never a gate.
-8. **Imports run one way:** `src/core/concepts` imports neither the difficulty estimator nor the templates, which build on it; the rest of core reaches it only through its door. The lint holds it.
+8. **The other two ladders of phase 1:** note values and rests (`values.json`, 17 levels: quarter, half and whole notes, their rests, the dotted half, the eighth, the tie, the dotted quarter, syncopation, the sixteenth, the dotted eighth, the triplet, the dotted rests), and steps and leaps (`intervals.json`, 15 levels: the same note again, a step, a skip, then each wider interval to two octaves). Both are drafted from the books and the starter level table, with their contested places marked.
+9. **Finding rules** (`demandOf`, `findThings` in `src/core/concepts/find.ts`): a passage's things are named by the same keys as a level's rule, so a level means exactly what its rule says. The demand on a ladder is the highest level whose new thing the passage holds, with the thing and the first bar that set it; 0 when it holds nothing of that ladder. A thing no level holds is reported as beyond the ladder, never given a level. Only the play tracks count.
+   - **Reading:** each note and grace note as spelled on the staff its track is written on; both staves once notes stand on a treble and a bass staff.
+   - **Values:** each written length of a note and of a rest; a rest of a whole bar is a whole rest in any meter; a note or rest inside a tuplet is a triplet (three in the time of two) or a named tuplet, never an odd length; a tie; syncopation, a note that starts off the pulse (`pulseTicks`, from the end of a pick-up bar) and sounds, with its ties, past the next pulse.
+   - **Intervals:** the distance on the staff from one note to the next in each hand, in the bar it lands in; a chord is no step and the line starts afresh after it, as core_08 counts leaps; a tied-on note is no new note; wider than two octaves is reported.
+10. **Imports run one way:** `src/core/concepts` imports neither the difficulty estimator nor the templates, which build on it; the rest of core reaches it only through its door. The lint holds it.
 
 AX-0: a level is true by construction, so a reward for reading above one's level pays for real reading. AX-3 provisional: every ladder's order until a teacher has read its sheet, and the size of each step.
 
@@ -29,10 +34,15 @@ AX-0: a level is true by construction, so a reward for reading above one's level
 - **core_22.AC1** A ladder file is read by a zod schema with a `schemaVersion`; a rule of another kind than its ladder, or a note that is not spelled, is refused; `ladderProblems` finds a gap in the numbering, a level that adds nothing new and an unknown source; every file in `content/ladders/` reads with no problem, in a unit test.
 - **core_22.AC2** `readingAllowed` gathers the notes of every level up to the one asked, by staff, and whether both staves are read; the shipped reading ladder starts with the white keys from C4 to G4 on the treble staff and at its top holds every key from C2 to C7.
 - **core_22.AC3** The lint keeps `src/core/concepts` free of the difficulty estimator and the templates, and the rest of core reaches it only through `index.ts`.
+- **core_22.AC4** `demandOf` gives each ladder the highest level whose new thing a passage holds, with its thing and bar, 0 for a ladder it holds nothing of, and reports a thing no level holds; every shipped piece gets a demand, and every note it reads (bar double sharps and flats, E sharp, B sharp, C flat and F flat) is on the reading ladder.
+- **core_22.AC5** The reading finder reads each note on the staff of its track, a note spelled another way as another thing, and both staves when both hands play.
+- **core_22.AC6** The values finder finds note and rest lengths, a whole bar's rest in any meter as a whole rest, a tie, syncopation (and a dotted quarter and eighth as none), and a triplet as one thing.
+- **core_22.AC7** The intervals finder counts the distance on the staff from note to note per hand, never through a chord or across the hands, in the bar the step lands in.
+- **core_22.AC8** Each level of every shipped ladder, made into a tiny passage from its own rule, has a demand of exactly that level on its ladder and nothing beyond it.
 
 ## TODO
 
-- TODO(R2): slice 1.2, the finding rules and `profileOf` (program-difficulty section 4.2) with three ladders: reading notes, note values and rests, steps and leaps; a check that each level's rule fires on its example and on no example of a lower level (program-difficulty section 5.1).
+- TODO(R2): slice 1.2b, `profileOf(chart, ladders, ranges?)` in a new src/core/difficulty folder (program-difficulty sections 4.2 and 4.9): the demand beside core_08's load, for a passage of bar ranges, and the demand in `piece:lint` and the piece preview's difficulty panel.
 - TODO(R2): slice 1.3, a printed sheet per ladder (every level, what it adds, one example phrase on the staff, its sources, its contested marks); the reading ladder's sheet goes to the maintainer first (program-difficulty section 7).
 - TODO(R2): slice 1.4, `stretch(demand, levels)`: where a passage is above a student's levels, for the gap bonus of ft_0_10.
 - TODO(R3): the level-rise rule of pillars.md section 5.2 rule 3 and the student's level per ladder in the knowledge document (core_14); the note trainer reads the reading ladder in place of its steps.

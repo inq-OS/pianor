@@ -1,4 +1,5 @@
 import { chartSchema, type Chart } from '../../src/core/chart';
+import { compilePiece } from '../../src/core/piece/compile';
 
 /** Test chart builder: 4/4, 120 bpm, a right-hand and a left-hand play track plus an accompaniment track. */
 type Json = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -42,4 +43,18 @@ export function chartWith(notes: { tick: number; dur: number; midi: number; trac
     bars: Array.from({ length: barCount }, (_, i) => ({ index: i, startTick: i * barTicks, endTick: (i + 1) * barTicks })),
     phrases: [], range: { low: Math.min(...midis), high: Math.max(...midis) }, ...extra,
   });
+}
+
+/**
+ * A chart compiled from ABC, for tests that read like music: `body` is the tune after the header (with `V:RH` and `V:LH`
+ * lines for two hands). Throws with the compiler's messages when the ABC does not compile.
+ */
+export function chartFromAbc(body: string, options: { meter?: string; length?: string; key?: string; hands?: ('RH' | 'LH')[] } = {}): Chart {
+  const hands = options.hands ?? (body.includes('V:LH') ? (body.includes('V:RH') ? ['RH', 'LH'] : ['LH']) : ['RH']);
+  const voices = body.includes('V:') ? hands.map((hand) => `V:${hand} clef=${hand === 'RH' ? 'treble' : 'bass'}\n`).join('') : '';
+  const abc = `X:1\nT:Test\nM:${options.meter ?? '4/4'}\nL:${options.length ?? '1/4'}\nQ:1/4=80\nK:${options.key ?? 'C'}\n${voices}${body}\n`;
+  const meta = { id: 'test', title: 'Test', level: 1, status: 'draft', hands, phrases: [], source: 'test', license: 'NaN', generator: { kind: 'manual' } };
+  const compiled = compilePiece({ abc, meta: JSON.stringify(meta) });
+  if (!compiled.chart) throw new Error(compiled.diagnostics.map((d) => d.message).join('\n'));
+  return compiled.chart;
 }

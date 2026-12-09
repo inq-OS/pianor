@@ -1,0 +1,261 @@
+{
+  "schemaVersion": 1,
+  "id": "values",
+  "kind": "values",
+  "title": "Note values and rests",
+  "status": "drafted",
+  "sources": [
+    {
+      "id": "methods",
+      "name": "docs/architect/program-difficulty.md section 3.3",
+      "what": "most piano methods start from quarters, halves and wholes; methods that teach rhythm by ear start from quarters and eighths"
+    },
+    {
+      "id": "curriculum",
+      "name": "the starter level table, content/curriculum/levels.json",
+      "what": "whole, dotted half, half and quarter with rests first; eighths, dotted quarters, sixteenths and dotted eighths together at its level 5"
+    },
+    {
+      "id": "graded",
+      "name": "the graded collection of program-difficulty.md section 2, as section 3.3 reports it",
+      "what": "a dotted note in its seventh piece, syncopation in its ninth, triplets in its second book"
+    },
+    {
+      "id": "pillars",
+      "name": "docs/architect/pillars.md section 5.2",
+      "what": "note values and rests as one ladder of small levels"
+    }
+  ],
+  "levels": [
+    {
+      "level": 1,
+      "adds": "the quarter note",
+      "sources": [
+        "methods",
+        "curriculum"
+      ],
+      "rule": {
+        "kind": "values",
+        "notes": [
+          "quarter"
+        ]
+      }
+    },
+    {
+      "level": 2,
+      "adds": "the half note",
+      "sources": [
+        "methods",
+        "curriculum"
+      ],
+      "rule": {
+        "kind": "values",
+        "notes": [
+          "half"
+        ]
+      }
+    },
+    {
+      "level": 3,
+      "adds": "the whole note",
+      "sources": [
+        "methods",
+        "curriculum"
+      ],
+      "contested": "methods that teach rhythm by ear start from quarter and eighth notes and hold whole notes back; this draft follows most piano methods, which start from quarters, halves and wholes",
+      "rule": {
+        "kind": "values",
+        "notes": [
+          "whole"
+        ]
+      }
+    },
+    {
+      "level": 4,
+      "adds": "the quarter rest",
+      "sources": [
+        "curriculum"
+      ],
+      "rule": {
+        "kind": "values",
+        "rests": [
+          "quarter"
+        ]
+      }
+    },
+    {
+      "level": 5,
+      "adds": "the half rest",
+      "sources": [
+        "curriculum"
+      ],
+      "rule": {
+        "kind": "values",
+        "rests": [
+          "half"
+        ]
+      }
+    },
+    {
+      "level": 6,
+      "adds": "the dotted half note",
+      "sources": [
+        "curriculum"
+      ],
+      "rule": {
+        "kind": "values",
+        "notes": [
+          "dottedHalf"
+        ]
+      }
+    },
+    {
+      "level": 7,
+      "adds": "the whole rest: a whole bar of rest in any meter",
+      "sources": [
+        "curriculum"
+      ],
+      "rule": {
+        "kind": "values",
+        "rests": [
+          "whole"
+        ]
+      }
+    },
+    {
+      "level": 8,
+      "adds": "the eighth note",
+      "sources": [
+        "curriculum"
+      ],
+      "contested": "methods that teach rhythm by ear meet eighths with the first quarters",
+      "rule": {
+        "kind": "values",
+        "notes": [
+          "eighth"
+        ]
+      }
+    },
+    {
+      "level": 9,
+      "adds": "the tie",
+      "sources": [
+        "pillars"
+      ],
+      "rule": {
+        "kind": "values",
+        "marks": [
+          "tie"
+        ]
+      }
+    },
+    {
+      "level": 10,
+      "adds": "the dotted quarter note",
+      "sources": [
+        "curriculum"
+      ],
+      "contested": "the graded collection meets a dotted note in its seventh piece",
+      "rule": {
+        "kind": "values",
+        "notes": [
+          "dottedQuarter"
+        ]
+      }
+    },
+    {
+      "level": 11,
+      "adds": "the eighth rest",
+      "sources": [
+        "curriculum"
+      ],
+      "rule": {
+        "kind": "values",
+        "rests": [
+          "eighth"
+        ]
+      }
+    },
+    {
+      "level": 12,
+      "adds": "syncopation: a note that starts off the beat and sounds past the next beat",
+      "sources": [
+        "graded"
+      ],
+      "contested": "the graded collection meets syncopation in its ninth piece; another exam board waits until its fifth grade",
+      "rule": {
+        "kind": "values",
+        "marks": [
+          "syncopation"
+        ]
+      }
+    },
+    {
+      "level": 13,
+      "adds": "the sixteenth note",
+      "sources": [
+        "curriculum"
+      ],
+      "rule": {
+        "kind": "values",
+        "notes": [
+          "sixteenth"
+        ]
+      }
+    },
+    {
+      "level": 14,
+      "adds": "the dotted eighth note",
+      "sources": [
+        "curriculum"
+      ],
+      "rule": {
+        "kind": "values",
+        "notes": [
+          "dottedEighth"
+        ]
+      }
+    },
+    {
+      "level": 15,
+      "adds": "the triplet: three notes in the time of two",
+      "sources": [
+        "graded"
+      ],
+      "rule": {
+        "kind": "values",
+        "marks": [
+          "triplet"
+        ]
+      }
+    },
+    {
+      "level": 16,
+      "adds": "the sixteenth rest",
+      "sources": [
+        "curriculum"
+      ],
+      "rule": {
+        "kind": "values",
+        "rests": [
+          "sixteenth"
+        ]
+      }
+    },
+    {
+      "level": 17,
+      "adds": "the dotted rests",
+      "sources": [
+        "curriculum"
+      ],
+      "rule": {
+        "kind": "values",
+        "rests": [
+          "dottedQuarter",
+          "dottedHalf",
+          "dottedEighth"
+        ]
+      }
+    }
+  ]
+}
