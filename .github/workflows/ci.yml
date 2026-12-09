@@ -8,15 +8,14 @@ name: CI
 #   - label `ci:visual` on a pull request: also the screenshot tests alone (the visual area)
 #   Adding a label and editing the description are handled by pr-events.yml, so this workflow never makes a run whose
 #   check job is skipped: on the pull request, "CI / check" is always the result of the last push.
-#   - daily: the check job on main (no push to main runs CI: the pull request was checked)
-#   - weekly (Monday) and a manual run: everything, every area
+#   - weekly (Monday) and a manual run: everything, every area (no push to main runs CI: the pull request was checked,
+#     and the weekly run checks main; a daily run only repeated the pull request's result and cost minutes)
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
   workflow_dispatch:
   schedule:
     - cron: '0 3 * * 1' # the weekly full run
-    - cron: '0 3 * * 0,2-6' # the daily check of main
 
 # A new push to the same pull request replaces the run in progress. The event and the schedule are in the group, so the
 # daily and weekly runs do not cancel each other.
@@ -42,6 +41,7 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 24
+          cache: npm
       - name: Did code change? (a docs-only pull request skips the code steps)
         env:
           PR_BASE: ${{ github.base_ref }}
@@ -98,6 +98,7 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 24
+          cache: npm
       - name: Did code change? (a docs-only pull request skips the painting)
         env:
           PR_BASE: ${{ github.base_ref }}
