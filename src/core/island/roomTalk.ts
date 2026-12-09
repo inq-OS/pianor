@@ -79,7 +79,7 @@ export function roomTalk(input: RoomTalkInput): RoomTalk {
 function helperLines(helper: RoomTalkInput['helper'], remindedToday: boolean): KiurLine[] {
   if (!helper) return [];
   const where = `kiur.headsUp.helper.${helper.scene}`;
-  return [...(remindedToday ? [] : [{ line: 'kiur.remind.helper' as const, piece: helper.piece, params: {} }]), { line: where as KiurLine['line'], params: {} }];
+  return [...(remindedToday ? [] : [{ line: 'kiur.remind.helper', piece: helper.piece, params: {} }]), { line: where as KiurLine['line'], params: {} }];
 }
 
 /**
