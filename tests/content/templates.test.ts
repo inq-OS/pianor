@@ -14,7 +14,7 @@ const files = readdirSync(folder).filter((name) => name.endsWith('.json')).map((
 const { levels } = loadLevelsFile(join(root, 'content/curriculum/levels.json'));
 const charts = new Map<string, NonNullable<ReturnType<typeof checkPieceFolder>['compiled']>['chart']>();
 const chartOf = (piece: string) => {
-  if (!charts.has(piece)) charts.set(piece, checkPieceFolder(join(root, 'content/pieces'), piece, levels).compiled!.chart!);
+  if (!charts.has(piece)) charts.set(piece, checkPieceFolder(join(root, 'content/pieces'), piece, levels).compiled!.chart);
   return charts.get(piece)!;
 };
 /** The names a piece holds at a bar as written: a cell and a figure; a form at a question's first bar; a cadence at a phrase's last. */
