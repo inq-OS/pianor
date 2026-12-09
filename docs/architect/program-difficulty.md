@@ -329,7 +329,7 @@ First: phase 0, then 1.1 to 1.4. Phase 0 is days and changes no screen; phase 1 
 Each is `AX-3 provisional` until the maintainer or a check says otherwise.
 
 1. **Who confirms a grade** (d138, d262): the checks of section 5 confirm it, never a person reading the music. The maintainer's part is the pick board, by ear: a draft that sounds ugly or broken is refused there, and the pick says nothing about difficulty. A teacher may overrule any grade by writing it. Until the weights have passed the checks, a proposal stays marked `proposed`.
-2. **A teacher's reading:** the first ladder sheet (reading notes) goes to the maintainer when slice 1.3 has made it, and the maintainer then decides whether a teacher is asked to read the sheets. TODO(R2): show that sheet. Until a teacher has read a ladder it ships marked as drafted from books.
+2. **A teacher's reading:** the first ladder sheet (reading notes) goes to the maintainer when slice 1.3 has made it, and the maintainer then decides whether a teacher is asked to read the sheets (core_22.AC12, waiting on the maintainer). Until a teacher has read a ladder it ships marked as drafted from books.
 3. **Found phrases from the old books** are asked by characters when the student's own pieces hold too few at a level, after the student's own. TODO(R2): the maintainer's word before phase 3.
 4. **The books' music in the game:** the corpus is content for fitting and for phrases; a whole piece of it enters the song list only through the usual approval.
 5. **Contested orders** follow the piano methods until a teacher says otherwise (section 4.3).
