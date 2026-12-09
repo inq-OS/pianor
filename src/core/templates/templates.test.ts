@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { compilePiece } from '../piece/compile';
-import { barShapes, cellIdOf, figureIdOf, parseTemplates, reflect, templateProblems, type TemplateRepository } from './index';
+import { barShapes, cadenceIdOf, cellIdOf, figureIdOf, formIdOf, pairShapes, parseTemplates, reflect, reflectPairs, templateProblems, type TemplateRepository } from './index';
 
 const meta = (hands: string[]) => JSON.stringify({ id: 't', title: 'T', level: 7, status: 'draft', hands, phrases: [{ name: 'a', bars: [1, 1] }], source: 'test', license: 'CC0-1.0', generator: { kind: 'manual' } });
-const chartOf = (abc: string, hands = ['RH']) => {
-  const r = compilePiece({ abc: `X:1\nT:T\nM:4/4\nL:1/4\nK:C\n${abc}`, meta: meta(hands) });
+const chartOf = (abc: string, hands = ['RH'], key = 'C') => {
+  const r = compilePiece({ abc: `X:1\nT:T\nM:4/4\nL:1/4\nK:${key}\n${abc}`, meta: meta(hands) });
   if (!r.chart) throw new Error(JSON.stringify(r.diagnostics));
   return r.chart;
 };
@@ -77,5 +77,39 @@ describe('reflection (core_21.AC3)', () => {
 
   it('core_21.AC3 matches nothing in an empty repository and counts no bar of an empty piece', () => {
     expect(reflect(auClair(), { cells: [], figures: [] }).share).toEqual({ bars: 4, cells: 0, figures: 0 });
+  });
+});
+
+describe('the question-and-answer form and its cadences (core_21.AC6)', () => {
+  it('core_21.AC6 reads each pair as a form (phrase length, the opening repeated or new) and the cadence of each phrase in degrees of the scale', () => {
+    expect(pairShapes(auClair(), 'au-clair')).toEqual([
+      { question: 1, form: 'qa-2-new', cadences: [{ id: 'cad-q-3-2', bar: 2 }, { id: 'cad-a-2-1', bar: 4 }] },
+    ]);
+  });
+
+  it('core_21.AC6 keeps the form and the cadences whatever the key', () => {
+    expect(pairShapes(chartOf('G G G A | B2 A2 | G B A A | G4 |]', ['RH'], 'G'), 'g')).toEqual(pairShapes(auClair(), 'g'));
+  });
+
+  it('core_21.AC6 marks an answer that opens with the question\'s first bar as repeated', () => {
+    expect(pairShapes(chartOf('C D E F | G2 G2 | C D E F | E D C2 |]'), 't')[0]).toMatchObject({ form: 'qa-2-repeated', cadences: [{ id: 'cad-q-5-5' }, { id: 'cad-a-2-1' }] });
+  });
+
+  it('core_21.AC6 names forms and cadences by their shapes, and the repository refuses a name that is not its shape', () => {
+    expect(formIdOf(4, 'repeated')).toBe('qa-4-repeated');
+    expect(cadenceIdOf('answer', [7, 1])).toBe('cad-a-7-1');
+    const from = { pieces: 1, places: [{ piece: 'au-clair', bar: 1 }] };
+    const forms = parseTemplates({ schemaVersion: 1, kind: 'forms', templates: [{ id: 'qa-2-new', bars: 2, opening: 'new', from }, { id: 'period', bars: 4, opening: 'new', from }] });
+    expect(templateProblems(forms)).toEqual(['period: the id of this shape is qa-4-new']);
+    const cadences = parseTemplates({ schemaVersion: 1, kind: 'cadences', templates: [{ id: 'cad-q-3-2', role: 'question', degrees: [3, 2], from }] });
+    expect(templateProblems(cadences)).toEqual([]);
+    expect(() => parseTemplates({ schemaVersion: 1, kind: 'cadences', templates: [{ id: 'cad-q-3-8', role: 'question', degrees: [3, 8], from }] })).toThrow();
+  });
+
+  it('core_21.AC6 reflects the pairs of a piece on the forms and cadences of the repository, with the share matched', () => {
+    const from = { pieces: 1, places: [{ piece: 'au-clair', bar: 1 }] };
+    const r = reflectPairs(auClair(), 'au-clair', { forms: [{ id: 'qa-2-new', bars: 2, opening: 'new', from }], cadences: [{ id: 'cad-a-2-1', role: 'answer', degrees: [2, 1], from }] });
+    expect(r.pairs).toEqual([{ question: 1, form: 'qa-2-new', cadences: [null, 'cad-a-2-1'] }]);
+    expect(r.share).toEqual({ pairs: 1, forms: 1, cadences: 0.5 });
   });
 });
