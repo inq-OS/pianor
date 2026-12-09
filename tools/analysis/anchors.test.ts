@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { chartWith } from '../../tests/helpers/charts';
 import { PPQ } from '../../src/core/chart/time';
-import { anchorReport, anchorsFileSchema, checkAnchors, fileProblems, standing, type AnchorsFile } from './anchors';
+import { anchorReport, anchorsFileSchema, checkAnchors, fileProblems, standing, stepBand, type AnchorsFile } from './anchors';
 
 const URL = 'https://example.org/syllabus.pdf';
 const file = (anchors: unknown[]): AnchorsFile =>
@@ -39,6 +39,15 @@ describe('anchor pieces (core_08.AC19)', () => {
     expect(problems).toContain('lies outside the band');
     expect(problems).toContain('no scale for grader Nobody');
     expect(fileProblems(file([entry('ok', [1, 4], [own])]))).toEqual([]);
+  });
+
+  it('core_08.AC19 holds a Beginner band to its step of d138 and one step either side', () => {
+    const problems = (band: [number, number], sources: object[]) => fileProblems(file([entry('x', band, sources)])).join('\n');
+    expect(stepBand(1)).toEqual({ min: 1, max: 4 });
+    expect(stepBand(6)).toEqual({ min: 9, max: 14 });
+    expect(problems([1, 10], [own])).toContain('the band of step 1 is 1 to 4');
+    expect(problems([1, 4], [rcm([1, 4])])).toContain('needs a step of d138');
+    expect(problems([1, 4], [{ ...own, grade: 'easy' }])).toContain('is not');
   });
 
   it('core_08.AC19 scores each entry against its band, says which dimension adds most, and lists a score it cannot read', () => {

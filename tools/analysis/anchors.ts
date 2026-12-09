@@ -81,7 +81,15 @@ export function standing(anchor: Anchor, file: AnchorsFile): { counted: boolean;
   return { counted: false, why: names.length < 2 ? `one grader (${names.join('') || 'none'}): a second is needed` : `the graders disagree (${names.join(', ')})` };
 }
 
-/** Problems in the file itself: unknown graders, a source outside its band, a grader other than ours with no address. */
+/** The band an anchor of d138 step N must have: its points and one step either side (AX-3 provisional). */
+export function stepBand(step: number): { min: number; max: number } {
+  return { min: Math.max(1, 2 * step - 3), max: 2 * step + 2 };
+}
+
+/**
+ * Problems in the file itself: unknown graders, a source apart from its band, a grader other than ours with no address,
+ * a Beginner band with no step of d138 or wider or narrower than its step allows.
+ */
 export function fileProblems(file: AnchorsFile): string[] {
   const out: string[] = [];
   const ids = new Set<string>();
@@ -93,6 +101,14 @@ export function fileProblems(file: AnchorsFile): string[] {
       if (!file.scales[s.grader]) out.push(`${a.id}: no scale for grader ${s.grader}`);
       if (s.grader !== OWN && !s.url) out.push(`${a.id}: ${s.grader} has no address it was read at`);
       if (s.points[1] < a.band.min || s.points[0] > a.band.max) out.push(`${a.id}: ${s.grader} ${s.grade} lies outside the band`);
+    }
+    if (a.band.max <= BEGINNER_TOP) {
+      const own = a.sources.find((s) => s.grader === OWN);
+      const step = own ? Number(/^step (\d+)$/.exec(own.grade)?.[1]) : Number.NaN;
+      const want = stepBand(step);
+      if (!own) out.push(`${a.id}: a Beginner band needs a step of d138`);
+      else if (!(step >= 1 && step <= 10)) out.push(`${a.id}: d138 grade is not "step 1" to "step 10"`);
+      else if (a.band.min !== want.min || a.band.max !== want.max) out.push(`${a.id}: the band of step ${step} is ${want.min} to ${want.max}`);
     }
   }
   return out;

@@ -15,6 +15,9 @@ describe('the anchor pieces (core_08.AC20)', () => {
   });
 
   it('core_08.AC20 every anchor in the Beginner grade lands inside its band', () => {
+    const beginner = results.filter((r) => r.band.max <= BEGINNER_TOP);
+    expect(beginner.length).toBeGreaterThan(0);
+    expect(beginner.every((r) => r.counted)).toBe(true);
     const outside = results.filter((r) => r.counted && r.band.max <= BEGINNER_TOP && !r.inside).map((r) => `${r.id}: ${r.points} points, band ${r.band.min} to ${r.band.max}`);
     expect(outside).toEqual([]);
   });

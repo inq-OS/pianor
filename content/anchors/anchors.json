@@ -167,7 +167,7 @@
     },
     {
       "id": "drunken-sailor-chorus",
-      "title": "Hey Ho and Up She Rises",
+      "title": "What Shall We Do with the Drunken Sailor, verse",
       "piece": "content/anchors/drunken-sailor-chorus",
       "band": {
         "min": 7,
@@ -182,7 +182,7 @@
             9,
             10
           ],
-          "why": "eighth notes (step 3), two accidentals and leaps across an octave that need position shifts (step 5), one hand"
+          "why": "two accidentals, E flat and B flat (step 5), eighth notes (step 3), one hand spanning a ninth from B flat to C, so the hand must move"
         }
       ]
     },
@@ -203,7 +203,7 @@
             11,
             12
           ],
-          "why": "the left hand under the tune (step 4), a key of one flat and a dotted quarter (step 6)"
+          "why": "a key of one flat and a dotted quarter (both in the step 6 row), the left hand holding notes under the tune (step 4)"
         }
       ]
     },
