@@ -45,6 +45,13 @@ describe('a play is paid by its difficulty at the tempo played and its steadines
     expect(crawled.points).toBeLessThan(atTempo.points / 2);
   });
 
+  it('ft_0_10.AC9 a Wait-mode pass with long pauses between notes pays less than one at tempo', () => {
+    const atTempo = playMeasure(triplets, played(triplets, 90));
+    const paused = playMeasure(triplets, played(triplets, 90, (i) => i * 1500));
+    expect(paused.ratio).toBeLessThan(0.5);
+    expect(playXp(paused, 1)).toBeLessThan(playXp(atTempo, 1));
+  });
+
   it('ft_0_10.AC9 playing faster than written pays no more than the written tempo', () => {
     const fast = playMeasure(triplets, played(triplets, 180));
     expect(fast.ratio).toBe(1);

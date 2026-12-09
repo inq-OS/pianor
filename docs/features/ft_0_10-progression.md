@@ -29,7 +29,7 @@ XP and levels from results, several players, versioned saves. Levels lock and tu
 - **ft_0_10.AC6** Export then import reproduces the state.
 - **ft_0_10.AC7** Leaving a trainer after five or more items shows a summary of the session with the XP earned, the items, the first-try share and the longest run, each against the average of the player's latest sessions once there are two; the session is kept on the profile once.
 - **ft_0_10.AC8** The trainers, lessons, Kiur's questions and the test pay their XP through a buffer: a fraction of an XP waits there, saved with the profile, and whole XP moves on to the player; nothing in it is lost or taken away ([d356](../decisions/game.md#d356)).
-- **ft_0_10.AC9** A finished practice pass pays the player XP by the difficulty of the piece at the tempo played (never above the written tempo), times the pass's grade and the steadiness of the beat, less for the same piece played many times a day, through the buffer: four bars of C in quarters at an uneven beat pay at most 2, two clean bars of eighth triplets in 3/4 at 90 bpm about 10 (d356).
+- **ft_0_10.AC9** A finished practice pass pays the player XP by the difficulty of the piece at the tempo played (never above the written tempo), times the pass's grade and the steadiness of the beat, less for the same piece played many times a day, through the buffer: four bars of C in quarters at an uneven beat pay about 1 and never above 2, two clean bars of eighth triplets in 3/4 at 90 bpm about 10 (d356).
 
 ## Where XP is going ([d356](../decisions/game.md#d356))
 
