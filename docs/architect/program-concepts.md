@@ -147,3 +147,4 @@ Each is `AX-3 provisional` until the maintainer or the home trial says otherwise
 9. **Family names and homes:** none invented. KERI-TODO: a family shows its concept's symbol until the maintainer names it.
 10. **The tug** stays until the exchange passes the home trial, then goes in one change (slice 1.6). TODO(R2): the maintainer's say at gate 1.
 11. **Hands:** an answer is asked in the hands the student last learned that piece in (ft_1_32), both when unknown.
+12. **How many levels.** Three to eight per concept here; a ladder of ten to fifty or more levels per concept, one new thing a level, shared with the trainers, is proposed in [pillars.md](pillars.md) section 5. NEEDS-HUMAN: the maintainer's word before 2.4.
