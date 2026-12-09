@@ -4,6 +4,7 @@
  * teacher's own copy where the curriculum keeps one, else the shipped plan of that id; a plan nobody knows, and a plan with
  * no nodes, is passed over, so a player with no plan has no road (ft_1_45.AC4). Pure: no DOM, no engine.
  */
+import { helperSeal } from './helper';
 import type { DayString } from '../contracts';
 import type { Curriculum } from '../curriculum/curriculum';
 import { DEFAULT_PLAN_ID, defaultPlan, dueDays, roadPlanIds, type AssignedPlayer } from './assignment';
@@ -13,7 +14,7 @@ import { road, type Road } from './road';
 
 export interface PlayerRoadInput {
   /** The player's curriculum; null when they have none. */
-  readonly curriculum: Pick<Curriculum, 'pieces' | 'plans' | 'assignments'> | null;
+  readonly curriculum: Pick<Curriculum, 'pieces' | 'plans' | 'assignments' | 'helpers'> | null;
   /** The shipped plans by id (`content/curricula/`). */
   readonly shipped: ReadonlyMap<string, Plan>;
   readonly who: AssignedPlayer;
@@ -36,6 +37,8 @@ export interface PlayerRoad {
   readonly road: Road;
   /** Due days by node id. */
   readonly due: Readonly<Record<string, DayString>>;
+  /** The seal of each helper step that is done, by node id (ft_1_55.AC9): glowing when every play was clean. */
+  readonly seals?: Readonly<Record<string, 'plain' | 'glowing'>>;
 }
 
 /** The plans on the player's road, in `roadPlanIds`'s order, each with its road. */
@@ -48,6 +51,16 @@ export function playerRoads(input: PlayerRoadInput): PlayerRoad[] {
     const due = dueDays(plan, curriculum, input.who, input.today);
     // a piece node is done when its piece is retained, whatever the node is named
     const done = new Set(plan.nodes.filter((n) => n.kind === 'piece' && n.ref !== undefined && input.piecesDone.has(n.ref)).map((n) => n.id));
+    // a helper step is done when its clean plays are made; its seal glows when none was missed (ft_1_55.AC9)
+    const seals: Record<string, 'plain' | 'glowing'> = {};
+    for (const n of plan.nodes) {
+      const made = n.kind === 'helper' && n.plays !== undefined ? curriculum.helpers?.[n.id] : undefined;
+      const seal = made === undefined ? 'none' : helperSeal({ clean: made.clean, plays: n.plays!, slips: made.slips });
+      if (seal !== 'none') {
+        done.add(n.id);
+        seals[n.id] = seal;
+      }
+    }
     const cards = input.cards;
     if (cards) {
       for (const n of plan.nodes.filter((x) => x.kind === 'review')) {
@@ -55,6 +68,6 @@ export function playerRoads(input: PlayerRoadInput): PlayerRoad[] {
         if (topics.length > 0 && topics.every((t) => cards.held.has(t) && !cards.due.has(t))) done.add(n.id);
       }
     }
-    return [{ plan, due, road: road(plan, { medals: input.medals, done, due, today: input.today, tests: input.tests }) }];
+    return [{ plan, due, seals, road: road(plan, { medals: input.medals, done, due, today: input.today, tests: input.tests }) }];
   });
 }

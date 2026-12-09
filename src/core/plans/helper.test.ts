@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Curriculum } from '../curriculum/curriculum';
 import { curriculumDocument } from '../save/documents';
 import { loadPlan } from './plan';
+import { playerRoads } from './playerRoad';
 import { road } from './road';
 import { HELPERS_PLAN_ID, type HelperAsk, helperMark, helperTicks, canSendHelper, helperPlay, helperProposals, helperSeal, helperState, helpersDone, helpersOf, homeFact, sendHelper, sendHelperAgain } from './helper';
 
@@ -98,5 +99,18 @@ describe('the teacher\'s helpers', () => {
     expect(helperMark({ from: 1, to: 2, plays: 3, clean: 1 })).toBe('♪1-2  ✓ _ _');
     expect(helperMark({ from: 5, to: 8, hand: 'left', plays: 2, clean: 2 })).toBe('♪5-8 L  ✓ ✓');
     expect(helperTicks(9, 3)).toBe('✓ ✓ ✓');
+  });
+
+  it('ft_1_55.AC9 the player\'s road shows a done helper done with its seal, glowing only when no play was missed', () => {
+    const seen = (slips: number) => {
+      let c = send(empty);
+      const id = helpersOf(c, 'p1')[0]!.id;
+      for (let i = 0; i < slips; i += 1) c = helperPlay(c, id, false, 3);
+      for (let i = 0; i < 3; i += 1) c = helperPlay(c, id, true, 3);
+      const [r] = playerRoads({ curriculum: c, shipped: new Map(), who: { id: 'p1' }, today: '2000-01-12', medals: {}, piecesDone: new Set(), tests: new Set() }).filter((x) => x.plan.id === HELPERS_PLAN_ID);
+      return { state: r!.road.nodes.find((n) => n.id === id)!.state, seal: r!.seals?.[id] };
+    };
+    expect(seen(0)).toEqual({ state: 'done', seal: 'glowing' });
+    expect(seen(2)).toEqual({ state: 'done', seal: 'plain' });
   });
 });
