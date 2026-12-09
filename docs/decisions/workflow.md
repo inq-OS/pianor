@@ -215,3 +215,10 @@ The likely ways cover about four in five real performances: steady, the hands up
 
 Check: `src/core/judge/humanPlay.test.ts` "ft_0_08.AC5 every piece compiles"
 
+## d357
+
+**Every report on finished work says progress against the feature's full roadmap, in two to four short bullets.** Features: none.
+
+When a task, slice or set of work units is done, the report to the maintainer gives: roughly how far the feature is (a rough percent or "8 of about 12 work units"), what is done now, what comes next, and the big chunks still left. It never lists the whole roadmap, and it never reads as if a feature is finished when work remains. The numbers may be rough.
+
+Check: untestable: a rule for how reports are written

@@ -222,4 +222,5 @@ An entry says only what holds now (d151): a later decision that changes one rewr
 | [d353](game.md#d353) | The world grows through who arrives and what they ask, never through new painted places | ft_1_18, ft_1_21, ft_1_22 |
 | [d354](game.md#d354) | The game is four pillars of play on one shared ground: the sandbox, the teacher, concept characters and the adventure, and none needs another to be playable | ft_1_07, ft_1_18, ft_1_21, ft_1_26 |
 | [d355](game.md#d355) | Each musical concept has its own ladder of ten to fifty or more small levels, each adding one new thing, shared by the trainers, the concept characters, the teacher's plans and the close-ups | ft_0_17, ft_1_10, ft_1_21, core_14, core_16 |
+| [d357](workflow.md#d357) | Every report on finished work says progress against the feature's full roadmap, in two to four short bullets |  |
 <!-- /docs:index -->
