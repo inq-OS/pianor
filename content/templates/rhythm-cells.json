@@ -1,0 +1,1176 @@
+{
+ "schemaVersion": 1,
+ "kind": "rhythm-cells",
+ "templates": [
+  {
+   "id": "4-4-w",
+   "meter": {
+    "num": 4,
+    "den": 4
+   },
+   "lengths": [
+    {
+     "ticks": 1920,
+     "rest": false
+    }
+   ],
+   "from": {
+    "pieces": 42,
+    "places": [
+     {
+      "piece": "au-clair-de-la-lune",
+      "bar": 4
+     },
+     {
+      "piece": "bach-prelude-in-c-bwv846",
+      "bar": 35
+     },
+     {
+      "piece": "bach-prelude-in-c-bwv846",
+      "bar": 35
+     },
+     {
+      "piece": "beyer-op101-01",
+      "bar": 1
+     },
+     {
+      "piece": "beyer-op101-01",
+      "bar": 2
+     }
+    ]
+   }
+  },
+  {
+   "id": "4-4-h-h",
+   "meter": {
+    "num": 4,
+    "den": 4
+   },
+   "lengths": [
+    {
+     "ticks": 960,
+     "rest": false
+    },
+    {
+     "ticks": 960,
+     "rest": false
+    }
+   ],
+   "from": {
+    "pieces": 32,
+    "places": [
+     {
+      "piece": "au-clair-de-la-lune",
+      "bar": 2
+     },
+     {
+      "piece": "beyer-op101-01",
+      "bar": 9
+     },
+     {
+      "piece": "beyer-op101-01",
+      "bar": 10
+     },
+     {
+      "piece": "beyer-op101-01",
+      "bar": 11
+     },
+     {
+      "piece": "beyer-op101-01",
+      "bar": 12
+     }
+    ]
+   }
+  },
+  {
+   "id": "4-4-q-q-q-q",
+   "meter": {
+    "num": 4,
+    "den": 4
+   },
+   "lengths": [
+    {
+     "ticks": 480,
+     "rest": false
+    },
+    {
+     "ticks": 480,
+     "rest": false
+    },
+    {
+     "ticks": 480,
+     "rest": false
+    },
+    {
+     "ticks": 480,
+     "rest": false
+    }
+   ],
+   "from": {
+    "pieces": 23,
+    "places": [
+     {
+      "piece": "au-clair-de-la-lune",
+      "bar": 1
+     },
+     {
+      "piece": "au-clair-de-la-lune",
+      "bar": 3
+     },
+     {
+      "piece": "beyer-op101-01",
+      "bar": 39
+     },
+     {
+      "piece": "beyer-op101-01-part2",
+      "bar": 1
+     },
+     {
+      "piece": "beyer-op101-01-part2",
+      "bar": 2
+     }
+    ]
+   }
+  },
+  {
+   "id": "3-4-h.",
+   "meter": {
+    "num": 3,
+    "den": 4
+   },
+   "lengths": [
+    {
+     "ticks": 1440,
+     "rest": false
+    }
+   ],
+   "from": {
+    "pieces": 22,
+    "places": [
+     {
+      "piece": "beyer-op101-06",
+      "bar": 9
+     },
+     {
+      "piece": "beyer-op101-06",
+      "bar": 9
+     },
+     {
+      "piece": "beyer-op101-06",
+      "bar": 10
+     },
+     {
+      "piece": "beyer-op101-06",
+      "bar": 10
+     },
+     {
+      "piece": "beyer-op101-06",
+      "bar": 11
+     }
+    ]
+   }
+  },
+  {
+   "id": "4-4-q-q-h",
+   "meter": {
+    "num": 4,
+    "den": 4
+   },
+   "lengths": [
+    {
+     "ticks": 480,
+     "rest": false
+    },
+    {
+     "ticks": 480,
+     "rest": false
+    },
+    {
+     "ticks": 960,
+     "rest": false
+    }
+   ],
+   "from": {
+    "pieces": 12,
+    "places": [
+     {
+      "piece": "beyer-op101-01",
+      "bar": 25
+     },
+     {
+      "piece": "beyer-op101-01",
+      "bar": 26
+     },
+     {
+      "piece": "beyer-op101-01",
+      "bar": 27
+     },
+     {
+      "piece": "beyer-op101-01",
+      "bar": 29
+     },
+     {
+      "piece": "beyer-op101-01",
+      "bar": 30
+     }
+    ]
+   }
+  },
+  {
+   "id": "3-4-h-q",
+   "meter": {
+    "num": 3,
+    "den": 4
+   },
+   "lengths": [
+    {
+     "ticks": 960,
+     "rest": false
+    },
+    {
+     "ticks": 480,
+     "rest": false
+    }
+   ],
+   "from": {
+    "pieces": 9,
+    "places": [
+     {
+      "piece": "beyer-op101-06",
+      "bar": 1
+     },
+     {
+      "piece": "beyer-op101-06",
+      "bar": 1
+     },
+     {
+      "piece": "beyer-op101-06",
+      "bar": 2
+     },
+     {
+      "piece": "beyer-op101-06",
+      "bar": 2
+     },
+     {
+      "piece": "beyer-op101-06",
+      "bar": 3
+     }
+    ]
+   }
+  },
+  {
+   "id": "4-4-h.-e.-s",
+   "meter": {
+    "num": 4,
+    "den": 4
+   },
+   "lengths": [
+    {
+     "ticks": 1440,
+     "rest": false
+    },
+    {
+     "ticks": 360,
+     "rest": false
+    },
+    {
+     "ticks": 120,
+     "rest": false
+    }
+   ],
+   "from": {
+    "pieces": 8,
+    "places": [
+     {
+      "piece": "impromptu-c-minor-answer-1",
+      "bar": 4
+     },
+     {
+      "piece": "impromptu-c-minor-answer-2",
+      "bar": 4
+     },
+     {
+      "piece": "impromptu-c-minor-answer-3",
+      "bar": 4
+     },
+     {
+      "piece": "impromptu-c-minor-answer-4",
+      "bar": 4
+     },
+     {
+      "piece": "impromptu-c-minor-call-1",
+      "bar": 1
+     }
+    ]
+   }
+  },
+  {
+   "id": "4-4-q-e.-s-q-e.-s",
+   "meter": {
+    "num": 4,
+    "den": 4
+   },
+   "lengths": [
+    {
+     "ticks": 480,
+     "rest": false
+    },
+    {
+     "ticks": 360,
+     "rest": false
+    },
+    {
+     "ticks": 120,
+     "rest": false
+    },
+    {
+     "ticks": 480,
+     "rest": false
+    },
+    {
+     "ticks": 360,
+     "rest": false
+    },
+    {
+     "ticks": 120,
+     "rest": false
+    }
+   ],
+   "from": {
+    "pieces": 8,
+    "places": [
+     {
+      "piece": "impromptu-c-minor-answer-1",
+      "bar": 3
+     },
+     {
+      "piece": "impromptu-c-minor-answer-2",
+      "bar": 3
+     },
+     {
+      "piece": "impromptu-c-minor-answer-3",
+      "bar": 3
+     },
+     {
+      "piece": "impromptu-c-minor-answer-4",
+      "bar": 3
+     },
+     {
+      "piece": "impromptu-c-minor-call-1",
+      "bar": 4
+     }
+    ]
+   }
+  },
+  {
+   "id": "4-4-q-q-q-e.-s",
+   "meter": {
+    "num": 4,
+    "den": 4
+   },
+   "lengths": [
+    {
+     "ticks": 480,
+     "rest": false
+    },
+    {
+     "ticks": 480,
+     "rest": false
+    },
+    {
+     "ticks": 480,
+     "rest": false
+    },
+    {
+     "ticks": 360,
+     "rest": false
+    },
+    {
+     "ticks": 120,
+     "rest": false
+    }
+   ],
+   "from": {
+    "pieces": 8,
+    "places": [
+     {
+      "piece": "impromptu-c-minor-answer-1",
+      "bar": 1
+     },
+     {
+      "piece": "impromptu-c-minor-answer-2",
+      "bar": 1
+     },
+     {
+      "piece": "impromptu-c-minor-answer-3",
+      "bar": 1
+     },
+     {
+      "piece": "impromptu-c-minor-answer-4",
+      "bar": 1
+     },
+     {
+      "piece": "impromptu-c-minor-call-1",
+      "bar": 2
+     }
+    ]
+   }
+  },
+  {
+   "id": "4-4-q.-e-q-e.-s",
+   "meter": {
+    "num": 4,
+    "den": 4
+   },
+   "lengths": [
+    {
+     "ticks": 720,
+     "rest": false
+    },
+    {
+     "ticks": 240,
+     "rest": false
+    },
+    {
+     "ticks": 480,
+     "rest": false
+    },
+    {
+     "ticks": 360,
+     "rest": false
+    },
+    {
+     "ticks": 120,
+     "rest": false
+    }
+   ],
+   "from": {
+    "pieces": 8,
+    "places": [
+     {
+      "piece": "impromptu-c-minor-answer-1",
+      "bar": 2
+     },
+     {
+      "piece": "impromptu-c-minor-answer-2",
+      "bar": 2
+     },
+     {
+      "piece": "impromptu-c-minor-answer-3",
+      "bar": 2
+     },
+     {
+      "piece": "impromptu-c-minor-answer-4",
+      "bar": 2
+     },
+     {
+      "piece": "impromptu-c-minor-call-1",
+      "bar": 3
+     }
+    ]
+   }
+  },
+  {
+   "id": "3-4-q-q-q",
+   "meter": {
+    "num": 3,
+    "den": 4
+   },
+   "lengths": [
+    {
+     "ticks": 480,
+     "rest": false
+    },
+    {
+     "ticks": 480,
+     "rest": false
+    },
+    {
+     "ticks": 480,
+     "rest": false
+    }
+   ],
+   "from": {
+    "pieces": 7,
+    "places": [
+     {
+      "piece": "beyer-op101-09",
+      "bar": 1
+     },
+     {
+      "piece": "beyer-op101-09",
+      "bar": 2
+     },
+     {
+      "piece": "beyer-op101-09",
+      "bar": 3
+     },
+     {
+      "piece": "beyer-op101-09",
+      "bar": 4
+     },
+     {
+      "piece": "beyer-op101-09",
+      "bar": 5
+     }
+    ]
+   }
+  },
+  {
+   "id": "4-4-wr",
+   "meter": {
+    "num": 4,
+    "den": 4
+   },
+   "lengths": [
+    {
+     "ticks": 1920,
+     "rest": true
+    }
+   ],
+   "from": {
+    "pieces": 7,
+    "places": [
+     {
+      "piece": "beyer-op101-03",
+      "bar": 18
+     },
+     {
+      "piece": "beyer-op101-03",
+      "bar": 18
+     },
+     {
+      "piece": "beyer-op101-04",
+      "bar": 12
+     },
+     {
+      "piece": "beyer-op101-04",
+      "bar": 12
+     },
+     {
+      "piece": "burgmuller-op100-04-petite-reunion",
+      "bar": 1
+     }
+    ]
+   }
+  },
+  {
+   "id": "3-4-t160-t160-t160-q.-e",
+   "meter": {
+    "num": 3,
+    "den": 4
+   },
+   "lengths": [
+    {
+     "ticks": 160,
+     "rest": false
+    },
+    {
+     "ticks": 160,
+     "rest": false
+    },
+    {
+     "ticks": 160,
+     "rest": false
+    },
+    {
+     "ticks": 720,
+     "rest": false
+    },
+    {
+     "ticks": 240,
+     "rest": false
+    }
+   ],
+   "from": {
+    "pieces": 6,
+    "places": [
+     {
+      "piece": "standchen-begluecke",
+      "bar": 1
+     },
+     {
+      "piece": "standchen-begluecke",
+      "bar": 3
+     },
+     {
+      "piece": "standchen-fuerchte",
+      "bar": 1
+     },
+     {
+      "piece": "standchen-fuerchte",
+      "bar": 3
+     },
+     {
+      "piece": "standchen-leise-flehen",
+      "bar": 1
+     }
+    ]
+   }
+  },
+  {
+   "id": "4-4-h-q-q",
+   "meter": {
+    "num": 4,
+    "den": 4
+   },
+   "lengths": [
+    {
+     "ticks": 960,
+     "rest": false
+    },
+    {
+     "ticks": 480,
+     "rest": false
+    },
+    {
+     "ticks": 480,
+     "rest": false
+    }
+   ],
+   "from": {
+    "pieces": 6,
+    "places": [
+     {
+      "piece": "beyer-op101-01",
+      "bar": 23
+     },
+     {
+      "piece": "beyer-op101-01",
+      "bar": 31
+     },
+     {
+      "piece": "beyer-op101-01",
+      "bar": 47
+     },
+     {
+      "piece": "beyer-op101-02",
+      "bar": 39
+     },
+     {
+      "piece": "beyer-op101-02",
+      "bar": 47
+     }
+    ]
+   }
+  },
+  {
+   "id": "4-4-h.-q",
+   "meter": {
+    "num": 4,
+    "den": 4
+   },
+   "lengths": [
+    {
+     "ticks": 1440,
+     "rest": false
+    },
+    {
+     "ticks": 480,
+     "rest": false
+    }
+   ],
+   "from": {
+    "pieces": 6,
+    "places": [
+     {
+      "piece": "beyer-op101-01",
+      "bar": 17
+     },
+     {
+      "piece": "beyer-op101-01",
+      "bar": 18
+     },
+     {
+      "piece": "beyer-op101-01",
+      "bar": 19
+     },
+     {
+      "piece": "beyer-op101-01",
+      "bar": 20
+     },
+     {
+      "piece": "beyer-op101-01",
+      "bar": 21
+     }
+    ]
+   }
+  },
+  {
+   "id": "3-4-h-qr",
+   "meter": {
+    "num": 3,
+    "den": 4
+   },
+   "lengths": [
+    {
+     "ticks": 960,
+     "rest": false
+    },
+    {
+     "ticks": 480,
+     "rest": true
+    }
+   ],
+   "from": {
+    "pieces": 4,
+    "places": [
+     {
+      "piece": "mist-waltz",
+      "bar": 4
+     },
+     {
+      "piece": "mist-waltz",
+      "bar": 10
+     },
+     {
+      "piece": "mist-waltz",
+      "bar": 16
+     },
+     {
+      "piece": "mist-waltz",
+      "bar": 22
+     },
+     {
+      "piece": "standchen-komm-zu-mir",
+      "bar": 2
+     }
+    ]
+   }
+  },
+  {
+   "id": "3-4-q.-e-e-e",
+   "meter": {
+    "num": 3,
+    "den": 4
+   },
+   "lengths": [
+    {
+     "ticks": 720,
+     "rest": false
+    },
+    {
+     "ticks": 240,
+     "rest": false
+    },
+    {
+     "ticks": 240,
+     "rest": false
+    },
+    {
+     "ticks": 240,
+     "rest": false
+    }
+   ],
+   "from": {
+    "pieces": 4,
+    "places": [
+     {
+      "piece": "standchen-ending",
+      "bar": 4
+     },
+     {
+      "piece": "standchen-interlude-1",
+      "bar": 2
+     },
+     {
+      "piece": "standchen-interlude-1",
+      "bar": 3
+     },
+     {
+      "piece": "standchen-interlude-2",
+      "bar": 2
+     },
+     {
+      "piece": "standchen-interlude-2",
+      "bar": 3
+     }
+    ]
+   }
+  },
+  {
+   "id": "3-4-q.-e-t160-t160-t160",
+   "meter": {
+    "num": 3,
+    "den": 4
+   },
+   "lengths": [
+    {
+     "ticks": 720,
+     "rest": false
+    },
+    {
+     "ticks": 240,
+     "rest": false
+    },
+    {
+     "ticks": 160,
+     "rest": false
+    },
+    {
+     "ticks": 160,
+     "rest": false
+    },
+    {
+     "ticks": 160,
+     "rest": false
+    }
+   ],
+   "from": {
+    "pieces": 4,
+    "places": [
+     {
+      "piece": "standchen-bebend",
+      "bar": 1
+     },
+     {
+      "piece": "standchen-komm-zu-mir",
+      "bar": 1
+     },
+     {
+      "piece": "standchen-komm-zu-mir",
+      "bar": 3
+     },
+     {
+      "piece": "standchen-leise-flehen",
+      "bar": 3
+     },
+     {
+      "piece": "standchen-stillen-hain",
+      "bar": 1
+     }
+    ]
+   }
+  },
+  {
+   "id": "4-4-e-e-e-e-e-e-e-e",
+   "meter": {
+    "num": 4,
+    "den": 4
+   },
+   "lengths": [
+    {
+     "ticks": 240,
+     "rest": false
+    },
+    {
+     "ticks": 240,
+     "rest": false
+    },
+    {
+     "ticks": 240,
+     "rest": false
+    },
+    {
+     "ticks": 240,
+     "rest": false
+    },
+    {
+     "ticks": 240,
+     "rest": false
+    },
+    {
+     "ticks": 240,
+     "rest": false
+    },
+    {
+     "ticks": 240,
+     "rest": false
+    },
+    {
+     "ticks": 240,
+     "rest": false
+    }
+   ],
+   "from": {
+    "pieces": 4,
+    "places": [
+     {
+      "piece": "burgmuller-op100-01-la-candeur",
+      "bar": 1
+     },
+     {
+      "piece": "burgmuller-op100-01-la-candeur",
+      "bar": 2
+     },
+     {
+      "piece": "burgmuller-op100-01-la-candeur",
+      "bar": 3
+     },
+     {
+      "piece": "burgmuller-op100-01-la-candeur",
+      "bar": 4
+     },
+     {
+      "piece": "burgmuller-op100-01-la-candeur",
+      "bar": 5
+     }
+    ]
+   }
+  },
+  {
+   "id": "3-4-h-e.-s",
+   "meter": {
+    "num": 3,
+    "den": 4
+   },
+   "lengths": [
+    {
+     "ticks": 960,
+     "rest": false
+    },
+    {
+     "ticks": 360,
+     "rest": false
+    },
+    {
+     "ticks": 120,
+     "rest": false
+    }
+   ],
+   "from": {
+    "pieces": 3,
+    "places": [
+     {
+      "piece": "standchen-ending",
+      "bar": 3
+     },
+     {
+      "piece": "standchen-interlude-1",
+      "bar": 1
+     },
+     {
+      "piece": "standchen-interlude-2",
+      "bar": 1
+     }
+    ]
+   }
+  },
+  {
+   "id": "4-4-h-hr",
+   "meter": {
+    "num": 4,
+    "den": 4
+   },
+   "lengths": [
+    {
+     "ticks": 960,
+     "rest": false
+    },
+    {
+     "ticks": 960,
+     "rest": true
+    }
+   ],
+   "from": {
+    "pieces": 3,
+    "places": [
+     {
+      "piece": "beyer-op101-04",
+      "bar": 11
+     },
+     {
+      "piece": "beyer-op101-04",
+      "bar": 11
+     },
+     {
+      "piece": "burgmuller-op100-01-la-candeur",
+      "bar": 17
+     },
+     {
+      "piece": "burgmuller-op100-01-la-candeur",
+      "bar": 22
+     },
+     {
+      "piece": "burgmuller-op100-04-petite-reunion",
+      "bar": 16
+     }
+    ]
+   }
+  },
+  {
+   "id": "4-4-h.-qr",
+   "meter": {
+    "num": 4,
+    "den": 4
+   },
+   "lengths": [
+    {
+     "ticks": 1440,
+     "rest": false
+    },
+    {
+     "ticks": 480,
+     "rest": true
+    }
+   ],
+   "from": {
+    "pieces": 3,
+    "places": [
+     {
+      "piece": "beyer-op101-05",
+      "bar": 12
+     },
+     {
+      "piece": "beyer-op101-05",
+      "bar": 12
+     },
+     {
+      "piece": "burgmuller-op100-01-la-candeur",
+      "bar": 8
+     },
+     {
+      "piece": "burgmuller-op100-01-la-candeur",
+      "bar": 16
+     },
+     {
+      "piece": "echo-giant",
+      "bar": 20
+     }
+    ]
+   }
+  },
+  {
+   "id": "4-4-q-h.r",
+   "meter": {
+    "num": 4,
+    "den": 4
+   },
+   "lengths": [
+    {
+     "ticks": 480,
+     "rest": false
+    },
+    {
+     "ticks": 1440,
+     "rest": true
+    }
+   ],
+   "from": {
+    "pieces": 3,
+    "places": [
+     {
+      "piece": "burgmuller-op100-01-la-candeur",
+      "bar": 21
+     },
+     {
+      "piece": "burgmuller-op100-04-petite-reunion",
+      "bar": 3
+     },
+     {
+      "piece": "burgmuller-op100-04-petite-reunion",
+      "bar": 21
+     },
+     {
+      "piece": "burgmuller-op100-10-tendre-fleur",
+      "bar": 3
+     },
+     {
+      "piece": "burgmuller-op100-10-tendre-fleur",
+      "bar": 15
+     }
+    ]
+   }
+  },
+  {
+   "id": "4-4-q-qr-q-qr",
+   "meter": {
+    "num": 4,
+    "den": 4
+   },
+   "lengths": [
+    {
+     "ticks": 480,
+     "rest": false
+    },
+    {
+     "ticks": 480,
+     "rest": true
+    },
+    {
+     "ticks": 480,
+     "rest": false
+    },
+    {
+     "ticks": 480,
+     "rest": true
+    }
+   ],
+   "from": {
+    "pieces": 3,
+    "places": [
+     {
+      "piece": "burgmuller-op100-04-petite-reunion",
+      "bar": 5
+     },
+     {
+      "piece": "burgmuller-op100-04-petite-reunion",
+      "bar": 5
+     },
+     {
+      "piece": "burgmuller-op100-04-petite-reunion",
+      "bar": 6
+     },
+     {
+      "piece": "burgmuller-op100-04-petite-reunion",
+      "bar": 6
+     },
+     {
+      "piece": "burgmuller-op100-10-tendre-fleur",
+      "bar": 13
+     }
+    ]
+   }
+  },
+  {
+   "id": "4-4-qr-q-q-q",
+   "meter": {
+    "num": 4,
+    "den": 4
+   },
+   "lengths": [
+    {
+     "ticks": 480,
+     "rest": true
+    },
+    {
+     "ticks": 480,
+     "rest": false
+    },
+    {
+     "ticks": 480,
+     "rest": false
+    },
+    {
+     "ticks": 480,
+     "rest": false
+    }
+   ],
+   "from": {
+    "pieces": 3,
+    "places": [
+     {
+      "piece": "beyer-op101-01",
+      "bar": 49
+     },
+     {
+      "piece": "beyer-op101-01",
+      "bar": 50
+     },
+     {
+      "piece": "beyer-op101-01",
+      "bar": 51
+     },
+     {
+      "piece": "beyer-op101-01",
+      "bar": 53
+     },
+     {
+      "piece": "beyer-op101-01",
+      "bar": 54
+     }
+    ]
+   }
+  }
+ ]
+}

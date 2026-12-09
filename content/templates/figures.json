@@ -1,0 +1,1137 @@
+{
+ "schemaVersion": 1,
+ "kind": "figures",
+ "templates": [
+  {
+   "id": "fig-d1",
+   "steps": [
+    0,
+    -1
+   ],
+   "from": {
+    "pieces": 22,
+    "places": [
+     {
+      "piece": "au-clair-de-la-lune",
+      "bar": 2
+     },
+     {
+      "piece": "beyer-op101-02",
+      "bar": 44
+     },
+     {
+      "piece": "beyer-op101-04",
+      "bar": 3
+     },
+     {
+      "piece": "beyer-op101-04",
+      "bar": 3
+     },
+     {
+      "piece": "beyer-op101-04",
+      "bar": 4
+     }
+    ]
+   }
+  },
+  {
+   "id": "fig-u2",
+   "steps": [
+    0,
+    2
+   ],
+   "from": {
+    "pieces": 21,
+    "places": [
+     {
+      "piece": "beyer-op101-02",
+      "bar": 50
+     },
+     {
+      "piece": "beyer-op101-02",
+      "bar": 54
+     },
+     {
+      "piece": "beyer-op101-02",
+      "bar": 62
+     },
+     {
+      "piece": "beyer-op101-02-part2",
+      "bar": 10
+     },
+     {
+      "piece": "beyer-op101-04",
+      "bar": 9
+     }
+    ]
+   }
+  },
+  {
+   "id": "fig-d2",
+   "steps": [
+    0,
+    -2
+   ],
+   "from": {
+    "pieces": 20,
+    "places": [
+     {
+      "piece": "beyer-op101-01",
+      "bar": 21
+     },
+     {
+      "piece": "beyer-op101-01",
+      "bar": 22
+     },
+     {
+      "piece": "beyer-op101-02",
+      "bar": 26
+     },
+     {
+      "piece": "beyer-op101-02",
+      "bar": 34
+     },
+     {
+      "piece": "beyer-op101-02",
+      "bar": 38
+     }
+    ]
+   }
+  },
+  {
+   "id": "fig-u1",
+   "steps": [
+    0,
+    1
+   ],
+   "from": {
+    "pieces": 19,
+    "places": [
+     {
+      "piece": "beyer-op101-02",
+      "bar": 33
+     },
+     {
+      "piece": "beyer-op101-02",
+      "bar": 37
+     },
+     {
+      "piece": "beyer-op101-02",
+      "bar": 45
+     },
+     {
+      "piece": "beyer-op101-04",
+      "bar": 1
+     },
+     {
+      "piece": "beyer-op101-04",
+      "bar": 1
+     }
+    ]
+   }
+  },
+  {
+   "id": "fig-0",
+   "steps": [
+    0,
+    0
+   ],
+   "from": {
+    "pieces": 16,
+    "places": [
+     {
+      "piece": "beyer-op101-01",
+      "bar": 9
+     },
+     {
+      "piece": "beyer-op101-01",
+      "bar": 10
+     },
+     {
+      "piece": "beyer-op101-01",
+      "bar": 11
+     },
+     {
+      "piece": "beyer-op101-01",
+      "bar": 12
+     },
+     {
+      "piece": "beyer-op101-01",
+      "bar": 13
+     }
+    ]
+   }
+  },
+  {
+   "id": "fig-u1-u2",
+   "steps": [
+    0,
+    1,
+    2
+   ],
+   "from": {
+    "pieces": 12,
+    "places": [
+     {
+      "piece": "beyer-op101-01",
+      "bar": 41
+     },
+     {
+      "piece": "beyer-op101-01",
+      "bar": 42
+     },
+     {
+      "piece": "beyer-op101-01",
+      "bar": 45
+     },
+     {
+      "piece": "beyer-op101-01",
+      "bar": 49
+     },
+     {
+      "piece": "beyer-op101-01",
+      "bar": 50
+     }
+    ]
+   }
+  },
+  {
+   "id": "fig-0-0-0",
+   "steps": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "from": {
+    "pieces": 9,
+    "places": [
+     {
+      "piece": "bach-prelude-in-c-bwv846",
+      "bar": 1
+     },
+     {
+      "piece": "bach-prelude-in-c-bwv846",
+      "bar": 2
+     },
+     {
+      "piece": "bach-prelude-in-c-bwv846",
+      "bar": 3
+     },
+     {
+      "piece": "bach-prelude-in-c-bwv846",
+      "bar": 4
+     },
+     {
+      "piece": "bach-prelude-in-c-bwv846",
+      "bar": 5
+     }
+    ]
+   }
+  },
+  {
+   "id": "fig-u2-0",
+   "steps": [
+    0,
+    2,
+    0
+   ],
+   "from": {
+    "pieces": 9,
+    "places": [
+     {
+      "piece": "beyer-op101-01-part2",
+      "bar": 8
+     },
+     {
+      "piece": "beyer-op101-01-part2",
+      "bar": 9
+     },
+     {
+      "piece": "beyer-op101-01-part2",
+      "bar": 10
+     },
+     {
+      "piece": "beyer-op101-01-part2",
+      "bar": 16
+     },
+     {
+      "piece": "beyer-op101-01-part2",
+      "bar": 32
+     }
+    ]
+   }
+  },
+  {
+   "id": "fig-d1-d2",
+   "steps": [
+    0,
+    -1,
+    -2
+   ],
+   "from": {
+    "pieces": 8,
+    "places": [
+     {
+      "piece": "beyer-op101-01",
+      "bar": 43
+     },
+     {
+      "piece": "beyer-op101-01",
+      "bar": 46
+     },
+     {
+      "piece": "beyer-op101-01",
+      "bar": 51
+     },
+     {
+      "piece": "beyer-op101-01",
+      "bar": 53
+     },
+     {
+      "piece": "beyer-op101-01",
+      "bar": 54
+     }
+    ]
+   }
+  },
+  {
+   "id": "fig-d1-d2-d3",
+   "steps": [
+    0,
+    -1,
+    -2,
+    -3
+   ],
+   "from": {
+    "pieces": 8,
+    "places": [
+     {
+      "piece": "beyer-op101-07",
+      "bar": 2
+     },
+     {
+      "piece": "beyer-op101-07",
+      "bar": 2
+     },
+     {
+      "piece": "beyer-op101-07",
+      "bar": 4
+     },
+     {
+      "piece": "beyer-op101-07",
+      "bar": 4
+     },
+     {
+      "piece": "both-hands",
+      "bar": 7
+     }
+    ]
+   }
+  },
+  {
+   "id": "fig-u1-u2-u3",
+   "steps": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "from": {
+    "pieces": 8,
+    "places": [
+     {
+      "piece": "beyer-op101-07",
+      "bar": 1
+     },
+     {
+      "piece": "beyer-op101-07",
+      "bar": 1
+     },
+     {
+      "piece": "beyer-op101-07",
+      "bar": 3
+     },
+     {
+      "piece": "beyer-op101-07",
+      "bar": 3
+     },
+     {
+      "piece": "beyer-op101-10",
+      "bar": 3
+     }
+    ]
+   }
+  },
+  {
+   "id": "fig-0-0",
+   "steps": [
+    0,
+    0,
+    0
+   ],
+   "from": {
+    "pieces": 6,
+    "places": [
+     {
+      "piece": "bach-prelude-in-c-bwv846",
+      "bar": 33
+     },
+     {
+      "piece": "bach-prelude-in-c-bwv846",
+      "bar": 34
+     },
+     {
+      "piece": "beyer-op101-01-part2",
+      "bar": 4
+     },
+     {
+      "piece": "beyer-op101-09",
+      "bar": 1
+     },
+     {
+      "piece": "beyer-op101-09",
+      "bar": 3
+     }
+    ]
+   }
+  },
+  {
+   "id": "fig-u3",
+   "steps": [
+    0,
+    3
+   ],
+   "from": {
+    "pieces": 6,
+    "places": [
+     {
+      "piece": "beyer-op101-02",
+      "bar": 51
+     },
+     {
+      "piece": "beyer-op101-02",
+      "bar": 55
+     },
+     {
+      "piece": "beyer-op101-02",
+      "bar": 57
+     },
+     {
+      "piece": "beyer-op101-02",
+      "bar": 59
+     },
+     {
+      "piece": "beyer-op101-02",
+      "bar": 63
+     }
+    ]
+   }
+  },
+  {
+   "id": "fig-u4",
+   "steps": [
+    0,
+    4
+   ],
+   "from": {
+    "pieces": 6,
+    "places": [
+     {
+      "piece": "beyer-op101-02",
+      "bar": 49
+     },
+     {
+      "piece": "beyer-op101-02",
+      "bar": 53
+     },
+     {
+      "piece": "beyer-op101-02",
+      "bar": 61
+     },
+     {
+      "piece": "beyer-op101-05",
+      "bar": 11
+     },
+     {
+      "piece": "beyer-op101-05",
+      "bar": 11
+     }
+    ]
+   }
+  },
+  {
+   "id": "fig-d1-d2-d3-d4",
+   "steps": [
+    0,
+    -1,
+    -2,
+    -3,
+    -4
+   ],
+   "from": {
+    "pieces": 5,
+    "places": [
+     {
+      "piece": "burgmuller-op100-02-arabesque",
+      "bar": 32
+     },
+     {
+      "piece": "burgmuller-op100-02-arabesque",
+      "bar": 32
+     },
+     {
+      "piece": "impromptu-c-minor-answer-2",
+      "bar": 2
+     },
+     {
+      "piece": "impromptu-c-minor-answer-4",
+      "bar": 2
+     },
+     {
+      "piece": "impromptu-c-minor-call-2",
+      "bar": 2
+     }
+    ]
+   }
+  },
+  {
+   "id": "fig-u1-0",
+   "steps": [
+    0,
+    1,
+    0
+   ],
+   "from": {
+    "pieces": 5,
+    "places": [
+     {
+      "piece": "beyer-op101-01",
+      "bar": 23
+     },
+     {
+      "piece": "beyer-op101-01",
+      "bar": 31
+     },
+     {
+      "piece": "beyer-op101-01",
+      "bar": 47
+     },
+     {
+      "piece": "beyer-op101-01",
+      "bar": 55
+     },
+     {
+      "piece": "beyer-op101-02",
+      "bar": 39
+     }
+    ]
+   }
+  },
+  {
+   "id": "fig-0-0-d1-0",
+   "steps": [
+    0,
+    0,
+    0,
+    -1,
+    0
+   ],
+   "from": {
+    "pieces": 4,
+    "places": [
+     {
+      "piece": "impromptu-c-minor-answer-1",
+      "bar": 1
+     },
+     {
+      "piece": "impromptu-c-minor-answer-3",
+      "bar": 1
+     },
+     {
+      "piece": "impromptu-c-minor-call-1",
+      "bar": 2
+     },
+     {
+      "piece": "impromptu-c-minor-call-3",
+      "bar": 1
+     }
+    ]
+   }
+  },
+  {
+   "id": "fig-0-0-d1-d2",
+   "steps": [
+    0,
+    0,
+    0,
+    -1,
+    -2
+   ],
+   "from": {
+    "pieces": 4,
+    "places": [
+     {
+      "piece": "impromptu-c-minor-answer-2",
+      "bar": 1
+     },
+     {
+      "piece": "impromptu-c-minor-answer-4",
+      "bar": 1
+     },
+     {
+      "piece": "impromptu-c-minor-call-2",
+      "bar": 1
+     },
+     {
+      "piece": "impromptu-c-minor-call-4",
+      "bar": 1
+     }
+    ]
+   }
+  },
+  {
+   "id": "fig-d1-0",
+   "steps": [
+    0,
+    -1,
+    0
+   ],
+   "from": {
+    "pieces": 4,
+    "places": [
+     {
+      "piece": "czerny-op599-06",
+      "bar": 17
+     },
+     {
+      "piece": "czerny-op599-06",
+      "bar": 19
+     },
+     {
+      "piece": "czerny-op599-06",
+      "bar": 25
+     },
+     {
+      "piece": "czerny-op599-06",
+      "bar": 27
+     },
+     {
+      "piece": "impromptu-c-minor-answer-2",
+      "bar": 4
+     }
+    ]
+   }
+  },
+  {
+   "id": "fig-d1-0-u1-u3-u2",
+   "steps": [
+    0,
+    -1,
+    0,
+    1,
+    3,
+    2
+   ],
+   "from": {
+    "pieces": 4,
+    "places": [
+     {
+      "piece": "impromptu-c-minor-answer-1",
+      "bar": 3
+     },
+     {
+      "piece": "impromptu-c-minor-answer-2",
+      "bar": 3
+     },
+     {
+      "piece": "impromptu-c-minor-answer-3",
+      "bar": 3
+     },
+     {
+      "piece": "impromptu-c-minor-answer-4",
+      "bar": 3
+     }
+    ]
+   }
+  },
+  {
+   "id": "fig-d1-0-u2-0",
+   "steps": [
+    0,
+    -1,
+    0,
+    2,
+    0
+   ],
+   "from": {
+    "pieces": 4,
+    "places": [
+     {
+      "piece": "standchen-begluecke",
+      "bar": 1
+     },
+     {
+      "piece": "standchen-fuerchte",
+      "bar": 1
+     },
+     {
+      "piece": "standchen-mondes-licht",
+      "bar": 1
+     },
+     {
+      "piece": "standchen-weiche-herz",
+      "bar": 1
+     }
+    ]
+   }
+  },
+  {
+   "id": "fig-d1-d1-d2-d3",
+   "steps": [
+    0,
+    -1,
+    -1,
+    -2,
+    -3
+   ],
+   "from": {
+    "pieces": 4,
+    "places": [
+     {
+      "piece": "standchen-bebend",
+      "bar": 1
+     },
+     {
+      "piece": "standchen-komm-zu-mir",
+      "bar": 1
+     },
+     {
+      "piece": "standchen-komm-zu-mir",
+      "bar": 3
+     },
+     {
+      "piece": "standchen-leise-flehen",
+      "bar": 3
+     },
+     {
+      "piece": "standchen-stillen-hain",
+      "bar": 1
+     }
+    ]
+   }
+  },
+  {
+   "id": "fig-d1-d2-d1-d2",
+   "steps": [
+    0,
+    -1,
+    -2,
+    -1,
+    -2
+   ],
+   "from": {
+    "pieces": 4,
+    "places": [
+     {
+      "piece": "impromptu-c-minor-answer-1",
+      "bar": 2
+     },
+     {
+      "piece": "impromptu-c-minor-answer-3",
+      "bar": 2
+     },
+     {
+      "piece": "impromptu-c-minor-call-1",
+      "bar": 3
+     },
+     {
+      "piece": "impromptu-c-minor-call-3",
+      "bar": 2
+     }
+    ]
+   }
+  },
+  {
+   "id": "fig-d2-0-d2",
+   "steps": [
+    0,
+    -2,
+    0,
+    -2
+   ],
+   "from": {
+    "pieces": 4,
+    "places": [
+     {
+      "piece": "czerny-op599-05",
+      "bar": 2
+     },
+     {
+      "piece": "czerny-op599-05",
+      "bar": 4
+     },
+     {
+      "piece": "czerny-op599-05",
+      "bar": 6
+     },
+     {
+      "piece": "czerny-op599-05",
+      "bar": 10
+     },
+     {
+      "piece": "czerny-op599-05",
+      "bar": 12
+     }
+    ]
+   }
+  },
+  {
+   "id": "fig-u1-u2-u1",
+   "steps": [
+    0,
+    1,
+    2,
+    1
+   ],
+   "from": {
+    "pieces": 4,
+    "places": [
+     {
+      "piece": "breeze-run",
+      "bar": 5
+     },
+     {
+      "piece": "breeze-run",
+      "bar": 7
+     },
+     {
+      "piece": "cave-rumble",
+      "bar": 5
+     },
+     {
+      "piece": "cave-rumble",
+      "bar": 11
+     },
+     {
+      "piece": "cave-rumble",
+      "bar": 13
+     }
+    ]
+   }
+  },
+  {
+   "id": "fig-0-u1",
+   "steps": [
+    0,
+    0,
+    1
+   ],
+   "from": {
+    "pieces": 3,
+    "places": [
+     {
+      "piece": "burgmuller-op100-02-arabesque",
+      "bar": 7
+     },
+     {
+      "piece": "burgmuller-op100-02-arabesque",
+      "bar": 24
+     },
+     {
+      "piece": "impromptu-c-minor-call-2",
+      "bar": 4
+     },
+     {
+      "piece": "impromptu-c-minor-call-4",
+      "bar": 4
+     }
+    ]
+   }
+  },
+  {
+   "id": "fig-0-u1-0",
+   "steps": [
+    0,
+    0,
+    1,
+    0
+   ],
+   "from": {
+    "pieces": 3,
+    "places": [
+     {
+      "piece": "beyer-op101-01",
+      "bar": 39
+     },
+     {
+      "piece": "beyer-op101-01-part2",
+      "bar": 23
+     },
+     {
+      "piece": "beyer-op101-08",
+      "bar": 7
+     },
+     {
+      "piece": "beyer-op101-08",
+      "bar": 15
+     },
+     {
+      "piece": "beyer-op101-08",
+      "bar": 23
+     }
+    ]
+   }
+  },
+  {
+   "id": "fig-d1-0-u2-d2",
+   "steps": [
+    0,
+    -1,
+    0,
+    2,
+    -2
+   ],
+   "from": {
+    "pieces": 3,
+    "places": [
+     {
+      "piece": "standchen-begluecke",
+      "bar": 3
+     },
+     {
+      "piece": "standchen-fuerchte",
+      "bar": 3
+     },
+     {
+      "piece": "standchen-weiche-herz",
+      "bar": 3
+     }
+    ]
+   }
+  },
+  {
+   "id": "fig-d1-d2-d2",
+   "steps": [
+    0,
+    -1,
+    -2,
+    -2
+   ],
+   "from": {
+    "pieces": 3,
+    "places": [
+     {
+      "piece": "beyer-op101-01-part2",
+      "bar": 19
+     },
+     {
+      "piece": "beyer-op101-01-part2",
+      "bar": 22
+     },
+     {
+      "piece": "burgmuller-op100-02-arabesque",
+      "bar": 18
+     },
+     {
+      "piece": "cave-rumble",
+      "bar": 7
+     }
+    ]
+   }
+  },
+  {
+   "id": "fig-d2-d1",
+   "steps": [
+    0,
+    -2,
+    -1
+   ],
+   "from": {
+    "pieces": 3,
+    "places": [
+     {
+      "piece": "echo-giant",
+      "bar": 2
+     },
+     {
+      "piece": "impromptu-c-minor-call-1",
+      "bar": 5
+     },
+     {
+      "piece": "impromptu-c-minor-call-3",
+      "bar": 4
+     }
+    ]
+   }
+  },
+  {
+   "id": "fig-d3",
+   "steps": [
+    0,
+    -3
+   ],
+   "from": {
+    "pieces": 3,
+    "places": [
+     {
+      "piece": "breeze-run",
+      "bar": 4
+     },
+     {
+      "piece": "burgmuller-op100-02-arabesque",
+      "bar": 12
+     },
+     {
+      "piece": "burgmuller-op100-02-arabesque",
+      "bar": 14
+     },
+     {
+      "piece": "burgmuller-op100-02-arabesque",
+      "bar": 16
+     },
+     {
+      "piece": "czerny-op599-02",
+      "bar": 2
+     }
+    ]
+   }
+  },
+  {
+   "id": "fig-d3-d5-d7",
+   "steps": [
+    0,
+    -3,
+    -5,
+    -7
+   ],
+   "from": {
+    "pieces": 3,
+    "places": [
+     {
+      "piece": "czerny-op599-05",
+      "bar": 18
+     },
+     {
+      "piece": "czerny-op599-05",
+      "bar": 20
+     },
+     {
+      "piece": "czerny-op599-05",
+      "bar": 26
+     },
+     {
+      "piece": "czerny-op599-05",
+      "bar": 28
+     },
+     {
+      "piece": "standchen-fluesternd",
+      "bar": 2
+     }
+    ]
+   }
+  },
+  {
+   "id": "fig-u1-u2-0",
+   "steps": [
+    0,
+    1,
+    2,
+    0
+   ],
+   "from": {
+    "pieces": 3,
+    "places": [
+     {
+      "piece": "beyer-op101-01-part2",
+      "bar": 25
+     },
+     {
+      "piece": "beyer-op101-01-part2",
+      "bar": 26
+     },
+     {
+      "piece": "echo-giant",
+      "bar": 3
+     },
+     {
+      "piece": "echo-giant",
+      "bar": 5
+     },
+     {
+      "piece": "echo-giant",
+      "bar": 15
+     }
+    ]
+   }
+  },
+  {
+   "id": "fig-u2-0-u2",
+   "steps": [
+    0,
+    2,
+    0,
+    2
+   ],
+   "from": {
+    "pieces": 3,
+    "places": [
+     {
+      "piece": "beyer-op101-08",
+      "bar": 1
+     },
+     {
+      "piece": "beyer-op101-08",
+      "bar": 5
+     },
+     {
+      "piece": "beyer-op101-08",
+      "bar": 13
+     },
+     {
+      "piece": "beyer-op101-08",
+      "bar": 21
+     },
+     {
+      "piece": "czerny-op599-05",
+      "bar": 7
+     }
+    ]
+   }
+  },
+  {
+   "id": "fig-u2-u4-u2",
+   "steps": [
+    0,
+    2,
+    4,
+    2
+   ],
+   "from": {
+    "pieces": 3,
+    "places": [
+     {
+      "piece": "beyer-op101-07",
+      "bar": 5
+     },
+     {
+      "piece": "beyer-op101-07",
+      "bar": 6
+     },
+     {
+      "piece": "beyer-op101-07",
+      "bar": 7
+     },
+     {
+      "piece": "czerny-op599-06",
+      "bar": 20
+     },
+     {
+      "piece": "czerny-op599-06",
+      "bar": 28
+     }
+    ]
+   }
+  }
+ ]
+}

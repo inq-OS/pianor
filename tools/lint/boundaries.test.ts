@@ -38,4 +38,11 @@ describe('the lint boundary of src/core', () => {
     expect(await rules('src/core/difficulty/boundaryProbe.ts', probe('../templates'))).toContain('no-restricted-imports');
     expect(await rules('src/core/difficulty/boundaryProbe.ts', probe('phaser'))).toContain('no-restricted-imports');
   }, 60_000);
+
+  it('core_21.AC5 lets the rest of core reach src/core/templates only by its door', async () => {
+    const probe = (from: string) => `import { x } from '${from}';\nexport const y = x;\n`;
+    expect(await rules('src/core/sight/boundaryProbe.ts', probe('../templates/shape'))).toContain('no-restricted-imports');
+    expect(await rules('src/core/sight/boundaryProbe.ts', probe('../templates'))).not.toContain('no-restricted-imports');
+    expect(await rules('src/core/templates/boundaryProbe.ts', probe('../concepts'))).not.toContain('no-restricted-imports');
+  }, 60_000);
 });
