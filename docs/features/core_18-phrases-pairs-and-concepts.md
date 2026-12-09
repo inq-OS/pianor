@@ -3,8 +3,8 @@ id: "core_18"
 title: "Phrases, pairs and concepts: what a piece says, phrase by phrase and bar by bar"
 scope: "Pure core: every piece cut into phrases of two or four bars at marked parts, rests and long notes; consecutive phrases paired as question and answer where the first ends away from the home note and the second on it; equal phrases marked by a letter; a confidence per finding, unsure ones never used in play; an override in the piece's own meta file; a printed sheet of each piece's pairs. Later the concept map: the concepts found in each bar, the list from a concept to its bars, a plain page for grown-ups and the list of concept packages wanted"
 effort: "medium"
-status: "partly built: phrases, pairs, letters and confidence in src/core/phrases (AC1 to AC4, AC6); the override, the sheet and the maintainer's look are open; the concept map is stage 2 (slice 2.2)"
-completeness: 30
+status: "partly built: phrases, pairs, letters and confidence in src/core/phrases (AC1 to AC4, AC6) and the pair sheet (AC7, tools/analysis/pair-sheet-cli.ts); the override in the meta and the maintainer's look are open; the concept map is stage 2 (slice 2.2)"
+completeness: 40
 depends_on: ["core_14", "ft_1_36", "ft_0_02"]
 ---
 # core_18: Phrases, pairs and concepts
@@ -36,6 +36,7 @@ AX-0: the pairs are the student's own repertoire, so every question asks reading
 
 ## TODO
 
-- TODO(R2): the rest of slice 1.1: the override in the meta (rule 5, AC5) and the sheet tool (rule 7, AC7), then the maintainer's look (AC8).
+- TODO(R2): the rest of slice 1.1: the override in the meta (rule 5, AC5), then the maintainer's look at the sheets (AC8).
+- TODO(R2): the sheet cannot draw a phrase with a triplet yet (the ABC writer of the importer refuses tuplets); it shows the reason in its place.
 - TODO(R3): the concept map is the reflection of [program-difficulty.md](../architect/program-difficulty.md) section 4.6 (a bar matched to templates and arguments); slice 2.2 is planned on that repository, not beside it.
 - TODO(R3): slice 2.2, the concept map: finer concept rules per bar (a triad, a broken chord, a scale run, a sequence, the chord a melody implies) beside the facts core_14 already finds per bar (`PIECE_FACTS`), each with a confidence; the list from a concept to every bar that holds it; a plain page for grown-ups by piece and by concept; the list of concept packages a piece on the plan lacks, with the line to order each.
