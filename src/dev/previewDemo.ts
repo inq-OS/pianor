@@ -12,7 +12,7 @@ import { createTeacherDesk } from '../io/teacher/teacherDesk';
 import { DEFAULT_ADMIN_SETTINGS } from '../core/admin/adminSettings';
 import Phaser from 'phaser';
 import { checkPiece, type PieceCheck } from '../core/piece/check.ts';
-import { difficultySummary } from '../core/piece/difficulty.ts';
+import { difficultySummary } from '../core/difficulty/index.ts';
 import { createDifficultyPanel } from './difficultyPanel';
 import { parseModelFiles } from '../core/piece/learnedModel';
 import { formatDiagnostic, type Diagnostic } from '../core/piece/diagnostics.ts';

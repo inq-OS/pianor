@@ -2,7 +2,7 @@
  * `npx tsx tools/analysis/fit-grades-cli.ts <manifest.json>` or `... --cipi <cipi/index.json>`: fit the points above
  * Beginner (`tail`) to a graded set and print the suggestion (core_08.AC12). Nothing is written: a person accepts it.
  */
-import { DIFFICULTY_WEIGHTS } from '../../src/core/piece/difficulty';
+import { DIFFICULTY_WEIGHTS } from '../../src/core/difficulty';
 import { fitTail, gradeFitReport, scoreItems } from './gradeFit';
 import { setFromArgs } from './setArgs';
 

@@ -2,10 +2,10 @@
  * Fitting the points above Beginner to graded pieces (core_08 rule 15, core_08.AC12): each item's label (a Henle level,
  * an exam grade) is mapped onto the points 1 to 100 of d157, each item is scored by the Rules model, and `tail` of
  * `DIFFICULTY_WEIGHTS` is fitted so the points above Beginner match. It only reports: a person accepts the number by
- * writing it into `src/core/piece/difficulty.ts`. `fit-grades-cli.ts` is the command.
+ * writing it into `src/core/difficulty/estimator.ts`. `fit-grades-cli.ts` is the command.
  */
 import { join } from 'node:path';
-import { DIFFICULTY_WEIGHTS, difficultyOf, upperPoints } from '../../src/core/piece/difficulty';
+import { DIFFICULTY_WEIGHTS, difficultyOf, upperPoints } from '../../src/core/difficulty';
 import { spearman } from './fitting';
 import { readScore, type Manifest, type ReadResult } from './labelledSet';
 
@@ -107,7 +107,7 @@ export function gradeFitReport(name: string, fit: TailFit, skipped: readonly { i
     fit.used > 0
       ? `  suggested tail ${fit.tail} (today ${DIFFICULTY_WEIGHTS.tail}): mean error ${fit.mae.toFixed(1)} points, same grade ${pct(fit.sameGrade)}`
       : `  nothing scored above Beginner: tail stays ${DIFFICULTY_WEIGHTS.tail}`,
-    `  to accept it, write it into DIFFICULTY_WEIGHTS.tail in src/core/piece/difficulty.ts and run npm test`,
+    `  to accept it, write it into DIFFICULTY_WEIGHTS.tail in src/core/difficulty/estimator.ts and run npm test`,
     ...(skipped.length > 0 ? [`${skipped.length} item(s) not read:`, ...skipped.map((s) => `  ${s.id}: ${s.reason}`)] : []),
   ];
 }

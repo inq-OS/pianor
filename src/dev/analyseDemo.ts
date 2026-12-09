@@ -1,7 +1,7 @@
 import type { Chart } from '../core/chart';
 import { musicXmlToChart, mxlScoreText, scoreText, type MusicXmlResult } from '../core/import/musicxml';
 import { readEntry, zipEntries, type ZipEntry } from '../core/import/zip';
-import { difficultyOf, type Difficulty } from '../core/piece/difficulty';
+import { difficultyOf, type Difficulty } from '../core/difficulty';
 import { complexityOf } from '../core/properties/complexity';
 import { parseModelFiles, predictLevel, type LearnedModel } from '../core/piece/learnedModel';
 import { createDifficultyPanel } from './difficultyPanel';

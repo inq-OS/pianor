@@ -8,7 +8,7 @@
  * is the command.
  */
 import { join } from 'node:path';
-import { DIFFICULTY_WEIGHTS, DIMENSIONS, difficultyOf, type BarFeatures, type Difficulty, type Dimension, type DimensionParts } from '../../src/core/piece/difficulty';
+import { DIFFICULTY_WEIGHTS, DIMENSIONS, difficultyOf, type BarFeatures, type Difficulty, type Dimension, type DimensionParts } from '../../src/core/difficulty';
 import { spearman } from './fitting';
 import { readScore, type Manifest, type ReadResult } from './labelledSet';
 

@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import type { Chart, LevelDefinition } from '../../src/core/chart';
 import { compilePiece } from '../../src/core/piece/compile';
-import { difficultyOf } from '../../src/core/piece/difficulty';
+import { difficultyOf } from '../../src/core/difficulty';
 import { formatDiagnostic, type Diagnostic } from '../../src/core/piece/diagnostics';
 import { demandLine, lintPieces } from './lintFiles';
 import { lintPiece } from '../../src/core/piece/lintRules';

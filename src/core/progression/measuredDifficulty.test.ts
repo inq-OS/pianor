@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Difficulty } from '../piece/difficulty';
+import type { Difficulty } from '../difficulty';
 import { MEASURED_RULES, measuredDifficulty } from './measuredDifficulty';
 import type { BarPlay } from './practiceLog';
 

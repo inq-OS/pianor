@@ -1,7 +1,7 @@
 // Covers ft_1_29.AC1.
 import { describe, expect, it } from 'vitest';
 import { SHAPE_REWARD } from '../progression/trainerReward.ts';
-import { difficultyOf } from '../piece/difficulty.ts';
+import { difficultyOf } from '../difficulty/index.ts';
 import { chartSchema } from '../chart/schema.ts';
 import { noteName } from '../chart/pitch.ts';
 import { buildSteps } from '../judge/steps.ts';

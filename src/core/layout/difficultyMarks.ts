@@ -1,4 +1,4 @@
-import type { BarRange, Difficulty } from '../piece/difficulty';
+import type { BarRange, Difficulty } from '../difficulty';
 import { heatColour } from './analyzeLayout';
 
 /** What the staff draws for the difficulty panel (core_08.AC10): the shape of the staff view's section marks. */

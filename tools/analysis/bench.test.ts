@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { chartWith } from '../../tests/helpers/charts';
 import { PPQ } from '../../src/core/chart/time';
-import { difficultyOf } from '../../src/core/piece/difficulty';
+import { difficultyOf } from '../../src/core/difficulty';
 import type { Manifest, ReadResult } from './labelledSet';
 import { benchItems, benchReport, benchRows, measuresOf, outliers, pairwiseAccuracy, type BenchItem } from './bench';
 

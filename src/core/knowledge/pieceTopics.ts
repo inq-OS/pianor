@@ -6,7 +6,7 @@
  */
 import { z } from 'zod';
 import { pickupTicks, staffPosition, type Chart } from '../chart';
-import { difficultyOf, lengthKind } from '../piece/difficulty';
+import { difficultyOf, lengthKind } from '../difficulty';
 import type { TopicId } from './topics';
 
 /** What a bar can hold, as the table names it: read from the piece analysis and the chart's maps. */
