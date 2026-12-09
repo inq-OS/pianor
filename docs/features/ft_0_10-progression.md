@@ -39,7 +39,7 @@ XP and levels from results, several players, versioned saves. Levels lock and tu
 - **Lessons, Kiur's questions and the test pay by the line** (built, AC10): a finished item pays once (`lineXp`, `readingLine` in `src/core/progression/playXp.ts`; `payLine` in the profile): its notes as an even line of quarters at `READING_BPM` (60), the difficulty taken at the pace the student read it (never above), times the steadiness of that pace, halved for each wrong key as in the ear trainer, times how new or due the item is (`lesson:<id>:<notes>`, `recall:<card>`, `test:<test>:<item>`), through the buffer. AX-3 provisional: the reading tempo; TODO(R2): tune after a playtest.
 - TODO(R2): Kiur's practice tug pays by the piece's measure, not 30, 45 or 60, unless the exchange replaces the tug first (program-concepts stage 1); a phrase of an exchange pays as a line (AC10).
 - TODO(R3): with the concept ladders (d355), the player level is the sum of the concept levels, and XP keeps its own rank on the shield (ft_1_09).
-- TODO(R3): a reward weighs what the student is expected to know: bars whose concept level is above the student's level in that concept pay a bonus for the gap (a student at level 4 who plays level 12 bars cleanly, again and again), and an item far below it pays less, so the easiest step is no farm.
+- TODO(R3): a reward weighs what the student is expected to know: bars whose concept level is above the student's level in that concept pay a bonus for the gap (a student at level 4 who plays level 12 bars cleanly, again and again), and an item far below it pays less, so the easiest step is no farm. `stretch` of core_22 gives the gap per ladder; the student's level per ladder is still planned there.
 
 ## Farming map
 
