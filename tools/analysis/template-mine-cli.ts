@@ -1,7 +1,8 @@
 /**
  * `npx tsx tools/analysis/template-mine-cli.ts [--check]`: reads every piece in content/pieces, writes the rhythm cells and
- * figures met in at least three pieces to content/templates/ (core_21 rule 4), and prints the share of bars they match per
- * book. `--check` writes nothing and fails when the files are not what the pieces give.
+ * figures met in at least three pieces, and the question-and-answer forms and cadences of their pairs, to content/templates/
+ * (core_21 rules 4 and 6), and prints the share of bars and of pairs they match per book. `--check` writes nothing and
+ * fails when the files are not what the pieces give.
  */
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -20,6 +21,8 @@ const mined = mineTemplates(pieces);
 const files = {
   'rhythm-cells.json': { schemaVersion: 1, kind: 'rhythm-cells', templates: mined.cells },
   'figures.json': { schemaVersion: 1, kind: 'figures', templates: mined.figures },
+  'forms.json': { schemaVersion: 1, kind: 'forms', templates: mined.forms },
+  'cadences.json': { schemaVersion: 1, kind: 'cadences', templates: mined.cadences },
 };
 const out = 'content/templates';
 mkdirSync(out, { recursive: true });
@@ -33,8 +36,9 @@ for (const [name, body] of Object.entries(files)) {
     if (old !== text) { console.error(`${path} is not what the pieces give: run the tool`); stale = true; }
   } else writeFileSync(path, text);
 }
-console.log(`${pieces.length} pieces: ${mined.cells.length} rhythm cells, ${mined.figures.length} figures`);
-for (const r of shareByGroup(pieces, { cells: mined.cells, figures: mined.figures }, BOOKS)) {
-  console.log(`${r.group}: ${r.pieces} pieces, ${r.bars} bars; a cell matches ${Math.round(r.cells * 100)} %, a figure ${Math.round(r.figures * 100)} %`);
+console.log(`${pieces.length} pieces: ${mined.cells.length} rhythm cells, ${mined.figures.length} figures, ${mined.forms.length} forms, ${mined.cadences.length} cadences`);
+const pct = (x: number) => `${Math.round(x * 100)} %`;
+for (const r of shareByGroup(pieces, mined, BOOKS)) {
+  console.log(`${r.group}: ${r.pieces} pieces, ${r.bars} bars; a cell matches ${pct(r.cells)}, a figure ${pct(r.figures)}; ${r.pairs} pairs, a form ${pct(r.forms)}, a cadence ${pct(r.cadences)}`);
 }
 if (stale) process.exit(1);

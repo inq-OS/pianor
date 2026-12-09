@@ -1,10 +1,11 @@
 /**
  * The template repository's content (core_21, program-difficulty section 4.6): one file per kind in content/templates/,
- * each with a `schemaVersion`. The kinds so far are rhythm cells (the lengths of one bar) and figures (a shape in steps of
- * the scale from the first note). A template enters only with the places in real music it was read from.
+ * each with a `schemaVersion`. The kinds so far are rhythm cells (the lengths of one bar), figures (a shape in steps of
+ * the scale from the first note), question-and-answer forms and cadences. A template enters only with the places in real music it was read from.
  */
 import { z } from 'zod';
 import { cellIdOf, figureIdOf } from './shape.ts';
+import { cadenceIdOf, formIdOf } from './form.ts';
 
 export const TEMPLATES_SCHEMA_VERSION = 1;
 
@@ -27,13 +28,33 @@ export const figureSchema = z.object({
   from: originSchema,
 }).strict();
 
+/** A question-and-answer form (program-difficulty 4.6 item 2): bars per phrase, and whether the answer opens with the question's first bar. */
+export const formSchema = z.object({
+  id: z.string().min(1),
+  bars: z.union([z.literal(2), z.literal(4)]),
+  opening: z.enum(['repeated', 'new']),
+  from: originSchema,
+}).strict();
+
+/** How a phrase ends: its last two notes in degrees of the scale (1 the home note), by its role in the pair. */
+export const cadenceSchema = z.object({
+  id: z.string().min(1),
+  role: z.enum(['question', 'answer']),
+  degrees: z.tuple([z.int().min(1).max(7), z.int().min(1).max(7)]),
+  from: originSchema,
+}).strict();
+
 export const templateFileSchema = z.discriminatedUnion('kind', [
   z.object({ schemaVersion: z.literal(TEMPLATES_SCHEMA_VERSION), kind: z.literal('rhythm-cells'), templates: z.array(rhythmCellSchema) }).strict(),
   z.object({ schemaVersion: z.literal(TEMPLATES_SCHEMA_VERSION), kind: z.literal('figures'), templates: z.array(figureSchema) }).strict(),
+  z.object({ schemaVersion: z.literal(TEMPLATES_SCHEMA_VERSION), kind: z.literal('forms'), templates: z.array(formSchema) }).strict(),
+  z.object({ schemaVersion: z.literal(TEMPLATES_SCHEMA_VERSION), kind: z.literal('cadences'), templates: z.array(cadenceSchema) }).strict(),
 ]);
 
 export type RhythmCell = z.infer<typeof rhythmCellSchema>;
 export type Figure = z.infer<typeof figureSchema>;
+export type Form = z.infer<typeof formSchema>;
+export type Cadence = z.infer<typeof cadenceSchema>;
 export type TemplateFile = z.infer<typeof templateFileSchema>;
 
 /** A templates file, read by its schema; throws on a file that is not one. */
@@ -47,12 +68,14 @@ const BAR_TICKS_PER_WHOLE = 1920;
 export function templateProblems(file: TemplateFile): string[] {
   const problems: string[] = [];
   const seen = new Set<string>();
+  const ownId = (t: TemplateFile['templates'][number]) =>
+    'steps' in t ? figureIdOf(t.steps) : 'lengths' in t ? cellIdOf(t.meter, t.lengths) : 'opening' in t ? formIdOf(t.bars, t.opening) : cadenceIdOf(t.role, t.degrees);
   for (const t of file.templates) {
-    const own = 'steps' in t ? figureIdOf(t.steps) : cellIdOf(t.meter, t.lengths);
+    const own = ownId(t);
     if (t.id !== own) problems.push(`${t.id}: the id of this shape is ${own}`);
     if (seen.has(own)) problems.push(`${t.id}: twice`);
     seen.add(own);
-    if (!('steps' in t)) {
+    if ('lengths' in t) {
       const bar = (BAR_TICKS_PER_WHOLE * t.meter.num) / t.meter.den;
       const lasts = t.lengths.reduce((sum, l) => sum + l.ticks, 0);
       if (lasts !== bar) problems.push(`${t.id}: lasts ${lasts} ticks, a ${t.meter.num}/${t.meter.den} bar ${bar}`);

@@ -1,0 +1,96 @@
+{
+ "schemaVersion": 1,
+ "kind": "forms",
+ "templates": [
+  {
+   "id": "qa-2-new",
+   "bars": 2,
+   "opening": "new",
+   "from": {
+    "pieces": 24,
+    "places": [
+     {
+      "piece": "au-clair-de-la-lune",
+      "bar": 1
+     },
+     {
+      "piece": "beyer-op101-01",
+      "bar": 5
+     },
+     {
+      "piece": "beyer-op101-01",
+      "bar": 13
+     },
+     {
+      "piece": "beyer-op101-01",
+      "bar": 27
+     },
+     {
+      "piece": "beyer-op101-01",
+      "bar": 43
+     }
+    ]
+   }
+  },
+  {
+   "id": "qa-4-new",
+   "bars": 4,
+   "opening": "new",
+   "from": {
+    "pieces": 9,
+    "places": [
+     {
+      "piece": "bach-invention-08-bwv779",
+      "bar": 13
+     },
+     {
+      "piece": "bach-prelude-in-c-bwv846",
+      "bar": 1
+     },
+     {
+      "piece": "beyer-op101-01",
+      "bar": 33
+     },
+     {
+      "piece": "beyer-op101-01",
+      "bar": 49
+     },
+     {
+      "piece": "beyer-op101-01-part2",
+      "bar": 1
+     }
+    ]
+   }
+  },
+  {
+   "id": "qa-4-repeated",
+   "bars": 4,
+   "opening": "repeated",
+   "from": {
+    "pieces": 4,
+    "places": [
+     {
+      "piece": "beyer-op101-08",
+      "bar": 1
+     },
+     {
+      "piece": "beyer-op101-09",
+      "bar": 9
+     },
+     {
+      "piece": "beyer-op101-09",
+      "bar": 25
+     },
+     {
+      "piece": "burgmuller-op100-06-progres",
+      "bar": 1
+     },
+     {
+      "piece": "rowing-home",
+      "bar": 1
+     }
+    ]
+   }
+  }
+ ]
+}

@@ -49,7 +49,7 @@ export const REST_PULSES = 1;
 const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 
 /** The melody: the right hand's play track, else the first play track. */
-function melodyTrack(chart: Chart): string | null {
+export function melodyOf(chart: Chart): string | null {
   const play = chart.tracks.filter((t) => t.role === 'play');
   return (play.find((t) => t.hand === 'RH') ?? play[0])?.id ?? null;
 }
@@ -108,7 +108,7 @@ function endsHome(chart: Chart, note: Note): boolean {
 
 /** Rule 1: the phrases of a piece, in order. A stretch between cuts that cannot make two or four bars is left out. */
 export function phrasesOf(chart: Chart, piece: PieceId): Phrase[] {
-  const melody = melodyTrack(chart);
+  const melody = melodyOf(chart);
   if (!melody) return [];
   const partEnds = new Set(chart.phrases.map((p) => p.endBar));
   const ends = chart.bars.map((_, index) => barEnd(chart, melody, index, partEnds));
