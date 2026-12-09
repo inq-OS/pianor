@@ -169,7 +169,7 @@ type Profile = { demand: Demand; load: DimensionParts; score: number; points: nu
 
 - A ladder's **company** is what a phrase of level N may use from the other ladders when no student is known (reading level 3 keeps to one hand and the first note values). At run time the student's own levels widen it.
 - A new level is data. A new kind of thing to find is a finding rule, which is a concept package's N half (program-concepts section 5).
-- The ladders' own feature (their content contract, the level-rise rule, the reading ladder first) is the file pillars.md section 5 asks for; this plan adds the finding rules and `profileOf` to it. Reserved: core_22. <!-- docs:ignore: reserved ids -->
+- The ladders' own feature is [core_22](../features/core_22-concept-ladders.md) (slice 1.1 built: the content contract and the reading ladder); this plan adds the finding rules and `profileOf` to it. A ladder's `sources` are entries (id, name, what of it is followed) and a level may carry `contested`.
 
 ### 4.3 Where a ladder's order comes from
 

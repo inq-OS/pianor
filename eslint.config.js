@@ -13,6 +13,18 @@ const domGlobals = [
 // (GPL and the like). Nothing that is committed or built may import it, so the repository and the game stay MIT.
 const PRIVATE = { group: ['**/private/**', '**/private'], message: 'Nothing outside private/ may import private/ (it is local-only and gitignored).' };
 
+// The imports src/core may never make (ft_0_00.AC3). A block for a part of core repeats them, because a later block's
+// `no-restricted-imports` replaces an earlier one's for the same file.
+const CORE_PATTERNS = [
+  PRIVATE,
+  { group: ['phaser', 'phaser/*'], message: 'src/core must not import Phaser.' },
+  { group: ['**/io/**', '**/game/**', '**/tools/**'], message: 'src/core must not import io, game or tools.' },
+  { regex: String.raw`^(\.\./)+(dev|spike|timing)(/|$)`, message: 'src/core must not import the dev pages, the spike page or the timing lab.' },
+  { group: ['node:*', 'fs', 'path'], message: 'src/core is pure: no Node APIs. File access belongs in tools/ (the piece CLIs) or src/io.' },
+  { regex: String.raw`^(\.\./)+(appConfig|config|compose|profileSetup|main)$`, message: 'src/core gets its settings as arguments, never from the composition root (src/*.ts).' },
+  { group: ['**/concepts/*', '!**/concepts/index', '!**/concepts/index.ts'], message: 'Import src/core/concepts through its door, src/core/concepts/index.ts (program-difficulty section 4.9).' },
+];
+
 export default tseslint.config(
   { ignores: ['dist/**', 'release/**', 'build/**', 'node_modules/**', 'coverage/**', 'shelf/**', 'private/**', '.claude/worktrees/**'] },
   js.configs.recommended,
@@ -46,12 +58,19 @@ export default tseslint.config(
       'no-restricted-globals': ['error', ...domGlobals],
       'no-restricted-imports': ['error', {
         patterns: [
-          PRIVATE,
-          { group: ['phaser', 'phaser/*'], message: 'src/core must not import Phaser.' },
-          { group: ['**/io/**', '**/game/**', '**/tools/**'], message: 'src/core must not import io, game or tools.' },
-          { regex: String.raw`^(\.\./)+(dev|spike|timing)(/|$)`, message: 'src/core must not import the dev pages, the spike page or the timing lab.' },
-          { group: ['node:*', 'fs', 'path'], message: 'src/core is pure: no Node APIs. File access belongs in tools/ (the piece CLIs) or src/io.' },
-          { regex: String.raw`^(\.\./)+(appConfig|config|compose|profileSetup|main)$`, message: 'src/core gets its settings as arguments, never from the composition root (src/*.ts).' },
+          ...CORE_PATTERNS,
+        ],
+      }],
+    },
+  },
+  {
+    // Boundary: imports run one way, concepts then difficulty then templates (program-difficulty section 4.9, core_22).
+    files: ['src/core/concepts/**/*.ts'],
+    rules: {
+      'no-restricted-imports': ['error', {
+        patterns: [
+          ...CORE_PATTERNS,
+          { regex: String.raw`^(\.\./)+(difficulty|templates|piece/difficulty)(/|$)`, message: 'src/core/concepts imports neither difficulty (today src/core/piece/difficulty) nor templates: they build on it.' },
         ],
       }],
     },
