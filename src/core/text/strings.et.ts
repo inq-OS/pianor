@@ -294,6 +294,8 @@ export const stringsEt: Record<StringKey, string> = {
   'teacher.tests': 'Kontrollid',
   'teacher.helper': 'Abiline',
   'teacher.helper.pick': 'Abiline: võta ettepanek või vali pala',
+  'teacher.helper.home': 'Koju läinud: vajuta, et saata uuesti',
+  'teacher.helper.again': 'Saadetud uuesti: abiline on tagasi {name} juures.',
   'teacher.helper.open': 'Abilisi lahti: {n}/{max}',
   'teacher.helper.previewTitle': 'Abiline mängijale {name}',
   'teacher.helper.days': '{n} päeva',

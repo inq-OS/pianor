@@ -1,6 +1,6 @@
 import type Phaser from 'phaser';
 import { defaultPlan } from '../core/plans/assignment';
-import { HELPER_RULES, canSendHelper, helperMark, helperProposals, missedPieces, openHelpers, sendHelper, type HelperAsk } from '../core/plans/helper';
+import { HELPER_RULES, canSendHelper, helperMark, helperProposals, helperState, helpersOf, missedPieces, openHelpers, sendHelper, sendHelperAgain, type Helper, type HelperAsk } from '../core/plans/helper';
 import { barAtPoint } from '../core/layout/barPick';
 import { staffSpaceLimits } from '../core/layout/canvasSize';
 import { pageOf } from '../core/layout/paging';
@@ -58,6 +58,8 @@ export class TeacherHelperScene extends PixelScene {
   private proposals: HelperAsk[] = [];
   private free = true;
   private open = 0;
+  /** The helpers that went home with plays left: a press sends one again (ft_1_55.AC4). */
+  private home: Helper[] = [];
 
   constructor() {
     super('teacherHelper');
@@ -74,6 +76,7 @@ export class TeacherHelperScene extends PixelScene {
     this.proposals = [];
     this.free = true;
     this.open = 0;
+    this.home = [];
   }
 
   override create(): void {
@@ -94,7 +97,28 @@ export class TeacherHelperScene extends PixelScene {
     this.proposals = helperProposals(missedPieces(log ?? EMPTY_PRACTICE_LOG, order));
     this.open = openHelpers(curriculum, player, today).length;
     this.free = canSendHelper(curriculum, player, today);
+    this.home = helpersOf(curriculum, player).filter((h) => helperState(h, today) === 'home');
     this.redraw();
+  }
+
+  /** Sends a helper that went home again (`sendHelperAgain`): a new due day, the plays made kept. */
+  private async again(id: string): Promise<void> {
+    if (this.sending) return;
+    const { profiles } = contextOf(this);
+    const player = this.start.player;
+    this.sending = true;
+    try {
+      const curriculum = await profiles.curriculumOf(player);
+      const today = dayString(new Date());
+      if (curriculum === null) this.status = t('admin.failed');
+      else if (!canSendHelper(curriculum, player, today)) this.status = t('teacher.helper.full', { name: this.playerName });
+      else if (await profiles.saveCurriculum(player, sendHelperAgain(curriculum, player, id, today))) this.status = t('teacher.helper.again', { name: this.playerName });
+      else this.status = t('admin.failed');
+    } catch {
+      this.status = t('admin.failed');
+    }
+    this.sending = false;
+    if (this.scene.isActive()) void this.read();
   }
 
   protected override back(): void {
@@ -153,6 +177,19 @@ export class TeacherHelperScene extends PixelScene {
       });
     });
     first += Math.max(1, this.proposals.length) * REGISTER.row + 4;
+    if (this.home.length > 0) {
+      first += this.ruledText(book.left, first, t('teacher.helper.home'), C.umberDark) * REGISTER.row;
+      this.home.forEach((h, i) => {
+        const chart = this.chartOf(h.piece);
+        if (!chart) return;
+        this.button({
+          x: book.left.x + book.left.w / 2, y: first + i * REGISTER.row + 4, width: book.left.w, height: REGISTER.row + 2, look: 'ink', align: 'left', inkBox: true,
+          label: clipToWidth(`${pieceTitle(chart)} ${helperMark(h)}`, book.left.w - 6, width), labelWidth: book.left.w - 6,
+          onClick: () => void this.again(h.id),
+        });
+      });
+      first += this.home.length * REGISTER.row + 4;
+    }
     const all = pieces.list();
     const fit = registerRows(first, book.bottom, REGISTER.row);
     const slice = pageOf(all.length, this.start.page ?? 0, { singlePageMax: 2 * fit.single, perPage: 2 * fit.paged });
