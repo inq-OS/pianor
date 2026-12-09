@@ -95,9 +95,9 @@ Every pillar stands on the shared ground, and **no pillar needs another to be pl
 
 ## 5. Levels per concept
 
-The maintainer chose a ladder of small levels per concept, shared by every pillar ([d355](../decisions/game.md#d355)). Nothing of it is built; the numbers below are `AX-3 provisional` until the first ladder is played.
+The maintainer chose a ladder of small levels per concept, shared by every pillar ([d355](../decisions/game.md#d355)). The numbers below are `AX-3 provisional` until the first ladder is played.
 
-- TODO(R3): a core feature file for the concept ladders (one content contract, the level-rise rule, the reading ladder first, replacing the note-name trainer's steps) before any code. The finding rule per level, the profile of a passage and where a ladder's order comes from are planned in [program-difficulty.md](program-difficulty.md) sections 4.1 to 4.3.
+- The ladders' feature is [core_22](../features/core_22-concept-ladders.md): the content contract and the reading ladder are built (drafted from books, 48 levels, one note a level beyond the first ones); the level-rise rule below, the finding rules and the sheets are planned there.
 
 ### 5.1 The numbers today
 
@@ -120,16 +120,15 @@ The maintainer chose a ladder of small levels per concept, shared by every pilla
 6. **Bands of ten.** A level up is a small mark (the number ticks up by the concept's symbol, d312); every tenth level closes a band with its own symbol, the bigger moment for a real milestone (AX-2.1).
 7. **Where it shows.** The skill chart's six axes (ft_1_47) group the concepts; pressing an axis shows its concepts and their levels. The player level and the rank shield stay as they are.
 
-**Example: reading notes on the staff** (about 45 levels)
+**Example: reading notes on the staff** (`content/ladders/reading.json`, 48 levels, drafted)
 
 | Level | Adds | Level | Adds |
 |---|---|---|---|
-| 1 | C4 and D4, treble clef | 8 | C4 and B3 in the bass clef |
-| 2 | E4 | 9 to 14 | A3, G3, F3, E3, D3, C3, one a level |
-| 3 | F4 | 15 | both staves at once |
-| 4 | G4 (the C position) | 16 to 20 | D5 to A5 above the staff |
-| 5 to 7 | A4, B4, C5 | 21 to 25 | B2 down to C2 below the bass staff |
-| | | 26 to 45 | black keys by region, ledger lines to the keyboard's ends (C2 to C7) |
+| 1 | C4 and D4, treble clef | 15 | both staves at once |
+| 2 to 7 | E4, F4, G4 (the C position), A4, B4, C5 | 16 to 19 | the black keys from C3 to C5, sharps then flats, treble then bass (contested: the note trainer's order) |
+| 8 | C4 and B3 in the bass clef | 20, 21 | B3 and A3 on the treble staff; D4 and E4 on the bass staff |
+| 9 to 14 | A3, G3, F3, E3, D3, C3, one a level | 22 to 42 | one a level: D5 to F5 at the top of the treble staff and G5, A5 above it; B2 to G2 at the bottom of the bass staff and F2 down to C2 below it; B5 up to C7 |
+| | | 43 to 48 | the black keys from C5 to C6, C2 to C3 and C6 to C7, by region |
 
 **Other ladders, estimated sizes:** note values and rests about 25; meters about 12; register about 15; steps, skips and intervals about 25; keys and scales about 40; chords about 40; ear about 30; rhythm cells (dotted, syncopation, triplets) about 20; hands together about 15.
 

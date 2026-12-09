@@ -1,0 +1,781 @@
+{
+  "schemaVersion": 1,
+  "id": "reading",
+  "kind": "reading",
+  "title": "Reading notes on the staff",
+  "status": "drafted",
+  "sources": [
+    {
+      "id": "pillars",
+      "name": "docs/architect/pillars.md section 5.2",
+      "what": "the example ladder: middle C outward, treble first, then bass, both staves, ledger notes, black keys by region"
+    },
+    {
+      "id": "note-trainer",
+      "name": "the note trainer steps, content/trainer/steps.json (ft_0_17)",
+      "what": "white keys around middle C first, then the black keys from C3 to C5, then the whole keyboard (C2 to C7)"
+    }
+  ],
+  "levels": [
+    {
+      "level": 1,
+      "adds": "C4 and D4 on the treble staff",
+      "sources": [
+        "pillars",
+        "note-trainer"
+      ],
+      "rule": {
+        "kind": "reading",
+        "clef": "treble",
+        "notes": [
+          "C4",
+          "D4"
+        ]
+      }
+    },
+    {
+      "level": 2,
+      "adds": "E4 on the treble staff",
+      "sources": [
+        "pillars",
+        "note-trainer"
+      ],
+      "rule": {
+        "kind": "reading",
+        "clef": "treble",
+        "notes": [
+          "E4"
+        ]
+      }
+    },
+    {
+      "level": 3,
+      "adds": "F4 on the treble staff",
+      "sources": [
+        "pillars",
+        "note-trainer"
+      ],
+      "rule": {
+        "kind": "reading",
+        "clef": "treble",
+        "notes": [
+          "F4"
+        ]
+      }
+    },
+    {
+      "level": 4,
+      "adds": "G4 on the treble staff",
+      "sources": [
+        "pillars",
+        "note-trainer"
+      ],
+      "rule": {
+        "kind": "reading",
+        "clef": "treble",
+        "notes": [
+          "G4"
+        ]
+      }
+    },
+    {
+      "level": 5,
+      "adds": "A4 on the treble staff",
+      "sources": [
+        "pillars",
+        "note-trainer"
+      ],
+      "rule": {
+        "kind": "reading",
+        "clef": "treble",
+        "notes": [
+          "A4"
+        ]
+      }
+    },
+    {
+      "level": 6,
+      "adds": "B4 on the treble staff",
+      "sources": [
+        "pillars",
+        "note-trainer"
+      ],
+      "rule": {
+        "kind": "reading",
+        "clef": "treble",
+        "notes": [
+          "B4"
+        ]
+      }
+    },
+    {
+      "level": 7,
+      "adds": "C5 on the treble staff",
+      "sources": [
+        "pillars",
+        "note-trainer"
+      ],
+      "rule": {
+        "kind": "reading",
+        "clef": "treble",
+        "notes": [
+          "C5"
+        ]
+      }
+    },
+    {
+      "level": 8,
+      "adds": "C4 and B3 on the bass staff",
+      "sources": [
+        "pillars",
+        "note-trainer"
+      ],
+      "rule": {
+        "kind": "reading",
+        "clef": "bass",
+        "notes": [
+          "C4",
+          "B3"
+        ]
+      }
+    },
+    {
+      "level": 9,
+      "adds": "A3 on the bass staff",
+      "sources": [
+        "pillars",
+        "note-trainer"
+      ],
+      "rule": {
+        "kind": "reading",
+        "clef": "bass",
+        "notes": [
+          "A3"
+        ]
+      }
+    },
+    {
+      "level": 10,
+      "adds": "G3 on the bass staff",
+      "sources": [
+        "pillars",
+        "note-trainer"
+      ],
+      "rule": {
+        "kind": "reading",
+        "clef": "bass",
+        "notes": [
+          "G3"
+        ]
+      }
+    },
+    {
+      "level": 11,
+      "adds": "F3 on the bass staff",
+      "sources": [
+        "pillars",
+        "note-trainer"
+      ],
+      "rule": {
+        "kind": "reading",
+        "clef": "bass",
+        "notes": [
+          "F3"
+        ]
+      }
+    },
+    {
+      "level": 12,
+      "adds": "E3 on the bass staff",
+      "sources": [
+        "pillars",
+        "note-trainer"
+      ],
+      "rule": {
+        "kind": "reading",
+        "clef": "bass",
+        "notes": [
+          "E3"
+        ]
+      }
+    },
+    {
+      "level": 13,
+      "adds": "D3 on the bass staff",
+      "sources": [
+        "pillars",
+        "note-trainer"
+      ],
+      "rule": {
+        "kind": "reading",
+        "clef": "bass",
+        "notes": [
+          "D3"
+        ]
+      }
+    },
+    {
+      "level": 14,
+      "adds": "C3 on the bass staff",
+      "sources": [
+        "pillars",
+        "note-trainer"
+      ],
+      "rule": {
+        "kind": "reading",
+        "clef": "bass",
+        "notes": [
+          "C3"
+        ]
+      }
+    },
+    {
+      "level": 15,
+      "adds": "both staves at once",
+      "sources": [
+        "pillars"
+      ],
+      "rule": {
+        "kind": "reading",
+        "bothStaves": true
+      }
+    },
+    {
+      "level": 16,
+      "adds": "the black keys from C4 to C5 as sharps, treble staff",
+      "sources": [
+        "note-trainer",
+        "pillars"
+      ],
+      "contested": "pillars.md 5.2 put the white keys from D5 to A5 and from B2 down to C2 before any black key; this draft follows the note trainer, whose third step asks the black keys of C3 to C5 first",
+      "rule": {
+        "kind": "reading",
+        "clef": "treble",
+        "notes": [
+          "C#4",
+          "D#4",
+          "F#4",
+          "G#4",
+          "A#4"
+        ]
+      }
+    },
+    {
+      "level": 17,
+      "adds": "the black keys from C4 to C5 as flats, treble staff",
+      "sources": [
+        "note-trainer",
+        "pillars"
+      ],
+      "rule": {
+        "kind": "reading",
+        "clef": "treble",
+        "notes": [
+          "Db4",
+          "Eb4",
+          "Gb4",
+          "Ab4",
+          "Bb4"
+        ]
+      }
+    },
+    {
+      "level": 18,
+      "adds": "the black keys from C3 to C4 as sharps, bass staff",
+      "sources": [
+        "note-trainer",
+        "pillars"
+      ],
+      "rule": {
+        "kind": "reading",
+        "clef": "bass",
+        "notes": [
+          "C#3",
+          "D#3",
+          "F#3",
+          "G#3",
+          "A#3"
+        ]
+      }
+    },
+    {
+      "level": 19,
+      "adds": "the black keys from C3 to C4 as flats, bass staff",
+      "sources": [
+        "note-trainer",
+        "pillars"
+      ],
+      "rule": {
+        "kind": "reading",
+        "clef": "bass",
+        "notes": [
+          "Db3",
+          "Eb3",
+          "Gb3",
+          "Ab3",
+          "Bb3"
+        ]
+      }
+    },
+    {
+      "level": 20,
+      "adds": "B3 and A3 below middle C on the treble staff",
+      "sources": [
+        "pillars"
+      ],
+      "rule": {
+        "kind": "reading",
+        "clef": "treble",
+        "notes": [
+          "B3",
+          "A3"
+        ]
+      }
+    },
+    {
+      "level": 21,
+      "adds": "D4 and E4 above middle C on the bass staff",
+      "sources": [
+        "pillars"
+      ],
+      "rule": {
+        "kind": "reading",
+        "clef": "bass",
+        "notes": [
+          "D4",
+          "E4"
+        ]
+      }
+    },
+    {
+      "level": 22,
+      "adds": "D5 on the treble staff",
+      "sources": [
+        "pillars",
+        "note-trainer"
+      ],
+      "rule": {
+        "kind": "reading",
+        "clef": "treble",
+        "notes": [
+          "D5"
+        ]
+      }
+    },
+    {
+      "level": 23,
+      "adds": "E5 on the treble staff",
+      "sources": [
+        "pillars",
+        "note-trainer"
+      ],
+      "rule": {
+        "kind": "reading",
+        "clef": "treble",
+        "notes": [
+          "E5"
+        ]
+      }
+    },
+    {
+      "level": 24,
+      "adds": "F5 on the treble staff",
+      "sources": [
+        "pillars",
+        "note-trainer"
+      ],
+      "rule": {
+        "kind": "reading",
+        "clef": "treble",
+        "notes": [
+          "F5"
+        ]
+      }
+    },
+    {
+      "level": 25,
+      "adds": "G5 above the treble staff",
+      "sources": [
+        "pillars",
+        "note-trainer"
+      ],
+      "rule": {
+        "kind": "reading",
+        "clef": "treble",
+        "notes": [
+          "G5"
+        ]
+      }
+    },
+    {
+      "level": 26,
+      "adds": "A5 above the treble staff",
+      "sources": [
+        "pillars",
+        "note-trainer"
+      ],
+      "rule": {
+        "kind": "reading",
+        "clef": "treble",
+        "notes": [
+          "A5"
+        ]
+      }
+    },
+    {
+      "level": 27,
+      "adds": "B2 on the bass staff",
+      "sources": [
+        "pillars",
+        "note-trainer"
+      ],
+      "contested": "pillars.md 5.2 gave the seven notes from B2 down to C2 five levels; this draft gives one note a level",
+      "rule": {
+        "kind": "reading",
+        "clef": "bass",
+        "notes": [
+          "B2"
+        ]
+      }
+    },
+    {
+      "level": 28,
+      "adds": "A2 on the bass staff",
+      "sources": [
+        "pillars",
+        "note-trainer"
+      ],
+      "rule": {
+        "kind": "reading",
+        "clef": "bass",
+        "notes": [
+          "A2"
+        ]
+      }
+    },
+    {
+      "level": 29,
+      "adds": "G2 on the bass staff",
+      "sources": [
+        "pillars",
+        "note-trainer"
+      ],
+      "rule": {
+        "kind": "reading",
+        "clef": "bass",
+        "notes": [
+          "G2"
+        ]
+      }
+    },
+    {
+      "level": 30,
+      "adds": "F2 below the bass staff",
+      "sources": [
+        "pillars",
+        "note-trainer"
+      ],
+      "rule": {
+        "kind": "reading",
+        "clef": "bass",
+        "notes": [
+          "F2"
+        ]
+      }
+    },
+    {
+      "level": 31,
+      "adds": "E2 below the bass staff",
+      "sources": [
+        "pillars",
+        "note-trainer"
+      ],
+      "rule": {
+        "kind": "reading",
+        "clef": "bass",
+        "notes": [
+          "E2"
+        ]
+      }
+    },
+    {
+      "level": 32,
+      "adds": "D2 below the bass staff",
+      "sources": [
+        "pillars",
+        "note-trainer"
+      ],
+      "rule": {
+        "kind": "reading",
+        "clef": "bass",
+        "notes": [
+          "D2"
+        ]
+      }
+    },
+    {
+      "level": 33,
+      "adds": "C2 below the bass staff",
+      "sources": [
+        "pillars",
+        "note-trainer"
+      ],
+      "rule": {
+        "kind": "reading",
+        "clef": "bass",
+        "notes": [
+          "C2"
+        ]
+      }
+    },
+    {
+      "level": 34,
+      "adds": "B5 high above the treble staff",
+      "sources": [
+        "pillars",
+        "note-trainer"
+      ],
+      "rule": {
+        "kind": "reading",
+        "clef": "treble",
+        "notes": [
+          "B5"
+        ]
+      }
+    },
+    {
+      "level": 35,
+      "adds": "C6 high above the treble staff",
+      "sources": [
+        "pillars",
+        "note-trainer"
+      ],
+      "rule": {
+        "kind": "reading",
+        "clef": "treble",
+        "notes": [
+          "C6"
+        ]
+      }
+    },
+    {
+      "level": 36,
+      "adds": "D6 high above the treble staff",
+      "sources": [
+        "pillars",
+        "note-trainer"
+      ],
+      "rule": {
+        "kind": "reading",
+        "clef": "treble",
+        "notes": [
+          "D6"
+        ]
+      }
+    },
+    {
+      "level": 37,
+      "adds": "E6 high above the treble staff",
+      "sources": [
+        "pillars",
+        "note-trainer"
+      ],
+      "rule": {
+        "kind": "reading",
+        "clef": "treble",
+        "notes": [
+          "E6"
+        ]
+      }
+    },
+    {
+      "level": 38,
+      "adds": "F6 high above the treble staff",
+      "sources": [
+        "pillars",
+        "note-trainer"
+      ],
+      "rule": {
+        "kind": "reading",
+        "clef": "treble",
+        "notes": [
+          "F6"
+        ]
+      }
+    },
+    {
+      "level": 39,
+      "adds": "G6 high above the treble staff",
+      "sources": [
+        "pillars",
+        "note-trainer"
+      ],
+      "rule": {
+        "kind": "reading",
+        "clef": "treble",
+        "notes": [
+          "G6"
+        ]
+      }
+    },
+    {
+      "level": 40,
+      "adds": "A6 high above the treble staff",
+      "sources": [
+        "pillars",
+        "note-trainer"
+      ],
+      "rule": {
+        "kind": "reading",
+        "clef": "treble",
+        "notes": [
+          "A6"
+        ]
+      }
+    },
+    {
+      "level": 41,
+      "adds": "B6 high above the treble staff",
+      "sources": [
+        "pillars",
+        "note-trainer"
+      ],
+      "rule": {
+        "kind": "reading",
+        "clef": "treble",
+        "notes": [
+          "B6"
+        ]
+      }
+    },
+    {
+      "level": 42,
+      "adds": "C7 high above the treble staff",
+      "sources": [
+        "pillars",
+        "note-trainer"
+      ],
+      "rule": {
+        "kind": "reading",
+        "clef": "treble",
+        "notes": [
+          "C7"
+        ]
+      }
+    },
+    {
+      "level": 43,
+      "adds": "the black keys from C5 to C6 as sharps, treble staff",
+      "sources": [
+        "pillars",
+        "note-trainer"
+      ],
+      "rule": {
+        "kind": "reading",
+        "clef": "treble",
+        "notes": [
+          "C#5",
+          "D#5",
+          "F#5",
+          "G#5",
+          "A#5"
+        ]
+      }
+    },
+    {
+      "level": 44,
+      "adds": "the black keys from C5 to C6 as flats, treble staff",
+      "sources": [
+        "pillars",
+        "note-trainer"
+      ],
+      "rule": {
+        "kind": "reading",
+        "clef": "treble",
+        "notes": [
+          "Db5",
+          "Eb5",
+          "Gb5",
+          "Ab5",
+          "Bb5"
+        ]
+      }
+    },
+    {
+      "level": 45,
+      "adds": "the black keys from C2 to C3 as sharps, bass staff",
+      "sources": [
+        "pillars",
+        "note-trainer"
+      ],
+      "rule": {
+        "kind": "reading",
+        "clef": "bass",
+        "notes": [
+          "C#2",
+          "D#2",
+          "F#2",
+          "G#2",
+          "A#2"
+        ]
+      }
+    },
+    {
+      "level": 46,
+      "adds": "the black keys from C2 to C3 as flats, bass staff",
+      "sources": [
+        "pillars",
+        "note-trainer"
+      ],
+      "rule": {
+        "kind": "reading",
+        "clef": "bass",
+        "notes": [
+          "Db2",
+          "Eb2",
+          "Gb2",
+          "Ab2",
+          "Bb2"
+        ]
+      }
+    },
+    {
+      "level": 47,
+      "adds": "the black keys from C6 to C7 as sharps, treble staff",
+      "sources": [
+        "pillars",
+        "note-trainer"
+      ],
+      "rule": {
+        "kind": "reading",
+        "clef": "treble",
+        "notes": [
+          "C#6",
+          "D#6",
+          "F#6",
+          "G#6",
+          "A#6"
+        ]
+      }
+    },
+    {
+      "level": 48,
+      "adds": "the black keys from C6 to C7 as flats, treble staff",
+      "sources": [
+        "pillars",
+        "note-trainer"
+      ],
+      "rule": {
+        "kind": "reading",
+        "clef": "treble",
+        "notes": [
+          "Db6",
+          "Eb6",
+          "Gb6",
+          "Ab6",
+          "Bb6"
+        ]
+      }
+    }
+  ]
+}
