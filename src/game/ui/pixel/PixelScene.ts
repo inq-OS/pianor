@@ -1635,6 +1635,8 @@ export abstract class PixelScene extends Phaser.Scene {
       iconOnly: true, onClick: () => {
         if (autoPlay.grade()) autoPlay.setGrade(null);
         else this.autoPickerOpen = !this.autoPickerOpen;
+        // the panel opens on the player last started, never on a draft left unplayed
+        this.autoDraft = null;
         this.redraw();
       },
     });

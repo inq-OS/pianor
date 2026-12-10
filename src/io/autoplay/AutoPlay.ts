@@ -1,4 +1,4 @@
-import { abilityGrade, planMove, rollPlayer, tunePlayer, type Tunable, type AbilityGrade, type AwaitedStep } from '../../core/autoplay';
+import { abilityGrade, planMove, rollPlayer, tunePlayer, TUNABLES, type Tunable, type AbilityGrade, type AwaitedStep } from '../../core/autoplay';
 import { AUTOPLAY_SOURCE, type NoteEvent } from '../../core/judge/types';
 import { mulberry32 } from '../../core/random';
 import { Emitter } from '../emitter';
@@ -81,7 +81,8 @@ export class AutoPlay implements KeyboardInput, AutoPlayControl {
 
   /** Play as the player set up on the panel (a grade, drawn by the dice, tuned by hand). */
   play(player: AbilityGrade): void {
-    this.setPlayer(player);
+    // each tunable number kept inside what the model allows, whatever the caller sends
+    this.setPlayer(tunePlayer(player, Object.fromEntries(TUNABLES.map((key) => [key, player[key]]))));
   }
 
   /** The player last started, also after a stop; null before the first. */

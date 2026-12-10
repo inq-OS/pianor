@@ -50,28 +50,61 @@ test.describe('auto-play for a power user (ft_1_57)', () => {
     expectNoErrors(errors);
   });
 
-  test('ft_1_57.AC11 the panel rolls a player inside the grade, a plus tunes it one step, and play starts that player', async ({ page }) => {
+  test('ft_1_57.AC11 the panel rolls a player inside the grade, opens again on them, and its plus, seed and reset set up exactly the player play starts', async ({ page }) => {
     const errors = await openGame(page);
     await becomePowerUser(page);
     await openPiece(page, 'Little Steps');
-    await clickButton(page, 'practice', await buttonLabelled(page, 'Let the game play'));
-    await expect.poll(() => buttonLabelled(page, '2')).toBeGreaterThanOrEqual(0);
-    await clickButton(page, 'practice', await buttonLabelled(page, '2'));
-    await clickButton(page, 'practice', await buttonLabelled(page, 'Roll a player of this grade'));
-    // the first plus is the right keys' row: a drawn share goes up to the next whole per cent
-    await clickButton(page, 'practice', await buttonLabelled(page, '+'));
+    const press = async (label: string) => {
+      await expect.poll(() => buttonLabelled(page, label)).toBeGreaterThanOrEqual(0);
+      await clickButton(page, 'practice', await buttonLabelled(page, label));
+    };
+    const playing = () => page.evaluate(() => window.__game.registry.get('context').autoPlay.grade());
+    const stop = async () => {
+      await press('Stop (any piano key stops too)');
+      await expect.poll(playing).toBeNull();
+    };
+    // grade 2, the dice, play: a drawn player of grade 2 with its seed
+    await press('Let the game play');
+    await press('2');
+    await press('Roll a player of this grade');
     if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/autoplay-panel.png` });
-    await clickButton(page, 'practice', await buttonLabelled(page, '▶'));
-    const player = await page.evaluate(() => window.__game.registry.get('context').autoPlay.grade());
-    expect(player.grade).toBe(2);
-    expect(player.seed).toBeGreaterThan(0);
-    expect(Number.isInteger(Math.round(player.rightShare * 1e6) / 1e4)).toBe(true);
-    expect(player.rightShare).toBeGreaterThan(0.775);
-    expect(player.rightShare).toBeLessThanOrEqual(0.9);
+    await press('▶');
+    const drawn = await playing();
+    expect(drawn.grade).toBe(2);
+    expect(drawn.seed).toBeGreaterThan(0);
     if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/autoplay-playing.png` });
-    // the red stop beside the lit hand stops play
-    await clickButton(page, 'practice', await buttonLabelled(page, 'Stop (any piano key stops too)'));
-    await expect.poll(() => page.evaluate(() => window.__game.registry.get('context').autoPlay.grade())).toBeNull();
+    await stop();
+    // the panel opens again on that player
+    await press('Let the game play');
+    await press('▶');
+    expect(await playing()).toEqual(drawn);
+    await stop();
+    // the first plus is the right keys' row: one step up, to the next whole per cent
+    await press('Let the game play');
+    await press('+');
+    await press('▶');
+    const tuned = await playing();
+    expect(tuned.rightShare).toBeGreaterThan(drawn.rightShare);
+    expect(tuned.rightShare - drawn.rightShare).toBeLessThanOrEqual(0.0100001);
+    expect({ ...tuned, rightShare: 0 }).toEqual({ ...drawn, rightShare: 0 });
+    await stop();
+    // the seed brings the drawn player back, tuning undone
+    await press('Let the game play');
+    await press(`#${drawn.seed}`);
+    await press('▶');
+    expect(await playing()).toEqual(drawn);
+    await stop();
+    // the reset gives the grade's own numbers, no seed
+    await press('Let the game play');
+    await press('↻');
+    await press('▶');
+    const preset = await playing();
+    expect(preset.seed).toBeUndefined();
+    expect(preset.rightShare).toBe(0.85);
+    await stop();
+    // the same call a non-power user is refused (AC3) plays for a power user
+    await page.evaluate(() => window.__game.registry.get('context').autoPlay.play({ ...window.__game.registry.get('context').autoPlay.last(), grade: 3 }));
+    expect((await playing())?.grade).toBe(3);
     expectNoErrors(errors);
   });
 });

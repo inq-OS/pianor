@@ -148,6 +148,9 @@ describe('the auto-player at the keyboard (ft_1_57)', () => {
     auto.setGrade(null);
     expect(auto.grade()).toBeNull();
     expect(auto.last()).toEqual(player);
+    // a number past the model's limits is held inside them
+    auto.play({ ...player, rightShare: 7, spreadMs: -5 });
+    expect([auto.grade()!.rightShare, auto.grade()!.spreadMs]).toEqual([1, 0]);
   });
 
   it('plays nothing while off, and a repeated note with no id once its move is over', () => {
