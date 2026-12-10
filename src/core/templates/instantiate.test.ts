@@ -18,7 +18,7 @@ import { checkPiece } from '../piece/check';
 import { pairsForPlay } from '../phrases';
 import { parseStyleList } from '../properties/styles';
 import { melodiesOf, windowKeys } from '../generate/similarity';
-import { levelsFor, parseTemplates, poolFor, PoolRequestError, marksOf, standsStill, templateProblems, tuneProblems, type Cadence, type Figure, type HandCell, type Form, type PoolContext, type RhythmCell } from './index';
+import { levelsFor, parseTemplates, poolFor, PoolRequestError, dullProblem, marksOf, standsStill, templateProblems, tuneProblems, type Cadence, type Figure, type HandCell, type Form, type PoolContext, type RhythmCell } from './index';
 
 const { levels } = levelsFileSchema.parse(levelsJson);
 const styles = parseStyleList(stylesJson);
@@ -108,6 +108,26 @@ describe('made pairs (core_21.AC9 to AC12)', () => {
     }
     for (const made of poolFor({ ladder: 'values', level: 15, count: 4, seed: 'ac19' }, context).pairs) expect(made.abc, made.abc).toContain('(3');
   }, 30_000);
+
+  it('core_21.AC22 a dull tune is refused: more than one bar in four on one pitch, too few different notes, a minor question ending on the major home note', () => {
+    expect(dullProblem([[1], [1, 2], [1], [1, 0]], 7)).toBe('too many bars on one pitch'); // the second board's intervals 2
+    expect(dullProblem([[1, 1], [2], [3, 1], [1, 0]], 7)).toBe('too many bars on one pitch');
+    expect(dullProblem([[1, 2], [3, 2], [1, 2], [1, 3]], 7)).toBe('too few different notes');
+    expect(dullProblem([[1, 2], [3, 2], [1, 2], [1, 3]], 3)).toBeNull(); // only three notes are readable
+    expect(dullProblem([[1, 2, 3], [4], [3, 2], [1, 0]], 7)).toBeNull();
+    for (const [ladder, level, levels] of [['intervals', 2, {}], ['values', 9, {}], ['reading', 51, {}], ['values', 2, { reading: 17 }]] as const) {
+      for (const made of poolFor({ ladder, level, levels, count: 6, seed: 'ac22' }, context).pairs) {
+        const rh = made.chart.tracks[0]!.id;
+        const bars = made.chart.bars.map((_, b) => made.chart.notes.filter((n) => n.track === rh && n.bar === made.chart.bars[b]!.index && !n.tieNext).map((n) => n.midi));
+        expect(Math.max(...bars.map((b) => b.length)), made.id).toBeGreaterThan(0);
+        expect(bars.filter((b) => new Set(b).size <= 1).length, `${made.id} ${made.abc}`).toBeLessThanOrEqual(bars.length / 4);
+        if (made.derivation.key.endsWith('minor')) {
+          const question = made.chart.notes.filter((n) => n.track === rh && n.bar < made.pair.answer.bars.from).at(-1)!;
+          expect(question.spelling.step, made.abc).not.toBe('CGFDB'['AEDBG'.indexOf(made.derivation.key[0]!)]);
+        }
+      }
+    }
+  }, 60_000);
 
   it('core_21.AC18 a tune that stands still is refused: two bars in a row with one note or none', () => {
     expect(standsStill([1, 1, 1, 1])).toBe(true);

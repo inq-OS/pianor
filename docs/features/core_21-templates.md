@@ -3,7 +3,7 @@ id: "core_21"
 title: "Templates: the patterns phrases are made of, read back from written music"
 scope: "Pure core and content: the template repository of d358 (rhythm cells, figures, later cadences, textures, harmony plans and forms) as content with a schema per kind; the shape of a bar; reflection, which matches written music to the templates; the first templates mined from the game's pieces; later instantiation under a ladder level, the checks of an instance and its derivation, so the phrase bank and the generator to a target are made of them"
 effort: "large"
-status: "slices 3.1 and 3.2 built in a first form: templates mined from the game's 75 pieces with reflection; `poolFor` makes checked question-and-answer pairs in C, G, F, D and B♭ major and their natural minors, one hand or with the left hand holding the home note, at 85 of 86 levels of the reading, values and intervals ladders (83 with the bank's 20 pairs; intervals 1 cannot be), the left hand holding the home note or moving to the fifth; the made-pair sheet shows them with sound and the first by-ear board passed (18 of 20 sound fine) and its refusals became rule 15; the corpus of the old books, the other textures and kinds, the change rule and the bank are planned"
+status: "slices 3.1 and 3.2 built in a first form: templates mined from the game's 75 pieces with reflection; `poolFor` makes checked question-and-answer pairs in C, G, F, D and B♭ major and their natural minors, one hand or with the left hand holding the home note, at 85 of 86 levels of the reading, values and intervals ladders (82 with the bank's 20 pairs; intervals 1 cannot be), the left hand holding the home note or moving to the fifth; the made-pair sheet shows them with sound and the first by-ear board passed (18 of 20 sound fine) and its refusals became rule 15; the corpus of the old books, the other textures and kinds, the change rule and the bank are planned"
 completeness: 52
 depends_on: ["core_22", "core_08", "core_18"]
 ---
@@ -32,6 +32,7 @@ Phrases, drills and pieces are instances of a repository of patterns that combin
 16. **Ties and triplets:** a cell's length may carry `tie` (the next length of the bar sounds on at the same pitch, and takes no pitch of its own) and a note of a third of a quarter is a triplet's eighth, written under `(3`. A cell's marks (`marksOf`: tie, syncopation, triplet) are drawn only where the values level allows them and are shown first where the asked level adds one. Two cells entered by hand show the tie, two the triplet; mined cells with triplets are drawn from the triplet's level on.
 17. **The left hand moves to the fifth** (`home-fifth`): where the company holds the leap from the home note to the nearest fifth on the bass staff and the question ends on the second, fifth or seventh of the scale, half the two-hand pairs (`HOME_FIFTH_SHARE`, AX-3 provisional) hold the fifth under the question's last bar and the home note under every other, so the question ends open. A cell's tie needs a note after it in the bar (`templateProblems`).
 18. **Natural minor keys:** each signature of `MADE_KEYS` may also be read as its natural minor (A, E, D, B, G minor), drawn as often as a major key other than C (`KEY_WEIGHT_MINOR`, AX-3 provisional), only where its home note and five notes are readable. Its degrees count from the minor's home note, so the cadences, the held left hand and its fifth follow it; the answer ends on the minor's home note. No ladder level names the mode yet, so minor pairs are drawn at the levels of their notes; the next by-ear board holds some.
+19. **A dull tune is refused** (`dullProblem`, AX-3 provisional, read from a reviewer agent's reading of the second by-ear board, which passed 9 of 20, called 8 weak and refused 3): no more than one bar in four holds a single pitch (`ONE_PITCH_BAR_SHARE`), a pair of four bars plays at least four different notes and one of eight at least five where that many are readable (`MIN_PITCHES`), and a minor question does not end on the third, the home note of the major on its signature.
 
 AX-0: a phrase made of patterns read from real beginner music looks like that music. AX-3 provisional: `HAND_CELL_PIECES`, the company, the keys and their weights, the share of two-hand pairs, the cadence of the first levels, `FIT_WEIGHT`, `SHOW_WEIGHT`, the tune checks and `MADE_BPM` of rules 8 to 10 (TODO(R2) below). AX-3 provisional: a figure is a whole bar's or one beat's shape (the worked example of 4.6 reads one per bar); three pieces make a template.
 
@@ -59,6 +60,7 @@ AX-0: a phrase made of patterns read from real beginner music looks like that mu
 - **core_21.AC19** A made pair at the tie's level writes a tie between two notes of one pitch, one at the triplet's level writes `(3`, and `marksOf` names a cell's tie, triplet and syncopation.
 - **core_21.AC20** Where the company holds the leap, some two-hand pairs hold the fifth under the question's last bar and the home note under the rest, and still read back as one question and its answer.
 - **core_21.AC21** Where the minor's home note is readable, some pairs are made in the natural minor and their answer ends on its home note; before it is readable none are.
+- **core_21.AC22** A made pair has no more bars on one pitch than one in four, enough different notes, and a minor question never ends on the major's home note.
 
 ## TODO
 
@@ -68,7 +70,7 @@ AX-0: a phrase made of patterns read from real beginner music looks like that mu
 - Intervals level 1 (the same note again) is never served alone: a pair of one repeated note cannot end its question away from home, so a character asks it from intervals level 2 on.
 - The first by-ear board (seed `board-1`) passed: the maintainer marked 18 of 20 pairs sound fine and refused 2 (rule 13).
 - The first board's two refused pairs (reading 1 and reading 29) both held one long note bar after bar; rule 15 now refuses that.
-- NEEDS-HUMAN: the maintainer marks the second by-ear board (seed `board-2`), the first with minor keys and ties.
+- NEEDS-HUMAN: the maintainer marks the third by-ear board (seed `board-3`), made under rule 19, the first with minor keys and ties.
 - TODO(R2): the band of load from found phrases (4.5).
 
 - TODO(R2): read the corpus of the old books (program-difficulty slice 2.2) and mine again.
