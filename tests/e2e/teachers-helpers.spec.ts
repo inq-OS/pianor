@@ -63,6 +63,33 @@ test.describe("the teacher's helpers (ft_1_55)", () => {
     expectNoErrors(errors);
   });
 
+  test('ft_1_55.AC14 a press on the helper step of the road opens the practice on its bars while it has plays left', async ({ page }) => {
+    const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
+    await page.evaluate(async () => {
+      const { profiles } = window.__game.registry.get('context');
+      const fmt = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      const player = profiles.profiles[0].id as string;
+      const plan = { schemaVersion: 1, id: 'helpers', nodes: [{ id: 'helper-1', kind: 'helper', ref: 'little-steps', bars: [1, 2], plays: 3 }], links: [] };
+      const ok = await profiles.saveCurriculum(player, {
+        base: 85, pieces: [], calendar: [],
+        plans: [{ plan: 'helpers', own: plan }],
+        assignments: [{ plan: 'helpers', node: 'helper-1', players: [player], opens: fmt(new Date()), due: fmt(new Date(Date.now() + 5 * 86_400_000)) }],
+        helpers: { 'helper-1': { sent: fmt(new Date()), clean: 1, slips: 0 } },
+      });
+      if (!ok) throw new Error('the curriculum was not saved');
+    });
+    await clickButton(page, 'profiles', 0);
+    await waitForScene(page, 'profile');
+    await page.evaluate(() => window.__game.scene.start('road'));
+    await waitForScene(page, 'road');
+    await page.evaluate(() => (window.__game.scene.getScene('road') as unknown as { open(n: { id: string; kind: string }): void }).open({ id: 'helper-1', kind: 'helper' }));
+    await waitForScene(page, 'practice');
+    const started = await page.evaluate(() => (window.__game.scene.getScene('practice') as unknown as { startData: { helper?: { id: string; plays: number; clean: number }; section?: { first: number; last: number } } }).startData);
+    expect(started.helper).toMatchObject({ id: 'helper-1', plays: 3, clean: 1 });
+    expect(started.section).toMatchObject({ first: 0, last: 1 });
+    expectNoErrors(errors);
+  });
+
   test('ft_1_55.AC8 the teacher picks a piece, marks bars, sets the numbers, previews and sends a helper that lands in the curriculum', async ({ page }) => {
     const errors = await openGame(page);
     await goToMainMenu(page);

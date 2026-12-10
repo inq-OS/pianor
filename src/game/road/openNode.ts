@@ -1,6 +1,8 @@
 import type { Plan } from '../../core/plans/plan';
 import { reviewTopics } from '../../core/plans/review';
 import type { Road, RoadNode } from '../../core/plans/road';
+import { helperState, helpersOf } from '../../core/plans/helper';
+import { dayString } from '../../io/teacher/teacherDesk';
 import { contextOf } from '../context';
 import { LESSON_SOURCES, LESSONS, TEST_SPECS } from '../lessonContent';
 import { startScene } from '../scenes';
@@ -33,12 +35,28 @@ export function openRoadNode(scene: Phaser.Scene, node: Pick<RoadNode, 'kind' | 
       else void openReview(scene, plan, node.id, back);
       return true;
     case 'helper':
-      // a helper opens the practice on its bars in ft_1_55 slice 2 (TODO(R2) in ft_1_55)
-      return false;
+      // a helper that is still to be played opens the practice on its bars (ft_1_55.AC14); one done or gone home opens nothing
+      void openHelper(scene, node.id);
+      return true;
     case 'milestone':
     case 'group':
       return false;
   }
+}
+
+/**
+ * A helper step of the road (ft_1_55.AC14): read from the player's curriculum as it is now; when it has plays left and its
+ * day has not passed, the practice on its bars (the same screen as from its note, back to the room); otherwise nothing.
+ */
+export async function openHelper(scene: Phaser.Scene, id: string): Promise<void> {
+  const { profiles } = contextOf(scene);
+  const player = profiles.profile.id;
+  const curriculum = await profiles.curriculumOf(player).catch(() => null);
+  if (!scene.sys.isActive() || curriculum === null) return;
+  const helper = helpersOf(curriculum, player).find((h) => h.id === id);
+  if (helper === undefined || !['open', 'waiting'].includes(helperState(helper, dayString(new Date())))) return;
+  const ask = { from: helper.from, to: helper.to, ...(helper.hand === undefined ? {} : { hand: helper.hand }) };
+  startScene(scene, 'practice', { chartId: helper.piece, section: { first: helper.from - 1, last: helper.to - 1 }, helper: { id: helper.id, ask, plays: helper.plays, clean: helper.clean } });
 }
 
 /**
