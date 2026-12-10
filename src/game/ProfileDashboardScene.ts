@@ -36,7 +36,7 @@ import { feedsAxis } from '../core/knowledge/skills';
 import { KNOWLEDGE_RULES } from './lessonContent';
 import { STAND_GAP, STAND_ROW, WORDED_GAP, standPanel } from '../core/layout/standPanel';
 import { pieceLearned } from '../core/learn/route';
-import { deliverList, lineSaid, prizeGiven, tickErrand, untickErrand, type Carrier, type ErrandBook, type ErrandList, type ErrandStep, type Step } from '../core/errands/errands';
+import { deliverList, lineSaid, prizeGiven, takeoverList, tickErrand, untickErrand, type Carrier, type ErrandBook, type ErrandList, type ErrandStep, type Step } from '../core/errands/errands';
 import { goalReached, snippetGoalMark, snippetPractice, type Snippet, type SnippetProgress } from '../core/errands/snippet';
 import { DOOR_CARRIERS, byPhone, phoneCall, phoneRings, ringNotes, ringingSeconds } from '../core/errands/phoneRing';
 import { askToCashIn, carrierCall, errandPiece, errandsInBackpack, errandVerdict, type CarrierCall } from '../core/errands/visit';
@@ -1035,6 +1035,8 @@ export class ProfileDashboardScene extends PixelScene {
     const ring = phoneRings(this.errandBook, read.book, contextOf(this).profiles.profile.id, this.doorCarriers);
     this.errandBook = read.book;
     this.errandRev = read.rev;
+    // a list that takes over the screen opens its sheet and keeps it open until every errand is ticked
+    if (this.takenOver() && !this.sheetOpen) this.showSheet(true);
     // a deliverer's list whose time and grace are over closes by itself when the parent said so (ft_Y_17.AC26)
     if (lapseLists(read.book, Date.now()) !== read.book) void this.changeErrands((b) => ({ ok: true, book: lapseLists(b, Date.now()) }), visit);
     // a repeating list whose time has come today is sent, once (ft_Y_17.AC30)
@@ -1593,7 +1595,13 @@ export class ProfileDashboardScene extends PixelScene {
     return items;
   }
 
+  /** The list the parent let take over the screen, while it is not done: the sheet stays and nothing else is reachable. */
+  private takenOver(): ErrandList | undefined {
+    return this.errandBook ? takeoverList(this.errandBook, contextOf(this).profiles.profile.id) : undefined;
+  }
+
   private showSheet(open: boolean): void {
+    if (!open && this.takenOver()) return;
     if (open) this.closeMenu();
     if (open && !this.sheetOpen) this.sheetOpenedAt = this.time.now;
     this.sheetOpen = open;

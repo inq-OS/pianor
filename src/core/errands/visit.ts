@@ -6,7 +6,7 @@ import type { PieceId } from '../contracts';
 import { DEFAULT_NEEDINESS, neededShare } from '../island/cast';
 import { DEFAULT_WANDERER_RULES } from '../island/wanderer';
 import { Random } from '../random';
-import { askCashIn, coinBalance, openListOf, type Carrier, type ErrandBook, type ErrandList, type ReadyLine, type Step } from './errands';
+import { askCashIn, coinBalance, groupDone, openListOf, type Carrier, type ErrandBook, type ErrandList, type ReadyLine, type Step } from './errands';
 import type { TOKENS } from './errands';
 
 /**
@@ -31,7 +31,7 @@ export function carrierCall(book: ErrandBook, player: string): CarrierCall | nul
   if (list.state === 'sent') return { kind: 'deliver', list: id, carrier };
   const owed = list.errands.find((e) => e.lineOwed);
   if (owed) return { kind: 'line', list: id, carrier, errand: owed.id, line: owed.ready ? null : owed.line ?? null, ready: owed.ready ?? null };
-  if (list.state === 'complete') return { kind: 'prize', list: id, carrier };
+  if (list.state === 'complete' && groupDone(book, list)) return { kind: 'prize', list: id, carrier };
   return null;
 }
 
