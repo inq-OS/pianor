@@ -13,6 +13,10 @@ export interface PieceRun {
   /** Every key the player sent, in order. */
   keys: NoteEvent[];
   completed: boolean;
+  /** Keys still down when the run ended, before the runner let them go: a model that forgets to let go shows here. */
+  heldAtEnd: number[];
+  /** Presses of a key the judge did not await at that moment: each must come back as a wrong note in Wait mode. */
+  strays: number;
 }
 
 export interface PieceRunOptions {
@@ -40,6 +44,7 @@ export function playPiece(chart: Chart, grade: AbilityGrade, options: PieceRunOp
   let order = 0;
   let now = 0;
   let planned: number | null = null;
+  let strays = 0;
   const down = new Set<number>();
   const msOf = (tick: number) => tickToMs(chart.tempoMap, tick, chart.ppq);
 
@@ -80,13 +85,21 @@ export function playPiece(chart: Chart, grade: AbilityGrade, options: PieceRunOp
     now = Math.max(now, next.atMs);
     events.push(...(mode.advance?.(now) ?? []));
     if (next.kind === 'on') {
+      const state = mode.getState();
+      if (!state.awaiting.some((i) => chart.notes[i]!.midi === next.midi)) strays++;
       if (down.has(next.midi)) send('off', next.midi, 0);
       down.add(next.midi);
       send('on', next.midi, next.velocity);
     } else if (down.delete(next.midi)) send('off', next.midi, 0);
     announce();
   }
-  for (const midi of down) send('off', midi, 0);
+  // the last keys are still held when the piece completes: let the model's own releases play out
+  for (const q of queue.filter((q) => q.kind === 'off').sort((a, b) => a.atMs - b.atMs || a.order - b.order)) {
+    now = Math.max(now, q.atMs);
+    if (down.delete(q.midi)) send('off', q.midi, 0);
+  }
+  const heldAtEnd = [...down];
+  for (const midi of heldAtEnd) send('off', midi, 0);
   events.push(...(mode.advance?.(now + 60_000) ?? []));
-  return { events, keys, completed: events.some((e) => e.type === 'PieceCompleted') };
+  return { events, keys, completed: events.some((e) => e.type === 'PieceCompleted'), heldAtEnd, strays };
 }

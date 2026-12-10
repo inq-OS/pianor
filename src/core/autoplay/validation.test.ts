@@ -27,25 +27,34 @@ describe('the player model holds its invariants (ft_1_57.AC9)', () => {
       const failed: string[] = [];
       for (const { id, chart } of pieces) {
         const run = playPiece(chart, abilityGrade(5), { seed: 11, mode });
-        const stuck = new Set<number>();
-        for (const k of run.keys) {
-          if (k.kind === 'on') stuck.add(k.midi);
-          else stuck.delete(k.midi);
-        }
-        if (!run.completed || faults(run.events) > 0 || stuck.size > 0) failed.push(`${id}: completed ${run.completed}, faults ${faults(run.events)}, keys down ${[...stuck].join(' ')}`);
+        if (!run.completed || faults(run.events) > 0 || run.heldAtEnd.length > 0) failed.push(`${id}: completed ${run.completed}, faults ${faults(run.events)}, keys down ${run.heldAtEnd.join(' ')}`);
       }
       expect(failed).toEqual([]);
     });
   }
 
-  it('ft_1_57.AC9 every grade finishes every bundled piece in Wait mode, and its wrong keys are wrong for the judge', () => {
+  it('ft_1_57.AC9 every grade finishes every bundled piece in Wait mode; each stray key is judged wrong with a reason, and only those', () => {
     const failed: string[] = [];
     for (const grade of ABILITY_GRADES) {
       for (const { id, chart } of pieces) {
         const run = playPiece(chart, grade, { seed: 3, mode: 'wait' });
         if (!run.completed) failed.push(`${id} at grade ${grade.grade} never completed`);
-        const rightKeys = new Set(chart.notes.map((n) => n.midi));
-        for (const j of judged(run.events)) if (j.verdict === 'wrong' && rightKeys.has(j.midi) && j.midi === j.expectedMidi) failed.push(`${id}: a right key judged wrong`);
+        if (run.heldAtEnd.length > 0) failed.push(`${id} at grade ${grade.grade}: keys left down`);
+        const wrong = judged(run.events).filter((j) => j.verdict === 'wrong');
+        if (wrong.length !== run.strays) failed.push(`${id} at grade ${grade.grade}: ${run.strays} stray keys, ${wrong.length} judged wrong`);
+        if (wrong.some((j) => j.verdict === 'wrong' && !j.reason)) failed.push(`${id}: a wrong note with no reason`);
+      }
+    }
+    expect(failed).toEqual([]);
+  });
+
+  it('ft_1_57.AC9 every grade gets through every bundled piece in Tempo mode on the clock, letting go of every key', () => {
+    const failed: string[] = [];
+    for (const grade of ABILITY_GRADES) {
+      for (const { id, chart } of pieces) {
+        const run = playPiece(chart, grade, { seed: 4, mode: 'tempo' });
+        if (!run.completed) failed.push(`${id} at grade ${grade.grade} never completed`);
+        if (run.heldAtEnd.length > 0) failed.push(`${id} at grade ${grade.grade}: keys left down`);
       }
     }
     expect(failed).toEqual([]);
