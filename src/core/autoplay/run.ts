@@ -17,6 +17,8 @@ export interface PieceRun {
   heldAtEnd: number[];
   /** Presses of a key the judge did not await at that moment: each must come back as a wrong note in Wait mode. */
   strays: number;
+  /** The step a run that never completed ended on: in Wait mode the player had nothing left to press, in Tempo mode the time ran out (`maxMs`); null when it completed. */
+  stuckAt: number | null;
 }
 
 export interface PieceRunOptions {
@@ -24,6 +26,8 @@ export interface PieceRunOptions {
   mode: 'wait' | 'tempo';
   /** Give up after this much song time (ms): a run that never completes is a finding, not a hang. */
   maxMs?: number;
+  /** The judge to play against (the real Wait or Tempo mode by default): the sweep's own test plants a fault through it. */
+  judge?: (chart: Chart, transport: Transport | null) => PlayMode;
 }
 
 /**
@@ -36,7 +40,7 @@ export function playPiece(chart: Chart, grade: AbilityGrade, options: PieceRunOp
   const steps = buildSteps(chart);
   const transport = options.mode === 'tempo' ? new Transport(chart, { tempoPercent: 100, countInBars: 0 }) : null;
   transport?.start(0);
-  const mode: PlayMode = transport ? new TempoMode(chart, transport) : new WaitMode(chart);
+  const mode: PlayMode = options.judge?.(chart, transport) ?? (transport ? new TempoMode(chart, transport) : new WaitMode(chart));
   const maxMs = options.maxMs ?? 30 * 60_000;
   const events: JudgeEvent[] = [];
   const keys: NoteEvent[] = [];
@@ -45,6 +49,7 @@ export function playPiece(chart: Chart, grade: AbilityGrade, options: PieceRunOp
   let now = 0;
   let planned: number | null = null;
   let strays = 0;
+  let stuckAt: number | null = null;
   const down = new Set<number>();
   const msOf = (tick: number) => tickToMs(chart.tempoMap, tick, chart.ppq);
 
@@ -76,7 +81,10 @@ export function playPiece(chart: Chart, grade: AbilityGrade, options: PieceRunOp
     const next = queue.shift();
     // nothing left to press: in Tempo mode the clock runs on and closes what was missed; in Wait mode the run is stuck
     if (!next) {
-      if (!transport) break;
+      if (!transport) {
+        stuckAt = mode.getState().stepIndex;
+        break;
+      }
       now += 100;
       events.push(...(mode.advance?.(now) ?? []));
       announce();
@@ -93,6 +101,7 @@ export function playPiece(chart: Chart, grade: AbilityGrade, options: PieceRunOp
     } else if (down.delete(next.midi)) send('off', next.midi, 0);
     announce();
   }
+  if (stuckAt === null && !mode.getState().done) stuckAt = mode.getState().stepIndex;
   // the last keys are still held when the piece completes: let the model's own releases play out
   for (const q of queue.filter((q) => q.kind === 'off').sort((a, b) => a.atMs - b.atMs || a.order - b.order)) {
     now = Math.max(now, q.atMs);
@@ -101,5 +110,5 @@ export function playPiece(chart: Chart, grade: AbilityGrade, options: PieceRunOp
   const heldAtEnd = [...down];
   for (const midi of heldAtEnd) send('off', midi, 0);
   events.push(...(mode.advance?.(now + 60_000) ?? []));
-  return { events, keys, completed: events.some((e) => e.type === 'PieceCompleted'), heldAtEnd, strays };
+  return { events, keys, completed: events.some((e) => e.type === 'PieceCompleted'), heldAtEnd, strays, stuckAt };
 }
