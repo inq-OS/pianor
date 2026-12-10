@@ -28,7 +28,7 @@ const context: PoolContext = { ladders, repo, levels, styles };
 
 /** The levels the repository of the game's 75 pieces does not fill, or fills seldom; the others must give a pair at once. */
 const UNSERVED: Readonly<Record<string, readonly number[]>> = {
-  reading: [15],
+  reading: [],
   values: [9, 11, 12, 13, 15, 16],
   intervals: [1, 10, 11, 12, 13, 14, 15], // a tenth and wider: made, but seldom in one pair's draws (TODO(R2) in core_21)
 };
@@ -145,5 +145,23 @@ describe('made pairs (core_21.AC9 to AC12)', () => {
     const company = poolFor({ ladder: 'values', level: 2, levels: { reading: 17 }, count: 12, seed: 'keys' }, context).pairs;
     for (const made of company.filter((p) => p.derivation.key !== 'C major')) expect(made.chart.notes.some((n) => n.spelling.alter !== 0)).toBe(true);
     expect(new Set(company.map((p) => p.derivation.key)).size).toBeGreaterThan(1);
+  }, 30_000);
+
+  it('core_21.AC16 both staves are shown with the left hand holding the home note under every bar, and a second hand joins only where both staves are readable', () => {
+    const both = poolFor({ ladder: 'reading', level: 15, count: 3, seed: 'hands' }, context).pairs;
+    expect(both).toHaveLength(3);
+    for (const made of both) {
+      expect(made.derivation.texture).toBe('held-home');
+      const left = made.chart.tracks.find((t) => t.hand === 'LH')!;
+      const held = made.chart.notes.filter((n) => n.track === left.id);
+      expect(new Set(held.map((n) => n.midi)).size).toBe(1);
+      expect(held[0]!.spelling.step).toBe('C'); // reading 15 reads no sharp or flat yet, so the key is C
+      expect(new Set(held.map((n) => n.bar)).size).toBe(made.chart.bars.length);
+      expect(made.profile.demand.reading).toBe(15);
+      expect(pairsForPlay(made.chart, made.id)).toEqual([made.pair]);
+    }
+    for (const made of poolFor({ ladder: 'intervals', level: 3, count: 6, seed: 'hands' }, context).pairs) expect(made.derivation.texture).toBeNull();
+    const company = poolFor({ ladder: 'values', level: 3, levels: { reading: 15 }, count: 12, seed: 'hands' }, context).pairs;
+    expect(new Set(company.map((p) => p.derivation.texture))).toEqual(new Set(['held-home', null]));
   }, 30_000);
 });

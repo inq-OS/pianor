@@ -30,6 +30,15 @@ const messyPlayer = z.object({
   jitterMs: z.number().min(0).max(300).default(220),
 });
 
+/**
+ * A player of one of the auto-player's ability grades (ft_1_57 rule 10): the same model the power user's auto-player and the
+ * sweep play, 1 a first-week beginner to 5 clean, its slips drawn from the scenario's seed.
+ */
+const gradePlayer = z.object({
+  style: z.literal('grade'),
+  grade: z.int().min(1).max(5),
+});
+
 export const scenarioSchema = z
   .object({
     /** The id used in `?scenario=`. */
@@ -54,7 +63,7 @@ export const scenarioSchema = z
     scene: z.string().min(1).optional(),
     /** The script a `script` scenario runs there (`content/scripts/<id>.json`). */
     script: z.string().min(1).optional(),
-    player: z.discriminatedUnion('style', [cleanPlayer, messyPlayer]),
+    player: z.discriminatedUnion('style', [cleanPlayer, messyPlayer, gradePlayer]),
     /** 1 is the piece's own tempo, 2 twice as fast. Wait mode only: Tempo mode runs on the piece's tempo. */
     speed: z.number().min(0.25).max(8).default(1),
     /** The same seed always gives the same run. */
@@ -65,7 +74,7 @@ export const scenarioSchema = z
     maxRuns: z.number().int().min(1).max(500).default(20),
   })
   .refine((s) => s.mode === 'wait' || s.speed === 1, { message: 'Tempo mode runs at the piece\'s own tempo: speed must be 1', path: ['speed'] })
-  .refine((s) => s.mode === 'tempo' || s.player.style === 'clean' || s.player.skips === 0, {
+  .refine((s) => s.mode === 'tempo' || s.player.style !== 'messy' || s.player.skips === 0, {
     message: 'Wait mode waits for every note: a player who skips notes needs Tempo mode', path: ['player', 'skips'],
   })
   .refine((s) => (s.activity !== 'teacher' && s.activity !== 'week') || s.piece !== undefined, { message: 'The teacher and week scenarios put their piece on the curriculum: piece is needed', path: ['piece'] })
