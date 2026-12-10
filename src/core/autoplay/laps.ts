@@ -7,6 +7,8 @@ import { runSeeds, type SweepFinding, type SweepMode } from './sweep';
 /** The ramp the laps sweep climbs: from `LAPS_START_PERCENT`, 10% up after each clean lap, to the written tempo. */
 export const LAPS_RAMP: TempoRamp = { step: 10, stepUnit: 'percent', every: 1, onlyClean: true, target: 100, targetUnit: 'percent' };
 export const LAPS_START_PERCENT = 60;
+/** The ramp is in percent, so it needs no beats a minute to turn bpm into percent. */
+const NO_BPM = 0;
 
 export interface LapsOptions {
   /** Players per section, grade and mode: the first plays the grade's own numbers, the rest players the dice draws. */
@@ -98,7 +100,7 @@ function loopSection(chart: Chart, player: AbilityGrade, mode: SweepMode, seed: 
     const isClean = cleanLap(done.result);
     if (isClean) clean++;
     else unclean.push(`lap ${lap + 1} at ${percent}%: the clean grade's lap was not clean (accuracy ${done.result.accuracy.toFixed(2)}, timing ${done.result.timing?.score ?? '-'})`);
-    ({ percent, laps: counted } = rampAfterLap(LAPS_RAMP, 0, percent, counted, isClean));
+    ({ percent, laps: counted } = rampAfterLap(LAPS_RAMP, NO_BPM, percent, counted, isClean));
   }
   return { played, clean, percent, stalled, unclean };
 }

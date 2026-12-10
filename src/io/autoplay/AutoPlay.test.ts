@@ -124,6 +124,23 @@ describe('the auto-player at the keyboard (ft_1_57)', () => {
     expect(heard).toEqual(['on60', 'off60', 'on62', 'off62']);
   });
 
+  it('a key pressed again while its last note is still held keeps the new note down its own length, not cut by the old lift', () => {
+    const { timers, run } = fakeTimers();
+    const auto = new AutoPlay({ now: timers.now, timers, seed: 1 });
+    const heard: { e: string; at: number }[] = [];
+    auto.onNote((e) => heard.push({ e: `${e.kind}${e.midi}`, at: e.timeMs }));
+    auto.setGrade(5);
+    // a long note, then the same key again before its lift (the game moves on at the press)
+    auto.setAwaited({ keys: [60], id: 0, holdMs: 2000 });
+    run(700);
+    auto.setAwaited({ keys: [60], id: 1, dueAtMs: 1200, gapMs: 500, holdMs: 3000 });
+    run(4000);
+    const ons = heard.filter((h) => h.e === 'on60');
+    expect(ons.length).toBeGreaterThanOrEqual(2);
+    const lifts = heard.filter((h) => h.e === 'off60' && h.at > ons[1]!.at);
+    expect(lifts[0]!.at - ons[1]!.at).toBeGreaterThanOrEqual(2900);
+  });
+
   it('ft_1_57.AC7 the dice plays a player drawn inside the grade, the same seed the same player; tuning changes only what it names', () => {
     const { timers } = fakeTimers();
     const auto = new AutoPlay({ now: timers.now, timers, seed: 1 });
