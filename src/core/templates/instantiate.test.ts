@@ -18,7 +18,7 @@ import { checkPiece } from '../piece/check';
 import { pairsForPlay } from '../phrases';
 import { parseStyleList } from '../properties/styles';
 import { melodiesOf, windowKeys } from '../generate/similarity';
-import { levelsFor, parseTemplates, poolFor, PoolRequestError, marksOf, standsStill, tuneProblems, type Cadence, type Figure, type HandCell, type Form, type PoolContext, type RhythmCell } from './index';
+import { levelsFor, parseTemplates, poolFor, PoolRequestError, marksOf, standsStill, templateProblems, tuneProblems, type Cadence, type Figure, type HandCell, type Form, type PoolContext, type RhythmCell } from './index';
 
 const { levels } = levelsFileSchema.parse(levelsJson);
 const styles = parseStyleList(stylesJson);
@@ -100,6 +100,8 @@ describe('made pairs (core_21.AC9 to AC12)', () => {
     expect([...marksOf(bar([{ ticks: 960, rest: false, tie: true }, { ticks: 480, rest: false }, { ticks: 480, rest: false }]))]).toEqual(['tie']);
     expect([...marksOf(bar([{ ticks: 160, rest: false }, { ticks: 160, rest: false }, { ticks: 160, rest: false }, { ticks: 1440, rest: false }]))]).toEqual(['triplet']);
     expect([...marksOf(bar([{ ticks: 240, rest: false }, { ticks: 480, rest: false }, { ticks: 240, rest: false }, { ticks: 960, rest: false }]))]).toEqual(['syncopation']);
+    const loose = { schemaVersion: 1, kind: 'rhythm-cells-by-hand', templates: [{ id: '4-4-h-ht', meter: { num: 4, den: 4 }, lengths: [{ ticks: 960, rest: false }, { ticks: 960, rest: false, tie: true }], for: { ladder: 'values', level: 9 } }] };
+    expect(templateProblems(parseTemplates(loose))).toEqual(['4-4-h-ht: a tie with no note after it in the bar']);
     for (const made of poolFor({ ladder: 'values', level: 9, count: 4, seed: 'ac19' }, context).pairs) {
       expect(made.abc, made.abc).toMatch(/([A-Ga-g][,']*)\d*- \1\d*/u);
       expect(made.chart.notes.some((n) => n.tieNext), made.id).toBe(true);
@@ -159,30 +161,61 @@ describe('made pairs (core_21.AC9 to AC12)', () => {
   }, 30_000);
 
   it('core_21.AC15 a pair is made in another major key only where a note it alters is readable, and then plays such a note; a new sharp or flat is shown in a key that spells it', () => {
-    for (const made of poolFor({ ladder: 'reading', level: 7, count: 6, seed: 'keys' }, context).pairs) expect(made.derivation.key).toBe('C major');
+    for (const made of poolFor({ ladder: 'reading', level: 7, count: 6, seed: 'keys' }, context).pairs) expect(['C major', 'A minor']).toContain(made.derivation.key);
     const flats = poolFor({ ladder: 'reading', level: 17, count: 4, seed: 'keys' }, context).pairs;
     expect(flats).toHaveLength(4);
     for (const made of flats) {
-      expect(['F major', 'Bb major']).toContain(made.derivation.key);
+      expect(['F major', 'Bb major', 'D minor', 'G minor']).toContain(made.derivation.key);
       expect(made.chart.keyMap[0]!.fifths).toBeLessThan(0);
       expect(made.chart.notes.some((n) => n.spelling.alter === -1)).toBe(true);
       expect(made.profile.demand.reading).toBe(17);
       expect(made.pair.answer.endsHome).toBe(true);
     }
     const company = poolFor({ ladder: 'values', level: 2, levels: { reading: 17 }, count: 12, seed: 'keys' }, context).pairs;
-    for (const made of company.filter((p) => p.derivation.key !== 'C major')) expect(made.chart.notes.some((n) => n.spelling.alter !== 0)).toBe(true);
+    for (const made of company.filter((p) => p.chart.keyMap[0]!.fifths !== 0)) expect(made.chart.notes.some((n) => n.spelling.alter !== 0)).toBe(true);
     expect(new Set(company.map((p) => p.derivation.key)).size).toBeGreaterThan(1);
+  }, 30_000);
+
+  it('core_21.AC21 a pair may be made in the natural minor on a readable signature: its answer ends on the minor home note', () => {
+    const pairs = poolFor({ ladder: 'values', level: 2, levels: { reading: 17 }, count: 16, seed: 'minor' }, context).pairs;
+    const minor = pairs.filter((p) => p.derivation.key.endsWith('minor'));
+    expect(minor.length).toBeGreaterThan(0);
+    expect(minor.length).toBeLessThan(pairs.length);
+    for (const made of minor) {
+      expect(made.chart.keyMap[0]!.mode).toBe('minor');
+      const last = made.chart.notes.filter((n) => n.track === made.chart.tracks[0]!.id).at(-1)!;
+      expect(last.spelling.step).toBe(made.derivation.key[0]);
+      expect(made.pair.answer.endsHome).toBe(true);
+    }
+    for (const made of poolFor({ ladder: 'reading', level: 3, count: 6, seed: 'minor' }, context).pairs) expect(made.derivation.key).toBe('C major'); // A not readable yet
+  }, 30_000);
+
+  it('core_21.AC20 where the company holds the leap, the left hand may move to the fifth under the question\'s last bar and back home', () => {
+    const pairs = poolFor({ ladder: 'reading', level: 15, levels: { intervals: 5 }, count: 12, seed: 'fifth' }, context).pairs;
+    expect(pairs).toHaveLength(12);
+    const moved = pairs.filter((p) => p.derivation.texture === 'home-fifth');
+    expect(moved.length).toBeGreaterThan(0);
+    for (const made of moved) {
+      const left = made.chart.tracks.find((t) => t.hand === 'LH')!;
+      const held = made.chart.notes.filter((n) => n.track === left.id);
+      const lastQuestionBar = made.pair.answer.bars.from - 1;
+      const under = new Set(held.filter((n) => n.bar === lastQuestionBar).map((n) => n.spelling.step));
+      const [home, fifth] = made.derivation.key === 'A minor' ? ['A', 'E'] : ['C', 'G'];
+      expect([...under]).toEqual([fifth]);
+      expect(new Set(held.filter((n) => n.bar !== lastQuestionBar).map((n) => n.spelling.step))).toEqual(new Set([home]));
+      expect(pairsForPlay(made.chart, made.id)).toEqual([made.pair]);
+    }
   }, 30_000);
 
   it('core_21.AC16 both staves are shown with the left hand holding the home note under every bar, and a second hand joins only where both staves are readable', () => {
     const both = poolFor({ ladder: 'reading', level: 15, count: 3, seed: 'hands' }, context).pairs;
     expect(both).toHaveLength(3);
     for (const made of both) {
-      expect(made.derivation.texture).toBe('held-home');
+      expect(made.derivation.texture).toBe('held-home'); // a fifth below the home note is a leap the company does not hold
       const left = made.chart.tracks.find((t) => t.hand === 'LH')!;
       const held = made.chart.notes.filter((n) => n.track === left.id);
       expect(new Set(held.map((n) => n.midi)).size).toBe(1);
-      expect(held[0]!.spelling.step).toBe('C'); // reading 15 reads no sharp or flat yet, so the key is C
+      expect(held[0]!.spelling.step).toBe(made.derivation.key === 'A minor' ? 'A' : 'C'); // reading 15 reads no sharp or flat yet: C major or A minor
       expect(new Set(held.map((n) => n.bar)).size).toBe(made.chart.bars.length);
       expect(made.profile.demand.reading).toBe(15);
       expect(pairsForPlay(made.chart, made.id)).toEqual([made.pair]);
