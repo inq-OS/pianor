@@ -1,0 +1,43 @@
+import { describe, expect, it } from 'vitest';
+import { exchangeRulesSchema } from './answer';
+import rulesJson from '../../../content/exchange/rules.json';
+import { pickQuestions, weekPiece } from './picker';
+
+const rules = exchangeRulesSchema.parse(rulesJson);
+const pairs = (piece: string, n: number) => Array.from({ length: n }, (_, i) => ({ id: `${piece}@${i}`, piece }));
+
+describe('the question picker (ft_1_21.AC24)', () => {
+  it('ft_1_21.AC24 holds a visitor back while fewer than minPairs pairs can be asked', () => {
+    expect(pickQuestions({ askable: pairs('a', 4), rules, seed: 'p|v|d' })).toBeNull();
+    expect(pickQuestions({ askable: pairs('a', 5), rules, seed: 'p|v|d' })).toHaveLength(5);
+  });
+
+  it('ft_1_21.AC24 never asks a pair twice, and the same player, visitor and day draw the same', () => {
+    const askable = [...pairs('a', 6), ...pairs('b', 6)];
+    const one = pickQuestions({ askable, rules, seed: 'p|v|2000-01-10' })!;
+    expect(new Set(one).size).toBe(5);
+    expect(pickQuestions({ askable, rules, seed: 'p|v|2000-01-10' })).toEqual(one);
+    const others = ['p|v|2000-01-11', 'p|w|2000-01-10', 'q|v|2000-01-10'].map((seed) => pickQuestions({ askable, rules, seed }));
+    expect(others.some((o) => JSON.stringify(o) !== JSON.stringify(one))).toBe(true);
+  });
+
+  it('ft_1_21.AC24 at least half the questions come from the week\'s piece when it has enough pairs', () => {
+    const askable = [...pairs('week', 4), ...pairs('old', 20)];
+    for (const seed of ['1', '2', '3', '4', '5', '6']) {
+      const q = pickQuestions({ askable, weekPiece: 'week', rules, seed })!;
+      expect(q.filter((id) => id.startsWith('week@')).length).toBeGreaterThanOrEqual(3);
+    }
+  });
+
+  it('ft_1_21.AC24 a week\'s piece with too few pairs gives all it has, the rest from other pieces', () => {
+    const q = pickQuestions({ askable: [...pairs('week', 1), ...pairs('old', 8)], weekPiece: 'week', rules, seed: 's' })!;
+    expect(q).toContain('week@0');
+    expect(q).toHaveLength(5);
+  });
+
+  it('ft_1_21.AC24 the week\'s piece is the assigned one due soonest, else the one played last', () => {
+    expect(weekPiece({ due: { a: '2000-01-20', b: '2000-01-12', c: '2000-01-01' }, today: '2000-01-10', lastPlayed: 'z' })).toBe('b');
+    expect(weekPiece({ due: { c: '2000-01-01' }, today: '2000-01-10', lastPlayed: 'z' })).toBe('z');
+    expect(weekPiece({ due: {}, today: '2000-01-10' })).toBeUndefined();
+  });
+});

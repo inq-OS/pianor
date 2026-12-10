@@ -1,0 +1,100 @@
+/**
+ * The exchange of question and answer (ft_1_21.AC23, program-concepts sections 3 and 5): a visitor plays a question phrase,
+ * the student reads and plays the answer, and a token goes to one of them by the answer's wrong keys. The answer is always
+ * played to its end (AX-1: a wrong key cracks a token, never ends a phrase). Pure; the screen counts the keys with Learn's
+ * judge and hands each finished answer in here.
+ */
+import { z } from 'zod';
+
+/** `content/exchange/rules.json`. AX-3 provisional numbers (program-concepts section 8, choice 2). */
+export const exchangeRulesSchema = z.object({
+  schemaVersion: z.literal(1),
+  note: z.string().optional(),
+  tokensToWin: z.int().positive(),
+  wrongToLose: z.int().positive(),
+  weekShare: z.number().min(0).max(1),
+  minPairs: z.int().positive(),
+}).transform((r) => ({ schemaVersion: r.schemaVersion, tokensToWin: r.tokensToWin, wrongToLose: r.wrongToLose, weekShare: r.weekShare, minPairs: r.minPairs }));
+export type ExchangeRules = z.output<typeof exchangeRulesSchema>;
+
+export type Token = 'whole' | 'cracked';
+
+export interface ExchangeTurn {
+  readonly pair: string;
+  readonly wrong: number;
+  /** Notes right at the first key. */
+  readonly firstTry: number;
+  readonly notes: number;
+  readonly token: 'student' | 'visitor';
+  readonly cracked: boolean;
+}
+
+export interface ExchangeState {
+  readonly visitor: string;
+  readonly seed: string;
+  /** The pairs to ask, in order; the turn number indexes it. */
+  readonly questions: readonly string[];
+  readonly turns: readonly ExchangeTurn[];
+  readonly student: number;
+  readonly visitorTokens: number;
+  readonly done?: 'won' | 'lost' | 'left';
+}
+
+export interface ExchangeRecord {
+  /** ISO time the exchange ended. */
+  readonly at: string;
+  readonly visitor: string;
+  readonly outcome: 'won' | 'lost';
+  readonly turns: readonly ExchangeTurn[];
+  readonly xp: number;
+}
+
+/** The most turns an exchange can take: first to `tokensToWin` is decided by then. */
+export const maxTurns = (rules: ExchangeRules): number => rules.tokensToWin * 2 - 1;
+
+/** An exchange about to ask its first question. The questions are distinct and enough for every turn (the picker's job). */
+export function startExchange(input: { visitor: string; seed: string; questions: readonly string[] }, rules: ExchangeRules): ExchangeState {
+  if (new Set(input.questions).size !== input.questions.length) throw new Error('an exchange never asks a pair twice');
+  if (input.questions.length < maxTurns(rules)) throw new Error(`an exchange needs ${maxTurns(rules)} questions`);
+  return { visitor: input.visitor, seed: input.seed, questions: [...input.questions], turns: [], student: 0, visitorTokens: 0 };
+}
+
+/** The pair the current turn asks, or null once the exchange is over. */
+export const currentQuestion = (state: ExchangeState): string | null => (state.done ? null : state.questions[state.turns.length] ?? null);
+
+/** The token by the cursor while the answer is played, after `wrong` wrong keys. */
+export function tokenNow(wrong: number, rules: ExchangeRules): Token | 'visitor' {
+  if (wrong >= rules.wrongToLose) return 'visitor';
+  return wrong === 0 ? 'whole' : 'cracked';
+}
+
+/** The current turn's answer, played to its end: the token goes, and the exchange ends at `tokensToWin`. */
+export function answer(state: ExchangeState, played: { wrong: number; firstTry: number; notes: number }, rules: ExchangeRules): ExchangeState {
+  const pair = currentQuestion(state);
+  if (pair === null) throw new Error('the exchange is over');
+  const toVisitor = played.wrong >= rules.wrongToLose;
+  const turn: ExchangeTurn = { pair, ...played, token: toVisitor ? 'visitor' : 'student', cracked: played.wrong > 0 };
+  const student = state.student + (toVisitor ? 0 : 1);
+  const visitorTokens = state.visitorTokens + (toVisitor ? 1 : 0);
+  const done = student >= rules.tokensToWin ? 'won' : visitorTokens >= rules.tokensToWin ? 'lost' : undefined;
+  return { ...state, turns: [...state.turns, turn], student, visitorTokens, ...(done ? { done } : {}) };
+}
+
+/** Esc or Back: what was played stays played. */
+export const leave = (state: ExchangeState): ExchangeState => (state.done ? state : { ...state, done: 'left' });
+
+/** 1 XP a note right first try, win, lose or left (ft_1_21.AC28, the lesson rule ft_0_10.AC10). */
+export const exchangeXp = (state: Pick<ExchangeState, 'turns'>): number => state.turns.reduce((sum, t) => sum + t.firstTry, 0);
+
+/** The profile's record of a finished exchange; a left one keeps its XP and evidence but no record. */
+export function exchangeRecord(state: ExchangeState, at: string): ExchangeRecord | null {
+  if (state.done !== 'won' && state.done !== 'lost') return null;
+  return { at, visitor: state.visitor, outcome: state.done, turns: state.turns, xp: exchangeXp(state) };
+}
+
+/** An answer's count from the judge's events (Learn's Wait judge): wrong keys, notes right at the first key, notes. */
+export function countAnswer(events: readonly { type: string; verdict?: string; firstTry?: boolean }[]): { wrong: number; firstTry: number; notes: number } {
+  const judged = events.filter((e) => e.type === 'NoteJudged');
+  const right = judged.filter((e) => e.verdict === 'correct');
+  return { wrong: judged.length - right.length, firstTry: right.filter((e) => e.firstTry).length, notes: right.length };
+}

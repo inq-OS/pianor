@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "note": "AX-3 provisional (program-concepts section 8, choice 2): the exchange of ft_1_21. First to tokensToWin; the answer's second wrong key (wrongToLose) sends the token to the visitor; at least weekShare of the questions come from the week's piece; a visitor is held back below minPairs askable pairs.",
+  "tokensToWin": 3,
+  "wrongToLose": 2,
+  "weekShare": 0.5,
+  "minPairs": 5
+}

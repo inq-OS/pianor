@@ -1,0 +1,47 @@
+/**
+ * The question picker (ft_1_21.AC24, program-concepts section 3): an exchange's questions drawn from the student's askable
+ * pairs (sure pairs in the book), none twice, at least `weekShare` of them from the week's piece (AX-0: exchange time is school
+ * time), the same draw for the same player, visitor and day. A pair is anything with an id and a piece: a learned piece's
+ * pair (core_18) or, later, a made one (core_21). Pure.
+ */
+import type { DayString, PieceId } from '../contracts';
+import { Random } from '../random';
+import { maxTurns, type ExchangeRules } from './answer';
+
+export interface Askable {
+  readonly id: string;
+  readonly piece: PieceId;
+}
+
+function shuffled<T>(items: readonly T[], random: Random): T[] {
+  const out = [...items];
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = random.int(0, i);
+    [out[i], out[j]] = [out[j]!, out[i]!];
+  }
+  return out;
+}
+
+/** The exchange's questions in the order asked, or null while fewer than `minPairs` pairs can be asked (the visitor waits). */
+export function pickQuestions(input: { askable: readonly Askable[]; weekPiece?: PieceId; rules: ExchangeRules; seed: string }): string[] | null {
+  const { rules } = input;
+  const ids = [...new Map(input.askable.map((p) => [p.id, p])).values()];
+  const count = maxTurns(rules);
+  if (ids.length < Math.max(rules.minPairs, count)) return null;
+  const random = new Random(`exchange#${input.seed}`);
+  const week = shuffled(ids.filter((p) => p.piece === input.weekPiece), random);
+  const rest = shuffled(ids.filter((p) => p.piece !== input.weekPiece), random);
+  const fromWeek = Math.min(week.length, Math.ceil(rules.weekShare * count));
+  const chosen = [...week.slice(0, fromWeek), ...rest.slice(0, count - fromWeek)];
+  chosen.push(...week.slice(fromWeek, fromWeek + count - chosen.length));
+  return shuffled(chosen, random).map((p) => p.id);
+}
+
+/**
+ * The week's piece (program-concepts section 8, choice 3, AX-3 provisional): the assigned piece with the nearest due day not
+ * yet past, else the piece learned or practised last.
+ */
+export function weekPiece(input: { due: Readonly<Record<PieceId, DayString>>; today: DayString; lastPlayed?: PieceId }): PieceId | undefined {
+  const next = Object.entries(input.due).filter(([, day]) => day >= input.today).sort(([, a], [, b]) => a.localeCompare(b))[0];
+  return next?.[0] ?? input.lastPlayed;
+}
