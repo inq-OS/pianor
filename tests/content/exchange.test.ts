@@ -8,6 +8,7 @@ import { sliceChart, type Chart } from '../../src/core/chart';
 import { answer, countAnswer, exchangeRulesSchema, exchangeXp, startExchange, type ExchangeState } from '../../src/core/exchange/answer';
 import { pairBook, recordAnswers } from '../../src/core/exchange/pairBook';
 import { pickQuestions } from '../../src/core/exchange/picker';
+import { abilityGrade, playPiece, wrongKey } from '../../src/core/autoplay';
 import { buildSteps, WaitMode, type JudgeEvent, type NoteEvent } from '../../src/core/judge';
 import { pairsForPlay, type Pair } from '../../src/core/phrases';
 import { Random } from '../../src/core/random';
@@ -29,15 +30,16 @@ for (const d of readdirSync(folder, { withFileTypes: true }).filter((e) => e.isD
 const byId = new Map(pairs.map((p) => [p.id, p]));
 const weekPieces = [...new Set(pairs.map((p) => p.piece))];
 
-type Player = (answerChart: Chart, questionChart: Chart, random: Random) => number[];
+/** A player answers one turn: the judge's events of the answer. Scripted scenarios press keys; the shared player model (ft_1_57) plays by grade. */
+type Player = (answerChart: Chart, questionChart: Chart, random: Random) => JudgeEvent[];
 const keysOf = (chart: Chart) => buildSteps(chart).map((s) => s.noteIndices.map((i) => chart.notes[i]!.midi));
-const notAwaited = (step: number[]) => [step[0]! + 1, step[0]! - 1, step[0]! + 2].find((k) => !step.includes(k))!;
-/** Each entry is one press time's keys; a player is the list of what it presses, read from the staff. */
-const perfect: Player = (a) => keysOf(a).flat();
-const slipper: Player = (a) => keysOf(a).flatMap((step, i) => (i === 0 ? [notAwaited(step), ...step] : step));
+/** The shared player model at a grade, through the real Wait judge (grade 5 never misses a key). */
+const graded = (grade: number): Player => (a, _q, random) => playPiece(a, abilityGrade(grade), { seed: random.int(1, 2 ** 30), mode: 'wait' }).events;
+const perfect = graded(5);
+/** A neighbour key before the first note of every answer (the judge's own kind of slip), then the answer read. */
+const slipper: Player = (a) => play(a, keysOf(a).flatMap((step, i) => (i === 0 ? [wrongKey('neighbour-key', step)!, ...step] : step)));
 /** Plays the question back as the answer (the tug's failure), then reads the answer: never stuck. */
-const echo: Player = (a, q) => [...keysOf(q).flat(), ...keysOf(a).flat()];
-const randomPlayer: Player = (a, _q, random) => keysOf(a).flatMap((step) => [...Array.from({ length: random.int(0, 4) }, () => step[0]! + random.int(-3, 3)), ...step]);
+const echo: Player = (a, q) => play(a, [...keysOf(q).flat(), ...keysOf(a).flat()]);
 
 /** Presses through Learn's Wait judge until the answer's last note; the events of the answer. */
 function play(answerChart: Chart, keys: number[]): JudgeEvent[] {
@@ -62,7 +64,7 @@ function run(player: Player, week: string): { state: ExchangeState; finished: bo
     const chart = charts.get(pair.piece)!;
     const a = sliceChart(chart, pair.answer.bars.from, pair.answer.bars.to);
     const q = sliceChart(chart, pair.question.bars.from, pair.question.bars.to);
-    const events = play(a, player(a, q, random));
+    const events = player(a, q, random);
     finished.push(events.some((e) => e.type === 'PieceCompleted'));
     rightFirst += events.filter((e) => e.type === 'NoteJudged' && e.verdict === 'correct' && e.firstTry).length;
     state = answer(state, countAnswer(events), rules);
@@ -98,10 +100,12 @@ describe('the four simulated players over every shipped piece (ft_1_21.AC25)', (
     expect(pairBook({ pairs: asked, learnedOn: {}, world }).map((b) => b.state)).toEqual(asked.map(() => 'heard'));
   });
 
-  it.each(weekPieces)('ft_1_21.AC25 the random player ends every exchange (%s)', (week) => {
-    const { state, finished } = run(randomPlayer, week);
-    expect(finished.every(Boolean)).toBe(true);
-    expect(['won', 'lost']).toContain(state.done);
-    expect(state.turns.length).toBeLessThanOrEqual(5);
+  it.each(weekPieces)('ft_1_21.AC25 players of every grade of the shared player model end every exchange (%s)', (week) => {
+    for (const grade of [1, 2, 3, 4]) {
+      const { state, finished } = run(graded(grade), week);
+      expect(finished.every(Boolean)).toBe(true);
+      expect(['won', 'lost']).toContain(state.done);
+      expect(state.turns.length).toBeLessThanOrEqual(5);
+    }
   });
 });
