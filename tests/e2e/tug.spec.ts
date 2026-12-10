@@ -1,7 +1,7 @@
 // Covers ft_1_21.AC2, AC4, AC5, AC7, AC8, AC15 and AC16: the tug opened from Puuvaim's conversation, over the knoll.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { activeScenes, buttonPoint, clickButton, expectNoErrors, letGameRun, openGame, playWithVirtualPiano, sceneButton, showMenuPageWith, waitForScene, type PageErrors } from './helpers';
+import { activeScenes, becomePowerUser, buttonPoint, clickButton, expectNoErrors, letGameRun, openGame, playWithVirtualPiano, sceneButton, showMenuPageWith, waitForScene, type PageErrors } from './helpers';
 
 interface TugView { who: 'character' | 'student' | null; turn: number; standing: number; outcome?: 'won' | 'lost' | 'left'; saying: string | null; page: number; closing: boolean; level: number; mode: 'wait' | 'tempo'; nudging: boolean }
 interface TalkState { showing: 'line' | 'student' | 'choices'; node: string }
@@ -58,6 +58,12 @@ async function practise(page: Page, times: number, clean = true, piece = { piece
 /** The knoll with Puuvaim standing (`?actors=1`), his talk opened and the tug picked from his menu (after `practised` clean plays). */
 async function openTug(page: Page, practised = 3): Promise<PageErrors> {
   const errors = await openGame(page, '?device=virtual&actors=1');
+  await enterTug(page, practised);
+  return errors;
+}
+
+/** In the open game: the knoll with Puuvaim standing, his talk opened and the tug picked (after `practised` clean plays). */
+async function enterTug(page: Page, practised: number): Promise<void> {
   if (practised > 0) await practise(page, practised);
   // he offers the tug once his phrase was taught, and from the talk after the one that sent the student to practise
   await page.evaluate(async () => {
@@ -76,7 +82,6 @@ async function openTug(page: Page, practised = 3): Promise<PageErrors> {
   await waitForScene(page, knoll);
   await letGameRun(page, 3, 50);
   await pickTug(page);
-  return errors;
 }
 
 /** Puuvaim's talk opened and "Let's take turns playing!" picked; his invitation said. */
@@ -248,6 +253,33 @@ test.describe('the tug in the knoll (ft_1_21)', () => {
     await expect.poll(() => tug(page)).toBeNull();
     expectNoErrors(errors);
   });
+  test('ft_1_57.AC5 a power user\'s grade 5 wins level 1 in Wait mode, then plays level 2\'s phrase on the beat, every note on time', async ({ page }) => {
+    test.slow();
+    const errors = await openGame(page, '?device=virtual&actors=1');
+    await becomePowerUser(page);
+    await page.evaluate(() => window.__game.registry.get('context').autoPlay.setGrade(5));
+    await enterTug(page, 3);
+    // Puuvaim's phrases cut short; every phrase of the student's is the auto-player's
+    await expect.poll(async () => {
+      const view = await tug(page);
+      if (view?.who === 'character') await endPhrase(page);
+      return view?.closing ?? false;
+    }, { timeout: 60_000 }).toBe(true);
+    await page.keyboard.press('Space');
+    await expect.poll(() => tug(page)).toBeNull();
+    await expect.poll(async () => (await world(page)).met['puuvaim']?.tugs.won).toBe(1);
+    // level 2, Tempo mode: the phrase after his, on the tug's clock
+    await practise(page, 3, true, LEVEL_2, 'tempo');
+    await pickTug(page);
+    await expect.poll(async () => (await tug(page))?.mode).toBe('tempo');
+    await expect.poll(async () => (await tug(page))?.saying ?? null, { timeout: 30_000 }).toBe('♩5/5');
+    expect((await tug(page))!.standing).toBe(1);
+    await page.evaluate(() => window.__game.registry.get('context').autoPlay.setGrade(null));
+    await page.keyboard.press('Escape');
+    await expect.poll(() => tug(page)).toBeNull();
+    expectNoErrors(errors);
+  });
+
   test('a closing line too long for one page shows every page: a press turns to the next, the last press ends the tug', async ({ page }) => {
     const errors = await openTug(page);
     for (let i = 0; i < 3; i++) await round(page, PHRASE);

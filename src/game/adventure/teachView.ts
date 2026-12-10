@@ -7,7 +7,9 @@ import type { NoteJudged, PieceResult, PlayState } from '../../core/judge';
 import { lineSpot, studentHead } from '../../core/layout/talk';
 import type { Rect } from '../../core/layout/rect';
 import { strings, t, type StringKey } from '../../core/text/strings';
+import { awaitedStep } from '../../core/autoplay';
 import { contextOf } from '../context';
+import { phraseMark, tellAwaited } from './awaitedKeys';
 import { notesReadInto } from '../practice/notesRead';
 import { PracticeController } from '../practice/PracticeController';
 import { ChartPlayer } from '../preview/ChartPlayer';
@@ -168,6 +170,7 @@ export class TeachView {
     this.player.stop();
     this.controller?.dispose();
     this.controller = null;
+    tellAwaited(this.scene, null);
   }
 
   /** The character plays the phrase, the staff showing it fresh. */
@@ -195,9 +198,11 @@ export class TeachView {
     this.playingNow = 'student';
     const reasons: string[] = [];
     const notesRead = notesReadInto(this.scene);
+    const mark = phraseMark('teach');
     this.controller = new PracticeController(this.chart, this.devices.keyboard, {
       onChange: (state: PlayState) => {
         this.played = state;
+        tellAwaited(this.scene, awaitedStep(this.chart, state, mark));
         this.showPlayed(state.awaiting);
       },
       onJudged: (event: NoteJudged) => {
@@ -213,6 +218,7 @@ export class TeachView {
         notesRead(events);
       },
     });
+    tellAwaited(this.scene, awaitedStep(this.chart, this.controller.getState(), mark));
     this.draw();
     if (this.nudged) return;
     this.nudge = this.scene.time.delayedCall(NUDGE_MS, () => {
@@ -248,6 +254,7 @@ export class TeachView {
   private afterStudent(result: PieceResult, reasons: readonly string[]): void {
     this.controller?.dispose();
     this.controller = null;
+    tellAwaited(this.scene, null);
     this.stopNudge();
     this.playingNow = null;
     this.state = advanceTeach(this.state, studentShare(result, 'wait'), this.rules);

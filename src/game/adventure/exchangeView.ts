@@ -4,10 +4,12 @@ import { answer, leave, startExchange, tokenNow, type ExchangeRules, type Exchan
 import type { TurnCharts } from '../../core/exchange/exchangePlay';
 import type { NoteJudged, NoteProgress, PlayState } from '../../core/judge';
 import { playedMark } from '../../core/layout/playedMark';
+import { awaitedStep } from '../../core/autoplay';
 import type { Rect } from '../../core/layout/rect';
 import type { StaffLayout } from '../../core/layout/staffTypes';
 import { noteLabel, type NoteNaming } from '../../core/text/noteName';
 import { contextOf } from '../context';
+import { phraseMark, tellAwaited } from './awaitedKeys';
 import { notesReadInto } from '../practice/notesRead';
 import { PracticeController } from '../practice/PracticeController';
 import { ChartPlayer } from '../preview/ChartPlayer';
@@ -200,6 +202,7 @@ export class ExchangeView {
     this.player.stop();
     this.controller?.dispose();
     this.controller = null;
+    tellAwaited(this.scene, null);
   }
 
   /** The visitor plays the question; its box follows the note it plays. */
@@ -242,9 +245,11 @@ export class ExchangeView {
     if (!turn) return this.finish();
     this.playingNow = 'student';
     const notesRead = notesReadInto(this.scene);
+    const mark = phraseMark('exchange');
     this.controller = new PracticeController(turn.answer, this.devices.keyboard, {
       onChange: (state) => {
         this.played = state;
+        tellAwaited(this.scene, awaitedStep(turn.answer, state, mark));
         this.showAnswer();
       },
       onJudged: (event: NoteJudged, state) => {
@@ -266,6 +271,7 @@ export class ExchangeView {
         notesRead(events);
       },
     });
+    tellAwaited(this.scene, awaitedStep(turn.answer, this.controller.getState(), mark));
     this.draw();
   }
 
@@ -295,6 +301,7 @@ export class ExchangeView {
   private afterAnswer(): void {
     this.controller?.dispose();
     this.controller = null;
+    tellAwaited(this.scene, null);
     this.playingNow = null;
     this.state = answer(this.state, { wrong: this.wrong, firstTry: this.firstTry, notes: this.notes }, this.rules);
     // the count only (d312): notes right at the first key of the notes

@@ -740,3 +740,14 @@ export const pieceXp = (page: Page, pieceId: string) => page.evaluate((id) => (w
 
 /** The active player's name. */
 export const playerName = (page: Page) => page.evaluate(() => window.__game.registry.get('context').profiles.profile.name as string);
+
+/** The profile open now made a power user (ft_1_57): a password set (its childlock) and the mark in Admin settings. */
+export async function becomePowerUser(page: Page): Promise<void> {
+  await page.evaluate(async () => {
+    const ctx = window.__game.registry.get('context');
+    const id = ctx.profiles.profile.id as string;
+    await ctx.profileLocks.setPassword(id, '', 'kodu', 'kodu');
+    await ctx.powerUsers.setMarked(id, true);
+    await ctx.powerUsers.refresh(id);
+  });
+}

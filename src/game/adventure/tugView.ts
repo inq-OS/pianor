@@ -3,6 +3,7 @@ import { playbackLengthMs, playbackNotes, sliceChart, type Chart } from '../../c
 import { advanceTug, leaveTug, startTug, tugPrize, type TugRules, type TugSetup, type TugState } from '../../core/exchange/tug';
 import { studentShare, tugFact, tugFactLine, tugNeed, tugSetupOf, turnChartBars } from '../../core/exchange/tugPlay';
 import { TempoMode, WaitMode, type NoteJudged, type PieceResult } from '../../core/judge';
+import { awaitedStep } from '../../core/autoplay';
 import { clickPlan } from '../../core/transport/practiceSpeed';
 import { Transport, clickIntervalMs } from '../../core/transport/transport';
 import { BOARD_ROWS } from '../../core/layout/frame';
@@ -15,6 +16,7 @@ import { strings, t, type StringKey } from '../../core/text/strings';
 import type { MetronomeSound, PianoSound, SongClock } from '../../io/audio';
 import type { KeyboardInput } from '../../io/keyboard';
 import { contextOf } from '../context';
+import { phraseMark, tellAwaited } from './awaitedKeys';
 import { notesReadInto } from '../practice/notesRead';
 import { PracticeController } from '../practice/PracticeController';
 import { ChartPlayer } from '../preview/ChartPlayer';
@@ -232,6 +234,7 @@ export class TugView {
     this.controller?.dispose();
     this.controller = null;
     this.transport = null;
+    tellAwaited(this.scene, null);
   }
 
   private play(): void {
@@ -293,8 +296,12 @@ export class TugView {
     const reasons: string[] = [];
     let miss: Miss | undefined;
     const notesRead = notesReadInto(this.scene);
+    // Tempo mode: each step is due at its time on the phrase's clock (ft_1_57 rule 6)
+    const clock = mode instanceof TempoMode ? this.transport : null;
+    const timeOfTick = clock ? (tick: number) => clock.timeOfTick(tick) : undefined;
+    const mark = phraseMark('tug');
     this.controller = new PracticeController(phrase, this.devices.keyboard, {
-      onChange: () => undefined,
+      onChange: (state) => tellAwaited(this.scene, awaitedStep(phrase, state, mark, timeOfTick)),
       onJudged: (event: NoteJudged) => {
         this.played();
         if (event.verdict !== 'wrong') return;
@@ -310,6 +317,7 @@ export class TugView {
         notesRead(events);
       },
     }, undefined, mode);
+    tellAwaited(this.scene, awaitedStep(phrase, this.controller.getState(), mark, timeOfTick));
     // Wait mode waits for the student for ever: after a while with no note, the student's token pulses (no line, d312)
     if (mode instanceof WaitMode && !this.nudged) {
       this.nudge = this.scene.time.delayedCall(NUDGE_MS, () => {
@@ -357,6 +365,7 @@ export class TugView {
     this.playingNow = null;
     this.listeningTo = null;
     this.transport = null;
+    tellAwaited(this.scene, null);
     // what the phrase needed, said once the stall kill raised it (AC17), read before the phrase counts
     const need = tugNeed(this.state, this.rules, result.notes);
     this.state = advanceTug(this.state, this.rules, { share: studentShare(result, this.mode), hands: {}, reasons });
