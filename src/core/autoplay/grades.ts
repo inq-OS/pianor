@@ -1,18 +1,27 @@
-import type { WrongKeyKind } from './wrongKey';
+import { mulberry32 } from '../random';
+import type { MistakeKind } from './wrongKey';
 
 /**
  * How a player of one ability plays (ft_1_57): the auto-player's presets, and the simulated students of the difficulty
  * programme (program-difficulty phase 4) when they come. AX-3 provisional: the numbers are a first guess at a young beginner
  * in the first week (1) up to a steady, clean player (5); no measured student is behind them yet (TODO(R2) in ft_1_57).
  */
+export type Grade = 1 | 2 | 3 | 4 | 5;
+
 export interface AbilityGrade {
-  grade: 1 | 2 | 3 | 4 | 5;
+  grade: Grade;
   /** Share of steps played right first time (accuracy); the rest get a wrong key first. */
   rightShare: number;
   /** Of the steps with a wrong key, the share that get a second wrong key before the right one. */
   secondWrongShare: number;
-  /** How the wrong keys split by kind (weights). */
-  mistakeMix: Readonly<Record<WrongKeyKind, number>>;
+  /** How the wrong keys split by kind (weights): the judge's kinds and the staff misread a step or a third. */
+  mistakeMix: Readonly<Record<MistakeKind, number>>;
+  /** Share of steps where a finger slips onto the next key too, pressed with the right one (two keys at once). */
+  slipShare: number;
+  /** Share of keys let go early, at a third of their written length. */
+  earlyReleaseShare: number;
+  /** The seed of a player the dice drew inside the grade, to play the same player again; none for the grade itself. */
+  seed?: number;
   /** Steadiness: each step lands up to this many ms early or late. */
   spreadMs: number;
   /** Skill: the share of the written tempo the player keeps (1 = the written tempo). */
@@ -33,15 +42,68 @@ export interface AbilityGrade {
 }
 
 export const ABILITY_GRADES: readonly AbilityGrade[] = [
-  { grade: 1, comfortStepsPerSecond: 1.2, rightShare: 0.7, secondWrongShare: 0.3, mistakeMix: { 'neighbour-key': 5, 'wrong-octave': 2, 'wrong-letter': 3 }, spreadMs: 250, tempoScale: 0.5, hesitateShare: 0.3, hesitateMs: [600, 1500], chordSpreadMs: 60, velocity: 70, velocityJitter: 30 },
-  { grade: 2, comfortStepsPerSecond: 2, rightShare: 0.85, secondWrongShare: 0.15, mistakeMix: { 'neighbour-key': 5, 'wrong-octave': 2, 'wrong-letter': 3 }, spreadMs: 150, tempoScale: 0.7, hesitateShare: 0.15, hesitateMs: [400, 1000], chordSpreadMs: 40, velocity: 75, velocityJitter: 25 },
-  { grade: 3, comfortStepsPerSecond: 3, rightShare: 0.93, secondWrongShare: 0.05, mistakeMix: { 'neighbour-key': 6, 'wrong-octave': 2, 'wrong-letter': 2 }, spreadMs: 80, tempoScale: 0.85, hesitateShare: 0.06, hesitateMs: [300, 700], chordSpreadMs: 25, velocity: 80, velocityJitter: 20 },
-  { grade: 4, comfortStepsPerSecond: 5, rightShare: 0.98, secondWrongShare: 0, mistakeMix: { 'neighbour-key': 7, 'wrong-octave': 2, 'wrong-letter': 1 }, spreadMs: 35, tempoScale: 1, hesitateShare: 0.02, hesitateMs: [200, 400], chordSpreadMs: 15, velocity: 80, velocityJitter: 12 },
-  { grade: 5, comfortStepsPerSecond: 20, rightShare: 1, secondWrongShare: 0, mistakeMix: { 'neighbour-key': 1, 'wrong-octave': 0, 'wrong-letter': 0 }, spreadMs: 0, tempoScale: 1, hesitateShare: 0, hesitateMs: [0, 0], chordSpreadMs: 10, velocity: 80, velocityJitter: 0 },
+  { grade: 1, comfortStepsPerSecond: 1.2, rightShare: 0.7, secondWrongShare: 0.3, mistakeMix: { 'neighbour-key': 5, 'wrong-octave': 2, 'wrong-letter': 3, 'misread-step': 3, 'misread-skip': 2 }, slipShare: 0.08, earlyReleaseShare: 0.15, spreadMs: 250, tempoScale: 0.5, hesitateShare: 0.3, hesitateMs: [600, 1500], chordSpreadMs: 60, velocity: 70, velocityJitter: 30 },
+  { grade: 2, comfortStepsPerSecond: 2, rightShare: 0.85, secondWrongShare: 0.15, mistakeMix: { 'neighbour-key': 5, 'wrong-octave': 2, 'wrong-letter': 3, 'misread-step': 3, 'misread-skip': 1 }, slipShare: 0.05, earlyReleaseShare: 0.08, spreadMs: 150, tempoScale: 0.7, hesitateShare: 0.15, hesitateMs: [400, 1000], chordSpreadMs: 40, velocity: 75, velocityJitter: 25 },
+  { grade: 3, comfortStepsPerSecond: 3, rightShare: 0.93, secondWrongShare: 0.05, mistakeMix: { 'neighbour-key': 6, 'wrong-octave': 2, 'wrong-letter': 2, 'misread-step': 2, 'misread-skip': 1 }, slipShare: 0.02, earlyReleaseShare: 0.04, spreadMs: 80, tempoScale: 0.85, hesitateShare: 0.06, hesitateMs: [300, 700], chordSpreadMs: 25, velocity: 80, velocityJitter: 20 },
+  { grade: 4, comfortStepsPerSecond: 5, rightShare: 0.98, secondWrongShare: 0, mistakeMix: { 'neighbour-key': 7, 'wrong-octave': 2, 'wrong-letter': 1, 'misread-step': 1, 'misread-skip': 0 }, slipShare: 0.01, earlyReleaseShare: 0.01, spreadMs: 35, tempoScale: 1, hesitateShare: 0.02, hesitateMs: [200, 400], chordSpreadMs: 15, velocity: 80, velocityJitter: 12 },
+  { grade: 5, comfortStepsPerSecond: 20, rightShare: 1, secondWrongShare: 0, mistakeMix: { 'neighbour-key': 1, 'wrong-octave': 0, 'wrong-letter': 0, 'misread-step': 0, 'misread-skip': 0 }, slipShare: 0, earlyReleaseShare: 0, spreadMs: 0, tempoScale: 1, hesitateShare: 0, hesitateMs: [0, 0], chordSpreadMs: 10, velocity: 80, velocityJitter: 0 },
 ];
 
 export function abilityGrade(grade: number): AbilityGrade {
   const found = ABILITY_GRADES.find((g) => g.grade === grade);
   if (!found) throw new Error(`No ability grade ${grade}: grades are 1 to 5`);
   return found;
+}
+
+/** The numbers a person may tune and the dice draws (ft_1_57 rule 7), with the widest each may go. */
+export const TUNABLE = {
+  rightShare: [0.3, 1],
+  spreadMs: [0, 400],
+  tempoScale: [0.2, 1.2],
+  hesitateShare: [0, 0.6],
+  comfortStepsPerSecond: [0.5, 30],
+  slipShare: [0, 0.3],
+} as const satisfies Record<string, readonly [number, number]>;
+
+export type Tunable = keyof typeof TUNABLE;
+export const TUNABLES = Object.keys(TUNABLE) as Tunable[];
+
+/**
+ * How far a player of `grade` may stray on each tunable number: from halfway to the grade below to halfway to the grade
+ * above, so the five grades' ranges meet and never overlap (the top and bottom grade as far out as in). A player the dice
+ * draws for a beginner stays a beginner.
+ */
+export function gradeRange(grade: number): Record<Tunable, readonly [number, number]> {
+  const at = ABILITY_GRADES.findIndex((g) => g.grade === grade);
+  if (at < 0) throw new Error(`No ability grade ${grade}: grades are 1 to 5`);
+  const me = ABILITY_GRADES[at]!;
+  const below = ABILITY_GRADES[at - 1];
+  const above = ABILITY_GRADES[at + 1];
+  const out = {} as Record<Tunable, readonly [number, number]>;
+  for (const key of TUNABLES) {
+    const v = me[key];
+    const half = (other: AbilityGrade | undefined, mirror: AbilityGrade | undefined) => (other ? (v + other[key]) / 2 : mirror ? v - (mirror[key] - v) / 2 : v);
+    const [lo, hi] = [half(below, above), half(above, below)].sort((a, b) => a - b) as [number, number];
+    out[key] = [Math.max(TUNABLE[key][0], lo), Math.min(TUNABLE[key][1], hi)];
+  }
+  return out;
+}
+
+/** A player the dice draws inside `grade`'s ranges; the same seed always draws the same player. */
+export function rollPlayer(grade: number, seed: number): AbilityGrade {
+  const draw = mulberry32(seed);
+  const range = gradeRange(grade);
+  const player: AbilityGrade = { ...abilityGrade(grade), seed };
+  for (const key of TUNABLES) player[key] = range[key][0] + draw() * (range[key][1] - range[key][0]);
+  return player;
+}
+
+/** `player` with some numbers set by hand, each kept inside what the model allows (`TUNABLE`). */
+export function tunePlayer(player: AbilityGrade, changes: Partial<Record<Tunable, number>>): AbilityGrade {
+  const tuned: AbilityGrade = { ...player };
+  for (const key of TUNABLES) {
+    const value = changes[key];
+    if (value !== undefined) tuned[key] = Math.min(TUNABLE[key][1], Math.max(TUNABLE[key][0], value));
+  }
+  return tuned;
 }

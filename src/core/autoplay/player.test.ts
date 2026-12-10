@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { classifyWrongNote } from '../judge/classify';
 import { mulberry32 } from '../random';
 import { ABILITY_GRADES, abilityGrade } from './grades';
-import { atSpeed, DEFAULT_GAP_MS, planMove, type AutoMove } from './player';
+import { atSpeed, cleanShare, DEFAULT_GAP_MS, planMove, type AutoMove } from './player';
 import { wrongKey } from './wrongKey';
 
 const moves = (grade: number, n: number, keys: number[] = [60], gapMs = 500): AutoMove[] => {
@@ -22,7 +22,7 @@ describe('the auto-player (ft_1_57)', () => {
 
   it('ft_1_57.AC1 each grade is about as accurate as it says, and lower grades are less accurate', () => {
     const shares = ABILITY_GRADES.map((g) => moves(g.grade, 2000).filter((m) => m.wrongKeys === 0).length / 2000);
-    ABILITY_GRADES.forEach((g, i) => expect(Math.abs(shares[i]! - g.rightShare)).toBeLessThan(0.03));
+    ABILITY_GRADES.forEach((g, i) => expect(Math.abs(shares[i]! - cleanShare(g))).toBeLessThan(0.03));
     for (let i = 1; i < shares.length; i++) expect(shares[i]!).toBeGreaterThanOrEqual(shares[i - 1]!);
   });
 
@@ -60,7 +60,7 @@ describe('the auto-player (ft_1_57)', () => {
     const slow = moves(1, 1000, [60], 100);
     expect(ons(slow[0]!)[0]!.atMs).toBeGreaterThan(400);
     const share = slow.filter((m) => m.wrongKeys === 0).length / 1000;
-    expect(Math.abs(share - abilityGrade(1).rightShare)).toBeLessThan(0.04);
+    expect(Math.abs(share - cleanShare(abilityGrade(1)))).toBeLessThan(0.04);
   });
 
   it('ft_1_57.AC1 on a clock a player aims at the due time, and pushed past their speed goes wrong more and spreads wider', () => {

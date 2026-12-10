@@ -1,4 +1,4 @@
-import { abilityGrade, planMove, type AbilityGrade, type AwaitedStep } from '../../core/autoplay';
+import { abilityGrade, planMove, rollPlayer, tunePlayer, type Tunable, type AbilityGrade, type AwaitedStep } from '../../core/autoplay';
 import { AUTOPLAY_SOURCE, type NoteEvent } from '../../core/judge/types';
 import { mulberry32 } from '../../core/random';
 import { Emitter } from '../emitter';
@@ -62,12 +62,28 @@ export class AutoPlay implements KeyboardInput, AutoPlayControl {
   /** Start playing as a player of `grade` (1 to 5), or stop with null. */
   setGrade(grade: number | null): void {
     const next = grade === null ? null : abilityGrade(grade);
-    if (next?.grade === this.on?.grade) return;
+    if (next !== null && this.on !== null && next.grade === this.on.grade && this.on.seed === undefined) return;
+    this.setPlayer(next);
+  }
+
+  /** Play as `player` (the dice's draw, or tuned by hand), or stop with null. */
+  setPlayer(player: AbilityGrade | null): void {
+    if (player === null && this.on === null) return;
     this.cancel();
-    this.on = next;
+    this.on = player;
     this.moves = 0;
-    this.changes.emit(next);
-    if (next && this.awaited) this.consider(this.awaited);
+    this.changes.emit(player);
+    if (player && this.awaited) this.consider(this.awaited);
+  }
+
+  /** The dice: a player drawn inside `grade`'s ranges with a new seed (kept on the player, to play them again). */
+  roll(grade: number, seed: number = Math.floor(this.random() * 2 ** 31)): void {
+    this.setPlayer(rollPlayer(grade, seed));
+  }
+
+  /** Set some of the playing player's numbers by hand (rule 7); nothing while off. */
+  tune(changes: Partial<Record<Tunable, number>>): void {
+    if (this.on) this.setPlayer(tunePlayer(this.on, changes));
   }
 
   onChange(listener: (grade: AbilityGrade | null) => void): Unsubscribe {

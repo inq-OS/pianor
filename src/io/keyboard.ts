@@ -3,7 +3,7 @@
  * never an implementation (lint-enforced). Implementations: Web MIDI wrapper (`io/midi`), and for development
  * and tests the on-screen keyboard, QWERTY keyboard, scripted/replay keyboard and virtual EZ-220 (`io/mock`).
  */
-import type { AbilityGrade } from '../core/autoplay';
+import type { AbilityGrade, Tunable } from '../core/autoplay';
 import type { NoteEvent } from '../core/judge/types';
 
 export type Unsubscribe = () => void;
@@ -56,6 +56,10 @@ export interface AutoPlayControl {
   played(): number;
   /** Start as a player of grade 1 to 5, or stop with null. Refused (nothing happens) for a player who is not a power user. */
   setGrade(grade: number | null): void;
+  /** The dice: a player drawn inside `grade`'s ranges, with a new seed (or `seed`, to play a drawn player again). Refused like `setGrade`. */
+  roll(grade: number, seed?: number): void;
+  /** Set some of the playing player's numbers by hand; nothing while off. */
+  tune(changes: Partial<Record<Tunable, number>>): void;
   onChange(listener: (grade: AbilityGrade | null) => void): Unsubscribe;
 }
 

@@ -187,6 +187,10 @@ async function startGame(): Promise<void> {
     setGrade: (grade: number | null) => {
       if (grade === null || powerUsers.fullAccess(profiles.profile.id)) inputs.autoPlay.setGrade(grade);
     },
+    roll: (grade: number, seed?: number) => {
+      if (powerUsers.fullAccess(profiles.profile.id)) inputs.autoPlay.roll(grade, seed);
+    },
+    tune: (changes: Parameters<typeof inputs.autoPlay.tune>[0]) => inputs.autoPlay.tune(changes),
   };
   profiles.onActivePlayer(() => inputs.autoPlay.setGrade(null));
   // and stops as soon as the active player is no power user any more (a mark or a password taken away)

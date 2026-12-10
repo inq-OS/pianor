@@ -1,0 +1,84 @@
+import { describe, expect, it } from 'vitest';
+import { classifyWrongNote } from '../judge/classify';
+import { mulberry32 } from '../random';
+import { ABILITY_GRADES, abilityGrade, gradeRange, rollPlayer, TUNABLE, TUNABLES, tunePlayer } from './grades';
+import { planMove } from './player';
+import { mistakeKey } from './wrongKey';
+
+describe('grades as ranges, the dice and tuning (ft_1_57 rule 7)', () => {
+  it('ft_1_57.AC7 each grade\'s range holds its own numbers, and neighbouring grades\' ranges meet without overlapping', () => {
+    for (const g of ABILITY_GRADES) {
+      const range = gradeRange(g.grade);
+      for (const key of TUNABLES) {
+        expect(range[key][0]).toBeLessThanOrEqual(g[key]);
+        expect(range[key][1]).toBeGreaterThanOrEqual(g[key]);
+      }
+    }
+    for (let i = 1; i < ABILITY_GRADES.length; i++) {
+      const lower = gradeRange(i);
+      const upper = gradeRange(i + 1);
+      // accuracy rises with the grade: the beginner's top is the next grade's bottom
+      expect(lower.rightShare[1]).toBeCloseTo(upper.rightShare[0]);
+      expect(lower.spreadMs[0]).toBeCloseTo(upper.spreadMs[1]);
+    }
+  });
+
+  it('ft_1_57.AC7 the dice draws a player inside the grade\'s ranges, and the same seed the same player', () => {
+    for (const g of ABILITY_GRADES) {
+      const range = gradeRange(g.grade);
+      for (let seed = 1; seed <= 50; seed++) {
+        const player = rollPlayer(g.grade, seed);
+        expect(player.grade).toBe(g.grade);
+        expect(player.seed).toBe(seed);
+        for (const key of TUNABLES) {
+          expect(player[key]).toBeGreaterThanOrEqual(range[key][0]);
+          expect(player[key]).toBeLessThanOrEqual(range[key][1]);
+        }
+      }
+    }
+    expect(rollPlayer(2, 9)).toEqual(rollPlayer(2, 9));
+    expect(rollPlayer(2, 9)).not.toEqual(rollPlayer(2, 10));
+  });
+
+  it('ft_1_57.AC7 tuning sets a number by hand and keeps it inside what the model allows', () => {
+    const tuned = tunePlayer(abilityGrade(2), { rightShare: 0.5, spreadMs: 9999, tempoScale: -1 });
+    expect(tuned.rightShare).toBe(0.5);
+    expect(tuned.spreadMs).toBe(TUNABLE.spreadMs[1]);
+    expect(tuned.tempoScale).toBe(TUNABLE.tempoScale[0]);
+    expect(tuned.hesitateShare).toBe(abilityGrade(2).hesitateShare);
+  });
+});
+
+describe('more ways to go wrong (ft_1_57 rule 8)', () => {
+  it('a misread note is the white key a step or a third away on the staff, never an awaited key, and the judge calls it wrong', () => {
+    expect(mistakeKey('misread-step', [64])).toBe(65); // E read as F
+    expect(mistakeKey('misread-skip', [64])).toBe(67); // E read as G
+    expect(mistakeKey('misread-step', [61])).toBe(62); // C sharp: from C, the next letter
+    expect(mistakeKey('misread-step', [64, 65])).toBe(62);
+    for (const midi of [60, 64, 71, 66]) for (const kind of ['misread-step', 'misread-skip'] as const) {
+      const key = mistakeKey(kind, [midi])!;
+      expect(key).not.toBe(midi);
+      expect(classifyWrongNote(key, [midi]).reason).toBeDefined();
+    }
+  });
+
+  it('two keys at once: a slipping player presses the neighbour with the right key, the neighbour first', () => {
+    const slipper = tunePlayer(abilityGrade(5), { slipShare: 0.3 });
+    const random = mulberry32(2);
+    const moves = Array.from({ length: 400 }, () => planMove({ keys: [60], gapMs: 500 }, slipper, random));
+    const slipped = moves.filter((m) => m.wrongKeys === 1);
+    expect(Math.abs(slipped.length / 400 - 0.3)).toBeLessThan(0.06);
+    for (const m of slipped) {
+      const ons = m.keys.filter((k) => k.kind === 'on');
+      expect(ons.map((k) => Math.abs(k.midi - 60))).toEqual([expect.any(Number), 0]);
+      expect(ons[1]!.atMs - ons[0]!.atMs).toBeLessThan(20);
+    }
+  });
+
+  it('a key let go early is held a third of its time', () => {
+    const early = { ...abilityGrade(5), earlyReleaseShare: 1 };
+    const move = planMove({ keys: [60], gapMs: 900 }, early, mulberry32(1));
+    const [on, off] = move.keys;
+    expect(off!.atMs - on!.atMs).toBeCloseTo(900 * 0.8 / 3);
+  });
+});

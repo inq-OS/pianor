@@ -847,4 +847,48 @@ test.describe('start from a tapped bar', () => {
     expect(await marks()).toEqual([]);
     expectNoErrors(errors);
   });
+
+  // ft_1_57: the power user's auto-player plays a looped A to B section lap after lap, in Wait and Tempo mode
+  const autoPlayer = async (page: Page, grade: number, mode: 'wait' | 'tempo') => page.evaluate(async ({ grade, mode }) => {
+    const ctx = window.__game.registry.get('context');
+    const id = ctx.profiles.profile.id as string;
+    await ctx.profileLocks.setPassword(id, '', 'kodu', 'kodu');
+    await ctx.powerUsers.setMarked(id, true);
+    await ctx.powerUsers.refresh(id);
+    await ctx.profiles.updatePlaySettings({ mode });
+    const keys: number[] = [];
+    (window as unknown as { __autoKeys: number[] }).__autoKeys = keys;
+    ctx.keyboard.onNote((e: { kind: string; midi: number; source: string }) => { if (e.kind === 'on' && e.source === 'autoplay') keys.push(e.midi); });
+    ctx.autoPlay.setGrade(grade);
+  }, { grade, mode });
+  const lap = (page: Page) => page.evaluate(() => (window.__game.scene.getScene('practice').startData.lap ?? 0) as number);
+
+  for (const mode of ['wait', 'tempo'] as const) {
+    test(`ft_1_57.AC10 the auto-player plays an A to B section lap after lap in ${mode} mode, and a one-step section too`, async ({ page }) => {
+      test.slow();
+      const errors = await openGame(page);
+      await openPiece(page, 'Little Steps');
+      await press(page, 'Section');
+      await tapBar(page, 1);
+      await tapBar(page, 2);
+      await expect.poll(() => chartId(page)).toBe('little-steps#bars-2-3');
+      await autoPlayer(page, 5, mode);
+      await expect.poll(() => lap(page), { timeout: 60_000 }).toBeGreaterThanOrEqual(2);
+      // the lap's pass was clean: the grade 5 player missed nothing and pressed no wrong key
+      // two whole laps of the section's six notes, key for key, with no stray key (in Tempo mode a start key may come first)
+      const pressed = (await page.evaluate(() => (window as unknown as { __autoKeys: number[] }).__autoKeys)).join(' ');
+      expect(pressed).toContain(Array(2).fill('67 65 65 64 62 60').join(' '));
+      expect(pressed.replace(/^67 (?=67)/, '').startsWith('67 65 65 64 62 60 67 65 65 64 62 60')).toBe(true);
+      // the last bar alone, one step: each lap is a new step to play
+      await press(page, 'Whole piece');
+      await expect.poll(() => chartId(page)).toBe('little-steps');
+      await press(page, 'Section');
+      await tapBar(page, 3);
+      await tapBar(page, 3);
+      await expect.poll(() => chartId(page)).toBe('little-steps#bars-4-4');
+      const from = await lap(page);
+      await expect.poll(() => lap(page), { timeout: 60_000 }).toBeGreaterThanOrEqual(from + 2);
+      expectNoErrors(errors);
+    });
+  }
 });
