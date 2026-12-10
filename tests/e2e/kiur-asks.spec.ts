@@ -126,7 +126,7 @@ test.describe('Kiur asks on the shoulder (ft_1_46)', () => {
     await page.keyboard.press('Escape');
     await waitForScene(page, 'profile');
     await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Your card'));
-    await expect.poll(() => sceneTexts(page, 'profile')).toContain('Level 1');
+    await expect.poll(() => sceneTexts(page, 'profile')).toContain('Rank 1');
     await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Theory'));
     await waitForScene(page, 'kiurAsks');
     expect((await now(page)).current?.phase).toBe('ask');

@@ -1,7 +1,7 @@
 ---
 id: "ft_1_09"
 title: "Rank shield in the player room"
-scope: "The player's level shown as a pixel-art rank shield on the wall above the piano, twenty ranks, and an XP table of twenty levels"
+scope: "The player's XP rank (d361: the player level is the sum of the concept levels) shown as a pixel-art rank shield on the wall above the piano, twenty ranks, and an XP table of twenty levels"
 effort: "done"
 status: "built: twenty shields, placement above the piano, XP table of twenty levels; the maintainer's look on the laptop (AC5) open"
 completeness: 100

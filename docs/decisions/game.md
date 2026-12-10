@@ -636,3 +636,11 @@ Check: untestable: until the first anchors are in content (core_08, the anchor t
 A level passes when the latest twenty answers on what it allows are nine in ten right at the first try and a third of them on what it adds; every fifth level also needs a second day. The reading level reads the practice record's notes and is kept on the profile. A reward above the student's level pays a tenth more for each level up to ten; more than five levels below, half for each further five. A trainer note weighs both ways; a practice pass takes only the bonus until its other ladders have student levels.
 
 Check: `src/core/concepts/studentLevel.test.ts` "core_22.AC14 twenty answers on the keys of level 1, nine in ten right, raise the level from 0 to 1"; `src/core/concepts/studentLevel.test.ts` "ft_0_10.AC12 an item far below the level of the student pays less, one above it pays a bonus, capped"
+
+## d361
+
+**The player level is the sum of the student's concept levels, shown on the player's card as one row of dots per concept ladder; XP keeps its own rank on the shield.** Features: ft_0_10, core_22.
+
+The card shows the level (the sum), then each ladder's symbol, a dot per level (gold reached, ringed the next one) and the level reached; XP, its bar and every XP milestone are called the rank. The sharp application look comes first; a painted tree in the room, a branch per concept and a leaf per level, is planned for the painter. Nothing locks: the rows show what was learned and what comes next.
+
+Check: `src/core/concepts/playerLevel.test.ts` "ft_0_10.AC13 the player level is the sum of the levels on every ladder"

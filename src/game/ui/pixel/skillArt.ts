@@ -5,6 +5,7 @@ import type { SkillAxisId, SkillChart } from '../../../core/progression/skillCha
 import { blit, createBitmap, type Bitmap } from './bitmap';
 import { ICONS } from './iconArt';
 import { C } from './palette';
+import { SIGHT_ICONS } from './sightArt';
 import { TOOL_ICONS } from './toolArt';
 
 /**
@@ -22,6 +23,9 @@ const SYMBOLS: Readonly<Record<SkillAxisId, () => Bitmap>> & Readonly<Record<str
   ear: () => ICONS.ear,
   theory: () => TOOL_ICONS.bookOpen,
   repertoire: () => TOOL_ICONS.songs,
+  // the concept ladders' rows on the player's card (d361): note values as the rhythm axis, steps and leaps as two notes apart
+  values: () => TOOL_ICONS.tempo,
+  intervals: () => SIGHT_ICONS.intervals,
 };
 
 type Canvas = { width: number; height: number; pixels: Uint8Array };
@@ -116,4 +120,17 @@ export function skillChartView(chart: SkillChart, radius: number, look: SkillLoo
     symbols: chart.axes.map((a) => symbolBitmap(a.axis, a.best !== null, look)),
     numbers: chart.axes.map((a, i) => ({ text: a.best === null ? '-' : String(a.best), now: a.now, best: a.best, box: layout.axes[i]!.symbol, side: layout.axes[i]!.side })),
   };
+}
+
+/** A concept ladder's dots on the player's card (d361): one square of `size` per level, `gap` apart; gold up to `reached`, a gold ring for the next, umber after. */
+export function ladderDots(reached: number, top: number, size = 3, gap = 1): Bitmap {
+  const out = createBitmap(Math.max(1, top * (size + gap) - gap), size);
+  for (let i = 0; i < top; i++) {
+    const x0 = i * (size + gap);
+    for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+      const edge = x === 0 || y === 0 || x === size - 1 || y === size - 1;
+      out.pixels[y * out.width + x0 + x] = i < reached ? C.gold : i === reached ? (edge ? C.gold : C.clear) : C.umber;
+    }
+  }
+  return out;
 }

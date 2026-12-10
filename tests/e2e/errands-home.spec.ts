@@ -290,7 +290,7 @@ test.describe('the errand manager of a power user (ft_Y_17, ft_Y_20)', () => {
     await parent.getByRole('tab', { name: /Lessons/ }).click();
     await expect(parent.getByRole('heading', { name: 'This week' })).toBeVisible();
     await expect(parent.getByText('37 min this week')).toBeVisible();
-    await expect(parent.getByText('Level 4')).toBeVisible();
+    await expect(parent.getByText('Rank 4')).toBeVisible();
     await expect(parent.getByText('Ode e2e')).toBeVisible();
     await expect(parent.getByText(/ · 62 of 88$/)).toBeVisible();
     await parent.getByRole('heading', { name: 'This week' }).scrollIntoViewIfNeeded();

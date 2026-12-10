@@ -52,7 +52,7 @@ import earLadderJson from '../../../content/ladders/ear.json';
 import intervalsLadderJson from '../../../content/ladders/intervals.json';
 import readingLadderJson from '../../../content/ladders/reading.json';
 import valuesLadderJson from '../../../content/ladders/values.json';
-import { demandOf, gapFactor, itemDemand, parseLadder, type Ladder } from '../../core/concepts';
+import { demandOf, gapFactor, itemDemand, ladderRows, parseLadder, type Ladder, type LadderRow } from '../../core/concepts';
 
 /** The reading ladder (core_22): the student's reading level is kept on it and the gap rule reads it (ft_0_10.AC12). */
 const READING_LADDER = parseLadder(readingLadderJson);
@@ -903,6 +903,11 @@ export class ProfileService {
     const { demand } = demandOf(chart, PIECE_LADDERS);
     const weighed = PIECE_LADDERS.filter((ladder) => ladder === READING_LADDER || this.ladderLevel(ladder.id) > 0);
     return Math.max(1, ...weighed.map((ladder) => gapFactor(this.ladderLevel(ladder.id), demand[ladder.id] ?? 0)));
+  }
+
+  /** The active player's row on each concept ladder, reading, note values, steps and ear (ft_0_10.AC13, d361); their sum is the player level. */
+  get conceptRows(): LadderRow[] {
+    return ladderRows(LEVEL_LADDERS, this.active.ladderLevels);
   }
 
   /** The student's level on a ladder by id (core_22.AC14): 0 before its first level. */
