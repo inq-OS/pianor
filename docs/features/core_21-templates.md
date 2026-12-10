@@ -70,7 +70,7 @@ AX-0: a phrase made of patterns read from real beginner music looks like that mu
 - Intervals level 1 (the same note again) is never served alone: a pair of one repeated note cannot end its question away from home, so a character asks it from intervals level 2 on.
 - The first by-ear board (seed `board-1`) passed: the maintainer marked 18 of 20 pairs sound fine and refused 2 (rule 13).
 - The first board's two refused pairs (reading 1 and reading 29) both held one long note bar after bar; rule 15 now refuses that.
-- NEEDS-HUMAN: the maintainer marks the third by-ear board (seed `board-3`), made under rule 19, the first with minor keys and ties.
+- NEEDS-HUMAN: the maintainer marks the fourth by-ear board (seed `board-4`), made under rule 19, the first with minor keys and ties.
 - TODO(R2): the band of load from found phrases (4.5).
 
 - TODO(R2): read the corpus of the old books (program-difficulty slice 2.2) and mine again.
