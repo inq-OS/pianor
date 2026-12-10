@@ -101,6 +101,8 @@ test.describe('the exchange in the knoll (ft_1_21)', () => {
       const { profiles } = window.__game.registry.get('context');
       return Object.keys((await profiles.worldOf(profiles.profile.id)).pairs ?? {}).length;
     })).toBe(1);
+    // ft_1_21.AC29 the answer's bars are practice of its piece: in the practice log
+    expect(await page.evaluate(() => (window.__game.registry.get('context').profiles.profile.practice.bars as unknown[]).length)).toBeGreaterThan(0);
     expectNoErrors(errors);
   });
 
