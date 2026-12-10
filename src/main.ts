@@ -189,7 +189,10 @@ async function startGame(): Promise<void> {
     },
   };
   profiles.onActivePlayer(() => inputs.autoPlay.setGrade(null));
-  profileLocks.onChange((id) => void powerUsers.refresh(id));
+  // and stops as soon as the active player is no power user any more (a mark or a password taken away)
+  profileLocks.onChange((id) => void powerUsers.refresh(id).then(() => {
+    if (!powerUsers.fullAccess(profiles.profile.id)) inputs.autoPlay.setGrade(null);
+  }));
   await powerUsers.refresh(profiles.profile.id);
   // the errand manager and later power-user tools: the active power user's own password, 30 minutes (ft_Y_20.AC6)
   const powerLock = createPowerUserLock({
