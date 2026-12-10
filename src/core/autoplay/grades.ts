@@ -112,6 +112,18 @@ export function rollPlayer(grade: number, seed: number): AbilityGrade {
   return player;
 }
 
+/** How far one press of the panel's minus or plus moves each tunable number (ft_1_57 rule 7). */
+export const TUNE_STEP: Readonly<Record<Tunable, number>> = { rightShare: 0.01, spreadMs: 10, tempoScale: 0.05, hesitateShare: 0.01, comfortStepsPerSecond: 0.5, slipShare: 0.01 };
+
+/** `player` with `key` one panel step up (+1) or down (-1), landing on a whole step and inside what the model allows. */
+export function stepPlayer(player: AbilityGrade, key: Tunable, direction: 1 | -1): AbilityGrade {
+  const step = TUNE_STEP[key];
+  const onGrid = Math.round(player[key] / step);
+  // a drawn number between two steps goes to the next whole step in the pressed direction
+  const from = Math.abs(onGrid * step - player[key]) < step / 1000 ? onGrid : direction > 0 ? Math.floor(player[key] / step) : Math.ceil(player[key] / step);
+  return tunePlayer(player, { [key]: Number(((from + direction) * step).toFixed(6)) });
+}
+
 /** `player` with some numbers set by hand, each kept inside what the model allows (`TUNABLE`). */
 export function tunePlayer(player: AbilityGrade, changes: Partial<Record<Tunable, number>>): AbilityGrade {
   const tuned: AbilityGrade = { ...player };

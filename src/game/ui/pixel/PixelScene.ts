@@ -33,7 +33,8 @@ import { REGISTER, registerLayout, type RegisterLayout } from '../../../core/lay
 import { bookPages } from '../../../core/layout/bookPages';
 import { contextOf, MIDI_CHANGED } from '../../context';
 import { fullAccess } from '../../fullAccess';
-import { ABILITY_GRADES } from '../../../core/autoplay';
+import { ABILITY_GRADES, abilityGrade, rollPlayer, stepPlayer, TUNE_STEP, type AbilityGrade, type Tunable } from '../../../core/autoplay';
+import { autoPlayPanel, AUTO_PANEL_ROWS } from '../../../core/layout/autoPlayPanel';
 import { motionAllowed } from '../../motion';
 import { CAP_HEIGHT, LINE_GAP, LINE_HEIGHT, measure, drawnText, sharpMeasure, sharpWrap, wrap, type TextOptions } from './font';
 import { CHIP_PAD, MARK_ACCENTS, markChipBitmap, markTipBitmap } from './markChip';
@@ -340,6 +341,8 @@ export abstract class PixelScene extends Phaser.Scene {
   protected autoPlayHere = false;
   /** The auto-player's grade picker is open under its hand. */
   private autoPickerOpen = false;
+  /** The player being set up on the open auto-player panel. */
+  private autoDraft: AbilityGrade | null = null;
   /** How the arrows weigh the buttons' places: rows and columns, or things standing over a picture in no rows (the room). */
   protected focusLayout: FocusLayout = FOCUS_LAYOUT.grid;
   /** Index into `buttons` of the focused button, or -1. The ring shows only after the first navigation key. */
@@ -996,7 +999,7 @@ export abstract class PixelScene extends Phaser.Scene {
     const autoPlay = contextOf(this).autoPlay;
     if (this.autoPlayHere && autoPlay) {
       const stopAuto = autoPlay.onChange(() => { if (this.sys.isActive()) this.redraw(); });
-      this.events.once('shutdown', () => { stopAuto(); this.autoPickerOpen = false; });
+      this.events.once('shutdown', () => { stopAuto(); this.autoPickerOpen = false; this.autoDraft = null; });
     }
     // the piano's sign follows the piano being plugged in and out
     if (this.pianoSign) {
@@ -1617,9 +1620,10 @@ export abstract class PixelScene extends Phaser.Scene {
    * plate, solid at all times: over a book or a picture a bare picture was lost, and Back looks the same on every screen.
    */
   /**
-   * The power user's auto-player (ft_1_57 rule 5): a hand at the centre of the top, the corners' size; pressed, grades 1 to 5
-   * drop under it (each with its numbers as a tooltip); while it plays the hand is lit with the grade and a gold line runs
-   * under the top, and a press stops it.
+   * The power user's auto-player (ft_1_57 rule 5): a hand at the centre of the top, the corners' size. Pressed, the panel
+   * drops under it: grades 1 to 5 and the dice, a minus and plus for each tunable number (rule 7), the drawn player's seed,
+   * a reset and the play key. Play closes it; while the game plays the hand is lit with the grade, a gold line runs under
+   * the top, and the hand or the red stop beside it stops play (so does any piano key).
    */
   private drawAutoPlay(layer: Phaser.GameObjects.Container, corner: Rect): void {
     const autoPlay = contextOf(this).autoPlay;
@@ -1627,7 +1631,7 @@ export abstract class PixelScene extends Phaser.Scene {
     const playing = autoPlay.grade();
     const r = { ...corner, x: Math.round(this.px.width / 2 - corner.w / 2) };
     const hand = this.buttonOn(layer, {
-      ...rectCentre(r), label: t(playing ? 'autoplay.stop' : 'autoplay.button'), tooltip: t(playing ? 'autoplay.stop' : 'autoplay.button'), icon: ICONS.autoplay,
+      ...rectCentre(r), label: t(playing ? 'autoplay.stop' : 'autoplay.button'), tooltip: t(playing ? 'autoplay.stopHint' : 'autoplay.button'), icon: ICONS.autoplay,
       iconOnly: true, onClick: () => {
         if (autoPlay.grade()) autoPlay.setGrade(null);
         else this.autoPickerOpen = !this.autoPickerOpen;
@@ -1636,25 +1640,53 @@ export abstract class PixelScene extends Phaser.Scene {
     });
     if (playing) {
       hand.setActive(true);
-      // the grade beside the lit hand, and a gold line under the top while the game plays
+      // the grade beside the lit hand, the red stop after it, and a gold line under the top while the game plays
       const digit = this.sceneText(r.x + r.w + 3, r.y + Math.round((r.h - CAP_HEIGHT) / 2), `${playing.grade}`, { color: C.gold });
       const line = createBitmap(Math.max(1, this.px.width - 2 * AUTO_LINE_EDGE), 1);
       line.pixels.fill(C.gold);
       layer.add([digit, new PixelImage(this, AUTO_LINE_EDGE, r.y + r.h + 2, line)]);
+      const stop = { ...r, x: r.x + r.w + 12 };
+      this.buttonOn(layer, { ...rectCentre(stop), label: t('autoplay.stopHint'), icon: ICONS.stop, iconOnly: true, onClick: () => autoPlay.setGrade(null) });
       this.autoPickerOpen = false;
       return;
     }
     if (!this.autoPickerOpen) return;
-    const grades = ABILITY_GRADES;
-    const gap = 3;
-    const left = Math.round(this.px.width / 2 - (grades.length * corner.w + (grades.length - 1) * gap) / 2);
-    grades.forEach((grade, i) => {
-      const chip = { x: left + i * (corner.w + gap), y: r.y + r.h + gap, w: corner.w, h: corner.h };
+    const draft = (this.autoDraft ??= autoPlay.last() ?? abilityGrade(3));
+    const set = (next: AbilityGrade) => {
+      this.autoDraft = next;
+      this.redraw();
+    };
+    const panel = autoPlayPanel(this.px.width, corner);
+    layer.add(new PixelImage(this, panel.box.x, panel.box.y, panelBitmap(panel.box.w, panel.box.h, 'panel')));
+    ABILITY_GRADES.forEach((grade, i) => {
       const tip = t('autoplay.grade', { grade: grade.grade, right: Math.round(grade.rightShare * 100), spread: grade.spreadMs, tempo: grade.tempoScale });
-      this.buttonOn(layer, { ...rectCentre(chip), label: `${grade.grade}`, tooltip: tip, onClick: () => {
+      const chip = this.buttonOn(layer, { ...rectCentre(panel.grades[i]!), label: `${grade.grade}`, tooltip: tip, onClick: () => set(abilityGrade(grade.grade)) });
+      if (grade.grade === draft.grade) chip.setActive(true);
+    });
+    this.buttonOn(layer, {
+      ...rectCentre(panel.dice), label: t('autoplay.dice'), icon: ICONS.dice, iconOnly: true,
+      onClick: () => set(rollPlayer(draft.grade, 1 + Math.floor(Math.random() * 9999))),
+    });
+    const textIn = (box: Rect, value: string, color: number) =>
+      this.sceneText(box.x + 2, box.y + Math.round((box.h - CAP_HEIGHT) / 2), value, { color });
+    AUTO_PANEL_ROWS.forEach((key, i) => {
+      const row = panel.rows[i]!;
+      const name = t(`autoplay.tip.${key}`);
+      const step = autoStepText(key);
+      layer.add([textIn(row.label, t(`autoplay.row.${key}`), C.gold), textIn(row.value, autoValueText(key, draft[key]), C.white)]);
+      this.buttonOn(layer, { ...rectCentre(row.minus), label: '-', tooltip: t('autoplay.stepTip', { name, sign: '-', step }), onClick: () => set(stepPlayer(draft, key, -1)) });
+      this.buttonOn(layer, { ...rectCentre(row.plus), label: '+', tooltip: t('autoplay.stepTip', { name, sign: '+', step }), onClick: () => set(stepPlayer(draft, key, 1)) });
+    });
+    const seed = draft.seed;
+    if (seed !== undefined) {
+      this.buttonOn(layer, { ...rectCentre(panel.seed), label: t('autoplay.seedLabel', { seed }), tooltip: t('autoplay.seed', { seed }), onClick: () => set(rollPlayer(draft.grade, seed)) });
+    }
+    this.buttonOn(layer, { ...rectCentre(panel.reset), label: t('autoplay.resetLabel'), tooltip: t('autoplay.reset'), onClick: () => set(abilityGrade(draft.grade)) });
+    this.buttonOn(layer, {
+      ...rectCentre(panel.play), label: t('autoplay.playLabel'), tooltip: t('autoplay.play'), main: true, big: true, onClick: () => {
         this.autoPickerOpen = false;
-        autoPlay.setGrade(grade.grade);
-      } });
+        autoPlay.play(draft);
+      },
     });
   }
 
@@ -2508,4 +2540,17 @@ function inkOf(color: number): number {
   if (color === C.white || color === C.cream || color === C.dim) return C.featherStreak;
   if (color === C.gold || color === C.goldLight || color === C.orange) return C.redDark;
   return color;
+}
+
+/** A tunable number as the auto-player panel shows it: shares in per cent, the spread in ms. */
+function autoValueText(key: Tunable, value: number): string {
+  if (key === 'spreadMs') return `${Math.round(value)}ms`;
+  if (key === 'tempoScale') return value.toFixed(2);
+  if (key === 'comfortStepsPerSecond') return value.toFixed(1);
+  return `${Math.round(value * 100)}%`;
+}
+
+/** One press of the panel's minus or plus, as its tooltip shows it. */
+function autoStepText(key: Tunable): string {
+  return autoValueText(key, TUNE_STEP[key]);
 }
