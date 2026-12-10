@@ -15,6 +15,8 @@ export interface AwaitedStep {
   keys: readonly number[];
   /** The written time from the step before to this one at the piece's tempo (ms), where the screen knows it. */
   gapMs?: number;
+  /** How long the step's longest note is written to sound at the piece's tempo (ms), where the screen knows it: the player holds it that long. */
+  holdMs?: number;
   /** When the step is due on the song clock (ms), where a clock sets the pace (Tempo mode); the player aims at it. */
   dueAtMs?: number;
   /** The step's id where the screen has one (its step index): a repeated note is a new step, a chord half played the same one. */
@@ -67,8 +69,14 @@ export const MIN_REACTION_MS = 80;
 /** A wrong key is let go after this long, and the next key comes this long after it (ms). */
 const WRONG_HOLD_MS = 120;
 const RECOVER_MS = 250;
-/** A right key is held this share of the time to the next step, at least this long (ms). */
-const HOLD_SHARE = 0.8;
+/**
+ * A right key is held for its written length (`holdMs`, else the time to this step): this share of it, or it less a finger's
+ * lift, whichever is longer, at least `MIN_HOLD_MS`. The Tempo judge counts a hold of 85% of the value (or the value less
+ * 80 ms) as full, so only a player who lets go early (`earlyReleaseShare`) holds short. Found by the laps sweep: a hold of 80%
+ * of the gap before the step made the clean grade's every Tempo lap short, so no ramp ever climbed.
+ */
+const HOLD_SHARE = 0.9;
+const LIFT_MS = 40;
 const MIN_HOLD_MS = 60;
 /** A slipped key goes down this long before the right one (ms). */
 const SLIP_GAP_MS = 8;
@@ -128,7 +136,9 @@ export function planMove(step: AwaitedStep, grade: AbilityGrade, random: () => n
       wrongKeys++;
     }
   }
-  const hold = Math.max(MIN_HOLD_MS, slot * HOLD_SHARE);
+  // the note's own written length where the screen tells it (at the player's tempo with no clock), else the time to this step
+  const length = step.holdMs === undefined ? slot : clocked ? step.holdMs : step.holdMs / grade.tempoScale;
+  const hold = Math.max(MIN_HOLD_MS, length * HOLD_SHARE, length - LIFT_MS);
   [...step.keys].sort((a, b) => a - b).forEach((midi, k) => press(midi, at + k * grade.chordSpreadMs, random() < grade.earlyReleaseShare ? Math.max(MIN_HOLD_MS, hold * EARLY_SHARE) : hold));
   keys.sort((a, b) => a.atMs - b.atMs || (a.kind === b.kind ? 0 : a.kind === 'off' ? -1 : 1));
   return { keys, wrongKeys, hesitatedMs };

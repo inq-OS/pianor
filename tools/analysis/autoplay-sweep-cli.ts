@@ -1,11 +1,12 @@
 // The auto-player's sweep (ft_1_57 rule 9): many headless runs of every bundled piece by players of every grade, and
 // the places where they go wrong in a way no player explains. Usage:
-//   npx tsx tools/analysis/autoplay-sweep-cli.ts [--runs 10] [--seed 1] [--pieces content/pieces] [--sections | --trainers]
-// --sections plays every one- and two-bar A to B section instead of the whole pieces; --trainers plays rounds of the note,
+//   npx tsx tools/analysis/autoplay-sweep-cli.ts [--runs 10] [--seed 1] [--pieces content/pieces] [--sections | --trainers | --laps 6]
+// --sections plays every one- and two-bar A to B section instead of the whole pieces; --laps N loops each such section N
+// laps on a tempo ramp (from 60%, +10% a clean lap); --trainers plays rounds of the note,
 // chord, scales and chords, and ear trainers on every step instead.
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { chordTrainerScreen, earTrainerCases, noteTrainerScreen, shapeTrainerCases, sectionsOf, sweep, sweepTrainers, type SweepReport, type TrainerSweep } from '../../src/core/autoplay';
+import { chordTrainerScreen, earTrainerCases, LAPS_START_PERCENT, sweepLaps, type LapsReport, noteTrainerScreen, shapeTrainerCases, sectionsOf, sweep, sweepTrainers, type SweepReport, type TrainerSweep } from '../../src/core/autoplay';
 import { loadChordContent } from '../../src/core/trainer/chordTrainer';
 import { loadEarLevels } from '../../src/core/trainer/earLevels';
 import { loadTrainerSteps, rangeOf } from '../../src/core/trainer/steps';
@@ -45,6 +46,14 @@ if (args.includes('--trainers')) {
   process.stdout.write(swept.map((t) => renderTrainers(t.name, t.answers, t.report, t.cases.length, seconds)).join('\n'));
   const trainers = { findings: swept.flatMap((t) => t.report.findings) };
   process.exitCode = trainers.findings.length > 0 ? 1 : 0;
+} else if (args.includes('--laps')) {
+  const laps = Number(arg('laps', '6'));
+  const started = Date.now();
+  const played = sectionsOf(pieces);
+  const report = sweepLaps(played.pieces, { runs, seed, laps });
+  report.findings.unshift(...played.refused);
+  process.stdout.write(renderLaps(report, played.pieces.length, laps, (Date.now() - started) / 1000));
+  process.exitCode = report.findings.length > 0 ? 1 : 0;
 } else {
   const played = sections ? sectionsOf(pieces) : { pieces, refused: [] };
   const started = Date.now();
@@ -85,6 +94,23 @@ function renderTrainers(name: string, answers: string, r: TrainerSweep, stepCoun
     r.findings.length === 0 ? 'No findings: no stall, the clean grade lost no life, and accuracy rises with the grade.' : `## ${r.findings.length} findings`,
     '',
     ...r.findings.map((f) => `- ${f.kind} in ${f.piece}, grades ${f.grades.join(' ')}: ${f.detail}`),
+    '',
+  ].join('\n');
+}
+
+function renderLaps(r: LapsReport, sectionCount: number, laps: number, seconds: number): string {
+  return [
+    '# Auto-player sweep: looped sections',
+    '',
+    `${r.laps} laps: ${sectionCount} sections x 5 grades x ${runs} players x 2 modes, ${laps} laps each on a ramp from ${LAPS_START_PERCENT}% (+10% a clean lap, to 100%), seed ${seed}, ${seconds.toFixed(1)} s.`,
+    '',
+    '| mode | grade | clean laps | tempo reached |',
+    '| --- | --- | --- | --- |',
+    ...r.rows.map((g) => `| ${g.mode} | ${g.grade} | ${(g.clean * 100).toFixed(1)}% | ${g.percent.toFixed(1)}% |`),
+    '',
+    r.findings.length === 0 ? 'No findings: no lap stalled, every lap of the clean grade was clean and its ramp reached the written tempo, and the tempo reached rises with the grade.' : `## ${r.findings.length} findings`,
+    '',
+    ...r.findings.slice(0, 200).map((f) => `- ${f.kind} in ${f.piece} (${f.mode}), grades ${f.grades.join(' ')}: ${f.detail}`),
     '',
   ].join('\n');
 }
