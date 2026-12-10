@@ -42,6 +42,15 @@ describe('the student\'s reading level rises by what was played (core_22.AC14)',
     expect(passesLevel(reading, r, 1)).toBe(true);
   });
 
+  it('core_22.AC14 clean play of a tune passes the levels of its notes: other keys on the same days do not dilute the new one', () => {
+    // a five-note tune C4 to G4, nine answers a note a day, three days: its notes are levels 1 to 5
+    const G4 = 67;
+    const days = ['1998-10-01', '1998-10-02', '1998-10-03'];
+    const rows = days.flatMap((d) => [C4, D4, E4, F4, G4].map((k) => [k, d, 9, 0] as [number, string, number, number]));
+    expect(passesLevel(reading, record(rows), 2)).toBe(true);
+    expect(riseLevel(reading, record(rows), 0)).toBeGreaterThanOrEqual(4);
+  });
+
   it('core_22.AC14 every fifth level needs its new keys on a second day', () => {
     const A4 = 69;
     const rows = [...levelItems(reading, 5)].map((i) => Number(i.slice(5))).map((k) => [k, '1998-10-01', k === A4 ? 10 : 2, 0] as [number, string, number, number]);
