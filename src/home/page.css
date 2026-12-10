@@ -168,3 +168,9 @@ p.me { margin-top: -0.5rem; font-weight: 600; }
 .tile.c3 { background: #37c6b6; border-color: #37c6b6; }
 .tile.c4 { background: #ffbe73; border-color: #f2862e; }
 .tile.c5 { background: #9be36a; border-color: #3fb55a; }
+/* lean errand form: a picture button, the words and two small toggles on one line */
+.row.lean { flex-wrap: nowrap; }
+.row.lean input { flex: 1; min-width: 0; margin: 0; }
+.row.lean > button { min-width: 44px; min-height: 44px; padding: 2px 8px; }
+.row.lean > button.picbtn { padding: 0; }
+.bar.left button { flex: none; min-width: 64px; }
