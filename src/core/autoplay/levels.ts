@@ -39,7 +39,7 @@ export interface LevelsReport {
 
 const EMPTY_RECORD: PracticeRecord = { items: {}, drill: [] };
 /** The first day of the simulated calendar (a fixed date: the record keeps days, the sweep must be the same every run). */
-const FIRST_DAY = Date.UTC(2030, 0, 1);
+const FIRST_DAY = Date.UTC(2000, 0, 1);
 const DAY_MS = 86_400_000;
 const dayOf = (iso: string) => iso.slice(0, 10);
 
