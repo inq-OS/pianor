@@ -1,0 +1,45 @@
+import { describe, expect, it } from 'vitest';
+import { sliceChart } from '../chart';
+import { compilePiece } from '../piece/compile';
+import { pairsForPlay } from '../phrases';
+import { answer, exchangeRulesSchema, startExchange } from './answer';
+import { exchangeAfter, turnCharts } from './exchangePlay';
+import rulesJson from '../../../content/exchange/rules.json';
+
+const rules = exchangeRulesSchema.parse(rulesJson);
+const meta = JSON.stringify({ id: 'au', title: 'T', level: 7, status: 'draft', hands: ['RH'], phrases: [{ name: 'a', bars: [1, 4] }], source: 'test', license: 'CC0-1.0', generator: { kind: 'manual' } });
+const chart = compilePiece({ abc: 'X:1\nT:T\nM:4/4\nL:1/4\nK:C\nC C C D | E2 D2 | C E D D | C4 |]', meta }).chart!;
+const pair = pairsForPlay(chart, 'au')[0]!;
+const world = { flags: [], items: [], met: { puuvaim: { firstDay: '2000-01-01', lastDay: '2000-01-05', taught: [], tugs: { won: 0, lost: 0, bestLevel: 0 as const } } }, teacherVisits: [] };
+
+describe('a turn of the exchange on the staff (ft_1_21.AC26)', () => {
+  it('ft_1_21.AC26 the staff holds the question and the answer; the answer\'s notes map onto it, the question\'s are the visitor\'s', () => {
+    const turn = turnCharts(chart, pair);
+    expect(turn.staff.bars).toHaveLength(4);
+    expect(turn.answerBars).toEqual({ from: 2, to: 3 });
+    expect(turn.answer.notes.map((n) => n.midi)).toEqual([60, 64, 62, 62, 60]);
+    expect(turn.answerOnStaff.map((i) => turn.staff.notes[i]!.midi)).toEqual([60, 64, 62, 62, 60]);
+    expect(turn.questionOnStaff.map((i) => turn.staff.notes[i]!.midi)).toEqual([60, 60, 60, 62, 64, 62]);
+    expect(turn.question.notes).toHaveLength(6);
+    expect(sliceChart(chart, 2, 3).notes).toHaveLength(5);
+  });
+});
+
+describe('a finished exchange in the world (ft_1_21.AC28, ft_1_22.AC12)', () => {
+  const qs = ['a', 'b', 'c', 'd', 'e'];
+  const won = [0, 0, 0].reduce((s, w) => answer(s, { wrong: w, firstTry: 5, notes: 5 }, rules), startExchange({ visitor: 'puuvaim', seed: 's', questions: qs }, rules));
+
+  it('ft_1_21.AC28 a won exchange gives the rung of the visitor\'s ladder; every pair asked is heard', () => {
+    const after = exchangeAfter(world, { character: 'puuvaim', state: won, piece: 'au', item: 'oak-leaf', at: '2000-01-05T10:00:00Z', day: '2000-01-05' });
+    expect(after.items).toEqual(['oak-leaf']);
+    expect(after.met['puuvaim']?.tugs.won).toBe(1);
+    expect(Object.keys(after.pairs ?? {})).toEqual(['a', 'b', 'c']);
+  });
+
+  it('ft_1_21.AC28 a lost or left exchange gives nothing and takes nothing; its asked pairs are heard', () => {
+    const left = { ...answer(startExchange({ visitor: 'puuvaim', seed: 's', questions: qs }, rules), { wrong: 3, firstTry: 2, notes: 5 }, rules), done: 'left' as const };
+    const after = exchangeAfter({ ...world, items: ['acorn'] }, { character: 'puuvaim', state: left, piece: 'au', item: 'oak-leaf', at: '2000-01-05T10:00:00Z', day: '2000-01-05' });
+    expect(after.items).toEqual(['acorn']);
+    expect(after.pairs).toEqual({ a: { heardOn: '2000-01-05' } });
+  });
+});

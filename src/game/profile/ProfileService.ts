@@ -42,7 +42,7 @@ import type { Medal } from '../../core/learn/progress';
 import { staffSettingsSchema, type StaffSettings } from '../../core/layout/staffSettings';
 import { DEFAULT_DURATION_HELP, durationHelpSchema, type DurationHelp } from '../../core/layout/durationHelp';
 import {
-  DEFAULT_PLAY_INFO, addEarPoints, keyLightSettingsSchema, addTrainerXp, addTrainerSession, payLine, payStreak, payTrainerRun, withLadderLevels, canTurnOff, deriveProgress, pinnedPieces, withPiecePinned, profileSettingsSchema, isPieceOn, pieceHistory, pieceStats, recordAttempt, addTugRecord, setPieceOn, songPartsOff, startPercent, withSongPartsOff,
+  DEFAULT_PLAY_INFO, addEarPoints, keyLightSettingsSchema, addTrainerXp, addTrainerSession, payLine, payStreak, payTrainerRun, withLadderLevels, canTurnOff, deriveProgress, pinnedPieces, withPiecePinned, profileSettingsSchema, isPieceOn, pieceHistory, pieceStats, recordAttempt, addTugRecord, addExchangeRecord, type ExchangeRecordData, setPieceOn, songPartsOff, startPercent, withSongPartsOff,
   type BarPlay, type PracticeLog, type TugInput, type HistoryPoint, type PieceStats, type PlayInfo, appendBarPlays, piecePlays,
   type PieceRecord, type ProfileData, type ProfileRepository, type ProfileSummary, type ProgressEvent, type ProgressionConfig,
   type ProgressSummary,
@@ -52,7 +52,7 @@ import earLadderJson from '../../../content/ladders/ear.json';
 import intervalsLadderJson from '../../../content/ladders/intervals.json';
 import readingLadderJson from '../../../content/ladders/reading.json';
 import valuesLadderJson from '../../../content/ladders/values.json';
-import { demandOf, gapFactor, itemDemand, parseLadder, type Ladder } from '../../core/concepts';
+import { demandOf, gapFactor, itemDemand, ladderRows, parseLadder, type Ladder, type LadderRow } from '../../core/concepts';
 
 /** The reading ladder (core_22): the student's reading level is kept on it and the gap rule reads it (ft_0_10.AC12). */
 const READING_LADDER = parseLadder(readingLadderJson);
@@ -905,6 +905,11 @@ export class ProfileService {
     return Math.max(1, ...weighed.map((ladder) => gapFactor(this.ladderLevel(ladder.id), demand[ladder.id] ?? 0)));
   }
 
+  /** The active player's row on each concept ladder, reading, note values, steps and ear (ft_0_10.AC13, d361); their sum is the player level. */
+  get conceptRows(): LadderRow[] {
+    return ladderRows(LEVEL_LADDERS, this.active.ladderLevels);
+  }
+
   /** The student's level on a ladder by id (core_22.AC14): 0 before its first level. */
   ladderLevel(id: string): number {
     return this.active.ladderLevels?.[id] ?? 0;
@@ -972,6 +977,11 @@ export class ProfileService {
     const now = this.options.now?.() ?? new Date();
     const outcome = addTugRecord(this.active, input, this.options.config, now, dayString(now));
     return this.commit(outcome);
+  }
+
+  /** Save a finished exchange of question and answer (ft_1_21.AC28): its XP counts, won or lost. */
+  async completeExchange(record: ExchangeRecordData): Promise<CompletionOutcome> {
+    return this.commit(addExchangeRecord(this.active, record, this.options.config));
   }
 
   /**

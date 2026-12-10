@@ -8,9 +8,9 @@ describe('t', () => {
   });
 
   it('fills placeholders and leaves unknown ones visible', () => {
-    expect(t('menu.level', { level: 2 })).toBe('Level 2');
+    expect(t('menu.level', { level: 2 })).toBe('Rank 2');
     expect(t('results.accuracy', { percent: 90 })).toBe('90% right the first time');
-    expect(t('menu.level')).toBe('Level {level}');
+    expect(t('menu.level')).toBe('Rank {level}');
   });
 
   it('picks the singular word after a count of one and the plural after any other count', () => {

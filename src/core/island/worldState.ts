@@ -14,6 +14,15 @@ export interface WorldState {
    * before it have none (the `world` document stays version 1, d069.3).
    */
   readonly wandererGifts?: readonly { readonly day: DayString; readonly wanderer: string; readonly item: ItemId }[];
+  /**
+   * The question-and-answer pairs met in exchanges, by pair id (ft_1_22.AC12): the day first asked, and the first later day
+   * answered with no wrong key. Optional, as saves from before it have none (d069.3).
+   */
+  readonly pairs?: Readonly<Record<string, PairDays>>;
+}
+export interface PairDays {
+  readonly heardOn: DayString;
+  readonly mineOn?: DayString;
 }
 export interface MetRecord {
   readonly firstDay: DayString;

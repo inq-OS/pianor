@@ -6,7 +6,7 @@ import { PieceLadderTally } from '../../core/trainer/ladderTally';
 import { levelsFileSchema } from '../../core/chart';
 import { handShiftMap } from '../../core/fingering/shifts';
 import type Phaser from 'phaser';
-import { barIndexAtTick, beatQuarters, firstPrintedBar, fullBarTicks, unrollRepeats, writtenTick, writtenView, type Chart, type PlayChart } from '../../core/chart';
+import { tickToMs, barIndexAtTick, beatQuarters, firstPrintedBar, fullBarTicks, unrollRepeats, writtenTick, writtenView, type Chart, type PlayChart } from '../../core/chart';
 import { DEFAULT_FOLLOW_RULES, TempoMode, WaitMode, keyLightAfterEvent, keyLightUse, keyLitNow, markKeyLit, replayKeys, startKeyLightPlay, type KeyLightPlay, type KeyLightSettings, type KeyLightUse, type WrongReason, type Hints, type NoteEvent, type TempoStart, type JudgeEvent, type NoteJudged, type PieceResult, type PlaySettings, type PlayState } from '../../core/judge';
 import { countSanctuaryWrong, sanctuaryOpen, startSanctuaryCount, type Sanctuary, type SanctuaryCount } from '../../core/lighting/keyLightPolicy';
 import { barNumbersToShow, type BarNumberSettings } from '../../core/layout/barNumbers';
@@ -26,7 +26,7 @@ import { playedMark } from '../../core/layout/playedMark';
 import { STAFF_INK } from '../../core/layout/scoreColour';
 import { noteLabel, type NoteNaming } from '../../core/text/noteName';
 import { Transport } from '../../core/transport';
-import type { KeyboardInput, KeyLightOutput } from '../../io/keyboard';
+import type { AwaitedStep, KeyboardInput, KeyLightOutput } from '../../io/keyboard';
 import type { Mascot } from '../ui/pixel/PixelObjects';
 import { SpeechBubble, type BubbleSpot } from '../ui/pixel/SpeechBubble';
 import { StaffView, type PartMarks } from '../ui/staff/StaffView';
@@ -144,7 +144,7 @@ export interface PlaySessionOptions {
    * Told the keys the judge awaits whenever they change, and none at the end: the microphone's ear for an acoustic piano
    * (ft_Y_25 rule 3). It only guides what the listener tests first; the judge still decides.
    */
-  awaitedKeys?: (midis: readonly number[]) => void;
+  awaitedKeys?: (step: AwaitedStep | null) => void;
   /**
    * Told the notes the student read and the chords they played in this run (ft_1_51 rule 1), each asked once a pass, when the
    * run ends, starts over or is left; the player's practice record keeps them. Left out: nothing is kept.
@@ -173,6 +173,8 @@ export class PlaySession {
   /** Tempo mode: the clock of the piece; null in Wait mode. */
   readonly transport: Transport | null;
   private controllerNow!: PracticeController;
+  /** The step ticks of the chart, for the written time between steps the auto-player waits (ft_1_57). */
+  private stepTicks: { chart: Chart; ticks: number[] } | null = null;
   private hints: Hints;
   /** How note names are written (B or H), for the name of a wrong key on the staff. */
   private naming: NoteNaming = 'B';
@@ -379,7 +381,14 @@ export class PlaySession {
 
   /** The awaited keys to whoever listens for them (ft_Y_25): the keys of the step awaited, none once the run is over. */
   private tellAwaited(state: PlayState): void {
-    this.options.awaitedKeys?.(state.done ? [] : state.awaiting.map((i) => this.chart.notes[i]!.midi));
+    if (state.done || state.awaiting.length === 0) {
+      this.options.awaitedKeys?.(null);
+      return;
+    }
+    if (this.stepTicks?.chart !== this.chart) this.stepTicks = { chart: this.chart, ticks: buildSteps(this.chart).map((s) => s.tick) };
+    const tickOf = (i: number) => this.stepTicks!.ticks[i] ?? 0;
+    const gapMs = state.stepIndex === 0 ? undefined : tickToMs(this.chart.tempoMap, tickOf(state.stepIndex), this.chart.ppq) - tickToMs(this.chart.tempoMap, tickOf(state.stepIndex - 1), this.chart.ppq);
+    this.options.awaitedKeys?.({ keys: state.awaiting.map((i) => this.chart.notes[i]!.midi), id: state.stepIndex, ...(gapMs === undefined ? {} : { gapMs }) });
   }
 
   /**
@@ -791,7 +800,7 @@ export class PlaySession {
     this.controllerNow.dispose();
     this.keepAnswers();
     this.options.keyLights?.output.setLitKeys([]);
-    this.options.awaitedKeys?.([]);
+    this.options.awaitedKeys?.(null);
     this.wrongTimer?.remove();
     this.messageTimer?.remove();
     this.wrongTimer = null;

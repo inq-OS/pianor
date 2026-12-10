@@ -22,14 +22,14 @@ describe('the Estonian catalog (ft_0_18)', () => {
   it('ft_0_18.AC2 the Estonian text reads in Estonian when the language is Estonian', () => {
     setLanguage('et');
     expect(t('menu.settingsButton')).toBe('Seaded');
-    expect(t('menu.level', { level: 3 })).toBe('Tase 3');
+    expect(t('menu.level', { level: 3 })).toBe('Auaste 3');
     expect(t('editor.problemAt', { bar: 2, problem: 'takt pole täis.' })).toBe('takt 2: takt pole täis.');
   });
 
   it('ft_0_18.AC5 the English catalog is used with `en`, and an unknown placeholder stays visible', () => {
     setLanguage('en');
     expect(t('menu.settingsButton')).toBe('Settings');
-    expect(t('menu.level', {})).toBe('Level {level}');
+    expect(t('menu.level', {})).toBe('Rank {level}');
   });
 });
 

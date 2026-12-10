@@ -776,7 +776,7 @@ export class PracticeScene extends PixelScene {
       ...(play.mode === 'tempo' ? { tempo: this.tempoOptions(play) } : {}),
       ...this.resumeOption(play),
       ...this.keyLightOption(),
-      awaitedKeys: (midis) => contextOf(this).microphone?.setAwaited(midis),
+      awaitedKeys: (step) => contextOf(this).awaited?.(step),
       // the notes read go to the player's note record (ft_1_51 rule 1)
       answers: (answers) => void contextOf(this).profiles.keepAnswers(answers, false),
       ...(this.startData.sanctuary ? { sanctuaryCount: this.startData.sanctuary } : {}),

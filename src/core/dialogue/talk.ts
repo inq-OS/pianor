@@ -16,12 +16,14 @@ export interface TalkFacts {
   readonly taught: readonly PieceId[];
   /** The per-player knowledge switch (d132). */
   readonly knowledge: boolean;
+  /** The student has enough askable pairs for an exchange (ft_1_21.AC24); absent: not. */
+  readonly exchange?: boolean;
   /** The pieces the character may teach now (approved, or picked by the teacher); absent: every piece. A choice that leads straight to teaching another is not offered. */
   readonly teachable?: readonly PieceId[];
 }
 
-/** The effects that start playing (`teach`, `tug`, `checkup`) or leave: a node that has one ends the talk. */
-export type Outcome = Extract<Effect, { teach: PieceId } | { tug: 1 | 2 | 3 } | { checkup: PieceId } | { leave: true }>;
+/** The effects that start playing (`teach`, `tug`, `exchange`, `checkup`) or leave: a node that has one ends the talk. */
+export type Outcome = Extract<Effect, { teach: PieceId } | { tug: 1 | 2 | 3 } | { exchange: true } | { checkup: PieceId } | { leave: true }>;
 
 /** One node as shown: the line, the choices the student may pick, and what showing it did. */
 export interface TalkStep {
@@ -47,12 +49,13 @@ export function conditionHolds(c: Condition, f: TalkFacts): boolean {
   if ('met' in c) return f.met.includes(c.met);
   if ('taught' in c) return f.taught.includes(c.taught);
   if ('knowledge' in c) return f.knowledge === c.knowledge;
+  if ('exchange' in c) return (f.exchange ?? false) === c.exchange;
   if ('all' in c) return c.all.every((x) => conditionHolds(x, f));
   return c.any.some((x) => conditionHolds(x, f));
 }
 
 function outcomeOf(e: Effect): e is Outcome {
-  return 'teach' in e || 'tug' in e || 'checkup' in e || 'leave' in e;
+  return 'teach' in e || 'tug' in e || 'exchange' in e || 'checkup' in e || 'leave' in e;
 }
 
 function applyEffect(f: TalkFacts, e: Effect): TalkFacts {

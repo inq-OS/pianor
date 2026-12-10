@@ -234,6 +234,12 @@ export class StaffView {
   private readonly states: NoteState[];
   private cursors: ReadonlySet<number> = new Set();
   private wrong: ReadonlySet<number> = new Set();
+  /** Pending notes drawn in an ink of their own, by chart note (the exchange's two sides, ft_1_21.AC26); null: the staff's ink. */
+  private inks: ReadonlyMap<number, number> | null = null;
+  /** The cursor's box and arrow in an ink of their own (the visitor's playing note); null: the theme's. */
+  private cursorInk: { box: number; arrow: number } | null = null;
+  /** Chart notes not drawn, with their beams, ties, slurs and tuplets (the exchange's answer before the student's turn). */
+  private hidden: ReadonlySet<number> = new Set();
   /** The key that was played after a wrong press (ft_1_12.AC7), drawn faint beside the awaited note, and its name. */
   private played: PlayedMark | null = null;
   private playedName: Phaser.GameObjects.Text | null = null;
@@ -1325,7 +1331,25 @@ export class StaffView {
     if (scored !== null && scored !== undefined) return scored;
     if (this.isPast(note.system, note.x)) return PAST_GREY;
     const state = this.states[slot];
-    return state === 'correct' ? this.theme.correct : state === 'retried' ? this.theme.retried : state === 'wrong' ? this.theme.wrong : this.theme.ink;
+    return state === 'correct' ? this.theme.correct : state === 'retried' ? this.theme.retried : state === 'wrong' ? this.theme.wrong : (this.inks?.get(note.index) ?? this.theme.ink);
+  }
+
+  /** Draw pending notes in their own inks, by chart note (ft_1_21.AC26: the visitor's question, the student's answer); null clears. */
+  setInks(inks: ReadonlyMap<number, number> | null): void {
+    this.inks = inks;
+    this.drawNotes();
+  }
+
+  /** Leave chart notes undrawn, staff lines and bar lines kept (ft_1_21.AC26: the answer's bars empty while the visitor asks). */
+  setHidden(notes: Iterable<number>): void {
+    this.hidden = new Set(notes);
+    this.drawNotes();
+  }
+
+  /** The cursor's box fill and arrow in their own colours (the note the visitor plays), or the theme's with null. */
+  setCursorInk(ink: { box: number; arrow: number } | null): void {
+    this.cursorInk = ink;
+    this.drawNotes();
   }
 
   private drawNotes(): void {
@@ -1336,8 +1360,9 @@ export class StaffView {
     this.cursorGfx.clear();
     // a chord's heads share one cursor box and arrow, drawn once per column
     const cursored = new Set<string>();
+    const shown = (index: number | null) => index === null || !this.hidden.has(index);
     layout.notes.forEach((n: NoteGlyph, slot) => {
-      if (!this.onPage(n.system)) return;
+      if (!this.onPage(n.system) || !shown(n.index)) return;
       const color = this.noteColor(slot);
       if (this.cursors.has(n.index) && !cursored.has(`${n.system}/${n.staff}/${n.column}`)) {
         cursored.add(`${n.system}/${n.staff}/${n.column}`);
@@ -1363,10 +1388,10 @@ export class StaffView {
     this.ornamentsDrawn = [];
     for (const grace of layout.graces) if (this.onPage(grace.system)) this.drawGrace(grace);
     for (const sign of layout.ornaments ?? []) if (this.onPage(sign.system)) this.drawOrnament(sign);
-    for (const beam of layout.beams) if (this.onPage(beam.system)) this.drawBeam(beam);
-    for (const tuplet of layout.tuplets) if (this.onPage(tuplet.system)) this.drawTuplet(tuplet);
-    for (const tie of layout.ties) if (this.onPage(tie.system)) this.drawTie(tie);
-    for (const slur of layout.slurs) if (this.onPage(slur.system)) this.drawSlur(slur);
+    for (const beam of layout.beams) if (this.onPage(beam.system) && beam.notes.every(shown)) this.drawBeam(beam);
+    for (const tuplet of layout.tuplets) if (this.onPage(tuplet.system) && tuplet.notes.every(shown)) this.drawTuplet(tuplet);
+    for (const tie of layout.ties) if (this.onPage(tie.system) && shown(tie.from) && shown(tie.to)) this.drawTie(tie);
+    for (const slur of layout.slurs) if (this.onPage(slur.system) && shown(slur.from) && shown(slur.to)) this.drawSlur(slur);
     this.drawPlayed();
   }
 
@@ -1598,11 +1623,11 @@ export class StaffView {
     const halfWidth = S * 1.25;
     // the box takes in the chord's accidentals, which stand left of the heads
     const left = n.accidentalLeft === null ? n.column - halfWidth : Math.min(n.column - halfWidth, n.accidentalLeft - 0.3 * S);
-    this.cursorGfx.fillStyle(this.theme.cursorFill, 1).fillRoundedRect(left, staff.topLineY - 1.2 * S, n.column + halfWidth - left, 6.4 * S, S * 0.4);
+    this.cursorGfx.fillStyle(this.cursorInk?.box ?? this.theme.cursorFill, 1).fillRoundedRect(left, staff.topLineY - 1.2 * S, n.column + halfWidth - left, 6.4 * S, S * 0.4);
     // The arrow is drawn on the notes layer (cleared with it in drawNotes), so it keeps full alpha.
     const a = this.notesGfx;
     const tipY = staff.arrow.tipY;
-    a.fillStyle(this.theme.cursor, 1);
+    a.fillStyle(this.cursorInk?.arrow ?? this.theme.cursor, 1);
     if (staff.arrow.direction === 'up') a.fillTriangle(n.column, tipY - S * 0.9, n.column - S * 0.6, tipY, n.column + S * 0.6, tipY);
     else a.fillTriangle(n.column, tipY + S * 0.9, n.column - S * 0.6, tipY, n.column + S * 0.6, tipY);
   }

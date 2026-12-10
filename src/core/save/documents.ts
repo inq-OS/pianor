@@ -132,6 +132,8 @@ const worldStateSchema = z.object({
   teacherVisits: z.array(z.object({ day, piece: z.string().min(1), result: z.enum(['passed', 'notYet']) })),
   // ft_1_37: added without a version step (d069.3)
   wandererGifts: z.array(z.object({ day, wanderer: z.string().min(1), item: z.string().min(1) })).exactOptional(),
+  // ft_1_22.AC12: added without a version step (d069.3)
+  pairs: z.record(z.string().min(1), z.object({ heardOn: day, mineOn: day.exactOptional() })).exactOptional(),
 });
 
 /** The world document: `WorldState` (ft_1_25; contract A.8). */

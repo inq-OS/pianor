@@ -11,7 +11,7 @@ import type { PasswordLock } from '../io/admin/passwordLock';
 import type { TeacherDesk } from '../io/teacher/teacherDesk';
 import type { ProfileLockAccess } from '../io/admin/profileLocks';
 import type { TextFiles } from '../io/files';
-import type { KeyboardInput, KeyLightOutput, MicrophoneInput } from '../io/keyboard';
+import type { AutoPlayControl, AwaitedStep, KeyboardInput, KeyLightOutput, MicrophoneInput } from '../io/keyboard';
 import type { OwnPieces } from './editor/OwnPieces';
 import type { OwnSongs } from './OwnSongs';
 import type { PieceCatalogue } from './pieceCatalogue';
@@ -81,6 +81,13 @@ export interface GameContext {
   lights: KeyLightOutput;
   /** The microphone that hears an acoustic piano (ft_Y_25): on while the admin page's keyboard is `acoustic`; absent without one. */
   microphone?: MicrophoneInput | null;
+  /**
+   * What the game awaits now (null: nothing), told by every screen that waits for keys: the microphone's ear and the
+   * auto-player hear it (ft_Y_25, ft_1_57). Absent in a stub context.
+   */
+  awaited?: (step: AwaitedStep | null) => void;
+  /** The power user's auto-player (ft_1_57). Absent in a stub context. */
+  autoPlay?: AutoPlayControl;
   /** The real piano's connection, once MIDI is open; null before that or when there is none. */
   midi: KeyboardInput | null;
   /** Sound and the song clock. */

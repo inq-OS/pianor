@@ -1,0 +1,142 @@
+import { describe, expect, it } from 'vitest';
+import littleSteps from '../../../tests/fixtures/charts/little-steps.v2.json';
+import { chartSchema } from '../../core/chart';
+import { WaitMode } from '../../core/judge';
+import type { JudgeEvent, NoteEvent } from '../../core/judge/types';
+import { Emitter } from '../emitter';
+import type { KeyboardInput } from '../keyboard';
+import { AUTOPLAY_SOURCE, AutoPlay, type AutoPlayTimers } from './AutoPlay';
+
+/** Timers on a hand-turned clock: `run(ms)` lets that much time pass. */
+function fakeTimers() {
+  let now = 0;
+  let queue: { at: number; order: number; run: () => void; handle: number }[] = [];
+  let order = 0;
+  const timers: AutoPlayTimers = {
+    now: () => now,
+    setTimeout: (run, ms) => {
+      const handle = ++order;
+      queue.push({ at: now + ms, order: handle, run, handle });
+      return handle;
+    },
+    clearTimeout: (handle) => void (queue = queue.filter((q) => q.handle !== handle)),
+  };
+  const run = (ms: number) => {
+    const end = now + ms;
+    for (;;) {
+      queue.sort((a, b) => a.at - b.at || a.order - b.order);
+      const next = queue[0];
+      if (!next || next.at > end) break;
+      queue.shift();
+      now = next.at;
+      next.run();
+    }
+    now = end;
+  };
+  return { timers, run };
+}
+
+/** The auto-player at `grade` plays Little Steps in Wait mode, the way a play screen wires it: judge each key, announce the step. */
+function playPiece(grade: number, seed: number) {
+  const chart = chartSchema.parse(littleSteps);
+  const mode = new WaitMode(chart);
+  const { timers, run } = fakeTimers();
+  const auto = new AutoPlay({ now: timers.now, timers, seed });
+  const events: JudgeEvent[] = [];
+  const pressed: NoteEvent[] = [];
+  const announce = () => {
+    const state = mode.getState();
+    auto.setAwaited(state.done ? null : { keys: state.awaiting.map((i) => chart.notes[i]!.midi), id: state.stepIndex });
+  };
+  auto.onNote((e) => {
+    pressed.push(e);
+    events.push(...mode.handle(e));
+    announce();
+  });
+  auto.setGrade(grade);
+  announce();
+  run(120_000);
+  return { events, pressed, auto, steps: mode.getState() };
+}
+
+describe('the auto-player at the keyboard (ft_1_57)', () => {
+  it('ft_1_57.AC2 grade 5 plays a whole piece in Wait mode with every note right, through the judge', () => {
+    const { events, pressed } = playPiece(5, 1);
+    expect(events.some((e) => e.type === 'PieceCompleted')).toBe(true);
+    expect(events.filter((e) => e.type === 'NoteJudged' && e.verdict === 'wrong')).toEqual([]);
+    expect(pressed.every((e) => e.source === AUTOPLAY_SOURCE)).toBe(true);
+  });
+
+  it('ft_1_57.AC2 grade 1 still finishes the piece, with wrong keys the judge gives a reason', () => {
+    const { events } = playPiece(1, 3);
+    expect(events.some((e) => e.type === 'PieceCompleted')).toBe(true);
+    const wrong = events.filter((e) => e.type === 'NoteJudged' && e.verdict === 'wrong');
+    expect(wrong.length).toBeGreaterThan(0);
+  });
+
+  it('ft_1_57.AC3 stops when a person presses a key on another keyboard, and lets go of every key it held', () => {
+    const { timers, run } = fakeTimers();
+    const auto = new AutoPlay({ now: timers.now, timers, seed: 1 });
+    const person = new Emitter<NoteEvent>();
+    const keyboard = { onNote: (l: (e: NoteEvent) => void) => person.on(l) } as unknown as KeyboardInput;
+    auto.stopOnKeysOf(keyboard);
+    const out: NoteEvent[] = [];
+    auto.onNote((e) => out.push(e));
+    auto.setGrade(5);
+    auto.setAwaited({ keys: [60], id: 0 });
+    run(DEFAULT_PRESS_MS);
+    expect(out.map((e) => e.kind)).toEqual(['on']);
+    person.emit({ kind: 'on', midi: 62, velocity: 80, timeMs: 0, source: 'midi' });
+    expect(auto.grade()).toBeNull();
+    run(1);
+    expect(out.map((e) => e.kind)).toEqual(['on', 'off']);
+    auto.setAwaited({ keys: [64], id: 1 });
+    run(5000);
+    expect(out).toHaveLength(2);
+  });
+
+  it('every listener hears a key go down before it goes up, also when the last key ends the piece', () => {
+    const { timers, run } = fakeTimers();
+    const auto = new AutoPlay({ now: timers.now, timers, seed: 1 });
+    // the judge listens first and, on the last key, the game awaits nothing more
+    auto.onNote((e) => e.kind === 'on' && auto.setAwaited(null));
+    const heard: string[] = [];
+    auto.onNote((e) => heard.push(`${e.kind}${e.midi}`));
+    auto.setGrade(5);
+    auto.setAwaited({ keys: [60, 64], id: 0 });
+    run(5000);
+    expect(heard).toEqual(['on60', 'off60']);
+  });
+
+  it('a key held from the step before goes up before it is pressed again, and keeps its own time to go up on a new step', () => {
+    const { timers, run } = fakeTimers();
+    const auto = new AutoPlay({ now: timers.now, timers, seed: 1 });
+    const heard: string[] = [];
+    auto.onNote((e) => heard.push(`${e.kind}${e.midi}`));
+    auto.setGrade(5);
+    auto.setAwaited({ keys: [60], id: 0, gapMs: 500 });
+    run(500);
+    auto.setAwaited({ keys: [62], id: 1, gapMs: 500 });
+    run(5000);
+    expect(heard).toEqual(['on60', 'off60', 'on62', 'off62']);
+  });
+
+  it('plays nothing while off, and a repeated note with no id once its move is over', () => {
+    const { timers, run } = fakeTimers();
+    const auto = new AutoPlay({ now: timers.now, timers, seed: 1 });
+    const on: number[] = [];
+    auto.onNote((e) => e.kind === 'on' && on.push(e.midi));
+    auto.setAwaited({ keys: [60] });
+    run(5000);
+    expect(on).toEqual([]);
+    auto.setGrade(5);
+    run(5000);
+    auto.setAwaited({ keys: [60] });
+    run(5000);
+    expect(on).toEqual([60, 60]);
+    expect(auto.played()).toBe(2);
+  });
+});
+
+/** Grade 5 presses after the default gap. */
+const DEFAULT_PRESS_MS = 600;

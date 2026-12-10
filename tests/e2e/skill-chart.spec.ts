@@ -18,7 +18,7 @@ test.describe('the skill chart (ft_1_47)', () => {
   test('ft_1_47.AC1 a new player\'s card shows the chart with a dash by each of the six axes', async ({ page }) => {
     const errors = await openCard(page);
     await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Your card'));
-    await expect.poll(() => sceneTexts(page, 'profile')).toContain('Level 1');
+    await expect.poll(() => sceneTexts(page, 'profile')).toContain('Rank 1');
     const texts = await sceneTexts(page, 'profile');
     expect(texts.filter((t) => t === '-')).toHaveLength(6);
     expect(texts).toContain('~');
@@ -34,7 +34,7 @@ test.describe('the skill chart (ft_1_47)', () => {
       profile.earPoints = 500;
     });
     await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Your card'));
-    await expect.poll(() => sceneTexts(page, 'profile')).toContain('Level 1');
+    await expect.poll(() => sceneTexts(page, 'profile')).toContain('Rank 1');
     const texts = await sceneTexts(page, 'profile');
     // theory 1500 / (1500 + 1500) is 50, the ear 500 / (500 + 1500) is 25; the four others have no evidence yet
     expect(texts).toContain('50');
@@ -46,7 +46,7 @@ test.describe('the skill chart (ft_1_47)', () => {
   test('ft_1_47.AC3 a press on an axis of the card opens what feeds it: the ear opens the ear trainer', async ({ page }) => {
     const errors = await openCard(page);
     await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Your card'));
-    await expect.poll(() => sceneTexts(page, 'profile')).toContain('Level 1');
+    await expect.poll(() => sceneTexts(page, 'profile')).toContain('Rank 1');
     await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Ear'));
     await waitForScene(page, 'earTrainer');
     expectNoErrors(errors);
@@ -124,5 +124,20 @@ test.describe('the skill chart (ft_1_47)', () => {
     await waitForScene(page, 'teacherSkills');
     await page.waitForTimeout(800);
     await page.screenshot({ path: `${process.env.SKILL_PREVIEW}-teacher.png` });
+  });
+});
+
+test.describe('the player level and the concept rows on the card (ft_0_10.AC13, d361)', () => {
+  test('ft_0_10.AC13 the card shows the player level as the sum of the concept levels, and the XP rank beside it', async ({ page }) => {
+    const errors = await openCard(page);
+    await page.evaluate(() => {
+      const scene = window.__game.scene.getScene('profile') as unknown as { registry: { get(k: string): { profiles: { active: Record<string, unknown> } } } };
+      scene.registry.get('context').profiles.active.ladderLevels = { reading: 3, values: 1, ear: 2 };
+    });
+    await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Your card'));
+    await expect.poll(() => sceneTexts(page, 'profile')).toContain('Level 6');
+    expect(await sceneTexts(page, 'profile')).toEqual(expect.arrayContaining(['Rank 1', '3', '1', '0', '2']));
+    await page.screenshot({ path: 'test-results/concept-rows-card.png' });
+    expectNoErrors(errors);
   });
 });

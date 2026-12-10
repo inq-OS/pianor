@@ -1,0 +1,70 @@
+/**
+ * The exchange played over a scene (ft_1_21.AC26, AC28): the charts of one turn (the staff shows the question and the answer
+ * together; the visitor plays the question, Learn's Wait judge hears only the answer) and what a finished exchange leaves
+ * in the world. Pure; the view (`game/adventure/exchangeView.ts`) plays, listens and draws.
+ */
+import { sliceChart, type Chart } from '../chart';
+import type { CharacterId, DayString, ItemId, PieceId } from '../contracts';
+import { applyTalkEffects } from '../dialogue/talkWorld';
+import { recordTug } from '../island/presenceRules';
+import type { WorldState } from '../island/worldState';
+import type { Pair } from '../phrases';
+import type { ExchangeState } from './answer';
+import { recordAnswers } from './pairBook';
+
+export interface TurnCharts {
+  /** The question and the answer as one chart, as the staff draws them. */
+  readonly staff: Chart;
+  /** What the visitor plays. */
+  readonly question: Chart;
+  /** What the student plays, judged. */
+  readonly answer: Chart;
+  /** The answer's bars in the staff chart (0-based, inclusive). */
+  readonly answerBars: { readonly from: number; readonly to: number };
+  /** By the answer's note index, the same note in the staff chart; and the question's notes there. */
+  readonly answerOnStaff: readonly number[];
+  readonly questionOnStaff: readonly number[];
+}
+
+const noteKey = (n: Chart['notes'][number], offset: number) => `${n.track}|${n.voice}|${n.tick - offset}|${n.midi}`;
+
+/** Map each note of `part` (starting at `offset` ticks into `whole`) onto its index in `whole`. */
+function mapOnto(whole: Chart, part: Chart, offset: number): number[] {
+  const index = new Map(whole.notes.map((n, i) => [noteKey(n, offset), i]));
+  return part.notes.map((n) => {
+    const at = index.get(noteKey(n, 0));
+    if (at === undefined) throw new Error(`a note of the part is not on the staff: ${noteKey(n, 0)}`);
+    return at;
+  });
+}
+
+export function turnCharts(chart: Chart, pair: Pick<Pair, 'question' | 'answer'>): TurnCharts {
+  const { question: q, answer: a } = pair;
+  const staff = sliceChart(chart, q.bars.from, a.bars.to);
+  const question = sliceChart(chart, q.bars.from, q.bars.to);
+  const answer = sliceChart(chart, a.bars.from, a.bars.to);
+  const answerBars = { from: a.bars.from - q.bars.from, to: a.bars.to - q.bars.from };
+  const offset = staff.bars[answerBars.from]!.startTick;
+  return { staff, question, answer, answerBars, answerOnStaff: mapOnto(staff, answer, offset), questionOnStaff: mapOnto(staff, question, 0) };
+}
+
+/**
+ * A finished exchange kept in the world: every pair asked is heard, one answered clean on a later day is mine (ft_1_22.AC12);
+ * a won one counts with the character as a won tug did and gives the rung of its ladder (`item`, AC18). A lost or left one
+ * takes nothing away (AX-1.1). `heardOn` gives the book's heard day of a pair already in it (a taught piece).
+ */
+export function exchangeAfter(
+  world: WorldState,
+  input: { character: CharacterId; state: ExchangeState; piece: PieceId; item: ItemId | undefined; at: string; day: DayString; heardOn?: (pair: string) => DayString | undefined },
+): WorldState {
+  const { state } = input;
+  // the pairs answered; a question left before its answer ended is not kept (the harder reading, AX-1)
+  const answered = state.turns.map((turn) => {
+    const heardOn = input.heardOn?.(turn.pair);
+    return { pair: turn.pair, wrong: turn.wrong, ...(heardOn ? { heardOn } : {}) };
+  });
+  let next = recordAnswers(world, answered, input.day);
+  if (state.done !== 'won' && state.done !== 'lost') return next;
+  next = recordTug(next, input.character, { outcome: state.done, level: 1, piece: input.piece, at: input.at });
+  return state.done === 'won' && input.item !== undefined ? applyTalkEffects(next, [{ give: input.item }]) : next;
+}

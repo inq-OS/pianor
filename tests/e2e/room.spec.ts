@@ -254,11 +254,11 @@ test.describe('the player room', () => {
     expect(shown[0]!.x + 12).toBeGreaterThan(rect.x);
     expect(shown[0]!.x + 12).toBeLessThan(rect.x + rect.width);
     await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Your card'));
-    await expect.poll(() => sceneTexts(page, 'profile')).toContain('Level 1');
+    await expect.poll(() => sceneTexts(page, 'profile')).toContain('Rank 1');
     expect((await sceneTexts(page, 'profile')).some((t) => /XP/.test(t))).toBe(true);
     // the total XP, and a bar with the XP toward the next level, so a level-up never looks like XP lost
     expect(await sceneTexts(page, 'profile')).toContain('0 XP');
-    expect((await sceneTexts(page, 'profile')).some((t) => /^0 \/ \d+ to level 2$/.test(t))).toBe(true);
+    expect((await sceneTexts(page, 'profile')).some((t) => /^0 \/ \d+ to rank 2$/.test(t))).toBe(true);
     expectNoErrors(errors);
   });
 

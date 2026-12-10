@@ -1,0 +1,65 @@
+import { describe, expect, it } from 'vitest';
+import rulesJson from '../../../content/exchange/rules.json';
+import { answer, exchangeRecord, exchangeXp, exchangeRulesSchema, leave, maxTurns, startExchange, tokenNow, type ExchangeRules } from './answer';
+
+const rules: ExchangeRules = exchangeRulesSchema.parse(rulesJson);
+const questions = ['a', 'b', 'c', 'd', 'e'];
+const start = () => startExchange({ visitor: 'wanderer', seed: 's', questions }, rules);
+const turn = (wrong: number, notes = 8) => ({ wrong, firstTry: notes - Math.min(wrong, notes), notes });
+
+describe('the exchange rules (ft_1_21.AC23)', () => {
+  it('ft_1_21.AC23 reads its numbers from content/exchange/rules.json', () => {
+    expect(rules).toEqual({ schemaVersion: 1, tokensToWin: 3, wrongToLose: 2, weekShare: 0.5, minPairs: 5 });
+    expect(maxTurns(rules)).toBe(5);
+    expect(() => exchangeRulesSchema.parse({ ...rules, schemaVersion: 2 })).toThrow();
+  });
+
+  it('ft_1_21.AC23 the token is whole, cracked by the first wrong key, the visitor\'s at the second', () => {
+    expect(tokenNow(0, rules)).toBe('whole');
+    expect(tokenNow(1, rules)).toBe('cracked');
+    expect(tokenNow(2, rules)).toBe('visitor');
+    expect(tokenNow(7, rules)).toBe('visitor');
+  });
+
+  it('ft_1_21.AC23 an answer with at most one wrong key gives the token to the student, cracked if one', () => {
+    let s = answer(start(), turn(0), rules);
+    expect(s.turns[0]).toMatchObject({ pair: 'a', token: 'student', cracked: false });
+    s = answer(s, turn(1), rules);
+    expect(s.turns[1]).toMatchObject({ pair: 'b', token: 'student', cracked: true });
+    s = answer(s, turn(2), rules);
+    expect(s.turns[2]).toMatchObject({ pair: 'c', token: 'visitor', cracked: true });
+    expect([s.student, s.visitorTokens]).toEqual([2, 1]);
+  });
+
+  it('ft_1_21.AC23 first to three tokens ends it, at most five turns', () => {
+    let won = start();
+    for (let i = 0; i < 3; i++) won = answer(won, turn(0), rules);
+    expect(won.done).toBe('won');
+    expect(won.turns).toHaveLength(3);
+    let lost = start();
+    for (const w of [0, 3, 0, 2, 5]) lost = answer(lost, turn(w), rules);
+    expect(lost.done).toBe('lost');
+    expect(lost.turns).toHaveLength(5);
+    expect(() => answer(lost, turn(0), rules)).toThrow();
+  });
+
+  it('ft_1_21.AC23 asks each turn the next question, never one twice', () => {
+    expect(() => startExchange({ visitor: 'v', seed: 's', questions: ['a', 'a', 'b', 'c', 'd'] }, rules)).toThrow();
+    expect(() => startExchange({ visitor: 'v', seed: 's', questions: ['a', 'b'] }, rules)).toThrow();
+    let s = start();
+    s = answer(s, turn(0), rules);
+    s = answer(s, turn(3), rules);
+    expect(s.turns.map((t) => t.pair)).toEqual(['a', 'b']);
+  });
+
+  it('ft_1_21.AC28 leaving keeps what was played; the record pays 1 XP a note right first try, win or lose', () => {
+    let s = answer(start(), turn(3, 8), rules);
+    s = leave(s);
+    expect(s.done).toBe('left');
+    expect(exchangeRecord(s, '2000-01-10T08:00:00Z')).toBeNull();
+    expect(exchangeXp(s)).toBe(5);
+    let lost = start();
+    for (const w of [2, 2, 2]) lost = answer(lost, turn(w, 6), rules);
+    expect(exchangeRecord(lost, '2000-01-10T08:00:00Z')).toEqual({ at: '2000-01-10T08:00:00Z', visitor: 'wanderer', outcome: 'lost', turns: lost.turns, xp: 12 });
+  });
+});

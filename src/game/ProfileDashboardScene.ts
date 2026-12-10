@@ -14,7 +14,8 @@ import { BAR_BUTTON_HEIGHT } from './ui/pixel/playBars';
 import { nameRibbon } from './ui/pixel/rankArt';
 import { playerStats } from '../core/progression/playerStats';
 import { skillChart, type SkillChart } from '../core/progression/skillChart';
-import { skillChartView } from './ui/pixel/skillArt';
+import { playerLevel } from '../core/concepts';
+import { ladderDots, skillChartView, symbolBitmap } from './ui/pixel/skillArt';
 import { PixelScene, type ToolbarItem } from './ui/pixel/PixelScene';
 import { backpackOf } from './adventure/backpack';
 import { PAINTED } from './ui/pixel/keri/keriPictures';
@@ -161,6 +162,8 @@ const CARD_STATS_GAP = 4;
 /** The skill chart's rim radius (ft_1_47), and the width the stats' lines keep on the card's left: the chart stands to their right. */
 const CARD_CHART_RADIUS = 22;
 const CARD_STATS_WIDTH = 150;
+/** The concept ladders' rows under the stats (d361): a row's height. */
+const CARD_ROW = 11;
 const CLOSE = { width: 22, height: 16 } as const;
 /** The rows Kiur's board grows by for the words under its two pictures. */
 const KIUR_WORD_ROWS = 13;
@@ -2194,6 +2197,8 @@ export class ProfileDashboardScene extends PixelScene {
     // the bar: that alone would look like XP lost at every level-up
     const xp = stats.xpForLevel === null ? t('menu.xpTop', { xp: stats.totalXp }) : t('card.xpTotal', { xp: stats.totalXp });
     const toNext = stats.xpForLevel === null ? null : t('card.toNext', { xp: stats.xpIntoLevel, next: stats.xpForLevel, level: stats.level + 1 });
+    // the player level is the sum of the concept levels, each ladder a row of dots under the stats (d361); XP is the rank
+    const rows = context.profiles.conceptRows;
     const lines: [string, string][] = [
       [t('card.pieces'), String(stats.piecesPlayed)],
       [t('card.passes'), String(stats.passes)],
@@ -2207,7 +2212,8 @@ export class ProfileDashboardScene extends PixelScene {
     // the skill chart (ft_1_47) stands to the right of the stats, estimated from what the save counts today
     const chart = this.skillCard ?? skillChart(context.profiles.profile, context.profiles.progress);
     const view = skillChartView(chart, CARD_CHART_RADIUS);
-    const h = 2 * CARD_PAD + CARD_LINE + barBlock + CARD_STATS_GAP + Math.max(CARD_LINE * lines.length + 2, view.layout.h);
+    const statsBlock = Math.max(CARD_LINE * lines.length + 2, view.layout.h);
+    const h = 2 * CARD_PAD + CARD_LINE + barBlock + CARD_STATS_GAP + statsBlock + CARD_STATS_GAP + CARD_ROW * rows.length;
     const { width, height } = this.px;
     const x = Math.floor((width - CARD_WIDTH) / 2);
     const y = Math.max(0, Math.floor((this.mainRows - h) / 2));
@@ -2218,8 +2224,9 @@ export class ProfileDashboardScene extends PixelScene {
     // the card itself takes its presses, so only a press beside it closes it
     this.root.add(new PixelImage(this, x, y, panelBitmap(CARD_WIDTH, h, 'panel')).setInteractive());
     const name = this.label(x + CARD_PAD, y + CARD_PAD, context.profiles.profile.name, C.gold, { sharp: true });
-    const level = this.label(name.x + name.width + 6, y + CARD_PAD, t('menu.level', { level: stats.level }), C.white, { sharp: true });
-    this.label(level.x + level.width + 8, y + CARD_PAD, xp, C.white, { sharp: true });
+    const level = this.label(name.x + name.width + 6, y + CARD_PAD, t('card.level', { level: playerLevel(rows) }), C.white, { sharp: true }).setName('card:level');
+    const rank = this.label(level.x + level.width + 8, y + CARD_PAD, t('menu.level', { level: stats.level }), C.dim, { sharp: true });
+    this.label(rank.x + rank.width + 8, y + CARD_PAD, xp, C.white, { sharp: true });
     if (toNext !== null && stats.xpForLevel !== null) {
       const barY = y + CARD_PAD + CARD_LINE + 1;
       this.root.add(new PixelBar(this, x + CARD_PAD, barY, CARD_WIDTH - 2 * CARD_PAD, 5, stats.xpIntoLevel / stats.xpForLevel));
@@ -2231,6 +2238,20 @@ export class ProfileDashboardScene extends PixelScene {
       this.label(x + CARD_PAD, lineY, label, C.dim, { sharp: true });
       const shown = this.label(0, lineY, value, C.white, { sharp: true });
       shown.x = x + CARD_PAD + CARD_STATS_WIDTH - shown.width;
+    });
+    // each concept ladder's row: its symbol, a dot per level, the level reached (d361); its name only in the tooltip
+    const rowsTop = statsTop + statsBlock + CARD_STATS_GAP;
+    const symbols = rows.map((row) => symbolBitmap(row.id, row.reached > 0, 'card'));
+    // every row's dots start at one line, past the widest symbol
+    const dotsX = x + CARD_PAD + Math.max(0, ...symbols.map((b) => b.width)) + 4;
+    rows.forEach((row, i) => {
+      const rowY = rowsTop + CARD_ROW * i;
+      const symbol = symbols[i]!;
+      this.root.add(new PixelImage(this, x + CARD_PAD, rowY, symbol).setName(`card:ladder:${row.id}`));
+      const dots = ladderDots(row.reached, row.top);
+      this.root.add(new PixelImage(this, dotsX, rowY + Math.floor((symbol.height - dots.height) / 2), dots));
+      const reached = this.label(0, rowY + 1, String(row.reached), row.reached > 0 ? C.white : C.dim, { sharp: true }).setName(`card:ladder:${row.id}:${row.reached}`);
+      reached.x = x + CARD_WIDTH - CARD_PAD - reached.width;
     });
     // the chart and its numbers, no words (d312): the number by a symbol is the best value of the axis, "~" says they are estimates
     const chartX = x + CARD_WIDTH - CARD_PAD - view.layout.w;

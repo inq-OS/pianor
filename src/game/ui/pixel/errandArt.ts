@@ -367,10 +367,11 @@ const METAL = {
   errand: { edge: C.goldDark, line: C.orangeDark, dark: C.goldDark, mid: C.gold, light: C.goldLight },
   copper: { edge: C.orangeDark, line: C.redDark, dark: C.orangeDark, mid: C.orange, light: C.orangeLight },
   silver: { edge: C.silverDark, line: C.duskDark, dark: C.silverDark, mid: C.silver, light: C.white },
+  token: { edge: C.goldDark, line: C.orangeDark, dark: C.goldDark, mid: C.gold, light: C.goldLight },
 } as const;
 export type CoinKind = keyof typeof METAL;
 /** A coin's size lying in a stack, and standing face on alone: the errand coin is about twice the copper one. */
-const COIN = { errand: { rx: 9, ry: 3.6, thick: 3, face: 16.5 }, copper: { rx: 6.5, ry: 2.6, thick: 2, face: 9.5 }, silver: { rx: 6.5, ry: 2.6, thick: 2, face: 9.5 } } as const;
+const COIN = { errand: { rx: 9, ry: 3.6, thick: 3, face: 16.5 }, copper: { rx: 6.5, ry: 2.6, thick: 2, face: 9.5 }, silver: { rx: 6.5, ry: 2.6, thick: 2, face: 9.5 }, token: { rx: 4.5, ry: 1.8, thick: 2, face: 5.5 } } as const;
 
 /** One coin standing face on, its milled edge showing below, a raised rim; the errand coin has a tick struck in it. */
 function faceCoin(out: Bitmap, kind: CoinKind, cx: number, cy: number): void {
@@ -390,6 +391,20 @@ function faceCoin(out: Bitmap, kind: CoinKind, cx: number, cy: number): void {
     for (const [x, y] of [[0, 0], [-1, 1], [1, 1], [0, 2]] as const) dot(out, Math.round(cx - 11) + x, Math.round(cy - 10.5) + y, m.light);
   }
   glint(out, Math.round(cx - r * 0.65), Math.round(cy - r * 0.55));
+}
+
+/**
+ * The exchange's token (ft_1_21.AC26, the sketched look): a plain gold coin face on, whole, or split by a dark crack from rim
+ * to rim after the answer's first wrong key.
+ */
+export function exchangeToken(cracked: boolean): Bitmap {
+  const out = createBitmap(14, 16);
+  faceCoin(out, 'token', 6.5, 6.5);
+  if (cracked) {
+    const crack: [number, number][] = [[7, 0.5], [5.5, 4], [7.5, 7], [6, 10], [7, 13.5]];
+    paint(out, path(crack, 1.2), undefined, METAL.token.line);
+  }
+  return out;
 }
 
 /** One coin lying flat, its top at (cx, top): the rim's milled side under a lit face. */

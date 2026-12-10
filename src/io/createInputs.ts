@@ -5,6 +5,8 @@ import type { KeyboardInput, KeyLightOutput, MicrophoneInput, Unsubscribe } from
 import { bothKeyLights, MidiKeyLights } from './midi/MidiKeyLights';
 import { KNOWN_KEYBOARD_NAME, UNKNOWN_PROFILE, type KeyboardProfile } from './midi/keyboardProfiles';
 import { MidiUnavailableError, WebMidiKeyboard } from './midi/WebMidiKeyboard';
+import { AutoPlay } from './autoplay/AutoPlay';
+import type { AwaitedStep } from '../core/autoplay';
 import { CompositeKeyboard } from './mock/CompositeKeyboard';
 import { OnScreenKeyboard } from './mock/OnScreenKeyboard';
 import { QwertyKeyboard, type KeyTarget } from './mock/QwertyKeyboard';
@@ -32,6 +34,13 @@ export interface KeyboardInputs {
   ready: Promise<void>;
   /** The microphone that hears an acoustic piano (ft_Y_25), off until the admin page's keyboard turns it on; null without one. */
   microphone: MicrophoneInput | null;
+  /** The auto-player (ft_1_57): presses the awaited keys itself while a grade is on. Its keys come through `keyboard`. */
+  autoPlay: AutoPlay;
+  /**
+   * What the game awaits now, from every screen that waits for keys (null when it awaits none): the microphone's ear
+   * (ft_Y_25 rule 3) and the auto-player hear it. Neither decides right or wrong; the judge does.
+   */
+  awaited(step: AwaitedStep | null): void;
   /** While true, no key press reaches the game from any keyboard (the window is too small to play, d105). */
   hold(held: boolean): void;
   dispose(): void;
@@ -71,12 +80,19 @@ export function createKeyboardInputs(options: CreateInputsOptions): KeyboardInpu
   // the microphone joins the merged keyboard at once and sends nothing until it is turned on
   const microphone = options.microphone ? new MicrophoneKeyboard(options.microphone) : null;
   if (microphone) composite.add(microphone);
+  const autoPlay = new AutoPlay({ now: options.now ?? (() => performance.now()) });
+  composite.add(autoPlay);
+  autoPlay.stopOnKeysOf(composite);
 
   const deviceLights = new MidiKeyLights();
   const keyboardChanges = new Emitter<void>();
   const inputs: KeyboardInputs = {
     keyboard: composite, lights: bothKeyLights(onScreen, deviceLights), onScreen, virtualDevice, midi: null, midiProblem: null, keyboardOutput: () => null,
-    keyboardProfile: () => UNKNOWN_PROFILE, microphone, onKeyboardChange: (listener) => keyboardChanges.on(listener),
+    keyboardProfile: () => UNKNOWN_PROFILE, microphone, autoPlay,
+    awaited: (step) => {
+      microphone?.setAwaited(step?.keys ?? []);
+      autoPlay.setAwaited(step);
+    }, onKeyboardChange: (listener) => keyboardChanges.on(listener),
     ready: Promise.resolve(), hold: (held) => composite.setHeld(held),
     dispose: () => {
       deviceLights.setLitKeys([]);
