@@ -1,9 +1,10 @@
 // The auto-player's sweep (ft_1_57 rule 9): many headless runs of every bundled piece by players of every grade, and
 // the places where they go wrong in a way no player explains. Usage:
-//   npx tsx tools/analysis/autoplay-sweep-cli.ts [--runs 10] [--seed 1] [--pieces content/pieces]
+//   npx tsx tools/analysis/autoplay-sweep-cli.ts [--runs 10] [--seed 1] [--pieces content/pieces] [--sections]
+// --sections plays every one- and two-bar A to B section instead of the whole pieces.
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { sweep, type SweepReport } from '../../src/core/autoplay';
+import { sectionsOf, sweep, type SweepReport } from '../../src/core/autoplay';
 import { compilePiece } from '../../src/core/piece/compile';
 
 const args = process.argv.slice(2);
@@ -23,16 +24,19 @@ const pieces = readdirSync(dir).flatMap((id) => {
   return chart ? [{ id, chart }] : [];
 });
 
+const sections = args.includes('--sections');
+const played = sections ? sectionsOf(pieces) : { pieces, refused: [] };
 const started = Date.now();
-const report = sweep(pieces, { runs, seed });
-process.stdout.write(render(report, pieces.length, (Date.now() - started) / 1000));
+const report = sweep(played.pieces, { runs, seed, order: !sections });
+report.findings.unshift(...played.refused);
+process.stdout.write(render(report, played.pieces.length, (Date.now() - started) / 1000));
 process.exitCode = report.findings.length > 0 ? 1 : 0;
 
 function render(r: SweepReport, pieceCount: number, seconds: number): string {
   const lines = [
     `# Auto-player sweep`,
     '',
-    `${r.runs} runs: ${pieceCount} pieces x 5 grades x ${runs} players x 2 modes, seed ${seed}, ${seconds.toFixed(1)} s.`,
+    `${r.runs} runs: ${pieceCount} ${sections ? 'sections' : 'pieces'} x 5 grades x ${runs} players x 2 modes, seed ${seed}, ${seconds.toFixed(1)} s.`,
     '',
     '| mode | grade | completed | mean accuracy |',
     '| --- | --- | --- | --- |',

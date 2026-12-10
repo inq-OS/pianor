@@ -5,7 +5,7 @@ import { compilePiece } from '../piece/compile';
 import { WaitMode, TempoMode, type JudgeEvent, type NoteEvent, type PlayMode } from '../judge';
 import type { Chart } from '../chart';
 import type { Transport } from '../transport';
-import { sweep } from './sweep';
+import { sectionsOf, sweep } from './sweep';
 
 const abcs = import.meta.glob<string>('../../../content/pieces/*/piece.abc', { eager: true, query: '?raw', import: 'default' });
 const metas = import.meta.glob<string>('../../../content/pieces/*/piece.meta.json', { eager: true, query: '?raw', import: 'default' });
@@ -80,5 +80,15 @@ describe('the sweep (ft_1_57 rule 9)', () => {
       expect(rows.map((g) => g.completed), mode).toEqual([1, 1, 1, 1, 1]);
       for (let i = 1; i < rows.length; i++) expect(rows[i]!.accuracy, `${mode} grade ${rows[i]!.grade}`).toBeGreaterThan(rows[i - 1]!.accuracy);
     }
+  }, 120_000);
+
+  it('ft_1_57.AC8 sweeps every one- and two-bar A to B section of today\'s pieces as practice slices it, with nothing to report', () => {
+    const { pieces: sections, refused } = sectionsOf(pieces);
+    expect(refused).toEqual([]);
+    const first = pieces[0]!;
+    expect(sections.filter((p) => p.id.startsWith(`${first.id} bars `)).length).toBeGreaterThanOrEqual(first.chart.bars.length);
+    // one run each: every piece, grade and run draws its own seed, so the grades' order holds over all sections
+    const report = sweep(sections, { runs: 1, seed: 3, order: false });
+    expect(report.findings).toEqual([]);
   }, 120_000);
 });
