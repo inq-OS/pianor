@@ -118,11 +118,11 @@ export class ExchangeView {
   }
 
   /** What the exchange shows now, for the tests and the self-playing demo. */
-  get view(): { who: 'visitor' | 'student' | null; turn: number; pair: string | null; student: number; visitor: number; token: 'whole' | 'cracked' | 'visitor' | null; fact: string | null; done: ExchangeState['done'] } {
+  get view(): { who: 'visitor' | 'student' | null; turn: number; pair: string | null; student: number; visitor: number; token: 'whole' | 'cracked' | 'visitor' | null; fact: string | null; done: ExchangeState['done']; staffPair: string | null } {
     const pair = this.state.done ? null : this.state.questions[this.state.turns.length] ?? null;
     return {
       who: this.playingNow, turn: this.state.turns.length, pair, student: this.state.student, visitor: this.state.visitorTokens,
-      token: this.playingNow === 'student' ? tokenNow(this.wrong, this.rules) : null, fact: this.fact, done: this.state.done,
+      token: this.playingNow === 'student' ? tokenNow(this.wrong, this.rules) : null, fact: this.fact, done: this.state.done, staffPair: this.shownPair() ?? null,
     };
   }
 
@@ -174,6 +174,16 @@ export class ExchangeView {
     this.done = true;
     this.halt();
     this.clear();
+  }
+
+  /** The pair on the staff: the one just answered while its count is said, else the one asked now. */
+  private shownPair(): string | undefined {
+    return this.fact !== null ? this.state.turns.at(-1)?.pair : this.state.questions[this.state.turns.length];
+  }
+
+  private shownTurn(): TurnCharts | undefined {
+    const pair = this.shownPair();
+    return pair === undefined ? undefined : this.questions.get(pair);
   }
 
   private turn(): TurnCharts | undefined {
@@ -261,7 +271,7 @@ export class ExchangeView {
 
   /** The answer's notes as judged, on the staff's own notes. */
   private showAnswer(): void {
-    const turn = this.turn();
+    const turn = this.shownTurn();
     if (!this.staff || !turn || !this.played) return;
     const progress: NoteProgress[] = turn.staff.notes.map(() => 'pending');
     const retried: boolean[] = turn.staff.notes.map(() => false);
@@ -367,7 +377,7 @@ export class ExchangeView {
     this.staff?.view.destroy();
     this.staff = null;
     if (this.done) return;
-    const turn = this.turn() ?? this.questions.get(this.state.questions[this.state.turns.length - 1] ?? '');
+    const turn = this.shownTurn();
     // a press anywhere is the exchange's, the corner Back's aside: the scene under it takes none while it is open
     overlayCatcher(this.scene, (o) => this.add(o), this.place.area, this.door, () => this.press());
     if (!turn) return;

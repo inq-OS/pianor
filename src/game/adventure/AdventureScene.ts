@@ -360,7 +360,7 @@ export class AdventureScene extends PixelScene {
     if (!this.scripted) this.standing(origin, at);
     // the look line is said over the figures standing in front of the spot
     if (!this.scripted) this.lookLine(origin, at);
-    if (this.talk || this.tug || this.teach || this.exchange || this.exchange) {
+    if (this.talk || this.tug || this.teach || this.exchange) {
       this.talkLayer = this.overlayLayer();
       this.talk?.redrawIn(this.talkLayer);
       this.tug?.redrawIn(this.talkLayer);

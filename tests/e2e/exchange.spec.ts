@@ -4,7 +4,7 @@ import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { activeScenes, expectNoErrors, letGameRun, openGame, playWithVirtualPiano, waitForScene } from './helpers';
 
-interface ExchangeView { who: 'visitor' | 'student' | null; turn: number; pair: string | null; student: number; visitor: number; token: 'whole' | 'cracked' | 'visitor' | null; fact: string | null; done?: 'won' | 'lost' | 'left' }
+interface ExchangeView { who: 'visitor' | 'student' | null; turn: number; pair: string | null; student: number; visitor: number; token: 'whole' | 'cracked' | 'visitor' | null; fact: string | null; done?: 'won' | 'lost' | 'left'; staffPair: string | null }
 interface TalkState { showing: 'line' | 'student' | 'choices'; node: string }
 
 const knoll = 'knoll';
@@ -43,6 +43,7 @@ async function openExchange(page: Page): Promise<void> {
 async function turn(page: Page, wrong: number): Promise<ExchangeView> {
   await expect.poll(async () => (await exchange(page))?.who).toBe('visitor');
   const before = (await exchange(page))!.turn;
+  const asked = (await exchange(page))!.pair;
   await endPhrase(page);
   await expect.poll(async () => (await exchange(page))?.who).toBe('student');
   expect((await exchange(page))!.token).toBe('whole');
@@ -51,6 +52,9 @@ async function turn(page: Page, wrong: number): Promise<ExchangeView> {
   if (wrong > 0) expect((await exchange(page))!.token).toBe(wrong === 1 ? 'cracked' : 'visitor');
   await playWithVirtualPiano(page, keys);
   await expect.poll(async () => (await exchange(page))?.turn ?? before + 1).toBe(before + 1);
+  // while the count is said the staff still shows the pair just answered
+  const after = await exchange(page);
+  if (after?.fact) expect(after.staffPair).toBe(asked);
   return (await exchange(page)) ?? ({ turn: before + 1 } as ExchangeView);
 }
 
