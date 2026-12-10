@@ -456,6 +456,11 @@ function newThingOf(ladders: readonly Ladder[], request: PoolRequest): NewThing 
   };
 }
 
+/**
+ * Whether a cell writes the level's new note or rest length. A level that adds a mark (tie, syncopation, triplet) has no
+ * length here, so any cell may be drawn and the demand check after the draw (profileOf, "does not show values N")
+ * keeps only the pairs that hold the mark (core_21 rule 14).
+ */
 const showsLength = (cell: Cell, fresh: NewThing) => cell.lengths.some((l) => (l.rest ? fresh.rests.has(l.ticks) : fresh.lengths.has(l.ticks)));
 
 /** AX-3 provisional: how much likelier a cell or figure is drawn where it fits its place in the phrase, or shows the new thing. */

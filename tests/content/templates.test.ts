@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { barShapes, beatShapes, pairShapes, parseTemplates, templateProblems } from '../../src/core/templates';
 import { loadLevelsFile } from '../../tools/piece/levels';
 import { checkPieceFolder } from '../../tools/piece/folder';
+import { NOTE_TICKS, PPQ, type NoteLength } from '../../src/core/chart/time';
 
 const root = join(import.meta.dirname, '../..');
 const folder = join(root, 'content/templates');
@@ -51,9 +52,29 @@ describe('the template repository in content/templates', () => {
   it('core_21.AC17 a cell entered by hand names a ladder level whose new value it holds, and no piece shows it', () => {
     const hand = files.find((f) => f.name === 'rhythm-cells-by-hand.json')!.file;
     const mined = new Set(files.find((f) => f.name === 'rhythm-cells.json')!.file.templates.map((t) => t.id));
+    const values = JSON.parse(readFileSync(join(root, 'content/ladders/values.json'), 'utf8')) as {
+      levels: { level: number; rule: { notes?: NoteLength[]; rests?: NoteLength[]; marks?: string[] } }[];
+    };
     for (const t of hand.templates) {
-      expect('for' in t && t.for.ladder).toBe('values');
+      if (!('for' in t)) throw new Error(`${t.id} names no ladder level`);
+      expect(t.for.ladder).toBe('values');
       expect(mined.has(t.id), t.id).toBe(false);
+      // it fills its bar
+      expect(t.lengths.reduce((s, l) => s + l.ticks, 0), t.id).toBe((t.meter.num * 4 * PPQ) / t.meter.den);
+      // it holds what its level adds
+      const rule = values.levels.find((l) => l.level === t.for.level)!.rule;
+      for (const n of rule.notes ?? []) expect(t.lengths.some((l) => !l.rest && l.ticks === NOTE_TICKS[n]), `${t.id} ${n}`).toBe(true);
+      for (const r of rule.rests ?? []) expect(t.lengths.some((l) => l.rest && l.ticks === NOTE_TICKS[r]), `${t.id} ${r} rest`).toBe(true);
+      if (rule.marks?.includes('syncopation')) {
+        let at = 0;
+        const beat = (4 * PPQ) / t.meter.den;
+        const syncopated = t.lengths.some((l) => {
+          const start = at;
+          at += l.ticks;
+          return !l.rest && start % beat !== 0 && Math.floor(start / beat) < Math.floor((at - 1) / beat);
+        });
+        expect(syncopated, `${t.id} syncopation`).toBe(true);
+      }
     }
   });
 });
