@@ -42,6 +42,28 @@ describe('the sweep (ft_1_57 rule 9)', () => {
     expect(report.findings.find((f) => f.mode === 'tempo' && f.step === 3)!.kind).toBe('fault');
   });
 
+  it('ft_1_57.AC8 finds a Tempo run that never ends, and a key the judge let through without calling it wrong', () => {
+    // the clock never closes step 2 and its keys go unheard: the run runs out of time there
+    const frozen = (chart: Chart, transport: Transport | null): PlayMode => {
+      const inner: PlayMode = transport ? new TempoMode(chart, transport) : new WaitMode(chart);
+      const frozenAt = () => inner.getState().stepIndex === 2;
+      return {
+        id: inner.id, getState: () => inner.getState(),
+        advance: (now: number) => (frozenAt() ? [] : inner.advance?.(now) ?? []),
+        handle: (event: NoteEvent) => (frozenAt() ? [] : inner.handle(event)),
+      };
+    };
+    const stalled = sweep(littleSteps, { runs: 1, seed: 1, modes: ['tempo'], maxMs: 60_000, judge: frozen });
+    expect(stalled.findings.find((f) => f.kind === 'stall' && f.step === 2)?.grades).toEqual([1, 2, 3, 4, 5]);
+    // a judge that drops every key it does not await: the weak grades' wrong keys vanish
+    const deaf = (chart: Chart): PlayMode => {
+      const inner = new WaitMode(chart);
+      return { id: inner.id, getState: () => inner.getState(), handle: (e) => inner.handle(e).filter((j) => !(j.type === 'NoteJudged' && j.verdict === 'wrong')) };
+    };
+    const strays = sweep(littleSteps, { runs: 3, seed: 1, modes: ['wait'], judge: deaf });
+    expect(strays.findings.some((f) => f.kind === 'stray' && f.grades.includes(1))).toBe(true);
+  });
+
   it('ft_1_57.AC8 reports a crash of the rules as a finding, not a crash of the sweep', () => {
     const crashing = () => ({ id: 'crash', getState: () => { throw new Error('boom'); }, handle: () => [] }) as PlayMode;
     const report = sweep(littleSteps, { runs: 1, seed: 1, judge: crashing });

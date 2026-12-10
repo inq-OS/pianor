@@ -17,7 +17,7 @@ export interface PieceRun {
   heldAtEnd: number[];
   /** Presses of a key the judge did not await at that moment: each must come back as a wrong note in Wait mode. */
   strays: number;
-  /** Wait mode: the step the run stalled on (the player had nothing left to press and the piece was not done); else null. */
+  /** The step a run that never completed ended on: in Wait mode the player had nothing left to press, in Tempo mode the time ran out (`maxMs`); null when it completed. */
   stuckAt: number | null;
 }
 
@@ -101,6 +101,7 @@ export function playPiece(chart: Chart, grade: AbilityGrade, options: PieceRunOp
     } else if (down.delete(next.midi)) send('off', next.midi, 0);
     announce();
   }
+  if (stuckAt === null && !mode.getState().done) stuckAt = mode.getState().stepIndex;
   // the last keys are still held when the piece completes: let the model's own releases play out
   for (const q of queue.filter((q) => q.kind === 'off').sort((a, b) => a.atMs - b.atMs || a.order - b.order)) {
     now = Math.max(now, q.atMs);
