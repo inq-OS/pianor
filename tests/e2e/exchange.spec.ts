@@ -4,7 +4,7 @@ import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { activeScenes, becomePowerUser, clickButton, expectNoErrors, letGameRun, openGame, playWithVirtualPiano, sceneButton, waitForScene } from './helpers';
 
-interface ExchangeView { who: 'visitor' | 'student' | null; turn: number; pair: string | null; student: number; visitor: number; token: 'whole' | 'cracked' | 'visitor' | null; fact: string | null; done?: 'won' | 'lost' | 'left'; staffPair: string | null }
+interface ExchangeView { showing: boolean; who: 'visitor' | 'student' | null; turn: number; pair: string | null; student: number; visitor: number; token: 'whole' | 'cracked' | 'visitor' | null; fact: string | null; done?: 'won' | 'lost' | 'left'; staffPair: string | null }
 interface TalkState { showing: 'line' | 'student' | 'choices'; node: string }
 
 const knoll = 'knoll';
@@ -16,8 +16,8 @@ const answerKeys = (page: Page) => page.evaluate((k) => ((window.__game.scene.ge
 /** Four learned pieces with six sure pairs between them (au-clair 1, both-hands 2, twinkle 1, cave-rumble 2). */
 const LEARNED = ['au-clair-de-la-lune', 'both-hands', 'twinkle-twinkle', 'cave-rumble'];
 
-async function openExchange(page: Page): Promise<void> {
-  await page.evaluate(async (learned) => {
+async function openExchange(page: Page, shown = true): Promise<void> {
+  await page.evaluate(async ({ learned, shown }) => {
     const { profiles } = window.__game.registry.get('context');
     for (const piece of learned) {
       await profiles.saveLearnProgress(piece, { step: 0, wholeStreak: 0, recall: false, confirm: false, misses: 0, medals: [], lastDay: '1998-11-18', learnedAt: '1998-11-18T10:00:00.000Z' });
@@ -25,10 +25,10 @@ async function openExchange(page: Page): Promise<void> {
     const world = await profiles.worldOf(profiles.profile.id);
     await profiles.saveWorld(profiles.profile.id, {
       ...world,
-      flags: ['met-puuvaim', 'known-puuvaim', 'puuvaim-taught-said'],
+      flags: ['met-puuvaim', 'known-puuvaim', 'puuvaim-taught-said', ...(shown ? ['exchange-shown'] : [])],
       met: { puuvaim: { firstDay: '1998-11-19', lastDay: '1998-11-19', taught: [], tugs: { won: 0, lost: 0, bestLevel: 0 } } },
     });
-  }, LEARNED);
+  }, { learned: LEARNED, shown });
   await page.evaluate((k) => { window.__game.scene.stop('menu'); window.__game.scene.start(k); }, knoll);
   await waitForScene(page, knoll);
   await letGameRun(page, 3, 50);
@@ -135,6 +135,30 @@ test.describe('the exchange in the knoll (ft_1_21)', () => {
     // the won exchange gives the first rung of Puuvaim's ladder
     expect(kept.items).toEqual(['oak-leaf']);
     expect(kept.pairs).toBeGreaterThanOrEqual(3);
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_21.AC27 Kiur shows the exchange once, playing both sides: a wrong key cracks the token, a second gives it away; a key ends the showing', async ({ page }) => {
+    test.setTimeout(60_000);
+    const errors = await openGame(page, '?device=virtual&actors=1');
+    await openExchange(page, false);
+    expect(await exchange(page)).toMatchObject({ showing: true, who: 'visitor', turn: 0 });
+    await endPhrase(page);
+    // Kiur plays the answer himself: no key of the student's
+    await expect.poll(async () => (await exchange(page))?.token, { timeout: 10_000 }).toBe('cracked');
+    await expect.poll(async () => (await exchange(page))?.visitor, { timeout: 10_000 }).toBe(1);
+    expect(await answerKeys(page)).toEqual([]);
+    // it is marked shown at once, so it comes once
+    await expect.poll(() => page.evaluate(async () => {
+      const { profiles } = window.__game.registry.get('context');
+      return (await profiles.worldOf(profiles.profile.id)).flags as string[];
+    })).toContain('exchange-shown');
+    // a key ends the showing: the exchange begins from its first question, nothing counted
+    await playWithVirtualPiano(page, [61]);
+    await expect.poll(async () => (await exchange(page))?.showing).toBe(false);
+    expect(await exchange(page)).toMatchObject({ who: 'visitor', turn: 0, visitor: 0, student: 0 });
+    await turn(page, 0);
+    expect(await exchange(page)).toMatchObject({ student: 1, showing: false });
     expectNoErrors(errors);
   });
 

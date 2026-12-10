@@ -54,6 +54,7 @@ import { backpackOf, keptEntries } from './backpack';
 import { TeachView } from './teachView';
 import { ExchangeView, type ExchangeQuestion, type ExchangeStaff } from './exchangeView';
 import { exchangeRecord, exchangeXp, type ExchangeState } from '../../core/exchange/answer';
+import { markShown, showWanted } from '../../core/exchange/show';
 import { answerBarPlays, exchangeAfter, pairBarPlays, turnCharts } from '../../core/exchange/exchangePlay';
 import { PhraseBookView, type BookPairEntry } from './phraseBookView';
 import { phraseBookPicture } from '../ui/pixel/phraseBookArt';
@@ -1295,7 +1296,15 @@ export class AdventureScene extends PixelScene {
     const order = pickQuestions({ askable: askable.map((p) => p.pair), ...(week ? { weekPiece: week } : {}), rules: EXCHANGE_RULES, seed: `${profiles.profile.id}|${visitor}|${this.todayString()}` });
     if (!order) return null;
     const byId = new Map(askable.map((p) => [p.pair.id, p]));
-    const questions = order.map((id) => ({ pair: id, turn: turnCharts(byId.get(id)!.chart, byId.get(id)!.pair) }));
+    // a piece last learned with one hand is answered with that hand (program-concepts section 8, choice 11)
+    const handOf = (piece: string) => {
+      const hands = learning[piece]?.hands;
+      return hands === 'RH' || hands === 'LH' ? hands : undefined;
+    };
+    const questions = order.map((id) => {
+      const { chart, pair } = byId.get(id)!;
+      return { pair: id, turn: turnCharts(chart, pair, handOf(pair.piece)) };
+    });
     return { questions, piece: byId.get(order[0]!)!.pair.piece, heardOn: new Map(book.map((b) => [b.pair, b.heardOn])) };
   }
 
@@ -1407,8 +1416,15 @@ export class AdventureScene extends PixelScene {
       devices: { piano: context.audio.piano, clock: context.audio.clock, keyboard: context.keyboard, naming: context.profiles.noteNaming },
       staff: (c) => this.exchangeStaff(c),
       ...(this.cornerDoor ? { door: this.cornerDoor } : {}),
+      // Kiur shows the exchange the first time (ft_1_21.AC27)
+      show: this.world ? showWanted(this.world) : false,
     }, {
       playing: (on) => this.figures.get(def.id)?.(on ? 'talk' : 'idle'),
+      shown: () => {
+        if (!this.world || !this.worldSaves) return;
+        this.world = markShown(this.world);
+        void this.watchSave(`world:${player}`, context.profiles.saveWorld(player, this.world));
+      },
       // every answer is practice of its piece's bars: evidence, recall credit and the problem notes read from the log (AC29)
       answered: (events, turn) => {
         if (context.profiles.profile.id === player) void context.profiles.recordBarPlays(answerBarPlays(events, turn, new Date().toISOString()));

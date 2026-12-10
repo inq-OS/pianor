@@ -28,7 +28,7 @@ const context: PoolContext = { ladders, repo, levels, styles };
 
 /** The levels the repository of the game's 75 pieces does not fill, or fills seldom; the others must give a pair at once. */
 const UNSERVED: Readonly<Record<string, readonly number[]>> = {
-  reading: [15, 16, 17, 18, 19, 26, 27, 49, 50, 51, 52, 53, 54],
+  reading: [],
   values: [9, 11, 12, 13, 15, 16],
   intervals: [1, 10, 11, 12, 13, 14, 15], // a tenth and wider: made, but seldom in one pair's draws (TODO(R2) in core_21)
 };
@@ -129,5 +129,39 @@ describe('made pairs (core_21.AC9 to AC12)', () => {
     expect(tie.refused[0]!.count).toBeGreaterThan(0);
     expect(poolFor({ ladder: 'values', level: 11, count: 1, seed: 'x' }, { ...context, maxAttempts: 5 }).refused[0]!.reason).toBe('no rhythm cell shows the new value');
     expect(poolFor({ ladder: 'reading', level: 2, count: 1, seed: 'A seed: "odd" |]' }, context).pairs[0]!.id).toBe('made-reading-2-a-seed-odd-1');
+  }, 30_000);
+
+  it('core_21.AC15 a pair is made in another major key only where a note it alters is readable, and then plays such a note; a new sharp or flat is shown in a key that spells it', () => {
+    for (const made of poolFor({ ladder: 'reading', level: 7, count: 6, seed: 'keys' }, context).pairs) expect(made.derivation.key).toBe('C major');
+    const flats = poolFor({ ladder: 'reading', level: 17, count: 4, seed: 'keys' }, context).pairs;
+    expect(flats).toHaveLength(4);
+    for (const made of flats) {
+      expect(['F major', 'Bb major']).toContain(made.derivation.key);
+      expect(made.chart.keyMap[0]!.fifths).toBeLessThan(0);
+      expect(made.chart.notes.some((n) => n.spelling.alter === -1)).toBe(true);
+      expect(made.profile.demand.reading).toBe(17);
+      expect(made.pair.answer.endsHome).toBe(true);
+    }
+    const company = poolFor({ ladder: 'values', level: 2, levels: { reading: 17 }, count: 12, seed: 'keys' }, context).pairs;
+    for (const made of company.filter((p) => p.derivation.key !== 'C major')) expect(made.chart.notes.some((n) => n.spelling.alter !== 0)).toBe(true);
+    expect(new Set(company.map((p) => p.derivation.key)).size).toBeGreaterThan(1);
+  }, 30_000);
+
+  it('core_21.AC16 both staves are shown with the left hand holding the home note under every bar, and a second hand joins only where both staves are readable', () => {
+    const both = poolFor({ ladder: 'reading', level: 15, count: 3, seed: 'hands' }, context).pairs;
+    expect(both).toHaveLength(3);
+    for (const made of both) {
+      expect(made.derivation.texture).toBe('held-home');
+      const left = made.chart.tracks.find((t) => t.hand === 'LH')!;
+      const held = made.chart.notes.filter((n) => n.track === left.id);
+      expect(new Set(held.map((n) => n.midi)).size).toBe(1);
+      expect(held[0]!.spelling.step).toBe('C'); // reading 15 reads no sharp or flat yet, so the key is C
+      expect(new Set(held.map((n) => n.bar)).size).toBe(made.chart.bars.length);
+      expect(made.profile.demand.reading).toBe(15);
+      expect(pairsForPlay(made.chart, made.id)).toEqual([made.pair]);
+    }
+    for (const made of poolFor({ ladder: 'intervals', level: 3, count: 6, seed: 'hands' }, context).pairs) expect(made.derivation.texture).toBeNull();
+    const company = poolFor({ ladder: 'values', level: 3, levels: { reading: 15 }, count: 12, seed: 'hands' }, context).pairs;
+    expect(new Set(company.map((p) => p.derivation.texture))).toEqual(new Set(['held-home', null]));
   }, 30_000);
 });

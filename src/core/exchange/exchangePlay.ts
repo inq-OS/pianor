@@ -7,6 +7,7 @@ import { sliceChart, type Chart } from '../chart';
 import type { CharacterId, DayString, ItemId, PieceId } from '../contracts';
 import { applyTalkEffects } from '../dialogue/talkWorld';
 import { recordTug } from '../island/presenceRules';
+import { handChart, handsOf, type Hand } from '../learn/plan';
 import type { WorldState } from '../island/worldState';
 import type { JudgeEvent } from '../judge';
 import type { Pair } from '../phrases';
@@ -44,8 +45,11 @@ function mapOnto(whole: Chart, part: Chart, offset: number): number[] {
   });
 }
 
-export function turnCharts(chart: Chart, pair: Pick<Pair, 'question' | 'answer' | 'piece'>): TurnCharts {
+export function turnCharts(whole: Chart, pair: Pick<Pair, 'question' | 'answer' | 'piece'>, hand?: Hand): TurnCharts {
   const { question: q, answer: a } = pair;
+  // a piece last learned with one hand is answered with that hand (program-concepts section 8, choice 11): the other hand's
+  // tracks become accompaniment, heard in the question, never awaited (Learn's `handChart`)
+  const chart = hand !== undefined && handsOf(whole).length === 2 ? handChart(whole, hand) : whole;
   const staff = sliceChart(chart, q.bars.from, a.bars.to);
   const question = sliceChart(chart, q.bars.from, q.bars.to);
   const answer = sliceChart(chart, a.bars.from, a.bars.to);

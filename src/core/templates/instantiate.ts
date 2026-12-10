@@ -11,7 +11,7 @@
 import type { Chart, LevelDefinition } from '../chart';
 import { abcPitch, type Step } from '../chart/pitch.ts';
 import { NOTE_TICKS, noteLengthOf } from '../chart/time.ts';
-import { readingAllowed, spelledToMidi, type Ladder } from '../concepts/index.ts';
+import { readingAllowed, type Ladder } from '../concepts/index.ts';
 import { difficultyOf, profileOf, type Profile } from '../difficulty/index.ts';
 import { melodiesOf, sharesWindow } from '../generate/similarity.ts';
 import { checkPiece } from '../piece/check.ts';
@@ -88,6 +88,8 @@ export interface Derivation {
   /** Per bar: its rhythm cell and the figures placed in it (a bar figure, or one per beat; none for a single note). */
   readonly bars: readonly { cell: string; figures: readonly string[] }[];
   readonly cadences: readonly [string, string];
+  /** How a second hand joins: `held-home` (the left hand holds the home note), or none. */
+  readonly texture: 'held-home' | null;
 }
 
 /** A made pair: the exchange takes `pair` and `chart` as it takes a pair of a learned piece. */
@@ -115,23 +117,41 @@ export class PoolRequestError extends Error {
 const LETTERS = 'CDEFGAB';
 /** A seed as it may stand in an id and in the ABC text. */
 const slug = (text: string) => text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'x';
-const diatonic = (midi: number): number | null => {
-  const pc = ((midi % 12) + 12) % 12;
-  const at = [0, 2, 4, 5, 7, 9, 11].indexOf(pc);
-  return at < 0 ? null : (Math.floor(midi / 12) - 1) * 7 + at;
-};
+/**
+ * AX-3 provisional (TODO(R2) in core_21): the major keys a pair may be made in, by their fifths. C is drawn three times
+ * as often as each other; another key only where a note it alters is readable, and a pair in it must play one.
+ */
+export const MADE_KEYS: readonly number[] = [0, 1, -1, 2, -2];
+const KEY_WEIGHT_C = 3;
+const KEY_NAMES: Readonly<Record<number, string>> = { 0: 'C', 1: 'G', '-1': 'F', 2: 'D', '-2': 'Bb' };
+const SHARPS = 'FCGDAEB';
+const FLATS = 'BEADGCF';
+/** The alteration a major key's signature gives a letter: 1 sharp, -1 flat, 0 none. */
+const alterIn = (letter: string, fifths: number) =>
+  fifths > 0 && SHARPS.slice(0, fifths).includes(letter) ? 1 : fifths < 0 && FLATS.slice(0, -fifths).includes(letter) ? -1 : 0;
 const letterOf = (d: number) => LETTERS[((d % 7) + 7) % 7]!;
 const octaveOf = (d: number) => Math.floor(d / 7);
-/** Degree of the scale of C major, 1 the home note. */
-const degreeOf = (d: number) => (((d % 7) + 7) % 7) + 1;
+/** A diatonic index (octave * 7 + letter) spelled in a key, as content writes notes: "F#4", "Bb3". */
+const spellIn = (d: number, fifths: number) => {
+  const alter = alterIn(letterOf(d), fifths);
+  return `${letterOf(d)}${alter > 0 ? '#' : alter < 0 ? 'b' : ''}${octaveOf(d)}`;
+};
+/** The letter of a major key's home note (0 C ... 6 B). */
+const tonicLetter = (fifths: number) => (((fifths * 4) % 7) + 7) % 7;
 
 interface Allowed {
   hand: 'RH' | 'LH';
-  /** Readable naturals on the hand's staff, as diatonic indices (octave * 7 + letter). */
+  /** The key, by its fifths. */
+  fifths: number;
+  /** Readable notes on the hand's staff in this key, as diatonic indices (octave * 7 + letter). */
   notes: number[];
   steps: Set<number>;
   lengths: Set<number>;
   rests: Set<number>;
+  /** The degree of the key's scale, 1 the home note. */
+  degree(d: number): number;
+  /** Whether the key's signature alters this note. */
+  altered(d: number): boolean;
 }
 
 function levelOf(ladders: readonly Ladder[], id: string): Ladder {
@@ -140,11 +160,14 @@ function levelOf(ladders: readonly Ladder[], id: string): Ladder {
   return ladder;
 }
 
-/** What the levels allow, read from the ladders up to each level. */
-function allowedAt(ladders: readonly Ladder[], levels: Readonly<Record<string, number>>, hand: 'RH' | 'LH'): Allowed {
-  const reading = readingAllowed(levelOf(ladders, 'reading'), levels.reading ?? 0);
-  const staff = hand === 'LH' ? reading.bass : reading.treble;
-  const notes = [...staff].map(diatonic).filter((d): d is number => d !== null).sort((a, b) => a - b);
+/** What the levels allow in a key, read from the ladders up to each level. */
+function allowedAt(ladders: readonly Ladder[], levels: Readonly<Record<string, number>>, hand: 'RH' | 'LH', fifths = 0): Allowed {
+  const clef = hand === 'LH' ? 'bass' : 'treble';
+  const readable = new Set<string>();
+  for (const at of levelOf(ladders, 'reading').levels) {
+    if (at.level <= (levels.reading ?? 0) && at.rule.kind === 'reading' && at.rule.clef === clef) for (const n of at.rule.notes ?? []) readable.add(n);
+  }
+  const notes = Array.from({ length: 10 * 7 }, (_, d) => d).filter((d) => readable.has(spellIn(d, fifths)));
   const steps = new Set<number>();
   const lengths = new Set<number>();
   const rests = new Set<number>();
@@ -159,7 +182,21 @@ function allowedAt(ladders: readonly Ladder[], levels: Readonly<Record<string, n
       }
     }
   }
-  return { hand, notes, steps, lengths, rests };
+  const tonic = tonicLetter(fifths);
+  return {
+    hand, fifths, notes, steps, lengths, rests,
+    degree: (d) => (((d - tonic) % 7) + 7) % 7 + 1,
+    altered: (d) => alterIn(letterOf(d), fifths) !== 0,
+  };
+}
+
+/** The keys a pair may be made in at these levels: C, and each other whose altered notes are partly readable and holds a scale's home note. */
+function keysAt(ladders: readonly Ladder[], levels: Readonly<Record<string, number>>, hand: 'RH' | 'LH', fresh: NewThing): Allowed[] {
+  const keys = MADE_KEYS.map((k) => allowedAt(ladders, levels, hand, k)).filter(
+    (a) => a.fifths === 0 || (a.notes.some((d) => a.altered(d)) && a.notes.some((d) => a.degree(d) === 1) && a.notes.length >= 5),
+  );
+  // a new note of the reading ladder is shown in a key that spells it
+  return fresh.notes.size === 0 ? keys : keys.filter((a) => a.notes.some((d) => fresh.notes.has(spellIn(d, a.fifths))));
 }
 
 /** The hand a reading level is shown in: the staff its new notes are on. */
@@ -230,7 +267,7 @@ const movesAllowed = (steps: readonly number[], allowed: Allowed) => steps.every
  */
 function placeBar(random: Random, repo: MakingRepository, allowed: Allowed, cell: RhythmCell, prev: number | null, last: readonly [number, number] | null, fresh: NewThing): PlacedBar | null {
   const shows = (notes: readonly number[], before: number | null) =>
-    notes.some((n, i) => fresh.notes.has(n) || fresh.steps.has(Math.abs(n - (i === 0 ? (before ?? n) : notes[i - 1]!))) && (i > 0 || before !== null));
+    notes.some((n, i) => fresh.notes.has(spellIn(n, allowed.fifths)) || fresh.steps.has(Math.abs(n - (i === 0 ? (before ?? n) : notes[i - 1]!))) && (i > 0 || before !== null));
   const weightOf = (pieces: number, notes: readonly number[], before: number | null) => pieces * (shows(notes, before) ? SHOW_WEIGHT : 1);
   const slots = slotsOf(cell);
   const sounding = slots.map((s, i) => [s, i] as const).filter(([s]) => !s.rest);
@@ -239,7 +276,7 @@ function placeBar(random: Random, repo: MakingRepository, allowed: Allowed, cell
   const endsOn = (notes: readonly number[], before: number | null) => {
     if (!last) return true;
     const pen = notes.length >= 2 ? notes.at(-2)! : before;
-    return pen !== null && degreeOf(pen) === last[0] && degreeOf(notes.at(-1)!) === last[1];
+    return pen !== null && allowed.degree(pen) === last[0] && allowed.degree(notes.at(-1)!) === last[1];
   };
   const fill = (notes: readonly number[]) => sounding.forEach(([, i], j) => (pitches[i] = notes[j]!));
   // a whole bar's figure
@@ -317,19 +354,66 @@ const VALUE_ABC = (ticks: number) => {
   return sixteenths === 1 ? '' : String(sixteenths);
 };
 
-function abcOf(bars: readonly PlacedBar[], meter: { num: number; den: number }, hand: 'RH' | 'LH', id: string): string {
+/** The left hand of the first texture: the home note held under every bar, each bar filled with the longest allowed lengths. */
+export interface HeldTexture {
+  /** Diatonic index of the held note. */
+  readonly note: number;
+  /** The lengths of one bar, in ticks. */
+  readonly lengths: readonly number[];
+}
+
+function abcOf(bars: readonly PlacedBar[], meter: { num: number; den: number }, hand: 'RH' | 'LH', id: string, fifths: number, held: HeldTexture | null): string {
+  const pitch = (p: number) => abcPitch(letterOf(p) as Step, octaveOf(p));
   const body = bars
     .map((b) =>
       slotsOf(b.cell)
         .map((s, i) => {
           const p = b.pitches[i];
-          return (p === null || p === undefined ? 'z' : abcPitch(letterOf(p) as Step, octaveOf(p))) + VALUE_ABC(s.ticks);
+          return (p === null || p === undefined ? 'z' : pitch(p)) + VALUE_ABC(s.ticks);
         })
         .join(' '),
     )
     .join(' | ');
+  const head = `X:1\nT:${id}\nM:${meter.num}/${meter.den}\nL:1/16\nQ:1/4=${MADE_BPM}\nK:${KEY_NAMES[fifths]}\n`;
+  if (held) {
+    const left = bars.map(() => held.lengths.map((t) => pitch(held.note) + VALUE_ABC(t)).join(' ')).join(' | ');
+    return `${head}V:RH clef=treble\nV:LH clef=bass\nV:RH\n${body} |]\nV:LH\n${left} |]\n`;
+  }
   const voice = hand === 'LH' ? 'V:LH clef=bass\n' : '';
-  return `X:1\nT:${id}\nM:${meter.num}/${meter.den}\nL:1/16\nQ:1/4=${MADE_BPM}\nK:C\n${voice}${body} |]\n`;
+  return `${head}${voice}${body} |]\n`;
+}
+
+/** The longest allowed lengths that fill a bar, longest first; null where none do. */
+function fillBar(barTicks: number, allowed: Allowed): number[] | null {
+  const lengths = [...allowed.lengths].sort((a, b) => b - a);
+  const out: number[] = [];
+  let left = barTicks;
+  while (left > 0) {
+    const next = lengths.find((l) => l <= left);
+    if (next === undefined) return null;
+    out.push(next);
+    left -= next;
+  }
+  return out;
+}
+
+/** AX-3 provisional (TODO(R2) in core_21): the share of pairs with a held left hand where both staves are readable and not asked. */
+export const TWO_HANDS_SHARE = 1 / 3;
+/** The held note sits at or below G3 where it can (diatonic index of G3). */
+const HELD_TOP = 3 * 7 + 4;
+
+/** The held texture for a drawn pair, or null where the left hand cannot hold the home note. */
+function heldTextureOf(ladders: readonly Ladder[], levels: Readonly<Record<string, number>>, allowed: Allowed, meter: { num: number; den: number }): HeldTexture | null {
+  const note = heldNote(ladders, levels, allowed.fifths);
+  const lengths = fillBar((1920 * meter.num) / meter.den, allowed);
+  return note === null || !lengths ? null : { note, lengths };
+}
+
+/** The held home note for the left hand in this key, or null where the bass staff holds none readable. */
+function heldNote(ladders: readonly Ladder[], levels: Readonly<Record<string, number>>, fifths: number): number | null {
+  const left = allowedAt(ladders, levels, 'LH', fifths);
+  const homes = left.notes.filter((d) => left.degree(d) === 1);
+  return homes.filter((d) => d <= HELD_TOP).at(-1) ?? homes[0] ?? null;
 }
 
 /** The notes of a made pair, for doubles: two pairs with the same are the same pair. */
@@ -347,7 +431,10 @@ export interface NewThing {
   readonly lengths: ReadonlySet<number>;
   readonly rests: ReadonlySet<number>;
   readonly steps: ReadonlySet<number>;
-  readonly notes: ReadonlySet<number>;
+  /** Spelled, as the ladder writes them. */
+  readonly notes: ReadonlySet<string>;
+  /** The level adds reading both staves at once. */
+  readonly bothStaves: boolean;
 }
 
 function newThingOf(ladders: readonly Ladder[], request: PoolRequest): NewThing {
@@ -356,7 +443,8 @@ function newThingOf(ladders: readonly Ladder[], request: PoolRequest): NewThing 
     lengths: new Set(rule.kind === 'values' ? (rule.notes ?? []).map((l) => NOTE_TICKS[l]) : []),
     rests: new Set(rule.kind === 'values' ? (rule.rests ?? []).map((l) => NOTE_TICKS[l]) : []),
     steps: new Set(rule.kind === 'intervals' ? rule.steps : []),
-    notes: new Set(rule.kind === 'reading' ? (rule.notes ?? []).map((n) => diatonic(spelledToMidi(n))).filter((d): d is number => d !== null) : []),
+    notes: new Set(rule.kind === 'reading' ? (rule.notes ?? []) : []),
+    bothStaves: rule.kind === 'reading' && rule.bothStaves === true,
   };
 }
 
@@ -382,7 +470,7 @@ function followsOn(bar: PlacedBar, prev: number | null, allowed: Allowed): boole
 
 /** The cadences of the two phrases, readable at these levels; the question's free where no mined one is (rule 9). */
 function chooseCadences(random: Random, repo: MakingRepository, allowed: Allowed): { question: Cadence | null; answer: Cadence; questionId: string } | string {
-  const letters = new Set(allowed.notes.map(degreeOf));
+  const letters = new Set(allowed.notes.map((d) => allowed.degree(d)));
   const readable = (c: Cadence) => c.degrees.every((d) => letters.has(d));
   const questionCad = repo.cadences.filter((c) => c.role === 'question' && readable(c));
   const answerCad = repo.cadences.filter((c) => c.role === 'answer' && c.degrees[1] === 1 && readable(c));
@@ -434,7 +522,7 @@ function draw(random: Random, repo: MakingRepository, allowed: Allowed, fresh: N
         const cell = pick(closing, phrase === 0 && b === showAt);
         if (!cell) return 'no rhythm cell for this place';
         placed = placeBar(random, repo, allowed, cell, prev, target, fresh);
-        if (placed && closing && phrase === 0 && !question && degreeOf(lastNoteOf(placed) ?? 0) === 1) placed = null;
+        if (placed && closing && phrase === 0 && !question && allowed.degree(lastNoteOf(placed) ?? tonicLetter(allowed.fifths)) === 1) placed = null;
       }
       if (!placed) return closing ? 'no figure reaches the cadence' : 'no figure fits the notes and steps';
       bars.push(placed);
@@ -449,7 +537,7 @@ function reachable(request: PoolRequest, allowed: Allowed, ladders: readonly Lad
   const level = levelOf(ladders, request.ladder).levels.find((l) => l.level === request.level)!;
   const rule = level.rule;
   if (rule.kind === 'intervals') return rule.steps.some((s) => allowed.notes.some((n) => allowed.notes.includes(n + s)));
-  if (rule.kind === 'reading') return (rule.notes ?? []).some((n) => diatonic(spelledToMidi(n)) !== null);
+  if (rule.kind === 'reading') return (rule.notes ?? []).some((n) => MADE_KEYS.some((k) => Array.from({ length: 70 }, (_, d) => spellIn(d, k)).includes(n)));
   return true;
 }
 
@@ -462,11 +550,47 @@ function raisedLevels(request: PoolRequest, ladders: readonly Ladder[]): Record<
   const explicit = request.levels?.reading !== undefined || request.ladder === 'reading';
   const reading = levelOf(ladders, 'reading');
   while (!explicit && !reachable(request, allowedAt(ladders, levels, 'RH'), ladders) && (levels.reading ?? 0) < reading.levels.length) {
-    const next = reading.levels.find((l) => l.level > (levels.reading ?? 0) && l.rule.kind === 'reading' && l.rule.clef === 'treble' && (l.rule.notes ?? []).every((n) => diatonic(spelledToMidi(n)) !== null));
+    const next = reading.levels.find((l) => l.level > (levels.reading ?? 0) && l.rule.kind === 'reading' && l.rule.clef === 'treble' && (l.rule.notes ?? []).every((n) => /^[A-G]\d$/u.test(n)));
     if (!next) break;
     levels.reading = next.level;
   }
   return levels;
+}
+
+/** What the drawn notes break: a key signature none of them uses, or a tune check. */
+function notesProblem(drawn: Draw, allowed: Allowed): string | null {
+  const notes = drawn.bars.flatMap((b) => b.pitches.filter((p): p is number => p !== null));
+  if (allowed.fifths !== 0 && !notes.some((d) => allowed.altered(d))) return 'a key signature with no note it alters';
+  return tuneProblems(notes);
+}
+
+/** The checks of an instance written out (rule 10): the piece check, its demand, and the pair the phrase rules read back. */
+function checkMade(
+  made: { abc: string; meta: string; id: string; half: number; request: PoolRequest; levels: Readonly<Record<string, number>>; ladders: readonly Ladder[] },
+  context: PoolContext,
+): { chart: Chart; profile: Profile; pair: Pair } | string {
+  const { request, levels, half } = made;
+  const check = checkPiece({ folder: null, abc: made.abc, meta: made.meta, levels: context.levels, styles: context.styles });
+  const chart = check.compiled.chart;
+  const error = check.diagnostics.find((d) => d.severity === 'error');
+  if (!chart || error) return `the check: ${error?.message.replace(/^bar \d+, beat [\d.]+: /, '') ?? 'did not compile'}`;
+  const profile = profileOf(chart, made.ladders);
+  if (profile.demand[request.ladder] !== request.level) return `does not show ${request.ladder} ${request.level}`;
+  const above = Object.entries(profile.demand).find(([l, d]) => l !== request.ladder && d > (levels[l] ?? 0));
+  if (above || profile.beyond.length > 0) return 'needs more than the company';
+  const read = pairsForPlay(chart, made.id);
+  const pair = read[0];
+  if (read.length !== 1 || !pair || pair.question.endsHome || !pair.answer.endsHome || pair.question.bars.from !== 0 || pair.question.bars.to !== half - 1 || pair.answer.bars.to !== 2 * half - 1) {
+    return 'the phrase rules do not read one sure pair';
+  }
+  return { chart, profile, pair };
+}
+
+/** Refuses a request no ladder can serve: an unknown ladder or level, or the ear ladder. */
+function checkRequest(request: PoolRequest, ladders: readonly Ladder[]): void {
+  const target = levelOf(ladders, request.ladder);
+  if (!(MADE_LADDERS as readonly string[]).includes(target.kind)) throw new PoolRequestError(`the ${target.kind} ladder is asked by ear, not with written pairs`);
+  if (!target.levels.some((l) => l.level === request.level)) throw new PoolRequestError(`${request.ladder} has no level ${request.level}`);
 }
 
 /**
@@ -474,15 +598,14 @@ function raisedLevels(request: PoolRequest, ladders: readonly Ladder[]): Record<
  * repository cannot make enough, with the reasons. The same request and context always give the same pairs.
  */
 export function poolFor(request: PoolRequest, context: PoolContext): PoolResult {
-  const target = levelOf(context.ladders, request.ladder);
-  if (!(MADE_LADDERS as readonly string[]).includes(target.kind)) throw new PoolRequestError(`the ${target.kind} ladder is asked by ear, not with written pairs`);
-  if (!target.levels.some((l) => l.level === request.level)) throw new PoolRequestError(`${request.ladder} has no level ${request.level}`);
+  checkRequest(request, context.ladders);
   const levels = raisedLevels(request, context.ladders);
   const hand = handFor(context.ladders, request);
-  const allowed = allowedAt(context.ladders, levels, hand);
   const ladders = context.ladders.filter((l) => (MADE_LADDERS as readonly string[]).includes(l.kind));
   const scorer = context.scorer ?? ESTIMATOR_SCORER;
   const fresh = newThingOf(context.ladders, request);
+  const keys = keysAt(context.ladders, levels, hand, fresh);
+  const bothAllowed = hand === 'RH' && readingAllowed(levelOf(context.ladders, 'reading'), levels.reading ?? 0).bothStaves;
   const tableLevel = Math.max(...context.levels.map((l) => l.level));
   const refused = new Map<string, number>();
   const refuse = (reason: string) => refused.set(reason, (refused.get(reason) ?? 0) + 1);
@@ -491,54 +614,47 @@ export function poolFor(request: PoolRequest, context: PoolContext): PoolResult 
   const maxAttempts = (context.maxAttempts ?? 400) * request.count;
   for (let attempt = 0; attempt < maxAttempts && pairs.length < request.count; attempt++) {
     const random = Random.derive(request.seed, 'made-pair', request.ladder, request.level, attempt);
+    if (keys.length === 0) {
+      refuse('no key spells the new note');
+      break;
+    }
+    const allowed = random.weighted(keys.map((k) => [k, k.fifths === 0 ? KEY_WEIGHT_C : 1] as const));
     const drawn = draw(random, context.repo, allowed, fresh);
     if (typeof drawn === 'string') {
       refuse(drawn);
       continue;
     }
-    const notes = drawn.bars.flatMap((b) => b.pitches.filter((p): p is number => p !== null));
-    const tune = tuneProblems(notes);
+    const tune = notesProblem(drawn, allowed);
     if (tune) {
       refuse(tune);
       continue;
     }
-    const signature = signatureOf(drawn.bars);
+    const both = fresh.bothStaves || (bothAllowed && random.chance(TWO_HANDS_SHARE));
+    const held = both ? heldTextureOf(context.ladders, levels, allowed, drawn.meter) : null;
+    if (both && !held) {
+      refuse('no home note to hold in the left hand');
+      continue;
+    }
+    const signature = `${signatureOf(drawn.bars)}|${held ? held.note : ''}`;
     if (seen.has(signature)) {
       refuse('a double');
       continue;
     }
     const id = `made-${request.ladder}-${request.level}-${slug(request.seed)}-${pairs.length + 1}`;
-    const abc = abcOf(drawn.bars, drawn.meter, hand, id);
+    const abc = abcOf(drawn.bars, drawn.meter, hand, id, allowed.fifths, held);
     const meta = JSON.stringify({
-      id, title: id, level: tableLevel, status: 'draft', hands: [hand],
+      id, title: id, level: tableLevel, status: 'draft', hands: held ? ['RH', 'LH'] : [hand],
       phrases: [{ name: 'question', bars: [1, drawn.form.bars] }, { name: 'answer', bars: [drawn.form.bars + 1, 2 * drawn.form.bars] }],
       styles: ['exercise'], tags: [],
       source: `made by the Pianor phrase generator (seed ${slug(request.seed)}); original`, license: 'CC0-1.0',
       generator: { kind: 'phrase-pair', seed: slug(request.seed) },
     });
-    const check = checkPiece({ folder: null, abc, meta, levels: context.levels, styles: context.styles });
-    const chart = check.compiled.chart;
-    const error = check.diagnostics.find((d) => d.severity === 'error');
-    if (!chart || error) {
-      refuse(`the check: ${error?.message.replace(/^bar \d+, beat [\d.]+: /, '') ?? 'did not compile'}`);
+    const checked = checkMade({ abc, meta, id, half: drawn.form.bars, request, levels, ladders }, context);
+    if (typeof checked === 'string') {
+      refuse(checked);
       continue;
     }
-    const profile = profileOf(chart, ladders);
-    if (profile.demand[request.ladder] !== request.level) {
-      refuse(`does not show ${request.ladder} ${request.level}`);
-      continue;
-    }
-    const above = Object.entries(profile.demand).find(([l, d]) => l !== request.ladder && d > (levels[l] ?? 0));
-    if (above || profile.beyond.length > 0) {
-      refuse('needs more than the company');
-      continue;
-    }
-    const read = pairsForPlay(chart, id);
-    const half = drawn.form.bars;
-    if (read.length !== 1 || read[0]!.question.endsHome || !read[0]!.answer.endsHome || read[0]!.question.bars.from !== 0 || read[0]!.question.bars.to !== half - 1 || read[0]!.answer.bars.to !== 2 * half - 1) {
-      refuse('the phrase rules do not read one sure pair');
-      continue;
-    }
+    const { chart, profile, pair } = checked;
     if (context.avoid && melodiesOf(chart).some((m) => sharesWindow(m, context.avoid!))) {
       refuse('copies eight notes of a written piece');
       continue;
@@ -552,7 +668,7 @@ export function poolFor(request: PoolRequest, context: PoolContext): PoolResult 
     pairs.push({
       id,
       chart,
-      pair: read[0]!,
+      pair,
       abc,
       profile,
       load: { scorer: scorer.id, fitted: scorer.fitted, value: load },
@@ -561,11 +677,12 @@ export function poolFor(request: PoolRequest, context: PoolContext): PoolResult 
         attempt,
         form: drawn.form.id,
         meter: `${drawn.meter.num}/${drawn.meter.den}`,
-        key: 'C major',
+        key: `${KEY_NAMES[allowed.fifths]} major`,
         hand,
         levels,
         bars: drawn.bars.map((b) => ({ cell: b.cell.id, figures: b.figures })),
         cadences: drawn.cadences,
+        texture: held ? 'held-home' : null,
       },
     });
   }
