@@ -21,6 +21,17 @@ export const rhythmCellSchema = z.object({
   from: originSchema,
 }).strict();
 
+/**
+ * A rhythm cell entered by hand (core_21 rule 14): one a ladder level needs and no piece of the game shows, so it names
+ * that level as its reason instead of the places it was read.
+ */
+export const handCellSchema = z.object({
+  id: z.string().min(1),
+  meter: z.object({ num: z.int().positive(), den: z.int().positive() }).strict(),
+  lengths: z.array(lengthSchema).min(1),
+  for: z.object({ ladder: z.string().min(1), level: z.int().positive() }).strict(),
+}).strict();
+
 export const figureSchema = z.object({
   id: z.string().min(1),
   /** Steps of the scale from the first note, so the first is 0; letters, not semitones (an accidental keeps the shape). */
@@ -46,6 +57,7 @@ export const cadenceSchema = z.object({
 
 export const templateFileSchema = z.discriminatedUnion('kind', [
   z.object({ schemaVersion: z.literal(TEMPLATES_SCHEMA_VERSION), kind: z.literal('rhythm-cells'), templates: z.array(rhythmCellSchema) }).strict(),
+  z.object({ schemaVersion: z.literal(TEMPLATES_SCHEMA_VERSION), kind: z.literal('rhythm-cells-by-hand'), templates: z.array(handCellSchema) }).strict(),
   z.object({ schemaVersion: z.literal(TEMPLATES_SCHEMA_VERSION), kind: z.literal('figures'), templates: z.array(figureSchema) }).strict(),
   z.object({ schemaVersion: z.literal(TEMPLATES_SCHEMA_VERSION), kind: z.literal('beat-figures'), templates: z.array(figureSchema) }).strict(),
   z.object({ schemaVersion: z.literal(TEMPLATES_SCHEMA_VERSION), kind: z.literal('forms'), templates: z.array(formSchema) }).strict(),
@@ -53,6 +65,7 @@ export const templateFileSchema = z.discriminatedUnion('kind', [
 ]);
 
 export type RhythmCell = z.infer<typeof rhythmCellSchema>;
+export type HandCell = z.infer<typeof handCellSchema>;
 export type Figure = z.infer<typeof figureSchema>;
 export type Form = z.infer<typeof formSchema>;
 export type Cadence = z.infer<typeof cadenceSchema>;

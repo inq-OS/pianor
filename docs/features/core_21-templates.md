@@ -3,8 +3,8 @@ id: "core_21"
 title: "Templates: the patterns phrases are made of, read back from written music"
 scope: "Pure core and content: the template repository of d358 (rhythm cells, figures, later cadences, textures, harmony plans and forms) as content with a schema per kind; the shape of a bar; reflection, which matches written music to the templates; the first templates mined from the game's pieces; later instantiation under a ladder level, the checks of an instance and its derivation, so the phrase bank and the generator to a target are made of them"
 effort: "large"
-status: "slices 3.1 and 3.2 built in a first form: templates mined from the game's 75 pieces with reflection; `poolFor` makes checked question-and-answer pairs in C, G, F, D and B♭ major, one hand or with the left hand holding the home note, at 79 of 86 levels of the reading, values and intervals ladders (76 with the bank's 20 pairs); the made-pair sheet shows them with sound and the by-ear board waits on the maintainer's ear; the corpus of the old books, the other textures and kinds, the change rule and the bank are planned"
-completeness: 42
+status: "slices 3.1 and 3.2 built in a first form: templates mined from the game's 75 pieces with reflection; `poolFor` makes checked question-and-answer pairs in C, G, F, D and B♭ major, one hand or with the left hand holding the home note, at 83 of 86 levels of the reading, values and intervals ladders (80 with the bank's 20 pairs); the made-pair sheet shows them with sound and the by-ear board waits on the maintainer's ear; the corpus of the old books, the other textures and kinds, the change rule and the bank are planned"
+completeness: 45
 depends_on: ["core_22", "core_08", "core_18"]
 ---
 # core_21: Templates
@@ -27,8 +27,9 @@ Phrases, drills and pieces are instances of a repository of patterns that combin
 11. **A made pair** (`MadePair`) is what the exchange takes from a learned piece too, a core_18 `Pair` and its chart (program-concepts stage 2), with its ABC, profile, load and derivation (form, meter, hand, levels, cell and figures per bar, cadences, seed and attempt). Its id starts `made-`.
 12. **The load is read through a swappable scorer** (`LoadScorer`, today's estimator until the fit of phase 2 replaces it) and a band, when given, keeps only pairs inside it. The made-pair sheet (`tools/analysis/made-pair-sheet-cli.ts`) makes twenty pairs at every level and shows two of each on the staff with sound, the checks each passed and a table of the levels that fall short.
 13. **The by-ear board** (`made-pair-sheet-cli.ts --board`): twenty made pairs spread evenly over every level served, one a level, each with Play and *sounds fine* or *refuse*; the page keeps the picks in the browser, tallies them against the pass mark (no more than four of twenty refused, program-difficulty 4.6) and copies them as text to paste back. Made pairs reach play only after a board passes; the picks and the result are written here.
+14. **Cells entered by hand** (`content/templates/rhythm-cells-by-hand.json`, kind `rhythm-cells-by-hand`): a rhythm cell a ladder level needs and no piece of the game shows names that level (`for`) in place of the places it was read; the generator draws it as one met in `HAND_CELL_PIECES` pieces. The first four show the eighth rest, syncopation, the sixteenth and the sixteenth rest of the values ladder. Mining never writes this file.
 
-AX-0: a phrase made of patterns read from real beginner music looks like that music. AX-3 provisional: the company, the keys and their weights, the share of two-hand pairs, the cadence of the first levels, `FIT_WEIGHT`, `SHOW_WEIGHT`, the tune checks and `MADE_BPM` of rules 8 to 10 (TODO(R2) below). AX-3 provisional: a figure is a whole bar's or one beat's shape (the worked example of 4.6 reads one per bar); three pieces make a template.
+AX-0: a phrase made of patterns read from real beginner music looks like that music. AX-3 provisional: `HAND_CELL_PIECES`, the company, the keys and their weights, the share of two-hand pairs, the cadence of the first levels, `FIT_WEIGHT`, `SHOW_WEIGHT`, the tune checks and `MADE_BPM` of rules 8 to 10 (TODO(R2) below). AX-3 provisional: a figure is a whole bar's or one beat's shape (the worked example of 4.6 reads one per bar); three pieces make a template.
 
 ## Acceptance criteria
 
@@ -49,18 +50,18 @@ AX-0: a phrase made of patterns read from real beginner music looks like that mu
 - **core_21.AC14** The by-ear board holds pairs of distinct levels spread over every ladder asked, the same for the same seed, and carries the pass mark it is tallied against.
 - **core_21.AC15** A pair is in C major where no altered note is readable; a pair in another key plays a note its signature alters; a new flat of the reading ladder is shown in a flat key with its demand exact.
 - **core_21.AC16** Both staves are shown with the left hand holding the key's home note under every bar, read back as one sure pair with the demand exact; a second hand joins only where both staves are readable, and then in part of the pairs.
+- **core_21.AC17** A cell entered by hand is read by its own schema, names the values level whose new thing it holds, is no mined cell, and lets that level be served.
 
 ## TODO
 
 - TODO(R2): settle the AX-3 provisional numbers of rules 8 to 10 when the by-ear board has run (program-difficulty 4.6).
 - TODO(R2): intervals 10 to 15 (a tenth and wider) are made seldom, a wide leap rarely being followed by a step back in the draws: 12 or 13 of 20 pairs at 10, 12 and 15; draw the step back with the leap.
 - TODO(R2): more textures (a broken fifth, chords on the strong beats, the hands by turns) as template content with their hands-ladder level; minor keys.
-- TODO(R3): rhythm templates entered by hand for the values levels no mined cell shows (the tie, the eighth rest, syncopation, the sixteenth alone, the triplet, the sixteenth rest), and a pair for intervals level 1 (the same note only cannot end away from home).
+- TODO(R3): the tie and the triplet (values 9 and 15) need the writer to tie notes and write tuplets before a cell can show them; a pair for intervals level 1 (the same note only cannot end away from home).
 - NEEDS-HUMAN: the maintainer marks the first by-ear board (rule 13); a refused pair's templates are then looked at.
 - TODO(R2): the band of load from found phrases (4.5).
 
 - TODO(R2): read the corpus of the old books (program-difficulty slice 2.2) and mine again.
-- TODO(R3): a template a ladder level needs but no music shows, entered by hand with that level as its reason.
 - TODO(R2): nothing holds a made pair's load inside its level. Twenty pairs a level, by today's estimator: 1 to 15 points over all three ladders, up to seven times apart inside one level, the reading ladder's first level at 2 and its last at 6 by the median. The largest part is the held left hand, which is on no ladder and is drawn by share (`TWO_HANDS_SHARE`): reading 15 has 11 at the median, its neighbours 3 to 5. So: the band of load from found phrases (above), and a hands ladder whose levels are the textures, so a second hand is asked, never drawn.
 - TODO(R2): at the company's note values every level of the reading and intervals ladders draws from the same seven rhythm cells and about twenty figures; the corpus (above) widens it, and the by-ear board says whether it sounds made by rule.
 - TODO(R2): an instance made again with one argument changed (program-difficulty slice 3.4): the derivation is kept and nothing reads it yet.

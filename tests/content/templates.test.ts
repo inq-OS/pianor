@@ -31,7 +31,7 @@ const namesAt = (piece: string, bar: number): string[] => {
 
 describe('the template repository in content/templates', () => {
   it('core_21.AC1 holds the rhythm cells, the figures of a bar and of a beat, the forms and the cadences, each file named for its kind', () => {
-    expect(files.map((f) => f.name).sort()).toEqual(['beat-figures.json', 'cadences.json', 'figures.json', 'forms.json', 'rhythm-cells.json']);
+    expect(files.map((f) => f.name).sort()).toEqual(['beat-figures.json', 'cadences.json', 'figures.json', 'forms.json', 'rhythm-cells-by-hand.json', 'rhythm-cells.json']);
     for (const { name, file } of files) expect(name).toBe(`${file.kind}.json`);
   });
 
@@ -41,9 +41,19 @@ describe('the template repository in content/templates', () => {
 
   it.each(files)('core_21.AC3 core_21.AC7 core_21.AC8 every template in $name is found at each place it names', ({ file }) => {
     for (const t of file.templates) {
+      if (!('from' in t)) continue; // a cell entered by hand names its ladder level instead (rule 14)
       for (const p of t.from.places) {
         expect(namesAt(p.piece, p.bar), `${t.id} at ${p.piece} bar ${p.bar}`).toContain(t.id);
       }
+    }
+  });
+
+  it('core_21.AC17 a cell entered by hand names a ladder level whose new value it holds, and no piece shows it', () => {
+    const hand = files.find((f) => f.name === 'rhythm-cells-by-hand.json')!.file;
+    const mined = new Set(files.find((f) => f.name === 'rhythm-cells.json')!.file.templates.map((t) => t.id));
+    for (const t of hand.templates) {
+      expect('for' in t && t.for.ladder).toBe('values');
+      expect(mined.has(t.id), t.id).toBe(false);
     }
   });
 });
