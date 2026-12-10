@@ -1,6 +1,7 @@
 import type { Chart } from '../../core/chart';
 import { MIDI_MAX, MIDI_VELOCITY_MIN, tieChain, tieLinks, tickToMs } from '../../core/chart';
-import { buildSteps, classifyWrongNote } from '../../core/judge';
+import { wrongKey } from '../../core/autoplay';
+import { buildSteps } from '../../core/judge';
 import { mulberry32 } from '../../core/random';
 import { EZ220_HIGH, EZ220_LOW } from '../ez220';
 import type { VirtualEz220 } from './VirtualEz220';
@@ -67,20 +68,11 @@ const clampVelocity = (v: number) => Math.max(MIDI_VELOCITY_MIN, Math.min(MIDI_M
 const handOf = (chart: Chart, noteIndex: number): 'RH' | 'LH' | null =>
   chart.tracks.find((t) => t.id === chart.notes[noteIndex]!.track)?.hand ?? null;
 
-/** A wrong key of the requested kind for the awaited notes. Always really wrong and always on the EZ-220's keys. */
+/** A wrong key of the requested kind for the awaited notes. Always really wrong and always on the EZ-220's keys (the auto-player's rule, ft_1_57). */
 export function wrongKeyFor(kind: Exclude<MistakeKind, 'skip'>, awaiting: readonly number[], attempt: number): number {
-  const base = awaiting[0]!;
-  const candidates: Record<Exclude<MistakeKind, 'skip'>, number[]> = {
-    'wrong-octave': [base + 12, base - 12, base + 24, base - 24],
-    'neighbour-key': [base + 1, base - 1, base + 2, base - 2],
-    'wrong-letter': [base + 7, base + 4, base - 5, base - 7, base + 9, base - 9],
-  };
-  const valid = candidates[kind].filter((m) => {
-    if (m < EZ220_LOW || m > EZ220_HIGH || awaiting.includes(m)) return false;
-    return classifyWrongNote(m, awaiting).reason === kind;
-  });
-  if (valid.length === 0) throw new Error(`No ${kind} key available next to ${base}`);
-  return valid[attempt % valid.length]!;
+  const key = wrongKey(kind, awaiting, attempt, { low: EZ220_LOW, high: EZ220_HIGH });
+  if (key === null) throw new Error(`No ${kind} key available next to ${awaiting[0]}`);
+  return key;
 }
 
 /** The last step has no next onset to measure its slot to, so it gets this long (ms). */

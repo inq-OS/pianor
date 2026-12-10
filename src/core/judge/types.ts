@@ -28,11 +28,14 @@ export interface NoteEvent {
 /** The `source` of key events pressed by a machine (the virtual EZ-220). */
 export const VIRTUAL_SOURCE = 'virtual';
 
+/** The `source` of the keys the auto-player presses for a power user (ft_1_57): a machine too. */
+export const AUTOPLAY_SOURCE = 'autoplay';
+
 /**
  * Sources that never send a key twice (ft_0_08): the virtual EZ-220 and the computer's own keys and screen (the browser
  * filters their bounce and key repeat). A key pressed again at once on them is meant; on a MIDI keyboard it is one press.
  */
-export const EXACT_SOURCES: ReadonlySet<string> = new Set([VIRTUAL_SOURCE, 'qwerty', 'on-screen']);
+export const EXACT_SOURCES: ReadonlySet<string> = new Set([VIRTUAL_SOURCE, AUTOPLAY_SOURCE, 'qwerty', 'on-screen']);
 
 export interface Hints {
   noteNames: boolean;
