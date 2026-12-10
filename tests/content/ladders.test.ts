@@ -1,12 +1,15 @@
 // Every ladder in content/ladders reads and keeps the ladder rules (core_22.AC1): numbered 1, 2, 3 ..., each level adds
 // something new, every source it names is listed. The reading ladder reaches every key of the keyboard (core_22.AC2). Each
 // level's example, the one its sheet shows, holds everything the level adds and has exactly that level (core_22.AC8): a
-// level means what its line says.
+// level means what its line says. The ear ladder holds everything the ear trainer asks (core_22.AC15).
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { PIECE_HIGH, PIECE_LOW } from '../../src/core/chart/pitch';
-import { demandOf, findThings, ladderProblems, parseLadder, readingAllowed, thingsOf } from '../../src/core/concepts';
+import { demandOf, findThings, ladderProblems, levelItems, parseLadder, readingAllowed, thingsOf } from '../../src/core/concepts';
+import { earItem } from '../../src/core/trainer/trainerItems';
+import { earLevelsSchema } from '../../src/core/trainer/earLevels';
+import earLevelsJson from '../../content/trainer/ear-levels.json';
 import { compilePiece } from '../../src/core/piece/compile';
 import { ladderExample } from '../../tools/analysis/ladderExamples';
 
@@ -44,7 +47,8 @@ describe('the reading ladder (core_22.AC2)', () => {
 });
 
 describe('each level finds its own example (core_22.AC8)', () => {
-  const cases = ladders.flatMap(({ ladder }) => ladder.levels.map((level) => ({ ladder, level, name: `${ladder.id} ${level.level}: ${level.adds}` })));
+  // the ear ladder is asked by the ear trainer, never found in written music (core_22 rule 15): its sheet's examples only show it
+  const cases = ladders.filter(({ ladder }) => ladder.kind !== 'ear').flatMap(({ ladder }) => ladder.levels.map((level) => ({ ladder, level, name: `${ladder.id} ${level.level}: ${level.adds}` })));
 
   it.each(cases)('core_22.AC8 $name', ({ ladder, level }) => {
     const { abc, hands } = ladderExample(ladder, level.level);
@@ -56,6 +60,31 @@ describe('each level finds its own example (core_22.AC8)', () => {
     expect(report.demand[ladder.id]).toBe(level.level);
     const found = new Set(findThings(example, ladder.kind).map((f) => f.thing));
     for (const thing of thingsOf(level.rule)) expect(found.has(thing), thing).toBe(true);
+  });
+});
+
+describe('the ear ladder (core_22.AC15)', () => {
+  const ear = ladders.find((l) => l.ladder.id === 'ear')!.ladder;
+  const top = levelItems(ear, ear.levels.length);
+
+  it('core_22.AC15 at its top holds every note and every interval, up and down, the ear trainer can ask', () => {
+    const table = earLevelsSchema.parse(earLevelsJson);
+    for (const row of table.levels) {
+      for (const a of row.keys) {
+        expect(top.has(earItem([a])), `ear:${a}`).toBe(true);
+        if (row.mode === 'two') for (const b of row.keys) expect(top.has(earItem([a, b])), earItem([a, b])).toBe(true);
+      }
+    }
+  });
+
+  it('core_22.AC15 starts with the trainer\'s first notes, C4, E4 and G4', () => {
+    expect([...levelItems(ear, 1)]).toEqual(['ear:60', 'ear:64', 'ear:67']);
+  });
+
+  it.each(ear.levels)('core_22.AC15 level $level has an example on the staff: $adds', (level) => {
+    const { abc, hands } = ladderExample(ear, level.level);
+    const compiled = compilePiece({ abc, meta: JSON.stringify({ id: 'example', title: 'Example', level: 1, status: 'draft', hands, phrases: [], source: 'made', license: 'NaN', generator: { kind: 'manual' } }) });
+    expect(compiled.diagnostics.filter((d) => d.severity === 'error').map((d) => d.message)).toEqual([]);
   });
 });
 

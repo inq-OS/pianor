@@ -4,7 +4,7 @@
  * level and the levels below it, never by hand, so a new level gets its example the day it is written.
  * `AX-3 provisional:` the shapes of the examples (two bars or more of 4/4, quarter notes unless the level is a value).
  */
-import { parseNoteName, abcPitch, STEPS, type Spelling } from '../../src/core/chart/pitch';
+import { parseNoteName, abcPitch, midiToSpelling, noteName, STEPS, type Spelling } from '../../src/core/chart/pitch';
 import type { Ladder } from '../../src/core/concepts';
 
 type Level = Ladder['levels'][number];
@@ -29,7 +29,23 @@ export function ladderExample(ladder: Ladder, level: number): LadderExample {
       return tune(['RH'], { RH: (at.rule.notes ?? []).map((l) => VALUE_BARS[`note ${l}`]!).concat((at.rule.rests ?? []).map((l) => VALUE_BARS[`rest ${l}`]!), (at.rule.marks ?? []).map((m) => VALUE_BARS[m]!)).join(' ') });
     case 'intervals':
       return tune(['RH'], { RH: at.rule.steps.map(intervalBars).join(' ') });
+    case 'ear':
+      return earExample(at.rule);
   }
+}
+
+/**
+ * What an ear level asks, written out: its new notes as quarters, each interval up from C4 and down again (a ninth and wider
+ * from C3, so the top stays on the staff's ledger lines). What is heard, shown on the staff for the teacher's sheet.
+ */
+function earExample(rule: Extract<Rule, { kind: 'ear' }>): LadderExample {
+  const name = (midi: number) => noteName(midiToSpelling(midi));
+  const notes = [...(rule.notes ?? []), ...(rule.semitones ?? []).flatMap((n) => {
+    const from = n > 12 ? 48 : 60;
+    return [name(from), name(from + n), name(from + n), name(from)];
+  })];
+  const padded = [...notes, ...notes].slice(0, Math.ceil(notes.length / 4) * 4);
+  return tune(['RH'], { RH: quarterBars(padded) });
 }
 
 function tune(hands: ('RH' | 'LH')[], bodies: Partial<Record<'RH' | 'LH', string>>): LadderExample {

@@ -1,14 +1,15 @@
 /**
  * The student's level on a concept ladder (core_22 rule 13, pillars.md section 5.2 rule 3, program-difficulty 4.8 and slice
- * 1.5): it rises by what was played, never by XP, and is never lowered. For the reading ladder the answers are the practice
- * record's notes (`note:<midi>`, ft_1_51: the note-name trainer and the played pieces). And how a reward weighs an item's
+ * 1.5): it rises by what was played, never by XP, and is never lowered. The answers are the practice record's items each
+ * level adds (`recordItemsOf`, ft_1_51): for reading its notes (`note:<midi>`, the note-name trainer and the played pieces),
+ * for the ear ladder the ear trainer's notes and intervals (`ear:60`, `ear:up7`). And how a reward weighs an item's
  * demand against the level (`gapFactor`, d356, ft_0_10.AC12). Pure: no DOM, no engine.
  *
  * AX-3 provisional: every number of `LEVEL_RISE` and `GAP_RULE`; the record keeps no clef, so a level that adds a note on
  * the other staff (a MIDI key already met) is passed by the key's answers (TODO(R3) in core_22: the clef in the item key).
  */
 import type { PracticeRecord } from '../trainer/noteBook.ts';
-import { spelledToMidi, type Ladder } from './ladder.ts';
+import { recordItemsOf, type Ladder } from './ladder.ts';
 
 export const LEVEL_RISE = {
   /** Answers on the level's items (everything it allows), counted from the newest day back. */
@@ -21,33 +22,31 @@ export const LEVEL_RISE = {
   secondDayEvery: 5,
 } as const;
 
-/** The MIDI keys a reading level adds (either staff); empty for a level that adds no note (both staves at once). */
-function addedKeys(ladder: Ladder, level: number): number[] {
+/** The record's items a level adds; empty for a level that adds none (both staves at once). */
+function addedItems(ladder: Ladder, level: number): string[] {
   const at = ladder.levels.find((l) => l.level === level);
-  return at && at.rule.kind === 'reading' ? (at.rule.notes ?? []).map(spelledToMidi) : [];
+  return at ? recordItemsOf(at.rule) : [];
 }
 
-/** The MIDI keys a reading level allows: every note of the levels up to it, on either staff. */
-export function readingKeys(ladder: Ladder, level: number): Set<number> {
-  const keys = new Set<number>();
-  for (const at of ladder.levels) if (at.level <= level && at.rule.kind === 'reading') for (const n of at.rule.notes ?? []) keys.add(spelledToMidi(n));
-  return keys;
+/** The record's items a level allows: every item of the levels up to it. */
+export function levelItems(ladder: Ladder, level: number): Set<string> {
+  const items = new Set<string>();
+  for (const at of ladder.levels) if (at.level <= level) for (const item of recordItemsOf(at.rule)) items.add(item);
+  return items;
 }
 
-/** The reading level a key first needs: the lowest level whose notes hold it, on either staff; null when no level does. */
-export function keyDemand(ladder: Ladder, midi: number): number | null {
-  for (const at of [...ladder.levels].sort((a, b) => a.level - b.level)) {
-    if (at.rule.kind === 'reading' && (at.rule.notes ?? []).some((n) => spelledToMidi(n) === midi)) return at.level;
-  }
+/** The level an item (`note:60`, `ear:up7`) first needs on the ladder: the lowest level that adds it; null when no level does. */
+export function itemDemand(ladder: Ladder, item: string): number | null {
+  for (const at of [...ladder.levels].sort((a, b) => a.level - b.level)) if (recordItemsOf(at.rule).includes(item)) return at.level;
   return null;
 }
 
-/** Asked and right at the first try, over the given keys, on the given days. */
-function count(record: PracticeRecord, keys: ReadonlySet<number>, days: ReadonlySet<string>): { asked: number; right: number; days: Set<string> } {
+/** Asked and right at the first try, over the given items, on the given days. */
+function count(record: PracticeRecord, items: ReadonlySet<string>, days: ReadonlySet<string>): { asked: number; right: number; days: Set<string> } {
   let asked = 0, right = 0;
   const seen = new Set<string>();
-  for (const midi of keys) {
-    const stat = record.items[`note:${midi}`];
+  for (const item of items) {
+    const stat = record.items[item];
     if (!stat) continue;
     for (const [day, [n, missed]] of Object.entries(stat.days)) {
       if (!days.has(day) || n === 0) continue;
@@ -59,12 +58,12 @@ function count(record: PracticeRecord, keys: ReadonlySet<number>, days: Readonly
   return { asked, right, days: seen };
 }
 
-/** Whether the record passes reading level `level` (rule 3): its latest twenty answers, a third on its new keys, nine in ten right. */
-export function passesReading(ladder: Ladder, record: PracticeRecord, level: number): boolean {
-  const allowed = readingKeys(ladder, level);
-  const added = new Set(addedKeys(ladder, level));
+/** Whether the record passes level `level` (rule 14): its latest twenty answers, a third on its new items, nine in ten right. */
+export function passesLevel(ladder: Ladder, record: PracticeRecord, level: number): boolean {
+  const allowed = levelItems(ladder, level);
+  const added = new Set(addedItems(ladder, level));
   const allDays = new Set<string>();
-  for (const midi of allowed) for (const day of Object.keys(record.items[`note:${midi}`]?.days ?? {})) allDays.add(day);
+  for (const item of allowed) for (const day of Object.keys(record.items[item]?.days ?? {})) allDays.add(day);
   // the newest days back until they hold the level's twenty answers
   const window = new Set<string>();
   for (const day of [...allDays].sort().reverse()) {
@@ -81,11 +80,11 @@ export function passesReading(ladder: Ladder, record: PracticeRecord, level: num
   return true;
 }
 
-/** The reading level after the record: from `from` up, one level at a time while the next one passes; never lower than `from`. */
-export function riseReading(ladder: Ladder, record: PracticeRecord, from: number): number {
+/** The level after the record: from `from` up, one level at a time while the next one passes; never lower than `from`. */
+export function riseLevel(ladder: Ladder, record: PracticeRecord, from: number): number {
   const top = Math.max(0, ...ladder.levels.map((l) => l.level));
   let level = Math.max(0, from);
-  while (level < top && passesReading(ladder, record, level + 1)) level += 1;
+  while (level < top && passesLevel(ladder, record, level + 1)) level += 1;
   return level;
 }
 

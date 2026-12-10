@@ -939,4 +939,24 @@ describe('the reading level and the gap rule in the service (core_22.AC14, ft_0_
     const above = service.progress.totalXp - start;
     expect(above).toBeGreaterThan(10);
   });
+
+  it('core_22.AC15 the ear trainer\'s answers raise the ear level beside the reading level', async () => {
+    const { service, repository } = await setup();
+    await service.createPlayer();
+    const heard = [60, 64, 67].flatMap((midi) => Array.from({ length: 7 }, () => ({ item: `ear:${midi}`, firstTry: true })));
+    await service.keepAnswers(heard, false, new Date('1998-10-05T12:00:00.000Z'));
+    expect(service.ladderLevel('ear')).toBe(1);
+    expect(service.readingLevel).toBe(0);
+    const saved = await repository.load(service.profile.id);
+    expect(saved.ok && saved.profile.ladderLevels).toEqual({ ear: 1 });
+  });
+
+  it('ft_0_10.AC12 an ear question above the ear level pays a bonus', async () => {
+    const { service } = await setup();
+    await service.createPlayer();
+    const pay = service.streakPay();
+    const start = service.progress.totalXp;
+    pay(10, 'ear:up24'); // two octaves: far above level 0
+    expect(service.progress.totalXp - start).toBeGreaterThan(10);
+  });
 });

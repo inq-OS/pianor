@@ -1,17 +1,19 @@
 import { describe, expect, it } from 'vitest';
+import earJson from '../../../content/ladders/ear.json';
 import readingJson from '../../../content/ladders/reading.json';
 import type { PracticeRecord } from '../trainer/noteBook';
 import { parseLadder } from './ladder';
-import { GAP_RULE, LEVEL_RISE, gapFactor, keyDemand, passesReading, readingKeys, riseReading } from './studentLevel';
+import { GAP_RULE, LEVEL_RISE, gapFactor, itemDemand, levelItems, passesLevel, riseLevel } from './studentLevel';
 
 const reading = parseLadder(readingJson);
+const ear = parseLadder(earJson);
 const C4 = 60, D4 = 62, E4 = 64, F4 = 65;
 
-/** A record from `[midi, day, asked, missed]` rows. */
-function record(rows: [number, string, number, number][]): PracticeRecord {
+/** A record from `[midi or item, day, asked, missed]` rows; a number is a reading note (`note:<midi>`). */
+function record(rows: [number | string, string, number, number][]): PracticeRecord {
   const items: Record<string, { days: Record<string, [number, number]>; times: []; lates: [] }> = {};
-  for (const [midi, day, asked, missed] of rows) {
-    const stat = (items[`note:${midi}`] ??= { days: {}, times: [], lates: [] });
+  for (const [key, day, asked, missed] of rows) {
+    const stat = (items[typeof key === 'number' ? `note:${key}` : key] ??= { days: {}, times: [], lates: [] });
     const [a, m] = stat.days[day] ?? [0, 0];
     stat.days[day] = [a + asked, m + missed];
   }
@@ -20,47 +22,62 @@ function record(rows: [number, string, number, number][]): PracticeRecord {
 
 describe('the student\'s reading level rises by what was played (core_22.AC14)', () => {
   it('core_22.AC14 twenty answers on the keys of level 1, nine in ten right, raise the level from 0 to 1', () => {
-    expect(riseReading(reading, record([[C4, '1998-10-01', 10, 1], [D4, '1998-10-01', 10, 1]]), 0)).toBe(1);
+    expect(riseLevel(reading, record([[C4, '1998-10-01', 10, 1], [D4, '1998-10-01', 10, 1]]), 0)).toBe(1);
   });
 
   it('core_22.AC14 fewer than twenty answers, or more than one in ten wrong, leave the level where it is', () => {
-    expect(riseReading(reading, record([[C4, '1998-10-01', 9, 0], [D4, '1998-10-01', 9, 0]]), 0)).toBe(0);
-    expect(riseReading(reading, record([[C4, '1998-10-01', 10, 2], [D4, '1998-10-01', 10, 1]]), 0)).toBe(0);
+    expect(riseLevel(reading, record([[C4, '1998-10-01', 9, 0], [D4, '1998-10-01', 9, 0]]), 0)).toBe(0);
+    expect(riseLevel(reading, record([[C4, '1998-10-01', 10, 2], [D4, '1998-10-01', 10, 1]]), 0)).toBe(0);
   });
 
   it('core_22.AC14 a level needs a third of its answers on its new key: old keys alone do not pass it', () => {
     const old = record([[C4, '1998-10-01', 20, 0], [D4, '1998-10-01', 20, 0]]);
-    expect(passesReading(reading, old, 2)).toBe(false);
+    expect(passesLevel(reading, old, 2)).toBe(false);
     const withE = record([[C4, '1998-10-01', 10, 0], [D4, '1998-10-01', 10, 0], [E4, '1998-10-01', 10, 0]]);
-    expect(passesReading(reading, withE, 2)).toBe(true);
+    expect(passesLevel(reading, withE, 2)).toBe(true);
   });
 
   it('core_22.AC14 the latest answers count: old mistakes do not hold a student back', () => {
     const r = record([[C4, '1998-09-01', 20, 15], [C4, '1998-10-02', 10, 0], [D4, '1998-10-02', 10, 0]]);
-    expect(passesReading(reading, r, 1)).toBe(true);
+    expect(passesLevel(reading, r, 1)).toBe(true);
   });
 
   it('core_22.AC14 every fifth level needs its new keys on a second day', () => {
     const A4 = 69;
-    const rows = [...readingKeys(reading, 5)].map((k) => [k, '1998-10-01', k === A4 ? 10 : 2, 0] as [number, string, number, number]);
-    expect(passesReading(reading, record(rows), 5)).toBe(false);
+    const rows = [...levelItems(reading, 5)].map((i) => Number(i.slice(5))).map((k) => [k, '1998-10-01', k === A4 ? 10 : 2, 0] as [number, string, number, number]);
+    expect(passesLevel(reading, record(rows), 5)).toBe(false);
     const twoDays = record([...rows, [A4, '1998-09-30', 1, 0]]);
-    expect(passesReading(reading, twoDays, 5)).toBe(true);
+    expect(passesLevel(reading, twoDays, 5)).toBe(true);
   });
 
   it('core_22.AC14 a level is never lowered, and it climbs several levels at once when the record holds them', () => {
-    expect(riseReading(reading, record([]), 7)).toBe(7);
+    expect(riseLevel(reading, record([]), 7)).toBe(7);
     const climb = record([[C4, '1998-10-01', 10, 0], [D4, '1998-10-01', 10, 0], [E4, '1998-10-01', 10, 0], [F4, '1998-10-01', 20, 0]]);
-    expect(riseReading(reading, climb, 0)).toBe(3);
+    expect(riseLevel(reading, climb, 0)).toBe(3);
+  });
+});
+
+describe('the student\'s ear level rises by the ear trainer\'s answers (core_22.AC15)', () => {
+  it('core_22.AC15 the notes it hears and finds raise the ear level as the reading rule does', () => {
+    const notes = record([['ear:60', '1998-10-01', 7, 0], ['ear:64', '1998-10-01', 7, 0], ['ear:67', '1998-10-01', 7, 1]]);
+    expect(riseLevel(ear, notes, 0)).toBe(1);
+  });
+
+  it('core_22.AC15 an interval is one item each way, and a level of intervals needs a third of its answers on them', () => {
+    const below = [...levelItems(ear, 3)].map((item) => [item, '1998-10-01', 2, 0] as [string, string, number, number]);
+    expect(passesLevel(ear, record(below), 4)).toBe(false);
+    expect(passesLevel(ear, record([...below, ['ear:up4', '1998-10-01', 5, 0], ['ear:down4', '1998-10-01', 5, 0]]), 4)).toBe(true);
+    expect(itemDemand(ear, 'ear:down4')).toBe(4);
+    expect(itemDemand(ear, 'ear:up7')).toBe(6);
   });
 });
 
 describe('a key\'s reading demand and the gap rule (ft_0_10.AC12, d356)', () => {
   it('a key needs the lowest level that adds it, on either staff; a key no level holds needs none', () => {
-    expect(keyDemand(reading, C4)).toBe(1);
-    expect(keyDemand(reading, E4)).toBe(2);
-    expect(keyDemand(reading, 59)).toBe(8); // B3, first on the bass staff
-    expect(keyDemand(reading, 20)).toBeNull();
+    expect(itemDemand(reading, `note:${C4}`)).toBe(1);
+    expect(itemDemand(reading, `note:${E4}`)).toBe(2);
+    expect(itemDemand(reading, `note:${59}`)).toBe(8); // B3, first on the bass staff
+    expect(itemDemand(reading, `note:${20}`)).toBeNull();
     expect(LEVEL_RISE.answers).toBe(20);
   });
 
