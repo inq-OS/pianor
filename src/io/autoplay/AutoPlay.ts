@@ -41,6 +41,8 @@ export class AutoPlay implements KeyboardInput, AutoPlayControl {
   private pending: { handle: unknown; kind: 'on' | 'off'; midi: number }[] = [];
   private readonly down = new Set<number>();
   private moves = 0;
+  /** The timer that lets go once the game has awaited nothing for a moment. */
+  private nothingSince: unknown = null;
 
   constructor(options: { now: () => number; timers?: AutoPlayTimers; seed?: number }) {
     this.timers = options.timers ?? browserTimers(options.now);
@@ -76,8 +78,16 @@ export class AutoPlay implements KeyboardInput, AutoPlayControl {
   setAwaited(step: AwaitedAnnouncement | null): void {
     this.awaited = step && step.keys.length > 0 ? step : null;
     if (!this.awaited) {
-      this.cancel();
+      // a screen drawn again tells its new step before its old one says "nothing": wait a moment before letting go
+      this.nothingSince ??= this.timers.setTimeout(() => {
+        this.nothingSince = null;
+        if (!this.awaited) this.cancel();
+      }, 0);
       return;
+    }
+    if (this.nothingSince !== null) {
+      this.timers.clearTimeout(this.nothingSince);
+      this.nothingSince = null;
     }
     if (this.on) this.consider(this.awaited);
   }
@@ -102,7 +112,7 @@ export class AutoPlay implements KeyboardInput, AutoPlayControl {
     });
     const planned = { keys, id: step.id, done: false };
     this.planned = planned;
-    const move = planMove(step, this.on!, this.random);
+    const move = planMove(step, this.on!, this.random, { nowMs: this.timers.now() });
     const lastOn = move.keys.reduce((last, k, i) => (k.kind === 'on' ? i : last), -1);
     move.keys.forEach((key, i) => {
       const entry = { handle: null as unknown, kind: key.kind, midi: key.midi };

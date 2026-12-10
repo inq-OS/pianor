@@ -312,6 +312,7 @@ const BAR_NUMBER_LABEL: Readonly<Record<BarNumberMode, StringKey>> = { off: 'set
 export class PracticeScene extends PixelScene {
   /** A screen of the application layer (d338): its words and icons sharp, Kiur, the frame and the prizes pixel. */
   protected override sharpText = true;
+  protected override autoPlayHere = true;
   private chart!: Chart;
   /** The whole piece; `chart` is a section of it while one is being practised. */
   private fullChart!: Chart;
