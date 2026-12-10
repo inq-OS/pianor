@@ -27,6 +27,7 @@ const pieces = readdirSync(dir).flatMap((id) => {
   return chart ? [{ id, chart }] : [];
 });
 
+const sections = args.includes('--sections');
 if (args.includes('--trainers')) {
   const steps = loadTrainerSteps(JSON.parse(readFileSync('content/trainer/steps.json', 'utf-8'))).steps;
   const chords = loadChordContent(JSON.parse(readFileSync('content/trainer/chords.json', 'utf-8')));
@@ -36,16 +37,15 @@ if (args.includes('--trainers')) {
   const seconds = (Date.now() - started) / 1000;
   process.stdout.write(renderTrainers('the note trainer', 'notes found', notes, steps.length, seconds) + '\n' + renderTrainers('the chord trainer', 'chords played', chordRounds, chords.steps.length, seconds));
   const trainers = { findings: [...notes.findings, ...chordRounds.findings] };
-  process.exit(trainers.findings.length > 0 ? 1 : 0);
+  process.exitCode = trainers.findings.length > 0 ? 1 : 0;
+} else {
+  const played = sections ? sectionsOf(pieces) : { pieces, refused: [] };
+  const started = Date.now();
+  const report = sweep(played.pieces, { runs, seed, order: !sections });
+  report.findings.unshift(...played.refused);
+  process.stdout.write(render(report, played.pieces.length, (Date.now() - started) / 1000));
+  process.exitCode = report.findings.length > 0 ? 1 : 0;
 }
-
-const sections = args.includes('--sections');
-const played = sections ? sectionsOf(pieces) : { pieces, refused: [] };
-const started = Date.now();
-const report = sweep(played.pieces, { runs, seed, order: !sections });
-report.findings.unshift(...played.refused);
-process.stdout.write(render(report, played.pieces.length, (Date.now() - started) / 1000));
-process.exitCode = report.findings.length > 0 ? 1 : 0;
 
 function render(r: SweepReport, pieceCount: number, seconds: number): string {
   const lines = [
