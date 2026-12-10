@@ -212,7 +212,7 @@ export class LessonRun {
    */
   awaited(): { key: number; id: string } | null {
     const key = this.playing()?.task === null ? undefined : this.items[this.itemIndex]?.answer[this.played];
-    return key === undefined ? null : { key, id: `${this.stepIndex}:${this.itemIndex}:${this.played}` };
+    return key === undefined ? null : { key, id: `${this.stepIndex}:${this.tryRound}:${this.itemIndex}:${this.played}` };
   }
 
   press(event: NoteEvent): LessonPress {

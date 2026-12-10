@@ -54,6 +54,20 @@ describe('what a lesson awaits, for the power user\'s auto-player (ft_1_57.AC5)'
     expect(run.step()).toBe('done');
     expect(run.awaited()).toBeNull();
   });
+
+  it('ft_1_57.AC5 keeps its ids apart when Try deals a new batch of items after a miss breaks the run', () => {
+    const run = runAt('try');
+    const ids = new Set<string>();
+    for (let i = 0; i < 60 && run.step() === 'try'; i++) {
+      const awaited = run.awaited()!;
+      // a miss now and then keeps Try going, batch after batch
+      if (i % 4 === 3) run.press(on(wrongFor(run)));
+      expect(ids.has(awaited.id), awaited.id).toBe(false);
+      ids.add(awaited.id);
+      run.press(on(awaited.key));
+    }
+    expect(ids.size).toBeGreaterThan(run.current() ? 4 : 0);
+  });
 });
 
 describe('a lesson runs its six steps in order (ft_1_39.AC3)', () => {
