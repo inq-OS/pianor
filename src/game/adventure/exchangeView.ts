@@ -1,0 +1,397 @@
+import type Phaser from 'phaser';
+import { playbackLengthMs, playbackNotes, type Chart } from '../../core/chart';
+import { answer, leave, startExchange, tokenNow, type ExchangeRules, type ExchangeState } from '../../core/exchange/answer';
+import type { TurnCharts } from '../../core/exchange/exchangePlay';
+import type { NoteJudged, NoteProgress, PlayState } from '../../core/judge';
+import { playedMark } from '../../core/layout/playedMark';
+import type { Rect } from '../../core/layout/rect';
+import type { StaffLayout } from '../../core/layout/staffTypes';
+import { noteLabel, type NoteNaming } from '../../core/text/noteName';
+import { contextOf } from '../context';
+import { notesReadInto } from '../practice/notesRead';
+import { PracticeController } from '../practice/PracticeController';
+import { ChartPlayer } from '../preview/ChartPlayer';
+import { exchangeToken } from '../ui/pixel/errandArt';
+import { markChipBitmap } from '../ui/pixel/markChip';
+import { PixelImage } from '../ui/pixel/PixelObjects';
+import { DEFAULT_THEME, type StaffView } from '../ui/staff/StaffView';
+import { overlayCatcher } from './overlayExit';
+import type { TalkPlace } from './talkView';
+import type { TugDevices } from './tugView';
+
+/** How long the count after an answer stays before the next question, and the pause after the visitor's playing. */
+const FACT_MS = 2000;
+const AFTER_QUESTION_MS = 500;
+/** How long the finished tally stays before the view ends by itself. */
+const END_MS = 3000;
+/** How often the box follows the note the visitor plays. */
+const FOLLOW_MS = 40;
+/**
+ * The visitor's ink (program-concepts section 3): never green, red, orange or blue, which mean right, wrong, right after a
+ * wrong key and the student. AX-3 provisional: violet for a visitor with no ink of its own, and its box a pale violet.
+ */
+export const VISITOR_INK = 0x7b3fc4;
+const VISITOR_BOX = 0xe8def5;
+/** The student's answer: the cursor's blue. */
+export const STUDENT_INK = DEFAULT_THEME.cursor;
+
+/** A staff the scene made for a chart: the view, its layout and the screen rectangle it lies in. */
+export interface ExchangeStaff {
+  readonly view: StaffView;
+  readonly layout: StaffLayout;
+  readonly area: Rect;
+}
+
+export interface ExchangeHandlers {
+  /** The visitor plays (true) or listens (false): its figure shows its state. */
+  playing(on: boolean): void;
+  /** The view is over: won, lost or left; the scene keeps what was played. */
+  ended(state: ExchangeState): void;
+}
+
+export interface ExchangeQuestion {
+  readonly pair: string;
+  readonly turn: TurnCharts;
+}
+
+/**
+ * The exchange drawn over a scene (ft_1_21.AC26 on `core/exchange/answer.ts`, the look of program-concepts section 3): the
+ * staff holds a pair, the question in the visitor's ink and the answer's bars empty; the visitor plays the question, a box of
+ * its ink on the note it plays; then the answer shows in blue and the student reads and plays it in Wait mode (Learn's judge:
+ * the cursor waits on the right key, a wrong key shows faint red with its name). A token stands over the cursor: whole,
+ * cracked at the first wrong key, gone to the visitor at the second; the answer is always played to its end. The tally in
+ * the parchment's corner: three rings of the visitor's over three of the student's, a won token as a coin in its ring. After
+ * each answer the count of notes right first try (`3/5`), never a sentence (d312). Esc or the corner Back leaves, with what
+ * was played kept.
+ */
+export class ExchangeView {
+  private state: ExchangeState;
+  private readonly player: ChartPlayer;
+  private controller: PracticeController | null = null;
+  private staff: ExchangeStaff | null = null;
+  private timer: Phaser.Time.TimerEvent | null = null;
+  private follow: Phaser.Time.TimerEvent | null = null;
+  private readonly objects: Phaser.GameObjects.GameObject[] = [];
+  private playingNow: 'visitor' | 'student' | null = null;
+  /** The answer's keys so far: wrong ones, notes right at the first key, notes right. */
+  private wrong = 0;
+  private firstTry = 0;
+  private notes = 0;
+  /** The answer's state as last judged, by the answer chart's notes. */
+  private played: PlayState | null = null;
+  /** The count said after an answer, or null. */
+  private fact: string | null = null;
+  private done = false;
+
+  private constructor(
+    private readonly scene: Phaser.Scene,
+    private layer: Phaser.GameObjects.Container,
+    private readonly questions: ReadonlyMap<string, TurnCharts>,
+    private readonly rules: ExchangeRules,
+    private readonly place: TalkPlace,
+    private readonly devices: Pick<TugDevices, 'piano' | 'clock' | 'keyboard'> & { readonly naming?: NoteNaming },
+    private readonly makeStaff: (chart: Chart) => ExchangeStaff,
+    private readonly handlers: ExchangeHandlers,
+    private readonly door: Rect | undefined,
+    visitor: string,
+    seed: string,
+    order: readonly string[],
+  ) {
+    this.state = startExchange({ visitor, seed, questions: order }, rules);
+    this.player = new ChartPlayer(devices.piano, devices.clock);
+  }
+
+  /** Starts the exchange: the visitor asks its first question at once. */
+  static open(
+    scene: Phaser.Scene,
+    layer: Phaser.GameObjects.Container,
+    input: {
+      visitor: string; seed: string; questions: readonly ExchangeQuestion[]; rules: ExchangeRules; place: TalkPlace;
+      devices: Pick<TugDevices, 'piano' | 'clock' | 'keyboard'> & { readonly naming?: NoteNaming }; staff: (chart: Chart) => ExchangeStaff; door?: Rect;
+    },
+    handlers: ExchangeHandlers,
+  ): ExchangeView {
+    const charts = new Map(input.questions.map((q) => [q.pair, q.turn]));
+    const view = new ExchangeView(scene, layer, charts, input.rules, input.place, input.devices, input.staff, handlers, input.door, input.visitor, input.seed, input.questions.map((q) => q.pair));
+    view.ask();
+    return view;
+  }
+
+  /** What the exchange shows now, for the tests and the self-playing demo. */
+  get view(): { who: 'visitor' | 'student' | null; turn: number; pair: string | null; student: number; visitor: number; token: 'whole' | 'cracked' | 'visitor' | null; fact: string | null; done: ExchangeState['done'] } {
+    const pair = this.state.done ? null : this.state.questions[this.state.turns.length] ?? null;
+    return {
+      who: this.playingNow, turn: this.state.turns.length, pair, student: this.state.student, visitor: this.state.visitorTokens,
+      token: this.playingNow === 'student' ? tokenNow(this.wrong, this.rules) : null, fact: this.fact, done: this.state.done,
+    };
+  }
+
+  /** The answer the student plays now (for the demo's player); null in the visitor's turn and between turns. */
+  get studentPhrase(): Chart | null {
+    return this.playingNow === 'student' ? this.turn()?.answer ?? null : null;
+  }
+
+  /** Keys while it is open: Esc leaves; Tab never reaches the buttons under it. */
+  key(e: KeyboardEvent): boolean {
+    if (this.done) return false;
+    if (e.key === 'Escape') this.leave();
+    else if (e.key !== 'Tab') return false;
+    return true;
+  }
+
+  /** A press on the screen: once the exchange is over it ends the view; the question is never skipped (AX-0). */
+  press(): void {
+    if (this.state.done) this.finish();
+  }
+
+  /** Esc or Back: the exchange ends here; what was played is kept. */
+  leave(): void {
+    this.state = leave(this.state);
+    this.finish();
+  }
+
+  /** The tests and the demo: the visitor's playing ends now, as if it had been played. */
+  endPhrase(): void {
+    if (!this.player.isPlaying) return;
+    this.player.stop();
+    this.afterVisitor();
+  }
+
+  clear(): void {
+    this.objects.forEach((o) => o.destroy());
+    this.objects.length = 0;
+    this.staff?.view.destroy();
+    this.staff = null;
+  }
+
+  redrawIn(layer: Phaser.GameObjects.Container): void {
+    this.layer = layer;
+    this.draw();
+  }
+
+  /** The scene closes under it: silence it and stop listening, with nothing more kept. */
+  stop(): void {
+    this.done = true;
+    this.halt();
+    this.clear();
+  }
+
+  private turn(): TurnCharts | undefined {
+    const pair = this.state.questions[this.state.turns.length];
+    return pair === undefined ? undefined : this.questions.get(pair);
+  }
+
+  private halt(): void {
+    this.playingNow = null;
+    this.timer?.remove();
+    this.timer = null;
+    this.follow?.remove();
+    this.follow = null;
+    this.player.stop();
+    this.controller?.dispose();
+    this.controller = null;
+  }
+
+  /** The visitor plays the question; its box follows the note it plays. */
+  private ask(): void {
+    const turn = this.turn();
+    if (!turn) return this.finish();
+    this.fact = null;
+    this.played = null;
+    this.wrong = this.firstTry = this.notes = 0;
+    this.playingNow = 'visitor';
+    this.draw();
+    this.handlers.playing(true);
+    const notes = playbackNotes(turn.question);
+    this.player.start(notes, playbackLengthMs(turn.question), () => this.afterVisitor());
+    this.follow = this.scene.time.addEvent({
+      delay: FOLLOW_MS, loop: true, callback: () => {
+        const at = this.player.elapsedMs();
+        if (at === null || !this.staff) return;
+        const now = notes.filter((n) => n.startMs <= at).at(-1);
+        this.staff.view.setCursor(now ? now.noteIndexes.map((i) => turn.questionOnStaff[i]!) : null);
+      },
+    });
+  }
+
+  private afterVisitor(): void {
+    this.follow?.remove();
+    this.follow = null;
+    this.handlers.playing(false);
+    this.playingNow = null;
+    this.staff?.view.setCursor(null);
+    this.timer = this.scene.time.delayedCall(AFTER_QUESTION_MS, () => {
+      this.timer = null;
+      if (!this.done) this.listen();
+    });
+  }
+
+  /** The student's answer: Learn's Wait judge on the answer's bars, shown on the staff beside the question. */
+  private listen(): void {
+    const turn = this.turn();
+    if (!turn) return this.finish();
+    this.playingNow = 'student';
+    const notesRead = notesReadInto(this.scene);
+    this.controller = new PracticeController(turn.answer, this.devices.keyboard, {
+      onChange: (state) => {
+        this.played = state;
+        this.showAnswer();
+      },
+      onJudged: (event: NoteJudged, state) => {
+        if (event.verdict === 'wrong') {
+          this.wrong += 1;
+          this.showWrongKey(event.midi, state.awaiting);
+          this.drawToken();
+        } else {
+          this.notes += 1;
+          if (event.firstTry) this.firstTry += 1;
+          this.staff?.view.setPlayed(null);
+        }
+      },
+      onCompleted: () => this.afterAnswer(),
+      onEvents: (events) => {
+        const log = contextOf(this.scene)?.timingLog;
+        if (log) for (const event of events) log.judged(event);
+        // the notes read go to the player's note record (ft_1_51 rule 1, ft_1_21.AC29)
+        notesRead(events);
+      },
+    });
+    this.draw();
+  }
+
+  /** The answer's notes as judged, on the staff's own notes. */
+  private showAnswer(): void {
+    const turn = this.turn();
+    if (!this.staff || !turn || !this.played) return;
+    const progress: NoteProgress[] = turn.staff.notes.map(() => 'pending');
+    const retried: boolean[] = turn.staff.notes.map(() => false);
+    turn.answerOnStaff.forEach((at, i) => {
+      progress[at] = this.played!.noteProgress[i] ?? 'pending';
+      retried[at] = this.played!.retried?.[i] ?? false;
+    });
+    this.staff.view.applyProgress(progress, this.played.awaiting.map((i) => turn.answerOnStaff[i]!), retried);
+    this.drawToken();
+  }
+
+  /** A wrong key: the key played, faint, with its name beside the awaited note (Learn's mark). */
+  private showWrongKey(midi: number, awaiting: readonly number[]): void {
+    const turn = this.turn();
+    if (!this.staff || !turn) return;
+    const onStaff = awaiting.map((i) => turn.answerOnStaff[i]!);
+    const mark = playedMark(this.staff.layout, turn.staff, onStaff, midi);
+    this.staff.view.setPlayed(mark, mark ? noteLabel(mark.spelling, this.devices.naming ?? 'B') : '');
+  }
+
+  private afterAnswer(): void {
+    this.controller?.dispose();
+    this.controller = null;
+    this.playingNow = null;
+    this.state = answer(this.state, { wrong: this.wrong, firstTry: this.firstTry, notes: this.notes }, this.rules);
+    // the count only (d312): notes right at the first key of the notes
+    this.fact = `${this.firstTry}/${this.notes}`;
+    this.staff?.view.setPlayed(null);
+    this.draw();
+    this.timer = this.scene.time.delayedCall(this.state.done ? END_MS : FACT_MS, () => {
+      this.timer = null;
+      if (this.done) return;
+      if (this.state.done) this.finish();
+      else this.ask();
+    });
+  }
+
+  private finish(): void {
+    if (this.done) return;
+    this.done = true;
+    this.halt();
+    this.clear();
+    this.handlers.playing(false);
+    this.handlers.ended(this.state);
+  }
+
+  private add<T extends Phaser.GameObjects.GameObject>(object: T): T {
+    this.layer.add(object);
+    this.objects.push(object);
+    return object;
+  }
+
+  /** A point in screen pixels as the layer's cells. */
+  private cell(x: number, y: number): { x: number; y: number } {
+    const scale = this.layer.scaleX || 1;
+    return { x: Math.round((x - this.layer.x) / scale), y: Math.round((y - this.layer.y) / scale) };
+  }
+
+  private tokenImage: PixelImage | null = null;
+
+  /** The token over the cursor's note while the answer is played: whole, cracked, or gone at the visitor's wrong key. */
+  private drawToken(): void {
+    this.tokenImage?.destroy();
+    this.tokenImage = null;
+    const turn = this.turn();
+    if (this.playingNow !== 'student' || !this.staff || !turn || !this.played) return;
+    const token = tokenNow(this.wrong, this.rules);
+    if (token === 'visitor') return;
+    const awaited = this.played.awaiting.map((i) => turn.answerOnStaff[i]!);
+    const glyph = this.staff.layout.notes.find((n) => awaited.includes(n.index));
+    if (!glyph) return;
+    const top = this.staff.layout.systems[glyph.system]!.staves[glyph.staff]!.topLineY;
+    const S = this.staff.layout.staffSpace;
+    const bitmap = exchangeToken(token === 'cracked');
+    const at = this.cell(this.staff.view.origin.x + glyph.column, this.staff.view.origin.y + top - 1.6 * S);
+    this.tokenImage = this.add(new PixelImage(this.scene, at.x - Math.floor(bitmap.width / 2), at.y - bitmap.height, bitmap).setName('exchangeToken'));
+  }
+
+  /** The tally in the parchment's bottom right corner: the visitor's rings over the student's, a won token a coin in its ring. */
+  private drawTally(): void {
+    if (!this.staff) return;
+    const { area } = this.staff;
+    const scale = this.layer.scaleX || 1;
+    const ring = 6;
+    const gap = 2;
+    const corner = this.cell(area.x + area.w, area.y + area.h);
+    const left = corner.x - 10 - this.rules.tokensToWin * (ring * 2 + gap);
+    const rows: [number, number, number][] = [[corner.y - 8 - ring * 4 - gap, VISITOR_INK, this.state.visitorTokens], [corner.y - 6 - ring * 2, STUDENT_INK, this.state.student]];
+    const g = this.add(this.scene.add.graphics().setName('exchangeTally'));
+    for (const [y, ink, won] of rows) {
+      for (let i = 0; i < this.rules.tokensToWin; i++) {
+        const cx = left + i * (ring * 2 + gap) + ring;
+        g.lineStyle(Math.max(0.5, 3 / scale), ink, 1).strokeCircle(cx, y + ring, ring);
+        if (i < won) g.fillStyle(0xf2b630, 1).fillCircle(cx, y + ring, ring - 1).lineStyle(Math.max(0.5, 2 / scale), 0x9a5b13, 1).strokeCircle(cx, y + ring, ring - 1);
+      }
+    }
+  }
+
+  private draw(): void {
+    this.objects.forEach((o) => o.destroy());
+    this.objects.length = 0;
+    this.tokenImage = null;
+    this.staff?.view.destroy();
+    this.staff = null;
+    if (this.done) return;
+    const turn = this.turn() ?? this.questions.get(this.state.questions[this.state.turns.length - 1] ?? '');
+    // a press anywhere is the exchange's, the corner Back's aside: the scene under it takes none while it is open
+    overlayCatcher(this.scene, (o) => this.add(o), this.place.area, this.door, () => this.press());
+    if (!turn) return;
+    this.staff = this.makeStaff(turn.staff);
+    const view = this.staff.view;
+    const inks = new Map<number, number>();
+    for (const i of turn.questionOnStaff) inks.set(i, VISITOR_INK);
+    for (const i of turn.answerOnStaff) inks.set(i, STUDENT_INK);
+    view.setInks(inks);
+    if (this.playingNow === 'visitor') {
+      view.setCursorInk({ box: VISITOR_BOX, arrow: VISITOR_INK });
+      // the answer's bars stay empty until the student's turn
+      view.setHidden(turn.answerOnStaff);
+    } else {
+      view.setCursorInk(null);
+      this.showAnswer();
+    }
+    this.drawTally();
+    if (this.fact !== null) {
+      // the count, on a chip just over the staff, at the answer's side (d312)
+      const chip = markChipBitmap(this.fact);
+      const at = this.cell(this.staff.area.x + this.staff.area.w * 0.7, this.staff.area.y);
+      this.add(new PixelImage(this.scene, at.x - Math.floor(chip.width / 2), at.y - chip.height - 3, chip).setName('exchangeFact'));
+    }
+    this.drawToken();
+  }
+}

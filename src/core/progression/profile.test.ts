@@ -10,7 +10,7 @@ import { parseProfile } from './migrate';
 import { DEFAULT_PLAY_SETTINGS } from '../judge/playSettings';
 import { DEFAULT_STAFF_SETTINGS } from '../layout/staffSettings';
 import { DEFAULT_PIECES_SETTINGS } from './pieceSwitch';
-import { PROFILE_SCHEMA_VERSION, deriveProgress, emptyProfile, profileSchema, recordAttempt, addTugRecord, type ProfileData } from './profile';
+import { PROFILE_SCHEMA_VERSION, deriveProgress, emptyProfile, profileSchema, recordAttempt, addTugRecord, addExchangeRecord, type ProfileData } from './profile';
 import { computePassXp, computeXp, type PieceHistory } from './xp';
 import modifiersJson from '../../../content/curriculum/modifiers.json';
 import { loadModifierTable } from './modifiers';
@@ -229,6 +229,15 @@ describe('addTugRecord', () => {
     expect(out.profile.tugs).toHaveLength(1);
     expect(out.after.totalXp).toBe(30);
     expect(out.events).toEqual([expect.objectContaining({ type: 'TugFinished', characterId: 'puuvaim', pieceId: 'little-steps', won: true, xp: 30, totalXp: 30, v: 1 })]);
+  });
+
+  it('ft_1_21.AC28 a finished exchange is kept and its XP counts, won or lost; a profile without exchanges still loads', () => {
+    const turn = { pair: 'p@0-1+2-3', wrong: 2, firstTry: 3, notes: 5, token: 'visitor' as const, cracked: true };
+    const out = addExchangeRecord(fresh(), { at: NOW.toISOString(), visitor: 'puuvaim', outcome: 'lost', turns: [turn], xp: 3 }, config);
+    expect(out.profile.exchanges).toHaveLength(1);
+    expect(out.after.totalXp).toBe(out.before.totalXp + 3);
+    expect(profileSchema.parse(out.profile).exchanges).toEqual(out.profile.exchanges);
+    expect(profileSchema.parse(fresh()).exchanges).toBeUndefined();
   });
 
   it('a lost tug pays what it paid, and nothing is ever taken away', () => {

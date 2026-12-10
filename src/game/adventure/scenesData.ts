@@ -5,6 +5,8 @@ import { characterDefSchema, phrasePieceCharacters, type CharacterDef } from '..
 import { conversationSchema, type Conversation } from '../../core/dialogue/conversation';
 import { parseTugRules, type TugRules } from '../../core/exchange/tug';
 import tugRulesJson from '../../../content/challenge/rules.json';
+import exchangeRulesJson from '../../../content/exchange/rules.json';
+import { exchangeRulesSchema, type ExchangeRules } from '../../core/exchange/answer';
 import itemsJson from '../../../content/items/items.json';
 import { parseItems, type ItemDef } from '../../core/item/item';
 import { parseWandererRules, type WandererRules } from '../../core/island/wanderer';
@@ -53,6 +55,8 @@ export const CONVERSATIONS: ReadonlyMap<string, Conversation> = new Map(Object.v
 
 /** The tug's numbers (ft_1_21.AC5, content/challenge/rules.json), validated once. */
 export const TUG_RULES: TugRules = parseTugRules(tugRulesJson);
+/** The exchange's numbers (ft_1_21.AC23, content/exchange/rules.json), validated once. */
+export const EXCHANGE_RULES: ExchangeRules = exchangeRulesSchema.parse(exchangeRulesJson);
 
 /** Every item of `content/items/items.json` by its id, validated once (ft_1_20 item model, ft_1_21.AC15). */
 export const ITEMS: ReadonlyMap<string, ItemDef> = parseItems(itemsJson);

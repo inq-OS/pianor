@@ -71,10 +71,12 @@ export class TalkView {
   }
 
   /** The index of the shown choice that leads to a node starting `outcome` (the self-playing demo); -1 when none does. */
-  choiceTo(outcome: 'tug' | 'teach'): number {
+  choiceTo(outcome: 'tug' | 'teach' | 'exchange'): number {
     const f = this.flow;
     if (!f || f.showing !== 'choices') return -1;
-    return f.step.choices.findIndex((c) => (this.conversation.nodes[c.next]?.effects ?? []).some((e) => outcome in e));
+    // a node with a condition may pass on to its `next` (the exchange to the tug), so both are looked at
+    const leads = (id: string) => [this.conversation.nodes[id], this.conversation.nodes[this.conversation.nodes[id]?.next ?? '']];
+    return f.step.choices.findIndex((c) => leads(c.next).some((node) => (node?.effects ?? []).some((e) => outcome in e)));
   }
 
   /** A press anywhere (a click, Space, Enter): the next page or the next node; while choosing, Enter picks the lit choice. */

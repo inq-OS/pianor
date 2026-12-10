@@ -155,6 +155,16 @@ export const tugRecordSchema = z.object({
   xp: count,
 });
 
+/** One finished exchange (ft_1_21.AC28, program-concepts section 5): the visitor, won or lost, its turns and the XP it paid. */
+export const exchangeRecordSchema = z.object({
+  at: z.string().min(1),
+  visitor: z.string().min(1),
+  outcome: z.enum(['won', 'lost']),
+  turns: z.array(z.object({ pair: z.string().min(1), wrong: count, firstTry: count, notes: count, token: z.enum(['student', 'visitor']), cracked: z.boolean() })),
+  xp: count,
+});
+export type ExchangeRecordData = z.infer<typeof exchangeRecordSchema>;
+
 /**
  * The player's preferences: the staff (version 2 on), how to play (version 4 on), which pieces are turned off (version 6 on),
  * whether the on-screen keyboard is shown (version 9 on),
@@ -214,6 +224,10 @@ export const profileSchema = z
     practice: practiceLogSchema,
     /** The pitch trainer by ear's points (version 17 on): whole points that only grow. Not XP; the level does not read them (ft_1_10 AC9). */
     earPoints: count,
+    /**
+     * The finished exchanges of question and answer (ft_1_21.AC28). Optional, no version bump (d069.3): absent reads as none.
+     */
+    exchanges: z.array(exchangeRecordSchema).optional(),
     /**
      * Learning each piece bar by bar (ft_1_32): where the player is in it, by piece id. Optional, no version bump (d069.3):
      * absent reads as no piece started.
@@ -334,6 +348,7 @@ export function deriveProgress(profile: ProfileData, config: ProgressionConfig):
       : { completions: 1, xp, level, bestStars: a.stars, bestAccuracy: grade, bestGrade: passStarsFor(grade), firstCompletedAt: a.at, lastPlayedAt: a.at };
   }
   for (const b of profile.tugs) totalXp += b.xp; // tugs add XP; they do not change a piece's stars or completions
+  for (const e of profile.exchanges ?? []) totalXp += e.xp; // as do exchanges (ft_1_21.AC28)
   totalXp += profile.trainerXp; // the note-name trainer's right names (ft_0_17.AC3)
   return { totalXp, level: levelForXp(totalXp, config.levels), pieces };
 }
@@ -542,6 +557,14 @@ export function recordAttempt(
 function levelEvents(before: ProgressSummary, after: ProgressSummary): ProgressEvent[] {
   if (after.level.level <= before.level.level) return [];
   return [{ type: 'LevelUp', v: EVENT_VERSION, from: before.level.level, to: after.level.level }];
+}
+
+/** Add a finished exchange (ft_1_21.AC28): its XP counts towards levels; earlier records are never changed. Level-ups are reported. */
+export function addExchangeRecord(profile: ProfileData, record: ExchangeRecordData, config: ProgressionConfig): { profile: ProfileData; before: ProgressSummary; after: ProgressSummary; events: ProgressEvent[] } {
+  const before = deriveProgress(profile, config);
+  const next: ProfileData = { ...profile, exchanges: [...(profile.exchanges ?? []), record] };
+  const after = deriveProgress(next, config);
+  return { profile: next, before, after, events: levelEvents(before, after) };
 }
 
 export type TugInput = Omit<TugRecord, 'n' | 'at'>;

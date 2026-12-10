@@ -35,7 +35,7 @@ import { lineSpot, TALK } from '../../core/layout/talk';
 import { readingMs } from '../../core/scene/scriptRunner';
 import { scriptInk, spokenLine, spokenPages, talkColour } from '../ui/pixel/talkArt';
 import type { ScriptView } from '../../core/scene/scriptRunner';
-import { ACTORS, CHARACTERS, CONVERSATIONS, ITEMS, SCRIPTS, TUG_RULES, WANDERER_RULES } from './scenesData';
+import { ACTORS, CHARACTERS, CONVERSATIONS, EXCHANGE_RULES, ITEMS, SCRIPTS, TUG_RULES, WANDERER_RULES } from './scenesData';
 import type { Curriculum } from '../../core/curriculum/curriculum';
 import { castCharacter, castSettingOf, castTeachPiece, teachablePieces, tugRulesFor, withCastDefaults } from '../../core/island/cast';
 import { castToday, wandererPlay, type CastToday } from '../../core/island/castToday';
@@ -52,6 +52,12 @@ import { TalkView } from './talkView';
 import { TugView } from './tugView';
 import { backpackOf, keptEntries } from './backpack';
 import { TeachView } from './teachView';
+import { ExchangeView, type ExchangeQuestion, type ExchangeStaff } from './exchangeView';
+import { exchangeRecord, exchangeXp, type ExchangeState } from '../../core/exchange/answer';
+import { exchangeAfter, turnCharts } from '../../core/exchange/exchangePlay';
+import { pairBook } from '../../core/exchange/pairBook';
+import { pickQuestions, weekPiece } from '../../core/exchange/picker';
+import { pairsForPlay } from '../../core/phrases';
 import { learnedTaught, teachAfter, teachLevelOf } from '../../core/exchange/teach';
 import { pieceLearned } from '../../core/learn/route';
 import { StaffView } from '../ui/staff/StaffView';
@@ -115,6 +121,8 @@ export class AdventureScene extends PixelScene {
   private tug: TugView | null = null;
   /** A character teaching its phrase over the scene (ft_1_22.AC3), opened from a conversation; it shares the talk's layer. */
   private teach: TeachView | null = null;
+  /** The exchange of question and answer over the scene (ft_1_21.AC26), opened from a conversation; it shares the talk's layer. */
+  private exchange: ExchangeView | null = null;
   private talkLayer: Phaser.GameObjects.Container | null = null;
   private world: WorldState | null = null;
   /** False when the world could not be read: then nothing is written over it this visit. */
@@ -162,6 +170,7 @@ export class AdventureScene extends PixelScene {
     if (this.talk) return this.talk.leave();
     if (this.tug) return this.tug.leave();
     if (this.teach) return this.teach.leave();
+    if (this.exchange) return this.exchange.leave();
     // Esc while a wanderer asks is Not now, as a press beside its board
     if (this.wandererLine?.ask) return this.closeWanderer();
     // Esc skips a script that may be skipped; once it is done, Back leaves as always
@@ -200,6 +209,7 @@ export class AdventureScene extends PixelScene {
     this.talk = null;
     this.tug = null;
     this.teach = null;
+    this.exchange = null;
     this.world = null;
     this.worldSaves = true;
     this.opening = false;
@@ -219,13 +229,13 @@ export class AdventureScene extends PixelScene {
     void this.worldRead.then(() => this.askOnShoulder(visit));
     // while a conversation is open its keys are its own, ahead of the screen's keyboard navigation
     this.onWindowKey((e) => {
-      if (!(this.talk?.key(e) ?? this.tug?.key(e) ?? this.teach?.key(e))) return;
+      if (!(this.talk?.key(e) ?? this.tug?.key(e) ?? this.teach?.key(e) ?? this.exchange?.key(e))) return;
       e.preventDefault();
       e.stopImmediatePropagation();
     });
     if (this.visiting) watchVisit(this, this.sceneData.id);
     // a tug still playing when the scene closes is silenced and not kept
-    this.events.once('shutdown', () => { this.tug?.stop(); this.tug = null; this.teach?.stop(); this.teach = null; });
+    this.events.once('shutdown', () => { this.tug?.stop(); this.tug = null; this.teach?.stop(); this.teach = null; this.exchange?.stop(); this.exchange = null; });
     this.scripted = null;
     if (this.scriptId !== null) {
       const script = SCRIPTS.get(this.scriptId);
@@ -259,7 +269,7 @@ export class AdventureScene extends PixelScene {
     if (this.visiting || flags.autoplay) return;
     const due = await profiles.dueCards().catch(() => []);
     if (visit !== this.talkVisit || !this.sys.isActive()) return;
-    const busy = this.talk !== null || this.tug !== null || this.teach !== null || this.opening || this.wandererLine !== null || (this.scripted !== null && !this.scripted.done)
+    const busy = this.talk !== null || this.tug !== null || this.teach !== null || this.exchange !== null || this.opening || this.wandererLine !== null || (this.scripted !== null && !this.scripted.done)
       // nor while the view pans, or once an exit was pressed and the scene is on its way out
       || this.panning || isLeaving(this);
     const player = profiles.profile.id;
@@ -292,6 +302,7 @@ export class AdventureScene extends PixelScene {
     this.talk?.clear();
     this.tug?.clear();
     this.teach?.clear();
+    this.exchange?.clear();
     this.talkLayer?.destroy();
     this.talkLayer = null;
   }
@@ -349,11 +360,12 @@ export class AdventureScene extends PixelScene {
     if (!this.scripted) this.standing(origin, at);
     // the look line is said over the figures standing in front of the spot
     if (!this.scripted) this.lookLine(origin, at);
-    if (this.talk || this.tug || this.teach) {
+    if (this.talk || this.tug || this.teach || this.exchange || this.exchange) {
       this.talkLayer = this.overlayLayer();
       this.talk?.redrawIn(this.talkLayer);
       this.tug?.redrawIn(this.talkLayer);
       this.teach?.redrawIn(this.talkLayer);
+      this.exchange?.redrawIn(this.talkLayer);
     }
     // a script is watched where it plays: the view does not dive away from it
     if (dive && !this.scripted) this.hotspot(at, dive.diveAt, t('scene.dive'), () => this.pan(true));
@@ -475,7 +487,7 @@ export class AdventureScene extends PixelScene {
     const dive = this.life.dive;
     const picture = this.look ? this.life.pictures.ready(this.look.phase) : null;
     // a conversation, a tug or a teaching open over the scene holds the view where it is
-    if (!dive || !picture || this.panning || this.talk || this.tug || this.teach || this.scripted) return;
+    if (!dive || !picture || this.panning || this.talk || this.tug || this.teach || this.exchange || this.scripted) return;
     const arrive = (): void => {
       this.panning = false;
       this.deep = down;
@@ -550,7 +562,7 @@ export class AdventureScene extends PixelScene {
   /** Look at hotspot `id` (ft_1_24.AC4): its line shows for its reading time; a second look ends the first. */
   lookAt(id: string): boolean {
     const spot = this.sceneData.hotspots.find((h) => h.id === id);
-    if (!spot || this.talk || this.tug || this.teach || this.scripted) return false;
+    if (!spot || this.talk || this.tug || this.teach || this.exchange || this.scripted) return false;
     this.lookTimer?.remove();
     this.looking = this.looking === id ? null : id;
     // the line runs out without drawing the scene again, so an open backpack or bubble stays open
@@ -567,7 +579,7 @@ export class AdventureScene extends PixelScene {
   /** Leave by exit `id` (ft_1_24.AC1): to its scene, or `map` and `room`, the two places every scene leads to. */
   leaveBy(id: string): boolean {
     const exit = this.sceneData.exits.find((e) => e.id === id);
-    if (!exit || this.talk || this.tug || this.teach || this.scripted) return false;
+    if (!exit || this.talk || this.tug || this.teach || this.exchange || this.scripted) return false;
     if (exit.to === 'map') startScene(this, 'keriMap');
     else if (exit.to === 'room') startScene(this, 'profile');
     else if (isAdventureScene(exit.to)) startScene(this, exit.to);
@@ -769,7 +781,7 @@ export class AdventureScene extends PixelScene {
   async openTalk(def: CharacterDef, head: { x: number; y: number }): Promise<boolean> {
     // one talk at a time: a second press while the world is read opens nothing; nor does one while the view pans or is
     // down in the second view, where the talk's layer is not drawn
-    if (this.talk || this.tug || this.teach || this.opening || this.panning || this.deep) return false;
+    if (this.talk || this.tug || this.teach || this.exchange || this.opening || this.panning || this.deep) return false;
     const conversation = CONVERSATIONS.get(def.conversation);
     if (!conversation) return false;
     const { profiles } = contextOf(this);
@@ -786,9 +798,9 @@ export class AdventureScene extends PixelScene {
     if (visit !== this.talkVisit) return false;
     this.opening = false;
     // the scene may have closed, another talk opened or the view begun to pan while the world was read
-    if (!this.sys.isActive() || this.talk || this.tug || this.teach || !this.world || this.panning || this.deep) return false;
+    if (!this.sys.isActive() || this.talk || this.tug || this.teach || this.exchange || !this.world || this.panning || this.deep) return false;
     const before = this.world;
-    const facts = { ...talkFactsOf(meetCharacter(before, def.id, this.todayString()), false), teachable: this.teachable(def) };
+    const facts = { ...talkFactsOf(meetCharacter(before, def.id, this.todayString()), false), teachable: this.teachable(def), exchange: this.exchangeQuestions(def.id) !== null };
     const save = () => { if (this.world && this.worldSaves) void this.watchSave(`world:${id}`, profiles.saveWorld(id, this.world)); };
     this.talkLayer ??= this.overlayLayer();
     this.talk = TalkView.open(this, this.talkLayer, conversation, def, facts, { area: { w: this.px.width, h: this.mainRows }, head }, {
@@ -808,6 +820,7 @@ export class AdventureScene extends PixelScene {
         this.talk = null;
         if (outcome && 'tug' in outcome && this.openTug(def, head, outcome)) return;
         if (outcome && 'teach' in outcome && this.openTeach(def, head, outcome.teach)) return;
+        if (outcome && 'exchange' in outcome && this.openExchange(def, head)) return;
         this.talkLayer?.destroy();
         this.talkLayer = null;
       },
@@ -1013,7 +1026,7 @@ export class AdventureScene extends PixelScene {
    */
   pressWanderer(id: string): boolean {
     const ask = this.today?.wanderers[id];
-    if (!ask || !this.world || this.talk || this.tug || this.teach || this.scripted) return false;
+    if (!ask || !this.world || this.talk || this.tug || this.teach || this.exchange || this.scripted) return false;
     const { pieces } = contextOf(this);
     if (this.wandererLine?.ask) return false;
     if (keptToday(this.world, id, this.todayString())) this.sayWanderer(id, t('wanderer.thanks'), false);
@@ -1054,7 +1067,7 @@ export class AdventureScene extends PixelScene {
 
   /** A press on the helper: its ask opens (ft_1_55.AC6); a press while it is open does nothing. */
   pressHelper(): boolean {
-    if (!this.today?.helper || this.today.helper.scene !== this.sceneData.id || this.talk || this.tug || this.teach || this.scripted || this.helperAsking) return false;
+    if (!this.today?.helper || this.today.helper.scene !== this.sceneData.id || this.talk || this.tug || this.teach || this.exchange || this.scripted || this.helperAsking) return false;
     this.helperAsking = true;
     this.wandererAskedAt = this.time.now;
     this.redraw();
@@ -1244,6 +1257,104 @@ export class AdventureScene extends PixelScene {
     }
   }
 
+  /**
+   * The questions an exchange with `visitor` asks today (ft_1_21.AC24): the sure pairs in the student's book (their learned
+   * pieces' pairs, ft_1_22.AC11, and their taught ones'), drawn by the seeded picker; null while there are too few.
+   */
+  private exchangeQuestions(visitor: string): { questions: ExchangeQuestion[]; piece: string; heardOn: Map<string, string> } | null {
+    const context = contextOf(this);
+    const { profiles } = context;
+    const learning = profiles.profile.learning ?? {};
+    const learnedOn: Record<string, string> = {};
+    for (const [piece, kept] of Object.entries(learning)) if (kept.learnedAt) learnedOn[piece] = dayString(new Date(kept.learnedAt));
+    const world = this.world ?? { flags: [], items: [], met: {}, teacherVisits: [] };
+    const pieceIds = new Set([...Object.keys(learnedOn), ...Object.values(world.met).flatMap((m) => m.taught), ...Object.keys(world.pairs ?? {}).map((id) => id.split('@')[0]!)]);
+    const pairs = [...pieceIds].flatMap((id) => {
+      const chart = context.pieces.find(id)?.chart;
+      return chart ? pairsForPlay(chart, id).map((pair) => ({ pair, chart })) : [];
+    });
+    const book = pairBook({ pairs: pairs.map((p) => p.pair), learnedOn, world });
+    const askable = pairs.filter((p) => book.some((b) => b.pair === p.pair.id));
+    // the week's piece (program-concepts section 8, choice 3): the last learned or practised. TODO(R2) in ft_1_21: the assigned piece due soonest
+    const lastPlayed = Object.entries(learning).filter(([, k]) => k.lastDay).sort(([, a], [, b]) => (a.lastDay ?? '').localeCompare(b.lastDay ?? '')).at(-1)?.[0];
+    const week = weekPiece({ due: {}, today: this.todayString(), ...(lastPlayed ? { lastPlayed } : {}) });
+    const order = pickQuestions({ askable: askable.map((p) => p.pair), ...(week ? { weekPiece: week } : {}), rules: EXCHANGE_RULES, seed: `${profiles.profile.id}|${visitor}|${this.todayString()}` });
+    if (!order) return null;
+    const byId = new Map(askable.map((p) => [p.pair.id, p]));
+    const questions = order.map((id) => ({ pair: id, turn: turnCharts(byId.get(id)!.chart, byId.get(id)!.pair) }));
+    return { questions, piece: byId.get(order[0]!)!.pair.piece, heardOn: new Map(book.map((b) => [b.pair, b.heardOn])) };
+  }
+
+  /**
+   * The conversation's `exchange` outcome (ft_1_21.AC26): the exchange of question and answer over the scene, on the staff;
+   * its result kept in the world (pairs heard and mine, the rung of the visitor's ladder) and the profile (record, XP). False
+   * when there are too few pairs to ask.
+   */
+  private openExchange(def: CharacterDef, head: { x: number; y: number }): boolean {
+    const context = contextOf(this);
+    const asked = this.exchangeQuestions(def.id);
+    if (!asked || !this.talkLayer) return false;
+    const player = context.profiles.profile.id;
+    context.placeSounds?.setPlaying(true);
+    this.exchange = ExchangeView.open(this, this.talkLayer, {
+      visitor: def.id,
+      seed: `${player}|${def.id}|${this.todayString()}`,
+      questions: asked.questions,
+      rules: EXCHANGE_RULES,
+      place: { area: { w: this.px.width, h: this.mainRows }, head },
+      devices: { piano: context.audio.piano, clock: context.audio.clock, keyboard: context.keyboard, naming: context.profiles.noteNaming },
+      staff: (c) => this.exchangeStaff(c),
+      ...(this.cornerDoor ? { door: this.cornerDoor } : {}),
+    }, {
+      playing: (on) => this.figures.get(def.id)?.(on ? 'talk' : 'idle'),
+      ended: (state) => {
+        this.exchange = null;
+        context.placeSounds?.setPlaying(false);
+        this.talkLayer?.destroy();
+        this.talkLayer = null;
+        void this.keepExchange(def, state, asked, player);
+      },
+    });
+    return true;
+  }
+
+  /** The exchange's staff: the teaching's, with its layout and the screen rectangle it lies in. */
+  private exchangeStaff(chart: Chart): ExchangeStaff {
+    const { profiles } = contextOf(this);
+    const rows = Math.floor(this.mainRows / 2);
+    const height = Math.max(1, Math.round((this.mainRows - rows) * this.px.scale));
+    const options = { viewport: { width: this.scale.width, height }, ...staffSpaceLimits(this.scale.zoom), staffGap: profiles.staffGap, noteNaming: profiles.noteNaming };
+    const layout = layoutForSettings(chart, options, profiles.staffSettings);
+    const origin = { x: 0, y: this.mainTop + rows * this.px.scale };
+    return { view: new StaffView(this, layout, undefined, { noteNames: false, fingers: false }, origin), layout, area: { x: origin.x, y: origin.y, w: this.scale.width, h: height } };
+  }
+
+  /** A finished or left exchange is kept (ft_1_21.AC28): its pairs in the world, a won rung, the record and XP in the profile. */
+  private async keepExchange(def: CharacterDef, state: ExchangeState, asked: { piece: string; heardOn: Map<string, string> }, player: string): Promise<void> {
+    const { profiles } = contextOf(this);
+    if (profiles.profile.id !== player || state.turns.length === 0) return;
+    const at = new Date().toISOString();
+    const record = exchangeRecord(state, at);
+    if (record) await profiles.completeExchange({ ...record, turns: [...record.turns] });
+    // a left exchange keeps its XP as a lesson's notes do (AX-1)
+    else await profiles.addTrainerXp(exchangeXp(state));
+    if (!this.world || !this.worldSaves) return;
+    const before = this.world.items.length;
+    this.world = exchangeAfter(this.world, { character: def.id, state, piece: asked.piece, item: prizeFor(def, 1), at, day: this.todayString(), heardOn: (pair) => asked.heardOn.get(pair) });
+    if (this.world.items.length !== before && this.sys.isActive()) this.redraw();
+    await this.watchSave(`world:${player}`, profiles.saveWorld(player, this.world));
+  }
+
+  /** The exchange open now, for the tests and the self-playing demo. */
+  get exchangeState(): ExchangeView['view'] | null {
+    return this.exchange?.view ?? null;
+  }
+
+  /** The answer the student plays now in the exchange, for the self-playing demo; null in the visitor's turn. */
+  get exchangePhrase(): Chart | null {
+    return this.exchange?.studentPhrase ?? null;
+  }
+
   /** The teaching open now, for the tests and the self-playing demo. */
   get teachState(): TeachView['view'] | null {
     return this.teach?.view ?? null;
@@ -1263,6 +1374,7 @@ export class AdventureScene extends PixelScene {
   endTugPhrase(): void {
     this.tug?.endPhrase();
     this.teach?.endPhrase();
+    this.exchange?.endPhrase();
   }
 
   /** The conversation open now, for the tests and the self-playing demo. */
@@ -1274,11 +1386,12 @@ export class AdventureScene extends PixelScene {
   pressTalk(): void {
     if (this.talk) this.talk.press();
     else if (this.tug) this.tug.press();
+    else if (this.exchange) this.exchange.press();
     else this.teach?.press();
   }
 
   /** The self-playing demo: picks the choice that leads to the tug (or to the teaching); false when none is shown. */
-  chooseTug(outcome: 'tug' | 'teach' = 'tug'): boolean {
+  chooseTug(outcome: 'tug' | 'teach' | 'exchange' = 'tug'): boolean {
     const index = this.talk?.choiceTo(outcome) ?? -1;
     if (index < 0) return false;
     this.talk!.choose(index);

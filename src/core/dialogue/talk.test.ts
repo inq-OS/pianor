@@ -256,6 +256,16 @@ describe('Puuvaim\'s conversation: learn before show (ft_1_22.AC3, d135)', async
     expect(first.facts.flags).toContain('puuvaim-taught-said');
     expect(menuOf(first.facts)!.choices.map((c) => c.text)).toEqual(['talk.puuvaim.askTeach', 'talk.puuvaim.askTug', 'talk.puuvaim.askLater']);
   });
+
+  it('ft_1_21.AC26 with enough pairs to be asked, taking turns is the exchange in place of the tug; with too few it is still the tug', () => {
+    const ready = { ...facts, flags: ['met-puuvaim', 'known-puuvaim', 'puuvaim-taught-said'], taught: ['both-hands'], exchange: true };
+    const menu = menuOf(ready)!;
+    expect(menu.choices.map((c) => c.text)).toEqual(['talk.puuvaim.askTeach', 'talk.puuvaim.askTug', 'talk.puuvaim.askLater']);
+    expect(continueTalk(puuvaim, menu, 1)).toMatchObject({ node: 'exchange', end: true, outcome: { exchange: true } });
+    expect(menuOf({ ...ready, taught: [] })!.choices.map((c) => c.text)).toContain('talk.puuvaim.askTug');
+    const few = menuOf({ ...ready, exchange: false })!;
+    expect(continueTalk(puuvaim, few, 1)).toMatchObject({ node: 'tug', outcome: { tug: 1 } });
+  });
 });
 
 describe('a choice that leads to teaching a piece not in the game', () => {
