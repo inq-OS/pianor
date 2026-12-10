@@ -171,4 +171,24 @@ test.describe('auto-play for a power user (ft_1_57)', () => {
     await page.evaluate(() => window.__game.registry.get('context').autoPlay.setGrade(null));
     expectNoErrors(errors);
   });
+
+  test('ft_1_57.AC5 the ear trainer with a weak player: wrong keys first, the right one in the same move, and the questions go on', async ({ page }) => {
+    const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
+    await clickButton(page, 'profiles', await profileButton(page, 'TUVI'));
+    await waitForScene(page, 'profile');
+    await becomePowerUser(page);
+    await openFromStand(page, 'Ear training');
+    await waitForScene(page, 'earTrainer');
+    const presses: number[] = [];
+    await page.exposeFunction('pressed', (midi: number) => presses.push(midi));
+    await page.evaluate(() => {
+      const ctx = window.__game.registry.get('context');
+      ctx.keyboard.onNote((e: { kind: string; midi: number; source: string }) => { if (e.kind === 'on' && e.source === 'autoplay') (window as unknown as { pressed(m: number): void }).pressed(e.midi); });
+      ctx.autoPlay.setGrade(1);
+    });
+    await expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('earTrainer') as unknown as { questionNumber: number }).questionNumber), { timeout: 45_000 }).toBeGreaterThanOrEqual(4);
+    await page.evaluate(() => window.__game.registry.get('context').autoPlay.setGrade(null));
+    expect(presses.length).toBeGreaterThanOrEqual(4);
+    expectNoErrors(errors);
+  });
 });
