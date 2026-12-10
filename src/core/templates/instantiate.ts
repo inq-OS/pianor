@@ -132,6 +132,13 @@ const slug = (text: string) => text.toLowerCase().replace(/[^a-z0-9]+/g, '-').re
 export const MADE_KEYS: readonly number[] = [0, 1, -1, 2, -2];
 const KEY_WEIGHT_C = 3;
 const KEY_NAMES: Readonly<Record<number, string>> = { 0: 'C', 1: 'G', '-1': 'F', 2: 'D', '-2': 'Bb' };
+const MINOR_NAMES: Readonly<Record<number, string>> = { 0: 'A', 1: 'E', '-1': 'D', 2: 'B', '-2': 'G' };
+/**
+ * AX-3 provisional (TODO(R2) in core_21, rule 18): the natural minor key on the same signature is drawn as often as a
+ * major key other than C, where its home note and five notes are readable.
+ */
+const KEY_WEIGHT_MINOR = 1;
+const keyName = (a: { fifths: number; minor: boolean }) => (a.minor ? `${MINOR_NAMES[a.fifths]}m` : KEY_NAMES[a.fifths]!);
 const SHARPS = 'FCGDAEB';
 const FLATS = 'BEADGCF';
 /** The alteration a major key's signature gives a letter: 1 sharp, -1 flat, 0 none. */
@@ -151,6 +158,8 @@ interface Allowed {
   hand: 'RH' | 'LH';
   /** The key, by its fifths. */
   fifths: number;
+  /** The natural minor on that signature (home note a sixth above the major's). */
+  minor: boolean;
   /** Readable notes on the hand's staff in this key, as diatonic indices (octave * 7 + letter). */
   notes: number[];
   steps: Set<number>;
@@ -171,7 +180,7 @@ function levelOf(ladders: readonly Ladder[], id: string): Ladder {
 }
 
 /** What the levels allow in a key, read from the ladders up to each level. */
-function allowedAt(ladders: readonly Ladder[], levels: Readonly<Record<string, number>>, hand: 'RH' | 'LH', fifths = 0): Allowed {
+function allowedAt(ladders: readonly Ladder[], levels: Readonly<Record<string, number>>, hand: 'RH' | 'LH', fifths = 0, minor = false): Allowed {
   const clef = hand === 'LH' ? 'bass' : 'treble';
   const readable = new Set<string>();
   for (const at of levelOf(ladders, 'reading').levels) {
@@ -194,9 +203,9 @@ function allowedAt(ladders: readonly Ladder[], levels: Readonly<Record<string, n
       }
     }
   }
-  const tonic = tonicLetter(fifths);
+  const tonic = (tonicLetter(fifths) + (minor ? 5 : 0)) % 7;
   return {
-    hand, fifths, notes, steps, lengths, rests, marks,
+    hand, fifths, minor, notes, steps, lengths, rests, marks,
     degree: (d) => (((d - tonic) % 7) + 7) % 7 + 1,
     altered: (d) => alterIn(letterOf(d), fifths) !== 0,
   };
@@ -204,8 +213,8 @@ function allowedAt(ladders: readonly Ladder[], levels: Readonly<Record<string, n
 
 /** The keys a pair may be made in at these levels: C, and each other whose altered notes are partly readable and holds a scale's home note. */
 function keysAt(ladders: readonly Ladder[], levels: Readonly<Record<string, number>>, hand: 'RH' | 'LH', fresh: NewThing): Allowed[] {
-  const keys = MADE_KEYS.map((k) => allowedAt(ladders, levels, hand, k)).filter(
-    (a) => a.fifths === 0 || (a.notes.some((d) => a.altered(d)) && a.notes.some((d) => a.degree(d) === 1) && a.notes.length >= 5),
+  const keys = MADE_KEYS.flatMap((k) => [allowedAt(ladders, levels, hand, k), allowedAt(ladders, levels, hand, k, true)]).filter(
+    (a) => (a.fifths === 0 && !a.minor) || ((a.fifths === 0 || a.notes.some((d) => a.altered(d))) && a.notes.some((d) => a.degree(d) === 1) && a.notes.length >= 5),
   );
   // a new note of the reading ladder is shown in a key that spells it
   return fresh.notes.size === 0 ? keys : keys.filter((a) => a.notes.some((d) => fresh.notes.has(spellIn(d, a.fifths))));
@@ -425,7 +434,7 @@ export interface HeldTexture {
   readonly lengths: readonly number[];
 }
 
-function abcOf(bars: readonly PlacedBar[], meter: { num: number; den: number }, hand: 'RH' | 'LH', id: string, fifths: number, held: HeldTexture | null): string {
+function abcOf(bars: readonly PlacedBar[], meter: { num: number; den: number }, hand: 'RH' | 'LH', id: string, key: { fifths: number; minor: boolean }, held: HeldTexture | null): string {
   const pitch = (p: number) => abcPitch(letterOf(p) as Step, octaveOf(p));
   const body = bars
     .map((b) =>
@@ -438,7 +447,7 @@ function abcOf(bars: readonly PlacedBar[], meter: { num: number; den: number }, 
         .join(' '),
     )
     .join(' | ');
-  const head = `X:1\nT:${id}\nM:${meter.num}/${meter.den}\nL:1/16\nQ:1/4=${MADE_BPM}\nK:${KEY_NAMES[fifths]}\n`;
+  const head = `X:1\nT:${id}\nM:${meter.num}/${meter.den}\nL:1/16\nQ:1/4=${MADE_BPM}\nK:${keyName(key)}\n`;
   if (held) {
     const left = bars.map((_, b) => held.lengths.map((t) => pitch(held.notes[b]!) + VALUE_ABC(t)).join(' ')).join(' | ');
     return `${head}V:RH clef=treble\nV:LH clef=bass\nV:RH\n${body} |]\nV:LH\n${left} |]\n`;
@@ -473,7 +482,7 @@ const OVER_FIFTH = new Set([2, 5, 7]);
 
 /** The held texture for a drawn pair, or null where the left hand cannot hold the home note. */
 function heldTextureOf(random: Random, ladders: readonly Ladder[], levels: Readonly<Record<string, number>>, allowed: Allowed, drawn: Draw): HeldTexture | null {
-  const home = heldNote(ladders, levels, allowed.fifths);
+  const home = heldNote(ladders, levels, allowed);
   const lengths = fillBar((1920 * drawn.meter.num) / drawn.meter.den, allowed);
   if (home === null || !lengths) return null;
   const notes = drawn.bars.map(() => home);
@@ -488,14 +497,14 @@ function heldTextureOf(random: Random, ladders: readonly Ladder[], levels: Reado
 
 /** The fifth of the key nearest the held home note on the bass staff, reached by an allowed step; null where none is. */
 function fifthUnder(ladders: readonly Ladder[], levels: Readonly<Record<string, number>>, allowed: Allowed, home: number): number | null {
-  const left = allowedAt(ladders, levels, 'LH', allowed.fifths);
+  const left = allowedAt(ladders, levels, 'LH', allowed.fifths, allowed.minor);
   const fifths = left.notes.filter((d) => left.degree(d) === 5 && allowed.steps.has(Math.abs(d - home)));
   return fifths.sort((a, b) => Math.abs(a - home) - Math.abs(b - home))[0] ?? null;
 }
 
 /** The held home note for the left hand in this key, or null where the bass staff holds none readable. */
-function heldNote(ladders: readonly Ladder[], levels: Readonly<Record<string, number>>, fifths: number): number | null {
-  const left = allowedAt(ladders, levels, 'LH', fifths);
+function heldNote(ladders: readonly Ladder[], levels: Readonly<Record<string, number>>, key: { fifths: number; minor: boolean }): number | null {
+  const left = allowedAt(ladders, levels, 'LH', key.fifths, key.minor);
   const homes = left.notes.filter((d) => left.degree(d) === 1);
   return homes.filter((d) => d <= HELD_TOP).at(-1) ?? homes[0] ?? null;
 }
@@ -550,6 +559,11 @@ const SHOW_WEIGHT = 12;
  */
 export const FREE_QUESTION_CADENCE = 'cad-q-free';
 
+/** Whether a bar ends on the home note, or on no note at all. */
+const endsHome = (bar: PlacedBar, allowed: Allowed) => {
+  const end = lastNoteOf(bar);
+  return end === null || allowed.degree(end) === 1;
+};
 const lastNoteOf = (bar: PlacedBar): number | null => [...bar.pitches].reverse().find((p) => p !== null) ?? null;
 /** Whether a bar's first note can follow `prev` by an allowed step. */
 function followsOn(bar: PlacedBar, prev: number | null, allowed: Allowed): boolean {
@@ -611,7 +625,7 @@ function draw(random: Random, repo: MakingRepository, allowed: Allowed, fresh: N
         const cell = pick(closing, phrase === 0 && b === showAt);
         if (!cell) return 'no rhythm cell for this place';
         placed = placeBar(random, repo, allowed, cell, prev, target, fresh);
-        if (placed && closing && phrase === 0 && !question && allowed.degree(lastNoteOf(placed) ?? tonicLetter(allowed.fifths)) === 1) placed = null;
+        if (placed && closing && phrase === 0 && !question && endsHome(placed, allowed)) placed = null;
       }
       if (!placed) return closing ? 'no figure reaches the cadence' : 'no figure fits the notes and steps';
       bars.push(placed);
@@ -712,7 +726,7 @@ export function poolFor(request: PoolRequest, context: PoolContext): PoolResult 
       refuse('no key spells the new note');
       break;
     }
-    const allowed = random.weighted(keys.map((k) => [k, k.fifths === 0 ? KEY_WEIGHT_C : 1] as const));
+    const allowed = random.weighted(keys.map((k) => [k, k.minor ? KEY_WEIGHT_MINOR : k.fifths === 0 ? KEY_WEIGHT_C : 1] as const));
     const drawn = draw(random, context.repo, allowed, fresh);
     if (typeof drawn === 'string') {
       refuse(drawn);
@@ -735,7 +749,7 @@ export function poolFor(request: PoolRequest, context: PoolContext): PoolResult 
       continue;
     }
     const id = `made-${request.ladder}-${request.level}-${slug(request.seed)}-${pairs.length + 1}`;
-    const abc = abcOf(drawn.bars, drawn.meter, hand, id, allowed.fifths, held);
+    const abc = abcOf(drawn.bars, drawn.meter, hand, id, allowed, held);
     const meta = JSON.stringify({
       id, title: id, level: tableLevel, status: 'draft', hands: held ? ['RH', 'LH'] : [hand],
       phrases: [{ name: 'question', bars: [1, drawn.form.bars] }, { name: 'answer', bars: [drawn.form.bars + 1, 2 * drawn.form.bars] }],
@@ -771,7 +785,7 @@ export function poolFor(request: PoolRequest, context: PoolContext): PoolResult 
         attempt,
         form: drawn.form.id,
         meter: `${drawn.meter.num}/${drawn.meter.den}`,
-        key: `${KEY_NAMES[allowed.fifths]} major`,
+        key: allowed.minor ? `${MINOR_NAMES[allowed.fifths]} minor` : `${KEY_NAMES[allowed.fifths]} major`,
         hand,
         levels,
         bars: drawn.bars.map((b) => ({ cell: b.cell.id, figures: b.figures })),

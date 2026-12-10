@@ -161,19 +161,33 @@ describe('made pairs (core_21.AC9 to AC12)', () => {
   }, 30_000);
 
   it('core_21.AC15 a pair is made in another major key only where a note it alters is readable, and then plays such a note; a new sharp or flat is shown in a key that spells it', () => {
-    for (const made of poolFor({ ladder: 'reading', level: 7, count: 6, seed: 'keys' }, context).pairs) expect(made.derivation.key).toBe('C major');
+    for (const made of poolFor({ ladder: 'reading', level: 7, count: 6, seed: 'keys' }, context).pairs) expect(['C major', 'A minor']).toContain(made.derivation.key);
     const flats = poolFor({ ladder: 'reading', level: 17, count: 4, seed: 'keys' }, context).pairs;
     expect(flats).toHaveLength(4);
     for (const made of flats) {
-      expect(['F major', 'Bb major']).toContain(made.derivation.key);
+      expect(['F major', 'Bb major', 'D minor', 'G minor']).toContain(made.derivation.key);
       expect(made.chart.keyMap[0]!.fifths).toBeLessThan(0);
       expect(made.chart.notes.some((n) => n.spelling.alter === -1)).toBe(true);
       expect(made.profile.demand.reading).toBe(17);
       expect(made.pair.answer.endsHome).toBe(true);
     }
     const company = poolFor({ ladder: 'values', level: 2, levels: { reading: 17 }, count: 12, seed: 'keys' }, context).pairs;
-    for (const made of company.filter((p) => p.derivation.key !== 'C major')) expect(made.chart.notes.some((n) => n.spelling.alter !== 0)).toBe(true);
+    for (const made of company.filter((p) => p.chart.keyMap[0]!.fifths !== 0)) expect(made.chart.notes.some((n) => n.spelling.alter !== 0)).toBe(true);
     expect(new Set(company.map((p) => p.derivation.key)).size).toBeGreaterThan(1);
+  }, 30_000);
+
+  it('core_21.AC21 a pair may be made in the natural minor on a readable signature: its answer ends on the minor home note', () => {
+    const pairs = poolFor({ ladder: 'values', level: 2, levels: { reading: 17 }, count: 16, seed: 'minor' }, context).pairs;
+    const minor = pairs.filter((p) => p.derivation.key.endsWith('minor'));
+    expect(minor.length).toBeGreaterThan(0);
+    expect(minor.length).toBeLessThan(pairs.length);
+    for (const made of minor) {
+      expect(made.chart.keyMap[0]!.mode).toBe('minor');
+      const last = made.chart.notes.filter((n) => n.track === made.chart.tracks[0]!.id).at(-1)!;
+      expect(last.spelling.step).toBe(made.derivation.key[0]);
+      expect(made.pair.answer.endsHome).toBe(true);
+    }
+    for (const made of poolFor({ ladder: 'reading', level: 3, count: 6, seed: 'minor' }, context).pairs) expect(made.derivation.key).toBe('C major'); // A not readable yet
   }, 30_000);
 
   it('core_21.AC20 where the company holds the leap, the left hand may move to the fifth under the question\'s last bar and back home', () => {
@@ -186,8 +200,9 @@ describe('made pairs (core_21.AC9 to AC12)', () => {
       const held = made.chart.notes.filter((n) => n.track === left.id);
       const lastQuestionBar = made.pair.answer.bars.from - 1;
       const under = new Set(held.filter((n) => n.bar === lastQuestionBar).map((n) => n.spelling.step));
-      expect([...under]).toEqual(['G']);
-      expect(new Set(held.filter((n) => n.bar !== lastQuestionBar).map((n) => n.spelling.step))).toEqual(new Set(['C']));
+      const [home, fifth] = made.derivation.key === 'A minor' ? ['A', 'E'] : ['C', 'G'];
+      expect([...under]).toEqual([fifth]);
+      expect(new Set(held.filter((n) => n.bar !== lastQuestionBar).map((n) => n.spelling.step))).toEqual(new Set([home]));
       expect(pairsForPlay(made.chart, made.id)).toEqual([made.pair]);
     }
   }, 30_000);
@@ -200,7 +215,7 @@ describe('made pairs (core_21.AC9 to AC12)', () => {
       const left = made.chart.tracks.find((t) => t.hand === 'LH')!;
       const held = made.chart.notes.filter((n) => n.track === left.id);
       expect(new Set(held.map((n) => n.midi)).size).toBe(1);
-      expect(held[0]!.spelling.step).toBe('C'); // reading 15 reads no sharp or flat yet, so the key is C
+      expect(held[0]!.spelling.step).toBe(made.derivation.key === 'A minor' ? 'A' : 'C'); // reading 15 reads no sharp or flat yet: C major or A minor
       expect(new Set(held.map((n) => n.bar)).size).toBe(made.chart.bars.length);
       expect(made.profile.demand.reading).toBe(15);
       expect(pairsForPlay(made.chart, made.id)).toEqual([made.pair]);
