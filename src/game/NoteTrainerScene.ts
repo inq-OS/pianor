@@ -17,7 +17,7 @@ import { RoundEvidence } from './trainerEvidence';
 import { SessionKeeper } from './trainerSessionKeeper';
 import { C } from './ui/pixel/palette';
 import { PixelScene, type ToolbarItem } from './ui/pixel/PixelScene';
-import { heartRow } from './ui/pixel/hearts';
+import { heartRow, heartRowWidth } from './ui/pixel/hearts';
 import { TOOL_ICONS } from './ui/pixel/toolArt';
 import { StaffView } from './ui/staff/StaffView';
 import { openOverlay, startScene } from './scenes';
@@ -27,6 +27,8 @@ import { watchKeyBash } from './practice/bashDoor';
 import { markTipFor } from './markTip';
 
 /** The one line under the hearts: the round's result once it is over, else a new player level. */
+/** About how wide the drill's count at the top centre is (art pixels): the auto-player's hand stands right of it. */
+const DRILL_MARK_WIDTH = 30;
 const LINE_Y = 26;
 /** The staff starts under the hearts and the words, in art pixels, and fills the rest of the main area. */
 const STAFF_TOP = 36;
@@ -60,6 +62,7 @@ export function drillStepIndex(midis: readonly number[]): number {
 export class NoteTrainerScene extends PixelScene {
   /** A screen of the application layer (d338): its words and icons sharp, Kiur, the frame and the prizes pixel. */
   protected override sharpText = true;
+  protected override autoPlayHere = true;
   protected override keyboardNavigation = false;
 
   private stepIndex = 0;
@@ -136,9 +139,11 @@ export class NoteTrainerScene extends PixelScene {
     if (this.round.drill) {
       this.shownHearts = null;
       this.markLine(width / 2, 8, [TOOL_ICONS.drill, String(this.round.drill.queue.length)], C.white);
+      this.topCentreTaken = DRILL_MARK_WIDTH;
     } else {
       this.shownHearts = { lit: this.round.lives, total };
       for (const heart of heartRow(this, width, this.round.lives, total)) this.root.add(heart);
+      this.topCentreTaken = heartRowWidth(total);
     }
 
     // one line under the hearts: the round's result once it is over (AC11), else a new level (AC12): the rank shield with

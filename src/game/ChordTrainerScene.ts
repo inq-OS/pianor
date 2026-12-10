@@ -13,7 +13,7 @@ import { RoundEvidence } from './trainerEvidence';
 import { SessionKeeper } from './trainerSessionKeeper';
 import { C, PALETTE } from './ui/pixel/palette';
 import { motionAllowed } from './motion';
-import { heartRow } from './ui/pixel/hearts';
+import { heartRow, heartRowWidth } from './ui/pixel/hearts';
 import { PixelScene, type ToolbarItem } from './ui/pixel/PixelScene';
 import type { SceneText } from './ui/pixel/SharpText';
 import { TOOL_ICONS } from './ui/pixel/toolArt';
@@ -24,6 +24,8 @@ import { noteTrainerLayout } from '../core/trainer/staffFrame';
 import { staffSpaceLimits } from '../core/layout/canvasSize';
 
 /** The chord's name: big, in the middle of the main area (art pixels: its top, and how many times the font size). */
+/** About how wide the drill's count at the top centre is (art pixels): the auto-player's hand stands right of it. */
+const DRILL_MARK_WIDTH = 30;
 const NAME_Y = 40;
 const NAME_ZOOM = 5;
 /** A pair's two names and the arrow between them are a size smaller, to fit side by side. */
@@ -63,6 +65,7 @@ export class ChordTrainerScene extends PixelScene {
   private stepIndex = 0;
   private round!: ChordRound;
   private roundCount = 0;
+  protected override autoPlayHere = true;
   /** The round's answers, kept as evidence when it ends or is left (core_14.AC2). */
   private evidence: RoundEvidence | null = null;
   /** The visit as a session: kept when the student leaves, summed up for the summary screen (ft_0_10 reward signals). */
@@ -96,6 +99,7 @@ export class ChordTrainerScene extends PixelScene {
     this.input.keyboard?.on('keydown-ESC', () => this.leave());
     this.keeper = new SessionKeeper(contextOf(this).profiles, 'chord');
     this.events.once('shutdown', () => {
+      contextOf(this).awaited?.(null);
       this.stopListening();
       this.evidence?.keep();
       void this.keepChords();
@@ -126,10 +130,17 @@ export class ChordTrainerScene extends PixelScene {
     const naming = contextOf(this).profiles.noteNaming;
     this.sky();
     const state = this.round.state();
+    // the chord awaited, for the power user's auto-player (ft_1_57.AC5)
+    contextOf(this).awaited?.(state.over ? null : { keys: this.round.awaitedKeys(), id: `${this.roundCount}:${state.solved}:${this.round.target().name}` });
     // a drill has no lives: the chords still to play stand where the hearts are (ft_1_51 rule 5)
     const left = this.round.drillLeft();
-    if (left === null) for (const heart of heartRow(this, width, state.lives, CHORD_LIVES)) this.root.add(heart);
-    else this.markLine(width / 2, 8, [TOOL_ICONS.drill, String(left)], C.white);
+    if (left === null) {
+      for (const heart of heartRow(this, width, state.lives, CHORD_LIVES)) this.root.add(heart);
+      this.topCentreTaken = heartRowWidth(CHORD_LIVES);
+    } else {
+      this.markLine(width / 2, 8, [TOOL_ICONS.drill, String(left)], C.white);
+      this.topCentreTaken = DRILL_MARK_WIDTH;
+    }
     this.notInShown = null;
     if (this.wrong === null && state.solved > 0) this.markLine(width / 2, WORDS_Y, [TOOL_ICONS.triad, String(state.solved)]);
     const pair = this.round.pair();

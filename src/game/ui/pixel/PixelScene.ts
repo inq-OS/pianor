@@ -148,6 +148,8 @@ const CELL_PAD = 4;
 const STATUS_UNLIT = 0.45;
 /** Where the auto-player's gold line starts and ends, from the screen's sides (art pixels, ft_1_57). */
 const AUTO_LINE_EDGE = 4;
+/** Art pixels between a screen's hearts and the auto-player's hand. */
+const AUTO_BESIDE = 6;
 
 /** The button that had the keyboard focus when a menu opened, by itself and by its label and place; null: none had it. */
 type FocusBefore = { button: PixelButton; label: string; rect: { x: number; y: number; width: number; height: number } } | null;
@@ -339,6 +341,8 @@ export abstract class PixelScene extends Phaser.Scene {
   protected pianoSign = false;
   /** A screen that waits for keys the auto-player may play (ft_1_57): a power user gets the hand at the top's centre. */
   protected autoPlayHere = false;
+  /** How wide (art pixels) the thing a screen draws at the top centre is, its hearts: the auto-player's hand stands right of it. Set in `draw`. */
+  protected topCentreTaken = 0;
   /** The auto-player's grade picker is open under its hand. */
   private autoPickerOpen = false;
   /** The player being set up on the open auto-player panel. */
@@ -1629,7 +1633,9 @@ export abstract class PixelScene extends Phaser.Scene {
     const autoPlay = contextOf(this).autoPlay;
     if (!this.autoPlayHere || !autoPlay || !fullAccess(this)) return;
     const playing = autoPlay.grade();
-    const r = { ...corner, x: Math.round(this.px.width / 2 - corner.w / 2) };
+    // the empty centre of the top; where a screen's hearts stand there, just right of them
+    const x = this.topCentreTaken > 0 ? Math.round(this.px.width / 2 + this.topCentreTaken / 2 + AUTO_BESIDE) : Math.round(this.px.width / 2 - corner.w / 2);
+    const r = { ...corner, x };
     const hand = this.buttonOn(layer, {
       ...rectCentre(r), label: t(playing ? 'autoplay.stop' : 'autoplay.button'), tooltip: t(playing ? 'autoplay.stopHint' : 'autoplay.button'), icon: ICONS.autoplay,
       iconOnly: true, onClick: () => {
@@ -2501,6 +2507,7 @@ export abstract class PixelScene extends Phaser.Scene {
     this.inkWriting = false;
     this.plainPage = false;
     this.loading = false;
+    this.topCentreTaken = 0;
     this.draw();
     this.inkWriting = false;
     // a screen whose strip actions are made in `draw` (the score screen's) has a strip of another height than was guessed:

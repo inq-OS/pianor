@@ -18,7 +18,7 @@ import { contextOf } from './context';
 import { RoundEvidence } from './trainerEvidence';
 import { SessionKeeper } from './trainerSessionKeeper';
 import { C } from './ui/pixel/palette';
-import { heartRow } from './ui/pixel/hearts';
+import { heartRow, heartRowWidth } from './ui/pixel/hearts';
 import { PixelScene, type ToolbarItem } from './ui/pixel/PixelScene';
 import { TOOL_ICONS } from './ui/pixel/toolArt';
 import { StaffView } from './ui/staff/StaffView';
@@ -75,6 +75,7 @@ export class ShapeTrainerScene extends PixelScene {
   /** The switcher's key of every bar, as fifths; empty for a shape. */
   private barKeys: number[] = [];
   private roundCount = 0;
+  protected override autoPlayHere = true;
   /** The round's answers, kept as evidence when it ends or is left (core_14.AC2). */
   private evidence: RoundEvidence | null = null;
   /** The visit as a session: kept when the student leaves, summed up for the summary screen (ft_0_10 reward signals). */
@@ -104,6 +105,7 @@ export class ShapeTrainerScene extends PixelScene {
     this.input.keyboard?.on('keydown-ESC', () => this.leave());
     this.keeper = new SessionKeeper(contextOf(this).profiles, 'shape');
     this.events.once('shutdown', () => {
+      contextOf(this).awaited?.(null);
       this.stopListening();
       this.evidence?.keep();
       this.settle();
@@ -137,7 +139,11 @@ export class ShapeTrainerScene extends PixelScene {
     this.sky();
     const state = this.round.state();
     for (const heart of heartRow(this, width, state.lives, SHAPE_LIVES)) this.root.add(heart);
+    this.topCentreTaken = heartRowWidth(SHAPE_LIVES);
     const play = this.round.play();
+    // the keys awaited, for the power user's auto-player (ft_1_57.AC5)
+    const chart = this.round.chart;
+    contextOf(this).awaited?.(state.outcome !== 'playing' || play.done ? null : { keys: play.awaiting.map((i) => chart.notes[i]!.midi), id: `${this.roundCount}:${play.stepIndex}` });
     // after the round, its result in one line: the notes played right of the round's, and the XP (won or lost)
     if (state.outcome !== 'playing') this.label(0, WORDS_Y, roundResultLine({ unit: 'notes', right: state.right, total: this.round.chart.notes.length, xp: state.xp }), C.white).centerAt(width / 2);
     else if (this.switcher) {

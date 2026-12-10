@@ -312,6 +312,16 @@ export class ChordRound {
     return this.current;
   }
 
+  /**
+   * One voicing of the current chord the round takes as right (ft_1_57.AC5, for the power user's auto-player): the staff
+   * note where the step shows one, else the root from middle C up, with the chord's other notes in the octave above it.
+   */
+  awaitedKeys(): number[] {
+    const low = this.note?.midi ?? STAFF_NOTE_LOW + this.current.pitchClasses[0]!;
+    const keys = this.current.pitchClasses.map((pc) => low + ((pc - low) % 12 + 12) % 12);
+    return [...new Set(keys)].sort((a, b) => a - b);
+  }
+
   state(): ChordRoundState {
     const over = this.drill === null ? this.lives === 0 : this.drill.queue.length === 0;
     return { lives: this.lives, xp: this.xp, solved: this.solved, over, transition: this.transition };
