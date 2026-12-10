@@ -62,6 +62,9 @@ const DOT: Record<ShoulderDot, { mark: string; colour: number }> = {
 export class KiurAsksScene extends PixelScene {
   /** A screen of the application layer (d338): marks and the staff sharp, Kiur pixel. */
   protected override sharpText = true;
+  protected override autoPlayHere = true;
+  /** Cards begun on this visit: the auto-player's step ids change with each (ft_1_57.AC5). */
+  private cardsBegun = 0;
   protected override keyboardNavigation = false;
 
   private run!: ShoulderRun;
@@ -135,6 +138,9 @@ export class KiurAsksScene extends PixelScene {
     const { profiles, lights } = contextOf(this);
     this.sky();
     const now = this.run.current();
+    // the key awaited, for the power user's auto-player (ft_1_57.AC5); a key while Kiur plays stops him and counts, as a student's does
+    const key = now?.item.answer[now.played];
+    contextOf(this).awaited?.(now && key !== undefined ? { keys: [key], id: `${this.cardsBegun}:${now.phase}:${now.played}` } : null);
     const shownNotes = now ? (now.phase === 'copy' ? now.item.answer : now.item.shown) : [];
     lights.setLitKeys(this.playing === null ? this.run.lit() : shownNotes.slice(this.playing, this.playing + 1));
     // Kiur at the left, by the card's mark
@@ -211,6 +217,7 @@ export class KiurAsksScene extends PixelScene {
 
   /** A new card: a `hear` card's notes are played to it (rule 3); others wait for the answer. */
   private startCard(): void {
+    this.cardsBegun += 1;
     const now = this.run.current();
     if (now?.card.ask.kind === 'hear') this.playNotes(now.item.shown);
     this.redraw();
@@ -279,6 +286,7 @@ export class KiurAsksScene extends PixelScene {
   }
 
   private stop(): void {
+    contextOf(this).awaited?.(null);
     this.stopPlaying();
     for (const timer of this.timers) timer.remove();
     this.timers = [];

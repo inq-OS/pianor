@@ -206,6 +206,15 @@ export class LessonRun {
     return null;
   }
 
+  /**
+   * The key the lesson awaits now and an id that changes with every right key, item and step (ft_1_57.AC5, the power
+   * user's auto-player); null on a watched step and when the lesson is done.
+   */
+  awaited(): { key: number; id: string } | null {
+    const key = this.playing()?.task === null ? undefined : this.items[this.itemIndex]?.answer[this.played];
+    return key === undefined ? null : { key, id: `${this.stepIndex}:${this.itemIndex}:${this.played}` };
+  }
+
   press(event: NoteEvent): LessonPress {
     if (event.kind === 'off' || event.velocity === 0) return { verdict: 'ignored' };
     const item = this.items[this.itemIndex];

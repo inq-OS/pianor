@@ -33,6 +33,29 @@ function runAt(step: 'copy' | 'pitfall' | 'try' | 'playAlong' | 'check', seed = 
   return run;
 }
 
+describe('what a lesson awaits, for the power user\'s auto-player (ft_1_57.AC5)', () => {
+  it('ft_1_57.AC5 is the next answer key, under an id that changes with every right key and step, none on a watched step or when done', () => {
+    const run = new LessonRun(source, 'seed');
+    expect(run.awaited()).toBeNull(); // the show is watched
+    run.next();
+    const ids = new Set<string>();
+    let presses = 0;
+    while (run.step() !== 'done' && presses < 500) {
+      const awaited = run.awaited();
+      if (!awaited) {
+        run.next();
+        continue;
+      }
+      expect(ids.has(awaited.id)).toBe(false);
+      ids.add(awaited.id);
+      expect(run.press(on(awaited.key)).verdict).toBe('right');
+      presses++;
+    }
+    expect(run.step()).toBe('done');
+    expect(run.awaited()).toBeNull();
+  });
+});
+
 describe('a lesson runs its six steps in order (ft_1_39.AC3)', () => {
   it('ft_1_39.AC3 goes show, copy, pitfall, try, play-along, check, done', () => {
     const run = new LessonRun(source, 's');

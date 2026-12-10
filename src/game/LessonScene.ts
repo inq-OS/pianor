@@ -71,6 +71,12 @@ const KEY_INK = { white: 0xfbf6ea, black: 0x22222c, edge: 0x6a6258, index: 0xfff
 /** Over the desk and the staff, as the frame's layer over the staff. */
 const OVER_DEPTH = 20;
 
+/** Lesson visits so far, for the auto-player's step ids. */
+let lessonRuns = 0;
+/** The key the auto-player presses to go on from a watched step, and how long it watches first (ms). */
+const WATCHED_GO_KEY = 60;
+const WATCHED_GO_MS = 1000;
+
 /**
  * One lesson (ft_1_39 rules 3 to 6, core_17): its steps on one screen, as many and of what kinds it has (ft_1_43.AC2). Kiur plays the show while the keys light and the
  * staff's cursor follows; the student copies it with the keys lit, plays the pitfall, tries new items while the light fades,
@@ -83,6 +89,9 @@ const OVER_DEPTH = 20;
 export class LessonScene extends PixelScene {
   /** A screen of the application layer (d338): its words and icons sharp, Kiur, the frame and the prizes pixel. */
   protected override sharpText = true;
+  protected override autoPlayHere = true;
+  /** This visit's mark on the auto-player's step ids: a lesson played again is a new run. */
+  private runMark = 0;
   protected override keyboardNavigation = false;
 
   /** The shipped lesson (format 1) behind the run, for its recall cards and its place in the list; null for a teacher's own. */
@@ -138,6 +147,7 @@ export class LessonScene extends PixelScene {
   override create(): void {
     this.input.keyboard?.on('keydown-ESC', () => this.leave());
     this.events.once('shutdown', () => this.stop());
+    this.runMark = ++lessonRuns;
     watchKeyBash(this, contextOf(this).keyboard, () => this.leave());
     this.unsubscribe = contextOf(this).keyboard.onNote((event) => {
       if (!this.scene.isActive()) return;
@@ -203,6 +213,7 @@ export class LessonScene extends PixelScene {
     const { profiles, lights } = contextOf(this);
     this.sky();
     const step = this.run.step();
+    this.tellAwaited(step);
     // the step's line in marks (d312): the ear for Show, listen again for Copy, ½▲ or 1▲ for a step, ▶ for Play-along
     this.markLine(width / 2, LINE_Y, this.lineParts(step), C.white);
     this.drawTrack(step);
@@ -566,7 +577,22 @@ export class LessonScene extends PixelScene {
     this.showTimers = [];
   }
 
+  /**
+   * What the power user's auto-player plays here (ft_1_57.AC5): the answer key the lesson awaits; on a watched step, once
+   * Kiur's show is over, a key to go on; nothing while he shows or when the lesson is done.
+   */
+  private tellAwaited(step: LessonStep): void {
+    const awaited = contextOf(this).awaited;
+    if (!awaited) return;
+    const now = this.run.awaited();
+    if (this.showing !== null || step === 'done') awaited(null);
+    else if (now) awaited({ keys: [now.key], id: `${this.runMark}:${now.id}` });
+    else if (this.watched()) awaited({ keys: [WATCHED_GO_KEY], id: `${this.runMark}:${this.run.at()}:watched`, gapMs: WATCHED_GO_MS });
+    else awaited(null);
+  }
+
   private stop(): void {
+    contextOf(this).awaited?.(null);
     this.stopShow();
     for (const timer of this.timers) timer.remove();
     this.timers = [];
