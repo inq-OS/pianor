@@ -34,6 +34,12 @@ describe('pairs in the book (ft_1_22.AC11, AC12)', () => {
     expect(book()).toEqual([{ pair: 'song@0', state: 'mine', heardOn: '2000-01-05', mineOn: '2000-01-06' }, { pair: 'song@4', state: 'heard', heardOn: '2000-01-05' }]);
   });
 
+  it('ft_1_22.AC12 a taught pair answered clean in its first exchange on a later day is mine', () => {
+    const w = recordAnswers(world, [{ pair: 'song@0', wrong: 0, heardOn: '2000-01-03' }], '2000-01-05');
+    expect(w.pairs?.['song@0']).toEqual({ heardOn: '2000-01-03', mineOn: '2000-01-05' });
+    expect(recordAnswers(world, [{ pair: 'song@0' }], '2000-01-05').pairs?.['song@0']).toEqual({ heardOn: '2000-01-05' });
+  });
+
   it('ft_1_22.AC12 nothing turns a mine pair back to heard', () => {
     let w = recordAnswers(world, [{ pair: 'song@0', wrong: 0 }], '2000-01-05');
     w = recordAnswers(w, [{ pair: 'song@0', wrong: 0 }], '2000-01-06');

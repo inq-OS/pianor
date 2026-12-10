@@ -36,13 +36,17 @@ export function pairBook(input: { pairs: readonly Pair[]; learnedOn: Readonly<Re
   });
 }
 
-/** An exchange's answered pairs written into the world: each pair heard from its first day; clean on a later day makes it mine. */
-export function recordAnswers(world: WorldState, answered: readonly { pair: string; wrong: number }[], day: DayString): WorldState {
+/**
+ * An exchange's asked pairs written into the world: each pair heard from its first day, or from `heardOn` when the book already
+ * had it (a taught piece); answered with no wrong key on a later day makes it mine. A pair asked but not answered passes no `wrong`.
+ */
+export function recordAnswers(world: WorldState, answered: readonly { pair: string; wrong?: number; heardOn?: DayString }[], day: DayString): WorldState {
   const pairs: Record<string, PairDays> = { ...world.pairs };
   for (const a of answered) {
-    const before = pairs[a.pair];
-    if (!before) pairs[a.pair] = { heardOn: day };
-    else if (!before.mineOn && a.wrong === 0 && day > before.heardOn) pairs[a.pair] = { ...before, mineOn: day };
+    const before: PairDays = pairs[a.pair] ?? { heardOn: earliest(a.heardOn, day)! };
+    const heardOn = earliest(before.heardOn, a.heardOn)!;
+    const mine = !before.mineOn && a.wrong === 0 && day > heardOn;
+    pairs[a.pair] = { ...before, heardOn, ...(mine ? { mineOn: day } : {}) };
   }
   return { ...world, pairs };
 }

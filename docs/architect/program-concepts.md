@@ -126,7 +126,7 @@ A slice is done when every check that applies has passed and the student reaches
 | Playtest by a simulated young non-reader, against what failed in the tug | 1.4, 2.4, each new exchange rule |
 | Sample board | every change and level |
 
-The simulated players, as fixed tests: the perfect player always wins three to nothing; the player who slips on the first note of every answer loses tokens, never a whole phrase, and always finishes; the player who echoes the visitor's question loses, is never stuck, and leaves with XP for every right note and every pair heard; the random player cannot make an exchange run forever or crash it. The echoing player is the lasting regression test for the tug's failure.
+The simulated players, as fixed tests: the perfect player always wins three to nothing; the player who slips on the first note of every answer cracks its tokens, never loses a whole phrase, and always finishes; the player who echoes the visitor's question loses, is never stuck, and leaves with XP for every right note and every pair heard; the random player cannot make an exchange run forever or crash it. The echoing player is the lasting regression test for the tug's failure.
 
 **Spike B.1, rhythm without a clock.** Judge dotted pairs, even pairs and triplets from the ratio between the student's own consecutive notes, as the scale trainer measures evenness; synthetic plays first (labelled `synthetic`), then the maintainer's from the timing lab. Pass: a dotted pair told from an even pair in nine plays of ten, for a careful player and an uneven beginner. If it fails: rhythm concepts use Learn's following clock in place of waiting on each key, and no other concept is affected.
 

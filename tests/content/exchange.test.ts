@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 import rulesJson from '../../content/exchange/rules.json';
 import { sliceChart, type Chart } from '../../src/core/chart';
 import { answer, countAnswer, exchangeRulesSchema, exchangeXp, startExchange, type ExchangeState } from '../../src/core/exchange/answer';
+import { pairBook, recordAnswers } from '../../src/core/exchange/pairBook';
 import { pickQuestions } from '../../src/core/exchange/picker';
 import { buildSteps, WaitMode, type JudgeEvent, type NoteEvent } from '../../src/core/judge';
 import { pairsForPlay, type Pair } from '../../src/core/phrases';
@@ -50,10 +51,11 @@ function play(answerChart: Chart, keys: number[]): JudgeEvent[] {
   return events;
 }
 
-function run(player: Player, week: string): { state: ExchangeState; finished: boolean[] } {
+function run(player: Player, week: string): { state: ExchangeState; finished: boolean[]; rightFirst: number } {
   const questions = pickQuestions({ askable: pairs, weekPiece: week, rules, seed: `sim|wanderer|${week}` })!;
   let state = startExchange({ visitor: 'wanderer', seed: week, questions }, rules);
   const finished: boolean[] = [];
+  let rightFirst = 0;
   const random = new Random(`random#${week}`);
   while (!state.done) {
     const pair = byId.get(state.questions[state.turns.length]!)!;
@@ -62,9 +64,10 @@ function run(player: Player, week: string): { state: ExchangeState; finished: bo
     const q = sliceChart(chart, pair.question.bars.from, pair.question.bars.to);
     const events = play(a, player(a, q, random));
     finished.push(events.some((e) => e.type === 'PieceCompleted'));
+    rightFirst += events.filter((e) => e.type === 'NoteJudged' && e.verdict === 'correct' && e.firstTry).length;
     state = answer(state, countAnswer(events), rules);
   }
-  return { state, finished };
+  return { state, finished, rightFirst };
 }
 
 describe('the four simulated players over every shipped piece (ft_1_21.AC25)', () => {
@@ -78,7 +81,7 @@ describe('the four simulated players over every shipped piece (ft_1_21.AC25)', (
     expect(state.turns.every((t) => !t.cracked)).toBe(true);
   });
 
-  it.each(weekPieces)('ft_1_21.AC25 the player who slips on every first note loses tokens, never a phrase, and finishes (%s)', (week) => {
+  it.each(weekPieces)('ft_1_21.AC25 the player who slips on every first note cracks tokens, never loses a phrase, and finishes (%s)', (week) => {
     const { state, finished } = run(slipper, week);
     expect(finished.every(Boolean)).toBe(true);
     expect(state.done).toBe('won');
@@ -86,10 +89,13 @@ describe('the four simulated players over every shipped piece (ft_1_21.AC25)', (
   });
 
   it.each(weekPieces)('ft_1_21.AC25 the echoing player loses, is never stuck, and is paid for every right note (%s)', (week) => {
-    const { state, finished } = run(echo, week);
+    const { state, finished, rightFirst } = run(echo, week);
     expect(finished.every(Boolean)).toBe(true);
     expect(state.done).toBe('lost');
-    expect(exchangeXp(state)).toBe(state.turns.reduce((sum, t) => sum + t.firstTry, 0));
+    expect(exchangeXp(state)).toBe(rightFirst);
+    const world = recordAnswers({ flags: [], items: [], met: {}, teacherVisits: [] }, state.turns, '2000-01-01');
+    const asked = state.turns.map((t) => byId.get(t.pair)!);
+    expect(pairBook({ pairs: asked, learnedOn: {}, world }).map((b) => b.state)).toEqual(asked.map(() => 'heard'));
   });
 
   it.each(weekPieces)('ft_1_21.AC25 the random player ends every exchange (%s)', (week) => {
