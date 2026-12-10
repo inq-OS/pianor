@@ -108,10 +108,11 @@ test.describe('auto-play for a power user (ft_1_57)', () => {
     expectNoErrors(errors);
   });
 
-  for (const { stand, scene } of [
-    { stand: 'Note names', scene: 'noteTrainer' },
-    { stand: 'Chord from its name', scene: 'chordTrainer' },
-    { stand: 'Scales and chords', scene: 'shapeTrainer' },
+  for (const { stand, scene, hearts } of [
+    { stand: 'Note names', scene: 'noteTrainer', hearts: true },
+    { stand: 'Chord from its name', scene: 'chordTrainer', hearts: true },
+    { stand: 'Scales and chords', scene: 'shapeTrainer', hearts: true },
+    { stand: 'Ear training', scene: 'earTrainer', hearts: false },
   ]) {
     test(`ft_1_57.AC5 the hand on ${scene}: grade 5 plays the trainer's keys and earns XP as real play`, async ({ page }) => {
       const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
@@ -131,14 +132,43 @@ test.describe('auto-play for a power user (ft_1_57)', () => {
         const hand = s.buttons.find((b) => b.options.label === 'Let the game play')!.options;
         return { left: hand.x - hand.width / 2, centre: s.px.width / 2 };
       }, { scene });
-      expect(handX.left).toBeGreaterThan(handX.centre + 20);
+      if (hearts) expect(handX.left).toBeGreaterThan(handX.centre + 20);
       await press('Let the game play');
       await press('5');
       await press('▶');
       if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/autoplay-${scene}.png` });
-      await expect.poll(() => totalXp(page), { timeout: 20_000 }).toBeGreaterThan(before);
+      await expect.poll(() => totalXp(page), { timeout: 30_000 }).toBeGreaterThan(before);
+      // the ear trainer: a found question is followed by the next, the auto-player going on by itself
+      if (scene === 'earTrainer') {
+        await expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('earTrainer') as unknown as { questionNumber: number }).questionNumber), { timeout: 30_000 }).toBeGreaterThanOrEqual(3);
+      }
       await page.evaluate(() => window.__game.registry.get('context').autoPlay.setGrade(null));
       expectNoErrors(errors);
     });
   }
+
+  test('ft_1_57.AC5 first sight: grade 5 starts the count-in and plays the passage on the clock, every note right on time', async ({ page }) => {
+    const scene = 'firstSight';
+    const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
+    await clickButton(page, 'profiles', await profileButton(page, 'TUVI'));
+    await waitForScene(page, 'profile');
+    await becomePowerUser(page);
+    await openFromStand(page, 'First sight');
+    await waitForScene(page, scene);
+    type Sight = { setFrame(f: { bars: number; bpm: number }): void; passage: { chart: { tempoMap: { bpm: number }[]; notes: unknown[] } }; result: { measures: { notes: number; rightOnTime: number } } | null };
+    await page.evaluate((key) => (window.__game.scene.getScene(key) as unknown as Sight).setFrame({ bars: 4, bpm: 144 }), scene);
+    await expect.poll(() => page.evaluate((key) => (window.__game.scene.getScene(key) as unknown as Sight).passage.chart.tempoMap[0]!.bpm, scene)).toBe(144);
+    const press = async (label: string) => {
+      await expect.poll(() => buttonLabelled(page, label, scene)).toBeGreaterThanOrEqual(0);
+      await clickButton(page, scene, await buttonLabelled(page, label, scene));
+    };
+    await press('Let the game play');
+    await press('5');
+    await press('▶');
+    await expect.poll(() => page.evaluate((key) => (window.__game.scene.getScene(key) as unknown as Sight).result?.measures ?? null, scene), { timeout: 30_000 }).not.toBeNull();
+    const { notes, rightOnTime } = (await page.evaluate((key) => (window.__game.scene.getScene(key) as unknown as Sight).result!.measures, scene));
+    expect(rightOnTime).toBe(notes);
+    await page.evaluate(() => window.__game.registry.get('context').autoPlay.setGrade(null));
+    expectNoErrors(errors);
+  });
 });

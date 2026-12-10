@@ -88,6 +88,7 @@ function avoidWindows(charts: readonly Chart[]): Set<string> {
 export class FirstSightScene extends PixelScene {
   /** A screen of the application layer (d338): its words and icons sharp, Kiur, the frame and the prizes pixel. */
   protected override sharpText = true;
+  protected override autoPlayHere = true;
   protected override keyboardNavigation = false;
 
   private frame!: Frame;
@@ -249,6 +250,8 @@ export class FirstSightScene extends PixelScene {
       hints: { noteNames: false, fingers: false },
       // the notes read go to the player's note record (ft_1_51 rule 1)
       answers: (answers) => void contextOf(this).profiles.keepAnswers(answers, false),
+      // the keys awaited, for the power user's auto-player (ft_1_57.AC5)
+      awaitedKeys: (step) => contextOf(this).awaited?.(step),
       tempo: { percent: 100, scoreView: 'colour', start: 'anyKey' },
       callbacks: {
         onJudged: (event, state) => this.session?.feedback(event, state),
