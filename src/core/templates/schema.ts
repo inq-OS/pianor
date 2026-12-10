@@ -95,7 +95,7 @@ export function templateProblems(file: TemplateFile): string[] {
       const lasts = t.lengths.reduce((sum, l) => sum + l.ticks, 0);
       if (lasts !== bar) problems.push(`${t.id}: lasts ${lasts} ticks, a ${t.meter.num}/${t.meter.den} bar ${bar}`);
       t.lengths.forEach((l, i) => {
-        if (l.tie && (l.rest || i + 1 === t.lengths.length || t.lengths[i + 1]!.rest)) problems.push(`${t.id}: a tie with no note after it in the bar`);
+        if (l.tie && (l.rest || t.lengths[i + 1]?.rest === true)) problems.push(`${t.id}: a tie with no note after it`);
       });
     }
   }

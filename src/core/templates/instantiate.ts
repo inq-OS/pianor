@@ -304,7 +304,14 @@ interface PlacedBar {
   /** Diatonic index per slot; null for a rest. */
   pitches: (number | null)[];
   figures: string[];
+  /** The bar's first note is tied from the last of the bar before (rule 16). */
+  tiedIn?: boolean;
 }
+
+/** Whether a cell's last note is tied into the next bar. */
+const endsTied = (cell: Cell) => cell.lengths.at(-1)!.tie === true;
+/** The slots of a placed bar, its first tied from the bar before where it is. */
+const placedSlots = (bar: { cell: Cell; tiedIn?: boolean }) => slotsOf(bar.cell).map((s, i) => (i === 0 && bar.tiedIn ? { ...s, tiedFrom: true } : s));
 
 /** Every way to place `steps` from a start so all notes are readable and the move from `prev` is allowed. */
 function starts(steps: readonly number[], allowed: Allowed, prev: number | null): number[] {
@@ -318,11 +325,12 @@ const movesAllowed = (steps: readonly number[], allowed: Allowed) => steps.every
  * Pitches for one bar's notes: a figure of the whole bar where one fits, else a beat figure per beat (a beat of one note is
  * a free note). `last` asks the bar's last two notes to be these degrees (the phrase's cadence).
  */
-function placeBar(random: Random, repo: MakingRepository, allowed: Allowed, cell: Cell, prev: number | null, last: readonly [number, number] | null, fresh: NewThing): PlacedBar | null {
+function placeBar(random: Random, repo: MakingRepository, allowed: Allowed, cell: Cell, prev: number | null, last: readonly [number, number] | null, fresh: NewThing, tiedIn = false): PlacedBar | null {
   const shows = (notes: readonly number[], before: number | null) =>
     notes.some((n, i) => fresh.notes.has(spellIn(n, allowed.fifths)) || fresh.steps.has(Math.abs(n - (i === 0 ? (before ?? n) : notes[i - 1]!))) && (i > 0 || before !== null));
   const weightOf = (pieces: number, notes: readonly number[], before: number | null) => pieces * (shows(notes, before) ? SHOW_WEIGHT : 1);
-  const slots = slotsOf(cell);
+  const slots = placedSlots({ cell, tiedIn });
+  if (tiedIn && (slots[0]!.rest || prev === null)) return null;
   const sounding = slots.map((s, i) => [s, i] as const).filter(([s]) => !s.rest && !s.tiedFrom);
   const k = sounding.length;
   const pitches: (number | null)[] = slots.map(() => null);
@@ -333,8 +341,13 @@ function placeBar(random: Random, repo: MakingRepository, allowed: Allowed, cell
   };
   const fill = (notes: readonly number[]) => {
     sounding.forEach(([, i], j) => (pitches[i] = notes[j]!));
-    slots.forEach((s, i) => s.tiedFrom && (pitches[i] = pitches[i - 1]!));
+    slots.forEach((s, i) => s.tiedFrom && (pitches[i] = i === 0 ? prev : pitches[i - 1]!));
   };
+  if (k === 0) {
+    if (last) return null;
+    fill([]);
+    return { cell, pitches, figures: [], tiedIn };
+  }
   // a whole bar's figure
   const whole: (readonly [Figure, number])[] = [];
   for (const f of repo.figures) {
@@ -346,12 +359,12 @@ function placeBar(random: Random, repo: MakingRepository, allowed: Allowed, cell
     if (options.length === 0) return null;
     const n = random.weighted(options.map((o) => [o, weightOf(1, [o], prev)] as const));
     fill([n]);
-    return { cell, pitches, figures: [] };
+    return { cell, pitches, figures: [], tiedIn };
   }
   if (whole.length > 0) {
     const [f, s] = random.weighted(whole.map((w) => [w, weightOf(w[0].from.pieces, w[0].steps.map((x) => w[1] + x), prev)] as const));
     fill(f.steps.map((x) => s + x));
-    return { cell, pitches, figures: [f.id] };
+    return { cell, pitches, figures: [f.id], tiedIn };
   }
   // one figure per beat
   const pulse = pulseOf(cell.meter);
@@ -389,7 +402,7 @@ function placeBar(random: Random, repo: MakingRepository, allowed: Allowed, cell
     before = placed.at(-1)!;
   }
   fill(notes);
-  return { cell, pitches, figures };
+  return { cell, pitches, figures, tiedIn };
 }
 
 /** The tune checks of 4.6 item 5: a leap (a fourth or more) is followed by a step back, no note four times in a row. */
@@ -419,13 +432,17 @@ export const ONE_PITCH_BAR_SHARE = 1 / 4;
 export const MIN_PITCHES: Readonly<Record<number, number>> = { 4: 4, 8: 5 };
 
 /**
- * What makes a tune dull (core_21 rule 19, from the review of the second by-ear board): more bars holding one pitch than
- * `ONE_PITCH_BAR_SHARE`, or fewer different notes than `MIN_PITCHES` where that many are readable. `bars` holds each
- * bar's sounding pitches.
+ * What makes a tune dull (core_21 rule 19, from the reviews of the second and third by-ear boards): more bars on one
+ * pitch than `ONE_PITCH_BAR_SHARE`, more than half the bars on one pitch or rocking on two, a bar's notes played twice in a row, or fewer different notes
+ * than `MIN_PITCHES` where that many are readable. `bars` holds each bar's sounding pitches.
  */
 export function dullProblem(bars: readonly (readonly number[])[], readable: number): string | null {
   const onePitch = bars.filter((b) => new Set(b).size <= 1).length;
   if (onePitch > Math.floor(bars.length * ONE_PITCH_BAR_SHARE)) return 'too many bars on one pitch';
+  // a bar of three notes or more on two pitches rocks back and forth; with the bars on one pitch, at most half the tune
+  const rocking = bars.filter((b) => b.length >= 3 && new Set(b).size === 2).length;
+  if (onePitch + rocking > bars.length / 2) return 'a tune that rocks on two notes';
+  if (bars.some((b, i) => i > 0 && b.length > 0 && b.join() === bars[i - 1]!.join())) return 'a bar played twice in a row';
   const want = Math.min(MIN_PITCHES[bars.length] ?? MIN_PITCHES[4]!, readable);
   if (new Set(bars.flat()).size < want) return 'too few different notes';
   return null;
@@ -619,9 +636,10 @@ function draw(random: Random, repo: MakingRepository, allowed: Allowed, fresh: N
   if (typeof chosen === 'string') return chosen;
   const { question, answer, questionId } = chosen;
   // the bar that shows the new value: one of the question's, so it comes early
-  const showAt = showing ? random.int(0, form.bars - 1) : -1;
+  const showAt = showing ? random.int(0, form.bars - (fresh.marks.has('tie') ? 2 : 1)) : -1;
   const pick = (closing: boolean, show: boolean) => {
-    const options = cells.filter((c) => !show || showsLength(c, fresh));
+    // a phrase's last bar never ties into the next phrase
+    const options = cells.filter((c) => (!show || showsLength(c, fresh)) && !(closing && endsTied(c)));
     if (options.length === 0) return null;
     const fits = (c: Cell) => (closing ? endsLong(c) : flowsOn(c));
     return random.weighted(options.map((c) => [c, piecesOf(c) * (fits(c) ? FIT_WEIGHT : 1)] as const));
@@ -642,7 +660,7 @@ function draw(random: Random, repo: MakingRepository, allowed: Allowed, fresh: N
       for (let tries = 0; tries < 6 && !placed; tries++) {
         const cell = pick(closing, phrase === 0 && b === showAt);
         if (!cell) return 'no rhythm cell for this place';
-        placed = placeBar(random, repo, allowed, cell, prev, target, fresh);
+        placed = placeBar(random, repo, allowed, cell, prev, target, fresh, bars.length > 0 && endsTied(bars.at(-1)!.cell));
         if (placed && closing && phrase === 0 && !question && endsHome(placed, allowed)) placed = null;
       }
       if (!placed) return closing ? 'no figure reaches the cadence' : 'no figure fits the notes and steps';
@@ -682,7 +700,7 @@ function raisedLevels(request: PoolRequest, ladders: readonly Ladder[]): Record<
 function notesProblem(drawn: Draw, allowed: Allowed): string | null {
   // a tied note is one note to the ear
   const notes = drawn.bars.flatMap((b) => {
-    const slots = slotsOf(b.cell);
+    const slots = placedSlots(b);
     return b.pitches.filter((p, i): p is number => p !== null && !slots[i]!.tiedFrom);
   });
   if (allowed.fifths !== 0 && !notes.some((d) => allowed.altered(d))) return 'a key signature with no note it alters';
