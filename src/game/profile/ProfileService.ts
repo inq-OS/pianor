@@ -49,15 +49,22 @@ import {
 } from '../../core/progression';
 import { MAX_PLAYERS, playerNameProblem, type PlayerNameProblem } from '../../core/progression/playerNames';
 import earLadderJson from '../../../content/ladders/ear.json';
+import intervalsLadderJson from '../../../content/ladders/intervals.json';
 import readingLadderJson from '../../../content/ladders/reading.json';
+import valuesLadderJson from '../../../content/ladders/values.json';
 import { demandOf, gapFactor, itemDemand, parseLadder, type Ladder } from '../../core/concepts';
 
 /** The reading ladder (core_22): the student's reading level is kept on it and the gap rule reads it (ft_0_10.AC12). */
 const READING_LADDER = parseLadder(readingLadderJson);
 /** The ear ladder (core_22 rule 15): the ear trainer's notes and intervals raise it and its gap rule reads it. */
 const EAR_LADDER = parseLadder(earLadderJson);
+/** The note values and the steps and leaps ladders (core_22 rule 16): played pieces raise them. */
+const VALUES_LADDER = parseLadder(valuesLadderJson);
+const INTERVALS_LADDER = parseLadder(intervalsLadderJson);
 /** The ladders a student level is kept on, raised by the practice record (core_22.AC14). */
-const LEVEL_LADDERS: readonly Ladder[] = [READING_LADDER, EAR_LADDER];
+const LEVEL_LADDERS: readonly Ladder[] = [READING_LADDER, VALUES_LADDER, INTERVALS_LADDER, EAR_LADDER];
+/** The ladders a played piece's demand is weighed on (ft_0_10.AC12). */
+const PIECE_LADDERS: readonly Ladder[] = [READING_LADDER, VALUES_LADDER, INTERVALS_LADDER];
 
 /** The player's local day of an ISO time, as the recall cards count days. */
 const dayOf = (iso: string): string => dayString(new Date(iso));
@@ -610,9 +617,9 @@ export class ProfileService {
   async completePiece(result: PieceResult, play: PlayInfo = DEFAULT_PLAY_INFO, keyLight: KeyLightUse = 'none', measure?: PlayMeasure, chart?: Chart): Promise<CompletionOutcome> {
     const now = this.options.now?.() ?? new Date();
     const { helps, litKeyLate } = keyLightHelps(keyLight);
-    // the gap rule's bonus for a piece above the student's reading level (ft_0_10.AC12); only the bonus, since a piece's
-    // other ladders have no student level yet and a piece easy to read may be hard to play
-    const weight = chart ? Math.max(1, gapFactor(this.readingLevel, demandOf(chart, [READING_LADDER]).demand[READING_LADDER.id] ?? 0)) : 1;
+    // the gap rule's bonus for a piece above the student's level on its reading, note values or steps (ft_0_10.AC12): the
+    // widest stretch's; only the bonus, since a piece easy on its ladders may still be hard to play
+    const weight = chart ? this.pieceBonus(chart) : 1;
     const outcome = recordAttempt(this.active, result, this.configWithLightShare(), now, play, [], helps, litKeyLate, (iso) => dayString(new Date(iso)), measure && { ...measure, weight });
     return { ...(await this.commit(outcome)), stats: this.statsFor(result.chartId) };
   }
@@ -884,6 +891,18 @@ export class ProfileService {
   /** The student's reading level (core_22.AC14): 0 before the first level. */
   get readingLevel(): number {
     return this.active.ladderLevels?.[READING_LADDER.id] ?? 0;
+  }
+
+  /**
+   * The gap rule's bonus of a piece (ft_0_10.AC12): its demand on each piece ladder against the student's level there, the
+   * largest; never below 1. The note values and the steps count once the student has a level on them, so a player whose
+   * record holds no rhythm answers yet is not paid a bonus for that alone (AX-2.1); reading counts from 0, as it always did.
+   * AX-3 provisional.
+   */
+  private pieceBonus(chart: Chart): number {
+    const { demand } = demandOf(chart, PIECE_LADDERS);
+    const weighed = PIECE_LADDERS.filter((ladder) => ladder === READING_LADDER || this.ladderLevel(ladder.id) > 0);
+    return Math.max(1, ...weighed.map((ladder) => gapFactor(this.ladderLevel(ladder.id), demand[ladder.id] ?? 0)));
   }
 
   /** The student's level on a ladder by id (core_22.AC14): 0 before its first level. */

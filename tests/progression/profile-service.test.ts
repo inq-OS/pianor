@@ -951,6 +951,15 @@ describe('the reading level and the gap rule in the service (core_22.AC14, ft_0_
     expect(saved.ok && saved.profile.ladderLevels).toEqual({ ear: 1 });
   });
 
+  it('core_22.AC16 note values and steps kept from played pieces raise those levels', async () => {
+    const { service } = await setup();
+    await service.createPlayer();
+    const kept = (item: string, n: number) => Array.from({ length: n }, () => ({ item, firstTry: true }));
+    await service.keepAnswers([...kept('value:quarter', 20), ...kept('step:0', 20)], false, new Date('1998-10-05T12:00:00.000Z'));
+    expect(service.ladderLevel('values')).toBe(1);
+    expect(service.ladderLevel('intervals')).toBe(1);
+  });
+
   it('ft_0_10.AC12 an ear question above the ear level pays a bonus', async () => {
     const { service } = await setup();
     await service.createPlayer();

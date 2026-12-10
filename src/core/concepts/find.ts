@@ -72,21 +72,45 @@ export function findThings(chart: Chart, kind: Ladder['kind']): Found[] {
 }
 
 type Tracks = ReadonlyMap<string, Chart['tracks'][number]>;
-type Add = (thing: string, bar: number) => void;
+/** Where a finder met a thing: the note (index into `chart.notes`) or the rest (index into `chart.rests`) that holds it. */
+type At = { note: number } | { rest: number } | null;
+type Add = (thing: string, bar: number, at: At) => void;
+
+/**
+ * The note values and the steps of a passage by the note or rest that holds each (the finders of `findThings`, kept per
+ * place): a note's length, its tie, syncopation or triplet; a rest's length; the step that lands on a note. What a played
+ * piece's answers on those ladders are keyed by (core_22 rule 14). Reading and ear give nothing here.
+ */
+export function thingsByPlace(chart: Chart, kind: 'values' | 'intervals'): { notes: Map<number, string[]>; rests: Map<number, string[]> } {
+  const notes = new Map<number, string[]>();
+  const rests = new Map<number, string[]>();
+  const add: Add = (thing, _bar, at) => {
+    if (at === null) return;
+    const [map, index] = 'note' in at ? [notes, at.note] : [rests, at.rest];
+    const list = map.get(index) ?? [];
+    if (!list.includes(thing)) list.push(thing);
+    map.set(index, list);
+  };
+  const play = new Map(chart.tracks.filter((t) => t.role === 'play').map((t) => [t.id, t]));
+  const played = chart.notes.filter((n) => play.has(n.track));
+  if (kind === 'values') findValues(chart, played, play, add);
+  else findIntervals(chart, played, play, add);
+  return { notes, rests };
+}
 
 /** Each note as written on its staff ("treble C4"), grace notes too; "both staves" once notes stand on a treble and a bass staff. */
 function findReading(chart: Chart, notes: readonly ChartNote[], play: Tracks, add: Add): void {
   const clefsAt = new Map<string, number>();
   for (const n of notes) {
     const clef = play.get(n.track)!.clef;
-    add(`${clef} ${noteName(n.spelling)}`, n.bar);
+    add(`${clef} ${noteName(n.spelling)}`, n.bar, null);
     if (!clefsAt.has(clef)) clefsAt.set(clef, n.bar);
   }
   for (const g of chart.graces ?? []) {
     const track = play.get(g.track);
-    if (track) add(`${track.clef} ${noteName(g.pitch.spelling)}`, barIndexAtTick(chart.bars, g.tick));
+    if (track) add(`${track.clef} ${noteName(g.pitch.spelling)}`, barIndexAtTick(chart.bars, g.tick), null);
   }
-  if (clefsAt.has('treble') && clefsAt.has('bass')) add('both staves', Math.max(clefsAt.get('treble')!, clefsAt.get('bass')!));
+  if (clefsAt.has('treble') && clefsAt.has('bass')) add('both staves', Math.max(clefsAt.get('treble')!, clefsAt.get('bass')!), null);
 }
 
 /**
@@ -111,26 +135,29 @@ function findValues(chart: Chart, notes: readonly ChartNote[], play: Tracks, add
   const continued = new Set([...tieLinks(chart, new Set(play.keys())).continuations].map((i) => chart.notes[i]!));
 
   for (const n of notes) {
+    const at = { note: chart.notes.indexOf(n) };
     const tuplet = inTuplet(n.track, n.voice, n.tick);
-    if (tuplet) add(tupletName(tuplet), n.bar);
-    else add(`note ${lengthName(n.dur)}`, n.bar);
-    if (n.tieNext) add('tie', n.bar);
+    if (tuplet) add(tupletName(tuplet), n.bar, at);
+    else add(`note ${lengthName(n.dur)}`, n.bar, at);
+    if (n.tieNext) add('tie', n.bar, at);
     if (tuplet || continued.has(n)) continue;
     const pulse = pulseTicks(meterAt(n.tick));
     const into = intoPulse(n.bar, n.tick, pulse);
-    if (into !== 0 && n.dur + soundsOn(chart, n) > pulse - into) add('syncopation', n.bar);
+    if (into !== 0 && n.dur + soundsOn(chart, n) > pulse - into) add('syncopation', n.bar, at);
   }
-  for (const r of chart.rests.filter((rest) => play.has(rest.track))) {
+  chart.rests.forEach((r, index) => {
+    if (!play.has(r.track)) return;
+    const at = { rest: index };
     const span = chart.bars[r.bar]!;
     const tuplet = inTuplet(r.track, r.voice, r.tick);
-    if (tuplet) add(tupletName(tuplet), r.bar);
-    else if (r.tick === span.startTick && r.dur === span.endTick - span.startTick && r.dur === ticksPerBar(meterAt(r.tick))) add('rest whole', r.bar);
-    else add(`rest ${lengthName(r.dur)}`, r.bar);
-  }
+    if (tuplet) add(tupletName(tuplet), r.bar, at);
+    else if (r.tick === span.startTick && r.dur === span.endTick - span.startTick && r.dur === ticksPerBar(meterAt(r.tick))) add('rest whole', r.bar, at);
+    else add(`rest ${lengthName(r.dur)}`, r.bar, at);
+  });
 }
 
 /** The ticks a note goes on sounding through the notes tied on from it. */
-function soundsOn(chart: Chart, note: ChartNote): number {
+export function soundsOn(chart: Chart, note: ChartNote): number {
   let extra = 0;
   let at = note;
   while (at.tieNext) {
@@ -168,7 +195,7 @@ function findIntervals(chart: Chart, notes: readonly ChartNote[], play: Tracks, 
       const here = diatonicIndex(group[0]!.spelling);
       if (last !== null) {
         const steps = Math.abs(here - last);
-        add(steps > MAX_INTERVAL_STEPS ? 'interval wider' : `interval ${steps}`, group[0]!.bar);
+        add(steps > MAX_INTERVAL_STEPS ? 'interval wider' : `interval ${steps}`, group[0]!.bar, { note: chart.notes.indexOf(group[0]!) });
       }
       last = here;
     }
