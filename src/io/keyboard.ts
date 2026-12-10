@@ -3,6 +3,7 @@
  * never an implementation (lint-enforced). Implementations: Web MIDI wrapper (`io/midi`), and for development
  * and tests the on-screen keyboard, QWERTY keyboard, scripted/replay keyboard and virtual EZ-220 (`io/mock`).
  */
+import type { AbilityGrade } from '../core/autoplay';
 import type { NoteEvent } from '../core/judge/types';
 
 export type Unsubscribe = () => void;
@@ -20,7 +21,8 @@ export const MIDI_SOURCE = 'midi';
  * The `source` of the events from the virtual EZ-220 (tests, demos, the virtual player): MIDI like the real one, but pressed
  * by a machine, so a key pressed again at once is meant (`VIRTUAL_SOURCE` in the judge, ft_0_08).
  */
-export { VIRTUAL_SOURCE } from '../core/judge/types';
+export { AUTOPLAY_SOURCE, VIRTUAL_SOURCE } from '../core/judge/types';
+export type { AwaitedStep } from '../core/autoplay';
 
 /** A source of key events. Emits `NoteEvent`s only: never a Web MIDI object, never a DOM event. */
 export interface KeyboardInput {
@@ -41,6 +43,20 @@ export interface KeyLightOutput {
   setLitKeys(midis: readonly number[]): void;
   /** True while a real keyboard shows the lit keys, so a light is seen even with the on-screen keyboard hidden. */
   onDevice?(): boolean;
+}
+
+/**
+ * The auto-player a power user turns on (ft_1_57): the game presses the awaited keys itself as a player of grade 1 (a first
+ * week's beginner) to 5 (clean and steady). Off while no grade is set; a key a person presses on any keyboard turns it off.
+ */
+export interface AutoPlayControl {
+  /** The grade playing now, or null when off. */
+  grade(): AbilityGrade | null;
+  /** Steps played since the grade was chosen. */
+  played(): number;
+  /** Start as a player of grade 1 to 5, or stop with null. Refused (nothing happens) for a player who is not a power user. */
+  setGrade(grade: number | null): void;
+  onChange(listener: (grade: AbilityGrade | null) => void): Unsubscribe;
 }
 
 /** The `source` of the events the microphone listener hears from an acoustic piano (ft_Y_25); the monitor never sounds them. */

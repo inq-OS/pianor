@@ -181,6 +181,14 @@ async function startGame(): Promise<void> {
   const profileLocks = createProfileLocks(store);
   const powerUsers = createPowerUsers(store, { hasActivePassword: (id) => profileLocks.hasActivePassword(id) });
   profiles.onActivePlayer((id) => void powerUsers.refresh(id));
+  // the auto-player is a power user's alone (ft_1_57): it never starts for anyone else, and stops when another player comes in
+  const autoPlay = {
+    grade: () => inputs.autoPlay.grade(), played: () => inputs.autoPlay.played(), onChange: inputs.autoPlay.onChange.bind(inputs.autoPlay),
+    setGrade: (grade: number | null) => {
+      if (grade === null || powerUsers.fullAccess(profiles.profile.id)) inputs.autoPlay.setGrade(grade);
+    },
+  };
+  profiles.onActivePlayer(() => inputs.autoPlay.setGrade(null));
   profileLocks.onChange((id) => void powerUsers.refresh(id));
   await powerUsers.refresh(profiles.profile.id);
   // the errand manager and later power-user tools: the active power user's own password, 30 minutes (ft_Y_20.AC6)
@@ -199,7 +207,7 @@ async function startGame(): Promise<void> {
   const context: GameContext = {
     leave: () => leaveGame(browserLeaving()),
     lessonPreview,
-    keyboard: inputs.keyboard, lights: inputs.lights, microphone: inputs.microphone, midi: null, audio, profiles, flags: { actors, editor, learn, demo, staffDemo, sky, devTools: import.meta.env.DEV, autoplay: autoplay !== null, draftsShown: appConfig.flags.showDraftContent, pageBase: window.location.href, intro: appConfig.flags.intro }, pieces, songs, ownPieces, ownSongs, files: browserTextFiles, savesPersist: persistent, saveSign: new SaveSign(), admin, profileLocks, powerUsers, powerLock, castDefaults: createCastDefaults(store), teacher: createTeacherDesk(store), adminSettings, timingLog, connectedLights: () => (context.midi === null || inputs.keyboardProfile().id === 'unknown' ? undefined : inputs.keyboardProfile().lightsKeys),
+    keyboard: inputs.keyboard, lights: inputs.lights, microphone: inputs.microphone, awaited: inputs.awaited, autoPlay, midi: null, audio, profiles, flags: { actors, editor, learn, demo, staffDemo, sky, devTools: import.meta.env.DEV, autoplay: autoplay !== null, draftsShown: appConfig.flags.showDraftContent, pageBase: window.location.href, intro: appConfig.flags.intro }, pieces, songs, ownPieces, ownSongs, files: browserTextFiles, savesPersist: persistent, saveSign: new SaveSign(), admin, profileLocks, powerUsers, powerLock, castDefaults: createCastDefaults(store), teacher: createTeacherDesk(store), adminSettings, timingLog, connectedLights: () => (context.midi === null || inputs.keyboardProfile().id === 'unknown' ? undefined : inputs.keyboardProfile().lightsKeys),
     keyboardSwitch: {
       shown: () => keyboardHost.style.display !== 'none',
       toggle: () => toggleKeyboard(),

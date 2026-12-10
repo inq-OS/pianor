@@ -160,8 +160,8 @@ export class NoteTrainerScene extends PixelScene {
     const options = { viewport: { width: this.scale.width, height }, ...staffSpaceLimits(this.scale.zoom), staffGap: profiles.staffGap, noteNaming: profiles.noteNaming };
     // the same staff for every note and for the steps of the same size, so it never moves under the student (ft_0_17.AC7)
     const layout = noteTrainerLayout(this.round.target, steps.map(rangeOf), this.staffStep, options, profiles.staffSettings);
-    // the note shown is the key the microphone of an acoustic piano listens for first (ft_Y_25 rule 3)
-    contextOf(this).microphone?.setAwaited(this.round.over ? [] : [this.round.target]);
+    // the note shown is the key the microphone of an acoustic piano listens for first (ft_Y_25 rule 3), and the one the auto-player plays (ft_1_57)
+    contextOf(this).awaited?.(this.round.over ? null : { keys: [this.round.target], id: `${this.roundCount}:${this.round.found}:${this.round.target}` });
     this.staff = new StaffView(this, layout, undefined, { noteNames: this.wrong !== null, fingers: false }, { x: 0, y: top }, []);
     // a wrong key stands beside the note as practice shows it (d312): the played key's ghost with its name, an 8 for an octave off
     if (this.wrong) {
@@ -341,7 +341,7 @@ export class NoteTrainerScene extends PixelScene {
   private stopListening(): void {
     this.unsubscribe?.();
     this.unsubscribe = null;
-    contextOf(this).microphone?.setAwaited([]);
+    contextOf(this).awaited?.(null);
   }
 
   /** Leave for the room: the session is kept and, when it was one, its summary is read first (ft_0_10 reward signals). */
