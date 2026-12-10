@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { classifyWrongNote } from '../judge/classify';
 import { mulberry32 } from '../random';
-import { ABILITY_GRADES, abilityGrade, gradeRange, rollPlayer, TOP_GRADE, TUNABLE, TUNABLES, tunePlayer } from './grades';
+import { ABILITY_GRADES, abilityGrade, gradeRange, rollPlayer, stepPlayer, TOP_GRADE, TUNABLE, TUNABLES, TUNE_STEP, tunePlayer } from './grades';
 import { planMove } from './player';
 import { mistakeKey } from './wrongKey';
 
@@ -53,6 +53,28 @@ describe('grades as ranges, the dice and tuning (ft_1_57 rule 7)', () => {
     expect(tuned.spreadMs).toBe(TUNABLE.spreadMs[1]);
     expect(tuned.tempoScale).toBe(TUNABLE.tempoScale[0]);
     expect(tuned.hesitateShare).toBe(abilityGrade(2).hesitateShare);
+  });
+});
+
+describe('the panel\'s minus and plus (ft_1_57 rule 7)', () => {
+  it('ft_1_57.AC11 a press moves a number one whole step, a drawn number between steps to the next step that way, and never past the model\'s limits', () => {
+    const preset = abilityGrade(2);
+    expect(stepPlayer(preset, 'rightShare', 1).rightShare).toBe(0.86);
+    expect(stepPlayer(preset, 'spreadMs', -1).spreadMs).toBe(140);
+    const drawn = { ...preset, spreadMs: 143.7 };
+    expect(stepPlayer(drawn, 'spreadMs', 1).spreadMs).toBe(150);
+    expect(stepPlayer(drawn, 'spreadMs', -1).spreadMs).toBe(140);
+    for (const key of TUNABLES) {
+      let up = abilityGrade(1);
+      let down = abilityGrade(5);
+      for (let i = 0; i < 200; i++) {
+        up = stepPlayer(up, key, 1);
+        down = stepPlayer(down, key, -1);
+      }
+      expect(up[key], key).toBe(TUNABLE[key][1]);
+      expect(down[key], key).toBe(TUNABLE[key][0]);
+      expect(TUNE_STEP[key]).toBeGreaterThan(0);
+    }
   });
 });
 

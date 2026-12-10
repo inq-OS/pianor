@@ -190,6 +190,10 @@ async function startGame(): Promise<void> {
     roll: (grade: number, seed?: number) => {
       if (powerUsers.fullAccess(profiles.profile.id)) inputs.autoPlay.roll(grade, seed);
     },
+    play: (player: Parameters<typeof inputs.autoPlay.play>[0]) => {
+      if (powerUsers.fullAccess(profiles.profile.id)) inputs.autoPlay.play(player);
+    },
+    last: () => inputs.autoPlay.last(),
     tune: (changes: Parameters<typeof inputs.autoPlay.tune>[0]) => inputs.autoPlay.tune(changes),
   };
   profiles.onActivePlayer(() => inputs.autoPlay.setGrade(null));

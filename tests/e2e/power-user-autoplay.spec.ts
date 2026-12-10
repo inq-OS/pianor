@@ -1,4 +1,4 @@
-// Covers ft_1_57.AC4: a power user lets the game play a piece from the practice screen, and the results come as from real play.
+// Covers ft_1_57.AC4, AC3 and AC11: a power user lets the game play a piece from the practice screen, and the results come as from real play.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { clickButton, expectNoErrors, openGame, openPiece } from './helpers';
@@ -18,7 +18,7 @@ async function becomePowerUser(page: Page): Promise<void> {
 }
 
 test.describe('auto-play for a power user (ft_1_57)', () => {
-  test('ft_1_57.AC4 a power user picks grade 5 on the practice screen and the game plays the piece through, kept like real play', async ({ page }) => {
+  test('ft_1_57.AC4 a power user picks grade 5 on the practice screen panel, presses play, and the game plays the piece through, kept like real play', async ({ page }) => {
     const errors = await openGame(page);
     await becomePowerUser(page);
     await openPiece(page, 'Little Steps');
@@ -28,6 +28,7 @@ test.describe('auto-play for a power user (ft_1_57)', () => {
     await expect.poll(() => buttonLabelled(page, '5')).toBeGreaterThanOrEqual(0);
     if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/autoplay-picker.png` });
     await clickButton(page, 'practice', await buttonLabelled(page, '5'));
+    await clickButton(page, 'practice', await buttonLabelled(page, '▶'));
     await expect.poll(() => page.evaluate(() => window.__game.registry.get('context').autoPlay.grade()?.grade ?? null)).toBe(5);
     if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/autoplay-playing.png` });
     // the pass is kept as one played by hand: a clean grade 5 pass earns the piece its three stars
@@ -43,8 +44,67 @@ test.describe('auto-play for a power user (ft_1_57)', () => {
       const autoPlay = window.__game.registry.get('context').autoPlay;
       autoPlay.setGrade(3);
       autoPlay.roll(2, 7);
+      autoPlay.play({ grade: 3 });
     });
     expect(await page.evaluate(() => window.__game.registry.get('context').autoPlay.grade())).toBeNull();
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_57.AC11 the panel rolls a player inside the grade, opens again on them, and its plus, seed and reset set up exactly the player play starts', async ({ page }) => {
+    const errors = await openGame(page);
+    await becomePowerUser(page);
+    await openPiece(page, 'Little Steps');
+    const press = async (label: string) => {
+      await expect.poll(() => buttonLabelled(page, label)).toBeGreaterThanOrEqual(0);
+      await clickButton(page, 'practice', await buttonLabelled(page, label));
+    };
+    const playing = () => page.evaluate(() => window.__game.registry.get('context').autoPlay.grade());
+    const stop = async () => {
+      await press('Stop (any piano key stops too)');
+      await expect.poll(playing).toBeNull();
+    };
+    // grade 2, the dice, play: a drawn player of grade 2 with its seed
+    await press('Let the game play');
+    await press('2');
+    await press('Roll a player of this grade');
+    if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/autoplay-panel.png` });
+    await press('▶');
+    const drawn = await playing();
+    expect(drawn.grade).toBe(2);
+    expect(drawn.seed).toBeGreaterThan(0);
+    if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/autoplay-playing.png` });
+    await stop();
+    // the panel opens again on that player
+    await press('Let the game play');
+    await press('▶');
+    expect(await playing()).toEqual(drawn);
+    await stop();
+    // the first plus is the right keys' row: one step up, to the next whole per cent
+    await press('Let the game play');
+    await press('+');
+    await press('▶');
+    const tuned = await playing();
+    expect(tuned.rightShare).toBeGreaterThan(drawn.rightShare);
+    expect(tuned.rightShare - drawn.rightShare).toBeLessThanOrEqual(0.0100001);
+    expect({ ...tuned, rightShare: 0 }).toEqual({ ...drawn, rightShare: 0 });
+    await stop();
+    // the seed brings the drawn player back, tuning undone
+    await press('Let the game play');
+    await press(`#${drawn.seed}`);
+    await press('▶');
+    expect(await playing()).toEqual(drawn);
+    await stop();
+    // the reset gives the grade's own numbers, no seed
+    await press('Let the game play');
+    await press('↻');
+    await press('▶');
+    const preset = await playing();
+    expect(preset.seed).toBeUndefined();
+    expect(preset.rightShare).toBe(0.85);
+    await stop();
+    // the same call a non-power user is refused (AC3) plays for a power user
+    await page.evaluate(() => window.__game.registry.get('context').autoPlay.play({ ...window.__game.registry.get('context').autoPlay.last(), grade: 3 }));
+    expect((await playing())?.grade).toBe(3);
     expectNoErrors(errors);
   });
 });

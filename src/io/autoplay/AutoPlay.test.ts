@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import littleSteps from '../../../tests/fixtures/charts/little-steps.v2.json';
+import { rollPlayer } from '../../core/autoplay';
 import { chartSchema } from '../../core/chart';
 import { WaitMode } from '../../core/judge';
 import type { JudgeEvent, NoteEvent } from '../../core/judge/types';
@@ -135,6 +136,21 @@ describe('the auto-player at the keyboard (ft_1_57)', () => {
     // choosing the grade itself leaves the drawn player for the preset
     auto.setGrade(2);
     expect(auto.grade()!.seed).toBeUndefined();
+  });
+
+  it('ft_1_57.AC11 plays a player set up on the panel, and remembers the last one after a stop so the panel opens on it', () => {
+    const { timers } = fakeTimers();
+    const auto = new AutoPlay({ now: timers.now, timers, seed: 1 });
+    expect(auto.last()).toBeNull();
+    const player = { ...rollPlayer(3, 9), spreadMs: 120 };
+    auto.play(player);
+    expect(auto.grade()).toEqual(player);
+    auto.setGrade(null);
+    expect(auto.grade()).toBeNull();
+    expect(auto.last()).toEqual(player);
+    // a number past the model's limits is held inside them
+    auto.play({ ...player, rightShare: 7, spreadMs: -5 });
+    expect([auto.grade()!.rightShare, auto.grade()!.spreadMs]).toEqual([1, 0]);
   });
 
   it('plays nothing while off, and a repeated note with no id once its move is over', () => {

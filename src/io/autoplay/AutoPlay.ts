@@ -1,4 +1,4 @@
-import { abilityGrade, planMove, rollPlayer, tunePlayer, type Tunable, type AbilityGrade, type AwaitedStep } from '../../core/autoplay';
+import { abilityGrade, planMove, rollPlayer, tunePlayer, TUNABLES, type Tunable, type AbilityGrade, type AwaitedStep } from '../../core/autoplay';
 import { AUTOPLAY_SOURCE, type NoteEvent } from '../../core/judge/types';
 import { mulberry32 } from '../../core/random';
 import { Emitter } from '../emitter';
@@ -33,6 +33,8 @@ export class AutoPlay implements KeyboardInput, AutoPlayControl {
   private readonly changes = new Emitter<AbilityGrade | null>();
   private readonly timers: AutoPlayTimers;
   private on: AbilityGrade | null = null;
+  /** The player last started, kept after a stop: the panel opens on them. */
+  private lastPlayer: AbilityGrade | null = null;
   private random: () => number;
   private awaited: AwaitedAnnouncement | null = null;
   /** The step the move in hand is for, and whether all its presses have gone out. */
@@ -71,9 +73,21 @@ export class AutoPlay implements KeyboardInput, AutoPlayControl {
     if (player === null && this.on === null) return;
     this.cancel();
     this.on = player;
+    if (player) this.lastPlayer = player;
     this.moves = 0;
     this.changes.emit(player);
     if (player && this.awaited) this.consider(this.awaited);
+  }
+
+  /** Play as the player set up on the panel (a grade, drawn by the dice, tuned by hand). */
+  play(player: AbilityGrade): void {
+    // each tunable number kept inside what the model allows, whatever the caller sends
+    this.setPlayer(tunePlayer(player, Object.fromEntries(TUNABLES.map((key) => [key, player[key]]))));
+  }
+
+  /** The player last started, also after a stop; null before the first. */
+  last(): AbilityGrade | null {
+    return this.lastPlayer;
   }
 
   /** The dice: a player drawn inside `grade`'s ranges with a new seed (kept on the player, to play them again). */

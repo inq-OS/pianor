@@ -58,6 +58,10 @@ export interface AutoPlayControl {
   setGrade(grade: number | null): void;
   /** The dice: a player drawn inside `grade`'s ranges, with a new seed (or `seed`, to play a drawn player again). Refused like `setGrade`. */
   roll(grade: number, seed?: number): void;
+  /** Play as `player`, set up on the panel (a grade, drawn by the dice, tuned by hand). Refused like `setGrade`. */
+  play(player: AbilityGrade): void;
+  /** The player last started, also after a stop; null before the first. */
+  last(): AbilityGrade | null;
   /** Set some of the playing player's numbers by hand; nothing while off. */
   tune(changes: Partial<Record<Tunable, number>>): void;
   onChange(listener: (grade: AbilityGrade | null) => void): Unsubscribe;

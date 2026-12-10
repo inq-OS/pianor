@@ -8,13 +8,17 @@ import { HEART } from './sprites';
  * are from the Kenney 1-Bit Pack (CC0, kenney.nl/assets/1-bit-pack), imported to rows and given the kit's ink outline
  * (d084, `docs/assets.md`). Each fits inside an 18 pixel button with its frame.
  */
-const LEGEND = { k: C.ink, w: C.white, s: C.dim, g: C.gold, y: C.goldLight, p: C.pink, c: C.cream, n: C.brown } as const;
+const LEGEND = { k: C.ink, w: C.white, s: C.dim, g: C.gold, y: C.goldLight, p: C.pink, c: C.cream, n: C.brown, r: C.red } as const;
 
-export type IconId = 'autoplay' | 'maker' | 'freePlay' | 'newPlayer' | 'credits' | 'admin' | 'settings' | 'quit' | 'ear' | 'up' | 'down';
+export type IconId = 'autoplay' | 'dice' | 'stop' | 'maker' | 'freePlay' | 'newPlayer' | 'credits' | 'admin' | 'settings' | 'quit' | 'ear' | 'up' | 'down';
 
 const ROWS: Readonly<Record<Exclude<IconId, 'credits'>, readonly string[]>> = {
   // a hand pressing a key: the game plays for a power user (ft_1_57; own art)
   autoplay: ['....kk.kk.kk..', '...kwwkwwkwwk.', '.kkkwwkwwkwwk.', 'kwwkwwkwwkwwk.', 'kwwkwwwwwwwwk.', 'kwwwwwwwwwwwk.', '.kwwwwwwwwwk..', '..kwwwwwwwk...', 'kkkkkkkkkkkkkk', 'kwwkwwkwwkwwwk', 'kwwkwwkwwkwwwk', 'kkkkkkkkkkkkkk'],
+  // a die showing five: the auto-player's dice draws a player inside the grade (ft_1_57; own art)
+  dice: ['.kkkkkkkkk.', 'kwwwwwwwwwk', 'kwkkwwwkkwk', 'kwkkwwwkkwk', 'kwwwwkwwwwk', 'kwwwkkkwwwk', 'kwwwwkwwwwk', 'kwkkwwwkkwk', 'kwkkwwwkkwk', 'kwwwwwwwwwk', '.kkkkkkkkk.'],
+  // a red square: stop the auto-player (ft_1_57; own art)
+  stop: ['kkkkkkkkkk', 'krrrrrrrrk', 'krrrrrrrrk', 'krrrrrrrrk', 'krrrrrrrrk', 'krrrrrrrrk', 'krrrrrrrrk', 'krrrrrrrrk', 'krrrrrrrrk', 'kkkkkkkkkk'],
   // a pencil writing a note on staff lines (own art)
   maker: ['.........kk.', '........kppk', '.......kgykk', '......kgygk.', '.....kgygk..', 'sss.kgygksss', '...kcgkk....', 'ssskckksssss', '..kkk.......', 'skkssssssss.', '.kwk........', '..k.........'],
   // four white keys with the two-black-key group (own art)
