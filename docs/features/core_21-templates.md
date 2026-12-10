@@ -3,8 +3,8 @@ id: "core_21"
 title: "Templates: the patterns phrases are made of, read back from written music"
 scope: "Pure core and content: the template repository of d358 (rhythm cells, figures, later cadences, textures, harmony plans and forms) as content with a schema per kind; the shape of a bar; reflection, which matches written music to the templates; the first templates mined from the game's pieces; later instantiation under a ladder level, the checks of an instance and its derivation, so the phrase bank and the generator to a target are made of them"
 effort: "large"
-status: "slice 3.1 built on the game's pieces (25 cells, 35 figures, 16 beat figures, 3 forms, 11 cadences mined, reflection with the share matched); slice 3.2 built in its first form: `poolFor` makes checked question-and-answer pairs in C major, one hand, at 63 of 86 levels of the reading, values and intervals ladders (20 pairs each), and the made-pair sheet shows them with sound; the corpus of the old books, keys and two hands, the other kinds, the change rule and the bank are planned"
-completeness: 30
+status: "slice 3.1 built on the game's pieces (25 cells, 35 figures, 16 beat figures, 3 forms, 11 cadences mined, reflection with the share matched); slice 3.2 built in its first form: `poolFor` makes checked question-and-answer pairs in C major, one hand, at 63 of 86 levels of the reading, values and intervals ladders (20 pairs each), the made-pair sheet shows them with sound, and the by-ear board waits on the maintainer's ear; the corpus of the old books, keys and two hands, the other kinds, the change rule and the bank are planned"
+completeness: 33
 depends_on: ["core_22", "core_08", "core_18"]
 ---
 # core_21: Templates
@@ -26,6 +26,7 @@ Phrases, drills and pieces are instances of a repository of patterns that combin
 10. **Each instance is checked** before it is given, and drawn again from the same seed when it fails: `checkPiece` without an error; its demand found on the notes (`profileOf`) is the asked level on its ladder and at most the levels made to on the others, with nothing beyond any ladder; the phrase rules (core_18 `pairsForPlay`) read it back as exactly one sure pair, the question ending away from home and the answer on it; the tune checks (`tuneProblems`: a leap of a fourth or more followed by a step back, no note four times in a row); no double in the pool; no eight notes of a piece to avoid. The refused draws are counted by reason, so a level that cannot be served says what the repository lacks.
 11. **A made pair** (`MadePair`) is what the exchange takes from a learned piece too, a core_18 `Pair` and its chart (program-concepts stage 2), with its ABC, profile, load and derivation (form, meter, hand, levels, cell and figures per bar, cadences, seed and attempt). Its id starts `made-`.
 12. **The load is read through a swappable scorer** (`LoadScorer`, today's estimator until the fit of phase 2 replaces it) and a band, when given, keeps only pairs inside it. The made-pair sheet (`tools/analysis/made-pair-sheet-cli.ts`) makes twenty pairs at every level and shows two of each on the staff with sound, the checks each passed and a table of the levels that fall short.
+13. **The by-ear board** (`made-pair-sheet-cli.ts --board`): twenty made pairs spread evenly over every level served, one a level, each with Play and *sounds fine* or *refuse*; the page keeps the picks in the browser, tallies them against the pass mark (no more than four of twenty refused, program-difficulty 4.6) and copies them as text to paste back. Made pairs reach play only after a board passes; the picks and the result are written here.
 
 AX-0: a phrase made of patterns read from real beginner music looks like that music. AX-3 provisional: the company, the cadence of the first levels, `FIT_WEIGHT`, `SHOW_WEIGHT`, the tune checks and `MADE_BPM` of rules 8 to 10 (TODO(R2) below). AX-3 provisional: a figure is a whole bar's or one beat's shape (the worked example of 4.6 reads one per bar); three pieces make a template.
 
@@ -45,6 +46,7 @@ AX-0: a phrase made of patterns read from real beginner music looks like that mu
 - **core_21.AC11** The tune checks hold on every made pair, the pool holds no double, and a pair that would repeat eight notes of a tune to avoid is refused with that reason.
 - **core_21.AC12** The load is the given scorer's (the estimator by default) and a band keeps only pairs inside it; the ear ladder, an unknown ladder and an unknown level are refused, and a level that cannot be served gives no pair and the reasons.
 - **core_21.AC13** The made-pair sheet holds every level asked with how many pairs were made of those asked and why fewer, and each pair shown with its sound, its checks and what it is made of.
+- **core_21.AC14** The by-ear board holds pairs of distinct levels spread over every ladder asked, the same for the same seed, and carries the pass mark it is tallied against.
 
 ## TODO
 
@@ -52,7 +54,8 @@ AX-0: a phrase made of patterns read from real beginner music looks like that mu
 - TODO(R2): intervals 10 to 15 (a tenth and wider) are made seldom, a wide leap rarely being followed by a step back in the draws: fewer than 20 pairs at 10, 12 and 15; draw the step back with the leap.
 - TODO(R2): made pairs in other keys and with two hands (a texture template), so reading 15 to 19, 26, 27 and 49 to 54 are served.
 - TODO(R3): rhythm templates entered by hand for the values levels no mined cell shows (the tie, the eighth rest, syncopation, the sixteenth alone, the triplet, the sixteenth rest), and a pair for intervals level 1 (the same note only cannot end away from home).
-- TODO(R2): the by-ear board of 4.6 on the made-pair sheet (twenty pairs, no more than four refused), and the band of load from found phrases (4.5).
+- NEEDS-HUMAN: the maintainer marks the first by-ear board (rule 13); a refused pair's templates are then looked at.
+- TODO(R2): the band of load from found phrases (4.5).
 
 - TODO(R2): read the corpus of the old books (program-difficulty slice 2.2) and mine again.
 - TODO(R3): a template a ladder level needs but no music shows, entered by hand with that level as its reason.

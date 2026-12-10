@@ -1,11 +1,11 @@
-// Covers core_21.AC13.
+// Covers core_21.AC13 and AC14.
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { levelsFileSchema } from '../../src/core/chart';
 import { parseStyleList } from '../../src/core/properties/styles';
 import { ABCJS_SRI, ABCJS_URL } from '../board/board';
 import { loadLadders } from '../piece/ladders';
-import { loadRepository, madePairSheetData, renderMadePairSheet } from './madePairSheet';
+import { BOARD_MAX_REFUSED, loadRepository, madePairBoardData, madePairSheetData, renderMadePairBoard, renderMadePairSheet } from './madePairSheet';
 
 const json = (path: string) => JSON.parse(readFileSync(path, 'utf8'));
 const { levels } = levelsFileSchema.parse(json('content/curriculum/levels.json'));
@@ -30,6 +30,20 @@ describe('the made-pair sheet (core_21.AC13)', () => {
     expect(none.refused.length).toBeGreaterThan(0);
     const page = renderMadePairSheet(data);
     expect(page).toContain(`src="${ABCJS_URL}" integrity="${ABCJS_SRI}"`);
+    expect(page.match(/<\/script>/g)).toHaveLength(3);
+  }, 60_000);
+
+  it('core_21.AC14 the by-ear board spreads its pairs over the levels served, one a level, the same for the same seed, with the refusal mark it holds them to', () => {
+    const asking = all.filter((l) => l.id === 'intervals' || l.id === 'reading');
+    const repo = loadRepository('content/templates');
+    const board = madePairBoardData(asking, repo, levels, styles, { size: 6, seed: 'board' }, all);
+    expect(board).toHaveLength(6);
+    expect(new Set(board.map((p) => `${p.ladder} ${p.level}`)).size).toBe(6);
+    expect(new Set(board.map((p) => p.ladder))).toEqual(new Set(['intervals', 'reading']));
+    expect(madePairBoardData(asking, repo, levels, styles, { size: 6, seed: 'board' }, all).map((p) => p.abc)).toEqual(board.map((p) => p.abc));
+    const page = renderMadePairBoard(board, 'board');
+    expect(page).toContain(`"maxRefused":${BOARD_MAX_REFUSED}`);
+    expect(page).toContain('Sounds fine');
     expect(page.match(/<\/script>/g)).toHaveLength(3);
   }, 60_000);
 });

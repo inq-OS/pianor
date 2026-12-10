@@ -46,7 +46,7 @@ export interface SheetLevel {
 
 const round = (x: number) => Math.round(x * 1000) / 1000;
 
-function sheetPair(made: MadePair, ladder: Ladder, level: number): SheetPair {
+export function sheetPair(made: MadePair, ladder: Ladder, level: number): SheetPair {
   const chart = made.chart;
   const bpm = chart.tempoMap[0]?.bpm ?? 72;
   const secondsPerTick = 60 / bpm / chart.ppq;
@@ -84,6 +84,38 @@ export function madePairSheetData(asking: readonly Ladder[], repo: MakingReposit
       };
     }),
   );
+}
+
+/** One pair on the by-ear board, with the level it was made for. */
+export interface BoardPair extends SheetPair {
+  ladder: string;
+  level: number;
+  adds: string;
+}
+
+/** AX-3 provisional (program-difficulty 4.6): the board's size and the most it may refuse for made pairs to pass. */
+export const BOARD_SIZE = 20;
+export const BOARD_MAX_REFUSED = 4;
+
+/**
+ * The by-ear board (core_21 rule 13): `size` pairs spread evenly over every level the ladders serve, one pair a level, so
+ * the listener hears the whole range. The same seed gives the same board.
+ */
+export function madePairBoardData(asking: readonly Ladder[], repo: MakingRepository, levels: readonly LevelDefinition[], styles: StyleList, options: { size: number; seed: string; avoid?: ReadonlySet<string> }, ladders: readonly Ladder[] = asking): BoardPair[] {
+  const made = asking.flatMap((ladder) =>
+    ladder.levels.flatMap((at) => {
+      const result = poolFor({ ladder: ladder.id, level: at.level, count: 1, seed: options.seed }, { ladders, repo, levels, styles, maxAttempts: 200, ...(options.avoid ? { avoid: options.avoid } : {}) });
+      return result.pairs.map((p) => ({ ...sheetPair(p, ladder, at.level), ladder: ladder.id, level: at.level, adds: at.adds }));
+    }),
+  );
+  if (made.length <= options.size) return made;
+  return Array.from({ length: options.size }, (_, i) => made[Math.floor((i * made.length) / options.size)]!);
+}
+
+export function renderMadePairBoard(pairs: readonly BoardPair[], seed: string, abcjsUrl = ABCJS_URL): string {
+  const sri = abcjsUrl === ABCJS_URL ? ` integrity="${ABCJS_SRI}" crossorigin="anonymous"` : '';
+  const data = { seed, maxRefused: BOARD_MAX_REFUSED, pairs };
+  return BOARD_HTML.replace(/__ABCJS__|__DATA__/g, (name) => (name === '__ABCJS__' ? `<script src="${abcjsUrl.replace(/"/g, '&quot;')}"${sri}></script>` : scriptJson(data)));
 }
 
 export function renderMadePairSheet(data: readonly SheetLevel[], abcjsUrl = ABCJS_URL): string {
@@ -171,6 +203,101 @@ __ABCJS__
     });
   });
 })();
+</script>
+</body></html>
+`;
+
+const BOARD_HTML = String.raw`<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Made pairs by ear</title>
+<meta name="claude:search" content="A listening board of twenty short question-and-answer tunes made by the phrase generator. Play each and mark it fine or refuse; the tally says whether the made tunes pass, and the picks can be copied back.">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f6f3ec,#17160f);--card:light-dark(#fffdf8,#211f18);--ink:light-dark(#1d1b16,#eeeae0);--muted:light-dark(#6b665a,#a59f90);--line:light-dark(#ddd6c6,#3a3628);--ok:light-dark(#2f6b2f,#7cc47c);--no:light-dark(#a3321f,#ef8a74)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:900px;margin:0 auto;padding:16px}
+h1{font-size:1.4rem;margin:.2rem 0}
+.sub{color:var(--muted);font-size:.92rem;margin:.2rem 0 .8rem}
+.bar{position:sticky;top:0;z-index:2;background:var(--bg);padding:8px 0;display:flex;flex-wrap:wrap;gap:10px;align-items:center;border-bottom:1px solid var(--line)}
+.tally{font-weight:600}.tally.pass{color:var(--ok)}.tally.fail{color:var(--no)}
+article{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:12px 0}
+article.fine{border-color:var(--ok)}article.refuse{border-color:var(--no)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.lvl{color:var(--muted);font-size:.85rem}
+.sheet{background:#fff;border-radius:8px;overflow:hidden;margin:.4rem 0}
+.sheet svg{display:block;max-width:100%;height:auto}
+button{font:inherit;min-height:44px;padding:4px 16px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button:focus-visible{outline:3px solid var(--ok);outline-offset:2px}
+button.on.fine{background:var(--ok);color:#fff;border-color:var(--ok)}
+button.on.refuse{background:var(--no);color:#fff;border-color:var(--no)}
+textarea{width:100%;min-height:90px;font:13px ui-monospace,monospace;margin-top:6px}
+</style>
+__ABCJS__
+</head><body><main>
+<h1>Made pairs by ear</h1>
+<p class="sub">Twenty little tunes, each a question and its answer, made by the program across all its levels. You don't need to read the notes: press Play and ask only "does this sound like a little tune worth playing?" Mark each one. The made tunes pass if no more than <span id="max"></span> of twenty are refused. When done, press Copy picks and paste them in the thread.</p>
+<div class="bar"><span class="tally" id="tally"></span><button id="copy">Copy picks</button><span class="lvl" id="copied"></span></div>
+<div id="pairs"></div>
+<textarea id="out" readonly hidden></textarea>
+</main>
+<script type="application/json" id="data">__DATA__</script>
+<script>
+{
+  const data = JSON.parse(document.getElementById('data').textContent);
+  const key = 'made-pair-board:' + data.seed;
+  let picks = {};
+  try { picks = JSON.parse(localStorage.getItem(key) || '{}'); } catch (e) { picks = {}; }
+  const save = () => { try { localStorage.setItem(key, JSON.stringify(picks)); } catch (e) {} };
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+  document.getElementById('max').textContent = String(data.maxRefused);
+  let ctx = null, playing = null;
+  const hz = (m) => 440 * Math.pow(2, (m - 69) / 12);
+  const stop = () => { if (!playing) return; playing.voices.forEach((o) => { try { o.stop(); } catch (e) {} }); clearTimeout(playing.timer); playing.button.textContent = 'Play'; playing = null; };
+  const play = (pair, button) => {
+    const again = playing && playing.button === button; stop(); if (again) return;
+    try { ctx = ctx || new (window.AudioContext || window.webkitAudioContext)(); ctx.resume(); } catch (e) { return; }
+    const start = ctx.currentTime + 0.15, voices = []; let end = 0;
+    pair.notes.forEach((n) => {
+      const t = start + n.t, d = Math.max(0.12, n.d), g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.22, t + 0.008); g.gain.exponentialRampToValueAtTime(0.08, t + 0.25);
+      g.gain.setValueAtTime(0.08, t + d * 0.9); g.gain.exponentialRampToValueAtTime(0.0001, t + d + 0.25); g.connect(ctx.destination);
+      [[1, 'triangle', 1], [2, 'sine', 0.35]].forEach((v) => { const o = ctx.createOscillator(), og = ctx.createGain(); o.type = v[1]; o.frequency.value = hz(n.midi) * v[0]; og.gain.value = v[2]; o.connect(og); og.connect(g); o.start(t); o.stop(t + d + 0.3); voices.push(o); });
+      end = Math.max(end, n.t + d + 0.3);
+    });
+    button.textContent = 'Stop'; playing = { voices, button, timer: setTimeout(stop, (end + 0.2) * 1000) };
+  };
+  const tally = () => {
+    const vals = data.pairs.map((p) => picks[p.id]);
+    const refused = vals.filter((v) => v === 'refuse').length, fine = vals.filter((v) => v === 'fine').length, left = data.pairs.length - refused - fine;
+    const t = document.getElementById('tally');
+    const verdict = refused > data.maxRefused ? ' · too many refused' : left === 0 ? ' · they pass' : '';
+    t.textContent = fine + ' fine · ' + refused + ' refused · ' + left + ' to hear' + verdict;
+    t.className = 'tally' + (refused > data.maxRefused ? ' fail' : left === 0 ? ' pass' : '');
+  };
+  const box = document.getElementById('pairs');
+  data.pairs.forEach((p, i) => {
+    const a = el('article'), row = el('div', 'row'), b = el('button', '', 'Play');
+    b.onclick = () => play(p, b);
+    const fine = el('button', 'fine', 'Sounds fine'), refuse = el('button', 'refuse', 'Refuse');
+    const show = () => { const v = picks[p.id]; a.className = v || ''; fine.classList.toggle('on', v === 'fine'); refuse.classList.toggle('on', v === 'refuse'); tally(); };
+    fine.onclick = () => { picks[p.id] = picks[p.id] === 'fine' ? undefined : 'fine'; save(); show(); };
+    refuse.onclick = () => { picks[p.id] = picks[p.id] === 'refuse' ? undefined : 'refuse'; save(); show(); };
+    row.append(el('b', '', String(i + 1)), b, fine, refuse, el('span', 'lvl', p.ladder + ' ' + p.level + ': ' + p.adds));
+    a.appendChild(row);
+    const sheet = el('div', 'sheet'); a.appendChild(sheet);
+    if (window.ABCJS) ABCJS.renderAbc(sheet, p.abc, { responsive: 'resize', paddingtop: 0, paddingbottom: 0, staffwidth: 760 });
+    box.appendChild(a); show();
+  });
+  document.getElementById('copy').onclick = () => {
+    const text = JSON.stringify({ board: data.seed, picks: data.pairs.map((p) => ({ id: p.id, pick: picks[p.id] || 'unheard' })) });
+    const out = document.getElementById('out'); out.value = text; out.hidden = false; out.select();
+    const note = document.getElementById('copied');
+    if (navigator.clipboard) navigator.clipboard.writeText(text).then(() => { note.textContent = 'Copied: paste it in the thread'; }, () => { note.textContent = 'Select the text below and copy it'; });
+    else note.textContent = 'Select the text below and copy it';
+  };
+  tally();
+}
 </script>
 </body></html>
 `;
