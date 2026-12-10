@@ -21,7 +21,7 @@ function climb(n: number, leap = 1, sharpEvery = 0) {
 
 const item = (id: string, book: string, label: number, chart = climb(4 * label)): BenchItem => {
   const d = difficultyOf(chart);
-  return { id, book, label, measures: measuresOf(d), parts: d.parts, warnings: 0 };
+  return { id, book, label, measures: measuresOf(d), parts: d.parts, warnings: 0, bpm: 120 };
 };
 
 describe('pairwise accuracy against an order (core_08.AC16)', () => {

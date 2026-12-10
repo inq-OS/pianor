@@ -17,7 +17,7 @@ export interface BarFeatures {
   presses: number;
   /** Moments a hand starts something new, per second at the written tempo (both hands each count). */
   onsetsPerSecond: number;
-  /** Different written lengths of notes and rests, each weighted by its kind (plain 1, dotted 1.5, tuplet 2.5), minus 1. */
+  /** Different places inside the beat where a note or rest starts, once for each kind of place (half a beat 1, a quarter of it 1, a third 2.5, other 2): a split note only adds places. */
   rhythm: number;
   /** Melodic jumps beyond a step, in diatonic steps (a third 1, a fifth 3), the jump into the bar included. */
   leapPoints: number;
@@ -148,7 +148,7 @@ export const DIFFICULTY_WEIGHTS = {
     tempoChanges: 0.5,
     keySignature: 0.4,
     /** Per semitone beyond a five-finger span (7 semitones). */
-    range: 0.1,
+    range: 0.17,
     bothClefs: 1,
     /** Per doubling of the length beyond 4 bars. */
     length: 1,
@@ -165,16 +165,28 @@ export const DIFFICULTY_WEIGHTS = {
   tail: 55,
 } as const;
 
-const KIND_WEIGHT = { plain: 1, dotted: 1.5, tuplet: 2.5 } as const;
+type LengthKind = 'plain' | 'dotted' | 'tuplet';
 
 /** A written length is plain (a whole note halved k times), dotted (once or twice) or anything else: a tuplet. */
-export function lengthKind(ticks: number): keyof typeof KIND_WEIGHT {
+export function lengthKind(ticks: number): LengthKind {
   for (let plain = 8 * PPQ; plain >= PPQ / 16; plain /= 2) {
     if (ticks === plain) return 'plain';
     if (ticks === plain * 1.5 || ticks === plain * 1.75) return 'dotted';
   }
   return 'tuplet';
 }
+
+/**
+ * What starting at `phase` ticks into the beat adds to a bar's rhythm, once for each kind of place: on the beat nothing, at
+ * half a beat 1, at a quarter of it 1 more, at a third 2.5, anywhere else 2. A split note only adds places (core_08.AC15).
+ */
+function phaseKey(phase: number): 'half' | 'quarter' | 'third' | 'other' | null {
+  if (phase === 0) return null;
+  if (phase * 2 === PPQ) return 'half';
+  if (phase * 4 % PPQ === 0) return 'quarter';
+  return phase * 3 % PPQ === 0 ? 'third' : 'other';
+}
+const PHASE_WEIGHT = { half: 1, quarter: 1, third: 2.5, other: 2 } as const;
 
 /** Difficulty of the notes and rests the student plays, per bar and for the whole piece. */
 export function difficultyOf(chart: Chart): Difficulty {
@@ -191,7 +203,7 @@ export function difficultyOf(chart: Chart): Difficulty {
     seconds: (tickToMs(chart.tempoMap, bar.endTick) - tickToMs(chart.tempoMap, bar.startTick)) / 1000,
     presses: 0,
     onsets: new Set<string>(),
-    lengths: new Set<number>(),
+    phases: new Set<number>(),
     leapPoints: 0,
     shifts: 0,
     accidentals: 0,
@@ -201,8 +213,8 @@ export function difficultyOf(chart: Chart): Difficulty {
     graces: 0,
   }));
 
-  for (const n of notes) bars[n.bar]!.lengths.add(n.dur);
-  for (const r of rests) bars[r.bar]!.lengths.add(r.dur);
+  for (const n of notes) bars[n.bar]!.phases.add(n.tick % PPQ);
+  for (const r of rests) bars[r.bar]!.phases.add(r.tick % PPQ);
   for (const g of graces) {
     const b = bars[barIndexAtTick(chart.bars, g.tick)]!;
     b.graces++;
@@ -254,7 +266,8 @@ export function difficultyOf(chart: Chart): Difficulty {
   const w = DIFFICULTY_WEIGHTS;
   const pickup = pickupTicks(chart.bars, chart.meterMap) > 0;
   const scored = bars.map((b) => {
-    const rhythm = Math.max(0, [...b.lengths].reduce((sum, ticks) => sum + KIND_WEIGHT[lengthKind(ticks)], 0) - 1);
+    const places = new Set([...b.phases].map(phaseKey));
+    const rhythm = Math.max(0, [...places].reduce((sum, key) => sum + (key ? PHASE_WEIGHT[key] : 0), 0) - 1);
     const features: BarFeatures = {
       presses: b.presses,
       onsetsPerSecond: round(b.seconds > 0 ? b.onsets.size / b.seconds : 0),
@@ -288,14 +301,14 @@ export function difficultyOf(chart: Chart): Difficulty {
     .map((b) => b.index)
     .sort((a, b) => a - b);
 
-  const midis = pressed.map((n) => n.midi);
+  const steps = pressed.map((n) => diatonicIndex(n.spelling));
   const piece: PieceFeatures = {
     bars: chart.bars.length,
     meterChanges: chart.meterMap.length - 1,
     keyChanges: chart.keyMap.length - 1,
     tempoChanges: chart.tempoMap.length - 1,
     keySignature: Math.abs(chart.keyMap[0]!.fifths),
-    range: midis.length > 0 ? Math.max(...midis) - Math.min(...midis) : 0,
+    range: steps.length > 0 ? Math.max(...steps) - Math.min(...steps) : 0,
     bothClefs: new Set([...play.values()].map((t) => t.clef)).size > 1 && new Set(pressed.map((n) => play.get(n.track)!.clef)).size > 1,
   };
   const parts = noParts();
@@ -304,7 +317,7 @@ export function difficultyOf(chart: Chart): Difficulty {
     w.piece.meterChanges * piece.meterChanges + w.piece.keyChanges * piece.keyChanges + w.piece.tempoChanges * piece.tempoChanges;
   parts.length += w.piece.length * Math.log2(Math.max(1, piece.bars / 4));
   parts.reading += w.piece.keySignature * piece.keySignature + (piece.bothClefs ? w.piece.bothClefs : 0);
-  parts.hands += w.piece.range * Math.max(0, piece.range - 7);
+  parts.hands += w.piece.range * Math.max(0, piece.range - 4);
   const score = sumParts(parts);
 
   return { scale: scaleOf(score), points: pointsOf(score), score: round(score), parts: roundParts(parts), bars: barResults, hardest, piece };

@@ -57,7 +57,6 @@ The same Rules model scored the 652 works of the publisher-graded research set (
 - The outliers fall into kinds that name the missing features. Scored far too hard: slow music in broken chords that repeat one figure, in keys of many flats or sharps, and long sets of variations (Bach's Prelude in C major BWV 846, level 2, lands at 62 points; Debussy's Rêverie, Clair de lune and first Arabesque and Ravel's Pavane, levels 4 to 6, at 78 to 96). Scored far too easy: fast music that looks plain on the page, wide broken chords across the keyboard, and fugues (Chopin's Prelude op. 28 no. 24 and Etude op. 10 no. 1, level 9, land at 38 and 62; his Waltz op. 64 no. 1, level 6, at 40). So: how much a passage repeats, the hand's cost of a stretch and a fast change of position (ft_1_30), and the independence of voices are the features to add, and the tempo a file carries must be checked before speed is trusted.
 - Limits: one publisher's levels; scores engraved by many hands; the set holds one work twice; nothing below the top of the Beginner grade.
 
-- TODO(R2): the bench prints, for a set, how many files carry no tempo and what the scorer assumed for them, and marks doubles.
 - TODO(R3): the outlier kinds above as features tried in the fit of section 4.4: repetition, the hand's cost of stretches and fast changes of position, the independence of voices.
 
 ### 2.2 Reading the old books: by machine or by hand
