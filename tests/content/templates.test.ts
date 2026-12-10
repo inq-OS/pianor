@@ -4,7 +4,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { barShapes, beatShapes, pairShapes, parseTemplates, templateProblems } from '../../src/core/templates';
+import { barShapes, beatShapes, marksOf, pairShapes, parseTemplates, templateProblems } from '../../src/core/templates';
 import { loadLevelsFile } from '../../tools/piece/levels';
 import { checkPieceFolder } from '../../tools/piece/folder';
 import { NOTE_TICKS, PPQ, type NoteLength } from '../../src/core/chart/time';
@@ -65,16 +65,7 @@ describe('the template repository in content/templates', () => {
       const rule = values.levels.find((l) => l.level === t.for.level)!.rule;
       for (const n of rule.notes ?? []) expect(t.lengths.some((l) => !l.rest && l.ticks === NOTE_TICKS[n]), `${t.id} ${n}`).toBe(true);
       for (const r of rule.rests ?? []) expect(t.lengths.some((l) => l.rest && l.ticks === NOTE_TICKS[r]), `${t.id} ${r} rest`).toBe(true);
-      if (rule.marks?.includes('syncopation')) {
-        let at = 0;
-        const beat = (4 * PPQ) / t.meter.den;
-        const syncopated = t.lengths.some((l) => {
-          const start = at;
-          at += l.ticks;
-          return !l.rest && start % beat !== 0 && Math.floor(start / beat) < Math.floor((at - 1) / beat);
-        });
-        expect(syncopated, `${t.id} syncopation`).toBe(true);
-      }
+      for (const m of rule.marks ?? []) expect(marksOf(t).has(m), `${t.id} ${m}`).toBe(true);
     }
   });
 });

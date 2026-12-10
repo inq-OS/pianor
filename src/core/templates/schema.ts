@@ -12,7 +12,8 @@ export const TEMPLATES_SCHEMA_VERSION = 1;
 const placeSchema = z.object({ piece: z.string().min(1), bar: z.int().positive() }).strict();
 /** Where a template was read: in how many pieces, and up to five places as `piece` and bar as written (1 the first full bar). */
 const originSchema = z.object({ pieces: z.int().positive(), places: z.array(placeSchema).min(1).max(5) }).strict();
-const lengthSchema = z.object({ ticks: z.int().positive(), rest: z.boolean() }).strict();
+/** A length of a cell; `tie` ties the note to the next one of the bar, which sounds on at the same pitch (core_21 rule 16). */
+const lengthSchema = z.object({ ticks: z.int().positive(), rest: z.boolean(), tie: z.literal(true).optional() }).strict();
 
 export const rhythmCellSchema = z.object({
   id: z.string().min(1),

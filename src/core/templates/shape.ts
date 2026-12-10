@@ -9,6 +9,8 @@ import { pulseTicks } from '../chart/time.ts';
 export interface Length {
   readonly ticks: number;
   readonly rest: boolean;
+  /** Tied to the next length (core_21 rule 16). */
+  readonly tie?: true | undefined;
 }
 
 export interface BarShape {
@@ -24,9 +26,9 @@ export interface BarShape {
 
 const VALUES: Readonly<Record<number, string>> = { 1920: 'w', 1440: 'h.', 960: 'h', 720: 'q.', 480: 'q', 360: 'e.', 240: 'e', 180: 's.', 120: 's' };
 
-/** A cell's name: its meter, then each length by its note value (`h.` a dotted half), a rest with `r` after it. */
+/** A cell's name: its meter, then each length by its note value (`h.` a dotted half), a rest with `r` after it, a tie with `t`. */
 export function cellIdOf(meter: { num: number; den: number }, lengths: readonly Length[]): string {
-  return [`${meter.num}-${meter.den}`, ...lengths.map((l) => `${VALUES[l.ticks] ?? `t${l.ticks}`}${l.rest ? 'r' : ''}`)].join('-');
+  return [`${meter.num}-${meter.den}`, ...lengths.map((l) => `${VALUES[l.ticks] ?? `t${l.ticks}`}${l.rest ? 'r' : ''}${l.tie ? 't' : ''}`)].join('-');
 }
 
 /** A figure's name: each step after the first, `u2` two steps up, `d1` one down, `0` the same letter again. */

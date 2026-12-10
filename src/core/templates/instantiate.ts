@@ -10,7 +10,7 @@
  */
 import type { Chart, LevelDefinition } from '../chart';
 import { abcPitch, type Step } from '../chart/pitch.ts';
-import { NOTE_TICKS, noteLengthOf } from '../chart/time.ts';
+import { NOTE_TICKS, PPQ, noteLengthOf } from '../chart/time.ts';
 import { readingAllowed, type Ladder } from '../concepts/index.ts';
 import { difficultyOf, profileOf, type Profile } from '../difficulty/index.ts';
 import { melodiesOf, sharesWindow } from '../generate/similarity.ts';
@@ -156,6 +156,8 @@ interface Allowed {
   steps: Set<number>;
   lengths: Set<number>;
   rests: Set<number>;
+  /** The values ladder's marks the levels allow: tie, syncopation, triplet. */
+  marks: Set<string>;
   /** The degree of the key's scale, 1 the home note. */
   degree(d: number): number;
   /** Whether the key's signature alters this note. */
@@ -179,6 +181,7 @@ function allowedAt(ladders: readonly Ladder[], levels: Readonly<Record<string, n
   const steps = new Set<number>();
   const lengths = new Set<number>();
   const rests = new Set<number>();
+  const marks = new Set<string>();
   for (const ladder of ['values', 'intervals']) {
     for (const at of levelOf(ladders, ladder).levels) {
       if (at.level > (levels[ladder] ?? 0)) continue;
@@ -187,12 +190,13 @@ function allowedAt(ladders: readonly Ladder[], levels: Readonly<Record<string, n
       if (rule.kind === 'values') {
         for (const l of rule.notes ?? []) lengths.add(NOTE_TICKS[l]);
         for (const l of rule.rests ?? []) rests.add(NOTE_TICKS[l]);
+        for (const m of rule.marks ?? []) marks.add(m);
       }
     }
   }
   const tonic = tonicLetter(fifths);
   return {
-    hand, fifths, notes, steps, lengths, rests,
+    hand, fifths, notes, steps, lengths, rests, marks,
     degree: (d) => (((d - tonic) % 7) + 7) % 7 + 1,
     altered: (d) => alterIn(letterOf(d), fifths) !== 0,
   };
@@ -223,21 +227,53 @@ interface Slot {
   ticks: number;
   rest: boolean;
   tick: number;
+  /** Tied to the next slot. */
+  tie: boolean;
+  /** Tied from the slot before: it sounds on, at the same pitch, and takes no pitch of its own. */
+  tiedFrom: boolean;
 }
 
 const pulseOf = (meter: { num: number; den: number }) => (meter.den === 8 && meter.num % 3 === 0 ? 720 : 1920 / meter.den);
 
 /** A cell whose lengths all are allowed, with its slots. */
 function cellsFor(repo: MakingRepository, allowed: Allowed, meter: string): Cell[] {
+  const lengthOk = (l: Cell['lengths'][number]) =>
+    l.ticks === TRIPLET_EIGHTH ? !l.rest : (l.rest ? allowed.rests.has(l.ticks) : allowed.lengths.has(l.ticks)) && noteLengthOf(l.ticks) !== undefined;
   return [...repo.cells, ...(repo.handCells ?? [])].filter(
-    (c) => `${c.meter.num}-${c.meter.den}` === meter && c.lengths.every((l) => (l.rest ? allowed.rests.has(l.ticks) : allowed.lengths.has(l.ticks)) && noteLengthOf(l.ticks) !== undefined),
+    (c) => `${c.meter.num}-${c.meter.den}` === meter && c.lengths.every(lengthOk) && [...marksOf(c)].every((m) => allowed.marks.has(m)),
   );
+}
+
+/** An eighth of a triplet: three in the time of a quarter (core_21 rule 16). */
+export const TRIPLET_EIGHTH = PPQ / 3;
+
+/** The values ladder's marks a cell writes: a tie, a note off the pulse held past the next, a triplet. */
+export function marksOf(cell: Cell): Set<string> {
+  const marks = new Set<string>();
+  const pulse = pulseOf(cell.meter);
+  let at = 0;
+  cell.lengths.forEach((l, i) => {
+    if (l.tie) marks.add('tie');
+    if (l.ticks === TRIPLET_EIGHTH) marks.add('triplet');
+    // a tied note sounds on through the next length
+    const end = at + l.ticks + (cell.lengths[i - 1]?.tie ? 0 : tiedOn(cell.lengths, i));
+    if (!l.rest && !cell.lengths[i - 1]?.tie && at % pulse !== 0 && Math.floor(at / pulse) < Math.floor((end - 1) / pulse)) marks.add('syncopation');
+    at += l.ticks;
+  });
+  return marks;
+}
+
+/** How long the lengths tied on after length `i` last. */
+function tiedOn(lengths: Cell['lengths'], i: number): number {
+  let sum = 0;
+  for (let j = i; lengths[j]?.tie && j + 1 < lengths.length; j++) sum += lengths[j + 1]!.ticks;
+  return sum;
 }
 
 const slotsOf = (cell: Cell): Slot[] => {
   let tick = 0;
-  return cell.lengths.map((l) => {
-    const slot = { ticks: l.ticks, rest: l.rest, tick };
+  return cell.lengths.map((l, i) => {
+    const slot = { ticks: l.ticks, rest: l.rest, tick, tie: l.tie === true, tiedFrom: cell.lengths[i - 1]?.tie === true };
     tick += l.ticks;
     return slot;
   });
@@ -278,7 +314,7 @@ function placeBar(random: Random, repo: MakingRepository, allowed: Allowed, cell
     notes.some((n, i) => fresh.notes.has(spellIn(n, allowed.fifths)) || fresh.steps.has(Math.abs(n - (i === 0 ? (before ?? n) : notes[i - 1]!))) && (i > 0 || before !== null));
   const weightOf = (pieces: number, notes: readonly number[], before: number | null) => pieces * (shows(notes, before) ? SHOW_WEIGHT : 1);
   const slots = slotsOf(cell);
-  const sounding = slots.map((s, i) => [s, i] as const).filter(([s]) => !s.rest);
+  const sounding = slots.map((s, i) => [s, i] as const).filter(([s]) => !s.rest && !s.tiedFrom);
   const k = sounding.length;
   const pitches: (number | null)[] = slots.map(() => null);
   const endsOn = (notes: readonly number[], before: number | null) => {
@@ -286,7 +322,10 @@ function placeBar(random: Random, repo: MakingRepository, allowed: Allowed, cell
     const pen = notes.length >= 2 ? notes.at(-2)! : before;
     return pen !== null && allowed.degree(pen) === last[0] && allowed.degree(notes.at(-1)!) === last[1];
   };
-  const fill = (notes: readonly number[]) => sounding.forEach(([, i], j) => (pitches[i] = notes[j]!));
+  const fill = (notes: readonly number[]) => {
+    sounding.forEach(([, i], j) => (pitches[i] = notes[j]!));
+    slots.forEach((s, i) => s.tiedFrom && (pitches[i] = pitches[i - 1]!));
+  };
   // a whole bar's figure
   const whole: (readonly [Figure, number])[] = [];
   for (const f of repo.figures) {
@@ -366,7 +405,8 @@ export function standsStill(perBar: readonly number[]): boolean {
 }
 
 const VALUE_ABC = (ticks: number) => {
-  const sixteenths = ticks / 120;
+  // a triplet's eighth is written as an eighth under (3
+  const sixteenths = ticks === TRIPLET_EIGHTH ? 2 : ticks / 120;
   return sixteenths === 1 ? '' : String(sixteenths);
 };
 
@@ -383,9 +423,10 @@ function abcOf(bars: readonly PlacedBar[], meter: { num: number; den: number }, 
   const body = bars
     .map((b) =>
       slotsOf(b.cell)
-        .map((s, i) => {
+        .map((s, i, all) => {
           const p = b.pitches[i];
-          return (p === null || p === undefined ? 'z' : pitch(p)) + VALUE_ABC(s.ticks);
+          const triplet = s.ticks === TRIPLET_EIGHTH && all.slice(0, i).filter((x) => x.ticks === TRIPLET_EIGHTH).length % 3 === 0 ? '(3' : '';
+          return triplet + (p === null || p === undefined ? 'z' : pitch(p)) + VALUE_ABC(s.ticks) + (s.tie ? '-' : '');
         })
         .join(' '),
     )
@@ -447,6 +488,8 @@ export interface NewThing {
   readonly lengths: ReadonlySet<number>;
   readonly rests: ReadonlySet<number>;
   readonly steps: ReadonlySet<number>;
+  /** The values ladder's marks it adds: tie, syncopation, triplet. */
+  readonly marks: ReadonlySet<string>;
   /** Spelled, as the ladder writes them. */
   readonly notes: ReadonlySet<string>;
   /** The level adds reading both staves at once. */
@@ -459,17 +502,15 @@ function newThingOf(ladders: readonly Ladder[], request: PoolRequest): NewThing 
     lengths: new Set(rule.kind === 'values' ? (rule.notes ?? []).map((l) => NOTE_TICKS[l]) : []),
     rests: new Set(rule.kind === 'values' ? (rule.rests ?? []).map((l) => NOTE_TICKS[l]) : []),
     steps: new Set(rule.kind === 'intervals' ? rule.steps : []),
+    marks: new Set(rule.kind === 'values' ? (rule.marks ?? []) : []),
     notes: new Set(rule.kind === 'reading' ? (rule.notes ?? []) : []),
     bothStaves: rule.kind === 'reading' && rule.bothStaves === true,
   };
 }
 
-/**
- * Whether a cell writes the level's new note or rest length. A level that adds a mark (tie, syncopation, triplet) has no
- * length here, so any cell may be drawn and the demand check after the draw (profileOf, "does not show values N")
- * keeps only the pairs that hold the mark (core_21 rule 14).
- */
-const showsLength = (cell: Cell, fresh: NewThing) => cell.lengths.some((l) => (l.rest ? fresh.rests.has(l.ticks) : fresh.lengths.has(l.ticks)));
+/** Whether a cell writes the level's new thing: its note or rest length, or its mark (tie, syncopation, triplet). */
+const showsLength = (cell: Cell, fresh: NewThing) =>
+  cell.lengths.some((l) => (l.rest ? fresh.rests.has(l.ticks) : fresh.lengths.has(l.ticks))) || [...marksOf(cell)].some((m) => fresh.marks.has(m));
 
 /** AX-3 provisional: how much likelier a cell or figure is drawn where it fits its place in the phrase, or shows the new thing. */
 const FIT_WEIGHT = 4;
@@ -509,7 +550,7 @@ function draw(random: Random, repo: MakingRepository, allowed: Allowed, fresh: N
   const meters = [...new Set([...repo.cells, ...(repo.handCells ?? [])].map((c) => `${c.meter.num}-${c.meter.den}`))];
   const usable = meters.map((m) => [m, cellsFor(repo, allowed, m)] as const).filter(([, cs]) => cs.length > 0);
   if (usable.length === 0) return 'no rhythm cell fits these note values';
-  const showing = fresh.lengths.size + fresh.rests.size > 0;
+  const showing = fresh.lengths.size + fresh.rests.size + fresh.marks.size > 0;
   const withNew = usable.filter(([, cs]) => !showing || cs.some((c) => showsLength(c, fresh)));
   if (withNew.length === 0) return 'no rhythm cell shows the new value';
   const [meterId, cells] = random.weighted(withNew.map((u) => [u, u[1].reduce((s, c) => s + piecesOf(c), 0)] as const));
@@ -580,7 +621,11 @@ function raisedLevels(request: PoolRequest, ladders: readonly Ladder[]): Record<
 
 /** What the drawn notes break: a key signature none of them uses, a tune that stands still, or a tune check. */
 function notesProblem(drawn: Draw, allowed: Allowed): string | null {
-  const notes = drawn.bars.flatMap((b) => b.pitches.filter((p): p is number => p !== null));
+  // a tied note is one note to the ear
+  const notes = drawn.bars.flatMap((b) => {
+    const slots = slotsOf(b.cell);
+    return b.pitches.filter((p, i): p is number => p !== null && !slots[i]!.tiedFrom);
+  });
   if (allowed.fifths !== 0 && !notes.some((d) => allowed.altered(d))) return 'a key signature with no note it alters';
   if (standsStill(drawn.bars.map((b) => b.pitches.filter((p) => p !== null).length))) return 'a tune that stands still';
   return tuneProblems(notes);
