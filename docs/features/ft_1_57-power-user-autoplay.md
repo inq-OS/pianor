@@ -4,14 +4,14 @@ title: "Auto-play for power users"
 scope: "A power user lets the game press the keys for them wherever it waits for keys, as a player of ability grade 1 (a first week's beginner) to 5 (clean and steady), so gameplay, results, XP and levels can be tried without playing; the same player model serves the demo and the simulated students"
 effort: "medium"
 status: "slice 1 built: the player model with five grades, the auto-player keyboard on the merged input, and the awaited keys told by practice, learning and the note trainer; the button (slice 2) waits on the maintainer's pick of the sketch"
-completeness: 25
+completeness: 15
 depends_on: ["ft_Y_20", "ft_Y_09"]
 ---
 # ft_1_57: Auto-play for power users
 
 Index: [FEATURES.md](FEATURES.md). Asked by the maintainer: a power user ([ft_Y_20](ft_Y_20-power-users.md)) tests gameplay without playing; the game plays for them with the accuracy, steadiness and skill of a chosen grade of player.
 
-AX-0: it is a tool for the adult who tunes the game; a student never sees or reaches it. AX-3 provisional: the five grades' numbers are a first guess, `TODO(architect, R2)` in `src/core/autoplay/grades.ts`.
+AX-0: it is a tool for the adult who tunes the game; a student never sees or reaches it. AX-3 provisional: the five grades' numbers are a first guess (`src/core/autoplay/grades.ts`). TODO(R2): fit them to the problem notes of real play (ft_1_51) once there is a month of it.
 
 ## Rules
 
@@ -21,7 +21,10 @@ AX-0: it is a tool for the adult who tunes the game; a student never sees or rea
 4. **A power user's alone:** a grade is refused for any other player, and it stops when another player comes in. A key a person presses on any keyboard stops it at once (their hands took over).
 5. **The control** (slice 2, sketch on the maintainer's card): a hand button in the top bar beside the piano-keys toggle, on screens that take keys, power user only; it drops grades 1 to 5 (bars and the digit, the grade's numbers under them in sharp text) and a stop square; while playing it is lit with the digit and a gold line runs under the top bar. Esc and the button stop it too. It stops at a results screen. A result it played carries an auto mark.
 6. **Tempo mode** (slice 4): the player presses each step at its written time on the song clock, as the demo director does, rather than after the step appears.
-7. **One model for the demo and the simulated students** (slice 5): the demo's scenarios (ft_Y_09) and the simulated students of the difficulty programme (phase 4) take a grade instead of their own mistake settings.
+7. **Presets with ranges, tuning and a dice** (slice 2, the maintainer's ask): a grade is a range for each number, not one point; the picker shows the numbers for fine tuning, and a dice draws a new player inside the grade's ranges. Every player is seeded, so a run can be played again.
+8. **More ways to go wrong** (slice 2b): two keys at once (a finger slips onto the neighbour), a note read as another on the staff (a line for the next line, the clef confused), a key let go early; each is a number of the grade, not loose randomness.
+9. **The sweep** (slice 6, the maintainer's ask): one command plays many runs (say 1000) of every piece and trainer with players drawn from every grade, headless on the core (judge, scoring, XP, levels), and reports the places where players of every grade, the clean one included, stall, crash or score oddly: a place where even grade 5 goes wrong points at a bug in the rules, not the player.
+10. **One model for the demo and the simulated students** (slice 5): the demo's scenarios (ft_Y_09) and the simulated students of the difficulty programme (phase 4) take a grade instead of their own mistake settings.
 
 ## Acceptance criteria
 
@@ -30,6 +33,8 @@ AX-0: it is a tool for the adult who tunes the game; a student never sees or rea
 - **ft_1_57.AC3** A key a person presses stops the auto-player at once and no key stays down; a player who is not a power user cannot start it.
 - **ft_1_57.AC4** A power user reaches the button from the menu on a practice screen, picks a grade and the piece is played to its results, XP counted. [end-to-end, slice 2]
 - **ft_1_57.AC5** Every screen that waits for keys tells what it awaits, and the auto-player plays it to its end. [slice 3]
+- **ft_1_57.AC7** The dice draws a player inside the grade's ranges; the same seed gives the same player. [slice 2]
+- **ft_1_57.AC8** The sweep finds a planted fault in the rules (a step that never completes) at the same place for every grade, and reports none on today's pieces where none is. [slice 6]
 - **ft_1_57.AC6** The maintainer tries grades 1, 3 and 5 on a piece and a trainer and finds them like the players they stand for. [human]
 
 ## Plan
@@ -39,3 +44,4 @@ AX-0: it is a tool for the adult who tunes the game; a student never sees or rea
 3. The other screens tell what they await (AC5).
 4. Tempo mode on the song clock.
 5. The demo's scenarios and the simulated students use the grades.
+6. The sweep (rule 9).
