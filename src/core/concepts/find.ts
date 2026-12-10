@@ -133,9 +133,10 @@ function findValues(chart: Chart, notes: readonly ChartNote[], play: Tracks, add
     return (tick - from) % pulse;
   };
   const continued = new Set([...tieLinks(chart, new Set(play.keys())).continuations].map((i) => chart.notes[i]!));
+  const indexOf = new Map(chart.notes.map((n, i) => [n, i]));
 
   for (const n of notes) {
-    const at = { note: chart.notes.indexOf(n) };
+    const at = { note: indexOf.get(n)! };
     const tuplet = inTuplet(n.track, n.voice, n.tick);
     if (tuplet) add(tupletName(tuplet), n.bar, at);
     else add(`note ${lengthName(n.dur)}`, n.bar, at);
@@ -176,6 +177,7 @@ export function soundsOn(chart: Chart, note: ChartNote): number {
  */
 function findIntervals(chart: Chart, notes: readonly ChartNote[], play: Tracks, add: Add): void {
   const continued = new Set([...tieLinks(chart, new Set(play.keys())).continuations].map((i) => chart.notes[i]!));
+  const indexOf = new Map(chart.notes.map((n, i) => [n, i]));
   const byHand = new Map<string, Map<number, ChartNote[]>>();
   for (const n of notes) {
     if (continued.has(n)) continue;
@@ -195,7 +197,7 @@ function findIntervals(chart: Chart, notes: readonly ChartNote[], play: Tracks, 
       const here = diatonicIndex(group[0]!.spelling);
       if (last !== null) {
         const steps = Math.abs(here - last);
-        add(steps > MAX_INTERVAL_STEPS ? 'interval wider' : `interval ${steps}`, group[0]!.bar, { note: chart.notes.indexOf(group[0]!) });
+        add(steps > MAX_INTERVAL_STEPS ? 'interval wider' : `interval ${steps}`, group[0]!.bar, { note: indexOf.get(group[0]!)! });
       }
       last = here;
     }
