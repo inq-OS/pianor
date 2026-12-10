@@ -15,12 +15,13 @@ export type SweepMode = 'wait' | 'tempo';
  * - `stray`: a key the judge did not await that it did not call wrong (Wait mode, where every such key must be wrong);
  * - `crash`: the rules threw;
  * - `order`: grade 1 scored better than grade 3 on a piece, or over all pieces a grade did not score above the one below;
+ * - `level`: a clean simulated student that never rose on a concept ladder its pieces asked enough of (`sweepLevels`);
  * - `xp`: a finished run graded above 0 earned no XP (or one graded 0 earned some, or XP that is not a number), or over all pieces a grade did not earn more XP than the one below.
  */
 export interface SweepFinding {
   piece: string;
   mode: SweepMode;
-  kind: 'stall' | 'fault' | 'stray' | 'crash' | 'order' | 'xp';
+  kind: 'stall' | 'fault' | 'stray' | 'crash' | 'order' | 'xp' | 'level';
   /** The step (0-based), or -1 for the whole piece. */
   step: number;
   /** The printed bar of the step (1-based), or null for the whole piece. */
