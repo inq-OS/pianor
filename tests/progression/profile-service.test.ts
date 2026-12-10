@@ -8,6 +8,7 @@ import { loadModifierTable } from '../../src/core/progression/modifiers';
 import { ProfileService } from '../../src/game/profile/ProfileService';
 import { MemoryStore } from '../../src/io/storage/MemoryStore';
 import { chartWith } from '../helpers/charts';
+import { compilePiece } from '../../src/core/piece/compile';
 
 const config = parseProgressionConfig(progressionJson);
 const CATALOGUE = [{ id: 'a' }, { id: 'b' }, { id: 'c' }];
@@ -949,6 +950,35 @@ describe('the reading level and the gap rule in the service (core_22.AC14, ft_0_
     expect(service.readingLevel).toBe(0);
     const saved = await repository.load(service.profile.id);
     expect(saved.ok && saved.profile.ladderLevels).toEqual({ ear: 1 });
+  });
+
+  it('core_22.AC16 note values and steps kept from played pieces raise those levels', async () => {
+    const { service } = await setup();
+    await service.createPlayer();
+    const kept = (item: string, n: number) => Array.from({ length: n }, () => ({ item, firstTry: true }));
+    await service.keepAnswers([...kept('value:quarter', 20), ...kept('step:0', 20)], false, new Date('1998-10-05T12:00:00.000Z'));
+    expect(service.ladderLevel('values')).toBe(1);
+    expect(service.ladderLevel('intervals')).toBe(1);
+  });
+
+  it('ft_0_10.AC12 a practice pass above the student\'s note values level pays the bonus, but only once the student has a level there', async () => {
+    const piece = (body: string) => {
+      const meta = JSON.stringify({ id: 'a', title: 'A', level: 1, status: 'draft', hands: ['RH'], phrases: [], source: 'test', license: 'CC0-1.0', generator: { kind: 'manual' } });
+      return compilePiece({ abc: `X:1\nT:A\nM:4/4\nL:1/4\nK:C\n${body}`, meta }).chart!;
+    };
+    const quarters = piece('C C C C |');
+    const sixteenths = piece('C/4C/4C/4C/4 C C C |');
+    const xpOf = async (chart: typeof quarters, valuesLevel: number) => {
+      const { service } = await setup();
+      await service.createPlayer();
+      if (valuesLevel > 0) await service.keepAnswers(Array.from({ length: 20 }, () => ({ item: 'value:quarter', firstTry: true })), false, new Date('1998-10-05T12:00:00.000Z'));
+      expect(service.ladderLevel('values')).toBe(valuesLevel);
+      const start = service.progress.totalXp;
+      await service.completePiece(result('a'), undefined, 'none', { points: 20, spread: 0, ratio: 1 }, chart);
+      return service.progress.totalXp - start;
+    };
+    expect(await xpOf(sixteenths, 0)).toBe(await xpOf(quarters, 0));
+    expect(await xpOf(sixteenths, 1)).toBeGreaterThan(await xpOf(quarters, 1));
   });
 
   it('ft_0_10.AC12 an ear question above the ear level pays a bonus', async () => {

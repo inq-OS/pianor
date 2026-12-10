@@ -128,6 +128,19 @@ export function thingsOf(rule: LadderLevel['rule']): string[] {
 }
 
 /**
+ * The practice record's item of a note value or a step a finder names (`thingsOf`'s keys): "note quarter" is `value:quarter`,
+ * "rest half" `rest:half`, a mark `value:tie`, "interval 2" `step:2`. Null for a thing no ladder level holds (an odd length,
+ * a tuplet other than the triplet, a step wider than two octaves) and for the other kinds.
+ */
+export function itemOfThing(thing: string): string | null {
+  const m = /^(note|rest) ([A-Za-z]+)$/u.exec(thing);
+  if (m) return m[1] === 'note' ? `value:${m[2]}` : `rest:${m[2]}`;
+  if ((VALUE_MARKS as readonly string[]).includes(thing)) return `value:${thing}`;
+  const step = /^interval (\d+)$/u.exec(thing);
+  return step ? `step:${step[1]}` : null;
+}
+
+/**
  * The practice record's items a rule adds (ft_1_51): what the student's level on the ladder is raised by (core_22 rule 14).
  * A reading note is its key (`note:60`, either staff); an ear note `ear:60` and an ear interval both ways (`ear:up7`,
  * `ear:down7`), as the ear trainer keeps them; a note value or rest `value:quarter`, `rest:half`, a mark `value:tie`; a step
@@ -138,9 +151,8 @@ export function recordItemsOf(rule: LadderLevel['rule']): string[] {
     case 'reading':
       return (rule.notes ?? []).map((note) => `note:${spelledToMidi(note)}`);
     case 'values':
-      return [...(rule.notes ?? []).map((length) => `value:${length}`), ...(rule.rests ?? []).map((length) => `rest:${length}`), ...(rule.marks ?? []).map((mark) => `value:${mark}`)];
     case 'intervals':
-      return rule.steps.map((steps) => `step:${steps}`);
+      return thingsOf(rule).flatMap((thing) => itemOfThing(thing) ?? []);
     case 'ear':
       return [...(rule.notes ?? []).map((note) => `ear:${spelledToMidi(note)}`), ...(rule.semitones ?? []).flatMap((n) => [`ear:up${n}`, `ear:down${n}`])];
   }
