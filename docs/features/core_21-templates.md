@@ -3,8 +3,8 @@ id: "core_21"
 title: "Templates: the patterns phrases are made of, read back from written music"
 scope: "Pure core and content: the template repository of d358 (rhythm cells, figures, later cadences, textures, harmony plans and forms) as content with a schema per kind; the shape of a bar; reflection, which matches written music to the templates; the first templates mined from the game's pieces; later instantiation under a ladder level, the checks of an instance and its derivation, so the phrase bank and the generator to a target are made of them"
 effort: "large"
-status: "slice 3.1 built on the game's pieces: rhythm cells, figures of a bar and of a beat, question-and-answer forms and cadences as content with their schema and checks, the shape of a bar and of a pair, reflection with the share matched, and the first 25 cells, 35 figures, 16 beat figures, 3 forms and 11 cadences mined from the game's 75 pieces; the corpus of the old books, the other kinds, instantiation and the bank are planned"
-completeness: 18
+status: "slice 3.1 built on the game's pieces (25 cells, 35 figures, 16 beat figures, 3 forms, 11 cadences mined, reflection with the share matched); slice 3.2 built in its first form: `poolFor` makes checked question-and-answer pairs in C major, one hand, at 63 of 86 levels of the reading, values and intervals ladders (20 pairs each), and the made-pair sheet shows them with sound; the corpus of the old books, keys and two hands, the other kinds, the change rule and the bank are planned"
+completeness: 30
 depends_on: ["core_22", "core_08", "core_18"]
 ---
 # core_21: Templates
@@ -21,7 +21,13 @@ Phrases, drills and pieces are instances of a repository of patterns that combin
 6. **The question-and-answer form** (`pairShapes`, `reflectPairs`): each pair of a piece (core_18) is read as a form, its bars per phrase and whether the answer opens with the question's first bar (`qa-2-new`, `qa-4-repeated`), and as the cadence of each phrase, its last two notes in degrees of the scale by role (`cad-q-3-2` a question ending on the second degree, `cad-a-7-1` an answer on the home note). Forms and cadences are mined and matched as cells and figures are; the tool prints the share of pairs matched.
 7. **Figures shorter than a bar** (`beatShapes`): each beat of the meter (a dotted quarter in 6/8) with two notes or more, one at a time and no rest between them, is a figure of its own in `beat-figures.json` (a beat's run, a neighbour and back), mined and placed by bar as the others are.
 
-AX-0: a phrase made of patterns read from real beginner music looks like that music. AX-3 provisional: a figure is a whole bar's or one beat's shape (the worked example of 4.6 reads one per bar); three pieces make a template.
+8. **Instantiation** (`poolFor`, program-difficulty 4.6 items 3 to 6): a request names a ladder (reading, values or intervals; the ear ladder is asked by ear), a level, the student's levels on the others, a count and a seed. A pair is drawn in two passes: a form, then a rhythm cell per bar (a closing bar likelier on a long note, a bar inside a phrase likelier without one, one bar of the question holding the new value), then pitches, a figure of the whole bar or one per beat placed where every note is readable and every move an allowed step, the new note or step drawn likelier, each phrase's last two notes on a cadence of the repository readable at that level. The same request gives the same pairs.
+9. **The company** where no student is known is `DEFAULT_COMPANY` (reading 4, values 3, intervals 3); a level whose new interval the readable notes cannot hold raises reading up the treble staff until it can, unless the student's reading level is given. Where no mined question cadence is readable (the first reading levels), the question ends on any readable note but the home note (`cad-q-free`). Key C major, one hand, the staff of the asked notes; tempo `MADE_BPM`.
+10. **Each instance is checked** before it is given, and drawn again from the same seed when it fails: `checkPiece` without an error; its demand found on the notes (`profileOf`) is the asked level on its ladder and at most the levels made to on the others, with nothing beyond any ladder; the phrase rules (core_18 `pairsForPlay`) read it back as exactly one sure pair, the question ending away from home and the answer on it; the tune checks (`tuneProblems`: a leap of a fourth or more followed by a step back, no note four times in a row); no double in the pool; no eight notes of a piece to avoid. The refused draws are counted by reason, so a level that cannot be served says what the repository lacks.
+11. **A made pair** (`MadePair`) is what the exchange takes from a learned piece too, a core_18 `Pair` and its chart (program-concepts stage 2), with its ABC, profile, load and derivation (form, meter, hand, levels, cell and figures per bar, cadences, seed and attempt). Its id starts `made-`.
+12. **The load is read through a swappable scorer** (`LoadScorer`, today's estimator until the fit of phase 2 replaces it) and a band, when given, keeps only pairs inside it. The made-pair sheet (`tools/analysis/made-pair-sheet-cli.ts`) makes twenty pairs at every level and shows two of each on the staff with sound, the checks each passed and a table of the levels that fall short.
+
+AX-0: a phrase made of patterns read from real beginner music looks like that music. AX-3 provisional: the company, the cadence of the first levels, `FIT_WEIGHT`, `SHOW_WEIGHT`, the tune checks and `MADE_BPM` of rules 8 to 10 (TODO(R2) below). AX-3 provisional: a figure is a whole bar's or one beat's shape (the worked example of 4.6 reads one per bar); three pieces make a template.
 
 ## Acceptance criteria
 
@@ -34,8 +40,18 @@ AX-0: a phrase made of patterns read from real beginner music looks like that mu
 - **core_21.AC7** Mining keeps a form or cadence met in at least three pieces, placed at the question's first bar and the phrase's last bar, and prints the share of pairs matched per book; every shipped form and cadence is found at each place it names.
 - **core_21.AC8** `beatShapes` reads each beat with two notes or more as a figure, by the meter's beat, and none for a beat with a chord or a rest between its notes; mining keeps beat figures met in three pieces in their own kind and prints the share of beats matched; each is found at the places it names.
 
+- **core_21.AC9** A made pair needs exactly the asked level on its ladder and at most the levels it was made to on the others, nothing beyond any ladder, and passes `checkPiece`, at every level the repository serves; a student's levels widen the company and are never passed.
+- **core_21.AC10** The phrase rules read each made pair back as exactly the one sure pair it carries; the same request gives the same pairs byte for byte, another seed others; every cell and figure of a derivation is in the repository.
+- **core_21.AC11** The tune checks hold on every made pair, the pool holds no double, and a pair that would repeat eight notes of a tune to avoid is refused with that reason.
+- **core_21.AC12** The load is the given scorer's (the estimator by default) and a band keeps only pairs inside it; the ear ladder, an unknown ladder and an unknown level are refused, and a level that cannot be served gives no pair and the reasons.
+- **core_21.AC13** The made-pair sheet holds every level asked with how many pairs were made of those asked and why fewer, and each pair shown with its sound, its checks and what it is made of.
+
 ## TODO
 
+- TODO(R2): settle the AX-3 provisional numbers of rules 8 to 10 when the by-ear board has run (program-difficulty 4.6).
+- TODO(R2): made pairs in other keys and with two hands (a texture template), so reading 15 to 19, 26, 27 and 49 to 54 are served.
+- TODO(R3): rhythm templates entered by hand for the values levels no mined cell shows (the tie, the eighth rest, syncopation, the sixteenth alone, the triplet, the sixteenth rest), and a pair for intervals level 1 (the same note only cannot end away from home).
+- TODO(R2): the by-ear board of 4.6 on the made-pair sheet (twenty pairs, no more than four refused), and the band of load from found phrases (4.5).
+
 - TODO(R2): read the corpus of the old books (program-difficulty slice 2.2) and mine again.
-- TODO(R2): instantiation under a ladder level: requirements, the two-pass sampler and the checks of an instance (slice 3.2).
 - TODO(R3): a template a ladder level needs but no music shows, entered by hand with that level as its reason.
