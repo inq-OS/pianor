@@ -6,3 +6,5 @@ export { demandOf, findThings, soundsOn, thingsByPlace } from './find.ts';
 export { itemOfThing, ladderProblems, parseLadder, readingAllowed, recordItemsOf, spelledToMidi, thingsOf } from './ladder.ts';
 export type { Ladder } from './ladder.ts';
 export { gapFactor, itemDemand, levelItems, riseLevel } from './studentLevel.ts';
+export { ladderRows, playerLevel } from './playerLevel.ts';
+export type { LadderRow } from './playerLevel.ts';
