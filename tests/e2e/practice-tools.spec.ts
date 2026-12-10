@@ -876,9 +876,13 @@ test.describe('start from a tapped bar', () => {
       await expect.poll(() => lap(page), { timeout: 60_000 }).toBeGreaterThanOrEqual(2);
       // the lap's pass was clean: the grade 5 player missed nothing and pressed no wrong key
       // two whole laps of the section's six notes, key for key, with no stray key (in Tempo mode a start key may come first)
-      const pressed = (await page.evaluate(() => (window as unknown as { __autoKeys: number[] }).__autoKeys)).join(' ');
-      expect(pressed).toContain(Array(2).fill('67 65 65 64 62 60').join(' '));
-      expect(pressed.replace(/^67 (?=67)/, '').startsWith('67 65 65 64 62 60 67 65 65 64 62 60')).toBe(true);
+      const autoKeys = () => page.evaluate(() => (window as unknown as { __autoKeys: number[] }).__autoKeys);
+      // every key pressed so far is the section's next note, lap after lap: nothing extra, nothing missing
+      const section = [67, 65, 65, 64, 62, 60];
+      const pressed = await autoKeys();
+      const keys = mode === 'tempo' && pressed[0] === 67 && pressed[1] === 67 ? pressed.slice(1) : pressed;
+      expect(keys.length).toBeGreaterThanOrEqual(12);
+      expect(keys).toEqual(keys.map((_, i) => section[i % section.length]));
       // the last bar alone, one step: each lap is a new step to play
       await press(page, 'Whole piece');
       await expect.poll(() => chartId(page)).toBe('little-steps');
@@ -887,7 +891,12 @@ test.describe('start from a tapped bar', () => {
       await tapBar(page, 3);
       await expect.poll(() => chartId(page)).toBe('little-steps#bars-4-4');
       const from = await lap(page);
+      await page.evaluate(() => { (window as unknown as { __autoKeys: number[] }).__autoKeys.length = 0; });
       await expect.poll(() => lap(page), { timeout: 60_000 }).toBeGreaterThanOrEqual(from + 2);
+      // only the bar's one note, once a lap (a start key may come first in Tempo mode)
+      const last = await autoKeys();
+      expect(last.length).toBeGreaterThanOrEqual(2);
+      expect(last.every((midi) => midi === 60)).toBe(true);
       expectNoErrors(errors);
     });
   }

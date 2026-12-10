@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { classifyWrongNote } from '../judge/classify';
 import { mulberry32 } from '../random';
-import { ABILITY_GRADES, abilityGrade, gradeRange, rollPlayer, TUNABLE, TUNABLES, tunePlayer } from './grades';
+import { ABILITY_GRADES, abilityGrade, gradeRange, rollPlayer, TOP_GRADE, TUNABLE, TUNABLES, tunePlayer } from './grades';
 import { planMove } from './player';
 import { mistakeKey } from './wrongKey';
 
@@ -14,12 +14,15 @@ describe('grades as ranges, the dice and tuning (ft_1_57 rule 7)', () => {
         expect(range[key][1]).toBeGreaterThanOrEqual(g[key]);
       }
     }
+    // no two grades' ranges overlap on any number: they meet at most at one end, or share a single point
     for (let i = 1; i < ABILITY_GRADES.length; i++) {
       const lower = gradeRange(i);
       const upper = gradeRange(i + 1);
-      // accuracy rises with the grade: the beginner's top is the next grade's bottom
-      expect(lower.rightShare[1]).toBeCloseTo(upper.rightShare[0]);
-      expect(lower.spreadMs[0]).toBeCloseTo(upper.spreadMs[1]);
+      for (const key of TUNABLES) {
+        const [a, b] = [lower[key], upper[key]];
+        const overlap = Math.min(a[1], b[1]) - Math.max(a[0], b[0]);
+        expect(overlap, `${key} of grades ${i} and ${i + 1}`).toBeLessThanOrEqual(1e-9);
+      }
     }
   });
 
@@ -27,6 +30,10 @@ describe('grades as ranges, the dice and tuning (ft_1_57 rule 7)', () => {
     for (const g of ABILITY_GRADES) {
       const range = gradeRange(g.grade);
       for (let seed = 1; seed <= 50; seed++) {
+        if (g.grade === TOP_GRADE) {
+          expect(rollPlayer(g.grade, seed)).toEqual({ ...abilityGrade(g.grade), seed });
+          continue;
+        }
         const player = rollPlayer(g.grade, seed);
         expect(player.grade).toBe(g.grade);
         expect(player.seed).toBe(seed);
@@ -63,14 +70,16 @@ describe('more ways to go wrong (ft_1_57 rule 8)', () => {
   });
 
   it('two keys at once: a slipping player presses the neighbour with the right key, the neighbour first', () => {
-    const slipper = tunePlayer(abilityGrade(5), { slipShare: 0.3 });
+    const slipper = tunePlayer(abilityGrade(5), { slipShare: 0.3, rightShare: 1 });
     const random = mulberry32(2);
     const moves = Array.from({ length: 400 }, () => planMove({ keys: [60], gapMs: 500 }, slipper, random));
     const slipped = moves.filter((m) => m.wrongKeys === 1);
     expect(Math.abs(slipped.length / 400 - 0.3)).toBeLessThan(0.06);
     for (const m of slipped) {
       const ons = m.keys.filter((k) => k.kind === 'on');
-      expect(ons.map((k) => Math.abs(k.midi - 60))).toEqual([expect.any(Number), 0]);
+      expect(ons[1]!.midi).toBe(60);
+      expect([1, 2]).toContain(Math.abs(ons[0]!.midi - 60));
+      expect(classifyWrongNote(ons[0]!.midi, [60]).reason).toBe('neighbour-key');
       expect(ons[1]!.atMs - ons[0]!.atMs).toBeLessThan(20);
     }
   });

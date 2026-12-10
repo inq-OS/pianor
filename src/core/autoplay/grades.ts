@@ -49,6 +49,9 @@ export const ABILITY_GRADES: readonly AbilityGrade[] = [
   { grade: 5, comfortStepsPerSecond: 20, rightShare: 1, secondWrongShare: 0, mistakeMix: { 'neighbour-key': 1, 'wrong-octave': 0, 'wrong-letter': 0, 'misread-step': 0, 'misread-skip': 0 }, slipShare: 0, earlyReleaseShare: 0, spreadMs: 0, tempoScale: 1, hesitateShare: 0, hesitateMs: [0, 0], chordSpreadMs: 10, velocity: 80, velocityJitter: 0 },
 ];
 
+/** The clean, steady player: a fault at this grade is a fault of the rules, not of the player. */
+export const TOP_GRADE = 5;
+
 export function abilityGrade(grade: number): AbilityGrade {
   const found = ABILITY_GRADES.find((g) => g.grade === grade);
   if (!found) throw new Error(`No ability grade ${grade}: grades are 1 to 5`);
@@ -70,7 +73,7 @@ export const TUNABLES = Object.keys(TUNABLE) as Tunable[];
 
 /**
  * How far a player of `grade` may stray on each tunable number: from halfway to the grade below to halfway to the grade
- * above, so the five grades' ranges meet and never overlap (the top and bottom grade as far out as in). A player the dice
+ * above, so the five grades' ranges meet and never overlap (the top and bottom grade as far out as in; a number two grades share stays a point). A player the dice
  * draws for a beginner stays a beginner.
  */
 export function gradeRange(grade: number): Record<Tunable, readonly [number, number]> {
@@ -82,15 +85,26 @@ export function gradeRange(grade: number): Record<Tunable, readonly [number, num
   const out = {} as Record<Tunable, readonly [number, number]>;
   for (const key of TUNABLES) {
     const v = me[key];
+    // halfway to a neighbour; where a neighbour has the same value the range stops at it (two grades never share a value range)
     const half = (other: AbilityGrade | undefined, mirror: AbilityGrade | undefined) => (other ? (v + other[key]) / 2 : mirror ? v - (mirror[key] - v) / 2 : v);
     const [lo, hi] = [half(below, above), half(above, below)].sort((a, b) => a - b) as [number, number];
+    // a value shared with a neighbour: this grade keeps only the point itself on that side
+    const shared = (other: AbilityGrade | undefined) => other !== undefined && other[key] === v;
+    if (shared(below) || shared(above)) {
+      out[key] = [v, v];
+      continue;
+    }
     out[key] = [Math.max(TUNABLE[key][0], lo), Math.min(TUNABLE[key][1], hi)];
   }
   return out;
 }
 
-/** A player the dice draws inside `grade`'s ranges; the same seed always draws the same player. */
+/**
+ * A player the dice draws inside `grade`'s ranges; the same seed always draws the same player. The top grade is the clean
+ * player the sweep trusts (rule 9): the dice leaves it as it is, with the seed noted.
+ */
 export function rollPlayer(grade: number, seed: number): AbilityGrade {
+  if (grade === TOP_GRADE) return { ...abilityGrade(grade), seed };
   const draw = mulberry32(seed);
   const range = gradeRange(grade);
   const player: AbilityGrade = { ...abilityGrade(grade), seed };
