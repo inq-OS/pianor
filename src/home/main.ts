@@ -222,6 +222,8 @@ interface RepeatDraft {
   errands: DraftErrand[];
   carrier: Carrier;
   prize: Prize;
+  takeover?: boolean;
+  takeoverAsking?: boolean;
   at: number;
   days: number[];
   previewing: boolean;
@@ -649,6 +651,19 @@ function carrierAndPrize(book: ErrandBook, draft: { carrier: Carrier; prize: Pri
   ];
 }
 
+/** One tick box, the first press paints it red, the second ticks it (or unticks it): the list takes over the student's screen. */
+function takeoverTick(d: { takeover?: boolean; takeoverAsking?: boolean }): HTMLElement {
+  return h('div', { class: 'row' },
+    h('button', {
+      class: `tickbox${d.takeoverAsking ? ' pending' : ''}`, role: 'checkbox', 'aria-checked': String(d.takeover === true), 'aria-label': t('home.takeover'), title: t('home.takeover'),
+      onclick: () => {
+        if (d.takeoverAsking) { d.takeover = !d.takeover; d.takeoverAsking = false; } else d.takeoverAsking = true;
+        render();
+      },
+    }, d.takeover ? '☑' : '☐'),
+    h('span', { class: 'grow' }, t('home.takeover')));
+}
+
 /** The same task for more players: a 👥 button opens the other players as tick boxes; all of them must complete it. */
 function shareWith(book: ErrandBook, draft: Draft): HTMLElement | false {
   const others = book.players.filter((p) => p.id !== state.player);
@@ -673,16 +688,7 @@ function draftForm(book: ErrandBook, draft: Draft, list?: ErrandList): HTMLEleme
     draft.errands.length < roomFor(draft, list) && h('div', { class: 'bar' }, h('button', { onclick: () => { draft.errands.push(blankErrand()); render(); } }, `+ ${t('home.new.add')}`)),
     ...(draft.adding ? [] : carrierAndPrize(book, draft)),
     !draft.adding && !draft.editing && shareWith(book, draft),
-    // one tick box: the first press paints it red, the second ticks it (or unticks it)
-    !draft.adding && h('div', { class: 'row' },
-      h('button', {
-        class: `tickbox${draft.takeoverAsking ? ' pending' : ''}`, role: 'checkbox', 'aria-checked': String(draft.takeover === true), 'aria-label': t('home.takeover'), title: t('home.takeover'),
-        onclick: () => {
-          if (draft.takeoverAsking) { draft.takeover = !draft.takeover; draft.takeoverAsking = false; } else draft.takeoverAsking = true;
-          render();
-        },
-      }, draft.takeover ? '☑' : '☐'),
-      h('span', { class: 'grow' }, t('home.takeover'))),
+    !draft.adding && takeoverTick(draft),
     draft.missing && h('p', { class: 'trouble' }, t('home.new.missing')),
     // always in reach at the foot of the screen, however long the form
     h('div', { class: 'bar sticky' },
@@ -936,7 +942,7 @@ function daysText(days: readonly number[]): string {
 
 function repeatDraftOf(schedule?: Schedule): RepeatDraft {
   return schedule
-    ? { id: schedule.id, errands: schedule.errands.map(laterErrandDraft), carrier: schedule.carrier, prize: schedule.prize, at: schedule.at, days: [...schedule.days], previewing: false, missing: false }
+    ? { id: schedule.id, errands: schedule.errands.map(laterErrandDraft), carrier: schedule.carrier, prize: schedule.prize, ...(schedule.takeover ? { takeover: true } : {}), at: schedule.at, days: [...schedule.days], previewing: false, missing: false }
     : { errands: [blankErrand()], carrier: { kind: 'kiur' }, prize: { kind: 'none' }, at: 17 * 60, days: [0, 1, 2, 3, 4, 5, 6], previewing: false, missing: false };
 }
 
@@ -960,6 +966,7 @@ function repeatForm(book: ErrandBook, d: RepeatDraft): HTMLElement {
       render();
     }))),
     ...carrierAndPrize(book, d),
+    takeoverTick(d),
     d.missing && h('p', { class: 'trouble' }, t('home.new.missing')),
     h('div', { class: 'bar sticky' },
       h('button', { onclick: () => { state.repeat = null; render(); } }, t('home.cancel')),
@@ -973,7 +980,7 @@ function repeatForm(book: ErrandBook, d: RepeatDraft): HTMLElement {
 /** The repeating list as it will come (d286): when, by whom, its errands and its prize; saved on the parent's yes. */
 function repeatPreview(book: ErrandBook, player: string, d: RepeatDraft): HTMLElement {
   const save = () => {
-    const schedule = stamped({ id: d.id ?? `r-${newListId().slice(2)}`, player, errands: d.errands.map(laterErrandOut), carrier: d.carrier, prize: d.prize, at: d.at, days: [...d.days].sort((a, b) => a - b) });
+    const schedule = stamped({ id: d.id ?? `r-${newListId().slice(2)}`, player, errands: d.errands.map(laterErrandOut), carrier: d.carrier, prize: d.prize, ...(d.takeover ? { takeover: true as const } : {}), at: d.at, days: [...d.days].sort((a, b) => a - b) });
     void apply((b) => setSchedule(b, schedule)).then((ok) => { if (ok) state.repeat = null; render(); });
   };
   return h('section', {},

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { applySchedules, setSchedule } from './schedules';
 import { carrierCall } from './visit';
 import { changeList, deliverList, emptyBook, prizeGiven, sendList, sendShared, setPlayers, takeoverList, tickErrand, type ErrandBook, type Step } from './errands';
 function ok(step: Step): ErrandBook {
@@ -51,5 +52,13 @@ describe('the same task for several players (ft_Y_17.AC34)', () => {
     book = ok(tickErrand(book, 'l-p2', 'e1'));
     expect(carrierCall(book, 'p1')?.kind).toBe('prize');
     expect(carrierCall(book, 'p2')?.kind).toBe('prize');
+  });
+});
+
+describe('a repeating list that takes over the screen (ft_Y_17.AC33)', () => {
+  it('sends its list marked so', () => {
+    const book = ok(setSchedule(base, { id: 'r1', player: 'p1', errands: [{ words: 'bed' }], carrier: { kind: 'kiur' }, prize: { kind: 'none' }, takeover: true, at: 0, days: [0, 1, 2, 3, 4, 5, 6] }));
+    const sent = ok(applySchedules(book, { weekday: 0, minute: 10, day: '2000-01-03' }, () => 'l9'));
+    expect(sent.lists[0]?.takeover).toBe(true);
   });
 });
