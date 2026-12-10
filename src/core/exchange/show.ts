@@ -1,0 +1,52 @@
+/**
+ * Kiur's showing of the exchange (ft_1_21.AC27, program-concepts section 3): the first time a student meets the exchange,
+ * Kiur plays both sides of one turn, with no sentence: the visitor's question, then the answer with a wrong key before each
+ * of its next notes until the token is lost, played on to its end. That shows rule 1 (it plays, I answer from the staff) and
+ * rule 2 (the first wrong key cracks the token, the second sends it to the visitor). `AX-3 provisional:` rule 3 (first to
+ * three) is shown by the tally's three rings, not played; one showing for every visitor, marked by one world flag.
+ * TODO(R2) in ft_1_21: a later rule is shown once when its character first brings it.
+ */
+import { wrongKey } from '../autoplay/wrongKey';
+import type { ExchangeRules } from './answer';
+
+/** The world flag set once Kiur has shown the exchange. */
+export const SHOWN_FLAG = 'exchange-shown';
+
+/** The notes struck together at one moment of the answer: their keys and their notes in the answer chart. */
+export interface ShowOnset {
+  readonly midis: readonly number[];
+  readonly noteIndexes: readonly number[];
+}
+
+/** One step of the showing: the right keys of an onset, or a wrong key while the onset's keys are awaited. */
+export type ShowStep =
+  | { readonly kind: 'key'; readonly midis: readonly number[]; readonly noteIndexes: readonly number[]; readonly retried: boolean }
+  | { readonly kind: 'wrong'; readonly midis: readonly [number]; readonly awaiting: readonly number[]; readonly noteIndexes: readonly number[]; readonly wrong: number };
+
+/**
+ * The answer as Kiur plays it: the first onset right, then a neighbour key before each next onset until `wrongToLose` wrong
+ * keys are played (fewer if the answer is short), every onset played to the end.
+ */
+export function showSteps(onsets: readonly ShowOnset[], rules: Pick<ExchangeRules, 'wrongToLose'>): ShowStep[] {
+  const steps: ShowStep[] = [];
+  let wrong = 0;
+  onsets.forEach((onset, i) => {
+    const miss = i > 0 && wrong < rules.wrongToLose ? wrongKey('neighbour-key', onset.midis) : null;
+    if (miss !== null) {
+      wrong += 1;
+      steps.push({ kind: 'wrong', midis: [miss], awaiting: onset.midis, noteIndexes: onset.noteIndexes, wrong });
+    }
+    steps.push({ kind: 'key', midis: onset.midis, noteIndexes: onset.noteIndexes, retried: miss !== null });
+  });
+  return steps;
+}
+
+/** Kiur shows the exchange until the world holds its flag. */
+export function showWanted(world: { readonly flags: readonly string[] }): boolean {
+  return !world.flags.includes(SHOWN_FLAG);
+}
+
+/** The world once Kiur has shown the exchange. */
+export function markShown<W extends { readonly flags: readonly string[] }>(world: W): W {
+  return world.flags.includes(SHOWN_FLAG) ? world : { ...world, flags: [...world.flags, SHOWN_FLAG] };
+}

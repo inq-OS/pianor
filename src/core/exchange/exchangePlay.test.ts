@@ -13,6 +13,31 @@ const chart = compilePiece({ abc: 'X:1\nT:T\nM:4/4\nL:1/4\nK:C\nC C C D | E2 D2 
 const pair = pairsForPlay(chart, 'au')[0]!;
 const world = { flags: [], items: [], met: { puuvaim: { firstDay: '2000-01-01', lastDay: '2000-01-05', taught: [], tugs: { won: 0, lost: 0, bestLevel: 0 as const } } }, teacherVisits: [] };
 
+/** The fixture with a left hand an octave under the right. */
+const twoHands = {
+  ...chart,
+  range: { ...chart.range, low: chart.range.low - 12 },
+  tracks: [...chart.tracks, ...chart.tracks.map((t) => ({ ...t, id: `${t.id}-lh`, hand: 'LH' as const }))],
+  notes: [...chart.notes, ...chart.notes.map((n) => ({ ...n, track: `${n.track}-lh`, midi: n.midi - 12, spelling: { ...n.spelling, octave: n.spelling.octave - 1 } }))].sort((a, b) => a.tick - b.tick),
+};
+const played = (c: typeof chart) => {
+  const play = new Set(c.tracks.filter((t) => t.role === 'play').map((t) => t.id));
+  return c.notes.filter((n) => play.has(n.track)).length;
+};
+
+describe('the answer in the hands the piece was learned in (program-concepts section 8, choice 11)', () => {
+  it('ft_1_21.AC26 a piece learned with one hand is answered with that hand alone; with both, or one-hand pieces, as written', () => {
+    const both = turnCharts(twoHands, pair);
+    const left = turnCharts(twoHands, pair, 'LH');
+    expect(played(left.answer)).toBe(played(both.answer) / 2);
+    expect(left.answer.tracks.filter((t) => t.role === 'play').map((t) => t.hand)).toEqual(['LH']);
+    // the staff still maps every answer note
+    expect(left.answerOnStaff).toHaveLength(left.answer.notes.length);
+    // a hand the piece does not have changes nothing
+    expect(played(turnCharts(chart, pair, 'LH').answer)).toBe(played(turnCharts(chart, pair).answer));
+  });
+});
+
 describe('a turn of the exchange on the staff (ft_1_21.AC26)', () => {
   it('ft_1_21.AC26 the staff holds the question and the answer; the answer\'s notes map onto it, the question\'s are the visitor\'s', () => {
     const turn = turnCharts(chart, pair);
