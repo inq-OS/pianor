@@ -45,3 +45,17 @@ export function weekPiece(input: { due: Readonly<Record<PieceId, DayString>>; to
   const next = Object.entries(input.due).filter(([, day]) => day >= input.today).sort(([, a], [, b]) => a.localeCompare(b))[0];
   return next?.[0] ?? input.lastPlayed;
 }
+
+/** The due day of each piece on the player's roads (ft_1_45): a piece node's due day by its piece, the earliest kept. */
+export function pieceDues(roads: readonly { plan: { nodes: readonly { id: string; kind: string; ref?: string | undefined }[] }; due: Readonly<Record<string, DayString>> }[]): Record<PieceId, DayString> {
+  const out: Record<PieceId, DayString> = {};
+  for (const { plan, due } of roads) {
+    for (const node of plan.nodes) {
+      const day = due[node.id];
+      if (node.kind !== 'piece' || node.ref === undefined || day === undefined) continue;
+      const before = out[node.ref];
+      if (before === undefined || day < before) out[node.ref] = day;
+    }
+  }
+  return out;
+}

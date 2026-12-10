@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { exchangeRulesSchema } from './answer';
 import rulesJson from '../../../content/exchange/rules.json';
-import { pickQuestions, weekPiece } from './picker';
+import { pickQuestions, pieceDues, weekPiece } from './picker';
 
 const rules = exchangeRulesSchema.parse(rulesJson);
 const pairs = (piece: string, n: number) => Array.from({ length: n }, (_, i) => ({ id: `${piece}@${i}`, piece }));
@@ -39,5 +39,13 @@ describe('the question picker (ft_1_21.AC24)', () => {
     expect(weekPiece({ due: { a: '2000-01-20', b: '2000-01-12', c: '2000-01-01' }, today: '2000-01-10', lastPlayed: 'z' })).toBe('b');
     expect(weekPiece({ due: { c: '2000-01-01' }, today: '2000-01-10', lastPlayed: 'z' })).toBe('z');
     expect(weekPiece({ due: {}, today: '2000-01-10' })).toBeUndefined();
+  });
+
+  it('ft_1_21.AC24 the due days come from the piece nodes of the player\'s roads, the earliest kept', () => {
+    const roads = [
+      { plan: { nodes: [{ id: 'n1', kind: 'piece', ref: 'a' }, { id: 'n2', kind: 'lesson', ref: 'x' }, { id: 'n3', kind: 'piece', ref: 'b' }] }, due: { n1: '2000-01-20', n2: '2000-01-01' } },
+      { plan: { nodes: [{ id: 'm1', kind: 'piece', ref: 'a' }] }, due: { m1: '2000-01-15' } },
+    ];
+    expect(pieceDues(roads)).toEqual({ a: '2000-01-15' });
   });
 });

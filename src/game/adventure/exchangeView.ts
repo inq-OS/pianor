@@ -2,7 +2,7 @@ import type Phaser from 'phaser';
 import { playbackLengthMs, playbackNotes, type Chart } from '../../core/chart';
 import { answer, leave, startExchange, tokenNow, type ExchangeRules, type ExchangeState } from '../../core/exchange/answer';
 import type { TurnCharts } from '../../core/exchange/exchangePlay';
-import type { NoteJudged, NoteProgress, PlayState } from '../../core/judge';
+import type { JudgeEvent, NoteJudged, NoteProgress, PlayState } from '../../core/judge';
 import { playedMark } from '../../core/layout/playedMark';
 import { awaitedStep } from '../../core/autoplay';
 import type { Rect } from '../../core/layout/rect';
@@ -49,6 +49,8 @@ export interface ExchangeHandlers {
   playing(on: boolean): void;
   /** The view is over: won, lost or left; the scene keeps what was played. */
   ended(state: ExchangeState): void;
+  /** An answer was played to its end: its judge events, kept as practice (ft_1_21.AC29). */
+  answered?(events: readonly JudgeEvent[], turn: TurnCharts): void;
 }
 
 export interface ExchangeQuestion {
@@ -245,6 +247,7 @@ export class ExchangeView {
     if (!turn) return this.finish();
     this.playingNow = 'student';
     const notesRead = notesReadInto(this.scene);
+    const heard: JudgeEvent[] = [];
     const mark = phraseMark('exchange');
     this.controller = new PracticeController(turn.answer, this.devices.keyboard, {
       onChange: (state) => {
@@ -263,8 +266,12 @@ export class ExchangeView {
           this.staff?.view.setPlayed(null);
         }
       },
-      onCompleted: () => this.afterAnswer(),
+      onCompleted: () => {
+        this.handlers.answered?.(heard, turn);
+        this.afterAnswer();
+      },
       onEvents: (events) => {
+        heard.push(...events);
         const log = contextOf(this.scene)?.timingLog;
         if (log) for (const event of events) log.judged(event);
         // the notes read go to the player's note record (ft_1_51 rule 1, ft_1_21.AC29)
