@@ -63,7 +63,7 @@ export function sheetPair(made: MadePair, ladder: Ladder, level: number): SheetP
       `read back as one question (bars 1-${half}, ends away from home) and its answer (bars ${half + 1}-${2 * half}, ends home)`,
       'compiles and lints as a piece; tune checks hold',
     ],
-    madeOf: `${made.derivation.form}, ${made.derivation.meter}, ${made.derivation.hand}; cells ${made.derivation.bars.map((b) => b.cell).join(' ')}; figures ${made.derivation.bars.map((b) => b.figures.join('+') || '-').join(' ')}; cadences ${made.derivation.cadences.join(', ')}`,
+    madeOf: `${made.derivation.form}, ${made.derivation.meter}, ${made.derivation.hand}; cells ${made.derivation.bars.map((b) => b.cell).join(' ')}; figures ${made.derivation.bars.map((b) => b.figures.join('+') || '-').join(' ')}; cadences ${made.derivation.cadences.join(', ')}${made.derivation.texture ? `; left hand ${made.derivation.texture}` : ''}; ${made.derivation.key}`,
     load: `${made.load.value} points (${made.load.scorer}${made.load.fitted ? '' : ', not fitted yet'})`,
   };
 }

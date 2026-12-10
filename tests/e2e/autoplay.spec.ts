@@ -52,6 +52,16 @@ test.describe('autoplay (ft_Y_09, dev only)', () => {
     expectNoErrors(errors);
   });
 
+  test('ft_1_57.AC13 a grade 2 player plays the piece through the virtual piano to the results, with slips, and finishes', async ({ page }) => {
+    const errors = await openGame(page, '?autoplay=1&scenario=grade-2-wait&speed=4');
+    await directorScoreScreen(page);
+    const result = await resultOf(page);
+    expect(result).toMatchObject({ chartId: 'little-steps', notes: 11 });
+    expect(result.accuracy).toBeLessThan(1);
+    expect(result.mistakes).toBeGreaterThan(0);
+    expectNoErrors(errors);
+  });
+
   test('ft_Y_09.AC5 clean-tempo plays on the game clock: every note is on time and the timing result is real', async ({ page }) => {
     test.slow(); // a bar counted in, then the whole piece at its own speed
     const errors = await openGame(page, '?autoplay=1&scenario=clean-tempo');
