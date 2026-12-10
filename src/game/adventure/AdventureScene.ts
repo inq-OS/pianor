@@ -183,7 +183,7 @@ export class AdventureScene extends PixelScene {
     if (this.tug) return this.tug.leave();
     if (this.teach) return this.teach.leave();
     if (this.exchange) return this.exchange.leave();
-    if (this.book) return this.book.close();
+    if (this.book) return this.book.back();
     // Esc while a wanderer asks is Not now, as a press beside its board
     if (this.wandererLine?.ask) return this.closeWanderer();
     // Esc skips a script that may be skipped; once it is done, Back leaves as always

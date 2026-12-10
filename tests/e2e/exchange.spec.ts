@@ -98,7 +98,16 @@ test.describe('the phrase book in the backpack (ft_1_22.AC13)', () => {
     await expect.poll(async () => (await book(page))?.fact).toBe(`${keys.length}/${keys.length}`);
     await expect.poll(async () => (await book(page))?.playing, { timeout: 5_000 }).toBeNull();
     // its bars are practice of the piece
-    await expect.poll(() => page.evaluate(() => (window.__game.registry.get('context').profiles.profile.practice.bars as { pieceId: string }[]).filter((b) => b.pieceId === 'au-clair-de-la-lune').length)).toBeGreaterThan(0);
+    const bars = () => page.evaluate(() => (window.__game.registry.get('context').profiles.profile.practice.bars as { pieceId: string }[]).filter((b) => b.pieceId === 'au-clair-de-la-lune').length);
+    await expect.poll(bars).toBeGreaterThan(0);
+    // Back (the corner door) while a pair is played leaves the pair with its finished bars kept, and the book stays open
+    const before = await bars();
+    await page.evaluate(({ k, p }) => (window.__game.scene.getScene(k) as unknown as { openBookPair(p: string): void }).openBookPair(p), { k: knoll, p: pair });
+    await expect.poll(async () => (await book(page))?.playing).toBe(pair);
+    await playWithVirtualPiano(page, keys.slice(0, 5));
+    await page.evaluate((k) => (window.__game.scene.getScene(k) as unknown as { back(): void }).back(), knoll);
+    await expect.poll(async () => (await book(page))?.playing).toBeNull();
+    await expect.poll(bars).toBeGreaterThan(before);
     await page.keyboard.press('Escape');
     await expect.poll(() => book(page)).toBeNull();
     expectNoErrors(errors);

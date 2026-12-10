@@ -120,10 +120,8 @@ export class PhraseBookView {
   /** Keys while it is open: Esc closes (or leaves the pair), the arrows turn the pages; Tab never reaches the buttons under it. */
   key(e: KeyboardEvent): boolean {
     if (this.done) return false;
-    if (e.key === 'Escape') {
-      if (this.playing) this.leavePair();
-      else this.close();
-    } else if (!this.playing && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) this.turn(e.key === 'ArrowRight' ? 1 : -1);
+    if (e.key === 'Escape') this.back();
+    else if (!this.playing && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) this.turn(e.key === 'ArrowRight' ? 1 : -1);
     else if (e.key !== 'Tab') return false;
     return true;
   }
@@ -144,6 +142,12 @@ export class PhraseBookView {
     if (!entry || this.playing || this.done) return;
     this.playing = entry;
     this.listen(entry);
+  }
+
+  /** The corner door or Back: as Esc, it leaves a pair being played (what was played kept), else closes the book. */
+  back(): void {
+    if (this.playing) this.leavePair();
+    else this.close();
   }
 
   /** Closes the book. */
