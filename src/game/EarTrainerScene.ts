@@ -1,7 +1,7 @@
 import earLevelsJson from '../../content/trainer/ear-levels.json';
 import { earAnswerChart } from '../core/trainer/earChart';
 import {
-  EAR_NEXT_PAUSE_MS, EAR_ROUND_STARS, chooseEarStep, earKeyAction, earQuestionXp, earLevelOf, earRowFor, earStepOf, isRepeatDue, pickQuestion, pointsForMisses, pressEar, roundStars,
+  EAR_ANSWER_MIN_MS, EAR_NEXT_PAUSE_MS, EAR_ROUND_STARS, chooseEarStep, earKeyAction, earQuestionXp, earLevelOf, earRowFor, earStepOf, isRepeatDue, pickQuestion, pointsForMisses, pressEar, roundStars,
   startQuestion, starsNeeded, EAR_STAR_POINTS, type EarQuestion,
 } from '../core/trainer/earTrainer';
 import { loadEarLevels } from '../core/trainer/earLevels';
@@ -87,6 +87,7 @@ const LENGTHS = [1, 2, 3] as const;
 export class EarTrainerScene extends PixelScene {
   /** A screen of the application layer (d338): its words and icons sharp, Kiur, the frame and the prizes pixel. */
   protected override sharpText = true;
+  protected override autoPlayHere = true;
   protected override keyboardNavigation = false;
 
   private questionNumber = 0;
@@ -156,6 +157,7 @@ export class EarTrainerScene extends PixelScene {
     this.drill = null;
     void this.readBook();
     this.events.once('shutdown', () => {
+      contextOf(this).awaited?.(null);
       this.stopListening();
       this.evidence?.keep();
       // a question left with a wrong key keeps its miss
@@ -304,6 +306,7 @@ export class EarTrainerScene extends PixelScene {
   }
 
   protected draw(): void {
+    this.tellAwaited();
     const { width } = this.px;
     const rows = this.mainRows;
     const { stars, starPoints } = earLevelOf(this.points);
@@ -453,6 +456,22 @@ export class EarTrainerScene extends PixelScene {
     const seconds = LENGTHS[(LENGTHS.indexOf(this.seconds) + 1) % LENGTHS.length]!;
     const { profiles } = contextOf(this);
     void this.watchSave(`profile:${profiles.profile.id}`, profiles.updateEarTrainer({ seconds })).then(() => this.redraw());
+  }
+
+  /**
+   * What the power user's auto-player plays here (ft_1_57.AC5): the note to find, after the question has sounded (the
+   * written gap is the wait to its end), then any key to go on once a question is found.
+   */
+  private tellAwaited(): void {
+    const awaited = contextOf(this).awaited;
+    if (!awaited) return;
+    const id = `${this.questionNumber}:${this.question.index}`;
+    if (this.question.done) {
+      awaited({ keys: [this.notes[0]!], id: `${id}:next`, gapMs: EAR_ANSWER_MIN_MS * 2 });
+      return;
+    }
+    const sounding = this.question.index === 0 ? Math.max(0, this.soundsAtMs - keyClock()) + this.notes.length * this.seconds * 1000 : EAR_ANSWER_MIN_MS;
+    awaited({ keys: [this.question.notes[this.question.index]!], id, gapMs: sounding });
   }
 
   /** One key press goes to the rule. A wrong press dims a star; the last right one finishes the question and scores it. */

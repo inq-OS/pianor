@@ -4,7 +4,7 @@ title: "Auto-play for power users"
 scope: "A power user lets the game press the keys for them wherever it waits for keys, as a player of ability grade 1 (a first week's beginner) to 5 (clean and steady), so gameplay, results, XP and levels can be tried without playing; the same player model serves the demo and the simulated students"
 effort: "medium"
 status: "slices 1 to 3 built: the player model (five grades with ranges, the dice, tuning, comfortable speed, slips, misreadings, early releases) and its validation over every bundled piece, the headless runner, the auto-player on the merged keyboard, the hand and grade picker on the practice screen for a power user, Tempo mode, looped sections, the panel with the dice and tuning, and the sweep over the pieces and their A to B sections in Wait and Tempo mode; not built: the sweep over trainers, XP and levels, the auto mark, the other screens"
-completeness: 75
+completeness: 80
 depends_on: ["ft_Y_20", "ft_Y_09"]
 ---
 # ft_1_57: Auto-play for power users
@@ -43,7 +43,7 @@ The model stays in `src/core/autoplay` behind its one `index.ts`; other parts us
 - **ft_1_57.AC2** Played through the judge, grade 5 completes a piece with no wrong note and grade 1 completes it with wrong notes the judge gives a reason.
 - **ft_1_57.AC3** A key a person presses stops the auto-player at once and no key stays down; a player who is not a power user cannot start it.
 - **ft_1_57.AC4** A power user reaches the button from the menu on a practice screen, picks a grade and the piece is played to its results, XP counted. [end-to-end, slice 2]
-- **ft_1_57.AC5** Every screen that waits for keys tells what it awaits, and the auto-player plays it to its end. [slice 3] Built: practice and learning, the note names, chord from its name, and scales and chords trainers (the hand right of a trainer's hearts). TODO(R2): first sight, the ear trainer, lessons, Kiur asks, the exchange and the tug.
+- **ft_1_57.AC5** Every screen that waits for keys tells what it awaits, and the auto-player plays it to its end. [slice 3] Built: practice and learning, first sight, the note names, chord from its name, scales and chords, and ear trainers (the hand right of a trainer's hearts; in the ear trainer it answers once the question has sounded, then goes on to the next). TODO(R2): lessons, Kiur asks, the exchange and the tug.
 - **ft_1_57.AC7** The dice draws a player inside the grade's ranges; the same seed gives the same player. [slice 2]
 - **ft_1_57.AC8** The sweep finds a planted fault in the rules (a step that never completes) at the same place for every grade, and reports none on today's pieces where none is. [slice 6]
 - **ft_1_57.AC9** The invariants of the validation section hold over every bundled piece in Wait and Tempo mode, and the known-answer logs give the judge's expected verdicts. [slice 2]
@@ -60,5 +60,5 @@ The first target is plain piece practice (the maintainer's call); other screens 
 3a. The auto mark on a result (a save change).
 3. Built: ranges, the dice and tuning in the model, more ways to go wrong (rules 7, 8), looped sections, the panel with the dice and tuning (rule 5).
 4. Built: the sweep (rule 9) over the pieces and their sections. Later: trainers, looped laps, XP and levels.
-5. The other screens tell what they await (AC5): the three key trainers built; first sight, ear, lessons, Kiur asks, exchange and tug left.
+5. The other screens tell what they await (AC5): the trainers and first sight built; lessons, Kiur asks, exchange and tug left.
 6. The demo's scenarios and the simulated students use the grades.
