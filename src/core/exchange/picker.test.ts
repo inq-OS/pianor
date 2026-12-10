@@ -41,11 +41,12 @@ describe('the question picker (ft_1_21.AC24)', () => {
     expect(weekPiece({ due: {}, today: '2000-01-10' })).toBeUndefined();
   });
 
-  it('ft_1_21.AC24 the due days come from the piece nodes of the player\'s roads, the earliest kept', () => {
+  it('ft_1_21.AC24 the due days come from the piece nodes of the player\'s roads, the earliest not yet past kept', () => {
     const roads = [
       { plan: { nodes: [{ id: 'n1', kind: 'piece', ref: 'a' }, { id: 'n2', kind: 'lesson', ref: 'x' }, { id: 'n3', kind: 'piece', ref: 'b' }] }, due: { n1: '2000-01-20', n2: '2000-01-01' } },
-      { plan: { nodes: [{ id: 'm1', kind: 'piece', ref: 'a' }] }, due: { m1: '2000-01-15' } },
+      { plan: { nodes: [{ id: 'm1', kind: 'piece', ref: 'a' }, { id: 'm2', kind: 'piece', ref: 'a' }] }, due: { m1: '2000-01-15', m2: '2000-01-02' } },
     ];
-    expect(pieceDues(roads)).toEqual({ a: '2000-01-15' });
+    // a node already past is left out, so a later one of the same piece still counts
+    expect(pieceDues('2000-01-10', roads)).toEqual({ a: '2000-01-15' });
   });
 });

@@ -803,7 +803,7 @@ export class AdventureScene extends PixelScene {
     const visit = this.talkVisit;
     await (this.worldRead ??= this.readWorld(visit));
     // the pieces' due days on the player's road, for the exchange's week piece (program-concepts section 8, choice 3)
-    this.dueRead ??= loadRoad(contextOf(this)).then((road) => pieceDues(road.roads)).catch(() => ({}));
+    this.dueRead ??= loadRoad(contextOf(this)).then((road) => pieceDues(this.todayString(), road.roads)).catch(() => ({}));
     this.pieceDue = await this.dueRead;
     if (visit !== this.talkVisit) return false;
     this.opening = false;

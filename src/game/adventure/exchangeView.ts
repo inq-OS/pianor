@@ -86,6 +86,8 @@ export class ExchangeView {
   /** The count said after an answer, or null. */
   private fact: string | null = null;
   private done = false;
+  /** The answer being played now: its judge events so far, kept if it is left midway. */
+  private heard: { events: JudgeEvent[]; turn: TurnCharts } | null = null;
 
   private constructor(
     private readonly scene: Phaser.Scene,
@@ -150,6 +152,9 @@ export class ExchangeView {
 
   /** Esc or Back: the exchange ends here; what was played is kept. */
   leave(): void {
+    // the bars of an answer left midway that were finished are practice too (AC29)
+    if (this.heard) this.handlers.answered?.(this.heard.events, this.heard.turn);
+    this.heard = null;
     this.state = leave(this.state);
     this.finish();
   }
@@ -248,6 +253,7 @@ export class ExchangeView {
     this.playingNow = 'student';
     const notesRead = notesReadInto(this.scene);
     const heard: JudgeEvent[] = [];
+    this.heard = { events: heard, turn };
     const mark = phraseMark('exchange');
     this.controller = new PracticeController(turn.answer, this.devices.keyboard, {
       onChange: (state) => {
@@ -267,6 +273,7 @@ export class ExchangeView {
         }
       },
       onCompleted: () => {
+        this.heard = null;
         this.handlers.answered?.(heard, turn);
         this.afterAnswer();
       },
