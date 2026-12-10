@@ -90,6 +90,8 @@ export const stringsEt: Record<StringKey, string> = {
   'room.stand': 'Harjutused',
   'theory.step': '{n}',
   'theory.stepTip': 'Samm: millised noodid tulevad',
+  'theory.readingLevel': 'Lugemise tase {n}',
+  'theory.readingLevelTip': 'Sinu lugemise tase: selle noodid ja järgmised',
   'theory.again': 'Uus voor',
   'theory.naming': '{n}',
   'theory.namingTip': 'Tähenimed: B või H',

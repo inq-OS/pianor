@@ -100,6 +100,8 @@ export const strings = {
   'room.stand': 'Exercises',
   'theory.step': '{n}',
   'theory.stepTip': 'Step: which notes come',
+  'theory.readingLevel': 'Reading level {n}',
+  'theory.readingLevelTip': 'Your reading level: its notes and the next ones',
   'theory.again': 'New round',
   'theory.naming': '{n}',
   'theory.namingTip': 'Letter names: B or H',

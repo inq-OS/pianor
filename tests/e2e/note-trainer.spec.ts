@@ -51,9 +51,10 @@ const lives = (page: Page) => page.evaluate(() => (window.__game.scene.getScene(
 test.describe('note-name trainer (ft_0_17)', () => {
   test('the room opens it, and the note name stays hidden until a wrong press', async ({ page }) => {
     const errors = await openTrainer(page);
-    // only the band's step number and letter naming have words (the player is in the room, ft_1_20.AC13); no title, hint or lives text
+    // only the band's step (the reading level, no number for a new player, ft_0_17.AC14) and letter naming have words (the player is in
+    // the room, ft_1_20.AC13); no title, hint or lives text
     const texts = await sceneTexts(page, 'noteTrainer');
-    expect([...texts].sort()).toEqual(['1', 'B']);
+    expect([...texts].sort()).toEqual(['B']);
     expect(await hearts(page)).toEqual({ lit: 3, total: 3 });
     // no note name is drawn while the student has not pressed a wrong key (AC1): the B on the toolbar is the letter switch
     expect(await page.evaluate(() => (window.__game.scene.getScene('noteTrainer') as unknown as { wrong: unknown }).wrong)).toBeNull();
@@ -159,12 +160,15 @@ test.describe('note-name trainer (ft_0_17)', () => {
     expectNoErrors(errors);
   });
 
-  test('the step button shows its number and cycles the four steps, each a new round', async ({ page }) => {
+  test('ft_0_17.AC14 the trainer starts at the reading level, asking its notes, and the step button cycles the four steps and back, each a new round', async ({ page }) => {
     const errors = await openTrainer(page);
-    for (const expected of [1, 2, 3, 0]) {
+    expect(await stepIndex(page)).toBe(-1);
+    // a new player's level 0 asks the first level's notes, C4 and D4
+    expect([60, 62]).toContain(await target(page));
+    for (const expected of [0, 1, 2, 3, -1]) {
       await clickButton(page, 'noteTrainer', await bandAction(page, 0));
       expect(await stepIndex(page)).toBe(expected);
-      expect(await sceneTexts(page, 'noteTrainer')).toContain(String(expected + 1));
+      if (expected >= 0) expect(await sceneTexts(page, 'noteTrainer')).toContain(String(expected + 1));
     }
     expectNoErrors(errors);
   });
