@@ -2,7 +2,9 @@ import type { NoteEvent } from '../judge';
 import { AUTOPLAY_SOURCE } from '../judge/types';
 import { mulberry32 } from '../random';
 import { CHORD_LIVES, ChordRound, type ChordContent } from '../trainer/chordTrainer';
+import { earQuestionXp, pickQuestion, pressEar, startQuestion, type EarQuestion, type EarRow } from '../trainer/earTrainer';
 import { createRound, NOTE_TRAINER_LIVES, pressKey, type TrainerRange, type TrainerRound } from '../trainer/noteTrainer';
+import { SHAPE_LIVES, ShapeRound, shapeChart, type ShapeChoice } from '../trainer/shapeTrainer';
 import { ABILITY_GRADES, abilityGrade, rollPlayer, TOP_GRADE, type AbilityGrade } from './grades';
 import { planMove, RETRY_AFTER_MS, type AwaitedStep } from './player';
 import { runSeeds, type SweepFinding } from './sweep';
@@ -118,6 +120,56 @@ export function chordTrainerScreen(content: ChordContent, step: number, seed: st
   };
 }
 
+/**
+ * The scales and chords trainer (ft_1_29) as the auto-player sees it: one round of `choice` in Wait mode with three lives,
+ * each step's keys awaited under the screen's own id (the step), until the round is won or lost. The round is paid when over.
+ */
+export function shapeTrainerScreen(choice: ShapeChoice): TrainerScreen {
+  const round = new ShapeRound(shapeChart(choice));
+  return {
+    awaited: () => {
+      const play = round.play();
+      return round.state().outcome !== 'playing' || play.done ? null : { keys: play.awaiting.map((i) => round.chart.notes[i]!.midi), id: play.stepIndex };
+    },
+    hear: (event) => void round.press(event),
+    tally: () => {
+      round.settle();
+      const state = round.state();
+      return { found: state.right, lost: SHAPE_LIVES - state.lives, xp: state.xp };
+    },
+  };
+}
+
+/**
+ * The ear trainer (ft_1_10) as the auto-player sees it: `questions` questions drawn from `row`, each note awaited under the
+ * screen's own id (question and note), the next question once one is found (the screen's continue key is left out here).
+ * It knows the answer, so it measures the hands, not the ear.
+ */
+export function earTrainerScreen(row: EarRow, seed: string, questions: number): TrainerScreen {
+  let number = 0;
+  let notes = pickQuestion(seed, number, row, null);
+  let question: EarQuestion = startQuestion(notes);
+  let found = 0, lost = 0, xp = 0, streak = 0;
+  return {
+    awaited: () => (number >= questions ? null : { keys: [question.notes[question.index]!], id: `${number}:${question.index}` }),
+    hear: (event) => {
+      if (number >= questions || event.kind !== 'on' || event.velocity === 0) return;
+      const result = pressEar(question, event.midi);
+      question = result.question;
+      if (result.verdict === 'miss') lost++;
+      else found++;
+      if (result.verdict !== 'done') return;
+      const paid = earQuestionXp(streak, question.misses);
+      xp += paid.xp;
+      streak = paid.streak;
+      number++;
+      notes = pickQuestion(seed, number, row, notes);
+      question = startQuestion(notes);
+    },
+    tally: () => ({ found, lost, xp }),
+  };
+}
+
 /** The trainers' sweep (ft_1_57 rule 9) for one grade over every case: means over its rounds. */
 export interface TrainerSweepRow {
   grade: number;
@@ -174,4 +226,22 @@ export function sweepTrainers(cases: readonly TrainerCase[], options: { runs: nu
     if (!(above.accuracy > below.accuracy) && below.accuracy < 1) add('trainers *', 'order', [below.grade, above.grade], `grade ${above.grade} right ${above.accuracy.toFixed(3)} of answers, not above grade ${below.grade} ${below.accuracy.toFixed(3)}`);
   }
   return { runs, rows, findings };
+}
+
+/** Every shape the scales and chords trainer offers: each key from seven flats to seven sharps, major and minor, scale and triad, each hand. */
+export function shapeTrainerCases(): TrainerCase[] {
+  const cases: TrainerCase[] = [];
+  for (let fifths = -7; fifths <= 7; fifths++) {
+    for (const mode of ['major', 'minor'] as const) {
+      for (const shape of ['scale', 'triad'] as const) {
+        for (const hand of ['RH', 'LH'] as const) cases.push({ id: `shape ${fifths} ${mode} ${shape} ${hand}`, open: () => shapeTrainerScreen({ fifths, mode, shape, hand }) });
+      }
+    }
+  }
+  return cases;
+}
+
+/** Every row of the ear levels table, `questions` questions a round. */
+export function earTrainerCases(rows: readonly EarRow[], questions: number): TrainerCase[] {
+  return rows.map((row, i) => ({ id: `ear row ${i + 1}`, open: (seed: string) => earTrainerScreen(row, seed, questions) }));
 }
