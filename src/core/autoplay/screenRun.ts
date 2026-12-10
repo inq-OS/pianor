@@ -70,7 +70,11 @@ export function playScreen(screen: AwaitingScreen, grade: AbilityGrade, options:
     if (!next) break;
     now = Math.max(now, next.atMs);
     if (next.kind === 'on') {
-      if (down.has(next.midi)) send('off', next.midi, 0);
+      if (down.has(next.midi)) {
+        // the same key still down from a step before goes up first, and its own planned lift goes too: it would cut this note
+        send('off', next.midi, 0);
+        queue = queue.filter((q) => !(q.kind === 'off' && q.midi === next.midi && q.order < next.order));
+      }
       down.add(next.midi);
       send('on', next.midi, next.velocity);
     } else if (down.delete(next.midi)) send('off', next.midi, 0);
