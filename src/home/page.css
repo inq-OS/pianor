@@ -174,3 +174,6 @@ p.me { margin-top: -0.5rem; font-weight: 600; }
 .row.lean > button { min-width: 44px; min-height: 44px; padding: 2px 8px; }
 .row.lean > button.picbtn { padding: 0; }
 .bar.left button { flex: none; min-width: 64px; }
+/* a tick box that asks by a second press: red after the first */
+.tickbox { min-width: 44px; min-height: 44px; font-size: 26px; line-height: 1; padding: 0 8px; }
+.tickbox.pending { border-color: #b3261e; background: #f6d4d1; color: #b3261e; }

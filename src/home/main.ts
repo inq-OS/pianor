@@ -1050,16 +1050,19 @@ function shareSection(book: ErrandBook): HTMLElement | null {
  */
 function ringSection(book: ErrandBook, player: string): HTMLElement {
   const on = (book.ringOverPlay ?? []).includes(player);
-  const name = book.players.find((p) => p.id === player)?.name ?? '';
+  // one tick box: the first press paints it red, the second ticks (or unticks) it
   const asking = state.pending?.kind === 'ring-play';
+  const label = t('home.ringPlay');
   return h('section', {},
-    h('h2', {}, t('home.ringPlay')),
-    !asking && h('p', { class: 'note' }, t(on ? 'home.ringPlay.on' : 'home.ringPlay.off', { name })),
-    !asking && h('div', { class: 'bar' }, h('button', { onclick: () => { state.pending = { kind: 'ring-play' }; render(); } }, t(on ? 'home.ringPlay.stop' : 'home.ringPlay.let'))),
-    // ringing over play is the way that breaks play: Cancel is the main button then, as for coins on the desk
-    asking && h('div', { class: 'ask' }, h('p', {}, t(on ? 'home.ringPlay.stop.ask' : 'home.ringPlay.let.ask', { name })), h('div', { class: 'bar' },
-      h('button', { ...(on ? { class: 'primary' } : {}), onclick: () => void apply((b) => setRingOverPlay(b, player, !on)) }, t('home.yes')),
-      h('button', { ...(on ? {} : { class: 'primary' }), onclick: () => { state.pending = null; render(); } }, t('home.cancel')))));
+    h('div', { class: 'row' },
+      h('button', {
+        class: `tickbox${asking ? ' pending' : ''}`, role: 'checkbox', 'aria-checked': String(on), 'aria-label': label, title: label,
+        onclick: () => {
+          if (asking) void apply((b) => setRingOverPlay(b, player, !on));
+          else { state.pending = { kind: 'ring-play' }; render(); }
+        },
+      }, on ? '☑' : '☐'),
+      h('span', { class: 'grow' }, label)));
 }
 
 /**
