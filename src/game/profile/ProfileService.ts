@@ -42,7 +42,7 @@ import type { Medal } from '../../core/learn/progress';
 import { staffSettingsSchema, type StaffSettings } from '../../core/layout/staffSettings';
 import { DEFAULT_DURATION_HELP, durationHelpSchema, type DurationHelp } from '../../core/layout/durationHelp';
 import {
-  DEFAULT_PLAY_INFO, addEarPoints, keyLightSettingsSchema, addTrainerXp, addTrainerSession, payLine, payStreak, payTrainerRun, withLadderLevels, canTurnOff, deriveProgress, pinnedPieces, withPiecePinned, profileSettingsSchema, isPieceOn, pieceHistory, pieceStats, recordAttempt, addTugRecord, setPieceOn, songPartsOff, startPercent, withSongPartsOff,
+  DEFAULT_PLAY_INFO, addEarPoints, keyLightSettingsSchema, addTrainerXp, addTrainerSession, payLine, payStreak, payTrainerRun, withLadderLevels, canTurnOff, deriveProgress, pinnedPieces, withPiecePinned, profileSettingsSchema, isPieceOn, pieceHistory, pieceStats, recordAttempt, addTugRecord, addExchangeRecord, type ExchangeRecordData, setPieceOn, songPartsOff, startPercent, withSongPartsOff,
   type BarPlay, type PracticeLog, type TugInput, type HistoryPoint, type PieceStats, type PlayInfo, appendBarPlays, piecePlays,
   type PieceRecord, type ProfileData, type ProfileRepository, type ProfileSummary, type ProgressEvent, type ProgressionConfig,
   type ProgressSummary,
@@ -977,6 +977,11 @@ export class ProfileService {
     const now = this.options.now?.() ?? new Date();
     const outcome = addTugRecord(this.active, input, this.options.config, now, dayString(now));
     return this.commit(outcome);
+  }
+
+  /** Save a finished exchange of question and answer (ft_1_21.AC28): its XP counts, won or lost. */
+  async completeExchange(record: ExchangeRecordData): Promise<CompletionOutcome> {
+    return this.commit(addExchangeRecord(this.active, record, this.options.config));
   }
 
   /**

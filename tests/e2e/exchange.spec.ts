@@ -1,0 +1,106 @@
+// Covers ft_1_21.AC26 and AC28: the exchange of question and answer opened from Puuvaim's talk over the knoll, lost once
+// and won once, its records kept.
+import { type Page } from '@playwright/test';
+import { expect, test } from './fixtures';
+import { activeScenes, expectNoErrors, letGameRun, openGame, playWithVirtualPiano, waitForScene } from './helpers';
+
+interface ExchangeView { who: 'visitor' | 'student' | null; turn: number; pair: string | null; student: number; visitor: number; token: 'whole' | 'cracked' | 'visitor' | null; fact: string | null; done?: 'won' | 'lost' | 'left'; staffPair: string | null }
+interface TalkState { showing: 'line' | 'student' | 'choices'; node: string }
+
+const knoll = 'knoll';
+const exchange = (page: Page) => page.evaluate((k) => (window.__game.scene.getScene(k) as unknown as { exchangeState: ExchangeView | null }).exchangeState, knoll);
+const talk = (page: Page) => page.evaluate((k) => (window.__game.scene.getScene(k) as unknown as { talkState: TalkState | null }).talkState, knoll);
+const endPhrase = (page: Page) => page.evaluate((k) => (window.__game.scene.getScene(k) as unknown as { endTugPhrase(): void }).endTugPhrase(), knoll);
+const answerKeys = (page: Page) => page.evaluate((k) => ((window.__game.scene.getScene(k) as unknown as { exchangePhrase: { notes: { midi: number; tick: number }[] } | null }).exchangePhrase?.notes ?? []).map((n) => n.midi), knoll);
+
+/** Four learned pieces with six sure pairs between them (au-clair 1, both-hands 2, twinkle 1, cave-rumble 2). */
+const LEARNED = ['au-clair-de-la-lune', 'both-hands', 'twinkle-twinkle', 'cave-rumble'];
+
+async function openExchange(page: Page): Promise<void> {
+  await page.evaluate(async (learned) => {
+    const { profiles } = window.__game.registry.get('context');
+    for (const piece of learned) {
+      await profiles.saveLearnProgress(piece, { step: 0, wholeStreak: 0, recall: false, confirm: false, misses: 0, medals: [], lastDay: '1998-11-18', learnedAt: '1998-11-18T10:00:00.000Z' });
+    }
+    const world = await profiles.worldOf(profiles.profile.id);
+    await profiles.saveWorld(profiles.profile.id, {
+      ...world,
+      flags: ['met-puuvaim', 'known-puuvaim', 'puuvaim-taught-said'],
+      met: { puuvaim: { firstDay: '1998-11-19', lastDay: '1998-11-19', taught: [], tugs: { won: 0, lost: 0, bestLevel: 0 } } },
+    });
+  }, LEARNED);
+  await page.evaluate((k) => { window.__game.scene.stop('menu'); window.__game.scene.start(k); }, knoll);
+  await waitForScene(page, knoll);
+  await letGameRun(page, 3, 50);
+  expect(await page.evaluate((k) => (window.__game.scene.getScene(k) as unknown as { talkTo(id: string): Promise<boolean> }).talkTo('puuvaim'), knoll)).toBe(true);
+  for (let i = 0; i < 12 && (await talk(page))?.showing !== 'choices'; i++) await page.keyboard.press('Space');
+  expect(await page.evaluate((k) => (window.__game.scene.getScene(k) as unknown as { chooseTug(o: string): boolean }).chooseTug('exchange'), knoll)).toBe(true);
+  for (let i = 0; i < 6 && (await talk(page)) !== null; i++) await page.keyboard.press('Space');
+  await expect.poll(() => exchange(page)).not.toBeNull();
+}
+
+/** One turn: the visitor's question cut short, then the answer with `wrong` wrong keys first (C#4, never an answer's key here). */
+async function turn(page: Page, wrong: number): Promise<ExchangeView> {
+  await expect.poll(async () => (await exchange(page))?.who).toBe('visitor');
+  const before = (await exchange(page))!.turn;
+  const asked = (await exchange(page))!.pair;
+  await endPhrase(page);
+  await expect.poll(async () => (await exchange(page))?.who).toBe('student');
+  expect((await exchange(page))!.token).toBe('whole');
+  const keys = await answerKeys(page);
+  await playWithVirtualPiano(page, Array.from({ length: wrong }, () => 61));
+  if (wrong > 0) expect((await exchange(page))!.token).toBe(wrong === 1 ? 'cracked' : 'visitor');
+  await playWithVirtualPiano(page, keys);
+  await expect.poll(async () => (await exchange(page))?.turn ?? before + 1).toBe(before + 1);
+  // while the count is said the staff still shows the pair just answered
+  const after = await exchange(page);
+  if (after?.fact) expect(after.staffPair).toBe(asked);
+  return (await exchange(page)) ?? ({ turn: before + 1 } as ExchangeView);
+}
+
+test.describe('the exchange in the knoll (ft_1_21)', () => {
+  test('ft_1_21.AC26 the exchange opens from Puuvaim\'s talk, is lost with two wrong keys an answer and won with clean ones; ft_1_21.AC28 both are kept', async ({ page }) => {
+    test.setTimeout(120_000);
+    const errors = await openGame(page, '?device=virtual&actors=1');
+    await openExchange(page);
+    // a lost one: every answer with two wrong keys sends the token to the visitor
+    const first = await turn(page, 2);
+    expect(first).toMatchObject({ visitor: 1, student: 0 });
+    // the count after the answer: notes right first try of the notes (d312)
+    expect(first.fact).toMatch(/^\d+\/\d+$/);
+    await turn(page, 2);
+    await turn(page, 2);
+    await expect.poll(() => exchange(page)).toBeNull();
+    expect(await activeScenes(page)).toContain(knoll);
+    // a lost one can be started again at once, and won: one wrong key cracks the token but keeps it
+    await openExchange(page);
+    expect((await turn(page, 1))).toMatchObject({ student: 1 });
+    await turn(page, 0);
+    await turn(page, 0);
+    await expect.poll(() => exchange(page)).toBeNull();
+    const kept = await page.evaluate(async () => {
+      const { profiles } = window.__game.registry.get('context');
+      const world = await profiles.worldOf(profiles.profile.id);
+      return { exchanges: (profiles.profile.exchanges ?? []) as { outcome: string; xp: number }[], items: world.items as string[], pairs: Object.keys(world.pairs ?? {}).length };
+    });
+    expect(kept.exchanges.map((e) => e.outcome)).toEqual(['lost', 'won']);
+    expect(kept.exchanges.every((e) => e.xp > 0)).toBe(true);
+    // the won exchange gives the first rung of Puuvaim's ladder
+    expect(kept.items).toEqual(['oak-leaf']);
+    expect(kept.pairs).toBeGreaterThanOrEqual(3);
+    expectNoErrors(errors);
+  });
+
+  test('Esc leaves the exchange with what was played kept', async ({ page }) => {
+    const errors = await openGame(page, '?device=virtual&actors=1');
+    await openExchange(page);
+    await turn(page, 0);
+    await page.keyboard.press('Escape');
+    await expect.poll(() => exchange(page)).toBeNull();
+    await expect.poll(() => page.evaluate(async () => {
+      const { profiles } = window.__game.registry.get('context');
+      return Object.keys((await profiles.worldOf(profiles.profile.id)).pairs ?? {}).length;
+    })).toBe(1);
+    expectNoErrors(errors);
+  });
+});

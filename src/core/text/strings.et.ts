@@ -1309,6 +1309,7 @@ export const stringsEt: Record<StringKey, string> = {
   'talk.puuvaim.teachHeard': 'Sa mängisid mu viisi. Mängi seda oma toas mõnel teisel päeval, siis on see sinu oma.',
   'talk.puuvaim.teachNotYet': 'Veel mitte: {right} {right|noot|nooti} {total}-st õige. Harjuta seda oma toas, siis tule tagasi.',
   'talk.puuvaim.askTug': 'Mängime kordamööda!',
+  'talk.puuvaim.exchange': 'Mina mängin küsimuse sinu lugudest. Sina loed vastuse noodist ja mängid.',
   'item.oakLeaf': 'Tammeleht',
   'item.acorn': 'Tõru',
   'item.goldenLeaf': 'Kuldne leht',

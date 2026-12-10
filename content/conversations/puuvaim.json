@@ -84,9 +84,16 @@
         },
         {
           "text": "talk.puuvaim.askTug",
-          "next": "tug",
+          "next": "exchange",
           "when": {
-            "taught": "both-hands"
+            "any": [
+              {
+                "taught": "both-hands"
+              },
+              {
+                "exchange": true
+              }
+            ]
           }
         },
         {
@@ -105,9 +112,16 @@
         },
         {
           "text": "talk.puuvaim.askTug",
-          "next": "tug",
+          "next": "exchange",
           "when": {
-            "taught": "both-hands"
+            "any": [
+              {
+                "taught": "both-hands"
+              },
+              {
+                "exchange": true
+              }
+            ]
           }
         },
         {
@@ -140,6 +154,19 @@
       "effects": [
         {
           "leave": true
+        }
+      ]
+    },
+    "exchange": {
+      "speaker": "character",
+      "line": "talk.puuvaim.exchange",
+      "when": {
+        "exchange": true
+      },
+      "next": "tug",
+      "effects": [
+        {
+          "exchange": true
         }
       ]
     }
