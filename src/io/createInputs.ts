@@ -82,6 +82,7 @@ export function createKeyboardInputs(options: CreateInputsOptions): KeyboardInpu
   if (microphone) composite.add(microphone);
   const autoPlay = new AutoPlay({ now: options.now ?? (() => performance.now()) });
   composite.add(autoPlay);
+  let lastAwaited = '';
   autoPlay.stopOnKeysOf(composite);
 
   const deviceLights = new MidiKeyLights();
@@ -90,7 +91,10 @@ export function createKeyboardInputs(options: CreateInputsOptions): KeyboardInpu
     keyboard: composite, lights: bothKeyLights(onScreen, deviceLights), onScreen, virtualDevice, midi: null, midiProblem: null, keyboardOutput: () => null,
     keyboardProfile: () => UNKNOWN_PROFILE, microphone, autoPlay,
     awaited: (step) => {
-      microphone?.setAwaited(step?.keys ?? []);
+      // told every frame in Tempo mode: the microphone hears only a change
+      const keys = (step?.keys ?? []).join(',');
+      if (keys !== lastAwaited) microphone?.setAwaited(step?.keys ?? []);
+      lastAwaited = keys;
       autoPlay.setAwaited(step);
     }, onKeyboardChange: (listener) => keyboardChanges.on(listener),
     ready: Promise.resolve(), hold: (held) => composite.setHeld(held),

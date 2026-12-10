@@ -1,0 +1,92 @@
+import type { Chart } from '../chart';
+import { tickToMs } from '../chart';
+import { buildSteps, TempoMode, WaitMode, type JudgeEvent, type NoteEvent, type PlayMode } from '../judge';
+import { AUTOPLAY_SOURCE } from '../judge/types';
+import { mulberry32 } from '../random';
+import { Transport } from '../transport';
+import type { AbilityGrade } from './grades';
+import { planMove } from './player';
+
+export interface PieceRun {
+  /** Every judge event, in order. */
+  events: JudgeEvent[];
+  /** Every key the player sent, in order. */
+  keys: NoteEvent[];
+  completed: boolean;
+}
+
+export interface PieceRunOptions {
+  seed: number;
+  mode: 'wait' | 'tempo';
+  /** Give up after this much song time (ms): a run that never completes is a finding, not a hang. */
+  maxMs?: number;
+}
+
+/**
+ * One headless run of a piece by a player of `grade` (ft_1_57): the same moves the auto-player makes at the keyboard, fed
+ * straight to the judge on a song clock that jumps from key to key. Pure and seeded: the engine of the model's own
+ * validation and of the sweep. In Tempo mode the clock starts at 0 with no count-in, at the piece's tempo.
+ */
+export function playPiece(chart: Chart, grade: AbilityGrade, options: PieceRunOptions): PieceRun {
+  const random = mulberry32(options.seed);
+  const steps = buildSteps(chart);
+  const transport = options.mode === 'tempo' ? new Transport(chart, { tempoPercent: 100, countInBars: 0 }) : null;
+  transport?.start(0);
+  const mode: PlayMode = transport ? new TempoMode(chart, transport) : new WaitMode(chart);
+  const maxMs = options.maxMs ?? 30 * 60_000;
+  const events: JudgeEvent[] = [];
+  const keys: NoteEvent[] = [];
+  let queue: { atMs: number; order: number; kind: 'on' | 'off'; midi: number; velocity: number }[] = [];
+  let order = 0;
+  let now = 0;
+  let planned: number | null = null;
+  const down = new Set<number>();
+  const msOf = (tick: number) => tickToMs(chart.tempoMap, tick, chart.ppq);
+
+  const announce = () => {
+    const state = mode.getState();
+    if (state.done || state.awaiting.length === 0 || state.stepIndex === planned) return;
+    planned = state.stepIndex;
+    // a new step: the presses not made yet go; the keys down keep their own time to go up
+    queue = queue.filter((q) => q.kind === 'off' && down.has(q.midi));
+    const tick = steps[state.stepIndex]!.tick;
+    const before = state.stepIndex === 0 ? null : steps[state.stepIndex - 1]!.tick;
+    const dueAtMs = transport?.timeOfTick(tick) ?? undefined;
+    const gapMs = before === null ? undefined : msOf(tick) - msOf(before);
+    const move = planMove(
+      { keys: state.awaiting.map((i) => chart.notes[i]!.midi), id: state.stepIndex, ...(gapMs === undefined ? {} : { gapMs }), ...(dueAtMs === undefined ? {} : { dueAtMs }) },
+      grade, random, { nowMs: now },
+    );
+    for (const k of move.keys) queue.push({ atMs: now + k.atMs, order: order++, kind: k.kind, midi: k.midi, velocity: k.velocity });
+  };
+  const send = (kind: 'on' | 'off', midi: number, velocity: number) => {
+    const event: NoteEvent = { kind, midi, velocity, timeMs: now, source: AUTOPLAY_SOURCE };
+    keys.push(event);
+    events.push(...mode.handle(event));
+  };
+
+  announce();
+  while (!mode.getState().done && now <= maxMs) {
+    queue.sort((a, b) => a.atMs - b.atMs || a.order - b.order);
+    const next = queue.shift();
+    // nothing left to press: in Tempo mode the clock runs on and closes what was missed; in Wait mode the run is stuck
+    if (!next) {
+      if (!transport) break;
+      now += 100;
+      events.push(...(mode.advance?.(now) ?? []));
+      announce();
+      continue;
+    }
+    now = Math.max(now, next.atMs);
+    events.push(...(mode.advance?.(now) ?? []));
+    if (next.kind === 'on') {
+      if (down.has(next.midi)) send('off', next.midi, 0);
+      down.add(next.midi);
+      send('on', next.midi, next.velocity);
+    } else if (down.delete(next.midi)) send('off', next.midi, 0);
+    announce();
+  }
+  for (const midi of down) send('off', midi, 0);
+  events.push(...(mode.advance?.(now + 60_000) ?? []));
+  return { events, keys, completed: events.some((e) => e.type === 'PieceCompleted') };
+}

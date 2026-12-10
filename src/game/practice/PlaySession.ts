@@ -387,8 +387,16 @@ export class PlaySession {
     }
     if (this.stepTicks?.chart !== this.chart) this.stepTicks = { chart: this.chart, ticks: buildSteps(this.chart).map((s) => s.tick) };
     const tickOf = (i: number) => this.stepTicks!.ticks[i] ?? 0;
+    const keys = state.awaiting.map((i) => this.chart.notes[i]!.midi);
+    const at = this.transport?.started ? this.transport.timeOfTick(tickOf(state.stepIndex)) : null;
+    if (at !== null && at !== undefined) {
+      // Tempo mode, the clock running: the step is due at its time on the clock (ft_1_57 rule 6)
+      const before = state.stepIndex === 0 ? null : this.transport!.timeOfTick(tickOf(state.stepIndex - 1));
+      this.options.awaitedKeys?.({ keys, id: `clock:${state.stepIndex}`, dueAtMs: at, ...(before === null ? {} : { gapMs: at - before }) });
+      return;
+    }
     const gapMs = state.stepIndex === 0 ? undefined : tickToMs(this.chart.tempoMap, tickOf(state.stepIndex), this.chart.ppq) - tickToMs(this.chart.tempoMap, tickOf(state.stepIndex - 1), this.chart.ppq);
-    this.options.awaitedKeys?.({ keys: state.awaiting.map((i) => this.chart.notes[i]!.midi), id: state.stepIndex, ...(gapMs === undefined ? {} : { gapMs }) });
+    this.options.awaitedKeys?.({ keys, id: state.stepIndex, ...(gapMs === undefined ? {} : { gapMs }) });
   }
 
   /**
@@ -433,6 +441,8 @@ export class PlaySession {
   /** Tempo mode, every frame: let the judge's clock reach `nowMs`. Wait mode does nothing. */
   advance(nowMs: number): void {
     this.controllerNow.advance(nowMs);
+    // the clock may have started since the step was told (a start key, the count-in): tell it again, with its time
+    if (this.transport?.started) this.tellAwaited(this.controllerNow.getState());
   }
 
   /** A tick of the judge's chart as the same moment on the staff drawn: its written pass, in the piece a run is shown in. */

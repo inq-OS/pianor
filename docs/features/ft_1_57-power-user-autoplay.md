@@ -3,8 +3,8 @@ id: "ft_1_57"
 title: "Auto-play for power users"
 scope: "A power user lets the game press the keys for them wherever it waits for keys, as a player of ability grade 1 (a first week's beginner) to 5 (clean and steady), so gameplay, results, XP and levels can be tried without playing; the same player model serves the demo and the simulated students"
 effort: "medium"
-status: "slice 1 built: the player model with five grades, the auto-player keyboard on the merged input, and the awaited keys told by practice, learning and the note trainer; the button (slice 2, the top bar's centre, the maintainer's pick) is next"
-completeness: 15
+status: "slices 1 and 2 built: the player model with five grades and a comfortable speed, its validation (invariants over every bundled piece in Wait and Tempo mode, known answers), the headless runner, the auto-player keyboard, the hand and grade picker on the practice screen for a power user, Tempo mode on the clock; not built: the dice and tuning, more kinds of mistake, the sweep, the auto mark, the other screens; Tempo mode not yet tried in a browser"
+completeness: 35
 depends_on: ["ft_Y_20", "ft_Y_09"]
 ---
 # ft_1_57: Auto-play for power users
@@ -19,12 +19,22 @@ AX-0: it is a tool for the adult who tunes the game; a student never sees or rea
 2. **The keys go in like any keyboard's:** the auto-player (`src/io/autoplay/AutoPlay.ts`) is one more keyboard on the merged input, with source `autoplay` (a machine: a key pressed again at once is meant). The judge, results, XP, levels and problem notes see ordinary key events.
 3. **What the game awaits** is told by every screen that waits for keys (`context.awaited`): the keys of the step, its id (a repeated note is a new step) and, where the screen knows it, the written time from the step before. The microphone's ear (ft_Y_25) hears the same. Built: practice and learning (`PlaySession`), the note trainer. Planned (slice 3): the lesson, Kiur asks, the chord, ear and shape trainers, tests, first sight, the circle of fifths and the character exchange.
 4. **A power user's alone:** a grade is refused for any other player, and it stops when another player comes in. A key a person presses on any keyboard stops it at once (their hands took over).
-5. **The control** (slice 2, the maintainer's pick): a hand button in the centre of the top bar, in its empty space, on screens that take keys, power user only; it drops grades 1 to 5 (bars and the digit, the grade's numbers under them in sharp text) and a stop square; while playing it is lit with the digit and a gold line runs under the top bar. Esc and the button stop it too. It stops at a results screen. A result it played carries an auto mark.
+5. **The control** (slice 2, the maintainer's pick): a hand button in the centre of the top bar, in its empty space, on screens that take keys, power user only; it drops grades 1 to 5 (bars and the digit, the grade's numbers under them in sharp text) and a stop square; while playing it is lit with the digit and a gold line runs under the top bar. Esc and the button stop it too. Built so far: the hand, the five grade chips with their numbers as tooltips, the lit hand with the grade and the gold line; Esc and the auto mark on a result are not built yet.
 6. **Speed.** In Wait mode the player waits each step's written time at the piece's tempo (and the screen's tempo setting) times the grade's share of it. In Tempo mode the clock sets the speed: the player presses each step at the transport's time, off by the grade's spread, as the demo director does. Each grade has a comfortable speed (notes a second); above it, accuracy and steadiness fall the further it is pushed.
 7. **Presets with ranges, tuning and a dice** (slice 2, the maintainer's ask): a grade is a range for each number, not one point; the picker shows the numbers for fine tuning, and a dice draws a new player inside the grade's ranges. Every player is seeded, so a run can be played again.
 8. **More ways to go wrong** (slice 2b): two keys at once (a finger slips onto the neighbour), a note read as another on the staff (a line for the next line, the clef confused), a key let go early; each is a number of the grade, not loose randomness.
 9. **The sweep** (slice 6, the maintainer's ask): one command plays many runs (say 1000) of every piece and trainer with players drawn from every grade, headless on the core (judge, scoring, XP, levels), and reports the places where players of every grade, the clean one included, stall, crash or score oddly: a place where even grade 5 goes wrong points at a bug in the rules, not the player.
 10. **One model for the demo and the simulated students** (slice 5): the demo's scenarios (ft_Y_09) and the simulated students of the difficulty programme (phase 4) take a grade instead of their own mistake settings.
+
+## Validating the player model
+
+The model is shared test infrastructure (the maintainer's call): the exchange's simulated players, the difficulty programme's simulated students, XP and level balance checks, the tester runs every musical change gets, the sweep and the demo all build on it. A fault in it would pass into every one of them, so it is checked three ways before anything leans on it:
+
+1. **Invariants** over many seeded runs: grade 5 clears every bundled piece in Wait and Tempo mode with no wrong note; the same seed gives the same run, key for key; the measured share right, timing spread and pace match each grade's numbers within a set tolerance; every wrong key is wrong for the judge and on the keyboard; no key stays down.
+2. **Known answers:** hand-written key logs with the judge's expected verdicts, kept beside the model's tests, so the model and the judge cannot hide each other's faults (a model that plays wrong keys the judge calls right fails here, and so does the reverse).
+3. **Calibration** (later): the grades' numbers fitted to real practice, from the problem notes (ft_1_51) and the timing lab's logs (ft_Y_27). TODO(R2).
+
+The model stays in `src/core/autoplay` behind its one `index.ts`; other parts use only that door.
 
 ## Acceptance criteria
 
@@ -35,6 +45,7 @@ AX-0: it is a tool for the adult who tunes the game; a student never sees or rea
 - **ft_1_57.AC5** Every screen that waits for keys tells what it awaits, and the auto-player plays it to its end. [slice 3]
 - **ft_1_57.AC7** The dice draws a player inside the grade's ranges; the same seed gives the same player. [slice 2]
 - **ft_1_57.AC8** The sweep finds a planted fault in the rules (a step that never completes) at the same place for every grade, and reports none on today's pieces where none is. [slice 6]
+- **ft_1_57.AC9** The invariants of the validation section hold over every bundled piece in Wait and Tempo mode, and the known-answer logs give the judge's expected verdicts. [slice 2]
 - **ft_1_57.AC6** The maintainer tries grades 1, 3 and 5 on a piece and a trainer and finds them like the players they stand for. [human]
 
 ## Plan
@@ -42,7 +53,8 @@ AX-0: it is a tool for the adult who tunes the game; a student never sees or rea
 The first target is plain piece practice (the maintainer's call); other screens come after.
 
 1. Built: the model, the keyboard, the awaited keys from practice, learning and the note trainer.
-2. On the practice screen: the button and its picker; Tempo mode on the song clock and the comfortable speed (rule 6); the auto mark on a result; end-to-end test (AC4).
+2. Built: the practice screen's hand and picker, Tempo mode on the clock, the comfortable speed, the headless runner (`playPiece`), the validation's invariants and known answers.
+3a. The auto mark on a result (a save change).
 3. The dice, ranges and more ways to go wrong (rules 7, 8).
 4. The sweep (rule 9) over the pieces.
 5. The other screens tell what they await (AC5).
