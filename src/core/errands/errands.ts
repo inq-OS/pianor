@@ -150,6 +150,8 @@ export const errandListSchema = z.strictObject({
   state: listStateSchema,
   /** A deliverer's list the student called may run on a clock (ft_Y_17.AC26). */
   clock: z.exactOptional(clockSchema),
+  /** The parent's pick for this list: once delivered, it is all the student's screen shows until every errand is ticked or confirmed. */
+  takeover: z.exactOptional(z.literal(true)),
 });
 export type ErrandList = z.infer<typeof errandListSchema>;
 
@@ -352,12 +354,25 @@ export interface ErrandDraft {
   readonly colour?: number;
 }
 
+/**
+ * The list that takes over the student's screen (the parent's pick per list): delivered, marked so, and with an errand or
+ * step still open or sent back. Once every one is ticked or confirmed the screen is free again.
+ */
+export function takeoverList(book: ErrandBook, player: string): ErrandList | undefined {
+  const list = openListOf(book, player);
+  if (!list?.takeover || list.state !== 'delivered') return undefined;
+  const undone = (x: { state: ErrandState }) => x.state === 'open' || x.state === 'sent-back';
+  return list.errands.some((e) => (e.steps && e.steps.length > 0 ? e.steps.some(undone) : undone(e))) ? list : undefined;
+}
+
 /** What the parent's page sends: the errands without ids or states. */
 export interface ListDraft {
   readonly id: string;
   readonly player: string;
   readonly carrier: Carrier;
   readonly prize: Prize;
+  /** The list takes over the student's screen until done (the parent's pick for this list). */
+  readonly takeover?: boolean;
   /** A snippet mission comes only from the teacher's screen on the laptop (ft_Y_21), never from the parent's page. */
   readonly errands: readonly ErrandDraft[];
 }
@@ -394,7 +409,7 @@ function newErrand(e: ErrandDraft, id: string): unknown {
 
 export function sendList(book: ErrandBook, draft: ListDraft): Step {
   const parsed = errandListSchema.safeParse({
-    id: draft.id, player: draft.player, carrier: draft.carrier, prize: draft.prize, state: 'sent',
+    id: draft.id, player: draft.player, carrier: draft.carrier, prize: draft.prize, state: 'sent', ...(draft.takeover ? { takeover: true } : {}),
     errands: draft.errands.map((e, i) => newErrand(e, `e${i + 1}`)),
   });
   if (!parsed.success) return refuse('bad-list');
@@ -575,6 +590,7 @@ export function takeBack(book: ErrandBook, listId: string): Step {
 export interface ListChange {
   readonly carrier: Carrier;
   readonly prize: Prize;
+  readonly takeover?: boolean;
   readonly errands: readonly (Omit<ErrandDraft, 'snippet'> & { readonly keep?: string })[];
 }
 
@@ -618,7 +634,9 @@ export function changeList(book: ErrandBook, listId: string, change: ListChange)
     const keptSteps = change.errands.flatMap((e) => (e.steps ?? []).flatMap((s) => (s.keep === undefined ? [] : [`${e.keep}:${s.keep}`])));
     if (new Set(keptSteps).size !== keptSteps.length) return 'bad-list';
     const state = list.state === 'delivered' && errands.length > 0 && errands.every((e) => e.state === 'confirmed') ? 'complete' : list.state;
-    const parsed = errandListSchema.safeParse({ ...list, carrier: change.carrier, prize: change.prize, errands, state });
+    const plain: Record<string, unknown> = { ...list };
+    delete plain['takeover'];
+    const parsed = errandListSchema.safeParse({ ...plain, carrier: change.carrier, prize: change.prize, errands, state, ...(change.takeover ? { takeover: true } : {}) });
     return parsed.success ? parsed.data : 'bad-list';
   });
 }

@@ -1829,6 +1829,7 @@ export const strings = {
   'home.new.anotherStep': 'Add a step',
   'home.new.removeStep': 'Remove this step',
   'home.new.picture': 'Picture',
+  'home.takeover': '📌 Nothing else to play until this list is done',
   'home.more': 'More',
   'home.new.reward': 'Reward and who brings the list',
   'home.new.more': 'More: who ticks, steps, a line from the carrier',

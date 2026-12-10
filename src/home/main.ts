@@ -181,7 +181,7 @@ interface DraftStep { words: string; tick: TickRule; keep?: string; state?: Erra
  */
 interface DraftErrand { picture: string | null; words: string; line: string; tick: TickRule; steps: DraftStep[]; keep?: string; state?: ErrandState; /** what the parent opened on this errand (lean start: nothing) */ open?: 'pictures' | 'more' | 'saved' | undefined }
 /** `editing`: the id of the sent list this draft changes; `adding`: of the open list it adds errands to; neither for a new list. */
-interface Draft { errands: DraftErrand[]; carrier: Carrier; prize: Prize; /** reward options opened (default: only when a prize is set) */ reward?: boolean; previewing: boolean; missing: boolean; editing?: string; adding?: string }
+interface Draft { errands: DraftErrand[]; carrier: Carrier; prize: Prize; /** reward options opened (default: only when a prize is set) */ reward?: boolean; /** this list takes over the student's screen until done; `takeoverAsking`: first press made (red) */ takeover?: boolean; takeoverAsking?: boolean; previewing: boolean; missing: boolean; editing?: string; adding?: string }
 /**
  * A change waiting for the parent's yes, shown with its result; `ready` is the line picked for a send-back or a reminder
  * (null: the written one); `step` the step it is about; `rule` the rule of who ticks picked.
@@ -401,7 +401,7 @@ function draftOf(list: ErrandList): Draft {
       picture: e.picture ?? null, words: e.words, line: e.line ?? '', keep: e.id, state: e.state, tick: ruleOf(e),
       steps: (e.steps ?? []).map((s) => ({ words: s.words, tick: ruleOf(s), keep: s.id, state: s.state })),
     })),
-    carrier: list.carrier, prize: list.prize, previewing: false, missing: false, editing: list.id,
+    carrier: list.carrier, prize: list.prize, ...(list.takeover ? { takeover: true } : {}), previewing: false, missing: false, editing: list.id,
   };
 }
 
@@ -652,6 +652,16 @@ function draftForm(book: ErrandBook, draft: Draft, list?: ErrandList): HTMLEleme
     ...draft.errands.map((e, i) => draftErrand(book, draft, e, i)),
     draft.errands.length < roomFor(draft, list) && h('div', { class: 'bar' }, h('button', { onclick: () => { draft.errands.push(blankErrand()); render(); } }, `+ ${t('home.new.add')}`)),
     ...(draft.adding ? [] : carrierAndPrize(book, draft)),
+    // one tick box: the first press paints it red, the second ticks it (or unticks it)
+    !draft.adding && h('div', { class: 'row' },
+      h('button', {
+        class: `tickbox${draft.takeoverAsking ? ' pending' : ''}`, role: 'checkbox', 'aria-checked': String(draft.takeover === true), 'aria-label': t('home.takeover'), title: t('home.takeover'),
+        onclick: () => {
+          if (draft.takeoverAsking) { draft.takeover = !draft.takeover; draft.takeoverAsking = false; } else draft.takeoverAsking = true;
+          render();
+        },
+      }, draft.takeover ? '☑' : '☐'),
+      h('span', { class: 'grow' }, t('home.takeover'))),
     draft.missing && h('p', { class: 'trouble' }, t('home.new.missing')),
     // always in reach at the foot of the screen, however long the form
     h('div', { class: 'bar sticky' },
@@ -698,8 +708,8 @@ function draftPreview(book: ErrandBook, draft: Draft, list?: ErrandList): HTMLEl
     const { editing, adding } = draft;
     void apply((b) => {
       if (adding) return addErrands(b, adding, errands.map(withoutKeep));
-      if (editing) return changeList(b, editing, { carrier: draft.carrier, prize: draft.prize, errands });
-      return sendList(b, { id: newListId(), player, carrier: draft.carrier, prize: draft.prize, errands: errands.map(withoutKeep) });
+      if (editing) return changeList(b, editing, { carrier: draft.carrier, prize: draft.prize, ...(draft.takeover ? { takeover: true } : {}), errands });
+      return sendList(b, { id: newListId(), player, carrier: draft.carrier, prize: draft.prize, ...(draft.takeover ? { takeover: true } : {}), errands: errands.map(withoutKeep) });
     }).then((ok) => {
       if (ok) state.draft = null;
       render();
@@ -713,7 +723,8 @@ function draftPreview(book: ErrandBook, draft: Draft, list?: ErrandList): HTMLEl
       h('div', { class: 'row' }, pic(draft.carrier.kind === 'kiur' ? 'kiur' : draft.carrier.id), h('span', { class: 'grow' }, carrierName(draft.carrier))),
       ...before.map((e) => previewErrand(e, false)),
       ...draft.errands.map((e) => previewErrand(e, draft.adding !== undefined)),
-      h('div', { class: 'row' }, pic(prizePicture(draft.prize)), h('span', { class: 'grow' }, prizeText(book, draft.prize)))),
+      h('div', { class: 'row' }, pic(prizePicture(draft.prize)), h('span', { class: 'grow' }, prizeText(book, draft.prize))),
+      draft.takeover === true && !draft.adding && h('p', { class: 'note' }, `☑ ${t('home.takeover')}`)),
     h('div', { class: 'bar' },
       h('button', { onclick: () => { draft.previewing = false; render(); } }, t('home.new.edit')),
       h('button', { class: 'primary', onclick: send }, t(draft.adding ? 'home.add.send' : draft.editing ? 'home.change.send' : 'home.new.send'))));
@@ -1262,7 +1273,7 @@ function errandParts(book: ErrandBook, player: string): Child[] {
   return [first, cashIns(book, player), !quiet && h('div', { class: 'bar left' }, h('button', {
     'aria-pressed': String(shown), 'aria-label': t('home.more'), title: t('home.more'), onclick: () => { moreOpen = !shown; render(); },
   }, shown ? '⋯ ▴' : '⋯')),
-    ...(shown || quiet ? [repeatSection(book, player), offersSection(book, player), ringSection(book, player), coinValue(book), shareSection(book)] : [])];
+    ...((shown || quiet) && !state.draft ? [repeatSection(book, player), offersSection(book, player), ringSection(book, player), coinValue(book), shareSection(book)] : [])];
 }
 
 function render(): void {

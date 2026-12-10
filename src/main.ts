@@ -15,6 +15,7 @@ import { STAFF_FONT } from './game/ui/staff/staffFont';
 import { PlaceSounds } from './game/placeSounds';
 import { SoundEffects } from './game/soundEffects';
 import { watchErrandsOverPlay } from './game/errandsOverPlay';
+import { watchErrandTakeover } from './game/errandTakeover';
 import { isOpenOverlay } from './game/scenes';
 import { currentLook } from './game/ui/pixel/sky/skyLooks';
 import { createPowerUsers } from './io/admin/powerUsers';
@@ -255,6 +256,11 @@ async function startGame(): Promise<void> {
   context.soundEffects = new SoundEffects(audio.piano, audio.clock, { volume: () => profiles.effectsVolume, quiet: () => placeSounds.quiet });
   // a new errand rings away from the room only when the parent let it ring over play (ft_Y_17.AC29)
   watchErrandsOverPlay(context, () => game.scene.isActive('profile'));
+  // a list the parent let take over the screen brings the room back, wherever the student is (ft_Y_17.AC33)
+  watchErrandTakeover(context, () => {
+    const scene = game.scene.getScenes(true).find((s) => !isOpenOverlay(s.scene.key));
+    return scene ? { key: scene.scene.key, scene } : null;
+  });
   game.events.once(Phaser.Core.Events.READY, () => {
     for (const scene of game.scene.scenes) {
       const key = scene.scene.key;

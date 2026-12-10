@@ -1807,6 +1807,7 @@ export const stringsEt: Record<StringKey, string> = {
   'home.new.anotherStep': 'Lisa samm',
   'home.new.removeStep': 'Eemalda see samm',
   'home.new.picture': 'Pilt',
+  'home.takeover': '📌 Muud ei saa mängida, enne kui nimekiri on tehtud',
   'home.more': 'Veel',
   'home.new.reward': 'Tasu ja kes nimekirja toob',
   'home.new.more': 'Veel: kes märgib, sammud, kandja sõna',
