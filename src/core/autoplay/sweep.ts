@@ -62,12 +62,19 @@ export function sectionsOf(pieces: readonly { id: string; chart: Chart }[]): { p
         try {
           out.push({ id: name, chart: sliceChart(chart, first, last) });
         } catch (error) {
+          // a refusal belongs to no mode and no step: it is listed under Wait, the whole section
           refused.push({ piece: name, mode: 'wait', kind: 'crash', step: -1, bar: first + 1, grades: [], detail: `the section would not slice: ${error instanceof Error ? error.message : String(error)}` });
         }
       }
     }
   }
   return { pieces: out, refused };
+}
+
+/** The seeds of one sweep run: the player the dice draws and the moves it plays, each its own for every piece, mode, grade and run. */
+export function runSeeds(piece: string, mode: SweepMode, grade: number, run: number, seed: number): { player: number; play: number } {
+  const player = hash(`${piece}:${mode}:${grade}:${run}:${seed}`);
+  return { player, play: hash(`${player}:play`) };
 }
 
 /** A small string hash (FNV-1a), for seeds that differ per piece, mode, grade and run. */
@@ -130,9 +137,8 @@ function sweepOne(id: string, chart: Chart, mode: SweepMode, options: SweepOptio
     let finished = 0;
     for (let r = 0; r < options.runs; r++) {
       // every piece, mode, grade and run its own seed: one shared seed would make every piece's run 1 the same player's same slips
-      const salt = hash(`${id}:${mode}:${grade}:${r}:${options.seed}`);
-      const player: AbilityGrade = r === 0 ? abilityGrade(grade) : rollPlayer(grade, salt);
-      const seed = hash(`${salt}:play`);
+      const { player: playerSeed, play: seed } = runSeeds(id, mode, grade, r, options.seed);
+      const player: AbilityGrade = r === 0 ? abilityGrade(grade) : rollPlayer(grade, playerSeed);
       runs++;
       let run;
       try {
