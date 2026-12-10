@@ -18,7 +18,7 @@ import { checkPiece } from '../piece/check';
 import { pairsForPlay } from '../phrases';
 import { parseStyleList } from '../properties/styles';
 import { melodiesOf, windowKeys } from '../generate/similarity';
-import { levelsFor, parseTemplates, poolFor, PoolRequestError, tuneProblems, type Cadence, type Figure, type HandCell, type Form, type PoolContext, type RhythmCell } from './index';
+import { levelsFor, parseTemplates, poolFor, PoolRequestError, standsStill, tuneProblems, type Cadence, type Figure, type HandCell, type Form, type PoolContext, type RhythmCell } from './index';
 
 const { levels } = levelsFileSchema.parse(levelsJson);
 const styles = parseStyleList(stylesJson);
@@ -91,6 +91,21 @@ describe('made pairs (core_21.AC9 to AC12)', () => {
       for (const bar of made.derivation.bars) {
         expect(cells.has(bar.cell)).toBe(true);
         for (const f of bar.figures) expect(figures.has(f)).toBe(true);
+      }
+    }
+  }, 30_000);
+
+  it('core_21.AC18 a tune that stands still is refused: two bars in a row with one note or none', () => {
+    expect(standsStill([1, 1, 1, 1])).toBe(true);
+    expect(standsStill([3, 1, 1, 2])).toBe(true);
+    expect(standsStill([4, 0, 1, 2])).toBe(true);
+    expect(standsStill([2, 1, 3, 1])).toBe(false);
+    for (const [ladder, level] of [['reading', 1], ['reading', 29], ['values', 3], ['values', 5]] as const) {
+      const { pairs } = poolFor({ ladder, level, count: 6, seed: 'ac18' }, context);
+      expect(pairs.length, `${ladder} ${level}`).toBe(6);
+      for (const made of pairs) {
+        const perBar = made.abc.split('\n').find((l) => l.includes('|'))!.split('|').filter((b) => b.trim() && b.trim() !== ']').map((b) => (b.match(/[A-Ga-g]/gu) ?? []).length);
+        expect(standsStill(perBar), `${made.id} ${made.abc}`).toBe(false);
       }
     }
   }, 30_000);
