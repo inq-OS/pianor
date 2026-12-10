@@ -64,6 +64,9 @@ export function findThings(chart: Chart, kind: Ladder['kind']): Found[] {
     case 'intervals':
       findIntervals(chart, notes, play, add);
       break;
+    case 'ear':
+      // hearing is asked by the ear trainer; written music holds nothing of it
+      break;
   }
   return [...first].map(([thing, bar]) => ({ thing, bar })).sort((a, b) => a.bar - b.bar);
 }

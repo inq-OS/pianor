@@ -1,0 +1,403 @@
+{
+  "schemaVersion": 1,
+  "id": "ear",
+  "kind": "ear",
+  "title": "Hearing notes and intervals",
+  "status": "drafted",
+  "sources": [
+    {
+      "id": "trainer",
+      "name": "the ear trainer's level table, content/trainer/ear-levels.json (ft_1_10)",
+      "what": "single notes first (C, E and G, then the white keys to G4, then to C5), then two notes from the same keys, then the black keys, then C3 to C6"
+    },
+    {
+      "id": "aural",
+      "name": "common practice of interval training for beginners, drafted from general knowledge with no book read yet",
+      "what": "the wide, stable intervals first (thirds, fifth), the seconds and fourth next, then the octave, the sixths and sevenths, the tritone last"
+    },
+    {
+      "id": "kodaly",
+      "name": "methods in the Kodaly tradition, from general knowledge with no book read yet",
+      "what": "the falling minor third (sol to mi) before any other interval"
+    }
+  ],
+  "levels": [
+    {
+      "level": 1,
+      "adds": "the notes C4, E4 and G4, heard and found on the keys",
+      "sources": [
+        "trainer"
+      ],
+      "rule": {
+        "kind": "ear",
+        "notes": [
+          "C4",
+          "E4",
+          "G4"
+        ]
+      }
+    },
+    {
+      "level": 2,
+      "adds": "D4 and F4",
+      "sources": [
+        "trainer"
+      ],
+      "rule": {
+        "kind": "ear",
+        "notes": [
+          "D4",
+          "F4"
+        ]
+      }
+    },
+    {
+      "level": 3,
+      "adds": "A4, B4 and C5",
+      "sources": [
+        "trainer"
+      ],
+      "rule": {
+        "kind": "ear",
+        "notes": [
+          "A4",
+          "B4",
+          "C5"
+        ]
+      }
+    },
+    {
+      "level": 4,
+      "adds": "the major third, up and down (C to E)",
+      "sources": [
+        "trainer",
+        "aural"
+      ],
+      "rule": {
+        "kind": "ear",
+        "semitones": [
+          4
+        ]
+      },
+      "contested": "methods in the Kodaly tradition start with the falling minor third"
+    },
+    {
+      "level": 5,
+      "adds": "the minor third, up and down (E to G)",
+      "sources": [
+        "trainer",
+        "aural",
+        "kodaly"
+      ],
+      "rule": {
+        "kind": "ear",
+        "semitones": [
+          3
+        ]
+      }
+    },
+    {
+      "level": 6,
+      "adds": "the perfect fifth, up and down (C to G)",
+      "sources": [
+        "trainer",
+        "aural"
+      ],
+      "rule": {
+        "kind": "ear",
+        "semitones": [
+          7
+        ]
+      }
+    },
+    {
+      "level": 7,
+      "adds": "the major second, up and down (C to D)",
+      "sources": [
+        "trainer",
+        "aural"
+      ],
+      "rule": {
+        "kind": "ear",
+        "semitones": [
+          2
+        ]
+      },
+      "contested": "some methods put the seconds before the thirds, as a melody moves by step"
+    },
+    {
+      "level": 8,
+      "adds": "the perfect fourth, up and down (C to F)",
+      "sources": [
+        "trainer",
+        "aural"
+      ],
+      "rule": {
+        "kind": "ear",
+        "semitones": [
+          5
+        ]
+      }
+    },
+    {
+      "level": 9,
+      "adds": "the minor second, up and down (E to F)",
+      "sources": [
+        "trainer",
+        "aural"
+      ],
+      "rule": {
+        "kind": "ear",
+        "semitones": [
+          1
+        ]
+      }
+    },
+    {
+      "level": 10,
+      "adds": "the octave, up and down (C4 to C5)",
+      "sources": [
+        "trainer",
+        "aural"
+      ],
+      "rule": {
+        "kind": "ear",
+        "semitones": [
+          12
+        ]
+      },
+      "contested": "many methods hear the octave right after the fifth"
+    },
+    {
+      "level": 11,
+      "adds": "the major sixth, up and down (C to A)",
+      "sources": [
+        "trainer",
+        "aural"
+      ],
+      "rule": {
+        "kind": "ear",
+        "semitones": [
+          9
+        ]
+      }
+    },
+    {
+      "level": 12,
+      "adds": "the minor sixth, up and down (E to C)",
+      "sources": [
+        "trainer",
+        "aural"
+      ],
+      "rule": {
+        "kind": "ear",
+        "semitones": [
+          8
+        ]
+      }
+    },
+    {
+      "level": 13,
+      "adds": "the major seventh, up and down (C to B)",
+      "sources": [
+        "trainer",
+        "aural"
+      ],
+      "rule": {
+        "kind": "ear",
+        "semitones": [
+          11
+        ]
+      }
+    },
+    {
+      "level": 14,
+      "adds": "the minor seventh, up and down (D to C)",
+      "sources": [
+        "trainer",
+        "aural"
+      ],
+      "rule": {
+        "kind": "ear",
+        "semitones": [
+          10
+        ]
+      }
+    },
+    {
+      "level": 15,
+      "adds": "the tritone, up and down (F to B)",
+      "sources": [
+        "trainer",
+        "aural"
+      ],
+      "rule": {
+        "kind": "ear",
+        "semitones": [
+          6
+        ]
+      }
+    },
+    {
+      "level": 16,
+      "adds": "the black keys between C4 and C5",
+      "sources": [
+        "trainer"
+      ],
+      "rule": {
+        "kind": "ear",
+        "notes": [
+          "C#4",
+          "D#4",
+          "F#4",
+          "G#4",
+          "A#4"
+        ]
+      }
+    },
+    {
+      "level": 17,
+      "adds": "the white keys of the octave below middle C, C3 to B3",
+      "sources": [
+        "trainer"
+      ],
+      "rule": {
+        "kind": "ear",
+        "notes": [
+          "C3",
+          "D3",
+          "E3",
+          "F3",
+          "G3",
+          "A3",
+          "B3"
+        ]
+      }
+    },
+    {
+      "level": 18,
+      "adds": "its black keys",
+      "sources": [
+        "trainer"
+      ],
+      "rule": {
+        "kind": "ear",
+        "notes": [
+          "C#3",
+          "D#3",
+          "F#3",
+          "G#3",
+          "A#3"
+        ]
+      }
+    },
+    {
+      "level": 19,
+      "adds": "the white keys of the octave above, D5 to C6",
+      "sources": [
+        "trainer"
+      ],
+      "rule": {
+        "kind": "ear",
+        "notes": [
+          "D5",
+          "E5",
+          "F5",
+          "G5",
+          "A5",
+          "B5",
+          "C6"
+        ]
+      }
+    },
+    {
+      "level": 20,
+      "adds": "its black keys",
+      "sources": [
+        "trainer"
+      ],
+      "rule": {
+        "kind": "ear",
+        "notes": [
+          "C#5",
+          "D#5",
+          "F#5",
+          "G#5",
+          "A#5"
+        ]
+      }
+    },
+    {
+      "level": 21,
+      "adds": "intervals wider than an octave: the ninths and the tenths, up and down",
+      "sources": [
+        "trainer"
+      ],
+      "rule": {
+        "kind": "ear",
+        "semitones": [
+          13,
+          14,
+          15,
+          16
+        ]
+      }
+    },
+    {
+      "level": 22,
+      "adds": "the eleventh, the twelfth and the thirteenths, up and down",
+      "sources": [
+        "trainer"
+      ],
+      "rule": {
+        "kind": "ear",
+        "semitones": [
+          17,
+          18,
+          19,
+          20,
+          21
+        ]
+      }
+    },
+    {
+      "level": 23,
+      "adds": "the fourteenths and two octaves, up and down",
+      "sources": [
+        "trainer"
+      ],
+      "rule": {
+        "kind": "ear",
+        "semitones": [
+          22,
+          23,
+          24
+        ]
+      }
+    },
+    {
+      "level": 24,
+      "adds": "wider than two octaves, to three octaves, up and down",
+      "sources": [
+        "trainer"
+      ],
+      "rule": {
+        "kind": "ear",
+        "semitones": [
+          25,
+          26,
+          27,
+          28,
+          29,
+          30,
+          31,
+          32,
+          33,
+          34,
+          35,
+          36
+        ]
+      }
+    }
+  ]
+}

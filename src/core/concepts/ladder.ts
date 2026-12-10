@@ -12,6 +12,8 @@ import { NOTE_TICKS, type NoteLength } from '../chart/time.ts';
 export const VALUE_MARKS = ['tie', 'syncopation', 'triplet'] as const;
 /** The widest melodic step a ladder may name: two octaves. A wider one is reported beyond every ladder. */
 export const MAX_INTERVAL_STEPS = 14;
+/** The widest interval an ear level may name: three octaves, the span of the ear trainer's widest row (C3 to C6). */
+export const MAX_EAR_SEMITONES = 36;
 
 /** A spelled note, as content writes it: "C4", "F#4", "Bb4". */
 const spelledNoteSchema = z.string().regex(/^[A-G](#|b)?[0-8]$/, 'a spelled note such as C4, F#4 or Bb4');
@@ -42,8 +44,21 @@ const intervalsRuleSchema = z.strictObject({
   steps: z.array(z.int().min(0).max(MAX_INTERVAL_STEPS)).min(1),
 });
 
+/**
+ * The rule of an ear level (ft_1_10's questions by ear): the single notes it adds, heard and found on the keys, and the
+ * intervals it adds, in semitones, heard up and down from any first note. A passage holds nothing of it: hearing is asked by
+ * the ear trainer, never read from written music.
+ */
+const earRuleSchema = z
+  .strictObject({
+    kind: z.literal('ear'),
+    notes: z.array(spelledNoteSchema).min(1).optional(),
+    semitones: z.array(z.int().min(1).max(MAX_EAR_SEMITONES)).min(1).optional(),
+  })
+  .refine((rule) => rule.notes !== undefined || rule.semitones !== undefined, 'an ear level adds notes or intervals');
+
 /** A level's rule, by the ladder's kind. A new kind is one more member here, one more case in `thingsOf` and a finder in find.ts. */
-const ruleSchema = z.discriminatedUnion('kind', [readingRuleSchema, valuesRuleSchema, intervalsRuleSchema]);
+const ruleSchema = z.discriminatedUnion('kind', [readingRuleSchema, valuesRuleSchema, intervalsRuleSchema, earRuleSchema]);
 
 const sourceSchema = z.strictObject({
   /** How a level names it. */
@@ -69,7 +84,7 @@ export const ladderSchema = z
   .strictObject({
     schemaVersion: z.literal(1),
     id: z.string().regex(/^[a-z][a-z0-9-]*$/),
-    kind: z.enum(['reading', 'values', 'intervals']),
+    kind: z.enum(['reading', 'values', 'intervals', 'ear']),
     title: z.string().min(1),
     /** `drafted`: ordered from books, no teacher has read it yet; `read`: a teacher has (program-difficulty section 5.3). */
     status: z.enum(['drafted', 'read']),
@@ -107,6 +122,27 @@ export function thingsOf(rule: LadderLevel['rule']): string[] {
       return [...(rule.notes ?? []).map((length) => `note ${length}`), ...(rule.rests ?? []).map((length) => `rest ${length}`), ...(rule.marks ?? [])];
     case 'intervals':
       return rule.steps.map((steps) => `interval ${steps}`);
+    case 'ear':
+      return [...(rule.notes ?? []).map((note) => `ear note ${note}`), ...(rule.semitones ?? []).map((n) => `ear interval ${n}`)];
+  }
+}
+
+/**
+ * The practice record's items a rule adds (ft_1_51): what the student's level on the ladder is raised by (core_22 rule 14).
+ * A reading note is its key (`note:60`, either staff); an ear note `ear:60` and an ear interval both ways (`ear:up7`,
+ * `ear:down7`), as the ear trainer keeps them; a note value or rest `value:quarter`, `rest:half`, a mark `value:tie`; a step
+ * `step:2`. Both staves at once is no item: it is passed by its notes.
+ */
+export function recordItemsOf(rule: LadderLevel['rule']): string[] {
+  switch (rule.kind) {
+    case 'reading':
+      return (rule.notes ?? []).map((note) => `note:${spelledToMidi(note)}`);
+    case 'values':
+      return [...(rule.notes ?? []).map((length) => `value:${length}`), ...(rule.rests ?? []).map((length) => `rest:${length}`), ...(rule.marks ?? []).map((mark) => `value:${mark}`)];
+    case 'intervals':
+      return rule.steps.map((steps) => `step:${steps}`);
+    case 'ear':
+      return [...(rule.notes ?? []).map((note) => `ear:${spelledToMidi(note)}`), ...(rule.semitones ?? []).flatMap((n) => [`ear:up${n}`, `ear:down${n}`])];
   }
 }
 

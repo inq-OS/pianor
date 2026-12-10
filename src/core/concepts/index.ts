@@ -3,6 +3,6 @@
  * Imports run one way: concepts, then difficulty, then templates; concepts imports neither.
  */
 export { demandOf, findThings } from './find.ts';
-export { ladderProblems, parseLadder, readingAllowed, spelledToMidi, thingsOf } from './ladder.ts';
+export { ladderProblems, parseLadder, readingAllowed, recordItemsOf, spelledToMidi, thingsOf } from './ladder.ts';
 export type { Ladder } from './ladder.ts';
-export { gapFactor, keyDemand, riseReading } from './studentLevel.ts';
+export { gapFactor, itemDemand, levelItems, riseLevel } from './studentLevel.ts';

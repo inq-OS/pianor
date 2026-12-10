@@ -18,7 +18,7 @@ import { applyHelpFactors, computePassXp, helpFactor, levelForXp, type LevelInfo
 import { legacyPieceXp } from './legacyPieceXp';
 import { firstReachesConsistency } from './consistency';
 import { familiarity, recordTrainerItem, runItemXp, trainerItemSeenSchema } from './trainerReward';
-import { riseReading, type Ladder } from '../concepts';
+import { riseLevel, type Ladder } from '../concepts';
 import type { PracticeRecord } from '../trainer/noteBook';
 import { lineXp, playXp, type PlayedLine, type PlayMeasure } from './playXp';
 import { trainerSessionSchema } from '../trainer/session';
@@ -375,11 +375,15 @@ export function payStreak(profile: ProfileData, xp: number, key: string, today: 
   return addTrainerXp(recorded, Math.max(0, xp) * familiarity(items[key], today) * Math.max(0, weight), config);
 }
 
-/** The profile with its reading level raised by the practice record (core_22.AC14, `riseReading`); the same profile when it did not rise. */
-export function withReadingLevel(profile: ProfileData, ladder: Ladder, record: PracticeRecord): ProfileData {
-  const from = profile.ladderLevels?.[ladder.id] ?? 0;
-  const level = riseReading(ladder, record, from);
-  return level === from ? profile : { ...profile, ladderLevels: { ...profile.ladderLevels, [ladder.id]: level } };
+/** The profile with its level on each ladder raised by the practice record (core_22.AC14, `riseLevel`); the same profile when none rose. */
+export function withLadderLevels(profile: ProfileData, ladders: readonly Ladder[], record: PracticeRecord): ProfileData {
+  let next = profile;
+  for (const ladder of ladders) {
+    const from = next.ladderLevels?.[ladder.id] ?? 0;
+    const level = riseLevel(ladder, record, from);
+    if (level !== from) next = { ...next, ladderLevels: { ...next.ladderLevels, [ladder.id]: level } };
+  }
+  return next;
 }
 
 /**

@@ -42,17 +42,22 @@ import type { Medal } from '../../core/learn/progress';
 import { staffSettingsSchema, type StaffSettings } from '../../core/layout/staffSettings';
 import { DEFAULT_DURATION_HELP, durationHelpSchema, type DurationHelp } from '../../core/layout/durationHelp';
 import {
-  DEFAULT_PLAY_INFO, addEarPoints, keyLightSettingsSchema, addTrainerXp, addTrainerSession, payLine, payStreak, payTrainerRun, withReadingLevel, canTurnOff, deriveProgress, pinnedPieces, withPiecePinned, profileSettingsSchema, isPieceOn, pieceHistory, pieceStats, recordAttempt, addTugRecord, setPieceOn, songPartsOff, startPercent, withSongPartsOff,
+  DEFAULT_PLAY_INFO, addEarPoints, keyLightSettingsSchema, addTrainerXp, addTrainerSession, payLine, payStreak, payTrainerRun, withLadderLevels, canTurnOff, deriveProgress, pinnedPieces, withPiecePinned, profileSettingsSchema, isPieceOn, pieceHistory, pieceStats, recordAttempt, addTugRecord, setPieceOn, songPartsOff, startPercent, withSongPartsOff,
   type BarPlay, type PracticeLog, type TugInput, type HistoryPoint, type PieceStats, type PlayInfo, appendBarPlays, piecePlays,
   type PieceRecord, type ProfileData, type ProfileRepository, type ProfileSummary, type ProgressEvent, type ProgressionConfig,
   type ProgressSummary,
 } from '../../core/progression';
 import { MAX_PLAYERS, playerNameProblem, type PlayerNameProblem } from '../../core/progression/playerNames';
+import earLadderJson from '../../../content/ladders/ear.json';
 import readingLadderJson from '../../../content/ladders/reading.json';
-import { demandOf, gapFactor, keyDemand, parseLadder } from '../../core/concepts';
+import { demandOf, gapFactor, itemDemand, parseLadder, type Ladder } from '../../core/concepts';
 
 /** The reading ladder (core_22): the student's reading level is kept on it and the gap rule reads it (ft_0_10.AC12). */
 const READING_LADDER = parseLadder(readingLadderJson);
+/** The ear ladder (core_22 rule 15): the ear trainer's notes and intervals raise it and its gap rule reads it. */
+const EAR_LADDER = parseLadder(earLadderJson);
+/** The ladders a student level is kept on, raised by the practice record (core_22.AC14). */
+const LEVEL_LADDERS: readonly Ladder[] = [READING_LADDER, EAR_LADDER];
 
 /** The player's local day of an ISO time, as the recall cards count days. */
 const dayOf = (iso: string): string => dayString(new Date(iso));
@@ -865,9 +870,9 @@ export class ProfileService {
     if (answers.length === 0) return true;
     const id = this.active.id;
     const { saved, knowledge } = await this.updateKnowledge((k) => ({ ...k, record: keepAnswers(k.record ?? emptyRecord(), answers, now.toISOString(), dayOf, { drill }) }));
-    // the reading level rises by what was played (core_22.AC14), kept on the profile beside the XP it weighs
+    // the ladder levels rise by what was played (core_22.AC14), kept on the profile beside the XP they weigh
     if (this.active.id === id && knowledge.record) {
-      const raised = withReadingLevel(this.active, READING_LADDER, knowledge.record);
+      const raised = withLadderLevels(this.active, LEVEL_LADDERS, knowledge.record);
       if (raised !== this.active) {
         this.active = raised;
         return (await this.persist()) && saved;
@@ -881,10 +886,18 @@ export class ProfileService {
     return this.active.ladderLevels?.[READING_LADDER.id] ?? 0;
   }
 
-  /** The gap rule's factor for a trainer item (ft_0_10.AC12): a note's reading demand against the reading level; 1 for other items. */
+  /** The student's level on a ladder by id (core_22.AC14): 0 before its first level. */
+  ladderLevel(id: string): number {
+    return this.active.ladderLevels?.[id] ?? 0;
+  }
+
+  /**
+   * The gap rule's factor for a trainer item (ft_0_10.AC12): a note's reading demand against the reading level, an ear item's
+   * ear demand against the ear level; 1 for other items.
+   */
   private gapOf(key: string): number {
-    const midi = /^note:(\d+)$/u.exec(key)?.[1];
-    return midi === undefined ? 1 : gapFactor(this.readingLevel, keyDemand(READING_LADDER, Number(midi)));
+    const ladder = key.startsWith('note:') ? READING_LADDER : key.startsWith('ear:') ? EAR_LADDER : null;
+    return ladder === null ? 1 : gapFactor(this.ladderLevel(ladder.id), itemDemand(ladder, key));
   }
 
   /** A player's record and drill (ft_1_51), the active one when none is named; empty before the first answer or when it cannot be read. */
