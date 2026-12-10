@@ -26,7 +26,14 @@ export interface TrainerRange {
   high: number;
   /** Only the white keys of the range are asked (a beginner's first steps, ft_0_17.AC10). */
   whiteKeys?: boolean;
+  /** The keys asked, when not every key of the range (a reading level's notes, ft_0_17.AC14); each inside low..high. */
+  keys?: readonly number[];
+  /** The keys new at the level, asked one time in three (`NEW_KEY_SHARE`), so the round climbs the reading ladder (core_22.AC14). */
+  newKeys?: readonly number[];
 }
+
+/** How often a reading level's round asks one of its new keys: one in three, the share the level-rise rule wants (core_22.AC14). */
+export const NEW_KEY_SHARE = 3;
 
 /** The press being made: when its first key came, and the round before it when that key was wrong (so a right key with it can stand instead). */
 interface OpenPress {
@@ -78,6 +85,7 @@ export interface PressResult {
 
 /** The keys a target is drawn from. */
 function keysOf(range: TrainerRange): number[] {
+  if (range.keys) return range.keys.filter((k) => k >= range.low && k <= range.high && (!range.whiteKeys || isWhiteKey(k)));
   const keys: number[] = [];
   for (let k = range.low; k <= range.high; k++) if (!range.whiteKeys || isWhiteKey(k)) keys.push(k);
   return keys;
@@ -94,7 +102,9 @@ function checkRange(range: TrainerRange): void {
 
 /** A seeded target from the range's keys; it never repeats `previous` when the range has another key. */
 export function pickTarget(random: Random, range: TrainerRange, previous: number | null): number {
-  const keys = keysOf(range);
+  // a new key, one time in three, but never the same note twice in a row when another can come
+  const fresh = (range.newKeys ?? []).filter((k) => keysOf(range).includes(k) && (k !== previous || keysOf(range).length === 1));
+  const keys = fresh.length > 0 && random.int(0, NEW_KEY_SHARE - 1) === 0 ? fresh : keysOf(range);
   const at = previous === null ? -1 : keys.indexOf(previous);
   if (at < 0 || keys.length === 1) return keys[random.int(0, keys.length - 1)]!;
   const k = random.int(0, keys.length - 2);
