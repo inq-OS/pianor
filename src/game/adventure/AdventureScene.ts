@@ -54,9 +54,10 @@ import { backpackOf, keptEntries } from './backpack';
 import { TeachView } from './teachView';
 import { ExchangeView, type ExchangeQuestion, type ExchangeStaff } from './exchangeView';
 import { exchangeRecord, exchangeXp, type ExchangeState } from '../../core/exchange/answer';
-import { exchangeAfter, turnCharts } from '../../core/exchange/exchangePlay';
+import { answerBarPlays, exchangeAfter, turnCharts } from '../../core/exchange/exchangePlay';
 import { pairBook } from '../../core/exchange/pairBook';
-import { pickQuestions, weekPiece } from '../../core/exchange/picker';
+import { pickQuestions, pieceDues, weekPiece } from '../../core/exchange/picker';
+import { loadRoad } from '../road/roadData';
 import { pairsForPlay } from '../../core/phrases';
 import { learnedTaught, teachAfter, teachLevelOf } from '../../core/exchange/teach';
 import { pieceLearned } from '../../core/learn/route';
@@ -125,6 +126,9 @@ export class AdventureScene extends PixelScene {
   private teach: TeachView | null = null;
   /** The exchange of question and answer over the scene (ft_1_21.AC26), opened from a conversation; it shares the talk's layer. */
   private exchange: ExchangeView | null = null;
+  /** The due day of each piece on the player's road, read once a visit (the exchange's week piece). */
+  private dueRead: Promise<Record<string, string>> | null = null;
+  private pieceDue: Record<string, string> = {};
   private talkLayer: Phaser.GameObjects.Container | null = null;
   private world: WorldState | null = null;
   /** False when the world could not be read: then nothing is written over it this visit. */
@@ -226,6 +230,7 @@ export class AdventureScene extends PixelScene {
     this.wandererLineImage = null;
     this.talkVisit += 1;
     this.worldRead = this.readWorld(this.talkVisit);
+    this.dueRead = null;
     // Kiur once more with the cards still due, once the scene has read who stands here (ft_1_46 rule 1)
     const visit = this.talkVisit;
     void this.worldRead.then(() => this.askOnShoulder(visit));
@@ -797,6 +802,9 @@ export class AdventureScene extends PixelScene {
     this.lookImage = null;
     const visit = this.talkVisit;
     await (this.worldRead ??= this.readWorld(visit));
+    // the pieces' due days on the player's road, for the exchange's week piece (program-concepts section 8, choice 3)
+    this.dueRead ??= loadRoad(contextOf(this)).then((road) => pieceDues(this.todayString(), road.roads)).catch(() => ({}));
+    this.pieceDue = await this.dueRead;
     if (visit !== this.talkVisit) return false;
     this.opening = false;
     // the scene may have closed, another talk opened or the view begun to pan while the world was read
@@ -1277,9 +1285,9 @@ export class AdventureScene extends PixelScene {
     });
     const book = pairBook({ pairs: pairs.map((p) => p.pair), learnedOn, world });
     const askable = pairs.filter((p) => book.some((b) => b.pair === p.pair.id));
-    // the week's piece (program-concepts section 8, choice 3): the last learned or practised. TODO(R2) in ft_1_21: the assigned piece due soonest
+    // the week's piece (program-concepts section 8, choice 3): the assigned piece due soonest, else the last learned or practised
     const lastPlayed = Object.entries(learning).filter(([, k]) => k.lastDay).sort(([, a], [, b]) => (a.lastDay ?? '').localeCompare(b.lastDay ?? '')).at(-1)?.[0];
-    const week = weekPiece({ due: {}, today: this.todayString(), ...(lastPlayed ? { lastPlayed } : {}) });
+    const week = weekPiece({ due: this.pieceDue, today: this.todayString(), ...(lastPlayed ? { lastPlayed } : {}) });
     const order = pickQuestions({ askable: askable.map((p) => p.pair), ...(week ? { weekPiece: week } : {}), rules: EXCHANGE_RULES, seed: `${profiles.profile.id}|${visitor}|${this.todayString()}` });
     if (!order) return null;
     const byId = new Map(askable.map((p) => [p.pair.id, p]));
@@ -1309,6 +1317,10 @@ export class AdventureScene extends PixelScene {
       ...(this.cornerDoor ? { door: this.cornerDoor } : {}),
     }, {
       playing: (on) => this.figures.get(def.id)?.(on ? 'talk' : 'idle'),
+      // every answer is practice of its piece's bars: evidence, recall credit and the problem notes read from the log (AC29)
+      answered: (events, turn) => {
+        if (context.profiles.profile.id === player) void context.profiles.recordBarPlays(answerBarPlays(events, turn, new Date().toISOString()));
+      },
       ended: (state) => {
         this.exchange = null;
         context.placeSounds?.setPlaying(false);

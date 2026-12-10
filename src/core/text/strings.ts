@@ -1132,7 +1132,7 @@ export const strings = {
   'autoplay.dice': 'Roll a player of this grade',
   'autoplay.seed': '#{seed}: back to the drawn player',
   'autoplay.reset': "Back to the grade's numbers",
-  'autoplay.stopHint': 'Stop (any piano key stops too)',
+  'autoplay.stopHint': 'Stop (Esc or any piano key stops too)',
   'autoplay.stepTip': '{name}: {sign}{step}',
   'autoplay.playLabel': '▶',
   'autoplay.resetLabel': '↻',
