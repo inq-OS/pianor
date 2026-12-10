@@ -24,8 +24,6 @@ import { noteTrainerLayout } from '../core/trainer/staffFrame';
 import { staffSpaceLimits } from '../core/layout/canvasSize';
 
 /** The chord's name: big, in the middle of the main area (art pixels: its top, and how many times the font size). */
-/** About how wide the drill's count at the top centre is (art pixels): the auto-player's hand stands right of it. */
-const DRILL_MARK_WIDTH = 30;
 const NAME_Y = 40;
 const NAME_ZOOM = 5;
 /** A pair's two names and the arrow between them are a size smaller, to fit side by side. */
@@ -50,6 +48,9 @@ const content = loadChordContent(chordsJson);
 
 /** The student's local day of an ISO time, as the drill's cards count days (ft_1_51). */
 const dayOf = (iso: string): string => dayString(new Date(iso));
+
+/** How wide the drill's count at the top centre is (art pixels): the auto-player's hand stands right of it. */
+const DRILL_MARK_WIDTH = 30;
 
 /**
  * Chord from its name (ft_1_29 slice B): the name stands large, and the student plays the chord, any inversion, any octave,

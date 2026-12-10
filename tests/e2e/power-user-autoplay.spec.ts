@@ -125,6 +125,13 @@ test.describe('auto-play for a power user (ft_1_57)', () => {
         await expect.poll(() => buttonLabelled(page, label, scene)).toBeGreaterThanOrEqual(0);
         await clickButton(page, scene, await buttonLabelled(page, label, scene));
       };
+      // the hand stands right of the trainer's hearts at the top centre, never on them
+      const handX = await page.evaluate(({ scene }) => {
+        const s = window.__game.scene.getScene(scene) as unknown as { buttons: { options: { label: string; x: number; width: number } }[]; px: { width: number } };
+        const hand = s.buttons.find((b) => b.options.label === 'Let the game play')!.options;
+        return { left: hand.x - hand.width / 2, centre: s.px.width / 2 };
+      }, { scene });
+      expect(handX.left).toBeGreaterThan(handX.centre + 20);
       await press('Let the game play');
       await press('5');
       await press('▶');

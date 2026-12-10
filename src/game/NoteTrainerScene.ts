@@ -27,8 +27,6 @@ import { watchKeyBash } from './practice/bashDoor';
 import { markTipFor } from './markTip';
 
 /** The one line under the hearts: the round's result once it is over, else a new player level. */
-/** About how wide the drill's count at the top centre is (art pixels): the auto-player's hand stands right of it. */
-const DRILL_MARK_WIDTH = 30;
 const LINE_Y = 26;
 /** The staff starts under the hearts and the words, in art pixels, and fills the rest of the main area. */
 const STAFF_TOP = 36;
@@ -42,6 +40,9 @@ const steps = loadTrainerSteps(stepsJson).steps;
 
 /** The student's local day of an ISO time, as the drill's cards count days (ft_1_51). */
 const dayOf = (iso: string): string => dayString(new Date(iso));
+
+/** How wide the drill's count at the top centre is (art pixels): the auto-player's hand stands right of it. */
+const DRILL_MARK_WIDTH = 30;
 
 /** The step whose staff a drill is drawn on: the first whose keys (white or not) hold every note of the drill, else the widest (ft_1_51 rule 5). */
 export function drillStepIndex(midis: readonly number[]): number {
