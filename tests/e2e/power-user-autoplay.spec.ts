@@ -1,11 +1,11 @@
-// Covers ft_1_57.AC4, AC3 and AC11: a power user lets the game play a piece from the practice screen, and the results come as from real play.
+// Covers ft_1_57.AC4, AC3, AC5 and AC11: a power user lets the game play a piece from the practice screen, and the results come as from real play.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { clickButton, expectNoErrors, openGame, openPiece } from './helpers';
+import { clickButton, expectNoErrors, openFromStand, openGame, openPiece, profileButton, totalXp, waitForScene } from './helpers';
 
 /** The practice screen's button with this label (an icon-only button keeps its label), or -1. */
-const buttonLabelled = (page: Page, label: string) =>
-  page.evaluate((label) => (window.__game.scene.getScene('practice').buttons as { options: { label: string } }[]).findIndex((b) => b.options.label === label), label);
+const buttonLabelled = (page: Page, label: string, scene = 'practice') =>
+  page.evaluate(({ label, scene }) => (window.__game.scene.getScene(scene).buttons as { options: { label: string } }[]).findIndex((b) => b.options.label === label), { label, scene });
 
 async function becomePowerUser(page: Page): Promise<void> {
   await page.evaluate(async () => {
@@ -107,4 +107,38 @@ test.describe('auto-play for a power user (ft_1_57)', () => {
     expect((await playing())?.grade).toBe(3);
     expectNoErrors(errors);
   });
+
+  for (const { stand, scene } of [
+    { stand: 'Note names', scene: 'noteTrainer' },
+    { stand: 'Chord from its name', scene: 'chordTrainer' },
+    { stand: 'Scales and chords', scene: 'shapeTrainer' },
+  ]) {
+    test(`ft_1_57.AC5 the hand on ${scene}: grade 5 plays the trainer's keys and earns XP as real play`, async ({ page }) => {
+      const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
+      await clickButton(page, 'profiles', await profileButton(page, 'TUVI'));
+      await waitForScene(page, 'profile');
+      await becomePowerUser(page);
+      await openFromStand(page, stand);
+      await waitForScene(page, scene);
+      const before = await totalXp(page);
+      const press = async (label: string) => {
+        await expect.poll(() => buttonLabelled(page, label, scene)).toBeGreaterThanOrEqual(0);
+        await clickButton(page, scene, await buttonLabelled(page, label, scene));
+      };
+      // the hand stands right of the trainer's hearts at the top centre, never on them
+      const handX = await page.evaluate(({ scene }) => {
+        const s = window.__game.scene.getScene(scene) as unknown as { buttons: { options: { label: string; x: number; width: number } }[]; px: { width: number } };
+        const hand = s.buttons.find((b) => b.options.label === 'Let the game play')!.options;
+        return { left: hand.x - hand.width / 2, centre: s.px.width / 2 };
+      }, { scene });
+      expect(handX.left).toBeGreaterThan(handX.centre + 20);
+      await press('Let the game play');
+      await press('5');
+      await press('▶');
+      if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/autoplay-${scene}.png` });
+      await expect.poll(() => totalXp(page), { timeout: 20_000 }).toBeGreaterThan(before);
+      await page.evaluate(() => window.__game.registry.get('context').autoPlay.setGrade(null));
+      expectNoErrors(errors);
+    });
+  }
 });

@@ -77,6 +77,21 @@ describe('parseChord', () => {
   });
 });
 
+describe('the keys a chord awaits (ft_1_57.AC5)', () => {
+  it('ft_1_57.AC5 are one voicing of the chord that the round takes as right, holding the staff note where the step shows one', () => {
+    for (const name of ['C', 'Am', 'F#', 'Bb7', 'G']) {
+      const round = roundOf([name]);
+      const keys = round.awaitedKeys();
+      expect(new Set(keys.map((k) => k % 12))).toEqual(new Set(round.target().pitchClasses));
+      expect(keys).toEqual([...keys].sort((a, b) => a - b));
+      expect(keys.at(-1)! - keys[0]!).toBeLessThan(12);
+      const note = round.staffNote();
+      if (note) expect(keys).toContain(note.midi);
+      expect(press(round, keys).at(-1)!.verdict, name).toBe('correct');
+    }
+  });
+});
+
 describe('ChordRound (ft_1_29.AC2)', () => {
   it('accepts the chord in any inversion and octave, only once all its notes are held together', () => {
     for (const keys of [[60, 64, 67], [64, 67, 72], [55, 60, 76], [43, 52, 84]]) {
