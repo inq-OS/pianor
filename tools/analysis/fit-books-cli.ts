@@ -25,7 +25,7 @@ const items = read.items.map((it) => ({ book: it.book, label: it.label, x: featu
 const rows = heldOutReport(items, prior, { minGap: MIN_GAP, pull });
 const pct = (x: number) => (Number.isNaN(x) ? '   -' : x.toFixed(2).padStart(5));
 console.log(`${set.manifest.name}: ${items.length} pieces in ${rows.length} books; pairs ${MIN_GAP} or more apart fitted, pull ${pull}`);
-console.log(`${'held-out book'.padEnd(16)} pairs  fitted  today  notes  accepted (4.4: fitted >= 0.75 and >= notes + 0.05)`);
-for (const r of rows) console.log(`${r.book.padEnd(16)} ${String(r.pairs).padStart(5)}   ${pct(r.fitted)}  ${pct(r.prior)}  ${pct(r.count)}  ${r.fitted >= 0.75 && r.fitted >= r.count + 0.05 ? 'yes' : 'no'}`);
+console.log(`${'held-out book'.padEnd(16)} pairs  fitted  today  notes  accepted (4.4: fitted >= 0.75, >= notes + 0.05 and >= today)`);
+for (const r of rows) console.log(`${r.book.padEnd(16)} ${String(r.pairs).padStart(5)}   ${pct(r.fitted)}  ${pct(r.prior)}  ${pct(r.count)}  ${r.fitted >= 0.75 && r.fitted >= r.count + 0.05 && r.fitted >= r.prior ? 'yes' : 'no'}`);
 for (const r of rows) console.log(`weights without ${r.book}: ${features.map((f, i) => `${f} ${r.weights[i]!.toFixed(2)}`).join(', ')}`);
 for (const s of [...set.skipped, ...read.skipped]) console.log(`skipped ${s.id}: ${s.reason}`);

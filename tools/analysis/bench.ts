@@ -23,6 +23,8 @@ export interface BenchItem {
   parts: DimensionParts;
   /** What the score reader simplified (MusicXML): a hint that an outlier may be a misread score. */
   warnings: number;
+  /** The tempo the scorer used (quarter notes a minute): the file's own, or the reader's 120 when it names none. */
+  bpm: number;
 }
 
 const BAR_FEATURES = Object.keys(DIFFICULTY_WEIGHTS.bar) as (keyof typeof DIFFICULTY_WEIGHTS.bar & keyof BarFeatures)[];
@@ -196,10 +198,30 @@ export function benchItems(manifest: Manifest, baseDir: string, read: (path: str
       continue;
     }
     const scored = results.map((r) => ({ d: difficultyOf((r as Extract<ReadResult, { ok: true }>).chart), warnings: (r as Extract<ReadResult, { ok: true }>).warnings?.length ?? 0 }));
+    const bpm = (results[0] as Extract<ReadResult, { ok: true }>).chart.tempoMap[0]?.bpm ?? 0;
     const hardest = scored.reduce((a, b) => (b.d.score > a.d.score ? b : a));
-    items.push({ id: it.id, book: it.book ?? manifest.name, label: it.label, measures: measuresOf(hardest.d), parts: hardest.d.parts, warnings: scored.reduce((n, s) => n + s.warnings, 0) });
+    items.push({ id: it.id, book: it.book ?? manifest.name, label: it.label, measures: measuresOf(hardest.d), parts: hardest.d.parts, warnings: scored.reduce((n, s) => n + s.warnings, 0), bpm });
   }
   return { items, skipped };
+}
+
+/**
+ * What the set's reading assumed, for a reader of the report (program-difficulty 2.1): how many pieces ran at the reader's
+ * default tempo (a file that names none gets 120, as does one that names 120), and the pieces that look like doubles
+ * (the same bars, keys pressed and score as another piece of the set).
+ */
+export function setNotes(items: readonly BenchItem[]): string[] {
+  const lines: string[] = [];
+  const atDefault = items.filter((i) => i.bpm === 120).length;
+  lines.push(`Tempo: ${atDefault} of ${items.length} pieces ran at 120 (no tempo in the file, or 120 written); speed is trusted only on the others.`);
+  const seen = new Map<string, string>();
+  for (const i of items) {
+    const key = `${i.measures['bars']}|${i.measures['notes']}|${i.measures['score']}`;
+    const first = seen.get(key);
+    if (first !== undefined) lines.push(`Double? ${i.id} has the bars, keys and score of ${first}`);
+    else seen.set(key, i.id);
+  }
+  return lines;
 }
 
 const fmt = (x: number) => (Number.isNaN(x) ? '   -' : x.toFixed(2).padStart(5));

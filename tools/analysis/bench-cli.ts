@@ -2,7 +2,7 @@
  * `npx tsx tools/analysis/bench-cli.ts <manifest.json> | --mikrokosmos <folder> | --cipi <index.json> [--cutoff 2.5]`:
  * how well the difficulty estimator orders a labelled set, and its outliers (core_08 rule 16). Prints only.
  */
-import { benchItems, benchReport, benchRows, outliers } from './bench';
+import { setNotes, benchItems, benchReport, benchRows, outliers } from './bench';
 import { setFromArgs } from './setArgs';
 
 const USAGE = 'usage: npx tsx tools/analysis/bench-cli.ts <manifest.json> | --mikrokosmos <folder> | --cipi <index.json> [--cutoff 2.5]';
@@ -22,3 +22,4 @@ const read = benchItems(set.manifest, set.baseDir);
 const acrossBooks = set.manifest.order === 'across-books';
 const report = benchReport(set.manifest.name, benchRows(read.items, { acrossBooks }), outliers(read.items, { acrossBooks, cutoff }), [...set.skipped, ...read.skipped]);
 for (const line of report) console.log(line);
+for (const line of setNotes(read.items)) console.log(line);

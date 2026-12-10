@@ -52,6 +52,7 @@ import earLadderJson from '../../../content/ladders/ear.json';
 import intervalsLadderJson from '../../../content/ladders/intervals.json';
 import readingLadderJson from '../../../content/ladders/reading.json';
 import valuesLadderJson from '../../../content/ladders/values.json';
+import { stretch } from '../../core/difficulty';
 import { demandOf, gapFactor, itemDemand, ladderRows, parseLadder, type Ladder, type LadderRow } from '../../core/concepts';
 
 /** The reading ladder (core_22): the student's reading level is kept on it and the gap rule reads it (ft_0_10.AC12). */
@@ -902,7 +903,9 @@ export class ProfileService {
   private pieceBonus(chart: Chart): number {
     const { demand } = demandOf(chart, PIECE_LADDERS);
     const weighed = PIECE_LADDERS.filter((ladder) => ladder === READING_LADDER || this.ladderLevel(ladder.id) > 0);
-    return Math.max(1, ...weighed.map((ladder) => gapFactor(this.ladderLevel(ladder.id), demand[ladder.id] ?? 0)));
+    const levels = Object.fromEntries(weighed.map((ladder) => [ladder.id, this.ladderLevel(ladder.id)]));
+    const widest = stretch(Object.fromEntries(weighed.map((ladder) => [ladder.id, demand[ladder.id] ?? 0])), levels)[0];
+    return widest ? gapFactor(levels[widest.ladder]!, levels[widest.ladder]! + widest.by) : 1;
   }
 
   /** The active player's row on each concept ladder, reading, note values, steps and ear (ft_0_10.AC13, d361); their sum is the player level. */
