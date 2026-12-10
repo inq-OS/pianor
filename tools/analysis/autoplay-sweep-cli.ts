@@ -1,14 +1,16 @@
 // The auto-player's sweep (ft_1_57 rule 9): many headless runs of every bundled piece by players of every grade, and
 // the places where they go wrong in a way no player explains. Usage:
-//   npx tsx tools/analysis/autoplay-sweep-cli.ts [--runs 10] [--seed 1] [--pieces content/pieces] [--sections | --trainers | --laps 6]
+//   npx tsx tools/analysis/autoplay-sweep-cli.ts [--runs 10] [--seed 1] [--pieces content/pieces] [--sections | --trainers | --laps 6 | --levels 14]
 // --sections plays every one- and two-bar A to B section instead of the whole pieces; --laps N loops each such section N
-// laps on a tempo ramp (from 60%, +10% a clean lap); --trainers plays rounds of the note,
+// laps on a tempo ramp (from 60%, +10% a clean lap); --levels N lets
+// simulated students of every grade play 5 pieces a day for N days and reports their concept levels and rank; --trainers plays rounds of the note,
 // chord, scales and chords, and ear trainers on every step instead.
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { chordTrainerScreen, earTrainerCases, LAPS_START_PERCENT, sweepLaps, type LapsReport, noteTrainerScreen, shapeTrainerCases, sectionsOf, sweep, sweepTrainers, type SweepReport, type TrainerSweep } from '../../src/core/autoplay';
+import { chordTrainerScreen, earTrainerCases, sweepLevels, type LevelsReport, LAPS_START_PERCENT, sweepLaps, type LapsReport, noteTrainerScreen, shapeTrainerCases, sectionsOf, sweep, sweepTrainers, type SweepReport, type TrainerSweep } from '../../src/core/autoplay';
 import { loadChordContent } from '../../src/core/trainer/chordTrainer';
 import { loadEarLevels } from '../../src/core/trainer/earLevels';
+import { parseLadder } from '../../src/core/concepts';
 import { loadTrainerSteps, rangeOf } from '../../src/core/trainer/steps';
 import { compilePiece } from '../../src/core/piece/compile';
 
@@ -46,6 +48,14 @@ if (args.includes('--trainers')) {
   process.stdout.write(swept.map((t) => renderTrainers(t.name, t.answers, t.report, t.cases.length, seconds)).join('\n'));
   const trainers = { findings: swept.flatMap((t) => t.report.findings) };
   process.exitCode = trainers.findings.length > 0 ? 1 : 0;
+} else if (args.includes('--levels')) {
+  const days = Number(arg('levels', '14'));
+  const ladders = ['reading', 'values', 'intervals'].map((name) => parseLadder(JSON.parse(readFileSync(`content/ladders/${name}.json`, 'utf-8'))));
+  const ranks = (JSON.parse(readFileSync('content/curriculum/progression.json', 'utf-8')) as { levels: number[] }).levels;
+  const started = Date.now();
+  const report = sweepLevels(pieces, ladders, { runs, seed, days, perDay: 5, ranks });
+  process.stdout.write(renderLevels(report, ladders.map((l) => l.id), days, (Date.now() - started) / 1000));
+  process.exitCode = report.findings.length > 0 ? 1 : 0;
 } else if (args.includes('--laps')) {
   const laps = Number(arg('laps', '6'));
   const started = Date.now();
@@ -111,6 +121,23 @@ function renderLaps(r: LapsReport, sectionCount: number, laps: number, seconds: 
     r.findings.length === 0 ? 'No findings: no lap stalled, every lap of the clean grade was clean and its ramp reached the written tempo, and the tempo reached rises with the grade.' : `## ${r.findings.length} findings`,
     '',
     ...r.findings.slice(0, 200).map((f) => `- ${f.kind} in ${f.piece} (${f.mode}), grades ${f.grades.join(' ')}: ${f.detail}`),
+    '',
+  ].join('\n');
+}
+
+function renderLevels(r: LevelsReport, ladders: readonly string[], days: number, seconds: number): string {
+  return [
+    '# Auto-player sweep: concept levels and rank',
+    '',
+    `${r.plays} pieces played: ${runs} simulated students a grade, 5 pieces a day (the same pieces for every grade) for ${days} days in Wait mode, seed ${seed}, ${seconds.toFixed(1)} s.`,
+    '',
+    `| grade | ${ladders.join(' level | ')} level | rank | XP |`,
+    `| --- | ${ladders.map(() => '---').join(' | ')} | --- | --- |`,
+    ...r.rows.map((g) => `| ${g.grade} | ${ladders.map((l) => g.ladders[l]!.toFixed(1)).join(' | ')} | ${g.rank.toFixed(1)} | ${g.xp.toFixed(0)} |`),
+    '',
+    r.findings.length === 0 ? 'No findings: the clean grade rose on every ladder its pieces asked, and no grade ended below the one under it on a ladder or in rank.' : `## ${r.findings.length} findings`,
+    '',
+    ...r.findings.map((f) => `- ${f.kind} in ${f.piece}, grades ${f.grades.join(' ')}: ${f.detail}`),
     '',
   ].join('\n');
 }
