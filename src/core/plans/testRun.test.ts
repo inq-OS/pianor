@@ -96,4 +96,16 @@ describe('a test on the keys (core_16 rule 4, slice 3)', () => {
     expect(mixed.current()!.item.answer).toEqual([mixed.current()!.item.shown[0]! + 2]);
     expect(() => new TestRun({ ...spec, topics: ['Z9'] }, gens, 'seed')).toThrow(/steps-test/);
   });
+
+  it('ft_1_57.AC5 tells the key awaited under an id new for each key, the same after a wrong key, and none once over', () => {
+    const run = new TestRun(spec, gens, 'seed');
+    const first = run.awaited()!;
+    expect(first).toEqual({ key: run.current()!.item.answer[0], id: '0:0' });
+    run.press(on(first.key + 5));
+    expect(run.awaited()).toEqual(first);
+    while (run.awaited()) run.press(on(run.awaited()!.key));
+    expect(run.current()).toBeNull();
+    expect(run.awaited()).toBeNull();
+  });
 });
+

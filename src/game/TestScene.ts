@@ -25,6 +25,8 @@ export interface TestSceneData {
 }
 
 /** The item's mark line and the dots at the top (art pixels from the main area's top). */
+/** Tests asked since the game opened: each one's keys are new to the auto-player (ft_1_57). */
+let testsAsked = 0;
 const LINE_Y = 6;
 const STAFF_TOP = 22;
 const WRONG_FLASH_MS = 700;
@@ -52,6 +54,10 @@ export class TestScene extends PixelScene {
 
   private opened: TestSceneData = { spec: '' };
   private run: TestRun | null = null;
+  /** The power user's hand (ft_1_57): it plays the test's answers. */
+  protected override autoPlayHere = true;
+  /** This test's mark on the auto-player's ids: a test asked again is a new run. */
+  private runMark = 0;
   private result: TestResult | null = null;
   private staff: StaffView | null = null;
   private unsubscribe: (() => void) | null = null;
@@ -72,6 +78,7 @@ export class TestScene extends PixelScene {
   private newRun(): TestRun | null {
     const spec = TEST_SPECS.find((s) => s.id === this.opened.spec);
     if (!spec) return null;
+    this.runMark = ++testsAsked;
     return new TestRun(spec, TEST_GENERATORS, `test-${spec.id}-${Date.now()}`, () => performance.now());
   }
 
@@ -135,6 +142,8 @@ export class TestScene extends PixelScene {
     this.sky();
     const run = this.run;
     if (!run) return;
+    const awaited = run.awaited();
+    contextOf(this).awaited?.(awaited ? { keys: [awaited.key], id: `${this.runMark}:${awaited.id}` } : null);
     this.drawDots(run.dots());
     if (this.result) {
       this.drawResult(this.result);
@@ -228,6 +237,7 @@ export class TestScene extends PixelScene {
   }
 
   private stop(): void {
+    contextOf(this).awaited?.(null);
     for (const timer of this.timers) timer.remove();
     this.timers = [];
     this.unsubscribe?.();

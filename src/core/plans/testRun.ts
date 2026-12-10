@@ -76,6 +76,12 @@ export class TestRun {
     return item ? { index: this.index, topic: this.topics[this.index]!, item, played: this.played } : null;
   }
 
+  /** The key awaited now and an id new for each key of each item (ft_1_57.AC5), or null once the test is over. */
+  awaited(): { key: number; id: string } | null {
+    const key = this.items[this.index]?.answer[this.played];
+    return key === undefined ? null : { key, id: `${this.index}:${this.played}` };
+  }
+
   press(event: NoteEvent): TestPress {
     if (event.kind === 'off' || event.velocity === 0) return { verdict: 'ignored' };
     const item = this.items[this.index];

@@ -1,7 +1,7 @@
 // Covers core_16.AC5, core_14.AC7 (a test on the road, answered on the keys, kept as a test record).
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { clickButton, expectNoErrors, openGame, sceneButton, sceneTexts, waitForScene } from './helpers';
+import { becomePowerUser, clickButton, expectNoErrors, openGame, sceneButton, sceneTexts, waitForScene } from './helpers';
 
 /**
  * A test on the student's road (core_16 slice 3): from the room's wall chart to the road, a press on the test opens it, its
@@ -94,6 +94,25 @@ test.describe('a test on the road (core_16)', () => {
     await clickButton(page, 'test', await sceneButton(page, 'test', 'Again'));
     await expect.poll(async () => (await shown(page)).result).toBeNull();
     expect((await shown(page)).dots.every((d) => d === 'open')).toBe(true);
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_57.AC5 a power user\'s grade 5 answers the test, then the one Again asks, every item right first time', async ({ page }) => {
+    const errors = await roomWithPlan(page, false);
+    await becomePowerUser(page);
+    await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Your road'));
+    await waitForScene(page, 'road');
+    await clickButton(page, 'road', await sceneButton(page, 'road', 'Test'));
+    await waitForScene(page, 'test');
+    await page.evaluate(() => window.__game.registry.get('context').autoPlay.setGrade(5));
+    await expect.poll(async () => (await shown(page)).result, { timeout: 30_000 }).toMatchObject({ items: 8, firstTry: 8 });
+    // a new test is a new run: the auto-player answers it too
+    await page.evaluate(() => window.__game.registry.get('context').autoPlay.setGrade(null));
+    await clickButton(page, 'test', await sceneButton(page, 'test', 'Again'));
+    await expect.poll(async () => (await shown(page)).result).toBeNull();
+    await page.evaluate(() => window.__game.registry.get('context').autoPlay.setGrade(5));
+    await expect.poll(async () => (await shown(page)).result, { timeout: 30_000 }).toMatchObject({ items: 8, firstTry: 8 });
+    await page.evaluate(() => window.__game.registry.get('context').autoPlay.setGrade(null));
     expectNoErrors(errors);
   });
 });
