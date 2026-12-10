@@ -413,6 +413,24 @@ export function standsStill(perBar: readonly number[]): boolean {
   return perBar.some((n, i) => i > 0 && n <= 1 && perBar[i - 1]! <= 1);
 }
 
+/** AX-3 provisional (core_21 rule 19): the share of bars that may hold one pitch only. */
+export const ONE_PITCH_BAR_SHARE = 1 / 4;
+/** AX-3 provisional (core_21 rule 19): the different notes a pair of four bars plays at least, and one of eight. */
+export const MIN_PITCHES: Readonly<Record<number, number>> = { 4: 4, 8: 5 };
+
+/**
+ * What makes a tune dull (core_21 rule 19, from the review of the second by-ear board): more bars holding one pitch than
+ * `ONE_PITCH_BAR_SHARE`, or fewer different notes than `MIN_PITCHES` where that many are readable. `bars` holds each
+ * bar's sounding pitches.
+ */
+export function dullProblem(bars: readonly (readonly number[])[], readable: number): string | null {
+  const onePitch = bars.filter((b) => new Set(b).size <= 1).length;
+  if (onePitch > Math.floor(bars.length * ONE_PITCH_BAR_SHARE)) return 'too many bars on one pitch';
+  const want = Math.min(MIN_PITCHES[bars.length] ?? MIN_PITCHES[4]!, readable);
+  if (new Set(bars.flat()).size < want) return 'too few different notes';
+  return null;
+}
+
 const VALUE_ABC = (ticks: number) => {
   // a triplet's eighth is written as an eighth under (3
   const sixteenths = ticks === TRIPLET_EIGHTH ? 2 : ticks / 120;
@@ -669,6 +687,11 @@ function notesProblem(drawn: Draw, allowed: Allowed): string | null {
   });
   if (allowed.fifths !== 0 && !notes.some((d) => allowed.altered(d))) return 'a key signature with no note it alters';
   if (standsStill(drawn.bars.map((b) => b.pitches.filter((p) => p !== null).length))) return 'a tune that stands still';
+  const dull = dullProblem(drawn.bars.map((b) => b.pitches.filter((p): p is number => p !== null)), allowed.notes.length);
+  if (dull) return dull;
+  // a minor question ending on the major's home note sounds major (rule 19)
+  const questionEnd = lastNoteOf(drawn.bars[drawn.form.bars - 1]!);
+  if (allowed.minor && questionEnd !== null && allowed.degree(questionEnd) === 3) return 'a minor question ending on the major home note';
   return tuneProblems(notes);
 }
 
