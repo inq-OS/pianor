@@ -357,6 +357,14 @@ export function tuneProblems(notes: readonly number[]): string | null {
   return null;
 }
 
+/**
+ * Whether a tune stands still: two bars in a row that each sound one note or none (the by-ear board refused such pairs;
+ * AX-3 provisional, core_21 rule 15). `perBar` counts the sounding notes of each bar.
+ */
+export function standsStill(perBar: readonly number[]): boolean {
+  return perBar.some((n, i) => i > 0 && n <= 1 && perBar[i - 1]! <= 1);
+}
+
 const VALUE_ABC = (ticks: number) => {
   const sixteenths = ticks / 120;
   return sixteenths === 1 ? '' : String(sixteenths);
@@ -570,10 +578,11 @@ function raisedLevels(request: PoolRequest, ladders: readonly Ladder[]): Record<
   return levels;
 }
 
-/** What the drawn notes break: a key signature none of them uses, or a tune check. */
+/** What the drawn notes break: a key signature none of them uses, a tune that stands still, or a tune check. */
 function notesProblem(drawn: Draw, allowed: Allowed): string | null {
   const notes = drawn.bars.flatMap((b) => b.pitches.filter((p): p is number => p !== null));
   if (allowed.fifths !== 0 && !notes.some((d) => allowed.altered(d))) return 'a key signature with no note it alters';
+  if (standsStill(drawn.bars.map((b) => b.pitches.filter((p) => p !== null).length))) return 'a tune that stands still';
   return tuneProblems(notes);
 }
 
