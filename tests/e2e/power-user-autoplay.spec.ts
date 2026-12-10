@@ -191,4 +191,47 @@ test.describe('auto-play for a power user (ft_1_57)', () => {
     expect(presses.length).toBeGreaterThanOrEqual(4);
     expectNoErrors(errors);
   });
+
+  test('ft_1_57.AC5 a lesson: grade 5 watches the show, goes on, and plays every step to the end with a medal', async ({ page }) => {
+    const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
+    await clickButton(page, 'profiles', await profileButton(page, 'TUVI'));
+    await waitForScene(page, 'profile');
+    await becomePowerUser(page);
+    await openFromStand(page, 'Lessons');
+    await waitForScene(page, 'lessonBook');
+    await page.keyboard.press('Enter');
+    await waitForScene(page, 'lesson');
+    await page.evaluate(() => window.__game.registry.get('context').autoPlay.setGrade(5));
+    type Run = { run: { step(): string; medal(): string | null } };
+    await expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('lesson') as unknown as Run).run.step()), { timeout: 60_000 }).toBe('done');
+    expect(await page.evaluate(() => (window.__game.scene.getScene('lesson') as unknown as Run).run.medal())).not.toBeNull();
+    await page.evaluate(() => window.__game.registry.get('context').autoPlay.setGrade(null));
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_57.AC5 Kiur asks: grade 5 answers every due card and Kiur goes', async ({ page }) => {
+    const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
+    const tuvi = await profileButton(page, 'TUVI');
+    // two due recall cards for TUVI, as the Kiur asks spec makes them
+    await page.evaluate(async () => {
+      type Profiles = { profiles: readonly { id: string; name: string }[]; switchTo(id: string): Promise<string>; keepLessonMedal(l: string, m: string, c: unknown[]): Promise<string> };
+      const profiles = window.__game.registry.get('context').profiles as Profiles;
+      await profiles.switchTo(profiles.profiles.find((p) => p.name === 'TUVI')!.id);
+      const card = (lesson: string, topic: string, semitones: number) => ({
+        id: `${lesson}#check`, topic, ask: { kind: 'name', generator: 'step', args: { semitones, direction: 'up' } },
+        fsrs: { due: '1999-01-02T00:00:00.000Z', stability: 0, difficulty: 0, reps: 0, lapses: 0 },
+      });
+      for (const c of [card('half-step', 'D1', 1), card('whole-step', 'D2', 2)]) await profiles.keepLessonMedal(c.id.split('#')[0]!, 'gold', [c]);
+    });
+    await clickButton(page, 'profiles', tuvi);
+    await waitForScene(page, 'kiurAsks');
+    // the power user's mark and password come once Kiur asks (a password would stop at the profile's lock first)
+    await becomePowerUser(page);
+    await page.evaluate(() => window.__game.registry.get('context').autoPlay.setGrade(5));
+    await expect.poll(() => buttonLabelled(page, 'Stop', 'kiurAsks')).toBeGreaterThanOrEqual(0);
+    // both cards answered right: Kiur leaves for the room
+    await expect.poll(() => page.evaluate(() => window.__game.scene.getScenes(true).some((s) => s.scene.key === 'kiurAsks')), { timeout: 30_000 }).toBe(false);
+    await page.evaluate(() => window.__game.registry.get('context').autoPlay.setGrade(null));
+    expectNoErrors(errors);
+  });
 });
