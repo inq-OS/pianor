@@ -24,7 +24,7 @@ const CORE_PATTERNS = [
   { regex: String.raw`^(\.\./)+(appConfig|config|compose|profileSetup|main)$`, message: 'src/core gets its settings as arguments, never from the composition root (src/*.ts).' },
   { group: ['**/concepts/*', '!**/concepts/index', '!**/concepts/index.ts'], message: 'Import src/core/concepts through its door, src/core/concepts/index.ts (program-difficulty section 4.9).' },
   { group: ['**/difficulty/*', '!**/difficulty/index', '!**/difficulty/index.ts'], message: 'Import src/core/difficulty through its door, src/core/difficulty/index.ts (program-difficulty section 4.9).' },
-  { group: ['**/templates/*', '!**/templates/index', '!**/templates/index.ts'], message: 'Import src/core/templates through its door, src/core/templates/index.ts (program-difficulty section 4.9).' },
+  { group: ['**/templates/*', '!**/templates/index', '!**/templates/index.ts', '!**/content/templates/*.json'], message: 'Import src/core/templates through its door, src/core/templates/index.ts (program-difficulty section 4.9).' },
 ];
 
 export default tseslint.config(
