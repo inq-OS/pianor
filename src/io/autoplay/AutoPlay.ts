@@ -1,4 +1,4 @@
-import { abilityGrade, planMove, rollPlayer, tunePlayer, TUNABLES, type Tunable, type AbilityGrade, type AwaitedStep } from '../../core/autoplay';
+import { abilityGrade, planMove, RETRY_AFTER_MS, rollPlayer, tunePlayer, TUNABLES, type Tunable, type AbilityGrade, type AwaitedStep } from '../../core/autoplay';
 import { AUTOPLAY_SOURCE, type NoteEvent } from '../../core/judge/types';
 import { mulberry32 } from '../../core/random';
 import { Emitter } from '../emitter';
@@ -40,7 +40,9 @@ export class AutoPlay implements KeyboardInput, AutoPlayControl {
   /** The step the move in hand is for, and whether all its presses have gone out. */
   private planned: { keys: string; id: string | number | undefined; done: boolean } | null = null;
   /** Timers not yet run, with the key event each will send. */
-  private pending: { handle: unknown; kind: 'on' | 'off'; midi: number }[] = [];
+  private pending: { handle: unknown; kind: 'on' | 'off' | 'retry'; midi: number; move: number }[] = [];
+  /** Moves planned so far: a key's lift belongs to the move that pressed it. */
+  private planCount = 0;
   private readonly down = new Set<number>();
   private moves = 0;
   /** The timer that lets go once the game has awaited nothing for a moment. */
@@ -142,15 +144,24 @@ export class AutoPlay implements KeyboardInput, AutoPlayControl {
     });
     const planned = { keys, id: step.id, done: false };
     this.planned = planned;
-    const move = planMove(step, this.on!, this.random, { nowMs: this.timers.now() });
-    const lastOn = move.keys.reduce((last, k, i) => (k.kind === 'on' ? i : last), -1);
-    move.keys.forEach((key, i) => {
-      const entry = { handle: null as unknown, kind: key.kind, midi: key.midi };
+    const move = ++this.planCount;
+    const moveKeys = planMove(step, this.on!, this.random, { nowMs: this.timers.now() });
+    const lastOn = moveKeys.keys.reduce((last, k, i) => (k.kind === 'on' ? i : last), -1);
+    moveKeys.keys.forEach((key, i) => {
+      const entry = { handle: null as unknown, kind: key.kind, midi: key.midi, move };
       entry.handle = this.timers.setTimeout(() => {
         this.pending = this.pending.filter((p) => p !== entry);
         if (key.kind === 'on') {
           // the same key still down from the step before goes up first, as a finger lifts before it strikes again
-          if (this.down.has(key.midi)) this.send('off', key.midi, 0);
+          if (this.down.has(key.midi)) {
+            this.send('off', key.midi, 0);
+            // its lift planned by the move before goes too: it would cut this note
+            this.pending = this.pending.filter((p) => {
+              if (p.kind !== 'off' || p.midi !== key.midi || p.move >= move) return true;
+              this.timers.clearTimeout(p.handle);
+              return false;
+            });
+          }
           this.down.add(key.midi);
         } else if (!this.down.delete(key.midi)) return;
         if (i === lastOn) {
@@ -158,9 +169,26 @@ export class AutoPlay implements KeyboardInput, AutoPlayControl {
           this.moves++;
         }
         this.send(key.kind, key.midi, key.velocity);
+        if (i === lastOn && step.dueAtMs === undefined) this.retryLater(planned);
       }, key.atMs);
       this.pending.push(entry);
     });
+  }
+
+  /**
+   * The move's last key is down: if the same step is still awaited a while later, the move did not land (a chord tone let go
+   * too early, or misread as another tone of the chord) and the player tries it again (`RETRY_AFTER_MS`), as a person would.
+   * Only a step with no clock: on a running clock (Tempo) the game moves on by itself.
+   */
+  private retryLater(planned: { id?: string | number | undefined }): void {
+    const entry = { handle: null as unknown, kind: 'retry' as const, midi: -1, move: this.planCount };
+    entry.handle = this.timers.setTimeout(() => {
+      this.pending = this.pending.filter((p) => p !== entry);
+      if (this.planned !== planned || !this.on || !this.awaited || planned.id === undefined || this.awaited.id !== planned.id) return;
+      this.planned = null;
+      this.consider(this.awaited);
+    }, RETRY_AFTER_MS);
+    this.pending.push(entry);
   }
 
   private send(kind: 'on' | 'off', midi: number, velocity: number): void {

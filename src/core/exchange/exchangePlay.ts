@@ -7,8 +7,12 @@ import { sliceChart, type Chart } from '../chart';
 import type { CharacterId, DayString, ItemId, PieceId } from '../contracts';
 import { applyTalkEffects } from '../dialogue/talkWorld';
 import { recordTug } from '../island/presenceRules';
+import { handChart, handsOf, type Hand } from '../learn/plan';
 import type { WorldState } from '../island/worldState';
+import type { JudgeEvent } from '../judge';
 import type { Pair } from '../phrases';
+import type { BarPlay } from '../progression/practiceLog';
+import { barPlaysFromEvents } from '../progression/recordBars';
 import type { ExchangeState } from './answer';
 import { recordAnswers } from './pairBook';
 
@@ -24,6 +28,9 @@ export interface TurnCharts {
   /** By the answer's note index, the same note in the staff chart; and the question's notes there. */
   readonly answerOnStaff: readonly number[];
   readonly questionOnStaff: readonly number[];
+  /** The piece and the answer's bars in it (0-based, inclusive): where its bar plays go in the practice log (ft_1_21.AC29). */
+  readonly piece: PieceId;
+  readonly answerInPiece: { readonly first: number; readonly last: number };
 }
 
 const noteKey = (n: Chart['notes'][number], offset: number) => `${n.track}|${n.voice}|${n.tick - offset}|${n.midi}`;
@@ -38,14 +45,25 @@ function mapOnto(whole: Chart, part: Chart, offset: number): number[] {
   });
 }
 
-export function turnCharts(chart: Chart, pair: Pick<Pair, 'question' | 'answer'>): TurnCharts {
+export function turnCharts(whole: Chart, pair: Pick<Pair, 'question' | 'answer' | 'piece'>, hand?: Hand): TurnCharts {
   const { question: q, answer: a } = pair;
+  // a piece last learned with one hand is answered with that hand (program-concepts section 8, choice 11): the other hand's
+  // tracks become accompaniment, heard in the question, never awaited (Learn's `handChart`)
+  const chart = hand !== undefined && handsOf(whole).length === 2 ? handChart(whole, hand) : whole;
   const staff = sliceChart(chart, q.bars.from, a.bars.to);
   const question = sliceChart(chart, q.bars.from, q.bars.to);
   const answer = sliceChart(chart, a.bars.from, a.bars.to);
   const answerBars = { from: a.bars.from - q.bars.from, to: a.bars.to - q.bars.from };
   const offset = staff.bars[answerBars.from]!.startTick;
-  return { staff, question, answer, answerBars, answerOnStaff: mapOnto(staff, answer, offset), questionOnStaff: mapOnto(staff, question, 0) };
+  return {
+    staff, question, answer, answerBars, answerOnStaff: mapOnto(staff, answer, offset), questionOnStaff: mapOnto(staff, question, 0),
+    piece: pair.piece, answerInPiece: { first: a.bars.from, last: a.bars.to },
+  };
+}
+
+/** The answer's bar plays for the practice log (ft_1_21.AC29): a section play of the piece in Wait mode at the written tempo. */
+export function answerBarPlays(events: readonly JudgeEvent[], turn: TurnCharts, at: string): BarPlay[] {
+  return barPlaysFromEvents(events, turn.answer, { at, pieceId: turn.piece, mode: 'wait', tempoPercent: 100, section: turn.answerInPiece });
 }
 
 /**

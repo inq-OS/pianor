@@ -1,8 +1,9 @@
 import type Phaser from 'phaser';
-import { playbackLengthMs, playbackNotes, type Chart } from '../../core/chart';
+import { PLAYBACK_VELOCITY, playbackLengthMs, playbackNotes, type Chart } from '../../core/chart';
 import { answer, leave, startExchange, tokenNow, type ExchangeRules, type ExchangeState } from '../../core/exchange/answer';
 import type { TurnCharts } from '../../core/exchange/exchangePlay';
-import type { NoteJudged, NoteProgress, PlayState } from '../../core/judge';
+import { showSteps, type ShowOnset, type ShowStep } from '../../core/exchange/show';
+import type { JudgeEvent, NoteJudged, NoteProgress, PlayState } from '../../core/judge';
 import { playedMark } from '../../core/layout/playedMark';
 import { awaitedStep } from '../../core/autoplay';
 import type { Rect } from '../../core/layout/rect';
@@ -26,6 +27,8 @@ const FACT_MS = 2000;
 const AFTER_QUESTION_MS = 500;
 /** How long the finished tally stays before the view ends by itself. */
 const END_MS = 3000;
+/** Kiur's showing (ft_1_21.AC27): one step (a key, or a wrong key) this long. */
+const SHOW_STEP_MS = 700;
 /** How often the box follows the note the visitor plays. */
 const FOLLOW_MS = 40;
 /**
@@ -49,6 +52,10 @@ export interface ExchangeHandlers {
   playing(on: boolean): void;
   /** The view is over: won, lost or left; the scene keeps what was played. */
   ended(state: ExchangeState): void;
+  /** An answer was played to its end: its judge events, kept as practice (ft_1_21.AC29). */
+  answered?(events: readonly JudgeEvent[], turn: TurnCharts): void;
+  /** Kiur's showing has begun (ft_1_21.AC27): the scene marks it shown, so it comes once. */
+  shown?(): void;
 }
 
 export interface ExchangeQuestion {
@@ -80,10 +87,17 @@ export class ExchangeView {
   private firstTry = 0;
   private notes = 0;
   /** The answer's state as last judged, by the answer chart's notes. */
-  private played: PlayState | null = null;
+  private played: Pick<PlayState, 'noteProgress' | 'awaiting' | 'retried'> | null = null;
   /** The count said after an answer, or null. */
   private fact: string | null = null;
   private done = false;
+  /** The answer being played now: its judge events so far, kept if it is left midway. */
+  private heard: { events: JudgeEvent[]; turn: TurnCharts } | null = null;
+  /** Kiur's showing is on (ft_1_21.AC27): he plays both sides of the first question before the exchange begins. */
+  private showing = false;
+  private readonly showTimers: Phaser.Time.TimerEvent[] = [];
+  private stopKeys: (() => void) | null = null;
+  private readonly sounding = new Set<number>();
 
   private constructor(
     private readonly scene: Phaser.Scene,
@@ -98,9 +112,11 @@ export class ExchangeView {
     visitor: string,
     seed: string,
     order: readonly string[],
+    show: boolean,
   ) {
     this.state = startExchange({ visitor, seed, questions: order }, rules);
     this.player = new ChartPlayer(devices.piano, devices.clock);
+    this.showing = show;
   }
 
   /** Starts the exchange: the visitor asks its first question at once. */
@@ -110,27 +126,30 @@ export class ExchangeView {
     input: {
       visitor: string; seed: string; questions: readonly ExchangeQuestion[]; rules: ExchangeRules; place: TalkPlace;
       devices: Pick<TugDevices, 'piano' | 'clock' | 'keyboard'> & { readonly naming?: NoteNaming }; staff: (chart: Chart) => ExchangeStaff; door?: Rect;
+      /** Kiur shows the exchange first (ft_1_21.AC27). */
+      show?: boolean;
     },
     handlers: ExchangeHandlers,
   ): ExchangeView {
     const charts = new Map(input.questions.map((q) => [q.pair, q.turn]));
-    const view = new ExchangeView(scene, layer, charts, input.rules, input.place, input.devices, input.staff, handlers, input.door, input.visitor, input.seed, input.questions.map((q) => q.pair));
+    const view = new ExchangeView(scene, layer, charts, input.rules, input.place, input.devices, input.staff, handlers, input.door, input.visitor, input.seed, input.questions.map((q) => q.pair), input.show ?? false);
+    if (view.showing) view.beginShow();
     view.ask();
     return view;
   }
 
   /** What the exchange shows now, for the tests and the self-playing demo. */
-  get view(): { who: 'visitor' | 'student' | null; turn: number; pair: string | null; student: number; visitor: number; token: 'whole' | 'cracked' | 'visitor' | null; fact: string | null; done: ExchangeState['done']; staffPair: string | null } {
+  get view(): { showing: boolean; who: 'visitor' | 'student' | null; turn: number; pair: string | null; student: number; visitor: number; token: 'whole' | 'cracked' | 'visitor' | null; fact: string | null; done: ExchangeState['done']; staffPair: string | null } {
     const pair = this.state.done ? null : this.state.questions[this.state.turns.length] ?? null;
     return {
-      who: this.playingNow, turn: this.state.turns.length, pair, student: this.state.student, visitor: this.state.visitorTokens,
+      showing: this.showing, who: this.playingNow, turn: this.state.turns.length, pair, student: this.state.student, visitor: this.visitorTokens(),
       token: this.playingNow === 'student' ? tokenNow(this.wrong, this.rules) : null, fact: this.fact, done: this.state.done, staffPair: this.shownPair() ?? null,
     };
   }
 
   /** The answer the student plays now (for the demo's player); null in the visitor's turn and between turns. */
   get studentPhrase(): Chart | null {
-    return this.playingNow === 'student' ? this.turn()?.answer ?? null : null;
+    return this.playingNow === 'student' && !this.showing ? this.turn()?.answer ?? null : null;
   }
 
   /** Keys while it is open: Esc leaves; Tab never reaches the buttons under it. */
@@ -143,13 +162,22 @@ export class ExchangeView {
 
   /** A press on the screen: once the exchange is over it ends the view; the question is never skipped (AX-0). */
   press(): void {
-    if (this.state.done) this.finish();
+    if (this.showing) this.endShow();
+    else if (this.state.done) this.finish();
   }
 
   /** Esc or Back: the exchange ends here; what was played is kept. */
   leave(): void {
+    // the bars of an answer left midway that were finished are practice too (AC29)
+    if (this.heard) this.handlers.answered?.(this.heard.events, this.heard.turn);
+    this.heard = null;
     this.state = leave(this.state);
     this.finish();
+  }
+
+  /** The tests and the demo: Kiur's showing ends now, as a key or a press ends it. */
+  skipShow(): void {
+    if (this.showing) this.endShow();
   }
 
   /** The tests and the demo: the visitor's playing ends now, as if it had been played. */
@@ -178,6 +206,11 @@ export class ExchangeView {
     this.clear();
   }
 
+  /** The visitor's tokens: in Kiur's showing a lost token fills its first ring for the moment (AC27). */
+  private visitorTokens(): number {
+    return this.state.visitorTokens + (this.showing && this.wrong >= this.rules.wrongToLose ? 1 : 0);
+  }
+
   /** The pair on the staff: the one just answered while its count is said, else the one asked now. */
   private shownPair(): string | undefined {
     return this.fact !== null ? this.state.turns.at(-1)?.pair : this.state.questions[this.state.turns.length];
@@ -203,6 +236,9 @@ export class ExchangeView {
     this.controller?.dispose();
     this.controller = null;
     tellAwaited(this.scene, null);
+    this.silenceShow();
+    this.stopKeys?.();
+    this.stopKeys = null;
   }
 
   /** The visitor plays the question; its box follows the note it plays. */
@@ -235,8 +271,89 @@ export class ExchangeView {
     this.staff?.view.setCursor(null);
     this.timer = this.scene.time.delayedCall(AFTER_QUESTION_MS, () => {
       this.timer = null;
-      if (!this.done) this.listen();
+      if (this.done) return;
+      if (this.showing) this.playShow();
+      else this.listen();
     });
+  }
+
+  /** Kiur's showing begins: it is marked shown, and a key on the keyboard or a press ends it (the student is ready). */
+  private beginShow(): void {
+    this.handlers.shown?.();
+    this.stopKeys = this.devices.keyboard.onNote((event) => {
+      if (event.kind === 'on' && event.velocity > 0 && this.showing) this.endShow();
+    });
+  }
+
+  /** Kiur plays the answer: a wrong key before its next notes until the token is lost, played on to its end (AC27). */
+  private playShow(): void {
+    const turn = this.turn();
+    if (!turn) return this.endShow();
+    const onsets = new Map<number, { midis: number[]; noteIndexes: number[] }>();
+    // the keys to play: the answer's own notes, not a resting hand's (heard in the question only)
+    const play = new Set(turn.answer.tracks.filter((t) => t.role === 'play').map((t) => t.id));
+    for (const note of playbackNotes(turn.answer)) {
+      if (note.grace || note.ornament || !note.noteIndexes.some((i) => play.has(turn.answer.notes[i]!.track))) continue;
+      const at = onsets.get(note.startMs) ?? { midis: [], noteIndexes: [] };
+      at.midis.push(note.midi);
+      at.noteIndexes.push(...note.noteIndexes.slice(0, 1));
+      onsets.set(note.startMs, at);
+    }
+    const ordered: ShowOnset[] = [...onsets.entries()].sort((a, b) => a[0] - b[0]).map(([, o]) => o);
+    const steps = showSteps(ordered, this.rules);
+    this.playingNow = 'student';
+    this.wrong = 0;
+    const progress: NoteProgress[] = turn.answer.notes.map(() => 'pending');
+    const retried: boolean[] = turn.answer.notes.map(() => false);
+    const awaitingOf = (i: number): readonly number[] => steps.slice(i).find((s) => s.kind === 'key')?.noteIndexes ?? [];
+    this.played = { noteProgress: [...progress], awaiting: awaitingOf(0), retried: [...retried] };
+    this.draw();
+    steps.forEach((step, i) => {
+      this.showTimers.push(this.scene.time.delayedCall(SHOW_STEP_MS * (i + 1), () => this.showStep(step, progress, retried, awaitingOf(i + 1))));
+    });
+    this.showTimers.push(this.scene.time.delayedCall(SHOW_STEP_MS * (steps.length + 1) + FACT_MS, () => this.endShow()));
+  }
+
+  private showStep(step: ShowStep, progress: NoteProgress[], retried: boolean[], next: readonly number[]): void {
+    const { piano } = this.devices;
+    for (const midi of step.midis) {
+      piano.noteOn(midi, PLAYBACK_VELOCITY);
+      this.sounding.add(midi);
+    }
+    this.showTimers.push(this.scene.time.delayedCall(SHOW_STEP_MS - 80, () => step.midis.forEach((m) => {
+      piano.noteOff(m);
+      this.sounding.delete(m);
+    })));
+    if (step.kind === 'wrong') {
+      this.wrong = step.wrong;
+      this.showWrongKey(step.midis[0], step.noteIndexes);
+      this.draw();
+      return;
+    }
+    for (const i of step.noteIndexes) {
+      progress[i] = 'correct';
+      retried[i] = step.retried;
+    }
+    this.played = { noteProgress: [...progress], awaiting: next, retried: [...retried] };
+    this.staff?.view.setPlayed(null);
+    this.draw();
+  }
+
+  /** Kiur's showing is over (played through, or ended by a key or a press): the exchange begins with its first question. */
+  private endShow(): void {
+    if (!this.showing) return;
+    this.showing = false;
+    this.halt();
+    this.wrong = 0;
+    this.played = null;
+    this.ask();
+  }
+
+  private silenceShow(): void {
+    this.showTimers.forEach((t) => t.remove());
+    this.showTimers.length = 0;
+    for (const midi of this.sounding) this.devices.piano.noteOff(midi);
+    this.sounding.clear();
   }
 
   /** The student's answer: Learn's Wait judge on the answer's bars, shown on the staff beside the question. */
@@ -245,6 +362,8 @@ export class ExchangeView {
     if (!turn) return this.finish();
     this.playingNow = 'student';
     const notesRead = notesReadInto(this.scene);
+    const heard: JudgeEvent[] = [];
+    this.heard = { events: heard, turn };
     const mark = phraseMark('exchange');
     this.controller = new PracticeController(turn.answer, this.devices.keyboard, {
       onChange: (state) => {
@@ -263,8 +382,13 @@ export class ExchangeView {
           this.staff?.view.setPlayed(null);
         }
       },
-      onCompleted: () => this.afterAnswer(),
+      onCompleted: () => {
+        this.heard = null;
+        this.handlers.answered?.(heard, turn);
+        this.afterAnswer();
+      },
       onEvents: (events) => {
+        heard.push(...events);
         const log = contextOf(this.scene)?.timingLog;
         if (log) for (const event of events) log.judged(event);
         // the notes read go to the player's note record (ft_1_51 rule 1, ft_1_21.AC29)
@@ -366,7 +490,7 @@ export class ExchangeView {
     const gap = 2;
     const corner = this.cell(area.x + area.w, area.y + area.h);
     const left = corner.x - 10 - this.rules.tokensToWin * (ring * 2 + gap);
-    const rows: [number, number, number][] = [[corner.y - 8 - ring * 4 - gap, VISITOR_INK, this.state.visitorTokens], [corner.y - 6 - ring * 2, STUDENT_INK, this.state.student]];
+    const rows: [number, number, number][] = [[corner.y - 8 - ring * 4 - gap, VISITOR_INK, this.visitorTokens()], [corner.y - 6 - ring * 2, STUDENT_INK, this.state.student]];
     const g = this.add(this.scene.add.graphics().setName('exchangeTally'));
     for (const [y, ink, won] of rows) {
       for (let i = 0; i < this.rules.tokensToWin; i++) {

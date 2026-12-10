@@ -5,7 +5,7 @@
  * AX-3 provisional: the deadline steps by 1 and 7 days and the priority by 1, as on the laptop's piece form (ft_1_26).
  */
 import type { ErrandBook, Step } from '../core/errands/errands';
-import { askLesson, curriculumRows, dropAsk, type CurriculumRow, type LessonAsk } from '../core/errands/lessons';
+import { askLesson, curriculumRows, dropAsk, waitingAsks, type CurriculumRow, type LessonAsk } from '../core/errands/lessons';
 import { nowShown } from '../core/errands/nowPlaying';
 import { t, type StringKey } from '../core/text/strings';
 
@@ -23,10 +23,27 @@ export interface LessonDraft {
   removing: boolean;
 }
 
-/** Choosing a piece to add: the words typed to narrow the list. */
-export interface Picking { filter: string }
+/** Choosing a piece to add, or (`helper`) one to send a helper for: the words typed to narrow the list. */
+export interface Picking { filter: string; helper?: boolean }
 
-export interface LessonState { draft: LessonDraft | null; picking: Picking | null }
+/** The teacher's helper being made (ft_1_55): the marked bars (from 1), the hand, the clean plays and the days. */
+export interface HelperDraft {
+  piece: string;
+  title: string;
+  bars: number;
+  from: number | null;
+  to: number | null;
+  hand: 'left' | 'right' | null;
+  plays: number;
+  days: number;
+}
+
+export interface LessonState { draft: LessonDraft | null; picking: Picking | null; helper?: HelperDraft | null }
+
+/** Marked bars 2 to 4, as on the laptop (`HELPER_RULES`); the phone asks, the game checks. */
+const HELPER_BARS = { min: 2, max: 4 };
+const HELPER_PLAYS = { min: 1, max: 10, start: 3 };
+const HELPER_DAYS = { min: 1, max: 14, start: 7 };
 
 type Child = Node | string | null | false;
 export interface LessonsPage {
@@ -109,7 +126,7 @@ function pieceRow(page: LessonsPage, row: CurriculumRow): HTMLElement {
 function refusedRow(page: LessonsPage, ask: LessonAsk, book: ErrandBook): HTMLElement {
   const title = book.pieces?.find((p) => p.id === ask.piece)?.title ?? book.weeks?.flatMap((w) => w.pieces).find((p) => p.piece === ask.piece)?.title ?? ask.piece;
   return page.h('div', { class: 'ask' },
-    page.h('p', { class: 'mismatch' }, `✕ ${t(ask.kind === 'remove' ? 'home.lessons.notRemoved' : 'home.lessons.notGiven', { title })}`),
+    page.h('p', { class: 'mismatch' }, `✕ ${t(ask.kind === 'remove' ? 'home.lessons.notRemoved' : ask.kind === 'helper' ? 'home.helper.notSent' : 'home.lessons.notGiven', { title })}`),
     page.h('p', {}, t(`home.lessons.refused.${ask.refused ?? 'failed'}` as StringKey)),
     page.h('div', { class: 'bar' }, page.h('button', { onclick: () => void page.apply((b) => dropAsk(b, ask.id)) }, t('home.lessons.ok'))));
 }
@@ -124,13 +141,14 @@ function picker(page: LessonsPage, book: ErrandBook, player: string, picking: Pi
     if (list) list.replaceWith(choices());
   });
   const choices = () => {
-    const now = (book.pieces ?? []).filter((p) => !taken.has(p.id) && (!picking.filter.trim() || p.title.toLocaleLowerCase().includes(picking.filter.trim().toLocaleLowerCase())));
+    const now = (book.pieces ?? []).filter((p) => (picking.helper ? p.bars !== undefined && p.bars >= HELPER_BARS.min : !taken.has(p.id)) && (!picking.filter.trim() || p.title.toLocaleLowerCase().includes(picking.filter.trim().toLocaleLowerCase())));
     return h('div', { id: 'choices', class: 'choices' }, ...(now.length === 0
       ? [h('p', { class: 'note' }, t('home.lessons.noMatch'))]
       : now.map((p) => h('button', {
         onclick: () => {
           page.state.picking = null;
-          page.state.draft = { piece: p.id, title: p.title, deadline: moveDay(today(), NEW_DAYS, today()), priority: NEW_PRIORITY, isNew: true, removing: false };
+          if (picking.helper) page.state.helper = { piece: p.id, title: p.title, bars: p.bars ?? 0, from: null, to: null, hand: null, plays: HELPER_PLAYS.start, days: HELPER_DAYS.start };
+          else page.state.draft = { piece: p.id, title: p.title, deadline: moveDay(today(), NEW_DAYS, today()), priority: NEW_PRIORITY, isNew: true, removing: false };
           page.render();
         },
       }, p.title))));
@@ -150,6 +168,56 @@ function dateInput(page: LessonsPage, draft: LessonDraft, floor: string): HTMLEl
     page.render();
   });
   return page.h('label', { class: 'pickDay' }, t('home.lessons.pickDay'), input);
+}
+
+/** A tap on bar `n` of the helper: the first, then the last; a third tap starts again. The span is kept to 2 to 4 bars. */
+export function markBar(draft: Pick<HelperDraft, 'from' | 'to'>, n: number): void {
+  if (draft.from === null || draft.to !== null) { draft.from = n; draft.to = null; return; }
+  const [a, b] = n < draft.from ? [n, draft.from] : [draft.from, n];
+  if (b - a + 1 > HELPER_BARS.max) { draft.from = n; return; }
+  draft.from = a;
+  draft.to = b;
+}
+
+/** The ask as symbols, as the game shows it (`helperMark`): the bars, the hand, a slot for each play to make. */
+function helperLine(draft: HelperDraft): string {
+  const hand = draft.hand === null ? '' : draft.hand === 'left' ? ' L' : ' R';
+  return `♪${draft.from}-${draft.to}${hand}  ${Array.from({ length: draft.plays }, () => '_').join(' ')}`;
+}
+
+function helperCard(page: LessonsPage, book: ErrandBook, player: string, draft: HelperDraft): HTMLElement {
+  const { h } = page;
+  const name = book.players.find((p) => p.id === player)?.name ?? '';
+  const whole = draft.from !== null && draft.to !== null && draft.to - draft.from + 1 >= HELPER_BARS.min;
+  const cancel = () => { page.state.helper = null; page.render(); };
+  const stepper = (key: 'plays' | 'days', range: { min: number; max: number }, label: string) => h('div', { class: 'row' },
+    h('span', { class: 'stepper' },
+      h('button', { 'aria-label': '−', disabled: draft[key] <= range.min, onclick: () => { draft[key] -= 1; page.render(); } }, '−'),
+      h('output', {}, String(draft[key])),
+      h('button', { 'aria-label': '+', disabled: draft[key] >= range.max, onclick: () => { draft[key] += 1; page.render(); } }, '+')),
+    h('span', { class: 'what' }, label));
+  const hand = (value: 'left' | 'right' | null, label: string) => h('button', { 'aria-pressed': String(draft.hand === value), onclick: () => { draft.hand = value; page.render(); } }, label);
+  const send = () => {
+    if (!whole) return;
+    const ask: LessonAsk = { id: newAskId(), player, piece: draft.piece, kind: 'helper', from: draft.from!, to: draft.to!, ...(draft.hand === null ? {} : { hand: draft.hand }), plays: draft.plays, days: draft.days, sent: Date.now() };
+    void page.apply((b) => askLesson(b, ask)).then((ok) => {
+      if (ok) page.state.helper = null;
+      page.render();
+    });
+  };
+  return h('section', { class: 'card', id: 'lesson' },
+    h('div', { class: 'head row' }, h('h2', {}, `♪ ${draft.title}`), h('button', { onclick: cancel }, t('home.cancel'))),
+    h('p', { class: 'what' }, t('home.helper.hint')),
+    h('div', { class: 'bars' }, ...Array.from({ length: draft.bars }, (_, i) => i + 1).map((n) => h('button', {
+      'aria-pressed': String(draft.from !== null && n >= draft.from && n <= (draft.to ?? draft.from)),
+      onclick: () => { markBar(draft, n); page.render(); },
+    }, String(n)))),
+    h('div', { class: 'row scale' }, hand(null, t('home.helper.both')), hand('right', t('home.helper.right')), hand('left', t('home.helper.left'))),
+    stepper('plays', HELPER_PLAYS, t('home.helper.plays')),
+    stepper('days', HELPER_DAYS, t('home.helper.days')),
+    // d286: the note as the game will hold it, before it is sent
+    whole && h('div', { class: 'preview' }, h('p', { class: 'what' }, t('home.helper.preview', { name })), h('p', { class: 'big' }, helperLine(draft)), h('p', { class: 'what' }, t('home.helper.rules'))),
+    h('div', { class: 'bar sticky' }, h('button', { class: 'primary wide', disabled: !whole, onclick: send }, t('home.lessons.send'))));
 }
 
 function form(page: LessonsPage, book: ErrandBook, player: string, draft: LessonDraft): HTMLElement {
@@ -228,12 +296,19 @@ export function lessonsSection(page: LessonsPage, book: ErrandBook, player: stri
   const { h, state } = page;
   const rows = curriculumRows(book, player);
   const refused = (book.asks ?? []).filter((a) => a.player === player && a.refused !== undefined);
+  const waitingHelpers = waitingAsks(book).filter((a) => a.player === player && a.kind === 'helper');
   const parts: Child[] = [h('h2', {}, t('home.lessons.pieces'))];
   parts.push(...refused.map((a) => refusedRow(page, a, book)));
   const editing = state.draft && !state.draft.isNew ? state.draft : null;
-  if (state.draft?.isNew) parts.push(form(page, book, player, state.draft));
+  if (state.helper) parts.push(helperCard(page, book, player, state.helper));
+  else if (state.draft?.isNew) parts.push(form(page, book, player, state.draft));
   else if (state.picking) parts.push(picker(page, book, player, state.picking));
-  else if (!editing) parts.push(h('div', { class: 'bar' }, h('button', { class: 'primary', onclick: () => { state.picking = { filter: '' }; page.render(); } }, `+ ${t('home.lessons.add')}`)));
+  else if (!editing) {
+    parts.push(h('div', { class: 'bar' },
+      h('button', { class: 'primary', onclick: () => { state.picking = { filter: '' }; page.render(); } }, `+ ${t('home.lessons.add')}`),
+      h('button', { onclick: () => { state.picking = { filter: '', helper: true }; page.render(); } }, `♪ ${t('home.helper.button')}`)));
+  }
+  parts.push(...waitingHelpers.map((a) => h('p', { class: 'what' }, `⏳ ${t('home.helper.waiting', { title: book.pieces?.find((p) => p.id === a.piece)?.title ?? a.piece, from: a.from!, to: a.to! })}`)));
   if (page.notice) parts.push(page.notice);
   if (rows.length === 0) parts.push(h('p', { class: 'note' }, t('home.week.noPieces')));
   else parts.push(h('p', { class: 'note' }, t('home.lessons.scale')));

@@ -12,8 +12,6 @@ import { DIMENSIONS, difficultyOf, difficultyOfPassage, type Dimension, type Dim
 const Q = PPQ;
 const BAR = 4 * Q;
 const RUNS = { numRuns: 100 };
-/** A property known to fail needs a fixed seed, so that `it.fails` finds its counterexample on every run. */
-const KNOWN_FAILING = { numRuns: 1000, seed: 4251 };
 
 /** A note of the model: `d` is its letter on the diatonic index (C0 = 0), `rel` its accidental beyond the key signature. */
 interface MNote {
@@ -113,15 +111,13 @@ describe('difficultyOf, properties of the prior (core_08.AC15)', () => {
     );
   });
 
-  // Runs backwards: `range` counts semitones, so an accidental that pulls the highest or lowest note inward (B to B flat on the top
-  // note) lowers the hands part by more than the reading part adds in a bar of few notes. TODO(R2) in core_08 (the range).
-  it.fails('adding an accidental never lowers the piece score', () => {
+  it('adding an accidental never lowers the piece score', () => {
     fc.assert(
       fc.property(accidentalArb, ({ spec, more }) => {
         fc.pre(inRange(more));
         expect(difficultyOf(build(more)).score).toBeGreaterThanOrEqual(difficultyOf(build(spec)).score);
       }),
-      KNOWN_FAILING,
+      RUNS,
     );
   });
 
@@ -177,14 +173,14 @@ describe('difficultyOf, properties of the prior (core_08.AC15)', () => {
     return { spec, split, n, bar: Math.floor(n.tick / BAR) };
   });
 
-  // Runs backwards: `rhythm` counts the distinct lengths in a bar, so splitting the only note of its length (a quarter among a
-  // half and eighths) removes a length and the bar falls. TODO(R2) in core_08 (the rhythm count).
-  it.fails('splitting a note into two of half its value inside the same bar never lowers that bar score', () => {
+  // The bar's score as a whole may fall when the split lands on the other hand's onset (the hands join in one rhythm, easier:
+  // the property below leaves that out); its rhythm part never falls.
+  it('splitting a note into two of half its value inside the same bar never lowers that bar rhythm part', () => {
     fc.assert(
       fc.property(splitArb, ({ spec, split, bar }) => {
-        expect(difficultyOf(build(split)).bars[bar]!.score).toBeGreaterThanOrEqual(difficultyOf(build(spec)).bars[bar]!.score);
+        expect(difficultyOf(build(split)).bars[bar]!.parts.rhythm).toBeGreaterThanOrEqual(difficultyOf(build(spec)).bars[bar]!.parts.rhythm);
       }),
-      KNOWN_FAILING,
+      RUNS,
     );
   });
 

@@ -5,7 +5,11 @@ import { compilePiece } from '../piece/compile';
 import { WaitMode, TempoMode, type JudgeEvent, type NoteEvent, type PlayMode } from '../judge';
 import type { Chart } from '../chart';
 import type { Transport } from '../transport';
-import { runSeeds, sectionsOf, sweep } from './sweep';
+import { abilityGrade } from './grades';
+import { playPiece } from './run';
+import { runSeeds, runXp, sectionsOf, sweep } from './sweep';
+
+const zeroed = (events: JudgeEvent[]): JudgeEvent[] => events.map((e) => (e.type === 'PieceCompleted' ? { ...e, result: { ...e.result, accuracy: 0, firstTryCorrect: 0 } } : e));
 
 const abcs = import.meta.glob<string>('../../../content/pieces/*/piece.abc', { eager: true, query: '?raw', import: 'default' });
 const metas = import.meta.glob<string>('../../../content/pieces/*/piece.meta.json', { eager: true, query: '?raw', import: 'default' });
@@ -64,6 +68,21 @@ describe('the sweep (ft_1_57 rule 9)', () => {
     expect(strays.findings.some((f) => f.kind === 'stray' && f.grades.includes(1))).toBe(true);
   });
 
+  it('ft_1_57.AC8 flags XP that does not rise with the grade; a pass graded 0 earns none and one graded above 0 earns some', () => {
+    // rules that grade every finished pass as if no note was right: every grade earns the same nothing
+    const graceless = (chart: Chart, transport: Transport | null): PlayMode => {
+      const inner: PlayMode = transport ? new TempoMode(chart, transport) : new WaitMode(chart);
+      const zero = (events: JudgeEvent[]): JudgeEvent[] => events.map((e) => (e.type === 'PieceCompleted' ? { ...e, result: { ...e.result, accuracy: 0, firstTryCorrect: 0 } } : e));
+      return { id: inner.id, getState: () => inner.getState(), advance: (now: number) => zero(inner.advance?.(now) ?? []), handle: (e: NoteEvent) => zero(inner.handle(e)) };
+    };
+    const report = sweep(littleSteps, { runs: 2, seed: 1, modes: ['wait'], judge: graceless });
+    expect(report.findings.filter((f) => f.kind === 'xp').map((f) => f.grades)).toEqual([[1, 2], [2, 3], [3, 4], [4, 5]]);
+    expect(report.grades.every((g) => g.xp === 0)).toBe(true);
+    const clean = playPiece(littleSteps[0]!.chart, abilityGrade(5), { seed: 1, mode: 'wait' });
+    expect(runXp(littleSteps[0]!.chart, clean.events)!.xp).toBeGreaterThan(0);
+    expect(runXp(littleSteps[0]!.chart, zeroed(clean.events))).toEqual({ xp: 0, grade: 0 });
+  });
+
   it('ft_1_57.AC8 reports a crash of the rules as a finding, not a crash of the sweep', () => {
     const crashing = () => ({ id: 'crash', getState: () => { throw new Error('boom'); }, handle: () => [] }) as PlayMode;
     const report = sweep(littleSteps, { runs: 1, seed: 1, judge: crashing });
@@ -79,6 +98,9 @@ describe('the sweep (ft_1_57 rule 9)', () => {
       const rows = report.grades.filter((g) => g.mode === mode).sort((a, b) => a.grade - b.grade);
       expect(rows.map((g) => g.completed), mode).toEqual([1, 1, 1, 1, 1]);
       for (let i = 1; i < rows.length; i++) expect(rows[i]!.accuracy, `${mode} grade ${rows[i]!.grade}`).toBeGreaterThan(rows[i - 1]!.accuracy);
+      // and the player XP of a first pass rises with the grade too (ft_0_10): the better player earns more
+      for (let i = 1; i < rows.length; i++) expect(rows[i]!.xp, `${mode} grade ${rows[i]!.grade} XP`).toBeGreaterThan(rows[i - 1]!.xp);
+      expect(rows[0]!.xp).toBeGreaterThan(0);
     }
   }, 120_000);
 

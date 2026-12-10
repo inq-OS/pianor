@@ -37,6 +37,17 @@
       "after": "stop"
     },
     {
+      "id": "grade-2-wait",
+      "title": "A grade 2 player in Wait mode: the power user's auto-player model, slips and all",
+      "piece": "little-steps",
+      "mode": "wait",
+      "activity": "practice",
+      "player": { "style": "grade", "grade": 2 },
+      "speed": 1,
+      "seed": 3,
+      "after": "stop"
+    },
+    {
       "id": "tour",
       "title": "Every piece in turn in Wait mode, played cleanly, until stopped",
       "mode": "wait",

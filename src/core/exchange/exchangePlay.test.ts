@@ -3,7 +3,8 @@ import { sliceChart } from '../chart';
 import { compilePiece } from '../piece/compile';
 import { pairsForPlay } from '../phrases';
 import { answer, exchangeRulesSchema, startExchange } from './answer';
-import { exchangeAfter, turnCharts } from './exchangePlay';
+import { WaitMode } from '../judge';
+import { answerBarPlays, exchangeAfter, turnCharts } from './exchangePlay';
 import rulesJson from '../../../content/exchange/rules.json';
 
 const rules = exchangeRulesSchema.parse(rulesJson);
@@ -11,6 +12,31 @@ const meta = JSON.stringify({ id: 'au', title: 'T', level: 7, status: 'draft', h
 const chart = compilePiece({ abc: 'X:1\nT:T\nM:4/4\nL:1/4\nK:C\nC C C D | E2 D2 | C E D D | C4 |]', meta }).chart!;
 const pair = pairsForPlay(chart, 'au')[0]!;
 const world = { flags: [], items: [], met: { puuvaim: { firstDay: '2000-01-01', lastDay: '2000-01-05', taught: [], tugs: { won: 0, lost: 0, bestLevel: 0 as const } } }, teacherVisits: [] };
+
+/** The fixture with a left hand an octave under the right. */
+const twoHands = {
+  ...chart,
+  range: { ...chart.range, low: chart.range.low - 12 },
+  tracks: [...chart.tracks, ...chart.tracks.map((t) => ({ ...t, id: `${t.id}-lh`, hand: 'LH' as const }))],
+  notes: [...chart.notes, ...chart.notes.map((n) => ({ ...n, track: `${n.track}-lh`, midi: n.midi - 12, spelling: { ...n.spelling, octave: n.spelling.octave - 1 } }))].sort((a, b) => a.tick - b.tick),
+};
+const played = (c: typeof chart) => {
+  const play = new Set(c.tracks.filter((t) => t.role === 'play').map((t) => t.id));
+  return c.notes.filter((n) => play.has(n.track)).length;
+};
+
+describe('the answer in the hands the piece was learned in (program-concepts section 8, choice 11)', () => {
+  it('ft_1_21.AC26 a piece learned with one hand is answered with that hand alone; with both, or one-hand pieces, as written', () => {
+    const both = turnCharts(twoHands, pair);
+    const left = turnCharts(twoHands, pair, 'LH');
+    expect(played(left.answer)).toBe(played(both.answer) / 2);
+    expect(left.answer.tracks.filter((t) => t.role === 'play').map((t) => t.hand)).toEqual(['LH']);
+    // the staff still maps every answer note
+    expect(left.answerOnStaff).toHaveLength(left.answer.notes.length);
+    // a hand the piece does not have changes nothing
+    expect(played(turnCharts(chart, pair, 'LH').answer)).toBe(played(turnCharts(chart, pair).answer));
+  });
+});
 
 describe('a turn of the exchange on the staff (ft_1_21.AC26)', () => {
   it('ft_1_21.AC26 the staff holds the question and the answer; the answer\'s notes map onto it, the question\'s are the visitor\'s', () => {
@@ -22,6 +48,19 @@ describe('a turn of the exchange on the staff (ft_1_21.AC26)', () => {
     expect(turn.questionOnStaff.map((i) => turn.staff.notes[i]!.midi)).toEqual([60, 60, 60, 62, 64, 62]);
     expect(turn.question.notes).toHaveLength(6);
     expect(sliceChart(chart, 2, 3).notes).toHaveLength(5);
+  });
+});
+
+describe('the answer as practice (ft_1_21.AC29)', () => {
+  it('ft_1_21.AC29 an answer\'s bars go into the practice log as the piece\'s own bars, with its wrong keys', () => {
+    const turn = turnCharts(chart, pair);
+    const mode = new WaitMode(turn.answer);
+    const press = (midi: number, i: number) => [...mode.handle({ kind: 'on', midi, velocity: 80, timeMs: 1000 + i * 400, source: 'test' }), ...mode.handle({ kind: 'off', midi, velocity: 0, timeMs: 1100 + i * 400, source: 'test' })];
+    const events = [61, 60, 64, 62, 62, 60].flatMap(press);
+    const plays = answerBarPlays(events, turn, '2000-01-05T10:00:00.000Z');
+    expect(plays.map((p) => [p.pieceId, p.bar, p.notes, p.firstTry])).toEqual([['au', 2, 4, 3], ['au', 3, 1, 1]]);
+    expect(plays[0]!.section).toEqual({ first: 2, last: 3 });
+    expect(plays[0]!.misses).toHaveLength(1);
   });
 });
 

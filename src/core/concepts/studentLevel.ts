@@ -13,9 +13,11 @@ import { recordItemsOf, type Ladder } from './ladder.ts';
 
 export const LEVEL_RISE = {
   /** Answers on the level's items (everything it allows), counted from the newest day back. */
-  answers: 20,
-  /** The share of those on the level's new items. */
-  newShare: 1 / 3,
+  answers: 40,
+  /** Of those, the answers on the level's new items: seven (a third of twenty), so a bigger sample asks for no more new keys. */
+  newAnswers: 7,
+  /** The newest days the answers must span: one lucky day never raises a level, the bar is held on two. AX-3 provisional. */
+  days: 2,
   /** The share right at the first try (AX-1's calibration line). */
   firstTry: 0.9,
   /** Every such level also needs its new items answered on a second day, so it holds overnight. */
@@ -64,15 +66,17 @@ export function passesLevel(ladder: Ladder, record: PracticeRecord, level: numbe
   const added = new Set(addedItems(ladder, level));
   const allDays = new Set<string>();
   for (const item of allowed) for (const day of Object.keys(record.items[item]?.days ?? {})) allDays.add(day);
-  // the newest days back until they hold the level's twenty answers
+  // the newest days back until they hold the level's forty answers and seven of those on its new items; clean play of
+  // other keys on those days no longer dilutes the new items' share (core_22 rule 14)
+  const needNew = added.size > 0 ? LEVEL_RISE.newAnswers : 0;
   const window = new Set<string>();
   for (const day of [...allDays].sort().reverse()) {
     window.add(day);
-    if (count(record, allowed, window).asked >= LEVEL_RISE.answers) break;
+    if (window.size >= LEVEL_RISE.days && count(record, allowed, window).asked >= LEVEL_RISE.answers && (needNew === 0 || count(record, added, window).asked >= needNew)) break;
   }
   const all = count(record, allowed, window);
-  if (all.asked < LEVEL_RISE.answers || all.right < LEVEL_RISE.firstTry * all.asked) return false;
-  if (added.size > 0 && count(record, added, window).asked < LEVEL_RISE.newShare * all.asked) return false;
+  if (window.size < LEVEL_RISE.days || all.asked < LEVEL_RISE.answers || all.right < LEVEL_RISE.firstTry * all.asked) return false;
+  if (needNew > 0 && count(record, added, window).asked < needNew) return false;
   if (level % LEVEL_RISE.secondDayEvery === 0) {
     const onDays = count(record, added.size > 0 ? added : allowed, allDays).days;
     if (onDays.size < 2) return false;

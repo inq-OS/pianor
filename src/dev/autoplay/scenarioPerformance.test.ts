@@ -159,4 +159,31 @@ describe('the shipped messy-tempo scenario', () => {
     expect(timing.early).toBeGreaterThan(0);
     expect(timing.late).toBeGreaterThan(0);
   });
+
+  describe('a grade player (ft_1_57 rule 10): the auto-player\'s model in the demo', () => {
+    const graded = (grade: number, extra: Record<string, unknown> = {}) => scenario({ player: { style: 'grade', grade }, seed: 5, ...extra });
+
+    it('ft_1_57.AC13 grade 5 plays clean in Wait and Tempo mode, on time', () => {
+      expect(completed(judgeWait(graded(5))).result).toMatchObject({ accuracy: 1, mistakes: 0 });
+      const tempo = judgeTempo(graded(5, { mode: 'tempo' }));
+      expect(missed(tempo)).toEqual([]);
+      expect(completed(tempo).result).toMatchObject({ accuracy: 1, mistakes: 0 });
+    });
+
+    it('ft_1_57.AC13 grade 1 finishes in Wait mode with wrong keys, each judged wrong; the same seed gives the same run', () => {
+      const events = judgeWait(graded(1));
+      expect(completed(events)).toBeDefined();
+      expect(wrongs(events).length).toBeGreaterThan(0);
+      expect(scenarioPerformance(chart, graded(1)).events).toEqual(scenarioPerformance(chart, graded(1)).events);
+      expect(scenarioPerformance(chart, graded(1)).events).not.toEqual(scenarioPerformance(chart, graded(1, { seed: 6 })).events);
+    });
+
+    it('ft_1_57.AC13 puts the first key at startMs and scales Wait mode with speed', () => {
+      const slow = scenarioPerformance(chart, graded(3), { startMs: 1000 }).events;
+      const fast = scenarioPerformance(chart, graded(3, { speed: 2 }), { startMs: 1000 }).events;
+      expect(slow[0]!.atMs).toBe(1000);
+      expect(fast.at(-1)!.atMs - 1000).toBeCloseTo((slow.at(-1)!.atMs - 1000) / 2, 5);
+    });
+  });
 });
+
