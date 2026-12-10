@@ -59,7 +59,7 @@ test.describe('auto-play for a power user (ft_1_57)', () => {
     };
     const playing = () => page.evaluate(() => window.__game.registry.get('context').autoPlay.grade());
     const stop = async () => {
-      await press('Stop (any piano key stops too)');
+      await press('Stop (Esc or any piano key stops too)');
       await expect.poll(playing).toBeNull();
     };
     // grade 2, the dice, play: a drawn player of grade 2 with its seed
@@ -233,4 +233,19 @@ test.describe('auto-play for a power user (ft_1_57)', () => {
     await page.evaluate(() => window.__game.registry.get('context').autoPlay.setGrade(null));
     expectNoErrors(errors);
   });
+
+  test('ft_1_57.AC12 Esc while the auto-player plays stops it and the practice screen stays; the next Esc leaves', async ({ page }) => {
+    const errors = await openGame(page);
+    await becomePowerUser(page);
+    await openPiece(page, 'Little Steps');
+    await page.evaluate(() => window.__game.registry.get('context').autoPlay.setGrade(1));
+    await expect.poll(() => page.evaluate(() => window.__game.registry.get('context').autoPlay.grade() !== null)).toBe(true);
+    await page.keyboard.press('Escape');
+    await expect.poll(() => page.evaluate(() => window.__game.registry.get('context').autoPlay.grade())).toBeNull();
+    expect(await page.evaluate(() => window.__game.scene.getScenes(true).some((s) => s.scene.key === 'practice'))).toBe(true);
+    await page.keyboard.press('Escape');
+    await expect.poll(() => page.evaluate(() => window.__game.scene.getScenes(true).some((s) => s.scene.key === 'practice'))).toBe(false);
+    expectNoErrors(errors);
+  });
 });
+
