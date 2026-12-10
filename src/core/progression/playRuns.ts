@@ -96,6 +96,7 @@ export function summarize(run: BarRun): PlaySummary {
     onTime: bars.reduce((n, b) => n + barOnTime(b), 0),
     clean: bars.every((b) => b.firstTry === b.notes && b.misses.length === 0),
     restarts: run.restarts,
+    ...(bars.some((b) => b.auto) ? { auto: true as const } : {}),
   };
   if (bars.some((b) => b.hands === undefined)) return summary;
   const hands: NonNullable<PlaySummary['hands']> = {};

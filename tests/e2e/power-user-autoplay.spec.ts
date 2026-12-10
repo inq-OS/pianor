@@ -23,6 +23,15 @@ test.describe('auto-play for a power user (ft_1_57)', () => {
     if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/autoplay-playing.png` });
     // the pass is kept as one played by hand: a clean grade 5 pass earns the piece its three stars
     await expect.poll(() => page.evaluate(() => window.__game.registry.get('context').profiles.recordFor('little-steps')?.bestStars ?? 0), { timeout: 45_000 }).toBe(3);
+    // ...with the auto mark on every bar it played (rule 2), and its hand beside the stars on the score screen
+    const bars = await page.evaluate(() => (window.__game.registry.get('context').profiles.practiceFor('little-steps') as { auto?: true }[]).map((b) => b.auto ?? false));
+    expect(bars.length).toBeGreaterThan(0);
+    expect(bars.every(Boolean)).toBe(true);
+    await page.evaluate(() => window.__game.registry.get('context').autoPlay.setGrade(null));
+    await page.keyboard.press('Escape');
+    await waitForScene(page, 'results');
+    expect(await page.evaluate(() => (window.__game.scene.getScene('results') as unknown as { autoShown: boolean }).autoShown)).toBe(true);
+    if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/autoplay-results.png` });
     expectNoErrors(errors);
   });
 
