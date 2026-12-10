@@ -276,7 +276,7 @@ function placeBar(random: Random, repo: MakingRepository, allowed: Allowed, cell
     const lastBeat = b === beats.length - 1;
     const want = (placed: readonly number[]) => !lastBeat || endsOn([...notes, ...placed], prev);
     if (size === 1) {
-      const options = allowed.notes.filter((n) => (before === null || allowed.steps.has(Math.abs(n - before!))) && want([n]));
+      const options = allowed.notes.filter((n) => (before === null || allowed.steps.has(Math.abs(n - before))) && want([n]));
       if (options.length === 0) return null;
       const n = random.weighted(options.map((o) => [o, weightOf(1, [o], before)] as const));
       notes.push(n);
