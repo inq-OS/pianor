@@ -85,7 +85,7 @@ test.describe('practice analysis (core_10)', () => {
     // only the piece's title and the toolbar have words (no hint lines)
     const texts = await sceneTexts(page, 'analyze');
     expect(texts).toContain('Little Steps');
-    expect(texts.filter((x) => !['Little Steps', 'TUVI', 'Level 1'].includes(x) && !/XP$/.test(x))).toEqual([]);
+    expect(texts.filter((x) => !['Little Steps', 'TUVI', 'Rank 1'].includes(x) && !/XP$/.test(x))).toEqual([]);
     // the title starts right of the door in the top left corner, not under it
     const clear = await page.evaluate(() => {
       const scene = window.__game.scene.getScene('analyze') as unknown as { root: { list: { text?: string; x: number }[] }; toolbarButtons: { back: { rect: { x: number; width: number } } | null } };

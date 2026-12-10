@@ -25,7 +25,7 @@ async function levelOnCard(page: Page, title: string): Promise<void> {
     const menu = window.__game.scene.getScene('menu') as unknown as { px: { width: number }; pieceButtons: { options: { label: string }; rect: { x: number } }[] };
     return menu.pieceButtons.find((b) => b.options.label === name)!.rect.x < menu.px.width / 2;
   }, title);
-  if (!left) expect(await sceneTexts(page, 'menu')).toEqual(expect.arrayContaining(['Level 2']));
+  if (!left) expect(await sceneTexts(page, 'menu')).toEqual(expect.arrayContaining(['Rank 2']));
   else expect((await progress(page)).pieceXp).toBeGreaterThan(0);
 }
 
@@ -35,7 +35,7 @@ test.describe('earning XP and levels', () => {
     expect(await progress(page)).toMatchObject({ xp: 0, level: 1, name: 'TUVI' });
     await finish(page, 'Little Steps', LITTLE_STEPS);
     const texts = await sceneTexts(page, 'results');
-    expect(texts).toEqual(expect.arrayContaining(['+70 XP', 'Level 2   20 / 100 XP']));
+    expect(texts).toEqual(expect.arrayContaining(['+70 XP', 'Rank 2   20 / 100 XP']));
     expect(texts).not.toContain('First time bonus'); // no breakdown of the XP
     expect(await progress(page)).toMatchObject({ xp: 0, level: 1, attempts: 1, pieceXp: 70 });
     expectNoErrors(errors);
@@ -59,7 +59,7 @@ test.describe('earning XP and levels', () => {
       type Small = Map<string, { rect: Rect }>;
       const menu = window.__game.scene.getScene('menu') as unknown as { root: { list: (Rect & { text?: string })[] }; infoButtons: Small; statsButtons: Small; partsButtons: Small; hideButtons: Small; pinButtons: Small; bookmarkButtons: Small };
       const small = [menu.infoButtons, menu.statsButtons, menu.partsButtons, menu.hideButtons, menu.pinButtons, menu.bookmarkButtons].flatMap((m) => [...m.values()].map((b) => b.rect));
-      const levels = menu.root.list.filter((o) => o.text === 'Level 2');
+      const levels = menu.root.list.filter((o) => o.text === 'Rank 2');
       if (small.length === 0) return -1;
       return levels.flatMap((l) => small.filter((r) => l.x < r.x + r.width && r.x < l.x + l.width && l.y < r.y + r.height && r.y < l.y + l.height)).length;
     });
@@ -109,7 +109,7 @@ test.describe('saves', () => {
     // the name is on the shield and the level in the shield's card (ft_1_20.AC13)
     expect(await page.evaluate(() => window.__game.registry.get('context').profiles.profile.name as string)).toBe('VINT');
     await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Your card'));
-    await expect.poll(() => sceneTexts(page, 'profile')).toContain('Level 1');
+    await expect.poll(() => sceneTexts(page, 'profile')).toContain('Rank 1');
     expectNoErrors(errors);
   });
 
