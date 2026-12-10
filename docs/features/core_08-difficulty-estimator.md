@@ -84,3 +84,6 @@ What the published work measures, for the calibration of slice B; the features o
 - TODO(R3): use the measured hardest bars where rule 14 says (the section loop, the part cards, the phrase a character offers first).
 - TODO: the XP factor's range for slice C. Decided: the measured number never changes the reward, since it would pay a student more for playing worse (AX-1, AX-2.2; rule 14).
 - TODO(R3): check the hardest-movement rule of `tools/analysis/train.ts` against CIPI once it can be read.
+- TODO(R2): the fit's acceptance (rule 18) says yes to a book the fitted weights order worse than today's (Czerny, 0.80 against 0.82): add no lower than today's weights on the held-out book, as program-difficulty 4.4 now has it.
+- TODO(R2): the anchors built (rule 17) pin little: three of the nine are one tune, tempo adds most in eight of them, and none stands at a tenth point of d157. With the item above on more anchors: the spread of 5.4, hard in different ways.
+- TODO(R2): the corpus of slice 2.2 goes to `content/corpus/` (planned, program-difficulty 4.9), read by `--books`, and the twenty pieces of slice 2.1 move there: the linter, the template miner's own-pieces share and the auto-player's sweep read every folder of `content/pieces`.
