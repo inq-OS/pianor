@@ -121,6 +121,22 @@ describe('the auto-player at the keyboard (ft_1_57)', () => {
     expect(heard).toEqual(['on60', 'off60', 'on62', 'off62']);
   });
 
+  it('ft_1_57.AC7 the dice plays a player drawn inside the grade, the same seed the same player; tuning changes only what it names', () => {
+    const { timers } = fakeTimers();
+    const auto = new AutoPlay({ now: timers.now, timers, seed: 1 });
+    auto.roll(2, 77);
+    const drawn = auto.grade()!;
+    expect(drawn.grade).toBe(2);
+    expect(drawn.seed).toBe(77);
+    auto.roll(2, 77);
+    expect(auto.grade()).toEqual(drawn);
+    auto.tune({ rightShare: 0.6 });
+    expect(auto.grade()).toEqual({ ...drawn, rightShare: 0.6 });
+    // choosing the grade itself leaves the drawn player for the preset
+    auto.setGrade(2);
+    expect(auto.grade()!.seed).toBeUndefined();
+  });
+
   it('plays nothing while off, and a repeated note with no id once its move is over', () => {
     const { timers, run } = fakeTimers();
     const auto = new AutoPlay({ now: timers.now, timers, seed: 1 });

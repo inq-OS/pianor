@@ -152,6 +152,9 @@ export interface PlaySessionOptions {
   answers?: (answers: ItemAnswer[]) => void;
 }
 
+/** Runs made so far, for each run's own mark on its steps. */
+let runCount = 0;
+
 /** Things that stand at the sheet's corner over a strip of lines go over the staff's window (`StaffStrip`). */
 const OVER_STRIP_DEPTH = 21;
 
@@ -173,6 +176,11 @@ export class PlaySession {
   /** Tempo mode: the clock of the piece; null in Wait mode. */
   readonly transport: Transport | null;
   private controllerNow!: PracticeController;
+  /**
+   * This run's own mark on the steps it tells (ft_1_57): a looped section's next lap is a new run, so its first step is new to
+   * the auto-player even when the section has one step.
+   */
+  private readonly runMark = ++runCount;
   /** The step ticks of the chart, for the written time between steps the auto-player waits (ft_1_57). */
   private stepTicks: { chart: Chart; ticks: number[] } | null = null;
   private hints: Hints;
@@ -392,11 +400,11 @@ export class PlaySession {
     if (at !== null && at !== undefined) {
       // Tempo mode, the clock running: the step is due at its time on the clock (ft_1_57 rule 6)
       const before = state.stepIndex === 0 ? null : this.transport!.timeOfTick(tickOf(state.stepIndex - 1));
-      this.options.awaitedKeys?.({ keys, id: `clock:${state.stepIndex}`, dueAtMs: at, ...(before === null ? {} : { gapMs: at - before }) });
+      this.options.awaitedKeys?.({ keys, id: `${this.runMark}:clock:${state.stepIndex}`, dueAtMs: at, ...(before === null ? {} : { gapMs: at - before }) });
       return;
     }
     const gapMs = state.stepIndex === 0 ? undefined : tickToMs(this.chart.tempoMap, tickOf(state.stepIndex), this.chart.ppq) - tickToMs(this.chart.tempoMap, tickOf(state.stepIndex - 1), this.chart.ppq);
-    this.options.awaitedKeys?.({ keys, id: state.stepIndex, ...(gapMs === undefined ? {} : { gapMs }) });
+    this.options.awaitedKeys?.({ keys, id: `${this.runMark}:${state.stepIndex}`, ...(gapMs === undefined ? {} : { gapMs }) });
   }
 
   /**

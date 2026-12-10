@@ -39,7 +39,11 @@ test.describe('auto-play for a power user (ft_1_57)', () => {
     const errors = await openGame(page);
     await openPiece(page, 'Little Steps');
     expect(await buttonLabelled(page, 'Let the game play')).toBe(-1);
-    await page.evaluate(() => window.__game.registry.get('context').autoPlay.setGrade(3));
+    await page.evaluate(() => {
+      const autoPlay = window.__game.registry.get('context').autoPlay;
+      autoPlay.setGrade(3);
+      autoPlay.roll(2, 7);
+    });
     expect(await page.evaluate(() => window.__game.registry.get('context').autoPlay.grade())).toBeNull();
     expectNoErrors(errors);
   });

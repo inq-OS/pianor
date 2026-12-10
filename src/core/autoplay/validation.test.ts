@@ -3,7 +3,8 @@
 import { describe, expect, it } from 'vitest';
 import { compilePiece } from '../piece/compile';
 import { WaitMode, type JudgeEvent, type NoteEvent, type NoteJudged } from '../judge';
-import { ABILITY_GRADES, abilityGrade } from './grades';
+import { ABILITY_GRADES, abilityGrade, rollPlayer } from './grades';
+import { cleanShare } from './player';
 import { playPiece } from './run';
 import { wrongKey } from './wrongKey';
 
@@ -60,6 +61,21 @@ describe('the player model holds its invariants (ft_1_57.AC9)', () => {
     expect(failed).toEqual([]);
   });
 
+  it('ft_1_57.AC9 players the dice draws in every grade finish every bundled piece in Wait mode, each stray key judged wrong', () => {
+    const failed: string[] = [];
+    for (const grade of ABILITY_GRADES) {
+      for (const seed of [101, 202, 303]) {
+        const player = rollPlayer(grade.grade, seed);
+        for (const { id, chart } of pieces) {
+          const run = playPiece(chart, player, { seed, mode: 'wait' });
+          const wrong = judged(run.events).filter((j) => j.verdict === 'wrong').length;
+          if (!run.completed || run.heldAtEnd.length > 0 || wrong !== run.strays) failed.push(`${id}, grade ${grade.grade} seed ${seed}: completed ${run.completed}, ${run.strays} strays, ${wrong} wrong`);
+        }
+      }
+    }
+    expect(failed).toEqual([]);
+  });
+
   it('ft_1_57.AC9 the same seed gives the same run, key for key', () => {
     const { chart } = pieces[0]!;
     for (const mode of ['wait', 'tempo'] as const) expect(playPiece(chart, abilityGrade(2), { seed: 5, mode })).toEqual(playPiece(chart, abilityGrade(2), { seed: 5, mode }));
@@ -79,7 +95,7 @@ describe('the player model holds its invariants (ft_1_57.AC9)', () => {
           clean += [...byStep.values()].filter(Boolean).length;
         }
       }
-      expect(Math.abs(clean / steps - grade.rightShare)).toBeLessThan(0.05);
+      expect(Math.abs(clean / steps - cleanShare(grade))).toBeLessThan(0.05);
     }
   });
 });

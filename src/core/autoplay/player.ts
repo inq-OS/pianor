@@ -1,5 +1,5 @@
 import type { AbilityGrade } from './grades';
-import { EZ220_RANGE, wrongKey, type KeyRange, type WrongKeyKind } from './wrongKey';
+import { EZ220_RANGE, MISTAKE_KINDS, mistakeKey, wrongKey, type KeyRange, type MistakeKind } from './wrongKey';
 
 /** One key the auto-player presses or lets go, `atMs` after the move was planned. */
 export interface AutoKey {
@@ -48,6 +48,11 @@ export function atSpeed(grade: AbilityGrade, slotMs: number): { rightShare: numb
   return { rightShare: over === 1 ? grade.rightShare : 1 - wrong, spreadMs: grade.spreadMs * over };
 }
 
+/** The share of steps a player plays with no wrong key at all at their own pace: right first time and no slip. */
+export function cleanShare(player: AbilityGrade): number {
+  return player.rightShare * (1 - player.slipShare);
+}
+
 /** Where a screen gives no written time (a trainer's next question), the player takes this long. */
 export const DEFAULT_GAP_MS = 600;
 /** Nobody presses sooner than this after the step appears (ms). */
@@ -58,14 +63,18 @@ const RECOVER_MS = 250;
 /** A right key is held this share of the time to the next step, at least this long (ms). */
 const HOLD_SHARE = 0.8;
 const MIN_HOLD_MS = 60;
+/** A slipped key goes down this long before the right one (ms). */
+const SLIP_GAP_MS = 8;
+/** A key let go early is held this share of its time. */
+const EARLY_SHARE = 1 / 3;
 
-const pickKind = (mix: AbilityGrade['mistakeMix'], r: number): WrongKeyKind[] => {
-  const kinds = (Object.keys(mix) as WrongKeyKind[]).filter((k) => mix[k] > 0);
-  const total = kinds.reduce((s, k) => s + mix[k], 0);
+const pickKind = (mix: AbilityGrade['mistakeMix'], r: number): MistakeKind[] => {
+  const kinds = MISTAKE_KINDS.filter((k) => mix[k] > 0);
+  const total = kinds.reduce((sum, k) => sum + mix[k], 0);
   let x = r * total;
-  const first = kinds.find((k) => (x -= mix[k]) < 0) ?? kinds[0]!;
+  const first = kinds.find((k) => (x -= mix[k]) < 0) ?? kinds[0] ?? 'neighbour-key';
   // the chosen kind first, then the others, for a note with no key of that kind near it
-  return [first, ...(['neighbour-key', 'wrong-octave', 'wrong-letter'] as WrongKeyKind[]).filter((k) => k !== first)];
+  return [first, ...MISTAKE_KINDS.filter((k) => k !== first)];
 };
 
 /**
@@ -95,7 +104,7 @@ export function planMove(step: AwaitedStep, grade: AbilityGrade, random: () => n
     const count = random() < grade.secondWrongShare ? 2 : 1;
     const kinds = pickKind(grade.mistakeMix, random());
     for (let k = 0; k < count; k++) {
-      const midi = kinds.map((kind) => wrongKey(kind, step.keys, k, range)).find((m) => m !== null);
+      const midi = kinds.map((kind) => mistakeKey(kind, step.keys, k, range)).find((m) => m !== null);
       if (midi === undefined || midi === null) break;
       press(midi, at, WRONG_HOLD_MS);
       at += WRONG_HOLD_MS + RECOVER_MS;
@@ -103,8 +112,17 @@ export function planMove(step: AwaitedStep, grade: AbilityGrade, random: () => n
     }
   }
 
+  // a finger slips onto the next key too: pressed just before the right one, as one hand lands
+  if (random() < grade.slipShare) {
+    const slip = wrongKey('neighbour-key', step.keys, Math.floor(random() * 4), range);
+    if (slip !== null) {
+      press(slip, at, Math.min(WRONG_HOLD_MS, slot * HOLD_SHARE));
+      at += SLIP_GAP_MS;
+      wrongKeys++;
+    }
+  }
   const hold = Math.max(MIN_HOLD_MS, slot * HOLD_SHARE);
-  [...step.keys].sort((a, b) => a - b).forEach((midi, k) => press(midi, at + k * grade.chordSpreadMs, hold));
+  [...step.keys].sort((a, b) => a - b).forEach((midi, k) => press(midi, at + k * grade.chordSpreadMs, random() < grade.earlyReleaseShare ? Math.max(MIN_HOLD_MS, hold * EARLY_SHARE) : hold));
   keys.sort((a, b) => a.atMs - b.atMs || (a.kind === b.kind ? 0 : a.kind === 'off' ? -1 : 1));
   return { keys, wrongKeys, hesitatedMs };
 }

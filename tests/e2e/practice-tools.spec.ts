@@ -847,4 +847,57 @@ test.describe('start from a tapped bar', () => {
     expect(await marks()).toEqual([]);
     expectNoErrors(errors);
   });
+
+  // ft_1_57: the power user's auto-player plays a looped A to B section lap after lap, in Wait and Tempo mode
+  const autoPlayer = async (page: Page, grade: number, mode: 'wait' | 'tempo') => page.evaluate(async ({ grade, mode }) => {
+    const ctx = window.__game.registry.get('context');
+    const id = ctx.profiles.profile.id as string;
+    await ctx.profileLocks.setPassword(id, '', 'kodu', 'kodu');
+    await ctx.powerUsers.setMarked(id, true);
+    await ctx.powerUsers.refresh(id);
+    await ctx.profiles.updatePlaySettings({ mode });
+    const keys: number[] = [];
+    (window as unknown as { __autoKeys: number[] }).__autoKeys = keys;
+    ctx.keyboard.onNote((e: { kind: string; midi: number; source: string }) => { if (e.kind === 'on' && e.source === 'autoplay') keys.push(e.midi); });
+    ctx.autoPlay.setGrade(grade);
+  }, { grade, mode });
+  const lap = (page: Page) => page.evaluate(() => (window.__game.scene.getScene('practice').startData.lap ?? 0) as number);
+
+  for (const mode of ['wait', 'tempo'] as const) {
+    test(`ft_1_57.AC10 the auto-player plays an A to B section lap after lap in ${mode} mode, and a one-step section too`, async ({ page }) => {
+      test.slow();
+      const errors = await openGame(page);
+      await openPiece(page, 'Little Steps');
+      await press(page, 'Section');
+      await tapBar(page, 1);
+      await tapBar(page, 2);
+      await expect.poll(() => chartId(page)).toBe('little-steps#bars-2-3');
+      await autoPlayer(page, 5, mode);
+      await expect.poll(() => lap(page), { timeout: 60_000 }).toBeGreaterThanOrEqual(2);
+      // the lap's pass was clean: the grade 5 player missed nothing and pressed no wrong key
+      // two whole laps of the section's six notes, key for key, with no stray key (in Tempo mode a start key may come first)
+      const autoKeys = () => page.evaluate(() => (window as unknown as { __autoKeys: number[] }).__autoKeys);
+      // every key pressed so far is the section's next note, lap after lap: nothing extra, nothing missing
+      const section = [67, 65, 65, 64, 62, 60];
+      const pressed = await autoKeys();
+      const keys = mode === 'tempo' && pressed[0] === 67 && pressed[1] === 67 ? pressed.slice(1) : pressed;
+      expect(keys.length).toBeGreaterThanOrEqual(12);
+      expect(keys).toEqual(keys.map((_, i) => section[i % section.length]));
+      // the last bar alone, one step: each lap is a new step to play
+      await press(page, 'Whole piece');
+      await expect.poll(() => chartId(page)).toBe('little-steps');
+      await press(page, 'Section');
+      await tapBar(page, 3);
+      await tapBar(page, 3);
+      await expect.poll(() => chartId(page)).toBe('little-steps#bars-4-4');
+      const from = await lap(page);
+      await page.evaluate(() => { (window as unknown as { __autoKeys: number[] }).__autoKeys.length = 0; });
+      await expect.poll(() => lap(page), { timeout: 60_000 }).toBeGreaterThanOrEqual(from + 2);
+      // only the bar's one note, once a lap (a start key may come first in Tempo mode)
+      const last = await autoKeys();
+      expect(last.length).toBeGreaterThanOrEqual(2);
+      expect(last.every((midi) => midi === 60)).toBe(true);
+      expectNoErrors(errors);
+    });
+  }
 });
