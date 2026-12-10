@@ -16,11 +16,11 @@ const dayString = z.string().regex(/^\d{4}-\d{2}-\d{2}$/u);
 const pieceId = z.string().min(1).max(120);
 
 /** A piece the game offers the teacher (the same list as the teacher's Add on the laptop). */
-export const pieceChoiceSchema = z.strictObject({ id: pieceId, title: z.string().min(1).max(80) });
+export const pieceChoiceSchema = z.strictObject({ id: pieceId, title: z.string().min(1).max(80), /** The piece's bars, so the phone can mark the bars of a helper (ft_1_55). */ bars: z.exactOptional(z.int().min(1).max(999)) });
 export type PieceChoice = z.infer<typeof pieceChoiceSchema>;
 
 /** Why the game did not apply an ask: it lacks the piece, or the curriculum could not be read or saved. */
-export const ASK_REFUSALS = ['no-piece', 'failed'] as const;
+export const ASK_REFUSALS = ['no-piece', 'failed', 'full'] as const;
 export type AskRefusal = (typeof ASK_REFUSALS)[number];
 
 export const lessonAskSchema = z.strictObject({
@@ -29,14 +29,21 @@ export const lessonAskSchema = z.strictObject({
   player: z.string().min(1).max(64),
   piece: pieceId,
   /** `set`: on the curriculum with this deadline and priority (added, or changed if already there); `remove`: off it. */
-  kind: z.enum(['set', 'remove']),
+  kind: z.enum(['set', 'remove', 'helper']),
+  /** A helper ask (ft_1_55): the bars (from 1), the hand, the clean plays and the days to do it. */
+  from: z.exactOptional(z.int().min(1).max(999)),
+  to: z.exactOptional(z.int().min(1).max(999)),
+  hand: z.exactOptional(z.enum(['left', 'right'])),
+  plays: z.exactOptional(z.int().min(1).max(10)),
+  days: z.exactOptional(z.int().min(1).max(14)),
   deadline: z.exactOptional(dayString),
   priority: z.exactOptional(z.int().min(1).max(10)),
   /** When the phone sent it, in milliseconds since 1970 (a number, as the week's `written`). */
   sent: z.int().min(0),
   /** Set by the game when it could not apply the ask; the phone shows it until the teacher drops it. */
   refused: z.exactOptional(z.enum(ASK_REFUSALS)),
-}).refine((a) => a.kind === 'remove' || (a.deadline !== undefined && a.priority !== undefined), 'a set ask names its deadline and priority');
+}).refine((a) => a.kind !== 'set' || (a.deadline !== undefined && a.priority !== undefined), 'a set ask names its deadline and priority')
+  .refine((a) => a.kind !== 'helper' || (a.from !== undefined && a.to !== undefined && a.plays !== undefined && a.days !== undefined && a.from <= a.to), 'a helper ask names its bars, plays and days');
 export type LessonAsk = z.infer<typeof lessonAskSchema>;
 
 export const pieceChoicesSchema = z.array(pieceChoiceSchema).max(MAX_PIECE_CHOICES);
@@ -55,8 +62,11 @@ export function askLesson(book: ErrandBook, ask: LessonAsk): Step {
   const parsed = lessonAskSchema.safeParse(ask);
   if (!parsed.success) return { ok: false, why: 'bad-value' };
   if (!book.players.some((p) => p.id === ask.player)) return { ok: false, why: 'no-player' };
-  if (ask.kind === 'set' && !(book.pieces ?? []).some((p) => p.id === ask.piece)) return { ok: false, why: 'bad-value' };
-  const others = (book.asks ?? []).filter((a) => !(a.player === ask.player && a.piece === ask.piece));
+  const offered = (book.pieces ?? []).find((p) => p.id === ask.piece);
+  if (ask.kind !== 'remove' && !offered) return { ok: false, why: 'bad-value' };
+  if (ask.kind === 'helper' && offered?.bars !== undefined && ask.to! > offered.bars) return { ok: false, why: 'bad-value' };
+  // a helper ask and a lesson ask for the same piece are separate asks
+  const others = (book.asks ?? []).filter((a) => !(a.player === ask.player && a.piece === ask.piece && (a.kind === 'helper') === (ask.kind === 'helper')));
   if (others.length >= MAX_ASKS) return { ok: false, why: 'full' };
   return { ok: true, book: { ...book, asks: [...others, parsed.data] } };
 }
@@ -76,6 +86,8 @@ interface PiecesOf { readonly pieces: readonly { readonly piece: string; readonl
 
 /** The curriculum with the ask applied: a set ask keeps what the teacher set under More on the laptop. */
 export function applyAsk<C extends PiecesOf>(curriculum: C, ask: LessonAsk): C {
+  // a helper ask is the game's own to send (`sendHelper`), not a change of the pieces
+  if (ask.kind === 'helper') return curriculum;
   if (ask.kind === 'remove') return { ...curriculum, pieces: curriculum.pieces.filter((p) => p.piece !== ask.piece) };
   const deadline = ask.deadline!, priority = ask.priority!;
   const at = curriculum.pieces.findIndex((p) => p.piece === ask.piece);
@@ -103,7 +115,7 @@ export function withPieceChoices<T extends Pick<ErrandBook, 'pieces'>>(book: T, 
   const clean = choices.slice(0, MAX_PIECE_CHOICES).flatMap((c) => {
     const id = c.id.slice(0, 120);
     if (!id) return [];
-    return [{ id, title: c.title.trim().slice(0, 80) || id.slice(0, 80) }];
+    return [{ id, title: c.title.trim().slice(0, 80) || id.slice(0, 80), ...(c.bars === undefined ? {} : { bars: c.bars }) }];
   });
   if (JSON.stringify(clean) === JSON.stringify(book.pieces ?? [])) return book;
   return { ...book, pieces: clean };
@@ -129,7 +141,7 @@ export interface CurriculumRow {
  */
 export function curriculumRows(book: Pick<ErrandBook, 'weeks' | 'asks' | 'pieces'>, player: string): CurriculumRow[] {
   const week = book.weeks?.find((w) => w.player === player);
-  const asks = waitingAsks(book).filter((a) => a.player === player);
+  const asks = waitingAsks(book).filter((a) => a.player === player && a.kind !== 'helper');
   const rows: CurriculumRow[] = (week?.pieces ?? []).map((p) => {
     const ask = p.piece === undefined ? undefined : asks.find((a) => a.piece === p.piece);
     const base: CurriculumRow = {
