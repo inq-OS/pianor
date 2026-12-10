@@ -84,7 +84,7 @@ type PairState = 'heard' | 'mine';
 type BookPair = { pair: string; state: PairState; heardOn: DayString; mineOn?: DayString };
 
 // ft_1_21: the exchange
-type ExchangeRules = { schemaVersion: 1; tokensToWin: number; wrongToLose: number; weekShare: number; minPairs: number };   // content/exchange/rules.json, planned
+type ExchangeRules = { schemaVersion: 1; tokensToWin: number; wrongToLose: number; weekShare: number; minPairs: number };   // content/exchange/rules.json
 type Token = 'whole' | 'cracked';
 type ExchangeTurn = { pair: string; wrong: number; firstTry: number; notes: number; token: 'student' | 'visitor'; cracked: boolean };
 type ExchangeState = { visitor: string; seed: string; questions: readonly string[]; turns: readonly ExchangeTurn[]; student: number; visitorTokens: number; done?: 'won' | 'lost' | 'left' };
@@ -93,7 +93,7 @@ type ExchangeRecord = { at: string; visitor: string; outcome: 'won' | 'lost'; tu
 
 Save documents (core_11): no version step in stage 1. The `world` document gains an optional record of the days each pair was heard and answered clean (beside `MetRecord.taughtOn`); the profile gains optional `exchanges` beside the tug records (d069.3). A pair of a piece the student has learned (ft_1_32's `learning` record) is mine from the day it was learned, so a save of today starts with its learned pieces in the book and needs no migration.
 
-Content: `content/exchange/rules.json`, planned (the numbers of section 8). Stage 2 adds one file per concept, stage 3 one file per visitor family; each is checked when loaded, and a contract test in CI rejects a file that breaks the package rules.
+Content: `content/exchange/rules.json` (the numbers of section 8). Stage 2 adds one file per concept, stage 3 one file per visitor family; each is checked when loaded, and a contract test in CI rejects a file that breaks the package rules.
 
 **A concept package** (ft_Y_28 onward) is one data file, one finding rule and at most one change rule; it may not touch the judge, the staff, the exchange or a scene. Its **N half** (so the piece can be learned): what the staff must draw and the judge must judge, the finding rule with bars where it must and must not fire, tester runs. Its **C half** (the character): the change rule with every refusal case, its levels and forms, the family that carries it, what it does as an ally, the lesson and trainer it leans on, a sample board per level, a check that each level yields enough playable pairs, and an end-to-end test that reaches it from the menu, loses once, learns an answer and wins. <!-- docs:ignore: reserved ids -->
 
@@ -137,7 +137,7 @@ The simulated players, as fixed tests: the perfect player always wins three to n
 Each is `AX-3 provisional` until the maintainer or the home trial says otherwise.
 
 1. **The word.** "Exchange" in the repo; the characters call it whatever their line says, through string keys. TODO(R2): the maintainer's word.
-2. **The numbers** (`content/exchange/rules.json`, planned): `tokensToWin` 3, `wrongToLose` 2, `weekShare` 0.5, `minPairs` 5 (an exchange is at most five turns and asks no pair twice, so a visitor is held back below five usable pairs). TODO(R2): tune at the home trial.
+2. **The numbers** (`content/exchange/rules.json`): `tokensToWin` 3, `wrongToLose` 2, `weekShare` 0.5, `minPairs` 5 (an exchange is at most five turns and asks no pair twice, so a visitor is held back below five usable pairs). TODO(R2): tune at the home trial.
 3. **The week's piece** is the assigned piece with the nearest due day (core_16), else the piece learned or practised most recently. TODO(R2): settle with the home trial.
 4. **The stage 1 visitor** is whichever character stands in a scene open to the student: the fisherman once the docks are open, until then the wanderer the teacher can send (ft_1_37). TODO(R2): the maintainer's pick at gate 0.
 5. **First concepts:** register, note values, steps and skips, all read straight off the staff. TODO(R2): the maintainer's word before stage 2.
