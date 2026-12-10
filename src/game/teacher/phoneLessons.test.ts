@@ -48,7 +48,7 @@ describe('the game applies the teacher\'s asks from the phone (ft_Y_18 step 9)',
     expect(g.book().asks).toEqual([]);
     expect(g.book().weeks?.find((w) => w.player === 'ott')?.pieces.map((p) => [p.piece, p.priority])).toEqual([['waltz', 3]]);
     // the pieces a teacher can give are offered to the phone
-    expect(g.book().pieces).toEqual([{ id: 'polka', title: 'Polka' }, { id: 'waltz', title: 'Waltz' }]);
+    expect(g.book().pieces).toEqual([{ id: 'polka', title: 'Polka', bars: 2 }, { id: 'waltz', title: 'Waltz', bars: 2 }]);
     expect(errandBookSchema.safeParse(g.book()).success).toBe(true);
   });
 
@@ -65,5 +65,18 @@ describe('the game applies the teacher\'s asks from the phone (ft_Y_18 step 9)',
     const unsaved = game({ mia: { base: 85, calendar: [], pieces: [] } }, { ...emptyBook(), players, asks: [ask({})] }, false);
     expect(await settlePhoneAsks(unsaved.deps, unsaved.book())).toEqual([]);
     expect(unsaved.book().asks?.map((a) => a.refused)).toEqual(['failed']);
+  });
+
+  it('ft_1_55.AC13 a helper ask from the phone is sent as a helper note for the player, and a full house refuses it', async () => {
+    const helper = (id: string, over: Partial<LessonAsk> = {}): LessonAsk => ({ id, player: 'mia', piece: 'polka', kind: 'helper', from: 1, to: 2, plays: 3, days: 7, sent: 1, ...over });
+    const g = game({ mia: { base: 85, calendar: [], pieces: [] } }, { ...emptyBook(), players, asks: [helper('a-000000000001', { hand: 'right' })] });
+    expect(await settlePhoneAsks(g.deps, g.book())).toEqual(['mia']);
+    expect(g.book().asks).toEqual([]);
+    expect(g.curricula.mia!.plans?.[0]?.own?.nodes[0]).toMatchObject({ kind: 'helper', ref: 'polka', bars: [1, 2], hand: 'right', plays: 3 });
+    expect(g.curricula.mia!.pieces).toEqual([]);
+    // two are open now: a third is refused with the reason, and nothing more is written
+    const two = game({ mia: g.curricula.mia! }, { ...emptyBook(), players, asks: [helper('a-000000000002', { piece: 'waltz' }), helper('a-000000000003')] });
+    await settlePhoneAsks(two.deps, two.book());
+    expect(two.book().asks?.map((a) => a.refused)).toEqual(['full']);
   });
 });
