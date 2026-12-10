@@ -21,6 +21,7 @@ import { currentLook } from './game/ui/pixel/sky/skyLooks';
 import { createPowerUsers } from './io/admin/powerUsers';
 import { createCastDefaults } from './io/admin/castDefaults';
 import { createPowerUserLock } from './io/admin/powerUserLock';
+import { stopOnEscape } from './io/autoplay/escapeStops';
 import { setSceneryStill } from './game/motion';
 import { MenuScene } from './game/MenuScene';
 import { PracticeScene } from './game/PracticeScene';
@@ -198,6 +199,8 @@ async function startGame(): Promise<void> {
     tune: (changes: Parameters<typeof inputs.autoPlay.tune>[0]) => inputs.autoPlay.tune(changes),
   };
   profiles.onActivePlayer(() => inputs.autoPlay.setGrade(null));
+  // Esc stops it, ahead of the screen's own Back (ft_1_57 rule 5)
+  stopOnEscape(window, inputs.autoPlay);
   // and stops as soon as the active player is no power user any more (a mark or a password taken away)
   profileLocks.onChange((id) => void powerUsers.refresh(id).then(() => {
     if (!powerUsers.fullAccess(profiles.profile.id)) inputs.autoPlay.setGrade(null);

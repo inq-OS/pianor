@@ -1114,7 +1114,7 @@ export const stringsEt: Record<StringKey, string> = {
   'autoplay.dice': 'Veereta selle astme mängija',
   'autoplay.seed': '#{seed}: tagasi loositud mängija juurde',
   'autoplay.reset': 'Tagasi astme numbrite juurde',
-  'autoplay.stopHint': 'Peata (iga klahv peatab ka)',
+  'autoplay.stopHint': 'Peata (Esc või iga klahv peatab ka)',
   'autoplay.stepTip': '{name}: {sign}{step}',
   'autoplay.playLabel': '▶',
   'autoplay.resetLabel': '↻',
