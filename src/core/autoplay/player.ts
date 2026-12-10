@@ -55,6 +55,13 @@ export function cleanShare(player: AbilityGrade): number {
 
 /** Where a screen gives no written time (a trainer's next question), the player takes this long. */
 export const DEFAULT_GAP_MS = 600;
+
+/**
+ * A step still awaited this long after the move's last key went down: the move did not land (a chord tone let go too early,
+ * a chord tone misread as another), and the player tries the step again, as a person would. Without it a chord could wait
+ * for ever (found by the trainer sweep).
+ */
+export const RETRY_AFTER_MS = 800;
 /** Nobody presses sooner than this after the step appears (ms). */
 export const MIN_REACTION_MS = 80;
 /** A wrong key is let go after this long, and the next key comes this long after it (ms). */

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import littleSteps from '../../../tests/fixtures/charts/little-steps.v2.json';
-import { rollPlayer } from '../../core/autoplay';
+import { RETRY_AFTER_MS, rollPlayer } from '../../core/autoplay';
 import { chartSchema } from '../../core/chart';
 import { WaitMode } from '../../core/judge';
 import type { JudgeEvent, NoteEvent } from '../../core/judge/types';
@@ -118,6 +118,8 @@ describe('the auto-player at the keyboard (ft_1_57)', () => {
     auto.setAwaited({ keys: [60], id: 0, gapMs: 500 });
     run(500);
     auto.setAwaited({ keys: [62], id: 1, gapMs: 500 });
+    run(1000);
+    auto.setAwaited(null);
     run(5000);
     expect(heard).toEqual(['on60', 'off60', 'on62', 'off62']);
   });
@@ -151,6 +153,29 @@ describe('the auto-player at the keyboard (ft_1_57)', () => {
     // a number past the model's limits is held inside them
     auto.play({ ...player, rightShare: 7, spreadMs: -5 });
     expect([auto.grade()!.rightShare, auto.grade()!.spreadMs]).toEqual([1, 0]);
+  });
+
+  it('ft_1_57.AC9 tries a step again when its move did not land and the same step is still awaited', () => {
+    const { timers, run } = fakeTimers();
+    const auto = new AutoPlay({ now: timers.now, timers, seed: 1 });
+    const on: number[] = [];
+    auto.onNote((e) => e.kind === 'on' && on.push(e.midi));
+    auto.setGrade(5);
+    // the game never moves on (a chord let go too early does that): the player presses it again, and again
+    auto.setAwaited({ keys: [60, 64, 67], id: 'C', gapMs: 500 });
+    run(500 + 3 * (RETRY_AFTER_MS + 1000));
+    expect(on.length).toBeGreaterThanOrEqual(9);
+    // once the step moves on, no try of the old step comes after
+    auto.setAwaited({ keys: [62], id: 'D', gapMs: 500 });
+    const before = on.length;
+    run(1000);
+    auto.setAwaited(null);
+    run(10_000);
+    expect(on.slice(before)).toEqual([62]);
+    // a step on a running clock (Tempo) is never tried again: the clock moves the game on by itself
+    auto.setAwaited({ keys: [65], id: 'F', dueAtMs: timers.now() + 500 });
+    run(10_000);
+    expect(on.slice(before + 1)).toEqual([65]);
   });
 
   it('plays nothing while off, and a repeated note with no id once its move is over', () => {

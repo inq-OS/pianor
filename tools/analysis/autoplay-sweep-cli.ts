@@ -1,11 +1,12 @@
 // The auto-player's sweep (ft_1_57 rule 9): many headless runs of every bundled piece by players of every grade, and
 // the places where they go wrong in a way no player explains. Usage:
 //   npx tsx tools/analysis/autoplay-sweep-cli.ts [--runs 10] [--seed 1] [--pieces content/pieces] [--sections | --trainers]
-// --sections plays every one- and two-bar A to B section instead of the whole pieces; --trainers plays note trainer rounds
-// on every step's range instead.
+// --sections plays every one- and two-bar A to B section instead of the whole pieces; --trainers plays note and chord
+// trainer rounds on every step instead.
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { sectionsOf, sweep, sweepNoteTrainer, type SweepReport, type TrainerSweep } from '../../src/core/autoplay';
+import { chordTrainerScreen, noteTrainerScreen, sectionsOf, sweep, sweepTrainers, type SweepReport, type TrainerSweep } from '../../src/core/autoplay';
+import { loadChordContent } from '../../src/core/trainer/chordTrainer';
 import { loadTrainerSteps, rangeOf } from '../../src/core/trainer/steps';
 import { compilePiece } from '../../src/core/piece/compile';
 
@@ -28,9 +29,13 @@ const pieces = readdirSync(dir).flatMap((id) => {
 
 if (args.includes('--trainers')) {
   const steps = loadTrainerSteps(JSON.parse(readFileSync('content/trainer/steps.json', 'utf-8'))).steps;
+  const chords = loadChordContent(JSON.parse(readFileSync('content/trainer/chords.json', 'utf-8')));
   const started = Date.now();
-  const trainers = sweepNoteTrainer(steps.map((s, i) => ({ id: String(i + 1), range: rangeOf(s) })), { runs, seed });
-  process.stdout.write(renderTrainers(trainers, steps.length, (Date.now() - started) / 1000));
+  const notes = sweepTrainers(steps.map((s, i) => ({ id: `note trainer step ${i + 1}`, open: (sd: string) => noteTrainerScreen(rangeOf(s), sd, 20) })), { runs, seed });
+  const chordRounds = sweepTrainers(chords.steps.map((_, i) => ({ id: `chord trainer step ${i + 1}`, open: (sd: string) => chordTrainerScreen(chords, i, sd, 20) })), { runs, seed });
+  const seconds = (Date.now() - started) / 1000;
+  process.stdout.write(renderTrainers('the note trainer', 'notes found', notes, steps.length, seconds) + '\n' + renderTrainers('the chord trainer', 'chords played', chordRounds, chords.steps.length, seconds));
+  const trainers = { findings: [...notes.findings, ...chordRounds.findings] };
   process.exit(trainers.findings.length > 0 ? 1 : 0);
 }
 
@@ -60,13 +65,13 @@ function render(r: SweepReport, pieceCount: number, seconds: number): string {
   return lines.join('\n');
 }
 
-function renderTrainers(r: TrainerSweep, stepCount: number, seconds: number): string {
+function renderTrainers(name: string, answers: string, r: TrainerSweep, stepCount: number, seconds: number): string {
   return [
-    '# Auto-player sweep: the note trainer',
+    `# Auto-player sweep: ${name}`,
     '',
-    `${r.runs} rounds: ${stepCount} steps x 5 grades x ${runs} players, up to 20 notes a round, seed ${seed}, ${seconds.toFixed(1)} s.`,
+    `${r.runs} rounds: ${stepCount} steps x 5 grades x ${runs} players, up to 20 a round, seed ${seed}; both trainers ${seconds.toFixed(1)} s.`,
     '',
-    '| grade | notes found a round | right of presses | XP a round |',
+    `| grade | ${answers} a round | right of answers | XP a round |`,
     '| --- | --- | --- | --- |',
     ...r.rows.map((g) => `| ${g.grade} | ${g.found.toFixed(1)} | ${(g.accuracy * 100).toFixed(1)}% | ${g.xp.toFixed(1)} |`),
     '',
