@@ -1,4 +1,4 @@
-import { barIndexAtTick, type Chart } from '../chart';
+import { barIndexAtTick, sectionHasNotes, sliceChart, type Chart } from '../chart';
 import { buildSteps, type JudgeEvent, type PlayMode } from '../judge';
 import type { Transport } from '../transport';
 import { ABILITY_GRADES, abilityGrade, rollPlayer, TOP_GRADE, type AbilityGrade } from './grades';
@@ -43,6 +43,45 @@ export interface SweepOptions {
   maxMs?: number;
   /** The judge to play against (see `playPiece`): the real rules by default. */
   judge?: (chart: Chart, transport: Transport | null) => PlayMode;
+  /** Check that grade 1 never outscores grade 3 on a piece (default true): off for one-bar sections, too short to tell. */
+  order?: boolean;
+}
+
+/**
+ * The A to B sections a player may loop (core_03), each as the chart practice plays (`sliceChart`): every bar alone and
+ * every two neighbouring bars, where they hold notes to play. A section the slicer refuses is a finding of its own.
+ */
+export function sectionsOf(pieces: readonly { id: string; chart: Chart }[]): { pieces: { id: string; chart: Chart }[]; refused: SweepFinding[] } {
+  const out: { id: string; chart: Chart }[] = [];
+  const refused: SweepFinding[] = [];
+  for (const { id, chart } of pieces) {
+    for (let first = 0; first < chart.bars.length; first++) {
+      for (const last of [first, first + 1]) {
+        if (last >= chart.bars.length || !sectionHasNotes(chart, first, last)) continue;
+        const name = `${id} bars ${first + 1}-${last + 1}`;
+        try {
+          out.push({ id: name, chart: sliceChart(chart, first, last) });
+        } catch (error) {
+          // a refusal belongs to no mode and no step: it is listed under Wait, the whole section
+          refused.push({ piece: name, mode: 'wait', kind: 'crash', step: -1, bar: first + 1, grades: [], detail: `the section would not slice: ${error instanceof Error ? error.message : String(error)}` });
+        }
+      }
+    }
+  }
+  return { pieces: out, refused };
+}
+
+/** The seeds of one sweep run: the player the dice draws and the moves it plays, each its own for every piece, mode, grade and run. */
+export function runSeeds(piece: string, mode: SweepMode, grade: number, run: number, seed: number): { player: number; play: number } {
+  const player = hash(`${piece}:${mode}:${grade}:${run}:${seed}`);
+  return { player, play: hash(`${player}:play`) };
+}
+
+/** A small string hash (FNV-1a), for seeds that differ per piece, mode, grade and run. */
+function hash(text: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619);
+  return (h >>> 0) % 2 ** 31;
 }
 
 /** A share of runs at one step above which the step counts against a grade. */
@@ -97,8 +136,9 @@ function sweepOne(id: string, chart: Chart, mode: SweepMode, options: SweepOptio
     let sum = 0;
     let finished = 0;
     for (let r = 0; r < options.runs; r++) {
-      const player: AbilityGrade = r === 0 ? abilityGrade(grade) : rollPlayer(grade, options.seed * 7919 + r * 104_729 + grade);
-      const seed = options.seed * 1_000_003 + r * 31 + grade;
+      // every piece, mode, grade and run its own seed: one shared seed would make every piece's run 1 the same player's same slips
+      const { player: playerSeed, play: seed } = runSeeds(id, mode, grade, r, options.seed);
+      const player: AbilityGrade = r === 0 ? abilityGrade(grade) : rollPlayer(grade, playerSeed);
       runs++;
       let run;
       try {
@@ -138,7 +178,7 @@ function sweepOne(id: string, chart: Chart, mode: SweepMode, options: SweepOptio
   }
   // the weakest grade outscoring the middle one on a piece is not a player's doing
   const [weak, middle] = [accuracy.get(1), accuracy.get(3)];
-  if (weak !== undefined && middle !== undefined && weak > middle) add('order', -1, [1, 3], `grade 1 accuracy ${weak.toFixed(2)} above grade 3 ${middle.toFixed(2)}`);
+  if (options.order !== false && weak !== undefined && middle !== undefined && weak > middle) add('order', -1, [1, 3], `grade 1 accuracy ${weak.toFixed(2)} above grade 3 ${middle.toFixed(2)}`);
   return runs;
 }
 

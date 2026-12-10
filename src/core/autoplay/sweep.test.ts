@@ -5,7 +5,7 @@ import { compilePiece } from '../piece/compile';
 import { WaitMode, TempoMode, type JudgeEvent, type NoteEvent, type PlayMode } from '../judge';
 import type { Chart } from '../chart';
 import type { Transport } from '../transport';
-import { sweep } from './sweep';
+import { runSeeds, sectionsOf, sweep } from './sweep';
 
 const abcs = import.meta.glob<string>('../../../content/pieces/*/piece.abc', { eager: true, query: '?raw', import: 'default' });
 const metas = import.meta.glob<string>('../../../content/pieces/*/piece.meta.json', { eager: true, query: '?raw', import: 'default' });
@@ -81,4 +81,24 @@ describe('the sweep (ft_1_57 rule 9)', () => {
       for (let i = 1; i < rows.length; i++) expect(rows[i]!.accuracy, `${mode} grade ${rows[i]!.grade}`).toBeGreaterThan(rows[i - 1]!.accuracy);
     }
   }, 120_000);
+
+  it('ft_1_57.AC8 sweeps every one- and two-bar A to B section of today\'s pieces as practice slices it, with nothing to report', () => {
+    const { pieces: sections, refused } = sectionsOf(pieces);
+    expect(refused).toEqual([]);
+    const first = pieces[0]!;
+    expect(sections.filter((p) => p.id.startsWith(`${first.id} bars `)).length).toBeGreaterThanOrEqual(first.chart.bars.length);
+    // the preset and one drawn player each; the per-piece order check is off (a bar is too short), the order over all sections stays on
+    const report = sweep(sections, { runs: 2, seed: 3, order: false });
+    expect(report.findings).toEqual([]);
+  }, 120_000);
+
+  it('gives every piece, mode, grade and run its own seeds, so one player\'s slips never repeat across the pieces', () => {
+    const seen = new Set<number>();
+    for (const piece of ['a', 'b']) for (const mode of ['wait', 'tempo'] as const) for (const grade of [1, 2]) for (const run of [0, 1]) {
+      const { player, play } = runSeeds(piece, mode, grade, run, 1);
+      seen.add(player).add(play);
+    }
+    expect(seen.size).toBe(2 * 2 * 2 * 2 * 2);
+    expect(runSeeds('a', 'wait', 1, 1, 1)).toEqual(runSeeds('a', 'wait', 1, 1, 1));
+  });
 });
