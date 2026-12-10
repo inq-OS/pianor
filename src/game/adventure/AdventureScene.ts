@@ -109,6 +109,8 @@ const DEMO_CAST: readonly { actor: string; state: ActorState }[] = [
  */
 export class AdventureScene extends PixelScene {
   protected override keyboardNavigation = true;
+  /** The power user's hand (ft_1_57): the tug and the exchange open over the scene, so a grade can be set before one starts. */
+  protected override autoPlayHere = true;
   private look: SceneLook | null = null;
   /** Shown by the screensaver (ft_1_17.AC4): any input goes back to the room, and Back does too. */
   private visiting = false;

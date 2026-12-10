@@ -1,21 +1,11 @@
 // Covers ft_1_57.AC4, AC3, AC5 and AC11: a power user lets the game play a piece from the practice screen, and the results come as from real play.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { clickButton, expectNoErrors, openFromStand, openGame, openPiece, profileButton, totalXp, waitForScene } from './helpers';
+import { becomePowerUser, clickButton, expectNoErrors, openFromStand, openGame, openPiece, profileButton, totalXp, waitForScene } from './helpers';
 
 /** The practice screen's button with this label (an icon-only button keeps its label), or -1. */
 const buttonLabelled = (page: Page, label: string, scene = 'practice') =>
   page.evaluate(({ label, scene }) => (window.__game.scene.getScene(scene).buttons as { options: { label: string } }[]).findIndex((b) => b.options.label === label), { label, scene });
-
-async function becomePowerUser(page: Page): Promise<void> {
-  await page.evaluate(async () => {
-    const ctx = window.__game.registry.get('context');
-    const id = ctx.profiles.profile.id as string;
-    await ctx.profileLocks.setPassword(id, '', 'kodu', 'kodu');
-    await ctx.powerUsers.setMarked(id, true);
-    await ctx.powerUsers.refresh(id);
-  });
-}
 
 test.describe('auto-play for a power user (ft_1_57)', () => {
   test('ft_1_57.AC4 a power user picks grade 5 on the practice screen panel, presses play, and the game plays the piece through, kept like real play', async ({ page }) => {

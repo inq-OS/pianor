@@ -2,7 +2,7 @@
 // and won once, its records kept.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { activeScenes, expectNoErrors, letGameRun, openGame, playWithVirtualPiano, waitForScene } from './helpers';
+import { activeScenes, becomePowerUser, expectNoErrors, letGameRun, openGame, playWithVirtualPiano, waitForScene } from './helpers';
 
 interface ExchangeView { who: 'visitor' | 'student' | null; turn: number; pair: string | null; student: number; visitor: number; token: 'whole' | 'cracked' | 'visitor' | null; fact: string | null; done?: 'won' | 'lost' | 'left'; staffPair: string | null }
 interface TalkState { showing: 'line' | 'student' | 'choices'; node: string }
@@ -101,6 +101,24 @@ test.describe('the exchange in the knoll (ft_1_21)', () => {
       const { profiles } = window.__game.registry.get('context');
       return Object.keys((await profiles.worldOf(profiles.profile.id)).pairs ?? {}).length;
     })).toBe(1);
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_57.AC5 a power user\'s grade 5 answers every question of the exchange, clean, and wins it', async ({ page }) => {
+    test.setTimeout(120_000);
+    const errors = await openGame(page, '?device=virtual&actors=1');
+    await becomePowerUser(page);
+    await openExchange(page);
+    await page.evaluate(() => window.__game.registry.get('context').autoPlay.setGrade(5));
+    // the visitor's questions cut short; every answer is the auto-player's
+    await expect.poll(async () => {
+      const view = await exchange(page);
+      if (view?.who === 'visitor') await endPhrase(page);
+      return view;
+    }, { timeout: 90_000 }).toBeNull();
+    const kept = await page.evaluate(() => (window.__game.registry.get('context').profiles.profile.exchanges ?? []) as { outcome: string }[]);
+    expect(kept.map((e) => e.outcome)).toEqual(['won']);
+    await page.evaluate(() => window.__game.registry.get('context').autoPlay.setGrade(null));
     expectNoErrors(errors);
   });
 });

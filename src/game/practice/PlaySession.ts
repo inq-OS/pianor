@@ -1,12 +1,13 @@
 import levelsJson from '../../../content/curriculum/levels.json';
 import { buildSteps } from '../../core/judge/steps';
+import { awaitedStep } from '../../core/autoplay';
 import { PieceChordTally, pieceChords } from '../../core/trainer/chordRecord';
 import { noteAnswerItem, PieceNoteTally, type ItemAnswer } from '../../core/trainer/noteDrill';
 import { PieceLadderTally } from '../../core/trainer/ladderTally';
 import { levelsFileSchema } from '../../core/chart';
 import { handShiftMap } from '../../core/fingering/shifts';
 import type Phaser from 'phaser';
-import { tickToMs, barIndexAtTick, beatQuarters, firstPrintedBar, fullBarTicks, unrollRepeats, writtenTick, writtenView, type Chart, type PlayChart } from '../../core/chart';
+import { barIndexAtTick, beatQuarters, firstPrintedBar, fullBarTicks, unrollRepeats, writtenTick, writtenView, type Chart, type PlayChart } from '../../core/chart';
 import { DEFAULT_FOLLOW_RULES, TempoMode, WaitMode, keyLightAfterEvent, keyLightUse, keyLitNow, markKeyLit, replayKeys, startKeyLightPlay, type KeyLightPlay, type KeyLightSettings, type KeyLightUse, type WrongReason, type Hints, type NoteEvent, type TempoStart, type JudgeEvent, type NoteJudged, type PieceResult, type PlaySettings, type PlayState } from '../../core/judge';
 import { countSanctuaryWrong, sanctuaryOpen, startSanctuaryCount, type Sanctuary, type SanctuaryCount } from '../../core/lighting/keyLightPolicy';
 import { barNumbersToShow, type BarNumberSettings } from '../../core/layout/barNumbers';
@@ -181,8 +182,6 @@ export class PlaySession {
    * the auto-player even when the section has one step.
    */
   private readonly runMark = ++runCount;
-  /** The step ticks of the chart, for the written time between steps the auto-player waits (ft_1_57). */
-  private stepTicks: { chart: Chart; ticks: number[] } | null = null;
   private hints: Hints;
   /** How note names are written (B or H), for the name of a wrong key on the staff. */
   private naming: NoteNaming = 'B';
@@ -389,22 +388,8 @@ export class PlaySession {
 
   /** The awaited keys to whoever listens for them (ft_Y_25): the keys of the step awaited, none once the run is over. */
   private tellAwaited(state: PlayState): void {
-    if (state.done || state.awaiting.length === 0) {
-      this.options.awaitedKeys?.(null);
-      return;
-    }
-    if (this.stepTicks?.chart !== this.chart) this.stepTicks = { chart: this.chart, ticks: buildSteps(this.chart).map((s) => s.tick) };
-    const tickOf = (i: number) => this.stepTicks!.ticks[i] ?? 0;
-    const keys = state.awaiting.map((i) => this.chart.notes[i]!.midi);
-    const at = this.transport?.started ? this.transport.timeOfTick(tickOf(state.stepIndex)) : null;
-    if (at !== null && at !== undefined) {
-      // Tempo mode, the clock running: the step is due at its time on the clock (ft_1_57 rule 6)
-      const before = state.stepIndex === 0 ? null : this.transport!.timeOfTick(tickOf(state.stepIndex - 1));
-      this.options.awaitedKeys?.({ keys, id: `${this.runMark}:clock:${state.stepIndex}`, dueAtMs: at, ...(before === null ? {} : { gapMs: at - before }) });
-      return;
-    }
-    const gapMs = state.stepIndex === 0 ? undefined : tickToMs(this.chart.tempoMap, tickOf(state.stepIndex), this.chart.ppq) - tickToMs(this.chart.tempoMap, tickOf(state.stepIndex - 1), this.chart.ppq);
-    this.options.awaitedKeys?.({ keys, id: `${this.runMark}:${state.stepIndex}`, ...(gapMs === undefined ? {} : { gapMs }) });
+    const clock = this.transport?.started ? this.transport : null;
+    this.options.awaitedKeys?.(awaitedStep(this.chart, state, String(this.runMark), clock ? (tick) => clock.timeOfTick(tick) : undefined));
   }
 
   /**

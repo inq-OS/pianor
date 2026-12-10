@@ -194,6 +194,8 @@ const RING_MS = 120;
 const ERRAND_RING_STEP_MS = 100;
 
 export class ProfileDashboardScene extends PixelScene {
+  /** The power user's hand (ft_1_57): Kiur's tug opens over the room, so a grade can be set before it starts. */
+  protected override autoPlayHere = true;
   protected override keyboardNavigation = true;
   protected override pianoSign = true;
   /** The room's things stand in no rows: Left and Right go through them in their order across the screen (ft_Y_13). */
