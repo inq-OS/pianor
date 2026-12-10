@@ -433,7 +433,7 @@ export const MIN_PITCHES: Readonly<Record<number, number>> = { 4: 4, 8: 5 };
 
 /**
  * What makes a tune dull (core_21 rule 19, from the reviews of the second and third by-ear boards): more bars on one
- * pitch than `ONE_PITCH_BAR_SHARE`, more than half the bars on one pitch or rocking on two, or fewer different notes
+ * pitch than `ONE_PITCH_BAR_SHARE`, more than half the bars on one pitch or rocking on two, a bar's notes played twice in a row, or fewer different notes
  * than `MIN_PITCHES` where that many are readable. `bars` holds each bar's sounding pitches.
  */
 export function dullProblem(bars: readonly (readonly number[])[], readable: number): string | null {
@@ -442,6 +442,7 @@ export function dullProblem(bars: readonly (readonly number[])[], readable: numb
   // a bar of three notes or more on two pitches rocks back and forth; with the bars on one pitch, at most half the tune
   const rocking = bars.filter((b) => b.length >= 3 && new Set(b).size === 2).length;
   if (onePitch + rocking > bars.length / 2) return 'a tune that rocks on two notes';
+  if (bars.some((b, i) => i > 0 && b.length > 0 && b.join() === bars[i - 1]!.join())) return 'a bar played twice in a row';
   const want = Math.min(MIN_PITCHES[bars.length] ?? MIN_PITCHES[4]!, readable);
   if (new Set(bars.flat()).size < want) return 'too few different notes';
   return null;

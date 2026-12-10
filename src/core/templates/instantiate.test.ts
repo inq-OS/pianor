@@ -119,6 +119,7 @@ describe('made pairs (core_21.AC9 to AC12)', () => {
     expect(dullProblem([[1, 2], [3, 2], [1, 2], [1, 3]], 3)).toBeNull(); // only three notes are readable
     expect(dullProblem([[1, 2, 3], [4], [3, 2], [1, 0]], 7)).toBeNull();
     expect(dullProblem([[5, 7, 5, 7], [8], [5, 7, 5, 7], [6, 7, 8, 9]], 7)).toBe('a tune that rocks on two notes'); // the third board's reading 27
+    expect(dullProblem([[1, 2, 3], [4, 3, 1], [-1, 0, -1, 0], [-1, 0, -1, 0]], 7)).toBe('a bar played twice in a row'); // the fourth board's reading 8
     for (const [ladder, level, levels] of [['intervals', 2, {}], ['values', 9, {}], ['reading', 51, {}], ['values', 2, { reading: 17 }]] as const) {
       for (const made of poolFor({ ladder, level, levels, count: 6, seed: 'ac22' }, context).pairs) {
         const rh = made.chart.tracks[0]!.id;
