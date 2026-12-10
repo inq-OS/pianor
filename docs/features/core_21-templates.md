@@ -64,10 +64,11 @@ AX-0: a phrase made of patterns read from real beginner music looks like that mu
 
 - TODO(R2): settle the AX-3 provisional numbers of rules 8 to 10 when the by-ear board has run (program-difficulty 4.6).
 - TODO(R2): intervals 10 to 15 (a tenth and wider) are made seldom, a wide leap rarely being followed by a step back in the draws: 12 or 13 of 20 pairs at 10, 12 and 15; draw the step back with the leap.
-- TODO(R2): more textures (a broken fifth, chords on the strong beats, the hands by turns) as template content with their hands-ladder level; minor keys.
+- TODO(R2): more textures (a broken fifth, chords on the strong beats, the hands by turns) as template content with their hands-ladder level.
 - Intervals level 1 (the same note again) is never served alone: a pair of one repeated note cannot end its question away from home, so a character asks it from intervals level 2 on.
 - The first by-ear board (seed `board-1`) passed: the maintainer marked 18 of 20 pairs sound fine and refused 2 (rule 13).
 - The first board's two refused pairs (reading 1 and reading 29) both held one long note bar after bar; rule 15 now refuses that.
+- NEEDS-HUMAN: the maintainer marks the second by-ear board (seed `board-2`), the first with minor keys and ties.
 - TODO(R2): the band of load from found phrases (4.5).
 
 - TODO(R2): read the corpus of the old books (program-difficulty slice 2.2) and mine again.
