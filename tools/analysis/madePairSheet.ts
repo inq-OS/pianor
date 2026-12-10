@@ -20,6 +20,7 @@ export function loadRepository(dir: string): MakingRepository {
     beatFigures: read('beat-figures') as MakingRepository['beatFigures'],
     forms: read('forms') as MakingRepository['forms'],
     cadences: read('cadences') as MakingRepository['cadences'],
+    handCells: read('rhythm-cells-by-hand') as MakingRepository['handCells'] & object,
   };
 }
 

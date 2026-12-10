@@ -19,7 +19,13 @@ import { pairsForPlay, type Pair } from '../phrases/index.ts';
 import type { StyleList } from '../properties/styles.ts';
 import { Random } from '../random.ts';
 import type { TemplateRepository } from './reflect.ts';
-import type { Cadence, Figure, Form, RhythmCell } from './schema.ts';
+import type { Cadence, Figure, Form, HandCell, RhythmCell } from './schema.ts';
+
+/** A rhythm cell read from music, or entered by hand for a ladder level (rule 14). */
+type Cell = RhythmCell | HandCell;
+/** AX-3 provisional: a cell entered by hand is drawn as often as one met in this many pieces. */
+const HAND_CELL_PIECES = 3;
+const piecesOf = (c: Cell): number => ('from' in c ? c.from.pieces : HAND_CELL_PIECES);
 
 /** The ladders a made pair is held to; the ear ladder is asked by ear, never read from notes. */
 export const MADE_LADDERS = ['reading', 'values', 'intervals'] as const;
@@ -45,6 +51,8 @@ export const ESTIMATOR_SCORER: LoadScorer = { id: 'estimator', fitted: false, lo
 
 /** The repository a pair is made from: reflection's cells and figures, with the beat figures, forms and cadences. */
 export interface MakingRepository extends TemplateRepository {
+  /** Cells entered by hand for ladder levels no piece shows (rule 14). */
+  readonly handCells?: readonly HandCell[];
   readonly beatFigures: readonly Figure[];
   readonly forms: readonly Form[];
   readonly cadences: readonly Cadence[];
@@ -220,13 +228,13 @@ interface Slot {
 const pulseOf = (meter: { num: number; den: number }) => (meter.den === 8 && meter.num % 3 === 0 ? 720 : 1920 / meter.den);
 
 /** A cell whose lengths all are allowed, with its slots. */
-function cellsFor(repo: MakingRepository, allowed: Allowed, meter: string): RhythmCell[] {
-  return repo.cells.filter(
+function cellsFor(repo: MakingRepository, allowed: Allowed, meter: string): Cell[] {
+  return [...repo.cells, ...(repo.handCells ?? [])].filter(
     (c) => `${c.meter.num}-${c.meter.den}` === meter && c.lengths.every((l) => (l.rest ? allowed.rests.has(l.ticks) : allowed.lengths.has(l.ticks)) && noteLengthOf(l.ticks) !== undefined),
   );
 }
 
-const slotsOf = (cell: RhythmCell): Slot[] => {
+const slotsOf = (cell: Cell): Slot[] => {
   let tick = 0;
   return cell.lengths.map((l) => {
     const slot = { ticks: l.ticks, rest: l.rest, tick };
@@ -236,18 +244,18 @@ const slotsOf = (cell: RhythmCell): Slot[] => {
 };
 
 /** A phrase's last bar ends on a note of two pulses or more with no rest; a bar inside a phrase ends on neither (no cut). */
-function endsLong(cell: RhythmCell): boolean {
+function endsLong(cell: Cell): boolean {
   const last = cell.lengths.at(-1)!;
   return !last.rest && last.ticks >= 2 * pulseOf(cell.meter) && cell.lengths.every((l) => !l.rest);
 }
-function flowsOn(cell: RhythmCell): boolean {
+function flowsOn(cell: Cell): boolean {
   const last = cell.lengths.at(-1)!;
   const long = last.ticks >= 2 * pulseOf(cell.meter);
   return !last.rest && !long;
 }
 
 interface PlacedBar {
-  cell: RhythmCell;
+  cell: Cell;
   /** Diatonic index per slot; null for a rest. */
   pitches: (number | null)[];
   figures: string[];
@@ -265,7 +273,7 @@ const movesAllowed = (steps: readonly number[], allowed: Allowed) => steps.every
  * Pitches for one bar's notes: a figure of the whole bar where one fits, else a beat figure per beat (a beat of one note is
  * a free note). `last` asks the bar's last two notes to be these degrees (the phrase's cadence).
  */
-function placeBar(random: Random, repo: MakingRepository, allowed: Allowed, cell: RhythmCell, prev: number | null, last: readonly [number, number] | null, fresh: NewThing): PlacedBar | null {
+function placeBar(random: Random, repo: MakingRepository, allowed: Allowed, cell: Cell, prev: number | null, last: readonly [number, number] | null, fresh: NewThing): PlacedBar | null {
   const shows = (notes: readonly number[], before: number | null) =>
     notes.some((n, i) => fresh.notes.has(spellIn(n, allowed.fifths)) || fresh.steps.has(Math.abs(n - (i === 0 ? (before ?? n) : notes[i - 1]!))) && (i > 0 || before !== null));
   const weightOf = (pieces: number, notes: readonly number[], before: number | null) => pieces * (shows(notes, before) ? SHOW_WEIGHT : 1);
@@ -448,7 +456,12 @@ function newThingOf(ladders: readonly Ladder[], request: PoolRequest): NewThing 
   };
 }
 
-const showsLength = (cell: RhythmCell, fresh: NewThing) => cell.lengths.some((l) => (l.rest ? fresh.rests.has(l.ticks) : fresh.lengths.has(l.ticks)));
+/**
+ * Whether a cell writes the level's new note or rest length. A level that adds a mark (tie, syncopation, triplet) has no
+ * length here, so any cell may be drawn and the demand check after the draw (profileOf, "does not show values N")
+ * keeps only the pairs that hold the mark (core_21 rule 14).
+ */
+const showsLength = (cell: Cell, fresh: NewThing) => cell.lengths.some((l) => (l.rest ? fresh.rests.has(l.ticks) : fresh.lengths.has(l.ticks)));
 
 /** AX-3 provisional: how much likelier a cell or figure is drawn where it fits its place in the phrase, or shows the new thing. */
 const FIT_WEIGHT = 4;
@@ -485,13 +498,13 @@ function chooseCadences(random: Random, repo: MakingRepository, allowed: Allowed
 
 /** One draw of the two passes: the form, a cell per bar, then the pitches figure by figure. */
 function draw(random: Random, repo: MakingRepository, allowed: Allowed, fresh: NewThing): Draw | string {
-  const meters = [...new Set(repo.cells.map((c) => `${c.meter.num}-${c.meter.den}`))];
+  const meters = [...new Set([...repo.cells, ...(repo.handCells ?? [])].map((c) => `${c.meter.num}-${c.meter.den}`))];
   const usable = meters.map((m) => [m, cellsFor(repo, allowed, m)] as const).filter(([, cs]) => cs.length > 0);
   if (usable.length === 0) return 'no rhythm cell fits these note values';
   const showing = fresh.lengths.size + fresh.rests.size > 0;
   const withNew = usable.filter(([, cs]) => !showing || cs.some((c) => showsLength(c, fresh)));
   if (withNew.length === 0) return 'no rhythm cell shows the new value';
-  const [meterId, cells] = random.weighted(withNew.map((u) => [u, u[1].reduce((s, c) => s + c.from.pieces, 0)] as const));
+  const [meterId, cells] = random.weighted(withNew.map((u) => [u, u[1].reduce((s, c) => s + piecesOf(c), 0)] as const));
   const [num, den] = meterId.split('-').map(Number) as [number, number];
   const form = random.weighted(repo.forms.map((f) => [f, f.from.pieces] as const));
   const chosen = chooseCadences(random, repo, allowed);
@@ -502,8 +515,8 @@ function draw(random: Random, repo: MakingRepository, allowed: Allowed, fresh: N
   const pick = (closing: boolean, show: boolean) => {
     const options = cells.filter((c) => !show || showsLength(c, fresh));
     if (options.length === 0) return null;
-    const fits = (c: RhythmCell) => (closing ? endsLong(c) : flowsOn(c));
-    return random.weighted(options.map((c) => [c, c.from.pieces * (fits(c) ? FIT_WEIGHT : 1)] as const));
+    const fits = (c: Cell) => (closing ? endsLong(c) : flowsOn(c));
+    return random.weighted(options.map((c) => [c, piecesOf(c) * (fits(c) ? FIT_WEIGHT : 1)] as const));
   };
   const bars: PlacedBar[] = [];
   let prev: number | null = null;
