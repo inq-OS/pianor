@@ -632,7 +632,7 @@ export async function menuLabels(page: Page): Promise<string[]> {
 }
 
 /** True for a piece card's label, false for the menu's own buttons (a picture button such as the Back door shows no text). */
-export const isPieceLabel = (label: string) => label !== '' && !['Previous', 'Next', 'Back', 'Settings', '+ New piece'].includes(label);
+export const isPieceLabel = (label: string) => label !== '' && !['Previous', 'Next', 'Back', 'Settings', '+ New piece', 'Order', 'All pieces'].includes(label);
 
 /** Go back to the first page of the menu, clicking Previous as a player would. */
 /** The menu's Previous or Next in either language (the band leaves fewer cards on a page, so Estonian runs turn pages too). */

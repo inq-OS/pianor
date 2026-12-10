@@ -135,7 +135,10 @@ test.describe('trainer XP runs and session summaries', () => {
     }
     await leave(page);
     await waitForScene(page, 'trainerSummary');
-    expect(await summaryLines(page)).toEqual(['+15 XP', '5', '✓100%', '✓×5']);
+    // five right answers pay 1 + 2 + 3 + 4 + 5 times how new or due each random key is today (ft_0_10.AC11), so the sum varies
+    const [xp, ...rest] = await summaryLines(page);
+    expect(xp).toMatch(/^\+\d+ XP$/);
+    expect(rest).toEqual(['5', '✓100%', '✓×5']);
     await page.waitForTimeout(700);
     await page.keyboard.press('Space');
     await waitForScene(page, 'profile');
