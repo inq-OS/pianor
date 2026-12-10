@@ -15,6 +15,8 @@ export interface AwaitedStep {
   keys: readonly number[];
   /** The written time from the step before to this one at the piece's tempo (ms), where the screen knows it. */
   gapMs?: number;
+  /** When the step is due on the song clock (ms), where a clock sets the pace (Tempo mode); the player aims at it. */
+  dueAtMs?: number;
   /** The step's id where the screen has one (its step index): a repeated note is a new step, a chord half played the same one. */
   id?: string | number;
 }
@@ -24,6 +26,26 @@ export interface AutoMove {
   keys: AutoKey[];
   wrongKeys: number;
   hesitatedMs: number;
+}
+
+export interface MoveOptions {
+  /** The keys the player may press: the EZ-220's by default. */
+  range?: KeyRange;
+  /** The song clock now (ms), with a step's `dueAtMs`. */
+  nowMs?: number;
+}
+
+/** The most wrong keys a player pushed past their speed makes: some steps still go right. */
+const MAX_WRONG_SHARE = 0.9;
+
+/**
+ * Accuracy and steadiness at a pace of one step each `slotMs`: as the grade says up to its comfortable speed, then worse
+ * (rule 6): the share of wrong keys times the overspeed squared, the spread times the overspeed.
+ */
+export function atSpeed(grade: AbilityGrade, slotMs: number): { rightShare: number; spreadMs: number } {
+  const over = Math.max(1, 1000 / Math.max(1, slotMs) / grade.comfortStepsPerSecond);
+  const wrong = Math.min(MAX_WRONG_SHARE, Math.max(1 - grade.rightShare, over > 1 ? 0.02 : 0) * over * over);
+  return { rightShare: over === 1 ? grade.rightShare : 1 - wrong, spreadMs: grade.spreadMs * over };
 }
 
 /** Where a screen gives no written time (a trainer's next question), the player takes this long. */
@@ -51,11 +73,17 @@ const pickKind = (mix: AbilityGrade['mistakeMix'], r: number): WrongKeyKind[] =>
  * `grade` waits the step's written time at their own tempo, strays by their spread, sometimes stops to think, sometimes
  * presses one or two wrong keys of a kind a beginner makes, then presses the step's keys (a chord rolled by their spread).
  */
-export function planMove(step: AwaitedStep, grade: AbilityGrade, random: () => number, range: KeyRange = EZ220_RANGE): AutoMove {
+export function planMove(step: AwaitedStep, grade: AbilityGrade, random: () => number, options: MoveOptions = {}): AutoMove {
   if (step.keys.length === 0) return { keys: [], wrongKeys: 0, hesitatedMs: 0 };
-  const slot = (step.gapMs ?? DEFAULT_GAP_MS) / grade.tempoScale;
+  const range = options.range ?? EZ220_RANGE;
+  // a clock sets the pace: the step is due when it is due, at the clock's speed; else the player waits its written time at their own tempo
+  const clocked = step.dueAtMs !== undefined && options.nowMs !== undefined;
+  // with no clock the player slows to a pace they keep up with
+  const slot = clocked ? (step.gapMs ?? DEFAULT_GAP_MS) : Math.max((step.gapMs ?? DEFAULT_GAP_MS) / grade.tempoScale, 1000 / grade.comfortStepsPerSecond);
+  const { rightShare, spreadMs } = atSpeed(grade, slot);
   const hesitatedMs = random() < grade.hesitateShare ? grade.hesitateMs[0] + random() * (grade.hesitateMs[1] - grade.hesitateMs[0]) : 0;
-  let at = Math.max(MIN_REACTION_MS, slot + (random() * 2 - 1) * grade.spreadMs) + hesitatedMs;
+  const aim = clocked ? step.dueAtMs! - options.nowMs! : slot;
+  let at = Math.max(clocked ? 0 : MIN_REACTION_MS, aim + (random() * 2 - 1) * spreadMs) + hesitatedMs;
   const velocity = () => Math.max(1, Math.min(127, Math.round(grade.velocity + (random() * 2 - 1) * grade.velocityJitter)));
   const keys: AutoKey[] = [];
   const press = (midi: number, from: number, hold: number) => {
@@ -63,7 +91,7 @@ export function planMove(step: AwaitedStep, grade: AbilityGrade, random: () => n
   };
 
   let wrongKeys = 0;
-  if (random() >= grade.rightShare) {
+  if (random() >= rightShare) {
     const count = random() < grade.secondWrongShare ? 2 : 1;
     const kinds = pickKind(grade.mistakeMix, random());
     for (let k = 0; k < count; k++) {

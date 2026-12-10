@@ -80,8 +80,11 @@ export function createKeyboardInputs(options: CreateInputsOptions): KeyboardInpu
   // the microphone joins the merged keyboard at once and sends nothing until it is turned on
   const microphone = options.microphone ? new MicrophoneKeyboard(options.microphone) : null;
   if (microphone) composite.add(microphone);
+  // on the same clock the other keyboards stamp their keys with (song time in the game): the player aims a Tempo-mode step's
+  // due time on it, and its keys carry the moment it meant, as a real key does
   const autoPlay = new AutoPlay({ now: options.now ?? (() => performance.now()) });
   composite.add(autoPlay);
+  let lastAwaited = '';
   autoPlay.stopOnKeysOf(composite);
 
   const deviceLights = new MidiKeyLights();
@@ -90,7 +93,10 @@ export function createKeyboardInputs(options: CreateInputsOptions): KeyboardInpu
     keyboard: composite, lights: bothKeyLights(onScreen, deviceLights), onScreen, virtualDevice, midi: null, midiProblem: null, keyboardOutput: () => null,
     keyboardProfile: () => UNKNOWN_PROFILE, microphone, autoPlay,
     awaited: (step) => {
-      microphone?.setAwaited(step?.keys ?? []);
+      // told every frame in Tempo mode: the microphone hears only a change
+      const keys = (step?.keys ?? []).join(',');
+      if (keys !== lastAwaited) microphone?.setAwaited(step?.keys ?? []);
+      lastAwaited = keys;
       autoPlay.setAwaited(step);
     }, onKeyboardChange: (listener) => keyboardChanges.on(listener),
     ready: Promise.resolve(), hold: (held) => composite.setHeld(held),

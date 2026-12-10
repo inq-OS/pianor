@@ -10,9 +10,11 @@ import { HEART } from './sprites';
  */
 const LEGEND = { k: C.ink, w: C.white, s: C.dim, g: C.gold, y: C.goldLight, p: C.pink, c: C.cream, n: C.brown } as const;
 
-export type IconId = 'maker' | 'freePlay' | 'newPlayer' | 'credits' | 'admin' | 'settings' | 'quit' | 'ear' | 'up' | 'down';
+export type IconId = 'autoplay' | 'maker' | 'freePlay' | 'newPlayer' | 'credits' | 'admin' | 'settings' | 'quit' | 'ear' | 'up' | 'down';
 
 const ROWS: Readonly<Record<Exclude<IconId, 'credits'>, readonly string[]>> = {
+  // a hand pressing a key: the game plays for a power user (ft_1_57; own art)
+  autoplay: ['....kk.kk.kk..', '...kwwkwwkwwk.', '.kkkwwkwwkwwk.', 'kwwkwwkwwkwwk.', 'kwwkwwwwwwwwk.', 'kwwwwwwwwwwwk.', '.kwwwwwwwwwk..', '..kwwwwwwwk...', 'kkkkkkkkkkkkkk', 'kwwkwwkwwkwwwk', 'kwwkwwkwwkwwwk', 'kkkkkkkkkkkkkk'],
   // a pencil writing a note on staff lines (own art)
   maker: ['.........kk.', '........kppk', '.......kgykk', '......kgygk.', '.....kgygk..', 'sss.kgygksss', '...kcgkk....', 'ssskckksssss', '..kkk.......', 'skkssssssss.', '.kwk........', '..k.........'],
   // four white keys with the two-black-key group (own art)

@@ -32,6 +32,8 @@ import { RULING_PALETTE, inkField, paintRuling } from './paint/register';
 import { REGISTER, registerLayout, type RegisterLayout } from '../../../core/layout/register';
 import { bookPages } from '../../../core/layout/bookPages';
 import { contextOf, MIDI_CHANGED } from '../../context';
+import { fullAccess } from '../../fullAccess';
+import { ABILITY_GRADES } from '../../../core/autoplay';
 import { motionAllowed } from '../../motion';
 import { CAP_HEIGHT, LINE_GAP, LINE_HEIGHT, measure, drawnText, sharpMeasure, sharpWrap, wrap, type TextOptions } from './font';
 import { CHIP_PAD, MARK_ACCENTS, markChipBitmap, markTipBitmap } from './markChip';
@@ -143,6 +145,8 @@ const TOOLBAR_ICON_WIDTH = 22;
 const CELL_PAD = 4;
 /** How solid the piano's status picture left of the gear is while no piano is connected. AX-3 provisional: the exact amount. */
 const STATUS_UNLIT = 0.45;
+/** Where the auto-player's gold line starts and ends, from the screen's sides (art pixels, ft_1_57). */
+const AUTO_LINE_EDGE = 4;
 
 /** The button that had the keyboard focus when a menu opened, by itself and by its label and place; null: none had it. */
 type FocusBefore = { button: PixelButton; label: string; rect: { x: number; y: number; width: number; height: number } } | null;
@@ -332,6 +336,10 @@ export abstract class PixelScene extends Phaser.Scene {
    * saying no keyboard was found; nothing while one is.
    */
   protected pianoSign = false;
+  /** A screen that waits for keys the auto-player may play (ft_1_57): a power user gets the hand at the top's centre. */
+  protected autoPlayHere = false;
+  /** The auto-player's grade picker is open under its hand. */
+  private autoPickerOpen = false;
   /** How the arrows weigh the buttons' places: rows and columns, or things standing over a picture in no rows (the room). */
   protected focusLayout: FocusLayout = FOCUS_LAYOUT.grid;
   /** Index into `buttons` of the focused button, or -1. The ring shows only after the first navigation key. */
@@ -984,6 +992,12 @@ export abstract class PixelScene extends Phaser.Scene {
     // the lost-save sign comes and goes with the saves, on whatever screen is open
     const stopSign = contextOf(this).saveSign.onChange(() => { if (this.sys.isActive()) this.redraw(); });
     this.events.once('shutdown', stopSign);
+    // the auto-player's hand follows its grade (ft_1_57), whoever turned it on or off
+    const autoPlay = contextOf(this).autoPlay;
+    if (this.autoPlayHere && autoPlay) {
+      const stopAuto = autoPlay.onChange(() => { if (this.sys.isActive()) this.redraw(); });
+      this.events.once('shutdown', () => { stopAuto(); this.autoPickerOpen = false; });
+    }
     // the piano's sign follows the piano being plugged in and out
     if (this.pianoSign) {
       const changed = () => { if (this.sys.isActive()) this.redraw(); };
@@ -1602,6 +1616,48 @@ export abstract class PixelScene extends Phaser.Scene {
    * The door and the gear over the top corners (rule 3), and the backpack. Each is the toolbar's own boxed button on its wooden
    * plate, solid at all times: over a book or a picture a bare picture was lost, and Back looks the same on every screen.
    */
+  /**
+   * The power user's auto-player (ft_1_57 rule 5): a hand at the centre of the top, the corners' size; pressed, grades 1 to 5
+   * drop under it (each with its numbers as a tooltip); while it plays the hand is lit with the grade and a gold line runs
+   * under the top, and a press stops it.
+   */
+  private drawAutoPlay(layer: Phaser.GameObjects.Container, corner: Rect): void {
+    const autoPlay = contextOf(this).autoPlay;
+    if (!this.autoPlayHere || !autoPlay || !fullAccess(this)) return;
+    const playing = autoPlay.grade();
+    const r = { ...corner, x: Math.round(this.px.width / 2 - corner.w / 2) };
+    const hand = this.buttonOn(layer, {
+      ...rectCentre(r), label: t(playing ? 'autoplay.stop' : 'autoplay.button'), tooltip: t(playing ? 'autoplay.stop' : 'autoplay.button'), icon: ICONS.autoplay,
+      iconOnly: true, onClick: () => {
+        if (autoPlay.grade()) autoPlay.setGrade(null);
+        else this.autoPickerOpen = !this.autoPickerOpen;
+        this.redraw();
+      },
+    });
+    if (playing) {
+      hand.setActive(true);
+      // the grade beside the lit hand, and a gold line under the top while the game plays
+      const digit = this.sceneText(r.x + r.w + 3, r.y + Math.round((r.h - CAP_HEIGHT) / 2), `${playing.grade}`, { color: C.gold });
+      const line = createBitmap(Math.max(1, this.px.width - 2 * AUTO_LINE_EDGE), 1);
+      line.pixels.fill(C.gold);
+      layer.add([digit, new PixelImage(this, AUTO_LINE_EDGE, r.y + r.h + 2, line)]);
+      this.autoPickerOpen = false;
+      return;
+    }
+    if (!this.autoPickerOpen) return;
+    const grades = ABILITY_GRADES;
+    const gap = 3;
+    const left = Math.round(this.px.width / 2 - (grades.length * corner.w + (grades.length - 1) * gap) / 2);
+    grades.forEach((grade, i) => {
+      const chip = { x: left + i * (corner.w + gap), y: r.y + r.h + gap, w: corner.w, h: corner.h };
+      const tip = t('autoplay.grade', { grade: grade.grade, right: Math.round(grade.rightShare * 100), spread: grade.spreadMs, tempo: grade.tempoScale });
+      this.buttonOn(layer, { ...rectCentre(chip), label: `${grade.grade}`, tooltip: tip, onClick: () => {
+        this.autoPickerOpen = false;
+        autoPlay.setGrade(grade.grade);
+      } });
+    });
+  }
+
   private drawCorners(): void {
     const corners = frameCorners(this.px.width);
     // over the staff too: a screen whose staff fills the main area (practice, the piece maker) would hide them
@@ -1611,6 +1667,7 @@ export abstract class PixelScene extends Phaser.Scene {
     const back = this.hasBack ? corner(corners.back, t('ui.back'), ICONS.quit, () => (this.backAction ?? (() => this.back()))()) : null;
     const showSettings = this.scene.key !== 'settings' && this.toolbarPlayer;
     const settings = showSettings ? corner(corners.settings, t('menu.settingsButton'), ICONS.settings, () => this.openSettingsScreen()) : null;
+    this.drawAutoPlay(layer, corners.settings);
     let left = corners.settings.x;
     for (const status of this.shownStatuses()) {
       left -= corners.settings.w + BACKPACK_GAP;

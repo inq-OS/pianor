@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { classifyWrongNote } from '../judge/classify';
 import { mulberry32 } from '../random';
 import { ABILITY_GRADES, abilityGrade } from './grades';
-import { DEFAULT_GAP_MS, planMove, type AutoMove } from './player';
+import { atSpeed, DEFAULT_GAP_MS, planMove, type AutoMove } from './player';
 import { wrongKey } from './wrongKey';
 
 const moves = (grade: number, n: number, keys: number[] = [60], gapMs = 500): AutoMove[] => {
@@ -13,7 +13,7 @@ const ons = (move: AutoMove) => move.keys.filter((k) => k.kind === 'on');
 
 describe('the auto-player (ft_1_57)', () => {
   it('ft_1_57.AC1 grade 5 plays every step right, on its written time, with nothing else pressed', () => {
-    for (const move of moves(5, 200)) {
+    for (const move of moves(5, 200)) { // 2 steps a second: inside grade 5's pace
       expect(move.wrongKeys).toBe(0);
       expect(ons(move).map((k) => k.midi)).toEqual([60]);
       expect(ons(move)[0]!.atMs).toBe(500);
@@ -54,6 +54,25 @@ describe('the auto-player (ft_1_57)', () => {
       expect(all[i]!.mean).toBeLessThanOrEqual(all[i - 1]!.mean);
       expect(all[i]!.spread).toBeLessThanOrEqual(all[i - 1]!.spread);
     }
+  });
+
+  it('ft_1_57.AC1 in Wait mode a player slows to a pace they keep up with, so a fast piece costs them no accuracy', () => {
+    const slow = moves(1, 1000, [60], 100);
+    expect(ons(slow[0]!)[0]!.atMs).toBeGreaterThan(400);
+    const share = slow.filter((m) => m.wrongKeys === 0).length / 1000;
+    expect(Math.abs(share - abilityGrade(1).rightShare)).toBeLessThan(0.04);
+  });
+
+  it('ft_1_57.AC1 on a clock a player aims at the due time, and pushed past their speed goes wrong more and spreads wider', () => {
+    const move = planMove({ keys: [60], dueAtMs: 1300, gapMs: 400 }, abilityGrade(5), mulberry32(1), { nowMs: 1000 });
+    expect(ons(move)[0]!.atMs).toBe(300);
+    const g1 = abilityGrade(1);
+    expect(atSpeed(g1, 1000)).toEqual({ rightShare: g1.rightShare, spreadMs: g1.spreadMs });
+    const fast = atSpeed(g1, 1000 / (2 * g1.comfortStepsPerSecond));
+    expect(fast.rightShare).toBeCloseTo(1 - Math.min(0.9, (1 - g1.rightShare) * 4));
+    expect(fast.spreadMs).toBeCloseTo(g1.spreadMs * 2);
+    // the clean player too slips once pushed past their speed
+    expect(atSpeed(abilityGrade(5), 1000 / 40).rightShare).toBeLessThan(1);
   });
 
   it('is the same move for the same random source, and nothing for no awaited key', () => {
