@@ -633,9 +633,9 @@ Check: untestable: until the first anchors are in content (core_08, the anchor t
 
 **The student's level on a concept ladder rises by what was played and is never lowered; the gap rule weighs a reward by the demand against that level.** Features: core_22, ft_0_10.
 
-A level passes when the latest twenty answers on what it allows are nine in ten right at the first try and a third of them on what it adds; every fifth level also needs a second day. The reading level reads the practice record's notes and is kept on the profile. A reward above the student's level pays a tenth more for each level up to ten; more than five levels below, half for each further five. A trainer note weighs both ways; a practice pass takes only the bonus until its other ladders have student levels.
+A level passes when the latest forty answers on what it allows, over at least two days, are 95 in 100 right at the first try and seven of them on what it adds; every fifth level also needs a second day. The reading level reads the practice record's notes and is kept on the profile. A reward above the student's level pays a tenth more for each level up to ten; more than five levels below, half for each further five. A trainer note weighs both ways; a practice pass takes only the bonus until its other ladders have student levels.
 
-Check: `src/core/concepts/studentLevel.test.ts` "core_22.AC14 twenty answers on the keys of level 1, nine in ten right, raise the level from 0 to 1"; `src/core/concepts/studentLevel.test.ts` "ft_0_10.AC12 an item far below the level of the student pays less, one above it pays a bonus, capped"
+Check: `src/core/concepts/studentLevel.test.ts` "core_22.AC14 forty answers on the keys of level 1 over two days, 95 in 100 right, raise the level from 0 to 1"; `src/core/concepts/studentLevel.test.ts` "ft_0_10.AC12 an item far below the level of the student pays less, one above it pays a bonus, capped"
 
 ## d361
 

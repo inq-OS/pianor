@@ -18,8 +18,8 @@ export const LEVEL_RISE = {
   newAnswers: 7,
   /** The newest days the answers must span: one lucky day never raises a level, the bar is held on two. AX-3 provisional. */
   days: 2,
-  /** The share right at the first try (AX-1's calibration line). */
-  firstTry: 0.9,
+  /** The share right at the first try (mastery-learning practice puts it at 90 to 95; the grades of the auto-player sweep pick the upper end). */
+  firstTry: 0.95,
   /** Every such level also needs its new items answered on a second day, so it holds overnight. */
   secondDayEvery: 5,
 } as const;
@@ -60,7 +60,7 @@ function count(record: PracticeRecord, items: ReadonlySet<string>, days: Readonl
   return { asked, right, days: seen };
 }
 
-/** Whether the record passes level `level` (rule 14): its latest twenty answers, a third on its new items, nine in ten right. */
+/** Whether the record passes level `level` (rule 14): its latest forty answers over two days, seven on its new items, 95 in 100 right. */
 export function passesLevel(ladder: Ladder, record: PracticeRecord, level: number): boolean {
   const allowed = levelItems(ladder, level);
   const added = new Set(addedItems(ladder, level));

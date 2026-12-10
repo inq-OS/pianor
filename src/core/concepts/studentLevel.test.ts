@@ -27,13 +27,14 @@ function steady(rows: [number | string, string, number, number][]): PracticeReco
 }
 
 describe('the student\'s reading level rises by what was played (core_22.AC14)', () => {
-  it('core_22.AC14 twenty answers on the keys of level 1, nine in ten right, raise the level from 0 to 1', () => {
-    expect(riseLevel(reading, steady([[C4, '1998-10-01', 10, 1], [D4, '1998-10-01', 10, 1]]), 0)).toBe(1);
+  it('core_22.AC14 forty answers on the keys of level 1 over two days, 95 in 100 right, raise the level from 0 to 1', () => {
+    expect(riseLevel(reading, steady([[C4, '1998-10-01', 10, 1], [D4, '1998-10-01', 10, 0]]), 0)).toBe(1);
   });
 
   it('core_22.AC14 fewer than twenty answers, or more than one in ten wrong, leave the level where it is', () => {
     expect(riseLevel(reading, record([[C4, '1998-10-01', 9, 0], [D4, '1998-10-01', 9, 0]]), 0)).toBe(0);
     expect(riseLevel(reading, record([[C4, '1998-10-01', 10, 2], [D4, '1998-10-01', 10, 1]]), 0)).toBe(0);
+    expect(riseLevel(reading, steady([[C4, '1998-10-01', 10, 1], [D4, '1998-10-01', 10, 1]]), 0)).toBe(0); // nine in ten is no longer enough;
   });
 
   it('core_22.AC14 a level needs a third of its answers on its new key: old keys alone do not pass it', () => {
