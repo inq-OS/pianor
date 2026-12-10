@@ -11,7 +11,7 @@ import wanderers from '../../content/world/wanderers.json';
 import {
   ERRAND_PICTURES, MAX_ERRANDS, MAX_STEPS, SNIPPET_PICTURE, READY_LINES, TOKENS, VISITORS, addErrands, cashInCents, cashInMismatch, changeList, coinBalance, confirmErrand, declineCashIn,
   COIN_PRESETS, MAX_SAVED, forgetErrand, markPaid, remindErrand, saveErrand, openListOf, sendBack, sendList, setCoinCents, setTickRule, takeBack,
-  setDeskSigner, setBySchema, setRingOverPlay,
+  setDeskSigner, setBySchema, setRingOverPlay, sendShared,
   type Carrier, type Errand, type Schedule, type ErrandBook, type SetBy, type ErrandDraft, type ErrandList, type ErrandState, type ErrandStep, type Offer, type Prize, type ReadyLine, type SavedErrand, type Step, type TickRule,
 } from '../core/errands/errands';
 import { DELIVERERS, GRACE_PRESETS, TIME_PRESETS, clockOf, offersFor, removeOffer, setOffer, treatOf } from '../core/errands/offers';
@@ -181,7 +181,7 @@ interface DraftStep { words: string; tick: TickRule; keep?: string; state?: Erra
  */
 interface DraftErrand { picture: string | null; words: string; line: string; tick: TickRule; steps: DraftStep[]; keep?: string; state?: ErrandState; /** what the parent opened on this errand (lean start: nothing) */ open?: 'pictures' | 'more' | 'saved' | undefined }
 /** `editing`: the id of the sent list this draft changes; `adding`: of the open list it adds errands to; neither for a new list. */
-interface Draft { errands: DraftErrand[]; carrier: Carrier; prize: Prize; /** reward options opened (default: only when a prize is set) */ reward?: boolean; /** this list takes over the student's screen until done; `takeoverAsking`: first press made (red) */ takeover?: boolean; takeoverAsking?: boolean; previewing: boolean; missing: boolean; editing?: string; adding?: string }
+interface Draft { errands: DraftErrand[]; carrier: Carrier; prize: Prize; /** reward options opened (default: only when a prize is set) */ reward?: boolean; /** this list takes over the student's screen until done; `takeoverAsking`: first press made (red) */ takeover?: boolean; takeoverAsking?: boolean; /** the same task for these other players too (all must complete) */ also?: string[]; sharing?: boolean; previewing: boolean; missing: boolean; editing?: string; adding?: string }
 /**
  * A change waiting for the parent's yes, shown with its result; `ready` is the line picked for a send-back or a reminder
  * (null: the written one); `step` the step it is about; `rule` the rule of who ticks picked.
@@ -196,6 +196,8 @@ interface PhotoDraft { url: string; title: string; sending: boolean }
 /** The photo section's own line: opening a photo, or what became of the last one sent (shown under its button). */
 /** The rarely used errand settings opened (null: as the parent's setup decides). */
 let moreOpen: boolean | null = null;
+/** The deliverers shown (null: when the parent has offers set up). */
+let courierOpen: boolean | null = null;
 let photoLine: { text: string; done: boolean } | null = null;
 
 /** Which part of the page shows: the parent's errands or the teacher's lessons (ft_Y_18 step 9); kept on the phone. */
@@ -209,6 +211,7 @@ interface OfferDraft {
   minutes: number | null;
   grace: { count: number; minutes: number } | null;
   autoReject: boolean;
+  options?: boolean;
   previewing: boolean;
   missing: boolean;
 }
@@ -646,12 +649,30 @@ function carrierAndPrize(book: ErrandBook, draft: { carrier: Carrier; prize: Pri
   ];
 }
 
+/** The same task for more players: a 👥 button opens the other players as tick boxes; all of them must complete it. */
+function shareWith(book: ErrandBook, draft: Draft): HTMLElement | false {
+  const others = book.players.filter((p) => p.id !== state.player);
+  if (others.length === 0) return false;
+  const shown = draft.sharing ?? (draft.also?.length ?? 0) > 0;
+  const also = draft.also ?? [];
+  return h('div', {},
+    h('div', { class: 'bar left' }, h('button', {
+      'aria-pressed': String(shown), 'aria-label': t('home.share'), title: t('home.share'), onclick: () => { draft.sharing = !shown; render(); },
+    }, shown ? '👥 ▴' : also.length > 0 ? `👥 ${also.length + 1}` : '👥')),
+    shown && h('div', { class: 'grid' }, ...others.map((p) => h('button', {
+      'aria-pressed': String(also.includes(p.id)),
+      onclick: () => { draft.also = also.includes(p.id) ? also.filter((x) => x !== p.id) : [...also, p.id]; render(); },
+    }, `${also.includes(p.id) ? '☑' : '☐'} ${p.name}`))),
+    shown && also.length > 0 && h('p', { class: 'note' }, t('home.share.note')));
+}
+
 function draftForm(book: ErrandBook, draft: Draft, list?: ErrandList): HTMLElement {
   return h('section', {},
     h('h2', {}, t(draft.adding ? 'home.list.add' : draft.editing ? 'home.list.change' : 'home.new')),
     ...draft.errands.map((e, i) => draftErrand(book, draft, e, i)),
     draft.errands.length < roomFor(draft, list) && h('div', { class: 'bar' }, h('button', { onclick: () => { draft.errands.push(blankErrand()); render(); } }, `+ ${t('home.new.add')}`)),
     ...(draft.adding ? [] : carrierAndPrize(book, draft)),
+    !draft.adding && !draft.editing && shareWith(book, draft),
     // one tick box: the first press paints it red, the second ticks it (or unticks it)
     !draft.adding && h('div', { class: 'row' },
       h('button', {
@@ -709,7 +730,9 @@ function draftPreview(book: ErrandBook, draft: Draft, list?: ErrandList): HTMLEl
     void apply((b) => {
       if (adding) return addErrands(b, adding, errands.map(withoutKeep));
       if (editing) return changeList(b, editing, { carrier: draft.carrier, prize: draft.prize, ...(draft.takeover ? { takeover: true } : {}), errands });
-      return sendList(b, { id: newListId(), player, carrier: draft.carrier, prize: draft.prize, ...(draft.takeover ? { takeover: true } : {}), errands: errands.map(withoutKeep) });
+      const one = (to: string) => ({ id: newListId(), player: to, carrier: draft.carrier, prize: draft.prize, ...(draft.takeover ? { takeover: true } : {}), errands: errands.map(withoutKeep) });
+      if (draft.also && draft.also.length > 0) return sendShared(b, newListId(), [player, ...draft.also].map(one));
+      return sendList(b, one(player));
     }).then((ok) => {
       if (ok) state.draft = null;
       render();
@@ -724,6 +747,7 @@ function draftPreview(book: ErrandBook, draft: Draft, list?: ErrandList): HTMLEl
       ...before.map((e) => previewErrand(e, false)),
       ...draft.errands.map((e) => previewErrand(e, draft.adding !== undefined)),
       h('div', { class: 'row' }, pic(prizePicture(draft.prize)), h('span', { class: 'grow' }, prizeText(book, draft.prize))),
+      (draft.also?.length ?? 0) > 0 && h('p', { class: 'note' }, `👥 ${[state.player, ...(draft.also ?? [])].map((id) => book.players.find((p) => p.id === id)?.name ?? '').join(' · ')}`),
       draft.takeover === true && !draft.adding && h('p', { class: 'note' }, `☑ ${t('home.takeover')}`)),
     h('div', { class: 'bar' },
       h('button', { onclick: () => { draft.previewing = false; render(); } }, t('home.new.edit')),
@@ -816,21 +840,25 @@ function offerForm(book: ErrandBook, d: OfferDraft): HTMLElement {
   const who = t(`home.visitor.${d.deliverer}` as StringKey);
   const asDraft: Draft = { errands: d.errands, carrier: { kind: 'visitor', id: d.deliverer }, prize: { kind: 'none' }, previewing: false, missing: false };
   const timed = d.minutes !== null;
+  const clock = d.options ?? timed;
   return h('section', {},
     h('h2', {}, `${placeholderPicture(d.deliverer)} ${who}`),
     ...d.errands.map((e, i) => draftErrand(book, asDraft, e, i)),
     d.errands.length < MAX_ERRANDS && h('div', { class: 'bar' }, h('button', { onclick: () => { d.errands.push(blankErrand()); render(); } }, `+ ${t('home.new.add')}`)),
-    h('h3', {}, t('home.offer.time')),
-    h('div', { class: 'tabs scale' },
+    // lean: the time limit opens only when asked
+    h('div', { class: 'bar left' }, h('button', {
+      'aria-pressed': String(clock), 'aria-label': t('home.offer.time'), title: t('home.offer.time'), onclick: () => { d.options = !clock; render(); },
+    }, clock ? '⏱ ▴' : timed ? `⏱ ${d.minutes}` : '⏱')),
+    clock && h('div', { class: 'tabs scale' },
       pick(t('home.offer.time.none'), !timed, () => { d.minutes = null; render(); }),
       ...TIME_PRESETS.map((m) => pick(t('home.offer.minutes', { n: m }), d.minutes === m, () => { d.minutes = m; render(); }))),
-    timed && h('h3', {}, t('home.offer.grace')),
-    timed && h('div', { class: 'tabs scale' }, ...GRACE_PRESETS.map((g) => pick(
+    clock && timed && h('h3', {}, t('home.offer.grace')),
+    clock && timed && h('div', { class: 'tabs scale' }, ...GRACE_PRESETS.map((g) => pick(
       g ? t('home.offer.grace.preset', { count: g.count, minutes: g.minutes }) : t('home.offer.time.none'),
       g === null ? d.grace === null : d.grace?.count === g.count && d.grace.minutes === g.minutes,
       () => { d.grace = g ? { ...g } : null; render(); }))),
-    timed && h('h3', {}, t('home.offer.autoReject')),
-    timed && h('div', { class: 'tabs scale' },
+    clock && timed && h('h3', {}, t('home.offer.autoReject')),
+    clock && timed && h('div', { class: 'tabs scale' },
       pick(t('home.offer.autoReject.off'), !d.autoReject, () => { d.autoReject = false; render(); }),
       pick(t('home.offer.autoReject.on'), d.autoReject, () => { d.autoReject = true; render(); })),
     d.missing && h('p', { class: 'trouble' }, t('home.new.missing')),
@@ -872,7 +900,6 @@ function offersSection(book: ErrandBook, player: string): HTMLElement {
   const offers = offersFor(book, player);
   return h('section', {},
     h('h2', {}, t('home.offers')),
-    h('p', { class: 'note' }, t('home.offers.note')),
     ...DELIVERERS.map((dl) => {
       const offer = offers.find((o) => o.deliverer === dl.id);
       const who = t(`home.visitor.${dl.id}` as StringKey);
@@ -1267,13 +1294,21 @@ function errandParts(book: ErrandBook, player: string): Child[] {
     : h('div', { class: 'bar' }, h('button', { class: 'primary', onclick: () => { state.draft = newDraft(); render(); } }, `+ ${t('home.new')}`));
   // lean start: the errand, cash-ins asked, and one ⋯ for the rarely used (repeating lists, deliverers, ringing, coin value, sharing);
   // already open when the parent has set some of them up
-  const used = book.schedules.some((x) => x.player === player) || offersFor(book, player).length > 0;
+  const used = book.schedules.some((x) => x.player === player);
   const shown = moreOpen ?? used;
   const quiet = state.draft || state.offer || state.pending;
-  return [first, cashIns(book, player), !quiet && h('div', { class: 'bar left' }, h('button', {
-    'aria-pressed': String(shown), 'aria-label': t('home.more'), title: t('home.more'), onclick: () => { moreOpen = !shown; render(); },
-  }, shown ? '⋯ ▴' : '⋯')),
-    ...((shown || quiet) && !state.draft ? [repeatSection(book, player), offersSection(book, player), ringSection(book, player), coinValue(book), shareSection(book)] : [])];
+  return [first, cashIns(book, player), ...lean(book, player, shown, Boolean(quiet))];
+}
+
+/** The two buttons under the list (a courier, ⋯) and what each opens: the deliverers, then the rarely used settings. */
+function lean(book: ErrandBook, player: string, shown: boolean, quiet: boolean): Child[] {
+  // the courier is offered the same lean way: one button, the deliverers behind it
+  const courier = courierOpen ?? offersFor(book, player).length > 0;
+  return [!quiet && h('div', { class: 'bar left' },
+    h('button', { 'aria-pressed': String(courier), 'aria-label': t('home.offers'), title: t('home.offers'), onclick: () => { courierOpen = !courier; render(); } }, courier ? '🛵 ▴' : '🛵'),
+    h('button', { 'aria-pressed': String(shown), 'aria-label': t('home.more'), title: t('home.more'), onclick: () => { moreOpen = !shown; render(); } }, shown ? '⋯ ▴' : '⋯')),
+    ...((courier || state.offer) && !state.draft ? [offersSection(book, player)] : []),
+    ...((shown || quiet) && !state.draft ? [repeatSection(book, player), ringSection(book, player), coinValue(book), shareSection(book)] : [])];
 }
 
 function render(): void {
