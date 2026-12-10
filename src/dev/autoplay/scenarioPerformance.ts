@@ -5,6 +5,7 @@
 import type { Chart } from '../../core/chart';
 import { tickToMs } from '../../core/chart';
 import { buildSteps } from '../../core/judge';
+import { abilityGrade, playPiece } from '../../core/autoplay';
 import { mulberry32 } from '../../core/random';
 import { composePerformance, wrongKeyFor, type MistakeKind, type ScriptedMistake, type TimedNoteEvent } from '../../io/mock/performance';
 import type { Scenario, ScenarioPlayer } from './scenario';
@@ -78,6 +79,7 @@ export function planMistakes(chart: Chart, player: ScenarioPlayer, seed: number)
  * after the one that follows it.
  */
 export function scenarioPerformance(chart: Chart, scenario: Scenario, options: { startMs?: number } = {}): ScenarioPerformance {
+  if (scenario.player.style === 'grade') return gradePerformance(chart, scenario, scenario.player.grade, options.startMs ?? 0);
   const times = stepTimesMs(chart);
   const gaps = times.slice(1).map((time, i) => (time - times[i]!) / scenario.speed);
   const shortest = gaps.length > 0 ? Math.min(...gaps) : Infinity;
@@ -93,4 +95,16 @@ export function scenarioPerformance(chart: Chart, scenario: Scenario, options: {
     mistakes,
   });
   return { events, mistakes, jitterMs };
+}
+
+/**
+ * A grade's player (ft_1_57 rule 10): the moves the headless runner (`playPiece`) makes against the judge of the scenario's mode,
+ * replayed as they came, the first note's time at `startMs`. Tempo mode: the runner's clock has tick 0 at 0, at the piece's own
+ * tempo; Wait mode: the run's times scaled by the scenario's speed.
+ */
+function gradePerformance(chart: Chart, scenario: Scenario, grade: number, startMs: number): ScenarioPerformance {
+  const run = playPiece(chart, abilityGrade(grade), { seed: scenario.seed, mode: scenario.mode });
+  const first = scenario.mode === 'tempo' ? 0 : (run.keys[0]?.timeMs ?? 0);
+  const events = run.keys.map((k) => ({ atMs: startMs + (k.timeMs - first) / scenario.speed, kind: k.kind, midi: k.midi, velocity: k.velocity }));
+  return { events, mistakes: [], jitterMs: 0 };
 }
