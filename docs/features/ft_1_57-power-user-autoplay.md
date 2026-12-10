@@ -20,7 +20,7 @@ AX-0: it is a tool for the adult who tunes the game; a student never sees or rea
 3. **What the game awaits** is told by every screen that waits for keys (`context.awaited`): the keys of the step, its id (a repeated note is a new step) and, where the screen knows it, the written time from the step before. The microphone's ear (ft_Y_25) hears the same. Built: practice and learning (`PlaySession`), the note trainer. Planned (slice 3): the lesson, Kiur asks, the chord, ear and shape trainers, tests, first sight, the circle of fifths and the character exchange.
 4. **A power user's alone:** a grade is refused for any other player, and it stops when another player comes in. A key a person presses on any keyboard stops it at once (their hands took over).
 5. **The control** (slice 2, the maintainer's pick): a hand button in the centre of the top bar, in its empty space, on screens that take keys, power user only; it drops grades 1 to 5 (bars and the digit, the grade's numbers under them in sharp text) and a stop square; while playing it is lit with the digit and a gold line runs under the top bar. Esc and the button stop it too. It stops at a results screen. A result it played carries an auto mark.
-6. **Tempo mode** (slice 4): the player presses each step at its written time on the song clock, as the demo director does, rather than after the step appears.
+6. **Speed.** In Wait mode the player waits each step's written time at the piece's tempo (and the screen's tempo setting) times the grade's share of it. In Tempo mode the clock sets the speed: the player presses each step at the transport's time, off by the grade's spread, as the demo director does. Each grade has a comfortable speed (notes a second); above it, accuracy and steadiness fall the further it is pushed.
 7. **Presets with ranges, tuning and a dice** (slice 2, the maintainer's ask): a grade is a range for each number, not one point; the picker shows the numbers for fine tuning, and a dice draws a new player inside the grade's ranges. Every player is seeded, so a run can be played again.
 8. **More ways to go wrong** (slice 2b): two keys at once (a finger slips onto the neighbour), a note read as another on the staff (a line for the next line, the clef confused), a key let go early; each is a number of the grade, not loose randomness.
 9. **The sweep** (slice 6, the maintainer's ask): one command plays many runs (say 1000) of every piece and trainer with players drawn from every grade, headless on the core (judge, scoring, XP, levels), and reports the places where players of every grade, the clean one included, stall, crash or score oddly: a place where even grade 5 goes wrong points at a bug in the rules, not the player.
@@ -39,9 +39,11 @@ AX-0: it is a tool for the adult who tunes the game; a student never sees or rea
 
 ## Plan
 
+The first target is plain piece practice (the maintainer's call); other screens come after.
+
 1. Built: the model, the keyboard, the awaited keys from practice, learning and the note trainer.
-2. The button and its picker after the maintainer's pick; the auto mark on a result; end-to-end test (AC4).
-3. The other screens tell what they await (AC5).
-4. Tempo mode on the song clock.
-5. The demo's scenarios and the simulated students use the grades.
-6. The sweep (rule 9).
+2. On the practice screen: the button and its picker; Tempo mode on the song clock and the comfortable speed (rule 6); the auto mark on a result; end-to-end test (AC4).
+3. The dice, ranges and more ways to go wrong (rules 7, 8).
+4. The sweep (rule 9) over the pieces.
+5. The other screens tell what they await (AC5).
+6. The demo's scenarios and the simulated students use the grades.
