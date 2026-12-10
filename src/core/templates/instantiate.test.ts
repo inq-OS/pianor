@@ -95,16 +95,19 @@ describe('made pairs (core_21.AC9 to AC12)', () => {
     }
   }, 30_000);
 
-  it('core_21.AC19 a tie is written between two notes of one pitch and a triplet under (3; the pair then shows that mark', () => {
+  it('core_21.AC19 a tie is written across the bar line between two notes of one pitch and a triplet under (3; the pair then shows that mark', () => {
     const bar = (lengths: { ticks: number; rest: boolean; tie?: true }[]) => ({ id: 't', meter: { num: 4, den: 4 }, lengths, for: { ladder: 'values', level: 9 } });
     expect([...marksOf(bar([{ ticks: 960, rest: false, tie: true }, { ticks: 480, rest: false }, { ticks: 480, rest: false }]))]).toEqual(['tie']);
     expect([...marksOf(bar([{ ticks: 160, rest: false }, { ticks: 160, rest: false }, { ticks: 160, rest: false }, { ticks: 1440, rest: false }]))]).toEqual(['triplet']);
     expect([...marksOf(bar([{ ticks: 240, rest: false }, { ticks: 480, rest: false }, { ticks: 240, rest: false }, { ticks: 960, rest: false }]))]).toEqual(['syncopation']);
-    const loose = { schemaVersion: 1, kind: 'rhythm-cells-by-hand', templates: [{ id: '4-4-h-ht', meter: { num: 4, den: 4 }, lengths: [{ ticks: 960, rest: false }, { ticks: 960, rest: false, tie: true }], for: { ladder: 'values', level: 9 } }] };
-    expect(templateProblems(parseTemplates(loose))).toEqual(['4-4-h-ht: a tie with no note after it in the bar']);
+    const loose = { schemaVersion: 1, kind: 'rhythm-cells-by-hand', templates: [{ id: '4-4-ht-hr', meter: { num: 4, den: 4 }, lengths: [{ ticks: 960, rest: false, tie: true }, { ticks: 960, rest: true }], for: { ladder: 'values', level: 9 } }] };
+    expect(templateProblems(parseTemplates(loose))).toEqual(['4-4-ht-hr: a tie with no note after it']);
     for (const made of poolFor({ ladder: 'values', level: 9, count: 4, seed: 'ac19' }, context).pairs) {
-      expect(made.abc, made.abc).toMatch(/([A-Ga-g][,']*)\d*- \1\d*/u);
-      expect(made.chart.notes.some((n) => n.tieNext), made.id).toBe(true);
+      // the tie crosses the bar line: inside one bar it would only be a dotted note
+      expect(made.abc, made.abc).toMatch(/([A-Ga-g][,']*)\d*- \| \1\d*/u);
+      const tied = made.chart.notes.filter((n) => n.tieNext);
+      expect(tied.length, made.id).toBeGreaterThan(0);
+      for (const n of tied) expect(made.chart.notes.some((m) => m.midi === n.midi && m.tick === n.tick + n.dur && m.bar !== n.bar), made.abc).toBe(true);
     }
     for (const made of poolFor({ ladder: 'values', level: 15, count: 4, seed: 'ac19' }, context).pairs) expect(made.abc, made.abc).toContain('(3');
   }, 30_000);
@@ -115,10 +118,11 @@ describe('made pairs (core_21.AC9 to AC12)', () => {
     expect(dullProblem([[1, 2], [3, 2], [1, 2], [1, 3]], 7)).toBe('too few different notes');
     expect(dullProblem([[1, 2], [3, 2], [1, 2], [1, 3]], 3)).toBeNull(); // only three notes are readable
     expect(dullProblem([[1, 2, 3], [4], [3, 2], [1, 0]], 7)).toBeNull();
+    expect(dullProblem([[5, 7, 5, 7], [8], [5, 7, 5, 7], [6, 7, 8, 9]], 7)).toBe('a tune that rocks on two notes'); // the third board's reading 27
     for (const [ladder, level, levels] of [['intervals', 2, {}], ['values', 9, {}], ['reading', 51, {}], ['values', 2, { reading: 17 }]] as const) {
       for (const made of poolFor({ ladder, level, levels, count: 6, seed: 'ac22' }, context).pairs) {
         const rh = made.chart.tracks[0]!.id;
-        const bars = made.chart.bars.map((_, b) => made.chart.notes.filter((n) => n.track === rh && n.bar === made.chart.bars[b]!.index && !n.tieNext).map((n) => n.midi));
+        const bars = made.chart.bars.map((_, b) => made.chart.notes.filter((n) => n.track === rh && n.bar === made.chart.bars[b]!.index).map((n) => n.midi));
         expect(Math.max(...bars.map((b) => b.length)), made.id).toBeGreaterThan(0);
         expect(bars.filter((b) => new Set(b).size <= 1).length, `${made.id} ${made.abc}`).toBeLessThanOrEqual(bars.length / 4);
         if (made.derivation.key.endsWith('minor')) {
