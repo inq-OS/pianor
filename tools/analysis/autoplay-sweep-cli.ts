@@ -1,10 +1,12 @@
 // The auto-player's sweep (ft_1_57 rule 9): many headless runs of every bundled piece by players of every grade, and
 // the places where they go wrong in a way no player explains. Usage:
-//   npx tsx tools/analysis/autoplay-sweep-cli.ts [--runs 10] [--seed 1] [--pieces content/pieces] [--sections]
-// --sections plays every one- and two-bar A to B section instead of the whole pieces.
+//   npx tsx tools/analysis/autoplay-sweep-cli.ts [--runs 10] [--seed 1] [--pieces content/pieces] [--sections | --trainers]
+// --sections plays every one- and two-bar A to B section instead of the whole pieces; --trainers plays note trainer rounds
+// on every step's range instead.
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { sectionsOf, sweep, type SweepReport } from '../../src/core/autoplay';
+import { sectionsOf, sweep, sweepNoteTrainer, type SweepReport, type TrainerSweep } from '../../src/core/autoplay';
+import { loadTrainerSteps, rangeOf } from '../../src/core/trainer/steps';
 import { compilePiece } from '../../src/core/piece/compile';
 
 const args = process.argv.slice(2);
@@ -23,6 +25,14 @@ const pieces = readdirSync(dir).flatMap((id) => {
   const { chart } = compilePiece({ abc: readFileSync(abc, 'utf-8'), meta: readFileSync(meta, 'utf-8') });
   return chart ? [{ id, chart }] : [];
 });
+
+if (args.includes('--trainers')) {
+  const steps = loadTrainerSteps(JSON.parse(readFileSync('content/trainer/steps.json', 'utf-8'))).steps;
+  const started = Date.now();
+  const trainers = sweepNoteTrainer(steps.map((s, i) => ({ id: String(i + 1), range: rangeOf(s) })), { runs, seed });
+  process.stdout.write(renderTrainers(trainers, steps.length, (Date.now() - started) / 1000));
+  process.exit(trainers.findings.length > 0 ? 1 : 0);
+}
 
 const sections = args.includes('--sections');
 const played = sections ? sectionsOf(pieces) : { pieces, refused: [] };
@@ -48,4 +58,21 @@ function render(r: SweepReport, pieceCount: number, seconds: number): string {
     '',
   ];
   return lines.join('\n');
+}
+
+function renderTrainers(r: TrainerSweep, stepCount: number, seconds: number): string {
+  return [
+    '# Auto-player sweep: the note trainer',
+    '',
+    `${r.runs} rounds: ${stepCount} steps x 5 grades x ${runs} players, up to 20 notes a round, seed ${seed}, ${seconds.toFixed(1)} s.`,
+    '',
+    '| grade | notes found a round | right of presses | XP a round |',
+    '| --- | --- | --- | --- |',
+    ...r.rows.map((g) => `| ${g.grade} | ${g.found.toFixed(1)} | ${(g.accuracy * 100).toFixed(1)}% | ${g.xp.toFixed(1)} |`),
+    '',
+    r.findings.length === 0 ? 'No findings: no stall, the clean grade lost no life, and accuracy rises with the grade.' : `## ${r.findings.length} findings`,
+    '',
+    ...r.findings.map((f) => `- ${f.kind} in ${f.piece}, grades ${f.grades.join(' ')}: ${f.detail}`),
+    '',
+  ].join('\n');
 }
