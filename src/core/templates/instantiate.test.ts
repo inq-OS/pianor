@@ -18,7 +18,7 @@ import { checkPiece } from '../piece/check';
 import { pairsForPlay } from '../phrases';
 import { parseStyleList } from '../properties/styles';
 import { melodiesOf, windowKeys } from '../generate/similarity';
-import { levelsFor, parseTemplates, poolFor, PoolRequestError, standsStill, tuneProblems, type Cadence, type Figure, type HandCell, type Form, type PoolContext, type RhythmCell } from './index';
+import { levelsFor, parseTemplates, poolFor, PoolRequestError, marksOf, standsStill, tuneProblems, type Cadence, type Figure, type HandCell, type Form, type PoolContext, type RhythmCell } from './index';
 
 const { levels } = levelsFileSchema.parse(levelsJson);
 const styles = parseStyleList(stylesJson);
@@ -30,7 +30,7 @@ const context: PoolContext = { ladders, repo, levels, styles };
 /** The levels the repository of the game's 75 pieces does not fill, or fills seldom; the others must give a pair at once. */
 const UNSERVED: Readonly<Record<string, readonly number[]>> = {
   reading: [],
-  values: [9, 15],
+  values: [],
   intervals: [1, 10, 11, 12, 13, 14, 15], // a tenth and wider: made, but seldom in one pair's draws (TODO(R2) in core_21)
 };
 const SERVED = Object.fromEntries(
@@ -95,6 +95,18 @@ describe('made pairs (core_21.AC9 to AC12)', () => {
     }
   }, 30_000);
 
+  it('core_21.AC19 a tie is written between two notes of one pitch and a triplet under (3; the pair then shows that mark', () => {
+    const bar = (lengths: { ticks: number; rest: boolean; tie?: true }[]) => ({ id: 't', meter: { num: 4, den: 4 }, lengths, for: { ladder: 'values', level: 9 } });
+    expect([...marksOf(bar([{ ticks: 960, rest: false, tie: true }, { ticks: 480, rest: false }, { ticks: 480, rest: false }]))]).toEqual(['tie']);
+    expect([...marksOf(bar([{ ticks: 160, rest: false }, { ticks: 160, rest: false }, { ticks: 160, rest: false }, { ticks: 1440, rest: false }]))]).toEqual(['triplet']);
+    expect([...marksOf(bar([{ ticks: 240, rest: false }, { ticks: 480, rest: false }, { ticks: 240, rest: false }, { ticks: 960, rest: false }]))]).toEqual(['syncopation']);
+    for (const made of poolFor({ ladder: 'values', level: 9, count: 4, seed: 'ac19' }, context).pairs) {
+      expect(made.abc, made.abc).toMatch(/([A-Ga-g][,']*)\d*- \1\d*/u);
+      expect(made.chart.notes.some((n) => n.tieNext), made.id).toBe(true);
+    }
+    for (const made of poolFor({ ladder: 'values', level: 15, count: 4, seed: 'ac19' }, context).pairs) expect(made.abc, made.abc).toContain('(3');
+  }, 30_000);
+
   it('core_21.AC18 a tune that stands still is refused: two bars in a row with one note or none', () => {
     expect(standsStill([1, 1, 1, 1])).toBe(true);
     expect(standsStill([3, 1, 1, 2])).toBe(true);
@@ -140,10 +152,9 @@ describe('made pairs (core_21.AC9 to AC12)', () => {
     expect(() => poolFor({ ladder: 'ear', level: 1, count: 1, seed: 'x' }, context)).toThrow(PoolRequestError);
     expect(() => poolFor({ ladder: 'reading', level: 999, count: 1, seed: 'x' }, context)).toThrow(PoolRequestError);
     expect(() => poolFor({ ladder: 'nope', level: 1, count: 1, seed: 'x' }, context)).toThrow(PoolRequestError);
-    const tie = poolFor({ ladder: 'values', level: 9, count: 1, seed: 'x' }, { ...context, maxAttempts: 40 });
-    expect(tie.pairs).toEqual([]);
-    expect(tie.refused[0]!.count).toBeGreaterThan(0);
-    expect(poolFor({ ladder: 'values', level: 15, count: 1, seed: 'x' }, { ...context, maxAttempts: 40 }).refused.map((r) => r.reason)).toContain('does not show values 15');
+    const unison = poolFor({ ladder: 'intervals', level: 1, count: 1, seed: 'x' }, { ...context, maxAttempts: 40 });
+    expect(unison.pairs).toEqual([]);
+    expect(unison.refused[0]!.count).toBeGreaterThan(0);
     expect(poolFor({ ladder: 'reading', level: 2, count: 1, seed: 'A seed: "odd" |]' }, context).pairs[0]!.id).toBe('made-reading-2-a-seed-odd-1');
   }, 30_000);
 

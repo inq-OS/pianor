@@ -47,6 +47,19 @@ export interface SheetLevel {
 
 const round = (x: number) => Math.round(x * 1000) / 1000;
 
+/** The notes as heard: a tied note joined to the one it is tied to (core_21 rule 16). */
+function soundsOf(notes: readonly { tick: number; dur: number; midi: number; tieNext?: boolean | undefined }[]): { tick: number; dur: number; midi: number }[] {
+  const out: { tick: number; dur: number; midi: number; tieNext?: boolean }[] = [];
+  for (const n of notes) {
+    const prev = [...out].reverse().find((o) => o.midi === n.midi && o.tick + o.dur === n.tick && o.tieNext);
+    if (prev) {
+      prev.dur += n.dur;
+      prev.tieNext = n.tieNext === true;
+    } else out.push({ tick: n.tick, dur: n.dur, midi: n.midi, tieNext: n.tieNext === true });
+  }
+  return out;
+}
+
 export function sheetPair(made: MadePair, ladder: Ladder, level: number): SheetPair {
   const chart = made.chart;
   const bpm = chart.tempoMap[0]?.bpm ?? 72;
@@ -57,7 +70,7 @@ export function sheetPair(made: MadePair, ladder: Ladder, level: number): SheetP
   return {
     id: made.id,
     abc: made.abc.replace(/^[TQX]:.*\n/gm, ''),
-    notes: chart.notes.map((n) => ({ t: round(n.tick * secondsPerTick), d: round(n.dur * secondsPerTick), midi: n.midi })),
+    notes: soundsOf(chart.notes).map((n) => ({ t: round(n.tick * secondsPerTick), d: round(n.dur * secondsPerTick), midi: n.midi })),
     checks: [
       `shows ${ladder.id} level ${level}${why ? ` (${why.thing}, bar ${why.bar + 1})` : ''}`,
       `uses nothing above its company: ${others.join(', ')}`,
