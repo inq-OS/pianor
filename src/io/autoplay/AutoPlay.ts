@@ -37,7 +37,8 @@ export class AutoPlay implements KeyboardInput, AutoPlayControl {
   private awaited: AwaitedAnnouncement | null = null;
   /** The step the move in hand is for, and whether all its presses have gone out. */
   private planned: { keys: string; id: string | number | undefined; done: boolean } | null = null;
-  private pending: unknown[] = [];
+  /** Timers not yet run, with the key event each will send. */
+  private pending: { handle: unknown; kind: 'on' | 'off'; midi: number }[] = [];
   private readonly down = new Set<number>();
   private moves = 0;
 
@@ -93,31 +94,50 @@ export class AutoPlay implements KeyboardInput, AutoPlayControl {
     // with an id, the move in hand is for this step while the id holds (a chord's keys go out of the awaited set as they are
     // pressed); with none, while the keys are the same and it is still being played (then the same keys are a repeated note)
     if (this.planned !== null && (step.id !== undefined ? this.planned.id === step.id : this.planned.keys === keys && !this.planned.done)) return;
-    this.cancel();
+    // a new step: the presses not made yet go, the keys already down keep their own time to go up
+    this.pending = this.pending.filter((p) => {
+      if (p.kind === 'off' && this.down.has(p.midi)) return true;
+      this.timers.clearTimeout(p.handle);
+      return false;
+    });
     const planned = { keys, id: step.id, done: false };
     this.planned = planned;
     const move = planMove(step, this.on!, this.random);
     const lastOn = move.keys.reduce((last, k, i) => (k.kind === 'on' ? i : last), -1);
     move.keys.forEach((key, i) => {
-      this.pending.push(this.timers.setTimeout(() => {
-        if (key.kind === 'on') this.down.add(key.midi);
-        else this.down.delete(key.midi);
-        this.notes.emit({ kind: key.kind, midi: key.midi, velocity: key.velocity, timeMs: this.timers.now(), source: AUTOPLAY_SOURCE });
+      const entry = { handle: null as unknown, kind: key.kind, midi: key.midi };
+      entry.handle = this.timers.setTimeout(() => {
+        this.pending = this.pending.filter((p) => p !== entry);
+        if (key.kind === 'on') {
+          // the same key still down from the step before goes up first, as a finger lifts before it strikes again
+          if (this.down.has(key.midi)) this.send('off', key.midi, 0);
+          this.down.add(key.midi);
+        } else if (!this.down.delete(key.midi)) return;
         if (i === lastOn) {
           planned.done = true;
           this.moves++;
         }
-      }, key.atMs));
+        this.send(key.kind, key.midi, key.velocity);
+      }, key.atMs);
+      this.pending.push(entry);
     });
   }
 
-  /** Forget the presses not yet made and let go of every key still down. */
+  private send(kind: 'on' | 'off', midi: number, velocity: number): void {
+    this.notes.emit({ kind, midi, velocity, timeMs: this.timers.now(), source: AUTOPLAY_SOURCE });
+  }
+
+  /**
+   * Forget the presses not yet made and let go of every key still down. The keys go up once the event being sent now has
+   * reached every listener (this is often called from inside it: the judge hears the last key and the game awaits nothing).
+   */
   private cancel(): void {
-    this.pending.forEach((h) => this.timers.clearTimeout(h));
+    this.pending.forEach((p) => this.timers.clearTimeout(p.handle));
     this.pending = [];
     this.planned = null;
-    for (const midi of this.down) this.notes.emit({ kind: 'off', midi, velocity: 0, timeMs: this.timers.now(), source: AUTOPLAY_SOURCE });
+    const down = [...this.down];
     this.down.clear();
+    if (down.length > 0) this.timers.setTimeout(() => down.forEach((midi) => this.send('off', midi, 0)), 0);
   }
 
   getStatus(): KeyboardStatus {

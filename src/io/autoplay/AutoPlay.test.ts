@@ -88,10 +88,37 @@ describe('the auto-player at the keyboard (ft_1_57)', () => {
     expect(out.map((e) => e.kind)).toEqual(['on']);
     person.emit({ kind: 'on', midi: 62, velocity: 80, timeMs: 0, source: 'midi' });
     expect(auto.grade()).toBeNull();
+    run(1);
     expect(out.map((e) => e.kind)).toEqual(['on', 'off']);
     auto.setAwaited({ keys: [64], id: 1 });
     run(5000);
     expect(out).toHaveLength(2);
+  });
+
+  it('every listener hears a key go down before it goes up, also when the last key ends the piece', () => {
+    const { timers, run } = fakeTimers();
+    const auto = new AutoPlay({ now: timers.now, timers, seed: 1 });
+    // the judge listens first and, on the last key, the game awaits nothing more
+    auto.onNote((e) => e.kind === 'on' && auto.setAwaited(null));
+    const heard: string[] = [];
+    auto.onNote((e) => heard.push(`${e.kind}${e.midi}`));
+    auto.setGrade(5);
+    auto.setAwaited({ keys: [60, 64], id: 0 });
+    run(5000);
+    expect(heard).toEqual(['on60', 'off60']);
+  });
+
+  it('a key held from the step before goes up before it is pressed again, and keeps its own time to go up on a new step', () => {
+    const { timers, run } = fakeTimers();
+    const auto = new AutoPlay({ now: timers.now, timers, seed: 1 });
+    const heard: string[] = [];
+    auto.onNote((e) => heard.push(`${e.kind}${e.midi}`));
+    auto.setGrade(5);
+    auto.setAwaited({ keys: [60], id: 0, gapMs: 500 });
+    run(500);
+    auto.setAwaited({ keys: [62], id: 1, gapMs: 500 });
+    run(5000);
+    expect(heard).toEqual(['on60', 'off60', 'on62', 'off62']);
   });
 
   it('plays nothing while off, and a repeated note with no id once its move is over', () => {
