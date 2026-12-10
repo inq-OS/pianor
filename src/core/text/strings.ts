@@ -1353,6 +1353,7 @@ export const strings = {
   'talk.puuvaim.teachHeard': 'You played my tune. Play it in your room on another day, and it is yours.',
   'talk.puuvaim.teachNotYet': 'Not yet: {right} of {total} {total|note|notes} right. Practice it in your room, then come back.',
   'talk.puuvaim.askTug': 'Let\'s take turns playing!',
+  'book.name': 'Phrase book',
   'talk.puuvaim.exchange': 'I play a question from your tunes. You read the answer and play it.',
   'item.oakLeaf': 'Oak leaf',
   'item.acorn': 'Acorn',

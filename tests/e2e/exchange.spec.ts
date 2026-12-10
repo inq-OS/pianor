@@ -2,7 +2,7 @@
 // and won once, its records kept.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { activeScenes, becomePowerUser, expectNoErrors, letGameRun, openGame, playWithVirtualPiano, waitForScene } from './helpers';
+import { activeScenes, becomePowerUser, clickButton, expectNoErrors, letGameRun, openGame, playWithVirtualPiano, sceneButton, waitForScene } from './helpers';
 
 interface ExchangeView { who: 'visitor' | 'student' | null; turn: number; pair: string | null; student: number; visitor: number; token: 'whole' | 'cracked' | 'visitor' | null; fact: string | null; done?: 'won' | 'lost' | 'left'; staffPair: string | null }
 interface TalkState { showing: 'line' | 'student' | 'choices'; node: string }
@@ -57,6 +57,53 @@ async function turn(page: Page, wrong: number): Promise<ExchangeView> {
   if (after?.fact) expect(after.staffPair).toBe(asked);
   return (await exchange(page)) ?? ({ turn: before + 1 } as ExchangeView);
 }
+
+const book = (page: Page) => page.evaluate((k) => (window.__game.scene.getScene(k) as unknown as { bookState: { spread: number; spreads: number; heard: string[]; mine: string[]; playing: string | null; fact: string | null } | null }).bookState, knoll);
+
+test.describe('the phrase book in the backpack (ft_1_22.AC13)', () => {
+  test('ft_1_22.AC13 the book opens from the backpack with the learned pieces\' pairs as mine; a pair pressed is played whole and kept as practice', async ({ page }) => {
+    const errors = await openGame(page, '?device=virtual');
+    await page.evaluate(async (learned) => {
+      const { profiles } = window.__game.registry.get('context');
+      for (const piece of learned) await profiles.saveLearnProgress(piece, { step: 0, wholeStreak: 0, recall: false, confirm: false, misses: 0, medals: [], lastDay: '1998-11-18', learnedAt: '1998-11-18T10:00:00.000Z' });
+    }, LEARNED);
+    // from the menu to the knoll, as the student goes
+    await page.evaluate((k) => { window.__game.scene.stop('menu'); window.__game.scene.start(k); }, knoll);
+    await waitForScene(page, knoll);
+    await expect.poll(() => sceneButton(page, knoll, 'Backpack')).toBeGreaterThanOrEqual(0);
+    await clickButton(page, knoll, await sceneButton(page, knoll, 'Backpack'));
+    await expect.poll(() => sceneButton(page, knoll, 'Phrase book')).toBeGreaterThanOrEqual(0);
+    await clickButton(page, knoll, await sceneButton(page, knoll, 'Phrase book'));
+    await expect.poll(() => book(page)).not.toBeNull();
+    const open = (await book(page))!;
+    // learned pieces' pairs are mine from the day they were learned (ft_1_22.AC11)
+    expect(open.heard).toEqual([]);
+    // the pages turn with the arrow keys: every pair of the four pieces is in the book
+    const mine = [...open.mine];
+    for (let i = 1; i < open.spreads; i++) {
+      await page.keyboard.press('ArrowRight');
+      await expect.poll(async () => (await book(page))?.spread).toBe(i);
+      mine.push(...(await book(page))!.mine);
+    }
+    expect(mine.length).toBeGreaterThanOrEqual(5);
+    for (let i = 1; i < open.spreads; i++) await page.keyboard.press('ArrowLeft');
+    await expect.poll(async () => (await book(page))?.spread).toBe(0);
+    const pair = open.mine.find((p) => p.startsWith('au-clair-de-la-lune'))!;
+    await page.evaluate(({ k, p }) => (window.__game.scene.getScene(k) as unknown as { openBookPair(p: string): void }).openBookPair(p), { k: knoll, p: pair });
+    await expect.poll(async () => (await book(page))?.playing).toBe(pair);
+    // the student plays the pair whole: question and answer
+    const keys = await page.evaluate((k) => ((window.__game.scene.getScene(k) as unknown as { bookPhrase: { notes: { midi: number }[] } | null }).bookPhrase?.notes ?? []).map((n) => n.midi), knoll);
+    expect(keys.length).toBeGreaterThan(4);
+    await playWithVirtualPiano(page, keys);
+    await expect.poll(async () => (await book(page))?.fact).toBe(`${keys.length}/${keys.length}`);
+    await expect.poll(async () => (await book(page))?.playing, { timeout: 5_000 }).toBeNull();
+    // its bars are practice of the piece
+    await expect.poll(() => page.evaluate(() => (window.__game.registry.get('context').profiles.profile.practice.bars as { pieceId: string }[]).filter((b) => b.pieceId === 'au-clair-de-la-lune').length)).toBeGreaterThan(0);
+    await page.keyboard.press('Escape');
+    await expect.poll(() => book(page)).toBeNull();
+    expectNoErrors(errors);
+  });
+});
 
 test.describe('the exchange in the knoll (ft_1_21)', () => {
   test('ft_1_21.AC26 the exchange opens from Puuvaim\'s talk, is lost with two wrong keys an answer and won with clean ones; ft_1_21.AC28 both are kept', async ({ page }) => {

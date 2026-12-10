@@ -54,7 +54,11 @@ import { backpackOf, keptEntries } from './backpack';
 import { TeachView } from './teachView';
 import { ExchangeView, type ExchangeQuestion, type ExchangeStaff } from './exchangeView';
 import { exchangeRecord, exchangeXp, type ExchangeState } from '../../core/exchange/answer';
-import { answerBarPlays, exchangeAfter, turnCharts } from '../../core/exchange/exchangePlay';
+import { answerBarPlays, exchangeAfter, pairBarPlays, turnCharts } from '../../core/exchange/exchangePlay';
+import { PhraseBookView, type BookPairEntry } from './phraseBookView';
+import { phraseBookPicture } from '../ui/pixel/phraseBookArt';
+import type { Pair } from '../../core/phrases';
+import type { BookPair } from '../../core/exchange/pairBook';
 import { pairBook } from '../../core/exchange/pairBook';
 import { pickQuestions, pieceDues, weekPiece } from '../../core/exchange/picker';
 import { loadRoad } from '../road/roadData';
@@ -126,6 +130,7 @@ export class AdventureScene extends PixelScene {
   private teach: TeachView | null = null;
   /** The exchange of question and answer over the scene (ft_1_21.AC26), opened from a conversation; it shares the talk's layer. */
   private exchange: ExchangeView | null = null;
+  private book: PhraseBookView | null = null;
   /** The due day of each piece on the player's road, read once a visit (the exchange's week piece). */
   private dueRead: Promise<Record<string, string>> | null = null;
   private pieceDue: Record<string, string> = {};
@@ -177,6 +182,7 @@ export class AdventureScene extends PixelScene {
     if (this.tug) return this.tug.leave();
     if (this.teach) return this.teach.leave();
     if (this.exchange) return this.exchange.leave();
+    if (this.book) return this.book.close();
     // Esc while a wanderer asks is Not now, as a press beside its board
     if (this.wandererLine?.ask) return this.closeWanderer();
     // Esc skips a script that may be skipped; once it is done, Back leaves as always
@@ -236,13 +242,13 @@ export class AdventureScene extends PixelScene {
     void this.worldRead.then(() => this.askOnShoulder(visit));
     // while a conversation is open its keys are its own, ahead of the screen's keyboard navigation
     this.onWindowKey((e) => {
-      if (!(this.talk?.key(e) ?? this.tug?.key(e) ?? this.teach?.key(e) ?? this.exchange?.key(e))) return;
+      if (!(this.talk?.key(e) ?? this.tug?.key(e) ?? this.teach?.key(e) ?? this.exchange?.key(e) ?? this.book?.key(e))) return;
       e.preventDefault();
       e.stopImmediatePropagation();
     });
     if (this.visiting) watchVisit(this, this.sceneData.id);
     // a tug still playing when the scene closes is silenced and not kept
-    this.events.once('shutdown', () => { this.tug?.stop(); this.tug = null; this.teach?.stop(); this.teach = null; this.exchange?.stop(); this.exchange = null; });
+    this.events.once('shutdown', () => { this.tug?.stop(); this.tug = null; this.teach?.stop(); this.teach = null; this.exchange?.stop(); this.exchange = null; this.book?.stop(); this.book = null; });
     this.scripted = null;
     if (this.scriptId !== null) {
       const script = SCRIPTS.get(this.scriptId);
@@ -276,7 +282,7 @@ export class AdventureScene extends PixelScene {
     if (this.visiting || flags.autoplay) return;
     const due = await profiles.dueCards().catch(() => []);
     if (visit !== this.talkVisit || !this.sys.isActive()) return;
-    const busy = this.talk !== null || this.tug !== null || this.teach !== null || this.exchange !== null || this.opening || this.wandererLine !== null || (this.scripted !== null && !this.scripted.done)
+    const busy = this.talk !== null || this.tug !== null || this.teach !== null || this.exchange !== null || this.book !== null || this.opening || this.wandererLine !== null || (this.scripted !== null && !this.scripted.done)
       // nor while the view pans, or once an exit was pressed and the scene is on its way out
       || this.panning || isLeaving(this);
     const player = profiles.profile.id;
@@ -310,6 +316,7 @@ export class AdventureScene extends PixelScene {
     this.tug?.clear();
     this.teach?.clear();
     this.exchange?.clear();
+    this.book?.clear();
     this.talkLayer?.destroy();
     this.talkLayer = null;
   }
@@ -367,12 +374,13 @@ export class AdventureScene extends PixelScene {
     if (!this.scripted) this.standing(origin, at);
     // the look line is said over the figures standing in front of the spot
     if (!this.scripted) this.lookLine(origin, at);
-    if (this.talk || this.tug || this.teach || this.exchange) {
+    if (this.talk || this.tug || this.teach || this.exchange || this.book) {
       this.talkLayer = this.overlayLayer();
       this.talk?.redrawIn(this.talkLayer);
       this.tug?.redrawIn(this.talkLayer);
       this.teach?.redrawIn(this.talkLayer);
       this.exchange?.redrawIn(this.talkLayer);
+      this.book?.redrawIn(this.talkLayer);
     }
     // a script is watched where it plays: the view does not dive away from it
     if (dive && !this.scripted) this.hotspot(at, dive.diveAt, t('scene.dive'), () => this.pan(true));
@@ -494,7 +502,7 @@ export class AdventureScene extends PixelScene {
     const dive = this.life.dive;
     const picture = this.look ? this.life.pictures.ready(this.look.phase) : null;
     // a conversation, a tug or a teaching open over the scene holds the view where it is
-    if (!dive || !picture || this.panning || this.talk || this.tug || this.teach || this.exchange || this.scripted) return;
+    if (!dive || !picture || this.panning || this.talk || this.tug || this.teach || this.exchange || this.book || this.scripted) return;
     const arrive = (): void => {
       this.panning = false;
       this.deep = down;
@@ -569,7 +577,7 @@ export class AdventureScene extends PixelScene {
   /** Look at hotspot `id` (ft_1_24.AC4): its line shows for its reading time; a second look ends the first. */
   lookAt(id: string): boolean {
     const spot = this.sceneData.hotspots.find((h) => h.id === id);
-    if (!spot || this.talk || this.tug || this.teach || this.exchange || this.scripted) return false;
+    if (!spot || this.talk || this.tug || this.teach || this.exchange || this.book || this.scripted) return false;
     this.lookTimer?.remove();
     this.looking = this.looking === id ? null : id;
     // the line runs out without drawing the scene again, so an open backpack or bubble stays open
@@ -586,7 +594,7 @@ export class AdventureScene extends PixelScene {
   /** Leave by exit `id` (ft_1_24.AC1): to its scene, or `map` and `room`, the two places every scene leads to. */
   leaveBy(id: string): boolean {
     const exit = this.sceneData.exits.find((e) => e.id === id);
-    if (!exit || this.talk || this.tug || this.teach || this.exchange || this.scripted) return false;
+    if (!exit || this.talk || this.tug || this.teach || this.exchange || this.book || this.scripted) return false;
     if (exit.to === 'map') startScene(this, 'keriMap');
     else if (exit.to === 'room') startScene(this, 'profile');
     else if (isAdventureScene(exit.to)) startScene(this, exit.to);
@@ -788,7 +796,7 @@ export class AdventureScene extends PixelScene {
   async openTalk(def: CharacterDef, head: { x: number; y: number }): Promise<boolean> {
     // one talk at a time: a second press while the world is read opens nothing; nor does one while the view pans or is
     // down in the second view, where the talk's layer is not drawn
-    if (this.talk || this.tug || this.teach || this.exchange || this.opening || this.panning || this.deep) return false;
+    if (this.talk || this.tug || this.teach || this.exchange || this.book || this.opening || this.panning || this.deep) return false;
     const conversation = CONVERSATIONS.get(def.conversation);
     if (!conversation) return false;
     const { profiles } = contextOf(this);
@@ -808,7 +816,7 @@ export class AdventureScene extends PixelScene {
     if (visit !== this.talkVisit) return false;
     this.opening = false;
     // the scene may have closed, another talk opened or the view begun to pan while the world was read
-    if (!this.sys.isActive() || this.talk || this.tug || this.teach || this.exchange || !this.world || this.panning || this.deep) return false;
+    if (!this.sys.isActive() || this.talk || this.tug || this.teach || this.exchange || this.book || !this.world || this.panning || this.deep) return false;
     const before = this.world;
     const facts = { ...talkFactsOf(meetCharacter(before, def.id, this.todayString()), false), teachable: this.teachable(def), exchange: this.exchangeQuestions(def.id) !== null };
     const save = () => { if (this.world && this.worldSaves) void this.watchSave(`world:${id}`, profiles.saveWorld(id, this.world)); };
@@ -1036,7 +1044,7 @@ export class AdventureScene extends PixelScene {
    */
   pressWanderer(id: string): boolean {
     const ask = this.today?.wanderers[id];
-    if (!ask || !this.world || this.talk || this.tug || this.teach || this.exchange || this.scripted) return false;
+    if (!ask || !this.world || this.talk || this.tug || this.teach || this.exchange || this.book || this.scripted) return false;
     const { pieces } = contextOf(this);
     if (this.wandererLine?.ask) return false;
     if (keptToday(this.world, id, this.todayString())) this.sayWanderer(id, t('wanderer.thanks'), false);
@@ -1077,7 +1085,7 @@ export class AdventureScene extends PixelScene {
 
   /** A press on the helper: its ask opens (ft_1_55.AC6); a press while it is open does nothing. */
   pressHelper(): boolean {
-    if (!this.today?.helper || this.today.helper.scene !== this.sceneData.id || this.talk || this.tug || this.teach || this.exchange || this.scripted || this.helperAsking) return false;
+    if (!this.today?.helper || this.today.helper.scene !== this.sceneData.id || this.talk || this.tug || this.teach || this.exchange || this.book || this.scripted || this.helperAsking) return false;
     this.helperAsking = true;
     this.wandererAskedAt = this.time.now;
     this.redraw();
@@ -1132,7 +1140,11 @@ export class AdventureScene extends PixelScene {
 
   /** The student's items, in the backpack in the top right corner (ft_1_21.AC15, ft_1_20, d282). */
   protected override backpackItems(): ToolbarItem[] {
-    return backpackOf(this.world);
+    // the phrase book first, once it holds a pair (ft_1_22.AC13)
+    const book: ToolbarItem[] = this.bookEntries().length > 0
+      ? [{ label: t('book.name'), icon: phraseBookPicture(), fineIcon: true, tooltip: t('book.name'), onClick: () => this.openPhraseBook() }]
+      : [];
+    return [...book, ...backpackOf(this.world)];
   }
 
   /** The items in the band now, by id: for the tests and the self-playing demo. */
@@ -1275,15 +1287,7 @@ export class AdventureScene extends PixelScene {
     const context = contextOf(this);
     const { profiles } = context;
     const learning = profiles.profile.learning ?? {};
-    const learnedOn: Record<string, string> = {};
-    for (const [piece, kept] of Object.entries(learning)) if (kept.learnedAt) learnedOn[piece] = dayString(new Date(kept.learnedAt));
-    const world = this.world ?? { flags: [], items: [], met: {}, teacherVisits: [] };
-    const pieceIds = new Set([...Object.keys(learnedOn), ...Object.values(world.met).flatMap((m) => m.taught), ...Object.keys(world.pairs ?? {}).map((id) => id.split('@')[0]!)]);
-    const pairs = [...pieceIds].flatMap((id) => {
-      const chart = context.pieces.find(id)?.chart;
-      return chart ? pairsForPlay(chart, id).map((pair) => ({ pair, chart })) : [];
-    });
-    const book = pairBook({ pairs: pairs.map((p) => p.pair), learnedOn, world });
+    const { pairs, book } = this.studentPairs();
     const askable = pairs.filter((p) => book.some((b) => b.pair === p.pair.id));
     // the week's piece (program-concepts section 8, choice 3): the assigned piece due soonest, else the last learned or practised
     const lastPlayed = Object.entries(learning).filter(([, k]) => k.lastDay).sort(([, a], [, b]) => (a.lastDay ?? '').localeCompare(b.lastDay ?? '')).at(-1)?.[0];
@@ -1293,6 +1297,94 @@ export class AdventureScene extends PixelScene {
     const byId = new Map(askable.map((p) => [p.pair.id, p]));
     const questions = order.map((id) => ({ pair: id, turn: turnCharts(byId.get(id)!.chart, byId.get(id)!.pair) }));
     return { questions, piece: byId.get(order[0]!)!.pair.piece, heardOn: new Map(book.map((b) => [b.pair, b.heardOn])) };
+  }
+
+  /**
+   * The student's pairs (ft_1_22.AC11): the sure pairs of their learned pieces, of the pieces taught them and of pairs met
+   * in exchanges, each with its chart, and the book's states of them.
+   */
+  private studentPairs(): { pairs: { pair: Pair; chart: Chart }[]; book: BookPair[] } {
+    const context = contextOf(this);
+    const learning = context.profiles.profile.learning ?? {};
+    const learnedOn: Record<string, string> = {};
+    for (const [piece, kept] of Object.entries(learning)) if (kept.learnedAt) learnedOn[piece] = dayString(new Date(kept.learnedAt));
+    const world = this.world ?? { flags: [], items: [], met: {}, teacherVisits: [] };
+    const pieceIds = new Set([...Object.keys(learnedOn), ...Object.values(world.met).flatMap((m) => m.taught), ...Object.keys(world.pairs ?? {}).map((id) => id.split('@')[0]!)]);
+    const pairs = [...pieceIds].flatMap((id) => {
+      const chart = context.pieces.find(id)?.chart;
+      return chart ? pairsForPlay(chart, id).map((pair) => ({ pair, chart })) : [];
+    });
+    return { pairs, book: pairBook({ pairs: pairs.map((p) => p.pair), learnedOn, world }) };
+  }
+
+  /** The phrase book's pairs (ft_1_22.AC13), each with its charts and its piece's title. */
+  private bookEntries(): BookPairEntry[] {
+    const { pairs, book } = this.studentPairs();
+    const byId = new Map(pairs.map((p) => [p.pair.id, p]));
+    return book.flatMap((b) => {
+      const found = byId.get(b.pair);
+      if (!found) return [];
+            return [{ pair: b.pair, piece: found.pair.piece, title: pieceTitle(found.chart), state: b.state, turn: turnCharts(found.chart, found.pair) }];
+    });
+  }
+
+  /** The phrase book opened from the backpack (ft_1_22.AC13): over the scene, its pairs by piece, heard and mine apart. */
+  openPhraseBook(): boolean {
+    const context = contextOf(this);
+    if (this.book || this.talk || this.tug || this.teach || this.exchange || this.scripted) return false;
+    const entries = this.bookEntries();
+    if (entries.length === 0) return false;
+    this.closeMenu();
+    const player = context.profiles.profile.id;
+    this.talkLayer ??= this.overlayLayer();
+    const door = this.cornerDoor;
+    const top = door ? this.root.y + (door.y + door.h + 2) * this.px.scale : this.mainTop;
+    this.book = new PhraseBookView(this, this.talkLayer, {
+      entries,
+      // under the top bar's buttons, so the door and the backpack stay seen
+      area: { x: 0, y: top, w: this.scale.width, h: this.scale.height - top },
+      staff: (chart, rect) => (rect ? this.bookStaff(chart, rect) : this.exchangeStaff(chart)),
+      devices: { keyboard: context.keyboard, naming: context.profiles.noteNaming },
+      place: { area: { w: this.px.width, h: this.mainRows } },
+      ...(this.cornerDoor ? { door: this.cornerDoor } : {}),
+    }, {
+      // a pair played is practice of its piece's bars, its notes right first try XP by the lesson rule (AX-3 provisional)
+      played: (events, turn, firstTry) => {
+        if (context.profiles.profile.id !== player) return;
+        void context.profiles.recordBarPlays(pairBarPlays(events, turn, new Date().toISOString()));
+        if (firstTry > 0) void context.profiles.addTrainerXp(firstTry);
+      },
+      ended: () => {
+        this.book = null;
+        this.talkLayer?.destroy();
+        this.talkLayer = null;
+      },
+    });
+    return true;
+  }
+
+  /** A pair's one-line staff on a page of the phrase book, fitted into `rect`. */
+  private bookStaff(chart: Chart, rect: Rect): ExchangeStaff {
+    const { profiles } = contextOf(this);
+    const options = { viewport: { width: rect.w, height: rect.h }, ...staffSpaceLimits(this.scale.zoom), staffGap: profiles.staffGap, noteNaming: profiles.noteNaming };
+    const layout = layoutForSettings(chart, options, { ...profiles.staffSettings, barsPerLine: 'auto', lines: 'all' });
+    const origin = { x: rect.x, y: rect.y };
+    return { view: new StaffView(this, layout, undefined, { noteNames: false, fingers: false }, origin), layout, area: rect };
+  }
+
+  /** The phrase book open now, for the tests. */
+  get bookState(): PhraseBookView['view'] | null {
+    return this.book?.view ?? null;
+  }
+
+  /** The pair the student plays from the book now, for the tests and the self-playing demo. */
+  get bookPhrase(): Chart | null {
+    return this.book?.phrase ?? null;
+  }
+
+  /** The tests: a pair of the open book pressed. */
+  openBookPair(pair: string): void {
+    this.book?.open(pair);
   }
 
   /**
