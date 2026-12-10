@@ -77,6 +77,8 @@ export const barPlaySchema = z.object({
   hands: z.object({ LH: handBarSchema.exactOptional(), RH: handBarSchema.exactOptional() }).exactOptional(),
   /** The bar's wrong keys by reason (core_14 slice 2); absent with none and in older saves (d069.3). */
   reasons: barReasonsSchema.exactOptional(),
+  /** Played by the power user's auto-player (ft_1_57): kept like real play, marked so it can be told apart; absent otherwise. */
+  auto: z.literal(true).exactOptional(),
 });
 
 export type BarPlay = z.infer<typeof barPlaySchema>;
@@ -103,6 +105,8 @@ export const playSummarySchema = z.object({
   restarts: count,
   /** Per hand, summed over the bars; absent when a bar had no per-hand shares. */
   hands: z.object({ LH: handBarSchema.exactOptional(), RH: handBarSchema.exactOptional() }).exactOptional(),
+  /** A bar of the play was the power user's auto-player's (ft_1_57); absent otherwise. */
+  auto: z.literal(true).exactOptional(),
 });
 
 export type PlaySummary = z.infer<typeof playSummarySchema>;

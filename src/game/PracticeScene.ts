@@ -414,6 +414,10 @@ export class PracticeScene extends PixelScene {
   private nowPlaying: NowPlayingWriter | null = null;
   /** The bars of this play as logged, for its evidence when it ends (core_14.AC3). */
   private playBars: BarPlay[] = [];
+  /** The auto-player pressed keys since the last bars were logged (ft_1_57): those bars are marked auto. */
+  private autoSinceLogged = false;
+  /** The auto-player played in this visit (ft_1_57): the score screen shows its mark. */
+  private autoPlayed = false;
   /** The notes of this pass played right, where they stand and when (ft_0_10.AC9): what the player XP measures. */
   private onsets: PlayedOnset[] = [];
   private session: FreePlaySession = emptyFreePlay();
@@ -530,6 +534,7 @@ export class PracticeScene extends PixelScene {
 
   init(data: PracticeData): void {
     this.startData = data;
+    this.autoPlayed = this.autoSinceLogged = false;
     this.learnedGoOn = null;
     this.clefFlight = null;
     this.introLearning = null;
@@ -797,6 +802,7 @@ export class PracticeScene extends PixelScene {
     // every bar played is logged for the practice analysis (core_10); a draft preview is not
     this.playBars = [];
     this.onsets = [];
+    this.autoSinceLogged = false;
     this.barRecorder = this.preview ? null : new BarRecorder(this.playSession.chart, { pieceId: this.fullChart.id, mode: play.mode, tempoPercent: this.percent, section: logged }, () => new Date(), this.playSession.play.writtenBar);
     // the space bar: Tempo mode counts in at once (the click starts with the count-in in `update`); a start on the first
     // note, and the auto reset, wait for the start instead (core_01.AC10, AC11)
@@ -1336,6 +1342,7 @@ export class PracticeScene extends PixelScene {
         const passes = outcome ? [...this.passes, outcome] : this.passes;
         startScene(this, 'results', {
           chartId: this.fullChart.id, summary, outcome: mergeOutcomes(passes) ?? undefined, ...(this.lastResult ? { result: this.lastResult } : {}),
+          ...(this.autoPlayed ? { auto: true } : {}),
           ...(this.startData.fromSong ? { fromSong: this.startData.fromSong } : {}),
         });
       });
@@ -1396,6 +1403,7 @@ export class PracticeScene extends PixelScene {
   }
 
   private onJudged(event: NoteJudged, state: PlayState): void {
+    if (this.autoPlaying()) this.autoSinceLogged = this.autoPlayed = true;
     if (!this.preview) this.session = recordFreePlayNote(this.session, event, contextOf(this).audio.clock.nowMs());
     if (event.verdict === 'correct') this.onsets.push({ tick: this.playSession.chart.notes[event.noteIndex]!.tick, ms: event.timeMs });
     this.playSession.feedback(event, state);
@@ -1404,11 +1412,25 @@ export class PracticeScene extends PixelScene {
 
   /** Log the bars the judge has just finished (core_10); a failed save is reported, never shown to the student. */
   private recordBars(events: readonly JudgeEvent[]): void {
-    const plays = this.barRecorder?.push(events) ?? [];
+    const plays = this.markAuto(this.barRecorder?.push(events) ?? []);
     if (plays.length === 0) return;
     this.playBars.push(...plays);
     this.nowPlaying?.bars(plays);
     this.barsSaved = contextOf(this).profiles.recordBarPlays(plays).catch((error: unknown) => console.error('recordBarPlays failed', error));
+  }
+
+  /** Whether the power user's auto-player is playing now (ft_1_57). */
+  private autoPlaying(): boolean {
+    return (contextOf(this).autoPlay?.grade() ?? null) !== null;
+  }
+
+  /** Bars logged while the auto-player played carry its mark (ft_1_57 rule 2); a missed note in Tempo mode counts too. */
+  private markAuto(plays: BarPlay[]): BarPlay[] {
+    if (plays.length === 0) return plays;
+    const auto = this.autoSinceLogged || this.autoPlaying();
+    this.autoSinceLogged = false;
+    if (auto) this.autoPlayed = true;
+    return auto ? plays.map((p) => ({ ...p, auto: true as const })) : plays;
   }
 
   /**
@@ -1460,7 +1482,8 @@ export class PracticeScene extends PixelScene {
     this.leaving = true;
     this.stopMetronome();
     this.playSession.stop();
-    const play = this.barRecorder?.stop(wrong);
+    const stopped = this.barRecorder?.stop(wrong);
+    const play = stopped ? this.markAuto([stopped])[0] : undefined;
     if (play) this.barsSaved = contextOf(this).profiles.recordBarPlays([play]).catch((error: unknown) => console.error('recordBarPlays failed', error));
     const run = learn.run; // the run that ended, before its end moves the progress on
     void this.watchSave(`learn:${learn.piece.id}`, learn.finish('stopped'));

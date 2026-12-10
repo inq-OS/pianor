@@ -18,6 +18,7 @@ import { OutcomeScene } from './results/OutcomeScene';
 import type { SongReturn } from './songReturn';
 import { SPARKLE, STAR_FULL } from './ui/pixel/sprites';
 import { TOOL_ICONS } from './ui/pixel/toolArt';
+import { ICONS } from './ui/pixel/iconArt';
 import { startScene } from './scenes';
 
 /** Kiur at twice the size (24 art pixels wide), centred in the left column, and the five grade stars at zoom 2 under it. */
@@ -26,6 +27,8 @@ const MASCOT_Y = 30;
 const STARS_GAP = 2;
 const STARS_WIDTH = (GRADE_STARS * (STAR_FULL.width + STARS_GAP) - STARS_GAP) * 2;
 const STARS_Y = 76;
+/** Between the stars and the auto-player's hand under them. */
+const AUTO_GAP = 6;
 /** The ribbon's face reaches this far past its title on each side (art pixels). */
 const RIBBON_FACE = 9;
 /** Row steps down the numbers column: one line of text, and a line with a gap after it. */
@@ -51,6 +54,8 @@ export interface ResultsData {
   result?: PieceResult;
   /** What the session's passes earned, added up (`mergeOutcomes`). */
   outcome?: CompletionOutcome | undefined;
+  /** The power user's auto-player played in the session (ft_1_57): its hand stands under the stars. */
+  auto?: true;
 }
 
 /**
@@ -68,6 +73,8 @@ export class ResultsScene extends OutcomeScene {
   protected graph: HistoryGraph | null = null;
   /** Whether the grade stars are drawn (kept for the tests): not before a pass was finished. */
   protected starsShown = false;
+  /** Whether the auto-player's hand is shown (kept for the tests): the session was played by it (ft_1_57). */
+  protected autoShown = false;
 
   constructor() {
     super('results');
@@ -79,6 +86,7 @@ export class ResultsScene extends OutcomeScene {
     this.result = data.result ?? null;
     this.outcome = data.outcome ?? null;
     this.fromSong = data.fromSong;
+    this.autoShown = data.auto === true;
   }
 
   protected draw(): void {
@@ -119,6 +127,8 @@ export class ResultsScene extends OutcomeScene {
     const stars = best !== null ? passStarsFor(best) : (profiles.recordFor(this.chartId)?.bestGrade ?? 0);
     if (played) pixelStars(this, this.root, Math.round(left.x + (left.w - STARS_WIDTH) / 2), STARS_Y, stars, { gap: STARS_GAP, zoom: 2, ink: true });
     this.starsShown = played;
+    // played by the power user's auto-player (ft_1_57): its hand under the stars, a mark and no words (d312)
+    if (this.autoShown) this.iconImage(Math.round(left.x + (left.w - ICONS.autoplay.width) / 2), STARS_Y + STAR_FULL.height * 2 + AUTO_GAP, ICONS.autoplay);
     // a piece learned bar by bar: a third button opens what its measured runs showed (ft_1_32.AC9)
     const measured = !session && (profiles.learnProgressOf(this.chartId).tests ?? []).length > 0;
     this.againAndBack(again, back, t(session ? 'results.again' : 'results.play'), () => startScene(this, 'practice', { chartId: this.chartId, ...(this.fromSong ? { fromSong: this.fromSong } : {}) }), measured ? {
