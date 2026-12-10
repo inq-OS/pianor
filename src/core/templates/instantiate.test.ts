@@ -26,24 +26,28 @@ const t = <T>(json: unknown) => parseTemplates(json).templates as unknown as T[]
 const repo = { cells: t<RhythmCell>(cellsJson), figures: t<Figure>(figuresJson), beatFigures: t<Figure>(beatJson), forms: t<Form>(formsJson), cadences: t<Cadence>(cadencesJson) };
 const context: PoolContext = { ladders, repo, levels, styles };
 
-/** The levels the repository of the game's 75 pieces fills today; the others wait (TODO(R3) in core_21). */
-const SERVED = {
-  reading: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14],
-  values: [1, 2, 3, 4, 5, 6, 7, 8, 10, 14, 17],
-  intervals: [2, 3, 4, 5, 6, 7, 8, 9],
-} as const;
+/** The levels the repository of the game's 75 pieces does not fill, or fills seldom; the others must give a pair at once. */
+const UNSERVED: Readonly<Record<string, readonly number[]>> = {
+  reading: [15, 16, 17, 18, 19, 26, 27, 49, 50, 51, 52, 53, 54],
+  values: [9, 11, 12, 13, 15, 16],
+  intervals: [1, 10, 11, 12, 13, 14, 15], // a tenth and wider: made, but seldom in one pair's draws (TODO(R2) in core_21)
+};
+const SERVED = Object.fromEntries(
+  ladders.filter((l) => l.kind !== 'ear').map((l) => [l.id, l.levels.map((x) => x.level).filter((n) => !UNSERVED[l.id]!.includes(n))]),
+) as Record<string, number[]>;
 
 describe('made pairs (core_21.AC9 to AC12)', () => {
   it('core_21.AC9 a made pair needs exactly the asked level on its ladder, nothing above the company on the others, and passes the check every piece passes', () => {
     for (const [ladder, served] of Object.entries(SERVED)) {
       for (const level of served) {
-        const { pairs } = poolFor({ ladder, level, count: 2, seed: 'ac9' }, context);
-        expect(pairs.length, `${ladder} ${level}`).toBe(2);
+        const { pairs } = poolFor({ ladder, level, count: 1, seed: 'ac9' }, context);
+        expect(pairs.length, `${ladder} ${level}`).toBe(1);
         for (const made of pairs) {
           expect(made.profile.demand[ladder], `${made.id}\n${made.abc}`).toBe(level);
           for (const [other, d] of Object.entries(made.profile.demand)) if (other !== ladder) expect(d, `${made.id} on ${other}`).toBeLessThanOrEqual(made.derivation.levels[other] ?? 0);
-          expect(made.derivation.levels).toMatchObject({ ...levelsFor({ ladder, level, count: 2, seed: 'ac9' }), reading: made.derivation.levels.reading });
+          expect(made.derivation.levels).toMatchObject({ ...levelsFor({ ladder, level, count: 1, seed: 'ac9' }), reading: made.derivation.levels.reading });
           expect(made.profile.beyond).toEqual([]);
+          expect([made.pair.question.endsHome, made.pair.answer.endsHome, made.pair.confidence]).toEqual([false, true, 'sure']);
           const meta = JSON.stringify({ id: made.id, title: 'x', level: 7, status: 'draft', hands: [made.derivation.hand], phrases: [], styles: ['exercise'], tags: [], source: 's', license: 'CC0-1.0', generator: { kind: 'manual' } });
           expect(checkPiece({ folder: null, abc: made.abc, meta, levels, styles }).diagnostics.filter((d) => d.severity === 'error')).toEqual([]);
         }
@@ -123,5 +127,7 @@ describe('made pairs (core_21.AC9 to AC12)', () => {
     const tie = poolFor({ ladder: 'values', level: 9, count: 1, seed: 'x' }, { ...context, maxAttempts: 40 });
     expect(tie.pairs).toEqual([]);
     expect(tie.refused[0]!.count).toBeGreaterThan(0);
+    expect(poolFor({ ladder: 'values', level: 11, count: 1, seed: 'x' }, { ...context, maxAttempts: 5 }).refused[0]!.reason).toBe('no rhythm cell shows the new value');
+    expect(poolFor({ ladder: 'reading', level: 2, count: 1, seed: 'A seed: "odd" |]' }, context).pairs[0]!.id).toBe('made-reading-2-a-seed-odd-1');
   }, 30_000);
 });

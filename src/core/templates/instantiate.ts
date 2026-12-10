@@ -113,6 +113,8 @@ export class PoolRequestError extends Error {
 }
 
 const LETTERS = 'CDEFGAB';
+/** A seed as it may stand in an id and in the ABC text. */
+const slug = (text: string) => text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'x';
 const diatonic = (midi: number): number | null => {
   const pc = ((midi % 12) + 12) % 12;
   const at = [0, 2, 4, 5, 7, 9, 11].indexOf(pc);
@@ -505,14 +507,14 @@ export function poolFor(request: PoolRequest, context: PoolContext): PoolResult 
       refuse('a double');
       continue;
     }
-    const id = `made-${request.ladder}-${request.level}-${request.seed}-${pairs.length + 1}`;
+    const id = `made-${request.ladder}-${request.level}-${slug(request.seed)}-${pairs.length + 1}`;
     const abc = abcOf(drawn.bars, drawn.meter, hand, id);
     const meta = JSON.stringify({
       id, title: id, level: tableLevel, status: 'draft', hands: [hand],
       phrases: [{ name: 'question', bars: [1, drawn.form.bars] }, { name: 'answer', bars: [drawn.form.bars + 1, 2 * drawn.form.bars] }],
       styles: ['exercise'], tags: [],
-      source: `made by the Pianor phrase generator (seed ${request.seed}); original`, license: 'CC0-1.0',
-      generator: { kind: 'phrase-pair', seed: request.seed },
+      source: `made by the Pianor phrase generator (seed ${slug(request.seed)}); original`, license: 'CC0-1.0',
+      generator: { kind: 'phrase-pair', seed: slug(request.seed) },
     });
     const check = checkPiece({ folder: null, abc, meta, levels: context.levels, styles: context.styles });
     const chart = check.compiled.chart;
@@ -533,7 +535,7 @@ export function poolFor(request: PoolRequest, context: PoolContext): PoolResult 
     }
     const read = pairsForPlay(chart, id);
     const half = drawn.form.bars;
-    if (read.length !== 1 || read[0]!.question.bars.from !== 0 || read[0]!.question.bars.to !== half - 1 || read[0]!.answer.bars.to !== 2 * half - 1) {
+    if (read.length !== 1 || read[0]!.question.endsHome || !read[0]!.answer.endsHome || read[0]!.question.bars.from !== 0 || read[0]!.question.bars.to !== half - 1 || read[0]!.answer.bars.to !== 2 * half - 1) {
       refuse('the phrase rules do not read one sure pair');
       continue;
     }
