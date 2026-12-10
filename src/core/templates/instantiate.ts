@@ -325,7 +325,6 @@ const movesAllowed = (steps: readonly number[], allowed: Allowed) => steps.every
  * Pitches for one bar's notes: a figure of the whole bar where one fits, else a beat figure per beat (a beat of one note is
  * a free note). `last` asks the bar's last two notes to be these degrees (the phrase's cadence).
  */
-// eslint-disable-next-line max-params -- the bar's place in the phrase is all one draw
 function placeBar(random: Random, repo: MakingRepository, allowed: Allowed, cell: Cell, prev: number | null, last: readonly [number, number] | null, fresh: NewThing, tiedIn = false): PlacedBar | null {
   const shows = (notes: readonly number[], before: number | null) =>
     notes.some((n, i) => fresh.notes.has(spellIn(n, allowed.fifths)) || fresh.steps.has(Math.abs(n - (i === 0 ? (before ?? n) : notes[i - 1]!))) && (i > 0 || before !== null));
