@@ -38,6 +38,20 @@ describe('the corpus of old books as folders (core_08.AC23)', () => {
     expect(read.errors.some((e) => e.startsWith('c-01/piece.meta.json: '))).toBe(true);
   });
 
+  it('core_08.AC23 reads a typed piece as its folder compiles, with its errors when it does not', () => {
+    const { levels } = loadLevelsFile(join(import.meta.dirname, '../../content/curriculum/levels.json'));
+    const corpus = join(import.meta.dirname, '../../content/corpus');
+    const typed = listCorpus(corpus).find((p) => p.folder === 'gurlitt-op82-07')!;
+    const read = readCorpusPiece(typed, corpusLevels(levels));
+    expect(typed.file).toBe('piece.abc');
+    expect(read.errors).toEqual([]);
+    expect(read.meta).toMatchObject({ id: 'gurlitt-op82-07', generator: { params: { book: 'gurlitt-op82', number: 7 } } });
+    expect(read.chart!.notes.length).toBeGreaterThan(0);
+    const broken = listCorpus(tmp).find((p) => p.folder === 'a-01')!;
+    expect(readCorpusPiece(broken, levels)).toMatchObject({ chart: null, meta: null });
+    expect(readCorpusPiece(broken, levels).errors.length).toBeGreaterThan(0);
+  });
+
   it("core_08.AC23 checks a book against the game's levels without their hand positions", () => {
     const { levels } = loadLevelsFile(join(import.meta.dirname, '../../content/curriculum/levels.json'));
     expect(levels.some((l) => Object.keys(l.fingerings).length > 0)).toBe(true);

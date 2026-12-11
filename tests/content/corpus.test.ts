@@ -47,7 +47,7 @@ describe('content/corpus (core_08.AC23)', () => {
     expect(wrong).toEqual([]);
   });
 
-  it('core_08.AC24 holds open score files beside the typed pieces, every printed bar once', () => {
+  it('core_08.AC24 holds open score files beside the typed pieces, none with a repeat to play out', () => {
     const open = reads.filter((c) => c.file === 'score.chart.json');
     expect(open.length).toBeGreaterThanOrEqual(80);
     expect(open.filter((c) => c.read.chart?.repeats !== undefined).map((c) => c.folder)).toEqual([]);
