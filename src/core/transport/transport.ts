@@ -23,6 +23,49 @@ export interface MetronomePlan {
   beats?: number;
   /** Beats (their clock times) that are not clicked: a grace note sounds there instead (d121). Absent: every beat clicks. */
   silentAtMs?: number[];
+  /** Where the meter changes (core_09.AC78): from click `beat` (counted from the grid's start) the bar and pulse are these; absent with one meter. */
+  changes?: ClickChange[];
+}
+
+/** A change of the click's bar and pulse at a meter change (core_09.AC78), at a click counted from the grid's start. */
+export interface ClickChange {
+  beat: number;
+  beatsPerBar: number;
+  beatQuarters: number;
+}
+
+/** The clock time of click `n` of `plan`: its pulse up to the first change, then each change's own (core_09.AC78). */
+export function clickTimeMs(plan: Pick<MetronomePlan, 'bpm' | 'beatQuarters' | 'startAtMs' | 'firstBeat' | 'changes'>, n: number): number {
+  const quarterMs = msPerBeat(plan.bpm);
+  let ms = plan.startAtMs;
+  let at = plan.firstBeat ?? 0;
+  let quarters = plan.beatQuarters ?? 1;
+  for (const c of plan.changes ?? []) {
+    if (c.beat <= at) {
+      quarters = c.beatQuarters;
+      continue;
+    }
+    if (c.beat > n) break;
+    ms += (c.beat - at) * quarters * quarterMs;
+    at = c.beat;
+    quarters = c.beatQuarters;
+  }
+  return ms + (n - at) * quarters * quarterMs;
+}
+
+/** The first click of `plan` at or after `nowMs` (none before its own first): its number, counted from the grid's start. */
+export function clickAtOrAfter(plan: Pick<MetronomePlan, 'bpm' | 'beatQuarters' | 'startAtMs' | 'firstBeat' | 'changes'>, nowMs: number): number {
+  let n = plan.firstBeat ?? 0;
+  const ends = [...(plan.changes ?? []).map((c) => c.beat).filter((b) => b > n), Number.POSITIVE_INFINITY];
+  for (const end of ends) {
+    const from = clickTimeMs(plan, n);
+    const quarters = [...(plan.changes ?? [])].reverse().find((c) => c.beat <= n)?.beatQuarters ?? plan.beatQuarters ?? 1;
+    const step = msPerBeat(plan.bpm) * quarters;
+    const k = n + Math.max(0, Math.ceil((nowMs - from) / step - 1e-9));
+    if (k < end) return k;
+    n = end;
+  }
+  return n;
 }
 
 /** A grace note the count-in sounds in place of its last tick (d121): its pitch and its clock times. */
@@ -173,6 +216,8 @@ export class Transport {
     // the grid starts on a downbeat: the count-in's start, or with no count-in the bar line before a pick-up (core_09.AC23)
     const gridStartMs = this.countInBars === 0 ? this.startedAtMs - this.ticksToMs(this.leadTicks) : this.startedAtMs;
     const plan: MetronomePlan = { bpm: this.firstBpm * this.speed, ...this.pulse, startAtMs: gridStartMs };
+    const changes = this.clickChanges;
+    if (changes.length > 0) plan.changes = changes;
     if (options.countInOnly) plan.beats = this.countInBeats;
     const graces = this.countInGraces();
     if (graces.length > 0) plan.silentAtMs = [graces[0]!.atMs];
@@ -207,8 +252,7 @@ export class Transport {
   nextClickMs(nowMs: number): number | null {
     const plan = this.metronome();
     if (plan === null) return null;
-    const beatMs = clickIntervalMs(plan);
-    return plan.startAtMs + Math.max(0, Math.ceil((nowMs - plan.startAtMs) / beatMs)) * beatMs;
+    return clickTimeMs(plan, clickAtOrAfter(plan, nowMs));
   }
 
   /**
@@ -218,10 +262,9 @@ export class Transport {
    */
   metronomeFrom(nowMs: number): MetronomePlan | null {
     const plan = this.metronome();
-    const startAtMs = this.nextClickMs(nowMs);
-    if (plan === null || startAtMs === null) return null;
-    const firstBeat = Math.round((startAtMs - plan.startAtMs) / clickIntervalMs(plan));
-    return { ...plan, startAtMs, ...(firstBeat > 0 ? { firstBeat } : {}) };
+    if (plan === null) return null;
+    const firstBeat = clickAtOrAfter(plan, nowMs);
+    return { ...plan, startAtMs: clickTimeMs(plan, firstBeat), ...(firstBeat > 0 ? { firstBeat } : {}) };
   }
 
   private get speed(): number {
@@ -245,6 +288,25 @@ export class Transport {
   /** The ms between two clicks at the tempo percent. */
   private get clickMs(): number {
     return clickIntervalMs({ bpm: this.firstBpm * this.speed, ...this.pulse });
+  }
+
+  /**
+   * The clicks where the meter changes (core_09.AC78): counted on the grid from its downbeat (the count-in's start, or the bar
+   * line before a pick-up), each meter's pulses up to the next change, which always stands at a bar line.
+   */
+  private get clickChanges(): ClickChange[] {
+    const map = this.chart.meterMap;
+    const out: ClickChange[] = [];
+    let tick = -(this.countInBars * this.barTicks + this.leadTicks);
+    let beat = 0;
+    let pulse = pulseTicks(map[0]!, this.chart.ppq);
+    for (const m of map.slice(1)) {
+      beat += Math.round((m.tick - tick) / pulse);
+      tick = m.tick;
+      pulse = pulseTicks(m, this.chart.ppq);
+      out.push({ beat, beatsPerBar: pulsesPerBar(m, this.chart.ppq), beatQuarters: beatQuarters(m, this.chart.ppq) });
+    }
+    return out;
   }
 
   /** The ticks from the bar line before a pick-up to tick 0: the beats the pick-up lacks; 0 without a pick-up. */

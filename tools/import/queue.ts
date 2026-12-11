@@ -203,6 +203,8 @@ export class SheetQueue {
         }
         // thrown away while it was read: nothing to keep
         if (!this.file.rows.includes(row)) continue;
+        // AX-3 provisional (ft_Y_04.AC37): a sheet of several numbers is cut into a song in the piece maker, not in the queue
+        if (result.ok && 'several' in result) result = { ok: false, reason: 'several numbers on one sheet (or a change of meter or key): open it in the piece maker\'s photo import, which cuts it into the parts of a song' };
         if (result.ok) {
           const { id, piece, problems } = result.imported;
           row.state = 'read';

@@ -105,8 +105,11 @@ function readWithAudiveris(original: string, outDir: string, say: Say, progress:
     child.on('error', (e) => { out.end(); resolve({ ok: false, reason: `${exe} did not start (${e.message}). Install Audiveris, or set AUDIVERIS to its program file, Audiveris.exe on Windows.` }); });
     child.on('close', (code) => {
       out.end();
-      const score = exportOf(image, filesUnder(outDir));
-      if (score) resolve({ ok: true, score, ...(clean.result ? { cleaned: { file: image, result: clean.result } } : {}) });
+      const files = filesUnder(outDir);
+      const score = exportOf(image, files);
+      // every movement Audiveris found: a sheet of several numbers is cut into a song's parts (ft_Y_04.AC37)
+      const scores = exportsOf(image, files);
+      if (score) resolve({ ok: true, score, ...(scores.length > 1 ? { scores } : {}), ...(clean.result ? { cleaned: { file: image, result: clean.result } } : {}) });
       else {
         const hint = audiverisHint(said.join(''));
         resolve({ ok: false, reason: `no MusicXML was written (Audiveris ended with code ${code}); its log: ${log}${hint ? `\n${hint}` : ''}` });

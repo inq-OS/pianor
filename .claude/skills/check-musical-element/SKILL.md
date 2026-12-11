@@ -7,9 +7,9 @@ description: Use in pianor when you add or change a musical element (a note leng
 
 The auto-player's check (ft_1_57 rule 9, d349) imports each piece as the game would (`chartToAbc`, then compile), then plays every chart the game makes of it: the whole piece, each hand alone, and every learning step in every hands mode, by players of grades 1 to 5, in Wait and Tempo mode. It costs no tokens and gives the same answer every time.
 
-1. **Write a small piece that uses the element** (a few bars, both hands where it matters) as a unit test in `src/core/autoplay/elements.test.ts` or the judge's `src/core/judge/elements.*.test.ts`, and run `sweep` on `playedCharts` of it: no finding. Write it failing first when it guards a bug.
+1. **Add the element's bar to `ELEMENTS`** in `tools/analysis/madePieces.ts` (one 4/4 bar in sixteenths, first voice starting and ending on c): the check then plays it alone in each hand and paired with every other element, at once and tied. Then **write a small piece that uses the element** (a few bars, both hands where it matters) as a unit test in `src/core/autoplay/elements.test.ts` or the judge's `src/core/judge/elements.*.test.ts`, and run `sweep` on `playedCharts` of it: no finding. Write it failing first when it guards a bug.
 2. **Run the check on real pieces** that hold the element, as one background task:
-   - `npm run autoplay:check`: every bundled and corpus piece (what CI runs, with the exchange's answers, the tug's phrases, looped sections and made pairs, about 2 minutes on 4 cores; `npm run check` already plays the pieces the branch touches);
+   - `npm run autoplay:check`: every bundled and corpus piece (what CI runs, with the exchange's answers, the tug's phrases, looped sections, made pairs and made pieces, about 2.5 minutes on 4 cores; `npm run check` already plays the pieces the branch touches);
    - `npx tsx tools/analysis/autoplay-sweep-cli.ts --check --runs 2 <folders or .mxl/.musicxml/.ly files>`: any other pieces, such as the importer's test set in `/mnt/project-files/import-tests/`.
 3. **Read the findings** (the command exits 1 when there are any):
    - `stall`: a chart never reached its end: the judge waits for something the player cannot give, or the time ran out. A rules bug.
