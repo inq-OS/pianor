@@ -50,7 +50,7 @@ export interface SheetPiece {
   title: string;
   /** How many phrases the piece was cut into, paired or not. */
   phrases: number;
-  pairs: { confidence: string; question: SheetPhrase; answer: SheetPhrase }[];
+  pairs: { confidence: string; kind: string; question: SheetPhrase; answer: SheetPhrase }[];
 }
 
 function sheetPhrase(chart: Chart, phrase: Phrase): SheetPhrase {
@@ -70,7 +70,7 @@ export function pairSheetData(pieces: readonly { id: string; title: string; char
     id,
     title,
     phrases: phrasesOf(chart, id).length,
-    pairs: pairsOf(chart, id).map((p) => ({ confidence: p.confidence, question: sheetPhrase(chart, p.question), answer: sheetPhrase(chart, p.answer) })),
+    pairs: pairsOf(chart, id).map((p) => ({ confidence: p.confidence, kind: p.kind, question: sheetPhrase(chart, p.question), answer: sheetPhrase(chart, p.answer) })),
   }));
 }
 
@@ -113,9 +113,9 @@ __ABCJS__
 (function(){
   var data = JSON.parse(document.getElementById('data').textContent);
   var el = function(tag, cls, text){ var e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
-  var why = { part: 'end of a marked part', rest: 'a rest', longNote: 'a long note', override: 'set by hand' };
+  var why = { part: 'end of a marked part', rest: 'a rest', longNote: 'a long note', override: 'set by hand', grid: 'the grid' };
   var pairs = data.reduce(function(n, p){ return n + p.pairs.length; }, 0);
-  document.getElementById('sub').textContent = pairs + ' pairs in ' + data.filter(function(p){ return p.pairs.length; }).length + ' of ' + data.length + ' pieces. A question ends away from the home note, its answer on it. Unsure pairs (shaded) are never used in play.';
+  document.getElementById('sub').textContent = pairs + ' pairs in ' + data.filter(function(p){ return p.pairs.length; }).length + ' of ' + data.length + ' pieces. Pairs sit on the grid (phrases 1 and 2, 3 and 4); a question and answer ends away from home, then on it; any other pair goes on. Unsure pairs (shaded) are never used in play.';
   var box = document.getElementById('pieces');
   data.filter(function(p){ return p.pairs.length; }).forEach(function(piece){
     box.appendChild(el('h2', '', piece.title + ' (' + piece.phrases + ' phrases)'));
@@ -125,7 +125,7 @@ __ABCJS__
       [['Question', pair.question], ['Answer', pair.answer]].forEach(function(side){
         var p = side[1], cell = el('div'), label = el('div', 'label');
         label.appendChild(el('b', '', side[0] + ' ' + p.letter));
-        label.appendChild(document.createTextNode(' · bars ' + p.bars + ' · cut at ' + why[p.cut] + ' · ' + (p.endsHome ? 'ends home' : 'ends away') + (side[0] === 'Answer' ? ' · ' + pair.confidence : '')));
+        label.appendChild(document.createTextNode(' · bars ' + p.bars + ' · cut at ' + why[p.cut] + ' · ' + (p.endsHome ? 'ends home' : 'ends away') + (side[0] === 'Answer' ? ' · ' + pair.confidence + ' · ' + (pair.kind === 'question-answer' ? 'question and answer' : 'goes on') : '')));
         cell.appendChild(label);
         var sheet = el('div', 'sheet'); cell.appendChild(sheet); row.appendChild(cell);
         if (window.ABCJS && p.abc.charAt(0) !== '%') ABCJS.renderAbc(sheet, p.abc, { responsive: 'resize', paddingtop: 0, paddingbottom: 0, staffwidth: 380 });

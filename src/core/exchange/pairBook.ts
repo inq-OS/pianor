@@ -20,16 +20,19 @@ const earliest = (...days: (DayString | undefined)[]): DayString | undefined => 
 
 /**
  * The book's pairs, in the order of `pairs` (the student's pieces' pairs, as core_18 finds them); unsure pairs and pairs of
- * pieces neither learned, taught nor asked are left out. `learnedOn` is the day each learned piece was learned (ft_1_32).
+ * pieces neither learned, taught, played well on two days nor asked are left out. `learnedOn` is the day each learned piece
+ * was learned (ft_1_32); `wellOn` the days each piece was played through well (`wellPlayDays`).
  */
-export function pairBook(input: { pairs: readonly Pair[]; learnedOn: Readonly<Record<PieceId, DayString>>; world: WorldState }): BookPair[] {
+export function pairBook(input: { pairs: readonly Pair[]; learnedOn: Readonly<Record<PieceId, DayString>>; world: WorldState; wellOn?: Readonly<Record<PieceId, readonly DayString[]>> }): BookPair[] {
+  // a piece played through well on two different days is heard from the second (d362)
+  const wellOn = (piece: PieceId) => [...new Set(input.wellOn?.[piece] ?? [])].sort()[1];
   const taughtOn = (piece: PieceId) =>
     earliest(...Object.values(input.world.met).filter((m) => m.taught.includes(piece)).map((m) => m.taughtOn?.[piece] ?? m.lastDay));
   return input.pairs.flatMap((p): BookPair[] => {
     if (p.confidence !== 'sure') return [];
     const record = input.world.pairs?.[p.id];
     const learned = input.learnedOn[p.piece];
-    const heardOn = earliest(learned, record?.heardOn, taughtOn(p.piece));
+    const heardOn = earliest(learned, record?.heardOn, taughtOn(p.piece), wellOn(p.piece));
     if (heardOn === undefined) return [];
     const mineOn = earliest(learned, record?.mineOn);
     return [{ pair: p.id, state: mineOn ? 'mine' : 'heard', heardOn, ...(mineOn ? { mineOn } : {}) }];

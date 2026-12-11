@@ -20,7 +20,7 @@ describe('cutting a piece into phrases (core_18 rule 1)', () => {
   });
 
   it('core_18.AC1 cuts at the end of a marked part, even after short notes', () => {
-    expect(spans('C D E F | G A B c | c B A G | F E D C | C4 |]', { parts: [[1, 2], [3, 5]] })).toEqual([[0, 1]]);
+    expect(spans('C D E F | G A B c | c B A G | F E D C | C4 |]', { parts: [[1, 2], [3, 5]] })).toEqual([[0, 1], [2, 3]]);
     expect(spans('C D E F | G A B c | c B A G | F E D C |]', { parts: [[1, 2], [3, 4]] })).toEqual([[0, 1], [2, 3]]);
   });
 
@@ -34,15 +34,15 @@ describe('cutting a piece into phrases (core_18 rule 1)', () => {
 
   it('core_18.AC1 never cuts inside a tie', () => {
     expect(spans('C D E F | G4 | G2 E2 | C4 |]')).toEqual([[0, 1], [2, 3]]);
-    expect(spans('C D E F | G4- | G2 E2 | C4 |]')).toEqual([[0, 3]]);
+    expect(spans('C D E F | G4- | G2 E2 | C4 |]')).toEqual([]);
   });
 
   it('core_18.AC1 never cuts inside a two-bar phrase: a stretch of one or three bars joins the next one', () => {
     expect(spans('C D E2 | F G A2 | G F E2 | D E C2 |]')).toEqual([[0, 1], [2, 3]]);
   });
 
-  it('core_18.AC1 makes a phrase of four bars when no cut falls after its second bar', () => {
-    expect(spans('E E F G | G F E D | C C D E | E3/2 D/2 D2 | E E F G | G F E D | C C D E | D3/2 C/2 C2 |]')).toEqual([[0, 3], [4, 7]]);
+  it('core_18.AC1 makes phrases of four bars when the piece supports four-bar steps and not two-bar ones', () => {
+    expect(spans('C D E F | G A G F | E C D B, | D2 D2 | E G F A | G B c B | A F D B, | C4 |]')).toEqual([[0, 3], [4, 7]]);
   });
 
   it('core_18.AC1 joins a pick-up to the first phrase and counts the bars after it', () => {
@@ -67,20 +67,18 @@ describe('pairing phrases as question and answer (core_18 rule 2)', () => {
     expect(pairs[0]!.piece).toBe('t');
   });
 
-  it('core_18.AC2 gives no pair when the question ends on the home note or the answer away from it', () => {
-    expect(pairsOf(chartOf('C D E F | C2 z2 | C E D D | C4 |]'), 't')).toEqual([]);
-    expect(pairsOf(chartOf('C C C D | E2 D2 | C E D D | E4 |]'), 't')).toEqual([]);
+  it('core_18.AC2 gives no question and answer when the question ends on the home note or the answer away from it: the pair goes on', () => {
+    expect(pairsOf(chartOf('C D E F | C2 z2 | C E D D | C4 |]'), 't').map((p) => p.kind)).toEqual(['goes-on']);
+    expect(pairsOf(chartOf('C C C D | E2 D2 | C E D D | E4 |]'), 't').map((p) => p.kind)).toEqual(['goes-on']);
   });
 
   it('core_18.AC2 reads the home note from the key and its mode', () => {
-    expect(pairsOf(chartOf('G G G A | B2 A2 | G B A A | G4 |]', { key: 'G' }), 't')).toHaveLength(1);
-    expect(pairsOf(chartOf('A A A B | c2 B2 | A c B B | A4 |]', { key: 'Am' }), 't')).toHaveLength(1);
-    expect(pairsOf(chartOf('C C C D | E2 D2 | C E D D | C4 |]', { key: 'Am' }), 't')).toEqual([]);
+    const kinds = (abc: string, key: string) => pairsOf(chartOf(abc, { key }), 't').map((p) => p.kind);
+    expect(kinds('G G G A | B2 A2 | G B A A | G4 |]', 'G')).toEqual(['question-answer']);
+    expect(kinds('A A A B | c2 B2 | A c B B | A4 |]', 'Am')).toEqual(['question-answer']);
+    expect(kinds('C C C D | E2 D2 | C E D D | C4 |]', 'Am')).toEqual(['goes-on']);
   });
 
-  it('core_18.AC2 gives no pair for phrases of unequal length', () => {
-    expect(pairsOf(chartOf('C C C D | E2 D2 | C E D D | E F G A | B c d e | c4 |]', { parts: [[1, 2], [3, 6]] }), 't')).toEqual([]);
-  });
 
   it('core_18.AC2 reads a phrase end from the last bar that has a note when its last bar is all rest', () => {
     expect(pairsOf(chartOf('C C C D | z4 | C E D C | z4 |]'), 't')).toMatchObject([{ because: ['rest', 'rest'] }]);
@@ -88,6 +86,58 @@ describe('pairing phrases as question and answer (core_18 rule 2)', () => {
 
   it('core_18.AC2 reads a phrase end as the top note of its last onset', () => {
     expect(pairsOf(chartOf('C C C D | E2 [DG]2 | C E D D | [Ec]4 |]'), 't')).toHaveLength(1);
+  });
+});
+
+const pairSpans = (abc: string, options?: Parameters<typeof chartOf>[1]) =>
+  pairsOf(chartOf(abc, options), 't').filter((p) => p.confidence === 'sure').map((p) => [`${p.question.bars.from}-${p.question.bars.to}+${p.answer.bars.from}-${p.answer.bars.to}`, p.kind]);
+
+describe('the grid rule (d362)', () => {
+  it('core_18.AC2 pairs phrases one and two, three and four, never two and three', () => {
+    // six bars breathing every two: 0-1 and 2-3 go on, 2-3 and 4-5 would be a question and answer but sit across the grid
+    const abc = 'C D E F | G2 G2 | A G F E | D2 D2 | E D C D | C4 |]';
+    expect(pairSpans(abc)).toEqual([['0-1+2-3', 'goes-on']]);
+  });
+
+  it('core_18.AC2 pairs on the grid in a fisherman-like tune: bars 3 to 4 never answer bars 1 to 2 of the next step', () => {
+    // breaths at bars 1, 3 and 5: the old rule paired bars 2-3 with 4-5 (a question ending away, an answer ending home)
+    const pairs = pairsOf(chartOf('E E G G | A2 G2 | F F E E | D2 D2 | E G F D | C4 | C D E F | G4 |]'), 't');
+    expect(pairs.every((p) => [0, 4].includes(p.question.bars.from))).toBe(true);
+    expect(pairs.map((p) => p.kind)).toEqual(['goes-on', 'goes-on']);
+  });
+
+  it('core_18.AC2 marks a pair as a question and answer, or as how it goes on', () => {
+    expect(pairsOf(chartOf(AU_CLAIR), 't')[0]!.kind).toBe('question-answer');
+    expect(pairsOf(chartOf('C C C D | E2 D2 | C E D D | E4 |]'), 't')[0]!.kind).toBe('goes-on');
+  });
+
+  it('core_18.AC1 a tie across a step end leaves that step unsupported', () => {
+    expect(pairSpans('C D E F | G4- | G2 E2 | C4 |]')).toEqual([]);
+  });
+
+  it('core_18.AC1 a grid with no breath and no likeness gives no sure pair', () => {
+    expect(pairSpans('C D E F | G A B c | B G E C | D F A G | F D B, D | E G c B | A F D B, | C E G E |]')).toEqual([]);
+  });
+
+  it('core_18.AC1 phrases that begin alike support the grid with no breath', () => {
+    // every second phrase begins as the first, rising quarters; no step ends on a long note or a rest
+    expect(pairSpans('C D E F | G F E D | D E F G | A G F E | C D E F | G F E D | D E F G | F E D C |]')).toEqual([['0-1+2-3', 'goes-on'], ['4-5+6-7', 'question-answer']]);
+  });
+
+  it('core_18.AC1 one figure throughout, as a run of broken chords, does not pass on likeness alone', () => {
+    const broken = 'C E G c | D F A d | B, D G B | C E G c | A, C E A | D F A d | G, B, D G | C E G c |]';
+    expect(pairSpans(broken)).toEqual([]);
+    // there a marked part every four bars is no breath either
+    expect(pairSpans(broken, { parts: [[1, 4], [5, 8]] })).toEqual([]);
+  });
+
+  it('core_18.AC2 keeps a four-bar question and answer where two bars are not supported and no two-bar answer lies inside it', () => {
+    // a breath only after bar 3: two-bar steps are not supported, four-bar steps are
+    expect(pairSpans('C D E F | G A G F | E C D B, | D2 D2 | E G F A | G B c B | A F D B, | C4 |]')).toEqual([['0-3+4-7', 'question-answer']]);
+  });
+
+  it('core_18.AC2 a two-bar answer inside a four-bar question and answer is taken first', () => {
+    expect(pairSpans('E E F G | G F E D | C C D E | E3/2 D/2 D2 | E E F G | G F E D | C C D E | D3/2 C/2 C2 |]')).toEqual([['0-1+2-3', 'goes-on'], ['4-5+6-7', 'question-answer']]);
   });
 });
 

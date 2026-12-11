@@ -54,7 +54,12 @@ export const maxTurns = (rules: ExchangeRules): number => rules.tokensToWin * 2 
 
 /** An exchange about to ask its first question. The questions are distinct and enough for every turn (the picker's job). */
 export function startExchange(input: { visitor: string; seed: string; questions: readonly string[] }, rules: ExchangeRules): ExchangeState {
-  if (new Set(input.questions).size !== input.questions.length) throw new Error('an exchange never asks a pair twice');
+  // a pair comes back at most once, never twice in a row (d362)
+  const asked = new Map<string, number>();
+  input.questions.forEach((q, i) => {
+    asked.set(q, (asked.get(q) ?? 0) + 1);
+    if (asked.get(q)! > 2 || input.questions[i - 1] === q) throw new Error('an exchange asks a pair at most twice, never twice in a row');
+  });
   if (input.questions.length < maxTurns(rules)) throw new Error(`an exchange needs ${maxTurns(rules)} questions`);
   return { visitor: input.visitor, seed: input.seed, questions: [...input.questions], turns: [], student: 0, visitorTokens: 0 };
 }

@@ -7,12 +7,24 @@ const rules = exchangeRulesSchema.parse(rulesJson);
 const pairs = (piece: string, n: number) => Array.from({ length: n }, (_, i) => ({ id: `${piece}@${i}`, piece }));
 
 describe('the question picker (ft_1_21.AC24)', () => {
-  it('ft_1_21.AC24 holds a visitor back while fewer than minPairs pairs can be asked', () => {
-    expect(pickQuestions({ askable: pairs('a', 4), rules, seed: 'p|v|d' })).toBeNull();
-    expect(pickQuestions({ askable: pairs('a', 5), rules, seed: 'p|v|d' })).toHaveLength(5);
+  it('ft_1_21.AC24 holds a visitor back while fewer than minPairs (three, d362) pairs can be asked', () => {
+    expect(pickQuestions({ askable: pairs('a', 2), rules, seed: 'p|v|d' })).toBeNull();
+    expect(pickQuestions({ askable: pairs('a', 3), rules, seed: 'p|v|d' })).toHaveLength(5);
   });
 
-  it('ft_1_21.AC24 never asks a pair twice, and the same player, visitor and day draw the same', () => {
+  it('ft_1_21.AC24 with fewer pairs than turns a pair comes back once, never twice in a row (d362)', () => {
+    for (const n of [3, 4]) {
+      for (const seed of ['1', '2', '3', '4', '5', '6', '7', '8']) {
+        const q = pickQuestions({ askable: pairs('a', n), rules, seed })!;
+        expect(q).toHaveLength(5);
+        expect(new Set(q).size).toBe(n);
+        for (const id of new Set(q)) expect(q.filter((x) => x === id).length).toBeLessThanOrEqual(2);
+        for (let i = 1; i < q.length; i++) expect(q[i], `${seed} ${q.join(' ')}`).not.toBe(q[i - 1]);
+      }
+    }
+  });
+
+  it('ft_1_21.AC24 with enough pairs never asks one twice, and the same player, visitor and day draw the same', () => {
     const askable = [...pairs('a', 6), ...pairs('b', 6)];
     const one = pickQuestions({ askable, rules, seed: 'p|v|2000-01-10' })!;
     expect(new Set(one).size).toBe(5);
