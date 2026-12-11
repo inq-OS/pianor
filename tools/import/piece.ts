@@ -30,7 +30,7 @@ export const PRIVATE_PIECES = join('private', 'pieces');
 const CONTENT_PIECES = join('content', 'pieces');
 
 export const IMPORT_USAGE = [
-  'usage: npm run piece:import -- <score.musicxml|.mxl|.xml> [--id <id>] [--title <title>] [--out <folder>]',
+  'usage: npm run piece:import -- <score.musicxml|.mxl|.xml|.gp|.gpx|.gp3|.gp4|.gp5> [--id <id>] [--title <title>] [--out <folder>]',
   '         [--license <licence> --source <where it is from>] [--rh <part>] [--lh <part>] [--force]',
   `  --out       the pieces folder (default ${PRIVATE_PIECES}, kept on this machine; content/pieces needs an open licence)`,
   `  --license   one of ${KNOWN_LICENSES.join(', ')} (needed for content/pieces)`,
@@ -114,7 +114,10 @@ function writeScore(args: ImportArgs, io: ImportIo, privateFolder: boolean): { r
   if (written.ok) return { read, written };
   io.say(`Not imported: ${written.reason}.`);
   for (const p of written.problems) io.say(`  ${problemLabel(p)}`);
-  if (written.reason.includes('more than one part')) io.say('  Choose with --rh <part> and --lh <part>.');
+  if (written.reason.includes('more than one part')) {
+    for (const [id, name] of Object.entries(read.partNames ?? {})) io.say(`  ${id}: ${name}`);
+    io.say('  Choose with --rh <part> and --lh <part>.');
+  }
   if (written.problems.length > 0) io.say('Fix these in the score (MuseScore opens MusicXML) and import it again.');
   return null;
 }

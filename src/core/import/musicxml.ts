@@ -28,7 +28,8 @@ export interface ScoreMarks {
   readonly rehearsals: { bar: number; text: string }[];
 }
 
-export type MusicXmlResult = { ok: true; chart: Chart; warnings: string[]; marks: ScoreMarks } | { ok: false; reason: string };
+/** `partNames` gives each track the name its part has in the part list (`p2s1`: "Solo guitar"), for choosing a hand's part. */
+export type MusicXmlResult = { ok: true; chart: Chart; warnings: string[]; marks: ScoreMarks; partNames?: Record<string, string> } | { ok: false; reason: string };
 
 /**
  * Tempo words to quarter notes per minute, for a score that gives no number. AX-3 provisional: about the middle of the
@@ -666,7 +667,13 @@ export function musicXmlToChart(text: string, id: string): MusicXmlResult {
   }
   const sorted = (set: Set<number>) => [...set].sort((a, b) => a - b);
   const marks = { pageStarts: sorted(r.pageStarts), systemStarts: sorted(r.systemStarts), sectionEnds: sorted(r.sectionEnds), rehearsals: r.rehearsals };
-  return { ok: true, chart: parsed.data, warnings: r.warn.list(), marks };
+  const names = new Map((child(root, 'part-list')?.children ?? []).filter((c): c is XmlElement => typeof c !== 'string' && c.name === 'score-part').map((sp) => [sp.attrs.id, textOf(child(sp, 'part-name')).trim()]));
+  const partNames: Record<string, string> = {};
+  for (const [key, id] of ids) {
+    const name = names.get(parts[Number(key.split(':')[0])]?.attrs.id ?? '');
+    if (name) partNames[id] = name;
+  }
+  return { ok: true, chart: parsed.data, warnings: r.warn.list(), marks, partNames };
 }
 
 /** The score inside a compressed `.mxl`: the one `META-INF/container.xml` names, else the first `.xml` outside META-INF. */
