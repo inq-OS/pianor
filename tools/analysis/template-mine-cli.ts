@@ -1,22 +1,26 @@
 /**
- * `npx tsx tools/analysis/template-mine-cli.ts [--check]`: reads every piece in content/pieces, writes the rhythm cells,
+ * `npx tsx tools/analysis/template-mine-cli.ts [--check]`: reads every piece in content/pieces and content/corpus, writes the rhythm cells,
  * figures and one beat's figures met in at least three pieces, and the question-and-answer forms and cadences of their pairs, to content/templates/
  * (core_21 rules 4 and 6), and prints the share of bars and of pairs they match per book. `--check` writes nothing and
  * fails when the files are not what the pieces give.
  */
-import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, writeFileSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { loadLevelsFile } from '../piece/levels';
 import { checkPieceFolder, listPieceFolders } from '../piece/folder';
 import { mineTemplates, shareByGroup, type MinedPiece } from './templateMine';
 
 const BOOKS = ['beyer-op101', 'czerny-op599'];
-const dir = 'content/pieces';
 const { levels } = loadLevelsFile('content/curriculum/levels.json');
-const pieces: MinedPiece[] = listPieceFolders(dir).flatMap((folder) => {
-  const c = checkPieceFolder(dir, folder, levels).compiled;
-  return c?.chart && c.meta ? [{ id: c.meta.id, tags: c.meta.tags, chart: c.chart }] : [];
-});
+const read = (dir: string): MinedPiece[] =>
+  listPieceFolders(dir).flatMap((folder) => {
+    const c = checkPieceFolder(dir, folder, levels).compiled;
+    return c?.chart && c.meta ? [{ id: c.meta.id, tags: c.meta.tags, chart: c.chart }] : [];
+  });
+// the game's pieces and every book of the corpus (core_21 rule 4)
+const corpus = 'content/corpus';
+const books = existsSync(corpus) ? readdirSync(corpus).filter((b) => listPieceFolders(join(corpus, b)).length > 0).sort() : [];
+const pieces: MinedPiece[] = [...read('content/pieces'), ...books.flatMap((b) => read(join(corpus, b)))];
 const mined = mineTemplates(pieces);
 const files = {
   'rhythm-cells.json': { schemaVersion: 1, kind: 'rhythm-cells', templates: mined.cells },

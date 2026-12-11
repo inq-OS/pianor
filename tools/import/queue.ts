@@ -23,6 +23,8 @@ const readSchema = z.strictObject({
   title: z.string().min(1).max(200),
   bars: z.int().min(1),
   beats: z.int().min(1),
+  /** The time signature's lower number when not 4 (core_09.AC77). */
+  unit: z.int().min(1).optional(),
   fifths: z.int().min(-7).max(7),
   mode: z.enum(['major', 'minor']),
   hands: z.enum(['RH', 'LH', 'both']),
@@ -205,7 +207,7 @@ export class SheetQueue {
           const { id, piece, problems } = result.imported;
           row.state = 'read';
           row.read = {
-            id, file: result.saved, title: piece.title, bars: piece.bars, beats: piece.beats, fifths: piece.fifths, mode: piece.mode, hands: piece.hands,
+            id, file: result.saved, title: piece.title, bars: piece.bars, beats: piece.beats, ...(piece.unit !== undefined ? { unit: piece.unit } : {}), fifths: piece.fifths, mode: piece.mode, hands: piece.hands,
             problemBars: problemBars(piece.bars, problems), readiness: readiness(piece.bars, problems), stavesUneven: result.stavesUneven === true,
           };
         } else {

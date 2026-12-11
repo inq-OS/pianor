@@ -9,7 +9,7 @@ import { slursOf } from './slurRules.ts';
 import { abcPitch } from '../chart/pitch.ts';
 import { OWN_PIECE_LICENSE } from '../chart/schema.ts';
 import type { Alter } from '../chart/key.ts';
-import { bpmOf, handsOf, keyAlterOf, restsFor, soundingMidi, type EditorHand, type EditorLength, type EditorPiece } from './model.ts';
+import { bpmOf, handsOf, meterOf, keyAlterOf, restsFor, soundingMidi, type EditorHand, type EditorLength, type EditorPiece } from './model.ts';
 import { abcKey } from './key.ts';
 
 /** ABC lengths with `L:1/8`: an eighth is the unit. */
@@ -87,7 +87,7 @@ function voice(piece: EditorPiece, hand: EditorHand): string {
 
 export function toAbc(piece: EditorPiece, tempo = bpmOf(piece)): string {
   const hands = handsOf(piece);
-  const lines = ['X:1', `T:${cleanTitle(piece.title)}`, `M:${piece.beats}/4`, 'L:1/8', `Q:1/4=${tempo}`, `K:${abcKey(piece.fifths, piece.mode)}`];
+  const lines = ['X:1', `T:${cleanTitle(piece.title)}`, `M:${piece.beats}/${meterOf(piece).den}`, 'L:1/8', `Q:1/4=${tempo}`, `K:${abcKey(piece.fifths, piece.mode)}`];
   for (const hand of hands) lines.push(`V:${hand} clef=${hand === 'RH' ? 'treble' : 'bass'}`);
   for (const hand of hands) lines.push(`V:${hand}`, voice(piece, hand));
   return `${lines.join('\n')}\n`;
