@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { TARGET_INTERLINE, blank, cleanSheet, findStaves, inkOnly, mapPoint, solveHomography, type Gray, type Point } from './clean';
+import { TARGET_INTERLINE, blank, cleanSheet, findStaves, inkOnly, type Gray, type Point } from './clean';
 
 /**
  * Regression guard for the scan cleaner (ft_Y_04.AC15, AC36, AC38): synthetic pages of our own staves, drawn level, turned,
@@ -22,8 +22,6 @@ interface Page {
 /** How the flat page is seen: turned, at a slant, bowed, on what paper. */
 interface View {
   readonly degrees?: number;
-  /** Keystone: the page's top edge this share narrower than its bottom, seen in perspective (a photo taken from below). */
-  readonly keystone?: number;
   /** The middle of every line pushed down this many pixels (a page bowed in a book's spine). */
   readonly bow?: number;
   /** Paper from white at the left to this grey at the right, with a soft noise. */
@@ -76,30 +74,18 @@ function render(p: Page, view: View = {}, seed = 1): Gray {
   const sin = Math.sin(turn);
   const cx = p.width / 2;
   const cy = p.height / 2;
-  const key = view.keystone ?? 0;
-  // the picture's corners of the page: the top edge drawn in by key/2 at each side and the page's top half squeezed
-  const seen: Point[] = [{ x: (p.width * key) / 2, y: p.height * key }, { x: p.width * (1 - key / 2), y: p.height * key }, { x: p.width, y: p.height }, { x: 0, y: p.height }];
-  const flat: Point[] = [{ x: 0, y: 0 }, { x: p.width, y: 0 }, { x: p.width, y: p.height }, { x: 0, y: p.height }];
-  const back = key ? solveHomography(seen, flat) : undefined;
   const img = blank(p.width, p.height);
   let noise = seed;
   for (let y = 0; y < p.height; y++) {
     for (let x = 0; x < p.width; x++) {
-      // a pixel seen in perspective covers more of the page than one: four looks back, averaged, so no thin line slips between them
-      const looks = back ? [-0.25, 0.25].flatMap((dx) => [-0.25, 0.25].map((dy) => [x + dx, y + dy] as const)) : [[x, y] as const];
-      let ink = 0;
-      for (const [sx, sy] of looks) {
-        // undo the turn about the middle
-        let fx = cx + (sx - cx) * cos + (sy - cy) * sin;
-        let fy = cy - (sx - cx) * sin + (sy - cy) * cos;
-        // undo the perspective: rows near the top are seen narrower and closer together
-        if (back) ({ x: fx, y: fy } = mapPoint(back, { x: fx, y: fy }));
-        // undo the bow: the middle of a line is seen lower
-        if (view.bow) fy -= view.bow * Math.sin((Math.PI * fx) / p.width);
-        ink += inkAt(p, fx, fy) / looks.length;
-      }
+      // undo the turn about the middle
+      const fx = cx + (x - cx) * cos + (y - cy) * sin;
+      let fy = cy - (x - cx) * sin + (y - cy) * cos;
+      // undo the bow: the middle of a line is seen lower
+      if (view.bow) fy -= view.bow * Math.sin((Math.PI * fx) / p.width);
+      const ink = inkAt(p, fx, fy);
       noise = (noise * 1103515245 + 12345) % 2147483648;
-      const paper = view.paper === undefined ? 255 : 255 - (255 - view.paper) * (x / p.width) + ((noise % 13) - 6);
+      const paper = view.paper === undefined ? 255 : 255 - (255 - view.paper) * (x / p.width) + (((noise >> 16) % 13) - 6);
       img.data[y * p.width + x] = Math.round(Math.max(0, Math.min(255, paper * (1 - ink) + 20 * ink)));
     }
   }
@@ -124,6 +110,7 @@ function cleaned(img: Gray) {
   const lines = out.flatMap((t) => [t.top, t.bottom]).filter((l) => l.length >= 5).map(lineFit);
   return {
     result,
+    // the cleaner says which way it went only in its note (straighten in clean.ts): a scaled page's note says 'already level'
     scaledOnly: result.note.includes('already level'),
     staves: result.staves.length,
     worstTurn: Math.max(...lines.map((l) => l.degrees)),
@@ -163,5 +150,10 @@ describe('the scan cleaner on synthetic pages (ft_Y_04.AC38)', () => {
   it('ft_Y_04.AC38 a page bowed in a book (two staff spaces) is straightened, never only scaled', () => {
     const got = cleaned(render(page(9, [4]), { bow: 18 }));
     expect(got.scaledOnly, got.result.note).toBe(false);
+    expect(got.staves).toBe(8);
+    expect(got.found).toBe(8);
+    for (const s of got.result.staves) expect(Math.abs(s.interline - TARGET_INTERLINE)).toBeLessThan(1.5);
+    // a bend the cleaner cannot take out stays (about a staff space off a straight line here), but is never made much worse
+    expect(got.worstBend).toBeLessThan(TARGET_INTERLINE * 1.5);
   });
 });
