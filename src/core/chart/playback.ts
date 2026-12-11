@@ -37,7 +37,7 @@ export interface PlaybackOptions {
  * Each grace note sounds `GRACE_LEAD_MS` before its main note and stops at that note's onset (a group of them one after
  * another); the main note's time is as written. A note with an ornament sign sounds the sign's notes (`ornamentNotes`).
  * A staccato note sounds `STACCATO_SHARE` of its written length (a slur does not hold it on) and an accented note
- * `ACCENT_VELOCITY` louder (core_09.AC78). A fermata changes nothing in playback yet (AX-3 provisional: TODO(R2) in core_09).
+ * `ACCENT_VELOCITY` louder (core_09.AC79). A fermata changes nothing in playback yet (AX-3 provisional: TODO(R2) in core_09).
  */
 export function playbackNotes(chart: Chart, options: PlaybackOptions = {}): PlaybackNote[] {
   const { velocity = PLAYBACK_VELOCITY, tempoScale = 1 } = options;

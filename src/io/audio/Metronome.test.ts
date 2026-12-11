@@ -37,6 +37,15 @@ describe('Metronome', () => {
     expect(ctx.oscillators.slice(3).map((o) => Math.round(o.startedAt! * 1000))).toEqual([3000, 5000]);
   });
 
+  it('core_09.AC78 changes its bar and pulse where the meter changes: one 2/4 bar, then 6/8 in dotted quarters', () => {
+    const { ctx, metronome, beats, run } = setup();
+    metronome.start({ bpm: 120, beatsPerBar: 2, startAtMs: 0, changes: [{ beat: 2, beatsPerBar: 2, beatQuarters: 1.5 }] });
+    run(4000);
+    expect(ctx.oscillators.map((o) => Math.round(o.startedAt! * 1000))).toEqual([0, 500, 1000, 1750, 2500, 3250, 4000]);
+    expect(ctx.oscillators.map((o) => o.frequency.value)).toEqual([1600, 1000, 1600, 1000, 1600, 1000, 1600]);
+    expect(beats.slice(0, 4).map((b) => [b.bar, b.beatInBar])).toEqual([[0, 0], [0, 1], [1, 0], [1, 1]]);
+  });
+
   it('accents the first beat of each bar with a higher click', () => {
     const { ctx, metronome, run } = setup();
     metronome.start({ bpm: 120, beatsPerBar: 3, startAtMs: 500 });

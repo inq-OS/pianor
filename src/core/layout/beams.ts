@@ -48,7 +48,14 @@ const writtenOf = (input: BeamInput) => input.written ?? input.dur;
  * The beamed runs of one staff. `barOf(tick)` gives the bar a tick is in as its start tick and the tick its beats count
  * from (a pick-up bar counts back from its end, so its notes fall on the beats they are played on).
  */
-export function planBeams(inputs: readonly BeamInput[], beatTicks: number, barOf: (tick: number) => { index: number; beatOrigin: number }): BeamRun[] {
+/** Where a note's bar counts its beats from, and its own beam group when its meter differs from the piece's first (core_09.AC78). */
+export interface BeamBar {
+  index: number;
+  beatOrigin: number;
+  beatTicks?: number;
+}
+
+export function planBeams(inputs: readonly BeamInput[], beatTicks: number, barOf: (tick: number) => BeamBar): BeamRun[] {
   const runs: number[][] = [];
   let run: number[] = [];
   let key = '';
@@ -63,8 +70,9 @@ export function planBeams(inputs: readonly BeamInput[], beatTicks: number, barOf
       return;
     }
     const bar = barOf(input.tick);
-    const beat = Math.floor((input.tick - bar.beatOrigin) / beatTicks);
-    const endBeat = Math.floor((input.tick + input.dur - 1 - bar.beatOrigin) / beatTicks);
+    const group = bar.beatTicks ?? beatTicks;
+    const beat = Math.floor((input.tick - bar.beatOrigin) / group);
+    const endBeat = Math.floor((input.tick + input.dur - 1 - bar.beatOrigin) / group);
     const here = `${bar.index}/${beat}/${input.tuplet ?? ''}`;
     const previous = run.length > 0 ? inputs[run[run.length - 1]!]! : null;
     const joins = previous !== null && here === key && previous.tick + previous.dur === input.tick && endBeat === beat;
@@ -81,12 +89,12 @@ export function planBeams(inputs: readonly BeamInput[], beatTicks: number, barOf
   });
 }
 
-function secondaryBeams(members: readonly number[], inputs: readonly BeamInput[], beatTicks: number, barOf: (tick: number) => { beatOrigin: number }): SecondaryBeam[] {
+function secondaryBeams(members: readonly number[], inputs: readonly BeamInput[], beatTicks: number, barOf: (tick: number) => BeamBar): SecondaryBeam[] {
   return [...beamsAt(2, members, inputs, beatTicks, barOf), ...beamsAt(3, members, inputs, beatTicks, barOf).map((b) => ({ ...b, level: 3 as const }))];
 }
 
 /** The beams of one level (2: the second, 3: the third) of a run. */
-function beamsAt(level: 2 | 3, members: readonly number[], inputs: readonly BeamInput[], beatTicks: number, barOf: (tick: number) => { beatOrigin: number }): SecondaryBeam[] {
+function beamsAt(level: 2 | 3, members: readonly number[], inputs: readonly BeamInput[], beatTicks: number, barOf: (tick: number) => BeamBar): SecondaryBeam[] {
   const hasSecondBeam = (dur: number) => beamsOf(dur) >= level;
   const out: SecondaryBeam[] = [];
   members.forEach((m, k) => {
@@ -97,7 +105,8 @@ function beamsAt(level: 2 | 3, members: readonly number[], inputs: readonly Beam
     const joinedBefore = prev !== undefined && hasSecondBeam(writtenOf(inputs[prev]!));
     const joinedAfter = next !== undefined && hasSecondBeam(writtenOf(inputs[next]!));
     if (joinedBefore || joinedAfter) return;
-    const offset = (inputs[m]!.tick - barOf(inputs[m]!.tick).beatOrigin) % beatTicks;
+    const bar = barOf(inputs[m]!.tick);
+    const offset = (inputs[m]!.tick - bar.beatOrigin) % (bar.beatTicks ?? beatTicks);
     const toward = k === 0 ? 'right' : k === members.length - 1 ? 'left' : offset % (PPQ / 2 ** (level - 1)) === 0 ? 'right' : 'left';
     out.push({ at: m, toward });
   });

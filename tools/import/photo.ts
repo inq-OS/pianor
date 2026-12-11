@@ -9,7 +9,8 @@
  * wires it to the terminal, the file system and the Audiveris process.
  */
 import { basename, extname, join } from 'node:path';
-import type { MusicXmlResult } from '../../src/core/import/musicxml.ts';
+import type { MusicXmlResult, ScoreMarks } from '../../src/core/import/musicxml.ts';
+import type { Chart } from '../../src/core/chart/schema.ts';
 import { fromChart, problemLabel, type ImportProblem } from '../../src/core/editor/fromChart.ts';
 import { ownIdFor } from '../../src/core/editor/pieceFile.ts';
 import { ownPieceFile } from '../../src/core/import/studio.ts';
@@ -205,7 +206,8 @@ export function reportLines(imported: Imported, savedAt: string): string[] {
   return lines;
 }
 
-export type Recognised = { ok: true; score: string; cleaned?: { file: string; result: Cleaned } } | { ok: false; reason: string };
+/** A sheet read: its first movement's MusicXML, every movement's when there are more (`scores`), and the cleaning. */
+export type Recognised = { ok: true; score: string; scores?: string[]; cleaned?: { file: string; result: Cleaned } } | { ok: false; reason: string };
 
 /** The name of the bar map written beside a cleaned photo: where each bar of the piece is on it (ft_Y_04.AC16). */
 export const PHOTO_MAP = 'photo.json';
@@ -216,8 +218,22 @@ export interface PhotoMap {
   readonly layout: ReturnType<typeof photoLayout>;
 }
 
-/** What reading one sheet gave: the piece and its report, or why there is none. */
-export type SheetResult = { ok: true; imported: Imported; lines: string[]; saved: string; stavesUneven?: boolean } | { ok: false; reason: string };
+/** A sheet of several numbers (ft_Y_04.AC37): every movement read, and the picture they were read from. */
+export interface SeveralRead {
+  readonly movements: { chart: Chart; marks: ScoreMarks; warnings: string[] }[];
+  readonly picture: string;
+}
+
+/**
+ * Whether a sheet's reading is several numbers, to cut into a song's parts as a book is (ft_Y_04.AC37): more than one
+ * movement, or one whose meter or key changes, which one piece of the piece maker cannot hold.
+ */
+export function isSeveral(charts: readonly Chart[]): boolean {
+  return charts.length > 1 || charts.some((c) => c.meterMap.length > 1 || c.keyMap.length > 1);
+}
+
+/** What reading one sheet gave: the piece and its report, several numbers to cut, or why there is none. */
+export type SheetResult = { ok: true; imported: Imported; lines: string[]; saved: string; stavesUneven?: boolean } | { ok: true; several: SeveralRead } | { ok: false; reason: string };
 
 /**
  * Reads one sheet into an own piece file and its report in `outDir` (and, for a cleaned photo, the bar map beside the
@@ -232,6 +248,11 @@ export async function readSheet(io: Pick<MenuIo, 'recognise' | 'readScore' | 'wr
     if (!run.ok) return { ok: false, reason: `The sheet could not be read: ${run.reason}` };
     score = run.score;
     cleaned = run.cleaned;
+    const reads = (run.scores ?? [run.score]).map((s) => io.readScore(s));
+    const failed = reads.find((r) => !r.ok);
+    if (failed && !failed.ok) return { ok: false, reason: `Not taken: ${failed.reason}` };
+    const movements = reads.flatMap((r) => (r.ok ? [{ chart: r.chart, marks: r.marks, warnings: r.warnings }] : []));
+    if (isSeveral(movements.map((m) => m.chart))) return { ok: true, several: { movements, picture: cleaned?.file ?? path } };
   }
   const result = importScore(io.readScore(score), title);
   if (!result.ok) return { ok: false, reason: `Not taken: ${result.reason}` };
@@ -295,5 +316,6 @@ async function readOne(io: MenuIo, path: string, title: string, outDir: string):
   if (sheetKind(path) === 'image') io.say('Reading the sheet with Audiveris (about a minute a page)...');
   const result = await readSheet(io, path, title, outDir);
   if (!result.ok) return io.say(result.reason);
+  if ('several' in result) return io.say(`${result.several.movements.length} numbers or a change of meter or key: open the sheet in the piece maker's photo import, which cuts it into the parts of a song.`);
   for (const line of result.lines) io.say(line);
 }

@@ -53,6 +53,16 @@ export function sendPage(book: string, n: number, bytes: Uint8Array, fetcher: ty
   return ask(`/${book}/page/${n}`, { method: 'POST', body: new Blob([bytes as BlobPart]) }, fetcher);
 }
 
+/** Page `n`'s picture as the server keeps it, for a book read from a photo (ft_Y_04.AC37); null when it is not there. */
+export async function bookPage(book: string, n: number, fetcher: typeof fetch = fetch): Promise<Blob | null> {
+  try {
+    const res = await fetcher(`${BOOK_API}/${book}/page/${n}`);
+    return res.ok ? await res.blob() : null;
+  } catch {
+    return null;
+  }
+}
+
 /** Starts reading the chosen pages. */
 export function readBook(book: string, pages: readonly number[], fetcher: typeof fetch = fetch): Promise<Reply<object>> {
   return ask(`/${book}/read?pages=${pages.join(',')}`, { method: 'POST' }, fetcher);

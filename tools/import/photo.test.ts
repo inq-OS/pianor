@@ -10,7 +10,7 @@ import { fromChart } from '../../src/core/editor/fromChart';
 import { pieceProblem } from '../../src/core/editor/model';
 import type { Chart } from '../../src/core/chart/schema';
 import {
-  PHOTO_IN, PHOTO_MAP, PHOTO_OUT, readSheet, homrScore, pickHomr, readerFor, staleSheetFiles, type PhotoMap, audiverisArgs, audiverisHint, pickAudiveris, staleScores, audiverisCandidates, exportOf, importScore, photoMenu, reportLines, sheetKind, sheetsIn, titleOf, type MenuIo,
+  PHOTO_IN, PHOTO_MAP, PHOTO_OUT, readSheet, isSeveral, homrScore, pickHomr, readerFor, staleSheetFiles, type PhotoMap, audiverisArgs, audiverisHint, pickAudiveris, staleScores, audiverisCandidates, exportOf, importScore, photoMenu, reportLines, sheetKind, sheetsIn, titleOf, type MenuIo,
 } from './photo';
 
 const FIXTURE = 'tests/fixtures/musicxml/hands-together.musicxml';
@@ -185,6 +185,29 @@ describe('reading one sheet for the piece maker (ft_Y_04.AC16)', () => {
     const flat = { ...io, recognise: () => Promise.resolve({ ok: true as const, score: 's.mxl', cleaned: { file: 'x.png', result: { image, note: '', straightened: false, staves: [] } } }) };
     await readSheet(flat, join('in', 'a.jpg'), 'A', 'out');
     expect([...written.keys()].some((k) => k.endsWith(PHOTO_MAP))).toBe(false);
+  });
+});
+
+describe('a sheet of several numbers (ft_Y_04.AC37)', () => {
+  it('ft_Y_04.AC37 several movements, or a meter or key change in one, come back to cut into parts; one plain number is a piece', async () => {
+    const written = new Map<string, string>();
+    const two = {
+      recognise: () => Promise.resolve({ ok: true as const, score: 'a.mvt1.mxl', scores: ['a.mvt1.mxl', 'a.mvt2.mxl'], cleaned: { file: join('out', 'own-a', 'a-jpg-cleaned.png'), result: { image: { width: 1, height: 1, data: new Uint8Array([255]) }, note: '', straightened: true, staves: [] } } }),
+      readScore: () => fixture(),
+      write: (path: string, text: string) => written.set(path, text),
+    };
+    const read = await readSheet(two, join('in', 'a.jpg'), 'A', 'out');
+    expect(read).toMatchObject({ ok: true, several: { picture: join('out', 'own-a', 'a-jpg-cleaned.png') } });
+    expect(read.ok && 'several' in read ? read.several.movements : []).toHaveLength(2);
+    expect(written.size).toBe(0); // nothing saved: the parts are checked first
+    const one = { ...two, recognise: () => Promise.resolve({ ok: true as const, score: 's.mxl' }) };
+    expect(await readSheet(one, join('in', 'a.jpg'), 'A', 'out')).toMatchObject({ ok: true, imported: expect.anything() });
+    const chart = fixture();
+    if (!chart.ok) throw new Error(chart.reason);
+    expect(isSeveral([chart.chart])).toBe(false);
+    expect(isSeveral([{ ...chart.chart, meterMap: [...chart.chart.meterMap, { tick: 1920, num: 3, den: 4 }] }])).toBe(true);
+    expect(isSeveral([{ ...chart.chart, keyMap: [...chart.chart.keyMap, { tick: 1920, fifths: 1, mode: 'major' }] }])).toBe(true);
+    expect(isSeveral([chart.chart, chart.chart])).toBe(true);
   });
 });
 

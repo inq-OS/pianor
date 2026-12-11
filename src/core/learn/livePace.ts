@@ -1,5 +1,5 @@
 import type { Chart } from '../chart';
-import { beatQuarters, MS_PER_MINUTE, msPerBeat, pulsesPerBar, pulseTicks } from '../chart';
+import { beatQuarters, meterAt, MS_PER_MINUTE, msPerBeat, pulsesPerBar, pulseTicks } from '../chart';
 import type { JudgeEvent } from '../judge/types';
 import { paceMark, paceOff, type PaceMark } from '../layout/beat';
 import { onsetsOf, runTempo } from './tempo';
@@ -28,7 +28,7 @@ const MARK_REACH = 1;
 function placeInBar(chart: Chart, bar: number, tick: number, beats: number): number {
   const span = chart.bars[bar];
   if (!span) return 0;
-  const pulse = pulseTicks(chart.meterMap[0]!, chart.ppq);
+  const pulse = pulseTicks(meterAt(chart.meterMap, span.startTick), chart.ppq);
   const short = span.endTick - span.startTick < beats * pulse;
   return short && bar === 0 ? beats - (span.endTick - tick) / pulse : (tick - span.startTick) / pulse;
 }
@@ -38,12 +38,13 @@ function placeInBar(chart: Chart, bar: number, tick: number, beats: number): num
  * baseline tempo (null before the first measured run).
  */
 export function learnPace(chart: Chart, events: readonly JudgeEvent[], baselineBpm: number | null): LearnPace {
-  const meter = chart.meterMap[0]!;
+  const points = onsetsOf(chart, events);
+  const last = points[points.length - 1];
+  // the pulse of the bar the latest key is in (core_09.AC78): the click restarts at every key, so it follows a meter change
+  const meter = meterAt(chart.meterMap, last ? chart.bars[last.bar]?.startTick ?? 0 : 0);
   const beats = pulsesPerBar(meter, chart.ppq);
   const quarters = beatQuarters(meter, chart.ppq);
   const pulse = quarters === 1 ? {} : { beatQuarters: quarters };
-  const points = onsetsOf(chart, events);
-  const last = points[points.length - 1];
   const ownBpm = runTempo(chart, events)?.bpm ?? null;
   const bpm = ownBpm ?? (baselineBpm !== null && baselineBpm > 0 ? baselineBpm : null);
   const beatMs = bpm === null ? null : msPerBeat(bpm);

@@ -37,7 +37,7 @@ export const noteSchema = z.object({
   finger: z.int().min(1).max(5).optional(),
   tieNext: z.boolean().optional(),
   dynamic: z.enum(DYNAMICS).optional(),
-  /** Staccato, accent and fermata marks on the note (core_09.AC78), each at most once, in `ARTICULATIONS` order. Absent means none. */
+  /** Staccato, accent and fermata marks on the note (core_09.AC79), each at most once, in `ARTICULATIONS` order. Absent means none. */
   articulations: z.array(z.enum(ARTICULATIONS)).min(1).optional(),
   text: z.string().optional(),
 });

@@ -34,6 +34,9 @@ describe('the charts a piece is played as (ft_1_57 rule 9)', () => {
     expect(refused).toEqual([]);
     const ids = charts.map((c) => c.id);
     expect(ids.filter((i) => i.includes(' tug '))).toEqual(['qa tug bars 1-2', 'qa tug bars 3-4']);
+    // five bars: level 1 plays bars 1 to 3, its last phrase bar 3 alone
+    const five = compilePiece({ abc: ['X:1', 'M:4/4', 'L:1/4', 'Q:1/4=90', 'K:C', 'C D E F | G4 | E D C2 | D4 | C4 |]'].join('\n'), meta: meta.replace('"RH","LH"', '"RH"') }).chart!;
+    expect(playedCharts('five', five).charts.map((c) => c.id).filter((i) => i.includes(' tug '))).toEqual(['five tug bars 1-2', 'five tug bars 3-3', 'five tug bars 3-4', 'five tug bars 5-5']);
     const exchange = ids.filter((i) => i.includes(' exchange '));
     expect(exchange).toEqual(['qa exchange bars 3-4', 'qa exchange bars 3-4 RH', 'qa exchange bars 3-4 LH']);
     for (const id of exchange) expect(sweep([charts.find((c) => c.id === id)!], { runs: 1, seed: 1, order: false }).findings.filter((f) => f.piece !== '*')).toEqual([]);

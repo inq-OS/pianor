@@ -85,7 +85,7 @@ describe('headers', () => {
   it('refuses unsupported meters, keys and changes inside the piece, with the line', () => {
     expect(only('C4 |]', HEADER.replace('M:4/4', 'M:5/4'))).toMatchObject({ line: 3, message: expect.stringContaining('meter "5/4" is not supported yet (use 4/4, 3/4, 2/4, 2/2, 3/8, 6/8, 9/8, 12/8)') });
     expect(only('C4 |]', HEADER.replace('K:C', 'K:Dor'))).toMatchObject({ line: 6, message: expect.stringContaining('key "Dor" is not supported yet') });
-    expect(only('C4 |]\nM:3/4\n')).toMatchObject({ line: 8, message: expect.stringContaining('meter changes') });
+    expect(only('C4 |]\nM:3/4\n')).toMatchObject({ line: 8, message: expect.stringContaining('needs music after it') }); // core_09.AC78
     expect(only('C4 |]\nK:G\n')).toMatchObject({ line: 8, message: expect.stringContaining('needs music after it') }); // core_09.AC56
     expect(only('C4 |]\nQ:1/4=90\n')).toMatchObject({ line: 8, message: expect.stringContaining('tempo changes') });
     expect(only('C4 |]\nL:1/8\n')).toMatchObject({ line: 8 });

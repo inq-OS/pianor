@@ -3177,6 +3177,11 @@ export class EditorScene extends PixelScene {
         back();
         void this.openRead(piece, author, reply);
       },
+      // several numbers on the sheet (ft_Y_04.AC37): the book's check, with its parts, Split and Join
+      openBook: (read) => {
+        back();
+        this.importBook(read.name, read);
+      },
     }, { name, bytes });
   }
 
@@ -3184,7 +3189,7 @@ export class EditorScene extends PixelScene {
    * The PDF import (ft_Y_04 slice 6): the pages chosen, read on the computer as one score, cut into parts checked over the
    * pages; then each part is saved as an own piece and the song that holds them opens. The piece being written is left alone.
    */
-  private importBook(name: string, bytes: Uint8Array): void {
+  private importBook(name: string, from: Uint8Array | { name: string; title: string; book: string }): void {
     if (this.photoTool) return;
     if (this.dirty()) return this.say(t('editor.photo.saveFirst'), MESSAGE_MS * 2);
     const context = contextOf(this);
@@ -3204,7 +3209,7 @@ export class EditorScene extends PixelScene {
         saved();
         return null;
       },
-    }, { name, bytes });
+    }, from instanceof Uint8Array ? { name, bytes: from } : from);
   }
 
   /**

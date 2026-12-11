@@ -21,7 +21,7 @@ import { matchBars, partStrip, type BarPlace } from './bookPhoto.ts';
 import type { Gray } from './clean.ts';
 import { pageLayout } from './page.ts';
 import { pagesPdf } from './pagesPdf.ts';
-import { PHOTO_MAP, sheetOfLine, type PhotoMap } from './photo.ts';
+import { PHOTO_MAP, sheetOfLine, type PhotoMap, type SeveralRead } from './photo.ts';
 
 export const BOOK_PATH = '/book';
 /** The most pages one book may have. */
@@ -106,6 +106,27 @@ export class BookServer {
     this.io.writeFile(pdf, bytes);
     this.books.set(id, { id, dir, pdf, pageFiles: new Map(), status: { state: 'waiting' } });
     return ok({ ok: true, book: id });
+  }
+
+  /**
+   * A sheet of several numbers the photo import read (ft_Y_04.AC37), kept as a book of one page already read: its parts
+   * are proposed, checked and saved as a book's are. The book's id, or why not.
+   */
+  adopt(title: string, several: SeveralRead): { ok: true; book: string } | { ok: false; reason: string } {
+    const picture = this.io.decode(several.picture);
+    if (!picture) return { ok: false, reason: 'the read picture cannot be opened' };
+    let id = `book-${slug(title)}`;
+    for (let n = 2; this.books.has(id); n++) id = `book-${slug(title)}-${n}`;
+    const layouts = [pageLayout(picture)];
+    const matched = matchBars(several.movements.map((m) => ({ bars: m.chart.bars.length, marks: m.marks })), layouts);
+    const status: BookStatus = { state: 'done', movements: several.movements, pages: [1], uneven: matched.uneven.map(() => 1), layouts, places: matched.places };
+    this.books.set(id, { id, dir: join(this.io.inDir, id), pdf: '', pageFiles: new Map([[1, several.picture]]), status, layouts, places: matched.places });
+    return { ok: true, book: id };
+  }
+
+  /** The file of page `n`'s picture, or undefined. */
+  pageFile(id: string, n: number): string | undefined {
+    return this.books.get(id)?.pageFiles.get(n);
   }
 
   /** Page `n`'s picture, as the browser rendered it. */

@@ -209,7 +209,7 @@ export class StaffView {
   /** The graces drawn on the page shown, with the head centre each was drawn at (for tests: what is drawn, not only the layout). */
   private gracesDrawn: { index: number; x: number; y: number; slash: boolean }[] = [];
   /**
-   * A staccato dot, an accent (a wedge opening to the left) or a fermata (an arc over a dot) at its place (core_09.AC78), in
+   * A staccato dot, an accent (a wedge opening to the left) or a fermata (an arc over a dot) at its place (core_09.AC79), in
    * the ink colour, grey once passed. TODO(painter, R2) in core_09.
    */
   private drawArticulation(mark: ArticulationGlyph): void {

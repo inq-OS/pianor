@@ -214,7 +214,7 @@ export interface GraceGlyph {
   beam?: { x1: number; x2: number; y: number; thickness: number; second: number };
 }
 
-/** A staccato dot, an accent or a fermata (core_09.AC78), centred at `x`, `y` in a box of `width` by `height`. */
+/** A staccato dot, an accent or a fermata (core_09.AC79), centred at `x`, `y` in a box of `width` by `height`. */
 export interface ArticulationGlyph {
   /** Index into `chart.notes` of the head with the chord's stem (the note itself when alone). */
   note: number;
@@ -462,7 +462,7 @@ export interface StaffLayout {
   graces: GraceGlyph[];
   /** Ornament signs in chart order (core_09.AC60, d306); absent when the chart has none. */
   ornaments?: OrnamentGlyph[];
-  /** Staccato, accent and fermata marks (core_09.AC78), once per chord. Absent when there are none. */
+  /** Staccato, accent and fermata marks (core_09.AC79), once per chord. Absent when there are none. */
   articulations?: ArticulationGlyph[];
   rests: RestGlyph[];
   beams: BeamGlyph[];
