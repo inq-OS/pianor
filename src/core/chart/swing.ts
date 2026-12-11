@@ -45,15 +45,42 @@ export function swingPhase(chart: Pick<Chart, 'bars' | 'meterMap' | 'ppq'>): num
   return pickupTicks(chart.bars, chart.meterMap, chart.ppq) % chart.ppq;
 }
 
-/** The written-to-heard map of a swing chart, or null when the chart is played even. */
-export function swingOf(chart: Pick<Chart, 'swing' | 'bars' | 'meterMap' | 'ppq'>): ((tick: number) => number) | null {
+/**
+ * The beats of a swing chart that are played straight (core_09.AC80): a beat that holds a tuplet (`chart.tuplets`) or an
+ * onset off the sixteenth grid (a triplet, a run) keeps its notes where they are written, as a swing player plays a
+ * triplet as a triplet. Each is the beat's index counted from `phase`.
+ */
+export function straightBeats(chart: Pick<Chart, 'notes' | 'rests' | 'tuplets' | 'ppq'>, phase: number): Set<number> {
+  const beatOf = (tick: number) => Math.floor((tick - phase) / chart.ppq);
+  const out = new Set<number>();
+  const sixteenth = chart.ppq / 4;
+  for (const { tick } of [...chart.notes, ...chart.rests]) if ((tick - phase) % sixteenth !== 0) out.add(beatOf(tick));
+  for (const t of chart.tuplets ?? []) for (let beat = beatOf(t.startTick); beat <= beatOf(t.endTick); beat++) out.add(beat);
+  return out;
+}
+
+type SwingChart = Pick<Chart, 'swing' | 'bars' | 'meterMap' | 'ppq' | 'notes' | 'rests' | 'tuplets'>;
+
+/** The written-to-heard and heard-to-written tick maps of a swing chart, or null when the chart is played even. */
+export function swingMaps(chart: SwingChart): { heard: (tick: number) => number; written: (heard: number) => number } | null {
   if (!chart.swing) return null;
   const phase = swingPhase(chart);
-  return (tick) => swungTick(tick, phase, chart.ppq);
+  const straight = straightBeats(chart, phase);
+  // beats stay in place, so the beat of a heard tick is the beat of its written one
+  const isStraight = (tick: number) => straight.has(Math.floor((tick - phase) / chart.ppq));
+  return {
+    heard: (tick) => (isStraight(tick) ? tick : swungTick(tick, phase, chart.ppq)),
+    written: (heard) => (isStraight(heard) ? heard : unswungTick(heard, phase, chart.ppq)),
+  };
+}
+
+/** The written-to-heard map of a swing chart, or null when the chart is played even. */
+export function swingOf(chart: SwingChart): ((tick: number) => number) | null {
+  return swingMaps(chart)?.heard ?? null;
 }
 
 /** Song time (ms, at the chart's tempo) of a written tick where it is heard: its swung place in a swing piece (core_09.AC80). */
-export function heardMs(chart: Pick<Chart, 'swing' | 'bars' | 'meterMap' | 'ppq' | 'tempoMap'>, tick: number): number {
+export function heardMs(chart: SwingChart & Pick<Chart, 'tempoMap'>, tick: number): number {
   const swung = swingOf(chart);
   return tickToMs(chart.tempoMap, swung ? swung(tick) : tick, chart.ppq);
 }

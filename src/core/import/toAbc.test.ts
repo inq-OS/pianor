@@ -429,6 +429,32 @@ describe('a bar the game cannot write kept as a gap to fill (ft_Y_04.AC33)', () 
   });
 });
 
+describe('runs of five and six and mixed triplets (core_09.AC81)', () => {
+  it('core_09.AC81 writes five and six sixteenths in a beat and triplets of a quarter and an eighth, and they compile back the same', () => {
+    const out = roundTrip(head() + '(5:4:5C/D/E/F/G/ (6:4:6A/G/F/E/D/C/ (3:2:2E2F (3:2:2GA2 |]');
+    expect(out.abc).toContain('(5:4:5C/2 D/2 E/2 F/2 G/2');
+    expect(compile(out.abc).tuplets).toEqual(compile(head() + '(5:4:5C/D/E/F/G/ (6:4:6A/G/F/E/D/C/ (3:2:2E2F (3:2:2GA2 |]').tuplets);
+  });
+
+  it('core_09.AC81 writes a rest inside a run, and a run of eighths over two beats', () => {
+    roundTrip(head() + '(5:4:5C/z/E/F/G/ (5:4:5ABcde c2 |]');
+  });
+
+  it('core_09.AC81 reads a MusicXML tuplet from its time modification, mixed lengths too', () => {
+    const tm = (a: number, n: number) => `<time-modification><actual-notes>${a}</actual-notes><normal-notes>${n}</normal-notes></time-modification>`;
+    const note = (step: string, dur: number, type: string, mod = '') => `<note><pitch><step>${step}</step><octave>4</octave></pitch><duration>${dur}</duration><voice>1</voice><type>${type}</type>${mod}</note>`;
+    const xml = `<score-partwise><part-list><score-part id="P1"><part-name>A</part-name></score-part></part-list><part id="P1"><measure number="1"><attributes><divisions>480</divisions><time><beats>2</beats><beat-type>4</beat-type></time></attributes>${
+      ['C', 'D', 'E', 'F', 'G'].map((st) => note(st, 96, '16th', tm(5, 4))).join('')}${note('A', 320, 'quarter', tm(3, 2))}${note('B', 160, 'eighth', tm(3, 2))}</measure></part></score-partwise>`;
+    const read = musicXmlToChart(xml, 'x');
+    if (!read.ok) throw new Error(read.reason);
+    expect(read.chart.tuplets).toEqual([
+      { track: 'p1s1', voice: 1, startTick: 0, endTick: 384, actual: 5, normal: 4 },
+      { track: 'p1s1', voice: 1, startTick: 480, endTick: 800, actual: 3, normal: 2 },
+    ]);
+    expect(write(read.chart).abc).toContain('(5:4:5C/2 D/2 E/2 F/2 G/2 (3:2:2A2 B');
+  });
+});
+
 describe('the short and double-dotted lengths of full scores (core_09.AC76)', () => {
   it('core_09.AC76 writes thirty-seconds, a dotted sixteenth, double dots and a sixteenth triplet, and they compile back the same', () => {
     roundTrip(head() + '(3C/D/E/ F/4G/4A/4B/4 c3/4d/4 e/2 f2 g2 z/ |]');

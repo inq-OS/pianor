@@ -1848,6 +1848,8 @@ export const strings = {
   'errands.visitor.pizza-courier': 'Pizza courier',
   'errands.token.pizza': 'Pizza',
   'errands.offer.price': '{treat} costs these errands. The list is in your backpack.',
+  'errands.offer.finishFirst': 'Finish your list first, then call me again.',
+  'errands.offer.waitHome': 'Your list is ticked. Wait for home to check it.',
   'home.visitor.pizza-courier': 'Pizza courier',
   'home.token.pizza': 'Pizza',
   'home.offers': 'Deliverers your child can call',

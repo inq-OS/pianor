@@ -1826,6 +1826,8 @@ export const stringsEt: Record<StringKey, string> = {
   'errands.visitor.pizza-courier': 'Pitsakuller',
   'errands.token.pizza': 'Pitsa',
   'errands.offer.price': '{treat} maksab need ülesanded. Nimekiri on sinu seljakotis.',
+  'errands.offer.finishFirst': 'Tee enne oma nimekiri valmis, siis helista uuesti.',
+  'errands.offer.waitHome': 'Su nimekiri on märgitud. Oota, kuni kodus see üle vaadatakse.',
   'home.visitor.pizza-courier': 'Pitsakuller',
   'home.token.pizza': 'Pitsa',
   'home.offers': 'Kullerid, keda laps saab helistada',

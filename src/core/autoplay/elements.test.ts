@@ -45,4 +45,13 @@ describe('the sweep on written elements (ft_1_57 rule 9)', () => {
       expect(done && done.type === 'PieceCompleted' ? done.result.timing?.holds : null, `${tempoPercent}%`).toMatchObject({ short: 0 });
     }
   });
+
+  it('core_09.AC81 plays a guitarist\'s run of five and six sixteenths and triplets of mixed lengths in both hands, in Wait and Tempo mode, with no finding', () => {
+    const rh = ['(5:4:5c/d/e/f/g/ (6:4:6a/g/f/e/d/c/ (3:2:2e2f (3:2:2gc2 |', '(3:2:2c2B A2 (5:4:5G/A/B/c/d/ c2 |]'].join(' ');
+    const lh = ['C,4 G,,4 |', '(3:2:2C,2G,, C,6 |]'].join(' ');
+    const chart = piece(['X:1', 'M:4/4', 'L:1/8', 'Q:1/4=80', 'K:C', 'V:RH clef=treble', 'V:LH clef=bass', 'V:RH', rh, 'V:LH', lh].join('\n'), ['RH', 'LH']);
+    expect(chart.tuplets?.map((t) => t.actual)).toEqual([5, 6, 3, 3, 3, 5, 3]);
+    const report = sweep([{ id: 'runs', chart }], { runs: 4, seed: 1 });
+    expect(report.findings).toEqual([]);
+  });
 });

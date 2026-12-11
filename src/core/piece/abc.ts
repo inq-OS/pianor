@@ -89,8 +89,11 @@ export interface AbcVoice {
   repeats: AbcRepeat[];
   /** Slurs as written (`(` to `)`), from the first note to the last note's start, in ticks (core_09.AC26); `voice: 2` in an overlay. */
   slurs: { startTick: number; endTick: number; voice?: 2 }[];
-  /** Triplets as written (`(3` and three notes, chords or rests of one length), from the first member's start to the last's (core_09.AC49, d163); `voice: 2` in an overlay. */
-  tuplets: { startTick: number; endTick: number; voice?: 2 }[];
+  /**
+   * Tuplets as written (`(3` and three notes, chords or rests; `(p:q:r`, r members played in the time of q for p), from the
+   * first member's start to the last's (core_09.AC49, AC81, d163); `voice: 2` in an overlay.
+   */
+  tuplets: { startTick: number; endTick: number; actual: number; normal: number; voice?: 2 }[];
   /** Where the V: line was written. */
   line: number;
 }
@@ -132,8 +135,11 @@ interface Layer {
   barErrored: boolean;
   pendingTie: { midis: number[]; pitches: string[]; line: number; column: number } | null;
   openSlur: { line: number; column: number; startTick: number | null } | null;
-  /** The triplet a `(3` opened, until its third member (core_09.AC49): the written length of its members and how many are in. */
-  openTuplet: { line: number; column: number; startTick: number; written: number; count: number } | null;
+  /**
+   * The tuplet a `(3` or `(p:q:r` opened, until its last member (core_09.AC49, AC81): `actual` notes in the time of `normal`,
+   * `members` of them written, `count` in so far and their written length together.
+   */
+  openTuplet: { line: number; column: number; startTick: number; actual: number; normal: number; members: number; written: number; count: number } | null;
   accidentals: Map<string, number>;
 }
 
@@ -174,7 +180,7 @@ interface VoiceState extends AbcVoice, Layer {
    * core_09.AC26); `accidentals` are those written in this bar, by pitch (step and octave, e.g. F#4 is "F4"), to the bar line.
    */
   /** Each triplet read, where it starts in its bar, to check once the pick-up is known that it starts on a beat. */
-  tupletStarts: { bar: number; offset: number; line: number; column: number; written: number }[];
+  tupletStarts: { bar: number; offset: number; line: number; column: number; span: number }[];
   /** The key changes this voice wrote, each at a bar line (core_09.AC56), with the K: name and where it was written. */
   keyChanges: KeyChange[];
   /** The meter changes this voice wrote, each at a bar line (core_09.AC78), with where it was written. */
@@ -198,8 +204,11 @@ interface KeyChange {
   column: number;
 }
 
-/** The written lengths a triplet's members may have: sixteenths (half a beat for three, core_09.AC76), eighths (one beat) and quarters (two beats), AX-3 provisional (d163). */
-const TUPLET_LENGTHS: readonly number[] = [PPQ / 4, PPQ / 2, PPQ];
+/** The number words of a tuplet's count, for its messages. */
+const COUNT_WORDS: Readonly<Record<number, string>> = { 2: 'two', 3: 'three', 4: 'four', 5: 'five', 6: 'six', 7: 'seven', 8: 'eight', 9: 'nine' };
+const countWord = (n: number): string => COUNT_WORDS[n] ?? String(n);
+/** The time a tuplet of p notes is usually played in, for the ratio a refusal suggests (five sixteenths in the time of four). */
+const USUAL_NORMAL: Readonly<Record<number, number>> = { 2: 3, 3: 2, 4: 3, 5: 4, 6: 4, 7: 4, 8: 6, 9: 8 };
 
 const gcd = (a: number, b: number): number => (b === 0 ? a : gcd(b, a % b));
 
@@ -627,7 +636,7 @@ class MusicLine {
     while (s[next] === ' ' || s[next] === '\t') next++;
     const overlaid = s[next] === '&' && voice.layer === 1 && bars === 1;
     if (voice.openTuplet) {
-      this.error(voice.openTuplet.column, 'a triplet cannot hold a whole-bar rest (Z)');
+      this.error(voice.openTuplet.column, 'a tuplet cannot hold a whole-bar rest (Z)');
       voice.openTuplet = null;
     }
     for (let b = 0; b < bars; b++) {
@@ -686,26 +695,30 @@ class MusicLine {
   }
 
   /**
-   * `(3` opens a triplet over the next three notes, chords or rests (core_09.AC49, d163). Other tuplets (`(2`, `(4` and up,
-   * `(p:q:r`) and a triplet inside a triplet are refused.
+   * `(3` opens a triplet over the next three notes, chords or rests (core_09.AC49, d163); `(p:q:r` opens a tuplet of r
+   * members played as p in the time of q (r is p when left out), such as `(5:4:5` for five sixteenths in a beat or
+   * `(3:2:2` for a triplet of a quarter and an eighth (core_09.AC81). A bare number other than 3 is refused: ABC's own
+   * default for it depends on the meter, so its ratio must be written. A tuplet inside a tuplet is refused.
    */
   private readTuplet(): void {
     const { s, voice } = this;
     const column = this.i + 1;
     let j = this.i + 1;
-    while (/\d/.test(s[j] ?? '')) j++;
-    const n = s.slice(this.i + 1, j);
-    const ratio = s[j] === ':';
     while (/[\d:]/.test(s[j] ?? '')) j++;
+    const text = s.slice(this.i, j);
     this.i = j;
-    if (ratio) return this.error(column, `the tuplet "${s.slice(column - 1, j)}" is not supported (only triplets, written "(3")`);
-    if (n !== '3') return this.error(column, `the tuplet "(${n}" is not supported (only triplets, written "(3")`);
+    const [p, q, r] = text.slice(1).split(':').map((x) => (x === '' ? undefined : Number(x)));
+    if (p === undefined || p < 2 || p > 9) return this.error(column, `the tuplet "${text}" is not supported (a tuplet holds 2 to 9 notes)`);
+    if (q === undefined && p !== 3) return this.error(column, `the tuplet "${text}" needs its ratio: write "(${p}:${USUAL_NORMAL[p]}:${p}" (${countWord(p)} notes in the time of the number after the colon)`);
+    const normal = q ?? 2;
+    const members = r ?? p;
+    if (normal < 1 || normal > 9 || normal === p || members < 1 || members > 12) return this.error(column, `the tuplet "${text}" is not supported`);
     if (voice.openTuplet) {
       voice.barErrored = true;
       voice.openTuplet = null;
-      return this.error(column, 'nested triplets are not supported (a triplet needs its three notes before the next "(3")');
+      return this.error(column, 'nested tuplets are not supported (a tuplet needs its notes before the next one opens)');
     }
-    voice.openTuplet = { line: this.line, column, startTick: voice.tick, written: 0, count: 0 };
+    voice.openTuplet = { line: this.line, column, startTick: voice.tick, actual: p, normal, members, written: 0, count: 0 };
   }
 
   /** Everything outside the subset, reported and skipped so the rest of the line is still read. */
@@ -1019,7 +1032,7 @@ export function parseAbc(text: string, file = 'piece.abc'): ParsedAbc {
   /** Close the current bar at a bar line (or the end of the music). `line`/`column` locate the bar line. */
   const closeBar = (voice: VoiceState, line: number, column: number): void => {
     if (voice.openTuplet) {
-      error(voice.openTuplet.line, voice.openTuplet.column, 'a triplet cannot cross a bar line (its three notes must be in one bar)');
+      error(voice.openTuplet.line, voice.openTuplet.column, `a tuplet cannot cross a bar line (its ${countWord(voice.openTuplet.members)} notes must be in one bar)`);
       voice.openTuplet = null;
       voice.barErrored = true;
     }
@@ -1057,7 +1070,7 @@ export function parseAbc(text: string, file = 'piece.abc'): ParsedAbc {
       return;
     }
     if (voice.openTuplet) {
-      error(voice.openTuplet.line, voice.openTuplet.column, 'a triplet needs its three notes before the & (it cannot go on in the other voice)');
+      error(voice.openTuplet.line, voice.openTuplet.column, `a tuplet needs its ${countWord(voice.openTuplet.members)} notes before the & (it cannot go on in the other voice)`);
       voice.openTuplet = null;
       voice.barErrored = true;
     }
@@ -1137,29 +1150,36 @@ export function parseAbc(text: string, file = 'piece.abc'): ParsedAbc {
     return { ...note, midi: spellingToMidi(spelling), spelling };
   };
 
-  /** A member of an open triplet plays two thirds of its written length (core_09.AC49); refused when its length differs from the first member's. */
+  /**
+   * A member of an open tuplet plays its written length times normal / actual (an eighth in a triplet two thirds of one,
+   * core_09.AC49; a sixteenth of `(5:4:5` four fifths, AC81). Members may differ in length; together they must fill half a
+   * beat or whole beats and each must come out in whole ticks.
+   */
   const inTuplet = (voice: VoiceState, item: AbcItem): AbcItem => {
     const t = voice.openTuplet;
     if (!t) return item;
-    if (t.count === 0) {
-      t.written = item.dur;
-      t.startTick = voice.tick;
-    }
+    if (t.count === 0) t.startTick = voice.tick;
     const fail = (message: string): AbcItem => {
       error(t.line, t.column, message);
       voice.openTuplet = null;
       voice.barErrored = true;
       return item;
     };
-    if (item.dur !== t.written) return fail('the three notes of a triplet must have one length (a triplet of different lengths is not supported)');
-    if (!TUPLET_LENGTHS.includes(item.dur)) return fail('only sixteenth, eighth and quarter triplets are supported (three sixteenths in an eighth, three eighths in one beat, or three quarters in two)');
+    if ((item.dur * t.normal) % t.actual !== 0) return fail(`a tuplet note that cannot be timed exactly (${countWord(t.actual)} in the time of ${countWord(t.normal)} of this length)`);
     t.count++;
-    if (t.count === 3) {
-      voice.tuplets.push({ startTick: t.startTick, endTick: voice.tick, ...(voice.layer === 2 ? { voice: 2 as const } : {}) });
-      voice.tupletStarts.push({ bar: voice.bars, offset: t.startTick - voice.barStart, line: t.line, column: t.column, written: t.written });
+    t.written += item.dur;
+    if (t.count === t.members) {
+      const span = (t.written * t.normal) / t.actual;
       voice.openTuplet = null;
+      if (!Number.isInteger(span) || span % (PPQ / 2) !== 0) {
+        voice.barErrored = true;
+        error(t.line, t.column, `a tuplet must fill half a beat or whole beats (${countWord(t.actual)} notes of one length in the time of ${countWord(t.normal)})`);
+        return item;
+      }
+      voice.tuplets.push({ startTick: t.startTick, endTick: voice.tick, actual: t.actual, normal: t.normal, ...(voice.layer === 2 ? { voice: 2 as const } : {}) });
+      voice.tupletStarts.push({ bar: voice.bars, offset: t.startTick - voice.barStart, line: t.line, column: t.column, span });
     }
-    return { ...item, dur: (item.dur * 2) / 3 };
+    return { ...item, dur: (item.dur * t.normal) / t.actual };
   };
 
   const addItem = (voice: VoiceState, written: AbcItem, line: number, column: number): void => {
@@ -1213,7 +1233,7 @@ export function parseAbc(text: string, file = 'piece.abc'): ParsedAbc {
   const lastLine = lines.length;
   for (const voice of voices.values()) {
     if (voice.openTuplet) {
-      error(voice.openTuplet.line, voice.openTuplet.column, 'a triplet needs three notes after its "(3"');
+      error(voice.openTuplet.line, voice.openTuplet.column, `a tuplet needs ${countWord(voice.openTuplet.members)} notes after its "(${voice.openTuplet.actual}"`);
       voice.openTuplet = null;
       voice.barErrored = true;
     }
@@ -1347,12 +1367,12 @@ function checkBarLengths(voice: VoiceState, first: Meter, error: (line: number, 
 }
 
 /**
- * A triplet is a beat group (core_09.AC49, d163): it starts on a beat of its bar, counted in a pick-up from the bar's end
- * (d120), so it fills one beat (eighths) or two (quarters). Runs after `checkBarLengths`, which knows the pick-up.
+ * A tuplet is a beat group (core_09.AC49, AC81, d163): it starts on a beat of its bar, counted in a pick-up from the bar's end
+ * (d120), or half-way through one when it fills half a beat. Runs after `checkBarLengths`, which knows the pick-up.
  */
 function checkTupletBeats(voice: VoiceState, barTicks: number, error: (line: number, column: number, message: string) => void): void {
   for (const t of voice.tupletStarts) {
     const fromBeat = t.bar === 0 && voice.pickup > 0 ? t.offset + barTicks - voice.pickup : t.offset;
-    if (fromBeat % Math.min(PPQ, t.written * 2) !== 0) error(t.line, t.column, t.written < PPQ / 2 ? 'a sixteenth triplet must start on a beat or half-way through one (three sixteenths fill an eighth)' : 'a triplet must start on a beat (three eighths fill one beat, three quarters two)');
+    if (fromBeat % Math.min(PPQ, t.span) !== 0) error(t.line, t.column, t.span < PPQ ? 'a tuplet in half a beat must start on a beat or half-way through one (three sixteenths fill an eighth)' : 'a tuplet must start on a beat (three eighths fill one beat, three quarters two)');
   }
 }

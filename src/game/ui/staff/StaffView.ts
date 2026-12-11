@@ -1686,7 +1686,7 @@ export class StaffView {
       g.lineBetween(number.x + gap, bracket.y, bracket.x2, bracket.y);
       g.lineBetween(bracket.x2, bracket.y, bracket.x2, bracket.y + bracket.hook);
     }
-    this.drawNumber(g, 3, number.x, number.y, number.height);
+    this.drawNumber(g, number.value, number.x, number.y, number.height);
   }
 
   /**

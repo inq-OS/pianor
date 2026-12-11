@@ -74,9 +74,25 @@ describe('triplets on the staff (core_09.AC50)', () => {
     expect(withRest.notes[0]!.flags).toBe(1);
   });
 
-  it('core_09.AC50 a piece without triplets draws none, and a tuplet other than 3:2 is refused, never drawn wrong', () => {
+  it('core_09.AC50 a piece without triplets draws none, and a tuplet of more than nine notes is refused, never drawn wrong', () => {
     expect(lay(chartOf('C2 D2 E2 F2 |]')).tuplets).toEqual([]);
-    const odd = { ...chart, tuplets: chart.tuplets!.map((t) => ({ ...t, actual: 5, normal: 4 })) };
+    const odd = { ...chart, tuplets: chart.tuplets!.map((t) => ({ ...t, actual: 11, normal: 8 })) };
     expect(() => lay(odd)).toThrow(UnsupportedNotationError);
+  });
+});
+
+describe('runs of five and six, and mixed triplets, on the staff (core_09.AC81)', () => {
+  // beat 1: five sixteenths; beat 2: six sixteenths; beat 3: a quarter and an eighth in a triplet; beat 4: an eighth and a quarter
+  const layout = lay(chartOf('(5:4:5C/D/E/F/G/ (6:4:6A/G/F/E/D/C/ (3:2:2E2F (3:2:2GA2 |]'));
+
+  it('core_09.AC81 five and six sixteenths in a beat are each one beamed run of sixteenths, with 5 and 6 on the beam', () => {
+    expect(layout.notes.slice(0, 11).map((n) => n.value)).toEqual(Array(11).fill('sixteenth'));
+    expect(layout.beams.slice(0, 2).map((b) => b.notes)).toEqual([[0, 1, 2, 3, 4], [5, 6, 7, 8, 9, 10]]);
+    expect(layout.tuplets.slice(0, 2).map((t) => [t.number.value, t.bracket])).toEqual([[5, null], [6, null]]);
+  });
+
+  it('core_09.AC81 a triplet of a quarter and an eighth shows a quarter and an eighth under a bracket with its 3', () => {
+    expect(layout.notes.slice(11).map((n) => n.value)).toEqual(['quarter', 'eighth', 'eighth', 'quarter']);
+    expect(layout.tuplets.slice(2).map((t) => [t.number.value, t.bracket !== null])).toEqual([[3, true], [3, true]]);
   });
 });

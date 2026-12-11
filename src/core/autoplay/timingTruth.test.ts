@@ -38,4 +38,12 @@ describe('timing truth: the Tempo judge says what was played (ft_1_57 testing to
     const tiedOther = chartWith([{ tick: 0, dur: 1920, midi: 60 }, { tick: 0, dur: 960, midi: 60, track: 'lh', tieNext: true }, { tick: 960, dur: 960, midi: 60, track: 'lh' }, { tick: 1920, dur: 480, midi: 62 }, { tick: 2400, dur: 480, midi: 64 }]);
     expect(timingTruth('tied other', tiedOther)).toEqual([]);
   });
+
+  it('ft_1_57.AC8 knows swing: a press between an eighth\'s even and swung place is on time, and its hold is the shorter value (core_09.AC80)', () => {
+    const eighths = [60, 62, 64, 65, 67, 65, 64, 62].map((midi, i) => ({ tick: i * 240, dur: 240, midi }));
+    const swung = chartWith([...eighths, { tick: 1920, dur: 1920, midi: 60 }], { swing: true });
+    const run = timingTruthRun('swung', swung);
+    expect(run.findings).toEqual([]);
+    expect(run.checked).toBeGreaterThan(0);
+  });
 });

@@ -129,7 +129,7 @@ Check: `src/core/judge/tempo.test.ts` "core_09.AC33 ignores a press of the grace
 
 **Triplets are written `(3`, kept in the chart as `tuplets` with each note's played length, and drawn at their written value.** Features: core_09.
 
-A triplet note's `dur` stays its played length (an eighth triplet 160 ticks), so the judge, the clock, playback and the difficulty estimator need no change, and the staff and linter take the written length from `writtenDurOf`; the optional `tuplets` list needs no format bump. Only 3:2 triplets of eighths or quarters that start on a beat and stay in one bar are compiled (AX-3 provisional: the beat groups a beginner counts). Level 5 turns the `tuplets` switch on.
+A triplet note's `dur` stays its played length (an eighth triplet 160 ticks), so the judge, the clock, playback and the difficulty estimator need no change, and the staff and linter take the written length from `writtenDurOf`; the optional `tuplets` list needs no format bump. A tuplet fills half a beat or whole beats from a beat and stays in one bar (AX-3 provisional: the beat groups a beginner counts); any ratio up to nine is compiled, written `(p:q:r` when not a triplet, with members of mixed lengths, so a guitarist's runs of five and six sixteenths can be read (core_09.AC81). Level 5 turns the `tuplets` switch on.
 
 Check: `src/core/chart/tuplets.test.ts` "core_09.AC49 the compiler writes each triplet in the chart, the notes at 160 ticks, no schema version change"; `src/core/chart/tuplets.test.ts` "core_09.AC50 the written length of a triplet note is its played length times 3/2"; `src/core/layout/triplets.test.ts` "core_09.AC50 an eighth triplet in one beat is one beamed run, with no flags"
 

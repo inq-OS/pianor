@@ -1,7 +1,7 @@
 // Covers core_08.AC27.
 import { describe, expect, it } from 'vitest';
 import { musicXmlToChart } from '../../src/core/import/musicxml';
-import { bookChunks, chunkReport, fateOf, numbersOf, overlongBars, pickReading, wrongBars, type NumberIndex, type ReadMovement } from './bookImport';
+import { bookChunks, chunkReport, fateOf, heldFor, numbersOf, overlongBars, pickReading, wrongBars, type NumberIndex, type ReadMovement } from './bookImport';
 import { MACHINE_TAG, openPiece } from './openImport';
 
 /** synthetic: the first numbers of a book, where each heading stands (page, points from the top). */
@@ -108,5 +108,12 @@ describe('the movements cut into the chunk numbers (core_08.AC27)', () => {
     expect(pickReading(read(fits.chart), read(long.chart)).plain).toBe(false);
     expect(pickReading(read(fits.chart), read(fits.chart)).plain).toBe(false);
     expect(pickReading(read(long.chart), undefined).plain).toBe(false);
+    // such a number, or one whose notation the game refuses, is held back from the corpus; the rest is written
+    expect(heldFor(long.chart, 'same')).toBe('1 bar longer than the meter');
+    expect(heldFor(fits.chart, 'refused: a bar is longer than a 2/4 bar')).toBe('notation refused: a bar is longer than a 2/4 bar');
+    expect(heldFor(fits.chart, 'not compiled')).toBe('notation not compiled');
+    expect(heldFor(fits.chart, 'not parsed')).toBe('notation not parsed');
+    expect(heldFor(fits.chart, 'changed: bar 3')).toBeUndefined();
+    expect(heldFor(fits.chart, 'same')).toBeUndefined();
   });
 });

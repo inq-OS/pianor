@@ -13,6 +13,7 @@ import { basename, join } from 'node:path';
 import { parseArgs } from 'node:util';
 import type { LevelDefinition } from '../../src/core/chart';
 import type { MusicXmlResult } from '../../src/core/import/musicxml';
+import { beginnerArrangement } from '../../src/core/import/beginner';
 import { chartToAbc } from '../../src/core/import/toAbc';
 import { problemLabel } from '../../src/core/editor/fromChart';
 import { cleanTitle } from '../../src/core/editor/abc';
@@ -36,6 +37,8 @@ export const IMPORT_USAGE = [
   `  --license   one of ${KNOWN_LICENSES.join(', ')} (needed for content/pieces)`,
   '  --rh, --lh  the part each hand plays, when the score has more than one (the refusal names them)',
   '  --force     replace a piece folder that is already there',
+  '  --beginner  write a beginner arrangement: the --rh part\'s tune one note a beat (--grid eighth: an eighth), and with',
+  '              --chords "Am7b5 D7 | G6 | %" a left hand of each chord\'s bass note (ft_1_58 rule 8)',
 ].join('\n');
 
 export interface ImportArgs {
@@ -48,12 +51,16 @@ export interface ImportArgs {
   rh?: string;
   lh?: string;
   force: boolean;
+  beginner?: boolean;
+  chords?: string;
+  grid?: string;
 }
 
 export function parseImportArgs(args: string[]): CliArgs<ImportArgs> {
   const options = {
     id: { type: 'string' }, title: { type: 'string' }, out: { type: 'string' }, license: { type: 'string' }, source: { type: 'string' },
-    rh: { type: 'string' }, lh: { type: 'string' }, force: { type: 'boolean' }, help: { type: 'boolean', short: 'h' },
+    rh: { type: 'string' }, lh: { type: 'string' }, force: { type: 'boolean' },
+    beginner: { type: 'boolean' }, chords: { type: 'string' }, grid: { type: 'string' }, help: { type: 'boolean', short: 'h' },
   } as const;
   try {
     const { values, positionals } = parseArgs({ args, options, allowPositionals: true, strict: true });
@@ -103,6 +110,21 @@ function licenceProblem(args: ImportArgs, privateFolder: boolean): string | null
 type Written = Extract<ReturnType<typeof chartToAbc>, { ok: true }>;
 type Read = Extract<MusicXmlResult, { ok: true }>;
 
+/** The beginner arrangement of the score (`--beginner`), or null after saying why not. */
+function arrange(read: Read, args: ImportArgs, io: ImportIo): Read['chart'] | null {
+  if (args.grid !== undefined && args.grid !== 'quarter' && args.grid !== 'eighth') return io.say('Not imported: --grid is quarter or eighth.'), null;
+  if (args.lh !== undefined) return io.say('Not imported: a beginner arrangement takes its left hand from --chords, not from --lh.'), null;
+  try {
+    const made = beginnerArrangement(read.chart, { grid: args.grid === 'eighth' ? 240 : 480, ...(args.chords ? { chords: args.chords } : {}), ...(args.rh ? { lead: args.rh } : {}) });
+    for (const w of made.warnings) io.say(`  warning: ${w}`);
+    return made.chart;
+  } catch (e) {
+    io.say(`Not imported: ${e instanceof Error ? e.message : String(e)}.`);
+    for (const [id, name] of Object.entries(read.partNames ?? {})) io.say(`  ${id}: ${name}`);
+    return null;
+  }
+}
+
 /** The score read and written as ABC, or null after saying why not. */
 function writeScore(args: ImportArgs, io: ImportIo, privateFolder: boolean): { read: Read; written: Written } | null {
   const read = io.readScore(args.file);
@@ -110,7 +132,11 @@ function writeScore(args: ImportArgs, io: ImportIo, privateFolder: boolean): { r
   const tracks = { ...(args.rh ? { RH: args.rh } : {}), ...(args.lh ? { LH: args.lh } : {}) };
   // AX-3 provisional: a piece kept on this machine keeps a bar it cannot write as rests to fill (often a machine reading's
   // misread bar); a shared piece must be whole, so such a bar refuses it. TODO(R2) in ft_Y_04.
-  const written = chartToAbc(read.chart, { ...(args.title ? { title: args.title } : {}), tracks, gaps: privateFolder });
+  const arranged = args.beginner ? arrange(read, args, io) : null;
+  if (args.beginner && !arranged) return null;
+  const written = arranged
+    ? chartToAbc(arranged, { ...(args.title ? { title: args.title } : {}), gaps: privateFolder })
+    : chartToAbc(read.chart, { ...(args.title ? { title: args.title } : {}), tracks, gaps: privateFolder });
   if (written.ok) return { read, written };
   io.say(`Not imported: ${written.reason}.`);
   for (const p of written.problems) io.say(`  ${problemLabel(p)}`);
@@ -183,7 +209,7 @@ export function importPiece(args: ImportArgs, io: ImportIo): boolean {
   const levels = privateFolder ? unlimitedLevels(io.levels) : io.levels;
   const meta = (level: number) => JSON.stringify({
     id, title, level, ...(privateFolder ? { unlockLevel: 1 } : {}), status: 'draft', hands: written.hands, phrases: [], styles: [], tags: ['imported'],
-    source: args.source ?? `imported from ${basename(args.file)}`, license: privateFolder ? args.license ?? OWN_PIECE_LICENSE : args.license!,
+    source: args.source ?? `${args.beginner ? 'beginner arrangement of' : 'imported from'} ${basename(args.file)}`, license: privateFolder ? args.license ?? OWN_PIECE_LICENSE : args.license!,
     generator: { kind: 'import', params: { format: 'musicxml', file: basename(args.file) } },
   }, null, 2);
   const check = (level: number) => checkPiece({ folder: id, abc: written.abc, meta: meta(level), levels, styles: contentStyles, ...(privateFolder ? { privatePiece: true } : {}) });

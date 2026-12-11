@@ -667,6 +667,47 @@ test.describe('errands from home in the room (ft_Y_17)', () => {
     expectNoErrors(errors);
   });
 
+  test('ft_Y_17.AC25 a deliverer called while a list is still open says why and opens that list, never a press that does nothing', async ({ page }) => {
+    const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
+    // the book is written before the room is entered, so the older list is there at the room's first read and does not ring
+    const player = await page.evaluate(async () => {
+      const { teacher, profiles } = window.__game.registry.get('context');
+      const player = (profiles.profiles[0] as { id: string }).id;
+      const done = await teacher.home.change((book: Book & { offers?: { player: string }[] }) => ({ ok: true, book: {
+        ...book,
+        players: [...book.players.filter((p) => p.id !== player).slice(-8), { id: player, name: 'A' }],
+        lists: [...book.lists.filter((l) => l.player !== player), { id: 'l-older', player, carrier: { kind: 'kiur' }, prize: { kind: 'none' }, state: 'delivered', errands: [{ id: 'e1', words: 'older errand', state: 'open', lineOwed: false }] }],
+        offers: [...(book.offers ?? []).filter((o) => o.player !== player), { player, deliverer: 'cinema-operator', errands: [{ words: 'hoover the hall' }] }],
+      } }));
+      if (!done.ok) throw new Error(`the book was not written: ${done.why}`);
+      return player;
+    });
+    await clickButton(page, 'profiles', 0);
+    await waitForScene(page, 'profile');
+    expect(await page.evaluate(() => window.__game.registry.get('context').profiles.profile.id as string)).toBe(player);
+    const scene = () => page.evaluate(() => {
+      const s = window.__game.scene.getScene('profile') as unknown as { bubbleIsOpen: boolean; sheetOpen: boolean; errandBook: { offers?: { player: string }[]; lists: { player: string; state: string }[] } | null };
+      return { bubble: s.bubbleIsOpen, sheet: s.sheetOpen, book: s.errandBook };
+    });
+    const talking = () => page.evaluate(() => (window.__game.scene.getScene('profile') as unknown as { talkState: unknown }).talkState !== null);
+    for (let i = 0; i < 10 && (await talking()); i++) await page.keyboard.press('Space');
+    await expect.poll(async () => (await scene()).book?.lists.some((l) => l.player === player && l.state === 'delivered') ?? false, { timeout: 15_000 }).toBe(true);
+    // the quiet telephone offers the cinema operator; a press on it is taken while the older list is open
+    await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Telephone'));
+    await expect.poll(async () => (await scene()).bubble).toBe(true);
+    const operator = await page.evaluate(() => (window.__game.scene.getScene('profile').buttons as { options: { label: string } }[]).map((b) => b.options.label).lastIndexOf('Cinema operator'));
+    expect(operator).toBeGreaterThanOrEqual(0);
+    await clickButton(page, 'profile', operator);
+    // it says why from the telephone, the offer is kept, and the older list opens on the desk
+    await expect.poll(async () => (await room(page)).saying).toBe('Finish your list first, then call me again.');
+    expect((await scene()).bubble).toBe(false);
+    await letGameRun(page, 3, 200);
+    await page.screenshot({ path: 'test-results/errands-phone-deliverer-waits.png' });
+    await expect.poll(async () => (await room(page)).sheet, { timeout: 15_000 }).toBe(true);
+    expect((await scene()).book?.offers?.filter((o) => o.player === player)).toHaveLength(1);
+    expectNoErrors(errors);
+  });
+
   test('ft_Y_17.AC29 an errand that comes during a tug with Kiur waits, and the telephone rings once the tug is over', async ({ page }) => {
     const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
     await clickButton(page, 'profiles', 0);

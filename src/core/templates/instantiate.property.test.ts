@@ -36,13 +36,17 @@ const request = fc.constantFrom(...MADE_LADDERS).chain((ladder) => {
   });
 });
 const RUNS = { numRuns: 25 };
+// A bounded attempt budget: the properties hold for any budget, and a few requests (high intervals levels) take seconds
+// each at the default 400 attempts, which ran past the time limit on CI's slower runners. The default budget is tested
+// in instantiate.test.ts.
+const bounded: PoolContext = { ...context, maxAttempts: 40 };
 
 describe('made pairs, properties (core_21.AC9)', () => {
   it('core_21.AC9 every pair shows the asked level, nothing beyond the company, and has the pair shape', () => {
     fc.assert(
       fc.property(request, (req) => {
         const { levels: company, ...rest } = req;
-        const { pairs } = poolFor({ ...rest, levels: company }, context);
+        const { pairs } = poolFor({ ...rest, levels: company }, bounded);
         expect(pairs.length).toBeLessThanOrEqual(req.count);
         expect(new Set(pairs.map((p) => p.id)).size).toBe(pairs.length);
         for (const made of pairs) {
@@ -60,7 +64,7 @@ describe('made pairs, properties (core_21.AC9)', () => {
     fc.assert(
       fc.property(request, (req) => {
         const { levels: company, ...rest } = req;
-        const run = () => poolFor({ ...rest, levels: company }, context).pairs.map((p) => [p.id, p.abc]);
+        const run = () => poolFor({ ...rest, levels: company }, bounded).pairs.map((p) => [p.id, p.abc]);
         expect(run()).toEqual(run());
       }),
       { numRuns: 10 },
@@ -72,7 +76,7 @@ describe('made pairs, properties (core_21.AC9)', () => {
       fc.property(request, fc.integer({ min: 0, max: 8 }), fc.integer({ min: 0, max: 8 }), (req, a, b) => {
         const band = { low: Math.min(a, b), high: Math.max(a, b) + 4 };
         const { levels: company, ...rest } = req;
-        for (const made of poolFor({ ...rest, levels: company }, { ...context, band, maxAttempts: 40 }).pairs) {
+        for (const made of poolFor({ ...rest, levels: company }, { ...bounded, band }).pairs) {
           expect(made.load.value).toBeGreaterThanOrEqual(band.low);
           expect(made.load.value).toBeLessThanOrEqual(band.high);
         }
