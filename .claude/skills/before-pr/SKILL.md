@@ -8,7 +8,7 @@ description: Use before you push and open or update a pull request in pianor, or
 Definition of done: CLAUDE.md. Details: [docs/testing.md](../../../docs/testing.md) sections 9 and 10, [how-we-work.md](../../../docs/how-we-work.md).
 
 1. **Up to date:** `git fetch origin main` and merge or rebase your own branch onto it.
-2. **Fast checks:** `npm run check`. Do not run `npm run check:ci` first: CI runs it on the push in about 4 minutes and the merge waits for it anyway (d166); on a red CI job, run only that job's command locally while fixing it. A change to `src/core` or `tools` also runs `npm run analyze:types` (type-aware lint): CI runs it and `check` does not.
+2. **Fast checks:** `npm run check`. Do not run `npm run check:ci` first: CI runs it on the push in about 4 minutes and the merge waits for it anyway (d166); on a red CI job, run only that job's command locally while fixing it. Before pushing code, also run `npm run analyze:types` (type-aware lint of the whole repo): CI runs `npm run analyze` on every push and `check` does not.
 3. **End-to-end**, if the game changed: `npm run test:e2e:affected` as one background task (never at the same time as unit tests). Rerun a failing test alone before blaming the code.
 4. **Tests that must exist:**
    - every acceptance criterion you built has a test naming it (`ft_0_08.AC1`); `npm run docs:criteria` lists gaps;
