@@ -5,33 +5,48 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { barShapes, beatShapes, marksOf, pairShapes, parseTemplates, templateProblems } from '../../src/core/templates';
-import { loadLevelsFile } from '../../tools/piece/levels';
-import { checkPieceFolder } from '../../tools/piece/folder';
+import { compilePiece } from '../../src/core/piece/compile';
+import type { Chart } from '../../src/core/chart';
 import { NOTE_TICKS, PPQ, type NoteLength } from '../../src/core/chart/time';
 
 const root = join(import.meta.dirname, '../..');
 const folder = join(root, 'content/templates');
 const files = readdirSync(folder).filter((name) => name.endsWith('.json')).map((name) => ({ name, file: parseTemplates(JSON.parse(readFileSync(join(folder, name), 'utf8'))) }));
-const { levels } = loadLevelsFile(join(root, 'content/curriculum/levels.json'));
-const charts = new Map<string, NonNullable<ReturnType<typeof checkPieceFolder>['compiled']>['chart']>();
+const charts = new Map<string, Chart>();
 // a template's places are in the game's pieces or in a book of the corpus (core_21 rule 4)
 const corpus = join(root, 'content/corpus');
 const homes = [join(root, 'content/pieces'), ...readdirSync(corpus).map((book) => join(corpus, book))];
 const homeOf = (piece: string) => homes.find((dir) => existsSync(join(dir, piece, 'piece.abc'))) ?? homes[0]!;
 const chartOf = (piece: string) => {
-  if (!charts.has(piece)) charts.set(piece, checkPieceFolder(homeOf(piece), piece, levels).compiled!.chart);
+  // compiled as the game compiles it; the linter's checks are piece:lint's, not this test's
+  if (!charts.has(piece)) {
+    const dir = join(homeOf(piece), piece);
+    charts.set(piece, compilePiece({ abc: readFileSync(join(dir, 'piece.abc'), 'utf8'), meta: readFileSync(join(dir, 'piece.meta.json'), 'utf8') }).chart!);
+  }
   return charts.get(piece)!;
 };
-/** The names a piece holds at a bar as written: a cell, a figure and its beats' figures; a form at a question's first bar; a cadence at a phrase's last. */
+/** The names a piece holds at a bar as written: a cell, a figure and its beats' figures; a form at a question's first bar; a cadence at a phrase's last. Each piece is read once: the templates name thousands of places. */
+const names = new Map<string, Map<number, string[]>>();
 const namesAt = (piece: string, bar: number): string[] => {
-  const chart = chartOf(piece);
-  const pairs = pairShapes(chart, piece);
-  return [
-    ...barShapes(chart).filter((s) => s.bar === bar).flatMap((s) => [s.cell, s.figure ?? '']),
-    ...beatShapes(chart).filter((s) => s.bar === bar).map((s) => s.figure),
-    ...pairs.filter((p) => p.question === bar).map((p) => p.form),
-    ...pairs.flatMap((p) => p.cadences).filter((c) => c?.bar === bar).map((c) => c!.id),
-  ];
+  let byBar = names.get(piece);
+  if (!byBar) {
+    const chart = chartOf(piece);
+    const pairs = pairShapes(chart, piece);
+    const found = new Map<number, string[]>();
+    const add = (at: number, name: string) => found.set(at, [...(found.get(at) ?? []), name]);
+    for (const s of barShapes(chart)) {
+      add(s.bar, s.cell);
+      add(s.bar, s.figure ?? '');
+    }
+    for (const s of beatShapes(chart)) add(s.bar, s.figure);
+    for (const p of pairs) {
+      add(p.question, p.form);
+      for (const c of p.cadences) if (c) add(c.bar, c.id);
+    }
+    byBar = found;
+    names.set(piece, byBar);
+  }
+  return byBar.get(bar) ?? [];
 };
 
 describe('the template repository in content/templates', () => {
