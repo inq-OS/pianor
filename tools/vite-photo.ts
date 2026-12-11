@@ -195,7 +195,7 @@ export function photoHandler(
     if (url.pathname !== PHOTO_API && !url.pathname.startsWith(`${PHOTO_API}/`)) return next();
     const bookAt = `${PHOTO_API}${BOOK_PATH}`;
     // GET .../book/<book>/page/<n>: a page's picture, for a book the piece maker did not send itself (ft_Y_04.AC37)
-    const pageAsk = /^\/([a-z0-9-]+)\/page\/(\d+)$/.exec(url.pathname.slice(bookAt.length));
+    const pageAsk = url.pathname.startsWith(`${bookAt}/`) ? /^\/([a-z0-9-]+)\/page\/(\d+)$/.exec(url.pathname.slice(bookAt.length)) : null;
     if (req.method === 'GET' && pageAsk) {
       const file = book.pageFile(pageAsk[1]!, Number(pageAsk[2]));
       const bytes = file ? server.readFile(file) : null;

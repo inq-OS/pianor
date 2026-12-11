@@ -1,13 +1,17 @@
 /**
  * Scores what the machine reader made of a sheet against typed answer keys (ft_Y_04.AC39): each reading's bars are
  * matched to the key piece and place they fit best, and a key bar is right when its notes (hand, key, onset in the bar)
- * are exactly the read bar's. A bar left as rests (a gap) is wrong. Pure: charts in, counts out.
+ * are exactly the read bar's. A bar left as rests for the person (a gap, marked `GAP`) is wrong; a key bar of rests read
+ * as rests is right. Pure: charts in, counts out.
  */
 import type { Chart } from '../../src/core/chart/schema.ts';
 
 /** One note as scored: its hand, its key and its onset inside its bar. */
 type Mark = string;
 export type Bar = readonly Mark[];
+
+/** The mark of a bar the reader left as rests for the person to fill: it matches no key bar, so the bar is wrong. */
+export const GAP: Mark = 'gap';
 
 /**
  * A chart's bars as sets of notes, held notes of a tie not counted again; a short first bar (a pick-up) is counted from

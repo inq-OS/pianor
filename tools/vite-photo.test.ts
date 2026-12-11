@@ -137,6 +137,8 @@ describe('the photo import server (ft_Y_04.AC17)', () => {
     expect(await ask(handler, request('POST', `${PHOTO_API}?name=two.jpg&title=Two`, Buffer.from([1])))).toMatchObject({ status: 200, body: { ok: true, book: 'book-two' } });
     expect(await ask(handler, request('GET', `${PHOTO_API}/book/book-two/page/1`))).toMatchObject({ status: 200, type: 'image/png' });
     expect(await ask(handler, request('GET', `${PHOTO_API}/book/book-two/page/2`))).toMatchObject({ status: 404 });
+    // a path of the same length outside the book route serves no page
+    expect(await ask(handler, request('GET', `${PHOTO_API}/abcd/book-two/page/1`))).not.toMatchObject({ status: 200 });
     expect(await ask(handler, request('GET', `${PHOTO_API}/book/book-two/status`))).toMatchObject({ body: { state: 'done', pages: [1] } });
   });
 

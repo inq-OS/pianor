@@ -957,6 +957,8 @@ export const strings = {
   'editor.book.range': '{from} to {to}',
   'editor.book.opening': 'Opening the PDF...',
   'editor.book.cannotOpen': 'This file could not be opened as a PDF.',
+  'editor.book.openingSheet': 'Opening the sheet...',
+  'editor.book.cannotOpenSheet': 'The sheet could not be opened: send it again.',
   'editor.book.pagesHint': 'The PDF has {pages} {pages|page|pages}. Click a page to leave it out (a cover, text, exercises), then read the rest.',
   'editor.book.pageIn': 'Page {n}',
   'editor.book.pageOut': 'Page {n}, left out',

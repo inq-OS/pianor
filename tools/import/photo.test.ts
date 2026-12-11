@@ -209,6 +209,20 @@ describe('a sheet of several numbers (ft_Y_04.AC37)', () => {
     expect(isSeveral([{ ...chart.chart, keyMap: [...chart.chart.keyMap, { tick: 1920, fifths: 1, mode: 'major' }] }])).toBe(true);
     expect(isSeveral([chart.chart, chart.chart])).toBe(true);
   });
+
+  it('ft_Y_04.AC37 a later number the reader cannot take is left out with a warning; an unreadable first number refuses the sheet', async () => {
+    const scores = ['a.mvt1.mxl', 'a.mvt2.mxl', 'a.mvt3.mxl'];
+    const sheet = (bad: string) => ({
+      recognise: () => Promise.resolve({ ok: true as const, score: scores[0]!, scores }),
+      readScore: (s: string) => (s === bad ? { ok: false as const, reason: 'no music' } : fixture()),
+      write: () => undefined,
+    });
+    const later = await readSheet(sheet('a.mvt2.mxl'), join('in', 'a.jpg'), 'A', 'out');
+    const movements = later.ok && 'several' in later ? later.several.movements : [];
+    expect(movements).toHaveLength(2);
+    expect(movements[0]!.warnings).toContain('number 2 left out: no music');
+    expect(await readSheet(sheet('a.mvt1.mxl'), join('in', 'a.jpg'), 'A', 'out')).toEqual({ ok: false, reason: 'Not taken: no music' });
+  });
 });
 
 describe('homr reads single photos when it is set (ft_Y_04.AC34)', () => {
