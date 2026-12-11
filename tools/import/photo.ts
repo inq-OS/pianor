@@ -80,7 +80,8 @@ export function exportOf(input: string, files: readonly string[]): string | unde
 
 /** Audiveris's command line for a book: the chosen sheets (pages, from 1) of a PDF read as one score, exported as MusicXML. */
 export function audiverisBookArgs(input: string, outDir: string, sheets: readonly number[]): string[] {
-  return ['-batch', '-export', '-output', outDir, '-sheets', ...sheets.map(String), '--', input];
+  // no sheets: the whole PDF (Audiveris 5.11 with `-sheets` names every movement alike, so only the last one is kept)
+  return ['-batch', '-export', '-output', outDir, ...(sheets.length > 0 ? ['-sheets', ...sheets.map(String)] : []), '--', input];
 }
 
 /** Every MusicXML Audiveris wrote for a book, in movement order (`<name>.mxl`, or `<name>.mvt1.mxl`, `.mvt2.mxl`, ...). */
