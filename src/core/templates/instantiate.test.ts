@@ -215,6 +215,24 @@ describe('made pairs (core_21.AC9 to AC12)', () => {
     for (const made of poolFor({ ladder: 'reading', level: 3, count: 6, seed: 'minor' }, context).pairs) expect(made.derivation.key).toBe('C major'); // A not readable yet
   }, 30_000);
 
+  it('core_21.AC23 where the company holds the fifth, some two-hand pairs break it in the left hand on every beat and hold the home note under the last bar', () => {
+    const pairs = poolFor({ ladder: 'reading', level: 15, levels: { intervals: 5 }, count: 16, seed: 'broken' }, context).pairs;
+    expect(pairs).toHaveLength(16);
+    const broken = pairs.filter((p) => p.derivation.texture === 'broken-fifth');
+    expect(broken.length).toBeGreaterThan(0);
+    for (const made of broken) {
+      const left = made.chart.tracks.find((t) => t.hand === 'LH')!;
+      const notes = made.chart.notes.filter((n) => n.track === left.id);
+      const lastBar = Math.max(...notes.map((n) => n.bar));
+      const moving = notes.filter((n) => n.bar !== lastBar);
+      expect(new Set(moving.map((n) => n.dur))).toEqual(new Set([480]));
+      expect(new Set(moving.map((n) => n.midi)).size).toBe(2);
+      expect(moving[1]!.midi - moving[0]!.midi).toBe(7); // a fifth above the home note
+      expect(new Set(notes.filter((n) => n.bar === lastBar).map((n) => n.midi))).toEqual(new Set([moving[0]!.midi]));
+      expect(pairsForPlay(made.chart, made.id)).toEqual([made.pair]);
+    }
+  }, 30_000);
+
   it('core_21.AC20 where the company holds the leap, the left hand may move to the fifth under the question\'s last bar and back home', () => {
     const pairs = poolFor({ ladder: 'reading', level: 15, levels: { intervals: 5 }, count: 12, seed: 'fifth' }, context).pairs;
     expect(pairs).toHaveLength(12);

@@ -455,18 +455,17 @@ const VALUE_ABC = (ticks: number) => {
 };
 
 /** How the left hand joins (core_21 rule 9 and 17). */
-export type TextureKind = 'held-home' | 'home-fifth';
+export type TextureKind = 'held-home' | 'home-fifth' | 'broken-fifth';
 
 /**
- * The left hand: one note held under each bar, each bar filled with the longest allowed lengths. `held-home` holds the
- * home note under every bar; `home-fifth` moves to the fifth under the question's last bar, so the question ends open.
+ * The left hand under the tune. `held-home` holds the home note under every bar, each bar filled with the longest allowed
+ * lengths; `home-fifth` moves to the fifth under the question's last bar, so the question ends open; `broken-fifth` plays
+ * the home note and the fifth above it by turns on every beat and holds the home note under the last bar (rule 20).
  */
 export interface HeldTexture {
   readonly kind: TextureKind;
-  /** Diatonic index of the held note in each bar. */
-  readonly notes: readonly number[];
-  /** The lengths of one bar, in ticks. */
-  readonly lengths: readonly number[];
+  /** The left hand's notes in each bar: a diatonic index and a length in ticks. */
+  readonly bars: readonly (readonly { readonly note: number; readonly ticks: number }[])[];
 }
 
 function abcOf(bars: readonly PlacedBar[], meter: { num: number; den: number }, hand: 'RH' | 'LH', id: string, key: { fifths: number; minor: boolean }, held: HeldTexture | null): string {
@@ -484,7 +483,7 @@ function abcOf(bars: readonly PlacedBar[], meter: { num: number; den: number }, 
     .join(' | ');
   const head = `X:1\nT:${id}\nM:${meter.num}/${meter.den}\nL:1/16\nQ:1/4=${MADE_BPM}\nK:${keyName(key)}\n`;
   if (held) {
-    const left = bars.map((_, b) => held.lengths.map((t) => pitch(held.notes[b]!) + VALUE_ABC(t)).join(' ')).join(' | ');
+    const left = held.bars.map((bar) => bar.map((n) => pitch(n.note) + VALUE_ABC(n.ticks)).join(' ')).join(' | ');
     return `${head}V:RH clef=treble\nV:LH clef=bass\nV:RH\n${body} |]\nV:LH\n${left} |]\n`;
   }
   const voice = hand === 'LH' ? 'V:LH clef=bass\n' : '';
@@ -515,25 +514,34 @@ export const HOME_FIFTH_SHARE = 1 / 2;
 /** The question's last notes a fifth in the bass sounds well under: the second, fifth and seventh of the scale. */
 const OVER_FIFTH = new Set([2, 5, 7]);
 
+/** AX-3 provisional (TODO(R2) in core_21): the share of two-hand pairs in 2/4, 3/4 or 4/4 whose left hand breaks the fifth where it can. */
+export const BROKEN_FIFTH_SHARE = 1 / 3;
+
 /** The held texture for a drawn pair, or null where the left hand cannot hold the home note. */
 function heldTextureOf(random: Random, ladders: readonly Ladder[], levels: Readonly<Record<string, number>>, allowed: Allowed, drawn: Draw): HeldTexture | null {
   const home = heldNote(ladders, levels, allowed);
   const lengths = fillBar((1920 * drawn.meter.num) / drawn.meter.den, allowed);
   if (home === null || !lengths) return null;
+  const holding = (note: number) => lengths.map((ticks) => ({ note, ticks }));
+  const above = fifthFrom(ladders, levels, allowed, home, (d) => d > home);
+  if (above !== null && drawn.meter.den === 4 && allowed.lengths.has(PPQ) && random.chance(BROKEN_FIFTH_SHARE)) {
+    const broken = Array.from({ length: drawn.meter.num }, (_, beat) => ({ note: beat % 2 === 0 ? home : above, ticks: PPQ }));
+    return { kind: 'broken-fifth', bars: drawn.bars.map((_, b) => (b === drawn.bars.length - 1 ? holding(home) : broken)) };
+  }
   const notes = drawn.bars.map(() => home);
-  const fifth = fifthUnder(ladders, levels, allowed, home);
+  const fifth = fifthFrom(ladders, levels, allowed, home);
   const questionEnd = lastNoteOf(drawn.bars[drawn.form.bars - 1]!);
   if (fifth !== null && questionEnd !== null && OVER_FIFTH.has(allowed.degree(questionEnd)) && random.chance(HOME_FIFTH_SHARE)) {
     notes[drawn.form.bars - 1] = fifth;
-    return { kind: 'home-fifth', notes, lengths };
+    return { kind: 'home-fifth', bars: notes.map(holding) };
   }
-  return { kind: 'held-home', notes, lengths };
+  return { kind: 'held-home', bars: notes.map(holding) };
 }
 
-/** The fifth of the key nearest the held home note on the bass staff, reached by an allowed step; null where none is. */
-function fifthUnder(ladders: readonly Ladder[], levels: Readonly<Record<string, number>>, allowed: Allowed, home: number): number | null {
+/** The fifth of the key nearest the held home note on the bass staff (where `where` allows it), reached by an allowed step; null where none is. */
+function fifthFrom(ladders: readonly Ladder[], levels: Readonly<Record<string, number>>, allowed: Allowed, home: number, where: (d: number) => boolean = () => true): number | null {
   const left = allowedAt(ladders, levels, 'LH', allowed.fifths, allowed.minor);
-  const fifths = left.notes.filter((d) => left.degree(d) === 5 && allowed.steps.has(Math.abs(d - home)));
+  const fifths = left.notes.filter((d) => left.degree(d) === 5 && where(d) && allowed.steps.has(Math.abs(d - home)));
   return fifths.sort((a, b) => Math.abs(a - home) - Math.abs(b - home))[0] ?? null;
 }
 
@@ -784,7 +792,7 @@ export function poolFor(request: PoolRequest, context: PoolContext): PoolResult 
       refuse('no home note to hold in the left hand');
       continue;
     }
-    const signature = `${signatureOf(drawn.bars)}|${held ? held.notes.join(',') : ''}`;
+    const signature = `${signatureOf(drawn.bars)}|${held ? held.bars.map((b) => b.map((n) => n.note).join(',')).join('/') : ''}`;
     if (seen.has(signature)) {
       refuse('a double');
       continue;
