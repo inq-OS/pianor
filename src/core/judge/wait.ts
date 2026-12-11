@@ -1,5 +1,5 @@
 import type { Chart } from '../chart';
-import { tickToMs, tieChain, tieLinks, type TieLinks } from '../chart';
+import { heardMs, tieChain, type TieLinks, tieLinks } from '../chart';
 import { classifyWrongNote } from './classify';
 import { ResultTracker } from './results';
 import { buildSteps, stepGraces, stepOrnaments } from './steps';
@@ -158,7 +158,7 @@ export class WaitMode implements PlayMode {
     const step = here === undefined ? this.steps[this.stepIndex + 1] : open;
     const note = here ?? onKey(step, false);
     const gap = note === undefined ? null : this.repeatGaps[note]!;
-    return gap === null ? null : tickToMs(this.chart.tempoMap, step!.tick, this.chart.ppq) - tickToMs(this.chart.tempoMap, step!.tick - gap, this.chart.ppq);
+    return gap === null ? null : heardMs(this.chart, step!.tick) - heardMs(this.chart, step!.tick - gap);
   }
 
   /** A press that is a note: right, wrong, or nothing (a repeat, a grace, an ornament). */
@@ -203,7 +203,7 @@ export class WaitMode implements PlayMode {
     let intervalErrorMs: number | null = null;
     if (this.stepOnsetMs === null) {
       this.stepOnsetMs = event.timeMs;
-      const expected = tickToMs(this.chart.tempoMap, step.tick, this.chart.ppq);
+      const expected = heardMs(this.chart, step.tick);
       if (this.lastOnsetMs !== null && this.lastExpectedMs !== null) {
         intervalErrorMs = event.timeMs - this.lastOnsetMs - (expected - this.lastExpectedMs);
       }
@@ -243,7 +243,7 @@ export class WaitMode implements PlayMode {
   private finishStep(step: (typeof this.steps)[number], timeMs: number): JudgeEvent[] {
     // a step left by a wrong key has no onset of its own: the rhythm is measured again from the next played step
     this.lastOnsetMs = this.stepOnsetMs;
-    this.lastExpectedMs = this.stepOnsetMs === null ? null : tickToMs(this.chart.tempoMap, step.tick, this.chart.ppq);
+    this.lastExpectedMs = this.stepOnsetMs === null ? null : heardMs(this.chart, step.tick);
     this.stepOnsetMs = null;
     this.pressed = new Set();
     this.pressedAt = new Map();

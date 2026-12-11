@@ -4,6 +4,7 @@ import { spellingToMidi } from './pitch.ts';
 import { MIDI_MAX } from './midi.ts';
 import { crossingParts } from './parts.ts';
 import { ARTICULATIONS } from './articulations.ts';
+import { SWING_METERS } from './swing.ts';
 import { DYNAMICS } from './dynamics.ts';
 import { ORNAMENT_KINDS, usesLower, usesUpper } from './ornaments.ts';
 
@@ -137,6 +138,8 @@ export const chartSchema = z
     graces: z.array(graceSchema).optional(),
     /** Ornament signs (core_09.AC60, d306). Absent means none; no schema version change. */
     ornaments: z.array(ornamentSchema).optional(),
+    /** Swing feel (ft_1_58 rule 5, core_09.AC80): even eighths written, played long and short (`chart/swing.ts`). Absent means even; no schema version change. */
+    swing: z.literal(true).optional(),
     /** Tuplets (core_09.AC49, d163). Absent means none; no schema version change. */
     tuplets: z.array(tupletSchema).optional(),
     range: z.object({ low: midi, high: midi }),
@@ -165,6 +168,7 @@ export const chartSchema = z
     });
     for (const [i, m] of chart.meterMap.entries()) {
       if (!chart.bars.some((b) => b.startTick === m.tick)) issue('meter change must fall on a bar line', ['meterMap', i, 'tick']);
+      if (chart.swing && !SWING_METERS.includes(m.den)) issue('swing is played in x/4 and 2/2 only', ['meterMap', i, 'den']);
     }
 
     const total = expectedStart;

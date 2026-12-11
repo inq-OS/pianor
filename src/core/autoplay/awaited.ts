@@ -1,4 +1,4 @@
-import { tickToMs, type Chart } from '../chart';
+import { type Chart, heardMs } from '../chart';
 import { tieChain, tieLinks } from '../chart/ties';
 import { buildSteps, type PlayState } from '../judge';
 import type { AwaitedStep } from './player';
@@ -76,7 +76,7 @@ export function awaitedStep(chart: Chart, state: Pick<PlayState, 'done' | 'await
     const handAt = handTick === null ? null : timeOfTick!(handTick);
     return { keys, keyHands, id: `${mark}:clock:${state.stepIndex}`, dueAtMs: at, ...(end === null ? {} : { holdMs: end - at }), ...(before === null ? {} : { gapMs: at - before }), ...(handAt === null ? {} : { paceMs: at - handAt }) };
   }
-  const msOf = (t: number) => tickToMs(chart.tempoMap, t, chart.ppq);
+  const msOf = (t: number) => heardMs(chart, t);
   const holdMs = msOf(tick + longest) - msOf(tick);
   if (state.stepIndex === 0) return { keys, keyHands, id: `${mark}:${state.stepIndex}`, holdMs };
   return { keys, keyHands, id: `${mark}:${state.stepIndex}`, holdMs, gapMs: msOf(tick) - msOf(tickOf(state.stepIndex - 1)), ...(handTick === null ? {} : { paceMs: msOf(tick) - msOf(handTick) }) };

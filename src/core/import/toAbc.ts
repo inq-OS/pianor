@@ -778,7 +778,7 @@ export function chartToAbc(chart: Chart, options: ChartAbcOptions = {}): ChartAb
   const key = chart.keyMap[0]!;
   const lines = [
     'X:1', `T:${cleanTitle(options.title ?? chart.title)}`, `M:${frame.meter.num}/${frame.meter.den}`, 'L:1/8',
-    `Q:1/4=${Math.max(1, Math.round(chart.tempoMap[0]!.bpm))}`, `K:${abcKey(key.fifths, key.mode)}`,
+    `Q:1/4=${Math.max(1, Math.round(chart.tempoMap[0]!.bpm))}`, ...(chart.swing ? ['R:swing'] : []), `K:${abcKey(key.fifths, key.mode)}`,
   ];
   for (const hand of hands) lines.push(`V:${hand} clef=${frame.tracks.get(hand)!.clef}`);
   for (const hand of hands) lines.push(`V:${hand}`, voiceText(frame, written.get(hand)!, chart.keyMap));

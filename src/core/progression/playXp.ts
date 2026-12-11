@@ -1,6 +1,7 @@
+import { heardMs } from '../chart';
 import type { Chart } from '../chart';
 import { midiToSpelling } from '../chart/pitch';
-import { PPQ, tickToMs } from '../chart/time';
+import { PPQ } from '../chart/time';
 import { median } from '../median';
 import { difficultyOf } from '../difficulty';
 import { beatSpread, MIN_BEAT_TIMES } from '../trainer/evenness';
@@ -47,7 +48,7 @@ export function playedTempoRatio(chart: Chart, onsets: readonly PlayedOnset[]): 
   const ms = moments(onsets);
   const ratios: number[] = [];
   for (let i = 1; i < ms.length; i++) {
-    const written = tickToMs(chart.tempoMap, ms[i]!.tick) - tickToMs(chart.tempoMap, ms[i - 1]!.tick);
+    const written = heardMs(chart, ms[i]!.tick) - heardMs(chart, ms[i - 1]!.tick);
     const took = ms[i]!.ms - ms[i - 1]!.ms;
     if (written > 0 && took > 0) ratios.push(written / took);
   }

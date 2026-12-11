@@ -1,5 +1,5 @@
 import type { Chart } from '../chart';
-import { tickToMs } from '../chart';
+import { heardMs } from '../chart';
 import { theilSen } from '../curriculum/evaluate';
 import { buildSteps } from '../judge/steps';
 import type { JudgeEvent } from '../judge/types';
@@ -109,7 +109,7 @@ export function onsetsOf(chart: Chart, events: readonly JudgeEvent[]): Onset[] {
     if (e.type === 'NoteJudged' && e.verdict === 'correct' && !onsets.has(e.stepIndex)) onsets.set(e.stepIndex, e.timeMs);
   }
   return [...onsets]
-    .map(([index, timeMs]) => ({ tick: steps[index]!.tick, writtenMs: tickToMs(chart.tempoMap, steps[index]!.tick, chart.ppq), timeMs, bar: steps[index]!.bar, hands: steps[index]!.hands }))
+    .map(([index, timeMs]) => ({ tick: steps[index]!.tick, writtenMs: heardMs(chart, steps[index]!.tick), timeMs, bar: steps[index]!.bar, hands: steps[index]!.hands }))
     .sort((a, b) => a.writtenMs - b.writtenMs);
 }
 

@@ -1,5 +1,5 @@
 import type { Chart } from '../../core/chart';
-import { MIDI_MAX, MIDI_VELOCITY_MIN, tieChain, tieLinks, tickToMs } from '../../core/chart';
+import { heardMs, MIDI_MAX, MIDI_VELOCITY_MIN, tieChain, tieLinks } from '../../core/chart';
 import { wrongKey } from '../../core/autoplay';
 import { buildSteps } from '../../core/judge';
 import { mulberry32 } from '../../core/random';
@@ -105,7 +105,7 @@ export function composePerformance(chart: Chart, options: PerformanceOptions = {
   const valueHold = (note: number) => {
     const last = tieChain(links, note).at(-1) ?? note;
     const end = chart.notes[last]!;
-    const value = (tickToMs(chart.tempoMap, end.tick + end.dur, chart.ppq) - tickToMs(chart.tempoMap, chart.notes[note]!.tick, chart.ppq)) / tempoScale;
+    const value = (heardMs(chart, end.tick + end.dur) - heardMs(chart, chart.notes[note]!.tick)) / tempoScale;
     return value - Math.min(RELEASE_GAP_MS, value * RELEASE_GAP_SHARE);
   };
   const out: TimedNoteEvent[] = [];
@@ -121,9 +121,9 @@ export function composePerformance(chart: Chart, options: PerformanceOptions = {
   };
 
   steps.forEach((step, i) => {
-    const onset = tickToMs(chart.tempoMap, step.tick, chart.ppq) / tempoScale;
+    const onset = heardMs(chart, step.tick) / tempoScale;
     const next = steps[i + 1];
-    const slot = next ? tickToMs(chart.tempoMap, next.tick, chart.ppq) / tempoScale - onset : LAST_SLOT_MS;
+    const slot = next ? heardMs(chart, next.tick) / tempoScale - onset : LAST_SLOT_MS;
     const hold = Math.max(MIN_HOLD_MS, holdMs ?? slot * (holdFraction ?? 0.7));
     /** How long the key of `midi` in this step is held. */
     const holdOf = (midi: number) => {

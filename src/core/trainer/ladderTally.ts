@@ -14,7 +14,7 @@
  * Each place is asked once a pass. Pure: judge events in, item answers out. AX-3 provisional: the tolerance, the gaps a run
  * needs before its rhythm is judged, and a stop (a gap far longer than the pace) as a wrong value.
  */
-import { tickToMs, type Chart } from '../chart';
+import { type Chart, heardMs } from '../chart';
 import { itemOfThing, soundsOn, thingsByPlace } from '../concepts';
 import { buildSteps } from '../judge/steps';
 import type { JudgeEvent } from '../judge/types';
@@ -55,7 +55,7 @@ export class PieceLadderTally {
 
   constructor(chart: Chart) {
     const steps = buildSteps(chart);
-    this.writtenMs = steps.map((step) => tickToMs(chart.tempoMap, step.tick, chart.ppq));
+    this.writtenMs = steps.map((step) => heardMs(chart, step.tick));
     const values = thingsByPlace(chart, 'values');
     const intervals = thingsByPlace(chart, 'intervals');
     const play = new Set(chart.tracks.filter((t) => t.role === 'play').map((t) => t.id));
