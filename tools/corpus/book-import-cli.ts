@@ -22,7 +22,7 @@ import { barsOf, scoreReadings } from '../import/omrScore.ts';
 import { pagesPdf } from '../import/pagesPdf.ts';
 import { loadLevelsFile } from '../piece/levels.ts';
 import { roundTrip } from './abcRoundTrip.ts';
-import { bookChunks, chunkReport, fateOf, numbersOf, pickReading, wrongBars, type NumberIndex, type NumberRow, type ReadMovement, type ReadNumber } from './bookImport.ts';
+import { bookChunks, chunkReport, fateOf, heldFor, numbersOf, pickReading, wrongBars, type NumberIndex, type NumberRow, type ReadMovement, type ReadNumber } from './bookImport.ts';
 import { corpusLevels, listCorpus, readCorpusPiece } from './corpus.ts';
 import { MACHINE_TAG, OPEN_LICENSES, OPEN_SCORE_FILE, openPiece, openPieceId, type OpenLicense } from './openImport.ts';
 
@@ -162,9 +162,14 @@ for (const { number, movements, notes: readerNotes } of chosen) {
   const keyBars = keyed && key?.chart && chart.ok ? barsOf(key.chart) : undefined;
   const score = keyBars && chart.ok ? scoreReadings(new Map([[id, keyBars]]), [barsOf(chart.chart)])[0] : undefined;
   const wrong = keyBars && chart.ok ? wrongBars(keyBars, barsOf(chart.chart)) : undefined;
+  const held = chart.ok ? heldFor(chart.chart, notation) : `notation ${notation}`;
   let outcome: string;
   if (keyed) outcome = `kept (${fate === 'keep-typed' ? 'typed' : 'open file'})${key?.chart ? '' : `; the key could not be read: ${key?.errors[0] ?? 'no chart'}`}`;
-  else if (values.dry) outcome = 'not written (--dry)';
+  else if (held) {
+    // the corpus never keeps a reading the latest pass found wrong: an earlier machine reading goes too
+    if (fate === 'replace' && !values.dry) rmSync(join(out, book, id), { recursive: true, force: true });
+    outcome = `held: ${held}${fate === 'replace' ? (values.dry ? ' (the earlier reading would be taken out)' : ' (the earlier reading taken out)') : ''}`;
+  } else if (values.dry) outcome = 'not written (--dry)';
   else {
     const folder = join(out, book, id);
     mkdirSync(folder, { recursive: true });
