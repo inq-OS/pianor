@@ -1,6 +1,9 @@
 // The auto-player's sweep (ft_1_57 rule 9): many headless runs of every bundled piece by players of every grade, and
 // the places where they go wrong in a way no player explains. Usage:
 //   npx tsx tools/analysis/autoplay-sweep-cli.ts [--runs 10] [--seed 1] [--pieces content/pieces] [--sections | --trainers | --laps 6 | --levels 14]
+//   npx tsx tools/analysis/autoplay-sweep-cli.ts --check [--runs 2] <piece folders, corpus folders, .mxl/.musicxml/.ly files ...>
+// --check plays every chart the game makes of each piece (the whole, each hand alone, every learning step in every hands
+// mode) after importing it as the game would; run it on any new musical element or imported piece (the check-musical-element skill).
 // --sections plays every one- and two-bar A to B section instead of the whole pieces; --laps N loops each such section N
 // laps on a tempo ramp (from 60%, +10% a clean lap); --levels N lets
 // simulated students of every grade play 5 pieces a day for N days and reports their concept levels and rank; --trainers plays rounds of the note,
@@ -13,6 +16,8 @@ import { loadEarLevels } from '../../src/core/trainer/earLevels';
 import { parseLadder } from '../../src/core/concepts';
 import { loadTrainerSteps, rangeOf } from '../../src/core/trainer/steps';
 import { compilePiece } from '../../src/core/piece/compile';
+import { playedCharts } from '../../src/core/autoplay/views';
+import { readCheckInputs } from './autoplayInputs';
 
 const args = process.argv.slice(2);
 const arg = (name: string, fallback: string) => {
@@ -23,7 +28,8 @@ const runs = Number(arg('runs', '10'));
 const seed = Number(arg('seed', '1'));
 const dir = arg('pieces', 'content/pieces');
 
-const pieces = readdirSync(dir).flatMap((id) => {
+const check = args.includes('--check');
+const pieces = check ? [] : readdirSync(dir).flatMap((id) => {
   const abc = join(dir, id, 'piece.abc');
   const meta = join(dir, id, 'piece.meta.json');
   if (!existsSync(abc) || !existsSync(meta)) return [];
@@ -32,7 +38,19 @@ const pieces = readdirSync(dir).flatMap((id) => {
 });
 
 const sections = args.includes('--sections');
-if (args.includes('--trainers')) {
+if (check) {
+  // every argument that is not an option or an option's value is a path
+  const valued = new Set(['--runs', '--seed', '--pieces', '--laps', '--levels']);
+  const paths = args.filter((a, i) => !a.startsWith('--') && !valued.has(args[i - 1] ?? ''));
+  const started = Date.now();
+  const inputs = readCheckInputs(paths.length > 0 ? paths : [dir]);
+  const views = inputs.pieces.map((p) => playedCharts(p.id, p.chart));
+  const charts = views.flatMap((v) => v.charts);
+  const report = sweep(charts, { runs, seed, order: false });
+  report.findings.unshift(...views.flatMap((v) => v.refused));
+  process.stdout.write(renderCheck(report, inputs, charts.length, (Date.now() - started) / 1000));
+  process.exitCode = report.findings.length > 0 ? 1 : 0;
+} else if (args.includes('--trainers')) {
   const steps = loadTrainerSteps(JSON.parse(readFileSync('content/trainer/steps.json', 'utf-8'))).steps;
   const chords = loadChordContent(JSON.parse(readFileSync('content/trainer/chords.json', 'utf-8')));
   const ear = earTrainerCases(loadEarLevels(JSON.parse(readFileSync('content/trainer/ear-levels.json', 'utf-8'))).levels, 20);
@@ -88,6 +106,21 @@ function render(r: SweepReport, pieceCount: number, seconds: number): string {
     ...r.findings.map((f) => `- ${f.kind} in ${f.piece} (${f.mode})${f.bar === null ? '' : `, bar ${f.bar}, step ${f.step}`}, grades ${f.grades.join(' ')}: ${f.detail}`),
     '',
   ];
+  return lines.join('\n');
+}
+
+function renderCheck(r: SweepReport, inputs: ReturnType<typeof readCheckInputs>, chartCount: number, seconds: number): string {
+  const lines = [
+    '# Auto-player check',
+    '',
+    `${inputs.pieces.length} pieces as ${chartCount} charts the game plays (the whole, each hand alone, every learning step), ${r.runs} runs: 5 grades x ${runs} players x 2 modes, seed ${seed}, ${seconds.toFixed(1)} s.`,
+    '',
+    r.findings.length === 0 ? 'No findings: every chart played to its end in Wait and Tempo mode, no stray key, and the clean grade played every step right.' : `## ${r.findings.length} findings`,
+    '',
+    ...r.findings.slice(0, 300).map((f) => `- ${f.kind} in ${f.piece} (${f.mode})${f.bar === null ? '' : `, bar ${f.bar}, step ${f.step}`}, grades ${f.grades.join(' ')}: ${f.detail}`),
+    '',
+  ];
+  if (inputs.refused.length > 0) lines.push(`## ${inputs.refused.length} files not played (they did not import)`, '', ...inputs.refused.map((x) => `- ${x.id}: ${x.reason}`), '');
   return lines.join('\n');
 }
 

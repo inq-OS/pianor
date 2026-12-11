@@ -1,0 +1,23 @@
+---
+name: check-musical-element
+description: Use in pianor when you add or change a musical element (a note length, tuplet, tie, voice, ornament, meter, hand rule), change how notes are judged, or import or write pieces, to let the auto-player play them through before the PR.
+---
+
+# Check a musical element with the auto-player
+
+The auto-player's check (ft_1_57 rule 9, d349) imports each piece as the game would (`chartToAbc`, then compile), then plays every chart the game makes of it: the whole piece, each hand alone, and every learning step in every hands mode, by players of grades 1 to 5, in Wait and Tempo mode. It costs no tokens and gives the same answer every time.
+
+1. **Write a small piece that uses the element** (a few bars, both hands where it matters) as a unit test in `src/core/autoplay/elements.test.ts` or the judge's `src/core/judge/elements.*.test.ts`, and run `sweep` on `playedCharts` of it: no finding. Write it failing first when it guards a bug.
+2. **Run the check on real pieces** that hold the element, as one background task:
+   - `npm run autoplay:check`: every bundled and corpus piece (what CI runs, about 3 minutes);
+   - `npx tsx tools/analysis/autoplay-sweep-cli.ts --check --runs 2 <folders or .mxl/.musicxml/.ly files>`: any other pieces, such as the importer's test set in `/mnt/project-files/import-tests/`.
+3. **Read the findings** (the command exits 1 when there are any):
+   - `stall`: a chart never reached its end: the judge waits for something the player cannot give, or the time ran out. A rules bug.
+   - `stray`: a key the judge did not await went by without being called wrong. A judge bug, unless the key is optional by a rule (grace, ornament) the check does not know yet: then teach `playPiece` that rule.
+   - `fault` with grade 5: the clean player went wrong at that step. A rules bug, or the player model misreads the written music (as it once took the gap between two hands' crossing rhythms for its speed): find which by replaying that seed (`playPiece` with `runSeeds`).
+   - `crash`: the rules threw, or a learning step would not slice.
+   - "files not played": the piece did not import. That is the importer's to fix, not a play finding.
+4. **Fix the cause, never the finding:** a fault in the player model is fixed in `src/core/autoplay` with its own test, so every later check stands on it.
+5. **Say it in the PR:** the command run, the number of pieces and charts, and the findings or "no findings".
+
+What it does not see: how the staff draws the element (screenshots and the staff's own tests), and real hands on the EZ-220 (needs human).
