@@ -72,7 +72,7 @@ function fewestRuns(finding: SweepFinding, id: string, chart: Chart, options: Sw
 /** The repro as a Vitest file for `src/core/autoplay/`: it fails while the finding stands, and passes once it is fixed. */
 export function reproTest(repro: Repro): string {
   const where = repro.bars ? `bars ${repro.bars[0]}-${repro.bars[1]}` : 'whole';
-  const name = `${repro.original.kind} in ${repro.id} ${where} (${repro.finding.mode}): ${repro.original.detail}`.replace(/'/g, "\\'");
+  const name = `${repro.original.kind} in ${repro.id} ${where} (${repro.finding.mode}): ${repro.original.detail}`;
   const call = repro.finding.kind === 'human'
     ? `humanRuns(${JSON.stringify(repro.id)}, chart).filter((f) => f.mode === '${repro.finding.mode}')`
     : repro.finding.kind === 'timing'
@@ -88,7 +88,7 @@ export function reproTest(repro: Repro): string {
     `const chart = chartSchema.parse(${JSON.stringify(repro.chart)});`,
     '',
     "describe('auto-player check repro', () => {",
-    `  it('${name}', () => {`,
+    `  it(${JSON.stringify(name)}, () => {`,
     `    expect(${call}).toEqual([]);`,
     '  });',
     '});',
