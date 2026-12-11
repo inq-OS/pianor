@@ -30,7 +30,7 @@ console.log(`${'held-out book'.padEnd(16)} pairs  fitted  today  notes  accepted
 for (const r of rows) console.log(`${r.book.padEnd(16)} ${String(r.pairs).padStart(5)}   ${pct(r.fitted)}  ${pct(r.prior)}  ${pct(r.count)}  ${r.fitted >= 0.75 && r.fitted >= r.count + 0.05 && r.fitted >= r.prior ? 'yes' : 'no'}`);
 for (const r of rows) console.log(`weights without ${r.book}: ${features.map((f, i) => `${f} ${r.weights[i]!.toFixed(2)}`).join(', ')}`);
 if (withEntropy) {
-  // core_08 rule 25: the same held-out test with the pitch entropy added to the bar features, its weight starting at 0
+  // core_08 rule 21: the same held-out test with the pitch entropy added to the bar features, its weight starting at 0
   const more = heldOutReport(items.map((it, i) => ({ ...it, x: [...it.x, read.items[i]!.measures['piece.pitchEntropy'] ?? 0] })), [...prior, 0], { minGap: MIN_GAP, pull });
   console.log(`pooled over the books by pairs: today ${pct(pooledAccuracy(rows, (r) => r.prior))}, fitted ${pct(pooledAccuracy(rows, (r) => r.fitted))}, fitted with pitch entropy ${pct(pooledAccuracy(more, (r) => r.fitted))}, notes ${pct(pooledAccuracy(rows, (r) => r.count))}`);
   for (const [i, r] of rows.entries()) console.log(`${r.book.padEnd(16)} with pitch entropy ${pct(more[i]!.fitted)} (without ${pct(r.fitted)})`);

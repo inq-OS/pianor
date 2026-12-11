@@ -1,6 +1,6 @@
 /**
  * How varied the pitches of a piece are: Shannon entropy in bits, one of the three measures of the difficulty-aware
- * generation paper (Ramoneda et al. 2025, arXiv 2509.16913, from RubricNet, arXiv 2408.00473) that core_08 rule 25 tried on
+ * generation paper (arXiv 2509.16913, from RubricNet, arXiv 2408.00473) that core_08 rule 21 tried on
  * the books. The other two (how far a hand jumps, Lempel-Ziv repetition) did not order the books better and are not here.
  * Read over the play tracks, each hand alone, a tied-on note no press; a piece's value is the mean over the hands that press
  * anything. The bench prints it; it is not in the score.
