@@ -181,6 +181,11 @@ export function fateOf(existing: Existing | undefined, machineTag: string): 'kee
   return existing.tags.includes(machineTag) ? 'replace' : 'keep-open';
 }
 
+/** The places in a number's bars where the reader's measure numbers skip (ft_Y_04.AC46). */
+export function lostMeasures(number: ReadNumber, marks: { readonly numberGaps?: readonly number[] }): number {
+  return (marks.numberGaps ?? []).filter((b) => b >= number.bars[0] && b <= number.bars[1]).length;
+}
+
 /** The bars longer than their meter allows: a sign the reader misread a rhythm (a run made triplets by mistake). */
 export function overlongBars(chart: Chart): number {
   return chart.bars.filter((bar) => {
@@ -207,9 +212,11 @@ export function pickReading(withTuplets: ReadNumber, plain: ReadNumber | undefin
  * Why a number read by machine is held back from the corpus, or undefined to write it: a bar longer than its meter
  * (a rhythm misread) or notation the game refuses or cannot build. The reading stays in the chunk's work folder and
  * the report; an earlier machine reading of the number is taken out, so the corpus never keeps a reading the latest
- * pass found wrong. Notation only changed by the round trip is written (the chart is what is kept).
+ * pass found wrong. Notation only changed by the round trip is written (the chart is what is kept). `lost` counts
+ * the places in the number where the printed measure numbers skip: the reader lost a measure, and both readings may agree.
  */
-export function heldFor(chart: Chart, notation: string): string | undefined {
+export function heldFor(chart: Chart, notation: string, lost = 0): string | undefined {
+  if (lost > 0) return `the reader lost ${lost === 1 ? 'a measure' : `measures at ${lost} places`} (its measure numbers skip)`;
   const long = overlongBars(chart);
   if (long > 0) return `${long} bar${long === 1 ? '' : 's'} longer than the meter`;
   if (notation.startsWith('refused') || notation === 'not compiled' || notation === 'not parsed') return `notation ${notation}`;
