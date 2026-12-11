@@ -1,11 +1,11 @@
 // The auto-player's sweep (ft_1_57 rule 9): many headless runs of every bundled piece by players of every grade, and
 // the places where they go wrong in a way no player explains. Usage:
 //   npx tsx tools/analysis/autoplay-sweep-cli.ts [--runs 10] [--seed 1] [--pieces content/pieces] [--sections | --trainers | --laps 6 | --levels 14]
-//   npx tsx tools/analysis/autoplay-sweep-cli.ts --check [--runs 2] [--jobs N] [--sections] [--laps N] [--pool N] <piece folders, corpus folders, .mxl/.musicxml/.ly files ...> | --changed
+//   npx tsx tools/analysis/autoplay-sweep-cli.ts --check [--runs 2] [--jobs N] [--sections] [--laps N] [--pool N] [--made] <piece folders, corpus folders, .mxl/.musicxml/.ly files ...> | --changed
 // --check plays every chart the game makes of each piece (the whole, each hand alone, every learning step in every hands
 // mode, every exchange answer and tug phrase) after importing it as the game would; with --sections every one- and two-bar
 // A to B section too, with --laps N those looped on the tempo ramp, with --pool N the phrase generator's made pairs (N a
-// ladder level); its pieces shared among --jobs processes (one a core by default), and holds the Tempo judge's timing verdicts against exact presses (timing truth); run it on any new musical element or imported piece (the check-musical-element skill).
+// ladder level), with --made short pieces written for each element and pair of elements; its pieces shared among --jobs processes (one a core by default), and holds the Tempo judge's timing verdicts against exact presses (timing truth); run it on any new musical element or imported piece (the check-musical-element skill).
 // --sections plays every one- and two-bar A to B section instead of the whole pieces; --laps N loops each such section N
 // laps on a tempo ramp (from 60%, +10% a clean lap); --levels N lets
 // simulated students of every grade play 5 pieces a day for N days and reports their concept levels and rank; --trainers plays rounds of the note,
@@ -30,6 +30,7 @@ import { MADE_LADDERS, poolFor } from '../../src/core/templates';
 import { loadLevelsFile } from '../piece/levels';
 import { loadLadders } from '../piece/ladders';
 import { loadRepository } from './madePairSheet';
+import { compileMade, madePieces } from './madePieces';
 
 const args = process.argv.slice(2);
 const arg = (name: string, fallback: string) => {
@@ -61,17 +62,19 @@ if (check) {
   // --changed: only the pieces the branch touches against origin/main, committed or not (part of npm run check)
   const paths = args.includes('--changed') ? changedPieces() : named;
   // a worker gets the paths themselves, so every worker shares the same list
-  const forWorkers = [...args.filter((a) => a !== '--changed' && !named.includes(a)), ...(paths.length > 0 ? paths : [dir])];
+  // with no path the bundled pieces, unless the made pieces or pairs are the whole check
+  const files = paths.length > 0 || args.includes('--made') || args.includes('--pool') ? paths : [dir];
+  const forWorkers = [...args.filter((a) => a !== '--changed' && !named.includes(a)), ...files];
   const shard = args.includes('--shard') ? arg('shard', '0/1').split('/').map(Number) : null;
   if (args.includes('--changed') && paths.length === 0) {
     process.stdout.write('Auto-player check: no piece changed.\n');
   } else if (shard) {
     // a worker: its share of the pieces, as JSON for the parent to merge
-    process.stdout.write(JSON.stringify(checkShare(paths.length > 0 ? paths : [dir], { index: shard[0]!, count: shard[1]! })));
+    process.stdout.write(JSON.stringify(checkShare(files, { index: shard[0]!, count: shard[1]! })));
   } else {
     const started = Date.now();
     const jobs = Math.max(1, Number(arg('jobs', String(availableParallelism()))));
-    const shares = jobs === 1 ? [checkShare(paths.length > 0 ? paths : [dir], { index: 0, count: 1 })] : await Promise.all(Array.from({ length: jobs }, (_, index) => worker(index, jobs, forWorkers)));
+    const shares = jobs === 1 ? [checkShare(files, { index: 0, count: 1 })] : await Promise.all(Array.from({ length: jobs }, (_, index) => worker(index, jobs, forWorkers)));
     const report = mergeSweeps(shares.map((s) => s.report));
     report.findings.unshift(...shares.flatMap((s) => s.refusedViews));
     const inputs = { pieces: shares.flatMap((s) => s.pieces), refused: shares.flatMap((s) => s.refused) };
@@ -175,6 +178,15 @@ function checkShare(paths: readonly string[], shard: Shard): CheckShare {
   const inputs = readCheckInputs(paths, shard);
   // --pool N: N pairs the phrase generator makes at each ladder level (this worker's share of the levels), as pieces
   if (args.includes('--pool')) inputs.pieces.push(...madePairs(Number(arg('pool', '2')), shard));
+  // --made: short pieces written for each element and each pair of elements (madePieces), this worker's share
+  if (args.includes('--made')) {
+    madePieces().forEach((piece, i) => {
+      if (i % shard.count !== shard.index) return;
+      const made = compileMade(piece);
+      if ('chart' in made) inputs.pieces.push({ id: piece.id, chart: made.chart });
+      else inputs.refused.push({ id: piece.id, reason: made.reason });
+    });
+  }
   const views = inputs.pieces.map((p) => playedCharts(p.id, p.chart));
   const charts = views.flatMap((v) => v.charts);
   const report = sweep(charts, { runs, seed, order: false });
