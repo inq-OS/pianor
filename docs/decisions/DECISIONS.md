@@ -231,4 +231,5 @@ An entry says only what holds now (d151): a later decision that changes one rewr
 | [d362](game.md#d362) | The phrase book holds two kinds of pair, a question with its answer and a phrase with how it goes on; the exchange opens from three askable pairs; a piece played well in practice counts beside one learned | core_18, ft_1_21, ft_1_22 |
 | [d363](workflow.md#d363) | An agent that leans on a skill for its work proposes the skill's improvements through the coordinator |  |
 | [d364](workflow.md#d364) | A new area, or work likely to cost more than about a million tokens or a day, waits for a written search of what already exists |  |
+| [d365](game.md#d365) | Jazz comes in as our own building blocks and public-domain tunes; a tune public in the EU but protected in the US, and anything read from transcribed solos, stays on the player's computer | ft_1_58 |
 <!-- /docs:index -->

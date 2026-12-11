@@ -652,3 +652,11 @@ Check: `src/core/concepts/playerLevel.test.ts` "ft_0_10.AC13 the player level is
 A pair sits on the piece's own grid: phrases are counted in even steps of two or four bars from the start, and only the first and second, the third and fourth form a pair, never the second and third. A pair whose second phrase ends on the home note after a first that ends away from it is a question and answer; any other pair on the grid is a phrase and how it goes on. Both are asked in the exchange, since the task is the same, reading and playing the next phrase of a known piece (AX-0); only a question and answer serves the fork and the generator's patterns. With fewer pairs than an exchange has turns a pair may come back once, never twice in a row, and below three the character offers to teach. A piece played through well on two days enters the book as heard.
 
 Check: untestable: until the grid rule is built; then a test that no pair starts on an even-numbered phrase, and a student who learned the three easiest pieces reaches the exchange from the menu
+
+## d365
+
+**Jazz comes in as our own building blocks and public-domain tunes; a tune public in the EU but protected in the US, and anything read from transcribed solos, stays on the player's computer.** Features: ft_1_58.
+
+The repository is public on a US host, so a committed tune must be public domain in both the US (published in or before the year 95 years back) and the EU (composer and co-writers dead over 70 years); lyrics are never committed. The quintet guitarist's own tunes, credited to him alone, are EU public domain and stay in `private/pieces/`; tunes he co-wrote are protected and not used. The Weimar Jazz Database is measured under `private/`; only numbers and shapes of a few notes met across several players reach the repository.
+
+Check: untestable: until the first jazz piece is in content (ft_1_58 slice 6); then a test that every committed piece of the style is public domain or our own
