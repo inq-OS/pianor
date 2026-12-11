@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { compilePiece } from '../../src/core/piece/compile';
-import { barsOf, scoreReadings, type Bar } from './omrScore';
+import { GAP, barsOf, scoreReadings, type Bar } from './omrScore';
 
 const meta = JSON.stringify({ id: 'k', title: 'K', level: 5, status: 'draft', hands: ['RH', 'LH'], phrases: [], source: 'test', license: 'CC0-1.0', generator: { kind: 'test' } });
 function bars(abc: string): Bar[] {
@@ -31,6 +31,22 @@ describe('scoring a machine reading against answer keys (ft_Y_04.AC39)', () => {
     const tail = bars(two('G4 | E D C2 |]', 'G,,4 | C,4 |]'));
     const scored = scoreReadings(key, [first, tail]);
     expect(scored.map((s) => [s.key, s.barsRight])).toEqual([['no-1', 2], ['no-2', 2]]);
+  });
+
+  it('ft_Y_04.AC39 a pick-up lines up with a key that has one; a tie over a bar line is one note; a key struck again after a tie counts again', () => {
+    const pickup = new Map([['up', bars(two('G | C D E F | G2- G2 | G2 G |]', 'z | C,4 | G,,4 | C,3 |]'))]]);
+    const [up] = barsOf(compilePiece({ abc: `X:1\nT:K\nM:4/4\nL:1/4\nQ:1/4=90\nK:C\n${two('G | C D E F | G2- G2 | G2 G |]', 'z | C,4 | G,,4 | C,3 |]')}`, meta }).chart!);
+    expect(up).toEqual(['RH:67@1440']); // on the fourth beat, as in a full bar
+    const tiedOver = bars(two('G | C D E F | G4- | G2 G |]', 'z | C,4 | G,,4 | C,3 |]'));
+    expect(tiedOver[3]).toEqual(['LH:48@0', 'RH:67@960']); // the held G is not struck again; the G after it is
+    expect(scoreReadings(pickup, [bars(two('G | C D E F | G2- G2 | G2 G |]', 'z | C,4 | G,,4 | C,3 |]'))])[0]).toMatchObject({ bars: 4, barsRight: 4 });
+  });
+
+  it('ft_Y_04.AC39 a bar left as rests for the person is wrong, even where the key has rests', () => {
+    const rests = new Map([['r', bars(two('C D E F | z4 |]', 'C,4 | z4 |]'))]]);
+    expect(scoreReadings(rests, [bars(two('C D E F | z4 |]', 'C,4 | z4 |]'))])[0]).toMatchObject({ barsRight: 2 });
+    const read = bars(two('C D E F | z4 |]', 'C,4 | z4 |]'));
+    expect(scoreReadings(rests, [[read[0]!, [GAP]]])[0]).toMatchObject({ barsRight: 1 });
   });
 
   it('ft_Y_04.AC39 a reading that agrees on too few notes is matched to no key', () => {
