@@ -90,6 +90,7 @@ describe('the bench over books (core_08.AC16)', () => {
     expect(read.items.map((i) => [i.id, i.book])).toEqual([['one', 'A'], ['two', 'A'], ['nobook', 'synthetic']]);
     expect(read.items[1]!.measures.notes).toBe(16);
     expect(read.items[1]!.warnings).toBe(1);
+    expect(read.items[0]!.measures['piece.pitchEntropy']).toBeCloseTo(2); // core_08.AC25: four different pitches, once each
     expect(read.skipped).toEqual([{ id: 'bad', reason: 'no such file' }]);
   });
 });

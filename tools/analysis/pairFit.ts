@@ -86,3 +86,9 @@ export function heldOutReport(items: readonly (PairItem & { count: number })[], 
     };
   });
 }
+
+/** The held-out accuracy over every book at once, each book counting by its pairs. */
+export function pooledAccuracy(rows: readonly HeldOutRow[], pick: (row: HeldOutRow) => number): number {
+  const pairs = rows.reduce((n, r) => n + r.pairs, 0);
+  return pairs === 0 ? Number.NaN : rows.reduce((sum, r) => sum + pick(r) * r.pairs, 0) / pairs;
+}
