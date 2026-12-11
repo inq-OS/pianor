@@ -31,7 +31,7 @@ const context: PoolContext = { ladders, repo, levels, styles };
 const UNSERVED: Readonly<Record<string, readonly number[]>> = {
   reading: [],
   values: [],
-  intervals: [1, 10, 11, 12, 13, 14, 15], // a tenth and wider: made, but seldom in one pair's draws (TODO(R2) in core_21)
+  intervals: [1], // the same note again: a pair of one repeated note cannot end its question away from home
 };
 const SERVED = Object.fromEntries(
   ladders.filter((l) => l.kind !== 'ear').map((l) => [l.id, l.levels.map((x) => x.level).filter((n) => !UNSERVED[l.id]!.includes(n))]),
@@ -282,4 +282,13 @@ describe('made pairs (core_21.AC9 to AC12)', () => {
     const company = poolFor({ ladder: 'values', level: 3, levels: { reading: 15 }, count: 12, seed: 'hands' }, context).pairs;
     expect(new Set(company.map((p) => p.derivation.texture))).toEqual(new Set(['held-home', null]));
   }, 30_000);
+
+  it('core_21.AC25 the checks the chain holds never refuse a draw, and the wide intervals are served in full', () => {
+    const compiled = ['no figure reaches the cadence', 'no figure fits the notes and steps', 'a leap not followed by a step back', 'a note four times in a row', 'a tune that stands still', 'a key signature with no note it alters', 'a minor question ending on the major home note'];
+    for (const [ladder, level] of [['intervals', 15], ['intervals', 12], ['reading', 39], ['values', 9], ['reading', 52]] as const) {
+      const { pairs, refused } = poolFor({ ladder, level, count: 6, seed: 'ac25' }, context);
+      expect(pairs, `${ladder} ${level}`).toHaveLength(6);
+      expect(refused.map((r) => r.reason).filter((r) => compiled.includes(r)), `${ladder} ${level}`).toEqual([]);
+    }
+  }, 60_000);
 });
