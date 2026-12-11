@@ -126,7 +126,7 @@ function pieceRow(page: LessonsPage, row: CurriculumRow): HTMLElement {
 function refusedRow(page: LessonsPage, ask: LessonAsk, book: ErrandBook): HTMLElement {
   const title = book.pieces?.find((p) => p.id === ask.piece)?.title ?? book.weeks?.flatMap((w) => w.pieces).find((p) => p.piece === ask.piece)?.title ?? ask.piece;
   return page.h('div', { class: 'ask' },
-    page.h('p', { class: 'mismatch' }, `✕ ${t(ask.kind === 'remove' ? 'home.lessons.notRemoved' : ask.kind === 'helper' ? 'home.helper.notSent' : 'home.lessons.notGiven', { title })}`),
+    page.h('p', { class: 'mismatch' }, `✕ ${t(ask.kind === 'remove' ? 'home.lessons.notRemoved' : ask.kind === 'helper' || ask.kind === 'again' ? 'home.helper.notSent' : 'home.lessons.notGiven', { title })}`),
     page.h('p', {}, t(`home.lessons.refused.${ask.refused ?? 'failed'}` as StringKey)),
     page.h('div', { class: 'bar' }, page.h('button', { onclick: () => void page.apply((b) => dropAsk(b, ask.id)) }, t('home.lessons.ok'))));
 }
@@ -206,7 +206,7 @@ function helperCard(page: LessonsPage, book: ErrandBook, player: string, draft: 
     });
   };
   return h('section', { class: 'card', id: 'lesson' },
-    h('div', { class: 'head row' }, h('h2', {}, `♪ ${draft.title}`), h('button', { onclick: cancel }, t('home.cancel'))),
+    h('h2', {}, `♪ ${draft.title}`),
     h('p', { class: 'what' }, t('home.helper.hint')),
     h('div', { class: 'bars' }, ...Array.from({ length: draft.bars }, (_, i) => i + 1).map((n) => h('button', {
       'aria-pressed': String(draft.from !== null && n >= draft.from && n <= (draft.to ?? draft.from)),
@@ -217,7 +217,8 @@ function helperCard(page: LessonsPage, book: ErrandBook, player: string, draft: 
     stepper('days', HELPER_DAYS, t('home.helper.days')),
     // d286: the note as the game will hold it, before it is sent
     whole && h('div', { class: 'preview' }, h('p', { class: 'what' }, t('home.helper.preview', { name })), h('p', { class: 'big' }, helperLine(draft)), h('p', { class: 'what' }, t('home.helper.rules'))),
-    h('div', { class: 'bar sticky' }, h('button', { class: 'primary wide', disabled: !whole, onclick: send }, t('home.lessons.send'))));
+    // Cancel beside Send at the thumb's end, as on the lesson form (d293)
+    h('div', { class: 'bar sticky' }, h('button', { onclick: cancel }, t('home.cancel')), h('button', { class: 'primary wide', disabled: !whole, onclick: send }, t('home.lessons.send'))));
 }
 
 function form(page: LessonsPage, book: ErrandBook, player: string, draft: LessonDraft): HTMLElement {
@@ -291,6 +292,28 @@ export function nowCard(page: LessonsPage, book: ErrandBook, player: string, pho
     h('p', {}, numbers));
 }
 
+/** The helpers of a player as the game last wrote them: ticks to earn, and for one gone home a button that sends it again. */
+function helpersList(page: LessonsPage, book: ErrandBook, player: string): HTMLElement | null {
+  const { h } = page;
+  const items = book.weeks?.find((w) => w.player === player)?.helpers ?? [];
+  const again = waitingAsks(book).filter((a) => a.player === player && a.kind === 'again');
+  if (items.length === 0) return null;
+  return h('section', { class: 'helpers' }, h('h2', {}, t('home.helper.list')), ...items.map((it) => {
+    const hand = it.hand === undefined ? '' : it.hand === 'left' ? ' L' : ' R';
+    const ticks = Array.from({ length: it.plays }, (_, i) => (i < it.clean ? '✓' : '_')).join(' ');
+    const waiting = again.some((a) => a.node === it.id);
+    return h('div', { class: 'piece' },
+      h('span', { class: 'words' }, it.title, ` ♪${it.from}-${it.to}${hand}`),
+      h('span', { class: 'what' }, `${ticks} · ${t(`home.helper.state.${it.state}` as StringKey, { date: shortDate(it.due) })}`),
+      it.state === 'home' && (waiting
+        ? h('span', { class: 'waiting' }, `⏳ ${t('home.helper.againWaiting')}`)
+        : h('button', {
+          class: 'wide',
+          onclick: () => void page.apply((b) => askLesson(b, { id: newAskId(), player, piece: it.piece, kind: 'again', node: it.id, sent: Date.now() })).then(() => page.render()),
+        }, `${t('home.helper.again')} ↻`)));
+  }));
+}
+
 /** The Lessons part for one player: their pieces, what the game refused, and adding or changing one. */
 export function lessonsSection(page: LessonsPage, book: ErrandBook, player: string): HTMLElement {
   const { h, state } = page;
@@ -314,5 +337,6 @@ export function lessonsSection(page: LessonsPage, book: ErrandBook, player: stri
   else parts.push(h('p', { class: 'note' }, t('home.lessons.scale')));
   // a piece being changed opens under its own line, where the thumb already is (d293)
   for (const r of rows) parts.push(editing && r.piece === editing.piece ? form(page, book, player, editing) : pieceRow(page, r));
+  parts.push(helpersList(page, book, player));
   return h('section', { class: 'lessons' }, ...parts);
 }

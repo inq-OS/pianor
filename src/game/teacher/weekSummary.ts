@@ -1,6 +1,7 @@
 import type { DayString, PieceId } from '../../core/contracts';
 import type { Curriculum } from '../../core/curriculum/curriculum';
-import { MAX_WEEK_PIECES, type Week } from '../../core/errands/week';
+import { MAX_WEEK_HELPERS, MAX_WEEK_PIECES, type Week } from '../../core/errands/week';
+import { helperState, helpersOf } from '../../core/plans/helper';
 import { practiceMinutesOn, weekOf } from '../../core/progression/practiceTime';
 import type { PracticeLog } from '../../core/progression';
 import { teacherStatuses } from './teacherStatuses';
@@ -29,6 +30,13 @@ export interface WeekInput {
 export function weekSummary(input: WeekInput): Week {
   const days = weekOf(input.today);
   const statuses = input.curriculum ? teacherStatuses(input.curriculum, input.log, input.barsOf, input.today, input.dayOf) : [];
+  const helpers = input.curriculum === null ? [] : helpersOf(input.curriculum, input.player).flatMap((h) => {
+    const state = helperState(h, input.today);
+    return state === 'done' || h.piece.length > 120 ? [] : [{
+      id: h.id.slice(0, 64), piece: h.piece, title: (input.titleOf(h.piece) ?? h.piece).slice(0, 80) || h.piece.slice(0, 80), from: h.from, to: h.to,
+      ...(h.hand === undefined ? {} : { hand: h.hand }), plays: h.plays, clean: Math.min(h.clean, h.plays), state, due: h.due,
+    }];
+  }).slice(-MAX_WEEK_HELPERS);
   const set = new Map((input.curriculum?.pieces ?? []).map((p) => [p.piece, p]));
   return {
     player: input.player,
@@ -46,5 +54,6 @@ export function weekSummary(input: WeekInput): Week {
       level: s.level === null ? null : Math.min(100, Math.max(0, Math.round(s.level))),
       expected: Math.min(200, Math.max(0, Math.round(s.expected))),
     })),
+    ...(helpers.length > 0 ? { helpers } : {}),
   };
 }

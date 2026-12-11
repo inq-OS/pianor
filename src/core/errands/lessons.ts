@@ -29,7 +29,9 @@ export const lessonAskSchema = z.strictObject({
   player: z.string().min(1).max(64),
   piece: pieceId,
   /** `set`: on the curriculum with this deadline and priority (added, or changed if already there); `remove`: off it. */
-  kind: z.enum(['set', 'remove', 'helper']),
+  kind: z.enum(['set', 'remove', 'helper', 'again']),
+  /** An `again` ask (ft_1_55): the helper that went home, by its node id, to send once more. */
+  node: z.exactOptional(z.string().min(1).max(64)),
   /** A helper ask (ft_1_55): the bars (from 1), the hand, the clean plays and the days to do it. */
   from: z.exactOptional(z.int().min(1).max(999)),
   to: z.exactOptional(z.int().min(1).max(999)),
@@ -43,6 +45,7 @@ export const lessonAskSchema = z.strictObject({
   /** Set by the game when it could not apply the ask; the phone shows it until the teacher drops it. */
   refused: z.exactOptional(z.enum(ASK_REFUSALS)),
 }).refine((a) => a.kind !== 'set' || (a.deadline !== undefined && a.priority !== undefined), 'a set ask names its deadline and priority')
+  .refine((a) => a.kind !== 'again' || a.node !== undefined, 'an again ask names its helper')
   .refine((a) => a.kind !== 'helper' || (a.from !== undefined && a.to !== undefined && a.plays !== undefined && a.days !== undefined && a.from <= a.to), 'a helper ask names its bars, plays and days');
 export type LessonAsk = z.infer<typeof lessonAskSchema>;
 
@@ -63,10 +66,11 @@ export function askLesson(book: ErrandBook, ask: LessonAsk): Step {
   if (!parsed.success) return { ok: false, why: 'bad-value' };
   if (!book.players.some((p) => p.id === ask.player)) return { ok: false, why: 'no-player' };
   const offered = (book.pieces ?? []).find((p) => p.id === ask.piece);
-  if (ask.kind !== 'remove' && !offered) return { ok: false, why: 'bad-value' };
+  if ((ask.kind === 'set' || ask.kind === 'helper') && !offered) return { ok: false, why: 'bad-value' };
   if (ask.kind === 'helper' && offered?.bars !== undefined && ask.to! > offered.bars) return { ok: false, why: 'bad-value' };
-  // a helper ask and a lesson ask for the same piece are separate asks
-  const others = (book.asks ?? []).filter((a) => !(a.player === ask.player && a.piece === ask.piece && (a.kind === 'helper') === (ask.kind === 'helper')));
+  // a helper ask, an again ask (by helper) and a lesson ask for the same piece are separate asks
+  const kindOf = (a: LessonAsk) => (a.kind === 'helper' ? 'helper' : a.kind === 'again' ? `again:${a.node}` : 'lesson');
+  const others = (book.asks ?? []).filter((a) => !(a.player === ask.player && a.piece === ask.piece && kindOf(a) === kindOf(ask)));
   if (others.length >= MAX_ASKS) return { ok: false, why: 'full' };
   return { ok: true, book: { ...book, asks: [...others, parsed.data] } };
 }
@@ -87,7 +91,7 @@ interface PiecesOf { readonly pieces: readonly { readonly piece: string; readonl
 /** The curriculum with the ask applied: a set ask keeps what the teacher set under More on the laptop. */
 export function applyAsk<C extends PiecesOf>(curriculum: C, ask: LessonAsk): C {
   // a helper ask is the game's own to send (`sendHelper`), not a change of the pieces
-  if (ask.kind === 'helper') return curriculum;
+  if (ask.kind === 'helper' || ask.kind === 'again') return curriculum;
   if (ask.kind === 'remove') return { ...curriculum, pieces: curriculum.pieces.filter((p) => p.piece !== ask.piece) };
   const deadline = ask.deadline!, priority = ask.priority!;
   const at = curriculum.pieces.findIndex((p) => p.piece === ask.piece);
@@ -141,7 +145,7 @@ export interface CurriculumRow {
  */
 export function curriculumRows(book: Pick<ErrandBook, 'weeks' | 'asks' | 'pieces'>, player: string): CurriculumRow[] {
   const week = book.weeks?.find((w) => w.player === player);
-  const asks = waitingAsks(book).filter((a) => a.player === player && a.kind !== 'helper');
+  const asks = waitingAsks(book).filter((a) => a.player === player && a.kind !== 'helper' && a.kind !== 'again');
   const rows: CurriculumRow[] = (week?.pieces ?? []).map((p) => {
     const ask = p.piece === undefined ? undefined : asks.find((a) => a.piece === p.piece);
     const base: CurriculumRow = {

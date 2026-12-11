@@ -8,6 +8,9 @@ import { z } from 'zod';
 /** Curriculum pieces kept per player: the most urgent first. */
 export const MAX_WEEK_PIECES = 12;
 
+/** Helpers kept per player in the week: the open ones and the ones gone home. */
+export const MAX_WEEK_HELPERS = 8;
+
 export const weekSchema = z.strictObject({
   player: z.string().min(1).max(64),
   /** When the game wrote it, in milliseconds since 1970 (a number: the Windows server would turn a time string into its own date). */
@@ -30,6 +33,20 @@ export const weekSchema = z.strictObject({
     /** The teacher's priority, 1 to 10 (none in a week an older game wrote). */
     priority: z.exactOptional(z.int().min(1).max(10)),
   })).max(MAX_WEEK_PIECES),
+  /** The teacher's helpers still to be played or gone home (ft_1_55), so the phone can list them and send one again. */
+  helpers: z.exactOptional(z.array(z.strictObject({
+    id: z.string().min(1).max(64),
+    piece: z.string().min(1).max(120),
+    title: z.string().min(1).max(80),
+    from: z.int().min(1).max(999),
+    to: z.int().min(1).max(999),
+    hand: z.exactOptional(z.enum(['left', 'right'])),
+    plays: z.int().min(1).max(10),
+    clean: z.int().min(0).max(10),
+    /** `waiting`: arrives on a later day; `open`: lies in the scenes; `home`: its day passed with plays left. */
+    state: z.enum(['waiting', 'open', 'home']),
+    due: z.string().regex(/^\d{4}-\d{2}-\d{2}$/u),
+  })).max(MAX_WEEK_HELPERS)),
 });
 export type Week = z.infer<typeof weekSchema>;
 

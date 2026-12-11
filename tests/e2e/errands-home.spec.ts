@@ -444,6 +444,14 @@ test.describe('the errand manager of a power user (ft_Y_17, ft_Y_20)', () => {
       const c = await window.__game.registry.get('context').profiles.curriculumOf(player);
       return c?.plans?.[0]?.own?.nodes?.[0] ?? null;
     }, me.player), { timeout: 20_000 }).toMatchObject({ kind: 'helper', bars: [3, 4], hand: 'right', plays: 3 });
+    // the phone lists it: the bars with the ticks to earn
+    await parent.goto(`http://127.0.0.1:${shown.status!.homePort}/?lang=en#k=${shown.key!}`);
+    await parent.getByRole('tab', { name: /Lessons/ }).click();
+    const again = parent.getByRole('button', { name: me.name, exact: true });
+    if (await again.count() > 0) await again.click();
+    await expect(parent.getByRole('heading', { name: 'Helpers' })).toBeVisible();
+    await expect(parent.getByText('_ _ _ · open, due', { exact: false })).toBeVisible();
+    await parent.screenshot({ path: 'test-results/phone-helper-list.png', fullPage: true });
     expectNoErrors(errors);
   });
 

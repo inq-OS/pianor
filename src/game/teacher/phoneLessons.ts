@@ -5,7 +5,7 @@ import { applyAsk, settleAsks, waitingAsks, withPieceChoices, type PieceChoice, 
 import type { ErrandBook, Step } from '../../core/errands/errands';
 import { weekWanted, withWeek, type Week } from '../../core/errands/week';
 import { EMPTY_PRACTICE_LOG, type PracticeLog } from '../../core/progression';
-import { sendHelper } from '../../core/plans/helper';
+import { sendHelper, sendHelperAgain } from '../../core/plans/helper';
 import { pieceTitle } from '../../core/text/pieceTitle';
 import { dayString } from '../../io/teacher/teacherDesk';
 import { weekSummary } from './weekSummary';
@@ -71,12 +71,21 @@ export async function settlePhoneAsks(deps: PhoneLessonsDeps, book: ErrandBook):
     let next = before;
     const applied: Settled[] = [];
     for (const ask of mine) {
-      if (ask.kind !== 'remove' && !deps.pieces.find(ask.piece)) settled.push({ id: ask.id, refused: 'no-piece' });
+      if ((ask.kind === 'set' || ask.kind === 'helper') && !deps.pieces.find(ask.piece)) settled.push({ id: ask.id, refused: 'no-piece' });
       else if (next && ask.kind === 'helper') {
         // the teacher's helper (ft_1_55): sent as on the laptop's Helper page; a full house or a bad ask is refused
         try {
           next = sendHelper(next, player, { piece: ask.piece, from: ask.from!, to: ask.to!, ...(ask.hand === undefined ? {} : { hand: ask.hand }), plays: ask.plays!, days: ask.days! }, deps.pieces.find(ask.piece)!.chart.bars.length, dayString(deps.now));
           applied.push({ id: ask.id });
+        } catch {
+          settled.push({ id: ask.id, refused: 'full' });
+        }
+      } else if (next && ask.kind === 'again') {
+        // a helper that went home, sent once more (ft_1_55.AC4); not home any more, or a full house, is refused
+        try {
+          const sent = sendHelperAgain(next, player, ask.node!, dayString(deps.now));
+          if (sent === next) settled.push({ id: ask.id, refused: 'full' });
+          else { next = sent; applied.push({ id: ask.id }); }
         } catch {
           settled.push({ id: ask.id, refused: 'full' });
         }

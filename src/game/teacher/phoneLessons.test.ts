@@ -79,4 +79,24 @@ describe('the game applies the teacher\'s asks from the phone (ft_Y_18 step 9)',
     await settlePhoneAsks(two.deps, two.book());
     expect(two.book().asks?.map((a) => a.refused)).toEqual(['full']);
   });
+
+  it('ft_1_55.AC15 the week lists the helpers open and gone home, and an again ask sends the one gone home once more', async () => {
+    const plan = { schemaVersion: 1, id: 'helpers', nodes: [{ id: 'helper-1', kind: 'helper', ref: 'polka', bars: [1, 2], plays: 3 }], links: [] };
+    const gone = {
+      base: 85, calendar: [], pieces: [], plans: [{ plan: 'helpers', own: plan }],
+      assignments: [{ plan: 'helpers', node: 'helper-1', players: ['mia'], opens: '1999-02-10', due: '1999-02-17' }],
+      helpers: { 'helper-1': { sent: '1999-02-10', clean: 1, slips: 0 } },
+    } as unknown as Curriculum;
+    const again: LessonAsk = { id: 'a-000000000009', player: 'mia', piece: 'polka', kind: 'again', node: 'helper-1', sent: 5 };
+    const g = game({ mia: gone }, { ...emptyBook(), players, asks: [again] });
+    expect(await settlePhoneAsks(g.deps, g.book())).toEqual(['mia']);
+    const assignment = g.curricula.mia!.assignments![0]!;
+    expect((assignment.due ?? '') > '1999-03-01').toBe(true);
+    expect(g.curricula.mia!.helpers!['helper-1']!.clean).toBe(1);
+    expect(g.book().asks).toEqual([]);
+    // the week the phone reads lists it as open now, with the plays made
+    const listed = g.book().weeks?.find((w) => w.player === 'mia')?.helpers;
+    expect(listed).toEqual([expect.objectContaining({ id: 'helper-1', title: 'Polka', from: 1, to: 2, plays: 3, clean: 1, state: 'open' })]);
+    expect(errandBookSchema.safeParse(g.book()).success).toBe(true);
+  });
 });

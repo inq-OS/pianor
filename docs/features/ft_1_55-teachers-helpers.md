@@ -32,7 +32,7 @@ AX-0: a helper asks for the few bars the student misses most, so the time goes w
 |---|---|---|
 | 1 | Core: the `helper` node kind, the count of clean plays, the limits, going home and sending again, the proposals (pure, tests first): built in `src/core/plans/helper.ts` (`helper.test.ts`) | medium |
 | 2 | The student's side: the helper in the scenes, its picture ask, the practice on its bars, the count written back: built in the scenes (`AdventureScene.helperFigure`, `helperToday`, `PracticeData.helper`, `tests/e2e/teachers-helpers.spec.ts`) | medium |
-| 3 | Sending: the card on the teacher's screen and the phone page, the three proposals, the preview: the teacher's screen is built (`TeacherHelperScene`, `teacher/helperForm.ts`, from Helper on her toolbar: the proposals from the practice log, `missedPieces`); the phone page's Helper button and card are built (`src/home/lessons.ts`, ask kind `helper`); the phone's list of open and gone-home helpers is TODO(R2) | medium |
+| 3 | Sending: the card on the teacher's screen and the phone page, the three proposals, the preview: the teacher's screen is built (`TeacherHelperScene`, `teacher/helperForm.ts`, from Helper on her toolbar: the proposals from the practice log, `missedPieces`); the phone page's Helper button and card are built (`src/home/lessons.ts`, ask kind `helper`); the phone's list of open and gone-home helpers, with Send again, is built (`helpers` in the week, ask kind `again`) | medium |
 | 4 | Done: the duet, the seal on the road: the seal is built (`PlayerRoad.seals`, gold when it glows, silver else, on the road's ring); the duet is TODO(R2) | simple |
 
 ## Acceptance criteria
@@ -48,6 +48,7 @@ All AX-3 provisional until tried.
 - **ft_1_55.AC11** While a helper is open Kiur says in the room that the teacher asked him to check on its piece, once a day, and each visit where the note lies (unit test).
 - **ft_1_55.AC12** A helper that went home with plays left is listed on the teacher's Helper page; one press sends it again with a new due day and its plays kept (end-to-end).
 - **ft_1_55.AC14** A press on a helper's step of the road opens the practice on its bars while it has plays left and its day has not passed; a done or gone-home one opens nothing (end-to-end).
+- **ft_1_55.AC15** The phone page's Lessons lists the player's helpers (bars, ticks, open, arriving later, or gone home); one gone home has Send again, which the room applies as on the laptop (unit tests, end-to-end).
 - **ft_1_55.AC13** On the phone page's Lessons, a Helper button picks a piece, two taps mark 2 to 4 bars, the hand, plays and days are set, the note is shown before Send, and the room sends it as a helper for the player; a full house refuses it with the reason (end-to-end, unit tests).
 - **ft_1_55.AC7** The ask shows pictures and numbers only (no sentence) while it asks.
 - **ft_1_55.AC8** Helper on a row of the teacher's screen and of the phone page opens a filled-in card and Send writes the helper after a preview.
