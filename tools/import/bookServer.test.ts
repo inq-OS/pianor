@@ -9,6 +9,8 @@ import { syntheticPage } from './syntheticPage';
 
 const PDF = new TextEncoder().encode('%PDF-1.7 synthetic');
 const JPEG = new Uint8Array([0xff, 0xd8, 0xff, 0xe0]);
+/** synthetic: a small white page picture. */
+const BLANK: Gray = { width: 10, height: 14, data: new Uint8Array(140).fill(255) };
 
 /** synthetic: a score of `bars` one-note bars, a new page at `pageAt`. */
 function score(bars: number, pageAt: number): MusicXmlResult {
@@ -34,7 +36,7 @@ function fake(pictures: Record<string, Gray> = {}) {
       return { done: new Promise((resolve) => (finish = resolve)), stop: () => finish({ ok: false, reason: 'stopped' }) };
     },
     readScore: () => score(8, 4),
-    decode: (path) => pictures[path.replace(/\\/g, '/').replace(/^.*\//, '')] ?? null,
+    decode: (path) => pictures[path.replace(/\\/g, '/').replace(/^.*\//, '')] ?? (path.includes('unreadable') ? null : BLANK),
     encodePng: () => new Uint8Array([0x89, 0x50]),
     now: () => clock,
   };
@@ -69,10 +71,15 @@ describe('the PDF import on the game server (ft_Y_04.AC25)', () => {
     expect(body(server.read('book-waltz', [1, 2, 3], false)).reason).toMatch(/pages 2 did not arrive/);
     expect(body(server.read('book-waltz', [3, 1], true)).reason).toMatch(/another sheet/);
     expect(body(server.read('book-waltz', [3, 1], false))).toEqual({ ok: true });
-    expect(f.runs).toEqual([{ pdf: 'in/book-waltz/book.pdf', sheets: [1, 3] }].map((r) => ({ ...r, pdf: expect.stringMatching(/book-waltz.book\.pdf$/) })));
+    // the chosen pages as a PDF of their own, read whole (Audiveris keeps only the last movement of a -sheets range)
+    expect(f.runs).toEqual([{ pdf: expect.stringMatching(/book-waltz.chosen-pages\.pdf$/), sheets: [] }]);
+    const chosen = f.files.get('in/book-waltz/chosen-pages.pdf')!;
+    expect(new TextDecoder().decode(chosen.subarray(0, 5))).toBe('%PDF-');
+    expect(new TextDecoder('latin1').decode(chosen).match(/\/Type \/Page\b/g)).toHaveLength(2);
     expect(server.busy()).toBe(true);
     f.tick(42_000);
-    f.say('INFO  [book#3] Sheet #3 binarization');
+    // sheet 2 of the chosen pages' PDF is page 3 of the book
+    f.say('INFO  [book#2] Sheet #2 binarization');
     expect(body(server.status('book-waltz'))).toEqual({ state: 'reading', page: 3, pages: [1, 3], seconds: 42 });
     server.stop('book-waltz');
     await settle();

@@ -20,6 +20,7 @@ import type { BookRun } from './audiveris.ts';
 import { matchBars, partStrip, type BarPlace } from './bookPhoto.ts';
 import type { Gray } from './clean.ts';
 import { pageLayout } from './page.ts';
+import { pagesPdf } from './pagesPdf.ts';
 import { PHOTO_MAP, sheetOfLine, type PhotoMap } from './photo.ts';
 
 export const BOOK_PATH = '/book';
@@ -132,15 +133,27 @@ export class BookServer {
     const ready = this.io.available();
     if (!ready.ok) return ok(ready);
     const sorted = [...new Set(pages)].sort((a, b) => a - b);
+    // the chosen pages as a PDF of their own, read whole: Audiveris 5.11 keeps only the last movement of a range of
+    // sheets (`-sheets`), but every movement of a whole PDF, a piece over a page break as one
+    const pictures = sorted.map((p) => this.io.decode(book.pageFiles.get(p)!));
+    const unreadable = sorted.filter((_, i) => !pictures[i]);
+    if (unreadable.length > 0) return no(`the pictures of pages ${unreadable.join(', ')} cannot be read`);
+    const chosen = join(book.dir, 'chosen-pages.pdf');
+    try {
+      this.io.writeFile(chosen, pagesPdf(pictures as Gray[]));
+    } catch (e) {
+      return no(`the chosen pages could not be written: ${e instanceof Error ? e.message : String(e)}`);
+    }
     book.started = this.io.now();
     const status: Extract<BookStatus, { state: 'reading' }> = { state: 'reading', pages: sorted, seconds: 0 };
     book.status = status;
     this.reading = book;
     try {
-      book.run = this.io.read(book.pdf, sorted, join(book.dir, 'audiveris'), (line) => {
-        // Audiveris numbers the sheets of the whole PDF
+      book.run = this.io.read(chosen, [], join(book.dir, 'audiveris'), (line) => {
+        // Audiveris numbers the sheets of the chosen pages' PDF: sheet k is the k-th page chosen
         const sheet = sheetOfLine(line);
-        if (sheet !== undefined && sorted.includes(sheet)) status.page = sheet;
+        const page = sheet === undefined ? undefined : sorted[sheet - 1];
+        if (page !== undefined) status.page = page;
       });
     } catch (e) {
       // a disk that cannot be written: the book fails, the server stays
@@ -163,8 +176,8 @@ export class BookServer {
         }
         movements.push({ chart: read.chart, marks: read.marks, warnings: read.warnings });
       }
-      book.layouts = sorted.map((p) => {
-        const img = this.io.decode(book.pageFiles.get(p) ?? '');
+      book.layouts = sorted.map((_, i) => {
+        const img = pictures[i];
         return img ? pageLayout(img) : { width: 1, height: 1, systems: [] };
       });
       const matched = matchBars(movements.map((m) => ({ bars: m.chart.bars.length, marks: m.marks })), book.layouts);
