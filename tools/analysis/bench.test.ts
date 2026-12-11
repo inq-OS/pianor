@@ -4,6 +4,7 @@ import { chartWith } from '../../tests/helpers/charts';
 import { PPQ } from '../../src/core/chart/time';
 import { difficultyOf } from '../../src/core/difficulty';
 import type { Manifest, ReadResult } from './labelledSet';
+import { fitFeaturesOf } from './fitFeatures';
 import { benchItems, benchReport, benchRows, measuresOf, outliers, pairwiseAccuracy, type BenchItem } from './bench';
 
 const Q = PPQ;
@@ -21,7 +22,7 @@ function climb(n: number, leap = 1, sharpEvery = 0) {
 
 const item = (id: string, book: string, label: number, chart = climb(4 * label)): BenchItem => {
   const d = difficultyOf(chart);
-  return { id, book, label, measures: measuresOf(d), parts: d.parts, warnings: 0, bpm: 120 };
+  return { id, book, label, measures: measuresOf(d), fit: fitFeaturesOf(d), parts: d.parts, warnings: 0, bpm: 120 };
 };
 
 describe('pairwise accuracy against an order (core_08.AC16)', () => {

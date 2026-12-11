@@ -350,6 +350,10 @@ export function standsStill(perBar: readonly number[]): boolean {
 
 /** AX-3 provisional (core_21 rule 19): the share of bars that may hold one pitch only. */
 export const ONE_PITCH_BAR_SHARE = 1 / 4;
+/** AX-3 provisional (core_21 rule 23): the share of bars that may not all keep to the same two notes. */
+export const SAME_TWO_SHARE = 3 / 4;
+/** AX-3 provisional (core_21 rule 23): below this many readable notes a level is too narrow for the same-two rule. */
+export const SAME_TWO_READABLE = 4;
 /** AX-3 provisional (core_21 rule 19): the different notes a pair of four bars plays at least, and one of eight. */
 export const MIN_PITCHES: Readonly<Record<number, number>> = { 4: 4, 8: 5 };
 
@@ -364,6 +368,12 @@ export function dullProblem(bars: readonly (readonly number[])[], readable: numb
   // a bar of three notes or more on two pitches rocks back and forth; with the bars on one pitch, at most half the tune
   const rocking = bars.filter((b) => b.length >= 3 && new Set(b).size === 2).length;
   if (onePitch + rocking > bars.length / 2) return 'a tune that rocks on two notes';
+  // bars that keep to the same two notes, however few a bar holds (rule 23, from the fifth board)
+  const pairsOf = bars.filter((b) => new Set(b).size === 2).map((b) => [...new Set(b)].sort((x, y) => x - y).join());
+  const within = (b: readonly number[], pair: string) => b.length > 0 && b.every((n) => pair.split(',').includes(String(n)));
+  if (readable >= SAME_TWO_READABLE && pairsOf.some((pair) => bars.filter((b) => within(b, pair)).length >= Math.ceil(bars.length * SAME_TWO_SHARE))) return 'a tune that rocks on two notes';
+  // one pitch that ends a bar, fills the next and opens the third (rule 23, from the fifth board)
+  if (bars.some((b, i) => i > 0 && i + 1 < bars.length && b.length > 0 && new Set(b).size === 1 && bars[i - 1]!.at(-1) === b[0] && bars[i + 1]![0] === b[0])) return 'one note held across three bars';
   if (bars.some((b, i) => i > 0 && b.length > 0 && b.join() === bars[i - 1]!.join())) return 'a bar played twice in a row';
   const want = Math.min(MIN_PITCHES[bars.length] ?? MIN_PITCHES[4]!, readable);
   if (new Set(bars.flat()).size < want) return 'too few different notes';
