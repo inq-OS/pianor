@@ -37,7 +37,8 @@ export const IMPORT_USAGE = [
   `  --license   one of ${KNOWN_LICENSES.join(', ')} (needed for content/pieces)`,
   '  --rh, --lh  the part each hand plays, when the score has more than one (the refusal names them)',
   '  --force     replace a piece folder that is already there',
-  '  --beginner  write a beginner arrangement: the --rh part\'s tune one note a beat (--grid eighth: an eighth), and with',
+  '  --beginner  write a beginner arrangement: the --rh part\'s tune one note a beat (--grid eighth: an eighth; --rh p1,p3:',
+  '              the next part where the first plays nothing), kept in G3 to C6, and with',
   '              --chords "Am7b5 D7 | G6 | %" a left hand of each chord\'s bass note (ft_1_58 rule 8)',
 ].join('\n');
 
@@ -115,7 +116,7 @@ function arrange(read: Read, args: ImportArgs, io: ImportIo): Read['chart'] | nu
   if (args.grid !== undefined && args.grid !== 'quarter' && args.grid !== 'eighth') return io.say('Not imported: --grid is quarter or eighth.'), null;
   if (args.lh !== undefined) return io.say('Not imported: a beginner arrangement takes its left hand from --chords, not from --lh.'), null;
   try {
-    const made = beginnerArrangement(read.chart, { grid: args.grid === 'eighth' ? 240 : 480, ...(args.chords ? { chords: args.chords } : {}), ...(args.rh ? { lead: args.rh } : {}) });
+    const made = beginnerArrangement(read.chart, { grid: args.grid === 'eighth' ? 240 : 480, ...(args.chords ? { chords: args.chords } : {}), ...(args.rh ? { lead: args.rh.split(',') } : {}) });
     for (const w of made.warnings) io.say(`  warning: ${w}`);
     return made.chart;
   } catch (e) {
