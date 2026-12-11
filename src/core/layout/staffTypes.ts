@@ -464,6 +464,8 @@ export interface StaffLayout {
   ornaments?: OrnamentGlyph[];
   /** Staccato, accent and fermata marks (core_09.AC79), once per chord. Absent when there are none. */
   articulations?: ArticulationGlyph[];
+  /** A swing piece's mark (core_09.AC80): its left end at `x`, the heads of its notes at `y`. Absent when the piece is even. */
+  swingMark?: { system: number; x: number; y: number };
   rests: RestGlyph[];
   beams: BeamGlyph[];
 }

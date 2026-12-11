@@ -30,6 +30,7 @@ The shape below is generated from the zod schema in `src/core/chart/schema.ts`, 
   slurs?: [{ track: string, voice: int>=1, startTick: int>=0, endTick: int>=0 }]
   graces?: [{ track: string, voice: int>=1, tick: int>=0, pitch: { midi: int>=0, spelling: { step: "C" | "D" | "E" | "F" | "G" | "A" | "B", alter: int>=-2, octave: int>=-1 } }, slash: boolean }]
   ornaments?: [{ track: string, voice: int>=1, tick: int>=0, kind: "trill" | "upperMordent" | "lowerMordent" | "turn", upper?: { midi: int>=0, spelling: { step: "C" | "D" | "E" | "F" | "G" | "A" | "B", alter: int>=-2, octave: int>=-1 } }, lower?: { midi: int>=0, spelling: { step: "C" | "D" | "E" | "F" | "G" | "A" | "B", alter: int>=-2, octave: int>=-1 } } }]
+  swing?: true
   tuplets?: [{ track: string, voice: int>=1, startTick: int>=0, endTick: int>=0, actual: int>=2, normal: int>=1 }]
   range: { low: int>=0, high: int>=0 }
 }

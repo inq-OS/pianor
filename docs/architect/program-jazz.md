@@ -89,7 +89,7 @@ Twenty short samples of the idioms and of lead-sheet writing were run through th
 | 2 | Chromatic figure steps in the template repository and the generator (generator 1), with M1, M2, M3, M4, M5, M7, C1, C2 entered by hand, and the style named in a request (built) | core_21 |
 | 3 | Harmonic minor as a key (generator 2): the raised seventh in cadences and runs, beyond M2 and M5 (built, manouche only) | slice 2 |
 | 4 | Style weights (generator 3): a manouche and a cool pack drawn by the generator, a by-ear board per style | slices 2, 3 |
-| 5 | Swing feel (pieces 1), playback and judging; staccato, accent and fermata (pieces 3, 4) | core_01, core_09 |
+| 5 | Swing feel (pieces 1), playback and judging; staccato, accent and fermata (pieces 3, 4) (built for pieces: core_09.AC79, AC80; made pairs marked swing come with slice 4) | core_01, core_09 |
 | 5a | A tab reader: Guitar Pro files and text tabs into notes, for the guitarist's tunes and solos found openly, kept and mined in `private/` | the importer's triplet work |
 | 6 | Whole pieces: the public-domain tunes of section 1 as our own beginner arrangements (draft until the maintainer approves), the private ones in `private/pieces/`; a tempo change inside a piece (pieces 5) | slice 5; the importer's meter and triplet work |
 | 7 | A manouche family of concept characters on Keri and a cool one (the border guard of cast-and-phrases is the jazz character already) | slice 4, the concept-character stages |

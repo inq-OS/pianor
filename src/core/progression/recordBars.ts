@@ -1,4 +1,4 @@
-import { msToTick, tickToMs, type Chart } from '../chart';
+import { type Chart, heardMs, msToTick } from '../chart';
 import type { BarCompleted, CorrectNoteJudged, JudgeEvent, NoteMissed, WrongNoteJudged } from '../judge';
 import { barRuns, summarize } from './playRuns';
 import { MAX_BAR_PLAYS_PER_PIECE, MAX_PLAY_SUMMARIES_PER_PIECE, type BarMiss, type BarPlay, type BarReasons, type HandBar, type PlaySummary, type PracticeLog } from './practiceLog';
@@ -82,7 +82,7 @@ function handsOf(notes: readonly NoteEvent[], chart: Chart, info: BarPlayInfo): 
     let onsets = h.onsets;
     let intervals = h.intervals;
     if (info.mode === 'tempo' && timing !== undefined && onsets !== undefined) {
-      const at = tickToMs(chart.tempoMap, note.tick, chart.ppq);
+      const at = heardMs(chart, note.tick);
       const ticks = Math.round(msToTick(chart.tempoMap, at + timing.errorMs * speed, chart.ppq) - note.tick);
       onsets = { n: onsets.n + 1, sum: onsets.sum + ticks, sumSq: onsets.sumSq + ticks * ticks };
       if (timing.verdict === 'on-time') onTime = (onTime ?? 0) + 1;

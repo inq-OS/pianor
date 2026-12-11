@@ -1,4 +1,4 @@
-import { tickToMs, type Chart } from '../chart';
+import { type Chart, heardMs } from '../chart';
 import { buildSteps, DEFAULT_FOLLOW_RULES, TempoMode, WaitMode, type JudgeEvent, type NoteEvent, type NoteJudged, type NoteMissed, type PlayMode } from '../judge';
 import { mulberry32 } from '../random';
 import { Transport } from '../transport';
@@ -38,7 +38,7 @@ export const HUMAN_WAYS: Readonly<Record<'wait' | 'tempo', Readonly<Record<strin
 export function humanKeys(chart: Chart, way: HumanWay, random: () => number): NoteEvent[] {
   const handOf = new Map(chart.tracks.map((t) => [t.id, t.hand]));
   const steps = buildSteps(chart);
-  const ms = (tick: number) => tickToMs(chart.tempoMap, tick, chart.ppq);
+  const ms = (tick: number) => heardMs(chart, tick);
   const presses: { midi: number; on: number; off: number }[] = [];
   steps.forEach((step, s) => {
     const at = ms(step.tick);

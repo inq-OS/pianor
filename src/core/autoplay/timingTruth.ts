@@ -1,4 +1,4 @@
-import { tickToMs, tieChain, tieLinks, type Chart } from '../chart';
+import { type Chart, heardMs, tieChain, tieLinks } from '../chart';
 import { buildSteps, stepGraces, stepOrnaments, DEFAULT_HOLD_RULES, DEFAULT_TEMPO_WINDOWS, fullHoldMs, TempoMode, timingOf, type PlayMode } from '../judge';
 import { AUTOPLAY_SOURCE } from '../judge/types';
 import { Transport } from '../transport';
@@ -61,7 +61,7 @@ type Expected = { step: number; inside: boolean; pressMs: number; heldMs: number
 /** What the check knows of a chart apart from the judge: step times, note values and window sides. */
 function contextOf(chart: Chart) {
   const steps = buildSteps(chart);
-  const msOf = (tick: number) => tickToMs(chart.tempoMap, tick, chart.ppq);
+  const msOf = (tick: number) => heardMs(chart, tick);
   const links = tieLinks(chart, new Set(chart.tracks.filter((t) => t.role === 'play').map((t) => t.id)));
   // a note's value runs to the end of its tie, or to the next step that presses its key (core_01 rule 9): worked out from the
   // steps' presses, not the judge's own rule, so a judge that cuts a value wrong shows
