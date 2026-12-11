@@ -474,6 +474,17 @@ describe('triplets a reader wrote as plain notes (ft_Y_04.AC35)', () => {
     expect(read(score([`${attrs()}${tied(dot)}${second('')}`])).chart.notes[0]!.tieNext).toBe(true);
   });
 
+  it('ft_Y_04.AC46 a measure number that skips marks a measure the reader lost', () => {
+    const numbered = (numbers: string[]) => `<?xml version="1.0"?><score-partwise version="4.0"><part-list/><part id="P1">${numbers.map((no, i) => `<measure number="${no}">${i === 0 ? attrs() : ''}${n('C', 5, 4)}</measure>`).join('')}</part></score-partwise>`;
+    const lost = musicXmlToChart(numbered(['1', '3', '4', '5', '7']), 'lost');
+    if (!lost.ok) throw new Error(lost.reason);
+    expect(lost.marks.numberGaps).toEqual([1, 4]);
+    // in order, or with an implicit X3 between 3 and 4: no gap
+    const whole = musicXmlToChart(numbered(['1', '2', '3', 'X3', '4']), 'whole');
+    if (!whole.ok) throw new Error(whole.reason);
+    expect(whole.marks.numberGaps).toBeUndefined();
+  });
+
   it('ft_Y_04.AC43 an empty measure between the end of a repeat and the start of the next is taken out', () => {
     const end = '<barline location="right"><bar-style>light-heavy</bar-style><repeat direction="backward"/></barline>';
     const start = '<barline location="left"><bar-style>heavy-light</bar-style><repeat direction="forward"/></barline>';

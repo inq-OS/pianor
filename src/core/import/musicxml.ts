@@ -28,6 +28,12 @@ export interface ScoreMarks {
   readonly sectionEnds: number[];
   /** Bars whose first part prints a time signature, a restated one too: in a book a number starts so (core_08 rule 22). */
   readonly meterShown?: number[];
+  /**
+   * Bars whose printed measure number skips one or more after the one before (5 after 3): the reader lost a measure
+   * there (Audiveris keeps the numbers of what it read, Czerny Op. 599 Nos 69 and 97). Numbers that are not plain
+   * integers (an implicit `X8`) are passed over (ft_Y_04.AC46).
+   */
+  readonly numberGaps?: number[];
   readonly rehearsals: { bar: number; text: string }[];
 }
 
@@ -187,6 +193,8 @@ class ScoreReader {
   readonly systemStarts = new Set<number>([0]);
   readonly sectionEnds = new Set<number>();
   readonly meterShown = new Set<number>();
+  readonly numberGaps = new Set<number>();
+  private lastNumber: number | undefined;
   readonly rehearsals: { bar: number; text: string }[] = [];
   readonly clefs = new Map<string, 'treble' | 'bass'>();
   readonly trackOrder: string[] = [];
@@ -230,6 +238,11 @@ class ScoreReader {
 
   private readMeasure(measure: XmlElement, m: number): void {
     this.measure = m;
+    if (this.part === 0) {
+      const number = /^\d+$/.test(measure.attrs.number ?? '') ? Number(measure.attrs.number) : undefined;
+      if (number !== undefined && this.lastNumber !== undefined && number > this.lastNumber + 1) this.numberGaps.add(m);
+      if (number !== undefined) this.lastNumber = number;
+    }
     if (measure.attrs.implicit === 'yes') this.implicit[m] = true;
     this.cursor = 0;
     this.lastStart = 0;
@@ -729,7 +742,7 @@ function emptyRepeatSeams(r: ScoreReader): void {
   const renumber = (list: number[], f: (m: number) => number) => list.splice(0, list.length, ...list.map(f));
   renumber(r.repeatStarts, to);
   renumber(r.repeatEnds, toEnd);
-  for (const [set, f] of [[r.pageStarts, to], [r.systemStarts, to], [r.meterShown, to], [r.sectionEnds, toEnd]] as const) {
+  for (const [set, f] of [[r.pageStarts, to], [r.systemStarts, to], [r.meterShown, to], [r.numberGaps, to], [r.sectionEnds, toEnd]] as const) {
     const next = [...set].map(f);
     set.clear();
     for (const m of next) set.add(m);
@@ -855,6 +868,12 @@ function applyDynamics(r: ScoreReader, notes: Chart['notes'], ids: Map<string, s
   }
 }
 
+/** The reading's marks, each set of bars in order. */
+function scoreMarks(r: ScoreReader): ScoreMarks {
+  const sorted = (set: Set<number>) => [...set].sort((a, b) => a - b);
+  return { pageStarts: sorted(r.pageStarts), systemStarts: sorted(r.systemStarts), sectionEnds: sorted(r.sectionEnds), meterShown: sorted(r.meterShown), ...(r.numberGaps.size > 0 ? { numberGaps: sorted(r.numberGaps) } : {}), rehearsals: r.rehearsals };
+}
+
 /** Read a MusicXML document's text as a chart named `id`. */
 export function musicXmlToChart(text: string, id: string): MusicXmlResult {
   let root: XmlElement;
@@ -977,8 +996,7 @@ export function musicXmlToChart(text: string, id: string): MusicXmlResult {
     const issue = parsed.error.issues[0]!;
     return { ok: false, reason: `the reading broke a chart rule: ${issue.message} at ${issue.path.join('.')}` };
   }
-  const sorted = (set: Set<number>) => [...set].sort((a, b) => a - b);
-  const marks = { pageStarts: sorted(r.pageStarts), systemStarts: sorted(r.systemStarts), sectionEnds: sorted(r.sectionEnds), meterShown: sorted(r.meterShown), rehearsals: r.rehearsals };
+  const marks = scoreMarks(r);
   const names = new Map((child(root, 'part-list')?.children ?? []).filter((c): c is XmlElement => typeof c !== 'string' && c.name === 'score-part').map((sp) => [sp.attrs.id, textOf(child(sp, 'part-name')).trim()]));
   const partNames: Record<string, string> = {};
   for (const [key, id] of ids) {
