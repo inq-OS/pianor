@@ -214,7 +214,7 @@ export interface PlayMode {
   handle(event: NoteEvent): JudgeEvent[];
   /**
    * Let time pass: `nowMs` is the clock now. Modes that run on the clock (Tempo) close the notes whose time is over and
-   * return the events; Wait has nothing to do. The scene calls it every frame.
+   * return the events; Wait only ends a chart with nothing to play. The scene calls it every frame.
    */
   advance?(nowMs: number): JudgeEvent[];
   setHints?(hints: Hints): void;

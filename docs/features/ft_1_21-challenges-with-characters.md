@@ -88,6 +88,7 @@ All AX-3 provisional (d129) until it has been playtested.
 
 ## TODO
 
+- TODO(R2): a student phrase with no notes for the student (two bars of rest in the piece) ends at once and wins its step free (`onTimeShare` counts it whole); AX-1 asks that the tug skip or join such a phrase instead.
 - TODO(painter, R2): the exchange readout (AC32) is a plain table built without a sketch; its look when the painter has a free order.
 - TODO(R2): Kiur shows each later rule once, as its character first brings it (AC27).
 - TODO(R2): the exchange replaces the tug (section "The exchange (planned)", the [concepts programme](../architect/program-concepts.md)): slice 1.4 the screen with one visitor (AC26 to AC29) in the look the maintainer chose (program-concepts section 3), slice 1.6 the tug goes (AC31) after the home trial (AC30). Why: a playtest run of level 1 as a young non-reader showed that nothing shows which phrase is the student's (the heard phrase is echoed), a wrong key at a phrase's start puts every later key on the wrong note, the role swap makes the same playing win on one pass and lose on the next, and keys pressed out of turn give no sign.

@@ -1,5 +1,5 @@
 import type { Chart } from '../chart';
-import { MS_PER_MINUTE, swingOf, swingPhase, unswungTick, beatQuarters, fullBarTicks, msPerBeat, msToTick, pickupTicks, pulseTicks, pulsesPerBar, tickToMs } from '../chart';
+import { MS_PER_MINUTE, swingMaps, beatQuarters, fullBarTicks, msPerBeat, msToTick, pickupTicks, pulseTicks, pulsesPerBar, tickToMs } from '../chart';
 
 export interface TransportOptions {
   /** Speed as a percent of the piece's own tempo; 100 is as written, more than 100 is faster. Default 100. */
@@ -113,10 +113,10 @@ export class Transport {
   private pin: { chartMs: number; atMs: number } | null = null;
   private rateNow = 1;
   /** A swing piece's written-to-heard tick map (ft_1_58 rule 5, core_09.AC80); null when it is played even. */
-  private readonly heard: ((tick: number) => number) | null;
+  private readonly swing: ReturnType<typeof swingMaps>;
 
   constructor(private readonly chart: Chart, options: TransportOptions = {}) {
-    this.heard = swingOf(chart);
+    this.swing = swingMaps(chart);
     const percent = options.tempoPercent ?? 100;
     if (!(percent > 0) || !Number.isFinite(percent)) throw new Error('tempoPercent must be a positive number');
     this.tempoPercent = percent;
@@ -177,7 +177,7 @@ export class Transport {
 
   /** Song time of a written tick: where it is heard, so a swing piece's second eighths come late (core_09.AC80). */
   private chartMsOf(tick: number, even = false): number {
-    return tickToMs(this.chart.tempoMap, this.heard && !even ? this.heard(tick) : tick, this.chart.ppq);
+    return tickToMs(this.chart.tempoMap, this.swing && !even ? this.swing.heard(tick) : tick, this.chart.ppq);
   }
 
   /** Clock time at which `tick` sounds, or null before the start. In a swing piece that is its swung place. */
@@ -213,7 +213,7 @@ export class Transport {
     // heard ticks: before the song's start (the count-in) at the first tempo
     const heard = chartMs >= 0 ? msToTick(this.chart.tempoMap, chartMs, this.chart.ppq) : Math.round((chartMs * this.firstBpm * this.chart.ppq) / MS_PER_MINUTE);
     // a swing piece is undone to written ticks on both sides of the start, so a swung pick-up does not jump (core_09.AC80)
-    return this.heard ? Math.round(unswungTick(heard, swingPhase(this.chart), this.chart.ppq)) : heard;
+    return this.swing ? Math.round(this.swing.written(heard)) : heard;
   }
 
   /**

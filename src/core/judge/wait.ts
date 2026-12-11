@@ -137,12 +137,18 @@ export class WaitMode implements PlayMode {
     this.hints = { ...hints };
   }
 
+  /** Wait mode has no clock; only a chart with nothing to play (a slice of rests) ends here, at once (`completeIfEmpty`). */
+  advance(nowMs: number): JudgeEvent[] {
+    return this.tracker.completeIfEmpty(nowMs);
+  }
+
   handle(event: NoteEvent): JudgeEvent[] {
     if (event.kind === 'off' || event.velocity === 0) {
       this.held.delete(event.midi);
       return [];
     }
     this.held.add(event.midi);
+    if (this.steps.length === 0) return this.tracker.completeIfEmpty(event.timeMs);
     // the same key again within a moment is one press sent twice: never a second note, never a wrong one
     const before = this.lastOn.get(event.midi);
     this.lastOn.set(event.midi, event.timeMs);

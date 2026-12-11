@@ -256,7 +256,9 @@ describe('WaitMode: ties, rests and bars without notes', () => {
     const empty = chartWith([{ tick: 0, dur: 480, midi: 60, track: 'bk' }]);
     const mode = new WaitMode(empty);
     expect(mode.getState().done).toBe(true);
-    expect(mode.handle(on(60, 0))).toEqual([]);
+    // the piece still completes, once, so a scene waiting for its result goes on
+    expect(mode.handle(on(60, 0)).at(-1)!.type).toBe('PieceCompleted');
+    expect(mode.handle(on(60, 500))).toEqual([]);
   });
 
   it('emits phrase results that cover only their bars', () => {

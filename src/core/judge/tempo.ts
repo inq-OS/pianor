@@ -224,6 +224,8 @@ export class TempoMode implements PlayMode {
   }
 
   advance(nowMs: number): JudgeEvent[] {
+    // nothing to play (a slice of rests): over at once, the clock started or not, so no start rule waits for a first note
+    if (this.steps.length === 0) return this.tracker.completeIfEmpty(nowMs);
     const events: JudgeEvent[] = [];
     if (!this.transport.started) return events;
     // windows that close and holds that fall due, in time order
@@ -427,6 +429,7 @@ export class TempoMode implements PlayMode {
    * set the time, so they are on time); any other key is ignored.
    */
   private startWith(event: NoteEvent): JudgeEvent[] {
+    if (this.steps.length === 0) return this.advance(event.timeMs); // nothing to play: over at once
     if (this.startOn === 'anyKey') {
       this.transport.start(event.timeMs);
       return [];

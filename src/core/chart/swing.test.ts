@@ -14,7 +14,8 @@ import { parseAbc } from '../piece/abc';
 import { compilePiece } from '../piece/compile';
 import { Transport } from '../transport';
 import { playbackNotes } from './playback';
-import { swingPhase, swungTick, unswungTick } from './swing';
+import { heardMs, swingPhase, swungTick, unswungTick } from './swing';
+import { tickToMs } from './time';
 
 const META = JSON.stringify({ id: 'x', title: 'X', level: 3, status: 'draft', hands: ['RH'], phrases: [], styles: [], tags: [], source: 'synthetic', license: 'CC0-1.0', generator: { kind: 'manual' } });
 const chartOf = (body: string, head = 'M:4/4\nL:1/8\nQ:1/4=120\nR:swing') => {
@@ -171,5 +172,20 @@ describe('the swing mark on the staff (core_09.AC80)', () => {
     expect(layout.swingMark).toMatchObject({ system: 0, x: layout.bars[0]!.x });
     expect(layout.swingMark!.y).toBeLessThan(layout.systems[0]!.topLineY);
     expect(layoutStaff(chartOf('cdef gabc\' |]', 'M:4/4\nL:1/8'), { viewport: { width: 1366, height: 768 } }).swingMark).toBeUndefined();
+  });
+
+  it('core_09.AC80 leaves a beat with a triplet or a run in it straight: its notes sound where they are written, the eighths around still swing', () => {
+    const chart = chartOf('(3CDE F2 G A B c |');
+    const ticks = chart.notes.map((n) => n.tick);
+    expect(ticks).toEqual([0, 160, 320, 480, 960, 1200, 1440, 1680]);
+    const even = (tick: number) => tickToMs(chart.tempoMap, tick, chart.ppq);
+    // the triplet's beat stays as written; the plain eighths in beats 3 and 4 swing
+    for (const t of [0, 160, 320, 480, 960]) expect(heardMs(chart, t)).toBeCloseTo(even(t), 6);
+    expect(heardMs(chart, 1200)).toBeCloseTo(even(960 + 320), 6);
+    expect(playbackNotes(chart).map((n) => Math.round(n.startMs))).toEqual(ticks.map((t) => Math.round(heardMs(chart, t))));
+    // the clock reads the same ticks back
+    const transport = new Transport(chart, { countInBars: 0 });
+    transport.start(0);
+    for (const t of ticks) expect(transport.tickAt(transport.timeOfTick(t)!)).toBe(t);
   });
 });

@@ -1,5 +1,5 @@
-import { type Chart, heardMs, tieChain, tieLinks } from '../chart';
-import { buildSteps, stepGraces, stepOrnaments, DEFAULT_HOLD_RULES, DEFAULT_TEMPO_WINDOWS, fullHoldMs, TempoMode, timingOf, type PlayMode } from '../judge';
+import { type Chart, heardMs, tickToMs, tieChain, tieLinks } from '../chart';
+import { buildSteps, stepGraces, stepOrnaments, DEFAULT_HOLD_RULES, DEFAULT_TEMPO_WINDOWS, fullHoldMs, swingError, TempoMode, timingOf, type PlayMode } from '../judge';
 import { AUTOPLAY_SOURCE } from '../judge/types';
 import { Transport } from '../transport';
 import type { SweepFinding } from './sweep';
@@ -25,6 +25,8 @@ export const EXACT_PLAYS: readonly ExactPlay[] = [0, -30, 30, -100, 100, -170, 1
  * - a note pressed beyond its window is missed;
  * - a note held its full length is held in full; one let go before its full hold (`fullHoldMs` from its written start) is
  *   short, and one held past it is full.
+ * - in a swing piece (core_09.AC80) a press is off by its distance to the nearer of the note's swung and even places (none
+ *   between them), and its value is the shorter of its swung and even lengths.
  * The window edges are worked out here from the chart, apart from the judge, so a judge that cuts a window wrong shows.
  * `judge` swaps the rules, for this check's own test.
  */
@@ -56,12 +58,14 @@ export function timingTruthRun(id: string, chart: Chart, plays: readonly ExactPl
 
 type Context = ReturnType<typeof contextOf>;
 type Key = { at: number; kind: 'on' | 'off'; midi: number; order: number; note: number };
-type Expected = { step: number; inside: boolean; pressMs: number; heldMs: number; valueMs: number };
+type Expected = { step: number; inside: boolean; pressMs: number; errorMs: number; heldMs: number; valueMs: number };
 
 /** What the check knows of a chart apart from the judge: step times, note values and window sides. */
 function contextOf(chart: Chart) {
   const steps = buildSteps(chart);
   const msOf = (tick: number) => heardMs(chart, tick);
+  // where a tick falls played even: a swing piece's eighths are right there too (core_09.AC80); in an even piece the same as msOf
+  const evenMs = (tick: number) => tickToMs(chart.tempoMap, tick, chart.ppq);
   const links = tieLinks(chart, new Set(chart.tracks.filter((t) => t.role === 'play').map((t) => t.id)));
   // a note's value runs to the end of its tie, or to the next step that presses its key (core_01 rule 9): worked out from the
   // steps' presses, not the judge's own rule, so a judge that cuts a value wrong shows
@@ -82,7 +86,7 @@ function contextOf(chart: Chart) {
     const next = steps[s + way];
     return next ? Math.min(windows.windowMs, Math.abs(msOf(next.tick) - msOf(steps[s]!.tick)) / 2) : windows.windowMs;
   };
-  return { chart, steps, msOf, endTick, windows, optional, side };
+  return { chart, steps, msOf, evenMs, endTick, windows, optional, side };
 }
 
 /** Every key on and off of one exact way of playing, and what each note should come to. */
@@ -95,11 +99,13 @@ function planExact(ctx: Context, play: ExactPlay): { keys: Key[]; expect: Map<nu
     // the very edge is left out: which side of it a press falls is rounding, not a rule
     if (Math.abs(Math.abs(play.offsetMs) - reach) < 1) return;
     for (const i of step.noteIndices) {
-      const valueMs = ctx.msOf(ctx.endTick(i)) - due;
+      const end = ctx.endTick(i);
+      const valueMs = Math.min(ctx.msOf(end) - due, ctx.evenMs(end) - ctx.evenMs(step.tick));
       const pressMs = due + play.offsetMs;
+      const errorMs = swingError(pressMs, due, ctx.evenMs(step.tick));
       const heldMs = Math.max(1, valueMs * play.holdShare);
       const midi = ctx.chart.notes[i]!.midi;
-      expect.set(i, { step: s, inside: Math.abs(play.offsetMs) < reach, pressMs, heldMs, valueMs });
+      expect.set(i, { step: s, inside: Math.abs(play.offsetMs) < reach, pressMs, errorMs, heldMs, valueMs });
       keys.push({ at: pressMs, kind: 'on', midi, order: keys.length, note: i }, { at: pressMs + heldMs, kind: 'off', midi, order: keys.length + 1, note: i });
     }
   });
@@ -154,9 +160,9 @@ function compare(ctx: Context, play: ExactPlay, mode: PlayMode, keys: readonly K
       out.push({ step: e.step, detail: `note ${i} pressed inside its window counts as ${progress}` });
       continue;
     }
-    const want = timingOf(play.offsetMs, ctx.windows, ctx.side(e.step, play.offsetMs < 0 ? -1 : 1));
+    const want = timingOf(e.errorMs, ctx.windows, ctx.side(e.step, play.offsetMs < 0 ? -1 : 1));
     const pressScore = timing.pressScore ?? timing.score;
-    if (Math.abs(timing.errorMs - play.offsetMs) > 1) out.push({ step: e.step, detail: `note ${i} measured ${timing.errorMs.toFixed(1)} ms off` });
+    if (Math.abs(timing.errorMs - e.errorMs) > 1) out.push({ step: e.step, detail: `note ${i} measured ${timing.errorMs.toFixed(1)} ms off` });
     else if (timing.verdict !== want.verdict || Math.abs(pressScore - want.score) > 1) out.push({ step: e.step, detail: `note ${i} judged ${timing.verdict} ${pressScore}, played ${want.verdict} ${want.score}` });
     const needed = fullHoldMs(e.valueMs, DEFAULT_HOLD_RULES) - play.offsetMs;
     const wrongHold = (e.heldMs >= needed + 1 && timing.hold !== 100) || (e.heldMs < needed - 1 && timing.hold === 100);
