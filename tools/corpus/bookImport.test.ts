@@ -1,7 +1,7 @@
 // Covers core_08.AC27.
 import { describe, expect, it } from 'vitest';
 import { musicXmlToChart } from '../../src/core/import/musicxml';
-import { bookChunks, chunkReport, fateOf, numbersOf, type NumberIndex, type ReadMovement } from './bookImport';
+import { bookChunks, chunkReport, fateOf, numbersOf, overlongBars, pickReading, wrongBars, type NumberIndex, type ReadMovement } from './bookImport';
 import { MACHINE_TAG, openPiece } from './openImport';
 
 /** synthetic: the first numbers of a book, where each heading stands (page, points from the top). */
@@ -88,5 +88,25 @@ describe('the movements cut into the chunk numbers (core_08.AC27)', () => {
     expect(fateOf({ file: 'score.chart.json', tags: ['czerny-op599', 'open-file'] }, MACHINE_TAG)).toBe('keep-open');
     expect(fateOf({ file: 'score.chart.json', tags: ['czerny-op599', MACHINE_TAG] }, MACHINE_TAG)).toBe('replace');
     expect(fateOf(undefined, MACHINE_TAG)).toBe('write');
+  });
+
+  it('core_08.AC27 the report names each bar read wrong with the notes missing and extra', () => {
+    expect(wrongBars([['RH:60@0'], ['RH:62@0', 'LH:48@0']], [['RH:60@0'], ['RH:64@0', 'LH:48@0'], ['RH:65@0']])).toEqual(['bar 2: missing RH:62@0; extra RH:64@0', 'bar 3: missing -; extra RH:65@0']);
+    const report = chunkReport('Chunk 1', 'a movement per number', [{ number: 3, bars: 2, notes: 3, outcome: 'kept (typed)', notation: 'same', warnings: 0, wrong: ['bar 2: missing RH:62@0; extra RH:64@0'] }]);
+    expect(report).toContain('- No. 3 bar 2: missing RH:62@0; extra RH:64@0');
+  });
+
+  it('core_08.AC27 of two readings of a number the triplet one is kept unless more of its bars are longer than the meter', () => {
+    const fits = movement(4);
+    // a fifth beat in the second bar: a run made triplets by mistake leaves a bar too long
+    const long = musicXmlToChart(`<?xml version="1.0"?><score-partwise version="4.0"><part-list/><part id="P1"><measure number="1"><attributes><divisions>1</divisions><time><beats>4</beats><beat-type>4</beat-type></time></attributes><note><pitch><step>C</step><octave>5</octave></pitch><duration>4</duration></note></measure><measure number="2"><note><pitch><step>C</step><octave>5</octave></pitch><duration>5</duration></note></measure><measure number="3"><note><pitch><step>C</step><octave>5</octave></pitch><duration>4</duration></note></measure></part></score-partwise>`, 'long');
+    if (!long.ok) throw new Error(long.reason);
+    expect(overlongBars(fits.chart)).toBe(0);
+    expect(overlongBars(long.chart)).toBe(1);
+    const read = (chart: typeof fits.chart) => ({ number: 23, movement: 0, bars: [0, chart.bars.length - 1] as const, chart });
+    expect(pickReading(read(long.chart), read(fits.chart)).plain).toBe(true);
+    expect(pickReading(read(fits.chart), read(long.chart)).plain).toBe(false);
+    expect(pickReading(read(fits.chart), read(fits.chart)).plain).toBe(false);
+    expect(pickReading(read(long.chart), undefined).plain).toBe(false);
   });
 });
