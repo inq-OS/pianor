@@ -47,6 +47,7 @@ All AX-3 provisional (d132) until it has been playtested.
 
 ## TODO
 
+- TODO(R2): the book after d362: a question-and-answer pair shows a small home mark, a how-it-goes-on pair none; the pairs of a piece played through well on two days in practice are heard.
 - TODO(R3): the border guard, the third character, after the fisherman (d135): its file, phrases and lines; the painter its actor. Held until the fisherman has been playtested.
 - TODO(R3): the conversation's outcome `checkup` starts playing; today the talk just closes there (`AdventureScene.openTalk`). (`tug` opens the tug of ft_1_21; `teach` opens the teaching.)
 - TODO(R3): where a character stands in a scene. AX-3 provisional: on the scene's last place (the knoll's is `in-the-tree`); `presence` names its place after the scene (ft_1_25). A place per character in `CharacterDef` or in the scene would settle it (a contract field).

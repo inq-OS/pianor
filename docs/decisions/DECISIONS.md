@@ -228,4 +228,5 @@ An entry says only what holds now (d151): a later decision that changes one rewr
 | [d359](game.md#d359) | The difficulty scale is pinned by anchor pieces: at every major step a few well-known pieces with an outside grade must land where that grade puts them, and what lands far from its label is examined as an outlier | core_08 |
 | [d360](game.md#d360) | The student's level on a concept ladder rises by what was played and is never lowered; the gap rule weighs a reward by the demand against that level | core_22, ft_0_10 |
 | [d361](game.md#d361) | The player level is the sum of the student's concept levels, shown on the player's card as one row of dots per concept ladder; XP keeps its own rank on the shield | ft_0_10, core_22 |
+| [d362](game.md#d362) | The phrase book holds two kinds of pair, a question with its answer and a phrase with how it goes on; the exchange opens from three askable pairs; a piece played well in practice counts beside one learned | core_18, ft_1_21, ft_1_22 |
 <!-- /docs:index -->
