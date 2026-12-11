@@ -222,6 +222,8 @@ interface RepeatDraft {
   errands: DraftErrand[];
   carrier: Carrier;
   prize: Prize;
+  takeover?: boolean;
+  takeoverAsking?: boolean;
   at: number;
   days: number[];
   previewing: boolean;
@@ -619,19 +621,22 @@ function roomFor(draft: Draft, list: ErrandList | undefined): number {
 }
 
 /** The carrier and the prize of a list (or of a repeating list) being written: picked from rows of choices. */
+/** The 🎁 button: the reward and carrier options open with it (default: only when a prize is set). */
+function rewardButton(draft: { prize: Prize; reward?: boolean }): HTMLElement {
+  const shown = draft.reward ?? draft.prize.kind !== 'none';
+  return h('button', {
+    'aria-pressed': String(shown), 'aria-label': t('home.new.reward'), title: t('home.new.reward'),
+    onclick: () => { draft.reward = !shown; render(); },
+  }, shown ? '🎁 ▴' : draft.prize.kind === 'none' ? '🎁' : '🎁 ▾');
+}
+
 function carrierAndPrize(book: ErrandBook, draft: { carrier: Carrier; prize: Prize; reward?: boolean }): (HTMLElement | false)[] {
   const carriers: Carrier[] = [{ kind: 'kiur' }, ...wanderers.wanderers.map((w): Carrier => ({ kind: 'wanderer', id: w.id })), ...VISITORS.map((id): Carrier => ({ kind: 'visitor', id }))];
   const sameCarrier = (c: Carrier) => c.kind === draft.carrier.kind && (c.kind === 'kiur' || (draft.carrier.kind !== 'kiur' && c.id === draft.carrier.id));
   const prize = draft.prize;
-  // lean start: a list with no reward shows one button; the carrier and the prizes come with it
-  const shown = draft.reward ?? prize.kind !== 'none';
-  const toggle = h('div', { class: 'bar left' }, h('button', {
-    'aria-pressed': String(shown), 'aria-label': t('home.new.reward'), title: t('home.new.reward'),
-    onclick: () => { draft.reward = !shown; render(); },
-  }, shown ? '🎁 ▴' : prize.kind === 'none' ? '🎁' : '🎁 ▾'));
-  if (!shown) return [toggle];
+  // lean start: a list with no reward shows nothing here; its 🎁 button is in the row of buttons
+  if (!(draft.reward ?? prize.kind !== 'none')) return [];
   return [
-    toggle,
     h('h3', {}, t('home.new.carrier')),
     h('div', { class: 'grid' }, ...carriers.map((c) => choice(c.kind === 'kiur' ? 'kiur' : c.id, carrierName(c), sameCarrier(c), () => { draft.carrier = c; render(); }))),
     h('h3', {}, t('home.new.prize')),
@@ -649,21 +654,45 @@ function carrierAndPrize(book: ErrandBook, draft: { carrier: Carrier; prize: Pri
   ];
 }
 
+/**
+ * The 🔓 / 🔒 button of a list that takes over the student's screen: the first press paints it red (🔒?), the second sets
+ * or clears it; the red clears by itself after a few seconds, so a late press starts over.
+ */
+function lockButton(d: { takeover?: boolean; takeoverAsking?: boolean }): HTMLElement {
+  return h('button', {
+    class: `lock${d.takeoverAsking ? ' pending' : ''}`, role: 'checkbox', 'aria-checked': String(d.takeover === true), 'aria-label': t('home.takeover'), title: t('home.takeover'),
+    onclick: () => {
+      if (d.takeoverAsking) { d.takeover = !d.takeover; d.takeoverAsking = false; render(); return; }
+      d.takeoverAsking = true;
+      render();
+      setTimeout(() => { if (d.takeoverAsking) { d.takeoverAsking = false; render(); } }, CONFIRM_MS);
+    },
+  }, d.takeoverAsking ? '🔒?' : d.takeover ? '🔒' : '🔓');
+}
+
+/** How long a first press on a two-press button stays red. */
+const CONFIRM_MS = 3000;
+
 /** The same task for more players: a 👥 button opens the other players as tick boxes; all of them must complete it. */
-function shareWith(book: ErrandBook, draft: Draft): HTMLElement | false {
-  const others = book.players.filter((p) => p.id !== state.player);
-  if (others.length === 0) return false;
+function shareButton(book: ErrandBook, draft: Draft): HTMLElement | false {
+  if (book.players.every((p) => p.id === state.player)) return false;
   const shown = draft.sharing ?? (draft.also?.length ?? 0) > 0;
+  return h('button', {
+    'aria-pressed': String(shown), 'aria-label': t('home.share'), title: t('home.share'), onclick: () => { draft.sharing = !shown; render(); },
+  }, shown ? '👥 ▴' : (draft.also?.length ?? 0) > 0 ? `👥 ${(draft.also?.length ?? 0) + 1}` : '👥');
+}
+
+/** The other players as chips like the player tabs, once 👥 is open; all of them must complete the task. */
+function sharePanel(book: ErrandBook, draft: Draft): HTMLElement | false {
+  const others = book.players.filter((p) => p.id !== state.player);
   const also = draft.also ?? [];
+  if (others.length === 0 || !(draft.sharing ?? also.length > 0)) return false;
   return h('div', {},
-    h('div', { class: 'bar left' }, h('button', {
-      'aria-pressed': String(shown), 'aria-label': t('home.share'), title: t('home.share'), onclick: () => { draft.sharing = !shown; render(); },
-    }, shown ? '👥 ▴' : also.length > 0 ? `👥 ${also.length + 1}` : '👥')),
-    shown && h('div', { class: 'grid' }, ...others.map((p) => h('button', {
+    h('div', { class: 'tabs scale' }, ...others.map((p) => h('button', {
       'aria-pressed': String(also.includes(p.id)),
       onclick: () => { draft.also = also.includes(p.id) ? also.filter((x) => x !== p.id) : [...also, p.id]; render(); },
-    }, `${also.includes(p.id) ? '☑' : '☐'} ${p.name}`))),
-    shown && also.length > 0 && h('p', { class: 'note' }, t('home.share.note')));
+    }, p.name))),
+    also.length > 0 && h('p', { class: 'note' }, t('home.share.note')));
 }
 
 function draftForm(book: ErrandBook, draft: Draft, list?: ErrandList): HTMLElement {
@@ -671,18 +700,10 @@ function draftForm(book: ErrandBook, draft: Draft, list?: ErrandList): HTMLEleme
     h('h2', {}, t(draft.adding ? 'home.list.add' : draft.editing ? 'home.list.change' : 'home.new')),
     ...draft.errands.map((e, i) => draftErrand(book, draft, e, i)),
     draft.errands.length < roomFor(draft, list) && h('div', { class: 'bar' }, h('button', { onclick: () => { draft.errands.push(blankErrand()); render(); } }, `+ ${t('home.new.add')}`)),
+    // one row of the options' buttons: reward, share with more players, the lock
+    !draft.adding && h('div', { class: 'bar left' }, rewardButton(draft), !draft.editing && shareButton(book, draft), lockButton(draft)),
     ...(draft.adding ? [] : carrierAndPrize(book, draft)),
-    !draft.adding && !draft.editing && shareWith(book, draft),
-    // one tick box: the first press paints it red, the second ticks it (or unticks it)
-    !draft.adding && h('div', { class: 'row' },
-      h('button', {
-        class: `tickbox${draft.takeoverAsking ? ' pending' : ''}`, role: 'checkbox', 'aria-checked': String(draft.takeover === true), 'aria-label': t('home.takeover'), title: t('home.takeover'),
-        onclick: () => {
-          if (draft.takeoverAsking) { draft.takeover = !draft.takeover; draft.takeoverAsking = false; } else draft.takeoverAsking = true;
-          render();
-        },
-      }, draft.takeover ? '☑' : '☐'),
-      h('span', { class: 'grow' }, t('home.takeover'))),
+    !draft.adding && !draft.editing && sharePanel(book, draft),
     draft.missing && h('p', { class: 'trouble' }, t('home.new.missing')),
     // always in reach at the foot of the screen, however long the form
     h('div', { class: 'bar sticky' },
@@ -936,7 +957,7 @@ function daysText(days: readonly number[]): string {
 
 function repeatDraftOf(schedule?: Schedule): RepeatDraft {
   return schedule
-    ? { id: schedule.id, errands: schedule.errands.map(laterErrandDraft), carrier: schedule.carrier, prize: schedule.prize, at: schedule.at, days: [...schedule.days], previewing: false, missing: false }
+    ? { id: schedule.id, errands: schedule.errands.map(laterErrandDraft), carrier: schedule.carrier, prize: schedule.prize, ...(schedule.takeover ? { takeover: true } : {}), at: schedule.at, days: [...schedule.days], previewing: false, missing: false }
     : { errands: [blankErrand()], carrier: { kind: 'kiur' }, prize: { kind: 'none' }, at: 17 * 60, days: [0, 1, 2, 3, 4, 5, 6], previewing: false, missing: false };
 }
 
@@ -959,6 +980,7 @@ function repeatForm(book: ErrandBook, d: RepeatDraft): HTMLElement {
       else if (d.days.length > 1) d.days = d.days.filter((x) => x !== day);
       render();
     }))),
+    h('div', { class: 'bar left' }, rewardButton(d), lockButton(d)),
     ...carrierAndPrize(book, d),
     d.missing && h('p', { class: 'trouble' }, t('home.new.missing')),
     h('div', { class: 'bar sticky' },
@@ -973,7 +995,7 @@ function repeatForm(book: ErrandBook, d: RepeatDraft): HTMLElement {
 /** The repeating list as it will come (d286): when, by whom, its errands and its prize; saved on the parent's yes. */
 function repeatPreview(book: ErrandBook, player: string, d: RepeatDraft): HTMLElement {
   const save = () => {
-    const schedule = stamped({ id: d.id ?? `r-${newListId().slice(2)}`, player, errands: d.errands.map(laterErrandOut), carrier: d.carrier, prize: d.prize, at: d.at, days: [...d.days].sort((a, b) => a - b) });
+    const schedule = stamped({ id: d.id ?? `r-${newListId().slice(2)}`, player, errands: d.errands.map(laterErrandOut), carrier: d.carrier, prize: d.prize, ...(d.takeover ? { takeover: true as const } : {}), at: d.at, days: [...d.days].sort((a, b) => a - b) });
     void apply((b) => setSchedule(b, schedule)).then((ok) => { if (ok) state.repeat = null; render(); });
   };
   return h('section', {},
@@ -1097,7 +1119,11 @@ function ringSection(book: ErrandBook, player: string): HTMLElement {
         class: `tickbox${asking ? ' pending' : ''}`, role: 'checkbox', 'aria-checked': String(on), 'aria-label': label, title: label,
         onclick: () => {
           if (asking) void apply((b) => setRingOverPlay(b, player, !on));
-          else { state.pending = { kind: 'ring-play' }; render(); }
+          else {
+            state.pending = { kind: 'ring-play' };
+            render();
+            setTimeout(() => { if (state.pending?.kind === 'ring-play') { state.pending = null; render(); } }, CONFIRM_MS);
+          }
         },
       }, on ? '☑' : '☐'),
       h('span', { class: 'grow' }, label)));
@@ -1291,20 +1317,21 @@ function errandParts(book: ErrandBook, player: string): Child[] {
   const first = list && state.draft && (state.draft.editing ?? state.draft.adding) === list.id ? (state.draft.previewing ? draftPreview(book, state.draft, list) : draftForm(book, state.draft, list))
     : list ? openList(book, list)
     : state.draft && !state.draft.editing && !state.draft.adding ? (state.draft.previewing ? draftPreview(book, state.draft) : draftForm(book, state.draft))
-    : h('div', { class: 'bar' }, h('button', { class: 'primary', onclick: () => { state.draft = newDraft(); render(); } }, `+ ${t('home.new')}`));
+    : null;
+  const lead = list || state.draft ? null : h('button', { class: 'primary wide', onclick: () => { state.draft = newDraft(); render(); } }, `+ ${t('home.new')}`);
   // lean start: the errand, cash-ins asked, and one ⋯ for the rarely used (repeating lists, deliverers, ringing, coin value, sharing);
   // already open when the parent has set some of them up
   const used = book.schedules.some((x) => x.player === player);
   const shown = moreOpen ?? used;
   const quiet = state.draft || state.offer || state.pending;
-  return [first, cashIns(book, player), ...lean(book, player, shown, Boolean(quiet))];
+  return [first, cashIns(book, player), ...lean(book, player, shown, Boolean(quiet), lead)];
 }
 
 /** The two buttons under the list (a courier, ⋯) and what each opens: the deliverers, then the rarely used settings. */
-function lean(book: ErrandBook, player: string, shown: boolean, quiet: boolean): Child[] {
+function lean(book: ErrandBook, player: string, shown: boolean, quiet: boolean, lead: HTMLElement | null): Child[] {
   // the courier is offered the same lean way: one button, the deliverers behind it
   const courier = courierOpen ?? offersFor(book, player).length > 0;
-  return [!quiet && h('div', { class: 'bar left' },
+  return [!quiet && h('div', { class: 'bar' }, lead,
     h('button', { 'aria-pressed': String(courier), 'aria-label': t('home.offers'), title: t('home.offers'), onclick: () => { courierOpen = !courier; render(); } }, courier ? '🛵 ▴' : '🛵'),
     h('button', { 'aria-pressed': String(shown), 'aria-label': t('home.more'), title: t('home.more'), onclick: () => { moreOpen = !shown; render(); } }, shown ? '⋯ ▴' : '⋯')),
     ...((courier || state.offer) && !state.draft ? [offersSection(book, player)] : []),

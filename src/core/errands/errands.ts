@@ -253,6 +253,8 @@ export const scheduleSchema = z.strictObject({
   errands: z.array(offerErrandSchema).min(1).max(MAX_ERRANDS),
   carrier: carrierSchema,
   prize: prizeSchema,
+  /** Each list it sends takes over the student's screen until done (as `takeover` on a list). */
+  takeover: z.exactOptional(z.literal(true)),
   at: z.int().min(0).max(1439),
   days: z.array(z.int().min(0).max(6)).min(1).max(7).refine((d) => new Set(d).size === d.length, 'each day once'),
   last: z.exactOptional(z.string().regex(/^\d{4}-\d{2}-\d{2}$/u)),
