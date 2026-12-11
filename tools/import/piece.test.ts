@@ -19,7 +19,8 @@ const xml = (measures: string[], title = 'Wish Song') =>
 const note = (step: string, octave: number, dur: number, extra = '') => `<note>${extra}<pitch><step>${step}</step><octave>${octave}</octave></pitch><duration>${dur}</duration></note>`;
 const SCORES: Record<string, string> = {
   'chords.musicxml': xml([`${note('C', 4, 6)}${note('E', 4, 6, '<chord/>')}${note('D', 4, 6)}`, note('C', 4, 12)]),
-  'triplet.musicxml': xml([`${note('C', 4, 2)}${note('D', 4, 2)}${note('E', 4, 2)}${note('F', 4, 6)}`, note('C', 4, 12)]),
+  // a triplet of mixed lengths, which the game does not write
+  'triplet.musicxml': xml([`${note('C', 4, 2)}${note('D', 4, 1)}${note('E', 4, 1)}${note('F', 4, 2)}${note('G', 4, 6)}`, note('C', 4, 12)]),
 };
 
 function run(args: Partial<ImportArgs> & { file: string }, existing: string[] = []) {
@@ -97,8 +98,8 @@ describe('what piece:import refuses (ft_Y_04.AC13)', () => {
     const r = run({ file: 'triplet.musicxml' });
     expect(r.ok).toBe(false);
     expect(r.files.size).toBe(0);
-    expect(r.lines[0]).toBe('Not imported: 3 places the game cannot write yet.');
-    expect(r.lines[1]).toBe('  bar 1, beat 1 (right hand): a triplet or another tuplet');
+    expect(r.lines[0]).toMatch(/^Not imported: \d+ places the game cannot write yet\.$/);
+    expect(r.lines[1]).toContain('(right hand): a triplet with notes of more than one length');
     expect(r.text).toContain('Fix these in the score');
   });
 

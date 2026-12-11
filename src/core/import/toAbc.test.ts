@@ -1,4 +1,4 @@
-// Covers ft_Y_04.AC9, ft_Y_04.AC10, ft_Y_04.AC11.
+// Covers ft_Y_04.AC9, ft_Y_04.AC10, ft_Y_04.AC11, ft_Y_04.AC31.
 import { describe, expect, it } from 'vitest';
 import type { Chart } from '../chart/schema';
 import { compilePiece } from '../piece/compile';
@@ -151,31 +151,27 @@ describe('what the game piece cannot hold (ft_Y_04.AC10)', () => {
     expect(chartToAbc({ ...base, keyMap: [...base.keyMap, { tick: 2400, fifths: 1, mode: 'major' }] })).toMatchObject({ ok: false, reason: 'the key changes inside bar 2: the game changes key at a bar line' });
   });
 
-  it('ft_Y_04.AC10 two voices in one hand the subset cannot hold: a third voice, one key in both voices, two signs on one line', () => {
+  it('ft_Y_04.AC10 two voices in one hand the subset cannot hold: a third voice, two signs on one line', () => {
     const v = (voice: number, tick: number, dur: number, midi: number, alter = 0) => ({ ...base.notes[0]!, voice, tick, dur, midi, spelling: { step: 'F' as const, alter, octave: Math.floor(midi / 12) - 1 }, bar: Math.floor(tick / 1920) });
     const rest = v(1, 1920, 1920, 72);
     const third = chartToAbc({ ...base, notes: [v(1, 0, 1920, 72), v(2, 0, 960, 60), v(3, 480, 960, 64), rest] });
     expect(third).toMatchObject({ ok: false, problems: [{ bar: 1, beat: 2, what: 'more than two voices in one hand (the game writes two)' }] });
-    const sameKey = chartToAbc({ ...base, notes: [v(1, 0, 1920, 72), v(2, 0, 960, 60), v(2, 960, 960, 72), rest] });
-    expect(sameKey).toMatchObject({ ok: false, problems: [{ bar: 1, beat: 3, what: 'one key in both voices at once (it cannot be held and struck again)' }] });
     const signs = chartToAbc({ ...base, notes: [v(1, 0, 960, 66, 1), v(1, 960, 960, 67), v(2, 0, 1920, 65), rest] });
     expect(signs).toMatchObject({ ok: false, problems: [{ bar: 1, beat: 1, what: 'one line of the staff with two signs at once in the two voices' }] });
   });
 
-  it('ft_Y_04.AC10 refuses bars it cannot write: longer than the meter, or short inside the piece', () => {
+  it('ft_Y_04.AC10 refuses a bar longer than the meter', () => {
     const three = compile(head() + 'C8 | D8 | E8 |]');
     const long = { ...three, bars: [{ index: 0, startTick: 0, endTick: 2400 }, { index: 1, startTick: 2400, endTick: 3840 }, { index: 2, startTick: 3840, endTick: 5760 }] };
     expect(chartToAbc(long)).toMatchObject({ ok: false, reason: 'bar 1 is longer than a 4/4 bar' });
-    const split = { ...three, bars: [{ index: 0, startTick: 0, endTick: 1920 }, { index: 1, startTick: 1920, endTick: 2880 }, { index: 2, startTick: 2880, endTick: 5760 }] };
-    expect(chartToAbc(split)).toMatchObject({ ok: false, reason: expect.stringContaining('bar 2 is shorter than the others') });
   });
 
-  it('ft_Y_04.AC10 lists every place by bar and beat: a triplet, a thirty-second, a double dot, two voices, a bar line crossed', () => {
+  it('ft_Y_04.AC10 lists every place by bar and beat: a sixteenth triplet, a thirty-second, a double dot, two voices, a bar line crossed', () => {
     const notes = (...ns: [number, number, number][]) => ns.map(([tick, dur, midi]) => ({ ...base.notes[0]!, tick, dur, midi, spelling: { step: 'C' as const, alter: 0, octave: Math.floor(midi / 12) - 1 }, bar: Math.floor(tick / 1920) }));
     const chart: Chart = {
       ...base,
       range: { low: 36, high: 96 },
-      notes: notes([0, 160, 60], [160, 160, 60], [320, 160, 60], [480, 60, 60], [540, 420, 60], [960, 480, 60], [960, 240, 72], [1440, 960, 60], [2400, 960, 72], [3360, 480, 60]),
+      notes: notes([0, 80, 60], [80, 80, 60], [160, 80, 60], [480, 60, 60], [540, 420, 60], [960, 480, 60], [960, 240, 72], [1440, 960, 60], [2400, 960, 72], [3360, 480, 60]),
     };
     const r = chartToAbc(chart);
     expect(r.ok).toBe(false);
@@ -183,8 +179,8 @@ describe('what the game piece cannot hold (ft_Y_04.AC10)', () => {
     expect(r.reason).toBe('7 places the game cannot write yet');
     expect(r.problems.map((p) => [p.bar, p.beat, p.hand, p.what])).toEqual([
       [1, 1, 'RH', 'a triplet or another tuplet'],
+      [1, 1.167, 'RH', 'a triplet or another tuplet'],
       [1, 1.333, 'RH', 'a triplet or another tuplet'],
-      [1, 1.667, 'RH', 'a triplet or another tuplet'],
       [1, 2, 'RH', 'a note shorter than a sixteenth (a thirty-second)'],
       [1, 2.125, 'RH', 'a double-dotted note'],
       [1, 3, 'RH', 'notes of one voice that start together end apart (give the score a second voice there)'],
@@ -194,8 +190,6 @@ describe('what the game piece cannot hold (ft_Y_04.AC10)', () => {
     expect(overlap).toMatchObject({ ok: false, problems: [{ bar: 1, beat: 2, what: 'a note of one voice starts while the one before still sounds (give the score a second voice there)' }] });
     const offGrid = chartToAbc({ ...base, bars: [{ index: 0, startTick: 0, endTick: 1920 }, { index: 1, startTick: 1920, endTick: 3840 }], notes: notes([60, 240, 60], [1920, 1920, 60]) });
     expect(offGrid).toMatchObject({ ok: false, problems: [{ bar: 1, beat: 1.125, what: 'a note off the sixteenth grid (after a triplet)' }] });
-    const odd = chartToAbc({ ...base, notes: notes([0, 1200, 60], [1920, 1920, 60]) });
-    expect(odd).toMatchObject({ ok: false, problems: [{ what: 'a note of 2.5 beats, which the staff does not draw as one note' }] });
     const dotted16 = chartToAbc({ ...base, notes: notes([0, 180, 60], [1920, 1920, 60]) });
     expect(dotted16).toMatchObject({ ok: false, problems: [{ what: 'a dotted sixteenth' }] });
   });
@@ -217,12 +211,12 @@ describe('what the game piece cannot hold (ft_Y_04.AC10)', () => {
 });
 
 describe('marks the game piece cannot hold where they stand (ft_Y_04.AC11)', () => {
-  it('ft_Y_04.AC11 leaves out a tie on some notes of a chord, a tie with no target, and a tie or slur across a repeat sign', () => {
+  it('ft_Y_04.AC11 leaves out a tie with no target, and a tie or slur across a repeat sign; a tie on some keys of a chord is kept', () => {
     const chart = compile(head() + '[CE]2 [CE]2 E2 F2 |: F4 G2 A2 :| c8 |]');
     const notes = chart.notes.map((n, i) => (i === 0 || i === 4 || i === 5 ? { ...n, tieNext: true } : n));
     const out = write({ ...chart, notes });
+    expect(out.abc).toContain('[C-E]2 [CE]2');
     expect(out.warnings).toEqual([
-      'bar 1, beat 1 (right hand): a tie on some notes of a chord is left out (the importer ties whole chords only)',
       'bar 1, beat 3 (right hand): a tie with no note of the same pitch after it is left out',
       'bar 1, beat 4 (right hand): a tie across a repeat sign is left out',
     ]);
@@ -286,3 +280,41 @@ function xml(measures: string[], implicitFirst = false): string {
 }
 const attrs = (divisions = 1) => `<attributes><divisions>${divisions}</divisions><key><fifths>0</fifths></key><time><beats>4</beats><beat-type>4</beat-type></time></attributes>`;
 const note = (step: string, octave: number, dur: number, extra = '') => `<note><pitch><step>${step}</step><octave>${octave}</octave></pitch><duration>${dur}</duration>${extra}</note>`;
+
+describe('what a piano plays where the subset has no sign (ft_Y_04.AC31)', () => {
+  const base = compile(head() + 'C2 D2 E2 F2 | G8 |]');
+  const steps = { 0: 'C', 2: 'D', 4: 'E', 5: 'F', 7: 'G', 9: 'A', 11: 'B' } as const;
+  const v = (voice: number, tick: number, dur: number, midi: number) => ({ ...base.notes[0]!, voice, tick, dur, midi, spelling: { step: steps[(midi % 12) as keyof typeof steps], alter: 0, octave: Math.floor(midi / 12) - 1 }, bar: Math.floor(tick / 1920) });
+  const played = (c: Chart) => c.notes.map((n) => [n.tick, n.dur, n.midi, n.tieNext ?? false]);
+
+  it('ft_Y_04.AC31 one key struck by both voices at once is written once, in the voice that holds it longer', () => {
+    const chart = { ...base, notes: [v(1, 0, 480, 72), v(1, 480, 480, 76), v(1, 960, 960, 79), v(2, 0, 1920, 72), v(1, 1920, 1920, 72)] };
+    const out = write(chart);
+    expect(out.abc).toContain('z2 e2 g4 & c8 | c8 |]');
+    expect(out.warnings).toEqual(['bar 1, beat 1 (right hand): one key struck by both voices at once is written once, in the voice that holds it longer (and more such places)']);
+    expect(played(compile(out.abc))).toEqual([[0, 1920, 72, false], [480, 480, 76, false], [960, 960, 79, false], [1920, 1920, 72, false]]);
+  });
+
+  it('ft_Y_04.AC31 a held key struck again by the other voice is let go when it is struck, as tied notes when no one note is that long', () => {
+    const chart = { ...base, notes: [v(1, 0, 1920, 72), v(2, 0, 480, 60), v(2, 480, 480, 64), v(2, 960, 240, 67), v(2, 1200, 720, 72), v(1, 1920, 1920, 72)] };
+    const out = write(chart);
+    expect(out.warnings).toContain('bar 1, beat 1 (right hand): a held key struck again by the other voice is let go when it is struck (and more such places)');
+    expect(out.abc).toContain('c4- c z3 & C2 E2 G c3 |');
+    expect(compile(out.abc).notes.filter((n) => n.midi === 72).map((n) => [n.tick, n.dur])).toEqual([[0, 960], [960, 240], [1200, 720], [1920, 1920]]);
+  });
+
+  it('ft_Y_04.AC31 a length no one note has is written as tied notes; an eighth or quarter triplet as a triplet', () => {
+    roundTrip(head() + 'C4 z2 (3DEF | (3G2A2B2 z2 (3c z e |]');
+    const odd = write({ ...base, notes: [v(1, 0, 1200, 60), v(1, 1920, 1920, 60)] });
+    expect(odd.abc).toContain('C4- C z3 | C8 |]');
+  });
+
+  it('ft_Y_04.AC31 a short bar inside the piece is a whole bar with rests: in front when it is half a bar or less', () => {
+    const four = compile(head() + 'C8 | D8 | E8 | F8 |]');
+    const bars = [{ index: 0, startTick: 0, endTick: 1920 }, { index: 1, startTick: 1920, endTick: 2400 }, { index: 2, startTick: 2400, endTick: 3840 }, { index: 3, startTick: 3840, endTick: 5760 }];
+    const notes = [v(1, 0, 1920, 60), v(1, 1920, 480, 62), v(1, 2400, 1440, 64), v(1, 3840, 1920, 65)].map((n, i) => ({ ...n, bar: i }));
+    const out = write({ ...four, bars, notes });
+    expect(out.abc).toContain('C8 | z6 D2 | E6 z2 | F8 |]');
+    expect(out.warnings).toEqual(['bar 2 is shorter than the others: it is written as a whole bar with rests in front', 'bar 3 is shorter than the others: it is written as a whole bar with rests after it']);
+  });
+});
