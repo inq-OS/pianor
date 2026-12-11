@@ -13,6 +13,7 @@ import { PPQ } from '../chart/time.ts';
 import { spellingToMidi, type Spelling, type Step, STEPS } from '../chart/pitch.ts';
 import { chartSchema, type Chart, CHART_SCHEMA_VERSION } from '../chart/schema.ts';
 import { isDynamic } from '../chart/dynamics.ts';
+import { sortedMarks, type Articulation } from '../chart/articulations.ts';
 import { child, childAt, childrenOf, parseXml, textOf, XmlError, type XmlElement } from './xml.ts';
 import type { ZipEntry } from './zip.ts';
 
@@ -78,6 +79,8 @@ interface RawNote extends Pitch {
   end: number;
   tie: boolean;
   finger?: number;
+  /** Staccato, accent and fermata as printed on the note (core_09.AC79). */
+  marks?: Articulation[];
   /** The beam group it is in (by staff), and whether it carries a time modification (a tuplet as written). */
   beam?: number;
   timed?: boolean;
@@ -132,6 +135,34 @@ function readPitch(el: XmlElement | undefined, warn: Warnings): Pitch | undefine
   alter = Math.max(-2, Math.min(2, alter));
   const midi = spellingToMidi({ step, alter, octave });
   return midi >= 0 && midi <= 127 ? { step, alter, octave } : undefined;
+}
+
+/** The staccato, accent and fermata marks of a note (core_09.AC79): a staccatissimo reads as a staccato, a strong accent as an accent. */
+function articulationsOf(el: XmlElement): Articulation[] {
+  const marks = new Set<Articulation>();
+  for (const notations of childrenOf(el, 'notations')) {
+    if (child(notations, 'fermata')) marks.add('fermata');
+    for (const a of childrenOf(notations, 'articulations')) {
+      for (const mark of childrenOf(a)) {
+        if (mark.name === 'staccato' || mark.name === 'staccatissimo') marks.add('staccato');
+        else if (mark.name === 'accent' || mark.name === 'strong-accent') marks.add('accent');
+      }
+    }
+  }
+  return [...marks];
+}
+
+/** A chord's marks are every note's (core_09.AC79): MusicXML prints them on one note of the chord, mostly the first. */
+function chordMarks(r: ScoreReader): void {
+  const chords = new Map<string, RawNote[]>();
+  for (const n of r.notes) {
+    const key = `${n.measure}|${n.track}|${n.xmlVoice}|${n.start}`;
+    chords.set(key, [...(chords.get(key) ?? []), n]);
+  }
+  for (const notes of chords.values()) {
+    const marks = sortedMarks(new Set(notes.flatMap((n) => n.marks ?? [])));
+    if (marks.length > 0) for (const n of notes) n.marks = marks;
+  }
 }
 
 /** Everything read from the parts, before it is laid out as bars and tracks. */
@@ -337,6 +368,7 @@ class ScoreReader {
       return this.warn.add(child(el, 'unpitched') ? 'unpitched (percussion) notes left out' : 'notes with no readable pitch left out');
     }
     const finger = textOf(childAt(el, 'notations', 'technical', 'fingering')).match(/[1-5]/)?.[0];
+    const marks = articulationsOf(el);
     const tie = childrenOf(el, 'tie').some((t) => t.attrs.type === 'start');
     const beamMark = childrenOf(el, 'beam').find((b) => (b.attrs.number ?? '1') === '1');
     const beamText = textOf(beamMark);
@@ -344,7 +376,7 @@ class ScoreReader {
     const beam = beamText === '' ? undefined : this.openBeam.get(voiceKey);
     if (beamText === 'end') this.openBeam.delete(voiceKey);
     const timed = child(el, 'time-modification') !== undefined;
-    this.notes.push({ track, xmlVoice, measure: this.measure, start: from, end: to, ...pitch, tie, ...(finger ? { finger: Number(finger) } : {}), ...(beam !== undefined ? { beam } : {}), ...(timed ? { timed } : {}) });
+    this.notes.push({ track, xmlVoice, measure: this.measure, start: from, end: to, ...pitch, tie, ...(finger ? { finger: Number(finger) } : {}), ...(marks.length > 0 ? { marks } : {}), ...(beam !== undefined ? { beam } : {}), ...(timed ? { timed } : {}) });
     for (const notations of childrenOf(el, 'notations')) {
       for (const marks of childrenOf(notations, 'dynamics')) this.addDynamics(marks, track, from);
       for (const slur of childrenOf(notations, 'slur')) this.readSlur(slur, `${this.part}/${slur.attrs.number ?? '1'}`);
@@ -387,6 +419,81 @@ class ScoreReader {
     if (before.length > 1) this.warn.add('runs of several grace notes kept as their last one');
     this.graces.push({ ...before[before.length - 1]!, main: this.notes.length - 1 });
   }
+}
+
+/**
+ * Triplets a reader wrote as plain notes one after another in one voice (Audiveris with implicit triplets still writes
+ * the last bar of a run so: two figures of three, then a quarter, in 3/4 (Czerny Op. 599 No. 31 bars 8 and 16)): where a
+ * voice runs past its bar's end and opens, on a beat, with figures of three plain notes of half a beat each, back to back
+ * and beamed, the figures are read as triplets, one a beat, and what the voice holds after them moves up, when the voice
+ * then fits its bar (ft_Y_04.AC40).
+ */
+function chainedTriplets(r: ScoreReader, meterAt: (m: number) => Meter): void {
+  const voices = new Map<string, RawNote[]>();
+  for (const n of r.notes) {
+    const key = `${n.measure}|${n.track}|${n.xmlVoice}`;
+    voices.set(key, [...(voices.get(key) ?? []), n]);
+  }
+  let count = 0;
+  const touched = new Set<number>();
+  for (const notes of voices.values()) {
+    const m = notes[0]!.measure;
+    const meter = meterAt(m);
+    // in 6/8 or 12/8 three sixteenths are no triplet
+    if (meter.den === 8 && meter.num % 3 === 0) continue;
+    const beat = (4 * PPQ) / meter.den;
+    const full = (meter.num * 4 * PPQ) / meter.den;
+    const rests = r.rests.filter((x) => x.measure === m && x.track === notes[0]!.track && x.xmlVoice === notes[0]!.xmlVoice);
+    const end = Math.max(...notes.map((n) => n.end), ...rests.map((x) => x.end));
+    if (end <= full || beat % 2 !== 0) continue;
+    const half = beat / 2;
+    // the figures back to back from the voice's first onset, which is on a beat
+    const starts = [...new Set(notes.map((n) => n.start))].sort((a, b) => a - b);
+    const first = starts[0]!;
+    if (first % beat !== 0) continue;
+    const figures: number[] = [];
+    for (let at = first; ; at += 3 * half) {
+      const inFigure = notes.filter((n) => n.start >= at && n.start < at + 3 * half);
+      const beams = new Set(inFigure.map((n) => n.beam));
+      const ok = [0, 1, 2].every((k) => inFigure.some((n) => n.start === at + k * half)) && inFigure.every((n) => !n.timed && n.end - n.start === half && n.beam !== undefined) && beams.size === 1;
+      if (!ok) break;
+      figures.push(at);
+    }
+    if (figures.length < 2) continue;
+    const oldEnd = first + figures.length * 3 * half;
+    const newEnd = first + figures.length * beat;
+    // only when the voice then fills its bar exactly: a voice too long for another reason is left as read
+    if (end - (oldEnd - newEnd) !== full) continue;
+    const third = Math.round(beat / 3);
+    const moveTo = (at: number): number => {
+      if (at < first) return at;
+      if (at >= oldEnd) return at - (oldEnd - newEnd);
+      const k = Math.floor((at - first) / (3 * half));
+      return first + k * beat + Math.round((at - first - k * 3 * half) / half) * third;
+    };
+    // a dynamic of the staff at a moved place moves with it
+    for (const d of r.dynamics) if (d.track === notes[0]!.track && d.measure === m) d.at = moveTo(d.at);
+    for (const n of notes) {
+      if (n.start < oldEnd) {
+        const k = Math.floor((n.start - first) / (3 * half));
+        const i = (n.start - first - k * 3 * half) / half;
+        n.start = first + k * beat + i * third;
+        n.end = i === 2 ? first + (k + 1) * beat : n.start + third;
+      } else {
+        n.start -= oldEnd - newEnd;
+        n.end -= oldEnd - newEnd;
+      }
+    }
+    for (const x of rests) if (x.start >= oldEnd) {
+      x.start -= oldEnd - newEnd;
+      x.end -= oldEnd - newEnd;
+    }
+    count += figures.length;
+    touched.add(m);
+  }
+  if (count === 0) return;
+  r.warn.add(`figures of three plain notes back to back past the bar's end read as triplets (${count})`);
+  for (const m of touched) r.contentLength[m] = Math.max(0, ...[...r.notes, ...r.rests].filter((x) => x.measure === m).map((x) => x.end));
 }
 
 /**
@@ -584,7 +691,10 @@ export function musicXmlToChart(text: string, id: string): MusicXmlResult {
   parts.forEach((part, p) => r.readPart(part, p));
   if (r.notes.length === 0) return { ok: false, reason: 'the score has no notes to play' };
 
-  unmarkedTriplets(r, (m) => r.meters.filter((x) => x.measure <= m).pop()?.value ?? { num: 4, den: 4 });
+  chordMarks(r);
+  const meterOfMeasure = (m: number): Meter => r.meters.filter((x) => x.measure <= m).pop()?.value ?? { num: 4, den: 4 };
+  chainedTriplets(r, meterOfMeasure);
+  unmarkedTriplets(r, meterOfMeasure);
   const { bars, meterAt } = layBars(r);
   const at = (mk: { measure: number; at: number }) => bars[mk.measure]!.startTick + mk.at;
   const { tracks, ids } = makeTracks(r, parts.length === 1 && (r.staves.get(0) ?? 1) === 2 && r.trackOrder.every((t) => t === '0:1' || t === '0:2'));
@@ -612,6 +722,7 @@ export function musicXmlToChart(text: string, id: string): MusicXmlResult {
       bar: n.measure,
       ...(n.finger !== undefined ? { finger: n.finger } : {}),
       ...(n.tie ? { tieNext: true } : {}),
+      ...(n.marks ? { articulations: sortedMarks(n.marks) } : {}),
     };
   });
   // the chart's main note of a grace is the lowest note its voice starts at that tick
