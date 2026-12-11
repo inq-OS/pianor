@@ -49,6 +49,7 @@ All AX-3 provisional until tried.
 - **ft_1_55.AC12** A helper that went home with plays left is listed on the teacher's Helper page; one press sends it again with a new due day and its plays kept (end-to-end).
 - **ft_1_55.AC14** A press on a helper's step of the road opens the practice on its bars while it has plays left and its day has not passed; a done or gone-home one opens nothing (end-to-end).
 - **ft_1_55.AC15** The phone page's Lessons lists the player's helpers (bars, ticks, open, arriving later, or gone home); one gone home has Send again, which the room applies as on the laptop (unit tests, end-to-end).
+- **ft_1_55.AC16** The ask on a helper's note shows the bars to play on a small staff (the helper's hand only when one is named), under the found line, with the hand letter and the ticks to earn below; no bar numbers are written (end-to-end).
 - **ft_1_55.AC13** On the phone page's Lessons, a Helper button picks a piece, two taps mark 2 to 4 bars, the hand, plays and days are set, the note is shown before Send, and the room sends it as a helper for the player; a full house refuses it with the reason (end-to-end, unit tests).
 - **ft_1_55.AC7** The ask shows pictures and numbers only (no sentence) while it asks.
 - **ft_1_55.AC8** Helper on a row of the teacher's screen and of the phone page opens a filled-in card and Send writes the helper after a preview.
@@ -57,6 +58,6 @@ All AX-3 provisional until tried.
 
 ## Parts
 
-- TODO(R2): slices 3 (phone page) and 4. AX-3 provisional: the teacher's Helper page is opened from her toolbar, then a proposal or a piece, not from a button on each piece's row, so the piece page stays as it is. The picture ask, the card and the seal are controls and pictures: a sketch for the maintainer and an ergonomics review (d293) come before any is coded. TODO(R2): the ask shows the bars as numbers (`♪1-2 R ✓○○`), not yet as a small staff excerpt; a helper in the scenes of Keri, as a wanderer stands. The road's symbol for a helper (`roadShapes.ts`) is a placeholder figure; a press on its step opens the practice on its bars while plays are left (AC14).
+- TODO(R2): slices 3 (phone page) and 4. AX-3 provisional: the teacher's Helper page is opened from her toolbar, then a proposal or a piece, not from a button on each piece's row, so the piece page stays as it is. The picture ask, the card and the seal are controls and pictures: a sketch for the maintainer and an ergonomics review (d293) come before any is coded. The ask shows the bars on a small staff with the hand letter and ticks (AC16); TODO(painter, R3): the note's picture and the plate's look are plain. The road's symbol for a helper (`roadShapes.ts`) is a placeholder figure; a press on its step opens the practice on its bars while plays are left (AC14).
 - TODO(painter, R3): the helper's figure on the template (the teacher's scarf and folder) and the seal.
 - NEEDS-HUMAN: AC10, with a student.

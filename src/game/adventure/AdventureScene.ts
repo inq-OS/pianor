@@ -40,7 +40,8 @@ import type { Curriculum } from '../../core/curriculum/curriculum';
 import { castCharacter, castSettingOf, castTeachPiece, teachablePieces, tugRulesFor, withCastDefaults } from '../../core/island/cast';
 import { castToday, wandererPlay, type CastToday } from '../../core/island/castToday';
 import { DEFAULT_PRESENCE_RULES } from '../../core/island/presenceRules';
-import { helperMark } from '../../core/plans/helper';
+import { snippetChart } from '../../core/errands/snippet';
+import { helperTicks } from '../../core/plans/helper';
 import { giveKeepsake, keptToday, wandererVerdict } from '../../core/island/wanderer';
 import { pieceTitle } from '../../core/text/pieceTitle';
 import { visitable } from '../visit/islandVisit';
@@ -1073,15 +1074,28 @@ export class AdventureScene extends PixelScene {
     const box: Rect = { x, y, w: NOTE.width * scale, h: NOTE.height * scale };
     this.button({ ...rectCentre(box), label: t('helper.label'), picture: createBitmap(box.w, box.h), onClick: () => this.pressHelper() });
     if (!this.helperAsking) return;
-    // what the student finds, then the ask as symbols (d312)
-    const found = this.label(0, at.y + 24, t(today.helper.id.length % 2 === 0 ? 'helper.noteSill' : 'helper.noteStep'), C.white, { maxWidth: Math.floor(at.w / 2) }).setName('helperFound');
-    const text = this.label(0, at.y + 50, helperMark(today.helper), C.white).setName('helperAsk');
+    // what the student finds, the bars to play on a small staff, then the hand and the ticks to earn (d312, ft_1_55.AC16)
+    const helper = today.helper;
+    const plate = 96;
+    this.root.add(this.add.rectangle(at.x + at.w / 2, at.y + 4 + plate / 2, Math.min(at.w - 8, 300), plate, 0x000000, 0.82).setName('helperPlate'));
+    const found = this.label(0, at.y + 8, t(helper.id.length % 2 === 0 ? 'helper.noteSill' : 'helper.noteStep'), C.white, { maxWidth: Math.floor(at.w - 80) }).setName('helperFound');
     found.centerAt(at.x + at.w / 2);
-    text.centerAt(at.x + at.w / 2);
-    this.root.add(this.add.rectangle(at.x + at.w / 2, at.y + 44, Math.max(found.width, text.width) + 12, 56, 0x000000, 0.8).setName('helperPlate'));
+    const chart = contextOf(this).pieces.find(helper.piece)?.chart;
+    if (chart) {
+      const { scale } = this.px;
+      const width = Math.min(at.w - 24, 280);
+      const rect = { x: Math.round(this.root.x + (at.x + (at.w - width) / 2) * scale), y: Math.round(this.root.y + (at.y + 30) * scale), w: Math.round(width * scale), h: Math.round(44 * scale) };
+      const staff = this.bookStaff(snippetChart(chart, { from: helper.from, to: helper.to, ...(helper.hand === undefined ? {} : { hand: helper.hand }) }), rect);
+      this.own(staff.view);
+      staff.view.showPage(0, false);
+    }
+    const hand = helper.hand === undefined ? '' : helper.hand === 'left' ? 'L  ' : 'R  ';
+    const ticks = this.label(0, at.y + 80, `${hand}${helperTicks(helper.clean, helper.plays)}`, C.white).setName('helperAsk');
+    ticks.centerAt(at.x + at.w / 2);
     this.root.bringToTop(found);
-    this.root.bringToTop(text);
-    this.wandererBoard(at, () => this.playForHelper(), () => this.closeHelper());
+    this.root.bringToTop(ticks);
+    // the choice lies under the plate
+    this.wandererBoard({ ...at, y: at.y + plate + 8, h: Math.max(60, at.h - plate - 8) }, () => this.playForHelper(), () => this.closeHelper());
   }
 
   /** A press on the helper: its ask opens (ft_1_55.AC6); a press while it is open does nothing. */
