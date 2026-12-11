@@ -1,0 +1,43 @@
+{
+  "id": "turk-handstuecke-2-07",
+  "title": "Türk, Handstücke II No. 7",
+  "level": 7,
+  "status": "draft",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Bars 1-4",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "Bars 5-8",
+      "bars": [
+        5,
+        8
+      ]
+    }
+  ],
+  "styles": [
+    "exercise"
+  ],
+  "tags": [
+    "turk-handstuecke-2"
+  ],
+  "source": "Daniel Gottlob Türk, Sechzig Handstücke für angehende Klavierspieler, second part, No. 7; the second edition of the first print (IMSLP #299260); typed from the scan and checked against it bar by bar. Two-dot signs over some notes (Pralltriller exercise) not typed; LH changes from bass to treble clef after the pick-up, typed at sounding pitch; some printed fingers not typed",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual",
+    "params": {
+      "book": "turk-handstuecke-2",
+      "number": 7,
+      "part": 1,
+      "tempoWord": "Allegro non troppo"
+    }
+  }
+}

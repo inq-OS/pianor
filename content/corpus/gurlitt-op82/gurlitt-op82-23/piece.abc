@@ -1,0 +1,12 @@
+X:1
+T:Gurlitt, Op. 82 No. 23
+M:4/4
+L:1/4
+Q:1/4=80
+K:C
+V:RH clef=treble
+V:LH clef=treble
+V:RH
+!3!e !2!d !1!c !2!d | !3!e d c d | e c !4!f !3!e | !2!d !3!d !2!c2 | !3!d c B c | !3!d c B c | !3!d !1!B !2!c !4!e | [!1!B !3!d] [Bd] !2!c2 |]
+V:LH
+!1!G !2!F !3!E !2!F & !5!C4 | !1!G F E F & C4 | !1!G E !1!A !2!G & C4 | !3!F !2!F !3!E2 & C4 | G4 & !2!F !3!E !4!D !3!E | G4 & F E D E | G4 & F D !3!E !5!C | [!2!F !1!G] [FG] [!5!C !3!E !1!G]2 |]

@@ -1,0 +1,16 @@
+X:1
+T:Beyer, Op. 101 No. 52
+M:6/8
+L:1/8
+Q:3/8=67
+K:C
+V:RH clef=treble
+V:LH clef=treble
+V:RH
+!3!e2 d c3 | e2 d c3 | d3 g2 f | e3 c3 | e2 d c3 |
+e2 d c3 | d3 g f d | c2 e c3 | !2!d3 g2 f | e3 c3 | d3 g f d |
+e3 c3 | e2 d c3 | e2 d c3 | d3 g f d | c2 e c2 z |]
+V:LH
+!5!C !3!E !1!G C E G | C E G C E G | !5!B, !3!D !1!G B, D G | !5!C E G C E G | C E G C E G |
+C E G C E G | B, D G B, D G | C E G C E G | B, D G B, D G | C E G C E G | B, D G B, D G |
+C E G C E G | C E G C E G | C E G C E G | B, D G B, D G | C E G C2 z |]

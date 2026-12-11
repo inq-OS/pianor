@@ -1,0 +1,12 @@
+X:1
+T:Türk, Handstücke II No. 9
+M:6/8
+L:1/8
+Q:3/8=80
+K:D
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+!5!e | A2 A {/c}B A B | c d e e2 E | A A A {/B}A G A | B3 z z !2!B | e2 d B2 B | e ^d =d B2 !4!d | c B A !trill!B3 | A3 z z |]
+V:LH
+z | z2 z !3!G,3 | A,3 z2 z | z2 z F,3 | !5!E, !3!G, !2!B, E2 z | z2 z !2!G,3 | z2 z G,3 | !1!A,3 !2!E,3 | A,, C, E, A,2 |]

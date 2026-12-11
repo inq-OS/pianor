@@ -1,0 +1,43 @@
+{
+  "id": "turk-handstuecke-2-14",
+  "title": "Türk, Handstücke II No. 14",
+  "level": 7,
+  "status": "draft",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Bars 1-4",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "Bars 5-8",
+      "bars": [
+        5,
+        8
+      ]
+    }
+  ],
+  "styles": [
+    "exercise"
+  ],
+  "tags": [
+    "turk-handstuecke-2"
+  ],
+  "source": "Daniel Gottlob Türk, Sechzig Handstücke für angehende Klavierspieler, second part, No. 14; the second edition of the first print (IMSLP #299260); typed from the scan and checked against it bar by bar. Pick-up of one eighth. Unsure: LH 16th figures (bars 1 to 7) read from small print; RH bar 5 second eighth E5 versus F5; RH bar 2 first note A4 versus B4. Ornament signs and footnote stars not typed",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual",
+    "params": {
+      "book": "turk-handstuecke-2",
+      "number": 14,
+      "part": 1,
+      "tempoWord": "Poco Adagio"
+    }
+  }
+}

@@ -1,0 +1,14 @@
+X:1
+T:Beyer, Op. 101 No. 36
+M:4/4
+L:1/4
+Q:1/4=80
+K:C
+V:RH clef=treble
+V:LH clef=treble
+V:RH
+!1!c !3!e d c | d f e d | e g e c | d4 | c e d c | d f e d | e c d g | c3 c |
+d4 | e c g e | d4 | !3!e !5!g !4!f !2!d | !1!c e d c | d f e d | e c g e | d4 | c e d c | d f e d | e c d g | c4 |]
+V:LH
+!2!C4 | B,4 | C4 | B, D B, G, | C4 | B,4 | C2 B, G, | C G, C2 |
+B, D B, G, | C4 | B, D B, G, | !2!C2 !1!D !3!B, | !2!C4 | B,4 | C4 | B, D B, G, | C4 | B,4 | C2 B, G, | C G, C2 |]

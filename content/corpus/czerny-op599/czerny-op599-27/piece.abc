@@ -1,0 +1,18 @@
+X:1
+T:Czerny, Op. 599 No. 27
+M:4/4
+L:1/8
+Q:1/4=80
+K:C
+V:RH clef=treble
+V:LH clef=treble
+V:RH
+!4!c/ !1!G/ A/ B/ c/ G/ A/ B/ c/ G/ A/ !3!B/ !1!c/ d/ e/ f/ | !5!g/ c/ d/ !3!e/ !1!f/ g/ a/ !4!b/ !5!c' [!1!e!3!g] [eg] [eg] |
+!2!f [!1!f!5!d'] [fd'] [fd'] !2!e [!1!e!5!c'] [ec'] [ec'] | !2!d [!1!d!3!g!5!b] [dgb] [dgb] [egc']4 |
+!1!G/ A/ B/ c/ !5!d/ c/ B/ A/ !1!G/ A/ B/ c/ d2 | !1!c/ d/ e/ f/ !5!g/ f/ e/ d/ c/ d/ e/ f/ g2 |
+!4!f/ e/ d/ e/ f2 !3!e/ d/ c/ d/ e2 | !1!d !5!b/ a/ g/ f/ !1!e/ !3!d/ !2!c4 |]
+V:LH
+[!4!C!2!E]2 [CE]2 [CE]2 [CE]2 | [CE]2 [CE]2 [CE]2 [CE]2 |
+[!5!B,!1!G]2 [B,G]2 [CG]2 [CG]2 | [!5!G,!2!D!1!F]2 [G,DF]2 [!3!C!1!E]2 [CE]2 |
+[G,B,DF]2 [G,B,DF]2 [G,B,DF]2 [G,B,DF]2 | [!5!G,!2!D!1!F]2 [G,DF]2 [G,DF]2 [G,DF]2 |
+[!5!G,!3!B,!1!D]2 [G,B,D]2 [G,CE]2 [G,CE]2 | [B,DG]2 [B,DG]2 [!2!C!1!E]2 [CE]2 |]

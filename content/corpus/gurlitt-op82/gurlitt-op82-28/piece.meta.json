@@ -1,0 +1,42 @@
+{
+  "id": "gurlitt-op82-28",
+  "title": "Gurlitt, Op. 82 No. 28",
+  "level": 7,
+  "status": "draft",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Bars 1-4",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "Bars 5-8",
+      "bars": [
+        5,
+        8
+      ]
+    }
+  ],
+  "styles": [
+    "exercise"
+  ],
+  "tags": [
+    "gurlitt-op82"
+  ],
+  "source": "Cornelius Gurlitt, The First Steps of the Young Pianist Op. 82, No. 28; Kalmus (IMSLP #520318); typed from the scan and checked against it bar by bar",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual",
+    "params": {
+      "book": "gurlitt-op82",
+      "number": 28,
+      "part": 1
+    }
+  }
+}

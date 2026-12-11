@@ -1,0 +1,43 @@
+{
+  "id": "turk-handstuecke-1-15",
+  "title": "Türk, Handstücke I No. 15",
+  "level": 7,
+  "status": "draft",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Bars 1-4",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "Bars 5-8",
+      "bars": [
+        5,
+        8
+      ]
+    }
+  ],
+  "styles": [
+    "exercise"
+  ],
+  "tags": [
+    "turk-handstuecke-1"
+  ],
+  "source": "Daniel Gottlob Türk, Sechzig Handstücke für angehende Klavierspieler, first part, No. 15; the second edition of the first print (IMSLP #299257); typed from the scan and checked against it bar by bar. LH clef changes to treble in bars 3-6 (bass clef kept, notes typed at sounding pitch); three flats read as printed",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual",
+    "params": {
+      "book": "turk-handstuecke-1",
+      "number": 15,
+      "part": 1,
+      "tempoWord": "Andantino"
+    }
+  }
+}

@@ -1,0 +1,14 @@
+X:1
+T:Gurlitt, Op. 82 No. 27
+M:4/4
+L:1/4
+Q:1/4=80
+K:C
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+Z | Z | !1!c d e f | !5!g !3!e !2!d !1!c | !2!d z z2 | Z | !1!G A B c | !5!d !3!B !2!A !1!G |
+!4!c z z2 | Z | C D E F | G !3!E D C | D z z2 | Z | G, A, B, C | D B, A, G, | !4!C4 |]
+V:LH
+!5!C, D, E, F, | G, F, E, D, | C, z z2 | Z | !5!G, A, B, C | D C B, A, | G, z z2 | Z |
+!5!C,, D,, E,, F,, | G,, F,, E,, D,, | C,, z z2 | Z | !5!G,, A,, B,, C, | D, C, B,, A,, | G,, z z2 | Z | !5!C,,4 |]

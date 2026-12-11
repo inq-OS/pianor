@@ -1,0 +1,43 @@
+{
+  "id": "turk-handstuecke-2-15",
+  "title": "Türk, Handstücke II No. 15",
+  "level": 7,
+  "status": "draft",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Bars 1-4",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "Bars 5-8",
+      "bars": [
+        5,
+        8
+      ]
+    }
+  ],
+  "styles": [
+    "exercise"
+  ],
+  "tags": [
+    "turk-handstuecke-2"
+  ],
+  "source": "Daniel Gottlob Türk, Sechzig Handstücke für angehende Klavierspieler, second part, No. 15; the second edition of the first print (IMSLP #299260); typed from the scan and checked against it bar by bar. Mordent signs typed as lower mordents on RH bars 1 and 2; the sign over LH bar 8 D3 not typed. Unsure: LH bar 8 second note D2 versus E2; RH bar 7 first pair E5 G5. Footnote stars and daggers not typed",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual",
+    "params": {
+      "book": "turk-handstuecke-2",
+      "number": 15,
+      "part": 1,
+      "tempoWord": "Allegro con spirito"
+    }
+  }
+}

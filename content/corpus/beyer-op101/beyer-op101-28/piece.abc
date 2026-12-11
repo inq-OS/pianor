@@ -1,0 +1,14 @@
+X:1
+T:Beyer, Op. 101 No. 28
+M:4/4
+L:1/4
+Q:1/4=80
+K:C
+V:RH clef=treble
+V:LH clef=treble
+V:RH
+!3!e !5!g !2!d g | c g d g | e g d g | c g e c | d g c g | !4!f !5!g e g | d g c e | d4 |
+e g d g | c g d g | e g d g | c4 | d g c g | f g e g | e g d e | c e c2 |]
+V:LH
+!1!G2 !2!F2 | !3!E2 F2 | G2 F2 | E4 | F2 E2 | D2 C2 | !2!F2 E C | !1!G !4!D E F |
+G2 F2 | E2 F2 | G2 F2 | E G E C | !2!F2 E2 | D2 C2 | !1!G2 F G | E G C2 |]

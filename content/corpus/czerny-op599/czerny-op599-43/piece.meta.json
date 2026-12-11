@@ -1,0 +1,58 @@
+{
+  "id": "czerny-op599-43",
+  "title": "Czerny, Op. 599 No. 43",
+  "level": 7,
+  "status": "draft",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Bars 1-4",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "Bars 5-8",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "Bars 9-12",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "Bars 13-16",
+      "bars": [
+        13,
+        16
+      ]
+    }
+  ],
+  "styles": [
+    "exercise"
+  ],
+  "tags": [
+    "czerny-op599"
+  ],
+  "source": "Carl Czerny, Op. 599, No. 43; G. Schirmer, ed. Giuseppe Buonamici (IMSLP #105466); typed from the scan and checked against it bar by bar. Bar 8 joins the short bar before the repeat with the pick-up after it; bar 12 LH is printed in the treble clef (typed at sounding pitch); chord fingers mostly left out",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual",
+    "params": {
+      "book": "czerny-op599",
+      "number": 43,
+      "part": 1,
+      "tempoWord": "Allegro moderato",
+      "repeats": "0-8,8-16"
+    }
+  }
+}

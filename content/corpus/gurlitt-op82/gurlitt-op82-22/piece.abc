@@ -1,0 +1,16 @@
+X:1
+T:Gurlitt, Op. 82 No. 22
+M:4/4
+L:1/4
+Q:1/4=80
+K:C
+V:RH clef=treble
+V:LH clef=treble
+V:RH
+!3!e2 !5!g2 | !1!c4 | !3!e2 e/d/c/d/ | e2 c2 | !3!e2 g2 | c4 | e2 e/d/c/d/ | c2 z2 |
+!2!d2 d2 | !3!e3 !1!c | !4!f2 e2 | d4 | !3!e2 e2 | !4!f3 d | !5!g f f e | d4 |
+!3!e2 g2 | !1!c4 | e2 e/d/c/d/ | e2 c2 | e2 g2 | c4 | e2 e/d/c/d/ | c2 z2 |]
+V:LH
+!5!C [!3!E !1!G] [EG] [EG] | C [EG] [EG] [EG] | C [!2!F !1!G] [FG] [FG] | C [!3!E !1!G] [EG] [EG] | C [EG] [EG] [EG] | C [EG] [EG] [EG] | C [FG] [FG] [FG] | C [EG] [EG] [EG] |
+B, G B, G | !5!C G !3!E G | !4!D G !5!C G | B, G G G | !5!C G C G | !4!D G !2!F G | !3!E D D C | !1!G4 |
+C [EG] [EG] [EG] | C [EG] [EG] [EG] | C [FG] [FG] [FG] | C [EG] [EG] [EG] | C [EG] [EG] [EG] | C [EG] [EG] [EG] | C [FG] [FG] [FG] | [!5!C !3!E !1!G]2 z2 |]

@@ -1,0 +1,12 @@
+X:1
+T:Gurlitt, Op. 82 No. 25 (part 4)
+M:4/4
+L:1/4
+Q:1/4=80
+K:C
+V:RH clef=treble
+V:LH clef=treble
+V:RH
+g4- & !3!e2 !2!d2 | g4- & !1!c2 !2!d2 | g4- & e2 d2 | g4 & c4 | g4- & d2 e2 | g4- & c2 e2 | g4- & d2 e2 | g4 & c4 |]
+V:LH
+!1!G2 !2!F2 & !5!C4- | !3!E2 !2!F2 & C4- | G2 F2 & C4- | [EG]4 & C4 | F2 G2 & C4- | E2 G2 & C4- | F2 G2 & C4- | [EG]4 & C4 |]

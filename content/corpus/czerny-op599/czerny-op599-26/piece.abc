@@ -1,0 +1,18 @@
+X:1
+T:Czerny, Op. 599 No. 26
+M:3/8
+L:1/8
+Q:3/8=54
+K:C
+V:RH clef=treble
+V:LH clef=treble
+V:RH
+!1!c/ !2!d/ !3!e/ !4!f/ !5!g | !2!e/ !1!f/ !2!g/ !3!a/ !4!b/ !5!c'/ | [!2!f!4!a] [!1!f!3!a] [!2!f!4!a] | [!1!e!3!g]3 |
+c/ d/ e/ f/ g | !2!e/ !1!f/ g/ a/ b/ c'/ | !2!g/ !3!a/ !2!g/ !1!f/ !3!e/ !2!d/ | c3 |
+!1!d/ !3!g/ !5!b/ !2!g/ !4!b | !1!e/ !2!g/ !5!c'/ !2!g/ c' | [!1!d!2!g!4!b] [dgb] [dgb] | [!1!e!2!g!5!c']3 |
+d/ !3!g/ !5!b/ !2!g/ !4!b | e/ !2!g/ !5!c'/ g/ c' | !4!b/ a/ g/ !1!f/ !3!e/ !2!d/ | c3 |]
+V:LH
+!5!C [!3!E!1!G] [EG] | C [EG] [EG] | C [FA] [FA] | C [EG] [EG] |
+C [EG] [EG] | C [EG] [EG] | !5!G, [!3!B,!1!F] [B,F] | !4!C [EG] [EG] |
+!5!G, [!2!D!1!F] [DF] | G, [CE] [CE] | G, [DF] [DF] | G, [CE] [CE] |
+G, [DF] [DF] | G, [CE] [CE] | G, [B,F] [B,F] | !4!C [EG] [EG] |]

@@ -4,7 +4,7 @@
  * index) or `--mikrokosmos <folder>` (the private graded collection's own folder, `mikrokosmos.ts`). Shared by
  * `train-cli.ts`, `fit-grades-cli.ts` and `bench-cli.ts`; paths in the set are relative to the folder of that file.
  */
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { cipiManifest } from './cipi';
 import { mikrokosmosManifest } from './mikrokosmos';
@@ -15,12 +15,16 @@ export type SetArgs = { ok: true; manifest: Manifest; baseDir: string; skipped: 
 
 export function setFromArgs(args: readonly string[]): SetArgs {
   if (args[0] === '--books') {
-    // the old teaching books in a pieces folder (content/pieces): the pieces whose meta names a book, by their number
+    // the old teaching books in a folder (content/corpus, content/pieces): the pieces whose meta names a book, by their number
     const dir = args[1] ?? '';
     if (!dir || !existsSync(dir)) return { ok: false, error: dir ? `no such folder: ${dir}` : 'no set named' };
-    const metas = readdirSync(dir)
-      .filter((f) => existsSync(join(dir, f, 'piece.meta.json')))
-      .map((f) => JSON.parse(readFileSync(join(dir, f, 'piece.meta.json'), 'utf-8')) as { id: string; generator: { params?: Record<string, unknown> } });
+    // a piece's folder holds its meta; a book's folder (the corpus, content/corpus/<book>) holds piece folders
+    const pieceIn = (path: string) => existsSync(join(dir, path, 'piece.meta.json'));
+    const paths = readdirSync(dir).flatMap((f) => {
+      if (pieceIn(f)) return [f];
+      return statSync(join(dir, f)).isDirectory() ? readdirSync(join(dir, f)).map((g) => `${f}/${g}`).filter(pieceIn) : [];
+    });
+    const metas = paths.map((path) => ({ ...(JSON.parse(readFileSync(join(dir, path, 'piece.meta.json'), 'utf-8')) as { id: string; generator: { params?: Record<string, unknown> } }), path }));
     return { ok: true, manifest: booksManifest(metas), baseDir: dir, skipped: [] };
   }
   if (args[0] === '--mikrokosmos') {

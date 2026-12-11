@@ -1,0 +1,71 @@
+{
+  "id": "czerny-op599-29",
+  "title": "Czerny, Op. 599 No. 29",
+  "level": 7,
+  "status": "draft",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Bars 1-4",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "Bars 5-8",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "Bars 9-12",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "Bars 13-16",
+      "bars": [
+        13,
+        16
+      ]
+    },
+    {
+      "name": "Bars 17-20",
+      "bars": [
+        17,
+        20
+      ]
+    },
+    {
+      "name": "Bars 21-24",
+      "bars": [
+        21,
+        24
+      ]
+    }
+  ],
+  "styles": [
+    "exercise"
+  ],
+  "tags": [
+    "czerny-op599"
+  ],
+  "source": "Carl Czerny, Op. 599, No. 29; G. Schirmer, ed. Giuseppe Buonamici (IMSLP #105466); typed from the scan and checked against it bar by bar. Bars 9-17 of the right hand are printed under an 8va sign; they are typed at the written pitch because the sounding pitch would leave the keyboard's range",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual",
+    "params": {
+      "book": "czerny-op599",
+      "number": 29,
+      "part": 1,
+      "repeats": "1-8,9-24"
+    }
+  }
+}

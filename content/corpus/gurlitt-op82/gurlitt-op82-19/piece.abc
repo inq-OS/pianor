@@ -1,0 +1,14 @@
+X:1
+T:Gurlitt, Op. 82 No. 19
+M:3/4
+L:1/4
+Q:1/4=80
+K:C
+V:RH clef=treble
+V:LH clef=treble
+V:RH
+z [!1!c !3!e] [ce] | z [ce] [ce] | z [!3!e !5!g] [eg] | z [!2!d !4!f] [!1!c !3!e] | z [!1!B !2!d] [Bd] | z [!2!d !4!f] [df] | z [!1!c !3!e] [!2!d !4!f] | [!3!e !5!g]3 |
+z [!1!c !3!e] [ce] | z [ce] [ce] | z [!3!e !5!g] [eg] | z [!2!d !4!f] [!1!c !3!e] | z [!1!B !2!d] [Bd] | z [!1!c !3!e] [!2!d !4!f] | [df]3 | [!1!c !3!e] z z |]
+V:LH
+!5!C3 | C3 | C3 | C3 | !1!G3 | G3 | !5!C3 | C3 |
+C3 | C3 | C3 | C3 | !1!G3 | G3 | [!5!C !1!G]3- | [CG] z z |]

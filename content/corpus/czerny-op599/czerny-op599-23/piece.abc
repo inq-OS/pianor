@@ -1,0 +1,18 @@
+X:1
+T:Czerny, Op. 599 No. 23
+M:6/8
+L:1/8
+Q:3/8=54
+K:C
+V:RH clef=treble
+V:LH clef=treble
+V:RH
+!1!c2 !2!e !3!g2 !5!c' | !4!c'2 !2!a !1!f2 !4!a | !3!g2 !2!e !1!c2 !3!e | !2!d2 !1!d !2!d3 |
+!1!c2 e g2 c' | !4!c'2 !2!a !1!f2 !4!a | !3!g2 !1!e !5!g !4!f !2!e | !1!c2 !2!c !1!c3 |
+!2!d !3!e !4!f !3!f e !1!d | !2!e !3!f !4!g !3!g3 | !2!d !3!e !4!f !3!f e d | !2!e f !4!g !3!g3 |
+c2 e g2 !5!c' | !4!c' b a !1!g !3!f !2!e | !5!g2 !3!e !4!f2 !2!d | !1!c2 !2!c !1!c3 |]
+V:LH
+!5!C !3!E !1!G C E G | C F A C F A | C E G C E G | !5!B, !2!F !1!G B, F G |
+!5!C E G C E G | C F A C F A | C E G !5!B, !2!F !1!G | !4!C E G C E G |
+!5!B, D G B, D G | !4!C E G C E G | B, D G B, D G | C E G C E G |
+!4!C E G C E G | C E G C E G | !5!G, !2!C !1!E G, !3!B, !1!F | !4!C E G C3 |]

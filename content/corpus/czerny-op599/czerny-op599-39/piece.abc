@@ -1,0 +1,18 @@
+X:1
+T:Czerny, Op. 599 No. 39
+M:4/4
+L:1/8
+Q:1/4=80
+K:G
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+!2!g2 !1!g2 !3!f2 !2!f2 | !1!g2 !2!g2 !3!a2 !2!a2 | !3!b !5!d' c' b a !1!g !2!f !3!g | !4!a b a f !1!d4 |
+!2!g2 !1!g2 !3!f2 !2!f2 | !1!g2 !2!g2 !3!a2 !2!a2 | !3!b d' b !1!g !2!f !5!c' a f | !1!g2 !2!g2 !1!g4 |
+!2!g2 !1!g2 !3!g f g !4!a | !2!f2 !3!a2 d'4 | !4!^c'2 !3!c'2 !2!c' a b c' | d'8 |
+!2!=c'2 !1!c'2 !2!c' !4!e' d' c' | !1!b !4!d' c' b !1!a !4!c' !3!b !2!a | !1!g !4!b !3!a !1!g !2!f !4!a g f | !1!g2 !2!g2 !1!g4 |]
+V:LH
+!4!G, D B, D !3!A, D C D | !4!G, D B, D !5!F, D A, D | !4!G, D B, D G, D B, D | !5!D, A, F, A, D, A, F, A, |
+!4!G, D B, D !3!A, D C D | !4!G, D B, D !5!F, D A, D | !4!G, D B, D D, C A, C | !3!G, !1!D !2!B, D !4!G,4 |
+!4!^C, A, E, A, C, A, E, A, | !4!D, A, F, A, D, A, F, A, | !3!E, A, G, A, E, A, G, A, | !4!D, A, F, A, !5!D, A, F, A, |
+!4!F, D A, D F, D A, D | !4!G, D B, D !5!C, A, E, A, | !4!D, B, G, B, !5!D, C A, C | !3!G, !1!D !2!B, D !4!G,4 |]
