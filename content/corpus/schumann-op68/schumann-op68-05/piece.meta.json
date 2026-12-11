@@ -1,0 +1,73 @@
+{
+  "id": "schumann-op68-05",
+  "title": "Schumann, Op. 68 No. 5",
+  "level": 7,
+  "status": "draft",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Bars 1-4",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "Bars 5-8",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "Bars 9-12",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "Bars 13-16",
+      "bars": [
+        13,
+        16
+      ]
+    },
+    {
+      "name": "Bars 17-20",
+      "bars": [
+        17,
+        20
+      ]
+    },
+    {
+      "name": "Bars 21-25",
+      "bars": [
+        21,
+        25
+      ]
+    }
+  ],
+  "styles": [
+    "classical"
+  ],
+  "tags": [
+    "schumann-op68",
+    "open-file"
+  ],
+  "source": "Robert Schumann, Album für die Jugend Op. 68, No. 5; an open score file from the PDMX dataset (QmbfyiJud1qMHTrUYSMq6dwgouNxVWTjkg9ViBSLLYQGTz.mxl), read by the game's reader and not checked against a print",
+  "license": "CC0-1.0",
+  "generator": {
+    "kind": "import",
+    "params": {
+      "book": "schumann-op68",
+      "number": 5,
+      "part": 1,
+      "format": "musicxml",
+      "file": "QmbfyiJud1qMHTrUYSMq6dwgouNxVWTjkg9ViBSLLYQGTz.mxl"
+    }
+  }
+}

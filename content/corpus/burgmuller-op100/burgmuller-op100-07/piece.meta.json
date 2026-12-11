@@ -1,0 +1,59 @@
+{
+  "id": "burgmuller-op100-07",
+  "title": "Burgmüller, Op. 100 No. 7",
+  "level": 7,
+  "status": "draft",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Bars 1-4",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "Bars 5-8",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "Bars 9-12",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "Bars 13-16",
+      "bars": [
+        13,
+        16
+      ]
+    }
+  ],
+  "styles": [
+    "classical"
+  ],
+  "tags": [
+    "burgmuller-op100",
+    "open-file"
+  ],
+  "source": "Friedrich Burgmüller, 25 Études faciles et progressives Op. 100, No. 7; an open score file from the PDMX dataset (QmY9NPgydX3kdd9cJbZwrsH2HXTUMY9FaP56fzfnVHhSJ6.mxl), read by the game's reader and not checked against a print",
+  "license": "CC0-1.0",
+  "generator": {
+    "kind": "import",
+    "params": {
+      "book": "burgmuller-op100",
+      "number": 7,
+      "part": 1,
+      "format": "musicxml",
+      "file": "QmY9NPgydX3kdd9cJbZwrsH2HXTUMY9FaP56fzfnVHhSJ6.mxl"
+    }
+  }
+}

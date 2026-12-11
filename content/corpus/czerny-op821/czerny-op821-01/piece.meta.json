@@ -1,0 +1,45 @@
+{
+  "id": "czerny-op821-01",
+  "title": "Czerny, Op. 821 No. 1",
+  "level": 7,
+  "status": "draft",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Bars 1-4",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "Bars 5-8",
+      "bars": [
+        5,
+        8
+      ]
+    }
+  ],
+  "styles": [
+    "exercise"
+  ],
+  "tags": [
+    "czerny-op821",
+    "open-file"
+  ],
+  "source": "Carl Czerny, 160 kurze Übungen Op. 821, No. 1; an open score file from the PDMX dataset (QmQWr1UengcgoHx2v2AWwUytQY3KhwxvBRp3TZtvYNhqfy.mxl), read by the game's reader and not checked against a print",
+  "license": "CC0-1.0",
+  "generator": {
+    "kind": "import",
+    "params": {
+      "book": "czerny-op821",
+      "number": 1,
+      "part": 1,
+      "format": "musicxml",
+      "file": "QmQWr1UengcgoHx2v2AWwUytQY3KhwxvBRp3TZtvYNhqfy.mxl"
+    }
+  }
+}

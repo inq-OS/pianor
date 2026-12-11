@@ -1,0 +1,81 @@
+{
+  "id": "schumann-op68-08",
+  "title": "Schumann, Op. 68 No. 8",
+  "level": 7,
+  "status": "draft",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Bars 1-4",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "Bars 5-8",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "Bars 9-12",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "Bars 13-16",
+      "bars": [
+        13,
+        16
+      ]
+    },
+    {
+      "name": "Bars 17-20",
+      "bars": [
+        17,
+        20
+      ]
+    },
+    {
+      "name": "Bars 21-24",
+      "bars": [
+        21,
+        24
+      ]
+    },
+    {
+      "name": "Bars 25-26",
+      "bars": [
+        25,
+        26
+      ]
+    }
+  ],
+  "styles": [
+    "classical"
+  ],
+  "tags": [
+    "schumann-op68",
+    "open-file"
+  ],
+  "source": "Robert Schumann, Album für die Jugend Op. 68, No. 8; an open score file from the PDMX dataset (QmPBCJp9UEHZaWFiwK18jP5DRQFjki5VrPiQfAqaeh6qbe.mxl), read by the game's reader and not checked against a print",
+  "license": "CC0-1.0",
+  "generator": {
+    "kind": "import",
+    "params": {
+      "book": "schumann-op68",
+      "number": 8,
+      "part": 1,
+      "format": "musicxml",
+      "file": "QmPBCJp9UEHZaWFiwK18jP5DRQFjki5VrPiQfAqaeh6qbe.mxl",
+      "repeats": "1-8"
+    }
+  }
+}

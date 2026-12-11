@@ -36,6 +36,15 @@ describe('the labelled set a command line names (core_08.AC12)', () => {
     expect(set.manifest.items.find((i) => i.id === 'gurlitt-op82-07')).toMatchObject({ book: 'gurlitt-op82', label: 7, files: ['gurlitt-op82/gurlitt-op82-07'] });
   });
 
+  it('core_08.AC24 names an open score file kept in the corpus by that file', () => {
+    const dir = join(tmp, 'open');
+    mkdirSync(join(dir, 'book', 'book-03'), { recursive: true });
+    writeFileSync(join(dir, 'book', 'book-03', 'piece.meta.json'), JSON.stringify({ id: 'book-03', generator: { kind: 'import', params: { book: 'book', number: 3 } } }));
+    writeFileSync(join(dir, 'book', 'book-03', 'score.chart.json'), '{}');
+    const set = setFromArgs(['--books', dir]);
+    expect(set.ok && set.manifest.items.map((i) => i.files[0])).toEqual(['book/book-03/score.chart.json']);
+  });
+
   it('core_08.AC21 reads a folder that holds pieces and books side by side', () => {
     const dir = join(tmp, 'mixed');
     const meta = (id: string, book: string, number: number) => JSON.stringify({ id, generator: { kind: 'manual', params: { book, number } } });
