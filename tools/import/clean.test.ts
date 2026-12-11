@@ -291,7 +291,7 @@ describe('a scan that is already level (ft_Y_04.AC36)', () => {
         const mid = (x - x0) / (560 - x0);
         return { x, y: y0 + Math.tan((degrees * Math.PI) / 180) * x + bow * 4 * mid * (1 - mid) };
       });
-      return { staff: { lines: [y, y + 10, y + 20, y + 30, y + 40], interline: 10, x: x0, slope: 0 } as unknown as TracedStaff['staff'], top: line(y), bottom: line(y + 40), left: x0, right: 560 };
+      return { staff: { lines: [y, y + 10, y + 20, y + 30, y + 40], interline: 10, x: x0, slope: 0 }, top: line(y), bottom: line(y + 40), left: x0, right: 560 };
     };
     expect(alreadyLevel([staff(60, 200), staff(160, 40), staff(260, 40)], 10)).toBe(true); // a new number's indented first system
     expect(alreadyLevel([staff(60, 40, 0.5), staff(160, 40, 0.5)], 10)).toBe(true); // a flat scan turned half a degree
@@ -305,7 +305,7 @@ describe('a scan that is already level (ft_Y_04.AC36)', () => {
     expect(alreadyLevel([...flat.slice(0, 7), wander(760), wander(860), wander(960)], 10)).toBe(false);
     expect(alreadyLevel(Array.from({ length: 10 }, (_, i) => staff(60 + 100 * i, 40, 0, 8)), 10)).toBe(false);
     // keystone: straight, level lines, but the staves have different sizes
-    const wide = (y: number): TracedStaff => ({ ...staff(y, 40), staff: { ...staff(y, 40).staff, interline: 12 } as TracedStaff['staff'] });
+    const wide = (y: number): TracedStaff => ({ ...staff(y, 40), staff: { ...staff(y, 40).staff, interline: 12 } });
     expect(alreadyLevel([staff(60, 40), wide(160)], 10)).toBe(false);
     // a staff traced over a few points only says nothing either way
     expect(alreadyLevel([{ ...staff(60, 40), top: staff(60, 40).top.slice(0, 3) }], 10)).toBe(false);
