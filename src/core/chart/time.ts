@@ -12,6 +12,12 @@ export const NOTE_TICKS = {
   dottedEighth: 0.75 * PPQ,
   eighth: PPQ / 2,
   sixteenth: PPQ / 4,
+  // the short and double-dotted lengths of the full scores students import (core_09.AC76)
+  doubleDottedHalf: 3.5 * PPQ,
+  doubleDottedQuarter: 1.75 * PPQ,
+  doubleDottedEighth: 0.875 * PPQ,
+  dottedSixteenth: 0.375 * PPQ,
+  thirtySecond: PPQ / 8,
 } as const;
 export type NoteLength = keyof typeof NOTE_TICKS;
 

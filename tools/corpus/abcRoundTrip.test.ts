@@ -21,7 +21,7 @@ describe('the round trip of the note writer (ft_Y_04.AC31)', () => {
   it('ft_Y_04.AC31 a piece the writer keeps comes back the same; one it cannot write is refused with its cause', () => {
     const { chart: c, meta } = chart('C2 D2 E2 F2 | G8 |]');
     expect(roundTrip(c, meta)).toMatchObject({ kind: 'same' });
-    const short = { ...c, notes: c.notes.map((n, i) => (i === 0 ? { ...n, dur: 60 } : n)) };
-    expect(roundTrip(short, meta)).toEqual({ kind: 'refused', reasons: ['a note shorter than a sixteenth'] });
+    const short = { ...c, notes: c.notes.map((n, i) => (i === 0 ? { ...n, dur: 30 } : n)) };
+    expect(roundTrip(short, meta)).toEqual({ kind: 'refused', reasons: ['a note shorter than a thirty-second'] });
   });
 });

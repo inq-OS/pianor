@@ -7,7 +7,7 @@ import type { Clef, Spelling } from '../chart/pitch.ts';
 import type { NoteNaming } from '../text/noteName.ts';
 import type { OrnamentKind } from '../chart/ornaments.ts';
 
-export type NoteValue = 'whole' | 'half' | 'quarter' | 'eighth' | 'sixteenth';
+export type NoteValue = 'whole' | 'half' | 'quarter' | 'eighth' | 'sixteenth' | 'thirtySecond';
 
 export interface StaffLayoutOptions {
   viewport: { width: number; height: number };
@@ -116,6 +116,8 @@ export interface NoteGlyph {
   filled: boolean;
   /** The dot of a dotted note, right of the head in the space (a head on a line has it in the space above), or null. */
   dot: { x: number; y: number } | null;
+  /** The second dot of a double-dotted note or rest, right of the first (core_09.AC76); absent otherwise. */
+  dot2?: { x: number; y: number };
   headRx: number;
   headRy: number;
   /** A chord has one stem, on the head where it starts (the lowest for stem up, the highest for stem down); its other heads have none. */
@@ -161,6 +163,8 @@ export interface RestGlyph {
   value: NoteValue;
   /** The dot of a dotted rest (dotted half or dotted quarter), right of the rest in the space above the middle line, or null (core_09.AC37). */
   dot: { x: number; y: number } | null;
+  /** The second dot of a double-dotted note or rest, right of the first (core_09.AC76); absent otherwise. */
+  dot2?: { x: number; y: number };
   /** The ledger line a whole or half rest hangs from or sits on when the other voice moved it out of the staff (d164); absent inside it. */
   ledgerLines?: { y: number; x1: number; x2: number }[];
 }
@@ -239,7 +243,7 @@ export interface BeamGlyph {
   y: number;
   thickness: number;
   up: boolean;
-  /** The second beams of sixteenths, inside the first: full ones between two sixteenths, short partial ones on a lone one; `y` is the outer edge as for the first (core_09.AC40). */
+  /** The second beams of sixteenths (and the third of thirty-seconds, core_09.AC76), inside the first: full ones between two such notes, short partial ones on a lone one; `y` is the outer edge as for the first (core_09.AC40). */
   secondary: { x1: number; x2: number; y: number }[];
 }
 

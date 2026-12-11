@@ -38,23 +38,23 @@ export type ChartAbcResult =
 const ABC_LENGTHS: ReadonlyMap<number, string> = new Map([
   [PPQ * 4, '8'], [PPQ * 3, '6'], [PPQ * 2, '4'], [PPQ * 1.5, '3'], [PPQ, '2'],
   [PPQ * 0.75, '3/2'], [PPQ / 2, ''], [PPQ / 4, '/2'],
+  // core_09.AC76: double dots, the dotted sixteenth and the thirty-second
+  [PPQ * 3.5, '7'], [PPQ * 1.75, '7/2'], [PPQ * 0.875, '7/4'], [PPQ * 0.375, '3/4'], [PPQ / 8, '/4'],
 ]);
-/** Lengths from the longest, for splitting a gap into rests. */
-const REST_LENGTHS = [...ABC_LENGTHS.keys()].sort((a, b) => b - a);
-const SIXTEENTH = PPQ / 4;
+/** Lengths from the longest, for splitting a gap into rests or a long note into tied ones: no double dot or dotted sixteenth. */
+const REST_LENGTHS = [...ABC_LENGTHS.keys()].filter((l) => ![PPQ * 3.5, PPQ * 1.75, PPQ * 0.875, PPQ * 0.375].includes(l)).sort((a, b) => b - a);
+const THIRTY_SECOND = PPQ / 8;
 /** The played length of a note in an eighth or a quarter triplet (au02, d163): three in the time of two. */
-const TRIPLET_UNITS = [PPQ / 3, (PPQ * 2) / 3];
+const TRIPLET_UNITS = [PPQ / 6, PPQ / 3, (PPQ * 2) / 3];
 /** A triplet's note as written with `L:1/8`: an eighth or a quarter. */
-const TRIPLET_WRITTEN: ReadonlyMap<number, string> = new Map([[PPQ / 3, ''], [(PPQ * 2) / 3, '2']]);
+const TRIPLET_WRITTEN: ReadonlyMap<number, string> = new Map([[PPQ / 6, '/2'], [PPQ / 3, ''], [(PPQ * 2) / 3, '2']]);
 const ACCIDENTALS: Readonly<Record<number, string>> = { [-2]: '__', [-1]: '_', 0: '=', 1: '^', 2: '^^' };
 const BARS_PER_LINE = 4;
 
 /** What to call a length the subset cannot write, so the person knows what to look for in the score. */
 function lengthProblem(ticks: number): string {
-  if (ticks === PPQ * 3.5 || ticks === PPQ * 1.75 || ticks === PPQ * 0.875) return 'a double-dotted note';
-  if (ticks === PPQ * 0.375) return 'a dotted sixteenth';
-  if (ticks % (PPQ / 16) === 0 && ticks % SIXTEENTH !== 0) return 'a note shorter than a sixteenth (a thirty-second)';
-  if (ticks % SIXTEENTH !== 0) return 'a triplet or another tuplet';
+  if (ticks % (PPQ / 16) === 0 && ticks % THIRTY_SECOND !== 0) return 'a note shorter than a thirty-second';
+  if (ticks % THIRTY_SECOND !== 0) return 'a tuplet other than a sixteenth, eighth or quarter triplet';
   return `a note of ${ticks / PPQ} beats, which the staff does not draw as one note`;
 }
 
@@ -225,7 +225,7 @@ function lineOf(notes: readonly ChartNote[], frame: Frame, hand: EditorHand, pla
     if (tick < soundingUntil) problem(words.overlap);
     else if (at.some((x) => x.dur !== first.dur)) problem(words.apart);
     else if (!ABC_LENGTHS.has(first.dur) && !TRIPLET_UNITS.includes(first.dur)) problem(lengthProblem(first.dur));
-    else if (!TRIPLET_UNITS.includes(first.dur) && offsetIn(frame, first.bar, tick) % SIXTEENTH !== 0) problem('a note off the sixteenth grid (after a triplet)');
+    else if (!TRIPLET_UNITS.includes(first.dur) && offsetIn(frame, first.bar, tick) % THIRTY_SECOND !== 0) problem('a note off the thirty-second grid (after a tuplet)');
     else if (tick + first.dur > frame.bars[first.bar]!.end) problem('a note across a bar line');
     soundingUntil = Math.max(soundingUntil, tick + first.dur);
     onsets.push({ tick, dur: first.dur, bar: first.bar, notes: at, tie: false, opens: false, closes: false });
@@ -244,9 +244,10 @@ function tripletsOf(onsets: Onset[], frame: Frame, problem: (o: Onset, what: str
     if (o.triplet || !TRIPLET_UNITS.includes(o.dur)) continue;
     const at = offsetIn(frame, o.bar, o.tick);
     const span = o.dur * 3;
-    const start = [0, 1].map((k) => (Math.floor(at / PPQ) - k) * PPQ).find((b) => b >= 0 && at - b < span && (at - b) % o.dur === 0);
+    const grid = Math.min(PPQ, span);
+    const start = [0, 1].map((k) => (Math.floor(at / grid) - k) * grid).find((b) => b >= 0 && at - b < span && (at - b) % o.dur === 0);
     if (start === undefined || start + span > frame.bars[o.bar]!.length) {
-      problem(o, 'a triplet that does not start on a beat or runs past the bar line');
+      problem(o, 'a triplet that does not start on a beat (a sixteenth triplet: on an eighth) or runs past the bar line');
       continue;
     }
     const triplet = { start, unit: o.dur };
@@ -324,7 +325,7 @@ function pianoKeys(notes: readonly ChartNote[], hand: EditorHand, place: Place, 
  */
 function tiedLengths(notes: readonly ChartNote[]): ChartNote[] {
   return notes.flatMap((n) => {
-    if (ABC_LENGTHS.has(n.dur) || TRIPLET_UNITS.includes(n.dur) || n.dur % SIXTEENTH !== 0) return [n];
+    if (ABC_LENGTHS.has(n.dur) || TRIPLET_UNITS.includes(n.dur) || n.dur % THIRTY_SECOND !== 0) return [n];
     const parts: ChartNote[] = [];
     for (let at = n.tick, left = n.dur; left > 0; ) {
       const len = REST_LENGTHS.find((l) => l <= left)!;
@@ -530,7 +531,7 @@ function accidentalsOf(onsets: readonly Onset[], keyMap: readonly KeyEntry[]): s
 function restsFor(ticks: number): string[] {
   const out: string[] = [];
   let left = ticks;
-  while (left >= SIXTEENTH) {
+  while (left >= THIRTY_SECOND) {
     const len = REST_LENGTHS.find((l) => l <= left)!;
     out.push(`z${ABC_LENGTHS.get(len)}`);
     left -= len;

@@ -20,10 +20,11 @@ const bar = (pitches: readonly number[], tick = 0) => [
 ];
 
 describe('eighth notes', () => {
-  it('are a note length now, and so is the sixteenth (core_09.AC41); a plain value is never dotted and thirty-seconds are not drawn', () => {
+  it('are a note length now, and so are the sixteenth (core_09.AC41) and the thirty-second (core_09.AC76); a plain value is never dotted', () => {
     expect(noteValueOf(240)).toBe('eighth');
     expect(noteValueOf(120)).toBe('sixteenth');
-    expect(() => noteValueOf(60)).toThrow(UnsupportedNotationError);
+    expect(noteValueOf(60)).toBe('thirtySecond');
+    expect(() => noteValueOf(30)).toThrow(UnsupportedNotationError);
     expect(() => noteValueOf(720)).toThrow(UnsupportedNotationError);
     expect(() => noteValueOf(1440)).toThrow(/dotted|unsupported/i);
   });

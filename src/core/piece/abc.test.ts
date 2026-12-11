@@ -684,6 +684,12 @@ describe('triplets (core_09.AC49, d163)', () => {
     expect(tupletsOf('(3CDE F2 G2 A2 |]', E8)).toEqual([{ startTick: 0, endTick: 320 }]);
   });
 
+  it('core_09.AC76 a sixteenth triplet plays 80 ticks each and starts on a beat or half-way through one, never on a sixteenth', () => {
+    expect(durs('(3C/D/E/ (3F/G/A/ B2 c2 d2 |]', E8)).toEqual([80, 80, 80, 80, 80, 80, 480, 480, 480]);
+    expect(tupletsOf('(3C/D/E/ (3F/G/A/ B2 c2 d2 |]', E8)).toEqual([{ startTick: 0, endTick: 160 }, { startTick: 240, endTick: 400 }]);
+    expect(only('C/ (3D/E/F/ z/ G2 A2 B2 |]', E8)).toMatchObject({ message: expect.stringContaining('a sixteenth triplet must start on a beat or half-way through one') });
+  });
+
   it('core_09.AC49 a quarter triplet plays 320 ticks each, two beats for three', () => {
     expect(durs('C (3DEF G |]')).toEqual([480, 320, 320, 320, 480]);
     expect(tupletsOf('C (3DEF G |]')).toEqual([{ startTick: 480, endTick: 1120 }]);
@@ -707,7 +713,7 @@ describe('triplets (core_09.AC49, d163)', () => {
 
   it('core_09.AC49 refuses a triplet of mixed lengths, of other lengths, nested, across a bar line or off the beat', () => {
     expect(only('(3CD2 F2 G2 A2 |]', E8)).toMatchObject({ column: 1, message: expect.stringContaining('one length') });
-    expect(only('(3C/D/E/ F2 G2 A2 B |]', E8)).toMatchObject({ column: 1, message: expect.stringContaining('only eighth and quarter triplets') });
+    expect(only('(3C//D//E// z/ F2 G2 A2 B |]', E8)).toMatchObject({ column: 1, message: expect.stringContaining('only sixteenth, eighth and quarter triplets') });
     expect(only('(3C(3DE F2 G2 A2 |]', E8)).toMatchObject({ column: 4, message: expect.stringContaining('nested') });
     expect(only('C2 D2 E2 (3FG | A B c2 d2 e2 |]', E8)).toMatchObject({ column: 10, message: expect.stringContaining('cross a bar line') });
     expect(only('C (3DEF G2 A2 B |]', E8)).toMatchObject({ column: 3, message: expect.stringContaining('on a beat') });
