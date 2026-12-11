@@ -155,4 +155,28 @@ describe('Guitar Pro tabs as notes (ft_1_58.AC8)', () => {
     expect(even.ok && [even.chart.swing, even.warnings.includes('the triplet feel played even: swing is played in x/4 and 2/2 only')]).toEqual([undefined, true]);
     expect(guitarProToChart(new Uint8Array(1), 'c', () => { throw new Error('bad'); })).toEqual({ ok: false, reason: 'not a readable Guitar Pro file: bad' });
   });
+
+  it('ft_1_58.AC8 writes triplets, grace notes after the silence before their beat, and a second voice', () => {
+    const triplet = { value: 'eighth' as const, dots: 0, tuplet: { num: 3, den: 2 } };
+    const third = Q / 3;
+    const melody = [
+      beat(Q, [note(55)], 'eighth', { durationTicks: 0, grace: 'beforeBeat' }), beat(Q, [note(57)]),
+      beat(2 * Q, [note(59)], 'eighth', { durationTicks: third, rhythm: triplet }), beat(2 * Q + third, [note(60)], 'eighth', { durationTicks: third, rhythm: triplet }),
+      beat(2 * Q + 2 * third, [note(62)], 'eighth', { durationTicks: third, rhythm: triplet }),
+    ];
+    const bass = [beat(0, [note(40)], 'half')];
+    const track = guitar([melody]);
+    track.bars[0]!.voices.push({ beats: bass });
+    const { chart } = chartOf(song([track], [masterBar(0, { keySignature: { accidentals: -1, mode: 'major' } })]));
+    expect(chart.notes.filter((n) => n.voice === 1).map((n) => [n.tick, n.midi])).toEqual([[480, 69], [960, 71], [1120, 72], [1280, 74]]);
+    expect(chart.notes.filter((n) => n.voice === 2).map((n) => [n.tick, n.dur, n.midi])).toEqual([[0, 960, 52]]);
+    expect(chart.graces).toHaveLength(1);
+    expect(chart.graces![0]).toMatchObject({ tick: 480, pitch: { midi: 67 } });
+  });
+
+  it('ft_1_58.AC8 spells a key of the tab by its letter there and the others by the key side', () => {
+    const notes = [70, 71, 66].map((m, i) => beat(i * Q, [note(m - 12)]));
+    const { chart } = chartOf(song([guitar([notes])], [masterBar(0, { keySignature: { accidentals: -7, mode: 'major' } })]));
+    expect(chart.notes.map((n) => `${n.spelling.step}${n.spelling.alter}${n.spelling.octave}`)).toEqual(['B-14', 'C-15', 'G-14']);
+  });
 });

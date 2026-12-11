@@ -212,7 +212,7 @@ function measureHead(song: Song, m: number, partIndex: number, clef: 'G' | 'F'):
 }
 
 /** The written notes of one voice in one bar, filled with rests where the voice is silent, as MusicXML. */
-function voiceXml(beats: readonly Beat<PlayedNote>[], voice: number, bar: MasterBar, shift: number, plan: TrackPlan, dropped: Dropped): string {
+function voiceXml(beats: readonly Beat<PlayedNote>[], voice: number, bar: MasterBar, shift: number, plan: TrackPlan, dropped: Dropped): { xml: string; end: number } {
   const out: string[] = [];
   let cursor = 0;
   const length = bar.durationTicks - shift;
@@ -220,13 +220,17 @@ function voiceXml(beats: readonly Beat<PlayedNote>[], voice: number, bar: Master
   for (const whole of beats) {
     const start = whole.startTick - shift;
     // a voice that runs past its bar (an overfull bar in the tab) is cut at the bar line, as Guitar Pro plays it
-    if (start >= length || start + whole.durationTicks > length) dropped.add('overfull bars cut at the bar line');
+    if (!whole.grace && (start >= length || start + whole.durationTicks > length)) dropped.add('overfull bars cut at the bar line');
     if (start >= length) break;
-    const beat = start + whole.durationTicks > length ? { ...whole, durationTicks: length - start } : whole;
-    if (!beat.grace && start > cursor) out.push(rest(start - cursor));
-    if (!beat.grace && start < cursor) {
-      dropped.add('overlapping beats in a voice left out');
+    const beat = !whole.grace && start + whole.durationTicks > length ? { ...whole, durationTicks: length - start } : whole;
+    if (start < cursor) {
+      if (!beat.grace) dropped.add('overlapping beats in a voice left out');
       continue;
+    }
+    // the silence before a beat comes before its grace notes, which lead into it
+    if (start > cursor) {
+      out.push(rest(start - cursor));
+      cursor = start;
     }
     const notes = playedNotes(beat, dropped);
     if (notes.length === 0) {
@@ -239,7 +243,7 @@ function voiceXml(beats: readonly Beat<PlayedNote>[], voice: number, bar: Master
     }
     if (!beat.grace) cursor = start + beat.durationTicks;
   }
-  return out.join('');
+  return { xml: out.join(''), end: cursor };
 }
 
 /** One track as a MusicXML part of one staff. */
@@ -258,13 +262,13 @@ function partXml(song: Song, plan: TrackPlan, partIndex: number, dropped: Droppe
     if (voices.length === 0) body.push(`<note><rest measure="yes"/><duration>${length}</duration><voice>1</voice></note>`);
     voices.forEach((v, i) => {
       if (i > 0) body.push(`<backup><duration>${length}</duration></backup>`);
-      const xml = voiceXml(v.beats, v.n, bar, shift, plan, dropped);
+      const { xml, end: used } = voiceXml(v.beats, v.n, bar, shift, plan, dropped);
       body.push(xml);
-      const used = Math.min(length, v.beats.filter((b) => !b.grace).reduce((end, b) => Math.max(end, b.startTick - shift + b.durationTicks), 0));
       if (used < length) body.push(`<forward><duration>${length - used}</duration><voice>${v.n}</voice></forward>`);
     });
     if (bar.alternateEndings.length > 0) dropped.add('first and second endings read as written bars');
     if (bar.jumps.length > 0 || bar.targets.length > 0) dropped.add('D.C., D.S., coda and fine marks left out');
+    if (bar.repeatEnd && bar.repeatEnd.playCount !== 2) dropped.add('repeats played more than twice read as played twice');
     if (bar.repeatEnd) body.push('<barline location="right"><repeat direction="backward"/></barline>');
     return `<measure number="${m + 1}"${bar.anacrusis ? ' implicit="yes"' : ''}>${body.join('')}</measure>`;
   });
