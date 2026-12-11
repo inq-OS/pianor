@@ -5,11 +5,19 @@ import { pairBook, recordAnswers } from './pairBook';
 
 const pair = (piece: string, n: number): Pair => {
   const phrase = (from: number, endsHome: boolean) => ({ piece, bars: { from, to: from + 1 }, letter: 'A', endsHome, cut: { reason: 'rest' as const, sure: true } });
-  return { id: `${piece}@${n}`, piece, question: phrase(n, false), answer: phrase(n + 2, true), confidence: 'sure', because: ['rest', 'rest'] };
+  return { id: `${piece}@${n}`, piece, question: phrase(n, false), answer: phrase(n + 2, true), kind: 'question-answer', confidence: 'sure', because: ['rest', 'rest'] };
 };
 const world = { flags: [], items: [], met: {}, teacherVisits: [] };
 
 describe('pairs in the book (ft_1_22.AC11, AC12)', () => {
+  it('ft_1_22.AC11 a piece played through well on two different days enters the book as heard, from the second day (d362)', () => {
+    const pairs = [pair('song', 0)];
+    expect(pairBook({ pairs, learnedOn: {}, world, wellOn: { song: ['2000-01-03', '2000-01-03'] } })).toEqual([]);
+    expect(pairBook({ pairs, learnedOn: {}, world, wellOn: { song: ['2000-01-05', '2000-01-03', '2000-01-03'] } })).toEqual([{ pair: 'song@0', state: 'heard', heardOn: '2000-01-05' }]);
+    // learned in Learn stays mine
+    expect(pairBook({ pairs, learnedOn: { song: '2000-01-04' }, world, wellOn: { song: ['2000-01-01', '2000-01-02'] } })[0]).toMatchObject({ state: 'mine' });
+  });
+
   it('ft_1_22.AC11 a save of today lists its learned pieces\' pairs as mine, with no migration', () => {
     const loaded = worldDocument.parse(JSON.stringify({ schemaVersion: 1, ...world }));
     const book = pairBook({ pairs: [pair('twinkle', 0), pair('twinkle', 4), pair('other', 0)], learnedOn: { twinkle: '2000-01-01' }, world: loaded });

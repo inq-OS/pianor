@@ -33,3 +33,22 @@ export function phraseBookPicture(): Bitmap {
   note(29, 17, C.blue);
   return out;
 }
+
+/**
+ * The home mark (d362, the maintainer's card: over the answer's last note): a small house over the note where a question's
+ * answer lands home, shown in the phrase book on question-and-answer pairs only. 9 x 9 art pixels. AX-3 provisional: a
+ * first sketch from shapes. TODO(painter) in ft_1_22.
+ */
+export function homeMark(): Bitmap {
+  const width = 9, height = 9;
+  const out = createBitmap(width, height);
+  const pen = (x: number, y: number, c: number) => {
+    if (x >= 0 && y >= 0 && x < width && y < height) out.pixels[y * width + x] = c;
+  };
+  // the roof: a red triangle on an ink line
+  for (let y = 0; y < 4; y++) for (let x = 4 - y; x <= 4 + y; x++) pen(x, y, y === 3 || x === 4 - y || x === 4 + y ? C.ink : C.red);
+  // the walls with a door
+  for (let y = 4; y < 9; y++) for (let x = 1; x < 8; x++) pen(x, y, x === 1 || x === 7 || y === 8 ? C.ink : C.gold);
+  for (let y = 6; y < 9; y++) pen(4, y, C.ink);
+  return out;
+}

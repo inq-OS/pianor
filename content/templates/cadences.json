@@ -10,11 +10,15 @@
     1
    ],
    "from": {
-    "pieces": 13,
+    "pieces": 17,
     "places": [
      {
       "piece": "au-clair-de-la-lune",
       "bar": 4
+     },
+     {
+      "piece": "bach-invention-08-bwv779",
+      "bar": 24
      },
      {
       "piece": "beyer-op101-01",
@@ -26,11 +30,40 @@
      },
      {
       "piece": "beyer-op101-01",
-      "bar": 40
+      "bar": 24
+     }
+    ]
+   }
+  },
+  {
+   "id": "cad-a-3-1",
+   "role": "answer",
+   "degrees": [
+    3,
+    1
+   ],
+   "from": {
+    "pieces": 8,
+    "places": [
+     {
+      "piece": "bach-invention-08-bwv779",
+      "bar": 20
      },
      {
-      "piece": "beyer-op101-01",
-      "bar": 46
+      "piece": "beyer-op101-01-part2",
+      "bar": 8
+     },
+     {
+      "piece": "beyer-op101-01-part2",
+      "bar": 16
+     },
+     {
+      "piece": "beyer-op101-01-part2",
+      "bar": 32
+     },
+     {
+      "piece": "beyer-op101-07",
+      "bar": 8
      }
     ]
    }
@@ -54,8 +87,8 @@
       "bar": 4
      },
      {
-      "piece": "fisherman-3",
-      "bar": 6
+      "piece": "fern-path",
+      "bar": 8
      },
      {
       "piece": "gentle-tide",
@@ -64,39 +97,6 @@
      {
       "piece": "gentle-tide",
       "bar": 8
-     }
-    ]
-   }
-  },
-  {
-   "id": "cad-a-3-1",
-   "role": "answer",
-   "degrees": [
-    3,
-    1
-   ],
-   "from": {
-    "pieces": 7,
-    "places": [
-     {
-      "piece": "bach-invention-08-bwv779",
-      "bar": 20
-     },
-     {
-      "piece": "beyer-op101-01",
-      "bar": 30
-     },
-     {
-      "piece": "beyer-op101-01-part2",
-      "bar": 8
-     },
-     {
-      "piece": "beyer-op101-01-part2",
-      "bar": 16
-     },
-     {
-      "piece": "beyer-op101-01-part2",
-      "bar": 32
      }
     ]
    }
@@ -135,72 +135,6 @@
    }
   },
   {
-   "id": "cad-a-5-1",
-   "role": "answer",
-   "degrees": [
-    5,
-    1
-   ],
-   "from": {
-    "pieces": 5,
-    "places": [
-     {
-      "piece": "bach-prelude-in-c-bwv846",
-      "bar": 8
-     },
-     {
-      "piece": "beyer-op101-01-part2",
-      "bar": 24
-     },
-     {
-      "piece": "beyer-op101-05",
-      "bar": 12
-     },
-     {
-      "piece": "beyer-op101-09",
-      "bar": 16
-     },
-     {
-      "piece": "beyer-op101-09",
-      "bar": 32
-     }
-    ]
-   }
-  },
-  {
-   "id": "cad-q-3-2",
-   "role": "question",
-   "degrees": [
-    3,
-    2
-   ],
-   "from": {
-    "pieces": 5,
-    "places": [
-     {
-      "piece": "au-clair-de-la-lune",
-      "bar": 2
-     },
-     {
-      "piece": "beyer-op101-01-part2",
-      "bar": 28
-     },
-     {
-      "piece": "beyer-op101-03",
-      "bar": 16
-     },
-     {
-      "piece": "beyer-op101-05",
-      "bar": 8
-     },
-     {
-      "piece": "beyer-op101-08",
-      "bar": 12
-     }
-    ]
-   }
-  },
-  {
    "id": "cad-a-1-1",
    "role": "answer",
    "degrees": [
@@ -208,7 +142,7 @@
     1
    ],
    "from": {
-    "pieces": 4,
+    "pieces": 6,
     "places": [
      {
       "piece": "both-hands",
@@ -234,6 +168,72 @@
    }
   },
   {
+   "id": "cad-q-3-2",
+   "role": "question",
+   "degrees": [
+    3,
+    2
+   ],
+   "from": {
+    "pieces": 5,
+    "places": [
+     {
+      "piece": "au-clair-de-la-lune",
+      "bar": 2
+     },
+     {
+      "piece": "beyer-op101-01-part2",
+      "bar": 28
+     },
+     {
+      "piece": "beyer-op101-07",
+      "bar": 4
+     },
+     {
+      "piece": "beyer-op101-08",
+      "bar": 12
+     },
+     {
+      "piece": "ode-to-joy-in-f",
+      "bar": 2
+     }
+    ]
+   }
+  },
+  {
+   "id": "cad-a-5-1",
+   "role": "answer",
+   "degrees": [
+    5,
+    1
+   ],
+   "from": {
+    "pieces": 4,
+    "places": [
+     {
+      "piece": "bach-prelude-in-c-bwv846",
+      "bar": 8
+     },
+     {
+      "piece": "beyer-op101-01-part2",
+      "bar": 24
+     },
+     {
+      "piece": "beyer-op101-09",
+      "bar": 16
+     },
+     {
+      "piece": "beyer-op101-09",
+      "bar": 32
+     },
+     {
+      "piece": "beyer-op101-10",
+      "bar": 16
+     }
+    ]
+   }
+  },
+  {
    "id": "cad-q-2-3",
    "role": "question",
    "degrees": [
@@ -245,15 +245,15 @@
     "places": [
      {
       "piece": "burgmuller-op100-02-arabesque",
-      "bar": 24
-     },
-     {
-      "piece": "burgmuller-op100-06-progres",
-      "bar": 4
+      "bar": 26
      },
      {
       "piece": "cave-rumble",
       "bar": 6
+     },
+     {
+      "piece": "echo-giant",
+      "bar": 26
      },
      {
       "piece": "standchen-stillen-hain",
@@ -292,26 +292,142 @@
    }
   },
   {
-   "id": "cad-q-1-5",
+   "id": "cad-q-4-3",
+   "role": "question",
+   "degrees": [
+    4,
+    3
+   ],
+   "from": {
+    "pieces": 4,
+    "places": [
+     {
+      "piece": "bach-invention-08-bwv779",
+      "bar": 22
+     },
+     {
+      "piece": "beyer-op101-01",
+      "bar": 6
+     },
+     {
+      "piece": "mist-waltz",
+      "bar": 10
+     },
+     {
+      "piece": "standchen-mondes-licht",
+      "bar": 2
+     }
+    ]
+   }
+  },
+  {
+   "id": "cad-q-5-3",
+   "role": "question",
+   "degrees": [
+    5,
+    3
+   ],
+   "from": {
+    "pieces": 4,
+    "places": [
+     {
+      "piece": "beyer-op101-04",
+      "bar": 10
+     },
+     {
+      "piece": "both-hands",
+      "bar": 6
+     },
+     {
+      "piece": "burgmuller-op100-06-progres",
+      "bar": 6
+     },
+     {
+      "piece": "czerny-op599-09",
+      "bar": 2
+     }
+    ]
+   }
+  },
+  {
+   "id": "cad-q-1-2",
    "role": "question",
    "degrees": [
     1,
-    5
+    2
    ],
    "from": {
     "pieces": 3,
     "places": [
      {
-      "piece": "beyer-op101-06",
-      "bar": 10
+      "piece": "beyer-op101-01",
+      "bar": 36
      },
      {
-      "piece": "burgmuller-op100-02-arabesque",
-      "bar": 16
+      "piece": "beyer-op101-01",
+      "bar": 44
      },
      {
-      "piece": "czerny-op599-09",
-      "bar": 10
+      "piece": "beyer-op101-01",
+      "bar": 52
+     },
+     {
+      "piece": "beyer-op101-01-part2",
+      "bar": 12
+     },
+     {
+      "piece": "beyer-op101-01-part2",
+      "bar": 20
+     }
+    ]
+   }
+  },
+  {
+   "id": "cad-q-2-2",
+   "role": "question",
+   "degrees": [
+    2,
+    2
+   ],
+   "from": {
+    "pieces": 3,
+    "places": [
+     {
+      "piece": "beyer-op101-01",
+      "bar": 20
+     },
+     {
+      "piece": "beyer-op101-01-part2",
+      "bar": 4
+     },
+     {
+      "piece": "beyer-op101-10",
+      "bar": 14
+     }
+    ]
+   }
+  },
+  {
+   "id": "cad-q-3-4",
+   "role": "question",
+   "degrees": [
+    3,
+    4
+   ],
+   "from": {
+    "pieces": 3,
+    "places": [
+     {
+      "piece": "cave-rumble",
+      "bar": 14
+     },
+     {
+      "piece": "czerny-op599-04",
+      "bar": 18
+     },
+     {
+      "piece": "pebble-hop",
+      "bar": 6
      }
     ]
    }

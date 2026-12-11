@@ -157,10 +157,11 @@ describe('made pairs (core_21.AC9 to AC12)', () => {
     const diatonic = (midi: number) => Math.floor(midi / 12) * 7 + [0, 0, 1, 1, 2, 3, 3, 4, 4, 5, 5, 6][midi % 12]!;
     for (const made of pairs) expect(tuneProblems(made.chart.notes.map((n) => diatonic(n.midi)))).toBeNull();
     expect(new Set(pairs.map((p) => p.abc.split('\n').slice(2).join('\n'))).size).toBe(pairs.length);
-    // a pool that must avoid the first pair's own tune never makes it again
-    const avoid = new Set(melodiesOf(pairs[0]!.chart).flatMap((m) => [...windowKeys(m)]));
+    // a pool that must avoid a made pair's own tune (one long enough to hold eight notes) never makes it again
+    const source = pairs.find((p) => melodiesOf(p.chart).some((m) => windowKeys(m).size > 0))!;
+    const avoid = new Set(melodiesOf(source.chart).flatMap((m) => [...windowKeys(m)]));
     const again = poolFor({ ladder: 'intervals', level: 5, count: 8, seed: 'ac11' }, { ...context, avoid });
-    expect(again.pairs.map((p) => p.abc)).not.toContain(pairs[0]!.abc);
+    expect(again.pairs.map((p) => p.abc)).not.toContain(source.abc);
     expect(again.refused.map((r) => r.reason)).toContain('copies eight notes of a written piece');
   }, 30_000);
 

@@ -16,7 +16,7 @@ const answerKeys = (page: Page) => page.evaluate((k) => ((window.__game.scene.ge
 /** Four learned pieces with six sure pairs between them (au-clair 1, both-hands 2, twinkle 1, cave-rumble 2). */
 const LEARNED = ['au-clair-de-la-lune', 'both-hands', 'twinkle-twinkle', 'cave-rumble'];
 
-async function openExchange(page: Page, shown = true): Promise<void> {
+async function openExchange(page: Page, shown = true, learnedPieces: readonly string[] = LEARNED): Promise<void> {
   await page.evaluate(async ({ learned, shown }) => {
     const { profiles } = window.__game.registry.get('context');
     for (const piece of learned) {
@@ -28,7 +28,7 @@ async function openExchange(page: Page, shown = true): Promise<void> {
       flags: ['met-puuvaim', 'known-puuvaim', 'puuvaim-taught-said', ...(shown ? ['exchange-shown'] : [])],
       met: { puuvaim: { firstDay: '1998-11-19', lastDay: '1998-11-19', taught: [], tugs: { won: 0, lost: 0, bestLevel: 0 } } },
     });
-  }, { learned: LEARNED, shown });
+  }, { learned: [...learnedPieces], shown });
   await page.evaluate((k) => { window.__game.scene.stop('menu'); window.__game.scene.start(k); }, knoll);
   await waitForScene(page, knoll);
   await letGameRun(page, 3, 50);
@@ -76,6 +76,9 @@ test.describe('the phrase book in the backpack (ft_1_22.AC13)', () => {
     await clickButton(page, knoll, await sceneButton(page, knoll, 'Phrase book'));
     await expect.poll(() => book(page)).not.toBeNull();
     const open = (await book(page))!;
+    // a question and answer carries the home mark over its answer's last note, a pair that goes on none (d362)
+    const homes = await page.evaluate(() => (window.__game.scene.getScene('knoll') as unknown as { children: { list: { name: string; list?: { name: string }[] }[] } }).children.list.flatMap((o) => [o, ...(o.list ?? [])]).filter((o) => o.name === 'bookHome').length);
+    expect(homes).toBeGreaterThan(0);
     // learned pieces' pairs are mine from the day they were learned (ft_1_22.AC11)
     expect(open.heard).toEqual([]);
     // the pages turn with the arrow keys: every pair of the four pieces is in the book
@@ -168,6 +171,13 @@ test.describe('the exchange in the knoll (ft_1_21)', () => {
     expect(await exchange(page)).toMatchObject({ who: 'visitor', turn: 0, visitor: 0, student: 0 });
     await turn(page, 0);
     expect(await exchange(page)).toMatchObject({ student: 1, showing: false });
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_21.AC24 a student who learned the three easiest pieces that give pairs reaches the exchange (d362: three pairs open it)', async ({ page }) => {
+    const errors = await openGame(page, '?device=virtual&actors=1');
+    await openExchange(page, true, ['chord-steps', 'pebble-hop', 'cave-rumble']);
+    expect(await exchange(page)).toMatchObject({ who: 'visitor', turn: 0 });
     expectNoErrors(errors);
   });
 

@@ -63,7 +63,7 @@ function barNotes(chart: Chart, melody: string, index: number): string {
 export function pairShapes(chart: Chart, piece: string): PairShape[] {
   const melody = melodyOf(chart);
   if (!melody) return [];
-  return pairsOf(chart, piece).map(({ question, answer }) => {
+  return pairsOf(chart, piece).filter((p) => p.kind === 'question-answer').map(({ question, answer }) => {
     const opening = barNotes(chart, melody, firstFull(chart, question));
     const repeated = opening !== '' && opening === barNotes(chart, melody, answer.bars.from);
     const bars = (answer.bars.to - answer.bars.from + 1) as 2 | 4;

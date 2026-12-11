@@ -1,6 +1,6 @@
 /**
  * The question picker (ft_1_21.AC24, program-concepts section 3): an exchange's questions drawn from the student's askable
- * pairs (sure pairs in the book), none twice, at least `weekShare` of them from the week's piece (AX-0: exchange time is school
+ * pairs (sure pairs in the book), none twice while there are enough (a thin book repeats, d362), at least `weekShare` of them from the week's piece (AX-0: exchange time is school
  * time), the same draw for the same player, visitor and day. A pair is anything with an id and a piece: a learned piece's
  * pair (core_18) or, later, a made one (core_21). Pure.
  */
@@ -22,13 +22,28 @@ function shuffled<T>(items: readonly T[], random: Random): T[] {
   return out;
 }
 
+/**
+ * A thin book (d362): every pair once, then as many again as the turns need, the week's piece's first, each back at most
+ * once and never twice in a row.
+ */
+function withRepeats(ids: readonly Askable[], count: number, week: PieceId | undefined, random: Random): string[] {
+  const first = shuffled(ids, random);
+  const again = [...shuffled(ids.filter((p) => p.piece === week), random), ...shuffled(ids.filter((p) => p.piece !== week), random)].slice(0, count - ids.length);
+  const second = shuffled(again, random);
+  // the second round never starts with the pair that ended the first
+  if (second.length > 1 && second[0]!.id === first.at(-1)!.id) [second[0], second[1]] = [second[1]!, second[0]!];
+  else if (second.length === 1 && second[0]!.id === first.at(-1)!.id) [first[0], first[first.length - 1]] = [first.at(-1)!, first[0]!];
+  return [...first, ...second].map((p) => p.id);
+}
+
 /** The exchange's questions in the order asked, or null while fewer than `minPairs` pairs can be asked (the visitor waits). */
 export function pickQuestions(input: { askable: readonly Askable[]; weekPiece?: PieceId; rules: ExchangeRules; seed: string }): string[] | null {
   const { rules } = input;
   const ids = [...new Map(input.askable.map((p) => [p.id, p])).values()];
   const count = maxTurns(rules);
-  if (ids.length < Math.max(rules.minPairs, count)) return null;
+  if (ids.length < rules.minPairs) return null;
   const random = new Random(`exchange#${input.seed}`);
+  if (ids.length < count) return withRepeats(ids, count, input.weekPiece, random);
   const week = shuffled(ids.filter((p) => p.piece === input.weekPiece), random);
   const rest = shuffled(ids.filter((p) => p.piece !== input.weekPiece), random);
   const fromWeek = Math.min(week.length, Math.ceil(rules.weekShare * count));
