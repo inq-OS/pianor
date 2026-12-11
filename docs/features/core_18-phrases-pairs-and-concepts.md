@@ -36,6 +36,7 @@ AX-0: the pairs are the student's own repertoire, so every question asks reading
 
 ## TODO
 
+- TODO(R2): the grid rule and the second kind of pair (d362), replacing rules 1, 2 and 4: phrases counted in even steps of two bars, and of four, from the start (after a pick-up); a step is supported when no tie crosses a step end and either half of the step ends have a breath (a rest, a long note, a marked part) or paired phrases begin alike; pairs only on the grid (phrases one and two, three and four); two-bar pairs first, a four-bar question and answer kept where no two-bar answer lies inside it; each pair marked question-and-answer or how-it-goes-on. Tests named for the behaviour on the two pieces that pair bars 3 to 4 with 5 to 6 today; the number of pieces that give pairs becomes a ratchet.
 - TODO(R2): the rest of slice 1.1: the override in the meta (rule 5, AC5), then the maintainer's look at the sheets (AC8).
 - TODO(R2): the sheet cannot draw a phrase with a triplet yet (the ABC writer of the importer refuses tuplets); it shows the reason in its place.
 - TODO(R3): the concept map is the reflection of [program-difficulty.md](../architect/program-difficulty.md) section 4.6 (a bar matched to templates and arguments); slice 2.2 is planned on that repository, not beside it.

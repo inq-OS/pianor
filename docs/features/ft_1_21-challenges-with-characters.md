@@ -87,6 +87,7 @@ All AX-3 provisional (d129) until it has been playtested.
 
 ## TODO
 
+- TODO(R2): the thin book (d362): `minPairs` 3; with fewer askable pairs than turns a pair may come back once in an exchange, never twice in a row; below three the character's menu offers teaching; an end-to-end test with a student who learned the three easiest pieces reaches the exchange from the menu.
 - TODO(R2): Kiur shows each later rule once, as its character first brings it (AC27).
 - TODO(R2): the exchange replaces the tug (section "The exchange (planned)", the [concepts programme](../architect/program-concepts.md)): slice 1.4 the screen with one visitor (AC26 to AC29) in the look the maintainer chose (program-concepts section 3), slice 1.6 the tug goes (AC31) after the home trial (AC30). Why: a playtest run of level 1 as a young non-reader showed that nothing shows which phrase is the student's (the heard phrase is echoed), a wrong key at a phrase's start puts every later key on the wrong note, the role swap makes the same playing win on one pass and lose on the next, and keys pressed out of turn give no sign.
 - TODO(R2): Kiur's showing (AC27) ends on the first key or press and its flag is saved at its start (`exchangeView.ts` `beginShow`), so a stray key in its first moment skips the rule for good. AX-3 provisional fix: ignore keys and presses for the showing's first second, and save the flag only when it played to its end.
