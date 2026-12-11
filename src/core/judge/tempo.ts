@@ -387,8 +387,13 @@ export class TempoMode implements PlayMode {
 
   /** The gap (ms on the clock) to the note the open step awaits on `midi` from the last note on that key, or null (`doublePressMs`). */
   private repeatGapMs(midi: number): number | null {
-    const step = this.steps[this.stepIndex];
-    const note = step?.noteIndices.find((i) => !this.pressed.has(i) && this.chart.notes[i]!.midi === midi);
+    // the open step's note on the key, or the next step's when the open step has it pressed already (a repeat played
+    // before the other hand's key of the open step, kept for the next step)
+    const open = this.steps[this.stepIndex];
+    const onKey = (s: typeof open, skipPressed: boolean) => s?.noteIndices.find((i) => !(skipPressed && this.pressed.has(i)) && this.chart.notes[i]!.midi === midi);
+    const here = onKey(open, true);
+    const step = here === undefined ? this.steps[this.stepIndex + 1] : open;
+    const note = here ?? onKey(step, false);
     const gap = note === undefined ? null : this.repeatGaps[note]!;
     if (gap === null || !this.transport.started) return null;
     return this.transport.timeOfTick(step!.tick)! - this.transport.timeOfTick(step!.tick - gap)!;

@@ -57,6 +57,24 @@ describe('Wait mode: a repeated note before the other hand', () => {
     }
     tempo.advance(5000);
     expect(tempo.getState().noteProgress).toEqual(Array(8).fill('correct'));
+    // the left hand's key comes in late: the second D5 is played before the first step is done and is kept for the next step
+    const late = new WaitMode(fast);
+    const lateVerdicts: JudgeEvent[] = [];
+    for (const [midi, at] of [[74, 0], [74, 69], [50, 100], [74, 139], [74, 208], [74, 278], [74, 347], [72, 417]] as [number, number][]) {
+      lateVerdicts.push(...late.handle({ kind: 'on', midi, velocity: 80, timeMs: at, source: 'test' }), ...late.handle({ kind: 'off', midi, velocity: 0, timeMs: at + 30, source: 'test' }));
+    }
+    expect(lateVerdicts.filter((e) => e.type === 'NoteJudged').map((e) => (e as NoteJudged).verdict)).toEqual(Array(8).fill('correct'));
+    // at 150% the Tempo clock's gaps are shorter still: 46 ms apart
+    const quick = new Transport(fast, { countInBars: 0, tempoPercent: 150 });
+    quick.start(0);
+    const quicker = new TempoMode(fast, quick);
+    const quickKeys = [...[0, 46, 93, 139, 185, 231].map((at): [number, number] => [74, at]), [50, 3] as [number, number], [72, 278] as [number, number]].flatMap(([midi, at]) => [{ kind: 'on' as const, midi, at }, { kind: 'off' as const, midi, at: at + 25 }]);
+    for (const { kind, midi, at } of quickKeys.sort((a, b) => a.at - b.at)) {
+      quicker.advance(at);
+      quicker.handle({ kind, midi, velocity: kind === 'on' ? 80 : 0, timeMs: at, source: 'test' });
+    }
+    quicker.advance(5000);
+    expect(quicker.getState().noteProgress).toEqual(Array(8).fill('correct'));
     // a bounce a few ms after a press is still one press
     const bounced = new WaitMode(fast);
     bounced.handle({ kind: 'on', midi: 74, velocity: 80, timeMs: 0, source: 'test' });

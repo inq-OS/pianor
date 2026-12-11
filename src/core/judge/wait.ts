@@ -150,8 +150,13 @@ export class WaitMode implements PlayMode {
 
   /** The written gap (ms) to the note the open step awaits on `midi` from the last note on that key, or null. */
   private repeatGapMs(midi: number): number | null {
-    const step = this.steps[this.stepIndex];
-    const note = step?.noteIndices.find((i) => !this.pressed.has(i) && this.chart.notes[i]!.midi === midi);
+    // the open step's note on the key, or the next step's when the open step has it pressed already (a repeat played
+    // before the other hand's key of the open step, kept for the next step)
+    const open = this.steps[this.stepIndex];
+    const onKey = (s: typeof open, skipPressed: boolean) => s?.noteIndices.find((i) => !(skipPressed && this.pressed.has(i)) && this.chart.notes[i]!.midi === midi);
+    const here = onKey(open, true);
+    const step = here === undefined ? this.steps[this.stepIndex + 1] : open;
+    const note = here ?? onKey(step, false);
     const gap = note === undefined ? null : this.repeatGaps[note]!;
     return gap === null ? null : tickToMs(this.chart.tempoMap, step!.tick, this.chart.ppq) - tickToMs(this.chart.tempoMap, step!.tick - gap, this.chart.ppq);
   }
@@ -171,7 +176,7 @@ export class WaitMode implements PlayMode {
       if (step.noteIndices.some((i) => this.chart.notes[i]!.midi === event.midi)) {
         const next = this.steps[this.stepIndex + 1];
         const firstAt = this.pressedAt.get(event.midi);
-        if (next && firstAt !== undefined && event.timeMs - firstAt >= DOUBLE_PRESS_MS && next.noteIndices.some((i) => this.chart.notes[i]!.midi === event.midi)) {
+        if (next && firstAt !== undefined && event.timeMs - firstAt >= doublePressMs(this.repeatGapMs(event.midi)) && next.noteIndices.some((i) => this.chart.notes[i]!.midi === event.midi)) {
           this.carried = event;
         }
         return [];

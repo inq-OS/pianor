@@ -33,7 +33,7 @@ Every bundled piece is played right by a simulated person (`tests/helpers/humanP
 presses, legato, rolled chords, keys sent twice; in Tempo mode at the written tempo hands within 30 ms) and must be judged
 right in Wait mode and both Tempo clocks (AC5); each musical element has its own small charts in
 `src/core/judge/elements.*.test.ts` (d349). A new piece is covered by being in `content/pieces/`. The auto-player's check
-plays the same likely ways (`humanRuns`, no press straying more than a quarter of the gap to its neighbours) over every
+plays the same likely ways (`humanRuns`, no press straying more than a third of the gap to its neighbours, so in dense music the hands come closer than the 60 ms) over every
 bundled and corpus piece and each hand alone in CI (`npm run autoplay:check`).
 
 ## Acceptance criteria

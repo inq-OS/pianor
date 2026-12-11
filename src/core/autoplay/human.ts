@@ -32,7 +32,7 @@ export const HUMAN_WAYS: Readonly<Record<'wait' | 'tempo', Readonly<Record<strin
 
 /**
  * The key events of one right performance of `chart` by a person playing `way` (the written tempo, times from 0). No press
- * strays more than a quarter of the gap to its neighbouring steps: a person who plays the notes right plays them in order,
+ * strays, all told, more than a third of the gap to its neighbouring steps: a person who plays the notes right plays them in order,
  * so at speed the hands come closer together and the jitter shrinks.
  */
 export function humanKeys(chart: Chart, way: HumanWay, random: () => number): NoteEvent[] {
@@ -43,10 +43,10 @@ export function humanKeys(chart: Chart, way: HumanWay, random: () => number): No
   steps.forEach((step, s) => {
     const at = ms(step.tick);
     const gap = Math.min(s > 0 ? at - ms(steps[s - 1]!.tick) : Infinity, s + 1 < steps.length ? ms(steps[s + 1]!.tick) - at : Infinity);
-    const cap = (v: number) => Math.sign(v) * Math.min(Math.abs(v), gap / 4);
+    const cap = (v: number) => Math.sign(v) * Math.min(Math.abs(v), gap / 3);
     [...step.noteIndices].sort(() => random() - 0.5).forEach((i, k) => {
       const note = chart.notes[i]!;
-      const on = at + cap(handOf.get(note.track) === 'LH' ? way.lagLhMs : 0) + cap((random() * 2 - 1) * way.jitterMs) + cap(k * way.rollMs);
+      const on = at + cap((handOf.get(note.track) === 'LH' ? way.lagLhMs : 0) + (random() * 2 - 1) * way.jitterMs + k * way.rollMs);
       presses.push({ midi: note.midi, on, off: Math.max(on + 30, ms(note.tick + note.dur) + way.legatoMs) });
     });
   });
