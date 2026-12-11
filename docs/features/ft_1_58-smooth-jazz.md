@@ -38,4 +38,6 @@ AX-0: a style is learned by reading and playing its notes; the idioms join the r
 
 - TODO(R2): slices 4 and 6 to 9 of program-jazz section 5; text tabs in the tab reader (rule 7).
 - TODO(R2): a by-ear board per style (AC6).
+- TODO(R2): the tab reader refuses a whole tab where `guitarpro-parser` is strict: a hammer-on with no later note on its string (GP7), a note with no fret (GP5); 2 of 33 tabs on the maintainer's computer. Play the first as struck and leave the second out, through a fix upstream or a retry.
+- TODO(R2): the guitarist's solos need quintuplets and sextuplets, and triplets of mixed lengths, in the game's notation (core_09); without them those bars are kept as rests (16 of 67 bars in one ballad).
 - IDEA: tabs in the game: a piece shown as guitar tab beside or instead of the staff, for a student who also plays guitar.
