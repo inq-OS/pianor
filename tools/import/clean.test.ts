@@ -27,6 +27,7 @@ import {
   warp,
   type Gray,
   type Point,
+  type TracedStaff,
 } from './clean';
 
 /** A synthetic picture: black where `ink(x, y)` holds. */
@@ -282,10 +283,20 @@ describe('a scan that is already level (ft_Y_04.AC36)', () => {
     expect(Math.max(...dark)).toBeGreaterThan(0.97);
   });
 
-  it('ft_Y_04.AC36 a block of staves off a plain rectangle by half a staff space or more is straightened as before', () => {
-    const rect = (dy: number): [Point, Point, Point, Point] => [{ x: 40, y: 60 }, { x: 560, y: 60 + dy }, { x: 560, y: 200 + dy }, { x: 40, y: 200 }];
-    expect(alreadyLevel(rect(0), 10)).toBe(true);
-    expect(alreadyLevel(rect(4), 10)).toBe(true);
-    expect(alreadyLevel(rect(5), 10)).toBe(false);
+  it('ft_Y_04.AC36 staves are level when every line is straight and turned under a degree, an indented first system too', () => {
+    // a staff's outer lines from x0 to 560, turned `degrees`, bowed `bow` pixels in the middle
+    const staff = (y: number, x0: number, degrees = 0, bow = 0): TracedStaff => {
+      const line = (y0: number): Point[] => Array.from({ length: 27 }, (_, i) => {
+        const x = x0 + ((560 - x0) * i) / 26;
+        const mid = (x - x0) / (560 - x0);
+        return { x, y: y0 + Math.tan((degrees * Math.PI) / 180) * x + bow * 4 * mid * (1 - mid) };
+      });
+      return { staff: { lines: [y, y + 10, y + 20, y + 30, y + 40], interline: 10, x: x0, slope: 0 } as unknown as TracedStaff['staff'], top: line(y), bottom: line(y + 40), left: x0, right: 560 };
+    };
+    expect(alreadyLevel([staff(60, 200), staff(160, 40), staff(260, 40)], 10)).toBe(true); // a new number's indented first system
+    expect(alreadyLevel([staff(60, 40, 0.5), staff(160, 40, 0.5)], 10)).toBe(true); // a flat scan turned half a degree
+    expect(alreadyLevel([staff(60, 40, 2), staff(160, 40, 2)], 10)).toBe(false); // turned: straightened
+    expect(alreadyLevel([staff(60, 40), staff(160, 40, 0, 8)], 10)).toBe(false); // a bent page: straightened
+    expect(alreadyLevel([], 10)).toBe(false);
   });
 });

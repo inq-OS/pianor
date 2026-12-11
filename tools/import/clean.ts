@@ -557,15 +557,23 @@ export interface LevelStaff {
   readonly interline: number;
 }
 
+/** The most a flat scan's staff lines may be turned and still be only scaled, in degrees: Audiveris takes such a small turn itself. */
+const LEVEL_TURN = 1;
+
 /**
- * Whether the staves already stand level and upright: no corner of their block is off a plain rectangle by half a staff
- * space or more (a flat scan). Such a picture is only scaled: straightening it bends lines that were straight
- * (ft_Y_04.AC36, measured on the scan test set: Audiveris read 4% of the bars straightened, 43% scaled).
+ * Whether the staves already stand level: every outer line of every staff is straight (no point of it off its own line by
+ * half a staff space or more) and turned less than a degree (a flat scan). Judged line by line, never by the block's
+ * corners, which an indented first system of a number leans. Such a picture is only scaled: straightening it bends lines
+ * that were straight (ft_Y_04.AC36, measured on the scan test set: Audiveris read 4% of the bars straightened, 43% scaled).
  */
-export function alreadyLevel(corners: readonly [Point, Point, Point, Point], interline: number): boolean {
-  const [tl, tr, br, bl] = corners;
-  const off = Math.max(Math.abs(tl.y - tr.y), Math.abs(bl.y - br.y), Math.abs(tl.x - bl.x), Math.abs(tr.x - br.x));
-  return off < interline / 2;
+export function alreadyLevel(traced: readonly TracedStaff[], interline: number): boolean {
+  const lines = traced.flatMap((t) => [t.top, t.bottom]).filter((line) => line.length >= 2);
+  if (lines.length === 0) return false;
+  return lines.every((line) => {
+    const [a, b] = fit(line.map((p) => [p.x, p.y]));
+    const turn = (Math.abs(Math.atan(a)) * 180) / Math.PI;
+    return turn < LEVEL_TURN && line.every((p) => Math.abs(p.y - (a * p.x + b)) < interline / 2);
+  });
 }
 
 /** The picture's greys stretched so its darkest ink is black and white stays white (a faint print darkened, edges kept smooth). */
@@ -600,7 +608,7 @@ export function straighten(img: Gray, source: Gray = img): Cleaned {
   const height = ((dist(tl, bl) + dist(tr, br)) / 2) * scale;
   const early = implausible(corners, scale, width * height);
   if (early) return { image: img, note: `${staves.length} staves found, but ${early}`, straightened: false, staves: [] };
-  if (alreadyLevel(corners, interline) && source.width === img.width && source.height === img.height) {
+  if (alreadyLevel(traced, interline) && source.width === img.width && source.height === img.height) {
     if (img.width * img.height * scale * scale > 40e6) return { image: img, note: `${staves.length} staves found, but the scaled picture would be too big`, straightened: false, staves: [] };
     const level = traced.map((t) => {
       const ends = [t.top[0], t.top.at(-1), t.bottom[0], t.bottom.at(-1)].filter((p): p is Point => p !== undefined);
