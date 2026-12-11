@@ -146,6 +146,9 @@ const MINOR_NAMES: Readonly<Record<number, string>> = { 0: 'A', 1: 'E', '-1': 'D
  */
 const KEY_WEIGHT_MINOR = 1;
 const keyName = (a: { fifths: number; minor: boolean }) => (a.minor ? `${MINOR_NAMES[a.fifths]}m` : KEY_NAMES[a.fifths]!);
+/** The key as the derivation names it: "A harmonic minor", "D minor", "F major". */
+const keyLabel = (a: { fifths: number; minor: boolean; harmonic?: boolean }) =>
+  a.minor ? `${MINOR_NAMES[a.fifths]} ${a.harmonic ? 'harmonic ' : ''}minor` : `${KEY_NAMES[a.fifths]} major`;
 const SHARPS = 'FCGDAEB';
 const FLATS = 'BEADGCF';
 /** The alteration a major key's signature gives a letter: 1 sharp, -1 flat, 0 none. */
@@ -153,11 +156,10 @@ const alterIn = (letter: string, fifths: number) =>
   fifths > 0 && SHARPS.slice(0, fifths).includes(letter) ? 1 : fifths < 0 && FLATS.slice(0, -fifths).includes(letter) ? -1 : 0;
 const letterOf = (d: number) => LETTERS[((d % 7) + 7) % 7]!;
 const octaveOf = (d: number) => Math.floor(d / 7);
-/** A diatonic index (octave * 7 + letter) spelled in a key, as content writes notes: "F#4", "Bb3". */
-const spellIn = (d: number, fifths: number) => {
-  const alter = alterIn(letterOf(d), fifths);
-  return `${letterOf(d)}${alter > 0 ? '#' : alter < 0 ? 'b' : ''}${octaveOf(d)}`;
-};
+/** A diatonic index (octave * 7 + letter) spelled with an alteration, as content writes notes: "F#4", "Bb3". */
+const spellWith = (d: number, alter: number) => `${letterOf(d)}${alter > 0 ? '#' : alter < 0 ? 'b' : ''}${octaveOf(d)}`;
+/** A diatonic index spelled in a major key's signature. */
+const spellIn = (d: number, fifths: number) => spellWith(d, alterIn(letterOf(d), fifths));
 /** The letter of a major key's home note (0 C ... 6 B). */
 const tonicLetter = (fifths: number) => (((fifths * 4) % 7) + 7) % 7;
 
@@ -167,6 +169,10 @@ interface Allowed {
   fifths: number;
   /** The natural minor on that signature (home note a sixth above the major's). */
   minor: boolean;
+  /** The minor with its raised seventh (ft_1_58 rule 3). */
+  harmonic: boolean;
+  /** The alteration the key gives a note: its signature's, and harmonic minor's raised seventh. */
+  base(d: number): number;
   /** Readable notes on the hand's staff in this key, as diatonic indices (octave * 7 + letter). */
   notes: number[];
   steps: Set<number>;
@@ -189,13 +195,17 @@ function levelOf(ladders: readonly Ladder[], id: string): Ladder {
 }
 
 /** What the levels allow in a key, read from the ladders up to each level. */
-function allowedAt(ladders: readonly Ladder[], levels: Readonly<Record<string, number>>, hand: 'RH' | 'LH', fifths = 0, minor = false): Allowed {
+function allowedAt(ladders: readonly Ladder[], levels: Readonly<Record<string, number>>, hand: 'RH' | 'LH', fifths = 0, minor = false, harmonic = false): Allowed {
   const clef = hand === 'LH' ? 'bass' : 'treble';
   const readable = new Set<string>();
   for (const at of levelOf(ladders, 'reading').levels) {
     if (at.level <= (levels.reading ?? 0) && at.rule.kind === 'reading' && at.rule.clef === clef) for (const n of at.rule.notes ?? []) readable.add(n);
   }
-  const notes = Array.from({ length: 10 * 7 }, (_, d) => d).filter((d) => readable.has(spellIn(d, fifths)));
+  const tonic = (tonicLetter(fifths) + (minor ? 5 : 0)) % 7;
+  // harmonic minor raises the seventh of the scale (ft_1_58 rule 3)
+  const raised = minor && harmonic ? (tonic + 6) % 7 : -1;
+  const base = (d: number) => alterIn(letterOf(d), fifths) + ((((d % 7) + 7) % 7) === raised ? 1 : 0);
+  const notes = Array.from({ length: 10 * 7 }, (_, d) => d).filter((d) => readable.has(spellWith(d, base(d))));
   const steps = new Set<number>();
   const lengths = new Set<number>();
   const rests = new Set<number>();
@@ -212,9 +222,8 @@ function allowedAt(ladders: readonly Ladder[], levels: Readonly<Record<string, n
       }
     }
   }
-  const tonic = (tonicLetter(fifths) + (minor ? 5 : 0)) % 7;
   return {
-    hand, fifths, minor, notes, steps, lengths, rests, marks,
+    hand, fifths, minor, harmonic: raised >= 0, base, notes, steps, lengths, rests, marks,
     degree: (d) => (((d - tonic) % 7) + 7) % 7 + 1,
     altered: (d) => alterIn(letterOf(d), fifths) !== 0,
     spelled: readable,
@@ -403,7 +412,7 @@ export interface HeldTexture {
 /** Whether the hands take turns: the right hand asks the question, the left hand answers an octave lower (rule 21). */
 export const HANDS_TURN_SHARE = 1 / 4;
 
-function abcOf(bars: readonly PlacedBar[], meter: { num: number; den: number }, hand: 'RH' | 'LH', id: string, key: { fifths: number; minor: boolean }, held: HeldTexture | null, turnAt = -1): string {
+function abcOf(bars: readonly PlacedBar[], meter: { num: number; den: number }, hand: 'RH' | 'LH', id: string, key: { fifths: number; minor: boolean; base?: (d: number) => number }, held: HeldTexture | null, turnAt = -1): string {
   const pitch = (p: number) => abcPitch(letterOf(p) as Step, octaveOf(p));
   const rest = `z${VALUE_ABC((1920 * meter.num) / meter.den)}`;
   const write = (b: PlacedBar, shift: number) => {
@@ -415,7 +424,7 @@ function abcOf(bars: readonly PlacedBar[], meter: { num: number; den: number }, 
         const triplet = s.ticks === TRIPLET_EIGHTH && all.slice(0, i).filter((x) => x.ticks === TRIPLET_EIGHTH).length % 3 === 0 ? '(3' : '';
         let sign = '';
         if (p !== null && p !== undefined) {
-          const total = alterIn(letterOf(p), key.fifths) + (b.alters?.[i] ?? 0);
+          const total = (key.base?.(p + shift) ?? alterIn(letterOf(p), key.fifths)) + (b.alters?.[i] ?? 0);
           const now = written.get(p + shift) ?? alterIn(letterOf(p), key.fifths);
           if (total !== now && !s.tiedFrom) sign = total > 0 ? '^' : total < 0 ? '_' : '=';
           written.set(p + shift, total);
@@ -500,14 +509,14 @@ function handsOf(random: Random, ladders: readonly Ladder[], levels: Readonly<Re
 function turnOf(ladders: readonly Ladder[], levels: Readonly<Record<string, number>>, allowed: Allowed, drawn: Draw): number {
   // the resting hand writes a whole-bar rest, which reads as the whole rest in any meter
   if (!allowed.rests.has(NOTE_TICKS.whole)) return -1;
-  const left = new Set(allowedAt(ladders, levels, 'LH', allowed.fifths, allowed.minor).notes);
+  const left = new Set(allowedAt(ladders, levels, 'LH', allowed.fifths, allowed.minor, allowed.harmonic).notes);
   const answer = drawn.bars.slice(drawn.form.bars);
   return answer.every((b) => b.pitches.every((p) => p === null || left.has(p - 7))) ? drawn.form.bars : -1;
 }
 
 /** The fifth of the key nearest the held home note on the bass staff (where `where` allows it), reached by an allowed step; null where none is. */
 function fifthFrom(ladders: readonly Ladder[], levels: Readonly<Record<string, number>>, allowed: Allowed, home: number, where: (d: number) => boolean = () => true): number | null {
-  const left = allowedAt(ladders, levels, 'LH', allowed.fifths, allowed.minor);
+  const left = allowedAt(ladders, levels, 'LH', allowed.fifths, allowed.minor, allowed.harmonic);
   const fifths = left.notes.filter((d) => left.degree(d) === 5 && where(d) && allowed.steps.has(Math.abs(d - home)));
   return fifths.sort((a, b) => Math.abs(a - home) - Math.abs(b - home))[0] ?? null;
 }
@@ -522,8 +531,8 @@ function crosses(bars: readonly PlacedBar[], held: HeldTexture): boolean {
   });
 }
 
-function heldNote(ladders: readonly Ladder[], levels: Readonly<Record<string, number>>, key: { fifths: number; minor: boolean }): number | null {
-  const left = allowedAt(ladders, levels, 'LH', key.fifths, key.minor);
+function heldNote(ladders: readonly Ladder[], levels: Readonly<Record<string, number>>, key: { fifths: number; minor: boolean; harmonic?: boolean }): number | null {
+  const left = allowedAt(ladders, levels, 'LH', key.fifths, key.minor, key.harmonic === true);
   const homes = left.notes.filter((d) => left.degree(d) === 1);
   return homes.filter((d) => d <= HELD_TOP).at(-1) ?? homes[0] ?? null;
 }
@@ -672,7 +681,7 @@ function placementOf(notes: readonly number[], figure: Figure | null, allowed: A
     notes, alters, figure: style?.figure ?? figure, styled: style !== null, pieces: style ? STYLE_FIGURE_PIECES : figure ? figure.from.pieces : 1, ok, lead, tail,
     pendTail: Math.abs(lastMove) >= 3 ? -Math.sign(lastMove) : 0,
     altered: allowed.fifths !== 0 && notes.some((n, i) => alters[i] === 0 && allowed.altered(n)),
-    shows: notes.some((n, i) => fresh.notes.has(spellAltered(n, allowed.fifths, alters[i]!)) || (i > 0 && fresh.steps.has(Math.abs(n - notes[i - 1]!)))),
+    shows: notes.some((n, i) => fresh.notes.has(spellWith(n, allowed.base(n) + alters[i]!)) || (i > 0 && fresh.steps.has(Math.abs(n - notes[i - 1]!)))),
   };
 }
 
@@ -698,12 +707,7 @@ export const STYLE_FIGURE_PIECES = 20;
 const MANOUCHE_MINOR_WEIGHT = 3;
 const LETTER_SEMITONES = [0, 2, 4, 5, 7, 9, 11];
 /** The semitone of a diatonic index in a key, 0 the lowest C. */
-const semitoneIn = (d: number, fifths: number) => octaveOf(d) * 12 + LETTER_SEMITONES[((d % 7) + 7) % 7]! + alterIn(letterOf(d), fifths);
-/** A diatonic index spelled in a key and moved `alter` half steps off it: "C#4", "Bb3", "B4" (a natural). */
-const spellAltered = (d: number, fifths: number, alter: number) => {
-  const total = alterIn(letterOf(d), fifths) + alter;
-  return `${letterOf(d)}${total > 0 ? '#' : total < 0 ? 'b' : ''}${octaveOf(d)}`;
-};
+const semitoneIn = (d: number, allowed: Allowed) => octaveOf(d) * 12 + LETTER_SEMITONES[((d % 7) + 7) % 7]! + allowed.base(d);
 
 /**
  * Every placement of each style figure (ft_1_58 rules 1 and 2): its anchor on a readable note of one of its degrees, in a
@@ -722,11 +726,11 @@ function stylePlacements(figures: readonly StyleFigure[], allowed: Allowed, fres
       const notes = figure.steps.map((x) => first + x);
       const alters = notes.map((n, i) => {
         const want = figure.semitones[i];
-        return want === null || want === undefined ? 0 : semitoneIn(a, allowed.fifths) + want - semitoneIn(n, allowed.fifths);
+        return want === null || want === undefined ? 0 : semitoneIn(a, allowed) + want - semitoneIn(n, allowed);
       });
       const spelled = notes.every((n, i) => {
-        const total = alterIn(letterOf(n), allowed.fifths) + alters[i]!;
-        return Math.abs(alters[i]!) <= 1 && Math.abs(total) <= 1 && (alters[i] === 0 ? readable.has(n) : allowed.spelled.has(spellAltered(n, allowed.fifths, alters[i]!)));
+        const total = allowed.base(n) + alters[i]!;
+        return Math.abs(alters[i]!) <= 1 && Math.abs(total) <= 1 && (alters[i] === 0 ? readable.has(n) : allowed.spelled.has(spellWith(n, total)));
       });
       if (spelled) out.push(placementOf(notes, null, allowed, fresh, { alters, figure }));
     }
@@ -1067,10 +1071,19 @@ function checkRequest(request: PoolRequest, ladders: readonly Ladder[]): void {
 }
 
 /** A style is drawn only in the keys where one of its figures can be placed (ft_1_58 rule 4). */
-function styleKeys(request: PoolRequest, context: PoolContext, keys: Allowed[], fresh: NewThing): Allowed[] {
+function styleKeys(request: PoolRequest, context: PoolContext, keys: Allowed[], fresh: NewThing, harmonicOf: (k: Allowed) => Allowed): Allowed[] {
   if (!request.style) return keys;
   const figures = (context.repo.styleFigures ?? []).filter((f) => f.for.style === request.style);
-  return keys.filter((k) => stylePlacements(figures, k, fresh).length > 0);
+  // manouche plays the minor with its raised seventh where the student reads it (ft_1_58 rule 3)
+  const styled = request.style === 'manouche' ? keys.map((k) => (k.minor ? harmonicIfRead(k, harmonicOf(k)) : k)) : keys;
+  return styled.filter((k) => stylePlacements(figures, k, fresh).length > 0);
+}
+
+/** The harmonic minor where every seventh of the natural one is read raised and its home note is still there; else the natural. */
+function harmonicIfRead(natural: Allowed, harmonic: Allowed): Allowed {
+  const sevenths = natural.notes.filter((d) => natural.degree(d) === 7);
+  const raised = new Set(harmonic.notes);
+  return sevenths.length > 0 && sevenths.every((d) => raised.has(d)) ? harmonic : natural;
 }
 
 /** How likely a key is drawn: C three times as likely as another, a minor key as a major one other than C, manouche's minor as C. */
@@ -1087,7 +1100,7 @@ export function poolFor(request: PoolRequest, context: PoolContext): PoolResult 
   const ladders = context.ladders.filter((l) => (MADE_LADDERS as readonly string[]).includes(l.kind));
   const scorer = context.scorer ?? ESTIMATOR_SCORER;
   const fresh = newThingOf(context.ladders, request);
-  const keys = styleKeys(request, context, keysAt(context.ladders, levels, hand, fresh), fresh);
+  const keys = styleKeys(request, context, keysAt(context.ladders, levels, hand, fresh), fresh, (k) => allowedAt(context.ladders, levels, hand, k.fifths, true, true));
   const bothAllowed = hand === 'RH' && readingAllowed(levelOf(context.ladders, 'reading'), levels.reading ?? 0).bothStaves;
   const tableLevel = Math.max(...context.levels.map((l) => l.level));
   const refused = new Map<string, number>();
@@ -1165,7 +1178,7 @@ export function poolFor(request: PoolRequest, context: PoolContext): PoolResult 
         attempt,
         form: drawn.form.id,
         meter: `${drawn.meter.num}/${drawn.meter.den}`,
-        key: allowed.minor ? `${MINOR_NAMES[allowed.fifths]} minor` : `${KEY_NAMES[allowed.fifths]} major`,
+        key: keyLabel(allowed),
         hand,
         levels,
         bars: drawn.bars.map((b) => ({ cell: b.cell.id, figures: b.figures })),

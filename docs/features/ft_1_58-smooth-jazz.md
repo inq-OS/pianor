@@ -3,8 +3,8 @@ id: "ft_1_58"
 title: "Smooth jazz: jazz manouche and cool as building blocks and pieces"
 scope: "Jazz on the smooth side beside the beginner and classical material: the idioms of jazz manouche (romantic minor first) and of the cool trumpet ballad as figures, cells, cadences, textures and harmony frames the phrase generator, the templates and the concept characters draw on; chromatic steps, harmonic minor, swing feel and a style's weights in the generator; whole pieces where the law lets them, the rest private"
 effort: "large"
-status: "slice 2 built: style figures entered by hand (nine of jazz manouche, five of cool) with chromatic steps spelled by their letters, drawn by the phrase generator when a request names a style, every such pair playing one; harmonic minor, the cool range, swing, articulations, chord symbols, a tab reader, the pieces and the characters are planned"
-completeness: 15
+status: "slices 2 and 3 built: style figures entered by hand (nine of jazz manouche, five of cool) with chromatic steps spelled by their letters, drawn by the phrase generator when a request names a style, every such pair playing one; manouche plays minor keys as harmonic minor where the raised seventh is read; the cool range, swing, articulations, chord symbols, a tab reader, the pieces and the characters are planned"
+completeness: 20
 depends_on: ["core_21", "core_01", "ft_Y_22"]
 ---
 # ft_1_58: Smooth jazz
@@ -17,7 +17,7 @@ AX-0: a style is learned by reading and playing its notes; the idioms join the r
 
 1. **Building blocks first:** each idiom of program-jazz section 3 is a short shape in `content/templates/style-figures.json` (kind `style-figures`), entered by hand with its style and idiom as its reason (as rule 14 of core_21 does for a ladder level), never a quoted phrase of a recording or a protected tune. A style figure holds its letters (`steps`), each note's semitones from its `anchor` note (null where the scale gives it), the scale `degrees` its anchor may sit on and the `mode` of key it is played in; its id is its shape (`sty-u2-u4-u5-a0-0-3-7-9`, the minor-sixth arpeggio).
 2. **Chromatic steps:** a note is spelled by its letter, moved by the half step its semitones ask, so a rising approach is sharpened and a falling one flattened; a placement is kept only where every note is a single sharp, flat or natural the company reads (the sharps and flats of reading levels 16 and 17 and up). The made pair's ABC writes the accidental and, later in the bar, the natural or sign back.
-3. **Harmonic minor:** a minor key may be drawn with its raised seventh where the reading level holds the accidental.
+3. **Harmonic minor:** a manouche request plays a minor key as harmonic minor where every seventh of the scale the student reads is also read raised; the seventh is raised wherever it sounds (its sign written in each bar), so the leading note falls to the home note in the answer's cadence. Other requests keep the natural minor.
 4. **A style's weights:** a request may name a style (`manouche`, `cool`); its figures join the draw as figures met in `STYLE_FIGURE_PIECES` pieces (AX-3 provisional), the chain keeps only tunes that play at least one of them, the keys are those where one can be placed, and manouche draws a minor key as often as C (`MANOUCHE_MINOR_WEIGHT`, AX-3 provisional). Without a style none is drawn. Planned: the cool style's company rule (range within an octave and a half).
 5. **Swing feel:** a piece or made pair marked swing plays its even eighths long and short (`SWING_RATIO` 2 to 1, AX-3 provisional); the staff shows the mark and even eighths; Tempo mode judges an eighth at either place.
 6. **Pieces:** only the public-domain and our own; a tune in the public domain in the EU but protected in the US stays in `private/pieces/` on the player's computer (d365). The guitarist's own ballads come first (Nuages, Manoir de mes rêves, Anouman), private.
@@ -36,5 +36,5 @@ AX-0: a style is learned by reading and playing its notes; the idioms join the r
 ## TODO
 
 - TODO(R2): slices 3 to 9 of program-jazz section 5, and the tab reader (rule 7).
-- TODO(R2): a by-ear board per style (AC6) once harmonic minor is in.
+- TODO(R2): a by-ear board per style (AC6).
 - IDEA: tabs in the game: a piece shown as guitar tab beside or instead of the staff, for a student who also plays guitar.
