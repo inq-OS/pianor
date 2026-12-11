@@ -604,7 +604,8 @@ function unmarkedTriplets(r: ScoreReader, meterAt: (m: number) => Meter): void {
  * hand's notes, in the other hand's voice, after the other hand's first note: Czerny Op. 599 Nos 45 and 52): where one
  * voice holds notes on two staves of a part, the second staff's notes starting just where the first staff's end, and the
  * voice runs past its bar's end, the second staff's notes and rests move back by the overrun, so they end with the bar
- * and start after a rest, when that start is still after the voice's first note (ft_Y_04.AC42).
+ * and start after a rest, when that start is still after the voice's first note; the part's other voices in the bar that
+ * start from that wait and run past the bar move back with it (Audiveris lays them out after the late hand) (ft_Y_04.AC42).
  */
 function lateHand(r: ScoreReader, meterAt: (m: number) => Meter): void {
   const voices = new Map<string, RawNote[]>();
@@ -639,12 +640,42 @@ function lateHand(r: ScoreReader, meterAt: (m: number) => Meter): void {
       x.start -= over;
       x.end -= over;
     }
+    moveOthersBack(r, notes[0]!, lateStart, over, full);
     count++;
     touched.add(m);
   }
   if (count === 0) return;
   r.warn.add(`a hand queued after the other hand in one voice read as starting after a rest (${count})`);
   for (const m of touched) r.contentLength[m] = Math.max(0, ...[...r.notes, ...r.rests].filter((x) => x.measure === m).map((x) => x.end));
+}
+
+/**
+ * The reader laid a bar's other voices of the part out after a queued hand too (ft_Y_04.AC42): those that start from
+ * where the hand waited and run past the bar move back with it, when they then fit after what stays.
+ */
+function moveOthersBack(r: ScoreReader, queued: RawNote, lateStart: number, over: number, full: number): void {
+  const m = queued.measure;
+  const part = queued.track.split(':')[0];
+  const others = new Map<string, (RawNote | RawRest)[]>();
+  for (const x of [...r.notes, ...r.rests]) {
+    if (x.measure !== m || x.track.split(':')[0] !== part || x.xmlVoice === queued.xmlVoice) continue;
+    const key = `${x.track}|${x.xmlVoice}`;
+    others.set(key, [...(others.get(key) ?? []), x]);
+  }
+  for (const items of others.values()) {
+    const moving = items.filter((x) => x.start >= lateStart);
+    const staying = items.filter((x) => x.start < lateStart);
+    const reach = Math.max(...items.map((x) => x.end));
+    if (moving.length === 0 || reach <= full || reach - over > full || Math.min(...moving.map((x) => x.start)) - over < Math.max(0, ...staying.map((x) => x.end))) continue;
+    for (const x of moving) {
+      x.start -= over;
+      x.end -= over;
+    }
+    for (const t of r.tuplets) if (t.track === items[0]!.track && t.measure === m && t.xmlVoice === items[0]!.xmlVoice && t.start >= lateStart) {
+      t.start -= over;
+      t.last -= over;
+    }
+  }
 }
 
 /**
