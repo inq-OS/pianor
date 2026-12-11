@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Beat, FrettedNote, MasterBar, NoteValue, Song, StringedTrack, Track } from 'guitarpro-parser';
+import type { Beat, FrettedNote, MasterBar, NoteValue, PitchedTrack, Song, StringedTrack, Track } from 'guitarpro-parser';
 import { musicXmlToChart } from '../../src/core/import/musicxml.ts';
 import { surveyReport, surveyTab } from './tabSurvey.ts';
 import { decompressBcfzLenient, guitarProToChart, guitarProToMusicXml, isGuitarProFile, readGuitarPro, soundsOctaveLower, swingOf } from './guitarpro.ts';
@@ -178,5 +178,72 @@ describe('Guitar Pro tabs as notes (ft_1_58.AC8)', () => {
     const notes = [70, 71, 66].map((m, i) => beat(i * Q, [note(m - 12)]));
     const { chart } = chartOf(song([guitar([notes])], [masterBar(0, { keySignature: { accidentals: -7, mode: 'major' } })]));
     expect(chart.notes.map((n) => `${n.spelling.step}${n.spelling.alter}${n.spelling.octave}`)).toEqual(['B-14', 'C-15', 'G-14']);
+  });
+
+  it('ft_1_58.AC8 decompresses a back-reference, and retries a short container through it', () => {
+    const lit = [...'ABC'].map((c) => c.charCodeAt(0).toString(2).padStart(8, '0')).join('');
+    const bits = '0' + '11' + lit + '1' + '0010' + '11' + '11';
+    const padded = bits.padEnd(Math.ceil(bits.length / 8) * 8, '0');
+    const bytes = [...'BCFZ'].map((c) => c.charCodeAt(0));
+    bytes.push(6, 0, 0, 0);
+    for (let i = 0; i < padded.length; i += 8) bytes.push(parseInt(padded.slice(i, i + 8), 2));
+    const data = new Uint8Array(bytes);
+    expect(String.fromCharCode(...decompressBcfzLenient(data))).toBe('ABCABC');
+    const s = song([], [masterBar(0)]);
+    const parse = (b: Uint8Array) => {
+      if (b[0] === 66 && b[3] === 90) throw new Error('the compressed data ends at byte 20, before the declared length was produced.');
+      return s;
+    };
+    expect(readGuitarPro(data, parse)).toEqual({ ok: true, song: s, warnings: ['the Guitar Pro 6 container ends early: the missing padding read as zeros'] });
+    expect(readGuitarPro(data, () => { throw new Error('the compressed data ends at byte 20'); })).toEqual({ ok: false, reason: 'the compressed data ends at byte 20' });
+  });
+
+  it('ft_1_58.AC8 writes marks, changes and every guitar effect it leaves out, and a pitched track at its pitch', () => {
+    const bars = [
+      masterBar(0, { repeatStart: true, tripletFeel: 'triplet16th' }),
+      masterBar(1, { keySignature: { accidentals: 2, mode: 'minor' }, timeSignature: { numerator: 3, denominator: 4 }, durationTicks: 3 * Q, repeatEnd: { playCount: 3 }, alternateEndings: [1], jumps: ['daCapo'] }),
+    ];
+    const gtr = guitar([
+      [
+        beat(0, [note(60, { harmonic: { type: 'natural', fret: 12 }, trill: { fret: 2, speed: null }, vibrato: 'slight' })], 'quarter', { tremoloPicking: 'eighth', whammy: [{ offset: 0, semitones: -1 }] }),
+        beat(Q, [note(62)], 'quarter', { grace: 'onBeat', durationTicks: Q / 4 }),
+        beat(Q, [], 'quarter', { rhythm: { value: 'quarter', dots: 1, tuplet: null }, durationTicks: Q + Q / 2 }),
+        beat(2 * Q, [note(64)], 'quarter'),
+        beat(Math.round(2.5 * Q), [note(65)], 'half'),
+      ],
+      [],
+    ], { program: null });
+    const piano: PitchedTrack = { kind: 'pitched', index: 1, name: '', shortName: '', program: 0, lyrics: [], bars: [{ voices: [{ beats: [] }, { beats: [{ ...beat(0, [], 'half'), notes: [{ tie: { fromPrevious: false, toNext: false }, dynamic: 'mf', ghost: false, accent: null, staccato: false, midi: 72 }] }] }] }, { voices: [] }] };
+    const s = { ...song([gtr, piano], bars), tempoChanges: [{ masterBar: 0, offsetTick: 0, bpm: 92, rampToNext: false }, { masterBar: 1, offsetTick: 0, bpm: 100, rampToNext: false }] };
+    s.info = { ...s.info, title: '' };
+    const { xml, warnings } = guitarProToMusicXml(s);
+    expect(xml).toContain('<repeat direction="forward"/>');
+    expect(xml).toContain('<repeat direction="backward"/>');
+    expect(xml).toContain('<fifths>2</fifths><mode>minor</mode>');
+    expect(xml).toContain('<beats>3</beats>');
+    expect(xml).toContain('<sound tempo="100"/>');
+    expect(xml).toContain('<rest measure="yes"/>');
+    expect(xml).toContain('<grace/>');
+    expect(xml).toContain('<dot/>');
+    expect(xml).toContain('<part-name>track 2 (pitched)</part-name>');
+    expect(warnings).toEqual(expect.arrayContaining([
+      'tremolo picking played as one note (1)', 'whammy bar left out (1)', 'harmonics played as the fretted note (1)', 'trills played as the main note (1)',
+      'vibrato left out (1)', 'overlapping beats in a voice left out (1)', 'overfull bars cut at the bar line (1)', 'first and second endings read as written bars (2)',
+      'D.C., D.S., coda and fine marks left out (2)', 'repeats played more than twice read as played twice (2)',
+    ]));
+    expect(swingOf(s)).toEqual({ swing: false, warning: 'a feel other than eighth triplets played even (1 bars)' });
+    expect(soundsOctaveLower(gtr)).toBe(true);
+    expect(soundsOctaveLower({ ...gtr, tuning: [76, 69, 62, 55] })).toBe(false);
+    const { chart } = chartOf(s);
+    expect(chart.notes.filter((n) => n.track === 'p2s1').map((n) => n.midi)).toEqual([72]);
+  });
+
+  it('ft_1_58.AC8 surveys a tab of two hands, and names a part that does not write', () => {
+    const bass = guitar([[beat(0, [note(28)], 'whole')]], { index: 1, name: 'Bass', program: 33, tuning: [43, 38, 33, 28] });
+    const row = surveyTab('two.gp5', musicXmlToChart(guitarProToMusicXml(song([guitar([[beat(0, [note(60)], 'whole')]]), bass], [masterBar(0)])).xml, 'two'));
+    expect(row.parts.map((p) => p.endsWith('✓'))).toEqual([true, true]);
+    const five = song([guitar([[beat(0, [note(60)], 'whole'), beat(4 * Q, [note(62)])]])], [masterBar(0, { timeSignature: { numerator: 5, denominator: 4 }, durationTicks: 5 * Q })]);
+    const refused = surveyTab('five.gp5', musicXmlToChart(guitarProToMusicXml(five).xml, 'five'));
+    expect(refused.parts[0]).toMatch(/✗ /);
   });
 });
