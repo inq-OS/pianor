@@ -36,6 +36,15 @@ export function figureIdOf(steps: readonly number[]): string {
   return ['fig', ...steps.slice(1).map((s) => (s > 0 ? `u${s}` : s < 0 ? `d${-s}` : '0'))].join('-');
 }
 
+/**
+ * A style figure's name (ft_1_58): its letters as a figure's, its anchor, then each note's semitones from the anchor
+ * (`n` where the scale gives the note, `m` before a fall): `sty-u2-u4-u5-a0-0-3-7-9` is the minor-sixth arpeggio.
+ */
+export function styleFigureIdOf(steps: readonly number[], anchor: number, semitones: readonly (number | null)[]): string {
+  const letters = figureIdOf(steps).slice('fig-'.length);
+  return ['sty', letters, `a${anchor}`, ...semitones.map((x) => (x === null ? 'n' : x < 0 ? `m${-x}` : String(x)))].join('-');
+}
+
 const LETTERS = 'CDEFGAB';
 const stepIndex = (spelling: { step: string; octave: number }) => spelling.octave * 7 + LETTERS.indexOf(spelling.step);
 
