@@ -39,6 +39,11 @@ describe('articulations in ABC (core_09.AC78)', () => {
     expect(errorsOf('..C D E F |]')).toEqual([expect.stringContaining('one staccato')]);
   });
 
+  it('core_09.AC78 refuses a mark on the second note of a tie, and reads one before a grace note as the main note\'s', () => {
+    expect(errorsOf('C2- .C2 |]')).toEqual([expect.stringContaining('second note of a tie')]);
+    expect(chartOf('.{B}c d e f |]').notes[0]!.articulations).toEqual(['staccato']);
+  });
+
   it('core_09.AC78 still reads ".(" as a refused dotted slur, not as a staccato', () => {
     expect(errorsOf('.(C D) E F |]')).toEqual([expect.stringContaining('dotted slur')]);
   });
@@ -53,6 +58,13 @@ describe('articulations in playback and judging (core_09.AC78)', () => {
     expect(c!.velocity).toBe(PLAYBACK_VELOCITY);
     expect(d!.velocity).toBe(PLAYBACK_VELOCITY + ACCENT_VELOCITY);
     expect(e!.endMs - e!.startMs).toBeCloseTo(quarterMs);
+  });
+
+  it('core_09.AC78 sounds a tied staccato note through the tie and half of its last note', () => {
+    const chart = chartOf('.C2- C2 | D4 |]');
+    const [c] = playbackNotes(chart);
+    const quarterMs = tickToMs(chart.tempoMap, 480, chart.ppq);
+    expect(c!.endMs - c!.startMs).toBeCloseTo(2 * quarterMs + 2 * quarterMs * STACCATO_SHARE);
   });
 
   it('core_09.AC78 counts a staccato note held in full in Tempo mode once held for the half it sounds, and a held one as full too', () => {

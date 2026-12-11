@@ -735,7 +735,9 @@ class MusicLine {
     const grace = this.takeGrace();
     const ornamentMark = this.takeOrnament();
     const marks = this.takeMarks();
-    if (marks) for (const n of notes) n.articulations = sortedMarks(marks.kinds);
+    // the marks of a tied note are written on its first note: one on the second would be drawn but never heard or judged
+    if (marks && voice.pendingTie && notes.some((n) => voice.pendingTie!.midis.includes(n.midi))) this.error(marks.column, 'a staccato, accent or fermata cannot go on the second note of a tie (write it on the first)');
+    else if (marks) for (const n of notes) n.articulations = sortedMarks(marks.kinds);
     const { dur, next } = this.host.readLength(s, this.i, line);
     this.i = next;
     let tie: { midis: number[]; pitches: string[]; line: number; column: number } | null = null;

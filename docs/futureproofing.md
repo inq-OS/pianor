@@ -12,7 +12,7 @@ The MVP plays simple single-hand pieces, but the schema must already express wha
 - **Spelled pitch**, not only MIDI numbers: `{ midi, step, alter, octave }`. MIDI 61 is C# or Db depending on context and the staff needs the spelling; retrofitting this later breaks every piece.
 - Tempo map and meter map (lists with ticks), key signature map, even if pieces use one entry each.
 - `tracks[]` with a `role`: `play`, `accompaniment`, `click`; each with clef and hand. This allows backing tracks, two-hand pieces, bass clef and "the computer plays the other part" later.
-- Voices, ties, chords, and per-note optional `finger`, `dynamic`, `articulation`, `text`.
+- Voices, ties, chords, and per-note optional `finger`, `dynamic`, `articulations`, `text`.
 - Stable piece IDs and a `contentVersion`, so saves and progress survive piece edits.
 
 Build now: the schema and the validator. Build later: renderer and judge support for features the MVP does not use (the schema simply allows them).
