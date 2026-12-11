@@ -114,7 +114,7 @@ More of real music, as a beginner's lessons need it. The renderer and the compil
 
 ## TODO
 
-- TODO(R2): meter changes inside a piece (core_09.AC78) in the piece maker (`src/core/editor/fromChart.ts` refuses one, as it refuses a key change), the photo importer's book parts, and a song's meter row, which names a part's first meter.
+- TODO(R2): meter changes inside a piece (core_09.AC78) in the piece maker (`src/core/editor/fromChart.ts` refuses one, as it refuses a key change), the photo importer's book parts, a song's meter row, which names a part's first meter, the sight-reading measures (`src/core/sight/measures.ts` counts beats in the first meter; its passages have one meter today) and the Wait-mode lane wave, which runs on the free click's first-meter pulse.
 - TODO(R2): `AX-3 provisional:` a thirty-second's stem is as long as a sixteenth's, its three flags closer to the head; lengthen it if the maintainer finds the flags crowded on the staff (core_09.AC76).
 
 Work tags ([how-we-work.md](../how-we-work.md)); the closed issue in brackets keeps the earlier discussion.

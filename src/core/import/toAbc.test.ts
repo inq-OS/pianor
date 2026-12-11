@@ -128,6 +128,17 @@ describe('a chart written as a game piece (ft_Y_04.AC9)', () => {
     expect(out.abc).toContain('V:RH\nc8 |\nM:6/8\nc3 d3 | e6 |]');
     expect(out.abc).toContain('V:LH\nC,8 |\nM:6/8\nZ | C,6 |]');
     roundTrip(head('', '3/4') + 'G2 | c6 |\nM:2/4\nK:G\nf4 | g2 |]');
+    expect(write(compile(head() + 'c8 |\nM:2/4\nZ | c4 |]')).abc).toContain('c8 |\nM:2/4\nZ | c4 |]');
+  });
+
+  it('core_09.AC78 a short middle bar is padded to its own meter, and a change inside a bar is refused', () => {
+    const chart = compile(head() + 'c8 |\nM:3/4\nd6 | e6 | f6 |]');
+    // the middle 3/4 bar read short (two beats): padded with rests to a whole 3/4 bar, warned
+    const short = { ...chart, bars: chart.bars.map((b, i) => (i === 2 ? { ...b, endTick: b.endTick - 480 } : i === 3 ? { ...b, startTick: b.startTick - 480, endTick: b.endTick - 480 } : b)), notes: chart.notes.map((n) => (n.bar === 2 ? { ...n, dur: 960 } : n.bar === 3 ? { ...n, tick: n.tick - 480 } : n)) };
+    const out = write(short);
+    expect(out.abc).toContain('M:3/4\nd6 | e4 z2 | f6 |]');
+    expect(out.warnings).toContainEqual(expect.stringMatching(/bar 3 is shorter than the others/));
+    expect(chartToAbc({ ...chart, meterMap: [chart.meterMap[0]!, { tick: 2400, num: 3, den: 4 }] })).toMatchObject({ ok: false, reason: 'the meter changes inside bar 2: the game changes meter at a bar line' });
   });
 
   it('ft_Y_04.AC9 a key change at a bar line is a K: line in every voice', () => {

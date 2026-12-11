@@ -210,7 +210,8 @@ function frameOf(chart: Chart, options: ChartAbcOptions, warnings: string[]): Fr
   // a meter change at a bar line (core_09.AC78); a chart's meter map holds every change to a bar line
   const meterChanges = new Map<number, string>();
   for (const m of chart.meterMap.slice(1)) {
-    const bar = chart.bars.findIndex((b) => b.startTick === m.tick);
+    const bar = chart.bars.findIndex((b) => b.startTick <= m.tick && m.tick < b.endTick);
+    if (chart.bars[bar]?.startTick !== m.tick) return `the meter changes inside bar ${bar + bars.printedOffset}: the game changes meter at a bar line`;
     if (bar > 0) meterChanges.set(bar, meterName(m));
   }
   return { meter, fullOf, ...bars, tracks, repeats: chart.repeats ?? [], keyChanges, meterChanges, ...(options.gaps ? { gaps: [] } : {}) };
