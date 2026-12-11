@@ -298,5 +298,10 @@ describe('a scan that is already level (ft_Y_04.AC36)', () => {
     expect(alreadyLevel([staff(60, 40, 2), staff(160, 40, 2)], 10)).toBe(false); // turned: straightened
     expect(alreadyLevel([staff(60, 40), staff(160, 40, 0, 8)], 10)).toBe(false); // a bent page: straightened
     expect(alreadyLevel([], 10)).toBe(false);
+    // keystone: straight, level lines, but the staves have different sizes
+    const wide = (y: number): TracedStaff => ({ ...staff(y, 40), staff: { ...staff(y, 40).staff, interline: 12 } as TracedStaff['staff'] });
+    expect(alreadyLevel([staff(60, 40), wide(160)], 10)).toBe(false);
+    // a staff traced over a few points only says nothing either way
+    expect(alreadyLevel([{ ...staff(60, 40), top: staff(60, 40).top.slice(0, 3) }], 10)).toBe(false);
   });
 });

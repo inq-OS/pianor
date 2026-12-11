@@ -567,8 +567,11 @@ const LEVEL_TURN = 1;
  * that were straight (ft_Y_04.AC36, measured on the scan test set: Audiveris read 4% of the bars straightened, 43% scaled).
  */
 export function alreadyLevel(traced: readonly TracedStaff[], interline: number): boolean {
-  const lines = traced.flatMap((t) => [t.top, t.bottom]).filter((line) => line.length >= 2);
-  if (lines.length === 0) return false;
+  // a staff traced over a short stretch says nothing; one of another size is a page seen at a slant (keystone)
+  const long = traced.filter((t) => t.right - t.left >= 8 * interline);
+  if (long.length === 0 || long.some((t) => Math.abs(t.staff.interline - interline) > 0.1 * interline)) return false;
+  const lines = long.flatMap((t) => [t.top, t.bottom]);
+  if (lines.some((line) => line.length < 5)) return false;
   return lines.every((line) => {
     const [a, b] = fit(line.map((p) => [p.x, p.y]));
     const turn = (Math.abs(Math.atan(a)) * 180) / Math.PI;
@@ -612,7 +615,8 @@ export function straighten(img: Gray, source: Gray = img): Cleaned {
     if (img.width * img.height * scale * scale > 40e6) return { image: img, note: `${staves.length} staves found, but the scaled picture would be too big`, straightened: false, staves: [] };
     const level = traced.map((t) => {
       const ends = [t.top[0], t.top.at(-1), t.bottom[0], t.bottom.at(-1)].filter((p): p is Point => p !== undefined);
-      return { top: (t.staff.lines[0] ?? 0) * scale, bottom: (t.staff.lines[4] ?? 0) * scale, left: Math.min(...ends.map((p) => p.x)) * scale, right: Math.max(...ends.map((p) => p.x)) * scale, interline: t.staff.interline * scale };
+      // the traced lines, not the height at one place: a turn under a degree still moves a line across the page
+      return { top: Math.min(...t.top.map((p) => p.y), t.staff.lines[0] ?? 0) * scale, bottom: Math.max(...t.bottom.map((p) => p.y), t.staff.lines[4] ?? 0) * scale, left: Math.min(...ends.map((p) => p.x)) * scale, right: Math.max(...ends.map((p) => p.x)) * scale, interline: t.staff.interline * scale };
     });
     return { image: scaled(source, scale), note: `${staves.length} staves found, already level: scaled to a staff space of ${TARGET_INTERLINE} pixels (it was ${interline.toFixed(0)})`, straightened: true, staves: level };
   }
