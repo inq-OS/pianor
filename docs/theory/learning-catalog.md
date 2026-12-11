@@ -64,7 +64,7 @@ Ids are `<area letter><number>` and stay fixed once given; a lesson in the conte
 | C13 | Syncopation | drawn | |
 | C14 | Triplets | drawn | |
 | C15 | Other tuplets (duplets, quintuplets) | needs drawing | |
-| C16 | Swing feel | needs a feature | |
+| C16 | Swing feel | needs a feature | [ft_1_58](../features/ft_1_58-smooth-jazz.md) |
 | C17 | Two against three | drawn | |
 | C18 | Odd meters (5/4, 7/8) | needs drawing | |
 | C19 | Meter changes inside a piece | needs drawing | |
@@ -278,4 +278,4 @@ Ids are `<area letter><number>` and stay fixed once given; a lesson in the conte
 | R2 | Composers of the pieces in the game | idea | |
 | R3 | Estonian folk music and regilaul | idea | |
 | R4 | Dances (minuet, waltz, march) | idea | |
-| R5 | Jazz and blues | idea | |
+| R5 | Jazz and blues | idea | [ft_1_58](../features/ft_1_58-smooth-jazz.md) |
