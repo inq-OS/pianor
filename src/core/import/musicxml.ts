@@ -631,6 +631,10 @@ function lateHand(r: ScoreReader, meterAt: (m: number) => Meter): void {
     // queued: the late staff starts where the early one ends, and the voice is too long by less than that wait
     if (over <= 0 || lateStart !== earlyEnd || lateStart - over <= startOf(early) || lateRests.some((x) => x.start < lateStart)) continue;
     for (const d of r.dynamics) if (d.track === late && d.measure === m && d.at >= lateStart) d.at -= over;
+    for (const t of r.tuplets) if (t.track === late && t.measure === m && t.xmlVoice === notes[0]!.xmlVoice && t.start >= lateStart) {
+      t.start -= over;
+      t.last -= over;
+    }
     for (const x of [...of(late), ...lateRests]) {
       x.start -= over;
       x.end -= over;
@@ -663,6 +667,9 @@ function emptyRepeatSeams(r: ScoreReader): void {
   const toEnd = (m: number) => (dropped.includes(m) ? to(m) - 1 : to(m));
   for (const list of [r.notes, r.rests, r.meters, r.keys, r.tempos, r.dynamics, r.tuplets]) for (const x of list) x.measure = to(x.measure);
   for (const x of r.rehearsals) x.bar = to(x.bar);
+  // a rehearsal mark moved onto a bar that has one gives way to it
+  const kept = r.rehearsals.filter((x, i) => r.rehearsals.findIndex((y) => y.bar === x.bar) === i);
+  r.rehearsals.splice(0, r.rehearsals.length, ...kept);
   const renumber = (list: number[], f: (m: number) => number) => list.splice(0, list.length, ...list.map(f));
   renumber(r.repeatStarts, to);
   renumber(r.repeatEnds, toEnd);
