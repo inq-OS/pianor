@@ -26,4 +26,26 @@ describe('the charts a piece is played as (ft_1_57 rule 9)', () => {
     const report = sweep(playedCharts('p', chart!).charts, { runs: 2, seed: 1, order: false });
     expect(report.findings).toEqual([]);
   });
+
+  it('ft_1_57.AC17 lists every answer the exchange asks, with both hands and each alone, and every phrase of the tug', () => {
+    // a question of two bars ending away from home, an answer of two ending home: one sure pair
+    const qa = ['X:1', 'M:4/4', 'L:1/4', 'Q:1/4=90', 'K:C', 'V:RH clef=treble', 'V:LH clef=bass', 'V:RH', 'C D E F | G2 G2 | A G F E | D2 C2 |]', 'V:LH', 'C,4 | E,4 | F,4 | G,2 C,2 |]'].join('\n');
+    const { charts, refused } = playedCharts('qa', compilePiece({ abc: qa, meta }).chart!);
+    expect(refused).toEqual([]);
+    const ids = charts.map((c) => c.id);
+    expect(ids.filter((i) => i.includes(' tug '))).toEqual(['qa tug bars 1-2', 'qa tug bars 3-4']);
+    const exchange = ids.filter((i) => i.includes(' exchange '));
+    expect(exchange).toEqual(['qa exchange bars 3-4', 'qa exchange bars 3-4 RH', 'qa exchange bars 3-4 LH']);
+    for (const id of exchange) expect(sweep([charts.find((c) => c.id === id)!], { runs: 1, seed: 1, order: false }).findings.filter((f) => f.piece !== '*')).toEqual([]);
+  });
+
+  it('ft_1_57.AC17 finds exchange answers in the bundled pieces that have sure pairs', () => {
+    const abcs = import.meta.glob<string>('../../../content/pieces/*/piece.abc', { eager: true, query: '?raw', import: 'default' });
+    const metas = import.meta.glob<string>('../../../content/pieces/*/piece.meta.json', { eager: true, query: '?raw', import: 'default' });
+    const answers = Object.entries(abcs).flatMap(([path, text]) => {
+      const piece = compilePiece({ abc: text, meta: metas[path.replace('piece.abc', 'piece.meta.json')]! }).chart;
+      return piece ? playedCharts(path.split('/').at(-2)!, piece).charts.filter((c) => c.id.includes(' exchange ')) : [];
+    });
+    expect(answers.length).toBeGreaterThan(30);
+  });
 });
