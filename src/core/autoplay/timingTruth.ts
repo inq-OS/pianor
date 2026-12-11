@@ -29,17 +29,29 @@ export const EXACT_PLAYS: readonly ExactPlay[] = [0, -30, 30, -100, 100, -170, 1
  * `judge` swaps the rules, for this check's own test.
  */
 export function timingTruth(id: string, chart: Chart, plays: readonly ExactPlay[] = EXACT_PLAYS, judge?: (chart: Chart, transport: Transport) => PlayMode): SweepFinding[] {
+  return timingTruthRun(id, chart, plays, judge).findings;
+}
+
+/**
+ * `timingTruth` with how much it looked at: the notes held against a verdict (`checked`) and those it left out (`skipped`:
+ * a grace or ornament near, another press of the key in the window, the window's very edge, before the clock's start), so
+ * no findings is never mistaken for a check that saw nothing.
+ */
+export function timingTruthRun(id: string, chart: Chart, plays: readonly ExactPlay[] = EXACT_PLAYS, judge?: (chart: Chart, transport: Transport) => PlayMode): { findings: SweepFinding[]; checked: number; skipped: number } {
   const ctx = contextOf(chart);
-  if (ctx.steps.length === 0) return [];
-  return plays.flatMap((play) => {
+  const count = { checked: 0, skipped: 0 };
+  if (ctx.steps.length === 0) return { findings: [], ...count };
+  const findings = plays.flatMap((play) => {
     const name = `${play.offsetMs >= 0 ? '+' : ''}${play.offsetMs} ms, held ${Math.round(play.holdShare * 100)}%`;
     const transport = new Transport(chart, { countInBars: 0 });
     transport.start(0);
     const mode = judge?.(chart, transport) ?? new TempoMode(chart, transport);
     const { keys, expect } = planExact(ctx, play);
     playKeys(mode, keys);
-    return compare(ctx, play, mode, keys, expect).map(({ step, detail }) => ({ piece: id, mode: 'tempo' as const, kind: 'timing' as const, step, bar: ctx.steps[step]!.bar + 1, grades: [], detail: `${name}: ${detail}` }));
+    count.skipped += ctx.steps.reduce((n, s) => n + s.noteIndices.length, 0) - expect.size;
+    return compare(ctx, play, mode, keys, expect, count).map(({ step, detail }) => ({ piece: id, mode: 'tempo' as const, kind: 'timing' as const, step, bar: ctx.steps[step]!.bar + 1, grades: [], detail: `${name}: ${detail}` }));
   });
+  return { findings, ...count };
 }
 
 type Context = ReturnType<typeof contextOf>;
@@ -50,16 +62,16 @@ type Expected = { step: number; inside: boolean; pressMs: number; heldMs: number
 function contextOf(chart: Chart) {
   const steps = buildSteps(chart);
   const msOf = (tick: number) => tickToMs(chart.tempoMap, tick, chart.ppq);
-  const played = new Set(chart.tracks.filter((t) => t.role === 'play').map((t) => t.id));
-  const links = tieLinks(chart, played);
-  // a note's value runs to the end of its tie, or to where the music strikes its key again (core_01 rule 9)
+  const links = tieLinks(chart, new Set(chart.tracks.filter((t) => t.role === 'play').map((t) => t.id)));
+  // a note's value runs to the end of its tie, or to the next step that presses its key (core_01 rule 9): worked out from the
+  // steps' presses, not the judge's own rule, so a judge that cuts a value wrong shows
+  const pressedAt = new Map<number, number[]>();
+  for (const step of steps) for (const i of step.noteIndices) pressedAt.set(chart.notes[i]!.midi, [...(pressedAt.get(chart.notes[i]!.midi) ?? []), step.tick]);
   const endTick = (i: number) => {
-    const chain = tieChain(links, i);
-    const last = chart.notes[chain.at(-1) ?? i]!;
     const note = chart.notes[i]!;
-    const inChain = new Set(chain);
-    const again = chart.notes.filter((n, k) => played.has(n.track) && !inChain.has(k) && k !== i && n.midi === note.midi && n.tick > note.tick && n.tick < last.tick + last.dur).map((n) => n.tick);
-    return Math.min(last.tick + last.dur, ...again);
+    const last = chart.notes[tieChain(links, i).at(-1) ?? i]!;
+    const end = last.tick + last.dur;
+    return Math.min(end, ...(pressedAt.get(note.midi) ?? []).filter((t) => t > note.tick && t < end));
   };
   const windows = DEFAULT_TEMPO_WINDOWS;
   // a grace or an ornament sign may take a press for another note by its own rules (d121, d306): those steps say nothing here
@@ -116,7 +128,7 @@ function playKeys(mode: PlayMode, keys: readonly Key[]): void {
 }
 
 /** Each note's verdict against what was played. */
-function compare(ctx: Context, play: ExactPlay, mode: PlayMode, keys: readonly Key[], expect: ReadonlyMap<number, Expected>): { step: number; detail: string }[] {
+function compare(ctx: Context, play: ExactPlay, mode: PlayMode, keys: readonly Key[], expect: ReadonlyMap<number, Expected>, count: { checked: number; skipped: number }): { step: number; detail: string }[] {
   const state = mode.getState();
   const out: { step: number; detail: string }[] = [];
   // a press meant for one note that lands in another note's window of the same key belongs to that one: such notes say nothing
@@ -127,7 +139,11 @@ function compare(ctx: Context, play: ExactPlay, mode: PlayMode, keys: readonly K
     return presses.filter((k) => k.midi === ctx.chart.notes[i]!.midi && k.at > from - 1 && k.at < to + 1).length !== (e.inside ? 1 : 0);
   };
   for (const [i, e] of expect) {
-    if (e.pressMs < 0 || ctx.optional(e.step) || shared(i, e)) continue;
+    if (e.pressMs < 0 || ctx.optional(e.step) || shared(i, e)) {
+      count.skipped++;
+      continue;
+    }
+    count.checked++;
     const timing = state.timings?.[i] ?? null;
     const progress = state.noteProgress[i];
     if (!e.inside) {

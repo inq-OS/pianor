@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { chartWith } from '../../../tests/helpers/charts';
 import { compilePiece } from '../piece/compile';
 import { TempoMode } from '../judge';
-import { timingTruth } from './timingTruth';
+import { timingTruth, timingTruthRun } from './timingTruth';
 
 const abcs = import.meta.glob<string>('../../../content/pieces/*/piece.abc', { eager: true, query: '?raw', import: 'default' });
 const metas = import.meta.glob<string>('../../../content/pieces/*/piece.meta.json', { eager: true, query: '?raw', import: 'default' });
@@ -10,7 +10,12 @@ const pieces = Object.entries(abcs).map(([path, abc]) => ({ id: path.split('/').
 
 describe('timing truth: the Tempo judge says what was played (ft_1_57 testing tool 1)', () => {
   it('ft_1_57.AC8 finds nothing on today\'s pieces: every press is judged at the error played, with the verdict and hold its window gives', () => {
-    expect(pieces.flatMap((p) => timingTruth(p.id, p.chart))).toEqual([]);
+    const runs = pieces.map((p) => timingTruthRun(p.id, p.chart));
+    expect(runs.flatMap((r) => r.findings)).toEqual([]);
+    // and it looked: most notes are held against a verdict, not left out
+    const checked = runs.reduce((n, r) => n + r.checked, 0);
+    const skipped = runs.reduce((n, r) => n + r.skipped, 0);
+    expect(checked / (checked + skipped)).toBeGreaterThan(0.8);
   });
 
   it('ft_1_57.AC8 finds a judge whose windows are cut too narrow, and one that measures from the wrong time', () => {
@@ -27,5 +32,10 @@ describe('timing truth: the Tempo judge says what was played (ft_1_57 testing to
   it('ft_1_57.AC8 holds a note the other hand strikes again as full when held until then (core_01 slice f)', () => {
     const restruck = chartWith([{ tick: 0, dur: 960, midi: 60, track: 'lh' }, { tick: 480, dur: 480, midi: 60 }, { tick: 960, dur: 480, midi: 62 }, { tick: 1440, dur: 480, midi: 64 }]);
     expect(timingTruth('restruck', restruck)).toEqual([]);
+  });
+
+  it('ft_1_57.AC8 finds a judge that ends a held note at another voice\'s tie on the same key', () => {
+    const tiedOther = chartWith([{ tick: 0, dur: 1920, midi: 60 }, { tick: 0, dur: 960, midi: 60, track: 'lh', tieNext: true }, { tick: 960, dur: 960, midi: 60, track: 'lh' }, { tick: 1920, dur: 480, midi: 62 }, { tick: 2400, dur: 480, midi: 64 }]);
+    expect(timingTruth('tied other', tiedOther)).toEqual([]);
   });
 });

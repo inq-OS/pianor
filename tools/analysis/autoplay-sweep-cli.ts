@@ -17,7 +17,7 @@ import { parseLadder } from '../../src/core/concepts';
 import { loadTrainerSteps, rangeOf } from '../../src/core/trainer/steps';
 import { compilePiece } from '../../src/core/piece/compile';
 import { playedCharts } from '../../src/core/autoplay/views';
-import { timingTruth } from '../../src/core/autoplay/timingTruth';
+import { timingTruthRun } from '../../src/core/autoplay/timingTruth';
 import { readCheckInputs } from './autoplayInputs';
 
 const args = process.argv.slice(2);
@@ -50,8 +50,11 @@ if (check) {
   const report = sweep(charts, { runs, seed, order: false });
   report.findings.unshift(...views.flatMap((v) => v.refused));
   // timing truth: an exact player at set offsets and holds, the Tempo judge's verdicts held against what was played
-  report.findings.push(...inputs.pieces.flatMap((p) => timingTruth(p.id, p.chart)));
-  process.stdout.write(renderCheck(report, inputs, charts.length, (Date.now() - started) / 1000));
+  const truth = inputs.pieces.map((p) => timingTruthRun(p.id, p.chart));
+  report.findings.push(...truth.flatMap((t) => t.findings));
+  const checked = truth.reduce((n, t) => n + t.checked, 0);
+  const looked = checked + truth.reduce((n, t) => n + t.skipped, 0);
+  process.stdout.write(renderCheck(report, inputs, charts.length, (Date.now() - started) / 1000, `Timing truth held ${checked} of ${looked} exact presses against the Tempo judge's verdicts (the rest: a grace or ornament near, a shared key, a window's edge).`));
   process.exitCode = report.findings.length > 0 ? 1 : 0;
 } else if (args.includes('--trainers')) {
   const steps = loadTrainerSteps(JSON.parse(readFileSync('content/trainer/steps.json', 'utf-8'))).steps;
@@ -112,11 +115,12 @@ function render(r: SweepReport, pieceCount: number, seconds: number): string {
   return lines.join('\n');
 }
 
-function renderCheck(r: SweepReport, inputs: ReturnType<typeof readCheckInputs>, chartCount: number, seconds: number): string {
+function renderCheck(r: SweepReport, inputs: ReturnType<typeof readCheckInputs>, chartCount: number, seconds: number, truth: string): string {
   const lines = [
     '# Auto-player check',
     '',
     `${inputs.pieces.length} pieces as ${chartCount} charts the game plays (the whole, each hand alone, every learning step), ${r.runs} runs: 5 grades x ${runs} players x 2 modes, seed ${seed}, ${seconds.toFixed(1)} s.`,
+    truth,
     '',
     r.findings.length === 0 ? 'No findings: every chart played to its end in Wait and Tempo mode, no stray key, the clean grade played every step right, and the Tempo judge judged every exact press and hold as played.' : `## ${r.findings.length} findings`,
     '',

@@ -148,13 +148,13 @@ export class TempoMode implements PlayMode {
     // then: its value ends there (found by the auto-player's timing truth in imported pieces)
     const played = new Set(chart.tracks.filter((t) => t.role === 'play').map((t) => t.id));
     const byKey = new Map<number, number[]>();
-    chart.notes.forEach((n) => {
-      if (played.has(n.track)) byKey.set(n.midi, [...(byKey.get(n.midi) ?? []), n.tick]);
+    // only a note that is pressed strikes the key: a tie's continuation (of this note or another voice's) is no strike
+    chart.notes.forEach((n, i) => {
+      if (played.has(n.track) && !links.continuations.has(i)) byKey.set(n.midi, [...(byKey.get(n.midi) ?? []), n.tick]);
     });
     this.endTicks = this.endTicks.map((end, i) => {
       const note = chart.notes[i]!;
-      const chain = new Set(tieChain(links, i).map((k) => chart.notes[k]!.tick));
-      const again = (byKey.get(note.midi) ?? []).filter((t) => t > note.tick && t < end && !chain.has(t));
+      const again = (byKey.get(note.midi) ?? []).filter((t) => t > note.tick && t < end);
       return again.length > 0 ? Math.min(...again) : end;
     });
     this.holdsLeft = this.steps.map(() => 0);
