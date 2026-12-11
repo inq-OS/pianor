@@ -9,7 +9,7 @@ import { applyTalkEffects } from '../dialogue/talkWorld';
 import { recordTug } from '../island/presenceRules';
 import { handChart, handsOf, type Hand } from '../learn/plan';
 import type { WorldState } from '../island/worldState';
-import type { JudgeEvent } from '../judge';
+import { buildSteps, type JudgeEvent } from '../judge';
 import type { Pair } from '../phrases';
 import type { BarPlay } from '../progression/practiceLog';
 import { barPlaysFromEvents } from '../progression/recordBars';
@@ -59,6 +59,15 @@ export function turnCharts(whole: Chart, pair: Pick<Pair, 'question' | 'answer' 
     staff, question, answer, answerBars, answerOnStaff: mapOnto(staff, answer, offset), questionOnStaff: mapOnto(staff, question, 0),
     piece: pair.piece, answerInPiece: { first: a.bars.from, last: a.bars.to },
   };
+}
+
+/**
+ * Whether the exchange may ask `pair` of a student who answers with `hand` (ft_1_21.AC26): the answer leaves that hand
+ * something to play. In a piece whose hands take turns, a one-hand answer can be all rests: its judge is done before a key
+ * and never completes, so the turn would never end.
+ */
+export function answerable(whole: Chart, pair: Pick<Pair, 'question' | 'answer' | 'piece'>, hand?: Hand): boolean {
+  return buildSteps(turnCharts(whole, pair, hand).answer).length > 0;
 }
 
 /** The answer's bar plays for the practice log (ft_1_21.AC29): a section play of the piece in Wait mode at the written tempo. */

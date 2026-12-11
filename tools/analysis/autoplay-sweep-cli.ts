@@ -1,9 +1,11 @@
 // The auto-player's sweep (ft_1_57 rule 9): many headless runs of every bundled piece by players of every grade, and
 // the places where they go wrong in a way no player explains. Usage:
 //   npx tsx tools/analysis/autoplay-sweep-cli.ts [--runs 10] [--seed 1] [--pieces content/pieces] [--sections | --trainers | --laps 6 | --levels 14]
-//   npx tsx tools/analysis/autoplay-sweep-cli.ts --check [--runs 2] [--jobs N] <piece folders, corpus folders, .mxl/.musicxml/.ly files ...> | --changed
+//   npx tsx tools/analysis/autoplay-sweep-cli.ts --check [--runs 2] [--jobs N] [--sections] [--laps N] [--pool N] <piece folders, corpus folders, .mxl/.musicxml/.ly files ...> | --changed
 // --check plays every chart the game makes of each piece (the whole, each hand alone, every learning step in every hands
-// mode) after importing it as the game would, its pieces shared among --jobs processes (one a core by default), and holds the Tempo judge's timing verdicts against exact presses (timing truth); run it on any new musical element or imported piece (the check-musical-element skill).
+// mode, every exchange answer and tug phrase) after importing it as the game would; with --sections every one- and two-bar
+// A to B section too, with --laps N those looped on the tempo ramp, with --pool N the phrase generator's made pairs (N a
+// ladder level); its pieces shared among --jobs processes (one a core by default), and holds the Tempo judge's timing verdicts against exact presses (timing truth); run it on any new musical element or imported piece (the check-musical-element skill).
 // --sections plays every one- and two-bar A to B section instead of the whole pieces; --laps N loops each such section N
 // laps on a tempo ramp (from 60%, +10% a clean lap); --levels N lets
 // simulated students of every grade play 5 pieces a day for N days and reports their concept levels and rank; --trainers plays rounds of the note,
@@ -22,6 +24,12 @@ import { playedCharts } from '../../src/core/autoplay/views';
 import { timingTruthRun } from '../../src/core/autoplay/timingTruth';
 import { humanRuns } from '../../src/core/autoplay/human';
 import { pieceFoldersOf, readCheckInputs, type Shard } from './autoplayInputs';
+import type { Chart } from '../../src/core/chart';
+import { parseStyleList } from '../../src/core/properties/styles';
+import { MADE_LADDERS, poolFor } from '../../src/core/templates';
+import { loadLevelsFile } from '../piece/levels';
+import { loadLadders } from '../piece/ladders';
+import { loadRepository } from './madePairSheet';
 
 const args = process.argv.slice(2);
 const arg = (name: string, fallback: string) => {
@@ -48,7 +56,7 @@ const pieces = check ? [] : readdirSync(dir).flatMap((id) => {
 const sections = args.includes('--sections');
 if (check) {
   // every argument that is not an option or an option's value is a path
-  const valued = new Set(['--runs', '--seed', '--pieces', '--laps', '--levels', '--jobs', '--shard']);
+  const valued = new Set(['--runs', '--seed', '--pieces', '--laps', '--levels', '--jobs', '--shard', '--pool']);
   const named = args.filter((a, i) => !a.startsWith('--') && !valued.has(args[i - 1] ?? ''));
   // --changed: only the pieces the branch touches against origin/main, committed or not (part of npm run check)
   const paths = args.includes('--changed') ? changedPieces() : named;
@@ -151,12 +159,34 @@ function changedPieces(): string[] {
   return pieceFoldersOf([...git('diff', '--name-only', base), ...git('ls-files', '--others', '--exclude-standard', 'content')]).filter((f) => existsSync(f));
 }
 
+/** `count` pairs made at every level of the made ladders, every `shard.count`th level from `shard.index`. */
+function madePairs(count: number, shard: Shard): { id: string; chart: Chart }[] {
+  const { levels } = loadLevelsFile('content/curriculum/levels.json');
+  const styles = parseStyleList(JSON.parse(readFileSync('content/pieces/styles.json', 'utf8')));
+  const ladders = loadLadders('content/ladders');
+  const repo = loadRepository('content/templates');
+  const asks = ladders.filter((l) => (MADE_LADDERS as readonly string[]).includes(l.kind)).flatMap((l) => l.levels.map((at) => ({ ladder: l.id, level: at.level })));
+  return asks.filter((_, i) => i % shard.count === shard.index).flatMap((ask) =>
+    poolFor({ ...ask, count, seed: `check-${seed}` }, { ladders, repo, levels, styles, maxAttempts: 200 }).pairs.map((p, k) => ({ id: `made ${ask.ladder} ${ask.level} #${k + 1}`, chart: p.chart })));
+}
+
 /** One worker's share of the check (ft_1_57.AC15): its pieces' charts swept, played the likely ways and held to timing truth. */
 function checkShare(paths: readonly string[], shard: Shard): CheckShare {
   const inputs = readCheckInputs(paths, shard);
+  // --pool N: N pairs the phrase generator makes at each ladder level (this worker's share of the levels), as pieces
+  if (args.includes('--pool')) inputs.pieces.push(...madePairs(Number(arg('pool', '2')), shard));
   const views = inputs.pieces.map((p) => playedCharts(p.id, p.chart));
   const charts = views.flatMap((v) => v.charts);
   const report = sweep(charts, { runs, seed, order: false });
+  // --sections: every one- and two-bar A to B section a player may loop; --laps N: each looped N laps on the tempo ramp
+  const sectioned = args.includes('--sections') || args.includes('--laps') ? sectionsOf(inputs.pieces) : null;
+  if (sectioned) {
+    report.findings.push(...sectioned.refused);
+    const swept = sweep(sectioned.pieces, { runs, seed, order: false });
+    report.findings.push(...swept.findings.filter((f) => f.piece !== '*'));
+    report.runs += swept.runs;
+    if (args.includes('--laps')) report.findings.push(...sweepLaps(sectioned.pieces, { runs, seed, laps: Number(arg('laps', '6')) }).findings);
+  }
   // the likely ways a person plays right (d349), over the whole piece and each hand alone
   report.findings.push(...views.flatMap((v) => v.charts.filter((c) => !c.id.includes(' learn ')).flatMap((c) => humanRuns(c.id, c.chart))));
   // timing truth: an exact player at set offsets and holds, the Tempo judge's verdicts held against what was played
@@ -205,7 +235,7 @@ function renderCheck(r: SweepReport, inputs: { pieces: { id: string }[]; refused
   const lines = [
     '# Auto-player check',
     '',
-    `${inputs.pieces.length} pieces as ${chartCount} charts the game plays (the whole, each hand alone, every learning step), ${r.runs} runs: 5 grades x ${runs} players x 2 modes, seed ${seed}, ${seconds.toFixed(1)} s on ${jobs} ${jobs === 1 ? 'worker' : 'workers'}.`,
+    `${inputs.pieces.length} pieces as ${chartCount} charts the game plays (the whole, each hand alone, every learning step, exchange answer and tug phrase), ${r.runs} runs: 5 grades x ${runs} players x 2 modes, seed ${seed}, ${seconds.toFixed(1)} s on ${jobs} ${jobs === 1 ? 'worker' : 'workers'}.`,
     truth,
     '',
     r.findings.length === 0 ? 'No findings: every chart played to its end in Wait and Tempo mode, no stray key, the clean grade played every step right, every likely way of playing right was judged right, and the Tempo judge judged every exact press and hold as played.' : `## ${r.findings.length} findings`,

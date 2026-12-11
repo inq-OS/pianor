@@ -64,7 +64,7 @@ describe('the smallest repro of a finding (ft_1_57 testing tool 3)', () => {
     for (const kind of ['human', 'timing'] as const) {
       const text = reproTest({ id: 'eight', chart: eight, bars: null, runs: 1, seed: 1, finding: at(kind), original: at(kind) });
       expect(text).toContain(kind === 'human' ? 'humanRuns("eight", chart)' : 'timingTruth("eight", chart)');
-      expect(text).toContain("it\\'s off");
+      expect(text).toContain("it's off\", () => {");
       expect(text).toContain('whole (tempo)');
     }
   });

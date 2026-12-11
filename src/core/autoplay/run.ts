@@ -5,7 +5,7 @@ import { AUTOPLAY_SOURCE } from '../judge/types';
 import { mulberry32 } from '../random';
 import { Transport } from '../transport';
 import type { AbilityGrade } from './grades';
-import { handTicks } from './awaited';
+import { handTicks, soundingTicks } from './awaited';
 import { planMove } from './player';
 
 export interface PieceRun {
@@ -76,7 +76,7 @@ export function playPiece(chart: Chart, grade: AbilityGrade, options: PieceRunOp
     const before = state.stepIndex === 0 ? null : steps[state.stepIndex - 1]!.tick;
     const dueAtMs = transport?.timeOfTick(tick) ?? undefined;
     const gapMs = before === null ? undefined : msOf(tick) - msOf(before);
-    const holdMs = Math.max(...state.awaiting.map((i) => msOf(tick + chart.notes[i]!.dur) - msOf(tick)));
+    const holdMs = Math.max(...state.awaiting.map((i) => msOf(tick + soundingTicks(chart, i)) - msOf(tick)));
     const handTick = hands[state.stepIndex] ?? null;
     const paceMs = handTick === null ? undefined : msOf(tick) - msOf(handTick);
     const move = planMove(
