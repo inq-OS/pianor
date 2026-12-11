@@ -98,7 +98,7 @@ describe('what piece:import refuses (ft_Y_04.AC13)', () => {
     const r = run({ file: 'triplet.musicxml' });
     expect(r.ok).toBe(false);
     expect(r.files.size).toBe(0);
-    expect(r.lines[0]).toMatch(/^Not imported: \d+ places the game cannot write yet\.$/);
+    expect(r.lines[0]).toBe('Not imported: 4 places the game cannot write yet.');
     expect(r.lines[1]).toContain('(right hand): a triplet with notes of more than one length');
     expect(r.text).toContain('Fix these in the score');
   });
