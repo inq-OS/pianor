@@ -157,10 +157,22 @@ export class ResultTracker {
    * and piece events it finishes, in that order.
    */
   completeStep(stepIndex: number, timeMs: number): CompletionEvent[] {
-    const out: CompletionEvent[] = [];
-    const base = { v: JUDGE_EVENT_VERSION, timeMs } as const;
     this.completed[stepIndex] = true;
     while (this.completed[this.completedPrefix]) this.completedPrefix++;
+    return this.flush(timeMs);
+  }
+
+  /**
+   * A chart with no step to play (a slice of rests: a tug phrase or a learning step cut where its hand rests) is over as soon
+   * as it starts: every bar, phrase and the piece complete at `timeMs`, once. Charts with steps return nothing here.
+   */
+  completeIfEmpty(timeMs: number): CompletionEvent[] {
+    return this.steps.length === 0 && !this.pieceEmitted ? this.flush(timeMs) : [];
+  }
+
+  private flush(timeMs: number): CompletionEvent[] {
+    const out: CompletionEvent[] = [];
+    const base = { v: JUDGE_EVENT_VERSION, timeMs } as const;
     while (this.nextBar < this.bars.length && this.lastStepOfBar[this.nextBar]! < this.completedPrefix) {
       out.push({ ...base, type: 'BarCompleted', result: { bar: this.nextBar, ...toStats(this.bars[this.nextBar]!, this.timed, this.holds) } });
       this.nextBar++;
