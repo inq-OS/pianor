@@ -16,8 +16,8 @@ export interface BeginnerOptions {
   grid?: number;
   /** Chord symbols bar by bar, `|` between bars and spaces between chords in a bar (`Am7b5 D7 | G6`); `%` repeats the chord before. */
   chords?: string;
-  /** The track the tune is taken from; the first right-hand track with notes when absent. */
-  lead?: string;
+  /** The parts the tune is taken from, in order: where the first plays nothing the next is heard. The first right-hand part with notes when absent. */
+  lead?: readonly string[];
 }
 
 const STEP_PC: Record<Step, number> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
@@ -33,6 +33,44 @@ export function chordRoots(symbols: string): (ChordBass | null)[][] {
     if (!m) throw new Error(`cannot read the chord ${symbol}`);
     return m[3] ? read(m[3], m[4] ?? '') : read(m[1]!, m[2] ?? '');
   }));
+}
+
+/** The tune's band (AX-3 provisional): G3 to C6, where a young beginner reads the treble staff. */
+const TUNE_LOW = 55;
+const TUNE_HIGH = 84;
+/** The widest leap kept as written: a major sixth; a wider one moves by octaves to the nearest place. */
+const WIDEST_LEAP = 9;
+
+type GridNote = { tick: number; dur: number; midi: number; spelling: Spelling };
+
+/** `note` moved by `octaves`, its spelling with it. */
+const byOctaves = (note: GridNote, octaves: number): GridNote => ({ ...note, midi: note.midi + 12 * octaves, spelling: { ...note.spelling, octave: note.spelling.octave + octaves } });
+
+/** The tune kept in one band: a note more than a sixth from the one before moves by octaves to the nearest place, then into G3 to C6. */
+function foldTune(tune: readonly GridNote[]): GridNote[] {
+  let before: number | null = null;
+  return tune.map((note) => {
+    let octaves = before !== null && Math.abs(note.midi - before) > WIDEST_LEAP ? Math.round((before - note.midi) / 12) : 0;
+    while (note.midi + 12 * octaves < TUNE_LOW) octaves++;
+    while (note.midi + 12 * octaves > TUNE_HIGH) octaves--;
+    const moved = byOctaves(note, octaves);
+    before = moved.midi;
+    return moved;
+  });
+}
+
+/** The tunes of several parts as one: each later part only where the ones before it play nothing. */
+function mergeTunes(tunes: readonly GridNote[][]): GridNote[] {
+  const out: GridNote[] = [];
+  for (const tune of tunes) {
+    const before = [...out];
+    for (const note of tune) {
+      if (before.some((n) => n.tick <= note.tick && n.tick + n.dur > note.tick)) continue;
+      const next = before.filter((n) => n.tick > note.tick).reduce((m, n) => Math.min(m, n.tick), Infinity);
+      out.push({ ...note, dur: Math.min(note.dur, next - note.tick) });
+    }
+  }
+  return out.sort((a, b) => a.tick - b.tick);
 }
 
 /** A spelled pitch in the bass range from a chord's bass note. */
@@ -81,7 +119,7 @@ function tuneOf(chart: Chart, trackId: string): Sounding[] {
  * not kept (an anticipation moves onto its beat); else the first note struck inside it; else it rests. A kept note held
  * on runs over the next slots.
  */
-function gridTune(chart: Chart, tune: readonly Sounding[], grid: number): { tick: number; dur: number; midi: number; spelling: Spelling }[] {
+function gridTune(chart: Chart, tune: readonly Sounding[], grid: number): GridNote[] {
   const first = chart.bars[0]!;
   const end = chart.bars.at(-1)!.endTick;
   // the slots count from the first full bar's start, so a pick-up's beats fall on the grid; a part slot at the piece's
@@ -147,17 +185,22 @@ function bassLine(chart: Chart, symbols: string, warnings: string[]): Omit<Note,
 export function beginnerArrangement(chart: Chart, options: BeginnerOptions = {}): { chart: Chart; warnings: string[] } {
   const grid = options.grid ?? PPQ;
   if (grid !== PPQ && grid !== PPQ / 2) throw new Error('the grid is a quarter (480) or an eighth (240)');
-  const lead = options.lead !== undefined ? chart.tracks.find((t) => t.id === options.lead) : chart.tracks.find((t) => t.hand === 'RH' && chart.notes.some((n) => n.track === t.id));
-  if (!lead) throw new Error(options.lead !== undefined ? `the score has no part ${options.lead}` : 'the score has no right-hand part with notes');
+  const leads = options.lead?.map((id) => {
+    const track = chart.tracks.find((t) => t.id === id);
+    if (!track) throw new Error(`the score has no part ${id}`);
+    return track;
+  }) ?? chart.tracks.filter((t) => t.hand === 'RH' && chart.notes.some((n) => n.track === t.id)).slice(0, 1);
+  const lead = leads[0];
+  if (!lead) throw new Error('the score has no right-hand part with notes');
   const warnings: string[] = [];
-  const tune = gridTune(chart, tuneOf(chart, lead.id), grid).flatMap((n) => cutAtBars(chart, { ...n, track: 'rh', voice: 1 }));
+  const tune = foldTune(mergeTunes(leads.map((t) => gridTune(chart, tuneOf(chart, t.id), grid)))).flatMap((n) => cutAtBars(chart, { ...n, track: 'rh', voice: 1 }));
   const bass = options.chords ? bassLine(chart, options.chords, warnings).flatMap((n) => cutAtBars(chart, n)) : [];
   const notes = [...tune, ...bass];
   const midis = notes.map((n) => n.midi);
   const arranged: Chart = {
     ...chart,
     tracks: [
-      { ...lead, id: 'rh', hand: 'RH', role: 'play' },
+      { ...lead, id: 'rh', hand: 'RH', role: 'play', clef: 'treble' },
       ...(bass.length > 0 ? [{ id: 'lh', role: 'play' as const, hand: 'LH' as const, clef: 'bass' as const }] : []),
     ],
     notes,
