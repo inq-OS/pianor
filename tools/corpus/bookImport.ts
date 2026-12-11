@@ -6,7 +6,7 @@
  * `book-import-cli.ts`.
  */
 import { sliceChart } from '../../src/core/chart/section.ts';
-import type { Chart } from '../../src/core/chart/index.ts';
+import { ticksPerBar, type Chart } from '../../src/core/chart/index.ts';
 import type { ScoreMarks } from '../../src/core/import/musicxml.ts';
 
 /** Where each number's heading stands: its page (from 1) and the top of the heading in points from the page's top. */
@@ -179,4 +179,22 @@ export function fateOf(existing: Existing | undefined, machineTag: string): 'kee
   if (!existing) return 'write';
   if (existing.file === 'piece.abc') return 'keep-typed';
   return existing.tags.includes(machineTag) ? 'replace' : 'keep-open';
+}
+
+/** The bars longer than their meter allows: a sign the reader misread a rhythm (a run made triplets by mistake). */
+export function overlongBars(chart: Chart): number {
+  return chart.bars.filter((bar) => {
+    const meter = [...chart.meterMap].reverse().find((m) => m.tick <= bar.startTick) ?? chart.meterMap[0]!;
+    return bar.endTick - bar.startTick > ticksPerBar(meter);
+  }).length;
+}
+
+/**
+ * Of two readings of one number, the one with triplets read throughout (`withTuplets`) is kept unless it has more bars
+ * longer than their meter than the plain one: Audiveris's implicit triplets mend a run marked only in its first bar
+ * (Czerny Op. 599 No. 31) but now and then make a plain run in 6/8 a triplet (No. 23).
+ */
+export function pickReading(withTuplets: ReadNumber, plain: ReadNumber | undefined): { reading: ReadNumber; plain: boolean } {
+  if (plain && overlongBars(withTuplets.chart) > overlongBars(plain.chart)) return { reading: plain, plain: true };
+  return { reading: withTuplets, plain: false };
 }

@@ -22,7 +22,7 @@ import { barsOf, scoreReadings } from '../import/omrScore.ts';
 import { pagesPdf } from '../import/pagesPdf.ts';
 import { loadLevelsFile } from '../piece/levels.ts';
 import { roundTrip } from './abcRoundTrip.ts';
-import { bookChunks, chunkReport, fateOf, numbersOf, wrongBars, type NumberIndex, type NumberRow, type ReadMovement } from './bookImport.ts';
+import { bookChunks, chunkReport, fateOf, numbersOf, pickReading, wrongBars, type NumberIndex, type NumberRow, type ReadMovement, type ReadNumber } from './bookImport.ts';
 import { corpusLevels, listCorpus, readCorpusPiece } from './corpus.ts';
 import { MACHINE_TAG, OPEN_LICENSES, OPEN_SCORE_FILE, openPiece, openPieceId, type OpenLicense } from './openImport.ts';
 
@@ -92,31 +92,41 @@ console.log(`chunk ${n}: ${pagesText}, Nos ${chunk.numbers.join(', ')}`);
 const chunkPdf = join(work, `${book}-chunk-${String(n).padStart(2, '0')}.pdf`);
 writeFileSync(chunkPdf, pagesPdf(pages.length, (i) => decodePngGray(pagePng(pages[i]!))));
 console.log(`drawn: ${chunkPdf}; Audiveris reads it`);
-// triplets marked only in a run's first bar are read as triplets throughout, unless --plain-tuplets (to compare)
-const run = await readBook(chunkPdf, [], join(work, 'audiveris'), () => process.stdout.write('.'), values['plain-tuplets'] ? [] : IMPLICIT_TUPLETS).done;
-process.stdout.write('\n');
-if (!run.ok) {
-  console.error(`not read: ${run.reason}`);
-  process.exit(1);
-}
-const movements: ReadMovement[] = [];
-const readerNotes: string[][] = [];
-for (const file of run.scores) {
-  const read = readMusicXmlFile(file);
-  if (!read.ok) {
-    console.error(`${basename(file)} is not read by the game's reader: ${read.reason}. Mend the reader, then run the chunk again.`);
-    process.exit(1);
+/** One reading of the chunk by Audiveris, cut into the chunk's numbers, with each movement's reader notes. */
+async function readChunk(dir: string, options: readonly string[]): Promise<{ ok: true; numbers: ReadNumber[]; how: string; movements: ReadMovement[]; notes: string[][] } | { ok: false; reason: string }> {
+  const run = await readBook(chunkPdf, [], join(work, dir), () => process.stdout.write('.'), options).done;
+  process.stdout.write('\n');
+  if (!run.ok) return { ok: false, reason: `not read: ${run.reason}` };
+  const movements: ReadMovement[] = [];
+  const notes: string[][] = [];
+  for (const file of run.scores) {
+    const read = readMusicXmlFile(file);
+    if (!read.ok) return { ok: false, reason: `${basename(file)} is not read by the game's reader: ${read.reason}. Mend the reader, then run the chunk again` };
+    movements.push({ chart: read.chart, marks: read.marks });
+    notes.push(read.warnings);
   }
-  movements.push({ chart: read.chart, marks: read.marks });
-  readerNotes.push(read.warnings);
+  const cut = numbersOf(movements, chunk!.numbers);
+  return cut.ok ? { ...cut, movements, notes } : cut;
 }
-const cut = numbersOf(movements, chunk.numbers);
-if (!cut.ok) {
-  const report = `## Chunk ${n}: ${pagesText}\n\nNot cut into numbers: ${cut.reason}.\n`;
+
+// read twice: with triplets read throughout a run marked only in its first bar, and plain; each number keeps the reading
+// whose bars fit their meter better (`pickReading`), the triplet one when equal; --plain-tuplets reads plain only
+const tuplets = values['plain-tuplets'] ? undefined : await readChunk('audiveris', IMPLICIT_TUPLETS);
+const plain = await readChunk('audiveris-plain', []);
+const first = tuplets?.ok ? tuplets : plain;
+if (!first.ok) {
+  const report = `## Chunk ${n}: ${pagesText}\n\nNot read: ${first.reason}.\n`;
   writeFileSync(join(work, 'report.md'), report);
   console.error(report);
   process.exit(1);
 }
+const plainNumbers = plain.ok && plain !== first ? new Map(plain.numbers.map((r) => [r.number, r] as const)) : new Map<number, ReadNumber>();
+const chosen = first.numbers.map((r) => {
+  const pick = first === plain ? { reading: r, plain: true } : pickReading(r, plainNumbers.get(r.number));
+  const from = pick.plain ? (plain.ok ? plain : first) : first;
+  return { number: pick.reading, plain: pick.plain && first !== plain, movements: from.movements, notes: from.notes };
+});
+const cut = { how: `${first.how}${first === plain ? '; read plain' : `; triplets read throughout, plain kept for Nos ${chosen.filter((c) => c.plain).map((c) => c.number.number).join(', ') || 'none'}`}` };
 
 const levels = corpusLevels(loadLevelsFile('content/curriculum/levels.json').levels);
 // the keys are looked up where the typed and open pieces are, which is the output too unless a grey-area book goes to private/
@@ -124,7 +134,7 @@ const keyDir = values.key ?? join('content', 'corpus');
 const inCorpus = new Map(listCorpus(keyDir).filter((p) => p.book === book).map((p) => [p.folder, p] as const));
 const inOut = new Map(listCorpus(out).filter((p) => p.book === book).map((p) => [p.folder, p] as const));
 const rows: NumberRow[] = [];
-for (const number of cut.numbers) {
+for (const { number, movements, notes: readerNotes } of chosen) {
   const id = openPieceId(book, number.number);
   const piece = openPiece(
     { book, number: number.number, file: chunkPdf, license, origin: values.origin!, machine: { reader: 'Audiveris', pages: pagesText } },
