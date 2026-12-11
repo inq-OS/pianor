@@ -134,6 +134,20 @@ describe('made pairs (core_21.AC9 to AC12)', () => {
     }
   }, 60_000);
 
+  it('core_21.AC26 a note held across three bars is refused, and so is a tune whose bars keep to the same two notes', () => {
+    // the fifth board's reading 16 and reading 33: one pitch ends a bar, fills the next and opens the third
+    expect(dullProblem([[1, 2, 4], [4], [4, 5, 6, 4], [4, 3]], 7)).toBe('one note held across three bars');
+    expect(dullProblem([[3, 2, 4], [4, 4], [4, 3, 2, 1], [5, 6]], 7)).toBe('one note held across three bars');
+    expect(dullProblem([[3, 2, 4], [4], [3, 4, 2, 1], [5, 6]], 7)).toBeNull(); // the third bar moves off first
+    // the fifth board's reading 8: two-note bars on the same two pitches
+    expect(dullProblem([[-1, 0], [0, -1], [2, 1, 3], [-1, 0]], 7)).toBe('a tune that rocks on two notes');
+    expect(dullProblem([[-1, 0], [0, 1], [2, 1, 3], [-1, 0]], 7)).toBeNull();
+    for (const [ladder, level] of [['reading', 8], ['reading', 16], ['reading', 33], ['values', 9]] as const) {
+      const { pairs } = poolFor({ ladder, level, count: 6, seed: 'ac26' }, context);
+      expect(pairs.length, `${ladder} ${level}`).toBe(6);
+    }
+  }, 30_000);
+
   it('core_21.AC18 a tune that stands still is refused: two bars in a row with one note or none', () => {
     expect(standsStill([1, 1, 1, 1])).toBe(true);
     expect(standsStill([3, 1, 1, 2])).toBe(true);

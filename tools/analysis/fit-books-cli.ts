@@ -4,8 +4,8 @@
  * tested on weights fitted without it, beside today's weights and the note count, and the acceptance of 4.4 is printed.
  * Writes nothing: the fitted weights enter the game only by a pull request that carries this report.
  */
-import { DIFFICULTY_WEIGHTS } from '../../src/core/difficulty';
 import { benchItems } from './bench';
+import { FIT_FEATURES, fitPrior } from './fitFeatures';
 import { heldOutReport, MIN_GAP, pooledAccuracy } from './pairFit';
 import { setFromArgs } from './setArgs';
 
@@ -19,10 +19,10 @@ if (!set.ok || !(pull >= 0)) {
   console.error(set.ok ? 'the pull is a number of 0 or more' : set.error);
   process.exit(2);
 }
-const features = Object.keys(DIFFICULTY_WEIGHTS.bar) as (keyof typeof DIFFICULTY_WEIGHTS.bar)[];
-const prior = features.map((f) => DIFFICULTY_WEIGHTS.bar[f]);
+const features = FIT_FEATURES;
+const prior = fitPrior();
 const read = benchItems(set.manifest, set.baseDir);
-const items = read.items.map((it) => ({ book: it.book, label: it.label, x: features.map((f) => it.measures[`bar.${f}`] ?? 0), count: it.measures['notes'] ?? 0 }));
+const items = read.items.map((it) => ({ book: it.book, label: it.label, x: it.fit, count: it.measures['notes'] ?? 0 }));
 const rows = heldOutReport(items, prior, { minGap: MIN_GAP, pull });
 const pct = (x: number) => (Number.isNaN(x) ? '   -' : x.toFixed(2).padStart(5));
 console.log(`${set.manifest.name}: ${items.length} pieces in ${rows.length} books; pairs ${MIN_GAP} or more apart fitted, pull ${pull}`);
