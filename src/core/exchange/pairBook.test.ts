@@ -5,7 +5,7 @@ import { pairBook, recordAnswers } from './pairBook';
 
 const pair = (piece: string, n: number): Pair => {
   const phrase = (from: number, endsHome: boolean) => ({ piece, bars: { from, to: from + 1 }, letter: 'A', endsHome, cut: { reason: 'rest' as const, sure: true } });
-  return { id: `${piece}@${n}`, piece, question: phrase(n, false), answer: phrase(n + 2, true), confidence: 'sure', because: ['rest', 'rest'] };
+  return { id: `${piece}@${n}`, piece, question: phrase(n, false), answer: phrase(n + 2, true), kind: 'question-answer', confidence: 'sure', because: ['rest', 'rest'] };
 };
 const world = { flags: [], items: [], met: {}, teacherVisits: [] };
 
