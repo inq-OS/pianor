@@ -3,6 +3,7 @@ import { encode as encodeJpeg } from 'jpeg-js';
 import { describe, expect, it } from 'vitest';
 import {
   TARGET_INTERLINE,
+  alreadyLevel,
   blank,
   cleanImageFile,
   cleanSheet,
@@ -256,5 +257,35 @@ describe('the bar map of a cleaned photo (ft_Y_04.AC16)', () => {
     }
     // one staff a system: four systems
     expect(photoLayout(cleaned.image, cleaned.staves, 1).systems).toHaveLength(4);
+  });
+});
+
+describe('a scan that is already level (ft_Y_04.AC36)', () => {
+  it('ft_Y_04.AC36 is only scaled to the staff space, its staff lines straight rows and its greys kept, not straightened', () => {
+    const flat = paint(600, 300, sheetInk([60, 160], 10));
+    // a soft edge, as a scan has: one grey row under every line
+    for (let i = flat.width; i < flat.data.length; i++) if (flat.data[i - flat.width] === 0 && flat.data[i] === 255) flat.data[i] = 180;
+    const cleaned = cleanSheet(flat);
+    expect(cleaned.straightened).toBe(true);
+    expect(cleaned.note).toContain('already level');
+    expect(cleaned.image.width).toBe(Math.round(600 * (TARGET_INTERLINE / 10)));
+    // the greys stay: more than black and white
+    expect(new Set(cleaned.image.data).size).toBeGreaterThan(2);
+    // each staff line is one straight row: its darkest row is dark from the staff's start to its end
+    const staff = cleaned.staves[0]!;
+    const row = Math.round(staff.top);
+    const dark = [row - 1, row, row + 1].map((y) => {
+      let n = 0;
+      for (let x = Math.ceil(staff.left) + 2; x < Math.floor(staff.right) - 2; x++) if ((cleaned.image.data[y * cleaned.image.width + x] ?? 255) < 128) n++;
+      return n / (Math.floor(staff.right) - Math.ceil(staff.left) - 4);
+    });
+    expect(Math.max(...dark)).toBeGreaterThan(0.97);
+  });
+
+  it('ft_Y_04.AC36 a block of staves off a plain rectangle by half a staff space or more is straightened as before', () => {
+    const rect = (dy: number): [Point, Point, Point, Point] => [{ x: 40, y: 60 }, { x: 560, y: 60 + dy }, { x: 560, y: 200 + dy }, { x: 40, y: 200 }];
+    expect(alreadyLevel(rect(0), 10)).toBe(true);
+    expect(alreadyLevel(rect(4), 10)).toBe(true);
+    expect(alreadyLevel(rect(5), 10)).toBe(false);
   });
 });

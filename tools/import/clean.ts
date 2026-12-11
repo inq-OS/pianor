@@ -557,8 +557,38 @@ export interface LevelStaff {
   readonly interline: number;
 }
 
-/** Straightens an ink picture so its staves are level, of even spacing and their bar lines upright, sized for Audiveris. */
-export function straighten(img: Gray): Cleaned {
+/**
+ * Whether the staves already stand level and upright: no corner of their block is off a plain rectangle by half a staff
+ * space or more (a flat scan). Such a picture is only scaled: straightening it bends lines that were straight
+ * (ft_Y_04.AC36, measured on the scan test set: Audiveris read 4% of the bars straightened, 43% scaled).
+ */
+export function alreadyLevel(corners: readonly [Point, Point, Point, Point], interline: number): boolean {
+  const [tl, tr, br, bl] = corners;
+  const off = Math.max(Math.abs(tl.y - tr.y), Math.abs(bl.y - br.y), Math.abs(tl.x - bl.x), Math.abs(tr.x - br.x));
+  return off < interline / 2;
+}
+
+/** The picture's greys stretched so its darkest ink is black and white stays white (a faint print darkened, edges kept smooth). */
+export function stretched(img: Gray): Gray {
+  let dark = 255;
+  for (const v of img.data) if (v < dark) dark = v;
+  if (dark >= 250) return img;
+  const out = blank(img.width, img.height);
+  for (let i = 0; i < img.data.length; i++) out.data[i] = Math.round(Math.max(0, ((img.data[i] ?? 255) - dark) * 255) / (255 - dark));
+  return out;
+}
+
+/** A picture scaled by `scale`, smoothed (four samples a pixel), its greys kept. */
+export function scaled(img: Gray, scale: number): Gray {
+  return warp(img, [1 / scale, 0, 0, 0, 1 / scale, 0, 0, 0], Math.round(img.width * scale), Math.round(img.height * scale));
+}
+
+/**
+ * Straightens an ink picture so its staves are level, of even spacing and their bar lines upright, sized for Audiveris.
+ * A picture whose staves already stand level is only scaled, and from `source` (the picture before the ink was picked
+ * out, its greys stretched), as Audiveris reads a scan best.
+ */
+export function straighten(img: Gray, source: Gray = img): Cleaned {
   const traced = findStaves(img);
   const corners = staffCorners(traced);
   if (!corners) return { image: img, note: `no staff found (the lines too faint, or the page turned more than ${MAX_TURN} degrees)`, straightened: false, staves: [] };
@@ -570,6 +600,14 @@ export function straighten(img: Gray): Cleaned {
   const height = ((dist(tl, bl) + dist(tr, br)) / 2) * scale;
   const early = implausible(corners, scale, width * height);
   if (early) return { image: img, note: `${staves.length} staves found, but ${early}`, straightened: false, staves: [] };
+  if (alreadyLevel(corners, interline) && source.width === img.width && source.height === img.height) {
+    if (img.width * img.height * scale * scale > 40e6) return { image: img, note: `${staves.length} staves found, but the scaled picture would be too big`, straightened: false, staves: [] };
+    const level = traced.map((t) => {
+      const ends = [t.top[0], t.top.at(-1), t.bottom[0], t.bottom.at(-1)].filter((p): p is Point => p !== undefined);
+      return { top: (t.staff.lines[0] ?? 0) * scale, bottom: (t.staff.lines[4] ?? 0) * scale, left: Math.min(...ends.map((p) => p.x)) * scale, right: Math.max(...ends.map((p) => p.x)) * scale, interline: t.staff.interline * scale };
+    });
+    return { image: scaled(source, scale), note: `${staves.length} staves found, already level: scaled to a staff space of ${TARGET_INTERLINE} pixels (it was ${interline.toFixed(0)})`, straightened: true, staves: level };
+  }
   const rect: Point[] = [{ x: 0, y: 0 }, { x: width, y: 0 }, { x: width, y: height }, { x: 0, y: height }];
   const toRect = solveHomography([tl, tr, br, bl], rect);
   // the output holds every staff found and some room around them for ledger lines, clefs and the brace
@@ -599,10 +637,10 @@ export function straighten(img: Gray): Cleaned {
   return { image, note: `${staves.length} staves found, straightened to a staff space of ${TARGET_INTERLINE} pixels (it was ${interline.toFixed(0)})`, straightened: true, staves: level };
 }
 
-/** The whole cleaning: even light, keep the ink (pencil drops out), straighten. */
+/** The whole cleaning: even light, keep the ink (pencil drops out), straighten; a level picture is only scaled, its greys stretched. */
 export function cleanSheet(img: Gray): Cleaned {
   const even = evenLight(img);
-  return straighten(inkOnly(even, inkLevel(even)));
+  return straighten(inkOnly(even, inkLevel(even)), stretched(even));
 }
 
 /**
