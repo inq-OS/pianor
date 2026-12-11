@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import type { PhotoLayout } from '../../src/core/editor/photoOverlay';
 import { photoPatches } from '../../src/core/editor/photoOverlay';
-import { matchBars, partStrip } from './bookPhoto';
+import { matchBars, pageRuns, partStrip } from './bookPhoto';
 import { pageLayout } from './page';
 import { syntheticPage } from './syntheticPage';
 
@@ -32,6 +32,32 @@ describe('the pages behind each part of a book (ft_Y_04.AC24)', () => {
     const one = matchBars([{ bars: 6, marks: marks([0], [0]) }], pages);
     expect(one.places[0]!.map((p) => p?.page)).toEqual([0, 0, 0, 1, 1, 1]);
     expect(one.uneven).toEqual([]);
+  });
+
+  it('several movements on one page: only the starts that begin a page split the pages (ft_Y_04.AC24)', () => {
+    // page 1 holds a 4-bar and a 3-bar number in one system each (the finder saw a fifth bar in the first), page 2 an 8-bar
+    // number in two systems: the extra bar puts off only page 1
+    const pages = [pageOf([5, 3]), pageOf([4, 4])];
+    const { places, uneven } = matchBars(
+      [
+        { bars: 4, marks: marks([0], [0]) },
+        { bars: 3, marks: marks([0], [0]) },
+        { bars: 8, marks: marks([0], [0, 4]) },
+      ],
+      pages,
+    );
+    expect(uneven).toEqual([0]);
+    expect(places.map((m) => m.map((p) => (p ? `${p.page}.${p.system}` : '-')))).toEqual([
+      ['0.0', '0.0', '0.0', '0.0'],
+      ['0.1', '0.1', '0.1'],
+      ['1.0', '1.0', '1.0', '1.0', '1.1', '1.1', '1.1', '1.1'],
+    ]);
+  });
+
+  it('a page start is chosen by the bars found, the first start always kept', () => {
+    expect(pageRuns([0, 4, 7], 15, [7, 8])).toEqual([0, 7]);
+    expect(pageRuns([0, 4, 7], 15, [4, 11])).toEqual([0, 4]);
+    expect(pageRuns([0], 15, [7, 8])).toBeUndefined();
   });
 
   it('a part strip stacks its systems from the pages and maps only its bars, which the overlay lays bar by bar', () => {
