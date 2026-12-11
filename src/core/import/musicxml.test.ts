@@ -345,6 +345,22 @@ describe('the score inside a .mxl (ft_Y_04.AC4)', () => {
   });
 });
 
+describe('articulation marks (ft_Y_04.AC41)', () => {
+  it('ft_Y_04.AC41 staccato, accent and fermata are read onto their notes, a staccatissimo as a staccato and a strong accent as an accent', () => {
+    const marked = (inner: string) => `<notations>${inner}</notations>`;
+    const bar = [
+      n('C', 5, 1, marked('<articulations><staccato/></articulations>')),
+      n('D', 5, 1, marked('<articulations><accent/><staccato/></articulations>')),
+      n('E', 5, 1, marked('<articulations><staccatissimo/><strong-accent/></articulations>')),
+      n('F', 5, 1, marked('<fermata/>')),
+    ].join('');
+    const { chart } = read(score([`${attrs('', 1)}${bar}`]));
+    expect(chart.notes.map((x) => x.articulations)).toEqual([['staccato'], ['staccato', 'accent'], ['staccato', 'accent'], ['fermata']]);
+    const plain = read(score([`${attrs('', 1)}${n('C', 5, 4)}`]));
+    expect('articulations' in plain.chart.notes[0]!).toBe(false);
+  });
+});
+
 describe('triplets a reader wrote as plain notes (ft_Y_04.AC35)', () => {
   // synthetic, shaped as Audiveris wrote Czerny Op. 599 No. 15: from the second bar each figure of three is plain eighths in
   // a voice of its own, starting on its beat, so the figures overlap

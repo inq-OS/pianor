@@ -13,6 +13,7 @@ import { PPQ } from '../chart/time.ts';
 import { spellingToMidi, type Spelling, type Step, STEPS } from '../chart/pitch.ts';
 import { chartSchema, type Chart, CHART_SCHEMA_VERSION } from '../chart/schema.ts';
 import { isDynamic } from '../chart/dynamics.ts';
+import { sortedMarks, type Articulation } from '../chart/articulations.ts';
 import { child, childAt, childrenOf, parseXml, textOf, XmlError, type XmlElement } from './xml.ts';
 import type { ZipEntry } from './zip.ts';
 
@@ -78,6 +79,8 @@ interface RawNote extends Pitch {
   end: number;
   tie: boolean;
   finger?: number;
+  /** Staccato, accent and fermata as printed on the note (core_09.AC79). */
+  marks?: Articulation[];
   /** The beam group it is in (by staff), and whether it carries a time modification (a tuplet as written). */
   beam?: number;
   timed?: boolean;
@@ -132,6 +135,21 @@ function readPitch(el: XmlElement | undefined, warn: Warnings): Pitch | undefine
   alter = Math.max(-2, Math.min(2, alter));
   const midi = spellingToMidi({ step, alter, octave });
   return midi >= 0 && midi <= 127 ? { step, alter, octave } : undefined;
+}
+
+/** The staccato, accent and fermata marks of a note (core_09.AC79): a staccatissimo reads as a staccato, a strong accent as an accent. */
+function articulationsOf(el: XmlElement): Articulation[] {
+  const marks = new Set<Articulation>();
+  for (const notations of childrenOf(el, 'notations')) {
+    if (child(notations, 'fermata')) marks.add('fermata');
+    for (const a of childrenOf(notations, 'articulations')) {
+      for (const mark of childrenOf(a)) {
+        if (mark.name === 'staccato' || mark.name === 'staccatissimo') marks.add('staccato');
+        else if (mark.name === 'accent' || mark.name === 'strong-accent') marks.add('accent');
+      }
+    }
+  }
+  return [...marks];
 }
 
 /** Everything read from the parts, before it is laid out as bars and tracks. */
@@ -337,6 +355,7 @@ class ScoreReader {
       return this.warn.add(child(el, 'unpitched') ? 'unpitched (percussion) notes left out' : 'notes with no readable pitch left out');
     }
     const finger = textOf(childAt(el, 'notations', 'technical', 'fingering')).match(/[1-5]/)?.[0];
+    const marks = articulationsOf(el);
     const tie = childrenOf(el, 'tie').some((t) => t.attrs.type === 'start');
     const beamMark = childrenOf(el, 'beam').find((b) => (b.attrs.number ?? '1') === '1');
     const beamText = textOf(beamMark);
@@ -344,7 +363,7 @@ class ScoreReader {
     const beam = beamText === '' ? undefined : this.openBeam.get(voiceKey);
     if (beamText === 'end') this.openBeam.delete(voiceKey);
     const timed = child(el, 'time-modification') !== undefined;
-    this.notes.push({ track, xmlVoice, measure: this.measure, start: from, end: to, ...pitch, tie, ...(finger ? { finger: Number(finger) } : {}), ...(beam !== undefined ? { beam } : {}), ...(timed ? { timed } : {}) });
+    this.notes.push({ track, xmlVoice, measure: this.measure, start: from, end: to, ...pitch, tie, ...(finger ? { finger: Number(finger) } : {}), ...(marks.length > 0 ? { marks } : {}), ...(beam !== undefined ? { beam } : {}), ...(timed ? { timed } : {}) });
     for (const notations of childrenOf(el, 'notations')) {
       for (const marks of childrenOf(notations, 'dynamics')) this.addDynamics(marks, track, from);
       for (const slur of childrenOf(notations, 'slur')) this.readSlur(slur, `${this.part}/${slur.attrs.number ?? '1'}`);
@@ -678,6 +697,7 @@ export function musicXmlToChart(text: string, id: string): MusicXmlResult {
       bar: n.measure,
       ...(n.finger !== undefined ? { finger: n.finger } : {}),
       ...(n.tie ? { tieNext: true } : {}),
+      ...(n.marks ? { articulations: sortedMarks(n.marks) } : {}),
     };
   });
   // the chart's main note of a grace is the lowest note its voice starts at that tick
