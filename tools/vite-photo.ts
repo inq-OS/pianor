@@ -153,6 +153,37 @@ async function bookRequest(book: BookServer, req: IncomingMessage, url: URL, res
   return { status: 404, body: { ok: false, reason: 'no such request' } };
 }
 
+/** POST a photo: read it into a piece, or into a book of parts when it holds several numbers (ft_Y_04.AC37). */
+async function photoPost(server: PhotoServer, book: BookServer, lock: AudiverisLock, req: IncomingMessage, res: ServerResponse, url: URL): Promise<void> {
+  const name = safeName(url.searchParams.get('name') ?? '');
+  if (sheetKind(name) !== 'image') return send(res, 200, { ok: false, reason: `${name} is not a photo or scan` });
+  if (!sameOrigin(req)) return send(res, 403, { ok: false, reason: 'only the game itself may send a photo' });
+  if (lock.held || book.busy()) return send(res, 200, { ok: false, reason: 'another photo is being read: wait for it' });
+  const ready = server.available();
+  if (!ready.ok) return send(res, 200, ready);
+  // taken before the upload is read, so two photos sent at once never run two Audiveris in one folder
+  lock.held = true;
+  try {
+    const bytes = await bodyOf(req);
+    if (!bytes || bytes.length === 0) return send(res, 200, { ok: false, reason: 'the photo did not arrive' });
+    const path = join(server.inDir, name);
+    server.writeFile(path, bytes);
+    const result = await server.read(path, url.searchParams.get('title')?.trim() || titleOf(name), server.outDir);
+    if (!result.ok) return send(res, 200, result);
+    // several numbers (ft_Y_04.AC37): kept as a book already read, which the piece maker's book check cuts into parts
+    if ('several' in result) {
+      const adopted = book.adopt(url.searchParams.get('title')?.trim() || titleOf(name), result.several);
+      return send(res, 200, adopted.ok ? { ok: true, book: adopted.book } : adopted);
+    }
+    const { id, file, problems, piece } = result.imported;
+    return send(res, 200, { ok: true, id, file, lines: result.lines, problems, hands: piece.hands, ...(result.stavesUneven ? { stavesUneven: true } : {}) });
+  } catch (e) {
+    return send(res, 200, { ok: false, reason: e instanceof Error ? e.message : String(e) });
+  } finally {
+    lock.held = false;
+  }
+}
+
 /** The server's answers: whether it can read photos, a photo read into a piece, a piece's cleaned picture and bar map, and books. */
 export function photoHandler(
   server: PhotoServer, book: BookServer = new BookServer(nodeBookIo(server)), lock: AudiverisLock = { held: false },
@@ -163,36 +194,21 @@ export function photoHandler(
     const url = new URL(req.url ?? '/', 'http://localhost');
     if (url.pathname !== PHOTO_API && !url.pathname.startsWith(`${PHOTO_API}/`)) return next();
     const bookAt = `${PHOTO_API}${BOOK_PATH}`;
+    // GET .../book/<book>/page/<n>: a page's picture, for a book the piece maker did not send itself (ft_Y_04.AC37)
+    const pageAsk = /^\/([a-z0-9-]+)\/page\/(\d+)$/.exec(url.pathname.slice(bookAt.length));
+    if (req.method === 'GET' && pageAsk) {
+      const file = book.pageFile(pageAsk[1]!, Number(pageAsk[2]));
+      const bytes = file ? server.readFile(file) : null;
+      if (!bytes) return send(res, 404, { ok: false, reason: 'no such page' });
+      return send(res, 200, bytes, /\.png$/i.test(file!) ? 'image/png' : 'image/jpeg');
+    }
     if (url.pathname === bookAt || url.pathname.startsWith(`${bookAt}/`)) {
       void bookRequest(book, req, url, url.pathname.slice(bookAt.length), lock.held).then((answer) => send(res, answer.status, answer.body)).catch(() => failed(res));
       return;
     }
     void (async () => {
       if (url.pathname === PHOTO_API && req.method === 'GET') return send(res, 200, server.available());
-      if (url.pathname === PHOTO_API && req.method === 'POST') {
-        const name = safeName(url.searchParams.get('name') ?? '');
-        if (sheetKind(name) !== 'image') return send(res, 200, { ok: false, reason: `${name} is not a photo or scan` });
-        if (!sameOrigin(req)) return send(res, 403, { ok: false, reason: 'only the game itself may send a photo' });
-        if (lock.held || book.busy()) return send(res, 200, { ok: false, reason: 'another photo is being read: wait for it' });
-        const ready = server.available();
-        if (!ready.ok) return send(res, 200, ready);
-        // taken before the upload is read, so two photos sent at once never run two Audiveris in one folder
-        lock.held = true;
-        try {
-          const bytes = await bodyOf(req);
-          if (!bytes || bytes.length === 0) return send(res, 200, { ok: false, reason: 'the photo did not arrive' });
-          const path = join(server.inDir, name);
-          server.writeFile(path, bytes);
-          const result = await server.read(path, url.searchParams.get('title')?.trim() || titleOf(name), server.outDir);
-          if (!result.ok) return send(res, 200, result);
-          const { id, file, problems, piece } = result.imported;
-          return send(res, 200, { ok: true, id, file, lines: result.lines, problems, hands: piece.hands, ...(result.stavesUneven ? { stavesUneven: true } : {}) });
-        } catch (e) {
-          return send(res, 200, { ok: false, reason: e instanceof Error ? e.message : String(e) });
-        } finally {
-          lock.held = false;
-        }
-      }
+      if (url.pathname === PHOTO_API && req.method === 'POST') return photoPost(server, book, lock, req, res, url);
       // GET /__pianor/photo/<id>/map and /__pianor/photo/<id>/image
       const [, id = '', what = ''] = url.pathname.slice(PHOTO_API.length).split('/');
       const found = (p: string) => server.readFile(p) !== null;

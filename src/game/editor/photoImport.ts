@@ -14,6 +14,9 @@ export const PHOTO_API = '/__pianor/photo';
 /** The answer to a photo sent: the own piece file and what to fill by hand, or why there is none. */
 export type PhotoReply = { ok: true; id: string; file: string; problems: ImportProblem[]; stavesUneven?: boolean } | { ok: false; reason: string };
 
+/** The answer to a photo of several numbers (ft_Y_04.AC37): read and kept as a book of one page, to cut into a song's parts. */
+export type SheetReply = PhotoReply | { ok: true; book: string };
+
 /**
  * Whether the server here reads photos (the game's server on a PC with Audiveris), or why not: `missing` when the game's
  * server is there but Audiveris is not (ft_Y_04.AC27), so the piece maker can say where to get it.
@@ -30,12 +33,12 @@ export async function photoServer(fetcher: typeof fetch = fetch): Promise<{ ok: 
 }
 
 /** Sends a photo to be read; about a minute a page. */
-export async function sendPhoto(name: string, bytes: Uint8Array, title?: string, fetcher: typeof fetch = fetch): Promise<PhotoReply> {
+export async function sendPhoto(name: string, bytes: Uint8Array, title?: string, fetcher: typeof fetch = fetch): Promise<SheetReply> {
   try {
     const query = `name=${encodeURIComponent(name)}${title ? `&title=${encodeURIComponent(title)}` : ''}`;
     const res = await fetcher(`${PHOTO_API}?${query}`, { method: 'POST', body: new Blob([bytes as BlobPart]) });
     if (!res.ok) return { ok: false, reason: `the server answered ${res.status}` };
-    return (await res.json()) as PhotoReply;
+    return (await res.json()) as SheetReply;
   } catch (e) {
     return { ok: false, reason: e instanceof Error ? e.message : String(e) };
   }

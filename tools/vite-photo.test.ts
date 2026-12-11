@@ -7,6 +7,8 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { PHOTO_API, nodePhotoServer, photoDirOf, photoHandler, photoPlugin, safeName, type PhotoServer } from './vite-photo';
 import type { SheetResult } from './import/photo';
+import { BookServer, type BookIo } from './import/bookServer';
+import { musicXmlToChart } from '../src/core/import/musicxml';
 
 /** A request with a body, as Node gives it to a middleware. */
 function request(method: string, url: string, body?: Buffer, headers: Record<string, string> = {}): IncomingMessage {
@@ -122,6 +124,20 @@ describe('the photo import server (ft_Y_04.AC17)', () => {
   it('ft_Y_04.AC17 says when the staves do not split evenly into systems', async () => {
     const { server } = fakeServer({ read: () => Promise.resolve({ ok: true, imported: { id: 'own-s', piece: { hands: 'both' } as never, file: '{}', fileName: 'f', problems: [], warnings: [] }, lines: [], saved: 's', stavesUneven: true }) });
     expect(await ask(photoHandler(server), request('POST', `${PHOTO_API}?name=a.jpg`, Buffer.from([1])))).toMatchObject({ body: { ok: true, stavesUneven: true } });
+  });
+
+  it('ft_Y_04.AC37 keeps a sheet of several numbers as a book of one page and serves its picture', async () => {
+    const read = musicXmlToChart('<score-partwise><part-list/><part id="P1"><measure number="1"><attributes><divisions>1</divisions><time><beats>4</beats><beat-type>4</beat-type></time></attributes><note><pitch><step>C</step><octave>5</octave></pitch><duration>4</duration></note></measure></part></score-partwise>', 'x');
+    if (!read.ok) throw new Error(read.reason);
+    const movement = { chart: read.chart, marks: read.marks, warnings: [] };
+    const { server, files } = fakeServer({ read: () => Promise.resolve({ ok: true, several: { movements: [movement, movement], picture: join('out', 'own-two', 'two-cleaned.png') } }) });
+    files.set(join('out', 'own-two', 'two-cleaned.png'), Buffer.from([0x89, 0x50, 0x4e, 0x47]));
+    const io: BookIo = { inDir: 'in', outDir: 'out', available: () => ({ ok: true }), writeFile: () => undefined, read: () => { throw new Error('not read again'); }, readScore: () => read, decode: () => ({ width: 10, height: 14, data: new Uint8Array(140).fill(255) }), encodePng: () => new Uint8Array(), now: () => 0 };
+    const handler = photoHandler(server, new BookServer(io));
+    expect(await ask(handler, request('POST', `${PHOTO_API}?name=two.jpg&title=Two`, Buffer.from([1])))).toMatchObject({ status: 200, body: { ok: true, book: 'book-two' } });
+    expect(await ask(handler, request('GET', `${PHOTO_API}/book/book-two/page/1`))).toMatchObject({ status: 200, type: 'image/png' });
+    expect(await ask(handler, request('GET', `${PHOTO_API}/book/book-two/page/2`))).toMatchObject({ status: 404 });
+    expect(await ask(handler, request('GET', `${PHOTO_API}/book/book-two/status`))).toMatchObject({ body: { state: 'done', pages: [1] } });
   });
 
   it('ft_Y_04.AC17 keeps names and ids inside their folders', () => {
