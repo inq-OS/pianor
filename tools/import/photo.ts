@@ -79,10 +79,19 @@ export function exportOf(input: string, files: readonly string[]): string | unde
   return scores[0];
 }
 
-/** Audiveris's command line for a book: the chosen sheets (pages, from 1) of a PDF read as one score, exported as MusicXML. */
-export function audiverisBookArgs(input: string, outDir: string, sheets: readonly number[]): string[] {
+/**
+ * Audiveris's switch that reads a run of triplets marked only in its first bar as triplets throughout (its "implicit
+ * tuplets" book parameter): without it the later figures come out as plain eighths, some dropped (Czerny Op. 599 No. 31).
+ */
+export const IMPLICIT_TUPLETS = ['-option', 'org.audiveris.omr.sheet.ProcessingSwitches.implicitTuplets=true'];
+
+/**
+ * Audiveris's command line for a book: the chosen sheets (pages, from 1) of a PDF read as one score, exported as MusicXML,
+ * with any further `options` (such as `IMPLICIT_TUPLETS`).
+ */
+export function audiverisBookArgs(input: string, outDir: string, sheets: readonly number[], options: readonly string[] = []): string[] {
   // no sheets: the whole PDF (Audiveris 5.11 with `-sheets` names every movement alike, so only the last one is kept)
-  return ['-batch', '-export', '-output', outDir, ...(sheets.length > 0 ? ['-sheets', ...sheets.map(String)] : []), '--', input];
+  return ['-batch', '-export', ...options, '-output', outDir, ...(sheets.length > 0 ? ['-sheets', ...sheets.map(String)] : []), '--', input];
 }
 
 /** Every MusicXML Audiveris wrote for a book, in movement order (`<name>.mxl`, or `<name>.mvt1.mxl`, `.mvt2.mxl`, ...). */

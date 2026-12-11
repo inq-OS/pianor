@@ -3,8 +3,8 @@ id: "ft_1_58"
 title: "Smooth jazz: jazz manouche and cool as building blocks and pieces"
 scope: "Jazz on the smooth side beside the beginner and classical material: the idioms of jazz manouche (romantic minor first) and of the cool trumpet ballad as figures, cells, cadences, textures and harmony frames the phrase generator, the templates and the concept characters draw on; chromatic steps, harmonic minor, swing feel and a style's weights in the generator; whole pieces where the law lets them, the rest private"
 effort: "large"
-status: "slices 2, 3 and 5 built: style figures entered by hand (nine of jazz manouche, five of cool) with chromatic steps spelled by their letters, drawn by the phrase generator when a request names a style, every such pair playing one; manouche plays minor keys as harmonic minor where the raised seventh is read; swing feel (core_09.AC80) and staccato, accent and fermata (core_09.AC79) are read, heard, judged and drawn; the cool range, a swing flag on made pairs, chord symbols, a tab reader, the pieces and the characters are planned"
-completeness: 30
+status: "slices 2, 3, 5 and 5a built: style figures entered by hand (nine of jazz manouche, five of cool) with chromatic steps spelled by their letters, drawn by the phrase generator when a request names a style, every such pair playing one; manouche plays minor keys as harmonic minor where the raised seventh is read; swing feel (core_09.AC80) and staccato, accent and fermata (core_09.AC79) are read, heard, judged and drawn; Guitar Pro tabs are read into notes (rule 7); the cool range, a swing flag on made pairs, chord symbols, text tabs, the pieces and the characters are planned"
+completeness: 35
 depends_on: ["core_21", "core_01", "ft_Y_22"]
 ---
 # ft_1_58: Smooth jazz
@@ -21,7 +21,7 @@ AX-0: a style is learned by reading and playing its notes; the idioms join the r
 4. **A style's weights:** a request may name a style (`manouche`, `cool`); its figures join the draw as figures met in `STYLE_FIGURE_PIECES` pieces (AX-3 provisional), the chain keeps only tunes that play at least one of them, the keys are those where one can be placed, and manouche draws a minor key as often as C (`MANOUCHE_MINOR_WEIGHT`, AX-3 provisional). Without a style none is drawn. Planned: the cool style's company rule (range within an octave and a half).
 5. **Swing feel:** a piece or made pair marked swing plays its even eighths long and short (`SWING_RATIO` 2 to 1, AX-3 provisional); the staff shows the mark and even eighths; Tempo mode judges an eighth at either place.
 6. **Pieces:** only the public-domain and our own; a tune in the public domain in the EU but protected in the US stays in `private/pieces/` on the player's computer (d365). The guitarist's own ballads come first (Nuages, Manoir de mes rêves, Anouman), private.
-7. **Guitar tabs as a source:** openly found tabs and Guitar Pro files of the guitarist's tunes and recorded solos (his own works, EU public domain like his tunes) are kept and mined in `private/` only; a reader turns a tab into notes, an octave below as written for guitar (the guitar sounds an octave lower than its staff), and the idioms found across several solos become style figures.
+7. **Guitar tabs as a source:** openly found tabs and Guitar Pro files of the guitarist's tunes and recorded solos (his own works, EU public domain like his tunes) are kept and mined in `private/` only. The reader (built for Guitar Pro 3 to 8: `.gp3`, `.gp4`, `.gp5`, `.gpx`, `.gp`; `tools/import/guitarpro.ts`, parsed by `guitarpro-parser`) writes each track with pitches as one part of the score `piece:import` reads, a guitar or bass written an octave above its sound as its staff has it, spelled in the tab's key, its eighth-note triplet feel read as swing; muted notes are left out, bends, slides, hammer-ons, harmonics and trills play as the fretted note, and each is counted in the warnings; an overfull bar is cut at its bar line. `npm run tab:survey` measures it on a folder of tabs. Planned: text tabs; the idioms found across several solos become style figures.
 
 ## Acceptance criteria
 
@@ -31,10 +31,13 @@ AX-0: a style is learned by reading and playing its notes; the idioms join the r
 - **ft_1_58.AC7** The cool style's pairs stay within an octave and a half.
 - **ft_1_58.AC4** A swing piece plays each pair of even eighths 2 to 1 and Tempo mode judges an eighth right at its even or its swung place (`src/core/chart/swing.test.ts`; built for pieces, made pairs not yet marked swing).
 - **ft_1_58.AC5** Every committed piece of the style carries a public-domain or own licence; the private ones are not in the repository.
+- **ft_1_58.AC8** A Guitar Pro tab is read into a chart: each track with pitches a part, a guitar written an octave above its sound in the tab's key, ties and chords kept, the triplet feel read as swing, what the piano cannot play counted in the warnings, a pick-up bar short and an overfull bar cut.
 - **ft_1_58.AC6** The by-ear board of each style passes (no more than four of twenty refused) [human].
 
 ## TODO
 
-- TODO(R2): slices 3 to 9 of program-jazz section 5, and the tab reader (rule 7).
+- TODO(R2): slices 4 and 6 to 9 of program-jazz section 5; text tabs in the tab reader (rule 7).
 - TODO(R2): a by-ear board per style (AC6).
+- TODO(R2): the tab reader refuses a whole tab where `guitarpro-parser` is strict: a hammer-on with no later note on its string (GP7), a note with no fret (GP5); 2 of 33 tabs on the maintainer's computer. Play the first as struck and leave the second out, through a fix upstream or a retry.
+- TODO(R2): the guitarist's solos need quintuplets and sextuplets, and triplets of mixed lengths, in the game's notation (core_09); without them those bars are kept as rests (16 of 67 bars in one ballad).
 - IDEA: tabs in the game: a piece shown as guitar tab beside or instead of the staff, for a student who also plays guitar.

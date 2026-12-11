@@ -127,9 +127,9 @@ export interface BookRun {
 
 /**
  * Runs Audiveris on the chosen sheets of a PDF as one book (ft_Y_04 slice 6), the results in `outDir`; each line of its
- * output goes to `line`, from which the server tells the person which page is being read.
+ * output goes to `line`, from which the server tells the person which page is being read; `options` go to Audiveris too.
  */
-export function readBook(pdf: string, sheets: readonly number[], outDir: string, line: (text: string) => void): BookRun {
+export function readBook(pdf: string, sheets: readonly number[], outDir: string, line: (text: string) => void, options: readonly string[] = []): BookRun {
   mkdirSync(outDir, { recursive: true });
   for (const old of staleScores(filesUnder(outDir))) rmSync(old);
   const picked = audiverisFound();
@@ -138,7 +138,7 @@ export function readBook(pdf: string, sheets: readonly number[], outDir: string,
   const log = join(outDir, 'audiveris.log');
   const out = createWriteStream(log);
   out.on('error', () => undefined);
-  const child = spawn(exe, audiverisBookArgs(pdf, outDir, sheets), { stdio: ['ignore', 'pipe', 'pipe'] });
+  const child = spawn(exe, audiverisBookArgs(pdf, outDir, sheets, options), { stdio: ['ignore', 'pipe', 'pipe'] });
   let stopped = false;
   const said: string[] = [];
   const take = (d: Buffer) => {

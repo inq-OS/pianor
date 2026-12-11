@@ -17,11 +17,12 @@ import { parseChart, pieceMetaSchema } from '../../src/core/chart/index.ts';
 import { readMusicXmlFile } from '../analysis/scoreFile.ts';
 import { decodePngGray } from '../import/clean.ts';
 import { readBook } from '../import/audiveris.ts';
+import { IMPLICIT_TUPLETS } from '../import/photo.ts';
 import { barsOf, scoreReadings } from '../import/omrScore.ts';
 import { pagesPdf } from '../import/pagesPdf.ts';
 import { loadLevelsFile } from '../piece/levels.ts';
 import { roundTrip } from './abcRoundTrip.ts';
-import { bookChunks, chunkReport, fateOf, numbersOf, type NumberIndex, type NumberRow, type ReadMovement } from './bookImport.ts';
+import { bookChunks, chunkReport, fateOf, numbersOf, pickReading, wrongBars, type NumberIndex, type NumberRow, type ReadMovement, type ReadNumber } from './bookImport.ts';
 import { corpusLevels, listCorpus, readCorpusPiece } from './corpus.ts';
 import { MACHINE_TAG, OPEN_LICENSES, OPEN_SCORE_FILE, openPiece, openPieceId, type OpenLicense } from './openImport.ts';
 
@@ -29,10 +30,10 @@ const { values } = parseArgs({
   options: {
     book: { type: 'string' }, pdf: { type: 'string' }, index: { type: 'string' }, origin: { type: 'string' }, license: { type: 'string' },
     plan: { type: 'boolean' }, chunk: { type: 'string' }, size: { type: 'string' }, 'page-count': { type: 'string' },
-    work: { type: 'string' }, out: { type: 'string' }, key: { type: 'string' }, dry: { type: 'boolean' },
+    work: { type: 'string' }, out: { type: 'string' }, key: { type: 'string' }, 'plain-tuplets': { type: 'boolean' }, dry: { type: 'boolean' },
   },
 });
-const usage = 'usage: npx tsx tools/corpus/book-import-cli.ts --book <book> --pdf <book.pdf> --index <number-index.json> --origin <text> --license CC0-1.0 (--plan | --chunk N) [--size 5] [--page-count N] [--work private/book-import] [--out content/corpus] [--key content/corpus] [--dry]';
+const usage = 'usage: npx tsx tools/corpus/book-import-cli.ts --book <book> --pdf <book.pdf> --index <number-index.json> --origin <text> --license CC0-1.0 (--plan | --chunk N) [--size 5] [--page-count N] [--work private/book-import] [--out content/corpus] [--key content/corpus] [--plain-tuplets] [--dry]';
 if (!values.book || !values.index || (!values.plan && (!values.chunk || !values.pdf || !values.origin || !values.license))) {
   console.error(usage);
   process.exit(2);
@@ -91,30 +92,41 @@ console.log(`chunk ${n}: ${pagesText}, Nos ${chunk.numbers.join(', ')}`);
 const chunkPdf = join(work, `${book}-chunk-${String(n).padStart(2, '0')}.pdf`);
 writeFileSync(chunkPdf, pagesPdf(pages.length, (i) => decodePngGray(pagePng(pages[i]!))));
 console.log(`drawn: ${chunkPdf}; Audiveris reads it`);
-const run = await readBook(chunkPdf, [], join(work, 'audiveris'), () => process.stdout.write('.')).done;
-process.stdout.write('\n');
-if (!run.ok) {
-  console.error(`not read: ${run.reason}`);
-  process.exit(1);
-}
-const movements: ReadMovement[] = [];
-const readerNotes: string[][] = [];
-for (const file of run.scores) {
-  const read = readMusicXmlFile(file);
-  if (!read.ok) {
-    console.error(`${basename(file)} is not read by the game's reader: ${read.reason}. Mend the reader, then run the chunk again.`);
-    process.exit(1);
+/** One reading of the chunk by Audiveris, cut into the chunk's numbers, with each movement's reader notes. */
+async function readChunk(dir: string, options: readonly string[]): Promise<{ ok: true; numbers: ReadNumber[]; how: string; movements: ReadMovement[]; notes: string[][] } | { ok: false; reason: string }> {
+  const run = await readBook(chunkPdf, [], join(work, dir), () => process.stdout.write('.'), options).done;
+  process.stdout.write('\n');
+  if (!run.ok) return { ok: false, reason: `not read: ${run.reason}` };
+  const movements: ReadMovement[] = [];
+  const notes: string[][] = [];
+  for (const file of run.scores) {
+    const read = readMusicXmlFile(file);
+    if (!read.ok) return { ok: false, reason: `${basename(file)} is not read by the game's reader: ${read.reason}. Mend the reader, then run the chunk again` };
+    movements.push({ chart: read.chart, marks: read.marks });
+    notes.push(read.warnings);
   }
-  movements.push({ chart: read.chart, marks: read.marks });
-  readerNotes.push(read.warnings);
+  const cut = numbersOf(movements, chunk!.numbers);
+  return cut.ok ? { ...cut, movements, notes } : cut;
 }
-const cut = numbersOf(movements, chunk.numbers);
-if (!cut.ok) {
-  const report = `## Chunk ${n}: ${pagesText}\n\nNot cut into numbers: ${cut.reason}.\n`;
+
+// read twice: with triplets read throughout a run marked only in its first bar, and plain; each number keeps the reading
+// whose bars fit their meter better (`pickReading`), the triplet one when equal; --plain-tuplets reads plain only
+const tuplets = values['plain-tuplets'] ? undefined : await readChunk('audiveris', IMPLICIT_TUPLETS);
+const plain = await readChunk('audiveris-plain', []);
+const first = tuplets?.ok ? tuplets : plain;
+if (!first.ok) {
+  const report = `## Chunk ${n}: ${pagesText}\n\nNot read: ${first.reason}.\n`;
   writeFileSync(join(work, 'report.md'), report);
   console.error(report);
   process.exit(1);
 }
+const plainNumbers = plain.ok && plain !== first ? new Map(plain.numbers.map((r) => [r.number, r] as const)) : new Map<number, ReadNumber>();
+const chosen = first.numbers.map((r) => {
+  const pick = first === plain ? { reading: r, plain: true } : pickReading(r, plainNumbers.get(r.number));
+  const from = pick.plain ? (plain.ok ? plain : first) : first;
+  return { number: pick.reading, plain: pick.plain && first !== plain, movements: from.movements, notes: from.notes };
+});
+const cut = { how: `${first.how}${first === plain ? '; read plain' : `; triplets read throughout, plain kept for Nos ${chosen.filter((c) => c.plain).map((c) => c.number.number).join(', ') || 'none'}`}` };
 
 const levels = corpusLevels(loadLevelsFile('content/curriculum/levels.json').levels);
 // the keys are looked up where the typed and open pieces are, which is the output too unless a grey-area book goes to private/
@@ -122,7 +134,7 @@ const keyDir = values.key ?? join('content', 'corpus');
 const inCorpus = new Map(listCorpus(keyDir).filter((p) => p.book === book).map((p) => [p.folder, p] as const));
 const inOut = new Map(listCorpus(out).filter((p) => p.book === book).map((p) => [p.folder, p] as const));
 const rows: NumberRow[] = [];
-for (const number of cut.numbers) {
+for (const { number, movements, notes: readerNotes } of chosen) {
   const id = openPieceId(book, number.number);
   const piece = openPiece(
     { book, number: number.number, file: chunkPdf, license, origin: values.origin!, machine: { reader: 'Audiveris', pages: pagesText } },
@@ -147,7 +159,9 @@ for (const number of cut.numbers) {
   const key = had ? readCorpusPiece(had, levels) : undefined;
   const fate = fateOf(had ? { file: had.file, tags: key?.meta?.tags ?? [] } : undefined, MACHINE_TAG);
   const keyed = fate === 'keep-typed' || fate === 'keep-open';
-  const score = keyed && key?.chart && chart.ok ? scoreReadings(new Map([[id, barsOf(key.chart)]]), [barsOf(chart.chart)])[0] : undefined;
+  const keyBars = keyed && key?.chart && chart.ok ? barsOf(key.chart) : undefined;
+  const score = keyBars && chart.ok ? scoreReadings(new Map([[id, keyBars]]), [barsOf(chart.chart)])[0] : undefined;
+  const wrong = keyBars && chart.ok ? wrongBars(keyBars, barsOf(chart.chart)) : undefined;
   let outcome: string;
   if (keyed) outcome = `kept (${fate === 'keep-typed' ? 'typed' : 'open file'})${key?.chart ? '' : `; the key could not be read: ${key?.errors[0] ?? 'no chart'}`}`;
   else if (values.dry) outcome = 'not written (--dry)';
@@ -159,7 +173,7 @@ for (const number of cut.numbers) {
     writeFileSync(join(folder, 'piece.meta.json'), piece.meta);
     outcome = fate === 'replace' ? 'written (replaces the earlier reading)' : 'written';
   }
-  rows.push({ number: number.number, bars, notes, outcome, notation, warnings: piece.warnings.length, ...(score ? { score } : {}) });
+  rows.push({ number: number.number, bars, notes, outcome, notation, warnings: piece.warnings.length, ...(score ? { score } : {}), ...(wrong ? { wrong } : {}) });
 }
 const report = chunkReport(`Chunk ${n}: ${pagesText}`, cut.how, rows);
 writeFileSync(join(work, 'report.md'), report);
