@@ -11,6 +11,7 @@ import { join } from 'node:path';
 import { DIFFICULTY_WEIGHTS, DIMENSIONS, difficultyOf, type BarFeatures, type Difficulty, type Dimension, type DimensionParts } from '../../src/core/difficulty';
 import { spearman } from './fitting';
 import { readScore, type Manifest, type ReadResult } from './labelledSet';
+import { fitFeaturesOf } from './fitFeatures';
 import { pitchEntropy } from './pitchEntropy';
 
 /** One labelled piece, scored. */
@@ -22,6 +23,8 @@ export interface BenchItem {
   /** Every measure the bench compares with the label, by name (`measuresOf`). */
   measures: Record<string, number>;
   parts: DimensionParts;
+  /** What the fit on page order sees of the piece (`fitFeatures.ts`): today's weights over it give the score. */
+  fit: number[];
   /** What the score reader simplified (MusicXML): a hint that an outlier may be a misread score. */
   warnings: number;
   /** The tempo the scorer used (quarter notes a minute): the file's own, or the reader's 120 when it names none. */
@@ -202,7 +205,7 @@ export function benchItems(manifest: Manifest, baseDir: string, read: (path: str
     const bpm = (results[0] as Extract<ReadResult, { ok: true }>).chart.tempoMap[0]?.bpm ?? 0;
     const hardest = scored.reduce((a, b) => (b.d.score > a.d.score ? b : a));
     const measures = { ...measuresOf(hardest.d), 'piece.pitchEntropy': pitchEntropy(hardest.chart) };
-    items.push({ id: it.id, book: it.book ?? manifest.name, label: it.label, measures, parts: hardest.d.parts, warnings: scored.reduce((n, s) => n + s.warnings, 0), bpm });
+    items.push({ id: it.id, book: it.book ?? manifest.name, label: it.label, measures, fit: fitFeaturesOf(hardest.d), parts: hardest.d.parts, warnings: scored.reduce((n, s) => n + s.warnings, 0), bpm });
   }
   return { items, skipped };
 }
