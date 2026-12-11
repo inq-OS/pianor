@@ -130,6 +130,13 @@ describe('every hard rule has a failing and a passing piece', () => {
     expect(early.diagnostics.map((d) => d.message).join('\n')).toMatch(/sixteenth notes are not allowed at level 4/);
   });
 
+  it('core_09.AC76 thirty-seconds, a dotted sixteenth and double dots pass at the top level and fail with note-value below it', () => {
+    const piece = 'C/8 D/8 E/8 F/8 G/2 A3/8 B/8 c2 d/2 | c7/4 B/4 c2 | c7/8 B/8 A3 | C4 |]';
+    expect(errors(lint(piece, { level: 7 }).diagnostics).filter((d) => d.rule === 'note-value')).toEqual([]);
+    const below = lint(piece, { level: 6 });
+    expect(below.diagnostics.map((d) => d.message).join('\n')).toMatch(/thirtySecond notes are not allowed at level 6/);
+  });
+
   it('core_09.AC51 eighth and quarter triplets pass at a level with the tuplets switch, and fail with note-value at one without it', () => {
     const piece = 'C (3D/E/F/ G E | (3zGF E2 | (3E/D/C/ D E D | C4 |]';
     expect(level(5).tuplets).toBe(true);

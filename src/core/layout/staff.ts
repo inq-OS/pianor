@@ -38,7 +38,7 @@ export function noteValueOf(dur: number): NoteValue {
   throw new UnsupportedNotationError(`unsupported note length of ${dur} ticks (the staff draws whole to thirty-second notes, with one or two dots on a half, quarter, eighth or sixteenth)`);
 }
 
-/** The dotted lengths drawn, each as the value that carries the dots (core_09.AC37, AC41, AC80). */
+/** The dotted lengths drawn, each as the value that carries the dots (core_09.AC37, AC41, AC76). */
 const DOTTED: readonly { ticks: number; value: NoteValue; dots: 1 | 2 }[] = [
   { ticks: NOTE_TICKS.dottedHalf, value: 'half', dots: 1 },
   { ticks: NOTE_TICKS.dottedQuarter, value: 'quarter', dots: 1 },

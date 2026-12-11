@@ -684,6 +684,12 @@ describe('triplets (core_09.AC49, d163)', () => {
     expect(tupletsOf('(3CDE F2 G2 A2 |]', E8)).toEqual([{ startTick: 0, endTick: 320 }]);
   });
 
+  it('core_09.AC76 a sixteenth triplet plays 80 ticks each and starts on a beat or half-way through one, never on a sixteenth', () => {
+    expect(durs('(3C/D/E/ (3F/G/A/ B2 c2 d2 |]', E8)).toEqual([80, 80, 80, 80, 80, 80, 480, 480, 480]);
+    expect(tupletsOf('(3C/D/E/ (3F/G/A/ B2 c2 d2 |]', E8)).toEqual([{ startTick: 0, endTick: 160 }, { startTick: 240, endTick: 400 }]);
+    expect(only('C/ (3D/E/F/ z/ G2 A2 B2 |]', E8)).toMatchObject({ message: expect.stringContaining('a sixteenth triplet must start on a beat or half-way through one') });
+  });
+
   it('core_09.AC49 a quarter triplet plays 320 ticks each, two beats for three', () => {
     expect(durs('C (3DEF G |]')).toEqual([480, 320, 320, 320, 480]);
     expect(tupletsOf('C (3DEF G |]')).toEqual([{ startTick: 480, endTick: 1120 }]);

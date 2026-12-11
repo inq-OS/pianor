@@ -135,3 +135,22 @@ describe('triplets in the beam plan (core_09.AC50)', () => {
     expect(members(quarters)).toEqual([]);
   });
 });
+
+describe('third beams of thirty-seconds (core_09.AC76)', () => {
+  const T = 60;
+  const plan = (durs: number[]) => planBeams(seq(durs), beamTicks({ num: 4, den: 4 }), bars);
+
+  it('core_09.AC76 a dotted sixteenth and its thirty-second: a full second beam, a partial third pointing back', () => {
+    const [run] = plan([180, T, 1680]);
+    expect(run!.members).toEqual([0, 1]);
+    expect(run!.secondary).toEqual([{ from: 0, to: 1 }, { at: 1, toward: 'left', level: 3 }]);
+  });
+
+  it('core_09.AC76 a lone thirty-second inside a run points right on a sixteenth division and left after one', () => {
+    // sixteenth, 32nd, 32nd... : the 32nds at 120 and 180 join; a lone 32nd between sixteenths points by its place
+    const [on] = plan([S, T, 180, S, 1440]);
+    expect(on!.secondary.filter((b) => b.level === 3)).toEqual([{ at: 1, toward: 'right', level: 3 }]);
+    const [after] = plan([S, 180, T, S, 1440]);
+    expect(after!.secondary.filter((b) => b.level === 3)).toEqual([{ at: 2, toward: 'left', level: 3 }]);
+  });
+});

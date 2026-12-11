@@ -112,6 +112,8 @@ More of real music, as a beginner's lessons need it. The renderer and the compil
 
 ## TODO
 
+- TODO(R2): `AX-3 provisional:` a thirty-second's stem is as long as a sixteenth's, its three flags closer to the head; lengthen it if the maintainer finds the flags crowded on the staff (core_09.AC76).
+
 Work tags ([how-we-work.md](../how-we-work.md)); the closed issue in brackets keeps the earlier discussion.
 
 - TODO(R2): the learning stats' tempos (`learnStatsText.ts`), the teacher's snippet goals and the home snippet lines still count quarters; and the click keys step the click by 5 quarter BPM, which shows as 3 or 4 in 6/8. Count them in the beat (core_09.AC74).
