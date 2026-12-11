@@ -1129,6 +1129,36 @@ function photoPng(): Buffer {
 }
 
 test.describe('piece maker: a photo of a sheet (ft_Y_04 slices 4 and 5)', () => {
+  test('ft_Y_04.AC37 a photo of several numbers opens the book check: parts over the photo, no step back to pages, Make the song', async ({ page }) => {
+    await page.route('**/__pianor/photo**', async (route) => {
+      const url = new URL(route.request().url());
+      if (url.pathname === '/__pianor/photo' && route.request().method() === 'GET') return route.fulfill({ json: { ok: true } });
+      // the server read two numbers and keeps them as a book of one page (tools/vite-photo.ts)
+      if (url.pathname === '/__pianor/photo') return route.fulfill({ json: { ok: true, book: 'book-two-numbers' } });
+      if (url.pathname === '/__pianor/photo/book/book-two-numbers/page/1') return route.fulfill({ body: photoPng(), contentType: 'image/png' });
+      if (url.pathname.endsWith('/status')) {
+        const done = readBook() as { layouts: unknown[]; places: { page: number }[][] };
+        return route.fulfill({ json: { ...done, pages: [1], layouts: [done.layouts[0]], places: [done.places[0]!.map((p) => ({ ...p, page: 0 }))] } });
+      }
+      return route.fulfill({ json: { ok: true, written: 2 } });
+    });
+    const errors = await openGame(page, EDITOR);
+    await openEditor(page);
+    await expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('editor') as unknown as { photoReady: boolean }).photoReady)).toBe(true);
+    const chooser = page.waitForEvent('filechooser');
+    await clickButton(page, 'editor', await bubbleButton(page, 'Import'));
+    await (await chooser).setFiles({ name: 'Two_Numbers.png', mimeType: 'image/png', buffer: photoPng() });
+    await expect(page.locator('#photo-tool-canvas')).toBeVisible();
+    await page.locator('#photo-tool-read').click();
+    await expect(page.locator('#photo-tool')).toHaveCount(0);
+    await expect(page.locator('.book-tool-part')).toHaveCount(2);
+    await expect(page.locator('#book-tool-split canvas')).toHaveCount(1);
+    await expect(page.locator('#book-tool-back')).toHaveCount(0);
+    await page.locator('#book-tool-make').click();
+    await waitForScene(page, 'song');
+    expectNoErrors(errors);
+  });
+
   test('ft_Y_04.AC16 ft_Y_04.AC17 ft_Y_04.AC18 Import opens the photo tool: crop, read on the PC, put the key right, open with the photo behind the staff', async ({ page }) => {
     const layout = { width: 400, height: 300, systems: [{ staves: [{ top: 60, bottom: 100 }, { top: 180, bottom: 220 }], bars: [{ x1: 20, x2: 200 }, { x1: 200, x2: 379 }] }] };
     let sent = '';

@@ -11,7 +11,7 @@ import { keyName } from '../../core/editor/key';
 import type { EditorHand, EditorPiece } from '../../core/editor/model';
 import { noteLabel, type NoteNaming } from '../../core/text/noteName';
 import { t } from '../../core/text/strings';
-import { barsToFill, type PhotoReply } from './photoImport';
+import { barsToFill, type PhotoReply, type SheetReply } from './photoImport';
 import { STAFF_FONT } from '../ui/staff/staffFont';
 
 /** What the tool needs from the piece maker. */
@@ -19,12 +19,14 @@ export interface PhotoToolHost {
   /** Lets the person choose a file (called straight from a click). */
   pick(): Promise<{ name: string; bytes: Uint8Array } | null>;
   /** Sends the part to read to the PC. */
-  send(name: string, bytes: Uint8Array, title: string): Promise<PhotoReply>;
+  send(name: string, bytes: Uint8Array, title: string): Promise<SheetReply>;
   naming: NoteNaming;
   /** The cursor colour, for the part marked. */
   colour: number;
   /** The piece read and checked, to save and open; the tool has closed. */
   open(result: { piece: EditorPiece; author: string; reply: Extract<PhotoReply, { ok: true }> }): void;
+  /** A sheet of several numbers, read as a book of one page (ft_Y_04.AC37), to cut into a song's parts; the tool has closed. */
+  openBook(result: { name: string; title: string; book: string }): void;
   /** Closed without a piece. */
   closed(): void;
 }
@@ -249,6 +251,11 @@ export class PhotoTool {
     if (!reply.ok) {
       this.showMark();
       return this.say(t('editor.photo.failed', { reason: reply.reason }));
+    }
+    if ('book' in reply) {
+      // several numbers on the sheet (ft_Y_04.AC37): the book's check cuts them into a song's parts
+      this.destroy();
+      return this.host.openBook({ name: this.name, title, book: reply.book });
     }
     const file = importPieceFile(reply.file);
     if (!file.ok) {

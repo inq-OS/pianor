@@ -73,6 +73,8 @@ export class Metronome implements MetronomeSound {
   private beatsLeft = Number.POSITIVE_INFINITY;
   /** Beat times that are not clicked (a grace note sounds there, d121). */
   private silentAtMs: readonly number[] = [];
+  /** The meter's stretches (core_09.AC78): from click `beat` on, bars of `beatsPerBar` clicks of `beatQuarters`, the first numbered `bar`. */
+  private segments: { beat: number; bar: number; beatsPerBar: number; beatQuarters: number }[] = [];
   private interval: unknown = null;
   private pending = new Set<unknown>();
   private readonly output: AudioNode;
@@ -84,7 +86,7 @@ export class Metronome implements MetronomeSound {
     this.output = options.output ?? context.destination;
   }
 
-  start(options: { bpm: number; beatsPerBar: number; beatQuarters?: number; startAtMs?: number; beats?: number; silentAtMs?: readonly number[]; firstBeat?: number }): void {
+  start(options: { bpm: number; beatsPerBar: number; beatQuarters?: number; startAtMs?: number; beats?: number; silentAtMs?: readonly number[]; firstBeat?: number; changes?: readonly { beat: number; beatsPerBar: number; beatQuarters: number }[] }): void {
     this.stop();
     this.silentAtMs = options.silentAtMs ?? [];
     this.bpm = clampMetronomeBpm(options.bpm);
@@ -92,6 +94,13 @@ export class Metronome implements MetronomeSound {
     this.beatQuarters = options.beatQuarters !== undefined && options.beatQuarters > 0 ? options.beatQuarters : 1;
     this.nextBeatMs = options.startAtMs ?? this.nowMs() + START_LEAD_MS;
     this.index = Math.max(0, Math.floor(options.firstBeat ?? 0));
+    this.segments = [{ beat: 0, bar: 0, beatsPerBar: this.beatsPerBar, beatQuarters: this.beatQuarters }];
+    for (const c of options.changes ?? []) {
+      const last = this.segments[this.segments.length - 1]!;
+      if (c.beat <= last.beat) continue;
+      const bar = last.bar + Math.ceil((c.beat - last.beat) / last.beatsPerBar);
+      this.segments.push({ beat: c.beat, bar, beatsPerBar: Math.max(1, Math.round(c.beatsPerBar)), beatQuarters: c.beatQuarters > 0 ? c.beatQuarters : 1 });
+    }
     this.beatsLeft = options.beats === undefined ? Number.POSITIVE_INFINITY : Math.max(0, Math.floor(options.beats));
     if (this.beatsLeft === 0) return;
     this.running = true;
@@ -122,10 +131,12 @@ export class Metronome implements MetronomeSound {
   private pump(): void {
     const horizon = this.nowMs() + this.lookaheadMs;
     while (this.running && this.nextBeatMs < horizon) {
+      const segment = this.segmentAt(this.index);
+      const into = this.index - segment.beat;
       const beat: BeatInfo = {
         index: this.index,
-        bar: Math.floor(this.index / this.beatsPerBar),
-        beatInBar: this.index % this.beatsPerBar,
+        bar: segment.bar + Math.floor(into / segment.beatsPerBar),
+        beatInBar: into % segment.beatsPerBar,
         atMs: this.nextBeatMs,
       };
       // a silent beat still counts and is still reported: only its click is left out
@@ -135,10 +146,17 @@ export class Metronome implements MetronomeSound {
         this.beats.emit(beat);
       }, Math.max(0, beat.atMs - this.nowMs()));
       this.pending.add(handle);
-      this.nextBeatMs += beatIntervalMs(this.bpm) * this.beatQuarters;
+      this.nextBeatMs += beatIntervalMs(this.bpm) * segment.beatQuarters;
       this.index++;
       if (--this.beatsLeft <= 0) this.finishScheduling();
     }
+  }
+
+  /** The meter's stretch click `index` is in. */
+  private segmentAt(index: number): { beat: number; bar: number; beatsPerBar: number; beatQuarters: number } {
+    let found = this.segments[0]!;
+    for (const s of this.segments) if (s.beat <= index) found = s;
+    return found;
   }
 
   /** The last of a limited number of beats is placed: no more scheduling, the beat callbacks still to come still come. */

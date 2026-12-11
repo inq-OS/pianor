@@ -145,3 +145,22 @@ describe('the PDF import on the game server (ft_Y_04.AC25)', () => {
     expect(body(server.status('book-waltz'))).toEqual({ state: 'failed', reason: 'Audiveris could not read it: no MusicXML was written' });
   });
 });
+
+describe('a sheet of several numbers kept as a book (ft_Y_04.AC37)', () => {
+  it('ft_Y_04.AC37 is a book of one page already read: its parts and strips as a read book\'s', () => {
+    const f = fake();
+    const server = new BookServer(f.io);
+    const read = score(8, 4);
+    if (!read.ok) throw new Error(read.reason);
+    const movement = { chart: read.chart, marks: read.marks, warnings: [] };
+    expect(server.adopt('Two Waltzes', { movements: [movement, movement], picture: 'out/own-x/x-cleaned.png' })).toEqual({ ok: true, book: 'book-two-waltzes' });
+    expect(server.pageFile('book-two-waltzes', 1)).toBe('out/own-x/x-cleaned.png');
+    expect(server.pageFile('book-two-waltzes', 2)).toBeUndefined();
+    const status = body(server.status('book-two-waltzes'));
+    expect(status).toMatchObject({ state: 'done', pages: [1] });
+    expect(status.movements).toHaveLength(2);
+    expect(body(server.parts('book-two-waltzes', [{ id: 'own-two-waltzes', movement: 1, firstBar: 0, lastBar: 3 }])).ok).toBe(true);
+    const blind = new BookServer({ ...f.io, decode: () => null });
+    expect(blind.adopt('X', { movements: [movement], picture: 'gone.png' })).toEqual({ ok: false, reason: 'the read picture cannot be opened' });
+  });
+});

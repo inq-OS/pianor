@@ -366,6 +366,26 @@ describe('style figures (ft_1_58)', () => {
     for (const made of inA) expect(made.abc.includes('^F') || made.chart.notes.every((n) => n.spelling.step !== 'F' || n.spelling.alter === 0)).toBe(true);
   });
 
+  it('ft_1_58.AC2 manouche plays a minor key as harmonic minor where its raised seventh is read: the seventh is raised wherever it sounds, and the answer ends on the minor home note', () => {
+    const { pairs } = poolFor({ ladder: 'values', level: 8, levels: company, count: 16, seed: 'ac2', style: 'manouche' }, styled);
+    const harmonic = pairs.filter((p) => p.derivation.key.includes('harmonic'));
+    expect(harmonic.length).toBeGreaterThan(0);
+    const LETTERS = 'CDEFGAB';
+    const SHARPS = 'FCGDAEB';
+    const FLATS = 'BEADGCF';
+    for (const made of harmonic) {
+      const fifths = made.chart.keyMap[0]!.fifths;
+      const sig = (step: string) => (fifths > 0 && SHARPS.slice(0, fifths).includes(step) ? 1 : fifths < 0 && FLATS.slice(0, -fifths).includes(step) ? -1 : 0);
+      // the minor's home note is a sixth above the major's; its seventh is the letter below the home note
+      const home = (((fifths * 4) % 7) + 7 + 5) % 7;
+      const seventh = LETTERS[(home + 6) % 7]!;
+      const sevenths = made.chart.notes.filter((n) => n.spelling.step === seventh);
+      for (const n of sevenths) expect(n.spelling.alter, made.abc).toBe(sig(seventh) + 1);
+      const last = made.chart.notes.filter((n) => n.track === made.chart.notes[0]!.track).at(-1)!;
+      expect(last.spelling.step, made.abc).toBe(LETTERS[home]);
+    }
+  });
+
   it('ft_1_58.AC3 a request naming a style plays a figure of it in every pair; one without a style plays none, though the repository holds them', () => {
     const withStyle = poolFor({ ladder: 'values', level: 8, levels: company, count: 10, seed: 'ac3', style: 'cool' }, styled).pairs;
     expect(withStyle.length).toBe(10);
