@@ -84,15 +84,16 @@ function tuneOf(chart: Chart, trackId: string): Sounding[] {
 function gridTune(chart: Chart, tune: readonly Sounding[], grid: number): { tick: number; dur: number; midi: number; spelling: Spelling }[] {
   const first = chart.bars[0]!;
   const end = chart.bars.at(-1)!.endTick;
-  // the slots count from the first full bar's start, so a pick-up's beats fall on the grid
+  // the slots count from the first full bar's start, so a pick-up's beats fall on the grid; a part slot at the piece's
+  // start (an eighth pick-up on the quarter grid) starts with the piece
   const phase = (chart.bars[1]?.startTick ?? first.startTick) % grid;
-  const out: { tick: number; dur: number; midi: number; spelling: Spelling }[] = [];
+  const out: { tick: number; dur: number; midi: number; spelling: Spelling; from: Sounding }[] = [];
   let kept: Sounding | null = null;
   for (let slot = first.startTick - ((first.startTick - phase) % grid + grid) % grid; slot < end; slot += grid) {
-    if (slot < first.startTick) continue;
-    const onBeat = tune.find((s) => s.tick === slot);
-    const held = tune.find((s) => s.tick < slot && s.end > slot);
-    const inside = tune.find((s) => s.tick > slot && s.tick < slot + grid);
+    const at = Math.max(slot, first.startTick);
+    const onBeat = tune.find((s) => s.tick === at);
+    const held = tune.find((s) => s.tick < at && s.end > at);
+    const inside = tune.find((s) => s.tick > at && s.tick < slot + grid);
     const take: Sounding | null | undefined = onBeat ?? (held && held !== kept ? held : undefined) ?? (held === kept && held ? null : inside);
     if (take === null) {
       out.at(-1)!.dur += grid; // the kept note is held on
@@ -103,12 +104,11 @@ function gridTune(chart: Chart, tune: readonly Sounding[], grid: number): { tick
       continue;
     }
     kept = take;
-    out.push({ tick: slot, dur: grid, midi: take.midi, spelling: take.spelling });
+    out.push({ tick: at, dur: slot + grid - at, midi: take.midi, spelling: take.spelling, from: take });
   }
   // a held note runs only as long as it sounds, rounded up to the grid
-  return out.map((n) => {
-    const s = tune.find((t) => t.midi === n.midi && t.tick <= n.tick + grid && t.end > n.tick)!;
-    const sounds = Math.max(grid, Math.ceil((s.end - n.tick) / grid) * grid);
+  return out.map(({ from, ...n }) => {
+    const sounds = Math.max(grid, Math.ceil((from.end - n.tick) / grid) * grid);
     return { ...n, dur: Math.min(n.dur, sounds) };
   });
 }

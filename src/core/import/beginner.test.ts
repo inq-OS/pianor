@@ -54,4 +54,32 @@ describe('a beginner arrangement (ft_1_58 rule 8)', () => {
     expect(() => chordRoots('H7')).toThrow('H7');
     expect(chordRoots('Gm6 % | %')).toEqual([[{ step: 'G', alter: 0 }, null], [null]]);
   });
+
+  it('ft_1_58.AC9 keeps an eighth pick-up on the quarter grid, and gives the chords to the full bars only, the short last bar its own length', () => {
+    const lead = chartFromAbc('G/ | c2 B2 | c3 z/ |', { length: '1/4' });
+    const { chart, warnings } = beginnerArrangement(lead, { chords: 'C G | C' });
+    expect(rh(chart)[0]).toMatchObject({ tick: 0, dur: 240, midi: 67 });
+    expect(lh(chart).map((n) => [n.tick - chart.bars[1]!.startTick, n.dur])).toEqual([[0, 960], [960, 960], [1920, 1680]]);
+    expect(warnings).toEqual([]);
+  });
+
+  it('ft_1_58.AC9 holds a chord on with % inside a bar and strikes it again in a new bar', () => {
+    const lead = chartFromAbc('c4 | c4 |', { length: '1/4' });
+    const { chart } = beginnerArrangement(lead, { chords: 'D % | %' });
+    expect(lh(chart).map((n) => [n.tick, n.dur, n.spelling.step])).toEqual([[0, 1920, 'D'], [1920, 1920, 'D']]);
+  });
+
+  it('ft_1_58.AC9 spells a bass note in its own octave: C flat above B, B sharp below C', () => {
+    const lead = chartFromAbc('c4 | c4 |', { length: '1/4' });
+    const { chart } = beginnerArrangement(lead, { chords: 'Cb | B#' });
+    expect(lh(chart).map((n) => [n.midi, n.spelling.step, n.spelling.alter, n.spelling.octave])).toEqual([[47, 'C', -1, 3], [48, 'B', 1, 2]]);
+  });
+
+  it('ft_1_58.AC9 ties a tune note held over a bar line, and strikes a run\'s last note again on the beat it is held into', () => {
+    const tied = beginnerArrangement(chartFromAbc('C2 D2- | D2 E2 |', { length: '1/4' })).chart;
+    expect(rh(tied).map((n) => [n.tick, n.dur, n.midi, n.tieNext ?? false])).toEqual([[0, 960, 60, false], [960, 960, 62, true], [1920, 960, 62, false], [2880, 960, 64, false]]);
+    // C and E struck inside beat 1, E held over beat 2: the tune is C on beat 1 and E on beat 2
+    const run = beginnerArrangement(chartFromAbc('z/ C/4 E/4- E C2 |', { length: '1/4' })).chart;
+    expect(rh(run).map((n) => [n.tick, n.midi])).toEqual([[0, 60], [480, 64], [960, 60]]);
+  });
 });

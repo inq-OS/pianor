@@ -129,6 +129,7 @@ describe('what piece:import refuses (ft_Y_04.AC13)', () => {
     expect(meta.hands).toEqual(['RH', 'LH']);
     expect(meta.source).toBe('beginner arrangement of hands-together.musicxml');
     expect(run({ file: FIXTURE, beginner: true, grid: 'sixteenth' }).text).toBe('Not imported: --grid is quarter or eighth.');
+    expect(run({ file: FIXTURE, beginner: true, lh: 'p1' }).text).toBe('Not imported: a beginner arrangement takes its left hand from --chords, not from --lh.');
     expect(run({ file: FIXTURE, beginner: true, chords: 'H7' }).text).toContain('Not imported: cannot read the chord H7.');
   });
 });

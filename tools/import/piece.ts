@@ -113,6 +113,7 @@ type Read = Extract<MusicXmlResult, { ok: true }>;
 /** The beginner arrangement of the score (`--beginner`), or null after saying why not. */
 function arrange(read: Read, args: ImportArgs, io: ImportIo): Read['chart'] | null {
   if (args.grid !== undefined && args.grid !== 'quarter' && args.grid !== 'eighth') return io.say('Not imported: --grid is quarter or eighth.'), null;
+  if (args.lh !== undefined) return io.say('Not imported: a beginner arrangement takes its left hand from --chords, not from --lh.'), null;
   try {
     const made = beginnerArrangement(read.chart, { grid: args.grid === 'eighth' ? 240 : 480, ...(args.chords ? { chords: args.chords } : {}), ...(args.rh ? { lead: args.rh } : {}) });
     for (const w of made.warnings) io.say(`  warning: ${w}`);
