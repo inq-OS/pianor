@@ -372,6 +372,26 @@ describe('triplets a reader wrote as plain notes (ft_Y_04.AC35)', () => {
     expect(chart.notes.map((x) => [x.tick, x.dur])).toEqual([[0, 160], [160, 160], [320, 160], [480, 160], [640, 160], [800, 160], [960, 960]]);
   });
 
+  it('ft_Y_04.AC35 plain eighths under which another voice moves stay as written', () => {
+    // voice 1: C E G as eighths then a rest; voice 2: a quarter on beat 2, inside the figure
+    const bar = `${figure(1, ceg).replace(/<staff>1<\/staff>/g, '')}${rest(15, '<voice>1</voice>')}<backup><duration>24</duration></backup>${rest(6, '<voice>2</voice>')}${n('A', 4, 6, '<voice>2</voice>')}${rest(12, '<voice>2</voice>')}`;
+    const { chart, warnings } = read(score([`${attrs('', 6)}${bar}`]));
+    expect(chart.notes.filter((x) => x.spelling.octave === 5).map((x) => [x.tick, x.dur, x.voice])).toEqual([[0, 240, 1], [240, 240, 1], [480, 240, 1]]);
+    expect(warnings.some((w) => w.includes('triplets'))).toBe(false);
+  });
+
+  it('ft_Y_04.AC35 a dynamic on a misread figure moves with its note', () => {
+    const dyn = '<direction><direction-type><dynamics><p/></dynamics></direction-type><staff>1</staff></direction>';
+    const bar = spread([1, 2, 3, 4].map((v) => figure(v, ceg)));
+    const withDyn = bar.replace('<forward><duration>6</duration><voice>2</voice><staff>1</staff></forward>', `<forward><duration>6</duration><voice>2</voice><staff>1</staff></forward>${dyn}`);
+    const { chart } = read(score([`${attrs('', 6)}${withDyn}`]));
+    expect(chart.notes.find((x) => x.tick === 480)?.dynamic).toBe('p');
+    // on the second note of a figure, where no figure starts: moved to that note's new place
+    const second = `${figure(1, ceg).replace(/(<\/note>)/, `$1${dyn}`)}<backup><duration>9</duration></backup><forward><duration>6</duration><voice>2</voice><staff>1</staff></forward>${figure(2, ceg)}`;
+    const moved = read(score([`${attrs('', 6)}${second}`])).chart;
+    expect(moved.notes.find((x) => x.tick === 160)?.dynamic).toBe('p');
+  });
+
   it('ft_Y_04.AC35 plain eighths that overlap nothing, and triplets written as triplets, stay as written', () => {
     const plain = read(score([`${attrs('', 2)}${figure(1, ceg).replace(/<duration>3<\/duration>/g, '<duration>1</duration>')}${rest(5)}`]));
     expect(plain.chart.notes.map((x) => [x.tick, x.dur])).toEqual([[0, 240], [240, 240], [480, 240]]);

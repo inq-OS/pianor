@@ -386,7 +386,7 @@ class ScoreReader {
  * Triplets a reader wrote as plain notes (Audiveris marks the triplets of a run only in its first bar, then writes each
  * figure of three as plain eighths in a voice of its own, each starting on its beat, so the figures overlap): a beamed
  * figure of three notes of equal length with no time modification, starting on a beat and lasting one and a half beats,
- * that runs into the next figure of its staff or past the end of the bar, is read as a triplet in one beat, and the
+ * that runs into another such figure of its staff or past the end of the bar, is read as a triplet in one beat, and the
  * figures of a bar so read share one voice. Measured on Czerny Op. 599 No. 15 (ft_Y_04.AC35).
  */
 function unmarkedTriplets(r: ScoreReader, meterAt: (m: number) => Meter): void {
@@ -397,9 +397,8 @@ function unmarkedTriplets(r: ScoreReader, meterAt: (m: number) => Meter): void {
     list.push(i);
     groups.set(n.beam, list);
   });
-  const fixedVoice = new Map<string, string>();
-  const touched = new Set<number>();
-  let count = 0;
+  // the figures of the right shape: three starts a plain eighth (half a beat) apart, on a beat
+  const figures: { notes: RawNote[]; starts: number[]; start: number; end: number; beat: number; full: number }[] = [];
   for (const members of groups.values()) {
     const notes = members.map((i) => r.notes[i]!);
     const first = notes[0]!;
@@ -410,26 +409,39 @@ function unmarkedTriplets(r: ScoreReader, meterAt: (m: number) => Meter): void {
     const meter = meterAt(first.measure);
     const beat = (4 * PPQ) / meter.den;
     const full = (meter.num * 4 * PPQ) / meter.den;
-    const start = starts[0]!;
-    const end = start + 3 * step;
-    if (2 * step !== beat || start % beat !== 0) continue;
-    const others = r.notes.some((o) => o.track === first.track && o.measure === first.measure && o.beam !== first.beam && o.start > start && o.start < end);
-    if (!others && end <= full) continue;
-    const third = Math.round(beat / 3);
+    if (2 * step !== beat || starts[0]! % beat !== 0) continue;
+    figures.push({ notes, starts, start: starts[0]!, end: starts[0]! + 3 * step, beat, full });
+  }
+  // only figures that run into another such figure of their staff, or past the bar's end, are triplets misread
+  const same = (f: (typeof figures)[number], g: (typeof figures)[number]) => f !== g && f.notes[0]!.track === g.notes[0]!.track && f.notes[0]!.measure === g.notes[0]!.measure;
+  const misread = figures.filter((f) => f.end > f.full || figures.some((g) => same(f, g) && ((g.start > f.start && g.start < f.end) || (f.start > g.start && f.start < g.end))));
+  if (misread.length === 0) return;
+  const fixedVoice = new Map<string, string>();
+  const touched = new Set<number>();
+  const moved = new Set<object>();
+  for (const f of misread) {
+    const first = f.notes[0]!;
+    const third = Math.round(f.beat / 3);
     const key = `${first.track}@${first.measure}`;
     const voice = fixedVoice.get(key) ?? first.xmlVoice;
     fixedVoice.set(key, voice);
-    for (const n of notes) {
-      const k = starts.indexOf(n.start);
-      n.start = start + k * third;
-      n.end = k === 2 ? start + beat : n.start + third;
+    for (const n of f.notes) {
+      const k = f.starts.indexOf(n.start);
+      const from = f.start + k * third;
+      // a dynamic at the note's place moves with it, unless a figure starts there too (the mark is that figure's)
+      const starting = misread.some((g) => g.start === n.start && g.notes[0]!.track === n.track && g.notes[0]!.measure === n.measure);
+      for (const d of starting ? [] : r.dynamics) {
+        if (moved.has(d) || d.track !== n.track || d.measure !== n.measure || d.at !== n.start) continue;
+        d.at = from;
+        moved.add(d);
+      }
+      n.start = from;
+      n.end = k === 2 ? f.start + f.beat : from + third;
       n.xmlVoice = voice;
     }
     touched.add(first.measure);
-    count++;
   }
-  if (count === 0) return;
-  r.warn.add(`figures of three plain notes that overlap the next read as triplets (${count})`);
+  r.warn.add(`figures of three plain notes that overlap the next read as triplets (${misread.length})`);
   // a bar's length was its longest voice: measure it again from what it now holds
   for (const m of touched) r.contentLength[m] = Math.max(0, ...[...r.notes, ...r.rests].filter((x) => x.measure === m).map((x) => x.end));
 }
