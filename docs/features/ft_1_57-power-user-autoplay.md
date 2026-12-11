@@ -66,3 +66,5 @@ The first target is plain piece practice (the maintainer's call); other screens 
 4. Built: the sweep (rule 9) over the pieces and their sections, XP, and the note, chord, scales and chords, and ear trainers. looped sections on a ramp, and concept levels and rank.
 5. The other screens tell what they await (AC5): the trainers, first sight, lessons, Kiur asks, the tug, the exchange, teaching and tests built (the circle of fifths needs none).
 6. The demo's scenarios and the simulated students use the grades.
+
+TODO(R2): rule 5's tuning step shows only in the button's tooltip (`autoplay.stepTip`); show it beside each number so the tuner sees it without hovering.
