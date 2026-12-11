@@ -1076,6 +1076,18 @@ function styleKeys(request: PoolRequest, context: PoolContext, keys: Allowed[], 
 /** How likely a key is drawn: C three times as likely as another, a minor key as a major one other than C, manouche's minor as C. */
 const keyWeight = (k: Allowed, style?: StyleName) => (k.minor ? (style === 'manouche' ? MANOUCHE_MINOR_WEIGHT : KEY_WEIGHT_MINOR) : k.fifths === 0 ? KEY_WEIGHT_C : 1);
 
+/** The meta file of a made pair: a draft exercise of two phrases, its style a tag, its seed named. */
+function madeMeta(id: string, level: number, play: { twoHands: readonly unknown[]; hand: string }, half: number, request: PoolRequest): string {
+  return JSON.stringify({
+    // a held left hand or a turn to it makes a two-hand piece
+    id, title: id, level, status: 'draft', hands: play.twoHands.some(Boolean) ? ['RH', 'LH'] : [play.hand],
+    phrases: [{ name: 'question', bars: [1, half] }, { name: 'answer', bars: [half + 1, 2 * half] }],
+    styles: ['exercise'], tags: request.style ? [request.style] : [],
+    source: `made by the Pianor phrase generator (seed ${slug(request.seed)}); original`, license: 'CC0-1.0',
+    generator: { kind: 'phrase-pair', seed: slug(request.seed) },
+  });
+}
+
 /**
  * `count` made pairs at the requested level (program-difficulty 4.2's `poolFor`), each checked; fewer when the
  * repository cannot make enough, with the reasons. The same request and context always give the same pairs.
@@ -1130,13 +1142,7 @@ export function poolFor(request: PoolRequest, context: PoolContext): PoolResult 
     }
     const id = `made-${request.ladder}-${request.level}-${slug(request.seed)}-${pairs.length + 1}`;
     const abc = abcOf(drawn.bars, drawn.meter, hand, id, allowed, held, turnAt);
-    const meta = JSON.stringify({
-      id, title: id, level: tableLevel, status: 'draft', hands: held || turnAt >= 0 ? ['RH', 'LH'] : [hand],
-      phrases: [{ name: 'question', bars: [1, drawn.form.bars] }, { name: 'answer', bars: [drawn.form.bars + 1, 2 * drawn.form.bars] }],
-      styles: ['exercise'], tags: request.style ? [request.style] : [],
-      source: `made by the Pianor phrase generator (seed ${slug(request.seed)}); original`, license: 'CC0-1.0',
-      generator: { kind: 'phrase-pair', seed: slug(request.seed) },
-    });
+    const meta = madeMeta(id, tableLevel, { twoHands: [held, turnAt >= 0], hand }, drawn.form.bars, request);
     const checked = checkMade({ abc, meta, id, half: drawn.form.bars, request, levels, ladders }, context);
     if (typeof checked === 'string') {
       refuse(checked);
