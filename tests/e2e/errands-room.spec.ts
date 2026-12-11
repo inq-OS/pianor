@@ -278,7 +278,7 @@ test.describe('errands from home in the room (ft_Y_17)', () => {
     expectNoErrors(errors);
   });
 
-  test('ft_Y_20.AC7 ft_1_50.AC10 a power user\'s desk always opens the errand manager with no second password, its Characters the dashboard, and Back returns to the room', async ({ page }) => {
+  test('ft_Y_20.AC7 ft_1_50.AC10 ft_1_21.AC32 a power user\'s desk always opens the errand manager with no second password, its Characters the dashboard, its Exchange the readout, and Back returns to the room', async ({ page }) => {
     const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
     await clickButton(page, 'profiles', 0);
     await waitForScene(page, 'profile');
@@ -319,6 +319,12 @@ test.describe('errands from home in the room (ft_Y_17)', () => {
     await page.screenshot({ path: 'test-results/power-user-characters.png' });
     await clickToolbar(page, 'back');
     await waitForScene(page, 'teacherHome');
+    // the exchange readout (ft_1_21.AC32): a line per player, the book's pairs and what the exchange still needs; Done closes it
+    await clickButton(page, 'teacherHome', await sceneButton(page, 'teacherHome', 'Exchange'));
+    await expect.poll(async () => await sceneTexts(page, 'teacherHome'), { timeout: 15_000 }).toEqual(expect.arrayContaining(['Book', 'Ask', 'Today', '0+0', '0', '✗ +3']));
+    await page.screenshot({ path: 'test-results/power-user-exchange-readout.png' });
+    await clickButton(page, 'teacherHome', await sceneButton(page, 'teacherHome', 'Done'));
+    await expect.poll(async () => (await sceneTexts(page, 'teacherHome')).includes('Today')).toBe(false);
     // Back leads back to the room, and the main menu's gear still asks the password (ft_Y_20.AC6)
     await clickToolbar(page, 'back');
     await waitForScene(page, 'profile');

@@ -5,7 +5,7 @@ import { STRIP_ROWS } from '../../core/layout/room';
 import type { ActorDef, ActorState } from '../../core/scene/actor';
 import { actorFrame, actorStateOf, placeActor } from '../../core/scene/actorRuntime';
 import type { SceneData, StandingPlace } from '../../core/scene/scene';
-import type { DayString, ItemId, ScriptId } from '../../core/contracts';
+import type { ItemId, ScriptId } from '../../core/contracts';
 import type { SceneLook } from '../../core/sky/sceneLook';
 import { t, type StringKey } from '../../core/text/strings';
 import { contextOf } from '../context';
@@ -59,13 +59,9 @@ import { markShown, showWanted } from '../../core/exchange/show';
 import { answerBarPlays, exchangeAfter, pairBarPlays, turnCharts } from '../../core/exchange/exchangePlay';
 import { PhraseBookView, type BookPairEntry } from './phraseBookView';
 import { phraseBookPicture } from '../ui/pixel/phraseBookArt';
-import type { Pair } from '../../core/phrases';
-import type { BookPair } from '../../core/exchange/pairBook';
-import { pairBook } from '../../core/exchange/pairBook';
-import { wellPlayDays } from '../../core/curriculum/fromLog';
+import { studentBook, type StudentBook } from '../../core/exchange/studentBook';
 import { pickQuestions, pieceDues, weekPiece } from '../../core/exchange/picker';
 import { loadRoad } from '../road/roadData';
-import { pairsForPlay } from '../../core/phrases';
 import { learnedTaught, teachAfter, teachLevelOf } from '../../core/exchange/teach';
 import { pieceLearned } from '../../core/learn/route';
 import { StaffView } from '../ui/staff/StaffView';
@@ -1327,26 +1323,10 @@ export class AdventureScene extends PixelScene {
    * The student's pairs (ft_1_22.AC11): the sure pairs of their learned pieces, of the pieces taught them and of pairs met
    * in exchanges, each with its chart, and the book's states of them.
    */
-  private studentPairs(): { pairs: { pair: Pair; chart: Chart }[]; book: BookPair[] } {
+  private studentPairs(): StudentBook {
     const context = contextOf(this);
-    const learning = context.profiles.profile.learning ?? {};
-    const learnedOn: Record<string, string> = {};
-    for (const [piece, kept] of Object.entries(learning)) if (kept.learnedAt) learnedOn[piece] = dayString(new Date(kept.learnedAt));
-    const world = this.world ?? { flags: [], items: [], met: {}, teacherVisits: [] };
-    // a piece played through well on two days enters the book as heard (d362)
-    const log = context.profiles.profile.practice;
-    const wellOn: Record<string, DayString[]> = {};
-    for (const id of new Set([...log.bars.map((b) => b.pieceId), ...(log.wholePlays ?? []).map((w) => w.pieceId)])) {
-      const chart = context.pieces.find(id)?.chart;
-      const days = chart ? wellPlayDays(log, id, chart.bars.length, (iso) => dayString(new Date(iso))) : [];
-      if (new Set(days).size >= 2) wellOn[id] = days;
-    }
-    const pieceIds = new Set([...Object.keys(learnedOn), ...Object.keys(wellOn), ...Object.values(world.met).flatMap((m) => m.taught), ...Object.keys(world.pairs ?? {}).map((id) => id.split('@')[0]!)]);
-    const pairs = [...pieceIds].flatMap((id) => {
-      const chart = context.pieces.find(id)?.chart;
-      return chart ? pairsForPlay(chart, id).map((pair) => ({ pair, chart })) : [];
-    });
-    return { pairs, book: pairBook({ pairs: pairs.map((p) => p.pair), learnedOn, world, wellOn }) };
+    const { profile } = context.profiles;
+    return studentBook({ learning: profile.learning ?? {}, practice: profile.practice, world: this.world, chartOf: (id) => context.pieces.find(id)?.chart, dayOf: (iso) => dayString(new Date(iso)) });
   }
 
   /** The phrase book's pairs (ft_1_22.AC13), each with its charts and its piece's title. */
@@ -1356,7 +1336,7 @@ export class AdventureScene extends PixelScene {
     return book.flatMap((b) => {
       const found = byId.get(b.pair);
       if (!found) return [];
-            return [{ pair: b.pair, piece: found.pair.piece, title: pieceTitle(found.chart), state: b.state, kind: found.pair.kind, turn: turnCharts(found.chart, found.pair) }];
+      return [{ pair: b.pair, piece: found.pair.piece, title: pieceTitle(found.chart), state: b.state, kind: found.pair.kind, turn: turnCharts(found.chart, found.pair) }];
     });
   }
 

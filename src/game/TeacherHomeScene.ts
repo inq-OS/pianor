@@ -3,6 +3,10 @@ import { withPieceChoices } from '../core/errands/lessons';
 import { pieceChoices } from './teacher/phoneLessons';
 import { PAUSE_SECONDS, RING_COUNTS, RING_SECONDS, nextStep, ringNotes, type RingPattern } from '../core/errands/phoneRing';
 import { REGISTER } from '../core/layout/register';
+import { clipToWidth } from '../core/text/clip';
+import { EXCHANGE_RULES } from './adventure/scenesData';
+import { exchangeReadout, studentBook, type ExchangeReadout } from '../core/exchange/studentBook';
+import { dayString } from '../io/teacher/teacherDesk';
 import { language } from '../core/text/language';
 import { t } from '../core/text/strings';
 import type { HomeStatus } from '../io/home/homeClient';
@@ -36,6 +40,9 @@ const BUTTON = { margin: 12, h: REGISTER.row - 2 } as const;
  * phone for the power user at the screen and unpairs nobody (ft_Y_17.AC20, SEC-09); the right page lists the paired phones,
  * each unpaired alone, or all of them, asked first. Written in her register (d145). The players are told to the book as the page opens, so the parent can pick one.
  */
+/** Where the exchange readout's columns start, as shares of the page's width: the player, heard+mine, to ask, today. */
+const EXCHANGE_COLUMNS = [0, 0.3, 0.54, 0.71] as const;
+
 export class TeacherHomeScene extends TeacherPage {
   protected override keepsToolbar = true;
   protected override toolbarPlayer = false;
@@ -49,6 +56,11 @@ export class TeacherHomeScene extends TeacherPage {
   private asking: { readonly id: string; readonly label: string } | 'all' | null = null;
   /** The telephone's ring is being set (ft_Y_17.AC18): its buttons take the page's lines instead of the helper's notes. */
   private ringOpen = false;
+  /**
+   * The exchange readout (ft_1_21.AC32): one line per player of this laptop, read from their saves when opened; null while
+   * closed, 'reading' while the saves are read. It takes the page's lines like the ring.
+   */
+  private exchangeRows: readonly { readonly name: string; readonly readout: ExchangeReadout | null }[] | 'reading' | null = null;
   private fetched = false;
   /** The first ruled line under the title, which the right page's writing keeps to as well. */
   private firstRow = 0;
@@ -69,6 +81,7 @@ export class TeacherHomeScene extends TeacherPage {
     this.asking = null;
     this.key = null;
     this.fetched = false;
+    this.exchangeRows = null;
   }
 
   override create(): void {
@@ -253,15 +266,29 @@ export class TeacherHomeScene extends TeacherPage {
       }
       y += REGISTER.row;
     };
+    /** One ruled line of a small table: each cell at its share of the page's width, cut to the next cell. */
+    const columns = (cells: readonly string[], color: number) => {
+      cells.forEach((text, i) => {
+        const at = EXCHANGE_COLUMNS[i]!;
+        const next = EXCHANGE_COLUMNS[i + 1] ?? 1;
+        const room = (next - at) * left.w - 4;
+        this.label(left.x + at * left.w, y, clipToWidth(text, room, (v) => this.textWidth(v)), color);
+      });
+      y += REGISTER.row;
+    };
     this.ruleToFoot(book, y);
     if (!this.fetched) return;
+    if (this.exchangeRows) {
+      this.drawExchange(this.exchangeRows, right, columns, presses);
+      return;
+    }
     if (this.trouble) lines(this.trouble, C.redDark);
     const status = this.status;
     if (status) this.drawHelper(status, lines, presses);
     // the manager's piece maker (ft_Y_19) needs no helper: it reads sheets on this laptop
     // (with the helper on view it stands under the helper's buttons, above the notes, so a long language's notes never push it off the page)
     if (!this.asking && !status) presses(this.sheetsPress());
-    if (!this.asking && !status) presses(this.charactersPress(), this.timingPress());
+    if (!this.asking && !status) presses(this.charactersPress(), this.exchangePress(), this.timingPress());
     if (status) this.drawCode(right, status);
   }
 
@@ -314,7 +341,7 @@ export class TeacherHomeScene extends TeacherPage {
     // the manager's piece maker (ft_Y_19) needs no helper: it reads sheets on this laptop
     presses(this.sheetsPress());
     // on a line of its own: the right page's pairing code stands beside these lines
-    presses(this.charactersPress(), this.timingPress());
+    presses(this.charactersPress(), this.exchangePress(), this.timingPress());
     // every errand control here too (ft_Y_17.AC27): the parent's page at the desk, beside the telephone's ring
     presses({ label: t('teacherHome.errandsHere'), onClick: () => this.openDesk() }, { label: t('teacherHome.ring.open'), onClick: () => { this.ringOpen = true; this.redraw(); } });
     // the notes are drawn small (`HOME_NOTE_ROWS`)
@@ -322,6 +349,59 @@ export class TeacherHomeScene extends TeacherPage {
     // the security log since the last look (SEC-15): many refused calls mean a device on the network is trying keys
     const look = this.look;
     if (look) lines(t('teacherHome.log', { refused: look.refused, paired: look.paired }), look.refused > 0 ? C.redDark : C.umberDark, true);
+  }
+
+  /** The exchange readout's press (ft_1_21.AC32), beside the characters it is about. */
+  private exchangePress(): { label: string; onClick: () => void } {
+    return { label: t('teacherHome.exchange'), onClick: () => void this.openExchange() };
+  }
+
+  /** Reads every player's book from their save (the active player's from memory) and shows the readout. */
+  private async openExchange(): Promise<void> {
+    this.exchangeRows = 'reading';
+    this.redraw();
+    const context = contextOf(this);
+    const { profiles } = context;
+    const rows = await Promise.all(
+      profiles.profiles.map(async (player) => {
+        const [sources, world] = await Promise.all([profiles.bookSourcesOf(player.id), profiles.worldOf(player.id)]);
+        if (!sources) return { name: player.name, readout: null };
+        const book = studentBook({ ...sources, world, chartOf: (id) => context.pieces.find(id)?.chart, dayOf: (iso) => dayString(new Date(iso)) });
+        return { name: player.name, readout: exchangeReadout(book, EXCHANGE_RULES.minPairs) };
+      }),
+    );
+    // closed again (Done or Back) while the saves were read: nothing to show
+    if (this.exchangeRows !== 'reading' || !this.sys.isActive()) return;
+    this.exchangeRows = rows;
+    this.redraw();
+  }
+
+  /**
+   * The readout (ft_1_21.AC32, a grown-ups' screen, plain, d338): per player the pairs in their book, heard and mine, how many a
+   * visitor can ask, and ✓ when a visitor offers the exchange today, else how many askable pairs are missing; a note on how a
+   * pair enters the book. AX-3 provisional look, TODO(painter, R2) in ft_1_21.
+   */
+  private drawExchange(
+    rows: NonNullable<typeof this.exchangeRows>,
+    right: { x: number; w: number },
+    columns: (cells: readonly string[], color: number) => void,
+    presses: (...buttons: { label: string; onClick: () => void }[]) => void,
+  ): void {
+    // the title and what the numbers mean on the right page, so eight players' rows and Done fit on the left
+    const titleRows = this.ruledText(right, this.firstRow, t('teacherHome.exchange.title'), C.ink);
+    this.note(right, this.firstRow + titleRows * REGISTER.row, t('teacherHome.exchange.note', { n: EXCHANGE_RULES.minPairs }), C.umberDark);
+    columns(['', t('teacherHome.exchange.book'), t('teacherHome.exchange.ask'), t('teacherHome.exchange.today')], C.umberDark);
+    if (rows !== 'reading') {
+      for (const { name, readout } of rows) {
+        if (!readout) {
+          columns([name, t('teacherHome.exchange.unread')], C.redDark);
+          continue;
+        }
+        const state = readout.offered ? '✓' : t('teacherHome.exchange.short', { n: readout.missing });
+        columns([name, `${readout.heard}+${readout.mine}`, String(readout.askable), state], readout.offered ? C.ink : C.redDark);
+      }
+    }
+    presses({ label: t('teacherHome.ring.done'), onClick: () => { this.exchangeRows = null; this.redraw(); } });
   }
 
   private sheetsPress(): { label: string; onClick: () => void } {
