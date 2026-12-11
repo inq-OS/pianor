@@ -22,16 +22,28 @@ const chartOf = (piece: string) => {
   if (!charts.has(piece)) charts.set(piece, checkPieceFolder(homeOf(piece), piece, levels).compiled!.chart);
   return charts.get(piece)!;
 };
-/** The names a piece holds at a bar as written: a cell, a figure and its beats' figures; a form at a question's first bar; a cadence at a phrase's last. */
+/** The names a piece holds at a bar as written: a cell, a figure and its beats' figures; a form at a question's first bar; a cadence at a phrase's last. Each piece is read once: the templates name thousands of places. */
+const names = new Map<string, Map<number, string[]>>();
 const namesAt = (piece: string, bar: number): string[] => {
-  const chart = chartOf(piece);
-  const pairs = pairShapes(chart, piece);
-  return [
-    ...barShapes(chart).filter((s) => s.bar === bar).flatMap((s) => [s.cell, s.figure ?? '']),
-    ...beatShapes(chart).filter((s) => s.bar === bar).map((s) => s.figure),
-    ...pairs.filter((p) => p.question === bar).map((p) => p.form),
-    ...pairs.flatMap((p) => p.cadences).filter((c) => c?.bar === bar).map((c) => c!.id),
-  ];
+  let byBar = names.get(piece);
+  if (!byBar) {
+    const chart = chartOf(piece);
+    const pairs = pairShapes(chart, piece);
+    const found = new Map<number, string[]>();
+    const add = (at: number, name: string) => found.set(at, [...(found.get(at) ?? []), name]);
+    for (const s of barShapes(chart)) {
+      add(s.bar, s.cell);
+      add(s.bar, s.figure ?? '');
+    }
+    for (const s of beatShapes(chart)) add(s.bar, s.figure);
+    for (const p of pairs) {
+      add(p.question, p.form);
+      for (const c of p.cadences) if (c) add(c.bar, c.id);
+    }
+    byBar = found;
+    names.set(piece, byBar);
+  }
+  return byBar.get(bar) ?? [];
 };
 
 describe('the template repository in content/templates', () => {
