@@ -9,7 +9,7 @@ The auto-player's check (ft_1_57 rule 9, d349) imports each piece as the game wo
 
 1. **Write a small piece that uses the element** (a few bars, both hands where it matters) as a unit test in `src/core/autoplay/elements.test.ts` or the judge's `src/core/judge/elements.*.test.ts`, and run `sweep` on `playedCharts` of it: no finding. Write it failing first when it guards a bug.
 2. **Run the check on real pieces** that hold the element, as one background task:
-   - `npm run autoplay:check`: every bundled and corpus piece (what CI runs, about 3 minutes);
+   - `npm run autoplay:check`: every bundled and corpus piece (what CI runs, about 70 seconds on 4 cores; `npm run check` already plays the pieces the branch touches);
    - `npx tsx tools/analysis/autoplay-sweep-cli.ts --check --runs 2 <folders or .mxl/.musicxml/.ly files>`: any other pieces, such as the importer's test set in `/mnt/project-files/import-tests/`.
 3. **Read the findings** (the command exits 1 when there are any):
    - `stall`: a chart never reached its end: the judge waits for something the player cannot give, or the time ran out. A rules bug.

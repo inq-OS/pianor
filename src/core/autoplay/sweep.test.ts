@@ -7,7 +7,7 @@ import type { Chart } from '../chart';
 import type { Transport } from '../transport';
 import { abilityGrade } from './grades';
 import { playPiece } from './run';
-import { runSeeds, runXp, sectionsOf, sweep } from './sweep';
+import { mergeSweeps, runSeeds, runXp, sectionsOf, sweep } from './sweep';
 
 const zeroed = (events: JudgeEvent[]): JudgeEvent[] => events.map((e) => (e.type === 'PieceCompleted' ? { ...e, result: { ...e.result, accuracy: 0, firstTryCorrect: 0 } } : e));
 
@@ -122,5 +122,31 @@ describe('the sweep (ft_1_57 rule 9)', () => {
     }
     expect(seen.size).toBe(2 * 2 * 2 * 2 * 2);
     expect(runSeeds('a', 'wait', 1, 1, 1)).toEqual(runSeeds('a', 'wait', 1, 1, 1));
+  });
+
+  it('ft_1_57.AC15 sweeps split over workers and merged give the one sweep: the same findings, runs and grade means', () => {
+    const some = pieces.slice(0, 6);
+    const whole = sweep(some, { runs: 1, seed: 1 });
+    const merged = mergeSweeps([sweep(some.slice(0, 2), { runs: 1, seed: 1 }), sweep(some.slice(2), { runs: 1, seed: 1 })]);
+    expect(merged.runs).toBe(whole.runs);
+    expect(merged.findings).toEqual(whole.findings);
+    const byKey = (r: typeof whole) => new Map(r.grades.map((g) => [`${g.mode}:${g.grade}`, g]));
+    const [a, b] = [byKey(whole), byKey(merged)];
+    expect([...b.keys()].sort()).toEqual([...a.keys()].sort());
+    for (const [key, g] of a) {
+      const m = b.get(key)!;
+      expect(m.runs, key).toBe(g.runs);
+      for (const field of ['accuracy', 'completed', 'xp'] as const) expect(m[field], `${key} ${field}`).toBeCloseTo(g[field], 9);
+    }
+  });
+
+  it('ft_1_57.AC15 merged sweeps judge the grades\' order over all pieces, not each worker\'s share', () => {
+    const row = (grade: number, accuracy: number, runs: number) => ({ mode: 'wait' as const, grade, accuracy, completed: 1, xp: grade, runs });
+    // each share alone has grade 2 below grade 1; together grade 2 is above
+    const one = { runs: 2, findings: [{ piece: '*', mode: 'wait' as const, kind: 'order' as const, step: -1, bar: null, grades: [1, 2], detail: 'share' }], grades: [row(1, 0.5, 1), row(2, 0.9, 1)] };
+    const two = { runs: 10, findings: [], grades: [row(1, 0.6, 5), row(2, 0.7, 5)] };
+    const merged = mergeSweeps([one, two]);
+    expect(merged.findings.filter((f) => f.kind === 'order')).toEqual([]);
+    expect(merged.grades.find((g) => g.grade === 2)!.accuracy).toBeCloseTo((0.9 + 0.7 * 5) / 6, 9);
   });
 });

@@ -37,7 +37,7 @@ export interface SweepReport {
   runs: number;
   findings: SweepFinding[];
   /** Mean accuracy, completed share and player XP of a first pass (ft_0_10, `playXp`) per grade over all pieces, per mode. */
-  grades: { mode: SweepMode; grade: number; accuracy: number; completed: number; xp: number }[];
+  grades: { mode: SweepMode; grade: number; accuracy: number; completed: number; xp: number; runs: number }[];
 }
 
 export interface SweepOptions {
@@ -129,10 +129,31 @@ export function sweep(pieces: readonly { id: string; chart: Chart }[], options: 
   }
   const grades = [...totals].map(([key, t]) => {
     const [mode, grade] = key.split(':') as [SweepMode, string];
-    return { mode, grade: Number(grade), accuracy: t.accuracy / t.runs, completed: t.completed / t.runs, xp: t.xp / t.runs };
+    return { mode, grade: Number(grade), accuracy: t.accuracy / t.runs, completed: t.completed / t.runs, xp: t.xp / t.runs, runs: t.runs };
   });
   findings.push(...orderFindings(grades, modes));
   return { runs, findings, grades };
+}
+
+/**
+ * Sweeps of separate shares of the pieces (one a worker) as the one sweep of them all (ft_1_57.AC15): the runs and the
+ * findings added up, each grade's means weighted by its runs, and the grades' order judged again over all pieces, since a
+ * share's own order findings are about its share only.
+ */
+export function mergeSweeps(reports: readonly SweepReport[]): SweepReport {
+  const totals: Totals = new Map();
+  for (const g of reports.flatMap((r) => r.grades)) {
+    const key = `${g.mode}:${g.grade}`;
+    const total = totals.get(key) ?? { accuracy: 0, completed: 0, xp: 0, runs: 0 };
+    totals.set(key, { accuracy: total.accuracy + g.accuracy * g.runs, completed: total.completed + g.completed * g.runs, xp: total.xp + g.xp * g.runs, runs: total.runs + g.runs });
+  }
+  const grades = [...totals].map(([key, t]) => {
+    const [mode, grade] = key.split(':') as [SweepMode, string];
+    return { mode, grade: Number(grade), accuracy: t.accuracy / t.runs, completed: t.completed / t.runs, xp: t.xp / t.runs, runs: t.runs };
+  });
+  const findings = reports.flatMap((r) => r.findings.filter((f) => f.piece !== '*'));
+  findings.push(...orderFindings(grades, (['wait', 'tempo'] as const).filter((m) => grades.some((g) => g.mode === m))));
+  return { runs: reports.reduce((n, r) => n + r.runs, 0), findings, grades };
 }
 
 type Totals = Map<string, { accuracy: number; completed: number; xp: number; runs: number }>;

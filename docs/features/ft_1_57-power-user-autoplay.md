@@ -53,6 +53,7 @@ The model stays in `src/core/autoplay` behind its one `index.ts`; other parts us
 - **ft_1_57.AC13** A demo scenario with a grade player plays a piece through the virtual piano to the results, as the runner would. [end-to-end, slice 5]
 - **ft_1_57.AC12** Esc while the auto-player plays stops it and the screen stays; the next Esc leaves as always. [end-to-end]
 - **ft_1_57.AC11** The panel sets up a player (a grade, the dice, a step up or down on any number, the seed, the reset) and play starts exactly that player; the panel opens again on the player last started.
+- **ft_1_57.AC15** The check shares its pieces among workers, one a core, and the merged report holds the same findings, runs and grade means as one worker's; `npm run check` plays the pieces a branch touches.
 - **ft_1_57.AC6** The maintainer tries grades 1, 3 and 5 on a piece and a trainer and finds them like the players they stand for. [human]
 
 ## Plan
@@ -78,6 +79,6 @@ The check sees stalls, keys the judge lets through and the clean player's faults
 5. IDEA: **More screens in the check.** The exchange's answer pairs (`poolFor`) and the tug's phrases, the A to B sections and laps over the corpus.
 6. IDEA: **Made pieces.** Short pieces generated for each element and each pair of elements (a triplet over a tie, a grace in two voices), since the corpus holds only the combinations composers wrote.
 7. IDEA: **Change report.** The grades' accuracy and XP on main beside the branch's, in the PR, so a change in how the game scores shows even when nothing breaks.
-8. IDEA: **Faster.** Pieces over worker threads, so the whole corpus takes about a minute and `npm run check` can run it on the pieces a change touches.
+8. Built: **Faster** (AC15). The check shares the pieces among processes, one a core (`--jobs`), and merges their reports (`mergeSweeps`): the whole corpus went from about 4 minutes to about 70 seconds on 4 cores. `npm run check` plays the pieces a branch touches (`npm run autoplay:changed`).
 
 TODO(R2): rule 5's tuning step shows only in the button's tooltip (`autoplay.stepTip`); show it beside each number so the tuner sees it without hovering.
