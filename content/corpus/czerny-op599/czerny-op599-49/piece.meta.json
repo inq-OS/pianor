@@ -30,10 +30,10 @@
       ]
     },
     {
-      "name": "Bars 13-17",
+      "name": "Bars 13-16",
       "bars": [
         13,
-        17
+        16
       ]
     }
   ],
@@ -55,7 +55,7 @@
       "format": "musicxml",
       "file": "czerny-op599-chunk-07.pdf",
       "reader": "Audiveris",
-      "repeats": "1-8,10-17"
+      "repeats": "1-8,9-16"
     }
   }
 }
