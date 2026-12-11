@@ -76,6 +76,7 @@ What the published work measures, for the calibration of slice B; the features o
 
 ## TODO
 
+- TODO(R2): add the three measurements of the 2025 difficulty-aware generation paper (pitch variety, repetition, how often a hand moves) to the bench and keep each only if the load orders beginner music better with it.
 - The plan for what follows is [program-difficulty.md](../architect/program-difficulty.md): a passage's profile of demand (by the concept ladders, d355) and load (this estimator, fitted), the fit to the page order of old teaching books, and the checks that confirm a grade. Its section 2 measured today's weights once against a composer's own order: as good as counting notes over a whole method, and below counting notes in its first book.
 - TODO(R2): the code's home (program-difficulty section 4.9): `src/core/difficulty/estimator.ts` and `learnedModel.ts` move to the planned `src/core/difficulty/` and are split, with one `index.ts` as the door and the import order held by the boundaries test; a pull request of its own with no change of behaviour, after phase 0's work on the file has landed.
 - TODO(R2): more anchors (rule 17): Beginner steps 3, 4 and 7 to 10 have none yet, and the two candidates above it (Burgmuller's Arabesque, Bach's Invention No. 8, one grader each) need a second grader; Henle's site was down when they were looked up. Then a dozen above Beginner, two to four at every tenth point, hard in different ways, each with an open score.
