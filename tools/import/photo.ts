@@ -125,6 +125,21 @@ export function pickHomr(env: Readonly<Record<string, string | undefined>>, exis
   return { ok: true, exe: env.HOMR };
 }
 
+/** Which program reads a sheet: homr for a picture where `HOMR` is set (a PDF stays with Audiveris), else Audiveris. */
+export function readerFor(image: string, env: Readonly<Record<string, string | undefined>>, exists: (path: string) => boolean): { ok: true; reader: 'homr'; exe: string } | { ok: true; reader: 'audiveris' } | { ok: false; reason: string } {
+  const homr = extname(image).toLowerCase() === '.pdf' ? undefined : pickHomr(env, exists);
+  if (!homr) return { ok: true, reader: 'audiveris' };
+  return homr.ok ? { ok: true, reader: 'homr', exe: homr.exe } : homr;
+}
+
+/**
+ * What an earlier read of one sheet left that a new one must not show: its scores, its bar map and its cleaned picture
+ * (a homr read writes neither, so an old map would be drawn behind its bars).
+ */
+export function staleSheetFiles(files: readonly string[]): string[] {
+  return files.filter((f) => sheetKind(f) === 'score' || basename(f) === PHOTO_MAP || /-cleaned\.png$/i.test(f));
+}
+
 /** The MusicXML homr wrote for `image`: `<name>.musicxml` beside the picture. Undefined when there is none. */
 export function homrScore(image: string, files: readonly string[]): string | undefined {
   const want = `${basename(image, extname(image))}.musicxml`.toLowerCase();
@@ -214,7 +229,7 @@ export async function readSheet(io: Pick<MenuIo, 'recognise' | 'readScore' | 'wr
   const dir = join(outDir, ownIdFor(title));
   if (sheetKind(path) === 'image') {
     const run = await io.recognise(path, dir);
-    if (!run.ok) return { ok: false, reason: `Audiveris could not read it: ${run.reason}` };
+    if (!run.ok) return { ok: false, reason: `The sheet could not be read: ${run.reason}` };
     score = run.score;
     cleaned = run.cleaned;
   }

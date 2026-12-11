@@ -8,7 +8,7 @@ import { spawn } from 'node:child_process';
 import { copyFileSync, createWriteStream, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { basename, extname, join, resolve } from 'node:path';
 import { cleanImageFile, type Cleaned } from './clean.ts';
-import { audiverisArgs, audiverisBookArgs, audiverisCandidates, audiverisHint, exportOf, exportsOf, homrScore, pickAudiveris, pickHomr, staleScores, type Recognised } from './photo.ts';
+import { audiverisArgs, audiverisBookArgs, audiverisCandidates, audiverisHint, exportOf, exportsOf, homrScore, pickAudiveris, readerFor, staleScores, staleSheetFiles, type Recognised } from './photo.ts';
 
 /** Where the lines about the run go: the terminal, or the server's log. */
 type Say = (line: string) => void;
@@ -75,12 +75,11 @@ function readWithHomr(exe: string, original: string, outDir: string, say: Say, p
  */
 export async function recognise(original: string, outDir: string, say: Say = console.log, progress: () => void = () => process.stdout.write('.')): Promise<Recognised> {
   mkdirSync(outDir, { recursive: true });
-  for (const old of staleScores(filesUnder(outDir))) rmSync(old);
-  // a PDF stays with Audiveris, which reads scans and typeset pages better
-  const homr = extname(original).toLowerCase() === '.pdf' ? undefined : pickHomr(process.env, existsSync);
-  if (homr && !homr.ok) return homr;
-  if (homr) {
-    const score = await readWithHomr(homr.exe, original, outDir, say, progress);
+  for (const old of staleSheetFiles(filesUnder(outDir))) rmSync(old);
+  const reader = readerFor(original, process.env, existsSync);
+  if (!reader.ok) return reader;
+  if (reader.reader === 'homr') {
+    const score = await readWithHomr(reader.exe, original, outDir, say, progress);
     if (score) return { ok: true, score };
     say('Audiveris reads it instead.');
   }
