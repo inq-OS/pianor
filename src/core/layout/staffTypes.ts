@@ -5,6 +5,7 @@ import type { Dynamic } from '../chart/dynamics.ts';
  */
 import type { Clef, Spelling } from '../chart/pitch.ts';
 import type { NoteNaming } from '../text/noteName.ts';
+import type { Articulation } from '../chart/articulations.ts';
 import type { OrnamentKind } from '../chart/ornaments.ts';
 
 export type NoteValue = 'whole' | 'half' | 'quarter' | 'eighth' | 'sixteenth' | 'thirtySecond';
@@ -211,6 +212,21 @@ export interface GraceGlyph {
    * stem to the last; `y` is its top edge, `second` the top edge of the second beam under it.
    */
   beam?: { x1: number; x2: number; y: number; thickness: number; second: number };
+}
+
+/** A staccato dot, an accent or a fermata (core_09.AC78), centred at `x`, `y` in a box of `width` by `height`. */
+export interface ArticulationGlyph {
+  /** Index into `chart.notes` of the head with the chord's stem (the note itself when alone). */
+  note: number;
+  system: number;
+  staff: number;
+  kind: Articulation;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  /** Under the notes (an up stem's staccato and accent), so an accent is drawn the same way and a view can mirror a fermata later. */
+  below: boolean;
 }
 
 /**
@@ -446,6 +462,8 @@ export interface StaffLayout {
   graces: GraceGlyph[];
   /** Ornament signs in chart order (core_09.AC60, d306); absent when the chart has none. */
   ornaments?: OrnamentGlyph[];
+  /** Staccato, accent and fermata marks (core_09.AC78), once per chord. Absent when there are none. */
+  articulations?: ArticulationGlyph[];
   rests: RestGlyph[];
   beams: BeamGlyph[];
 }

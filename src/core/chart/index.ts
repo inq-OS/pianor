@@ -10,3 +10,4 @@ export * from './ties.ts';
 export * from './repeats.ts';
 export * from './tuplets.ts';
 export * from './ornaments.ts';
+export * from './articulations.ts';

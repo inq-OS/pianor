@@ -3,6 +3,7 @@ import { PPQ, barIndexAtTick } from './time.ts';
 import { spellingToMidi } from './pitch.ts';
 import { MIDI_MAX } from './midi.ts';
 import { crossingParts } from './parts.ts';
+import { ARTICULATIONS } from './articulations.ts';
 import { DYNAMICS } from './dynamics.ts';
 import { ORNAMENT_KINDS, usesLower, usesUpper } from './ornaments.ts';
 
@@ -36,7 +37,8 @@ export const noteSchema = z.object({
   finger: z.int().min(1).max(5).optional(),
   tieNext: z.boolean().optional(),
   dynamic: z.enum(DYNAMICS).optional(),
-  articulation: z.string().optional(),
+  /** Staccato, accent and fermata marks on the note (core_09.AC78), each at most once, in `ARTICULATIONS` order. Absent means none. */
+  articulations: z.array(z.enum(ARTICULATIONS)).min(1).optional(),
   text: z.string().optional(),
 });
 

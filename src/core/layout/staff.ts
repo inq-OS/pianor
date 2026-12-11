@@ -10,6 +10,7 @@
  * to the left. Anything else throws `UnsupportedNotationError` (double sharps and flats, a key change inside a bar), so a piece the renderer
  * cannot show faithfully never shows wrongly; the piece linter keeps such pieces out of levels.
  */
+import type { Articulation } from '../chart/articulations.ts';
 import { keyAt, printedAccidentals } from '../chart/key.ts';
 import { ledgerLinePositions, staffPosition, type Clef } from '../chart/pitch.ts';
 import type { Chart, ChartGrace, ChartNote, ChartRest, ChartTrack, ChartTuplet } from '../chart/schema.ts';
@@ -19,7 +20,7 @@ import { tieLinks } from '../chart/ties.ts';
 import { planBeams, type BeamInput, type BeamRun } from './beams.ts';
 import { chordNotesLabel, noteLabel, type NoteNaming } from '../text/noteName.ts';
 import { ACCIDENTAL_BOX, accidentalColumns, accidentalKind, keyChangeSigns, keySignaturePositions, signRooms } from './accidentals.ts';
-import type { NoteValue, StaffLayoutOptions, BarSpacing, StaffReserve, NoteGlyph, GraceGlyph, OrnamentGlyph, RestGlyph, BeamGlyph, TieGlyph, SlurGlyph, TupletGlyph, EndingGlyph, KeyAccidentalGlyph, StaffInfo, SystemLayout, BarLayout, BarRoom, TimeSignatureLayout, StaffLayout } from './staffTypes.ts';
+import type { NoteValue, StaffLayoutOptions, BarSpacing, StaffReserve, NoteGlyph, GraceGlyph, OrnamentGlyph, ArticulationGlyph, RestGlyph, BeamGlyph, TieGlyph, SlurGlyph, TupletGlyph, EndingGlyph, KeyAccidentalGlyph, StaffInfo, SystemLayout, BarLayout, BarRoom, TimeSignatureLayout, StaffLayout } from './staffTypes.ts';
 
 export type { NoteValue, StaffLayoutOptions, BarSpacing, NoteGlyph, BeamGlyph, TieGlyph, SlurGlyph, TupletGlyph, BarLayout, StaffLayout } from './staffTypes.ts';
 export { ACCIDENTAL_BOX, accidentalColumns, accidentalKind, keySignaturePositions, type AccidentalKind } from './accidentals.ts';
@@ -1608,6 +1609,7 @@ export function layoutStaff(chart: Chart, options: StaffLayoutOptions): StaffLay
   const slurs = perStaff.flatMap((st) => st.slurs);
   const tuplets = perStaff.flatMap((st) => st.tuplets).sort((a, b) => a.index - b.index);
   const ornaments = ornamentsOf(chart, noteGlyphs, beams, placed.systems, S);
+  const articulations = articulationsOf(chart, noteGlyphs, beams, ornaments, placed.systems, S);
 
   const { systems, bars, staffLines, barlines, braces, clefs, keySignature } = placed;
   const repeatSigns = repeatSignsOf(chart, systems, bars, keySignature, S);
@@ -1616,6 +1618,7 @@ export function layoutStaff(chart: Chart, options: StaffLayoutOptions): StaffLay
     ...(repeatSigns.length > 0 ? { repeatSigns } : {}),
     ...(endings.length > 0 ? { endings } : {}),
     ...(ornaments.length > 0 ? { ornaments } : {}),
+    ...(articulations.length > 0 ? { articulations } : {}),
     ...(placed.strip ? { scroll: { view: vp.height, firstTop: placed.strip.firstTop, pitch: placed.strip.pitch, slot: placed.strip.slot } } : {}),
     staffSpace: S, fits: plan.fits, linesPerPage: plan.perPage, pageCount: placed.strip ? 1 : Math.ceil(plan.systemCount / plan.perPage), clef: staves[0]!.track.clef, width: vp.width, height: placed.strip?.height ?? vp.height,
     systems, bars, staffLines, barlines, braces, clefs, keySignature, timeSignature: timeSignatures[0]!, timeSignatures, notes: noteGlyphs, graces: graceGlyphs, rests: restGlyphs, beams, ties, slurs, tuplets,
@@ -1639,6 +1642,63 @@ function ornamentsOf(chart: Chart, notes: readonly NoteGlyph[], beams: readonly 
     const top = Math.min(staff.topLineY, glyph.y - glyph.headRy, glyph.stem?.up ? glyph.stem.y2 : Infinity, beam ? beam.y : Infinity);
     return [{ index, main, system: glyph.system, staff: glyph.staff, kind: o.kind, x: glyph.x, y: top - ORNAMENT_GAP * S - height / 2, width, height }];
   });
+}
+
+/** A staccato dot or an accent stands this far (staff spaces) from its head, and a fermata this far above the staff or the note. */
+const ARTICULATION_GAP = 0.4;
+/** The box of each mark, in staff spaces (the views draw inside it). */
+export const ARTICULATION_BOX: Readonly<Record<Articulation, { width: number; height: number }>> = {
+  staccato: { width: 0.5, height: 0.5 },
+  accent: { width: 1.4, height: 0.8 },
+  fermata: { width: 2, height: 1.1 },
+};
+
+/**
+ * The articulation marks (core_09.AC78), once per chord: a staccato dot and an accent at the head away from the stem (under
+ * the lowest head of an up stem, over the highest head otherwise), the dot nearest the head; a fermata over the staff, the
+ * chord, its stem and beam and an ornament sign, whichever is highest. AX-3 provisional: TODO(R2) in core_09: a dot inside
+ * the staff is not moved off a line into a space, and a fermata over the top line is not given room from the line above.
+ */
+function articulationsOf(
+  chart: Chart, notes: readonly NoteGlyph[], beams: readonly BeamGlyph[], ornaments: readonly OrnamentGlyph[], systems: readonly SystemLayout[], S: number,
+): ArticulationGlyph[] {
+  const groups = new Map<string, NoteGlyph[]>();
+  for (const glyph of notes) {
+    const n = chart.notes[glyph.index]!;
+    if (!n.articulations) continue;
+    const key = `${n.track}/${n.voice}/${n.tick}/${glyph.system}`;
+    groups.set(key, [...(groups.get(key) ?? []), glyph]);
+  }
+  const out: ArticulationGlyph[] = [];
+  for (const heads of groups.values()) {
+    const stemmed = heads.find((h) => h.stem) ?? heads[0]!;
+    const up = stemmed.stem?.up ?? false;
+    const marks = chart.notes[stemmed.index]!.articulations!;
+    const lowest = heads.reduce((a, b) => (b.y > a.y ? b : a));
+    const highest = heads.reduce((a, b) => (b.y < a.y ? b : a));
+    // up stem: marks go under the lowest head; down stem or none: over the highest head
+    const anchor = up ? lowest : highest;
+    let edge = up ? anchor.y + anchor.headRy : anchor.y - anchor.headRy;
+    const x = stemmed.column;
+    const base = { note: stemmed.index, system: stemmed.system, staff: stemmed.staff, x };
+    for (const kind of marks) {
+      if (kind === 'fermata') continue;
+      const box = ARTICULATION_BOX[kind];
+      const y = up ? edge + ARTICULATION_GAP * S + (box.height * S) / 2 : edge - ARTICULATION_GAP * S - (box.height * S) / 2;
+      out.push({ ...base, kind, y, width: box.width * S, height: box.height * S, below: up });
+      edge = up ? y + (box.height * S) / 2 : y - (box.height * S) / 2;
+    }
+    if (marks.includes('fermata')) {
+      const staff = systems[stemmed.system]!.staves[stemmed.staff]!;
+      const beam = beams.find((b) => b.up && b.notes.includes(stemmed.index));
+      const sign = ornaments.find((o) => o.main === stemmed.index || heads.some((h) => h.index === o.main));
+      const own = out.filter((g) => g.note === stemmed.index && g.system === stemmed.system && !g.below).map((g) => g.y - g.height / 2);
+      const top = Math.min(staff.topLineY, highest.y - highest.headRy, stemmed.stem?.up ? stemmed.stem.y2 : Infinity, beam ? beam.y : Infinity, sign ? sign.y - sign.height / 2 : Infinity, ...own);
+      const box = ARTICULATION_BOX.fermata;
+      out.push({ ...base, kind: 'fermata', y: top - ARTICULATION_GAP * S - (box.height * S) / 2, width: box.width * S, height: box.height * S, below: false });
+    }
+  }
+  return out;
 }
 
 /**

@@ -22,7 +22,7 @@ The shape below is generated from the zod schema in `src/core/chart/schema.ts`, 
   meterMap: [{ tick: int>=0, num: int>0, den: int>0 }]
   keyMap: [{ tick: int>=0, fifths: int>=-7, mode: "major" | "minor" }]
   tracks: [{ id: string, role: "play" | "accompaniment" | "click", hand: "RH" | "LH" | null, clef: "treble" | "bass" }]
-  notes: [{ tick: int>=0, dur: int>0, midi: int>=0, spelling: { step: "C" | "D" | "E" | "F" | "G" | "A" | "B", alter: int>=-2, octave: int>=-1 }, track: string, voice: int>=1, bar: int>=0, finger?: int>=1, tieNext?: boolean, dynamic?: "pp" | "p" | "mp" | "mf" | "f" | "ff", articulation?: string, text?: string }]
+  notes: [{ tick: int>=0, dur: int>0, midi: int>=0, spelling: { step: "C" | "D" | "E" | "F" | "G" | "A" | "B", alter: int>=-2, octave: int>=-1 }, track: string, voice: int>=1, bar: int>=0, finger?: int>=1, tieNext?: boolean, dynamic?: "pp" | "p" | "mp" | "mf" | "f" | "ff", articulations?: ["staccato" | "accent" | "fermata"], text?: string }]
   rests?: [{ tick: int>=0, dur: int>0, track: string, voice: int>=1, bar: int>=0 }]
   bars: [{ index: int>=0, startTick: int>=0, endTick: int>=0 }]
   phrases: [{ name: string, startBar: int>=0, endBar: int>=0 }]

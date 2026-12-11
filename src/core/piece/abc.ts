@@ -1,6 +1,7 @@
 import { METERS, PPQ, inMeterNotes, meterName, meterNotes, spellingToMidi, type Meter, type Spelling } from '../chart/index.ts';
 import { keyAlters } from '../chart/key.ts';
 import { isDynamic, type Dynamic } from '../chart/dynamics.ts';
+import { ABC_ARTICULATIONS, sortedMarks, type Articulation } from '../chart/articulations.ts';
 import { ABC_ORNAMENTS, neighbourLetter, usesLower, usesUpper, type OrnamentKind } from '../chart/ornaments.ts';
 import { MAX_GRACE_GROUP } from '../chart/schema.ts';
 
@@ -46,6 +47,8 @@ export interface AbcNote {
   tieNext?: boolean;
   /** A dynamic mark written before this note (or chord): it holds from here on (core_09.AC14). */
   dynamic?: Dynamic;
+  /** Staccato, accent and fermata written before this note or its chord (core_09.AC78). */
+  articulations?: Articulation[];
 }
 
 /** A grace note written before a note: no length (core_09.AC31, d121); `{gab}C` writes a group of them (core_09.AC60). `slash` is `{/g}`. */
@@ -190,6 +193,7 @@ type Finger = { value: number; column: number };
 type DynamicMark = { value: Dynamic; column: number };
 type GraceMark = { notes: AbcNote[]; slash: boolean; column: number };
 type OrnamentMark = { kind: OrnamentKind; column: number };
+type ArticulationMark = { kinds: Set<Articulation>; column: number };
 
 /** What a line of music needs from the parser around it: error reports, and the helpers that keep a voice on its bar grid. */
 interface MusicHost {
@@ -210,6 +214,8 @@ class MusicLine {
   private grace: GraceMark | undefined;
   /** An ornament sign read, waiting for its note. */
   private ornament: OrnamentMark | undefined;
+  /** Articulation marks read, waiting for their note or chord (core_09.AC78). */
+  private marks: ArticulationMark | undefined;
 
   constructor(
     private readonly host: MusicHost,
@@ -252,6 +258,22 @@ class MusicLine {
     this.grace = undefined;
     if (this.ornament) this.error(this.ornament.column, 'an ornament needs a note after it');
     this.ornament = undefined;
+    if (this.marks) this.error(this.marks.column, 'a staccato, accent or fermata needs a note after it');
+    this.marks = undefined;
+  }
+
+  /** Keep an articulation mark for the next note or chord; one mark twice is refused. */
+  private addMark(kind: Articulation, column: number): void {
+    if (this.marks?.kinds.has(kind)) this.error(column, `a note takes one ${kind}`);
+    else if (this.marks) this.marks.kinds.add(kind);
+    else this.marks = { kinds: new Set([kind]), column };
+  }
+
+  /** The articulation marks waiting for the next note or chord, if any. */
+  private takeMarks(): ArticulationMark | undefined {
+    const m = this.marks;
+    this.marks = undefined;
+    return m;
   }
 
   /** The ornament sign waiting for the next note, if any; it is taken by that note or refused. */
@@ -468,11 +490,13 @@ class MusicLine {
     }
     const name = this.s.slice(this.i + 1, close);
     const ornament = ABC_ORNAMENTS[name];
-    if (/^[1-5]$/.test(name)) this.finger = { value: Number(name), column: this.i + 1 };
+    const mark = ABC_ARTICULATIONS[name];
+    if (mark) this.addMark(mark, this.i + 1);
+    else if (/^[1-5]$/.test(name)) this.finger = { value: Number(name), column: this.i + 1 };
     else if (isDynamic(name)) this.dynamic = { value: name, column: this.i + 1 };
     else if (ornament && this.ornament) this.error(this.i + 1, 'a note takes one ornament');
     else if (ornament) this.ornament = { kind: ornament, column: this.i + 1 };
-    else this.unsupported(this.i + 1, `the decoration !${name}! (only fingerings !1! to !5!, dynamics and !trill!, !mordent!, !uppermordent!, !turn!)`);
+    else this.unsupported(this.i + 1, `the decoration !${name}! (only fingerings !1! to !5!, dynamics, !staccato!, !accent! (!>!), !fermata! and !trill!, !mordent!, !uppermordent!, !turn!)`);
     this.i = close + 1;
     return true;
   }
@@ -565,6 +589,8 @@ class MusicLine {
     if (grace) this.error(grace.column, 'a grace note cannot come before a rest');
     const ornament = this.takeOrnament();
     if (ornament) this.error(ornament.column, 'an ornament cannot go on a rest');
+    const marks = this.takeMarks();
+    if (marks) this.error(marks.column, 'a staccato, accent or fermata cannot go on a rest');
     this.flushFinger('a rest cannot have a fingering');
     this.flushDynamic();
     this.i++;
@@ -690,7 +716,10 @@ class MusicLine {
       this.readOverlay();
     } else if (ch === '\\') {
       this.i++; // line continuation: the music simply goes on
-    } else if (ch === '.' || ch === '~' || ch === '-') {
+    } else if (ch === '.') {
+      this.addMark('staccato', column);
+      this.i++;
+    } else if (ch === '~' || ch === '-') {
       this.unsupported(column, `"${ch}"`);
       this.i++;
     } else {
@@ -705,6 +734,8 @@ class MusicLine {
     const { s, voice, line } = this;
     const grace = this.takeGrace();
     const ornamentMark = this.takeOrnament();
+    const marks = this.takeMarks();
+    if (marks) for (const n of notes) n.articulations = sortedMarks(marks.kinds);
     const { dur, next } = this.host.readLength(s, this.i, line);
     this.i = next;
     let tie: { midis: number[]; pitches: string[]; line: number; column: number } | null = null;

@@ -2,6 +2,7 @@ import type { Chart } from './schema.ts';
 import { tieChain, tieLinks } from './ties.ts';
 import { tickToMs } from './time.ts';
 import { ornamentNotes } from './ornaments.ts';
+import { markedVelocity, soundingTicks } from './articulations.ts';
 
 /** One sounding note of a chart, with tied notes joined into one. Times are song time from the first tick, in ms. */
 export interface PlaybackNote {
@@ -35,6 +36,8 @@ export interface PlaybackOptions {
  * Used to play a piece back (the preview tool now, accompaniment and demos later); it has no rules of its own.
  * Each grace note sounds `GRACE_LEAD_MS` before its main note and stops at that note's onset (a group of them one after
  * another); the main note's time is as written. A note with an ornament sign sounds the sign's notes (`ornamentNotes`).
+ * A staccato note sounds `STACCATO_SHARE` of its written length (a slur does not hold it on) and an accented note
+ * `ACCENT_VELOCITY` louder (core_09.AC78). A fermata changes nothing in playback yet (AX-3 provisional: TODO(R2) in core_09).
  */
 export function playbackNotes(chart: Chart, options: PlaybackOptions = {}): PlaybackNote[] {
   const { velocity = PLAYBACK_VELOCITY, tempoScale = 1 } = options;
@@ -50,8 +53,13 @@ export function playbackNotes(chart: Chart, options: PlaybackOptions = {}): Play
     .map(({ note, index }) => {
       const noteIndexes = [index, ...tieChain(links, index)];
       const last = chart.notes[noteIndexes.at(-1)!]!;
-      const endTick = Math.max(last.tick + last.dur, ...noteIndexes.map((i) => holds.get(i) ?? 0));
-      const sound: PlaybackNote = { midi: note.midi, startMs: ms(note.tick), endMs: ms(endTick), velocity, noteIndexes };
+      // the marks are written on the first note of a tie
+      const marks = note.articulations;
+      const endTick = marks?.includes('staccato')
+        ? last.tick + soundingTicks(last.dur, marks)
+        : Math.max(last.tick + last.dur, ...noteIndexes.map((i) => holds.get(i) ?? 0));
+      const loud = markedVelocity(velocity, marks);
+      const sound: PlaybackNote = { midi: note.midi, startMs: ms(note.tick), endMs: ms(endTick), velocity: loud, noteIndexes };
       const sign = ornamentOf.get(`${note.track}/${note.voice}/${note.tick}`);
       if (!sign) return [sound];
       // An ornament (core_09.AC61) sounds its notes through the written length, ties included; the last is held as the note
@@ -61,7 +69,7 @@ export function playbackNotes(chart: Chart, options: PlaybackOptions = {}): Play
         midi: p.midi,
         startMs: ms(note.tick + p.offset),
         endMs: k === parts.length - 1 ? ms(endTick) : ms(note.tick + p.offset + p.dur),
-        velocity,
+        velocity: loud,
         noteIndexes: k === 0 ? noteIndexes : [],
         ...(k === 0 ? {} : { ornament: true as const }),
       }));

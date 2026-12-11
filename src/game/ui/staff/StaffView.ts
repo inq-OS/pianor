@@ -14,7 +14,7 @@ import type { PlayedMark } from '../../../core/layout/playedMark';
 import { dotLook, laneLift, paceColour, type LaneDot, type LaneLook } from '../../../core/layout/beatLane';
 import type { PaceMark } from '../../../core/layout/beat';
 import { LABEL_LINE, accidentalKind, pageOfNotes, type BeamGlyph, type NoteGlyph, type NoteValue, type SlurGlyph, type StaffLayout, type TieGlyph, type TupletGlyph } from '../../../core/layout/staff';
-import type { GraceGlyph, OrnamentGlyph } from '../../../core/layout/staffTypes';
+import type { ArticulationGlyph, GraceGlyph, OrnamentGlyph } from '../../../core/layout/staffTypes';
 import { slurPoints, tiePoints } from '../../../core/layout/preview';
 import { STAFF_LAYERS, type StaffLayer } from './layers';
 import { addSheet } from './sheetGround';
@@ -208,8 +208,37 @@ export class StaffView {
   private readonly graceLabels: Phaser.GameObjects.Text[] = [];
   /** The graces drawn on the page shown, with the head centre each was drawn at (for tests: what is drawn, not only the layout). */
   private gracesDrawn: { index: number; x: number; y: number; slash: boolean }[] = [];
+  /**
+   * A staccato dot, an accent (a wedge opening to the left) or a fermata (an arc over a dot) at its place (core_09.AC78), in
+   * the ink colour, grey once passed. TODO(painter, R2) in core_09.
+   */
+  private drawArticulation(mark: ArticulationGlyph): void {
+    const S = this.layout.staffSpace;
+    const color = this.isPast(mark.system, mark.x) ? PAST_GREY : this.theme.ink;
+    const g = this.notesGfx;
+    const { x, y, width: w, height: h } = mark;
+    if (mark.kind === 'staccato') g.fillStyle(color, 1).fillCircle(x, y, S * 0.17);
+    else if (mark.kind === 'accent') {
+      g.lineStyle(Math.max(1.5, S * 0.12), color, 1).beginPath();
+      g.moveTo(x - w / 2, y - h / 2).lineTo(x + w / 2, y).lineTo(x - w / 2, y + h / 2);
+      g.strokePath();
+    } else {
+      g.lineStyle(Math.max(1.5, S * 0.14), color, 1).beginPath();
+      g.arc(x, y + h / 2, w / 2, Math.PI, 2 * Math.PI, false);
+      g.strokePath();
+      g.fillStyle(color, 1).fillCircle(x, y + h / 2 - S * 0.12, S * 0.15);
+    }
+    this.articulationsDrawn.push({ note: mark.note, x, y, kind: mark.kind });
+  }
+
+  /** The articulation marks drawn on the page shown (for tests: what is drawn, not only the layout). */
+  get articulationsShown(): readonly { note: number; x: number; y: number; kind: string }[] {
+    return this.articulationsDrawn;
+  }
+
   /** The ornament signs drawn on the page shown (core_09.AC60). */
   private ornamentsDrawn: { index: number; x: number; y: number; kind: string }[] = [];
+  private articulationsDrawn: { note: number; x: number; y: number; kind: string }[] = [];
   private readonly fingerTexts: Phaser.GameObjects.Text[] = [];
   /** Where the hand moves along the keyboard (ft_1_30.AC10): an arrow above the staff over the note, shown with the finger numbers. */
   private shifts: { x: number; y: number; direction: 'up' | 'down'; system: number; staff: number }[] = [];
@@ -1394,8 +1423,10 @@ export class StaffView {
     });
     this.gracesDrawn = [];
     this.ornamentsDrawn = [];
+    this.articulationsDrawn = [];
     for (const grace of layout.graces) if (this.onPage(grace.system)) this.drawGrace(grace);
     for (const sign of layout.ornaments ?? []) if (this.onPage(sign.system)) this.drawOrnament(sign);
+    for (const mark of layout.articulations ?? []) if (this.onPage(mark.system)) this.drawArticulation(mark);
     for (const beam of layout.beams) if (this.onPage(beam.system) && beam.notes.every(shown)) this.drawBeam(beam);
     for (const tuplet of layout.tuplets) if (this.onPage(tuplet.system) && tuplet.notes.every(shown)) this.drawTuplet(tuplet);
     for (const tie of layout.ties) if (this.onPage(tie.system) && shown(tie.from) && shown(tie.to)) this.drawTie(tie);
