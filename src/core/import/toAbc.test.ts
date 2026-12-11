@@ -123,6 +123,13 @@ describe('a chart written as a game piece (ft_Y_04.AC9)', () => {
     roundTrip(twoHands('c8 | e2 d2 ^c4 & A8 |]', 'z2 G,2 C,4 & C,,8 | C,8 |]'), ['RH', 'LH']);
   });
 
+  it('core_09.AC78 a meter change at a bar line is an M: line in every voice, with a key change too, a pick-up and a whole-bar rest', () => {
+    const out = roundTrip(twoHands('c8 |\nM:6/8\nc3 d3 | e6 |]', 'C,8 |\nM:6/8\nZ | C,6 |]'), ['RH', 'LH']);
+    expect(out.abc).toContain('V:RH\nc8 |\nM:6/8\nc3 d3 | e6 |]');
+    expect(out.abc).toContain('V:LH\nC,8 |\nM:6/8\nZ | C,6 |]');
+    roundTrip(head('', '3/4') + 'G2 | c6 |\nM:2/4\nK:G\nf4 | g2 |]');
+  });
+
   it('ft_Y_04.AC9 a key change at a bar line is a K: line in every voice', () => {
     const out = roundTrip(twoHands('c8 | d8 |\nK:G\nf8 | g8 |]', 'C,8 | D,8 |\nK:G\n=F,8 | G,8 |]'), ['RH', 'LH']);
     expect(out.abc).toContain('V:RH\nc8 | d8 |\nK:G\nf8 | g8 |]');
@@ -145,9 +152,8 @@ describe('a chart written as a game piece (ft_Y_04.AC9)', () => {
 describe('what the game piece cannot hold (ft_Y_04.AC10)', () => {
   const base = compile(head() + 'C2 D2 E2 F2 | G8 |]');
 
-  it('ft_Y_04.AC10 refuses the whole piece for a meter it does not read, a meter change, or a key change inside a bar', () => {
+  it('ft_Y_04.AC10 refuses the whole piece for a meter it does not read or a key change inside a bar', () => {
     expect(chartToAbc({ ...base, meterMap: [{ tick: 0, num: 5, den: 4 }] })).toMatchObject({ ok: false, reason: 'the meter 5/4: the game reads 4/4, 3/4, 2/4, 2/2, 3/8, 6/8, 9/8 and 12/8' });
-    expect(chartToAbc({ ...base, meterMap: [...base.meterMap, { tick: 1920, num: 3, den: 4 }] })).toMatchObject({ ok: false, reason: 'the meter changes inside the piece' });
     expect(chartToAbc({ ...base, keyMap: [...base.keyMap, { tick: 2400, fifths: 1, mode: 'major' }] })).toMatchObject({ ok: false, reason: 'the key changes inside bar 2: the game changes key at a bar line' });
   });
 
