@@ -1,5 +1,5 @@
 /**
- * The features the fit on page order sees (core_08 rule 18, rule 22): all of the score, not only the bars' means. A piece's
+ * The features the fit on page order sees (core_08 rule 18): all of the score, not only the bars' means. A piece's
  * score is the mean of its bars plus half the way to its hardest bar, plus terms of the piece (its range, key signature,
  * length, clefs, changes); so each bar feature enters as that blend of its mean and the hardest bar's value, and each piece
  * term as the number it is multiplied by. Today's weights over these features give today's score, so the fit starts from

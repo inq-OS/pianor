@@ -12,7 +12,11 @@ const charts = {
   'a plain tune': chartWith([60, 62, 64, 65, 67, 65, 64, 62].map((midi, i) => ({ tick: i * Q, dur: Q, midi }))),
   'a long wide tune with a leap in one bar': chartWith(Array.from({ length: 64 }, (_, i) => ({ tick: i * Q, dur: Q, midi: i % 9 === 0 ? 84 : 60 + ((i * 2) % 12) }))),
   'two hands, a key signature and accidentals': chartFromAbc('V:RH\nc2 d2 | ^f2 g2 | a4 | z4 |\nV:LH\nC,4 | G,,2 B,,2 | D,4 | z4 |', { key: 'D' }),
-  'a hard bar among easy ones': chartWith([...Array.from({ length: 12 }, (_, i) => ({ tick: i * Q, dur: Q, midi: 60 + (i % 3) })), ...Array.from({ length: 16 }, (_, i) => ({ tick: (12 + i) * Q / 2 * 2 / 2 + 12 * Q / 2, dur: Q / 4, midi: 60 + ((i * 5) % 14) }))]),
+  // twelve slow quarter notes, then four bars of sixteenths that leap about
+  'a hard bar among easy ones': chartWith([
+    ...Array.from({ length: 12 }, (_, i) => ({ tick: i * Q, dur: Q, midi: 60 + (i % 3) })),
+    ...Array.from({ length: 16 }, (_, i) => ({ tick: 12 * Q + i * (Q / 4), dur: Q / 4, midi: 60 + ((i * 5) % 14) })),
+  ]),
 };
 
 describe('the fit sees the whole score (core_08.AC26)', () => {
