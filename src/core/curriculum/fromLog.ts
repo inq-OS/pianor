@@ -3,6 +3,7 @@
  * shares (core_12.AC2); a play with a bar kept before those existed has no hands (`hands: {}`). The score is folded from the
  * bars' totals either way. Whole plays whose bars the log's cap dropped are read from their summaries (`wholePlays`).
  */
+import { PLAYED_WELL } from '../analysis/sectionPlan';
 import type { DayString, Hand, PieceId } from '../contracts';
 import { barRuns, summarize } from '../progression/playRuns';
 import type { BarPlay, HandBar, PlaySummary, PracticeLog } from '../progression/practiceLog';
@@ -76,6 +77,17 @@ export function cleanPlaysSince(log: PracticeLog, piece: PieceId, barCount: numb
 /** The local day of every whole clean play of `piece` (every note right first try, no wrong key), oldest first (ft_1_22.AC5). */
 export function cleanPlayDays(log: PracticeLog, piece: PieceId, barCount: number, dayOf: (iso: string) => DayString): DayString[] {
   return wholePlays(log, piece, barCount).filter((p) => p.clean).map((p) => dayOf(p.at));
+}
+
+/**
+ * The local day of every whole play of `piece` played well (d362): at least `PLAYED_WELL.accuracy` of its notes right the
+ * first time and, in Tempo mode, as large a share on time as `PLAYED_WELL.timingScore` asks of a bar; the auto-player's
+ * plays never count. Oldest first.
+ */
+export function wellPlayDays(log: PracticeLog, piece: PieceId, barCount: number, dayOf: (iso: string) => DayString): DayString[] {
+  const well = (p: PlaySummary) =>
+    p.auto !== true && p.notes > 0 && p.firstTry / p.notes >= PLAYED_WELL.accuracy && (p.mode === 'wait' || (p.onTime / p.notes) * 100 >= PLAYED_WELL.timingScore);
+  return wholePlays(log, piece, barCount).filter(well).map((p) => dayOf(p.at));
 }
 
 /**

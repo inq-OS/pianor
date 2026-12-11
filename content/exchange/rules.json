@@ -4,5 +4,5 @@
   "tokensToWin": 3,
   "wrongToLose": 2,
   "weekShare": 0.5,
-  "minPairs": 5
+  "minPairs": 3
 }

@@ -9,7 +9,7 @@ const turn = (wrong: number, notes = 8) => ({ wrong, firstTry: notes - Math.min(
 
 describe('the exchange rules (ft_1_21.AC23)', () => {
   it('ft_1_21.AC23 reads its numbers from content/exchange/rules.json', () => {
-    expect(rules).toEqual({ schemaVersion: 1, tokensToWin: 3, wrongToLose: 2, weekShare: 0.5, minPairs: 5 });
+    expect(rules).toEqual({ schemaVersion: 1, tokensToWin: 3, wrongToLose: 2, weekShare: 0.5, minPairs: 3 });
     expect(maxTurns(rules)).toBe(5);
     expect(() => exchangeRulesSchema.parse({ ...rules, schemaVersion: 2 })).toThrow();
   });
@@ -43,8 +43,10 @@ describe('the exchange rules (ft_1_21.AC23)', () => {
     expect(() => answer(lost, turn(0), rules)).toThrow();
   });
 
-  it('ft_1_21.AC23 asks each turn the next question, never one twice', () => {
+  it('ft_1_21.AC23 asks each turn the next question; a pair comes back at most once, never twice in a row (d362)', () => {
     expect(() => startExchange({ visitor: 'v', seed: 's', questions: ['a', 'a', 'b', 'c', 'd'] }, rules)).toThrow();
+    expect(() => startExchange({ visitor: 'v', seed: 's', questions: ['a', 'b', 'a', 'c', 'a'] }, rules)).toThrow();
+    expect(startExchange({ visitor: 'v', seed: 's', questions: ['a', 'b', 'c', 'a', 'b'] }, rules).questions).toHaveLength(5);
     expect(() => startExchange({ visitor: 'v', seed: 's', questions: ['a', 'b'] }, rules)).toThrow();
     let s = start();
     s = answer(s, turn(0), rules);

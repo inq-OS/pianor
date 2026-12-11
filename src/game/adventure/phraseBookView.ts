@@ -4,6 +4,8 @@ import { bookSpreads, type BookSpread } from '../../core/exchange/bookPages';
 import { handsOf } from '../../core/learn/plan';
 import type { TurnCharts } from '../../core/exchange/exchangePlay';
 import type { PairState } from '../../core/exchange/pairBook';
+import type { PairKind } from '../../core/phrases';
+import { homeMark } from '../ui/pixel/phraseBookArt';
 import type { JudgeEvent, NoteJudged, PlayState } from '../../core/judge';
 import { playedMark } from '../../core/layout/playedMark';
 import type { Rect } from '../../core/layout/rect';
@@ -43,6 +45,8 @@ export interface BookPairEntry {
   readonly piece: string;
   readonly title: string;
   readonly state: PairState;
+  /** A question and answer gets the home mark over its answer's last note (d362). */
+  readonly kind: PairKind;
   readonly turn: TurnCharts;
 }
 
@@ -325,6 +329,18 @@ export class PhraseBookView {
     this.add(new PixelImage(this.scene, at.x - Math.floor(chip.width / 2), at.y - chip.height - 3, chip).setName('bookFact'));
   }
 
+  /** The home mark over the note where the answer lands home (d362; TODO(painter) in ft_1_22). */
+  private drawHome(staff: ExchangeStaff, turn: TurnCharts): void {
+    const last = turn.answerOnStaff.at(-1);
+    const glyph = last === undefined ? undefined : staff.layout.notes.find((n) => n.index === last);
+    if (!glyph) return;
+    // above the system's top staff, whichever hand ends the answer
+    const top = staff.layout.systems[glyph.system]!.topLineY;
+    const mark = homeMark();
+    const at = this.cell(staff.view.origin.x + glyph.column, staff.view.origin.y + top - staff.layout.staffSpace);
+    this.add(new PixelImage(this.scene, at.x - Math.floor(mark.width / 2), at.y - mark.height, mark).setName('bookHome'));
+  }
+
   /** The open spread: two pages, the heard pairs left under a blue ring, mine right under a gold coin. */
   private drawBook(): void {
     const { area } = this.input;
@@ -370,6 +386,7 @@ export class PhraseBookView {
           staff.view.setInks(this.inks(entry.turn));
           this.staves.push(staff);
           this.hits.push({ pair: id, rect });
+          if (entry.kind === 'question-answer') this.drawHome(staff, entry.turn);
           y += rect.h;
         }
       }
