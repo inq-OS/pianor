@@ -1,4 +1,4 @@
-import { fullBarTicks, pulseTicks, type Chart } from '../chart';
+import { fullBarTicks, meterAt, pulseTicks, type Chart } from '../chart';
 import { accidentalRoomAt, barInner, type StaffLayout } from './staff';
 import type { PaceMark } from './beat';
 import { SCORE_COLOURS } from './scoreColour';
@@ -75,7 +75,7 @@ function tickX(layout: StaffLayout, chart: Chart, bar: BarLayout, tick: number):
  */
 function barReach(layout: StaffLayout, chart: Chart, bar: BarLayout, origin: number, columns: ReadonlyMap<string, number>): (tick: number) => number {
   const span = chart.bars[bar.index]!;
-  const pulse = pulseTicks(chart.meterMap[0]!, chart.ppq);
+  const pulse = pulseTicks(meterAt(chart.meterMap, span.startTick), chart.ppq);
   const lastBeat = origin + Math.floor((span.endTick - 1 - origin) / pulse) * pulse;
   let from = { tick: Math.max(span.startTick, lastBeat), x: tickX(layout, chart, bar, Math.max(span.startTick, lastBeat)) };
   for (const [key, x] of columns) {
@@ -113,7 +113,6 @@ export function laneDots(layout: StaffLayout, chart: Chart, place: LanePlace, of
   const S = layout.staffSpace;
   const step = chart.ppq / GHOSTS_PER_BEAT;
   const full = fullBarTicks(chart.meterMap, chart.ppq);
-  const pulse = pulseTicks(chart.meterMap[0]!, chart.ppq);
   // moved by the player `offset` staff spaces down (up when negative), and never off the sheet's top
   const ys = layout.systems.map((s) => Math.max(ABOVE_EDGE * S, laneY(layout, s.index, place) + offset * S));
   // the columns of the notes, one a tick and bar, and the staves they are on
@@ -132,6 +131,8 @@ export function laneDots(layout: StaffLayout, chart: Chart, place: LanePlace, of
     const span = chart.bars[bar.index];
     if (!span) continue;
     const y = ys[bar.system]!;
+    // each bar counts its own meter's pulse (core_09.AC78)
+    const pulse = pulseTicks(meterAt(chart.meterMap, span.startTick), chart.ppq);
     // a pick-up counts back from its end, so its last beat is the bar's last
     const pickUp = bar.index === 0 && span.endTick - span.startTick < full;
     const origin = pickUp ? span.endTick - Math.ceil((span.endTick - span.startTick) / pulse) * pulse : span.startTick;
