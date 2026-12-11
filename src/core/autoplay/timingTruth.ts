@@ -26,7 +26,7 @@ export const EXACT_PLAYS: readonly ExactPlay[] = [0, -30, 30, -100, 100, -170, 1
  * - a note held its full length is held in full; one let go before its full hold (`fullHoldMs` from its written start) is
  *   short, and one held past it is full.
  * - in a swing piece (core_09.AC80) a press is off by its distance to the nearer of the note's swung and even places (none
- *   between them), and its value is the shorter of its swung and even lengths.
+ *   between them), scored against its window's side from that place, and its value is the shorter of its swung and even lengths.
  * The window edges are worked out here from the chart, apart from the judge, so a judge that cuts a window wrong shows.
  * `judge` swaps the rules, for this check's own test.
  */
@@ -160,7 +160,12 @@ function compare(ctx: Context, play: ExactPlay, mode: PlayMode, keys: readonly K
       out.push({ step: e.step, detail: `note ${i} pressed inside its window counts as ${progress}` });
       continue;
     }
-    const want = timingOf(e.errorMs, ctx.windows, ctx.side(e.step, play.offsetMs < 0 ? -1 : 1));
+    // scored against the window's side from the place the error counts from: in a swing piece the nearer of the swung and
+    // even places, so the side is cut short by the gap between them (core_09.AC80)
+    const due = ctx.msOf(ctx.steps[e.step]!.tick);
+    const even = ctx.evenMs(ctx.steps[e.step]!.tick);
+    const side = e.errorMs < 0 ? ctx.side(e.step, -1) - (due - Math.min(due, even)) : ctx.side(e.step, 1) - (Math.max(due, even) - due);
+    const want = timingOf(e.errorMs, ctx.windows, side);
     const pressScore = timing.pressScore ?? timing.score;
     if (Math.abs(timing.errorMs - e.errorMs) > 1) out.push({ step: e.step, detail: `note ${i} measured ${timing.errorMs.toFixed(1)} ms off` });
     else if (timing.verdict !== want.verdict || Math.abs(pressScore - want.score) > 1) out.push({ step: e.step, detail: `note ${i} judged ${timing.verdict} ${pressScore}, played ${want.verdict} ${want.score}` });

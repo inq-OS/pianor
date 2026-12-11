@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { chartWith } from '../../../tests/helpers/charts';
+import { chartFromAbc, chartWith } from '../../../tests/helpers/charts';
 import { compilePiece } from '../piece/compile';
 import { TempoMode } from '../judge';
 import { timingTruth, timingTruthRun } from './timingTruth';
@@ -45,5 +45,12 @@ describe('timing truth: the Tempo judge says what was played (ft_1_57 testing to
     const run = timingTruthRun('swung', swung);
     expect(run.findings).toEqual([]);
     expect(run.checked).toBeGreaterThan(0);
+  });
+
+  it('ft_1_57.AC8 scores an early swing eighth against the window from its even place, as the judge does (core_09.AC80)', () => {
+    // a lone offbeat eighth after a long gap: a press 170 ms early is inside its window and past its even place
+    const lone = chartFromAbc('z3 c c2 z c | z3 A F4 |', { length: '1/8' });
+    const swung = { ...lone, swing: true as const, tempoMap: [{ tick: 0, bpm: 130 }] };
+    expect(timingTruth('lone swing eighth', swung)).toEqual([]);
   });
 });

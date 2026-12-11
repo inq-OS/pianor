@@ -82,4 +82,22 @@ describe('a beginner arrangement (ft_1_58 rule 8)', () => {
     const run = beginnerArrangement(chartFromAbc('z/ C/4 E/4- E C2 |', { length: '1/4' })).chart;
     expect(rh(run).map((n) => [n.tick, n.midi])).toEqual([[0, 60], [480, 64], [960, 60]]);
   });
+
+  it('ft_1_58.AC9 keeps the tune in one band: a note more than a sixth from the one before moves by octaves to the nearest, and the tune stays in G3 to C6', () => {
+    // a guitar line: a bass note and high notes in the tune
+    const lead = chartFromAbc('c F,, c\' g | c\'\'4 |', { length: '1/4' });
+    const { chart } = beginnerArrangement(lead);
+    expect(rh(chart).map((n) => n.midi)).toEqual([72, 77, 84, 79, 84]);
+    expect(rh(chart).map((n) => n.spelling.octave)).toEqual([5, 5, 6, 5, 6]);
+    // a leap of a sixth stays
+    expect(rh(beginnerArrangement(chartFromAbc('c a c a |', { length: '1/4' })).chart).map((n) => n.midi)).toEqual([72, 81, 72, 81]);
+  });
+
+  it('ft_1_58.AC9 takes the tune from several parts in order: the first that plays there', () => {
+    const lead = chartFromAbc('V:RH\nc4 | z4 |\nV:LH\nE4 | G2 A2 |', { length: '1/4' });
+    const [first, second] = lead.tracks.filter((t) => lead.notes.some((n) => n.track === t.id)).map((t) => t.id);
+    const { chart } = beginnerArrangement(lead, { lead: [first!, second!] });
+    expect(rh(chart).map((n) => [n.tick, n.midi])).toEqual([[0, 72], [1920, 67], [2880, 69]]);
+    expect(() => beginnerArrangement(lead, { lead: ['nope'] })).toThrow('the score has no part nope');
+  });
 });
