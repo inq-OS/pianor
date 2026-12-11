@@ -166,7 +166,7 @@ interface VoiceState extends AbcVoice, Layer {
    * core_09.AC26); `accidentals` are those written in this bar, by pitch (step and octave, e.g. F#4 is "F4"), to the bar line.
    */
   /** Each triplet read, where it starts in its bar, to check once the pick-up is known that it starts on a beat. */
-  tupletStarts: { bar: number; offset: number; line: number; column: number }[];
+  tupletStarts: { bar: number; offset: number; line: number; column: number; written: number }[];
   /** The key changes this voice wrote, each at a bar line (core_09.AC56), with the K: name and where it was written. */
   keyChanges: KeyChange[];
 }
@@ -181,8 +181,8 @@ interface KeyChange {
   column: number;
 }
 
-/** The written lengths a triplet's members may have: eighths (one beat for three) and quarters (two beats), AX-3 provisional (d163). */
-const TUPLET_LENGTHS: readonly number[] = [PPQ / 2, PPQ];
+/** The written lengths a triplet's members may have: sixteenths (half a beat for three, core_09.AC76), eighths (one beat) and quarters (two beats), AX-3 provisional (d163). */
+const TUPLET_LENGTHS: readonly number[] = [PPQ / 4, PPQ / 2, PPQ];
 
 const gcd = (a: number, b: number): number => (b === 0 ? a : gcd(b, a % b));
 
@@ -1066,11 +1066,11 @@ export function parseAbc(text: string, file = 'piece.abc'): ParsedAbc {
       return item;
     };
     if (item.dur !== t.written) return fail('the three notes of a triplet must have one length (a triplet of different lengths is not supported)');
-    if (!TUPLET_LENGTHS.includes(item.dur)) return fail('only eighth and quarter triplets are supported (three eighths in one beat, or three quarters in two)');
+    if (!TUPLET_LENGTHS.includes(item.dur)) return fail('only sixteenth, eighth and quarter triplets are supported (three sixteenths in an eighth, three eighths in one beat, or three quarters in two)');
     t.count++;
     if (t.count === 3) {
       voice.tuplets.push({ startTick: t.startTick, endTick: voice.tick, ...(voice.layer === 2 ? { voice: 2 as const } : {}) });
-      voice.tupletStarts.push({ bar: voice.bars, offset: t.startTick - voice.barStart, line: t.line, column: t.column });
+      voice.tupletStarts.push({ bar: voice.bars, offset: t.startTick - voice.barStart, line: t.line, column: t.column, written: t.written });
       voice.openTuplet = null;
     }
     return { ...item, dur: (item.dur * 2) / 3 };
@@ -1229,6 +1229,6 @@ function checkBarLengths(voice: VoiceState, barTicks: number, meter: Meter, erro
 function checkTupletBeats(voice: VoiceState, barTicks: number, error: (line: number, column: number, message: string) => void): void {
   for (const t of voice.tupletStarts) {
     const fromBeat = t.bar === 0 && voice.pickup > 0 ? t.offset + barTicks - voice.pickup : t.offset;
-    if (fromBeat % PPQ !== 0) error(t.line, t.column, 'a triplet must start on a beat (three eighths fill one beat, three quarters two)');
+    if (fromBeat % Math.min(PPQ, t.written * 2) !== 0) error(t.line, t.column, t.written < PPQ / 2 ? 'a sixteenth triplet must start on a beat or half-way through one (three sixteenths fill an eighth)' : 'a triplet must start on a beat (three eighths fill one beat, three quarters two)');
   }
 }

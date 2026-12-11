@@ -8,9 +8,9 @@
  *   counts is one visible group.
  * - One stem direction for the whole run: up when the mean of all its heads is below the middle line, down otherwise
  *   (the rule the beamed pair had before).
- * - A sixteenth carries a second beam: joined to a sixteenth beside it in the run, otherwise a short partial beam that
- *   points into the beat (right from a note on an eighth division of the beat, left from one after it, right from the
- *   run's first note, left from its last).
+ * - A sixteenth carries a second beam and a thirty-second a third (core_09.AC76): each joined to a note beside it in the
+ *   run with as many beams, otherwise a short partial beam that points into the beat (right from a note on a division of
+ *   the beat one level up, left from one after it, right from the run's first note, left from its last).
  * - A triplet (core_09.AC50, d163) is beamed by its written value (an eighth triplet as eighths) and is a group of its own:
  *   its notes join no note outside it, so an eighth triplet in one beat is one run.
  */
@@ -28,8 +28,8 @@ export interface BeamInput {
   tuplet?: number;
 }
 
-/** A second beam between two neighbouring members of a run, or a partial one on one member pointing left or right. */
-export type SecondaryBeam = { from: number; to: number } | { at: number; toward: 'left' | 'right' };
+/** A second (or, with `level` 3, third) beam between two neighbouring members of a run, or a partial one on one member pointing left or right. */
+export type SecondaryBeam = ({ from: number; to: number } | { at: number; toward: 'left' | 'right' }) & { level?: 3 };
 
 export interface BeamRun {
   /** Indices into the inputs, in time order; at least two. */
@@ -38,8 +38,10 @@ export interface BeamRun {
   secondary: SecondaryBeam[];
 }
 
-const beamable = (dur: number) => dur === PPQ / 2 || dur === (3 * PPQ) / 4 || dur === PPQ / 4;
-const hasSecondBeam = (dur: number) => dur === PPQ / 4;
+/** The beams a written length carries: one on an eighth (dotted or double-dotted), two on a sixteenth (dotted too), three on a thirty-second. */
+const beamsOf = (dur: number): number =>
+  dur === PPQ / 2 || dur === (3 * PPQ) / 4 || dur === (7 * PPQ) / 8 ? 1 : dur === PPQ / 4 || dur === (3 * PPQ) / 8 ? 2 : dur === PPQ / 8 ? 3 : 0;
+const beamable = (dur: number) => beamsOf(dur) > 0;
 const writtenOf = (input: BeamInput) => input.written ?? input.dur;
 
 /**
@@ -80,6 +82,12 @@ export function planBeams(inputs: readonly BeamInput[], beatTicks: number, barOf
 }
 
 function secondaryBeams(members: readonly number[], inputs: readonly BeamInput[], beatTicks: number, barOf: (tick: number) => { beatOrigin: number }): SecondaryBeam[] {
+  return [...beamsAt(2, members, inputs, beatTicks, barOf), ...beamsAt(3, members, inputs, beatTicks, barOf).map((b) => ({ ...b, level: 3 as const }))];
+}
+
+/** The beams of one level (2: the second, 3: the third) of a run. */
+function beamsAt(level: 2 | 3, members: readonly number[], inputs: readonly BeamInput[], beatTicks: number, barOf: (tick: number) => { beatOrigin: number }): SecondaryBeam[] {
+  const hasSecondBeam = (dur: number) => beamsOf(dur) >= level;
   const out: SecondaryBeam[] = [];
   members.forEach((m, k) => {
     if (!hasSecondBeam(writtenOf(inputs[m]!))) return;
@@ -90,7 +98,7 @@ function secondaryBeams(members: readonly number[], inputs: readonly BeamInput[]
     const joinedAfter = next !== undefined && hasSecondBeam(writtenOf(inputs[next]!));
     if (joinedBefore || joinedAfter) return;
     const offset = (inputs[m]!.tick - barOf(inputs[m]!.tick).beatOrigin) % beatTicks;
-    const toward = k === 0 ? 'right' : k === members.length - 1 ? 'left' : offset % (PPQ / 2) === 0 ? 'right' : 'left';
+    const toward = k === 0 ? 'right' : k === members.length - 1 ? 'left' : offset % (PPQ / 2 ** (level - 1)) === 0 ? 'right' : 'left';
     out.push({ at: m, toward });
   });
   return out;

@@ -1234,6 +1234,7 @@ export class StaffView {
       for (const ledger of rest.ledgerLines ?? []) g.lineBetween(ledger.x1, ledger.y, ledger.x2, ledger.y);
       this.drawRest(g, rest.value, rest.x, rest.y);
       if (rest.dot) g.fillStyle(this.theme.ink, 1).fillCircle(rest.dot.x, rest.dot.y, layout.staffSpace * 0.14);
+      if (rest.dot2) g.fillCircle(rest.dot2.x, rest.dot2.y, layout.staffSpace * 0.14);
     }
     this.drawBarNumbers(g);
   }
@@ -1304,15 +1305,21 @@ export class StaffView {
     g.fillStyle(this.theme.ink, 1);
     if (value === 'whole') g.fillRect(x - S * 0.6, y, S * 1.2, S * 0.5);
     else if (value === 'half') g.fillRect(x - S * 0.6, y - S * 0.5, S * 1.2, S * 0.5);
-    else if (value === 'eighth' || value === 'sixteenth') {
-      // a dot with a curl, and a slanted stroke down from it; a sixteenth rest has a second curl a space lower on the stroke
+    else if (value === 'eighth' || value === 'sixteenth' || value === 'thirtySecond') {
+      // a dot with a curl, and a slanted stroke down from it; a sixteenth rest has a second curl a space lower on the
+      // stroke, a thirty-second a third one above (core_09.AC76)
       g.fillCircle(x - S * 0.35, y - S * 0.45, S * 0.28);
       g.lineStyle(Math.max(2, S * 0.2), this.theme.ink, 1);
       g.lineBetween(x - S * 0.3, y - S * 0.4, x + S * 0.3, y - S * 0.75);
       g.lineBetween(x + S * 0.3, y - S * 0.75, x - S * 0.2, y + S * 1.0);
-      if (value === 'sixteenth') {
+      if (value === 'sixteenth' || value === 'thirtySecond') {
         g.fillCircle(x - S * 0.5, y + S * 0.4, S * 0.28);
         g.lineBetween(x - S * 0.45, y + S * 0.45, x + S * 0.1, y + S * 0.2);
+      }
+      if (value === 'thirtySecond') {
+        g.lineBetween(x + S * 0.3, y - S * 0.75, x + S * 0.5, y - S * 1.6);
+        g.fillCircle(x - S * 0.15, y - S * 1.3, S * 0.28);
+        g.lineBetween(x - S * 0.1, y - S * 1.25, x + S * 0.45, y - S * 1.5);
       }
     } else this.stroke(g, QUARTER_REST_STROKE, x - S * 0.5, y - S * 1.5, S * 0.28);
   }
@@ -1381,6 +1388,7 @@ export class StaffView {
       }
       if (n.accidental) this.drawAccidental(g, n.accidental.alter, n.accidental.x, n.accidental.y, color);
       if (n.dot) g.fillStyle(color, 1).fillCircle(n.dot.x, n.dot.y, S * 0.14);
+      if (n.dot2) g.fillCircle(n.dot2.x, n.dot2.y, S * 0.14);
       if (n.stem) g.lineStyle(Math.max(2, S * 0.13), color, 1).lineBetween(n.stem.x, n.stem.y1, n.stem.x, n.stem.y2);
       if (n.stem) for (let k = 0; k < n.flags; k++) this.drawFlagAt({ ...n.stem, y2: n.stem.y2 + (n.stem.up ? 1 : -1) * k * S * 0.8 }, color);
     });

@@ -78,7 +78,8 @@ describe('noteValueOf', () => {
     expect(noteValueOf(1920)).toBe('whole');
     expect(noteValueOf(960)).toBe('half');
     expect(noteValueOf(480)).toBe('quarter');
-    expect(() => noteValueOf(60)).toThrow(UnsupportedNotationError); // a thirty-second is not drawn
+    expect(noteValueOf(60)).toBe('thirtySecond'); // core_09.AC76
+    expect(() => noteValueOf(30)).toThrow(UnsupportedNotationError); // a sixty-fourth is not drawn
     expect(() => noteValueOf(1440)).toThrow(/dotted|unsupported/i);
   });
 });
@@ -508,9 +509,8 @@ describe('unsupported notation', () => {
 
 describe('the dotted half (ft_1_02d.AC1)', () => {
   it('is a half note with a dot, and only the dotted half', () => {
-    expect(noteShapeOf(1440)).toEqual({ value: 'half', dotted: true });
-    expect(noteShapeOf(960)).toEqual({ value: 'half', dotted: false });
-    expect(() => noteShapeOf(180)).toThrow(UnsupportedNotationError); // a dotted sixteenth is not drawn
+    expect(noteShapeOf(1440)).toEqual({ value: 'half', dotted: true, double: false });
+    expect(noteShapeOf(960)).toEqual({ value: 'half', dotted: false, double: false });
   });
 
   it('is drawn in 3/4 as an open head with a stem and a dot to the right, in a space', () => {
@@ -528,8 +528,8 @@ describe('the dotted half (ft_1_02d.AC1)', () => {
 
 describe('the dotted quarter and dotted rests (core_09.AC37)', () => {
   it('is a quarter note with a dot', () => {
-    expect(noteShapeOf(720)).toEqual({ value: 'quarter', dotted: true });
-    expect(noteShapeOf(480)).toEqual({ value: 'quarter', dotted: false });
+    expect(noteShapeOf(720)).toEqual({ value: 'quarter', dotted: true, double: false });
+    expect(noteShapeOf(480)).toEqual({ value: 'quarter', dotted: false, double: false });
   });
 
   it('draws a dotted quarter and its eighth as a filled head with a stem and a dot, then a flagged eighth clear of the dot', () => {
@@ -570,11 +570,11 @@ describe('the dotted quarter and dotted rests (core_09.AC37)', () => {
     expect(plain.rests[0]!.dot).toBeNull();
   });
 
-  it('still refuses a dotted whole, a dotted sixteenth and a dotted sixteenth rest', () => {
+  it('still refuses a dotted whole and a sixty-fourth, note or rest', () => {
     expect(() => noteShapeOf(2880)).toThrow(UnsupportedNotationError);
-    const fill = [{ tick: 180, dur: 60, step: 'E', octave: 4 }, { tick: 240, dur: 240, step: 'E', octave: 4 }, { tick: 480, dur: 1440, step: 'D', octave: 4 }];
-    expect(() => lay(chartOf({ bars: 1, events: [{ tick: 0, dur: 180, step: 'C', octave: 4 }, ...fill] }))).toThrow(UnsupportedNotationError);
-    expect(() => lay(chartOf({ bars: 1, events: [{ tick: 0, dur: 180, step: 'C', octave: 4, rest: true }, ...fill] }))).toThrow(UnsupportedNotationError);
+    const fill = [{ tick: 30, dur: 210, step: 'E', octave: 4 }, { tick: 240, dur: 240, step: 'E', octave: 4 }, { tick: 480, dur: 1440, step: 'D', octave: 4 }];
+    expect(() => lay(chartOf({ bars: 1, events: [{ tick: 0, dur: 30, step: 'C', octave: 4 }, ...fill] }))).toThrow(UnsupportedNotationError);
+    expect(() => lay(chartOf({ bars: 1, events: [{ tick: 0, dur: 30, step: 'C', octave: 4, rest: true }, ...fill] }))).toThrow(UnsupportedNotationError);
   });
 });
 
@@ -590,8 +590,8 @@ describe('sixteenths and beams of a beat (core_09.AC40, core_09.AC41)', () => {
   };
 
   it('core_09.AC41 draws a sixteenth as a filled head; alone it gets two flags, and a dotted eighth gets a dot', () => {
-    expect(noteShapeOf(120)).toEqual({ value: 'sixteenth', dotted: false });
-    expect(noteShapeOf(360)).toEqual({ value: 'eighth', dotted: true });
+    expect(noteShapeOf(120)).toEqual({ value: 'sixteenth', dotted: false, double: false });
+    expect(noteShapeOf(360)).toEqual({ value: 'eighth', dotted: true, double: false });
     // a sixteenth, a dotted eighth rest, then a dotted half: the sixteenth has no neighbour in its beat
     const lone = lay(chartOf({ bars: 1, events: [{ tick: 0, dur: 120, step: 'G', octave: 4 }, { tick: 120, dur: 360, step: 'C', octave: 4, rest: true }, { tick: 480, dur: 1440, step: 'A', octave: 4 }] }));
     expect(lone.notes[0]).toMatchObject({ value: 'sixteenth', filled: true, flag: true, flags: 2, beamed: false });
@@ -617,6 +617,30 @@ describe('sixteenths and beams of a beat (core_09.AC40, core_09.AC41)', () => {
     const S = layout.staffSpace;
     const innerEdge = beam.secondary[0]!.y - beam.thickness;
     for (const n of run) expect(innerEdge - (n.y + n.headRy)).toBeGreaterThan(S);
+  });
+
+  it('core_09.AC76 a lone thirty-second has three flags; four of them have three beams, the third inside the second', () => {
+    const lone = lay(chartOf({ bars: 1, events: [{ tick: 0, dur: 60, step: 'G', octave: 4 }, { tick: 60, dur: 420, step: 'C', octave: 4, rest: true }, { tick: 480, dur: 1440, step: 'A', octave: 4 }] }));
+    expect(lone.notes[0]).toMatchObject({ value: 'thirtySecond', filled: true, flags: 3, beamed: false });
+    expect(lone.rests[0]).toMatchObject({ value: 'eighth', dot: expect.anything(), dot2: expect.anything() });
+    expect(lone.rests[0]!.dot2!.x).toBeGreaterThan(lone.rests[0]!.dot!.x);
+    const run = sixteenths([['C', 5], ['D', 5], ['E', 5], ['F', 5], ['G', 4]], [60, 60, 60, 60, 1680]);
+    const beam = run.beams[0]!;
+    expect(beam.notes).toEqual([0, 1, 2, 3]);
+    expect(beam.secondary).toHaveLength(6);
+    const ys = [...new Set(beam.secondary.map((b) => b.y))].sort((a, b) => a - b);
+    expect(ys).toHaveLength(2);
+    expect(ys[1]! - ys[0]!).toBeCloseTo(Math.abs(ys[1]! - beam.y), 6);
+    expect(run.notes[4]).toMatchObject({ value: 'half', dot: expect.anything(), dot2: expect.anything() });
+  });
+
+  it('core_09.AC76 a dotted sixteenth and its thirty-second share two beams and a partial third', () => {
+    const layout = sixteenths([['E', 4], ['F', 4], ['G', 4]], [180, 60, 1680]);
+    const [dotted] = layout.notes;
+    expect(dotted).toMatchObject({ value: 'sixteenth', beamed: true });
+    expect(dotted!.dot).not.toBeNull();
+    const beam = layout.beams[0]!;
+    expect(beam.secondary).toHaveLength(2);
   });
 
   it('core_09.AC40 beams a dotted eighth and its sixteenth with a partial second beam pointing back to the dotted eighth', () => {

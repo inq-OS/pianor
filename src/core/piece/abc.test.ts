@@ -707,7 +707,7 @@ describe('triplets (core_09.AC49, d163)', () => {
 
   it('core_09.AC49 refuses a triplet of mixed lengths, of other lengths, nested, across a bar line or off the beat', () => {
     expect(only('(3CD2 F2 G2 A2 |]', E8)).toMatchObject({ column: 1, message: expect.stringContaining('one length') });
-    expect(only('(3C/D/E/ F2 G2 A2 B |]', E8)).toMatchObject({ column: 1, message: expect.stringContaining('only eighth and quarter triplets') });
+    expect(only('(3C//D//E// z/ F2 G2 A2 B |]', E8)).toMatchObject({ column: 1, message: expect.stringContaining('only sixteenth, eighth and quarter triplets') });
     expect(only('(3C(3DE F2 G2 A2 |]', E8)).toMatchObject({ column: 4, message: expect.stringContaining('nested') });
     expect(only('C2 D2 E2 (3FG | A B c2 d2 e2 |]', E8)).toMatchObject({ column: 10, message: expect.stringContaining('cross a bar line') });
     expect(only('C (3DEF G2 A2 B |]', E8)).toMatchObject({ column: 3, message: expect.stringContaining('on a beat') });

@@ -26,7 +26,7 @@ export { ACCIDENTAL_BOX, accidentalColumns, accidentalKind, keySignaturePosition
 
 export class UnsupportedNotationError extends Error {}
 
-const DRAWN_VALUES: readonly NoteValue[] = ['whole', 'half', 'quarter', 'eighth', 'sixteenth'];
+const DRAWN_VALUES: readonly NoteValue[] = ['whole', 'half', 'quarter', 'eighth', 'sixteenth', 'thirtySecond'];
 
 /** The staff space range, in pixels between two staff lines (d010): the layout picks the largest that fits. */
 export const MIN_STAFF_SPACE = 8;
@@ -35,21 +35,30 @@ export const MAX_STAFF_SPACE = 32;
 export function noteValueOf(dur: number): NoteValue {
   const value = noteLengthOf(dur, DRAWN_VALUES);
   if (value) return value;
-  throw new UnsupportedNotationError(`unsupported note length of ${dur} ticks (dotted notes other than the dotted half, quarter and eighth, and notes shorter than a sixteenth, are not drawn yet)`);
+  throw new UnsupportedNotationError(`unsupported note length of ${dur} ticks (the staff draws whole to thirty-second notes, with one or two dots on a half, quarter, eighth or sixteenth)`);
 }
 
-/** The dotted lengths drawn so far, each as the value that carries the dot (core_09.AC37, AC41). */
-const DOTTED: readonly { ticks: number; value: NoteValue }[] = [
-  { ticks: NOTE_TICKS.dottedHalf, value: 'half' },
-  { ticks: NOTE_TICKS.dottedQuarter, value: 'quarter' },
-  { ticks: NOTE_TICKS.dottedEighth, value: 'eighth' },
+/** The dotted lengths drawn, each as the value that carries the dots (core_09.AC37, AC41, AC80). */
+const DOTTED: readonly { ticks: number; value: NoteValue; dots: 1 | 2 }[] = [
+  { ticks: NOTE_TICKS.dottedHalf, value: 'half', dots: 1 },
+  { ticks: NOTE_TICKS.dottedQuarter, value: 'quarter', dots: 1 },
+  { ticks: NOTE_TICKS.dottedEighth, value: 'eighth', dots: 1 },
+  { ticks: NOTE_TICKS.dottedSixteenth, value: 'sixteenth', dots: 1 },
+  { ticks: NOTE_TICKS.doubleDottedHalf, value: 'half', dots: 2 },
+  { ticks: NOTE_TICKS.doubleDottedQuarter, value: 'quarter', dots: 2 },
+  { ticks: NOTE_TICKS.doubleDottedEighth, value: 'eighth', dots: 2 },
 ];
 
-/** A note's or rest's drawn shape: its value, and whether it carries a dot (the dotted half, quarter and eighth). */
-export function noteShapeOf(dur: number): { value: NoteValue; dotted: boolean } {
+/** A note's or rest's drawn shape: its value, whether it carries a dot, and whether a second one (core_09.AC76). */
+export function noteShapeOf(dur: number): { value: NoteValue; dotted: boolean; double: boolean } {
   const dotted = DOTTED.find((d) => d.ticks === dur);
-  return dotted ? { value: dotted.value, dotted: true } : { value: noteValueOf(dur), dotted: false };
+  return dotted ? { value: dotted.value, dotted: true, double: dotted.dots === 2 } : { value: noteValueOf(dur), dotted: false, double: false };
 }
+
+/** The flags (or beams) a value carries: one on an eighth, two on a sixteenth, three on a thirty-second. */
+export const FLAGS_OF: Readonly<Record<NoteValue, number>> = { whole: 0, half: 0, quarter: 0, eighth: 1, sixteenth: 2, thirtySecond: 3 };
+/** How far right of the first dot the second stands, in staff spaces. */
+const SECOND_DOT = 0.5;
 
 const MARGIN_X = 2; // all in staff spaces
 const MARGIN_Y = 1;
@@ -948,7 +957,7 @@ function staffBeams(chart: Chart, groups: readonly (readonly { note: ChartNote }
     });
     for (const run of planBeams(inputs, beamTicks(chart.meterMap[0]!), barOf)) {
       const members = run.members.map((m) => of[m]!);
-      const secondary = run.secondary.map((b) => ('from' in b ? { from: of[b.from]!, to: of[b.to]! } : { at: of[b.at]!, toward: b.toward }));
+      const secondary = run.secondary.map((b) => ({ ...('from' in b ? { from: of[b.from]!, to: of[b.to]! } : { at: of[b.at]!, toward: b.toward }), ...(b.level ? { level: b.level } : {}) }));
       const up = voiceStemUp({ twoVoiceBars }, groups[members[0]!]![0]!.note) ?? run.up;
       runs.push({ ...run, members, up, secondary });
     }
@@ -997,7 +1006,7 @@ function chordGlyphs(
   const { S, accidentalPlan, naming } = p;
   const first = group[0]!;
   // a triplet note is drawn at its written value (an eighth triplet as eighths), never from its 160 ticks (core_09.AC50)
-  const { value, dotted } = noteShapeOf(writtenDurOf(p.chart, first.note));
+  const { value, dotted, double } = noteShapeOf(writtenDurOf(p.chart, first.note));
   const bar = p.bars[first.note.bar]!;
   const staff = p.systems[bar.system]!.staves[staffIndex]!;
   const positions = group.map((e) => staffPosition(e.note.spelling, clef));
@@ -1034,17 +1043,19 @@ function chordGlyphs(
       stem = { x: stemX, y1: y, y2: yOf(staff, stemTip(low, high, up), S), up };
     }
     const beamed = beam.beamed(index);
-    const flags = beamed || stem === null ? 0 : value === 'sixteenth' ? 2 : value === 'eighth' ? 1 : 0;
+    const flags = beamed || stem === null ? 0 : FLAGS_OF[value];
     const dot = dotted ? { x: column + dotShift + headRx + GLYPH.dotGap * S, y: position % 2 === 0 ? y - S / 2 : y } : null;
     // beside the head, past its dot or its ledger line, level with it; in a stem-up chord with a second, the head
     // beside it is displaced to the right, so a finger on the other head goes past that head too
-    const beside = dot ? dot.x : x + Math.max(headRx, LEDGER_HALF * S);
+    const dot2 = dot && double ? { x: dot.x + SECOND_DOT * S, y: dot.y } : null;
+    const beside = dot2 ? dot2.x : dot ? dot.x : x + Math.max(headRx, LEDGER_HALF * S);
     const pastNeighbour = up && displaced.size > 0 ? column + 3 * headRx : -Infinity;
     const fingerX = Math.max(beside, pastNeighbour) + GLYPH.fingerSide * S;
     return {
       index, system: bar.system, staff: staffIndex, bar: note.bar, x, column, y, position, value,
-      filled: value === 'quarter' || value === 'eighth' || value === 'sixteenth',
+      filled: value !== 'whole' && value !== 'half',
       dot,
+      ...(dot2 ? { dot2 } : {}),
       headRx, headRy, stem, flag: flags > 0, flags, beamed,
       accidental: chordAccidentals[i] ?? null, accidentalLeft,
       ledgerLines: ledgerLinePositions(position).map((lp) => ({ y: yOf(staff, lp, S), x1: x - LEDGER_HALF * S, x2: x + LEDGER_HALF * S })),
@@ -1177,14 +1188,16 @@ function layoutStaffNotes(p: Placer, staffSpec: StaffSpec, staffIndex: number, r
     const first = stems[0]!;
     const last = stems[stems.length - 1]!;
     const up = run.up;
-    const depth = thickness + (run.secondary.length > 0 ? thickness + gap : 0);
+    const levels = Math.max(1, ...run.secondary.map((b) => b.level ?? 2));
+    const depth = thickness + (levels - 1) * (thickness + gap);
     const between = graces.filter((g) => g.system === first.system && g.left < last.stem!.x && g.right > first.stem!.x);
     const tip = up
       ? Math.min(...stems.map((g) => g.stem!.y2), ...between.map((g) => graceInk(g, S).top - GRACE_BEAM_GAP * S - depth))
       : Math.max(...stems.map((g) => g.stem!.y2), ...between.map((g) => graceInk(g, S).bottom + GRACE_BEAM_GAP * S + depth));
     for (const g of stems) g.stem!.y2 = tip;
-    const secondY = up ? tip + thickness + gap : tip - thickness - gap;
     const secondary = run.secondary.map((b) => {
+      const step = ((b.level ?? 2) - 1) * (thickness + gap);
+      const secondY = up ? tip + step : tip - step;
       if ('from' in b) return { x1: stemOf.get(b.from)!.stem!.x, x2: stemOf.get(b.to)!.stem!.x, y: secondY };
       const k = run.members.indexOf(b.at);
       const x = stems[k]!.stem!.x;
@@ -1528,7 +1541,7 @@ function layoutStaffRests(p: Placer, staffSpec: StaffSpec, staffIndex: number): 
   return staffSpec.rests.map(({ rest, index }) => {
     const bar = p.bars[rest.bar]!;
     const staff = p.systems[bar.system]!.staves[staffIndex]!;
-    const { value, dotted } = rest.dur === p.barTicks ? { value: 'whole' as const, dotted: false } : noteShapeOf(writtenDurOf(p.chart, rest));
+    const { value, dotted, double } = rest.dur === p.barTicks ? { value: 'whole' as const, dotted: false, double: false } : noteShapeOf(writtenDurOf(p.chart, rest));
     const x = p.xAt(bar, rest.tick, rest.dur === p.barTicks);
     const position = restPosition(staffSpec, rest, value);
     const y = yOf(staff, position, p.S);
@@ -1536,7 +1549,8 @@ function layoutStaffRests(p: Placer, staffSpec: StaffSpec, staffIndex: number): 
     const ledger = (value === 'whole' || value === 'half') && (position < 0 || position > 8) ? [{ y, x1: x - REST_LEDGER_HALF * p.S, x2: x + REST_LEDGER_HALF * p.S }] : null;
     // a dotted rest's dot: right of the rest, in the space above the middle line (core_09.AC37)
     const dot = dotted ? { x: x + GLYPH.restDotX * p.S, y: y - p.S / 2 } : null;
-    return { index, system: bar.system, staff: staffIndex, bar: rest.bar, x, y, value, dot, ...(ledger ? { ledgerLines: ledger } : {}) };
+    const dot2 = dot && double ? { dot2: { x: dot.x + SECOND_DOT * p.S, y: dot.y } } : {};
+    return { index, system: bar.system, staff: staffIndex, bar: rest.bar, x, y, value, dot, ...dot2, ...(ledger ? { ledgerLines: ledger } : {}) };
   });
 }
 

@@ -166,32 +166,28 @@ describe('what the game piece cannot hold (ft_Y_04.AC10)', () => {
     expect(chartToAbc(long)).toMatchObject({ ok: false, reason: 'bar 1 is longer than a 4/4 bar' });
   });
 
-  it('ft_Y_04.AC10 lists every place by bar and beat: a sixteenth triplet, a thirty-second, a double dot, two voices, a bar line crossed', () => {
+  it('ft_Y_04.AC10 lists every place by bar and beat: a quintuplet, a sixty-fourth, two voices, a bar line crossed', () => {
     const notes = (...ns: [number, number, number][]) => ns.map(([tick, dur, midi]) => ({ ...base.notes[0]!, tick, dur, midi, spelling: { step: 'C' as const, alter: 0, octave: Math.floor(midi / 12) - 1 }, bar: Math.floor(tick / 1920) }));
     const chart: Chart = {
       ...base,
       range: { low: 36, high: 96 },
-      notes: notes([0, 80, 60], [80, 80, 60], [160, 80, 60], [480, 60, 60], [540, 420, 60], [960, 480, 60], [960, 240, 72], [1440, 960, 60], [2400, 960, 72], [3360, 480, 60]),
+      notes: notes([0, 96, 60], [96, 384, 60], [480, 30, 60], [540, 420, 60], [960, 480, 60], [960, 240, 72], [1440, 960, 60], [2400, 960, 72], [3360, 480, 60]),
     };
     const r = chartToAbc(chart);
     expect(r.ok).toBe(false);
     if (r.ok) return;
-    expect(r.reason).toBe('7 places the game cannot write yet');
+    expect(r.reason).toBe('5 places the game cannot write yet');
     expect(r.problems.map((p) => [p.bar, p.beat, p.hand, p.what])).toEqual([
-      [1, 1, 'RH', 'a triplet or another tuplet'],
-      [1, 1.167, 'RH', 'a triplet or another tuplet'],
-      [1, 1.333, 'RH', 'a triplet or another tuplet'],
-      [1, 2, 'RH', 'a note shorter than a sixteenth (a thirty-second)'],
-      [1, 2.125, 'RH', 'a double-dotted note'],
+      [1, 1, 'RH', 'a tuplet other than a sixteenth, eighth or quarter triplet'],
+      [1, 1.2, 'RH', 'a tuplet other than a sixteenth, eighth or quarter triplet'],
+      [1, 2, 'RH', 'a note shorter than a thirty-second'],
       [1, 3, 'RH', 'notes of one voice that start together end apart (give the score a second voice there)'],
       [1, 4, 'RH', 'a note across a bar line'],
     ]);
     const overlap = chartToAbc({ ...base, notes: notes([0, 960, 60], [480, 480, 64], [1920, 1920, 60]) });
     expect(overlap).toMatchObject({ ok: false, problems: [{ bar: 1, beat: 2, what: 'a note of one voice starts while the one before still sounds (give the score a second voice there)' }] });
-    const offGrid = chartToAbc({ ...base, bars: [{ index: 0, startTick: 0, endTick: 1920 }, { index: 1, startTick: 1920, endTick: 3840 }], notes: notes([60, 240, 60], [1920, 1920, 60]) });
-    expect(offGrid).toMatchObject({ ok: false, problems: [{ bar: 1, beat: 1.125, what: 'a note off the sixteenth grid (after a triplet)' }] });
-    const dotted16 = chartToAbc({ ...base, notes: notes([0, 180, 60], [1920, 1920, 60]) });
-    expect(dotted16).toMatchObject({ ok: false, problems: [{ what: 'a dotted sixteenth' }] });
+    const offGrid = chartToAbc({ ...base, bars: [{ index: 0, startTick: 0, endTick: 1920 }, { index: 1, startTick: 1920, endTick: 3840 }], notes: notes([30, 240, 60], [1920, 1920, 60]) });
+    expect(offGrid).toMatchObject({ ok: false, problems: [{ bar: 1, beat: 1.063, what: 'a note off the thirty-second grid (after a tuplet)' }] });
   });
 
   it('ft_Y_04.AC10 numbers the bars as the score prints them: a pick-up is bar 0', () => {
@@ -316,5 +312,12 @@ describe('what a piano plays where the subset has no sign (ft_Y_04.AC31)', () =>
     const out = write({ ...four, bars, notes });
     expect(out.abc).toContain('C8 | z6 D2 | E6 z2 | F8 |]');
     expect(out.warnings).toEqual(['bar 2 is shorter than the others: it is written as a whole bar with rests in front', 'bar 3 is shorter than the others: it is written as a whole bar with rests after it']);
+  });
+});
+
+describe('the short and double-dotted lengths of full scores (core_09.AC76)', () => {
+  it('core_09.AC76 writes thirty-seconds, a dotted sixteenth, double dots and a sixteenth triplet, and they compile back the same', () => {
+    roundTrip(head() + '(3C/D/E/ F/4G/4A/4B/4 c3/4d/4 e/2 f2 g2 z/ |]');
+    roundTrip(head() + 'C7 D | E7/2 F/4 G7/4 A/4 B2 z/4 |]');
   });
 });
