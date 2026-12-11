@@ -25,6 +25,8 @@ export interface ScoreMarks {
   readonly pageStarts: number[];
   readonly systemStarts: number[];
   readonly sectionEnds: number[];
+  /** Bars whose first part prints a time signature, a restated one too: in a book a number starts so (core_08 rule 22). */
+  readonly meterShown?: number[];
   readonly rehearsals: { bar: number; text: string }[];
 }
 
@@ -152,6 +154,7 @@ class ScoreReader {
   readonly pageStarts = new Set<number>([0]);
   readonly systemStarts = new Set<number>([0]);
   readonly sectionEnds = new Set<number>();
+  readonly meterShown = new Set<number>();
   readonly rehearsals: { bar: number; text: string }[] = [];
   readonly clefs = new Map<string, 'treble' | 'bass'>();
   readonly trackOrder: string[] = [];
@@ -225,7 +228,10 @@ class ScoreReader {
     if (fifths !== undefined) this.keys.push({ measure: this.measure, at: this.place(this.cursor), value: { fifths: Math.max(-7, Math.min(7, Math.round(fifths))), mode: textOf(child(key, 'mode')) === 'minor' ? 'minor' : 'major' } });
     else if (key) this.warn.add('keys without fifths (non-traditional keys) read as C');
     const time = child(el, 'time');
-    if (time) this.readTime(time);
+    if (time) {
+      this.meterShown.add(this.measure);
+      this.readTime(time);
+    }
   }
 
   private readClef(clef: XmlElement): void {
@@ -665,7 +671,7 @@ export function musicXmlToChart(text: string, id: string): MusicXmlResult {
     return { ok: false, reason: `the reading broke a chart rule: ${issue.message} at ${issue.path.join('.')}` };
   }
   const sorted = (set: Set<number>) => [...set].sort((a, b) => a - b);
-  const marks = { pageStarts: sorted(r.pageStarts), systemStarts: sorted(r.systemStarts), sectionEnds: sorted(r.sectionEnds), rehearsals: r.rehearsals };
+  const marks = { pageStarts: sorted(r.pageStarts), systemStarts: sorted(r.systemStarts), sectionEnds: sorted(r.sectionEnds), meterShown: sorted(r.meterShown), rehearsals: r.rehearsals };
   return { ok: true, chart: parsed.data, warnings: r.warn.list(), marks };
 }
 

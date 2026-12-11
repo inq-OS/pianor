@@ -1,0 +1,92 @@
+// Covers core_08.AC27.
+import { describe, expect, it } from 'vitest';
+import { musicXmlToChart } from '../../src/core/import/musicxml';
+import { bookChunks, chunkReport, fateOf, numbersOf, type NumberIndex, type ReadMovement } from './bookImport';
+import { MACHINE_TAG, openPiece } from './openImport';
+
+/** synthetic: the first numbers of a book, where each heading stands (page, points from the top). */
+const index: NumberIndex = {
+  numbers: {
+    '1': { page: 1, y: 121 }, '2': { page: 1, y: 397 }, '3': { page: 2, y: 82 }, '4': { page: 2, y: 387 }, '5': { page: 2, y: 691 },
+    '6': { page: 3, y: 234 }, '7': { page: 4, y: 82 }, '8': { page: 5, y: 82 }, '9': { page: 6, y: 300 }, '10': { page: 9, y: 82 },
+  },
+};
+
+describe('a book read by machine in chunks of whole numbers (core_08.AC27)', () => {
+  it('core_08.AC27 every chunk starts on a page a number begins at its top, so no number is split between chunks', () => {
+    // page 3 starts with the end of No. 5, so the chunk of pages 2-3 holds No. 6 too; pages 5-8 have no clean page between
+    expect(bookChunks(index, 10, 2)).toEqual([
+      { first: 1, last: 1, numbers: [1, 2] },
+      { first: 2, last: 3, numbers: [3, 4, 5, 6] },
+      { first: 4, last: 4, numbers: [7] },
+      { first: 5, last: 8, numbers: [8, 9] },
+      { first: 9, last: 10, numbers: [10] },
+    ]);
+  });
+
+  it('core_08.AC27 a larger chunk takes the furthest clean page in reach', () => {
+    expect(bookChunks(index, 10, 5).map((c) => [c.first, c.last])).toEqual([[1, 4], [5, 8], [9, 10]]);
+  });
+});
+
+/**
+ * synthetic: one movement in 4/4, a whole note a hand in each bar; `ends` the bars closed by a repeat sign, `systems` the
+ * bars that start a system, `meters` the bars that print the time signature again.
+ */
+function movement(bars: number, ends: number[] = [], systems: number[] = [], meters: number[] = []): ReadMovement {
+  const attrs = '<attributes><divisions>1</divisions><key><fifths>0</fifths></key><time><beats>4</beats><beat-type>4</beat-type></time><staves>2</staves><clef number="1"><sign>G</sign><line>2</line></clef><clef number="2"><sign>F</sign><line>4</line></clef></attributes>';
+  const note = (step: string, octave: number, staff: number) => `<note><pitch><step>${step}</step><octave>${octave}</octave></pitch><duration>4</duration><staff>${staff}</staff></note>`;
+  const measures = Array.from({ length: bars }, (_, i) =>
+    `<measure number="${i + 1}">${systems.includes(i) ? '<print new-system="yes"/>' : ''}${i === 0 ? attrs : meters.includes(i) ? '<attributes><time><beats>4</beats><beat-type>4</beat-type></time></attributes>' : ''}${note('E', 4, 1)}<backup><duration>4</duration></backup>${note('C', 3, 2)}${ends.includes(i) ? '<barline location="right"><bar-style>light-heavy</bar-style><repeat direction="backward"/></barline>' : ''}</measure>`);
+  const read = musicXmlToChart(`<?xml version="1.0"?><score-partwise version="4.0"><part-list/><part id="P1">${measures.join('')}</part></score-partwise>`, 'mvt');
+  if (!read.ok) throw new Error(read.reason);
+  return { chart: read.chart, marks: read.marks };
+}
+
+describe('the movements cut into the chunk numbers (core_08.AC27)', () => {
+  it('core_08.AC27 a movement per number is taken as it is', () => {
+    const cut = numbersOf([movement(4), movement(6)], [12, 13]);
+    expect(cut.ok && cut.numbers.map((n) => [n.number, n.movement, n.bars])).toEqual([[12, 0, [0, 3]], [13, 1, [0, 5]]]);
+  });
+
+  it('core_08.AC27 a movement holding two numbers is cut where a system prints the time signature again', () => {
+    // a repeat sign before a new system (bar 2) is no seam; a system that restates 4/4 (bar 4) is
+    const cut = numbersOf([movement(8, [1, 3, 7], [2, 4, 6], [4])], [20, 21]);
+    expect(cut.ok).toBe(true);
+    if (!cut.ok) return;
+    expect(cut.numbers.map((n) => [n.number, n.bars, n.chart.bars.length])).toEqual([[20, [0, 3], 4], [21, [4, 7], 4]]);
+  });
+
+  it('core_08.AC27 when the seams found are not exactly the missing cuts, the chunk is refused with what was found', () => {
+    const tooMany = numbersOf([movement(8, [1, 3], [2, 4], [2, 4])], [20, 21]);
+    expect(tooMany).toEqual({ ok: false, reason: expect.stringContaining('2 seams inside them for 2 numbers') });
+    expect(numbersOf([movement(4), movement(4), movement(4)], [1, 2])).toEqual({ ok: false, reason: expect.stringContaining('3 movements for 2 numbers') });
+  });
+
+  it('core_08.AC27 a number read by machine says so in its source and its tag', () => {
+    const m = movement(4);
+    const piece = openPiece({ book: 'czerny-op599', number: 47, file: 'chunk-08.pdf', license: 'CC0-1.0', origin: 'a test print', machine: { reader: 'Audiveris', pages: 'pages 20-24' } }, { ok: true, chart: m.chart, marks: m.marks, warnings: [] });
+    expect(piece.ok).toBe(true);
+    if (!piece.ok) return;
+    const meta = JSON.parse(piece.meta) as { tags: string[]; source: string; generator: { params: Record<string, unknown> } };
+    expect(meta.tags).toEqual(['czerny-op599', 'machine-read']);
+    expect(meta.source).toContain('read by machine (Audiveris) from a test print, pages 20-24, and not checked against a print');
+    expect(meta.generator.params).toMatchObject({ number: 47, reader: 'Audiveris' });
+  });
+
+  it('core_08.AC27 the report gives each number and the totals against the answer key', () => {
+    const report = chunkReport('Chunk 2: pages 4-8', 'a movement per number', [
+      { number: 11, bars: 16, notes: 90, outcome: 'kept (typed)', score: { bars: 16, barsRight: 12, notes: 90, notesRight: 80 }, notation: 'same', warnings: 0 },
+      { number: 12, bars: 8, notes: 40, outcome: 'written', notation: 'refused: a bar is longer than its meter', warnings: 2 },
+    ]);
+    expect(report).toContain('| 11 | 16 | 90 | 12/16 (75%), 89% | same | 0 | kept (typed) |');
+    expect(report).toContain('Against the key: 1 numbers, bars 12/16 (75%), notes 89%.');
+  });
+
+  it('core_08.AC27 a typed piece or an open file of the number is kept as the key; only an earlier machine reading is replaced', () => {
+    expect(fateOf({ file: 'piece.abc', tags: ['czerny-op599'] }, MACHINE_TAG)).toBe('keep-typed');
+    expect(fateOf({ file: 'score.chart.json', tags: ['czerny-op599', 'open-file'] }, MACHINE_TAG)).toBe('keep-open');
+    expect(fateOf({ file: 'score.chart.json', tags: ['czerny-op599', MACHINE_TAG] }, MACHINE_TAG)).toBe('replace');
+    expect(fateOf(undefined, MACHINE_TAG)).toBe('write');
+  });
+});

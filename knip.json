@@ -10,5 +10,5 @@
   ],
   "ignore": ["shelf/**"],
   "ignoreExportsUsedInFile": true,
-  "ignoreBinaries": ["pwsh"]
+  "ignoreBinaries": ["pwsh", "pdftoppm"]
 }

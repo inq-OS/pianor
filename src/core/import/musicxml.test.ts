@@ -318,6 +318,7 @@ describe('MusicXML to a chart (ft_Y_04.AC3)', () => {
       pageStarts: [0, 3],
       systemStarts: [0, 1, 3],
       sectionEnds: [1, 3, 4],
+      meterShown: [0],
       rehearsals: [{ bar: 2, text: 'Trio' }],
     });
   });
@@ -325,7 +326,7 @@ describe('MusicXML to a chart (ft_Y_04.AC3)', () => {
   it('a score without layout marks starts one page and one system at its first bar', () => {
     const result = musicXmlToChart(score([`${attrs()}${n('C', 4, 4)}`, n('D', 4, 4)]), 'test');
     if (!result.ok) throw new Error(result.reason);
-    expect(result.marks).toEqual({ pageStarts: [0], systemStarts: [0], sectionEnds: [], rehearsals: [] });
+    expect(result.marks).toEqual({ pageStarts: [0], systemStarts: [0], sectionEnds: [], meterShown: [0], rehearsals: [] });
   });
 
   it('a movement title stands in for a missing work title, then the id', () => {
