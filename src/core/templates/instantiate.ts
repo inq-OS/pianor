@@ -20,7 +20,7 @@ import type { StyleList } from '../properties/styles.ts';
 import { Random } from '../random.ts';
 import { ExactChain, FAILED, type ChainModel, type ChainVisit } from './chain.ts';
 import type { TemplateRepository } from './reflect.ts';
-import type { Cadence, Figure, Form, HandCell, RhythmCell } from './schema.ts';
+import type { Cadence, Figure, Form, HandCell, RhythmCell, StyleFigure, StyleName } from './schema.ts';
 
 /** A rhythm cell read from music, or entered by hand for a ladder level (rule 14). */
 type Cell = RhythmCell | HandCell;
@@ -57,6 +57,8 @@ export interface MakingRepository extends TemplateRepository {
   readonly beatFigures: readonly Figure[];
   readonly forms: readonly Form[];
   readonly cadences: readonly Cadence[];
+  /** Figures of a style, entered by hand (ft_1_58), drawn only when a request names their style. */
+  readonly styleFigures?: readonly StyleFigure[];
 }
 
 export interface PoolRequest {
@@ -67,6 +69,8 @@ export interface PoolRequest {
   readonly levels?: Readonly<Record<string, number>>;
   readonly count: number;
   readonly seed: string;
+  /** A style (ft_1_58 rule 4): its figures join the draw and every pair plays at least one of them. */
+  readonly style?: StyleName;
 }
 
 export interface PoolContext {
@@ -99,6 +103,8 @@ export interface Derivation {
   readonly cadences: readonly [string, string];
   /** How a second hand joins: `held-home` (the left hand holds the home note), `home-fifth` (it moves to the fifth under the question's last bar), or none. */
   readonly texture: TextureKind | null;
+  /** The style asked (ft_1_58). */
+  readonly style?: StyleName;
 }
 
 /** A made pair: the exchange takes `pair` and `chart` as it takes a pair of a learned piece. */
@@ -172,6 +178,8 @@ interface Allowed {
   degree(d: number): number;
   /** Whether the key's signature alters this note. */
   altered(d: number): boolean;
+  /** The readable notes as spelled ("F#4"), sharps and flats outside the key among them (ft_1_58). */
+  spelled: ReadonlySet<string>;
 }
 
 function levelOf(ladders: readonly Ladder[], id: string): Ladder {
@@ -209,6 +217,7 @@ function allowedAt(ladders: readonly Ladder[], levels: Readonly<Record<string, n
     hand, fifths, minor, notes, steps, lengths, rests, marks,
     degree: (d) => (((d - tonic) % 7) + 7) % 7 + 1,
     altered: (d) => alterIn(letterOf(d), fifths) !== 0,
+    spelled: readable,
   };
 }
 
@@ -304,6 +313,8 @@ interface PlacedBar {
   cell: Cell;
   /** Diatonic index per slot; null for a rest. */
   pitches: (number | null)[];
+  /** Half steps per slot away from the key's note of that letter (ft_1_58); none or 0 for the key's own. */
+  alters?: number[];
   figures: string[];
   /** The bar's first note is tied from the last of the bar before (rule 16). */
   tiedIn?: boolean;
@@ -385,14 +396,24 @@ export const HANDS_TURN_SHARE = 1 / 4;
 function abcOf(bars: readonly PlacedBar[], meter: { num: number; den: number }, hand: 'RH' | 'LH', id: string, key: { fifths: number; minor: boolean }, held: HeldTexture | null, turnAt = -1): string {
   const pitch = (p: number) => abcPitch(letterOf(p) as Step, octaveOf(p));
   const rest = `z${VALUE_ABC((1920 * meter.num) / meter.den)}`;
-  const write = (b: PlacedBar, shift: number) =>
-    slotsOf(b.cell)
+  const write = (b: PlacedBar, shift: number) => {
+    // a note outside the key writes its accidental, which holds for its pitch to the bar line; a note tied in keeps its own
+    const written = new Map<number, number>();
+    return placedSlots(b)
       .map((s, i, all) => {
         const p = b.pitches[i];
         const triplet = s.ticks === TRIPLET_EIGHTH && all.slice(0, i).filter((x) => x.ticks === TRIPLET_EIGHTH).length % 3 === 0 ? '(3' : '';
-        return triplet + (p === null || p === undefined ? 'z' : pitch(p + shift)) + VALUE_ABC(s.ticks) + (s.tie ? '-' : '');
+        let sign = '';
+        if (p !== null && p !== undefined) {
+          const total = alterIn(letterOf(p), key.fifths) + (b.alters?.[i] ?? 0);
+          const now = written.get(p + shift) ?? alterIn(letterOf(p), key.fifths);
+          if (total !== now && !s.tiedFrom) sign = total > 0 ? '^' : total < 0 ? '_' : '=';
+          written.set(p + shift, total);
+        }
+        return triplet + sign + (p === null || p === undefined ? 'z' : pitch(p + shift)) + VALUE_ABC(s.ticks) + (s.tie ? '-' : '');
       })
       .join(' ');
+  };
   const head = `X:1\nT:${id}\nM:${meter.num}/${meter.den}\nL:1/16\nQ:1/4=${MADE_BPM}\nK:${keyName(key)}\n`;
   if (turnAt >= 0) {
     const right = bars.map((b, i) => (i < turnAt ? write(b, 0) : rest)).join(' | ');
@@ -489,7 +510,7 @@ function heldNote(ladders: readonly Ladder[], levels: Readonly<Record<string, nu
 }
 
 /** The notes of a made pair, for doubles: two pairs with the same are the same pair. */
-const signatureOf = (bars: readonly PlacedBar[]) => bars.map((b) => `${b.cell.id}:${b.pitches.join(',')}`).join('|');
+const signatureOf = (bars: readonly PlacedBar[]) => bars.map((b) => `${b.cell.id}:${b.pitches.join(',')}${b.alters?.some((a) => a !== 0) ? `:${b.alters.join(',')}` : ''}`).join('|');
 
 interface Draw {
   bars: PlacedBar[];
@@ -539,6 +560,11 @@ const SHOW_WEIGHT = 12;
 export const FREE_QUESTION_CADENCE = 'cad-q-free';
 
 const lastNoteOf = (bar: PlacedBar): number | null => [...bar.pitches].reverse().find((p) => p !== null) ?? null;
+/** The alteration of a bar's last note (ft_1_58), null where it has none. */
+const lastAlterOf = (bar: PlacedBar): number | null => {
+  for (let at = bar.pitches.length - 1; at >= 0; at--) if (bar.pitches[at] !== null) return bar.alters?.[at] ?? 0;
+  return null;
+};
 /** The cadences of the two phrases, readable at these levels; the question's free where no mined one is (rule 9). */
 function chooseCadences(random: Random, repo: MakingRepository, allowed: Allowed): { question: Cadence | null; answer: Cadence; questionId: string } | string {
   const letters = new Set(allowed.notes.map((d) => allowed.degree(d)));
@@ -566,6 +592,9 @@ const ALTERED = 1;
 const SHOWN = 2;
 const FEW = 4;
 const TIED = 8;
+/** A figure of the asked style has sounded (ft_1_58). */
+const STYLED = 16;
+const FLAG_SPAN = 32;
 interface TuneState {
   last: number | null;
   pend: number;
@@ -573,7 +602,7 @@ interface TuneState {
   flags: number;
   shape: number;
 }
-const encode = (s: TuneState) => ((((s.shape + 1) * 16 + s.flags) * 4 + s.run) * 3 + (s.pend + 1)) * (NO_NOTE + 1) + (s.last ?? NO_NOTE);
+const encode = (s: TuneState) => ((((s.shape + 1) * FLAG_SPAN + s.flags) * 4 + s.run) * 3 + (s.pend + 1)) * (NO_NOTE + 1) + (s.last ?? NO_NOTE);
 function decode(x: number): TuneState {
   const last = x % (NO_NOTE + 1);
   x = Math.floor(x / (NO_NOTE + 1));
@@ -581,14 +610,18 @@ function decode(x: number): TuneState {
   x = Math.floor(x / 3);
   const run = x % 4;
   x = Math.floor(x / 4);
-  return { last: last === NO_NOTE ? null : last, pend, run, flags: x % 16, shape: Math.floor(x / 16) - 1 };
+  return { last: last === NO_NOTE ? null : last, pend, run, flags: x % FLAG_SPAN, shape: Math.floor(x / FLAG_SPAN) - 1 };
 }
 const TUNE_START = encode({ last: null, pend: 0, run: 0, flags: 0, shape: -1 });
 
 /** Notes placed by one figure (or a single note), with what the tune checks need of them, read once. */
 interface Placement {
   readonly notes: readonly number[];
-  readonly figure: Figure | null;
+  /** Half steps per note away from the key's note of its letter (ft_1_58); all 0 for a figure of the key. */
+  readonly alters: readonly number[];
+  readonly figure: { readonly id: string } | null;
+  /** A figure of the asked style. */
+  readonly styled: boolean;
   readonly pieces: number;
   /** No leap inside lacks its step back and no note sounds four times in a row inside. */
   readonly ok: boolean;
@@ -602,7 +635,7 @@ interface Placement {
   readonly shows: boolean;
 }
 
-function placementOf(notes: readonly number[], figure: Figure | null, allowed: Allowed, fresh: NewThing): Placement {
+function placementOf(notes: readonly number[], figure: Figure | null, allowed: Allowed, fresh: NewThing, style: { alters: readonly number[]; figure: StyleFigure } | null = null): Placement {
   let ok = true;
   for (let i = 1; i < notes.length; i++) {
     const move = notes[i]! - notes[i - 1]!;
@@ -615,23 +648,68 @@ function placementOf(notes: readonly number[], figure: Figure | null, allowed: A
   let tail = 1;
   while (tail < notes.length && notes[notes.length - 1 - tail] === notes.at(-1)) tail++;
   const lastMove = notes.length >= 2 ? notes.at(-1)! - notes.at(-2)! : 0;
+  const alters = style?.alters ?? notes.map(() => 0);
   return {
-    notes, figure, pieces: figure ? figure.from.pieces : 1, ok, lead, tail,
+    notes, alters, figure: style?.figure ?? figure, styled: style !== null, pieces: style ? STYLE_FIGURE_PIECES : figure ? figure.from.pieces : 1, ok, lead, tail,
     pendTail: Math.abs(lastMove) >= 3 ? -Math.sign(lastMove) : 0,
-    altered: allowed.fifths !== 0 && notes.some((n) => allowed.altered(n)),
-    shows: notes.some((n, i) => fresh.notes.has(spellIn(n, allowed.fifths)) || (i > 0 && fresh.steps.has(Math.abs(n - notes[i - 1]!)))),
+    altered: allowed.fifths !== 0 && notes.some((n, i) => alters[i] === 0 && allowed.altered(n)),
+    shows: notes.some((n, i) => fresh.notes.has(spellAltered(n, allowed.fifths, alters[i]!)) || (i > 0 && fresh.steps.has(Math.abs(n - notes[i - 1]!)))),
   };
 }
 
-/** Every placement of each figure on readable notes, by its number of notes; single notes under 1. */
-function placementsOf(figures: readonly Figure[], allowed: Allowed, fresh: NewThing): Map<number, Placement[]> {
+/** Every placement of each figure on readable notes, by its number of notes; single notes under 1. Figures of a style join them. */
+function placementsOf(figures: readonly Figure[], allowed: Allowed, fresh: NewThing, styleFigures: readonly StyleFigure[] = []): Map<number, Placement[]> {
   const readable = new Set(allowed.notes);
   const out = new Map<number, Placement[]>([[1, allowed.notes.map((n) => placementOf([n], null, allowed, fresh))]]);
+  const add = (o: Placement) => out.set(o.notes.length, [...(out.get(o.notes.length) ?? []), o]);
   for (const figure of figures) {
     if (!movesAllowed(figure.steps, allowed)) continue;
     for (const s of allowed.notes) {
       const notes = figure.steps.map((x) => s + x);
-      if (notes.every((n) => readable.has(n))) out.set(notes.length, [...(out.get(notes.length) ?? []), placementOf(notes, figure, allowed, fresh)]);
+      if (notes.every((n) => readable.has(n))) add(placementOf(notes, figure, allowed, fresh));
+    }
+  }
+  for (const o of stylePlacements(styleFigures, allowed, fresh)) add(o);
+  return out;
+}
+
+/** AX-3 provisional (ft_1_58 rule 4): a style figure is drawn as a figure met in this many pieces (the most met mined figures are met in about 20). */
+export const STYLE_FIGURE_PIECES = 20;
+/** AX-3 provisional (ft_1_58 rule 4): manouche is drawn in a minor key as often as in C (the romantic minor first). */
+const MANOUCHE_MINOR_WEIGHT = 3;
+const LETTER_SEMITONES = [0, 2, 4, 5, 7, 9, 11];
+/** The semitone of a diatonic index in a key, 0 the lowest C. */
+const semitoneIn = (d: number, fifths: number) => octaveOf(d) * 12 + LETTER_SEMITONES[((d % 7) + 7) % 7]! + alterIn(letterOf(d), fifths);
+/** A diatonic index spelled in a key and moved `alter` half steps off it: "C#4", "Bb3", "B4" (a natural). */
+const spellAltered = (d: number, fifths: number, alter: number) => {
+  const total = alterIn(letterOf(d), fifths) + alter;
+  return `${letterOf(d)}${total > 0 ? '#' : total < 0 ? 'b' : ''}${octaveOf(d)}`;
+};
+
+/**
+ * Every placement of each style figure (ft_1_58 rules 1 and 2): its anchor on a readable note of one of its degrees, in a
+ * key of its mode; each note's letter from the figure's steps, moved by a half step where its semitones from the anchor
+ * ask, and kept only where that spelling is a single sharp, flat or natural the student reads.
+ */
+function stylePlacements(figures: readonly StyleFigure[], allowed: Allowed, fresh: NewThing): Placement[] {
+  const out: Placement[] = [];
+  const readable = new Set(allowed.notes);
+  for (const figure of figures) {
+    if (figure.mode !== 'any' && (figure.mode === 'minor') !== allowed.minor) continue;
+    if (!movesAllowed(figure.steps, allowed)) continue;
+    for (const a of allowed.notes) {
+      if (!figure.degrees.includes(allowed.degree(a))) continue;
+      const first = a - figure.steps[figure.anchor]!;
+      const notes = figure.steps.map((x) => first + x);
+      const alters = notes.map((n, i) => {
+        const want = figure.semitones[i];
+        return want === null || want === undefined ? 0 : semitoneIn(a, allowed.fifths) + want - semitoneIn(n, allowed.fifths);
+      });
+      const spelled = notes.every((n, i) => {
+        const total = alterIn(letterOf(n), allowed.fifths) + alters[i]!;
+        return Math.abs(alters[i]!) <= 1 && Math.abs(total) <= 1 && (alters[i] === 0 ? readable.has(n) : allowed.spelled.has(spellAltered(n, allowed.fifths, alters[i]!)));
+      });
+      if (spelled) out.push(placementOf(notes, null, allowed, fresh, { alters, figure }));
     }
   }
   return out;
@@ -654,6 +732,7 @@ interface TuneChoice {
   readonly bar: number;
   readonly shape: number;
   readonly notes: readonly number[];
+  readonly alters: readonly number[];
   readonly figure: string | null;
   readonly fixed?: PlacedBar;
 }
@@ -665,11 +744,12 @@ interface TuneChoice {
  * no two bars in a row on one note or none, a tie into a note, a note the signature alters, the level's new note or step.
  * `fixed` holds the question's first bar, which a repeated opening plays again.
  */
-function tuneModel(repo: MakingRepository, allowed: Allowed, fresh: NewThing, cells: readonly Cell[], form: Form, cadences: { question: Cadence | null; answer: Cadence }, showAt: number, fixed: PlacedBar | null): ChainModel<TuneChoice> {
+function tuneModel(repo: MakingRepository, allowed: Allowed, fresh: NewThing, cells: readonly Cell[], form: Form, cadences: { question: Cadence | null; answer: Cadence }, showAt: number, fixed: PlacedBar | null, style?: StyleName): ChainModel<TuneChoice> {
   const pulse = pulseOf(cells[0]!.meter);
   const shapes: BarShape[] = [];
-  const wholeBy = placementsOf(repo.figures, allowed, fresh);
-  const beatBy = placementsOf(repo.beatFigures, allowed, fresh);
+  const styleFigures = style ? (repo.styleFigures ?? []).filter((f) => f.for.style === style) : [];
+  const wholeBy = placementsOf(repo.figures, allowed, fresh, styleFigures);
+  const beatBy = placementsOf(repo.beatFigures, allowed, fresh, styleFigures);
   for (const cell of cells) {
     for (const tiedIn of [false, true]) {
       const slots = placedSlots({ cell, tiedIn });
@@ -716,6 +796,7 @@ function tuneModel(repo: MakingRepository, allowed: Allowed, fresh: NewThing, ce
       pend = o.pendTail;
     }
     if (o.altered) flags |= ALTERED;
+    if (o.styled) flags |= STYLED;
     if (needShown && o.shows) flags |= SHOWN;
     return { last: o.notes.at(-1)!, pend, run, flags, shape };
   };
@@ -726,7 +807,7 @@ function tuneModel(repo: MakingRepository, allowed: Allowed, fresh: NewThing, ce
       if (!cadences.question && degreeOf[s.last] === 1) return FAILED;
       if (allowed.minor && degreeOf[s.last] === 3) return FAILED;
     }
-    return encode({ ...s, flags: (s.flags & (ALTERED | SHOWN)) | (shape.sounding <= 1 ? FEW : 0) | (endsTied(shape.cell) ? TIED : 0), shape: -1 });
+    return encode({ ...s, flags: (s.flags & (ALTERED | SHOWN | STYLED)) | (shape.sounding <= 1 ? FEW : 0) | (endsTied(shape.cell) ? TIED : 0), shape: -1 });
   };
   // the cells a bar may take, with the first pass's chances
   const cellChances = Array.from({ length: 2 * half }, (_, bar) => {
@@ -753,7 +834,7 @@ function tuneModel(repo: MakingRepository, allowed: Allowed, fresh: NewThing, ce
     const { list: kept, weights, total } = validOf(id, list, s.last, target);
     for (let i = 0; i < kept.length; i++) then(kept[i]!, (scale * weights[i]!) / total);
   };
-  const choiceOf = (bar: number, shape: number, o: Placement) => () => ({ bar, shape, notes: o.notes, figure: o.figure?.id ?? null });
+  const choiceOf = (bar: number, shape: number, o: Placement) => () => ({ bar, shape, notes: o.notes, alters: o.alters, figure: o.figure?.id ?? null });
   /** A bar placed beat by beat: its next beat. */
   const nextBeat = (s: TuneState, bar: number, sub: number, target: readonly [number, number] | null, visit: ChainVisit<TuneChoice>) => {
     const index = s.shape;
@@ -770,19 +851,22 @@ function tuneModel(repo: MakingRepository, allowed: Allowed, fresh: NewThing, ce
     const index = shapes.findIndex((h) => h.cell === placed.cell && !h.tiedIn);
     const shape = shapes[index]!;
     const slots = placedSlots(placed);
-    const notes = placed.pitches.filter((p, i): p is number => p !== null && !slots[i]!.tiedFrom);
+    const own = placed.pitches.map((_, i) => i).filter((i) => placed.pitches[i] !== null && !slots[i]!.tiedFrom);
+    const notes = own.map((i) => placed.pitches[i]!);
+    const alters = own.map((i) => placed.alters?.[i] ?? 0);
+    const styled = placed.figures.some((f) => f.startsWith('sty-'));
     let next: number = FAILED;
     if ((s.flags & TIED) === 0 && !((s.flags & FEW) !== 0 && shape.sounding <= 1)) {
       if (notes.length === 0) next = barEnd(s, bar, shape);
-      else if (stepOk(notes[0]!, s.last)) next = barEnd(advance(s, placementOf(notes, null, allowed, fresh), -1), bar, shape);
+      else if (stepOk(notes[0]!, s.last)) next = barEnd(advance(s, { ...placementOf(notes, null, allowed, fresh), alters, styled }, -1), bar, shape);
     }
-    visit(1, next, width, () => ({ bar, shape: index, notes, figure: null, fixed: placed }));
+    visit(1, next, width, () => ({ bar, shape: index, notes, alters, figure: null, fixed: placed }));
   };
   return {
     length: 2 * half * width,
     accept: (x) => {
       const { flags } = decode(x);
-      return (allowed.fifths === 0 || (flags & ALTERED) !== 0) && (!needShown || (flags & SHOWN) !== 0);
+      return (allowed.fifths === 0 || (flags & ALTERED) !== 0) && (!needShown || (flags & SHOWN) !== 0) && (styleFigures.length === 0 || (flags & STYLED) !== 0);
     },
     each(at, x, visit) {
       const s = decode(x);
@@ -798,7 +882,7 @@ function tuneModel(repo: MakingRepository, allowed: Allowed, fresh: NewThing, ce
         if (shape.tiedIn && (shape.slots[0]!.rest || s.last === null)) continue;
         if ((s.flags & FEW) !== 0 && shape.sounding <= 1) continue;
         if (shape.k === 0) {
-          if (!closing) visit(pc, barEnd(s, bar, shape), width, () => ({ bar, shape: index, notes: [], figure: null }));
+          if (!closing) visit(pc, barEnd(s, bar, shape), width, () => ({ bar, shape: index, notes: [], alters: [], figure: null }));
           continue;
         }
         const whole = shape.k >= 2 ? (wholeBy.get(shape.k) ?? []) : [];
@@ -818,10 +902,12 @@ function tuneModel(repo: MakingRepository, allowed: Allowed, fresh: NewThing, ce
 function barsOf(choices: readonly TuneChoice[], cells: readonly Cell[]): PlacedBar[] {
   const bars: PlacedBar[] = [];
   let prev: number | null = null;
+  let prevAlter = 0;
   for (let i = 0; i < choices.length; ) {
     const first = choices[i]!;
     if (first.fixed) {
       bars.push(first.fixed);
+      prevAlter = lastAlterOf(first.fixed) ?? prevAlter;
       prev = lastNoteOf(first.fixed) ?? prev;
       i++;
       continue;
@@ -832,14 +918,22 @@ function barsOf(choices: readonly TuneChoice[], cells: readonly Cell[]): PlacedB
     const cell = cells[Math.floor(first.shape / 2)]!;
     const slots = placedSlots({ cell, tiedIn });
     const notes = mine.flatMap((c) => c.notes);
+    const noteAlters = mine.flatMap((c) => c.alters);
     const pitches: (number | null)[] = slots.map(() => null);
+    const alters: number[] = slots.map(() => 0);
     let j = 0;
     slots.forEach((s, at) => {
-      if (!s.rest && !s.tiedFrom) pitches[at] = notes[j++]!;
-      else if (s.tiedFrom) pitches[at] = at === 0 ? prev : pitches[at - 1]!;
+      if (!s.rest && !s.tiedFrom) {
+        alters[at] = noteAlters[j] ?? 0;
+        pitches[at] = notes[j++]!;
+      } else if (s.tiedFrom) {
+        pitches[at] = at === 0 ? prev : pitches[at - 1]!;
+        alters[at] = at === 0 ? prevAlter : alters[at - 1]!;
+      }
     });
-    const bar: PlacedBar = { cell, pitches, figures: mine.flatMap((c) => (c.figure ? [c.figure] : [])), ...(tiedIn ? { tiedIn } : {}) };
+    const bar: PlacedBar = { cell, pitches, figures: mine.flatMap((c) => (c.figure ? [c.figure] : [])), ...(alters.some((a) => a !== 0) ? { alters } : {}), ...(tiedIn ? { tiedIn } : {}) };
     bars.push(bar);
+    prevAlter = lastAlterOf(bar) ?? prevAlter;
     prev = lastNoteOf(bar) ?? prev;
   }
   return bars;
@@ -853,7 +947,7 @@ export type ChainCache = Map<string, ExactChain<TuneChoice>>;
  * as `draw` takes them, then the cells and pitches of every bar drawn at once from the chain, so the checks it holds never
  * refuse. A repeated opening draws the question's first bar first, then the rest with that bar fixed in both places.
  */
-function drawExact(random: Random, repo: MakingRepository, allowed: Allowed, fresh: NewThing, cache: ChainCache): Draw | string {
+function drawExact(random: Random, repo: MakingRepository, allowed: Allowed, fresh: NewThing, cache: ChainCache, style?: StyleName): Draw | string {
   const meters = [...new Set([...repo.cells, ...(repo.handCells ?? [])].map((c) => `${c.meter.num}-${c.meter.den}`))];
   const usable = meters.map((m) => [m, cellsFor(repo, allowed, m)] as const).filter(([, cs]) => cs.length > 0);
   if (usable.length === 0) return 'no rhythm cell fits these note values';
@@ -868,9 +962,9 @@ function drawExact(random: Random, repo: MakingRepository, allowed: Allowed, fre
   const { question, answer, questionId } = chosen;
   const showAt = showing ? random.int(0, form.bars - (fresh.marks.has('tie') ? 2 : 1)) : -1;
   const chainOf = (fixed: PlacedBar | null) => {
-    const key = [allowed.fifths, allowed.minor, meterId, form.id, questionId, answer.id, showAt, fixed ? signatureOf([fixed]) : ''].join('/');
+    const key = [allowed.fifths, allowed.minor, meterId, form.id, questionId, answer.id, showAt, fixed ? signatureOf([fixed]) : '', style ?? ''].join('/');
     let chain = cache.get(key);
-    if (!chain) cache.set(key, (chain = new ExactChain(tuneModel(repo, allowed, fresh, cells, form, { question, answer }, showAt, fixed))));
+    if (!chain) cache.set(key, (chain = new ExactChain(tuneModel(repo, allowed, fresh, cells, form, { question, answer }, showAt, fixed, style))));
     return chain;
   };
   let choices = chainOf(null).sample(random, TUNE_START);
@@ -953,6 +1047,16 @@ function checkRequest(request: PoolRequest, ladders: readonly Ladder[]): void {
   if (!target.levels.some((l) => l.level === request.level)) throw new PoolRequestError(`${request.ladder} has no level ${request.level}`);
 }
 
+/** A style is drawn only in the keys where one of its figures can be placed (ft_1_58 rule 4). */
+function styleKeys(request: PoolRequest, context: PoolContext, keys: Allowed[], fresh: NewThing): Allowed[] {
+  if (!request.style) return keys;
+  const figures = (context.repo.styleFigures ?? []).filter((f) => f.for.style === request.style);
+  return keys.filter((k) => stylePlacements(figures, k, fresh).length > 0);
+}
+
+/** How likely a key is drawn: C three times as likely as another, a minor key as a major one other than C, manouche's minor as C. */
+const keyWeight = (k: Allowed, style?: StyleName) => (k.minor ? (style === 'manouche' ? MANOUCHE_MINOR_WEIGHT : KEY_WEIGHT_MINOR) : k.fifths === 0 ? KEY_WEIGHT_C : 1);
+
 /**
  * `count` made pairs at the requested level (program-difficulty 4.2's `poolFor`), each checked; fewer when the
  * repository cannot make enough, with the reasons. The same request and context always give the same pairs.
@@ -964,7 +1068,7 @@ export function poolFor(request: PoolRequest, context: PoolContext): PoolResult 
   const ladders = context.ladders.filter((l) => (MADE_LADDERS as readonly string[]).includes(l.kind));
   const scorer = context.scorer ?? ESTIMATOR_SCORER;
   const fresh = newThingOf(context.ladders, request);
-  const keys = keysAt(context.ladders, levels, hand, fresh);
+  const keys = styleKeys(request, context, keysAt(context.ladders, levels, hand, fresh), fresh);
   const bothAllowed = hand === 'RH' && readingAllowed(levelOf(context.ladders, 'reading'), levels.reading ?? 0).bothStaves;
   const tableLevel = Math.max(...context.levels.map((l) => l.level));
   const refused = new Map<string, number>();
@@ -976,11 +1080,11 @@ export function poolFor(request: PoolRequest, context: PoolContext): PoolResult 
   for (let attempt = 0; attempt < maxAttempts && pairs.length < request.count; attempt++) {
     const random = Random.derive(request.seed, 'made-pair', request.ladder, request.level, attempt);
     if (keys.length === 0) {
-      refuse('no key spells the new note');
+      refuse(request.style ? 'no key places a figure of the style' : 'no key spells the new note');
       break;
     }
-    const allowed = random.weighted(keys.map((k) => [k, k.minor ? KEY_WEIGHT_MINOR : k.fifths === 0 ? KEY_WEIGHT_C : 1] as const));
-    const drawn = drawExact(random, context.repo, allowed, fresh, cache);
+    const allowed = random.weighted(keys.map((k) => [k, keyWeight(k, request.style)] as const));
+    const drawn = drawExact(random, context.repo, allowed, fresh, cache, request.style);
     if (typeof drawn === 'string') {
       refuse(drawn);
       continue;
@@ -1006,7 +1110,7 @@ export function poolFor(request: PoolRequest, context: PoolContext): PoolResult 
     const meta = JSON.stringify({
       id, title: id, level: tableLevel, status: 'draft', hands: held || turnAt >= 0 ? ['RH', 'LH'] : [hand],
       phrases: [{ name: 'question', bars: [1, drawn.form.bars] }, { name: 'answer', bars: [drawn.form.bars + 1, 2 * drawn.form.bars] }],
-      styles: ['exercise'], tags: [],
+      styles: ['exercise'], tags: request.style ? [request.style] : [],
       source: `made by the Pianor phrase generator (seed ${slug(request.seed)}); original`, license: 'CC0-1.0',
       generator: { kind: 'phrase-pair', seed: slug(request.seed) },
     });
@@ -1044,6 +1148,7 @@ export function poolFor(request: PoolRequest, context: PoolContext): PoolResult 
         bars: drawn.bars.map((b) => ({ cell: b.cell.id, figures: b.figures })),
         cadences: drawn.cadences,
         texture: turnAt >= 0 ? 'hands-by-turns' : held ? held.kind : null,
+        ...(request.style ? { style: request.style } : {}),
       },
     });
   }

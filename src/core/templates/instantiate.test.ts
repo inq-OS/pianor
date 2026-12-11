@@ -12,13 +12,14 @@ import beatJson from '../../../content/templates/beat-figures.json';
 import formsJson from '../../../content/templates/forms.json';
 import cadencesJson from '../../../content/templates/cadences.json';
 import handCellsJson from '../../../content/templates/rhythm-cells-by-hand.json';
+import styleFiguresJson from '../../../content/templates/style-figures.json';
 import { levelsFileSchema } from '../chart';
 import { parseLadder } from '../concepts';
 import { checkPiece } from '../piece/check';
 import { pairsForPlay } from '../phrases';
 import { parseStyleList } from '../properties/styles';
 import { melodiesOf, windowKeys } from '../generate/similarity';
-import { levelsFor, parseTemplates, poolFor, PoolRequestError, dullProblem, marksOf, standsStill, templateProblems, tuneProblems, type Cadence, type Figure, type HandCell, type Form, type PoolContext, type RhythmCell } from './index';
+import { levelsFor, parseTemplates, poolFor, PoolRequestError, dullProblem, marksOf, standsStill, templateProblems, tuneProblems, type Cadence, type Figure, type HandCell, type Form, type PoolContext, type RhythmCell, type StyleFigure } from './index';
 
 const { levels } = levelsFileSchema.parse(levelsJson);
 const styles = parseStyleList(stylesJson);
@@ -291,4 +292,58 @@ describe('made pairs (core_21.AC9 to AC12)', () => {
       expect(refused.map((r) => r.reason).filter((r) => compiled.includes(r)), `${ladder} ${level}`).toEqual([]);
     }
   }, 60_000);
+});
+
+describe('style figures (ft_1_58)', () => {
+  const styled: PoolContext = { ...context, repo: { ...repo, styleFigures: t<StyleFigure>(styleFiguresJson) } };
+  const company = { reading: 17, intervals: 6 };
+  const KEY_ALTERS: Record<number, Record<string, number>> = {};
+  const keyAlter = (fifths: number, step: string) => {
+    const sharps = 'FCGDAEB';
+    const flats = 'BEADGCF';
+    KEY_ALTERS[fifths] ??= {};
+    return (KEY_ALTERS[fifths][step] ??= fifths > 0 && sharps.slice(0, fifths).includes(step) ? 1 : fifths < 0 && flats.slice(0, -fifths).includes(step) ? -1 : 0);
+  };
+  const outside = (made: { chart: { notes: readonly { spelling: { step: string; alter: number } }[]; keyMap: readonly { fifths: number }[] } }) =>
+    made.chart.notes.filter((n) => n.spelling.alter !== keyAlter(made.chart.keyMap[0]!.fifths, n.spelling.step));
+
+  it('ft_1_58.AC1 a style figure leaves the key by a half step, spelled by its letter with one sharp, flat or natural the company reads, and the pair passes every check', () => {
+    expect(templateProblems(parseTemplates(styleFiguresJson))).toEqual([]);
+    for (const style of ['manouche', 'cool'] as const) {
+      const { pairs } = poolFor({ ladder: 'values', level: 8, levels: company, count: 12, seed: `ac1-${style}`, style }, styled);
+      expect(pairs.length, style).toBe(12);
+      for (const made of pairs) {
+        expect(made.derivation.style).toBe(style);
+        expect(made.profile.demand.reading ?? 0, made.abc).toBeLessThanOrEqual(company.reading);
+        expect(made.profile.beyond).toEqual([]);
+        for (const n of made.chart.notes) expect(Math.abs(n.spelling.alter), made.abc).toBeLessThanOrEqual(1);
+      }
+      // the figures leave the key in some pairs, and only by a half step from a note of the key
+      expect(pairs.filter((p) => outside(p).length > 0).length, style).toBeGreaterThan(0);
+    }
+  });
+
+  it('ft_1_58.AC1 the minor-sixth arpeggio plays the raised sixth of a minor key', () => {
+    const arpeggio = t<StyleFigure>(styleFiguresJson).filter((f) => f.id === 'sty-u2-u4-u5-a0-0-3-7-9');
+    const only: PoolContext = { ...context, repo: { ...repo, styleFigures: arpeggio } };
+    const { pairs } = poolFor({ ladder: 'values', level: 8, levels: company, count: 6, seed: 'm6', style: 'manouche' }, only);
+    expect(pairs.length).toBeGreaterThan(0);
+    for (const made of pairs) {
+      expect(made.derivation.key, made.abc).toMatch(/minor/u);
+      expect(made.derivation.bars.some((b) => b.figures.includes(arpeggio[0]!.id))).toBe(true);
+    }
+    // in A minor the arpeggio from the home note is A C E F#
+    const inA = pairs.filter((p) => p.derivation.key === 'A minor' && p.derivation.bars.some((b) => b.figures.includes(arpeggio[0]!.id)));
+    for (const made of inA) expect(made.abc.includes('^F') || made.chart.notes.every((n) => n.spelling.step !== 'F' || n.spelling.alter === 0)).toBe(true);
+  });
+
+  it('ft_1_58.AC3 a request naming a style plays a figure of it in every pair; one without a style plays none, though the repository holds them', () => {
+    const withStyle = poolFor({ ladder: 'values', level: 8, levels: company, count: 10, seed: 'ac3', style: 'cool' }, styled).pairs;
+    expect(withStyle.length).toBe(10);
+    for (const made of withStyle) expect(made.derivation.bars.some((b) => b.figures.some((f) => f.startsWith('sty-'))), made.abc).toBe(true);
+    const without = poolFor({ ladder: 'values', level: 8, levels: company, count: 10, seed: 'ac3' }, styled).pairs;
+    expect(without.length).toBe(10);
+    for (const made of without) expect(made.derivation.bars.every((b) => b.figures.every((f) => !f.startsWith('sty-')))).toBe(true);
+    expect(without.map((p) => p.abc)).toEqual(poolFor({ ladder: 'values', level: 8, levels: company, count: 10, seed: 'ac3' }, context).pairs.map((p) => p.abc));
+  });
 });

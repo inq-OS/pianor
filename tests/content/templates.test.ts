@@ -32,7 +32,7 @@ const namesAt = (piece: string, bar: number): string[] => {
 
 describe('the template repository in content/templates', () => {
   it('core_21.AC1 holds the rhythm cells, the figures of a bar and of a beat, the forms and the cadences, each file named for its kind', () => {
-    expect(files.map((f) => f.name).sort()).toEqual(['beat-figures.json', 'cadences.json', 'figures.json', 'forms.json', 'rhythm-cells-by-hand.json', 'rhythm-cells.json']);
+    expect(files.map((f) => f.name).sort()).toEqual(['beat-figures.json', 'cadences.json', 'figures.json', 'forms.json', 'rhythm-cells-by-hand.json', 'rhythm-cells.json', 'style-figures.json']);
     for (const { name, file } of files) expect(name).toBe(`${file.kind}.json`);
   });
 
@@ -56,7 +56,7 @@ describe('the template repository in content/templates', () => {
       levels: { level: number; rule: { notes?: NoteLength[]; rests?: NoteLength[]; marks?: string[] } }[];
     };
     for (const t of hand.templates) {
-      if (!('for' in t)) throw new Error(`${t.id} names no ladder level`);
+      if (!('for' in t) || !('lengths' in t)) throw new Error(`${t.id} names no ladder level`);
       expect(t.for.ladder).toBe('values');
       expect(mined.has(t.id), t.id).toBe(false);
       // it fills its bar
