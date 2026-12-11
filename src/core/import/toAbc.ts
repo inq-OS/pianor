@@ -28,10 +28,15 @@ export interface ChartAbcOptions {
   title?: string;
   /** Which track each hand plays, when the score has more than one part for a hand. */
   tracks?: Partial<Record<EditorHand, string>>;
+  /**
+   * Keep the rest of the piece when a bar cannot be written (a machine reading's misread bar): that bar of that hand is
+   * left as rests and named in `gaps`, for the person to fill. Without it such a bar refuses the piece.
+   */
+  gaps?: boolean;
 }
 
 export type ChartAbcResult =
-  | { ok: true; abc: string; hands: EditorHand[]; warnings: string[] }
+  | { ok: true; abc: string; hands: EditorHand[]; warnings: string[]; gaps: ImportProblem[] }
   | { ok: false; reason: string; problems: ImportProblem[] };
 
 /** The note and rest lengths the staff draws (core_09.AC37, AC40), as ABC lengths with `L:1/8`. */
@@ -100,6 +105,10 @@ interface Frame {
   repeats: { startBar: number; endBar: number }[];
   /** The key each bar changes to, as the `K:` line that starts it. */
   keyChanges: Map<number, string>;
+  /** With `gaps`: the bars left as rests, each hand's with why, filled as they are found; else undefined. */
+  gaps?: ImportProblem[];
+  /** Bars longer than the meter, left as rests in every hand (only with `gaps`). */
+  overfull: Set<number>;
 }
 
 type Place = (hand: EditorHand, bar: number, tick: number, what: string) => ImportProblem;
@@ -137,14 +146,22 @@ function latestEnd(notes: readonly ChartNote[], bar: Chart['bars'][number]): num
  * what the pick-up lacks: a last bar with nothing played past that point is cut to it, a short one filled with rests, and
  * when it is full of notes the pick-up becomes a whole bar with rests in front.
  */
-function frameBars(chart: Chart, full: number, played: readonly ChartNote[], warnings: string[]): { bars: BarFrame[]; printedOffset: number } | string {
+function frameBars(chart: Chart, full: number, played: readonly ChartNote[], warnings: string[], gaps: boolean): { bars: BarFrame[]; printedOffset: number; overfull: Set<number> } | string {
   const bars = chart.bars.map((b) => ({ start: b.startTick, end: b.endTick, lead: 0, length: b.endTick - b.startTick }));
   const n = bars.length;
   const pickup = n > 1 && bars[0]!.length < full ? bars[0]!.length : 0;
   const printedOffset = pickup > 0 ? 0 : 1;
+  const overfull = new Set<number>();
   for (const [i, bar] of bars.entries()) {
     const printed = i + printedOffset;
-    if (bar.length > full) return `bar ${printed} is longer than a ${chart.meterMap[0]!.num}/${chart.meterMap[0]!.den} bar`;
+    if (bar.length > full) {
+      if (!gaps) return `bar ${printed} is longer than a ${chart.meterMap[0]!.num}/${chart.meterMap[0]!.den} bar`;
+      // a misread bar: its notes are left out and it is written as a whole bar of rests (`gaps`)
+      overfull.add(i);
+      bar.length = full;
+      bar.end = bar.start + full;
+      continue;
+    }
     if (bar.length < full && i > 0 && i < n - 1) {
       // AX-3 provisional: padded with rests, TODO(R2) in ft_Y_04
       const pickupLike = bar.length * 2 <= full;
@@ -164,7 +181,7 @@ function frameBars(chart: Chart, full: number, played: readonly ChartNote[], war
       warnings.push('the pick-up is written as a whole bar with rests in front, because the last bar is whole');
     }
   }
-  return { bars, printedOffset };
+  return { bars, printedOffset, overfull };
 }
 
 function frameOf(chart: Chart, options: ChartAbcOptions, warnings: string[]): Frame | string {
@@ -177,7 +194,7 @@ function frameOf(chart: Chart, options: ChartAbcOptions, warnings: string[]): Fr
   if (typeof tracks === 'string') return tracks;
   const ids = new Set([...tracks.values()].map((t) => t.id));
   const full = (meter.num * 4 * PPQ) / meter.den;
-  const bars = frameBars(chart, full, chart.notes.filter((n) => ids.has(n.track)), warnings);
+  const bars = frameBars(chart, full, chart.notes.filter((n) => ids.has(n.track)), warnings, options.gaps ?? false);
   if (typeof bars === 'string') return bars;
   const keyChanges = new Map<number, string>();
   for (const k of chart.keyMap.slice(1)) {
@@ -185,7 +202,7 @@ function frameOf(chart: Chart, options: ChartAbcOptions, warnings: string[]): Fr
     if (chart.bars[bar]?.startTick !== k.tick) return `the key changes inside bar ${bar + bars.printedOffset}: the game changes key at a bar line`;
     if (bar > 0) keyChanges.set(bar, abcKey(k.fifths, k.mode));
   }
-  return { meter, full, ...bars, tracks, repeats: chart.repeats ?? [], keyChanges };
+  return { meter, full, ...bars, tracks, repeats: chart.repeats ?? [], keyChanges, ...(options.gaps ? { gaps: [] } : {}) };
 }
 
 /** The written position of a tick in its bar (rests put in front of a pick-up count). */
@@ -443,7 +460,8 @@ function packed2(notes: readonly ChartNote[], lineOfNote: (n: ChartNote) => 0 | 
  */
 function handLines(chart: Chart, frame: Frame, hand: EditorHand, place: Place, problems: ImportProblem[], warnings: string[]): HandLines {
   const track = frame.tracks.get(hand)!.id;
-  const notes = tiesInOneVoice(tiedLengths(pianoKeys(chart.notes.filter((n) => n.track === track), hand, place, warnings)), hand, place, warnings);
+  const inFrame = chart.notes.filter((n) => n.track === track && !frame.overfull.has(n.bar));
+  const notes = tiesInOneVoice(tiedLengths(pianoKeys(inFrame, hand, place, warnings)), hand, place, warnings);
   const upper = upperVoice(notes);
   const byBar = new Map<number, ChartNote[]>();
   for (const n of notes) byBar.set(n.bar, [...(byBar.get(n.bar) ?? []), n]);
@@ -503,7 +521,8 @@ function handLines(chart: Chart, frame: Frame, hand: EditorHand, place: Place, p
       written.set(bar, lines);
       noteTies(lines.one, 0);
       noteTies(lines.two, 1);
-    } else problems.push(...asTwo);
+    } else if (frame.gaps) frame.gaps.push(...asTwo.filter((p, i) => i === asTwo.findIndex((q) => q.bar === p.bar)));
+    else problems.push(...asTwo);
   }
   // a tie from a bar of one line into the second line of the next bar, or from a second line into a bar of one line:
   // that bar of one line is written in two too, the tied note in the second line, so the tie stays in its line
@@ -725,6 +744,11 @@ export function chartToAbc(chart: Chart, options: ChartAbcOptions = {}): ChartAb
   const problems: ImportProblem[] = [];
   const hands = (['RH', 'LH'] as const).filter((h) => frame.tracks.has(h));
   const written = new Map(hands.map((h) => [h, handLines(chart, frame, h, place, problems, warnings)]));
+  const gaps = frame.gaps ?? [];
+  const meter = `${frame.meter.num}/${frame.meter.den}`;
+  for (const bar of frame.overfull) for (const hand of hands) gaps.push({ bar: bar + frame.printedOffset, beat: 1, hand, what: `the bar is longer than a ${meter} bar` });
+  gaps.sort((a, b) => a.bar - b.bar || Number(a.hand === 'LH') - Number(b.hand === 'LH'));
+  for (const gap of gaps) warnings.push(`${problemLabel(gap)}: the bar is left as rests to fill`);
   if (problems.length > 0) {
     const count = problems.length === 1 ? 'one place' : `${problems.length} places`;
     return { ok: false, reason: `${count} the game cannot write yet`, problems: problems.sort((a, b) => a.bar - b.bar || a.beat - b.beat) };
@@ -742,5 +766,5 @@ export function chartToAbc(chart: Chart, options: ChartAbcOptions = {}): ChartAb
   ];
   for (const hand of hands) lines.push(`V:${hand} clef=${frame.tracks.get(hand)!.clef}`);
   for (const hand of hands) lines.push(`V:${hand}`, voiceText(frame, written.get(hand)!, chart.keyMap));
-  return { ok: true, abc: `${lines.join('\n')}\n`, hands, warnings };
+  return { ok: true, abc: `${lines.join('\n')}\n`, hands, warnings, gaps };
 }
