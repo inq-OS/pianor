@@ -46,7 +46,7 @@
     "human:board": "tsx tools/board/human-cli.ts",
     "piece:preview": "vite --open /?demo=preview",
     "demo": "vite --open /?autoplay=1",
-    "autoplay:check": "tsx tools/analysis/autoplay-sweep-cli.ts --check --runs 1 content/pieces content/corpus",
+    "autoplay:check": "tsx tools/analysis/autoplay-sweep-cli.ts --check --runs 1 --laps 6 --pool 2 content/pieces content/corpus",
     "autoplay:changed": "tsx tools/analysis/autoplay-sweep-cli.ts --check --runs 1 --changed",
     "spike": "vite --open /spike.html"
   },

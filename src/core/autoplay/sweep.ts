@@ -197,7 +197,7 @@ function sweepOne(id: string, chart: Chart, mode: SweepMode, options: SweepOptio
         faults.set(step, byGrade.set(grade, (byGrade.get(grade) ?? 0) + 1));
       }
       const wrong = run.events.filter((e) => e.type === 'NoteJudged' && e.verdict === 'wrong').length;
-      if (mode === 'wait' && run.strays !== wrong) add('stray', -1, [grade], `seed ${seed}: ${run.strays} keys not awaited, ${wrong} judged wrong`);
+      if (mode === 'wait' && run.strays !== wrong) add('stray', run.strayAt ?? -1, [grade], `seed ${seed}: ${run.strays} keys not awaited, ${wrong} judged wrong`);
     }
     if (finished > 0) accuracy.set(grade, sum / finished);
   }

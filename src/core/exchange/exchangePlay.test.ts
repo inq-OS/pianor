@@ -4,7 +4,7 @@ import { compilePiece } from '../piece/compile';
 import { pairsForPlay } from '../phrases';
 import { answer, exchangeRulesSchema, startExchange } from './answer';
 import { WaitMode } from '../judge';
-import { answerBarPlays, exchangeAfter, pairBarPlays, turnCharts } from './exchangePlay';
+import { answerable, answerBarPlays, exchangeAfter, pairBarPlays, turnCharts } from './exchangePlay';
 import rulesJson from '../../../content/exchange/rules.json';
 
 const rules = exchangeRulesSchema.parse(rulesJson);
@@ -35,6 +35,17 @@ describe('the answer in the hands the piece was learned in (program-concepts sec
     expect(left.answerOnStaff).toHaveLength(left.answer.notes.length);
     // a hand the piece does not have changes nothing
     expect(played(turnCharts(chart, pair, 'LH').answer)).toBe(played(turnCharts(chart, pair).answer));
+  });
+
+  it('ft_1_21.AC26 a pair whose answer leaves the learned hand resting is not asked: there would be nothing to play and the turn would never end', () => {
+    // the left hand rests in the answer's bars (as in an echo piece, where the hands take turns)
+    const answerStart = chart.bars[pair.answer.bars.from]!.startTick;
+    const echo = { ...twoHands, notes: twoHands.notes.filter((n) => !(n.track.endsWith('-lh') && n.tick >= answerStart)) };
+    expect(answerable(echo, pair, 'LH')).toBe(false);
+    expect(answerable(echo, pair, 'RH')).toBe(true);
+    expect(answerable(echo, pair)).toBe(true);
+    // the judge of such an answer is done before a key, and says nothing: the exchange would wait for ever
+    expect(new WaitMode(turnCharts(echo, pair, 'LH').answer).getState().stepCount).toBe(0);
   });
 });
 

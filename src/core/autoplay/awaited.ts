@@ -1,4 +1,5 @@
 import { tickToMs, type Chart } from '../chart';
+import { tieChain, tieLinks } from '../chart/ties';
 import { buildSteps, type PlayState } from '../judge';
 import type { AwaitedStep } from './player';
 
@@ -13,6 +14,27 @@ function stepTicks(chart: Chart): { ticks: readonly number[]; hand: readonly (nu
     ticksByChart.set(chart, found);
   }
   return found;
+}
+
+/** Per note, its written length through every note tied after it, kept per chart. */
+const soundByChart = new WeakMap<Chart, readonly number[]>();
+
+/**
+ * How long note `index` is written to sound, in ticks: its own length and every note tied after it (a tie continuation is
+ * no new press, so the key stays down through it). Found by the laps sweep on the corpus: the clean player let go of a
+ * tied note at its first part's end, and the Tempo judge rightly called the hold short.
+ */
+export function soundingTicks(chart: Chart, index: number): number {
+  let found = soundByChart.get(chart);
+  if (!found) {
+    const links = tieLinks(chart, new Set(chart.tracks.map((t) => t.id)));
+    found = chart.notes.map((n, i) => {
+      const last = tieChain(links, i).at(-1);
+      return last === undefined ? n.dur : chart.notes[last]!.tick + chart.notes[last]!.dur - n.tick;
+    });
+    soundByChart.set(chart, found);
+  }
+  return found[index]!;
 }
 
 /**
@@ -46,7 +68,7 @@ export function awaitedStep(chart: Chart, state: Pick<PlayState, 'done' | 'await
   const handOf = new Map(chart.tracks.map((t) => [t.id, t.hand]));
   const keyHands = state.awaiting.map((i) => handOf.get(chart.notes[i]!.track));
   const tick = tickOf(state.stepIndex);
-  const longest = Math.max(...state.awaiting.map((i) => chart.notes[i]!.dur));
+  const longest = Math.max(...state.awaiting.map((i) => soundingTicks(chart, i)));
   const at = timeOfTick?.(tick) ?? null;
   if (at !== null) {
     const before = state.stepIndex === 0 ? null : timeOfTick!(tickOf(state.stepIndex - 1));
