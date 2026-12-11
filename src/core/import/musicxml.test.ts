@@ -346,8 +346,8 @@ describe('the score inside a .mxl (ft_Y_04.AC4)', () => {
 });
 
 describe('articulation marks (ft_Y_04.AC41)', () => {
+  const marked = (inner: string) => `<notations>${inner}</notations>`;
   it('ft_Y_04.AC41 staccato, accent and fermata are read onto their notes, a staccatissimo as a staccato and a strong accent as an accent', () => {
-    const marked = (inner: string) => `<notations>${inner}</notations>`;
     const bar = [
       n('C', 5, 1, marked('<articulations><staccato/></articulations>')),
       n('D', 5, 1, marked('<articulations><accent/><staccato/></articulations>')),
@@ -358,6 +358,12 @@ describe('articulation marks (ft_Y_04.AC41)', () => {
     expect(chart.notes.map((x) => x.articulations)).toEqual([['staccato'], ['staccato', 'accent'], ['staccato', 'accent'], ['fermata']]);
     const plain = read(score([`${attrs('', 1)}${n('C', 5, 4)}`]));
     expect('articulations' in plain.chart.notes[0]!).toBe(false);
+  });
+
+  it('ft_Y_04.AC41 a mark printed on one note of a chord is every note of the chord', () => {
+    const chord = `${n('C', 5, 4, marked('<articulations><staccato/></articulations>'))}${n('E', 5, 4, '<chord/>')}${n('G', 5, 4, '<chord/>')}`;
+    const { chart } = read(score([`${attrs('', 1)}${chord}`]));
+    expect(chart.notes.map((x) => x.articulations)).toEqual([['staccato'], ['staccato'], ['staccato']]);
   });
 });
 
@@ -396,6 +402,18 @@ describe('triplets a reader wrote as plain notes (ft_Y_04.AC35)', () => {
     expect(chart.bars[0]!.endTick).toBe(1920);
     expect(chart.notes.map((x) => [x.tick, x.dur])).toEqual([...Array.from({ length: 9 }, (_, i) => [i * 160, 160]), [1440, 480]]);
     expect(warnings.some((w) => w.includes('back to back past the bar'))).toBe(true);
+  });
+
+  it('ft_Y_04.AC40 a rest after the figures moves up with them; a voice that would then fall short of its bar, or three sixteenths in 6/8, stay as written', () => {
+    const withRest = read(score([`${attrs('', 6)}${figure(1, ceg)}${figure(1, ceg)}${figure(1, ceg)}${rest(6, '<voice>1</voice><staff>1</staff>')}`]));
+    expect(withRest.chart.notes.map((x) => x.tick)).toEqual(Array.from({ length: 9 }, (_, i) => i * 160));
+    expect(withRest.chart.bars[0]!.endTick).toBe(1920);
+    // four figures and nothing after: 6 beats as written, 4 as triplets, so it would fill its 4/4 bar; five figures would not
+    const five = read(score([`${attrs('', 6)}${[1, 2, 3, 4, 5].map(() => figure(1, ceg)).join('')}`]));
+    expect(five.warnings.some((w) => w.includes('back to back'))).toBe(false);
+    const sixEight = attrs('', 6).replace('<beats>4</beats><beat-type>4</beat-type>', '<beats>6</beats><beat-type>8</beat-type>');
+    const compound = read(score([`${sixEight}${figure(1, ceg)}${figure(1, ceg)}${figure(1, ceg)}`]));
+    expect(compound.warnings.some((w) => w.includes('back to back'))).toBe(false);
   });
 
   it('ft_Y_04.AC40 plain eighths back to back that fit their bar stay as written', () => {

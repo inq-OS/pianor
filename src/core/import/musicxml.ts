@@ -152,6 +152,19 @@ function articulationsOf(el: XmlElement): Articulation[] {
   return [...marks];
 }
 
+/** A chord's marks are every note's (core_09.AC79): MusicXML prints them on one note of the chord, mostly the first. */
+function chordMarks(r: ScoreReader): void {
+  const chords = new Map<string, RawNote[]>();
+  for (const n of r.notes) {
+    const key = `${n.measure}|${n.track}|${n.xmlVoice}|${n.start}`;
+    chords.set(key, [...(chords.get(key) ?? []), n]);
+  }
+  for (const notes of chords.values()) {
+    const marks = sortedMarks(new Set(notes.flatMap((n) => n.marks ?? [])));
+    if (marks.length > 0) for (const n of notes) n.marks = marks;
+  }
+}
+
 /** Everything read from the parts, before it is laid out as bars and tracks. */
 class ScoreReader {
   readonly warn = new Warnings();
@@ -426,6 +439,8 @@ function chainedTriplets(r: ScoreReader, meterAt: (m: number) => Meter): void {
   for (const notes of voices.values()) {
     const m = notes[0]!.measure;
     const meter = meterAt(m);
+    // in 6/8 or 12/8 three sixteenths are no triplet
+    if (meter.den === 8 && meter.num % 3 === 0) continue;
     const beat = (4 * PPQ) / meter.den;
     const full = (meter.num * 4 * PPQ) / meter.den;
     const rests = r.rests.filter((x) => x.measure === m && x.track === notes[0]!.track && x.xmlVoice === notes[0]!.xmlVoice);
@@ -447,8 +462,17 @@ function chainedTriplets(r: ScoreReader, meterAt: (m: number) => Meter): void {
     if (figures.length < 2) continue;
     const oldEnd = first + figures.length * 3 * half;
     const newEnd = first + figures.length * beat;
-    if (end - (oldEnd - newEnd) > full) continue;
+    // only when the voice then fills its bar exactly: a voice too long for another reason is left as read
+    if (end - (oldEnd - newEnd) !== full) continue;
     const third = Math.round(beat / 3);
+    const moveTo = (at: number): number => {
+      if (at < first) return at;
+      if (at >= oldEnd) return at - (oldEnd - newEnd);
+      const k = Math.floor((at - first) / (3 * half));
+      return first + k * beat + Math.round((at - first - k * 3 * half) / half) * third;
+    };
+    // a dynamic of the staff at a moved place moves with it
+    for (const d of r.dynamics) if (d.track === notes[0]!.track && d.measure === m) d.at = moveTo(d.at);
     for (const n of notes) {
       if (n.start < oldEnd) {
         const k = Math.floor((n.start - first) / (3 * half));
@@ -667,6 +691,7 @@ export function musicXmlToChart(text: string, id: string): MusicXmlResult {
   parts.forEach((part, p) => r.readPart(part, p));
   if (r.notes.length === 0) return { ok: false, reason: 'the score has no notes to play' };
 
+  chordMarks(r);
   const meterOfMeasure = (m: number): Meter => r.meters.filter((x) => x.measure <= m).pop()?.value ?? { num: 4, den: 4 };
   chainedTriplets(r, meterOfMeasure);
   unmarkedTriplets(r, meterOfMeasure);
