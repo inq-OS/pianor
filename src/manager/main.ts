@@ -140,7 +140,7 @@ function facts(row: ManagerRow): HTMLElement | null {
   const hands = t(`manager.hands.${read.hands}`);
   const percent = Math.round(read.readiness * 100);
   return h('div', {},
-    h('div', {}, t('manager.row.facts', { bars: read.bars, meter: `${read.beats}/4`, key: keyName(read.fifths, read.mode, lang), hands })),
+    h('div', {}, t('manager.row.facts', { bars: read.bars, meter: `${read.beats}/${read.unit ?? 4}`, key: keyName(read.fifths, read.mode, lang), hands })),
     h('div', {}, h('meter', { min: '0', max: '1', value: String(read.readiness), 'aria-label': t('manager.row.ready', { percent }) }), ' ',
       t('manager.row.ready', { percent }), read.problemBars.length > 0 ? ` · ${t('manager.row.toFix', { count: read.problemBars.length })}` : ''),
     read.stavesUneven && h('div', { class: 'state-failed' }, t('manager.row.uneven')),

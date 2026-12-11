@@ -7,7 +7,7 @@ import { copyBars, cutBars, insertBars } from './bars';
 import { toChart } from './chart';
 import { fromChart } from './fromChart';
 import {
-  barLength, emptyPiece, pieceProblem, placeNote, placeRest, restsFor, setBars, setBeats, setPickup, slotsFor, tickOf,
+  barLength, emptyPiece, pieceProblem, placeNote, placeRest, restsFor, setBars, setMeter, setPickup, slotsFor, tickOf,
   type EditorPiece, type NoteInput,
 } from './model';
 import { nextLength } from './nextLength';
@@ -50,7 +50,7 @@ describe('the pick-up length in the piece maker', () => {
     const set = made(setPickup(place(p, [q(1, 0, 'C')]), 1));
     expect('pickup' in made(setPickup(set, 0))).toBe(false);
     // a meter no longer than the pick-up drops it
-    expect(made(setBeats(made(setPickup(emptyPiece({ title: 'P', hands: 'RH', beats: 4, bars: 4 }), 3)), 2)).pickup).toBeUndefined();
+    expect(made(setMeter(made(setPickup(emptyPiece({ title: 'P', hands: 'RH', beats: 4, bars: 4 }), 3)), { beats: 2 })).pickup).toBeUndefined();
   });
 
   it('core_09.AC30 a written first bar whose notes are in its last beats becomes a pick-up, its notes where they sound', () => {
