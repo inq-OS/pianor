@@ -9,27 +9,27 @@
     -1
    ],
    "from": {
-    "pieces": 17,
+    "pieces": 67,
     "places": [
      {
-      "piece": "burgmuller-op100-01-la-candeur",
-      "bar": 1
+      "piece": "beyer-op101-44",
+      "bar": 17
      },
      {
-      "piece": "burgmuller-op100-01-la-candeur",
-      "bar": 1
+      "piece": "beyer-op101-44",
+      "bar": 17
      },
      {
-      "piece": "burgmuller-op100-01-la-candeur",
-      "bar": 2
+      "piece": "beyer-op101-44",
+      "bar": 17
      },
      {
-      "piece": "burgmuller-op100-01-la-candeur",
-      "bar": 2
+      "piece": "beyer-op101-44",
+      "bar": 17
      },
      {
-      "piece": "burgmuller-op100-01-la-candeur",
-      "bar": 3
+      "piece": "beyer-op101-44",
+      "bar": 18
      }
     ]
    }
@@ -41,7 +41,7 @@
     1
    ],
    "from": {
-    "pieces": 16,
+    "pieces": 51,
     "places": [
      {
       "piece": "bach-prelude-in-c-bwv846",
@@ -60,72 +60,8 @@
       "bar": 23
      },
      {
-      "piece": "burgmuller-op100-01-la-candeur",
-      "bar": 3
-     }
-    ]
-   }
-  },
-  {
-   "id": "fig-0",
-   "steps": [
-    0,
-    0
-   ],
-   "from": {
-    "pieces": 10,
-    "places": [
-     {
-      "piece": "burgmuller-op100-02-arabesque",
-      "bar": 18
-     },
-     {
-      "piece": "burgmuller-op100-05-innocence",
-      "bar": 9
-     },
-     {
-      "piece": "burgmuller-op100-10-tendre-fleur",
-      "bar": 6
-     },
-     {
-      "piece": "burgmuller-op100-10-tendre-fleur",
-      "bar": 9
-     },
-     {
-      "piece": "burgmuller-op100-10-tendre-fleur",
-      "bar": 11
-     }
-    ]
-   }
-  },
-  {
-   "id": "fig-d2",
-   "steps": [
-    0,
-    -2
-   ],
-   "from": {
-    "pieces": 9,
-    "places": [
-     {
-      "piece": "bach-invention-08-bwv779",
-      "bar": 1
-     },
-     {
-      "piece": "bach-invention-08-bwv779",
-      "bar": 2
-     },
-     {
-      "piece": "bach-invention-08-bwv779",
-      "bar": 3
-     },
-     {
-      "piece": "bach-invention-08-bwv779",
-      "bar": 4
-     },
-     {
-      "piece": "bach-invention-08-bwv779",
-      "bar": 7
+      "piece": "beyer-op101-44",
+      "bar": 17
      }
     ]
    }
@@ -137,7 +73,7 @@
     2
    ],
    "from": {
-    "pieces": 8,
+    "pieces": 49,
     "places": [
      {
       "piece": "bach-invention-08-bwv779",
@@ -163,15 +99,18 @@
    }
   },
   {
-   "id": "fig-d1-d2",
+   "id": "fig-d2",
    "steps": [
     0,
-    -1,
     -2
    ],
    "from": {
-    "pieces": 6,
+    "pieces": 43,
     "places": [
+     {
+      "piece": "bach-invention-08-bwv779",
+      "bar": 1
+     },
      {
       "piece": "bach-invention-08-bwv779",
       "bar": 2
@@ -182,80 +121,43 @@
      },
      {
       "piece": "bach-invention-08-bwv779",
-      "bar": 13
-     },
-     {
-      "piece": "bach-invention-08-bwv779",
-      "bar": 14
-     },
-     {
-      "piece": "bach-invention-08-bwv779",
-      "bar": 16
-     }
-    ]
-   }
-  },
-  {
-   "id": "fig-d3",
-   "steps": [
-    0,
-    -3
-   ],
-   "from": {
-    "pieces": 6,
-    "places": [
-     {
-      "piece": "bach-invention-08-bwv779",
-      "bar": 3
-     },
-     {
-      "piece": "bach-invention-08-bwv779",
       "bar": 4
      },
      {
       "piece": "bach-invention-08-bwv779",
-      "bar": 8
-     },
-     {
-      "piece": "bach-invention-08-bwv779",
-      "bar": 14
-     },
-     {
-      "piece": "bach-invention-08-bwv779",
-      "bar": 18
+      "bar": 7
      }
     ]
    }
   },
   {
-   "id": "fig-d1-0",
+   "id": "fig-0",
    "steps": [
     0,
-    -1,
     0
    ],
    "from": {
-    "pieces": 5,
+    "pieces": 27,
     "places": [
      {
-      "piece": "rowing-home",
-      "bar": 4
+      "piece": "beyer-op101-46",
+      "bar": 8
      },
      {
-      "piece": "standchen-begluecke",
-      "bar": 1
+      "piece": "burgmuller-op100-02-arabesque",
+      "bar": 18
      },
      {
-      "piece": "standchen-begluecke",
-      "bar": 3
+      "piece": "burgmuller-op100-05-innocence",
+      "bar": 9
      },
      {
-      "piece": "standchen-fuerchte",
-      "bar": 1
+      "piece": "burgmuller-op100-10-tendre-fleur",
+      "bar": 6
      },
      {
-      "piece": "standchen-fuerchte",
-      "bar": 3
+      "piece": "burgmuller-op100-10-tendre-fleur",
+      "bar": 9
      }
     ]
    }
@@ -267,7 +169,7 @@
     3
    ],
    "from": {
-    "pieces": 4,
+    "pieces": 26,
     "places": [
      {
       "piece": "bach-prelude-in-c-bwv846",
@@ -299,7 +201,7 @@
     4
    ],
    "from": {
-    "pieces": 4,
+    "pieces": 20,
     "places": [
      {
       "piece": "bach-invention-08-bwv779",
@@ -325,6 +227,103 @@
    }
   },
   {
+   "id": "fig-d3",
+   "steps": [
+    0,
+    -3
+   ],
+   "from": {
+    "pieces": 17,
+    "places": [
+     {
+      "piece": "bach-invention-08-bwv779",
+      "bar": 3
+     },
+     {
+      "piece": "bach-invention-08-bwv779",
+      "bar": 4
+     },
+     {
+      "piece": "bach-invention-08-bwv779",
+      "bar": 8
+     },
+     {
+      "piece": "bach-invention-08-bwv779",
+      "bar": 14
+     },
+     {
+      "piece": "bach-invention-08-bwv779",
+      "bar": 18
+     }
+    ]
+   }
+  },
+  {
+   "id": "fig-u5",
+   "steps": [
+    0,
+    5
+   ],
+   "from": {
+    "pieces": 14,
+    "places": [
+     {
+      "piece": "bach-invention-08-bwv779",
+      "bar": 11
+     },
+     {
+      "piece": "bach-invention-08-bwv779",
+      "bar": 11
+     },
+     {
+      "piece": "bach-invention-08-bwv779",
+      "bar": 33
+     },
+     {
+      "piece": "bach-invention-08-bwv779",
+      "bar": 33
+     },
+     {
+      "piece": "beyer-op101-51-part2",
+      "bar": 1
+     }
+    ]
+   }
+  },
+  {
+   "id": "fig-d1-d2",
+   "steps": [
+    0,
+    -1,
+    -2
+   ],
+   "from": {
+    "pieces": 12,
+    "places": [
+     {
+      "piece": "bach-invention-08-bwv779",
+      "bar": 2
+     },
+     {
+      "piece": "bach-invention-08-bwv779",
+      "bar": 3
+     },
+     {
+      "piece": "bach-invention-08-bwv779",
+      "bar": 13
+     },
+     {
+      "piece": "bach-invention-08-bwv779",
+      "bar": 14
+     },
+     {
+      "piece": "bach-invention-08-bwv779",
+      "bar": 16
+     }
+    ]
+   }
+  },
+  {
    "id": "fig-d1-d2-d3",
    "steps": [
     0,
@@ -333,7 +332,7 @@
     -3
    ],
    "from": {
-    "pieces": 3,
+    "pieces": 12,
     "places": [
      {
       "piece": "burgmuller-op100-02-arabesque",
@@ -359,13 +358,47 @@
    }
   },
   {
+   "id": "fig-d1-d2-d1",
+   "steps": [
+    0,
+    -1,
+    -2,
+    -1
+   ],
+   "from": {
+    "pieces": 9,
+    "places": [
+     {
+      "piece": "bach-invention-08-bwv779",
+      "bar": 11
+     },
+     {
+      "piece": "bach-invention-08-bwv779",
+      "bar": 33
+     },
+     {
+      "piece": "burgmuller-op100-05-innocence",
+      "bar": 16
+     },
+     {
+      "piece": "czerny-op599-22",
+      "bar": 3
+     },
+     {
+      "piece": "czerny-op599-27",
+      "bar": 7
+     }
+    ]
+   }
+  },
+  {
    "id": "fig-d4",
    "steps": [
     0,
     -4
    ],
    "from": {
-    "pieces": 3,
+    "pieces": 9,
     "places": [
      {
       "piece": "bach-invention-08-bwv779",
@@ -391,71 +424,6 @@
    }
   },
   {
-   "id": "fig-d5",
-   "steps": [
-    0,
-    -5
-   ],
-   "from": {
-    "pieces": 3,
-    "places": [
-     {
-      "piece": "bach-invention-08-bwv779",
-      "bar": 10
-     },
-     {
-      "piece": "bach-invention-08-bwv779",
-      "bar": 32
-     },
-     {
-      "piece": "burgmuller-op100-04-petite-reunion",
-      "bar": 3
-     },
-     {
-      "piece": "burgmuller-op100-06-progres",
-      "bar": 9
-     },
-     {
-      "piece": "burgmuller-op100-06-progres",
-      "bar": 9
-     }
-    ]
-   }
-  },
-  {
-   "id": "fig-u1-0",
-   "steps": [
-    0,
-    1,
-    0
-   ],
-   "from": {
-    "pieces": 3,
-    "places": [
-     {
-      "piece": "rowing-home",
-      "bar": 4
-     },
-     {
-      "piece": "rowing-home",
-      "bar": 8
-     },
-     {
-      "piece": "standchen-leise-flehen",
-      "bar": 1
-     },
-     {
-      "piece": "standchen-leise-flehen",
-      "bar": 2
-     },
-     {
-      "piece": "standchen-stillen-hain",
-      "bar": 3
-     }
-    ]
-   }
-  },
-  {
    "id": "fig-u1-u2-u3",
    "steps": [
     0,
@@ -464,7 +432,7 @@
     3
    ],
    "from": {
-    "pieces": 3,
+    "pieces": 9,
     "places": [
      {
       "piece": "burgmuller-op100-02-arabesque",
@@ -490,13 +458,79 @@
    }
   },
   {
-   "id": "fig-u5",
+   "id": "fig-d1-0",
    "steps": [
     0,
-    5
+    -1,
+    0
    ],
    "from": {
-    "pieces": 3,
+    "pieces": 8,
+    "places": [
+     {
+      "piece": "rowing-home",
+      "bar": 4
+     },
+     {
+      "piece": "standchen-begluecke",
+      "bar": 1
+     },
+     {
+      "piece": "standchen-begluecke",
+      "bar": 3
+     },
+     {
+      "piece": "standchen-fuerchte",
+      "bar": 1
+     },
+     {
+      "piece": "standchen-fuerchte",
+      "bar": 3
+     }
+    ]
+   }
+  },
+  {
+   "id": "fig-0-0",
+   "steps": [
+    0,
+    0,
+    0
+   ],
+   "from": {
+    "pieces": 7,
+    "places": [
+     {
+      "piece": "czerny-op599-24",
+      "bar": 8
+     },
+     {
+      "piece": "czerny-op599-29",
+      "bar": 8
+     },
+     {
+      "piece": "czerny-op599-29",
+      "bar": 9
+     },
+     {
+      "piece": "czerny-op599-29",
+      "bar": 11
+     },
+     {
+      "piece": "czerny-op599-29",
+      "bar": 13
+     }
+    ]
+   }
+  },
+  {
+   "id": "fig-d7",
+   "steps": [
+    0,
+    -7
+   ],
+   "from": {
+    "pieces": 7,
     "places": [
      {
       "piece": "bach-invention-08-bwv779",
@@ -504,19 +538,569 @@
      },
      {
       "piece": "bach-invention-08-bwv779",
-      "bar": 11
-     },
-     {
-      "piece": "bach-invention-08-bwv779",
       "bar": 33
      },
      {
+      "piece": "beyer-op101-53",
+      "bar": 4
+     },
+     {
+      "piece": "turk-handstuecke-1-06",
+      "bar": 5
+     },
+     {
+      "piece": "turk-handstuecke-1-12",
+      "bar": 8
+     }
+    ]
+   }
+  },
+  {
+   "id": "fig-u6",
+   "steps": [
+    0,
+    6
+   ],
+   "from": {
+    "pieces": 7,
+    "places": [
+     {
       "piece": "bach-invention-08-bwv779",
-      "bar": 33
+      "bar": 24
+     },
+     {
+      "piece": "bach-invention-08-bwv779",
+      "bar": 25
+     },
+     {
+      "piece": "czerny-op599-20",
+      "bar": 8
+     },
+     {
+      "piece": "czerny-op599-20",
+      "bar": 15
+     },
+     {
+      "piece": "czerny-op599-28",
+      "bar": 4
+     }
+    ]
+   }
+  },
+  {
+   "id": "fig-d5",
+   "steps": [
+    0,
+    -5
+   ],
+   "from": {
+    "pieces": 6,
+    "places": [
+     {
+      "piece": "bach-invention-08-bwv779",
+      "bar": 10
+     },
+     {
+      "piece": "bach-invention-08-bwv779",
+      "bar": 32
+     },
+     {
+      "piece": "beyer-op101-47",
+      "bar": 5
+     },
+     {
+      "piece": "beyer-op101-47",
+      "bar": 6
+     },
+     {
+      "piece": "burgmuller-op100-04-petite-reunion",
+      "bar": 3
+     }
+    ]
+   }
+  },
+  {
+   "id": "fig-u1-u2",
+   "steps": [
+    0,
+    1,
+    2
+   ],
+   "from": {
+    "pieces": 6,
+    "places": [
+     {
+      "piece": "burgmuller-op100-06-progres",
+      "bar": 1
      },
      {
       "piece": "burgmuller-op100-06-progres",
+      "bar": 1
+     },
+     {
+      "piece": "burgmuller-op100-06-progres",
+      "bar": 2
+     },
+     {
+      "piece": "burgmuller-op100-06-progres",
+      "bar": 2
+     },
+     {
+      "piece": "burgmuller-op100-06-progres",
+      "bar": 5
+     }
+    ]
+   }
+  },
+  {
+   "id": "fig-u2-u4",
+   "steps": [
+    0,
+    2,
+    4
+   ],
+   "from": {
+    "pieces": 6,
+    "places": [
+     {
+      "piece": "beyer-op101-52",
+      "bar": 1
+     },
+     {
+      "piece": "beyer-op101-52",
+      "bar": 1
+     },
+     {
+      "piece": "beyer-op101-52",
+      "bar": 2
+     },
+     {
+      "piece": "beyer-op101-52",
+      "bar": 2
+     },
+     {
+      "piece": "beyer-op101-52",
+      "bar": 4
+     }
+    ]
+   }
+  },
+  {
+   "id": "fig-u3-u5",
+   "steps": [
+    0,
+    3,
+    5
+   ],
+   "from": {
+    "pieces": 6,
+    "places": [
+     {
+      "piece": "czerny-op599-23",
+      "bar": 2
+     },
+     {
+      "piece": "czerny-op599-23",
+      "bar": 2
+     },
+     {
+      "piece": "czerny-op599-23",
+      "bar": 6
+     },
+     {
+      "piece": "czerny-op599-23",
+      "bar": 6
+     },
+     {
+      "piece": "czerny-op599-23",
+      "bar": 15
+     }
+    ]
+   }
+  },
+  {
+   "id": "fig-u7",
+   "steps": [
+    0,
+    7
+   ],
+   "from": {
+    "pieces": 6,
+    "places": [
+     {
+      "piece": "bach-invention-08-bwv779",
+      "bar": 17
+     },
+     {
+      "piece": "beyer-op101-54",
+      "bar": 8
+     },
+     {
+      "piece": "turk-handstuecke-1-06",
+      "bar": 9
+     },
+     {
+      "piece": "turk-handstuecke-1-08",
+      "bar": 5
+     },
+     {
+      "piece": "turk-handstuecke-1-14",
+      "bar": 9
+     }
+    ]
+   }
+  },
+  {
+   "id": "fig-u1-0",
+   "steps": [
+    0,
+    1,
+    0
+   ],
+   "from": {
+    "pieces": 5,
+    "places": [
+     {
+      "piece": "czerny-op599-15",
+      "bar": 15
+     },
+     {
+      "piece": "rowing-home",
+      "bar": 4
+     },
+     {
+      "piece": "rowing-home",
+      "bar": 8
+     },
+     {
+      "piece": "standchen-leise-flehen",
+      "bar": 1
+     },
+     {
+      "piece": "standchen-leise-flehen",
+      "bar": 2
+     }
+    ]
+   }
+  },
+  {
+   "id": "fig-u2-u5",
+   "steps": [
+    0,
+    2,
+    5
+   ],
+   "from": {
+    "pieces": 5,
+    "places": [
+     {
+      "piece": "beyer-op101-52",
       "bar": 3
+     },
+     {
+      "piece": "beyer-op101-52",
+      "bar": 3
+     },
+     {
+      "piece": "beyer-op101-52",
+      "bar": 7
+     },
+     {
+      "piece": "beyer-op101-52",
+      "bar": 7
+     },
+     {
+      "piece": "beyer-op101-52",
+      "bar": 9
+     }
+    ]
+   }
+  },
+  {
+   "id": "fig-d1-d3",
+   "steps": [
+    0,
+    -1,
+    -3
+   ],
+   "from": {
+    "pieces": 4,
+    "places": [
+     {
+      "piece": "beyer-op101-52",
+      "bar": 7
+     },
+     {
+      "piece": "beyer-op101-52",
+      "bar": 11
+     },
+     {
+      "piece": "beyer-op101-52",
+      "bar": 15
+     },
+     {
+      "piece": "czerny-op599-15",
+      "bar": 7
+     },
+     {
+      "piece": "czerny-op599-15",
+      "bar": 7
+     }
+    ]
+   }
+  },
+  {
+   "id": "fig-d1-d1",
+   "steps": [
+    0,
+    -1,
+    -1
+   ],
+   "from": {
+    "pieces": 3,
+    "places": [
+     {
+      "piece": "czerny-op599-38",
+      "bar": 13
+     },
+     {
+      "piece": "rowing-home",
+      "bar": 8
+     },
+     {
+      "piece": "turk-handstuecke-2-09",
+      "bar": 7
+     }
+    ]
+   }
+  },
+  {
+   "id": "fig-d2-0-d2",
+   "steps": [
+    0,
+    -2,
+    0,
+    -2
+   ],
+   "from": {
+    "pieces": 3,
+    "places": [
+     {
+      "piece": "bach-prelude-in-c-bwv846",
+      "bar": 33
+     },
+     {
+      "piece": "czerny-op599-16",
+      "bar": 16
+     },
+     {
+      "piece": "czerny-op599-30",
+      "bar": 1
+     },
+     {
+      "piece": "czerny-op599-30",
+      "bar": 2
+     },
+     {
+      "piece": "czerny-op599-30",
+      "bar": 5
+     }
+    ]
+   }
+  },
+  {
+   "id": "fig-u1-0-d1",
+   "steps": [
+    0,
+    1,
+    0,
+    -1
+   ],
+   "from": {
+    "pieces": 3,
+    "places": [
+     {
+      "piece": "bach-invention-08-bwv779",
+      "bar": 2
+     },
+     {
+      "piece": "bach-invention-08-bwv779",
+      "bar": 2
+     },
+     {
+      "piece": "bach-invention-08-bwv779",
+      "bar": 3
+     },
+     {
+      "piece": "bach-invention-08-bwv779",
+      "bar": 3
+     },
+     {
+      "piece": "bach-invention-08-bwv779",
+      "bar": 8
+     }
+    ]
+   }
+  },
+  {
+   "id": "fig-u1-0-u1",
+   "steps": [
+    0,
+    1,
+    0,
+    1
+   ],
+   "from": {
+    "pieces": 3,
+    "places": [
+     {
+      "piece": "czerny-op599-18",
+      "bar": 3
+     },
+     {
+      "piece": "czerny-op599-18",
+      "bar": 7
+     },
+     {
+      "piece": "czerny-op599-30",
+      "bar": 6
+     },
+     {
+      "piece": "turk-handstuecke-2-14",
+      "bar": 3
+     }
+    ]
+   }
+  },
+  {
+   "id": "fig-u2-u1-0",
+   "steps": [
+    0,
+    2,
+    1,
+    0
+   ],
+   "from": {
+    "pieces": 3,
+    "places": [
+     {
+      "piece": "bach-prelude-in-c-bwv846",
+      "bar": 34
+     },
+     {
+      "piece": "czerny-op599-18",
+      "bar": 1
+     },
+     {
+      "piece": "czerny-op599-18",
+      "bar": 1
+     },
+     {
+      "piece": "czerny-op599-18",
+      "bar": 1
+     },
+     {
+      "piece": "czerny-op599-18",
+      "bar": 1
+     }
+    ]
+   }
+  },
+  {
+   "id": "fig-u3-u2",
+   "steps": [
+    0,
+    3,
+    2
+   ],
+   "from": {
+    "pieces": 3,
+    "places": [
+     {
+      "piece": "bach-invention-08-bwv779",
+      "bar": 9
+     },
+     {
+      "piece": "bach-invention-08-bwv779",
+      "bar": 10
+     },
+     {
+      "piece": "bach-invention-08-bwv779",
+      "bar": 31
+     },
+     {
+      "piece": "bach-invention-08-bwv779",
+      "bar": 32
+     },
+     {
+      "piece": "czerny-op599-15",
+      "bar": 15
+     }
+    ]
+   }
+  },
+  {
+   "id": "fig-u4-u2",
+   "steps": [
+    0,
+    4,
+    2
+   ],
+   "from": {
+    "pieces": 3,
+    "places": [
+     {
+      "piece": "czerny-op599-15",
+      "bar": 8
+     },
+     {
+      "piece": "czerny-op599-15",
+      "bar": 8
+     },
+     {
+      "piece": "czerny-op599-15",
+      "bar": 13
+     },
+     {
+      "piece": "czerny-op599-15",
+      "bar": 13
+     },
+     {
+      "piece": "czerny-op599-15",
+      "bar": 13
+     }
+    ]
+   }
+  },
+  {
+   "id": "fig-u4-u6",
+   "steps": [
+    0,
+    4,
+    6
+   ],
+   "from": {
+    "pieces": 3,
+    "places": [
+     {
+      "piece": "czerny-op599-29",
+      "bar": 11
+     },
+     {
+      "piece": "czerny-op599-29",
+      "bar": 15
+     },
+     {
+      "piece": "czerny-op599-31",
+      "bar": 7
+     },
+     {
+      "piece": "czerny-op599-31",
+      "bar": 7
+     },
+     {
+      "piece": "czerny-op599-31",
+      "bar": 7
      }
     ]
    }
