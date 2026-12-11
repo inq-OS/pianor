@@ -60,6 +60,8 @@ const onsetKey = (e: PlayNote) => `${e.note.track}|${e.note.voice}|${e.note.tick
 
 /** Level: meter, hands, clefs. */
 function checkMeterHandsClefs({ chart, level, playTracks, error }: LintContext): void {
+  // core_09.AC78: the compiler reads a meter change, but the staff, the click and the beat lane count one meter (TODO(R2) in core_09)
+  if (chart.meterMap.length > 1) error('meter', 'the meter changes inside the piece (core_09.AC78): not played yet, only read');
   for (const m of chart.meterMap) {
     if (!level.meters.some((l) => l.num === m.num && l.den === m.den)) {
       error('meter', `${m.num}/${m.den} is not allowed at level ${level.level} (allowed: ${level.meters.map((l) => `${l.num}/${l.den}`).join(', ')})`);

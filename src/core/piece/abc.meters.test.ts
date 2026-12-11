@@ -55,6 +55,14 @@ describe('a meter change inside a piece (core_09.AC78)', () => {
     expect(errors('c |\nM:3/4\nc3 | c3 |]')).toEqual([expect.stringMatching(/last bar needs 2 beats/), expect.stringMatching(/bar 1 has 1 beat/)]);
   });
 
+  it('core_09.AC78 a meter change goes with a key change and with repeats at the same bar line', () => {
+    const chart = compile('c4 |\nM:3/4\nK:G\n|: f3 :|\nM:2/4\nc2 |]');
+    expect(chart.meterMap.map((m) => [m.tick, m.num])).toEqual([[0, 4], [1920, 3], [3360, 2]]);
+    expect(chart.keyMap.map((k) => [k.tick, k.fifths])).toEqual([[0, 0], [1920, 1]]);
+    expect(chart.repeats).toEqual([expect.objectContaining({ startBar: 1, endBar: 1 })]);
+    expect(chart.bars.map((b) => b.endTick - b.startTick)).toEqual([1920, 1440, 960]);
+  });
+
   it('core_09.AC78 a triplet starts on a beat of its own bar', () => {
     expect(compile('c4 |\nM:6/8\n(3c/2d/2e/2 z2 |]').tuplets).toHaveLength(1);
     expect(errors('c4 |\nM:6/8\nz/2 (3c/2d/2e/2 z3/2 |]')).toEqual([expect.stringMatching(/triplet must start on a beat/)]);

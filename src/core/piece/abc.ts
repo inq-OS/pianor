@@ -1180,7 +1180,7 @@ export function parseAbc(text: string, file = 'piece.abc'): ParsedAbc {
     if (meter) {
       // no meter: already reported, no music was read; the triplets' beats need the pick-up checkBarLengths finds
       checkBarLengths(voice, meter, error);
-      checkTupletBeats(voice, ticksPerBar(meter), error);
+      checkTupletBeats(voice, ticksPerBar(meter), error); // the header's meter: it counts only bar 0's pick-up, before any change
     }
     if (voice.pendingTie) error(voice.pendingTie.line, voice.pendingTie.column, 'a tie must join two notes of the same pitch');
     if (voice.repeatOpen !== null) error(lastLine, 1, `the repeat that starts at bar ${voice.repeatOpen + 1} needs a :| where it ends`);
