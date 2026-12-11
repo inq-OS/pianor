@@ -195,6 +195,26 @@ test.describe('piece editor (preliminary)', () => {
     expectNoErrors(errors);
   });
 
+  test('core_09.AC77 the time panel steps past A to the eighths\' times and below 2/4 to 2/2; 6 sets 6/8', async ({ page }) => {
+    const errors = await openGame(page, EDITOR);
+    await openEditor(page);
+    await openTime(page);
+    const time = () => page.evaluate(() => { const p = window.__game.scene.getScene('editor').history.present as { beats: number; unit?: number }; return `${p.beats}/${p.unit ?? 4}`; });
+    const seen: string[] = [];
+    for (const sign of ['+', '+', '+', '+', '+', '+'] as const) {
+      await clickButton(page, 'editor', await timeStep(page, 'meter', sign));
+      seen.push(await page.evaluate(() => (window.__game.scene.getScene('editor') as unknown as { meterAuto: boolean }).meterAuto) ? 'A' : await time());
+    }
+    expect(seen).toEqual(['A', '3/8', '6/8', '9/8', '12/8', '12/8']);
+    expect(await sceneTexts(page, 'editor')).toContain('12/8');
+    if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT });
+    for (let i = 0; i < 9; i++) await clickButton(page, 'editor', await timeStep(page, 'meter', '-'));
+    expect(await time()).toBe('2/2');
+    await page.keyboard.press('Digit6');
+    expect(await time()).toBe('6/8');
+    expectNoErrors(errors);
+  });
+
   test('core_09.AC8 ft_1_02a.AC14 a new piece opens on its staff; a press on the clef opens the circle of fifths, on the time signature the time panel', async ({ page }) => {
     const errors = await openGame(page, EDITOR);
     await openEditor(page);

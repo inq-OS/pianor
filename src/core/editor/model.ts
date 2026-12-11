@@ -113,8 +113,13 @@ export const editorSlurSchema = z.object({
 export const editorPieceSchema = z.object({
   title: z.string().max(TITLE_MAX),
   hands: z.enum(['RH', 'LH', 'both']),
-  /** Quarter notes in a bar: 2/4, 3/4 or 4/4. */
-  beats: z.union([z.literal(2), z.literal(3), z.literal(4)]),
+  /**
+   * Beats of the meter's note in a bar, the time signature's upper number: 2, 3 or 4 quarters (2/4, 3/4, 4/4); 3, 6, 9 or 12
+   * eighths with `unit` 8 (3/8 and the compound 6/8, 9/8, 12/8, d332); 2 halves with `unit` 2 (2/2).
+   */
+  beats: z.union([z.literal(2), z.literal(3), z.literal(4), z.literal(6), z.literal(9), z.literal(12)]),
+  /** The time signature's lower number when it is not 4: 8 or 2 (core_09.AC77). Absent means quarters, as every piece before. */
+  unit: z.union([z.literal(8), z.literal(2)]).optional(),
   bars: z.int().min(1).max(MAX_BARS),
   /** Beats per minute; absent means BPM_DEFAULT (older pieces and piece files have none). */
   bpm: z.int().min(BPM_MIN).max(BPM_MAX).optional(),
@@ -136,8 +141,41 @@ export const editorPieceSchema = z.object({
    * two make one whole bar. A note's `start` counts from the start of its own bar, a short one too. Absent means none, so
    * a piece from before reads as before.
    */
-  pickup: z.int().min(1).max(3).optional(),
-});
+  pickup: z.int().min(1).max(11).optional(),
+}).refine((p) => isMeter({ beats: p.beats, unit: p.unit }), { message: 'a time the piece maker writes: 2/4, 3/4, 4/4, 2/2, 3/8, 6/8, 9/8 or 12/8' });
+
+/** A time the piece maker writes: beats of the meter's note, and that note (4 for quarters, also when absent). */
+export interface EditorMeter {
+  readonly beats: EditorPiece['beats'];
+  readonly unit?: 8 | 2 | undefined;
+}
+
+/**
+ * Every time the piece maker writes, in the order the time panel steps them: 2/2, 2/4, 3/4, 4/4, then the eighths' times
+ * (A, the first bar sets it, stays one step up from 4/4 on an empty piece, so 6/8 is two steps past it). `AX-3 provisional:`
+ * the order, from an ergonomics review.
+ */
+export const EDITOR_METERS: readonly EditorMeter[] = [
+  { beats: 2, unit: 2 }, { beats: 2 }, { beats: 3 }, { beats: 4 }, { beats: 3, unit: 8 }, { beats: 6, unit: 8 }, { beats: 9, unit: 8 }, { beats: 12, unit: 8 },
+];
+
+export function isMeter(m: { beats: number; unit?: number | undefined }): boolean {
+  return EDITOR_METERS.some((x) => x.beats === m.beats && x.unit === m.unit);
+}
+
+export function sameMeter(a: EditorMeter, b: EditorMeter): boolean {
+  return a.beats === b.beats && a.unit === b.unit;
+}
+
+/** The piece's time signature as numbers, `6/8` as { num: 6, den: 8 }. */
+export function meterOf(piece: EditorMeter): { num: number; den: number } {
+  return { num: piece.beats, den: piece.unit ?? 4 };
+}
+
+/** The ticks of one beat of the meter's note: 480 a quarter, 240 an eighth, 960 a half. */
+export function unitTicks(piece: Pick<EditorMeter, 'unit'>): number {
+  return (4 * PPQ) / (piece.unit ?? 4);
+}
 
 export type EditorNote = z.infer<typeof editorNoteSchema>;
 export type EditorGrace = NonNullable<EditorNote['grace']>;
@@ -182,20 +220,20 @@ export type Edit = { ok: true; piece: EditorPiece } | { ok: false; reason: Refus
 
 const refuse = (reason: Refusal): Edit => ({ ok: false, reason });
 
-export function emptyPiece(options: { title: string; hands: EditorHands; beats: 2 | 3 | 4; bars: number }): EditorPiece {
-  return { title: options.title, hands: options.hands, beats: options.beats, bars: clampBars(options.bars), fifths: 0, mode: 'major', notes: [] };
+export function emptyPiece(options: { title: string; hands: EditorHands; beats: EditorPiece['beats']; unit?: 8 | 2; bars: number }): EditorPiece {
+  return withMeter({ title: options.title, hands: options.hands, beats: options.beats, bars: clampBars(options.bars), fifths: 0, mode: 'major', notes: [] }, { beats: options.beats, unit: options.unit });
 }
 
 /** The ticks of a whole bar of the piece's meter. A pick-up and the last bar after it are shorter (`barLength`). */
-export function barTicks(piece: Pick<EditorPiece, 'beats'>): number {
-  return piece.beats * PPQ;
+export function barTicks(piece: EditorMeter): number {
+  return piece.beats * unitTicks(piece);
 }
 
-type BarShape = Pick<EditorPiece, 'beats' | 'bars' | 'pickup'>;
+type BarShape = Pick<EditorPiece, 'beats' | 'unit' | 'bars' | 'pickup'>;
 
-/** The ticks of the pick-up, 0 for none (core_09.AC30). */
-export function pickupTicks(piece: Pick<EditorPiece, 'pickup'>): number {
-  return (piece.pickup ?? 0) * PPQ;
+/** The ticks of the pick-up, 0 for none (core_09.AC30): its beats of the meter's note. */
+export function pickupTicks(piece: Pick<EditorPiece, 'pickup' | 'unit'>): number {
+  return (piece.pickup ?? 0) * unitTicks(piece);
 }
 
 /** The ticks bar `bar` holds: a whole bar, or with a pick-up, the pick-up's beats in bar 0 and the rest in the last bar. */
@@ -228,7 +266,7 @@ export function placeAfter(piece: BarShape, bar: number, end: number): { bar: nu
 }
 
 /** The lengths a bar of this meter can hold, shortest first. */
-export function lengthsFor(piece: Pick<EditorPiece, 'beats'>): EditorLength[] {
+export function lengthsFor(piece: EditorMeter): EditorLength[] {
   return LENGTHS.filter((l) => LENGTH_TICKS[l] <= barTicks(piece));
 }
 
@@ -677,7 +715,7 @@ export function withRests(piece: EditorPiece, rests: PlacedRest[]): EditorPiece 
 export function withSlurs(piece: EditorPiece, slurs: EditorSlur[]): EditorPiece {
   const rest = { ...piece };
   delete rest.slurs;
-  return slurs.length > 0 ? { ...rest, slurs: sortSlurs(piece.beats, slurs) } : rest;
+  return slurs.length > 0 ? { ...rest, slurs: sortSlurs(piece, slurs) } : rest;
 }
 
 /** The piece with its slurs fitted to the notes it has now, after notes or bars went (core_09.AC30, `fittedSlurs`). */
@@ -716,10 +754,18 @@ export function playedPiece(piece: EditorPiece): EditorPiece {
 }
 
 /** The meter of an empty piece; a written piece changes its meter by `rebar` (ft_1_02d.AC56), tried before it is taken. */
-export function setBeats(piece: EditorPiece, beats: 2 | 3 | 4): Edit {
-  if ((piece.notes.length > 0 || placedRests(piece).length > 0) && beats !== piece.beats) return refuse('not-empty');
-  // a pick-up is shorter than its bar: one as long as the new bar goes (core_09.AC30)
-  return { ok: true, piece: { ...((piece.pickup ?? 0) >= beats ? withoutPickup(piece) : piece), beats } };
+export function setMeter(piece: EditorPiece, meter: EditorMeter): Edit {
+  if ((piece.notes.length > 0 || placedRests(piece).length > 0) && !sameMeter(meter, piece)) return refuse('not-empty');
+  // a pick-up is shorter than its bar: one as long as the new bar, or in another note of the meter, goes (core_09.AC30)
+  const keep = (piece.pickup ?? 0) < meter.beats && (meter.unit ?? 4) === (piece.unit ?? 4);
+  return { ok: true, piece: withMeter(keep ? piece : withoutPickup(piece), meter) };
+}
+
+/** The piece with this time, `unit` left out for quarters as in every piece before (core_09.AC77). */
+export function withMeter<P extends Pick<EditorPiece, 'beats' | 'unit'>>(piece: P, meter: EditorMeter): P {
+  const out = { ...piece, beats: meter.beats };
+  delete out.unit;
+  return meter.unit === undefined ? out : { ...out, unit: meter.unit };
 }
 
 /** The tempo of the piece: its own, or the default when it has none. */

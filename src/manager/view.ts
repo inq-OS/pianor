@@ -11,6 +11,7 @@ export interface ManagerRow {
   read?: {
     bars: number;
     beats: number;
+    unit?: number;
     fifths: number;
     mode: 'major' | 'minor';
     hands: 'RH' | 'LH' | 'both';

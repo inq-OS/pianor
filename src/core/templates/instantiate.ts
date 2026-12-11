@@ -492,6 +492,15 @@ function fifthFrom(ladders: readonly Ladder[], levels: Readonly<Record<string, n
 }
 
 /** The held home note for the left hand in this key, or null where the bass staff holds none readable. */
+/** Whether the melody goes down to the left hand's notes or under them in a bar (rule 24, from the sixth by-ear board). */
+function crosses(bars: readonly PlacedBar[], held: HeldTexture): boolean {
+  return bars.some((b, i) => {
+    const left = (held.bars[i] ?? []).map((n) => n.note);
+    const right = b.pitches.filter((p): p is number => p !== null);
+    return left.length > 0 && right.length > 0 && Math.min(...right) <= Math.max(...left);
+  });
+}
+
 function heldNote(ladders: readonly Ladder[], levels: Readonly<Record<string, number>>, key: { fifths: number; minor: boolean }): number | null {
   const left = allowedAt(ladders, levels, 'LH', key.fifths, key.minor);
   const homes = left.notes.filter((d) => left.degree(d) === 1);
@@ -1006,6 +1015,10 @@ export function poolFor(request: PoolRequest, context: PoolContext): PoolResult 
       continue;
     }
     const { held, turnAt } = hands;
+    if (held && crosses(drawn.bars, held)) {
+      refuse('the hands cross');
+      continue;
+    }
     const signature = `${signatureOf(drawn.bars)}|${held ? held.bars.map((b) => b.map((n) => n.note).join(',')).join('/') : ''}|${turnAt}`;
     if (seen.has(signature)) {
       refuse('a double');

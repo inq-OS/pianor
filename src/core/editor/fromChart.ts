@@ -12,7 +12,7 @@
 import { PPQ } from '../chart/time.ts';
 import type { Chart, ChartNote } from '../chart/schema.ts';
 import {
-  barLength, BPM_MAX, BPM_MIN, LENGTH_TICKS, MAX_BARS, TITLE_MAX, emptyPiece, placeNote,
+  barLength, BPM_MAX, isMeter, unitTicks, type EditorMeter, BPM_MIN, LENGTH_TICKS, MAX_BARS, TITLE_MAX, emptyPiece, placeNote,
   type EditorHand, type EditorHands, type EditorLength, type EditorNote, type EditorPiece, type NoteRef, type Refusal,
 } from './model.ts';
 import { setGrace } from './graces.ts';
@@ -88,11 +88,14 @@ function frameOf(chart: Chart, title: string, warnings: string[]): Frame | { rea
 
   if (chart.meterMap.length > 1) return { reason: 'the meter changes inside the piece' };
   const meter = chart.meterMap[0]!;
-  if (meter.den !== 4 || ![2, 3, 4].includes(meter.num)) return { reason: `the meter ${meter.num}/${meter.den}: the piece maker writes 2/4, 3/4 or 4/4` };
-  const beats = meter.num as 2 | 3 | 4;
+  const time = { beats: meter.num, ...(meter.den === 4 ? {} : { unit: meter.den }) };
+  if (!isMeter(time)) return { reason: `the meter ${meter.num}/${meter.den}: the piece maker writes 2/4, 3/4, 4/4, 2/2, 3/8, 6/8, 9/8 or 12/8` };
+  const { beats } = time as EditorMeter;
+  const unit = (time as EditorMeter).unit;
+  const beat = unitTicks({ unit });
   if (chart.keyMap.length > 1) return { reason: 'the key changes inside the piece' };
   const key = chart.keyMap[0]!;
-  const bar = beats * PPQ;
+  const bar = beats * beat;
 
   const bars = Math.min(chart.bars.length, MAX_BARS);
   if (chart.bars.length > MAX_BARS) warnings.push(`the piece has ${chart.bars.length} bars; the piece maker holds ${MAX_BARS}, so bars ${MAX_BARS + 1} to ${chart.bars.length} were left out`);
@@ -100,13 +103,13 @@ function frameOf(chart: Chart, title: string, warnings: string[]): Frame | { rea
   const bpm = Math.round(Math.min(BPM_MAX, Math.max(BPM_MIN, written)));
   if (chart.tempoMap.length > 1) warnings.push(`the tempo changes ${chart.tempoMap.length - 1} times; the piece keeps the first tempo (${bpm})`);
   else if (bpm !== Math.round(written)) warnings.push(`the tempo ${written} is outside ${BPM_MIN} to ${BPM_MAX}, so it became ${bpm}`);
-  // a pick-up of whole beats whose last bar holds the rest of its bar is the piece maker's own pick-up (core_09.AC30)
+  // a pick-up of whole beats of the meter's note whose last bar holds the rest of its bar is the piece maker's own pick-up (core_09.AC30)
   const first = chart.bars[0]!;
   const lastBar = chart.bars[chart.bars.length - 1]!;
   const short = bar - (first.endTick - first.startTick);
-  const pickup = short > 0 && short % PPQ === 0 && bars >= 2 && chart.bars.length <= MAX_BARS && lastBar.endTick - lastBar.startTick === short
-    ? { pickup: (bar - short) / PPQ } : {};
-  const piece: EditorPiece = { ...emptyPiece({ title, hands, beats, bars }), bpm, fifths: key.fifths, mode: key.mode, ...pickup };
+  const pickup = short > 0 && short % beat === 0 && bars >= 2 && chart.bars.length <= MAX_BARS && lastBar.endTick - lastBar.startTick === short
+    ? { pickup: (bar - short) / beat } : {};
+  const piece: EditorPiece = { ...emptyPiece({ title, hands, beats, ...(unit !== undefined ? { unit } : {}), bars }), bpm, fifths: key.fifths, mode: key.mode, ...pickup };
   return { handOf, piece, bars, bar };
 }
 

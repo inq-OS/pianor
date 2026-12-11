@@ -1,6 +1,6 @@
 /**
  * The keys of the piece maker's time panel (ft_1_02d.AC21) while it is open: left and right choose the time, the pick-up
- * or the tempo; up and down (or + and -) step the chosen one; a digit sets the time (2, 3, 4) or the pick-up's beats, and on
+ * or the tempo; up and down (or + and -) step the chosen one; a digit sets the time (2, 3, 4 quarters; 6, 9 eighths) or the pick-up's beats, and on
  * the tempo digits are typed, set once no digit more fits (or on Enter); Enter and Esc close the panel. Pure: the scene
  * does the action. AX-3 provisional: the keys of the panel.
  */
@@ -19,7 +19,7 @@ export const TIME_PANEL_START: TimePanelState = { group: 'meter', typed: '' };
 
 export type TimePanelAction =
   | { kind: 'step'; group: TimeGroup; direction: 1 | -1 }
-  | { kind: 'meter'; beats: 2 | 3 | 4 }
+  | { kind: 'meter'; beats: 2 | 3 | 4 | 6 | 9 }
   | { kind: 'pickup'; beats: number }
   | { kind: 'bpm'; bpm: number; close?: true }
   /** a digit of a tempo was typed: the panel shows it */
@@ -50,8 +50,9 @@ export function timePanelKey(state: TimePanelState, code: string): { state: Time
   const match = /^(?:Digit|Numpad)([0-9])$/.exec(code);
   const digit = match ? Number(match[1]) : null;
   if (digit === null) return keep({ kind: 'pass' });
-  if (state.group === 'meter') return keep(digit >= 2 && digit <= 4 ? { kind: 'meter', beats: digit as 2 | 3 | 4 } : { kind: 'none' });
-  if (state.group === 'pickup') return keep(digit <= 3 ? { kind: 'pickup', beats: digit } : { kind: 'none' });
+  // 2, 3 and 4 quarters; 6 and 9 are 6/8 and 9/8 (core_09.AC77)
+  if (state.group === 'meter') return keep([2, 3, 4, 6, 9].includes(digit) ? { kind: 'meter', beats: digit as 2 | 3 | 4 | 6 | 9 } : { kind: 'none' });
+  if (state.group === 'pickup') return keep({ kind: 'pickup', beats: digit });
   if (state.typed === '' && digit === 0) return keep({ kind: 'none' });
   const typed = state.typed + String(digit);
   const bpm = Number(typed);

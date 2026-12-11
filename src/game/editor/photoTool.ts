@@ -293,7 +293,7 @@ export class PhotoTool {
       });
       const bars = barsToFill(reply.problems);
       body.replaceChildren(
-        el('div', {}, t('editor.photoTool.summary', { title: piece.title, bars: piece.bars, beats: piece.beats })),
+        el('div', {}, t('editor.photoTool.summary', { title: piece.title, bars: piece.bars, beats: piece.beats, unit: piece.unit ?? 4 })),
         el('div', {}, `${t('editor.photoTool.key')} `, key),
         ...hands,
         el('div', {}, bars.length === 0 ? t('editor.photoTool.noneToFill') : t('editor.photoTool.fill', { bars: bars.join(', ') })),

@@ -67,9 +67,9 @@ describe('a book read into the parts of an own song (ft_Y_04.AC22)', () => {
   });
 
   it('a part the piece maker cannot hold, or one not saved, stays a blank of its bars; movements become groups', () => {
-    const book = [movement(8), movement(6, { beats: 6, beatType: 8 })];
+    const book = [movement(8), movement(6, { beats: 5, beatType: 4 })];
     const parts = bookParts(book, [[0], [0]], 'Suite', nameOf);
-    expect('reason' in parts[1]! && parts[1].reason).toMatch(/6\/8/);
+    expect('reason' in parts[1]! && parts[1].reason).toMatch(/5\/4/);
     const song = bookSong('own-song-suite', 'Suite', parts, ['own-suite-p01', undefined], (m) => `Movement ${m}`);
     expect(songSchema.safeParse(song).success).toBe(true);
     expect(song.nodes).toEqual([

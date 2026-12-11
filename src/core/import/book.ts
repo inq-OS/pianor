@@ -8,7 +8,7 @@ import { sliceChart } from '../chart/section';
 import { PPQ } from '../chart/time';
 import type { Chart } from '../chart/schema';
 import { fromChart, type ImportProblem } from '../editor/fromChart';
-import { BPM_DEFAULT, type EditorPiece } from '../editor/model';
+import { BPM_DEFAULT, meterOf, type EditorPiece } from '../editor/model';
 import { SONG_SCHEMA_VERSION, type Song, type SongNode, type SongValues } from '../song/schema';
 import type { ScoreMarks } from './musicxml';
 import { partsOf, type Layout, type PartRange } from './songParts';
@@ -81,7 +81,7 @@ function printedPickup(chart: Chart): boolean {
 
 /** The values a written part plays in. */
 function valuesOf(piece: EditorPiece): SongValues {
-  return { bpm: piece.bpm ?? BPM_DEFAULT, key: { fifths: piece.fifths, mode: piece.mode }, meter: { num: piece.beats, den: 4 } };
+  return { bpm: piece.bpm ?? BPM_DEFAULT, key: { fifths: piece.fifths, mode: piece.mode }, meter: meterOf(piece) };
 }
 
 /** Lowercase words joined by dashes, for a node id. */
