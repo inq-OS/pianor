@@ -464,6 +464,12 @@ describe('triplets a reader wrote as plain notes (ft_Y_04.AC35)', () => {
     expect(portato.chart.notes.map((x) => [x.tick, x.tieNext ?? false])).toEqual([[0, false], [960, false]]);
     expect(portato.chart.slurs).toEqual([{ track: portato.chart.notes[0]!.track, voice: 1, startTick: 0, endTick: 960 }]);
     expect(portato.warnings.some((w) => w.includes('read as slurs'))).toBe(true);
+    // across the bar line, a chord tied: both notes of each chord play, under one slur
+    const chordTied = (step: string, chord: boolean, type: 'start' | 'stop', marks: string) => n(step, 5, 1, `${chord ? '<chord/>' : ''}<voice>1</voice><tie type="${type}"/><notations><tied type="${type}"/>${marks}</notations>`);
+    const across = read(score([`${attrs()}${n('C', 4, 3, '<voice>1</voice>')}${chordTied('D', false, 'start', '')}${chordTied('F', true, 'start', '')}`, `${chordTied('D', false, 'stop', dot)}${chordTied('F', true, 'stop', dot)}`]));
+    expect(across.chart.notes.filter((x) => x.midi > 70).map((x) => [x.tick, x.tieNext ?? false])).toEqual([[1440, false], [1440, false], [1920, false], [1920, false]]);
+    expect(across.chart.slurs?.length).toBe(1);
+    expect(across.warnings.some((w) => w.includes('overlapping slurs'))).toBe(false);
     // a plain tie, or one whose first note only is marked, stays a tie
     expect(read(score([`${attrs()}${tied(dot)}${second('')}`])).chart.notes[0]!.tieNext).toBe(true);
   });

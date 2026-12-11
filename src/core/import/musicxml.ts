@@ -686,12 +686,18 @@ function moveOthersBack(r: ScoreReader, queued: RawNote, lateStart: number, over
  */
 function portatoTies(r: ScoreReader): void {
   let count = 0;
+  // one slur per place, however many notes of a chord were tied there
+  const slurred = new Set<string>();
   r.notes.forEach((n, i) => {
     if (!n.tie) return;
-    const j = r.notes.findIndex((x) => x.track === n.track && x.xmlVoice === n.xmlVoice && x.step === n.step && x.alter === n.alter && x.octave === n.octave && ((x.measure === n.measure && x.start === n.end) || (x.measure === n.measure + 1 && x.start === 0)));
+    const atBarEnd = n.end >= r.contentLength[n.measure]!;
+    const j = r.notes.findIndex((x) => x.track === n.track && x.xmlVoice === n.xmlVoice && x.step === n.step && x.alter === n.alter && x.octave === n.octave && ((x.measure === n.measure && x.start === n.end) || (atBarEnd && x.measure === n.measure + 1 && x.start === 0)));
     if (j < 0 || !r.notes[j]!.marks?.length) return;
     n.tie = false;
-    r.slurs.push({ start: i, end: j });
+    const to = r.notes[j]!;
+    const place = `${n.track}|${n.xmlVoice}|${n.measure}:${n.start}|${to.measure}:${to.start}`;
+    if (!slurred.has(place)) r.slurs.push({ start: i, end: j });
+    slurred.add(place);
     count++;
   });
   if (count > 0) r.warn.add(`ties onto a note with a staccato, accent or fermata read as slurs (${count})`);
