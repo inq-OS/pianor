@@ -114,6 +114,25 @@ export function pickAudiveris(candidates: readonly string[], exists: (path: stri
 }
 
 /**
+ * homr (AGPL-3.0, a separate program the person installs, never bundled) reads phone photos far better than Audiveris: on
+ * the import test set 63% of the photos' bars right against none, though Audiveris stays ahead on scans and typeset pages
+ * (ft_Y_04.AC34). It is used for a single picture only when `HOMR` names its program; unset, nothing changes. A set `HOMR`
+ * that does not exist is an error, so a typo is not hidden.
+ */
+export function pickHomr(env: Readonly<Record<string, string | undefined>>, exists: (path: string) => boolean): { ok: true; exe: string } | { ok: false; reason: string } | undefined {
+  if (!env.HOMR) return undefined;
+  if (!exists(env.HOMR)) return { ok: false, reason: `HOMR is set to ${env.HOMR}, which does not exist` };
+  return { ok: true, exe: env.HOMR };
+}
+
+/** The MusicXML homr wrote for `image`: `<name>.musicxml` beside the picture. Undefined when there is none. */
+export function homrScore(image: string, files: readonly string[]): string | undefined {
+  const want = `${basename(image, extname(image))}.musicxml`.toLowerCase();
+  const dir = image.slice(0, image.length - basename(image).length);
+  return files.find((f) => basename(f).toLowerCase() === want && f.slice(0, f.length - basename(f).length) === dir);
+}
+
+/**
  * What to do when Audiveris read no music, from its log: the known failures in plain words, else nothing. "No regularly
  * spaced lines" means it found no staff spacing to trust, usually a photo taken at an angle: the lines are wider apart
  * at the near edge of the page than at the far one (measured on the first test photo: 36 to 49 pixels).

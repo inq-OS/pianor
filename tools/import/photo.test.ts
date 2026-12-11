@@ -10,7 +10,7 @@ import { fromChart } from '../../src/core/editor/fromChart';
 import { pieceProblem } from '../../src/core/editor/model';
 import type { Chart } from '../../src/core/chart/schema';
 import {
-  PHOTO_IN, PHOTO_MAP, PHOTO_OUT, readSheet, type PhotoMap, audiverisArgs, audiverisHint, pickAudiveris, staleScores, audiverisCandidates, exportOf, importScore, photoMenu, reportLines, sheetKind, sheetsIn, titleOf, type MenuIo,
+  PHOTO_IN, PHOTO_MAP, PHOTO_OUT, readSheet, homrScore, pickHomr, type PhotoMap, audiverisArgs, audiverisHint, pickAudiveris, staleScores, audiverisCandidates, exportOf, importScore, photoMenu, reportLines, sheetKind, sheetsIn, titleOf, type MenuIo,
 } from './photo';
 
 const FIXTURE = 'tests/fixtures/musicxml/hands-together.musicxml';
@@ -187,3 +187,18 @@ describe('reading one sheet for the piece maker (ft_Y_04.AC16)', () => {
     expect([...written.keys()].some((k) => k.endsWith(PHOTO_MAP))).toBe(false);
   });
 });
+
+describe('homr reads single photos when it is set (ft_Y_04.AC34)', () => {
+  it('is used only when HOMR names a program that exists, and a set HOMR that does not exist is said', () => {
+    const has = (p: string) => p === 'D:\\homr\\Scripts\\homr.exe';
+    expect(pickHomr({}, has)).toBeUndefined();
+    expect(pickHomr({ HOMR: 'D:\\homr\\Scripts\\homr.exe' }, has)).toEqual({ ok: true, exe: 'D:\\homr\\Scripts\\homr.exe' });
+    expect(pickHomr({ HOMR: 'D:\\nope.exe' }, has)).toEqual({ ok: false, reason: expect.stringContaining('does not exist') });
+  });
+
+  it("finds the MusicXML homr wrote beside the picture, and no other", () => {
+    expect(homrScore('out/s/Sheet 1.jpg', ['out/s/Sheet 1.jpg', 'out/s/homr.log', 'out/s/Sheet 1.musicxml'])).toBe('out/s/Sheet 1.musicxml');
+    expect(homrScore('out/s/a.png', ['out/s/b.musicxml', 'out/t/a.musicxml'])).toBeUndefined();
+  });
+});
+
