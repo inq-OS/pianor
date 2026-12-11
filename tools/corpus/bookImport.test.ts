@@ -29,12 +29,15 @@ describe('a book read by machine in chunks of whole numbers (core_08.AC27)', () 
   });
 });
 
-/** synthetic: one movement in 4/4, a whole note a hand in each bar; `ends` the bars closed by a final bar line, `systems` the bars that start a system. */
-function movement(bars: number, ends: number[] = [], systems: number[] = []): ReadMovement {
+/**
+ * synthetic: one movement in 4/4, a whole note a hand in each bar; `ends` the bars closed by a repeat sign, `systems` the
+ * bars that start a system, `meters` the bars that print the time signature again.
+ */
+function movement(bars: number, ends: number[] = [], systems: number[] = [], meters: number[] = []): ReadMovement {
   const attrs = '<attributes><divisions>1</divisions><key><fifths>0</fifths></key><time><beats>4</beats><beat-type>4</beat-type></time><staves>2</staves><clef number="1"><sign>G</sign><line>2</line></clef><clef number="2"><sign>F</sign><line>4</line></clef></attributes>';
   const note = (step: string, octave: number, staff: number) => `<note><pitch><step>${step}</step><octave>${octave}</octave></pitch><duration>4</duration><staff>${staff}</staff></note>`;
   const measures = Array.from({ length: bars }, (_, i) =>
-    `<measure number="${i + 1}">${systems.includes(i) ? '<print new-system="yes"/>' : ''}${i === 0 ? attrs : ''}${note('E', 4, 1)}<backup><duration>4</duration></backup>${note('C', 3, 2)}${ends.includes(i) ? '<barline location="right"><bar-style>light-heavy</bar-style></barline>' : ''}</measure>`);
+    `<measure number="${i + 1}">${systems.includes(i) ? '<print new-system="yes"/>' : ''}${i === 0 ? attrs : meters.includes(i) ? '<attributes><time><beats>4</beats><beat-type>4</beat-type></time></attributes>' : ''}${note('E', 4, 1)}<backup><duration>4</duration></backup>${note('C', 3, 2)}${ends.includes(i) ? '<barline location="right"><bar-style>light-heavy</bar-style><repeat direction="backward"/></barline>' : ''}</measure>`);
   const read = musicXmlToChart(`<?xml version="1.0"?><score-partwise version="4.0"><part-list/><part id="P1">${measures.join('')}</part></score-partwise>`, 'mvt');
   if (!read.ok) throw new Error(read.reason);
   return { chart: read.chart, marks: read.marks };
@@ -46,16 +49,16 @@ describe('the movements cut into the chunk numbers (core_08.AC27)', () => {
     expect(cut.ok && cut.numbers.map((n) => [n.number, n.movement, n.bars])).toEqual([[12, 0, [0, 3]], [13, 1, [0, 5]]]);
   });
 
-  it('core_08.AC27 a movement holding two numbers is cut where a final bar line ends a system', () => {
-    // a double bar inside a system (bar 2) is no seam; the one before a new system (bar 4) is
-    const cut = numbersOf([movement(8, [1, 3, 7], [4, 6])], [20, 21]);
+  it('core_08.AC27 a movement holding two numbers is cut where a system prints the time signature again', () => {
+    // a repeat sign before a new system (bar 2) is no seam; a system that restates 4/4 (bar 4) is
+    const cut = numbersOf([movement(8, [1, 3, 7], [2, 4, 6], [4])], [20, 21]);
     expect(cut.ok).toBe(true);
     if (!cut.ok) return;
     expect(cut.numbers.map((n) => [n.number, n.bars, n.chart.bars.length])).toEqual([[20, [0, 3], 4], [21, [4, 7], 4]]);
   });
 
   it('core_08.AC27 when the seams found are not exactly the missing cuts, the chunk is refused with what was found', () => {
-    const tooMany = numbersOf([movement(8, [1, 3], [2, 4])], [20, 21]);
+    const tooMany = numbersOf([movement(8, [1, 3], [2, 4], [2, 4])], [20, 21]);
     expect(tooMany).toEqual({ ok: false, reason: expect.stringContaining('2 seams inside them for 2 numbers') });
     expect(numbersOf([movement(4), movement(4), movement(4)], [1, 2])).toEqual({ ok: false, reason: expect.stringContaining('3 movements for 2 numbers') });
   });

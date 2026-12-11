@@ -73,15 +73,20 @@ export interface ReadNumber {
 
 export type NumbersRead = { ok: true; numbers: ReadNumber[]; how: string } | { ok: false; reason: string };
 
-/** A bar inside a movement where a number may begin: after a double or final bar line, at the start of a system. */
+/**
+ * A bar inside a movement where a number begins: a system that starts by printing the time signature again. A repeat
+ * sign or double bar inside a number is no seam (measured on the Czerny typeset: every number is ||: 8 :||: 8 :||, and
+ * Audiveris writes a time signature only where a number starts).
+ */
 function seamsOf(movement: ReadMovement): number[] {
   const { marks, chart } = movement;
-  return marks.systemStarts.filter((b) => b > 0 && b < chart.bars.length && marks.sectionEnds.includes(b - 1));
+  const shown = marks.meterShown ?? [];
+  return marks.systemStarts.filter((b) => b > 0 && b < chart.bars.length && shown.includes(b));
 }
 
 /**
  * The chunk's movements cut into its numbers, in order. A movement per number is taken as it is. With fewer movements
- * than numbers, a movement is cut further where a number may begin (`seamsOf`), but only when the seams found are
+ * than numbers, a movement is cut further where a number begins (`seamsOf`), but only when the seams found are
  * exactly the cuts missing; anything else is refused with what was found, so the reader is mended rather than the
  * numbers guessed.
  */
@@ -103,7 +108,7 @@ export function numbersOf(movements: readonly ReadMovement[], numbers: readonly 
       out.push({ number: numbers[out.length]!, movement: i, bars, chart: sliceChart(m.chart, bars[0], bars[1]) });
     }
   });
-  return { ok: true, how: 'movements cut at double bar lines that end a system', numbers: out };
+  return { ok: true, how: 'movements cut where a system prints the time signature again', numbers: out };
 }
 
 /** One number's line in the chunk's report. */
